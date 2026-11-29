@@ -92,7 +92,9 @@ details.fine>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:6px
 .golist{display:flex;flex-wrap:wrap;gap:10px}.golist .big:first-child{font-size:1.25rem;min-width:220px}
 .xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .xcard{display:grid;gap:4px;text-align:left;padding:16px;border-radius:12px}.xcard b{font-family:var(--disp)}.xcard small{color:var(--dim)}
-.tnext{display:grid;gap:4px;background:var(--room);border:2px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.tnext small{color:var(--teal);font-family:var(--disp);letter-spacing:.1em;font-size:.7rem}.tnext b{font-size:1.1rem}#btnTap{width:100%;font-size:1.4rem;padding:1em}.lyrics{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:1.05rem}.lyrics li.now{color:var(--gold);font-weight:700}
+.tnext{display:grid;gap:4px;background:var(--room);border:2px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.tnext small{color:var(--teal);font-family:var(--disp);letter-spacing:.1em;font-size:.7rem}.tnext b{font-size:1.1rem}#btnTap{width:100%;font-size:1.4rem;padding:1em}#introLyric{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:12;font-weight:800;font-size:clamp(.8rem,2.3vw,1.35rem);color:#fff;background:rgba(20,14,30,.82);border:2px solid var(--gold);border-radius:999px;padding:.35em 1em;max-width:92%;width:max-content;text-align:center;text-wrap:balance;box-shadow:0 4px 0 rgba(0,0,0,.35)}#introLyric.pop{animation:lyr2 .3s cubic-bezier(.2,1.6,.4,1) both}@keyframes lyr2{from{transform:translateX(-50%) scale(.8);opacity:0}to{transform:translateX(-50%);opacity:1}}
+#btnSkipIntro{position:absolute;top:10px;right:10px;z-index:14;background:rgba(20,14,30,.78);color:#fff;border-color:rgba(255,255,255,.35);font-weight:700;font-size:.9rem;padding:.5em .9em;border-radius:999px;backdrop-filter:blur(4px)}
+.lyrics{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:1.05rem}.lyrics li.now{color:var(--gold);font-weight:700}
 #cardLyric{margin-top:.6em;font-weight:700;font-size:clamp(.95rem,2.6vw,1.5rem);color:#fff;background:rgba(20,14,30,.78);border:2px solid var(--gold);border-radius:999px;padding:.35em .9em;max-width:min(92%,46ch);text-wrap:balance}
 #cardLyric.pop{animation:lyr .35s cubic-bezier(.2,1.6,.4,1) both}@keyframes lyr{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
 #pauseMenu{position:fixed;inset:0;z-index:30;background:rgba(14,9,22,.82);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
@@ -180,7 +182,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div class="set"><div class="kicker">THE SHOW</div>
    <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
    <label>Episode length<div class="seg"><button data-len="std" id="lStd">Standard (8 to 10 min)</button><button data-len="long" id="lLong">Long (about 12)</button></div></label>
-   <label>Theme song<div class="seg"><button data-theme="auto">Full at premieres, short otherwise</button><button data-theme="full">Always full</button><button data-theme="short">Always short</button><button data-theme="off">Off</button></div></label>
+   <label>Opening titles<div class="seg"><button data-theme="full">The whole song, every episode</button><button data-theme="short">Just the chorus</button><button data-theme="off">Off</button></div><small>Tap the screen, press Space or hit Skip intro to jump straight in.</small></label>
   </div>
  <div class="set"><div class="kicker">SOUND</div>
   <label>Voices<div class="seg"><button data-voice="speech" id="vSpeech">Spoken</button><button data-voice="toon" id="vToon">Cartoon</button><button data-voice="off" id="vOff">Off</button><button id="btnTest">Test the sound</button></div><small id="voiceNote">Everyone has their own voice. Tap Test the sound to hear three of them. On a phone, turn the volume up.</small></label>
@@ -210,6 +212,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="burst" hidden aria-hidden="true"></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
+  <div id="introLyric" hidden aria-live="off"></div><button id="btnSkipIntro" hidden>Skip intro ▸</button>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div><div id="cardLyric" hidden></div></div>
   <div id="pauseMenu" hidden role="dialog" aria-label="Paused"><div class="pm">
    <div class="kicker">PAUSED</div><h2 id="pmTitle">Mistake Bay</h2>

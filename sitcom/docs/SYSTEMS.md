@@ -214,6 +214,21 @@ Fans now post about ice cream runs and June's crash-outs.
       - chorus from 41.0 s
       - the chorus again from 55.6 s
       - the break shouts at 67.4 and 69.2 s
+    - **Opening titles** (`movieIntro` in main.js): every episode plays the whole song, 1:11, as a title sequence on the stage, with one shot per lyric line (`INTRO`).
+      - logo
+      - the hill
+      - Brick dabs in the van
+      - Zeke's patch glitches the screen
+      - the Mayor and a heart-eyed Zeke
+      - June sweet at the stand, then raging in the lot
+      - Trish at the Yukon
+      - Mort appears in his cellar with a contract
+      - the chorus: everybody dancing on the beat at the Gutter, then the pier
+      - Brick's "It's TIME" close-up
+      - the glitch freak-out
+      - the logo slams back in
+      - Each featured character's mouth moves to the line. The lyric caption sits at the bottom, and a "Skip intro" button sits top right; tap or Space also skips, and the music fades.
+      - Settings → Opening titles: the whole song (default), just the chorus, or off. The per-cue watchdog gives the opening card 100 s.
     - Extras → The theme song → Fix the lyric timing: you tap along and the times are saved per browser (`mistakebay.lyrics`) and shown, so they can be baked in. Reset the timing goes back to the originals.
 
 ## Interface

@@ -6,12 +6,12 @@ const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
 /* settings live under KEY; each of the three shows lives in its own slot */
 const SKEY='mistakebay.slot',MKEY='mistakebay.slots',SLOTNAMES=['Mistake Bay','Mistake Bay Too','Mistake Bay: Again'];
-D.slot=0;D.meta=[null,null,null];D.theme='auto';D.scr='title';D.scrPrev='title';
+D.slot=0;D.meta=[null,null,null];D.theme='full';D.scr='title';D.scrPrev='title';
 function readSlot(i){try{return JSON.parse(localStorage.getItem(SKEY+i)||'null')}catch(e){return null}}
 function sum(S,prev,i){const p=prev||{},A=S.arch||[],a=A[A.length-1],top=Object.entries(S.apps||{}).filter(e=>LE.CAST[e[0]]&&!LE.CAST[e[0]].guest).sort((x,y)=>y[1]-x[1]).slice(0,4).map(e=>e[0]);
  return{name:p.name||SLOTNAMES[i||0],made:p.made||Date.now(),played:Date.now(),ep:S.ep||0,best:S.best||0,approval:(S.town||{}).approval,title:a?a.title:'',top}}
 function load(){let j=null;try{j=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
- if(j){Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs;D.choices=!!j.choices;LE.CHOICES_ON=D.choices;D.theme=j.theme||'auto';if(j.vol&&Au.vol)for(const k in Au.vol)if(typeof j.vol[k]==='number')Au.vol[k]=j.vol[k]}
+ if(j){Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs;D.choices=!!j.choices;LE.CHOICES_ON=D.choices;D.theme=j.theme==='short'||j.theme==='off'?j.theme:'full';if(j.vol&&Au.vol)for(const k in Au.vol)if(typeof j.vol[k]==='number')Au.vol[k]=j.vol[k]}
  let m=null;try{m=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
  if(!m||!Array.isArray(m.meta)){m={active:0,meta:[null,null,null]};/* an older single save becomes show 1 */if(j&&j.S&&j.S.ep>0){try{localStorage.setItem(SKEY+'0',JSON.stringify(j.S));m.meta[0]=sum(j.S,null,0)}catch(e){}}try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}}
  D.meta=[0,1,2].map(i=>m.meta[i]||null);D.slot=Math.max(0,Math.min(2,m.active|0));D.S=D.meta[D.slot]?readSlot(D.slot):null}
@@ -135,7 +135,7 @@ async function runEpisode(opt){const my=++D.gen;D.running=true;opt=Object.assign
   if(!opt.endless&&!D.E.forceWrap&&D.act*D.speed>D.E.budget*1.45)D.E.hurry()}
  D.running=false;save()}
 /* a watchdog on every cue: nothing gets to hang the show. Paused time does not count. */
-function guard(c){const p=perform(c);if(c.t==='choice'||c.t==='credits')return p;const lim=c.t==='booth'||c.t==='news'?40:25;let done=false,t=0;p.then(()=>{done=true},()=>{done=true});
+function guard(c){const p=perform(c);if(c.t==='choice'||c.t==='credits')return p;const lim=c.t==='card'&&c.kind==='open'?100:c.t==='booth'||c.t==='news'?40:25;let done=false,t=0;p.then(()=>{done=true},()=>{done=true});
  return new Promise(res=>{p.then(res,()=>res());(function tick(){if(done)return;if(!D.paused)t+=.5;if(t>lim){done=true;try{if(D.skip)D.skip();Au.hush()}catch(e){}return res()}setTimeout(tick,500)})()})}
 setInterval(()=>{if(D.running&&!D.paused)D.act=(D.act||0)+1},1000);
 function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
@@ -144,7 +144,7 @@ function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+
  {const w=c.meta&&c.meta.season,el=$('crSeason');if(w){el.innerHTML='<h3>END OF SEASON '+w.n+'</h3><p class="dimp">The Mistakeys, as voted by nobody.</p><dl>'+w.awards.map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('')+'</dl>'+(w.bets?'<p>Predictions this season: '+(w.bets.net>=0?'+':'')+w.bets.net+' coins, '+w.bets.rank+' of '+w.bets.of+'.</p>':'')+(w.net?'<p>The network: averaged '+w.net.avg.toFixed(1)+', '+w.net.viewers+'k watching, on '+esc(w.net.home)+'.</p>':'')+'<p class="dimp">Season '+(w.n+1)+' starts next episode. Same town.</p>';el.hidden=false}else el.hidden=true}if(LE.MetaUI)LE.MetaUI.credits(c);show('credits');Au.phrase('credits')}
 function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu'){menu();if(LE.MetaUI){LE.MetaUI.menu();document.body.classList.remove('clean')}}}
 function menu(){
- $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}seg('theme',D.theme||'auto');$('voiceNote').textContent=Au.ctx?Au.status():'';screen(D.scr||'title')}
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}seg('theme',D.theme||'full');$('voiceNote').textContent=Au.ctx?Au.status():'';screen(D.scr||'title')}
 /* ---------- menu screens ---------- */
 function screen(n){if(n==='back')n=D.scrPrev||'title';if(n!==D.scr)D.scrPrev=D.scr;D.scr=n;const cap=n.charAt(0).toUpperCase()+n.slice(1);for(const id of['Title','Slots','Setup','Settings','Extras']){const el=$('scr'+id);if(el)el.hidden=id!==cap}
  if(n==='slots')slotsUI();if(n==='setup')setupUI();if(n==='title')parade();try{window.scrollTo(0,0)}catch(e){}}
@@ -172,11 +172,47 @@ function presetsUI(){const P=$('presets');if(!P)return;const o=(LE.Meta&&LE.Meta
 function setupUI(){const m=D.meta[D.slot]||{name:SLOTNAMES[D.slot]},S=D.S,SL=LE.SEASON_LEN,n=S?S.ep:0,season=Math.floor(n/SL)+1,next=n%SL+1;
  $('setupKick').textContent='SHOW '+(D.slot+1);$('setupName').textContent=m.name;$('setupSub').textContent=n?'Season '+season+', episode '+next+' is next'+(next===SL?': the finale':next===1?': a premiere':'')+'. '+n+' aired so far.':'Nothing has aired yet.';
  $('btnContinue').textContent=n?'Play season '+season+', episode '+next:'Play the first episode';$('btnTown').hidden=!n;presetsUI();if(LE.MetaUI)LE.MetaUI.menu()}
+/* ---------- the opening titles: the whole song, a shot per line, skippable ---------- */
+const ex=(id,e,t)=>{const a=St.actors.find(q=>q.id===id);if(a){a.expr=e;a.exprT=t||3}};
+const INTRO=[
+ {set:'lantern',on:['june','zeke','brick','beef'],shot:'wide'},
+ {set:'roof',on:['zeke','june'],shot:'wide',go:()=>{ex('zeke','shock');ex('june','side')}},
+ {set:'van',on:['brick','gary'],who:'brick',shot:'close',go:()=>{St.act('brick','dab');setTimeout(()=>ex('brick','laugh',2),1400)}},
+ {set:'basement',on:['zeke'],who:'zeke',shot:'close',go:()=>{setTimeout(()=>{St.fx.glitch=1.4;St.fx.shake=.3;ex('zeke','shock',2)},1600)}},
+ {set:'hall',on:['glenn','zeke'],who:'glenn',shot:'two',two:'zeke',go:()=>{ex('zeke','love',4);St.act('glenn','point','zeke')}},
+ {set:'stand',on:['june'],who:'june',shot:'close',go:()=>{ex('june','love',3);St.act('june','wave')}},
+ {set:'lot',on:['june','volt'],who:'june',shot:'dutch',go:()=>{St.rage('june');St.fx.shake=.5;setTimeout(()=>St.act('june','punch','volt'),900)}},
+ {set:'yukon',on:['trish'],who:'trish',shot:'low',go:()=>{ex('trish','mad',3);Au.fxs('honk')}},
+ {set:'cellar',on:['vern'],who:'mort',shot:'close',go:()=>{setTimeout(()=>{St.enter('mort');Au.fxs('pop');St.shot('close','mort')},500);setTimeout(()=>St.act('mort','sign'),1400)}},
+ {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],shot:'wide',dance:1},
+ {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],who:'trish',shot:'two',two:'june',dance:1},
+ {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],who:'brick',shot:'close',dance:1,go:()=>St.act('brick','spin')},
+ {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],shot:'wide',dance:1,go:()=>St.crackup()},
+ {set:'pier',on:['vern','gary','cache','volt','beef'],shot:'wide',dance:1},
+ {set:'pier',on:['vern','gary','cache','volt','beef'],who:'gary',shot:'close',dance:1,go:()=>ex('gary','laugh',3)},
+ {set:'pier',on:['vern','gary','cache','volt','beef','zeke'],shot:'wide',dance:1,go:()=>St.crackup()},
+ {set:'van',on:['brick','zeke'],who:'brick',shot:'xclose',go:()=>{ex('brick','mad',2);St.fx.shake=.4}},
+ {set:'basement',on:['zeke','brick','june','trish'],shot:'wide',go:()=>{St.fx.glitch=1.6;St.gasp();St.fx.shake=.6}}];
+async function movieIntro(c,r){const my=D.gen,ly=$('introLyric'),sk=$('btnSkipIntro'),k=$('card'),lines=r.lines,beat=60/131;let skipped=false,i=-2,danceT=null,lastBeat=-1;const t0=performance.now();
+ D.skip=()=>{skipped=true};sk.hidden=false;sk.onclick=e=>{e.stopPropagation();skipped=true};$('cap').hidden=true;
+ /* cold open on the logo */
+ k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';$('cardLyric').hidden=true;k.hidden=false;
+ const cut=n=>{const s=INTRO[n];if(!s)return;k.hidden=true;St.setScene(s.set,s.on.filter(id=>LE.CAST[id]),{});St.fade=0;St.trans=null;St.fx.flash=.55;St.fx.reel=null;St.hush();
+  if(s.who&&s.shot!=='wide'){St.shot(s.shot,s.who,s.two);const tx=lines[n]&&lines[n].text;if(tx&&!/^\(/.test(tx))St.speak(s.who,tx,3.4)}else St.shot('wide');if(s.go)try{s.go()}catch(e){}};
+ while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;
+  let j=-1;for(let q=0;q<lines.length;q++)if(el>=lines[q].t-.05)j=q;
+  if(j!==i){i=j;if(j>=0){cut(j);const raw=lines[j].text,tx=D.rating==='14'&&LE.themeClean?LE.themeClean(raw):raw;ly.textContent=tx;ly.hidden=false;ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop');if(tx!==raw&&Au.bleep)setTimeout(()=>Au.bleep(),900)}}
+  /* the chorus: everybody dances on the beat */
+  const s=INTRO[i];if(s&&s.dance){const b=Math.floor(el/beat);if(b!==lastBeat){lastBeat=b;St.actors.forEach((a,n)=>{if((b+n)%2===0&&a.oy===0)a.vy=150+(n%3)*40;a.face=(b+n)%4<2?1:-1});if(b%4===0)St.fx.flash=.18}}
+  await new Promise(res=>setTimeout(res,40))}
+ D.skip=null;sk.hidden=true;ly.hidden=true;St.hush();St.fx.glitch=0;if(skipped&&Au.themeStop)Au.themeStop();
+ /* the button: the logo slams back in */
+ if(my===D.gen){k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;await wait(skipped?.8:1.6,true);k.hidden=true}}
 /* ---------- the theme song on the intro card ---------- */
 async function themeIntro(c){const my=D.gen,k=$('card'),ly=$('cardLyric'),SL=LE.SEASON_LEN,ein=((c.ep||1)-1)%SL+1,snd=Au.on&&Au.music&&Au.ctx;
- const mode=D.theme==='full'||D.theme==='short'?D.theme:(!D.themeSeen||ein===1||ein===SL?'full':'short');D.themeSeen=true;
+ const mode=D.theme==='short'?'short':'full';D.themeSeen=true;
  St.hush();$('cap').hidden=true;k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';ly.textContent='';ly.hidden=false;k.hidden=false;
- if(snd&&Au.themeLoad)await Promise.race([Au.themeLoad(),new Promise(res=>setTimeout(res,1500))]);const r=snd?Au.themeSong(mode):{dur:3,lines:[]},t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
+ if(snd&&Au.themeLoad)await Promise.race([Au.themeLoad(),new Promise(res=>setTimeout(res,1500))]);const r=snd?Au.themeSong(mode):{dur:3,lines:[]};if(r.rec&&mode==='full'&&r.lines.length===INTRO.length){D.themeSeen=true;return movieIntro(c,r)}const t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
  while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;let j=-1;for(let q=0;q<r.lines.length;q++)if(el>=r.lines[q].t-.05)j=q;if(j!==i){i=j;ly.hidden=j<0;if(j>=0){const raw=r.lines[j].text,tx=D.rating==='14'&&LE.themeClean?LE.themeClean(raw):raw;ly.textContent=tx;if(tx!==raw&&Au.bleep)setTimeout(()=>Au.bleep(),900);ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop')}}await new Promise(res=>setTimeout(res,50))}
  D.skip=null;if(skipped&&Au.themeStop)Au.themeStop();ly.hidden=true;k.hidden=true}
 /* ---------- the pause menu ---------- */
