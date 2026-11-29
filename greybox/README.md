@@ -111,6 +111,8 @@ are drawn like everything else, as chains of joints and bones, with no glow.
 | What you are doing | What happens | Recharge |
 | --- | --- | --- |
 | Facing something within 14 m | **Root snare:** roots burst from the ground and wrap it. A creature, a pedestrian, a car or a crate is held where it is for 4 s. Cars honk, and people struggle and then run | 3 s |
+| In the air | **Vine:** a vine shoots from her right hand. Something to grab in front (a person, a creature, a crate or ball) is yanked to her; otherwise it hooks the nearest wall or ledge ahead and pulls her to it like a grapple, popping her up at the end to grab the edge | 1.5 s |
+| Sprinting | **Root wall:** a thicket of roots erupts across her path about 3 m ahead (4.6 m wide, 2.5 m tall) for 7 s. It blocks people, beasts and cars (traffic stops for it), and you can climb it | 6 s |
 | Crouching | **Root launch:** a thick root punches up under her and throws her about 5 m up, onto awnings and low roofs | 4 s |
 | Nothing in front of you | Calls the ocelot, as before | - |
 
@@ -391,6 +393,7 @@ Everything is in `greybox.js`, in labelled sections:
 - `MOTION TRAIL` section – `TRAIL`, `trailSubject()` (who is drawn), `updateTrail()`; `gallopFlex()` (spine in the
   gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
 - `DRUID POWERS` section – `druidCommand()` (what Command does), `snareAim()`, `rootSnare()`, `rootLaunch()`,
+  `vineCast()` / `updateVine()` / `vineHookPoint()`, `rootWall()` / `wallChains()`,
   `rootPoints()` (the shape of each root) and the `SNARE_CD` / `LAUNCH_CD` / `SNARE_TIME` timings
 - `REACTIONS` section – `incomingThreat()` (what makes her flinch), `poseFlinch()`, `stumble()`, `tryWallCatch()` /
   `hitRagdoll()` (hits that can be caught on a wall), and the get-ups `poseGetupKneel()`, `poseKipup()`, `poseDazed()`

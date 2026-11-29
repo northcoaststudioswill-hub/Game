@@ -905,7 +905,7 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['G', 'command: roots (crouch: launch)'], ['L O I Y', 'cat legs / wings / grip / tail'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['G', 'command: snare / air: vine / crouch: launch / sprint: wall'], ['L O I Y', 'cat legs / wings / grip / tail'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
     pad: [['Hold LB', 'transform'], ['Tap LB', 'command: roots'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick (hold: partial shift)'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
     touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Shift', 'cat legs, wings, grip, tail'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
@@ -5629,6 +5629,8 @@
         if (amber && d < car.v * car.v / 12) continue;   // too close to stop: go through on amber
         target = Math.min(target, Math.max(0, d - 0.5) * 1.2);
       }
+      const wa = wallAhead(car, front, dir);   // a root wall across the lane
+      if (wa < 30) target = Math.min(target, Math.max(0, wa - 1) * 1.2);
       // People and animals in the lane ahead: the driver reacts a beat late.
       const [cx, cz] = carPos(car), fx = ln.axis === 'x' ? dir : 0, fz = ln.axis === 'z' ? dir : 0;
       let seen = false;
@@ -5884,7 +5886,7 @@
        otherwise -> call the ocelot, as before.
      Roots are drawn like everything else: chains of joints and bones, no glow. */
   const POWER = { snareCD: 0, launchCD: 0, roots: [] };
-  const SNARE_CD = 3, LAUNCH_CD = 4, SNARE_TIME = 4, ROOT_MAX = 160;
+  const SNARE_CD = 3, LAUNCH_CD = 4, SNARE_TIME = 4, ROOT_MAX = 420;
   const rootJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0x9a7a4e, roughness: 0.6 }), ROOT_MAX);
   const rootBones = new T.InstancedMesh(new T.CylinderGeometry(0.55, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.6 }), ROOT_MAX);
   for (const m of [rootJoints, rootBones]) { m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); }
@@ -5913,6 +5915,15 @@
   function druidCommand() {
     if (riding || P.form !== 'human' || RD.on) return callMount();
     const gesture = () => { if (P.grounded && !P.carry && !P.swim && (!P.act || P.act.type === 'emote')) P.act = { type: 'emote', name: 'command', t: 0 }; };
+    if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.tailHang && !P.mantle) {   // in the air: the vine
+      if (POWER.vineCD > 0 || VINE.state !== 'idle') { toast('Vine: ' + POWER.vineCD.toFixed(1) + ' s'); return; }
+      return vineCast();
+    }
+    if (input.sprint && P.grounded && !P.swim) {   // sprinting: a root wall across her path
+      if (POWER.wallCD > 0) { toast('Root wall: ' + POWER.wallCD.toFixed(1) + ' s'); return; }
+      gesture();
+      return rootWall();
+    }
     if ((P.crouch || input.down) && P.grounded && !P.swim) {
       if (POWER.launchCD > 0) { toast('Root launch: ' + POWER.launchCD.toFixed(1) + ' s'); return; }
       return rootLaunch();
@@ -5973,11 +5984,15 @@
   function updatePowers(dt) {
     POWER.snareCD = Math.max(0, POWER.snareCD - dt); POWER.launchCD = Math.max(0, POWER.launchCD - dt);
     let nj = 0, nb = 0;
+    const chains = [];
     for (let i = POWER.roots.length - 1; i >= 0; i--) {
       const r = POWER.roots[i];
       r.t += dt;
       if (r.t >= r.life) { POWER.roots.splice(i, 1); continue; }
-      const pts = rootPoints(r);
+      chains.push(rootPoints(r));
+    }
+    chains.push(...updateWallsAndVine(dt));
+    for (const pts of chains) {
       pts.forEach(([p, rad], k) => {
         if (nj < ROOT_MAX) rootJoints.setMatrixAt(nj++, rM.compose(p, rQ.identity(), rS.setScalar(rad)));
         if (k && nb < ROOT_MAX) {
@@ -5993,6 +6008,141 @@
     rootJoints.instanceMatrix.needsUpdate = true; rootBones.instanceMatrix.needsUpdate = true;
     // Whatever is snared stays put.
     for (const p of PROPS) if (p.snare > 0) { p.snare -= dt; p.vel.set(0, 0, 0); }
+  }
+
+  // Vine (Command in the air): from her right hand. Something to grab in front: yank it to her. Otherwise hook a wall
+  // or ledge ahead and pull her to it. Root wall (Command while sprinting): a climbable thicket across her path.
+  const VINE = { state: 'idle', tip: new T.Vector3(), from: new T.Vector3(), goal: new T.Vector3(), target: null, t: 0 };
+  const VINE_CD = 1.5, WALL_CD = 6, WALL_LIFE = 7;
+  POWER.vineCD = 0; POWER.wallCD = 0; POWER.walls = [];
+  const handPos = (out) => out.setFromMatrixPosition(nodes.handR.matrixWorld);
+  function vineHookPoint() {   // a fan of rays forward and up from her hand; the hit nearest a good grapple angle wins
+    const from = handPos(new T.Vector3());
+    let best = null, bestS = Infinity;
+    for (const dy0 of [0, 0.15, -0.15, 0.3, -0.3]) {
+      const yaw = cam.yaw + dy0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      for (let el = 0; el < 1.25; el += 0.05) {
+        const sc = Math.abs(el - 0.45) + Math.abs(dy0) * 2;
+        if (sc >= bestS) continue;
+        const c = Math.cos(el), dx = fx * c, dy = Math.sin(el), dz = fz * c;
+        for (let d = 0.8; d < 15; d += 0.2) {
+          const x = from.x + dx * d, y = from.y + dy * d, z = from.z + dz * d;
+          if (insideSolid(x, y, z)) { bestS = sc; best = new T.Vector3(x - dx * 0.15, y - dy * 0.15, z - dz * 0.15); break; }
+        }
+      }
+    }
+    return best;
+  }
+  function vineCast() {
+    POWER.vineCD = VINE_CD;
+    handPos(VINE.tip); VINE.t = 0;
+    VINE.target = snareAim();
+    if (VINE.target && VINE.target.kind === 'car') VINE.target = null;   // too heavy to yank: grapple instead
+    if (!VINE.target) {
+      const hook = vineHookPoint();
+      if (!hook) { const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); VINE.goal.set(P.pos.x + fx * 10, P.pos.y + 4, P.pos.z + fz * 10); VINE.miss = true; }
+      else { VINE.goal.copy(hook); VINE.miss = false; }
+    }
+    VINE.state = 'shoot';
+    P.yaw = Math.atan2(-Math.sin(cam.yaw), -Math.cos(cam.yaw));
+    sfx('stretch', 1); sfx('whoosh', 0.6);
+  }
+  function updateVine(dt) {   // before her movement, so a pull carries her
+    if (VINE.state === 'idle') return;
+    VINE.t += dt;
+    const hand = handPos(new T.Vector3());
+    const move = (goal, sp) => { const d = VINE.tip.distanceTo(goal); if (d <= sp * dt) { VINE.tip.copy(goal); return true; } VINE.tip.lerp(goal, sp * dt / d); return false; };
+    if (RD.on || P.form !== 'human' || P.swim) { VINE.state = 'back'; }
+    if (VINE.state === 'shoot') {
+      const t = VINE.target, goal = t ? new T.Vector3(t.pos.x, t.pos.y + t.h * 0.5, t.pos.z) : VINE.goal;
+      if (!move(goal, 45)) return;
+      if (t) {   // yank it to her
+        const o = t.o, dx = P.pos.x - t.pos.x, dz = P.pos.z - t.pos.z, d = Math.hypot(dx, dz) || 1;
+        const m = t.kind === 'prop' ? o.k.mass : t.kind === 'critter' ? o.cfg.mass : 1, k = Math.min(1.4, 2.2 / Math.sqrt(m));
+        const vx = dx / d * 11 * k, vz = dz / d * 11 * k, vy = 4.5 * k;
+        if (t.kind === 'ped') knockPed(o, vx, vy, vz);
+        else { o.vel.set(vx, vy, vz); if ('grounded' in o) o.grounded = false; if (o.snare) o.snare = 0; if (o.state === 'wall' || o.state === 'fly') { o.state = 'land'; o.wall = null; } }
+        sfx('snap', 1); sfx('grab');
+        VINE.state = 'back';
+      } else if (VINE.miss) { VINE.state = 'back'; sfx('snap', 0.5); }
+      else { VINE.state = 'pull'; VINE.t = 0; sfx('thunk', 0.6); sfx('snap', 0.5); }
+    } else if (VINE.state === 'pull') {   // reel her in toward the hook
+      const to = new T.Vector3().subVectors(VINE.goal, P.pos).add(new T.Vector3(0, -1.2, 0)), d = to.length();
+      if (d < 1.1 || VINE.t > 1.6 || P.grounded && VINE.t > 0.3) {
+        VINE.state = 'back'; P.vel.multiplyScalar(0.35); P.vel.y = Math.max(P.vel.y, 3.5);   // pop up at the end so she can grab the ledge
+      } else { P.vel.copy(to.multiplyScalar(16 / d)); P.grounded = false; P.act = null; P.glide = false; }
+    } else if (VINE.state === 'back') {
+      if (move(hand, 40)) VINE.state = 'idle';
+    }
+    VINE.from.copy(hand);
+  }
+  function vinePoints() {   // the vine as a chain of joints from her hand to the tip, sagging a little
+    if (VINE.state === 'idle') return null;
+    const a = VINE.state === 'pull' ? handPos(new T.Vector3()) : VINE.from, b = VINE.state === 'pull' ? VINE.goal : VINE.tip;
+    const n = 10, d = a.distanceTo(b), out = [];
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1), p = new T.Vector3().lerpVectors(a, b, f);
+      p.y -= Math.sin(f * Math.PI) * Math.min(0.6, d * 0.05) * (VINE.state === 'pull' ? 0.3 : 1);
+      out.push([p, lerp(0.03, 0.02, f)]);
+    }
+    return out;
+  }
+  // Root wall: across her path, about 3 m ahead. Its collider is a box lined up with the nearest axis.
+  function rootWall() {
+    POWER.wallCD = WALL_CD;
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), alongX = Math.abs(fz) >= Math.abs(fx);   // facing mostly along z: the wall runs along x
+    const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = groundBelow({ pos: new T.Vector3(cx, P.pos.y + 1, cz) }, 0.3, 1.5);
+    const W = 4.6, D = 0.7, H = 2.5;
+    const solid = { x0: cx - (alongX ? W / 2 : D / 2), x1: cx + (alongX ? W / 2 : D / 2), z0: cz - (alongX ? D / 2 : W / 2), z1: cz + (alongX ? D / 2 : W / 2),
+                    y0: y, y1: y, ramp: null, climb: true, rootWall: true };
+    solids.push(solid);
+    POWER.walls.push({ t: 0, life: WALL_LIFE, cx, cz, y, W, H, alongX, solid, seed: Math.random() * 10 });
+    if (P.act && P.act.type !== 'emote') P.act = null;
+    P.vel.multiplyScalar(0.5);
+    sfx('crack', 1); sfx('creak', 1); sfx('thunk', 1); cam.shake = Math.max(cam.shake, 0.25);
+  }
+  function wallChains(w) {   // a thicket: crossing roots rising out of the ground
+    const g = smooth(clamp(w.t / 0.4, 0, 1)) * (1 - smooth(clamp((w.t - w.life + 0.6) / 0.6, 0, 1))), H = w.H * g, out = [];
+    w.solid.y1 = w.y + H;   // the collider grows and sinks with it
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1) - 0.5) * w.W, lean = (i % 2 ? 1 : -1) * 0.9, chain = [];
+      for (let k = 0; k < 6; k++) {
+        const f = k / 5, along = u + lean * f + 0.15 * Math.sin(w.seed + i * 2.1 + f * 5), side = 0.18 * Math.sin(w.seed + i + f * 7);
+        const x = w.alongX ? w.cx + along : w.cx + side, z = w.alongX ? w.cz + side : w.cz + along;
+        chain.push([new T.Vector3(x, w.y + H * f, z), lerp(0.11, 0.045, f)]);
+      }
+      out.push(chain);
+    }
+    return out;
+  }
+  function updateWallsAndVine(dt) {
+    POWER.vineCD = Math.max(0, POWER.vineCD - dt); POWER.wallCD = Math.max(0, POWER.wallCD - dt);
+    const chains = [];
+    for (let i = POWER.walls.length - 1; i >= 0; i--) {
+      const w = POWER.walls[i];
+      w.t += dt;
+      if (w.t >= w.life) { solids.splice(solids.indexOf(w.solid), 1); POWER.walls.splice(i, 1); continue; }
+      chains.push(...wallChains(w));
+    }
+    const v = vinePoints();
+    if (v) chains.push(v);
+    return chains;
+  }
+  // Cars stop for a root wall across their lane.
+  function wallAhead(car, front, dir) {
+    let best = Infinity;
+    const ln = car.lane;
+    for (const w of POWER.walls) {
+      const s = w.solid;
+      if (s.y1 - s.y0 < 0.3) continue;
+      const lo = ln.axis === 'z' ? s.x0 : s.z0, hi = ln.axis === 'z' ? s.x1 : s.z1;
+      if (ln.c < lo - car.W / 2 || ln.c > hi + car.W / 2) continue;
+      const near = ln.axis === 'z' ? (dir > 0 ? s.z0 : s.z1) : (dir > 0 ? s.x0 : s.x1);
+      const d = (near - front) * dir;
+      if (d > -1 && d < best) best = d;
+    }
+    return best;
   }
 
   // The transformation: the skeleton reshapes in place. Every joint of the old skeleton slides to a matching joint of
@@ -6629,7 +6779,7 @@
       ['Dive / swim up', 'Hold C / hold Space', 'Hold B / hold A', 'Hold CROUCH / JUMP'],
       ['Emotes', '1-8', 'D-pad, R stick click for more', 'Emote'],
       ['Ride the ocelot / pet the dog', 'E (next to them)', 'X', 'RIDE / PET'],
-      ['Command: root snare what you aim at; crouched, root launch; otherwise call the ocelot', 'G', 'Tap LB', 'Command'],
+      ['Command: snare what you face; in the air, vine (yank it / grapple a wall); crouched, root launch; sprinting, root wall; otherwise call the ocelot', 'G', 'Tap LB', 'Command'],
       ['Throw the ball (again: back to hand)', 'T', 'LT', 'Throw ball'],
       ['Pick up / put down a crate or ball', 'E next to it', 'X', 'PICK UP / DROP'],
       ['Throw what you are carrying', 'T', 'LT', 'Throw ball'],
@@ -6779,7 +6929,7 @@
       if (!riding) {
         if (MORPH.on) updateMorph(dt);   // the hero keeps moving while changing shape
         else if (P.form !== 'human') updateHeroForm(dt);
-        else if (ctrl === 'human') updatePlayer(dt);
+        else if (ctrl === 'human') { updateVine(dt); updatePlayer(dt); }
         else {   // you are someone else: the skeleton stands where you left it
           const saved = Object.assign({}, input);
           for (const k of Object.keys(input)) {
@@ -6831,7 +6981,7 @@
     statTimer -= dt;
     if (statTimer <= 0) {
       statTimer = 0.15;
-      $('power').textContent = P.form === 'human' && ctrl === 'human' ? 'Roots · snare ' + (POWER.snareCD > 0 ? POWER.snareCD.toFixed(1) + ' s' : 'ready') + ' · launch ' + (POWER.launchCD > 0 ? POWER.launchCD.toFixed(1) + ' s' : 'ready') : '';
+      $('power').textContent = P.form === 'human' && ctrl === 'human' ? ['snare', 'launch', 'vine', 'wall'].map((n) => { const c = POWER[n + 'CD']; return n + ' ' + (c > 0 ? c.toFixed(1) + 's' : 'ready'); }).join(' · ') : '';
       const sp = Math.hypot(P.vel.x, P.vel.z);
       let state;
       if (ctrl !== 'human') {
