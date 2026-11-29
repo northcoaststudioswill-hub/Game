@@ -94,6 +94,14 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 48, chosen on decision cards: event scheduling, Mort and the Mayor, Trish and Saphhy.**
+
+- *The season plan.* With about 70 kinds of event and one or two per nine-minute episode, favourites were vanishing for 30 to 40 episodes. Now each season starts with a shuffled queue (`S.plan`): one event belonging to every regular (`LE.SEGOWN` says whose each event is), plus two extra Brick and Zeke nights and one extra household night. Each episode's first side segment comes from the queue, and the cold open often does too. Random selection fills the rest, through one shared weighting rule (`LE.segWeight`: base weight, network tone, repeats, a boost for events that have been away a long time, and a bigger one if a regular has had none of their own yet this season). The prediction simulator uses the same rule and knows about planned segments, so the "will X happen tonight" odds stay calibrated. Measured over 288 episodes: about 10 of 12 regulars get their own event each season (was about 6), Brick and Zeke turn up every 5 episodes on average (was 10), the household every 7 (was 16).
+- *Mort and the Mayor* (`src/mm.js`): **The Debate** (June moderates with a bell; Mort produces the contract with "TERM: TEMPORARILY"), **Mort for Mayor** (one week; Zeke casts the deciding vote for Beef, who is Mayor for eleven minutes), **The Soul Audit** (the Mayor's soul is laminated, mostly sash, and lighter than a feather).
+- *Trish and Saphhy*: **A Day with Saphhy** (the bank, the Gas-N-Go, the stand, the dog park; she wins every stop), **First Words** (in church, at a town meeting or at brunch, she repeats what she learned in the Yukon; Mort claps), **The Playdate** (a different Brayden takes her shovel; she gets it back herself).
+- Standard episodes: median 9.8 minutes, 90th percentile 10.6.
+
+
 **Pass 47, chosen on decision cards: more arcs, Sav's tape, a crossover finale, mixed edge.**
 
 - *Eighteen arcs.* Ten more in `src/arcs.js`: Volt hits ten thousand, Kael becomes one person, Gary's secret (a cooking class with nine old ladies), Beef and the foster, plus a second arc for the main characters: the Mayor learns Zeke's name, a business of Brick's that lasts, Saphhy's parents come home, Mort goes home (timeline 206, where he was a dentist), Spawn 212 returns, Kevin versus the new hot dog (Brayden). Arcs now have a `who`, and a season never gives one character two arcs. Every arc came up in a 288-episode run.

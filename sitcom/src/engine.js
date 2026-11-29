@@ -43,7 +43,12 @@ LE.PLACES={
   open:["*Four lanes. Rental shoes in a pile. MAYOR GLENN cuts a ribbon tied between two pins. Both pins fall over. Strike.","glenn: Bowling. The sport of mayors. I bowled a perfect game once, in a dream, and I've had it certified.","brick: Bro, I invented bowling, bro. Not the first one. A better one. Where you're allowed to walk down the lane, bro.","gary: ...Excuse me.","*GARY bowls. Strike. Strike. Strike. The screen reads 300 before he's finished his second frame. Nobody speaks. ^^","vern: Four stars. The first four stars I've given since the eighties. It's for Gary. The shoes are one star.","#log Gutter Lanes opened. Gary bowled a perfect game during the ribbon cutting.","%heart 1"],
   beat:["Gutter Lanes. Lane four only takes left-handed balls. Nobody knows how it knows.","Gutter Lanes. The scoreboard still says GARY 300. Nobody has the heart to reset it.","Gutter Lanes. The rental shoes smell like a decision.","Gutter Lanes. Brick is on lane two, explaining his technique. It's mostly yelling."]}};
 for(const k in LE.PLACES)LE.SETS[k]=LE.PLACES[k].name;
-LE.LENGTHS={short:330,std:470,long:720};LE.SEASON_LEN=12;
+/* how likely each crew segment is: its base weight, the network's tone, how often it has run, and the season plan:
+   a boost the longer it has been away, and a bigger one if a regular has had none of their own events yet this season */
+LE.segWeight=function(S,x,dir,cnt){const SL=LE.SEASON_LEN,season=Math.floor(((S.ep||1)-1)/SL)+1,inS=((S.ep||1)-1)%SL+1,last=(S.segLast||{})[x],since=last?S.ep-last:S.ep+20;
+ let w=(x==='biz'?2.5:(LE.SEGW&&LE.SEGW[x])||1)*(((dir||{}).tone||{})[x]||1)/(1+((cnt||S.segs||{})[x]||0)*.6);w*=1+Math.min(2.5,since/24);
+ const own=LE.SEGOWN&&LE.SEGOWN[x];if(own&&inS>=3){const cov=(S.cover&&S.cover.season===season&&S.cover.n)||{};if(own.some(id=>!cov[id]))w*=2.2}return w};
+LE.LENGTHS={short:330,std:450,long:720};LE.SEASON_LEN=12;
 LE.startEpisode=function(S,opts){
  opts=opts||{};S.ep++;S.gags=S.gags||{};for(const l of S.log)l.t=l.t.replace(/^log /,'');S.town=S.town||{approval:50,jar:0};S.segs=S.segs||{};S.town.houses=S.town.houses||[];
  const R=rng(hash(S.seed+':'+S.ep)),C=LE.CAST,REG=LE.CAST_IDS,TALK=LE.TALKERS;
@@ -56,6 +61,13 @@ LE.startEpisode=function(S,opts){
  const SL=LE.SEASON_LEN;E.season=Math.floor((S.ep-1)/SL)+1;E.epIn=(S.ep-1)%SL+1;
  if(!opts.endless){if(E.epIn===SL&&!DIR.finale){DIR.finale=1;DIR.segs=Math.max(DIR.segs||3,4);DIR.titlePre=(DIR.titlePre||'')+'Season Finale: ';DIR.card=DIR.card||['SEASON '+E.season+' FINALE','everything is at stake. same as every week, only louder.'];DIR.boothOpen=DIR.boothOpen||["It's the season finale, Nigel.","Twelve weeks, Hal. Nobody's learned a thing. Let's see them not learn it one more time."]}
   if(E.epIn===1&&E.season>1){DIR.card=DIR.card||['SEASON '+E.season+' PREMIERE','previously, on everything'];DIR.boothOpen=DIR.boothOpen||["Welcome back, Nigel. Season "+E.season+".","Same town, Hal. Same Dome. Same people, somehow, slightly worse."]}}
+ /* the season plan: one event for every regular, plus extra Brick and Zeke and household nights, in a shuffled queue */
+ if(!opts.endless&&LE.SEGOWN&&(!S.plan||S.plan.season!==E.season)){const R1=rng(hash(S.seed+':plan:'+E.season)),q=[],owned=id=>Object.keys(LE.SEGOWN).filter(k=>LE.SEGX[k]&&LE.SEGOWN[k].indexOf(id)>=0);
+  for(const id of R1.shuffle(LE.CAST_IDS)){const ks=owned(id).filter(k=>q.indexOf(k)<0);if(ks.length)q.push(R1.pick(ks))}
+  for(const g of [['brotrip','bzbet','alphatest','funeral','brotalk'],['brotrip','bzbet','alphatest','funeral','brotalk'],['vet','walk','bday','otherdog','night3am']]){const ks=g.filter(k=>LE.SEGX[k]&&q.indexOf(k)<0);if(ks.length)q.push(R1.pick(ks))}
+  S.plan={season:E.season,q:R1.shuffle(q)}}
+ if(!opts.endless&&!DIR.seg&&S.plan&&S.plan.q.length)DIR.seg=S.plan.q[0];
+ if(!opts.endless&&S.plan&&!DIR.opening){const pq=S.plan.q.filter(k=>k!==DIR.seg);if(pq.length&&rng(hash(S.seed+':cold:'+S.ep)).chance(.6))DIR.cold=pq[0]}
  E.finale=!!DIR.finale;
  if(!opts.endless&&LE.ARC_IDS&&(!S.arcs||S.arcs.season!==E.season)){const prev=(S.arcs&&S.arcs.list||[]).map(a=>a.id),R0=rng(hash(S.seed+':arcs:'+E.season)),pool=LE.ARC_IDS.filter(id=>prev.indexOf(id)<0);const pick=[],whos=new Set();for(const id of R0.shuffle(pool.length>=3?pool:LE.ARC_IDS)){const w=LE.ARCS[id].who;if(whos.has(w))continue;whos.add(w);pick.push(id);if(pick.length>=3)break}S.arcs={season:E.season,list:pick.map(id=>({id,stage:0,res:null}))}}const LEN=opts.len||S.len||'std';if(!opts.endless){if(LEN==='short')DIR.segs=Math.min(DIR.segs||3,1);else if(LEN==='long')DIR.segs=Math.max(DIR.segs||3,4)}
  /* ---- runtime: every episode has a budget, so it always gets to its ending ---- */
@@ -215,7 +227,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','sav'],x=>1/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','debate','mortmayor','soulaudit','saphday','firstword','playdate','sav'],x=>1/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -225,7 +237,7 @@ LE.startEpisode=function(S,opts){
    yield{t:'save'}}}
  /* the crew's recurring segments: sesh, facetime, campaign, job, feud */
  const CREW=['brick','zeke','june','gary','glenn','mort'],CO={fixed:CREW,noRiff:true};
- function*segment(k,card){S.segs[k]=(S.segs[k]||0)+1;E.vars.jm=fresh('jm',LE.JMEANS);ev('seg',{k});E.mode=k;
+ function*segment(k,card){S.segs[k]=(S.segs[k]||0)+1;if(S.plan){const i=S.plan.q.indexOf(k);if(i>=0)S.plan.q.splice(i,1)}S.segLast=S.segLast||{};S.segLast[k]=S.ep;{const SL=LE.SEASON_LEN,season=Math.floor((S.ep-1)/SL)+1;if(!S.cover||S.cover.season!==season)S.cover={season,n:{}};for(const id of (LE.SEGOWN&&LE.SEGOWN[k])||[])S.cover.n[id]=(S.cover.n[id]||0)+1}E.vars.jm=fresh('jm',LE.JMEANS);ev('seg',{k});E.mode=k;
   {const X=LE.SEGX&&LE.SEGX[k];if(X){LE.noJ=false;const b=X(ctx);if(card&&b.card)yield{t:'card',kind:'act',title:b.card[0],sub:b.card[1]};yield*scene(b.scene,{fixed:LE.CAST_IDS.concat(['sav']),noRiff:true});
     if(b.ev)ev(b.ev[0],b.ev[1]);if(b.chain&&(E.pace>=.9||R.chance(E.pace*.55)))yield*run(LE.Improv.chain(ctx,b.chain.ids,x=>x,E.pace<.9?Object.assign({},b.chain.opt,{n:Math.min(b.chain.opt.n||3,2)}):b.chain.opt),{noRiff:true});LE.noJ=false;if(b.then){S.pass=b.pass||{};yield*segment(b.then,false)}return}}
   if(k==='feud'){yield*feudScene();const rk=relKey('glenn','mort');S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1);return}
@@ -276,7 +288,7 @@ LE.startEpisode=function(S,opts){
   if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
   /* ----- cold open ----- */
   if(DIR.opening&&LE.PLACES[DIR.opening]){const pl=LE.PLACES[DIR.opening];E.coldSeg=null;yield{t:'card',kind:'act',title:'NOW OPEN: '+LE.SETS[DIR.opening],sub:pl.sub};yield*scene({set:DIR.opening,on:['glenn','brick','vern'],noPlace:true,label:'EXT. '+LE.SETS[DIR.opening]+' - THE GRAND OPENING',do:pl.open},{fixed:['glenn','brick','vern','mort','june']})}else
-  E.coldSeg=R.chance(E.pace<.6?.3:.55)?R.pick(['sesh','job','ft','idea','game','pod','soul','dome','jshow','press','wreck','date']):null;
+  E.coldSeg=DIR.cold?DIR.cold:R.chance(E.pace<.6?.3:.55)?R.pick(['sesh','job','ft','idea','game','pod','soul','dome','jshow','press','wreck','date']):null;
   if(E.coldSeg)yield*segment(E.coldSeg,false);else
   {const two=R.shuffle(TALK).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},o)}
   E.mode='';ev('title',{prem:prem.id,gen:!!prem.gen,title:E.title,lead:E.roles.lead,foil:E.roles.foil,mark:E.roles.mark});
@@ -307,7 +319,7 @@ LE.startEpisode=function(S,opts){
   /* a beat of one of this season's character arcs */
   if(S.arcs&&!opts.endless&&!late(.62)&&!(E.epIn===SL)&&R.chance(.8)){const open=S.arcs.list.filter(a=>a.stage<3);if(open.length){const mn=Math.min(...open.map(a=>a.stage)),ar=R.pick(open.filter(a=>a.stage===mn)),A=LE.ARCS[ar.id],beat=A.beats[ar.stage],on=arcOn(A,beat);
     yield{t:'card',kind:'act',title:A.name.toUpperCase(),sub:'part '+(ar.stage+1)+' of 3'};ev('arcbeat',{id:ar.id,stage:ar.stage});yield*scene({set:A.set,on,noPlace:true,do:beat},{fixed:on});ar.stage++}}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>(x==='biz'?2.5:(LE.SEGW&&LE.SEGW[x])||1)*((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','debate','mortmayor','soulaudit','saphday','firstword','playdate'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>LE.segWeight(S,x,DIR));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   if(!late(.8)&&(!S.segs.sav&&S.ep>=2||R.chance(.5)))yield*segment('sav',true);
   E.mode='';ev('act2',{});
