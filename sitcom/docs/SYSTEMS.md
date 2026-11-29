@@ -94,6 +94,12 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 42, from the brief.**
+
+- *Multi-prediction combinations* (section 5). **Parlays**: on the Predictions tab, "Build a parlay" turns the market buttons into picks; choose 2 to 4 outcomes from different open markets (any duration, including season-long ones) and place them as one bet. Odds are the legs multiplied together, times 0.9. Every leg has to land; a leg the couch voids, or that ends without a result, simply drops out and the payout is recalculated from the rest (all legs void returns the stake). Open parlays show each leg as pending, won, lost or void. Parlays count in Your record and the history. `M.parlay`, `M.parlayOdds`; legs settle through the same `settle` path as single bets, so nothing is checked against dialogue.
+- *Extended viewing* (phase four). `node test/long.mjs 150` runs three universes (passive, interactive, wild couch) for 150 episodes each with every system on, random orders, single bets and parlays, and checks that every market and parlay settles, coins stay whole, memory, archive, seasons, notes, parlays and chat stay bounded, and the save has no NaN. Run to 300 episodes the save levels off at about 105 to 115 KB. To get there the per-pool used-line lists now hold the last 48, the season records keep 12, milestones keep 40, and fired trigger keys keep 80.
+
+
 **Pass 41, from the brief.**
 
 - *New locations as a production reward* (section 6: "new locations and sets", "introducing a new recurring location"). A new network order, **Build a new location** ($120, unlocks on Basic cable after midnight), offers three places that do not exist until you build them: THE MISTAKE BAY MALL (HALF OPEN), THE LUCKY DOME CASINO and GUTTER LANES. Each has its own drawn set and bumper music. The next episode opens with a NOW OPEN card and a ribbon-cutting cold open (the Mayor takes credit, Brick claims the idea, Vern rates it, and something goes wrong). After that the place is part of the town for good: act-two bridges and improvised scenes use it, and scenes set there often open with a line about the place (`LE.PLACES[k].beat`). Its opening is a canon memory and a milestone. Nothing that existed before is locked.

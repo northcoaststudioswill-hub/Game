@@ -30,7 +30,7 @@ const SEGQ={scoop:'Will June and Zeke go on an ice cream run tonight?',crashout:
 const SEGN={scoop:'an ice cream run',crashout:'a June crash-out',redpill:'the pill',hasbara:'the Department of Explaining',hanukkah:'the Hanukkah party',haters:"Haters' Hour",biz:"Brick's business",meeting:'a town meeting',beefday:"Beef's day",live:'a livestream',clerk:"the clerk's office",gary:'a Gary sentence',vern:"Vern's reviews",exile:'one of Mort\'s stories',date:'a date night',wheel:"Mort's wheel",timeline:'another timeline',lines:"Brick's betting lines",press:'a press conference',wreck:'a wrecked house',dome:'a Dome incident',garden:'a trip to the garden',jshow:"an episode of Who's That J?",wedding:'wedding planning',spawns:'a spawn report',drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
 
 M.SEGN=SEGN;
-M.TYPEN={exit:'Walk-outs',seg:'Which segments run',combo:'Combos',ideawin:"Brick's ideas",runner:'Running jokes',gen:'Written or improvised',callback:'Callbacks',share:'Ratings',appr:"The Mayor's approval",top:'Who talks most',burn:'Who gets insulted',big:'Who gets the big laugh',enter:'Walk-ins',bro:"Brick's bros",goal:'Episode goals',next:'Who shows up next',fallout:'Falling out',worse:'Worse terms',brickwin:'Season: Brick',patchto:'Season: the game',apprx:'Season: approval',tape:"Season: Sav's tape",cnt:'Season: the town',bizend:"Season: Brick's business"};
+M.TYPEN={parlay:'Parlays',exit:'Walk-outs',seg:'Which segments run',combo:'Combos',ideawin:"Brick's ideas",runner:'Running jokes',gen:'Written or improvised',callback:'Callbacks',share:'Ratings',appr:"The Mayor's approval",top:'Who talks most',burn:'Who gets insulted',big:'Who gets the big laugh',enter:'Walk-ins',bro:"Brick's bros",goal:'Episode goals',next:'Who shows up next',fallout:'Falling out',worse:'Worse terms',brickwin:'Season: Brick',patchto:'Season: the game',apprx:'Season: approval',tape:"Season: Sav's tape",cnt:'Season: the town',bizend:"Season: Brick's business"};
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
  S.stat=S.stat||{gy:4,gn:6,scn:20,ent:8,nobig:3,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:16,foil:4,brick:1,other:1},up:5,down:5,eps:0};
@@ -128,13 +128,26 @@ function newLong(S){const r=mrng(S,3301),T=S.town,B=S.bank,bz=T.biz,k=r.pick(['b
  else if(k==='apprx'){const x=clamp(Math.round(T.approval/5)*5,20,80);m={q:"Will the Mayor's approval be above "+x+'% after episode '+u+'?',type:k,x,opts:yn(T.approval>x+4?.7:T.approval<x-4?.25:.47)}}
  else m={q:'Long shot: will Sav finish his whole seven-track tape by the end of episode '+(S.ep+5)+'?',type:k,opts:yn(clamp(.03+(T.tape||0)*.06,.03,.6))};
  m=mk(Object.assign(m,{dur:k==='tape'||k==='bizend'?'long':'multi',until:k==='tape'?S.ep+5:k==='bizend'?S.ep+12:u,born:S.ep}));B.long.push(m);ping('new',m)}
-function settle(S,L,m,k){m.res=k;const B=S.bank;if(!m.bet){m.st=k==='__void'?'void':k==='__exp'?'expired':'closed';return}
+function settle(S,L,m,k){m.res=k;const B=S.bank;parlayLeg(S,L,m,k);if(!m.bet){m.st=k==='__void'?'void':k==='__exp'?'expired':'closed';return}
  const b=m.bet,h={ep:S.ep,q:m.q,pick:b.t,stake:b.stake,pay:0,st:''};
  if(k==='__void'||k==='__exp'){B.coin+=b.stake;m.st=h.st=k==='__void'?'void':'expired';h.pay=b.stake}
  else if(k===b.k){const pay=Math.round(b.stake*b.odds);B.coin+=pay;B.won+=pay-b.stake;B.n++;B.hit++;m.st=h.st='won';h.pay=pay;if(!B.big||pay>B.big.pay)B.big={pay,q:m.q,pick:b.t,ep:S.ep,odds:b.odds};if(L&&L.x){L.x.bw++;L.x.bnet+=pay-b.stake}}
  else{B.lost+=b.stake;B.n++;m.st=h.st='lost';if(L&&L.x){L.x.bl++;L.x.bnet-=b.stake}}
   h.type=m.type;if(h.st==='won'||h.st==='lost'){const bt=B.byType=B.byType||{},z=bt[m.type]=bt[m.type]||[0,0];z[1]++;if(h.st==='won'){z[0]++;B.streak=(B.streak||0)+1;B.bestStreak=Math.max(B.bestStreak||0,B.streak)}else B.streak=0}
  h.ans=(m.opts.find(o=>o.k===k)||{}).t||'';B.hist.unshift(h);if(B.hist.length>40)B.hist.length=40;ping(m.st,m)}
+/* ---------------- parlays: two to four outcomes from any open markets, all or nothing ---------------- */
+const PMARGIN=.9,pOdds=os=>Math.min(500,Math.round(os.reduce((a,b)=>a*b,1)*(os.length>1?PMARGIN:1)*100)/100);
+M.parlayOdds=function(S,legs){const ms=M.markets(S),os=[];for(const l of legs){const m=ms.find(x=>x.id===l.m),o=m&&m.opts.find(z=>z.k===l.k);if(!o)return 0;os.push(o.odds)}return pOdds(os)};
+M.parlay=function(S,legs,stake){need(S);const B=S.bank,ms=M.markets(S);stake=Math.floor(stake);if(!legs||legs.length<2||legs.length>4)return'legs';if(new Set(legs.map(l=>l.m)).size!==legs.length)return'legs';
+ const out=[];for(const l of legs){const m=ms.find(x=>x.id===l.m);if(!m||m.st!=='open')return'closed';const o=m.opts.find(z=>z.k===l.k);if(!o)return'closed';out.push({m:m.id,k:l.k,t:o.t,q:m.q,odds:o.odds,type:m.type,st:'open'})}
+ if(!(stake>=1)||B.coin<stake)return'broke';B.coin-=stake;const p={id:'p'+(++M.seq),legs:out,stake,odds:pOdds(out.map(l=>l.odds)),st:'open',ep:S.ep};B.parlays=(B.parlays||[]).concat([p]);ping('bet',p);return'ok'};
+const inParlay=(S,id)=>(S.bank.parlays||[]).some(p=>p.st==='open'&&p.legs.some(l=>l.m===id&&l.st==='open'));
+function parlayLeg(S,L,m,k){const B=S.bank;for(const p of B.parlays||[]){if(p.st!=='open')continue;let hit=false;for(const l of p.legs)if(l.m===m.id&&l.st==='open'){hit=true;l.st=k==='__void'||k==='__exp'?'void':k===l.k?'won':'lost'}if(!hit)continue;
+  const q='PARLAY: '+p.legs.map(l=>l.t).join(' + '),h={ep:S.ep,q,pick:p.legs.length+' legs',stake:p.stake,pay:0,st:'',type:'parlay'};
+  if(p.legs.some(l=>l.st==='lost')){p.st='lost';B.lost+=p.stake;B.n++;B.streak=0;h.st='lost'}
+  else if(p.legs.every(l=>l.st!=='open')){const won=p.legs.filter(l=>l.st==='won');if(!won.length){p.st='void';B.coin+=p.stake;h.st='void';h.pay=p.stake}else{p.odds=pOdds(won.map(l=>l.odds));const pay=Math.round(p.stake*p.odds);B.coin+=pay;B.won+=pay-p.stake;B.n++;B.hit++;B.streak=(B.streak||0)+1;B.bestStreak=Math.max(B.bestStreak||0,B.streak);p.st='won';h.st='won';h.pay=pay;if(!B.big||pay>B.big.pay)B.big={pay,q,pick:won.length+' legs',ep:S.ep,odds:p.odds}}}
+  if(h.st){const bt=B.byType=B.byType||{},z=bt.parlay=bt.parlay||[0,0];if(h.st!=='void'){z[1]++;if(h.st==='won')z[0]++}B.hist.unshift(h);if(B.hist.length>40)B.hist.length=40;if(L&&L.x&&h.st!=='void'){if(h.st==='won'){L.x.bw++;L.x.bnet+=h.pay-p.stake}else{L.x.bl++;L.x.bnet-=p.stake}}ping(h.st,{q,bet:{stake:p.stake,odds:p.odds}})}}
+ const open=(B.parlays||[]).filter(p=>p.st==='open'),done=(B.parlays||[]).filter(p=>p.st!=='open').slice(-6);B.parlays=done.concat(open)}
 /* which open markets a couch action materially interferes with */
 const VOID={kick:['exit'],makeup:['fallout','worse'],feud:['fallout','worse'],fight:['burn','big','bro','fallout','worse'],walkin:['enter','burn','big'],patch:['big','bro','game'],ft:['ft','big','bro'],booth:[],conf:[]};
 const CHAL=[['fightwith',220,x=>'Start a fight with '+nm(x)+' in it'],['patch2',180,()=>'Get Zeke to patch the game twice tonight'],['walk3',160,()=>'Make three people walk in tonight'],['boothsesh',260,()=>'Throw to the booth in the middle of a sesh'],['four',200,()=>'Fire four couch actions inside one scene'],['makeup2',170,()=>'Make people make up twice tonight'],['rant2',190,()=>'Make two people lose their shit tonight'],['dabsesh',150,()=>'Rip a dab in the middle of a sesh'],['kickx',200,x=>'Throw somebody out of a scene '+nm(x)+' is in'],['confessx',230,x=>'Get '+nm(x)+' to confess something (press Somebody confesses right after they talk)']];
@@ -241,7 +254,7 @@ function audience(S,E,L,e){const N=S.net,x=L.x,r=mrng(S,2024),has=k=>x.segs.inde
  N.feed=posts.concat(N.feed).slice(0,40);
  /* money, reach, awards, and the axe */
  N.budget+=Math.round(10+N.rating*4+N.tier*8);
- let tier=0;for(let i=0;i<TIERS.length;i++)if(N.viewers>=TIERS[i][0])tier=i;const aw=t=>{if(!N.awards.some(a=>a.t===t)){N.awards.push({ep:S.ep,t});ping('award',t)}};
+ let tier=0;for(let i=0;i<TIERS.length;i++)if(N.viewers>=TIERS[i][0])tier=i;const aw=t=>{if(!N.awards.some(a=>a.t===t)){N.awards.push({ep:S.ep,t});if(N.awards.length>40)N.awards.splice(0,N.awards.length-40);ping('award',t)}};
  if(tier>N.tier){for(const d of M.ORDERS)if(d[3]&&d[3]>N.tier&&d[3]<=tier)aw('New order unlocked: '+d[2]);N.tier=tier;N.home=TIERS[tier][1];N.budget+=100;aw('Picked up by: '+TIERS[tier][1]);addMem(S,{np:'the week the show moved to '+TIERS[tier][1].toLowerCase(),canon:1})}
  if(N.rating>=8)aw('First episode rated 8 or better');if(N.eps>=10)aw('Ten episodes on the air');if(N.eps>=50)aw('Fifty episodes. Syndication money.');if(N.cult>=50)aw('A cult following');if(N.contro>=70)aw('A strongly worded letter from a parents group');
  if(N.viewers>=1000)aw('One million viewers (the network counts in thousands and rounds up)');{const pk=Object.keys(N.pop).sort((a,b)=>N.pop[b]-N.pop[a])[0];if(pk&&N.pop[pk]>60)aw('The Golden Plunger for Most Popular Resident: '+nm(pk))}
@@ -276,7 +289,7 @@ const newX=()=>({rs:{},on:null,prevOn:null,lines:{},big:{},quotes:[],segs:[],not
 function closeScene(S,E,x){const s=x.scn;if(!s)return;const St=S.stat;St.scn++;{const f=St.fo=St.fo||[2,10];f[1]++;if(s.neg)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}{const f=St.exs=St.exs||[1,8];f[1]++;if(s.ex)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}if(s.ent)St.ent++;if(!s.big)St.nobig++;if(s.brick){St.bscn++;St.bbro+=E.bro-s.bro0}
  if(St.scn>400){for(const k of['scn','ent','nobig','bscn','bbro'])St[k]=Math.round(St[k]/2)}x.scn=null}
 M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anything left unsettled from the last one is refunded */
-  if(L)for(const m of L.markets)if(m.st==='open'&&m.bet)settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
+  if(L)for(const m of L.markets)if(m.st==='open'&&(m.bet||inParlay(S,m.id)))settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
  const x=L.x;
  switch(e.t){
   case'start':if(E.epIn===1||!S.bank.season){const B=S.bank;B.season={n:E.season,coin0:B.coin,r0:Object.assign({},B.rivals||{})};B.sfree=0}x.t0={};for(const c of CNT)x.t0[c[0]]=S.town[c[0]]||0;if(M.opt.bets){startMarkets(S,E,L);if(!S.bank.rivals){S.bank.rivals={};for(const f of FANS)S.bank.rivals[f.u]=1000}}break;
@@ -412,7 +425,7 @@ function seasonWrap(S,n){const eps=S.arch.filter(a=>a.season===n),B=S.bank,N=S.n
  if(M.opt.bets&&B.season&&B.season.n===n){const mine=B.coin-B.season.coin0-(B.sfree||0),rows=Object.keys(B.rivals||{}).map(u=>({u,net:(B.rivals[u]||0)-(B.season.r0[u]||1000)}));rows.push({u:'YOU (the couch)',net:mine,me:1});rows.sort((a,b)=>b.net-a.net);
   w.bets={net:mine,rank:rows.findIndex(r=>r.me)+1,of:rows.length,champ:rows[0].u};B.seasonHist=(B.seasonHist||[]).concat([{n,net:mine,rank:w.bets.rank,of:rows.length}]).slice(-20);if(w.bets.rank===1)aw.push(['PREDICTION CHAMPION','You, the couch, up '+mine+' coins'])}
  if(M.opt.net){const rt=eps.filter(a=>a.aud).map(a=>a.aud.rating);if(rt.length){w.net={avg:rt.reduce((a,b)=>a+b,0)/rt.length,viewers:N.viewers,home:N.home};N.budget+=60;N.awards.push({ep:S.ep,t:'Season '+n+' wrapped, averaging '+w.net.avg.toFixed(1)});N.seasons=(N.seasons||[]).concat([{n,avg:w.net.avg,viewers:N.viewers}]).slice(-20)}}
- S.seasons=(S.seasons||[]).concat([w]).slice(-20);addMem(S,{np:'the end of season '+n,canon:1});return w}
+ S.seasons=(S.seasons||[]).concat([w]).slice(-12);addMem(S,{np:'the end of season '+n,canon:1});return w}
 /* ongoing storylines, for the town page: [what, where it stands, how far along 0..1] */
 M.storylines=function(S){const T=S.town||{},out=[],nmc=id=>(LE.CAST[id]||{}).name||id;
  if(T.biz&&T.biz.stage<=4)out.push(["Brick's business: "+T.biz.name,['about to be pitched','funded, not open yet','open','in trouble, or growing','about to end'][T.biz.stage]+', $'+Math.round(T.biz.cash).toLocaleString()+' on hand',T.biz.stage/4]);

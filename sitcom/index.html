@@ -93,7 +93,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .mkTop{display:flex;justify-content:space-between;gap:8px;font-family:var(--disp);font-size:.62rem;letter-spacing:.08em}.mkTop .tag{color:var(--teal)}.mkTop .res{color:var(--gold)}.mkQ{font-weight:700}.mkO{display:flex;flex-wrap:wrap;gap:6px}.mkO button{flex:1 1 auto;padding:.45em .6em;text-align:left}.mkO b{color:var(--gold);float:right;margin-left:.6em}.mkB{color:var(--dim);font-size:.88rem}.up{color:var(--teal)}.dn{color:var(--hot)}
 #rmBody details{border-top:1px solid var(--line);padding-top:8px}#rmBody summary{cursor:pointer;font-weight:700}.lb,.hist{margin:6px 0 0;padding-left:1.4em;display:grid;gap:3px}.lb b{float:right;color:var(--gold)}.lb .me{color:var(--teal);font-weight:700}.hist .won{color:var(--teal)}.hist .lost{color:var(--hot)}.hist span{font-family:var(--disp);font-size:.6rem;margin-right:.4em}
 .met{display:grid;gap:6px;margin:0}.met>div{display:grid;grid-template-columns:minmax(0,11em) 1fr;gap:8px;align-items:center}.met dd{margin:0;display:flex;gap:8px;align-items:center}.met dd b{font-size:.8rem;white-space:nowrap}.bar{flex:1;height:8px;background:var(--room);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%}
-.home{font-family:var(--disp);color:var(--gold)}.orders{display:grid;gap:6px}.ord{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:6px;align-items:center}.ord.on{color:var(--gold)}.ord.lock{opacity:.55}.ord.lock small{color:var(--dim);font-size:.78em}.epi .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.epi .tags i{font-style:normal;font-size:.72em;padding:.1em .5em;border-radius:99px;border:1px solid var(--gold);color:var(--gold)}.gtog{margin-bottom:8px}.ord select{font:inherit;color:var(--ink);background:var(--room);border:2px solid var(--line);border-radius:8px;padding:.35em;min-width:0;width:100%}.ord button{padding:.35em .7em;min-width:4.6em}.ord button:disabled{opacity:.4;cursor:not-allowed}
+.home{font-family:var(--disp);color:var(--gold)}.orders{display:grid;gap:6px}.ord{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:6px;align-items:center}.ord.on{color:var(--gold)}.ord.lock{opacity:.55}.mkO button.pick{background:var(--gold);color:#221606;border-color:var(--gold)}.mkO button.pick b{color:#221606}ul.legs{margin:.4em 0 .2em;padding-left:0;list-style:none;display:grid;gap:3px;font-size:.85rem}ul.legs i{color:var(--dim);font-style:normal}ul.legs li.won{color:var(--teal)}ul.legs li.lost{color:var(--hot)}ul.legs li.void{color:var(--dim);text-decoration:line-through}.ord.lock small{color:var(--dim);font-size:.78em}.epi .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.epi .tags i{font-style:normal;font-size:.72em;padding:.1em .5em;border-radius:99px;border:1px solid var(--gold);color:var(--gold)}.gtog{margin-bottom:8px}.ord select{font:inherit;color:var(--ink);background:var(--room);border:2px solid var(--line);border-radius:8px;padding:.35em;min-width:0;width:100%}.ord button{padding:.35em .7em;min-width:4.6em}.ord button:disabled{opacity:.4;cursor:not-allowed}
 .post{background:var(--room);border-radius:10px;padding:8px 10px}.post b{color:var(--teal)}.post small{color:var(--dim)}.post p{margin:.2em 0 0}.post.complaint b{color:var(--hot)}.post.theory b{color:var(--gold)}.feed{display:grid;gap:8px}
 .epi p{margin:.5em 0 0!important}.epi ul{margin:.5em 0 0;padding-left:1.2em}.epi blockquote{margin:.6em 0 0;padding:.4em .7em;border-left:3px solid var(--gold);font-family:var(--mono)}.epi .post{margin-top:6px}.star{color:var(--gold)}.epi small{color:var(--dim)}
 .ways{margin:0;display:grid;gap:4px}.ways dt{font-weight:700;color:var(--gold);margin-top:6px}.ways dd{margin:0;color:var(--dim)}
@@ -3661,7 +3661,7 @@ const SEGQ={scoop:'Will June and Zeke go on an ice cream run tonight?',crashout:
 const SEGN={scoop:'an ice cream run',crashout:'a June crash-out',redpill:'the pill',hasbara:'the Department of Explaining',hanukkah:'the Hanukkah party',haters:"Haters' Hour",biz:"Brick's business",meeting:'a town meeting',beefday:"Beef's day",live:'a livestream',clerk:"the clerk's office",gary:'a Gary sentence',vern:"Vern's reviews",exile:'one of Mort\'s stories',date:'a date night',wheel:"Mort's wheel",timeline:'another timeline',lines:"Brick's betting lines",press:'a press conference',wreck:'a wrecked house',dome:'a Dome incident',garden:'a trip to the garden',jshow:"an episode of Who's That J?",wedding:'wedding planning',spawns:'a spawn report',drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
 
 M.SEGN=SEGN;
-M.TYPEN={exit:'Walk-outs',seg:'Which segments run',combo:'Combos',ideawin:"Brick's ideas",runner:'Running jokes',gen:'Written or improvised',callback:'Callbacks',share:'Ratings',appr:"The Mayor's approval",top:'Who talks most',burn:'Who gets insulted',big:'Who gets the big laugh',enter:'Walk-ins',bro:"Brick's bros",goal:'Episode goals',next:'Who shows up next',fallout:'Falling out',worse:'Worse terms',brickwin:'Season: Brick',patchto:'Season: the game',apprx:'Season: approval',tape:"Season: Sav's tape",cnt:'Season: the town',bizend:"Season: Brick's business"};
+M.TYPEN={parlay:'Parlays',exit:'Walk-outs',seg:'Which segments run',combo:'Combos',ideawin:"Brick's ideas",runner:'Running jokes',gen:'Written or improvised',callback:'Callbacks',share:'Ratings',appr:"The Mayor's approval",top:'Who talks most',burn:'Who gets insulted',big:'Who gets the big laugh',enter:'Walk-ins',bro:"Brick's bros",goal:'Episode goals',next:'Who shows up next',fallout:'Falling out',worse:'Worse terms',brickwin:'Season: Brick',patchto:'Season: the game',apprx:'Season: approval',tape:"Season: Sav's tape",cnt:'Season: the town',bizend:"Season: Brick's business"};
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
  S.stat=S.stat||{gy:4,gn:6,scn:20,ent:8,nobig:3,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:16,foil:4,brick:1,other:1},up:5,down:5,eps:0};
@@ -3759,13 +3759,26 @@ function newLong(S){const r=mrng(S,3301),T=S.town,B=S.bank,bz=T.biz,k=r.pick(['b
  else if(k==='apprx'){const x=clamp(Math.round(T.approval/5)*5,20,80);m={q:"Will the Mayor's approval be above "+x+'% after episode '+u+'?',type:k,x,opts:yn(T.approval>x+4?.7:T.approval<x-4?.25:.47)}}
  else m={q:'Long shot: will Sav finish his whole seven-track tape by the end of episode '+(S.ep+5)+'?',type:k,opts:yn(clamp(.03+(T.tape||0)*.06,.03,.6))};
  m=mk(Object.assign(m,{dur:k==='tape'||k==='bizend'?'long':'multi',until:k==='tape'?S.ep+5:k==='bizend'?S.ep+12:u,born:S.ep}));B.long.push(m);ping('new',m)}
-function settle(S,L,m,k){m.res=k;const B=S.bank;if(!m.bet){m.st=k==='__void'?'void':k==='__exp'?'expired':'closed';return}
+function settle(S,L,m,k){m.res=k;const B=S.bank;parlayLeg(S,L,m,k);if(!m.bet){m.st=k==='__void'?'void':k==='__exp'?'expired':'closed';return}
  const b=m.bet,h={ep:S.ep,q:m.q,pick:b.t,stake:b.stake,pay:0,st:''};
  if(k==='__void'||k==='__exp'){B.coin+=b.stake;m.st=h.st=k==='__void'?'void':'expired';h.pay=b.stake}
  else if(k===b.k){const pay=Math.round(b.stake*b.odds);B.coin+=pay;B.won+=pay-b.stake;B.n++;B.hit++;m.st=h.st='won';h.pay=pay;if(!B.big||pay>B.big.pay)B.big={pay,q:m.q,pick:b.t,ep:S.ep,odds:b.odds};if(L&&L.x){L.x.bw++;L.x.bnet+=pay-b.stake}}
  else{B.lost+=b.stake;B.n++;m.st=h.st='lost';if(L&&L.x){L.x.bl++;L.x.bnet-=b.stake}}
   h.type=m.type;if(h.st==='won'||h.st==='lost'){const bt=B.byType=B.byType||{},z=bt[m.type]=bt[m.type]||[0,0];z[1]++;if(h.st==='won'){z[0]++;B.streak=(B.streak||0)+1;B.bestStreak=Math.max(B.bestStreak||0,B.streak)}else B.streak=0}
  h.ans=(m.opts.find(o=>o.k===k)||{}).t||'';B.hist.unshift(h);if(B.hist.length>40)B.hist.length=40;ping(m.st,m)}
+/* ---------------- parlays: two to four outcomes from any open markets, all or nothing ---------------- */
+const PMARGIN=.9,pOdds=os=>Math.min(500,Math.round(os.reduce((a,b)=>a*b,1)*(os.length>1?PMARGIN:1)*100)/100);
+M.parlayOdds=function(S,legs){const ms=M.markets(S),os=[];for(const l of legs){const m=ms.find(x=>x.id===l.m),o=m&&m.opts.find(z=>z.k===l.k);if(!o)return 0;os.push(o.odds)}return pOdds(os)};
+M.parlay=function(S,legs,stake){need(S);const B=S.bank,ms=M.markets(S);stake=Math.floor(stake);if(!legs||legs.length<2||legs.length>4)return'legs';if(new Set(legs.map(l=>l.m)).size!==legs.length)return'legs';
+ const out=[];for(const l of legs){const m=ms.find(x=>x.id===l.m);if(!m||m.st!=='open')return'closed';const o=m.opts.find(z=>z.k===l.k);if(!o)return'closed';out.push({m:m.id,k:l.k,t:o.t,q:m.q,odds:o.odds,type:m.type,st:'open'})}
+ if(!(stake>=1)||B.coin<stake)return'broke';B.coin-=stake;const p={id:'p'+(++M.seq),legs:out,stake,odds:pOdds(out.map(l=>l.odds)),st:'open',ep:S.ep};B.parlays=(B.parlays||[]).concat([p]);ping('bet',p);return'ok'};
+const inParlay=(S,id)=>(S.bank.parlays||[]).some(p=>p.st==='open'&&p.legs.some(l=>l.m===id&&l.st==='open'));
+function parlayLeg(S,L,m,k){const B=S.bank;for(const p of B.parlays||[]){if(p.st!=='open')continue;let hit=false;for(const l of p.legs)if(l.m===m.id&&l.st==='open'){hit=true;l.st=k==='__void'||k==='__exp'?'void':k===l.k?'won':'lost'}if(!hit)continue;
+  const q='PARLAY: '+p.legs.map(l=>l.t).join(' + '),h={ep:S.ep,q,pick:p.legs.length+' legs',stake:p.stake,pay:0,st:'',type:'parlay'};
+  if(p.legs.some(l=>l.st==='lost')){p.st='lost';B.lost+=p.stake;B.n++;B.streak=0;h.st='lost'}
+  else if(p.legs.every(l=>l.st!=='open')){const won=p.legs.filter(l=>l.st==='won');if(!won.length){p.st='void';B.coin+=p.stake;h.st='void';h.pay=p.stake}else{p.odds=pOdds(won.map(l=>l.odds));const pay=Math.round(p.stake*p.odds);B.coin+=pay;B.won+=pay-p.stake;B.n++;B.hit++;B.streak=(B.streak||0)+1;B.bestStreak=Math.max(B.bestStreak||0,B.streak);p.st='won';h.st='won';h.pay=pay;if(!B.big||pay>B.big.pay)B.big={pay,q,pick:won.length+' legs',ep:S.ep,odds:p.odds}}}
+  if(h.st){const bt=B.byType=B.byType||{},z=bt.parlay=bt.parlay||[0,0];if(h.st!=='void'){z[1]++;if(h.st==='won')z[0]++}B.hist.unshift(h);if(B.hist.length>40)B.hist.length=40;if(L&&L.x&&h.st!=='void'){if(h.st==='won'){L.x.bw++;L.x.bnet+=h.pay-p.stake}else{L.x.bl++;L.x.bnet-=p.stake}}ping(h.st,{q,bet:{stake:p.stake,odds:p.odds}})}}
+ const open=(B.parlays||[]).filter(p=>p.st==='open'),done=(B.parlays||[]).filter(p=>p.st!=='open').slice(-6);B.parlays=done.concat(open)}
 /* which open markets a couch action materially interferes with */
 const VOID={kick:['exit'],makeup:['fallout','worse'],feud:['fallout','worse'],fight:['burn','big','bro','fallout','worse'],walkin:['enter','burn','big'],patch:['big','bro','game'],ft:['ft','big','bro'],booth:[],conf:[]};
 const CHAL=[['fightwith',220,x=>'Start a fight with '+nm(x)+' in it'],['patch2',180,()=>'Get Zeke to patch the game twice tonight'],['walk3',160,()=>'Make three people walk in tonight'],['boothsesh',260,()=>'Throw to the booth in the middle of a sesh'],['four',200,()=>'Fire four couch actions inside one scene'],['makeup2',170,()=>'Make people make up twice tonight'],['rant2',190,()=>'Make two people lose their shit tonight'],['dabsesh',150,()=>'Rip a dab in the middle of a sesh'],['kickx',200,x=>'Throw somebody out of a scene '+nm(x)+' is in'],['confessx',230,x=>'Get '+nm(x)+' to confess something (press Somebody confesses right after they talk)']];
@@ -3872,7 +3885,7 @@ function audience(S,E,L,e){const N=S.net,x=L.x,r=mrng(S,2024),has=k=>x.segs.inde
  N.feed=posts.concat(N.feed).slice(0,40);
  /* money, reach, awards, and the axe */
  N.budget+=Math.round(10+N.rating*4+N.tier*8);
- let tier=0;for(let i=0;i<TIERS.length;i++)if(N.viewers>=TIERS[i][0])tier=i;const aw=t=>{if(!N.awards.some(a=>a.t===t)){N.awards.push({ep:S.ep,t});ping('award',t)}};
+ let tier=0;for(let i=0;i<TIERS.length;i++)if(N.viewers>=TIERS[i][0])tier=i;const aw=t=>{if(!N.awards.some(a=>a.t===t)){N.awards.push({ep:S.ep,t});if(N.awards.length>40)N.awards.splice(0,N.awards.length-40);ping('award',t)}};
  if(tier>N.tier){for(const d of M.ORDERS)if(d[3]&&d[3]>N.tier&&d[3]<=tier)aw('New order unlocked: '+d[2]);N.tier=tier;N.home=TIERS[tier][1];N.budget+=100;aw('Picked up by: '+TIERS[tier][1]);addMem(S,{np:'the week the show moved to '+TIERS[tier][1].toLowerCase(),canon:1})}
  if(N.rating>=8)aw('First episode rated 8 or better');if(N.eps>=10)aw('Ten episodes on the air');if(N.eps>=50)aw('Fifty episodes. Syndication money.');if(N.cult>=50)aw('A cult following');if(N.contro>=70)aw('A strongly worded letter from a parents group');
  if(N.viewers>=1000)aw('One million viewers (the network counts in thousands and rounds up)');{const pk=Object.keys(N.pop).sort((a,b)=>N.pop[b]-N.pop[a])[0];if(pk&&N.pop[pk]>60)aw('The Golden Plunger for Most Popular Resident: '+nm(pk))}
@@ -3907,7 +3920,7 @@ const newX=()=>({rs:{},on:null,prevOn:null,lines:{},big:{},quotes:[],segs:[],not
 function closeScene(S,E,x){const s=x.scn;if(!s)return;const St=S.stat;St.scn++;{const f=St.fo=St.fo||[2,10];f[1]++;if(s.neg)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}{const f=St.exs=St.exs||[1,8];f[1]++;if(s.ex)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}if(s.ent)St.ent++;if(!s.big)St.nobig++;if(s.brick){St.bscn++;St.bbro+=E.bro-s.bro0}
  if(St.scn>400){for(const k of['scn','ent','nobig','bscn','bbro'])St[k]=Math.round(St[k]/2)}x.scn=null}
 M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anything left unsettled from the last one is refunded */
-  if(L)for(const m of L.markets)if(m.st==='open'&&m.bet)settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
+  if(L)for(const m of L.markets)if(m.st==='open'&&(m.bet||inParlay(S,m.id)))settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
  const x=L.x;
  switch(e.t){
   case'start':if(E.epIn===1||!S.bank.season){const B=S.bank;B.season={n:E.season,coin0:B.coin,r0:Object.assign({},B.rivals||{})};B.sfree=0}x.t0={};for(const c of CNT)x.t0[c[0]]=S.town[c[0]]||0;if(M.opt.bets){startMarkets(S,E,L);if(!S.bank.rivals){S.bank.rivals={};for(const f of FANS)S.bank.rivals[f.u]=1000}}break;
@@ -4043,7 +4056,7 @@ function seasonWrap(S,n){const eps=S.arch.filter(a=>a.season===n),B=S.bank,N=S.n
  if(M.opt.bets&&B.season&&B.season.n===n){const mine=B.coin-B.season.coin0-(B.sfree||0),rows=Object.keys(B.rivals||{}).map(u=>({u,net:(B.rivals[u]||0)-(B.season.r0[u]||1000)}));rows.push({u:'YOU (the couch)',net:mine,me:1});rows.sort((a,b)=>b.net-a.net);
   w.bets={net:mine,rank:rows.findIndex(r=>r.me)+1,of:rows.length,champ:rows[0].u};B.seasonHist=(B.seasonHist||[]).concat([{n,net:mine,rank:w.bets.rank,of:rows.length}]).slice(-20);if(w.bets.rank===1)aw.push(['PREDICTION CHAMPION','You, the couch, up '+mine+' coins'])}
  if(M.opt.net){const rt=eps.filter(a=>a.aud).map(a=>a.aud.rating);if(rt.length){w.net={avg:rt.reduce((a,b)=>a+b,0)/rt.length,viewers:N.viewers,home:N.home};N.budget+=60;N.awards.push({ep:S.ep,t:'Season '+n+' wrapped, averaging '+w.net.avg.toFixed(1)});N.seasons=(N.seasons||[]).concat([{n,avg:w.net.avg,viewers:N.viewers}]).slice(-20)}}
- S.seasons=(S.seasons||[]).concat([w]).slice(-20);addMem(S,{np:'the end of season '+n,canon:1});return w}
+ S.seasons=(S.seasons||[]).concat([w]).slice(-12);addMem(S,{np:'the end of season '+n,canon:1});return w}
 /* ongoing storylines, for the town page: [what, where it stands, how far along 0..1] */
 M.storylines=function(S){const T=S.town||{},out=[],nmc=id=>(LE.CAST[id]||{}).name||id;
  if(T.biz&&T.biz.stage<=4)out.push(["Brick's business: "+T.biz.name,['about to be pitched','funded, not open yet','open','in trouble, or growing','about to end'][T.biz.stage]+', $'+Math.round(T.biz.cash).toLocaleString()+' on hand',T.biz.stage/4]);
@@ -4126,7 +4139,7 @@ LE.startEpisode=function(S,opts){
  E.pace=Math.min(1,E.budget/900);E.hk=E.pace<.7?.45:E.pace<.9?.7:1;
 
  /* a pool pick that does not repeat until the pool is used up (remembered across the season) */
- function fresh(key,arr){if(!arr||!arr.length)return'';let u=S.used[key];if(!u||u.length>=arr.length)u=S.used[key]=[];
+ function fresh(key,arr){if(!arr||!arr.length)return'';let u=S.used[key];if(!u||u.length>=Math.min(arr.length,48))u=S.used[key]=[];
   const left=[];for(let i=0;i<arr.length;i++)if(u.indexOf(i)<0)left.push(i);const i=R.pick(left);u.push(i);return arr[i]}
  function fill(s,extra){return s.replace(/\{([a-zA-Z_0-9]+)(?:\.([a-z]+))?\}/g,(m,k,f)=>{
    if(extra&&k in extra)return extra[k];
@@ -4257,7 +4270,7 @@ LE.startEpisode=function(S,opts){
  /* the episode's running gag: beat 0 sets it up, 1 makes it bigger, 2 breaks it */
  function*runner(i){const rn=E.runner;if(rn)ev('runner',{id:rn.id,i,name:rn.name});if(!rn||E.stage.length<2)return;if(i===1&&E.pace<.9&&R.chance(.6))return;const t=E.stage.filter(x=>!C[x].silent);E.roles.ra=t[0]||E.stage[0];E.roles.rb=t[1]||E.stage[1];if(i===0)S.gags[rn.id]=(S.gags[rn.id]||0)+1;yield*run(rn.b[i],{})}
  const built=()=>Object.keys((S.town&&S.town.built)||{}).filter(k=>LE.PLACES[k]);
- const ctx={R,S,fresh,name,E};S.rel['brick|zeke']=Math.max(S.rel['brick|zeke']||0,2);/* whatever they say to each other, those two are best friends */E.vars.jm=fresh('jm',LE.JMEANS);S.facts=S.facts||[];S.fired=S.fired||{};
+ const ctx={R,S,fresh,name,E};S.rel['brick|zeke']=Math.max(S.rel['brick|zeke']||0,2);/* whatever they say to each other, those two are best friends */E.vars.jm=fresh('jm',LE.JMEANS);S.facts=S.facts||[];S.fired=S.fired||{};{const fk=Object.keys(S.fired);if(fk.length>80)for(const k of fk.slice(0,fk.length-80))delete S.fired[k]}
  /* a scene that fires because of the state the town is in, if one is due */
  function*trigger(){for(const t of LE.TRIGGERS){const d=t.when(S);if(d&&!S.fired[t.id+':'+d.key]){S.fired[t.id+':'+d.key]=1;ev('trigger',{id:t.id});const b=t.build(d,ctx);yield{t:'card',kind:'act',title:t.card[0],sub:t.card[1]};
     yield*scene({set:b.set||R.pick(LE.Improv.sets),on:b.on,do:b.do},{noRiff:false});return true}}return false}
@@ -5151,7 +5164,7 @@ A.hush=function(){if(A.stopSay)A.stopSay();if(A.stopToon)A.stopToon()};
    ================================================================ */
 (function(){
 const LE=globalThis.LE,M=LE.Meta,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const U=LE.MetaUI={tab:'setup',stake:50,open:false,dirty:false,pend:0},OK='mistakebay.opt',nm=id=>(LE.CAST[id]||{}).name||id,num=n=>Math.round(n).toLocaleString('en-US');
+const U=LE.MetaUI={slip:[],pmode:false,tab:'setup',stake:50,open:false,dirty:false,pend:0},OK='mistakebay.opt',nm=id=>(LE.CAST[id]||{}).name||id,num=n=>Math.round(n).toLocaleString('en-US');
 const DUR={book:"BRICK'S BOOK (BOOSTED)",now:'RIGHT NOW',scene:'THIS SCENE',ep:'TONIGHT',multi:'THIS SEASON',long:'LONG SHOT',combo:'COMBO'};
 const S=()=>LE.D&&LE.D.S?M.need(LE.D.S):null;
 function loadOpt(){try{const j=JSON.parse(localStorage.getItem(OK)||'null');if(j){M.opt.bets=!!j.bets;M.opt.net=!!j.net;M.opt.notify=j.notify!==false;M.opt.auto=!!j.auto;M.opt.chat=!!j.chat}}catch(e){}}
@@ -5159,12 +5172,18 @@ function saveOpt(){try{localStorage.setItem(OK,JSON.stringify(M.opt))}catch(e){}
 function tabs(){const t=[];if(M.opt.bets)t.push(['bets','Predictions']);if(M.opt.net)t.push(['network','Network'],['fans','Fans']);t.push(['cast','Cast'],['guide','Episodes'],['setup','Ways to play']);return t}
 function toggles(){return'<div class="seg"><button data-opt="bets" class="'+(M.opt.bets?'on':'')+'" aria-pressed="'+M.opt.bets+'">Predictions</button><button data-opt="net" class="'+(M.opt.net?'on':'')+'" aria-pressed="'+M.opt.net+'">Run the network</button><button data-opt="notify" class="'+(M.opt.notify?'on':'')+'" aria-pressed="'+M.opt.notify+'">Alerts</button><button data-opt="auto" class="'+(M.opt.auto?'on':'')+'" aria-pressed="'+M.opt.auto+'">Keep playing</button><button data-opt="chat" class="'+(M.opt.chat?'on':'')+'" aria-pressed="'+M.opt.chat+'">Live chat</button></div>'}
 function market(m){const b=m.bet,done=m.st!=='open';let h='<div class="mk '+m.st+'"><div class="mkTop"><span class="tag">'+DUR[m.dur]+'</span>'+(done?'<span class="res">'+{won:'WON',lost:'LOST',void:'VOID: the couch interfered',expired:'NO RESULT',closed:'CLOSED'}[m.st]+'</span>':'')+'</div><div class="mkQ">'+esc(m.q)+'</div>';
- if(!done&&!b)h+='<div class="mkO">'+m.opts.map(o=>'<button data-m="'+m.id+'" data-k="'+esc(o.k)+'">'+esc(o.t)+' <b>'+o.odds.toFixed(2)+'x</b></button>').join('')+'</div>';
+ if(!done&&!b)h+='<div class="mkO">'+m.opts.map(o=>'<button data-m="'+m.id+'" data-k="'+esc(o.k)+'"'+(U.pmode&&U.slip.some(l=>l.m===m.id&&l.k===o.k)?' class="pick"':'')+'>'+esc(o.t)+' <b>'+o.odds.toFixed(2)+'x</b></button>').join('')+'</div>';
  else{const ans=m.res&&m.res[0]!=='_'?(m.opts.find(o=>o.k===m.res)||{}).t:'';h+='<div class="mkB">'+(b?'You: <b>'+esc(b.t)+'</b>, '+num(b.stake)+' at '+b.odds.toFixed(2)+'x'+(m.st==='won'?' <b class="up">+'+num(Math.round(b.stake*b.odds)-b.stake)+'</b>':m.st==='lost'?' <b class="dn">-'+num(b.stake)+'</b>':m.st==='void'||m.st==='expired'?' (stake returned)':''):'No bet')+(ans?' · Result: '+esc(ans):'')+'</div>'}
  return h+'</div>'}
 function bets(){const s=S();if(!s)return'<p class="dimp">Start a season to open the markets.</p>';const B=s.bank,L=M.live,ms=M.markets(s),opn=ms.filter(m=>m.st==='open'),done=ms.filter(m=>m.st!=='open'&&m.bet).slice(-5).reverse(),acc=B.n?Math.round(100*B.hit/B.n)+'%':'-';
  let h='<div class="bank"><div><small>COUCH COINS</small><b>'+num(B.coin)+'</b></div><div><small>RIGHT</small><b>'+B.hit+' of '+B.n+' ('+acc+')</b></div><div><small>WON / LOST</small><b>+'+num(B.won)+' / -'+num(B.lost)+'</b></div></div>';
  h+='<div class="stk"><span>Stake</span>'+[10,50,250].map(v=>'<button data-stake="'+v+'" class="'+(U.stake===v?'on':'')+'">'+v+'</button>').join('')+'<button data-stake="max" class="'+(U.stake==='max'?'on':'')+'">All in</button>'+(B.coin<1000?'<button data-act="refill">Top up to 1,000 (free)</button>':'')+'</div>';
+ {const ps=(B.parlays||[]).filter(p=>p.st==='open'||p.ep===s.ep);
+  h+='<div class="stk"><button data-act="pmode" class="'+(U.pmode?'on':'')+'">'+(U.pmode?'Back to single bets':'Build a parlay')+'</button>'+(U.pmode?'<span class="dimp">Pick 2 to 4 outcomes from different markets. All of them have to land.</span>':'')+'</div>';
+  if(U.pmode){U.slip=U.slip.filter(l=>M.markets(s).some(m=>m.id===l.m&&m.st==='open'));const od=U.slip.length>=2?M.parlayOdds(s,U.slip):0,st=U.stake==='max'?B.coin:Math.min(U.stake,B.coin);
+   h+='<div class="mk chal"><div class="mkTop"><span class="tag">PARLAY SLIP</span><span class="res">'+(od?od.toFixed(2)+'x':U.slip.length+' of 2+ picked')+'</span></div>'+(U.slip.length?'<ul class="legs">'+U.slip.map(l=>{const m=M.markets(s).find(x=>x.id===l.m),o=m.opts.find(z=>z.k===l.k);return'<li>'+esc(o.t)+' <i>'+esc(m.q)+'</i> <b>'+o.odds.toFixed(2)+'x</b></li>'}).join('')+'</ul>':'<div class="mkB">Tap outcomes below to add them.</div>')+
+    '<div class="mkO"><button data-act="parlay"'+(U.slip.length<2||!st?' disabled':'')+'>Place '+num(st)+(od?' to win '+num(Math.round(st*od)):'')+'</button><button data-act="pclear">Clear</button></div></div>'}
+  if(ps.length)h+=ps.map(p=>'<div class="mk '+(p.st==='open'?'':p.st)+'"><div class="mkTop"><span class="tag">PARLAY · '+p.legs.length+' LEGS</span><span class="res">'+(p.st==='open'?num(p.stake)+' at '+p.odds.toFixed(2)+'x':p.st==='won'?'WON +'+num(Math.round(p.stake*p.odds)-p.stake):p.st==='lost'?'LOST -'+num(p.stake):'VOID')+'</span></div><ul class="legs">'+p.legs.map(l=>'<li class="'+l.st+'">'+({open:'·',won:'✓',lost:'✗',void:'–'}[l.st])+' '+esc(l.t)+' <i>'+esc(l.q)+'</i></li>').join('')+'</ul></div>').join('')}
  if(L&&L.chal){const c=L.chal;h+='<div class="mk chal '+c.st+'"><div class="mkTop"><span class="tag">COUCH CHALLENGE</span><span class="res">'+(c.st==='won'?'DONE +'+c.reward:c.st==='expired'?'MISSED':'pays '+c.reward)+'</span></div><div class="mkQ">'+esc(c.q)+'</div><div class="mkB">Make it happen with the couch buttons. No stake.</div></div>'}
  h+=opn.length?opn.slice().reverse().map(market).join(''):'<p class="dimp">No open markets right now. New ones open as the episode moves.</p>';
  if(done.length)h+='<div class="kicker">SETTLED</div>'+done.map(market).join('');
@@ -5220,6 +5239,10 @@ U.init=function(){loadOpt();
   if(d.guide){U.hl=d.guide==='hl';U.render();return}
   if(d.tab&&b.parentNode.id==='rmTabs'){U.tab=d.tab;U.render();return}
   if(d.stake){U.stake=d.stake==='max'?'max':+d.stake;U.render();return}
+  if(d.m&&s&&U.pmode){const i=U.slip.findIndex(l=>l.m===d.m);if(i>=0&&U.slip[i].k===d.k)U.slip.splice(i,1);else if(i>=0)U.slip[i].k=d.k;else if(U.slip.length<4)U.slip.push({m:d.m,k:d.k});U.render();return}
+  if(d.act==='pmode'){U.pmode=!U.pmode;U.render();return}
+  if(d.act==='pclear'){U.slip=[];U.render();return}
+  if(d.act==='parlay'&&s){const st=U.stake==='max'?s.bank.coin:Math.min(U.stake,s.bank.coin),r=M.parlay(s,U.slip,st);if(r==='ok'){U.slip=[];U.pmode=false;tick('Parlay placed.','bets')}else if(r==='broke')tick('Out of couch coins. Top up for free in the remote.','bets');if(LE.save)LE.save();U.render();return}
   if(d.m&&s){const st=U.stake==='max'?s.bank.coin:Math.min(U.stake,s.bank.coin),r=M.bet(s,d.m,d.k,st);if(r==='broke')tick('Out of couch coins. Top up for free in the remote.','bets');if(LE.save)LE.save();U.render();return}
   if(d.order&&s){const e=$('ord_'+d.order);M.order(s,d.order,e?e.value:1);if(LE.save)LE.save();U.render();return}
   if(d.act==='refill'&&s){M.refill(s);if(LE.save)LE.save();U.render();return}

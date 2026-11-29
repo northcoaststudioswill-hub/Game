@@ -6,7 +6,7 @@
    ================================================================ */
 (function(){
 const LE=globalThis.LE,M=LE.Meta,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const U=LE.MetaUI={tab:'setup',stake:50,open:false,dirty:false,pend:0},OK='mistakebay.opt',nm=id=>(LE.CAST[id]||{}).name||id,num=n=>Math.round(n).toLocaleString('en-US');
+const U=LE.MetaUI={slip:[],pmode:false,tab:'setup',stake:50,open:false,dirty:false,pend:0},OK='mistakebay.opt',nm=id=>(LE.CAST[id]||{}).name||id,num=n=>Math.round(n).toLocaleString('en-US');
 const DUR={book:"BRICK'S BOOK (BOOSTED)",now:'RIGHT NOW',scene:'THIS SCENE',ep:'TONIGHT',multi:'THIS SEASON',long:'LONG SHOT',combo:'COMBO'};
 const S=()=>LE.D&&LE.D.S?M.need(LE.D.S):null;
 function loadOpt(){try{const j=JSON.parse(localStorage.getItem(OK)||'null');if(j){M.opt.bets=!!j.bets;M.opt.net=!!j.net;M.opt.notify=j.notify!==false;M.opt.auto=!!j.auto;M.opt.chat=!!j.chat}}catch(e){}}
@@ -14,12 +14,18 @@ function saveOpt(){try{localStorage.setItem(OK,JSON.stringify(M.opt))}catch(e){}
 function tabs(){const t=[];if(M.opt.bets)t.push(['bets','Predictions']);if(M.opt.net)t.push(['network','Network'],['fans','Fans']);t.push(['cast','Cast'],['guide','Episodes'],['setup','Ways to play']);return t}
 function toggles(){return'<div class="seg"><button data-opt="bets" class="'+(M.opt.bets?'on':'')+'" aria-pressed="'+M.opt.bets+'">Predictions</button><button data-opt="net" class="'+(M.opt.net?'on':'')+'" aria-pressed="'+M.opt.net+'">Run the network</button><button data-opt="notify" class="'+(M.opt.notify?'on':'')+'" aria-pressed="'+M.opt.notify+'">Alerts</button><button data-opt="auto" class="'+(M.opt.auto?'on':'')+'" aria-pressed="'+M.opt.auto+'">Keep playing</button><button data-opt="chat" class="'+(M.opt.chat?'on':'')+'" aria-pressed="'+M.opt.chat+'">Live chat</button></div>'}
 function market(m){const b=m.bet,done=m.st!=='open';let h='<div class="mk '+m.st+'"><div class="mkTop"><span class="tag">'+DUR[m.dur]+'</span>'+(done?'<span class="res">'+{won:'WON',lost:'LOST',void:'VOID: the couch interfered',expired:'NO RESULT',closed:'CLOSED'}[m.st]+'</span>':'')+'</div><div class="mkQ">'+esc(m.q)+'</div>';
- if(!done&&!b)h+='<div class="mkO">'+m.opts.map(o=>'<button data-m="'+m.id+'" data-k="'+esc(o.k)+'">'+esc(o.t)+' <b>'+o.odds.toFixed(2)+'x</b></button>').join('')+'</div>';
+ if(!done&&!b)h+='<div class="mkO">'+m.opts.map(o=>'<button data-m="'+m.id+'" data-k="'+esc(o.k)+'"'+(U.pmode&&U.slip.some(l=>l.m===m.id&&l.k===o.k)?' class="pick"':'')+'>'+esc(o.t)+' <b>'+o.odds.toFixed(2)+'x</b></button>').join('')+'</div>';
  else{const ans=m.res&&m.res[0]!=='_'?(m.opts.find(o=>o.k===m.res)||{}).t:'';h+='<div class="mkB">'+(b?'You: <b>'+esc(b.t)+'</b>, '+num(b.stake)+' at '+b.odds.toFixed(2)+'x'+(m.st==='won'?' <b class="up">+'+num(Math.round(b.stake*b.odds)-b.stake)+'</b>':m.st==='lost'?' <b class="dn">-'+num(b.stake)+'</b>':m.st==='void'||m.st==='expired'?' (stake returned)':''):'No bet')+(ans?' · Result: '+esc(ans):'')+'</div>'}
  return h+'</div>'}
 function bets(){const s=S();if(!s)return'<p class="dimp">Start a season to open the markets.</p>';const B=s.bank,L=M.live,ms=M.markets(s),opn=ms.filter(m=>m.st==='open'),done=ms.filter(m=>m.st!=='open'&&m.bet).slice(-5).reverse(),acc=B.n?Math.round(100*B.hit/B.n)+'%':'-';
  let h='<div class="bank"><div><small>COUCH COINS</small><b>'+num(B.coin)+'</b></div><div><small>RIGHT</small><b>'+B.hit+' of '+B.n+' ('+acc+')</b></div><div><small>WON / LOST</small><b>+'+num(B.won)+' / -'+num(B.lost)+'</b></div></div>';
  h+='<div class="stk"><span>Stake</span>'+[10,50,250].map(v=>'<button data-stake="'+v+'" class="'+(U.stake===v?'on':'')+'">'+v+'</button>').join('')+'<button data-stake="max" class="'+(U.stake==='max'?'on':'')+'">All in</button>'+(B.coin<1000?'<button data-act="refill">Top up to 1,000 (free)</button>':'')+'</div>';
+ {const ps=(B.parlays||[]).filter(p=>p.st==='open'||p.ep===s.ep);
+  h+='<div class="stk"><button data-act="pmode" class="'+(U.pmode?'on':'')+'">'+(U.pmode?'Back to single bets':'Build a parlay')+'</button>'+(U.pmode?'<span class="dimp">Pick 2 to 4 outcomes from different markets. All of them have to land.</span>':'')+'</div>';
+  if(U.pmode){U.slip=U.slip.filter(l=>M.markets(s).some(m=>m.id===l.m&&m.st==='open'));const od=U.slip.length>=2?M.parlayOdds(s,U.slip):0,st=U.stake==='max'?B.coin:Math.min(U.stake,B.coin);
+   h+='<div class="mk chal"><div class="mkTop"><span class="tag">PARLAY SLIP</span><span class="res">'+(od?od.toFixed(2)+'x':U.slip.length+' of 2+ picked')+'</span></div>'+(U.slip.length?'<ul class="legs">'+U.slip.map(l=>{const m=M.markets(s).find(x=>x.id===l.m),o=m.opts.find(z=>z.k===l.k);return'<li>'+esc(o.t)+' <i>'+esc(m.q)+'</i> <b>'+o.odds.toFixed(2)+'x</b></li>'}).join('')+'</ul>':'<div class="mkB">Tap outcomes below to add them.</div>')+
+    '<div class="mkO"><button data-act="parlay"'+(U.slip.length<2||!st?' disabled':'')+'>Place '+num(st)+(od?' to win '+num(Math.round(st*od)):'')+'</button><button data-act="pclear">Clear</button></div></div>'}
+  if(ps.length)h+=ps.map(p=>'<div class="mk '+(p.st==='open'?'':p.st)+'"><div class="mkTop"><span class="tag">PARLAY · '+p.legs.length+' LEGS</span><span class="res">'+(p.st==='open'?num(p.stake)+' at '+p.odds.toFixed(2)+'x':p.st==='won'?'WON +'+num(Math.round(p.stake*p.odds)-p.stake):p.st==='lost'?'LOST -'+num(p.stake):'VOID')+'</span></div><ul class="legs">'+p.legs.map(l=>'<li class="'+l.st+'">'+({open:'·',won:'✓',lost:'✗',void:'–'}[l.st])+' '+esc(l.t)+' <i>'+esc(l.q)+'</i></li>').join('')+'</ul></div>').join('')}
  if(L&&L.chal){const c=L.chal;h+='<div class="mk chal '+c.st+'"><div class="mkTop"><span class="tag">COUCH CHALLENGE</span><span class="res">'+(c.st==='won'?'DONE +'+c.reward:c.st==='expired'?'MISSED':'pays '+c.reward)+'</span></div><div class="mkQ">'+esc(c.q)+'</div><div class="mkB">Make it happen with the couch buttons. No stake.</div></div>'}
  h+=opn.length?opn.slice().reverse().map(market).join(''):'<p class="dimp">No open markets right now. New ones open as the episode moves.</p>';
  if(done.length)h+='<div class="kicker">SETTLED</div>'+done.map(market).join('');
@@ -75,6 +81,10 @@ U.init=function(){loadOpt();
   if(d.guide){U.hl=d.guide==='hl';U.render();return}
   if(d.tab&&b.parentNode.id==='rmTabs'){U.tab=d.tab;U.render();return}
   if(d.stake){U.stake=d.stake==='max'?'max':+d.stake;U.render();return}
+  if(d.m&&s&&U.pmode){const i=U.slip.findIndex(l=>l.m===d.m);if(i>=0&&U.slip[i].k===d.k)U.slip.splice(i,1);else if(i>=0)U.slip[i].k=d.k;else if(U.slip.length<4)U.slip.push({m:d.m,k:d.k});U.render();return}
+  if(d.act==='pmode'){U.pmode=!U.pmode;U.render();return}
+  if(d.act==='pclear'){U.slip=[];U.render();return}
+  if(d.act==='parlay'&&s){const st=U.stake==='max'?s.bank.coin:Math.min(U.stake,s.bank.coin),r=M.parlay(s,U.slip,st);if(r==='ok'){U.slip=[];U.pmode=false;tick('Parlay placed.','bets')}else if(r==='broke')tick('Out of couch coins. Top up for free in the remote.','bets');if(LE.save)LE.save();U.render();return}
   if(d.m&&s){const st=U.stake==='max'?s.bank.coin:Math.min(U.stake,s.bank.coin),r=M.bet(s,d.m,d.k,st);if(r==='broke')tick('Out of couch coins. Top up for free in the remote.','bets');if(LE.save)LE.save();U.render();return}
   if(d.order&&s){const e=$('ord_'+d.order);M.order(s,d.order,e?e.value:1);if(LE.save)LE.save();U.render();return}
   if(d.act==='refill'&&s){M.refill(s);if(LE.save)LE.save();U.render();return}
