@@ -4,8 +4,8 @@
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs;D.choices=!!j.choices;LE.CHOICES_ON=D.choices}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len,allActs:!!D.allActs,choices:!!D.choices}))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs;D.choices=!!j.choices;LE.CHOICES_ON=D.choices;if(j.vol&&Au.vol)for(const k in Au.vol)if(typeof j.vol[k]==='number')Au.vol[k]=j.vol[k]}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len,allActs:!!D.allActs,choices:!!D.choices,vol:Au.vol}))}catch(e){}}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
@@ -155,6 +155,7 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  document.querySelectorAll('[data-chs]').forEach(b=>b.onclick=()=>{D.choices=b.dataset.chs==='on';LE.CHOICES_ON=D.choices;seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}save()});
  document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{D.len=b.dataset.len;seg('len',D.len);save()});
  document.querySelectorAll('[data-narr]').forEach(b=>b.onclick=()=>{Au.init();D.narr=b.dataset.narr==='on';seg('narr',D.narr?'on':'off');if(D.narr){Au.hush();const l='Meanwhile, in Mistake Bay, nobody had learned anything.';if(Au.voice==='speech'&&!Au.broken)Au.say(l,NARR,'narr').then(ok=>{if(!ok)Au.toon(l,NARR,'narr',3)});else if(Au.voice!=='off')Au.toon(l,NARR,'narr',3)}save()});
+ document.querySelectorAll('[data-vol]').forEach(r=>{const k=r.dataset.vol;r.value=Math.round((Au.vol[k]||0)*100);r.oninput=()=>{Au.init();Au.setVol(k,r.value/100)};r.onchange=()=>{save();if(k==='fx')Au.fxs('pop');else if(k==='crowd')Au.laugh(true,true);else if(k==='music')Au.phrase('titlecard')}});
  document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
  document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
  $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};

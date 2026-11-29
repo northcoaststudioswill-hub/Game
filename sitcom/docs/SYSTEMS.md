@@ -172,6 +172,18 @@ Fans now post about ice cream runs and June's crash-outs.
   - Lantern Hill: twinkling stars, fireflies
   - data center: blinking server lights
 
+## Pass 55 - the sound mix
+
+- Every sound now goes through one of four channels: voices, music, effects, audience. Those feed a master compressor and limiter (threshold -16 dB, ratio 4:1), then the speakers. Before this, every sound went straight to the output.
+  - Routing in `audio.js`: `out(k)` builds the channels lazily. `tone()` and `noise()` follow the current `ROUTE`. `routed(fn,k)` wraps families of sounds:
+    - audience: laugh, gasp, aww, boo, and applause through `fxs`
+    - music: phrase, bumper, sting, stab, theme, the decision bed
+    - instruments, drums and hi-hats always go to music
+    - cartoon voices go to voices
+  - **Ducking:** while anyone talks, music drops to 40% and comes back up over about a second. Both cartoon voices and spoken voices trigger it (spoken voices are estimated from the line's length).
+  - Default levels are slightly quieter than before for the background: voices 100, music 70, effects 85, audience 75.
+- **Settings → Sound → Mix:** four sliders (0 to 120). Each one plays a sample when released, and the levels are saved with the other settings (`vol`). Spoken voices use the voices level as their utterance volume.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
