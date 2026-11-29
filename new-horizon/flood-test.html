@@ -993,6 +993,30 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (eb == null) eb = -0.14;
     }
     if (eb != null) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
+    var dt2 = o.dt || 0.016;
+    // wading: knees lift high to clear the water, arms rise and push out, body leans in
+    if (o.wade > 0.25 && !o.swim && !o.sit && P) {
+      var wk = Math.min(1, (o.wade - 0.25) / 0.9), wv = Math.max(0.3, walk);
+      m.kneeL.rotation.x += Math.max(0, Math.sin(phase - 0.6)) * 0.7 * wk * wv; m.kneeR.rotation.x += Math.max(0, Math.sin(phase + Math.PI - 0.6)) * 0.7 * wk * wv;
+      m.legL.rotation.x -= Math.max(0, -Math.cos(phase)) * 0.45 * wk * wv; m.legR.rotation.x -= Math.max(0, Math.cos(phase)) * 0.45 * wk * wv;
+      S.rotation.x += 0.16 * wk; m.armL.rotation.z = -0.35 - 0.3 * wk; m.armR.rotation.z = 0.35 + 0.3 * wk; m.armL.rotation.x = -0.5 * wk + Math.sin(phase) * 0.25; m.armR.rotation.x = -0.5 * wk - Math.sin(phase) * 0.25;
+      m.elbowL.rotation.x = m.elbowR.rotation.x = -0.7 * wk;
+    }
+    // panic: a stumbling sprint, flailing, glancing back over the shoulder
+    if (o.panic && walk > 0.05 && P) {
+      m.stumT = (m.stumT == null ? 2 + Math.random() * 4 : m.stumT) - dt2; if (m.stumT < -0.45) m.stumT = 2 + Math.random() * 5;
+      var st = m.stumT < 0 ? Math.sin((-m.stumT / 0.45) * Math.PI) : 0;
+      S.rotation.x += 0.22 + st * 0.45; m.kneeL.rotation.x += st * 0.5; m.kneeR.rotation.x += st * 0.4; m.head.rotation.x += st * 0.3;
+      m.lookT = (m.lookT == null ? 1 + Math.random() * 3 : m.lookT) - dt2; if (m.lookT < -0.7) m.lookT = 1.5 + Math.random() * 3;
+      if (m.lookT < 0) { var lb = Math.sin((-m.lookT / 0.7) * Math.PI); m.head.rotation.y += (m.lookSide || 1) * 1.25 * lb; C.rotation.y += (m.lookSide || 1) * 0.35 * lb; } else m.lookSide = Math.random() < 0.5 ? -1 : 1;
+      m.elbowL.rotation.x = -1.0 + Math.sin(phase * 1.7) * 0.4; m.elbowR.rotation.x = -1.0 + Math.cos(phase * 1.5) * 0.4;
+    }
+    // limp: the bad (right) leg barely bends and the hip drops onto the good side
+    if (o.limp && walk > 0.05 && P) {
+      var stanceR = Math.max(0, -Math.sin(phase));
+      m.legR.rotation.x *= 0.45; m.kneeR.rotation.x = 0.08 + m.kneeR.rotation.x * 0.25; m.kneeL.rotation.x += stanceR * 0.25;
+      P.rotation.z += 0.09 * stanceR; S.rotation.z -= 0.12 * stanceR; m.fig.position.y -= stanceR * 0.03; m.head.rotation.z -= 0.05 * stanceR;
+    }
     if (m.wristL) { m.wristL.rotation.x = -m.elbowL.rotation.x * 0.12 + 0.05; m.wristR.rotation.x = -m.elbowR.rotation.x * 0.12 + 0.05; m.wristL.rotation.z = 0.08; m.wristR.rotation.z = -0.08; }
   }
 
@@ -1080,6 +1104,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // ---- polish: smoothed joints, wet clothes and hair, shivering
   var JOINTS = ['legL', 'kneeL', 'legR', 'kneeR', 'armL', 'elbowL', 'armR', 'elbowR', 'torso', 'head', 'pelvis', 'spine', 'chest', 'ankleL', 'ankleR', 'wristL', 'wristR'];
+  function support(m, side) { var a = side < 0 ? m.armL : m.armR, e = side < 0 ? m.elbowL : m.elbowR; a.rotation.set(-0.35, 0, side * -1.75); e.rotation.x = -1.1; }
+  function cough(m, k, t) { if (k <= 0) return; var j = Math.max(0, Math.sin(t * 9)) * k; if (m.spine) m.spine.rotation.x += 0.25 * j; m.head.rotation.x += 0.2 * j; m.armR.rotation.set(-2.0, 0, 0.35); m.elbowR.rotation.x = -2.1; if (m.face) m.face.m.scale.y = 0.3 + j * 0.6; }
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
@@ -1103,7 +1129,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     m.cloths && m.cloths.forEach(function (c) { if (c.p && c.p.rotation) c.p.rotation.x *= 1 - 0.5 * k; });
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
-  root.NH_PEOPLE = { look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  root.NH_PEOPLE = { support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
@@ -1387,7 +1413,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0x070D18); scene.fog = new THREE.Fog(0x070D18, 9, 42);
   var camera = new THREE.PerspectiveCamera(62, 1, 0.05, 200);
-  var CAM = { yaw: Math.PI, pitch: 0.3, dist: 3.2 };
+  var CAM = { yaw: Math.PI, pitch: 0.24, dist: 2.5 };
   var pivot = new THREE.Group(); pivot.position.set(46, 0, 10); scene.add(pivot);
   var ship = new THREE.Group(); ship.position.set(-46, 0, -10); pivot.add(ship);
   var HEMI = new THREE.HemisphereLight(0xFFD9A0, 0x0B1A2E, 0.45); scene.add(HEMI);
@@ -1855,10 +1881,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (e.carried) { m.legL.rotation.set(-1.3, 0, -0.35); m.legR.rotation.set(-1.3, 0, 0.35); m.armL.rotation.set(-1.4, 0, 0.5); m.armR.rotation.set(-1.4, 0, -0.5); m.fig.position.y = 0; NH_PEOPLE.bend(m, 0, 0, { sit: true, elbow: -1.2 }); m.head.rotation.x = 0.15; return; }
     if (e.carrying) { m.armR.rotation.set(-0.5, 0, 0.35); m.armL.rotation.x = -a * 0.5; }
     var hurt = (has(e, 'injured') || has(e, 'elderly')) && (e.state === 'tag' || e.state === 'follow') && sp > 0.2;
-    if (hurt) { m.armL.rotation.set(-0.3, 0, -1.9); m.legR.rotation.x = -a * 0.35; m.fig.rotation.z = Math.sin(e.phase) * 0.06; } else if (!e.carried) m.fig.rotation.z = 0;
+    if (!e.carried) m.fig.rotation.z = 0;
         if (e.talkT > 0 && !swimming && e.state !== 'panic' && e.state !== 'trapped' && !e.carrying) NH_PEOPLE.gesture(m, t, 1);
     if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
-    NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, speed: sp, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
+    var dHere = depthAt(e.deck, e.x, t), limpy = has(e, 'injured') || (has(e, 'elderly') && e.state !== 'panic');
+    NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, speed: sp, dt: 1 / 60, wade: (e.carrying || e.state === 'pinned' || e.state === 'trapped' || e.child || e.talkT > 0) ? 0 : dHere, panic: e.state === 'panic', limp: limpy && sp > 0.2, elbow: swimming ? -0.5 : null });
+    // someone leaning on a helper: arms around each other
+    var helper = null; if (e.leader && limpy && (e.state === 'tag')) helper = G.byId[e.leader];
+    if (helper && alive(helper) && helper.deck === e.deck && dist(helper, e) < 1.1) { NH_PEOPLE.support(m, 1); NH_PEOPLE.support(helper.m, -1); }
+    if (e.coughT > 0) { e.coughT -= 1 / 60; NH_PEOPLE.cough(m, Math.min(1, e.coughT), t); }
     if (swimming || e.carried) return;
     if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor)) { NH_PEOPLE.hug(m); return; }
     if (e.griefT > 0) { NH_PEOPLE.emote(m, 'grief', t); return; }
@@ -2227,13 +2258,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var cur = currentAt(E.deck, E.x, t); if (cur && !G.vault) { E.x += cur * dt; collide(E); if (Math.abs(cur) > 0.9 && !G.curSaid) { G.curSaid = 1; think('The water\'s pulling. It\'s actually pulling me.', true); } }
     if (t >= 470) { G.over = true; G.running = false; showResult('ashore'); return; }
     if (G.breath <= 0) { blackout(); return; }
+    if (swim) G.wasUnder = Math.max(G.wasUnder || 0, 1 - G.breath); else if (G.wasUnder > 0.45) { E.coughT = 2.8; coughSnd(); think(['*cough* ...air. Air.', 'Okay. Okay. Breathe.', 'Spat up half the ocean.'][Math.floor(Math.random() * 3)], true); G.wasUnder = 0; } else G.wasUnder = 0;
 
     G.ents.forEach(function (e) {
       if (!alive(e)) return;
       if (G.hugT > 0 && e.id === 'noor') { var hf = E.m.fig.rotation.y; e.x = E.x + Math.sin(hf) * 0.34; e.z = E.z + Math.cos(hf) * 0.34; e.vx = e.vz = 0; e.m.fig.rotation.y = hf + Math.PI; pushTrail(e); return; }
       var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
       if (e.id !== 'rafael' && d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) { var nm0 = e.name.split(' ')[0]; think(e.family ? 'No. No no no. NO.' : [nm0 + '... I was right there.', 'I didn\'t even know ' + (e.id.length % 2 ? 'him' : 'her') + '. I knew the name. That\'s all.', 'Don\'t look. Keep moving. Don\'t look.'][Math.floor(Math.random() * 3)], true); } if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
-      else e.deepT = Math.max(0, e.deepT - dt);
+      else { if (e.deepT > 1.2) { e.coughT = 2.5; } e.deepT = Math.max(0, e.deepT - dt); }
       if (!e.carried && e.state !== 'pinned' && e.state !== 'trapped') { var cN = currentAt(e.deck, e.x, t); if (cN) { e.x += cN * dt * (e.child ? 1 : 0.7); collide(e); } }
       if (e.state === 'idle') {
         var th = (e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3);
@@ -2614,8 +2646,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? 15 : 24, listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
     var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
-    var ox = Math.cos(CAM.yaw) * 0.25, oz = -Math.sin(CAM.yaw) * 0.25, dd2 = 0.2;
-    for (; dd2 < CAM.dist; dd2 += 0.08) {
+    var shoulder = 0.38, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = depthAt(E.deck, E.x, t) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist;
+    for (; dd2 < wantD; dd2 += 0.08) {
       var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + sp2 * dd2, hit = false;
       if (py > H - 0.18) { dd2 -= 0.08; break; }
       for (var c = 0; c < D.coll.length; c++) { var b = D.coll[c]; if (px > b.x0 - 0.12 && px < b.x1 + 0.12 && pz > b.z0 - 0.12 && pz < b.z1 + 0.12) { hit = true; break; } }
@@ -2623,9 +2655,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     dd2 = Math.max(0.25, dd2);
     var lift = Math.max(0, 1.4 - dd2) * 0.35, sh = G.shake > 0 ? G.shake * 0.08 : 0; G.shake = Math.max(0, G.shake - dt);
-    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh, E.z + bz * dd2 + oz);
+    var mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = 0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02, hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
+    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh + hyy, E.z + bz * dd2 + oz);
     ship.localToWorld(camLocal); if (!CAM.prev || CAM.prev.distanceTo(camLocal) > 3 || G.changing) { CAM.prev = camLocal.clone(); } else CAM.prev.lerp(camLocal, Math.min(1, dt * 12)); camera.position.copy(CAM.prev);
-    lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz);
+    lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
     ship.localToWorld(lookV); camera.lookAt(lookV);
     var wade = depthAt(E.deck, E.x, t), mv = Math.hypot(E.vx, E.vz);
     camera.rotateZ(Math.sin(t * 0.55) * 0.012 * (1 + listDeg(t) / 12) + (G.lurch || 0) * 0.05 * Math.sin(t * 9));
@@ -2895,6 +2928,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
   // ================= AUDIO =================
   var muffle = null, NOISE = null, stepPh = 0, VOL = 0.5, crowd = null;
+  function coughSnd() { if (!AC || muted || !NOISE) return; [0, 0.35, 0.8].forEach(function (d) { setTimeout(function () { var src = AC.createBufferSource(); src.buffer = NOISE; src.playbackRate.value = 0.55; var f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4; var g = AC.createGain(); g.gain.value = 0.5; src.connect(f); f.connect(g); g.connect(master); src.start(); }, d * 1000); }); }
   function step(wet, k) { if (!AC || muted || !NOISE) return; var src = AC.createBufferSource(); src.buffer = NOISE; src.playbackRate.value = wet ? 0.7 + Math.random() * 0.2 : 1.6 + Math.random() * 0.4; var f = AC.createBiquadFilter(); f.type = wet ? 'bandpass' : 'lowpass'; f.frequency.value = wet ? 700 + Math.random() * 400 : 900; f.Q.value = wet ? 0.8 : 0.5; var g = AC.createGain(); g.gain.value = (wet ? 0.35 : 0.12) * k; src.connect(f); f.connect(g); g.connect(master); src.start(); }
   var AC = null, master = null, rumble = null, slosh = null, muted = false, alarmT = 0, creakT = 6, heartT = 0;
   function startAudio() {

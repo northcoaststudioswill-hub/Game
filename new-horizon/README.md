@@ -46,3 +46,9 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Ithari: mixed and human. The extremists are few; the hosts are reluctant, some kind, some cold. Rafael is torn.
 - Beach leadership goes to whoever survived: Merriam, Renaud or Amos. With Amos alive, Ezra is his right hand.
 - Open: whether Amos's signed-off welds ever come out.
+
+### Graphics and movement decisions
+- Art direction is painted realism: real proportions and faces, with soft, painterly light and color like the reference photos. Photoreal is not the goal.
+- Camera: close over-the-shoulder with handheld sway that grows when moving, out of breath or lurching. It pulls in tight underwater.
+- Movement: panicked people run in a stumbling sprint and glance back. Injured and elderly people limp, and helpers put an arm around them. People wading lift their knees and hold their arms out of the water.
+- Aftermath: people come up soaked and shivering, and cough after nearly drowning.

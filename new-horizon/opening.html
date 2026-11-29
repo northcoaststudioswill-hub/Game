@@ -928,6 +928,30 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       if (eb == null) eb = -0.14;
     }
     if (eb != null) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
+    var dt2 = o.dt || 0.016;
+    // wading: knees lift high to clear the water, arms rise and push out, body leans in
+    if (o.wade > 0.25 && !o.swim && !o.sit && P) {
+      var wk = Math.min(1, (o.wade - 0.25) / 0.9), wv = Math.max(0.3, walk);
+      m.kneeL.rotation.x += Math.max(0, Math.sin(phase - 0.6)) * 0.7 * wk * wv; m.kneeR.rotation.x += Math.max(0, Math.sin(phase + Math.PI - 0.6)) * 0.7 * wk * wv;
+      m.legL.rotation.x -= Math.max(0, -Math.cos(phase)) * 0.45 * wk * wv; m.legR.rotation.x -= Math.max(0, Math.cos(phase)) * 0.45 * wk * wv;
+      S.rotation.x += 0.16 * wk; m.armL.rotation.z = -0.35 - 0.3 * wk; m.armR.rotation.z = 0.35 + 0.3 * wk; m.armL.rotation.x = -0.5 * wk + Math.sin(phase) * 0.25; m.armR.rotation.x = -0.5 * wk - Math.sin(phase) * 0.25;
+      m.elbowL.rotation.x = m.elbowR.rotation.x = -0.7 * wk;
+    }
+    // panic: a stumbling sprint, flailing, glancing back over the shoulder
+    if (o.panic && walk > 0.05 && P) {
+      m.stumT = (m.stumT == null ? 2 + Math.random() * 4 : m.stumT) - dt2; if (m.stumT < -0.45) m.stumT = 2 + Math.random() * 5;
+      var st = m.stumT < 0 ? Math.sin((-m.stumT / 0.45) * Math.PI) : 0;
+      S.rotation.x += 0.22 + st * 0.45; m.kneeL.rotation.x += st * 0.5; m.kneeR.rotation.x += st * 0.4; m.head.rotation.x += st * 0.3;
+      m.lookT = (m.lookT == null ? 1 + Math.random() * 3 : m.lookT) - dt2; if (m.lookT < -0.7) m.lookT = 1.5 + Math.random() * 3;
+      if (m.lookT < 0) { var lb = Math.sin((-m.lookT / 0.7) * Math.PI); m.head.rotation.y += (m.lookSide || 1) * 1.25 * lb; C.rotation.y += (m.lookSide || 1) * 0.35 * lb; } else m.lookSide = Math.random() < 0.5 ? -1 : 1;
+      m.elbowL.rotation.x = -1.0 + Math.sin(phase * 1.7) * 0.4; m.elbowR.rotation.x = -1.0 + Math.cos(phase * 1.5) * 0.4;
+    }
+    // limp: the bad (right) leg barely bends and the hip drops onto the good side
+    if (o.limp && walk > 0.05 && P) {
+      var stanceR = Math.max(0, -Math.sin(phase));
+      m.legR.rotation.x *= 0.45; m.kneeR.rotation.x = 0.08 + m.kneeR.rotation.x * 0.25; m.kneeL.rotation.x += stanceR * 0.25;
+      P.rotation.z += 0.09 * stanceR; S.rotation.z -= 0.12 * stanceR; m.fig.position.y -= stanceR * 0.03; m.head.rotation.z -= 0.05 * stanceR;
+    }
     if (m.wristL) { m.wristL.rotation.x = -m.elbowL.rotation.x * 0.12 + 0.05; m.wristR.rotation.x = -m.elbowR.rotation.x * 0.12 + 0.05; m.wristL.rotation.z = 0.08; m.wristR.rotation.z = -0.08; }
   }
 
@@ -1015,6 +1039,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   }
   // ---- polish: smoothed joints, wet clothes and hair, shivering
   var JOINTS = ['legL', 'kneeL', 'legR', 'kneeR', 'armL', 'elbowL', 'armR', 'elbowR', 'torso', 'head', 'pelvis', 'spine', 'chest', 'ankleL', 'ankleR', 'wristL', 'wristR'];
+  function support(m, side) { var a = side < 0 ? m.armL : m.armR, e = side < 0 ? m.elbowL : m.elbowR; a.rotation.set(-0.35, 0, side * -1.75); e.rotation.x = -1.1; }
+  function cough(m, k, t) { if (k <= 0) return; var j = Math.max(0, Math.sin(t * 9)) * k; if (m.spine) m.spine.rotation.x += 0.25 * j; m.head.rotation.x += 0.2 * j; m.armR.rotation.set(-2.0, 0, 0.35); m.elbowR.rotation.x = -2.1; if (m.face) m.face.m.scale.y = 0.3 + j * 0.6; }
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
@@ -1038,7 +1064,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     m.cloths && m.cloths.forEach(function (c) { if (c.p && c.p.rotation) c.p.rotation.x *= 1 - 0.5 * k; });
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
-  root.NH_PEOPLE = { look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  root.NH_PEOPLE = { support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
