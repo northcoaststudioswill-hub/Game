@@ -38,6 +38,7 @@ The brand, its rules and the names reserved for later are in [`docs/BRAND.md`](d
 - **Two-stick control,** on a phone too: left stick moves, right stick is the skill stick (shoot, drive, side move,
   stepback, spin; hands up and steal on defense).
 - **HC** is Hooper Coins, the money. The crowd at a game starts at five and grows with big plays: the Block's own people walk over to watch. 19 celebrations, 17 branded home pieces (this game and the crew's others).
+- **Off the glass to yourself:** F / View / GLASS with a run at the rim. Bank shots, tip-ins (hold jump on an offensive board) and heaves happen on their own.
 - **Call a play:** d-pad ← / key 1 ISO, ↑ / 2 PICK & ROLL, → / 3 CUTTER (PLAY on a phone). Pass and cut and your teammate gives it back.
 - **Call a screen:** LB, R or the PICK button with the ball. A teammate plants on your defender, then rolls to the rim. **Box out:** hold LT while the shot is in the air. **Game point:** one bucket from the win, the release window follows your Shot IQ.
 - **Highlights and CAGE:** big plays get a close-up, a banner and a photo; your photos become CAGE magazine covers to collect (MY PLAYER → CAGE MAG).

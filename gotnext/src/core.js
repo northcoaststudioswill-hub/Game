@@ -114,7 +114,7 @@ function dead(v) { return Math.abs(v) < 0.16 ? 0 : v; }
 function stick(x, y, dz) { const m = Math.hypot(x, y); if (m < dz) return [0, 0]; const s = Math.min(1, (m - dz) / (1 - dz)) / m; return [x * s, y * s]; }
 // button presses and stick flicks are latched until a simulation step has used them, so a tap is never lost
 // between steps (at 120 FPS some frames run no step; at 30 FPS some run two)
-function clearEdges() { for (const I of IN) { I.playE = null; I.aP = I.bP = I.bR = I.rRel = I.relEdge = I.lbP = I.rbP = I.pkP = false; I.flick = null; I.spinP = 0; I.pe = {}; } }
+function clearEdges() { for (const I of IN) { I.playE = null; I.oopE = false; I.aP = I.bP = I.bR = I.rRel = I.relEdge = I.lbP = I.rbP = I.pkP = false; I.flick = null; I.spinP = 0; I.pe = {}; } }
 function pollInput() {
   const pads = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).filter(p => p && p.connected);
   for (let i = 0; i < 2; i++) {
@@ -132,6 +132,7 @@ function pollInput() {
       sprint = !!(keys.ShiftLeft || (!split && keys.ShiftRight)); a = !!(keys.KeyE || (!split && keys.Enter)); b = !!keys.Space; st = !!keys.KeyP; bk = !!keys.Escape; lt = !!keys.KeyQ; pk = !!keys.KeyR || !!touch.pk || !!touch.pkTap; touch.pkTap = false;
       if (touch.L) { mx += touch.L.x; my += touch.L.y; const tm = Math.hypot(touch.L.x, touch.L.y); I._ts = tm > 0.93 || (I._ts && tm > 0.85); if (I._ts) tsp = true; analog = true; }   /* sprint on at 93%, off below 85%: a thumb at full push must not flicker it */
       if (touch.R) { rx += touch.R.x; ry += touch.R.y; }
+      { const ko = !!keys.KeyF; if (ko && !I._ko) I.oopE = true; I._ko = ko; if (touch.oopTap) { I.oopE = true; touch.oopTap = false; } }      /* off the glass to yourself: F (or GLASS on a phone) */
       { const kp = keys.Digit1 ? 'iso' : keys.Digit2 ? 'pnr' : keys.Digit3 ? 'cut' : null; if (kp && kp !== I._kp) I.playE = kp; I._kp = kp; if (touch.play) { I.playE = touch.play; touch.play = null; } }      /* play calls: 1 ISO, 2 PICK & ROLL, 3 CUTTER (or the PLAY button on a phone) */
       lt = lt || !!touch.lt; a = a || touch.a || touch.aTap; b = b || touch.b || touch.bTap; st = st || touch.start || touch.startTap; touch.aTap = touch.bTap = touch.startTap = false;
     }
@@ -144,7 +145,7 @@ function pollInput() {
       if (p.buttons.some(x => x && x.pressed) || p.axes.some(v => Math.abs(v) > 0.4)) I.padAt = performance.now();      /* the controls strip shows whichever you touched last */
       const bld = typeof BLD !== 'undefined' && BLD.on && !(typeof UI !== 'undefined' && UI.cur);      /* in the home builder the d-pad browses the catalog; the stick moves the cursor */
       if (!bld) { if (B(14)) mx -= 1; if (B(15)) mx += 1; if (B(12)) my -= 1; if (B(13)) my += 1; }
-      { const now = { y: B(3), x: B(2), lt: B(6) || (p.buttons[6] && p.buttons[6].value > 0.35), rt: B(7), sel: B(8) || B(11) || B(10), dl: B(14), dr: B(15), du: B(12), dd: B(13) }, pv = I._pe || {}, pe = I.pe || (I.pe = {}); for (const k in now) if (now[k] && !pv[k]) pe[k] = true; I._pe = now; I.hasPad = true; if (!bld && (pe.dl || pe.du || pe.dr)) I.playE = pe.dl ? 'iso' : pe.du ? 'pnr' : 'cut'; }      /* d-pad ← ISO, ↑ PICK & ROLL, → CUTTER */
+      { const now = { y: B(3), x: B(2), lt: B(6) || (p.buttons[6] && p.buttons[6].value > 0.35), rt: B(7), sel: B(8) || B(11) || B(10), dl: B(14), dr: B(15), du: B(12), dd: B(13) }, pv = I._pe || {}, pe = I.pe || (I.pe = {}); for (const k in now) if (now[k] && !pv[k]) pe[k] = true; I._pe = now; I.hasPad = true; if (!bld && (pe.dl || pe.du || pe.dr)) I.playE = pe.dl ? 'iso' : pe.du ? 'pnr' : 'cut'; if (pe.sel && typeof MT !== 'undefined' && MT) I.oopE = true; }      /* View in a game: off the glass to yourself */      /* d-pad ← ISO, ↑ PICK & ROLL, → CUTTER */
       // on defense (2K layout): X steals, Y jumps to block; A still steals. With the ball and off it: X or Y shoots / jumps
       const def = typeof padDefense === 'function' && padDefense(i);
       sprint = sprint || B(7) || B(5); a = a || B(0) || (def && B(2)); b = b || (def ? B(3) : B(2) || B(3)); st = st || B(9); bk = bk || B(1);
@@ -196,7 +197,7 @@ function setupTouch() {
   { const pl = $('tPL'), ch = $('playChips');      /* PLAY: tap for the three calls, tap one */
     if (pl && ch) { pl.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); audioInit(); ch.classList.toggle('on'); }, { passive: false });
       ch.querySelectorAll('[data-play]').forEach(b => b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); touch.play = b.dataset.play; ch.classList.remove('on'); }, { passive: false })); } }
-  for (const [id, k] of [['tA', 'a'], ['tB', 'b'], ['tLT', 'lt'], ['tPK', 'pk'], ['tMenu', 'start']]) {
+  for (const [id, k] of [['tA', 'a'], ['tB', 'b'], ['tLT', 'lt'], ['tPK', 'pk'], ['tMenu', 'start'], ['tOOP', 'oop']]) {
     const el = $(id);
     el.addEventListener('touchstart', e => { if (k === 'lt') { touch.lt = !touch.lt; el.classList.toggle('on', touch.lt); e.preventDefault(); e.stopPropagation(); audioInit(); return; }      /* the gold button is a switch on a phone: tap on, tap off (you need that thumb for the sticks) */
       touch[k] = true; touch[k + 'Tap'] = true; el.classList.add('on');      /* latched: a tap shorter than a frame still counts */ e.preventDefault(); e.stopPropagation(); audioInit(); }, { passive: false });

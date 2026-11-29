@@ -44,7 +44,7 @@ body.touch .tbtn{display:flex}
 #tB{--c:255,45,120;width:84px;height:84px;font-size:12px;right:calc(96px + var(--sar));bottom:calc(var(--tb) + 38px)}
 #tLT{--c:242,193,78;width:62px;height:62px;font-size:9.5px;right:calc(104px + var(--sar));bottom:calc(var(--tb) - 38px)}
 #tPK{--c:51,224,255;width:60px;height:60px;font-size:9.5px;right:calc(20px + var(--sar));bottom:calc(var(--tb) + 88px)}
-body:not([data-state=match]) #tLT,body:not([data-state=match]) #tPK,body:not([data-state=match]) #tPL,body:not([data-state=match]) #playChips{display:none!important}
+body:not([data-state=match]) #tLT,body:not([data-state=match]) #tPK,body:not([data-state=match]) #tPL,body:not([data-state=match]) #tOOP,body:not([data-state=match]) #playChips{display:none!important}
 #tPL{--c:242,193,78;right:calc(62px + var(--sar));top:calc(8px + var(--sat));width:58px;height:44px;font-size:10px;border-radius:12px}#tPL::after{display:none}
 #playChips{position:fixed;right:calc(10px + var(--sar));top:calc(58px + var(--sat));display:none;flex-direction:column;gap:6px;z-index:25}#playChips.on{display:flex}
 #playChips b{font:800 12px var(--d);letter-spacing:.06em;color:#0a0a0c;background:var(--gold);border-radius:10px;padding:11px 14px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}
@@ -205,6 +205,7 @@ body.fitcheck #whud,body.fitcheck #emobar,body.fitcheck #prompt,body.fitcheck #k
 .fcflash{position:fixed;inset:0;background:#fff;opacity:.85;z-index:40;pointer-events:none;animation:fcf .45s ease-out forwards}@keyframes fcf{to{opacity:0}}
 /* the emote bar on a phone: the seven emotes fold behind 😀; chat and the map stay out */
 #emobar [data-em=more]{display:none}body.touch #emobar [data-em=more]{display:block}body.touch #emobar:not(.open) .emx{display:none}body.touch #emobar.open [data-em=more]{background:var(--gold)}
+#tOOP{--c:125,227,255;width:58px;height:58px;font-size:9.5px;right:calc(20px + var(--sar));bottom:calc(var(--tb) + 158px)}
 </style>
 </head>
 <body data-state="title">
@@ -212,7 +213,7 @@ body.fitcheck #whud,body.fitcheck #emobar,body.fitcheck #prompt,body.fitcheck #k
 <div id="touch">
   <div class="stick" id="stickL"><i></i></div><div class="stick" id="stickR"><i></i></div>
   <div class="hintL">MOVE</div><div class="hintR" id="hintR">SKILL STICK</div>
-  <div class="tbtn" id="tA">PASS</div><div class="tbtn" id="tB">SHOOT</div><div class="tbtn" id="tLT">POST</div><div class="tbtn off" id="tPK">PICK</div><div class="tbtn" id="tMenu">≡</div><div class="tbtn" id="tPL">PLAY</div><div id="playChips"><b data-play="iso">ISO</b><b data-play="pnr">PICK &amp; ROLL</b><b data-play="cut">CUTTER</b></div>
+  <div class="tbtn" id="tA">PASS</div><div class="tbtn" id="tB">SHOOT</div><div class="tbtn" id="tLT">POST</div><div class="tbtn off" id="tPK">PICK</div><div class="tbtn" id="tMenu">≡</div><div class="tbtn" id="tPL">PLAY</div><div class="tbtn off" id="tOOP">GLASS</div><div id="playChips"><b data-play="iso">ISO</b><b data-play="pnr">PICK &amp; ROLL</b><b data-play="cut">CUTTER</b></div>
 </div>
 <div id="whud"><div><span class="chip">HC <b id="wvc">0</b></span><span class="chip rep"><b id="wrank">—</b></span><span class="chip" id="wonline" style="display:none"></span></div><div id="repbar"><i></i></div><div id="wtag"></div><div id="goal"><i>➤</i><span></span></div></div>
 <div id="emobar"><button data-em="more" title="emotes">😀</button><button class="emx" data-em="wave" title="1">👋</button><button class="emx" data-em="dance" title="2">💃</button><button class="emx" data-em="sit" title="3">🪑</button><button class="emx" data-em="cheer" title="4">🙌</button><button class="emx" data-em="celeb" title="5">🏆</button><button class="emx" data-em="thumbs" title="6 · lil Bottie: 3:14 AM">👍</button><button class="emx" data-em="roof" title="7 · lil Bottie: on the roof">🔥</button><button data-em="chat" title="T">💬</button><button data-em="map" title="M · map">🗺</button></div>

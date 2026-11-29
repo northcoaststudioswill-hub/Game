@@ -14,6 +14,21 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.27.0) — new shots
+
+- **Bank shots.** From the wings (about 25–70° off the line through the rim, 2 to 5.6 m out) a smart shooter uses the glass, more
+  often the higher his Shot IQ. The ball really flies to a spot on the backboard above the rim and comes off it, and the glass is a
+  little forgiving (+4%). OFF THE GLASS on a make. Never from straight on.
+- **Tip-ins.** Jump for an offensive board at the rim and keep holding jump: if you catch it in the air up high, you tip it straight
+  back up (Close and Rebound make it). Dunkers still get the putback dunk. The AI tips about half the time.
+- **Heaves.** Shot clock under 1.4 s and more than 8.2 m out: it is a heave (HEAVE), a long arc and long odds (3–9%). If it goes:
+  FROM WAY OUT, and the buzzer-beater highlight. The AI puts one up rather than lose the ball to the clock.
+- **Off the glass to yourself.** F on a keyboard, View on a controller, or GLASS on a phone (the button shows only when it is on):
+  with 70+ Dunk and a run at the rim from 3.6–7.6 m, throw it off the backboard, go up and catch it: the alley-oop's dunk. Too
+  far and it comes off loose. In RUCKUS anyone can.
+- The give-and-go read was loosened: inside 3.2 m he throws it to you even through traffic (6–9 of 12 now).
+- `tests/shots.mjs`.
+
 ## Added (0.26.0) — the barber's chair and a rooftop crowd
 
 - **The barber's chair** on the Avenue's east sidewalk (BARBER CHAIR), and the barbershop door: change your hair or face and

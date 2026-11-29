@@ -267,6 +267,10 @@ function releaseShot(p) {
   if (p.stam < 25) base *= 0.85; if (s.sp > 2.8) base *= 0.9;
   if (p.catchFrom && MT.time - p.catchT < 1.6) base += 0.02 * bt(p.catchFrom, 'trickle') + 0.02 + (p.touchT && MT.time - p.touchT < 1.6 ? 0.025 : 0);      /* off a touch pass the defense is still turning */
   if (p.fire) base += 0.35; if (kind === 'close') base += 0.03 * bt(p, 'softmoney'); base += px(p, kind);
+  // off the glass: from the wings (about 25-70 degrees off the line through the rim), 2 to 5.6 m out, a smart shooter uses the board
+  // (it is a little more forgiving)
+  { const ang = Math.atan2(Math.abs(p.x), Math.max(p.z, 0.01)); s.bank = (kind === 'mid' || kind === 'close') && d > 2.0 && d < 5.6 && ang > 0.45 && ang < 1.2 && Math.random() < 0.25 + 0.45 * nAtt(p, 'iq'); if (s.bank) base += 0.04; }
+  const heave = !MT.arcade && !MT.practice && !MT.drill && MT.clock < 1.4 && d > 8.2;      /* the clock is dying and he is way out: a heave */
   let w = shotWin(p, c, n);
   const e = Math.abs(err); let green = e <= w, prob;
   if (green && !p.user && Math.random() >= 0.5) green = false;      /* the AI lands in the window half as often as its timing says (it used to keep the sure make anyway) */
@@ -291,11 +295,12 @@ function releaseShot(p) {
   }
   { const u = MT.me; if (u && u.team !== p.team && !p.user && c >= 0.4 && dist(u, p) < 2.2 && (u.st === 'jump' || u.handsUp)) floatTxt(u, c >= 0.6 ? 'SMOTHERED' : 'GOOD CONTEST', c >= 0.6 ? '#33e0ff' : '#9fe6ff'); }      /* your defense, said out loud */
   if (autoT && !green) prob = Math.min(prob, base);
+  if (heave) { prob = Math.min(prob, 0.03 + nAtt(p, 'three') * 0.06 + (green ? 0.06 : 0)); floatTxt(p, 'HEAVE', '#ffc531'); }
   const make = Math.random() < prob; p.stats.fga++;
   if (typeof vipShot === 'function') vipShot(p, { kind, c, make, green, step: !!p.stepJ, fade: !!s.fade, flo: !!s.floater, cs: p.catchT !== undefined && MT.time - p.catchT < 1.2 });      /* Sharpie's book (vip.js) */
   const pts = MT.arcade ? (kind === 'three' ? 3 : 2) : (kind === 'three' ? 2 : 1);
   handPos(p.rig, 'R', B.pos); B.pos.y += 0.12;
-  launch(p, make, pts, green && make && c < 0.4, s.floater ? 1.5 : s.j.arc, kind);
+  launch(p, make, pts, green && make && c < 0.4, heave ? 1.35 : s.floater ? 1.5 : s.j.arc, kind); if (heave) MT.B.heave = true; if (s.bank && !heave) bankPath();
   if (p.user && !s.auto) {
     const lbl = green && make ? (c < 0.4 ? 'GREEN' : 'GREEN · THROUGH A HAND') : green ? 'Perfect release · too much hand' : e < w * 2.2 ? (err < 0 ? 'Slightly early' : 'Slightly late') : err < 0 ? (e > 0.45 ? 'Very early' : 'Early') : (e > 0.45 ? 'Very late' : 'Late');
     fb(p, lbl + (c > 0.06 ? ` · ${Math.round(c * 100)}% contested` : ' · wide open'), green && make ? '#33ff88' : '#fff');
@@ -324,9 +329,25 @@ function launch(p, make, pts, green, arc, kind) {
   const B = MT.B; B.state = 'shot'; B.holder = null; B.shooter = p; B.lastTeam = p.team; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.t = 0; B.shotId = (B.shotId || 0) + 1; B.tipped = false; B.clockAt = MT.clock; B.err = p.st === 'shoot' && p.shot && isFinite(p.shot.err) ? p.shot.err : 0; B.sx = p.x; B.sz = p.z;
   const d = Math.hypot(B.pos.x, B.pos.z);
   let ex = 0, ez = 0; if (!make) { const a = rnd(0, 6.283), r = rnd(0.32, 0.384); ex = Math.cos(a) * r; ez = Math.sin(a) * r * 0.8 + 0.05; }
+  B.tx = ex; B.tz = ez; B.bank = null; B.tip = false; B.heave = false;
   B.T = clamp(0.48 + d * 0.085, 0.42, 1.5) * (0.9 + 0.1 * (arc || 1)) * (arc > 1.3 ? 1.15 : 1);
   if (d > 3 && (kind === 'three' || kind === 'mid')) { const dy = HOOP_Y + 0.06 - B.pos.y, ang = (47 + ((arc || 1) - 1) * 10) * Math.PI / 180; B.T = clamp(Math.sqrt(Math.max(0.05, 2 * (Math.tan(ang) * d - dy) / GRAV)), 0.6, 1.7); }      /* a shooter's arc, about 47 degrees (a moonball higher, a line drive lower): a high arc makes the rim bigger */
   B.vel.set((ex - B.pos.x) / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, (ez - B.pos.z) / B.T);
+}
+// the glass: the first part of the flight goes to a spot on the backboard above the rim on his side, the rest comes off it
+function bankPath() { const B = MT.B, T1 = B.T * 0.8, sx = Math.sign(B.pos.x) || 1, bp = V3(sx * 0.22, HOOP_Y + 0.38, -0.34); B.bank = { T1, bp, tx: B.tx, tz: B.tz, hit: false }; B.vel.set((bp.x - B.pos.x) / T1, (bp.y - B.pos.y + 0.5 * GRAV * T1 * T1) / T1, (bp.z - B.pos.z) / T1); }
+// a tip-in: no landing, no gather, one touch back at the rim (Close and Rebound make it)
+function tipIn(p) {
+  const B = MT.B; if (B.holder !== p) return; const make = Math.random() < 0.3 + nAtt(p, 'close') * 0.25 + nAtt(p, 'reb') * 0.15; p.stats.fga++;
+  launch(p, make, MT.arcade ? 2 : 1, false, 1, 'close'); B.tip = true; B.T = 0.34; B.vel.set((B.tx - B.pos.x) / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, (B.tz - B.pos.z) / B.T); floatTxt(p, 'TIP', '#fff');
+}
+// off the glass to himself: thrown at the backboard from a run at the rim, he goes up and catches it there (the alley-oop's catch)
+function canSelfOop(p) { const M_ = MT, d = dHoop(p), sp = Math.hypot(p.vx, p.vz); return !!M_ && M_.phase === 'live' && !M_.needClear && !M_.practice && M_.B.holder === p && p.st === 'free' && (M_.arcade || att(p, 'dunk') >= 70) && d > 3.6 && d < 7.6 && sp > 2.2 && (p.vx * -p.x + p.vz * -p.z) / (sp * d) > 0.6; }
+function selfOop(p) {
+  if (!canSelfOop(p)) { if (p.user) floatTxt(p, att(p, 'dunk') < 70 && !MT.arcade ? 'NEEDS 70 DUNK' : 'GET A RUN AT THE RIM', '#ff8a1f'); return false; }
+  const B = MT.B; handPos(p.rig, 'R', B.pos); B.state = 'glass'; B.holder = null; B.from = p; B.target = p; B.lastTeam = p.team; B.t = 0; B.self = true;
+  const T1 = 0.4, bp = V3(clamp(p.x * 0.12, -0.35, 0.35), HOOP_Y + 0.78, -0.34); B.glass = { T1, bp }; B.vel.set((bp.x - B.pos.x) / T1, (bp.y - B.pos.y + 0.5 * GRAV * T1 * T1) / T1, (bp.z - B.pos.z) / T1);
+  floatTxt(p, 'OFF THE GLASS', '#7de3ff'); sfx('ui'); return true;
 }
 function blocked(p, o) {
   if (typeof vipBlocked === 'function') vipBlocked(p);
@@ -713,6 +734,7 @@ function humanThink(p, dt) {
         floatTxt(p, 'FACE UP', '#f2c14e'); p.vx += side * 2.4; p.vz += 0; return; }
     }
     if (p.gatherQ) { const q = p.gatherQ; q.t -= dt; if (p.st !== 'free' || MT.B.holder !== p) p.gatherQ = null; else if (dHoop(p) <= finishRange(p) || q.t <= 0) { p.gatherQ = null; const g = gest(p); startFinish(p, g.mag < 0.25 ? 0 : euroOf(p) || q.euro); return; } }
+    if (I.oopE) { I.oopE = false; if (selfOop(p)) return; }
     if (I.bP) { startShot(p, 'btn'); return; }
     if (I.flick === 'D') { startShot(p, 'stick'); return; }
     if (I.flick === 'U') { const d = dHoop(p), fr = finishRange(p), sp = Math.hypot(p.vx, p.vz), at = sp > 0.1 && d > 0.1 ? (p.vx * -p.x + p.vz * -p.z) / (sp * d) : 0;
@@ -893,10 +915,11 @@ function aiThink(p, dt) {
         if (beyondArc(p.x, p.z)) { /* cleared next frame */ }
         else { const l = d || 1; aiGo(p, p.x / l * 8.0 + (p.x === 0 ? 0.1 : 0), Math.max(p.z / l * 8.0, 4.5), true); if (Math.random() < 0.35 && tryPass(q => beyondArc(q.x, q.z))) return; }
       } else {
+        if (!MT.arcade && MT.clock < 0.8 && d > 7.5 && p.st === 'free') { startShot(p, 'ai'); return; }      /* the clock is dying: put it up */
         // give and go: the man who just gave it to him is going to the rim. Hit him once he has a lane and a step on his man; until
         // then hold it a beat (no shot, no drive), the way a teammate who saw the cut would
-        { const g = p.catchFrom; if (g && g.team === p.team && g !== p && g.st === 'free' && MT.time - (p.catchT || 0) < 1.7) { const dg = dHoop(g), vin = (g.vx * -g.x + g.vz * -g.z) / (dg || 1);
-          if (vin > 2.5 && dg < 6.8 && dg > 0.9) { if (passLane(p, g) && (nearestOpp(g)[1] > 0.8 || dg < 3)) { doPass(p, g); return; } a.tick = 0.05; aiGo(p, p.x, p.z, false); return; } } }
+        { const g = p.catchFrom; if (g && g.team === p.team && g !== p && g.st === 'free' && MT.time - (p.catchT || 0) < 2.2) { const dg = dHoop(g), vin = (g.vx * -g.x + g.vz * -g.z) / (dg || 1);
+          if (vin > 2.2 && dg < 6.8 && dg > 0.9) { if ((passLane(p, g) && (nearestOpp(g)[1] > 0.8 || dg < 3)) || dg < 3.2) { doPass(p, g); return; } a.tick = 0.05; aiGo(p, p.x, p.z, false); return; } } }      /* close to the rim he throws it anyway: over the top if he has to */
         // a man cutting to the rim with nobody on him: throw it up there (a lob if he can dunk it, a dump-off if not)
         const cutter = mates.find(q => dHoop(q) < 3.7 && dHoop(q) > 0.9 && dist(p, q) > 3 && nearestOpp(q)[1] > 1.05 && q.vx * -q.x + q.vz * -q.z > 1.2 && passLane(p, q));
         if (cutter && Math.random() < (cutter === p.catchFrom ? 0.85 : 0.3 + L * 0.55)) { doPass(p, cutter); return; }      /* he gave it to you and went: give it back */
@@ -1255,11 +1278,14 @@ function stepPlayer(p, dt) {
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; return a + d * t; }
 
 function stepBall(dt) {
-  const M_ = MT, B = M_.B; B.t += dt;
+  const M_ = MT, B = M_.B;
+  if (B.state === 'held' && B.holder && B.holder.tipQ) { const p = B.holder; p.tipQ = false; tipIn(p); }      /* the tip goes up the frame after the catch */
+  B.t += dt;
   if (B.state === 'held') {
     // where the held ball is drawn is decided after the bodies are posed (ballHeld), so it can sit in a real hand
   } else if (B.state === 'shot') {
     B.vel.y -= GRAV * dt; B.pos.addScaledVector(B.vel, dt); B.spin -= dt * 9;
+    if (B.bank && !B.bank.hit && B.t >= B.bank.T1) { const k = B.bank, T2 = Math.max(0.08, B.T - B.t); k.hit = true; B.pos.copy(k.bp); B.vel.set((k.tx - k.bp.x) / T2, (HOOP_Y + 0.06 - k.bp.y + 0.5 * GRAV * T2 * T2) / T2, (k.tz - k.bp.z) / T2); sfxM('bounce'); M_.hoopT = Math.max(M_.hoopT || 0, 0.12); }      /* off the glass */
     if (B.shooter && B.shooter.fire && Math.random() < 0.6) burst(B.pos.x, B.pos.y, B.pos.z, 0xff7a1f, 1);
     if (B.t >= B.T) {
       const p = B.shooter;
@@ -1271,6 +1297,7 @@ function stepBall(dt) {
         if (M_.practice === 'rack') { if (B.kind === 'three') { const v = B.green ? 3 : 2; M_.rackScore += v; floatTxt(p, '+' + v, B.green ? '#33ff88' : '#ffc531'); } else floatTxt(p, 'Deep balls only!', '#ff8a1f'); }
         else if (!M_.practice) call(B.green ? pick(CALLS.green) : B.kind === 'three' ? pick(CALLS.three) : pick(CALLS.make), p.b.name + ` +${B.pts}`, B.green ? '#33ff88' : '#fff', 1.1);
         else floatTxt(p, B.green ? 'GREEN' : 'Bucket', B.green ? '#33ff88' : '#fff');
+        if (B.bank) floatTxt(p, 'OFF THE GLASS', '#7de3ff'); if (B.tip) floatTxt(p, 'TIP-IN', '#fff'); if (B.heave) { call('FROM WAY OUT!', p.b.name + ' heaved it in', '#ffc531', 1.4); sfxM('ooh'); }
         scorePts(p, B.pts, 'shot');
         if (B.foulBy) { const d = B.foulBy; B.foulBy = null; foul(d, p, 'shooting', false); andOne(p, d); }
       } else if (B.foulBy) {
@@ -1295,9 +1322,16 @@ function stepBall(dt) {
     M_.netY = inNet ? B.pos.y : null; if (B.pos.y < 0.125) { B.pos.y = 0.125; B.vel.y *= -0.5; B.vel.x = rnd(-0.5, 0.5); B.vel.z = rnd(0.3, 1); if (Math.abs(B.vel.y) > 1) sfxM('bounce'); }
     if (M_.practice && !M_.drill && M_.practice !== 'free' && B.t > 0.45) give(M_.me);
     else if (M_.practice === 'free' && B.t > 0.55) { B.state = 'loose'; B.rebound = false; M_.looseT = 0; B.vel.x += rnd(-0.6, 0.6); B.vel.z += rnd(0.4, 1.2); }      /* free practice: through the net and away, you go get it */
+  } else if (B.state === 'glass') {
+    B.vel.y -= GRAV * dt; B.pos.addScaledVector(B.vel, dt); B.spin -= dt * 9;
+    if (B.t >= B.glass.T1) { const p = B.from; B.pos.copy(B.glass.bp); sfxM('bounce'); M_.hoopT = Math.max(M_.hoopT || 0, 0.15);
+      if (p && p.st === 'free' && dHoop(p) < 5.0 && M_.phase === 'live') {      /* close enough: he goes up and meets it */
+        B.state = 'pass'; B.target = p; B.pk = 'lob'; B.t = 0; B.tried = {}; B.bounced = false; B.y0 = B.pos.y; B.h0 = Math.max(0.5, Math.hypot(p.x - B.pos.x, p.z - B.pos.z));
+        if (startFinish(p, 0, true, 0, { oopCatch: 1 })) { p.finish.oop = true; p.finish.dur = Math.max(p.finish.dur, 0.62); B.oop = true; B.speed = Math.max(6, dist(p, { x: B.pos.x, z: B.pos.z }) / (p.finish.dur * 0.6)); } else B.speed = 8;
+      } else { B.state = 'loose'; B.t = 0; M_.looseT = 0; B.vel.set(rnd(-0.6, 0.6), -0.5, 1.8); B.self = false; if (p) floatTxt(p, 'TOO FAR', '#ff8a1f'); } }      /* he never got there: it comes off loose */
   } else if (B.state === 'pass') {
     const to = B.target; _v.set(to.x, 1.2 + to.y, to.z).sub(B.pos); const l = _v.length(), stepL = B.speed * dt;
-    if (l <= Math.max(0.45, stepL)) { const from = B.from, wasTouch = !!B.touch; give(to); to.catchT = M_.time; to.catchFrom = from; B.assist = from; B.touch = false; if (wasTouch) to.touchT = M_.time; if (to.st === 'free') to.ai.tick = 0.25;
+    if (l <= Math.max(0.45, stepL)) { const from = B.from, wasTouch = !!B.touch; give(to); to.catchT = M_.time; to.catchFrom = B.self ? null : from; B.assist = B.self ? null : from; B.self = false; B.touch = false; if (wasTouch) to.touchT = M_.time; if (to.st === 'free') to.ai.tick = 0.25;
       // straight on: the touch pass you asked for, or an AI with a man flying at him and a teammate wide open
       let nx = to.touchTo; to.touchTo = null;
       if (!nx && !to.user && to.st === 'free' && !wasTouch && !M_.needClear && nearestOpp(to)[1] < 1.6) { const c = M_.P.filter(q => q.team === to.team && q !== to && (q.st === 'free' || q === from) && nearestOpp(q)[1] > (q === from ? 2.8 : 2.3) && passLane(to, q)).sort((x, y) => nearestOpp(y)[1] - nearestOpp(x)[1])[0]; if (c && Math.random() < 0.12 + to.aiLvl * 0.4) { nx = c; floatTxt(to, 'EXTRA PASS', '#7de3ff'); } }
@@ -1342,6 +1376,7 @@ function stepBall(dt) {
         { const fx = Math.sin(best.face), fz = Math.cos(best.face), lat = (B.pos.x - best.x) * -fz + (B.pos.z - best.z) * fx; best.grab = { t: 0, dur: best.diveT > 0 ? 0.42 : 0.32, fx: B.pos.x, fy: B.pos.y, fz: B.pos.z, h: B.pos.y - best.y, side: lat > 0.08 ? 1 : lat < -0.08 ? -1 : 0 }; }      /* he has to get his hands on it: a scoop off the floor, a catch, a board pulled down */
         give(best); changePoss(best.team); B.rebound = false; B.assist = null; best.ai.hold = 0; best.ai.tick = 0.3;
         if (wasReb && wasOff && air && !M_.practice && dHoop(best) < 2.0 && (M_.arcade || att(best, 'dunk') >= 68) && Math.random() < (M_.arcade ? 0.8 : 0.3 + 0.15 * bt(best, 'putback'))) { if (startFinish(best, 0, true, best.y)) { best.finish.put = true; best.finish.dur = 0.5; } }
+        if (best.st !== 'finish' && best.st !== 'shoot' && wasReb && wasOff && air && !M_.practice && dHoop(best) < 1.9 && B.pos.y > HOOP_Y - 0.4 && (best.user ? !!(IN[best.ctrl] && IN[best.ctrl].b) : Math.random() < 0.45)) best.tipQ = true;      /* still holding jump: tip it back up */
         if (M_.practice) M_.needClear = false;
       }
     }
