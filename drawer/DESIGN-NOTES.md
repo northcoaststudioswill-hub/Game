@@ -1,0 +1,81 @@
+# The drawer game: design notes (Nov 29, 2026)
+
+A brand new game, worked out with Will through decision cards. **Nothing is built yet. Don't write game code until Will says "build".**
+
+Working title: not picked. Options so far: Junk Drawer, Drawer Party, Odds & Ends, That Drawer.
+
+## Decided
+
+- **What it is:** an original party board game with minigames. The ideas come from party board games, Monopoly and Life, but the rules, board and cast are our own.
+- **Where it runs:** one HTML file in a browser on a TV or laptop, played with Xbox controllers. Couch play, one shared screen.
+- **Players:** up to 4. CPU players fill the empty seats, so there are always 4 on the board.
+- **Who plays it:** Will and his partner or roommate, usually. Long sessions, pick up and play.
+- **Depth:** pure pick-up-and-play. No unlocks or campaign.
+- **Length:** you pick the number of turns when the game starts.
+- **Luck:** balanced. Minigame skill matters most; the board adds surprises.
+- **Will dislikes:** games that are too random, a leader who snowballs away, and turns with nothing to decide.
+
+### The world and story
+
+- **Setting:** a junk drawer. Every character is a random thing living in it.
+- **Story, "Escape the Drawer":** the most-loved item gets carried out of the drawer into the house. Everyone wants out.
+- **Score:** **Fans.** Fans are how loved you are.
+
+### The cast (12, all look-only: everyone plays the same)
+
+Art style: cartoony objects with big eyes, a mouth and little arms and legs.
+
+| Tech | Paper and art | Living | Misc |
+| --- | --- | --- | --- |
+| AA Battery | A Doodle | A Bug | A Coin |
+| Dead Phone Charger | Crayon Stub | Lint Moth | Paperclip |
+| Old Remote | Receipt | Sprouted Seed | |
+| Earbud (single) | | | |
+
+### The board
+
+- **Board rule (default, can change):** Countdown Hand. Everyone holds move cards 1 to 6, each used once, then the hand resets. Used cards are face up, so you can read what others have left. No luck in movement.
+- **Catch-up:** a bounty on the leader. Beating or passing the leader can take something from them. The exact rule is still open.
+- **Paths:** not a big deal to Will. Paths just need to look good; the cards are the decisions.
+- **From Life:**
+  - **Payday:** pay comes from your stuff (scales with what you own and your crew).
+  - **Crew:** the cast members nobody picked show up as crew you can recruit.
+  - **Big events:** The Hand (a giant human hand reaches in and shakes things up), The Drawer Slams (everything slides, players move, coins spill), New Junk Drops In (a new space, shortcut or crew member appears).
+- **From Monopoly:** buying things on the board. What you buy is still open.
+
+### Minigames
+
+Variety in the minigames matters most. The board can stay simple.
+
+- **Formats:** free-for-all, 2 vs 2, 1 vs 3, co-op.
+- **Controls:** vary per game. Some are one button, some fuller.
+- **Kinds:** ring-out brawls (Will's favourite moment: throwing them off), survive the stage (the map does it), button mash and timing, races, sports and ball games.
+- **First playable:** just a few core minigames plus the board.
+
+## Claude's recommendation, waiting on Will
+
+- **Layout: Loop then Escape.** Circle the drawer collecting fans, with payday at the start. Reach the fan goal and the path to the drawer's opening unlocks for you. First one out wins. Others can still drag you back. It fits the Monopoly loop, the Life events and the escape story, and gives a clutch ending.
+
+```
++---------------------------+
+| S > o > ? > $ > o > o     |
+| ^                     v   |
+| o      DRAWER LOOP    o ===> OPENING
+| ^                     v   |   (needs the fan goal)
+| o < $ < o < ? < o < o     |
++---------------------------+
+```
+
+## Still open
+
+- How coins and fans fit together (coins buy, fans win? fans only?).
+- What you can buy (hangouts others pay to land on was offered; not picked).
+- Board spaces.
+- When minigames happen. Will likes how Monopoly and Life fold cards and buying into the turn.
+- Card decks beyond the move cards.
+- The bounty's exact rule.
+- Title.
+
+## Ideas that were offered and passed on
+
+So the next bot doesn't re-offer them: floppy physics as a must, the four early pitches (Lighthouse, Ghost Diner, Rope & Roof, Tide Tactics), online play, d20 systems (the d20 was only Will's example of a great invented system), per-board rules, character perks.
