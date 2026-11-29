@@ -211,11 +211,12 @@ const WBUILD={
 /* ---------------- the back yards ---------------- */
 const YARDS=['grill','clothes','veg','wood','kpool','toys','tramp','coop'];
 function yardBuild(M){const rnd=seeded(909),H=(M.H||[]).filter(h=>h.kind==='house'&&h!==M.homeH&&h!==M.marH),near=[];let n=0;
- const ok=(x,y)=>M.cell(x,y)===0&&!mapBlocked(M,x,y,18)&&!M.cont.some(c=>Math.abs(c.x-x)<50&&Math.abs(c.y-y)<50)&&!near.some(p=>Math.abs(p[0]-x)<70&&Math.abs(p[1]-y)<70);
+ const TD=M.tdig||[],tdOk=(x,y)=>!TD.some(t=>Math.abs(t.x-x)<60&&Math.abs(t.y-y)<60);
+ const ok=(x,y)=>tdOk(x,y)&&M.cell(x,y)===0&&!mapBlocked(M,x,y,18)&&!M.cont.some(c=>Math.abs(c.x-x)<50&&Math.abs(c.y-y)<50)&&!near.some(p=>Math.abs(p[0]-x)<70&&Math.abs(p[1]-y)<70);
  for(const h of H){if(rnd()>.42)continue;const f=h.face||0,d=[[0,1],[0,-1],[1,0],[-1,0]][f],fd=f<2?h.h:h.w,side=(rnd()-.5)*(f<2?h.w:h.h)*.5;
   const x=h.x+h.w/2-d[0]*(fd/2+34)+d[1]*side,y=h.y+h.h/2-d[1]*(fd/2+34)+d[0]*side;if(!ok(x,y))continue;near.push([x,y]);const k=YARDS[(rnd()*YARDS.length)|0];yardOne(M,k,x,y);n++}
  for(const h of H){if(rnd()>.5)continue;const f=h.face||0,d=[[0,1],[0,-1],[1,0],[-1,0]][f],fd=f<2?h.h:h.w,side=(rnd()-.5)*(f<2?h.w:h.h)*.6;
-  const x=h.x+h.w/2-d[0]*(fd/2+26)+d[1]*side,y=h.y+h.h/2-d[1]*(fd/2+26)+d[0]*side;if(M.cell(x,y)!==0||mapBlocked(M,x,y,14)||near.some(p=>Math.abs(p[0]-x)<46&&Math.abs(p[1]-y)<46))continue;near.push([x,y]);yardDecor(M,(rnd()*6)|0,x,y,rnd)}
+  const x=h.x+h.w/2-d[0]*(fd/2+26)+d[1]*side,y=h.y+h.h/2-d[1]*(fd/2+26)+d[0]*side;if(!tdOk(x,y)||M.cell(x,y)!==0||mapBlocked(M,x,y,14)||near.some(p=>Math.abs(p[0]-x)<46&&Math.abs(p[1]-y)<46))continue;near.push([x,y]);yardDecor(M,(rnd()*6)|0,x,y,rnd)}
  M.yardN=n;mapIndex(M)}
 /* just to look at: lawn chairs, a flower bed, a bird bath, a gnome, a hammock, a little shed */
 function yardDecor(M,k,x,y,rnd){const cl=['#e84a4a','#3a8ae8','#f8c830','#58b848','#f070a8'][(rnd()*5)|0];opAt(M,x,y,b=>{
