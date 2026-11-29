@@ -426,13 +426,13 @@
     const o = this.o, n = this.n, M4 = this.J.head.matrixWorld;
     const root = _c.copy(this.rest[0]).applyMatrix4(M4);
     if (this.reset || !this.p || root.distanceToSquared(this.p[0]) > 1) { this.p = this.rest.map(r => r.clone().applyMatrix4(M4)); this.q = this.p.map(v => v.clone()); this.reset = false; }   // a cut or a jump: back to the style, no whip across the world
-    const g = -9.8 * (o.weight == null ? 0.6 : o.weight) * dt * dt, damp = o.damp || 0.9;
+    const ac = this.J.acro || 0, g = -9.8 * (o.weight == null ? 0.6 : o.weight) * dt * dt * (1 - ac * 0.7), damp = o.damp || 0.9;
     this.p[0].copy(root); this.q[0].copy(root);
     for (let i = 1; i < n; i++) {
       const p = this.p[i], q = this.q[i]; _v.subVectors(p, q).multiplyScalar(damp); q.copy(p); p.add(_v); p.y += g;
       { const wd = (o.wind || 0) + 0.25 * (i / this.n); p.x += Math.sin(S.now * 1.3 + i + this.ph) * wd * dt * 0.02; p.z += Math.cos(S.now * 0.9 + i * 0.7 + this.ph) * wd * dt * 0.02; }   /* a light breeze, always, more toward the tips */
       const st = (o.stiff == null ? 0.35 : o.stiff) * Math.pow(1 - i / n, o.stiffFall || 1.2) + (o.hold || 0.02);   // keep the style, stiffer near the root
-      _t.copy(this.rest[i]).applyMatrix4(M4); p.lerp(_t, Math.min(1, st));
+      _t.copy(this.rest[i]).applyMatrix4(M4); p.lerp(_t, Math.min(1, st + ac * 0.28));
     }
     for (let it = 0; it < 2; it++) for (let i = 1; i < n; i++) {   // lengths, and the skull
       const a = this.p[i - 1], b = this.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, this.seg / d);
@@ -556,12 +556,12 @@
       sim.dy = sim.rest[0].distanceTo(sim.rest[cols]);
     }
     sim.last = here;
-    const g = -9.8 * 0.55 * dt * dt;
+    const g = -9.8 * 0.55 * dt * dt * (1 - (fig.J.acro || 0) * 0.7);
     for (let i = 0; i < sim.p.length; i++) {
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
-      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, ring ? 0.11 : 0.08);           // a memory of how it hangs
+      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, (ring ? 0.11 : 0.08) + (fig.J.acro || 0) * 0.32);   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, a = sim.p[i - cols], b = sim.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, sim.dy / d);
@@ -580,13 +580,41 @@
     const ep = sim.edge.geometry.attributes.position; let k = 0; const put = i => { _c.copy(sim.p[i]).applyMatrix4(_mi); ep.setXYZ(k++, _c.x, _c.y, _c.z); };
     if (wrap) for (let c = 0; c <= cols; c++) put((rows - 1) * cols + (c % cols));
     else if (ring) { for (let r = 0; r < rows; r++) put(r * cols); for (let c = 1; c < cols; c++) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols + cols - 1); while (k < ep.count) put(cols - 1); }   // an open coat: down one front edge, round the hem, up the other
-    else { for (let c = 0; c < cols; c++) put(c); for (let r = 1; r < rows; r++) put(r * cols + cols - 1); for (let c = cols - 2; c >= 0; c--) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols); }
+    else { for (let c = 0; c < cols; c++) put(c); for (let r = 1; r < rows; r++) put(r * cols + cols - 1); for (let c = cols - 2; c >= 0; c--) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols); while (k < ep.count) put(0); }   /* close the loop: no stray points left at her feet */
     ep.needsUpdate = true;
   }
 
   // ---------------------------------------------------------------- motion
   const ZERO = [0, 0, 0];
   const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'hipR', 'hipL', 'kneeR', 'kneeL', 'ankR', 'ankL', 'toeR', 'toeL', 'clavR', 'clavL', 'shR', 'shL', 'elR', 'elL', 'wrR', 'wrL'];
+  // ---- the acrobatics. Each returns the body's turn (rx, ry, rz), the pivot's height on the body (cy) and the height
+  // it should be at off the ground now (ty). 'roll': a shoulder roll, low to the ground; 'cart': a cartwheel, side-on,
+  // hands to the ground; 'aerial': a front aerial, no hands, legs split; 'flip': the tucked flip of the double jump.
+  const _e = new THREE.Euler(), TAU = Math.PI * 2, sm = S.smooth, seg = (k, a, b) => S.clamp((k - a) / (b - a), 0, 1);
+  const wrapA = x => Math.atan2(Math.sin(x), Math.cos(x));
+  function acroPose(fig, style, k, set) {
+    const H = fig.H, hipY = fig.J.hips.position.y;
+    if (style === 'cart') {   // side-on, over the hands, legs wide, and round
+      const t = sm(seg(k, 0.08, 0.86)), side = sm(seg(k, 0, 0.14)) * (1 - sm(seg(k, 0.84, 1))), wide = Math.sin(t * Math.PI);
+      set('shR', -0.15, 0, -2.75); set('shL', -0.15, 0, 2.75); set('elR', -0.1); set('elL', -0.1); set('wrR', 0, 0, -0.4); set('wrL', 0, 0, 0.4);
+      set('hipR', -0.15, 0, -0.25 - 0.55 * wide); set('hipL', -0.15, 0, 0.25 + 0.55 * wide); set('kneeR', 0.15 + (1 - wide) * 0.5); set('kneeL', 0.1); set('ankR', 0.4); set('ankL', 0.4);
+      set('spine', 0.05); set('neck', 0.05, 0, 0);
+      return { rx: 0, ry: side * Math.PI / 2, rz: wrapA(t * TAU), cy: hipY * 1.05, ty: hipY * 1.05 - 0.06 * H + 0.2 * H * wide - 0.08 * H * (1 - side) };
+    }
+    if (style === 'aerial' || style === 'flip') {   // up, over, no hands; the aerial splits the legs, the flip tucks them
+      const t = sm(seg(k, 0.05, 0.9)), up = Math.sin(seg(k, 0, 1) * Math.PI), tuck = style === 'flip' ? 1 : Math.sin(t * Math.PI) * 0.4;
+      if (style === 'flip') { set('hipR', -2.0); set('hipL', -1.9); set('kneeR', 2.3); set('kneeL', 2.2); set('shR', -1.1, 0, -0.3); set('shL', -1.1, 0, 0.3); set('elR', -1.7); set('elL', -1.7); set('spine', 0.55); set('neck', 0.45); }
+      else { set('hipR', -1.5 - tuck); set('hipL', 0.7); set('kneeR', 0.4 + tuck); set('kneeL', 0.25); set('ankR', 0.3); set('ankL', 0.5); set('shR', 0.5, 0, -1.3); set('shL', 0.5, 0, 1.3); set('elR', -0.3); set('elL', -0.3); set('spine', 0.35); set('neck', 0.3); }
+      const cy = hipY * 1.12;
+      return { rx: wrapA(t * TAU), ry: 0, rz: 0, cy, ty: style === 'flip' ? cy : cy - 0.05 * H + up * 0.42 * H };
+    }
+    // the shoulder roll: dip and reach, tuck over the right shoulder, come up in a crouch
+    const dive = sm(seg(k, 0, 0.22)), t = sm(seg(k, 0.12, 0.82)), rise = sm(seg(k, 0.74, 1)), cy = hipY * 1.02, ball = 0.36 * H;
+    if (k < 0.22) { set('hipR', -0.6 - 0.9 * dive); set('hipL', -0.9 - 0.7 * dive); set('kneeR', 0.6 + 1.2 * dive); set('kneeL', 1.0 + 0.9 * dive); set('shR', -1.5, 0, -0.2); set('shL', -1.6, 0, 0.3); set('elR', -0.3); set('elL', -0.4); set('spine', 0.6 * dive); set('neck', 0.5 * dive); }
+    else { set('hipR', -2.0 + rise * 1.0); set('hipL', -1.9 + rise * 0.8); set('kneeR', 2.3 - rise * 0.8); set('kneeL', 2.2 - rise * 0.6); set('shR', -0.9, 0, -0.5); set('shL', -1.3, 0, 0.6); set('elR', -1.6); set('elL', -1.4); set('spine', 0.75 - rise * 0.4); set('neck', 0.6 - rise * 0.3); }
+    const ty = k < 0.22 ? cy + (ball - cy) * dive : k < 0.74 ? ball : ball + (cy * 0.82 - ball) * rise;
+    return { rx: wrapA(t * TAU), ry: Math.sin(t * Math.PI) * 0.35, rz: Math.sin(t * Math.PI) * 0.45, cy, ty };
+  }
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
     const T = {}, set = (n, x, y, z) => { T[n] = [x || 0, y || 0, z || 0]; };
@@ -598,7 +626,7 @@
     const sp = a.speed || 0, run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), moving = sp > 0.12, sw = Math.min(1, sp / S.T.walk);
     if (moving) st.ph += dt * sp / (H * (0.68 + run * 0.32)) * Math.PI;
     const ph = st.ph, s = Math.sin(ph), c = Math.cos(ph);
-    let bob = 0, lean = 0, roll = 0, lift = 0;
+    let bob = 0, lean = 0, lift = 0, acro = null;
     if (moving) {
       // legs: the thigh swings, the knee folds as the leg comes through, the foot stays flat and pushes off
       const A = 0.38 + run * (fig.isPlayer ? 0.66 : 0.52);   /* a longer, lighter stride for her */
@@ -694,9 +722,8 @@
     } else if (m === 'air') {   // in the air: knees up, arms out for balance, the gown streaming
       set('hipR', -0.75); set('kneeR', 1.2); set('hipL', -0.2); set('kneeL', 0.55); set('ankR', 0.3); set('ankL', 0.2);
       set('shR', -0.3, 0, -0.75); set('shL', -0.5, 0, 0.75); set('elR', -0.5); set('elL', -0.6); set('spine', 0.08); set('neck', -0.1);
-    } else if (m === 'roll') {
-      roll = k * Math.PI * 2; lift = Math.sin(k * Math.PI) * 0.1 * H;
-      set('hipR', -1.9); set('hipL', -1.8); set('kneeR', 2.2); set('kneeL', 2.1); set('shR', -1.2); set('shL', -1.2); set('elR', -1.6); set('elL', -1.6); set('spine', 0.6); set('neck', 0.5);
+    } else if (m === 'roll') {   // the acrobatics: every one turns round the middle of her body, never round her feet
+      acro = acroPose(fig, a.style || 'roll', S.clamp(k, 0, 1), set);
     } else if (m === 'bow') {   // the bow arm straight out, the string hand drawn back to her cheek, turned side-on
       const p = a.aimPitch || 0, d = S.clamp(k, 0, 1);
       set('shL', -1.55 - p, 0, 0.05); set('elL', 0); set('shR', -1.45 - p, 0.1, -0.9 * d - 0.2); set('elR', -2.2 * d - 0.3);
@@ -726,9 +753,16 @@
     // the whole body: a lean into speed and into speeding up, a bank into turns, the bob
     st.bank = S.damp(st.bank, S.clamp(-yr * sp * (fig.isPlayer ? 0.05 : 0.035), -0.32, 0.32), 6, dt);   /* she leans hard into a sharp turn */
     st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.02, -0.12, 0.15), 5, dt);
-    J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt);
-    J.body.rotation.x = m === 'roll' ? roll : S.damp(J.body.rotation.x, lean + st.leanA, 9, dt);
-    J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : st.bank;
+    if (acro) {   // turn round the pivot: put the body where the pivot ends up at the height we want
+      _e.set(acro.rx, acro.ry, acro.rz, 'YXZ'); _c.set(0, acro.cy, 0).applyEuler(_e);
+      J.body.rotation.set(acro.rx, acro.ry, acro.rz, 'YXZ'); J.body.position.set(-_c.x, acro.ty - _c.y, -_c.z);
+      J.acro = S.damp(J.acro || 0, 1, 20, dt);
+    } else {
+      J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt); J.body.position.x = S.damp(J.body.position.x, 0, 18, dt); J.body.position.z = S.damp(J.body.position.z, 0, 18, dt);
+      J.body.rotation.x = S.damp(J.body.rotation.x, lean + st.leanA, 9, dt); J.body.rotation.y = S.dampAng(J.body.rotation.y, 0, 14, dt);
+      J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : S.damp(J.body.rotation.z, st.bank, 14, dt);
+      J.acro = S.damp(J.acro || 0, 0, 6, dt);
+    }
     // ---- the face: blinks, looking about, a mouth that talks
     st.blinkT -= dt; let bl = 0; if (st.blinkT < 0.12) bl = st.blinkT > 0.06 ? 0.6 : st.blinkT > 0 ? 1 : 0.6; if (st.blinkT < -0.06) st.blinkT = 2 + Math.random() * 3.5;
     const mo = a.speaking ? Math.floor(st.t * 9) % 3 : 0;

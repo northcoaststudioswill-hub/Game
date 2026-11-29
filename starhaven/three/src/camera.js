@@ -46,8 +46,8 @@
       let sep = 0;
       if (cam.lock) { const e = cam.lock, dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z; sep = Math.hypot(dx, dz); if (sep > 34) cam.lock = null; else if (sep > 0.6) cam.yaw = S.dampAng(cam.yaw, Math.atan2(dx, dz), 5.5, dt); }
       else if (p.control && cam.sinceLook > 1.0 && p.speed > 1.5) { const diff = S.angDiff(cam.yaw, p.yaw); if (Math.abs(diff) < 2.5) cam.yaw += diff * (1 - Math.exp(-1.1 * (p.speed / T.run) * dt)); cam.pitch = S.damp(cam.pitch, T.camPitch, 0.8, dt); }
-      const ty = p.pos.y + 1.2;
-      const la = p.climb ? 0 : 0.32; cam.pivot.x = S.damp(cam.pivot.x, p.pos.x + (p.vx || 0) * la, 7, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z + (p.vz || 0) * la, 7, dt);   /* a springier follow that looks a little ahead of her */ cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
+      const ty = p.pos.y + 1.2 - (p.state === 'roll' ? 0.18 : 0);   /* a small dip with her */
+      const rl = p.state === 'roll', la = p.climb ? 0 : rl ? 0.1 : 0.32, fk = rl ? 4.5 : 7; cam.pivot.x = S.damp(cam.pivot.x, p.pos.x + (p.vx || 0) * la, fk, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z + (p.vz || 0) * la, fk, dt);   /* in a dodge it lets her go a little, then catches up */   /* a springier follow that looks a little ahead of her */ cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
       want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);
       cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder

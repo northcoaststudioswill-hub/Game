@@ -93,7 +93,19 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: waveTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     m.position.copy(pos); if (!upright) m.rotation.x = -Math.PI / 2; m.renderOrder = 28; S.gfx.scene.add(m); waves.push({ m, t: 0, dur: dur || 0.8, r: maxR || 6, upright });
   };
+  // ---- an afterimage: a still, see-through violet copy of a figure where it was, fading fast
+  const ghosts = []; let ghostMat = null;
+  FX.ghost = function (fig) {
+    if (!ghostMat) ghostMat = new THREE.MeshBasicMaterial({ color: '#8f6cf0', transparent: true, opacity: 0.26, depthWrite: false, fog: false });
+    fig.group.updateMatrixWorld(true);
+    const live = new Set(); fig.sims.forEach(q => { const g = q.geo || (q.lock && q.lock.geo); if (g) live.add(g); });
+    const g = new THREE.Group(), own = [], mat = ghostMat.clone();
+    fig.group.traverse(o => { if (!o.isMesh || o.userData.isInk || !o.visible) return; let geo = o.geometry; if (live.has(geo)) { geo = geo.clone(); own.push(geo); }
+      const m = new THREE.Mesh(geo, mat); o.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.raycast = () => {}; g.add(m); });
+    S.gfx.scene.add(g); ghosts.push({ g, mat, own, t: 0 });
+  };
   FX.tick = function (dt) {
+    for (let i = ghosts.length - 1; i >= 0; i--) { const q = ghosts[i]; q.t += dt; q.mat.opacity = 0.26 * Math.max(0, 1 - q.t / 0.32); if (q.t >= 0.32) { S.gfx.scene.remove(q.g); q.mat.dispose(); q.own.forEach(x => x.dispose()); ghosts.splice(i, 1); } }
     for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.t += dt; const k = w.t / w.dur; if (k >= 1) { S.gfx.scene.remove(w.m); waves.splice(i, 1); continue; }
       const s = 0.3 + S.smooth(k) * w.r; w.m.scale.set(s, s, 1); w.m.material.opacity = (1 - k) * 0.9; if (w.upright) w.m.lookAt(S.gfx.camera.position); }   // dt is real time, so the slow motion eases back at the same pace however slow it is
     if (slowT > 0) { slowT -= dt; FX.scale = slowK; if (slowT <= 0) slowK = 1; } else FX.scale = S.damp(FX.scale, 1, 9, dt);

@@ -56,6 +56,7 @@
       }
     } else if (p.state === 'roll') {
       p.k = (p.t - p.st) / T.rollTime; const sp = T.rollSpeed * (1 - p.k * 0.5);
+      if (p.ghosts < 3 && p.k > 0.22 + p.ghosts * 0.2) { p.ghosts++; if (!S.settings.calm) S.fx.ghost(p.fig); }   // she leaves the violet of her light behind her
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
       if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; }
     } else if (p.state === 'bow') {
@@ -95,7 +96,7 @@
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
-    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
+    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
@@ -124,13 +125,18 @@
     const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
   }
   function startRoll(p, mx, mz, mag) {
-    if (p.cool > 0) return; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, S.T.rollTime * 0.8);
+    if (p.cool > 0) return; const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
     const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
     if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
       if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
     p.yaw = Math.atan2(p.rdx, p.rdz); S.audio.sfx('roll');
+    // how she gets out of the way grows with the story: a shoulder roll at first; once she has worn the Dawn House's
+    // clothes, a cartwheel to the side; once she is Lit, a front aerial when she goes forward
+    const d = S.angDiff(yaw0, p.yaw), F = S.flags; p.rollStyle = 'roll';
+    if (F.dressed && Math.abs(Math.sin(d)) > 0.6) p.rollStyle = 'cart';
+    else if (F.ranDark && Math.cos(d) > 0.55) p.rollStyle = 'aerial';
     S.fx.burst(v3(p.pos.x, p.pos.y + 0.15, p.pos.z), S.world.inUmbra(p.pos.z) ? ['#a888ff', '#ffffff'] : ['#ffffff', '#e8ecff'], 8, 2.2, 0.2, { up: 1.2, life: 0.5, grav: 4 });   // a spray as she goes down
   }
   function nearestFoe(p, r) { let b = null, bd = r; for (const w of A.wolves) { if (w.dead || w.gone) continue; const d = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z); if (d < bd) { bd = d; b = w; } } return b; }

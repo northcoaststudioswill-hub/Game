@@ -25,6 +25,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const advanceUntil = async (cond, pick, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 120000)) {
       if (await page.evaluate(cond).catch(() => false)) return true;
       const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') })); if (!s) return false;
+      if (await page.evaluate(cond).catch(() => false)) return true;   /* look again just before tapping: a tap on the last page reloads the game */
       if (s.ch) await page.click(`#choices .choice:nth-child(${(pick || 0) + 1})`).catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(120); } return false; };
   const tp = (x, z, yaw) => ev(([x, z, yaw]) => { const p = SH.actors.player; p.pos.set(x, SH.world.height(x, z), z); if (yaw != null) p.yaw = yaw; SH.cam.snapBehind(); }, [x, z, yaw]);
   const run = async (name, fn) => { try { await fn(); } catch (e) { await check(name + ' (crashed)', false, String(e).slice(0, 200)); } };
