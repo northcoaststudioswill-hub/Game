@@ -949,3 +949,4 @@ body.allplaces .tag.far.shut { opacity: 0.5; }
 .card.letter > h2:first-child > .card-x:active { transform: scale(0.94) !important; }
 /* on a parchment card the roll line is ink, not light: the pale colours meant for dark cards could not be read there */
 .card.letter .roll b { text-shadow: none; } .card.letter .roll.ok b { color: #1f6a35; } .card.letter .roll.no b { color: #8a1a12; } .card.letter .roll small { color: #5a4630 !important; }
+body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacity: 0; pointer-events: none; transition: opacity 0.4s; }

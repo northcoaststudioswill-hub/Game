@@ -41,7 +41,7 @@
   ];
   G.TIPS = [
     'Swings cost stamina. Miss, and you are stuck recovering while they are not.',
-    'Three clean hits in rhythm end in a finisher. Mash, and you never get there.',
+    'Three clean hits in rhythm end in a combo blow that knocks them back. Mash, and you never get there.',
     'Hit them while they wind up for a COUNTER. Hit them as they recover for a PUNISH.',
     'If they raise a guard, stop swinging. An ability breaks it and leaves them stunned.',
     'Dodge at the last instant for a PERFECT DODGE: no cooldown, and your next hits bite harder.',

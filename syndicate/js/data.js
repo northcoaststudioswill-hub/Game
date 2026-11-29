@@ -23,7 +23,7 @@
   // Ability types: melee (arc in front), proj, line (instant), aoe (delayed blast), dash, buff
   const A = G.ABILITIES = {
     // ---------------- Fighter ----------------
-    f_basic: { name: 'Longsword', type: 'melee', basic: 1, cost: 6, wind: 0.16, rec: 0.2, range: 66, arc: 110, dmg: [1, 8], stat: 'str', gain: 11, color: '#dfe6ee', desc: 'Slash for 1d8 + STR. Costs 6 Stamina, refunded with interest on a hit. The third hit of a clean combo is a finisher.' },
+    f_basic: { name: 'Longsword', type: 'melee', basic: 1, cost: 6, wind: 0.16, rec: 0.2, range: 66, arc: 110, dmg: [1, 8], stat: 'str', gain: 11, color: '#dfe6ee', desc: 'Slash for 1d8 + STR. Costs 6 Stamina, refunded with interest on a hit. The third hit of a clean combo hits far harder and knocks them back.' },
     shield_bash: { name: 'Shield Bash', type: 'melee', armor: 1, cost: 20, cd: 6, wind: 0.22, rec: 0.25, range: 70, arc: 80, lunge: 80, dmg: [1, 6], stat: 'str', stun: 1.1, knock: 160, color: '#c9b27a', icon: 'shield', desc: 'Lunge and slam for 1d6 + STR. Stuns for 1.1s.' },
     second_wind: { name: 'Second Wind', type: 'buff', cost: 0, cd: 16, wind: 0.1, rec: 0.15, heal: [1, 10], healLvl: 4, healStat: 'con', color: '#7fd68a', icon: 'cross', desc: 'Catch your breath: heal 1d10 + CON + 4 per level.' },
     cleave: { name: 'Sweeping Cleave', type: 'melee', armor: 1, cost: 25, cd: 5, wind: 0.3, rec: 0.3, range: 84, arc: 230, dmg: [2, 6], stat: 'str', knock: 260, color: '#e8eef5', icon: 'sword', desc: 'A wide arc for 2d6 + STR that hurls the target back.' },
@@ -34,7 +34,7 @@
     action_surge: { name: 'Action Surge', type: 'buff', ult: 1, cost: 0, cd: 30, wind: 0.15, rec: 0.1, buff: { haste: [5, 0.6], dmg: [5, 0.25] }, refresh: 1, restore: 100, color: '#ffd36b', icon: 'up', desc: 'Reset every cooldown, refill Stamina, then gain +60% attack speed and +25% damage for 5s.' },
 
     // ---------------- Rogue ----------------
-    r_basic: { name: 'Twin Daggers', type: 'melee', basic: 1, cost: 4, wind: 0.1, rec: 0.14, range: 56, arc: 100, dmg: [1, 4], stat: 'dex', gain: 8, color: '#cfd8e0', desc: 'Fast stabs for 1d4 + DEX. Costs 4 Focus, refunded with interest on a hit. The third hit of a clean combo is a finisher.' },
+    r_basic: { name: 'Twin Daggers', type: 'melee', basic: 1, cost: 4, wind: 0.1, rec: 0.14, range: 56, arc: 100, dmg: [1, 4], stat: 'dex', gain: 8, color: '#cfd8e0', desc: 'Fast stabs for 1d4 + DEX. Costs 4 Focus, refunded with interest on a hit. The third hit of a clean combo hits far harder and knocks them back.' },
     shadowstep: { name: 'Shadowstep', type: 'dash', cost: 20, cd: 6, wind: 0.04, rec: 0.08, dist: 230, behind: 1, buff: { sneak: [2.5, 0] }, color: '#a070ff', icon: 'dash', desc: 'Vanish and reappear behind your foe. Your next hit within 2.5s is a Sneak Attack (auto-crit, bonus d6s).' },
     fan_knives: { name: 'Fan of Knives', type: 'proj', cost: 20, cd: 5, wind: 0.14, rec: 0.2, count: 5, spread: 0.9, speed: 640, pr: 7, dmg: [1, 4], stat: 'dex', color: '#d9e2ea', icon: 'arrow', shape: 'knife', desc: 'Throw five knives in a fan. Each deals 1d4 + DEX.' },
     poison_blade: { name: 'Poisoned Blade', type: 'melee', cost: 20, cd: 7, wind: 0.14, rec: 0.2, range: 60, arc: 90, lunge: 40, dmg: [1, 6], stat: 'dex', dot: ['poison', 5, [1, 4]], color: '#8fe05a', icon: 'sword', desc: 'Stab for 1d6 + DEX and poison for 1d4 every half second for 5s.' },
@@ -54,7 +54,7 @@
     fireball: { name: 'Fireball', type: 'aoe', ult: 1, at: 'point', castRange: 440, cost: 0, cd: 26, wind: 0.3, rec: 0.3, delay: 0.5, radius: 105, dmg: [6, 6], stat: 'cha', fire: 1, dot: ['burn', 3, [1, 6]], knock: 220, color: '#ff8a2a', icon: 'burst', desc: 'A bead of fire streaks out and detonates: 6d6 + CHA in a huge area.' },
 
     // ---------------- Cleric ----------------
-    c_basic: { name: 'Mace', type: 'melee', basic: 1, cost: 6, wind: 0.18, rec: 0.24, range: 62, arc: 100, dmg: [1, 6], stat: 'str', gain: 11, color: '#f2e2a8', desc: 'Swing for 1d6 + STR. Costs 6 Faith, refunded with interest on a hit. The third hit of a clean combo is a finisher.' },
+    c_basic: { name: 'Mace', type: 'melee', basic: 1, cost: 6, wind: 0.18, rec: 0.24, range: 62, arc: 100, dmg: [1, 6], stat: 'str', gain: 11, color: '#f2e2a8', desc: 'Swing for 1d6 + STR. Costs 6 Faith, refunded with interest on a hit. The third hit of a clean combo hits far harder and knocks them back.' },
     sacred_flame: { name: 'Sacred Flame', type: 'aoe', at: 'target', cost: 20, cd: 4, wind: 0.2, rec: 0.2, delay: 0.6, radius: 50, dmg: [2, 8], stat: 'wis', radiant: 1, color: '#ffe27a', icon: 'burst', desc: 'Radiance descends on your foe after a moment: 2d8 + WIS.' },
     cure_wounds: { name: 'Cure Wounds', type: 'buff', cost: 30, cd: 12, wind: 0.35, rec: 0.15, heal: [2, 8], healStat: 'wis', healLvl: 2, color: '#8fffb0', icon: 'cross', desc: 'Heal 2d8 + WIS + 2 per level.' },
     shield_faith: { name: 'Shield of Faith', type: 'buff', cost: 25, cd: 14, wind: 0.15, rec: 0.1, buff: { shield: [6, 22] }, shieldLvl: 5, color: '#ffe9a0', icon: 'shield', desc: 'A shimmering ward absorbs damage for 6s (22 + 5 per level).' },

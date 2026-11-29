@@ -116,7 +116,10 @@
         pillars.push({ mats: [pm, pd], o: 1, meshes: [box(1.3, 4.9, 1.3, pm, x, 2.45, z, s), box(1.6, 0.3, 1.6, pd, x, 5.05, z, s), box(1.55, 0.4, 1.55, pd, x, 0.2, z, s)] });
         gfx.fire(s, x, 5.5, z, 0xff8a30, 1.1, (i === 5 || i === 6) ? 40 : (i === 4 || i === 7) ? 26 : 0);
         mesh(new T.CylinderGeometry(0.55, 0.3, 0.3, 8), gfx.lambert(0x1c1a1e), x, 5.35, z, s);
-      } else { box(1.0, 0.9, 1.0, mat, x, 0.45, z, s); brazier(s, x, 0.9, z, 30); }
+      } else {       // the two near corners: a stone block and a brazier, which fade like the pillars when they stand in front of a fighter
+        const pm = mat.clone(); pm.transparent = true; const blk = box(1.0, 0.9, 1.0, pm, x, 0.45, z, s), g = brazier(s, x, 0.9, z, 30), im = gfx.lambert(0x1c1a1e).clone(); im.transparent = true; const ms = [blk];
+        g.children.forEach(c => { if (c.isMesh && c.material && c.material.color && c.material.color.getHex() === 0x1c1a1e) { c.material = im; ms.push(c); } });
+        pillars.push({ mats: [pm, im], o: 1, meshes: ms }); }
     });
     // chandelier, chains, light shafts, racks and the leavings of earlier bouts
     const ironM = gfx.lambert(0x1c1a1e), boneM = gfx.lambert(0xcfc6ae), steelM = new T.MeshPhongMaterial({ color: 0xaab2bc, shininess: 60, flatShading: true });

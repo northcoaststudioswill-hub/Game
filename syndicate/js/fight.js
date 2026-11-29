@@ -1057,7 +1057,7 @@
       let landed = false;
       if (d < rng + ER && (angDiff(ta, a) < arc / 2 || d < ER * 1.6)) landed = hit(e, foe, ab, fin ? { power: 1.7, knock: 240 } : null);
       if (!landed && !ab.cone && !e.clashed) act.missed = 1; e.clashed = 0;
-      if (fin) { shake = Math.max(shake, 5); if (landed && e.isPlayer) { text(foe, 'FINISHER', '#ffe9a0', true); addHype(8); } }
+      if (fin) { shake = Math.max(shake, 5); if (landed && e.isPlayer) { text(foe, 'COMBO', '#ffe9a0', true); addHype(8); } }
     } else if (ab.type === 'proj') {
       let n = ab.count || 1, pab = ab; const third = ab.basic && !ab.count && (e.castN = (e.castN || 0) + 1) % 3 === 0;       // every third bolt of a caster's basic is the calling's own: a fan, a pair, a heavier one
       if (third) { const c3 = e.cls; if (c3 === 'sorcerer') { n = 3; pab = Object.assign({}, ab, { spread: 0.32 }); text(e, 'TRIPLE', ab.color || '#ff8a2a', false); } else if (c3 === 'warlock') { pab = Object.assign({}, ab, { pr: (ab.pr || 9) * 1.6, dmg: [ab.dmg[0] + 1, ab.dmg[1]], knock: (ab.knock || 0) + 160 }); text(e, 'HEAVY BLAST', ab.color || '#b070ff', false); } else if (c3 === 'cleric' || c3 === 'druid') { n = 2; pab = Object.assign({}, ab, { spread: 0.22 }); } fx.push({ k: 'ring', x: e.x, y: e.y, r: 40, col: ab.color || '#fff', t: 0, life: 0.25 }); }
@@ -1348,6 +1348,7 @@
   }
   let dtFx = 0;
   F.update = function (rdt) {
+    { const over = !!(F.active && (phase === 'mortal' || phase === 'ko')); if (over !== !!F._over) { F._over = over; document.body.classList.toggle('fight-over', over); } }       // the buttons step aside for the finish and the victory
     if (!F.active) return;
     if (arena && arena.seeThrough && P && E) arena.seeThrough([[P.x / S, 1.1, P.y / S], [E.x / S, 1.1, E.y / S]], rdt);
     if (F.paused) { dtFx = 0; sync(0); return; }

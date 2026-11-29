@@ -255,11 +255,13 @@
     const f = { el, ox: x, x: x + (Math.random() - 0.5) * 0.16, y: Math.max(y, top), z, t: 0, life: big ? 1.3 : 0.9 }; floats.push(f);
     const p0 = gfx.project(f.x, f.y, f.z); el.style.transform = 'translate(' + p0.x.toFixed(1) + 'px,' + p0.y.toFixed(1) + 'px) translate(-50%,-50%)';       // start where it belongs, not in the corner
   };
+  let hudY = 0, hudT = 0;
   gfx.updateFloats = function (dt) {
+    if (floats.length && (hudT -= dt) <= 0) { hudT = 0.5; const h = document.querySelector('#hud:not(.hidden) .hud-top'); hudY = h ? h.getBoundingClientRect().bottom : 0; }       // the health bars' bottom edge: words never rise over them
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i]; f.t += dt; f.y += dt * 1.3;
       if (f.t >= f.life) { f.el.remove(); floats.splice(i, 1); continue; }
-      const p = gfx.project(f.x, f.y, f.z), pop = f.t < 0.1 ? 1 + (0.1 - f.t) * 6 : 1;
+      const p = gfx.project(f.x, f.y, f.z); if (hudY && p.y < hudY + 14) p.y = hudY + 14; const pop = f.t < 0.1 ? 1 + (0.1 - f.t) * 6 : 1;
       f.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + pop.toFixed(2) + ')';
       f.el.style.opacity = Math.min(1, (f.life - f.t) * 3);
     }

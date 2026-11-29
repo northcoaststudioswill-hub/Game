@@ -32,5 +32,5 @@ const { chromium } = require('playwright');
   R.reload = await p.evaluate(() => { const c = document.getElementById('bCont'); c && c.click(); return { deaths: G.state.deaths, open: !!G.state.boutOpen, coin: G.state.coin }; });
   await p.waitForTimeout(1700); R.reload.toast = await p.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
   console.log(JSON.stringify(R, null, 1));
-  const ok = R.builder.focusOk && !R.builder.sorcCantripsHaveFireBolt && R.ledger === 1 && R.walk.plen > 5 && R.walk.arrived && R.walk.walking && R.walk.opened && R.bout.open && R.bout.faded === 6 && R.bout.backToPause && R.reload.deaths === 1 && !R.reload.open && R.reload.coin < R.bout.coin;
+  const ok = R.builder.focusOk && !R.builder.sorcCantripsHaveFireBolt && R.ledger === 1 && R.walk.plen > 5 && R.walk.arrived && R.walk.walking && R.walk.opened && R.bout.open && R.bout.faded === 8 && R.bout.backToPause && R.reload.deaths === 1 && !R.reload.open && R.reload.coin < R.bout.coin;
   console.log(ok ? 'PASS' : 'FAIL', 'ERRORS', errs.length, errs.slice(0, 3).join(' | ')); await b.close(); process.exit(ok && !errs.length ? 0 : 1); })();
