@@ -70,6 +70,31 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - In the archive, the founding Charter and its fourth article: the descendants of those who kept the watch hold an equal share in the founding. And the truth of the Drowning: the leadership sealed the upper domes with the Tender work crews below.
 - The Warden-Captain storms in; Miriam is shot and dies. Get the Charter out to the skiff through the storm.
 
+### Meridian · The Spine (`#spine`)
+- **The ride up:** you start in Spoke Seven's lift car. The shaft slides past the window, gravity bleeds away over the ride, and the doors open at the axis.
+- **Zero g:** Tender floats. Look up or down and move to rise or sink, hold SPRINT to thrust, and suit jets slow her drift. She hangs loose when she's still.
+- **The hub:** its window looks out on the lightline, close enough to warm your face, with the whole Floor wrapped round beyond it.
+- **The Cordon docks:** cutters in their cradles, cargo drifting on tethers, and dockhands floating at their work.
+- **The foundry:** molten metal held in a field ring, drifting in spheres that never touch a wall.
+- **Three places to find:** the hub window, the docks and the foundry.
+
+### Meridian · The Port Gallery (`#hull`)
+- **Ports in the floor:** a public gallery in the hull, with round ports in the floor that you can stand on.
+- **The view outside turns:** everything that doesn't turn with Meridian (stars, the sun, Harbor) wheels past under your feet once every 116 seconds. When the sun comes round, each port throws a shaft and a patch of light up onto the ceiling.
+- **The Litter:** the drum's own debris trails it, falling behind very slowly. The dish the Ox clipped is somewhere among it.
+- **The Listening:** the aft window looks down the hull's outer skin to the Listening's booms past the cap. Forty dishes, thirty-nine.
+- **People:** they sit by the ports looking down.
+- **Three things to see:** Harbor passing under a port, the Litter and the Listening.
+
+### Meridian · Structure and the Vaults (`#vaults`)
+- **Structure:** the old Constancy section's drawing offices. There are drafting tables under green lamps and survey sheets of Section Nine's keel frames (someone has been drawing circles on them). There are also plan chests, staff bent over their work, and Lindqvist's glass office.
+- **Records:** tall cabinets, every drawer labelled with a section of the drum.
+- **The Vaults:**
+  - Rows of empty preservation pods with frost breathing off their lids.
+  - The Roll cut into every wall, with Quill's name the newest and still bright.
+  - The Keeper's lectern, a lamp left on.
+- **Three places to find:** Structure, Records and the Vaults.
+
 ### Meridian · The Floor (`#meridian`)
 A walkable prototype of the drum, built to the bible: 20 km long and 6 km across, 600,000 people, a turn every 116 seconds, 0.9 g on the Floor.
 - **The street runs along the drum's length,** so it stays flat while the Floor rises on both sides and closes overhead six kilometres up. Drag down to look up at it.

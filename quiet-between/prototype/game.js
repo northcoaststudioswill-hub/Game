@@ -89,7 +89,7 @@ const PVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(positio
 const postMat = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: PVS, fragmentShader: frag, depthTest: false, depthWrite: false });
 function postInit() {
   const hf = THREE.HalfFloatType;
-  POST.rt = new THREE.WebGLRenderTarget(4, 4, { type: hf, samples: GFXQ === 'high' ? 4 : 0 });
+  POST.rt = new THREE.WebGLRenderTarget(4, 4, { type: hf, samples: GFXQ === 'high' && !HU ? 4 : 0 }); // the gallery's ports to open space resolve badly with MSAA
   POST.rt.depthTexture = new THREE.DepthTexture(4, 4); POST.rt.depthTexture.type = THREE.UnsignedIntType;
   POST.c = new THREE.WebGLRenderTarget(4, 4, { type: hf, depthBuffer: false }); POST.d = new THREE.WebGLRenderTarget(4, 4, { type: hf, depthBuffer: false });
   POST.a = new THREE.WebGLRenderTarget(4, 4, { type: hf, depthBuffer: false }); POST.b = new THREE.WebGLRenderTarget(4, 4, { type: hf, depthBuffer: false });
@@ -98,7 +98,7 @@ function postInit() {
   // bright pass: four taps while downsampling so a thin strip light doesn't shimmer
   POST.bright = postMat(`uniform sampler2D t; uniform vec2 px; uniform float th; varying vec2 vUv;
     void main(){ vec3 c = (texture2D(t, vUv + px * vec2(-1., -1.)).rgb + texture2D(t, vUv + px * vec2(1., -1.)).rgb + texture2D(t, vUv + px * vec2(-1., 1.)).rgb + texture2D(t, vUv + px * vec2(1., 1.)).rgb) * .25;
-      if (any(isnan(c)) || any(isinf(c))) c = vec3(0.); c = min(c, vec3(48.));
+      if (any(isnan(c)) || any(isinf(c))) c = vec3(0.); c = min(c, vec3(4.)); // no single pixel gets to light up the room through the bloom
       float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .55, m), 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: .78 } });
   POST.blur = postMat(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
     void main(){ vec3 c = texture2D(t, vUv).rgb * .227027;
@@ -165,7 +165,7 @@ function present() {
   U.acid.value = Math.min(1, ((player.h.reg && player.h.reg.acid) || 0) * 2.2 + (G.inAcid ? .5 : 0)); U.low.value = G.phase === 'play' ? clamp((38 - player.hp) / 38, 0, 1) : 0;
   U.sat.value = POST.sat; U.vig.value = POST.vig; U.grain.value = POST.grain; U.str.value = POST.str;
   U.drops.value = typeof DROPS !== 'undefined' ? DROPS : null; U.rain.value = POST.rain || 0; U.aspect.value = POST.w / POST.h;
-  U.sc.value = POST.c.texture; U.dep.value = POST.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.skyKeep.value = typeof SPACE !== 'undefined' && SPACE.on ? 1 : 0;
+  U.sc.value = POST.c.texture; U.dep.value = POST.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.skyKeep.value = (typeof SPACE !== 'undefined' && SPACE.on) || HU || SP ? 1 : 0;
   U.focus.value = camera.position.distanceTo(_pf.set(player.x, 1.2, player.z)); U.dof.value = G.phase === 'title' ? .5 : .45 + .5 * (typeof CAMF !== 'undefined' ? CAMF.cut : 0);
   q.material = POST.comp; renderer.setRenderTarget(null); renderer.render(POST.scene, POST.cam);
 }
