@@ -16,6 +16,8 @@
     // three tones: shadow, mid, lit. Hard steps, like paint laid flat with a brush
     const tones = new Uint8Array([90, 170, 255, 255]);
     G.gmap = new THREE.DataTexture(tones, 4, 1, THREE.RedFormat); G.gmap.minFilter = G.gmap.magFilter = THREE.NearestFilter; G.gmap.needsUpdate = true;
+    // skin: a gentler step, so a face is never half in shadow (two tones, the shade only a little darker)
+    G.gmapSkin = new THREE.DataTexture(new Uint8Array([205, 255]), 2, 1, THREE.RedFormat); G.gmapSkin.minFilter = G.gmapSkin.magFilter = THREE.NearestFilter; G.gmapSkin.needsUpdate = true;
     // light: a sky above, the ground's bounce below, and one key light that casts shadows
     G.hemi = new THREE.HemisphereLight(0xc8d4ff, 0x3a3050, 1.1); G.scene.add(G.hemi);
     G.key = new THREE.DirectionalLight(0xfff0dc, 1.6); G.key.position.set(-30, 40, 20); G.key.castShadow = true;
@@ -35,9 +37,9 @@
   // ---- materials: one toon material per colour, shared
   const mats = {};
   G.mat = function (color, o) {
-    o = o || {}; const key = color + '|' + (o.emissive || '') + '|' + (o.vc ? 1 : 0) + '|' + (o.side || '') + '|' + (o.flat ? 1 : 0) + '|' + (o.op || '');
+    o = o || {}; const key = color + '|' + (o.emissive || '') + '|' + (o.vc ? 1 : 0) + '|' + (o.side || '') + '|' + (o.flat ? 1 : 0) + '|' + (o.op || '') + '|' + (o.skin ? 1 : 0);
     if (mats[key]) return mats[key];
-    const m = new THREE.MeshToonMaterial({ color, gradientMap: G.gmap, vertexColors: !!o.vc });
+    const m = new THREE.MeshToonMaterial({ color, gradientMap: o.skin ? G.gmapSkin : G.gmap, vertexColors: !!o.vc });
     if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei || 1; }
     if (o.side) m.side = o.side; if (o.flat) m.flatShading = true;
     if (o.op) { m.transparent = true; m.opacity = o.op; m.depthWrite = false; }

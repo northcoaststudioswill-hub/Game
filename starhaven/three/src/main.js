@@ -24,12 +24,12 @@
   function loop(now) {
     requestAnimationFrame(loop);
     let dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
-    step(dt);
+    if (!S.test.frozen) step(dt);
     S.gfx.render(); S.gfx.watch(dt);
     fpsN++; fpsT += dt; if (fpsT > 0.5) { const el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
   }
   function step(dt) {
-    t += dt;
+    t += dt; S.now = t;
     S.input.frame(dt);
     let gdt = dt; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {

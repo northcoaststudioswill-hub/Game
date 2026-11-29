@@ -31,6 +31,19 @@ inside it) and works offline.
 | Talk / look | TALK | `E` | A |
 | Lock on | LOCK | `Tab` | LB / RB |
 
+## How the cast is made (v2)
+
+- **Hair flows.** Every lock is a smooth tube on a chain of simulated points (verlet, as in the kit's `verlet.js`):
+  it keeps its style but swings, trails when she runs and settles when she stops, and never passes through her head.
+  Wren has a side-swept fringe, locks by her ears, a fall of hair behind and a braid with a gold ribbon.
+- **Cloth flows.** Cloaks, skirts and tunic hems are small simulated sheets pinned at the shoulders or the waist,
+  pushed out of the legs, edged in ink.
+- **Motion is springs.** Every joint is a damped spring chasing its pose, so moves blend with follow-through. The walk
+  turns into a run with the hips bobbing and twisting, the chest countering them, the head held level, a lean into
+  speed and into speeding up, and a bank into turns.
+- **Modern shapes.** Lofted limbs that taper and swell, a waist, a jaw, softer two-tone shading on skin, and faces
+  painted by hand onto the head (eyes that blink and glance about, a mouth that moves when they speak).
+
 ## Where it came from (the North Coast Kit)
 
 - **three.js r160**, as bundled by Second Chance and Erin and the Hidden Kingdom.
@@ -51,6 +64,7 @@ python3 starhaven/three/build.py                 # src/*.js + three.js -> starha
 node starhaven/three/tests/smoke.js OUT_DIR      # boots, starts, screenshots, reports errors
 node starhaven/three/tests/tour.js OUT_DIR       # plays the whole prologue with shortcuts, a screenshot per beat
 node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line, and close-ups
+node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, filmed side-on
 ```
 
 ## Not yet checked
