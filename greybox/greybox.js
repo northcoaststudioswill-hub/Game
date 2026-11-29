@@ -16,7 +16,8 @@
 
   /* ---------------------------------------------------------------- TUNING */
   const TUNE = {
-    jog: 4.0, sprint: 6.5, crouchSpeed: 1.6,   // m/s
+    walk: 1.6, jog: 4.0, sprint: 6.5, sprintMax: 7.6, crouchSpeed: 1.6,   // m/s; a sprint builds to sprintMax
+    bonk: 3.0, knockdown: 5.6,                  // running into a wall faster than this staggers you / knocks you flat
     jumpV: 6.2, gravity: 18,                    // jump apex is about 1.07 m
     radius: 0.3, step: 0.32,                    // body radius, tallest ledge walked up without jumping
     standH: 1.8, crouchH: 1.3,
@@ -234,6 +235,11 @@
     box(-20, 0, 28, 5, 16, 5, GREY);
     box(-4, 22, 22, 8, 1, 4, LIGHT);
 
+    // Vault lane, east of the start: three low walls to run at (0.7, 0.9 and 1.1 m).
+    box(6.5, 0, -1.5, 0.4, 0.7, 3, WARM);
+    box(8.5, 0, -1.5, 0.6, 0.9, 3, WARM);
+    box(10.5, 0, -1.5, 0.8, 1.1, 3, WARM);
+
     // Climbing gym (south-west): green towers 4, 7 and 11 m tall, a long wall to climb along,
     // and a row of ledges 1.2 to 2.4 m high to jump up and grab.
     climbBox(-34, 0, -34, 4, 4, 4);
@@ -425,14 +431,14 @@
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                   emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
                   prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false,
-                  dogTrick: false, mute: false, playAs: false, zoom: 0 };
+                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
   let ctrl = 'human';   // who you are playing as: human, dog, spider, eagle, snake
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                     emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
-                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false };
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
@@ -446,7 +452,9 @@
     if (e.code === 'KeyC' || e.code === 'ControlLeft') pressed.crouch = true;
     if (e.code === 'KeyJ') pressed.joints = true;
     if (e.code === 'KeyR') pressed.reset = true;
-    if (e.code === 'KeyE' || e.code === 'KeyF') pressed.ride = true;
+    if (e.code === 'KeyE') pressed.ride = true;
+    if (e.code === 'KeyF') pressed.kick = true;
+    if (e.code === 'KeyZ') pressed.walk = true;
     if (e.code === 'KeyQ') pressed.roll = true;
     if (e.code === 'KeyG') pressed.call = true;
     if (e.code === 'KeyH' || (e.code === 'Escape' && !$('help').hidden)) pressed.help = true;
@@ -555,8 +563,8 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
-    pad: [['L stick', 'move'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    pad: [['L stick', 'move (tilt a little to walk)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
     touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
@@ -711,6 +719,8 @@
       case 'zip': hiss(0.7, 0.05, 'bandpass', 900, 2400); tone(300, 620, 0.7, 'sawtooth', 0.012); break;
       case 'grab': tone(220, 170, 0.06, 'square', 0.025); break;
       case 'click': tone(1200, 1200, 0.03, 'square', 0.02); break;
+      case 'bonk': tone(240, 90, 0.2, 'sine', 0.12 * k); hiss(0.15, 0.1 * k, 'lowpass', 600, 150); break;
+      case 'skid': hiss(0.38, 0.06, 'bandpass', 2600, 700); break;
       case 'boing': tone(180, 520, 0.3, 'sine', 0.08); tone(90, 260, 0.3, 'triangle', 0.04); break;
       case 'clack': tone(1600, 1100, 0.04, 'square', 0.03 * k); hiss(0.05, 0.04 * k, 'highpass', 2500, 1500); break;
       case 'thunk': hiss(0.12, 0.09 * k, 'lowpass', 380, 140); tone(140, 90, 0.1, 'sine', 0.06 * k); break;
@@ -729,7 +739,9 @@
   /* ---------------------------------------------------------------- PLAYER */
   const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
               swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
-              act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null };
+              act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
+              jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
+              brace: 0, pushT: 0, vault: null };
   // Camera-relative stick direction, shared by everyone you can control.
   function camIntent() {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
@@ -739,23 +751,23 @@
   // act: what the body is busy with. { type: 'roll' | 'flip' | 'slide' | 'walljump' | 'emote', t, dur, name }
   const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine'];
   const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
-                        mine: 'My pose', pet: 'Pet', throw: 'Throw' };
-  const EMOTE_DUR = { wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, pet: 2.6, throw: 0.55 };   // others hold until you move
+                        mine: 'My pose', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, pet: 2.6, throw: 0.55 };   // others hold until you move
   // Poses saved in pose mode, by character. The skeleton's plays as emote 9, the ocelot's as its emote 7.
   const SAVED = { human: null, ocelot: null, shiba: null };
   for (const k of Object.keys(SAVED)) { try { SAVED[k] = JSON.parse(localStorage.getItem('greybox-pose-' + k) || 'null'); } catch (err) { /* storage blocked */ } }
   const FIDGETS = ['stretch', 'lookHand', 'shrug'];
   const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
-  const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0 };
+  const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0, shake: 0 };
 
   function spawn() {
     P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
-    P.climb = P.mantle = P.act = P.zip = null; P.idleT = 0;
+    P.climb = P.mantle = P.act = P.zip = P.vault = null; P.idleT = 0; P.sprintT = 0;
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
 
-  const lowAct = () => P.act && (P.act.type === 'roll' || P.act.type === 'slide');
-  const bodyH = () => (P.swim ? 0.8 : lowAct() ? 0.9 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
+  const lowAct = () => P.act && (P.act.type === 'roll' || P.act.type === 'slide' || P.act.type === 'bonk' || P.act.type === 'vault');
+  const bodyH = () => (P.swim ? 0.8 : P.act && (P.act.type === 'roll' || P.act.type === 'slide') ? 0.9 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
 
   function canStand() {
     for (const s of solids) {
@@ -936,6 +948,77 @@
     return false;
   }
 
+  // Knocked back by a wall or by something hitting you. Heavy: flat on your back, then up again.
+  function knock(dx, dz, heavy) {
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    if (P.carry) dropProp(false);
+    P.yaw = Math.atan2(-dx, -dz);   // face what hit you, so you fall away from it
+    P.act = { type: 'bonk', heavy, t: 0, dur: heavy ? 2.4 : 0.6 };
+    P.vel.set(dx * (heavy ? 3 : 2), heavy ? 2.5 : 0, dz * (heavy ? 3 : 2));
+    if (heavy) P.grounded = false;
+    sfx('bonk', heavy ? 1 : 0.5);
+    say(heavy ? 'Oof!' : 'Ow!', nodes.head);
+    cam.shake = heavy ? 0.35 : 0.12;
+  }
+  // Speed vault: running at a low, thin obstacle carries you over it instead of stopping you.
+  function tryVault(dx, dz, sp) {
+    const R = TUNE.radius;
+    for (const s of solids) {
+      if (s.ramp || s.edge || s.prop || s.climb) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.12 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (dx * nx + dz * nz > -0.6) continue;
+      const rise = s.y1 - P.pos.y, depth = nx ? s.x1 - s.x0 : s.z1 - s.z0;
+      if (rise < 0.35 || rise > 1.25 || depth > 1.6) continue;
+      const lx = nx0 - nx * (depth + R + 0.35), lz = nz0 - nz * (depth + R + 0.35);
+      if (Math.abs(lx) > 39.5 || Math.abs(lz) > 39.5) continue;
+      probe.pos.set(lx, s.y1 + 0.05, lz);
+      const gl = groundBelow(probe, R, 0.05);
+      let blocked = false;   // something standing where you would land?
+      for (const o of solids) {
+        if (o === s) continue;
+        if (lx > o.x0 - R && lx < o.x1 + R && lz > o.z0 - R && lz < o.z1 + R && o.y0 < gl + 1.8 && o.y1 > gl + 0.35) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      const dur = clamp((depth + 1.2) / sp, 0.35, 0.6);
+      P.vault = { fx: P.pos.x, fy: P.pos.y, fz: P.pos.z, tx: lx, ty: gl, tz: lz, top: s.y1, speed: sp, dx: -nx, dz: -nz, t: 0, dur };
+      P.act = { type: 'vault', t: 0, dur };
+      P.yaw = Math.atan2(-nx, -nz);
+      sfx('whoosh');
+      return true;
+    }
+    return false;
+  }
+  function updateVault(dt) {
+    const v = P.vault;   // keeps its own clock, so nothing else clearing P.act can break it
+    v.t += dt;
+    const k = clamp(v.t / v.dur, 0, 1);
+    const base = lerp(v.fy, v.ty, k);
+    P.pos.set(lerp(v.fx, v.tx, k), base + Math.max(0, v.top + 0.1 - base) * Math.sin(Math.PI * k), lerp(v.fz, v.tz, k));
+    P.vel.set(v.dx * v.speed, 0, v.dz * v.speed);
+    P.visY = P.pos.y; P.grounded = false;
+    if (k >= 1) { P.vault = null; if (P.act && P.act.type === 'vault') P.act = null; P.vel.set(v.dx * v.speed * 0.9, 0, v.dz * v.speed * 0.9); }
+  }
+  function doKick() {
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), cx = P.pos.x + fx * 0.75, cz = P.pos.z + fz * 0.75;
+    let hit = false;
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      const size = p.r || Math.max(p.hx, p.hz), top = p.pos.y + (p.hy || p.r) * 2;
+      if (Math.hypot(p.pos.x - cx, p.pos.z - cz) > size + 0.5 || p.pos.y > P.pos.y + 1 || top < P.pos.y) continue;
+      if (p.solid) { const v = 5.5 / p.k.mass; p.vel.x += fx * v; p.vel.z += fz * v; }
+      else if (p.kind === 'beachball') p.vel.set(fx * 13, 5, fz * 13);
+      else { p.vel.x += fx * 6; p.vel.z += fz * 6; }
+      hit = true;
+    }
+    for (const tp of TOPPLE) if (tp.state === 'up' && Math.hypot(tp.base.x - cx, tp.base.z - cz) < 0.7) { toppleStart(tp, fx, fz, 4); hit = true; }
+    if (!DOG.aboard && Math.hypot(DOG.pos.x - cx, DOG.pos.z - cz) < 1 && DOG.grounded) { DOG.vel.y = 4.5; bark(); }   // it hops out of the way
+    sfx(hit ? 'kick' : 'whoosh', 0.8);
+  }
+
   function updatePlayer(dt) {
     if (input.reset || P.pos.y < -20) spawn();
     if (P.carry && (P.swim || P.climb || P.zip || P.mantle)) dropProp(false);   // you need your hands
@@ -944,6 +1027,8 @@
     if (!P.grounded && !P.swim && P.zipCool === 0 && tryZip()) return;
     if (P.mantle) return updateMantle(dt);
     if (P.climb) return updateClimb(dt);
+    if (P.vault) return updateVault(dt);
+    if (input.walk) { P.walkMode = !P.walkMode; toast(P.walkMode ? 'Walking' : 'Jogging'); }
 
     // Emotes: a number key / d-pad picks one, the emote button steps through them.
     let ei = typeof input.emote === 'number' ? input.emote : -1;
@@ -954,9 +1039,10 @@
       toast(EMOTE_LABEL[EMOTES[ei]]);
       input.crouch = false;
     }
+    const knocked = P.act && P.act.type === 'bonk';
 
     // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
-    if (input.crouch && !P.swim) {
+    if (input.crouch && !P.swim && !knocked) {
       const sp = Math.hypot(P.vel.x, P.vel.z);
       if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct()) {
         P.act = { type: 'slide', t: 0, dur: 0.85 };
@@ -970,12 +1056,19 @@
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
     const wx = fx * input.my + rx * input.mx, wz = fz * input.my + rz * input.mx;
     const mag = Math.min(1, Math.hypot(wx, wz));
-    let top = P.swim ? (input.sprint ? 3.2 : 2.2) : P.crouch ? TUNE.crouchSpeed : (input.sprint ? TUNE.sprint : TUNE.jog);
+    const sp0 = Math.hypot(P.vel.x, P.vel.z);
+    // Sprinting keeps building speed for a couple of seconds.
+    P.sprintT = input.sprint && sp0 > 5.5 && P.grounded ? P.sprintT + dt : Math.max(0, P.sprintT - dt * 0.5);
+    let top = P.swim ? (input.sprint ? 3.2 : 2.2) : P.crouch ? TUNE.crouchSpeed
+      : input.sprint ? lerp(TUNE.sprint, TUNE.sprintMax, clamp((P.sprintT - 1) / 1.5, 0, 1))
+      : P.walkMode ? TUNE.walk : TUNE.jog;
     top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
 
-    // Roll on the ground (in the move direction), flip in the air.
-    if (input.roll && !P.swim && !lowAct()) {
+    // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
+    const kickNow = input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded);
+    if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
+    else if (input.roll && !P.swim && !lowAct()) {
       if (mag > 0.2) P.yaw = Math.atan2(wx, wz);
       if (P.grounded && !P.crouch) {
         P.act = { type: 'roll', t: 0, dur: 0.6 };
@@ -983,16 +1076,27 @@
         P.vel.x = Math.sin(P.yaw) * 7.5; P.vel.z = Math.cos(P.yaw) * 7.5;
       } else if (!P.grounded) P.act = { type: 'flip', t: 0, dur: 0.55 };
     }
+    // Reversing at full speed: skid to a stop first, then turn round.
+    P.fastT = sp0 > 5 ? 0 : (P.fastT || 0) + dt;   // how long since you were at full speed
+    if (P.grounded && !P.act && P.fastT < 0.25 && sp0 > 2 && mag > 0.5 && (wx * Math.sin(P.yaw) + wz * Math.cos(P.yaw)) / mag < -0.4) {
+      P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
+      sfx('skid');
+    }
     if (P.act) {
       P.act.t += dt;
       const d = P.act.dur || EMOTE_DUR[P.act.name] || Infinity;
       const cancel = P.act.type === 'emote' && (mag > 0.3 || input.jump || input.crouch || !P.grounded || P.swim);
-      if (P.act.t >= d || cancel) P.act = null;
+      if (P.act.type === 'kick' && !P.act.hit && P.act.t > 0.17) { P.act.hit = true; doKick(); }
+      if (P.act.t >= d || cancel) {
+        if (P.act.type === 'skid') P.yaw = Math.atan2(P.act.wx, P.act.wz);
+        P.act = null;
+      }
     }
-    // Rolls and slides carry their own speed; a wall jump briefly ignores steering.
-    const locked = P.act && (P.act.type === 'roll' || P.act.type === 'slide' || P.act.type === 'walljump');
+    // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
+    const T0 = P.act && P.act.type;
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick';
     if (locked) {
-      const k = Math.exp(-(P.act.type === 'slide' ? 1.6 : P.act.type === 'roll' ? 1.0 : 0) * dt);
+      const k = Math.exp(-({ slide: 1.6, roll: 1.0, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10 }[T0]) * dt);
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.vel.x = damp(P.vel.x, wx * top, rate, dt);
@@ -1005,45 +1109,80 @@
       }
     }
 
-    // Stand still long enough and you fidget.
-    const still = P.grounded && !P.act && !P.crouch && mag < 0.05 && Math.hypot(P.vel.x, P.vel.z) < 0.2;
+    // Stand still long enough and you fidget; stop after a long sprint and you get your breath back.
+    const still = P.grounded && !P.act && !P.crouch && mag < 0.05 && Math.hypot(P.vel.x, P.vel.z) < 0.4;
+    if (still && P.sprintT > 4) { P.act = { type: 'emote', name: 'pant', t: 0 }; P.sprintT = 0; say('Phew', nodes.head); }
     P.idleT = still ? P.idleT + dt : Math.min(P.idleT, 0);
     if (P.idleT > 8) {
       P.idleT = -Math.random() * 4;
       P.act = { type: 'emote', name: FIDGETS[Math.floor(Math.random() * FIDGETS.length)], t: 0 };
     }
 
-    // Jump, with a little buffering and coyote time so it feels fair on a pad.
+    // Jumps: standing, running, a sprinting long jump, a higher jump from a crouch, a wall jump, and one more in the air.
     P.jumpBuffer = input.jump ? 0.12 : Math.max(0, P.jumpBuffer - dt);
     P.coyote = P.grounded ? 0.1 : Math.max(0, P.coyote - dt);
-    const rolling = P.act && P.act.type === 'roll';
-    if (!P.swim && !rolling && P.jumpBuffer > 0 && P.coyote > 0) {
+    const noJump = P.swim || (P.act && (P.act.type === 'roll' || P.act.type === 'bonk' || P.act.type === 'skid'));
+    if (!noJump && P.jumpBuffer > 0 && P.coyote > 0) {
+      const crouchJump = P.wantCrouch;
       if (canStand()) P.crouch = P.wantCrouch = false;
       if (!P.crouch) {
-        P.vel.y = TUNE.jumpV; P.grounded = false; P.coyote = 0; P.jumpBuffer = 0;
+        const sp = Math.hypot(P.vel.x, P.vel.z);
+        P.jumpKind = crouchJump ? 'high' : sp > 5.8 ? 'long' : sp > 2.5 ? 'run' : 'stand';
+        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1);
+        if (P.jumpKind === 'long') { P.vel.x *= 1.08; P.vel.z *= 1.08; }
+        P.lead = Math.sin(anim.phase) > 0 ? 1 : -1;
+        P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.airT = 0;
         sfx('jump');
-        if (P.act && P.act.type === 'slide') P.act = null;   // slide jump keeps the slide's speed
+        if (P.act && (P.act.type === 'slide' || P.act.type === 'kick')) P.act = null;   // slide jump keeps the slide's speed
       }
-    } else if (!P.swim && !rolling && P.jumpBuffer > 0 && !P.grounded) {
+    } else if (!noJump && P.jumpBuffer > 0 && !P.grounded) {
       const n = wallContact();   // wall jump: kick off whatever wall you are touching
       if (n) {
         P.vel.set(n[0] * 5.5, 6.8, n[1] * 5.5);
         sfx('jump');
         P.yaw = Math.atan2(n[0], n[1]); P.jumpBuffer = 0; P.climbCool = 0.3;
         P.act = { type: 'walljump', t: 0, dur: 0.25 };
+      } else if (P.airJumps > 0 && !P.act) {   // double jump
+        P.vel.y = TUNE.jumpV * 0.95; P.airJumps = 0; P.jumpBuffer = 0;
+        if (mag > 0.2) { P.vel.x = wx * Math.max(top, 3); P.vel.z = wz * Math.max(top, 3); P.yaw = Math.atan2(wx, wz); }
+        P.act = { type: 'djump', t: 0, dur: 0.5 };
+        sfx('jump', 1.3);
       }
     }
 
+    // Things moving fast enough knock you over: thrown crates, balls, a galloping ocelot.
+    if (!knocked) {
+      for (const pr of PROPS) {
+        if (pr.carried) continue;
+        const rvx = pr.vel.x - P.vel.x, rvz = pr.vel.z - P.vel.z, rel = Math.hypot(rvx, rvz), size = pr.r || Math.max(pr.hx, pr.hz);
+        if (rel < 6 || Math.hypot(pr.pos.x - P.pos.x, pr.pos.z - P.pos.z) > size + TUNE.radius + 0.1) continue;
+        if (pr.pos.y > P.pos.y + 1.7 || pr.pos.y + (pr.hy || pr.r) * 2 < P.pos.y) continue;
+        if ((P.pos.x - pr.pos.x) * rvx + (P.pos.z - pr.pos.z) * rvz <= 0) continue;   // only if it is coming at you
+        knock(rvx, rvz, rel > 9);
+        break;
+      }
+      if (!riding && M.state === 'land' && Math.hypot(M.vel.x, M.vel.z) > 7 && Math.hypot(M.pos.x - P.pos.x, M.pos.z - P.pos.z) < MT.radius + 0.5 &&
+          Math.abs(M.pos.y - P.pos.y) < 1.5) knock(M.vel.x, M.vel.z, true);
+    }
+
     // Horizontal move in small steps so fast movement cannot tunnel through thin walls.
-    const steps = Math.max(1, Math.ceil(Math.hypot(P.vel.x, P.vel.z) * dt / (TUNE.radius * 0.5)));
+    const ox = P.pos.x, oz = P.pos.z, preSp = Math.hypot(P.vel.x, P.vel.z);
+    const steps = Math.max(1, Math.ceil(preSp * dt / (TUNE.radius * 0.5)));
     for (let i = 0; i < steps; i++) {
       P.pos.x += P.vel.x * dt / steps; P.pos.z += P.vel.z * dt / steps;
       collideWalls(P, TUNE.radius, bodyH(), TUNE.step);
     }
     const lim = 40 - TUNE.radius;   // the perimeter walls are only 3 m tall, so keep everyone inside the arena
     P.pos.x = clamp(P.pos.x, -lim, lim); P.pos.z = clamp(P.pos.z, -lim, lim);
+    const moved = dt > 0 ? Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt : preSp;
     P.climbCool = Math.max(0, P.climbCool - dt);
+    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
     if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
+    // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
+    const blocked = preSp > 0.5 && moved < preSp * 0.35;
+    if (blocked && P.grounded && !locked && preSp > TUNE.bonk && !P.swim) knock(-P.vel.x, -P.vel.z, preSp > TUNE.knockdown);   // in the air you wall-jump instead
+    P.pushT = Math.max(0, P.pushT - dt);
+    P.brace = damp(P.brace, (blocked && mag > 0.3 && !P.act) || P.pushT > 0 ? 1 : 0, 10, dt);
 
     // Vertical move: gravity (or floating), ceilings, then the ground.
     const wasGrounded = P.grounded;
@@ -1060,23 +1199,40 @@
     if (!P.swim && inLake(P.pos.x, P.pos.z) && P.pos.y < floatY - 0.1 && P.vel.y <= 0 && g < floatY - 0.1) {
       sfx('splash', clamp(-P.vel.y / 8, 0.3, 1));
       P.swim = true; P.vel.y *= 0.3; P.wantCrouch = P.crouch = false;
+      if (P.act && P.act.type !== 'emote') P.act = null;
     }
     if (P.swim && (g > floatY + 0.05 || !inLake(P.pos.x, P.pos.z))) P.swim = false;   // waded out up the beach
     if (P.swim) {
       if (P.pos.y < g) P.pos.y = g;
-      P.grounded = false;
+      P.grounded = false; P.airJumps = 1;
     } else {
       const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
       if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
-          anim.land = Math.max(anim.land || 0, clamp((-P.vel.y - 5) / 9, 0, 1));
-          if (-P.vel.y > 3) sfx('land', clamp((-P.vel.y - 3) / 10, 0, 1));
-          if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump')) P.act = null;
+          const impact = -P.vel.y, sp = Math.hypot(P.vel.x, P.vel.z);
+          if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
+          if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
+            P.act = { type: 'roll', t: 0, dur: 0.6 };
+            P.yaw = Math.atan2(P.vel.x, P.vel.z); P.vel.x *= 1.2; P.vel.z *= 1.2;
+            anim.land = 0.15; sfx('whoosh');
+          } else if (impact > 17 && !P.act) {   // standing: it puts you on the floor
+            knock(-Math.sin(P.yaw), -Math.cos(P.yaw), true);
+            P.vel.set(0, 0, 0);
+          } else {
+            anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
+            if (impact > 3) sfx('land', clamp((impact - 3) / 10, 0, 1));
+          }
         }
-        P.pos.y = g; P.vel.y = 0; P.grounded = true;
-      } else P.grounded = false;
+        P.pos.y = g; P.vel.y = Math.min(P.vel.y, 0); if (P.pos.y <= g) P.vel.y = 0; P.grounded = true; P.airJumps = 1; P.airT = 0;
+      } else { P.grounded = false; P.airT += dt; }
     }
     P.narrow = P.grounded && narrowUnder();
+    // At the edge of a drop, standing still: wobble.
+    P.teeter = false;
+    if (P.grounded && !P.act && Math.hypot(P.vel.x, P.vel.z) < 0.4) {
+      probe.pos.set(P.pos.x + Math.sin(P.yaw) * 0.45, P.pos.y + 0.05, P.pos.z + Math.cos(P.yaw) * 0.45);
+      P.teeter = P.pos.y - groundBelow(probe, 0.05, 0.3) > 1.0;
+    }
 
     // Stairs change height in jumps; the visible body eases between them.
     P.visY = P.grounded ? damp(P.visY, P.pos.y, 18, dt) : P.pos.y;
@@ -1097,6 +1253,10 @@
     if (P.act && (P.act.type === 'roll' || P.act.type === 'flip')) return poseRoll(dt, t);
     if (P.act && P.act.type === 'slide') return poseSlide(dt, t);
     if (P.act && P.act.type === 'emote') return poseEmote(dt, t);
+    if (P.act && P.act.type === 'bonk') return P.act.heavy ? poseKnockdown(dt, t) : poseStagger(dt, t);
+    if (P.vault) return poseVault(dt, t);
+    if (P.act && P.act.type === 'kick') return poseKick(dt, t);
+    if (P.act && P.act.type === 'skid') return poseSkid(dt, t);
     const sp = Math.hypot(P.vel.x, P.vel.z);
     anim.gait = damp(anim.gait, P.grounded ? clamp(sp / 1.2, 0, 1) : 0, 10, dt);
     anim.run = damp(anim.run, clamp((sp - 3) / 3.5, 0, 1), 6, dt);
@@ -1110,6 +1270,16 @@
     anim.stepIdx = stepIdx;
     const { gait, run, air, phase } = anim;
     const cr = Math.max(anim.crouch, anim.land * 0.85);
+    // Walk: short steps, little knee lift, loose arms. Sprint: lean in, high knees, pumping arms.
+    const walk = clamp(1 - (sp - 1.4) / 1.6, 0, 1) * gait, sprint = clamp((sp - 6.2) / 1.2, 0, 1) * gait;
+    // Lean into turns, forward when speeding up and back when slowing down.
+    const turn = Math.atan2(Math.sin(P.yaw - (anim.prevYaw === undefined ? P.yaw : anim.prevYaw)), Math.cos(P.yaw - (anim.prevYaw === undefined ? P.yaw : anim.prevYaw))) / Math.max(dt, 1e-4);
+    const accel = (sp - (anim.prevSp || 0)) / Math.max(dt, 1e-4);
+    anim.prevYaw = P.yaw; anim.prevSp = sp;
+    anim.lean = damp(anim.lean || 0, P.grounded ? clamp(-turn * sp * 0.02, -0.35, 0.35) : 0, 6, dt);
+    anim.accLean = damp(anim.accLean || 0, P.grounded ? clamp(accel * 0.025, -0.25, 0.2) : 0, 6, dt);
+    anim.airT = P.grounded ? 0 : (anim.airT || 0) + dt;
+    anim.brace = P.brace;
     const N = nodes;
 
     for (const j of jointList) j.rotation.set(0, 0, 0);
@@ -1119,10 +1289,11 @@
     const rising = clamp(P.vel.y / TUNE.jumpV, -1, 1);
 
     // Pelvis, the four back joints, neck and head.
-    N.pelvis.rotation.set(0.06 * run * gait + 0.4 * cr - 0.12 * air, -0.14 * sw * gait, 0.05 * cw * gait);
+    N.pelvis.rotation.set(0.06 * run * gait + 0.12 * sprint + 0.4 * cr - 0.12 * air + anim.accLean + 0.12 * anim.brace,
+      -0.14 * sw * gait * (1 - 0.4 * walk), 0.05 * cw * gait + anim.lean);
     for (let i = 1; i <= 4; i++) {
       N['spine' + i].rotation.set(
-        0.035 * run * gait + 0.075 * cr + 0.012 * breath * (i > 1 ? 1 : 0),
+        0.035 * run * gait + 0.04 * sprint + 0.075 * cr + 0.012 * breath * (i > 1 ? 1 : 0),
         0.075 * sw * gait,
         -0.0125 * cw * gait);
     }
@@ -1144,9 +1315,11 @@
       // Leg: hip, knee, ankle, ball of the foot, toes.
       const A = (0.42 + 0.38 * run) * gait * (1 - 0.4 * cr);
       let thigh = -A * sn - 0.12 * run * gait - 1.15 * cr;
-      let knee = 0.08 * gait + (0.75 + 0.75 * run) * gait * Math.pow(Math.max(0, cs), 1.2) + 2.0 * cr;
-      thigh = lerp(thigh, (s > 0 ? -0.8 : -0.2) + 0.25 * rising, air);
-      knee = lerp(knee, s > 0 ? 1.25 : 0.6, air);
+      let knee = 0.08 * gait + (0.75 + 0.75 * run + 0.5 * sprint) * (1 - 0.55 * walk) * gait * Math.pow(Math.max(0, cs), 1.2) + 2.0 * cr;
+      thigh -= 0.25 * sprint * Math.max(0, -sn);   // high knees
+      const ap = airLegs(s, rising, t);
+      thigh = lerp(thigh, ap[0], air);
+      knee = lerp(knee, ap[1], air);
       let ankle = clamp(-(thigh + knee) * lerp(0.62, 1, cr), -0.95, 0.7);
       ankle = lerp(ankle, 0.45, air);
       const heelLift = Math.max(0, thigh + knee + ankle);
@@ -1163,14 +1336,14 @@
       }
 
       // Arm: collar bone, shoulder, elbow, wrist, then every finger joint. Arms swing against the legs.
-      const armA = (0.3 + 0.55 * run) * gait;
+      const armA = (0.3 + 0.55 * run + 0.3 * sprint) * gait * (1 - 0.3 * walk);
       const swing = armA * s * sw;
       N['clavicle' + S].rotation.set(0, swing * 0.18, s * (0.03 * breath + 0.25 * air));
       N['shoulder' + S].rotation.set(
-        lerp(swing - 0.08 * run * gait - 0.25 * cr, -0.45 - 0.5 * rising, air),
+        lerp(swing - 0.08 * run * gait - 0.25 * cr, airArm(s, rising, t), air),
         0,
         s * (0.09 + 0.05 * run * gait + 0.12 * cr + 0.75 * air + anim.balance * (1.25 + 0.12 * Math.sin(t * 2.3 + s))));
-      N['elbow' + S].rotation.x = -(0.18 + (0.25 + 0.95 * run) * gait + 0.3 * gait * Math.max(0, -s * sw) + 0.55 * cr + 0.5 * air);
+      N['elbow' + S].rotation.x = -(0.18 + (0.25 + 0.95 * run + 0.3 * sprint) * gait * (1 - 0.6 * walk) + 0.3 * gait * Math.max(0, -s * sw) + 0.55 * cr + 0.5 * air);
       N['wrist' + S].rotation.set(-0.08, 0, -s * 0.1);
       const curl = 0.22 + 0.95 * run * gait + 0.25 * cr + 0.07 * Math.sin(t * 1.3 + s * 2);
       FINGERS.forEach(([n], i) => {
@@ -1183,6 +1356,23 @@
       N['thumb2' + S].rotation.x = curl * 0.45;
       N['thumb3' + S].rotation.x = curl * 0.45;
     }
+    if (anim.brace > 0.02 && !P.carry) {   // hands flat on the wall (or the crate you are pushing)
+      const b = anim.brace;
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(lerp(N['shoulder' + S].rotation.x, -1.45, b), 0, lerp(N['shoulder' + S].rotation.z, s * 0.25, b));
+        N['elbow' + S].rotation.x = lerp(N['elbow' + S].rotation.x, -0.4, b);
+        N['wrist' + S].rotation.x = 0.9 * b;
+        curlFingers(S, s, 0.1);
+      }
+    }
+    if (P.teeter) {   // wobbling at the edge: arms windmill, one foot comes up
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-1.5 + 1.4 * Math.sin(t * 9 + (s > 0 ? 0 : Math.PI)), 0, s * 1.0);
+        N['elbow' + S].rotation.x = -0.2;
+      }
+      N.pelvis.rotation.x += 0.15 * Math.sin(t * 4.5);
+      N.hipR.rotation.x = -0.35; N.kneeR.rotation.x = 0.6;
+    }
     if (P.carry) {   // arms out front, holding it
       for (const [S, s] of SIDES) {
         N['shoulder' + S].rotation.set(-1.15, 0, s * 0.35);
@@ -1192,6 +1382,145 @@
       }
     }
 
+    plantFeet(dt);
+  }
+
+  // Leg and arm angles in the air, by the kind of jump: [thigh, knee] and the shoulder swing.
+  function airLegs(s, rising, t) {
+    const lead = s === P.lead;
+    if (P.act && P.act.type === 'djump') { const k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI); return [lerp(-0.6, -1.7, k), lerp(0.9, 2.3, k)]; }
+    if (anim.airT > 0.8 && P.vel.y < -9) return [-0.6 + 0.6 * Math.sin(t * 10 + s * 1.6), 0.8 + 0.5 * Math.sin(t * 10 + s * 1.6 + 1)];   // flailing
+    switch (P.jumpKind) {
+      case 'run': return lead ? [-1.1 + 0.2 * rising, 1.0] : [0.45, 1.5];
+      case 'long': {   // run in the air, then both legs out front for the landing
+        if (rising < -0.4) return [-1.35, 0.35];
+        const q = t * 9 + (s > 0 ? 0 : Math.PI);
+        return [-0.5 - 0.6 * Math.sin(q), 0.9 + 0.6 * Math.max(0, Math.cos(q))];
+      }
+      case 'high': return [-1.3 * (1 - Math.max(0, rising)), 0.2 + 1.8 * (1 - Math.max(0, rising))];
+      default: return [(s > 0 ? -0.8 : -0.2) + 0.25 * rising, s > 0 ? 1.25 : 0.6];
+    }
+  }
+  function airArm(s, rising, t) {
+    const lead = s === P.lead;
+    if (P.act && P.act.type === 'djump') return -2.4 * Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI) - 0.4;
+    if (anim.airT > 0.8 && P.vel.y < -9) return -(t * 12 + (s > 0 ? 0 : Math.PI)) % (Math.PI * 2);   // windmilling
+    switch (P.jumpKind) {
+      case 'run': return lead ? 0.6 : -0.9;
+      case 'long': return rising < -0.4 ? -1.2 : -1.3 + 1.2 * Math.sin(t * 9 + (s > 0 ? Math.PI : 0));
+      case 'high': return rising > 0 ? -2.9 : -0.8;
+      default: return -0.45 - 0.5 * rising;
+    }
+  }
+
+  // Ran into something: hands up to the face, rocking back a step.
+  function poseStagger(dt, t) {
+    const N = nodes, k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.3 * k;
+    N.neck.rotation.x = -0.3 * k; N.head.rotation.set(-0.2 * k, 0.2 * Math.sin(t * 20) * k, 0);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-1.3 * k, 0, s * 0.2 * k);
+      N['elbow' + S].rotation.x = -2.1 * k;
+      curlFingers(S, s, 0.3);
+    }
+    N.hipR.rotation.x = 0.35 * k; N.kneeR.rotation.x = 0.4 * k; N.hipL.rotation.x = -0.2 * k;
+    plantFeet(dt);
+  }
+  // Flat on your back: fall (0-0.45 s), lie there dazed (to 1.4 s), sit up and get to your feet (to 2.4 s).
+  function poseKnockdown(dt, t) {
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    let pelvisY;
+    if (tt < 0.45) {
+      const f = smooth(tt / 0.45);
+      N.pelvis.rotation.x = -1.5 * f;
+      pelvisY = lerp(1.0, 0.16, f);
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-2.2 * (1 - f) - 0.5, 0, s * (0.5 + 0.8 * f));
+        N['elbow' + S].rotation.x = -0.5;
+        N['hip' + S].rotation.set(-0.5 * f, 0, s * 0.2 * f);
+        N['knee' + S].rotation.x = 0.4 * f;
+      }
+    } else if (tt < 1.4) {
+      N.pelvis.rotation.x = -Math.PI / 2;
+      pelvisY = 0.14;
+      N.neck.rotation.y = 0.4 * Math.sin(t * 3); N.head.rotation.y = 0.3 * Math.sin(t * 3);   // seeing stars
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-0.2, 0, s * 1.2);
+        N['elbow' + S].rotation.x = -0.3;
+        N['hip' + S].rotation.set(0, 0, s * 0.25);
+        curlFingers(S, s, 0.2);
+      }
+    } else {
+      const g = clamp((tt - 1.4) / 1.0, 0, 1);
+      if (g < 0.5) {   // sit up, knees up, hands behind
+        const k = smooth(g / 0.5);
+        N.pelvis.rotation.x = lerp(-Math.PI / 2, -0.35, k);
+        pelvisY = lerp(0.14, 0.2, k);
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(-1.6 * k, 0, s * 0.15);
+          N['knee' + S].rotation.x = 2.1 * k;
+          N['shoulder' + S].rotation.set(0.6 * k - 0.2 * (1 - k), 0, s * lerp(1.2, 0.3, k));
+          N['elbow' + S].rotation.x = -0.2;
+        }
+      } else {   // push up to standing
+        const k = smooth((g - 0.5) / 0.5);
+        N.pelvis.rotation.x = lerp(-0.35, 0, k) + 0.4 * Math.sin(k * Math.PI);
+        pelvisY = lerp(0.2, 1.0, k);
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(lerp(-1.6, 0, k), 0, s * 0.15 * (1 - k));
+          N['knee' + S].rotation.x = lerp(2.1, 0.05, k);
+          N['ankle' + S].rotation.x = -0.4 * Math.sin(k * Math.PI);
+          N['shoulder' + S].rotation.set(lerp(0.6, 0, k), 0, s * lerp(0.3, 0.09, k));
+        }
+      }
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = pelvisY;
+    anim.pelvisH = pelvisY;
+  }
+  // Speed vault: a hand on the top, legs tucked and swung to the side.
+  function poseVault(dt, t) {
+    const N = nodes, k = clamp(P.vault.t / P.vault.dur, 0, 1), w = Math.sin(k * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(0.35 * w, 0.4 * w, -0.3 * w);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.05 * w;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-1.3 * w, 0, -0.6 * w);
+      N['knee' + S].rotation.x = 1.6 * w;
+    }
+    N.shoulderL.rotation.set(-0.5 * w, 0, 0.1); N.elbowL.rotation.x = -0.1; N.wristL.rotation.x = 0.9 * w;   // hand on the top
+    N.shoulderR.rotation.set(-0.8 * w, 0, -1.0 * w); N.elbowR.rotation.x = -0.4;
+    curlFingers('L', 1, 0.1); curlFingers('R', -1, 0.3);
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 0.85, w);
+  }
+  // Front kick with the right leg.
+  function poseKick(dt, t) {
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    const wind = clamp(tt / 0.15, 0, 1), strike = clamp((tt - 0.15) / 0.12, 0, 1), back = clamp((tt - 0.3) / 0.2, 0, 1);
+    const hip = lerp(lerp(0, 0.4, wind), -1.6, strike) * (1 - back);
+    const knee = lerp(lerp(0, 1.3, wind), 0.1, strike) * (1 - back);
+    N.hipR.rotation.x = hip; N.kneeR.rotation.x = knee; N.ankleR.rotation.x = 0.4 * strike * (1 - back);
+    N.pelvis.rotation.x = -0.18 * strike * (1 - back);
+    N.hipL.rotation.x = 0.1; N.kneeL.rotation.x = 0.15;
+    N.shoulderL.rotation.set(-0.6, 0, 0.3); N.shoulderR.rotation.set(0.6 * strike * (1 - back), 0, -0.4);
+    N.elbowL.rotation.x = -1.2; N.elbowR.rotation.x = -1.0;
+    curlFingers('L', 1, 1); curlFingers('R', -1, 1);
+    plantFeet(dt);
+  }
+  // Skidding to a stop: leaning back, front heel dug in, arms out.
+  function poseSkid(dt, t) {
+    const N = nodes, k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI * 0.5 + 0.6);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.35 * k;
+    N.hipL.rotation.x = -0.7 * k; N.kneeL.rotation.x = 0.15; N.ankleL.rotation.x = -0.35 * k;
+    N.hipR.rotation.x = 0.25 * k; N.kneeR.rotation.x = 0.9 * k;
+    for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(-0.4, 0, s * 0.9 * k); N['elbow' + S].rotation.x = -0.4; }
     plantFeet(dt);
   }
 
@@ -1392,6 +1721,17 @@
         N.shoulderL.rotation.set(-0.9 * a, 0, 0.4);
         N.hipL.rotation.x = -0.35; N.kneeL.rotation.x = 0.2; N.hipR.rotation.x = 0.2;
         curlFingers('R', -1, 0.9 * a);
+        break;
+      }
+      case 'pant': {   // hands on knees, getting your breath back
+        const br = Math.sin(t * 7);
+        N.pelvis.rotation.x = 0.5;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 + 0.03 * br;
+        N.neck.rotation.x = -0.35; N.head.rotation.x = -0.2;
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.x = -0.5; N['knee' + S].rotation.x = 0.45; N['ankle' + S].rotation.x = -0.1;
+          N['shoulder' + S].rotation.set(-0.95, 0, s * 0.2); N['elbow' + S].rotation.x = -0.2; curlFingers(S, s, 0.5);
+        }
         break;
       }
       case 'shrug': {
@@ -2128,11 +2468,15 @@
     }
     return { x: P.pos.x, z: P.pos.z, y: P.pos.y, yaw: P.yaw, moving: Math.hypot(P.vel.x, P.vel.z) > 0.5 || !P.grounded };
   }
-  const bubble = { t: 0 };
+  const bubble = { t: 0, node: null };
+  function say(text, node) {
+    bubble.t = 0.9; bubble.node = node;
+    $('bubble').textContent = text; $('bubble').hidden = false;
+  }
   function bark() {
     sfx('bark');
     DOG.act = { name: 'bark', t: 0, dur: 0.6 };
-    bubble.t = 0.8; $('bubble').hidden = false;
+    say('Woof!', DN.head);
   }
   function dogTeleport(L) {
     DOG.pos.set(clamp(L.x - Math.sin(L.yaw) * 2.5, -39, 39), L.y + 1.2, clamp(L.z - Math.cos(L.yaw) * 2.5, -39, 39));
@@ -2507,7 +2851,7 @@
     bubble.t -= dt;
     const el = $('bubble');
     if (bubble.t <= 0) { el.hidden = true; return; }
-    v3.setFromMatrixPosition(DN.head.matrixWorld); v3.y += 0.35;
+    v3.setFromMatrixPosition((bubble.node || DN.head).matrixWorld); v3.y += 0.35;
     v3.project(camera);
     el.style.transform = 'translate(' + ((v3.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px,' + ((-v3.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px) translate(-50%,-100%)';
     el.hidden = v3.z > 1;
@@ -2584,6 +2928,7 @@
           if (into <= 0) continue;
           const want = into * Math.min(1, q.mass / p.k.mass) * 0.95, cur = p.vel.x * nx + p.vel.z * nz;
           if (cur < want) { p.vel.x += nx * (want - cur); p.vel.z += nz * (want - cur); }
+          if (b === P) P.pushT = 0.15;   // hands on the crate
         } else {   // ball: a kick, bigger for heavier kickers and lighter balls
           const cy = p.pos.y + p.r, dx = p.pos.x - b.pos.x, dz = p.pos.z - b.pos.z, d = Math.hypot(dx, dz);
           if (d > q.R + p.r || cy - p.r > b.pos.y + q.h || cy + p.r < b.pos.y) continue;
@@ -3501,6 +3846,10 @@
     if (hit) d = Math.max(0.5, hit.distance - 0.3);
     camera.position.copy(cam.target).addScaledVector(camDir, d);
     camera.lookAt(cam.target);
+    if (cam.shake > 0.005) {   // after a knock
+      camera.position.x += (Math.random() - 0.5) * cam.shake; camera.position.y += (Math.random() - 0.5) * cam.shake;
+      cam.shake *= Math.exp(-6 * dt);
+    }
 
     sun.position.set(tx + 9, ty + 15, tz - 7);
     sun.target.position.set(tx, ty - 1, tz);
@@ -3565,7 +3914,12 @@
       ['Look, zoom', 'Drag, mouse wheel', 'Right stick', 'Right thumb'],
       ['Jump', 'Space', 'A', 'JUMP'],
       ['Wall jump', 'Space touching a wall in the air', 'A', 'JUMP'],
-      ['Sprint', 'Shift', 'RT', 'SPRINT'],
+      ['Walk / jog', 'Z toggles', 'Tilt the stick a little', 'Push the stick a little'],
+      ['Sprint (builds speed)', 'Shift', 'RT', 'SPRINT'],
+      ['Double jump', 'Space again in the air', 'A again', 'JUMP again'],
+      ['High jump', 'Crouch, then jump', 'B, then A', 'CROUCH, then JUMP'],
+      ['Vault a low wall', 'Run at it', 'Run at it', 'Run at it'],
+      ['Kick', 'F (or Q standing still)', 'RB standing still', 'ROLL standing still'],
       ['Crouch', 'C', 'B', 'CROUCH'],
       ['Slide', 'C while sprinting', 'B while sprinting', 'CROUCH while sprinting'],
       ['Roll (flip in the air)', 'Q', 'RB', 'ROLL'],
@@ -3738,9 +4092,11 @@
           : M.state === 'swim' ? (M.pos.y < WATER_Y - MT.floatDepth - 0.5 ? 'diving' : 'swimming')
           : !M.grounded ? 'leaping' : M.act ? MLABEL[M.act.name].toLowerCase() : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
       } else {
-        const ACT = { roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump' };
+        const ACT = { roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump', djump: 'double jump', skid: 'skidding',
+                      vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? (P.act.t < 1.4 ? 'knocked down' : 'getting up') : 'staggering' };
         state = P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
-          : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
+          : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? (P.jumpKind === 'long' ? 'long jump' : P.jumpKind === 'high' ? 'high jump' : 'air') : P.crouch ? 'crouch'
+          : P.teeter ? 'teetering' : sp > 6.8 ? 'full sprint' : sp > 5 ? 'sprint' : sp > 2.2 ? 'jog' : sp > 0.3 ? 'walk' : 'idle';
       }
       const who = ctrl === 'dog' ? DOG : CRITTERS.find((q) => q.id === ctrl);
       const speed = who ? Math.hypot(who.vel.x, who.vel.z) : sp;

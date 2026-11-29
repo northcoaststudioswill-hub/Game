@@ -9,7 +9,11 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Move | WASD / arrows | Left stick | Left thumb (stick appears where you touch) |
 | Look | Drag, wheel to zoom | Right stick | Right thumb drag |
 | Jump / wall jump | Space | A | JUMP |
-| Sprint | Shift | RT or click left stick | SPRINT (toggle) |
+| Walk / jog | Z toggles | Tilt the stick a little | Push the stick a little |
+| Sprint (builds speed for a couple of seconds) | Shift | RT or click left stick | SPRINT (toggle) |
+| Double jump | Space again in the air | A again | JUMP again |
+| High jump | Crouch, then jump | B, then A | CROUCH, then JUMP |
+| Kick | F, or Q standing still | RB standing still | ROLL standing still |
 | Crouch, or slide while sprinting | C | B | CROUCH |
 | Roll (front flip in the air) | Q | RB | ROLL |
 | Emotes | 1-9 | D-pad, right stick click for more | Emote |
@@ -24,7 +28,23 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Play as the next character | K | Tap Menu | Play as |
 | Reset | R | Hold Menu | Reset |
 
-**Moves:** roll, sprint-slide (fits under the crouch gate), wall jump off any wall you touch in the air,
+**Moving like a person:**
+
+- **Gaits:** walking has short steps and loose arms; jogging; running; a full sprint leans in with high knees and
+  pumping arms, and keeps getting faster for a couple of seconds. You lean into turns, forward as you speed up and
+  back as you slow down. Reverse at full speed and you skid to a stop before turning round.
+- **Jumps:** a standing jump, a running jump with a stride in the air, a sprinting long jump (legs keep running in the
+  air, then reach forward for the landing), a higher jump from a crouch, and a double jump with a tuck. Fall for a long
+  time and you flail. Land hard while moving and you roll out of it; land very hard standing still and you go down.
+- **Vaulting:** run at anything 0.35 to 1.25 m high and up to 1.6 m thick and you vault over it, hand on top, legs
+  swung to the side. There is a vault lane of three low walls just east of the start.
+- **Walls:** walk into a wall and you put your hands on it (the same when pushing a crate). Jog into one and you
+  stagger back, hands to your face. Sprint into one and you are knocked flat, lie there dazed for a second, then sit up
+  and get back on your feet. A fast crate or ball, or a galloping ocelot, does the same.
+- **Ledges:** stand still at the edge of a drop and you wobble, arms windmilling.
+- **After a long sprint:** stop and you catch your breath, hands on knees.
+
+**More moves:** roll, sprint-slide (fits under the crouch gate), wall jump off any wall you touch in the air,
 a front flip, a squash on hard landings that briefly slows you, arms out for balance on narrow beams and posts,
 and the head turning toward where the camera looks.
 
@@ -170,7 +190,9 @@ Everything is in `greybox.js`, in labelled sections:
 - `buildLevel()` – the level, made of `box(x, y, z, w, h, d)`, `climbBox(...)` (green, climbable), `ramp(...)` and
   `pool(...)` calls; one grid tile is 1 m. `placeGoals()` holds the ring and flag positions
 - the `J(...)` list – the skeleton: joint name, parent, offset from the parent in metres
-- `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint;
+- `TUNE` also holds `walk`, `sprintMax`, `bonk` and `knockdown` (the speeds that stagger you and knock you over)
+- `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint; `airLegs()` and
+  `airArm()` give each kind of jump its shape; `poseKnockdown()`, `poseStagger()`, `poseVault()`, `poseKick()`, `poseSkid()`;
   `poseSwim()`, `poseRider()`, `poseClimb()`, `poseRoll()`, `poseSlide()` and `poseEmote()` (every emote and fidget)
 - `mountEmotePose()` – the ocelot's emotes and idle behaviours; `CONTROLS` – the in-game controls panel
 - `DG`, `updateDog()`, `poseDog()` – the Shiba's speeds, behaviour and animation; `updateBall()` – the ball
