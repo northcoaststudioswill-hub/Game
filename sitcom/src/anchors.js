@@ -207,6 +207,9 @@ const CLOSE_H=[
  c=>c.E.couch>3?"The couch pushed "+c.E.couch+" buttons tonight.":null,
  c=>(c.E.boothCalls||0)>0?"The booth called something in tonight, which we're told we're not allowed to do.":null,
  c=>c.epIn===LE.SEASON_LEN?"That's the season.":null,
+ c=>c.title?"That was '"+c.title+"'.":null,
+ c=>c.title?"And that's '"+c.title+"'. Thank you for watching it. Somebody had to.":null,
+ c=>c.lead&&c.goal?fn(c.lead)+" wanted to "+c.goal.replace(/[.]$/,'')+" tonight. You saw how that went.":null,
  c=>"That's it from the booth.",c=>"And that's the episode.",c=>"That's your lot, Mistake Bay.",c=>"Roll the credits, Gerald."];
 const CLOSE_N=["I've no idea what I just watched, Hal. Ten out of ten.","Two stars, Hal. One of them's for Beef.","Somebody get them a lozenge, Hal. And a lawyer.","A personal best, Hal. Somebody should tell his wife.","We had it coming, Hal. I've booed myself in the mirror.","They're easily pleased, Hal. That's why we're still on.","That's what I love about it, Hal. Nothing's planned. Not even by the people who planned it.","I'm going to need a minute, Hal. Or a year.","Best one yet, Hal. I say that every week. I mean it every week. I'm not well.","The jar's doing better than the show, Hal.","I've got so many questions, Hal, and I'm not going to ask any of them.","I'll be in the car, Hal. Not driving. Just sitting.","Pay the network, Hal. Pay them in cash, they like cash."];
 const CLOSE_S=["Join us next week, when absolutely nothing will have changed.","Same Dome next week. Goodnight.","Goodnight, Mistake Bay. Lock your doors. Not that it matters. Mort's got a key.","Goodnight. Don't text Barbara.","We'll be back. We always are. It's in the contract.","Goodnight from the booth. Mind the van on your way out.","That's it. Somebody turn the Dome off. Joking. Nobody can."];
@@ -220,6 +223,8 @@ const TURN={
  auto:[["The algorithm has decided, Nigel.","Nobody asked the couch, Hal. The couch is shook."],["The couch went quiet, Nigel. The machine's driving.","I don't trust it, Hal. It's got Zeke's fingerprints all over it."],["Left it to the computer, Nigel.","Bold, Hal. That computer's never once been right."],["The show's picked for itself, Nigel.","It's learning, Hal. Soon it won't need any of us."]]};
 /* ---------- stats remarks, now with follow-ups ---------- */
 const STATS=[
+ c=>c.lead&&c.goal&&(c.E.total||0)>20?["Has "+fn(c.lead)+" managed to "+c.goal.replace(/[.]$/,'')+" yet, Nigel?",rot(c,["Not even close, Hal.","Further away than when we started, Hal.","Define 'managed', Hal.","There's still time, Hal. There isn't. But there is."])]:null,
+ c=>c.title&&(c.E.total||0)>30?["We're halfway through '"+c.title+"', Nigel.",rot(c,["Is that what it's called, Hal? I thought it was called 'Why'.","Feels longer, Hal.","Best half so far, Hal."])]:null,
  c=>{const ids=Object.keys(c.E.lines||{}).sort((a,b)=>c.E.lines[b]-c.E.lines[a]);return ids[0]&&c.E.lines[ids[0]]>4?[fn(ids[0])+" leads the room with "+c.E.lines[ids[0]]+" lines, Nigel.",rot(c,["Never shuts up, Hal. Like a kettle with a grudge.","Somebody unplug "+fn(ids[0])+", Hal.","That's not a part, Hal. That's a hostage situation.",fn(ids[0])+" is paid by the word, Hal. I've seen the contract. Mort drew it up.","Give the others a go, "+fn(ids[0])+". Share the oxygen.","The microphone's begging for mercy, Hal."])]:null},
  c=>c.E.swears>1?["That's "+c.E.swears+" swears so far, Nigel. $"+(c.E.swears*250).toLocaleString('en-US')+" for the jar.",rot(c,["The jar's doing better than the show, Hal.","Put it on my tab, Hal.","Standards and practices just fainted, Hal.","At this rate the jar buys the Dome, Hal.","I'd swear about it, Hal, but I can't afford to."])]:null,
  c=>c.E.lies>0?["That's "+c.E.lies+(c.E.lies===1?" lie":" lies")+" tonight, Nigel. That we know of.",rot(c,["The ones we don't know of are the good ones, Hal.","Mort's counting too, Hal. For different reasons.","Honesty's not in the budget, Hal.","I've lied twice in this booth myself, Hal. Including that."])]:null,
@@ -264,7 +269,43 @@ A.riff=function(c){const cands=[];const b=mem(c);
  return got};
 A.stats=function(c){const cands=STATS.map((f,i)=>['stat'+i+'.'+c.S.ep+'.'+(c.E.boothStat=(c.E.boothStat||0)+0),2,f]);/* stats can come back next episode, not twice tonight */
  const used=c.E.statUsed||(c.E.statUsed={});const ok=cands.filter(x=>!used[x[0]]);const got=choose(c,ok.length?ok:cands);if(got)used[got.key]=1;return got};
-A.open=function(c){return compose(c,OPEN_H,OPEN_N,null,'open')};
+/* ---------- the opening knows tonight's episode ---------- */
+const LEADR={brick:["A Brick episode. Lock up your pipes, Hal.","Brick's in charge tonight? Somebody hide the van keys.","Bro. Sorry. It's contagious, Hal."],
+ zeke:["Zeke's leading? Somebody unplug the laptop, Hal.","A Zeke episode. Something's getting patched that shouldn't be.","He'll ship it broken, Hal. He always ships it broken."],
+ june:["June's episode. Somebody's getting written up, Hal. Probably me.","June leading? Everybody be nice. Please. For your own safety.","She's smiling already, Hal. I don't like it."],
+ trish:["Trish leading? Clear the roads, Hal.","A Trish episode. Diane, stay upstairs.","She's in the Yukon already, Hal. I can hear it."],
+ glenn:["The Mayor's episode. He'll take credit whether it's good or not.","Glenn in the lead. Two podiums minimum, Hal.","He's already declared it a success, Hal. It hasn't started."],
+ mort:["Mort's episode. I've read the ending, Hal. I signed it.","Mort leading. Check your pockets for contracts.","He's been here since before the episode was written, Hal."],
+ vern:["Vern leading. Three stars, Hal. Already.","A Vern episode. Kevin's going to be in it. Kevin's always in it."],
+ gary:["Gary's the lead? Has he got lines, Hal?","A Gary episode. I've cleared my schedule for the silence."],
+ cache:["Lil Cache leading. Fresh off the theme song. He won't shut up about it.","A Cache episode. Count the spawns, Hal. Then count them again."],
+ beef:["A Beef episode. Finally, Hal. A professional.","Beef's leading. Best actor in the building."],
+ volt:["Volt's episode. He's live already, Hal. He's always live.","Volt leading? Somebody's getting filmed without consent."],
+ kyron:["Kyron's leading? Under which name, Hal?","A Kyron episode. Somebody's numbers are going to get questioned."],
+ rhett:["Kael's leading. He'll narrate it himself, Hal. We're redundant."],
+ sav:["Sav's in it, Hal. The light's coming with her."]};
+const GOALR=["{L} wants to {goal}? Bold, Hal. Doomed, but bold.","{L} wants to {goal}. I give it eleven minutes.","That's never going to work, Hal. I can't wait to watch it not work.","{L}, wanting to {goal}. Somebody call Mort. He'll have a contract for it.","I've seen the plan, Hal. There is no plan. There's {L}."];
+const GUESTR=["And a guest, Hal! {G}! Lock the doors.","{G} is in town, Hal. Somebody warn the pier.","{G}? Tonight? I'd have worn a nicer jumper.","Oh no. {G}. Hide the snacks, Hal."];
+const RUNR=["Plus the return of {R}, Nigel. Nobody knows why.","And keep an eye out for {R}, Nigel.","Also tonight: {R}. Again. Don't ask."];
+const TEASE={funeral:"a funeral. Nobody's dead. Yet.",wedding:"a wedding. Somebody bring tissues and a lawyer.",heist:"something's getting stolen. Probably a podium.",dianerage:"Trish versus Diane. Round whatever.",beefpov:"the whole town from Beef's eyes. Everyone's very tall.",errands:"June runs errands. Pray for the clerks.",crashout:"June puts her purse down. Get the children inside.",scoop:"an ice cream run that won't stay an ice cream run.",bropod:"a new episode of Bro and J. Three listeners. One's his mum.",bootcamp:"Brick trains Zeke. There's a whistle. There's no shirt.",bzsit:"Brick and Zeke babysit. Pray for the visor.",ridealong:"Zeke goes on a plumbing job. It's warm.",brotrip:"a road trip to the edge of the Dome. Eleven minutes away.",savtape:"Sav drops a tape.",channel9:"Channel 9 comes to town. Mind the teeth.",debate:"the debate. The Mayor versus a podium.",mortmayor:"Mort and the Mayor in one room.",fair:"the town fair. One ride. It's Brick's van.",flood:"a flood. Under a Dome. Somehow.",lockdown:"lockdown. Nobody in, nobody out. Pyjamas on.",reality:"a reality show inside our show.",roast:"a roast. Nobody leaves unburnt.",potluck:"a potluck. Brick's bringing ice.",blackout:"a blackout. Best episode we'll never see.",vet:"Beef at the vet.",walk:"Beef walks the town.",bday:"a birthday. Somebody's getting a cake they didn't want.",night3am:"three a.m. at Zeke and June's. Pyjamas.",brickwife:"Brick's wife. On the phone. He gets smaller.",diane:"something nice from Diane. Trish will hate it.",firstword:"the baby's first word. Pray it isn't 'Yukon'.",soulaudit:"a soul audit. Mort's got a clipboard too.",playdate:"a playdate. Supervised. Barely.",saphday:"a day with Saphhy. Rage mode is on the table.",townphoto:"the town photo. Nobody blinks. Everybody blinks.",lanes:"bowling. Somebody's dropping a ball on a foot.",idea:"one of Brick's business ideas.",sesh:"a sesh. Bring snacks.",wreck:"a wreck. Insurance hates this town.",press:"a press conference. No follow-ups."};
+function nm2(id){return(LE.CAST[id]||{}).name||id}
+A.open=function(c){const r=c.R,b=mem(c),f=(t,o)=>t.replace(/\{L\}/g,o.L).replace(/\{goal\}/g,o.goal).replace(/\{G\}/g,o.G).replace(/\{R\}/g,o.R);
+ const o={L:c.lead?fn(c.lead):'somebody',goal:(c.goal||'get through the day').replace(/[.]$/,''),G:c.guest?nm2(c.guest):'',R:c.runner||''};
+ /* 1. Hal's greeting: special at a premiere or a finale */
+ let hi;if(c.finale)hi=rot(c,["It's the season finale. Twelve weeks of this. I'm Hal, and I'm tired.","Good evening and welcome to the finale. Everything is at stake. Same as every week. I'm Hal.","The finale, everybody. Season "+c.season+" ends tonight. I'm Hal."]);
+ else if(c.premiere)hi=rot(c,["Welcome back to Mistake Bay. Season "+c.season+". Same town, same Dome, slightly worse people. I'm Hal.","A new season. A fresh start. Same town. I'm Hal.","Season "+c.season+", everybody. We're back. Nobody asked. I'm Hal."]);
+ else{const g=compose(c,OPEN_H,OPEN_N,null,'open');hi=g?g.lines[0][1]:"Good evening. I'm Hal."}
+ const out=[hi,rot(c,OPEN_N)];
+ /* 2. Hal names tonight's episode: the title, what the lead wants, the guest */
+ let tn="Tonight's episode: '"+(c.title||'untitled')+"'.";if(c.lead&&c.goal)tn+=" "+o.L+" wants to "+o.goal+".";else if(c.lead)tn+=" Starring "+o.L+(c.foil?" and "+fn(c.foil):"")+".";if(c.guest)tn+=" With special guest "+o.G+".";out.push(tn);
+ /* 3. Nigel reacts to the part he cares about most */
+ const opts=[];if(c.guest)opts.push(['guest',3,()=>f(rot(c,GUESTR),o)]);if(c.lead&&LEADR[c.lead])opts.push(['lead',3,()=>rot(c,LEADR[c.lead])]);if(c.goal)opts.push(['goal',2,()=>f(rot(c,GOALR),o)]);
+ {const last=(c.S.arch||[]).slice(-1)[0];if(last&&last.cast&&last.cast[0]&&c.lead&&last.cast[0]===nm2(c.lead))opts.push(['again',4,()=>o.L+" again, Hal? "+o.L+" had last week. Somebody's got a favourite."])}
+ if(!opts.length)opts.push(['flat',1,()=>rot(c,MOOD.flat)]);{let tot=0;for(const x of opts)tot+=x[1];let rr=r.next()*tot,got=opts[0];for(const x of opts){rr-=x[1];if(rr<=0){got=x;break}}out.push(got[2]())}
+ /* 4. the tease: the big event later, the running gag, the sponsor */
+ const tz=c.planned&&TEASE[c.planned];if(tz&&r.chance(.75)){c.E.promised=c.planned;out.push("And later tonight: "+tz);out.push(rot(c,["Can't wait, Hal.","I've cleared my evening, Hal. I had nothing on.","That's the one I'm here for, Hal.","Oh, Hal. Oh no. Oh yes.","Stay tuned, couch. Or don't. You will."]))}
+ else if(c.runner&&r.chance(.45)){out.push(f(rot(c,RUNR),o));out.push(rot(c,["Not again, Hal.","It's my favourite part, Hal. Don't tell anyone.","Somebody should stop it, Hal. Nobody will."]))}
+ return{lines:asLines(out),key:'open.ep'}};
 A.close=function(c){return compose(c,CLOSE_H,CLOSE_N,CLOSE_S,'close')};
 A.choice=function(c,kind){const pool=TURN[kind]||TURN.chaos;const b=mem(c),ok=pool.map((p,i)=>i).filter(i=>b.used['turn.'+kind+i]===undefined||c.S.ep-b.used['turn.'+kind+i]>=5),i=pick(c.R,ok.length?ok:pool.map((p,i)=>i));b.used['turn.'+kind+i]=c.S.ep;return{lines:asLines(tree(c,pool[i])),key:'turn.'+kind+i}};
 })();

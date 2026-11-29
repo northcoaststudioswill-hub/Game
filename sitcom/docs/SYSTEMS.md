@@ -351,6 +351,19 @@ An audit of 400 simulated episodes (45,684 lines), with detectors for lines that
 - **Establishing shots** (`St.estab`): 38% of new scenes open on the town under the Dome for 1.3 s. The skyline is seeded per shot, with day, sunset or night, the destination building lit with a beacon, traffic, the glowing hill, a glint running along the Dome, and the place's name on a banner.
 - **Living backgrounds** (`bgLife`): people walk across the back of outdoor sets and the busier interiors, and birds fly over outdoor sets by day.
 
+## Pass 61 - the anchors announce tonight's episode
+
+- The anchors' context (`actx`) now carries the episode: title, lead, co-star, guest, the lead's goal (now picked before the opening, not after), the running gag, the planned event, finale or premiere, and the sponsor.
+- **The opening** (`A.open`) is built from tonight:
+  1. Hal's greeting, with dedicated lines at a finale or premiere (these replace the old fixed premiere and finale pairs).
+  2. Nigel's intro.
+  3. Hal: "Tonight's episode: '<title>'. <Lead> wants to <goal>. With special guest <Guest>."
+  4. Nigel reacts to what matters most: the guest ("Lock the doors"), the lead (a reaction per character for 14 of them), the goal ("I give it eleven minutes"), or the same lead as last week ("Somebody's got a favourite").
+  5. Usually a tease of the big event later tonight (over 40 written teases) with Nigel's reply, otherwise the running gag.
+- **A teased event always happens.** The opening sets `E.promised`, and the event loop then gives it the first slot ahead of random triggers (60 episodes checked: every tease paid off).
+- Closings can name the episode ("That was '<title>'", "<Lead> wanted to <goal> tonight. You saw how that went."), and stats remarks can check in on it ("Has <Lead> managed to <goal> yet, Nigel?", "We're halfway through '<title>'").
+- **Titles no longer stop mid-phrase.** Claim and scheme titles are used only when the phrase fits whole (8 and 7 words); otherwise the title uses another format. A `trimT` helper trims trailing little words where a cut is still needed.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**

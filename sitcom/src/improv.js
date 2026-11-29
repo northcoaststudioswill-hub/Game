@@ -70,6 +70,9 @@ const POOL={assert:['take','aside'],accuse:['burn'],deny:['no','panic'],oneup:['
 /* after a lead-in like 'No offense, but', keep I, I'm, acronyms and names capitalised */
 let NAMEW=null;const keepCap=t=>{if(!NAMEW){NAMEW=new Set();for(const id in LE.CAST)for(const w of String(LE.CAST[id].name).split(/\s+/))if(/^[A-Z]/.test(w))NAMEW.add(w);['Mistake','Bay','Dome','Gas-N-Go','Channel','Tony','God','H.R.','TV'].forEach(w=>NAMEW.add(w))}
  const w=(t.match(/^[A-Za-z][\w.'-]*/)||[''])[0].replace(/'s$/,'');return w==='I'||/^I'/.test(t)||/^[A-Z]{2,}/.test(w)||NAMEW.has(w)};
+/* titles: keep a short phrase whole; cut a long one at a natural break, never on a little word */
+const TSTOP=new Set('the a an to for of and or with in on at by from his her their its my your our whole very into that this is was be no not just than as some any every one two three four five six seven eight nine ten who what when where than so but if out up'.split(' '));
+function trimT(str,max){let w=String(str).trim().split(/\s+/);if(w.length>max){w=w.slice(0,max);while(w.length>2&&(TSTOP.has(w[w.length-1].toLowerCase().replace(/[^a-z']/g,''))||/,$/.test(w[w.length-1])))w.pop()}return w.join(' ').replace(/[,;:]$/,'')}
 const PRE=['Look.','Honestly?','No offense, but','With respect,','Real talk.','Hand to God,','Between us,','Not for nothing, but','Okay.','Listen.','I hate that I know this, but','Fine.'];
 const GARY={assert:'Heard that.',accuse:'It was {T}.',deny:'Nope.',oneup:'Seen worse.',doubt:'Huh.',agree:'Yep.',scheme:'Could take the van.',improve:'Bigger van.',veto:'Nope.',threat:'...',pivot:'Anyway. Van.',recap:'Yep.'};
 const LAUGH={oneup:'^^',deny:'^',veto:'^',recap:'^^',improve:'^',accuse:'^o',threat:'^'};
@@ -129,7 +132,7 @@ LE.Improv.premise=function(){return{id:'gen',gen:true,title:['x'],roles:{lead:{l
  build(E,ctx){const R=ctx.R,r=E.roles,nm=ctx.name,topic=ctx.fresh('gentopic',Object.keys(T)),t=T[topic],N=R.pick(t.n),Cc=ctx.fresh('claim.'+topic,t.c),S=ctx.fresh('scheme.'+topic,t.s);
   const tok=id=>id===r.lead?'lead':id===r.foil?'foil':id===r.mark?'mark':id,ids=[r.lead,r.foil,r.mark],sub=s=>s.replace(/\{N\}/g,N).replace(/\{C\}/g,Cc).replace(/\{S\}/g,S).replace(/\{L\}/g,nm(r.lead)).replace(/\{F\}/g,nm(r.foil)).replace(/\{M\}/g,nm(r.mark));
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  this.title=[cap(N)+' '+Cc.split(/[,.]/)[0].split(' ').slice(0,5).join(' '),'The One Where '+nm(r.lead)+' Tries To '+cap(S.split(' ').slice(0,4).join(' ')),nm(r.lead)+' And '+cap(N)].map(x=>x.replace(/(^|[\s(-])(\w)/g,(m,p,c)=>p+c.toUpperCase()));
+  const cl=Cc.split(/[,.]/)[0].trim(),sw=S.trim().split(/\s+/).length;this.title=[cl.split(/\s+/).length<=8?cap(N)+' '+cl:null,sw<=7?'The One Where '+nm(r.lead)+' Tries To '+cap(S.trim()):null,nm(r.lead)+' And '+cap(N)].filter(Boolean).map(x=>x.replace(/(^|[\s(-])(\w)/g,(m,p,c)=>p+c.toUpperCase()));
   const st0={topic,N0:N,C0:Cc,S0:S};
   this.s1={set:R.pick(SETS_ANY),on:['lead','foil'],do:["lead: "+cap(sub(R.pick(["I can't stop thinking about it. {N} {C}.","Nobody else is going to say it. {N} {C}.","You know what I found out today? {N} {C}."]))),"foil: "+R.pick(["Who told you that?","Please don't make this a thing.","It's nine in the morning."])+' ^'].concat(
     LE.Improv.chain(ctx,[r.lead,r.foil],tok,{topic,N0:N,C0:Cc,n:4,after:r.foil,first:'assert',prevAct:'doubt',open:true,lead:r.lead}),["+mark","lead: "+cap(sub("So here's what we do. We {S}."))+" ^","?riff mark huh"])};
