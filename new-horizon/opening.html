@@ -102,7 +102,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     <h2>Three Minutes Later</h2>
     <p class="lead">The bell is still ringing. Water is coming up through the deck plates. Noor is four decks above you, and Ila is somewhere in between.</p>
     <p>Everyone aboard felt the blast. Everyone knows the name of the people who swore no human ship would reach Lumen.</p>
-    <div class="row"><a class="btn" href="https://claude.ai/artifact/9938PLcX1j8TMJTkBPVmVH" target="_blank" rel="noopener">Continue to the sinking</a><button class="btn ghost" id="replay" type="button">Replay the evening</button></div>
+    <div class="row"><a class="btn" id="continueBtn" href="flood-test.html?from=opening">Continue <span id="contN"></span></a><button class="btn ghost" id="replay" type="button">Replay the evening</button></div>
   </div>
 </div>
 
@@ -2286,7 +2286,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (ezra.N && window.NH_RIG) NH_RIG.ragdollStart(ezra, new THREE.Vector3(-3.2, 2.6, -2.2), 3.5, { floor: 0, walls: [{ x0: -3, z0: -2, x1: -1.09, z1: 25 }, { x0: 1.09, z0: -2, x1: 3, z1: 19 }, { x0: 2.2, z0: 19, x1: 4, z1: 25 }] });
     setTimeout(function () { $('black').style.transition = 'opacity 2.5s'; $('black').style.opacity = 1; }, 3500);
     setTimeout(function () { card('New Horizon', '', 4200); }, 5200);
-    setTimeout(function () { $('end').hidden = false; G.running = false; G.alarm = false; if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} }, 9800);
+    setTimeout(function () { $('end').hidden = false; G.running = false; G.alarm = false; if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} var n = 8; (function tick() { if ($('end').hidden) return; $('contN').textContent = '(' + n + ')'; if (n-- <= 0) { location.href = 'flood-test.html?from=opening'; return; } setTimeout(tick, 1000); })(); }, 9800);
   }
 
   // ================= UPDATE =================

@@ -2126,6 +2126,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function stairGoesDown(s, dk) { var d = downFrom(dk); if (s.cutDown === dk || (s.blockedOn && s.blockedOn[dk])) return false; return !!d && !!s.at[d]; }
 
   // ================= RANDOM RUN =================
+  var FROM_OPENING = /from=opening/.test(location.search);
   function rollRun() {
     var fam = [['C18', 'C', [19.2, 14.6], 'Noor said she would put Ila to bed in the cabin, C18.', 30], ['C-SCHOOL', 'C', [38.5, 6.2], 'Ila was in the schoolroom on the cabin deck, drawing.', 20],
       ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Amars in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10], ['A-DOME', 'A', [46, 8], 'Noor was keeping your table in the ballroom, with Ila asleep on two chairs.', 10]];
@@ -2133,6 +2134,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var i = 0; i < fam.length; i++) { acc += fam[i][4]; if (r < acc) { RUN.fam = fam[i]; break; } }
     var starts = [['E', 10, 10, 'the shaft tunnel, delivering a toolbox to Halvard'], ['C', 37, 14, 'the laundry, folding sheets with Ruth'], ['D', 67.5, 6, 'the washroom on the bunk deck'], ['B', 69, 14, 'the cold store, carrying crates for the galley']];
     RUN.start = starts[Math.floor(Math.random() * starts.length)];
+    if (FROM_OPENING) { RUN.start = ['D', 67.2, 6.4, 'the washroom on the bunk deck, where the blast threw you']; RUN.fam = ['C-SCHOOL', 'C', [38.5, 6.2], 'Noor will have run straight for Ila. Movie night was in the schoolroom on the cabin deck.', 0]; }
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
     RUN.minutes = 8 + Math.random() * 6; RUN.pace = (470 - T_START) / (RUN.minutes * 60);
@@ -3264,6 +3266,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.changing) { up = 0; right = 0; }
     if (G.hugT > 0) { G.hugT -= dt; up = 0; right = 0; }
     if (vaultTick(dt)) { up = 0; right = 0; }
+    if (E.gettingUp) { up = 0; right = 0; E.fallT -= dt; }
     doorsTick(dt, G.t);
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
@@ -4131,9 +4134,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= LOOP =================
   function start() {
     $('intro').hidden = true; $('result').hidden = true; G.running = true; G.over = false; startAudio();
-    G.hint = Math.random() < 0.75 ? RUN.fam[3] : 'Noor said something about the atrium. Or was it the cabin?';
+    G.hint = FROM_OPENING ? RUN.fam[3] : (Math.random() < 0.75 ? RUN.fam[3] : 'Noor said something about the atrium. Or was it the cabin?');
     setObjective();
-    say('Ezra', 'You were in ' + RUN.start[3] + ' when the bell started.');
+    if (FROM_OPENING && !G.cameTo) {
+      // continuous from the opening: Ezra comes to on the washroom floor and gets up (Greybox get-up)
+      G.cameTo = true; var E = G.ezra, gu = E.m.N ? NH_RIG.gbGetUpStart(E.m, { faceUp: true, yaw: E.m.fig.rotation.y, from: null, impact: 2 }) : null;
+      if (gu) { E.gettingUp = true; E.fallT = gu.left + 0.6; }
+      say('Ezra', 'You come to on the washroom floor. Alarms. Water hissing under the deck plates. How long were you out?');
+      setTimeout(function () { think('Noor. Ila. Noor would have gone straight for Ila.', true); }, 3500);
+    } else say('Ezra', 'You were in ' + RUN.start[3] + ' when the bell started.');
   }
   $('startBtn').addEventListener('click', start);
   var prev = performance.now();
@@ -4179,6 +4188,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     requestAnimationFrame(frame);
   }
   newGame(); resize(); requestAnimationFrame(frame);
+  if (FROM_OPENING) { start(); var wake = function () { try { if (AC && AC.state === 'suspended') AC.resume(); else if (!AC) startAudio(); } catch (e) {} }; ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, wake, { once: true }); }); }
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
   window.__G = function () { return G; }; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start };
 })();
