@@ -393,6 +393,34 @@ An audit of 400 simulated episodes (45,684 lines), with detectors for lines that
   - The stage canvas's label names the current scene.
   - With prefers-reduced-motion: no shake, no beat kicks, strobes and glitches capped.
 
+## Pass 63 - looks before the playtest (no new features)
+
+- **Characters.**
+  - Soft shading from the top left on every body and head (`shadeRR`: a shadow side and a rim highlight) and a shine on hair.
+  - Faces: catchlights in the pupils, upper eyelids, lashes for women (read from `LE.VP` gender).
+  - Distinct silhouettes: Gary big and broad (s 1.12, w 72), Zeke lanky (s 1.08, w 48), Mort tall and thin and now purple (no longer Brick's teal), Vern and Trish broader, the Mayor still short.
+- **Sets.**
+  - Set dressing (`DECOR`) for 11 places:
+    - living room: rug, bookshelf, light switch
+    - Gas-N-Go: roller dogs poster, cooler
+    - diner: "TODAY'S SOUP: a man", hanging lamps
+    - Gutter: trivia night board, coasters
+    - City Hall: "VOTE GLENN (AGAIN)"
+    - kitchen: fridge list and magnets
+    - laundromat: lost sock board
+    - basement: sticky notes
+    - farm stand: tomato prices
+    - pond: "NO FISHING (no fish)"
+    - pier: buoys
+  - A colour grade per place (`GRADE`, soft-light), warm lamp glows (`LAMPS`, stronger at night) and a soft vignette (`gradeDraw`).
+  - Depth: a light haze over the set before the people (`depthHaze`), and soft-focus foreground objects in front of them (`FG`): counter edges with mugs, fruit, bottles, chips; bar stools; rope posts; leaves.
+- **On-screen graphics.**
+  - Title, act and "previously" cards share a TV-network look: a spotlit striped background, the MISTAKE BAY mark in the corner, a gold rule under the title, and a colour strip along the bottom.
+  - The channel bug: "MB · LIVE" with a blinking dot in the corner; hidden during the opening titles and in clean view.
+  - Lower thirds: the first line each character says in an episode carries their tagline in the caption.
+  - Credits: a scrolling end-credits roll (starring, with, special guest star, written by, in the booth, theme song, filmed under the Dome, a North Coast Studios production) and the ratings share as a tilted stamp.
+- Re-verified: the test suites pass, and the full UI walkthrough shows 0 errors and 0 issues on desktop and phone.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**

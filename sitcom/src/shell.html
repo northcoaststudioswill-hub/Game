@@ -127,6 +127,26 @@ button:focus:not(:focus-visible){outline:none}
  .relpick button{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* ---------- final looks: TV-network cards, the channel bug, lower thirds, end credits ---------- */
+.card.open,.card.title,.card.act,.card.prev{background:repeating-linear-gradient(115deg,rgba(255,255,255,.028) 0 14px,transparent 14px 28px),radial-gradient(ellipse at 50% 38%,#33204e 0%,#170f24 62%,#0e0918 100%)}
+.card.title::before,.card.act::before,.card.prev::before{content:'MISTAKE BAY';position:absolute;top:14px;left:18px;font-family:var(--disp);font-size:clamp(.55rem,1.3vw,.8rem);letter-spacing:.2em;color:var(--gold);opacity:.8;padding:.25em .6em;border:2px solid rgba(255,200,61,.6);border-radius:6px}
+.card.title::after,.card.act::after,.card.prev::after{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--hot),var(--gold),var(--teal),#8c5aff)}
+.card.title #cardSub,.card.act #cardSub{border-top:3px solid var(--gold);padding-top:.5em;margin-top:.1em}
+.card.act #cardTitle{letter-spacing:.06em}
+.card.prev #cardTitle{font-family:var(--disp);color:var(--teal)}
+#bug{position:absolute;right:12px;bottom:12px;z-index:9;display:flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(14,9,22,.55);border:1.5px solid rgba(255,255,255,.35);color:#fff;opacity:.75;pointer-events:none}
+#bug b{font-family:var(--disp);font-size:clamp(.6rem,1.4vw,.85rem);color:var(--gold)}#bug small{font-size:clamp(.45rem,1vw,.6rem);font-weight:800;letter-spacing:.12em}
+#bug small::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#f04848;margin-right:4px;vertical-align:middle;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.25}}
+body.intro #bug,body.clean #bug{display:none}
+#cap{padding-right:84px}
+#cap.lt #capName{box-shadow:0 0 0 2px rgba(255,255,255,.85)}#cap.lt #capTag{display:inline-block;background:rgba(14,9,22,.85);border-left:4px solid var(--gold);padding:.15em .5em;animation:ltIn .4s ease-out both}@keyframes ltIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+#crRoll{position:relative;height:190px;overflow:hidden;border:2px solid var(--line);border-radius:12px;background:#0c0814;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+#crRoll .rollin{display:grid;gap:18px;text-align:center;padding:190px 12px;animation:roll 22s linear infinite}
+#crRoll .rollin div{display:grid;gap:2px}#crRoll small{font-family:var(--disp);font-size:.7rem;letter-spacing:.18em;color:var(--teal)}#crRoll b{font-size:1.05rem;color:var(--ink)}
+@keyframes roll{from{transform:translateY(0)}to{transform:translateY(-100%)}}
+.share{position:relative;align-self:flex-start;display:grid;justify-items:center;gap:0;padding:18px 26px;border:4px dashed var(--hot);border-radius:50%;transform:rotate(-7deg);background:radial-gradient(circle,rgba(255,79,139,.08),transparent 70%)}
+.share span:last-child{font-family:var(--disp);font-size:.7rem;letter-spacing:.15em;color:var(--hot)}
+@media (prefers-reduced-motion:reduce){#crRoll .rollin{animation:none;padding:12px}#crRoll{height:auto}}
 .castb{display:grid;gap:10px}.cb{display:grid;gap:3px}.cbh{display:flex;align-items:center;gap:8px}.cbh i{width:10px;height:10px;border-radius:50%;display:inline-block}.cbh small{margin-left:auto;color:var(--gold)}.cb small{color:var(--dim);font-size:.8rem}.cb small.mem{color:var(--teal)}.cb .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.cb .bar i{display:block;height:100%}
 #scriptTog{justify-self:start;font-size:.8rem;padding:.35em .9em}#scriptTog::after{content:' \25BE'}#scriptTog[aria-expanded="true"]::after{content:' \25B4'}
 @media (max-width:899px),(max-aspect-ratio:5/4){#acts button,#ctx button{font-size:.6rem;padding:.5em .45em}#acts,#ctx{gap:4px}#ctx::before{display:none}#chat{order:1}#prog{order:1}#ctx{order:2}#acts{order:2}#bar{order:3}#scriptTog{order:4}#script{order:5}#script.mini{max-height:7.4em;padding-bottom:12px;overflow:hidden}#bar button:not(.aud){font-size:.8rem;padding:.45em .7em}}
@@ -262,7 +282,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="burst" hidden aria-hidden="true"></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
-  <div id="introLyric" hidden aria-live="off"></div><div id="introName" hidden></div><div id="mtvTag" hidden></div><button id="btnSkipIntro" hidden>Skip intro ▸</button>
+  <div id="introLyric" hidden aria-live="off"></div><div id="introName" hidden></div><div id="bug" aria-hidden="true"><b>MB</b><small>LIVE</small></div><div id="mtvTag" hidden></div><button id="btnSkipIntro" hidden>Skip intro ▸</button>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div><div id="cardLyric" hidden></div></div>
   <div id="pauseMenu" hidden role="dialog" aria-label="Paused"><div class="pm">
    <div class="kicker">PAUSED</div><h2 id="pmTitle">Mistake Bay</h2>
@@ -287,6 +307,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
 <section id="credits" hidden>
  <div class="kicker" id="crEp"></div>
  <div id="crTitle"></div>
+ <div id="crRoll" aria-label="End credits"></div>
  <div class="share"><span id="crShare"></span><span>ratings share</span></div>
  <p id="crReview"></p>
  <dl id="crStats"></dl>
