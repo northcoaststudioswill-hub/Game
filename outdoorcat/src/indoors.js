@@ -131,7 +131,7 @@ function spaceMake(id){const M=ROOMS[id];return{M,inside:{id,n:M.n,exitList:[M.e
  peds:(M.staff||[]).map(s=>{const p=pedMk('walker',{free:true});Object.assign(p,{staff:s.type,x:s.x,y:s.y,mesh:s.mesh,see:s.see||0,route:s.route,ri:0,st:'idle',wait:R(0,3),friendly:!!s.friendly,lines:s.lines});return p})}}
 function goInside(d){if(RUN.inside)return;if(!SP[d.id])SP[d.id]=spaceMake(d.id);SP[d.id].inside.door=d;C.space=d.id;C.taken=[];spaceUse(d.id);const M=RUN.M;
  if(M.exit.x<=2){C.x=20;C.y=M.exit.y}else{C.x=M.exit.x;C.y=M.exit.y-20}C.up=null;C.kx=C.ky=0;CAM.init=false;RUN.search=null;RUN.flow=null;
- say(M.msg||(M.n+(d.id==='thrift'?'. DO NOT GET SEEN TAKING THINGS.':'. MIND THE FRYERS.')),3,'#ffe9c8');snd(520,.08,700,'triangle',.03)}
+ if(d.id==='thrift')chime();say(M.msg||(M.n+(d.id==='thrift'?'. DO NOT GET SEEN TAKING THINGS.':'. MIND THE FRYERS.')),3,'#ffe9c8');snd(520,.08,700,'triangle',.03)}
 function goOutside(eject){const I=RUN.inside;if(!I)return;const d=I.door;C.space='city';spaceUse('city');C.x=d.x;C.y=d.y;C.up=null;C.kx=C.ky=0;CAM.init=false;RUN.search=null;RUN.flow=null;
  if(eject){C.daze=.6;say(eject,2.6,'#ff8a7a')}snd(400,.08,300,'triangle',.03)}
 /* a staff grab happens at the cat's own next step (so a whole place is never swapped out from under the street) */
@@ -148,7 +148,7 @@ function doorNear(){if(!RUN)return null;if(RUN.inside){const M=RUN.M,x=M.exit;if
 const PHOTOS=["A PHOTO: a gray cat on this very porch. On the back, in pencil: LANTERN, SUMMER 1998.","A PHOTO: the Elder, young, laughing, with a gray cat asleep across her shoulders.","A CLIPPING: LOCAL CAT LEADS LOST BOY HOME FROM GROVE PARK. The boy in the picture has Pip's ears."];
 function doorUse(P){if(P.special){const k=P.special.k,I=RUN.inside;I.used[k]=1;
   if(k==='photos'){const n=(SV.photos=(SV.photos||0)+1);say(PHOTOS[(n-1)%PHOTOS.length],6,'#e8d8b8');addXP(15)}
-  if(k==='basket'){C.hp=catStats().hp;say("LANTERN'S OLD BASKET. STILL WARM, SOMEHOW. (FULL HEALTH)",3.5,'#a8f080')}
+  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;say("LANTERN'S OLD BASKET. STILL WARM, SOMEHOW. (FULL HEALTH)",3.5,'#a8f080')}
   if(k==='binoc'){const S=SP.city;let got=0;const t=(S.digs||[]).filter(d=>d.kind==='tdig'&&!d.found&&!RUN.looted[d.id]).sort((a,b)=>Math.hypot(a.x-C.x,a.y-C.y)-Math.hypot(b.x-C.x,b.y-C.y))[0];if(t){t.found=true;S.tip=(S.tip||[]).concat([t]);got++}
    if(S.lost&&S.lost.st==='lost'){S.lost.tipped=true;got++}say(got?"THROUGH PIP'S BINOCULARS: "+(t?'SOMETHING OLD BURIED, MARKED GOLD ON YOUR MAP. ':'')+(S.lost&&S.lost.tipped?'A LOST CAT, MARKED TOO.':''):"THROUGH PIP'S BINOCULARS: JUST BIRDS.",4,'#ffd94d')}
   snd(660,.08,990,'triangle',.04);return}

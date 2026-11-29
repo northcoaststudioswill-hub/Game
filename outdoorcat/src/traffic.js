@@ -223,7 +223,7 @@ function trafficStart(){RUN.vehs=[];RUN.peds=[];RUN.accs=[];RUN.cont=[];RUN.accT
  RUN.garbageN=RUN.today==='trash'?2:Math.random()<.3?1:0;RUN.policeN=Math.random()<.6?1:0;RUN.vanN=SV.stats.trips>2&&Math.random()<.35?1:0;RUN.iceN=RUN.today!=='rain'&&Math.random()<.5?1:0;RUN.treats=[];
  if(RUN.today==='trash')say('BIN DAY. THE GARBAGE TRUCKS ARE OUT. GET TO THE BINS FIRST.',4,'#ffd94d');
  heatStart();for(let k=0;k<6;k++)vSpawn('car',{min:200,max:900});for(let k=0;k<5;k++)pedSpawn(['walker','dogwalker','jogger','kid','grump'][k])}
-function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}const dk=night(),ds=dusk(),rain=RUN.today==='rain';
+function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}engineSounds(dt);const dk=night(),ds=dusk(),rain=RUN.today==='rain';
  RUN.spawnTT-=dt;if(RUN.spawnTT<=0){RUN.spawnTT=.5;const n=k=>RUN.vehs.filter(v=>v.kind===k&&!v.gone).length,np=k=>RUN.peds.filter(p=>p.type===k&&!p.gone).length;
   const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
   heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+170}

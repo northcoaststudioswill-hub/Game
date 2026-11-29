@@ -93,11 +93,11 @@ function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
   for(let i=0;i<4;i++)b.box(x+w*(.2+i*.2),ht-8,z,8,7,.8,'#1c2430','#506070')})}
 function fenceH(M,x0,x1,y,gaps,col,ht){gaps=(gaps||[]).slice().sort((a,b)=>a[0]-b[0]);let x=x0;const seg=[];
  for(const g of gaps){if(g[0]>x)seg.push([x,g[0]]);x=g[1]}if(x<x1)seg.push([x,x1]);
- for(const s of seg){solid(M,s[0],y-1.5,s[1]-s[0],3);M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box((s[0]+s[1])/2,h2*.55,y,s[1]-s[0],h2*.7,1.2,shade(c,.8),c);
+ for(const s of seg){solid(M,s[0],y-1.5,s[1]-s[0],3);M.solids[M.solids.length-1].fence=1;(M.fences||(M.fences=[])).push({x0:s[0],y0:y,x1:s[1],y1:y,ht:ht||12});M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box((s[0]+s[1])/2,h2*.55,y,s[1]-s[0],h2*.7,1.2,shade(c,.8),c);
    for(let px=s[0];px<=s[1]+.1;px+=Math.max(10,(s[1]-s[0])/Math.max(1,Math.round((s[1]-s[0])/22))))b.box(px,h2/2,y,2,h2,2,shade(c,.7),c)})}}
 function fenceV(M,x,y0,y1,gaps,col,ht){gaps=(gaps||[]).slice().sort((a,b)=>a[0]-b[0]);let y=y0;const seg=[];
  for(const g of gaps){if(g[0]>y)seg.push([y,g[0]]);y=g[1]}if(y<y1)seg.push([y,y1]);
- for(const s of seg){solid(M,x-1.5,s[0],3,s[1]-s[0]);M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box(x,h2*.55,(s[0]+s[1])/2,1.2,h2*.7,s[1]-s[0],shade(c,.8),c);
+ for(const s of seg){solid(M,x-1.5,s[0],3,s[1]-s[0]);M.solids[M.solids.length-1].fence=1;(M.fences||(M.fences=[])).push({x0:x,y0:s[0],x1:x,y1:s[1],ht:ht||12});M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box(x,h2*.55,(s[0]+s[1])/2,1.2,h2*.7,s[1]-s[0],shade(c,.8),c);
    for(let pz=s[0];pz<=s[1]+.1;pz+=Math.max(10,(s[1]-s[0])/Math.max(1,Math.round((s[1]-s[0])/22))))b.box(x,h2/2,pz,2,h2,2,shade(c,.7),c)})}}
 function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);M.trees.push({x,y,s,pine:!!pine});opAt(M,x,y,b=>{b.cyl(x,0,y,3.2*s,2.2*s,22*s,6,'#5a3a20','#7a5230');
   if(pine){b.cyl(x,14*s,y,15*s,0,26*s,7,'#1c5a30','#3c8a48');b.cyl(x,28*s,y,10*s,0,22*s,7,'#226a38','#4ca058')}
@@ -414,7 +414,7 @@ const _near=[];
 function solidsNear(M,x0,y0,x1,y1){if(!M.sg)return M.solids;_near.length=0;const gw=M.sgw,gh=M.sg.length/gw,c0=clamp((Math.min(x0,x1)/SG|0)+1,0,gw-1),c1=clamp((Math.max(x0,x1)/SG|0)+1,0,gw-1),r0=clamp((Math.min(y0,y1)/SG|0)+1,0,gh-1),r1=clamp((Math.max(y0,y1)/SG|0)+1,0,gh-1);
  if(c0===c1&&r0===r1)return M.sg[r0*gw+c0];for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const L=M.sg[r*gw+c];for(let i=0;i<L.length;i++)_near.push(L[i])}return _near}
 /* push a circle out of every box; keep it on the map */
-function mapCollide(M,o,r,under){for(let n=0;n<2;n++){const L=solidsNear(M,o.x-r-2,o.y-r-2,o.x+r+2,o.y+r+2);for(let i=0;i<L.length;i++){const s=L[i];if(under&&s.car)continue;const nx=clamp(o.x,s.x,s.x+s.w),ny=clamp(o.y,s.y,s.y+s.h),dx=o.x-nx,dy=o.y-ny,d2=dx*dx+dy*dy;
+function mapCollide(M,o,r,under){for(let n=0;n<2;n++){const L=solidsNear(M,o.x-r-2,o.y-r-2,o.x+r+2,o.y+r+2);for(let i=0;i<L.length;i++){const s=L[i];if(under&&(s.car||s.fence))continue;const nx=clamp(o.x,s.x,s.x+s.w),ny=clamp(o.y,s.y,s.y+s.h),dx=o.x-nx,dy=o.y-ny,d2=dx*dx+dy*dy;
   if(d2>=r*r)continue;if(d2>.0001){const d=Math.sqrt(d2);o.x=nx+dx/d*r;o.y=ny+dy/d*r}
   else{const l=o.x-s.x,rr=s.x+s.w-o.x,t=o.y-s.y,bb=s.y+s.h-o.y,m=Math.min(l,rr,t,bb);if(m===l)o.x=s.x-r;else if(m===rr)o.x=s.x+s.w+r;else if(m===t)o.y=s.y-r;else o.y=s.y+s.h+r}}}
  o.x=clamp(o.x,8,M.w-8);o.y=clamp(o.y,8,M.h-8)}

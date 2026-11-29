@@ -27,7 +27,7 @@ const BNAME={a:['CLAW','A','Z'],b:['HISS','B','X'],sp:['TRAP','X','C'],sup:['SNE
 const PADEL={};let padKey='';
 function padLabels(){if(!touchSeen)return;const menu=state==='cat'||state==='tree'||state==='stash'||state==='decor'||state==='deploy'||state==='pause',raid=state==='raid';
  const L={a:state==='title'?'':state==='talk'?'NEXT':menu?'OK':state==='place'?'PLACE':raid?(RUN.search?'SEARCH':PROMPT&&!RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60)?(PROMPT.k==='bowl'?'EAT':'SEARCH'):'CLAW'):state==='home'?(PROMPT?(PROMPT.k==='npc'?'TALK':PROMPT.k==='gate'?'GO':'OPEN'):'MEOW'):'OK',
-  b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?(C.up?'JUMP':treeNear(RUN.M,C.x,C.y,17)?'CLIMB':'POUNCE'):'',start:state==='title'||state==='over'||state==='win'?'':'START'};
+  b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid?(has('hiss')?'HISS':'YOWL'):'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?(C.up?'JUMP':treeNear(RUN.M,C.x,C.y,17)?'CLIMB':perchNear(RUN.M,C)?'JUMP UP':'POUNCE'):'',start:state==='title'||state==='over'||state==='win'?'':'START'};
  const k=JSON.stringify(L);if(k===padKey)return;padKey=k;for(const b in L){const el=PADEL[b]||(PADEL[b]=document.querySelector('[data-b='+b+']'));if(!el)continue;el.textContent=L[b];el.style.visibility=L[b]?'visible':'hidden'}}
 const KB2N={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP'};let HUDDEV=null;
 function bn(b){if(HUDDEV){const d=HUDDEV;return d.id==='kb2'?KB2N[b]||BNAME[b][2]:d.id==='touch'?BNAME[b][0]:d.id==='kb1'?BNAME[b][2]:BNAME[b][1]}let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
@@ -128,6 +128,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
  /* abilities */
  {let x=12,y=52;const chip=(lbl,f,c)=>{const w=tw(lbl,1)+10;r('#0c0814',x-1,y-1,w+2,14);r('#1a2230',x,y,w,12);r(c,x,y,w*clamp(f,0,1),12);text(lbl,x+5,y+1,1,'#ffffff','#120a18');x+=w+5};
   chip('POUNCE'+(s.charges>1?' x'+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a');
+  chip('YOWL',C.yowlCd>0?1-C.yowlCd/20:C.bHold>0?C.bHold/.7:1,C.yowlCd>0?'#5a3a2a':'#c86a30');if(C.mouth)chip('IN YOUR MOUTH: '+ITEMS[C.mouth].n,1,'#8a6a30');if(C.up&&C.up.perch)chip('ON THE '+(C.up.perch==='dump'?'DUMPSTER':C.up.perch.toUpperCase()),1,'#3a7a3a');
   if(has('hiss'))chip('HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50');
   if(has('trap'))chip('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),1,'#8a6a30');
   if(C.sneak)chip(hideSpot(M,C.x,C.y)&&!(C.stink>0)?(underCar(M,C.x,C.y)?'UNDER A CAR':'HIDDEN'):'SNEAKING',1,'#5a4a8a');

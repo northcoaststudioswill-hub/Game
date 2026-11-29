@@ -73,7 +73,7 @@ function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
   if(p.downT>45){p.out='ko';p.lost=p.s.pack.length;if(CUR===p)RUN.pack=[];p.s.pack=[];say(p.look.name+' WOKE UP IN THEIR OWN YARD. THE LOOT IS GONE.',3,'#ff8a7a')}}
  /* two cats sitting still together groom each other */
  for(let i=0;i<PARTY.length;i++)for(let j=i+1;j<PARTY.length;j++){const a=PARTY[i],b=PARTY[j];if(a.out||b.out||a.c.down||b.c.down)continue;const near=Math.hypot(a.c.x-b.c.x,a.c.y-b.c.y)<16&&!a.c.mv&&!b.c.mv&&!(a.c.hurt>0)&&!(b.c.hurt>0);
-  const k=a.seat+'-'+b.seat,G=RUN.groom||(RUN.groom={});G[k]=near?(G[k]||0)+dt:0;if(G[k]>1.5){const mx=catStats().hp;for(const q of[a,b]){q.c.hp=Math.min(mx,q.c.hp+4*dt)}if(((G[k]*2)|0)!==(((G[k]-dt)*2)|0)){ftxt((a.c.x+b.c.x)/2,(a.c.y+b.c.y)/2,'GROOMING','#f8b8d0');RUN.parts.push({x:(a.c.x+b.c.x)/2,y:(a.c.y+b.c.y)/2,z:12,vx:0,vy:0,vz:20,life:.8,c:'#f878a8'})}}}
+  const k=a.seat+'-'+b.seat,G=RUN.groom||(RUN.groom={});G[k]=near?(G[k]||0)+dt:0;if(G[k]>1.5){const mx=catStats().hp;for(const q of[a,b]){q.c.hp=Math.min(mx,q.c.hp+4*dt);q.c.groom=.4}if(((G[k]*2)|0)!==(((G[k]-dt)*2)|0)){ftxt((a.c.x+b.c.x)/2,(a.c.y+b.c.y)/2,'GROOMING','#f8b8d0');RUN.parts.push({x:(a.c.x+b.c.x)/2,y:(a.c.y+b.c.y)/2,z:12,vx:0,vy:0,vz:20,life:.8,c:'#f878a8'})}}}
  if(PARTY.every(p=>p.out))partyEnd()}
 /* a party cat went down: the street does not end for everyone */
 function partyDown(by){const p=CUR;C.up=null;C.z=0;C.hp=0;
@@ -81,7 +81,7 @@ function partyDown(by){const p=CUR;C.up=null;C.z=0;C.hp=0;
  C.down=true;p.downT=0;p.rev=0;SV.stats.ko++;say(p.look.name+' IS DOWN. STAND BY THEM TO HELP THEM UP.',3,p.c.col)}
 function partyCaught(){const p=CUR;p.out='caught';p.lost=RUN.pack.length;RUN.pack=[];C.down=true;C.up=null;SV.stats.caught=(SV.stats.caught||0)+1;say('ANIMAL CONTROL GOT '+p.look.name+'. THE SHELTER CALLS HOME.',3.5,'#ff8a7a')}
 function partyHome(){const p=CUR;let val=0;const FD=SV.stats.found||(SV.stats.found={});
- const trL=[];for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else if(ITEMS[it].tr)trL.push(it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}trBank(trL);
+ const trL=[];val+=mouthBank();for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else if(ITEMS[it].tr)trL.push(it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}trBank(trL);
  p.val=val;p.n=RUN.pack.length;RUN.pack=[];p.out='home';C.cheer=1.1;addXP(val);misCount('extract');SV.stats.home++;svSave();
  say(p.look.name+' MADE IT HOME'+(p.n?' WITH '+p.n+' THING'+(p.n>1?'S':''):''),3,p.c.col);snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
 function partyEnd(){if(state==='pend')return;spaceUse('city');RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;RUN.teamScore=teamEnd();svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}

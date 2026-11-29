@@ -15,7 +15,7 @@ After editing anything in `src/`, rebuild with `python3 build.py`.
 | | Move | Claw / use | Pounce | Hiss | Rope trap | Sneak | Pause |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Touch | left thumb | CLAW | POUNCE | HISS | TRAP | SNEAK (hold) | START |
-| Keyboard | WASD / arrows | Z / J / Space | Shift / L | X / K | C / I | V / O (hold) | Enter |
+| Keyboard | WASD / arrows | Z / J / Space | Shift / L | X / K (hold: YOWL) | C / I | V / O (hold) | Enter |
 | Keyboard 2 (Play Together) | arrows | , | / | . | M | N (hold) | Backspace |
 | Controller | stick / d-pad | A | any shoulder | B | X | Y (hold) | Start |
 
@@ -227,6 +227,16 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   for a few seconds after). Alley cats and raccoons climb up after you; crows still dive. POUNCE again to jump down.
 - **Finding the way.** Animals chasing you walk a distance map spread from the cat over the walkable ground,
   so they come around houses and fences instead of pushing into them.
+- **What a cat can do.** HIGH JUMP: POUNCE facing a parked car, a fence or a dumpster right beside you and you jump up
+  on top (dogs and coyotes cannot reach you there; raccoons and alley cats can follow, as up a tree); POUNCE again to
+  jump off any way you like, and over a fence is how you get into the next yard. SQUEEZE: sneaking, a cat fits under
+  fences (and parked cars). YOWL: hold B for a long awful yowl; every animal near you runs or freezes and the birds go
+  up, but people hear it too (once every 20 seconds). THE MOUTH: some prizes are too big for the collar (a rotisserie
+  chicken from the kitchen fridge, a whole baguette from a picnic basket, a giant plush from the thrift store or a
+  yard sale, a whole fish from the creek): you carry one in your mouth, slowly, with no pouncing, and a hit makes you
+  drop it. Get it home for big value. Sounds: footsteps that know grass, road, snow, water and floors; engines that
+  rise as a car comes near; a purr when somebody holds you, when two cats groom, in Lantern's basket; a chime on the
+  thrift store door.
 - **Living with the animals.** Like real animals, almost nothing out there wants a fight with a cat. They notice
   you (a ? over them), and then: squirrels and raccoons keep their distance; deer graze and bolt away; birds
   (crows, the hawk, owls) never come for you: walk up and they fly off, sneak up and you might get a swipe in,
@@ -286,6 +296,7 @@ src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
 src/teamjobs.js  Play Together team jobs and the team score
 src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
+src/abilities.js high jumps onto cars and fences, squeezing under fences, the yowl, carrying big prizes, sounds
 src/indoors.js   the thrift store, the kitchen, their doors and staff; Will and Erin's house
 src/loot.js      new finds and places to look, yard sales, buried things, the fifteen treasures and their sets
 src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
@@ -329,6 +340,8 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/abilities.js up on a car (the dog cannot reach), over a fence, under a fence sneaking, the yowl, the mouth,
+                      a big prize home, footsteps and purring
 node test/indoors.js  the thrift door, shoplifting and being carried out, the kitchen (fryers, mice, the fridge), back out,
                       the house (once a day each), well fed and rested, doors shut in Play Together
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
