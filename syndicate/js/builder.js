@@ -70,7 +70,7 @@
   const pf0 = ui.prefight;
   if (pf0) ui.prefight = function () { const r = pf0.apply(this, arguments), card = document.querySelector('#panel .card'); if (!card) return r;
     card.querySelectorAll('.keys').forEach(k => k.remove());
-    const prep = card.querySelector('.prep'); if (prep) { const off = [...prep.querySelectorAll('.pc:not(.on)')], names = off.map(e => (e.querySelector('small') || {}).textContent).filter(Boolean); off.forEach(e => e.remove()); if (names.length) { const p = document.createElement('p'); p.className = 'dim prep-off'; p.textContent = 'Not prepared: ' + names.join(', ') + '.'; prep.parentNode.insertBefore(p, prep.nextSibling); } if (!prep.children.length) prep.remove(); }
+    const prep = card.querySelector('.prep'); if (prep) { const off = [...prep.querySelectorAll('.pc:not(.on)')], names = off.map(e => { const l = (e.querySelector('small') || {}).textContent, w = ((e.querySelector('b') || {}).textContent || '').split('·')[1]; return l ? l + (w ? ' (' + w.trim() + ')' : '') : ''; }).filter(Boolean); off.forEach(e => e.remove()); if (names.length) { const p = document.createElement('p'); p.className = 'dim prep-off'; p.textContent = 'Not prepared: ' + names.join(', ') + '.'; prep.parentNode.insertBefore(p, prep.nextSibling); } if (!prep.children.length) prep.remove(); }
     if ((G.state.boutN || 0) < 1 && !card.querySelector('.keys-hint')) { const p = document.createElement('p'); p.className = 'dim keys-hint'; p.textContent = G.input && G.input.touch ? 'The ☰ button pauses and shows the controls.' : 'Controls are in the pause menu: Esc, or Menu on a controller.'; const end = card.querySelector('.row.end'); if (end) end.parentNode.insertBefore(p, end); }
     return r; };
 })();

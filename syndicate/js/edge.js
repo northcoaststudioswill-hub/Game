@@ -12,7 +12,8 @@
     warlock: { name: 'Debt', col: '#b070ff', desc: 'Every spell adds one, and each pip is +3% damage. At five your next blow collects: you heal half of what it deals.' }
   };
   const api = () => G.fight.edgeApi, clsOf = e => (e && E[e.cls]) ? e.cls : null, lvOf = e => e && e.isPlayer && G.state && G.state.hero ? (G.state.hero.edgeLv || 0) : e && e.level >= 7 ? 1 : 0, big = e => lvOf(e) >= 2 ? 1.5 : 1;
-  const add = (e, n) => { const c = clsOf(e); if (!c || G.fight.ex) return; const was = e.edge || 0; e.edge = Math.max(0, Math.min(MAX, was + n)); if (e.edge === MAX && was < MAX) { const X = api(); X.text(e, E[c].name.toUpperCase() + ' READY', E[c].col, true); G.sfx('buff'); } };
+  const add = (e, n) => { const c = clsOf(e); if (!c || G.fight.ex) return; const was = e.edge || 0; e.edge = Math.max(0, Math.min(MAX, was + n)); if (e.edge === MAX && was < MAX) { const X = api(); X.text(e, E[c].name.toUpperCase() + ' READY', E[c].col, true); G.sfx('buff');
+    const st = G.state; if (e.isPlayer && st && !(st.edgeTold || {})[c]) { (st.edgeTold = st.edgeTold || {})[c] = 1; const m = /[Aa]t five,? (.*)$/.exec(E[c].desc); if (m && G.ui.toast) G.ui.toast(E[c].name + ' full: ' + m[1]); } } };       // the first time it fills, say what it is for
   G.edge = {
     gain(e, why) { const c = clsOf(e); if (!c) return; if (why === 'cast' && (c === 'sorcerer' || c === 'warlock')) add(e, 1); if ((why === 'dodge' || why === 'parry') && c === 'rogue') add(e, 2); },
     pre(att, tgt, ab) { const c = clsOf(att); if (!c) return null; const n = att.edge || 0, full = n >= MAX, r = { mul: 1 };

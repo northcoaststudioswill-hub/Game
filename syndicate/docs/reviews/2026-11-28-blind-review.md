@@ -26,12 +26,12 @@ Fixed four at a time, top of the list first.
 - [x] 15. Controller focus: a card only goes back to your last choice if it is the same card, never to a close button; Performance mode keeps focus; and an A press in the first 0.35 s of a new card is ignored, so a stray press cannot buy anything (`main.js` refocus, `perf.js`)
 - [x] 16. Mashing A skipped creation: each page starts on its current choice (A re-picks it, it does not move on), and a pad hint says "LB / RB: step through the pages" (`main.js`, `builder.js`)
 - [x] 17. Quick taps on Attack: a press is remembered even if let go before the next frame (`main.js` tapAtk, `fight.js` playerIntent)
-- [ ] 18. "Momentum ready" never explained
-- [ ] 19. "Not prepared: Song, Rested" has no hint (`builder.js:73`)
+- [x] 18. "Momentum ready" unexplained: the first time each class's edge fills, a line says what it does ("Momentum full: the next ability or heavy blow is a Crushing Blow...") (`edge.js`)
+- [x] 19. "Not prepared" now says where: "Song (the Busker), Rested (sleep at home)" (`builder.js`)
 - [ ] 20. Gore on by default, switch buried in Settings (your call: a Blood On/Off question at New Fighter adds a screen)
-- [ ] 21. "5 limbs taken" from one opponent (`fight.js:292`)
+- [x] 21. Limbs counted twice: a shin and then the same leg count as one limb (`fight.js` sever)
 - [x] 22. The tap that ends a conversation also walked the fighter away: world taps ignored for 0.3 s (`meet.js`, `main.js` tapWorld)
-- [ ] 23. Pip says "Still alive, then" before you've fought (`guide.js:153`)
+- [x] 23. Pip before the first fight: "Not been in yet? The sand will keep. I will not, so ask quick." (`guide.js`)
 - [ ] 24. Taunting a stunned foe is very tight
 - [ ] 25. One street dice roll can swing 30 coin (`crew.js:192`)
 - [ ] 26. Text that assumes touch or mouse ("Tap to skip", "Tap the Comfort sign", no pad glyphs on Places/Menu)

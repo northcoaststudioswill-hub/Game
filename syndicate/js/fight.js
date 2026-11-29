@@ -289,7 +289,8 @@
     sc.attach(limb); const a = dir + rand(-0.6, 0.6), v = rand(3, 5.5);
     gibs.push({ m: limb, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(5.5, 8.5), rx: rand(-10, 10), rz: rand(-10, 10) });
     if (dry) spark(tgt.x, tgt.y, 30, dry, 16, 220); else { blood(tgt.x, tgt.y, 70, dir); blood(tgt.x, tgt.y, 40); } if (!dry && gore()) for (let i = 0; i < 5; i++) gfx.splat(tgt.x / S + rand(-1.2, 1.2), tgt.y / S + rand(-1.2, 1.2), rand(0.5, 1.2));
-    if (att && att.isPlayer && counted()) G.deeds.bump('sever'); if (att && att.isPlayer) addHype(15);
+    const lk = part === 'head' ? 'head' : (/^(hand|fore|arm)/.test(part) ? 'arm' : 'leg') + part.slice(-1); tgt.limbsTaken = tgt.limbsTaken || {}; const newLimb = !tgt.limbsTaken[lk]; tgt.limbsTaken[lk] = 1;
+    if (att && att.isPlayer && counted() && newLimb) G.deeds.bump('sever'); if (att && att.isPlayer) addHype(15);
     if (dry) text(tgt, 'SNAP', dry, false); else text(tgt, /^hand/.test(part) ? 'HAND OFF' : part === 'head' ? 'BEHEADED' : part === 'legR' ? 'LEGS GONE' : part === 'legL' ? 'LEG SEVERED' : /^fore/.test(part) ? 'HAND AND FOREARM' : /^shin/.test(part) ? 'OFF AT THE KNEE' : 'ARM SEVERED', '#ff3020', true);
     if (tgt.lost.legL && tgt.lost.legR && !tgt.crawl && tgt.hp > 0) { tgt.crawl = 1; interrupt(tgt); tgt.guard = 0; tgt.st.stun = { t: 0.9 }; if (att && att.isPlayer) addHype(10); if (counted() && G.deeds) G.deeds.bump('crawl'); }      // nothing left to stand on: they come at you on their belly
     hitstop = Math.max(hitstop, 0.22); slowT = 0.5; shake = Math.max(shake, 19); camVh -= 0.9; flashLight(tgt.x, tgt.y, '#ff2010', 90);
