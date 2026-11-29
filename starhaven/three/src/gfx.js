@@ -17,7 +17,7 @@
     const tones = new Uint8Array([90, 170, 255, 255]);
     G.gmap = new THREE.DataTexture(tones, 4, 1, THREE.RedFormat); G.gmap.minFilter = G.gmap.magFilter = THREE.NearestFilter; G.gmap.needsUpdate = true;
     // skin: a gentler step, so a face is never half in shadow (two tones, the shade only a little darker)
-    G.gmapSkin = new THREE.DataTexture(new Uint8Array([205, 255]), 2, 1, THREE.RedFormat); G.gmapSkin.minFilter = G.gmapSkin.magFilter = THREE.NearestFilter; G.gmapSkin.needsUpdate = true;
+    G.gmapSkin = new THREE.DataTexture(new Uint8Array([232, 255]), 2, 1, THREE.RedFormat); G.gmapSkin.minFilter = G.gmapSkin.magFilter = THREE.NearestFilter; G.gmapSkin.needsUpdate = true;
     // light: a sky above, the ground's bounce below, and one key light that casts shadows
     G.hemi = new THREE.HemisphereLight(0xc8d4ff, 0x3a3050, 1.1); G.scene.add(G.hemi);
     G.key = new THREE.DirectionalLight(0xfff0dc, 1.6); G.key.position.set(-30, 40, 20); G.key.castShadow = true;
