@@ -142,7 +142,7 @@
   // key: [name, when, what you are told while it is shut, what you are told the first time, how it works (codex), spot label]
   const UN = {
     board: { name: 'the Notice Board', when: won, need: 'your first win', shut: 'The board is for fighters. Nobody has pinned anything for you yet, because nobody knows whether you will last the night. Win a bout.', intro: 'Now that you have a win, the Guild lets you read the board. Take <b>one contract</b> at a time: a condition for your next bout, and a purse if you meet it. A lost bout voids it.', spot: /Notice/ },
-    cook: { name: 'Big Hobb’s Pot', when: won, need: 'your first win', shut: 'Big Hobb does not look up. “Fighters eat here. You have not fought anybody yet. Come back with a win and an appetite.”', intro: '“Sit. Winners eat.” A meal from the pot lasts for your <b>next bout</b> only. One meal at a time; choose it for the fight you expect.', spot: /Hobb/ },
+    cook: { name: 'Big Hobb’s Pot', when: () => true, need: 'your first win', shut: 'Big Hobb does not look up. “Fighters eat here. You have not fought anybody yet. Come back with a win and an appetite.”', intro: '“Sit. Nobody fights well hungry.” A meal from the pot lasts for your <b>next bout</b> only. One meal at a time; choose it for the fight you expect.', spot: /Hobb/ },
     tally: { name: 'the Low Lamp and your Tally', when: rk(1), need: rankName(1), shut: 'The Low Lamp is where people with followers go. You do not have any. Nobody follows Fresh Meat.', intro: 'A Scrapper is worth following. The people who owe you are your <b>Tally</b>. Give each one work here; it resolves after your next bout or two. One of them can stand as your <b>Second</b> in the pit.', spot: /Low Lamp/ },
     apoth: { name: 'the Apothecary', when: rk(1), need: rankName(1), shut: 'The apothecary covers the bottles with a cloth. “I do not sell to people the Guild has not ranked. If you die of it they blame me.”', intro: 'Tonics change your <b>next bout</b>: tougher, faster, harder-hitting, steadier. One tonic at a time, used up win or lose.', spot: /Apothecary/ },
     mark: { name: 'Marc’s table', when: rk(1), need: rankName(1), shut: 'The man at the card table looks you over and goes back to his cards. “No offence, bro. I only take money off people who have some. Come back a Scrapper.”', spot: /Marc/ },
@@ -181,13 +181,26 @@
   // the Crown does not ask a tithe of people it has never heard of
   { const s0 = ui.stair; if (s0) ui.stair = function () { const r = s0.apply(this, arguments), b = document.querySelector('#panel #ti'); if (b && G.rankOf(G.state.respect) < 4) { const rowEl = b.closest('.ab-row'); if (rowEl) { rowEl.classList.add('locked'); b.disabled = true; b.textContent = rankName(4) + ' and above'; } } return r; }; }
   // market spots: a shut door says so before any scene plays
+  // before his table opens, Marc still talks: a different few lines each visit, and always the same answer about playing
+  const MARC = 'Marc dé Fleuprau', mS = (who, text, shot) => ({ who, name: who === 'npc' ? MARC : G.state.hero.name, text, shot });
+  const MARC_CHATS = [
+    () => [mS('npc', 'Hold up. New face. Marc dé Fleuprau. The Long Odds. I run the dice, the coin and the undercard.', 'wide'), mS('you', 'Can I play?', 'you'),
+      mS('npc', 'Bro. I would love to take your money. You do not have any. Come back a Scrapper and we will play.', 'npc'), mS('npc', 'Right now I have you at eleven to one to see Thursday. Do not take it personally. I do not take anything personally. It is bad for business.', 'npc')],
+    () => [mS('npc', 'Back again! My odds on you just moved. Not far. But they moved.', 'npc'), mS('you', 'Any advice?', 'you'),
+      mS('npc', 'Free advice, which is the worst kind: eat at Big Hobb’s before a bout. A full fighter swings longer. Potions are for people who already got hit.', 'npc')],
+    () => [mS('npc', 'You see the name at the top of the Ledger? The Pale Queen. Seven years, bro. Seven.', 'npc'),
+      mS('npc', 'I have made more off her than the Crown has. Do not tell the Crown.', 'ots'), mS('npc', 'Win a few and I will start making money off you instead. That is a compliment.', 'npc')],
+    () => [mS('npc', 'Scrapper, bro. Then we talk money. Until then I am just a handsome man at a table.', 'npc')]
+  ];
+  function marcChat() { const st = G.state, i = Math.min(st.marcChat || 0, MARC_CHATS.length - 1); st.marcChat = i + 1; G.save(); G.sfx('ui');
+    G.playScene({ place: 'hub', npc: [25.6, -0.5], you: [25.6, 2.6], lines: MARC_CHATS[i](), done: () => {} }); }
   const hub0 = G.world.buildHub;
   G.world.buildHub = function () {
     const h = hub0.apply(this, arguments);
-    h.spots.forEach(sp => { const k = KEYS.find(q => UN[q].spot && UN[q].spot.test(sp.label)); if (!k) return; const go0 = sp.go, act0 = sp.act, badge0 = sp.badge;
-      sp.go = () => open(k, G.state) ? go0() : lockCard(k);
-      sp.isLocked = () => !open(k, G.state);
-      Object.defineProperty(sp, 'act', { get: () => open(k, G.state) ? act0 : 'Not open to you yet' });
+    h.spots.forEach(sp => { const k = KEYS.find(q => UN[q].spot && UN[q].spot.test(sp.label)); if (!k) return; const go0 = sp.go, act0 = sp.act, badge0 = sp.badge, talks = k === 'mark';
+      sp.go = () => open(k, G.state) ? go0() : talks ? marcChat() : lockCard(k);
+      sp.isLocked = () => !talks && !open(k, G.state);
+      Object.defineProperty(sp, 'act', { get: () => open(k, G.state) ? act0 : talks ? 'Talk' : 'Not open to you yet' });
       sp.badge = () => open(k, G.state) && (!(G.state.seen || {})[k] || !!(badge0 && badge0())); });
     return h;
   };
