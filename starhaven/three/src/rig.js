@@ -309,7 +309,7 @@
     // blush, soft, with fine hatching
     for (const sd of [-1, 1]) {
       const cx = X(sd * 0.5), cy = Y(-0.46), gr = g.createRadialGradient(cx, cy, 2, cx, cy, U(0.17));
-      gr.addColorStop(0, 'rgba(255,120,135,' + Math.min(0.85, (cute ? 0.42 : elder ? 0.32 : 0.14) + (E.blush || 0)) + ')'); gr.addColorStop(1, 'rgba(255,130,140,0)'); g.fillStyle = gr; g.fillRect(cx - U(0.2), cy - U(0.2), U(0.4), U(0.4));
+      gr.addColorStop(0, 'rgba(255,118,132,' + Math.min(0.85, (cute ? 0.5 : elder ? 0.34 : 0.18) + (E.blush || 0) + (E.joy ? 0.15 : 0)) + ')'); gr.addColorStop(1, 'rgba(255,130,140,0)'); g.fillStyle = gr; g.fillRect(cx - U(0.2), cy - U(0.2), U(0.4), U(0.4));
       if (cute || E.blush) { g.strokeStyle = 'rgba(220,90,100,0.45)'; g.lineWidth = 2; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(cx + i * 11 - 4, cy + 6); g.lineTo(cx + i * 11 + 4, cy - 6); g.stroke(); } }
     }
     if (L.freckles && L.lit) { g.save(); g.shadowColor = '#ffd860'; g.shadowBlur = 18; g.fillStyle = '#fff8c8'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 4.6, 0, 6.3); g.fill(); g.fill(); } g.restore(); }   // Lit: her freckles glow, like stars
@@ -389,6 +389,7 @@
     else if (mouth === 0 && mm === 'flat') { g.strokeStyle = cute ? '#b05058' : '#7a3a34'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(X(-0.06), my + 1); g.lineTo(X(0.06), my + 1); g.stroke(); }
     else if (mouth > 0) { g.fillStyle = '#7a2a34'; g.beginPath(); g.moveTo(X(-0.08), my); g.quadraticCurveTo(X(0), my + 10 + mouth * 8, X(0.08), my); g.quadraticCurveTo(X(0), my + 2, X(-0.08), my); g.fill(); g.fillStyle = '#e08890'; g.beginPath(); g.ellipse(X(0), my + 5 + mouth * 3, 9, 3 + mouth, 0, 0, 6.3); g.fill(); }
     else { g.strokeStyle = cute ? '#b05058' : '#7a3a34'; g.lineWidth = cute ? 3.6 : 4.5; g.beginPath(); g.moveTo(X(-0.07), my); g.quadraticCurveTo(X(0), my + (cute ? 7 : 2), X(0.07), my - 1); g.stroke(); }
+    if (cute && mouth === 0 && !E.hurt) { g.fillStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.ellipse(X(0.025), my + 4.5, 3.2, 1.4, -0.2, 0, 6.3); g.fill(); }   // a touch of gloss on the lip
     F.tex.needsUpdate = true;
   }
 
@@ -397,6 +398,17 @@
   // back toward where the style puts it (stiffer at the root, freer at the tip), held at its length from the one
   // above, pushed out of the skull, and pulled by gravity and by however she moves.
   const _mi = new THREE.Matrix4(), _v = V(), _t = V(), _s = V(), _u = V(), _c = V();
+  // hair, painted: fine strand lines down each lock, darker at the root, a glossy band of shine a third of the way down
+  let strandTex = null; const hairMats = {};
+  function hairMat(col) {
+    if (hairMats[col]) return hairMats[col];
+    if (!strandTex) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+      const v = g.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, '#b8b0c8'); v.addColorStop(0.18, '#ffffff'); v.addColorStop(1, '#f4f0f8'); g.fillStyle = v; g.fillRect(0, 0, 64, 128);
+      for (let i = 0; i < 26; i++) { const x = (i * 37) % 64; g.strokeStyle = i % 3 ? 'rgba(80,60,100,0.18)' : 'rgba(255,255,255,0.4)'; g.lineWidth = i % 3 ? 1 : 1.4; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 3, 40, x - 3, 80, x + 1, 128); g.stroke(); }
+      const sh = g.createLinearGradient(0, 30, 0, 52); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.75)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 30, 64, 22);
+      strandTex = new THREE.CanvasTexture(c); strandTex.wrapS = THREE.RepeatWrapping; strandTex.colorSpace = THREE.SRGBColorSpace; }
+    const m = new THREE.MeshToonMaterial({ color: col, map: strandTex, gradientMap: S.gfx.gmap }); S.gfx.rimify(m, 0.55); return (hairMats[col] = m);
+  }
   function Lock(J, o) {
     this.J = J; this.o = o; const n = this.n = o.n || 6, rad = o.radial || 6;
     this.rest = [];
@@ -405,8 +417,9 @@
     const geo = new THREE.BufferGeometry(), N = n * rad + 1; geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     const idx = []; for (let i = 0; i < n - 1; i++) for (let k = 0; k < rad; k++) { const a = i * rad + k, b = i * rad + (k + 1) % rad, c = a + rad, e = b + rad; idx.push(a, c, b, b, c, e); }
     const tip = n * rad; for (let k = 0; k < rad; k++) { const a = (n - 1) * rad + k, b = (n - 1) * rad + (k + 1) % rad; idx.push(a, tip, b); }
+    { const uv = new Float32Array(N * 2); for (let i = 0; i < n; i++) for (let k = 0; k < rad; k++) { uv[(i * rad + k) * 2] = k / rad; uv[(i * rad + k) * 2 + 1] = i / (n - 1); } uv[tip * 2] = 0.5; uv[tip * 2 + 1] = 1; geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     geo.setIndex(idx); this.geo = geo;
-    this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8 }); this.mesh.frustumCulled = false; J.head.add(this.mesh);
+    this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8, mat: hairMat(o.col) }); this.mesh.frustumCulled = false; J.head.add(this.mesh);
     this.reset = true;
   }
   Lock.prototype.step = function (dt, hcW, hr) {
@@ -453,7 +466,7 @@
         p.setXYZ(i, v.x * 0.94, v.y * 1.03, v.z);
       }
       geo.computeVertexNormals();
-      const capM = M(geo, hc); capM.position.y = r * 0.97; J.head.add(capM);
+      const capM = M(geo, hc, { mat: hairMat(hc) }); capM.position.y = r * 0.97; J.head.add(capM);
       const sheen = M(new THREE.TorusGeometry(r * 0.72, r * 0.08, 4, 20, Math.PI * 0.9), hl, { ink: false }); sheen.rotation.set(-0.35, 0, Math.PI * 0.05); sheen.position.set(0, r * 1.55, r * 0.02); sheen.scale.set(1, 1, 0.6); J.head.add(sheen);
       // the angel ring: a bright, broken band of light across the crown, the way anime draws shine on hair
       const ringC = S.shade(hl, 1.35);

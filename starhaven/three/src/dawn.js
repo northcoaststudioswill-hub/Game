@@ -136,6 +136,8 @@
     for (let i = 0; i < 7; i++) { const c = document.createElement('canvas'); c.width = 16; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.3, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 128);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4 + (i % 3), 40), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
       m.position.set(8 + i * 2.4, 8, DZ - 22 + i * 7.5); m.rotation.set(0, Math.PI / 2 - 0.25, -1.15); scene.add(m); Dn.rays.push(m); }
+    // light through the arcades, falling across the avenue
+    for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) { const sh = S.decor.shaft(12, 2.2, '#fff0c8', 0.26); sh.position.set(sd * 4.2, 4.2, DZ - 30 + i * 4); sh.rotation.set(0, Math.PI / 2, sd * -0.75); scene.add(sh); }
     // butterflies, pale gold and rose, wandering the lawns
     Dn.flies = [];
     for (let i = 0; i < 12; i++) { const g = new THREE.Group(), col = i % 3 ? '#ffe8a8' : '#ffb8d0'; for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); w.position.x = sd * 0.08; g.add(w); }

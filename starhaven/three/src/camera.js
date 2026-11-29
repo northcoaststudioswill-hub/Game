@@ -30,6 +30,7 @@
     if (cam.shakeAmt > 0.001) cam.shakeAmt *= Math.exp(-7 * dt); else cam.shakeAmt = 0;
     { const nl = []; for (const q of S.world.colliders) if (Math.abs(q.x - p.pos.x) < 16 && Math.abs(q.z - p.pos.z) < 16) nl.push(q); S.world.nearList = nl; }   // the camera only asks about what is near
     if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos);
+      if (!s.fn) { const k = 1 - Math.exp(-s.t * 0.12); c.position.lerp(s.look, k * 0.12); c.position.y += Math.sin(s.t * 0.6) * 0.015; }   // a held shot breathes: a slow push in, a faint drift
       { const r = S.world.resolve(c.position.x, c.position.z, 0.35); c.position.x = r[0]; c.position.z = r[1]; const gy = S.world.height(c.position.x, c.position.z) + 0.35; if (c.position.y < gy) c.position.y = gy; }   // a staged shot never sits inside anything
       c.lookAt(s.look); setFov(s.fov || 42); }
     else {

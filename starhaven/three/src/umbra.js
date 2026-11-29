@@ -172,7 +172,8 @@
       const arch = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.14, 8, 24, Math.PI), S.gfx.glow('#fff6dc')); arch.position.y = 2.4; d.add(arch);
       for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.4, 0.28), S.gfx.glow('#fff6dc')); p.position.set(sd * 1.6, 1.2, 0); d.add(p); }
       const fill = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4), new THREE.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0.85, side: THREE.DoubleSide })); fill.position.y = 2.0; d.add(fill);
-      const gl = S.gfx.glowSprite('#fff4dc', 16, 0.8); gl.position.y = 2; d.add(gl); }
+      const gl = S.gfx.glowSprite('#fff4dc', 16, 0.8); gl.position.y = 2; d.add(gl);
+      for (let k = 0; k < 6; k++) { const sh = S.decor.shaft(22, 1.4, '#fff4dc', 0.3); sh.position.set((k - 2.5) * 0.6, 2, -10); sh.rotation.set(Math.PI / 2 - 0.12, 0, (k - 2.5) * 0.06); d.add(sh); } }   // light pouring out of the door, back down the road
     // the dark: a wall of black, with eyes
     const dk = new THREE.Group(); scene.add(dk); U.dark = { g: dk, z: UZ + 80, speed: 4.6, eyes: [], on: false };
     for (let i = 0; i < 26; i++) { const s = S.gfx.glowSprite('#000000', 8 + (i % 5) * 3, 0.95); s.material.blending = THREE.NormalBlending; s.material.color.set('#05020c'); s.position.set((S.rnd(i * 3) - 0.5) * 12, (S.rnd(i * 7) - 0.3) * 10, -S.rnd(i * 5) * 6); dk.add(s); }

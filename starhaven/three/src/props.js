@@ -64,21 +64,22 @@
   // ---- pines, many at once: a trunk, three tiers of boughs, and snow on each tier
   P.pines = function (list) {
     const g = new THREE.Group(), n = list.length;
-    const parts = [
-      [new THREE.CylinderGeometry(0.16, 0.24, 1.6, 6), '#7a5440', (t, h) => [0, 0.8 * h, 0, h * 0.9]],
-    ];
-    for (let i = 0; i < 3; i++) {
-      const rr = 1.5 - i * 0.38, hh = 1.9 - i * 0.3, y = 1.4 + i * 1.15;
-      parts.push([new THREE.ConeGeometry(rr, hh, 8), i % 2 ? '#4a9a90' : '#3a8682', (t, h) => [0, y * h, 0, h]]);
-      parts.push([new THREE.ConeGeometry(rr * 0.82, hh * 0.42, 8), '#eef2fc', (t, h) => [0, (y + hh * 0.34) * h, 0, h]]);
+    // fuller pines: four tiers of soft boughs, each with a drooping skirt under it and snow along its top
+    const parts = [[new THREE.CylinderGeometry(0.16, 0.24, 1.6, 6), '#7a5440', (t, h) => [0, 0.8 * h, 0, h * 0.9], { ink: true }]];
+    const skirt = (rr, hh) => { const gg = new THREE.ConeGeometry(rr, hh, 12, 1, true); const pp = gg.attributes.position; for (let k = 0; k < pp.count; k++) { const yy = pp.getY(k); if (yy < 0) { const a = Math.atan2(pp.getZ(k), pp.getX(k)); pp.setY(k, yy - Math.abs(Math.sin(a * 6)) * hh * 0.16); } } gg.computeVertexNormals(); return gg; };   /* a scalloped hem */
+    for (let i = 0; i < 4; i++) {
+      const rr = 1.55 - i * 0.3, hh = 1.6 - i * 0.2, y = 1.3 + i * 0.95;
+      parts.push([skirt(rr * 1.05, hh), i % 2 ? '#4a9a90' : '#3a8682', (t, h) => [0, y * h, 0, h], { ink: true, tint: true, side: true }]);
+      parts.push([new THREE.ConeGeometry(rr * 0.72, hh * 0.8, 10), i % 2 ? '#3a8682' : '#4a9a90', (t, h) => [0, (y + hh * 0.18) * h, 0, h], { tint: true }]);
+      parts.push([new THREE.ConeGeometry(rr * 0.8, hh * 0.38, 10), '#eef2fc', (t, h) => [0, (y + hh * 0.36) * h, 0, h], {}]);
     }
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    parts.forEach(([geo, col, place], pi) => {
-      const im = new THREE.InstancedMesh(geo, S.gfx.mat(col), n); im.castShadow = true; im.receiveShadow = pi > 0;
+    parts.forEach(([geo, col, place, f], pi) => {
+      const im = new THREE.InstancedMesh(geo, S.gfx.mat(col, f.side ? { side: THREE.DoubleSide } : {}), n); im.castShadow = true; im.receiveShadow = pi > 0;
       const tint = new THREE.Color(), TINTS = ['#ffffff', '#d8f0ff', '#e8ffe0', '#c8dcf0', '#f0f8ff'];
-      list.forEach((t, i) => { const [x, y, z, h] = place(t, t.h); q.setFromAxisAngle(up, t.rot || 0); sc.set(h * (t.w || 1), h, h * (t.w || 1)); pos.set(t.x + x, t.y + y, t.z + z); mtx.compose(pos, q, sc); im.setMatrixAt(i, mtx);
-        if (pi % 2 === 1) { tint.set(TINTS[Math.floor(S.rnd(t.x * 3.7 + t.z) * TINTS.length)]); im.setColorAt(i, tint); } });   // each pine a slightly different green
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (pi % 2 === 1 || pi === 0) S.gfx.inkMany(im, 1.1); g.add(im);
+      list.forEach((t, i) => { const [x, y, z, h] = place(t, t.h); q.setFromAxisAngle(up, (t.rot || 0) + pi * 0.4); sc.set(h * (t.w || 1), h, h * (t.w || 1)); pos.set(t.x + x, t.y + y, t.z + z); mtx.compose(pos, q, sc); im.setMatrixAt(i, mtx);
+        if (f.tint) { tint.set(TINTS[Math.floor(S.rnd(t.x * 3.7 + t.z) * TINTS.length)]); im.setColorAt(i, tint); } });   /* each pine a slightly different green */
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (f.ink) S.gfx.inkMany(im, 1.1); g.add(im);
     });
     return g;
   };
@@ -205,8 +206,8 @@
     const g = new THREE.Group(), c = pal || ['#f8b8c8', '#ffdce4', '#fff0f0'];
     const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.3, h * 0.35, 0.1), new THREE.Vector3(-0.2, h * 0.65, -0.1), new THREE.Vector3(0.1, h * 0.85, 0)];
     g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, h * 0.06, 7), '#5a3a3a'));
-    for (let i = 0; i < 9; i++) {
-      const a = S.rnd(seed + i) * 6.3, d = 0.4 + S.rnd(seed * 2 + i) * h * 0.32, r = h * (0.18 + S.rnd(seed + i * 3) * 0.12);
+    for (let i = 0; i < 15; i++) {   /* a denser canopy: more clouds of blossom, small ones tucked among the large */
+      const a = S.rnd(seed + i) * 6.3, d = 0.3 + S.rnd(seed * 2 + i) * h * 0.34, r = h * (i < 9 ? 0.18 + S.rnd(seed + i * 3) * 0.12 : 0.1 + S.rnd(seed + i * 3) * 0.06);
       const b = M(new THREE.IcosahedronGeometry(r, 1), c[i % 3], { flat: true }); b.position.set(Math.cos(a) * d, h * (0.78 + S.rnd(seed + i * 5) * 0.25), Math.sin(a) * d); g.add(b);
     }
     return g;

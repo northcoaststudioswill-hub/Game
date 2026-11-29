@@ -16,11 +16,16 @@
   }
   // a ring of mountain silhouettes: a jagged band, one mesh per layer
   function range(cx, cz, r, h, seed, n) {
-    const pos = [], idx = []; const segs = n || 120;
+    const pos = [], idx = [], cap = [], cidx = []; const segs = n || 120;
     for (let i = 0; i <= segs; i++) { const a = i / segs * Math.PI * 2, j = S.noise2(i * 0.18 + seed, seed) * 0.8 + S.noise2(i * 0.6 + seed * 3, 1) * 0.35, top = h * (0.45 + j);
-      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; pos.push(x, -30, z, x, top, z); if (i < segs) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, x2 = cx + Math.cos(a) * (r - 0.5), z2 = cz + Math.sin(a) * (r - 0.5); pos.push(x, -30, z, x, top, z);
+      const capH = Math.max(0, top - h * 0.62) * 0.9 + 0.5;   // snow lying on the higher peaks, ragged at its lower edge
+      cap.push(x2, top - capH * (0.7 + S.noise2(i * 0.9, seed + 5) * 0.6), z2, x2, top + 0.1, z2);
+      if (i < segs) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); cidx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#8a88b8', fog: false, side: THREE.DoubleSide })); m.renderOrder = -5; m.frustumCulled = false; return m;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#8a88b8', fog: false, side: THREE.DoubleSide })); m.renderOrder = -5; m.frustumCulled = false;
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cap, 3)); cg.setIndex(cidx);
+    const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: '#e8eaff', fog: false, side: THREE.DoubleSide })); cm.renderOrder = -4; cm.frustumCulled = false; m.add(cm); m.userData.cap = cm; return m;
   }
   function aurora(cx, cz, r, y) {
     const geo = new THREE.CylinderGeometry(r, r, 26, 64, 1, true, -0.9, 1.8);
@@ -54,7 +59,7 @@
     for (const s of K.sets) {
       const here = s.opts.region === 'star' ? W.inStar(cam.x) : (!W.inStar(cam.x) && !W.inDawn(cam.z) && !W.inUmbra(cam.z)); s.g.visible = here; if (!here) continue;
       // each layer of mountains a little more sky-coloured than the one before it
-      for (const L of s.layers) { _d.copy(top).lerp(mid, 0.4).multiplyScalar(0.55); _c.copy(_d).lerp(low, 0.25 + L.i * 0.2); L.m.material.color.copy(_c); }
+      for (const L of s.layers) { _d.copy(top).lerp(mid, 0.4).multiplyScalar(0.55); _c.copy(_d).lerp(low, 0.25 + L.i * 0.2); L.m.material.color.copy(_c); if (L.m.userData.cap) L.m.userData.cap.material.color.copy(_c).lerp(_d.set('#ffffff'), 0.55 - stars * 0.25); }
       for (const c of s.clouds) { c.a += dt * c.sp0; c.sp.position.x = s.cx + Math.cos(c.a) * c.r; c.sp.position.z = s.cz + Math.sin(c.a) * c.r; c.sp.material.color.copy(_c.set(1, 1, 1).lerp(low, 0.35).lerp(top, stars * 0.5)); c.sp.material.opacity = 0.9 - stars * 0.45; }
       if (s.moon) { s.moon.lookAt(cam); const k = S.clamp((stars - 0.4) * 2.5, 0, 1); s.moon.visible = k > 0.01; s.moon.children.forEach(c => { if (c.material) c.material.opacity = (c.isSprite ? 0.6 : 1) * k; }); }
       if (s.au) { s.au.material.uniforms.t.value = t; const want = s.opts.region === 'star' ? 1 : S.clamp((stars - 0.3) * 2, 0, 1); s.au.material.uniforms.k.value = S.damp(s.au.material.uniforms.k.value, want, 1.5, dt); s.au.visible = s.au.material.uniforms.k.value > 0.01; }

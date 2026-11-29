@@ -115,6 +115,15 @@
       for (const sd of [-1, 1]) { const w = M(new THREE.TorusGeometry(0.4, 0.06, 6, 14), '#2a2838'); w.position.set(sd * 0.75, 0.4, 0.4); w.rotation.y = Math.PI / 2; g.add(w); }
       for (let i = 0; i < 3; i++) { const sack = M(new THREE.SphereGeometry(0.28, 8, 6), '#a8988a'); sack.scale.y = 0.75; sack.position.set(-0.3 + i * 0.3, 0.95, -0.4 + (i % 2) * 0.5); g.add(sack); }
       S.world.circle(x, z, 1.3, 1.5); }
+    // a street sign at the foot of the road, and pots by the doors, with nothing in them yet but stems
+    { const g = new THREE.Group(); g.position.set(SX + 4.2, H(SX + 4.2, -38), -38); scene.add(g);
+      const post = M(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 6), '#2a2838'); post.position.y = 1.3; g.add(post);
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#2e2a52'; x.fillRect(0, 0, 256, 64); x.strokeStyle = '#c8c4dc'; x.lineWidth = 4; x.strokeRect(4, 4, 248, 56);
+      x.fillStyle = '#e8e4f4'; x.font = 'bold 26px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('THE LAMP ROAD', 128, 34);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; for (const sd of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.36), new THREE.MeshBasicMaterial({ map: t })); p.position.set(0, 2.3, sd * 0.02); if (sd < 0) p.rotation.y = Math.PI; g.add(p); }
+      S.world.circle(SX + 4.2, -38, 0.15, 2.6);
+      const pots = []; for (const h of St.houses) { const fx = h.sd > 0 ? -1 : 1, front = h.x + fx * 3.3; pots.push({ x: front + fx * 0.3, y: h.y + 0.25, z: h.z + 1.1 }, { x: front + fx * 0.3, y: h.y + 0.25, z: h.z - 1.1 }); }
+      S.decor.inst(new THREE.CylinderGeometry(0.22, 0.17, 0.5, 10), '#6a5a7a', pots); }
     // the moon: huge and pale over the palace, with a ring of cold light
     { const m = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#e8e8ff', fog: false })); m.position.set(SX - 30, 70, 160); m.lookAt(SX, 10, 0); scene.add(m);
       const mh = S.gfx.glowSprite('#b8c0ff', 60, 0.5); mh.position.copy(m.position); scene.add(mh);

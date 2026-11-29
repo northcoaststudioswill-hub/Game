@@ -26,6 +26,15 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: poolTex, color: col, transparent: true, opacity: op == null ? 0.5 : op, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 2; return m;
   };
+  // a shaft of light: a long soft additive plane, brighter in the middle, fading at both ends
+  let shaftTex = null;
+  D.shaft = function (len, w, col, op) {
+    if (!shaftTex) { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d'); const v = g.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(0.25, 'rgba(255,255,255,0.8)'); v.addColorStop(0.75, 'rgba(255,255,255,0.5)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 32, 128);
+      g.globalCompositeOperation = 'destination-in'; const hgrad = g.createLinearGradient(0, 0, 32, 0); hgrad.addColorStop(0, 'rgba(0,0,0,0)'); hgrad.addColorStop(0.5, 'rgba(0,0,0,1)'); hgrad.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hgrad; g.fillRect(0, 0, 32, 128); shaftTex = new THREE.CanvasTexture(c); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), new THREE.MeshBasicMaterial({ map: shaftTex, color: col, transparent: true, opacity: op == null ? 0.35 : op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    m.renderOrder = 3; return m;
+  };
+  D.shafts = [];
   D.build = function () {
     const W = S.world, H = W.height, scene = S.gfx.scene, put = W.put;
     const rnd = S.rnd;
@@ -120,6 +129,15 @@
       for (const sx of [-0.7, 0.7]) { const l = M(new THREE.BoxGeometry(0.1, 0.48, 0.4), '#6a4a30', { ink: false }); l.position.set(sx, 0.24, 0); g.add(l); }
       const sn = M(new THREE.BoxGeometry(1.7, 0.06, 0.4), '#f4f6ff', { ink: false }); sn.position.y = 0.56; g.add(sn); W.box(x, z, 0.9, 0.25, -r, 0.6); }
 
+    // by every lit door: a pot of winter heather, and at some, a sack of flour or a pair of boots left out
+    { const pots = [], heather = [], sacks = [];
+      for (const h of W.homes) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(h.quaternion), r = new THREE.Vector3(1, 0, 0).applyQuaternion(h.quaternion), d = h.userData.d, w = h.userData.w;
+        for (const sd of [-1, 1]) { const p = h.position.clone().addScaledVector(f, d / 2 + 0.45).addScaledVector(r, -w * 0.18 + sd * 0.85); p.y = H(p.x, p.z); pots.push({ x: p.x, y: p.y + 0.2, z: p.z });
+          for (let k = 0; k < 5; k++) heather.push({ x: p.x + (rnd(k + p.x) - 0.5) * 0.25, y: p.y + 0.45 + rnd(k * 3 + p.z) * 0.1, z: p.z + (rnd(k * 7 + p.x) - 0.5) * 0.25, s: 0.9 + rnd(k) * 0.5, c: k % 2 ? '#c87ac8' : '#e8a0d8' }); }
+        if (rnd(h.position.x) < 0.6) { const p = h.position.clone().addScaledVector(f, d / 2 + 0.6).addScaledVector(r, w * 0.35); sacks.push({ x: p.x, y: H(p.x, p.z) + 0.28, z: p.z, ry: rnd(p.z) * 3, sy: 0.85 }); } }
+      inst(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 10), '#b8664a', pots);
+      inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', heather, { ink: false, cast: false });
+      inst(new THREE.SphereGeometry(0.3, 10, 8), '#d8c8a8', sacks); }
     // ================================================================ the East Road
     // a signpost where the road leaves the village, its arms painted with where they go
     { const g = new THREE.Group(), x = 26, z = W.roadZ(26) + 3.2; put(g, x, z, 0);
@@ -180,6 +198,12 @@
       for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.4, x = 114 + Math.cos(a) * 13, z = Math.sin(a) * 13; if (Math.abs(z - W.roadZ(x)) < 5) continue; cluster(x, z, i + 20); }
       inst(new THREE.OctahedronGeometry(0.22, 0), '#cfe8ff', cr, { emissive: '#6a9ae8', ei: 0.55, flat: true, inkW: 0.6, cast: false });
       cr.filter((c, i) => i % 4 === 0).forEach(c => { const g = S.gfx.glowSprite('#a8d0ff', 2.2, 0.35); g.position.set(c.x, c.y + 0.3, c.z); scene.add(g); }); }
+    // god rays: shafts of light slanting down through gaps in the pines, and out of the lit windows of the village
+    for (let i = 0; i < 18; i++) { const x = S.lerp(46, 140, rnd(i * 4.4 + 70)), z = S.lerp(-34, 34, rnd(i * 2.6 + 70)); if (!inWood(x, z)) continue;
+      const sh = D.shaft(18, 1.6 + rnd(i) * 1.6, '#fff4dc', 0.22); sh.position.set(x, H(x, z) + 7, z); sh.rotation.set(0, rnd(i * 3) * 6.28, 0.45); scene.add(sh); D.shafts.push({ m: sh, base: 0.22, ph: i, below: true });
+      const sh2 = sh.clone(); sh2.rotation.y += Math.PI / 2; scene.add(sh2); D.shafts.push({ m: sh2, base: 0.22, ph: i + 0.5, below: true }); }
+    for (const h of W.homes) { if (!h.userData.glow) continue; const w = new THREE.Vector3(); h.userData.win.getWorldPosition(w); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(h.quaternion);
+      const sh = D.shaft(4.2, 1.1, '#ffc880', 0.28); sh.position.copy(w).addScaledVector(f, 1.6).add(new THREE.Vector3(0, -0.9, 0)); sh.lookAt(sh.position.clone().add(new THREE.Vector3(-f.z, 0, f.x))); sh.rotateZ(1.0); scene.add(sh); D.shafts.push({ m: sh, base: 0.28, ph: h.position.x, below: true }); }
     // low mist lying in the hollows of the wood
     for (let i = 0; i < 16; i++) { const x = S.lerp(48, 140, rnd(i * 3.7 + 50)), z = S.lerp(-36, 36, rnd(i * 6.1 + 50)); const m = S.gfx.glowSprite('#e8eaff', 14 + rnd(i) * 8, 0.18); m.material.blending = THREE.NormalBlending; m.position.set(x, H(x, z) + 0.9, z); m.scale.y *= 0.35; scene.add(m); mist.push(m); }
 
@@ -258,6 +282,7 @@
     wrapAround(motes, c, dt, false); if (motes.visible) { const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = S.world.height(a[i - 1], a[i + 1]); if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
     glitter.visible = !S.world.inDawn(c.z) && !S.world.inUmbra(c.z) && !S.world.inStar(c.x);
     gT -= dt; if (gT <= 0) { gT = 0.25; wrapAround(glitter, c, 0, true); }   // the glitter lies on the snow; re-laid round the camera four times a second
+    for (const s of D.shafts) { s.m.visible = s.below ? (!S.world.inDawn(c.z) && !S.world.inUmbra(c.z) && !S.world.inStar(c.x)) : true; s.m.material.opacity = s.base * (0.75 + Math.sin(t * 0.4 + s.ph) * 0.25) * (S.gfx.skyMat.uniforms.stars.value > 0.6 ? 0.3 : 1); }   // they breathe, and dim at night
     for (const m of mist) m.material.opacity = 0.14 + Math.sin(t * 0.2 + m.position.x) * 0.05;
   };
 })(window.SH);
