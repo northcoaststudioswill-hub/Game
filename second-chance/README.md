@@ -529,6 +529,9 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 
 ## Releasing
 
+The trailer page (the story, three stills a night, a play button) is built from `trailer/` by
+`trailer/build.py`; see RELEASE.md.
+
 Every pushed version also goes to the game's own Claude link and to the North Coast Arcade. The steps are in
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.

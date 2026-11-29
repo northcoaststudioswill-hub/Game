@@ -1,0 +1,223 @@
+<title>Second Chance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,800;1,6..96,500&family=Archivo:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a film's opening titles. One wet street behind the name, then the five nights as reels,
+   each a line of story and three stills, one large and two small. Deliberately one dark look: film noir. */
+:root {
+  --ink: #0b0c0f;        /* the night */
+  --ink-2: #14161b;      /* a lit wall */
+  --rule: #2a2d34;       /* wet kerb */
+  --paper: #e9e6df;      /* lamp light on paper */
+  --dim: #9a9890;        /* rain-greyed text */
+  --scarf: #e2552c;      /* the one colour Dez keeps */
+  --scarf-ink: #160804;
+  --f-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --f-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --s-xs: .75rem; --s-sm: .875rem; --s-md: 1.0625rem; --s-lg: 1.375rem; --s-xl: clamp(1.9rem, 5vw, 3rem);
+  --s-hero: clamp(3.2rem, 13vw, 8.5rem);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--ink); color: var(--paper); font-family: var(--f-body); font-size: var(--s-md); line-height: 1.6; }
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* the opening */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--rule); }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% 40%; filter: grayscale(.35) contrast(1.05); opacity: .55; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 30%, transparent) 0%, color-mix(in srgb, var(--ink) 55%, transparent) 55%, var(--ink) 100%); }
+.hero .wrap { position: relative; z-index: 1; padding-block: clamp(4rem, 12vw, 8rem) clamp(2.5rem, 6vw, 4rem); display: grid; gap: 1.25rem; }
+.stamp { font-family: var(--f-mono); font-size: var(--s-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.stamp b { color: var(--scarf); font-weight: 500; }
+h1 { font-family: var(--f-display); font-weight: 800; font-size: var(--s-hero); line-height: .88; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+h1 em { font-weight: 500; font-style: italic; display: block; }
+.lede { max-width: 34rem; font-size: var(--s-lg); line-height: 1.45; margin: 0; text-wrap: pretty; }
+.lede span { color: var(--dim); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .5rem; }
+.play { display: inline-flex; align-items: center; gap: .7rem; background: var(--scarf); color: var(--scarf-ink); text-decoration: none; font-family: var(--f-mono); font-weight: 500; font-size: var(--s-sm); letter-spacing: .16em; text-transform: uppercase; padding: .95rem 1.4rem; border: 0; transition: transform .15s ease, background .15s ease; }
+.play::before { content: ""; width: 0; height: 0; border-left: .62em solid currentColor; border-top: .4em solid transparent; border-bottom: .4em solid transparent; }
+.play:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--scarf) 85%, var(--paper)); }
+.play:focus-visible, .still:focus-visible, .close:focus-visible, .alt:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.alt { font-family: var(--f-mono); font-size: var(--s-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); text-underline-offset: .3em; }
+.alt:hover { color: var(--paper); }
+
+/* the premise */
+.premise { padding-block: clamp(2.5rem, 6vw, 4rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 3rem; border-bottom: 1px solid var(--rule); }
+.premise h2 { font-family: var(--f-mono); font-weight: 400; font-size: var(--s-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: .4rem 0 0; }
+.premise p { margin: 0 0 1em; max-width: 62ch; }
+.premise p:last-child { margin-bottom: 0; }
+.premise strong { font-weight: 600; }
+
+/* the nights */
+.night { padding-block: clamp(2.25rem, 5vw, 3.5rem); border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3rem; align-items: start; }
+.night header { display: grid; gap: .6rem; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 1.5rem); }
+.night .when { font-family: var(--f-mono); font-size: var(--s-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--scarf); }
+.night h3 { font-family: var(--f-display); font-weight: 500; font-style: italic; font-size: var(--s-xl); line-height: 1; margin: 0; }
+.night .where { font-family: var(--f-mono); font-size: var(--s-xs); color: var(--dim); letter-spacing: .06em; }
+.night p { margin: .25rem 0 0; color: color-mix(in srgb, var(--paper) 88%, var(--dim)); text-wrap: pretty; }
+.reel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.reel figure { margin: 0; min-width: 0; }
+.reel figure:first-child { grid-column: 1 / -1; }
+.still { display: block; width: 100%; padding: 0; border: 0; background: var(--ink-2); cursor: zoom-in; aspect-ratio: 2 / 1; overflow: hidden; }
+.still img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease, filter .4s ease; filter: grayscale(.15); }
+.still:hover img { transform: scale(1.025); filter: none; }
+figcaption { font-family: var(--f-mono); font-size: var(--s-xs); color: var(--dim); padding-top: .45rem; letter-spacing: .03em; }
+
+/* the end card */
+.end { padding-block: clamp(3rem, 8vw, 5rem); display: grid; gap: 1.25rem; justify-items: start; }
+.end h2 { font-family: var(--f-display); font-weight: 500; font-style: italic; font-size: var(--s-xl); line-height: 1.05; margin: 0; max-width: 18ch; text-wrap: balance; }
+.facts { display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; margin: 0; padding: 0; list-style: none; font-family: var(--f-mono); font-size: var(--s-xs); color: var(--dim); letter-spacing: .04em; }
+.facts li::before { content: "— "; color: var(--rule); }
+footer { border-top: 1px solid var(--rule); padding-block: 1.25rem; font-family: var(--f-mono); font-size: var(--s-xs); color: var(--dim); }
+
+/* the projector */
+dialog { padding: 0; border: 0; background: transparent; max-width: min(1280px, 96vw); width: 100%; color: var(--paper); }
+dialog::backdrop { background: color-mix(in srgb, var(--ink) 92%, transparent); }
+dialog img { display: block; width: 100%; height: auto; }
+dialog .bar { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: .6rem; font-family: var(--f-mono); font-size: var(--s-xs); }
+.close { background: none; border: 1px solid var(--rule); color: var(--paper); font: inherit; letter-spacing: .12em; text-transform: uppercase; padding: .4rem .75rem; cursor: pointer; }
+
+@media (max-width: 720px) {
+  .premise, .night { grid-template-columns: minmax(0, 1fr); }
+  .night header { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play, .still img { transition: none; }
+  .still:hover img { transform: none; }
+}
+</style>
+
+<section class="hero">
+  <img src="shots/hero-ferry-street.jpg" alt="">
+  <div class="wrap">
+    <div class="stamp">Halloran Alley · <b>11:47 PM</b></div>
+    <h1>Second <em>Chance</em></h1>
+    <p class="lede">A courier shot dead in the rain gets until dawn to find out who is stealing souls in this city. <span>Then he gets another night. Then another.</span></p>
+    <div class="actions">
+      <a class="play" href="{{PLAY_URL}}" target="_blank" rel="noopener">Play now</a>
+      <a class="alt" href="#nights">See the five nights</a>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <section class="premise">
+    <h2>The story so far</h2>
+    <div>
+      <p>You are <strong>Dez Calloway</strong>. At 11:47 PM someone shoots you in Halloran Alley. At 11:48 a man with a ledger offers you your life back, on terms.</p>
+      <p>A third-person action game shot like a film noir: a wet city close to black and white, lamp pools, hard shadow, and only a few colours kept. A scarf. A red coat. A neon sign. The nights run straight on from one to the next, and Dez carries everything he has learned and bought.</p>
+    </div>
+  </section>
+
+  <div id="nights">
+    <article class="night">
+      <header>
+        <div class="when">Friday · chapters 1–4</div>
+        <h3>The night he died</h3>
+        <div class="where">Ferry Street, the wharf, the Meridian roof</div>
+        <p>Follow the blood out of the alley. The night people on Ferry Street gossip about the dead courier while he walks past them, Brother Cask's collectors work the corners, and Deacon Voss is waiting at the top.</p>
+      </header>
+      <div class="reel">
+        <figure><button class="still" type="button"><img src="shots/60-ferry-street.jpg" alt="Dez on Ferry Street at night, a neon sign and a burning bin behind him" loading="lazy"></button><figcaption>Ferry Street</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/89-brother-cask.jpg" alt="Brother Cask and his collectors by a white car under a road-closed sign" loading="lazy"></button><figcaption>Brother Cask and his collectors</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/66-voss.jpg" alt="Deacon Voss in the cold store, a red light behind the crates" loading="lazy"></button><figcaption>Deacon Voss</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="night">
+      <header>
+        <div class="when">Saturday · chapters 5–6</div>
+        <h3>The deal at dawn</h3>
+        <div class="where">Canal Street, the market, the Long Night Chapel</div>
+        <p>Dawn doesn't end it. Mr. Tally has a parcel for the chapel and wagers at every mark. Under the arches a pickpocket knows who is watching Dez, and below the vestry there is a crypt.</p>
+      </header>
+      <div class="reel">
+        <figure><button class="still" type="button"><img src="shots/72-arches.jpg" alt="The market under the arches on Canal Street, stalls lit from inside" loading="lazy"></button><figcaption>The market under the arches</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/73-vestry.jpg" alt="The barred vestry of the Long Night Chapel" loading="lazy"></button><figcaption>The vestry</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/86-overheard-canal.jpg" alt="Townsfolk talking on Canal Street as Dez passes" loading="lazy"></button><figcaption>Overheard on Canal Street</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="night">
+      <header>
+        <div class="when">Sunday · chapters 7–9</div>
+        <h3>Mist on the water</h3>
+        <div class="where">The Owl Diner, Lock 4, the bank</div>
+        <p>The rain stops and a wind comes up. Three jobs in any order, a loading at the lock gate, and the Almoner running with the book. What Dez did on Saturday changes who helps him.</p>
+      </header>
+      <div class="reel">
+        <figure><button class="still" type="button"><img src="shots/78-owl-diner.jpg" alt="The Owl Diner, a chequered floor and a long counter under strip lights" loading="lazy"></button><figcaption>The Owl Diner</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/79-the-loading.jpg" alt="Men loading at Lock 4 while the Almoner runs" loading="lazy"></button><figcaption>The loading at Lock 4</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/80-lock-gate.jpg" alt="Dez on the walkway over the lock gate" loading="lazy"></button><figcaption>The lock gate</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="night">
+      <header>
+        <div class="when">Monday · chapters 10–12</div>
+        <h3>The account comes due</h3>
+        <div class="where">Nell's stall, the Rise, the house at the top</div>
+        <p>Men in grey come to collect at dusk. One drops a card for an address on a hill the city doesn't have. At midnight a stair goes up out of the wall, and at the top Mrs. Holloway, who holds the pen, offers Dez terms.</p>
+      </header>
+      <div class="reel">
+        <figure><button class="still" type="button"><img src="shots/97-the-stair-at-midnight.jpg" alt="Midnight on Canal Street, a stair rising out of the west wall" loading="lazy"></button><figcaption>The stair at midnight</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/96-the-grey-men.jpg" alt="Dez fighting the men in grey by Nell's stall" loading="lazy"></button><figcaption>The grey men</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/102-mrs-holloway.jpg" alt="Mrs. Holloway in her study, a lamp on the table between her and Dez" loading="lazy"></button><figcaption>Mrs. Holloway</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="night">
+      <header>
+        <div class="when">Tuesday · chapter 13</div>
+        <h3>On the house</h3>
+        <div class="where">The Lethe, Ferry Street</div>
+        <p>The first name is Otis Greer, who has poured the newly dead thirty years of free drinks. At closing time her men come to the door. Stand aside, or stand in it.</p>
+      </header>
+      <div class="reel">
+        <figure><button class="still" type="button"><img src="shots/105-tuesday-the-lethe.jpg" alt="The Lethe's sign glowing over a wet Ferry Street" loading="lazy"></button><figcaption>The Lethe</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/106-otis-and-the-dead-man.jpg" alt="Otis behind the bar, a dead man at the far end" loading="lazy"></button><figcaption>Otis, and the man at the end of the bar</figcaption></figure>
+        <figure><button class="still" type="button"><img src="shots/107-closing-time.jpg" alt="Grey figures at the Lethe's door at closing time" loading="lazy"></button><figcaption>Closing time</figcaption></figure>
+      </div>
+    </article>
+  </div>
+
+  <section class="end">
+    <h2>Five nights so far. More are coming.</h2>
+    <a class="play" href="{{PLAY_URL}}" target="_blank" rel="noopener">Play Second Chance</a>
+    <ul class="facts">
+      <li>Plays in the browser</li>
+      <li>Phone in landscape, or desktop</li>
+      <li>Touch, keyboard or controller</li>
+      <li>Saves on your device</li>
+    </ul>
+  </section>
+</main>
+
+<footer><div class="wrap">Second Chance · a North Coast Studios game · <a class="alt" href="{{ARCADE_URL}}" target="_blank" rel="noopener">More in the North Coast Arcade</a></div></footer>
+
+<dialog id="projector" aria-label="Still">
+  <img alt="">
+  <div class="bar"><span id="cap"></span><button class="close" type="button" id="close">Close</button></div>
+</dialog>
+
+<script>
+(function () {
+  var dlg = document.getElementById('projector');
+  var big = dlg.querySelector('img');
+  var cap = document.getElementById('cap');
+  document.querySelectorAll('.still').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var img = b.querySelector('img');
+      big.src = img.src; big.alt = img.alt;
+      cap.textContent = b.parentNode.querySelector('figcaption').textContent;
+      if (dlg.showModal) dlg.showModal();
+    });
+  });
+  document.getElementById('close').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

@@ -53,6 +53,17 @@ There is a second arcade link on another account. It cannot be published from a 
 **update games** button pulls Second Chance from this branch, so pushing here is what makes the new version
 available to it.
 
+## The trailer page
+
+The game also has a trailer page: the story in a few lines, three stills from each night, and a play button. Its
+source is `trailer/page.html`, with `{{PLAY_URL}}` and `{{ARCADE_URL}}` in place of the links, because this
+repository is public. When the nights or their stills change, rebuild and republish it to its own link:
+
+    python3 second-chance/trailer/build.py --play <game link> --arcade <arcade link> --out <scratch>/trailer
+
+then publish `<scratch>/trailer/second-chance-trailer.html` with `root: <scratch>/trailer` and every
+`shots/*.jpg` in `files`. The stills are read from `playtest/`; change the list in `page.html`.
+
 ## 4. Say what happened
 
 Tell the owner the version, that the three places hold the same build (the script prints its hash), and anything
