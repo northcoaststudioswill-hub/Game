@@ -93,7 +93,8 @@ details.fine>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:6px
 .xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .xcard{display:grid;gap:4px;text-align:left;padding:16px;border-radius:12px}.xcard b{font-family:var(--disp)}.xcard small{color:var(--dim)}
 .tnext{display:grid;gap:4px;background:var(--room);border:2px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.tnext small{color:var(--teal);font-family:var(--disp);letter-spacing:.1em;font-size:.7rem}.tnext b{font-size:1.1rem}#btnTap{width:100%;font-size:1.4rem;padding:1em}#introLyric{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:12;font-weight:800;font-size:clamp(.8rem,2.3vw,1.35rem);color:#fff;background:rgba(20,14,30,.82);border:2px solid var(--gold);border-radius:999px;padding:.35em 1em;max-width:92%;width:max-content;text-align:center;text-wrap:balance;box-shadow:0 4px 0 rgba(0,0,0,.35)}#introLyric.pop{animation:lyr2 .3s cubic-bezier(.2,1.6,.4,1) both}@keyframes lyr2{from{transform:translateX(-50%) scale(.8);opacity:0}to{transform:translateX(-50%);opacity:1}}
-#introName{position:absolute;left:4%;bottom:19%;z-index:12;display:grid;gap:2px;padding:.4em .9em .45em .8em;background:rgba(14,9,22,.88);border-left:6px solid var(--nc,#ffc83d);border-radius:4px 10px 10px 4px;color:#fff;max-width:60%}#introName b{font-family:var(--disp);font-size:clamp(1rem,3.2vw,2rem);line-height:1;color:var(--nc,#ffc83d)}#introName small{font-size:clamp(.6rem,1.4vw,.85rem);letter-spacing:.08em;color:#e8e0f0}#introName.in{animation:ncIn .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes ncIn{from{transform:translateX(-120%)}to{transform:none}}
+#introName{position:absolute;right:4%;bottom:14%;z-index:12;display:grid;gap:2px;text-align:right;padding:.4em .8em .45em .9em;background:rgba(14,9,22,.88);border-right:6px solid var(--nc,#ffc83d);border-radius:10px 4px 4px 10px;color:#fff;max-width:60%}#introName b{font-family:var(--disp);font-size:clamp(1rem,3.2vw,2rem);line-height:1;color:var(--nc,#ffc83d)}#introName small{font-size:clamp(.6rem,1.4vw,.85rem);letter-spacing:.08em;color:#e8e0f0}#introName.in{animation:ncIn .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes ncIn{from{transform:translateX(120%)}to{transform:none}}
+#mtvTag{position:absolute;left:5%;bottom:10%;z-index:12;display:grid;gap:1px;color:#fff;font-family:var(--body);text-shadow:0 2px 4px rgba(0,0,0,.85),0 0 1px #000;max-width:60%}#mtvTag b{font-weight:800;font-size:clamp(.8rem,2.2vw,1.35rem);letter-spacing:.02em}#mtvTag span{font-weight:700;font-size:clamp(.75rem,2vw,1.2rem)}#mtvTag small{font-size:clamp(.55rem,1.3vw,.8rem);opacity:.9}#mtvTag.in{animation:mtvIn .5s ease-out both}@keyframes mtvIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
 #btnSkipIntro{position:absolute;top:10px;right:10px;z-index:14;background:rgba(20,14,30,.78);color:#fff;border-color:rgba(255,255,255,.35);font-weight:700;font-size:.9rem;padding:.5em .9em;border-radius:999px;backdrop-filter:blur(4px)}
 .lyrics{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:1.05rem}.lyrics li.now{color:var(--gold);font-weight:700}
 #cardLyric{margin-top:.6em;font-weight:700;font-size:clamp(.95rem,2.6vw,1.5rem);color:#fff;background:rgba(20,14,30,.78);border:2px solid var(--gold);border-radius:999px;padding:.35em .9em;max-width:min(92%,46ch);text-wrap:balance}
@@ -213,7 +214,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="burst" hidden aria-hidden="true"></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
-  <div id="introLyric" hidden aria-live="off"></div><div id="introName" hidden></div><button id="btnSkipIntro" hidden>Skip intro ▸</button>
+  <div id="introLyric" hidden aria-live="off"></div><div id="introName" hidden></div><div id="mtvTag" hidden></div><button id="btnSkipIntro" hidden>Skip intro ▸</button>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div><div id="cardLyric" hidden></div></div>
   <div id="pauseMenu" hidden role="dialog" aria-label="Paused"><div class="pm">
    <div class="kicker">PAUSED</div><h2 id="pmTitle">Mistake Bay</h2>
@@ -5824,7 +5825,7 @@ function armPose(a){const t=St.t,A=a.act;
   case'punch':return{ang:k<.3?2.2:1.5,prop:null};
   case'cry':return{ang:2.5,prop:null};
   case'gag':return{ang:2.6,prop:null}}}
- if(a.hold){const sip=Math.sin(t*.9+a.ph)>.82;switch(a.hold){case'cup':case'beer':case'slushie':case'food':return{ang:sip?2.7:.95,prop:a.hold};case'phone':return{ang:2.05,prop:'phone'};case'clip':return{ang:1+(a.talk?0:Math.sin(t*14)*.04),prop:'clip'};case'rig':return{ang:1,prop:'rig'};case'wrench':return{ang:.55,prop:'wrench'}}}
+ if(a.hold){const sip=Math.sin(t*.9+a.ph)>.82;switch(a.hold){case'cup':case'beer':case'slushie':case'food':return{ang:sip?2.7:.95,prop:a.hold};case'phone':return{ang:2.05,prop:'phone'};case'clip':return{ang:1+(a.talk?0:Math.sin(t*14)*.04),prop:'clip'};case'rig':return{ang:1,prop:'rig'};case'wrench':return{ang:.55,prop:'wrench'};case'mic':return{ang:2.45+(a.talk?Math.sin(t*9)*.08:0),prop:'mic'}}}
  return null}
 const PROPS={
  rig(sd){B('#bfe8f0',-7,-30,14,30,5);R('#58b8f0',-5,-12,10,10);B('#bfe8f0',-4,-44,8,16,3);B('#d8d8e0',sd*6,-34,16,6,3);O('#f8a838',sd*20,-31,4)},
@@ -5836,6 +5837,7 @@ const PROPS={
  hose(sd){B('#383840',-6,-10,12,16,4);B('#787880',sd*4,-8,22,10,3)},
  mop(){R('#a87848',-3,-10,6,64);for(let i=-2;i<=2;i++)B('#e8e8e0',i*6-3,52,6,18,3)},
  phone(){B('#181820',-8,-22,16,28,4);B('#58a8f0',-6,-19,12,20,2)},
+ mic(){B('#2a2a34',-4,-20,8,26,3);O('#a8b0c0',0,-24,9);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;for(let k=-5;k<=5;k+=5){g.beginPath();g.moveTo(-8,-24+k);g.lineTo(8,-24+k);g.stroke()}},
  cup(){B('#f4f0e4',-8,-18,16,22,4);B('#a86838',-6,-16,12,6,2)},
  beer(){B('#a86828',-6,-24,12,28,3);B('#c88838',-3,-34,6,12,2);B('#f4e8c0',-6,-12,12,8,1)},
  slushie(){P(()=>{g.moveTo(-9,-22);g.lineTo(9,-22);g.lineTo(6,4);g.lineTo(-6,4);g.closePath()},'#e8f0f8');R('#3888f0',-7,-18,14,14);R('#e83848',2,-36,3,18)},
@@ -6194,6 +6196,13 @@ St.boothShow=function(ids){const b=St.booth;b.ids=ids;b.on=true;for(const id of 
 St.boothSpeak=function(id){const b=St.booth;b.speaker=id;for(const k in b.act){b.act[k].talk=k===id?1:0;if(k===id)b.act[k].tp=0}};
 St.boothHide=function(){St.booth.on=false;St.boothSpeak(null)};
 St.pip={on:false,k:0,act:null};St.pipShow=function(on){const p=St.pip;p.on=!!on;if(!p.act){p.act=mk('cache',0);p.act.mic=true}};St.pipTalk=function(on){const p=St.pip;if(!p.act)St.pipShow(p.on);p.act.talk=on?1:0;if(on)p.act.tp=0};
+/* music-video tools: a colour wash, sweeping stage beams, confetti, a beat kick */
+function tintDraw(t){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='soft-light';g.fillStyle=t;g.globalAlpha=.55;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.globalAlpha=.08;g.fillStyle=t;g.fillRect(0,0,W,H);g.restore()}
+function beamsDraw(){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';const cols=['rgba(255,79,139,.16)','rgba(63,208,192,.15)','rgba(255,200,61,.14)','rgba(140,90,255,.15)'];
+ for(let i=0;i<4;i++){const ox=W*(.12+i*.25),an=Math.sin(St.t*(1.1+i*.23)+i*1.7)*.55;g.save();g.translate(ox,-10);g.rotate(an);const gr=g.createLinearGradient(0,0,0,H*1.2);gr.addColorStop(0,cols[i].replace(/[\d.]+\)$/,'.45)'));gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.moveTo(-14,0);g.lineTo(14,0);g.lineTo(150,H*1.2);g.lineTo(-150,H*1.2);g.closePath();g.fill();g.restore()}
+ g.globalCompositeOperation='source-over';g.restore()}
+St.confetti=function(n){const cs=['#ff4f8b','#ffc83d','#3fd0c0','#8c5aff','#ffffff','#6fdc8c'];for(let i=0;i<(n||60);i++)St.parts.push({x:Math.random()*W,y:-20-Math.random()*120,vx:(Math.random()-.5)*120,vy:60+Math.random()*120,g:90,r:3+Math.random()*4,life:2.5+Math.random()*1.5,c:cs[i%cs.length]})};
+St.kick=function(k){const c=St.cam;c.z*=1+(k||.035)};
 function pipDraw(){const p=St.pip;if(p.k<.01||!p.act)return;const pw=190,ph=176,x=16-(1-p.k)*(pw+40),y=16;g.setTransform(1,0,0,1,0,0);
  g.fillStyle='rgba(8,4,16,.5)';g.beginPath();rr(x+5,y+7,pw,ph,16);g.fill();g.save();g.beginPath();rr(x,y,pw,ph,16);g.clip();
  const gr=g.createLinearGradient(0,y,0,y+ph);gr.addColorStop(0,'#2a0f3a');gr.addColorStop(1,'#0c0614');g.fillStyle=gr;g.fillRect(x,y,pw,ph);
@@ -6281,6 +6290,7 @@ St.draw=function(){if(!g)return;if(St.fx.ft)return ftDraw();g.setTransform(1,0,0
  if(F.sepia){g.fillStyle='rgba(176,124,52,.3)';g.fillRect(0,0,W,H);g.globalCompositeOperation='multiply';g.fillStyle='rgba(214,180,130,.55)';g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.fillStyle='rgba(255,245,220,.35)';for(let i=0;i<5;i++){const x=(Math.floor(St.t*12)*97+i*211)%W;g.fillRect(x,0,1,H)}g.strokeStyle='rgba(30,16,8,.85)';g.lineWidth=26;g.strokeRect(0,0,W,H);g.fillStyle='#f3ead6';g.font='bold 20px Impact, sans-serif';g.textAlign='left';g.fillText('CUTAWAY',30,44)}
  const v=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,5,20,.45)');g.fillStyle=v;g.fillRect(0,0,W,H);
  if(F.hazeK>.02)haze();
+ if(F.beams)beamsDraw();if(F.tint)tintDraw(F.tint);
  grain();
  if(F.reel)reelDraw(F.reel);
  pipDraw();
@@ -6931,53 +6941,86 @@ function presetsUI(){const P=$('presets');if(!P)return;const o=(LE.Meta&&LE.Meta
 function setupUI(){const m=D.meta[D.slot]||{name:SLOTNAMES[D.slot]},S=D.S,SL=LE.SEASON_LEN,n=S?S.ep:0,season=Math.floor(n/SL)+1,next=n%SL+1;
  $('setupKick').textContent='SHOW '+(D.slot+1);$('setupName').textContent=m.name;$('setupSub').textContent=n?'Season '+season+', episode '+next+' is next'+(next===SL?': the finale':next===1?': a premiere':'')+'. '+n+' aired so far.':'Nothing has aired yet.';
  $('btnContinue').textContent=n?'Play season '+season+', episode '+next:'Play the first episode';$('btnTown').hidden=!n;presetsUI();if(LE.MetaUI)LE.MetaUI.menu()}
-/* ---------- the opening titles: the whole song, a shot per line, skippable ---------- */
+/* ---------- the opening titles: a music video for the whole song, cut on the beat, skippable ---------- */
 const ex=(id,e,t)=>{const a=St.actors.find(q=>q.id===id);if(a){a.expr=e;a.exprT=t||3}};
-/* the opening titles, shot by shot. perf: Lil Cache performing on stage. Otherwise a cutaway that acts out the line,
-   with Lil Cache rapping it live in the corner. name: a lower-third card the first time someone appears. */
-const GUT=['june','trish','brick','zeke','glenn','mort'],PIER=['vern','volt','gary','beef','kyron'];
-const INTRO=[
- {perf:1,set:'gutter',on:['cache'],shot:'med',spot:1,name:'cache'},
- {set:'wall',on:['zeke','june','beef'],shot:'wide',go:()=>{ex('zeke','shock',4);ex('june','side',4);St.act('zeke','point')}},
- {set:'van',on:['brick','gary'],who:'brick',shot:'close',name:'brick',go:()=>{St.act('brick','dab');setTimeout(()=>{const a=St.actors.find(q=>q.id==='brick');if(a){a.tx+=170;a.spd=2.4;ex('brick','laugh',2)}St.shot('wide')},2100)}},
- {set:'basement',on:['zeke'],who:'zeke',shot:'close',name:'zeke',go:()=>{St.act('zeke','send');setTimeout(()=>{St.fx.glitch=1.4;St.fx.shake=.3;ex('zeke','shock',2)},1700)}},
- {set:'hall',on:['glenn','zeke'],who:'glenn',shot:'two',two:'zeke',name:'glenn',go:()=>{St.speak('glenn','Zack!',1);St.act('glenn','point','zeke');setTimeout(()=>{St.hush();ex('zeke','love',3)},1300)}},
- {set:'gas',on:['june','kyron','vern'],who:'june',shot:'two',two:'kyron',name:'june',go:()=>{ex('june','love',2);setTimeout(()=>{St.cross('kyron','vern');ex('june','shock',2)},1500)}},
- {set:'lot',on:['june','kyron'],who:'june',shot:'dutch',go:()=>{St.rage('june');St.fx.shake=.5;St.speak('june','PICK UP THE CUP!',2);setTimeout(()=>{St.act('june','punch','kyron');ex('kyron','shock',2)},800)}},
- {set:'yukon',on:['trish'],who:'trish',shot:'low',name:'trish',go:()=>{ex('trish','mad',3);Au.fxs('honk');St.fx.shake=.25}},
- {set:'cellar',on:['vern'],who:'vern',shot:'wide',name:'mort',go:()=>{setTimeout(()=>{St.enter('mort');Au.fxs('pop');St.shot('two','mort','vern')},350);setTimeout(()=>St.act('vern','sign'),1500);setTimeout(()=>ex('mort','laugh',2),2600)}},
- {perf:1,set:'gutter',on:['june','cache','trish'],shot:'wide',dance:1,flash:1},
- {perf:1,set:'gutter',on:['june','cache','trish'],shot:'close',dance:1,flash:1},
- {set:'gutter',on:GUT,shot:'wide',dance:1,flash:1,go:()=>St.act('brick','spin')},
- {perf:1,set:'gutter',on:GUT.concat(['cache']),shot:'wide',dance:1,flash:1,go:()=>{St.crackup();St.act('trish','spin')}},
- {perf:1,set:'pier',on:['vern','volt','cache','gary','beef'],shot:'wide',dance:1},
- {set:'pier',on:PIER,who:'gary',shot:'close',dance:1,name:'gary',go:()=>ex('gary','laugh',3)},
- {perf:1,set:'pier',on:PIER.concat(['cache','zeke']),shot:'wide',dance:1,go:()=>St.crackup()},
- {perf:1,set:'gutter',on:['cache'],shot:'wide',spot:1,go:()=>{setTimeout(()=>{St.fx.spot=null;St.enter('brick');Au.fxs('slide');setTimeout(()=>{St.speak('brick',"Bro! It's TIME, bro! See one, send one!",1.6);ex('brick','mad',2);St.fx.shake=.4;St.shot('close','brick');ex('cache','shock',2)},500)},250)}},
- {set:'basement',on:['zeke','brick','june','trish','cache'],shot:'wide',go:()=>{St.fx.glitch=1.6;St.gasp();St.fx.shake=.6;St.speak('june','STOP FUCKING WITH THE GAME!',1.5)}}];
-function nameCard(id){const el=$('introName'),c=LE.CAST[id];if(!el||!c)return;el.innerHTML='<b>'+esc(c.name)+'</b><small>'+esc(c.tag||'')+'</small>';el.style.setProperty('--nc',c.col||'#ffc83d');el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');clearTimeout(D.ncT);D.ncT=setTimeout(()=>{el.hidden=true},2800)}
-async function movieIntro(c,r){const my=D.gen,ly=$('introLyric'),sk=$('btnSkipIntro'),k=$('card'),lines=r.lines,beat=60/131;let skipped=false,i=-2,danceT=null,lastBeat=-1;const t0=performance.now();
- D.skip=()=>{skipped=true};sk.hidden=false;sk.onclick=e=>{e.stopPropagation();skipped=true};$('cap').hidden=true;
- /* cold open on the logo */
- k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';$('cardLyric').hidden=true;k.hidden=false;
- const cut=n=>{const s=INTRO[n];if(!s)return;k.hidden=true;St.setScene(s.set,s.on.filter(id=>LE.CAST[id]),{});St.fade=0;St.trans=null;St.fx.flash=.55;St.fx.reel=null;St.fx.spot=null;St.fx.haze=s.perf?.5:0;St.hush();
-  const cache=St.actors.find(a=>a.id==='cache');if(cache)cache.mic=true;const tx=(lines[n]&&lines[n].text)||'',dur=Math.max(1.5,((lines[n+1]?lines[n+1].t:r.dur)-lines[n].t)-.3);
-  if(s.perf&&cache){if(s.spot)St.fx.spot='cache';St.shot(s.shot==='wide'?'wide':s.shot,'cache');St.speak('cache',tx,dur);St.pipShow(false)}
-  else{if(s.who&&s.shot!=='wide')St.shot(s.shot,s.who,s.two);else St.shot('wide');St.pipShow(true);St.pipTalk(true)}
-  if(s.name)setTimeout(()=>nameCard(s.name),s.name==='mort'?900:250);if(s.go)try{s.go()}catch(e){}}; while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;
-  let j=-1;for(let q=0;q<lines.length;q++)if(el>=lines[q].t-.05)j=q;
-  if(j!==i){i=j;if(j>=0){cut(j);const raw=lines[j].text,tx=D.rating==='14'&&LE.themeClean?LE.themeClean(raw):raw;ly.textContent=tx;ly.hidden=false;ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop');if(tx!==raw&&Au.bleep)setTimeout(()=>Au.bleep(),900)}}
-  /* the chorus: everybody dances on the beat */
-  const s=INTRO[i];if(s&&s.dance){const b=Math.floor(el/beat);if(b!==lastBeat){lastBeat=b;St.actors.forEach((a,n)=>{if((b+n)%2===0&&a.oy===0)a.vy=150+(n%3)*40;a.face=(b+n)%4<2?1:-1});if(b%4===0)St.fx.flash=s.flash?.28:.15}}
-  await new Promise(res=>setTimeout(res,40))}
- D.skip=null;sk.hidden=true;ly.hidden=true;St.hush();St.fx.glitch=0;St.fx.spot=null;St.fx.haze=0;St.pipShow(false);St.pipTalk(false);{const n=$('introName');if(n)n.hidden=true}if(skipped&&Au.themeStop)Au.themeStop();
- /* the button: the logo slams back in */
- if(my===D.gen){k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;await wait(skipped?.8:1.6,true);k.hidden=true}}
+const tx=(id,d)=>{const a=St.actors.find(q=>q.id===id);if(a){a.tx+=d;a.spd=2.4}};
+const PINK='#ff4f8b',TEAL='#3fd0c0',GOLD='#ffc83d',PURP='#8c5aff',ORNG='#ff8a3d';
+const CREW=['brick','zeke','trish','glenn','mort','june','cache'],PIERC=['vern','volt','june','cache','beef'];
+/* t: when the cut happens (seconds into the song). rap: Lil Cache raps it. sing: June sings it. pip: Cache raps in the corner. */
+const MV=[
+ {t:0,set:'lantern',on:['june','zeke','brick','trish','beef'],shot:'wide',tint:PURP,go:()=>{for(const id of['june','zeke','brick','trish'])ex(id,'shock',2)}},
+ {t:1.83,set:'roof',on:['zeke','june'],shot:'wide',tint:TEAL,go:()=>{St.act('zeke','point');ex('june','side',2)}},
+ {t:3.66,set:'gutter',on:['cache'],f:'cache',shot:'low',spot:1,beams:1,tint:PINK,go:()=>St.act('cache','point')},
+ {t:5.6,set:'gutter',on:['cache'],f:'cache',shot:'med',rap:1,spot:1,beams:1,tint:PINK,name:'cache',mtv:1},
+ {t:7.5,set:'gutter',on:['june','brick','cache','zeke','trish'],shot:'wide',dance:1,beams:1,tint:PURP},
+ {t:9.3,set:'van',on:['brick'],f:'brick',shot:'close',tint:GOLD,go:()=>{St.act('brick','dab');St.fx.flash=.6}},
+ /* the verse: a cutaway per line, then Cache or a second angle */
+ {t:11.7,set:'wall',on:['zeke','june','beef'],shot:'wide',tint:TEAL,pip:1,go:()=>{ex('zeke','shock',3);ex('june','shock',3);St.act('zeke','point')}},
+ {t:13.53,set:'gutter',on:['cache'],f:'cache',shot:'low',rap:1,beams:1,tint:PINK},
+ {t:15.36,set:'van',on:['brick','gary'],f:'brick',shot:'close',pip:1,tint:GOLD,name:'brick',go:()=>St.act('brick','dab')},
+ {t:17.19,set:'van',on:['brick','gary'],shot:'wide',pip:1,tint:GOLD,go:()=>{tx('brick',190);ex('brick','laugh',2);St.act('brick','spin')}},
+ {t:19.02,set:'basement',on:['zeke'],f:'zeke',shot:'close',pip:1,tint:TEAL,name:'zeke',go:()=>St.act('zeke','send')},
+ {t:20.85,set:'basement',on:['zeke','cache'],f:'cache',shot:'close',rap:1,tint:TEAL,go:()=>{St.fx.glitch=1.6;St.fx.shake=.3;ex('zeke','shock',2)}},
+ {t:22.68,set:'hall',on:['glenn','zeke'],f:'glenn',shot:'two',two:'zeke',pip:1,tint:GOLD,name:'glenn',go:()=>{St.speak('glenn','ZACK!',1);St.act('glenn','point','zeke')}},
+ {t:24.51,set:'hall',on:['glenn','zeke'],f:'zeke',shot:'close',pip:1,tint:PINK,go:()=>{ex('zeke','love',3);St.hop('zeke',300)}},
+ {t:26.34,set:'gas',on:['june','kyron','vern'],f:'june',shot:'two',two:'kyron',pip:1,tint:PINK,name:'june',go:()=>{ex('june','love',2);St.act('june','wave')}},
+ {t:28.17,set:'gas',on:['june','kyron','vern'],f:'june',shot:'close',pip:1,tint:TEAL,go:()=>{St.cross('kyron','vern');ex('june','shock',2)}},
+ {t:30.0,set:'lot',on:['june','kyron'],f:'june',shot:'dutch',pip:1,tint:'#ff3030',go:()=>{St.rage('june');St.fx.shake=.6;St.speak('june','PICK UP THE CUP!',1.5);setTimeout(()=>{St.act('june','punch','kyron');ex('kyron','shock',2)},700)}},
+ {t:31.85,set:'gutter',on:['cache'],f:'cache',shot:'xclose',rap:1,beams:1,tint:PINK},
+ {t:33.68,set:'yukon',on:['trish'],f:'trish',shot:'low',pip:1,tint:ORNG,name:'trish',go:()=>{ex('trish','mad',2);Au.fxs('honk');St.fx.shake=.25}},
+ {t:35.51,set:'yukon',on:['trish'],f:'trish',shot:'dutch',pip:1,tint:'#ff3030',go:()=>{ex('trish','mad',2);St.fx.shake=.5;St.hop('trish',260)}},
+ {t:37.34,set:'cellar',on:['vern'],f:'vern',shot:'wide',pip:1,tint:PURP,go:()=>{setTimeout(()=>{St.enter('mort');Au.fxs('pop');St.shot('two','mort','vern')},250)}},
+ {t:39.17,set:'cellar',on:['mort','vern'],f:'mort',shot:'close',pip:1,tint:PURP,name:'mort',go:()=>{ex('mort','laugh',2);St.act('vern','sign')}},
+ /* chorus one: June sings it at the Gutter */
+ {t:41.0,set:'gutter',on:['june'],f:'june',shot:'med',sing:1,spot:1,beams:1,tint:PINK,conf:1,mtv:2},
+ {t:42.83,set:'gutter',on:CREW,shot:'wide',dance:1,beams:1,tint:PURP,conf:1},
+ {t:44.66,set:'gutter',on:['june','cache'],f:'june',shot:'two',two:'cache',sing:1,beams:1,tint:PINK,go:()=>St.act('cache','point','june')},
+ {t:46.49,set:'gutter',on:CREW,f:'brick',shot:'close',dance:1,beams:1,tint:GOLD,go:()=>St.act('brick','spin')},
+ {t:48.32,set:'gutter',on:['trish','june','zeke'],f:'june',shot:'wide',sing:1,dance:1,beams:1,tint:TEAL,conf:1},
+ {t:50.15,set:'gutter',on:['gary','brick','zeke'],f:'gary',shot:'close',dance:1,beams:1,tint:PURP,name:'gary',go:()=>ex('gary','laugh',3)},
+ {t:51.98,set:'gutter',on:['june'],f:'june',shot:'xclose',sing:1,spot:1,beams:1,tint:PINK},
+ {t:53.81,set:'gutter',on:CREW,shot:'wide',dance:1,beams:1,tint:GOLD,conf:1,go:()=>St.crackup()},
+ /* chorus two: the pier at sunset */
+ {t:55.64,set:'pier',on:PIERC,f:'june',shot:'wide',sing:1,dance:1,tint:ORNG,conf:1},
+ {t:57.47,set:'pier',on:PIERC,f:'beef',shot:'close',dance:1,tint:ORNG,go:()=>St.hop('beef',320)},
+ {t:59.3,set:'pier',on:['vern','volt','kyron','gary','beef'],shot:'wide',dance:1,tint:GOLD},
+ {t:61.13,set:'pier',on:PIERC,f:'june',shot:'close',sing:1,dance:1,tint:PINK},
+ {t:62.96,set:'hall',on:['mort','glenn'],f:'mort',shot:'two',two:'glenn',dance:1,tint:PURP,go:()=>{ex('mort','deadpan',3);ex('glenn','laugh',3)}},
+ {t:64.79,set:'pier',on:['june','cache','vern','volt','beef','gary'],shot:'wide',dance:1,tint:ORNG,conf:1,go:()=>St.crackup()},
+ {t:66.4,set:'pier',on:['june','cache'],f:'june',shot:'xclose',sing:1,tint:PINK,go:()=>St.fx.flash=.4},
+ /* the break */
+ {t:67.4,set:'gutter',on:['cache'],f:'cache',shot:'wide',spot:1,beams:1,tint:PINK,go:()=>{setTimeout(()=>{St.fx.spot=null;St.enter('brick');Au.fxs('slide');setTimeout(()=>{St.speak('brick',"Bro! It's TIME, bro!",1.3);ex('brick','mad',2);St.fx.shake=.4;St.shot('close','brick');ex('cache','shock',2)},350)},150)}},
+ {t:69.2,set:'basement',on:['zeke','brick','june','trish','cache'],shot:'wide',tint:'#ff3030',go:()=>{St.fx.glitch=1.8;St.gasp();St.fx.shake=.7;St.speak('june','STOP FUCKING WITH THE GAME!',1.2)}},
+ {t:70.4,set:'gutter',on:['cache'],f:'cache',shot:'xclose',tint:TEAL,go:()=>{St.fx.flash=.9;St.fx.glitch=.6;ex('cache','shock',1)}}];
+const VERSE_RAP=()=>LE.THEME_LYRICS||['yeah'];
+function nameCard(id){const el=$('introName'),c=LE.CAST[id];if(!el||!c)return;el.innerHTML='<b>'+esc(c.name)+'</b><small>'+esc(c.tag||'')+'</small>';el.style.setProperty('--nc',c.col||'#ffc83d');el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');clearTimeout(D.ncT);D.ncT=setTimeout(()=>{el.hidden=true},2200)}
+function mtvTag(n){const el=$('mtvTag');if(!el)return;el.innerHTML=n===2?'<b>JUNE</b><span>"Mistake Bay" (Chorus)</span><small>Under The Dome (Deluxe)</small><small>North Coast Studios</small>':'<b>LIL CACHE ft. JUNE</b><span>"Mistake Bay"</span><small>Under The Dome (Deluxe)</small><small>North Coast Studios</small>';el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');clearTimeout(D.mtvT);D.mtvT=setTimeout(()=>{el.hidden=true},5200)}
+async function movieIntro(c,r){const my=D.gen,sk=$('btnSkipIntro'),k=$('card'),beat=60/131,rap=VERSE_RAP();let skipped=false,i=-1,lastBeat=-1,ri=0;const t0=performance.now();
+ D.skip=()=>{skipped=true};sk.hidden=false;sk.onclick=e=>{e.stopPropagation();skipped=true};$('cap').hidden=true;k.hidden=true;$('introLyric').hidden=true;
+ const cut=n=>{const s=MV[n];if(!s)return;St.setScene(s.set,s.on.filter(id=>LE.CAST[id]),{});St.fade=0;St.trans=null;St.fx.flash=Math.max(St.fx.flash||0,.45);St.fx.reel=null;St.fx.bars=1;St.fx.tint=s.tint||null;St.fx.beams=!!s.beams;St.fx.spot=s.spot?(s.sing?'june':'cache'):null;St.fx.haze=s.beams?.45:0;St.hush();
+  for(const a of St.actors){if(a.id==='cache')a.mic=true;if(a.id==='june'&&(s.sing||n>=22))a.hold='mic'}
+  const nx=MV[n+1]?MV[n+1].t:r.dur,dur=Math.max(1,nx-s.t-.15);
+  if(s.f&&s.shot!=='wide')St.shot(s.shot,s.f,s.two);else St.shot('wide');
+  if(s.rap){St.speak('cache',rap[ri++%rap.length],dur);St.act('cache',ri%2?'point':'wave')}
+  if(s.sing)St.speak('june','Mistake Bay! Shake it, baby, nobody learns a thing, same old, always spring',dur);
+  St.pipShow(!!s.pip);if(s.pip)St.pipTalk(true);
+  if(s.name)setTimeout(()=>nameCard(s.name),s.name==='mort'?400:200);if(s.mtv)setTimeout(()=>mtvTag(s.mtv),300);if(s.conf)St.confetti(70);if(s.go)try{s.go()}catch(e){}};
+ while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;
+  while(i+1<MV.length&&el>=MV[i+1].t){i++;cut(i)}
+  /* on the beat: the camera kicks, dancers hop, the chorus strobes and throws confetti */
+  const s=MV[i],b=Math.floor(el/beat);if(s&&b!==lastBeat){lastBeat=b;St.kick(s.sing||s.dance?.045:.02);
+   if(s.dance)St.actors.forEach((a,n)=>{if((b+n)%2===0&&a.oy===0)a.vy=150+(n%3)*45;a.face=(b+n)%4<2?1:-1});
+   if(s.sing&&b%2===0){const j=St.actors.find(a=>a.id==='june');if(j&&j.oy===0)j.vy=120}
+   if((s.sing||s.dance)&&b%4===0){St.fx.flash=Math.max(St.fx.flash||0,.22);if(s.conf)St.confetti(25)}}
+  await new Promise(res=>setTimeout(res,30))}
+ D.skip=null;sk.hidden=true;St.hush();St.fx.glitch=0;St.fx.spot=null;St.fx.haze=0;St.fx.tint=null;St.fx.beams=false;St.fx.bars=0;St.pipShow(false);St.pipTalk(false);for(const a of St.actors)if(a.hold==='mic')a.hold=null;{const n=$('introName');if(n)n.hidden=true;const m=$('mtvTag');if(m)m.hidden=true}if(skipped&&Au.themeStop)Au.themeStop();
+ /* the button: the logo slams in */
+ if(my===D.gen){k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';$('cardLyric').hidden=true;k.hidden=false;await wait(skipped?.8:1.6,true);k.hidden=true}}
 /* ---------- the theme song on the intro card ---------- */
 async function themeIntro(c){const my=D.gen,k=$('card'),ly=$('cardLyric'),SL=LE.SEASON_LEN,ein=((c.ep||1)-1)%SL+1,snd=Au.on&&Au.music&&Au.ctx;
  const mode=D.theme==='short'?'short':'full';D.themeSeen=true;
  St.hush();$('cap').hidden=true;k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';ly.textContent='';ly.hidden=false;k.hidden=false;
- if(snd&&Au.themeLoad)await Promise.race([Au.themeLoad(),new Promise(res=>setTimeout(res,1500))]);const r=snd?Au.themeSong(mode):{dur:3,lines:[]};if(r.rec&&mode==='full'&&r.lines.length===INTRO.length){D.themeSeen=true;return movieIntro(c,r)}const t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
+ if(snd&&Au.themeLoad)await Promise.race([Au.themeLoad(),new Promise(res=>setTimeout(res,1500))]);const r=snd?Au.themeSong(mode):{dur:3,lines:[]};if(r.rec&&mode==='full'){D.themeSeen=true;return movieIntro(c,r)}const t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
  while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;let j=-1;for(let q=0;q<r.lines.length;q++)if(el>=r.lines[q].t-.05)j=q;if(j!==i){i=j;ly.hidden=j<0;if(j>=0){const raw=r.lines[j].text,tx=D.rating==='14'&&LE.themeClean?LE.themeClean(raw):raw;ly.textContent=tx;if(tx!==raw&&Au.bleep)setTimeout(()=>Au.bleep(),900);ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop')}}await new Promise(res=>setTimeout(res,50))}
  D.skip=null;if(skipped&&Au.themeStop)Au.themeStop();ly.hidden=true;k.hidden=true}
 /* ---------- the pause menu ---------- */

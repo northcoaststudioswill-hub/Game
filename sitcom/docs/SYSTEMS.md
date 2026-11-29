@@ -291,6 +291,33 @@ An audit of 400 simulated episodes (45,684 lines), with detectors for lines that
   - Beef named in stage directions in scenes he isn't in
   - the Beef point-of-view scene picking the same line for Zeke and June
 
+## Pass 59 - the opening titles become a music video
+
+- No lyric captions (the timing never matched the vocals well enough). The intro is now a music video cut on the beat: 45 shots (`MV` in main.js), mostly one bar (1.83 s at 131 bpm). Each shot is timed to the song's structure (intro, verse, two choruses, break), not to lyric timing.
+- **Lil Cache raps** the verse: performance shots under a spotlight and sweeping beams, plus the "LIVE" corner inset during cutaways. The cutaways loosely act out the words:
+  - the lid on the sky
+  - Brick dabbing and sliding off
+  - Zeke's patch glitching the room
+  - "ZACK!"
+  - Kyron cutting in front of June, then June going feral in the lot
+  - Trish at the Yukon
+  - Mort appearing and Vern signing
+- **June sings the choruses**, on a mic (a new `mic` prop and arm pose) in a spotlight at the Gutter, then at the pier at sunset. Around her:
+  - the crew dancing on the beat
+  - Cache hyping beside her
+  - Brick spinning, Gary dancing, Beef bouncing
+  - Mort and the Mayor's awkward dance
+- **Music-video look:**
+  - letterbox bars (`St.fx.bars`)
+  - a colour wash per shot (`St.fx.tint`, soft-light)
+  - coloured stage beams (`St.fx.beams`)
+  - a camera kick on every beat (`St.kick`), harder in the chorus
+  - a strobe on cuts and chorus downbeats
+  - confetti (`St.confetti`)
+  - an MTV-style credit block (`#mtvTag`: "LIL CACHE ft. JUNE — 'Mistake Bay', Under The Dome (Deluxe), North Coast Studios"), and "JUNE — (Chorus)" when she comes in
+  - name cards moved to the lower right
+- The break and the ending are unchanged: Brick storms the stage, the glitch freak-out, the logo slam. The skip button, a tap or Space still skip it.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
