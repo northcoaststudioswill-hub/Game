@@ -418,7 +418,7 @@ const xpFor=l=>60+l*40; /* XP to go from level l to l+1 */
 /* ---------------- who is at home ---------------- */
 /* People talk AT the cat, the way people do. Louie and the Crow talk TO the cat. */
 const WHO={
- ERIN:{n:'ERIN',c:'#c0a8f0'},WILL:{n:'WILL',c:'#78e0c8'},LOUIE:{n:'LOUIE',c:'#f0a050'},MARCUS:{n:'MARCUS',c:'#f8c060'},CROW:{n:'THE CROW',c:'#b8b8d0'}
+ ERIN:{n:'ERIN',c:'#c0a8f0'},WILL:{n:'WILL',c:'#78e0c8'},LOUIE:{n:'LOUIE',c:'#f0a050'},MARCUS:{n:'MARCUS',c:'#f8c060'},CROW:{n:'THE CROW',c:'#b8b8d0'},OPIE:{n:'OPIE',c:'#d8c8d0'}
 };
 /* mission kinds: bring (hand over from the stash), kill (count), find (a q_ item brought home), extract (come home n times), night (come home after dark) */
 const MISSIONS={
@@ -474,9 +474,31 @@ const MISSIONS={
    done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']}]
 };
 /* what they say when they have nothing to ask (one is picked) */
+/* OPIE (Claude's placeholder name) is an opossum who moves in under the porch the first night you make it
+   home after dark. Talks slowly, plays dead when startled, has seen everything. */
+MISSIONS.OPIE=[
+ {id:'o1',n:'HUNGRY',k:'bring',it:'wing',num:2,xp:60,deco:'porchlamp',
+  ask:['...Oh. You can see me. I was being dead.','I live here now. Under the porch. Nobody uses it.','I am very hungry. Chicken wings. Two. The bins behind the drive-thru have them.'],
+  done:['...Two wings.','You are a good neighbour for a predator.','Here. A little lamp for the porch. I found it. Do not ask where.']},
+ {id:'o2',n:'THE SPRAYERS',k:'kill',foe:'skunk',num:3,xp:90,deco:'stump',
+  ask:['The skunks think the back yards are theirs.','They spray my cousins. My cousins play dead. It does not help with skunks.','Chase off three of them. Stay behind them. Never in front.'],
+  done:['Three skunks.','You smell terrible.','You smell like a hero. A terrible hero.']},
+ {id:'o3',n:'THE CREEK',k:'bring',it:'scale',num:1,xp:150,deco:'pond',
+  ask:['When I was young I lived by the creek in Grove Park.','There is a fish there that shines like a coin. The geese guard it.','Bring me one of its scales. I want to remember.'],
+  done:['...','That is it. That is the shine.','Thank you. I am going to lie here and be dead for a while. The good kind.']}];
+/* once someone's own missions are done, they keep asking small favours: [item, how many] they might want */
+const FAVORS={WILL:[['tuna',2],['cap',5],['key',1],['wing',2]],ERIN:[['feather',4],['acorn',4],['catnip',1],['yarn',1]],LOUIE:[['bones',3],['wing',2],['string',3]],
+ MARCUS:[['cap',6],['band',4],['rope',2],['spoon',1]],CROW:[['key',2],['spoon',1],['tag',1],['ring',1]],OPIE:[['wing',2],['bones',3],['scale',1]]};
+const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {n}.','No pressure. Some pressure.'],['You did it. Again.','I am starting to think you understand me.']],
+ ERIN:[['Do you think you could find me {n} {i}?','I have a project. It is a secret project.'],['Perfect. Thank you, little thief.','It is still a secret.']],
+ LOUIE:[['CAT. I need {n} {i}.','I do not know why. I just need them.'],['YES.','I still do not know why. It is perfect.']],
+ MARCUS:[['Bro. I got an idea.','{n} {i}. Do not ask questions.'],['Okay okay okay.','Will, your cat is running a business now. I respect it.']],
+ CROW:[['Trade?','{n} {i}. Same as always.'],['Good weight.','You know where to find me.']],
+ OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
  WILL:['Who is a good cat. It is you. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
  ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Never mind. It was bad.','Your cat is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
  CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese at the creek in Grove Park own that creek. Ask them.']
@@ -485,6 +507,9 @@ const CHAT={
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */
 const DECOR=[
  {id:'yarnb',n:'YARN BASKET',cost:[['yarn',3]]},
+ {id:'porchlamp',n:'PORCH LAMP',lock:'o1'},
+ {id:'stump',n:'HOLLOW STUMP',lock:'o2'},
+ {id:'pond',n:'TINY POND',lock:'o3'},
  {id:'fishline',n:'FISH BONE GARLAND',cost:[['bones',6],['string',2]]},
  {id:'acorns',n:'ACORN PILE',cost:[['acorn',4]]},
  {id:'ftoy',n:'FEATHER TOY',cost:[['feather',2],['string',1]]},
@@ -719,7 +744,7 @@ function areaName(M,x,y){if(!M.gen)return'';const px=x/MU,py=y/MU,c=M.cell(x,y),
 const HOMEPT={
  gate:{x:160,y:246},
  tree:{x:92,y:66,n:'SCRATCHING POST'},stash:{x:228,y:62,n:'THE STASH'},decor:{x:276,y:124,n:'THE TOY BOX'},
- WILL:{x:132,y:70},ERIN:{x:62,y:150},LOUIE:{x:180,y:176},MARCUS:{x:306,y:150,sx:330,sy:150},CROW:{x:52,y:236,sx:40,sy:252}
+ WILL:{x:132,y:70},ERIN:{x:62,y:150},LOUIE:{x:180,y:176},MARCUS:{x:306,y:150,sx:330,sy:150},CROW:{x:52,y:236,sx:40,sy:252},OPIE:{x:196,y:58}
 };
 function buildHome(){const M=mkMap(W,H,GRASS);
  paint(M,-300,-300,920,340,GRASS);paint(M,60,40,200,44,STONE);paint(M,24,128,60,50,SOIL);paint(M,146,200,28,360,PATH);
@@ -821,7 +846,12 @@ function catStats(){return{hp:CATBASE.hp+comfort(),spd:CATBASE.spd*(has('quick')
 function addXP(n){SV.xp+=n;let up=0;while(SV.xp>=xpFor(SV.lvl)){SV.xp-=xpFor(SV.lvl);SV.lvl++;up++}return up}
 
 /* ---------------- missions ---------------- */
-const mis=who=>MISSIONS[who][SV.m[who].ix]||null;
+/* a favour is made up when someone's own missions run out, from what they like, the same one until it is done */
+function favor(who){const s=SV.m[who],L=FAVORS[who],f=L[(s.ix*7+who.length)%L.length],I=ITEMS[f[0]],T=FAVORTALK[who],num=f[1];
+ const fill=l=>l.replace('{n}',String(num)).replace('{i}',num>1&&!/S$|CATNIP$/.test(I.n)?I.n+'S':I.n);
+ return{id:'fav'+who+s.ix,n:'A FAVOR',k:'bring',it:f[0],num,xp:Math.round(I.v*num*1.4),fav:true,ask:T[0].map(fill),done:T[1].map(fill)}}
+const here=who=>who!=='OPIE'||!!SV.opie;
+const mis=who=>!here(who)?null:MISSIONS[who][SV.m[who].ix]||favor(who);
 function misReady(who){const m=mis(who),s=SV.m[who];if(!m||!s.given)return false;if(m.k==='bring')return stashN(m.it)>=m.num;return s.prog>=(m.num||1)}
 function misProg(who){const m=mis(who),s=SV.m[who];if(!m)return'';const n=m.num||1;return(m.k==='bring'?Math.min(n,stashN(m.it)):Math.min(n,s.prog))+'/'+n}
 function misCount(kind,key){for(const who in MISSIONS){const m=mis(who),s=SV.m[who];if(!m||!s.given||m.k!==kind)continue;if(kind==='kill'&&m.foe!==key)continue;if(kind==='find'&&m.it!==key)continue;s.prog++}}
@@ -843,9 +873,9 @@ function catReset(x,y){Object.assign(C,{x,y,stink:0,ax:0,ay:1,swing:0,combo:0,co
 let PROMPT=null,banT=0,banMsg='',banCol='#a8f080';
 function say(msg,t,col){banMsg=msg;banT=t||2.4;banCol=col||'#a8f080'}
 const LOU={x:180,y:176,tx:180,ty:176,t:0,yaw:0};
-function homeEnter(fromGate){state='home';RUN=null;rollDay();catReset(fromGate?HOMEPT.gate.x:160,fromGate?HOMEPT.gate.y-18:56);if(fromGate)C.ay=-1;svSave()}
+function homeEnter(fromGate){state='home';RUN=null;banT=0;rollDay();catReset(fromGate?HOMEPT.gate.x:160,fromGate?HOMEPT.gate.y-18:56);if(fromGate)C.ay=-1;svSave()}
 function homeTargets(){const out=[];for(const k of['tree','stash','decor'])out.push({k,x:HOMEPT[k].x,y:HOMEPT[k].y,n:HOMEPT[k].n,r:22});
- for(const who in WHO){const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
+ for(const who in WHO){if(!here(who))continue;const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
  out.push({k:'gate',x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'HEAD OUT',r:16});return out}
 function homeUpdate(dt){moveCat(HOME,dt,catStats().spd*(IN.sup?.5:1));C.sneak=IN.sup;
  /* Louie follows you around the yard, at a polite distance, and loses interest, and comes back */
@@ -861,9 +891,9 @@ function homeUpdate(dt){moveCat(HOME,dt,catStats().spd*(IN.sup?.5:1));C.sneak=IN
 let talkWho='',talkPages=[],talkIx=0,talkEnd=null,talkT=0;
 function talkStart(who){const m=mis(who),s=SV.m[who];talkWho=who;talkIx=0;talkT=0;talkEnd=null;
  if(!m)talkPages=[CHAT[who][(Math.random()*CHAT[who].length)|0]];
- else if(!s.given){talkPages=m.ask;talkEnd=()=>{s.given=true;s.prog=0;say('NEW MISSION: '+m.n+' - '+misHint(m),4,'#ffd94d');snd(660,.1,990,'triangle')}}
+ else if(!s.given){talkPages=m.ask;talkEnd=()=>{s.given=true;s.prog=0;say((m.fav?'FAVOR: ':'NEW MISSION: ')+(m.fav?'':m.n+' - ')+misHint(m),4,'#ffd94d');snd(660,.1,990,'triangle')}}
  else if(misReady(who)){talkPages=m.done;talkEnd=()=>{if(m.k==='bring')SV.stash[m.it]-=m.num;s.ix++;s.given=false;s.prog=0;const up=addXP(m.xp);
-   let t='MISSION DONE +'+m.xp+' XP';if(m.deco){SV.deco.owned[m.deco]=1;t+=' · NEW FOR THE YARD: '+DECOR.find(d=>d.id===m.deco).n}if(up)t+=' · LEVEL '+SV.lvl+'!';say(t,5,'#ffd94d');snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}}
+   let t=(m.fav?'FAVOR DONE +':'MISSION DONE +')+m.xp+' XP';if(m.deco){SV.deco.owned[m.deco]=1;t+=' · NEW FOR THE YARD: '+DECOR.find(d=>d.id===m.deco).n}if(up)t+=' · LEVEL '+SV.lvl+'!';say(t,5,'#ffd94d');snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}}
  else talkPages=[m.ask[m.ask.length-1],CHAT[who][(Math.random()*CHAT[who].length)|0]];
  state='talk'}
 function talkUpdate(dt){talkT+=dt;if(pressed('b')){state='home';return}
@@ -936,7 +966,7 @@ function hurtCat(n,e){if(C.inv>0||C.down)return;C.hp-=n;C.hurt=.25;C.inv=.6;RUN.
 function knockedOut(){C.down=true;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
 function extractNow(){const got={};let val=0;for(const it of RUN.pack){if(ITEMS[it].q)misCount('find',it);else{SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
- misCount('extract');if(night())misCount('night');SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const up=addXP(val);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
+ misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const up=addXP(val);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,val,xp:RUN.xp+val,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
 
@@ -1100,7 +1130,7 @@ function pauseUpdate(){const n=3;uiSel=nav(uiSel,n);if(pressed('up')||pressed('d
   else if(uiSel===1){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
   else if(pauseFrom==='home'){state='title'}
   else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
-function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){homeEnter(true);const r=RUN;if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
+function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
 
 function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
  if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();homeEnter(false)}}
@@ -1187,6 +1217,17 @@ function buildAnimals(){let b,m;
  b.box(-1.4,.7,4.1,1,1,.4,'#101014');b.box(1.4,.7,4.1,1,1,.4,'#101014');b.sph(-1.9,2.4,1,1.1,1.1,.8,5,3,sk);b.sph(1.9,2.4,1,1.1,1.1,.8,5,3,sk);m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,sk);m.leg=b.done();
  b=new MB();b.sph(0,4.4,-2.6,3.6,5.4,3.4,7,5,sk,sk2);b.sph(0,9.2,-.6,3.8,3.6,3.6,7,5,sk2,sk);b.box(0,6.8,-1.4,1.8,9,.8,sw);b.sph(0,10.6,.2,2.2,1.6,2,6,4,sw,'#ffffff');m.tail=b.done();ANI.skunk=m;
+ /* opossum: grizzled grey, white face, pink nose and a bare pink tail */
+ m={};const og='#8a8890',og2='#b8b6bc';
+ b=new MB();b.box(0,.4,0,6.8,5.6,10.6,og,og2);b.box(0,-2.2,.4,5.2,1.2,8.4,'#6a6870');m.body=b.done();
+ b=new MB();b.box(0,0,1.4,5,4.4,4.6,'#e8e4e0','#ffffff');b.box(0,-.8,4.4,2.4,2,2.8,'#f4f0ec');b.box(0,-.4,5.9,1.2,1,.6,'#f08aa0');
+ b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
+ b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
+ b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ /* yard things the opossum hands over */
+ b=new MB();b.box(0,1,0,8,2,8,'#3a3a40');b.cyl(0,2,0,1,.8,14,5,'#3a3a40','#5a5a62');b.box(0,17,0,5,6,5,'#ffe9a0','#fff8d0');b.cyl(0,20,0,4,0,3,4,'#2a2a30');DM.porchlamp=b.done();
+ b=new MB();b.cyl(0,0,0,7,6,9,8,'#6a4a2a','#8a6238');b.cyl(0,9,0,5,5,.4,8,'#2a1a10');b.sph(4,10,2,1.6,1,1.6,5,3,'#c8a060','#e8c080');DM.stump=b.done();
+ b=new MB();b.cyl(0,0,0,12,12,.8,10,'#787880','#a8a8b0');b.cyl(0,.6,0,10,10,.4,10,'#3a88c8','#7fc0e8');b.sph(4,1,2,1.6,.5,1,5,3,'#ff8a50');b.sph(-5,1.2,-3,2.4,.6,2.4,6,3,'#2c7028','#58b848');DM.pond=b.done();
  /* goose: a white loaf, a long neck, an orange beak, and opinions */
  b=new MB();b.sph(0,6,-.6,4.2,3.6,6.4,8,6,'#d8d4cc','#ffffff');b.sph(0,6.8,-6.4,2.8,2.2,2.4,6,4,'#c8c4bc','#f4f0ea');b.box(-1.4,1.6,0,.8,4,.8,'#f0901c');b.box(1.4,1.6,0,.8,4,.8,'#f0901c');
  b.box(-1.4,.2,.8,1.8,.4,2.4,'#f0901c');b.box(1.4,.2,.8,1.8,.4,2.4,'#f0901c');MESH.goose=b.done();
@@ -1595,10 +1636,14 @@ function drawFolks(){const lookAt=(x,y)=>Math.atan2(C.x-x,C.y-y),near=(x,y)=>Mat
  {const d=near(LOU.x,LOU.y);shadow(LOU.x,LOU.y,7);drawCast('LOUIE',LOU.x,LOU.y,d<24?lookAt(LOU.x,LOU.y):LOU.yaw,{id:'nLOUIE',happy:d<50,talk:state==='talk'&&talkWho==='LOUIE',look:lookAt(LOU.x,LOU.y)})}
  {const p=HOMEPT.CROW,tk=state==='talk'&&talkWho==='CROW';mPush();mT(p.sx,19+(tk?Math.abs(Math.sin(time*8))*1.2:0),p.sy+2);mRY(lookAt(p.sx,p.sy)+Math.sin(time*.7)*.3);draw(MESH.crow);
   for(const s of[-1,1]){mPush();if(s<0){mS(-1,1,1);gl.frontFace(gl.CW)}mT(1.6,1,-.5);mRZ(-1.25+(tk?Math.sin(time*14)*.3:0));draw(MESH.crowW);if(s<0)gl.frontFace(gl.CCW);mPop()}mPop()}}
+function drawOpie(){if(!SV.opie)return;const p=HOMEPT.OPIE,tk=state==='talk'&&talkWho==='OPIE',d=Math.hypot(C.x-p.x,C.y-p.y);
+ /* plays dead when you come at it fast, and gets up again when you stop */
+ const scared=!tk&&d<26&&C.mv;shadow(p.x,p.y,5,.3);drawBeast(ANI.opie,'opie',p.x,p.y,d<70?Math.atan2(C.x-p.x,C.y-p.y):2.6,{talk:tk,happy:false,down:scared,nosit:false});
+ if(scared&&Math.random()<.04)sprite(p.x,10,p.y,6,hex('#ffffff'),.6,true)}
 function sceneHome(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);
- const tk=state==='talk'?HOMEPT[talkWho==='LOUIE'?'x':talkWho]||LOU:null;
+ const tk=state==='talk'?(talkWho==='LOUIE'?LOU:HOMEPT[talkWho]):null;
  if(tk)camSet(lerp(C.x,tk.sx||tk.x,.5),lerp(C.y,tk.sy||tk.y,.5)+6,dt,96,.8);else camSet(lerp(160,C.x,.55),lerp(150,C.y,.6),dt,state==='place'?170:215,1);
- frameBegin();drawYard();drawFolks();drawCat(false);
+ frameBegin();drawYard();drawFolks();drawOpie();drawCat(false);
  if(state==='place'){const m=DM[placing],ok=placeOK(),x=C.x+C.ax*12,y=C.y+C.ay*12;if(m){mPush();mT(x,0,y);mRY(Math.atan2(-C.ax,-C.ay));drawT(m,{c:ok?[.7,1.2,.7]:[1.3,.5,.5],a:.7})
    ;mPop()}ringAt(x,y,10,ok?'#a8f080':'#ff6a5a',.8,true)}
  frameEnd()}
@@ -1656,8 +1701,8 @@ function mark(x,y,z,s,col){const p=project(x,y,z);if(p)ctext(s,p.y-10,3,col,'#12
 function hudLevel(){panel(6,6,112,30,'rgba(10,14,22,.78)');text('LEVEL '+SV.lvl,12,9,2,'#ffd94d');bar(12,26,100,4,SV.xp/xpFor(SV.lvl),'#58c8f8');
  const p=ptsLeft();if(p>0)text(p+' SKILL POINT'+(p>1?'S':''),124,12,1,'#ffd94d')}
 function hudHome(){hudLevel();
- for(const who in WHO){const m=mis(who);if(!m)continue;const p=who==='LOUIE'?LOU:HOMEPT[who],x=p.sx||p.x,y=p.sy||p.y,h=who==='LOUIE'?20:who==='CROW'?30:32;
-  if(misReady(who))mark(x,h,y,'!','#a8f080');else if(!SV.m[who].given)mark(x,h,y,'!','#ffd94d')}
+ for(const who in WHO){const m=mis(who);if(!m)continue;const p=who==='LOUIE'?LOU:HOMEPT[who],x=p.sx||p.x,y=p.sy||p.y,h=who==='LOUIE'?20:who==='CROW'?30:who==='OPIE'?14:32;
+  if(misReady(who))mark(x,h,y,'!','#a8f080');else if(!SV.m[who].given)mark(x,h,y,m.fav?'+':'!',m.fav?'#9ad8ff':'#ffd94d')}
  if(state==='place'){banner(touchSeen?'PUT IT WHERE?':'PUT IT WHERE? '+bn('a')+' PLACE · '+bn('b')+' CANCEL',VH-40,placeOK()?'#a8f080':'#ff8a7a');return}
  if(PROMPT){const t=(touchSeen?'':bn('a')+'  ')+(PROMPT.k==='npc'?'TALK TO '+PROMPT.n:PROMPT.n);banner(t,VH-40,'#ffffff')}}
 function hudTalk(){const W0=Math.min(VW-16,380),x=(VW-W0)/2,y=VH-78,who=WHO[talkWho];panel(x,y,W0,68,'rgba(12,16,26,.92)',who.c);
@@ -1688,7 +1733,7 @@ function hudDecor(){shell('THE TOY BOX','FOR THE YARD');const rows=DECOR.length+
   rtext(st==='own'?(out?'IN THE YARD · MOVE':'PLACE'):st==='lock'?'SOMEBODY AT HOME HAS THIS':d.cost.map(c=>c[1]+' '+ITEMS[c[0]].n).join(' + '),PX+286,y+2,1,st==='own'?'#ffd94d':st==='make'?'#a8f080':'#6a7284',null)}
  ctext(SV.deco.placed.length+' OUT IN THE YARD · COMFORT +'+comfort()+' HEALTH · '+Object.keys(SV.deco.owned).length+'/'+DECOR.length+' OWNED',VH-42,1,'#8d94a8',null);backRow(VH-28)}
 function misRows(x,y,w){const L=misList();if(!L.length){text('Nobody has asked for anything yet. Talk to them.',x,y,1,'#8d94a8',null);return y+14}
- for(const m of L){r(WHO[m.who].c,x,y+1,3,20);text(m.n,x+8,y,1,m.ok?'#a8f080':'#ffffff',null);rtext(m.ok?'DONE - GO TELL '+WHO[m.who].n:m.p,x+w,y,1,m.ok?'#a8f080':'#ffd94d',null);text(WHO[m.who].n+': '+m.hint,x+8,y+11,1,'#8d94a8',null);y+=26}return y}
+ for(const m of L.slice(0,7)){r(WHO[m.who].c,x,y+1,3,20);text(m.n,x+8,y,1,m.ok?'#a8f080':'#ffffff',null);rtext(m.ok?'DONE - GO TELL '+WHO[m.who].n:m.p,x+w,y,1,m.ok?'#a8f080':'#ffd94d',null);text(WHO[m.who].n+': '+m.hint,x+8,y+11,1,'#8d94a8',null);y+=26}return y}
 function hudDeploy(){shell('OUT THE GATE',DAYS[TODAY].n);const s=catStats();let y=44;
  if(DAYS[TODAY].d){text(DAYS[TODAY].d,PX+14,y,1,'#ffd94d',null);y+=15}
  text('MOUTH AND COLLAR HOLD '+s.pack+' THINGS',PX+14,y,1,'#f0f0f8',null);y+=13;

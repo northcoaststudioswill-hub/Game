@@ -35,4 +35,6 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{state='raid';__oc.OCF.pack('spoon');__oc.OCF.foe('dog',__oc.C.x+20,__oc.C.y,{al:true,aw:1});__oc.C.hp=5});await pg.waitForTimeout(3500);await shot('23-knocked-out');
  await ev(()=>{state='raid';const C=__oc.C;C.down=false;C.hp=60;__oc.RUN().overT=0;__oc.OCF.clear();let x=CITY.home.x,y=CITY.home.y+40;for(let k=0;k<60&&mapBlocked(CITY,x,y,8);k++)y+=4;__oc.OCF.tp(x,y);const e=__oc.OCF.foe('skunk',x+26,y-10);e.t=0});await pg.waitForTimeout(1500);await shot('24-skunk');
  await ev(()=>{__oc.RUN().clouds=[];__oc.C.stink=0;__oc.OCF.clear();const s=CITY.spawns.find(s=>s.kind==='goose');__oc.OCF.tp(s.x+44,s.y+10);for(const d of[[0,0],[16,-14]])__oc.OCF.foe('goose',s.x+d[0],s.y+d[1],{al:true,aw:1})});await pg.waitForTimeout(700);await shot('25-goose');
+ await ev(()=>{const S=__oc.SV();S.opie=1;for(const id of['porchlamp','stump','pond'])S.deco.owned[id]=1;S.deco.placed=[{id:'porchlamp',x:216,y:100,r:0},{id:'stump',x:110,y:120,r:0},{id:'pond',x:250,y:170,r:0}];__oc.OCF.home();__oc.OCF.tp(196,96)});await shot('26-opie');
+ await ev(()=>{__oc.OCF.talk('OPIE')});await shot('27-opie-talk');
  console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].slice(0,12).join('\n'):'no console errors');await br.close()})();

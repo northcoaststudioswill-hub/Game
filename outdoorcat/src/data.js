@@ -90,7 +90,7 @@ const xpFor=l=>60+l*40; /* XP to go from level l to l+1 */
 /* ---------------- who is at home ---------------- */
 /* People talk AT the cat, the way people do. Louie and the Crow talk TO the cat. */
 const WHO={
- ERIN:{n:'ERIN',c:'#c0a8f0'},WILL:{n:'WILL',c:'#78e0c8'},LOUIE:{n:'LOUIE',c:'#f0a050'},MARCUS:{n:'MARCUS',c:'#f8c060'},CROW:{n:'THE CROW',c:'#b8b8d0'}
+ ERIN:{n:'ERIN',c:'#c0a8f0'},WILL:{n:'WILL',c:'#78e0c8'},LOUIE:{n:'LOUIE',c:'#f0a050'},MARCUS:{n:'MARCUS',c:'#f8c060'},CROW:{n:'THE CROW',c:'#b8b8d0'},OPIE:{n:'OPIE',c:'#d8c8d0'}
 };
 /* mission kinds: bring (hand over from the stash), kill (count), find (a q_ item brought home), extract (come home n times), night (come home after dark) */
 const MISSIONS={
@@ -146,9 +146,31 @@ const MISSIONS={
    done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']}]
 };
 /* what they say when they have nothing to ask (one is picked) */
+/* OPIE (Claude's placeholder name) is an opossum who moves in under the porch the first night you make it
+   home after dark. Talks slowly, plays dead when startled, has seen everything. */
+MISSIONS.OPIE=[
+ {id:'o1',n:'HUNGRY',k:'bring',it:'wing',num:2,xp:60,deco:'porchlamp',
+  ask:['...Oh. You can see me. I was being dead.','I live here now. Under the porch. Nobody uses it.','I am very hungry. Chicken wings. Two. The bins behind the drive-thru have them.'],
+  done:['...Two wings.','You are a good neighbour for a predator.','Here. A little lamp for the porch. I found it. Do not ask where.']},
+ {id:'o2',n:'THE SPRAYERS',k:'kill',foe:'skunk',num:3,xp:90,deco:'stump',
+  ask:['The skunks think the back yards are theirs.','They spray my cousins. My cousins play dead. It does not help with skunks.','Chase off three of them. Stay behind them. Never in front.'],
+  done:['Three skunks.','You smell terrible.','You smell like a hero. A terrible hero.']},
+ {id:'o3',n:'THE CREEK',k:'bring',it:'scale',num:1,xp:150,deco:'pond',
+  ask:['When I was young I lived by the creek in Grove Park.','There is a fish there that shines like a coin. The geese guard it.','Bring me one of its scales. I want to remember.'],
+  done:['...','That is it. That is the shine.','Thank you. I am going to lie here and be dead for a while. The good kind.']}];
+/* once someone's own missions are done, they keep asking small favours: [item, how many] they might want */
+const FAVORS={WILL:[['tuna',2],['cap',5],['key',1],['wing',2]],ERIN:[['feather',4],['acorn',4],['catnip',1],['yarn',1]],LOUIE:[['bones',3],['wing',2],['string',3]],
+ MARCUS:[['cap',6],['band',4],['rope',2],['spoon',1]],CROW:[['key',2],['spoon',1],['tag',1],['ring',1]],OPIE:[['wing',2],['bones',3],['scale',1]]};
+const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {n}.','No pressure. Some pressure.'],['You did it. Again.','I am starting to think you understand me.']],
+ ERIN:[['Do you think you could find me {n} {i}?','I have a project. It is a secret project.'],['Perfect. Thank you, little thief.','It is still a secret.']],
+ LOUIE:[['CAT. I need {n} {i}.','I do not know why. I just need them.'],['YES.','I still do not know why. It is perfect.']],
+ MARCUS:[['Bro. I got an idea.','{n} {i}. Do not ask questions.'],['Okay okay okay.','Will, your cat is running a business now. I respect it.']],
+ CROW:[['Trade?','{n} {i}. Same as always.'],['Good weight.','You know where to find me.']],
+ OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
  WILL:['Who is a good cat. It is you. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
  ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Never mind. It was bad.','Your cat is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
  CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese at the creek in Grove Park own that creek. Ask them.']
@@ -157,6 +179,9 @@ const CHAT={
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */
 const DECOR=[
  {id:'yarnb',n:'YARN BASKET',cost:[['yarn',3]]},
+ {id:'porchlamp',n:'PORCH LAMP',lock:'o1'},
+ {id:'stump',n:'HOLLOW STUMP',lock:'o2'},
+ {id:'pond',n:'TINY POND',lock:'o3'},
  {id:'fishline',n:'FISH BONE GARLAND',cost:[['bones',6],['string',2]]},
  {id:'acorns',n:'ACORN PILE',cost:[['acorn',4]]},
  {id:'ftoy',n:'FEATHER TOY',cost:[['feather',2],['string',1]]},

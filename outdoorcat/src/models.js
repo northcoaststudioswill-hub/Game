@@ -72,6 +72,17 @@ function buildAnimals(){let b,m;
  b.box(-1.4,.7,4.1,1,1,.4,'#101014');b.box(1.4,.7,4.1,1,1,.4,'#101014');b.sph(-1.9,2.4,1,1.1,1.1,.8,5,3,sk);b.sph(1.9,2.4,1,1.1,1.1,.8,5,3,sk);m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,sk);m.leg=b.done();
  b=new MB();b.sph(0,4.4,-2.6,3.6,5.4,3.4,7,5,sk,sk2);b.sph(0,9.2,-.6,3.8,3.6,3.6,7,5,sk2,sk);b.box(0,6.8,-1.4,1.8,9,.8,sw);b.sph(0,10.6,.2,2.2,1.6,2,6,4,sw,'#ffffff');m.tail=b.done();ANI.skunk=m;
+ /* opossum: grizzled grey, white face, pink nose and a bare pink tail */
+ m={};const og='#8a8890',og2='#b8b6bc';
+ b=new MB();b.box(0,.4,0,6.8,5.6,10.6,og,og2);b.box(0,-2.2,.4,5.2,1.2,8.4,'#6a6870');m.body=b.done();
+ b=new MB();b.box(0,0,1.4,5,4.4,4.6,'#e8e4e0','#ffffff');b.box(0,-.8,4.4,2.4,2,2.8,'#f4f0ec');b.box(0,-.4,5.9,1.2,1,.6,'#f08aa0');
+ b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
+ b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
+ b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ /* yard things the opossum hands over */
+ b=new MB();b.box(0,1,0,8,2,8,'#3a3a40');b.cyl(0,2,0,1,.8,14,5,'#3a3a40','#5a5a62');b.box(0,17,0,5,6,5,'#ffe9a0','#fff8d0');b.cyl(0,20,0,4,0,3,4,'#2a2a30');DM.porchlamp=b.done();
+ b=new MB();b.cyl(0,0,0,7,6,9,8,'#6a4a2a','#8a6238');b.cyl(0,9,0,5,5,.4,8,'#2a1a10');b.sph(4,10,2,1.6,1,1.6,5,3,'#c8a060','#e8c080');DM.stump=b.done();
+ b=new MB();b.cyl(0,0,0,12,12,.8,10,'#787880','#a8a8b0');b.cyl(0,.6,0,10,10,.4,10,'#3a88c8','#7fc0e8');b.sph(4,1,2,1.6,.5,1,5,3,'#ff8a50');b.sph(-5,1.2,-3,2.4,.6,2.4,6,3,'#2c7028','#58b848');DM.pond=b.done();
  /* goose: a white loaf, a long neck, an orange beak, and opinions */
  b=new MB();b.sph(0,6,-.6,4.2,3.6,6.4,8,6,'#d8d4cc','#ffffff');b.sph(0,6.8,-6.4,2.8,2.2,2.4,6,4,'#c8c4bc','#f4f0ea');b.box(-1.4,1.6,0,.8,4,.8,'#f0901c');b.box(1.4,1.6,0,.8,4,.8,'#f0901c');
  b.box(-1.4,.2,.8,1.8,.4,2.4,'#f0901c');b.box(1.4,.2,.8,1.8,.4,2.4,'#f0901c');MESH.goose=b.done();

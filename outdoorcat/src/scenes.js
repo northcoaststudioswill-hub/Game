@@ -117,10 +117,14 @@ function drawFolks(){const lookAt=(x,y)=>Math.atan2(C.x-x,C.y-y),near=(x,y)=>Mat
  {const d=near(LOU.x,LOU.y);shadow(LOU.x,LOU.y,7);drawCast('LOUIE',LOU.x,LOU.y,d<24?lookAt(LOU.x,LOU.y):LOU.yaw,{id:'nLOUIE',happy:d<50,talk:state==='talk'&&talkWho==='LOUIE',look:lookAt(LOU.x,LOU.y)})}
  {const p=HOMEPT.CROW,tk=state==='talk'&&talkWho==='CROW';mPush();mT(p.sx,19+(tk?Math.abs(Math.sin(time*8))*1.2:0),p.sy+2);mRY(lookAt(p.sx,p.sy)+Math.sin(time*.7)*.3);draw(MESH.crow);
   for(const s of[-1,1]){mPush();if(s<0){mS(-1,1,1);gl.frontFace(gl.CW)}mT(1.6,1,-.5);mRZ(-1.25+(tk?Math.sin(time*14)*.3:0));draw(MESH.crowW);if(s<0)gl.frontFace(gl.CCW);mPop()}mPop()}}
+function drawOpie(){if(!SV.opie)return;const p=HOMEPT.OPIE,tk=state==='talk'&&talkWho==='OPIE',d=Math.hypot(C.x-p.x,C.y-p.y);
+ /* plays dead when you come at it fast, and gets up again when you stop */
+ const scared=!tk&&d<26&&C.mv;shadow(p.x,p.y,5,.3);drawBeast(ANI.opie,'opie',p.x,p.y,d<70?Math.atan2(C.x-p.x,C.y-p.y):2.6,{talk:tk,happy:false,down:scared,nosit:false});
+ if(scared&&Math.random()<.04)sprite(p.x,10,p.y,6,hex('#ffffff'),.6,true)}
 function sceneHome(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);
- const tk=state==='talk'?HOMEPT[talkWho==='LOUIE'?'x':talkWho]||LOU:null;
+ const tk=state==='talk'?(talkWho==='LOUIE'?LOU:HOMEPT[talkWho]):null;
  if(tk)camSet(lerp(C.x,tk.sx||tk.x,.5),lerp(C.y,tk.sy||tk.y,.5)+6,dt,96,.8);else camSet(lerp(160,C.x,.55),lerp(150,C.y,.6),dt,state==='place'?170:215,1);
- frameBegin();drawYard();drawFolks();drawCat(false);
+ frameBegin();drawYard();drawFolks();drawOpie();drawCat(false);
  if(state==='place'){const m=DM[placing],ok=placeOK(),x=C.x+C.ax*12,y=C.y+C.ay*12;if(m){mPush();mT(x,0,y);mRY(Math.atan2(-C.ax,-C.ay));drawT(m,{c:ok?[.7,1.2,.7]:[1.3,.5,.5],a:.7})
    ;mPop()}ringAt(x,y,10,ok?'#a8f080':'#ff6a5a',.8,true)}
  frameEnd()}

@@ -19,7 +19,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{T.tap('KeyZ');});ok((await st()).state==='home','title -> home on A');
  await ev(()=>{T.walk(132,84,8);T.tap('KeyZ')});ok((await st()).state==='talk','walk to Will, A talks');
  await ev(()=>T.talkAll());let s=await st();ok(s.state==='home'&&s.m.WILL==='0g:0','Will gives COME HOME ('+s.m.WILL+')');
- await ev(()=>{for(const w of['ERIN','LOUIE','MARCUS','CROW']){__oc.OCF.talk(w);T.talkAll()}});s=await st();ok(Object.values(s.m).every(v=>v.includes('g')),'all five missions given '+JSON.stringify(s.m));
+ await ev(()=>{for(const w of['ERIN','LOUIE','MARCUS','CROW']){__oc.OCF.talk(w);T.talkAll()}});s=await st();ok(['WILL','ERIN','LOUIE','MARCUS','CROW'].every(w=>s.m[w].includes('g'))&&s.m.OPIE==='0:0','all five missions given, nobody under the porch yet '+JSON.stringify(s.m));
  await ev(()=>{T.walk(160,240,8);T.tap('KeyZ')});ok((await st()).state==='deploy','walk to the gate -> head out screen');
  console.log('OUTSIDE');
  await ev(()=>{T.tap('KeyZ')});s=await st();ok(s.state==='raid'&&s.run.foes>30,'raid starts, '+s.run.foes+' animals out');
@@ -52,6 +52,13 @@ const {chromium}=require('playwright');const path=require('path');
  s=await st();ok(s.state==='over'&&!s.stash.spoon,'the dog wins if you stand still: knocked out, spoon not in stash');
  await ev(()=>{T.tap('KeyZ')});ok((await st()).state==='home','wake up at home');
  await ev(()=>{__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(271);__oc.OCF.tp(CITY.home.x-300,CITY.home.y+60);T.step(60*40)});s=await st();ok(s.run&&s.run.foes>=2,'night: '+(s.run?s.run.foes:0)+' raccoons climbed out and are hunting');
+ console.log('THE PORCH / FAVORS');
+ const op=await ev(()=>{state='home';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(300);__oc.RUN().leftHome=true;__oc.OCF.tp(CITY.home.x,CITY.home.y);T.step(60*5);const won=state;T.step(50);T.tap('KeyZ');
+  const there=homeTargets().some(t=>t.who==='OPIE'),name=mis('OPIE').n;__oc.OCF.talk('OPIE');T.talkAll();return{won,there,name,m:__oc.SV().m.OPIE}});
+ ok(op.won==='win'&&op.there&&op.m.given,'home after dark: an opossum moved in under the porch and asked for '+op.name);
+ const fv=await ev(()=>{const S=__oc.SV();S.m.WILL.ix=3;S.m.WILL.given=false;const m=mis('WILL');__oc.OCF.talk('WILL');T.talkAll();__oc.OCF.give(m.it,m.num);const xp=S.xp+S.lvl*1000;__oc.OCF.talk('WILL');T.talkAll();
+  return{fav:m.fav,it:m.it,num:m.num,ix:S.m.WILL.ix,more:!!mis('WILL'),gained:(S.xp+S.lvl*1000)>xp}});
+ ok(fv.fav&&fv.ix===4&&fv.more&&fv.gained,'after his three missions Will asks favors: '+fv.num+' '+fv.it+', paid, and there is another');
  /* soak: mash everything for two minutes of game time */
  const soak=await ev(()=>{__oc.OCF.learn('hiss');__oc.OCF.learn('trap');__oc.OCF.give('rope',4);state='home';__oc.OCF.go();const keys=['KeyZ','KeyX','KeyC','KeyV','ShiftLeft','KeyW','KeyA','KeyS','KeyD'];let trips=0;
   for(let i=0;i<60*150;i++){if(i%20===0)for(const k of keys)__oc.KEYS[k]=Math.random()<.4;T.step(1);if(state==='over'||state==='win'){__oc.KEYS.KeyZ=true;T.step(60);__oc.KEYS.KeyZ=false;T.step(2);trips++;__oc.OCF.go()}}

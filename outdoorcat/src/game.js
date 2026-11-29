@@ -55,7 +55,12 @@ function catStats(){return{hp:CATBASE.hp+comfort(),spd:CATBASE.spd*(has('quick')
 function addXP(n){SV.xp+=n;let up=0;while(SV.xp>=xpFor(SV.lvl)){SV.xp-=xpFor(SV.lvl);SV.lvl++;up++}return up}
 
 /* ---------------- missions ---------------- */
-const mis=who=>MISSIONS[who][SV.m[who].ix]||null;
+/* a favour is made up when someone's own missions run out, from what they like, the same one until it is done */
+function favor(who){const s=SV.m[who],L=FAVORS[who],f=L[(s.ix*7+who.length)%L.length],I=ITEMS[f[0]],T=FAVORTALK[who],num=f[1];
+ const fill=l=>l.replace('{n}',String(num)).replace('{i}',num>1&&!/S$|CATNIP$/.test(I.n)?I.n+'S':I.n);
+ return{id:'fav'+who+s.ix,n:'A FAVOR',k:'bring',it:f[0],num,xp:Math.round(I.v*num*1.4),fav:true,ask:T[0].map(fill),done:T[1].map(fill)}}
+const here=who=>who!=='OPIE'||!!SV.opie;
+const mis=who=>!here(who)?null:MISSIONS[who][SV.m[who].ix]||favor(who);
 function misReady(who){const m=mis(who),s=SV.m[who];if(!m||!s.given)return false;if(m.k==='bring')return stashN(m.it)>=m.num;return s.prog>=(m.num||1)}
 function misProg(who){const m=mis(who),s=SV.m[who];if(!m)return'';const n=m.num||1;return(m.k==='bring'?Math.min(n,stashN(m.it)):Math.min(n,s.prog))+'/'+n}
 function misCount(kind,key){for(const who in MISSIONS){const m=mis(who),s=SV.m[who];if(!m||!s.given||m.k!==kind)continue;if(kind==='kill'&&m.foe!==key)continue;if(kind==='find'&&m.it!==key)continue;s.prog++}}
@@ -77,9 +82,9 @@ function catReset(x,y){Object.assign(C,{x,y,stink:0,ax:0,ay:1,swing:0,combo:0,co
 let PROMPT=null,banT=0,banMsg='',banCol='#a8f080';
 function say(msg,t,col){banMsg=msg;banT=t||2.4;banCol=col||'#a8f080'}
 const LOU={x:180,y:176,tx:180,ty:176,t:0,yaw:0};
-function homeEnter(fromGate){state='home';RUN=null;rollDay();catReset(fromGate?HOMEPT.gate.x:160,fromGate?HOMEPT.gate.y-18:56);if(fromGate)C.ay=-1;svSave()}
+function homeEnter(fromGate){state='home';RUN=null;banT=0;rollDay();catReset(fromGate?HOMEPT.gate.x:160,fromGate?HOMEPT.gate.y-18:56);if(fromGate)C.ay=-1;svSave()}
 function homeTargets(){const out=[];for(const k of['tree','stash','decor'])out.push({k,x:HOMEPT[k].x,y:HOMEPT[k].y,n:HOMEPT[k].n,r:22});
- for(const who in WHO){const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
+ for(const who in WHO){if(!here(who))continue;const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
  out.push({k:'gate',x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'HEAD OUT',r:16});return out}
 function homeUpdate(dt){moveCat(HOME,dt,catStats().spd*(IN.sup?.5:1));C.sneak=IN.sup;
  /* Louie follows you around the yard, at a polite distance, and loses interest, and comes back */
@@ -95,9 +100,9 @@ function homeUpdate(dt){moveCat(HOME,dt,catStats().spd*(IN.sup?.5:1));C.sneak=IN
 let talkWho='',talkPages=[],talkIx=0,talkEnd=null,talkT=0;
 function talkStart(who){const m=mis(who),s=SV.m[who];talkWho=who;talkIx=0;talkT=0;talkEnd=null;
  if(!m)talkPages=[CHAT[who][(Math.random()*CHAT[who].length)|0]];
- else if(!s.given){talkPages=m.ask;talkEnd=()=>{s.given=true;s.prog=0;say('NEW MISSION: '+m.n+' - '+misHint(m),4,'#ffd94d');snd(660,.1,990,'triangle')}}
+ else if(!s.given){talkPages=m.ask;talkEnd=()=>{s.given=true;s.prog=0;say((m.fav?'FAVOR: ':'NEW MISSION: ')+(m.fav?'':m.n+' - ')+misHint(m),4,'#ffd94d');snd(660,.1,990,'triangle')}}
  else if(misReady(who)){talkPages=m.done;talkEnd=()=>{if(m.k==='bring')SV.stash[m.it]-=m.num;s.ix++;s.given=false;s.prog=0;const up=addXP(m.xp);
-   let t='MISSION DONE +'+m.xp+' XP';if(m.deco){SV.deco.owned[m.deco]=1;t+=' · NEW FOR THE YARD: '+DECOR.find(d=>d.id===m.deco).n}if(up)t+=' · LEVEL '+SV.lvl+'!';say(t,5,'#ffd94d');snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}}
+   let t=(m.fav?'FAVOR DONE +':'MISSION DONE +')+m.xp+' XP';if(m.deco){SV.deco.owned[m.deco]=1;t+=' · NEW FOR THE YARD: '+DECOR.find(d=>d.id===m.deco).n}if(up)t+=' · LEVEL '+SV.lvl+'!';say(t,5,'#ffd94d');snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}}
  else talkPages=[m.ask[m.ask.length-1],CHAT[who][(Math.random()*CHAT[who].length)|0]];
  state='talk'}
 function talkUpdate(dt){talkT+=dt;if(pressed('b')){state='home';return}
@@ -170,7 +175,7 @@ function hurtCat(n,e){if(C.inv>0||C.down)return;C.hp-=n;C.hurt=.25;C.inv=.6;RUN.
 function knockedOut(){C.down=true;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
 function extractNow(){const got={};let val=0;for(const it of RUN.pack){if(ITEMS[it].q)misCount('find',it);else{SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
- misCount('extract');if(night())misCount('night');SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const up=addXP(val);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
+ misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const up=addXP(val);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,val,xp:RUN.xp+val,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
 
@@ -334,7 +339,7 @@ function pauseUpdate(){const n=3;uiSel=nav(uiSel,n);if(pressed('up')||pressed('d
   else if(uiSel===1){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
   else if(pauseFrom==='home'){state='title'}
   else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
-function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){homeEnter(true);const r=RUN;if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
+function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
 
 function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
  if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();homeEnter(false)}}

@@ -25,7 +25,10 @@ Nothing lives on Select.
 ## The loop
 
 - **Home (the yard).** Will, Erin, Louie, Marcus (over the east fence) and the Crow each have a chain of
-  three missions (15 total). The **scratching post** is the skill tree, the **cardboard box** is the stash,
+  three missions. The first time you make it home after dark, OPIE the opossum moves in under the porch with
+  three of its own (18 total; it plays dead if you run at it). Once someone's own missions are done they keep
+  asking small favors (a few of something they like, paid in XP), so there is always a reason to go out:
+  a yellow ! is a new mission, a green ! is one ready to hand in, a blue + is a favor. The **scratching post** is the skill tree, the **cardboard box** is the stash,
   the **toy box** is yard decorations, the **gate** goes out.
 - **Outside (the neighborhood).** Traced from Will's own map screenshot: the real streets (Lantern Rd on its
   diagonal, Whisker St, Hollyhock, North Pond, Peppermint, home's street, Cricket, Sardine, Robin, Elderberry,
@@ -62,7 +65,7 @@ Nothing lives on Select.
   CLAW — Sharp Claws, Pounce Strike, Hiss, Razor Claws, Nine Lives ·
   PAW — Soft Paws, Ambush, Quick Feet, Double Pounce, Shadow ·
   WHISKER — Deep Pockets, Rope Trap, Keen Nose, Trapper, Pack Rat.
-- **Decorations.** Five are made from loot; twelve are given for finishing missions. Each one out in the
+- **Decorations.** Five are made from loot; fifteen are given for finishing missions. Each one out in the
   yard is +2 health ("comfort"). Pick one in the toy box,
   walk to where it goes, press CLAW. One of each; placing again moves it.
 
@@ -116,7 +119,7 @@ From Will: it is Will and Erin's cat; Marcus lives next door. Kept from the othe
 with "Bro. I got an idea." and hates everything; the map is Will's real neighborhood from his screenshot; Louie is the dog; Will's phone (SELFIE FLASH) is the
 thing he loses at the diner.
 
-**Claude's placeholders — rename or cut freely:** the cat has no name and is drawn as an orange tabby
+**Claude's placeholders — rename or cut freely:** OPIE the opossum; the cat has no name and is drawn as an orange tabby
 with a blue collar; THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
 all mission and decoration names; the title "Outdoor Cat".
 
