@@ -36,7 +36,17 @@
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
     if (who === 'vael') { g.fillStyle = '#06040e'; g.fillRect(0, 0, 84, 84); const gr = g.createRadialGradient(42, 42, 14, 42, 42, 34); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(240,232,255,1)'); gr.addColorStop(1, 'rgba(138,106,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 84, 84); g.fillStyle = '#000'; g.beginPath(); g.arc(42, 42, 19, 0, 6.3); g.fill(); return; }   // the Eclipse: a black disc ringed in white fire
     if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); }
-    else { bg(g, 84); g.fillStyle = '#e8c8a8'; g.beginPath(); g.arc(42, 40, 18, 0, 6.3); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(42, 32, 19, Math.PI, 0); g.fill(); }
+    else {   // no drawn portrait: paint one from their own figure (skin, hair, and the face painted on their head)
+      bg(g, 84); const n = S.actors.npcs.find(q => q.id === who), L = n && n.fig.L;
+      if (!L) { g.fillStyle = '#e8c8a8'; g.beginPath(); g.arc(42, 40, 18, 0, 6.3); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(42, 32, 19, Math.PI, 0); g.fill(); return; }
+      g.fillStyle = L.top; g.beginPath(); g.ellipse(42, 92, 34, 22, 0, 0, 6.3); g.fill();
+      g.fillStyle = L.hairD || L.hair; g.beginPath(); g.ellipse(42, 44, 31, 34, 0, 0, 6.3); g.fill();   // hair behind
+      g.fillStyle = L.skin; g.beginPath(); g.ellipse(42, 46, 25, 28, 0, 0, 6.3); g.fill();
+      const fc = n.fig.J.face.canvas; g.drawImage(fc, 0, 0, fc.width, fc.height, 17, 18, 50, 56);       // the face they wear in the world
+      if (L.hairStyle !== 'bald') { g.fillStyle = L.hair; g.beginPath(); g.ellipse(42, 26, 28, 15, 0, Math.PI, 0); g.fill(); g.beginPath(); g.moveTo(16, 28); for (let i = 0; i <= 6; i++) g.lineTo(18 + i * 8, 30 + (i % 2 ? 10 : 2)); g.lineTo(68, 28); g.fill();   // a fringe
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(42, 18, 16, 3, 0, 0, 6.3); g.fill(); }
+      if (L.beard) { g.fillStyle = L.beard; g.beginPath(); g.ellipse(42, 68, 18, 12, 0, 0, Math.PI); g.fill(); }
+    }
   }
   // a line of dialogue: typed out, then a tap to go on
   // a face to go with each line: given by the story, or read from the words

@@ -210,6 +210,36 @@
     if (!St.tetherLine) { St.tetherLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(), V()]), new THREE.LineBasicMaterial({ color: '#d8c0ff', transparent: true, opacity: 0.9 })); St.tetherLine.frustumCulled = false; S.gfx.scene.add(St.tetherLine); }
     St.tetherLine.visible = !!a; if (!a) return; St.tetherA = a; St.tetherB = b;
   };
+  // ---- the names still glowing in the ash: a warm flake drifting over the road, a few sparks round it; caught, it
+  // circles her; given back, it flies to its owner and writes itself in the air above them
+  St.names = [];
+  St.addNames = function (spots) {
+    spots.forEach(([lx, z], i) => { const g = new THREE.Group(); g.position.set(SX + lx, St.height(SX + lx, z) + 1.4, z); S.gfx.scene.add(g);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), S.gfx.glow('#fff4d0')); g.add(core);
+      g.add(S.gfx.glowSprite('#ffd890', 1.3, 0.9)); g.add(S.gfx.glowSprite('#c8a8ff', 3.2, 0.35));
+      St.names.push({ g, home: V(SX + lx, St.height(SX + lx, z) + 1.4, z), ph: i * 1.7, state: 'drift', i }); });
+  };
+  function nameLabel(text) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.font = 'italic 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#ffd890'; g.shadowBlur = 18; g.fillStyle = '#fff8e0'; g.fillText(text, 256, 48);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false })); s.scale.set(3.2, 0.6, 1); return s;
+  }
+  St.caught = function (i, p) { const n = St.names[i]; n.state = 'carried'; n.who = p; S.fx.burst(n.g.position.clone(), ['#ffd890', '#fff4d0', '#c8a8ff'], 16, 2, 0.2, { life: 0.8 }); };
+  St.giveBack = function (i, owner) { const n = St.names[i]; n.state = 'giving'; n.to = owner; n.t = 0; n.from = n.g.position.clone(); };
+  St.thinAsh = function () { if (St.ash) St.ash.material.opacity = Math.max(0.15, St.ash.material.opacity - 0.16); };
+  function tickNames(dt, t) {
+    const p = S.actors.player;
+    for (const n of St.names) {
+      if (n.state === 'drift') { n.g.position.set(n.home.x + Math.sin(t * 0.5 + n.ph) * 1.2, n.home.y + Math.sin(t * 1.3 + n.ph) * 0.3, n.home.z + Math.cos(t * 0.4 + n.ph) * 1.2);
+        if (Math.random() < dt * 4) S.fx.mote(n.g.position, '#ffd890', 0.12, 0.6);
+        if (p && Math.hypot(p.pos.x - n.g.position.x, p.pos.z - n.g.position.z) < 1.5 && !S.story.busy) S.story.catchName(n.i); }
+      else if (n.state === 'carried') { const a = t * 2.4 + n.ph; n.g.position.set(p.pos.x + Math.cos(a) * 0.7, p.pos.y + 1.3 + Math.sin(t * 3 + n.ph) * 0.15, p.pos.z + Math.sin(a) * 0.7); }
+      else if (n.state === 'giving') { n.t += dt; const k = Math.min(1, n.t / 0.8), to = V(n.to.pos.x, n.to.pos.y + 1.6, n.to.pos.z); n.g.position.lerpVectors(n.from, to, S.smooth(k)); n.g.position.y += Math.sin(k * Math.PI) * 0.8;
+        if (k >= 1) { n.state = 'home'; n.g.visible = false; S.fx.burst(to, ['#ffd890', '#ffffff', '#c8a8ff'], 24, 2.5, 0.22, { life: 1, up: 0.6 }); S.fx.shockwave(to, '#ffd890', 2.4, 0.8, true); S.audio.sfx('chime');
+          const lab = nameLabel(S.ui.NAMES[n.to.id] && false ? '' : ['Tamsin', 'Edmund', 'Bryn', 'Wick'][n.i]); lab.position.set(to.x, to.y + 0.9, to.z); S.gfx.scene.add(lab); n.label = lab; n.lt = 0; } }
+      if (n.label) { n.lt += dt; n.label.position.y += dt * 0.25; n.label.material.opacity = Math.max(0, 1 - Math.max(0, n.lt - 2.2) / 1.5); if (n.lt > 4) { S.gfx.scene.remove(n.label); n.label = null; } }
+    }
+  }
   // the wall, painted: a cool glow on the square
   St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
@@ -232,6 +262,7 @@
   }
   St.tick = function (dt, t) {
     if (!St.built) return;
+    tickNames(dt, t);
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
     { const lit = St.lamps.filter(l => l.lit).length, pl = S.actors.player; St.musT = (St.musT || 0) - dt;   // the street remembers a tune, one lamp at a time

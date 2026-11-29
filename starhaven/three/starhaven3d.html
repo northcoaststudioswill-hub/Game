@@ -598,7 +598,7 @@ window.SH = window.SH || {};
     m.onBeforeCompile = sh => {
       sh.uniforms.rimCol = G.rim;
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol;\nvoid main() {')
-        .replace('#include <opaque_fragment>', 'float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', 'float lr = dot(outgoingLight, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.001);\noutgoingLight *= mix(vec3(0.86, 0.88, 1.1), vec3(1.0), smoothstep(0.5, 0.8, lr));\nfloat rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');   // shade goes cool, as anime paints it
     };
     m.customProgramCacheKey = () => 'rim' + k;
   };
@@ -2696,6 +2696,36 @@ window.SH = window.SH || {};
     if (!St.tetherLine) { St.tetherLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(), V()]), new THREE.LineBasicMaterial({ color: '#d8c0ff', transparent: true, opacity: 0.9 })); St.tetherLine.frustumCulled = false; S.gfx.scene.add(St.tetherLine); }
     St.tetherLine.visible = !!a; if (!a) return; St.tetherA = a; St.tetherB = b;
   };
+  // ---- the names still glowing in the ash: a warm flake drifting over the road, a few sparks round it; caught, it
+  // circles her; given back, it flies to its owner and writes itself in the air above them
+  St.names = [];
+  St.addNames = function (spots) {
+    spots.forEach(([lx, z], i) => { const g = new THREE.Group(); g.position.set(SX + lx, St.height(SX + lx, z) + 1.4, z); S.gfx.scene.add(g);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), S.gfx.glow('#fff4d0')); g.add(core);
+      g.add(S.gfx.glowSprite('#ffd890', 1.3, 0.9)); g.add(S.gfx.glowSprite('#c8a8ff', 3.2, 0.35));
+      St.names.push({ g, home: V(SX + lx, St.height(SX + lx, z) + 1.4, z), ph: i * 1.7, state: 'drift', i }); });
+  };
+  function nameLabel(text) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.font = 'italic 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#ffd890'; g.shadowBlur = 18; g.fillStyle = '#fff8e0'; g.fillText(text, 256, 48);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false })); s.scale.set(3.2, 0.6, 1); return s;
+  }
+  St.caught = function (i, p) { const n = St.names[i]; n.state = 'carried'; n.who = p; S.fx.burst(n.g.position.clone(), ['#ffd890', '#fff4d0', '#c8a8ff'], 16, 2, 0.2, { life: 0.8 }); };
+  St.giveBack = function (i, owner) { const n = St.names[i]; n.state = 'giving'; n.to = owner; n.t = 0; n.from = n.g.position.clone(); };
+  St.thinAsh = function () { if (St.ash) St.ash.material.opacity = Math.max(0.15, St.ash.material.opacity - 0.16); };
+  function tickNames(dt, t) {
+    const p = S.actors.player;
+    for (const n of St.names) {
+      if (n.state === 'drift') { n.g.position.set(n.home.x + Math.sin(t * 0.5 + n.ph) * 1.2, n.home.y + Math.sin(t * 1.3 + n.ph) * 0.3, n.home.z + Math.cos(t * 0.4 + n.ph) * 1.2);
+        if (Math.random() < dt * 4) S.fx.mote(n.g.position, '#ffd890', 0.12, 0.6);
+        if (p && Math.hypot(p.pos.x - n.g.position.x, p.pos.z - n.g.position.z) < 1.5 && !S.story.busy) S.story.catchName(n.i); }
+      else if (n.state === 'carried') { const a = t * 2.4 + n.ph; n.g.position.set(p.pos.x + Math.cos(a) * 0.7, p.pos.y + 1.3 + Math.sin(t * 3 + n.ph) * 0.15, p.pos.z + Math.sin(a) * 0.7); }
+      else if (n.state === 'giving') { n.t += dt; const k = Math.min(1, n.t / 0.8), to = V(n.to.pos.x, n.to.pos.y + 1.6, n.to.pos.z); n.g.position.lerpVectors(n.from, to, S.smooth(k)); n.g.position.y += Math.sin(k * Math.PI) * 0.8;
+        if (k >= 1) { n.state = 'home'; n.g.visible = false; S.fx.burst(to, ['#ffd890', '#ffffff', '#c8a8ff'], 24, 2.5, 0.22, { life: 1, up: 0.6 }); S.fx.shockwave(to, '#ffd890', 2.4, 0.8, true); S.audio.sfx('chime');
+          const lab = nameLabel(S.ui.NAMES[n.to.id] && false ? '' : ['Tamsin', 'Edmund', 'Bryn', 'Wick'][n.i]); lab.position.set(to.x, to.y + 0.9, to.z); S.gfx.scene.add(lab); n.label = lab; n.lt = 0; } }
+      if (n.label) { n.lt += dt; n.label.position.y += dt * 0.25; n.label.material.opacity = Math.max(0, 1 - Math.max(0, n.lt - 2.2) / 1.5); if (n.lt > 4) { S.gfx.scene.remove(n.label); n.label = null; } }
+    }
+  }
   // the wall, painted: a cool glow on the square
   St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
@@ -2718,6 +2748,7 @@ window.SH = window.SH || {};
   }
   St.tick = function (dt, t) {
     if (!St.built) return;
+    tickNames(dt, t);
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
     { const lit = St.lamps.filter(l => l.lit).length, pl = S.actors.player; St.musT = (St.musT || 0) - dt;   // the street remembers a tune, one lamp at a time
@@ -3742,7 +3773,17 @@ window.SH = window.SH || {};
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
     if (who === 'vael') { g.fillStyle = '#06040e'; g.fillRect(0, 0, 84, 84); const gr = g.createRadialGradient(42, 42, 14, 42, 42, 34); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(240,232,255,1)'); gr.addColorStop(1, 'rgba(138,106,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 84, 84); g.fillStyle = '#000'; g.beginPath(); g.arc(42, 42, 19, 0, 6.3); g.fill(); return; }   // the Eclipse: a black disc ringed in white fire
     if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); }
-    else { bg(g, 84); g.fillStyle = '#e8c8a8'; g.beginPath(); g.arc(42, 40, 18, 0, 6.3); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(42, 32, 19, Math.PI, 0); g.fill(); }
+    else {   // no drawn portrait: paint one from their own figure (skin, hair, and the face painted on their head)
+      bg(g, 84); const n = S.actors.npcs.find(q => q.id === who), L = n && n.fig.L;
+      if (!L) { g.fillStyle = '#e8c8a8'; g.beginPath(); g.arc(42, 40, 18, 0, 6.3); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(42, 32, 19, Math.PI, 0); g.fill(); return; }
+      g.fillStyle = L.top; g.beginPath(); g.ellipse(42, 92, 34, 22, 0, 0, 6.3); g.fill();
+      g.fillStyle = L.hairD || L.hair; g.beginPath(); g.ellipse(42, 44, 31, 34, 0, 0, 6.3); g.fill();   // hair behind
+      g.fillStyle = L.skin; g.beginPath(); g.ellipse(42, 46, 25, 28, 0, 0, 6.3); g.fill();
+      const fc = n.fig.J.face.canvas; g.drawImage(fc, 0, 0, fc.width, fc.height, 17, 18, 50, 56);       // the face they wear in the world
+      if (L.hairStyle !== 'bald') { g.fillStyle = L.hair; g.beginPath(); g.ellipse(42, 26, 28, 15, 0, Math.PI, 0); g.fill(); g.beginPath(); g.moveTo(16, 28); for (let i = 0; i <= 6; i++) g.lineTo(18 + i * 8, 30 + (i % 2 ? 10 : 2)); g.lineTo(68, 28); g.fill();   // a fringe
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(42, 18, 16, 3, 0, 0, 6.3); g.fill(); }
+      if (L.beard) { g.fillStyle = L.beard; g.beginPath(); g.ellipse(42, 68, 18, 12, 0, 0, Math.PI); g.fill(); }
+    }
   }
   // a line of dialogue: typed out, then a tap to go on
   // a face to go with each line: given by the story, or read from the words
@@ -3873,7 +3914,7 @@ window.SH = window.SH || {};
   // ---- what is close enough to talk to or look at
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
-    for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: 'TALK to ' + S.ui.NAMES[n.id], fn: () => n.talk(n) }; } }
+    for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
     for (const t of St.things) { if (t.done || t.hidden) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
@@ -4570,48 +4611,59 @@ window.SH = window.SH || {};
     const said = [['narr', 'The cat lets her. It looks at her as if it knows exactly what it is called, and has no intention of telling anyone.']], more = [['narr', 'Mrrp.']];
     await lines(F['petted' + i] ? more : said); F['petted' + i] = 1; }
   async function talkMirelle() {
-    if (F.metMirelle) { await lines([['mirelle', 'Four lamps. I used to light them every night. Now I just stand next to them, so they know I haven\'t given up.']]); return; }
+    if (F.metMirelle) { await lines([['mirelle', 'Look for the ash that glows. That\'s a name that hasn\'t gone out yet. Catch it before it does.', 'worry']]); return; }
     F.metMirelle = 1;
     await lines([['mirelle', 'You\'re new. You\'re glowing. Why are you glowing?', 'surprise'], ['wren', 'It\'s a long story. Half of it isn\'t mine.'],
       ['mirelle', 'I\'m the lamplighter. Mirelle. I think. That\'s what my pole says, anyway; I scratched it on before I forgot.', 'worry'],
-      ['mirelle', 'Four lamps on this road. They don\'t answer me any more. They might answer you. Things that glow listen to each other.', 'smile']]);
+      ['mirelle', 'The ash is everybody\'s names, did he tell you? Most of it\'s just grey now. But some of it still glows, if you look. Those ones can still be given back.', 'sad']]);
   }
   async function ch1Square() {
     await run(async () => {
       const X = S.star.SX, H = S.star.height, W = S.star.WALL;
       S.ui.cine(true); S.cam.move(v3(X - 5, H(X, 36) + 2.5, 34), v3(X, H(X, 50) + 3, W.z), v3(X - 3.5, H(X, 38) + 2.2, 37), v3(X, H(X, 50) + 3, W.z), 5, 46);
       await lines([['caelum', 'The Lamp Square. That wall used to have the whole sky painted on it. Every star with its name. Now it\'s just a wall.', 'sad'],
-        ['caelum', 'Here\'s the debt, Wren, the whole of it. Light the four lamps on the road. Give the wall back its sky. That\'s all.'],
-        ['wren', 'That\'s all? You came all the way up the sky for some lamps and a painting?', 'ask'], ['caelum', 'They\'re very important lamps. And I have it on good authority you paint.', 'smile']]);
+        ['caelum', 'Here\'s the debt, Wren, the whole of it. Some of the ash still glows: names that haven\'t gone out. Catch them, and give them back to the people who lost them. Then give the wall back its sky.'],
+        ['wren', 'How will I know whose is whose?', 'ask'], ['caelum', 'You\'ll hear it. You\'re the only one in this city who can still hear a name. That\'s rather why I needed you.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.6);
       const cl = A().npcs.find(n => n.id === 'caelum'); cl.walkTo = null; cl.pos.set(X + 5.2, H(X + 5.2, 41), 41); cl.yaw = -2.2; cl.fixed = true; cl.talk = talkCaelumSquare; St.lead = null;
-      St.things.push(...S.star.lamps.map((l, i) => ({ id: 'lamp' + i, x: l.x, z: l.z, r: 2.2, label: 'LIGHT the lamp', fn: () => lightLamp(i) })));
+      St.carry = new Set(); St.given = 0; S.star.addNames(NAMESPOTS);
+      for (const [i, [id]] of RENAME.entries()) { const n = A().npcs.find(q => q.id === id); if (n) { const orig = n.talk; n.nameIdx = i; n.talk = () => St.carry.has(i) ? giveName(i) : orig(); } }
       St.things.push({ id: 'wall', x: X, z: W.z - 1.4, r: 3.2, label: 'PAINT the wall', fn: paintWall, hidden: true });
-      S.ui.goal('Light Mirelle\'s four lamps on the Lamp Road (0 of 4)');
+      S.ui.goal('Catch the names still glowing in the ash, and give them back (0 of 4)');
     });
   }
   async function talkCaelumSquare() {
-    const n = S.star.lamps.filter(l => l.lit).length;
-    if (n < 4) await lines([['caelum', n ? 'That\'s ' + n + '. Can you hear it? The street remembering.' : 'The lamps first. Hold your hand up to one. It will know what you are.', 'smile']]);
+    const n = St.given || 0;
+    if (n < 4) await lines([['caelum', n ? 'That\'s ' + n + '. Can you hear it? The street remembering.' : 'Walk the road. Where the ash glows, put out your hand. It will come to you.', 'smile']]);
     else if (!F.mural) await lines([['caelum', 'The wall, then. Paint what you like. Stars are very forgiving about likenesses.', 'smile']]);
     else await lines([['caelum', 'Debt paid. Come up to the roof later, if you like. There\'s something I owe you, too.', 'sad']]);
   }
-  // ---- the lamps: she holds up her hand and the light in her goes across to the glass; the street near it remembers
-  const RENAME = [['dusk1', 'Tamsin', 'TAMSIN! It was Tamsin! Oh, I wrote it on the door last spring and rubbed it out!'], ['dusk2', 'Edmund', 'Edmund. She called me Edmund, and she put too much honey in the tea, every single morning.'],
-    ['dusk3', 'Bryn', 'Bryn. Bryn the baker. Not probably. Definitely. Who wants bread?'], ['dusk4', 'Wick', 'WICK! I\'m Wick! Everybody, I\'m WICK!']];
-  async function lightLamp(i) {
-    const l = S.star.lamps[i], p = A().player, t = St.things.find(q => q.id === 'lamp' + i); if (l.lit) return; t.done = true;
-    p.yaw = Math.atan2(l.x - p.pos.x, l.z - p.pos.z); p.pose = 'cheer'; S.audio.sfx('draw');
-    S.ui.cine(true); const H = S.star.height; S.cam.move(v3(l.x + 3.2, H(l.x, l.z) + 2.6, l.z - 3.2), v3(l.x, H(l.x, l.z) + 3.2, l.z), v3(l.x + 2.6, H(l.x, l.z) + 2.4, l.z - 2.6), v3(l.x, H(l.x, l.z) + 3.4, l.z), 2.6, 44);
-    for (let k = 0; k <= 10; k++) { const u = k / 10; S.fx.burst(v3(S.lerp(p.pos.x, l.x, u), S.lerp(p.pos.y + 2.0, H(l.x, l.z) + 3.95, u) + Math.sin(u * Math.PI) * 0.6, S.lerp(p.pos.z, l.z, u)), ['#c8a8ff', '#fff4dc'], 3, 0.4, 0.2, { life: 0.7, drag: 1 }); await wait(0.07); }
-    S.star.light(l); p.pose = null; S.cam.shake(0.2); await wait(0.9);
-    const [id, nm, line] = RENAME[i], n = A().npcs.find(q => q.id === id);
-    if (n) { S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy'; S.cam.move(v3(n.pos.x + Math.sin(n.yaw) * 2.6, n.pos.y + 1.7, n.pos.z + Math.cos(n.yaw) * 2.6), v3(n.pos.x, n.pos.y + 1.4, n.pos.z), v3(n.pos.x + Math.sin(n.yaw) * 2.2, n.pos.y + 1.6, n.pos.z + Math.cos(n.yaw) * 2.2), v3(n.pos.x, n.pos.y + 1.45, n.pos.z), 3, 40);
-      await lines([['narr', 'Up and down that stretch of the road, windows warm, one after another, like people waking.'], [id, line, 'joy']]); }
+  // ---- the names: glowing flakes of ash drifting in the street. She catches one and hears it; she gives it back to
+  // whoever lost it, and that stretch of the street wakes (its lamp, its windows) by itself
+  const RENAME = [['dusk1', 'Tamsin', 'TAMSIN! It was Tamsin! Oh, I wrote it on the door last spring and rubbed it out!', 0], ['dusk2', 'Edmund', 'Edmund. She called me Edmund, and she put too much honey in the tea, every single morning.', 1],
+    ['dusk3', 'Bryn', 'Bryn. Bryn the baker. Not probably. Definitely. Who wants bread?', 2], ['dusk4', 'Wick', 'WICK! I\'m Wick! Everybody, I\'m WICK!', 3]];
+  const NAMESPOTS = [[2.4, 3.0], [-2.2, 22.5], [1.8, -30.5], [-1.2, 11.0]];   // each name has drifted a long way from its owner
+  St.catchName = async function (i) {   // called by the street when she reaches a glowing flake
+    if (St.busy || St.carry.has(i)) return; St.carry.add(i);
+    await run(async () => { const [, nm] = RENAME[i], p = A().player; S.audio.sfx('word'); S.star.caught(i, p);
+      await lines([['narr', 'The ash settles into her hand, warm as a cup, and says, very quietly, a name: ' + nm + '.'],
+        ['wren', St.carry.size + St.given === 1 ? 'Someone in this street is missing this. Every morning, they wake up without it.' : nm + '. I\'ll find you.', 'sad']]);
+      S.ui.toast('You carry a name: ' + nm.toUpperCase() + '. Find who lost it.'); });
+  };
+  async function giveName(i) {
+    const [id, nm, line, lampI] = RENAME[i], n = A().npcs.find(q => q.id === id), p = A().player; St.carry.delete(i); St.given++;
+    p.yaw = Math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z);
+    { const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1, px = -dz / d, pz = dx / d, mx = (n.pos.x + p.pos.x) / 2, mz = (n.pos.z + p.pos.z) / 2, sd = (S.star.SX - mx) * px + (0 - 0) * pz > 0 ? 1 : -1;   // from the side, the road side, so both faces show
+      S.ui.cine(true); S.cam.move(v3(mx + px * 3.0 * sd, n.pos.y + 1.65, mz + pz * 3.0 * sd), v3(mx, n.pos.y + 1.4, mz), v3(mx + px * 2.5 * sd, n.pos.y + 1.6, mz + pz * 2.5 * sd), v3(mx, n.pos.y + 1.4, mz), 3, 40); }
+    await lines([['wren', 'I think this is yours.', 'smile']]);
+    S.star.giveBack(i, n); await wait(0.9);
+    S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy';
+    await lines([[id, line, 'joy']]);
+    S.star.light(S.star.lamps[lampI]); S.star.thinAsh(); await wait(0.5);
+    await lines([['narr', 'Up and down that stretch of the road, the lamp catches by itself, and the windows warm, one after another, like people waking.']]);
     S.ui.cine(false); S.cam.endCine(0.6);
-    const lit = S.star.lamps.filter(q => q.lit).length;
-    if (lit < 4) S.ui.goal('Light Mirelle\'s four lamps on the Lamp Road (' + lit + ' of 4)');
-    else { await lines([['mirelle', 'All four. All four! And my pole was right: Mirelle. I\'m Mirelle. I\'ll never scratch it off again.', 'joy'], ['caelum', 'Now the wall, Wren.', 'smile']]);
+    if (St.given < 4) S.ui.goal('Catch the names still glowing in the ash, and give them back (' + St.given + ' of 4)');
+    else { await lines([['mirelle', 'Every lamp on the road. Every one! And my pole was right: Mirelle. I\'m Mirelle. I\'ll never scratch it off again.', 'joy'], ['caelum', 'Now the wall, Wren.', 'smile']]);
       St.things.find(q => q.id === 'wall').hidden = false; S.ui.goal('Paint the sky back onto the wall in the Lamp Square'); }
   }
   // ---- the first mural: a constellation, star by star, placed by her hand

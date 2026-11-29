@@ -88,13 +88,14 @@ inside it) and works offline.
   telling; you can pet them. When a lamp is lit, the windows near it wake. A great pale moon over the palace,
   smoke from a few chimneys, the baker's door spilling warm light over a table of loaves, dead flower boxes and
   crates on the doorsteps.
-- **The lamps and the first mural:** Caelum names the debt: light the four lamps, give the wall back its sky. Hold
-  up your hand to a lamp and Wren's light crosses to the glass; the lamp burns, that stretch of the street's windows
-  wake, and someone gets their name back (Tamsin, who chalked guesses on her door; Edmund, whose wife put too much
-  honey in the tea; Bryn the baker, definitely; Wick, who was tired of being "you"), and Mirelle is sure of hers.
-  Then the mural: touch the faint marks where the old stars were and she paints them, one by one, joined into a
-  constellation on the wall. The ash stops falling. You choose its name (the Lantern, the Wren, or Mirelle's Lamps),
-  and Caelum asks her up to his roof.
+- **The names and the first mural:** Caelum names the debt: the ash is the city's names, and some of it still glows.
+  Walk the Lamp Road and the glowing flakes come to Wren's hand; each one says a name, very quietly, and circles her
+  until she finds who lost it, often far down the street. Give it back and it flies to its owner and writes itself in
+  the air over them, and that stretch of the street wakes by itself: its lamp catches, its windows warm, the ash
+  thins (Tamsin, who chalked guesses on her door; Edmund, whose wife put too much honey in the tea; Bryn the baker,
+  definitely; Wick, who was tired of being "you"). Then the mural: touch the faint marks where the old stars were
+  and she paints them, one by one, into a constellation on the wall. The ash stops falling. You choose its name (the
+  Lantern, the Wren, or Mirelle's Lamps), and Caelum asks her up to his roof.
 - **Caelum's roof (the end of Chapter 1):** two cups of something that smells of plums, a toast to the debt, his
   sketchbook (the city as it was, and a face he has drawn a great many times). Then the truth: when he gave her half
   his star he tied it to his, a Tether, without asking, because she was dead. A thread of light shows from her heart
@@ -119,6 +120,13 @@ inside it) and works offline.
   The interface is rounded and gold-edged with a soft violet glow (round portraits, pill-shaped name tags, goal line
   and prompts, a gold star on the dialogue box), and a gentle colour grade and vignette when the picture setting can
   afford it.
+
+- **Graphics overhaul (modern anime 3D):** the picture now goes through a render pass: real bloom on everything bright,
+  soft depth of field in staged shots, an anime grade (violet in the shadows, warm highlights), a vignette and fine
+  grain; Smooth turns it off. Shade on every surface goes cool and blue-violet instead of grey. Layers of distant
+  mountains tinted by the hour ring the world Below and Starhaven, painted cumulus drift on the horizon, and an
+  aurora hangs over the wood at night and always over Starhaven. People without a drawn portrait get one painted
+  from their own figure and face.
 
 ## Saving and chapters
 
@@ -195,7 +203,7 @@ node starhaven/three/tests/umbra.js OUT_DIR      # the cell, Caelum's debt, the 
 node starhaven/three/tests/climb.js OUT_DIR      # a bot plays the Climb hop by hop: proves every gap, and that the dash gap needs the dash
 node starhaven/three/tests/ch1.js OUT_DIR        # Chapter 1 so far: the debt called in, the flight, Starhaven, Mirelle, the Lamp Road
 node starhaven/three/tests/starhaven.js OUT_DIR  # the Dusk city's street, its people and cats, and windows waking by a lit lamp
-node starhaven/three/tests/lamps.js OUT_DIR      # the four lamps and the names they give back, the mural, its name
+node starhaven/three/tests/names.js OUT_DIR      # catching the glowing names, giving each back, the street waking, the mural
 node starhaven/three/tests/roof.js OUT_DIR [0|1|2]  # Caelum's roof and the Tether, with your answer
 node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, starting at the Umbra, CONTINUE after a reload
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it

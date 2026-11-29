@@ -38,7 +38,7 @@
   // ---- what is close enough to talk to or look at
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
-    for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: 'TALK to ' + S.ui.NAMES[n.id], fn: () => n.talk(n) }; } }
+    for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
     for (const t of St.things) { if (t.done || t.hidden) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
@@ -735,48 +735,59 @@
     const said = [['narr', 'The cat lets her. It looks at her as if it knows exactly what it is called, and has no intention of telling anyone.']], more = [['narr', 'Mrrp.']];
     await lines(F['petted' + i] ? more : said); F['petted' + i] = 1; }
   async function talkMirelle() {
-    if (F.metMirelle) { await lines([['mirelle', 'Four lamps. I used to light them every night. Now I just stand next to them, so they know I haven\'t given up.']]); return; }
+    if (F.metMirelle) { await lines([['mirelle', 'Look for the ash that glows. That\'s a name that hasn\'t gone out yet. Catch it before it does.', 'worry']]); return; }
     F.metMirelle = 1;
     await lines([['mirelle', 'You\'re new. You\'re glowing. Why are you glowing?', 'surprise'], ['wren', 'It\'s a long story. Half of it isn\'t mine.'],
       ['mirelle', 'I\'m the lamplighter. Mirelle. I think. That\'s what my pole says, anyway; I scratched it on before I forgot.', 'worry'],
-      ['mirelle', 'Four lamps on this road. They don\'t answer me any more. They might answer you. Things that glow listen to each other.', 'smile']]);
+      ['mirelle', 'The ash is everybody\'s names, did he tell you? Most of it\'s just grey now. But some of it still glows, if you look. Those ones can still be given back.', 'sad']]);
   }
   async function ch1Square() {
     await run(async () => {
       const X = S.star.SX, H = S.star.height, W = S.star.WALL;
       S.ui.cine(true); S.cam.move(v3(X - 5, H(X, 36) + 2.5, 34), v3(X, H(X, 50) + 3, W.z), v3(X - 3.5, H(X, 38) + 2.2, 37), v3(X, H(X, 50) + 3, W.z), 5, 46);
       await lines([['caelum', 'The Lamp Square. That wall used to have the whole sky painted on it. Every star with its name. Now it\'s just a wall.', 'sad'],
-        ['caelum', 'Here\'s the debt, Wren, the whole of it. Light the four lamps on the road. Give the wall back its sky. That\'s all.'],
-        ['wren', 'That\'s all? You came all the way up the sky for some lamps and a painting?', 'ask'], ['caelum', 'They\'re very important lamps. And I have it on good authority you paint.', 'smile']]);
+        ['caelum', 'Here\'s the debt, Wren, the whole of it. Some of the ash still glows: names that haven\'t gone out. Catch them, and give them back to the people who lost them. Then give the wall back its sky.'],
+        ['wren', 'How will I know whose is whose?', 'ask'], ['caelum', 'You\'ll hear it. You\'re the only one in this city who can still hear a name. That\'s rather why I needed you.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.6);
       const cl = A().npcs.find(n => n.id === 'caelum'); cl.walkTo = null; cl.pos.set(X + 5.2, H(X + 5.2, 41), 41); cl.yaw = -2.2; cl.fixed = true; cl.talk = talkCaelumSquare; St.lead = null;
-      St.things.push(...S.star.lamps.map((l, i) => ({ id: 'lamp' + i, x: l.x, z: l.z, r: 2.2, label: 'LIGHT the lamp', fn: () => lightLamp(i) })));
+      St.carry = new Set(); St.given = 0; S.star.addNames(NAMESPOTS);
+      for (const [i, [id]] of RENAME.entries()) { const n = A().npcs.find(q => q.id === id); if (n) { const orig = n.talk; n.nameIdx = i; n.talk = () => St.carry.has(i) ? giveName(i) : orig(); } }
       St.things.push({ id: 'wall', x: X, z: W.z - 1.4, r: 3.2, label: 'PAINT the wall', fn: paintWall, hidden: true });
-      S.ui.goal('Light Mirelle\'s four lamps on the Lamp Road (0 of 4)');
+      S.ui.goal('Catch the names still glowing in the ash, and give them back (0 of 4)');
     });
   }
   async function talkCaelumSquare() {
-    const n = S.star.lamps.filter(l => l.lit).length;
-    if (n < 4) await lines([['caelum', n ? 'That\'s ' + n + '. Can you hear it? The street remembering.' : 'The lamps first. Hold your hand up to one. It will know what you are.', 'smile']]);
+    const n = St.given || 0;
+    if (n < 4) await lines([['caelum', n ? 'That\'s ' + n + '. Can you hear it? The street remembering.' : 'Walk the road. Where the ash glows, put out your hand. It will come to you.', 'smile']]);
     else if (!F.mural) await lines([['caelum', 'The wall, then. Paint what you like. Stars are very forgiving about likenesses.', 'smile']]);
     else await lines([['caelum', 'Debt paid. Come up to the roof later, if you like. There\'s something I owe you, too.', 'sad']]);
   }
-  // ---- the lamps: she holds up her hand and the light in her goes across to the glass; the street near it remembers
-  const RENAME = [['dusk1', 'Tamsin', 'TAMSIN! It was Tamsin! Oh, I wrote it on the door last spring and rubbed it out!'], ['dusk2', 'Edmund', 'Edmund. She called me Edmund, and she put too much honey in the tea, every single morning.'],
-    ['dusk3', 'Bryn', 'Bryn. Bryn the baker. Not probably. Definitely. Who wants bread?'], ['dusk4', 'Wick', 'WICK! I\'m Wick! Everybody, I\'m WICK!']];
-  async function lightLamp(i) {
-    const l = S.star.lamps[i], p = A().player, t = St.things.find(q => q.id === 'lamp' + i); if (l.lit) return; t.done = true;
-    p.yaw = Math.atan2(l.x - p.pos.x, l.z - p.pos.z); p.pose = 'cheer'; S.audio.sfx('draw');
-    S.ui.cine(true); const H = S.star.height; S.cam.move(v3(l.x + 3.2, H(l.x, l.z) + 2.6, l.z - 3.2), v3(l.x, H(l.x, l.z) + 3.2, l.z), v3(l.x + 2.6, H(l.x, l.z) + 2.4, l.z - 2.6), v3(l.x, H(l.x, l.z) + 3.4, l.z), 2.6, 44);
-    for (let k = 0; k <= 10; k++) { const u = k / 10; S.fx.burst(v3(S.lerp(p.pos.x, l.x, u), S.lerp(p.pos.y + 2.0, H(l.x, l.z) + 3.95, u) + Math.sin(u * Math.PI) * 0.6, S.lerp(p.pos.z, l.z, u)), ['#c8a8ff', '#fff4dc'], 3, 0.4, 0.2, { life: 0.7, drag: 1 }); await wait(0.07); }
-    S.star.light(l); p.pose = null; S.cam.shake(0.2); await wait(0.9);
-    const [id, nm, line] = RENAME[i], n = A().npcs.find(q => q.id === id);
-    if (n) { S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy'; S.cam.move(v3(n.pos.x + Math.sin(n.yaw) * 2.6, n.pos.y + 1.7, n.pos.z + Math.cos(n.yaw) * 2.6), v3(n.pos.x, n.pos.y + 1.4, n.pos.z), v3(n.pos.x + Math.sin(n.yaw) * 2.2, n.pos.y + 1.6, n.pos.z + Math.cos(n.yaw) * 2.2), v3(n.pos.x, n.pos.y + 1.45, n.pos.z), 3, 40);
-      await lines([['narr', 'Up and down that stretch of the road, windows warm, one after another, like people waking.'], [id, line, 'joy']]); }
+  // ---- the names: glowing flakes of ash drifting in the street. She catches one and hears it; she gives it back to
+  // whoever lost it, and that stretch of the street wakes (its lamp, its windows) by itself
+  const RENAME = [['dusk1', 'Tamsin', 'TAMSIN! It was Tamsin! Oh, I wrote it on the door last spring and rubbed it out!', 0], ['dusk2', 'Edmund', 'Edmund. She called me Edmund, and she put too much honey in the tea, every single morning.', 1],
+    ['dusk3', 'Bryn', 'Bryn. Bryn the baker. Not probably. Definitely. Who wants bread?', 2], ['dusk4', 'Wick', 'WICK! I\'m Wick! Everybody, I\'m WICK!', 3]];
+  const NAMESPOTS = [[2.4, 3.0], [-2.2, 22.5], [1.8, -30.5], [-1.2, 11.0]];   // each name has drifted a long way from its owner
+  St.catchName = async function (i) {   // called by the street when she reaches a glowing flake
+    if (St.busy || St.carry.has(i)) return; St.carry.add(i);
+    await run(async () => { const [, nm] = RENAME[i], p = A().player; S.audio.sfx('word'); S.star.caught(i, p);
+      await lines([['narr', 'The ash settles into her hand, warm as a cup, and says, very quietly, a name: ' + nm + '.'],
+        ['wren', St.carry.size + St.given === 1 ? 'Someone in this street is missing this. Every morning, they wake up without it.' : nm + '. I\'ll find you.', 'sad']]);
+      S.ui.toast('You carry a name: ' + nm.toUpperCase() + '. Find who lost it.'); });
+  };
+  async function giveName(i) {
+    const [id, nm, line, lampI] = RENAME[i], n = A().npcs.find(q => q.id === id), p = A().player; St.carry.delete(i); St.given++;
+    p.yaw = Math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z);
+    { const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1, px = -dz / d, pz = dx / d, mx = (n.pos.x + p.pos.x) / 2, mz = (n.pos.z + p.pos.z) / 2, sd = (S.star.SX - mx) * px + (0 - 0) * pz > 0 ? 1 : -1;   // from the side, the road side, so both faces show
+      S.ui.cine(true); S.cam.move(v3(mx + px * 3.0 * sd, n.pos.y + 1.65, mz + pz * 3.0 * sd), v3(mx, n.pos.y + 1.4, mz), v3(mx + px * 2.5 * sd, n.pos.y + 1.6, mz + pz * 2.5 * sd), v3(mx, n.pos.y + 1.4, mz), 3, 40); }
+    await lines([['wren', 'I think this is yours.', 'smile']]);
+    S.star.giveBack(i, n); await wait(0.9);
+    S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy';
+    await lines([[id, line, 'joy']]);
+    S.star.light(S.star.lamps[lampI]); S.star.thinAsh(); await wait(0.5);
+    await lines([['narr', 'Up and down that stretch of the road, the lamp catches by itself, and the windows warm, one after another, like people waking.']]);
     S.ui.cine(false); S.cam.endCine(0.6);
-    const lit = S.star.lamps.filter(q => q.lit).length;
-    if (lit < 4) S.ui.goal('Light Mirelle\'s four lamps on the Lamp Road (' + lit + ' of 4)');
-    else { await lines([['mirelle', 'All four. All four! And my pole was right: Mirelle. I\'m Mirelle. I\'ll never scratch it off again.', 'joy'], ['caelum', 'Now the wall, Wren.', 'smile']]);
+    if (St.given < 4) S.ui.goal('Catch the names still glowing in the ash, and give them back (' + St.given + ' of 4)');
+    else { await lines([['mirelle', 'Every lamp on the road. Every one! And my pole was right: Mirelle. I\'m Mirelle. I\'ll never scratch it off again.', 'joy'], ['caelum', 'Now the wall, Wren.', 'smile']]);
       St.things.find(q => q.id === 'wall').hidden = false; S.ui.goal('Paint the sky back onto the wall in the Lamp Square'); }
   }
   // ---- the first mural: a constellation, star by star, placed by her hand

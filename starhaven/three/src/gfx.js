@@ -56,7 +56,7 @@
     m.onBeforeCompile = sh => {
       sh.uniforms.rimCol = G.rim;
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol;\nvoid main() {')
-        .replace('#include <opaque_fragment>', 'float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', 'float lr = dot(outgoingLight, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.001);\noutgoingLight *= mix(vec3(0.86, 0.88, 1.1), vec3(1.0), smoothstep(0.5, 0.8, lr));\nfloat rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');   // shade goes cool, as anime paints it
     };
     m.customProgramCacheKey = () => 'rim' + k;
   };
