@@ -64,6 +64,17 @@ const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,his
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};
 /* how far from home the good stuff starts, and where it is best (map units). Near home is picked over. */
 const FAR={near:500,far:2600}; /* seconds outside: day, then dusk, then night (raccoons) */
+/* ---------------- what the cat looks like (picked on the first start, changed from the pause menu at home) ---------------- */
+const COATS=[
+ {n:'ORANGE TABBY',fur:'#e08a30',fur2:'#f8b050',stripe:'#b05c18',sock:'#fff8ec',tip:'#fff8ec',eye:'#8ae060'},
+ {n:'BLACK',fur:'#22202a',fur2:'#3a3644',belly:'#2a2832',white:'#3a3644',sock:'#2a2832',tip:'#3a3644',eye:'#f8d030'},
+ {n:'GREY TABBY',fur:'#7a7a84',fur2:'#a4a4ae',stripe:'#4a4a54',eye:'#68d050'},
+ {n:'TUXEDO',fur:'#1e1c24',fur2:'#34303e',belly:'#fff8ec',white:'#fff8ec',sock:'#fff8ec',tip:'#34303e',eye:'#8ae060'},
+ {n:'CALICO',fur:'#f4ece0',fur2:'#fff8ec',eye:'#e8a030',patch:[['#e08a30',1.4,2.2,-2.6,3.2,1,4.4],['#2a2630',-1.5,2.1,2,2.8,1,3.4],['#e08a30',-1.2,1.4,-4.4,2.6,2.4,2]],hpatch:[['#e08a30',-1.6,2.6,1.4,2.6,1,3],['#2a2630',1.8,2.4,.6,2.4,1.4,2.6]]},
+ {n:'WHITE',fur:'#f0ece6',fur2:'#ffffff',eye:'#58a8f8'},
+ {n:'SIAMESE',fur:'#e8dcc4',fur2:'#f4ecd8',belly:'#f4ecd8',white:'#5a4030',sock:'#5a4030',tip:'#5a4030',ear:'#5a4030',eye:'#58a8f8'},
+ {n:'BROWN TABBY',fur:'#8a6a48',fur2:'#b08a60',stripe:'#4a3420',eye:'#c8b030'}];
+const COLLARS=[['BLUE','#3a78e0'],['RED','#e04a4a'],['GREEN','#3aa858'],['PINK','#f070a8'],['YELLOW','#f8c830'],['PURPLE','#9060d0'],['NO COLLAR',null]];
 /* ---------------- skill tree ---------------- */
 /* three branches, five steps each, top to bottom. cost = skill points; need = something you bring home */
 const TREE=[
@@ -96,18 +107,18 @@ const WHO={
 const MISSIONS={
  WILL:[
   {id:'w1',n:'COME HOME',k:'extract',num:1,xp:30,deco:'bed',
-   ask:['There he goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
-   done:['Hey! He came back!','Erin, he came back. I told you he comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
+   ask:['There {he} goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
+   done:['Hey! {He} came back!','Erin, {he} came back. I told you {he} comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
   {id:'w2',n:'THE PHONE',k:'find',it:'q_phone',xp:60,deco:'lights',
    ask:['Has anybody seen my phone?','I had it at the drive-thru on Lantern Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
-   done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with the cat. Hold still.','You have earned the string lights.']},
+   done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with {name}. Hold still.','You have earned the string lights.']},
   {id:'w3',n:'DINNER',k:'bring',it:'tuna',num:3,xp:90,deco:'castle',
    ask:['We are out of tuna. I am not saying it is your fault.','I am saying the cans go missing and you are the only one who likes them.'],
    done:['Three cans. Unopened. On the porch.','...Are you paying RENT?','Fine. You get the big box the fridge came in. It is a castle now.']}],
  ERIN:[
   {id:'e1',n:'FEATHERS',k:'bring',it:'feather',num:3,xp:35,deco:'flowers',
    ask:['Look at you, all ready for the big outside.','If you find any feathers out there, I am making something. No birds. Just the feathers.'],
-   done:['Oh! Three of them. And no bird attached. Good boy.','These are perfect. I planted you something.']},
+   done:['Oh! Three of them. And no bird attached. Good {boy}.','These are perfect. I planted you something.']},
   {id:'e2',n:'THE GARDEN GLOVE',k:'find',it:'q_glove',xp:60,deco:'bath',
    ask:['I left a garden glove at Grove Park. By the creek, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
    done:['My glove! You went all the way to the creek?','You hate the creek.','That is the nicest thing anyone has done for me this week. Do not tell Will.']},
@@ -168,11 +179,11 @@ const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {
  CROW:[['Trade?','{n} {i}. Same as always.'],['Good weight.','You know where to find me.']],
  OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
- WILL:['Who is a good cat. It is you. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
- ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ WILL:['Who is a good cat. {name} is. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
+ ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
- MARCUS:['Bro. I got an idea. Never mind. It was bad.','Your cat is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
+ MARCUS:['Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
  CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese at the creek in Grove Park own that creek. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */

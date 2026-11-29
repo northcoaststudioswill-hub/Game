@@ -25,9 +25,9 @@ function hitbox(x,y,w,h,sel,set){HIT.push({x,y,w,h,sel,set})}
 const BNAME={a:['CLAW','A','Z'],b:['HISS','B','X'],sp:['TRAP','X','C'],sup:['SNEAK','Y','V'],dash:['POUNCE','RB','SHIFT'],start:['START','START','ENTER']};
 /* on a touch screen the buttons rename themselves to what they do right now, and ones you have not earned stay hidden */
 const PADEL={};let padKey='';
-function padLabels(){if(!touchSeen)return;const menu=state==='tree'||state==='stash'||state==='decor'||state==='deploy'||state==='pause',raid=state==='raid';
+function padLabels(){if(!touchSeen)return;const menu=state==='cat'||state==='tree'||state==='stash'||state==='decor'||state==='deploy'||state==='pause',raid=state==='raid';
  const L={a:state==='title'?'':state==='talk'?'NEXT':menu?'OK':state==='place'?'PLACE':raid?(RUN.search?'SEARCH':PROMPT&&!RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60)?(PROMPT.k==='bowl'?'EAT':'SEARCH'):'CLAW'):state==='home'?(PROMPT?(PROMPT.k==='npc'?'TALK':PROMPT.k==='gate'?'GO':'OPEN'):'MEOW'):'OK',
-  b:state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?'POUNCE':'',start:state==='title'||state==='over'||state==='win'?'':'START'};
+  b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?'POUNCE':'',start:state==='title'||state==='over'||state==='win'?'':'START'};
  const k=JSON.stringify(L);if(k===padKey)return;padKey=k;for(const b in L){const el=PADEL[b]||(PADEL[b]=document.querySelector('[data-b='+b+']'));if(!el)continue;el.textContent=L[b];el.style.visibility=L[b]?'visible':'hidden'}}
 function bn(b){let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
 function backRow(y){const w=70,x=PX+300-w-10;hitbox(x,y-3,w,18,false,()=>{state='home'});r('#2a2434',x,y-3,w,18);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
@@ -37,12 +37,13 @@ function shell(title,sub){r('rgba(8,12,20,.86)',0,0,VW,VH);PX=(VW-300)/2;panel(P
 /* ---------- title ---------- */
 function hudTitle(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'rgba(20,10,8,.5)');g.addColorStop(.5,'rgba(20,10,8,0)');g.addColorStop(1,'rgba(20,10,8,.7)');hx.fillStyle=g;hx.fillRect(0,0,VW,VH);
  const lk=Math.min(1,VW/400);logoText('OUTDOOR CAT',VW/2,VH*.1,44*lk);ctext("WILL  AND  ERIN'S  CAT  ·  OUT  THE  GATE,  HOME  BY  DARK",VH*.1+56*lk,1,'#ffe9c8','#120a18');
+ if(SV.cat)ctext(SV.cat.name,VH*.1+70*lk,3,'#ffffff','#120a18');
  if(SV.stats.trips)ctext('LEVEL '+SV.lvl+'  ·  TRIPS '+SV.stats.trips+'  ·  MADE IT HOME '+SV.stats.home,VH-62,1,'#e8d8c0','#120a18');
  if(((time*2)|0)%2)ctext(touchSeen?'TAP  TO  START':'PRESS  '+bn('a'),VH-46,3,'#ffffff')}
 
 /* ---------- at home ---------- */
 function mark(x,y,z,s,col){const p=project(x,y,z);if(p)ctext(s,p.y-10,3,col,'#120a18',p.x)}
-function hudLevel(){panel(6,6,112,30,'rgba(10,14,22,.78)');text('LEVEL '+SV.lvl,12,9,2,'#ffd94d');bar(12,26,100,4,SV.xp/xpFor(SV.lvl),'#58c8f8');
+function hudLevel(){panel(6,6,112,30,'rgba(10,14,22,.78)');text((SV.cat?SV.cat.name+' · ':'')+'LV '+SV.lvl,12,9,SV.cat&&SV.cat.name.length>7?1:2,'#ffd94d');bar(12,26,100,4,SV.xp/xpFor(SV.lvl),'#58c8f8');
  const p=ptsLeft();if(p>0)text(p+' SKILL POINT'+(p>1?'S':''),124,12,1,'#ffd94d')}
 function hudHome(){hudLevel();
  for(const who in WHO){const m=mis(who);if(!m)continue;const p=who==='LOUIE'?LOU:HOMEPT[who],x=p.sx||p.x,y=p.sy||p.y,h=who==='LOUIE'?20:who==='CROW'?30:who==='OPIE'?14:32;
@@ -136,8 +137,8 @@ function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'O
   let y=40;const x=PX+18+mw,w=300-28-mw;for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
   text('CARRYING '+RUN.pack.length+'/'+catStats().pack,x,196,1,'#c8d0e0',null)}
  else misRows(PX+14,44,270);
- const it=['KEEP GOING','MUSIC: '+(SV.mus===0?'OFF':'ON'),pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')];
- it.forEach((s,i)=>{const yy=VH-78+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,i===2?'#ff8a7a':'#ffffff',null)})}
+ const LB={go:'KEEP GOING',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
+ it.forEach((s,i)=>{const yy=VH-12-ids.length*21+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,ids[i]==='quit'?'#ff8a7a':'#ffffff',null)})}
 function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30,10,12,.86)',0,0,VW,VH);
  ctext(win?'HOME':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');
  let y=82;const line=(a,b,c)=>{text(a,VW/2-110,y,2,'#c8d0e0','#120a18');rtext(b,VW/2+110,y,2,c||'#ffffff','#120a18');y+=18};
@@ -148,8 +149,32 @@ function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
  if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a'),VH-36,3,'#ffffff')}
 
-function drawHud(){HIT=[];padLabels();hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
+/* the cat screen. The name is a real text box laid over the canvas, so a phone shows its own keyboard */
+let NB=null;
+function nameBox(show,focus){if(!NB){NB=document.createElement('input');NB.id='catname';NB.maxLength=12;NB.autocomplete='off';NB.spellcheck=false;NB.setAttribute('autocapitalize','characters');NB.placeholder='TYPE A NAME';
+  NB.style.cssText='position:absolute;z-index:5;border:2px solid #ffd94d;border-radius:4px;background:#0c121c;color:#ffffff;font:900 16px "Arial Black",Arial,sans-serif;padding:2px 8px;text-transform:uppercase;outline:none';
+  NB.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')NB.blur()});NB.addEventListener('keyup',e=>e.stopPropagation());
+  NB.addEventListener('input',()=>{if(CT)CT.name=NB.value.toUpperCase()});NB.addEventListener('focus',()=>{uiSel=0});document.body.appendChild(NB)}
+ if(!show){NB.style.display='none';if(document.activeElement===NB)NB.blur();return}
+ if(NB.style.display!=='block'){NB.value=CT?CT.name:'';NB.style.display='block'}if(focus)NB.focus()}
+function hudCat(){const tall=VH>VW*.9,W0=tall?VW-16:Math.min(250,VW*.62),x=tall?8:VW-W0-10,y0=tall?Math.round(VH*.4):14,H0=tall?VH-y0-8:VH-28;panel(x,y0,W0,H0,'rgba(12,16,26,.9)','#ffd94d');
+ text(catFirst?'WHO IS THIS?':'YOUR CAT',x+12,y0+8,3,'#ffd94d','#403010');
+ const rows=[['NAME',CT.name||'...'],['COAT',COATS[CT.coat].n],['COLLAR',COLLARS[CT.collar][0]],['IS A',CT.girl?'GIRL':'BOY'],['',catFirst?"THAT'S MY CAT":'DONE']],rh=Math.min(34,(H0-62)/5);
+ rows.forEach((rw,i)=>{const y=y0+36+i*rh,on=i===uiSel;hitbox(x+8,y,W0-16,rh-4,on,()=>{uiSel=i});
+  if(i===4){r(on?'#ffd94d':'#a8f080',x+30,y+2,W0-60,rh-8);ctext(rw[1],y+rh/2-8,2,'#0c1810',null,x+W0/2);return}
+  r(on?'#2a3242':'#161e2a',x+8,y,W0-16,rh-4);if(on)r('#ffd94d',x+8,y,3,rh-4);text(rw[0],x+16,y+3,1,'#8d94a8',null);
+  if(i===0)return;
+  const vx=x+W0/2+20,big=tw(rw[1],2)<W0/2-56;ctext(rw[1],y+(big?12:14),big?2:1,'#ffffff',null,vx);
+  /* arrows: tap to change */
+  hitbox(x+W0/2-58,y,30,rh-4,false,()=>{uiSel=i;if(i===1)CT.coat=(CT.coat+COATS.length-1)%COATS.length;else if(i===2)CT.collar=(CT.collar+COLLARS.length-1)%COLLARS.length;else CT.girl=!CT.girl});
+  hitbox(x+W0-42,y,30,rh-4,false,()=>{uiSel=i;if(i===1)CT.coat=(CT.coat+1)%COATS.length;else if(i===2)CT.collar=(CT.collar+1)%COLLARS.length;else CT.girl=!CT.girl});
+  text('<',x+W0/2-48,y+10,2,'#ffd94d',null);text('>',x+W0-32,y+10,2,'#ffd94d',null)});
+ /* lay the text box over the NAME row */
+ const rc=stage.getBoundingClientRect(),k=rc.width/VW;nameBox(true);NB.style.left=(rc.left+(x+60)*k)+'px';NB.style.top=(rc.top+(y0+38)*k)+'px';NB.style.width=((W0-76)*k)+'px';NB.style.height=((rh-8)*k)+'px';NB.style.fontSize=Math.max(14,Math.round(12*k))+'px';
+ if(!catFirst&&!touchSeen)ctext(bn('b')+' TO GO BACK',y0+H0-16,1,'#8d94a8',null,x+W0/2)}
+function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='block')nameBox(false);hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
  if(state==='title')hudTitle();
+ else if(state==='cat')hudCat();
  else if(state==='home'||state==='place')hudHome();
  else if(state==='talk'){hudLevel();hudTalk()}
  else if(state==='tree')hudTree();else if(state==='stash')hudStash();else if(state==='decor')hudDecor();else if(state==='deploy')hudDeploy();

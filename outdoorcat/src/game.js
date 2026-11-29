@@ -33,12 +33,15 @@ function musStart(){if(musT)return;musT=setInterval(()=>{try{if(!ac||SV.mus===0|
   const pat=[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,4],n=sc[(pat[i%16]+((i>>4)%3===2?1:0))%8],t=ac.currentTime,v=.022;
   const o=ac.createOscillator(),g=ac.createGain();o.type=ph===2?'sine':'triangle';o.frequency.setValueAtTime(n,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+(ph===2?1.2:.42));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.3);
   if(i%4===0){const o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(sc[[0,3,4,3][(i>>2)%4]]/2,t);g2.gain.setValueAtTime(v*1.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+1.1);o2.connect(g2);g2.connect(ac.destination);o2.start(t);o2.stop(t+1.2)}}catch(e){}},300)}
+/* the cat's name and words in what people say. {name} {he} {He} {him} {his} {boy} {Handsome} */
+function cf(s){const c=SV.cat||{name:'KITTY'},g=c.girl,nm=c.name?c.name[0]+c.name.slice(1).toLowerCase():'Kitty';
+ return s.replace(/\{name\}/g,nm).replace(/\{He\}/g,g?'She':'He').replace(/\{he\}/g,g?'she':'he').replace(/\{him\}/g,g?'her':'him').replace(/\{his\}/g,g?'her':'his').replace(/\{boy\}/g,g?'girl':'boy').replace(/\{Handsome\}/g,g?'Gorgeous':'Handsome')}
 const meow=()=>{snd(720,.22,430,'triangle',.07);snd(1440,.18,900,'sine',.02)};
 
 /* ---------------- save ---------------- */
 const SAVEKEY='outdoorcat-v1';
 function freshSave(){const m={};for(const w in MISSIONS)m[w]={ix:0,given:false,prog:0};
- return{v:1,xp:0,lvl:1,skills:{},stash:{},m,deco:{owned:{},placed:[]},stats:{trips:0,home:0,ko:0,kills:{},best:0}}}
+ return{v:1,cat:null,xp:0,lvl:1,skills:{},stash:{},m,deco:{owned:{},placed:[]},stats:{trips:0,home:0,ko:0,kills:{},best:0}}}
 let SV=freshSave();
 function svLoad(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s&&s.v===1){const f=freshSave();SV=Object.assign(f,s);for(const w in MISSIONS)if(!SV.m[w])SV.m[w]={ix:0,given:false,prog:0}}}catch(e){}}
 function svSave(){try{localStorage.setItem(SAVEKEY,JSON.stringify(SV))}catch(e){}}
@@ -104,7 +107,7 @@ function talkStart(who){const m=mis(who),s=SV.m[who];talkWho=who;talkIx=0;talkT=
  else if(misReady(who)){talkPages=m.done;talkEnd=()=>{if(m.k==='bring')SV.stash[m.it]-=m.num;s.ix++;s.given=false;s.prog=0;const up=addXP(m.xp);
    let t=(m.fav?'FAVOR DONE +':'MISSION DONE +')+m.xp+' XP';if(m.deco){SV.deco.owned[m.deco]=1;t+=' · NEW FOR THE YARD: '+DECOR.find(d=>d.id===m.deco).n}if(up)t+=' · LEVEL '+SV.lvl+'!';say(t,5,'#ffd94d');snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}}
  else talkPages=[m.ask[m.ask.length-1],CHAT[who][(Math.random()*CHAT[who].length)|0]];
- state='talk'}
+ talkPages=talkPages.map(cf);state='talk'}
 function talkUpdate(dt){talkT+=dt;if(pressed('b')){state='home';return}
  if(pressed('a')&&talkT>.15){talkIx++;talkT=0;snd(440,.03);if(talkIx>=talkPages.length){state='home';if(talkEnd){talkEnd();svSave()}}}}
 
@@ -332,17 +335,30 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  if(IN.pstart&&state==='raid'){uiSel=0;pauseFrom='raid';state='pause'}}
 
 /* ---------------- pause / end screens ---------------- */
+/* ---------------- the cat screen ---------------- */
+let CT=null,catFirst=false;
+function catOpen(first){catFirst=first;CT=Object.assign({name:'',coat:0,collar:0,girl:false},SV.cat||{});uiSel=0;holdRepeat();state='cat'}
+function catDone(){CT.name=(CT.name||'').trim().toUpperCase().slice(0,12)||'KITTY';SV.cat=CT;CT=null;svSave();nameBox(false);meow();
+ if(catFirst){homeEnter(false);say('WELCOME HOME, '+SV.cat.name,3,'#ffd94d')}else state='home'}
+function catUpdate(dt){uiSel=nav(uiSel,5);const lr=(pressed('right')?1:0)-(pressed('left')?1:0);
+ if(lr){if(uiSel===1)CT.coat=(CT.coat+lr+COATS.length)%COATS.length;else if(uiSel===2)CT.collar=(CT.collar+lr+COLLARS.length)%COLLARS.length;else if(uiSel===3)CT.girl=!CT.girl;snd(520,.04)}
+ if(pressed('a')){if(uiSel===0)nameBox(true,true);else if(uiSel===4)catDone();else if(uiSel===3){CT.girl=!CT.girl;snd(520,.04)}else{if(uiSel===1)CT.coat=(CT.coat+1)%COATS.length;else CT.collar=(CT.collar+1)%COLLARS.length;snd(520,.04)}}
+ if(pressed('b')&&!catFirst){CT=null;nameBox(false);state='home'}}
 let pauseSure=false;
-function pauseUpdate(){const n=3;uiSel=nav(uiSel,n);if(pressed('up')||pressed('down'))pauseSure=false;
+/* the pause menu's rows, by what they do */
+function pauseItems(){return pauseFrom==='home'?['go','mus','cat','quit']:['go','mus','quit']}
+function pauseUpdate(){const L=pauseItems(),n=L.length;uiSel=nav(uiSel,n);const id=L[uiSel];if(pressed('up')||pressed('down'))pauseSure=false;
  if(pressed('b')||pressed('start')){pauseSure=false;state=pauseFrom;return}
- if(pressed('a')){if(uiSel===0){pauseSure=false;state=pauseFrom}
-  else if(uiSel===1){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
+ if(pressed('a')){if(id==='go'){pauseSure=false;state=pauseFrom}
+  else if(id==='mus'){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
+  else if(id==='cat')catOpen(false);
   else if(pauseFrom==='home'){state='title'}
   else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
 function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
 
 function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
- if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();homeEnter(false)}}
+ if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();if(SV.cat)homeEnter(false);else catOpen(true)}}
+ else if(state==='cat')catUpdate(dt);
  else if(state==='home')homeUpdate(dt);
  else if(state==='talk')talkUpdate(dt);
  else if(state==='tree')treeUpdate();

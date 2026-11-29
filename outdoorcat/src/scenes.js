@@ -27,7 +27,7 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
   add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
  const hid=run&&C.sneak&&inBush(RUN.M,C.x,C.y);
  shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
- drawBeast(ANI.cat,'cat',C.x,C.y,yaw,o);
+ drawBeast(myCat(),'cat',C.x,C.y,yaw,o);
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
  mPush();mT(C.x,0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex('#ffd94d'),a:.42,unlit:true,behind:true});mPop();
  if(C.swing>0&&C.swing>C.swingD-.14){const sa=clamp((C.swing-(C.swingD-.14))/.14,0,1),rg=CATBASE.range+(C.combo===2?5:0);
@@ -130,9 +130,14 @@ function sceneHome(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFo
  frameEnd()}
 function sceneTitle(dt){setLight([.6,.5,.3],[.95,.6,.4],[.46,.4,.46]);setFog('#e09868',300,800);const a=time*.1;
  CAM.init=false;setCam([160+Math.sin(a)*90,54,210+Math.cos(a)*40],[160,12,120],.72);frameBegin();drawYard();
- shadow(160,150,5.4);drawBeast(ANI.cat,'title',160,150,Math.sin(a)*.9+.2,{happy:true});
+ shadow(160,150,5.4);drawBeast(myCat(),'title',160,150,Math.sin(a)*.9+.2,{happy:true});
  shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});frameEnd()}
+/* the cat screen: the cat on the porch, turning slowly so you see the whole coat */
+function sceneCat(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);CAM.init=false;
+ const cx=150,cz=100,tall=VH>VW*.9;if(tall)setCam([cx,40,cz+118],[cx,-8,cz+24],.62);else setCam([cx+25,30,cz+64],[cx+17,7,cz],.62);frameBegin();drawYard();
+ const c=CT||SV.cat||{coat:0,collar:0};shadow(cx,cz,7,.35);drawBeast(catModel(c.coat,c.collar),'catscreen',cx,cz,time*.7,{happy:true,scale:1.5});frameEnd()}
 function drawScene(dt){if(HSTOP>0&&state==='raid')dt=0;ADT=(state==='pause'||state==='tree'||state==='stash'||state==='decor'||state==='deploy')?0:dt;
  if(state==='title')return sceneTitle(dt);
+ if(state==='cat')return sceneCat(dt);
  if(RUN&&(state==='raid'||state==='pause'||state==='over'||state==='win'))return sceneRaid(state==='raid'?dt:0);
  return sceneHome(dt)}

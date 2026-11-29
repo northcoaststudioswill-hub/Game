@@ -39,17 +39,22 @@ function buildCast(){let b;
 /* ---------- four-legged things, on Louie's rig ---------- */
 function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;
  b=new MB();b.box(0,0,0,5.6,5,11.4,f,f2);b.box(0,-2.1,.4,4.6,1.2,9,o.belly||w);b.box(0,-.6,5.2,5,3.6,1.6,o.belly||w);
+ if(o.patch)for(const p of o.patch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe)for(const z of[-3.6,-1.2,1.2,3.4])b.box(0,2.2,z,5.8,.9,1,o.stripe);
  if(o.collar){b.box(0,.4,5.9,5.9,5.4,1,o.collar);b.box(0,-2.6,6.4,1.3,1.5,.5,'#ffd94d')}m.body=b.done();
  b=new MB();b.box(0,.2,1.6,6.2,5.2,5,f,f2);b.box(0,-1.2,4.3,3,2,1.4,w);b.box(0,-.6,5.1,1,.8,.5,'#f08aa0');
  b.box(-1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(-1.7,.9,4.3,.5,1.3,.3,K);b.box(1.7,.9,4.3,.5,1.3,.3,K);
- b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,f,'#f0a0b0');
+ b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0');if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
  b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
+/* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
+const CATM={};
+function catModel(coat,collar){const k=coat+','+collar;return CATM[k]||(CATM[k]=mkCat(Object.assign({},COATS[coat],{collar:COLLARS[collar][1]})))}
+function myCat(){const c=SV.cat||{coat:0,collar:0};return catModel(c.coat,c.collar)}
 function buildAnimals(){let b,m;
  /* you: orange tabby, white socks, a blue collar with a tag (placeholder look - Will hasn't said what the cat looks like) */
- ANI.cat=mkCat({fur:'#e08a30',fur2:'#f8b050',stripe:'#b05c18',sock:'#fff8ec',tip:'#fff8ec',collar:'#3a78e0',eye:'#8ae060'});
+ ANI.cat=catModel(0,0);
  ANI.alleycat=mkCat({fur:'#4a4a58',fur2:'#70707e',belly:'#5a5a68',white:'#8a8a98',eye:'#f8d030',torn:1,sock:'#3a3a46'});
  ANI.alleycat2=mkCat({fur:'#2a2630',fur2:'#444050',belly:'#34303c',white:'#d8d0c8',eye:'#f8d030',torn:1,sock:'#fff8ec'});
  /* raccoon */

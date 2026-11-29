@@ -256,8 +256,8 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}
  /* taps on menus: a row picks / chooses, and on talk, notes, intro and end screens any tap goes on */
- const TAPANY=new Set(['title','talk','over','win']),TAPMENU=new Set(['tree','stash','decor','deploy','pause']);
- document.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('.tb'))return;const t=e.changedTouches[0];if(!t)return;
+ const TAPANY=new Set(['title','talk','over','win']),TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat']);
+ document.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('.tb,input'))return;const t=e.changedTouches[0];if(!t)return;
   if(TAPANY.has(state)){woke();TS.latch.a=true;e.preventDefault();e.stopPropagation();return}
   if(!TAPMENU.has(state))return;const rc=stage.getBoundingClientRect(),vx=(t.clientX-rc.left)/rc.width*VW,vy=(t.clientY-rc.top)/rc.height*VH;
   const h=HIT.find(h=>vx>=h.x&&vx<=h.x+h.w&&vy>=h.y&&vy<=h.y+h.h);if(!h)return;woke();if(h.sel)TS.latch.a=true;else if(!NET.client){h.set();snd(520,.04)}e.preventDefault();e.stopPropagation()},{capture:true,passive:false});
@@ -392,6 +392,17 @@ const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,his
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};
 /* how far from home the good stuff starts, and where it is best (map units). Near home is picked over. */
 const FAR={near:500,far:2600}; /* seconds outside: day, then dusk, then night (raccoons) */
+/* ---------------- what the cat looks like (picked on the first start, changed from the pause menu at home) ---------------- */
+const COATS=[
+ {n:'ORANGE TABBY',fur:'#e08a30',fur2:'#f8b050',stripe:'#b05c18',sock:'#fff8ec',tip:'#fff8ec',eye:'#8ae060'},
+ {n:'BLACK',fur:'#22202a',fur2:'#3a3644',belly:'#2a2832',white:'#3a3644',sock:'#2a2832',tip:'#3a3644',eye:'#f8d030'},
+ {n:'GREY TABBY',fur:'#7a7a84',fur2:'#a4a4ae',stripe:'#4a4a54',eye:'#68d050'},
+ {n:'TUXEDO',fur:'#1e1c24',fur2:'#34303e',belly:'#fff8ec',white:'#fff8ec',sock:'#fff8ec',tip:'#34303e',eye:'#8ae060'},
+ {n:'CALICO',fur:'#f4ece0',fur2:'#fff8ec',eye:'#e8a030',patch:[['#e08a30',1.4,2.2,-2.6,3.2,1,4.4],['#2a2630',-1.5,2.1,2,2.8,1,3.4],['#e08a30',-1.2,1.4,-4.4,2.6,2.4,2]],hpatch:[['#e08a30',-1.6,2.6,1.4,2.6,1,3],['#2a2630',1.8,2.4,.6,2.4,1.4,2.6]]},
+ {n:'WHITE',fur:'#f0ece6',fur2:'#ffffff',eye:'#58a8f8'},
+ {n:'SIAMESE',fur:'#e8dcc4',fur2:'#f4ecd8',belly:'#f4ecd8',white:'#5a4030',sock:'#5a4030',tip:'#5a4030',ear:'#5a4030',eye:'#58a8f8'},
+ {n:'BROWN TABBY',fur:'#8a6a48',fur2:'#b08a60',stripe:'#4a3420',eye:'#c8b030'}];
+const COLLARS=[['BLUE','#3a78e0'],['RED','#e04a4a'],['GREEN','#3aa858'],['PINK','#f070a8'],['YELLOW','#f8c830'],['PURPLE','#9060d0'],['NO COLLAR',null]];
 /* ---------------- skill tree ---------------- */
 /* three branches, five steps each, top to bottom. cost = skill points; need = something you bring home */
 const TREE=[
@@ -424,18 +435,18 @@ const WHO={
 const MISSIONS={
  WILL:[
   {id:'w1',n:'COME HOME',k:'extract',num:1,xp:30,deco:'bed',
-   ask:['There he goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
-   done:['Hey! He came back!','Erin, he came back. I told you he comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
+   ask:['There {he} goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
+   done:['Hey! {He} came back!','Erin, {he} came back. I told you {he} comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
   {id:'w2',n:'THE PHONE',k:'find',it:'q_phone',xp:60,deco:'lights',
    ask:['Has anybody seen my phone?','I had it at the drive-thru on Lantern Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
-   done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with the cat. Hold still.','You have earned the string lights.']},
+   done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with {name}. Hold still.','You have earned the string lights.']},
   {id:'w3',n:'DINNER',k:'bring',it:'tuna',num:3,xp:90,deco:'castle',
    ask:['We are out of tuna. I am not saying it is your fault.','I am saying the cans go missing and you are the only one who likes them.'],
    done:['Three cans. Unopened. On the porch.','...Are you paying RENT?','Fine. You get the big box the fridge came in. It is a castle now.']}],
  ERIN:[
   {id:'e1',n:'FEATHERS',k:'bring',it:'feather',num:3,xp:35,deco:'flowers',
    ask:['Look at you, all ready for the big outside.','If you find any feathers out there, I am making something. No birds. Just the feathers.'],
-   done:['Oh! Three of them. And no bird attached. Good boy.','These are perfect. I planted you something.']},
+   done:['Oh! Three of them. And no bird attached. Good {boy}.','These are perfect. I planted you something.']},
   {id:'e2',n:'THE GARDEN GLOVE',k:'find',it:'q_glove',xp:60,deco:'bath',
    ask:['I left a garden glove at Grove Park. By the creek, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
    done:['My glove! You went all the way to the creek?','You hate the creek.','That is the nicest thing anyone has done for me this week. Do not tell Will.']},
@@ -496,11 +507,11 @@ const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {
  CROW:[['Trade?','{n} {i}. Same as always.'],['Good weight.','You know where to find me.']],
  OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
- WILL:['Who is a good cat. It is you. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
- ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ WILL:['Who is a good cat. {name} is. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
+ ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
- MARCUS:['Bro. I got an idea. Never mind. It was bad.','Your cat is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
+ MARCUS:['Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
  CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese at the creek in Grove Park own that creek. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */
@@ -824,12 +835,15 @@ function musStart(){if(musT)return;musT=setInterval(()=>{try{if(!ac||SV.mus===0|
   const pat=[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,4],n=sc[(pat[i%16]+((i>>4)%3===2?1:0))%8],t=ac.currentTime,v=.022;
   const o=ac.createOscillator(),g=ac.createGain();o.type=ph===2?'sine':'triangle';o.frequency.setValueAtTime(n,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+(ph===2?1.2:.42));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.3);
   if(i%4===0){const o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(sc[[0,3,4,3][(i>>2)%4]]/2,t);g2.gain.setValueAtTime(v*1.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+1.1);o2.connect(g2);g2.connect(ac.destination);o2.start(t);o2.stop(t+1.2)}}catch(e){}},300)}
+/* the cat's name and words in what people say. {name} {he} {He} {him} {his} {boy} {Handsome} */
+function cf(s){const c=SV.cat||{name:'KITTY'},g=c.girl,nm=c.name?c.name[0]+c.name.slice(1).toLowerCase():'Kitty';
+ return s.replace(/\{name\}/g,nm).replace(/\{He\}/g,g?'She':'He').replace(/\{he\}/g,g?'she':'he').replace(/\{him\}/g,g?'her':'him').replace(/\{his\}/g,g?'her':'his').replace(/\{boy\}/g,g?'girl':'boy').replace(/\{Handsome\}/g,g?'Gorgeous':'Handsome')}
 const meow=()=>{snd(720,.22,430,'triangle',.07);snd(1440,.18,900,'sine',.02)};
 
 /* ---------------- save ---------------- */
 const SAVEKEY='outdoorcat-v1';
 function freshSave(){const m={};for(const w in MISSIONS)m[w]={ix:0,given:false,prog:0};
- return{v:1,xp:0,lvl:1,skills:{},stash:{},m,deco:{owned:{},placed:[]},stats:{trips:0,home:0,ko:0,kills:{},best:0}}}
+ return{v:1,cat:null,xp:0,lvl:1,skills:{},stash:{},m,deco:{owned:{},placed:[]},stats:{trips:0,home:0,ko:0,kills:{},best:0}}}
 let SV=freshSave();
 function svLoad(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s&&s.v===1){const f=freshSave();SV=Object.assign(f,s);for(const w in MISSIONS)if(!SV.m[w])SV.m[w]={ix:0,given:false,prog:0}}}catch(e){}}
 function svSave(){try{localStorage.setItem(SAVEKEY,JSON.stringify(SV))}catch(e){}}
@@ -895,7 +909,7 @@ function talkStart(who){const m=mis(who),s=SV.m[who];talkWho=who;talkIx=0;talkT=
  else if(misReady(who)){talkPages=m.done;talkEnd=()=>{if(m.k==='bring')SV.stash[m.it]-=m.num;s.ix++;s.given=false;s.prog=0;const up=addXP(m.xp);
    let t=(m.fav?'FAVOR DONE +':'MISSION DONE +')+m.xp+' XP';if(m.deco){SV.deco.owned[m.deco]=1;t+=' · NEW FOR THE YARD: '+DECOR.find(d=>d.id===m.deco).n}if(up)t+=' · LEVEL '+SV.lvl+'!';say(t,5,'#ffd94d');snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}}
  else talkPages=[m.ask[m.ask.length-1],CHAT[who][(Math.random()*CHAT[who].length)|0]];
- state='talk'}
+ talkPages=talkPages.map(cf);state='talk'}
 function talkUpdate(dt){talkT+=dt;if(pressed('b')){state='home';return}
  if(pressed('a')&&talkT>.15){talkIx++;talkT=0;snd(440,.03);if(talkIx>=talkPages.length){state='home';if(talkEnd){talkEnd();svSave()}}}}
 
@@ -1123,17 +1137,30 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  if(IN.pstart&&state==='raid'){uiSel=0;pauseFrom='raid';state='pause'}}
 
 /* ---------------- pause / end screens ---------------- */
+/* ---------------- the cat screen ---------------- */
+let CT=null,catFirst=false;
+function catOpen(first){catFirst=first;CT=Object.assign({name:'',coat:0,collar:0,girl:false},SV.cat||{});uiSel=0;holdRepeat();state='cat'}
+function catDone(){CT.name=(CT.name||'').trim().toUpperCase().slice(0,12)||'KITTY';SV.cat=CT;CT=null;svSave();nameBox(false);meow();
+ if(catFirst){homeEnter(false);say('WELCOME HOME, '+SV.cat.name,3,'#ffd94d')}else state='home'}
+function catUpdate(dt){uiSel=nav(uiSel,5);const lr=(pressed('right')?1:0)-(pressed('left')?1:0);
+ if(lr){if(uiSel===1)CT.coat=(CT.coat+lr+COATS.length)%COATS.length;else if(uiSel===2)CT.collar=(CT.collar+lr+COLLARS.length)%COLLARS.length;else if(uiSel===3)CT.girl=!CT.girl;snd(520,.04)}
+ if(pressed('a')){if(uiSel===0)nameBox(true,true);else if(uiSel===4)catDone();else if(uiSel===3){CT.girl=!CT.girl;snd(520,.04)}else{if(uiSel===1)CT.coat=(CT.coat+1)%COATS.length;else CT.collar=(CT.collar+1)%COLLARS.length;snd(520,.04)}}
+ if(pressed('b')&&!catFirst){CT=null;nameBox(false);state='home'}}
 let pauseSure=false;
-function pauseUpdate(){const n=3;uiSel=nav(uiSel,n);if(pressed('up')||pressed('down'))pauseSure=false;
+/* the pause menu's rows, by what they do */
+function pauseItems(){return pauseFrom==='home'?['go','mus','cat','quit']:['go','mus','quit']}
+function pauseUpdate(){const L=pauseItems(),n=L.length;uiSel=nav(uiSel,n);const id=L[uiSel];if(pressed('up')||pressed('down'))pauseSure=false;
  if(pressed('b')||pressed('start')){pauseSure=false;state=pauseFrom;return}
- if(pressed('a')){if(uiSel===0){pauseSure=false;state=pauseFrom}
-  else if(uiSel===1){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
+ if(pressed('a')){if(id==='go'){pauseSure=false;state=pauseFrom}
+  else if(id==='mus'){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
+  else if(id==='cat')catOpen(false);
   else if(pauseFrom==='home'){state='title'}
   else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
 function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
 
 function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
- if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();homeEnter(false)}}
+ if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();if(SV.cat)homeEnter(false);else catOpen(true)}}
+ else if(state==='cat')catUpdate(dt);
  else if(state==='home')homeUpdate(dt);
  else if(state==='talk')talkUpdate(dt);
  else if(state==='tree')treeUpdate();
@@ -1184,17 +1211,22 @@ function buildCast(){let b;
 /* ---------- four-legged things, on Louie's rig ---------- */
 function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;
  b=new MB();b.box(0,0,0,5.6,5,11.4,f,f2);b.box(0,-2.1,.4,4.6,1.2,9,o.belly||w);b.box(0,-.6,5.2,5,3.6,1.6,o.belly||w);
+ if(o.patch)for(const p of o.patch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe)for(const z of[-3.6,-1.2,1.2,3.4])b.box(0,2.2,z,5.8,.9,1,o.stripe);
  if(o.collar){b.box(0,.4,5.9,5.9,5.4,1,o.collar);b.box(0,-2.6,6.4,1.3,1.5,.5,'#ffd94d')}m.body=b.done();
  b=new MB();b.box(0,.2,1.6,6.2,5.2,5,f,f2);b.box(0,-1.2,4.3,3,2,1.4,w);b.box(0,-.6,5.1,1,.8,.5,'#f08aa0');
  b.box(-1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(-1.7,.9,4.3,.5,1.3,.3,K);b.box(1.7,.9,4.3,.5,1.3,.3,K);
- b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,f,'#f0a0b0');
+ b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0');if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
  b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
+/* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
+const CATM={};
+function catModel(coat,collar){const k=coat+','+collar;return CATM[k]||(CATM[k]=mkCat(Object.assign({},COATS[coat],{collar:COLLARS[collar][1]})))}
+function myCat(){const c=SV.cat||{coat:0,collar:0};return catModel(c.coat,c.collar)}
 function buildAnimals(){let b,m;
  /* you: orange tabby, white socks, a blue collar with a tag (placeholder look - Will hasn't said what the cat looks like) */
- ANI.cat=mkCat({fur:'#e08a30',fur2:'#f8b050',stripe:'#b05c18',sock:'#fff8ec',tip:'#fff8ec',collar:'#3a78e0',eye:'#8ae060'});
+ ANI.cat=catModel(0,0);
  ANI.alleycat=mkCat({fur:'#4a4a58',fur2:'#70707e',belly:'#5a5a68',white:'#8a8a98',eye:'#f8d030',torn:1,sock:'#3a3a46'});
  ANI.alleycat2=mkCat({fur:'#2a2630',fur2:'#444050',belly:'#34303c',white:'#d8d0c8',eye:'#f8d030',torn:1,sock:'#fff8ec'});
  /* raccoon */
@@ -1546,7 +1578,7 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
   add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
  const hid=run&&C.sneak&&inBush(RUN.M,C.x,C.y);
  shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
- drawBeast(ANI.cat,'cat',C.x,C.y,yaw,o);
+ drawBeast(myCat(),'cat',C.x,C.y,yaw,o);
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
  mPush();mT(C.x,0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex('#ffd94d'),a:.42,unlit:true,behind:true});mPop();
  if(C.swing>0&&C.swing>C.swingD-.14){const sa=clamp((C.swing-(C.swingD-.14))/.14,0,1),rg=CATBASE.range+(C.combo===2?5:0);
@@ -1649,10 +1681,15 @@ function sceneHome(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFo
  frameEnd()}
 function sceneTitle(dt){setLight([.6,.5,.3],[.95,.6,.4],[.46,.4,.46]);setFog('#e09868',300,800);const a=time*.1;
  CAM.init=false;setCam([160+Math.sin(a)*90,54,210+Math.cos(a)*40],[160,12,120],.72);frameBegin();drawYard();
- shadow(160,150,5.4);drawBeast(ANI.cat,'title',160,150,Math.sin(a)*.9+.2,{happy:true});
+ shadow(160,150,5.4);drawBeast(myCat(),'title',160,150,Math.sin(a)*.9+.2,{happy:true});
  shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});frameEnd()}
+/* the cat screen: the cat on the porch, turning slowly so you see the whole coat */
+function sceneCat(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);CAM.init=false;
+ const cx=150,cz=100,tall=VH>VW*.9;if(tall)setCam([cx,40,cz+118],[cx,-8,cz+24],.62);else setCam([cx+25,30,cz+64],[cx+17,7,cz],.62);frameBegin();drawYard();
+ const c=CT||SV.cat||{coat:0,collar:0};shadow(cx,cz,7,.35);drawBeast(catModel(c.coat,c.collar),'catscreen',cx,cz,time*.7,{happy:true,scale:1.5});frameEnd()}
 function drawScene(dt){if(HSTOP>0&&state==='raid')dt=0;ADT=(state==='pause'||state==='tree'||state==='stash'||state==='decor'||state==='deploy')?0:dt;
  if(state==='title')return sceneTitle(dt);
+ if(state==='cat')return sceneCat(dt);
  if(RUN&&(state==='raid'||state==='pause'||state==='over'||state==='win'))return sceneRaid(state==='raid'?dt:0);
  return sceneHome(dt)}
 /* =====================================================================
@@ -1681,9 +1718,9 @@ function hitbox(x,y,w,h,sel,set){HIT.push({x,y,w,h,sel,set})}
 const BNAME={a:['CLAW','A','Z'],b:['HISS','B','X'],sp:['TRAP','X','C'],sup:['SNEAK','Y','V'],dash:['POUNCE','RB','SHIFT'],start:['START','START','ENTER']};
 /* on a touch screen the buttons rename themselves to what they do right now, and ones you have not earned stay hidden */
 const PADEL={};let padKey='';
-function padLabels(){if(!touchSeen)return;const menu=state==='tree'||state==='stash'||state==='decor'||state==='deploy'||state==='pause',raid=state==='raid';
+function padLabels(){if(!touchSeen)return;const menu=state==='cat'||state==='tree'||state==='stash'||state==='decor'||state==='deploy'||state==='pause',raid=state==='raid';
  const L={a:state==='title'?'':state==='talk'?'NEXT':menu?'OK':state==='place'?'PLACE':raid?(RUN.search?'SEARCH':PROMPT&&!RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60)?(PROMPT.k==='bowl'?'EAT':'SEARCH'):'CLAW'):state==='home'?(PROMPT?(PROMPT.k==='npc'?'TALK':PROMPT.k==='gate'?'GO':'OPEN'):'MEOW'):'OK',
-  b:state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?'POUNCE':'',start:state==='title'||state==='over'||state==='win'?'':'START'};
+  b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?'POUNCE':'',start:state==='title'||state==='over'||state==='win'?'':'START'};
  const k=JSON.stringify(L);if(k===padKey)return;padKey=k;for(const b in L){const el=PADEL[b]||(PADEL[b]=document.querySelector('[data-b='+b+']'));if(!el)continue;el.textContent=L[b];el.style.visibility=L[b]?'visible':'hidden'}}
 function bn(b){let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
 function backRow(y){const w=70,x=PX+300-w-10;hitbox(x,y-3,w,18,false,()=>{state='home'});r('#2a2434',x,y-3,w,18);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
@@ -1693,12 +1730,13 @@ function shell(title,sub){r('rgba(8,12,20,.86)',0,0,VW,VH);PX=(VW-300)/2;panel(P
 /* ---------- title ---------- */
 function hudTitle(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'rgba(20,10,8,.5)');g.addColorStop(.5,'rgba(20,10,8,0)');g.addColorStop(1,'rgba(20,10,8,.7)');hx.fillStyle=g;hx.fillRect(0,0,VW,VH);
  const lk=Math.min(1,VW/400);logoText('OUTDOOR CAT',VW/2,VH*.1,44*lk);ctext("WILL  AND  ERIN'S  CAT  ·  OUT  THE  GATE,  HOME  BY  DARK",VH*.1+56*lk,1,'#ffe9c8','#120a18');
+ if(SV.cat)ctext(SV.cat.name,VH*.1+70*lk,3,'#ffffff','#120a18');
  if(SV.stats.trips)ctext('LEVEL '+SV.lvl+'  ·  TRIPS '+SV.stats.trips+'  ·  MADE IT HOME '+SV.stats.home,VH-62,1,'#e8d8c0','#120a18');
  if(((time*2)|0)%2)ctext(touchSeen?'TAP  TO  START':'PRESS  '+bn('a'),VH-46,3,'#ffffff')}
 
 /* ---------- at home ---------- */
 function mark(x,y,z,s,col){const p=project(x,y,z);if(p)ctext(s,p.y-10,3,col,'#120a18',p.x)}
-function hudLevel(){panel(6,6,112,30,'rgba(10,14,22,.78)');text('LEVEL '+SV.lvl,12,9,2,'#ffd94d');bar(12,26,100,4,SV.xp/xpFor(SV.lvl),'#58c8f8');
+function hudLevel(){panel(6,6,112,30,'rgba(10,14,22,.78)');text((SV.cat?SV.cat.name+' · ':'')+'LV '+SV.lvl,12,9,SV.cat&&SV.cat.name.length>7?1:2,'#ffd94d');bar(12,26,100,4,SV.xp/xpFor(SV.lvl),'#58c8f8');
  const p=ptsLeft();if(p>0)text(p+' SKILL POINT'+(p>1?'S':''),124,12,1,'#ffd94d')}
 function hudHome(){hudLevel();
  for(const who in WHO){const m=mis(who);if(!m)continue;const p=who==='LOUIE'?LOU:HOMEPT[who],x=p.sx||p.x,y=p.sy||p.y,h=who==='LOUIE'?20:who==='CROW'?30:who==='OPIE'?14:32;
@@ -1792,8 +1830,8 @@ function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'O
   let y=40;const x=PX+18+mw,w=300-28-mw;for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
   text('CARRYING '+RUN.pack.length+'/'+catStats().pack,x,196,1,'#c8d0e0',null)}
  else misRows(PX+14,44,270);
- const it=['KEEP GOING','MUSIC: '+(SV.mus===0?'OFF':'ON'),pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')];
- it.forEach((s,i)=>{const yy=VH-78+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,i===2?'#ff8a7a':'#ffffff',null)})}
+ const LB={go:'KEEP GOING',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
+ it.forEach((s,i)=>{const yy=VH-12-ids.length*21+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,ids[i]==='quit'?'#ff8a7a':'#ffffff',null)})}
 function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30,10,12,.86)',0,0,VW,VH);
  ctext(win?'HOME':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');
  let y=82;const line=(a,b,c)=>{text(a,VW/2-110,y,2,'#c8d0e0','#120a18');rtext(b,VW/2+110,y,2,c||'#ffffff','#120a18');y+=18};
@@ -1804,8 +1842,32 @@ function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
  if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a'),VH-36,3,'#ffffff')}
 
-function drawHud(){HIT=[];padLabels();hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
+/* the cat screen. The name is a real text box laid over the canvas, so a phone shows its own keyboard */
+let NB=null;
+function nameBox(show,focus){if(!NB){NB=document.createElement('input');NB.id='catname';NB.maxLength=12;NB.autocomplete='off';NB.spellcheck=false;NB.setAttribute('autocapitalize','characters');NB.placeholder='TYPE A NAME';
+  NB.style.cssText='position:absolute;z-index:5;border:2px solid #ffd94d;border-radius:4px;background:#0c121c;color:#ffffff;font:900 16px "Arial Black",Arial,sans-serif;padding:2px 8px;text-transform:uppercase;outline:none';
+  NB.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')NB.blur()});NB.addEventListener('keyup',e=>e.stopPropagation());
+  NB.addEventListener('input',()=>{if(CT)CT.name=NB.value.toUpperCase()});NB.addEventListener('focus',()=>{uiSel=0});document.body.appendChild(NB)}
+ if(!show){NB.style.display='none';if(document.activeElement===NB)NB.blur();return}
+ if(NB.style.display!=='block'){NB.value=CT?CT.name:'';NB.style.display='block'}if(focus)NB.focus()}
+function hudCat(){const tall=VH>VW*.9,W0=tall?VW-16:Math.min(250,VW*.62),x=tall?8:VW-W0-10,y0=tall?Math.round(VH*.4):14,H0=tall?VH-y0-8:VH-28;panel(x,y0,W0,H0,'rgba(12,16,26,.9)','#ffd94d');
+ text(catFirst?'WHO IS THIS?':'YOUR CAT',x+12,y0+8,3,'#ffd94d','#403010');
+ const rows=[['NAME',CT.name||'...'],['COAT',COATS[CT.coat].n],['COLLAR',COLLARS[CT.collar][0]],['IS A',CT.girl?'GIRL':'BOY'],['',catFirst?"THAT'S MY CAT":'DONE']],rh=Math.min(34,(H0-62)/5);
+ rows.forEach((rw,i)=>{const y=y0+36+i*rh,on=i===uiSel;hitbox(x+8,y,W0-16,rh-4,on,()=>{uiSel=i});
+  if(i===4){r(on?'#ffd94d':'#a8f080',x+30,y+2,W0-60,rh-8);ctext(rw[1],y+rh/2-8,2,'#0c1810',null,x+W0/2);return}
+  r(on?'#2a3242':'#161e2a',x+8,y,W0-16,rh-4);if(on)r('#ffd94d',x+8,y,3,rh-4);text(rw[0],x+16,y+3,1,'#8d94a8',null);
+  if(i===0)return;
+  const vx=x+W0/2+20,big=tw(rw[1],2)<W0/2-56;ctext(rw[1],y+(big?12:14),big?2:1,'#ffffff',null,vx);
+  /* arrows: tap to change */
+  hitbox(x+W0/2-58,y,30,rh-4,false,()=>{uiSel=i;if(i===1)CT.coat=(CT.coat+COATS.length-1)%COATS.length;else if(i===2)CT.collar=(CT.collar+COLLARS.length-1)%COLLARS.length;else CT.girl=!CT.girl});
+  hitbox(x+W0-42,y,30,rh-4,false,()=>{uiSel=i;if(i===1)CT.coat=(CT.coat+1)%COATS.length;else if(i===2)CT.collar=(CT.collar+1)%COLLARS.length;else CT.girl=!CT.girl});
+  text('<',x+W0/2-48,y+10,2,'#ffd94d',null);text('>',x+W0-32,y+10,2,'#ffd94d',null)});
+ /* lay the text box over the NAME row */
+ const rc=stage.getBoundingClientRect(),k=rc.width/VW;nameBox(true);NB.style.left=(rc.left+(x+60)*k)+'px';NB.style.top=(rc.top+(y0+38)*k)+'px';NB.style.width=((W0-76)*k)+'px';NB.style.height=((rh-8)*k)+'px';NB.style.fontSize=Math.max(14,Math.round(12*k))+'px';
+ if(!catFirst&&!touchSeen)ctext(bn('b')+' TO GO BACK',y0+H0-16,1,'#8d94a8',null,x+W0/2)}
+function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='block')nameBox(false);hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
  if(state==='title')hudTitle();
+ else if(state==='cat')hudCat();
  else if(state==='home'||state==='place')hudHome();
  else if(state==='talk'){hudLevel();hudTalk()}
  else if(state==='tree')hudTree();else if(state==='stash')hudStash();else if(state==='decor')hudDecor();else if(state==='deploy')hudDeploy();

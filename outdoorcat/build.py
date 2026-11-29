@@ -10,7 +10,8 @@ shell = (root / 'src/shell.html').read_text(encoding='utf8')
 # the only edits made to the shared files, asserted so a change upstream fails loudly
 PATCH = {'input.js': [
     ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['title','talk','over','win'])"),
-    ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause'])"),
+    ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat'])"),
+    ("if(e.target.closest&&e.target.closest('.tb'))return;", "if(e.target.closest&&e.target.closest('.tb,input'))return;"),
 ]}
 def strip(s): return s.replace("'use strict';\n", '', 1).rstrip('\n')
 def inc(m): return strip((root / 'src' / m.group(1)).read_text(encoding='utf8'))
