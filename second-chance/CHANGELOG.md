@@ -1,5 +1,15 @@
 # Second Chance: changelog
 
+## v0.31.0 (Nov 29 2026): coming back to Monday and Tuesday
+
+- **The map knows the new places.** The Rise (and the house at the top) appears off the west end of Canal Street once
+  the stair has; on Tuesday the far block is FERRY STREET, THE LETHE, not "the Meridian, across the river". The Owl
+  Diner leaves the map on Monday, when its door does.
+- **The notebook keeps to tonight.** Sunday's finished jobs (Mercy's book, the lock, the bridge) drop off on Monday,
+  and the night's own job comes first: ON THE HOUSE, then THE ACCOUNT, then the rumours and the IOUs.
+- New test: `tests/nights.js` saves at each of Monday's and Tuesday's checkpoints, comes back in through CONTINUE on the
+  title screen, and opens the pause menu, the map, the notebook and the board at each.
+
 ## v0.30.0 (Nov 29 2026): Monday and Tuesday, finished properly
 
 - **The grey men talk while they work**, low and level, never about anything but the account: "Hold still, Mr.

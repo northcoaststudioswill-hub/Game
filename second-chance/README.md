@@ -508,6 +508,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
 | `TUE=1 node tests/playthrough.js ember` (`HISWAY=1` to stand in the door) | Tuesday from the end of Monday: the Lethe, Otis, the man at the end of the bar, the tab book, the confession, closing time, END OF TUESDAY |
+| `node tests/nights.js [shotsDir]` | Monday's and Tuesday's checkpoints (dusk, after the card, the Rise's gate, the house, Tuesday, after closing): each comes back through CONTINUE on the title into the right place with an objective, and the pause menu, map, notebook and board open there |
 | `node tests/pathing.js` | Dez on one side of a parked car or a crate stack, a Hollow on the other: each must find a clear line to him within four seconds |
 | `WANDER=1 node tests/playthrough.js ember` | A Saturday walked twice round Canal Street, the market and Bell Lane, past every pair of townsfolk; reports how many conversations and rumours it heard |
 | `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
@@ -532,7 +533,14 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.30)
+## What was and was not tested (Nov 29 2026, v0.31)
+
+- `tests/nights.js`: all six checkpoints of Monday and Tuesday load from the title's CONTINUE, in the right place, at
+  the right time of night, with an objective, and the pause menu, map, notebook and board open and close without a
+  console error. The maps were looked at.
+- Monday (`MON=1`), Sunday alone, the weekend's extras and `tests/rumours.js` pass after the notebook change.
+
+## Earlier: what was tested for v0.30
 
 - Monday on an Xbox controller (Shade) and Tuesday on a PlayStation controller standing in the door (Ember): both
   pass, every menu and reply reached with the d-pad.

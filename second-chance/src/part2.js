@@ -70,12 +70,12 @@
     if (pl.echoes >= 4 && pl.rank < 2) { pl.rank = 2; after(3, () => { U.toast('FOUR THINGS KNOWN. THE MARK BITES DEEPER: *' + (pl.path ? SC.PATHS[pl.path].power : 'YOUR POWER') + ' II*', 4); SC.audio.sfx('path'); }); }
     save(); boardTip(); }
   const JOBS = [
-    { id: 'book', main: true, title: 'MERCY\'S BOOK', who: 'Mr. Tally wants it by midnight', start: () => F.sunday, steps: [
+    { id: 'book', main: true, title: 'MERCY\'S BOOK', who: 'Mr. Tally wants it by midnight', start: () => F.sunday && !F.monday, steps: [
       ['josie_note', 'Keep the Shepherd in the cut: the lock, or the bridge.'], ['josie_done', 'A note signed J.: the Owl Diner, the back booth.'], ['book', 'Lock 4, ten-fifty: the loading. Take the book.'],
       ['e_lock', 'Hold the bank.'], ['mercy', 'Mother Mercy.'], ['ending', 'Decide what the book is for.']] },
-    { id: 'lock', title: 'THE LOCK', who: 'Walt Hask, at the Owl Diner', start: () => F.sunday, steps: [['hask_met', 'Find Hask. He hasn\'t left the Owl Diner since six.'], ['hask_ok', 'Give him a reason.'],
+    { id: 'lock', title: 'THE LOCK', who: 'Walt Hask, at the Owl Diner', start: () => F.sunday && !F.monday, steps: [['hask_met', 'Find Hask. He hasn\'t left the Owl Diner since six.'], ['hask_ok', 'Give him a reason.'],
       ['key', 'The paddle key, on the hook behind the lockhouse door.'], ['hask_done', 'Wind the paddles at Lock 4 and run the pound down.']] },
-    { id: 'bridge', title: 'THE BRIDGE', who: 'The man who works the lift bridge', start: () => F.sunday, steps: [['pruitt_met', 'Find the bridge man. He eats at the Owl Diner.'], ['proof', 'Find proof of the arrangement.'], ['pruitt_done', 'Tell him the bridge stays down.']] },
+    { id: 'bridge', title: 'THE BRIDGE', who: 'The man who works the lift bridge', start: () => F.sunday && !F.monday, steps: [['pruitt_met', 'Find the bridge man. He eats at the Owl Diner.'], ['proof', 'Find proof of the arrangement.'], ['pruitt_done', 'Tell him the bridge stays down.']] },
     { id: 'hand', main: true, title: 'BY HAND', who: 'A parcel booked by "J."', start: () => !F.sunday, steps: [
       ['met_nell', 'Collect the parcel from Nell, at the coffee stall under the el.'], ['knocked', 'Find the way in: the vestry door, round the side in Bell Lane.'],
       ['word', 'Learn the word that opens it.'], ['inside', 'Say it to Brother Cole.'], ['opened', 'Deliver the parcel.'],
@@ -85,11 +85,11 @@
     { id: 'side', title: 'ON THE SIDE', who: 'If you want them', later: false, start: () => F.wager_seen || F.gang_seen || F.pick_seen, steps: [
       ['wager_3', () => 'Mr. Tally\'s wagers, at the marks: ' + [1, 2, 3].filter(i => F['wager_' + i]).length + ' of 3 won.'],
       ['gang_done', 'The gang holding Bell Lane.'], ['pick_done', () => F.pick_seen ? 'The kid who lifted my scrip in the market.' : 'Mind your pockets in the market.']] },
-    { id: 'employer', title: 'WHO DOES TALLY WORK FOR?', who: 'What the street says', start: () => SC.rumoursKnown(F).length > 0,
-      get steps() { const n = SC.rumoursKnown(F).length; return SC.rumoursKnown(F).map(r => ['rum_' + r.id, '\u201c' + r.note + '\u201d', 'note']).concat([['tally_put', F.sunday ? (n >= 3 ? 'Put it to his face, at a mark: ASK TALLY.' : 'Hear more of it (' + n + ' of 7). Three will do.') : 'Hear more of it, then put it to his face. On Sunday.']]); } },
+    { id: 'house', main: true, title: 'ON THE HOUSE', who: 'Tuesday', start: () => F.tuesday, steps: [['t_otis', 'The Lethe. Otis is behind the bar.'], ['c_ghost', 'The man at the end of the bar.'], ['c_tab', 'Whatever Otis keeps under the counter.'], ['t_confess', 'Put it to Otis.'], ['t_close', 'Closing time.']] },
     { id: 'account', main: true, title: 'THE ACCOUNT', who: 'Monday', start: () => F.monday, steps: [['m_nell', 'Nell\'s stall, at dusk.'], ['m_grey', 'The men in grey.'], ['c_card', 'The card one of them dropped.'], ['midnight', 'Wait for midnight.'],
       ['v_hill', 'The Rise: the west end of Canal Street, where there was only brick.'], ['m_patrol', 'The gate on the second landing.'], ['m_door', 'The house at the top.'], ['m_met', 'Up the stairs: whoever holds the pen.'], ['m_deal', 'Her terms.']] },
-    { id: 'house', main: true, title: 'ON THE HOUSE', who: 'Tuesday', start: () => F.tuesday, steps: [['t_otis', 'The Lethe. Otis is behind the bar.'], ['c_ghost', 'The man at the end of the bar.'], ['c_tab', 'Whatever Otis keeps under the counter.'], ['t_confess', 'Put it to Otis.'], ['t_close', 'Closing time.']] },
+    { id: 'employer', title: 'WHO DOES TALLY WORK FOR?', who: 'What the street says', start: () => SC.rumoursKnown(F).length > 0,
+      get steps() { const n = SC.rumoursKnown(F).length; return SC.rumoursKnown(F).map(r => ['rum_' + r.id, '\u201c' + r.note + '\u201d', 'note']).concat([['tally_put', F.sunday ? (n >= 3 ? 'Put it to his face, at a mark: ASK TALLY.' : 'Hear more of it (' + n + ' of 7). Three will do.') : 'Hear more of it, then put it to his face. On Sunday.']]); } },
     { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
     { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief && !F.sunday, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
   ];
@@ -189,16 +189,18 @@
 
   /* ---------- the map: the areas, how they join, where you are ---------- */
   const MAPA = { block: [780, 70, 250, 110, 'THE MERIDIAN', 'ACROSS THE RIVER'], canal: [330, 300, 700, 170, 'CANAL STREET', ''], market: [80, 300, 210, 120, 'UNDER THE ARCHES', ''],
-    lane: [80, 90, 210, 120, 'BELL LANE', ''], chapel: [360, 60, 300, 150, 'THE CHAPEL', 'VESTRY · CRYPT'], diner: [350, 488, 170, 58, 'OWL DINER', ''] };
+    lane: [80, 90, 210, 120, 'BELL LANE', ''], chapel: [360, 60, 300, 150, 'THE CHAPEL', 'VESTRY · CRYPT'], diner: [350, 488, 170, 58, 'OWL DINER', ''],
+    hill: [80, 440, 210, 100, 'THE RISE', 'AND THE HOUSE AT THE TOP'] };
   S.openMap = function (back) {
-    const here = W.areaId === 'market' && pl.pos.z < -58.4 ? 'lane' : W.areaId, gA = S.goalArea;
+    const here = W.areaId === 'market' && pl.pos.z < -58.4 ? 'lane' : W.areaId === 'house' ? 'hill' : W.areaId, gA = S.goalArea === 'house' ? 'hill' : S.goalArea;
+    MAPA.block[4] = F.tuesday ? 'FERRY STREET' : 'THE MERIDIAN'; MAPA.block[5] = F.tuesday ? 'THE LETHE · FRIDAY\'S BLOCK' : 'ACROSS THE RIVER';
     U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
     U.freeze = true;
     const c = document.getElementById('amapCv'), g = c.getContext('2d');
     g.fillStyle = '#e4ddca'; g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = '#15161a'; g.lineWidth = 5; [[290, 360, 330, 360], [185, 300, 185, 210], [290, 150, 360, 150]].concat(F.sunday ? [[435, 470, 435, 488]] : []).forEach(l => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
+    g.strokeStyle = '#15161a'; g.lineWidth = 5; [[290, 360, 330, 360], [185, 300, 185, 210], [290, 150, 360, 150]].concat(F.sunday && !F.monday ? [[435, 470, 435, 488]] : []).concat(F.midnight ? [[290, 470, 330, 450]] : []).forEach(l => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
     g.textAlign = 'center';
-    Object.keys(MAPA).forEach(k => { if (k === 'diner' && !F.sunday) return; const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
+    Object.keys(MAPA).forEach(k => { if (k === 'diner' && (!F.sunday || F.monday)) return; if (k === 'hill' && !F.midnight) return; if (k === 'block' && !F.tuesday && F.monday) return; const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
       g.fillStyle = k === here ? '#2c2a26' : seen ? '#56524a' : '#9a958a'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeStyle = '#15161a'; g.lineWidth = 3; g.strokeRect(r[0], r[1], r[2], r[3]);
       if (k === 'canal') { g.fillStyle = '#3e4a56'; g.fillRect(r[0] + 3, r[1] + 92, r[2] - 6, 26); g.fillStyle = '#9aa8b6'; g.font = '600 13px sans-serif'; g.fillText('THE CANAL · LOCK 4 · LIFT BRIDGE', r[0] + r[2] / 2, r[1] + 110); }
       g.fillStyle = '#efe9da'; g.font = '700 ' + Math.min(24, Math.floor(r[2] / r[4].length * 1.6)) + 'px Georgia, serif'; g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8)));
