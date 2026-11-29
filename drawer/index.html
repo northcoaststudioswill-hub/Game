@@ -384,7 +384,7 @@ function roundCyl(r, h, b = 0.08, seg = 40) {
 
 // ---- limbs: a 2-segment verlet chain hanging from a point on the body ----
 function addLimb(t, kind, side, ax, ay, az, l1, l2, o = {}) {
-  const col = o.col || '#3b2a20', m = mat(col, { r: 0.45, cc: 0.5 }), r = o.r || 0.075;
+  const col = o.col || t.limbCol || '#3b2a20', m = mat(col, { r: 0.35, cc: 0.7 }), r = o.r || 0.085;
   const seg = len => { const g = new THREE.Group(); const c = mk(new THREE.CapsuleGeometry(r, len, 6, 12), m, 0, 0, 0, g); t.root.add(g); return { g, c }; };
   const s1 = seg(l1), s2 = seg(l2);
   const end = mk(GEO.sphere, m, 0, 0, 0, t.root);
@@ -393,7 +393,7 @@ function addLimb(t, kind, side, ax, ay, az, l1, l2, o = {}) {
   const p1 = new THREE.Vector3(ax + side * 0.05, ay - l1, az), p2 = new THREE.Vector3(ax + side * 0.05, ay - l1 - l2, az + 0.03);
   t.limbs.push({ kind, side, A, l1, l2, r, p1, p2, o1: p1.clone(), o2: p2.clone(), s1, s2, end, Aw: new THREE.Vector3() });
 }
-const addLegs = (t, hipY, spread, len = 0.3, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'leg', sd, sd * spread, hipY, 0, len * 0.5, len * 0.5, o); };
+const addLegs = (t, hipY, spread, len = 0.26, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'leg', sd, sd * spread, hipY, 0, len * 0.5, len * 0.5, o); };
 const addArms = (t, y, half, len = 0.34, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'arm', sd, sd * half, y, 0.02, len * 0.5, len * 0.5, o); };
 
 // ---- faces: big glossy eyes, brows, blush, lots of mouths ----
@@ -416,7 +416,7 @@ function addFace(t, y, z, s = 1, o = {}) {
     const bm = mk(new THREE.CapsuleGeometry(er * 0.14, er * 0.7, 4, 8), ink, 0, 0, 0, brow, false); bm.rotation.z = Math.PI / 2;
     t.eyes.push({ eye, ball, pupil, joy, xs, brow, er, sx });
   }
-  if (!o.noBlush) for (const sx of [-1, 1]) { const b = mk(new THREE.CircleGeometry(0.075 * s, 20), mat('#ff7aa0', { op: 0.5, r: 0.6 }), sx * gap * 1.55, -0.13 * s, 0.025, face, false); b.scale.y = 0.6; }
+  if (!o.noBlush) for (const sx of [-1, 1]) { const b = mk(new THREE.CircleGeometry(0.075 * s, 20), mat('#ff7aa0', { op: 0.32, r: 0.6 }), sx * gap * 1.55, -0.13 * s, 0.025, face, false); b.scale.y = 0.6; }
   const mouth = new THREE.Group(); mouth.position.set(0, -(o.mouthY || 0.2) * s, 0.02); face.add(mouth);
   const dark = mat('#5e1b1b', { r: 0.4, double: true }), tongue = mat('#ff7f8e', { r: 0.4, double: true }), line = o.mouthCol ? mat(o.mouthCol, { r: 0.5 }) : ink;
   const M = {};
@@ -436,6 +436,7 @@ function addFace(t, y, z, s = 1, o = {}) {
 }
 
 const LIMB = '#3b2a20';
+const LIMBCOL = {"battery": "#2b2b33", "charger": "#c9c7bf", "remote": "#262a31", "earbud": "#d9d9d4", "crayon": "#b8561a", "receipt": "#bfb7a2", "bug": "#1f4a26", "moth": "#8e86a0", "seed": "#7a5128", "coin": "#9a5a24", "clip": "#8f98a3"};
 const BUILD = {
   battery(t) {
     addLegs(t, 0.3, 0.14); addArms(t, 0.68, 0.36);
@@ -443,7 +444,7 @@ const BUILD = {
     mk(roundCyl(0.37, 0.34, 0.1), mat('#f0aa22', { r: 0.2, m: 0.35, cc: 1 }), 0, 1.04, 0, t.body);
     mk(roundCyl(0.13, 0.12, 0.04), mat('#d6d9de', { m: 0.9, r: 0.2 }), 0, 1.24, 0, t.body);
     mk(new THREE.TorusGeometry(0.37, 0.02, 8, 40), mat('#c27d12', { m: 0.5 }), 0, 0.9, 0, t.body).rotation.x = Math.PI / 2;
-    addFace(t, 0.66, 0.36, 1.15, { mouthCol: '#f3e6c8', ink: '#f3e6c8' });
+    addFace(t, 0.66, 0.36, 1.265, { mouthCol: '#f3e6c8', ink: '#f3e6c8' });
   },
   charger(t) {
     addLegs(t, 0.28, 0.17); addArms(t, 0.62, 0.45);
@@ -452,7 +453,7 @@ const BUILD = {
     mk(GEO.sphere, mat('#ff3b30', { em: '#ff2a1a', ei: 1.4 }), 0.3, 0.98, 0.36, t.body).scale.setScalar(0.035);
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.4, -0.34), new THREE.Vector3(0.1, 0.22, -0.62), new THREE.Vector3(0.45, 0.06, -0.8), new THREE.Vector3(0.8, 0.05, -0.55)]);
     mk(new THREE.TubeGeometry(curve, 24, 0.05, 8), mat('#ecebe6', { r: 0.3, cc: 0.6 }), 0, 0, 0, t.body);
-    addFace(t, 0.7, 0.37, 1.15);
+    addFace(t, 0.7, 0.37, 1.265);
   },
   remote(t) {
     addLegs(t, 0.28, 0.13); addArms(t, 0.72, 0.31);
@@ -460,14 +461,14 @@ const BUILD = {
     const cols = ['#ff5a4d', '#4fd27a', '#ffd23f', '#4f9dff'];
     for (let k = 0; k < 4; k++) mk(GEO.sphere, mat(cols[k], { r: 0.25, cc: 1 }), -0.15 + (k % 2) * 0.3, 0.5 - Math.floor(k / 2) * 0.13, 0.18, t.body).scale.set(0.055, 0.055, 0.035);
     mk(GEO.sphere, mat('#ff3b30', { r: 0.25, cc: 1 }), 0, 1.25, 0.17, t.body).scale.set(0.06, 0.06, 0.035);
-    addFace(t, 0.95, 0.2, 1.05, { mouthCol: '#e8e8e8', ink: '#e8e8e8' });
+    addFace(t, 0.95, 0.2, 1.155, { mouthCol: '#e8e8e8', ink: '#e8e8e8' });
   },
   earbud(t) {
     addLegs(t, 0.26, 0.1, 0.28); addArms(t, 0.6, 0.38, 0.3);
     mk(GEO.capsule(0.12, 0.28), mat('#f8f8f6', { r: 0.15, cc: 1 }), 0, 0.42, 0, t.body);
     const bud = mk(GEO.sphere, mat('#fbfbf9', { r: 0.12, cc: 1 }), 0, 0.92, 0, t.body); bud.scale.set(0.5, 0.47, 0.45);
     mk(GEO.sphere, mat('#7d828b', { r: 0.6 }), -0.44, 0.96, 0, t.body).scale.set(0.06, 0.16, 0.15);
-    addFace(t, 0.92, 0.42, 1.15);
+    addFace(t, 0.92, 0.42, 1.265);
   },
   doodle(t) {
     const ink = '#2a55d0';
@@ -476,7 +477,7 @@ const BUILD = {
     const head = mk(roundCyl(0.42, 0.1, 0.04), mat('#fffdf4', { r: 0.7, cc: 0.1 }), 0, 1.12, 0, t.body); head.rotation.x = Math.PI / 2;
     mk(new THREE.TorusGeometry(0.42, 0.035, 8, 48), mat(ink, { r: 0.35 }), 0, 1.12, 0.0, t.body);
     for (let k = 0; k < 3; k++) mk(GEO.capsule(0.025, 0.12), mat(ink), -0.09 + k * 0.09, 1.6, 0, t.body).rotation.z = (k - 1) * 0.45;
-    addFace(t, 1.14, 0.07, 1.1, { mouthCol: ink, ink, noBlush: false });
+    addFace(t, 1.14, 0.07, 1.21, { mouthCol: ink, ink, noBlush: false });
   },
   crayon(t) {
     addLegs(t, 0.28, 0.14); addArms(t, 0.62, 0.36);
@@ -484,7 +485,7 @@ const BUILD = {
     for (const y of [0.38, 0.86]) mk(new THREE.TorusGeometry(0.345, 0.03, 8, 40), mat('#a94e12', { r: 0.4 }), 0, y, 0, t.body).rotation.x = Math.PI / 2;
     const tip = new THREE.LatheGeometry([new THREE.Vector2(0.34, 0), new THREE.Vector2(0.3, 0.12), new THREE.Vector2(0.17, 0.32), new THREE.Vector2(0.12, 0.36), new THREE.Vector2(0, 0.38)], 40);
     mk(tip, mat('#f8a050', { r: 0.4, cc: 0.6 }), 0, 0.95, 0, t.body);
-    addFace(t, 0.62, 0.34, 1.12);
+    addFace(t, 0.62, 0.34, 1.232);
   },
   receipt(t) {
     addLegs(t, 0.28, 0.13); addArms(t, 0.75, 0.38);
@@ -498,16 +499,16 @@ const BUILD = {
     g.computeVertexNormals();
     const pm = mat('#f4efe0', { r: 0.6, cc: 0.3 });
     mk(g, [pm, pm, pm, pm, mat('#ffffff', { r: 0.6, cc: 0.3, map: tex }), pm], 0, 0.86, 0, t.body);
-    addFace(t, 1.12, 0.1, 1.05);
+    addFace(t, 1.12, 0.1, 1.155);
   },
   bug(t) {
-    addLegs(t, 0.3, 0.17, 0.28, { col: '#2a1f18' }); addArms(t, 0.62, 0.36, 0.3, { col: '#2a1f18' });
+    addLegs(t, 0.3, 0.17, 0.28, {}); addArms(t, 0.62, 0.36, 0.3, {});
     for (const sx of [-1, 1]) { const l = mk(GEO.capsule(0.035, 0.22), mat('#2a1f18'), sx * 0.42, 0.42, -0.15, t.body); l.rotation.z = sx * 1.0; }
     const shell = mk(GEO.sphere, mat('#3aa64a', { r: 0.12, cc: 1, m: 0.1 }), 0, 0.62, -0.08, t.body); shell.scale.set(0.48, 0.44, 0.5);
     mk(new THREE.BoxGeometry(0.014, 0.5, 0.62), mat('#1f5a28', { r: 0.4 }), 0, 0.74, -0.12, t.body).rotation.x = -0.25;
     const head = mk(GEO.sphere, mat('#265c30', { r: 0.2, cc: 1 }), 0, 0.82, 0.3, t.body); head.scale.set(0.36, 0.33, 0.3);
     for (const sx of [-1, 1]) { const a = mk(GEO.capsule(0.02, 0.32), mat('#2a1f18'), sx * 0.12, 1.22, 0.32, t.body); a.rotation.z = -sx * 0.5; mk(GEO.sphere, mat('#ffd23f', { cc: 1 }), sx * 0.21, 1.38, 0.32, t.body).scale.setScalar(0.055); }
-    addFace(t, 0.84, 0.58, 1.05, { mouthCol: '#e4f2d4', ink: '#e4f2d4' });
+    addFace(t, 0.84, 0.58, 1.155, { mouthCol: '#e4f2d4', ink: '#e4f2d4' });
   },
   moth(t) {
     addLegs(t, 0.3, 0.11); addArms(t, 0.68, 0.3, 0.3);
@@ -523,7 +524,7 @@ const BUILD = {
       t.wings.push(pivot);
     }
     for (const sx of [-1, 1]) { const a = mk(GEO.capsule(0.018, 0.32), mat('#5b5068'), sx * 0.13, 1.33, 0.05, t.body); a.rotation.z = -sx * 0.5; mk(GEO.sphere, fuzz, sx * 0.22, 1.49, 0.05, t.body).scale.setScalar(0.06); }
-    addFace(t, 0.8, 0.33, 1.12);
+    addFace(t, 0.8, 0.33, 1.232);
   },
   seed(t) {
     addLegs(t, 0.28, 0.14); addArms(t, 0.62, 0.42);
@@ -533,13 +534,13 @@ const BUILD = {
     mk(new THREE.TubeGeometry(curve, 10, 0.04, 8), mat('#4c9a3c', { r: 0.4, cc: 0.6 }), 0, 0, 0, t.body);
     t.leaves = [];
     for (const sx of [-1, 1]) { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.25, cc: 1 }), sx * 0.15 + 0.04, 1.55, 0, t.body); l.scale.set(0.17, 0.055, 0.09); l.rotation.z = sx * 0.4; t.leaves.push(l); }
-    addFace(t, 0.74, 0.4, 1.12);
+    addFace(t, 0.74, 0.4, 1.232);
   },
   coin(t) {
     addLegs(t, 0.24, 0.17); addArms(t, 0.68, 0.5);
     const c = mk(roundCyl(0.56, 0.2, 0.08, 56), mat('#d98c43', { m: 0.85, r: 0.25, cc: 0.8 }), 0, 0.76, 0, t.body); c.rotation.x = Math.PI / 2;
     mk(new THREE.TorusGeometry(0.48, 0.03, 10, 56), mat('#b56d2b', { m: 0.85, r: 0.3 }), 0, 0.76, 0.1, t.body);
-    addFace(t, 0.8, 0.11, 1.2);
+    addFace(t, 0.8, 0.11, 1.32);
   },
   clip(t) {
     addLegs(t, 0.25, 0.13); addArms(t, 0.72, 0.3);
@@ -549,7 +550,7 @@ const BUILD = {
     line([0.13, 0.8], [0.13, 0.45]); arc(0, 0.45, 0.13, 0, -Math.PI); line([-0.13, 0.45], [-0.13, 1.2]);
     arc(0.045, 1.2, 0.175, Math.PI, 0); line([0.22, 1.2], [0.22, 0.38]); arc(-0.02, 0.38, 0.24, 0, -Math.PI); line([-0.26, 0.38], [-0.26, 0.95]);
     mk(new THREE.TubeGeometry(path, 160, 0.06, 12), mat('#d3dae2', { m: 1, r: 0.18, cc: 0.6 }), 0, 0, 0, t.body);
-    addFace(t, 0.9, 0.12, 1.25, { eye: 0.145 });
+    addFace(t, 0.9, 0.12, 1.375, { eye: 0.145 });
   },
 };
 
@@ -560,6 +561,7 @@ function makeToy(id) {
   const t = { id, root, wob, body, limbs: [], eyes: [], mouths: {}, mood: 'happy',
     tilt: { x: 0, z: 0, vx: 0, vz: 0 }, sq: 1, sqv: 0, phase: Math.random() * 6, blink: rand(1, 4), yaw: 0, spin: 0, seed: Math.random() * 10,
     down: 0, lastPos: null, vel: new THREE.Vector3(), acc: new THREE.Vector3() };
+  t.limbCol = LIMBCOL[id];
   BUILD[id](t);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   for (let i = 0; i < 40; i++) toyTick(t, 1 / 60, {});
@@ -575,7 +577,7 @@ function setMood(t, m) {
     const ko = m === 'ko', joy = EYES_FOR[m] === 'joy';
     e.xs.visible = ko; e.joy.visible = joy && !ko; e.ball.visible = e.pupil.visible = !ko && !joy;
     const [lift, tilt] = BROWS[m] || BROWS.happy;
-    e.brow.position.y = e.er * (1.45 + lift * 3); e.brow.rotation.z = -e.sx * tilt;
+    e.brow.position.y = e.er * (1.45 + lift * 3); e.brow.rotation.z = -e.sx * tilt; e.brow.visible = !['happy', 'cat'].includes(m);
   }
 }
 function toyHit(t, dx, dz, p = 1) {             // a knock from direction (dx, dz) in world space
@@ -1374,8 +1376,9 @@ function say(text, dur = 1.1, col = '#fff4e0') {
 }
 function pop(p, text, col = '#fff') { const s = spacePos(p); FLOATS.push({ x: s.x, y: s.y - 50, text, col, t: 0 }); }
 let FLOATS = [];
-function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
-function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
+function burst(p, col, n = 12) { if (!BW || !p.toy) return; const v = p.toy.root.position.clone(); v.y += 1.2; BW.world.puffs.add(v, { n, col, glow: col, size: 0.14, spread: 3, up: 6, grav: -14, life: 0.9, grow: 0.2 }); }
+function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { burst(p, d > 0 ? '#ffc93a' : '#7a6a5a', Math.min(24, 6 + Math.abs(d) * 2)); if (p.toy) toySquash(p.toy, d > 0 ? -0.6 : 0.8); pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
+function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { burst(p, d > 0 ? '#ff6fa3' : '#6a5a6a', Math.min(30, 10 + Math.abs(d) * 4)); if (p.toy && d > 0) { p.cheerT = 1.2; } pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
 
 // ---- menus: humans choose with the stick and A; CPUs choose with cpuPick ----
 // opts: [{label, sub, off}] ; returns index (or -1 for B when cancel is allowed)
@@ -1754,7 +1757,7 @@ function linerTex() {
   }, [3, 1.6]);
 }
 function buildBoardWorld() {
-  const world = makeWorld({ bg: '#140c06', camPos: [0.3, 23, 6.4], look: [0.3, 0, -0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.3, sunCol: '#ffe2b0', hemi: 0.42, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
+  const world = makeWorld({ bg: '#140c06', camPos: [0.3, 23, 6.4], look: [0.3, 0, -0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
   const sc = world.scene;
   world.sun.target.position.set(-2, 0, 0);
   // the drawer: liner on the floor, tall walls, a thick front panel with a knob, and the gap of light
@@ -1803,6 +1806,15 @@ function buildBoardWorld() {
   for (const [x, y] of [[955, 290], [1150, 560], [70, 410], [905, 690]]) put(mk(roundCyl(0.36, 0.08, 0.03, 32), mat('#d8a046', { m: 0.9, r: 0.3 })), x, y, 0.05, 0, rand(-0.1, 0.1), rand(-0.1, 0.1));
   put(mk(roundedBox(1.3, 0.5, 0.75, 0.15), mat('#f29bb5', { r: 0.8, cc: 0 })), 1110, 270, 0.25, 0.5);
   for (let k = 0; k < 18; k++) put(mk(GEO.sphereLo, mat('#b49a74', { r: 1, cc: 0 })), rand(60, 1170), rand(115, 690), 0.03).scale.set(0.06, 0.03, 0.06);
+  // a red yarn trail joining the spaces, so the route reads at a glance
+  const pts = LOOP.map(sp => bw(sp.x, sp.y, 0.06));
+  const yarn = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.1);
+  mk(new THREE.TubeGeometry(yarn, 400, 0.07, 8, true), mat('#c8323a', { r: 0.8, cc: 0, sheen: 1, sheenColor: '#ff9a9a' }), 0, 0, 0, sc, false).castShadow = true;
+  const ex = new THREE.CatmullRomCurve3([bw(LOOP[15].x, LOOP[15].y, 0.06), ...EXIT.map(e => bw(e.x, e.y, 0.06))]);
+  mk(new THREE.TubeGeometry(ex, 60, 0.07, 8), mat('#e7b52a', { r: 0.6, em: '#c98a10', ei: 0.3 }), 0, 0, 0, sc, false);
+  const tun = new THREE.CatmullRomCurve3([bw(LOOP[3].x, LOOP[3].y, 0.05), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
+  mk(new THREE.TubeGeometry(tun, 120, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false);
+  const pool = new THREE.SpotLight('#ffe8c0', 220, 40, 0.75, 0.6, 1.4); pool.position.set(bw(495, 405).x, 18, bw(495, 405).z + 2); pool.target.position.copy(bw(495, 405)); sc.add(pool); sc.add(pool.target);
   // tokens: bottle caps
   for (const sp of LOOP) {
     const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y)); sc.add(g); sp.grp = g;
@@ -1871,12 +1883,13 @@ function boardTick(dt) {
       const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34);
       t.root.position.lerpVectors(from, target, k); t.root.position.y += Math.sin(Math.PI * k) * 1.1;
       t.yaw = Math.atan2(target.x - from.x, target.z - from.z); moving = true;
-      if (k >= 1) { p.anim = null; toySquash(t, 1.2); BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
+      if (k >= 1) { p.anim = null; toySquash(t, 1.2); p.lastHop = T; const lsp = p.lane === 'loop' ? LOOP[p.pos] : null; if (lsp) lsp.flash = 0.6; BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
     } else t.root.position.lerp(target, Math.min(1, dt * 10));
     const cur = G.current === p.seat;
     t.root.scale.setScalar(lerp(t.root.scale.x, cur ? 1.0 : 0.85, 0.15));
-    setMood(t, p === G.winner ? 'big' : p.wantExit ? 'big' : 'happy');
-    toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner });
+    p.cheerT = Math.max(0, (p.cheerT || 0) - dt);
+    setMood(t, p === G.winner || p.wantExit || p.cheerT > 0 ? 'big' : 'happy');
+    toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -1917,9 +1930,16 @@ function boardTick(dt) {
     });
   }
   // camera: overview, leaning a little toward whoever is moving
-  const cp = G.current >= 0 ? G.players[G.current].toy.root.position : new THREE.Vector3(0.4, 0, 0.9);
-  BW.world.cam.look.set(lerp(0.3, cp.x, 0.06), 0, lerp(-0.2, cp.z, 0.05));
-  BW.world.cam.pos.set(lerp(0.3, cp.x, 0.06), 23, lerp(6.4, cp.z + 6.6, 0.05));
+  const curP = G.current >= 0 ? G.players[G.current] : null;
+  const follow = curP && (curP.anim || T - (curP.lastHop || -9) < 1.4) && !G.ui;
+  if (follow) {
+    const cp = curP.toy.root.position;
+    BW.world.cam.look.set(cp.x, 0.5, cp.z);
+    BW.world.cam.pos.set(cp.x, 13, cp.z + 5.2);
+  } else {
+    BW.world.cam.look.set(0.3, 0, -0.2);
+    BW.world.cam.pos.set(0.3, 23, 6.4);
+  }
 }
 function boardOverlay() {
   // hangout names and prices
@@ -1927,7 +1947,7 @@ function boardOverlay() {
     if (sp.type !== 'hang') continue;
     const [x, y] = toScreen(bw(sp.x, sp.y, 0.1));
     const below = sp.y < 600;
-    txt(sp.name, x, y + (below ? 42 : -48), 12, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
+    txt(sp.name, x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
   }
   
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
@@ -1970,22 +1990,23 @@ function drawHUD() {
 }
 function drawCenter() {
   const cx = 495;
-  panel(cx - 190, 232, 380, 58, 'rgba(255,244,224,0.92)', INK, 14, 3);
-  txt(`Round ${G.round} / ${G.turns}`, cx, 249, 19, INK);
-  txt(`Way out opens at ${goal()} fans`, cx, 273, 16, '#b03a5b');
+  panel(10, 650, 250, 62, 'rgba(255,244,224,0.94)', INK, 14, 3);
+  txt(`Round ${G.round} / ${G.turns}`, 135, 668, 19, INK);
+  txt(`Way out at ${goal()} fans`, 135, 694, 16, '#b03a5b');
   const tax = exitTax();
-  if (tax) txt(`EXIT TAX: +${tax} fans for beating the leader`, cx, 306, 15, '#fff', 'center', 4);
+  if (tax) { panel(10, 612, 250, 32, 'rgba(176,58,91,0.92)', INK, 10, 2); txt(`EXIT TAX +${tax} fans`, 135, 628, 15, '#fff'); }
   if (G.msg) {
-    const lines = wrapText(G.msg.text, 560, 22);
-    const h = 26 + lines.length * 28, y = 345;
-    panel(cx - 300, y - 16, 600, h, 'rgba(42,29,20,0.88)', G.msg.col, 14, 3);
-    lines.forEach((l, i) => txt(l, cx, y + 8 + i * 28, 22, G.msg.col));
+    const lines = wrapText(G.msg.text, 820, 22);
+    const h = 20 + lines.length * 28, y = 712 - h;
+    panel(275, y, 990, h, 'rgba(32,20,12,0.92)', G.msg.col, 14, 3);
+    lines.forEach((l, i) => txt(l, 770, y + 24 + i * 28, 22, G.msg.col));
   }
   if (G.ui) drawMenu(G.ui, cx);
 }
 function drawMenu(ui, cx) {
-  const p = ui.p, y0 = 455;
+  const p = ui.p, y0 = 420;
   const title = wrapText(ui.title, 600, 18);
+  ctx.fillStyle = 'rgba(20,12,6,0.6)'; rr(cx - 330, y0 - 26, 660, 230, 18); ctx.fill();
   title.forEach((l, i) => txt(l, cx, y0 + i * 22, 18, '#fff', 'center', 4));
   const y = y0 + title.length * 22 + 10;
   if (ui.kind === 'hand') {

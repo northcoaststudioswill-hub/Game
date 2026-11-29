@@ -75,8 +75,9 @@ function say(text, dur = 1.1, col = '#fff4e0') {
 }
 function pop(p, text, col = '#fff') { const s = spacePos(p); FLOATS.push({ x: s.x, y: s.y - 50, text, col, t: 0 }); }
 let FLOATS = [];
-function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
-function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
+function burst(p, col, n = 12) { if (!BW || !p.toy) return; const v = p.toy.root.position.clone(); v.y += 1.2; BW.world.puffs.add(v, { n, col, glow: col, size: 0.14, spread: 3, up: 6, grav: -14, life: 0.9, grow: 0.2 }); }
+function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { burst(p, d > 0 ? '#ffc93a' : '#7a6a5a', Math.min(24, 6 + Math.abs(d) * 2)); if (p.toy) toySquash(p.toy, d > 0 ? -0.6 : 0.8); pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
+function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { burst(p, d > 0 ? '#ff6fa3' : '#6a5a6a', Math.min(30, 10 + Math.abs(d) * 4)); if (p.toy && d > 0) { p.cheerT = 1.2; } pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
 
 // ---- menus: humans choose with the stick and A; CPUs choose with cpuPick ----
 // opts: [{label, sub, off}] ; returns index (or -1 for B when cancel is allowed)
@@ -455,7 +456,7 @@ function linerTex() {
   }, [3, 1.6]);
 }
 function buildBoardWorld() {
-  const world = makeWorld({ bg: '#140c06', camPos: [0.3, 23, 6.4], look: [0.3, 0, -0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.3, sunCol: '#ffe2b0', hemi: 0.42, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
+  const world = makeWorld({ bg: '#140c06', camPos: [0.3, 23, 6.4], look: [0.3, 0, -0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
   const sc = world.scene;
   world.sun.target.position.set(-2, 0, 0);
   // the drawer: liner on the floor, tall walls, a thick front panel with a knob, and the gap of light
@@ -504,6 +505,15 @@ function buildBoardWorld() {
   for (const [x, y] of [[955, 290], [1150, 560], [70, 410], [905, 690]]) put(mk(roundCyl(0.36, 0.08, 0.03, 32), mat('#d8a046', { m: 0.9, r: 0.3 })), x, y, 0.05, 0, rand(-0.1, 0.1), rand(-0.1, 0.1));
   put(mk(roundedBox(1.3, 0.5, 0.75, 0.15), mat('#f29bb5', { r: 0.8, cc: 0 })), 1110, 270, 0.25, 0.5);
   for (let k = 0; k < 18; k++) put(mk(GEO.sphereLo, mat('#b49a74', { r: 1, cc: 0 })), rand(60, 1170), rand(115, 690), 0.03).scale.set(0.06, 0.03, 0.06);
+  // a red yarn trail joining the spaces, so the route reads at a glance
+  const pts = LOOP.map(sp => bw(sp.x, sp.y, 0.06));
+  const yarn = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.1);
+  mk(new THREE.TubeGeometry(yarn, 400, 0.07, 8, true), mat('#c8323a', { r: 0.8, cc: 0, sheen: 1, sheenColor: '#ff9a9a' }), 0, 0, 0, sc, false).castShadow = true;
+  const ex = new THREE.CatmullRomCurve3([bw(LOOP[15].x, LOOP[15].y, 0.06), ...EXIT.map(e => bw(e.x, e.y, 0.06))]);
+  mk(new THREE.TubeGeometry(ex, 60, 0.07, 8), mat('#e7b52a', { r: 0.6, em: '#c98a10', ei: 0.3 }), 0, 0, 0, sc, false);
+  const tun = new THREE.CatmullRomCurve3([bw(LOOP[3].x, LOOP[3].y, 0.05), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
+  mk(new THREE.TubeGeometry(tun, 120, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false);
+  const pool = new THREE.SpotLight('#ffe8c0', 220, 40, 0.75, 0.6, 1.4); pool.position.set(bw(495, 405).x, 18, bw(495, 405).z + 2); pool.target.position.copy(bw(495, 405)); sc.add(pool); sc.add(pool.target);
   // tokens: bottle caps
   for (const sp of LOOP) {
     const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y)); sc.add(g); sp.grp = g;
@@ -572,12 +582,13 @@ function boardTick(dt) {
       const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34);
       t.root.position.lerpVectors(from, target, k); t.root.position.y += Math.sin(Math.PI * k) * 1.1;
       t.yaw = Math.atan2(target.x - from.x, target.z - from.z); moving = true;
-      if (k >= 1) { p.anim = null; toySquash(t, 1.2); BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
+      if (k >= 1) { p.anim = null; toySquash(t, 1.2); p.lastHop = T; const lsp = p.lane === 'loop' ? LOOP[p.pos] : null; if (lsp) lsp.flash = 0.6; BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
     } else t.root.position.lerp(target, Math.min(1, dt * 10));
     const cur = G.current === p.seat;
     t.root.scale.setScalar(lerp(t.root.scale.x, cur ? 1.0 : 0.85, 0.15));
-    setMood(t, p === G.winner ? 'big' : p.wantExit ? 'big' : 'happy');
-    toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner });
+    p.cheerT = Math.max(0, (p.cheerT || 0) - dt);
+    setMood(t, p === G.winner || p.wantExit || p.cheerT > 0 ? 'big' : 'happy');
+    toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -618,9 +629,16 @@ function boardTick(dt) {
     });
   }
   // camera: overview, leaning a little toward whoever is moving
-  const cp = G.current >= 0 ? G.players[G.current].toy.root.position : new THREE.Vector3(0.4, 0, 0.9);
-  BW.world.cam.look.set(lerp(0.3, cp.x, 0.06), 0, lerp(-0.2, cp.z, 0.05));
-  BW.world.cam.pos.set(lerp(0.3, cp.x, 0.06), 23, lerp(6.4, cp.z + 6.6, 0.05));
+  const curP = G.current >= 0 ? G.players[G.current] : null;
+  const follow = curP && (curP.anim || T - (curP.lastHop || -9) < 1.4) && !G.ui;
+  if (follow) {
+    const cp = curP.toy.root.position;
+    BW.world.cam.look.set(cp.x, 0.5, cp.z);
+    BW.world.cam.pos.set(cp.x, 13, cp.z + 5.2);
+  } else {
+    BW.world.cam.look.set(0.3, 0, -0.2);
+    BW.world.cam.pos.set(0.3, 23, 6.4);
+  }
 }
 function boardOverlay() {
   // hangout names and prices
@@ -628,7 +646,7 @@ function boardOverlay() {
     if (sp.type !== 'hang') continue;
     const [x, y] = toScreen(bw(sp.x, sp.y, 0.1));
     const below = sp.y < 600;
-    txt(sp.name, x, y + (below ? 42 : -48), 12, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
+    txt(sp.name, x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
   }
   
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
@@ -671,22 +689,23 @@ function drawHUD() {
 }
 function drawCenter() {
   const cx = 495;
-  panel(cx - 190, 232, 380, 58, 'rgba(255,244,224,0.92)', INK, 14, 3);
-  txt(`Round ${G.round} / ${G.turns}`, cx, 249, 19, INK);
-  txt(`Way out opens at ${goal()} fans`, cx, 273, 16, '#b03a5b');
+  panel(10, 650, 250, 62, 'rgba(255,244,224,0.94)', INK, 14, 3);
+  txt(`Round ${G.round} / ${G.turns}`, 135, 668, 19, INK);
+  txt(`Way out at ${goal()} fans`, 135, 694, 16, '#b03a5b');
   const tax = exitTax();
-  if (tax) txt(`EXIT TAX: +${tax} fans for beating the leader`, cx, 306, 15, '#fff', 'center', 4);
+  if (tax) { panel(10, 612, 250, 32, 'rgba(176,58,91,0.92)', INK, 10, 2); txt(`EXIT TAX +${tax} fans`, 135, 628, 15, '#fff'); }
   if (G.msg) {
-    const lines = wrapText(G.msg.text, 560, 22);
-    const h = 26 + lines.length * 28, y = 345;
-    panel(cx - 300, y - 16, 600, h, 'rgba(42,29,20,0.88)', G.msg.col, 14, 3);
-    lines.forEach((l, i) => txt(l, cx, y + 8 + i * 28, 22, G.msg.col));
+    const lines = wrapText(G.msg.text, 820, 22);
+    const h = 20 + lines.length * 28, y = 712 - h;
+    panel(275, y, 990, h, 'rgba(32,20,12,0.92)', G.msg.col, 14, 3);
+    lines.forEach((l, i) => txt(l, 770, y + 24 + i * 28, 22, G.msg.col));
   }
   if (G.ui) drawMenu(G.ui, cx);
 }
 function drawMenu(ui, cx) {
-  const p = ui.p, y0 = 455;
+  const p = ui.p, y0 = 420;
   const title = wrapText(ui.title, 600, 18);
+  ctx.fillStyle = 'rgba(20,12,6,0.6)'; rr(cx - 330, y0 - 26, 660, 230, 18); ctx.fill();
   title.forEach((l, i) => txt(l, cx, y0 + i * 22, 18, '#fff', 'center', 4));
   const y = y0 + title.length * 22 + 10;
   if (ui.kind === 'hand') {

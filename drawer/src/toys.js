@@ -21,7 +21,7 @@ function roundCyl(r, h, b = 0.08, seg = 40) {
 
 // ---- limbs: a 2-segment verlet chain hanging from a point on the body ----
 function addLimb(t, kind, side, ax, ay, az, l1, l2, o = {}) {
-  const col = o.col || '#3b2a20', m = mat(col, { r: 0.45, cc: 0.5 }), r = o.r || 0.075;
+  const col = o.col || t.limbCol || '#3b2a20', m = mat(col, { r: 0.35, cc: 0.7 }), r = o.r || 0.085;
   const seg = len => { const g = new THREE.Group(); const c = mk(new THREE.CapsuleGeometry(r, len, 6, 12), m, 0, 0, 0, g); t.root.add(g); return { g, c }; };
   const s1 = seg(l1), s2 = seg(l2);
   const end = mk(GEO.sphere, m, 0, 0, 0, t.root);
@@ -30,7 +30,7 @@ function addLimb(t, kind, side, ax, ay, az, l1, l2, o = {}) {
   const p1 = new THREE.Vector3(ax + side * 0.05, ay - l1, az), p2 = new THREE.Vector3(ax + side * 0.05, ay - l1 - l2, az + 0.03);
   t.limbs.push({ kind, side, A, l1, l2, r, p1, p2, o1: p1.clone(), o2: p2.clone(), s1, s2, end, Aw: new THREE.Vector3() });
 }
-const addLegs = (t, hipY, spread, len = 0.3, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'leg', sd, sd * spread, hipY, 0, len * 0.5, len * 0.5, o); };
+const addLegs = (t, hipY, spread, len = 0.26, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'leg', sd, sd * spread, hipY, 0, len * 0.5, len * 0.5, o); };
 const addArms = (t, y, half, len = 0.34, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'arm', sd, sd * half, y, 0.02, len * 0.5, len * 0.5, o); };
 
 // ---- faces: big glossy eyes, brows, blush, lots of mouths ----
@@ -53,7 +53,7 @@ function addFace(t, y, z, s = 1, o = {}) {
     const bm = mk(new THREE.CapsuleGeometry(er * 0.14, er * 0.7, 4, 8), ink, 0, 0, 0, brow, false); bm.rotation.z = Math.PI / 2;
     t.eyes.push({ eye, ball, pupil, joy, xs, brow, er, sx });
   }
-  if (!o.noBlush) for (const sx of [-1, 1]) { const b = mk(new THREE.CircleGeometry(0.075 * s, 20), mat('#ff7aa0', { op: 0.5, r: 0.6 }), sx * gap * 1.55, -0.13 * s, 0.025, face, false); b.scale.y = 0.6; }
+  if (!o.noBlush) for (const sx of [-1, 1]) { const b = mk(new THREE.CircleGeometry(0.075 * s, 20), mat('#ff7aa0', { op: 0.32, r: 0.6 }), sx * gap * 1.55, -0.13 * s, 0.025, face, false); b.scale.y = 0.6; }
   const mouth = new THREE.Group(); mouth.position.set(0, -(o.mouthY || 0.2) * s, 0.02); face.add(mouth);
   const dark = mat('#5e1b1b', { r: 0.4, double: true }), tongue = mat('#ff7f8e', { r: 0.4, double: true }), line = o.mouthCol ? mat(o.mouthCol, { r: 0.5 }) : ink;
   const M = {};
@@ -73,6 +73,7 @@ function addFace(t, y, z, s = 1, o = {}) {
 }
 
 const LIMB = '#3b2a20';
+const LIMBCOL = {"battery": "#2b2b33", "charger": "#c9c7bf", "remote": "#262a31", "earbud": "#d9d9d4", "crayon": "#b8561a", "receipt": "#bfb7a2", "bug": "#1f4a26", "moth": "#8e86a0", "seed": "#7a5128", "coin": "#9a5a24", "clip": "#8f98a3"};
 const BUILD = {
   battery(t) {
     addLegs(t, 0.3, 0.14); addArms(t, 0.68, 0.36);
@@ -80,7 +81,7 @@ const BUILD = {
     mk(roundCyl(0.37, 0.34, 0.1), mat('#f0aa22', { r: 0.2, m: 0.35, cc: 1 }), 0, 1.04, 0, t.body);
     mk(roundCyl(0.13, 0.12, 0.04), mat('#d6d9de', { m: 0.9, r: 0.2 }), 0, 1.24, 0, t.body);
     mk(new THREE.TorusGeometry(0.37, 0.02, 8, 40), mat('#c27d12', { m: 0.5 }), 0, 0.9, 0, t.body).rotation.x = Math.PI / 2;
-    addFace(t, 0.66, 0.36, 1.15, { mouthCol: '#f3e6c8', ink: '#f3e6c8' });
+    addFace(t, 0.66, 0.36, 1.265, { mouthCol: '#f3e6c8', ink: '#f3e6c8' });
   },
   charger(t) {
     addLegs(t, 0.28, 0.17); addArms(t, 0.62, 0.45);
@@ -89,7 +90,7 @@ const BUILD = {
     mk(GEO.sphere, mat('#ff3b30', { em: '#ff2a1a', ei: 1.4 }), 0.3, 0.98, 0.36, t.body).scale.setScalar(0.035);
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.4, -0.34), new THREE.Vector3(0.1, 0.22, -0.62), new THREE.Vector3(0.45, 0.06, -0.8), new THREE.Vector3(0.8, 0.05, -0.55)]);
     mk(new THREE.TubeGeometry(curve, 24, 0.05, 8), mat('#ecebe6', { r: 0.3, cc: 0.6 }), 0, 0, 0, t.body);
-    addFace(t, 0.7, 0.37, 1.15);
+    addFace(t, 0.7, 0.37, 1.265);
   },
   remote(t) {
     addLegs(t, 0.28, 0.13); addArms(t, 0.72, 0.31);
@@ -97,14 +98,14 @@ const BUILD = {
     const cols = ['#ff5a4d', '#4fd27a', '#ffd23f', '#4f9dff'];
     for (let k = 0; k < 4; k++) mk(GEO.sphere, mat(cols[k], { r: 0.25, cc: 1 }), -0.15 + (k % 2) * 0.3, 0.5 - Math.floor(k / 2) * 0.13, 0.18, t.body).scale.set(0.055, 0.055, 0.035);
     mk(GEO.sphere, mat('#ff3b30', { r: 0.25, cc: 1 }), 0, 1.25, 0.17, t.body).scale.set(0.06, 0.06, 0.035);
-    addFace(t, 0.95, 0.2, 1.05, { mouthCol: '#e8e8e8', ink: '#e8e8e8' });
+    addFace(t, 0.95, 0.2, 1.155, { mouthCol: '#e8e8e8', ink: '#e8e8e8' });
   },
   earbud(t) {
     addLegs(t, 0.26, 0.1, 0.28); addArms(t, 0.6, 0.38, 0.3);
     mk(GEO.capsule(0.12, 0.28), mat('#f8f8f6', { r: 0.15, cc: 1 }), 0, 0.42, 0, t.body);
     const bud = mk(GEO.sphere, mat('#fbfbf9', { r: 0.12, cc: 1 }), 0, 0.92, 0, t.body); bud.scale.set(0.5, 0.47, 0.45);
     mk(GEO.sphere, mat('#7d828b', { r: 0.6 }), -0.44, 0.96, 0, t.body).scale.set(0.06, 0.16, 0.15);
-    addFace(t, 0.92, 0.42, 1.15);
+    addFace(t, 0.92, 0.42, 1.265);
   },
   doodle(t) {
     const ink = '#2a55d0';
@@ -113,7 +114,7 @@ const BUILD = {
     const head = mk(roundCyl(0.42, 0.1, 0.04), mat('#fffdf4', { r: 0.7, cc: 0.1 }), 0, 1.12, 0, t.body); head.rotation.x = Math.PI / 2;
     mk(new THREE.TorusGeometry(0.42, 0.035, 8, 48), mat(ink, { r: 0.35 }), 0, 1.12, 0.0, t.body);
     for (let k = 0; k < 3; k++) mk(GEO.capsule(0.025, 0.12), mat(ink), -0.09 + k * 0.09, 1.6, 0, t.body).rotation.z = (k - 1) * 0.45;
-    addFace(t, 1.14, 0.07, 1.1, { mouthCol: ink, ink, noBlush: false });
+    addFace(t, 1.14, 0.07, 1.21, { mouthCol: ink, ink, noBlush: false });
   },
   crayon(t) {
     addLegs(t, 0.28, 0.14); addArms(t, 0.62, 0.36);
@@ -121,7 +122,7 @@ const BUILD = {
     for (const y of [0.38, 0.86]) mk(new THREE.TorusGeometry(0.345, 0.03, 8, 40), mat('#a94e12', { r: 0.4 }), 0, y, 0, t.body).rotation.x = Math.PI / 2;
     const tip = new THREE.LatheGeometry([new THREE.Vector2(0.34, 0), new THREE.Vector2(0.3, 0.12), new THREE.Vector2(0.17, 0.32), new THREE.Vector2(0.12, 0.36), new THREE.Vector2(0, 0.38)], 40);
     mk(tip, mat('#f8a050', { r: 0.4, cc: 0.6 }), 0, 0.95, 0, t.body);
-    addFace(t, 0.62, 0.34, 1.12);
+    addFace(t, 0.62, 0.34, 1.232);
   },
   receipt(t) {
     addLegs(t, 0.28, 0.13); addArms(t, 0.75, 0.38);
@@ -135,16 +136,16 @@ const BUILD = {
     g.computeVertexNormals();
     const pm = mat('#f4efe0', { r: 0.6, cc: 0.3 });
     mk(g, [pm, pm, pm, pm, mat('#ffffff', { r: 0.6, cc: 0.3, map: tex }), pm], 0, 0.86, 0, t.body);
-    addFace(t, 1.12, 0.1, 1.05);
+    addFace(t, 1.12, 0.1, 1.155);
   },
   bug(t) {
-    addLegs(t, 0.3, 0.17, 0.28, { col: '#2a1f18' }); addArms(t, 0.62, 0.36, 0.3, { col: '#2a1f18' });
+    addLegs(t, 0.3, 0.17, 0.28, {}); addArms(t, 0.62, 0.36, 0.3, {});
     for (const sx of [-1, 1]) { const l = mk(GEO.capsule(0.035, 0.22), mat('#2a1f18'), sx * 0.42, 0.42, -0.15, t.body); l.rotation.z = sx * 1.0; }
     const shell = mk(GEO.sphere, mat('#3aa64a', { r: 0.12, cc: 1, m: 0.1 }), 0, 0.62, -0.08, t.body); shell.scale.set(0.48, 0.44, 0.5);
     mk(new THREE.BoxGeometry(0.014, 0.5, 0.62), mat('#1f5a28', { r: 0.4 }), 0, 0.74, -0.12, t.body).rotation.x = -0.25;
     const head = mk(GEO.sphere, mat('#265c30', { r: 0.2, cc: 1 }), 0, 0.82, 0.3, t.body); head.scale.set(0.36, 0.33, 0.3);
     for (const sx of [-1, 1]) { const a = mk(GEO.capsule(0.02, 0.32), mat('#2a1f18'), sx * 0.12, 1.22, 0.32, t.body); a.rotation.z = -sx * 0.5; mk(GEO.sphere, mat('#ffd23f', { cc: 1 }), sx * 0.21, 1.38, 0.32, t.body).scale.setScalar(0.055); }
-    addFace(t, 0.84, 0.58, 1.05, { mouthCol: '#e4f2d4', ink: '#e4f2d4' });
+    addFace(t, 0.84, 0.58, 1.155, { mouthCol: '#e4f2d4', ink: '#e4f2d4' });
   },
   moth(t) {
     addLegs(t, 0.3, 0.11); addArms(t, 0.68, 0.3, 0.3);
@@ -160,7 +161,7 @@ const BUILD = {
       t.wings.push(pivot);
     }
     for (const sx of [-1, 1]) { const a = mk(GEO.capsule(0.018, 0.32), mat('#5b5068'), sx * 0.13, 1.33, 0.05, t.body); a.rotation.z = -sx * 0.5; mk(GEO.sphere, fuzz, sx * 0.22, 1.49, 0.05, t.body).scale.setScalar(0.06); }
-    addFace(t, 0.8, 0.33, 1.12);
+    addFace(t, 0.8, 0.33, 1.232);
   },
   seed(t) {
     addLegs(t, 0.28, 0.14); addArms(t, 0.62, 0.42);
@@ -170,13 +171,13 @@ const BUILD = {
     mk(new THREE.TubeGeometry(curve, 10, 0.04, 8), mat('#4c9a3c', { r: 0.4, cc: 0.6 }), 0, 0, 0, t.body);
     t.leaves = [];
     for (const sx of [-1, 1]) { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.25, cc: 1 }), sx * 0.15 + 0.04, 1.55, 0, t.body); l.scale.set(0.17, 0.055, 0.09); l.rotation.z = sx * 0.4; t.leaves.push(l); }
-    addFace(t, 0.74, 0.4, 1.12);
+    addFace(t, 0.74, 0.4, 1.232);
   },
   coin(t) {
     addLegs(t, 0.24, 0.17); addArms(t, 0.68, 0.5);
     const c = mk(roundCyl(0.56, 0.2, 0.08, 56), mat('#d98c43', { m: 0.85, r: 0.25, cc: 0.8 }), 0, 0.76, 0, t.body); c.rotation.x = Math.PI / 2;
     mk(new THREE.TorusGeometry(0.48, 0.03, 10, 56), mat('#b56d2b', { m: 0.85, r: 0.3 }), 0, 0.76, 0.1, t.body);
-    addFace(t, 0.8, 0.11, 1.2);
+    addFace(t, 0.8, 0.11, 1.32);
   },
   clip(t) {
     addLegs(t, 0.25, 0.13); addArms(t, 0.72, 0.3);
@@ -186,7 +187,7 @@ const BUILD = {
     line([0.13, 0.8], [0.13, 0.45]); arc(0, 0.45, 0.13, 0, -Math.PI); line([-0.13, 0.45], [-0.13, 1.2]);
     arc(0.045, 1.2, 0.175, Math.PI, 0); line([0.22, 1.2], [0.22, 0.38]); arc(-0.02, 0.38, 0.24, 0, -Math.PI); line([-0.26, 0.38], [-0.26, 0.95]);
     mk(new THREE.TubeGeometry(path, 160, 0.06, 12), mat('#d3dae2', { m: 1, r: 0.18, cc: 0.6 }), 0, 0, 0, t.body);
-    addFace(t, 0.9, 0.12, 1.25, { eye: 0.145 });
+    addFace(t, 0.9, 0.12, 1.375, { eye: 0.145 });
   },
 };
 
@@ -197,6 +198,7 @@ function makeToy(id) {
   const t = { id, root, wob, body, limbs: [], eyes: [], mouths: {}, mood: 'happy',
     tilt: { x: 0, z: 0, vx: 0, vz: 0 }, sq: 1, sqv: 0, phase: Math.random() * 6, blink: rand(1, 4), yaw: 0, spin: 0, seed: Math.random() * 10,
     down: 0, lastPos: null, vel: new THREE.Vector3(), acc: new THREE.Vector3() };
+  t.limbCol = LIMBCOL[id];
   BUILD[id](t);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   for (let i = 0; i < 40; i++) toyTick(t, 1 / 60, {});
@@ -212,7 +214,7 @@ function setMood(t, m) {
     const ko = m === 'ko', joy = EYES_FOR[m] === 'joy';
     e.xs.visible = ko; e.joy.visible = joy && !ko; e.ball.visible = e.pupil.visible = !ko && !joy;
     const [lift, tilt] = BROWS[m] || BROWS.happy;
-    e.brow.position.y = e.er * (1.45 + lift * 3); e.brow.rotation.z = -e.sx * tilt;
+    e.brow.position.y = e.er * (1.45 + lift * 3); e.brow.rotation.z = -e.sx * tilt; e.brow.visible = !['happy', 'cat'].includes(m);
   }
 }
 function toyHit(t, dx, dz, p = 1) {             // a knock from direction (dx, dz) in world space
