@@ -5,7 +5,8 @@
 'use strict';
 const BOOK_KEYS = ['pts', 'ast', 'reb', 'stl', 'blk', 'fgm', 'fga', 'threes', 'dunks', 'ankles', 'greens', 'fouls', 'chg', 'talk', 'talkUp'];
 const BOOK_MODE = { s2: 'STREET 2v2', s3: 'STREET 3v3', j2: 'RUCKUS 2v2', j3: 'RUCKUS 3v3', home: 'AT YOUR CRIB', roof: 'THE ROOF' };
-function bookData() { if (!S) return null; const B = S.book || (S.book = { v: 1, all: {}, by: {}, log: [], hi: {}, d: { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} } }); B.d = B.d || { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} }; return B; }
+// (0.34) it lives in S.vbook. 0.33 kept it in S.book, which is Trey's ticket book too: move anything it left there.
+function bookData() { if (!S) return null; let B = S.vbook; if (!B) { const o = S.book && typeof S.book === 'object' ? S.book : null; B = S.vbook = { v: 1, all: (o && o.all) || {}, by: (o && o.by) || {}, log: (o && Array.isArray(o.log)) ? o.log : [], hi: (o && o.hi) || {}, d: (o && o.d) || null }; if (o) for (const k of ['v', 'all', 'by', 'log', 'hi', 'd']) delete o[k]; } B.d = B.d || { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} }; return B; }
 const bookOn = p => typeof vipOn === 'function' && vipOn(p) && !MT.practice;
 // in the game: the things the box score does not keep
 function bookJump(o, tm, blk) { if (!bookOn(o)) return; const d = bookData().d; d.jt[tm >= 0.6 || blk ? 0 : o.t < 0.31 ? 1 : 2]++; }      /* block tries: on time, early, late */

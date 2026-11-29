@@ -35,7 +35,7 @@ function homeCourtDress(sc, lt, bd, live) {
 function homeBoardDraw(b, score) {
   const c = b.cv.getContext('2d'), w = b.cv.width, h = b.cv.height, chalk = b.bd === 1;
   c.fillStyle = chalk ? '#2a3a2e' : '#060608'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle';
-  const col = chalk ? '#ece9e2' : b.bd >= 3 ? '#7de3ff' : '#ff6a3d', T = (S.book && S.book.by && S.book.by.home) || {};
+  const col = chalk ? '#ece9e2' : b.bd >= 3 ? '#7de3ff' : '#ff6a3d', T = (S.vbook && S.vbook.by && S.vbook.by.home) || {};
   c.fillStyle = col; c.font = `800 ${Math.round(h * 0.16)}px sans-serif`; c.fillText(score ? 'HOME          AWAY' : (S.name || 'HOME') + "'S COURT", w / 2, h * 0.2);
   c.font = `900 ${Math.round(h * 0.48)}px monospace`;
   if (score) { c.fillText(String(score[0]).padStart(2, ' '), w * 0.27, h * 0.62); c.fillText(String(score[1]).padStart(2, ' '), w * 0.73, h * 0.62); c.font = `800 ${Math.round(h * 0.3)}px sans-serif`; c.fillText('·', w / 2, h * 0.6); }

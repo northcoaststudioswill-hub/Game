@@ -20,7 +20,7 @@ ok('drive right 90% of the time: the Book says so, and a good defender sits on y
 
 // ---- THE BOOK
 const book = await p.evaluate(() => { const ev = __pit.ev, S = __pit.S, mk = (pts, w) => ({ win: w, score: [7, 4], stats: { pts, ast: 2, reb: 3, stl: 1, blk: 0, fgm: 5, fga: 9, threes: 1, dunks: 1, ankles: 0, greens: 1, fouls: 0, chg: 0 } });
-  const a = ev('bookGame')(mk(6, true), { id: 's2' }, {}), c = ev('bookGame')(mk(12, false), { id: 's3' }, {}), B = S.book;
+  const a = ev('bookGame')(mk(6, true), { id: 's2' }, {}), c = ev('bookGame')(mk(12, false), { id: 's3' }, {}), B = S.vbook;
   const tabs = {}; for (const t of ['pro', 'shoot', 'tend', 'log', 'scout']) { ev('uiStatBook')(t); window.__tick(2); tabs[t] = document.getElementById('panel').innerText.length; } const pro = (ev('uiStatBook')('pro'), window.__tick(2), document.getElementById('panel').innerText); __pit.uiClose();
   return { g: B.all.g, w: B.all.w, by: Object.keys(B.by), hi: B.hi.pts.v, news: c, log: B.log.length, tabs, ppg: /9\.0/.test(pro) }; });
 ok('THE BOOK: career, by mode, a game log, highs (and a new high says so)', book.g >= 2 && book.by.includes('s2') && book.by.includes('s3') && book.hi >= 12 && book.news.some(n => /CAREER HIGH: 12 points/.test(n)) && book.log >= 2, JSON.stringify(book));
@@ -41,7 +41,7 @@ ok('a job shows on the map', er.map);
 const hc = await p.evaluate(() => { const P = __pit, ev = P.ev, S = P.S; S.crib.lights = 3; S.crib.board = 2; S.crib.floor = 2; S.crib.hoop = 2; P.enterWorld('crib', 0, 19.2, Math.PI); window.__tick(20); const out = { kind: P.W.kind, host: P.W.spots.some(s => /HOST A RUN/.test(s.label)) };
   P.launchGame(P.MODES.find(m => m.id === 's2'), P.TIERS_COURT[2], { tier: 2, mates: [-1], rival: -1, p2: 'off', ct: {}, crib: true }); window.__tick(3); for (let i = 0; i < 60; i++) window.__step(1 / 60);
   const M = P.MT; out.court = M.cfg.court; out.board = !!(M.home && M.home.board); M.score = [3, 1]; window.__step(1 / 60); out.shows = M.home && M.home.board.last;
-  const g0 = (S.book.by.home && S.book.by.home.g) || 0, vc0 = S.vc; M.score = [7, 1]; ev('endMatch')(); window.__tick(10); out.back = P.W && P.W.kind; out.homeG = S.book.by.home.g - g0; out.vc = S.vc - vc0; return out; });
+  const g0 = (S.vbook.by.home && S.vbook.by.home.g) || 0, vc0 = S.vc; M.score = [7, 1]; ev('endMatch')(); window.__tick(10); out.back = P.W && P.W.kind; out.homeG = S.vbook.by.home.g - g0; out.vc = S.vc - vc0; return out; });
 ok('your crib: lights, scoreboard, HOST A RUN', hc.kind === 'crib' && hc.host, JSON.stringify(hc));
 ok('a run at home is on your court, the scoreboard keeps the score, and you come back home after', hc.court === 'show' && hc.board && hc.shows === '3:1' && hc.back === 'crib' && hc.homeG === 1 && hc.vc > 0, JSON.stringify(hc));
 console.log(errs ? 'PAGE ERRORS ' + errs : 'NO PAGE ERRORS', fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails || errs ? 1 : 0);

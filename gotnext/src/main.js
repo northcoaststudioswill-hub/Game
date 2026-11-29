@@ -88,9 +88,12 @@ function launchGame(m, tier, st) {
 }
 function finishGame(res, m, tier, st, cfg) {
   twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else if (st && st.crib) enterWorld('crib', 4.5, 11.5, Math.PI); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
+  if (res.quit && S.selfBet) { const sb = selfSettle(res); if (sb) setTimeout(() => toast('TREY', sb.note), 1200); }
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
-  sponGame(res);      /* spon.js: count it for the sponsor's weekly goals */
+  sponGame(res);
+  { const sb = selfSettle(res); if (sb) { notes.push(sb.note); setTimeout(() => toast(sb.won ? 'CASHED' : 'TREY WINS', sb.note, sb.won ? 'ach' : ''), 2200); } }      /* selfbet.js */
+  { const f = freshOf(S.worn); if (f.T.rep || f.fit) notes.push(`${f.T.n} (${f.s})` + (f.T.rep ? ` +${Math.round(f.T.rep * 100)}% Respect` : '') + (f.fit ? ` · FULL FIT +10% HC` : '')); }      /* drip2.js */      /* spon.js: count it for the sponsor's weekly goals */
   let vc = (res.win ? 70 : 30) * tier.mult + s.pts * 4 + s.ast * 6 + s.reb * 4 + s.stl * 8 + s.blk * 8 + s.ankles * 10 + s.dunks * 5 + s.greens * 4;
   if (m.arcade) vc *= 0.75;       // RUCKUS games are faster and score more
   { const ph = persFx('hc'); if (ph) { vc *= 1 + ph; notes.push(`Personality +${Math.round(ph * 100)}% HC`); } }

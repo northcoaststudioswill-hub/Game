@@ -254,7 +254,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.33.0';
+const VERSION = '0.34.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -1051,6 +1051,42 @@ function withSeed(seed, fn) {
   RNG = () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
   try { return fn(); } finally { RNG = old; }
 }
+// GOT NEXT — 0.34: drip worth buying. Every piece's boost now scales with its rarity (a grail is a real upgrade, not +1), pieces
+// that gave nothing get a boost that fits the slot, and the whole fit counts: FRESH is a rating of everything you have on, and
+// it pays Respect (and starts you with some Bravado). A complete fit from one game pays HC on top. Drip boosts stop at +8 per
+// rating, so it is a real edge without making the attributes pointless.
+'use strict';
+const DRIP_BUDGET = [1, 2, 4, 6, 9];      /* total boost by rarity: GR, LIMITED, EXCLUSIVE, GRAIL, 1 OF 1 */
+const DRIP_CAP = 8;
+const SLOT_THEME = { head: ['iq', 'three', 'perd'], face: ['iq', 'perd', 'mid'], top: ['str', 'stam', 'intd'], arm: ['three', 'handle', 'pass'], bottom: ['speed', 'vert', 'layup'], socks: ['accel', 'stam'], shoes: ['speed', 'vert', 'accel', 'dunk'], back: ['stam', 'str', 'reb'] };
+(function dripRescale() {
+  const ok = k => typeof ATTR !== 'undefined' ? !!ATTR[k] : true;
+  for (const d of DRIP) {
+    if (d.src === 'start' || d.slot === 'hair' || d.slot === 'ball' || d.id === 'hd_none') continue;
+    const want = DRIP_BUDGET[d.r] || 1; let b = d.buff ? Object.assign({}, d.buff) : null;
+    if (!b) { const th = SLOT_THEME[d.slot]; if (!th) continue; let h = 0; for (const c of d.id) h = (h * 31 + c.charCodeAt(0)) >>> 0; b = {}; b[th[h % th.length]] = 2; if (want >= 4) b[th[(h + 1) % th.length]] = 1; }
+    for (const k of Object.keys(b)) if (!ok(k)) delete b[k]; let keys = Object.keys(b).sort((x, y) => b[y] - b[x]); if (!keys.length) continue;
+    const had = d.buff ? keys.reduce((t, k) => t + b[k], 0) : 0; if (had >= want) continue;      /* never weaker than before */
+    keys = keys.slice(0, Math.max(1, Math.min(keys.length, want))); const tot = keys.reduce((t, k) => t + b[k], 0), out = {}; let sum = 0;
+    for (const k of keys) { out[k] = Math.max(1, Math.round(want * b[k] / tot)); sum += out[k]; }
+    while (sum > want) { const k = keys.find(x => out[x] > 1) || keys[0]; out[k]--; sum--; } while (sum < want) { out[keys[0]]++; sum++; }
+    d.buff = out; d.buff0 = d.buff0 || null;
+  }
+})();
+// FRESH: what everything you have on adds up to
+const FRESH_W = [1, 2, 3, 5, 8];
+const FRESH_T = [{ n: 'PLAIN', at: 0, rep: 0, brav: 0, col: '#8d8d99' }, { n: 'FRESH', at: 10, rep: 0.04, brav: 0, col: '#5aa9ff' }, { n: 'CLEAN', at: 18, rep: 0.08, brav: 0.05, col: '#a78bff' }, { n: 'ICED', at: 28, rep: 0.13, brav: 0.12, col: '#7de3ff' }, { n: 'UNTOUCHABLE', at: 40, rep: 0.2, brav: 0.2, col: '#ff2d78' }];
+function fullFit(worn) { const on = new Set(Object.values(worn || {})); return (typeof FITS !== 'undefined' ? FITS : []).find(f => f.items.every(id => on.has(id))) || null; }
+function freshOf(worn) {
+  let s = 0; for (const sl in worn || {}) { const d = DRIPS[worn[sl]]; if (!d || d.id === 'hd_none' || d.src === 'start' && d.slot !== 'hair') continue; s += FRESH_W[d.r] || 1; }
+  const fit = fullFit(worn); if (fit) s += 6; let t = 0; for (let i = 0; i < FRESH_T.length; i++) if (s >= FRESH_T[i].at) t = i;
+  return { s, t, T: FRESH_T[t], fit, next: FRESH_T[t + 1] || null };
+}
+// feeds cribFx: Respect, starting Bravado, and HC for a full fit
+function freshFx(k) { if (typeof S === 'undefined' || !S || !S.worn) return 0; const f = freshOf(S.worn); return k === 'rep' ? f.T.rep : k === 'brav' ? f.T.brav : k === 'vc' && f.fit ? 0.1 : 0; }
+function freshTag(worn, big) { const f = freshOf(worn); return `<span class="tag" style="color:${f.T.col};border-color:${f.T.col}${big ? ';font-size:12px' : ''}">${f.T.n} · ${f.s}</span>` + (f.fit ? ` <span class="tag" style="color:var(--go);border-color:var(--go)">FULL FIT</span>` : ''); }
+function freshLine(worn) { const f = freshOf(worn); return `${freshTag(worn, true)} <span class="mu">${f.T.rep ? '+' + Math.round(f.T.rep * 100) + '% Respect' : 'no bonus yet'}${f.T.brav ? ' · start with ' + Math.round(f.T.brav * 100) + '% Bravado' : ''}${f.fit ? ' · +10% HC (full fit: ' + esc(f.fit.n) + ')' : ''}${f.next ? ` · ${f.next.at - f.s} to ${f.next.n}` : ''}</span>`; }
+const buffTxt = d => d && d.buff ? Object.keys(d.buff).map(k => `+${d.buff[k]} ${ATTR[k] ? ATTR[k].n : k}`).join(' · ') : '';
 // GOT NEXT — lil Bottie's archive: his photos (from the artist archive, shrunk to fit in the game), the album's
 // tracklist, and the choreography Will tapped in for The Algorithm (when each line starts, and the pose he holds).
 // Lines that name real people, companies or places are blanked here: he still does the move, the words stay out of this game.
@@ -1124,7 +1160,7 @@ function slotSwitch(i) { if (i === S.slot || !S.slots[i] || S.devBak) return fal
 function slotNew() { if (S.slots.length >= MAX_SLOTS || S.devBak) return -1; S.slots[S.slot] = slotSnap(); const d = newSave(); S.slots.push({ name: 'ROOKIE', build: d.build, attrs: {}, badges: {}, bp: d.bp, bxp: d.bxp, moves: {}, worn: d.worn, made: false }); return S.slots.length - 1; }
 function slotDelete(i) { if (i === S.slot || !S.slots[i] || S.slots.length < 2) return false; S.slots.splice(i, 1); if (i < S.slot) S.slot--; save(); return true; }
 function cribTier(id) { return S.crib[id] || 0; }
-function cribFx(k) { let v = 0; for (const c of CRIB) { const t = c.tiers[cribTier(c.id)]; if (t && t.k === k) v += t.v; } return v + (typeof homeFx === 'function' ? homeFx(k) : 0); }
+function cribFx(k) { let v = 0; for (const c of CRIB) { const t = c.tiers[cribTier(c.id)]; if (t && t.k === k) v += t.v; } return v + (typeof homeFx === 'function' ? homeFx(k) : 0) + (typeof freshFx === 'function' ? freshFx(k) : 0); }
 function shopPrice(c) { return Math.round(c * (ORIGIN[S.build.origin].k === 'shop' ? 0.9 : 1)); }
 function myBuild() {   // a portable snapshot of the player (also what export codes carry)
   return { mine: true, name: S.name, build: S.build, attrs: S.attrs, badges: S.badges, worn: S.worn, anim: S.anim || undefined, moves: { side: S.moves.side, back: S.moves.back, diag: S.moves.diag, jumper: S.moves.jumper, dunk: S.moves.dunk, celeb: S.moves.celeb, dunkpk: S.moves.dunkpk, laypk: S.moves.laypk, dribpk: S.moves.dribpk, postpk: S.moves.postpk, swagpk: S.moves.swagpk, stancepk: S.moves.stancepk } };
@@ -1464,6 +1500,11 @@ function makeRig(spec, lowDetail) {
   if (!lowDetail && top.print) { const pc = top.pc || (top.c2 && top.c2 !== top.c ? top.c2 : '#f4f1ea'), fz = 0.106 * wS + (top.kind === 'puffer' ? 0.05 : top.kind === 'pads' ? 0.03 : 0.016);
     const two = top.print.includes('\n'); printOn(chestJ, top.print, pc, 0, upH * (two ? 0.52 : 0.56), fz, shW * (two ? 1.35 : 1.55), shW * (two ? 0.68 : 0.78)).rotation.x = -0.1;
     if (top.back) { const numbered = top.kind === 'jersey' || top.kind === 'tee' || top.kind === 'tank' || top.kind === 'pads'; printOn(chestJ, top.back, pc, 0, upH * (top.kind === 'pads' ? 0.74 : numbered ? 0.86 : 0.55), -(0.118 * wS + (top.kind === 'puffer' ? 0.05 : 0.016)), shW * 1.2, shW * (numbered ? 0.26 : 0.5), true); } }
+  // rare tops show it (0.34): a star on the chest from EXCLUSIVE up, a glint on a GRAIL, a faint glow round a 1 OF 1
+  if (!lowDetail && top.r >= 2 && top.src !== 'start' && top.kind !== 'none') { const pc2 = top.c2 && top.c2 !== top.c ? top.c2 : (top.r >= 4 ? '#ff2d78' : top.r >= 3 ? '#f2c14e' : '#c8b8ff'), fz2 = 0.106 * wS + (top.kind === 'puffer' ? 0.05 : top.kind === 'pads' ? 0.03 : 0.016), hx2 = new THREE.Color(pc2).getHex();
+    if (!top.print) { const em = printOn(chestJ, '★', pc2, -shW * 0.36, upH * 0.68, fz2, shW * 0.3, shW * 0.3); if (em) em.rotation.x = -0.1; }
+    if (top.r >= 3 && typeof glow === 'function') glow(top.print ? -shW * 0.5 : -shW * 0.36, top.print ? upH * 0.9 : upH * 0.68, fz2 + 0.02, hx2, 0.16, chestJ, 0.6);
+    if (top.r >= 4 && typeof glow === 'function') glow(0, upH * 0.4, 0, hx2, 1.2, chestJ, 0.12); }
   // a human back instead of two stacked cans: rounded shoulder blades, the slope of the traps into the neck, a chest,
   // the small of the back and a seat. With the rest curve below (R.rest) the spine reads as an S from the side.
   { const tc = toon(top.c), bc = toon(bot.c);
@@ -2942,7 +2983,7 @@ function beyondArc(x, z) { return Math.hypot(x, z) > ARC || Math.abs(x) > 6.6; }
 
 function effAttrs(b, mine) {
   const A = {}; for (const a of ATTRS) A[a.id] = b.attrs[a.id];
-  for (const s in b.worn) { const d = DRIPS[b.worn[s]]; if (d && d.buff) for (const k in d.buff) A[k] += d.buff[k]; }
+  { const add = {}; for (const s in b.worn) { const d = DRIPS[b.worn[s]]; if (d && d.buff) for (const k in d.buff) add[k] = (add[k] || 0) + d.buff[k]; } for (const k in add) if (k in A) A[k] += Math.min(add[k], DRIP_CAP); }      /* drip: up to +8 a rating */
   if (mine) {
     const all = cribFx('all'); for (const k in A) A[k] += all;
     A.stam += cribFx('stam') + cribFx('stam2'); if (cribFx('stam2')) A.str += 3;
@@ -6104,7 +6145,8 @@ function sponBlock() {
 'use strict';
 const BOOK_KEYS = ['pts', 'ast', 'reb', 'stl', 'blk', 'fgm', 'fga', 'threes', 'dunks', 'ankles', 'greens', 'fouls', 'chg', 'talk', 'talkUp'];
 const BOOK_MODE = { s2: 'STREET 2v2', s3: 'STREET 3v3', j2: 'RUCKUS 2v2', j3: 'RUCKUS 3v3', home: 'AT YOUR CRIB', roof: 'THE ROOF' };
-function bookData() { if (!S) return null; const B = S.book || (S.book = { v: 1, all: {}, by: {}, log: [], hi: {}, d: { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} } }); B.d = B.d || { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} }; return B; }
+// (0.34) it lives in S.vbook. 0.33 kept it in S.book, which is Trey's ticket book too: move anything it left there.
+function bookData() { if (!S) return null; let B = S.vbook; if (!B) { const o = S.book && typeof S.book === 'object' ? S.book : null; B = S.vbook = { v: 1, all: (o && o.all) || {}, by: (o && o.by) || {}, log: (o && Array.isArray(o.log)) ? o.log : [], hi: (o && o.hi) || {}, d: (o && o.d) || null }; if (o) for (const k of ['v', 'all', 'by', 'log', 'hi', 'd']) delete o[k]; } B.d = B.d || { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} }; return B; }
 const bookOn = p => typeof vipOn === 'function' && vipOn(p) && !MT.practice;
 // in the game: the things the box score does not keep
 function bookJump(o, tm, blk) { if (!bookOn(o)) return; const d = bookData().d; d.jt[tm >= 0.6 || blk ? 0 : o.t < 0.31 ? 1 : 2]++; }      /* block tries: on time, early, late */
@@ -6257,7 +6299,7 @@ function homeCourtDress(sc, lt, bd, live) {
 function homeBoardDraw(b, score) {
   const c = b.cv.getContext('2d'), w = b.cv.width, h = b.cv.height, chalk = b.bd === 1;
   c.fillStyle = chalk ? '#2a3a2e' : '#060608'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle';
-  const col = chalk ? '#ece9e2' : b.bd >= 3 ? '#7de3ff' : '#ff6a3d', T = (S.book && S.book.by && S.book.by.home) || {};
+  const col = chalk ? '#ece9e2' : b.bd >= 3 ? '#7de3ff' : '#ff6a3d', T = (S.vbook && S.vbook.by && S.vbook.by.home) || {};
   c.fillStyle = col; c.font = `800 ${Math.round(h * 0.16)}px sans-serif`; c.fillText(score ? 'HOME          AWAY' : (S.name || 'HOME') + "'S COURT", w / 2, h * 0.2);
   c.font = `900 ${Math.round(h * 0.48)}px monospace`;
   if (score) { c.fillText(String(score[0]).padStart(2, ' '), w * 0.27, h * 0.62); c.fillText(String(score[1]).padStart(2, ' '), w * 0.73, h * 0.62); c.font = `800 ${Math.round(h * 0.3)}px sans-serif`; c.fillText('·', w / 2, h * 0.6); }
@@ -6771,6 +6813,7 @@ function uiBook() {
   const odds = () => Math.round(st.legs.reduce((a, L) => a * bkLegOdds(B.slate.games[L.g], L), 1) * 100) / 100;
   openPanel(() => {
     const SL = B.slate, sl = SL.slip, V = vice(); let h = `<div class="ph"><h2>TREY'S BOOK</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">"BRO. I'VE GOT A GUY. THE GUY IS ME." Pick winners, spreads and points. One pick is a single; more is a parlay: every one has to hit. Then watch the games, or let them run.</p>`;
+    h += selfCard(st, () => rerender()) + `<div class="cat">TODAY'S SLATE</div>`;
     for (const g of SL.games) { const a = g.t[0], b = g.t[1], open = !sl && !g.res, sel = (k, s, o) => { const L = has(g.id, k); return L && L.s === s && L.o === o ? '' : 'alt'; };
       h += `<div class="card"><h3>${esc(a.n)} <span class="mu">${a.ovr}</span> vs ${esc(b.n)} <span class="mu">${b.ovr}</span></h3><p class="mu">${g.n} · lucky ${g.to}, win by 2${g.res ? ` · <b class="cy">FINAL ${g.res.sc[0]} — ${g.res.sc[1]}</b>${g.res.sim ? ' (sim)' : ''}` : ''}</p>`;
       if (open) { h += `<div style="margin-top:6px"><span class="mono" style="font-size:10px">WINNER</span> ${Btn(`${esc(a.n)} ${g.ml[0]}`, () => tog(g.id, 'ml', 0), 'sm ' + sel('ml', 0))} ${Btn(`${esc(b.n)} ${g.ml[1]}`, () => tog(g.id, 'ml', 1), 'sm ' + sel('ml', 1))}</div>`;
@@ -6832,6 +6875,44 @@ function homeUse2(k, done) {
   else if (k === 'minihoop') { const ch = clamp(0.3 + ((S.attrs.three || 50) + (S.attrs.mid || 50)) / 500, 0.3, 0.7); let m = 0; const shots = [0, 0, 0].map(() => { const ok = Math.random() < ch; if (ok) m++; return ok ? 'SPLASH' : 'brick'; }); const v = m * 30 + (m === 3 ? 60 : 0); S.vc += v;
     uiDialog('TRICK SHOT', `Off the fence, off the roof, off the fridge: ${shots.join(' · ')}.` + (m === 3 ? ' Three for three.' : ''), [[v ? '+' + v + ' HC' : 'Tomorrow, then']]); sfx(m ? 'swish' : 'rim'); }
   save();
+}
+// GOT NEXT — 0.34: bet on yourself at Trey's. Pick up to three things you will do in your next real game (win it, score so
+// many, hit a green, dunk, a block...), put HC on it, and go play. Every pick has to hit. The harder the pick, the bigger the odds.
+// One ticket at a time; it settles at the end of your next game at the Cages, the roof or your crib (quit and it is gone).
+'use strict';
+const SELF_PROPS = [
+  { id: 'win', n: 'WIN THE GAME', o: 1.8, ok: r => r.win },
+  { id: 'big', n: 'WIN BY 4 OR MORE', o: 3.2, ok: r => r.win && r.score[0] - r.score[1] >= 4 },
+  { id: 'p4', n: 'SCORE 4+', o: 1.7, ok: r => r.stats.pts >= 4 },
+  { id: 'p7', n: 'SCORE 7+', o: 2.8, ok: r => r.stats.pts >= 7 },
+  { id: 'a2', n: '2+ ASSISTS', o: 1.9, ok: r => r.stats.ast >= 2 },
+  { id: 'dk', n: 'A DUNK', o: 1.9, ok: r => r.stats.dunks >= 1 },
+  { id: 'gr', n: 'A GREEN RELEASE', o: 2.1, ok: r => r.stats.greens >= 1 },
+  { id: 'th', n: '2+ MAKES FROM DEEP', o: 2.6, ok: r => r.stats.threes >= 2 },
+  { id: 'st', n: 'A STEAL', o: 2.0, ok: r => r.stats.stl >= 1 },
+  { id: 'bk', n: 'A BLOCK', o: 2.7, ok: r => r.stats.blk >= 1 },
+  { id: 'an', n: 'BREAK SOMEBODY\'S ANKLES', o: 3.0, ok: r => r.stats.ankles >= 1 },
+  { id: 'cl', n: 'NO FOULS', o: 1.5, ok: r => (r.stats.fouls | 0) === 0 },
+];
+const SELF = {}; SELF_PROPS.forEach(p => SELF[p.id] = p);
+const selfOdds = ids => Math.round(ids.reduce((a, id) => a * (SELF[id] ? SELF[id].o : 1), 1) * 100) / 100;
+function selfCard(st, rr) {
+  const T = S.selfBet; let h = `<div class="cat">BET ON YOURSELF</div>`;
+  if (T) return h + `<div class="card sel"><h3>YOUR TICKET · ${T.stake} HC at ${T.odds} · pays ${Math.round(T.stake * T.odds)} HC</h3>${T.ids.map(id => `<p>○ ${esc(SELF[id].n)} <span class="mu">${SELF[id].o}</span></p>`).join('')}<p class="mu">"Go get it. I'll be watching. I won't, but you know."</p><p class="mu">Settles after your next game (the Cages, the roof, your crib). Quit and it's mine.</p></div>`;
+  const ids = st.self || (st.self = []), o = selfOdds(ids), room = viceRoom('book'), stake = st.selfStake || 50;
+  h += `<div class="card"><p class="mu">Pick up to three things you will do in your next game. Every one has to hit.</p><div style="margin-top:6px">` + SELF_PROPS.map(p => Btn(`${p.n} ${p.o}`, () => { const i = ids.indexOf(p.id); if (i >= 0) ids.splice(i, 1); else if (ids.length < 3) ids.push(p.id); if (p.id === 'big' && ids.includes('win')) ids.splice(ids.indexOf('win'), 1); if (p.id === 'win' && ids.includes('big')) ids.splice(ids.indexOf('big'), 1); if (p.id === 'p7' && ids.includes('p4')) ids.splice(ids.indexOf('p4'), 1); if (p.id === 'p4' && ids.includes('p7')) ids.splice(ids.indexOf('p7'), 1); sfx('ui'); rr(); }, 'sm ' + (ids.includes(p.id) ? '' : 'alt'))).join(' ') + `</div>`;
+  h += `<div style="margin-top:6px">${[25, 50, 100, 250, 500].map(s => Btn(s + '', () => { st.selfStake = s; rr(); }, 'sm ' + (stake === s ? '' : 'alt'))).join(' ')}</div>`;
+  if (ids.length) h += `<p style="margin-top:6px">Odds <b>${o}</b> · pays <b class="cy">${Math.round(stake * o)} HC</b></p>`;
+  h += `<div style="margin-top:6px">${Btn(room <= 0 ? 'TREY IS TAPPED OUT TODAY' : 'BET ON ME · ' + stake + ' HC', () => { S.vc -= stake; vice().book -= stake; vice().net -= stake; S.selfBet = { ids: ids.slice(), stake, odds: o, t: Date.now() }; st.self = []; save(); uiHud(); sfx('buy'); toast('TICKET IN', 'Trey: "Bold. I like bold. Bold pays my rent."'); rr(); }, 'sm', !ids.length || S.vc < stake || room <= 0)}</div></div>`;
+  return h;
+}
+// after a real game
+function selfSettle(res) {
+  const T = S.selfBet; if (!T) return null; S.selfBet = null;
+  if (!res || res.quit) { const B = book(); B.l++; B.net -= T.stake; save(); return { won: false, note: 'Trey kept your ' + T.stake + ' HC (you left the game).' }; }
+  const hit = T.ids.map(id => !!(SELF[id] && SELF[id].ok(res))), won = hit.every(Boolean), B = book();
+  if (won) { const pay = Math.min(Math.round(T.stake * T.odds), T.stake + Math.max(0, viceRoom('book'))); S.vc += pay; vice().book += pay; vice().net += pay; B.w++; B.net += pay - T.stake; save(); return { won: true, pay, note: `BET ON YOURSELF: cashed · +${pay} HC (${T.ids.map(id => SELF[id].n).join(' + ')})` }; }
+  B.l++; B.net -= T.stake; save(); return { won: false, note: `BET ON YOURSELF: missed ${T.ids.filter((id, i) => !hit[i]).map(id => SELF[id].n).join(', ')} · -${T.stake} HC` };
 }
 // GOT NEXT — highlights and CAGE magazine: big plays get a close-up, a banner and a photo; the photos become covers you collect
 const HL_KINDS = [
@@ -8195,10 +8276,10 @@ function fitPhotos() {
 // ---------- drip depot / closet ----------
 function uiShop(closet, tab, opt) {
   opt = opt || {}; const only = opt.only || null;
-  const st = { slot: tab || 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
+  const st = { slot: tab || 'top', orig: {} }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
-    let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
+    let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb"><div class="card" style="margin-bottom:8px"><p>${freshLine(S.worn)}</p>${st.orig && Object.keys(st.orig).length ? `<p class="mu" style="margin-top:4px">Trying things on: anything you don't buy comes off when you leave.</p>` : ''}</div>` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
     if (st.slot === 'mirror') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
     if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
@@ -8207,17 +8288,20 @@ function uiShop(closet, tab, opt) {
       const own = S.owned.includes(d.id), eq = S.worn[d.slot] === d.id, price = shopPrice(d.cost), lockR = d.rank > r();
       const bf = d.buff ? Object.keys(d.buff).map(k => `+${d.buff[k]} ${ATTR[k].n}`).join(' · ') : '';
       let act;
-      if (eq) act = `<span class="tag on">WEARING</span>`;
+      if (eq && own) act = `<span class="tag on">WEARING</span>`;
+      else if (eq && !closet && d.src === 'shop' && !lockR) act = `<span class="tag on">TRYING ON</span> ` + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price) + ' ' + Btn('TAKE OFF', () => { S.worn[d.slot] = st.orig[d.slot]; delete st.orig[d.slot]; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt');
+      else if (eq) act = `<span class="tag on">WEARING</span>`;
       else if (own) act = Btn('WEAR', () => { S.worn[d.slot] = d.id; sfx('uiok'); save(); worldPlayerRig(); rerender(); }, 'sm');
       else if (d.src === 'ach') act = `<span class="tag" style="color:var(--heat)">TROPHY REWARD</span>`;
       else if (d.src === 'bum') act = `<span class="tag" style="color:var(--heat)">A FIEND MIGHT HAVE ONE</span>`;
       else if (lockR) act = `<span class="tag or">RANK: ${RANKS[d.rank].n}</span>`;
-      else act = Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
-      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="buff">${bf}</span><div style="margin-top:6px">${act}</div></div>`;
+      else act = (closet ? '' : Btn('TRY ON', () => { if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
+      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
     }
     if (!items.length) h += `<p class="mu">Nothing here yet.</p>`;
     return h + `</div></div>`;
   }, 'side');
+  if (UI.cur) UI.cur.onClose = () => { let ch = false; for (const sl in st.orig) { if (!S.owned.includes(S.worn[sl])) { S.worn[sl] = st.orig[sl]; ch = true; } } st.orig = {}; if (ch) { save(); if (W) worldPlayerRig(); } };      /* try-ons you did not buy come off */
 }
 
 // whole outfits from one game. Buying one gets every piece you are missing at 15% off and puts it all on.
@@ -9912,9 +9996,12 @@ function launchGame(m, tier, st) {
 }
 function finishGame(res, m, tier, st, cfg) {
   twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else if (st && st.crib) enterWorld('crib', 4.5, 11.5, Math.PI); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
+  if (res.quit && S.selfBet) { const sb = selfSettle(res); if (sb) setTimeout(() => toast('TREY', sb.note), 1200); }
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
-  sponGame(res);      /* spon.js: count it for the sponsor's weekly goals */
+  sponGame(res);
+  { const sb = selfSettle(res); if (sb) { notes.push(sb.note); setTimeout(() => toast(sb.won ? 'CASHED' : 'TREY WINS', sb.note, sb.won ? 'ach' : ''), 2200); } }      /* selfbet.js */
+  { const f = freshOf(S.worn); if (f.T.rep || f.fit) notes.push(`${f.T.n} (${f.s})` + (f.T.rep ? ` +${Math.round(f.T.rep * 100)}% Respect` : '') + (f.fit ? ` · FULL FIT +10% HC` : '')); }      /* drip2.js */      /* spon.js: count it for the sponsor's weekly goals */
   let vc = (res.win ? 70 : 30) * tier.mult + s.pts * 4 + s.ast * 6 + s.reb * 4 + s.stl * 8 + s.blk * 8 + s.ankles * 10 + s.dunks * 5 + s.greens * 4;
   if (m.arcade) vc *= 0.75;       // RUCKUS games are faster and score more
   { const ph = persFx('hc'); if (ph) { vc *= 1 + ph; notes.push(`Personality +${Math.round(ph * 100)}% HC`); } }

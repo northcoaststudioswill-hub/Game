@@ -116,6 +116,11 @@ function makeRig(spec, lowDetail) {
   if (!lowDetail && top.print) { const pc = top.pc || (top.c2 && top.c2 !== top.c ? top.c2 : '#f4f1ea'), fz = 0.106 * wS + (top.kind === 'puffer' ? 0.05 : top.kind === 'pads' ? 0.03 : 0.016);
     const two = top.print.includes('\n'); printOn(chestJ, top.print, pc, 0, upH * (two ? 0.52 : 0.56), fz, shW * (two ? 1.35 : 1.55), shW * (two ? 0.68 : 0.78)).rotation.x = -0.1;
     if (top.back) { const numbered = top.kind === 'jersey' || top.kind === 'tee' || top.kind === 'tank' || top.kind === 'pads'; printOn(chestJ, top.back, pc, 0, upH * (top.kind === 'pads' ? 0.74 : numbered ? 0.86 : 0.55), -(0.118 * wS + (top.kind === 'puffer' ? 0.05 : 0.016)), shW * 1.2, shW * (numbered ? 0.26 : 0.5), true); } }
+  // rare tops show it (0.34): a star on the chest from EXCLUSIVE up, a glint on a GRAIL, a faint glow round a 1 OF 1
+  if (!lowDetail && top.r >= 2 && top.src !== 'start' && top.kind !== 'none') { const pc2 = top.c2 && top.c2 !== top.c ? top.c2 : (top.r >= 4 ? '#ff2d78' : top.r >= 3 ? '#f2c14e' : '#c8b8ff'), fz2 = 0.106 * wS + (top.kind === 'puffer' ? 0.05 : top.kind === 'pads' ? 0.03 : 0.016), hx2 = new THREE.Color(pc2).getHex();
+    if (!top.print) { const em = printOn(chestJ, '★', pc2, -shW * 0.36, upH * 0.68, fz2, shW * 0.3, shW * 0.3); if (em) em.rotation.x = -0.1; }
+    if (top.r >= 3 && typeof glow === 'function') glow(top.print ? -shW * 0.5 : -shW * 0.36, top.print ? upH * 0.9 : upH * 0.68, fz2 + 0.02, hx2, 0.16, chestJ, 0.6);
+    if (top.r >= 4 && typeof glow === 'function') glow(0, upH * 0.4, 0, hx2, 1.2, chestJ, 0.12); }
   // a human back instead of two stacked cans: rounded shoulder blades, the slope of the traps into the neck, a chest,
   // the small of the back and a seat. With the rest curve below (R.rest) the spine reads as an S from the side.
   { const tc = toon(top.c), bc = toon(bot.c);

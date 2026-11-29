@@ -39,6 +39,7 @@ The brand, its rules and the names reserved for later are in [`docs/BRAND.md`](d
   stepback, spin; hands up and steal on defense).
 - **HC** is Hooper Coins, the money. The crowd at a game starts at five and grows with big plays: the Block's own people walk over to watch. 25 celebrations, 17 branded home pieces (this game and the crew's others).
 - **Off the glass to yourself:** F / View / GLASS with a run at the rim. Bank shots, tip-ins (hold jump on an offensive board) and heaves happen on their own.
+- **Drip that matters:** boosts scale with rarity, FRESH rates your whole fit (Respect, Bravado), a full fit pays HC; TRY ON at The Plug. **Trey:** bet on yourself for your next game.
 - **THE BOOK** (by THE LAB): career and averages by mode, highs, a game log, shot chart, offensive and defensive tendencies, a scouting report. Defenders read it: drive one way all the time and they sit on that hand.
 - **Errands:** Sal and Aaron have three jobs a day each for HC and Respect. **Home court:** buy lights and a scoreboard, then HOST A RUN at your crib.
 - **Trash talk:** T / d-pad ↓ / TALK right after a big play. It fires you up or wakes up the man on you. Your celebrations (one per moment: dunk, three, stop, game-winner) unlock with Respect.

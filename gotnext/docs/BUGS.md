@@ -14,6 +14,24 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.34.0) — drip worth buying, bet on yourself
+
+- **Fixed (0.33 bug):** THE BOOK saved into `S.book`, which is also Trey's ticket book. After a bet with Trey, the end of a game
+  threw (bookGame read `all` from Trey's object). The Book lives in `S.vbook` now, and anything 0.33 left in `S.book` is moved.
+- **Every piece is worth something.** Boosts scale with rarity: GR +1, LIMITED +2, EXCLUSIVE +4, GRAIL +6, 1 OF 1 +9 in total
+  (never weaker than before). Pieces that gave nothing get a boost that fits the slot (kicks: speed, vertical, burst, dunk;
+  sleeves: three, handle, passing...). Drip stops at +8 on any one rating. Hair and balls are looks (and FRESH) only.
+- **FRESH:** everything you have on adds up (GR 1, LIMITED 2, EXCLUSIVE 3, GRAIL 5, 1 OF 1 8, +6 for a full fit from one
+  game). PLAIN → FRESH (10, +4% Respect) → CLEAN (18, +8%, 5% Bravado to start) → ICED (28, +13%, 12%) → UNTOUCHABLE (40, +20%,
+  20%). A **full fit** also pays +10% HC. Shown at the top of The Plug and the closet, and in the game results.
+- **The Plug:** TRY ON any piece (it goes on you right there; walk out without buying and it comes off), each card shows the
+  boost in plain words and its FRESH value. Rare tops show it: a star on the chest from EXCLUSIVE up, a glint on a GRAIL, a
+  faint glow round a 1 OF 1.
+- **Bet on yourself at Trey's.** Up to three picks for your next real game (win, win by 4, score 4+ / 7+, 2+ assists, a dunk, a
+  green, 2+ from deep, a steal, a block, ankles, no fouls), each with odds; all have to hit. 25–500 HC. It settles after your
+  next game at the Cages, the roof or your crib; quit and Trey keeps it. Counts toward his daily cap and your record with him.
+  Test: tests/drip34.mjs.
+
 ## Added (0.33.0) — THE BOOK, errands, the home court
 
 - **THE BOOK at THE LAB** (a new spot beside the Lab door). Your player on paper, like the old VIP

@@ -64,7 +64,7 @@ function slotSwitch(i) { if (i === S.slot || !S.slots[i] || S.devBak) return fal
 function slotNew() { if (S.slots.length >= MAX_SLOTS || S.devBak) return -1; S.slots[S.slot] = slotSnap(); const d = newSave(); S.slots.push({ name: 'ROOKIE', build: d.build, attrs: {}, badges: {}, bp: d.bp, bxp: d.bxp, moves: {}, worn: d.worn, made: false }); return S.slots.length - 1; }
 function slotDelete(i) { if (i === S.slot || !S.slots[i] || S.slots.length < 2) return false; S.slots.splice(i, 1); if (i < S.slot) S.slot--; save(); return true; }
 function cribTier(id) { return S.crib[id] || 0; }
-function cribFx(k) { let v = 0; for (const c of CRIB) { const t = c.tiers[cribTier(c.id)]; if (t && t.k === k) v += t.v; } return v + (typeof homeFx === 'function' ? homeFx(k) : 0); }
+function cribFx(k) { let v = 0; for (const c of CRIB) { const t = c.tiers[cribTier(c.id)]; if (t && t.k === k) v += t.v; } return v + (typeof homeFx === 'function' ? homeFx(k) : 0) + (typeof freshFx === 'function' ? freshFx(k) : 0); }
 function shopPrice(c) { return Math.round(c * (ORIGIN[S.build.origin].k === 'shop' ? 0.9 : 1)); }
 function myBuild() {   // a portable snapshot of the player (also what export codes carry)
   return { mine: true, name: S.name, build: S.build, attrs: S.attrs, badges: S.badges, worn: S.worn, anim: S.anim || undefined, moves: { side: S.moves.side, back: S.moves.back, diag: S.moves.diag, jumper: S.moves.jumper, dunk: S.moves.dunk, celeb: S.moves.celeb, dunkpk: S.moves.dunkpk, laypk: S.moves.laypk, dribpk: S.moves.dribpk, postpk: S.moves.postpk, swagpk: S.moves.swagpk, stancepk: S.moves.stancepk } };

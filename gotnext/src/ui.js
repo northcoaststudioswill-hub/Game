@@ -337,10 +337,10 @@ function fitPhotos() {
 // ---------- drip depot / closet ----------
 function uiShop(closet, tab, opt) {
   opt = opt || {}; const only = opt.only || null;
-  const st = { slot: tab || 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
+  const st = { slot: tab || 'top', orig: {} }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
-    let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
+    let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb"><div class="card" style="margin-bottom:8px"><p>${freshLine(S.worn)}</p>${st.orig && Object.keys(st.orig).length ? `<p class="mu" style="margin-top:4px">Trying things on: anything you don't buy comes off when you leave.</p>` : ''}</div>` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
     if (st.slot === 'mirror') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
     if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
@@ -349,17 +349,20 @@ function uiShop(closet, tab, opt) {
       const own = S.owned.includes(d.id), eq = S.worn[d.slot] === d.id, price = shopPrice(d.cost), lockR = d.rank > r();
       const bf = d.buff ? Object.keys(d.buff).map(k => `+${d.buff[k]} ${ATTR[k].n}`).join(' · ') : '';
       let act;
-      if (eq) act = `<span class="tag on">WEARING</span>`;
+      if (eq && own) act = `<span class="tag on">WEARING</span>`;
+      else if (eq && !closet && d.src === 'shop' && !lockR) act = `<span class="tag on">TRYING ON</span> ` + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price) + ' ' + Btn('TAKE OFF', () => { S.worn[d.slot] = st.orig[d.slot]; delete st.orig[d.slot]; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt');
+      else if (eq) act = `<span class="tag on">WEARING</span>`;
       else if (own) act = Btn('WEAR', () => { S.worn[d.slot] = d.id; sfx('uiok'); save(); worldPlayerRig(); rerender(); }, 'sm');
       else if (d.src === 'ach') act = `<span class="tag" style="color:var(--heat)">TROPHY REWARD</span>`;
       else if (d.src === 'bum') act = `<span class="tag" style="color:var(--heat)">A FIEND MIGHT HAVE ONE</span>`;
       else if (lockR) act = `<span class="tag or">RANK: ${RANKS[d.rank].n}</span>`;
-      else act = Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
-      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="buff">${bf}</span><div style="margin-top:6px">${act}</div></div>`;
+      else act = (closet ? '' : Btn('TRY ON', () => { if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
+      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
     }
     if (!items.length) h += `<p class="mu">Nothing here yet.</p>`;
     return h + `</div></div>`;
   }, 'side');
+  if (UI.cur) UI.cur.onClose = () => { let ch = false; for (const sl in st.orig) { if (!S.owned.includes(S.worn[sl])) { S.worn[sl] = st.orig[sl]; ch = true; } } st.orig = {}; if (ch) { save(); if (W) worldPlayerRig(); } };      /* try-ons you did not buy come off */
 }
 
 // whole outfits from one game. Buying one gets every piece you are missing at 15% off and puts it all on.
