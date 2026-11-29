@@ -495,6 +495,17 @@ body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .ledger .up b,.card.ledger .up b,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .purse{color:var(--paper)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .choice small{color:rgba(232,226,210,.7)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) kbd{background:var(--paper);color:var(--ink)}
+/* CHAPTERS: the chapters under each night's name, three across where there is room; only the list scrolls */
+#menu .card.chapters{max-width:min(96vw,1040px);max-height:calc(100vh - 44px);display:flex;flex-direction:column;overflow:hidden;padding:10px 18px 12px}
+.chapters h2{margin-bottom:4px}.chapters .sub{margin:0 0 4px}
+.chapters .chlist{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 8px;text-align:left;overflow:auto;flex:1 1 auto;min-height:0;padding:2px}
+.chapters .chnight{grid-column:1 / -1;font:600 clamp(9px,2.2vh,12px) var(--ui);letter-spacing:.42em;color:var(--paper);opacity:.7;margin-top:6px;border-bottom:1px solid rgba(232,226,210,.25);padding-bottom:2px}
+.chapters .mbtn.ch{margin:0;min-width:0;text-align:left;padding:5px 10px}
+.chapters .mbtn.ch b{display:block;font:600 clamp(10px,2.6vh,14px) var(--ui);letter-spacing:.12em}
+.chapters .mbtn.ch small{display:block;font:400 clamp(10px,2.3vh,13px) var(--sfx);letter-spacing:0;text-transform:none;opacity:.75;margin-top:1px}
+.chapters .row{display:flex;gap:10px;justify-content:center;margin-top:8px;flex:none}.chapters .row .mbtn{margin:0;min-width:min(30vw,170px)}
+@media (max-width:760px){.chapters .chlist{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.chapters .chlist{grid-template-columns:1fr}}
 </style>
 </head>
 <body>

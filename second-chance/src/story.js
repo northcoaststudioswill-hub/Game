@@ -1252,7 +1252,7 @@
     // one game: New Game starts Friday and clears the weekend; Continue goes to whichever night you were in
     const weekend = SC.savedAct() === 'weekend';
     U.title(S.hasSave() || weekend, () => { try { localStorage.removeItem('second-chance-p2-v1'); } catch (e) { /* no storage */ } SC.setAct('friday'); S.newGame(); },
-      () => { if (weekend) SC.toAct('weekend', 'load'); else S.load(); });
+      () => { if (weekend) SC.toAct('weekend', 'load'); else S.load(); }, { other: { label: 'CHAPTERS', go: () => SC.openChapters(S.title) } });
   };
   S.newGame = function () {
     S.wipe(); W.reset(); W.setVan(false); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;

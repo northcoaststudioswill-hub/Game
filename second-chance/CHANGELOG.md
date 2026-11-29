@@ -1,5 +1,15 @@
 # Second Chance: changelog
 
+## v0.44.0 (Nov 29 2026): CHAPTERS, for playtesting
+
+- **CHAPTERS on the title screen:** every chapter of all five nights, open, each starting from a ready save with the
+  upgrades and scrip a player would have by then: Friday's four, Saturday's dawn and the chapel, Sunday's lock and the
+  loading, Monday's account, the Rise and the house, and Tuesday at the Lethe. Pick one, pick a path, and play.
+- **Your own game is kept.** The first time a chapter is started, the save already on the device is put aside;
+  BACK TO MY OWN GAME (in CHAPTERS) puts it back exactly and returns to the title.
+- New test: `tests/chapters.js` opens every chapter through the menu from a fresh page, checks it is playable (control,
+  an objective, the right place and night, the path picked), and checks the player's own save comes back byte for byte.
+
 ## v0.43.0 (Nov 29 2026): the street going on around him
 
 - **Traffic.** Cars cross the street beyond the fence at the east end of Canal Street, headlights first, the light

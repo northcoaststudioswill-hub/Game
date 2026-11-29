@@ -27,6 +27,52 @@
     if (!S2.inited) { own(S2, () => S2.init()); S2.inited = true; }
     if (mode === 'load') S2.load(); else S2.newGame();
   };
+  /* ---------- CHAPTERS, on the title: every chapter of every night, open, each from a ready save. For playtesting.
+     It keeps a copy of the player's own game the first time, and offers it back. ---------- */
+  const KEYS = ['second-chance-save-v2', 'second-chance-p2-v1', 'second-chance-act'], BAK = 'second-chance-backup';
+  const fri = { intro: 1, co_intro: 1, co_fight: 1, tip_scrip: 1, tip_climb: 1, tip_board: 1 };
+  const friMid = Object.assign({}, fri, { e_alley: 1, clue_casings: 1, clue_otis: 1, e_street: 1, clue_runner: 1, clue_bike: 1, ch_1: 1, ch_2: 1 });
+  const sat = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1 };
+  const satDone = Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1 });
+  const sunEnd = Object.assign({}, satDone, { sunday: 1, josie_note: 1, josie_done: 1, hask_ok: 1, key: 1, hask_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1 });
+  const mon = Object.assign({}, sunEnd, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, tip_grey: 1 });
+  const CH = SC.CHAPTERS = [
+    { n: 1, night: 'FRIDAY', title: 'ELEVEN FORTY-SEVEN', where: 'Halloran Alley, just after 11:48', act: 'friday', cp: 'alley', flags: fri },
+    { n: 2, night: 'FRIDAY', title: 'NO SERVICE', where: 'The ferry landing', act: 'friday', cp: 'landing', flags: friMid },
+    { n: 3, night: 'FRIDAY', title: 'THE WINDOW', where: 'Salt Lane, on the way to the wharf', act: 'friday', cp: 'lane', flags: Object.assign({}, friMid, { e_pier: 1, clue_manifest: 1, clue_photo: 1 }) },
+    { n: 4, night: 'FRIDAY', title: 'EVERYBODY PAYS', where: 'The cold store roof, Voss below', act: 'friday', cp: 'roof', flags: Object.assign({}, friMid, { e_pier: 1, clue_manifest: 1, clue_photo: 1, e_yard: 1, seen_red: 1, v_hideout: 1, e_top: 1, e_roof: 1, sky_seen: 1, ch_3: 1 }) },
+    { n: 5, night: 'SATURDAY', title: 'BY HAND', where: 'Dawn on the Meridian roof', act: 'weekend', fresh: true },
+    { n: 6, night: 'SATURDAY', title: 'THE HYMN', where: 'Inside the Long Night Chapel', act: 'weekend', cp: { area: 'chapel', at: 'vestry' }, flags: Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, v_canal: 1, v_market: 1 }) },
+    { n: 7, night: 'SUNDAY', title: 'THE LOCK', where: 'Canal Street, the mist on the water', act: 'weekend', cp: { area: 'canal', at: 'cross' }, flags: Object.assign({}, satDone, { sunday: 1 }) },
+    { n: 8, night: 'SUNDAY', title: 'THE LOADING', where: 'Lock 4, ten-fifty, and Mother Mercy', act: 'weekend', cp: { area: 'canal', at: 'cross' }, flags: Object.assign({}, satDone, { sunday: 1, josie_note: 1, josie_done: 1, hask_ok: 1, key: 1, hask_done: 1 }) },
+    { n: 10, night: 'MONDAY', title: 'THE ACCOUNT', where: 'Dusk at Nell\'s stall', act: 'weekend', cp: { area: 'canal', at: 'cross' }, flags: sunEnd, then: () => SC.story.startMonday() },
+    { n: 11, night: 'MONDAY', title: 'THE RISE', where: 'Midnight, and the stair in the west wall', act: 'weekend', cp: { area: 'canal', at: 'start' }, flags: Object.assign({}, mon, { midnight: 1 }) },
+    { n: 12, night: 'MONDAY', title: 'THE PEN', where: 'Inside the house at the top', act: 'weekend', cp: { area: 'house', at: 'hall' }, flags: Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1 }) },
+    { n: 13, night: 'TUESDAY', title: 'ON THE HOUSE', where: 'Ferry Street, and the Lethe', act: 'weekend', cp: { area: 'house', at: 'study' }, flags: Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1 }), then: () => SC.story.startTuesday() }];
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+  function backup() { if (ls.get(BAK)) return; const b = {}; KEYS.forEach(k => { b[k] = ls.get(k); }); ls.set(BAK, JSON.stringify(b)); }
+  SC.restoreOwnGame = function () { const raw = ls.get(BAK); if (!raw) return; const b = JSON.parse(raw); KEYS.forEach(k => ls.set(k, b[k] === undefined ? null : b[k])); ls.set(BAK, null); SC.toTitle(); };
+  SC.startChapter = function (c, path) {
+    backup();
+    const up = c.n >= 10 ? { hp: 2, dmg: 1, well: 1 } : c.n >= 5 ? { hp: 1 } : {}, scrip = c.n >= 10 ? 150 : c.n >= 5 ? 80 : 40, rank = c.n >= 5 ? 2 : 1;
+    // the Friday save carries the path into the weekend, as a finished Friday would
+    ls.set(KEYS[0], JSON.stringify(c.act === 'friday' ? { v: 1, cp: c.cp, flags: Object.assign({ path }, c.flags), path, rank, echoes: 2 + c.n, time: 300 * c.n, scrip, up }
+      : { v: 1, cp: 'roof', flags: { intro: 1, boss: 1, path }, path, rank: 1, echoes: 12, time: 1800, scrip: 60, up: {} }));
+    ls.set(KEYS[1], c.act === 'weekend' && !c.fresh ? JSON.stringify({ v: 1, cp: c.cp, flags: c.flags, path, rank, echoes: 6 + c.n, time: 300 * c.n, scrip, up }) : null);
+    SC.ui.closeMenu();
+    if (c.act === 'friday') { SC.setAct('friday'); SC.story.load(); return; }
+    SC.toAct('weekend', c.fresh ? 'new' : 'load'); if (c.then) setTimeout(() => { if (SC.ui.blocking()) SC.ui.closeMenu(); c.then(); }, 300);
+  };
+  SC.openChapters = function (back) {
+    const U = SC.ui, bak = !!ls.get(BAK);
+    let h = '<div class="card chapters"><h2>CHAPTERS</h2><p class="sub">Every chapter of every night, open, for testing. Starting one puts your own game aside; ' + (bak ? '<b>it is kept</b>, and BACK TO MY OWN GAME brings it back.' : 'it is kept, and you can have it back from here.') + '</p><div class="chlist">';
+    let night = ''; CH.forEach((c, i) => { if (c.night !== night) { night = c.night; h += '<div class="chnight">' + night + '</div>'; }
+      h += '<div class="mbtn s ch" data-go="c' + i + '"><b>' + c.n + ' &middot; ' + c.title + '</b><small>' + c.where + '</small></div>'; });
+    h += '</div><div class="row">' + (bak ? '<div class="mbtn s" data-go="own">BACK TO MY OWN GAME</div>' : '') + '<div class="mbtn y" data-go="b">BACK</div></div></div>';
+    const fns = { b: () => { U.closeMenu(); back(); }, own: () => SC.restoreOwnGame() };
+    CH.forEach((c, i) => { fns['c' + i] = () => { U.closeMenu(); U.choosePath(pick => SC.startChapter(c, pick), null, c.n + ' \u00b7 ' + c.title + ': HOW WILL YOU COLLECT?'); }; });
+    U.openMenu(h, fns); U.freeze = true;
+  };
   /* back to the title: the cleanest way to put every night back as it was is to start the page again */
   SC.toTitle = function () {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a frame that will not take it */ }
