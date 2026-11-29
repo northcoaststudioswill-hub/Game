@@ -168,7 +168,7 @@ LE.startEpisode=function(S,opts){
   E.script.push({k:'booth',text:'HAL (V.O.): '+f(p[0])});E.script.push({k:'booth',text:'NIGEL (V.O.): '+f(p[1])});
   yield{t:'booth',lines:[{name:B.a.name,col:B.a.col,text:f(p[0]),v:B.a},{name:B.b.name,col:B.b.col,text:f(p[1]),v:B.b}]}}
  /* ----- the couch interrupts: an action fired mid-scene writes new beats for whoever is on stage ----- */
- function*interrupt(k){if(/^ctx:/.test(k)){const mv=LE.MOVES[k.slice(4)];if(!mv||E.set==='ft')return;E.couch++;ev('couch',{kind:'ctx',move:k.slice(4),mode:E.mode||''});E.script.push({k:'note',text:'THE COUCH: '+mv.t});yield{t:'couch',kind:'ctx',text:mv.t};yield*run(mv.do(E.stage.slice(),S),{noRiff:true,noK:true});return}
+ function*interrupt(k){if(/^ctx:/.test(k)){const mv=LE.MOVES[k.slice(4)];if(!mv||E.set==='ft')return;{let ok=false;try{ok=mv.when(E.stage.slice(),S)}catch(e){}if(!ok)return}E.couch++;ev('couch',{kind:'ctx',move:k.slice(4),mode:E.mode||''});E.script.push({k:'note',text:'THE COUCH: '+mv.t});yield{t:'couch',kind:'ctx',text:mv.t};yield*run(mv.do(E.stage.slice(),S),{noRiff:true,noK:true});return}
   const X=LE.ACTIONS[k];if(!X)return;E.couch++;const tc=fresh('int.'+k,(LE.INTER&&(LE.INTER[k]||LE.INTER.more))||[X.t]);E.script.push({k:'note',text:tc});ev('couch',{kind:k,mode:E.mode||''});yield{t:'couch',kind:k,text:tc};
   const off=()=>LE.CAST_IDS.concat(LE.GUEST_IDS).filter(x=>E.stage.indexOf(x)<0);
   if(k==='patch'){const P=fresh('patch',LE.PATCHES),T=S.town;T.patch=(T.patch||0)+1;if(E.stage.indexOf('zeke')<0){E.stage.push('zeke');E.script.push({k:'action',text:'ZEKE enters, with the laptop.'});yield{t:'enter',who:'zeke',name:name('zeke')}}

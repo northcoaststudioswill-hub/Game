@@ -21,6 +21,6 @@ for(const [label,couch] of [['passive',0],['interactive',.04],['wild',.12]]){M.l
   const js=JSON.stringify(S);if(/NaN|undefined/.test(js.replace(/"undefined"/g,'')))throw new Error('NaN in save');if(e%50===49)sizes.push(Math.round(js.length/1024)+'KB')}
   parlDone+=(S.bank.parlays||[]).filter(p=>p.st!=='open').length;
   console.log(label.padEnd(12),'episodes',S.ep,'season',Math.floor((S.ep-1)/12)+1,'save',sizes.join(' -> '),'| coins',S.bank.coin,'record',S.bank.hit+'/'+S.bank.n,'| tier',S.net.tier,'built',Object.keys(S.town.built||{}).join(',')||'-','| canon',S.mem.canon.length,'rec',S.mem.rec.length)}
- catch(x){errs.push(label+' ep '+S.ep+': '+x.message)}}
+ catch(x){console.log(x.stack.split("\n").slice(0,4).join(" | "));errs.push(label+' ep '+S.ep+': '+x.message)}}
 console.log('parlays placed',parl);
 if(errs.length){console.log('ERRORS');errs.forEach(e=>console.log(' ',e));process.exit(1)}console.log('OK');
