@@ -17,6 +17,8 @@
 html, body { height: 100%; }
 body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--body); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
 #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+#scene { filter: saturate(1.1) contrast(1.06); }
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(8,4,0,.55) 100%); mix-blend-mode: multiply; }
 .hud { position: fixed; pointer-events: none; z-index: 3; }
 .tl { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); left: max(12px, env(safe-area-inset-left, 0px)); display: grid; gap: 4px; max-width: min(440px, 62vw); }
 .clock { font-family: var(--mono); font-size: 1.6rem; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
@@ -84,6 +86,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 </style>
 
 <canvas id="scene" aria-label="Third-person view of Ezra aboard the flooding New Horizon"></canvas>
+<div class="vignette"></div>
 <div id="nameTag" hidden></div>
 <div id="bubbles"></div>
 <div id="under"></div>
@@ -387,6 +390,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshPhongMaterial({ color: 0x0B2438, shininess: 60, specular: 0x335577 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(46, -1.5, 10); scene.add(sea);
 
+  var WATER_T = { value: 0 };
   var matCache = {};
   function mat(c, opts) { var k = c + JSON.stringify(opts || {}); if (!matCache[k]) matCache[k] = new THREE.MeshLambertMaterial(Object.assign({ color: c }, opts || {})); return matCache[k]; }
   var BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -396,11 +400,50 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     m.castShadow = !!shadow; m.receiveShadow = true; parent.add(m); return m;
   }
 
+
+  // ================= SHIP DRESSING: painterly deco textures =================
+  function canvasTex(sz, draw) { var c = document.createElement('canvas'); c.width = c.height = sz; var x = c.getContext('2d'); draw(x, sz); var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+  function hex(c) { return '#' + ('000000' + c.toString(16)).slice(-6); }
+  function shade(c, k) { var r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return 'rgb(' + Math.min(255, r * k | 0) + ',' + Math.min(255, g * k | 0) + ',' + Math.min(255, b * k | 0) + ')'; }
+  function grain(x, sz, n, a) { for (var i = 0; i < n; i++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,240,210') + ',' + (Math.random() * a) + ')'; x.fillRect(Math.random() * sz, Math.random() * sz, 1 + Math.random() * 2, 1 + Math.random() * 2); } }
+  var TEXC = {};
+  function decoCarpet(c) { var k = 'carpet' + c; if (TEXC[k]) return TEXC[k]; return TEXC[k] = canvasTex(128, function (x, s) {
+    x.fillStyle = hex(c); x.fillRect(0, 0, s, s); grain(x, s, 900, 0.08);
+    x.strokeStyle = 'rgba(214,170,80,.55)'; x.lineWidth = 2; x.strokeRect(6, 6, s - 12, s - 12);
+    x.strokeStyle = 'rgba(214,170,80,.4)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(s / 2, 14); x.lineTo(s - 14, s / 2); x.lineTo(s / 2, s - 14); x.lineTo(14, s / 2); x.closePath(); x.stroke();
+    for (var i = 0; i < 5; i++) { x.beginPath(); x.arc(s / 2, s / 2 + 18, 8 + i * 6, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); }
+    x.fillStyle = shade(c, 0.75); x.beginPath(); x.arc(s / 2, s / 2, 5, 0, 6.3); x.fill();
+  }); }
+  function plankTex(c) { var k = 'plank' + c; if (TEXC[k]) return TEXC[k]; return TEXC[k] = canvasTex(128, function (x, s) {
+    for (var r = 0; r < 8; r++) { x.fillStyle = shade(c, 0.85 + Math.random() * 0.3); x.fillRect(0, r * 16, s, 16); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, r * 16, s, 1); var cut = Math.random() * s; x.fillRect(cut, r * 16, 1, 16); }
+    grain(x, s, 700, 0.1);
+  }); }
+  function plateTex(c) { var k = 'plate' + c; if (TEXC[k]) return TEXC[k]; return TEXC[k] = canvasTex(128, function (x, s) {
+    x.fillStyle = hex(c); x.fillRect(0, 0, s, s); grain(x, s, 1200, 0.12);
+    x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2; x.strokeRect(1, 1, s - 2, s / 2 - 2); x.strokeRect(1, s / 2 + 1, s - 2, s / 2 - 2);
+    x.fillStyle = 'rgba(255,230,190,.25)'; for (var i = 6; i < s; i += 14) { [4, s / 2 - 4, s / 2 + 4, s - 4].forEach(function (y) { x.beginPath(); x.arc(i, y, 1.3, 0, 6.3); x.fill(); }); }
+    for (var j = 0; j < 30; j++) { x.fillStyle = 'rgba(90,50,20,' + Math.random() * 0.12 + ')'; x.beginPath(); x.arc(Math.random() * s, Math.random() * s, 3 + Math.random() * 10, 0, 6.3); x.fill(); }
+  }); }
+  function parquetTex(c) { var k = 'parq' + c; if (TEXC[k]) return TEXC[k]; return TEXC[k] = canvasTex(128, function (x, s) {
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var h = (i + j) % 2; for (var q = 0; q < 4; q++) { x.fillStyle = shade(c, 0.82 + Math.random() * 0.3); if (h) x.fillRect(i * 32 + q * 8, j * 32, 8, 32); else x.fillRect(i * 32, j * 32 + q * 8, 32, 8); } }
+    x.strokeStyle = 'rgba(0,0,0,.25)'; for (var g2 = 0; g2 <= s; g2 += 32) { x.beginPath(); x.moveTo(g2, 0); x.lineTo(g2, s); x.moveTo(0, g2); x.lineTo(s, g2); x.stroke(); }
+    grain(x, s, 500, 0.08);
+  }); }
+  function floorMat(tex, w, d, per) { var t = tex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, w / per), Math.max(1, d / per)); return new THREE.MeshLambertMaterial({ map: t }); }
+  function floorBox(parent, x0, z0, x1, z1, y, tex, per) { var m = new THREE.Mesh(BOX, floorMat(tex, x1 - x0, z1 - z0, per)); m.scale.set(x1 - x0, 0.02, z1 - z0); m.position.set((x0 + x1) / 2, y + 0.01, (z0 + z1) / 2); m.receiveShadow = true; parent.add(m); return m; }
+  function roomTex(k, r) {
+    var n = r[1].toLowerCase();
+    if (k === 'E') return [plateTex(r[6]), 2.5];
+    if (/suite|atrium|ballroom|dining|quiet|bar|archive|office|planning|schoolroom|landing|staircase/.test(n)) return [/atrium|landing|staircase/.test(n) ? decoCarpet(r[6]) : parquetTex(r[6]), /atrium|landing|staircase/.test(n) ? 2.4 : 2];
+    if (/galley|laundry|washroom|infirmary|cold|registration/.test(n)) return [TEXC.tile || (TEXC.tile = canvasTex(64, function (x, s) { x.fillStyle = '#d8d4c8'; x.fillRect(0, 0, s, s); x.fillStyle = '#2a2a2a'; for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) if ((i + j) % 2) x.fillRect(i * 32, j * 32, 32, 32); grain(x, s, 200, 0.1); })), 1];
+    if (k === 'A') return [plankTex(0x8A6A48), 3];
+    return [plankTex(r[6]), 3];
+  }
   ORDER.forEach(function (k) {
     var D = DECKS[k], g = new THREE.Group(); g.position.y = D.y; ship.add(g); D.group = g;
     box(g, 2, 0.6, 90, 19.4, -0.35, 0.35, 0x1A2333);
-    D.rooms.forEach(function (r) { box(g, r[2], r[3], r[2] + r[4], r[3] + r[5], 0, 0.02, r[6]); });
-    D.cors.forEach(function (c) { box(g, c[0], c[1], c[0] + c[2], c[1] + c[3], 0, 0.022, D.carpet); });
+    D.rooms.forEach(function (r) { var rt = roomTex(k, r); floorBox(g, r[2], r[3], r[2] + r[4], r[3] + r[5], 0, rt[0], rt[1]); });
+    D.cors.forEach(function (c) { floorBox(g, c[0], c[1], c[0] + c[2], c[1] + c[3], 0.002, k === 'E' ? plateTex(D.carpet) : (k === 'A' ? plankTex(0x9A7A52) : (k === 'D' ? plankTex(0x5A5048) : decoCarpet(D.carpet))), k === 'A' || k === 'D' ? 3 : 2); });
     var inst = new THREE.InstancedMesh(BOX, mat(D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0)), D.walls.length);
     var trim = new THREE.InstancedMesh(BOX, mat(0xC79A3E), D.walls.length);
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -409,6 +452,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, 0.06, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0] + 0.02, 0.12, b[3] - b[1] + 0.02)); trim.setMatrixAt(i, m4);
     });
     inst.castShadow = true; inst.receiveShadow = true; g.add(inst); g.add(trim);
+    if (!D.open) {
+      var lux = k === 'B' || k === 'C', WH2 = D.wallH || D.H, wy = lux ? 0.85 : 0.7;
+      var wain = new THREE.InstancedMesh(BOX, mat(k === 'E' ? 0x4A4E54 : (lux ? 0x4A2C1C : 0x6A5E4E)), D.walls.length), rail = new THREE.InstancedMesh(BOX, mat(k === 'E' ? 0x8A8E94 : 0xB08A3A), D.walls.length * (lux ? 2 : 1));
+      D.walls.forEach(function (b, i) {
+        var cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, sx = b[2] - b[0] + 0.04, sz = b[3] - b[1] + 0.04;
+        m4.compose(new THREE.Vector3(cx, wy / 2, cz), q, new THREE.Vector3(sx, wy, sz)); wain.setMatrixAt(i, m4);
+        m4.compose(new THREE.Vector3(cx, wy + 0.025, cz), q, new THREE.Vector3(sx + 0.03, 0.05, sz + 0.03)); rail.setMatrixAt(i, m4);
+        if (lux) { m4.compose(new THREE.Vector3(cx, WH2 - 0.05, cz), q, new THREE.Vector3(sx + 0.04, 0.1, sz + 0.04)); rail.setMatrixAt(D.walls.length + i, m4); }
+      });
+      wain.receiveShadow = true; g.add(wain); g.add(rail);
+    }
     D.glass.forEach(function (b) {
       if (D.open) { box(g, b[0], b[1], b[2], b[3], 0, 0.1, 0xC79A3E, false); box(g, b[0], b[1], b[2], b[3], 0.95, 0.08, 0xE8E0CC, false); box(g, b[0] + 0.02, b[1] + 0.02, b[2] - 0.02, b[3] - 0.02, 0, 1.0, 0xC79A3E, false, { transparent: true, opacity: 0.25 }); return; }
       box(g, b[0], b[1], b[2], b[3], 0, 0.55, 0xC79A3E, false);
@@ -420,10 +474,19 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       sg.setAttribute('position', new THREE.Float32BufferAttribute(spp, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.6, fog: false })));
     } else {
     var ceil = new THREE.Mesh(new THREE.PlaneGeometry(88, 19), mat(k === 'B' ? 0x3A2C1C : 0x2A2218)); ceil.rotation.x = Math.PI / 2; ceil.position.set(46, D.H + 0.01, 10); g.add(ceil);
-    for (var bm = 6; bm < 89; bm += 3) box(g, bm, 1, bm + 0.18, 19, D.H - 0.12, 0.12, 0x3A2E1E);
+    for (var bm = 6; bm < 89; bm += 3) box(g, bm, 1, bm + 0.18, 19, D.H - 0.12, 0.12, k === 'B' ? 0x8E6A2A : (k === 'E' ? 0x4A4E54 : 0x3A2E1E));
+    if (k === 'B') for (var bz = 2; bz < 19; bz += 3) box(g, 2, bz, 90, bz + 0.14, D.H - 0.1, 0.1, 0x8E6A2A);
+    if (k === 'E' || k === 'D') for (var pz = 0; pz < 2; pz++) { var pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 86, 8), mat(k === 'E' ? 0x7A5A3A : 0x8A8E94)); pipe.rotation.z = Math.PI / 2; pipe.position.set(46, D.H - 0.25, 1.4 + pz * 0.25); g.add(pipe); }
     }
     var wGeo = new THREE.PlaneGeometry(86, 18, 172, 4); wGeo.rotateX(-Math.PI / 2); wGeo.translate(46, 0, 10);
-    var water = new THREE.Mesh(wGeo, new THREE.MeshPhongMaterial({ color: 0x1F6F9E, emissive: 0x06263A, specular: 0x9AD4FF, shininess: 90, transparent: true, opacity: 0.8, flatShading: true }));
+    var wMat = new THREE.MeshPhongMaterial({ color: 0x1A5F86, emissive: 0x05202F, specular: 0xBFE6FF, shininess: 110, transparent: true, opacity: 0.82, flatShading: true });
+    wMat.onBeforeCompile = function (sh) {
+      sh.uniforms.uT = WATER_T;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uT;').replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\nfloat cs = sin(vWp.x * 2.3 + uT * 1.7) * sin(vWp.z * 2.9 - uT * 1.3) + sin((vWp.x + vWp.z) * 4.1 + uT * 2.2) * 0.5;\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.42) * smoothstep(0.85, 1.4, cs) * 0.22 + vec3(0.25, 0.55, 0.7) * smoothstep(0.3, 1.2, cs) * 0.05;');
+    };
+    var water = new THREE.Mesh(wGeo, wMat);
     g.add(water); D.water = water;
     D.lamps = [];
   });
@@ -470,6 +533,52 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   [24, 36, 56, 70, 82].forEach(function (x) { addLamp(DECKS.B, x, 2.5, 0xFFC27A, 1.0); }); [30, 62, 80].forEach(function (x) { addLamp(DECKS.B, x, 17.5, 0xFFC27A, 0.9); }); addLamp(DECKS.B, 48, 10, 0xFFE2A8, 2.2); addLamp(DECKS.B, 10, 10, 0xFFC27A, 0.9);
   [22, 30, 44, 52, 66, 80].forEach(function (x) { addLamp(DECKS.A, x, 2, 0xFFD69A, 0.9); }); [36, 56, 70].forEach(function (x) { addLamp(DECKS.A, x, 18, 0xFFD69A, 0.9); }); addLamp(DECKS.A, 49, 10, 0xFFE2A8, 1.8);
   [8, 16, 30, 36, 45, 56, 67, 80, 86].forEach(function (x) { addLamp(DECKS.E, x, 10, 0xFFB060, 0.85); }); addLamp(DECKS.E, 30, 14, 0xFFB060, 0.8);
+  var GLOWTEX = canvasTex(64, function (x, s) { var g2 = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g2.addColorStop(0, 'rgba(255,220,160,1)'); g2.addColorStop(0.25, 'rgba(255,180,100,.45)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
+  GLOWTEX.encoding = THREE.LinearEncoding;
+  var FAN = new THREE.CircleGeometry(0.12, 12, 0, Math.PI), DISC = new THREE.CircleGeometry(0.17, 20), RIMG = new THREE.RingGeometry(0.17, 0.23, 20);
+  ORDER.forEach(function (k) {
+    var D = DECKS[k]; if (D.open) return;
+    var sc = [], ph = [], WH3 = D.wallH || D.H, sy = Math.min(WH3 - 0.35, k === 'B' ? 1.65 : 1.25);
+    D.walls.forEach(function (b) {
+      var lx = b[2] - b[0], lz = b[3] - b[1], alongX = lx > lz, L = Math.max(lx, lz); if (L < 2.5) return;
+      var hull = alongX && (b[1] < 1.3 || b[3] > 18.7);
+      for (var u = 1.2; u < L - 0.6; u += hull ? 2.6 : 4.2) {
+        [-1, 1].forEach(function (sd) {
+          var px = alongX ? b[0] + u : (sd < 0 ? b[0] : b[2]), pz = alongX ? (sd < 0 ? b[1] : b[3]) : b[1] + u, off = 0.02;
+          if (hull && ((b[1] < 1.3 && sd < 0) || (b[3] > 18.7 && sd > 0))) return;
+          var face = alongX ? (sd < 0 ? Math.PI : 0) : (sd < 0 ? -Math.PI / 2 : Math.PI / 2);
+          var pos = [px + (alongX ? 0 : sd * off), pz + (alongX ? sd * off : 0), face];
+          if (hull && k !== 'E') ph.push(pos); else if ((Math.round(u / 4.2) + (sd > 0 ? 1 : 0)) % 2 === 0) sc.push(pos);
+        });
+      }
+    });
+    var m4 = new THREE.Matrix4(), e3 = new THREE.Euler(), qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+    var fanM = new THREE.MeshBasicMaterial({ color: k === 'E' ? 0xFFB060 : 0xFFC880, side: THREE.DoubleSide }), fans = new THREE.InstancedMesh(FAN, fanM, Math.max(1, sc.length));
+    var pts = [];
+    sc.forEach(function (p, i) { qq.setFromEuler(e3.set(0, p[2], 0)); m4.compose(new THREE.Vector3(p[0], sy, p[1]), qq, one); fans.setMatrixAt(i, m4); pts.push(p[0] + Math.sin(p[2]) * 0.08, sy + 0.06, p[1] + Math.cos(p[2]) * 0.08); });
+    fans.count = sc.length; D.group.add(fans);
+    var gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    var glowM = new THREE.PointsMaterial({ map: GLOWTEX, size: k === 'E' ? 1.3 : 1.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFC890, opacity: 0.75, fog: true });
+    D.group.add(new THREE.Points(gg, glowM));
+    var portM = new THREE.MeshBasicMaterial({ color: k === 'B' ? 0xFF9A55 : 0xE07A45 }), ports = new THREE.InstancedMesh(DISC, portM, Math.max(1, ph.length)), rims = new THREE.InstancedMesh(RIMG, mat(0xC79A3E, { side: THREE.DoubleSide }), Math.max(1, ph.length));
+    var py = Math.min(WH3 - 0.45, k === 'B' ? 1.4 : 1.1);
+    ph.forEach(function (p, i) { qq.setFromEuler(e3.set(0, p[2], 0)); m4.compose(new THREE.Vector3(p[0], py, p[1]), qq, one); ports.setMatrixAt(i, m4); m4.compose(new THREE.Vector3(p[0] + Math.sin(p[2]) * 0.005, py, p[1] + Math.cos(p[2]) * 0.005), qq, one); rims.setMatrixAt(i, m4); });
+    ports.count = rims.count = ph.length; D.group.add(ports); D.group.add(rims);
+    // dust in the lamplight
+    var dn = 260, dp = new Float32Array(dn * 3); for (var di = 0; di < dn; di++) { dp[di * 3] = 4 + Math.random() * 84; dp[di * 3 + 1] = Math.random() * D.H; dp[di * 3 + 2] = 1 + Math.random() * 18; }
+    var dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+    var dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xFFE0B0, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    D.group.add(dust);
+    D.dress = { fanM: fanM, glowM: glowM, portM: portM, dust: dust, portBase: portM.color.clone() };
+  });
+  var SEA_PORT = new THREE.Color(0x0F3A4A);
+  function dressTick(dk, t, dt) {
+    var D = DECKS[dk]; if (!D.dress) return;
+    var dead = D.lamps.filter(function (L) { return L.dead; }).length / Math.max(1, D.lamps.length), flick = dead > 0 && Math.random() < 0.06 ? 0.4 : 1;
+    D.dress.glowM.opacity = 0.75 * (1 - dead) * flick; D.dress.fanM.color.setRGB(1, 0.78, 0.5).multiplyScalar(0.25 + 0.75 * (1 - dead) * flick);
+    var sunk = Math.min(1, Math.max(0, (t - D.start) / (D.spread * 0.8))); D.dress.portM.color.copy(D.dress.portBase).lerp(SEA_PORT, sunk);
+    var a = D.dress.dust.geometry.attributes.position; for (var i = 0; i < a.count; i++) { var y = a.getY(i) + dt * 0.05; if (y > D.H) y = 0; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 0.5 + i) * dt * 0.04); } a.needsUpdate = true;
+  }
   function killLamp(L) { L.dead = true; L.l.color.set(0xB0281E); L.l.intensity = 0.35; L.bulb.material = new THREE.MeshBasicMaterial({ color: 0x601010 }); }
 
   var stairMeshes = [];
@@ -1120,7 +1229,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost') sync(e, false); });
     if (E.deck === 'A') bandAnim(t, dt);
-    var D = DECKS[E.deck], wp = D.water.geometry.attributes.position;
+    WATER_T.value = t * 3; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt);
     for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
     DEBRIS.forEach(function (db) { if (db.dk !== E.deck) return; var dd = depthAt(db.dk, db.x, t); db.m.visible = dd > 0.25; if (!db.m.visible) return; db.z = Math.min(17, db.z + dt * listDeg(t) / 18 * 0.08); db.m.position.set(db.x, dd * VIS - 0.08 + Math.sin(t * 1.7 + db.ph) * 0.04, db.z); db.m.rotation.set(Math.sin(t + db.ph) * 0.12, db.rot + t * 0.05, Math.cos(t * 1.3 + db.ph) * 0.1); });
@@ -1479,6 +1588,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     requestAnimationFrame(frame);
   }
   newGame(); resize(); requestAnimationFrame(frame);
-  window.__G = function () { return G; }; window.__DECKS = DECKS; window.__api = { changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start };
+  window.__G = function () { return G; }; window.__DECKS = DECKS; window.__api = { showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start };
 })();
 </script>
