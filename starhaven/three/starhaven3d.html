@@ -711,6 +711,10 @@ window.SH = window.SH || {};
     wind.gain.setTargetAtTime(windAmt * 0.16, now, 0.5); hum.gain.setTargetAtTime(humAmt * 0.05, now, 0.3);
     A.windF.setTargetAtTime(380 + Math.sin(t * 0.21) * 160 + Math.sin(t * 0.07) * 90, now, 0.8);
   };
+  // a harp: plucked notes from a pentatonic scale, soft and bright, with a faint octave above
+  const PENTA = [392, 440, 523.25, 587.33, 659.25, 784, 880, 1046.5];
+  A.harp = function (i, vol) { const f = PENTA[((i % 8) + 8) % 8]; tone(f, 1.6, 'triangle', 0.03 * (vol == null ? 1 : vol)); tone(f * 2, 0.9, 'sine', 0.008 * (vol == null ? 1 : vol)); };
+  A.discord = function () { [392, 415.3, 554.4].forEach((f, i) => tone(f, 1.2, 'sawtooth', 0.025, -40, i * 0.03)); };
   function tone(f, dur, type, vol, slide, delay) {
     if (!ac || !A.on) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
@@ -869,6 +873,12 @@ window.SH = window.SH || {};
     // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
               belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+    lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
+              belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
+    lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
+              belt: '#c8a050', hairStyle: 'swept', tunic: 0.55, cloak: '#d86a6a', collar: '#fff0c0', idle: 'cross' },
+    harpist: { h: 1.74, build: 0.2, skin: '#f0d0b0', hair: '#f0f0f8', hairD: '#b0b0c8', hairL: '#ffffff', eye: '#6aa8d8', top: '#d8e8ff', topD: '#a8b8d8', trim: '#e8c070', legs: '#e8e8f4', boots: '#a89070',
+              belt: '#e8c070', hairStyle: 'short', skirt: 0.9, sleeve: 'bell', collar: '#e8c070', idle: 'harp' },
     maid:   { h: 1.56, fem: 1, skin: '#f6dcc6', hair: '#8a4a3a', hairD: '#5a2a20', hairL: '#b86a50', eye: '#6a5aa8', top: '#f8d0dc', topD: '#d8a8b8', trim: '#fffaf0', legs: '#f4e8e8', boots: '#a87a6a',
               belt: '#fffaf0', hairStyle: 'bun', skirt: 0.9, apron: '#fffaf0', under: '#fff4e8', collar: '#fffaf0', sleeve: 'bell', idle: 'clasp' },
     folk4:  { h: 1.2, young: 1, skin: '#f0d4c0', hair: '#d8803a', hairD: '#8a4a20', hairL: '#f0a860', eye: '#4a8a3a', top: '#c88a3a', topD: '#8a5e28', trim: '#f0e0b0', legs: '#3a3a50', boots: '#4a3020', belt: '#5a3e24', hairStyle: 'messy', freckles: true, idle: 'bounce' },
@@ -1030,6 +1040,10 @@ window.SH = window.SH || {};
       const band = M(new THREE.CylinderGeometry(headR * 0.86, headR * 0.86, headR * 0.16, 18, 1, true), '#e0b050', { ink: false, side: THREE.DoubleSide }); band.position.y = headR * 0.02; hg.add(band);
       const tas = M(new THREE.SphereGeometry(headR * 0.1, 8, 6), '#e0b050', { ink: false }); tas.position.set(0, headR * 0.62, 0); hg.add(tas);
     }
+    if (L.circlet) {   // Aurelle's circlet: a thin gold band across the brow, a little sun at its centre
+      const ci = M(new THREE.TorusGeometry(headR * 1.04, headR * 0.035, 5, 28), '#e8c070', { emissive: '#8a6018', ei: 0.35, ink: false }); ci.rotation.x = Math.PI / 2 - 0.32; ci.position.y = headR * 1.32; J.head.add(ci);
+      const sun = new THREE.Mesh(new THREE.CircleGeometry(headR * 0.12, 12), S.gfx.glow('#fff0b0')); sun.position.set(0, headR * 1.42, headR * 1.0); J.head.add(sun);
+      const tw = S.gfx.glowSprite('#fff4c0', headR * 1.2, 0.5); tw.position.copy(sun.position); J.head.add(tw); }
     if (L.crown) {   // Rowan's crown: antlers of morning that give off their own light
       const gm = S.gfx.glow('#ffe9a8');
       for (const sd of [-1, 1]) { const a = new THREE.Group(); a.position.set(sd * headR * 0.5, headR * 1.75, -headR * 0.1); a.rotation.z = sd * -0.45; J.head.add(a);
@@ -1398,6 +1412,7 @@ window.SH = window.SH || {};
       else if (ip === 'clasp') { set('shR', -0.32 + b * 0.01, 0.35, 0.2); set('shL', -0.32 - b * 0.01, -0.35, -0.2); set('elR', -1.05); set('elL', -1.05); set('wrR', 0, 0, 0.3); set('wrL', 0, 0, -0.3); set('neck', 0.08 + st.look[1] * 0.5, st.look[0] * 0.5, 0.05); }   // hands folded in front
       else if (ip === 'cross') { set('shR', -0.3, 0.95, 0.12); set('shL', -0.32, -0.95, -0.12); set('elR', -1.8); set('elL', -1.72); set('spine', -0.04 + b * 0.01, 0, 0); }   // arms folded
       else if (ip === 'regal') { set('shR', 0.12, 0, -0.28); set('elR', -0.35); set('shL', 0.25, -0.9, 0.35); set('elL', -1.45); set('wrL', 0, 0, 0.2); set('spine', -0.06, 0, 0); set('chest', -0.05 + b * 0.012, 0, 0); set('neck', -0.05 + st.look[1] * 0.4, st.look[0] * 0.4, 0); }   // chest up, a hand at his belt
+      else if (ip === 'harp') { const pl = Math.sin(st.t * 5.5), pl2 = Math.sin(st.t * 4.3 + 1); set('shR', -0.75, 0.5, 0.05); set('shL', -0.85, -0.3, -0.05); set('elR', -1.25 + pl * 0.12); set('elL', -1.1 + pl2 * 0.12); set('wrR', 0.2, 0, 0.2 + pl * 0.2); set('neck', 0.2 + st.look[1] * 0.2, 0.2, 0.1); }   // plucking
       else if (ip === 'bounce') { const j = Math.abs(Math.sin(st.t * 3.2)); set('shR', 0.2, 0, -0.35 - j * 0.1); set('shL', 0.2, 0, 0.35 + j * 0.1); set('elR', -0.5); set('elL', -0.5); bob = j * 0.012 * H; }   // a child who cannot stand still
     }
     // ---- what they are doing, over the top
@@ -2326,6 +2341,33 @@ window.SH = window.SH || {};
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
   };
 
+  // the harp, by the avenue's end: a gold frame and strings that catch the light
+  Dn.addHarp = function (x, lz, r) {
+    if (Dn.harp) return; const g = new THREE.Group(), D = DZ; g.position.set(x + Math.sin(r) * 0.55, S.world.height(x, D + lz), D + lz + Math.cos(r) * 0.55); g.rotation.y = r + Math.PI / 2; S.gfx.scene.add(g);
+    const pts = [V(0, 0.1, 0), V(0.05, 0.8, 0), V(0.25, 1.4, 0), V(0.6, 1.55, 0)]; g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.04, 6), '#e8c070', { emissive: '#6a4a10', ei: 0.3 }));
+    g.add(M(new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), '#c8a050')).position.set(0.55, 0.85, 0);
+    for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 3), S.gfx.glow('#fff8e0')); const xx = 0.1 + i * 0.065, top = 0.85 + Math.sin((xx / 0.6) * 1.5) * 0.65; s.scale.y = top - 0.2; s.position.set(xx, 0.2 + (top - 0.2) / 2, 0); g.add(s); }
+    Dn.harp = { g, x, z: D + lz, t: 0, i: 0 };
+  };
+  // the doves: a flock wheeling over the fountain, a few on its rim; they go when the light does
+  Dn.addDoves = function () {
+    const D = DZ; Dn.doves = [];
+    for (let i = 0; i < 14; i++) { const g = new THREE.Group(), body = M(new THREE.SphereGeometry(0.14, 8, 6), '#ffffff', { inkW: 0.6 }); body.scale.set(0.8, 0.7, 1.4); g.add(body);
+      const head = M(new THREE.SphereGeometry(0.08, 8, 6), '#ffffff', { ink: false }); head.position.set(0, 0.08, 0.18); g.add(head);
+      const beak = M(new THREE.ConeGeometry(0.02, 0.06, 4), '#e8a070', { ink: false }); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.07, 0.27); g.add(beak);
+      const wings = []; for (const sd of [-1, 1]) { const w = new THREE.Group(); w.position.x = sd * 0.08; g.add(w); const p = M(new THREE.PlaneGeometry(0.42, 0.2), '#f4f6ff', { side: THREE.DoubleSide, inkW: 0.5 }); p.rotation.x = -Math.PI / 2; p.position.x = sd * 0.21; w.add(p); wings.push(w); }
+      const perched = i < 4; S.gfx.scene.add(g);
+      Dn.doves.push({ g, wings, perched, a: i / 14 * 6.28, r: 6 + (i % 4) * 1.5, h: 6 + (i % 3) * 1.5, sp: 0.35 + (i % 5) * 0.05, ph: i, home: perched ? V(Math.cos(i * 1.6) * 1.0, S.world.height(0, D) + 2.55, D + Math.sin(i * 1.6) * 1.0) : null, flee: null });
+    }
+  };
+  Dn.scatterDoves = function () { for (const d of Dn.doves || []) { d.perched = false; d.flee = V(Math.cos(d.a) * 2, 3 + Math.random() * 2, Math.sin(d.a) * 2); } };
+  // Rowan's light: a gold flare in his raised hand
+  Dn.flare = function (who) {
+    if (!who) { if (Dn.flareS) Dn.flareS.visible = false; return; }
+    if (!Dn.flareS) { Dn.flareS = S.gfx.glowSprite('#fff0b0', 7, 0.9); S.gfx.scene.add(Dn.flareS); } Dn.flareS.visible = true; Dn.flareWho = who;
+    S.fx.burst(new THREE.Vector3(who.pos.x, who.pos.y + 2.4, who.pos.z), ['#fff0b0', '#ffd27a', '#ffffff'], 24, 5, 0.3, { life: 0.9 });
+  };
+
   // the Eclipse: the light goes, black glass grows up through the paving, and something in the sky looks down
   Dn.spawnThorn = function (x, lz, h, delay) { const t = S.props.thorn(h); t.position.set(x, S.world.height(x, DZ + lz) - h, DZ + lz); t.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4); S.gfx.scene.add(t); Dn.thorns.push({ t, h, y0: t.position.y, k: -(delay || 0) }); return t; };
   Dn.showEclipse = function () { if (!Dn.eclipse) { Dn.eclipse = S.props.eclipse(); Dn.eclipse.position.set(0, 48, DZ + 95); S.gfx.scene.add(Dn.eclipse); } Dn.eclipse.visible = true; Dn.eclipseK = 0; };
@@ -2333,6 +2375,17 @@ window.SH = window.SH || {};
   Dn.tick = function (dt, t) {
     if (!Dn.built) return;
     if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    if (!Dn.doves) Dn.addDoves();
+    for (const d of Dn.doves) {   // wheel, flap, perch, flee
+      const g = d.g; let flap = 1;
+      if (d.flee) { g.position.addScaledVector(d.flee, dt); d.flee.y += dt * 0.6; g.rotation.y = Math.atan2(d.flee.x, d.flee.z); if (g.position.y > 40) g.visible = false; }
+      else if (d.perched) { g.position.copy(d.home); g.rotation.y = d.ph; flap = 0; g.children[1].position.y = 0.08 + Math.abs(Math.sin(t * 2 + d.ph)) * 0.03; }
+      else { d.a += dt * d.sp; g.position.set(Math.cos(d.a) * d.r, S.world.height(0, DZ) + d.h + Math.sin(t + d.ph) * 0.5, DZ + Math.sin(d.a) * d.r); g.rotation.y = -d.a; g.rotation.z = -0.35; }
+      const w = flap ? Math.sin(t * (d.flee ? 22 : 12) + d.ph) * 0.8 : 0.1; d.wings[0].rotation.z = w; d.wings[1].rotation.z = -w;
+    }
+    if (Dn.harp && !Dn.harpStop) { const p = S.actors.player, dd = Math.hypot(p.pos.x - Dn.harp.x, p.pos.z - Dn.harp.z); Dn.harp.t -= dt; if (dd < 16 && Dn.harp.t <= 0) { Dn.harp.t = 0.32 + (Dn.harp.i % 4 === 3 ? 0.3 : 0); const seq = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 5, 7, 6, 4, 2, 0]; S.audio.harp(seq[Dn.harp.i++ % seq.length], S.clamp(1 - dd / 16, 0, 1)); } }
+    if (Dn.flareS && Dn.flareS.visible && Dn.flareWho) { const w = Dn.flareWho; Dn.flareS.position.set(w.pos.x, w.pos.y + 2.35, w.pos.z); Dn.flareS.scale.setScalar(6 + Math.sin(t * 9) * 0.8); }
+    if (Dn.petals) Dn.petals.material.color.lerp(new THREE.Color(Dn.darken ? '#2a1a3a' : '#ffc8d8'), Math.min(1, dt * 0.8));   // in the dark, the petals fall as ash
     if (Dn.petals) { const a = Dn.petals.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i] += (Math.sin(t * 0.7 + i) * 0.4 + 0.35) * dt; a[i + 1] -= dt * (0.5 + (i % 5) * 0.08); a[i + 2] += Math.cos(t * 0.5 + i * 0.3) * 0.3 * dt; if (a[i + 1] < -1) { a[i + 1] = 11; a[i] = c.x + (Math.random() - 0.5) * 50; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
       Dn.petals.geometry.attributes.position.needsUpdate = true; }
@@ -2617,7 +2670,7 @@ window.SH = window.SH || {};
     } else { s.fall = Math.min(1, (s.fall || 0) + dt * 0.7); const gy = S.world.height(g.position.x, g.position.z); g.position.y = S.lerp(g.position.y, gy + 0.35, s.fall * 0.08); U.light.intensity = S.lerp(U.light.intensity, 0.2, dt); U.halo.material.opacity = S.lerp(U.halo.material.opacity, 0.15, dt * 0.6); }
     U.veil.forEach((v, i) => { const k = (i + 1) / 9; v.position.set(-Math.sin(s.t * 0.21 + 0.4) * k * 2.6, Math.sin(s.t * 1.3 + i) * 0.15 * k, -Math.cos(s.t * 0.13) * k * 1.8); v.material.opacity = (0.55 - i * 0.05) * (s.fallen ? 0.3 : 1); });
     U.core.scale.setScalar(1 + Math.sin(s.t * 3) * 0.06);
-    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
+    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
@@ -2825,7 +2878,7 @@ window.SH = window.SH || {};
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse' };
+  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
   const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null;
 
@@ -3143,7 +3196,7 @@ window.SH = window.SH || {};
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); }
-    St.hourK = S.clamp((St.hourK || 0) + dt * 0.4, 0, 1);
+    St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
     if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
     if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
@@ -3276,7 +3329,7 @@ window.SH = window.SH || {};
 
   // ================================================================ the Dawnhold
   const DZ = () => S.dawn.DZ;
-  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0' };
+  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true };
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
     S.dawn.build(); const a = A(), p = a.player, D = DZ();
@@ -3287,13 +3340,15 @@ window.SH = window.SH || {};
     let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
     Object.assign(rw, { hidden: false, fixed: false, talk: talkRowanDawn, home: Math.PI }); rw.col.off = false; rw.pos.set(1.8, 0, D - 30.5); rw.yaw = Math.PI;
     if (!a.npcs.find(n => n.id === 'maid')) { a.addNpc('maid', 'maid', -14.6, D + 3.0, 1.2, { talk: talkMaid }); a.addNpc('guard', 'guard', 2.8, D + 21.6, Math.PI, { talk: talkGuard }); }
-    for (const id of ['maid', 'guard']) a.npcs.find(n => n.id === id).hidden = false;
+    if (!a.npcs.find(n => n.id === 'lady')) { a.addNpc('lady', 'lady', -5.5, D + 9.5, -2.6, { talk: talkLady }); a.addNpc('lord', 'lord', -3.6, D + 10.8, -2.9, { talk: talkLord }); a.addNpc('harpist', 'harpist', 7.6, D - 6.2, -0.8, { talk: talkHarpist }); }
+    for (const id of ['maid', 'guard', 'lady', 'lord', 'harpist']) a.npcs.find(n => n.id === id).hidden = false;
+    S.dawn.addHarp(7.6, -6.2, -0.8);
     St.things.push({ id: 'gate', x: 0, z: D + 21.6, r: 2.8, label: 'TRY the gate', fn: tryGate });
     p.pos.set(0, 0, D - 33.5); p.yaw = 0; p.auto = null; S.cam.snapBehind(); S.cam.yaw = 0;
     S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1; St.seen.dawnhold = 1;
     S.ui.cine(true); S.cam.move(v3(-3, 1.5, D - 36), v3(0, 3, D - 20), v3(-2, 6, D - 34), v3(0, 1.5, D), 7, 46);
     await S.ui.fade(false);
-    S.ui.area('THE DAWNHOLD', 'Above the Horizon, where it is always early morning');
+    S.ui.area('THE DAWNHOLD', 'Above the Horizon, where it is always early morning'); await wait(2.6);   // let the title be read before anyone speaks
     await lines([['narr', 'The Dawnhold. White stone and gold, blossom that never finishes falling, and the sun sitting on the rim of the world, never quite clearing it.'],
       ['narr', 'There is no wind. There is no winter. There is no way down but the Stair, and the Stair is gone behind her.']]);
     S.cam.move(v3(-1.4, 1.75, D - 31.4), v3(1.8, 1.55, D - 30.5), v3(-0.8, 1.7, D - 32.2), v3(1.6, 1.6, D - 30.6), 6, 40);
@@ -3313,6 +3368,9 @@ window.SH = window.SH || {};
     F.dressed = 1; S.ui.goal('Find Lord Rowan on the east terrace');
   }
   async function talkGuard() { await tryGate(); }
+  async function talkLady() { await lines([['lady', 'You are the new one. Aurelle. What a lucky name, to be given a star\'s.', 'smile'], ['wren', 'It wasn\'t given. It was a trade.'], ['lady', 'Everything here is, darling. We just never say so out loud.', 'joy']]); }
+  async function talkLord() { await lines([['lord', 'Of Dusk, before you ask. A guest of the Dawn, at the Dawn\'s pleasure, for a very long time now.', 'calm'], ['wren', 'A hostage, then.'], ['lord', 'We say "guest". Rowan is kind about it. You will find he is kind about everything he keeps.', 'sad']]); }
+  async function talkHarpist() { await lines([['harpist', 'I play the morning. It is the only song they want, so it is the only song I know any more.', 'sad'], ['wren', 'Do you know any songs from Below?', 'ask'], ['harpist', '...One. Very quietly. Come back when nobody is listening.', 'shy']]); }
   async function tryGate(t) {
     S.audio.sfx('snare'); S.cam.shake(0.15);
     await lines([['narr', 'The gate is gold, and beautiful, and it does not move at all.'], ['guard', 'The gates of the Dawnhold open inward, my lady. Only inward.'],
@@ -3350,12 +3408,21 @@ window.SH = window.SH || {};
     St.step = 'eclipse'; const a = A(), D = DZ(), rw = a.npcs.find(n => n.id === 'rowan'), p = a.player;
     await run(async () => {
       await wait(0.8);
-      await lines([['narr', 'The light goes out of the paint first. Then out of the blossom. Then out of the sky.']]);
-      St.forceHour = 'eclipse'; St.hourK = 0; S.dawn.showEclipse(); S.audio.sfx('growl'); S.cam.shake(0.5);
-      S.ui.cine(true); S.cam.move(v3(13, 2, D + 1), v3(0, 30, D + 60), v3(12, 1.8, D + 2), v3(0, 40, D + 80), 4, 50);
-      await wait(1.6);
-      for (let i = 0; i < 14; i++) { const ang = i / 14 * Math.PI * 2, r = 7 + (i % 3) * 2.5; S.dawn.spawnThorn(Math.cos(ang) * r, Math.sin(ang) * r, 2.5 + (i % 4) * 1.2, i * 0.15); }
-      await lines([['vael', 'Dawn House. Your heir is out, and your light is mine. Come down into the dark, little lord. Bring nothing.'], ['rowan', 'Aurelle, get behind me. Run to the pavilion and do not—', 'fierce']]);
+      S.audio.discord(); S.dawn.harpStop = true;
+      await lines([['narr', 'The harp stops in the middle of a note. The light goes out of the paint first. Then out of the blossom.']]);
+      St.forceHour = 'eclipse'; St.hourK = 0; St.hourSpeed = 0.12; S.dawn.showEclipse(); S.dawn.darken = true; S.dawn.scatterDoves(); S.audio.sfx('howl'); S.cam.shake(0.5);
+      S.ui.cine(true); S.cam.move(v3(13, 2, D + 1), v3(0, 22, D + 60), v3(12, 1.6, D + 2.5), v3(0, 40, D + 90), 7, 50);
+      await wait(2.4);
+      await lines([['narr', 'Then out of the sky. Something has come over the sun: not a cloud. A hole, with white fire round its edge, and it is looking down.']]);
+      for (const id of ['lady', 'lord', 'harpist', 'maid', 'guard']) { const n = A().npcs.find(q => q.id === id); if (n) { n.pose = 'kneel'; n.fig.anim.storyExpr = 'hurt'; } }
+      // the glass comes in from the gate, row on row, toward the fountain
+      for (let i = 0; i < 26; i++) { const row = Math.floor(i / 6), x = (i % 6 - 2.5) * 4.2 + (row % 2) * 1.6, lz = 20 - row * 6 - (i % 2) * 1.5; if (Math.abs(x - 16) < 3 && Math.abs(lz - 4) < 3) continue; S.dawn.spawnThorn(x, lz, 2.4 + (i % 4) * 1.3, row * 0.55 + (i % 6) * 0.07); }
+      await wait(1.2);
+      await lines([['vael', 'Dawn House. Your heir is out, and your light is mine. Come down into the dark, little lord. Bring nothing.'], ['rowan', 'Aurelle, get behind me. Run to the pavilion and do not look back.', 'fierce']]);
+      S.cam.move(v3(rw.pos.x - 5, 2.0, rw.pos.z + 3.5), v3(rw.pos.x, 2.0, rw.pos.z), v3(rw.pos.x - 4.2, 1.6, rw.pos.z + 2.8), v3(rw.pos.x, 2.2, rw.pos.z), 3, 46); await wait(0.6);
+      rw.pose = 'cheer'; S.dawn.flare(rw); S.audio.sfx('chime');   // he holds up the Dawn's light against it
+      await lines([['narr', 'Rowan raises his hand, and morning comes out of it, gold, the whole of the Dawn House\'s light in one fist. For a moment the glass stops.'], ['vael', 'There it is. Thank you.']]);
+      S.dawn.flare(null);
       S.cam.move(v3(rw.pos.x - 4, 2.2, rw.pos.z + 3), v3(rw.pos.x, 1.2, rw.pos.z), v3(rw.pos.x - 3.4, 2.6, rw.pos.z + 2.4), v3(rw.pos.x, 1.0, rw.pos.z), 3, 44);
       for (let i = 0; i < 7; i++) { const ang = i / 7 * Math.PI * 2; S.dawn.spawnThorn(rw.pos.x + Math.cos(ang) * 1.1, rw.pos.z - D + Math.sin(ang) * 1.1, 2.6, 0.2 + i * 0.08); }
       await wait(1.2); rw.fig.anim.storyExpr = 'hurt';
@@ -3364,7 +3431,8 @@ window.SH = window.SH || {};
       S.fx.burst(new THREE.Vector3(rw.pos.x, rw.pos.y + 1.5, rw.pos.z), ['#8a6aff', '#2a1450', '#ffffff'], 24, 4, 0.3, { up: 2, life: 1 }); rw.hidden = true;
       await lines([['narr', 'The glass takes him down through the stone like water through sand. For a moment there is a hole in the morning with nothing in it.'],
         ['narr', 'Then the dark lifts, as if it had never been, and the sun sits on the rim of the world again, and the blossom goes on falling.']]);
-      if (S.dawn.eclipse) S.dawn.eclipse.visible = false; St.forceHour = 'morning'; St.hourK = 0;
+      if (S.dawn.eclipse) S.dawn.eclipse.visible = false; S.dawn.darken = false; St.forceHour = 'morning'; St.hourK = 0; St.hourSpeed = null;
+      for (const id of ['lady', 'lord', 'harpist', 'maid', 'guard']) { const n = A().npcs.find(q => q.id === id); if (n) { n.pose = null; n.fig.anim.storyExpr = 'worry'; } }
       await lines([['wren', 'He took my name. He took me away from everyone I love.', 'sad'], ['wren', 'And I am going to go and get him back anyway. Because nobody else here is going to.', 'fierce']]);
       await S.ui.fade(true);
       await S.ui.page('END OF THE PROLOGUE', null, 'Wren is called Aurelle now. The Eclipse has the Dawn House, and Lord Rowan is somewhere in the Umbra, the dark between the stars. Nobody in the Dawnhold will say where. She is going after him. Next: the Umbra. Thank you for playing this far.');

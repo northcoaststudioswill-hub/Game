@@ -24,6 +24,10 @@
     wind.gain.setTargetAtTime(windAmt * 0.16, now, 0.5); hum.gain.setTargetAtTime(humAmt * 0.05, now, 0.3);
     A.windF.setTargetAtTime(380 + Math.sin(t * 0.21) * 160 + Math.sin(t * 0.07) * 90, now, 0.8);
   };
+  // a harp: plucked notes from a pentatonic scale, soft and bright, with a faint octave above
+  const PENTA = [392, 440, 523.25, 587.33, 659.25, 784, 880, 1046.5];
+  A.harp = function (i, vol) { const f = PENTA[((i % 8) + 8) % 8]; tone(f, 1.6, 'triangle', 0.03 * (vol == null ? 1 : vol)); tone(f * 2, 0.9, 'sine', 0.008 * (vol == null ? 1 : vol)); };
+  A.discord = function () { [392, 415.3, 554.4].forEach((f, i) => tone(f, 1.2, 'sawtooth', 0.025, -40, i * 0.03)); };
   function tone(f, dur, type, vol, slide, delay) {
     if (!ac || !A.on) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);

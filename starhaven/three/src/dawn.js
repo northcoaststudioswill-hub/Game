@@ -82,6 +82,33 @@
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
   };
 
+  // the harp, by the avenue's end: a gold frame and strings that catch the light
+  Dn.addHarp = function (x, lz, r) {
+    if (Dn.harp) return; const g = new THREE.Group(), D = DZ; g.position.set(x + Math.sin(r) * 0.55, S.world.height(x, D + lz), D + lz + Math.cos(r) * 0.55); g.rotation.y = r + Math.PI / 2; S.gfx.scene.add(g);
+    const pts = [V(0, 0.1, 0), V(0.05, 0.8, 0), V(0.25, 1.4, 0), V(0.6, 1.55, 0)]; g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.04, 6), '#e8c070', { emissive: '#6a4a10', ei: 0.3 }));
+    g.add(M(new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), '#c8a050')).position.set(0.55, 0.85, 0);
+    for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 3), S.gfx.glow('#fff8e0')); const xx = 0.1 + i * 0.065, top = 0.85 + Math.sin((xx / 0.6) * 1.5) * 0.65; s.scale.y = top - 0.2; s.position.set(xx, 0.2 + (top - 0.2) / 2, 0); g.add(s); }
+    Dn.harp = { g, x, z: D + lz, t: 0, i: 0 };
+  };
+  // the doves: a flock wheeling over the fountain, a few on its rim; they go when the light does
+  Dn.addDoves = function () {
+    const D = DZ; Dn.doves = [];
+    for (let i = 0; i < 14; i++) { const g = new THREE.Group(), body = M(new THREE.SphereGeometry(0.14, 8, 6), '#ffffff', { inkW: 0.6 }); body.scale.set(0.8, 0.7, 1.4); g.add(body);
+      const head = M(new THREE.SphereGeometry(0.08, 8, 6), '#ffffff', { ink: false }); head.position.set(0, 0.08, 0.18); g.add(head);
+      const beak = M(new THREE.ConeGeometry(0.02, 0.06, 4), '#e8a070', { ink: false }); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.07, 0.27); g.add(beak);
+      const wings = []; for (const sd of [-1, 1]) { const w = new THREE.Group(); w.position.x = sd * 0.08; g.add(w); const p = M(new THREE.PlaneGeometry(0.42, 0.2), '#f4f6ff', { side: THREE.DoubleSide, inkW: 0.5 }); p.rotation.x = -Math.PI / 2; p.position.x = sd * 0.21; w.add(p); wings.push(w); }
+      const perched = i < 4; S.gfx.scene.add(g);
+      Dn.doves.push({ g, wings, perched, a: i / 14 * 6.28, r: 6 + (i % 4) * 1.5, h: 6 + (i % 3) * 1.5, sp: 0.35 + (i % 5) * 0.05, ph: i, home: perched ? V(Math.cos(i * 1.6) * 1.0, S.world.height(0, D) + 2.55, D + Math.sin(i * 1.6) * 1.0) : null, flee: null });
+    }
+  };
+  Dn.scatterDoves = function () { for (const d of Dn.doves || []) { d.perched = false; d.flee = V(Math.cos(d.a) * 2, 3 + Math.random() * 2, Math.sin(d.a) * 2); } };
+  // Rowan's light: a gold flare in his raised hand
+  Dn.flare = function (who) {
+    if (!who) { if (Dn.flareS) Dn.flareS.visible = false; return; }
+    if (!Dn.flareS) { Dn.flareS = S.gfx.glowSprite('#fff0b0', 7, 0.9); S.gfx.scene.add(Dn.flareS); } Dn.flareS.visible = true; Dn.flareWho = who;
+    S.fx.burst(new THREE.Vector3(who.pos.x, who.pos.y + 2.4, who.pos.z), ['#fff0b0', '#ffd27a', '#ffffff'], 24, 5, 0.3, { life: 0.9 });
+  };
+
   // the Eclipse: the light goes, black glass grows up through the paving, and something in the sky looks down
   Dn.spawnThorn = function (x, lz, h, delay) { const t = S.props.thorn(h); t.position.set(x, S.world.height(x, DZ + lz) - h, DZ + lz); t.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4); S.gfx.scene.add(t); Dn.thorns.push({ t, h, y0: t.position.y, k: -(delay || 0) }); return t; };
   Dn.showEclipse = function () { if (!Dn.eclipse) { Dn.eclipse = S.props.eclipse(); Dn.eclipse.position.set(0, 48, DZ + 95); S.gfx.scene.add(Dn.eclipse); } Dn.eclipse.visible = true; Dn.eclipseK = 0; };
@@ -89,6 +116,17 @@
   Dn.tick = function (dt, t) {
     if (!Dn.built) return;
     if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    if (!Dn.doves) Dn.addDoves();
+    for (const d of Dn.doves) {   // wheel, flap, perch, flee
+      const g = d.g; let flap = 1;
+      if (d.flee) { g.position.addScaledVector(d.flee, dt); d.flee.y += dt * 0.6; g.rotation.y = Math.atan2(d.flee.x, d.flee.z); if (g.position.y > 40) g.visible = false; }
+      else if (d.perched) { g.position.copy(d.home); g.rotation.y = d.ph; flap = 0; g.children[1].position.y = 0.08 + Math.abs(Math.sin(t * 2 + d.ph)) * 0.03; }
+      else { d.a += dt * d.sp; g.position.set(Math.cos(d.a) * d.r, S.world.height(0, DZ) + d.h + Math.sin(t + d.ph) * 0.5, DZ + Math.sin(d.a) * d.r); g.rotation.y = -d.a; g.rotation.z = -0.35; }
+      const w = flap ? Math.sin(t * (d.flee ? 22 : 12) + d.ph) * 0.8 : 0.1; d.wings[0].rotation.z = w; d.wings[1].rotation.z = -w;
+    }
+    if (Dn.harp && !Dn.harpStop) { const p = S.actors.player, dd = Math.hypot(p.pos.x - Dn.harp.x, p.pos.z - Dn.harp.z); Dn.harp.t -= dt; if (dd < 16 && Dn.harp.t <= 0) { Dn.harp.t = 0.32 + (Dn.harp.i % 4 === 3 ? 0.3 : 0); const seq = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 5, 7, 6, 4, 2, 0]; S.audio.harp(seq[Dn.harp.i++ % seq.length], S.clamp(1 - dd / 16, 0, 1)); } }
+    if (Dn.flareS && Dn.flareS.visible && Dn.flareWho) { const w = Dn.flareWho; Dn.flareS.position.set(w.pos.x, w.pos.y + 2.35, w.pos.z); Dn.flareS.scale.setScalar(6 + Math.sin(t * 9) * 0.8); }
+    if (Dn.petals) Dn.petals.material.color.lerp(new THREE.Color(Dn.darken ? '#2a1a3a' : '#ffc8d8'), Math.min(1, dt * 0.8));   // in the dark, the petals fall as ash
     if (Dn.petals) { const a = Dn.petals.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i] += (Math.sin(t * 0.7 + i) * 0.4 + 0.35) * dt; a[i + 1] -= dt * (0.5 + (i % 5) * 0.08); a[i + 2] += Math.cos(t * 0.5 + i * 0.3) * 0.3 * dt; if (a[i + 1] < -1) { a[i + 1] = 11; a[i] = c.x + (Math.random() - 0.5) * 50; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
       Dn.petals.geometry.attributes.position.needsUpdate = true; }

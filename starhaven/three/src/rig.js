@@ -36,6 +36,12 @@
     // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
               belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+    lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
+              belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
+    lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
+              belt: '#c8a050', hairStyle: 'swept', tunic: 0.55, cloak: '#d86a6a', collar: '#fff0c0', idle: 'cross' },
+    harpist: { h: 1.74, build: 0.2, skin: '#f0d0b0', hair: '#f0f0f8', hairD: '#b0b0c8', hairL: '#ffffff', eye: '#6aa8d8', top: '#d8e8ff', topD: '#a8b8d8', trim: '#e8c070', legs: '#e8e8f4', boots: '#a89070',
+              belt: '#e8c070', hairStyle: 'short', skirt: 0.9, sleeve: 'bell', collar: '#e8c070', idle: 'harp' },
     maid:   { h: 1.56, fem: 1, skin: '#f6dcc6', hair: '#8a4a3a', hairD: '#5a2a20', hairL: '#b86a50', eye: '#6a5aa8', top: '#f8d0dc', topD: '#d8a8b8', trim: '#fffaf0', legs: '#f4e8e8', boots: '#a87a6a',
               belt: '#fffaf0', hairStyle: 'bun', skirt: 0.9, apron: '#fffaf0', under: '#fff4e8', collar: '#fffaf0', sleeve: 'bell', idle: 'clasp' },
     folk4:  { h: 1.2, young: 1, skin: '#f0d4c0', hair: '#d8803a', hairD: '#8a4a20', hairL: '#f0a860', eye: '#4a8a3a', top: '#c88a3a', topD: '#8a5e28', trim: '#f0e0b0', legs: '#3a3a50', boots: '#4a3020', belt: '#5a3e24', hairStyle: 'messy', freckles: true, idle: 'bounce' },
@@ -197,6 +203,10 @@
       const band = M(new THREE.CylinderGeometry(headR * 0.86, headR * 0.86, headR * 0.16, 18, 1, true), '#e0b050', { ink: false, side: THREE.DoubleSide }); band.position.y = headR * 0.02; hg.add(band);
       const tas = M(new THREE.SphereGeometry(headR * 0.1, 8, 6), '#e0b050', { ink: false }); tas.position.set(0, headR * 0.62, 0); hg.add(tas);
     }
+    if (L.circlet) {   // Aurelle's circlet: a thin gold band across the brow, a little sun at its centre
+      const ci = M(new THREE.TorusGeometry(headR * 1.04, headR * 0.035, 5, 28), '#e8c070', { emissive: '#8a6018', ei: 0.35, ink: false }); ci.rotation.x = Math.PI / 2 - 0.32; ci.position.y = headR * 1.32; J.head.add(ci);
+      const sun = new THREE.Mesh(new THREE.CircleGeometry(headR * 0.12, 12), S.gfx.glow('#fff0b0')); sun.position.set(0, headR * 1.42, headR * 1.0); J.head.add(sun);
+      const tw = S.gfx.glowSprite('#fff4c0', headR * 1.2, 0.5); tw.position.copy(sun.position); J.head.add(tw); }
     if (L.crown) {   // Rowan's crown: antlers of morning that give off their own light
       const gm = S.gfx.glow('#ffe9a8');
       for (const sd of [-1, 1]) { const a = new THREE.Group(); a.position.set(sd * headR * 0.5, headR * 1.75, -headR * 0.1); a.rotation.z = sd * -0.45; J.head.add(a);
@@ -565,6 +575,7 @@
       else if (ip === 'clasp') { set('shR', -0.32 + b * 0.01, 0.35, 0.2); set('shL', -0.32 - b * 0.01, -0.35, -0.2); set('elR', -1.05); set('elL', -1.05); set('wrR', 0, 0, 0.3); set('wrL', 0, 0, -0.3); set('neck', 0.08 + st.look[1] * 0.5, st.look[0] * 0.5, 0.05); }   // hands folded in front
       else if (ip === 'cross') { set('shR', -0.3, 0.95, 0.12); set('shL', -0.32, -0.95, -0.12); set('elR', -1.8); set('elL', -1.72); set('spine', -0.04 + b * 0.01, 0, 0); }   // arms folded
       else if (ip === 'regal') { set('shR', 0.12, 0, -0.28); set('elR', -0.35); set('shL', 0.25, -0.9, 0.35); set('elL', -1.45); set('wrL', 0, 0, 0.2); set('spine', -0.06, 0, 0); set('chest', -0.05 + b * 0.012, 0, 0); set('neck', -0.05 + st.look[1] * 0.4, st.look[0] * 0.4, 0); }   // chest up, a hand at his belt
+      else if (ip === 'harp') { const pl = Math.sin(st.t * 5.5), pl2 = Math.sin(st.t * 4.3 + 1); set('shR', -0.75, 0.5, 0.05); set('shL', -0.85, -0.3, -0.05); set('elR', -1.25 + pl * 0.12); set('elL', -1.1 + pl2 * 0.12); set('wrR', 0.2, 0, 0.2 + pl * 0.2); set('neck', 0.2 + st.look[1] * 0.2, 0.2, 0.1); }   // plucking
       else if (ip === 'bounce') { const j = Math.abs(Math.sin(st.t * 3.2)); set('shR', 0.2, 0, -0.35 - j * 0.1); set('shL', 0.2, 0, 0.35 + j * 0.1); set('elR', -0.5); set('elL', -0.5); bob = j * 0.012 * H; }   // a child who cannot stand still
     }
     // ---- what they are doing, over the top

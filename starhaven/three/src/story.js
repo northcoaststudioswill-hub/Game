@@ -199,7 +199,7 @@
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); }
-    St.hourK = S.clamp((St.hourK || 0) + dt * 0.4, 0, 1);
+    St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
     if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
     if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
@@ -332,7 +332,7 @@
 
   // ================================================================ the Dawnhold
   const DZ = () => S.dawn.DZ;
-  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0' };
+  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true };
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
     S.dawn.build(); const a = A(), p = a.player, D = DZ();
@@ -343,13 +343,15 @@
     let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
     Object.assign(rw, { hidden: false, fixed: false, talk: talkRowanDawn, home: Math.PI }); rw.col.off = false; rw.pos.set(1.8, 0, D - 30.5); rw.yaw = Math.PI;
     if (!a.npcs.find(n => n.id === 'maid')) { a.addNpc('maid', 'maid', -14.6, D + 3.0, 1.2, { talk: talkMaid }); a.addNpc('guard', 'guard', 2.8, D + 21.6, Math.PI, { talk: talkGuard }); }
-    for (const id of ['maid', 'guard']) a.npcs.find(n => n.id === id).hidden = false;
+    if (!a.npcs.find(n => n.id === 'lady')) { a.addNpc('lady', 'lady', -5.5, D + 9.5, -2.6, { talk: talkLady }); a.addNpc('lord', 'lord', -3.6, D + 10.8, -2.9, { talk: talkLord }); a.addNpc('harpist', 'harpist', 7.6, D - 6.2, -0.8, { talk: talkHarpist }); }
+    for (const id of ['maid', 'guard', 'lady', 'lord', 'harpist']) a.npcs.find(n => n.id === id).hidden = false;
+    S.dawn.addHarp(7.6, -6.2, -0.8);
     St.things.push({ id: 'gate', x: 0, z: D + 21.6, r: 2.8, label: 'TRY the gate', fn: tryGate });
     p.pos.set(0, 0, D - 33.5); p.yaw = 0; p.auto = null; S.cam.snapBehind(); S.cam.yaw = 0;
     S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1; St.seen.dawnhold = 1;
     S.ui.cine(true); S.cam.move(v3(-3, 1.5, D - 36), v3(0, 3, D - 20), v3(-2, 6, D - 34), v3(0, 1.5, D), 7, 46);
     await S.ui.fade(false);
-    S.ui.area('THE DAWNHOLD', 'Above the Horizon, where it is always early morning');
+    S.ui.area('THE DAWNHOLD', 'Above the Horizon, where it is always early morning'); await wait(2.6);   // let the title be read before anyone speaks
     await lines([['narr', 'The Dawnhold. White stone and gold, blossom that never finishes falling, and the sun sitting on the rim of the world, never quite clearing it.'],
       ['narr', 'There is no wind. There is no winter. There is no way down but the Stair, and the Stair is gone behind her.']]);
     S.cam.move(v3(-1.4, 1.75, D - 31.4), v3(1.8, 1.55, D - 30.5), v3(-0.8, 1.7, D - 32.2), v3(1.6, 1.6, D - 30.6), 6, 40);
@@ -369,6 +371,9 @@
     F.dressed = 1; S.ui.goal('Find Lord Rowan on the east terrace');
   }
   async function talkGuard() { await tryGate(); }
+  async function talkLady() { await lines([['lady', 'You are the new one. Aurelle. What a lucky name, to be given a star\'s.', 'smile'], ['wren', 'It wasn\'t given. It was a trade.'], ['lady', 'Everything here is, darling. We just never say so out loud.', 'joy']]); }
+  async function talkLord() { await lines([['lord', 'Of Dusk, before you ask. A guest of the Dawn, at the Dawn\'s pleasure, for a very long time now.', 'calm'], ['wren', 'A hostage, then.'], ['lord', 'We say "guest". Rowan is kind about it. You will find he is kind about everything he keeps.', 'sad']]); }
+  async function talkHarpist() { await lines([['harpist', 'I play the morning. It is the only song they want, so it is the only song I know any more.', 'sad'], ['wren', 'Do you know any songs from Below?', 'ask'], ['harpist', '...One. Very quietly. Come back when nobody is listening.', 'shy']]); }
   async function tryGate(t) {
     S.audio.sfx('snare'); S.cam.shake(0.15);
     await lines([['narr', 'The gate is gold, and beautiful, and it does not move at all.'], ['guard', 'The gates of the Dawnhold open inward, my lady. Only inward.'],
@@ -406,12 +411,21 @@
     St.step = 'eclipse'; const a = A(), D = DZ(), rw = a.npcs.find(n => n.id === 'rowan'), p = a.player;
     await run(async () => {
       await wait(0.8);
-      await lines([['narr', 'The light goes out of the paint first. Then out of the blossom. Then out of the sky.']]);
-      St.forceHour = 'eclipse'; St.hourK = 0; S.dawn.showEclipse(); S.audio.sfx('growl'); S.cam.shake(0.5);
-      S.ui.cine(true); S.cam.move(v3(13, 2, D + 1), v3(0, 30, D + 60), v3(12, 1.8, D + 2), v3(0, 40, D + 80), 4, 50);
-      await wait(1.6);
-      for (let i = 0; i < 14; i++) { const ang = i / 14 * Math.PI * 2, r = 7 + (i % 3) * 2.5; S.dawn.spawnThorn(Math.cos(ang) * r, Math.sin(ang) * r, 2.5 + (i % 4) * 1.2, i * 0.15); }
-      await lines([['vael', 'Dawn House. Your heir is out, and your light is mine. Come down into the dark, little lord. Bring nothing.'], ['rowan', 'Aurelle, get behind me. Run to the pavilion and do not—', 'fierce']]);
+      S.audio.discord(); S.dawn.harpStop = true;
+      await lines([['narr', 'The harp stops in the middle of a note. The light goes out of the paint first. Then out of the blossom.']]);
+      St.forceHour = 'eclipse'; St.hourK = 0; St.hourSpeed = 0.12; S.dawn.showEclipse(); S.dawn.darken = true; S.dawn.scatterDoves(); S.audio.sfx('howl'); S.cam.shake(0.5);
+      S.ui.cine(true); S.cam.move(v3(13, 2, D + 1), v3(0, 22, D + 60), v3(12, 1.6, D + 2.5), v3(0, 40, D + 90), 7, 50);
+      await wait(2.4);
+      await lines([['narr', 'Then out of the sky. Something has come over the sun: not a cloud. A hole, with white fire round its edge, and it is looking down.']]);
+      for (const id of ['lady', 'lord', 'harpist', 'maid', 'guard']) { const n = A().npcs.find(q => q.id === id); if (n) { n.pose = 'kneel'; n.fig.anim.storyExpr = 'hurt'; } }
+      // the glass comes in from the gate, row on row, toward the fountain
+      for (let i = 0; i < 26; i++) { const row = Math.floor(i / 6), x = (i % 6 - 2.5) * 4.2 + (row % 2) * 1.6, lz = 20 - row * 6 - (i % 2) * 1.5; if (Math.abs(x - 16) < 3 && Math.abs(lz - 4) < 3) continue; S.dawn.spawnThorn(x, lz, 2.4 + (i % 4) * 1.3, row * 0.55 + (i % 6) * 0.07); }
+      await wait(1.2);
+      await lines([['vael', 'Dawn House. Your heir is out, and your light is mine. Come down into the dark, little lord. Bring nothing.'], ['rowan', 'Aurelle, get behind me. Run to the pavilion and do not look back.', 'fierce']]);
+      S.cam.move(v3(rw.pos.x - 5, 2.0, rw.pos.z + 3.5), v3(rw.pos.x, 2.0, rw.pos.z), v3(rw.pos.x - 4.2, 1.6, rw.pos.z + 2.8), v3(rw.pos.x, 2.2, rw.pos.z), 3, 46); await wait(0.6);
+      rw.pose = 'cheer'; S.dawn.flare(rw); S.audio.sfx('chime');   // he holds up the Dawn's light against it
+      await lines([['narr', 'Rowan raises his hand, and morning comes out of it, gold, the whole of the Dawn House\'s light in one fist. For a moment the glass stops.'], ['vael', 'There it is. Thank you.']]);
+      S.dawn.flare(null);
       S.cam.move(v3(rw.pos.x - 4, 2.2, rw.pos.z + 3), v3(rw.pos.x, 1.2, rw.pos.z), v3(rw.pos.x - 3.4, 2.6, rw.pos.z + 2.4), v3(rw.pos.x, 1.0, rw.pos.z), 3, 44);
       for (let i = 0; i < 7; i++) { const ang = i / 7 * Math.PI * 2; S.dawn.spawnThorn(rw.pos.x + Math.cos(ang) * 1.1, rw.pos.z - D + Math.sin(ang) * 1.1, 2.6, 0.2 + i * 0.08); }
       await wait(1.2); rw.fig.anim.storyExpr = 'hurt';
@@ -420,7 +434,8 @@
       S.fx.burst(new THREE.Vector3(rw.pos.x, rw.pos.y + 1.5, rw.pos.z), ['#8a6aff', '#2a1450', '#ffffff'], 24, 4, 0.3, { up: 2, life: 1 }); rw.hidden = true;
       await lines([['narr', 'The glass takes him down through the stone like water through sand. For a moment there is a hole in the morning with nothing in it.'],
         ['narr', 'Then the dark lifts, as if it had never been, and the sun sits on the rim of the world again, and the blossom goes on falling.']]);
-      if (S.dawn.eclipse) S.dawn.eclipse.visible = false; St.forceHour = 'morning'; St.hourK = 0;
+      if (S.dawn.eclipse) S.dawn.eclipse.visible = false; S.dawn.darken = false; St.forceHour = 'morning'; St.hourK = 0; St.hourSpeed = null;
+      for (const id of ['lady', 'lord', 'harpist', 'maid', 'guard']) { const n = A().npcs.find(q => q.id === id); if (n) { n.pose = null; n.fig.anim.storyExpr = 'worry'; } }
       await lines([['wren', 'He took my name. He took me away from everyone I love.', 'sad'], ['wren', 'And I am going to go and get him back anyway. Because nobody else here is going to.', 'fierce']]);
       await S.ui.fade(true);
       await S.ui.page('END OF THE PROLOGUE', null, 'Wren is called Aurelle now. The Eclipse has the Dawn House, and Lord Rowan is somewhere in the Umbra, the dark between the stars. Nobody in the Dawnhold will say where. She is going after him. Next: the Umbra. Thank you for playing this far.');

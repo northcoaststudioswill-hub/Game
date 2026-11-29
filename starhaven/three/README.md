@@ -47,6 +47,10 @@ inside it) and works offline.
   opens inward, and Rowan's terrace, where you choose what she paints with the paints of three Houses: the winter
   wood, her sisters, or the Dawnhold itself. Then the Eclipse: the sky goes black, glass grows up through the
   paving, and Rowan is taken down into the Umbra. End of the prologue.
+  The court is alive: Lady Sorrel and Lord Ashe of Dusk (a "guest") to talk to, a harpist whose morning song you
+  hear as you walk near, white doves wheeling over the fountain. Aurelle wears a gold circlet. When the Eclipse
+  comes the harp breaks off, the doves scatter, petals fall as ash, the court kneels, the glass advances row on
+  row from the gate, and Rowan holds up the Dawn House's light in one fist before the dark takes it, and him.
 
 ## Controls
 
