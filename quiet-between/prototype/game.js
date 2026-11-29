@@ -430,7 +430,8 @@ function boxGeo(w, h, d, tile = 2, rad) {
   if (tile !== 'fit') for (let f = 0; f < 6; f++) for (let i = 0; i < per; i++) { const k = f * per + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile, uv.getY(k) * dims[f][1] / tile); }
   return g;
 }
-function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new THREE.Mesh(boxGeo(w, h, d, m === M.crate ? 'fit' : tile), m); // a crate shows its whole face once mesh.position.set(x, y, z); parent.add(mesh); return mesh; }
+// a crate shows its whole face once; everything else tiles in world metres
+function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new THREE.Mesh(boxGeo(w, h, d, m === M.crate ? 'fit' : tile), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh; }
 
 // ---------------------------------------------------------------- level: the Patient Ox
 // Rooms run toward -Z. Corridors overlap rooms by 1 m in the walk test so junctions are seamless.
