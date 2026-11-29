@@ -2430,8 +2430,61 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   // stage (north, -z)
   box(ball, 0, 0, -7.4, 5, 0.4, 2.6, 0x3A2418, true);
   var stageLight = new THREE.SpotLight(0xFFE2B0, 2.2, 14, 0.5, 0.6, 1); stageLight.position.set(0, 5.5, -3); stageLight.target.position.set(0, 0, -7.4); ball.add(stageLight); ball.add(stageLight.target);
-  box(ball, -1.8, 0.4, -7.8, 1.2, 0.7, 0.6, 0x111018, true); // piano
-  box(ball, -1.8, 1.1, -7.8, 1.2, 0.04, 0.6, 0xEEEEEE);
+  // ---- the ballroom rebuilt: Belle Époque columns, arched windows, a coffered soffit with a balcony above, stained glass, a grand piano and a proper stage
+  (function ballroom() {
+    var gilt = new THREE.MeshStandardMaterial({ color: 0xC9A24A, metalness: 0.85, roughness: 0.3 }), cream = new THREE.MeshStandardMaterial({ color: 0xEDE3CC, roughness: 0.6 }), velvet = new THREE.MeshStandardMaterial({ color: 0x6A1420, roughness: 0.85 });
+    // fluted columns with gilded bases and capitals, between the window bays
+    var shaftG = (function () { var gg = new THREE.CylinderGeometry(0.2, 0.22, 2.6, 24, 1), pp = gg.attributes.position; for (var i = 0; i < pp.count; i++) { var x = pp.getX(i), z = pp.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), f = 1 - 0.07 * Math.pow(Math.abs(Math.cos(a * 6)), 4); pp.setX(i, Math.cos(a) * r * f); pp.setZ(i, Math.sin(a) * r * f); } gg.computeVertexNormals(); return gg; })();
+    var baseG = new THREE.LatheGeometry([[0.001, 0], [0.32, 0], [0.32, 0.08], [0.27, 0.12], [0.29, 0.18], [0.23, 0.24], [0.001, 0.24]].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24);
+    var capG = new THREE.LatheGeometry([[0.001, 0], [0.22, 0], [0.26, 0.06], [0.24, 0.1], [0.34, 0.24], [0.38, 0.3], [0.38, 0.36], [0.001, 0.36]].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24);
+    for (var ci = 0; ci < 16; ci++) {
+      var an = (ci + 0.5) / 16 * Math.PI * 2, cx = Math.cos(an) * (R - 0.45), cz = Math.sin(an) * (R - 0.45);
+      if (cz > 8.6 && Math.abs(cx) < 1.6) continue; // the doorway
+      var sh = new THREE.Mesh(shaftG, cream); sh.position.set(cx, 0.24 + 1.3, cz); sh.castShadow = true; ball.add(sh);
+      var bs = new THREE.Mesh(baseG, gilt); bs.position.set(cx, 0, cz); ball.add(bs);
+      var cp = new THREE.Mesh(capG, gilt); cp.position.set(cx, 2.84, cz); ball.add(cp);
+    }
+    // arched window heads: a gilded arch over every pair of mullions
+    for (var ai = 0; ai < 16; ai++) { var aa = (ai + 1) / 16 * Math.PI * 2, arch = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.05, 6, 20, Math.PI), gilt); arch.position.set(Math.cos(aa) * (R - 0.05), 2.25, Math.sin(aa) * (R - 0.05)); arch.rotation.y = -aa + Math.PI / 2; ball.add(arch);
+      var fan = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: [0x7A2335, 0x2F5A6A, 0xC9A24A, 0x3A6A3A][ai % 4], transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); fan.position.copy(arch.position); fan.rotation.y = arch.rotation.y; ball.add(fan); }
+    // coffered soffit under the balcony: cream and gold coffers looking down on the room
+    var coffer = ctex(256, function (x, sz) { x.fillStyle = '#E8DCC0'; x.fillRect(0, 0, sz, sz); for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var px = i * 64, py = j * 64; x.fillStyle = '#B8A27A'; x.fillRect(px + 6, py + 6, 52, 52); x.fillStyle = '#D8C8A2'; x.fillRect(px + 12, py + 12, 40, 40); x.fillStyle = '#C9A24A'; x.beginPath(); x.arc(px + 32, py + 32, 7, 0, 6.3); x.fill(); x.strokeStyle = '#8E6A2A'; x.lineWidth = 2; x.strokeRect(px + 6, py + 6, 52, 52); } });
+    coffer.repeat.set(24, 1);
+    var sof = new THREE.Mesh(new THREE.RingGeometry(R - 1.6, R, 96, 1), new THREE.MeshStandardMaterial({ map: coffer, roughness: 0.7, side: THREE.DoubleSide })); sof.rotation.x = Math.PI / 2; sof.position.y = 3.2; ball.add(sof);
+    // the balcony: a gallery round the room with a turned balustrade and a gilded rail; a few guests look down
+    var bal = new THREE.Mesh(new THREE.RingGeometry(R - 1.6, R, 96, 1), new THREE.MeshStandardMaterial({ color: 0x5A2A1E, roughness: 0.8 })); bal.rotation.x = -Math.PI / 2; bal.position.y = 3.24; ball.add(bal);
+    var fascia = new THREE.Mesh(new THREE.CylinderGeometry(R - 1.6, R - 1.6, 0.34, 96, 1, true), gilt); fascia.position.y = 3.1; ball.add(fascia);
+    var balG = new THREE.LatheGeometry([[0.001, 0], [0.035, 0], [0.03, 0.08], [0.05, 0.2], [0.025, 0.36], [0.04, 0.48], [0.03, 0.55], [0.001, 0.55]].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 8);
+    var nB = 150, inst = new THREE.InstancedMesh(balG, cream, nB), m4 = new THREE.Matrix4(); for (var bi = 0; bi < nB; bi++) { var ba = bi / nB * Math.PI * 2; m4.makeTranslation(Math.cos(ba) * (R - 1.65), 3.26, Math.sin(ba) * (R - 1.65)); inst.setMatrixAt(bi, m4); } ball.add(inst);
+    var brail = new THREE.Mesh(new THREE.TorusGeometry(R - 1.65, 0.045, 6, 96), gilt); brail.rotation.x = Math.PI / 2; brail.position.y = 3.84; ball.add(brail);
+    // stained glass in the dome: petals of colour round a gold sunburst, lit faintly from the night outside
+    var sg = ctex(512, function (x, sz) { var c = sz / 2, cols = ['#7A2335', '#2F5A6A', '#C9A24A', '#3A6A3A', '#5A3A7A', '#B8642A']; x.fillStyle = '#1A1206'; x.fillRect(0, 0, sz, sz);
+      for (var r = 0; r < 6; r++) for (var i = 0; i < 24; i++) { var a0 = i / 24 * Math.PI * 2, a1 = (i + 1) / 24 * Math.PI * 2, r0 = r / 6 * c, r1 = (r + 1) / 6 * c - 3; x.fillStyle = cols[(i + r * 2) % cols.length]; if (r === 0) x.fillStyle = '#E8C060'; x.beginPath(); x.arc(c, c, r1, a0 + 0.01, a1 - 0.01); x.arc(c, c, Math.max(0, r0 + 3), a1 - 0.01, a0 + 0.01, true); x.closePath(); x.fill(); }
+      x.strokeStyle = '#E8C060'; x.lineWidth = 3; for (var k = 0; k < 24; k++) { var ak = k / 24 * Math.PI * 2; x.beginPath(); x.moveTo(c, c); x.lineTo(c + Math.cos(ak) * c, c + Math.sin(ak) * c); x.stroke(); } });
+    var dg = new THREE.SphereGeometry(R - 0.05, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), duv = dg.attributes.uv, dpos = dg.attributes.position;
+    for (var di = 0; di < dpos.count; di++) { var dx = dpos.getX(di), dy = dpos.getY(di), dz = dpos.getZ(di), rr = Math.acos(Math.max(-1, Math.min(1, dy / (R - 0.05)))) / (Math.PI / 2), aa2 = Math.atan2(dz, dx); duv.setXY(di, 0.5 + Math.cos(aa2) * rr * 0.5, 0.5 + Math.sin(aa2) * rr * 0.5); }
+    var sgDome = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ map: sg, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })); sgDome.scale.y = 0.6; sgDome.position.y = 3.2; ball.add(sgDome); window.__sgDome = sgDome;
+    // the grand piano: a curved black case, lid propped open, three legs, a keyboard and a bench
+    var pianoS = new THREE.Shape(); pianoS.moveTo(-0.72, 0); pianoS.lineTo(0.72, 0); pianoS.lineTo(0.72, -0.6); pianoS.bezierCurveTo(0.72, -1.1, 0.3, -1.05, 0.15, -1.3); pianoS.bezierCurveTo(0.0, -1.62, -0.5, -1.7, -0.72, -1.7); pianoS.lineTo(-0.72, 0);
+    var lacq = new THREE.MeshStandardMaterial({ color: 0x0A0A0E, roughness: 0.12, metalness: 0.1 });
+    var piano = new THREE.Group(); piano.position.set(-1.8, 0.4, -7.35); piano.rotation.y = Math.PI; ball.add(piano);
+    var caseG = new THREE.ExtrudeGeometry(pianoS, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); caseG.rotateX(Math.PI / 2); var cs = new THREE.Mesh(caseG, lacq); cs.position.y = 0.98; cs.castShadow = true; piano.add(cs);
+    var lidG = new THREE.ShapeGeometry(pianoS); lidG.rotateX(Math.PI / 2); var lid = new THREE.Mesh(lidG, new THREE.MeshStandardMaterial({ color: 0x0A0A0E, roughness: 0.1, side: THREE.DoubleSide })); lid.position.set(0.72, 0.99, 0); lid.rotation.z = 0.75; lid.geometry.translate(-0.72, 0, 0); piano.add(lid);
+    var prop = box(piano, 0.4, 0.99, -0.9, 0.02, 0.62, 0.02, 0x1A1A1A); prop.rotation.z = 0.4;
+    [[-0.6, -0.2], [0.6, -0.2], [-0.5, -1.5]].forEach(function (lg) { var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 0.66, 10), lacq); leg.position.set(lg[0], 0.33, lg[1]); piano.add(leg); var cast = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), gilt); cast.position.set(lg[0], 0.02, lg[1]); piano.add(cast); });
+    box(piano, 0, 0.66, 0.12, 1.36, 0.06, 0.22, 0xF4F0E6); for (var kk = 0; kk < 36; kk++) { if ([1, 3, 6, 8, 10].indexOf(kk % 12) < 0) continue; box(piano, -0.66 + kk * 0.0375, 0.72, 0.08, 0.02, 0.03, 0.13, 0x0A0A0A); }
+    box(piano, 0, 0.66, 0.24, 1.42, 0.12, 0.04, 0x0A0A0E);
+    // the stage: a proscenium arch with fluted pilasters, a gilded crest, and red velvet curtains gathered at the sides
+    var stage = new THREE.Group(); stage.position.set(0, 0, -8.3); ball.add(stage);
+    [-2.9, 2.9].forEach(function (px) { var pil = new THREE.Mesh(shaftG, cream); pil.scale.set(1, 1.3, 1); pil.position.set(px, 0.4 + 1.69, 0); stage.add(pil); var pc = new THREE.Mesh(capG, gilt); pc.position.set(px, 0.4 + 3.38, 0); stage.add(pc); });
+    var parch = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.12, 8, 32, Math.PI), gilt); parch.position.set(0, 3.74, 0); parch.scale.y = 0.35; stage.add(parch);
+    var crest = new THREE.Mesh(new THREE.CircleGeometry(0.35, 24), gilt); crest.position.set(0, 4.85, 0.05); stage.add(crest);
+    function curtain(w, hgt, folds) { var gg = new THREE.PlaneGeometry(w, hgt, folds * 4, 4), pp = gg.attributes.position; for (var i = 0; i < pp.count; i++) { var x = pp.getX(i), y = pp.getY(i); pp.setZ(i, Math.sin((x / w + 0.5) * folds * Math.PI * 2) * 0.07 * (0.6 + 0.4 * (0.5 - y / hgt))); } gg.computeVertexNormals(); return new THREE.Mesh(gg, velvet); }
+    [-1, 1].forEach(function (sd) { var cu = curtain(1.3, 3.3, 5); cu.position.set(sd * 2.25, 0.4 + 1.65, 0.12); cu.rotation.z = sd * 0.04; stage.add(cu); var tie = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 12), gilt); tie.position.set(sd * 2.0, 1.6, 0.2); stage.add(tie); });
+    var val = curtain(5.6, 0.55, 14); val.position.set(0, 3.55, 0.14); stage.add(val);
+    var fringe = box(stage, 0, 3.25, 0.18, 5.6, 0.05, 0.02, 0xC9A24A);
+    var stageFront = box(ball, 0, 0.36, -6.08, 5, 0.04, 0.04, 0xC9A24A);
+  })();
   // tables
   var flames = [];
   var TABLES = [[5.6, 3.6], [-5.6, 3.6], [6.4, -1.2], [-6.4, -1.2], [3.2, 6.4], [-3.2, 6.4], [0, 7.2]];
@@ -2582,6 +2635,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     vg.position.set(hp.x - 0.08, hp.y - 0.2, hp.z + 0.1); vg.rotation.set(0.15, -0.7, 0.35); ball.add(vg); vg.updateMatrixWorld(true); (violin.N ? violin.N.neck : violin.chest).attach(vg);
     var bow = box(new THREE.Group(), 0, 0, 0, 0.008, 0.008, 0.62, 0x3A2410); bow.position.set(0, 0, 0); bow.geometry = bow.geometry.clone(); bow.geometry.translate(0, -0.5, 0); bow.scale.set(0.008, 0.62, 0.008); bow.rotation.set(0, 0, 1.4); (violin.N ? violin.N.handR : violin.armR).add(bow);
   })();
+  // guests up on the balcony, leaning on the rail to watch the dancing
+  [[0.6, 0x3A2A4A, 'gown', 3], [1.5, 0x1D2230, 'coat', 0], [2.3, 0x6A2A3A, 'gown', 1], [4.1, 0x2A3A2A, 'coat', 4], [5.0, 0xB89A5A, 'gown', 0]].forEach(function (g, i) {
+    var p = person({ cloth: g[1], skin: SKIN[g[3]], hair: [0x2A1C14, 0x8A6A3A, 0x111111, 0x5A3A1A][i % 4], style: g[2], hairStyle: g[2] === 'gown' ? ['bun', 'wavy'][i % 2] : 'short' });
+    var r = R - 1.25; p.root.position.set(Math.cos(g[0]) * r, 3.24, Math.sin(g[0]) * r); p.root.rotation.y = Math.atan2(-Math.cos(g[0]), -Math.sin(g[0])); p.pose = 'stand'; p.expr = 'smile'; p.lean = true; extras.push(p);
+  });
   var couples = [];
   for (var cpl = 0; cpl < 5; cpl++) {
     var a1 = person({ cloth: [0x1D2230, 0x2A3A2A, 0x3A2A1A, 0x22222A, 0x3A2A3A][cpl], skin: SKIN[cpl + 1], hair: 0x2A1C14, style: 'coat' }), a2 = person({ cloth: [0xC9A24A, 0x7A2335, 0x2F5A6A, 0xE0D8C8, 0x5A3A7A][cpl], skin: SKIN[cpl], hair: [0x8A6A3A, 0x111111, 0x5A3A1A, 0x2A1C14, 0xCCB080][cpl], style: 'gown', hairStyle: 'bun' });

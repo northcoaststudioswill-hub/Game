@@ -53,6 +53,19 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Movement: panicked people run in a stumbling sprint and glance back. Injured and elderly people limp, and helpers put an arm around them. People wading lift their knees and hold their arms out of the water.
 - Aftermath: people come up soaked and shivering, and cough after nearly drowning.
 
+### The ship, rebuilt in place (same deck plans)
+- **Ballroom (opening):**
+  - fluted cream columns with gilded bases and capitals
+  - a gilded arch over every window bay, with coloured glass fans
+  - a coffered soffit carrying a balcony, with turned balusters and guests looking down
+  - a stained-glass dome
+  - a lacquered grand piano with its lid propped open
+  - a proscenium with pilasters, a gilded crest and red velvet curtains
+- **Cabins and corridors:** damask wallpaper on the atrium deck, sage-striped paper on the cabin deck, brass handrails beside every cabin door, lamplight spilling out of open doors (it goes out with the power), a porthole in every cabin, and pictures that hang on pivots.
+- **Steerage:** riveted, painted steel walls, two-tier steel bunks in the bunk halls and crew quarters, long tables in the ration hall with tin plates and mugs, and washing strung between the bunks.
+- **Outside:** a shaped hull with a pointed bow and rounded stern, plate seams, antifouling red below a white boot-top line, and the gold sheer stripe. The funnels are round and banded in navy, gold and black. A foam wake fades as she loses way.
+- **Progressive wreckage:** as she lists, loose things slide to starboard (faster in a lurch). Ceiling panels sag on their hinges, then drop with a creak. Every window and glass wall crazes. Corridor pictures swing off true.
+
 ### The look (`src/post.js`)
 The browser version is pushed toward a Belle Époque painted look. `NH_POST.render` replaces `renderer.render` on the opening, sinking and gallery pages:
 - **Light and shadow:** ambient occlusion computed from depth, bloom with a faint anamorphic streak, light shafts from the chandelier, porthole or nearest lamp, and film grain with a vignette.
