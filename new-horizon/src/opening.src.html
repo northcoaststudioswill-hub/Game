@@ -321,7 +321,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     var m = NH_PEOPLE.make(Object.assign({ ring: false }, o), 1); (parent || ball).add(m.root);
     m.f = m.face; m.phase = Math.random() * 6; m.pose = 'stand'; m.expr = 'calm'; return m;
   }
-  function express(p, dt) { NH_PEOPLE.express(p, p.laughing > 0 ? 'laugh' : p.expr, dt); NH_ANIM.talk(p, G.t, !!p.talk); NH_ANIM.eyes(p, dt, p.expr === 'fear'); if (p.pose === 'sing' && music.style !== 'off') { p.f.m.scale.y = 0.42 + Math.sin(G.t * 2.1) * 0.22 + Math.sin(G.t * 5.3) * 0.06; p.f.m.scale.x = 0.95; } NH_ANIM.end(p); }
+  function express(p, dt) { NH_PEOPLE.express(p, p.laughing > 0 ? 'laugh' : (G.dance && (p === noor || p === ezra) ? 'love' : p.expr), dt); NH_ANIM.talk(p, G.t, !!p.talk); NH_ANIM.eyes(p, dt, p.expr === 'fear'); if (p.pose === 'sing' && music.style !== 'off') { p.f.m.scale.y = 0.42 + Math.sin(G.t * 2.1) * 0.22 + Math.sin(G.t * 5.3) * 0.06; p.f.m.scale.x = 0.95; } NH_ANIM.end(p); }
   var OPTS = (function () { try { return JSON.parse(localStorage.getItem('nh.opts') || '{}'); } catch (e) { return {}; } })();
   function animPerson(p, dt, t, speed) {
     if (p.rd) { NH_RIG.ragdollStep(p, dt); if (p === ezra) { E.x = p.rd.pts.pelvis.p.x; E.z = p.rd.pts.pelvis.p.z; } return; }

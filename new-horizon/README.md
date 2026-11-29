@@ -53,6 +53,14 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Movement: panicked people run in a stumbling sprint and glance back. Injured and elderly people limp, and helpers put an arm around them. People wading lift their knees and hold their arms out of the water.
 - Aftermath: people come up soaked and shivering, and cough after nearly drowning.
 
+### Character models
+- **Proportion style:** `NH_PEOPLE.setStyle('painted' | 'heroic' | 'storybook' | 'current')`. Will picked **painted realism** from the style sheet: slightly smaller heads, longer necks, broader shoulders, slimmer limbs. It is the default.
+- **Builds:** slim, average, broad, heavy and elderly. Each sets its own chest, waist, hips, shoulders and limb thickness, and the elderly stoop. The build comes from `look.build`, age or traits (`strong` gives broad), or is seeded from the person's id. Ezra is average and Noor slim.
+- **Faces:** every person has twelve sliders (nose length, width and bridge, jaw, chin, brow, eye size, tilt and spacing, lips, mouth width, cheekbones), sculpted into their own head. Ezra, Noor and Ila are set by hand. Everyone else is seeded from their id, or set with `look.face`.
+- **Painted skin:** the face only gets blush on the cheeks, warmth at the nose and ears, and shadow under the eyes, with freckles on some people and age spots on the elderly.
+- **Expressions:** grief, anger and love join calm, worried, fear, relief, smile and laugh. Brows pinch, cheeks and lower lids lift in a smile, the chin trembles in fear and grief, and the lips press thin in anger.
+- **Costume:** gentlemen in evening dress wear tails, an ivory waistcoat and a white bow tie (or their own tie). Ladies in gowns wear opera gloves, and their skirts have a train. Crew wear double-breasted jackets with brass buttons and a standing collar.
+
 ### The ship, rebuilt in place (same deck plans)
 - **Ballroom (opening):**
   - fluted cream columns with gilded bases and capitals

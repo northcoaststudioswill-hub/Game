@@ -201,7 +201,7 @@
     heroic: { head: 0.76, neck: 0.036, shoulder: 1.15, limb: 0.85, eye: 0.88, waist: 0.84 },
     storybook: { head: 1.22, neck: -0.008, shoulder: 0.92, limb: 1.14, eye: 1.32, waist: 1.06 }
   };
-  var STYLE = STYLES.current, STYLE_NAME = 'current';
+  var STYLE = STYLES.painted, STYLE_NAME = 'painted';
   function setStyle(n) { if (STYLES[n]) { STYLE = STYLES[n]; STYLE_NAME = n; } }
   var BUILDS = {
     average: { chest: 1, waist: 1, hip: 1, limb: 1, sh: 1, stoop: 0 },
