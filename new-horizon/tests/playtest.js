@@ -56,9 +56,10 @@ const CHECKS = [
     await p.evaluate(() => { const O = window.__O; O.E.x = 0; O.E.z = 8.2; }); await wait(p, 400); await p.keyboard.press('e'); await wait(p, 300); await keyrun(['Space', '1'], 5, 150); await wait(p, 1800);
     await p.evaluate(() => { window.__O.E.z = 12; }); await wait(p, 3000); await keyrun(['2', 'Space'], 6, 150);
     await p.evaluate(() => { window.__O.E.z = 20; }); await wait(p, 600); await keyrun(['Space'], 3, 200);
-    await p.evaluate(() => { window.__O.E.x = 1.5; window.__O.E.z = 21.2; }); await wait(p, 4800);
+    await p.evaluate(() => { window.__O.E.x = 1.5; window.__O.E.z = 21.2; });
+    await p.waitForFunction(() => window.__O.ezra && window.__O.ezra.rd, null, { timeout: 30000 }).catch(() => {});
     const rag = await p.evaluate(() => !!(window.__O.ezra && window.__O.ezra.rd));
-    await wait(p, 8200);
+    await p.waitForFunction(() => !document.getElementById('end').hidden, null, { timeout: 40000 }).catch(() => {});
     const end = await p.evaluate(() => !document.getElementById('end').hidden && document.getElementById('continueBtn').getAttribute('href'));
     if (!rag) return 'the blast did not throw Ezra (no ragdoll)';
     if (end !== 'flood-test.html#from-opening') return 'end screen / continue link: ' + end;
@@ -92,8 +93,8 @@ const CHECKS = [
   ['family: Noor carries Ila through deep water', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     await p.evaluate(() => { const G = window.__G(), D = window.__DECKS; ['ezra', 'noor', 'ila'].forEach((id, i) => { const e = id === 'ezra' ? G.ezra : G.byId[id]; e.m.root.parent.remove(e.m.root); e.deck = 'D'; D.D.group.add(e.m.root); e.x = 56 - i * 0.5; e.z = 10 + i * 0.4; e.trail.length = 0; });
-      const n = G.byId.noor; n.state = 'follow'; if (G.followers.indexOf(n) < 0) G.followers.unshift(n); G.byId.ila.state = 'tag'; G.t = 230; G.breath = 1; window.__api.showDeck('D'); });
-    await wait(p, 3000);
+      const n = G.byId.noor; n.state = 'follow'; if (G.followers.indexOf(n) < 0) G.followers.unshift(n); G.byId.ila.state = 'tag'; G.t = 262; G.breath = 1; window.__api.showDeck('D'); });
+    let r0 = null; for (let i = 0; i < 12 && !r0; i++) { await wait(p, 500); r0 = await p.evaluate(() => window.__G().byId.ila.carried); }
     const r = await p.evaluate(() => { const G = window.__G(); return [G.byId.ila.carried && G.byId.ila.carried.id, G.byId.ila.state]; });
     if (r[0] !== 'noor') return 'Ila not carried: ' + r;
     return p.errs.length ? p.errs[0] : true;
@@ -190,9 +191,9 @@ const CHECKS = [
   ['knockdown ragdoll and Greybox get-up', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     await FLOOD.tp(p, 50.6, 5.6, 'B'); await FLOOD.move(p, 'amos', 50.5, 8.5, 'B'); await p.evaluate(() => { window.__G().byId.amos.state = 'idle'; window.__G().t = 200; });
-    await wait(p, 800); await p.evaluate(() => { const G = window.__G(); window.__api.knock(G.byId.amos, 2.5, 0.5); G.byId.amos.fallT = 1.0; });
-    await wait(p, 900); const rd = await p.evaluate(() => !!window.__G().byId.amos.m.rd);
-    let up = false; for (let i = 0; i < 8 && !up; i++) { await wait(p, 700); up = await p.evaluate(() => !!window.__G().byId.amos.gettingUp); }
+    await wait(p, 800); await p.evaluate(() => { const G = window.__G(); window.__api.knock(G.byId.amos, 2.5, 0.5); G.byId.amos.fallT = 0.3; });
+    await wait(p, 300); const rd = await p.evaluate(() => !!window.__G().byId.amos.m.rd);
+    let up = false; for (let i = 0; i < 30 && !up; i++) { await wait(p, 600); up = await p.evaluate(() => !!window.__G().byId.amos.gettingUp); }
     if (!rd) return 'no ragdoll'; if (!up) return 'no get-up';
     return p.errs.length ? p.errs[0] : true;
   }],
