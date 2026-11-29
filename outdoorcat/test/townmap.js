@@ -1,0 +1,22 @@
+/* The town map on the pause screen.  usage: node test/townmap.js */
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const pg=await br.newPage({viewport:{width:960,height:540}});const errs=[];let fails=0;pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto('file://'+path.join(__dirname,'..','index.html'));await pg.waitForFunction(()=>window.__oc);
+ const ok=(c,m)=>{console.log((c?'  ok  ':'  FAIL ')+m);if(!c)fails++};const ev=(f,a)=>pg.evaluate(f,a);
+ await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};__oc.SV().stats.trips=3;
+  window.KB=__oc.KEYS;window.tap=(k,n)=>{KB[k]=true;__oc.step(1/60,1);KB[k]=false;__oc.step(1/60,n||1)};__oc.OCF.home();TODAY='quiet';__oc.OCF.go();RUN.spawnTT=99});
+ const a=await ev(()=>{tap('Enter');const st=state,items=pauseItems();uiSel=items.indexOf('map');tap('KeyZ');return{st,items:items.join(','),now:state}});
+ ok(a.st==='pause'&&a.items.startsWith('go,map')&&a.now==='map','pause: THE TOWN MAP is on the menu ('+a.items+'), and it opens');
+ await pg.waitForTimeout(300);await pg.screenshot({path:path.join(__dirname,'shots','townmap.png')});
+ const lg=await ev(()=>mapLegend().map(l=>l[0]).join(','));
+ ok(['you','home','nb','site','ww','school','bridge','river','gas','find','star'].every(k=>lg.includes(k)),'a legend for everything on it: '+lg);
+ const bp=await ev(()=>{const n0=mapBadgePlaces().length;SV.badges=Object.fromEntries(BADGES.map(b=>[b[0],1]));const n1=mapBadgePlaces().length;SV.badges={};return[n0,n1]});
+ ok(bp[0]>=5&&bp[1]===0,'stars on the places with a badge still to earn ('+bp[0]+'), none once they are all earned');
+ const z=await ev(()=>{tap('KeyZ');const z1=mapZ,c0=mapC[0];KB.KeyD=true;__oc.step(1/60,30);KB.KeyD=false;const moved=mapC[0]-c0;return{z1,moved:Math.round(moved)}});
+ await pg.waitForTimeout(300);await pg.screenshot({path:path.join(__dirname,'shots','townmap-zoom.png')});
+ ok(z.z1===1&&z.moved>200,'A zooms in on you; the stick looks around ('+z.moved+' units)');
+ const bk=await ev(()=>{tap('KeyX');return state});
+ ok(bk==='pause','B goes back to the pause screen');
+ console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
+ console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

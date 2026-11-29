@@ -394,6 +394,7 @@ src/waterworks.js Marcus Waterworks: the build, the lazy river, the valve, the p
 src/photo.js     the collar cam, what counts as a photo, the scrapbook, the phone's CAM and JUMP UP
 src/construction.js the build site: the lot, the crew, the skid steer, the watchman, the stages
 src/ach.js       the badges and the badge wall
+src/townmap.js   THE TOWN MAP on the pause screen
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -459,6 +460,7 @@ node test/photo.js    the collar cam from Bottie, the viewfinder, a snap and its
                       Scout's milestone, out of film, the scrapbook screen, the phone buttons and the JUMP UP glow
 node test/site.js     the build site (the lot, the fence and gate, the crew, the skid steer, the scaffolding, the
                       lunchbox with a witness, the night watchman and his dog, the stages) and the badge wall
+node test/townmap.js  THE TOWN MAP from the pause menu: the legend, the badge stars, zoom and looking around, back
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
@@ -499,6 +501,12 @@ all mission and decoration names; the title "Outdoor Cat".
   sneaky plucked bass line while you are on a raccoon job, the day tune in a new key down south past the highway,
   a bright two-voice tune at the POOL PARTY, and a little jingle after the school bell. It can be switched off in
   the pause menu or Settings.
+- THE TOWN MAP (on the pause screen): the whole town, full height, with a legend beside it. A zooms in four times on
+  where you are, with the places and the neighbors you have met named; the stick looks around; A again for the whole
+  town; B goes back. Marked: you and the other cats, home and Marcus's, every neighbor out today, the build site
+  (and how far along it is), Marcus Waterworks (and its stage), the school (pulsing while recess is on), the
+  underpass, Thornback's riverbank, the gas station, the raccoon crew's job, things to find, animals after you,
+  police and the van, the heat circle, and a star on every place with a badge still to earn there.
 - The corner map is a window on the streets around the cat; the whole town is on the pause screen. Floating words do
   not pile up, neighbors' names show only close by, and ability chips wrap to a second row.
 - The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line

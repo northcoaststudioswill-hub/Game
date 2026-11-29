@@ -11,7 +11,7 @@ shell = (root / 'src/shell.html').read_text(encoding='utf8')
 PATCH = {'engine.js': [
     ("RN.rib=[];gl.viewport(0,0,cv.width,cv.height);", "RN.rib=[];{const V=RN.view;if(V){gl.enable(gl.SCISSOR_TEST);gl.viewport(V[0],V[1],V[2],V[3]);gl.scissor(V[0],V[1],V[2],V[3])}else{gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cv.width,cv.height)}}"),
 ], 'input.js': [
-    ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys','album'])"),
+    ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys','album','map'])"),
     ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings'])"),
     ("if(e.target.closest&&e.target.closest('.tb'))return;", "if(e.target.closest&&e.target.closest('.tb,input'))return;"),
     ("sel:false,left:TS.x<-.5", "sel:!!(TS.btn.sel||L.sel),left:TS.x<-.5"),
