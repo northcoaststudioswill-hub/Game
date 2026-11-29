@@ -32,7 +32,7 @@ const SEGN={scoop:'an ice cream run',crashout:'a June crash-out',redpill:'the pi
 M.SEGN=SEGN;
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
- S.stat=S.stat||{gy:4,gn:6,scn:10,ent:3,nobig:2,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:10,foil:5,brick:6,other:9},up:5,down:5,eps:0};
+ S.stat=S.stat||{gy:4,gn:6,scn:10,ent:3,nobig:2,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:16,foil:4,brick:1,other:1},up:5,down:5,eps:0};
  S.arch=S.arch||[];S.archOld=S.archOld||{n:0,best:null};
  S.bank=S.bank||{coin:1000,won:0,lost:0,n:0,hit:0,big:null,hist:[],long:[],refills:0,rivals:null};
  if(!S.net){const g={};for(const k in GROUPS)g[k]=1/8;S.net={budget:120,viewers:120,rating:0,ret:60,cult:5,contro:10,approval:55,fatigue:0,tier:0,pop:{},groups:g,scores:{},feed:[],awards:[],order:{},low:0,home:TIERS[0][1],pairs:{},lastSegs:[],lastPrems:[],cancels:0,eps:0,hist:[]}}
@@ -156,7 +156,7 @@ M.book=function(S,E){need(S);const St=S.stat,out=[],seen=t=>E.ev.some(v=>v.t===t
  return out};
 M.bet=function(S,id,k,stake){need(S);const L=M.live,m=((L&&L.markets)||[]).concat(S.bank.long).find(x=>x.id===id);if(!m||m.st!=='open'||m.bet)return'closed';stake=Math.floor(stake);if(!(stake>=1)||S.bank.coin<stake)return'broke';
  const o=m.opts.find(x=>x.k===k);if(!o)return'closed';S.bank.coin-=stake;m.bet={k,stake,odds:o.odds,t:o.t};ping('bet',m);return'ok'};
-M.refill=function(S){need(S);S.bank.coin=Math.max(S.bank.coin,1000);S.bank.refills++;ping('bank')};
+M.refill=function(S){need(S);S.bank.sfree=(S.bank.sfree||0)+Math.max(0,1000-S.bank.coin);S.bank.coin=Math.max(S.bank.coin,1000);S.bank.refills++;ping('bank')};
 M.markets=S=>{need(S);const L=M.live;return((L&&L.markets)||[]).concat(S.bank.long)};
 M.board=function(S){need(S);const B=S.bank,rows=Object.entries(B.rivals||{}).map(e=>({u:e[0],coin:e[1]}));rows.push({u:'YOU (the couch)',coin:B.coin,me:1});return rows.sort((a,b)=>b.coin-a.coin)};
 
@@ -257,7 +257,7 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   if(L)for(const m of L.markets)if(m.st==='open'&&m.bet)settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
  const x=L.x;
  switch(e.t){
-  case'start':x.t0={};for(const c of CNT)x.t0[c[0]]=S.town[c[0]]||0;if(M.opt.bets){startMarkets(S,E,L);if(!S.bank.rivals){S.bank.rivals={};for(const f of FANS)S.bank.rivals[f.u]=1000}}break;
+  case'start':if(E.epIn===1||!S.bank.season){const B=S.bank;B.season={n:E.season,coin0:B.coin,r0:Object.assign({},B.rivals||{})};B.sfree=0}x.t0={};for(const c of CNT)x.t0[c[0]]=S.town[c[0]]||0;if(M.opt.bets){startMarkets(S,E,L);if(!S.bank.rivals){S.bank.rivals={};for(const f of FANS)S.bank.rivals[f.u]=1000}}break;
   case'title':x.title=e.title;x.prem=e.prem;x.gen=e.gen;if(e.lead&&e.foil)x.lf=e.lead<e.foil?e.lead+'|'+e.foil:e.foil+'|'+e.lead;break;
   case'rel':x.rs[e.k]=(x.rs[e.k]||0)+e.d;if(e.d<0&&x.scn)x.scn.neg=1;break;
   case'scene':closeScene(S,E,x);break;
@@ -329,7 +329,7 @@ function endEpisode(S,E,L,e){const x=L.x,St=S.stat,B=S.bank;closeScene(S,E,x);
   if(B.long.filter(m=>m.st==='open').length<3)newLong(S);
   const r=mrng(S,6006);for(const u in B.rivals){B.rivals[u]=Math.round(B.rivals[u]+(r.next()-.47)*520);if(B.rivals[u]<50)B.rivals[u]=500}}
  fadeMem(S);addMem(S,{np:'the whole "'+e.title+'" business',w:.75,who:[E.roles.lead]});
- const fin=M.opt.net&&S.net.aired&&S.net.aired.finale;if(fin){x.notes.unshift('The network ordered a season finale.');addMem(S,{np:'the season finale, "'+e.title+'"',canon:1})}
+ const fin=E.finale;if(fin){x.notes.unshift('The network ordered a season finale.');addMem(S,{np:'the season finale, "'+e.title+'"',canon:1})}
  if(M.opt.net)x.posts=audience(S,E,L,e);
  /* the archive */
  const logs=S.log.filter(l=>l.ep===S.ep).map(l=>l.t),cast=Object.keys(x.lines).sort((a,b)=>x.lines[b]-x.lines[a]).slice(0,4).map(nm),r2=mrng(S,4004),N=S.net;
@@ -340,7 +340,34 @@ function endEpisode(S,E,L,e){const x=L.x,St=S.stat,B=S.bank;closeScene(S,E,x);
   if(x.evs.some(v=>v.k==='redpill'&&v.saved))tg.push('Zeke got Brick back');if(has('gary'))tg.push('Gary said a sentence');{const k=S.ep>=8&&x.segs.find(k=>S.segs[k]===1&&SEGN[k]);if(k)tg.push('First time: '+SEGN[k])}
   if(x.couch>=6)tg.push('The couch went wild');if(x.bnet>=400)tg.push('Big night for predictions');if(x.callbacks>=2)tg.push('Deep cuts');a.tags=tg.slice(0,5)}
  a.star=!!(e.share>=(S.best||0)||(a.aud&&a.aud.rating>=8)||x.evs.some(v=>v.k==='idea'&&v.win)||x.evs.some(v=>v.k==='sav'&&S.town.sav===1)||fin||x.cancelled||a.tags.some(t=>/sold|got Brick back|Gary said/.test(t)));
+ a.couch=x.couch;a.season=E.season;
  S.arch.push(a);while(S.arch.length>40){const o=S.arch.shift();S.archOld.n++;if(!S.archOld.best||o.share>S.archOld.best.share)S.archOld.best={ep:o.ep,title:o.title,share:o.share}}
- L.last=a}
-M.report=function(S){const L=M.live;return L&&L.last?{arch:L.last,bets:M.opt.bets,net:M.opt.net}:null};
+ L.last=a;L.season=null;
+ if(E.epIn===LE.SEASON_LEN)L.season=seasonWrap(S,E.season)}
+/* ---------------- seasons ---------------- */
+function seasonWrap(S,n){const eps=S.arch.filter(a=>a.season===n),B=S.bank,N=S.net,cnt=f=>{const c={};for(const a of eps){const k=f(a);if(k)c[k]=(c[k]||0)+1}return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]};
+ const best=eps.slice().sort((a,b)=>b.share-a.share)[0],mvp=cnt(a=>a.cast[0]),quoted=cnt(a=>a.quote&&a.quote.who),wild=eps.slice().sort((a,b)=>(b.couch||0)-(a.couch||0))[0],aw=[];
+ if(best)aw.push(['EPISODE OF THE SEASON','"'+best.title+'" (episode '+best.ep+', share '+best.share.toFixed(1)+')']);if(mvp)aw.push(['MOST LINES, MOST WEEKS',mvp[0]+' ('+mvp[1]+' episodes)']);if(quoted)aw.push(['BIGGEST LAUGHS',quoted[0]+' ('+quoted[1]+' episodes)']);
+ if(best&&best.quote)aw.push(['LINE OF THE SEASON',best.quote.who+': "'+best.quote.text+'"']);if(wild&&wild.couch)aw.push(['THE COUCH WENT HARDEST ON','"'+wild.title+'" ('+wild.couch+' interruptions)']);
+ const T=S.town,g=T.goals||{w:0,l:0};aw.push(['GOALS ACTUALLY ACHIEVED',g.w+' of '+(g.w+g.l)+', all time']);
+ const w={n,eps:eps.length,awards:aw,best:best?{ep:best.ep,title:best.title}:null};
+ if(M.opt.bets&&B.season&&B.season.n===n){const mine=B.coin-B.season.coin0-(B.sfree||0),rows=Object.keys(B.rivals||{}).map(u=>({u,net:(B.rivals[u]||0)-(B.season.r0[u]||1000)}));rows.push({u:'YOU (the couch)',net:mine,me:1});rows.sort((a,b)=>b.net-a.net);
+  w.bets={net:mine,rank:rows.findIndex(r=>r.me)+1,of:rows.length,champ:rows[0].u};B.seasonHist=(B.seasonHist||[]).concat([{n,net:mine,rank:w.bets.rank,of:rows.length}]).slice(-20);if(w.bets.rank===1)aw.push(['PREDICTION CHAMPION','You, the couch, up '+mine+' coins'])}
+ if(M.opt.net){const rt=eps.filter(a=>a.aud).map(a=>a.aud.rating);if(rt.length){w.net={avg:rt.reduce((a,b)=>a+b,0)/rt.length,viewers:N.viewers,home:N.home};N.budget+=60;N.awards.push({ep:S.ep,t:'Season '+n+' wrapped, averaging '+w.net.avg.toFixed(1)});N.seasons=(N.seasons||[]).concat([{n,avg:w.net.avg,viewers:N.viewers}]).slice(-20)}}
+ S.seasons=(S.seasons||[]).concat([w]).slice(-20);addMem(S,{np:'the end of season '+n,canon:1});return w}
+/* ongoing storylines, for the town page: [what, where it stands, how far along 0..1] */
+M.storylines=function(S){const T=S.town||{},out=[],nmc=id=>(LE.CAST[id]||{}).name||id;
+ if(T.biz&&T.biz.stage<=4)out.push(["Brick's business: "+T.biz.name,['about to be pitched','funded, not open yet','open','in trouble, or growing','about to end'][T.biz.stage]+', $'+Math.round(T.biz.cash).toLocaleString()+' on hand',T.biz.stage/4]);
+ if(T.junepct!==undefined)out.push(["Zeke bringing June round to the Mayor's side",T.junepct+'% converted. He keeps the number on his phone.',T.junepct/49]);
+ if(T.patch)out.push(["Zeke's game",'Patch 0.'+T.patch+'. Ninety percent done, as ever.',.9]);
+ if(T.tape)out.push(["Sav's seven-track tape",T.tape+' of 7 tracks',T.tape/7]);
+ if(T.wed)out.push(['Picking a wedding date',T.wed+' attempts. No date.',Math.min(.95,T.wed/12)]);
+ if(T.hearings)out.push(["The Mayor's hearing",'Postponed '+T.hearings+(T.hearings===1?' time':' times')+'. Approval '+T.approval+'%.',T.approval/100]);
+ if(T.pills)out.push(['Getting Brick off the pill',(T.pillsaved||0)+' of '+T.pills+(T.pills===1?' rescue':' rescues')+' worked',(T.pillsaved||0)/T.pills]);
+ if(T.brick)out.push(["Brick's ideas",(T.brick.w||0)+' worked, '+(T.brick.l||0)+' did not',(T.brick.w||0)/Math.max(1,(T.brick.w||0)+(T.brick.l||0))]);
+ if(T.spawns)out.push(["Cache's spawns",T.spawns+' made so far',Math.min(1,T.spawns/40)]);
+ if(T.crashes)out.push(["June's patience",'Purse put down '+T.crashes+(T.crashes===1?' time':' times'),Math.min(1,T.crashes/10)]);
+ const SL=LE.SEASON_LEN,ep=S.ep||0,inS=ep%SL;out.unshift(['Season '+(Math.floor(ep/SL)+1),inS===0&&ep?'Season '+ep/SL+' is wrapped. A premiere is next.':(SL-inS)+' episodes until the finale',inS/SL]);
+ return out};
+M.report=function(S){const L=M.live;return L&&L.last?{arch:L.last,bets:M.opt.bets,net:M.opt.net,season:L.season}:null};
 })();

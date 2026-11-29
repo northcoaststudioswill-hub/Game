@@ -71,6 +71,25 @@ The engine honors a commissioned segment through `DIR.seg`; the segment simulato
 
 Fans now post about ice cream runs and June's crash-outs.
 
+## Added in pass 37: episodes always end, and seasons
+
+**Every episode has a runtime budget.** The engine estimates how long each cue plays (`LE.cueSecs`, the same sums the player uses) and keeps a running total in `E.secs`. Menu setting **Episode length**: Short (about 11 minutes), Standard (about 14, the default), Long (17 or more). `LE.LENGTHS` holds the budgets; a finale gets 30% more.
+
+- Past 52% of the budget no more crew segments start (at least one always runs). Past 62% the light is skipped before act two; past 68% and 72% the bridge drops its cutaway and confessional. Past 80% the episode is "wrapping up": the walk-in, phone call and interjection hooks stop firing.
+- Act three, the tag, the goal result, the news and the credits always run. The ending is never cut.
+- Measured over 480 episodes at Standard: median 14.3 minutes, 99th percentile 18, longest 19.
+- **In the browser**, every cue has a watchdog (25 seconds, 40 for the booth and the news, paused time not counted) so a voice that never finishes cannot hang the show. A wall clock counts playing time, and if an episode runs 45% past its budget the engine is told to wrap up (`E.hurry()`).
+- The endless channel is unaffected; it is meant to keep going.
+
+**Seasons.** Twelve episodes each (`LE.SEASON_LEN`). Episode 12 is automatically a season finale (four or more segments, a finale card and booth open, a "Season Finale:" title, a canon memory). Episode 1 of the next season is a premiere with its own card and booth open. Cards, the script pane, the credits and the Continue button show season and episode.
+
+- At the end of a season the credits show **the Mistakeys**: episode of the season, most lines most weeks, biggest laughs, line of the season, where the couch went hardest, goals achieved. With predictions on, your profit for the season and your rank against the ten simulated fans for that season (their standings are snapshotted at the premiere). With the network on, the season's average rating, plus $60 of budget.
+- Past seasons are listed at the top of the episode guide. `S.seasons` keeps the last 20.
+
+**Storylines.** The town page now has a STORYLINES section with a progress bar for each running arc: the season itself, Brick's business, June's conversion, Zeke's game, Sav's tape, the wedding date, the Mayor's hearing, the pill, Brick's ideas, Cache's spawns, June's patience. `LE.Meta.storylines(S)`, no DOM.
+
+**Calibration.** The "who gets the most lines" market now starts from the real split (the lead tops an episode about 80% of the time). `test/meta.mjs` prints mid-range calibration per market type.
+
 ## Interface
 
 - **Remote** button under the stage opens a drawer beside the show (a bottom sheet on a phone). It never pauses anything. Tabs appear only for systems that are on.

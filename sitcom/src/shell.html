@@ -91,6 +91,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .epi p{margin:.5em 0 0!important}.epi ul{margin:.5em 0 0;padding-left:1.2em}.epi blockquote{margin:.6em 0 0;padding:.4em .7em;border-left:3px solid var(--gold);font-family:var(--mono)}.epi .post{margin-top:6px}.star{color:var(--gold)}.epi small{color:var(--dim)}
 .ways{margin:0;display:grid;gap:4px}.ways dt{font-weight:700;color:var(--gold);margin-top:6px}.ways dd{margin:0;color:var(--dim)}
 #tick{position:absolute;z-index:4;left:10px;top:10px;max-width:54%;text-align:left;font-size:.8rem;padding:.4em .7em;background:rgba(20,14,30,.9);border-color:var(--gold);color:var(--ink);border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crSeason{border:2px solid var(--gold);border-radius:12px;padding:12px 14px;max-width:60ch;display:grid;gap:6px}#crSeason h3{margin:0;font-family:var(--disp);color:var(--gold);letter-spacing:.04em}#crSeason dl{margin:0;display:grid;gap:4px}#crSeason dt{font-size:.75rem;color:var(--dim);letter-spacing:.06em}#crSeason dd{margin:0 0 4px}.stl{display:grid;gap:8px}.stl div{display:grid;gap:2px}.stl b{font-weight:700}.stl small{color:var(--dim)}.stl .bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.stl .bar i{display:block;height:100%;background:var(--teal)}
 #crMeta{display:grid;gap:8px;max-width:60ch}#crMeta p{margin:0}
 /* clean view: nothing but the screen */
 body.clean #script,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean #tick{display:none!important}body.clean #show{grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-width:min(1500px,calc((100vh - 70px)*16/9))}body.clean #bar{justify-content:flex-end;opacity:.45}body.clean #bar:hover,body.clean #bar:focus-within{opacity:1}
@@ -108,6 +109,7 @@ body.clean #script,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean 
  </div>
  <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
   <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label>
+  <label>Episode length<div class="seg"><button data-len="short" id="lShort">Short (about 11 min)</button><button data-len="std" id="lStd">Standard (about 14)</button><button data-len="long" id="lLong">Long (17 or more)</button></div></label>
   <label>Narrator<div class="seg"><button data-narr="on" id="nOn">Reads the action</button><button data-narr="off" id="nOff">Text only</button></div></label></div>
  <div class="set"><label>Ways to play <small>All optional, and you can change them mid-season. With everything off it is simply the show.</small><span id="waysTog"></span></label>
   <div class="row"><button id="btnGuide" hidden>Episode guide</button><button id="btnNet" hidden>The network</button></div></div>
@@ -138,6 +140,7 @@ body.clean #script,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean 
  <dl id="crStats"></dl>
  <div><div class="kicker">WHAT THE COUCH WROTE</div><ol id="crChoices"></ol></div>
  <p id="crTease"></p>
+ <div id="crSeason" hidden></div>
  <div id="crMeta" hidden></div>
  <div class="row"><button class="big" id="btnNext">Next episode</button><button class="big alt" id="btnCopy">Copy the script</button><button class="big alt" id="btnMenu">Menu</button></div>
  <textarea id="copyBox" hidden readonly></textarea>

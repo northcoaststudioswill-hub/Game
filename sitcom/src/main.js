@@ -4,8 +4,8 @@
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr}))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len||'std'}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len}))}catch(e){}}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
@@ -110,15 +110,22 @@ function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hi
   (function tick(){if(done||my!==D.gen)return;if(!D.paused){left-=.25;$('chTime').style.width=Math.max(0,left/25*100)+'%';if(left<=5&&Math.abs(left%1)<.01)Au.tick()}if(left<=0)return fin(null);setTimeout(tick,250)})()})}
 
 /* ---------- running an episode ---------- */
-async function runEpisode(opt){const my=++D.gen;D.running=true;D.E=LE.startEpisode(D.S,opt);$('script').innerHTML='';show('show');page('note',LE.TITLE+(opt&&opt.endless?' - THE ENDLESS CHANNEL':' - EPISODE '+D.S.ep));
- let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;const r=await perform(c);if(c.t==='choice')ans=r;if(my!==D.gen)return}
+async function runEpisode(opt){const my=++D.gen;D.running=true;opt=Object.assign({len:D.len||'std'},opt||{});D.E=LE.startEpisode(D.S,opt);D.act=0;$('script').innerHTML='';show('show');page('note',LE.TITLE+(opt.endless?' - THE ENDLESS CHANNEL':' - SEASON '+D.E.season+', EPISODE '+D.E.epIn));
+ let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;const r=await guard(c);if(c.t==='choice')ans=r;if(my!==D.gen)return;
+  /* the wall clock: if a long night has run well past the episode's budget, the town is told to wrap it up */
+  if(!opt.endless&&!D.E.forceWrap&&D.act*D.speed>D.E.budget*1.45)D.E.hurry()}
  D.running=false;save()}
+/* a watchdog on every cue: nothing gets to hang the show. Paused time does not count. */
+function guard(c){const p=perform(c);if(c.t==='choice'||c.t==='credits')return p;const lim=c.t==='booth'||c.t==='news'?40:25;let done=false,t=0;p.then(()=>{done=true},()=>{done=true});
+ return new Promise(res=>{p.then(res,()=>res());(function tick(){if(done)return;if(!D.paused)t+=.5;if(t>lim){done=true;try{if(D.skip)D.skip();Au.hush()}catch(e){}return res()}setTimeout(tick,500)})()})}
+setInterval(()=>{if(D.running&&!D.paused)D.act=(D.act||0)+1},1000);
 function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
  $('crStats').innerHTML=[['SWEAR JAR','$'+c.fines.toLocaleString()],['LAUGHS / BOOS',c.laughs+' / '+c.boos],['LINES',c.lines],['SEASON BEST',c.best.toFixed(1)]].concat(c.awards).map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('');
- $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;if(LE.MetaUI)LE.MetaUI.credits(c);show('credits');Au.phrase('credits')}
+ $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;$('crEp').textContent='SEASON '+(c.season||1)+' · EPISODE '+(c.epIn||c.ep)+(c.finale?' · FINALE':'');
+ {const w=c.meta&&c.meta.season,el=$('crSeason');if(w){el.innerHTML='<h3>END OF SEASON '+w.n+'</h3><p class="dimp">The Mistakeys, as voted by nobody.</p><dl>'+w.awards.map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('')+'</dl>'+(w.bets?'<p>Predictions this season: '+(w.bets.net>=0?'+':'')+w.bets.net+' coins, '+w.bets.rank+' of '+w.bets.of+'.</p>':'')+(w.net?'<p>The network: averaged '+w.net.avg.toFixed(1)+', '+w.net.viewers+'k watching, on '+esc(w.net.home)+'.</p>':'')+'<p class="dimp">Season '+(w.n+1)+' starts next episode. Same town.</p>';el.hidden=false}else el.hidden=true}if(LE.MetaUI)LE.MetaUI.credits(c);show('credits');Au.phrase('credits')}
 function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu'){menu();if(LE.MetaUI){LE.MetaUI.menu();document.body.classList.remove('clean')}}}
-function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
- $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
+function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0){const SL=LE.SEASON_LEN,n=D.S.ep;$('btnContinue').textContent='Continue: season '+(Math.floor(n/SL)+1)+', episode '+(n%SL+1)+(n%SL+1===SL?' (the finale)':n%SL===0?' (premiere)':'')}
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
 function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
 function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
 function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{approval:50,jar:0},rel=Object.entries(S.rel||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]),row=e=>'<li>'+esc(e[0].split('|').map(nm).join(' and '))+' <b>'+(e[1]>0?'+':'')+e[1]+'</b></li>';
@@ -128,6 +135,7 @@ function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{app
   +(fl.length?'<div><div class="kicker">STATE OF THE TOWN</div><ul>'+fl.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>':'')
   +(rel.length?'<div><div class="kicker">WHO LIKES WHO</div><ul>'+rel.slice(0,4).map(row).join('')+(rel.length>4?rel.slice(-3).map(row).join(''):'')+'</ul></div>':'')
   +(gags?'<div><div class="kicker">RUNNING GAGS, TIMES SEEN</div><ul>'+gags+'</ul></div>':'')
+  +(LE.Meta?'<div><div class="kicker">STORYLINES</div><div class="stl">'+LE.Meta.storylines(S).map(r=>'<div><b>'+esc(r[0])+'</b><small>'+esc(r[1])+'</small><span class="bar"><i style="width:'+Math.round(Math.max(.02,Math.min(1,r[2]||0))*100)+'%"></i></span></div>').join('')+'</div></div>':'')
   +((S.facts||[]).length?'<div><div class="kicker">RUMORS GOING ROUND</div><ul>'+S.facts.slice(-10).reverse().map(f=>'<li>'+esc(nm(f.who)+' '+f.d)+'.</li>').join('')+'</ul></div>':'')
   +'<div><div class="kicker">WHAT HAS HAPPENED</div><ol>'+(S.log||[]).map(l=>'<li>Episode '+l.ep+': '+esc(l.t)+'</li>').join('')+'</ol></div>';show('townPage')}
 function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{Au.init();Au.hush();const l=c.hi[0];if(Au.voice==='speech'&&!Au.broken)Au.say(l,c,id).then(ok=>{if(!ok)Au.toon(l,c,id,3)});else Au.toon(l,c,id,3);$('castSay').textContent=c.name+': '+l};d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
@@ -138,9 +146,10 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
  $('btnNew').onclick=()=>go(true);$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
  {const z=LE.Improv.size();$('sizeNote').textContent='Right now the town can say about '+z.lines.toLocaleString()+' different generated lines across '+z.topics+' topics, and build '+z.plots.toLocaleString()+' different plots before one repeats.'}$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
+ document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{D.len=b.dataset.len;seg('len',D.len);save()});
  document.querySelectorAll('[data-narr]').forEach(b=>b.onclick=()=>{Au.init();D.narr=b.dataset.narr==='on';seg('narr',D.narr?'on':'off');if(D.narr){Au.hush();const l='Meanwhile, in Mistake Bay, nobody had learned anything.';if(Au.voice==='speech'&&!Au.broken)Au.say(l,NARR,'narr').then(ok=>{if(!ok)Au.toon(l,NARR,'narr',3)});else if(Au.voice!=='off')Au.toon(l,NARR,'narr',3)}save()});
  document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
- document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
+ document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
  $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};
  $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
  document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
