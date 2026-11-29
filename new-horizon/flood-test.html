@@ -32,6 +32,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 .bar i { display: block; height: 100%; width: 100%; background: var(--water); }
 #party { font-size: .8rem; display: grid; gap: 2px; min-width: 160px; }
 #party .h { font-family: var(--mono); font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+#pleas { font-size: .8rem; display: grid; gap: 2px; min-width: 160px; border-color: var(--danger); }
+#pleas .h { font-family: var(--mono); font-size: .68rem; color: var(--danger); text-transform: uppercase; letter-spacing: .06em; }
 #party .f { color: var(--family); } #party .g { color: var(--gold); }
 .prompt { left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; display: grid; gap: 6px; justify-items: center; max-width: 92vw; }
 #who { font-family: var(--display); font-size: 1rem; letter-spacing: .05em; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
@@ -97,6 +99,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <div class="card"><canvas id="mini" width="520" height="128" aria-label="Deck map"></canvas></div>
   <div class="card meter" id="breathBox"><span>Breath</span><div class="bar"><i id="breath"></i></div></div>
   <div class="card" id="party"></div>
+  <div class="card" id="pleas" hidden></div>
 </div>
 <div class="hud" id="toast" style="opacity:0"></div>
 <div class="hud" id="thought" style="opacity:0"></div>
@@ -929,7 +932,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= TIMELINE (same numbers as the deck plans) =================
   var T_START = 180, BREAK = 390, VIS = 0.5;
   var DIFF = { breathSecs: 10, drownSecs: 3, wadeSlow: 0.5 };
-  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function fmt(s) { s = Math.max(0, Math.floor(T_START + (s - T_START) / (RUN.pace || 1))); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function listDeg(t) { return t < BREAK ? 18 * Math.pow(t / BREAK, 1.3) : 18 + (t - BREAK) / 90 * 10; }
   function trimDeg(t) { return t < BREAK ? 6 * (t / BREAK) : 6 + (t - BREAK) / 90 * 30; }
 
@@ -1107,6 +1110,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     RUN.start = starts[Math.floor(Math.random() * starts.length)];
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
+    RUN.minutes = 8 + Math.random() * 6; RUN.pace = (470 - T_START) / (RUN.minutes * 60);
     RUN.ev = {
       fire: Math.random() < 0.5 ? 150 + Math.random() * 90 : null,
       collapse: Math.random() < 0.4 ? 240 + Math.random() * 90 : null,
@@ -1295,6 +1299,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.z = 0; m.armR.rotation.z = 0;
     if (swimming) { m.armL.rotation.x = -2.7 + Math.sin(t * 6) * 0.6; m.armR.rotation.x = -2.7 - Math.sin(t * 6) * 0.6; m.legL.rotation.x = 0.4 + Math.sin(t * 8) * 0.3; m.legR.rotation.x = 0.4 - Math.sin(t * 8) * 0.3; }
     else if (e.state === 'panic') { m.armL.rotation.x = -2.3 + Math.sin(t * 11 + e.phase) * 0.5; m.armR.rotation.x = -2.0 + Math.cos(t * 9 + e.phase) * 0.5; }
+    else if (e.state === 'pinned') { m.armL.rotation.x = -1.2 - Math.sin(t * 5 + e.phase) * 0.35; m.armR.rotation.x = -1.4 - Math.cos(t * 6 + e.phase) * 0.35; m.legL.rotation.x = -1.2; m.legR.rotation.x = -0.6; }
     else if (e.state === 'trapped') { m.armR.rotation.x = -1.5 - Math.abs(Math.sin(t * 7)) * 0.7; m.armL.rotation.x = -0.3; }
     else if ((e.state === 'follow' || e.state === 'tag') && e.child) { m.armR.rotation.x = -1.0; m.armL.rotation.x = -a * 0.8; }
     else { m.armL.rotation.x = -a * gt.arm; m.armR.rotation.x = a * gt.arm; m.armL.rotation.z = -0.08; m.armR.rotation.z = 0.08; }
@@ -1346,7 +1351,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     rollRun(); makeStairs(); buildStairMarkers(); makeBoats();
     if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
     clearBubbles();
-    G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, led: {}, pointedAt: {}, letGo: 0, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
+    G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, led: {}, pointedAt: {}, letGo: 0, lifted: {}, pleaLog: [], beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
     var st = RUN.start;
     G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk' }, 1.04) };
     G.ezra.trail = G.trail; attach(G.ezra);
@@ -1484,6 +1489,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (k === 'e') {
       if (!p) return;
       if (p.state === 'trapped') { say(p.name, 'The door won\'t open! Please!'); return; }
+      if (p.state === 'pinned') return;
       if (p.state === 'panic') { say(p.name, 'Get off me! We\'re all going to drown!'); return; }
       if (p.id === 'ila' && G.byId.noor.state === 'follow' && p.state !== 'follow') { if (p.state === 'wander') bark(p, 'Papa!', false); p.state = 'follow'; if (G.followers.indexOf(p) < 0) G.followers.push(p); say('Ila', 'Holds your hand with both of hers.'); updateParty(); return; }
       if (p.family) { joinFamily(); return; }
@@ -1501,7 +1507,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     if (k === 'q' && p) {
       if (p.id === 'ila' && (p.state === 'follow' || p.state === 'tag')) { if (G.followers.indexOf(p) >= 0) G.followers.splice(G.followers.indexOf(p), 1); p.state = 'wander'; p.wT = 0; G.letGo++; say('Ezra', 'You let go of her hand. She doesn\'t stay put.'); updateParty(); return; }
-      if (p.state === 'panic' || p.state === 'trapped' || p.family) return;
+      if (p.state === 'panic' || p.state === 'trapped' || p.state === 'pinned' || p.family) return;
       var L2 = leaderOf(p);
       if (L2) { say(p.name, 'I\'m staying with ' + L2.name.split(' ')[0] + '.'); return; }
       if (p.child) { say(p.name, 'Shakes her head. Too scared to go alone.'); return; }
@@ -1701,6 +1707,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         G.jam.open = true; if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); DECKS.C.blocked.fill(0); G.extra.C = G.extra.C.filter(function (b) { return !b.jam; }); G.holdT = 0;
         var aya = G.byId.aya; if (aya.state === 'trapped') { aya.state = 'idle'; G.freed.aya = 1; say('Aya Morrow', 'You came back for me? Don\'t leave me.'); }
       }
+    } else if (keys.e && focus && focus.state === 'pinned' && dist(focus, E) < 1.5) {
+      var strong2 = G.followers.some(function (f) { return has(f, 'strong') && dist(f, E) < 3; });
+      G.holdT += dt / (strong2 ? 0.9 : 2.2); holding = true; $('holdLabel').textContent = strong2 ? 'Lifting the beam together' : 'Lifting the beam';
+      if (G.holdT >= 1) { G.holdT = 0; freePinned(focus); }
     } else if (keys.f && focus && focus.state === 'panic') {
       G.calmT += dt / 1.3; holding = true; $('holdLabel').textContent = 'Calming ' + focus.name.split(' ')[0];
       if (G.calmT >= 1) { focus.state = 'idle'; focus.traits = focus.traits.filter(function (x) { return x !== 'panic'; }).concat(['calm']); G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. Tell me where to go.'); }
@@ -1713,6 +1723,59 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }); });
     if (!G.seenFam && dist(G.byId.noor, E) < 9) G.seenFam = true;
     G.carry.forEach(function (it) { var o = G.byId[it.owner]; if (o && alive(o) && dist(o, E) < 2.2 && !G.itemsSaved[it.id + 'seen']) { G.itemsSaved[it.id + 'seen'] = 1; say(o.name, it.thanks); } });
+  }
+  // ================= CALLS FOR HELP: constant pressure =================
+  // Every few seconds someone near Ezra needs him. He can't answer them all.
+  var PLEA = {
+    pinned: ['My leg! It\'s under the beam!', 'Please! I can\'t move! Help me lift it!', 'Don\'t walk past me. Please don\'t walk past me.'],
+    hurt: ['I can\'t walk on it. Please, take me with you.', 'My ankle\'s broken. Somebody. Anybody.', 'I can\'t get up the stairs alone.']
+  };
+  function pleaMarks(e, on) {
+    if (on) {
+      var ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({ color: 0xE0483A, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; e.m.root.add(ring); e.pleaRing = ring;
+      if (e.plea.kind === 'pinned') { var beam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.2), new THREE.MeshStandardMaterial({ color: 0x5A4632, roughness: 0.9 })); beam.position.set(0.2, 0.16, 0.25); beam.rotation.y = 0.5; beam.rotation.z = 0.12; e.m.root.add(beam); e.pleaBeam = beam; }
+    } else { if (e.pleaRing) e.m.root.remove(e.pleaRing); if (e.pleaBeam) e.m.root.remove(e.pleaBeam); e.pleaRing = e.pleaBeam = null; }
+  }
+  function endPlea(e, outcome) {
+    if (!e.plea) return; G.pleaLog.push({ id: e.id, kind: e.plea.kind, outcome: outcome, heard: e.plea.heard }); pleaMarks(e, false); e.plea = null;
+  }
+  function freePinned(e) {
+    e.state = 'idle'; e.traits = e.traits.concat(['injured']); endPlea(e, 'saved'); G.lifted[e.id] = 1;
+    say(e.name, ['Oh God. Thank you. Thank you.', 'I thought you were going to keep walking.', 'I can stand. Barely. Go, I\'ll follow.'][Math.floor(Math.random() * 3)]);
+  }
+  function pleaTick(dt) {
+    var E = G.ezra;
+    G.pleaT = (G.pleaT == null ? 14 : G.pleaT) - dt;
+    var open = G.ents.filter(function (e) { return e.plea; });
+    open.forEach(function (e) {
+      var pl = e.plea; pl.t -= dt;
+      if (e.deck === E.deck && dist(e, E) < 16) pl.heard = true;
+      if (!alive(e)) { endPlea(e, 'lost'); return; }
+      if (pl.kind === 'hurt' && (e.state === 'follow' || e.state === 'tag')) { endPlea(e, 'saved'); return; }
+      if (pl.kind === 'hurt' && e.state === 'escaped') { endPlea(e, 'saved'); return; }
+      if (e.pleaRing) e.pleaRing.material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(G.t * 4));
+      pl.cd -= dt;
+      if (pl.cd <= 0 && e.deck === E.deck && dist(e, E) < 14 && !bubbles.some(function (b) { return b.e === e; })) { pl.cd = 3.5 + Math.random() * 2; bark(e, PLEA[pl.kind][Math.floor(Math.random() * PLEA[pl.kind].length)], true); e.talkT = 2; }
+      if (pl.t <= 0) {
+        if (pl.kind === 'pinned') { e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (pl.heard && e.deck === E.deck && dist(e, E) < 20) think(e.seen ? 'The water reached ' + e.name.split(' ')[0] + '. I watched it happen.' : 'I can\'t hear ' + e.name.split(' ')[0] + ' anymore.', true); }
+        endPlea(e, pl.kind === 'pinned' ? 'lost' : 'ignored');
+      }
+    });
+    if (G.pleaT > 0 || open.length >= 2) return;
+    G.pleaT = 9 + Math.random() * 7;
+    var cand = G.ents.filter(function (e) { var dd = dist(e, E); return alive(e) && !e.family && !e.plea && !e.pleaded && e.id !== 'rafael' && e.id !== 'amos' && e.deck === E.deck && dd > 4 && dd < 15 && !e.carried && !e.leader && (e.state === 'idle' || e.state === 'go' || e.state === 'panic') && G.followers.indexOf(e) < 0 && depthAt(e.deck, e.x, G.t) < 0.9; });
+    if (!cand.length) return;
+    var e = cand[Math.floor(Math.random() * cand.length)], kind = (has(e, 'child') || Math.random() < 0.4) ? 'hurt' : 'pinned';
+    e.pleaded = true; e.plea = { kind: kind, t: kind === 'pinned' ? 30 + Math.random() * 12 : 40, cd: 0, heard: true };
+    if (kind === 'pinned') { e.state = 'pinned'; e.vx = e.vz = 0; } else { e.state = 'idle'; if (!has(e, 'injured')) e.traits = e.traits.concat(['injured']); }
+    pleaMarks(e, true);
+    if (G.ents.filter(function (x) { return x.plea; }).length >= 2 || G.followers.length) think(['Two of them. I can\'t... which one?', 'Somebody\'s screaming for help. Of course they are.', 'I can\'t carry everybody. I can\'t.', 'If I go back for them, do we make it?'][Math.floor(Math.random() * 4)]);
+  }
+  function pleaHud() {
+    var open = G.ents.filter(function (e) { return e.plea; }), el = $('pleas');
+    el.hidden = !open.length; if (!open.length) return;
+    el.innerHTML = '<div class="h">Calling for help</div>' + open.map(function (e) { var far = e.deck !== G.ezra.deck ? deckShort(e.deck) : Math.round(dist(e, G.ezra)) + ' m'; return '<div>' + e.name.split(' ')[0] + ' · ' + (e.plea.kind === 'pinned' ? 'pinned' : 'hurt') + ' · ' + far + '</div>'; }).join('');
   }
   function blackout() {
     G.running = false; G.blackouts = (G.blackouts || 0) + 1;
@@ -1821,7 +1884,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       NH_PEOPLE.clothTick(m, sp, e.phase, dt, d);
       if (!isE && sp < 0.15 && !swimming && (e.state === 'idle' || e.state === 'tag' || e.state === 'trapped') && !(e.talkT > 0) && !(e.griefT > 0) && !e.carrying) NH_PEOPLE.habit(m, m.habitKind, t, dt);
       var ex = 'worried';
-      if (e.state === 'panic' || e.state === 'trapped' || swimming || d > 0.6) ex = 'fear';
+      if (e.state === 'panic' || e.state === 'trapped' || e.state === 'pinned' || e.plea || swimming || d > 0.6) ex = 'fear';
       else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';
       else if (e.state === 'idle' && d < 0.05 && !e.family) ex = 'calm';
       if (isE) ex = swimming || G.breath < 0.6 ? 'fear' : 'worried';
@@ -1908,6 +1971,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
+      else if (p.state === 'pinned') ks.push('<span class="k"><b>E</b>Hold to lift the beam</span>');
       else if (p.state === 'panic') ks.push('<span class="k"><b>F</b>Hold to calm</span>');
       else if (p.family) { if (p.state !== 'follow' && p.state !== 'tag') ks.push('<span class="k"><b>E</b>Bring them</span>'); }
       else if (p.state === 'follow') ks.push('<span class="k"><b>E</b>Send ahead</span>');
@@ -2093,6 +2157,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.freed.aya) note('aya', 'good', 'you forced her door');
     Object.keys(G.led).forEach(function (id) { var e = G.byId[id]; if (!e || e.family) return; if (withYou(e) && !e.noSeat) note(id, 'good', 'you got them out'); else if (e.noSeat) note(id, 'bad', 'your boat lowered without them'); else if (!(e.state === 'lost' && e.seen)) note(id, 'bad', 'you were leading them, then they lost you'); });
     Object.keys(G.pointedAt).forEach(function (id) { if (!G.led[id]) note(id, G.byId[id].state === 'escaped' ? 'good' : '', 'you pointed them up'); });
+    Object.keys(G.lifted).forEach(function (id) { note(id, 'good', 'you lifted the beam off them'); });
+    G.pleaLog.forEach(function (pl) { if (pl.outcome === 'ignored' && pl.heard) note(pl.id, 'bad', 'they begged you to take them and you didn\'t'); });
     G.carry.forEach(function (it) { note(it.owner, 'good', 'you saved ' + it.name.replace(/^[^ ]+ /, 'the ')); });
     if (memo.amos) { memo.amos.regard *= 2; memo.amos.oldFriend = true; }
     var mem = Object.keys(memo).filter(function (id) { var e = G.byId[id]; return !(e && e.state === 'lost' && e.seen); }).map(function (id) { var m = memo[id]; return '<li><span class="' + (m.regard >= 0 ? 'ok' : 'bad') + '">' + m.name + '</span>: ' + m.notes.join('; ') + '.</li>'; });
@@ -2100,7 +2166,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     try { localStorage.setItem('nh.islandMemory', JSON.stringify({ at: Date.now(), letGoOfIla: G.letGo, people: memo })); } catch (err) {}
     var seenHelp = (G.helpLog || []).filter(function (hp) { return G.byId[hp[0]].sawHelp; });
     if (seenHelp.length) h += '<h3>Kindness you saw</h3><ul>' + seenHelp.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + ' by the hand.</li>'; }).join('') + '</ul>';
-    h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
+    h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>The ship took about ' + Math.round(RUN.minutes + T_START / 60) + ' minutes to go down (' + Math.round(RUN.minutes) + ' minutes of play)</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
+    G.ents.forEach(function (e) { if (e.plea) endPlea(e, e.state === 'pinned' ? 'left' : 'ignored'); });
+    var heardLost = G.pleaLog.filter(function (pl) { return pl.outcome === 'lost' && pl.heard; });
+    h += '<p class="note" style="color:var(--muted)">Calls for help: ' + G.pleaLog.length + ' · you answered ' + G.pleaLog.filter(function (pl) { return pl.outcome === 'saved'; }).length + (heardLost.length ? ' · you heard ' + heardLost.length + ' go quiet' : '') + '.</p>';
     if (G.blackouts) h += '<p class="note" style="color:var(--muted)">Blackouts this run: ' + G.blackouts + '</p>';
     h += '<div class="row"><button class="btn" type="button" id="again">New run</button></div>';
     $('resultSheet').innerHTML = h; $('result').hidden = false;
@@ -2179,10 +2248,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var prev = performance.now();
   function frame(now) {
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-    if (G.running) { var steps = G.speed === 2 ? 2 : 1; for (var s = 0; s < steps && G.running; s++) { G.t += dt; update(dt); } audioTick(dt); }
+    if (G.running) { var steps = G.speed === 2 ? 2 : 1; for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } audioTick(dt); }
     syncMeshes(dt);
     if (G.running || !G.over) hud(dt);
-    if (G.running) { barkTick(dt); thinkTick(dt); noorTick(dt); rippleTick(dt); foamTick(dt); }
+    if (G.running) { barkTick(dt); thinkTick(dt); noorTick(dt); pleaTick(dt); pleaHud(); rippleTick(dt); foamTick(dt); }
     $('under').style.opacity = G.running && depthAt(G.ezra.deck, G.ezra.x, G.t) > 1.5 ? (0.7 + (1 - G.breath) * 0.3) : 0;
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
