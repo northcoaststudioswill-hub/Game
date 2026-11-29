@@ -82,7 +82,9 @@ legs or wings, legs to legs, spines and tails to spines and tails, left to left 
 nearest joint in the same place on the body. Old joints with no match merge into the nearest; new ones split off the
 nearest old one. Each pair of forms has its own flight style (swirl, spiral, burst, implode, rain or wave) plus its own
 spin direction, timing and height, so turning from human into a dog looks different from human into a spider, or a
-spider into a rat. The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
+spider into a rat. Changing never stops you: during the change you keep your speed and can steer, jump and land, with the old
+body's abilities blending into the new one's (speed, jump height, size, and how much the wings already catch the air;
+hold jump to slow a fall when changing into or out of a flier). The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
 and you are flying; change back to human high up and you fall.
 
 ## Movement studies

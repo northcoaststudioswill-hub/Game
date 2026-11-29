@@ -5310,6 +5310,10 @@
       centre: new T.Vector3(origin.x, origin.y + size * 0.4, origin.z),
       style: (fi * 2 + ti * 5) % MORPH_STYLES.length, spin: ((h >> 3) & 1 ? 1 : -1) * (1.2 + ((h >> 5) % 100) / 40), topDown: ((h >> 12) & 1) === 0, arc: 0.3 + ((h >> 14) % 100) / 80
     });
+    // You keep moving while you change: a stand-in body carries your speed, and steers, jumps and lands with a
+    // blend of the old body's abilities and the new one's (see stepMorphBody).
+    MORPH.body = { pos: st.pos.clone(), vel: st.vel.clone(), yaw: st.yaw, yaw0: st.yaw, start: st.pos.clone(),
+                   grounded: !st.air && !st.swim, swim: st.swim, fromS: formAbilities(from), toS: formAbilities(form) };
     sfx('morph', clamp(size / 2, 0.2, 1.5));
     P.form = heroForm = form; P.formCr = form === 'human' ? null : FORMS[form];
     cam.dist = form === 'human' ? TUNE.camDist : FORMS[form].cfg.camDist;
@@ -5319,9 +5323,57 @@
   }
   const MORPH_STYLES = ['swirl', 'spiral', 'burst', 'implode', 'rain', 'wave'];
   const mP = new T.Vector3(), mM = new T.Matrix4(), mQ = new T.Quaternion(), mS = new T.Vector3(), mC = new T.Color(), WHITE = new T.Color(0xffffff);
+  function formAbilities(form) {
+    if (form === 'human') return { walk: TUNE.jog, run: TUNE.sprint, jumpV: TUNE.jumpV, R: TUNE.radius, h: TUNE.standH, step: TUNE.step, fly: 0, swim: 2.2 };
+    const c = FORMS[form].cfg;
+    return { walk: c.walk, run: c.run, jumpV: c.jumpV || 0, R: c.radius, h: c.height, step: c.step, fly: c.flier ? 1 : 0, swim: c.swim || 1.5 };
+  }
+  const MORPH_UP = new T.Vector3(0, 1, 0), morphQ = new T.Quaternion();
+  function stepMorphBody(dt) {
+    const m = MORPH, b = m.body, k = smooth(clamp(m.t / 1.2, 0, 1));
+    const L = (key) => lerp(b.fromS[key], b.toS[key], k);
+    const it = ctrl === 'human' ? camIntent() : blankIntent();
+    const ux = it.mag > 1e-3 ? it.wx / it.mag : 0, uz = it.mag > 1e-3 ? it.wz / it.mag : 0, floatY = WATER_Y - 0.3;
+    const R = L('R'), h = L('h'), step = L('step');
+    if (b.swim) {
+      b.vel.x = damp(b.vel.x, ux * L('swim') * it.mag, 3, dt); b.vel.z = damp(b.vel.z, uz * L('swim') * it.mag, 3, dt);
+      if (it.jump) { b.vel.y = Math.max(5, L('jumpV')); b.swim = false; }
+      else b.vel.y = damp(b.vel.y, clamp((floatY - b.pos.y) * 3, -2, 2), 5, dt);
+    } else {
+      const sp = (it.run ? L('run') : L('walk')) * it.mag;
+      if (b.grounded || it.mag > 0.05) {   // in the air with no input you keep your momentum
+        const rate = b.grounded ? 8 : 2.5;
+        b.vel.x = damp(b.vel.x, ux * sp, rate, dt); b.vel.z = damp(b.vel.z, uz * sp, rate, dt);
+      }
+      if (it.jump && b.grounded && L('jumpV') > 0.5) { b.vel.y = L('jumpV'); b.grounded = false; sfx('jump', 0.5); }
+      const fly = L('fly');
+      b.vel.y -= 18 * dt;
+      if (fly > 0.2 && it.up && b.vel.y < 0) b.vel.y = Math.max(b.vel.y, -1 - 8 * (1 - fly));   // half-grown wings already catch air
+    }
+    const hs = Math.hypot(b.vel.x, b.vel.z), n = Math.max(1, Math.ceil(hs * dt / (R * 0.5)));
+    for (let i = 0; i < n; i++) { b.pos.x += b.vel.x * dt / n; b.pos.z += b.vel.z * dt / n; collideWalls(b, R, h, step); }
+    b.pos.x = inWorldX(b.pos.x, R); b.pos.z = inWorldZ(b.pos.z, R);
+    const was = b.grounded;
+    b.pos.y += b.vel.y * dt;
+    hitCeiling(b, R, h);
+    const g = groundBelow(b, R, step), wet = inLake(b.pos.x, b.pos.z);
+    if (!b.swim && wet && b.pos.y < floatY - 0.1 && b.vel.y <= 0 && g < floatY - 0.1) { b.swim = true; b.vel.y *= 0.3; sfx('splash', 0.5); }
+    if (b.swim && (!wet || g > floatY + 0.05)) b.swim = false;
+    if (b.swim) { if (b.pos.y < g) b.pos.y = g; b.grounded = false; }
+    else if (b.vel.y <= 0 && (b.pos.y <= g || (was && b.pos.y - g <= step + 0.05))) {
+      if (!was && b.vel.y < -6) sfx('land', clamp((-b.vel.y - 3) / 10, 0, 1));
+      b.pos.y = g; b.vel.y = 0; b.grounded = true;
+    } else b.grounded = false;
+    if (it.mag > 0.1) { const d = Math.atan2(ux, uz) - b.yaw; b.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-8 * dt)); }
+    // Both bodies follow, so the camera tracks you and the new body takes over exactly where you are.
+    P.pos.copy(b.pos); P.vel.copy(b.vel); P.yaw = b.yaw; P.visY = b.pos.y; P.grounded = b.grounded; P.swim = b.swim;
+    if (P.formCr) { const cr = P.formCr; cr.pos.copy(b.pos); cr.vel.copy(b.vel); cr.yaw = b.yaw; cr.visY = b.pos.y; cr.grounded = b.grounded; }
+    morphQ.setFromAxisAngle(MORPH_UP, b.yaw - b.yaw0);
+  }
   function updateMorph(dt) {
     const m = MORPH, travel = 0.75, spread = 0.45;
     m.t += dt;
+    stepMorphBody(dt);
     let done = true;
     m.pairs.forEach(([a, b], i) => {
       const hgt = m.topDown ? 1 - a.n[1] : a.n[1];
@@ -5349,6 +5401,7 @@
         if (m.style === 1) mP.y += m.arc * m.size * 0.5 * bump;   // spiral up and back down
         mP.add(m.centre);
       }
+      mP.sub(m.body.start).applyQuaternion(morphQ).add(m.body.pos);   // carried along with the moving body
       m.pts[i].copy(mP);
       const r = Math.max(m.size * 0.012, lerp(a.r, b.r, e) * (1.3 + 1.2 * bump));
       mM.compose(mP, mQ, mS.set(r, r, r));
@@ -5367,6 +5420,7 @@
     const prog = clamp((m.t - 0.15) / (travel + spread - 0.3), 0, 1);
     m.srcLines.material.opacity = 1 - prog; m.tgtLines.material.opacity = prog;
     const rk = clamp(m.t / (travel + spread), 0, 1);
+    m.ring.position.set(m.body.pos.x, m.body.pos.y + 0.05, m.body.pos.z);
     m.ring.scale.setScalar(0.2 + m.size * 1.4 * rk);
     m.ring.material.opacity = 1 - rk;
     if (done) {
@@ -5374,8 +5428,13 @@
       m.mesh.dispose(); m.mat.dispose(); m.ring.geometry.dispose(); m.ring.material.dispose();
       for (const l of [m.srcLines, m.tgtLines]) { l.geometry.dispose(); l.material.dispose(); }
       m.on = false;
-      if (m.to === 'human') rig.visible = true;
-      else { const cr = FORMS[m.to]; cr.root.visible = true; if (cr.membrane) cr.membrane.visible = true; }
+      const b = m.body;
+      if (m.to === 'human') { rig.visible = true; P.airT = 0; P.coyote = 0; P.act = null; }
+      else {
+        const cr = FORMS[m.to]; cr.root.visible = true; if (cr.membrane) cr.membrane.visible = true;
+        cr.state = b.swim ? 'swim' : !b.grounded && cr.cfg.flier ? 'fly' : 'land';
+        if (cr.state === 'swim') cr.pos.y = Math.max(cr.pos.y, WATER_Y - cr.cfg.floatDepth - 0.5);
+      }
     }
   }
 
@@ -5926,7 +5985,7 @@
       updateMovers(dt);
       updateProps(dt);
       if (!riding) {
-        if (MORPH.on) updateMorph(dt);   // the hero holds still while changing shape
+        if (MORPH.on) updateMorph(dt);   // the hero keeps moving while changing shape
         else if (P.form !== 'human') updateHeroForm(dt);
         else if (ctrl === 'human') updatePlayer(dt);
         else {   // you are someone else: the skeleton stands where you left it
