@@ -20,7 +20,7 @@ function buildMeshes(){let b;
  b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
- buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();
+ buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();
  for(const M of[HOME,CITY])buildMap(M)}
 
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
@@ -37,15 +37,15 @@ function buildCast(){let b;
  CAST.LOUIE=L}
 
 /* ---------- four-legged things, on Louie's rig ---------- */
-function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;
+function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;for(const back of[0,1]){
  b=new MB();b.box(0,0,0,5.6,5,11.4,f,f2);b.box(0,-2.1,.4,4.6,1.2,9,o.belly||w);b.box(0,-.6,5.2,5,3.6,1.6,o.belly||w);
  if(o.patch)for(const p of o.patch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe)for(const z of[-3.6,-1.2,1.2,3.4])b.box(0,2.2,z,5.8,.9,1,o.stripe);
  if(o.collar){b.box(0,.4,5.9,5.9,5.4,1,o.collar);b.box(0,-2.6,6.4,1.3,1.5,.5,'#ffd94d')}m.body=b.done();
  b=new MB();b.box(0,.2,1.6,6.2,5.2,5,f,f2);b.box(0,-1.2,4.3,3,2,1.4,w);b.box(0,-.6,5.1,1,.8,.5,'#f08aa0');
  b.box(-1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(-1.7,.9,4.3,.5,1.3,.3,K);b.box(1.7,.9,4.3,.5,1.3,.3,K);
- b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0');if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
- if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}m.head=b.done();
+ /* ears up, or flat back (scared, angry, a chase on) */if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0')}if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
+ if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}if(back)m.headB=b.done();else m.head=b.done()}
  b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
  b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
@@ -170,7 +170,7 @@ function buildDecor(){let b;const D=(id,f)=>{b=new MB();f(b);DM[id]=b.done()};
  D('acorns',b=>{for(let i=0;i<7;i++){const a=i*2.4,r=i<4?3.4:1.4,y=i<4?1.6:4.2;b.sph(Math.cos(a)*r,y,Math.sin(a)*r,1.9,2.2,1.9,6,4,'#a86a30','#c88a48');b.cyl(Math.cos(a)*r,y+1.4,Math.sin(a)*r,2,1.4,1.2,6,'#6a4020','#8a5a30')}});
  D('ftoy',b=>{b.box(0,1,0,7,2,7,'#6a4a2a');b.xf(0,2,0,0,0,.25).cyl(0,0,0,.5,.3,22,4,'#c8a060').rst();b.box(-5.6,19,0,.3,7,.3,'#e8e0d0');for(const[dx,c]of[[-1.6,'#58a8f8'],[0,'#f070a8'],[1.6,'#ffd94d']])b.sph(-5.6+dx,13.6,0,1,3,1.6,5,4,c,'#ffffff')});
  D('capline',b=>{for(let i=0;i<7;i++)b.cyl(-15+i*5,0,Math.sin(i*1.3)*1.5,2,2,.7,8,i%2?'#c8c8d0':'#ffd94d','#ffffff')});
- D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}});buildNbDecor(D)}
+ D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}});buildNbDecor(D);buildSouthDecor(D)}
 
 /* ---------- baking a map ----------
    The ground and everything standing on it are baked into tiles 700 units across; only tiles near the camera

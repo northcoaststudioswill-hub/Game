@@ -148,7 +148,7 @@ function doorNear(){if(!RUN)return null;if(RUN.inside){const M=RUN.M,x=M.exit;if
 const PHOTOS=["A PHOTO: a gray cat on this very porch. On the back, in pencil: LANTERN, SUMMER 1998.","A PHOTO: the Elder, young, laughing, with a gray cat asleep across her shoulders.","A CLIPPING: LOCAL CAT LEADS LOST BOY HOME FROM GROVE PARK. The boy in the picture has Pip's ears."];
 function doorUse(P){if(P.special){const k=P.special.k,I=RUN.inside;I.used[k]=1;
   if(k==='photos'){const n=(SV.photos=(SV.photos||0)+1);say(PHOTOS[(n-1)%PHOTOS.length],6,'#e8d8b8');addXP(15)}
-  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;say("LANTERN'S OLD BASKET. STILL WARM, SOMEHOW. (FULL HEALTH)",3.5,'#a8f080')}
+  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;{const c=C;setTimeout(()=>{c.stretch=1.5},2600)}say("LANTERN'S OLD BASKET. STILL WARM, SOMEHOW. (FULL HEALTH)",3.5,'#a8f080')}
   if(k==='binoc'){const S=SP.city;let got=0;const t=(S.digs||[]).filter(d=>d.kind==='tdig'&&!d.found&&!RUN.looted[d.id]).sort((a,b)=>Math.hypot(a.x-C.x,a.y-C.y)-Math.hypot(b.x-C.x,b.y-C.y))[0];if(t){t.found=true;S.tip=(S.tip||[]).concat([t]);got++}
    if(S.lost&&S.lost.st==='lost'){S.lost.tipped=true;got++}say(got?"THROUGH PIP'S BINOCULARS: "+(t?'SOMETHING OLD BURIED, MARKED GOLD ON YOUR MAP. ':'')+(S.lost&&S.lost.tipped?'A LOST CAT, MARKED TOO.':''):"THROUGH PIP'S BINOCULARS: JUST BIRDS.",4,'#ffd94d')}
   snd(660,.08,990,'triangle',.04);return}
@@ -197,7 +197,7 @@ function houseUpdate(dt){moveCat(HOUSEM,dt,catStats().spd*(IN.sup?.5:1));C.sneak
   if(k==='under'){H.under=1;const it=['marble','coin','hairtie','toymouse','button','sock'][(Math.random()*6)|0];SV.stash[it]=(SV.stash[it]||0)+1;say('UNDER THE COUCH: A '+ITEMS[it].n+'. INTO THE STASH.',3,'#ffd94d')}
   if(k==='counter'){H.counter=1;noise(.3,.4,1800);snd(1200,.05,300,'square',.04);const it=['coin','button','hairtie','spoon','key'][(Math.random()*(Math.random()<.2?5:3))|0];SV.stash[it]=(SV.stash[it]||0)+1;say('CRASH. ERIN: NO! ...FINE. (A '+ITEMS[it].n+' FELL DOWN WITH IT. YOURS NOW.)',4,'#c0a8f0')}
   if(k==='bowl'){H.fed=1;SV.buff=Object.assign(SV.buff||{},{fed:1});say('CRUNCH. WELL FED: +15 HEALTH NEXT TRIP.',3,'#a8f080')}
-  if(k==='nap'){H.nap=1;SV.buff=Object.assign(SV.buff||{},{rested:1});say('A LONG NAP IN THE SUN. WELL RESTED: AN EXTRA POUNCE NEXT TRIP.',3.5,'#ffe9a0')}
+  if(k==='nap'){H.nap=1;C.stretch=1.5;SV.buff=Object.assign(SV.buff||{},{rested:1});say('A LONG NAP IN THE SUN. WELL RESTED: AN EXTRA POUNCE NEXT TRIP.',3.5,'#ffe9a0')}
   svSave()}
  else if(IN.pa)meow();
  if(IN.pstart){uiSel=0;pauseFrom='house';state='pause'}}

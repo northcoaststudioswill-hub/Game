@@ -125,7 +125,7 @@ function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
 /* hits: the cat, and anything else on four legs */
 function inRect(v,x,y,m){const rx=x-v.x,ry=y-v.y,ah=rx*v.tx+ry*v.ty,lat=-rx*v.ty+ry*v.tx;return Math.abs(ah)<v.len/2+m&&Math.abs(lat)<v.wid/2+m?[ah,lat]:null}
 function hits(v){const K=VK[v.kind];
- if(!C.up&&!C.down&&(C.inv<=0||v.spd>LETHAL&&v.kind!=='bike'&&C.dashT<=0)&&inRect(v,C.x,C.y,4)){vehicleHit(v,inRect(v,C.x,C.y,4));if(!v.att&&v.kind!=='bike'){v.att=true;vhonk(v)}}
+ if(!C.up&&!C.down&&!(deckZ(v)>4)&&(C.inv<=0||v.spd>LETHAL&&v.kind!=='bike'&&C.dashT<=0)&&inRect(v,C.x,C.y,4)){vehicleHit(v,inRect(v,C.x,C.y,4));if(!v.att&&v.kind!=='bike'){v.att=true;vhonk(v)}}
  for(const e of RUN.foes){if(e.dead||(e.z||0)>12||Math.abs(e.x-v.x)>80||Math.abs(e.y-v.y)>80)continue;const q=inRect(v,e.x,e.y,e.r*.6);if(!q)continue;
   const sg=Math.sign(q[1])||1;e.kx=-v.ty*sg*170+v.tx*v.spd;e.ky=v.tx*sg*170+v.ty*v.spd;e.stun=1.3;e.flee=2.5;e.hp=Math.max(1,e.hp-18);e.flash=.2;noise(.15,.4,300,'lowpass');
   if(e.kind==='deer'||e.kind==='dog'||FOES[e.kind].boss){if(v.kind!=='bike')crash(v,e.kind)}else if(Math.hypot(e.x-C.x,e.y-C.y)<300)ftxt(e.x,e.y,'YELP','#ffffff')}}
@@ -178,12 +178,13 @@ function pedUpdate(p,dt){if(p.staff){staffUpdate(p,dt);if(p.talkT>0)p.talkT-=dt;
  if(p.watch&&!p.watch.done){const w=p.watch;if(walkTo(p,w.x+(p.id-.5)*60,w.y+(p.id>.5?30:-30),p.spd,dt)<4)p.yaw+=wrapA(Math.atan2(w.x-p.x,w.y-p.y)-p.yaw)*Math.min(1,dt*4);if(Math.random()<dt*.1)pedSay(p,p.id>.5?'OH NO':'IS EVERYONE OKAY?');return}
  /* reactions */
  if(p.state==='chase'){p.t3=(p.t3||0)+dt;if(dc>150||p.t3>6||C.down){p.state=null;p.cool=15;pedSay(p,'AWW, KITTY...')}else{walkTo(p,C.x,C.y,56,dt);
-   if(dc<10&&!C.up&&C.inv<=0){C.held=1.8;C.hp=Math.min(catStats().hp,C.hp+8);ftxt(C.x,C.y,'+8 PURR','#a8f080');pedSay(p,'SO SOFT!');p.state=null;p.cool=25;repAdd(1)}}return}
+   if(dc<10&&!C.up&&C.inv<=0){C.held=1.8;C.hp=Math.min(catStats().hp,C.hp+8);ftxt(C.x,C.y,'+8 PURR','#a8f080');pedSay(p,'SO SOFT!');p.state=null;p.cool=25;repAdd(1);recessPet(p)}}return}
  if(sees&&p.cool<=0){
   if(p.type==='kid'){p.state='chase';p.t3=0;pedSay(p,'KITTY!','#ffd94d');return}
   if(p.type==='grump'&&dc<65){p.cool=10;pedSay(p,'SHOO! GET OUT OF HERE!','#ff8a7a');noise(.2,.3,600);
    const l=dc||1;C.kx=(C.x-p.x)/l*160;C.ky=(C.y-p.y)/l*160;let n=0;for(const e of RUN.foes){if(e.dead||FOES[e.kind].boss||e.kind==='deer')continue;if(Math.hypot(e.x-C.x,e.y-C.y)<170){e.flee=2.5;e.aw=1;n++}}if(n)say('THE YELLING SENT EVERYTHING RUNNING',2,'#ffb060')}
   else if(p.type==='walker'&&dc<55){p.cool=14;pedSay(p,Math.random()<.5?'AWW, LOOK AT YOU':'HI KITTY');if((SV.rep||0)>=40&&Math.random()<.5){dropItem(Math.random()<.5?'tuna':'wing',p.x,p.y,true);pedSay(p,'THERE IS THAT GOOD KITTY. HERE.','#a8f080')}else if(Math.random()<.25){dropItem('wing',p.x,p.y,true);pedSay(p,'OOPS, MY LUNCH')}}}
+ if(p.recess&&recessKid(p,dt))return;
  /* joggers do not stop for anyone */
  if(p.type==='jogger'&&dc<9&&!C.up&&C.inv<=0&&p.cool<=0){p.cool=3;const l=dc||1;C.kx=(C.x-p.x)/l*120;C.ky=(C.y-p.y)/l*120;C.daze=.35;pedSay(p,'SORRY!')}
  /* the dog on the leash */
@@ -268,7 +269,7 @@ function buildTraffic(){let b;
  CAST.MAIL=human({top:'#4a6a9a',top2:'#7a9aca',pant:'#3a4a6a',head:b=>{b.cyl(0,6.6,0,5.6,5.6,2.4,8,'#e8e0c8','#f8f0d8');b.cyl(0,6.6,0,7.4,7.4,.5,10,'#e8e0c8')}})}
 function drawTraffic(){const dk=Math.max(darkness(),RUN.today==='fog'?.7:0);
  for(const v of RUN.vehs){if(!seen(v.rx,v.ry))continue;const K=VK[v.kind];shadow(v.rx,v.ry,Math.max(K.len,K.wid)*.45,.3);
-  mPush();mT(v.rx,0,v.ry);mRY(v.yaw+(v.wreck?v.spin:0));
+  const vz=deckZ(v);mPush();mT(v.rx,vz,v.ry);mRY(v.yaw+(v.wreck?v.spin:0));
   if(v.kind==='car'){draw(MESH.carB,{c:v.col});draw(MESH.carD)}
   else if(v.kind==='police'){draw(MESH.police);draw(MESH.carD)}
   else if(v.kind==='bike'){draw(MESH.bike)}

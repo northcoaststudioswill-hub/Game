@@ -40,7 +40,7 @@ function extAll(){const M=RUN.M;if(!coop()||RUN.inside)return M.ext;const out=M.
 
 /* ---------------- the houses you can live at ---------------- */
 function houseList(){const H=nbHomes(CITY),L=[{id:'HOME',n:"WILL & ERIN'S",who:'WILL AND ERIN',c:'#30a898'},{id:'MARCUS',n:"MARCUS'S",who:'MARCUS',c:'#e88020'}];
- for(const id in NBS)if(H[id])L.push({id,n:NBS[id].n.replace(/^THE /,'')+"'S",who:NBS[id].n,c:NBS[id].c});return L}
+ for(const id in NBS)if(H[id]&&!NBS[id].nohouse)L.push({id,n:NBS[id].n.replace(/^THE /,'')+"'S",who:NBS[id].n,c:NBS[id].c});return L}
 function houseDoor(id){const M=CITY;if(id==='HOME')return[M.home.x,M.home.y];
  if(id==='MARCUS'){const h=M.marH;return nbWalkable(M,h.x+h.w/2,h.y+h.h+12)}const o=nbHomes(M)[id];return o?o.door:[M.home.x,M.home.y]}
 

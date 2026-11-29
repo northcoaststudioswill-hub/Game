@@ -31,7 +31,7 @@ function perchNear(M,c){const fx=c.ax,fy=c.ay,ok=(x,y,d)=>{const dx=x-c.x,dy=y-c
  for(const f of M.fences||[]){if(c.x<Math.min(f.x0,f.x1)-20||c.x>Math.max(f.x0,f.x1)+20||c.y<Math.min(f.y0,f.y1)-20||c.y>Math.max(f.y0,f.y1)+20)continue;const x=clamp(c.x,Math.min(f.x0,f.x1),Math.max(f.x0,f.x1)),y=clamp(c.y,Math.min(f.y0,f.y1),Math.max(f.y0,f.y1)),d=Math.hypot(x-c.x,y-c.y);
   if(d<bd&&ok(x,y,12)){bd=d;b={x,y,h:f.ht||12,perch:'fence'}}}
  return b}
-function jumpUp(p){C.up=p;C.upT=0;C.x=p.x;C.y=p.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(600,.08,1100,'triangle',.04);noise(.06,.12,3000);
+function jumpUp(p){C.jA={x0:C.x,y0:C.y,z0:0,t:0,d:.34,h:10};C.up=p;C.upT=0;C.x=p.x;C.y=p.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(600,.08,1100,'triangle',.04);noise(.06,.12,3000);
  if(!SV.perched){SV.perched=1;say(p.perch==='fence'?'UP ON THE FENCE. JUMP OFF THE OTHER SIDE TO GET INTO THE NEXT YARD.':'UP ON TOP. DOGS CANNOT REACH YOU UP HERE.',3.5,'#a8f080')}}
 
 /* ---------------- yowl ---------------- */

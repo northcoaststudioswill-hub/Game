@@ -145,6 +145,21 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   houses mapped there, so houses are put along the real residential streets at a house's spacing wherever the
   ground is free, each facing its street. Street and place names there are invented too (OWL CREEK DR, KITTEN LN,
   OWL CREEK PARK, RIVERBEND SHOPS, THE GAS STATION...). The new streets join the traced ones at the old edge.
+- **Down south: who lives there.** POINTS (North Coast Knockout's eighth fighter, the one who lost his slot to Marcus;
+  keeps score of everything) lives by the gas station: he scores passing cars there, refs recess at the school and
+  shoots free throws under the highway. His asks: chase the rats out of the gas station dumpster, let three kids pet
+  you at recess, and find his lucky whistle at THE UNDERPASS (the yard gets THE HOME SCOREBOARD). Close friends, he
+  calls TIMEOUT and the cars near you stop. OLD THORNBACK (the old snapping turtle from Sprouts) sleeps on the
+  riverbank: Will came down for one sun shard once, and there were two. His asks: push four bits of litter out of
+  the river, chase the raccoons out of the duck nests on his bank, and find the second SUN SHARD downstream past the
+  bend (for the yard). Close friends, animals near him leave you be and heat cools fast there. In Play Together
+  you can pick Points's house to live at (not the turtle's riverbank).
+- **Recess.** Twice a day a bell rings at THE SCHOOL and nine kids pour out with a kickball. They play tag, chase the
+  ball and run over to pet you (a purr, health, reputation). A cat can bat the ball too (pounce or dash into it).
+  The bell again and they all go back in. A dot on the map shows recess while it is on.
+- **The underpass.** Where streets cross the highway, the highway goes up on a concrete deck with rails and pillars
+  (and a little painted lantern on one). Its cars drive up and over your head, and nothing up there can hit you. Under
+  a bridge is out of sight: heat cools fast, and the deck goes see-through while a cat is under it.
 - **Public map detail (OpenStreetMap).** On top of the screenshot trace, public OpenStreetMap geometry adds
   the creek, the woods (dense trees you can hide in), parking lots, park paths, the exact sports courts and
   the shelter. Only shapes are used: no names, no addresses.
@@ -244,6 +259,12 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   drop it. Get it home for big value. Sounds: footsteps that know grass, road, snow, water and floors; engines that
   rise as a car comes near; a purr when somebody holds you, when two cats groom, in Lantern's basket; a chime on the
   thrift store door.
+- **How the cat moves.** The tail flicks now and then (fast twitches when you are sneaking up on something); left alone
+  the cat sits, then settles into a loaf with its tail wrapped round, and after a long loaf gets up for a big
+  stretch, front end down and back end up, and settles again. A nap in the sunny window or Lantern's basket ends in a
+  stretch too. Ears go flat back when the heat is up (3 paws or more), when it hisses and when it is hurt. Jumping
+  onto a car, a fence or a dumpster (or up a tree) goes in a real arc, reaching up and landing on the front paws, and
+  so does jumping back down.
 - **Living with the animals.** Like real animals, almost nothing out there wants a fight with a cat. They notice
   you (a ? over them), and then: squirrels and raccoons keep their distance; deer graze and bolt away; birds
   (crows, the hawk, owls) never come for you: walk up and they fly off, sneak up and you might get a swipe in,

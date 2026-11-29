@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const path=require('path');
   window.talkAll=n=>{nbTalk(n);for(let i=0;i<20&&RUN.nbTalk;i++)nbTalk(n);}});
  const homes=await ev(()=>{const H=nbHomes(CITY),ids=Object.keys(H);const M=CITY,G=M.wG;let reach=0;for(const id of ids){const d=H[id].door,c=((d[1]/G)|0)*M.wcw+((d[0]/G)|0);if(M.walk[c])reach++}
   return{n:ids.length,distinct:new Set(ids.map(i=>H[i].h)).size,reach,spawned:RUN.npcs.length,far:ids.map(i=>i+':'+Math.round(Math.hypot(H[i].cx-M.home.x,H[i].cy-M.home.y)))}});
- ok(homes.n===8&&homes.distinct===8&&homes.reach===8&&homes.spawned===8,'8 neighbors, 8 different houses, every front door reachable ('+homes.far.join(' ')+')');
+ const NN=await ev(()=>Object.keys(NBS).length);ok(homes.n===NN&&homes.distinct===NN&&homes.reach===NN&&homes.spawned===NN,NN+' neighbors, '+NN+' different homes, every front door reachable ('+homes.far.join(' ')+')');
  /* a whole day: everyone gets where they are going */
  const day=await ev(()=>{safe();const C=__oc.C;const moved={},arrived={},st={};for(const n of RUN.npcs){st[n.id]=[n.x,n.y];arrived[n.id]=0}
   for(let f=0;f<60*300;f++){__oc.step(1/60,1);safe();C.x=CITY.home.x;C.y=CITY.home.y;for(const n of RUN.npcs){if(n.wasPath&&!n.path)arrived[n.id]++;n.wasPath=!!n.path;moved[n.id]=Math.max(moved[n.id]||0,Math.hypot(n.x-st[n.id][0],n.y-st[n.id][1]))}}

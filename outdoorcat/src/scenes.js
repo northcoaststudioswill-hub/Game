@@ -19,15 +19,36 @@ const seen=(x,z)=>Math.abs(x-CAM.x)<330&&z>CAM.z-420&&z<CAM.z+170;
 
 /* any four-legged animal: Louie's pose and springs, somebody else's meshes */
 function drawBeast(M,id,x,z,yaw,o){o=o||{};const dt=o.frozen?0:ADT,fast=o.atk>=0||o.hurt>=0||o.cast>=0||!!o.dash||o.charge>=0,S=aState(id,x,z,yaw);
- aStep(S,x,z,yaw,dt,fast);const P=louiePose(S,o);aSpring(S,P,dt,fast?1100:260,fast?44:21);
+ aStep(S,x,z,yaw,dt,fast);const P=louiePose(S,o);if(o.cat)catPose(S,P,o,dt);aSpring(S,P,dt,fast||o.jump>=0?1100:260,fast||o.jump>=0?44:21);if(o.ears&&M.headB)M=Object.assign({},M,{head:M.headB});
  const dr=(o.c||o.add)?{c:o.c,add:o.add}:null;mPush();mT(x,o.y||0,z);mRY(S.yaw);if(o.scale)mS(o.scale);if(o.crouch)mS(1.04,.74,1.06);if(o.spin){mRZ(o.spin);mRX(o.spin*.6)}
  drawLouie(M,S,o,dr);mPop();return S}
-function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.swing>0),crouch:C.sneak&&!C.dashT,
+/* a cat, on top of the four-legged rig: tail flicks, the loaf, the big stretch, the jump */
+function catPose(S,P,o,dt){const t=S.t;
+ /* the tail flicks on its own; hunting, the tip twitches */
+ S.fT=(S.fT===undefined?R(1,3):S.fT)-dt;if(S.fT<=0){S.fT=o.hunt?R(.5,1.2):R(1.8,4.5);S.fU=0;S.fD=Math.random()<.5?-1:1}
+ let fk=0;if(S.fU!==undefined&&S.fU<1){S.fU+=dt/.4;fk=Math.sin(Math.min(1,S.fU)*Math.PI)}
+ /* sat a while: down into a loaf; a long while, up for a big stretch, then back down */
+ const still=o.nosit||o.jump>=0?0:S.still;if(still<1)S.lf=0;else S.lf=(S.lf||0)+dt;
+ if(S.lf>18&&S.stU===undefined){S.stU=0;S.lf=2}if(o.stretch>=0&&S.stU===undefined)S.stU=o.stretch;
+ const lw=o.loafOK&&S.stU===undefined?ss(6,7.4,S.lf):0;S.lw=lerp(S.lw||0,lw,Math.min(1,dt*4));
+ if(S.lw>.01)ov(P,S.lw,{ry:-3.5,rp:.02,fl:0,fr:0,bl:0,br:0,tx:1.15,tz:1.3+Math.sin(t*.6)*.06,hx:.2+Math.sin(t*.8)*.03,hy:P.hy*.5,sq:-.05});
+ if(S.stU!==undefined){S.stU+=dt/1.5;const a=S.stU,W=ss(0,.2,a)*(1-ss(.75,1,a));if(still<1&&o.stretch<0&&a<.2)S.stU=undefined;else{
+   ov(P,W,{rp:.5,ry:-1.3,fl:1.2,fr:1.2,bl:-.3,br:-.3,hx:-.4+Math.sin(a*9)*.05,tx:-1.15,tz:Math.sin(t*3)*.25,sq:-.14});if(a>=1)S.stU=undefined}}
+ /* the flick goes on top of whatever else the cat is doing */
+ P.tz+=fk*S.fD*(o.hunt?.5:S.lw>.5?.6:1);P.tx-=fk*.3;if(o.hunt)P.tz+=Math.sin(t*21)*.1;
+ /* the jump: reach up, tuck, land on the front paws */
+ if(o.jump>=0){const u=o.jump,dn=ss(.35,.8,u);ov(P,1,{fl:lerp(1.3,.5,dn),fr:lerp(1.2,.45,dn),bl:lerp(-1.2,.6,dn),br:lerp(-1.1,.55,dn),rp:lerp(-.4,.3,dn),ry:lerp(.6,-.3,dn),tx:-1,tz:0,hx:lerp(-.3,.2,dn),sq:lerp(.12,-.1,dn)})}}
+/* where the cat is drawn mid-jump: an arc from where it took off */
+function jumpArc(c){const J=c.jA;if(!J)return null;J.t+=ADT;const u=J.t/J.d;if(u>=1){c.jA=null;return null}const e=u*u*(3-2*u),z1=c.up?c.z:0;
+ return{x:lerp(J.x0,c.x,e),y:lerp(J.y0,c.y,e),z:lerp(J.z0,z1,u)+Math.sin(u*Math.PI)*(J.h||9),u}}
+function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.swing>0),crouch:C.sneak&&!C.dashT,cat:1,hunt:run&&C.sneak,loafOK:!C.sneak&&!C.mouth&&!C.down,stretch:C.stretch>0?1-C.stretch/1.5:-1,jump:-1,
+  ears:run&&RUN&&(C.hissA>0||C.hurt>0||(C.inv>0&&!C.dashT)||(typeof heatLv==='function'&&RUN.heat!==undefined&&heatLv()>=3)),
   atk:C.swing>0?1-C.swing/C.swingD:-1,dash:C.dashT>0,hurt:C.hurt>0?1-C.hurt/.25:-1,down:C.down,cast:C.hissA>0?1-C.hissA/.5:-1,cheer:C.cheer>0?1-C.cheer/1.1:-1,happy:!run,
   add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
- const hid=run&&C.sneak&&hideSpot(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}
- shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
- drawBeast(C.look?catModel(C.look.coat,C.look.collar):myCat(),'cat'+(C.seat||''),C.x,C.y,yaw,o);if(run)drawMouth();
+ const hid=run&&C.sneak&&hideSpot(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}if(C.stretch>0)C.stretch-=ADT;
+ const J=jumpArc(C);let px=C.x,pz=C.y;if(J){px=J.x;pz=J.y;o.y=J.z;o.jump=J.u;o.nosit=true}
+ shadow(px,pz,5.4);if(hid)o.c=[.6,.8,.6];
+ drawBeast(C.look?catModel(C.look.coat,C.look.collar):myCat(),'cat'+(C.seat||''),px,pz,yaw,o);if(run)drawMouth();
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
  mPush();mT(C.x,C.up?C.z:0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex(C.col||'#ffd94d'),a:.42,unlit:true,behind:true});mPop();
  if(C.swing>0&&C.swing>C.swingD-.14){const sa=clamp((C.swing-(C.swingD-.14))/.14,0,1),rg=CATBASE.range+(C.combo===2?5:0);
@@ -105,7 +126,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
- drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();
+ drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();
  drawCats();
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);

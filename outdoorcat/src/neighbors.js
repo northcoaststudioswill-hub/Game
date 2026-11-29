@@ -19,10 +19,12 @@
 Object.assign(ITEMS,{
  q_gauge:{n:"GAS GUY'S TIRE GAUGE",v:30,r:2,c:'#c8ccd4',q:1},q_binky:{n:"BEAN'S BINKY",v:30,r:2,c:'#f8a8c8',q:1},
  q_chip:{n:"BOTTIE'S MEMORY CHIP",v:30,r:2,c:'#40a0ff',q:1},q_notebook:{n:"SCOUT'S FIELD NOTEBOOK",v:30,r:2,c:'#78c870',q:1},
- q_kite:{n:"PIP'S KITE",v:30,r:2,c:'#f8d030',q:1},q_collar:{n:"LANTERN'S OLD COLLAR",v:30,r:2,c:'#c8a040',q:1}});
+ q_kite:{n:"PIP'S KITE",v:30,r:2,c:'#f8d030',q:1},q_collar:{n:"LANTERN'S OLD COLLAR",v:30,r:2,c:'#c8a040',q:1},
+ q_whistle:{n:"POINTS'S LUCKY WHISTLE",v:30,r:2,c:'#ff9a3a',q:1},q_shard:{n:'THE SUN SHARD',v:40,r:3,c:'#ffe27a',q:1}});
 DECOR.push({id:'twostar',n:'TWO STAR SIGN',lock:'nb_GASGUY'},{id:'kissbox',n:'LOVE LETTER MAILBOX',lock:'nb_CORBIN'},{id:'mobile',n:"BEAN'S MOBILE",lock:'nb_MAMA'},
  {id:'ringlight',n:"BOTTIE'S RING LIGHT",lock:'nb_BOTTIE'},{id:'lantern',n:"RANGER'S LANTERN",lock:'nb_RANGER'},{id:'codex',n:"SCOUT'S FIELD GUIDE",lock:'nb_SCOUT'},
- {id:'chalk',n:"PIP'S CHALK CAT",lock:'nb_PIP'},{id:'rocker',n:"THE ELDER'S ROCKER",lock:'nb_ELDER'});
+ {id:'chalk',n:"PIP'S CHALK CAT",lock:'nb_PIP'},{id:'rocker',n:"THE ELDER'S ROCKER",lock:'nb_ELDER'},
+ {id:'scoreboard',n:'THE HOME SCOREBOARD',lock:'nb_POINTS'},{id:'shard',n:'THE SUN SHARD',lock:'nb_THORNBACK'});
 
 /* ---------------- who they are ---------------- */
 /* home: how their house is picked. day: [from time, place, what they do there] (two days, they alternate). spd: walking speed */
@@ -98,13 +100,33 @@ ELDER:{n:'THE ELDER',c:'#c8a8f8',tag:'REMEMBERS LANTERN',spd:20,home:'across',
  q:[{n:'A FEATHER',k:'give',it:'feather',num:1,xp:40,ask:['Bring me a feather, would you?','I like to know the birds are still out there.','Lantern brought me one every spring. Never the bird. Just the feather.'],done:['Oh. Oh, that is a good one.','Just like she used to. You will do, little one.']},
   {n:'THE JINGLE',k:'give',it:'tag',num:1,xp:80,ask:['Lantern wore a tag. Brass. It jingled when she came home.','Bring me a tag like it. Any tag. I would like to hear that sound again.'],done:['(jingle)','...','There it is. Thank you, dear. Sit a while.']},
   {n:'THE OLD COLLAR',k:'find',it:'q_collar',at:'upcreek',xp:200,deco:'rocker',ask:['Lantern\'s collar. She lost it the last summer she was out.','Up the creek in Grove Park, past where the geese sleep. I could never walk that far.','It is old and brass and it does not matter. It matters. Would you look?'],done:['...','That is it. That is her collar.','No. You keep it. You wear it. This street needs a keeper, and she would want it to be you.','(THE OLD COLLAR is on the cat screen now. So is her rocker, for your yard.)']}],
- fav:[['feather',2],['tag',1],['yarn',1]],favAsk:'If you are passing, {n} {i} would make an old woman happy.',favDone:'Bless you. Sit a minute.'}};
+ fav:[['feather',2],['tag',1],['yarn',1]],favAsk:'If you are passing, {n} {i} would make an old woman happy.',favDone:'Bless you. Sit a minute.'},
+/* down south, past the highway */
+POINTS:{n:'POINTS',c:'#ff9a3a',tag:'KEEPS SCORE',spd:40,home:'gas',
+ days:[[[0,'school','ref'],[110,'gas','score'],[230,'home','porch']],[[0,'underpass','shoot'],[40,'school','ref'],[110,'underpass','shoot'],[190,'school','ref'],[260,'home','porch']]],
+ intro:['Whoa. A cat. Plus two.','I am Points. I keep score. Of everything. Somebody has to.','I used to be in a fighting game. Eighth fighter. Point Blank was my move. Then they put MARCUS in my spot.'],
+ idle:['Plus two.','Minus one. You stepped in that.','Point. Blank. That was MY move.','Marcus. MARCUS. A plumber. In my slot.','That bus? Plus three. Right on time.','I am up four thousand on the day. Against who? Everybody.','Keep your elbow in. Your paw. Whatever.','Recess is the only fair game left in this town.'],
+ feed:'Here. Gas station nachos. Plus ten. For you.',perk:'Close friends: TIMEOUT. He blows the whistle and the cars near you stop.',
+ q:[{n:'PEST CONTROL',k:'kill',foe:'rat',num:3,near:'gas',xp:70,ask:['The gas station. Out back. Rats in the dumpster.','Every rat is minus five for the station.','Three of them. Chase them out of there. Plus fifteen for you.'],done:['Three rats! PLUS FIFTEEN.','The guy behind the counter gave me a free coffee. Plus one for me.']},
+  {n:'RECESS',k:'recess',num:3,xp:100,ask:['I ref recess up at the school. Kickball. Very serious.','The kids keep asking me: is there a cat. There is never a cat.','Go up there when the bell rings. Let three of them pet you. Big points.'],done:['THREE kids. They talked about you all afternoon.','Nobody looked at the kickball. I did not even call the score.','Best recess on record. I keep the record.']},
+  {n:'THE WHISTLE',k:'find',it:'q_whistle',at:'underpass',xp:170,deco:'scoreboard',ask:['My lucky whistle. Orange. I lost it under the highway.','I practice down there. Where nobody keeps score of me.','It is the whistle from the fighting game days. Bring it back?'],done:['My WHISTLE. *FWEEEET*','That is the sound of a fair game.','You get the scoreboard. For your yard. It says HOME and AWAY and you are always winning.']}],
+ fav:[['coin',2],['marble',3],['cap',4]],favAsk:'Need {n} {i}. For the scorekeeping. Do not ask how.',favDone:'Plus twenty. Fair is fair.'},
+THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtle:1,nohouse:1,home:'river',
+ days:[[[0,'home','porch']],[[0,'home','porch']]],
+ intro:['(A rock on the riverbank. The rock has a face.)','...','...Mm. Mmmm. A cat.','Your Will came down here once. Looking for a sun shard. A whole crowd of sprouts climbing on me to wake me up.','You are only one cat. You will do. I am Thornback. The river is mine. Mostly I sleep on it.'],
+ idle:['...zzz...','Mm. Still here.','The river says hello. It says it slowly.','A hundred winters on this bank. The highway is new. Fifty winters. New.','The raccoons dig. I do not like the raccoons.','Will lit a lantern up north, they say. I was asleep for all of it. I hear it was nice.','Slow down, little cat. The river is not going anywhere.'],
+ feed:'There is a fish on the rock. I was saving it. For years. Take it.',perk:'Close friends: the bank is his. Near him, animals leave you be and heat cools fast.',
+ q:[{n:'THE LITTER',k:'litter',num:4,xp:70,ask:['Mm. People throw things in my river.','Cans. Bags. Four of them on the bank, upstream and down.','Walk over them. Push them out. I would, but it would take me until spring.'],done:['...The water tastes like water again.','Mm. Thank you. That will last me a hundred years.']},
+  {n:'THE NESTS',k:'kill',foe:'raccoon',num:2,near:'river',xp:120,ask:['The raccoons. They dig up the nests on my bank.','Not my nests. The ducks. It is a bank. It is for everybody.','Two of them. Chase them off. Gently. Or not gently.'],done:['The ducks are back.','I watched it all. Slowly. It was very exciting. I almost woke up.']},
+  {n:'THE SUN SHARD',k:'find',it:'q_shard',at:'downriver',xp:200,deco:'shard',ask:['Will took one sun shard home. There were two. I kept the other one.','Then I slept, and the river carried it off. Downstream, past the bend.','It glows. Even a cat can find a thing that glows.'],done:['...There it is. Still warm.','It kept the dark off this bank for fifty winters.','You keep it now. Put it in your yard. It will keep the dark off you too.']}],
+ fav:[['acorn',2],['feather',2],['marble',1]],favAsk:'Mm. {n} {i}. For the bank. No hurry. Ever.',favDone:'Mm. Good. Now I sleep.'},};
 /* they talk to each other: [a, b, what a says, what b says] */
 const NBPAIRS=[['GASGUY','CORBIN','Two stars.','Can I get a kiss though?'],['CORBIN','MAMA','Can I get a kiss?','NOT near the baby, Corbin.'],['BOTTIE','GASGUY','bzzt. Rate my stream.','One star. The audio.'],
  ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the Lantern story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
  ['MAMA','ELDER','She is finally asleep.','Then you sit too, dear.'],['PIP','RANGER','Ranger! Can I come on patrol?','Mark your turns, kid.'],['PIP','BOTTIE','Robot! Do a rap!','bzzt. Pip. Pip. Hip. Hop. CLANK.'],
  ['CORBIN','ELDER','Can I get a kiss?','On the cheek, you sweet boy.'],['GASGUY','RANGER','Your park. Two stars.','Your face. Same.'],['SCOUT','MAMA','Field note: Bean is awake.','Bean is ALWAYS awake.'],
- ['BOTTIE','CORBIN','bzzt. Say something for the feed.','Can I get a kiss, internet?'],['GASGUY','MAMA','That stroller. Two stars. Squeaky wheel.','I KNOW about the wheel.']];
+ ['BOTTIE','CORBIN','bzzt. Say something for the feed.','Can I get a kiss, internet?'],['GASGUY','MAMA','That stroller. Two stars. Squeaky wheel.','I KNOW about the wheel.'],
+ ['POINTS','THORNBACK','Plus two for the turtle.','...Mm.'],['POINTS','PIP','Pip! Kickball! You are on red!','I am ALWAYS on red!'],['POINTS','GASGUY','Plus two.','Two stars.']];
 for(const id in NBS)WHO[id]={n:NBS[id].n,c:NBS[id].c};
 /* chores: what they do at home on the days they are not on the porch. fx is what you see; some of them are good for a cat */
 const CHORES={GASGUY:{n:'WASHING HIS CAR',fx:'water',spray:1,line:'Two stars. For the car. It is a good car.',hi:'Hey. Do not walk behind me. The hose has no opinions.'},
@@ -114,7 +136,9 @@ const CHORES={GASGUY:{n:'WASHING HIS CAR',fx:'water',spray:1,line:'Two stars. Fo
  RANGER:{n:'GRILLING',fx:'smoke',gift:'wing',line:'Here. One for the cat. I always share the grill too.',hi:'Smell that? Do not tell Marcus.'},
  SCOUT:{n:'STARGAZING',fx:'scope',line:'Field note: that one is Orion. Probably. Science marches on.',hi:'Look up! No, up. Cats never look up.'},
  PIP:{n:'CHALK DRAWING',fx:'chalk',heal:8,line:'I am drawing you! You have six legs in it. You look great.',hi:'Hold still! I am drawing you!'},
- ELDER:{n:'WATERING HER GARDEN',fx:'water',gift:'tuna',line:'There is a dish of tuna by the roses. There is always a dish.',hi:'Mind the roses, dear.'}};
+ ELDER:{n:'WATERING HER GARDEN',fx:'water',gift:'tuna',line:'There is a dish of tuna by the roses. There is always a dish.',hi:'Mind the roses, dear.'},
+ POINTS:{n:'SHOOTING FREE THROWS',fx:'ball',heal:10,line:'Nothing but net. Plus one. You are my witness.',hi:'Watch this. Watch. ...Minus one.'},
+ THORNBACK:{n:'SUNNING ON A ROCK',fx:'zzz',heal:20,line:'Mm. Sit in the sun with me. Nothing happens. It is wonderful.',hi:'...zzz...'}};
 /* on alternating days half of them do their chore instead of sitting on the porch */
 (()=>{let i=0;for(const id in NBS){const d=NBS[id].days[i%2];for(const st of d)if(st[1]==='home'&&st[2]==='porch'){st[2]='chore';break}i++}
  for(const st of NBS.ELDER.days[1])if(st[2]==='porch'){st[2]='chore';break}
@@ -136,13 +160,15 @@ function nbPlaces(M){if(M.nbP)return M.nbP;const W=(x,y)=>nbWalkable(M,x,y),pc=(
  const cul=M.ext.find(e=>e.n==='THE CULVERT')||{x:S.parkE[0],y:S.parkE[1]+200};let sh=S.parkE;if(typeof OSMDATA!=='undefined'&&OSMDATA.shelters[0]){const s=OSMDATA.shelters[0];sh=[(s[0]+s[2]/2)*MU,(s[1]+s[3]+12)*MU]}
  let up=pond?[pond.x,pond.y-200]:S.parkE;if(typeof OSMDATA!=='undefined'){let bd=0;for(const st of OSMDATA.streams)for(let i=0;i<st.length;i+=2){const x=st[i]*MU,y=st[i+1]*MU;if(x<0||y<0||x>M.w||y>M.h)continue;const d=Math.hypot(x-M.home.x,y-M.home.y);if(d>bd&&d<2600&&Math.abs(x-(pond?pond.x:x))<900){bd=d;up=[x,y]}}}
  M.nbP={plaza:pc(772,100),thrift:W(S.thrift[0],S.thrift[1]+20),drive:pc(70,330),parkE:W(S.parkE[0],S.parkE[1]),parkW:W(S.parkW[0],S.parkW[1]),creek:pond?W(pond.x+30,pond.y+20):W(S.parkE[0],S.parkE[1]),
-  playW:W(...nearPG(S.parkW)),playE:W(...nearPG(S.parkE)),shelter:W(sh[0],sh[1]),culvert:W(cul.x-20,cul.y-30),king:W(S.king[0]-30,S.king[1]+10),upcreek:W(up[0]+14,up[1])};return M.nbP}
+  playW:W(...nearPG(S.parkW)),playE:W(...nearPG(S.parkE)),shelter:W(sh[0],sh[1]),culvert:W(cul.x-20,cul.y-30),king:W(S.king[0]-30,S.king[1]+10),upcreek:W(up[0]+14,up[1])};Object.assign(M.nbP,southPlaces(M));return M.nbP}
 /* the houses: each picked once, the same every time */
 function nbHomes(M){if(M.nbH)return M.nbH;const P=nbPlaces(M),used=new Set([M.homeH,M.marH]),H=(M.H||[]).filter(h=>h.kind==='house'&&!used.has(h)),out={};
  const door=h=>{const d=[[0,1],[0,-1],[1,0],[-1,0]][h.face||0],fd=(h.face||0)<2?h.h:h.w;return nbWalkable(M,h.x+h.w/2+d[0]*(fd/2+10),h.y+h.h/2+d[1]*(fd/2+10))};
  const near=(x,y,skip)=>{let b=null,bd=1e9;for(const h of H){if(used.has(h))continue;const d=Math.hypot(h.x+h.w/2-x,h.y+h.h/2-y);if(d<bd&&d>(skip||0)){bd=d;b=h}}return b};
- const hx=M.home.x,hy=M.home.y,want={ELDER:()=>near(hx,hy+70),MAMA:()=>near(hx+260,hy,140),PIP:()=>near(...P.parkW),SCOUT:()=>near(...P.parkE),RANGER:()=>near(...P.creek),GASGUY:()=>near(...P.drive),CORBIN:()=>near(...P.plaza),BOTTIE:()=>near(...P.thrift)};
- for(const id in want){const h=want[id]();if(!h)continue;used.add(h);out[id]={h,door:door(h),cx:h.x+h.w/2,cy:h.y+h.h/2}}return M.nbH=out}
+ const hx=M.home.x,hy=M.home.y,want={ELDER:()=>near(hx,hy+70),MAMA:()=>near(hx+260,hy,140),PIP:()=>near(...P.parkW),SCOUT:()=>near(...P.parkE),RANGER:()=>near(...P.creek),GASGUY:()=>near(...P.drive),CORBIN:()=>near(...P.plaza),BOTTIE:()=>near(...P.thrift),POINTS:()=>near(...P.gas)};
+ for(const id in want){const h=want[id]();if(!h)continue;used.add(h);out[id]={h,door:door(h),cx:h.x+h.w/2,cy:h.y+h.h/2}}
+ /* Thornback has no house: his hollow on the riverbank, looking out at the water */
+ if(P.river&&P.riverW){const[x,y]=P.river;out.THORNBACK={h:{x:x-1,y:y-1,w:2,h:2,face:0,hollow:1},door:[x,y],cx:x*2-P.riverW[0],cy:y*2-P.riverW[1]}}return M.nbH=out}
 
 /* ---------------- getting about: the sidewalks ---------------- */
 function nbEdgeNear(x,y){let b=null,bd=1e9;for(const E of NETW.edges){const bx=Math.min(E.p[0][0],E.p[E.p.length-1][0])-E.len,bX=Math.max(E.p[0][0],E.p[E.p.length-1][0])+E.len;if(x<bx-300||x>bX+300)continue;for(let s=0;s<=E.len;s+=14){const q=edgeAt(E,s),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;b={E,s}}}}return b}
@@ -165,7 +191,7 @@ function nbStart(){const M=RUN.M;RUN.npcs=[];RUN.nbTalk=null;RUN.nbChat=0;RUN.nb
   RUN.npcs.push(n);nbPlan(n,true)}
  /* quest things waiting out there */
  for(const id in NBS){const q=nbQ(id),s=nbS(id);if(q&&s.given&&q.k==='find'&&!s.has)nbDropQ(q)}
- nbMarkers()}
+ nbMarkers();southStart()}
 const nbSpotOf=(n,place)=>{const P=nbPlaces(RUN.M);if(place==='home')return n.h.door;if(place==='loop'){const a=Math.random()*6.283;return nbWalkable(RUN.M,n.h.door[0]+Math.cos(a)*260,n.h.door[1]+Math.sin(a)*260)}if(place==='route')return null;return P[place]||n.h.door};
 function nbPlan(n,snap){const t=RUN.t;let k=0;for(let i=0;i<n.plan.length;i++)if(t>=n.plan[i][0])k=i;if(k===n.step&&!snap)return;n.step=k;const[,place,act]=n.plan[k];n.act=act;
  if(act==='deliver'){nbNextDelivery(n,snap);return}
@@ -177,8 +203,9 @@ function nbNextDelivery(n,snap){const H=(RUN.M.H||[]).filter(h=>h.kind==='house'
  n.at=nbWalkable(RUN.M,h.x+h.w/2+d[0]*(fd/2+12),h.y+h.h/2+d[1]*(fd/2+12));if(snap){n.x=n.at[0];n.y=n.at[1];n.path=null}else{n.path=nbPath(n.x,n.y,n.at[0],n.at[1]);n.pi=0}n.drop=true}
 function nbDropQ(q){const p=nbPlaces(RUN.M)[q.at];if(!p)return;if(RUN.drops.some(d=>d.it===q.it))return;RUN.drops.push({it:q.it,x:p[0],y:p[1],t:9,q:1})}
 /* Ranger's trail markers, while that ask is out */
-function nbMarkers(){RUN.nbMk=[];const q=nbQ('RANGER'),s=nbS('RANGER');if(!q||q.k!=='visit'||!s.given)return;const P=nbPlaces(RUN.M);
- [P.parkW,P.parkE,P.creek].forEach((p,i)=>{if(!(s.mk&(1<<i))){const o=nbWalkable(RUN.M,p[0]+40,p[1]-30);RUN.nbMk.push({i,x:o[0],y:o[1]})}})}
+function nbMarkers(){RUN.nbMk=[];const P=nbPlaces(RUN.M);{const q=nbQ('RANGER'),s=nbS('RANGER');if(q&&q.k==='visit'&&s.given)
+ [P.parkW,P.parkE,P.creek].forEach((p,i)=>{if(!(s.mk&(1<<i))){const o=nbWalkable(RUN.M,p[0]+40,p[1]-30);RUN.nbMk.push({who:'RANGER',i,x:o[0],y:o[1]})}})}
+ {const q=nbQ('THORNBACK'),s=nbS('THORNBACK');if(q&&q.k==='litter'&&s.given)(P.litter||[]).forEach((p,i)=>{if(!(s.mk&(1<<i)))RUN.nbMk.push({who:'THORNBACK',i,x:p[0],y:p[1],litter:1})})}}
 
 function nbUpdate(dt){if(!RUN.npcs)return;const lv=heatLv();
  for(const n of RUN.npcs)withNearest(n.x,n.y,()=>{nbPlan(n);n.t+=dt;if(n.talkT>0)n.talkT-=dt;if(n.cool>0)n.cool-=dt;const dc=Math.hypot(C.x-n.x,C.y-n.y),B=n.B,talking=RUN.nbTalk&&RUN.nbTalk.n===n;
@@ -195,7 +222,7 @@ function nbUpdate(dt){if(!RUN.npcs)return;const lv=heatLv();
   if(!n.hi&&dc<120&&!C.down&&n.cool<=0&&!talking){n.cool=R(9,16);nbSay(n,nbS(n.id).met?B.idle[(Math.random()*B.idle.length)|0]:(n.id==='CORBIN'?'Can I get a kiss?':B.intro[0]))}
   nbPerks(n,dt,dc,lv)});
  /* quest bits that are about where you are */
- nbQuestTick(dt);
+ nbQuestTick(dt);southUpdate(dt);
  /* the neighbors talk to each other */
  RUN.nbChat-=dt;if(RUN.nbChat<=0){RUN.nbChat=4;for(const[a,b,la,lb]of NBPAIRS){const A=RUN.npcs.find(n=>n.id===a),Bn=RUN.npcs.find(n=>n.id===b);if(!A||!Bn||A.hidden||Bn.hidden)continue;
    if(Math.hypot(A.x-Bn.x,A.y-Bn.y)<70&&Math.hypot(A.x-C.x,A.y-C.y)<330&&!(A.pair>RUN.t)){A.pair=Bn.pair=RUN.t+40;nbSay(A,la);setTimeout(()=>{if(RUN&&RUN.npcs)nbSay(Bn,lb)},1600);break}}}
@@ -213,6 +240,7 @@ function nbAct(n,dt,dc){const a=n.act,B=n.B;n.wT=(n.wT||0)-dt;
  else if(a==='rate'){wander(30,B.spd*.5);if(n.cool<=0&&dc<300){const v=RUN.vehs.find(v=>Math.hypot(v.x-n.x,v.y-n.y)<120);if(v){n.cool=R(6,10);nbSay(n,['Two stars.','Would not recommend.','One star. Did not signal.','Three stars. Nice rims.'][(Math.random()*4)|0])}}}
  else if(a==='kiss'){wander(70,B.spd);if(n.cool<=0&&dc<300){const p=RUN.peds.find(p=>!p.gone&&p.type!=='catcher'&&Math.hypot(p.x-n.x,p.y-n.y)<90);if(p){n.cool=R(7,12);nbSay(n,'Can I get a kiss?');setTimeout(()=>{if(RUN&&RUN.peds&&!p.gone)pedSay(p,['NO, CORBIN.','Who ARE you?','...Maybe later.','Not today, Corbin.'][(Math.random()*4)|0])},1400)}}}
  else if(a==='deliver'){nbNextDelivery(n,false)}
+ else if(a==='ref'||a==='score'||a==='shoot')southAct(n,dt,dc,wander);
  else if(a==='chore'){const K=CHORES[n.id];if(Math.hypot(n.x-n.at[0],n.y-n.at[1])>4)walkTo(n,n.at[0],n.at[1],B.spd,dt);else n.yaw+=wrapA(Math.atan2(n.at[0]-n.h.cx,n.at[1]-n.h.cy)-n.yaw+(K.fx==='water'?1.2:0))*Math.min(1,dt*2);
   if(K&&K.spray&&dc<38&&!C.up&&!(C.wet>6)){C.wet=12;ftxt(C.x,C.y,'SPLASH','#9ad8ff');if(n.cool<=0){n.cool=6;nbSay(n,'OH. SORRY. Two stars for me.')}}
   if(K&&n.cool<=0&&dc<140){n.cool=R(8,13);nbSay(n,K.hi)}}}
@@ -226,7 +254,8 @@ function nbPerks(n,dt,dc,lv){const L=nbLv(n.id);if(L<4||n.hidden)return;n.pk=(n.
  if(n.id==='PIP'&&n.pk<=0&&lv>=1&&dc<150&&RUN.heatSeen){n.pk=15;const a=Math.atan2(n.y-C.y,n.x-C.x);RUN.heatSeen={x:C.x+Math.cos(a)*420,y:C.y+Math.sin(a)*420};nbSay(n,'IT WENT THAT WAY!');RUN.heatUnseen=Math.max(RUN.heatUnseen,3)}
  if(n.id==='RANGER')for(const e of RUN.foes){if(e.dead||(e.kind!=='coyote'&&e.kind!=='dog'))continue;if(Math.hypot(e.x-n.x,e.y-n.y)<140&&!(e.flee>0)){e.flee=3;e.al=false;e.aw=0;if(n.pk<=0){n.pk=8;nbSay(n,'GO ON. GIT.')}}}
  if(n.id==='BOTTIE'&&n.pk<=0&&lv>=1){const v=RUN.vehs.find(v=>v.hunt&&Math.hypot(v.x-C.x,v.y-C.y)<520);if(v){n.pk=14;say('BOTTIE: bzzt. VAN INCOMING. '+Math.round(Math.hypot(v.x-C.x,v.y-C.y)/100)+' BLOCKS.',2.4,'#40a0ff')}}
- if(n.id==='ELDER'&&dc<34&&lv>=1){RUN.heatUnseen+=dt*3}}
+ if(n.id==='ELDER'&&dc<34&&lv>=1){RUN.heatUnseen+=dt*3}
+ southPerks(n,dt,dc,lv)}
 /* hurt near Mama when she likes you: MOM VOICE */
 function nbMomVoice(){const m=RUN.npcs&&RUN.npcs.find(n=>n.id==='MAMA'&&!n.hidden);if(!m||nbLv('MAMA')<4||Math.hypot(m.x-C.x,m.y-C.y)>160||m.mv>RUN.t)return;m.mv=RUN.t+25;
  nbSay(m,'HEY! INSIDE VOICES!');RUN.rings.push({x:m.x,y:m.y,r:160,t:.5,c:'#e87888'});noise(.5,.4,900);for(const e of RUN.foes){if(e.dead||FOES[e.kind].boss)continue;if(Math.hypot(e.x-m.x,e.y-m.y)<170){e.flee=4;e.al=false;e.aw=0;e.stun=Math.max(e.stun||0,.6)}}}
@@ -239,11 +268,11 @@ function nbQuestTick(dt){
  /* Pip: tag */
  {const q=nbQ('PIP'),s=nbS('PIP'),p=RUN.npcs.find(n=>n.id==='PIP');if(q&&s.given&&q.k==='tag'&&p&&C.held>0&&Math.hypot(p.x-C.x,p.y-C.y)<20&&s.prog<1){s.prog=1}}
  /* Ranger's markers */
- for(const k of RUN.nbMk||[]){if(Math.hypot(k.x-C.x,k.y-C.y)<16){const s=nbS('RANGER');s.mk|=1<<k.i;s.prog=[0,1,2].filter(i=>s.mk&(1<<i)).length;k.done=true;ftxt(k.x,k.y,'MARKED '+s.prog+'/3','#f8a070');snd(700,.08,1000,'triangle',.04)}}
+ for(const k of RUN.nbMk||[]){if(Math.hypot(k.x-C.x,k.y-C.y)<16){const s=nbS(k.who),N=k.who==='RANGER'?3:4;s.mk|=1<<k.i;s.prog=[0,1,2,3].filter(i=>s.mk&(1<<i)).length;k.done=true;ftxt(k.x,k.y,(k.litter?'OUT OF THE RIVER ':'MARKED ')+s.prog+'/'+N,k.litter?'#8ac070':'#f8a070');snd(700,.08,1000,'triangle',.04)}}
  RUN.nbMk=(RUN.nbMk||[]).filter(k=>!k.done)}
 /* something was chased off: kills count for whoever asked, study/film count if they were watching */
 function nbKill(e){if(!RUN.npcs)return;for(const id in NBS){const q=nbQ(id),s=nbS(id);if(!q||!s.given||s.prog>=q.num)continue;
- if(q.k==='kill'&&q.foe===e.kind)s.prog++;
+ if(q.k==='kill'&&q.foe===e.kind&&(!q.near||Math.hypot(e.x-nbPlaces(RUN.M)[q.near][0],e.y-nbPlaces(RUN.M)[q.near][1])<700))s.prog++;
  else if(q.k==='study'||q.k==='film'){const n=RUN.npcs.find(n=>n.id===id);if(n&&!n.hidden&&Math.hypot(n.x-e.x,n.y-e.y)<190){s.prog++;nbSay(n,q.k==='film'?'bzzt. RECORDING. '+s.prog+'/'+q.num:'Field note '+s.prog+'/'+q.num+'!')}}}}
 function nbFound(it){for(const id in NBS){const q=nbQ(id);if(q&&q.k==='find'&&q.it===it){nbS(id).has=1;nbS(id).prog=1}}}
 function nbReady(id){const q=nbQ(id),s=nbS(id);if(!q||!s.given)return false;
@@ -253,13 +282,13 @@ function nbReady(id){const q=nbQ(id),s=nbS(id);if(!q||!s.given)return false;
  return s.prog>=q.num}
 function nbProg(id){const q=nbQ(id),s=nbS(id);if(q.k==='give'){const n=RUN&&RUN.pack?RUN.pack.filter(i=>i===q.it).length:0;return Math.min(n,q.num)+'/'+q.num+' ON YOU'}
  if(q.k==='find')return nbReady(id)?'GOT IT':'NOT YET';if(q.k==='heat')return(RUN&&RUN.heatPeak||0)+'/'+q.num+' PAWS';if(q.k==='quiet')return Math.floor(s.prog)+'/'+q.num+'S';return Math.floor(s.prog)+'/'+q.num}
-function nbHint(q){const P=NBS;switch(q.k){case'give':return'Bring '+q.num+' '+plural(ITEMS[q.it].n,q.num)+' out to them';case'find':return'Find '+ITEMS[q.it].n;case'kill':return'Chase off '+(q.num>1?q.num+' '+plural(FOES[q.foe].n,q.num):FOES[q.foe].n);
- case'quiet':return'Walk by the stroller, quietly';case'study':return'Chase off '+q.num+' animals where Scout can see';case'film':return'Chase off '+q.num+' animals near Bottie';case'heat':return'Get to '+q.num+' paws, then find Bottie';case'visit':return'Touch the 3 orange trail markers';case'tag':return'Let Pip catch you';default:return''}}
+function nbHint(q){const P=NBS;switch(q.k){case'give':return'Bring '+q.num+' '+plural(ITEMS[q.it].n,q.num)+' out to them';case'find':return'Find '+ITEMS[q.it].n;case'kill':return'Chase off '+(q.num>1?q.num+' '+plural(FOES[q.foe].n,q.num):FOES[q.foe].n)+(q.near==='gas'?' at the gas station':q.near==='river'?' on the riverbank':'');
+ case'quiet':return'Walk by the stroller, quietly';case'study':return'Chase off '+q.num+' animals where Scout can see';case'film':return'Chase off '+q.num+' animals near Bottie';case'heat':return'Get to '+q.num+' paws, then find Bottie';case'visit':return'Touch the 3 orange trail markers';case'tag':return'Let Pip catch you';case'recess':return'Let '+q.num+' kids pet you at the school, at recess';case'litter':return'Push the '+q.num+' bits of litter out of the river';default:return''}}
 /* talking: A near one of them */
 function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lines.length){RUN.nbTalk=null;if(T.after)T.after()}return}const id=n.id,B=n.B,s=nbS(id),q=nbQ(id);let lines,after=null;
  const own=C.house===id,K=n.act==='chore'?CHORES[id]:null;
  if(!s.met){s.met=true;lines=B.intro.slice();nbRel(id,.4,true);n.tripHi=true;if(id==='CORBIN'){C.hp=Math.min(catStats().hp,C.hp+8)}}
- else if(q&&!s.given){lines=q.ask.slice();after=()=>{s.given=true;s.prog=0;if(q.k==='find')nbDropQ(q);if(q.k==='visit')nbMarkers();say(B.n+' ASKS: '+q.n,3,B.c)}}
+ else if(q&&!s.given){lines=q.ask.slice();after=()=>{s.given=true;s.prog=0;if(q.k==='find')nbDropQ(q);if(q.k==='visit'||q.k==='litter'){s.mk=0;nbMarkers()}say(B.n+' ASKS: '+q.n,3,B.c)}}
  else if(q&&nbReady(id)){lines=q.done.slice();after=()=>nbComplete(id)}
  else if(!q){/* all three done: small favours, forever */
   if(!s.fav){const f=B.fav[(Math.random()*B.fav.length)|0];s.fav=f;lines=[B.favAsk.replace('{n}',f[1]).replace('{i}',plural(ITEMS[f[0]].n,f[1]))]}
@@ -320,6 +349,7 @@ function drawNeighbors(){if(!RUN.npcs)return;const dk=darkness();
   if(n.B.bot){const bob=Math.sin(time*16)*.25*(n.path?1:0);shadow(n.x,n.y,9,.3);prop(MESH.bottie,n.x,bob,n.y,n.yaw);
    const fx=n.x+Math.sin(n.yaw)*8.4,fz=n.y+Math.cos(n.yaw)*8.4,bl=((time*1.5+n.seed*9)%3)<.12;for(const s of[-1,1])sprite(fx+Math.cos(n.yaw)*s*2,bl?9:9.6,fz-Math.sin(n.yaw)*s*2,bl?.6:2.2,hex('#40a0ff'),1,true);
    if(talk)sprite(fx,7,fz,3,hex('#40a0ff'),.9,true);if(dk>0)sprite(n.x,26,n.y,6,hex('#ff3040'),.8*dk*(((time*2)|0)%2),true);continue}
+  if(n.B.turtle){drawTurtle(n,talk);continue}
   if(n.id==='ELDER'&&n.act==='porch'){const cx=n.at[0]+Math.cos(n.yaw)*12,cz=n.at[1]-Math.sin(n.yaw)*12;prop(MESH.rocker,cx,0,cz,n.yaw+Math.sin(time*1.4)*.04)}
   shadow(n.x,n.y,5);drawCast(n.id,n.x,n.y,n.yaw,{id:'nb'+n.id,scale:n.B.kid?.74:1,talk,npc:n.id==='SCOUT'||n.id==='RANGER'?n.id:null,act:n.id==='SCOUT'&&n.act==='watch',happy:n.id==='PIP'});
   if(n.id==='MAMA'&&n.act==='stroll'){const sx=n.x+Math.sin(n.yaw)*12,sz=n.y+Math.cos(n.yaw)*12;shadow(sx,sz,6,.25);prop(MESH.stroller,sx,0,sz,n.yaw)}
@@ -330,14 +360,16 @@ function drawNeighbors(){if(!RUN.npcs)return;const dk=darkness();
    else if(K.fx==='zzz'){const u=(t*.5)%1;sprite(n.x+6+u*6,22+u*14,n.y,3+u*3,hex('#c8c8f8'),1-u,true)}
    else if(K.fx==='spark'){if(((t*7)|0)%3===0)sprite(n.x+R(-5,5),8+R(0,6),n.y+R(-5,5),3,hex('#ffe060'),1,true);sprite(n.x,26,n.y,5,hex('#40ff80'),.8,true)}
    else if(K.fx==='chalk'){for(let k=0;k<6;k++)discAt(fx+Math.cos(k)*8,fz+Math.sin(k*1.7)*6,2.5,['#f8a060','#58c8f8','#a8f080'][k%3],.8)}
-   else if(K.fx==='scope'){prop(MESH.marker,fx,0,fz,0,.8,{c:[.3,.3,.4]})}}
+   else if(K.fx==='scope'){prop(MESH.marker,fx,0,fz,0,.8,{c:[.3,.3,.4]})}
+   else if(K.fx==='ball'){const u=(t*.8)%1;sprite(fx+Math.sin(n.yaw)*u*40,14+Math.sin(u*3.14)*26,fz+Math.cos(n.yaw)*u*40,4,hex('#ff8a30'),1,false)}}
+  if(!n.path&&(n.act==='ref'||n.act==='shoot'||n.act==='score'))southDrawNb(n);
   if(n.id==='RANGER'&&dk>.2){const lx=n.x+Math.sin(n.yaw)*30,lz=n.y+Math.cos(n.yaw)*30;sprite(lx,2,lz,46,hex('#fff4c0'),.22*dk,true);sprite(n.x+Math.sin(n.yaw)*5,11,n.y+Math.cos(n.yaw)*5,4,hex('#fff4c0'),.9*dk,true)}}
- for(const k of RUN.nbMk||[]){if(!seen(k.x,k.y))continue;shadow(k.x,k.y,3);prop(MESH.marker,k.x,0,k.y,time);sprite(k.x,10,k.y,10,hex('#f07830'),.3+.15*Math.sin(time*4),true)}}
+ for(const k of RUN.nbMk||[]){if(!seen(k.x,k.y))continue;if(k.litter){shadow(k.x,k.y,3);prop(MESH.litter,k.x,0,k.y,k.i*1.7);sprite(k.x,8,k.y,9,hex('#8ac070'),.3+.15*Math.sin(time*4),true);continue}shadow(k.x,k.y,3);prop(MESH.marker,k.x,0,k.y,time);sprite(k.x,10,k.y,10,hex('#f07830'),.3+.15*Math.sin(time*4),true)}}
 /* their names over their heads, with hearts */
 function heartShape(x,y,s,c){hx.fillStyle=c;hx.beginPath();hx.moveTo(x,y+s*.35);hx.bezierCurveTo(x,y-s*.1,x-s*.6,y-s*.2,x-s*.55,y+s*.15);hx.bezierCurveTo(x-s*.5,y+s*.45,x,y+s*.7,x,y+s*.85);hx.bezierCurveTo(x,y+s*.7,x+s*.5,y+s*.45,x+s*.55,y+s*.15);hx.bezierCurveTo(x+s*.6,y-s*.2,x,y-s*.1,x,y+s*.35);hx.fill()}
 function starShape(x,y,s,c){hx.fillStyle=c;hx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.22:s*.5;hx.lineTo(x+Math.cos(a)*r,y+s*.4+Math.sin(a)*r)}hx.closePath();hx.fill()}
 function nbHud(){if(!RUN.npcs)return;
- for(const n of RUN.npcs){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d>140)continue;const p=project(n.x,(n.B.bot?30:n.B.kid?26:34),n.y);if(!p)continue;const s=nbS(n.id);
+ for(const n of RUN.npcs){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d>140)continue;const p=project(n.x,(n.B.bot?30:n.B.kid?26:n.B.turtle?18:34),n.y);if(!p)continue;const s=nbS(n.id);
   ctext(s.met?n.B.n:'???',p.y-10,1,n.B.c,'#120a18',p.x);if(s.met){const rel=s.rel,sh=n.id==='GASGUY'?starShape:heartShape;for(let i=0;i<5;i++){const x=p.x-24+i*12,f=clamp(rel-i,0,1);sh(x,p.y,9,'#120a18');sh(x,p.y+.6,7,f>=1?n.B.c:f>.3?'rgba(255,255,255,.55)':'rgba(60,64,80,.85)')}}
   const q=nbQ(n.id);if(s.met&&q&&!s.given)ctext('!',p.y-24,2,'#ffd94d','#120a18',p.x);else if(q&&s.given&&nbReady(n.id))ctext('?',p.y-24,2,'#a8f080','#120a18',p.x)}
  const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-96;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);

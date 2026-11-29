@@ -98,7 +98,7 @@ function readIn(){let mx=0,my=0;const o={};for(const b of BTN){o[b]=false;o['p'+
  for(const id in DEV){const d=DEV[id];if(Math.hypot(d.mx,d.my)>Math.hypot(mx,my)){mx=d.mx;my=d.my}for(const b of BTN){if(d.cur[b])o[b]=true;if(d.pr[b])o['p'+b]=true}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}o.mx=mx;o.my=my;return o}
 function moveCat(M,dt,spd){const l=Math.hypot(IN.mx,IN.my);C.mv=l>.12;if(C.mv){C.ax=IN.mx/l;C.ay=IN.my/l;C.x+=IN.mx*spd*dt;C.y+=IN.my*spd*dt}mapCollide(M,C,5,state==='raid'&&C.sneak)}   /* sneaking, a cat fits under a parked car */
-function catReset(x,y){Object.assign(C,{mouth:null,yowlCd:0,bHold:0,x,y,wet:0,kx:0,ky:0,daze:0,held:0,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
+function catReset(x,y){Object.assign(C,{jA:null,stretch:0,mouth:null,yowlCd:0,bHold:0,x,y,wet:0,kx:0,ky:0,daze:0,held:0,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
 
 /* ---------------- title / home ---------------- */
 let PROMPT=null,banT=0,banMsg='',banCol='#a8f080';
@@ -220,9 +220,9 @@ function clawHit(){const s=catStats(),fin=C.combo===2,dmg=fin?s.claw*CATBASE.fin
  if(any){C.inv=Math.max(C.inv,.08)}}
 /* ---- trees: a cat goes up. Dogs, geese, skunks and the bosses cannot follow; alley cats and raccoons can, given a moment ---- */
 const CLIMBERS={alleycat:1,raccoon:1};
-function climbUp(t){C.up=t;C.upT=0;C.x=t.x;C.y=t.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(500,.1,900,'triangle',.04);noise(.12,.15,2200);
+function climbUp(t){C.jA={x0:C.x,y0:C.y,z0:0,t:0,d:.3,h:6};C.up=t;C.upT=0;C.x=t.x;C.y=t.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(500,.1,900,'triangle',.04);noise(.12,.15,2200);
  if(!SV.climbed){SV.climbed=1;say('UP A TREE. DOGS CANNOT CLIMB. RACCOONS CAN.',3.5,'#a8f080')}}
-function climbDown(){const t=C.up;C.up=null;C.z=0;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}C.x=t.x+C.ax*10;C.y=t.y+C.ay*10;C.dashT=.16;C.inv=Math.max(C.inv,.3);snd(360,.12,200,'triangle',.04)}
+function climbDown(){const t=C.up;C.jA={x0:t.x,y0:t.y,z0:C.z||0,t:0,d:.36,h:7};C.up=null;C.z=0;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}C.x=t.x+C.ax*10;C.y=t.y+C.ay*10;C.dashT=.16;C.inv=Math.max(C.inv,.3);snd(360,.12,200,'triangle',.04)}
 function pounce(){const s=catStats();if(C.charges<=0||C.dashT>0)return;C.charges--;if(C.dashCd<=0)C.dashCd=s.pounceCd;C.dashT=.2;C.inv=Math.max(C.inv,.3);C.swing=0;C.hitAt=-1;RUN.search=null;
  if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}snd(300,.14,700,'triangle',.04);noise(.06,.12,1200)}
 function pounceLand(){if(!has('pstrike'))return;let any=false;for(const e of RUN.foes){if(e.dead||e.z>12)continue;const dx=e.x-C.x,dy=e.y-C.y,d=Math.hypot(dx,dy);if(d>20+e.r)continue;hurtFoe(e,14,'pounce');any=true;
@@ -289,7 +289,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
 
  /* most of them want nothing to do with you: they only fight when hit, cornered, or warned you off and you stayed */
  const T=TEMPER[e.kind];if(e.mad>0){e.mad-=dt;if(d>Math.max(260,((T&&T[1])||80)*3))e.mad=0}
- if(T==='pred'&&e.al&&!e.hunt){const ppl=(RUN.peds||[]).some(p=>!p.gone&&Math.hypot(p.x-e.x,p.y-e.y)<150)||(RUN.npcs||[]).some(n=>!n.hidden&&Math.hypot(n.x-e.x,n.y-e.y)<150);if(ppl){e.al=false;e.aw=0;e.flee=2.5;return}}
+ if(T==='pred'&&e.al&&!e.hunt){const ppl=(RUN.peds||[]).some(p=>!p.gone&&Math.hypot(p.x-e.x,p.y-e.y)<150)||(RUN.npcs||[]).some(n=>!n.hidden&&!n.B.turtle&&Math.hypot(n.x-e.x,n.y-e.y)<150);if(ppl){e.al=false;e.aw=0;e.flee=2.5;return}}
  if(T!=='pred'&&T!=='skunk'&&T!=='bird'&&T!=='deer'&&!e.hunt){
   if(e.mad>0&&!C.down){if(e.hp<e.max*.3&&!F.boss){e.mad=0;e.flee=3.5;ftxt(e.x,e.y,'RUNS FOR IT','#c8c8d0');return}e.al=true;e.aw=1}
   else{const noticed=e.al;e.al=false;if(wary(e,dt,d,dx,dy,noticed,T))return}}

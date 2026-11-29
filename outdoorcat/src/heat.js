@@ -21,7 +21,7 @@ function heatStart(){RUN.heat=0;RUN.heatSeen=null;RUN.heatUnseen=0;RUN.heatPeak=
 function witness(x,y,r){r=r||150;if(Math.hypot(x-C.x,y-C.y)<20&&C.sneak&&hideSpot(RUN.M,C.x,C.y)&&!(C.stink>0))r*=.3;
  let b=null,bd=1e9;
  for(const p of RUN.peds||[]){if(p.gone||p.stunT>0)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<r&&d<bd&&mapLOS(RUN.M,p.x,p.y,x,y)){b=p;bd=d}}
- if(!b)for(const n of RUN.npcs||[]){if(n.hidden||nbLv(n.id)>=2)continue;const d=Math.hypot(n.x-x,n.y-y);if(d<r&&d<bd&&mapLOS(RUN.M,n.x,n.y,x,y)){b=n;bd=d}}
+ if(!b)for(const n of RUN.npcs||[]){if(n.hidden||nbLv(n.id)>=2||n.B.turtle)continue;const d=Math.hypot(n.x-x,n.y-y);if(d<r&&d<bd&&mapLOS(RUN.M,n.x,n.y,x,y)){b=n;bd=d}}
  if(!b)for(const v of RUN.vehs||[]){if(v.gone||v.kind==='bike'||v.wreck)continue;const d=Math.hypot(v.x-x,v.y-y);if(d<r*(v.kind==='van'||v.kind==='police'?1.2:.7)&&d<bd&&mapLOS(RUN.M,v.x,v.y,x,y)){b=v;bd=d}}
  return b}
 function heatAdd(n,why){n*=1-(SV.rep||0)/200;if(typeof repAdd==='function')repAdd(-n*10);const lv0=heatLv();RUN.heat=Math.min(5.99,(RUN.heat||0)+n);RUN.heatSeen={x:C.x,y:C.y};RUN.heatUnseen=0;const lv=heatLv();
