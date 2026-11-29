@@ -48,7 +48,8 @@
       const ty = p.pos.y + 1.2;
       cam.pivot.x = S.damp(cam.pivot.x, p.pos.x, 16, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z, 16, dt); cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
-      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);   // drawing the bow brings the camera in over her right shoulder
+      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);
+      cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
       let lift = 0, best = -1;
       for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
       cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
@@ -65,7 +66,7 @@
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
       cam.punch = S.damp(cam.punch || 0, 0, 10, dt);
-      setFov(-cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
+      setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }

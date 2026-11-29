@@ -3073,12 +3073,19 @@ window.SH = window.SH || {};
     const core = new THREE.Mesh(new THREE.PlaneGeometry(26, 22), new THREE.MeshBasicMaterial({ color: '#030108', side: THREE.DoubleSide })); core.position.set(0, 2, -3); dk.add(core);
     for (let i = 0; i < 16; i++) { const e = new THREE.Group(); e.position.set((S.rnd(i * 11) - 0.5) * 10, (S.rnd(i * 13) - 0.2) * 7, 0.4); dk.add(e);
       for (const sd of [-1, 1]) { const ey = S.gfx.glowSprite(i % 4 ? '#e8e0ff' : '#ff6a9a', 0.7, 1); ey.position.x = sd * 0.35; e.add(ey); } U.dark.eyes.push({ e, ph: i * 1.7 }); }
+    // tendrils: chains of black reaching forward out of it, writhing, feeling for her
+    U.dark.tendrils = []; for (let i = 0; i < 9; i++) { const t = new THREE.Group(); dk.add(t); const segs = [];
+      for (let k = 0; k < 10; k++) { const r = 0.55 * (1 - k / 11), s = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color: '#05020c' })); t.add(s); segs.push(s); }
+      const tip = S.gfx.glowSprite('#8a5ad8', 0.9, 0.6); segs[segs.length - 1].add(tip);
+      U.dark.tendrils.push({ segs, x: (i - 4) * 1.3, y: -1 + (i % 3) * 2.2, ph: i * 1.3, len: 5 + (i % 4) * 1.5 }); }
     dk.visible = false;
   };
   U.tickDark = function (dt, t, player) {
     const D = U.dark; if (!D || !D.on) return 0;
     D.speed = Math.min(5.6, D.speed + dt * 0.05); D.z += D.speed * dt; D.g.position.set(2, 7, D.z); D.g.visible = true;
     for (const e of D.eyes) { const bl = Math.sin(t * 1.3 + e.ph) > 0.93; e.e.scale.set(1, bl ? 0.1 : 1, 1); }
+    for (const td of D.tendrils || []) td.segs.forEach((s, k) => { const u = k / td.segs.length, reach = td.len * (0.8 + Math.sin(t * 1.7 + td.ph) * 0.25);
+      s.position.set(td.x + Math.sin(t * 2.3 + td.ph + u * 4) * u * 1.4, td.y + Math.cos(t * 1.9 + td.ph + u * 3) * u * 1.1, 0.5 + u * reach); });
     for (const b of U.ROAD) for (const s of b.g.children) if (s.userData.drop != null && s.position.z < D.z - 1) { s.userData.drop += dt; s.position.y -= s.userData.drop * 9 * dt; s.rotation.x += dt * 0.6; }   // the road falls away behind
     for (const b of U.ROAD) if (b.z1 < D.z - 1) b.gone = true;
     const lead = player.pos.z - D.z; D.growlT = (D.growlT || 0) - dt; if (lead < 7 && D.growlT <= 0) { D.growlT = 0.6 + lead * 0.25; S.audio.sfx('growl'); if (lead < 3) S.cam.shake(0.25); }   // the nearer it is, the more often you hear it
@@ -3840,7 +3847,8 @@ window.SH = window.SH || {};
       const ty = p.pos.y + 1.2;
       cam.pivot.x = S.damp(cam.pivot.x, p.pos.x, 16, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z, 16, dt); cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
-      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);   // drawing the bow brings the camera in over her right shoulder
+      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);
+      cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
       let lift = 0, best = -1;
       for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
       cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
@@ -3857,7 +3865,7 @@ window.SH = window.SH || {};
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
       cam.punch = S.damp(cam.punch || 0, 0, 10, dt);
-      setFov(-cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
+      setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }
@@ -4665,6 +4673,10 @@ window.SH = window.SH || {};
   async function theLight() {
     await run(async () => {
       const a = A(), p = a.player, U = S.umbra, D = U.DOOR, Z = UZ(); F.ranDark = 1; setButtons(false);
+      // through the door: a flash of white, the world slows, a ring of light, and the dark recoils
+      { const fl = document.createElement('div'); fl.style.cssText = 'position:fixed;inset:0;background:#fffaf0;z-index:8;pointer-events:none;opacity:1;transition:opacity 1.4s'; document.body.appendChild(fl); setTimeout(() => fl.style.opacity = 0, 60); setTimeout(() => fl.remove(), 1600); }
+      S.fx.slow(0.2, 1.0); S.fx.shockwave(v3(p.pos.x, p.pos.y + 1, p.pos.z), '#fffaf0', 12, 1.4, true); S.fx.shockwave(v3(D.x, D.top + 0.1, D.z), '#fff0c8', 18, 1.6); S.audio.sfx('stair'); S.cam.shake(0.5);
+      if (U.dark) { const dk = U.dark; for (let k = 0; k < 30; k++) { dk.g.position.z -= 0.8; dk.g.children.forEach(c => { if (c.material && c.material.opacity != null && c.isSprite) c.material.opacity *= 0.9; }); await wait(0.02); } dk.g.visible = false; }
       let v = a.npcs.find(n => n.id === 'vael'); if (!v) v = a.addNpc('vael', 'vael', D.x, D.z + 1.2, Math.PI, { fixed: true });
       v.hidden = false; v.pos.set(D.x, D.top, D.z + 1.2); v.yaw = Math.PI; v.col.off = true;
       let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0); Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: null }); rw.col.off = true; rw.pos.set(D.x + 2.6, D.top, D.z - 0.4); rw.yaw = -2.2;

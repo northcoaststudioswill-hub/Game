@@ -179,12 +179,19 @@
     const core = new THREE.Mesh(new THREE.PlaneGeometry(26, 22), new THREE.MeshBasicMaterial({ color: '#030108', side: THREE.DoubleSide })); core.position.set(0, 2, -3); dk.add(core);
     for (let i = 0; i < 16; i++) { const e = new THREE.Group(); e.position.set((S.rnd(i * 11) - 0.5) * 10, (S.rnd(i * 13) - 0.2) * 7, 0.4); dk.add(e);
       for (const sd of [-1, 1]) { const ey = S.gfx.glowSprite(i % 4 ? '#e8e0ff' : '#ff6a9a', 0.7, 1); ey.position.x = sd * 0.35; e.add(ey); } U.dark.eyes.push({ e, ph: i * 1.7 }); }
+    // tendrils: chains of black reaching forward out of it, writhing, feeling for her
+    U.dark.tendrils = []; for (let i = 0; i < 9; i++) { const t = new THREE.Group(); dk.add(t); const segs = [];
+      for (let k = 0; k < 10; k++) { const r = 0.55 * (1 - k / 11), s = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color: '#05020c' })); t.add(s); segs.push(s); }
+      const tip = S.gfx.glowSprite('#8a5ad8', 0.9, 0.6); segs[segs.length - 1].add(tip);
+      U.dark.tendrils.push({ segs, x: (i - 4) * 1.3, y: -1 + (i % 3) * 2.2, ph: i * 1.3, len: 5 + (i % 4) * 1.5 }); }
     dk.visible = false;
   };
   U.tickDark = function (dt, t, player) {
     const D = U.dark; if (!D || !D.on) return 0;
     D.speed = Math.min(5.6, D.speed + dt * 0.05); D.z += D.speed * dt; D.g.position.set(2, 7, D.z); D.g.visible = true;
     for (const e of D.eyes) { const bl = Math.sin(t * 1.3 + e.ph) > 0.93; e.e.scale.set(1, bl ? 0.1 : 1, 1); }
+    for (const td of D.tendrils || []) td.segs.forEach((s, k) => { const u = k / td.segs.length, reach = td.len * (0.8 + Math.sin(t * 1.7 + td.ph) * 0.25);
+      s.position.set(td.x + Math.sin(t * 2.3 + td.ph + u * 4) * u * 1.4, td.y + Math.cos(t * 1.9 + td.ph + u * 3) * u * 1.1, 0.5 + u * reach); });
     for (const b of U.ROAD) for (const s of b.g.children) if (s.userData.drop != null && s.position.z < D.z - 1) { s.userData.drop += dt; s.position.y -= s.userData.drop * 9 * dt; s.rotation.x += dt * 0.6; }   // the road falls away behind
     for (const b of U.ROAD) if (b.z1 < D.z - 1) b.gone = true;
     const lead = player.pos.z - D.z; D.growlT = (D.growlT || 0) - dt; if (lead < 7 && D.growlT <= 0) { D.growlT = 0.6 + lead * 0.25; S.audio.sfx('growl'); if (lead < 3) S.cam.shake(0.25); }   // the nearer it is, the more often you hear it

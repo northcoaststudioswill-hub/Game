@@ -641,6 +641,10 @@
   async function theLight() {
     await run(async () => {
       const a = A(), p = a.player, U = S.umbra, D = U.DOOR, Z = UZ(); F.ranDark = 1; setButtons(false);
+      // through the door: a flash of white, the world slows, a ring of light, and the dark recoils
+      { const fl = document.createElement('div'); fl.style.cssText = 'position:fixed;inset:0;background:#fffaf0;z-index:8;pointer-events:none;opacity:1;transition:opacity 1.4s'; document.body.appendChild(fl); setTimeout(() => fl.style.opacity = 0, 60); setTimeout(() => fl.remove(), 1600); }
+      S.fx.slow(0.2, 1.0); S.fx.shockwave(v3(p.pos.x, p.pos.y + 1, p.pos.z), '#fffaf0', 12, 1.4, true); S.fx.shockwave(v3(D.x, D.top + 0.1, D.z), '#fff0c8', 18, 1.6); S.audio.sfx('stair'); S.cam.shake(0.5);
+      if (U.dark) { const dk = U.dark; for (let k = 0; k < 30; k++) { dk.g.position.z -= 0.8; dk.g.children.forEach(c => { if (c.material && c.material.opacity != null && c.isSprite) c.material.opacity *= 0.9; }); await wait(0.02); } dk.g.visible = false; }
       let v = a.npcs.find(n => n.id === 'vael'); if (!v) v = a.addNpc('vael', 'vael', D.x, D.z + 1.2, Math.PI, { fixed: true });
       v.hidden = false; v.pos.set(D.x, D.top, D.z + 1.2); v.yaw = Math.PI; v.col.off = true;
       let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0); Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: null }); rw.col.off = true; rw.pos.set(D.x + 2.6, D.top, D.z - 0.4); rw.yaw = -2.2;
