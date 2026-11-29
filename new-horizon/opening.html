@@ -881,7 +881,23 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     else if (kind === 'clutch') { armTo(m.armL, m.elbowL, -0.6, 0.3, -1.6); armTo(m.armR, m.elbowR, -0.6, -0.3, -1.6); }
     return true;
   }
-  root.NH_PEOPLE = { clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  // ---- polish: smoothed joints, wet clothes and hair, shivering
+  var JOINTS = ['legL', 'kneeL', 'legR', 'kneeR', 'armL', 'elbowL', 'armR', 'elbowR', 'torso', 'head'];
+  function snap(m) { var s = m._snap || (m._snap = {}); JOINTS.forEach(function (j) { var o = m[j]; if (!o) return; var r = s[j] || (s[j] = [0, 0, 0, false]); r[0] = o.rotation.x; r[1] = o.rotation.y; r[2] = o.rotation.z; }); }
+  function smooth(m, dt, rate) {
+    var s = m._snap; if (!s) return; var k = Math.min(1, dt * (rate || 14));
+    JOINTS.forEach(function (j) { var o = m[j], r = s[j]; if (!o || !r) return; if (!r[3]) { r[3] = true; return; } o.rotation.x = r[0] + (o.rotation.x - r[0]) * k; o.rotation.y = r[1] + (o.rotation.y - r[1]) * k; o.rotation.z = r[2] + (o.rotation.z - r[2]) * k; });
+  }
+  function turn(m, target, dt) { var cur = m.fig.rotation.y, d = Math.atan2(Math.sin(target - cur), Math.cos(target - cur)); m.fig.rotation.y = cur + d * Math.min(1, dt * 10); }
+  function wet(m, level, dt) {
+    m.wetK = Math.max(level > (m.wetK || 0) ? level : 0, (m.wetK || 0) - dt * 0.004);
+    var k = m.wetK; if (k < 0.02 && !m._wetMats) return;
+    if (!m._wetMats) { m._wetMats = []; m.root.traverse(function (o) { if (!o.isMesh || !o.material || o === m.ring || o.material.transparent && o.material.opacity < 0.5) return; if (o.material.isMeshBasicMaterial) return; o.material = o.material.clone(); m._wetMats.push({ mt: o.material, c: o.material.color.clone(), r: o.material.roughness }); }); }
+    m._wetMats.forEach(function (w) { w.mt.color.copy(w.c).multiplyScalar(1 - 0.38 * k); if (w.r != null) w.mt.roughness = w.r - (w.r - 0.3) * k; });
+    m.cloths && m.cloths.forEach(function (c) { if (c.p && c.p.rotation) c.p.rotation.x *= 1 - 0.5 * k; });
+  }
+  function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
+  root.NH_PEOPLE = { snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
