@@ -14,7 +14,7 @@ function worldTag(n, name, sub) {
 function addNpc(build, x, z, face, anim, extra) {
   if (W && !build.bot && !(extra && (extra.cast || extra.still || extra.low)) && !build.keepLook && build.worn && build.worn.top) uniqLook(build, W.looks || (W.looks = new Set()), 2);
   if (W && build.name && !build.bot && !(extra && (extra.cast || extra.still)) && typeof NPC_NAMES !== 'undefined' && NPC_NAMES.includes(build.name) && W.npcs.some(m => m.name === build.name)) { const free = NPC_NAMES.filter(x => !W.npcs.some(m => m.name === x)); if (free.length) build.name = free[Math.floor(Math.random() * free.length)]; }      /* two people with the same name on one corner */
-  const r = makeRig(build, !!(extra && extra.low)); r.root.position.set(x, 0, z); r.root.rotation.y = face; scene.add(r.root);
+  const r = makeRig(build, !!(extra && extra.low) || (typeof IS_TOUCH !== 'undefined' && IS_TOUCH && !(extra && extra.cast)));      /* (0.42) on a phone the bystanders are the light body (about half the parts); the cast you talk to stays full */ r.root.position.set(x, 0, z); r.root.rotation.y = face; scene.add(r.root);
   const n = Object.assign({ rig: r, name: build.name, x, z, face, anim: anim || 'idle', ph: rnd(0, 6), hx: x, hz: z, tx: x, tz: z, wt: rnd(1, 5) }, extra || {}); if (n.anim === 'ball') { n.ball = makeBall(pick(['bl_std', 'bl_rwb', 'bl_neon'])); scene.add(n.ball); } W.npcs.push(n); return n;
 }
 // Nobody stands on top of anybody. Run once a place is populated: people who are free to move are eased apart until they
@@ -620,4 +620,5 @@ function namePlates() {
     const key = Object.keys(PLATE_COL).find(k => name.startsWith(k)); if (!key || W.plates.some(q => q.key === key)) continue; const mat = new THREE.SpriteMaterial({ map: plateTex(name, sub, PLATE_COL[key]), transparent: true, opacity: 0, depthWrite: false, fog: false }), sp = new THREE.Sprite(mat);
     sp.scale.set(1.6, 0.4, 1); sp.position.set(s.x, 3.25, s.z); sp.renderOrder = 5; scene.add(sp); W.plates.push({ sp, s, key }); }
 }
-function platesStep() { if (!W.plates) return; const me = W.me; for (const P of W.plates) { const d = Math.hypot(me.x - P.s.x, me.z - P.s.z), o = d < 3.2 ? clamp((d - 2.2) / 1, 0, 1) * 0.9 : clamp((16 - d) / 6, 0, 0.9); P.sp.material.opacity += (o - P.sp.material.opacity) * 0.15; } }      /* readable from across the street, gone once you are close enough to use it (the prompt takes over) */
+function farCull() { if (!IS_TOUCH || !W.npcs || (W.fcN = (W.fcN || 0) + 1) % 15) return; const me = W.me; for (const n of W.npcs) if (n.rig && !n.cast) n.rig.root.visible = Math.hypot(n.x - me.x, n.z - me.z) < 24; }      /* (0.42) a phone skips bystanders far down the street */
+function platesStep() { farCull(); if (!W.plates) return; const me = W.me; for (const P of W.plates) { const d = Math.hypot(me.x - P.s.x, me.z - P.s.z), o = d < 3.2 ? clamp((d - 2.2) / 1, 0, 1) * 0.9 : clamp((16 - d) / 6, 0, 0.9); P.sp.material.opacity += (o - P.sp.material.opacity) * 0.15; } }      /* readable from across the street, gone once you are close enough to use it (the prompt takes over) */

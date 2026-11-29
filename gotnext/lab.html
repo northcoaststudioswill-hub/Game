@@ -1162,7 +1162,7 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
 function gfxInit() {
   renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2));      /* (0.42) phones 1.75 → 1.5: about a quarter fewer pixels a frame */
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
   gfxResize(); addEventListener('resize', gfxResize);
 }
