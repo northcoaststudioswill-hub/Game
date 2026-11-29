@@ -950,3 +950,5 @@ body.allplaces .tag.far.shut { opacity: 0.5; }
 /* on a parchment card the roll line is ink, not light: the pale colours meant for dark cards could not be read there */
 .card.letter .roll b { text-shadow: none; } .card.letter .roll.ok b { color: #1f6a35; } .card.letter .roll.no b { color: #8a1a12; } .card.letter .roll small { color: #5a4630 !important; }
 body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.gm-tiles.gm6 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 560px) { .gm-tiles.gm6 { grid-template-columns: repeat(3, 1fr); } .gm-tiles.gm6 .fence-room { padding: 0.5rem 0.2rem; } }

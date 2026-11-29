@@ -38,7 +38,13 @@ Fixed four at a time, top of the list first.
 - [x] 27. Guest mode no longer shows a level or a Guild rank in the top bar (`ui.js`, `style.css`)
 - [x] 28. Small layout issues: the ✕ on letter cards (events, dice results) sits in the top corner, and the roll line there is dark ink instead of pale pink; anyone standing between the lens and the two people talking is hidden for the scene (`style.css`, `meet.js` clearShot, `looks.js`). The Armoury footer only covers the last row until you scroll; scrolled down, Hone sits clear above it, so it was left as is
 
-## Still open
+## Follow-up session (29 Nov): early market, fight polish, gentler on-ramp
+- [x] 13. Early market: Big Hobb feeds anyone from day one; Marc talks before his table opens (a new few lines each visit, the table still at Scrapper); Pip's list of what opens when is accurate (`climb.js`, `guide.js`)
+- [x] 20. Blood On/Off is asked on the creator's last page (Steel), with the Settings wording; it turns off blood and splats, not dismemberment (`builder.js`)
+- [x] 12. Dice notation: the creator reads in words ("solid damage", "heal a fair amount", "huge fire damage") with a Show the dice button that is remembered; the Guildmaster shows five doors to a new fighter, and Learn, Stance, Builds and The Fallen appear when there is something behind them (`builder.js`, `stance.js`)
+- [x] Controller playtest leftovers: the third clean hit says COMBO; the near braziers fade like the pillars; combat words stay below the health bars; the ability bar and touch buttons step aside for the finish (`fight.js`, `world.js`, `gfx.js`, `style.css`)
+
+## Earlier list of still open (now done above)
 - 12 (part): dice notation in ability text, and the Guildmaster's nine buttons. Your call.
 - 13: the market locked before the first win. Your call.
 - 20: gore on by default. Your call.

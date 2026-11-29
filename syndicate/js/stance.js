@@ -53,4 +53,10 @@
     const h = G.state.hero, hov = (h.cls === 'sorcerer' || h.cls === 'warlock') && !!G.lookOf(h, G.state).ring, cur = (hov ? FLOAT : GROUND)[h[hov ? 'fstance' : 'stance'] || 0] || GROUND[0];
     const b = document.createElement('button'); b.className = 'fence-room'; b.dataset.stance = 1; b.innerHTML = '<span class="fr-ic">♜</span><b>Stance</b><small>' + cur.name + '</small>'; b.onclick = () => { G.sfx('page'); ui.stances(); };
     const after = tiles.querySelector('[data-go="char"]'); (after || tiles.lastElementChild).insertAdjacentElement('afterend', b); tiles.classList.add('gm9'); return r; };
+  // a new fighter sees five doors, not nine: the rest appear when there is something behind them
+  const sh1 = ui.sheet;
+  ui.sheet = function () { const r = sh1.apply(this, arguments), tiles = document.querySelector('#panel .gm-tiles'); if (!tiles) return r; const st = G.state, h = st.hero;
+    const later = { '[data-px="learn"]': !(G.unlocked ? G.unlocked('trainer') : true), '[data-px="fallen"]': !(st.fallen || []).length, '[data-stance]': !Object.keys(st.wins || {}).length, '[data-px="builds"]': (h.level || 1) < 2 };
+    Object.keys(later).forEach(sel => { const t = tiles.querySelector(sel); if (t && later[sel]) t.style.display = 'none'; });
+    const n = [...tiles.children].filter(t => t.style.display !== 'none').length; tiles.classList.toggle('gm9', n > 6); tiles.classList.toggle('gm6', n <= 6); return r; };
 })();
