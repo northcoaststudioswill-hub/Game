@@ -161,7 +161,9 @@
   U.radioStop = function () { radioQ.length = 0; U.rad = null; $('radio').classList.remove('on'); };
   /* a one-liner in a speech balloon over Dez's head */
   const barkQ = [];
-  U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
+  U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who && !who.civ); el.classList.toggle('civ', !!(who && who.civ)); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
+  // townsfolk talk belongs to the street it was heard on: leaving drops what is left of it
+  U.dropCivBarks = function () { for (let i = barkQ.length - 1; i >= 0; i--) if (barkQ[i].who && barkQ[i].who.civ) barkQ.splice(i, 1); if (U.barkT > 0 && U.barkWho && U.barkWho.civ) U.barkT = 0.01; };
   U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } };
   /* a chapter title, across the middle of the page for a moment */
   U.chapter = function (n, title, day) {
@@ -396,7 +398,8 @@
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }
     if (U.barkT > 0) {
       U.barkT -= rdt; const el = $('bark'); if (U.barkT <= 0 || SC.cam.mode !== 'follow') { el.classList.remove('on'); U.barkT = 0; if (barkQ.length && SC.cam.mode === 'follow') { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } }
-      else { const p = SC.player, w = U.barkWho; if (w && w.gone) { U.barkT = 0.01; } if (w) _v.set(w.pos.x, w.pos.y + (w.h || 1.8) + 0.6, w.pos.z).project(G.camera); else _v.set(p.pos.x, p.visY + 2.3, p.pos.z).project(G.camera); el.style.transform = 'translate(' + ((_v.x * 0.5 + 0.5) * window.innerWidth) + 'px,' + ((-_v.y * 0.5 + 0.5) * window.innerHeight) + 'px) translate(-50%,-100%)'; }
+      else { const p = SC.player, w = U.barkWho; if (w && w.gone) { U.barkT = 0.01; } if (w) _v.set(w.pos.x, w.pos.y + (w.h || 1.8) + 0.6, w.pos.z).project(G.camera); else _v.set(p.pos.x, p.visY + 2.3, p.pos.z).project(G.camera); const iw = window.innerWidth, ih = window.innerHeight, bx = _v.z > 1 ? (_v.x > 0 ? 0 : iw) : (_v.x * 0.5 + 0.5) * iw;
+        el.style.transform = 'translate(' + Math.max(130, Math.min(iw - 130, bx)) + 'px,' + Math.max(80, Math.min(ih - 30, (-_v.y * 0.5 + 0.5) * ih)) + 'px) translate(-50%,-100%)'; }
     }
     $('caseBtn').classList.toggle('hide', !SC.story.boardReady || !SC.story.boardReady());
     const mute = !!(U.pg || U.menuOpen || U.dlg); $('radio').classList.toggle('mute', mute && !U.dlg); $('bark').classList.toggle('mute', !!(U.pg || U.menuOpen));

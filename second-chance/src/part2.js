@@ -417,6 +417,7 @@
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
     if (id === 'canal') { if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
+    U.dropCivBarks(); if (F.arrived && !S.dawn) popTalk(); else talkers = [];
   }
   let nell = null, rosa = null, pike = null;
   function popCanal() {
@@ -1221,6 +1222,76 @@
     U.toast('OVER THE WALL AND GONE, WITH ' + (S.pickTook || 0) + ' SCRIP. *HE\'LL BE BACK IN THE MARKET.*', 3.6);
   }
 
+  /* ======================= THE STREET: people talking, and a street that remembers ======================= */
+  /* Pairs of people stand about the weekend's streets, talking. Walk near and you overhear them: one conversation at
+     a time, each once. What they talk about follows the nights: the chapel, the soup, Voss, and later what Dez did.
+     Who Mr. Tally works for is anybody's guess, and everybody's guess is different. 'D' lines are Dez, answering. */
+  const SPOTS = {
+    canal: [{ id: 'c1', at: [[1.6, 13.4, 2.4], [2.8, 13.8, -1.0]], kinds: ['civ0', 'civ3'] },
+      { id: 'c2', at: [[-37.6, 13.6, 2.2], [-38.7, 14.2, -1.2]], kinds: ['civ4', 'civ1'] },
+      { id: 'c3', at: [[-9.7, 15.5, 1.25], [-8.6, 15.9, -1.9]], kinds: ['civ2', 'civ5'] }],
+    market: [{ id: 'm1', at: [[3.3, -22.5, -1.7], [4.3, -23.3, 0.9]], kinds: ['civ1', 'civ0'] },
+      { id: 'm2', at: [[-3.6, -38.4, 1.0], [-4.5, -37.5, -2.2]], kinds: ['civ3', 'civ2'] },
+      { id: 'b1', at: [[-6.0, -62.2, 2.4], [-6.7, -63.3, -0.5]], kinds: ['civ5', 'civ4'] }]
+  };
+  const sat = () => !F.sunday, sun = () => !!F.sunday;
+  const TALK = {
+    c1: [
+      { id: 'home', when: () => F.ending, lines: [[0, 'My brother came home. Off the barge. Didn\'t know where he\'d been.'], [1, 'Mine asked for his hat. First thing. His hat.']] },
+      { id: 'lockdry', when: () => sun() && F.hask_done && !F.ending, lines: [[0, 'The lock\'s run dry. The Shepherd\'s sitting in the mud.'], [1, 'Hask\'ll catch it for that.'], [0, 'Hask did it, the way I heard.']] },
+      { id: 'stopped', when: () => sat() && F.e_crypt, lines: [[0, 'The singing stopped early tonight. All at once, like somebody pulled the radio out of the wall.'], [1, 'Somebody was running down in the crypt. I heard it through the grating.']] },
+      { id: 'ledger1', when: () => true, lines: [[0, 'You ever see a little man in a bowler hat, writing in a book?'], [1, 'Every night this week. Writes down who goes in the chapel.'], [0, 'Who\'s he work for?'], [1, 'A bank, my brother says. The kind without a door.']] },
+      { id: 'soup', when: sat, lines: [[0, 'Free soup at the chapel again.'], [1, 'Nothing\'s free. My cousin went in for soup and came out singing.']] }],
+    c2: [
+      { id: 'greycar', when: () => F.ending, lines: [[0, 'Men in grey were at the lock after. Took the old woman away in a car with no lights.'], [1, 'Whose car?'], [0, 'Ask the little man with the ledger. He was writing it down.']] },
+      { id: 'pruitt', when: () => sun() && F.pruitt_done && !F.ending, lines: [[0, 'Len Pruitt\'s sitting on his bridge like a hen on an egg.'], [1, 'Len never sat on anything in his life but a stool.']] },
+      { id: 'early', when: () => sat() && F.e_crypt, lines: [[0, 'The almoner shut the chapel doors early tonight.'], [1, 'He never shuts them early.'], [0, 'First time I ever saw the man hurry.']] },
+      { id: 'woman', when: sun, lines: [[0, 'Tally works for a woman. Old money. Lives up the hill and never gets any older.'], [1, 'There\'s no hill in this city.'], [0, 'Exactly.']] },
+      { id: 'judge', when: () => true, lines: [[0, 'My landlady says the grey men work for a judge. One who hangs people in his sleep.'], [1, 'Your landlady says the moon\'s made of suet.']] }],
+    c3: [
+      { id: 'burned', when: () => F.ending && F.burned, lines: [[0, 'Somebody burned a book at the lock. Green fire. My aunt says that\'s a sin.'], [1, 'Your aunt says pinball\'s a sin.'], [0, 'She\'s not wrong about pinball.']] },
+      { id: 'gave', when: () => F.ending && F.gave, lines: [[0, 'They say the courier gave the book to the little man in the hat.'], [1, 'Then God help whoever\'s written in it.']] },
+      { id: 'mist', when: () => sun() && !F.ending, lines: [[0, 'Funny mist tonight. Smells like a church.'], [1, 'Everything smells like a church on this street.']] },
+      { id: 'courier', when: () => sat() && F.e_crypt, lines: [[0, 'That\'s him. The courier. Coal dust all down his coat.'], [1, 'Don\'t stare. People who come up out of chapels don\'t like being stared at.'], ['D', 'Good advice.']] },
+      { id: 'voss', when: () => true, lines: [[0, 'They say Deacon Voss is dead. Somebody put him through a cold store floor Friday night.'], [1, 'Good.'], [0, 'You think it\'ll stay that way?'], [1, '...I think you should keep your voice down.']] }],
+    m1: [
+      { id: 'loaves', when: () => F.ending, lines: [[0, 'Rusz baked sixty loaves this morning, same as always.'], [1, 'And?'], [0, 'And nobody came for them. He stood in his door giving bread to anybody walking past.']] },
+      { id: 'nicky', when: () => F.pick_done, lines: [[0, 'Nicky Lark\'s telling everybody he got caught. Says it\'s good for business.'], [1, 'What business?'], [0, 'Exactly.']] },
+      { id: 'abehat', when: () => F.rosa_done, lines: [[0, 'Rosa Feld\'s telling everybody somebody got Abe\'s hat back out of that chapel.'], [1, 'Who\'d go in there for a hat?'], ['D', 'Somebody who owed her one.']] },
+      { id: 'captain', when: () => true, lines: [[0, 'Tally? The sailors say he keeps the books for a captain whose ship never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] },
+      { id: 'bread', when: sat, lines: [[0, 'Rusz is baking for the chapel every night now. Sixty loaves.'], [1, 'Sixty. Always sixty. You\'d think one of them would get hungry for sixty-one.']] }],
+    m2: [
+      { id: 'apple', when: () => F.ending, lines: [[0, 'Tally was in the market this morning. Bought an apple. Paid for it.'], [1, 'Tally never paid for anything in his life.'], [0, 'That\'s what scared me.']] },
+      { id: 'tommyhome', when: () => F.tommy_done, lines: [[0, 'Mags Rourke\'s boy went home. Just walked in her door and asked for his supper.'], [1, 'After two weeks? What\'d she do?'], [0, 'Gave him his supper. What do you think she did?']] },
+      { id: 'nobody', when: sun, lines: [[0, 'Tally works for nobody. That\'s the joke. He\'s the boss, and he likes to pretend he isn\'t.'], [1, 'Then who does the boss work for?'], [0, '...Don\'t do that. I hate it when you do that.']] },
+      { id: 'devil', when: () => true, lines: [[0, 'Ida Krupa says the man with the ledger works for the devil.'], [1, 'Ida says that about the gas company.']] }],
+    b1: [
+      { id: 'boards', when: () => F.ending, lines: [[0, 'They\'ve boarded up the chapel.'], [1, 'Who did?'], [0, 'Nobody\'ll say. The boards went up in the night, and the nails are new.']] },
+      { id: 'saul', when: () => F.gang_done, lines: [[0, 'Big Saul\'s in the hospital with his jaw wired shut.'], [1, 'Who did it?'], [0, 'Some fella in a scarf. Saul\'s telling everyone it was six men.'], ['D', 'Seven.']] },
+      { id: 'hymn', when: () => sat() && !F.e_crypt, lines: [[0, 'Listen. They\'re singing in there again.'], [1, 'Every night, the same hymn. You\'d think God would get bored.']] },
+      { id: 'saulwarn', when: () => (F.debrief || F.sunday) && !F.gang_done, lines: [[0, 'Don\'t go down the far end of the lane. Saul\'s boys have it tonight.'], [1, 'Saul used to sing in the chapel. Now he just hits people.']] },
+      { id: 'quiet', when: () => F.sunday && !F.ending, lines: [[0, 'Chapel\'s dark. First Sunday in a year.'], [1, 'Feels like the whole street\'s holding its breath.']] }]
+  };
+  let talkers = []; S._spots = SPOTS;
+  function popTalk() {
+    talkers = []; const spots = SPOTS[W.areaId]; if (!spots) return;
+    spots.forEach(sp => {
+      const conv = TALK[sp.id].find(c => c.when() && !F['heard_' + c.id]);
+      const ps = sp.at.map((a, i) => person(sp.kinds[i], a[0], 0, a[1], a[2], t => conv ? P.talk(t + i * 1.3) : P.idle(t + i), { look: false }));
+      talkers.push({ sp, conv, ps, done: !conv });
+    });
+  }
+  function talkTick() {
+    if (!talkers.length || S.enc || S.scene || S.chase || !pl.control || U.blocking() || S.wager) return;
+    for (const tk of talkers) { if (tk.done) continue; const a = tk.ps[0], b = tk.ps[1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+      if (SC.dist2(pl.pos.x, pl.pos.z, mx, mz) > 5.5) continue;
+      tk.done = true; F['heard_' + tk.conv.id] = 1; save();
+      U.barks(tk.conv.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4 } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(tk.ps[l[0]].x, 0, tk.ps[l[0]].z), h: 1.75, civ: true } }));
+      // a glance at the man in the scarf, then back to each other
+      [a, b].forEach(p => { p.look = true; }); after(6, () => { [a, b].forEach(p => { p.look = false; p.pose = t => P.idle(t); }); });
+      return; }
+  }
+
   /* ---------- stuck on the same thing for a while: a nudge on the radio, once per objective ---------- */
   const HINTS = {
     'DAWN. THE LEDGER WAS DUE.': [{ who: 'hero', text: 'Mr. Tally likes a view. The edge of the roof, over the river.' }],
@@ -1354,7 +1425,7 @@
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
-    wagerTick(rdt); gangTick(); pickTick();
+    wagerTick(rdt); gangTick(); pickTick(); talkTick();
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
     S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); callouts(); }
   };

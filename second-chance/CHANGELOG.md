@@ -1,5 +1,25 @@
 # Second Chance: changelog
 
+## v0.17.0 (Nov 29 2026): the street talks
+
+The weekend's streets have people in them who talk to each other, and what they talk about follows what has happened.
+
+- **Overheard talk.** Six pairs of townsfolk stand about the weekend: three on Canal Street, two in the market, one
+  in Bell Lane. Walk near and you hear them, a line at a time over whoever is speaking, in a quieter caption than a
+  Hollow's shout. One conversation per pair each time you come into the area; 29 in all, each heard once.
+- **The street remembers.** Which conversation a pair is having depends on the night and on what Dez has done: the
+  soup and the singing on Saturday; the singing stopping early, and someone spotting the courier, after the crypt;
+  Abe's hat once Rosa has it, Tommy Rourke home for supper, Nicky Lark bragging that getting caught is good for
+  business, Big Saul in hospital telling everyone it was six men; the dry lock and Pruitt on his bridge on Sunday;
+  and after the end, brothers home off the barges, the chapel boarded up, and the book, burned or given.
+  Now and then Dez answers.
+- **Who does Mr. Tally work for?** Everyone has an answer and no two agree: a bank without a door, a judge who hangs
+  people in his sleep, a captain whose ship never docks, the devil, a woman up a hill the city doesn't have, nobody.
+- Captions for anyone off screen now sit at the edge of the screen instead of disappearing; and leaving an area
+  drops whatever is left of a conversation there.
+- New test: `tests/street.js` walks up to every pair at four points in the weekend and checks each says something
+  new and stands clear of walls and of other people.
+
 ## v0.16.0 (Nov 29 2026): things to do on the side, Saturday and Sunday
 
 Three optional challenges for the weekend. None of them is needed to finish the story.

@@ -133,6 +133,9 @@ On the side (v0.16): Mr. Tally's wagers at the marks (fight on his terms, for sc
 Lane gang and its boss Big Saul (clearing it opens a passage from Bell Lane to Canal Street), and a pickpocket in
 the market who knows who is watching Dez.
 
+The street (v0.17): six pairs of townsfolk talk as Dez passes, and what they say changes with the nights and with what
+he has done. They all have a theory about who Mr. Tally works for. None of them agree.
+
 | Area | Where it joins |
 |---|---|
 | Canal Street | the arches (north bank, under the el) |
@@ -270,6 +273,10 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | The vault | The slide | The spin kick | Wet street, Canal Street |
 |---|---|---|---|
 | ![Vault](playtest/82-vault.jpg) | ![Slide](playtest/83-slide.jpg) | ![Spin](playtest/84-spin-kick.jpg) | ![Wet](playtest/85-wet-street.jpg) |
+
+| Overheard on Canal Street | Overheard in Bell Lane |
+|---|---|
+| ![Canal](playtest/86-overheard-canal.jpg) | ![Bell Lane](playtest/87-overheard-bell-lane.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -457,6 +464,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
+| `node tests/street.js` | Walks up to every pair of townsfolk on Saturday, after the crypt, on Sunday and after the end, and checks each pair has something new to say and nobody stands in a wall or in someone else |
 | `SUN=1 node tests/playthrough.js ember` | Sunday alone, from the end of a Saturday without Tommy, so Pruitt needs the envelopes from the bridge cabin |
 | `HASH=part2 node tests/shot.js <dir> 1280 640 <steps>` | Opens the page in Part Two for screenshot scripts |
 | `HALL=10 node tests/playthrough.js shade` | The fight with Voss on the cold store floor, ten times: does anybody get stuck among the racks |
@@ -477,7 +485,18 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.16)
+## What was and was not tested (Nov 29 2026, v0.17)
+
+- **Every pair of townsfolk at four points in the weekend** (`tests/street.js`): each has a new conversation every
+  time, 24 of the 29 heard, nobody inside a wall or another person, no console errors. The captions were looked at on
+  screen in Canal Street and Bell Lane.
+- **The whole game in one sitting** (Ember), the weekend on Hard on an Xbox controller (Shade), Sunday alone
+  (Tether), the challenges (Shade), and the athletics checks: all pass. The first runs found a pair of townsfolk
+  standing on the line people walk along the north pavement of Canal Street; they now stand against the wall.
+- Not tested: whether the talk is too much or too little for a person walking about. It is one conversation per
+  pair per visit, and only when Dez comes within about five metres.
+
+## Earlier: what was tested for v0.16
 
 - **The three challenges, played by the bot** with Ember, Shade and Tether: all three wagers (won, and The Long Odds
   paid a free level of HARD TO KILL), the pickpocket (30 scrip lifted, caught, 45 back), the Bell Lane gang cleared,
