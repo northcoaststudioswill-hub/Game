@@ -720,23 +720,28 @@ function drawHUD() {
     heartIcon(x + 92, y + 45, 10); txt(String(p.fans), x + 106, y + 45, 20, INK, 'left');
     coinIcon(x + 160, y + 45, 10); txt(String(p.coins), x + 174, y + 45, 20, INK, 'left');
     if (p.crew.length) { txt('crew ' + p.crew.length, x + 225, y + 45, 13, INK, 'left'); }
-    p.tricks.forEach((t, k) => { rr(x + 268 + k * 0, y + 30 + k * 22, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 39 + k * 22, 10, INK); });
+    p.tricks.forEach((t, k) => { rr(x + 268, y + 24 + k * 20, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 33 + k * 20, 10, INK); });
     // countdown hand: everyone can read what everyone has left
     for (let k = 0; k < 6; k++) {
       const cx = x + 82 + k * 22, cy = y + 64, ok = p.hand[k];
       rr(cx, cy, 18, 18, 4); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.12)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.25)'; ctx.stroke();
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
-    if (onExitRun(p)) txt('ESCAPING!', x + 220, y + 73, 13, '#c0392b', 'center');
+    if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
+    else if (p.fans >= goal()) txt('EXIT OPEN', x + 255, y + 73, 14, '#1f8a3a', 'center');
+    else txt(`${goal() - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
   });
 }
 function drawCenter() {
   const cx = 495;
-  panel(10, 650, 250, 62, 'rgba(255,244,224,0.94)', INK, 14, 3);
-  txt(`Round ${G.round} / ${G.turns}`, 135, 668, 19, INK);
-  txt(`Way out at ${goal()} fans`, 135, 694, 16, '#b03a5b');
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  panel(10, 612, 250, 100, 'rgba(255,244,224,0.95)', cur ? pcol(cur) : INK, 14, cur ? 5 : 3);
+  txt(`Round ${G.round} / ${G.turns}`, 135, 632, 18, INK);
+  if (cur) txt(`${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} · ${pname(cur)}'s turn`, 135, 660, 18, COLD[cur.seat]);
+  else txt('Everyone', 135, 660, 18, INK);
+  txt(`Way out at ${goal()} fans`, 135, 690, 16, '#b03a5b');
   const tax = exitTax();
-  if (tax) { panel(10, 612, 250, 32, 'rgba(176,58,91,0.92)', INK, 10, 2); txt(`EXIT TAX +${tax} fans`, 135, 628, 15, '#fff'); }
+  if (tax) { panel(10, 574, 250, 32, 'rgba(176,58,91,0.92)', INK, 10, 2); txt(`EXIT TAX +${tax} fans`, 135, 590, 15, '#fff'); }
   if (G.msg) {
     const lines = wrapText(G.msg.text, 820, 22);
     const h = 20 + lines.length * 28, y = 712 - h;
@@ -744,6 +749,24 @@ function drawCenter() {
     lines.forEach((l, i) => txt(l, 770, y + 24 + i * 28, 22, G.msg.col));
   }
   if (G.ui) drawMenu(G.ui, cx);
+}
+function landingInfo(p, m) {
+  if (m.escape) return 'ESCAPE! You get out of the drawer and win!';
+  const bits = [];
+  if (m.lane === 'exit') bits.push(m.blocked ? `Stops short: needs ${goal()} fans to get out` : 'On the way-out path');
+  else {
+    const sp = LOOP[m.pos];
+    const T = {
+      start: 'Payday space', plus: '+3 coins', minus: '-3 coins', junk: 'Junk Pile: draw a surprise', duel: 'Duel: bet coins against someone',
+      fans: 'Fan Booth: buy fans, 4 coins each', shop: 'Trick Shop: buy a trick card', crew: 'Lost & Found: recruit crew for 10 coins',
+    };
+    if (sp.type === 'hang') bits.push(sp.owner == null ? `${sp.name}: buy it for ${sp.price} coins` : sp.owner === p.seat ? `${sp.name}: your place, +2 coins` : `${sp.name}: pay ${sp.rent} rent or duel ${pname(G.players[sp.owner])}`);
+    else bits.push(T[sp.type] || '');
+    if (sp.pile) bits.push(`+${sp.pile} spilled coins`);
+  }
+  if (m.passStart) bits.push(`Payday on the way (+${payAmount(p)})`);
+  if (m.gateOffer || (m.want && !p.wantExit)) bits.push('The gate opens for you!');
+  return bits.filter(Boolean).join('  ·  ');
 }
 function drawMenu(ui, cx) {
   const p = ui.p, y0 = 420;
@@ -762,7 +785,8 @@ function drawMenu(ui, cx) {
       x += w + gap;
     });
     const o = ui.opts[ui.sel];
-    if (o && o.card && simMove(p, o.card, true).escape) txt('ESCAPE!', cx, y + 104, 18, '#ffe680', 'center', 4);
+    if (o && o.card) { const info = landingInfo(p, simMove(p, o.card, true)); panel(cx - 320, y + 96, 640, 34, 'rgba(255,244,224,0.95)', pcol(p), 10, 3); txt(info, cx, y + 113, 17, INK); }
+    else if (o && o.trick != null) { panel(cx - 320, y + 96, 640, 34, 'rgba(201,242,223,0.95)', pcol(p), 10, 3); txt(`${TRICKS[p.tricks[o.trick]].name}: ${TRICKS[p.tricks[o.trick]].short}`, cx, y + 113, 17, INK); }
   } else {
     const n = ui.opts.length, bw = Math.min(190, (600 - (n - 1) * 10) / n);
     let x = cx - (n * bw + (n - 1) * 10) / 2;
@@ -775,6 +799,7 @@ function drawMenu(ui, cx) {
       x += bw + 10;
     });
   }
-  if (!ui.cpu) { btnIcon(cx - 40, y + 118, 'A', BTN.A); txt('choose', cx - 22, y + 118, 14, '#fff', 'left', 3); }
-  else txt('CPU is thinking...', cx, y + 118, 14, '#fff', 'center', 3);
+  const hy = ui.kind === 'hand' ? y + 148 : y + 84;
+  if (!ui.cpu) { btnIcon(cx - 70, hy, 'A', BTN.A); txt('choose', cx - 52, hy, 15, '#fff', 'left', 3); txt('◀ ▶ pick', cx + 30, hy, 15, '#fff', 'left', 3); }
+  else txt('CPU is thinking...', cx, hy, 15, '#fff', 'center', 3);
 }
