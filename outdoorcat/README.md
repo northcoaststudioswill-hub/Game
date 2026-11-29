@@ -26,7 +26,9 @@ Nothing lives on Select.
 ## The front of the box
 
 A North Coast Studios splash (the lighthouse), the title, then the **main menu**: CONTINUE (or NEW CAT),
-PLAY TOGETHER, YOUR CAT, SETTINGS and CREDITS. SETTINGS: music, screen shake, TEXT SIZE (normal, large, largest:
+PLAY TOGETHER, YOUR CAT, SETTINGS and CREDITS. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
+control only ever takes you to the vet, less heat, softer bites; OUTDOOR: as it was; FERAL: harder bites, faster
+heat, and what you bring home is worth half again), TEXT SIZE (normal, large, largest:
 the whole HUD bigger), MARKERS (standard, or colorblind: the greens that mean home and safe turn sky blue and the
 reds that mean danger turn orange), CAMERA (normal, far, close) and CONTROLS (the chart for every keyboard and pad;
 keyboard 1's buttons can be changed: pick one, press the new key; RESET puts them back) and SAVE BACKUP (EXPORT
@@ -262,6 +264,13 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   TUNA MOON (low gravity, POUNCE is a huge floaty leap, some stars only come down to a cat in the air: a little
   faster next trip) and THE RED DOT (a living room the size of a park; catch the dot five times: one more pounce next
   trip). Do well enough and you wake with the perk (SWEET DREAMS); either way you wake up in the window, warm.
+- **The Crow's market.** The Crow keeps a stall in the corner of the yard. He buys what is in your stash for SHINIES:
+  what a thing is worth, two and a half times that for the three things he WANTS this week (they change every few
+  trips, and the gate screen shows them), and CLEAR OUT JUNK sells the cheap duplicates and keeps one of each. He sells
+  collars you can only get here (gold bell, starry night, crow feather), yard pieces (a bird bath, a tall cat tower,
+  string lights), things for the next trip only (a bigger satchel: two more to carry; a lucky bell: heat cools twice
+  as fast; a map scrap: the three best buried things marked), and things for good (a sewn pouch: one more to carry,
+  once; a seed of knowing: one more skill point, dearer every time).
 - **The collar cam and the scrapbook.** Lil Bottie lends you a collar cam the next time you talk to him. SELECT (Q,
   a pad's Back button, the CAM button on a phone) looks through it: the view swings out to where you are facing and
   the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
@@ -433,6 +442,7 @@ src/vetvisit.js  checkup day at the vet
 src/smell.js     smell vision
 src/dreams.js    cat's-eye dreams
 src/uipolish.js  screen fades, menu hints, the gate screen's trip list
+src/market.js    the Crow's market (shinies, wanted items, goods) and the difficulty modes
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -507,6 +517,8 @@ node test/escape.js   Louie loose (barks, prints, following, leading him home, s
 node test/board.js    the lost and found board (read, find, pin it back, all eight) and checkup day at the vet
 node test/dreams.js   smell vision (dim world, buried mounds, half speed, tap still a snare, trails), the three dreams
                       from the window nap and their perks next trip, the pause layout and the screen fade
+node test/market.js   the Crow's stall: selling, what he wants, clearing junk, collars, yard pieces, next-trip goods,
+                      the pouch, seeds; and the three difficulties
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
