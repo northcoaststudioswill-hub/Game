@@ -956,3 +956,9 @@ body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacit
 .card.res .cause { margin: 0.6rem 0; padding: 0.55rem 0.7rem; border-left: 3px solid #c0402a; background: rgba(192, 64, 42, 0.1); border-radius: 0.2rem; }
 .card.res .cause small { display: block; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
 .card.res .cause p { margin: 0.2rem 0 0; } .card.res .cause .tip { color: #f0dca0; }
+/* the practice corner's drill HUD: name, score, a beat guide and the clock */
+#drillHud { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 5.2rem); z-index: 30; display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.8rem; background: rgba(20, 14, 10, 0.82); border: 1px solid #6a5230; border-radius: 0.4rem; color: #f0dca0; font-size: 0.8rem; pointer-events: none; }
+#drillHud b { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.7rem; } #drillHud .dscore { font-weight: 700; color: #ffe9a0; } #drillHud .dtime { opacity: 0.8; font-variant-numeric: tabular-nums; }
+#drillHud .dbeat { display: flex; gap: 0.25rem; } #drillHud .dbeat i { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid #c8a060; } #drillHud .dbeat i.on { background: #ffd36b; box-shadow: 0 0 6px #ffd36b; }
+#drillHud .dclock { width: 5rem; height: 0.35rem; background: rgba(255, 255, 255, 0.12); border-radius: 0.2rem; overflow: hidden; } #drillHud .dclock i { display: block; height: 100%; background: #ff5a3a; }
+.card.drills .ab-row small { display: block; opacity: 0.7; margin-top: 0.2rem; }

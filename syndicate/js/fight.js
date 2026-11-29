@@ -1556,7 +1556,7 @@
   F.hitTest = (a2, t2, ab2, o2) => hit(a2, t2, ab2, o2 || {});
   F.eggApi = { hit, text, spark, blood, mark, sever, S, fx: o => fx.push(o), shake: v => { shake = Math.max(shake, v); }, stop: v => { hitstop = Math.max(hitstop, v); }, alive: e => e && e.hp > 0 && phase === 'fight' };
   F.edgeApi = { text, heal, setBuff: (e, k, t, a) => setBuff(e, k, t, a), knockdown: (e, t) => knockdown(e, t), spark, S, fx: o => fx.push(o) };
-  F.koEntity = e => ko(e); F.inFight = () => phase === 'fight';
+  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
   // a save that comes back with a bout still open means the fighter walked out of the pit mid-fight: the same as Forfeit
   function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won && b.pay && b.id) {       // a bout won before the page closed is paid as it would have been on the results card
       const q = b.pay, rank0 = G.rankOf(st.respect); st.wins = st.wins || {}; st.wins[b.id] = (st.wins[b.id] || 0) + 1; st.coin = (st.coin || 0) + (q.coin || 0); st.respect = (st.respect || 0) + (q.respect || 0); st.hero.xp = (st.hero.xp || 0) + (q.xp || 0);

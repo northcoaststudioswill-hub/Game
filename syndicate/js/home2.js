@@ -17,7 +17,7 @@
   wrap('dummy', st => { const arm = G.armOf(st.hero); if (!ready(st, 'dummy')) return ui.toast('Your arms are done for today. Fight somebody, then come back.'); st.mastery = st.mastery || {}; st.mastery[arm] = (st.mastery[arm] || 0) + 10; mark(st, 'dummy'); setTimeout(() => { G.sfx('hit'); ui.toast(G.ARM_BY[arm].name + ' mastery +10. The dummy has no opinion.'); }, 700); });
   wrap('cauldron', st => { if (!ready(st, 'cauldron', 2)) return ui.toast('It needs to stew. ' + wait(st, 'cauldron', 2) + '.'); if (st.potions >= G.POTION_MAX) return ui.toast('Your belt is full. The cauldron keeps it warm.'); st.potions++; mark(st, 'cauldron'); G.sfx('coin'); ui.topbar(); setTimeout(() => ui.toast('You ladle off a potion. It is the right colour, more or less.'), 400); });
   if (G.DECOR_BY) { const perk = (id, t) => { if (G.DECOR_BY[id]) G.DECOR_BY[id].perk = t; };
-    perk('bed', 'Sleep once between bouts: +4% to +15% XP from the next one, by how comfortable your home is. (Also +10% health.)'); perk('dummy', 'Train once between bouts: +10 mastery with the weapon you carry.'); perk('cauldron', 'Ladle off a free potion every second bout.');
+    perk('bed', 'Sleep once between bouts: +4% to +15% XP from the next one, by how comfortable your home is. (Also +10% health.)'); perk('dummy', 'Train once between bouts: +10 mastery with the weapon you carry. Rhythm, parry and dodge drills any time.'); perk('cauldron', 'Ladle off a free potion every second bout.');
     perk('desk', 'Give orders from home. Your Tally rolls +1 on every job.'); perk('trophies', 'Admire your record. +2% respect for each named fighter you have beaten, up to +10%.'); }
 
   // ------------------------------------------------------------ three new rooms' worth of furniture
