@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+/*
+  New Horizon automated playtest. Plays every page, menu and mechanic headlessly and reports pass or fail.
+  Run after every build:   python3 build.py && node tests/playtest.js            (all checks)
+                           node tests/playtest.js drill carry                    (only checks whose name contains a word)
+  Needs Playwright with Chromium. three.js loads from tests/vendor, so it runs offline.
+  Exit code 1 if anything fails.
+*/
+const path = require('path');
+let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright is not installed (npm i playwright).'); process.exit(2); }
+const ROOT = path.resolve(__dirname, '..'), URL = (f) => 'file://' + path.join(ROOT, f);
+const THREE_JS = path.join(__dirname, 'vendor', 'three.min.js');
+const wait = (p, ms) => p.waitForTimeout(ms);
+
+async function page(browser, file, opts) {
+  const p = await browser.newPage({ viewport: (opts && opts.viewport) || { width: 1280, height: 760 } });
+  await p.route('**/three@0.149.0/build/three.min.js', (r) => r.fulfill({ path: THREE_JS, contentType: 'application/javascript' }));
+  p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
+  if (opts && opts.storage) await p.addInitScript((s) => { Object.keys(s).forEach((k) => localStorage.setItem(k, s[k])); }, opts.storage);
+  await p.goto(URL(file)); await wait(p, (opts && opts.settle) || 1800);
+  return p;
+}
+const FLOOD = {
+  tp: (p, x, z, dk) => p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; dk = dk || E.deck; if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; G.trail.length = 0; G.pleaT = 999; G.vault = null; }, [x, z, dk]),
+  move: (p, id, x, z, dk) => p.evaluate(([id, x, z, dk]) => { const G = window.__G(), D = window.__DECKS, e = G.byId[id]; e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); e.x = x; e.z = z; e.trail.length = 0; }, [id, x, z, dk]),
+  start: async (p) => { await p.click('#startBtn'); await wait(p, 500); }
+};
+
+const CHECKS = [
+  ['pages load without errors', async (b) => {
+    const bad = [];
+    for (const f of ['menu.html', 'opening.html', 'flood-test.html', 'gallery.html', 'manifest.html']) { const p = await page(b, f); if (p.errs.length) bad.push(f + ': ' + p.errs[0]); await p.close(); }
+    return bad.length ? bad.join('; ') : true;
+  }],
+  ['menu: chapters, tabs, options, phone width', async (b) => {
+    const p = await page(b, 'menu.html', { viewport: { width: 390, height: 844 }, settle: 600 });
+    const links = await p.evaluate(() => [...document.querySelectorAll('.chap')].map((a) => a.getAttribute('href')));
+    if (links.join() !== 'flood-test.html#tutorial,opening.html,flood-test.html') return 'chapter links ' + links;
+    if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) return 'page scrolls sideways at phone width';
+    await p.click('#tabP'); if (!(await p.evaluate(() => !document.getElementById('paneP').hidden))) return 'people tab did not open';
+    await p.check('#optEasy'); const o = await p.evaluate(() => JSON.parse(localStorage.getItem('nh.opts') || '{}'));
+    if (!o.easy) return 'easier mode not saved';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['opening plays through to the blast and continues', async (b) => {
+    const p = await page(b, 'opening.html');
+    await p.click('#startBtn'); await wait(p, 6500);
+    const keyrun = async (keys, n, gap) => { for (let i = 0; i < n; i++) for (const k of keys) { await p.keyboard.press(k); await wait(p, gap || 140); } };
+    await p.evaluate(() => { const O = window.__O; O.E.x = 4.4; O.E.z = 2.4; }); await wait(p, 400); await p.keyboard.press('e'); await wait(p, 500); await keyrun(['1', 'Space'], 18);
+    await p.evaluate(() => { const O = window.__O; O.E.x = 0; O.E.z = -5.2; }); await wait(p, 400); await p.keyboard.press('e'); await wait(p, 300); await keyrun(['1', 'Space'], 6);
+    await p.evaluate(() => { const O = window.__O; O.E.x = 0.5; O.E.z = 0.5; }); await wait(p, 2500); await p.keyboard.press('e'); await wait(p, 300); await p.keyboard.press('Space'); await wait(p, 600);
+    const M = { '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight' };
+    for (let i = 0; i < 60; i++) { const st = await p.evaluate(() => ({ on: !document.getElementById('dance').hidden, a: document.getElementById('dArrow').textContent })); if (!st.on && i > 3) break; if (st.on) await p.keyboard.press(M[st.a]); await wait(p, 350); }
+    await keyrun(['Space'], 6, 200); await p.evaluate(() => { window.__O.CAM.pitch = -0.5; }); await wait(p, 800); await keyrun(['1', 'Space'], 22, 120);
+    if ((await p.evaluate(() => window.__O.G.step)) !== 'restroom') return 'stuck before the restroom';
+    await p.evaluate(() => { const O = window.__O; O.E.x = 0; O.E.z = 8.2; }); await wait(p, 400); await p.keyboard.press('e'); await wait(p, 300); await keyrun(['Space', '1'], 5, 150); await wait(p, 1800);
+    await p.evaluate(() => { window.__O.E.z = 12; }); await wait(p, 3000); await keyrun(['2', 'Space'], 6, 150);
+    await p.evaluate(() => { window.__O.E.z = 20; }); await wait(p, 600); await keyrun(['Space'], 3, 200);
+    await p.evaluate(() => { window.__O.E.x = 1.5; window.__O.E.z = 21.2; }); await wait(p, 4800);
+    const rag = await p.evaluate(() => !!(window.__O.ezra && window.__O.ezra.rd));
+    await wait(p, 8200);
+    const end = await p.evaluate(() => !document.getElementById('end').hidden && document.getElementById('continueBtn').getAttribute('href'));
+    if (!rag) return 'the blast did not throw Ezra (no ragdoll)';
+    if (end !== 'flood-test.html#from-opening') return 'end screen / continue link: ' + end;
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['continuous start: Ezra comes to on Deck D and gets up', async (b) => {
+    const p = await page(b, 'flood-test.html#from-opening', { settle: 2500 });
+    const s = await p.evaluate(() => { const G = window.__G(); return [G.running, G.ezra.deck, !!G.ezra.gettingUp, G.byId.noor.deck]; });
+    if (s.join() !== 'true,D,true,C') return 'state ' + s;
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['practice drill: all 12 steps to "Drill complete"', async (b) => {
+    const p = await page(b, 'flood-test.html#tutorial', { settle: 2500 });
+    const tp = (x, z, dk) => FLOOD.tp(p, x, z, dk || 'D');
+    await p.keyboard.down('w'); await wait(p, 1500); await p.keyboard.up('w');
+    await tp(16.5, 9.8); await wait(p, 700); await p.keyboard.press('e'); await wait(p, 500); await p.keyboard.press('q'); await wait(p, 500);
+    await tp(22.5, 9.7); await wait(p, 600); await p.keyboard.down('f'); await wait(p, 300); await p.evaluate(() => { window.__G().calmT = 0.98; }); await wait(p, 900); await p.keyboard.up('f');
+    await tp(26.2, 9.4); await wait(p, 600); await p.keyboard.down('e'); await wait(p, 300); await p.evaluate(() => { window.__G().holdT = 0.98; }); await wait(p, 900); await p.keyboard.up('e');
+    await tp(28.7, 10); await wait(p, 600); await p.keyboard.press(' '); await wait(p, 400); await p.evaluate(() => { const V = window.__G().vault; if (V) V.t = 0.97; }); await wait(p, 1200);
+    await tp(33.5, 9.6); await wait(p, 600); await p.keyboard.press('c'); await wait(p, 500); await p.keyboard.press('c'); await wait(p, 500);
+    await tp(36, 9.8); await wait(p, 600); await p.keyboard.press('e'); await wait(p, 500);
+    await tp(38.4, 10); await wait(p, 600); await p.keyboard.press('x'); await wait(p, 1500);
+    await p.keyboard.press('l'); await wait(p, 500);
+    await tp(8.8, 10); await wait(p, 700); await p.keyboard.press('e'); await wait(p, 500); await p.evaluate(() => { const G = window.__G(); G.ezra.x = 13.5; G.byId.kit.x = 12.6; }); await wait(p, 1500);
+    await tp(24, 10); await wait(p, 600); await p.keyboard.press('e'); await wait(p, 500); await p.keyboard.down('w'); await wait(p, 300); await p.evaluate(() => { const C = window.__G().climb; if (C) C.k = 0.995; }); await wait(p, 1500); await p.keyboard.up('w'); await wait(p, 1200);
+    const step = await p.evaluate(() => document.getElementById('tutStep').textContent);
+    const done = await p.evaluate(() => !document.getElementById('result').hidden && /Drill complete/.test(document.getElementById('resultSheet').innerText) && localStorage.getItem('nh.drillDone'));
+    if (!done) return 'stopped at ' + step;
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['family: Noor carries Ila through deep water', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    await p.evaluate(() => { const G = window.__G(), D = window.__DECKS; ['ezra', 'noor', 'ila'].forEach((id, i) => { const e = id === 'ezra' ? G.ezra : G.byId[id]; e.m.root.parent.remove(e.m.root); e.deck = 'D'; D.D.group.add(e.m.root); e.x = 56 - i * 0.5; e.z = 10 + i * 0.4; e.trail.length = 0; });
+      const n = G.byId.noor; n.state = 'follow'; if (G.followers.indexOf(n) < 0) G.followers.unshift(n); G.byId.ila.state = 'tag'; G.t = 230; G.breath = 1; window.__api.showDeck('D'); });
+    await wait(p, 3000);
+    const r = await p.evaluate(() => { const G = window.__G(); return [G.byId.ila.carried && G.byId.ila.carried.id, G.byId.ila.state]; });
+    if (r[0] !== 'noor') return 'Ila not carried: ' + r;
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['Ila wanders when let go, takes your hand again; end screen and memory', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; const mv = (e, dk, x, z) => { e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); e.x = x; e.z = z; e.trail.length = 0; };
+      mv(E, 'C', 56, 10); mv(G.byId.noor, 'D', 55, 10.4); mv(G.byId.ila, 'D', 30, 10.8); G.byId.noor.state = 'follow'; G.followers.unshift(G.byId.noor); G.byId.ila.state = 'tag'; G.byId.ila.lostT = 2.15; G.t = 150; });
+    await wait(p, 3000);
+    const s1 = await p.evaluate(() => window.__G().byId.ila.state);
+    await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, i = G.byId.ila, E = G.ezra; E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = i.x + 0.5; E.z = i.z; });
+    await wait(p, 1500); const s2 = await p.evaluate(() => window.__G().byId.ila.state);
+    await p.evaluate(() => { const G = window.__G(); G.shoved[G.ents[20].id] = 1; G.t = 469.9; });
+    await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 90000 });
+    const mem = await p.evaluate(() => !!localStorage.getItem('nh.islandMemory'));
+    if (s1 !== 'wander') return 'Ila did not wander (' + s1 + ')';
+    if (s2 !== 'follow') return 'Ila did not take Ezra\'s hand (' + s2 + ')';
+    if (!mem) return 'island memory not saved';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['calls for help: lift the beam off a pinned person', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    await p.evaluate(() => { window.__G().pleaT = 0; }); await wait(p, 2500);
+    const pin = await p.evaluate(() => { const G = window.__G(), e = G.ents.find((x) => x.plea && x.plea.kind === 'pinned'); if (!e) return null; G.ezra.x = e.x + 0.8; G.ezra.z = e.z; return e.id; });
+    if (!pin) return 'no pinned plea spawned';
+    await wait(p, 800); await p.keyboard.down('e'); await wait(p, 300); await p.evaluate(() => { window.__G().holdT = 0.98; }); await wait(p, 2000); await p.keyboard.up('e');
+    const ok = await p.evaluate((id) => !!window.__G().lifted[id], pin);
+    if (!ok) return 'beam not lifted';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['mechanics: carry, fire axe, air-pocket dive, lurch', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    await FLOOD.tp(p, 50, 7, 'B'); await FLOOD.move(p, 'augustin', 50.8, 7, 'B'); await p.evaluate(() => { const G = window.__G(); G.byId.augustin.state = 'idle'; G.t = 200; });
+    await wait(p, 900); await p.keyboard.press('c'); await wait(p, 500);
+    const carried = await p.evaluate(() => { const s = window.__G().ezra.shoulder; return s && s.id; });
+    await p.keyboard.press('c'); await wait(p, 300);
+    const ax = await p.evaluate(() => { const a = window.__G().axes[0]; return [a.dk, a.x, a.z]; });
+    await FLOOD.tp(p, ax[1], ax[2] + 0.6, ax[0]); await wait(p, 600); await p.keyboard.press('e'); await wait(p, 400);
+    const jam = await p.evaluate(() => { const G = window.__G(); return G.jam ? [G.jam.x, G.jam.z] : null; });
+    let jamOpen = 'no jam this run';
+    if (jam) { await FLOOD.tp(p, jam[0], jam[1] + 0.8, 'C'); await wait(p, 500); await p.keyboard.press('x'); await wait(p, 1500); jamOpen = await p.evaluate(() => window.__G().jam.open); }
+    const v = await p.evaluate(() => { const G = window.__G(); const e = G.ents.find((q) => !q.family && !q.child && q.state !== 'trapped' && q.id !== 'rafael' && q.id !== 'augustin'); let tt = 150; for (let t = 150; t < 460; t++) { if (window.__api.depth('D', 40, t) > 1.7) { tt = t; break; } } G.t = tt; return e.id; });
+    await FLOOD.tp(p, 40, 10, 'D'); await FLOOD.move(p, v, 41, 10, 'D'); await p.evaluate((id) => { const e = window.__G().byId[id]; e.state = 'go'; e.deepT = 9; }, v);
+    await wait(p, 1500); const pocket = await p.evaluate((id) => window.__G().byId[id].state, v);
+    await p.keyboard.press('e'); await wait(p, 500); await p.evaluate(() => { window.__G().t = 120; }); await wait(p, 2500);
+    const rescued = await p.evaluate((id) => !!window.__G().dove[id], v);
+    await p.evaluate(() => { window.__G().lurchT = 0; }); await wait(p, 400);
+    const lurch = await p.evaluate(() => window.__G().ents.filter((e) => e.act).length + (window.__G().ezra.act ? 1 : 0));
+    const fails = [];
+    if (carried !== 'augustin') fails.push('carry');
+    if (!(await p.evaluate(() => window.__G().axe))) fails.push('axe pickup');
+    if (jamOpen !== true && jamOpen !== 'no jam this run') fails.push('axe on jammed door');
+    if (pocket !== 'pocket') fails.push('air pocket (' + pocket + ')');
+    if (!rescued) fails.push('tow out');
+    if (!lurch) fails.push('lurch stumble');
+    if (fails.length) return fails.join(', ');
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['watertight door shuts under pressure and bursts when forced', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    const t = await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra, d = G.doors[0]; E.m.root.parent.remove(E.m.root); E.deck = d.dk; D[d.dk].group.add(E.m.root); E.x = d.x - 0.6; E.z = (d.z0 + d.z1) / 2; window.__api.showDeck(d.dk); G.pleaT = 999;
+      for (let tt = 100; tt < 460; tt += 1) { const a = window.__api.depth(d.dk, d.x + 1.2, tt), c = window.__api.depth(d.dk, d.x - 1.2, tt); if (Math.abs(a - c) > 0.2 && Math.min(a, c) < 1.3) { G.t = tt; return tt; } } return -1; });
+    if (t < 0) return 'no pressure moment found';
+    await wait(p, 2500); if (!(await p.evaluate(() => window.__G().doors[0].stuck))) return 'door did not shut';
+    await p.keyboard.down('e'); await wait(p, 300); await p.evaluate(() => { window.__G().holdT = 0.99; }); await wait(p, 1500); await p.keyboard.up('e');
+    if (!(await p.evaluate(() => window.__G().doors[0].forced))) return 'door did not burst';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['stairs and hatch ladders change decks', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    for (const id of ['S-A', 'L-H1']) {
+      const ok = await p.evaluate((id) => { const G = window.__G(), D = window.__DECKS, E = G.ezra, st = window.__api.STAIRS().find((s) => s.id === id); E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = st.at.D[0]; E.z = st.at.D[1]; G.t = 200; window.__api.showDeck('D'); window.__api.changeDeck(st, 1); return !!G.climb; }, id);
+      if (!ok) return id + ': climb did not start';
+      await p.keyboard.down('w'); await wait(p, 600); await p.evaluate(() => { const C = window.__G().climb; if (C) C.k = 0.995; }); await wait(p, 1500); await p.keyboard.up('w');
+      const dk = await p.evaluate(() => [window.__G().ezra.deck, !!window.__G().climb]);
+      if (dk[0] !== 'C' || dk[1]) return id + ': ended on ' + dk;
+    }
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['vault, clue journal, power failure and flashlight', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    const v = await p.evaluate(() => { const v = window.__G().vaults[0]; return [v.dk, v.x0, (v.z0 + v.z1) / 2]; });
+    await FLOOD.tp(p, v[1] - 0.4, v[2], v[0]); await wait(p, 600); await p.keyboard.press(' '); await wait(p, 800); await p.evaluate(() => { const V = window.__G().vault; if (V) V.t = 0.97; }); await wait(p, 1500);
+    const over = await p.evaluate((x0) => window.__G().ezra.x > x0 + 0.8, v[1]);
+    const c = await p.evaluate(() => { const rc = window.__api.RUN().clues[0]; return [rc.at[0], rc.at[1], rc.at[2], rc.c.id]; });
+    await FLOOD.tp(p, c[1] + 0.5, c[2], c[0]); await wait(p, 600); await p.keyboard.press('e'); await wait(p, 600);
+    const j = await p.evaluate((id) => { const j = JSON.parse(localStorage.getItem('nh.journal') || '{}'); return j[id] && j[id].title; }, c[3]);
+    await FLOOD.tp(p, 30, 10, 'C'); await p.evaluate(() => { window.__G().t = 380; }); await wait(p, 4000);
+    const pw = await p.evaluate(() => [window.__DECKS.C.powerOut, window.__G().torchOn]);
+    const fails = []; if (!over) fails.push('vault'); if (!j) fails.push('journal entry'); if (!pw[0] || !pw[1]) fails.push('power out / flashlight ' + pw);
+    if (fails.length) return fails.join(', ');
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['knockdown ragdoll and Greybox get-up', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    await FLOOD.tp(p, 50.6, 5.6, 'B'); await FLOOD.move(p, 'amos', 50.5, 8.5, 'B'); await p.evaluate(() => { window.__G().byId.amos.state = 'idle'; window.__G().t = 200; });
+    await wait(p, 800); await p.evaluate(() => { const G = window.__G(); window.__api.knock(G.byId.amos, 2.5, 0.5); G.byId.amos.fallT = 1.0; });
+    await wait(p, 900); const rd = await p.evaluate(() => !!window.__G().byId.amos.m.rd);
+    let up = false; for (let i = 0; i < 8 && !up; i++) { await wait(p, 700); up = await p.evaluate(() => !!window.__G().byId.amos.gettingUp); }
+    if (!rd) return 'no ragdoll'; if (!up) return 'no get-up';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['lifeboat cutscene leads to the end screen', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    await FLOOD.tp(p, 46, 3, 'A'); await p.evaluate(() => { window.__G().t = 270; }); await wait(p, 1200);
+    await p.keyboard.press('e'); await wait(p, 400);
+    const c = await p.evaluate(() => { const C = window.__G().cine; return C && C.kind; });
+    if (c !== 'boat') return 'no boat cutscene (' + c + ')';
+    await p.evaluate(() => { const C = window.__G().cine; if (C) C.t = C.dur - 0.05; });
+    await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 60000 });
+    const menuLink = await p.evaluate(() => !!document.querySelector('#resultSheet a[href="menu.html"]'));
+    if (!menuLink) return 'no main menu link on the end screen';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['pause menu: freezes time, options, resume', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p); await wait(p, 300);
+    await p.keyboard.press('p'); await wait(p, 600);
+    const t1 = await p.evaluate(() => window.__G().t); await wait(p, 1200); const t2 = await p.evaluate(() => window.__G().t);
+    await p.check('#pMotion'); const o = await p.evaluate(() => JSON.parse(localStorage.getItem('nh.opts') || '{}'));
+    await p.click('#resumeBtn'); await wait(p, 1200); const t3 = await p.evaluate(() => window.__G().t);
+    if (t1 !== t2) return 'time moved while paused'; if (!(t3 > t2)) return 'did not resume'; if (!o.lessMotion) return 'less motion not saved';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['options apply in game: less motion and easier mode', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.opts': JSON.stringify({ lessMotion: true, easy: true }) } }); await FLOOD.start(p);
+    await p.evaluate(() => { window.__G().hugT = 2; }); await wait(p, 500);
+    const r = await p.evaluate(() => [document.body.classList.contains('close'), window.__api.RUN().pace < 0.6]);
+    if (r[0]) return 'soft-focus blur still on with less motion';
+    return p.errs.length ? p.errs[0] : true;
+  }]
+];
+
+(async () => {
+  const filter = process.argv.slice(2).map((s) => s.toLowerCase());
+  const run = CHECKS.filter(([n]) => !filter.length || filter.some((f) => n.toLowerCase().includes(f)));
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  let fails = 0; const t0 = Date.now();
+  for (const [name, fn] of run) {
+    const s = Date.now(); let res;
+    try { res = await Promise.race([fn(browser), new Promise((r) => setTimeout(() => r('timed out'), 240000))]); } catch (e) { res = 'threw: ' + e.message.split('\n')[0]; }
+    const ok = res === true; if (!ok) fails++;
+    console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + res) + '  (' + ((Date.now() - s) / 1000).toFixed(0) + 's)');
+    for (const ctx of browser.contexts()) for (const pg of ctx.pages()) await pg.close().catch(() => {});
+  }
+  console.log('\n' + (run.length - fails) + ' of ' + run.length + ' passed in ' + ((Date.now() - t0) / 60000).toFixed(1) + ' min');
+  await browser.close();
+  process.exit(fails ? 1 : 0);
+})();

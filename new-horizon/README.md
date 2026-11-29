@@ -75,3 +75,18 @@ To bring in changes from Greybox, run `git fetch origin claude/character-skeleto
 - **Materials:** brass shines, and damp tide marks climb the walls and stay.
 - **Camera:** soft focus on close moments, a slow lens breathing, and blur on lurches.
 - **Clutter:** spilled drinks, toys, coats, hats, books, shoes, umbrellas and papers left everywhere, with cabin doors left swung open.
+
+### Menus, drill and options
+- **`menu.html`** is the title screen and the hosted link's main page:
+  - **Begin the evening** starts the opening.
+  - **Practice drill** runs the tutorial.
+  - **Chapters:** Drill, The Date, The Sinking.
+  - **Journal & people:** clues found, who remembers you from your last run, plus the manifest and the gallery.
+  - **Options:** Less motion, Easier mode, mouse look speed. They're saved in the browser (`nh.opts`, `nh.sens`).
+- **Practice drill** (`flood-test.html#tutorial`): a 12-step morning lifeboat drill on Deck D, with Otto running it. The steps cover walking, leading, sending people ahead, calming, lifting a beam, vaulting, carrying, the axe, the flashlight, diving and the hatch ladder. Each step completes only when you do the move, and the drill then leads into the evening.
+- **One continuous game:** the opening's end card counts down into `flood-test.html#from-opening`.
+- **Less motion** turns off camera shake, sway, handheld drift, lurch blur, lens breathing and soft focus. **Easier mode** gives longer breath, slower drowning and wading, half the cold, about 1.6 times longer for calls for help, and a slower sinking.
+- The pause menu (Esc or P) has the same two options, plus New run and Main menu.
+
+### Automated playtest
+`python3 build.py && node tests/playtest.js` plays every page, menu and mechanic headlessly and prints PASS or FAIL for each check, exiting with code 1 on any failure. `node tests/playtest.js drill carry` runs only the checks whose names contain those words. three.js loads from `tests/vendor/` (r149, MIT), so the playtest runs offline.

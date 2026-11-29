@@ -93,7 +93,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       <dt>Space / click</dt><dd>Next line. Number keys pick a reply.</dd>
     </dl>
     <p style="font-size:.8rem">About 5 to 8 minutes. Sound recommended.</p>
-    <div class="row"><button class="btn" id="startBtn" type="button">Begin</button></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="startBtn" type="button">Begin</button><a class="btn ghost" href="menu.html" style="text-decoration:none">Main menu</a></div>
   </div>
 </div>
 <div class="overlay" id="end" hidden>
@@ -102,7 +102,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     <h2>Three Minutes Later</h2>
     <p class="lead">The bell is still ringing. Water is coming up through the deck plates. Noor is four decks above you, and Ila is somewhere in between.</p>
     <p>Everyone aboard felt the blast. Everyone knows the name of the people who swore no human ship would reach Lumen.</p>
-    <div class="row"><a class="btn" id="continueBtn" href="flood-test.html#from-opening">Continue <span id="contN"></span></a><button class="btn ghost" id="replay" type="button">Replay the evening</button></div>
+    <div class="row"><a class="btn" id="continueBtn" href="flood-test.html#from-opening">Continue <span id="contN"></span></a><button class="btn ghost" id="replay" type="button">Replay the evening</button><a class="btn ghost" href="menu.html" style="text-decoration:none">Main menu</a></div>
   </div>
 </div>
 
@@ -2005,6 +2005,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     m.f = m.face; m.phase = Math.random() * 6; m.pose = 'stand'; m.expr = 'calm'; return m;
   }
   function express(p, dt) { NH_PEOPLE.express(p, p.expr, dt); if (p.talk) { var k = Math.abs(Math.sin(G.t * 13)); p.f.m.scale.y = 0.15 + k * 0.6; p.f.lo.position.y -= k * 0.006; } }
+  var OPTS = (function () { try { return JSON.parse(localStorage.getItem('nh.opts') || '{}'); } catch (e) { return {}; } })();
   function animPerson(p, dt, t, speed) {
     if (p.rd) { NH_RIG.ragdollStep(p, dt); if (p === ezra) { E.x = p.rd.pts.pelvis.p.x; E.z = p.rd.pts.pelvis.p.z; } return; }
     p.phase += dt * (speed || 0) * 3.4;
@@ -2364,7 +2365,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     var cx = E.x + bx * dist + Math.cos(CAM.yaw) * 0.3, cz = E.z + bz * dist - Math.sin(CAM.yaw) * 0.3, cy = Math.max(0.35, hy + sp2 * dist);
     if (G.here === 'corr') { cx = Math.max(-0.95, Math.min(0.95, cx)); cy = Math.min(1.95, cy); if (cz < 0.2) cz = 0.2; }
     if (G.step === 'intro') { var a = G.t * 0.08; cx = Math.cos(a) * 7.5; cz = Math.sin(a) * 7.5; cy = 3.2; }
-    var sh = G.shake > 0 ? G.shake * 0.06 : 0; G.shake = Math.max(0, G.shake - dt * 0.8);
+    var sh = G.shake > 0 ? G.shake * 0.06 * (OPTS.lessMotion ? 0 : 1) : 0; G.shake = Math.max(0, G.shake - dt * 0.8);
     camera.position.set(cx + (Math.random() - 0.5) * sh, cy + (Math.random() - 0.5) * sh, cz + (Math.random() - 0.5) * sh);
     if (G.step === 'intro') camera.lookAt(0, 2.6, 0);
     else camera.lookAt(E.x + Math.sin(CAM.yaw) * 0.8, hy - sp2 * 0.6 + (G.step === 'lookup' ? 0.8 : 0), E.z + Math.cos(CAM.yaw) * 0.8);
