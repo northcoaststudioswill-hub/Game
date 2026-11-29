@@ -232,7 +232,7 @@ function startShot(p, src, floater, opt) {
   }
   if (p.user && p.stepJ) floatTxt(p, 'STEP-BACK', '#f2c14e'); else if (p.user && fade) floatTxt(p, { drift: 'DRIFT FADE', deep: 'LEAN BACK', open: 'FADE', fade: 'FADE' }[p.shot.fadeK], '#f2c14e'); else if (p.user && side) floatTxt(p, 'SIDE STEP', '#f2c14e');
   if (opt.hopped) { const sh = p.shot; sh.auto = true; sh.aiRel = sh.rel * (1 + clamp((Math.random() + Math.random() - 1) * (0.2 - nAtt(p, 'iq') * 0.14), -0.3, 0.3)); }
-  if (floater) { const sh = p.shot; sh.floater = true; sh.auto = true; sh.rel = 0.36; sh.kind = 'close'; sh.aiRel = sh.rel * (1 + clamp((Math.random() + Math.random() - 1) * (0.22 - nAtt(p, 'close') * 0.14), -0.3, 0.3)); }
+  if (floater) { const sh = p.shot; sh.floater = true; sh.auto = true; sh.rel = 0.36; sh.kind = 'close'; if (opt.sky) sh.sky = true; sh.aiRel = sh.rel * (1 + clamp((Math.random() + Math.random() - 1) * (0.22 - nAtt(p, 'close') * 0.14), -0.3, 0.3)); }
   else if ((!p.user || p.afk) && !opt.hopped) { const sd = 0.17 - p.aiLvl * 0.10; p.shot.aiRel = p.shot.rel * (1 + clamp((Math.random() + Math.random() + Math.random() - 1.5) * sd * 1.6, -0.4, 0.45)); }
   p.face = Math.atan2(-p.x, -p.z); return true;
 }
@@ -257,10 +257,10 @@ function releaseShot(p) {
   if (p.user && !s.auto && held < Math.min(0.11, s.rel * 0.3)) { s.released = false; return startFake(p); }      // a tap (under ~0.11 s, the same for every jumper) = pump fake; any real press is a shot (slow releases used to fake up to 0.24 s in)
   const err = (held - s.rel) / s.rel, kind = s.kind, d = dHoop(p); s.err = err;
   (p.tend || (p.tend = { three: 0, mid: 0, close: 0, drive: 0 }))[kind]++;
-  let c = contestOn(p); if (s.j.id === 'moon') c *= 0.8; if (s.floater) c *= 0.5 * (pk(p, 'postpk').hook || 1); c *= (1 - 0.12 * bt(p, 'filibuster')); if (s.fade) c *= (s.fadeK === 'deep' ? 0.5 : s.fadeK === 'drift' ? 0.58 : 0.7) * (pk(p, 'postpk').fade || 1); if (s.side) c *= 0.85; c *= 1 - px(p, 'calm'); if (MT.stops && MT.stops[1 - p.team] >= 3) c *= 1.08;
+  let c = contestOn(p); if (s.j.id === 'moon') c *= 0.8; if (s.sky) c *= 0.45;      /* released way up: hard to get a hand on */ if (s.floater) c *= 0.5 * (pk(p, 'postpk').hook || 1); c *= (1 - 0.12 * bt(p, 'filibuster')); if (s.fade) c *= (s.fadeK === 'deep' ? 0.5 : s.fadeK === 'drift' ? 0.58 : 0.7) * (pk(p, 'postpk').fade || 1); if (s.side) c *= 0.85; c *= 1 - px(p, 'calm'); if (MT.stops && MT.stops[1 - p.team] >= 3) c *= 1.08;
   const rating = kind === 'three' ? 'three' : kind === 'mid' ? 'mid' : 'close', n = nAtt(p, rating);
   let base = kind === 'three' ? 0.20 + n * 0.33 : kind === 'mid' ? 0.32 + n * 0.31 : 0.42 + n * 0.30;
-  if (s.floater) base -= Math.max(0, d - 2.2) * 0.045;
+  if (s.floater) base -= Math.max(0, d - (s.sky ? 3.6 : 2.2)) * 0.045;      /* the sky hook carries further */
   if (s.fade) base -= (s.fadeK === 'deep' ? 0.08 : s.fadeK === 'open' ? 0.06 : 0.05) * (1 - nAtt(p, 'mid') * 0.6);
   if (d > 7.6) base -= (d - 7.6) * 0.09 * (1 - 0.18 * bt(p, 'manifest'));
   if (c < 0.06) base += 0.03 + 0.025 * bt(p, 'opencarry');
@@ -721,14 +721,14 @@ function humanThink(p, dt) {
         p.post = false;
         if (along > 0.55) {      // into the defender, toward the rim: drop step to the side he is not on, or a hook from further out
           if (d < 3.6) { const [o] = nearestOpp(p); const ol = o ? (o.x - p.x) * -hz + (o.z - p.z) * hx : 0; const side = Math.abs(lat) > 0.3 ? Math.sign(lat) : (ol > 0 ? -1 : 1); dropStep(p, side); return; }
-          p.face = hf; startShot(p, 'stick', true); floatTxt(p, 'HOOK', '#f2c14e'); return;
+          { const sky = p.H >= 2.08 && att(p, 'close') >= 60; p.face = hf; startShot(p, 'stick', true, { sky }); floatTxt(p, sky ? 'SKY HOOK' : 'HOOK', '#f2c14e'); } return;
         }
         if (along < -0.55) { startShot(p, 'btn', false, { fade: true }); floatTxt(p, 'POST FADE', '#f2c14e'); return; }      /* away from the rim: fadeaway */
         if (Math.abs(lat) > 0.55) { p.face = hf; p.vx += -hz * Math.sign(lat) * 1.6; p.vz += hx * Math.sign(lat) * 1.6; startShot(p, 'stick', true); floatTxt(p, 'JUMP HOOK', '#f2c14e'); return; }      /* across: a step and a jump hook */
         startShot(p, 'btn', false, { jumper: true }); floatTxt(p, 'TURNAROUND', '#f2c14e'); return;      /* stick still: turnaround jumper */
       }
       if (I.flick === 'D') { p.post = false; startShot(p, 'stick', false, { fade: true }); floatTxt(p, 'TURNAROUND', '#f2c14e'); return; }
-      if (I.flick === 'U' && d < 5.2) { p.post = false; p.face = hf; startShot(p, 'stick', true); floatTxt(p, 'HOOK', '#f2c14e'); return; }
+      if (I.flick === 'U' && d < 5.2) { const sky = p.H >= 2.08 && att(p, 'close') >= 60; p.post = false; p.face = hf; startShot(p, 'stick', true, { sky }); floatTxt(p, sky ? 'SKY HOOK' : 'HOOK', '#f2c14e'); return; }
       if (I.flick && I.flick !== 'U') { const side = I.flick.includes('L') ? -1 : I.flick.includes('R') ? 1 : 0; p.post = false; p.face = hf;
         if (d < 3.8 && side) { dropStep(p, side); return; }
         floatTxt(p, 'FACE UP', '#f2c14e'); p.vx += side * 2.4; p.vz += 0; return; }
@@ -793,8 +793,9 @@ function callScreen(p, hard) {
 }
 function aiScreen(p, dt) {
   const a = p.ai, s = a.scr, h = s.h, B = MT.B; s.t += dt;
-  if (s.ph === 2) {      // the roll: straight to the rim with a hand up
-    p.screen = false; aiGo(p, clamp(p.x * 0.25, -1.2, 1.2), 1.3, true); p.callT = 0.3;
+  if (s.ph === 2) {      // the roll: straight to the rim with a hand up (or, if they trapped the ball, the short roll to the line)
+    if (s.short === undefined) { s.short = !MT.arcade && MT.P.filter(o => o.team !== p.team && dist(o, h) < 2.1).length >= 2; if (s.short && h.user) floatTxt(p, 'SHORT ROLL', '#fff'); }
+    p.screen = false; if (s.short) { aiGo(p, clamp(h.x * 0.15, -1, 1), 4.6, true); p.callT = 0.6; a.shortT = 2.2; } else { aiGo(p, clamp(p.x * 0.25, -1.2, 1.2), 1.3, true); p.callT = 0.3; }
     if (s.t > 2.6 || B.holder !== h) { a.scr = null; return false; } return true;
   }
   if (B.holder !== h || h.st === 'shoot' || h.st === 'finish') { a.scr = null; p.screen = false; return false; }
@@ -863,7 +864,9 @@ function startDive(p) {
 // variant pools: pick one of n looks for an action, never the same one twice running
 function poolNext(p, key, n) { const P = p.pools || (p.pools = {}); let v = Math.floor(Math.random() * n); if (n > 1 && v === P[key]) v = (v + 1 + Math.floor(Math.random() * (n - 1))) % n; P[key] = v; return v; }
 // the drop step out of the post: what it turns into depends on the post package (power, an up-and-under, a spin)
-function dropStep(p, side) { const P_ = pk(p, 'postpk'), L = P_.drop || ['power'], kind = L[poolNext(p, 'drop' + L.length, L.length)]; if (!startFinish(p, side, false, 0, { layup: 1, kind })) return false; p.finish.postFin = P_.fin || 0; if (kind === 'spin') { p.finish.spin = 1; p.finish.dur += 0.1; } if (kind === 'under') p.finish.dur += 0.12; if (p.user) floatTxt(p, kind === 'under' ? 'UP AND UNDER' : kind === 'spin' ? 'SPIN OFF' : 'DROP STEP', '#f2c14e'); return true; }
+function dropStep(p, side) {
+  if ((MT.arcade || att(p, 'dunk') >= 72) && dHoop(p) < 3.0) {      /* (the man on his back is the one he spins off) */ if (!startFinish(p, side, true, 0, {})) return false; p.finish.postFin = 1; if (p.user) floatTxt(p, 'DROP-STEP DUNK', '#f2c14e'); return true; }      /* a dunker spins off and throws it down */
+  const P_ = pk(p, 'postpk'), L = P_.drop || ['power'], kind = L[poolNext(p, 'drop' + L.length, L.length)]; if (!startFinish(p, side, false, 0, { layup: 1, kind })) return false; p.finish.postFin = P_.fin || 0; if (kind === 'spin') { p.finish.spin = 1; p.finish.dur += 0.1; } if (kind === 'under') p.finish.dur += 0.12; if (p.user) floatTxt(p, kind === 'under' ? 'UP AND UNDER' : kind === 'spin' ? 'SPIN OFF' : 'DROP STEP', '#f2c14e'); return true; }
 // one bucket from the win: everybody tightens up
 function gamePoint(p) {
   const M_ = MT; if (M_.practice || M_.drill || M_.phase === 'over' || M_.score[p.team] < M_.cfg.mode.to - 2 || !gamePtFor(M_, p.team) || (M_.gpSaid || (M_.gpSaid = [0, 0]))[p.team]) return;
@@ -871,7 +874,7 @@ function gamePoint(p) {
 }
 function aiGo(p, x, z, sprint) { p.ai.tx = x; p.ai.tz = z; p.ai.spr = !!sprint; }
 function aiThink(p, dt) {
-  const B = MT.B, a = p.ai, L = p.aiLvl; p.handsUp = false; a.spr = false; if (B.holder !== p || !(a.postT > 0)) { p.post = false; a.postT = 0; }
+  const B = MT.B, a = p.ai, L = p.aiLvl; p.handsUp = false; a.spr = false; if (a.shortT > 0) a.shortT -= dt; if (B.holder !== p || !(a.postT > 0)) { p.post = false; a.postT = 0; }
   if (MT.reel) { reelDefThink(p); return; }
   if (a.scr && (MT.off !== p.team || MT.phase !== 'live')) a.scr = null; if (!a.scr || a.scr.ph !== 1) p.screen = false;
   p.box = false;
@@ -916,6 +919,7 @@ function aiThink(p, dt) {
         else { const l = d || 1; aiGo(p, p.x / l * 8.0 + (p.x === 0 ? 0.1 : 0), Math.max(p.z / l * 8.0, 4.5), true); if (Math.random() < 0.35 && tryPass(q => beyondArc(q.x, q.z))) return; }
       } else {
         if (!MT.arcade && MT.clock < 0.8 && d > 7.5 && p.st === 'free') { startShot(p, 'ai'); return; }      /* the clock is dying: put it up */
+        if ((a.shortT || 0) > 0 && MT.time - (p.catchT || 0) < 1.3) { a.shortT = 0; if (tryPass(q => nearestOpp(q)[1] > 2.2)) return; if (d < 5.6 && !laneOpen(p)) { startShot(p, 'ai', true); return; } a.mode = 'drive'; aiGo(p, 0, 0.6, true); return; }      /* the short roll: 4 on 3 behind the trap */
         // give and go: the man who just gave it to him is going to the rim. Hit him once he has a lane and a step on his man; until
         // then hold it a beat (no shot, no drive), the way a teammate who saw the cut would
         { const g = p.catchFrom; if (g && g.team === p.team && g !== p && g.st === 'free' && MT.time - (p.catchT || 0) < 2.2) { const dg = dHoop(g), vin = (g.vx * -g.x + g.vz * -g.z) / (dg || 1);

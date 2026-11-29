@@ -14,6 +14,16 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.29.0) — skill moves for bigs
+
+- **Sky hook.** A post hook (stick toward the rim from further out, or flick ↑ in the post) by a 6'10"+ player with 60+ Close goes up
+  from the top of his reach: SKY HOOK. It carries further (the distance penalty starts at 3.6 m, not 2.2) and a hand bothers it
+  less (contest × 0.45). From 4.6 m over a hand: 79 of 120 against 72 for a plain hook.
+- **Drop-step dunk.** With 72+ Dunk (anyone in RUCKUS), a drop step inside 3 m spins off the man on your back and throws it down.
+- **Short roll.** When the ball handler is trapped (two of them on him) the screener stops at the free-throw line instead of
+  rolling to the rim, SHORT ROLL, hand up. With the ball there he plays 4-on-3: the open man, a floater over the back line, or a
+  drive. Your AI handlers find him too. `tests/bigs.mjs`.
+
 ## Added (0.28.0) — sponsors
 
 - **Respect brings the offers** (`src/spon.js`): at Regular, Certified, City Legend and Immortal a brand's rep finds you on the
