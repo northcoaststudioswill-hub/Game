@@ -10,11 +10,13 @@ shell = (root / 'src/shell.html').read_text(encoding='utf8')
 # the only edits made to the shared files, asserted so a change upstream fails loudly
 PATCH = {'engine.js': [
     ("RN.rib=[];gl.viewport(0,0,cv.width,cv.height);", "RN.rib=[];{const V=RN.view;if(V){gl.enable(gl.SCISSOR_TEST);gl.viewport(V[0],V[1],V[2],V[3]);gl.scissor(V[0],V[1],V[2],V[3])}else{gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cv.width,cv.height)}}"),
+    ("VH=300;VW=VH*RN.asp;", "VH=typeof HUDV==='function'?HUDV():300;VW=VH*RN.asp;"),
 ], 'input.js': [
     ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys','album','map'])"),
     ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings'])"),
     ("if(e.target.closest&&e.target.closest('.tb'))return;", "if(e.target.closest&&e.target.closest('.tb,input'))return;"),
     ("sel:false,left:TS.x<-.5", "sel:!!(TS.btn.sel||L.sel),left:TS.x<-.5"),
+    ("k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space)", "k1.cur=typeof kmapCur==='function'?kmapCur(K,two,l,r,u,d):{a:!!(K.KeyZ||K.KeyJ||K.Space)"),
 ]}
 def strip(s): return s.replace("'use strict';\n", '', 1).rstrip('\n')
 def inc(m): return strip((root / 'src' / m.group(1)).read_text(encoding='utf8'))

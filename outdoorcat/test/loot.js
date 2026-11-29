@@ -26,7 +26,7 @@ const {chromium}=require('playwright');const path=require('path');
  const st=await ev(()=>{const p0=catStats().pack;go();for(const id of['t_gring','t_ptag','t_dice','t_phone0']){const d=RUN.digs.find(d=>d.treasure===id);d.found=true;RUN.pack=[];search(d);extractNow();go()}return{p0,p1:catStats().pack,set:!!(SV.trSets&&SV.trSets[0])}});
  ok(st.set&&st.p1===st.p0+1,'THE FAMILY SET complete: carry one more thing ('+st.p0+' to '+st.p1+')');
  /* yard sale: rich tables, sellers watching */
- const ys=await ev(()=>{go('yardsale',true);const t=RUN.cont.filter(c=>c.kind==='sale'),sellers=RUN.peds.filter(p=>p.seller).length;RUN.noTraffic=false;const c=t[0];const near=RUN.peds.find(p=>p.seller&&Math.hypot(p.x-c.x,p.y-c.y)<80);RUN.pack=[];search(c);return{tables:t.length,sellers,heat:+(RUN.heat||0).toFixed(2),got:RUN.pack.length,near:!!near}});
+ const ys=await ev(()=>{go('yardsale',true);const t=RUN.cont.filter(c=>c.kind==='sale'),sellers=RUN.peds.filter(p=>p.seller).length;RUN.noTraffic=false;/* a table its seller can see */const sees=(p,c)=>p.seller&&Math.hypot(p.x-c.x,p.y-c.y)<80&&mapLOS(RUN.M,p.x,p.y,c.x,c.y);const c=t.find(c=>RUN.peds.some(p=>sees(p,c)))||t[0];const near=RUN.peds.find(p=>sees(p,c));RUN.pack=[];search(c);return{tables:t.length,sellers,heat:+(RUN.heat||0).toFixed(2),got:RUN.pack.length,near:!!near}});
  ok(ys.tables>=8&&ys.sellers>=4&&ys.got>0&&(!ys.near||ys.heat>0),'YARD SALE: '+ys.tables+' tables, '+ys.sellers+' sellers; took '+ys.got+' from one'+(ys.near?' with the seller watching: heat '+ys.heat:''));
  /* the crow points at a treasure too */
  const cw=await ev(()=>{SV.m.CROW.ix=1;SV.tipToday=true;go();return{tip:(RUN.tip||[]).some(c=>c.kind==='tdig')}});ok(cw.tip,"the Crow's tip now marks one of the treasures as well");

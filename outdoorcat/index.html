@@ -226,7 +226,7 @@ function layout(){const bw=window.innerWidth,bh=window.innerHeight;portrait=bh>b
  document.body.classList.toggle('portrait',portrait);
  RN.asp=w/h;RN.h=IRES;RN.w=Math.min(520,Math.round(IRES*RN.asp));cv.width=RN.w;cv.height=RN.h;
  const dpr=Math.min(2,window.devicePixelRatio||1);hudCv.width=Math.round(w*dpr);hudCv.height=Math.round(h*dpr);
- VH=300;VW=VH*RN.asp;if(VW<300){VW=300;VH=VW/RN.asp}hudS=hudCv.height/VH}
+ VH=typeof HUDV==='function'?HUDV():300;VW=VH*RN.asp;if(VW<300){VW=300;VH=VW/RN.asp}hudS=hudCv.height/VH}
 window.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(layout,120));
 /* =====================================================================
    ROOTDEEP 64 — input
@@ -276,7 +276,7 @@ function pollInput(dt){
  /* keyboard 1 (owns the arrows too until a second keyboard player joins) */
  let l=K.KeyA||(!two&&K.ArrowLeft),r=K.KeyD||(!two&&K.ArrowRight),u=K.KeyW||(!two&&K.ArrowUp),d=K.KeyS||(!two&&K.ArrowDown);
  k1.mx=(r?1:0)-(l?1:0);k1.my=(d?1:0)-(u?1:0);
- k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK),sp:!!(K.KeyC||K.KeyI),sup:!!(K.KeyV||K.KeyO),dash:!!(K.ShiftLeft||K.KeyL||(!two&&K.ShiftRight)),start:!!(K.Enter||K.KeyP),sel:!!(K.KeyQ||K.Escape),left:!!l,right:!!r,up:!!u,down:!!d};
+ k1.cur=typeof kmapCur==='function'?kmapCur(K,two,l,r,u,d):{a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK),sp:!!(K.KeyC||K.KeyI),sup:!!(K.KeyV||K.KeyO),dash:!!(K.ShiftLeft||K.KeyL||(!two&&K.ShiftRight)),start:!!(K.Enter||K.KeyP),sel:!!(K.KeyQ||K.Escape),left:!!l,right:!!r,up:!!u,down:!!d};
  /* keyboard 2 */
  l=K.ArrowLeft;r=K.ArrowRight;u=K.ArrowUp;d=K.ArrowDown;
  k2.mx=two?(r?1:0)-(l?1:0):0;k2.my=two?(d?1:0)-(u?1:0):0;
@@ -4493,6 +4493,66 @@ function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())re
 (()=>{const pu=pauseUpdate;pauseUpdate=function(){const L=pauseItems();if(pressed('a')&&L[uiSel]==='tut'){SV.tutDone=1;svSave();state='raid';say('ERIN: Okay. You know what you are doing.',2.5,'#c0a8f0');return}pu()}})();
 (()=>{const ex=extractNow;extractNow=function(){if(tutOn()&&TUT[SV.tut.i]&&TUT[SV.tut.i].id==='home'){SV.tutDone=1;setTimeout(()=>say('ERIN: You came home. That is the whole trick. Every trip, come home.',4,'#c0a8f0'),400)}return ex.apply(this,arguments)}})();
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state==='raid'&&!coop()){hx.setTransform(hudS,0,0,hudS,0,0);hudTut()}else if(state==='home'){hx.setTransform(hudS,0,0,hudS,0,0);hudTutHome()}}})();
+/* =====================================================================
+   OUTDOOR CAT — SETTINGS, SECOND PASS
+   TEXT SIZE   NORMAL / LARGE / LARGEST: the whole HUD (words, panels,
+               the map) drawn bigger.
+   MARKERS     STANDARD / COLORBLIND: the greens that mean home, safe and
+               good turn sky blue, and the reds that mean danger turn
+               orange, so the two never look alike.
+   CAMERA      NORMAL / FAR / CLOSE.
+   CONTROLS    the chart for every keyboard and pad, and keyboard 1's
+               buttons can be changed: pick one, press the new key.
+               RESET puts them back.
+   All of it is saved with the cat (and kept for a new cat).
+   ===================================================================== */
+const TSIZE=[['NORMAL',1],['LARGE',1.15],['LARGEST',1.3]],CAMD=[['NORMAL',1],['FAR',1.25],['CLOSE',.85]];
+/* the HUD's height in its own units: smaller is bigger on screen (the engine's layout asks) */
+function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];return 300/(s?s[1]:1)}
+/* colorblind markers: the colors that carry a meaning, swapped for ones that cannot be confused */
+const CBMAP={'#a8f080':'#56b4e9','#58d078':'#56b4e9','#ff6a5a':'#e69f00','#ff5a4a':'#e69f00','#ff8a7a':'#f0c060','#ff3030':'#e69f00','#ff3040':'#e69f00','#ffb0a0':'#f8d890'};
+const cbc=c=>SV&&SV.cb&&typeof c==='string'?(CBMAP[c.toLowerCase()]||c):c;
+(()=>{const T=text;text=function(s,x,y,sz,col,ol,al){return T(s,x,y,sz,cbc(col),ol,al)}})();
+(()=>{const RR=r;r=function(c,x,y,w,h){return RR(cbc(c),x,y,w,h)}})();
+(()=>{const RA=ringAt;ringAt=function(x,z,rad,col,a,g){return RA(x,z,rad,cbc(col),a,g)}})();
+(()=>{const DA=discAt;discAt=function(x,z,rad,col,a,g){return DA(x,z,rad,cbc(col),a,g)}})();
+(()=>{const FT=ftxt;ftxt=function(x,y,s,c){return FT(x,y,s,cbc(c))}})();
+(()=>{const SY=say;say=function(m,t,c){return SY(m,t,cbc(c))}})();
+/* the camera's distance */
+(()=>{const cs=camSet;camSet=function(tx,tz,dt,D,pitch,snap){const k=CAMD[(SV&&SV.camd)||0];return cs(tx,tz,dt,D*(k?k[1]:1),pitch,snap)}})();
+/* ---------------- keys ---------------- */
+const KACT=[['a','CLAW / USE',['KeyZ','KeyJ','Space']],['b','HISS / YOWL',['KeyX','KeyK']],['sp','SNARE',['KeyC','KeyI']],['sup','SNEAK',['KeyV','KeyO']],['dash','POUNCE / JUMP UP',['ShiftLeft','KeyL']],['start','PAUSE',['Enter','KeyP']],['sel','CAM / SCRAPBOOK',['KeyQ','Escape']]];
+function kmapList(act){const K=(SV&&SV.kmap)||{},A=KACT.find(a=>a[0]===act),mine=K[act]?[K[act]]:[],taken=new Set(Object.entries(K).filter(([k])=>k!==act).map(([,v])=>v));
+ return mine.concat(A[2].filter(c=>!taken.has(c)&&c!==K[act]&&!(K[act]&&c===A[2][0])))}
+/* keyboard 1, read through the map (the engine's input asks this) */
+function kmapCur(K,two,l,r2,u,d){const on=a=>kmapList(a).some(c=>K[c]);return{a:on('a'),b:on('b'),sp:on('sp'),sup:on('sup'),dash:on('dash')||(!two&&!!K.ShiftRight&&!(SV.kmap&&Object.values(SV.kmap).includes('ShiftRight'))),start:on('start'),sel:on('sel'),left:!!l,right:!!r2,up:!!u,down:!!d}}
+const kname=c=>!c?'-':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c==='Space'?'SPACE':/^Shift/.test(c)?'SHIFT':/^Control/.test(c)?'CTRL':/^Alt/.test(c)?'ALT':c.startsWith('Arrow')?c.slice(5).toUpperCase():c==='Escape'?'ESC':c.toUpperCase();
+function kmapName(act){return kmapList(act).slice(0,2).map(kname).join('  ')}
+let remapAct=null,keySel=0;
+window.addEventListener('keydown',e=>{if(!remapAct)return;e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'){remapAct=null;return}
+ const bad=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];if(bad.includes(e.code)){snd(200,.1,0,'square',.03);return}
+ SV.kmap=SV.kmap||{};for(const k in SV.kmap)if(SV.kmap[k]===e.code)delete SV.kmap[k];SV.kmap[remapAct]=e.code;remapAct=null;svSave();snd(880,.06,0,'triangle',.04)},true);
+function keysUpdate(){if(remapAct)return;const n=KACT.length+2;keySel=nav(keySel,n);
+ if(pressed('b')){state='settings';return}if(pressed('a')){if(keySel<KACT.length){remapAct=KACT[keySel][0];snd(660,.05,0,'triangle',.03)}else if(keySel===KACT.length){SV.kmap={};svSave();snd(520,.05)}else state='settings'}}
+function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK']];L.forEach((row,i)=>row.forEach((c,j)=>text(c,PX+14+[0,120,190,246][j],40+i*15,1,i===0?'#ffd94d':j===0?'#c8d0e0':'#ffffff',null)));
+ const K2={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',sel:'-'},PD={a:'A',b:'B',sp:'X',sup:'Y',dash:'L / R',start:'START',sel:'BACK'};
+ KACT.forEach(([id,n],i)=>{const y=72+i*16,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(n,PX+14,y,1,'#c8d0e0',null);
+  text(remapAct===id?'PRESS A KEY...':kmapName(id),PX+134,y,1,remapAct===id?'#ffd94d':(SV.kmap&&SV.kmap[id])?'#a8f080':'#ffffff',null);text(K2[id],PX+204,y,1,'#ffffff',null);text(PD[id],PX+260,y,1,'#ffffff',null)});
+ [['RESET KEYS 1','#ff8a7a'],['BACK','#ffffff']].forEach(([s,c],j)=>{const i=KACT.length+j,y=72+i*16+4,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(s,PX+14,y,1,c,null)});
+ text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
+/* ---------------- the settings list ---------------- */
+(()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
+(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0],dir=pressed('left')?-1:1;
+  if((id==='tsize'||id==='cb'||id==='camd')&&(pressed('a')||pressed('left')||pressed('right'))){if(id==='tsize'){SV.tsize=((SV.tsize||0)+dir+3)%3;layout()}else if(id==='cb')SV.cb=!SV.cb;else SV.camd=((SV.camd||0)+dir+3)%3;svSave();snd(520,.05);return}
+  if(id==='keys'&&pressed('a')){keySel=0;state='keys';snd(520,.05);return}su()}})();
+(()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='keys'){time+=dt;IN=readIn();keysUpdate();return}gu(dt)}})();
+(()=>{const dh=drawHud;drawHud=function(){if(state==='keys'){HIT=[];hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);hudKeys2();if(typeof padLabels==='function')padLabels();return}dh()}})();
+/* the tips name keyboard 1's buttons as they are now */
+(()=>{const kn=keyName;keyName=function(b){const pad=Object.values(DEV).some(d=>d.live&&String(d.id).startsWith('gp'));if(touchSeen||pad||b==='move')return kn(b);return kname(kmapList(b)[0])}})();
+/* a new cat keeps the settings */
+(()=>{const nc=newCat;newCat=function(){const keep={tsize:SV.tsize,cb:SV.cb,camd:SV.camd,kmap:SV.kmap,badges:SV.badges,album:SV.album,cam:SV.cam};const r0=nc.apply(this,arguments);Object.assign(SV,keep);return r0}})();
+/* the size takes effect from the saved settings at once */
+setTimeout(()=>{try{layout()}catch(e){}},0);
 /* =====================================================================
    OUTDOOR CAT — the front of the box
    North Coast Studios splash, the title, the main menu, settings,

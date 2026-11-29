@@ -1,0 +1,33 @@
+/* Settings: text size, colorblind markers, camera distance, remapping keyboard 1.  usage: node test/settings.js */
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const pg=await br.newPage({viewport:{width:960,height:540}});const errs=[];let fails=0;pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto('file://'+path.join(__dirname,'..','index.html'));await pg.waitForFunction(()=>window.__oc);
+ const ok=(c,m)=>{console.log((c?'  ok  ':'  FAIL ')+m);if(!c)fails++};const ev=(f,a)=>pg.evaluate(f,a);
+ await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};
+  window.KB=__oc.KEYS;window.tap=(k,n)=>{KB[k]=true;__oc.step(1/60,1);KB[k]=false;__oc.step(1/60,n||1)}});
+ const L=await ev(()=>{state='settings';setSel=0;return setItems().map(x=>x[0]).join(',')});
+ ok(['tsize','cb','camd','keys'].every(k=>L.includes(k)),'settings: '+L);
+ const ts=await ev(()=>{const r=[VH];const L=setItems();setSel=L.findIndex(x=>x[0]==='tsize');tap('KeyZ');r.push(VH);tap('KeyZ');r.push(VH);return r.map(v=>Math.round(v))});
+ await pg.waitForTimeout(250);await pg.screenshot({path:path.join(__dirname,'shots','settings-largest.png')});
+ ok(ts[0]===300&&ts[1]<ts[0]&&ts[2]<ts[1],'TEXT SIZE: the whole HUD bigger (its height '+ts.join(' > ')+' units)');
+ await ev(()=>{const L=setItems();setSel=L.findIndex(x=>x[0]==='tsize');tap('KeyZ')});
+ const cb=await ev(()=>{const a=cbc('#a8f080');const L=setItems();setSel=L.findIndex(x=>x[0]==='cb');tap('KeyZ');return{std:a,cb:cbc('#a8f080'),red:cbc('#ff6a5a'),other:cbc('#123456'),on:!!SV.cb}});
+ ok(cb.on&&cb.std==='#a8f080'&&cb.cb==='#56b4e9'&&cb.red==='#e69f00'&&cb.other==='#123456','MARKERS: colorblind turns the safe greens blue and the danger reds orange');
+ const cm=await ev(()=>{const C=__oc.C;state='settings';const L=setItems();setSel=L.findIndex(x=>x[0]==='camd');__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();const d=()=>{CAM.init=false;sceneRaid(1/60);return Math.hypot(RN.eye[0]-CAM.x,RN.eye[1],RN.eye[2]-CAM.z)};const d0=d();SV.camd=1;const d1=d();SV.camd=2;const d2=d();SV.camd=0;return[d0,d1,d2].map(Math.round)});
+ ok(cm[1]>cm[0]&&cm[2]<cm[0],'CAMERA: far and close ('+cm.join(' / ')+')');
+ /* remap */
+ const rm=await ev(()=>{state='settings';const L=setItems();setSel=L.findIndex(x=>x[0]==='keys');tap('KeyZ');const st=state;keySel=0;tap('KeyZ');return{st,wait:remapAct}});
+ await pg.keyboard.press('e');await pg.waitForTimeout(50);
+ await pg.waitForTimeout(250);await pg.screenshot({path:path.join(__dirname,'shots','settings-keys.png')});
+ const rm2=await ev(()=>{const k=SV.kmap&&SV.kmap.a;for(const c in KB)KB[c]=false;KB.KeyE=true;pollInput(1/60);const e=DEV.kb1.cur.a;KB.KeyE=false;KB.KeyZ=true;pollInput(1/60);const z=DEV.kb1.cur.a;KB.KeyZ=false;KB.Space=true;pollInput(1/60);const sp=DEV.kb1.cur.a;KB.Space=false;pollInput(1/60);
+  return{k,e,z,sp,name:kmapName('a'),tut:keyName('a')}});
+ ok(rm.st==='keys'&&rm.wait==='a'&&rm2.k==='KeyE','CONTROLS: pick CLAW, press E');
+ ok(rm2.e&&!rm2.z&&rm2.sp,'now E claws (Z does not; SPACE still does)');
+ ok(rm2.name.startsWith('E')&&rm2.tut==='E','the chart and the tips say E');
+ const rs=await ev(()=>{keySel=KACT.length;tap('Space');return!SV.kmap||!Object.keys(SV.kmap).length});
+ ok(rs,'RESET KEYS 1 puts them back');
+ const nc=await ev(()=>{SV.tsize=1;SV.cb=true;SV.camd=2;newCat();return[SV.tsize,SV.cb,SV.camd].join(',')});
+ ok(nc==='1,true,2','a new cat keeps the settings');
+ console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
+ console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

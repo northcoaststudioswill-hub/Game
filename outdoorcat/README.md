@@ -26,7 +26,10 @@ Nothing lives on Select.
 ## The front of the box
 
 A North Coast Studios splash (the lighthouse), the title, then the **main menu**: CONTINUE (or NEW CAT),
-PLAY TOGETHER, YOUR CAT, SETTINGS (music, screen shake, the controls chart) and CREDITS.
+PLAY TOGETHER, YOUR CAT, SETTINGS and CREDITS. SETTINGS: music, screen shake, TEXT SIZE (normal, large, largest:
+the whole HUD bigger), MARKERS (standard, or colorblind: the greens that mean home and safe turn sky blue and the
+reds that mean danger turn orange), CAMERA (normal, far, close) and CONTROLS (the chart for every keyboard and pad;
+keyboard 1's buttons can be changed: pick one, press the new key; RESET puts them back). A new cat keeps them.
 
 ## Play Together (local split screen, 2-4 players)
 
@@ -396,13 +399,15 @@ src/construction.js the build site: the lot, the crew, the skid steer, the watch
 src/ach.js       the badges and the badge wall
 src/townmap.js   THE TOWN MAP on the pause screen
 src/tutorial.js  the first trip, with Erin's tips
+src/settings.js  text size, colorblind markers, camera distance, remappable keys
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
 
 **Shared with Rootdeep 64, not copied:** `build.py` pulls `engine.js` (renderer), `input.js` (pads, keys,
 touch) and `anim.js` (the jointed rigs and springs) straight from `../rootdeep64/src/`. The only change is
-two asserted replacements of input.js's tap-to-advance state lists, made at build time; Rootdeep 64's
+a few asserted replacements (input.js: the tap-to-advance state lists, the phone's CAM button, keyboard 1 read
+through the remap; engine.js: the split-screen viewport, the HUD's height for TEXT SIZE), made at build time; Rootdeep 64's
 files are untouched. If those files change upstream, rebuild and run the tests.
 
 **Speed.** The town is baked in 700-unit tiles, and a tile (its ground, the smoothed edges, its scenery) and each
@@ -463,6 +468,7 @@ node test/site.js     the build site (the lot, the fence and gate, the crew, the
                       lunchbox with a witness, the night watchman and his dog, the stages) and the badge wall
 node test/townmap.js  THE TOWN MAP from the pause menu: the legend, the badge stars, zoom and looking around, back
 node test/tutorial.js the first trip's tips step by step, button names by device, skipping them, old saves
+node test/settings.js text size, colorblind markers, camera distance, remapping a key (and the tips naming it), reset
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
