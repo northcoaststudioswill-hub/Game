@@ -131,6 +131,10 @@ const POWERUPS = [
   { id: 'sky', n: 'SKY WALK', c: '#3dffa0', dur: 8, a: { vert: 25, dunk: 25, layup: 12 }, d: 'Higher, and dunks from further out' },
   { id: 'sticky', n: 'STICKY HANDS', c: '#ffc531', dur: 8, a: { steal: 25, block: 20, perd: 15 }, d: 'Steals and blocks' },
   { id: 'double', n: 'DOUBLE UP', c: '#ff4fd8', dur: 12, a: {}, d: 'Your next bucket counts double' },
+  { id: 'magnet', n: 'MAGNET HANDS', c: '#ff5a5a', dur: 9, a: { reb: 25, steal: 10 }, d: 'Loose balls come to you' },
+  { id: 'freeze', n: 'FREEZE', c: '#bfefff', dur: 3, a: {}, d: 'The two nearest of them are frozen' },
+  { id: 'giant', n: 'GIANT', c: '#9a6bff', dur: 8, a: { block: 25, reb: 25, close: 15, dunk: 10, speed: -8 }, d: 'Bigger: blocks, boards, the rim' },
+  { id: 'ghost', n: 'GHOST', c: '#c8b8ff', dur: 7, a: { handle: 15, speed: 6 }, d: 'Through bodies; nobody can hit you' },
 ];
 function puIconTex(k) {
   return geoTex('pu_' + k, () => canvasTex(128, 128, (x) => {
@@ -139,6 +143,10 @@ function puIconTex(k) {
     if (P.id === 'turbo') { x.moveTo(72, 26); x.lineTo(44, 70); x.lineTo(62, 70); x.lineTo(54, 102); x.lineTo(86, 54); x.lineTo(67, 54); x.closePath(); x.fill(); }
     else if (P.id === 'hot') { x.moveTo(64, 24); x.bezierCurveTo(92, 52, 92, 84, 64, 102); x.bezierCurveTo(36, 84, 40, 58, 56, 46); x.bezierCurveTo(56, 62, 66, 66, 70, 60); x.bezierCurveTo(74, 48, 66, 36, 64, 24); x.fill(); }
     else if (P.id === 'sky') { for (const y of [40, 64]) { x.moveTo(40, y + 20); x.lineTo(64, y); x.lineTo(88, y + 20); } x.stroke(); }
+    else if (P.id === 'magnet') { x.lineWidth = 12; x.arc(64, 56, 22, Math.PI, 0); x.moveTo(42, 56); x.lineTo(42, 92); x.moveTo(86, 56); x.lineTo(86, 92); x.stroke(); x.fillStyle = '#ece9e2'; x.fillRect(36, 84, 12, 12); x.fillRect(80, 84, 12, 12); }
+    else if (P.id === 'freeze') { x.lineWidth = 7; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; x.moveTo(64 + Math.cos(a) * 34, 62 + Math.sin(a) * 34); x.lineTo(64 - Math.cos(a) * 34, 62 - Math.sin(a) * 34); } x.stroke(); }
+    else if (P.id === 'giant') { x.moveTo(64, 20); x.lineTo(96, 60); x.lineTo(76, 60); x.lineTo(76, 104); x.lineTo(52, 104); x.lineTo(52, 60); x.lineTo(32, 60); x.closePath(); x.fill(); }
+    else if (P.id === 'ghost') { x.arc(64, 54, 26, Math.PI, 0); x.lineTo(90, 100); x.lineTo(77, 90); x.lineTo(64, 100); x.lineTo(51, 90); x.lineTo(38, 100); x.closePath(); x.fill(); x.fillStyle = '#0a0a0e'; x.fillRect(52, 48, 8, 10); x.fillRect(68, 48, 8, 10); }
     else if (P.id === 'sticky') { x.lineWidth = 9; x.arc(64, 58, 20, Math.PI, 0); x.moveTo(44, 58); x.lineTo(44, 88); x.moveTo(84, 58); x.lineTo(84, 88); x.stroke(); }
     else { x.font = '900 46px Archivo, Impact, sans-serif'; x.textAlign = 'center'; x.fillText('×2', 64, 80); }
   }));
@@ -155,7 +163,7 @@ function puDrop(it) { if (it.g) { scene.remove(it.g); it.g = null; } }
 // host: spawn, pick up, expire
 function puStep(dt) {
   const M_ = MT; if (!M_.arcade || M_.practice || !M_.pu) return; const U = M_.pu;
-  for (const p of M_.P) if (p.pu) { p.pu.t -= dt; if (p.pu.t <= 0) { p.pu = null; p.puA = null; } }
+  for (const p of M_.P) if (p.pu) { p.pu.t -= dt; if (p.pu.t <= 0) { if (p.pu.id === 'giant' && p.rig) p.rig.root.scale.setScalar(1); p.pu = null; p.puA = null; } }
   if (M_.phase !== 'live') return;
   const cap = M_.P.length > 4 ? 2 : 1;
   U.t -= dt; if (U.t <= 0 && U.list.length < cap) {
@@ -173,7 +181,10 @@ function puStep(dt) {
 function puGone(id) { const U = MT.pu; if (!U) return; const i = U.list.findIndex(x => x.id === id); if (i >= 0) { puDrop(U.list[i]); U.list.splice(i, 1); } }
 function puTake(p, k, id) {
   const P = POWERUPS[k]; p.pu = { id: P.id, k, t: P.dur, dur: P.dur }; p.puA = P.a; puGone(id);
-  call(P.n + '!', p.b.name + ' · ' + P.d, P.c, 1.2); sfx('unlock'); burst(p.x, 1.2, p.z, new THREE.Color(P.c).getHex(), 14);
+  if ((MT.bigCallT || 0) > MT.time) floatTxt(p, P.n, P.c); else call(P.n + '!', p.b.name + ' · ' + P.d, P.c, 1.2);      /* never over the ref's call */ sfx('unlock'); burst(p.x, 1.2, p.z, new THREE.Color(P.c).getHex(), 14);
+  if (P.id === 'freeze') { const opp = MT.P.filter(q => q.team !== p.team && q.st !== 'stagger').sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2); for (const q of opp) { q.slowT = Math.max(q.slowT || 0, 2.6); q.frozenT = 2.6; floatTxt(q, 'FROZEN', '#bfefff'); burst(q.x, 1.2, q.z, 0xbfefff, 12); } }
+  if (P.id === 'giant' && p.rig) p.rig.root.scale.setScalar(1.22);
+  if (typeof rkAdd === 'function') rkAdd(p.team, 6);
 }
 // guest: mirror what the host says
 function puNet(e) {

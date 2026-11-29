@@ -14,6 +14,20 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.31.0) — RUCKUS, refined
+
+- **Logo dunks.** In RUCKUS a dunk from beyond 4.2 m is a logo dunk: real hang time (up to 1.6 s), way up, a show style (360,
+  between the legs, windmill, back scratcher, cradle), the world slows at the top, FROM THE LOGO!, the highlight camera, a big
+  burst and shake.
+- **Fighting.** Every swing costs stamina (haymaker 14, clothesline 20, shove 5); gassed, a punch is a pillow: no knockouts and
+  most do nothing (GASSED, PILLOW PUNCH). **Block:** hold LT facing the swing and it is BLOCKED, the swinger is the one off
+  balance (the AI gets a hand up 15–35% of the time). Not with your back to him. A landed hit freezes the game a beat (hit-stop).
+- **Four new power-ups** (nine in all): MAGNET HANDS (loose balls bend toward you, +boards), FREEZE (the two nearest of them
+  slowed for 2.6 s), GIANT (bigger for 8 s: blocks, boards, the rim), GHOST (through bodies, and hits and shoves go straight through).
+  A pickup never talks over the ref's WE HAVE TO CALL THAT.
+- **RUCKUS TIME.** Each side's meter (under the scoreboard) fills with buckets, dunks, hits, blocks, steals and power-ups; full,
+  the whole side is on fire for 8 seconds. `tests/ruckus2.mjs`. (Online guests see the effects but not the meters yet.)
+
 ## Added (0.30.0) — steal and strip moves
 
 - **Poke from behind.** Chasing a driver (him moving at speed, you behind his line): the reach goes at the ball he is pushing
