@@ -14,6 +14,23 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.36.0) — polish: misses, bumps, fouls, camera
+
+- **Misses that look real.** An airball is decided at the release and flies short of the rim (it used to fly to the rim and pop
+  off below it); no rim sound. About three in ten near misses (and one in ten makes that are not greens) go round the rim first
+  (0.3–0.65 s): IN AND OUT, or round and down. Rebounds off long shots come off longer (up to +40% from deep). Your own misses
+  say FRONT RIM / BACK IRON / IN AND OUT.
+- **Bumps.** Opponents rub: while two bodies overlap, the sideways slide is damped (you grind past, you do not glide). A medium
+  collision (between the jolt and the knock-down) turns the man running into the other off his line, away from the side he
+  hit, up to ~0.5 rad by weight, and costs him a step (BUMPED OFF YOUR LINE; the defender sees CUT HIM OFF).
+- **Fouls that say why.** The big call names the foul (REACH-IN, HAND CHECK, BLOCKING, SHOOTING FOUL) with a plain reason; a
+  shooting foul says how (flew into the shooter, lunged at the shot, jumped into his body). An orange arrow on the floor runs
+  from the man who fouled to the man he hit for 1.6 s, with a beat of slow motion. Your first foul of each kind explains how
+  not to do it again.
+- **Camera.** Leads the play a little in the direction it is going (eased), weighs the ball more on shots and loose balls,
+  never moves its aim faster than 7.5 m/s (a steal at the other end glides over instead of cutting), and pushes in a touch on
+  drives. Test: tests/polish36.mjs.
+
 ## Added (0.35.0) — Coach's new drills, personality levels
 
 - **Four new drills on Coach Overtime's board** (and at home). They bring scripted players with them (`p.script` runs instead

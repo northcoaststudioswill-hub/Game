@@ -254,7 +254,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.35.0';
+const VERSION = '0.36.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3106,10 +3106,23 @@ function deadBall(team, pause) { const M_ = MT; M_.lastScorer = { team: 1 - team
 // fouls (street rules, not RUCKUS): the offense keeps the ball; a foul on a made shot is an and-one (+1)
 function foul(d, o, kind, keep) {
   const M_ = MT; if (!d || !o || M_.arcade || M_.practice) return false; d.stats.fouls = (d.stats.fouls || 0) + 1; sfxM('whistle'); if (M_.net === 'host') netEv({ k: 's', s2: 'whistle' });
-  call('FOUL', kind + ' · ' + d.b.name + ' (' + d.stats.fouls + ')', '#ff8a1f', 1.3); floatTxt(d, 'FOUL', '#ff8a1f');
+  const why = FOUL_WHY[kind] || kind, how = d.foulHow; d.foulHow = null; call((kind === 'shooting' ? 'SHOOTING FOUL' : kind.toUpperCase()), d.b.name + ' (' + d.stats.fouls + ') · ' + (how || why), '#ff8a1f', 1.6); floatTxt(d, 'FOUL', '#ff8a1f');
+  foulMark(d, o); M_.slow = Math.max(M_.slow || 0, 0.25);
+  if (d.user) firstTip('foul_' + kind.split(' ')[0], 'FOUL: ' + kind.toUpperCase(), (how || why) + '. ' + (FOUL_FIX[kind] || ''));
   if (keep !== false) deadBall(o.team); return true;
 }
 const COURT = { x0: -8, x1: 8, z0: -1.6, z1: 13 };      /* the painted lines */
+// what each foul means, said plainly, and how not to do it again (0.36)
+const FOUL_WHY = { 'reach-in': 'reached in on his dribble and got arm', 'reach from behind': 'reached in from behind him', 'hand check': 'kept a hand on him too long', 'blocking': 'was still moving when the finisher hit him', 'shooting': 'hit him on the shot' };
+const FOUL_FIX = { 'reach-in': 'Steal when the ball is out in front of him, not on his far side, and do not keep swiping.', 'reach from behind': 'From behind, poke at the ball he is pushing ahead, or get in front first.', 'hand check': 'Body up (LT) and slide your feet instead of riding him with a hand.', 'blocking': 'Get your feet set before he takes off (that is a charge), or go straight up.', 'shooting': 'Go straight up with your hands up. Flying at him, lunging, or landing under him is the foul.' };
+// the replay arrow: from the man who fouled to the man he hit, on the floor for a second and a half
+function foulMark(d, o) {
+  const M_ = MT; if (!M_ || !d || !o) return; foulMarkClear(); const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.9, depthWrite: false }), dx = o.x - d.x, dz = o.z - d.z, L = Math.max(0.6, Math.hypot(dx, dz));
+  const sh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, L - 0.3), mat); sh.position.set(0, 0, (L - 0.3) / 2); g.add(sh); const hd = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 12), mat); hd.rotation.x = Math.PI / 2; hd.position.set(0, 0, L - 0.16); g.add(hd);
+  const rg = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 28), mat); rg.rotation.x = -Math.PI / 2; g.add(rg); g.position.set(d.x, 0.05, d.z); g.rotation.y = Math.atan2(dx, dz); scene.add(g); M_.foulMk = { g, mat, t: 1.6 };
+}
+function foulMarkClear() { const M_ = MT; if (M_ && M_.foulMk) { scene.remove(M_.foulMk.g); M_.foulMk = null; } }
+function foulMarkStep(dt) { const F = MT.foulMk; if (!F) return; F.t -= dt; F.mat.opacity = clamp(F.t / 0.5, 0, 0.9); F.g.children[2].scale.setScalar(1 + (1.6 - F.t) * 0.4); if (F.t <= 0) foulMarkClear(); }
 function andOne(p, d) {
   const M_ = MT; if (M_.phase === 'over') return; M_.score[p.team] += 1; p.stats.pts += 1; call('AND ONE', p.b.name + ' +1 · ' + d.b.name + ' fouled', '#ffc531', 1.4);
   if (gameWon(M_, p.team)) { { const cw = celebFor(p, 'win'); if (cw) p.celebStyle = cw; } crowdReact('win', p.team); highlight('winner', p); say(p, 'end', 1); M_.phase = 'over'; M_.pt = 2.6; sfxM('buzz'); call(p.team === 0 ? 'BALL GAME!' : 'GAME OVER', `${M_.score[0]} — ${M_.score[1]}`, p.team === 0 ? '#33ff88' : '#ff4040', 2.5); }  gamePoint(p);
@@ -3266,7 +3279,7 @@ function releaseShot(p) {
     if (o.team === p.team || o.st !== 'jump') continue; const dd = dist(o, p); if (dd > 0.62) continue;
     const fly = Math.hypot(o.vx || 0, o.vz || 0) > 1.6 ? 0.14 : 0;      /* straight up is legal; flying into him is the foul */
     const fch = clamp(0.06 + fly + (o.lunge ? 0.2 : 0) + (0.62 - dd) * 0.5 - nAtt(o, 'perd') * 0.25 - 0.05 * bt(o, 'ground') - 0.07 * bt(o, 'hardhat'), 0.02, 0.45);
-    if (Math.random() < fch) { B.foulBy = o; break; }
+    if (Math.random() < fch) { B.foulBy = o; o.foulHow = fly ? 'flew into the shooter' : o.lunge ? 'lunged at the shot and hit his arm' : 'jumped into his body on the shot'; break; }
   }
   { const u = MT.me; if (u && u.team !== p.team && !p.user && c >= 0.4 && dist(u, p) < 2.2 && (u.st === 'jump' || u.handsUp)) { stx(u, 'cont'); if (B.foulBy !== u) stx(u, 'clean'); } if (u && u.team !== p.team && !p.user && c >= 0.4 && dist(u, p) < 2.2 && (u.st === 'jump' || u.handsUp)) floatTxt(u, c >= 0.6 ? 'SMOTHERED' : 'GOOD CONTEST', c >= 0.6 ? '#33e0ff' : '#9fe6ff'); }      /* your defense, said out loud */
   if (autoT && !green) prob = Math.min(prob, base);
@@ -3304,7 +3317,8 @@ function launch(p, make, pts, green, arc, kind) {
   const B = MT.B; B.state = 'shot'; B.holder = null; B.shooter = p; B.lastTeam = p.team; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.t = 0; B.shotId = (B.shotId || 0) + 1; B.tipped = false; B.clockAt = MT.clock; B.err = p.st === 'shoot' && p.shot && isFinite(p.shot.err) ? p.shot.err : 0; B.sx = p.x; B.sz = p.z;
   const d = Math.hypot(B.pos.x, B.pos.z);
   let ex = 0, ez = 0; if (!make) { const a = rnd(0, 6.283), r = rnd(0.32, 0.384); ex = Math.cos(a) * r; ez = Math.sin(a) * r * 0.8 + 0.05; }
-  B.tx = ex; B.tz = ez; B.bank = null; B.tip = false; B.heave = false; B.cx = 0; B.auto = false;
+  B.tx = ex; B.tz = ez; B.bank = null; B.tip = false; B.heave = false; B.cx = 0; B.auto = false; B.air = false; B.roll = null; B.rolled = false;
+  if (!make && Math.abs(B.err) > 0.42 && kind !== 'close' && !MT.practice && d > 2.5) { const sl = Math.hypot(B.pos.x, B.pos.z) || 1; { const r = rnd(0.8, 1.05), j = rnd(-0.3, 0.3); B.tx = B.pos.x / sl * r - B.pos.z / sl * j; B.tz = B.pos.z / sl * r + B.pos.x / sl * j; } B.air = true; ex = B.tx; ez = B.tz; }      /* an airball flies short of the rim, it does not pop off it */
   B.T = clamp(0.48 + d * 0.085, 0.42, 1.5) * (0.9 + 0.1 * (arc || 1)) * (arc > 1.3 ? 1.15 : 1);
   if (d > 3 && (kind === 'three' || kind === 'mid')) { const dy = HOOP_Y + 0.06 - B.pos.y, ang = (47 + ((arc || 1) - 1) * 10) * Math.PI / 180; B.T = clamp(Math.sqrt(Math.max(0.05, 2 * (Math.tan(ang) * d - dy) / GRAV)), 0.6, 1.7); }      /* a shooter's arc, about 47 degrees (a moonball higher, a line drive lower): a high arc makes the rim bigger */
   B.vel.set((ex - B.pos.x) / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, (ez - B.pos.z) / B.T);
@@ -4064,7 +4078,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (M_.foulMk) foulMarkStep(dt); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -4096,11 +4110,15 @@ function matchStep(dtReal) {
     if (wide && d < R) for (const [s, o] of [[a, b], [b, a]]) if (s.screen && o.st !== 'stagger' && M_.time - (o.scrHit || -9) > 1.5) screenHit(s, o);
     if (d < R && d > 0.001 && M_.phase === 'live') {      // momentum: bodies that run into each other trade speed by weight; a hard hit knocks the lighter one off his line
       const nx = dx / d, nz = dz / d, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+      if (a.team !== b.team) for (const q of [a, b]) { if (q.st !== 'free' && q.st !== 'move') continue; const vt = q.vx * -nz + q.vz * nx; q.vx -= -nz * vt * 0.1; q.vz -= nx * vt * 0.1; }      /* shoulders rub: you do not glide off a man, you grind past him */
       if (vn > 1.6) for (const [q, sg] of [[a, -1], [b, 1]]) { const fx = Math.sin(q.face), fz = Math.cos(q.face), jx = nx * sg, jz = nz * sg; q.jolt = { tw: jx * fz - jz * fx, fb: jx * fx + jz * fz, pw: clamp(vn / 4.5, 0.35, 1.2), t: 0 }; }      /* both bodies show it */
       if (vn > 1.2 && M_.time - (a.bumpAt || -9) > 0.3 && M_.time - (b.bumpAt || -9) > 0.3 && a.st !== 'stagger' && b.st !== 'stagger') {
         const mass = q => (0.7 + nAtt(q, 'str') * 0.9) * (1 + (q.b.build.body.w || 0) * 0.15) * (q.H / 1.95) * (q.post || q.bodyUp ? 1.3 : 1) * (q.screen ? 2.4 : q.box ? 1.5 : 1), ma = mass(a), mb = mass(b), j = vn * 0.85;
         a.vx -= nx * j * mb / (ma + mb); a.vz -= nz * j * mb / (ma + mb); b.vx += nx * j * ma / (ma + mb); b.vz += nz * j * ma / (ma + mb); a.bumpAt = b.bumpAt = M_.time;
         if (vn > 2.6) sfxM('bump');
+        if (vn > 1.8 && vn <= 4.3) { const fa = Math.hypot(a.vx, a.vz) >= Math.hypot(b.vx, b.vz), mv = fa ? a : b, ot = fa ? b : a, mm = fa ? ma : mb, mo = fa ? mb : ma;      /* a shoulder bump: the man running into the other loses his line and a step */
+          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped');
+            if (mv.user && M_.time - (mv.bumpTxt || -9) > 1.6) { mv.bumpTxt = M_.time; floatTxt(mv, B.holder === mv ? 'BUMPED OFF YOUR LINE' : 'BUMPED', '#ff8a1f'); } if (ot.user && B.holder === mv && M_.time - (ot.bumpTxt || -9) > 1.6) { ot.bumpTxt = M_.time; floatTxt(ot, 'CUT HIM OFF', '#7de3ff'); } } }
         const hard = vn > 4.3, lite = ma < mb ? a : b, heavy = lite === a ? b : a, ratio = Math.max(ma, mb) / Math.min(ma, mb);
         if (hard && ratio > 1.18 && lite.st === 'free' && lite.y < 0.05) { const sg = lite === a ? -1 : 1;
           if (B.holder === lite) { lite.slowT = Math.max(lite.slowT || 0, 0.35); }      /* the ball handler keeps it but loses his step */
@@ -4299,10 +4317,12 @@ function stepBall(dt) {
   if (B.state === 'held') {
     // where the held ball is drawn is decided after the bodies are posed (ballHeld), so it can sit in a real hand
   } else if (B.state === 'shot') {
-    B.vel.y -= GRAV * dt; B.pos.addScaledVector(B.vel, dt); B.spin -= dt * 9;
+    if (B.roll) { const R = B.roll; R.t += dt; R.a += dt * R.w * (1 - 0.35 * R.t / R.dur); B.pos.set(Math.cos(R.a) * 0.235, HOOP_Y + 0.11, Math.sin(R.a) * 0.235); B.vel.set(-Math.sin(R.a) * R.w * 0.235, 0, Math.cos(R.a) * R.w * 0.235); B.spin -= dt * 14; M_.hoopT = Math.max(M_.hoopT || 0, 0.06); if (R.t >= R.dur) { B.roll = null; B.rolled = true; B.t = Math.max(B.t, B.T); } }      /* round the rim */
+    else { B.vel.y -= GRAV * dt; B.pos.addScaledVector(B.vel, dt); B.spin -= dt * 9; }
     if (B.bank && !B.bank.hit && B.t >= B.bank.T1) { const k = B.bank, T2 = Math.max(0.08, B.T - B.t); k.hit = true; B.pos.copy(k.bp); B.vel.set((k.tx - k.bp.x) / T2, (HOOP_Y + 0.06 - k.bp.y + 0.5 * GRAV * T2 * T2) / T2, (k.tz - k.bp.z) / T2); sfxM('bounce'); M_.hoopT = Math.max(M_.hoopT || 0, 0.12); }      /* off the glass */
     if (B.shooter && B.shooter.fire && Math.random() < 0.6) burst(B.pos.x, B.pos.y, B.pos.z, 0xff7a1f, 1);
-    if (B.t >= B.T) {
+    if (B.t >= B.T && !B.roll && !B.rolled && !B.air && !B.green && B.kind !== 'close' && !B.tip && Math.random() < (B.make ? 0.1 : Math.abs(B.err || 0) < 0.12 ? 0.3 : 0)) { B.roll = { a: Math.atan2(B.pos.z, B.pos.x), w: (Math.random() < 0.5 ? -1 : 1) * rnd(10, 14), t: 0, dur: rnd(0.3, 0.65) }; sfxM('rattle'); }      /* some go round the rim first: in-and-out, or round and down */
+    if (B.t >= B.T && !B.roll) {
       const p = B.shooter;
       if (B.make) {
         B.state = 'through'; B.t = 0; B.vel.set(B.vel.x * 0.22, Math.min(-3.0, B.vel.y * 0.55), B.vel.z * 0.22); M_.netT = 0.75; M_.netBall = true;      /* it keeps a little of its arc and the net takes it */
@@ -4318,13 +4338,16 @@ function stepBall(dt) {
       } else if (B.foulBy) {
         const d = B.foulBy; B.foulBy = null; B.state = 'loose'; B.t = 0; B.vel.set(rnd(-1, 1), 3, rnd(0.5, 1.5)); sfxM('rim'); foul(d, p, 'shooting');      /* missed and fouled: their ball again */
       } else {
-        B.state = 'loose'; B.t = 0; M_.looseT = 0; B.rebound = true; sfxM('rim'); if (M_.drill) drillEvent('miss', p, { kind: B.kind }); const a = rnd(-1.3, 1.3); const s = rnd(1.5, 4.2); B.vel.set(Math.sin(a) * s, rnd(2, 4.5), Math.abs(Math.cos(a)) * s * 0.9 + 0.3);
+        B.state = 'loose'; B.t = 0; M_.looseT = 0; B.rebound = true; if (!B.air) sfxM('rim'); if (M_.drill) drillEvent('miss', p, { kind: B.kind }); const a = rnd(-1.3, 1.3); const s = rnd(1.5, 4.2); B.vel.set(Math.sin(a) * s, rnd(2, 4.5), Math.abs(Math.cos(a)) * s * 0.9 + 0.3);
         { // where a miss goes depends on how it was missed: early is short (front rim, back toward the shooter), late is long (back iron, over the top), way off is an airball
           const e = B.err || 0, sl = Math.hypot(B.sx || 0, B.sz || 1) || 1, ux = (B.sx || 0) / sl, uz = (B.sz || 1) / sl, jx = rnd(-0.9, 0.9);
-          if (Math.abs(e) > 0.42 && !M_.practice && B.kind !== 'close') { B.vel.set(-ux * 1.5 + jx, -1, -uz * 1.5); B.pos.y = HOOP_Y - 0.5; call('AIRBALL', p.b.name, '#8d8d99', 1.1); sfxM('ooh'); const [ao] = nearestOpp(p); if (ao) say(ao, 'w', 1); if (typeof fanSay === 'function') fanSay('air', 1 - p.team); }
-          else if (e < -0.1) { const v = rnd(2.2, 3.8); B.vel.set(ux * v + jx, rnd(2.5, 4), Math.max(0.4, uz * v)); }
-          else if (e > 0.1) { const v = rnd(1.0, 2.2); B.vel.set(-ux * v + jx * 1.3, rnd(3.5, 5.2), Math.max(0.3, -uz * v + 1.2)); } }
-        { const hr = Math.hypot(B.pos.x, B.pos.z); if (hr > 0.05 && B.pos.y > HOOP_Y - 0.3) { B.vel.x += B.pos.x / hr * 1.1; B.vel.z += B.pos.z / hr * 1.1; M_.hoopT = Math.max(M_.hoopT || 0, 0.15); } }      /* it came off the iron where it hit: away from that side of the rim */
+          const lr = 1 + clamp((sl - 4) * 0.08, 0, 0.4);      /* long shots, long rebounds */
+          if (B.rolled && p.user) floatTxt(p, 'IN AND OUT', '#ff8a1f');
+          if (B.air || (Math.abs(e) > 0.42 && !M_.practice && B.kind !== 'close')) { if (B.air) B.vel.set(B.vel.x * 0.35, Math.min(B.vel.y, -1), B.vel.z * 0.35); else { B.vel.set(-ux * 1.5 + jx, -1, -uz * 1.5); B.pos.y = HOOP_Y - 0.5; } call('AIRBALL', p.b.name, '#8d8d99', 1.1); sfxM('ooh'); const [ao] = nearestOpp(p); if (ao) say(ao, 'w', 1); if (typeof fanSay === 'function') fanSay('air', 1 - p.team); }
+          else if (e < -0.1) { const v = rnd(2.2, 3.8) * lr; B.vel.set(ux * v + jx, rnd(2.5, 4), Math.max(0.4, uz * v)); if (p.user && !B.rolled) floatTxt(p, 'FRONT RIM', '#ff8a1f'); }
+          else if (e > 0.1) { const v = rnd(1.0, 2.2) * lr; B.vel.set(-ux * v + jx * 1.3, rnd(3.5, 5.2), Math.max(0.3, -uz * v + 1.2) * lr); if (p.user && !B.rolled) floatTxt(p, 'BACK IRON', '#ff8a1f'); }
+          else { B.vel.x *= lr; B.vel.z *= lr; } }
+        { const hr = Math.hypot(B.pos.x, B.pos.z); if (!B.air && hr > 0.05 && B.pos.y > HOOP_Y - 0.3) { B.vel.x += B.pos.x / hr * 1.1; B.vel.z += B.pos.z / hr * 1.1; M_.hoopT = Math.max(M_.hoopT || 0, 0.15); } }      /* it came off the iron where it hit: away from that side of the rim */
         missed(p); p.hot = 0; if (p.fire) p.fire = false; M_.clock = Math.max(M_.clock, 14); { const [o, od] = nearestOpp(p); if (o && od < 3.5 && Math.random() < 0.3) say(o, 'w'); }
         if (M_.practice) floatTxt(p, pick(CALLS.miss), '#ff8a1f');
       }
@@ -4673,11 +4696,14 @@ function matchCam(dt) {
   const portrait = innerWidth < innerHeight, B = M_.B;
   // lean the frame toward the ball so passes and boards stay on screen
   if (M_.spectate) { fx = B.pos.x * 0.7; fz = clamp(B.pos.z, 2, 8) * 0.6 + 2; }
-  fx = lerp(fx, B.pos.x, 0.25); fz = lerp(fz, B.pos.z, 0.2);
+  { const ld = M_.camLead || (M_.camLead = { x: 0, z: 0 }), mv = (B.state === 'held' && B.holder) || hs[0], k = 1 - Math.exp(-2.2 * dt); ld.x += (clamp((mv.vx || 0) * 0.28, -1.4, 1.4) - ld.x) * k; ld.z += (clamp((mv.vz || 0) * 0.28, -1.4, 1.4) - ld.z) * k;      /* lead the play a little, eased so a juke does not swing it */
+    const wb = M_.spectate ? 0.25 : B.state === 'shot' ? 0.42 : B.state === 'loose' ? 0.38 : 0.25; fx = lerp(fx, B.pos.x, wb) + ld.x; fz = lerp(fz, B.pos.z, wb * 0.8) + ld.z;      /* a shot or a loose ball: more of the ball in the frame */
+    const T = M_.camT || (M_.camT = { x: fx, z: fz }), ddx = fx - T.x, ddz = fz - T.z, dl = Math.hypot(ddx, ddz), mx = 7.5 * dt; if (dl > mx) { fx = T.x + ddx / dl * mx; fz = T.z + ddz / dl * mx; } T.x = fx; T.z = fz;      /* the aim never jumps: a steal or a long pass glides over */
+    const h = B.holder, drv = B.state === 'held' && h && dHoop(h) < 4.8 && Math.hypot(h.vx, h.vz) > 2.8 && (h.vx * -h.x + h.vz * -h.z) > 0; M_.camDrv = (M_.camDrv || 0) + ((drv ? 1 : 0) - (M_.camDrv || 0)) * (1 - Math.exp(-3 * dt)); }
   const asp = innerWidth / innerHeight, tall = portrait ? clamp((1 - asp) / 0.45, 0, 1) : 0, back = portrait ? 8.6 + tall * (window.__camB ?? 1.3) : 7.4, up = portrait ? 4.9 + tall * (window.__camU ?? 0.8) : 4.3;      /* the taller and narrower the phone, the further back and higher: held upright it cut the wings off */      /* the original broadcast height (a steeper one was tried and the old one played better) */
   _v.set(fx * 0.62, up + fz * 0.1, fz + back + (hs.length > 1 ? 2 : 0));
   (M_.camB || (M_.camB = camera.position.clone())).lerp(_v, 1 - Math.exp(-4 * dt)); camera.position.copy(M_.camB);
-  const hz = hlZoom(), fovT = (portrait ? 74 : 52) - (M_.slow > 0 ? 7 : 0) - hz * (portrait ? 26 : 16); if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * (1 - Math.exp(-9 * dt)); camera.updateProjectionMatrix(); }
+  const hz = hlZoom(), fovT = (portrait ? 74 : 52) - (M_.slow > 0 ? 7 : 0) - hz * (portrait ? 26 : 16) - (M_.camDrv || 0) * 3;      /* a drive: a touch closer */ if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * (1 - Math.exp(-9 * dt)); camera.updateProjectionMatrix(); }
   if (M_.shake > 0) { M_.shake -= dt; camera.position.x += rnd(-1, 1) * M_.shake * 0.25; camera.position.y += rnd(-1, 1) * M_.shake * 0.25; }
   _v2.set(fx * 0.5, portrait ? 0.2 : 1.5, Math.max(fz * (portrait ? 0.7 : 0.45) - (portrait ? 0 : 1.2), Math.max(...hs.map(h => h.z)) - (portrait ? 3.0 : 2.3)) - tall * (window.__camL ?? 1.2));      /* upright phones aim a little further up the court: the pulled-back camera left the bottom quarter empty */      /* room behind you, so the arc you are standing on stays in the picture */      /* out at the top of the key you stay in the frame, not cut off at the bottom */ M_.look = (M_.look || _v2.clone()); M_.look.lerp(_v2, 1 - Math.exp(-5 * dt));
   if (hz > 0) {      // highlight: push in on the man who did it, from where the camera already is
