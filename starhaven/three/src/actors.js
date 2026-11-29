@@ -89,7 +89,7 @@
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
-    if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
+    if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
   // ---- the Climb: a body that falls
@@ -307,7 +307,7 @@
     } else { s.fall = Math.min(1, (s.fall || 0) + dt * 0.7); const gy = S.world.height(g.position.x, g.position.z); g.position.y = S.lerp(g.position.y, gy + 0.35, s.fall * 0.08); U.light.intensity = S.lerp(U.light.intensity, 0.2, dt); U.halo.material.opacity = S.lerp(U.halo.material.opacity, 0.15, dt * 0.6); }
     U.veil.forEach((v, i) => { const k = (i + 1) / 9; v.position.set(-Math.sin(s.t * 0.21 + 0.4) * k * 2.6, Math.sin(s.t * 1.3 + i) * 0.15 * k, -Math.cos(s.t * 0.13) * k * 1.8); v.material.opacity = (0.55 - i * 0.05) * (s.fallen ? 0.3 : 1); });
     U.core.scale.setScalar(1 + Math.sin(s.t * 3) * 0.06);
-    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
+    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inStar(A.player.pos.x) ? 0.25 : S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };

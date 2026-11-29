@@ -73,6 +73,14 @@ inside it) and works offline.
   shard of glass too thin to see. In the dark, Caelum gives her half of his own star. She wakes Lit, her freckles
   glowing like stars, pulled toward him like a tide, and he is exactly half as bright. Rowan carries her home.
 
+- **Chapter 1: Ashes** (begun): three months later, Aurelle on her terrace among canvases that are all the winter
+  wood; Caelum lands on the balustrade like a falling star to call in the debt, which can only be paid in his city.
+  They fall upward as comets into night, and come down on **Starhaven**, the Dusk House's city with its lights out:
+  slate houses with blue roofs up the Lamp Road, towers and the palace on its crag against the stars, ash coming down
+  instead of snow (what is left of the names). Mirelle the lamplighter, who scratched her name on her pole before she
+  forgot it; four dead lamps; Caelum walking ahead up the road, waiting when you fall behind, to the Lamp Square and
+  the blank wall that used to hold the whole sky. (The lamps, the mural and the roof come next.)
+
 ## Controls
 
 | | Phone | Keyboard and mouse | Gamepad |
@@ -140,6 +148,7 @@ node starhaven/three/tests/wood.js OUT_DIR       # the thin ice, the pine brough
 node starhaven/three/tests/dawn.js OUT_DIR       # the Dawnhold, from the top of the Stair to the Eclipse
 node starhaven/three/tests/umbra.js OUT_DIR      # the cell, Caelum's debt, the bridge, the Weighing
 node starhaven/three/tests/climb.js OUT_DIR      # a bot plays the Climb hop by hop: proves every gap, and that the dash gap needs the dash
+node starhaven/three/tests/ch1.js OUT_DIR        # Chapter 1 so far: the debt called in, the flight, Starhaven, Mirelle, the Lamp Road
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```

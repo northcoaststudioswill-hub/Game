@@ -629,6 +629,7 @@ window.SH = window.SH || {};
     morning: { top: '#7aa8f0', mid: '#ffd8d0', low: '#fff2c8', fog: '#ffe8e0', near: 40, far: 170, key: '#fff0d0', ki: 1.6, kp: [60, 18, 10], hemiTop: '#fff4e8', hemiLow: '#c8a8b8', hi: 1.35, stars: 0, rim: '#fff0c0' },
     eclipse: { top: '#06040e', mid: '#1e0e3a', low: '#5a2a7a', fog: '#24123e', near: 16, far: 90, key: '#a88aff', ki: 0.75, kp: [0, 50, 60], hemiTop: '#6a4aa8', hemiLow: '#1a1030', hi: 0.8, stars: 0.6, rim: '#b080ff' },
     umbra: { top: '#04020a', mid: '#120828', low: '#2a1450', fog: '#0c0620', near: 14, far: 80, key: '#b8a0ff', ki: 1.0, kp: [-20, 40, 20], hemiTop: '#6a5aa8', hemiLow: '#140a28', hi: 0.95, stars: 1, rim: '#c0a0ff' },
+    starhaven: { top: '#080a24', mid: '#24265e', low: '#5a4280', fog: '#262650', near: 22, far: 120, key: '#c0c8ff', ki: 1.15, kp: [30, 50, -30], hemiTop: '#8a90d8', hemiLow: '#2a2440', hi: 1.05, stars: 1, rim: '#a8b8ff' },
     wood: { top: '#6a8ae0', mid: '#bcd0f4', low: '#fbf6ff', fog: '#e2e8fa', near: 18, far: 100, key: '#fff8ec', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#e8f0ff', hemiLow: '#9aa0c8', hi: 1.3, stars: 0.05, rim: '#e8f0ff' },
   };
   G.hour = null;
@@ -883,6 +884,9 @@ window.SH = window.SH || {};
     // Vael, the Eclipse: tall, black glass and night, eyes of white fire, a black sun behind her head
     vael:   { h: 2.08, fem: 1, skin: '#e4d8f0', hair: '#0a0814', hairD: '#000000', hairL: '#3a2a5a', eye: '#f4f0ff', top: '#0c0818', topD: '#04020a', trim: '#c8b8ff', legs: '#0c0818', boots: '#000000',
               belt: '#c8b8ff', hairStyle: 'long', skirt: 1.05, cloak: '#06040c', collar: '#f0e8ff', sleeve: 'bell', glowCol: '#6a4ad8', halo: true, idle: 'regal' },
+    // Mirelle, Starhaven's lamplighter: young, sharp, a long pole she no longer has any use for
+    mirelle: { h: 1.5, fem: 1, young: 1, skin: '#f2d2c0', hair: '#a8c0e8', hairD: '#6a80b0', hairL: '#e0ecff', eye: '#e8a040', top: '#3a4a7a', topD: '#283458', trim: '#ffd27a', legs: '#2a2a40', boots: '#5a3a2a',
+              belt: '#ffd27a', hairStyle: 'messy', tunic: 0.5, scarf: '#ffd27a', collar: '#ffd27a', pole: true, idle: 'hip' },
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
@@ -1070,6 +1074,8 @@ window.SH = window.SH || {};
     // ---- what they carry
     if (L.daggers) { J.daggers = []; for (const n of ['R', 'L']) { const d = dagger(H); J.daggers.push(d); J['grip' + n].add(d); } }
     if (L.bow) { J.bowM = bow(H); J.bowBack = joint(J.spine, 0, torsoLen * 0.62, -H * 0.075); J.bowBack.add(J.bowM); }
+    if (L.pole) { const pl = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 1.5, 5), '#4a3a2a', { inkW: 0.5 }); pl.position.y = H * 0.2; pl.rotation.z = 0.15; J.gripR.add(pl);
+      const hk = M(new THREE.TorusGeometry(H * 0.025, H * 0.004, 4, 10, Math.PI * 1.4), '#c8a050', { ink: false }); hk.position.y = H * 0.95; pl.add(hk); }
     if (L.basket) { const b = M(new THREE.CylinderGeometry(H * 0.08, H * 0.06, H * 0.07, 12, 1, true), '#a8804a', { side: THREE.DoubleSide }); b.position.y = -H * 0.05; J.gripL.add(b); }
     if (L.scales) { const s = new THREE.Group(); s.position.set(hipW * 1.1, torsoLen * 0.02, hipW * 0.3); J.spine.add(s); s.add(M(new THREE.BoxGeometry(H * 0.12, H * 0.006, H * 0.006), '#c8a050', { ink: false })); for (const sd of [-1, 1]) { const p = M(new THREE.CylinderGeometry(H * 0.03, H * 0.02, H * 0.008, 10), '#c8a050', { ink: false }); p.position.set(sd * H * 0.055, -H * 0.05, 0); s.add(p); } }
 
@@ -1795,15 +1801,18 @@ window.SH = window.SH || {};
   ];
   W.DAWN_AREA = { id: 'dawnhold', name: 'THE DAWNHOLD', sub: 'Above the Horizon, where it is always early morning', hour: 'morning' };
   W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
+  W.inStar = x => x > 300;    // Starhaven, the Dusk city, off to the east of everything
+  W.STAR_AREA = { id: 'starhaven', name: 'STARHAVEN', sub: 'The Dusk House\'s city, with its lights out', hour: 'starhaven' };
   W.inUmbra = z => z < -150;  // and the Umbra the other way (it runs from about -460 to -230)
   W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
-  W.areaAt = (x, z) => (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.areaAt = (x, z) => W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
   const road = (x, z) => { if (x < 6 || x > 122) return 0; const zc = Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1); const d = Math.abs(z - zc); return d < 2.4 ? 1 : d < 5 ? 1 - (d - 2.4) / 2.6 : 0; };
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
+    if (x > 300) return S.star.height(x, z);
     if (z > 250) return S.dawn.height(x, z);
     if (z < -150) return S.umbra.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
@@ -1837,7 +1846,8 @@ window.SH = window.SH || {};
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
-    if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
+    if (W.inStar(x)) { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
+    else if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
     else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
     return [x, z];
@@ -1999,7 +2009,7 @@ window.SH = window.SH || {};
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
-  W.blocked = (x, z) => W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
+  W.blocked = (x, z) => W.inStar(x) ? false : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
@@ -2055,8 +2065,8 @@ window.SH = window.SH || {};
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
     p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
-    W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z);   // no snow falls Above, or in the dark
-    S.umbra.tick(dt, t);
+    W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z) && !W.inStar(cam.x);   // no snow falls Above, or in the dark, or in Starhaven (ash does)
+    S.umbra.tick(dt, t); S.star.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
@@ -2274,9 +2284,99 @@ window.SH = window.SH || {};
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;
     wrapAround(motes, c, dt, false); if (motes.visible) { const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = S.world.height(a[i - 1], a[i + 1]); if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
-    glitter.visible = !S.world.inDawn(c.z) && !S.world.inUmbra(c.z);
+    glitter.visible = !S.world.inDawn(c.z) && !S.world.inUmbra(c.z) && !S.world.inStar(c.x);
     gT -= dt; if (gT <= 0) { gT = 0.25; wrapAround(glitter, c, 0, true); }   // the glitter lies on the snow; re-laid round the camera four times a second
     for (const m of mist) m.material.opacity = 0.14 + Math.sin(t * 0.2 + m.position.x) * 0.05;
+  };
+})(window.SH);
+
+// ==== starhaven.js
+'use strict';
+// Starhaven (3D): Starhaven itself, the Dusk House's city, the night after the Eclipse unnamed it. Slate houses
+// with blue roofs up both sides of the Lamp Road, which climbs to the Lamp Square and the blank wall where the
+// first mural will go; towers against the stars; the Dusk palace on its crag above everything. The windows are
+// dark, the four lamps are dead, and ash comes down instead of snow. Built when she first arrives (x around SX).
+(function (S) {
+  const SX = 500, B = { x0: -13, x1: 13, z0: -44, z1: 52 };
+  const St = S.star = { SX, built: false, lamps: [], ash: null };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+  // the road climbs from the comet's landing (z -40) to the Lamp Square (z 38..50), in long easy slopes
+  St.height = function (x, z) {
+    const lx = x - SX; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
+    const k = S.clamp((z + 34) / 70, 0, 1); return S.smooth(k) * 8;
+  };
+  St.bounds = B;
+  St.LAMPS = [[-3.4, -20], [3.4, -2], [-3.4, 16], [3.4, 32]];
+  St.WALL = { x: SX, z: 50.2 };
+
+  St.build = function () {
+    if (St.built) return; St.built = true; const scene = S.gfx.scene, W = S.world, H = St.height;
+    const put = (o, lx, z, r) => { o.position.set(SX + lx, H(SX + lx, z), z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    // the ground: cobbles down the middle of the road, dark slate pavements, the square paved in a circle
+    { const geo = new THREE.PlaneGeometry(40, 110, 60, 160); geo.rotateX(-Math.PI / 2); geo.translate(SX, 0, 4);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), cob = new THREE.Color('#6a6a8a'), cobD = new THREE.Color('#4a4a68'), slate = new THREE.Color('#3a3a54'), sq = new THREE.Color('#7a7898');
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), lx = x - SX; pos.setY(i, H(x, z) - 0.01);
+        if (z > 37) { c.copy(sq); if (Math.abs(Math.hypot(lx, z - 44) - 5) < 0.3) c.set('#a8a0c8'); }
+        else if (Math.abs(lx) < 3) { c.copy(cob).lerp(cobD, (Math.floor(x * 2.2) + Math.floor(z * 2.2)) % 2 ? 0.6 : 0); } else c.copy(slate);
+        c.multiplyScalar(0.92 + S.noise2(x * 0.6, z * 0.6) * 0.16); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const g = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); g.receiveShadow = true; scene.add(g); }
+    // houses up both sides of the road, gable-on, their windows dark
+    const pal = [['#5a5a7a', '#2a3a6a'], ['#6a6688', '#3a2a5a'], ['#4e5272', '#24365e'], ['#62607e', '#2e2a54']];
+    for (let i = 0; i < 12; i++) for (const sd of [-1, 1]) {
+      const z = -36 + i * 6.6, lx = sd * 8.2; if (z > 36) continue; const [wall, roof] = pal[(i + (sd > 0 ? 1 : 0)) % 4];
+      const h = put(S.props.cottage({ w: 5.2, d: 6, h: 3.4 + (i % 3) * 0.6, rh: 2.6, wall, roof, dark: true, smoke: false }), lx, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2);
+      W.box(SX + lx, z, 3.3, 2.9, 0, 7);
+    }
+    // the Lamp Square: the blank wall for the mural, two benches, and the steps up to the palace road
+    { const g = new THREE.Group(); put(g, 0, St.WALL.z, 0);
+      const w = M(new THREE.BoxGeometry(14, 6.5, 0.8), '#c8c0d8'); w.position.y = 3.25; g.add(w);
+      const cap = M(new THREE.BoxGeometry(14.4, 0.3, 1.1), '#8a84a8'); cap.position.y = 6.6; g.add(cap);
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#d8d0e4'; x.fillRect(0, 0, 512, 256);
+      for (let k = 0; k < 40; k++) { x.fillStyle = 'rgba(80,70,110,' + (0.05 + (k % 4) * 0.03) + ')'; x.fillRect((k * 97) % 512, (k * 53) % 256, 30 + (k % 5) * 20, 8); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; St.mural = { ctx: x, tex, canvas: c };
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(13, 5.6), new THREE.MeshToonMaterial({ map: tex, gradientMap: S.gfx.gmap })); face.position.set(0, 3.2, -0.41); face.rotation.y = Math.PI; g.add(face);
+      W.box(SX, St.WALL.z, 7.2, 0.6, 0, 7); }
+    for (const sd of [-1, 1]) { const b = new THREE.Group(); put(b, sd * 6, 42, sd * Math.PI / 2);
+      const s = M(new THREE.BoxGeometry(2.2, 0.12, 0.5), '#4a4a68'); s.position.y = 0.5; b.add(s); for (const k of [-0.9, 0.9]) { const l = M(new THREE.BoxGeometry(0.12, 0.5, 0.45), '#2a2a40', { ink: false }); l.position.set(k, 0.25, 0); b.add(l); }
+      W.box(SX + sd * 6, 42, 0.3, 1.1, 0, 0.8); }
+    // walls closing the square's sides, so the city ends where the street does
+    for (const sd of [-1, 1]) { const w = M(new THREE.BoxGeometry(0.8, 5, 14), '#4e4e6c'); w.position.set(SX + sd * 12.6, H(SX, 44) + 2.5, 44); scene.add(w); W.box(SX + sd * 12.6, 44, 0.4, 7, 0, 6); }
+    // Mirelle's four lamps: tall iron posts with glass heads, dead
+    for (const [lx, z] of St.LAMPS) {
+      const g = new THREE.Group(); put(g, lx, z);
+      const post = M(new THREE.CylinderGeometry(0.08, 0.12, 3.6, 7), '#2a2838'); post.position.y = 1.8; g.add(post);
+      const arm = M(new THREE.BoxGeometry(0.06, 0.06, 0.9), '#2a2838', { ink: false }); arm.position.set(0, 3.55, Math.sign(-lx) * 0.0); g.add(arm);
+      const glass = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), S.gfx.mat('#3a3858', { flat: true })); glass.position.y = 3.95; glass.scale.y = 1.3; g.add(glass); S.gfx.ink(glass, 0.8);
+      const capm = M(new THREE.ConeGeometry(0.36, 0.3, 6), '#2a2838'); capm.position.y = 4.45; g.add(capm);
+      const glow = S.gfx.glowSprite('#ffd890', 5, 0); glow.position.y = 3.95; g.add(glow);
+      W.circle(SX + lx, z, 0.2, 3.5);
+      St.lamps.push({ g, glass, glow, lx, z, x: SX + lx, lit: false });
+    }
+    // the city beyond: towers against the stars, and the Dusk palace on its crag
+    for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, x = SX + sd * (18 + S.rnd(i * 3) * 30), z = -30 + S.rnd(i * 7) * 90, h = 8 + S.rnd(i * 5) * 16, r = 1.2 + S.rnd(i) * 1.6;
+      const t = M(new THREE.CylinderGeometry(r, r * 1.1, h, 8), '#2a2a46', { ink: false }); t.position.set(x, H(SX, z) - 4 + h / 2, z); scene.add(t);
+      const roof = M(new THREE.ConeGeometry(r * 1.3, r * 2.2, 8), '#1e2a52', { ink: false }); roof.position.set(x, t.position.y + h / 2 + r * 1.1, z); scene.add(roof);
+      if (i % 3 === 0) { const w = S.gfx.glowSprite('#8a9aff', 1.2, 0.5); w.position.set(x, t.position.y + h * 0.3, z); scene.add(w); } }
+    { const crag = M(new THREE.ConeGeometry(18, 30, 9), '#1a1a30', { flat: true, ink: false }); crag.position.set(SX + 4, 2, 110); scene.add(crag);
+      for (const [dx, h, r] of [[0, 26, 3], [-6, 18, 2], [6, 20, 2.2], [-2, 34, 1.6]]) { const t = M(new THREE.CylinderGeometry(r, r * 1.15, h, 9), '#24244a', { ink: false }); t.position.set(SX + 4 + dx, 14 + h / 2, 108); scene.add(t);
+        const rf = M(new THREE.ConeGeometry(r * 1.4, r * 3, 9), '#3a3a8a', { ink: false }); rf.position.set(SX + 4 + dx, 14 + h + r * 1.5, 108); scene.add(rf); }
+      const star = S.gfx.glowSprite('#c8b8ff', 10, 0.5); star.position.set(SX + 2, 52, 108); scene.add(star); St.palaceStar = star; }
+    // ash, falling
+    { const n = 500, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = SX + (Math.random() - 0.5) * 40; p[i * 3 + 1] = Math.random() * 18; p[i * 3 + 2] = (Math.random() - 0.5) * 60; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); St.ash = new THREE.Points(g, new THREE.PointsMaterial({ color: '#a8a4b8', size: 0.08, transparent: true, opacity: 0.8, depthWrite: false })); St.ash.frustumCulled = false; scene.add(St.ash); }
+  };
+  // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
+  St.light = function (lamp) {
+    if (lamp.lit) return; lamp.lit = true; lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
+    S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
+  };
+  St.tick = function (dt, t) {
+    if (!St.built) return;
+    if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
+      for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
+      St.ash.geometry.attributes.position.needsUpdate = true; }
+    for (const l of St.lamps) if (l.lit) l.glow.scale.setScalar(5 + Math.sin(t * 2 + l.z) * 0.3);
   };
 })(window.SH);
 
@@ -2671,7 +2771,7 @@ window.SH = window.SH || {};
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
-    if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
+    if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
   // ---- the Climb: a body that falls
@@ -2889,7 +2989,7 @@ window.SH = window.SH || {};
     } else { s.fall = Math.min(1, (s.fall || 0) + dt * 0.7); const gy = S.world.height(g.position.x, g.position.z); g.position.y = S.lerp(g.position.y, gy + 0.35, s.fall * 0.08); U.light.intensity = S.lerp(U.light.intensity, 0.2, dt); U.halo.material.opacity = S.lerp(U.halo.material.opacity, 0.15, dt * 0.6); }
     U.veil.forEach((v, i) => { const k = (i + 1) / 9; v.position.set(-Math.sin(s.t * 0.21 + 0.4) * k * 2.6, Math.sin(s.t * 1.3 + i) * 0.15 * k, -Math.cos(s.t * 0.13) * k * 1.8); v.material.opacity = (0.55 - i * 0.05) * (s.fallen ? 0.3 : 1); });
     U.core.scale.setScalar(1 + Math.sin(s.t * 3) * 0.06);
-    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
+    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inStar(A.player.pos.x) ? 0.25 : S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
@@ -3097,7 +3197,7 @@ window.SH = window.SH || {};
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', vael: 'The Eclipse', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
+  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
   const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null;
 
@@ -3419,9 +3519,11 @@ window.SH = window.SH || {};
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
-    if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
-    if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
+    const below = !S.world.inStar(p.pos.x) && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z);   // the prologue's triggers belong to the world Below
+    if (below && !St.busy && p.pos.x > 70 && !F.wolvesAwake && St.step !== 'ch1') wolves();
+    if (below && !St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
+    if (St.step === 'ch1') ch1Tick(p);
     if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
@@ -3850,7 +3952,92 @@ window.SH = window.SH || {};
       p.fig.anim.storyExpr = 'sad';
       await lines([['narr', 'Rowan carries her home to the Dawnhold, through the door of light, into the morning that never ends. She lets him. She is very tired.'], ['narr', 'All the way, she can feel exactly where Caelum is, behind them in the dark, the way you can feel the sun on your back with your eyes shut.']]);
       await S.ui.fade(true);
-      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is Lit now: Starborn, with half of a Dusk lord\'s star in her, and a debt round her wrist. Three months in the Dawnhold come next, and then Caelum calls the debt in. Thank you for playing Starhaven\'s prologue.');
+      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is Lit now: Starborn, with half of a Dusk lord\'s star in her, and a debt round her wrist.');
+      await ch1Begin();
+    });
+  }
+
+  // ================================================================ Chapter 1: Ashes
+  const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
+  St.jumpCh1 = () => run(ch1Begin);   // for tests
+  async function ch1Begin() {
+    const a = A(), p = a.player; S.dawn.build(); const D = DZ();
+    St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
+    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
+    await S.ui.page('CHAPTER 1 · ASHES', null, 'Three months in the Dawnhold, where it is always morning. She paints the winter wood, over and over, and wears the name Aurelle like a borrowed coat. Then, one morning that is exactly like every other morning, someone comes to collect a debt.');
+    // her terrace: canvases, all of the same wood
+    p.pos.set(16.4, 0, D + 4.0); p.yaw = 0.9; S.cam.snapBehind(); S.cam.yaw = 1.3;
+    S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1;
+    if (!S.dawn.canvases) { S.dawn.canvases = true; for (let i = 0; i < 5; i++) { const c = S.props.easel(); c.position.set(15 + (i % 3) * 0.9, 0, D + 7.6 + Math.floor(i / 3) * 0.7); c.rotation.y = -2.6 + i * 0.15; c.scale.setScalar(0.8); S.gfx.scene.add(c); } }
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', 0, 0, 0);
+    Object.assign(cl, { hidden: true, fixed: true, pose: null, talk: null }); cl.fig.anim.storyExpr = null;
+    S.ui.cine(true); S.cam.move(v3(13.5, 2.2, D + 1.5), v3(17.5, 1.4, D + 5.5), v3(14.2, 1.9, D + 2.6), v3(17.4, 1.35, D + 5.5), 5, 40);
+    await S.ui.fade(false);
+    await lines([['narr', 'Every canvas on the terrace is the winter wood. Pines, snow, one lit window. Ilse has stopped asking why.'], ['wren', 'Still not right. The snow\'s too clean.', 'sad']]);
+    // a star falls, the wrong way, and lands on the balustrade
+    cl.pos.set(23.6, 0, D + 4.5); cl.yaw = -Math.PI / 2; cl.hidden = false; S.fx.burst(v3(23.6, 1.5, D + 4.5), ['#c8a8ff', '#ffffff', '#8a7aff'], 30, 5, 0.35, { life: 1.0 }); S.audio.sfx('stair'); S.cam.shake(0.3);
+    S.cam.move(v3(18, 1.9, D + 2), v3(23.6, 1.6, D + 4.5), v3(19, 1.8, D + 2.6), v3(23.6, 1.6, D + 4.5), 4, 38);
+    p.yaw = Math.PI / 2; p.fig.anim.storyExpr = 'surprise';
+    await lines([['caelum', 'Good morning. It is always good morning here, isn\'t it? I don\'t know how you stand it.', 'smile'], ['wren', 'Caelum.', 'surprise'],
+      ['caelum', 'I\'ve come about the debt. It can only be paid in my city, I\'m afraid; that\'s the kind of debt it is.'], ['wren', 'And if I say no?', 'fierce'],
+      ['caelum', 'Then I go home, and you stay here, painting that wood until the paint runs out. But you won\'t say no, will you? You\'ve been ready for three months. Your shoes are by the door.', 'smile']]);
+    const c = await S.ui.choose(['"Take me."', '"Rowan will come after me."']);
+    if (c === 1) await lines([['wren', 'Rowan will come after me.'], ['caelum', 'Yes. He will. That\'s rather the point of me, these days.', 'sad']]);
+    else await lines([['wren', 'Take me.', 'fierce'], ['caelum', 'Hold on, then. We don\'t fly, exactly. We fall. Just in the other direction.', 'joy']]);
+    await ch1Flight();
+  }
+  async function ch1Flight() {
+    const a = A(), p = a.player; await S.ui.fade(true);
+    S.star.build(); const X = S.star.SX, H = S.star.height;
+    await S.ui.page('THE FLIGHT', null, 'They fall upward, two comets, one gold-white and one violet, out of the Dawnhold\'s endless morning and through the top of the sky, where it turns, all at once, to night. Below them, a city with its lights out.');
+    // two comets come down the sky over Starhaven, and land on the Lamp Road
+    S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
+    p.pos.set(X, H(X, -38), -38); p.yaw = 0; p.hidden = true; p.fig.group.visible = false;
+    const cA = S.gfx.glowSprite('#fff4dc', 3, 1), cB = S.gfx.glowSprite('#a888ff', 3, 1); S.gfx.scene.add(cA); S.gfx.scene.add(cB);
+    S.ui.cine(true); S.cam.cine(v3(X - 6, 6, -44), v3(X, 14, -20), 50); await S.ui.fade(false);
+    for (let k = 0; k <= 70; k++) { const u = k / 70, e = u * u;
+      cA.position.set(X + 10 - u * 10, 40 - e * 40 + H(X, -38) + 0.8, 10 - u * 48); cB.position.set(X + 12 - u * 10.8, 41 - e * 41 + H(X, -38) + 0.8, 12 - u * 48.5);
+      S.fx.mote(cA.position, '#fff4dc', 0.8, 0.6); S.fx.mote(cB.position, '#c8a8ff', 0.8, 0.6); S.cam.shot.look.copy(cA.position); await wait(0.03); }
+    S.gfx.scene.remove(cA); S.gfx.scene.remove(cB); S.audio.sfx('thud'); S.cam.shake(0.7); S.fx.burst(v3(X, H(X, -38) + 0.5, -38), ['#ffffff', '#c8a8ff', '#a8a4b8'], 30, 5, 0.3, { up: 2, life: 0.9 });
+    p.fig.group.visible = true; p.hidden = false;
+    let cl = a.npcs.find(n => n.id === 'caelum'); cl.pos.set(X + 1.2, H(X + 1.2, -37), -37); cl.yaw = Math.PI + 0.4; cl.fixed = false; cl.hidden = false;
+    let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 1.8, -21.5, 0.8, { talk: talkMirelle }); mi.hidden = false;
+    S.cam.move(v3(X - 3, H(X, -38) + 2.2, -42), v3(X, H(X, -38) + 1.3, -37.5), v3(X - 2.4, H(X, -38) + 1.9, -41.2), v3(X, H(X, -38) + 1.4, -37.5), 5, 44);
+    S.ui.area('STARHAVEN', 'The Dusk House\'s city, with its lights out'); await wait(2.4);
+    await lines([['narr', 'Starhaven. Slate and blue, all the way up the hill. Not one window lit. Something grey is coming down instead of snow.'], ['wren', 'Is that ash?', 'ask'],
+      ['caelum', 'It\'s what\'s left of the names. When she took the House\'s, everyone in the city forgot what they were called, and the lamps went out because nobody could remember how to ask them to burn.', 'sad'],
+      ['caelum', 'Walk with me. It\'s a long road, and I like to go first.']]);
+    S.ui.cine(false); S.cam.endCine(0.8); S.cam.yaw = 0;
+    St.lead = 0; S.ui.goal('Follow Caelum up the Lamp Road');
+  }
+  // Caelum walks ahead up the road, a light falling ahead of her, and waits when she lags
+  const LEAD = [[0.6, -26], [-0.8, -10], [0.8, 6], [-0.6, 22], [0, 38]];
+  function ch1Tick(p) {
+    const cl = A().npcs.find(n => n.id === 'caelum'); if (!cl || St.lead == null || St.busy) return;
+    const X = S.star.SX, wp = LEAD[St.lead];
+    if (wp && !cl.walkTo && Math.hypot(p.pos.x - cl.pos.x, p.pos.z - cl.pos.z) < 6.5) { cl.walkTo = { x: X + wp[0], z: wp[1] }; cl.walkSpeed = 2.6; St.lead++; }
+    if (!cl.walkTo) cl.yaw = S.dampAng(cl.yaw, Math.atan2(p.pos.x - cl.pos.x, p.pos.z - cl.pos.z), 4, 1 / 60);
+    if (Math.random() < 0.3) S.fx.mote(v3(cl.pos.x, cl.pos.y + 1.6 + Math.random(), cl.pos.z), '#c8a8ff', 0.18, 0.6);
+    if (St.lead >= LEAD.length && !cl.walkTo && p.pos.z > 34 && !F.ch1Square) { F.ch1Square = 1; ch1Square(); }
+  }
+  async function talkMirelle() {
+    if (F.metMirelle) { await lines([['mirelle', 'Four lamps. I used to light them every night. Now I just stand next to them, so they know I haven\'t given up.']]); return; }
+    F.metMirelle = 1;
+    await lines([['mirelle', 'You\'re new. You\'re glowing. Why are you glowing?', 'surprise'], ['wren', 'It\'s a long story. Half of it isn\'t mine.'],
+      ['mirelle', 'I\'m the lamplighter. Mirelle. I think. That\'s what my pole says, anyway; I scratched it on before I forgot.', 'worry'],
+      ['mirelle', 'Four lamps on this road. They don\'t answer me any more. They might answer you. Things that glow listen to each other.', 'smile']]);
+  }
+  async function ch1Square() {
+    await run(async () => {
+      const X = S.star.SX, H = S.star.height, W = S.star.WALL;
+      S.ui.cine(true); S.cam.move(v3(X - 5, H(X, 36) + 2.5, 34), v3(X, H(X, 50) + 3, W.z), v3(X - 3.5, H(X, 38) + 2.2, 37), v3(X, H(X, 50) + 3, W.z), 5, 46);
+      await lines([['caelum', 'The Lamp Square. That wall used to have the whole sky painted on it. Every star with its name. Now it\'s just a wall.', 'sad'],
+        ['caelum', 'Here\'s the debt, Wren, the whole of it. Light the four lamps on the road. Give the wall back its sky. That\'s all.'],
+        ['wren', 'That\'s all? You came all the way up the sky for some lamps and a painting?', 'ask'], ['caelum', 'They\'re very important lamps. And I have it on good authority you paint.', 'smile']]);
+      S.ui.cine(false); S.cam.endCine(0.6);
+      await S.ui.fade(true);
+      await S.ui.page('TO BE CONTINUED', null, 'Next: Mirelle\'s four lamps, the first mural, and the truth on Caelum\'s roof. Thank you for playing this far.');
       location.reload();
     });
   }

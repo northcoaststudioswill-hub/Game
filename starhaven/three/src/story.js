@@ -203,9 +203,11 @@
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
-    if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
-    if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
+    const below = !S.world.inStar(p.pos.x) && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z);   // the prologue's triggers belong to the world Below
+    if (below && !St.busy && p.pos.x > 70 && !F.wolvesAwake && St.step !== 'ch1') wolves();
+    if (below && !St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
+    if (St.step === 'ch1') ch1Tick(p);
     if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
@@ -634,7 +636,92 @@
       p.fig.anim.storyExpr = 'sad';
       await lines([['narr', 'Rowan carries her home to the Dawnhold, through the door of light, into the morning that never ends. She lets him. She is very tired.'], ['narr', 'All the way, she can feel exactly where Caelum is, behind them in the dark, the way you can feel the sun on your back with your eyes shut.']]);
       await S.ui.fade(true);
-      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is Lit now: Starborn, with half of a Dusk lord\'s star in her, and a debt round her wrist. Three months in the Dawnhold come next, and then Caelum calls the debt in. Thank you for playing Starhaven\'s prologue.');
+      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is Lit now: Starborn, with half of a Dusk lord\'s star in her, and a debt round her wrist.');
+      await ch1Begin();
+    });
+  }
+
+  // ================================================================ Chapter 1: Ashes
+  const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
+  St.jumpCh1 = () => run(ch1Begin);   // for tests
+  async function ch1Begin() {
+    const a = A(), p = a.player; S.dawn.build(); const D = DZ();
+    St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
+    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
+    await S.ui.page('CHAPTER 1 · ASHES', null, 'Three months in the Dawnhold, where it is always morning. She paints the winter wood, over and over, and wears the name Aurelle like a borrowed coat. Then, one morning that is exactly like every other morning, someone comes to collect a debt.');
+    // her terrace: canvases, all of the same wood
+    p.pos.set(16.4, 0, D + 4.0); p.yaw = 0.9; S.cam.snapBehind(); S.cam.yaw = 1.3;
+    S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1;
+    if (!S.dawn.canvases) { S.dawn.canvases = true; for (let i = 0; i < 5; i++) { const c = S.props.easel(); c.position.set(15 + (i % 3) * 0.9, 0, D + 7.6 + Math.floor(i / 3) * 0.7); c.rotation.y = -2.6 + i * 0.15; c.scale.setScalar(0.8); S.gfx.scene.add(c); } }
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', 0, 0, 0);
+    Object.assign(cl, { hidden: true, fixed: true, pose: null, talk: null }); cl.fig.anim.storyExpr = null;
+    S.ui.cine(true); S.cam.move(v3(13.5, 2.2, D + 1.5), v3(17.5, 1.4, D + 5.5), v3(14.2, 1.9, D + 2.6), v3(17.4, 1.35, D + 5.5), 5, 40);
+    await S.ui.fade(false);
+    await lines([['narr', 'Every canvas on the terrace is the winter wood. Pines, snow, one lit window. Ilse has stopped asking why.'], ['wren', 'Still not right. The snow\'s too clean.', 'sad']]);
+    // a star falls, the wrong way, and lands on the balustrade
+    cl.pos.set(23.6, 0, D + 4.5); cl.yaw = -Math.PI / 2; cl.hidden = false; S.fx.burst(v3(23.6, 1.5, D + 4.5), ['#c8a8ff', '#ffffff', '#8a7aff'], 30, 5, 0.35, { life: 1.0 }); S.audio.sfx('stair'); S.cam.shake(0.3);
+    S.cam.move(v3(18, 1.9, D + 2), v3(23.6, 1.6, D + 4.5), v3(19, 1.8, D + 2.6), v3(23.6, 1.6, D + 4.5), 4, 38);
+    p.yaw = Math.PI / 2; p.fig.anim.storyExpr = 'surprise';
+    await lines([['caelum', 'Good morning. It is always good morning here, isn\'t it? I don\'t know how you stand it.', 'smile'], ['wren', 'Caelum.', 'surprise'],
+      ['caelum', 'I\'ve come about the debt. It can only be paid in my city, I\'m afraid; that\'s the kind of debt it is.'], ['wren', 'And if I say no?', 'fierce'],
+      ['caelum', 'Then I go home, and you stay here, painting that wood until the paint runs out. But you won\'t say no, will you? You\'ve been ready for three months. Your shoes are by the door.', 'smile']]);
+    const c = await S.ui.choose(['"Take me."', '"Rowan will come after me."']);
+    if (c === 1) await lines([['wren', 'Rowan will come after me.'], ['caelum', 'Yes. He will. That\'s rather the point of me, these days.', 'sad']]);
+    else await lines([['wren', 'Take me.', 'fierce'], ['caelum', 'Hold on, then. We don\'t fly, exactly. We fall. Just in the other direction.', 'joy']]);
+    await ch1Flight();
+  }
+  async function ch1Flight() {
+    const a = A(), p = a.player; await S.ui.fade(true);
+    S.star.build(); const X = S.star.SX, H = S.star.height;
+    await S.ui.page('THE FLIGHT', null, 'They fall upward, two comets, one gold-white and one violet, out of the Dawnhold\'s endless morning and through the top of the sky, where it turns, all at once, to night. Below them, a city with its lights out.');
+    // two comets come down the sky over Starhaven, and land on the Lamp Road
+    S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
+    p.pos.set(X, H(X, -38), -38); p.yaw = 0; p.hidden = true; p.fig.group.visible = false;
+    const cA = S.gfx.glowSprite('#fff4dc', 3, 1), cB = S.gfx.glowSprite('#a888ff', 3, 1); S.gfx.scene.add(cA); S.gfx.scene.add(cB);
+    S.ui.cine(true); S.cam.cine(v3(X - 6, 6, -44), v3(X, 14, -20), 50); await S.ui.fade(false);
+    for (let k = 0; k <= 70; k++) { const u = k / 70, e = u * u;
+      cA.position.set(X + 10 - u * 10, 40 - e * 40 + H(X, -38) + 0.8, 10 - u * 48); cB.position.set(X + 12 - u * 10.8, 41 - e * 41 + H(X, -38) + 0.8, 12 - u * 48.5);
+      S.fx.mote(cA.position, '#fff4dc', 0.8, 0.6); S.fx.mote(cB.position, '#c8a8ff', 0.8, 0.6); S.cam.shot.look.copy(cA.position); await wait(0.03); }
+    S.gfx.scene.remove(cA); S.gfx.scene.remove(cB); S.audio.sfx('thud'); S.cam.shake(0.7); S.fx.burst(v3(X, H(X, -38) + 0.5, -38), ['#ffffff', '#c8a8ff', '#a8a4b8'], 30, 5, 0.3, { up: 2, life: 0.9 });
+    p.fig.group.visible = true; p.hidden = false;
+    let cl = a.npcs.find(n => n.id === 'caelum'); cl.pos.set(X + 1.2, H(X + 1.2, -37), -37); cl.yaw = Math.PI + 0.4; cl.fixed = false; cl.hidden = false;
+    let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 1.8, -21.5, 0.8, { talk: talkMirelle }); mi.hidden = false;
+    S.cam.move(v3(X - 3, H(X, -38) + 2.2, -42), v3(X, H(X, -38) + 1.3, -37.5), v3(X - 2.4, H(X, -38) + 1.9, -41.2), v3(X, H(X, -38) + 1.4, -37.5), 5, 44);
+    S.ui.area('STARHAVEN', 'The Dusk House\'s city, with its lights out'); await wait(2.4);
+    await lines([['narr', 'Starhaven. Slate and blue, all the way up the hill. Not one window lit. Something grey is coming down instead of snow.'], ['wren', 'Is that ash?', 'ask'],
+      ['caelum', 'It\'s what\'s left of the names. When she took the House\'s, everyone in the city forgot what they were called, and the lamps went out because nobody could remember how to ask them to burn.', 'sad'],
+      ['caelum', 'Walk with me. It\'s a long road, and I like to go first.']]);
+    S.ui.cine(false); S.cam.endCine(0.8); S.cam.yaw = 0;
+    St.lead = 0; S.ui.goal('Follow Caelum up the Lamp Road');
+  }
+  // Caelum walks ahead up the road, a light falling ahead of her, and waits when she lags
+  const LEAD = [[0.6, -26], [-0.8, -10], [0.8, 6], [-0.6, 22], [0, 38]];
+  function ch1Tick(p) {
+    const cl = A().npcs.find(n => n.id === 'caelum'); if (!cl || St.lead == null || St.busy) return;
+    const X = S.star.SX, wp = LEAD[St.lead];
+    if (wp && !cl.walkTo && Math.hypot(p.pos.x - cl.pos.x, p.pos.z - cl.pos.z) < 6.5) { cl.walkTo = { x: X + wp[0], z: wp[1] }; cl.walkSpeed = 2.6; St.lead++; }
+    if (!cl.walkTo) cl.yaw = S.dampAng(cl.yaw, Math.atan2(p.pos.x - cl.pos.x, p.pos.z - cl.pos.z), 4, 1 / 60);
+    if (Math.random() < 0.3) S.fx.mote(v3(cl.pos.x, cl.pos.y + 1.6 + Math.random(), cl.pos.z), '#c8a8ff', 0.18, 0.6);
+    if (St.lead >= LEAD.length && !cl.walkTo && p.pos.z > 34 && !F.ch1Square) { F.ch1Square = 1; ch1Square(); }
+  }
+  async function talkMirelle() {
+    if (F.metMirelle) { await lines([['mirelle', 'Four lamps. I used to light them every night. Now I just stand next to them, so they know I haven\'t given up.']]); return; }
+    F.metMirelle = 1;
+    await lines([['mirelle', 'You\'re new. You\'re glowing. Why are you glowing?', 'surprise'], ['wren', 'It\'s a long story. Half of it isn\'t mine.'],
+      ['mirelle', 'I\'m the lamplighter. Mirelle. I think. That\'s what my pole says, anyway; I scratched it on before I forgot.', 'worry'],
+      ['mirelle', 'Four lamps on this road. They don\'t answer me any more. They might answer you. Things that glow listen to each other.', 'smile']]);
+  }
+  async function ch1Square() {
+    await run(async () => {
+      const X = S.star.SX, H = S.star.height, W = S.star.WALL;
+      S.ui.cine(true); S.cam.move(v3(X - 5, H(X, 36) + 2.5, 34), v3(X, H(X, 50) + 3, W.z), v3(X - 3.5, H(X, 38) + 2.2, 37), v3(X, H(X, 50) + 3, W.z), 5, 46);
+      await lines([['caelum', 'The Lamp Square. That wall used to have the whole sky painted on it. Every star with its name. Now it\'s just a wall.', 'sad'],
+        ['caelum', 'Here\'s the debt, Wren, the whole of it. Light the four lamps on the road. Give the wall back its sky. That\'s all.'],
+        ['wren', 'That\'s all? You came all the way up the sky for some lamps and a painting?', 'ask'], ['caelum', 'They\'re very important lamps. And I have it on good authority you paint.', 'smile']]);
+      S.ui.cine(false); S.cam.endCine(0.6);
+      await S.ui.fade(true);
+      await S.ui.page('TO BE CONTINUED', null, 'Next: Mirelle\'s four lamps, the first mural, and the truth on Caelum\'s roof. Thank you for playing this far.');
       location.reload();
     });
   }

@@ -42,6 +42,9 @@
     // Vael, the Eclipse: tall, black glass and night, eyes of white fire, a black sun behind her head
     vael:   { h: 2.08, fem: 1, skin: '#e4d8f0', hair: '#0a0814', hairD: '#000000', hairL: '#3a2a5a', eye: '#f4f0ff', top: '#0c0818', topD: '#04020a', trim: '#c8b8ff', legs: '#0c0818', boots: '#000000',
               belt: '#c8b8ff', hairStyle: 'long', skirt: 1.05, cloak: '#06040c', collar: '#f0e8ff', sleeve: 'bell', glowCol: '#6a4ad8', halo: true, idle: 'regal' },
+    // Mirelle, Starhaven's lamplighter: young, sharp, a long pole she no longer has any use for
+    mirelle: { h: 1.5, fem: 1, young: 1, skin: '#f2d2c0', hair: '#a8c0e8', hairD: '#6a80b0', hairL: '#e0ecff', eye: '#e8a040', top: '#3a4a7a', topD: '#283458', trim: '#ffd27a', legs: '#2a2a40', boots: '#5a3a2a',
+              belt: '#ffd27a', hairStyle: 'messy', tunic: 0.5, scarf: '#ffd27a', collar: '#ffd27a', pole: true, idle: 'hip' },
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
@@ -229,6 +232,8 @@
     // ---- what they carry
     if (L.daggers) { J.daggers = []; for (const n of ['R', 'L']) { const d = dagger(H); J.daggers.push(d); J['grip' + n].add(d); } }
     if (L.bow) { J.bowM = bow(H); J.bowBack = joint(J.spine, 0, torsoLen * 0.62, -H * 0.075); J.bowBack.add(J.bowM); }
+    if (L.pole) { const pl = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 1.5, 5), '#4a3a2a', { inkW: 0.5 }); pl.position.y = H * 0.2; pl.rotation.z = 0.15; J.gripR.add(pl);
+      const hk = M(new THREE.TorusGeometry(H * 0.025, H * 0.004, 4, 10, Math.PI * 1.4), '#c8a050', { ink: false }); hk.position.y = H * 0.95; pl.add(hk); }
     if (L.basket) { const b = M(new THREE.CylinderGeometry(H * 0.08, H * 0.06, H * 0.07, 12, 1, true), '#a8804a', { side: THREE.DoubleSide }); b.position.y = -H * 0.05; J.gripL.add(b); }
     if (L.scales) { const s = new THREE.Group(); s.position.set(hipW * 1.1, torsoLen * 0.02, hipW * 0.3); J.spine.add(s); s.add(M(new THREE.BoxGeometry(H * 0.12, H * 0.006, H * 0.006), '#c8a050', { ink: false })); for (const sd of [-1, 1]) { const p = M(new THREE.CylinderGeometry(H * 0.03, H * 0.02, H * 0.008, 10), '#c8a050', { ink: false }); p.position.set(sd * H * 0.055, -H * 0.05, 0); s.add(p); } }
 

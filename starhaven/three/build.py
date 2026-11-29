@@ -19,6 +19,7 @@ ORDER = [
     'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
     'decor.js',      # set dressing: lanterns, bunting, icicles, the stall, birches, berries, crystals, motes, glitter
+    'starhaven.js',  # Starhaven, the Dusk city: the Lamp Road, its houses, the four dead lamps, the square and its wall
     'umbra.js',      # the Umbra: the cell, Caelum's cage, the Weighing's altars, the bridges over the void
     'dawn.js',       # the Dawnhold: built when she first arrives Above; its court, terrace, pavilion, gate; the Eclipse
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
