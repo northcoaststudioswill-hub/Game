@@ -40,14 +40,14 @@ let denTab=0,crSel=0;
  if(denMsgT>0)denMsgT-=1/60}})();
 function denTabs(){['ROOMS','WORKSHOP'].forEach((t,i)=>{const x=PX+150+i*72,on=i===denTab;hitbox(x,12,70,16,false,()=>{denTab=i});r(on?'#ffd94d':'#1a2230',x,12,70,16);ctext(t,15,1,on?'#120a18':'#c8d0e0',null,x+35)})}
 (()=>{const hd=hudDen;hudDen=function(){if(!denTab){hd();denTabs();return}shell('THE DEN','');denTabs();
- text('MAKE THINGS FROM WHAT YOU BRING HOME. LEFT/RIGHT: ROOMS',PX+12,36,1,'#c8c8d8',null);const rh=Math.min(22,Math.floor((VH-118)/RECIPES.length));
+ text('MAKE THINGS FROM WHAT YOU BRING HOME.',PX+12,36,1,'#c8c8d8',null);const rh=Math.min(22,Math.floor((VH-118)/RECIPES.length));
  RECIPES.forEach((R,i)=>{const y=48+i*rh,on=i===crSel,st=crState(R),can=crCan(R);hitbox(PX+8,y,284,rh-1,on,()=>{crSel=i});
   r(on?'#ffd94d':'#0c0814',PX+7,y-1,286,rh+1);r(on?'#2a3242':'#1a2230',PX+8,y,284,rh-1);r(R.trip?'#58c8f8':R.deco?'#a8f080':'#ffd94d',PX+8,y,3,rh-1);
   text(R.n,PX+15,y+2,1,st?'#a8f080':'#ffffff',null);rtext(st==='packed'?'PACKED':st==='own'?'MADE':R.trip?'NEXT TRIP':'FOR GOOD',PX+286,y+2,1,st?'#a8f080':'#8d94a8',null);
   const lab=sh=>R.need.map(([it,n])=>n+' '+(sh?ITEMS[it].n.split(' ').pop():ITEMS[it].n)),full=lab(0),L=full.reduce((a,s)=>a+hudW(s)+14,0)>270?lab(1):full;
   let x=PX+15;R.need.forEach(([it,n],j)=>{const h=stashN(it),s=L[j];r(ITEMS[it].c,x,y+12,5,5);text(s,x+7,y+11,1,st?'#5a6274':h>=n?'#c8e8a0':'#ff8a7a',null);x+=hudW(s)+14})});
- const R=RECIPES[crSel];text(R.d,PX+12,VH-58,1,'#e8e0c8',null);if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);
- ctext(touchSeen?'TAP A RECIPE, TAP AGAIN TO MAKE IT':(keyName('a')+': MAKE · LEFT/RIGHT: ROOMS · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}})();
+ const R=RECIPES[crSel];text(R.d,PX+12,VH-58,1,'#e8e0c8',null);if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);denBack();
+ text(touchSeen?'TAP A RECIPE, TAP AGAIN TO MAKE IT':'',PX+12,VH-30,1,'#8d94a8',null);if(!touchSeen)ctext(keyName('a')+': MAKE · LEFT/RIGHT: ROOMS · '+keyName('b')+': BACK',VH-30,1,'#8d94a8',null)}})();
 function hudW(s){hx.font=FONT(FSZ[1]);return hx.measureText(s).width}
 /* the gate: what is packed */
 (()=>{const hd=hudDeploy;hudDeploy=function(){hd();const P=RECIPES.filter(R=>R.trip&&crS().next[R.id]);if(P.length)text('PACKED: '+P.map(R=>R.n).join(', '),PX+14,VH-134,1,'#58c8f8',null)}})();

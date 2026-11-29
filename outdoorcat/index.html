@@ -5357,17 +5357,19 @@ function denBuild(R){const L=denLv(R.id);if(L>=3)return'DONE';const c=DCOST[L];i
  for(const id of ids){while(left>0&&SV.stash[id]>(K[id]||0)){SV.stash[id]--;left--}if(!left)break}
  (SV.den||(SV.den={}))[R.id]=L+1;svSave();return'OK'}
 let denSel=0,denMsg='',denMsgT=0;
+/* a BACK button for touch: back inside the den if that is where you came from */
+function denBack(){if(!touchSeen)return;const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{const d=typeof denFrom!=='undefined'&&denFrom==='denin';state=d?'denin':'home';if(d)denFrom=null});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
 function denUpdate(){denSel=nav(denSel,DROOMS.length);if(pressed('b')||pressed('start')){state='home';return}
  if(pressed('a')){const R=DROOMS[denSel],res=denBuild(R),L=denLv(R.id);if(res==='OK'){denMsg=R.n+' LEVEL '+L+': '+R.fx(L);denMsgT=3;snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
   else{denMsg=res==='DONE'?R.n+' IS ALL BUILT.':'NOT ENOUGH '+FKINDS.find(f=>f[0]===R.k)[1]+' FINDS TO SPARE.';denMsgT=2.4;snd(200,.1,0,'square',.03)}}
  if(denMsgT>0)denMsgT-=1/60}
-function hudDen(){const tot=DROOMS.reduce((a,R)=>a+denLv(R.id),0);shell('THE DEN',tot+'/18 BUILT');text('EACH ROOM IS BUILT FROM ONE KIND OF FIND. NAPS: SNEAK AND HOLD STILL.',PX+12,38,1,'#c8c8d8',null);
+function hudDen(){const tot=DROOMS.reduce((a,R)=>a+denLv(R.id),0);shell('THE DEN',tot+'/18 BUILT');text('EACH ROOM IS BUILT FROM ONE KIND OF FIND.',PX+12,38,1,'#c8c8d8',null);
  DROOMS.forEach((R,i)=>{const y=52+i*30,on=i===denSel,L=denLv(R.id),K=FKINDS.find(f=>f[0]===R.k),have=denFree(R.k),cost=DCOST[L];hitbox(PX+8,y,284,28,on,()=>{denSel=i});
   r(on?'#ffd94d':'#0c0814',PX+7,y-1,286,30);r(on?'#2a3242':'#1a2230',PX+8,y,284,28);r(K[2],PX+8,y,3,28);text(R.n,PX+16,y+3,1,'#ffffff',null);
   for(let p=0;p<3;p++)r(p<L?K[2]:'#3a4252',PX+100+p*10,y+4,8,7);
   text(L?R.fx(L):'NOT BUILT',PX+16,y+15,1,L?'#a8f080':'#6a7284',null);
   rtext(L>=3?'ALL BUILT':cost+' '+K[1]+' (SPARE '+have+')',PX+286,y+3,1,L>=3?'#a8f080':have>=cost?'#ffd94d':'#ff8a7a',null);if(L<3)rtext('NEXT: '+R.fx(L+1),PX+286,y+15,1,'#8d94a8',null)});
- if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);ctext(touchSeen?'TAP A ROOM, TAP AGAIN TO BUILD':(keyName('a')+': BUILD · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}
+ if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);denBack();ctext(touchSeen?'TAP A ROOM, TAP AGAIN TO BUILD':(keyName('a')+': BUILD · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}
 (()=>{const ht=homeTargets;homeTargets=function(){const L=ht();L.push({k:'den',x:DENPT.x,y:DENPT.y+22,n:'THE DEN',r:18});return L}})();
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='den'){time+=dt;IN=readIn();denUpdate();return}gu(dt)}})();
 (()=>{const ds=drawScene;drawScene=function(dt){if(state==='den'){ADT=0;const s=state;state='home';try{ds(0)}finally{state=s}return}return ds(dt)}})();
@@ -5432,14 +5434,14 @@ let denTab=0,crSel=0;
  if(denMsgT>0)denMsgT-=1/60}})();
 function denTabs(){['ROOMS','WORKSHOP'].forEach((t,i)=>{const x=PX+150+i*72,on=i===denTab;hitbox(x,12,70,16,false,()=>{denTab=i});r(on?'#ffd94d':'#1a2230',x,12,70,16);ctext(t,15,1,on?'#120a18':'#c8d0e0',null,x+35)})}
 (()=>{const hd=hudDen;hudDen=function(){if(!denTab){hd();denTabs();return}shell('THE DEN','');denTabs();
- text('MAKE THINGS FROM WHAT YOU BRING HOME. LEFT/RIGHT: ROOMS',PX+12,36,1,'#c8c8d8',null);const rh=Math.min(22,Math.floor((VH-118)/RECIPES.length));
+ text('MAKE THINGS FROM WHAT YOU BRING HOME.',PX+12,36,1,'#c8c8d8',null);const rh=Math.min(22,Math.floor((VH-118)/RECIPES.length));
  RECIPES.forEach((R,i)=>{const y=48+i*rh,on=i===crSel,st=crState(R),can=crCan(R);hitbox(PX+8,y,284,rh-1,on,()=>{crSel=i});
   r(on?'#ffd94d':'#0c0814',PX+7,y-1,286,rh+1);r(on?'#2a3242':'#1a2230',PX+8,y,284,rh-1);r(R.trip?'#58c8f8':R.deco?'#a8f080':'#ffd94d',PX+8,y,3,rh-1);
   text(R.n,PX+15,y+2,1,st?'#a8f080':'#ffffff',null);rtext(st==='packed'?'PACKED':st==='own'?'MADE':R.trip?'NEXT TRIP':'FOR GOOD',PX+286,y+2,1,st?'#a8f080':'#8d94a8',null);
   const lab=sh=>R.need.map(([it,n])=>n+' '+(sh?ITEMS[it].n.split(' ').pop():ITEMS[it].n)),full=lab(0),L=full.reduce((a,s)=>a+hudW(s)+14,0)>270?lab(1):full;
   let x=PX+15;R.need.forEach(([it,n],j)=>{const h=stashN(it),s=L[j];r(ITEMS[it].c,x,y+12,5,5);text(s,x+7,y+11,1,st?'#5a6274':h>=n?'#c8e8a0':'#ff8a7a',null);x+=hudW(s)+14})});
- const R=RECIPES[crSel];text(R.d,PX+12,VH-58,1,'#e8e0c8',null);if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);
- ctext(touchSeen?'TAP A RECIPE, TAP AGAIN TO MAKE IT':(keyName('a')+': MAKE · LEFT/RIGHT: ROOMS · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}})();
+ const R=RECIPES[crSel];text(R.d,PX+12,VH-58,1,'#e8e0c8',null);if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);denBack();
+ text(touchSeen?'TAP A RECIPE, TAP AGAIN TO MAKE IT':'',PX+12,VH-30,1,'#8d94a8',null);if(!touchSeen)ctext(keyName('a')+': MAKE · LEFT/RIGHT: ROOMS · '+keyName('b')+': BACK',VH-30,1,'#8d94a8',null)}})();
 function hudW(s){hx.font=FONT(FSZ[1]);return hx.measureText(s).width}
 /* the gate: what is packed */
 (()=>{const hd=hudDeploy;hudDeploy=function(){hd();const P=RECIPES.filter(R=>R.trip&&crS().next[R.id]);if(P.length)text('PACKED: '+P.map(R=>R.n).join(', '),PX+14,VH-134,1,'#58c8f8',null)}})();
@@ -6062,7 +6064,7 @@ function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30
  let y=82;const line=(a,b,c)=>{text(a,VW/2-110,y,2,'#c8d0e0','#120a18');rtext(b,VW/2+110,y,2,c||'#ffffff','#120a18');y+=18};
  if(win){ctext(R0.n?'You drop it all on the porch. Erin screams a little.':'You come home with nothing, and that is fine.',62,1,'#e0f0d8','#120a18');
   for(const t of R0.trNew||[])line('ON THE SHELF',ITEMS[t].n,ITEMS[t].c);
-  const ids=Object.keys(R0.got||{});ids.slice(0,6-(R0.trNew||[]).length).forEach(id=>line(ITEMS[id].n,'x'+R0.got[id],ITEMS[id].c));if(ids.length>6)line('...and more','+'+(ids.length-6));
+  const ids=Object.keys(R0.got||{});ids.slice(0,6-(R0.trNew||[]).length).forEach(id=>line((RUN.fNew&&RUN.fNew.includes(id)?'NEW! ':'')+ITEMS[id].n,'x'+R0.got[id],ITEMS[id].c));if(ids.length>6)line('...and more','+'+(ids.length-6));
   line('WORTH','+'+(R0.val||0)+' XP','#58c8f8');if(R0.hb)line('MOST WANTED','+'+R0.hb+' XP','#ff6a5a')}
  else{ctext(R0.standing?'Animal control knows you. The whole street vouched for you. Just a warning (good standing used up).':R0.putdown?'Animal control kept '+((SV.cat&&SV.cat.name)||'the cat')+' this time. For good.':R0.strike===2?'Final warning. Will paid the fine: half of the stash. One more and they keep you.':R0.strike===1?'It is on your record now. Will picked you up. Three strikes and they keep you.':R0.caught?'Animal control. Will picked you up from the shelter. Just a warning this time.':rv?VNAME[R0.cause].replace(/^THE /,'The ').replace(/^A /,'A ').toLowerCase().replace(/^./,c=>c.toUpperCase())+' never saw you. Will rushed you to the emergency vet.':R0.cause==='bike'?'A bike. You never heard it coming. Erin carried you home.':R0.cause==='broom'||R0.cause==='shoe'?'Somebody had had enough of you. Erin found you under a hedge.':R0.cause==='dog'?'A dog on a leash. Louie would never.':'You wake up in the yard. Louie is licking your face.',62,1,'#f0d8d8','#120a18');if(R0.putdown){line('WILL AND ERIN','DID EVERYTHING','#c8c8d0');line('THE YARD','REMEMBERS','#c8c8d0')}else{line('LEFT OUT THERE',R0.lost+' THING'+(R0.lost===1?'':'S'),'#ff8a7a');if(R0.fine)line('THE FINE','-'+R0.fine+' FROM THE STASH','#ff8a7a');if(R0.caught)line('RECORD',(SV.strikes||0)+'/3 STRIKES',(SV.strikes||0)>=2?'#ff5a4a':'#ffb060')}if(R0.kept&&R0.kept.length)line('KEPT (PACK RAT)',String(R0.kept.length),'#a8f080')}
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
