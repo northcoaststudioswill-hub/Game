@@ -647,15 +647,16 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     ], goDown);
   }
   function goDown() {
-    G.step = 'transit'; $('black').style.opacity = 1; if (musicGain && AC) musicGain.gain.setTargetAtTime(0.12, AC.currentTime, 0.4);
+    G.step = 'transit'; $('black').style.transition = 'opacity .3s'; $('black').style.opacity = 0.85; if (musicGain && AC) musicGain.gain.setTargetAtTime(0.12, AC.currentTime, 0.4);
     setTimeout(function () {
       ball.visible = false; corr.visible = true; G.here = 'corr'; E.x = 0; E.z = 0.6; CAM.yaw = 0; CAM.pitch = 0.2;
       scene.fog.near = 6; scene.fog.far = 30; stars.visible = false; sky.visible = false; sea.visible = false; moon.intensity = 0.1; hemi.intensity = 0.25;
       ezra.root.parent.remove(ezra.root); corr.add(ezra.root);
       rafael.root.visible = true; rafael.x = 0.5; rafael.z = 15; rafael.root.position.set(0.5, 0, 15);
-      $('black').style.opacity = 0; card('Deck D', '9:42 PM', 2600);
+      $('black').style.transition = 'opacity .6s'; $('black').style.opacity = 0; card('Deck D', '9:42 PM', 2600);
       setObj('Below decks', 'Walk to the crew washroom at the end of the corridor.'); G.step = 'corridor'; startHum();
-    }, 900);
+      setTimeout(function () { $('black').style.transition = ''; }, 700);
+    }, 340);
   }
   function rafaelTalk() {
     G.step = 'talk'; setObj(null);

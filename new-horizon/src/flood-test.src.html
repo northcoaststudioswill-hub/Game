@@ -970,7 +970,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     (FURN.spill || []).forEach(function (sp) { sp.visible = !DECKS.C.powerOut; });
   }
   function furnTick(dk, t, dt) {
-    wreckTick(dk, t, dt); pourTick(dk, t, dt); chandTick(dk, t, dt); glassTick(dt);
+    wreckTick(dk, t, dt); pourTick(dk, t, dt); chandTick(dk, t, dt); glassTick(dt); debrisTick(dt);
     var now = new Date(), hr = (21 + 47 / 60 + t / 3600) % 12, mn = (47 + t / 60) % 60;
     if (FURN.clock && dk === 'B') { FURN.clock.h.rotation.z = -hr / 12 * Math.PI * 2; FURN.clock.m.rotation.z = -mn / 60 * Math.PI * 2; }
     if (dk === 'E' && FURN.pistons) { var sp = DECKS.E.powerOut ? 0.4 : 6; FURN.pistons.forEach(function (p2) { var y = Math.sin(G.t * sp + p2.ph) * 0.22; p2.rod.position.y = 1.2 + y; p2.cap.position.y = 1.62 + y; }); FURN.wheels.forEach(function (w) { w.rotation.z += dt * sp * 0.5; }); }
@@ -1325,7 +1325,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function attach(e) { DECKS[e.deck].group.add(e.m.root); }
   function newGame() {
     NOOR_NOTES.forEach(function (nt) { if (nt.g.parent) nt.g.parent.remove(nt.g); }); NOOR_NOTES = []; if (FURN.hch) { FURN.hch.visible = true; FURN.hch.position.y = DECKS.B.H - 0.55; FURN.hch.rotation.set(0, 0, 0); }
-    if (FURN.dome) { FURN.dome.visible = true; } GLASS.pts.visible = false;
+    if (FURN.dome) { FURN.dome.visible = true; } GLASS.pts.visible = false; RUNG.debris.forEach(function (d) { if (d.g.parent) d.g.parent.remove(d.g); }); RUNG.debris = [];
     pivot.position.y = 0; SEA_HOLE.value = 1; (DEATH.funnels || []).forEach(function (g) { if (g.parent) g.parent.remove(g); }); DEATH = { funnels: [] };
     rollRun(); makeStairs(); buildStairMarkers(); makeBoats();
     if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
@@ -1613,7 +1613,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var lower = dir > 0 ? from : to, upper = dir > 0 ? to : from;
     var pour = depthAt(upper, s.at[upper][0], G.t) > 0.15 || G.t > BREAK, flooded = depthAt(lower, s.at[lower][0], G.t) > 0.4;
     var extras = G.ents.filter(function (c) { return alive(c) && c.deck === from && group.indexOf(c) < 0 && c !== G.ezra && (c.state === 'go' || c.state === 'panic') && dist(c, G.ezra) < 5; }).slice(0, 2);
-    G.climb = { s: s, dir: dir, from: from, to: to, group: group, k: dir > 0 ? 0 : 1, pour: pour, flooded: flooded, extras: extras, t: 0, lit: !DECKS[upper].powerOut };
+    G.climb = { s: s, dir: dir, from: from, to: to, group: group, k: dir > 0 ? 0 : 1, pour: pour, flooded: flooded, extras: extras, t: 0, lit: !DECKS[upper].powerOut, swim: !TUT && dir > 0 && depthAt(lower, s.at[lower][0], G.t) > 1.5 };
+    if (G.climb.swim) { G.climb.extras = []; G.climb.debris = [0, 1, 2, 3].map(function (i) { var d = box(STAIRW.g, -0.25, -0.15, 0.25, 0.15, 0, 0.2, [0x5A3A22, 0x3A3E44, 0xD8D0C0, 0x6A2A20][i]); d.userData.k = 0.3 + i * 0.17; d.userData.x = (Math.random() - 0.5) * 0.8; return d; }); think('It\'s full. The whole stairwell. One breath. ONE breath. Go.', true); }
     G.changing = true; clearBubbles();
     ORDER.forEach(function (k) { DECKS[k].group.visible = false; }); STAIRW.g.visible = true;
     STAIRW.fall.visible = pour; STAIRW.pool.visible = flooded || pour; STAIRW.pool.position.y = flooded ? 0.45 : 0.12; STAIRW.lampM.color.setHex(G.climb.lit ? 0xFFD49A : 0x8A1A10); STAIRW.glow.material.color.setHex(G.climb.lit ? 0xFFC890 : 0xFF3020);
@@ -1627,8 +1628,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     m.root.position.set(lead ? -0.12 : (i % 2 ? 0.25 : -0.25), y, z); m.fig.rotation.y = G.climb.dir > 0 ? 0 : Math.PI; m.fig.position.y = 0; m.fig.rotation.x = 0;
     NH_PEOPLE.snap(m);
     var ph = sk * Math.PI + i * 1.3; m.armL.rotation.set(Math.sin(ph) * 0.3, 0, -0.1); m.armR.rotation.set(-Math.sin(ph) * 0.3, 0, 0.1);
-    NH_ANIM.begin(m); NH_PEOPLE.bend(m, 0, ph, { speed: 0.01, dt: 1 / 60, armsPosed: true });
-    NH_ANIM.stairs(m, ph, G.climb.dir > 0, lead || G.climb.pour || i % 2 === 0); if (m.spine && G.climb.pour) m.spine.rotation.x += 0.15;
+    NH_ANIM.begin(m);
+    if (G.climb.swim) { NH_PEOPLE.bend(m, 0, ph, { swim: true, speed: 1.2, dt: 1 / 60 }); m.fig.rotation.x = -0.55; m.root.position.y += 0.55; if (e.id === 'ila' || e.child) { m.root.position.z -= 0.35; m.root.position.y += 0.35; m.armL.rotation.set(-2.2, 0, 0.5); m.armR.rotation.set(-2.2, 0, -0.5); } }
+    else { NH_PEOPLE.bend(m, 0, ph, { speed: 0.01, dt: 1 / 60, armsPosed: true });
+    NH_ANIM.stairs(m, ph, G.climb.dir > 0, lead || G.climb.pour || i % 2 === 0); if (m.spine && G.climb.pour) m.spine.rotation.x += 0.15; }
     NH_PEOPLE.smooth(m, 1 / 60, 18); NH_ANIM.end(m); NH_PEOPLE.clothTick(m, 1.8, ph, 1 / 60, 0);
   }
   function startLadder(s, dir, from, to, group) {
@@ -1659,6 +1662,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.climb.ladder) return ladderTick(dt);
     var C = G.climb, S = STAIRW, E = G.ezra; C.t += dt; G.t += dt * RUN.pace;
     var push = (keys.w || stick.y < -0.3) ? 1 : 0, rate = 0.42 * (C.pour ? 0.7 : 1);
+    if (C.swim) {
+      // one breath, up a drowned stairwell toward the light; debris sinks past you and knocks you back
+      rate = 0.27; G.breath = Math.max(0.04, G.breath - dt / (DIFF.breathSecs * 1.15)); $('under').style.opacity = 0.82; STAIRW.pool.visible = true; STAIRW.pool.position.y = S.rise * S.N * 0.86;
+      C.debris.forEach(function (d) { d.userData.k -= dt * 0.06; if (d.userData.k < -0.05) { d.userData.k = 1.05; d.userData.x = (Math.random() - 0.5) * 0.8; } var dk2 = d.userData.k; d.position.set(d.userData.x, Math.max(0, Math.min(1, dk2)) * S.rise * S.N + 0.9, dk2 * S.run * S.N); d.rotation.x += dt; d.rotation.z += dt * 0.7; if (Math.abs(dk2 - C.k) < 0.035 && Math.abs(d.userData.x) < 0.35 && !d.userData.hit) { d.userData.hit = 1; C.k -= 0.05; G.breath = Math.max(0.04, G.breath - 0.06); G.shake = 0.8; think('Ugh- move it, MOVE-', true); } if (Math.abs(dk2 - C.k) > 0.1) d.userData.hit = 0; });
+      if (C.k >= 0.97 && !C.surfaced) { C.surfaced = 1; $('under').style.opacity = 0; gasp(); think('*gasps* AIR. Air. Ila? ILA- okay. Okay.', true); }
+    }
     C.k += C.dir * (push * rate - (C.pour ? 0.12 : 0)) * dt;
     if (C.dir > 0) C.k = Math.max(-0.05, C.k); else C.k = Math.min(1.05, C.k);
     var tt = C.t;
@@ -1673,6 +1682,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     cineL.set(-0.05, ez.y + 1.15 + (C.dir > 0 ? 0.35 : -0.2), ez.z - back * 1.2); S.g.localToWorld(cineL); camera.lookAt(cineL);
     camera.position.x += Math.sin(tt * 2.1) * 0.01; camera.position.y += Math.sin(tt * 7) * 0.012 * push;
     if ((C.dir > 0 && C.k >= 1) || (C.dir < 0 && C.k <= 0)) {
+      if (C.debris) C.debris.forEach(function (d) { if (d.parent) d.parent.remove(d); }); if (C.swim) $('under').style.opacity = 0;
       G.climb = null; S.g.visible = false; document.body.classList.remove('climbing');
       C.extras.forEach(function (x) { if (x.m.root.parent) x.m.root.parent.remove(x.m.root); if (C.dir > 0) { x.deck = C.to; x.x = C.s.at[C.to][0] + (Math.random() - 0.5) * 2; x.z = C.s.at[C.to][1] + (Math.random() - 0.5) * 2; x.trail.length = 0; } DECKS[x.deck].group.add(x.m.root); x.m.root.position.set(x.x, 0, x.z); });
       [E].concat(C.group).forEach(function (e) { e.m.fig.rotation.x = 0; });
@@ -1825,7 +1835,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
     var dE = depthAt(E.deck, E.x, t), swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
-    var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
+    var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (E.hang ? 0.3 : (E.onHold ? 0.45 : 1)) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
     if (swim) spd = 1.5 * (0.6 + 0.4 * Math.min(1, G.warm * 2));
     var drift = listDeg(t) / 18 * 0.25; if (iz < 0) spd *= 1 - Math.min(0.4, Math.sin(pivot.rotation.x) * 1.6) * -iz;
     if (!G.vault) { E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
@@ -1964,7 +1974,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
     G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
-    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); }
+    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); collapseTick(dt); steepTick(dt, up, right); banterTick(dt); }
     G.wideT = Math.max(0, (G.wideT || 0) - dt);
     if (G.toggled) { if (!holding) { G.togIdle = (G.togIdle || 0) + dt; if (G.togIdle > 0.3) { keys[G.toggled] = false; G.toggled = null; } } else G.togIdle = 0; }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
@@ -2216,6 +2226,78 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       think('She won\'t move. Get down to her. Talk her through it.', true); say('Ila', 'Frozen with fear in the water. Stand by her and hold F to talk her through it.');
     }
     G.wideT = 2;
+  }
+
+  // ================= SET PIECE: THE CORRIDOR COLLAPSE RUN =================
+  // once a run, sprinting down a long corridor, the ship comes apart behind you: ceiling sections drop, the sea follows
+  // them in, and the camera turns to face you as you run at it. A watertight door slams the moment you are through.
+  var RUNG = { debris: [] };
+  function collapseTick(dt) {
+    var E = G.ezra, t = G.t, D = DECKS[E.deck], R = G.collapse;
+    if (!R) {
+      if (G.collapseDone || t < T_START + 60 || (E.deck !== 'C' && E.deck !== 'D') || depthAt(E.deck, E.x, t) > 0.6 || Math.abs(E.vx) < 2.2 || Math.abs(E.vz) > 1.2 || E.z < 9 || E.z > 11) return;
+      var c = D.cors.filter(function (c2) { return E.x > c2[0] + 6 && E.x < c2[0] + c2[2] - 8; })[0]; if (!c) return;
+      var dir = E.vx > 0 ? 1 : -1, endX = dir > 0 ? c[0] + c[2] - 1 : c[0] + 1;
+      // stop short of a toppled locker or a fallen beam on the way: the run ends at the door before it
+      (G.lows || []).forEach(function (lo) { if (lo.dk !== E.deck) return; var near = dir > 0 ? lo.x0 : lo.x1; if ((near - E.x) * dir > 0 && (endX - near) * dir > -2) endX = near - dir * 2.5; });
+      if ((endX - E.x) * dir < 8) return;
+      G.collapse = R = { dk: E.deck, dir: dir, front: E.x - dir * 7, end: endX, t: 0, dropT: 0 }; G.collapseDone = true;
+      CAM.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2; G.shake = Math.max(G.shake, 1); creakBig(); think(['RUN. Run run run-', 'The ceiling- GO!', 'It\'s coming apart behind me. MOVE.'][Math.floor(Math.random() * 3)], true);
+    }
+    R.t += dt; R.front += R.dir * dt * (3.3 + Math.min(1.2, R.t * 0.15)); G.shake = Math.max(G.shake, 0.35);
+    R.dropT -= dt; if (R.dropT <= 0) { R.dropT = 0.28 + Math.random() * 0.2; var g = new THREE.Group(), pn = box(g, -0.5, -0.95, 0.5, 0.95, 0, 0.08, Math.random() < 0.5 ? 0x8A8270 : 0x4A3828, true); g.position.set(R.front + R.dir * Math.random() * 0.6, D.H - 0.1, 9.2 + Math.random() * 1.6); g.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * 3, (Math.random() - 0.5) * 0.6); D.group.add(g); RUNG.debris.push({ g: g, vy: 0, dk: E.deck }); splash(E.deck, R.front, 10, 10, 1.2); }
+    if (R.t > 1 && Math.random() < dt * 2) spawnSurge(E.deck, R.front - R.dir * 2, R.dir, 0.7);
+    // caught: thrown forward, winded, but still running
+    if ((E.x - R.front) * R.dir < 0.4 && !R.caught) { R.caught = 1; E.x += R.dir * 2; collide(E); G.breath = Math.max(0.15, G.breath - 0.25); G.shake = 1.4; think('Agh- keep going. KEEP GOING.', true); }
+    // made it: the door at the end slams shut behind you
+    if (E.deck !== R.dk || G.climb) { G.collapse = null; G.setCam = null; return; }
+    if ((E.x - R.end) * R.dir > -1.2 || R.t > 16) {
+      var dx = E.x - R.dir * 0.9; box(D.group, dx - 0.08, 9.0, dx + 0.08, 11.0, 0, D.H, 0x3A4048, true); creakBig(); G.shake = 1.2; G.wideT = 2;
+      say('Behind you', 'A watertight door slams down a breath after you are through. Something hits the other side.'); think('Too close. Way too close.', true); G.collapse = null; G.setCam = null; return;
+    }
+    // the set-piece camera: ahead of you, looking back down the corridor at you and the collapse
+    var camX = R.dir > 0 ? Math.min(E.x + 3.4, R.end + 0.5) : Math.max(E.x - 3.4, R.end - 0.5);
+    G.setCam = { px: camX, py: D.y + 1.5, pz: 10 + Math.sin(R.t * 0.7) * 0.25, lx: E.x - R.dir * 1.2, ly: D.y + 1.05, lz: 10 };
+  }
+  function debrisTick(dt) { RUNG.debris.forEach(function (d) { if (d.g.position.y <= 0.06) return; d.vy -= 9.8 * dt; d.g.position.y = Math.max(0.05, d.g.position.y + d.vy * dt); }); }
+
+  // ================= SET PIECE: THE TILTING DECK =================
+  // after the break the boat deck is too steep to stand on: you climb it ringbolt to ringbolt toward the high (port) side,
+  // and if you slide all the way to the low rail you hang off it and shimmy along it
+  var HOLDS = (function () { var out = [], A = DECKS.A, m = new THREE.MeshStandardMaterial({ color: 0xC79A3E, metalness: 0.7, roughness: 0.35 }), geo = new THREE.TorusGeometry(0.09, 0.022, 6, 14);
+    for (var x = 20; x <= 88; x += 3.2) for (var z = 2.6; z <= 17.4; z += 2.6) { if ((x > 33 && x < 40 && z > 6 && z < 14) || (x > 58 && x < 65 && z > 6 && z < 14)) continue; var r = new THREE.Mesh(geo, m); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.03, z); A.group.add(r); out.push({ x: x, z: z }); }
+    return out; })();
+  function steepness(t) { return G.ezra.deck === 'A' && !TUT ? Math.max(0, Math.min(1, (listDeg(t) - 19) / 7)) : 0; }
+  function steepTick(dt, up, right) {
+    var E = G.ezra, k = steepness(G.t); E.onHold = E.hang = false; if (k <= 0) { if (G.setCam && G.setCam.steep) G.setCam = null; return; }
+    var hold = null, hd = 0.8; HOLDS.forEach(function (h) { var d = Math.hypot(h.x - E.x, h.z - E.z); if (d < hd) { hd = d; hold = h; } });
+    if (E.z > 17.9) { E.hang = true; E.z = 18.0; } // hanging off the low rail: shimmy along it, or haul yourself back onto the deck at a ringbolt
+    else if (hold) { E.onHold = true; E.z += (hold.z - E.z) * Math.min(1, dt * 3) * (Math.abs(up) < 0.2 ? 1 : 0); }
+    else E.z += dt * 2.2 * k; // sliding down to starboard
+    if (!G.steepSaid) { G.steepSaid = 1; say('The boat deck', 'The deck is a slope now. Climb it ringbolt to ringbolt toward the high rail. Let go and you slide.'); think('Grab something. Anything. Climb.', true); }
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== 'A' || e.carried || e.m.rd || e.state === 'escaped' || G.followers.indexOf(e) >= 0) return; e.z = Math.min(18.2, e.z + dt * 1.5 * k); });
+    G.setCam = { steep: true, px: E.x - 1.5, py: DECKS.A.y + 2.2, pz: E.z + 3.6, lx: E.x, ly: DECKS.A.y + 1.0, lz: E.z - 2.5 };
+  }
+
+  // ================= BANTER ON THE MOVE =================
+  // once they are with you, Ezra and Noor talk as you go: no stopping, no menus
+  var BANTER = [
+    { when: 'water', lines: [['ezra', 'Water\'s at my knees. Great. Love that.'], ['noor', 'You told Ila this ship was unsinkable.'], ['ezra', 'I said it was very expensive.']] },
+    { when: 'dark', lines: [['ezra', 'Anyone bring a candle?'], ['noor', 'You\'re holding a flashlight, Ezra.'], ['ezra', '...I knew that.']] },
+    { when: 'crowd', lines: [['noor', 'Don\'t let go of her. Whatever happens.'], ['ezra', 'I\'ve got her. I\'ve got both of you.']] },
+    { when: 'list', lines: [['noor', 'The floor\'s tilting.'], ['ezra', 'Walk the high side. Like the ferry out of Port Callow.'], ['noor', 'We were sick for a week on that ferry.']] },
+    { when: 'any', lines: [['ila', 'Daddy, is this an adventure?'], ['ezra', 'The biggest one, bug. Stay close.'], ['noor', 'Brave girl.']] },
+    { when: 'any', lines: [['ezra', 'Remember the library steps?'], ['noor', 'Ezra. Now?'], ['ezra', 'We got out of that one.'], ['noor', '...We did.']] },
+    { when: 'any', lines: [['noor', 'Which way?'], ['ezra', 'Up. Always up.'], ['noor', 'That\'s your whole plan?'], ['ezra', 'It\'s a good plan.']] },
+    { when: 'water', lines: [['ila', 'It\'s cold, Mama.'], ['noor', 'I know, baby. Sing me the star song.'], ['ila', 'Twinkle... twinkle...']] }
+  ];
+  function banterTick(dt) {
+    var n = G.byId.noor, ila = G.byId.ila, E = G.ezra; if (!G.foundFamily || !n || !alive(n) || n.deck !== E.deck || G.reunion || G.climb || G.collapse) return;
+    G.banterT = (G.banterT == null ? 14 : G.banterT) - dt; if (G.banterT > 0 || G.banterOn) return;
+    var D = DECKS[E.deck], ctx = { water: depthAt(E.deck, E.x, G.t) > 0.3, dark: D.powerOut, crowd: (G.crushK || 1) < 1, list: listDeg(G.t) > 12, any: true }, used = G.banterUsed || (G.banterUsed = {});
+    var pick = BANTER.filter(function (b, i) { return !used[i] && ctx[b.when] && (b.lines.every(function (l) { return l[0] !== 'ila' || (ila && alive(ila)); })); })[0]; if (!pick) return;
+    used[BANTER.indexOf(pick)] = 1; G.banterOn = true; G.banterT = 24 + Math.random() * 12;
+    pick.lines.forEach(function (l, i) { setTimeout(function () { if (!G || !G.running) return; if (l[0] === 'ezra') think(l[1], true); else { var who = l[0] === 'noor' ? n : ila; if (who && alive(who)) { bark(who, l[1], false); who.talkT = 2.2; } } if (i === pick.lines.length - 1) G.banterOn = false; }, i * 2300); });
   }
 
   // ================= THE COMPASS =================
@@ -2573,6 +2655,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var A = NH_ANIM, E = G.ezra;
     if (swimming) { if (isE && G.pullT > 0) { G.pullT -= dt; A.hold(m, 'pull', Math.min(1, G.pullT * 2), t, 0); } A.clips(m, dt, t); return; }
     if (!e.carried && !e.shoulder) A.upright(m, 0.75);
+    if (isE && E.hang) { m.armL.rotation.set(-2.9, 0, -0.25); m.armR.rotation.set(-2.9, 0, 0.25); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.2; m.legL.rotation.x = 0.1 + Math.sin(t * 3) * 0.15; m.legR.rotation.x = 0.1 - Math.sin(t * 3) * 0.15; m.curlL = m.curlR = 1; }
+    else if (isE && E.onHold && m.N) { NH_RIG.gbAct(m, 'climb', { phase: E.z * 2.5 }, dt, t, 0, m.fig.rotation.y); m.curlL = m.curlR = 0.9; }
     if (e.state === 'frozen') { A.crouch(m, 0.8, 0, false); m.armL.rotation.set(-2.4, 0, 0.5); m.armR.rotation.set(-2.4, 0, -0.5); m.elbowL.rotation.x = m.elbowR.rotation.x = -2.0; }
     var lo = lowAt(e); e.lowK = (e.lowK || 0) + ((lo ? 1 : 0) - (e.lowK || 0)) * Math.min(1, dt * 5); if (lo) e.lowKind = lo.kind;
     if (isE) G.crouchK = (G.crouchK || 0) + ((G.crouch ? 1 : 0) - (G.crouchK || 0)) * Math.min(1, dt * 6);
@@ -2684,6 +2768,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
     if (CAMFRAME) { CAMF.x += (CAMFRAME.x - CAMF.x) * Math.min(1, dt * 4); CAMF.z += (CAMFRAME.z - CAMF.z) * Math.min(1, dt * 4); lookV.x += (CAMF.x - E.x) * 0.45; lookV.z += (CAMF.z - E.z) * 0.45; lookV.y -= 0.25; } else { CAMF.x = E.x; CAMF.z = E.z; }
     ship.localToWorld(lookV); camera.lookAt(lookV);
+    if (G.setCam && !G.reunion) { var SC = G.setCam; camLocal.set(SC.px, SC.py, SC.pz); ship.localToWorld(camLocal); if (!CAM.setPrev) CAM.setPrev = camera.position.clone(); CAM.setPrev.lerp(camLocal, Math.min(1, dt * 5)); camera.position.copy(CAM.setPrev); lookV.set(SC.lx, SC.ly, SC.lz); ship.localToWorld(lookV); camera.lookAt(lookV); } else CAM.setPrev = null;
     if (G.reunion) { var R2 = G.reunion, nn = G.byId.noor; R2.t += dt; var mx = (E.x + nn.x) / 2, mz = (E.z + nn.z) / 2, ax = nn.x - E.x, az = nn.z - E.z, al = Math.hypot(ax, az) || 1, orb = R2.t * 0.15;
       camLocal.set(mx - az / al * 1.9 * Math.cos(orb) + ax / al * 0.4, D.y + 1.45, mz + ax / al * 1.9 * Math.cos(orb) + az / al * 0.4); ship.localToWorld(camLocal); camera.position.copy(camLocal);
       lookV.set(mx, D.y + 1.25, mz); ship.localToWorld(lookV); camera.lookAt(lookV);
