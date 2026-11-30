@@ -17,7 +17,7 @@ function moveStyle(t, s, sp, dt, limp) {
     case 'bug': if (mv) { t.wob.position.y -= 0.06; t.wob.rotation.x = 0.04 + Math.sin(ph * 3) * 0.03; t.wob.rotation.z = Math.sin(ph * 3) * 0.03; } break;  // low fast scuttle
     case 'moth': if (mv) { t.wob.position.y += 0.2 + Math.abs(Math.sin(ph * 0.8)) * 0.18; } break;                               // flutter-hops
     case 'seed': if (mv) { t.wob.rotation.z += Math.sin(ph * 0.5) * 0.16; } break;                                               // rooted sway
-    case 'coin': if (mv && sp > 0.5) { t.root.rotation.y += Math.PI / 2; t.wob.rotation.z += -ph * 1.6; t.rolling = true; } else t.rolling = false; break;  // rolls on its edge
+    case 'coin': if (mv && sp > 0.5 && !s.board && !s.air) { t.root.rotation.y += Math.PI / 2; t.wob.rotation.z += -ph * 1.6; t.rolling = true; } else t.rolling = false; break;  // rolls on its edge
     case 'clip': if (mv) { const b = Math.abs(Math.sin(ph * 0.9)); t.wob.position.y += b * 0.22; const q = 1 + (b < 0.2 ? -0.15 : 0.08); t.wob.scale.y *= q; } break;  // boing
   }
 }

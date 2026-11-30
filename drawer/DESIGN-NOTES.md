@@ -546,3 +546,14 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
 - Bug's middle pair of legs now scuttle with its walk.
 - Tints still recolour the limbs while gloves, shoes and plugs keep their own colours.
 - **Tests:** limbs (all states, gap 0) and ragdoll (Brawl, Mug, Hot Battery, 0.001) pass.
+
+## v2.5 (in progress): clipping pass on the board
+- `tests/clip.js` checks for toy surfaces inside solid scenery. `board` mode covers every toy on every space (alone and four together) and every hop, including shortcuts. `mini <ids>` mode covers minigames: toys inside cover or walls, and feet through the floor.
+- **Fixed so far:**
+  - Coin no longer edge-rolls on the board or mid-air.
+  - Hops start from where the toy actually stands (they used to start from the tile centre, inside a hangout's prop).
+  - Bottom-row hangouts (31, 47) put the prop on the right and the toys on the left, so no toy is pushed into the front wall.
+  - Toys shrink a little when 3–4 share a space.
+  - Every foot rests on its sole line.
+  - Sock Lounge, Bookworm Nook and Glass Dish Diner got real props.
+- **Board result now:** about 600 shallow spots, the deepest 0.21 (they were up to 0.56). Remaining: legs dipping about 0.1 into caps and hangout bases (the leg chain can sag below the tile top), and Battery when four share space 17. The minigame clipping run is still to do.

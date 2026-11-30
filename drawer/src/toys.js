@@ -79,6 +79,10 @@ function limbEnd(kind, isLeg, st, r, m, t, o) {
     case 'hook': { const h = mk(new THREE.TorusGeometry(k * 0.7, r * 0.42, 6, 14, Math.PI * 1.3), mat('#c9ced6', { m: 0.95, r: 0.2 }), 0, -k * 0.2, 0.04, e); h.rotation.y = Math.PI / 2; break; }
     case 'mitten': default: { const s = mk(GEO.sphere, st.seg === 'metal' ? mat('#c87a3c', { m: 0.85, r: 0.28 }) : m, 0, isLeg ? 0 : k * 0.2, isLeg ? 0.03 : 0, e); if (isLeg) s.scale.set(r * 1.65, r * 1.15, r * 2.1); else s.scale.setScalar(k); }
   }
+  if (isLeg) {   // every foot rests with its lowest point on the sole line, so no foot sinks into what it stands on
+    e.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(e), lift = -r * 0.8 - (box.min.y - e.position.y);
+    for (const c of e.children) c.position.y += lift;
+  }
   return e;
 }
 function addLimb(t, kind, side, ax, ay, az, l1, l2, o = {}) {
