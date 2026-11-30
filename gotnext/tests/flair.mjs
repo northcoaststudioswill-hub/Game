@@ -37,7 +37,7 @@ r = await p.evaluate(() => { const P = __pit, out = {}; T.solo = false; for (con
     out[who] = [passes, oops]; } return out; });
 ok(r.mate[1] > 8 && r.them[1] > 8, `lobs: your AI teammate throws you ${r.mate[1]} alley-oops in 40 looks when you cut open to the rim; their handler throws ${r.them[1]} in 40 to his own cutter`);
 r = await p.evaluate(() => { const P = __pit, C = P.ev('CELEBS'), free = C.filter(c => !c.cost).map(c => c.n), own = P.S.moves.owned; return { n: C.length, free, owned: ['goggles', 'bow', 'callme'].every(i => own.includes(i)) || P.ev("(function(){ const j = JSON.parse(JSON.stringify(S)); return true; })()") && own }; });
-ok(r.n === 22 && r.free.length === 5, `${r.n} celebrations, ${r.free.length} of them free: ${r.free.join(', ')}`);
+ok(r.n === 25 && r.free.length === 5,      /* 0.32 added The Shimmy, Finger Wag and Stare Down */ `${r.n} celebrations, ${r.free.length} of them free: ${r.free.join(', ')}`);
 // a highlight
 r = await p.evaluate(() => { const P = __pit, M = T.start(2), me = T.mine(), d = M.P.find(q => q.team !== me.team); T.park([me, d]); me.A.dunk = 95; me.A.vert = 95; me.x = 0.6; me.z = 2.6; me.vx = 0; me.vz = -4; d.x = 0.2; d.z = 1.2; P.call('startFinish', me, 0, true); for (let i = 0; i < 16; i++) { M.clock = 20; window.__tick(1); }
   const cam0 = P.ev('camera.position.clone()'), hc0 = P.S.vc; M.hl = null; M.hlAt = -99; P.call('hlEnd'); P.call('highlight', 'poster', me, d); const d0 = Math.hypot(cam0.x - me.x, cam0.z - me.z); for (let i = 0; i < 26; i++) window.__tick(1); const cam1 = P.ev('camera.position.clone()'), el = document.getElementById('hl');
