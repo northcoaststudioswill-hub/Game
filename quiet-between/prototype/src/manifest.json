@@ -3,6 +3,7 @@
  "engine/01-basics.js",
  "systems/02-missions-chosen-by-hash-ox-midwatch-ha.js",
  "systems/02c-the-exile.js",
+ "systems/39b-skills.js",
  "engine/02b-toon.js",
  "engine/03-graphics-quality-shadows-the-post-chai.js",
  "engine/04-audio-everything-synthesized-nothing-t.js",

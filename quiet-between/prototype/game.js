@@ -132,6 +132,25 @@ function exileBeat() {
   SAVE.exileBeats[last] = 1; saveGame(); say(...EXILE_BEATS[last]()); return true;
 }
 function exileObjective() { const n = exileNext(); return n ? (n.tug ? `The Exile · ${n.name} · in the bay` : `The Exile · next drop: ${n.name} · contracts at the terminal`) : 'The Second Opinion · in orbit over Harbor'; }
+// ---------------------------------------------------------------- Tender's skills: learned from the story, not ground out
+// Each comes from something she lived through, and unlocks when that part of the story is done (a card and a line from
+// her the first time). They're listed in the pause menu's move list. No points, no grinding.
+const SKILLS = [
+  { k: 'count', name: 'The count', got: () => !!(SAVE.drops || {}).midwatch || !!SAVE.mwDone || !!(SAVE.countLog || []).some(c => /Midwatch/.test(c.m)), how: 'After a fight, counting steadies her: a little health back for each one she put down.',
+    line: 'Sixty-one on the far side of a door. Since then, when I count, it holds me together. Mostly.' },
+  { k: 'rigger', name: 'Rigger\'s back', got: () => !!(SAVE.drops || {}).harbor, how: 'Carries 20 kg more on a drop.', line: 'Seam side. Bend the knees. Noor will never know she taught me anything.' },
+  { k: 'air', name: 'Reading the air', got: () => !!(SAVE.drops || {}).terra, how: 'Filters last longer outside; a spare fills a third further.', line: 'Station Six taught me what the air on this planet wants. Mostly it wants my filter.' },
+  { k: 'shield', name: 'Shield-breaker', got: () => !!(SAVE.drops || {}).outpost, how: 'Blows that hit a warden\'s shield still land at half strength.', line: 'Wardens hold a line. Lines are just walls that think. I know what to do with walls.' },
+  { k: 'eye', name: 'An archivist\'s eye', got: () => (SAVE.lessons || 0) >= 3, how: 'Relics and data cores glint from across a site.', line: 'Miriam says the record is everywhere if you know how to look. I\'m starting to.' },
+  { k: 'nothing', name: 'Nothing left to lose', got: () => !!SAVE.landing, how: 'Below 30% health, she hits a quarter harder.', line: 'They took the last person on this planet who believed me. Come on, then.' },
+  { k: 'ghost', name: 'A dead woman\'s luck', got: () => !!SAVE.reportedKilled, how: 'Her dodge leaves her untouchable for longer.', line: 'I\'m officially dead. It\'s very freeing. Things keep missing me.' },
+];
+const skillHas = k => { const s = SKILLS.find(x => x.k === k); return !!(s && s.got()); };
+// the first time a skill is there: a card and her line
+setTimeout(() => { const fresh = SKILLS.filter(s => s.got() && !(SAVE.skillsSeen || {})[s.k]); // (deferred: this file loads before the game's timers exist)
+  if (fresh.length) after(() => { for (const s of fresh) { SAVE.skillsSeen = { ...(SAVE.skillsSeen || {}), [s.k]: 1 }; hint(`Tender learned: ${s.name} · ${s.how}`, 6); say(s.line); } saveGame(); }, 9000); }, 0);
+// The count: when an encounter clears, a little health back for each one she counted
+function skillAfterFight(killed) { if (skillHas('count') && killed > 0 && player.hp > 0) { player.hp = Math.min(100, player.hp + Math.min(24, killed * 4)); } }
 // ---------------------------------------------------------------- toon: the whole game in cel shading
 // Every lit surface shades in bands instead of a smooth falloff (a patch to Three's physical lighting, so every
 // material in the game turns toon without being swapped, and anything that animates a material keeps working).
@@ -1796,7 +1815,7 @@ function resolveHit(name) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
     const air = G.zeroG ? 2.5 : 1;
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
   }
   if (name === 'shove') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
@@ -2012,7 +2031,7 @@ function mwBreach() {
 }
 function mwSealDone() {
   if (MWS.sealCut) { MWS.sealCut = false; G.cut = false; }
-  MWS.phase = 'sealed'; G.sealed = true; G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.intensity = 0;
+  MWS.phase = 'sealed'; G.sealed = true; SAVE.mwDone = 1; saveGame(); G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.intensity = 0;
   MWS.panelScr.material = M.screen; SFX.door(); SFX.big(); shake(.8);
   let lost = 0; for (const c of MWS.civs) if (c.rescue && c.state !== 'safe') { lost++; c.state = 'lost'; c.h.root.visible = false; }
   objective('');
@@ -2040,7 +2059,7 @@ const glow = new THREE.MeshStandardMaterial({ color: 0x1a3a40, emissive: 0x5fe8f
 // carry weight: salvage is heavy at 1.1 g; the skiff pad banks what she's carrying
 const WEIGHT = { plate: 30, cable: 40, pod: 90, core: 15, filter: 0, coil: 45 };
 HBS.carried = []; HBS.load = 0; HBS.banked = 0;
-const haulCap = () => (SAVE.tug || {}).frame ? 180 : 120;
+const haulCap = () => ((SAVE.tug || {}).frame ? 180 : 120) + (typeof skillHas === 'function' && skillHas('rigger') ? 20 : 0);
 function haulDrop() {
   const C_ = HBS.carried; if (!C_.length) return;
   choose(`Carrying ${HBS.load} / ${haulCap()} kg · drop something?`, [...C_.map(it => ({ text: `${it.name} · ${it.w} kg · ${it.hours} h`, fn: () => {
@@ -2057,7 +2076,7 @@ function item(id, name, hours, x, z, kind) {
     if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
     if (kind === 'relic') { const m = box(.22, .22, .22, new THREE.MeshBasicMaterial({ color: 0xffd27a }), 0, .5, 0, g); m.userData.spin = 1; m.rotation.set(.6, 0, .6); const pl = new THREE.PointLight(0xffc860, 3, 4, 1.6); pl.position.y = .6; g.add(pl); }
     if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
-    if (SAVE.scanner && kind !== 'filter') { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .35, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.y = 7; g.add(beam); }
+    if ((SAVE.scanner && kind !== 'filter') || (!SAVE.scanner && (kind === 'relic' || kind === 'core') && typeof skillHas === 'function' && skillHas('eye'))) { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .35, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.y = 7; g.add(beam); }
     const it = { id, name, hours, x, z, kind, g, taken: false, w: WEIGHT[kind] || 0 }; HBS.items.push(it);
     USES.push({ id, get x() { return it.x; }, get z() { return it.z; }, r: kind === 'pod' || kind === 'core' ? 2.3 : 1.7, can: () => !it.taken && G.input, use: () => hbTake(it) });
     return it;
@@ -2231,7 +2250,7 @@ function hbTake(it) {
   if (it.kind === 'relic') { it.taken = true; it.g.visible = false; relicGet(it.relic); return; }
   it.taken = true; it.g.visible = false; SFX.ui();
   if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
-  if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + .45); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
+  if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + (skillHas('air') ? .6 : .45)); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
   hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : `Haul: ${HBS.hours} h · find the lander's data core`);
   if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', L('MIRIAM~', 'Gently with that one. They used to sing to them.')); }
@@ -2261,7 +2280,7 @@ if (HL) MH.intro = () => {
 };
 function hbFilter(dt) {
   const p = player, S = HBS, inside = p.z < S.insideZ;
-  S.filter = Math.max(0, S.filter - dt * (S.drainMul || 1) * (1 + .5 * Math.min(1, S.load / haulCap())) / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
+  S.filter = Math.max(0, S.filter - dt * (S.drainMul || 1) * (1 + .5 * Math.min(1, S.load / haulCap())) / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1) * (skillHas('air') ? 1.15 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
   if (S.filter <= 0 && p.state !== 'down') {
     p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!S.beats.choke) { S.beats.choke = 1; say('The filter\'s gone. The air tastes like a battery and burns like an argument.'); hint('Filter empty · find a yellow canister or get to the pad', 5); }
@@ -3696,7 +3715,7 @@ function updatePlayer(dt) {
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
     else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
-      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
+      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
@@ -3981,7 +4000,7 @@ function updateEncounters() {
   }
   const e = G.enc;
   if (e && e.started && !e.done && e.id !== 'bridge' && enemies.length && enemies.every(x => !x.alive)) {
-    e.done = true; after(() => { e.clear(); }, 700);
+    e.done = true; after(() => { e.clear(); }, 700); skillAfterFight(G.count - (e.c0 || 0));
     if (e.id === 'engine') { alarmLight.intensity = 0; }
   }
   // tidy: remove long-dead enemies from earlier rooms
@@ -5140,7 +5159,7 @@ function shieldCheck(e, dmg, from) {
   if (['shove', 'heavy', 'takedown', 'throw', 'grapple'].includes(from)) { e.shieldUp = false; e.shieldM.parent.remove(e.shieldM); const s = e.shieldM; scene.add(s); s.position.set(e.x, 1, e.z); s.rotation.set(-1.2, e.yaw, .3);
     const fr = { m: s, vx: Math.sin(e.yaw) * 4, vy: 3, vz: Math.cos(e.yaw) * 4, life: 6, bounce: true, spin: 6 }; fx.push(fr); SFX.clang(); spark(e.x, 1.1, e.z, 0xffffff, 12, 5);
     if (!G.shieldQuip) { G.shieldQuip = true; say('A hatch door makes a fine shield. It makes a finer thing to take off someone.'); } return dmg; }
-  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(`Hatch door: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * .12);
+  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(`Shield: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * (skillHas('shield') ? .5 : .12));
 }
 function fireNet(e) { const sx = e.x + Math.sin(e.yaw) * .5, sz = e.z + Math.cos(e.yaw) * .5, tx = player.x + player.vx * .3, tz = player.z + player.vz * .3, d = Math.hypot(tx - sx, tz - sz) || 1, sp = 9;
   const m = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1, wireframe: true })); m.position.set(sx, 1.4, sz); scene.add(m); SFX.swing();
@@ -5561,6 +5580,7 @@ const MOVES = [
   ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
     [KEY.use + ' with nothing near', 'Drop the last thing you picked up.'], ['Acid', 'Stay out of it. Knock them in.']]],
   ['Menus', [['Esc / P / II', 'Pause: settings, moves, chapters.'], ['1–4', 'Pick an answer when someone asks.'], ['M', 'Mute.']]]];
+{ const learned = SKILLS.filter(s => s.got()); if (learned.length) MOVES.push(['What Tender has learned', learned.map(s => [s.name, s.how])]); }
 $('movelist').innerHTML = MOVES.map(([h, rows]) => `<h5>${h}</h5>` + rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')).join('');
 
 // ---- floating stick: wherever the left thumb lands

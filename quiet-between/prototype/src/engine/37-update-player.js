@@ -77,7 +77,7 @@ function updatePlayer(dt) {
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
     else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
-      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
+      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();

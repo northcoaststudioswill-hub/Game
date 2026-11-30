@@ -419,3 +419,15 @@ Three convict tugs work this coast and remember you (`prototype/src/systems/32b-
 - A grudge brings one or two more of them and worse manners; a truce (grudge below zero) means two fewer, a split site, and a warning about wardens.
 - Between drops, the tug band carries news of whoever you last met.
 Names checked against the Sootborn branch.
+
+### Tender's skills (30 Nov)
+Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`). Each unlocks when its part of the story is done, with a card and a line from her, and is listed under "What Tender has learned" in the pause menu's move list.
+| Skill | From | Does |
+|---|---|---|
+| The count | Midwatch | After a fight, a little health back for each one she put down |
+| Rigger's back | First Salvage | Carries 20 kg more |
+| Reading the air | Station Six | Filters last 15% longer; a spare fills a third further |
+| Shield-breaker | Station Fourteen | Blows into a warden's shield still land at half strength |
+| An archivist's eye | Miriam's third lesson | Relics and data cores glint from across a site |
+| Nothing left to lose | The Landing | Below 30% health she hits a quarter harder |
+| A dead woman's luck | Reported Killed | Her dodge leaves her untouchable for longer |

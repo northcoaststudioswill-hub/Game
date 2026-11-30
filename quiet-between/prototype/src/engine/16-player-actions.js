@@ -68,7 +68,7 @@ function resolveHit(name) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
     const air = G.zeroG ? 2.5 : 1;
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
   }
   if (name === 'shove') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);

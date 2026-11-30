@@ -61,6 +61,7 @@ const MOVES = [
   ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
     [KEY.use + ' with nothing near', 'Drop the last thing you picked up.'], ['Acid', 'Stay out of it. Knock them in.']]],
   ['Menus', [['Esc / P / II', 'Pause: settings, moves, chapters.'], ['1–4', 'Pick an answer when someone asks.'], ['M', 'Mute.']]]];
+{ const learned = SKILLS.filter(s => s.got()); if (learned.length) MOVES.push(['What Tender has learned', learned.map(s => [s.name, s.how])]); }
 $('movelist').innerHTML = MOVES.map(([h, rows]) => `<h5>${h}</h5>` + rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')).join('');
 
 // ---- floating stick: wherever the left thumb lands
