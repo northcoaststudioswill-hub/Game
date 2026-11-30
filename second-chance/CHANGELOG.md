@@ -1,5 +1,43 @@
 # Second Chance: changelog
 
+## v0.47.0 (Nov 30 2026): cases, a smart mouth, and Teddy Ashgrove
+
+- **Cases.** Small mysteries off the main road, each with somebody who has a problem, people to question, a thing to
+  find, a lie to catch and a turn at the end. They have their own page in the notebook, **CASES** (and a button on
+  Friday's case board).
+  - **Friday: THE HORN.** Viv Castellano sells cigarettes on Ferry Street; her brother Benny, a trumpet player, hasn't
+    been home since Thursday. Lou in his cab at the closed end of the street, a mouthpiece at the ferry landing, and
+    Sal at the bait shack, who knows nothing about anything. Benny signed the chapel's book for soup and five dollars.
+  - **Saturday and Sunday: THE CHOIR GIRL.** Hettie Bloom sells flowers under the arches; her June sings in the Long
+    Night choir and hasn't been home since the hymn. An usher on his smoke break in Bell Lane, a ribbon on the coal
+    chute grate, and Earl the coal man. June isn't held anywhere: she brings people up the chute at night, for J.
+  - Each ends on a choice: tell the family the truth, or keep the secret you were asked to keep.
+- **SMART or STRAIGHT.** Where it matters, Dez can answer with his mouth or with the plain truth. The answers are
+  marked, and people take them their own way: a cab driver likes a mouth on a man, a bait seller throws him out for
+  it, an usher has heard clever from the pulpit. The game counts which way Dez leans.
+- **Teddy Ashgrove.** Old money from the hill, in a cream suit in the rain: six years of parcels to his door and the
+  worst tips in the city. He's on Ferry Street on Friday and Tuesday and on Canal Street the rest of the week. Once
+  met, a case's stubborn witness can be handed to him: a long black car, a moment by the river, an answer. It goes on
+  his tab (shown on the CASES page), the people he has talked to remember him, and Nell notices.
+- New test: `tests/cases.js` plays both cases by talking, with and without Teddy.
+
+## v0.46.0 (Nov 30 2026): Nell on the radio, and a cast you can tell apart
+
+- **Stuck? Nell comes on the radio.** After about three minutes on the same objective, Nell gives a nudge in her own
+  voice. Every hint is hers now, Friday to Tuesday, including Monday's and Tuesday's objectives, which had none. Two
+  minutes after that, if Dez still hasn't moved on, she says which way it is from where he's looking and roughly how
+  far ("ahead and off to your left, 40 yards or so", "the way out to where you need to be", "and up"). Hints follow
+  the TIPS setting.
+- **Habits.** The cast do the thing they always do, every ten seconds or so, when Dez isn't right in front of them:
+  Mr. Tally checks his pocket watch, Otis holds a glass up to the light, Nell puts a finger to her headset, Mother
+  Mercy bows her head, Mrs. Holloway touches her collar, Walt Hask rubs the back of his neck, Dot wipes down, Ida
+  counts coins, Josie folds her arms and looks away, and Len Pruitt glances at the door.
+- **WHO'S WHO** in the notebook (and from the case board on Friday): a portrait of everybody Dez has spoken with and
+  a line on each in his voice. Some lines change as the week goes on.
+- Deacon Voss's portrait stands up straight instead of hunching out of the frame. Rosa Feld has dark hair going grey,
+  worn long, so she no longer looks like Mags.
+- New test: `tests/v46.js`.
+
 ## v0.45.0 (Nov 29 2026): ready to be looked at
 
 Before the playtest, polish only, no new features:

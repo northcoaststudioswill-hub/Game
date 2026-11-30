@@ -1,0 +1,319 @@
+'use strict';
+/* SECOND CHANCE - cases: the small mysteries off the main road, and Teddy Ashgrove.
+   A case is somebody with a problem, three or four people who know something about it, a thing to find, a lie to
+   catch, and a turn at the end. People are put into an area when it is built (W.loadArea calls SC.cases), so a case
+   lives in the places that already exist. Talk has two kinds of answer where it matters: SMART (Dez's mouth) or
+   STRAIGHT (the plain truth), and people take each one their own way.
+   Teddy Ashgrove is the friend Dez can call in when somebody won't talk. He always gets an answer. What he does to
+   get it goes on his tab, and the people he has spoken to remember him.
+   Flags live in the night's own save (S.flags()): cs_<case>_<step> for a case, td_ for Teddy. They carry into the
+   weekend with the rest. */
+(function () {
+  const W = SC.world, G = SC.gfx, U = SC.ui, P = SC.pose, pl = SC.player, PI = Math.PI;
+  const ST = () => SC.story, F = () => (ST() && ST().flags ? ST().flags() : {}), save = () => { if (ST() && ST().saveNow) ST().saveNow(); };
+  const night = () => (ST() && ST().night ? ST().night() : 'fri');
+  const has = k => !!F()[k], set = (k, v) => { F()[k] = v === undefined ? 1 : v; save(); };
+
+  /* ---------- the people in the cases ---------- */
+  const SPECS = SC.SPECS, civ = (base, o, pal) => Object.assign({}, SPECS[base], { civ: true }, o, { pal: Object.assign({}, SPECS[base].pal, pal) });
+  // Teddy Ashgrove: a cream suit in the rain, a black tie, black gloves, a hat with a band the colour of old blood
+  SPECS.teddy = civ('clerk', { face: 'gen:ecc9a6:stern:c9a46a', h: 1.08, b: 0.88, hat: 'brim', book: false, coat: true },
+    { skin: 0xecc9a6, top: 0xd9d0b8, trim: 0x8a1f24, shirt: 0xf2ede0, tie: 0x15151f, pants: 0xd9d0b8, boots: 0x2a1e18, hair: 0xc9a46a, glove: 0x15151f, wrap: 0xd9d0b8 });
+  SPECS.viv = civ('josie', { face: 'gen:e4b28c:woman:3a2018', h: 0.92, coat: true, hair: 'bob' }, { skin: 0xe4b28c, top: 0x3a4a6a, trim: 0x22304a, shirt: 0xece6d6, tie: 0x3a4a6a, hair: 0x3a2018, wrap: 0x3a4a6a, streak: 0x3a2018 });
+  SPECS.sal = civ('otis', { face: 'gen:c9946c:beard:5a5048', h: 0.98, b: 1.22, apron: true, bowtie: false, hat: 'brim' }, { skin: 0xc9946c, top: 0x5a6048, trim: 0x34382a, shirt: 0xb9a57a, tie: 0x34382a, hair: 0x5a5048, wrap: 0x8a8070 });
+  SPECS.lou = civ('hero', { face: 'gen:b88462:mous:2a2420', h: 1.0, b: 1.0, coat: true, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xb88462, top: 0x4a3a2a, trim: 0x2a2018, shirt: 0xd9d2bf, tie: 0x6a2a20, pants: 0x2a2c33, hair: 0x2a2420, streak: 0x2a2420, glove: 0x2a2018, wrap: 0x4a3a2a });
+  SPECS.benny = civ('hero', { face: 'gen:c48d68:young:1a120c', h: 0.96, b: 0.88, coat: false, scarf: false, glowHand: false }, { skin: 0xc48d68, top: 0x6a2a3a, trim: 0x3a1620, shirt: 0xece6d6, tie: 0x15151f, pants: 0x23242b, hair: 0x1a120c, streak: 0x1a120c, glove: 0xc48d68, wrap: 0x6a2a3a });
+  SPECS.hettie = civ('mags', { face: 'gen:d9a07a:woman:8a6a4a', h: 0.9, b: 1.0, apron: true }, { skin: 0xd9a07a, top: 0x5a6a3a, trim: 0x34401e, hair: 0x8a6a4a, wrap: 0xe8d8b0 });
+  SPECS.june = civ('josie', { face: 'gen:e4b896:young:8a6a4a', h: 0.9, b: 0.82, coat: false, hair: 'bob' }, { skin: 0xe4b896, top: 0x2a3a6a, trim: 0x1a2240, shirt: 0xece6d6, tie: 0x6a8ac0, pants: 0x23242b, hair: 0x8a6a4a, streak: 0x8a6a4a, wrap: 0x2a3a6a });
+  SPECS.amos = Object.assign({}, SPECS.usher, { weapon: null, civ: true });
+  SPECS.earl = civ('otis', { face: 'gen:9a6a4c:beard:2a2420', h: 1.1, b: 1.3, apron: true, bowtie: false, hat: 'brim' }, { skin: 0x9a6a4c, top: 0x2a2a2e, trim: 0x18181c, shirt: 0x4a4a4e, tie: 0x18181c, hair: 0x2a2420, wrap: 0x3a3a3e });
+  Object.assign(U.SPEAK, {
+    teddy: { name: 'TEDDY ASHGROVE', kind: 'teddy', bg: 0x3a3226, cls: '' },
+    viv: { name: 'VIV CASTELLANO', kind: 'viv', bg: 0x22304a, cls: '' },
+    sal: { name: 'SAL', kind: 'sal', bg: 0x34382a, cls: '' },
+    lou: { name: 'LOU THE CAB', kind: 'lou', bg: 0x2a2018, cls: '' },
+    benny: { name: 'BENNY CASTELLANO', kind: 'benny', bg: 0x3a1620, cls: '' },
+    hettie: { name: 'HETTIE BLOOM', kind: 'hettie', bg: 0x34401e, cls: '' }, june: { name: 'JUNE BLOOM', kind: 'june', bg: 0x1a2240, cls: '' },
+    amos: { name: 'BROTHER AMOS', kind: 'amos', bg: 0x2a2a30, cls: 'dark' }, earl: { name: 'EARL THE COAL MAN', kind: 'earl', bg: 0x18181c, cls: 'dark' }
+  });
+  U.CAST.push(['teddy', () => 'Teddy Ashgrove. Old money from the hill. Six years of parcels to his door and the worst tips in the city. When somebody won\'t talk, Teddy asks. Then he sends the bill.'],
+    ['viv', () => 'Viv Castellano. Sells cigarettes on Ferry Street. Her brother plays trumpet, when he can be found.'],
+    ['sal', () => 'Sal. The bait shack on the ferry landing. Lies like he\'s paid by the word.'],
+    ['lou', () => 'Lou. Drives a cab nobody hires, parked where the road is closed. Sees everything that runs past.'],
+    ['benny', () => 'Benny Castellano. Trumpet. Signed something for a hot meal and has been hiding ever since.'],
+    ['hettie', () => 'Hettie Bloom. Flowers under the arches. Her girl sings in the chapel choir, and Hettie hates the chapel.'],
+    ['june', () => 'June Bloom. Sings at the Long Night Chapel. Goes down the coal chute at night with a lantern, for "J."'],
+    ['amos', () => 'Brother Amos. An usher on his smoke break. Lies like a hymn: slow, and all together.'],
+    ['earl', () => 'Earl. Delivers coal to the chapel. Sees who comes up the chute that never went down it.']);
+
+  // a person standing somewhere, looking at Dez when he is close, with a habit when he isn't
+  function person(kind, x, y, z, yaw, pose, o) {
+    o = o || {}; const m = SC.makeHumanoid(kind); W.areaRoot.add(m.group);
+    const p = { m, kind, x, y, z, yaw, pose: pose || (t => P.idle(t)), face: 'neutral', t: Math.random() * 10, on: true, blinkT: 2 };
+    m.group.position.set(x, y, z); m.group.rotation.y = yaw; m.anim.apply(p.pose(0), 999, 0.016); m.face('neutral');
+    p.sol = W.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 1.8, { cam: false });
+    W.dyn.push((t, dt) => {
+      m.group.visible = p.on; if (p.sol) p.sol.on = p.on; if (!p.on) return;
+      if (G.camera.position.distanceToSquared(m.group.position) > 1700) return;
+      p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
+      if (d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
+      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5), 6, Math.max(dt, 0.0001)); m.face(p.face);
+      if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
+    });
+    return p;
+  }
+  const smart = (label, lines, fn) => ({ label, tone: 'smart', lines, fn });
+  const straight = (label, lines, fn) => ({ label, tone: 'straight', lines, fn });
+  const pay = n => { if (pl.scrip < n) return false; pl.scrip -= n; return true; };
+
+  /* ---------- Teddy Ashgrove ---------- */
+  const TEDDY_AT = { block: [-21.6, 0, 13.2, 0.5], canal: [-2.4, 0, 9.8, -2.6] };
+  const tab = () => F().td_tab || 0;
+  // calling him in on somebody who won't talk: he comes, the answer comes, the bill comes later
+  function callTeddy(who, done) {
+    set('td_tab', tab() + 1); set('td_on_' + who); pl.stats.teddy = (pl.stats.teddy || 0) + 1;
+    SC.audio.sfx('shade');
+    U.say([{ who: 'cap', text: 'A long black car stops at the kerb. The back door opens. Teddy Ashgrove gets out with his umbrella already up.' },
+      { who: 'teddy', face: 'smirk', text: 'Mr. Calloway. You rang. Give me a moment with your friend, would you? Go and look at the river.' },
+      { who: 'cap', text: 'Dez looks at the river. Behind him somebody makes a noise like a door that needs oiling. Then the car door shuts.' },
+      { who: 'teddy', text: 'He\'s ready to talk to you now. He\'ll be quite frank. I\'d not shake his hand, it\'s a little tender.' },
+      { who: 'teddy', face: 'smirk', text: 'That\'s ' + ['one', 'two', 'three', 'four', 'five', 'six'][Math.min(5, tab() - 1)] + '. I keep count. Somebody ought to, in your condition.' }],
+    () => { if (tab() === 1 || tab() === 3) U.radio([{ who: 'nell', text: tab() === 1 ? 'Dez. Was that Teddy Ashgrove\'s car? The man doesn\'t tip and he doesn\'t ask. Whatever he just did, it\'s on you now.' : 'Three times now, Dez. People are starting to cross the street when they see your scarf.' }]); done(); });
+  }
+  // the choice to call him, only once he has been met; the call itself waits for the talk to close (say() below)
+  let pending = null;
+  const teddyChoice = (who, then) => (has('td_met') ? [{ label: 'Call Teddy Ashgrove. (He\'ll get it out of him. It goes on his tab.)', tone: 'teddy', lines: [], fn: () => { pending = { who, then }; } }] : []);
+  const say = (lines, done) => U.say(lines, () => { if (pending) { const q = pending; pending = null; callTeddy(q.who, q.then); } else if (done) done(); });
+  function teddyTalk() {
+    const first = !has('td_met');
+    if (first) set('td_met');
+    const n = night(), lines = first ? [
+      { who: 'teddy', face: 'smirk', text: 'Mr. Calloway. Six years you\'ve brought parcels to my door, and I\'ve never once seen you without that scarf.' },
+      { who: 'teddy', text: 'Theodore Ashgrove. Teddy. You\'ll remember me as the house with the lions on the gate and the very small tips.' },
+      { who: 'hero', text: 'I remember the tips.' },
+      { who: 'teddy', text: 'I heard you died. Halloran Alley, three shots. And here you are in the rain, looking well. Better than well. Interesting.' },
+      { who: 'teddy', face: 'smirk', text: 'I collect interesting things. Let me be useful to you.', choices: [
+        smart('"What does a man like you get out of helping a dead courier?"', [
+          { who: 'teddy', face: 'smirk', text: 'Entertainment, mostly. You\'ve no idea how dull it is up the hill. Everybody alive, and everybody the same.' }]),
+        straight('"I\'m looking for whoever is buying people on this side of the river."', [
+          { who: 'teddy', text: 'Then you\'ll be asking questions of people who don\'t want to answer. That\'s where I come in.' }])] },
+      { who: 'teddy', text: 'If anybody won\'t talk to you, call for me. Just say my name with some conviction. I always get an answer.' },
+      { who: 'teddy', face: 'smirk', text: 'My help is free. What comes after it never is. I keep a tab. Everybody pays their tab eventually. Even me.' },
+      { who: 'cap', text: '*TEDDY ASHGROVE*: when somebody in a case won\'t talk, you can call him in. He always gets the answer. It goes on his tab, and they remember.' }]
+      : [{ who: 'teddy', face: 'smirk', text: n === 'tue' ? 'Tuesday already. You\'re wearing well, for a man with no pulse.' : n === 'mon' ? 'They say there\'s a house on a hill that isn\'t there. I\'d love an invitation.' : 'Mr. Calloway. Still dead? Still busy?' },
+        { who: 'teddy', text: tab() ? 'The tab stands at ' + tab() + '. I mention it only so you know I can count.' : 'You haven\'t needed me yet. I\'m patient. It\'s my best quality, and my worst.', choices: [
+          smart('"Don\'t you have a home to go to?"', [{ who: 'teddy', face: 'smirk', text: 'Several. They\'re all very quiet. You, on the other hand, attract gunfire.' }]),
+          straight('"Why are you really out here, Teddy?"', [{ who: 'teddy', text: 'Because a dead man walked past my window on Friday and I want to know how it ends. Is that so strange?' }]),
+          { label: '"Not tonight."', lines: [{ who: 'teddy', text: 'Of course. The car is never far.' }] }] }];
+    U.say(lines);
+  }
+
+  /* ---------- the cases ---------- */
+  const CASES = SC.CASES = [];
+  /* FRIDAY: THE HORN. Viv's brother Benny hasn't been seen since Thursday. He signed the chapel's book at the door for
+     a bowl of soup and a loan, and when the men in white coats came to collect, the bait shack hid him on ice. */
+  CASES.push({
+    id: 'horn', title: 'THE HORN', who: 'Viv Castellano, Ferry Street', night: ['fri'],
+    steps: [['cs_horn_took', 'Viv\'s brother Benny, a trumpet player, hasn\'t been home since Thursday.'],
+      ['cs_horn_lou', 'Ask on the street. Lou sits in his cab at the closed end of Ferry Street and watches everything.'],
+      ['cs_horn_piece', 'Lou saw Benny run for the ferry landing. Look round the landing.'],
+      ['cs_horn_sal', 'A trumpet mouthpiece by the bait shack, B.C. scratched in it. Sal at the bait shack says he saw nothing.'],
+      ['cs_horn_found', 'Get the truth out of Sal.'],
+      ['cs_horn_done', 'Benny is alive. Tell Viv something.']],
+    build(area) {
+      if (area !== 'block') return;
+      const viv = person('viv', -26.2, 0, 13.4, 0.2), lou = person('lou', -36.6, 0, 14.2, PI / 2, t => P.idle(t)), sal = person('sal', 46.4, 0, 9.2, -PI / 2);
+      let benny = null;
+      const showBenny = () => { if (!benny) benny = person('benny', 47.8, 0, 7.4, -2.4); };
+      if (has('cs_horn_found') && !has('cs_horn_done')) showBenny();
+      W.addInteract({ id: 'cs_viv', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => !has('cs_horn_took') || (has('cs_horn_found') && !has('cs_horn_done')), act: () => talkViv() });
+      W.addInteract({ id: 'cs_viv2', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', when: () => has('cs_horn_took') && (!has('cs_horn_found') || has('cs_horn_done')), act: () => talkViv() });
+      W.addInteract({ id: 'cs_lou', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_took') && !has('cs_horn_lou'), act: () => talkLou() });
+      W.addInteract({ id: 'cs_lou2', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_took') || has('cs_horn_lou'), act: () => talkLou() });
+      W.addInteract({ id: 'cs_piece', x: 44.6, y: 0, z: 8.2, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
+        set('cs_horn_piece'); SC.audio.sfx('clue');
+        U.say([{ who: 'cap', text: 'In the gap between the boards, by the bait shack door: a trumpet mouthpiece, silver gone brown. Scratched on the cup, small: *B.C.*' },
+          { who: 'hero', text: 'Benny Castellano. And a bait shack with a man in it who looks like he\'s been expecting company.' }]);
+      } });
+      W.addInteract({ id: 'cs_sal', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_piece') && !has('cs_horn_found'), act: () => talkSal() });
+      W.addInteract({ id: 'cs_sal2', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_piece') || has('cs_horn_found'), act: () => talkSal() });
+      W.addInteract({ id: 'cs_benny', x: 47.8, y: 0, z: 7.4, r: 2.2, label: 'TALK', when: () => has('cs_horn_found') && !has('cs_horn_done') && !!benny, act: () => {
+        U.say([{ who: 'benny', face: 'hurt', text: 'You\'re the courier. Sal says you\'re all right. Sal says that about everybody who doesn\'t hit him.' },
+          { who: 'benny', text: 'I signed their book at the chapel door. Soup and five dollars. Then the men in white coats came round with the book open at my page.' },
+          { who: 'benny', face: 'hurt', text: 'Don\'t tell Viv where I am. If she knows, they\'ll get it out of her. Tell her I\'m fine. Tell her anything.' }]);
+      } });
+
+      function talkViv() {
+        if (!has('cs_horn_took')) {
+          say([{ who: 'viv', text: 'Cigarettes? No? Then you\'re not here to buy, you\'re here to look sorry for me. Everybody does it.' },
+            { who: 'viv', text: 'My brother Benny. Plays trumpet at the Blue Room on Thursdays. Didn\'t come home Thursday. Didn\'t come home tonight.', choices: [
+              smart('"Maybe he finally found a club that pays."', [{ who: 'viv', face: 'angry', text: 'Funny. You\'re a funny man. He left his good shirt on the chair, funny man. Benny doesn\'t go anywhere without the good shirt.' }], () => { set('cs_horn_tone', 'smart'); }),
+              straight('"I\'ll ask around. People talk to couriers."', [{ who: 'viv', face: 'smirk', text: 'Do they. Then ask Lou. He sits in that cab at the closed end of the street all night and never takes a fare. He sees everybody.' }], () => { set('cs_horn_tone', 'straight'); })] },
+            { who: 'viv', text: 'Benny Castellano. Skinny, wine-coloured sweater, can\'t keep his mouth shut unless there\'s a horn in it.' }],
+          () => { set('cs_horn_took'); U.toast('NEW CASE: *THE HORN*', 2.6); });
+          return;
+        }
+        if (has('cs_horn_found') && !has('cs_horn_done')) {
+          say([{ who: 'viv', text: 'Well? You\'ve got a face like news.', choices: [
+            straight('Tell her the truth: Benny is on ice in Sal\'s bait shack, hiding from the chapel\'s collectors.', [
+              { who: 'viv', face: 'hurt', text: 'On ice. In with the bait. That idiot. That beautiful idiot.' },
+              { who: 'viv', text: 'I\'ll go down after closing with his good shirt. Thank you, courier. Here. It\'s not much. It\'s what the cigarettes made tonight.' },
+              { who: 'cap', text: 'Benny asked you not to tell her. You told her anyway. +30 SCRIP.' }], () => { pl.scrip += 30; set('cs_horn_told'); }),
+            smart('Keep Benny\'s secret: "He\'s alive, he\'s fine, and he says you worry too much."', [
+              { who: 'viv', face: 'smirk', text: 'He says that. He always says that. All right. Alive is plenty. Alive is more than I had an hour ago.' },
+              { who: 'viv', text: 'If you see him, tell him the good shirt is on the chair. Here, for your trouble.' },
+              { who: 'cap', text: 'Benny\'s secret is kept. +20 SCRIP.' }], () => { pl.scrip += 20; set('cs_horn_kept'); })] }],
+          () => { set('cs_horn_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE HORN*', 2.6); if (benny) benny.on = false; if (has('td_on_sal')) U.radio([{ who: 'nell', text: 'Sal at the bait shack has his hand in a sling and he won\'t say why. People are saying a cream suit came down the landing. I hope it was worth it, Dez.' }]); });
+          return;
+        }
+        say([{ who: 'viv', text: has('cs_horn_done') ? (has('cs_horn_told') ? 'He\'s eating, Sal says. Eating fish. He hates fish. He\'s alive.' : 'Alive is plenty. I keep telling myself that. It\'s working, mostly.') : 'Anything? Lou at the end of the street, courier. He sees everybody.' }]);
+      }
+      function talkLou() {
+        if (!has('cs_horn_took')) { say([{ who: 'lou', text: 'Cab\'s off duty. Cab\'s been off duty since 1951. I just like the seat.' }]); return; }
+        if (has('cs_horn_lou')) { say([{ who: 'lou', text: 'The landing, I said. The kid ran east like his shoes were on fire. Two white coats walked after him. Walked. Like they had all night.' }]); return; }
+        say([{ who: 'lou', text: 'You\'re asking about the Castellano kid. Everybody\'s asking about the Castellano kid tonight. Two other fellas asked an hour ago.', choices: [
+          smart('"And what did you tell them, Lou? The truth, or the fare?"', [
+            { who: 'lou', face: 'smirk', text: 'Ha. I told them I\'m off duty. They had white coats on. I don\'t talk to white coats. My wife died in a white coat\'s hospital.' },
+            { who: 'lou', text: 'You, you\'ve got a mouth on you. I like a mouth. Thursday night the kid ran past here going east, for the ferry landing. Ran like the devil was paying.' }]),
+          straight('"I think somebody wants to hurt him. I want to get there first."', [
+            { who: 'lou', text: 'Yeah. That\'s what the white coats looked like. People who get there.' },
+            { who: 'lou', text: 'Thursday night, late, he went past here running east. The landing. That\'s all I saw, and I wish I hadn\'t.' }])] }],
+        () => { set('cs_horn_lou'); });
+      }
+      function talkSal() {
+        if (!has('cs_horn_piece')) { say([{ who: 'sal', text: 'Bait\'s a dollar. Advice is two. You don\'t look like a fisherman.' }]); return; }
+        if (has('cs_horn_found')) { say([{ who: 'sal', face: has('td_on_sal') ? 'hurt' : 'neutral', text: has('td_on_sal') ? 'Stay away from me. You and your friend in the suit. I said everything already.' : 'He\'s in the back. Keep it down. The ice is the only thing in here that doesn\'t talk.' }]); return; }
+        const found = () => { set('cs_horn_found'); showBenny(); };
+        say([{ who: 'sal', text: 'Benny who? I don\'t know any Benny. I know worms. You want worms?' },
+          { who: 'hero', text: 'This was in the boards outside your door. B.C. You want to try that again?' },
+          { who: 'sal', face: 'angry', text: 'Lots of people drop things. It\'s a landing. Things land.', choices: [
+            smart('"Sal, I\'ve been dead since 11:47. I have all night, and I\'m very bad company."', [
+              { who: 'sal', face: 'shock', text: 'You\'re... you\'re what?' },
+              { who: 'sal', face: 'angry', text: 'Get out. Get out of my shack, you and your jokes. I don\'t know anything.' },
+              { who: 'cap', text: 'Sal doesn\'t like a joke. Try it straight, or try somebody who doesn\'t ask.' }]),
+            straight('"The men in white coats will work it out by morning. Better me than them."', [
+              { who: 'sal', face: 'hurt', text: '...' },
+              { who: 'sal', text: 'He\'s a good kid. Plays for the fish when there\'s nobody else to play for. He signed their book for soup, and now they want him back.' },
+              { who: 'sal', text: 'He\'s in the back, in the ice locker. Five minutes at a time. Don\'t you bring them here.' }], found),
+            ...teddyChoice('sal', found)] }]);
+      }
+    }
+  });
+
+  /* SATURDAY: THE CHOIR GIRL. Hettie's girl June sings at the Long Night and hasn't been home since Thursday's hymn.
+     June isn't held anywhere. She joined the choir to get inside, and at night she brings people up the coal chute for
+     "J." (Josie). The ushers know somebody is doing it. They don't yet know who. */
+  CASES.push({
+    id: 'choir', title: 'THE CHOIR GIRL', who: 'Hettie Bloom, flowers, under the arches', night: ['sat', 'sun'],
+    steps: [['cs_choir_took', 'Hettie\'s daughter June sings in the chapel choir and hasn\'t been home since Thursday\'s hymn.'],
+      ['cs_choir_amos', 'An usher takes his smoke in Bell Lane. Ask him about the choir.'],
+      ['cs_choir_ribbon', 'Brother Amos says June went home Thursday. Look round Bell Lane.'],
+      ['cs_choir_earl', 'A blue choir ribbon on the coal chute grate, tied on tonight. Earl the coal man works that chute.'],
+      ['cs_choir_found', 'Earl saw June at the chute tonight. Brother Amos lied. Put it to him.'],
+      ['cs_choir_done', 'June is in Bell Lane, by the chute. Then tell Hettie something.']],
+    build(area) {
+      if (area !== 'market') return;
+      const het = person('hettie', -2.6, 0, -15.2, PI / 2), amos = person('amos', -2.4, 0, -61.6, 0.6, t => P.idle(t), { habit: 'mercy' }), earl = person('earl', 9.4, 0, -70.4, -1.9);
+      let june = null; const showJune = () => { if (!june) june = person('june', 6.2, 0, -69.6, PI); };
+      if (has('cs_choir_found') && !has('cs_choir_done')) showJune();
+      const ask = (id, p, first, then, act) => {
+        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_hettie', het, () => !has('cs_choir_took') || (has('cs_choir_found') && !has('cs_choir_done')), null, () => talkHettie());
+      ask('cs_amos', amos, () => (has('cs_choir_took') && !has('cs_choir_amos')) || (has('cs_choir_earl') && !has('cs_choir_found')), null, () => talkAmos());
+      ask('cs_earl', earl, () => has('cs_choir_ribbon') && !has('cs_choir_earl'), null, () => talkEarl());
+      W.addInteract({ id: 'cs_ribbon', x: 5.4, y: 0, z: -69.0, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_choir_amos') && !has('cs_choir_ribbon'), act: () => {
+        set('cs_choir_ribbon'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'On the iron grate over the coal chute, knotted twice: a blue satin ribbon, the kind the choir wear on their sleeves. Dry. It hasn\'t been out in the rain long.' },
+          { who: 'hero', text: 'Tied on tonight. Not Thursday. Somebody marks this chute for somebody else.' }]);
+      } });
+      W.addInteract({ id: 'cs_june', x: 6.2, y: 0, z: -69.6, r: 2.2, label: 'TALK', when: () => has('cs_choir_found') && !has('cs_choir_done') && !!june, act: () => {
+        say([{ who: 'june', text: 'You\'re the one in the scarf. J. said you\'d come looking, sooner or later. She said you always do.' },
+          { who: 'june', text: 'I joined the choir to get in. At night I take a lantern down the chute and bring up whoever can still walk. Eleven so far.' },
+          { who: 'june', face: 'hurt', text: 'Don\'t tell my mother. She\'d come and drag me home by the ear, and then nobody brings them up.', choices: [
+            smart('"Your mother sells flowers to people who go to funerals. She can take it."', [{ who: 'june', face: 'smirk', text: 'You don\'t know my mother.' }]),
+            straight('"J. is my sister."', [{ who: 'june', text: 'I know. She talks about you like you\'re a long way off. I suppose you were.' }])] }]);
+      } });
+
+      function talkHettie() {
+        if (!has('cs_choir_took')) {
+          say([{ who: 'hettie', text: 'Lilies for a funeral, carnations for an apology. You look like a man who needs both.' },
+            { who: 'hettie', face: 'hurt', text: 'My June sings in that chapel. I told her not to. Thursday was the hymn, and she hasn\'t been home since.', choices: [
+              smart('"Choir practice runs long. Ask any tenor."', [{ who: 'hettie', face: 'angry', text: 'Three nights long? Don\'t you be clever at me with my girl out there.' }]),
+              straight('"I\'ve been inside that chapel. I\'ll ask."', [{ who: 'hettie', text: 'Inside? Then you know. Those ushers go to Bell Lane for their smoke. One of them will know.' }])] },
+            { who: 'hettie', text: 'June Bloom. Seventeen. She wears a blue ribbon on her sleeve like it\'s a medal.' }],
+          () => { set('cs_choir_took'); U.toast('NEW CASE: *THE CHOIR GIRL*', 2.6); });
+          return;
+        }
+        if (has('cs_choir_found') && !has('cs_choir_done')) {
+          say([{ who: 'hettie', text: 'You\'ve seen her. I can tell. Tell me.', choices: [
+            straight('The truth: June brings people up the chapel\'s coal chute at night, and the ushers are close to catching her.', [
+              { who: 'hettie', face: 'shock', text: 'She what?' },
+              { who: 'hettie', face: 'hurt', text: 'That\'s my girl. That\'s her father all over. I\'m going to go and get her, and then I\'m going to be so proud of her I could spit.' },
+              { who: 'cap', text: 'Hettie will pull June out tonight. She\'ll be safe. Nobody will bring anyone up the chute tomorrow. +30 SCRIP.' }], () => { pl.scrip += 30; set('cs_choir_told'); }),
+            smart('Keep June\'s secret: "She\'s alive, she\'s fed, and she\'s singing louder than anybody in there."', [
+              { who: 'hettie', face: 'smirk', text: 'That\'s my June. Louder than anybody. All right. All right, courier.' },
+              { who: 'cap', text: 'June keeps working the chute. She\'s on her own down there, and somebody owes you. +20 SCRIP.' }], () => { pl.scrip += 20; set('cs_choir_kept'); })] }],
+          () => { set('cs_choir_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE CHOIR GIRL*', 2.6); if (june) june.on = false; });
+          return;
+        }
+        say([{ who: 'hettie', text: has('cs_choir_done') ? (has('cs_choir_told') ? 'She\'s home. Furious with me. Singing in the kitchen. I\'ll take it.' : 'Louder than anybody. I keep telling myself.') : 'The ushers smoke in Bell Lane, courier. Through the market, out the far end.' }]);
+      }
+      function talkAmos() {
+        if (!has('cs_choir_took')) { say([{ who: 'amos', text: 'The chapel feeds anybody who knocks, friend. Knock at the front. This is a smoke.' }]); return; }
+        if (!has('cs_choir_amos')) {
+          say([{ who: 'amos', text: 'The Bloom girl? Lovely voice. She went home after Thursday\'s hymn, same as always. I watched her go.' },
+            { who: 'hero', text: 'You watched her go.' },
+            { who: 'amos', text: 'Every one of them. It\'s my job. We look after our flock.' }], () => { set('cs_choir_amos'); });
+          return;
+        }
+        if (has('cs_choir_found')) { say([{ who: 'amos', face: has('td_on_amos') ? 'hurt' : 'neutral', text: has('td_on_amos') ? 'Keep your friend away from me. I\'ve nothing more. I\'ve nothing left.' : 'I said what I said. Go away and let me finish my cigarette.' }]); return; }
+        const found = () => { set('cs_choir_found'); showJune(); };
+        say([{ who: 'hero', text: 'Earl says June was at the chute tonight. Her ribbon\'s on the grate. You said she went home Thursday.' },
+          { who: 'amos', face: 'angry', text: 'Earl drinks. And ribbons blow about.', choices: [
+            smart('"Ribbons don\'t tie double knots, Brother. Neither do drunks."', [
+              { who: 'amos', face: 'angry', text: 'Clever. Very clever. Be clever somewhere else.' },
+              { who: 'cap', text: 'Amos has heard smart before, from the pulpit. Try it straight, or try somebody who doesn\'t ask.' }]),
+            straight('"Mother Mercy is going to find out who\'s emptying her crypt. When she does, you\'ll want to have been the one who told me first."', [
+              { who: 'amos', face: 'hurt', text: '...' },
+              { who: 'amos', text: 'We know somebody brings them up. We don\'t know who. Mother suspects the choir. The Bloom girl sings like she means it, and that\'s suspicious in there.' },
+              { who: 'amos', text: 'She\'s in the lane now, by the chute. If I were you I\'d get her out of the choir before Sunday.' }], found),
+            ...teddyChoice('amos', found)] }]);
+      }
+      function talkEarl() {
+        if (!has('cs_choir_ribbon')) { say([{ who: 'earl', text: 'Coal for the chapel. They burn a lot of it. Cold souls, cold rooms.' }]); return; }
+        if (has('cs_choir_earl')) { say([{ who: 'earl', text: 'The girl with the ribbon. Tonight, about nine. Went down with a lantern, came up with an old man in a nightshirt.' }]); return; }
+        say([{ who: 'earl', text: 'That ribbon? That\'s the Bloom girl\'s. She ties it on when she goes down, so the next one knows the way.', choices: [
+          smart('"You\'re very well informed for a man covered in coal."', [{ who: 'earl', face: 'smirk', text: 'Coal man sees everything, chum. Nobody looks at the coal man.' }]),
+          straight('"When did you last see her?"', [{ who: 'earl', text: 'Tonight. Nine, maybe. Down she went with a lantern, up she came with an old man in a nightshirt.' }])] },
+          { who: 'earl', text: 'The ushers told you Thursday? The ushers say a lot of things. They\'re paid to.' }], () => { set('cs_choir_earl'); });
+      }
+    }
+  });
+
+  /* ---------- the notebook: CASES ---------- */
+  U.casesPage = function (back) {
+    let h = '';
+    CASES.forEach(c => { if (!has('cs_' + c.id + '_took')) return; let now = false;
+      const li = c.steps.map(st => { const done = !!F()[st[0]], cur = !done && !now; if (cur) now = true; return '<li class="' + (done ? 'done' : cur ? 'now' : '') + '">' + st[1] + '</li>'; }).join('');
+      h += '<div class="job"><h4>' + c.title + (has('cs_' + c.id + '_done') ? ' &middot; CLOSED' : '') + '</h4><small>' + c.who + '</small><ul>' + li + '</ul></div>'; });
+    if (tab()) h += '<div class="job"><h4>TEDDY ASHGROVE\'S TAB</h4><small>Owed, one way or another</small><ul><li class="now">' + tab() + (tab() === 1 ? ' favour.' : ' favours.') + ' He keeps count.</li></ul></div>';
+    U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; CASES</h2><div class="cols">' + (h || '<p>No cases yet. People with a problem have a ? over them.</p>') + '</div><div class="foot"><div class="mbtn y s" data-go="x">BACK</div></div></div>',
+      { x: () => { U.closeMenu(); back(); } });
+    U.freeze = true;
+  };
+
+  /* ---------- built with each area ---------- */
+  SC.cases = function (area) {
+    if (!ST() || !ST().flags) return;
+    const n = night();
+    CASES.forEach(c => { if (c.night.indexOf(n) >= 0 && c.build) c.build(area); });
+    const at = TEDDY_AT[area];
+    if (at && (area !== 'block' || n === 'fri' || n === 'tue')) {
+      const t = person('teddy', at[0], at[1], at[2], at[3], tt => P.idle(tt), { habit: 'clerk' });
+      W.addInteract({ id: 'teddy', x: t.x, y: 0, z: t.z, r: 2.3, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !has('td_met'), act: teddyTalk });
+      W.addInteract({ id: 'teddy2', x: t.x, y: 0, z: t.z, r: 2.3, label: 'TALK', when: () => has('td_met'), act: teddyTalk });
+    }
+  };
+})();

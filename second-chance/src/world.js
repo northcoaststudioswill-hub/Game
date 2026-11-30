@@ -926,6 +926,7 @@
       else { batch = new G.Batch(); try { def.build(W.kit, W); W.statics = batch.build(W.areaRoot); } finally { batch = null; } }
       if (populate) populate(def);
       if (SC.life) SC.life(id);   // the street going on around him: traffic, a cat, pigeons, rats (life.js)
+      if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)
     });
     return def;
   };

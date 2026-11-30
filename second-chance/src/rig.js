@@ -41,7 +41,7 @@
   SPECS.cole = civ('otis', { face: 'gen:c48d68:stern', h: 1.06, robe: true, apron: false, bowtie: false }, { top: 0x3a3a42, trim: 0x1c1c22, shirt: 0xe9e6da, tie: 0x1c1c22, wrap: 0x3a3a42 });
   SPECS.almoner = civ('clerk', { face: 'gen:e0d0bc:old', h: 1.0, hat: null, book: true, robe: true }, { skin: 0xd8c8b4, top: 0x15151f, trim: 0xe9e6da, shirt: 0xe9e6da, wrap: 0x15151f, hair: 0xc9cbd6 });
   SPECS.tommy = civ('hero', { face: 'gen:e0ae88:young:3a2a1e', h: 0.97, b: 0.9, coat: false, scarf: false, glowHand: false }, { top: 0x6f6a5c, trim: 0x4a4638, shirt: 0xd9d2bf, tie: 0x4a4638, pants: 0x2f3038, streak: 0x3a2a1e, hair: 0x3a2a1e, glove: 0xe8b48a, wrap: 0x6f6a5c });
-  SPECS.rosa = civ('mags', { face: 'gen:d6a983:woman:b9b6ae', h: 0.88 }, { skin: 0xd6a983, top: 0x4a3f58, trim: 0x2e2638, hair: 0xb9b6ae, wrap: 0x4a3f58 });
+  SPECS.rosa = civ('mags', { face: 'gen:d6a983:woman:6a5a50', h: 0.88, hair: 'long' }, { skin: 0xd6a983, top: 0x4a3f58, trim: 0x2e2638, hair: 0x6a5a50, wrap: 0x4a3f58 });   // dark hair worn long, going grey: not Mags
   SPECS.ida = civ('nell', { face: 'gen:dcae8a:glass:5a5650', h: 0.9, b: 0.98, hair: 'bun', headset: false }, { skin: 0xdcae8a, top: 0x5a4a3a, trim: 0x2e261e, hair: 0x5a5650, wrap: 0x5a4a3a, tie: 0x8a1f24 });
   SPECS.vendor = civ('otis', { face: 'gen:c48d68:mous:2a2420', h: 1.0 }, { skin: 0xc48d68, top: 0xd9d2bf, trim: 0x3a3f4c, shirt: 0x3a3f4c, tie: 0x3a3f4c, hair: 0x2a2420 });
   SPECS.hask = civ('otis', { face: 'gen:d09a74:beard:8d8a84', h: 1.02, b: 1.08, apron: false, bowtie: false }, { skin: 0xd09a74, top: 0x3c4a3a, trim: 0x232c22, shirt: 0xb9a57a, tie: 0x232c22, hair: 0x8d8a84, wrap: 0x3c4a3a });
@@ -824,6 +824,29 @@
   P.radio = t => ({ spine: [0.1, 0, 0], head: [0.1, 0.25, 0.08], shR: [-0.6, 0, -0.5], elR: [-2.2, 0, 0], shL: [-0.35, 0, 0.15], elL: [-1.2, 0, 0], y: 0 });
   P.clerk = t => ({ spine: [0.04, 0, 0], head: [0.1 + Math.sin(t * 0.8) * 0.04, Math.sin(t * 0.6) * 0.1, 0], shL: [-0.5, 0, 0.1], elL: [-1.3, 0, 0], haL: [0.55, 0, 0], shR: [-0.2, 0, -0.1], elR: [-1.7, 0, 0.3], haR: [0.2, 0, 0.3], gripR: 0.8, thL: [0, 0, 0.03], thR: [0, 0, -0.03], y: Math.sin(t * 1.4) * 0.03 + 0.06 });
 
+  /* ---------- habits: every so often, somebody who is only standing there does the thing they always do ----------
+     Laid over whatever they are doing, for a couple of seconds in every ten or so, and only when Dez is not right in
+     front of them (up close they look at him instead). The phase comes from their own clock, so two never sync. */
+  const HABIT = {
+    clerk: { every: 11, len: 2.6, pose: t => ({ shR: [-0.95, -0.25, -0.35], elR: [-1.95, 0, 0.45], haR: [0.4, 0, 0], head: [0.42, -0.18, 0], neck: [0.1, 0, 0] }) },     // the pocket watch
+    otis: { every: 9, len: 2.4, pose: t => ({ shR: [-1.7, -0.2, -0.3], elR: [-1.4, 0, 0.4], head: [-0.22, -0.12, 0], neck: [-0.06, 0, 0] }) },                         // a glass held up to the light
+    nell: { every: 8, len: 1.8, pose: t => ({ shR: [-0.6, 0, -0.5], elR: [-2.25, 0, 0], head: [0.12, 0.25, 0.1] }) },                                                  // a finger to the headset
+    mercy: { every: 13, len: 3.2, pose: t => ({ head: [0.5, 0, 0], neck: [0.12, 0, 0], spine: [0.12, 0, 0] }) },                                                       // a bowed head, as if at prayer
+    holloway: { every: 12, len: 2.4, pose: t => ({ shR: [-0.75, 0, -0.35], elR: [-2.3, 0, 0], head: [-0.12, 0.1, 0] }) },                                             // a hand to the collar
+    hask: { every: 10, len: 2.2, pose: t => ({ shR: [-2.5, 0, -0.55], elR: [-2.0, 0, 0], head: [0.32, 0, 0] }) },                                                       // rubbing the back of his neck
+    dot: { every: 7, len: 3, pose: t => ({ spine: [0.25, 0, 0], head: [0.32, 0, 0], shR: [-0.8, -0.25 + Math.sin(t * 6) * 0.2, -0.35], elR: [-1.2, 0, 0.45] }) },   // wiping down
+    ida: { every: 8, len: 3, pose: t => ({ head: [0.42, 0, 0], shL: [-0.5, 0.5, 0.4], elL: [-2.0, 0, -0.6], shR: [-0.5, -0.5, -0.4], elR: [-2.0 + Math.sin(t * 9) * 0.12, 0, 0.6] }) },   // counting coins
+    josie: { every: 10, len: 3, pose: t => ({ shL: [-0.7, 0.5, 0.4], elL: [-2.2, 0, -0.6], shR: [-0.6, -0.5, -0.4], elR: [-2.2, 0, 0.6], head: [0.05, 0.3, 0] }) },         // arms folded, a look away
+    pruitt: { every: 9, len: 1.6, pose: t => ({ head: [0, 0.75, 0], neck: [0, 0.2, 0] }) },                                                                            // a look at the door
+    mags: { every: 9, len: 2, pose: t => ({ head: [0.1, Math.sin(t * 7) * 0.25, 0] }) }                                                                              // a shake of the head at the world
+  };
+  SC.habit = function (kind, pose, t, far) {
+    const h = HABIT[kind]; if (!h || !far) return pose;
+    const k = (t % h.every) - (h.every - h.len); if (k <= 0) return pose;
+    const w = SC.smooth(Math.min(1, k / 0.5, (h.len - k) / 0.5)); if (w <= 0) return pose;
+    return mix(pose, Object.assign({}, pose, h.pose(t)), w);
+  };
+
   /* ---------- poses that use the new joints ---------- */
   const L3 = (a, b, t) => [SC.lerp(a[0], b[0], t), SC.lerp(a[1], b[1], t), SC.lerp(a[2], b[2], t)];
   /* running in any direction while the chest stays where it was pointed: fx forward, sx to the runner's left (each -1..1),
@@ -934,7 +957,7 @@
     scene.add(new THREE.AmbientLight(new THREE.Color(0.27, 0.3, 0.5), Math.PI));
     const d = new THREE.DirectionalLight(new THREE.Color(0.8, 0.76, 0.56), Math.PI); d.position.set(2, 2.2, 3); scene.add(d);
     const m = SC.makeHumanoid(kind); if (glow) m.setGlow(glow[0], glow[1]); m.face(expr || 'neutral');
-    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 || SPECS[kind].civ ? P.idle(0) : P.lurk(1)), 999, 0.016);
+    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hollow', 'knifer', 'runner', 'caller', 'bruiser'].indexOf(kind) < 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
     if (kind === 'ruth') m.setGhost(0x8fd8ff, 0.95);
     m.group.rotation.y = -0.35; scene.add(m.group);
     const hy = (kind === 'mercy' ? 1.74 : 1.62) * m.spec.h, cam = new THREE.PerspectiveCamera(kind === 'mercy' ? 27 : 24, 1, 0.1, 20);

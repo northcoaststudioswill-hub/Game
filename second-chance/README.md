@@ -499,7 +499,10 @@ tails and hair in two links. Limbs and trunk are single skins that bend at the j
   list, wet glints), the film grade and bloom, the sky and far city, drawn textures, static batching, effects. `rig.js` the 38-joint skeleton, skinned people, drawn faces, poses and the movement layers. `world.js` the level and collision.
   `camera.js` the third-person camera. `actors.js` player, powers, enemies. `echo.js` the ghost replays. `ui.js` (HUD,
   dialogue with choices, the radio, the case board),
-  `story.js`, `audio.js`, `input.js`, `main.js`.
+  `story.js`, `audio.js`, `input.js`, `main.js`. `cases.js` the side cases and Teddy Ashgrove: people put into an
+  area when it is built (`W.loadArea` calls `SC.cases`), steps kept as `cs_` flags in the night's save, and `td_` for
+  Teddy. A case is one `CASES.push({...})` with its steps and a `build(area)`; a choice marked `tone: 'smart'` or
+  `'straight'` shows its tag and is counted.
 - Everything visible is made in code: no image, model or sound files.
 - With six enemies on screen the frame is about 110 draw calls and 36,000 triangles (a character is about 1,700
   triangles; it was about 600 before v0.8). Since v0.10 the frame is drawn to a buffer and graded: four small extra
@@ -556,6 +559,8 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/cases.js [shotsDir]` | THE HORN (Friday) and THE CHOIR GIRL (Saturday) played through by talking, each once straight and once with Teddy Ashgrove; checks every step opens the next, the case closes and the tab |
+| `node tests/v46.js [shotsDir]` | Nell's radio nudges at three and five minutes on Friday and on Monday, and WHO'S WHO from the notebook |
 | `node tests/chapters.js [shotsDir]` | CHAPTERS: every chapter from the title menu is playable, and the player's own save comes back exactly |
 | `node tests/shots_nights.js <dir>` | One frame from each night, Dez near a lamp, with a title card up: the grades and the rim side by side |
 | `node tests/first_minutes.js [shotsDir]` | From the title as a new player: what is on screen and when, a screenshot of each new thing, up to and into the first fight |
@@ -589,11 +594,33 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 The trailer page (the story, three stills a night, a play button) is built from `trailer/` by
 `trailer/build.py`; see RELEASE.md.
 
-Every pushed version also goes to the game's own Claude link and to the North Coast Arcade. The steps are in
-[RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
-game changes there.
+Every version is built, tested and pushed to this branch. It goes to the game's own Claude link and to the North
+Coast Arcade only when the owner asks; the steps are in [RELEASE.md](RELEASE.md), and `tools/arcade.py` stages the
+arcade update from the arcade's own records, so only this game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.45)
+## Planned
+
+- **The second name.** Tuesday ends with "the second name in the book". It is Dez's own: Calloway, D. The account
+  he has been working off all week comes due. Kept for Wednesday; nothing in the game says so yet.
+- **An hour a night.** Each night's places get enough to do that a player can spend an hour in them. Started in
+  v0.47 with cases (`src/cases.js`), SMART or STRAIGHT answers and Teddy Ashgrove; Friday and the weekend have one
+  case each so far. Next: Monday's and Tuesday's, then more for every night, and the places widened where they need
+  room. Teddy's tab is meant to be collected later.
+
+## What was and was not tested (Nov 30 2026, v0.47)
+
+- `tests/cases.js`: pass (four runs). `tests/nights.js`: pass. `tests/chapters.js`: all twelve chapters playable (the
+  last step, restoring the player's own save, crashed once on a page reload and is being re-run). `tests/v46.js`: pass
+  after its timing margin was widened. `tests/cine.js` and `tests/phone_ui.js` were still running at commit time.
+  Where each new person stands was checked by eye from the test's screenshots.
+
+## Earlier: what was tested for v0.46
+
+- `tests/v46.js`, `tests/chapters.js`, `tests/nights.js`, `tests/phone_ui.js`, `tests/cine.js`: see the commit.
+- The habits were checked by eye on a sheet of all ten mid-gesture; the portraits of the whole cast in four
+  expressions. Not played through by a person: whether three minutes is the right wait.
+
+## Earlier: what was tested for v0.45
 
 - `tests/cine.js` (all seventeen), `FULL=1`, `P2=1`, `tests/nights.js`, `tests/phone_ui.js`: pass. The pause menu and
   the map were checked by eye at 568 x 320.

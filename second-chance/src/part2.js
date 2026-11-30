@@ -17,6 +17,11 @@
   function run(steps) { let i = 0; const next = () => { if (i >= steps.length) return; const s = steps[i++]; if (typeof s === 'number') after(s, next); else s(next); }; next(); }
 
   /* ---------- saving ---------- */
+  // for cases.js: the night's flags and its save
+  S.flags = () => F; S.saveNow = () => save();
+  /* who Dez has spoken with, for the notebook's WHO'S WHO page */
+  S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
+  S.known = () => { const k = {}; ['nell', 'clerk', 'otis', 'josie', 'voss', 'mags'].forEach(w => { k[w] = 1; }); if (F.word) k.ida = 1; if (F.inside) k.cole = 1; if (F.opened) k.almoner = 1; if (F.rosa_met) k.rosa = 1; if (F.monday || F.tuesday) ['mercy', 'almoner', 'ida', 'cole'].forEach(w => { k[w] = 1; }); if (F.tuesday) k.holloway = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
   function save() { if (S.noSave || SC.state !== 'play') return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff })); } catch (e) { /* no storage */ } }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   S.save = save;
@@ -109,9 +114,9 @@
           return '<li class="' + (note ? 'note' : done ? 'done' : cur ? 'now' : '') + '">' + txt + '</li>'; }).join('');
         body += '<div class="job' + (j.main ? ' main' : '') + (j.later ? ' later' : '') + '"><h4>' + j.title + '</h4><small>' + j.who + '</small><ul>' + li + '</ul></div>'; });
     } else { openCase(back); return; }
-    U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; NOTEBOOK</h2><div class="tabs"><div class="mbtn s' + (tab === 'jobs' ? ' on' : '') + '" data-go="tj">JOBS</div><div class="mbtn s' + (tab === 'clues' ? ' on' : '') + '" data-go="tc">WHAT I KNOW</div></div>' +
+    U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; NOTEBOOK</h2><div class="tabs"><div class="mbtn s' + (tab === 'jobs' ? ' on' : '') + '" data-go="tj">JOBS</div><div class="mbtn s' + (tab === 'clues' ? ' on' : '') + '" data-go="tc">WHAT I KNOW</div><div class="mbtn s" data-go="tw">WHO\'S WHO</div>' + (U.casesPage ? '<div class="mbtn s" data-go="tk">CASES</div>' : '') + '</div>' +
       '<div class="cols">' + body + '</div><div class="foot"><div class="mbtn y s" data-go="x">CLOSE</div></div></div>',
-      { tj: () => S.openBoard('jobs', back), tc: () => openCase(back), x: () => { U.closeMenu(); if (back) back(); } });
+      { tj: () => S.openBoard('jobs', back), tc: () => openCase(back), tw: () => { U.closeMenu(); U.cast(() => S.openBoard('jobs', back)); }, tk: () => { U.closeMenu(); U.casesPage(() => S.openBoard('jobs', back)); }, x: () => { U.closeMenu(); if (back) back(); } });
     U.freeze = true;
   };
   /* WHAT I KNOW: the notebook's back pages, a pin-board of everything Dez has seen and read. Pin two that belong together. */
@@ -273,7 +278,7 @@
       if (G.camera.position.distanceToSquared(m.group.position) > 1700 && !p.always) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (p.look && d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(p.pose(p.t), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -1854,31 +1859,41 @@
 
   /* ---------- stuck on the same thing for a while: a nudge on the radio, once per objective ---------- */
   const HINTS = {
-    'DAWN. THE LEDGER WAS DUE.': [{ who: 'hero', text: 'Mr. Tally likes a view. The edge of the roof, over the river.' }],
+    'DAWN. THE LEDGER WAS DUE.': [{ who: 'nell', text: 'Morning, Dez. Whoever you\'re meeting up there likes a view, I\'d guess. Try the edge of the roof, over the river.' }],
     'NELL\'S AT THE COFFEE STALL UNDER THE EL': [{ who: 'nell', text: 'Under the tracks, Dez. This side of the water, west of you. The stall with the red roof and the terrible coffee.' }],
     'THE PARCEL GOES TO THE CHAPEL. TRY THE FRONT DOOR.': [{ who: 'nell', text: 'The chapel\'s across the water. Over the lift bridge at the west end, then along the far bank to the steps.' }],
-    'ROUND THE SIDE: THROUGH THE ARCHES TO BELL LANE': [{ who: 'hero', text: 'The arches under the el, west of the chapel. Straight through the market and out the far end into Bell Lane.' }],
+    'ROUND THE SIDE: THROUGH THE ARCHES TO BELL LANE': [{ who: 'nell', text: 'The arches under the el, west of the chapel. Straight through the market and out the far end into Bell Lane.' }],
     'THE DOOR WANTS A WORD. SOMEBODY IN THE MARKET SELLS EVERYTHING.': [{ who: 'nell', text: 'Ida Krupa. The pawn booth halfway down the market, on the right. If it can be sold, Ida has it.' }],
-    'THE ROURKE BOY, AT THE BAKERY. FOLLOW HIM TO THE DOOR.': [{ who: 'hero', text: 'The bakery, just inside the south arch. Let him get well ahead. When he stops and turns round, I stop too.' }],
-    'BELL LANE. GIVE BROTHER COLE THE WORD.': [{ who: 'hero', text: 'Out the north end of the market. The vestry door is on the right, under the lamp.' }],
-    'THE VESTRY. DELIVER THE PARCEL.': [{ who: 'hero', text: 'The Almoner\'s desk, by the lamp, near the door I came in.' }],
-    'THE CRYPT. COUNT THEM.': [{ who: 'hero', text: 'Down the stairs behind the gate. The crates are at the far end, in rows.' }],
-    'THE PAPER NAILED TO THE POST': [{ who: 'hero', text: 'A wooden post in front of the crates, with a sheet of paper on it.' }],
-    'THE TIN BOX ON THE TABLE': [{ who: 'hero', text: 'A trestle table against the wall at the near end, by the stairs. A tin box on it.' }],
-    'OUT. BACK TO NELL AT THE COFFEE STALL.': [{ who: 'hero', text: 'The coal chute, in the far corner of the crypt. It comes out in Bell Lane.' }],
+    'THE ROURKE BOY, AT THE BAKERY. FOLLOW HIM TO THE DOOR.': [{ who: 'nell', text: 'The bakery, just inside the south arch. Let him get well ahead. When he stops and turns round, you stop too.' }],
+    'BELL LANE. GIVE BROTHER COLE THE WORD.': [{ who: 'nell', text: 'Out the north end of the market. The vestry door\'s on the right, under the lamp.' }],
+    'THE VESTRY. DELIVER THE PARCEL.': [{ who: 'nell', text: 'You\'re inside? The Almoner\'s desk should be by the lamp, near the door you came in. Hand it over and keep your head down.' }],
+    'THE CRYPT. COUNT THEM.': [{ who: 'nell', text: 'Down the stairs behind the gate. Whatever they\'re keeping is at the far end. Count it and get out.' }],
+    'THE PAPER NAILED TO THE POST': [{ who: 'nell', text: 'There\'s a post in front of the crates with a sheet of paper on it, Dez. Read it.' }],
+    'THE TIN BOX ON THE TABLE': [{ who: 'nell', text: 'A trestle table against the wall at the near end, by the stairs. There\'s a tin box on it.' }],
+    'OUT. BACK TO NELL AT THE COFFEE STALL.': [{ who: 'nell', text: 'The coal chute, in the far corner of the crypt. It comes out in Bell Lane. Then come here. I\'ve got coffee. Sort of.' }],
     'HASK. THE OWL DINER, AT THE COUNTER.': [{ who: 'nell', text: 'The Owl Diner, south bank, west end, under the big orange sign. Hask is the one on the stool who looks like a wet Sunday.' }],
-    'THE PADDLE KEY: BEHIND THE LOCKHOUSE DOOR': [{ who: 'hero', text: 'The lock-keeper\'s house is at the east end of the north bank, past the lock.' }],
-    'LOCK 4: WIND THE PADDLES': [{ who: 'hero', text: 'The iron gear by the lock, on either bank, between the two pairs of gates.' }],
+    'THE PADDLE KEY: BEHIND THE LOCKHOUSE DOOR': [{ who: 'nell', text: 'The lock-keeper\'s house is at the east end of the north bank, past the lock.' }],
+    'LOCK 4: WIND THE PADDLES': [{ who: 'nell', text: 'The iron gear by the lock, on either bank, between the two pairs of gates. Wind it.' }],
     'THE BRIDGE MAN EATS AT THE OWL DINER': [{ who: 'nell', text: 'Pruitt sits in a booth, not at the counter. He likes to see the door.' }],
-    'PROOF OF THE ARRANGEMENT: THE BRIDGE CABIN': [{ who: 'hero', text: 'His cabin is the green hut by the lift bridge, south bank, under the el. He\'s in the diner. It\'s empty.' }],
-    'BACK TO PRUITT, WITH THE PROOF': [{ who: 'hero', text: 'Back to the diner. The booth on the right, under the wall lamp.' }],
+    'PROOF OF THE ARRANGEMENT: THE BRIDGE CABIN': [{ who: 'nell', text: 'His cabin\'s the green hut by the lift bridge, south bank, under the el. He\'s in the diner, so it\'s empty.' }],
+    'BACK TO PRUITT, WITH THE PROOF': [{ who: 'nell', text: 'Back to the diner. The booth on the right, under the wall lamp.' }],
     'THE OWL DINER. THE BACK BOOTH.': [{ who: 'nell', text: 'The back booth is the one in the far corner, Dez. Where you\'d sit if you didn\'t want to be seen.' }],
-    'LOCK 4. TEN-FIFTY. THE LOADING.': [{ who: 'nell', text: 'They\'re lining up on the north bank by the barge. Walk up to the line, Dez. I\'m right behind you. Metaphorically.' }]
+    'LOCK 4. TEN-FIFTY. THE LOADING.': [{ who: 'nell', text: 'They\'re lining up on the north bank by the barge. Walk up to the line, Dez. I\'m right behind you. Metaphorically.' }],
+    'NELL\'S STALL. SHE\'LL HAVE HEARD THINGS.': [{ who: 'nell', text: 'I\'m at the stall, Dez. Under the el, this side of the water, west end. Where I always am. Come and get your coffee.' }],
+    'ONE OF THEM DROPPED SOMETHING': [{ who: 'nell', text: 'One of those grey men dropped something when he went down. Look on the ground where you fought them.' }],
+    'WAIT FOR MIDNIGHT': [{ who: 'nell', text: 'Nothing happens till midnight, Dez. Talk to people, do a favour, sit. The clock does the rest.' }],
+    'THE WEST END OF CANAL STREET. THERE WAS ONLY BRICK THERE.': [{ who: 'nell', text: 'The west wall, past the lift bridge, where the street just stops. There\'s never been anything there but brick. Go and look anyway.' }],
+    'UP THE RISE': [{ who: 'nell', text: 'I can barely hear you up there. Keep climbing, Dez. Up the lanes, landing to landing.' }],
+    'THE HOUSE AT THE TOP': [{ who: 'nell', text: 'The gate at the top of the hill. Whatever\'s past it, I don\'t like the sound of it.' }],
+    'UP THE STAIRS. SHE\'S WAITING.': [{ who: 'nell', text: 'Stairs in the hall, Dez. You\'re expected, apparently. Don\'t sign anything.' }],
+    'MRS. HOLLOWAY': [{ who: 'nell', text: 'She\'s in the study. The door with the light under it. Mind your manners and keep your hands in your pockets.' }],
+    'THE LETHE. OTIS IS BEHIND THE BAR.': [{ who: 'nell', text: 'The Lethe\'s on Ferry Street, Dez. The sign\'s on. It\'s always on. Otis is behind the bar.' }],
+    'WHAT DOES OTIS OWE? IT\'S A BAR: SOMEBODY ALWAYS TALKS.': [{ who: 'nell', text: 'Somebody in that bar knows. Try the man at the end of the bar who\'s been there forever, or look under the counter.' }],
+    'PUT IT TO OTIS': [{ who: 'nell', text: 'You know enough now. Go and put it to Otis. Gently, Dez. He\'s been good to you.' }]
   };
   function hints(rdt) {
     if (!SC.tipsOn() || !pl.control || S.enc || S.scene || U.blocking() || U.menuOpen || SC.state !== 'play') return;
-    S.objT = (S.objT || 0) + rdt; const key = S.lastObj;
-    if (S.objT > 75 && HINTS[key] && !F['hint_' + key]) { F['hint_' + key] = 1; U.radio(HINTS[key]); S.objT = 0; }
+    U.nudge(S, F, HINTS, rdt);
   }
   /* ---------- a player who never played Part One: first steps, the notebook, a fight ---------- */
   const CO = {
@@ -1961,7 +1976,7 @@
     // Part One, finished on this device, comes with you: the path, what Tally sold you, the scrip, how it went with Nell
     const one = read(ONE), done = one && one.flags && one.flags.boss;
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
-      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); F.carried = 1; }
+      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|m_)/.test(k)) F[k] = one.flags[k]; }); F.carried = 1; }
     // what the street said about Tally on Friday is still in Dez's head on Saturday, finished Friday or not
     if (one && one.flags) Object.keys(one.flags).forEach(k => { if (k.startsWith('rum_')) F[k] = 1; });
     pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';
@@ -1989,6 +2004,7 @@
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
     SC.echo.update(dt); updateEnc(dt); exits(); coachUpdate(rdt); hints(rdt);
+    if (clerk && clerk.group.visible && !S.scene) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);

@@ -80,6 +80,7 @@
     const c = C; c.line++; const l = c.lines[c.line], sub = $('cineSub');
     if (!l) { sub.innerHTML = ''; sub.className = ''; c.lineT = Infinity; return; }
     const vo = l.who === 'vo', sp = U.SPEAK[vo ? 'hero' : l.who] || {};
+    U.met(l.who);
     sub.className = vo ? 'vo' : 'say';
     sub.innerHTML = (vo ? '' : '<b>' + (sp.name || '') + '</b>') + '<span>' + U.fmt(typeof l.text === 'function' ? l.text() : l.text) + '</span>';
     c.lineT = lineSecs(l);

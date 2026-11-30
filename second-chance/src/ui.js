@@ -73,20 +73,21 @@
     const d = U.dlg; d.i++;
     if (d.i >= d.lines.length) { $('dlg').classList.add('hide'); U.dlg = null; SC.input.reset(); if (d.done) d.done(); return; }
     const l = d.lines[d.i], s = SPEAK[l.who || 'cap'], el = $('dlg');
+    U.met(l.who);
     el.className = s.cls; d.n = 0; d.full = false; d.text = plain(l.text);
     if (s.kind) { $('dlgPic').src = U.pic(l.who, l.face); $('dlgNm').innerHTML = s.name; }
     $('dlgTx').textContent = ''; if (l.fn) l.fn();
     const ch = $('dlgCh'); ch.innerHTML = ''; ch.classList.add('hide'); d.choosing = false;
     if (l.choices) {
       d.choosing = true; d.full = true; $('dlgTx').innerHTML = fmt(l.text);
-      l.choices.forEach((c, k) => { const ok = !c.when || c.when(), b = document.createElement('div'); b.className = 'ch' + (ok ? '' : ' off'); b.innerHTML = '<kbd>' + (k + 1) + '</kbd>' + fmt(c.label); b.dataset.k = k; ch.appendChild(b); });
+      l.choices.forEach((c, k) => { const ok = !c.when || c.when(), b = document.createElement('div'); b.className = 'ch' + (ok ? '' : ' off'); b.innerHTML = '<kbd>' + (k + 1) + '</kbd>' + (c.tone ? '<i class="tone ' + c.tone + '">' + (c.tone === 'teddy' ? 'TEDDY' : c.tone === 'smart' ? 'SMART' : 'STRAIGHT') + '</i>' : '') + fmt(c.label); b.dataset.k = k; ch.appendChild(b); });
       ch.classList.remove('hide'); U.focKey = null; if (SC.input.device !== 'touch') refocus();
     }
   }
   /* a reply picked in a conversation: its own lines go in next, then the talk carries on */
   U.pick = function (k) {
     const d = U.dlg; if (!d || !d.choosing) return false; const c = d.lines[d.i].choices[k]; if (!c || (c.when && !c.when())) { SC.audio.sfx('deny'); return false; }
-    d.choosing = false; $('dlgCh').classList.add('hide'); setFocus(null); SC.audio.sfx('ui'); if (c.fn) c.fn();
+    d.choosing = false; $('dlgCh').classList.add('hide'); setFocus(null); SC.audio.sfx('ui'); if (c.tone) { const st = SC.player.stats; st[c.tone] = (st[c.tone] || 0) + 1; } if (c.fn) c.fn();
     const add = typeof c.lines === 'function' ? c.lines() : (c.lines || []);
     d.lines.splice(d.i + 1, 0, ...add); nextLine(); return true;
   };
@@ -158,13 +159,37 @@
   function radioNext() {
     const el = $('radio'), l = radioQ.shift();
     if (!l) { el.classList.remove('on'); U.rad = null; return; }
-    const sp = SPEAK[l.who];
+    const sp = SPEAK[l.who]; U.met(l.who);
     $('radPic').src = U.pic(l.who, l.face); $('radNm').innerHTML = sp.name; $('radTx').innerHTML = fmt(l.text);
     el.classList.toggle('me', l.who === 'hero'); el.classList.add('on'); SC.audio.sfx('static');
     U.rad = { t: 1.6 + plain(l.text).length * 0.05 };
   }
   U.radioBusy = () => !!U.rad || radioQ.length > 0;
   U.radioStop = function () { radioQ.length = 0; U.rad = null; $('radio').classList.remove('on'); };
+  /* stuck on the same objective: Nell comes on the radio. At three minutes her hint for it (if it has one); two minutes
+     after that, where it is from where Dez is looking and how far. Both nights' scripts call this every frame. */
+  U.nudge = function (S, F, HINTS, rdt) {
+    S.objT = (S.objT || 0) + rdt; const key = S.lastObj; if (!key) return;
+    const say = text => { U.radio([{ who: 'nell', text }]); };
+    if (S.objT > 180 && !F['hint_' + key]) {
+      F['hint_' + key] = 1;
+      if (HINTS[key]) { U.radio(HINTS[key]); return; }
+      F['hint2_' + key] = 1; if (U.way(S)) say(U.way(S));
+      return;
+    }
+    if (S.objT > 300 && !F['hint2_' + key]) { F['hint2_' + key] = 1; const w = U.way(S); if (w) say(w); }
+  };
+  // which way the goal is from where the camera points, and roughly how far, the way Nell would say it
+  U.way = function (S) {
+    const g = S.goal, p = SC.player; if (!g) return '';
+    const dx = g.x - p.pos.x, dz = g.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 4) return 'Dez, you\'re standing on top of it. Look around you. Look *down*.';
+    if (d < 12) return 'Still with me? It\'s right there, Dez, a few steps ' + (((g.x - p.pos.x) * Math.sin(SC.cam.yaw) + (g.z - p.pos.z) * Math.cos(SC.cam.yaw)) < 0 ? 'behind you' : 'in front of you') + '. Look around.';
+    const cy = SC.cam.yaw, fx = Math.sin(cy), fz = Math.cos(cy), fw = (dx * fx + dz * fz) / d, rt = (dx * -fz + dz * fx) / d;   // the camera's right is (-cos, sin)
+    const dir = fw > 0.7 ? 'straight ahead of you' : fw < -0.7 ? 'behind you' : rt > 0 ? (fw > 0.2 ? 'ahead and off to your right' : fw < -0.2 ? 'behind you, on your right' : 'off to your right') : (fw > 0.2 ? 'ahead and off to your left' : fw < -0.2 ? 'behind you, on your left' : 'off to your left');
+    const yd = Math.max(10, Math.round(d * 1.09 / 10) * 10), up = (g.y || 0) - p.pos.y;
+    const there = S.goalArea && S.goalArea !== SC.world.areaId ? ' That\'s the way out to where you need to be.' : up > 3 ? ' And up. Higher than you are now.' : up < -3 ? ' And down, below you.' : '';
+    return 'Still with me? It\'s ' + dir + ', ' + yd + ' yards or so.' + there;
+  };
   /* a one-liner in a speech balloon over Dez's head */
   const barkQ = [];
   U.bark = function (text, dur, who, voice) { const el = $('bark'); if (voice) SC.audio.murmur(text, dur || 2.4, voice, who ? who.pos : SC.player.pos); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who && !who.civ); el.classList.toggle('civ', !!(who && who.civ)); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
@@ -218,6 +243,43 @@
   };
 
   /* ---------- the case board: pin two clues together and see if they make sense ---------- */
+  /* ---------- WHO'S WHO: the notebook's cast page. Everybody Dez has spoken with, a portrait and a line in his voice ---------- */
+  const night = () => (SC.story && SC.story.night ? SC.story.night() : 'fri');
+  const CAST = U.CAST = [
+    ['nell', () => 'Night dispatch at Kestrel. Coffee under the el. The one voice on this radio I trust.'],
+    ['clerk', () => night() === 'mon' || night() === 'tue' ? 'Mr. Tally. A ledger, a bowler, a pocket watch. A clerk. Somebody else signs his cheques.' : 'Mr. Tally. A ledger, a bowler, a pocket watch he checks like it owes him money. He gave me till dawn.'],
+    ['otis', () => night() === 'tue' ? 'Otis Greer. Thirty years behind the Lethe\'s bar. Never charged me a dime. Now I know why.' : 'Otis Greer. Thirty years behind the Lethe\'s bar. Never charged me a dime. I never asked why.'],
+    ['josie', () => night() === 'fri' ? 'The woman in red. My sister. She\'s in this up to her neck and won\'t tell me how.' : 'My sister. She made a deal eleven years ago and never told me. Her name was the sixty-first.'],
+    ['voss', () => 'Deacon Voss. Mercy\'s collector at the wharf. The man who shot me. He counted.'],
+    ['mercy', () => 'Mother Mercy. Feeds the hungry at the Long Night Chapel, and keeps their names.'],
+    ['holloway', () => 'Mrs. Holloway. Holds the pen. Everybody in this city is in her book. Now I collect for her.'],
+    ['ruth', () => 'Ruth Okafor. Lost a locket on the wharf and wouldn\'t stop looking for it.'],
+    ['mags', () => 'Mags. Knows everything on Ferry Street a day before it happens.'],
+    ['runner', () => 'The lookout in the rust hood. Ran for the roofs with a key.'],
+    ['ida', () => 'Ida Krupa. The pawn booth under the arches. If it can be sold, Ida has it. Words included.'],
+    ['cole', () => 'Brother Cole. Keeps the vestry door. Wants the word, and nothing else.'],
+    ['usher', () => 'The chapel\'s ushers. Lanterns, black coats, no names.'],
+    ['almoner', () => 'The Almoner. Takes the parcels. Keeps the book. Runs when it matters.'],
+    ['tommy', () => 'Tommy Rourke. Works the bakery. On the list and didn\'t know it.'],
+    ['rosa', () => 'Rosa Feld. Her Abe went in for soup and came out a stranger.'],
+    ['abe', () => 'Abe Feld. Rosa\'s husband. Somewhere behind his own eyes.'],
+    ['joe', () => 'Joe. Works a stall in the market. Sees everybody go by.'],
+    ['nicky', () => 'Nicky Lark. Pickpocket. Knows who\'s watching me, for a price.'],
+    ['hask', () => 'Walt Hask. Lock-keeper. Same stool at the Owl since six. His boy is on the list.'],
+    ['davey', () => 'Davey Hask. The lock-keeper\'s boy. Twenty-second on the list.'],
+    ['pruitt', () => 'Len Pruitt. Works the lift bridge. Takes envelopes. Likes to see the door.'],
+    ['dot', () => 'Dot. The Owl Diner\'s counter. Refills before you ask.']
+  ];
+  // somebody spoke: the night's script writes it down (it keeps the list with its own save)
+  U.met = function (who) { if (who && who !== 'hero' && who !== 'cap' && who !== 'vo' && SC.story && SC.story.met) SC.story.met(who); };
+  U.cast = function (back) {
+    const known = SC.story && SC.story.known ? SC.story.known() : {};
+    let h = ''; CAST.forEach(c => { if (!known[c[0]] || !SPEAK[c[0]]) return;
+      h += '<div class="who"><img src="' + U.pic(c[0]) + '" alt=""><div><b>' + SPEAK[c[0]].name + '</b><span>' + fmt(c[1]()) + '</span></div></div>'; });
+    openMenu('<div class="castpg"><h3>WHO\'S WHO</h3><div class="ppl">' + (h || '<p class="none">Nobody yet. Talk to people.</p>') + '</div><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { closeMenu(); back(); } });
+    U.freeze = true;
+  };
+
   U.board = function (o) {
     let pick = null, note = o.note || 'PICK TWO CLUES THAT BELONG TOGETHER.';
     const draw = () => {
@@ -226,7 +288,7 @@
         (c.have ? '<img src="' + c.img() + '" alt="">' : '<div class="q">?</div>') + '<span>' + (c.have ? c.title : '...') + '</span></div>'; });
       let deds = '';
       o.deds.forEach(d => { const done = d.done(); deds += '<li class="' + (done ? 'ok' : '') + (d.bonus ? ' bonus' : '') + '"><b>' + (done ? d.title : (d.bonus ? 'EXTRA: ???' : '???')) + '</b>' + (done ? '<small>' + d.text + '</small>' : '') + '</li>'; });
-      const go = { x: () => { closeMenu(); o.close(); } };
+      const go = { x: () => { closeMenu(); o.close(); }, cast: () => { closeMenu(); U.cast(() => U.board(o)); }, cases: () => { closeMenu(); U.casesPage(() => U.board(o)); } };
       o.cards.forEach(c => { go['c_' + c.id] = () => {
         if (!c.have) { SC.audio.sfx('deny'); return; }
         if (!pick || pick === c.id) { pick = pick === c.id ? null : c.id; draw(); return; }
@@ -234,7 +296,7 @@
         if (!r.ok) { const b = document.querySelector('.board .cork'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
       }; });
       openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>' + (o.head || 'CASE: CALLOWAY, D.') + '</h3><ul>' + deds + '</ul>' +
-        '<p class="note">' + fmt(note) + '</p><div class="mbtn y s" data-go="x">CLOSE THE BOARD</div></div></div>', go);
+        '<p class="note">' + fmt(note) + '</p>' + (SC.story && SC.story.known ? '<div class="mbtn s" data-go="cast">WHO\'S WHO</div>' : '') + (U.casesPage ? '<div class="mbtn s" data-go="cases">CASES</div>' : '') + '<div class="mbtn y s" data-go="x">CLOSE THE BOARD</div></div></div>', go);
       U.freeze = true;
       requestAnimationFrame(() => strings(o));
     };

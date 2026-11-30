@@ -29,6 +29,11 @@
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
 
   /* ---------- save ---------- */
+  // for cases.js: the night's flags and its save
+  S.flags = () => F; S.saveNow = () => save();
+  /* who Dez has spoken with, for the notebook's WHO'S WHO page */
+  S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
+  S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
   function save() { if (S.pro) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
@@ -324,27 +329,26 @@
   }
   /* stuck on the same thing for a while: a nudge, once per objective */
   const HINTS = {
-    'LOOK AROUND, THEN STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground. Tally said step into it, so I step into it.' }],
-    'STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground, back up the alley. Stand in it and decide.' }],
-    'THE VAN HAS THE ALLEY SHUT. OTIS IS AT THE SIDE DOOR.': [{ who: 'hero', text: 'Otis is standing at the side door of the Lethe, on the west wall of the alley. He never could mind his own business.' }],
-    'OUT THROUGH THE LETHE TO FERRY STREET': [{ who: 'hero', text: 'In at the side door, across the bar, out the front. The same way I\'ve left that place my whole life.' }],
-    'CATCH THE LOOKOUT BEFORE HE REACHES THE ROOFS': [{ who: 'hero', text: 'He\'s making for the ladder on the corner, by the hydrant. Cut him off, or let the power do it.' }],
+    'LOOK AROUND, THEN STEP INTO THE MARK': [{ who: 'nell', text: 'Dez? Your radio\'s open and you haven\'t moved in three minutes. Whatever\'s glowing on the ground back there, you\'re next to it. Go and stand in it.' }],
+    'STEP INTO THE MARK': [{ who: 'nell', text: 'That ring on the ground, back up the alley. I don\'t know what it is either, Dez. Stand in it anyway.' }],
+    'THE VAN HAS THE ALLEY SHUT. OTIS IS AT THE SIDE DOOR.': [{ who: 'nell', text: 'The van\'s got the end of the alley. Otis is at the Lethe\'s side door, on the west wall. Go to Otis.' }],
+    'OUT THROUGH THE LETHE TO FERRY STREET': [{ who: 'nell', text: 'In the side door, across the bar, out the front. You\'ve left that place the same way your whole life.' }],
+    'CATCH THE LOOKOUT BEFORE HE REACHES THE ROOFS': [{ who: 'nell', text: 'He\'s making for the ladder on the corner by the hydrant. Cut him off, or use whatever it is you can do now.' }],
     'THE FERRY LANDING, AT THE RIVER END OF THE STREET': [{ who: 'nell', text: 'Ferry Street ends at the ferry, Dez. East. Past the shops. It\'s in the name.' }],
-    'THE STRONGBOX AT THE END OF THE PIER': [{ who: 'hero', text: 'Out along the pier to the float at the end. They were standing round it like it mattered.' }],
+    'THE STRONGBOX AT THE END OF THE PIER': [{ who: 'nell', text: 'Out along the pier, to the float at the end. They were standing round that box like it mattered.' }],
     'UP THE QUAY, THROUGH SALT LANE, INTO THE WHARF': [{ who: 'nell', text: 'There\'s a gap in the landing fence by the bait shack. The quay runs north to Salt Lane, and Salt Lane comes out in the wharf yard.' }],
-    'THE COLD STORE IS SHUT TIGHT. FIND ANOTHER WAY IN.': [{ who: 'hero', text: 'Stand in the middle of the yard and look up. Somebody is looking down.' }],
-    'SHE WENT UP. THE LADDER ON THE MERIDIAN.': [{ who: 'hero', text: 'North end of the yard. A ladder up the back of the Meridian, to a window on the top floor.' }],
-    'HER ROOM. LOOK AROUND, THEN THE HATCH LADDER.': [{ who: 'hero', text: 'A ladder on the west wall of her room goes up through a hatch to the roof.' }],
-    'THE HATCH LADDER, UP TO THE ROOF': [{ who: 'hero', text: 'A ladder on the west wall of her room goes up through a hatch to the roof.' }],
+    'THE COLD STORE IS SHUT TIGHT. FIND ANOTHER WAY IN.': [{ who: 'nell', text: 'Stand in the middle of the yard and look up, Dez. Somebody up there is looking down.' }],
+    'SHE WENT UP. THE LADDER ON THE MERIDIAN.': [{ who: 'nell', text: 'North end of the yard. There\'s a ladder up the back of the Meridian to a window on the top floor.' }],
+    'HER ROOM. LOOK AROUND, THEN THE HATCH LADDER.': [{ who: 'nell', text: 'Look round the room first. Then the ladder on the west wall goes up through a hatch to the roof.' }],
+    'THE HATCH LADDER, UP TO THE ROOF': [{ who: 'nell', text: 'The ladder on the west wall of her room. Up through the hatch.' }],
     'DOWN THE SCAFFOLD TO THE PIGEON ROOF': [{ who: 'nell', text: 'West side of the Meridian roof, Dez. A scaffold ramp runs down to the next building.' }],
-    'ACROSS THE PLANK TO THE COLD STORE ROOF': [{ who: 'hero', text: 'A plank over the gap, on the south edge of the pigeon roof.' }],
-    'THE SKYLIGHT OVER THE OFFICE. GO THROUGH IT.': [{ who: 'hero', text: 'South-west corner of this roof. One pane with a desk lamp burning under it.' }],
-    'VOSS IS ON THE FLOOR BELOW. TAKE THE STAIRS.': [{ who: 'hero', text: 'The stairs run down off the south end of this gallery. He isn\'t going anywhere. Neither am I.' }]
+    'ACROSS THE PLANK TO THE COLD STORE ROOF': [{ who: 'nell', text: 'There\'s a plank over the gap on the south edge of the pigeon roof. Don\'t look down. Or do. I\'m not your mother.' }],
+    'THE SKYLIGHT OVER THE OFFICE. GO THROUGH IT.': [{ who: 'nell', text: 'South-west corner of that roof. One pane with a desk lamp burning under it.' }],
+    'VOSS IS ON THE FLOOR BELOW. TAKE THE STAIRS.': [{ who: 'nell', text: 'The stairs run down off the south end of the gallery. He isn\'t going anywhere, Dez. Be careful.' }]
   };
   function hints(rdt) {
     if (!SC.tipsOn() || !pl.control || S.enc || U.blocking() || U.menuOpen || SC.state !== 'play') return;   // never over a menu: the board can be open a long while
-    S.objT = (S.objT || 0) + rdt; const key = S.lastObj;
-    if (S.objT > 75 && HINTS[key] && !F['hint_' + key]) { F['hint_' + key] = 1; U.radio(HINTS[key]); S.objT = 0; }
+    U.nudge(S, F, HINTS, rdt);
   }
 
   /* ---------- the chase: a lookout breaks for the roofs to warn the landing ---------- */
@@ -808,7 +812,7 @@
   /* ---------- set up interactables and markers ---------- */
   S.init = function () {
     clerk = S.clerk = SC.makeHumanoid('clerk'); G.scene.add(clerk.group); clerk.group.visible = false;
-    W.dyn.push(t => { if (clerk.group.visible) { clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(P.clerk(t), 6, 0.016); } });
+    W.dyn.push(t => { if (clerk.group.visible) { clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(t), t, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, 0.016); } });
     pl.model.setGlow(0xf6f2e6, '#f6f2e6');
     // crossings: a turning mark on the ground
     Object.keys(CROSS).forEach(id => {
@@ -853,7 +857,7 @@
     W.dyn.push((t, dt) => {
       const on = !!F.e_alley; otis.group.visible = on; otisBox.on = on; if (!on) return;
       const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 27.6); if (d < 6 && pl.pos.y < 2 && pl.pos.x > -3.5) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 27.6), 3, dt);
-      otis.group.rotation.y = otis.yaw; if (SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) < 9) otis.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); otis.anim.apply(P.barkeep(t), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
+      otis.group.rotation.y = otis.yaw; if (SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) < 9) otis.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); otis.anim.apply(SC.habit('otis', P.barkeep(t), t, SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) > 3.5 && !S.scene), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
       // the living breathe out steam in this cold. Dez, you will notice, does not.
       otis.br = (otis.br || 0) - dt; if (otis.br < 0 && d < 16) { otis.br = 3.4; const hp = otis.bones.head.getWorldPosition(v3()); hp.x += Math.sin(otis.yaw) * 0.22; hp.z += Math.cos(otis.yaw) * 0.22; hp.y -= 0.02;
         G.fx.spawn({ tex: G.tex.puff, pos: hp, size: 0.12, grow: 0.42, life: 1.3, color: 0xdfe8ff, alpha: 0.5, vel: v3(Math.sin(otis.yaw) * 0.25, 0.22, Math.cos(otis.yaw) * 0.25), hold: 0.2 }); }
