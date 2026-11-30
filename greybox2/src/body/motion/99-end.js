@@ -22,9 +22,12 @@
     }
   });
 
+  const handsOff = (c) => as(c, () => handsBusy());
   return {
     S, tuneFor, as, POLES, BARS, ZIPS,
-    attach: (a) => { ATTACH.push(a); return a; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
+    attach: (a) => { ATTACH.push(a); return a; },
+    // Put a character into an attachment directly (sitting down, gripping a crate, catching a rope); release lets go.
+    hold: (c, a) => { c.attached = a; c.state.act = null; c.state.vel.set(0, 0, 0); handsOff(c); }, release: (c) => { c.attached = null; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
     // Things kits do to a character (each binds it first).
     spawn: (c) => as(c, () => spawn()),
     knock: (c, dx, dz, heavy) => as(c, () => knock(dx, dz, heavy)),

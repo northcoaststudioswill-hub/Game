@@ -17,7 +17,7 @@
      gb.motion.poseAct(type, fn(c, dt, t))   the pose for an act type ('netted' ...)
      gb.motion.lookAt(fn(c, consider))       things worth looking at (consider(x, y, z, range))
      gb.motion.afterPose(fn(c, dt, t))       layers over the finished pose (items in hand ...) */
-GB.module('motion', { needs: ['character', 'rig', 'level', 'sound', 'camera', 'ui'] }, (gb, me) => {
+GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'camera', 'ui'] }, (gb, me) => {
   const S = me.settings({
     walk: { value: 1.6, min: 0.8, max: 3, step: 0.1, unit: ' m/s', label: 'Walk speed' },
     jog: { value: 4.0, min: 2, max: 6, step: 0.1, unit: ' m/s', label: 'Jog speed' },

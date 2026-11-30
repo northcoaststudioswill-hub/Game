@@ -6,8 +6,23 @@ v22 across ([PORTING.md](PORTING.md) tracks it). Greybox v22 stays in `../greybo
 **Status: movement and characters.** The hero runs, sprints, jumps, climbs, vaults, hangs, wall-runs, swims,
 rolls, kicks, emotes, staggers and goes limp, and uses ziplines, poles, bars, ladders and trampolines, all ported from
 v22, as a character type any number of bodies share. The character builder shapes the hero and a cast of designs and
-saves them in the game file. The other kits and content packs are still to port (PORTING.md). Open `index.html`
-from disk.
+saves them in the game file. She (and any character) can use things in the world: pick up, carry, throw and kick
+crates and balls, grip big crates to push and pull them, sit on benches and on the edge of a drop, swing on physics
+ropes, ride the seesaw and get hit by the wrecking ball. The other kits and content packs are still to port
+(PORTING.md). Open `index.html` from disk.
+
+## The world
+
+| Thing (game file `type`) | What it is |
+|---|---|
+| box, ramp, pool, mover | level pieces, water, moving platforms |
+| zipline, pole, bar, ladder, trampoline | movement pieces |
+| rope | a hanging physics rope: catch it with a jump, push to pump the swing, sprint + up / down to climb, crouch to slide, jump to let go |
+| seat (bench, chair, stool) | E to sit; move to get up. Any edge with a drop: walk to the lip, E to sit on it |
+| prop (crate, bigcrate, beachball, bowlingball) | E picks up small ones, T throws, F kicks; E grips a big crate to push / pull it |
+| pins, dominoes | knock them over |
+| seesaw, wreckingball | weight physics |
+| character | a cast design with a brain |
 
 ## Start a new game on it
 

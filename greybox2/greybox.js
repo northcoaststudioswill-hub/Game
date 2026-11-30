@@ -1153,7 +1153,7 @@ GB.layer = 'body';
      { mx, my (stick, camera-relative) | wx, wz (a world direction), sprint, up, down, jump, crouch, roll, kick, flop,
        walk, emote (0-8 or false), emoteNext, reset, pressed(action) }
    Traits kits change: c.k (legs, tail, wings, grip: 0..1 partial shifts), c.stride (stilts), c.weight (1 = an adult). */
-GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
+GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (gb) => {
   const ALL = [];
   const blankIntent = () => ({ mx: 0, my: 0, wx: null, wz: null, sprint: false, up: false, down: false, jump: false, crouch: false, roll: false, kick: false,
     flop: false, walk: false, emote: false, emoteNext: false, reset: false, world: false, pressed: () => false, held: () => false });
@@ -1263,7 +1263,7 @@ GB.layer = 'body';
      gb.motion.poseAct(type, fn(c, dt, t))   the pose for an act type ('netted' ...)
      gb.motion.lookAt(fn(c, consider))       things worth looking at (consider(x, y, z, range))
      gb.motion.afterPose(fn(c, dt, t))       layers over the finished pose (items in hand ...) */
-GB.module('motion', { needs: ['character', 'rig', 'level', 'sound', 'camera', 'ui'] }, (gb, me) => {
+GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'camera', 'ui'] }, (gb, me) => {
   const S = me.settings({
     walk: { value: 1.6, min: 0.8, max: 3, step: 0.1, unit: ' m/s', label: 'Walk speed' },
     jog: { value: 4.0, min: 2, max: 6, step: 0.1, unit: ' m/s', label: 'Jog speed' },
@@ -3348,9 +3348,12 @@ GB.module('motion', { needs: ['character', 'rig', 'level', 'sound', 'camera', 'u
     }
   });
 
+  const handsOff = (c) => as(c, () => handsBusy());
   return {
     S, tuneFor, as, POLES, BARS, ZIPS,
-    attach: (a) => { ATTACH.push(a); return a; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
+    attach: (a) => { ATTACH.push(a); return a; },
+    // Put a character into an attachment directly (sitting down, gripping a crate, catching a rope); release lets go.
+    hold: (c, a) => { c.attached = a; c.state.act = null; c.state.vel.set(0, 0, 0); handsOff(c); }, release: (c) => { c.attached = null; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
     // Things kits do to a character (each binds it first).
     spawn: (c) => as(c, () => spawn()),
     knock: (c, dx, dz, heavy) => as(c, () => knock(dx, dz, heavy)),
@@ -3712,6 +3715,975 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
   gb.phase('think', () => { if (gb.input.one.pressed('builder')) toggle(); });
   gb.on('sheet', (id, open) => { if (id === 'builderSheet' && !open && st.preview) { gb.character.remove(st.preview); st.preview = null; gb.ui.lit('bBuilder', false); gb.input.pointerLock.want = true; } });
   return { open: () => { if (!panel.isOpen) toggle(); }, load, state: st, kit: { builder: (who) => { if (!panel.isOpen) toggle(); if (who) load(who); } } };
+});
+
+// ===== kits/interact  (src/kits/interact.js)
+GB.layer = 'kits';
+/* INTERACT: anything in the world can offer an action to whoever is near it. The nearest one in front of a player's
+   character shows a prompt ("E  Pick up crate") and the interact button (E, controller X, the USE button) does it.
+
+     gb.interact.add({ name, pos: () => ({ x, y, z }), radius, prompt: (c) => 'Sit', use: (c) => ..., when: (c) => bool, priority })
+
+   `when` decides if it is on offer to that character right now; `priority` breaks ties (higher wins, e.g. dropping
+   what you carry beats picking up something else). Every character can interact: AI brains press 'interact' too. */
+GB.module('interact', { needs: ['character', 'input', 'ui'] }, (gb) => {
+  const LIST = [];
+  function add(o) { const it = Object.assign({ radius: 1.4, priority: 0, facing: true }, o); LIST.push(it); return it; }
+  function remove(it) { const i = LIST.indexOf(it); if (i >= 0) LIST.splice(i, 1); }
+  // The best offer for a character: near, roughly in front, highest priority then nearest.
+  function best(c) {
+    const P = c.state;
+    if (!P || c.off) return null;
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    let pick = null, score = -Infinity;
+    for (const it of LIST) {
+      if (it.when && !it.when(c)) continue;
+      const p = it.pos ? it.pos(c) : P.pos;
+      if (!p) continue;
+      const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d > it.radius || Math.abs((p.y || 0) - P.pos.y) > (it.height || 1.6)) continue;
+      if (it.facing && d > 0.35 && (dx * fx + dz * fz) / d < -0.25) continue;   // not behind her
+      const sc = it.priority * 100 - d;
+      if (sc > score) { score = sc; pick = it; }
+    }
+    return pick;
+  }
+  gb.input.action('interact', { keys: ['KeyE'], pad: 2, hint: 'use / pick up / sit', touch: { label: 'USE', slot: 'extra' } });
+  const offer = new Map();
+  gb.phase('think', () => {
+    for (const c of gb.character.ALL) {
+      const it = best(c);
+      offer.set(c, it);
+      if (it && c.intent.pressed('interact')) { it.use(c); gb.emit('interact', c, it); offer.set(c, best(c)); }
+    }
+    // Player one's prompt.
+    const hero = gb.character.ALL.find((c) => c.player === 0), it = hero && offer.get(hero);
+    const key = gb.input.bindingFor('interact');
+    let text = '';
+    if (it) { try { text = typeof it.prompt === 'function' ? it.prompt(hero) : it.prompt; } catch (err) { text = ''; } }
+    gb.ui.prompt(text ? (key ? key + '  ' : '') + text : '');
+    gb.input.showTouch('interact', !!it);
+  });
+  return { add, remove, best, offer: (c) => offer.get(c) || null, LIST,
+    kit: { interactable: (o) => add(o), removeInteractable: (it) => remove(it) } };
+});
+
+// ===== kits/props  (src/kits/props.js)
+GB.layer = 'kits';
+/* PROPS: things to push, kick, stack, carry and throw (from greybox v22). Crates are boxes everyone collides with and
+   can stand on; balls roll and bounce; pins and dominoes stand until something knocks them, then tip into the next.
+   Any character can pick up a small crate or a ball (interact), carry it, throw it (T, controller LT, THROW) and
+   kick things. Big crates are pushed by walking into them, or gripped (interact) to push and pull.
+
+   Things: { type: 'prop', kind: 'crate' | 'bigcrate' | 'beachball' | 'bowlingball', at: [x, y, z] }
+           { type: 'pins', at: [x, z] }   ten-pin triangle, pointing +x        { type: 'dominoes', from: [x, z], count, curve } */
+GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'render', 'ui', 'interact', 'input', 'rig'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { scene } = gb.render, { sfx, impactSound } = gb.sound, { SIDES } = gb.rig;
+  const PROPS = [];
+  const stripes = (function () {   // beach ball texture
+    const c = document.createElement('canvas'); c.width = 256; c.height = 16;
+    const g = c.getContext('2d'), cols = ['#e8553f', '#f4f1ea', '#3d95ff', '#f4f1ea', '#ffb020', '#f4f1ea'];
+    cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 256 / cols.length, 0, 256 / cols.length + 1, 16); });
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  })();
+  const PROP_KIND = {
+    crate: { shape: 'box', size: [0.9, 0.9, 0.9], mass: 1, carry: true, color: 0xc7ab8a },
+    bigcrate: { shape: 'box', size: [1.6, 1.6, 1.6], mass: 5, carry: false, color: 0xa88f70 },
+    beachball: { shape: 'ball', r: 0.45, mass: 0.25, carry: true, bounce: 0.75, kick: 1.7, lift: 0.35, roll: 0.8 },
+    bowlingball: { shape: 'ball', r: 0.2, mass: 3, carry: true, bounce: 0.15, kick: 1.2, lift: 0.02, roll: 0.2 }
+  };
+  function addProp(kind, x, y, z) {
+    const k = PROP_KIND[kind];
+    const p = { kind, k, pos: new T.Vector3(x, y, z), vel: new T.Vector3(), home: [x, y, z], grounded: false, carried: false, solid: null };
+    if (k.shape === 'box') {
+      p.hx = k.size[0] / 2; p.hy = k.size[1] / 2; p.hz = k.size[2] / 2;
+      p.mesh = new T.Mesh(new T.BoxGeometry(...k.size), L.mat(k.color));
+      p.solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0, ramp: null, climb: false, prop: p };
+      L.solids.push(p.solid);
+    } else {
+      p.r = k.r;
+      p.mesh = new T.Mesh(new T.SphereGeometry(k.r, 24, 16), kind === 'beachball'
+        ? new T.MeshStandardMaterial({ map: stripes, roughness: 0.5 })
+        : new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.25, metalness: 0.1 }));
+    }
+    p.mesh.castShadow = true; p.mesh.receiveShadow = true;
+    scene.add(p.mesh);
+    PROPS.push(p);
+    syncProp(p);
+    return p;
+  }
+  function syncProp(p) {
+    if (p.solid) {
+      const s = p.solid;
+      s.x0 = p.pos.x - p.hx; s.x1 = p.pos.x + p.hx; s.z0 = p.pos.z - p.hz; s.z1 = p.pos.z + p.hz; s.y0 = p.pos.y; s.y1 = p.pos.y + p.hy * 2;
+    }
+    p.mesh.position.set(p.pos.x, p.pos.y + (p.hy || p.r), p.pos.z);
+  }
+  function resetProp(p) { p.pos.set(...p.home); p.vel.set(0, 0, 0); syncProp(p); }
+
+  // Everyone who can push props: every character on foot, plus bodies other kits register (the mount, the dog ...).
+  const PUSHERS = [];
+  function pushers() {
+    const list = [];
+    for (const c of gb.character.ALL) {
+      const P = c.state;
+      if (c.off || !P || c.riding || P.zip || P.climb || c.rd.on || c.posedBy || c.attached) continue;
+      list.push({ b: P, R: M.tuneFor(c).radius, h: M.bodyH(c), mass: c.weight, c });
+    }
+    for (const f of PUSHERS) for (const q of f() || []) list.push(q);
+    return list;
+  }
+  function pushProps() {
+    const list = pushers();
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      for (const q of list) {
+        const b = q.b, bv = b.vel, speed = Math.hypot(bv.x, bv.z);
+        if (speed < 0.2) continue;
+        if (p.solid) {   // crate: slides along the push, slower the heavier it is
+          const s = p.solid, nx0 = clamp(b.pos.x, s.x0, s.x1), nz0 = clamp(b.pos.z, s.z0, s.z1);
+          const ox = b.pos.x - nx0, oz = b.pos.z - nz0, d = Math.hypot(ox, oz);
+          if (d > q.R + 0.08 || b.pos.y + 0.1 > s.y1 || b.pos.y + q.h < s.y0) continue;   // standing on it doesn't push it
+          let nx = d > 1e-4 ? -ox / d : bv.x / speed, nz = d > 1e-4 ? -oz / d : bv.z / speed;
+          if (Math.abs(nx) > Math.abs(nz)) { nx = Math.sign(nx); nz = 0; } else { nz = Math.sign(nz); nx = 0; }
+          const into = bv.x * nx + bv.z * nz;
+          if (into <= 0) continue;
+          const want = into * Math.min(1, q.mass / p.k.mass) * 0.95, cur = p.vel.x * nx + p.vel.z * nz;
+          if (cur < want) { p.vel.x += nx * (want - cur); p.vel.z += nz * (want - cur); }
+          if (q.c) b.pushT = 0.15;   // hands on the crate
+        } else {   // ball: a kick, bigger for heavier kickers and lighter balls
+          const cy = p.pos.y + p.r, dx = p.pos.x - b.pos.x, dz = p.pos.z - b.pos.z, d = Math.hypot(dx, dz);
+          if (d > q.R + p.r || cy - p.r > b.pos.y + q.h || cy + p.r < b.pos.y) continue;
+          const nx = d > 1e-4 ? dx / d : bv.x / speed, nz = d > 1e-4 ? dz / d : bv.z / speed;
+          const rel = (bv.x - p.vel.x) * nx + (bv.z - p.vel.z) * nz;
+          if (rel <= 0) continue;
+          const f = rel * p.k.kick * Math.min(1.5, q.mass / p.k.mass);
+          p.vel.x += nx * f; p.vel.z += nz * f; p.vel.y += rel * p.k.lift * 3;
+          const sp2 = Math.hypot(p.vel.x, p.vel.z);
+          if (sp2 > 22) { p.vel.x *= 22 / sp2; p.vel.z *= 22 / sp2; }
+          p.pos.x = b.pos.x + nx * (q.R + p.r + 0.01); p.pos.z = b.pos.z + nz * (q.R + p.r + 0.01);
+          sfx('kick', clamp(rel / 6, 0.2, 1), p.pos);
+        }
+      }
+    }
+  }
+  const overlapsBox = (p, o, topSlack) => p.pos.x - p.hx < o.x1 && p.pos.x + p.hx > o.x0 && p.pos.z - p.hz < o.z1 && p.pos.z + p.hz > o.z0 &&
+    p.pos.y + p.hy * 2 > o.y0 + 0.02 && p.pos.y < o.y1 - topSlack;
+  function stepCrate(p, dt) {
+    const s = p.solid;
+    const wet = L.inWater(p.pos.x, p.pos.z) && p.pos.y < L.WATER_Y - p.hy * 0.9;
+    if (wet) {   // crates float
+      p.vel.y = damp(p.vel.y, (L.WATER_Y - p.hy * 1.1 - p.pos.y) * 3, 3, dt);
+      p.vel.x *= Math.exp(-1.5 * dt); p.vel.z *= Math.exp(-1.5 * dt);
+    } else p.vel.y -= 18 * dt;
+    for (const ax of ['x', 'z']) {   // slide one axis at a time and stop at whatever is in the way
+      const v = p.vel[ax];
+      if (Math.abs(v) < 1e-4) continue;
+      p.pos[ax] += v * dt;
+      for (const o of L.solids) {
+        if (o === s || o.ramp || !overlapsBox(p, o, 0.12)) continue;
+        if (ax === 'x') p.pos.x = v > 0 ? o.x0 - p.hx - 1e-3 : o.x1 + p.hx + 1e-3;
+        else p.pos.z = v > 0 ? o.z0 - p.hz - 1e-3 : o.z1 + p.hz + 1e-3;
+        if (o.prop) o.prop.vel[ax] += v * 0.7 * Math.min(1, p.k.mass / o.prop.k.mass);   // shove the next crate along
+        if (Math.abs(v) > 3) impactSound(p.pos, Math.abs(v), p.k.mass * 15, 'wood');
+        p.vel[ax] *= -0.1;
+        break;
+      }
+    }
+    const lim = Math.max(p.hx, p.hz);
+    p.pos.x = L.inRoomX(p.pos.x, lim); p.pos.z = L.inRoomZ(p.pos.z, lim);
+    p.pos.y += p.vel.y * dt;
+    let g = L.inWater(p.pos.x, p.pos.z) || L.inPit(p.pos.x, p.pos.z) ? -100 : 0;
+    const reach = Math.max(0.15, -p.vel.y * dt + 0.05);
+    for (const o of L.solids) {
+      if (o === s || p.pos.x - p.hx >= o.x1 || p.pos.x + p.hx <= o.x0 || p.pos.z - p.hz >= o.z1 || p.pos.z + p.hz <= o.z0) continue;
+      const top = o.ramp ? L.topAt(o, clamp(p.pos.x, o.x0, o.x1), clamp(p.pos.z, o.z0, o.z1)) : o.y1;
+      if (top <= p.pos.y + reach && top > g) g = top;
+      if (p.vel.y > 0 && o.y0 >= p.pos.y + p.hy * 2 - 0.1 && o.y0 < p.pos.y + p.hy * 2 + 0.05) { p.vel.y = 0; p.pos.y = o.y0 - p.hy * 2; }
+    }
+    if (p.pos.y <= g) {
+      if (p.vel.y < -4) impactSound(p.pos, -p.vel.y, p.k.mass * 15, 'wood');
+      p.pos.y = g; p.vel.y = 0; p.grounded = true;
+    } else p.grounded = false;
+    if (p.grounded) { p.vel.x *= Math.exp(-6 * dt); p.vel.z *= Math.exp(-6 * dt); }
+  }
+  const rollAxis = new T.Vector3();
+  function stepBall(p, dt) {
+    const wet = L.inWater(p.pos.x, p.pos.z) && p.pos.y < L.WATER_Y - p.r;
+    if (wet) {
+      p.vel.y = damp(p.vel.y, (L.WATER_Y - p.r * 1.2 - p.pos.y) * 4, 4, dt);
+      p.vel.x *= Math.exp(-1.2 * dt); p.vel.z *= Math.exp(-1.2 * dt);
+    } else p.vel.y -= 18 * dt;
+    const px = p.pos.x, pz = p.pos.z;
+    p.pos.addScaledVector(p.vel, dt);
+    const bx = p.pos.x, bz = p.pos.z;
+    M.collideWalls(p, p.r, p.r * 2, 0.05);
+    if (p.pos.x !== bx) { p.vel.x *= -p.k.bounce; impactSound(p.pos, Math.abs(p.vel.x) + 1, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); }
+    if (p.pos.z !== bz) { p.vel.z *= -p.k.bounce; impactSound(p.pos, Math.abs(p.vel.z) + 1, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); }
+    const lim = p.r;
+    if (p.pos.x !== L.inRoomX(p.pos.x, lim)) { p.pos.x = L.inRoomX(p.pos.x, lim); p.vel.x *= -p.k.bounce; }
+    if (p.pos.z !== L.inRoomZ(p.pos.z, lim)) { p.pos.z = L.inRoomZ(p.pos.z, lim); p.vel.z *= -p.k.bounce; }
+    if (p.vel.y > 0) for (const s of L.solids) {   // a ceiling stops it
+      if (Math.hypot(p.pos.x - clamp(p.pos.x, s.x0, s.x1), p.pos.z - clamp(p.pos.z, s.z0, s.z1)) >= p.r * 0.9) continue;
+      if (s.y0 > p.pos.y + 0.5 * p.r && s.y0 < p.pos.y + p.r * 2) { p.pos.y = s.y0 - p.r * 2; p.vel.y = 0; }
+    }
+    const g = M.groundBelow(p, p.r * 0.5, Math.max(0.05, -p.vel.y * dt + 0.05));
+    if (p.pos.y < g) {
+      p.pos.y = g;
+      if (p.vel.y < -1.5) { impactSound(p.pos, -p.vel.y, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); p.vel.y *= -p.k.bounce; }
+      else p.vel.y = 0;
+    }
+    p.grounded = p.pos.y - g < 0.03;
+    if (p.grounded) { p.vel.x *= Math.exp(-p.k.roll * dt); p.vel.z *= Math.exp(-p.k.roll * dt); }
+    const moved = Math.hypot(p.pos.x - px, p.pos.z - pz);   // roll the mesh to match
+    if (moved > 1e-5) { rollAxis.set(p.pos.z - pz, 0, -(p.pos.x - px)).normalize(); p.mesh.rotateOnWorldAxis(rollAxis, moved / p.r); }
+  }
+  function updateProps(dt) {
+    pushProps();
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      if (p.solid) stepCrate(p, dt); else stepBall(p, dt);
+      if (p.pos.y < -20) resetProp(p);
+      syncProp(p);
+    }
+  }
+
+  // Carrying: one thing at a time, held out in front.
+  function holdPos(c, p) {
+    const P = c.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), reach = M.tuneFor(c).radius + 0.12 + (p.hz || p.r);
+    p.pos.set(P.pos.x + fx * reach, P.visY + 1.05 * c.K - (p.hy || p.r), P.pos.z + fz * reach);
+  }
+  function pickUp(c, p) {
+    const P = c.state;
+    if (P.carry) drop(c, false);
+    P.carry = p; p.carried = c; p.vel.set(0, 0, 0);
+    if (p.solid) L.solids.splice(L.solids.indexOf(p.solid), 1);
+    sfx('grab', 1, P.pos);
+  }
+  function drop(c, throwIt) {
+    const P = c.state, p = P.carry;
+    if (!p) return;
+    P.carry = null; p.carried = false;
+    holdPos(c, p);
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    if (throwIt) {
+      if (p.kind === 'bowlingball') { p.pos.y = P.pos.y + 0.05; p.vel.set(fx * 9, 0, fz * 9); }   // bowl it along the ground
+      else p.vel.set(fx * 8 + P.vel.x * 0.5, 4.5, fz * 8 + P.vel.z * 0.5);
+      sfx('throw', 1, P.pos);
+      if (P.grounded && !P.swim) P.act = { type: 'emote', name: 'throw', t: 0 };
+    } else p.vel.set(P.vel.x, 0, P.vel.z);
+    if (p.solid) L.solids.push(p.solid);
+    syncProp(p);
+  }
+
+  const TOPPLE = [];
+  function addToppler(set, x, z, h, w, d, yaw, color) {
+    const pivot = new T.Group();
+    pivot.position.set(x, 0, z);
+    const geo = set !== 'dominoes' ? new T.CylinderGeometry(w * 0.3, w * 0.5, h, 12) : new T.BoxGeometry(d, h, w);
+    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: 0.5 }));
+    m.position.y = h / 2; m.rotation.y = yaw; m.castShadow = true;
+    pivot.add(m); scene.add(pivot);
+    const tp = { set, pivot, base: new T.Vector3(x, 0, z), h, w, state: 'up', ang: 0, angV: 0, dx: 0, dz: 0 };
+    TOPPLE.push(tp);
+    return tp;
+  }
+  let clackT = 0;
+  function toppleStart(tp, dx, dz, speed) {
+    if (tp.state !== 'up') return;
+    const l = Math.hypot(dx, dz) || 1;
+    tp.dx = dx / l; tp.dz = dz / l; tp.state = 'falling'; tp.angV = clamp(speed * 0.8, 1, 6);
+    if (clackT <= 0) { sfx('clack', clamp(speed / 5, 0.3, 1)); clackT = 0.05; }
+  }
+  const tAxis = new T.Vector3();
+  const TSET = { pins: { t: 0, said: false }, dominoes: { t: 0, said: false } };
+  // Everything moving that can knock a pin or a domino: characters, props, and what other kits register.
+  const HITTERS = [];
+  function hitters() {
+    const H = [];
+    const add = (pos, vel, r, h) => H.push({ pos, vel, r, h });
+    for (const c of gb.character.ALL) if (!c.off && c.state && !c.riding && !c.posedBy) add(c.state.pos, c.state.vel, M.tuneFor(c).radius, 1.6 * c.K);
+    for (const p of PROPS) if (!p.carried) add(p.pos, p.vel, p.r || Math.max(p.hx, p.hz), (p.hy || p.r) * 2);
+    for (const f of HITTERS) for (const h of f() || []) H.push(h);
+    return H;
+  }
+  function updateTopplers(dt) {
+    clackT -= dt;
+    const H = hitters();
+    for (const tp of TOPPLE) {
+      if (tp.state === 'up') {
+        for (const h of H) {
+          const sp = Math.hypot(h.vel.x, h.vel.z);
+          if (sp < 0.7 || h.pos.y > tp.h || h.pos.y + h.h < 0) continue;
+          if (Math.hypot(tp.base.x - h.pos.x, tp.base.z - h.pos.z) > h.r + tp.w * 0.5 + 0.05) continue;
+          let dx = h.vel.x, dz = h.vel.z;
+          if (tp.nb) {   // a domino falls toward whichever neighbour the hit points at, so the run follows its curve
+            let best = 0.3;
+            for (const o of tp.nb) {
+              const vx = o.base.x - tp.base.x, vz = o.base.z - tp.base.z, l = Math.hypot(vx, vz), dot = (vx * h.vel.x + vz * h.vel.z) / (l * sp);
+              if (dot > best) { best = dot; dx = vx; dz = vz; }
+            }
+          }
+          toppleStart(tp, dx, dz, sp);
+          break;
+        }
+      } else if (tp.state === 'falling') {
+        tp.angV += 1.5 * 18 / tp.h * Math.sin(tp.ang + 0.05) * dt;   // a falling rod speeds up as it tips
+        tp.ang = Math.min(Math.PI / 2, tp.ang + tp.angV * dt);
+        tAxis.set(tp.dz, 0, -tp.dx);
+        tp.pivot.quaternion.setFromAxisAngle(tAxis, tp.ang);
+        // Anything standing inside the arc its top has swept through gets knocked on.
+        const reach = tp.h * Math.sin(tp.ang);
+        for (const o of TOPPLE) {
+          if (o === tp || o.state !== 'up') continue;
+          const vx = o.base.x - tp.base.x, vz = o.base.z - tp.base.z;
+          const along = vx * tp.dx + vz * tp.dz, lateral = Math.abs(vx * tp.dz - vz * tp.dx);
+          if (along <= 0 || along > reach || tp.h * Math.cos(Math.asin(clamp(along / tp.h, 0, 1))) > o.h) continue;
+          if (lateral > (o.set === 'dominoes' ? 0.3 : 0.16)) continue;
+          if (o.set === 'dominoes') toppleStart(o, o.base.x - tp.base.x, o.base.z - tp.base.z, tp.angV * 0.7 + 1);
+          else toppleStart(o, tp.dx + (Math.random() - 0.5) * 0.6, tp.dz + (Math.random() - 0.5) * 0.6, tp.angV * 0.6 + 1);
+        }
+        if (tp.ang >= Math.PI / 2) tp.state = 'down';
+      }
+    }
+    // Count the pins after a bowl, then set everything back up.
+    for (const set of ['pins', 'dominoes']) {
+      const group = TOPPLE.filter((q) => q.set === set), st = TSET[set];
+      const down = group.filter((q) => q.state !== 'up').length;
+      if (!down) { st.t = 0; st.said = false; continue; }
+      st.t += dt;
+      if (set === 'pins' && st.t > 5 && !st.said) { st.said = true; gb.ui.toast(down === group.length ? 'Strike!' : down + (down === 1 ? ' pin' : ' pins')); if (down === group.length) sfx('all'); }
+      const allDown = down === group.length && group.every((q) => q.state === 'down');
+      if ((set === 'pins' && st.t > 8) || (set === 'dominoes' && ((allDown && st.t > 4) || st.t > 30))) {
+        for (const q of group) { q.state = 'up'; q.ang = q.angV = 0; q.pivot.quaternion.identity(); }
+        if (set === 'pins') for (const b of PROPS) if (b.kind === 'bowlingball' && !b.carried) resetProp(b);
+        st.t = 0; st.said = false;
+      }
+    }
+  }
+
+  // ---- joining the body: carrying, kicking, things flying at people, things worth a look
+  M.hook('handsBusy', (c) => { if (c.state.carry) drop(c, false); });
+  M.hook('kick', (c, cx, cz, fx, fz) => {
+    let hit = false;
+    const P = c.state;
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      const size = p.r || Math.max(p.hx, p.hz), top = p.pos.y + (p.hy || p.r) * 2;
+      if (Math.hypot(p.pos.x - cx, p.pos.z - cz) > size + 0.5 || p.pos.y > P.pos.y + 1 || top < P.pos.y) continue;
+      if (p.solid) { const v = 5.5 / p.k.mass; p.vel.x += fx * v; p.vel.z += fz * v; }
+      else if (p.kind === 'beachball') p.vel.set(fx * 13, 5, fz * 13);
+      else { p.vel.x += fx * 6; p.vel.z += fz * 6; }
+      hit = true;
+    }
+    for (const tp of TOPPLE) if (tp.state === 'up' && Math.hypot(tp.base.x - cx, tp.base.z - cz) < 0.7) { toppleStart(tp, fx, fz, 4); hit = true; }
+    return hit;
+  });
+  M.hook('hazard', (c) => {   // a crate or ball coming at her fast enough knocks her over
+    const P = c.state;
+    for (const pr of PROPS) {
+      if (pr.carried) continue;
+      const rvx = pr.vel.x - P.vel.x, rvz = pr.vel.z - P.vel.z, rel = Math.hypot(rvx, rvz), size = pr.r || Math.max(pr.hx, pr.hz);
+      if (rel < 6 || Math.hypot(pr.pos.x - P.pos.x, pr.pos.z - P.pos.z) > size + M.tuneFor(c).radius + 0.1) continue;
+      if (pr.pos.y > P.pos.y + 1.7 || pr.pos.y + (pr.hy || pr.r) * 2 < P.pos.y) continue;
+      if ((P.pos.x - pr.pos.x) * rvx + (P.pos.z - pr.pos.z) * rvz <= 0) continue;
+      return { vx: rvx, vz: rvz, heavy: rel > 9 };
+    }
+    return null;
+  });
+  M.hook('threat', (c, px, py, pz, closing) => {
+    for (const p of PROPS) {
+      if (p.carried || Math.hypot(p.vel.x, p.vel.z) < 6 || Math.abs(p.pos.y - py) > 2) continue;
+      const t = closing(p.pos.x, p.pos.z, p.vel.x, p.vel.z, 0.45); if (t) return t;
+    }
+    return null;
+  });
+  M.lookAt((c, consider) => { for (const pr of PROPS) if (!pr.carried && Math.hypot(pr.vel.x, pr.vel.z) > 1) consider(pr.pos.x, pr.pos.y + 0.3, pr.pos.z, 10); });
+  // Hands off it when she needs them (swimming, climbing, a zipline ...).
+  gb.phase('move', () => {
+    for (const c of gb.character.ALL) {
+      const P = c.state;
+      if (P && P.carry && (P.swim || P.climb || P.zip || P.mantle || P.hang || P.pole || P.bar || c.attached || c.rd.on)) drop(c, false);
+    }
+  });
+  gb.phase('physics', (dt) => { updateProps(dt); updateTopplers(dt); });
+  gb.phase('pose', () => { for (const c of gb.character.ALL) if (c.state && c.state.carry) { holdPos(c, c.state.carry); syncProp(c.state.carry); } });
+
+  // ---- interact: pick up, put down; throw
+  const nearestFor = (c, maxD) => {
+    const P = c.state; let best = null, bd = maxD;
+    for (const p of PROPS) {
+      if (!p.k.carry || p.carried) continue;
+      const d = Math.hypot(p.pos.x - P.pos.x, p.pos.z - P.pos.z) - (p.r || p.hx);
+      if (d < bd && Math.abs(p.pos.y - P.pos.y) < 1.4) { bd = d; best = p; }
+    }
+    return best;
+  };
+  const NAME = { crate: 'crate', bigcrate: 'big crate', beachball: 'beach ball', bowlingball: 'bowling ball' };
+  gb.interact.add({ name: 'put down', priority: 5, facing: false, radius: 99, pos: (c) => c.state.carry ? c.state.pos : null,
+    prompt: (c) => 'Put down the ' + NAME[c.state.carry.kind], use: (c) => drop(c, false) });
+  gb.interact.add({ name: 'pick up', radius: 99, facing: false, pos: (c) => { const p = !c.state.carry && c.state.grounded && nearestFor(c, 1.4); return p ? p.pos : null; },
+    prompt: (c) => 'Pick up the ' + NAME[nearestFor(c, 1.4).kind], use: (c) => { const p = nearestFor(c, 1.4); if (p) pickUp(c, p); } });
+  gb.input.action('throw', { keys: ['KeyT'], pad: 6, hint: 'throw', when: (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && c.state.carry); }, touch: { label: 'THROW', slot: 'extra2' } });
+  gb.phase('think', () => {
+    for (const c of gb.character.ALL) if (c.state && c.state.carry && c.intent.pressed('throw')) drop(c, true);
+    const h = gb.character.ALL.find((q) => q.player === 0);
+    gb.input.showTouch('throw', !!(h && h.state.carry));
+  });
+
+  // ---- gripping a big crate: both hands on it, push it away or pull it back (interact to let go)
+  const faceOf = (c, p) => {   // the crate's face she is at: its outward normal
+    const P = c.state, s = p.solid, ox = P.pos.x - clamp(P.pos.x, s.x0, s.x1), oz = P.pos.z - clamp(P.pos.z, s.z0, s.z1);
+    return Math.abs(ox) >= Math.abs(oz) ? { nx: Math.sign(ox) || 1, nz: 0 } : { nx: 0, nz: Math.sign(oz) || 1 };
+  };
+  const nearBig = (c) => {
+    const P = c.state, R = M.tuneFor(c).radius;
+    for (const p of PROPS) {
+      if (p.k.carry || !p.solid || p.carried || p.gripped) continue;
+      const s = p.solid, d = Math.hypot(P.pos.x - clamp(P.pos.x, s.x0, s.x1), P.pos.z - clamp(P.pos.z, s.z0, s.z1));
+      if (d < R + 0.45 && Math.abs(s.y0 - P.pos.y) < 0.4) return p;
+    }
+    return null;
+  };
+  const GRIP = {
+    name: 'grip',
+    update(c, dt) {
+      const P = c.state, g = c.grip, p = g.p, I = c.intent, w = gb.character.wish(c), R = M.tuneFor(c).radius;
+      g.t += dt;
+      // Only along the face's normal: forward pushes, back pulls. Heavier crates go slower.
+      const along = -(w.wx * g.nx + w.wz * g.nz), speed = 1.7 / Math.pow(p.k.mass, 0.25);
+      g.v = damp(g.v, Math.abs(along) > 0.25 ? Math.sign(along) * speed * Math.min(1, Math.abs(along) * 1.5) : 0, 8, dt);
+      p.vel.x = -g.nx * g.v; p.vel.z = -g.nz * g.v;
+      const s = p.solid;
+      const fx = g.nx > 0 ? s.x1 : g.nx < 0 ? s.x0 : clamp(P.pos.x, s.x0 + 0.3, s.x1 - 0.3), fz = g.nz > 0 ? s.z1 : g.nz < 0 ? s.z0 : clamp(P.pos.z, s.z0 + 0.3, s.z1 - 0.3);
+      P.pos.x = fx + g.nx * (R + 0.08); P.pos.z = fz + g.nz * (R + 0.08);
+      const ox = P.pos.x, oz = P.pos.z;
+      M.collideWalls(P, R, M.bodyH(c), M.tuneFor(c).step);
+      if (Math.hypot(P.pos.x - ox, P.pos.z - oz) > 0.02 && g.v < 0) { p.vel.set(0, 0, 0); g.v = 0; }   // backed into something: can't pull further
+      P.vel.set(-g.nx * g.v, 0, -g.nz * g.v); P.yaw = Math.atan2(-g.nx, -g.nz); P.grounded = true; P.visY = damp(P.visY, P.pos.y, 18, dt);
+      g.phase += Math.abs(g.v) * dt * 5;
+      if (Math.abs(g.v) > 0.3 && Math.floor(g.phase / Math.PI) !== g.step) { g.step = Math.floor(g.phase / Math.PI); gb.sound.footstep(P.pos, c.weight, 0.3); if (g.step % 2) gb.sound.scrapeSound(p.pos, 0.35); }
+      if ((g.t > 0.3 && (I.jump || I.pressed('interact'))) || !p.grounded || Math.abs(s.y0 - P.pos.y) > 0.4) { letGoGrip(c); return false; }
+      return true;
+    },
+    pose(c, dt, t) {
+      const g = c.grip, P = c.state, Nd = c.nodes, rig = c.rig;
+      for (const j of c.jointList) j.rotation.set(0, 0, 0);
+      rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.set(0, P.yaw, 0);
+      const push = clamp(g.v / 1.2, -1, 1), lean = push > 0 ? 0.35 * push : 0.25 * push, sw = Math.sin(g.phase), k = Math.min(1, Math.abs(g.v) / 0.8);
+      Nd.pelvis.position.y = 0.97 - 0.05 * Math.abs(push);
+      Nd.pelvis.rotation.x = 0.25 + lean;
+      for (let i = 1; i <= 4; i++) Nd['spine' + i].rotation.x = 0.04 + lean * 0.15;
+      Nd.neck.rotation.x = -0.25 - lean * 0.3; Nd.head.rotation.x = -0.1;
+      for (const [S, s] of SIDES) {
+        const ph = s > 0 ? sw : -sw;
+        Nd['hip' + S].rotation.x = -0.35 - lean * 0.6 + 0.45 * ph * k;
+        Nd['knee' + S].rotation.x = 0.45 + 0.35 * Math.max(0, -ph) * k;
+        Nd['ankle' + S].rotation.x = -0.1;
+      }
+      rig.updateMatrixWorld(true);
+      const s0 = g.p.solid, y = Math.min(s0.y1 - 0.15, P.visY + 1.15 * c.K), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+      const fx = P.pos.x - g.nx * (M.tuneFor(c).radius + 0.06), fz = P.pos.z - g.nz * (M.tuneFor(c).radius + 0.06);
+      for (const [S, s] of SIDES) {
+        M.reachHand(c, S, new T.Vector3(fx + rx * s * 0.22, y, fz + rz * s * 0.22), 1);
+        M.curlFingers(c, S, s, 0.15);
+      }
+      return true;
+    }
+  };
+  function letGoGrip(c) { const g = c.grip; if (!g) return; g.p.gripped = null; g.p.vel.set(0, 0, 0); M.release(c); c.grip = null; }
+  gb.interact.add({ name: 'grip', radius: 99, facing: false, pos: (c) => !c.attached && !c.state.carry && c.state.grounded && nearBig(c) ? c.state.pos : null,
+    prompt: 'Grip the big crate (push / pull)', use: (c) => {
+      const p = nearBig(c); if (!p) return;
+      const f = faceOf(c, p);
+      c.grip = { p, nx: f.nx, nz: f.nz, v: 0, t: 0, phase: 0, step: 0 }; p.gripped = c;
+      M.hold(c, GRIP); gb.sound.sfx('grab', 0.6, c.state.pos);
+    } });
+  M.hook('reset', (c) => { if (c.grip) letGoGrip(c); });
+
+  // ---- things
+  const KINDS = Object.keys(PROP_KIND);
+  gb.thing('prop', { label: 'Prop', fields: { kind: KINDS }, place: (s) => addProp(s.kind || 'crate', ...(s.at || [0, 0, 0])),
+    remove: (p) => { PROPS.splice(PROPS.indexOf(p), 1); if (p.solid && L.solids.indexOf(p.solid) >= 0) L.solids.splice(L.solids.indexOf(p.solid), 1); gb.render.dispose(p.mesh); } });
+  gb.thing('pins', { label: 'Bowling pins', place: (s) => {
+    const [x, z] = s.at || [0, 0], made = [];
+    for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) made.push(addToppler('pins', x + row * 0.3, z + (k - row / 2) * 0.3, 0.45, 0.12, 0, 0, 0xf4f1ea));
+    return made;
+  }, remove: (made) => { for (const tp of made) { TOPPLE.splice(TOPPLE.indexOf(tp), 1); gb.render.dispose(tp.pivot); } } });
+  gb.thing('dominoes', { label: 'Domino run', place: (s) => {
+    const [x0, z0] = s.from || [0, 0], n = s.count || 24, curve = s.curve === undefined ? 1.2 : s.curve, made = [];
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * 0.55, z = z0 + curve * Math.sin(i * 0.35), tz = curve * 0.35 * Math.cos(i * 0.35);
+      made.push(addToppler('dominoes', x, z, 1.0, 0.12, 0.5, Math.atan2(0.55, tz * 0.55), i % 2 ? 0x2b3138 : 0xf4f1ea));
+    }
+    made.forEach((q, i) => { q.nb = [made[i - 1], made[i + 1]].filter(Boolean); });
+    return made;
+  }, remove: (made) => { for (const tp of made) { TOPPLE.splice(TOPPLE.indexOf(tp), 1); gb.render.dispose(tp.pivot); } } });
+
+  return { PROPS, PROP_KIND, TOPPLE, addProp, resetProp, syncProp, pickUp, drop, holdPos, toppleStart, stepCrate,
+    pusher: (fn) => PUSHERS.push(fn), hitter: (fn) => HITTERS.push(fn),
+    kit: { addProp: (kind, x, y, z) => addProp(kind, x, y, z), props: () => PROPS.slice(), pickUp: (p, c) => pickUp(c || gb.hero.hero, p), drop: (throwIt, c) => drop(c || gb.hero.hero, throwIt) } };
+});
+
+// ===== kits/physics  (src/kits/physics.js)
+GB.layer = 'kits';
+/* PHYSICS: bodies bump into each other by weight (from greybox v22): characters shove each other aside, someone much
+   heavier knocks you down, and other kits register their bodies (the mount, the dog, creatures) to join in. A seesaw
+   tips by the weight on each end and flings whoever is on the high end; a wrecking ball swings forever.
+
+   Things: { type: 'seesaw', at: [x, y, z], length, width }        y = the pivot's height
+           { type: 'wreckingball', at: [x, y, z], length, swing }  x, y, z = where the chain hangs from; it swings along x */
+GB.module('physics', { needs: ['level', 'motion', 'character', 'sound', 'render', 'camera'], uses: ['props'] }, (gb) => {
+  const LV = gb.level, M = gb.motion, { scene } = gb.render, { sfx } = gb.sound;
+  const BODIES = [];   // providers of other bodies: () => [{ b, R, h, m, cr }]
+  function bodies() {
+    const list = [];
+    for (const c of gb.character.ALL) {
+      const P = c.state;
+      if (c.off || !P || c.riding || c.rd.on || P.zip || P.climb || P.mantle || c.posedBy || c.attached) continue;
+      list.push({ b: P, R: M.tuneFor(c).radius, h: M.bodyH(c), m: c.weight, c });
+    }
+    for (const f of BODIES) for (const q of f() || []) list.push(q);
+    return list;
+  }
+  const PROPS = () => gb.props ? gb.props.PROPS : [];
+  function collideBodies(dt) {
+    for (const c of gb.character.ALL) if (c.state) c.state.bumpT = Math.max(0, (c.state.bumpT || 0) - dt);
+    const L = bodies();
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const A = L[i], B = L[j], a = A.b, b = B.b;
+      if (a.pos.y >= b.pos.y + B.h * 0.8 || b.pos.y >= a.pos.y + A.h * 0.8) continue;   // one is on top of the other
+      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = A.R + B.R;
+      if (d >= min) continue;
+      const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, pen = min - d, wa = B.m / (A.m + B.m), wb = 1 - wa;
+      a.pos.x -= nx * pen * wa; a.pos.z -= nz * pen * wa;
+      b.pos.x += nx * pen * wb; b.pos.z += nz * pen * wb;
+      const vn = (b.vel.x - a.vel.x) * nx + (b.vel.z - a.vel.z) * nz;
+      if (vn >= 0) continue;
+      const imp = -1.25 * vn / (1 / A.m + 1 / B.m);   // slightly bouncy
+      a.vel.x -= nx * imp / A.m; a.vel.z -= nz * imp / A.m;
+      b.vel.x += nx * imp / B.m; b.vel.z += nz * imp / B.m;
+      bumped(A, B, -vn, -nx, -nz); bumped(B, A, -vn, nx, nz);
+      if (-vn > 2.5) sfx('thunk', clamp(-vn / 10, 0.2, 0.9), a.pos);
+    }
+  }
+  function bumped(Q, O, sp, nx, nz) {   // nx, nz: the way Q is shoved
+    const heavier = O.m / Q.m;   // weights in hero units: an adult is 1
+    if (Q.c && Q.b.bumpT <= 0 && heavier >= 2 && sp > 3.5) { Q.b.bumpT = 1.2; M.knock(Q.c, nx, nz, sp > 6.5 && heavier >= 3); }   // something much heavier
+    else if (Q.c && sp > 1.5 && heavier < 2 && heavier > 0.25) M.stumble(Q.c, 'shove', nx, nz, 1.2 * Math.min(1.5, heavier));   // someone barging past
+    else if (Q.cr && sp > 4 && O.m > Q.m * 2) { Q.b.vel.y = Math.max(Q.b.vel.y, 2 + sp * 0.25); Q.b.grounded = false; }   // little ones get bowled into the air
+  }
+
+
+  // ---- the seesaw: a plank on a pivot; its solid is a tilted ramp (topAt)
+  const SEESAWS = [];
+  function seesaw(px, py, pz, half, w) {
+    const S = { px, py, pz, half: half || 3.2, th: 0.22, w: w || 1.6, ang: -0.28, angV: 0, max: 0.28, I: 30, on: new Map(), vy: new Map() };
+    S.base = LV.box(S.px, 0, S.pz, 0.45, S.py - S.th / 2 - 0.01, 1.1, LV.colors.DARK);
+    S.mesh = LV.addMesh(new T.BoxGeometry(S.half * 2, S.th, S.w), LV.colors.WARM);
+    S.mesh.position.set(S.px, S.py, S.pz);
+    S.solid = { x0: 0, x1: 0, z0: S.pz - S.w / 2, z1: S.pz + S.w / 2, y0: 0, y1: 0, ramp: { axis: 'x', sign: 1 }, climb: false, surface: 'wood',
+      topAt: (x) => S.py + S.th / 2 / Math.cos(S.ang) + (clamp(x, S.solid.x0, S.solid.x1) - S.px) * Math.tan(S.ang) };
+    LV.solids.push(S.solid);
+    SEESAWS.push(S); syncSeesaw(S);
+    return S;
+  }
+  function syncSeesaw(S) {
+    const c = Math.cos(S.ang), sn = Math.abs(Math.sin(S.ang));
+    S.solid.x0 = S.px - S.half * c; S.solid.x1 = S.px + S.half * c;
+    S.solid.y0 = S.py - S.th / 2 - S.half * sn; S.solid.y1 = S.py + S.th / 2 / c + S.half * sn;
+    S.mesh.rotation.z = S.ang;
+  }
+  function seesawRiders(S) {
+    const L = bodies().filter((q) => q.b.grounded).map((q) => ({ b: q.b, m: q.m, c: q.c }));
+    for (const p of PROPS()) if (!p.carried && p.grounded) L.push({ b: p, m: p.k.mass });
+    const s = S.solid;
+    return L.filter((q) => q.b.pos.x > s.x0 && q.b.pos.x < s.x1 && q.b.pos.z > s.z0 && q.b.pos.z < s.z1 && Math.abs(q.b.pos.y - LV.topAt(s, q.b.pos.x, q.b.pos.z)) < 0.15);
+  }
+  function updateSeesaw(S, dt) {
+    const riders = seesawRiders(S);
+    let I = S.I, torque = 0;
+    const now = new Map();
+    for (const q of riders) {
+      const r = q.b.pos.x - S.px;
+      I += q.m * r * r; torque += q.m * r;
+      now.set(q.b, true);
+      const vy = S.vy.get(q.b) || 0;   // just landed: its fall kicks the plank
+      if (!S.on.has(q.b) && vy < -1.5) S.kick = (S.kick || 0) + q.m * vy * r * 1.3;
+    }
+    S.angV += -9.8 * torque * Math.cos(S.ang) / I * dt + (S.kick || 0) / I;
+    S.kick = 0;
+    S.angV *= Math.exp(-0.6 * dt);
+    S.ang += S.angV * dt;
+    if (Math.abs(S.ang) >= S.max) {   // hits the stop: whoever is on the rising end keeps going up
+      const sign = Math.sign(S.ang);
+      S.ang = sign * S.max;
+      if (S.angV * sign > 0) {
+        const w = Math.abs(S.angV);
+        if (w > 0.5) {
+          for (const q of riders) {
+            const r = q.b.pos.x - S.px;
+            if (r * sign <= 0.3) continue;
+            q.b.vel.y = w * Math.abs(r) * 1.6 + 1.5; q.b.vel.x += sign * w * 0.6; q.b.grounded = false;
+            if (q.c) { q.b.coyote = 0; q.b.jumpKind = 'high'; }
+          }
+          sfx('thunk', clamp(w / 3, 0.3, 1), S.mesh.position); sfx('boing', 1, S.mesh.position);
+        } else if (w > 0.15) sfx('thunk', 0.4);
+        S.angV *= -0.15;
+      }
+    } else if (Math.abs(S.angV) > 0.4 && Math.random() < dt * 3) sfx('creak', 0.4, S.mesh.position);
+    syncSeesaw(S);
+    for (const q of riders) if (q.b.grounded) q.b.pos.y = LV.topAt(S.solid, q.b.pos.x, q.b.pos.z);   // riders move with the plank
+    S.on = now;
+    S.vy = new Map(bodies().map((q) => [q.b, q.b.vel.y]).concat(PROPS().map((p) => [p, p.vel.y])));
+  }
+
+  // The wrecking ball: a pendulum that never stops. It ragdolls the skeleton and sends everything else flying.
+  const WRECKS = [];
+  function wreckingBall(ax, ay, az, len, swing) {
+    const W = { ax, ay, az, L: len || 8.4, r: 0.8, th: swing || 0.95, amp: swing || 0.95, w: 0, pos: new T.Vector3(), vel: new T.Vector3(), cool: new Map() };
+    W.pieces = [];
+    for (const x of [-8.3, 8.3]) W.pieces.push(LV.box(W.ax + x, 0, W.az, 0.5, W.ay, 0.5, LV.colors.DARK));   // posts
+    W.pieces.push(LV.box(W.ax, W.ay, W.az, 17.1, 0.45, 0.5, LV.colors.DARK));   // the beam
+    W.ball = new T.Mesh(new T.SphereGeometry(W.r, 28, 18), new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.3, metalness: 0.6 }));
+    W.ball.castShadow = true; scene.add(W.ball);
+    W.chain = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1, 6), new T.MeshStandardMaterial({ color: 0x55606b, roughness: 0.4, metalness: 0.5 }));
+    W.chain.castShadow = true; scene.add(W.chain);
+    WRECKS.push(W);
+    return W;
+  }
+  function updateWreck(W, dt) {
+    const g = 9.8;
+    for (let i = 0; i < 4; i++) { W.w += -(g / W.L) * Math.sin(W.th) * dt / 4; W.th += W.w * dt / 4; }
+    // Keep it swinging at the same height forever (a little motor at the top).
+    const E = 0.5 * W.L * W.L * W.w * W.w + g * W.L * (1 - Math.cos(W.th)), E0 = g * W.L * (1 - Math.cos(W.amp));
+    if (Math.abs(W.w) > 0.2) W.w *= 1 + clamp((E0 - E) / E0, -0.05, 0.05) * 0.5;
+    W.pos.set(W.ax + Math.sin(W.th) * W.L, W.ay - Math.cos(W.th) * W.L, W.az);
+    W.vel.set(Math.cos(W.th) * W.L * W.w, Math.sin(W.th) * W.L * W.w, 0);
+    W.ball.position.copy(W.pos);
+    W.chain.position.set((W.ax + W.pos.x) / 2, (W.ay + W.pos.y) / 2, W.az);
+    W.chain.scale.y = W.L - W.r * 0.8; W.chain.rotation.z = W.th;
+    if (Math.abs(W.th) < 0.05 && Math.random() < 0.5) sfx('whoosh', 0.3, W.pos);
+    for (const [k, t] of W.cool) { if (t - dt <= 0) W.cool.delete(k); else W.cool.set(k, t - dt); }
+    const L = bodies();
+    for (const p of PROPS()) if (!p.carried) L.push({ b: p, R: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2, m: p.k.mass, prop: true });
+    for (const q of L) {
+      const b = q.b, cy = clamp(W.pos.y, b.pos.y + q.R * 0.5, b.pos.y + q.h - q.R * 0.5);
+      const dx = b.pos.x - W.pos.x, dy = cy - W.pos.y, dz = b.pos.z - W.pos.z, d = Math.hypot(dx, dy, dz);
+      if (d >= W.r + q.R) continue;
+      const hd = Math.hypot(dx, dz) || 1, nx = dx / hd, nz = dz / hd;
+      b.pos.x = W.pos.x + nx * Math.max(hd, W.r + q.R + 0.02); b.pos.z = W.pos.z + nz * Math.max(hd, W.r + q.R + 0.02);
+      if (W.cool.has(b)) continue;
+      W.cool.set(b, 0.8);
+      const k = 1 / Math.sqrt(Math.max(0.5, q.m / 2)), sp = Math.abs(W.vel.x);
+      const vx = (W.vel.x * 1.3 + nx * 3) * k, vy = (3 + sp * 0.6) * k, vz = (nz * 4 + Math.sign(dz || 1) * sp * 0.25) * k;
+      sfx('clang', clamp(sp / 8, 0.3, 1), W.pos);
+      if (q.c) { M.hitRagdoll(q.c, vx, vy, vz, 5); gb.character.say(q.c, 'Whoa!'); if (q.c.player === 0) gb.camera.shake(0.5); continue; }
+      b.vel.set(vx, vy, vz);
+      if ('grounded' in b) b.grounded = false;
+      if (q.cr && q.cr.state === 'fly') q.cr.state = 'land';
+    }
+  }
+
+  // A wrecking ball is something to flinch from.
+  M.hook('threat', (c, px, py, pz, closing) => {
+    for (const W of WRECKS) if (Math.abs(W.pos.y - (py + 1)) < 2.5) { const t = closing(W.pos.x, W.pos.z, W.vel.x, W.vel.z, 0.6); if (t && Math.hypot(W.pos.x - px, W.pos.z - pz) < 5) return t; }
+    return null;
+  });
+  gb.phase('react', (dt) => { collideBodies(dt); for (const S of SEESAWS) updateSeesaw(S, dt); for (const W of WRECKS) updateWreck(W, dt); });
+  if (gb.props) gb.props.hitter(() => WRECKS.map((W) => ({ pos: W.pos, vel: W.vel, r: W.r, h: W.r * 2 })));
+  gb.thing('seesaw', { label: 'Seesaw', place: (s) => { const [x, y, z] = s.at || [0, 1, 0]; return seesaw(x, y || 1, z, (s.length || 6.4) / 2, s.width); },
+    remove: (S) => { SEESAWS.splice(SEESAWS.indexOf(S), 1); LV.removePiece(S.base); LV.removePiece({ solid: S.solid, mesh: S.mesh }); } });
+  gb.thing('wreckingball', { label: 'Wrecking ball', place: (s) => { const [x, y, z] = s.at || [0, 9.6, 0]; return wreckingBall(x, y, z, s.length, s.swing); },
+    remove: (W) => { WRECKS.splice(WRECKS.indexOf(W), 1); for (const p of W.pieces) LV.removePiece(p); gb.render.dispose(W.ball); gb.render.dispose(W.chain); } });
+  return { bodies, BODIES, body: (fn) => BODIES.push(fn), SEESAWS, WRECKS, seesaw, wreckingBall,
+    kit: { seesaw: (x, y, z, length, width) => seesaw(x, y, z, (length || 6.4) / 2, width), wreckingBall: (x, y, z, length, swing) => wreckingBall(x, y, z, length, swing) } };
+});
+
+// ===== kits/ropes  (src/kits/ropes.js)
+GB.layer = 'kits';
+/* ROPES: hanging ropes with real physics (a chain of points that sways and settles). Jump at one to catch it, and the
+   rope becomes a pendulum with her as the weight: push the stick to pump the swing in any direction, hold sprint and
+   push up or down to climb, hold crouch to slide down, jump to let go and fly off with the swing's speed. The part of
+   the rope below her hands hangs free and trails behind. Any character can swing.
+
+   Things: { type: 'rope', at: [x, y, z], length }   at = where it hangs from */
+GB.module('ropes', { needs: ['level', 'motion', 'character', 'sound', 'render', 'rig', 'camera'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { scene } = gb.render, { SIDES } = gb.rig;
+  const ROPES = [];
+  const N = 18, G = 18;
+  const ropeMat = new T.MeshStandardMaterial({ color: 0xa8875a, roughness: 0.9 });
+  const segGeo = new T.CylinderGeometry(0.028, 0.028, 1, 6);
+  segGeo.userData.shared = true;
+  const up = new T.Vector3(0, 1, 0), tmp = new T.Vector3(), tmp2 = new T.Vector3();
+
+  function rope(x, y, z, length) {
+    const len = length || 6, seg = len / (N - 1);
+    const R = { A: new T.Vector3(x, y, z), len, seg, pts: [], old: [], meshes: [], holder: null, grabIdx: 0 };
+    for (let i = 0; i < N; i++) { R.pts.push(new T.Vector3(x, y - i * seg, z)); R.old.push(R.pts[i].clone()); }
+    for (let i = 0; i < N - 1; i++) { const m = new T.Mesh(segGeo, ropeMat); m.castShadow = true; scene.add(m); R.meshes.push(m); }
+    R.hook = new T.Mesh(new T.BoxGeometry(0.5, 0.12, 0.12), L.mat(L.colors.DARK)); R.hook.position.set(x, y + 0.06, z); scene.add(R.hook);
+    ROPES.push(R);
+    return R;
+  }
+  // The rope settles under gravity; where she holds it, it is pinned taut from the top to her hands.
+  function stepRope(R, dt) {
+    const pts = R.pts, old = R.old, h = R.holder;
+    for (let i = 1; i < N; i++) {
+      const p = pts[i], o = old[i];
+      const vx = (p.x - o.x) * 0.985, vy = (p.y - o.y) * 0.985, vz = (p.z - o.z) * 0.985;
+      o.copy(p);
+      p.x += vx; p.y += vy - G * dt * dt; p.z += vz;
+    }
+    pts[0].copy(R.A);
+    if (h) {   // taut from the top to her hands
+      const H = h.hand, k = R.grabIdx;
+      for (let i = 1; i <= k; i++) { pts[i].lerpVectors(R.A, H, i / k); old[i].copy(pts[i]); }
+    }
+    for (let it = 0; it < 8; it++) {
+      for (let i = 0; i < N - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        tmp.subVectors(b, a);
+        const d = tmp.length() || 1e-6, diff = (d - R.seg) / d;
+        const pinA = i === 0 || (h && i <= R.grabIdx), pinB = h && i + 1 <= R.grabIdx;
+        if (pinA && pinB) continue;
+        if (pinA) b.addScaledVector(tmp, -diff); else if (pinB) a.addScaledVector(tmp, diff);
+        else { a.addScaledVector(tmp, diff * 0.5); b.addScaledVector(tmp, -diff * 0.5); }
+      }
+      for (let i = 1; i < N; i++) if (pts[i].y < 0.03 && !L.inWater(pts[i].x, pts[i].z)) pts[i].y = 0.03;   // lies on the floor
+    }
+    for (let i = 0; i < N - 1; i++) {   // the drawn segments follow the points
+      const m = R.meshes[i], a = pts[i], b = pts[i + 1];
+      tmp.subVectors(b, a); const d = tmp.length();
+      m.position.addVectors(a, b).multiplyScalar(0.5); m.scale.set(1, Math.max(d, 1e-3), 1);
+      if (d > 1e-5) m.quaternion.setFromUnitVectors(up, tmp.divideScalar(d));
+    }
+  }
+  // The nearest point on a rope to p: { R, i (segment), d, at }.
+  function nearest(p) {
+    let best = null;
+    for (const R of ROPES) {
+      if (R.holder) continue;
+      for (let i = 0; i < N - 1; i++) {
+        const a = R.pts[i], b = R.pts[i + 1];
+        tmp.subVectors(b, a); const l2 = tmp.lengthSq() || 1e-6;
+        const k = clamp(tmp2.subVectors(p, a).dot(tmp) / l2, 0, 1);
+        const q = a.clone().addScaledVector(tmp, k), d = q.distanceTo(p);
+        if (!best || d < best.d) best = { R, i: i + k, d, at: q };
+      }
+    }
+    return best;
+  }
+
+  // Swinging: an attachment. The hands are a pendulum weight on a rope of length r from the top.
+  const SWING = {
+    name: 'rope',
+    try(c) {
+      const P = c.state;
+      if (P.grounded || P.swim || c.rd.on || (c.ropeCool || 0) > 0 || !ROPES.length) return false;
+      const hand = new T.Vector3(P.pos.x, P.pos.y + 1.96 * c.K, P.pos.z), n = nearest(hand);
+      if (!n || n.d > 0.55 || n.i < 1.5) return false;
+      const R = n.R, k = Math.max(2, Math.round(n.i));
+      R.grabIdx = k;
+      c.rope = { R, r: k * R.seg, hand: n.at.clone(), vel: P.vel.clone(), t: 0, climb: 0 };
+      R.holder = c.rope; R.holderChar = c;
+      P.act = null; P.vel.set(0, 0, 0);
+      gb.sound.sfx('grab', 1, P.pos);
+      return true;
+    },
+    update(c, dt) {
+      const P = c.state, o = c.rope, R = o.R, I = c.intent;
+      o.t += dt;
+      const w = gb.character.wish(c);
+      // Climb (sprint + stick up / down) or slide down (crouch).
+      let climb = 0;
+      if (I.down) climb = -2.6; else if (I.sprint) climb = w.mag > 0.2 ? clamp(I.world ? 0 : I.my, -1, 1) * 1.3 : 0;
+      o.climb = climb;
+      o.r = clamp(o.r - climb * dt, R.seg * 2, R.len - 0.3);
+      R.grabIdx = Math.max(2, Math.min(N - 2, Math.round(o.r / R.seg)));
+      // Pendulum: gravity, a little drag, and pumping: the stick adds speed in the direction the swing is already
+      // going (as on a real rope), or starts a swing from still.
+      const hs = Math.hypot(o.vel.x, o.vel.z), along = hs > 0.6 ? (w.wx * o.vel.x + w.wz * o.vel.z) / hs : w.mag;
+      const pump = I.sprint || along <= 0 ? 0 : 7 * along;
+      o.vel.y -= G * dt;
+      if (pump) { const k = hs > 0.6 ? pump / hs : pump / Math.max(w.mag, 1e-3); o.vel.x += (hs > 0.6 ? o.vel.x : w.wx) * k * dt; o.vel.z += (hs > 0.6 ? o.vel.z : w.wz) * k * dt; }
+      o.vel.multiplyScalar(Math.exp(-0.12 * dt));
+      o.hand.addScaledVector(o.vel, dt);
+      tmp.subVectors(o.hand, R.A); const d = tmp.length() || 1e-6;
+      tmp.divideScalar(d);
+      o.hand.copy(R.A).addScaledVector(tmp, o.r);           // stay on the sphere of the rope's length
+      o.vel.addScaledVector(tmp, -o.vel.dot(tmp));          // no speed along the rope
+      // Her body hangs below her hands, along the rope.
+      const dir = tmp.clone().negate();                      // from the hands up to the top, reversed: down the rope
+      const feet = o.hand.clone().addScaledVector(dir, 1.96 * c.K);
+      P.pos.copy(feet); P.visY = feet.y; P.vel.copy(o.vel); P.grounded = false; P.airJumps = 1;
+      if (w.mag > 0.3 && !I.sprint) {   // she turns to face where she pumps
+        const d = Math.atan2(Math.sin(Math.atan2(w.wx, w.wz) - P.yaw), Math.cos(Math.atan2(w.wx, w.wz) - P.yaw));
+        P.yaw += d * (1 - Math.exp(-3 * dt));
+      }
+      // Let go: jump (with the swing's speed), or her feet touch the ground.
+      const g = M.groundBelow(P, 0.2, 0.3);
+      if ((I.jump && o.t > 0.15) || feet.y <= g + 0.02) {
+        letGo(c, I.jump);
+        if (feet.y <= g + 0.02) { P.pos.y = g; P.grounded = true; }
+        return false;
+      }
+      if (Math.floor(o.t * 2) !== Math.floor((o.t - dt) * 2) && o.vel.length() > 5) gb.sound.sfx('whoosh', 0.3, P.pos);
+      return true;
+    },
+    pose(c, dt, t) {
+      const o = c.rope, P = c.state, Nd = c.nodes, rig = c.rig;
+      for (const j of c.jointList) j.rotation.set(0, 0, 0);
+      tmp.subVectors(o.R.A, o.hand).normalize();            // up the rope
+      const tilt = new T.Quaternion().setFromUnitVectors(up, tmp), face = new T.Quaternion().setFromAxisAngle(up, P.yaw);
+      rig.position.set(P.pos.x, P.visY, P.pos.z);
+      rig.quaternion.copy(tilt).multiply(face);
+      Nd.pelvis.position.set(0, 1.0, 0);
+      const kick = clamp(o.vel.dot(tmp2.set(Math.sin(P.yaw), 0, Math.cos(P.yaw))) / 6, -1, 1);   // legs swing with the arc
+      const shin = o.climb ? 0.5 + 0.4 * Math.sin(t * 9) : 0.35;
+      for (const [S, s] of SIDES) {
+        Nd['hip' + S].rotation.set(-0.25 - 0.35 * kick + (o.climb ? 0.3 * s * Math.sin(t * 9) : 0), 0, s * 0.03);
+        Nd['knee' + S].rotation.x = shin + 0.3 * Math.max(0, kick);
+        Nd['ankle' + S].rotation.x = 0.2;
+        Nd['shoulder' + S].rotation.set(-2.9, 0, s * 0.12);
+        Nd['elbow' + S].rotation.x = -0.25;
+      }
+      Nd.neck.rotation.x = -0.2; Nd.head.rotation.x = -0.15;
+      rig.updateMatrixWorld(true);
+      const climbOff = o.climb ? 0.08 * Math.sin(t * 9) : 0;
+      M.reachHand(c, 'R', o.hand.clone().addScaledVector(tmp, 0.02 + climbOff), 1);
+      M.reachHand(c, 'L', o.hand.clone().addScaledVector(tmp, 0.16 - climbOff), 1);
+      for (const [S, s] of SIDES) M.curlFingers(c, S, s, 1.3);
+      return true;
+    }
+  };
+  function letGo(c, jumped) {
+    const o = c.rope, P = c.state, R = o.R;
+    R.holder = null; R.holderChar = null;
+    // the rope keeps its swing: its points get her speed
+    for (let i = 1; i < N; i++) R.old[i].copy(R.pts[i]).addScaledVector(o.vel, -1 / 60);
+    M.release(c); c.rope = null; c.ropeCool = 0.4;
+    c.rig.rotation.set(0, P.yaw, 0);
+    P.vel.copy(o.vel);
+    if (jumped) { P.vel.y = Math.max(P.vel.y, 0) + 4.5; P.vel.x *= 1.15; P.vel.z *= 1.15; P.flingT = 1; gb.sound.sfx('jump', 1, P.pos); }
+    P.airJumps = 1;
+  }
+  M.attach(SWING);
+  gb.phase('physics', (dt) => {
+    for (const c of gb.character.ALL) if (c.ropeCool > 0) c.ropeCool -= dt;
+    for (const R of ROPES) stepRope(R, dt);
+  });
+  M.hook('reset', (c) => { if (c.rope) { c.rope.R.holder = null; c.rope = null; c.rig.rotation.set(0, 0, 0); } });
+  gb.thing('rope', { label: 'Rope', place: (s) => { const [x, y, z] = s.at || [0, 6, 0]; return rope(x, y, z, s.length); },
+    remove: (R) => { ROPES.splice(ROPES.indexOf(R), 1); for (const m of R.meshes) m.removeFromParent(); gb.render.dispose(R.hook); if (R.holderChar) letGo(R.holderChar, false); } });
+  return { ROPES, rope, kit: { rope: (x, y, z, length) => rope(x, y, z, length) } };
+});
+
+// ===== kits/seats  (src/kits/seats.js)
+GB.layer = 'kits';
+/* SEATS: sit on things. Benches, chairs and stools to sit on (interact: Sit), and any edge with a drop in front of it:
+   walk to the lip until she wobbles and interact sits her on it with her legs over the side, swinging. Move, jump or
+   interact again to get up. Any character can sit; an AI brain presses 'interact' like a player.
+
+   Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, width } */
+GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 'sound', 'render'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { SIDES } = gb.rig;
+  const SEATS = [];
+  const WOOD = L.colors.WARM, METAL = 0x5d646c;
+  // x, y, z = the middle of the seat's footprint on the ground; the seat faces yaw (0 = +z).
+  function seatPiece(kind, x, y, z, yaw, width) {
+    const h = kind === 'stool' ? 0.62 : 0.46, w = width || (kind === 'bench' ? 1.8 : 0.5), d = kind === 'bench' ? 0.45 : 0.45;
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw || 0;
+    const part = (gw, gh, gd, px, py, pz, col) => { const m = new T.Mesh(new T.BoxGeometry(gw, gh, gd), L.mat(col)); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    part(w, 0.06, d, 0, h - 0.03, 0, WOOD);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(0.05, h - 0.06, 0.05, sx * (w / 2 - 0.05), (h - 0.06) / 2, sz * (d / 2 - 0.05), METAL);
+    if (kind !== 'stool') { part(w, 0.45, 0.05, 0, h + 0.25, -d / 2 + 0.02, WOOD); part(0.05, 0.45, 0.05, -(w / 2 - 0.05), h + 0.2, -d / 2 + 0.02, METAL); part(0.05, 0.45, 0.05, w / 2 - 0.05, h + 0.2, -d / 2 + 0.02, METAL); }
+    gb.render.scene.add(g);
+    // A solid seat to stand on (its footprint, turned to the nearest axis).
+    const along = Math.abs(Math.sin(yaw || 0)) > 0.7, sw = along ? d : w, sd = along ? w : d;
+    const solid = { x0: x - sw / 2, x1: x + sw / 2, z0: z - sd / 2, z1: z + sd / 2, y0: y, y1: y + h, ramp: null, surface: 'wood', seat: true };
+    L.solids.push(solid);
+    const S = { kind, x, y, z, yaw: yaw || 0, h, w, d, g, solid, takers: new Set() };
+    SEATS.push(S);
+    return S;
+  }
+  // Where on the seat a character sits: the free spot nearest to it along the seat.
+  function spotFor(S, c) {
+    const P = c.state, ax = Math.cos(S.yaw), az = -Math.sin(S.yaw);   // along the seat
+    const along = clamp((P.pos.x - S.x) * ax + (P.pos.z - S.z) * az, -S.w / 2 + 0.3, S.w / 2 - 0.3);
+    return { x: S.x + ax * along + Math.sin(S.yaw) * 0.12, z: S.z + az * along + Math.cos(S.yaw) * 0.12, top: S.y + S.h, yaw: S.yaw };
+  }
+  const nearSeat = (c) => {
+    const P = c.state; let best = null, bd = 1.3;
+    for (const S of SEATS) {
+      const sp = spotFor(S, c), d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
+      if (d < bd && Math.abs(P.pos.y - S.y) < 0.6) { bd = d; best = S; }
+    }
+    return best;
+  };
+
+  // Sitting is an attachment: it holds her in place and poses her until she gets up.
+  const SIT = {
+    name: 'sit',
+    update(c, dt) {
+      const P = c.state, o = c.sit;
+      o.t += dt;
+      P.pos.set(o.x, o.ground, o.z); P.visY = o.ground; P.yaw = o.yaw; P.vel.set(0, 0, 0); P.grounded = true; P.airJumps = 1;
+      const I = c.intent, moved = Math.hypot(I.world ? I.wx || 0 : I.mx, I.world ? I.wz || 0 : I.my) > 0.5;
+      if (o.t > 0.5 && (moved || I.jump || I.pressed('interact'))) standUp(c);
+      return true;
+    },
+    pose(c, dt, t) {
+      const o = c.sit, N = c.nodes, P = c.state;
+      for (const j of c.jointList) j.rotation.set(0, 0, 0);
+      const k = clamp(o.t / 0.45, 0, 1), e = k * k * (3 - 2 * k);   // easing down onto it
+      c.rig.position.set(P.pos.x, P.visY, P.pos.z); c.rig.rotation.set(0, P.yaw, 0);
+      const hipDrop = 0.08 * c.scale + 0.03;
+      N.pelvis.position.y = lerp(1.0, (o.top - o.ground + hipDrop) / c.scale, e);
+      N.pelvis.position.z = lerp(0, -0.06, e);
+      const swing = o.ledge ? 0.25 * Math.sin(t * 1.7) : 0;
+      N.pelvis.rotation.x = -0.12 * e;
+      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = (o.ledge ? 0.05 : 0.08) * e;
+      N.neck.rotation.set(0.05, 0.35 * Math.sin(t * 0.37) * e, 0);
+      N.head.rotation.set(o.ledge ? 0.25 : 0.05, 0.25 * Math.sin(t * 0.37 + 0.6) * e, 0);
+      for (const [S, s] of SIDES) {
+        N['hip' + S].rotation.set(-1.5 * e, 0, s * 0.06 * e);
+        const knee = o.ledge ? 1.35 + (s > 0 ? swing : -swing) : 1.55;
+        N['knee' + S].rotation.x = knee * e;
+        N['ankle' + S].rotation.x = (o.ledge ? 0.35 : -0.05) * e;
+        if (o.ledge) { N['shoulder' + S].rotation.set(0.35 * e, 0, s * 0.3 * e); N['elbow' + S].rotation.x = -0.1 * e; N['wrist' + S].rotation.x = -1.2 * e; }
+        else { N['shoulder' + S].rotation.set(-0.45 * e, 0, s * 0.12 * e); N['elbow' + S].rotation.x = -1.0 * e; N['wrist' + S].rotation.x = 0.2 * e; }
+        M.curlFingers(c, S, s, 0.25);
+      }
+      return true;
+    }
+  };
+  function sitOn(c, spot) {
+    const P = c.state;
+    c.sit = Object.assign({ t: 0, ground: P.pos.y }, spot);
+    M.hold(c, SIT);
+    gb.sound.sfx('thunk', 0.25, P.pos);
+  }
+  function standUp(c) {
+    const P = c.state, o = c.sit;
+    M.release(c);
+    if (o.seat) { o.seat.takers.delete(c); P.pos.set(o.x + Math.sin(o.yaw) * 0.45, o.ground, o.z + Math.cos(o.yaw) * 0.45); }
+    else P.pos.set(o.x - Math.sin(o.yaw) * 0.35, o.ground, o.z - Math.cos(o.yaw) * 0.35);   // back from the lip
+    P.visY = P.pos.y; c.sit = null;
+  }
+  gb.interact.add({ name: 'sit', radius: 99, facing: false, priority: 1,
+    pos: (c) => { const S = !c.attached && !c.state.carry && c.state.grounded && nearSeat(c); return S ? c.state.pos : null; },
+    prompt: (c) => { const S = nearSeat(c); return 'Sit on the ' + (S ? S.kind : 'seat'); },
+    use: (c) => { const S = nearSeat(c); if (!S) return; const sp = spotFor(S, c); S.takers.add(c); sitOn(c, Object.assign(sp, { seat: S, ground: S.y })); } });
+  // Any edge with a drop in front: she wobbles at the lip (teeter), so offer to sit there.
+  gb.interact.add({ name: 'sit on the edge', radius: 99, facing: false,
+    pos: (c) => c.state.teeter && !c.attached && !c.state.carry ? c.state.pos : null,
+    prompt: 'Sit on the edge',
+    use: (c) => { const P = c.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); sitOn(c, { x: P.pos.x + fx * 0.12, z: P.pos.z + fz * 0.12, top: P.pos.y, ground: P.pos.y, yaw: P.yaw, ledge: true }); } });
+  gb.thing('seat', { label: 'Seat', fields: { kind: ['bench', 'chair', 'stool'] }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return seatPiece(s.kind || 'bench', x, y, z, s.yaw, s.width); },
+    remove: (S) => { SEATS.splice(SEATS.indexOf(S), 1); L.solids.splice(L.solids.indexOf(S.solid), 1); gb.render.dispose(S.g); for (const c of S.takers) if (c.sit) standUp(c); } });
+  return { SEATS, sitOn, standUp, seat: seatPiece,
+    kit: { seat: (kind, x, y, z, yaw, width) => seatPiece(kind, x, y, z, yaw, width), sit: (c) => { const S = nearSeat(c || gb.character.ALL[0]); if (S) sitOn(c || gb.character.ALL[0], Object.assign(spotFor(S, c || gb.character.ALL[0]), { seat: S, ground: S.y })); } } };
 });
 
   /* ================================================================ BOOT

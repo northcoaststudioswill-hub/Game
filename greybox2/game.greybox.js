@@ -189,6 +189,251 @@ window.GREYBOX_GAME = {
    ],
    "period": 10,
    "wait": 2
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    2.5,
+    0,
+    2
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "beachball",
+   "at": [
+    -2.5,
+    0,
+    3
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    -1,
+    0,
+    -16
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    0,
+    0,
+    -16
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    1,
+    0,
+    -16
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    -0.5,
+    0.9,
+    -16
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    0.5,
+    0.9,
+    -16
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "crate",
+   "at": [
+    0,
+    1.8,
+    -16
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "bigcrate",
+   "at": [
+    -8,
+    0,
+    -14
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "bigcrate",
+   "at": [
+    -11,
+    0,
+    -14
+   ]
+  },
+  {
+   "type": "prop",
+   "kind": "bowlingball",
+   "at": [
+    22,
+    0,
+    -20
+   ]
+  },
+  {
+   "type": "pins",
+   "at": [
+    30,
+    -20
+   ]
+  },
+  {
+   "type": "dominoes",
+   "from": [
+    -30,
+    -26
+   ],
+   "count": 24
+  },
+  {
+   "type": "seesaw",
+   "at": [
+    -24,
+    1,
+    -2
+   ]
+  },
+  {
+   "type": "wreckingball",
+   "at": [
+    0,
+    9.6,
+    -30
+   ]
+  },
+  {
+   "type": "seat",
+   "kind": "bench",
+   "at": [
+    -6,
+    0,
+    2
+   ],
+   "yaw": 1.5708
+  },
+  {
+   "type": "seat",
+   "kind": "chair",
+   "at": [
+    26,
+    0,
+    4
+   ],
+   "yaw": 3.1416
+  },
+  {
+   "type": "box",
+   "at": [
+    -22,
+    8,
+    16
+   ],
+   "size": [
+    10,
+    0.3,
+    0.4
+   ],
+   "color": "#7b8189"
+  },
+  {
+   "type": "box",
+   "at": [
+    -27.2,
+    0,
+    16
+   ],
+   "size": [
+    0.4,
+    8,
+    0.4
+   ],
+   "color": "#7b8189"
+  },
+  {
+   "type": "box",
+   "at": [
+    -16.8,
+    0,
+    16
+   ],
+   "size": [
+    0.4,
+    8,
+    0.4
+   ],
+   "color": "#7b8189"
+  },
+  {
+   "type": "rope",
+   "at": [
+    -25.5,
+    8,
+    16
+   ],
+   "length": 6
+  },
+  {
+   "type": "rope",
+   "at": [
+    -22,
+    8,
+    16
+   ],
+   "length": 6
+  },
+  {
+   "type": "rope",
+   "at": [
+    -18.5,
+    8,
+    16
+   ],
+   "length": 6
+  },
+  {
+   "type": "box",
+   "at": [
+    -30,
+    0,
+    16
+   ],
+   "size": [
+    3,
+    2.5,
+    3
+   ]
+  },
+  {
+   "type": "box",
+   "at": [
+    -14,
+    0,
+    16
+   ],
+   "size": [
+    3,
+    2.5,
+    3
+   ]
   }
  ],
  "missions": [],

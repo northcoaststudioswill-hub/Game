@@ -178,6 +178,15 @@ def check(mods, errors):
                               f'(and list {o!r} in needs or uses)')
 
 
+def undeclared_needs(mods, errors):
+    """gb.<module> used without that module in needs or uses: it may not be started yet, or may be off."""
+    for m in mods.values():
+        body = strip(m['text'])
+        for other in sorted(set(re.findall(r'\bgb\.([A-Za-z_]\w*)', body))):
+            if other in mods and other != m['name'] and other not in m['needs'] and other not in m['uses']:
+                errors.append(f'{m["file"]}: uses gb.{other} without listing {other!r} in needs or uses')
+
+
 def undeclared(mods, errors):
     """Names a module uses that nothing declares: a link to code that is not there (yet)."""
     for m in mods.values():
@@ -224,6 +233,7 @@ def main():
     mods, errors = load()
     check(mods, errors)
     undeclared(mods, errors)
+    undeclared_needs(mods, errors)
     seq = order(mods, errors)
     if errors:
         print('greybox build stopped:')

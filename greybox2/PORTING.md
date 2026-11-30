@@ -29,7 +29,7 @@ anything that still points at code that is not there yet.
 | 11-pose.js | 902 | body/motion/20-pose (animation for every character); the rider's pose goes to content/mount | done |
 | 10-reactions.js | 201 | body/motion/40-reactions (threats register themselves through a hook) | done |
 | 12-ragdoll.js | 177 | body/motion/30-ragdoll (now any character can go limp, player two included) | done |
-| 22-weight.js | 147 | body/weight | to do |
+| 22-weight.js | 147 | kits/physics (bodies bump by weight for every character; seesaw and wrecking ball placeable) | done |
 | 24-combat.js | 127 | kits/combat | to do |
 | 14-partial-shifts.js | 242 | kits/shifts | to do |
 | 13-motion-trail.js | 70 | kits/trail | to do |
@@ -49,14 +49,14 @@ anything that still points at code that is not there yet.
 | 25-crew.js | 215 | kits/crew | to do |
 | 33-import.js | 196 | kits/importer (and booting imports as their own game) | to do |
 | 33-assets.js | 209 | kits/assets (models over skeletons) | to do |
-| 18-props.js | 301 | kits/props (things to push, kick, carry and throw) | to do |
+| 18-props.js | 301 | kits/props (crates, balls, pins and dominoes; any character carries, throws, kicks; trampolines went to kits/blocks) | done |
 | 04-city.js | 320 | content/city | to do |
 | 23-city-life.js | 378 | content/citylife | to do |
 | 25-security.js | 245 | content/security (drones and Techs) | to do |
 | 16-mount.js | 488 | content/mount (the ocelot) | to do |
 | 17-dog.js | 464 | content/dog | to do |
 | 19-creatures.js | 520 | content/creatures | to do |
-| tests (95) | | tests/specs, rewritten against the new kit as each part lands; v22's parkour, climbing and swimming tests run unchanged | 33 so far, + build checks |
+| tests (95) | | tests/specs, rewritten against the new kit as each part lands; v22's parkour, climbing and swimming tests run unchanged | 43 so far, + build checks |
 | new_game.py, import_game.js, templates | | the same tools, writing game files | new_game.py and the template done (`--from` starts from another game's file); import_game.js to do |
 
 ## New in greybox 2 (not in v22)
@@ -66,3 +66,10 @@ anything that still points at code that is not there yet.
 - **The cast**: character designs in the game file, placed as things with a brain (idle, wander, patrol, follow, or
   your own with kit.brain).
 - **Any number of characters** with the hero's full movement and animation, each with its own body.
+- **Interacting** (kits/interact): anything offers an action to whoever is near ("E  Sit on the bench"); every
+  character can use it, players and brains alike.
+- **Ropes** (kits/ropes): verlet ropes that sway and settle; catch one with a jump, pump the swing, climb, slide,
+  let go and fly. The rope below her hands trails free.
+- **Sitting** (kits/seats): benches, chairs and stools, and the edge of any drop (legs over the side, swinging).
+- **Gripping big crates** to push and pull them with both hands (kits/props).
+- **Every character** can carry, throw, kick, be bumped, flung by the seesaw and hit by the wrecking ball.

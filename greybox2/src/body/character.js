@@ -9,7 +9,7 @@
      { mx, my (stick, camera-relative) | wx, wz (a world direction), sprint, up, down, jump, crouch, roll, kick, flop,
        walk, emote (0-8 or false), emoteNext, reset, pressed(action) }
    Traits kits change: c.k (legs, tail, wings, grip: 0..1 partial shifts), c.stride (stilts), c.weight (1 = an adult). */
-GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
+GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (gb) => {
   const ALL = [];
   const blankIntent = () => ({ mx: 0, my: 0, wx: null, wz: null, sprint: false, up: false, down: false, jump: false, crouch: false, roll: false, kick: false,
     flop: false, walk: false, emote: false, emoteNext: false, reset: false, world: false, pressed: () => false, held: () => false });
