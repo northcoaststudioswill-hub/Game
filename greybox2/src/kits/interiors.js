@@ -8,7 +8,7 @@
      { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
 
    kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
-GB.module('interiors', { needs: ['level', 'render', 'character'] }, (gb) => {
+GB.module('interiors', { needs: ['level', 'render', 'character', 'streets'] }, (gb) => {
   const L = gb.level, { scene } = gb.render;
   const { GREY, LIGHT, DARK, WARM } = L.colors;
   const levelMeshes = L.levelMeshes;
@@ -16,26 +16,7 @@ GB.module('interiors', { needs: ['level', 'render', 'character'] }, (gb) => {
   const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
   const climbBox = (x, y, z, w, h, d) => L.box(x, y, z, w, h, d, L.colors.CLIMB, true);
   const CLIMB = L.colors.CLIMB;
-  // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
-  function fireEscape(name, x, z, face, floors) {
-    L.withSurface('metal', () => {
-      const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
-      for (let i = 0; i < floors; i++) {
-        const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
-        if (face === 's' || face === 'n') {   // runs along x
-          const out = face === 's' ? -1 : 1, zl = z + out * (up ? lane * 1.5 : lane * 0.5);
-          ramp(x + lw + run / 2, yb, zl, lane, rise, run, up ? '+x' : '-x', LIGHT);
-          const lx = up ? x + lw + run + lw / 2 : x + lw / 2;
-          box(lx, yb + rise - 0.2, z + out * lane, lw, 0.2, lane * 2, CLIMB, true);
-        } else {   // runs along z
-          const out = face === 'w' ? -1 : 1, xl = x + out * (up ? lane * 1.5 : lane * 0.5);
-          ramp(xl, yb, z + lw + run / 2, lane, rise, run, up ? '+z' : '-z', LIGHT);
-          const lz = up ? z + lw + run + lw / 2 : z + lw / 2;
-          box(x + out * lane, yb + rise - 0.2, lz, lane * 2, 0.2, lw, CLIMB, true);
-        }
-      }
-    });
-  }
+  const fireEscape = (name, x, z, face, floors) => gb.streets.fireEscape(name, x, z, face, floors);
   const INTERIORS = [], DOORS = [];
   let INSIDE = null;   // the interior the hero is in right now, if any
   const FLOOR_H = 3.2, WALL_T = 0.25;

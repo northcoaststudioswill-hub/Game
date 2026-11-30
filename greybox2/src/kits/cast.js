@@ -131,6 +131,9 @@ GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
       design: (id, cfg) => { if (cfg) game.cast[id] = cfg; return game.cast[id]; },
       designs: () => Object.assign({}, game.cast),
       spawnCharacter: (spec) => spawn(spec),
+      // v22's kit.spawnCritter: a creature with its own behaviour (opts: area / circle / perches / any thing field)
+      spawnCritter: (kind, x, y, z, opts) => gb.kit.place(Object.assign({ type: 'character', design: { species: kind }, at: [x, y || 0, z],
+        brain: { spider: 'skittish', eagle: 'soar', snake: 'coil' }[kind] || 'wander' }, opts || {})),
       brain: (name, maker) => { BRAINS[name] = maker; return name; }
     } };
 });

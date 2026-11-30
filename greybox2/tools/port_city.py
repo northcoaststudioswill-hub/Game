@@ -15,6 +15,11 @@ rep = [
 for a, b in rep:
     assert a in s, a[:60]
     s = s.replace(a, b)
+# The piece builders (building, car, tree ...) live in kits/streets.js so any level can use them: the city binds them.
+i0 = s.index('  const CITY = { pieces: [], districts: [] };'); i1 = s.index('  (function buildCity() {')
+s = s[:i0] + """  const CITY = { pieces: gb.streets.PIECES, districts: [] };
+  const { piece, deco, paint, building, roofProp, fireEscape, car, lamp, trafficLight, tree, bench, TL_MAT, CAR_COLS, PAVE, ASPHALT_PAINT, PARK, DIRT, CANOPY } = gb.streets;
+""" + s[i1:]
 head = """  /* ---------------------------------------------------------------- THE CITY: building it (ported from greybox v22's
      04-city.js by a script; the pieces and numbers are v22's). */
 """

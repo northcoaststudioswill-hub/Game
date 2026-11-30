@@ -46,7 +46,7 @@ GB.module('brains', { needs: ['render', 'editor', 'cast', 'level'] }, (gb) => {
     for (const r of gb.kit.placed()) {
       const s = r.spec;
       if (!BRAINFUL.includes(s.type)) continue;
-      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100) + 0.08;
+      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100).y + 0.08;
       if (s.route && s.route.length) {
         const pts = s.route.map((p) => new T.Vector3(p[0], y(p), p[1]));
         if (s.route.length > 1) pts.push(pts[0].clone());   // a loop

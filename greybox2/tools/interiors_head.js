@@ -8,7 +8,7 @@
      { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
 
    kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
-GB.module('interiors', { needs: ['level', 'render', 'character'] }, (gb) => {
+GB.module('interiors', { needs: ['level', 'render', 'character', 'streets'] }, (gb) => {
   const L = gb.level, { scene } = gb.render;
   const { GREY, LIGHT, DARK, WARM } = L.colors;
   const levelMeshes = L.levelMeshes;

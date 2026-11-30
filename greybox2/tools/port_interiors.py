@@ -18,10 +18,8 @@ rep = [
 for a, b in rep:
     assert a in body, a[:60]
     body = body.replace(a, b)
-# the fire escape (from the city) is used by the apartment preset
-fe0 = city.index('  // A fire escape: switchback stairs up a wall')
-fe1 = city.index('  function car(name')
-fire = city[fe0:fe1].replace("    piece('fire escape', name, () => {", "    L.withSurface('metal', () => {")
+# the apartment preset's fire escape comes from kits/streets
+fire = "  const fireEscape = (name, x, z, face, floors) => gb.streets.fireEscape(name, x, z, face, floors);\n"
 head = (HERE / 'tools' / 'interiors_head.js').read_text()
 tail = (HERE / 'tools' / 'interiors_tail.js').read_text()
 (HERE / 'src' / 'kits' / 'interiors.js').write_text(head + fire + body + tail)

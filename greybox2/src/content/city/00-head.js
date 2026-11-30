@@ -11,7 +11,7 @@
 
    Every piece is a group named "kind:name" in kit.cityPieces(), so a block can be swapped for real art later without
    touching its collision. kit.district() names where player one is. */
-GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera'], uses: ['props', 'physics', 'items', 'powers'] }, (gb, me) => {
+GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera', 'walkers', 'streets'], uses: ['props', 'physics', 'items', 'powers'] }, (gb, me) => {
   const L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
   const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);
@@ -26,8 +26,6 @@ GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', '
   if (L.room.x1 < 140) L.setRoom({ x1: 140 });   // the city is east of the yard
   const TUNE = me.settings({
     cars: { value: 10, min: 0, max: 10, step: 1, label: 'Cars' },
-    peds: { value: 20, min: 0, max: 40, step: 1, label: 'People walking' },
     carSpeed: { value: 8.5, min: 3, max: 16, step: 0.5, unit: 'm/s', label: 'Car speed' },
-    reaction: { value: 0.35, min: 0, max: 1.5, step: 0.05, unit: 's', label: 'Driver reaction' },
-    pedKnock: { value: 4.5, min: 2, max: 10, step: 0.5, unit: 'm/s', label: 'Knocks people over at' }
+    reaction: { value: 0.35, min: 0, max: 1.5, step: 0.05, unit: 's', label: 'Driver reaction' }
   });

@@ -167,7 +167,7 @@ GB.module('tail', { needs: ['character', 'creatures', 'motion', 'input', 'camera
   function slamImpact(c, x, z) {
     sfx('thunk', 1); sfx('clang', 0.5);
     if (c.player === 0) gb.camera.cam.shake = Math.max(gb.camera.cam.shake, 0.55);
-    slamRing.position.set(x, L.groundAt(x, z, c.creature.pos.y + 1, 0.1, 1.5) + 0.05, z);
+    slamRing.position.set(x, L.groundAt(x, z, c.creature.pos.y + 1, 0.1, 1.5).y + 0.05, z);
     slamRing.visible = true; slamRing.userData.t = 0;
     for (const q of shoveables(c)) {
       const dx = q.b.pos.x - x, dz = q.b.pos.z - z, d = Math.hypot(dx, dz);
@@ -283,7 +283,7 @@ GB.module('tail', { needs: ['character', 'creatures', 'motion', 'input', 'camera
       d.t += dt; d.vel.y -= (d.flutter ? 6 : 18) * dt;
       if (d.flutter) { d.vel.x *= Math.exp(-1.5 * dt); d.vel.z *= Math.exp(-1.5 * dt); }
       m.position.addScaledVector(d.vel, dt);
-      const g = L.groundAt(m.position.x, m.position.z, m.position.y + 0.3, 0.05, 0.4);
+      const g = L.groundAt(m.position.x, m.position.z, m.position.y + 0.3, 0.05, 0.4).y;
       if (m.position.y < g + 0.02) { m.position.y = g + 0.02; d.vel.y *= -0.3; d.vel.x *= 0.6; d.vel.z *= 0.6; d.spin.multiplyScalar(0.5); }
       m.rotation.x += d.spin.x * dt; m.rotation.y += d.spin.y * dt; m.rotation.z += d.spin.z * dt;
       if (d.t > 3) m.scale.setScalar(Math.max(0.001, 1 - (d.t - 3) * 2));

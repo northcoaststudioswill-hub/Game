@@ -285,6 +285,24 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     for (const t of game.triggers || []) trigger(t);
     for (const t of whenIs('start')) run(t, 'start');
   });
+  const AREAS = [];
+  function areaTrigger(area, onEnter, onLeave, show) {
+    const A = Object.assign({ y0: -Infinity, y1: Infinity }, area, { onEnter, onLeave, inside: false });
+    if (show) {
+      const y = 0.03, pts = [[A.x0, A.z0], [A.x1, A.z0], [A.x1, A.z1], [A.x0, A.z1], [A.x0, A.z0]].map((q) => new T.Vector3(q[0], y, q[1]));
+      A.line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0xffb020 })); A.line.userData.noBatch = true; scene.add(A.line);
+    }
+    AREAS.push(A);
+    return { remove: () => { const i = AREAS.indexOf(A); if (i >= 0) AREAS.splice(i, 1); if (A.line) gb.render.dispose(A.line); } };
+  }
+  gb.phase('react', () => {
+    for (const A of AREAS) {
+      const who = players().find((c) => { const p = c.riding ? c.riding.creature.pos : c.state.pos; return p.x >= A.x0 && p.x <= A.x1 && p.z >= A.z0 && p.z <= A.z1 && p.y >= A.y0 && p.y <= A.y1; });
+      if (who && !A.inside && A.onEnter) A.onEnter(gb.kit, who);
+      if (!who && A.inside && A.onLeave) A.onLeave(gb.kit);
+      A.inside = !!who;
+    }
+  });
   // The game file's missions and triggers again, after an editor changed them (progress starts over).
   function reload() {
     if (MISSIONS.active) failMission('', true);
@@ -306,6 +324,8 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
       mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
       missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
       activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
-      trigger: (spec) => trigger(spec), reloadStory: () => reload()
+      // kit.trigger(spec) a data trigger; or v22's kit.trigger(area, onEnter, onLeave, show): code called when a player
+      // walks into an area { x0, x1, z0, z1, y0?, y1? } and out of it (show: draw its outline on the ground)
+      trigger: (spec, onEnter, onLeave, show) => (spec && spec.x0 !== undefined ? areaTrigger(spec, onEnter, onLeave, show) : trigger(spec)), reloadStory: () => reload()
     } };
 });

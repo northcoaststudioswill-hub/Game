@@ -132,7 +132,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     const P = c.state, S = pw(c);
     S.wallCD = WALL_CD;
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), alongX = Math.abs(fz) >= Math.abs(fx);   // facing along z: the wall runs along x
-    const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = L.groundAt(cx, cz, P.pos.y + 1, 0.3, 1.5);
+    const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = L.groundAt(cx, cz, P.pos.y + 1, 0.3, 1.5).y;
     const W = 4.6, D = 0.7, H = 2.5;
     const solid = { x0: cx - (alongX ? W / 2 : D / 2), x1: cx + (alongX ? W / 2 : D / 2), z0: cz - (alongX ? D / 2 : W / 2), z1: cz + (alongX ? D / 2 : W / 2),
       y0: y, y1: y, ramp: null, climb: true, rootWall: true, surface: 'wood' };

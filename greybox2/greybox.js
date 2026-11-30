@@ -4882,6 +4882,9 @@ GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
       design: (id, cfg) => { if (cfg) game.cast[id] = cfg; return game.cast[id]; },
       designs: () => Object.assign({}, game.cast),
       spawnCharacter: (spec) => spawn(spec),
+      // v22's kit.spawnCritter: a creature with its own behaviour (opts: area / circle / perches / any thing field)
+      spawnCritter: (kind, x, y, z, opts) => gb.kit.place(Object.assign({ type: 'character', design: { species: kind }, at: [x, y || 0, z],
+        brain: { spider: 'skittish', eagle: 'soar', snake: 'coil' }[kind] || 'wander' }, opts || {})),
       brain: (name, maker) => { BRAINS[name] = maker; return name; }
     } };
 });
@@ -5591,7 +5594,7 @@ GB.module('brains', { needs: ['render', 'editor', 'cast', 'level'] }, (gb) => {
     for (const r of gb.kit.placed()) {
       const s = r.spec;
       if (!BRAINFUL.includes(s.type)) continue;
-      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100) + 0.08;
+      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100).y + 0.08;
       if (s.route && s.route.length) {
         const pts = s.route.map((p) => new T.Vector3(p[0], y(p), p[1]));
         if (s.route.length > 1) pts.push(pts[0].clone());   // a loop
@@ -7206,7 +7209,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
   function updateDrone(d, dt) {
     if (!d.alive) {   // falling
       d.fallV = (d.fallV || 0) - 18 * dt; d.pos.y += d.fallV * dt;
-      const g = L.groundAt(d.pos.x, d.pos.z, d.pos.y + 0.5, 0.2, 1);
+      const g = L.groundAt(d.pos.x, d.pos.z, d.pos.y + 0.5, 0.2, 1).y;
       if (d.pos.y <= g) { d.pos.y = g; d.deadT = (d.deadT || 0) + dt; if (d.deadT > 8) { gb.render.dispose(d.g); DRONES.splice(DRONES.indexOf(d), 1); return; } }
       d.g.position.copy(d.pos); d.g.rotation.z = 0.6; return;
     }
@@ -7266,7 +7269,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     for (let i = STONES.length - 1; i >= 0; i--) {   // thrown stones
       const s = STONES[i];
       s.t += dt; s.vel.y -= 18 * dt; s.pos.addScaledVector(s.vel, dt); s.m.position.copy(s.pos);
-      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3);
+      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3).y;
       for (const h of players()) {
         const P = h.state;
         if (done || Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z) > 0.45 || s.pos.y < P.pos.y || s.pos.y > P.pos.y + 1.8) continue;
@@ -7316,6 +7319,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
   if (gb.items) gb.items.target(() => DRONES.filter((d) => d.alive).map((d) => ({ kind: 'drone', o: d, pos: d.pos, r: 0.35, h: 0.2, hit: () => droneBreak(d), snare: () => droneBreak(d) })));
   return { CREW, DRONES, JAM, suspicious, droneBreak,
     kit: {
+      securityTech: (route, opts) => gb.kit.place(Object.assign({ type: 'crew', role: 'tech', at: [route[0][0], 0, route[0][1]], route }, opts || {})),   // v22's kit.securityTech
       crew: (role, x, z, opts) => gb.kit.place(Object.assign({ type: 'crew', role, at: [x, 0, z] }, opts || {})),
       crewMembers: () => CREW.map((c) => ({ name: c.name, role: c.crewMember.role, mode: c.crewMember.mode, hp: c.crewMember.hp, out: c.crewMember.out, c })),
       drones: () => DRONES.filter((d) => d.alive).length,
@@ -8277,29 +8281,222 @@ GB.module('importer', { needs: ['level', 'ui', 'hero', 'motion'] }, (gb) => {
     } };
 });
 
-// ===== kits/interiors  (src/kits/interiors.js)
+// ===== kits/seats  (src/kits/seats.js)
 GB.layer = 'kits';
-/* INTERIORS: enterable buildings (from greybox v22's 33-interiors.js; the body is ported by tools/port_interiors.py).
-   An interior is a hollow building on a footprint, one or more storeys high: walls with door and window openings
-   (doors swing open as she comes near), a ledge under each window outside, floor slabs with a stairwell and
-   switchback stairs between storeys (and up onto the roof), partition walls with doorways, and greybox furniture.
-   Inside, walls between the camera and her fade and the storeys above her are hidden, so she is always in view.
+/* SEATS: sit on things. Benches, chairs and stools to sit on (interact: Sit), and any edge with a drop in front of it:
+   walk to the lip until she wobbles and interact sits her on it with her legs over the side, swinging. Move, jump or
+   interact again to get up. Any character can sit; an AI brain presses 'interact' like a player.
 
-     { "type": "interior", "x0": 0, "z0": 0, "x1": 12, "z1": 9, "floors": 2, "doors": [["s", 1.6]], ... }   (fields below)
-     { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
+   Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, width } */
+GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 'sound', 'render'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { SIDES } = gb.rig;
+  const SEATS = [];
+  const WOOD = L.colors.WARM, METAL = 0x5d646c;
+  // x, y, z = the middle of the seat's footprint on the ground; the seat faces yaw (0 = +z).
+  function seatPiece(kind, x, y, z, yaw, width) {
+    const h = kind === 'stool' ? 0.62 : 0.46, w = width || (kind === 'bench' ? 1.8 : 0.5), d = kind === 'bench' ? 0.45 : 0.45;
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw || 0;
+    const part = (gw, gh, gd, px, py, pz, col) => { const m = new T.Mesh(new T.BoxGeometry(gw, gh, gd), L.mat(col)); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    part(w, 0.06, d, 0, h - 0.03, 0, WOOD);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(0.05, h - 0.06, 0.05, sx * (w / 2 - 0.05), (h - 0.06) / 2, sz * (d / 2 - 0.05), METAL);
+    if (kind !== 'stool') { part(w, 0.45, 0.05, 0, h + 0.25, -d / 2 + 0.02, WOOD); part(0.05, 0.45, 0.05, -(w / 2 - 0.05), h + 0.2, -d / 2 + 0.02, METAL); part(0.05, 0.45, 0.05, w / 2 - 0.05, h + 0.2, -d / 2 + 0.02, METAL); }
+    gb.render.scene.add(g);
+    // A solid seat to stand on (its footprint, turned to the nearest axis).
+    const along = Math.abs(Math.sin(yaw || 0)) > 0.7, sw = along ? d : w, sd = along ? w : d;
+    const solid = { x0: x - sw / 2, x1: x + sw / 2, z0: z - sd / 2, z1: z + sd / 2, y0: y, y1: y + h, ramp: null, surface: 'wood', seat: true };
+    L.solids.push(solid);
+    const S = { kind, x, y, z, yaw: yaw || 0, h, w, d, g, solid, takers: new Set() };
+    SEATS.push(S);
+    return S;
+  }
+  // Where on the seat a character sits: the free spot nearest to it along the seat.
+  function spotFor(S, c) {
+    const P = c.state, ax = Math.cos(S.yaw), az = -Math.sin(S.yaw);   // along the seat
+    const along = clamp((P.pos.x - S.x) * ax + (P.pos.z - S.z) * az, -S.w / 2 + 0.3, S.w / 2 - 0.3);
+    return { x: S.x + ax * along + Math.sin(S.yaw) * 0.12, z: S.z + az * along + Math.cos(S.yaw) * 0.12, top: S.y + S.h, yaw: S.yaw };
+  }
+  const nearSeat = (c) => {
+    const P = c.state; let best = null, bd = 1.3;
+    for (const S of SEATS) {
+      const sp = spotFor(S, c), d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
+      if (d < bd && Math.abs(P.pos.y - S.y) < 0.6) { bd = d; best = S; }
+    }
+    return best;
+  };
 
-   kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
-GB.module('interiors', { needs: ['level', 'render', 'character'] }, (gb) => {
+  // Sitting is an attachment: it holds her in place and poses her until she gets up.
+  const SIT = {
+    name: 'sit',
+    update(c, dt) {
+      const P = c.state, o = c.sit;
+      o.t += dt;
+      P.pos.set(o.x, o.ground, o.z); P.visY = o.ground; P.yaw = o.yaw; P.vel.set(0, 0, 0); P.grounded = true; P.airJumps = 1;
+      const I = c.intent, moved = Math.hypot(I.world ? I.wx || 0 : I.mx, I.world ? I.wz || 0 : I.my) > 0.5;
+      if (o.t > 0.5 && (moved || I.jump || I.pressed('interact'))) standUp(c);
+      return true;
+    },
+    pose(c, dt, t) {
+      const o = c.sit, N = c.nodes, P = c.state;
+      for (const j of c.jointList) j.rotation.set(0, 0, 0);
+      const k = clamp(o.t / 0.45, 0, 1), e = k * k * (3 - 2 * k);   // easing down onto it
+      c.rig.position.set(P.pos.x, P.visY, P.pos.z); c.rig.rotation.set(0, P.yaw, 0);
+      const hipDrop = 0.08 * c.scale + 0.03;
+      N.pelvis.position.y = lerp(1.0, (o.top - o.ground + hipDrop) / c.scale, e);
+      N.pelvis.position.z = lerp(0, -0.06, e);
+      const swing = o.ledge ? 0.25 * Math.sin(t * 1.7) : 0;
+      N.pelvis.rotation.x = -0.12 * e;
+      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = (o.ledge ? 0.05 : 0.08) * e;
+      N.neck.rotation.set(0.05, 0.35 * Math.sin(t * 0.37) * e, 0);
+      N.head.rotation.set(o.ledge ? 0.25 : 0.05, 0.25 * Math.sin(t * 0.37 + 0.6) * e, 0);
+      for (const [S, s] of SIDES) {
+        N['hip' + S].rotation.set(-1.5 * e, 0, s * 0.06 * e);
+        const knee = o.ledge ? 1.35 + (s > 0 ? swing : -swing) : 1.55;
+        N['knee' + S].rotation.x = knee * e;
+        N['ankle' + S].rotation.x = (o.ledge ? 0.35 : -0.05) * e;
+        if (o.ledge) { N['shoulder' + S].rotation.set(0.35 * e, 0, s * 0.3 * e); N['elbow' + S].rotation.x = -0.1 * e; N['wrist' + S].rotation.x = -1.2 * e; }
+        else { N['shoulder' + S].rotation.set(-0.45 * e, 0, s * 0.12 * e); N['elbow' + S].rotation.x = -1.0 * e; N['wrist' + S].rotation.x = 0.2 * e; }
+        M.curlFingers(c, S, s, 0.25);
+      }
+      return true;
+    }
+  };
+  function sitOn(c, spot) {
+    const P = c.state;
+    c.sit = Object.assign({ t: 0, ground: P.pos.y }, spot);
+    M.hold(c, SIT);
+    gb.sound.sfx('thunk', 0.25, P.pos);
+  }
+  function standUp(c) {
+    const P = c.state, o = c.sit;
+    M.release(c);
+    if (o.seat) { o.seat.takers.delete(c); P.pos.set(o.x + Math.sin(o.yaw) * 0.45, o.ground, o.z + Math.cos(o.yaw) * 0.45); }
+    else P.pos.set(o.x - Math.sin(o.yaw) * 0.35, o.ground, o.z - Math.cos(o.yaw) * 0.35);   // back from the lip
+    P.visY = P.pos.y; c.sit = null;
+  }
+  gb.interact.add({ name: 'sit', radius: 99, facing: false, priority: 1,
+    pos: (c) => { const S = !c.attached && !c.state.carry && c.state.grounded && nearSeat(c); return S ? c.state.pos : null; },
+    prompt: (c) => { const S = nearSeat(c); return 'Sit on the ' + (S ? S.kind : 'seat'); },
+    use: (c) => { const S = nearSeat(c); if (!S) return; const sp = spotFor(S, c); S.takers.add(c); sitOn(c, Object.assign(sp, { seat: S, ground: S.y })); } });
+  // Any edge with a drop in front: she wobbles at the lip (teeter), so offer to sit there.
+  gb.interact.add({ name: 'sit on the edge', radius: 99, facing: false,
+    pos: (c) => c.state.teeter && !c.attached && !c.state.carry ? c.state.pos : null,
+    prompt: 'Sit on the edge',
+    use: (c) => { const P = c.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); sitOn(c, { x: P.pos.x + fx * 0.12, z: P.pos.z + fz * 0.12, top: P.pos.y, ground: P.pos.y, yaw: P.yaw, ledge: true }); } });
+  gb.thing('seat', { label: 'Seat', fields: { kind: ['bench', 'chair', 'stool'] }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return seatPiece(s.kind || 'bench', x, y, z, s.yaw, s.width); },
+    remove: (S) => { SEATS.splice(SEATS.indexOf(S), 1); L.solids.splice(L.solids.indexOf(S.solid), 1); gb.render.dispose(S.g); for (const c of S.takers) if (c.sit) standUp(c); } });
+  return { SEATS, sitOn, standUp, seat: seatPiece,
+    kit: { seat: (kind, x, y, z, yaw, width) => seatPiece(kind, x, y, z, yaw, width), sit: (c) => { const S = nearSeat(c || gb.character.ALL[0]); if (S) sitOn(c || gb.character.ALL[0], Object.assign(spotFor(S, c || gb.character.ALL[0]), { seat: S, ground: S.y })); } } };
+});
+
+// ===== kits/streets  (src/kits/streets.js)
+GB.layer = 'kits';
+/* STREETS: city pieces for any level (from greybox v22's city and its kit.building, kit.car ...). Grey blocks, one
+   grid tile = 1 m, green = climbable. Each piece is a group named "kind:name" (kit.cityPieces() lists them), so it can
+   be swapped for real art (kit.swapPiece) without touching its collision. The city content pack is built from these.
+
+     { "type": "building", "area": [x0, z0, x1, z1], "height": 12, "pipes": [["s", 2]], "balconies": ["w"],
+       "door": ["s", 3], "roof": [[3, 4, "ac"], [5, 6, "tank"]], "parapet": 0.5, "color": "#bcc1c7" }
+           pipes: a face ('n', 's', 'e', 'w') and where along it: a climbing drainpipe to the roof · balconies: a slab every
+           floor on those faces · roof: [x, z, kind] from the corner (ac, vent, access, antenna, tank, helipad)
+     { "type": "fireescape", "at": [x, z], "face": "s", "floors": 4 }   switchback stairs up a wall
+     { "type": "car", "at": [x, z], "alongX": false, "color": "#8a96a3", "truck": false }   parked; rats and snakes fit under
+     { "type": "tree", "at": [x, z] } · { "type": "lamp", "at": [x, z] } · { "type": "trafficlight", "at": [x, z], "arm": [1, 0] }
+   kit.building(x0, z0, x1, z1, height, opts), kit.fireEscape(x, z, face, floors), kit.car(x, z, alongX, color, truck),
+   kit.tree(x, z, y), kit.lamp(x, z), kit.bench(x, z, alongX) (a seat you can sit on) do the same from code. */
+GB.module('streets', { needs: ['level', 'render'], uses: ['seats'] }, (gb) => {
   const L = gb.level, { scene } = gb.render;
-  const { GREY, LIGHT, DARK, WARM } = L.colors;
-  const levelMeshes = L.levelMeshes;
-  const box = (x, y, z, w, h, d, col, climb) => L.box(x, y, z, w, h, d, col, climb);
+  const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
+  const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);
+  const SURF_OF = {};   // colours that are a surface of their own (the park lawn, the site's dirt)
+  function box(x, y, z, w, h, d, col, climb) {
+    const b = L.box(x, y, z, w, h, d, col, climb);
+    if (SURF_OF[col] && !b.solid.surface) b.solid.surface = SURF_OF[col];
+    return b;
+  }
   const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
-  const climbBox = (x, y, z, w, h, d) => L.box(x, y, z, w, h, d, L.colors.CLIMB, true);
-  const CLIMB = L.colors.CLIMB;
+  const PIECES = [];
+  const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
+  const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
+  const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (the city's life runs them)
+  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
+    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
+  function piece(kind, name, fn) {
+    const before = levelMeshes.length;
+    L.withSurface(PIECE_SURF[kind] || null, fn);
+    const g = new T.Group();
+    g.name = kind + ':' + name; g.userData = { kind, name };
+    scene.add(g);
+    for (const m of levelMeshes.slice(before)) g.attach(m);
+    PIECES.push(g);
+    return g;
+  }
+  // Paint and other flat or see-through details: a mesh with no collider.
+  function deco(x, y, z, w, h, d, color) {
+    const m = addMesh(new T.BoxGeometry(w, h, d), color);
+    m.position.set(x, y + h / 2, z); m.castShadow = false;
+    return m;
+  }
+  // Many identical paint marks in one draw call: [[x, z, w, d], ...] at road level.
+  function paint(name, marks, color) {
+    piece('paint', name, () => {
+      const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color, roughness: 0.9 }), marks.length);
+      const M4 = new T.Matrix4(), q = new T.Quaternion();
+      marks.forEach(([x, z, w, d], i) => im.setMatrixAt(i, M4.compose(new T.Vector3(x, 0.006, z), q, new T.Vector3(w, 0.012, d))));
+      im.receiveShadow = true;
+      scene.add(im); levelMeshes.push(im);
+    });
+  }
+  // A building on its block (base at pavement height). o.color, o.parapet, o.pipes: faces with a green climbing
+  // pipe ('n', 's', 'e', 'w' with an offset along the face), o.balconies: faces with a balcony every floor.
+  function building(name, x0, z0, x1, z1, h, o) {
+    o = o || {};
+    return piece('building', name, () => {
+      const y = 0.15, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = y + h, t = 0.3, ph = o.parapet === undefined ? 0.5 : o.parapet;
+      box(cx, y, cz, w, h, d, o.color || GREY);
+      if (ph > 0) {   // a low wall round the roof
+        box(cx, top, z0 + t / 2, w, ph, t, DARK); box(cx, top, z1 - t / 2, w, ph, t, DARK);
+        box(x0 + t / 2, top, cz, t, ph, d - 2 * t, DARK); box(x1 - t / 2, top, cz, t, ph, d - 2 * t, DARK);
+      }
+      for (const [f, at] of o.pipes || []) {   // drainpipes you can climb all the way to the roof
+        const hh = top + ph - y;
+        if (f === 's') box(x0 + at, y, z0 - 0.09, 0.9, hh, 0.18, CLIMB, true);
+        if (f === 'n') box(x0 + at, y, z1 + 0.09, 0.9, hh, 0.18, CLIMB, true);
+        if (f === 'w') box(x0 - 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
+        if (f === 'e') box(x1 + 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
+      }
+      for (const f of o.balconies || []) {   // a balcony slab every floor, to land on and rest
+        for (let fy = y + 3.5; fy < top - 1.5; fy += 3.5) {
+          if (f === 's') box(cx, fy, z0 - 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
+          if (f === 'n') box(cx, fy, z1 + 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
+          if (f === 'w') box(x0 - 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
+          if (f === 'e') box(x1 + 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
+        }
+      }
+      for (const [rx, rz, kind] of o.roof || []) roofProp(x0 + rx, top, z0 + rz, kind);
+      if (o.door) {   // a dark doorway on the street side (paint only: the buildings are solid)
+        const [f, at] = o.door;
+        if (f === 's') deco(x0 + at, y, z0 - 0.03, 1.6, 2.4, 0.06, 0x5d636a);
+        if (f === 'n') deco(x0 + at, y, z1 + 0.03, 1.6, 2.4, 0.06, 0x5d636a);
+        if (f === 'w') deco(x0 - 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
+        if (f === 'e') deco(x1 + 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
+      }
+    });
+  }
+  function roofProp(x, y, z, kind) {
+    if (kind === 'ac') box(x, y, z, 2, 1.2, 1.4, LIGHT);                       // air-conditioning unit
+    if (kind === 'vent') box(x, y, z, 0.8, 0.9, 0.8, DARK);
+    if (kind === 'access') { box(x, y, z, 2.6, 2.6, 2.6, GREY); deco(x, y, z + 1.33, 1, 2.1, 0.06, 0x5d636a); }   // stair hut
+    if (kind === 'antenna') { box(x, y, z, 0.25, 7, 0.25, DARK); deco(x, y + 5, z, 1.6, 0.08, 0.08, DARK); }
+    if (kind === 'tank') {   // water tower on legs: climb the legs or jump to the tank
+      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) box(x + lx, y, z + lz, 0.2, 2.4, 0.2, DARK);
+      box(x, y + 2.4, z, 2.6, 2.8, 2.6, WARM);
+      box(x, y + 5.2, z, 1.6, 0.6, 1.6, WARM);
+    }
+    if (kind === 'helipad') deco(x, y + 0.01, z, 6, 0.02, 6, ASPHALT_PAINT);
+  }
   // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
   function fireEscape(name, x, z, face, floors) {
-    L.withSurface('metal', () => {
+    piece('fire escape', name, () => {
       const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
       for (let i = 0; i < floors; i++) {
         const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
@@ -8317,6 +8514,102 @@ GB.module('interiors', { needs: ['level', 'render', 'character'] }, (gb) => {
       }
     });
   }
+  function car(name, x, z, alongX, color, big) {
+    piece(big ? 'truck' : 'car', name, () => {
+      const L = big ? 7 : 4.3, W = big ? 2.4 : 1.8, w = alongX ? L : W, d = alongX ? W : L;
+      box(x, 0.28, z, w, big ? 1.3 : 0.8, d, color);   // body (rats and snakes fit underneath)
+      if (big) box(x + (alongX ? L * 0.14 : 0), 1.58, z + (alongX ? 0 : L * 0.14), alongX ? L * 0.7 : W, 2, alongX ? W : L * 0.7, LIGHT);   // box body
+      else box(x, 1.08, z, alongX ? 2.2 : 1.6, 0.62, alongX ? 1.6 : 2.2, color);   // cabin
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        const px = alongX ? a * L * 0.32 : b * W * 0.45, pz = alongX ? b * W * 0.45 : a * L * 0.32;
+        deco(x + px, 0, z + pz, alongX ? 0.62 : 0.24, 0.6, alongX ? 0.24 : 0.62, 0x4a5057);
+      }
+    });
+  }
+
+  function lamp(x, z) {
+    piece('street lamp', 'lamp ' + x + ',' + z, () => {
+      box(x, 0.15, z, 0.16, 5.5, 0.16, DARK);
+      deco(x, 5.55, z, 1.2, 0.12, 0.3, DARK);
+    });
+  }
+  function trafficLight(x, z, armX, armZ) {
+    piece('traffic light', 'light ' + x + ',' + z, () => {
+      box(x, 0.15, z, 0.2, 4.6, 0.2, DARK);
+      deco(x + armX * 1.5, 4.5, z + armZ * 1.5, Math.abs(armX) * 3 + 0.12, 0.12, Math.abs(armZ) * 3 + 0.12, DARK);
+      deco(x + armX * 2.8, 3.5, z + armZ * 2.8, 0.35, 1, 0.35, 0x5d636a);
+      const lampM = new T.Mesh(new T.BoxGeometry(0.4, 0.3, 0.4), armX ? TL_MAT.ns : TL_MAT.ew);   // the arm reaches over the street it controls
+      lampM.position.set(x + armX * 2.8, 3.4, z + armZ * 2.8); scene.add(lampM); levelMeshes.push(lampM);
+    });
+  }
+  function tree(x, z, y) {
+    y = y || 0.15;
+    piece('tree', 'tree ' + x + ',' + z, () => {
+      box(x, y, z, 0.45, 3.2, 0.45, WARM);
+      box(x, y + 3.2, z, 3.2, 2.4, 3.2, CANOPY);
+    });
+  }
+  function bench(x, z, alongX) {
+    piece('bench', 'bench ' + x + ',' + z, () => box(x, 0.15, z, alongX ? 1.8 : 0.5, 0.45, alongX ? 0.5 : 1.8, WARM));
+  }
+
+  SURF_OF[PARK] = 'grass'; SURF_OF[DIRT] = 'gravel';
+  // A piece remembers what it added, so an editor can take it away again.
+  function tracked(fn) {
+    const s0 = L.solids.length, p0 = PIECES.length;
+    fn();
+    return { solids: L.solids.slice(s0), groups: PIECES.slice(p0) };
+  }
+  function untrack(h) {
+    for (const s of h.solids) { const i = L.solids.indexOf(s); if (i >= 0) L.solids.splice(i, 1); }
+    for (const g of h.groups) {
+      const i = PIECES.indexOf(g); if (i >= 0) PIECES.splice(i, 1);
+      g.traverse((m) => { const j = levelMeshes.indexOf(m); if (j >= 0) levelMeshes.splice(j, 1); });
+      gb.render.dispose(g);
+    }
+  }
+  const col = (c) => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c);
+  let n = 0;
+  const optsOf = (s) => Object.assign({}, s, { color: s.color !== undefined ? col(s.color) : undefined });
+  const xz = (a) => (a.length >= 3 ? [a[0], a[2], a[1]] : [a[0], a[1], undefined]);   // [x, z] or [x, y, z]
+  gb.thing('building', { label: 'Building', place: (s) => { const [x0, z0, x1, z1] = s.area || [0, 0, 8, 8]; return tracked(() => building(s.name || 'building ' + (++n), x0, z0, x1, z1, s.height || 9, optsOf(s))); }, remove: untrack });
+  gb.thing('fireescape', { label: 'Fire escape', fields: { face: ['s', 'w', 'n', 'e'] }, place: (s) => { const [x, z] = xz(s.at || [0, 0]); return tracked(() => fireEscape('fire escape ' + (++n), x, z, s.face || 's', s.floors || 3)); }, remove: untrack });
+  gb.thing('car', { label: 'Parked car', place: (s) => { const [x, z] = xz(s.at || [0, 0]); n++; return tracked(() => car((s.truck ? 'truck ' : 'car ') + n, x, z, !!s.alongX, s.color !== undefined ? col(s.color) : CAR_COLS[n % CAR_COLS.length], !!s.truck)); }, remove: untrack });
+  gb.thing('tree', { label: 'Tree', place: (s) => { const [x, z, y] = xz(s.at || [0, 0]); return tracked(() => tree(x, z, y || 0)); }, remove: untrack });
+  gb.thing('lamp', { label: 'Street lamp', place: (s) => { const [x, z] = xz(s.at || [0, 0]); return tracked(() => lamp(x, z)); }, remove: untrack });
+  gb.thing('trafficlight', { label: 'Traffic light', place: (s) => { const [x, z] = xz(s.at || [0, 0]), arm = s.arm || [1, 0]; return tracked(() => trafficLight(x, z, arm[0], arm[1])); }, remove: untrack });
+  return { PIECES, piece, deco, paint, building, roofProp, fireEscape, car, lamp, trafficLight, tree, bench, box, ramp, SURF_OF, TL_MAT, CAR_COLS, PAVE, ASPHALT_PAINT, PARK, DIRT, CANOPY,
+    kit: {
+      cityPieces: () => PIECES.slice(),
+      building: (x0, z0, x1, z1, h, opts) => gb.kit.place(Object.assign({ type: 'building', area: [x0, z0, x1, z1], height: h }, opts || {})),
+      fireEscape: (x, z, face, floors) => gb.kit.place({ type: 'fireescape', at: [x, z], face, floors }),
+      car: (x, z, alongX, color, truck) => gb.kit.place({ type: 'car', at: [x, z], alongX: !!alongX, color, truck: !!truck }),
+      tree: (x, z, y) => gb.kit.place({ type: 'tree', at: y ? [x, y, z] : [x, z] }), lamp: (x, z) => gb.kit.place({ type: 'lamp', at: [x, z] }),
+      bench: (x, z, alongX) => gb.kit.place({ type: 'seat', kind: 'bench', at: [x, 0, z], yaw: alongX ? 0 : Math.PI / 2 })
+    } };
+});
+
+// ===== kits/interiors  (src/kits/interiors.js)
+GB.layer = 'kits';
+/* INTERIORS: enterable buildings (from greybox v22's 33-interiors.js; the body is ported by tools/port_interiors.py).
+   An interior is a hollow building on a footprint, one or more storeys high: walls with door and window openings
+   (doors swing open as she comes near), a ledge under each window outside, floor slabs with a stairwell and
+   switchback stairs between storeys (and up onto the roof), partition walls with doorways, and greybox furniture.
+   Inside, walls between the camera and her fade and the storeys above her are hidden, so she is always in view.
+
+     { "type": "interior", "x0": 0, "z0": 0, "x1": 12, "z1": 9, "floors": 2, "doors": [["s", 1.6]], ... }   (fields below)
+     { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
+
+   kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
+GB.module('interiors', { needs: ['level', 'render', 'character', 'streets'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render;
+  const { GREY, LIGHT, DARK, WARM } = L.colors;
+  const levelMeshes = L.levelMeshes;
+  const box = (x, y, z, w, h, d, col, climb) => L.box(x, y, z, w, h, d, col, climb);
+  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
+  const climbBox = (x, y, z, w, h, d) => L.box(x, y, z, w, h, d, L.colors.CLIMB, true);
+  const CLIMB = L.colors.CLIMB;
+  const fireEscape = (name, x, z, face, floors) => gb.streets.fireEscape(name, x, z, face, floors);
   const INTERIORS = [], DOORS = [];
   let INSIDE = null;   // the interior the hero is in right now, if any
   const FLOOR_H = 3.2, WALL_T = 0.25;
@@ -9140,6 +9433,24 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     for (const t of game.triggers || []) trigger(t);
     for (const t of whenIs('start')) run(t, 'start');
   });
+  const AREAS = [];
+  function areaTrigger(area, onEnter, onLeave, show) {
+    const A = Object.assign({ y0: -Infinity, y1: Infinity }, area, { onEnter, onLeave, inside: false });
+    if (show) {
+      const y = 0.03, pts = [[A.x0, A.z0], [A.x1, A.z0], [A.x1, A.z1], [A.x0, A.z1], [A.x0, A.z0]].map((q) => new T.Vector3(q[0], y, q[1]));
+      A.line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0xffb020 })); A.line.userData.noBatch = true; scene.add(A.line);
+    }
+    AREAS.push(A);
+    return { remove: () => { const i = AREAS.indexOf(A); if (i >= 0) AREAS.splice(i, 1); if (A.line) gb.render.dispose(A.line); } };
+  }
+  gb.phase('react', () => {
+    for (const A of AREAS) {
+      const who = players().find((c) => { const p = c.riding ? c.riding.creature.pos : c.state.pos; return p.x >= A.x0 && p.x <= A.x1 && p.z >= A.z0 && p.z <= A.z1 && p.y >= A.y0 && p.y <= A.y1; });
+      if (who && !A.inside && A.onEnter) A.onEnter(gb.kit, who);
+      if (!who && A.inside && A.onLeave) A.onLeave(gb.kit);
+      A.inside = !!who;
+    }
+  });
   // The game file's missions and triggers again, after an editor changed them (progress starts over).
   function reload() {
     if (MISSIONS.active) failMission('', true);
@@ -9161,7 +9472,9 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
       mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
       missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
       activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
-      trigger: (spec) => trigger(spec), reloadStory: () => reload()
+      // kit.trigger(spec) a data trigger; or v22's kit.trigger(area, onEnter, onLeave, show): code called when a player
+      // walks into an area { x0, x1, z0, z1, y0?, y1? } and out of it (show: draw its outline on the ground)
+      trigger: (spec, onEnter, onLeave, show) => (spec && spec.x0 !== undefined ? areaTrigger(spec, onEnter, onLeave, show) : trigger(spec)), reloadStory: () => reload()
     } };
 });
 
@@ -9789,7 +10102,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     const P = c.state, S = pw(c);
     S.wallCD = WALL_CD;
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), alongX = Math.abs(fz) >= Math.abs(fx);   // facing along z: the wall runs along x
-    const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = L.groundAt(cx, cz, P.pos.y + 1, 0.3, 1.5);
+    const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = L.groundAt(cx, cz, P.pos.y + 1, 0.3, 1.5).y;
     const W = 4.6, D = 0.7, H = 2.5;
     const solid = { x0: cx - (alongX ? W / 2 : D / 2), x1: cx + (alongX ? W / 2 : D / 2), z0: cz - (alongX ? D / 2 : W / 2), z1: cz + (alongX ? D / 2 : W / 2),
       y0: y, y1: y, ramp: null, climb: true, rootWall: true, surface: 'wood' };
@@ -10457,113 +10770,6 @@ GB.module('scenes', { needs: ['render', 'ui', 'input', 'camera', 'character', 'h
   gb.phase('ui', () => { if (gb.input.one.pressed('scenes')) panel.toggle(); });
   return { SC, play, stop,
     kit: { playScene: (name) => play(name), stopScene: () => stop(true), scenePlaying: () => SC.on, sceneShot: () => (SC.on ? SC.shot : -1), scenes: (open) => { if (open === false) panel.close(); else panel.open(); } } };
-});
-
-// ===== kits/seats  (src/kits/seats.js)
-GB.layer = 'kits';
-/* SEATS: sit on things. Benches, chairs and stools to sit on (interact: Sit), and any edge with a drop in front of it:
-   walk to the lip until she wobbles and interact sits her on it with her legs over the side, swinging. Move, jump or
-   interact again to get up. Any character can sit; an AI brain presses 'interact' like a player.
-
-   Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, width } */
-GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 'sound', 'render'] }, (gb) => {
-  const L = gb.level, M = gb.motion, { SIDES } = gb.rig;
-  const SEATS = [];
-  const WOOD = L.colors.WARM, METAL = 0x5d646c;
-  // x, y, z = the middle of the seat's footprint on the ground; the seat faces yaw (0 = +z).
-  function seatPiece(kind, x, y, z, yaw, width) {
-    const h = kind === 'stool' ? 0.62 : 0.46, w = width || (kind === 'bench' ? 1.8 : 0.5), d = kind === 'bench' ? 0.45 : 0.45;
-    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw || 0;
-    const part = (gw, gh, gd, px, py, pz, col) => { const m = new T.Mesh(new T.BoxGeometry(gw, gh, gd), L.mat(col)); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-    part(w, 0.06, d, 0, h - 0.03, 0, WOOD);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(0.05, h - 0.06, 0.05, sx * (w / 2 - 0.05), (h - 0.06) / 2, sz * (d / 2 - 0.05), METAL);
-    if (kind !== 'stool') { part(w, 0.45, 0.05, 0, h + 0.25, -d / 2 + 0.02, WOOD); part(0.05, 0.45, 0.05, -(w / 2 - 0.05), h + 0.2, -d / 2 + 0.02, METAL); part(0.05, 0.45, 0.05, w / 2 - 0.05, h + 0.2, -d / 2 + 0.02, METAL); }
-    gb.render.scene.add(g);
-    // A solid seat to stand on (its footprint, turned to the nearest axis).
-    const along = Math.abs(Math.sin(yaw || 0)) > 0.7, sw = along ? d : w, sd = along ? w : d;
-    const solid = { x0: x - sw / 2, x1: x + sw / 2, z0: z - sd / 2, z1: z + sd / 2, y0: y, y1: y + h, ramp: null, surface: 'wood', seat: true };
-    L.solids.push(solid);
-    const S = { kind, x, y, z, yaw: yaw || 0, h, w, d, g, solid, takers: new Set() };
-    SEATS.push(S);
-    return S;
-  }
-  // Where on the seat a character sits: the free spot nearest to it along the seat.
-  function spotFor(S, c) {
-    const P = c.state, ax = Math.cos(S.yaw), az = -Math.sin(S.yaw);   // along the seat
-    const along = clamp((P.pos.x - S.x) * ax + (P.pos.z - S.z) * az, -S.w / 2 + 0.3, S.w / 2 - 0.3);
-    return { x: S.x + ax * along + Math.sin(S.yaw) * 0.12, z: S.z + az * along + Math.cos(S.yaw) * 0.12, top: S.y + S.h, yaw: S.yaw };
-  }
-  const nearSeat = (c) => {
-    const P = c.state; let best = null, bd = 1.3;
-    for (const S of SEATS) {
-      const sp = spotFor(S, c), d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
-      if (d < bd && Math.abs(P.pos.y - S.y) < 0.6) { bd = d; best = S; }
-    }
-    return best;
-  };
-
-  // Sitting is an attachment: it holds her in place and poses her until she gets up.
-  const SIT = {
-    name: 'sit',
-    update(c, dt) {
-      const P = c.state, o = c.sit;
-      o.t += dt;
-      P.pos.set(o.x, o.ground, o.z); P.visY = o.ground; P.yaw = o.yaw; P.vel.set(0, 0, 0); P.grounded = true; P.airJumps = 1;
-      const I = c.intent, moved = Math.hypot(I.world ? I.wx || 0 : I.mx, I.world ? I.wz || 0 : I.my) > 0.5;
-      if (o.t > 0.5 && (moved || I.jump || I.pressed('interact'))) standUp(c);
-      return true;
-    },
-    pose(c, dt, t) {
-      const o = c.sit, N = c.nodes, P = c.state;
-      for (const j of c.jointList) j.rotation.set(0, 0, 0);
-      const k = clamp(o.t / 0.45, 0, 1), e = k * k * (3 - 2 * k);   // easing down onto it
-      c.rig.position.set(P.pos.x, P.visY, P.pos.z); c.rig.rotation.set(0, P.yaw, 0);
-      const hipDrop = 0.08 * c.scale + 0.03;
-      N.pelvis.position.y = lerp(1.0, (o.top - o.ground + hipDrop) / c.scale, e);
-      N.pelvis.position.z = lerp(0, -0.06, e);
-      const swing = o.ledge ? 0.25 * Math.sin(t * 1.7) : 0;
-      N.pelvis.rotation.x = -0.12 * e;
-      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = (o.ledge ? 0.05 : 0.08) * e;
-      N.neck.rotation.set(0.05, 0.35 * Math.sin(t * 0.37) * e, 0);
-      N.head.rotation.set(o.ledge ? 0.25 : 0.05, 0.25 * Math.sin(t * 0.37 + 0.6) * e, 0);
-      for (const [S, s] of SIDES) {
-        N['hip' + S].rotation.set(-1.5 * e, 0, s * 0.06 * e);
-        const knee = o.ledge ? 1.35 + (s > 0 ? swing : -swing) : 1.55;
-        N['knee' + S].rotation.x = knee * e;
-        N['ankle' + S].rotation.x = (o.ledge ? 0.35 : -0.05) * e;
-        if (o.ledge) { N['shoulder' + S].rotation.set(0.35 * e, 0, s * 0.3 * e); N['elbow' + S].rotation.x = -0.1 * e; N['wrist' + S].rotation.x = -1.2 * e; }
-        else { N['shoulder' + S].rotation.set(-0.45 * e, 0, s * 0.12 * e); N['elbow' + S].rotation.x = -1.0 * e; N['wrist' + S].rotation.x = 0.2 * e; }
-        M.curlFingers(c, S, s, 0.25);
-      }
-      return true;
-    }
-  };
-  function sitOn(c, spot) {
-    const P = c.state;
-    c.sit = Object.assign({ t: 0, ground: P.pos.y }, spot);
-    M.hold(c, SIT);
-    gb.sound.sfx('thunk', 0.25, P.pos);
-  }
-  function standUp(c) {
-    const P = c.state, o = c.sit;
-    M.release(c);
-    if (o.seat) { o.seat.takers.delete(c); P.pos.set(o.x + Math.sin(o.yaw) * 0.45, o.ground, o.z + Math.cos(o.yaw) * 0.45); }
-    else P.pos.set(o.x - Math.sin(o.yaw) * 0.35, o.ground, o.z - Math.cos(o.yaw) * 0.35);   // back from the lip
-    P.visY = P.pos.y; c.sit = null;
-  }
-  gb.interact.add({ name: 'sit', radius: 99, facing: false, priority: 1,
-    pos: (c) => { const S = !c.attached && !c.state.carry && c.state.grounded && nearSeat(c); return S ? c.state.pos : null; },
-    prompt: (c) => { const S = nearSeat(c); return 'Sit on the ' + (S ? S.kind : 'seat'); },
-    use: (c) => { const S = nearSeat(c); if (!S) return; const sp = spotFor(S, c); S.takers.add(c); sitOn(c, Object.assign(sp, { seat: S, ground: S.y })); } });
-  // Any edge with a drop in front: she wobbles at the lip (teeter), so offer to sit there.
-  gb.interact.add({ name: 'sit on the edge', radius: 99, facing: false,
-    pos: (c) => c.state.teeter && !c.attached && !c.state.carry ? c.state.pos : null,
-    prompt: 'Sit on the edge',
-    use: (c) => { const P = c.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); sitOn(c, { x: P.pos.x + fx * 0.12, z: P.pos.z + fz * 0.12, top: P.pos.y, ground: P.pos.y, yaw: P.yaw, ledge: true }); } });
-  gb.thing('seat', { label: 'Seat', fields: { kind: ['bench', 'chair', 'stool'] }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return seatPiece(s.kind || 'bench', x, y, z, s.yaw, s.width); },
-    remove: (S) => { SEATS.splice(SEATS.indexOf(S), 1); L.solids.splice(L.solids.indexOf(S.solid), 1); gb.render.dispose(S.g); for (const c of S.takers) if (c.sit) standUp(c); } });
-  return { SEATS, sitOn, standUp, seat: seatPiece,
-    kit: { seat: (kind, x, y, z, yaw, width) => seatPiece(kind, x, y, z, yaw, width), sit: (c) => { const S = nearSeat(c || gb.character.ALL[0]); if (S) sitOn(c || gb.character.ALL[0], Object.assign(spotFor(S, c || gb.character.ALL[0]), { seat: S, ground: S.y })); } } };
 });
 
 // ===== kits/shifts  (src/kits/shifts.js)
@@ -11560,7 +11766,7 @@ GB.module('tail', { needs: ['character', 'creatures', 'motion', 'input', 'camera
   function slamImpact(c, x, z) {
     sfx('thunk', 1); sfx('clang', 0.5);
     if (c.player === 0) gb.camera.cam.shake = Math.max(gb.camera.cam.shake, 0.55);
-    slamRing.position.set(x, L.groundAt(x, z, c.creature.pos.y + 1, 0.1, 1.5) + 0.05, z);
+    slamRing.position.set(x, L.groundAt(x, z, c.creature.pos.y + 1, 0.1, 1.5).y + 0.05, z);
     slamRing.visible = true; slamRing.userData.t = 0;
     for (const q of shoveables(c)) {
       const dx = q.b.pos.x - x, dz = q.b.pos.z - z, d = Math.hypot(dx, dz);
@@ -11676,7 +11882,7 @@ GB.module('tail', { needs: ['character', 'creatures', 'motion', 'input', 'camera
       d.t += dt; d.vel.y -= (d.flutter ? 6 : 18) * dt;
       if (d.flutter) { d.vel.x *= Math.exp(-1.5 * dt); d.vel.z *= Math.exp(-1.5 * dt); }
       m.position.addScaledVector(d.vel, dt);
-      const g = L.groundAt(m.position.x, m.position.z, m.position.y + 0.3, 0.05, 0.4);
+      const g = L.groundAt(m.position.x, m.position.z, m.position.y + 0.3, 0.05, 0.4).y;
       if (m.position.y < g + 0.02) { m.position.y = g + 0.02; d.vel.y *= -0.3; d.vel.x *= 0.6; d.vel.z *= 0.6; d.spin.multiplyScalar(0.5); }
       m.rotation.x += d.spin.x * dt; m.rotation.y += d.spin.y * dt; m.rotation.z += d.spin.z * dt;
       if (d.t > 3) m.scale.setScalar(Math.max(0.001, 1 - (d.t - 3) * 2));
@@ -11817,6 +12023,313 @@ GB.module('trail', { needs: ['render', 'character', 'input', 'ui'] }, (gb) => {
   return { TRAIL, kit: { trail: (on) => toggle(on), trailOn: () => TRAIL.on, trailCopies: () => TRAIL.slots.filter((s) => s.balls.visible).length } };
 });
 
+// ===== kits/walkers  (src/kits/walkers.js)
+GB.layer = 'kits';
+/* WALKERS: people on a light 21-joint skeleton, all drawn in two draw calls, walking routes on any level (from greybox
+   v22's pedestrians; the city's crowd is these). They walk round their route, cross to another route where a crossing
+   joins them (waiting for the walk signal if the level has one), run from beasts, stop and point at a spectacle (a
+   morph, a glide, a tail hang), and get knocked flat by cars, by anyone at a sprint, by thrown things and by the
+   wrecking ball, then get up. Items, lock-on and powers can hit and snare them.
+
+     { "type": "walkers", "route": [[x, z], ...], "count": 6 }      people walking a route (a loop) on any level
+     kit.pedestrians(route, count) adds them from code; kit.pedestrians() lists who is out walking;
+     kit.addPedestrian(x, z) one on the nearest route; kit.knockPedestrian(p, vx, vy, vz).
+   Content packs add routes, crossings and a walk signal (gb.walkers.addLoop, crossing, setSignal). Tune: how many of
+   the crowd are out (people a game adds are always out) and how fast a body has to be going to knock one over. */
+GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'], uses: ['items', 'props', 'physics'] }, (gb, me) => {
+  const L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
+  const TUNE = me.settings({
+    peds: { value: 20, min: 0, max: 40, step: 1, label: 'People walking' },
+    pedKnock: { value: 4.5, min: 2, max: 10, step: 0.5, unit: 'm/s', label: 'Knocks people over at' }
+  });
+  const crowdIndex = (p) => { let n = 0; for (const q of PEDS) { if (q === p) return n; if (!q.kit) n++; } return n; };
+  const inRoomX = (v, r) => L.inRoomX(v, r), inRoomZ = (v, r) => L.inRoomZ(v, r);
+  // Light bodies (people, a ball) against the level: pushed out of walls, standing on what is under them.
+  function collideWalls(b, R, h, step) {
+    for (const s of L.solids) {
+      if (s.vehicle && b.isPed && s.y1 < 0) continue;
+      const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+      const dx = b.pos.x - nx, dz = b.pos.z - nz, d2 = dx * dx + dz * dz;
+      if (d2 >= R * R) continue;
+      if (L.topAt(s, nx, nz) <= b.pos.y + step || s.y0 >= b.pos.y + h - 0.05) continue;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), push = (R - d) / d; b.pos.x += dx * push; b.pos.z += dz * push; }
+      else {
+        const l = b.pos.x - s.x0, r = s.x1 - b.pos.x, bk = b.pos.z - s.z0, f = s.z1 - b.pos.z, m = Math.min(l, r, bk, f);
+        if (m === l) b.pos.x = s.x0 - R; else if (m === r) b.pos.x = s.x1 + R; else if (m === bk) b.pos.z = s.z0 - R; else b.pos.z = s.z1 + R;
+      }
+    }
+  }
+  function groundBelow(b, R, step) {
+    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;
+    for (const s of L.solids) {
+      if (b.pos.x < s.x0 - R * 0.5 || b.pos.x > s.x1 + R * 0.5 || b.pos.z < s.z0 - R * 0.5 || b.pos.z > s.z1 + R * 0.5) continue;
+      const top = L.topAt(s, b.pos.x, b.pos.z);
+      if (top <= b.pos.y + step + 1e-3 && top > g) g = top;
+    }
+    return g;
+  }
+
+  // ---- Pedestrians: a 21-joint skeleton posed by hand each frame (no scene graph), all in two instanced meshes.
+  const PED_J = ['pelvis', 'spine', 'chest', 'neck', 'head'];
+  for (const S of ['L', 'R']) PED_J.push('shoulder' + S, 'elbow' + S, 'wrist' + S, 'hand' + S, 'hip' + S, 'knee' + S, 'ankle' + S, 'toe' + S);
+  const PJ = Object.fromEntries(PED_J.map((n, i) => [n, i]));
+  const PED_BONES = [['spine', 'pelvis'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']];
+  for (const S of ['L', 'R']) PED_BONES.push(['shoulder' + S, 'chest'], ['elbow' + S, 'shoulder' + S], ['wrist' + S, 'elbow' + S], ['hand' + S, 'wrist' + S], ['hip' + S, 'pelvis'], ['knee' + S, 'hip' + S], ['ankle' + S, 'knee' + S], ['toe' + S, 'ankle' + S]);
+  const PED_R = PED_J.map((n) => n === 'head' ? 0.1 : n === 'pelvis' ? 0.05 : /chest|spine/.test(n) ? 0.042 : /hand|toe/.test(n) ? 0.022 : 0.032);
+  const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
+  const PED_CAP = 72;   // everyone who can be drawn: the crowd and people a game adds
+  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
+  pedJoints.castShadow = pedBones.castShadow = true; pedJoints.frustumCulled = pedBones.frustumCulled = false;
+  pedJoints.count = pedBones.count = 0;
+  scene.add(pedJoints, pedBones);
+  const LOOPS = [];       // routes of corners [[x, z], ...] people walk round (a third number: the height they walk at)
+  const CROSSINGS = [];   // { a: [loop, corner], b: [loop, corner], road }: where people cross from one loop to another
+  let signal = () => true;   // whether people may cross a road now (the city's walk signal)
+  const crossOk = (road) => signal(road);
+  const PEDS = [];
+  function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
+    if (PEDS.length >= PED_CAP) return null;
+    const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
+    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : L.groundAt(lerp(a[0], b[0], f), lerp(a[1], b[1], f), 50, 0.2, 100).y, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
+      wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
+      point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
+    const idx = PEDS.length;
+    PEDS.push(p);
+    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    return p;
+  }
+  function knockPed(p, vx, vy, vz) {
+    if (p.state === 'down') return;
+    p.state = 'down'; p.t = 0; p.cross = null; p.snare = 0;
+    p.vel.set(vx, vy, vz);
+    const h = Math.hypot(vx, vz) || 1;
+    p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
+    sfx('bonk', 0.6, p.pos); gb.sound.impactSound(p.pos, Math.hypot(vx, vy, vz), 60, 'body');
+    gb.emit('knock', p);
+  }
+  const nearestCorner = (p) => { let best = 0, bd = Infinity; LOOPS[p.loop].forEach((c, i) => { const d = Math.hypot(c[0] - p.pos.x, c[1] - p.pos.z); if (d < bd) { bd = d; best = i; } }); return best; };
+  const BEASTS = { spider: 1, snake: 1, ocelot: 1 };
+  function pedThreat(p) {   // the closest beast within 8 m: a spider, a snake, the ocelot, or anyone in a beast's form
+    let best = null, bd = 8;
+    for (const c of gb.character.ALL) {
+      const cr = c.creature;
+      if (c.off || !cr || !(BEASTS[cr.id] || c.player >= 0)) continue;
+      const q = cr.pos, d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z);
+      if (d < bd && Math.abs(q.y - p.pos.y) < 6) { bd = d; best = q; }
+    }
+    return best;
+  }
+  // Something worth stopping to point at: a player mid-morph, gliding, or hanging by a tail.
+  const spectacle = () => gb.character.ALL.find((c) => c.player >= 0 && !c.off && c.state && (c.morph || c.state.glide || c.state.tailHang));
+  // The people, characters and things that can knock someone over.
+  function movers() {
+    const out = [];
+    for (const c of gb.character.ALL) {
+      if (c.off || !c.state || (c.rd && c.rd.on)) continue;
+      const b = c.riding ? c.riding.creature : c.state;
+      if (!b || out.some((q) => q.b === b)) continue;
+      out.push({ b, R: c.creature ? c.creature.cfg.radius : (c.riding ? c.riding.creature.cfg.radius : 0.3), player: c.player >= 0, ch: c });
+    }
+    return out;
+  }
+  function updatePeds(dt) {
+    const show = spectacle(), them = movers();
+    for (const p of PEDS) {
+      p.off = !p.kit && crowdIndex(p) >= TUNE.peds;
+      if (p.off) continue;
+      p.t += dt; p.watchCool -= dt;
+      let mvx = 0, mvz = 0, sp = 0;
+      if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
+        p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt);
+        const g = groundBelow(p, 0.2, 0.4);
+        if (p.pos.y <= g) { p.pos.y = g; p.vel.y = 0; p.vel.x *= Math.exp(-5 * dt); p.vel.z *= Math.exp(-5 * dt); }
+        collideWalls(p, 0.25, 0.6, 0.3);
+        p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
+        p.tilt = damp(p.tilt, 1.45, 9, dt);
+        if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+      } else if (p.state === 'snared') {   // held by roots; when they let go, run
+        p.snare -= dt; p.vel.set(0, 0, 0);
+        if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = p.snaredBy ? p.snaredBy.state.pos.clone() : p.pos.clone().add(new T.Vector3(1, 0, 0)); }
+      } else if (p.state === 'up') {
+        p.tilt = damp(p.tilt, 0, 5, dt);
+        if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
+      } else {
+        const threat = pedThreat(p);
+        if (threat) { p.state = 'flee'; p.t = 0; p.cross = null; p.fleeFrom = threat; }
+        if (p.state === 'flee') {
+          const dx = p.pos.x - p.fleeFrom.x, dz = p.pos.z - p.fleeFrom.z, d = Math.hypot(dx, dz) || 1;
+          mvx = dx / d; mvz = dz / d; sp = 4.3;
+          if (!threat && p.t > 2.5) { p.state = 'walk'; p.wp = nearestCorner(p); }
+        } else if (show && p.watchCool <= 0 && p.state !== 'watch' && show.state.pos.distanceTo(p.pos) < 20) {
+          p.state = 'watch'; p.t = 0; p.watchCool = 7; p.watching = show;
+        }
+        if (p.state === 'watch') {
+          const h = p.watching.state.pos;
+          p.yaw = Math.atan2(h.x - p.pos.x, h.z - p.pos.z);
+          if (p.t > 3) p.state = 'walk';
+        } else if (p.state === 'wait') {   // at the kerb, for the walk signal
+          const c = p.cross, to = LOOPS[c.to[0]][c.to[1]];
+          p.yaw = Math.atan2(to[0] - p.pos.x, to[1] - p.pos.z);
+          if (crossOk(c.road)) p.state = 'cross';
+        } else if (p.state === 'walk' || p.state === 'cross') {
+          const tgt = p.state === 'cross' ? LOOPS[p.cross.to[0]][p.cross.to[1]] : LOOPS[p.loop][p.wp];
+          const dx = tgt[0] - p.pos.x, dz = tgt[1] - p.pos.z, d = Math.hypot(dx, dz);
+          if (d < 0.4) {
+            if (p.state === 'cross') { p.loop = p.cross.to[0]; p.wp = p.cross.to[1]; p.cross = null; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; }
+            const c = CROSSINGS.find((q) => (q.a[0] === p.loop && q.a[1] === p.wp) || (q.b[0] === p.loop && q.b[1] === p.wp));
+            if (c && p.state === 'walk' && Math.random() < 0.45) {
+              const fromA = c.a[0] === p.loop && c.a[1] === p.wp;
+              p.cross = { to: fromA ? c.b : c.a, road: c.road }; p.state = 'wait';
+            } else p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length;
+          } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
+        }
+      }
+      if (p.state !== 'down' && p.state !== 'up' && p.state !== 'snared') {
+        p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
+        const ox = p.pos.x, oz = p.pos.z;
+        p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
+        collideWalls(p, 0.25, 1.7, 0.3);
+        p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
+        const g = groundBelow(p, 0.2, 0.3);
+        p.pos.y = g > p.pos.y - 1 ? damp(p.pos.y, g, 20, dt) : p.pos.y;
+        const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
+        if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
+        p.stuckT = sp > 0.1 && moved < 0.25 ? p.stuckT + dt : 0;
+        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length; p.stuckT = 0; }   // blocked: the next corner
+        p.phase += dt * (2.2 + 2.6 * Math.hypot(p.vel.x, p.vel.z));
+      }
+      p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
+      p.point = damp(p.point, p.state === 'watch' ? 1 : 0, 6, dt);
+      if (p.state === 'down' || p.state === 'snared') continue;
+      // Knocked flat by anyone at a sprint (or a beast at speed); otherwise they make room, and a walker bumping into
+      // a player shoves her a little.
+      for (const m of them) {
+        const b = m.b, hv = Math.hypot(b.vel.x, b.vel.z), hd = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
+        if (Math.abs(b.pos.y - p.pos.y) > 1.5) continue;
+        if (hd < m.R + 0.3 && hv > TUNE.pedKnock) { knockPed(p, b.vel.x * 0.8, 3, b.vel.z * 0.8); sfx('thunk', 0.8, p.pos); break; }
+        if (hd < m.R + 0.28 && hd > 1e-3) {
+          const into = (p.vel.x * (b.pos.x - p.pos.x) + p.vel.z * (b.pos.z - p.pos.z)) / hd;
+          if (m.player && !m.ch.creature && !m.ch.riding && into > 0.8 && hv < 2) gb.motion.stumble(m.ch, 'shove', (b.pos.x - p.pos.x) / hd, (b.pos.z - p.pos.z) / hd, p.state === 'flee' ? 2.6 : 1.3);
+          p.pos.x -= (b.pos.x - p.pos.x) / hd * (m.R + 0.28 - hd); p.pos.z -= (b.pos.z - p.pos.z) / hd * (m.R + 0.28 - hd);
+        }
+      }
+      if (p.state === 'down') continue;
+      if (gb.props) for (const pr of gb.props.PROPS) {   // a thrown crate or ball
+        if (pr.carried || pr.popped) continue;
+        const pv = Math.hypot(pr.vel.x, pr.vel.z), size = pr.r || Math.max(pr.hx, pr.hz);
+        if (pv > 5 && Math.hypot(pr.pos.x - p.pos.x, pr.pos.z - p.pos.z) < size + 0.3 && pr.pos.y < p.pos.y + 1.7) { knockPed(p, pr.vel.x * 0.6, 3, pr.vel.z * 0.6); break; }
+      }
+      if (p.state === 'down' || !gb.physics) continue;
+      for (const W of gb.physics.WRECKS) {   // the wrecking ball
+        const wd = Math.hypot(W.pos.x - p.pos.x, W.pos.z - p.pos.z);
+        if (wd < W.r + 0.3 && W.pos.y < p.pos.y + 1.8 && W.pos.y > p.pos.y - W.r) { knockPed(p, W.vel.x * 1.2, 4, W.vel.z + Math.sign(p.pos.z - W.pos.z) * 3); break; }
+      }
+    }
+    for (let i = 0; i < PEDS.length; i++) for (let j = i + 1; j < PEDS.length; j++) {   // people step round each other
+      const a = PEDS[i], b = PEDS[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+      if (d > 0.5 || d < 1e-4 || a.state === 'down' || b.state === 'down' || a.off || b.off) continue;
+      const push = (0.5 - d) / 2;
+      a.pos.x -= dx / d * push; a.pos.z -= dz / d * push; b.pos.x += dx / d * push; b.pos.z += dz / d * push;
+    }
+  }
+  // Pose one pedestrian into p.pts (world positions): a walk or run cycle, pointing, or flat on the ground.
+  const pv = new T.Vector3(), pq = new T.Quaternion(), pq2 = new T.Quaternion(), pUp = new T.Vector3(0, 1, 0);
+  function posePed(p) {
+    const H = p.scale, run = p.run, gait = clamp(Math.hypot(p.vel.x, p.vel.z) / 1.2, 0, 1), ph = p.phase;
+    const lean = 0.04 + 0.2 * run, bob = 0.03 * Math.abs(Math.sin(ph)) * gait;
+    const A = (0.35 + 0.35 * run) * gait, P_ = p.pts;
+    const set = (n, x, y, z) => P_[PJ[n]].set(x, y, z);
+    const dirTo = (from, ang, len, out) => out.set(from.x, from.y - Math.cos(ang) * len, from.z + Math.sin(ang) * len);
+    set('pelvis', 0, 0.93 * H + bob, 0);
+    const pel = P_[PJ.pelvis];
+    const up = (k) => [Math.sin(lean) * k, Math.cos(lean) * k];
+    let [a, b] = up(0.2 * H); set('spine', 0, pel.y + b, a);
+    [a, b] = up(0.42 * H); set('chest', 0, pel.y + b, a);
+    [a, b] = up(0.6 * H); set('neck', 0, pel.y + b, a);
+    [a, b] = up(0.73 * H); set('head', 0, pel.y + b, a);
+    const chest = P_[PJ.chest];
+    for (const [S, s] of [['L', 1], ['R', -1]]) {
+      const lp = ph + (s > 0 ? 0 : Math.PI), thigh = A * Math.sin(lp), bend = (0.25 + 0.9 * run) * gait * Math.max(0, -Math.cos(lp)) + 0.05;
+      set('hip' + S, s * 0.09 * H, pel.y - 0.05 * H, 0);
+      dirTo(P_[PJ['hip' + S]], thigh, 0.43 * H, P_[PJ['knee' + S]]);
+      dirTo(P_[PJ['knee' + S]], thigh - bend, 0.42 * H, P_[PJ['ankle' + S]]);
+      P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
+      set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
+      let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
+      if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
+      dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
+      dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
+      dirTo(P_[PJ['wrist' + S]], sw + elb, 0.08 * H, P_[PJ['hand' + S]]);
+    }
+    // Into the world: fall over (round the feet), turn to face the way they go, move to where they stand.
+    pq.setFromAxisAngle(pUp, p.yaw);
+    if (p.tilt > 0.001) pq2.setFromAxisAngle(p.tiltAxis, p.tilt);
+    for (const q of P_) {
+      q.applyQuaternion(pq);
+      if (p.tilt > 0.001) { q.applyQuaternion(pq2); q.y = Math.max(q.y, 0.05 * p.tilt); }
+      q.add(p.pos);
+    }
+  }
+  const pM = new T.Matrix4(), pS = new T.Vector3(), pD = new T.Vector3(), pMid = new T.Vector3(), pIdQ = new T.Quaternion();
+  function drawPeds() {
+    const nj = PED_J.length, nb = PED_BONES.length;
+    PEDS.forEach((p, i) => {
+      if (p.off) {   // not out walking: draw nothing
+        for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
+        for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
+        return;
+      }
+      posePed(p);
+      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
+      PED_BONES.forEach(([c, par], k) => {
+        const a = p.pts[PJ[c]], b = p.pts[PJ[par]];
+        pD.subVectors(a, b);
+        const len = pD.length(), r = Math.min(PED_R[PJ[c]], PED_R[PJ[par]]) * 0.62 * p.scale;
+        pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
+        pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
+      });
+    });
+    pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;
+    pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
+  }
+
+  // People are targets for items, lock-on and powers: they can be hit, knocked and snared.
+  if (gb.items) gb.items.target(() => {
+    const out = [];
+    for (const p of PEDS) if (!p.off && p.state !== 'down') out.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale,
+      hit: (dir, force) => knockPed(p, dir.x * force * 0.6, 2.5, dir.z * force * 0.6),
+      snare: (secs, by) => { p.state = 'snared'; p.snare = secs; p.snaredBy = by; p.t = 0; p.cross = null; p.vel.set(0, 0, 0); } });
+    return out;
+  });
+  gb.phase('react', (dt) => { if (PEDS.length) updatePeds(dt); });
+  gb.phase('render', () => { if (PEDS.length) drawPeds(); });
+  function addLoop(route) { return LOOPS.push(route.map((c) => c.slice())) - 1; }
+  function pedestrians(route, count, opts) {   // people walking a route of corners, on a loop
+    const loop = addLoop(route), made = [];
+    for (let i = 0; i < (count || 1); i++) { const p = makePed(loop, Object.assign({ kit: true }, opts || {})); if (p) made.push(p); }
+    return made;
+  }
+  function addPedestrian(x, z, opts) {   // one of the game's own, on the route nearest to [x, z]
+    if (!LOOPS.length) addLoop([[x, z], [x + 0.1, z]]);
+    let loop = 0, bd = Infinity;
+    LOOPS.forEach((l, i) => l.forEach((c) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; loop = i; } }));
+    const p = makePed(loop, Object.assign({ kit: true }, opts || {}));
+    if (p) { p.pos.set(x, L.groundAt(x, z, 50, 0.2, 100).y, z); p.wp = nearestCorner(p); }
+    return p;
+  }
+  gb.thing('walkers', { label: 'Walkers', place: (s) => pedestrians(s.route || [[0, 0], [6, 0], [6, 6], [0, 6]], s.count || 4, s.opts),
+    remove: (list) => { for (const p of list) { const i = PEDS.indexOf(p); if (i >= 0) PEDS.splice(i, 1); } } });
+  return { PEDS, LOOPS, CROSSINGS, makePed, knockPed, addLoop, nearestCorner,
+    crossing: (a, b, road) => CROSSINGS.push({ a, b, road }), setSignal: (fn) => { signal = fn; },
+    kit: {
+      pedestrians: (route, count, opts) => (route ? pedestrians(route, count, opts) : PEDS.filter((p) => !p.off)),
+      addPedestrian: (x, z, opts) => addPedestrian(x, z, opts),
+      knockPedestrian: (p, vx, vy, vz) => knockPed(p, vx || 0, vy === undefined ? 3 : vy, vz || 0)
+    } };
+});
+
 // ===== content/city  (src/content/city)
 GB.layer = 'content';
 /* CITY: the greybox modern city from greybox v22, east of the training yard (x 40 to 140), as a content pack. A game
@@ -11832,7 +12345,7 @@ GB.layer = 'content';
 
    Every piece is a group named "kind:name" in kit.cityPieces(), so a block can be swapped for real art later without
    touching its collision. kit.district() names where player one is. */
-GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera'], uses: ['props', 'physics', 'items', 'powers'] }, (gb, me) => {
+GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera', 'walkers', 'streets'], uses: ['props', 'physics', 'items', 'powers'] }, (gb, me) => {
   const L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
   const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);
@@ -11847,153 +12360,13 @@ GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', '
   if (L.room.x1 < 140) L.setRoom({ x1: 140 });   // the city is east of the yard
   const TUNE = me.settings({
     cars: { value: 10, min: 0, max: 10, step: 1, label: 'Cars' },
-    peds: { value: 20, min: 0, max: 40, step: 1, label: 'People walking' },
     carSpeed: { value: 8.5, min: 3, max: 16, step: 0.5, unit: 'm/s', label: 'Car speed' },
-    reaction: { value: 0.35, min: 0, max: 1.5, step: 0.05, unit: 's', label: 'Driver reaction' },
-    pedKnock: { value: 4.5, min: 2, max: 10, step: 0.5, unit: 'm/s', label: 'Knocks people over at' }
+    reaction: { value: 0.35, min: 0, max: 1.5, step: 0.05, unit: 's', label: 'Driver reaction' }
   });
   /* ---------------------------------------------------------------- THE CITY: building it (ported from greybox v22's
      04-city.js by a script; the pieces and numbers are v22's). */
-  const CITY = { pieces: [], districts: [] };
-  const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
-  const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
-  const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (CITY LIFE runs them)
-  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
-    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
-  SURF_OF[PARK] = 'grass'; SURF_OF[DIRT] = 'gravel';
-  function piece(kind, name, fn) {
-    const before = levelMeshes.length;
-    L.withSurface(PIECE_SURF[kind] || null, fn);
-    const g = new T.Group();
-    g.name = kind + ':' + name; g.userData = { kind, name };
-    scene.add(g);
-    for (const m of levelMeshes.slice(before)) g.attach(m);
-    CITY.pieces.push(g);
-    return g;
-  }
-  // Paint and other flat or see-through details: a mesh with no collider.
-  function deco(x, y, z, w, h, d, color) {
-    const m = addMesh(new T.BoxGeometry(w, h, d), color);
-    m.position.set(x, y + h / 2, z); m.castShadow = false;
-    return m;
-  }
-  // Many identical paint marks in one draw call: [[x, z, w, d], ...] at road level.
-  function paint(name, marks, color) {
-    piece('paint', name, () => {
-      const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color, roughness: 0.9 }), marks.length);
-      const M4 = new T.Matrix4(), q = new T.Quaternion();
-      marks.forEach(([x, z, w, d], i) => im.setMatrixAt(i, M4.compose(new T.Vector3(x, 0.006, z), q, new T.Vector3(w, 0.012, d))));
-      im.receiveShadow = true;
-      scene.add(im); levelMeshes.push(im);
-    });
-  }
-  // A building on its block (base at pavement height). o.color, o.parapet, o.pipes: faces with a green climbing
-  // pipe ('n', 's', 'e', 'w' with an offset along the face), o.balconies: faces with a balcony every floor.
-  function building(name, x0, z0, x1, z1, h, o) {
-    o = o || {};
-    return piece('building', name, () => {
-      const y = 0.15, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = y + h, t = 0.3, ph = o.parapet === undefined ? 0.5 : o.parapet;
-      box(cx, y, cz, w, h, d, o.color || GREY);
-      if (ph > 0) {   // a low wall round the roof
-        box(cx, top, z0 + t / 2, w, ph, t, DARK); box(cx, top, z1 - t / 2, w, ph, t, DARK);
-        box(x0 + t / 2, top, cz, t, ph, d - 2 * t, DARK); box(x1 - t / 2, top, cz, t, ph, d - 2 * t, DARK);
-      }
-      for (const [f, at] of o.pipes || []) {   // drainpipes you can climb all the way to the roof
-        const hh = top + ph - y;
-        if (f === 's') box(x0 + at, y, z0 - 0.09, 0.9, hh, 0.18, CLIMB, true);
-        if (f === 'n') box(x0 + at, y, z1 + 0.09, 0.9, hh, 0.18, CLIMB, true);
-        if (f === 'w') box(x0 - 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
-        if (f === 'e') box(x1 + 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
-      }
-      for (const f of o.balconies || []) {   // a balcony slab every floor, to land on and rest
-        for (let fy = y + 3.5; fy < top - 1.5; fy += 3.5) {
-          if (f === 's') box(cx, fy, z0 - 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
-          if (f === 'n') box(cx, fy, z1 + 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
-          if (f === 'w') box(x0 - 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
-          if (f === 'e') box(x1 + 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
-        }
-      }
-      for (const [rx, rz, kind] of o.roof || []) roofProp(x0 + rx, top, z0 + rz, kind);
-      if (o.door) {   // a dark doorway on the street side (paint only: the buildings are solid)
-        const [f, at] = o.door;
-        if (f === 's') deco(x0 + at, y, z0 - 0.03, 1.6, 2.4, 0.06, 0x5d636a);
-        if (f === 'n') deco(x0 + at, y, z1 + 0.03, 1.6, 2.4, 0.06, 0x5d636a);
-        if (f === 'w') deco(x0 - 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
-        if (f === 'e') deco(x1 + 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
-      }
-    });
-  }
-  function roofProp(x, y, z, kind) {
-    if (kind === 'ac') box(x, y, z, 2, 1.2, 1.4, LIGHT);                       // air-conditioning unit
-    if (kind === 'vent') box(x, y, z, 0.8, 0.9, 0.8, DARK);
-    if (kind === 'access') { box(x, y, z, 2.6, 2.6, 2.6, GREY); deco(x, y, z + 1.33, 1, 2.1, 0.06, 0x5d636a); }   // stair hut
-    if (kind === 'antenna') { box(x, y, z, 0.25, 7, 0.25, DARK); deco(x, y + 5, z, 1.6, 0.08, 0.08, DARK); }
-    if (kind === 'tank') {   // water tower on legs: climb the legs or jump to the tank
-      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) box(x + lx, y, z + lz, 0.2, 2.4, 0.2, DARK);
-      box(x, y + 2.4, z, 2.6, 2.8, 2.6, WARM);
-      box(x, y + 5.2, z, 1.6, 0.6, 1.6, WARM);
-    }
-    if (kind === 'helipad') deco(x, y + 0.01, z, 6, 0.02, 6, ASPHALT_PAINT);
-  }
-  // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
-  function fireEscape(name, x, z, face, floors) {
-    piece('fire escape', name, () => {
-      const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
-      for (let i = 0; i < floors; i++) {
-        const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
-        if (face === 's' || face === 'n') {   // runs along x
-          const out = face === 's' ? -1 : 1, zl = z + out * (up ? lane * 1.5 : lane * 0.5);
-          ramp(x + lw + run / 2, yb, zl, lane, rise, run, up ? '+x' : '-x', LIGHT);
-          const lx = up ? x + lw + run + lw / 2 : x + lw / 2;
-          box(lx, yb + rise - 0.2, z + out * lane, lw, 0.2, lane * 2, CLIMB, true);
-        } else {   // runs along z
-          const out = face === 'w' ? -1 : 1, xl = x + out * (up ? lane * 1.5 : lane * 0.5);
-          ramp(xl, yb, z + lw + run / 2, lane, rise, run, up ? '+z' : '-z', LIGHT);
-          const lz = up ? z + lw + run + lw / 2 : z + lw / 2;
-          box(x + out * lane, yb + rise - 0.2, lz, lane * 2, 0.2, lw, CLIMB, true);
-        }
-      }
-    });
-  }
-  function car(name, x, z, alongX, color, big) {
-    piece(big ? 'truck' : 'car', name, () => {
-      const L = big ? 7 : 4.3, W = big ? 2.4 : 1.8, w = alongX ? L : W, d = alongX ? W : L;
-      box(x, 0.28, z, w, big ? 1.3 : 0.8, d, color);   // body (rats and snakes fit underneath)
-      if (big) box(x + (alongX ? L * 0.14 : 0), 1.58, z + (alongX ? 0 : L * 0.14), alongX ? L * 0.7 : W, 2, alongX ? W : L * 0.7, LIGHT);   // box body
-      else box(x, 1.08, z, alongX ? 2.2 : 1.6, 0.62, alongX ? 1.6 : 2.2, color);   // cabin
-      for (const a of [-1, 1]) for (const b of [-1, 1]) {
-        const px = alongX ? a * L * 0.32 : b * W * 0.45, pz = alongX ? b * W * 0.45 : a * L * 0.32;
-        deco(x + px, 0, z + pz, alongX ? 0.62 : 0.24, 0.6, alongX ? 0.24 : 0.62, 0x4a5057);
-      }
-    });
-  }
-
-  function lamp(x, z) {
-    piece('street lamp', 'lamp ' + x + ',' + z, () => {
-      box(x, 0.15, z, 0.16, 5.5, 0.16, DARK);
-      deco(x, 5.55, z, 1.2, 0.12, 0.3, DARK);
-    });
-  }
-  function trafficLight(x, z, armX, armZ) {
-    piece('traffic light', 'light ' + x + ',' + z, () => {
-      box(x, 0.15, z, 0.2, 4.6, 0.2, DARK);
-      deco(x + armX * 1.5, 4.5, z + armZ * 1.5, Math.abs(armX) * 3 + 0.12, 0.12, Math.abs(armZ) * 3 + 0.12, DARK);
-      deco(x + armX * 2.8, 3.5, z + armZ * 2.8, 0.35, 1, 0.35, 0x5d636a);
-      const lampM = new T.Mesh(new T.BoxGeometry(0.4, 0.3, 0.4), armX ? TL_MAT.ns : TL_MAT.ew);   // the arm reaches over the street it controls
-      lampM.position.set(x + armX * 2.8, 3.4, z + armZ * 2.8); scene.add(lampM); levelMeshes.push(lampM);
-    });
-  }
-  function tree(x, z, y) {
-    y = y || 0.15;
-    piece('tree', 'tree ' + x + ',' + z, () => {
-      box(x, y, z, 0.45, 3.2, 0.45, WARM);
-      box(x, y + 3.2, z, 3.2, 2.4, 3.2, CANOPY);
-    });
-  }
-  function bench(x, z, alongX) {
-    piece('bench', 'bench ' + x + ',' + z, () => box(x, 0.15, z, alongX ? 1.8 : 0.5, 0.45, alongX ? 0.5 : 1.8, WARM));
-  }
-
+  const CITY = { pieces: gb.streets.PIECES, districts: [] };
+  const { piece, deco, paint, building, roofProp, fireEscape, car, lamp, trafficLight, tree, bench, TL_MAT, CAR_COLS, PAVE, ASPHALT_PAINT, PARK, DIRT, CANOPY } = gb.streets;
   (function buildCity() {
     // Pavement and ground for each block (roads are the bare floor between them).
     piece('ground', 'Downtown pavement', () => box(65, 0, 21, 32, 0.15, 38, PAVE));
@@ -12169,32 +12542,6 @@ GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', '
     TL_MAT.ns.color.setHex(nsGreen() ? 0x3ccf6a : nsAmber() ? 0xffb020 : 0xe24b3b);
     TL_MAT.ew.color.setHex(ewGreen() ? 0x3ccf6a : ewAmber() ? 0xffb020 : 0xe24b3b);
   }
-  const inRoomX = (v, r) => L.inRoomX(v, r), inRoomZ = (v, r) => L.inRoomZ(v, r);
-  // Light bodies (people, a ball) against the level: pushed out of walls, standing on what is under them.
-  function collideWalls(b, R, h, step) {
-    for (const s of L.solids) {
-      if (s.vehicle && b.isPed && s.y1 < 0) continue;
-      const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
-      const dx = b.pos.x - nx, dz = b.pos.z - nz, d2 = dx * dx + dz * dz;
-      if (d2 >= R * R) continue;
-      if (L.topAt(s, nx, nz) <= b.pos.y + step || s.y0 >= b.pos.y + h - 0.05) continue;
-      if (d2 > 1e-8) { const d = Math.sqrt(d2), push = (R - d) / d; b.pos.x += dx * push; b.pos.z += dz * push; }
-      else {
-        const l = b.pos.x - s.x0, r = s.x1 - b.pos.x, bk = b.pos.z - s.z0, f = s.z1 - b.pos.z, m = Math.min(l, r, bk, f);
-        if (m === l) b.pos.x = s.x0 - R; else if (m === r) b.pos.x = s.x1 + R; else if (m === bk) b.pos.z = s.z0 - R; else b.pos.z = s.z1 + R;
-      }
-    }
-  }
-  function groundBelow(b, R, step) {
-    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;
-    for (const s of L.solids) {
-      if (b.pos.x < s.x0 - R * 0.5 || b.pos.x > s.x1 + R * 0.5 || b.pos.z < s.z0 - R * 0.5 || b.pos.z > s.z1 + R * 0.5) continue;
-      const top = L.topAt(s, b.pos.x, b.pos.z);
-      if (top <= b.pos.y + step + 1e-3 && top > g) g = top;
-    }
-    return g;
-  }
-
   // ---- Traffic. A lane is a straight line along x or z; cars enter at one end and leave at the other.
   const LANE_OFF = 1.3;
   const LANES = [];
@@ -12319,243 +12666,9 @@ GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', '
     gb.emit('hitByCar', c);
   }
 
-  // ---- Pedestrians: a 21-joint skeleton posed by hand each frame (no scene graph), all in two instanced meshes.
-  const PED_J = ['pelvis', 'spine', 'chest', 'neck', 'head'];
-  for (const S of ['L', 'R']) PED_J.push('shoulder' + S, 'elbow' + S, 'wrist' + S, 'hand' + S, 'hip' + S, 'knee' + S, 'ankle' + S, 'toe' + S);
-  const PJ = Object.fromEntries(PED_J.map((n, i) => [n, i]));
-  const PED_BONES = [['spine', 'pelvis'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']];
-  for (const S of ['L', 'R']) PED_BONES.push(['shoulder' + S, 'chest'], ['elbow' + S, 'shoulder' + S], ['wrist' + S, 'elbow' + S], ['hand' + S, 'wrist' + S], ['hip' + S, 'pelvis'], ['knee' + S, 'hip' + S], ['ankle' + S, 'knee' + S], ['toe' + S, 'ankle' + S]);
-  const PED_R = PED_J.map((n) => n === 'head' ? 0.1 : n === 'pelvis' ? 0.05 : /chest|spine/.test(n) ? 0.042 : /hand|toe/.test(n) ? 0.022 : 0.032);
-  const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
-  const PED_CAP = 72;   // everyone who can be drawn: the crowd and people a game adds
-  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);
-  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
-  pedJoints.castShadow = pedBones.castShadow = true; pedJoints.frustumCulled = pedBones.frustumCulled = false;
-  pedJoints.count = pedBones.count = 0;
-  scene.add(pedJoints, pedBones);
-  const LOOPS = [
-    [[50, 3], [80, 3], [80, 39], [50, 39]],      // Downtown
-    [[50, -7], [50, -39], [80, -39], [80, -7]],  // Back alley
-    [[90, 3], [120, 3], [120, 39], [90, 39]]     // City park
-  ];
-  const CROSSINGS = [   // [loop, corner] <-> [loop, corner]; 'ew' = across Cross Street, 'ns' = across Middle Street
-    { a: [0, 0], b: [1, 0], road: 'ew' }, { a: [0, 1], b: [1, 3], road: 'ew' }, { a: [0, 1], b: [2, 0], road: 'ns' }];
-  const crossOk = (road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17;   // walk signal, with time left to cross
-  const PEDS = [];
-  function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
-    if (PEDS.length >= PED_CAP) return null;
-    const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
-    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
-      wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
-      point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
-    const idx = PEDS.length;
-    PEDS.push(p);
-    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
-    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
-    return p;
-  }
-  for (let i = 0; i < 40; i++) makePed(i % 3);
-  function knockPed(p, vx, vy, vz) {
-    if (p.state === 'down') return;
-    p.state = 'down'; p.t = 0; p.cross = null; p.snare = 0;
-    p.vel.set(vx, vy, vz);
-    const h = Math.hypot(vx, vz) || 1;
-    p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
-    sfx('bonk', 0.6, p.pos); gb.sound.impactSound(p.pos, Math.hypot(vx, vy, vz), 60, 'body');
-    gb.emit('knock', p);
-  }
-  const nearestCorner = (p) => { let best = 0, bd = Infinity; LOOPS[p.loop].forEach((c, i) => { const d = Math.hypot(c[0] - p.pos.x, c[1] - p.pos.z); if (d < bd) { bd = d; best = i; } }); return best; };
-  const BEASTS = { spider: 1, snake: 1, ocelot: 1 };
-  function pedThreat(p) {   // the closest beast within 8 m: a spider, a snake, the ocelot, or anyone in a beast's form
-    let best = null, bd = 8;
-    for (const c of gb.character.ALL) {
-      const cr = c.creature;
-      if (c.off || !cr || !(BEASTS[cr.id] || c.player >= 0)) continue;
-      const q = cr.pos, d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z);
-      if (d < bd && Math.abs(q.y - p.pos.y) < 6) { bd = d; best = q; }
-    }
-    return best;
-  }
-  // Something worth stopping to point at: a player mid-morph, gliding, or hanging by a tail.
-  const spectacle = () => gb.character.ALL.find((c) => c.player >= 0 && !c.off && c.state && (c.morph || c.state.glide || c.state.tailHang));
-  // The people, characters and things that can knock someone over.
-  function movers() {
-    const out = [];
-    for (const c of gb.character.ALL) {
-      if (c.off || !c.state || (c.rd && c.rd.on)) continue;
-      const b = c.riding ? c.riding.creature : c.state;
-      if (!b || out.some((q) => q.b === b)) continue;
-      out.push({ b, R: c.creature ? c.creature.cfg.radius : (c.riding ? c.riding.creature.cfg.radius : 0.3), player: c.player >= 0, ch: c });
-    }
-    return out;
-  }
-  function updatePeds(dt) {
-    const show = spectacle(), them = movers();
-    for (const p of PEDS) {
-      p.off = !p.kit && PEDS.indexOf(p) >= TUNE.peds;
-      if (p.off) continue;
-      p.t += dt; p.watchCool -= dt;
-      let mvx = 0, mvz = 0, sp = 0;
-      if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
-        p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt);
-        const g = groundBelow(p, 0.2, 0.4);
-        if (p.pos.y <= g) { p.pos.y = g; p.vel.y = 0; p.vel.x *= Math.exp(-5 * dt); p.vel.z *= Math.exp(-5 * dt); }
-        collideWalls(p, 0.25, 0.6, 0.3);
-        p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
-        p.tilt = damp(p.tilt, 1.45, 9, dt);
-        if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
-      } else if (p.state === 'snared') {   // held by roots; when they let go, run
-        p.snare -= dt; p.vel.set(0, 0, 0);
-        if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = p.snaredBy ? p.snaredBy.state.pos.clone() : p.pos.clone().add(new T.Vector3(1, 0, 0)); }
-      } else if (p.state === 'up') {
-        p.tilt = damp(p.tilt, 0, 5, dt);
-        if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
-      } else {
-        const threat = pedThreat(p);
-        if (threat) { p.state = 'flee'; p.t = 0; p.cross = null; p.fleeFrom = threat; }
-        if (p.state === 'flee') {
-          const dx = p.pos.x - p.fleeFrom.x, dz = p.pos.z - p.fleeFrom.z, d = Math.hypot(dx, dz) || 1;
-          mvx = dx / d; mvz = dz / d; sp = 4.3;
-          if (!threat && p.t > 2.5) { p.state = 'walk'; p.wp = nearestCorner(p); }
-        } else if (show && p.watchCool <= 0 && p.state !== 'watch' && show.state.pos.distanceTo(p.pos) < 20) {
-          p.state = 'watch'; p.t = 0; p.watchCool = 7; p.watching = show;
-        }
-        if (p.state === 'watch') {
-          const h = p.watching.state.pos;
-          p.yaw = Math.atan2(h.x - p.pos.x, h.z - p.pos.z);
-          if (p.t > 3) p.state = 'walk';
-        } else if (p.state === 'wait') {   // at the kerb, for the walk signal
-          const c = p.cross, to = LOOPS[c.to[0]][c.to[1]];
-          p.yaw = Math.atan2(to[0] - p.pos.x, to[1] - p.pos.z);
-          if (crossOk(c.road)) p.state = 'cross';
-        } else if (p.state === 'walk' || p.state === 'cross') {
-          const tgt = p.state === 'cross' ? LOOPS[p.cross.to[0]][p.cross.to[1]] : LOOPS[p.loop][p.wp];
-          const dx = tgt[0] - p.pos.x, dz = tgt[1] - p.pos.z, d = Math.hypot(dx, dz);
-          if (d < 0.4) {
-            if (p.state === 'cross') { p.loop = p.cross.to[0]; p.wp = p.cross.to[1]; p.cross = null; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; }
-            const c = CROSSINGS.find((q) => (q.a[0] === p.loop && q.a[1] === p.wp) || (q.b[0] === p.loop && q.b[1] === p.wp));
-            if (c && p.state === 'walk' && Math.random() < 0.45) {
-              const fromA = c.a[0] === p.loop && c.a[1] === p.wp;
-              p.cross = { to: fromA ? c.b : c.a, road: c.road }; p.state = 'wait';
-            } else p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length;
-          } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
-        }
-      }
-      if (p.state !== 'down' && p.state !== 'up' && p.state !== 'snared') {
-        p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
-        const ox = p.pos.x, oz = p.pos.z;
-        p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
-        collideWalls(p, 0.25, 1.7, 0.3);
-        p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
-        const g = groundBelow(p, 0.2, 0.3);
-        p.pos.y = g > p.pos.y - 1 ? damp(p.pos.y, g, 20, dt) : p.pos.y;
-        const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
-        if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
-        p.stuckT = sp > 0.1 && moved < 0.25 ? p.stuckT + dt : 0;
-        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length; p.stuckT = 0; }   // blocked: the next corner
-        p.phase += dt * (2.2 + 2.6 * Math.hypot(p.vel.x, p.vel.z));
-      }
-      p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
-      p.point = damp(p.point, p.state === 'watch' ? 1 : 0, 6, dt);
-      if (p.state === 'down' || p.state === 'snared') continue;
-      // Knocked flat by anyone at a sprint (or a beast at speed); otherwise they make room, and a walker bumping into
-      // a player shoves her a little.
-      for (const m of them) {
-        const b = m.b, hv = Math.hypot(b.vel.x, b.vel.z), hd = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
-        if (Math.abs(b.pos.y - p.pos.y) > 1.5) continue;
-        if (hd < m.R + 0.3 && hv > TUNE.pedKnock) { knockPed(p, b.vel.x * 0.8, 3, b.vel.z * 0.8); sfx('thunk', 0.8, p.pos); break; }
-        if (hd < m.R + 0.28 && hd > 1e-3) {
-          const into = (p.vel.x * (b.pos.x - p.pos.x) + p.vel.z * (b.pos.z - p.pos.z)) / hd;
-          if (m.player && !m.ch.creature && !m.ch.riding && into > 0.8 && hv < 2) gb.motion.stumble(m.ch, 'shove', (b.pos.x - p.pos.x) / hd, (b.pos.z - p.pos.z) / hd, p.state === 'flee' ? 2.6 : 1.3);
-          p.pos.x -= (b.pos.x - p.pos.x) / hd * (m.R + 0.28 - hd); p.pos.z -= (b.pos.z - p.pos.z) / hd * (m.R + 0.28 - hd);
-        }
-      }
-      if (p.state === 'down') continue;
-      if (gb.props) for (const pr of gb.props.PROPS) {   // a thrown crate or ball
-        if (pr.carried || pr.popped) continue;
-        const pv = Math.hypot(pr.vel.x, pr.vel.z), size = pr.r || Math.max(pr.hx, pr.hz);
-        if (pv > 5 && Math.hypot(pr.pos.x - p.pos.x, pr.pos.z - p.pos.z) < size + 0.3 && pr.pos.y < p.pos.y + 1.7) { knockPed(p, pr.vel.x * 0.6, 3, pr.vel.z * 0.6); break; }
-      }
-      if (p.state === 'down' || !gb.physics) continue;
-      for (const W of gb.physics.WRECKS) {   // the wrecking ball
-        const wd = Math.hypot(W.pos.x - p.pos.x, W.pos.z - p.pos.z);
-        if (wd < W.r + 0.3 && W.pos.y < p.pos.y + 1.8 && W.pos.y > p.pos.y - W.r) { knockPed(p, W.vel.x * 1.2, 4, W.vel.z + Math.sign(p.pos.z - W.pos.z) * 3); break; }
-      }
-    }
-    for (let i = 0; i < PEDS.length; i++) for (let j = i + 1; j < PEDS.length; j++) {   // people step round each other
-      const a = PEDS[i], b = PEDS[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
-      if (d > 0.5 || d < 1e-4 || a.state === 'down' || b.state === 'down' || a.off || b.off) continue;
-      const push = (0.5 - d) / 2;
-      a.pos.x -= dx / d * push; a.pos.z -= dz / d * push; b.pos.x += dx / d * push; b.pos.z += dz / d * push;
-    }
-  }
-  // Pose one pedestrian into p.pts (world positions): a walk or run cycle, pointing, or flat on the ground.
-  const pv = new T.Vector3(), pq = new T.Quaternion(), pq2 = new T.Quaternion(), pUp = new T.Vector3(0, 1, 0);
-  function posePed(p) {
-    const H = p.scale, run = p.run, gait = clamp(Math.hypot(p.vel.x, p.vel.z) / 1.2, 0, 1), ph = p.phase;
-    const lean = 0.04 + 0.2 * run, bob = 0.03 * Math.abs(Math.sin(ph)) * gait;
-    const A = (0.35 + 0.35 * run) * gait, P_ = p.pts;
-    const set = (n, x, y, z) => P_[PJ[n]].set(x, y, z);
-    const dirTo = (from, ang, len, out) => out.set(from.x, from.y - Math.cos(ang) * len, from.z + Math.sin(ang) * len);
-    set('pelvis', 0, 0.93 * H + bob, 0);
-    const pel = P_[PJ.pelvis];
-    const up = (k) => [Math.sin(lean) * k, Math.cos(lean) * k];
-    let [a, b] = up(0.2 * H); set('spine', 0, pel.y + b, a);
-    [a, b] = up(0.42 * H); set('chest', 0, pel.y + b, a);
-    [a, b] = up(0.6 * H); set('neck', 0, pel.y + b, a);
-    [a, b] = up(0.73 * H); set('head', 0, pel.y + b, a);
-    const chest = P_[PJ.chest];
-    for (const [S, s] of [['L', 1], ['R', -1]]) {
-      const lp = ph + (s > 0 ? 0 : Math.PI), thigh = A * Math.sin(lp), bend = (0.25 + 0.9 * run) * gait * Math.max(0, -Math.cos(lp)) + 0.05;
-      set('hip' + S, s * 0.09 * H, pel.y - 0.05 * H, 0);
-      dirTo(P_[PJ['hip' + S]], thigh, 0.43 * H, P_[PJ['knee' + S]]);
-      dirTo(P_[PJ['knee' + S]], thigh - bend, 0.42 * H, P_[PJ['ankle' + S]]);
-      P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
-      set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
-      let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
-      if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
-      dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
-      dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
-      dirTo(P_[PJ['wrist' + S]], sw + elb, 0.08 * H, P_[PJ['hand' + S]]);
-    }
-    // Into the world: fall over (round the feet), turn to face the way they go, move to where they stand.
-    pq.setFromAxisAngle(pUp, p.yaw);
-    if (p.tilt > 0.001) pq2.setFromAxisAngle(p.tiltAxis, p.tilt);
-    for (const q of P_) {
-      q.applyQuaternion(pq);
-      if (p.tilt > 0.001) { q.applyQuaternion(pq2); q.y = Math.max(q.y, 0.05 * p.tilt); }
-      q.add(p.pos);
-    }
-  }
-  const pM = new T.Matrix4(), pS = new T.Vector3(), pD = new T.Vector3(), pMid = new T.Vector3(), pIdQ = new T.Quaternion();
-  function drawPeds() {
-    const nj = PED_J.length, nb = PED_BONES.length;
-    PEDS.forEach((p, i) => {
-      if (p.off) {   // not out walking: draw nothing
-        for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
-        for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
-        return;
-      }
-      posePed(p);
-      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
-      PED_BONES.forEach(([c, par], k) => {
-        const a = p.pts[PJ[c]], b = p.pts[PJ[par]];
-        pD.subVectors(a, b);
-        const len = pD.length(), r = Math.min(PED_R[PJ[c]], PED_R[PJ[par]]) * 0.62 * p.scale;
-        pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
-        pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
-      });
-    });
-    pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;
-    pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
-  }
-
-  // People and cars are targets for items, lock-on and powers: they can be hit, knocked and snared.
+  // Cars are targets for items, lock-on and powers: they can be hit, knocked and snared.
   if (gb.items) gb.items.target(() => {
     const out = [];
-    for (const p of PEDS) if (!p.off && p.state !== 'down') out.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale,
-      hit: (dir, force) => knockPed(p, dir.x * force * 0.6, 2.5, dir.z * force * 0.6),
-      snare: (secs, by) => { p.state = 'snared'; p.snare = secs; p.snaredBy = by; p.t = 0; p.cross = null; p.vel.set(0, 0, 0); } });
     for (const car of CARS) if (!car.off && car.grow >= 1) out.push({ kind: 'car', o: car, pos: car.g.position, r: car.kind === 'bus' ? 1.6 : 1.2, h: car.H,
       hit: () => honk(car), snare: (secs) => { car.snare = secs; car.v = 0; honk(car); } });
     return out;
@@ -12571,23 +12684,19 @@ GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', '
     const name = d ? d.name : null;
     if (name !== districtNow) { if (districtNow !== null && name) gb.ui.toast(name); districtNow = name; }
   }
-  gb.phase('react', (dt) => { updateLights(dt); updateTraffic(dt); updatePeds(dt); updateDistrict(dt); });
-  gb.phase('render', () => drawPeds());
-  return { CITY, CARS, PEDS, LANES, LIGHTS, knockPed, makePed,
+  gb.phase('react', (dt) => { updateLights(dt); updateTraffic(dt); updateDistrict(dt); });
+  // The crowd (kits/walkers): round the three blocks, crossing at the lights on the walk signal.
+  const W = gb.walkers, PEDS = W.PEDS, knockPed = W.knockPed;
+  const LOOP0 = W.addLoop([[50, 3], [80, 3], [80, 39], [50, 39]]);   // Downtown
+  W.addLoop([[50, -7], [50, -39], [80, -39], [80, -7]]);               // Back alley
+  W.addLoop([[90, 3], [120, 3], [120, 39], [90, 39]]);                 // City park
+  W.crossing([LOOP0, 0], [LOOP0 + 1, 0], 'ew'); W.crossing([LOOP0, 1], [LOOP0 + 1, 3], 'ew'); W.crossing([LOOP0, 1], [LOOP0 + 2, 0], 'ns');
+  W.setSignal((road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17);   // walk signal, with time left to cross
+  for (let i = 0; i < 40; i++) W.makePed(LOOP0 + i % 3);
+  return { CITY, CARS, LANES, LIGHTS,
     kit: {
-      cityPieces: () => CITY.pieces.slice(),
       district: () => districtNow,
       cars: () => CARS.filter((c) => !c.off).map((c) => ({ kind: c.kind, pos: c.g.position.clone(), speed: c.v })),
-      pedestrians: () => PEDS.filter((p) => !p.off),
-      // A person of the game's own: walks the loop nearest to [x, z] (or stands, with { still: true }).
-      addPedestrian: (x, z, opts) => {
-        let loop = 0, bd = Infinity;
-        LOOPS.forEach((l, i) => l.forEach((c) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; loop = i; } }));
-        const p = makePed(loop, Object.assign({ kit: true }, opts || {}));
-        if (p) { p.pos.set(x, 0.15, z); p.wp = nearestCorner(p); }
-        return p;
-      },
-      knockPedestrian: (p, vx, vy, vz) => knockPed(p, vx || 0, vy === undefined ? 3 : vy, vz || 0),
       trafficLights: () => ({ t: LIGHTS.t, northSouth: nsGreen() ? 'green' : nsAmber() ? 'amber' : 'red', crossStreet: ewGreen() ? 'green' : ewAmber() ? 'amber' : 'red' })
     } };
 });

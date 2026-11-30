@@ -176,7 +176,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
   function updateDrone(d, dt) {
     if (!d.alive) {   // falling
       d.fallV = (d.fallV || 0) - 18 * dt; d.pos.y += d.fallV * dt;
-      const g = L.groundAt(d.pos.x, d.pos.z, d.pos.y + 0.5, 0.2, 1);
+      const g = L.groundAt(d.pos.x, d.pos.z, d.pos.y + 0.5, 0.2, 1).y;
       if (d.pos.y <= g) { d.pos.y = g; d.deadT = (d.deadT || 0) + dt; if (d.deadT > 8) { gb.render.dispose(d.g); DRONES.splice(DRONES.indexOf(d), 1); return; } }
       d.g.position.copy(d.pos); d.g.rotation.z = 0.6; return;
     }
@@ -236,7 +236,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     for (let i = STONES.length - 1; i >= 0; i--) {   // thrown stones
       const s = STONES[i];
       s.t += dt; s.vel.y -= 18 * dt; s.pos.addScaledVector(s.vel, dt); s.m.position.copy(s.pos);
-      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3);
+      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3).y;
       for (const h of players()) {
         const P = h.state;
         if (done || Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z) > 0.45 || s.pos.y < P.pos.y || s.pos.y > P.pos.y + 1.8) continue;
@@ -286,6 +286,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
   if (gb.items) gb.items.target(() => DRONES.filter((d) => d.alive).map((d) => ({ kind: 'drone', o: d, pos: d.pos, r: 0.35, h: 0.2, hit: () => droneBreak(d), snare: () => droneBreak(d) })));
   return { CREW, DRONES, JAM, suspicious, droneBreak,
     kit: {
+      securityTech: (route, opts) => gb.kit.place(Object.assign({ type: 'crew', role: 'tech', at: [route[0][0], 0, route[0][1]], route }, opts || {})),   // v22's kit.securityTech
       crew: (role, x, z, opts) => gb.kit.place(Object.assign({ type: 'crew', role, at: [x, 0, z] }, opts || {})),
       crewMembers: () => CREW.map((c) => ({ name: c.name, role: c.crewMember.role, mode: c.crewMember.mode, hp: c.crewMember.hp, out: c.crewMember.out, c })),
       drones: () => DRONES.filter((d) => d.alive).length,

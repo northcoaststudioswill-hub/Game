@@ -46,6 +46,8 @@ module.exports = { query: '?', config: { things: [guard, { type: 'box', at: [0, 
     await t.step(2);
     await t.down('KeyW'); await t.down('ShiftLeft'); await t.step(0.6); await t.key('KeyG'); await t.step(0.6); await t.up('KeyW'); await t.up('ShiftLeft');
     t.ok(await t.ev(() => greybox.kit.rootWalls()) === 1, 'a root wall');
+    const w = await t.ev(() => { const s = greybox.gb.powers.WALLS[0].solid; return [s.y0, s.y1]; });
+    t.ok(w[0] === 0 && w[1] > 1.5, 'it stands on the ground and grows up: ' + JSON.stringify(w));
   } },
   { name: 'in the air, G casts the vine at the wall ahead and reels her in', run: async (t) => {
     await t.ev(() => { greybox.gb.camera.cam.yaw = 0; greybox.kit.teleport(3, 0, -8); }); await t.step(0.3);
