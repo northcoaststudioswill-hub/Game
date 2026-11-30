@@ -53,6 +53,12 @@
       ['Wall-crawl: jump at any wall', 'Space into a wall', 'A into a wall', 'JUMP into a wall'],
       ['Stilts on or off', '`', 'Right stick click', 'Stilts (menu)']
     ],
+    'Water, poles and bars': [
+      ['Underwater: swim where the camera looks (watch your air)', 'W after diving (C)', 'Stick after diving (B)', 'Thumb after diving'],
+      ['Underwater: a strong stroke', 'Q', 'RB', 'ROLL'],
+      ['Pole: grab, climb and spin round, leap off', 'Jump at it; WASD; Space', 'A at it; stick; A', 'JUMP at it; thumb; JUMP'],
+      ['Bar: catch it, pump the swing, let go and fly', 'Jump up to it; W/S; Space', 'A up to it; stick; A', 'JUMP up to it; thumb; JUMP']
+    ],
     'Fighting moves': [
       ['Lock on to the nearest person, creature or drone ahead (again: the next one, or let go)', 'Middle mouse or Caps Lock', 'D-pad up (with someone near)', 'LOCK'],
       ['Locked on: strafe round them', 'WASD', 'Left stick', 'Left thumb'],

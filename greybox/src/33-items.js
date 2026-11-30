@@ -415,7 +415,7 @@
     const g = smooth((f - 0.6) / 0.4); return K(lerp3(keys[1].hand, keys[2].hand, g), lerp3(keys[1].dir, keys[2].dir, g), lerp(keys[1].twist, keys[2].twist, g));
   }
   const mirror = (k) => K([-k.hand[0], k.hand[1], k.hand[2]], [-k.dir[0], k.dir[1], k.dir[2]], -k.twist, k.up);
-  const busyBody = () => P.climb || P.hang || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || P.tailHang ||
+  const busyBody = () => P.climb || P.hang || P.pole || P.bar || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || P.tailHang ||
     (P.act && /^(roll|flip|slide|bonk|netted|wallcatch|stumble|dazed|vault)$/.test(P.act.type));
   function holdPose() {   // where the hand and item should be this frame, or null to leave the arm alone
     const it = ITEMS.hand, d = it.def, a = ITEMS.act, g = ITEMS.guard;

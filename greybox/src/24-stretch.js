@@ -224,7 +224,7 @@
     if (STRETCH.sling) { launchSling(); return true; }
     if (STRETCH.binds.length) { const B = STRETCH.binds.pop(); if (B.t.kind === 'ped') B.t.o.snare = 0.01; STRETCH.arms[B.S].state = 'idle'; startYank(B.t); return true; }   // F again: reel the bound one in
     if (STRETCH.yank || STRETCH.cd > 0) return true;
-    if (P.climb || P.hang || P.wallrun || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
+    if (P.climb || P.hang || P.pole || P.bar || P.wallrun || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
     STRETCH.cd = 0.25;
     if ((P.crouch || input.down) && P.grounded) { startSling(); return true; }
     if (STRETCH.aiming) {

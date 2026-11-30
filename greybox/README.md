@@ -70,6 +70,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `building(x0, z0, x1, z1, h, opts)` | A building on a 0.15 m kerb; `opts`: `color`, `parapet`, `pipes: [[face, offset]]` (climbable), `balconies: [faces]`, `roof: [[x, z, 'ac' \| 'vent' \| 'tank' \| 'antenna' \| 'access' \| 'helipad']]`, `door: [face, offset]`, `name` |
 | `fireEscape(x, z, face, floors)` | Switchback stairs up a wall from corner x, z on face `'n'`, `'s'`, `'e'` or `'w'` |
 | `zipline([x, y, z], [x, y, z])` | A cable to grab and ride from the first point to the second |
+| `pole(x, z, height, y0)`, `bar(x, y, z, length, alongX, posts)`, `ladder(x, z, height, alongX, y0)` | A pole to climb and spin round, a bar to swing on, a ladder |
 | `mover(w, h, d, color, (t) => [x, y, z])` | A moving platform following a path in time |
 | `car(x, z, alongX, color, truck)`, `tree(x, z)`, `lamp(x, z)`, `bench(x, z, alongX)` | Street pieces (cars are parked and solid) |
 | `pedestrians([[x, z], ...], count)` | People walking a looped route of corners; they react to her like the city crowd |
@@ -108,6 +109,14 @@ Movement every game gets (no module to switch on):
   and wall kicks carry.
 - **Landings**: a big drop standing still ends in a hero landing, one knee and a fist down; moving, she rolls out of it.
 - **Rope hook**: thrown at a wall, it catches the top edge if that is within 4 m, and the pull ends in a ledge hang.
+- **Underwater**: diving, she swims where the camera looks, down and up as well. A dive lasts `TUNE.breath` seconds (20)
+  before she runs out of air and has to kick for the surface. Q / RB / ROLL underwater is a strong stroke.
+- **Poles** (`kit.pole(x, z, height, y0)`): jump at one (or walk into it) to grab on; the stick climbs and spins her round
+  it, crouch slides down, jump leaps off away from it.
+- **Bars** (`kit.bar(x, y, z, length, alongX, posts)`): jump up to one to catch it; she swings like a pendulum, the stick
+  pumps the swing and shuffles along it, jump lets go and flies off with the swing's speed (crouch just drops).
+- **Ladders** (`kit.ladder(x, z, height, alongX, y0)`): climbable rails and rungs; walk into one to climb, up and over
+  at the top. The showcase yard has a pole and two bars in its south-west corner.
 
 ### Fighting moves
 
@@ -293,7 +302,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 60 checks of movement, parkour, momentum, fighting moves, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 66 checks of movement, parkour, momentum, fighting moves, swimming and climbing, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -738,6 +747,7 @@ them.
 | greybox-v12 | `018cb91` | Parkour: ledge hang and shimmy, drop-hang, wall-run, kong vault, slide to stand; vaults in the city; steadier test keys |
 | greybox-v13 | `1c13524` | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
 | greybox-v14 | `2e1dfec` | Fighting moves: lock-on with strafing, dodge with a moment of immunity, lunge strike, breakfall |
+| greybox-v15 | (this commit) | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

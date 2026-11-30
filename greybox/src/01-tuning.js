@@ -49,6 +49,7 @@
   const TUNE = {
     walk: 1.6, jog: 4.0, sprint: 6.5, sprintMax: 7.6, crouchSpeed: 1.6,   // m/s; a sprint builds to sprintMax
     bonk: 3.0, knockdown: 5.6,                  // running into a wall faster than this staggers you / knocks you flat
+    breath: 20,                                 // seconds of air on a dive
     jumpV: 6.2, gravity: 18,                    // jump apex is about 1.07 m
     radius: 0.3, step: 0.32,                    // body radius, tallest ledge walked up without jumping
     standH: 1.68, crouchH: 1.2,

@@ -24,7 +24,7 @@
 
   function spawn() {
     P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
-    P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = null; P.idleT = 0; P.sprintT = 0;
+    P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = P.pole = P.bar = null; P.air = 1; P.idleT = 0; P.sprintT = 0;
     if (typeof RD !== 'undefined') { RD.on = false; RD.from = null; }
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
@@ -206,6 +206,62 @@
     }
     if (w.t > 1.1 || off || P.pos.y <= g || input.crouch) { P.wallrun = null; P.wallRunCool = 0.6; P.flingT = 0.4; if (P.pos.y <= g) { P.pos.y = g; P.grounded = true; } }
     if (Math.floor(w.t * 9) !== Math.floor((w.t - dt) * 9)) sfx('step', 0.8, P.pos);
+  }
+  /* Poles (kit.pole) to climb and spin round, horizontal bars (kit.bar) to swing on. */
+  const POLES = [], BARS = [];
+  function tryPoleOrBar() {
+    if (P.poleCool > 0) return false;
+    for (const p of POLES) {
+      const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz);
+      if (d > 0.6 || P.pos.y + 1.2 < p.y0 || P.pos.y > p.y1 - 0.8) continue;
+      P.pole = { p, a: Math.atan2(dx, dz), y: P.pos.y };
+      P.vel.set(0, 0, 0); P.act = null; sfx('grab', 1, P.pos);
+      return true;
+    }
+    const hands = P.pos.y + 1.95 * HERO_K;
+    for (const b of BARS) {
+      if (P.grounded) break;   // bars are caught with a jump
+      const along = b.alongX ? P.pos.x - b.x : P.pos.z - b.z, off = b.alongX ? P.pos.z - b.z : P.pos.x - b.x;
+      if (Math.abs(along) > b.len / 2 - 0.2 || Math.abs(off) > 0.55 || Math.abs(hands - b.y) > 0.45) continue;
+      const nx = b.alongX ? 0 : 1, nz = b.alongX ? 1 : 0;   // the swing plane's horizontal direction
+      const L = 1.15 * HERO_K, vPerp = P.vel.x * nx + P.vel.z * nz;
+      P.bar = { b, along, th: Math.asin(clamp(off / L, -0.9, 0.9)), w: vPerp / L, nx, nz, L };
+      P.vel.set(0, 0, 0); P.act = null; sfx('grab', 1, P.pos); sfx('clang', 0.3, P.pos);
+      return true;
+    }
+    return false;
+  }
+  function updatePole(dt) {
+    const o = P.pole, p = o.p;
+    o.a += input.mx * 2.6 * dt;
+    o.y = clamp(o.y + (input.down ? -3.5 : input.my * 1.8) * dt, p.y0 - 0.2, p.y1 - 2.0 * HERO_K);
+    P.pos.set(p.x + Math.sin(o.a) * 0.32, o.y, p.z + Math.cos(o.a) * 0.32); P.visY = P.pos.y;
+    P.yaw = o.a + Math.PI; P.grounded = false; P.vel.set(0, input.my * 1.8, 0);
+    if (input.jump) {   // leap off, away from the pole
+      P.pole = null; P.poleCool = 0.4;
+      P.vel.set(Math.sin(o.a) * 6, 6.5, Math.cos(o.a) * 6); P.yaw = o.a; P.airJumps = 1; P.flingT = 0.5; sfx('jump', 1, P.pos);
+    } else if (o.y <= p.y0 - 0.15 && groundBelow(P, TUNE.radius, 0.3) >= o.y - 0.05) { P.pole = null; P.grounded = true; P.poleCool = 0.4; }
+  }
+  function updateBar(dt) {
+    const o = P.bar, b = o.b;
+    // a pendulum about the bar; the stick pumps it in the direction it is already going
+    const pump = input.my * Math.sign(o.w || 1) * 4.5;
+    o.w += (-(TUNE.gravity / o.L) * Math.sin(o.th) + pump * Math.cos(o.th)) * dt;
+    o.w *= Math.exp(-0.15 * dt);
+    o.th = clamp(o.th + o.w * dt, -2.6, 2.6);
+    o.along = clamp(o.along + input.mx * (b.alongX ? 1 : -1) * 1.2 * dt, -b.len / 2 + 0.25, b.len / 2 - 0.25);
+    const hx = b.alongX ? b.x + o.along : b.x, hz = b.alongX ? b.z : b.z + o.along;
+    const r = 1.95 * HERO_K;   // hands to feet
+    P.pos.set(hx + o.nx * Math.sin(o.th) * r, b.y - Math.cos(o.th) * r, hz + o.nz * Math.sin(o.th) * r);
+    P.visY = P.pos.y; P.grounded = false;
+    P.yaw = Math.atan2(o.nx, o.nz);
+    if (input.jump || input.down) {   // let go: fly off along the swing
+      const v = o.w * o.L * 1.35;
+      P.bar = null; P.poleCool = 0.4;
+      P.vel.set(o.nx * Math.cos(o.th) * v, Math.abs(Math.sin(o.th) * v) * 0.6 + (input.jump ? 4 : 0), o.nz * Math.cos(o.th) * v);
+      P.yaw = Math.atan2(P.vel.x, P.vel.z); P.airJumps = 1; P.flingT = 1;
+      if (input.jump) sfx('jump', 1, P.pos);
+    }
   }
   // Nothing sitting on top of the ledge where you would stand up.
   function headroom(ledge, x, z) {
@@ -397,6 +453,9 @@
     if (P.mantle) return updateMantle(dt);
     if (P.climb) return updateClimb(dt);
     if (P.hang) return updateHang(dt);
+    if (P.pole) return updatePole(dt);
+    if (P.bar) return updateBar(dt);
+    P.poleCool = Math.max(0, (P.poleCool || 0) - dt);
     if (P.wallrun) return updateWallRun(dt);
     P.wallRunCool = Math.max(0, (P.wallRunCool || 0) - dt);
     if (P.vault) return updateVault(dt);
@@ -607,6 +666,7 @@
     if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
     if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
     if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && tryDropHang(wx / mag, wz / mag)) return;
+    if (!P.swim && !locked && !P.carry && (POLES.length || BARS.length) && (!P.grounded || mag > 0.3) && tryPoleOrBar()) return;
     if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && tryWallRun()) return;
     // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
     const blocked = preSp > 0.5 && moved < preSp * 0.35;
@@ -619,10 +679,23 @@
     const floatY = WATER_Y - SWIM_FLOAT;
     if (P.swim) {
       // At the surface: jump kicks you up and out. Hold crouch to dive, hold jump to swim back up.
-      const surf = P.pos.y > floatY - 0.3;
+      const surf = P.pos.y > floatY - 0.3, under = P.pos.y < floatY - 0.5;
       if (input.jump && surf) { P.vel.y = 7.5; P.swim = false; }
-      else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
-    } else P.vel.y -= TUNE.gravity * dt;
+      else if (under && mag > 0.2 && !input.up && !input.down) {   // underwater: swim where the camera looks, up and down too
+        const pitch = clamp(-camera.getWorldDirection(probe.pos).y, -1, 1);
+        P.vel.y = damp(P.vel.y, -pitch * top * 1.2 * mag, 4, dt);
+      } else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : (under && P.air > 0 ? 0.25 : clamp((floatY - P.pos.y) * 3, -2, 2)), 5, dt);
+      // breath: a long dive runs her out of air, then she has to kick for the surface
+      const headUnder = P.pos.y + 1.45 * HERO_K < WATER_Y;
+      P.air = headUnder ? Math.max(0, P.air - dt / TUNE.breath) : Math.min(1, P.air + dt * 0.8);
+      if (P.air <= 0) { P.vel.y = Math.max(P.vel.y, 3); if (!P.gasp) { P.gasp = true; toast('Out of air!'); sfx('splash', 0.4, P.pos); } }
+      if (!headUnder && P.gasp) { P.gasp = false; say('Haah!', nodes.head); }
+      if (input.roll && under && (P.dashCD || 0) <= 0) {   // a strong stroke: a burst where she faces
+        const d = camera.getWorldDirection(probe.pos).clone();
+        P.vel.set(d.x * 6, d.y * 6, d.z * 6); P.dashCD = 0.8; sfx('whoosh', 0.8, P.pos);
+      }
+    } else { P.vel.y -= TUNE.gravity * dt; P.air = Math.min(1, (P.air === undefined ? 1 : P.air) + dt); }
+    P.dashCD = Math.max(0, (P.dashCD || 0) - dt);
     if (!P.swim) shiftGlide(wx, wz, mag, dt);
     P.pos.y += P.vel.y * dt;
     hitCeiling(P, TUNE.radius, bodyH());

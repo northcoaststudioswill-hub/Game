@@ -5,11 +5,14 @@
   const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
 
   function pose(dt, t) {
+    rig.rotation.x = 0;   // only a bar swing tips the whole body
     if (riding) return poseRider(dt, t);
     if (RD.on) return poseRagdoll();
     if (P.zip) return poseZip(dt, t);
     if (P.climb) return poseClimb(dt, t);
     if (P.hang) return poseHang(dt, t);
+    if (P.pole) return posePole(dt, t);
+    if (P.bar) return poseBar(dt, t);
     if (P.wallrun && !anim.inWallRun) return poseWallRun(dt, t);
     if (P.mantle) return poseMantle(dt, t);
     if (P.swim) return poseSwim(dt, t);
@@ -291,6 +294,43 @@
     blendFromRagdoll(dt);
   }
   // Speed vault: a hand on the top, legs tucked and swung to the side.
+  // On a pole: arms round it, legs gripping, hands sliding as she climbs.
+  function posePole(dt, t) {
+    const N = nodes, o = P.pole;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw; N.pelvis.position.y = 1.0;
+    N.pelvis.rotation.x = -0.15;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-0.9, 0, s * 0.25); N['knee' + S].rotation.x = 1.3; N['ankle' + S].rotation.x = -0.3;
+      N['shoulder' + S].rotation.set(-2.2, 0, s * 0.15); N['elbow' + S].rotation.x = -0.6;
+    }
+    rig.updateMatrixWorld(true);
+    const climb = Math.sin(o.y * 4);
+    for (const [S, s] of SIDES) {
+      reachHand(S, new T.Vector3(o.p.x, P.pos.y + (1.6 + 0.15 * s * climb) * HERO_K, o.p.z), 1);
+      curlFingers(S, s, 1.2);
+    }
+  }
+  // Swinging on a bar: arms straight up, the body a pendulum; a little pike on the forward swing.
+  function poseBar(dt, t) {
+    const N = nodes, o = P.bar;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.rotation.order = 'YXZ';
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.set(-o.th, Math.atan2(o.nx, o.nz), 0); N.pelvis.position.y = 1.0;
+    const pike = clamp(o.w * 0.25, -0.6, 0.6);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-3.05, 0, s * 0.12); N['elbow' + S].rotation.x = -0.05;
+      N['hip' + S].rotation.x = -Math.max(0, pike) * 0.9 + Math.max(0, -pike) * 0.4; N['knee' + S].rotation.x = 0.1 + Math.max(0, -pike) * 0.5;
+      N['ankle' + S].rotation.x = 0.5;
+    }
+    rig.updateMatrixWorld(true);
+    const b = o.b, hx = b.alongX ? b.x + o.along : b.x, hz = b.alongX ? b.z : b.z + o.along;
+    for (const [S, s] of SIDES) {
+      const lat = s * 0.2;
+      reachHand(S, new T.Vector3(hx + (b.alongX ? lat : 0), b.y, hz + (b.alongX ? 0 : lat)), 1);
+      curlFingers(S, s, 1.3);
+    }
+  }
   // Hanging from a ledge by the fingertips: arms up, hands on the edge, legs hanging (and swinging a little as she shimmies).
   function poseHang(dt, t) {
     const N = nodes, h = P.hang, sh = Math.sin(h.phase * 2);

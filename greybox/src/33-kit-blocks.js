@@ -57,3 +57,36 @@
       t.inside = inside;
     }
   }
+
+  // Climbing pieces: a pole to climb and spin round, a bar to swing on, a ladder.
+  function kitPole(x, z, height, y0) {
+    y0 = y0 || 0;
+    const m = addMesh(new T.CylinderGeometry(0.05, 0.05, height, 10), 0x7b8189);
+    m.position.set(x, y0 + height / 2, z);
+    const p = { x, z, y0, y1: y0 + height, mesh: m };
+    POLES.push(p);
+    return p;
+  }
+  function kitBar(x, y, z, length, alongX, posts) {
+    const m = addMesh(new T.CylinderGeometry(0.035, 0.035, length, 10), 0x7b8189);
+    m.position.set(x, y, z); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0);
+    if (posts !== false) for (const e of [-1, 1]) {   // uprights at both ends (solid: something to run into)
+      const px = alongX ? x + e * length / 2 : x, pz = alongX ? z : z + e * length / 2;
+      box(px, 0, pz, 0.12, y + 0.06, 0.12, 0x7b8189);
+    }
+    const b = { x, y, z, len: length, alongX: !!alongX, mesh: m };
+    BARS.push(b);
+    return b;
+  }
+  function kitLadder(x, z, height, alongX, y0) {
+    y0 = y0 || 0;
+    const w = 0.55, made = box(x, y0, z, alongX ? w : 0.1, height, alongX ? 0.1 : w, CLIMB, true);
+    made.mesh.visible = false;   // the solid is what she climbs; rails and rungs are what you see
+    made.solid.ladder = true; made.solid.surface = 'metal';
+    const col = 0x8a6f4d;
+    for (const e of [-1, 1]) { const r = addMesh(new T.BoxGeometry(0.05, height, 0.05), col); r.position.set(x + (alongX ? e * w / 2 : 0), y0 + height / 2, z + (alongX ? 0 : e * w / 2)); }
+    for (let y = 0.3; y < height; y += 0.3) { const r = addMesh(new T.BoxGeometry(alongX ? w : 0.04, 0.04, alongX ? 0.04 : w), col); r.position.set(x, y0 + y, z); }
+    return made;
+  }
+  // The showcase yard gets a pole and two bars to try (an open corner at the south-west).
+  if (MOD.yard && !CFG.noShowcaseGym) { kitPole(-16, -36, 6); kitBar(-24, 2.4, -36, 3, true); kitBar(-24, 3.4, -32, 3, true); }

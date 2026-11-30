@@ -65,6 +65,7 @@
   const TUNE = {
     walk: 1.6, jog: 4.0, sprint: 6.5, sprintMax: 7.6, crouchSpeed: 1.6,   // m/s; a sprint builds to sprintMax
     bonk: 3.0, knockdown: 5.6,                  // running into a wall faster than this staggers you / knocks you flat
+    breath: 20,                                 // seconds of air on a dive
     jumpV: 6.2, gravity: 18,                    // jump apex is about 1.07 m
     radius: 0.3, step: 0.32,                    // body radius, tallest ledge walked up without jumping
     standH: 1.68, crouchH: 1.2,
@@ -1420,7 +1421,7 @@
 
   function spawn() {
     P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
-    P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = null; P.idleT = 0; P.sprintT = 0;
+    P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = P.pole = P.bar = null; P.air = 1; P.idleT = 0; P.sprintT = 0;
     if (typeof RD !== 'undefined') { RD.on = false; RD.from = null; }
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
@@ -1602,6 +1603,62 @@
     }
     if (w.t > 1.1 || off || P.pos.y <= g || input.crouch) { P.wallrun = null; P.wallRunCool = 0.6; P.flingT = 0.4; if (P.pos.y <= g) { P.pos.y = g; P.grounded = true; } }
     if (Math.floor(w.t * 9) !== Math.floor((w.t - dt) * 9)) sfx('step', 0.8, P.pos);
+  }
+  /* Poles (kit.pole) to climb and spin round, horizontal bars (kit.bar) to swing on. */
+  const POLES = [], BARS = [];
+  function tryPoleOrBar() {
+    if (P.poleCool > 0) return false;
+    for (const p of POLES) {
+      const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz);
+      if (d > 0.6 || P.pos.y + 1.2 < p.y0 || P.pos.y > p.y1 - 0.8) continue;
+      P.pole = { p, a: Math.atan2(dx, dz), y: P.pos.y };
+      P.vel.set(0, 0, 0); P.act = null; sfx('grab', 1, P.pos);
+      return true;
+    }
+    const hands = P.pos.y + 1.95 * HERO_K;
+    for (const b of BARS) {
+      if (P.grounded) break;   // bars are caught with a jump
+      const along = b.alongX ? P.pos.x - b.x : P.pos.z - b.z, off = b.alongX ? P.pos.z - b.z : P.pos.x - b.x;
+      if (Math.abs(along) > b.len / 2 - 0.2 || Math.abs(off) > 0.55 || Math.abs(hands - b.y) > 0.45) continue;
+      const nx = b.alongX ? 0 : 1, nz = b.alongX ? 1 : 0;   // the swing plane's horizontal direction
+      const L = 1.15 * HERO_K, vPerp = P.vel.x * nx + P.vel.z * nz;
+      P.bar = { b, along, th: Math.asin(clamp(off / L, -0.9, 0.9)), w: vPerp / L, nx, nz, L };
+      P.vel.set(0, 0, 0); P.act = null; sfx('grab', 1, P.pos); sfx('clang', 0.3, P.pos);
+      return true;
+    }
+    return false;
+  }
+  function updatePole(dt) {
+    const o = P.pole, p = o.p;
+    o.a += input.mx * 2.6 * dt;
+    o.y = clamp(o.y + (input.down ? -3.5 : input.my * 1.8) * dt, p.y0 - 0.2, p.y1 - 2.0 * HERO_K);
+    P.pos.set(p.x + Math.sin(o.a) * 0.32, o.y, p.z + Math.cos(o.a) * 0.32); P.visY = P.pos.y;
+    P.yaw = o.a + Math.PI; P.grounded = false; P.vel.set(0, input.my * 1.8, 0);
+    if (input.jump) {   // leap off, away from the pole
+      P.pole = null; P.poleCool = 0.4;
+      P.vel.set(Math.sin(o.a) * 6, 6.5, Math.cos(o.a) * 6); P.yaw = o.a; P.airJumps = 1; P.flingT = 0.5; sfx('jump', 1, P.pos);
+    } else if (o.y <= p.y0 - 0.15 && groundBelow(P, TUNE.radius, 0.3) >= o.y - 0.05) { P.pole = null; P.grounded = true; P.poleCool = 0.4; }
+  }
+  function updateBar(dt) {
+    const o = P.bar, b = o.b;
+    // a pendulum about the bar; the stick pumps it in the direction it is already going
+    const pump = input.my * Math.sign(o.w || 1) * 4.5;
+    o.w += (-(TUNE.gravity / o.L) * Math.sin(o.th) + pump * Math.cos(o.th)) * dt;
+    o.w *= Math.exp(-0.15 * dt);
+    o.th = clamp(o.th + o.w * dt, -2.6, 2.6);
+    o.along = clamp(o.along + input.mx * (b.alongX ? 1 : -1) * 1.2 * dt, -b.len / 2 + 0.25, b.len / 2 - 0.25);
+    const hx = b.alongX ? b.x + o.along : b.x, hz = b.alongX ? b.z : b.z + o.along;
+    const r = 1.95 * HERO_K;   // hands to feet
+    P.pos.set(hx + o.nx * Math.sin(o.th) * r, b.y - Math.cos(o.th) * r, hz + o.nz * Math.sin(o.th) * r);
+    P.visY = P.pos.y; P.grounded = false;
+    P.yaw = Math.atan2(o.nx, o.nz);
+    if (input.jump || input.down) {   // let go: fly off along the swing
+      const v = o.w * o.L * 1.35;
+      P.bar = null; P.poleCool = 0.4;
+      P.vel.set(o.nx * Math.cos(o.th) * v, Math.abs(Math.sin(o.th) * v) * 0.6 + (input.jump ? 4 : 0), o.nz * Math.cos(o.th) * v);
+      P.yaw = Math.atan2(P.vel.x, P.vel.z); P.airJumps = 1; P.flingT = 1;
+      if (input.jump) sfx('jump', 1, P.pos);
+    }
   }
   // Nothing sitting on top of the ledge where you would stand up.
   function headroom(ledge, x, z) {
@@ -1793,6 +1850,9 @@
     if (P.mantle) return updateMantle(dt);
     if (P.climb) return updateClimb(dt);
     if (P.hang) return updateHang(dt);
+    if (P.pole) return updatePole(dt);
+    if (P.bar) return updateBar(dt);
+    P.poleCool = Math.max(0, (P.poleCool || 0) - dt);
     if (P.wallrun) return updateWallRun(dt);
     P.wallRunCool = Math.max(0, (P.wallRunCool || 0) - dt);
     if (P.vault) return updateVault(dt);
@@ -2003,6 +2063,7 @@
     if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
     if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
     if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && tryDropHang(wx / mag, wz / mag)) return;
+    if (!P.swim && !locked && !P.carry && (POLES.length || BARS.length) && (!P.grounded || mag > 0.3) && tryPoleOrBar()) return;
     if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && tryWallRun()) return;
     // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
     const blocked = preSp > 0.5 && moved < preSp * 0.35;
@@ -2015,10 +2076,23 @@
     const floatY = WATER_Y - SWIM_FLOAT;
     if (P.swim) {
       // At the surface: jump kicks you up and out. Hold crouch to dive, hold jump to swim back up.
-      const surf = P.pos.y > floatY - 0.3;
+      const surf = P.pos.y > floatY - 0.3, under = P.pos.y < floatY - 0.5;
       if (input.jump && surf) { P.vel.y = 7.5; P.swim = false; }
-      else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
-    } else P.vel.y -= TUNE.gravity * dt;
+      else if (under && mag > 0.2 && !input.up && !input.down) {   // underwater: swim where the camera looks, up and down too
+        const pitch = clamp(-camera.getWorldDirection(probe.pos).y, -1, 1);
+        P.vel.y = damp(P.vel.y, -pitch * top * 1.2 * mag, 4, dt);
+      } else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : (under && P.air > 0 ? 0.25 : clamp((floatY - P.pos.y) * 3, -2, 2)), 5, dt);
+      // breath: a long dive runs her out of air, then she has to kick for the surface
+      const headUnder = P.pos.y + 1.45 * HERO_K < WATER_Y;
+      P.air = headUnder ? Math.max(0, P.air - dt / TUNE.breath) : Math.min(1, P.air + dt * 0.8);
+      if (P.air <= 0) { P.vel.y = Math.max(P.vel.y, 3); if (!P.gasp) { P.gasp = true; toast('Out of air!'); sfx('splash', 0.4, P.pos); } }
+      if (!headUnder && P.gasp) { P.gasp = false; say('Haah!', nodes.head); }
+      if (input.roll && under && (P.dashCD || 0) <= 0) {   // a strong stroke: a burst where she faces
+        const d = camera.getWorldDirection(probe.pos).clone();
+        P.vel.set(d.x * 6, d.y * 6, d.z * 6); P.dashCD = 0.8; sfx('whoosh', 0.8, P.pos);
+      }
+    } else { P.vel.y -= TUNE.gravity * dt; P.air = Math.min(1, (P.air === undefined ? 1 : P.air) + dt); }
+    P.dashCD = Math.max(0, (P.dashCD || 0) - dt);
     if (!P.swim) shiftGlide(wx, wz, mag, dt);
     P.pos.y += P.vel.y * dt;
     hitCeiling(P, TUNE.radius, bodyH());
@@ -2291,11 +2365,14 @@
   const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
 
   function pose(dt, t) {
+    rig.rotation.x = 0;   // only a bar swing tips the whole body
     if (riding) return poseRider(dt, t);
     if (RD.on) return poseRagdoll();
     if (P.zip) return poseZip(dt, t);
     if (P.climb) return poseClimb(dt, t);
     if (P.hang) return poseHang(dt, t);
+    if (P.pole) return posePole(dt, t);
+    if (P.bar) return poseBar(dt, t);
     if (P.wallrun && !anim.inWallRun) return poseWallRun(dt, t);
     if (P.mantle) return poseMantle(dt, t);
     if (P.swim) return poseSwim(dt, t);
@@ -2577,6 +2654,43 @@
     blendFromRagdoll(dt);
   }
   // Speed vault: a hand on the top, legs tucked and swung to the side.
+  // On a pole: arms round it, legs gripping, hands sliding as she climbs.
+  function posePole(dt, t) {
+    const N = nodes, o = P.pole;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw; N.pelvis.position.y = 1.0;
+    N.pelvis.rotation.x = -0.15;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-0.9, 0, s * 0.25); N['knee' + S].rotation.x = 1.3; N['ankle' + S].rotation.x = -0.3;
+      N['shoulder' + S].rotation.set(-2.2, 0, s * 0.15); N['elbow' + S].rotation.x = -0.6;
+    }
+    rig.updateMatrixWorld(true);
+    const climb = Math.sin(o.y * 4);
+    for (const [S, s] of SIDES) {
+      reachHand(S, new T.Vector3(o.p.x, P.pos.y + (1.6 + 0.15 * s * climb) * HERO_K, o.p.z), 1);
+      curlFingers(S, s, 1.2);
+    }
+  }
+  // Swinging on a bar: arms straight up, the body a pendulum; a little pike on the forward swing.
+  function poseBar(dt, t) {
+    const N = nodes, o = P.bar;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.rotation.order = 'YXZ';
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.set(-o.th, Math.atan2(o.nx, o.nz), 0); N.pelvis.position.y = 1.0;
+    const pike = clamp(o.w * 0.25, -0.6, 0.6);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-3.05, 0, s * 0.12); N['elbow' + S].rotation.x = -0.05;
+      N['hip' + S].rotation.x = -Math.max(0, pike) * 0.9 + Math.max(0, -pike) * 0.4; N['knee' + S].rotation.x = 0.1 + Math.max(0, -pike) * 0.5;
+      N['ankle' + S].rotation.x = 0.5;
+    }
+    rig.updateMatrixWorld(true);
+    const b = o.b, hx = b.alongX ? b.x + o.along : b.x, hz = b.alongX ? b.z : b.z + o.along;
+    for (const [S, s] of SIDES) {
+      const lat = s * 0.2;
+      reachHand(S, new T.Vector3(hx + (b.alongX ? lat : 0), b.y, hz + (b.alongX ? 0 : lat)), 1);
+      curlFingers(S, s, 1.3);
+    }
+  }
   // Hanging from a ledge by the fingertips: arms up, hands on the edge, legs hanging (and swinging a little as she shimmies).
   function poseHang(dt, t) {
     const N = nodes, h = P.hang, sh = Math.sin(h.phase * 2);
@@ -7135,7 +7249,7 @@
     if (STRETCH.sling) { launchSling(); return true; }
     if (STRETCH.binds.length) { const B = STRETCH.binds.pop(); if (B.t.kind === 'ped') B.t.o.snare = 0.01; STRETCH.arms[B.S].state = 'idle'; startYank(B.t); return true; }   // F again: reel the bound one in
     if (STRETCH.yank || STRETCH.cd > 0) return true;
-    if (P.climb || P.hang || P.wallrun || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
+    if (P.climb || P.hang || P.pole || P.bar || P.wallrun || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
     STRETCH.cd = 0.25;
     if ((P.crouch || input.down) && P.grounded) { startSling(); return true; }
     if (STRETCH.aiming) {
@@ -8329,6 +8443,12 @@
       ['Wall-crawl: jump at any wall', 'Space into a wall', 'A into a wall', 'JUMP into a wall'],
       ['Stilts on or off', '`', 'Right stick click', 'Stilts (menu)']
     ],
+    'Water, poles and bars': [
+      ['Underwater: swim where the camera looks (watch your air)', 'W after diving (C)', 'Stick after diving (B)', 'Thumb after diving'],
+      ['Underwater: a strong stroke', 'Q', 'RB', 'ROLL'],
+      ['Pole: grab, climb and spin round, leap off', 'Jump at it; WASD; Space', 'A at it; stick; A', 'JUMP at it; thumb; JUMP'],
+      ['Bar: catch it, pump the swing, let go and fly', 'Jump up to it; W/S; Space', 'A up to it; stick; A', 'JUMP up to it; thumb; JUMP']
+    ],
     'Fighting moves': [
       ['Lock on to the nearest person, creature or drone ahead (again: the next one, or let go)', 'Middle mouse or Caps Lock', 'D-pad up (with someone near)', 'LOCK'],
       ['Locked on: strafe round them', 'WASD', 'Left stick', 'Left thumb'],
@@ -9107,7 +9227,7 @@
     const g = smooth((f - 0.6) / 0.4); return K(lerp3(keys[1].hand, keys[2].hand, g), lerp3(keys[1].dir, keys[2].dir, g), lerp(keys[1].twist, keys[2].twist, g));
   }
   const mirror = (k) => K([-k.hand[0], k.hand[1], k.hand[2]], [-k.dir[0], k.dir[1], k.dir[2]], -k.twist, k.up);
-  const busyBody = () => P.climb || P.hang || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || P.tailHang ||
+  const busyBody = () => P.climb || P.hang || P.pole || P.bar || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || P.tailHang ||
     (P.act && /^(roll|flip|slide|bonk|netted|wallcatch|stumble|dazed|vault)$/.test(P.act.type));
   function holdPose() {   // where the hand and item should be this frame, or null to leave the arm alone
     const it = ITEMS.hand, d = it.def, a = ITEMS.act, g = ITEMS.guard;
@@ -9703,6 +9823,39 @@
       t.inside = inside;
     }
   }
+
+  // Climbing pieces: a pole to climb and spin round, a bar to swing on, a ladder.
+  function kitPole(x, z, height, y0) {
+    y0 = y0 || 0;
+    const m = addMesh(new T.CylinderGeometry(0.05, 0.05, height, 10), 0x7b8189);
+    m.position.set(x, y0 + height / 2, z);
+    const p = { x, z, y0, y1: y0 + height, mesh: m };
+    POLES.push(p);
+    return p;
+  }
+  function kitBar(x, y, z, length, alongX, posts) {
+    const m = addMesh(new T.CylinderGeometry(0.035, 0.035, length, 10), 0x7b8189);
+    m.position.set(x, y, z); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0);
+    if (posts !== false) for (const e of [-1, 1]) {   // uprights at both ends (solid: something to run into)
+      const px = alongX ? x + e * length / 2 : x, pz = alongX ? z : z + e * length / 2;
+      box(px, 0, pz, 0.12, y + 0.06, 0.12, 0x7b8189);
+    }
+    const b = { x, y, z, len: length, alongX: !!alongX, mesh: m };
+    BARS.push(b);
+    return b;
+  }
+  function kitLadder(x, z, height, alongX, y0) {
+    y0 = y0 || 0;
+    const w = 0.55, made = box(x, y0, z, alongX ? w : 0.1, height, alongX ? 0.1 : w, CLIMB, true);
+    made.mesh.visible = false;   // the solid is what she climbs; rails and rungs are what you see
+    made.solid.ladder = true; made.solid.surface = 'metal';
+    const col = 0x8a6f4d;
+    for (const e of [-1, 1]) { const r = addMesh(new T.BoxGeometry(0.05, height, 0.05), col); r.position.set(x + (alongX ? e * w / 2 : 0), y0 + height / 2, z + (alongX ? 0 : e * w / 2)); }
+    for (let y = 0.3; y < height; y += 0.3) { const r = addMesh(new T.BoxGeometry(alongX ? w : 0.04, 0.04, alongX ? 0.04 : w), col); r.position.set(x, y0 + y, z); }
+    return made;
+  }
+  // The showcase yard gets a pole and two bars to try (an open corner at the south-west).
+  if (MOD.yard && !CFG.noShowcaseGym) { kitPole(-16, -36, 6); kitBar(-24, 2.4, -36, 3, true); kitBar(-24, 3.4, -32, 3, true); }
   /* ---------------------------------------------------------------- ASSETS
      The path from greybox to real art. Needs vendor/GLTFLoader.js (three.js's glTF loader, loaded by the page).
        kit.attachModel(target, src, { boneMap, scale, rotate, offset }): a rigged glTF / GLB character driven by a
@@ -10296,7 +10449,7 @@
     THREE: T, scene, camera, modules: MOD, config: CFG, tune: TUNE, player: P, solids, nodes,
     box, ramp, climbBox, addProp, toast,
     building: kitBuilding, fireEscape: kitFireEscape, car: kitCar, tree, lamp, bench,
-    zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
+    zipline: (a, b) => zipline(a, b), pole: kitPole, bar: kitBar, ladder: kitLadder, mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
     interior: kitInterior, furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y, z, rot, 0),
     apartment: presetApartment, walkUp: presetWalkUp, shop: presetShop, subway: presetSubway,
     pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head),
