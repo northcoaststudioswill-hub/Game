@@ -54,7 +54,7 @@
   SPECS.adjuster = civ('clerk', { face: 'gen:c9cbd6:stern', h: 1.08, b: 0.9, book: false }, { skin: 0xc9cbd6, top: 0x5a5e6a, trim: 0x3a3e4a, shirt: 0xd8d8d8, tie: 0x15151f, pants: 0x3a3e4a, hair: 0x15151f, glove: 0xd8d8d8, wrap: 0x5a5e6a });
   // Monday: the grey men who collect for whoever Mr. Tally works for. A bowler, a long grey coat, a face like a receipt
   SPECS.grey = civ('clerk', { face: 'gen:c9cbd6:stern', h: 1.05, b: 0.92, hat: 'bowler', book: false, coat: true, civ: false }, { skin: 0xc9cbd6, top: 0x6a6e78, trim: 0x3a3e4a, shirt: 0xd8d8d8, tie: 0x15151f, pants: 0x3a3e4a, hair: 0x15151f, glove: 0x15151f, wrap: 0x6a6e78, boots: 0x101018 });
-  // Mrs. Holloway, who holds the pen: old the way a cathedral is old. Black silk, a white collar, hair the colour of ash
+  // Mrs. Calder, who holds the pen: old the way a cathedral is old. Black silk, a white collar, hair the colour of ash
   SPECS.holloway = civ('ruth', { face: 'gen:e4d8c8:woman:d0d0d0', h: 1.02, b: 0.84, hair: 'bun', robe: true, civ: true }, { skin: 0xe4d8c8, top: 0x121016, trim: 0xefe9da, shirt: 0xefe9da, tie: 0x121016, pants: 0x121016, boots: 0x0c0a10, hair: 0xd0d0d0, glove: 0xe4d8c8, wrap: 0x121016 });
   // the crowd: six looks, mixed and matched
   [['otis', 0x8a5a3c, 0x46505c, 0x2a2c33, 'gen:8a5a3c:mous:1a120c'], ['clerk', 0xd9c2a4, 0x5a4a3a, 0x23232e, 'gen:d9c2a4:old:c9c6bc'], ['hero', 0xe0ae88, 0x3a4250, 0x2a2420, 'gen:e0ae88:beard:2a2420'], ['mags', 0xcf9d78, 0x6a4a4a, 0x8d8a84, 'gen:cf9d78:woman:8d8a84'], ['ruth', 0x9a6a4c, 0x4a5a4a, 0x2a1e18, 'gen:9a6a4c:woman:2a1e18'], ['nell', 0xe8b48a, 0x3a3a52, 0x6a4a2a, 'gen:e8b48a:young:6a4a2a']]

@@ -629,7 +629,7 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.47.0' };
+const SC = window.SC = { V: '0.48.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -1585,7 +1585,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   SPECS.adjuster = civ('clerk', { face: 'gen:c9cbd6:stern', h: 1.08, b: 0.9, book: false }, { skin: 0xc9cbd6, top: 0x5a5e6a, trim: 0x3a3e4a, shirt: 0xd8d8d8, tie: 0x15151f, pants: 0x3a3e4a, hair: 0x15151f, glove: 0xd8d8d8, wrap: 0x5a5e6a });
   // Monday: the grey men who collect for whoever Mr. Tally works for. A bowler, a long grey coat, a face like a receipt
   SPECS.grey = civ('clerk', { face: 'gen:c9cbd6:stern', h: 1.05, b: 0.92, hat: 'bowler', book: false, coat: true, civ: false }, { skin: 0xc9cbd6, top: 0x6a6e78, trim: 0x3a3e4a, shirt: 0xd8d8d8, tie: 0x15151f, pants: 0x3a3e4a, hair: 0x15151f, glove: 0x15151f, wrap: 0x6a6e78, boots: 0x101018 });
-  // Mrs. Holloway, who holds the pen: old the way a cathedral is old. Black silk, a white collar, hair the colour of ash
+  // Mrs. Calder, who holds the pen: old the way a cathedral is old. Black silk, a white collar, hair the colour of ash
   SPECS.holloway = civ('ruth', { face: 'gen:e4d8c8:woman:d0d0d0', h: 1.02, b: 0.84, hair: 'bun', robe: true, civ: true }, { skin: 0xe4d8c8, top: 0x121016, trim: 0xefe9da, shirt: 0xefe9da, tie: 0x121016, pants: 0x121016, boots: 0x0c0a10, hair: 0xd0d0d0, glove: 0xe4d8c8, wrap: 0x121016 });
   // the crowd: six looks, mixed and matched
   [['otis', 0x8a5a3c, 0x46505c, 0x2a2c33, 'gen:8a5a3c:mous:1a120c'], ['clerk', 0xd9c2a4, 0x5a4a3a, 0x23232e, 'gen:d9c2a4:old:c9c6bc'], ['hero', 0xe0ae88, 0x3a4250, 0x2a2420, 'gen:e0ae88:beard:2a2420'], ['mags', 0xcf9d78, 0x6a4a4a, 0x8d8a84, 'gen:cf9d78:woman:8d8a84'], ['ruth', 0x9a6a4c, 0x4a5a4a, 0x2a1e18, 'gen:9a6a4c:woman:2a1e18'], ['nell', 0xe8b48a, 0x3a3a52, 0x6a4a2a, 'gen:e8b48a:young:6a4a2a']]
@@ -4214,14 +4214,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     o = o || {}; const t = (o.at || ctx.currentTime), os = ctx.createOscillator(), g = ctx.createGain(), k = (o.gain || 0.2) * (o.out ? 1 : vol);
     os.type = o.type || 'square'; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
     if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vibAmt || 0.02); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.02); }
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
     if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); fl.Q.value = o.q || 0.8; os.connect(fl); fl.connect(g); } else os.connect(g);
     out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
   }
   function noise(dur, o) {
     o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = (o.gain || 0.3) * (o.out ? 1 : vol);
     s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
     s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
   }
   const now = () => ctx.currentTime;
@@ -4230,56 +4230,56 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const S = {
     scratch: () => { for (let k = 0; k < 3; k++) noise(R(0.03, 0.07), { f: R(5200, 7800), type: 'highpass', q: 0.7, gain: R(0.02, 0.035), at: now() + k * R(0.05, 0.11), rev: 0.05 }); },
     voice: () => murmur('They say Deacon Voss is dead. Somebody put him through a cold store floor.', 2.6, 'civ2'),
-    whoosh: v => noise(0.16, { f: v ? 500 : 900, to: v ? 1600 : 2600, q: 1.4, gain: 0.2, att: 0.03, rev: 0.05 }),
+    whoosh: v => { noise(0.11, { type: 'lowpass', f: v ? 1400 : 2200, to: v ? 500 : 700, q: 0.6, gain: 0.2, att: 0.02, rev: 0.05 }); noise(0.07, { f: v ? 380 : 540, q: 2.6, gain: 0.08, at: now() + 0.05, rev: 0.05 }); },   // a coat flapping, not air
     // four kinds of blow, each with a slap, a thud and (for the big ones) a crack; never quite the same twice
     jab: () => { const d = R(0.92, 1.1); noise(0.05, { f: 2600 * d, to: 900, gain: 0.36 }); tone(200 * d, 0.08, { type: 'sine', to: 90, gain: 0.36 }); tone(1300, 0.012, { type: 'square', gain: 0.05 }); },
     cross: () => { const d = R(0.9, 1.08); noise(0.07, { f: 1900 * d, to: 600, gain: 0.46 }); tone(160 * d, 0.13, { type: 'sine', to: 60, gain: 0.5 }); noise(0.02, { f: 5200, type: 'highpass', gain: 0.12 }); },
     body: () => { const d = R(0.9, 1.1); noise(0.1, { f: 700 * d, to: 200, type: 'lowpass', gain: 0.55 }); tone(115 * d, 0.2, { type: 'sine', to: 45, gain: 0.62 }); noise(0.05, { f: 1500, to: 700, gain: 0.2 }); },
     kick: () => { const d = R(0.92, 1.06); noise(0.12, { f: 2600 * d, to: 500, gain: 0.55 }); tone(125 * d, 0.25, { type: 'sine', to: 40, gain: 0.72 }); noise(0.3, { f: 320, to: 80, type: 'lowpass', gain: 0.5 }); noise(0.03, { f: 5600, type: 'highpass', gain: 0.26 }); },
-    hit: v => { noise(0.1, { f: R(1600, 2000), to: 500, gain: 0.45 }); tone(v ? 110 : 170, v ? 0.22 : 0.12, { type: 'sine', to: 50, gain: v ? 0.6 : 0.4 }); if (v) { noise(0.25, { f: 300, to: 90, type: 'lowpass', gain: 0.5 }); noise(0.03, { f: 5200, type: 'highpass', gain: 0.2 }); } },
-    hurt: () => { tone(220, 0.22, { type: 'sawtooth', to: 70, gain: 0.26, lp: 1400 }); noise(0.14, { f: 900, to: 300, gain: 0.42 }); tone(95, 0.2, { type: 'sine', to: 45, gain: 0.5 }); S.grunt(1); },
+    hit: v => { noise(0.06, { type: 'highpass', f: R(1000, 1250), gain: 0.4 }); tone(v ? 84 : 132, v ? 0.18 : 0.1, { type: 'triangle', to: v ? 36 : 62, gain: v ? 0.55 : 0.38 }); if (v) { noise(0.18, { type: 'lowpass', f: 520, to: 140, gain: 0.42, at: now() + 0.01 }); tone(46, 0.25, { type: 'sine', gain: 0.3 }); } },   // wet leather, then the weight behind it
+    hurt: () => { noise(0.12, { f: 640, to: 420, q: 3.2, gain: 0.34 }); tone(76, 0.24, { type: 'triangle', to: 38, gain: 0.46 }); tone(180, 0.16, { type: 'sawtooth', to: 120, gain: 0.08, lp: 700 }); S.grunt(1); },   // the wind knocked out of him
     // a man making an effort, a man being hit: breath through a throat, not a note
     effort: v => { const f = v ? 620 : 760; noise(0.09 + (v ? 0.05 : 0), { f, to: f * 0.7, q: 5, gain: 0.55, att: 0.012, rev: 0.05 }); noise(0.07, { f: f * 1.7, q: 7, gain: 0.3, att: 0.012, rev: 0.05 }); tone(v ? 118 : 138, 0.09, { type: 'sawtooth', to: 96, gain: 0.07, lp: 700, rev: 0.05 }); },
     grunt: v => { noise(0.16, { f: 520, to: 360, q: 4, gain: 0.6, att: 0.01 }); tone(v ? 128 : 150, 0.17, { type: 'sawtooth', to: 86, gain: 0.12, lp: 620 }); },
     // the Hollows: something breathing through a mask it did not choose
     moan: v => { const f = R(78, 98) * (v ? 0.8 : 1); tone(f, 0.75, { type: 'sawtooth', to: f * 0.72, gain: 0.13, lp: 480, q: 5, att: 0.14, vib: 5.5, vibAmt: 0.03, rev: 0.5 }); noise(0.6, { f: 380, to: 240, q: 6, gain: 0.3, att: 0.18, rev: 0.5 }); },
     hiss: () => noise(0.42, { f: 2600, to: 5200, q: 3.5, gain: 0.3, att: 0.2, rev: 0.3 }),
-    dodge: () => { noise(0.22, { f: 400, to: 2400, q: 0.8, gain: 0.24, att: 0.04 }); noise(0.1, { f: 900, q: 1.5, gain: 0.08, at: now() + 0.16 }); },
-    perfect: () => { tone(880, 0.5, { type: 'triangle', to: 1760, gain: 0.22, rev: 0.4 }); tone(1320, 0.6, { type: 'sine', gain: 0.16, rev: 0.4 }); noise(0.5, { f: 6000, to: 2000, q: 3, gain: 0.06, att: 0.1 }); },
-    land: () => { tone(120, 0.14, { type: 'sine', to: 50, gain: 0.42 }); noise(0.07, { f: 900, to: 300, gain: 0.16 }); },
+    dodge: () => { noise(0.14, { type: 'lowpass', f: 1800, to: 600, q: 0.5, gain: 0.2, att: 0.02 }); tone(1900, 0.05, { type: 'sine', to: 2300, gain: 0.035, at: now() + 0.11 }); noise(0.05, { f: 2600, q: 3, gain: 0.1, at: now() + 0.11 }); },   // cloth, and a shoe squeak on wet stone
+    perfect: () => { tone(1568, 0.03, { type: 'square', gain: 0.06, lp: 3000 }); tone(392, 0.9, { type: 'sine', gain: 0.18, rev: 0.6, vib: 3, vibAmt: 0.004 }); tone(587, 0.9, { type: 'sine', gain: 0.1, rev: 0.6, at: now() + 0.02 }); noise(0.6, { type: 'lowpass', f: 900, to: 200, gain: 0.05, att: 0.2 }); },   // a clock's tick, and a bell under water
+    land: () => { noise(0.05, { type: 'lowpass', f: 1100, to: 300, gain: 0.36 }); tone(88, 0.11, { type: 'triangle', to: 44, gain: 0.34 }); noise(0.08, { f: 3800, to: 2400, q: 0.8, gain: 0.06, at: now() + 0.02 }); },   // boots on wet stone, and the splash
     // feet: 'wet' street, 'wood' boards, 'metal' steps and containers, 'gravel' roofs, 'conc' warehouse floor
     step: s => { const a = stepN++ % 2, d = R(0.92, 1.08);
-      if (s === 'wood') { tone((a ? 150 : 132) * d, 0.06, { type: 'sine', to: 80, gain: 0.2, rev: 0.1 }); noise(0.03, { f: 900 * d, q: 3, gain: 0.3 }); }
-      else if (s === 'metal') { tone((a ? 640 : 560) * d, 0.09, { type: 'triangle', gain: 0.09, rev: 0.3 }); tone(940 * d, 0.06, { type: 'sine', gain: 0.05, rev: 0.3 }); noise(0.03, { f: 2400, q: 2, gain: 0.26 }); }
-      else if (s === 'gravel') { noise(0.07, { f: 1700 * d, q: 0.7, gain: 0.26 }); noise(0.03, { f: 3600, q: 1.5, gain: 0.14, at: now() + 0.02 }); }
-      else if (s === 'conc') { noise(0.045, { f: (a ? 620 : 520) * d, q: 2.2, gain: 0.6, rev: 0.3 }); }
-      else { noise(0.04, { f: (a ? 660 : 500) * d, q: 2, gain: 0.42 }); noise(0.06, { f: 3200 * d, to: 1800, q: 1.2, gain: 0.16, att: 0.008 }); } },
-    crate: () => { noise(0.22, { f: 700, to: 200, gain: 0.5 }); tone(190, 0.1, { type: 'square', to: 80, gain: 0.16 }); for (let i = 0; i < 4; i++) noise(0.05, { f: R(900, 2200), q: 4, gain: 0.12, at: now() + 0.05 + i * 0.045 }); },
-    pickup: () => { tone(660, 0.1, { type: 'triangle', gain: 0.2 }); tone(990, 0.2, { type: 'triangle', gain: 0.2, at: now() + 0.08 }); },
-    deny: () => tone(140, 0.14, { type: 'square', to: 100, gain: 0.14, lp: 900 }),
-    ui: () => { tone(520, 0.06, { type: 'square', gain: 0.16, rev: 0 }); noise(0.02, { f: 3000, q: 2, gain: 0.16, rev: 0 }); },
-    blip: () => tone(300 + Math.random() * 60, 0.035, { type: 'square', gain: 0.12, rev: 0 }),
-    lock: () => { tone(700, 0.06, { type: 'square', gain: 0.12, rev: 0 }); tone(1050, 0.08, { type: 'square', gain: 0.12, at: now() + 0.06, rev: 0 }); },
-    alert: () => { tone(980, 0.11, { type: 'square', to: 1300, gain: 0.09 }); S.hiss(); },
-    leap: () => noise(0.4, { f: 300, to: 1800, q: 0.9, gain: 0.26, att: 0.1 }),
-    ember: () => { noise(0.9, { f: 500, to: 80, type: 'lowpass', gain: 0.9 }); tone(70, 0.7, { type: 'sine', to: 30, gain: 0.9 }); noise(0.5, { f: 3000, to: 800, gain: 0.25 }); for (let i = 0; i < 5; i++) noise(0.08, { f: R(2000, 5000), q: 5, gain: 0.08, at: now() + 0.25 + i * 0.09 }); },
-    shade: () => { noise(0.3, { f: 2600, to: 200, q: 2, gain: 0.3, att: 0.12, rev: 0.5 }); tone(330, 0.3, { type: 'sine', to: 80, gain: 0.2, rev: 0.5 }); },
-    shadeHit: () => { noise(0.14, { f: 4000, to: 1500, q: 3, gain: 0.5 }); tone(98, 0.3, { type: 'sine', to: 40, gain: 0.6 }); },
-    chainThrow: () => noise(0.2, { f: 1200, to: 3200, q: 3, gain: 0.2, att: 0.05 }),
-    chain: () => { for (let i = 0; i < 6; i++) tone(1500 + Math.random() * 1400, 0.07, { type: 'square', gain: 0.06, at: now() + i * 0.035, rev: 0.3 }); },
-    chainYank: () => { for (let i = 0; i < 5; i++) tone(2400 - i * 300, 0.06, { type: 'square', gain: 0.07, at: now() + i * 0.025, rev: 0.3 }); tone(90, 0.3, { type: 'sine', to: 40, gain: 0.6 }); },
-    finishWind: () => { tone(90, 0.5, { type: 'sawtooth', to: 400, gain: 0.18, att: 0.3, lp: 1800 }); noise(0.5, { f: 400, to: 3000, q: 2, gain: 0.1, att: 0.3 }); },
-    finish: () => { noise(1.0, { f: 800, to: 60, type: 'lowpass', gain: 1 }); tone(60, 0.9, { type: 'sine', to: 28, gain: 1 }); tone(440, 0.7, { type: 'triangle', to: 880, gain: 0.18, rev: 0.5 }); noise(0.04, { f: 6000, type: 'highpass', gain: 0.3 }); },
-    revive: () => { tone(110, 1.1, { type: 'sawtooth', to: 880, gain: 0.22, att: 0.2, lp: 3000 }); noise(0.8, { f: 200, to: 4000, gain: 0.4, att: 0.3 }); },
-    slam: () => { noise(0.5, { f: 400, to: 70, type: 'lowpass', gain: 0.8 }); tone(60, 0.5, { type: 'sine', to: 30, gain: 0.8 }); },
-    roar: () => { tone(90, 0.9, { type: 'sawtooth', to: 55, gain: 0.36, lp: 900, vib: 9, vibAmt: 0.04 }); noise(0.9, { f: 500, to: 200, q: 2, gain: 0.3 }); },
-    dazed: () => { tone(1200, 0.12, { type: 'triangle', gain: 0.18 }); tone(900, 0.12, { type: 'triangle', gain: 0.18, at: now() + 0.1 }); tone(1200, 0.2, { type: 'triangle', gain: 0.18, at: now() + 0.2 }); },
+      if (s === 'wood') { tone((a ? 118 : 104) * d, 0.05, { type: 'triangle', to: 70, gain: 0.18, rev: 0.1 }); noise(0.025, { f: 1300 * d, q: 2.5, gain: 0.22 }); }
+      else if (s === 'metal') { tone((a ? 812 : 744) * d, 0.12, { type: 'sine', gain: 0.06, rev: 0.35 }); tone(1210 * d, 0.05, { type: 'triangle', gain: 0.03 }); noise(0.02, { f: 3400, q: 3, gain: 0.18 }); }
+      else if (s === 'gravel') { noise(0.06, { type: 'highpass', f: 2300 * d, q: 0.5, gain: 0.14 }); noise(0.04, { f: 1100, q: 1, gain: 0.14, at: now() + 0.015 }); }
+      else if (s === 'conc') { noise(0.05, { f: (a ? 440 : 380) * d, q: 3, gain: 0.5, rev: 0.35 }); }
+      else { noise(0.035, { type: 'lowpass', f: (a ? 900 : 780) * d, gain: 0.4 }); noise(0.08, { type: 'highpass', f: 4200 * d, gain: 0.07, att: 0.01 }); } },   // heel and sole, and the wet
+    crate: () => { noise(0.16, { type: 'lowpass', f: 1200, to: 260, gain: 0.5 }); tone(140, 0.12, { type: 'triangle', to: 60, gain: 0.2 }); for (let i = 0; i < 3; i++) noise(0.03, { type: 'highpass', f: R(2600, 4200), gain: 0.1, at: now() + 0.03 + i * 0.06 }); },   // pine splitting
+    pickup: () => { tone(1760, 0.05, { type: 'sine', gain: 0.1 }); tone(2637, 0.12, { type: 'sine', gain: 0.07, at: now() + 0.04 }); noise(0.04, { f: 5000, q: 4, gain: 0.05, at: now() + 0.02 }); },   // a coin into a pocket
+    deny: () => { tone(180, 0.06, { type: 'triangle', to: 150, gain: 0.16 }); tone(150, 0.08, { type: 'triangle', to: 120, gain: 0.14, at: now() + 0.09 }); },   // two knocks on a shut door
+    ui: () => { noise(0.018, { type: 'highpass', f: 2500, gain: 0.2, rev: 0 }); tone(260, 0.03, { type: 'triangle', gain: 0.08, rev: 0 }); },   // a typewriter key
+    blip: () => tone(240 + Math.random() * 40, 0.03, { type: 'triangle', gain: 0.1, rev: 0 }),
+    lock: () => { noise(0.012, { type: 'highpass', f: 3500, gain: 0.2, rev: 0 }); noise(0.015, { f: 1800, q: 6, gain: 0.14, at: now() + 0.05, rev: 0 }); },   // a revolver's cylinder
+    alert: () => { tone(233, 0.3, { type: 'sawtooth', gain: 0.1, lp: 1200, lpTo: 500 }); tone(277, 0.3, { type: 'sawtooth', gain: 0.07, lp: 1200, lpTo: 500 }); S.hiss(); },   // a low brass stab
+    leap: () => { noise(0.32, { type: 'lowpass', f: 400, to: 2600, q: 1.8, gain: 0.22, att: 0.06 }); tone(160, 0.3, { type: 'triangle', to: 320, gain: 0.05 }); },
+    ember: () => { noise(0.8, { type: 'lowpass', f: 900, to: 140, q: 0.6, gain: 0.8 }); tone(52, 0.8, { type: 'triangle', to: 26, gain: 0.8 }); noise(0.6, { f: 1500, to: 500, q: 0.6, gain: 0.14, att: 0.05 }); for (let i = 0; i < 7; i++) noise(0.03, { type: 'highpass', f: R(3000, 6500), gain: 0.1, at: now() + 0.1 + i * 0.07 }); },   // a furnace door, and the crackle after
+    shade: () => { noise(0.36, { type: 'lowpass', f: 3800, to: 300, q: 0.4, gain: 0.26, att: 0.2, rev: 0.6 }); tone(196, 0.36, { type: 'triangle', to: 98, gain: 0.12, rev: 0.6, vib: 6, vibAmt: 0.01 }); },   // a breath drawn in by the dark
+    shadeHit: () => { noise(0.1, { type: 'highpass', f: 2800, gain: 0.42 }); tone(72, 0.26, { type: 'triangle', to: 34, gain: 0.55 }); tone(147, 0.18, { type: 'sine', to: 73, gain: 0.12 }); },
+    chainThrow: () => { noise(0.18, { type: 'highpass', f: 1800, to: 4200, gain: 0.16, att: 0.04 }); for (let i = 0; i < 3; i++) tone(R(2600, 3400), 0.04, { type: 'triangle', gain: 0.05, at: now() + i * 0.04 }); },
+    chain: () => { for (let i = 0; i < 5; i++) { tone(R(1900, 3600), 0.06, { type: 'triangle', gain: 0.07, at: now() + i * 0.045, rev: 0.25 }); noise(0.02, { type: 'highpass', f: 6000, gain: 0.06, at: now() + i * 0.045 }); } },
+    chainYank: () => { for (let i = 0; i < 4; i++) tone(1800 + i * 260, 0.05, { type: 'triangle', gain: 0.07, at: now() + i * 0.03, rev: 0.25 }); tone(70, 0.32, { type: 'triangle', to: 34, gain: 0.55 }); noise(0.12, { type: 'lowpass', f: 600, to: 150, gain: 0.3 }); },
+    finishWind: () => { tone(65, 0.55, { type: 'triangle', to: 260, gain: 0.2, att: 0.35 }); tone(130, 0.55, { type: 'sawtooth', to: 520, gain: 0.05, lp: 900, lpTo: 2400, att: 0.35 }); noise(0.55, { type: 'highpass', f: 800, to: 4000, gain: 0.08, att: 0.4 }); },
+    finish: () => { noise(0.9, { type: 'lowpass', f: 1200, to: 90, q: 0.5, gain: 0.95 }); tone(44, 1.0, { type: 'triangle', to: 22, gain: 0.95 }); tone(311, 0.8, { type: 'sine', gain: 0.14, rev: 0.6 }); tone(466, 0.8, { type: 'sine', gain: 0.09, rev: 0.6, at: now() + 0.03 }); noise(0.03, { type: 'highpass', f: 5000, gain: 0.3 }); },
+    revive: () => { tone(58, 0.14, { type: 'triangle', gain: 0.6 }); tone(52, 0.18, { type: 'triangle', gain: 0.5, at: now() + 0.22 }); noise(0.9, { type: 'lowpass', f: 300, to: 3200, q: 0.6, gain: 0.32, att: 0.5, at: now() + 0.3 }); tone(147, 1.0, { type: 'sine', to: 294, gain: 0.14, att: 0.4, at: now() + 0.3 }); },   // two heartbeats, then breath
+    slam: () => { noise(0.45, { type: 'lowpass', f: 700, to: 110, q: 0.5, gain: 0.75 }); tone(48, 0.45, { type: 'triangle', to: 24, gain: 0.75 }); noise(0.06, { f: 1600, q: 1, gain: 0.16 }); },
+    roar: () => { tone(68, 1.0, { type: 'sawtooth', to: 46, gain: 0.3, lp: 600, lpTo: 300, vib: 4, vibAmt: 0.06 }); tone(102, 0.9, { type: 'sawtooth', to: 70, gain: 0.14, lp: 500 }); noise(1.0, { type: 'lowpass', f: 700, to: 300, q: 0.6, gain: 0.26 }); },
+    dazed: () => { tone(1480, 0.18, { type: 'sine', to: 1320, gain: 0.12 }); tone(1175, 0.22, { type: 'sine', to: 1047, gain: 0.1, at: now() + 0.14 }); tone(1480, 0.3, { type: 'sine', to: 1250, gain: 0.08, at: now() + 0.3 }); },
     thunder: () => { noise(2.6, { f: 220, to: 50, type: 'lowpass', gain: 0.6, att: 0.08, rev: 0.5 }); noise(0.35, { f: 1400, to: 300, q: 0.7, gain: 0.25 }); tone(55, 1.6, { type: 'sine', to: 30, gain: 0.35, att: 0.05 }); for (let i = 0; i < 3; i++) noise(0.5, { f: 180, to: 60, type: 'lowpass', gain: 0.25, at: now() + 0.9 + i * 0.5 }); },
-    dissolve: () => { noise(0.5, { f: 3000, to: 300, q: 1.5, gain: 0.2, att: 0.05, rev: 0.4 }); S.moan(1); },
-    door: () => { noise(1.1, { f: 180, to: 120, q: 4, gain: 0.5, att: 0.1 }); tone(70, 1, { type: 'sawtooth', gain: 0.08, lp: 500 }); for (let i = 0; i < 6; i++) tone(R(500, 900), 0.05, { type: 'square', gain: 0.03, at: now() + i * 0.16, rev: 0.4 }); },
-    clue: () => { tone(523, 0.14, { type: 'triangle', gain: 0.2, rev: 0.4 }); tone(784, 0.4, { type: 'triangle', gain: 0.2, at: now() + 0.1, rev: 0.4 }); tone(1047, 0.6, { type: 'sine', gain: 0.1, at: now() + 0.22, rev: 0.5 }); },
-    path: () => { tone(196, 1.2, { type: 'sawtooth', to: 392, gain: 0.2, att: 0.3, lp: 2400 }); tone(784, 1, { type: 'triangle', gain: 0.2, at: now() + 0.4, rev: 0.5 }); noise(1.1, { f: 300, to: 5000, gain: 0.25, att: 0.5 }); },
-    page: () => { noise(0.12, { f: 2400, to: 900, q: 1, gain: 0.16, rev: 0.05 }); noise(0.05, { f: 5000, q: 2, gain: 0.05, at: now() + 0.06, rev: 0 }); },
+    dissolve: () => { noise(0.6, { type: 'highpass', f: 1200, to: 5000, gain: 0.14, att: 0.1, rev: 0.5 }); S.moan(1); },
+    door: () => { tone(310, 0.9, { type: 'sawtooth', to: 270, gain: 0.05, lp: 900, vib: 13, vibAmt: 0.05 }); noise(0.9, { f: 260, to: 180, q: 5, gain: 0.35, att: 0.06 }); tone(62, 0.18, { type: 'triangle', gain: 0.3, at: now() + 0.85 }); },   // a hinge, then the door home
+    clue: () => { tone(392, 0.5, { type: 'sine', gain: 0.2, rev: 0.4 }); tone(622, 0.6, { type: 'sine', gain: 0.14, at: now() + 0.12, rev: 0.45 }); tone(932, 0.8, { type: 'triangle', gain: 0.06, at: now() + 0.24, rev: 0.5 }); },   // three soft piano notes, minor
+    path: () => { tone(147, 1.3, { type: 'sawtooth', to: 220, gain: 0.16, att: 0.4, lp: 900, lpTo: 2600 }); tone(587, 1.1, { type: 'sine', gain: 0.16, at: now() + 0.45, rev: 0.6 }); tone(880, 1.0, { type: 'sine', gain: 0.08, at: now() + 0.6, rev: 0.6 }); noise(1.0, { type: 'lowpass', f: 200, to: 2400, gain: 0.18, att: 0.6 }); },
+    page: () => { noise(0.1, { type: 'highpass', f: 1600, to: 3400, gain: 0.1, att: 0.03, rev: 0.05 }); noise(0.04, { type: 'lowpass', f: 900, gain: 0.06, at: now() + 0.07, rev: 0.05 }); },   // paper, turned
     static: () => { noise(0.22, { f: 2200, to: 1800, q: 0.7, gain: 0.11, rev: 0 }); tone(1100, 0.05, { type: 'square', gain: 0.035, rev: 0 }); },
     glass: () => { tone(2400, 0.25, { type: 'sine', gain: 0.08 }); tone(3100, 0.3, { type: 'sine', gain: 0.05, at: now() + 0.04 }); },
     fuse: () => noise(0.4, { f: 3000, to: 5000, q: 6, gain: 0.12 }),
@@ -4372,14 +4372,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
      D minor, four chords, two bars each. One clock; what plays on it depends on where Dez is and what is happening:
      a walking bass and brushes on the street, a kit and a riff in a fight, more of both for Voss, a pulse and nothing
      else when he is running for his life, a trio in the bar. */
-  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
-  const CH = [[38, 41, 45, 48], [34, 38, 41, 45], [31, 34, 38, 41], [33, 37, 40, 43]];   // Dm7, Bbmaj7, Gm7, A7
+  const hz = n => 440 * Math.pow(2, (n - 71) / 12);   // the score sits a tone below where the notes are written: C minor
+  const CH = [[38, 41, 45, 48], [31, 34, 38, 41], [34, 38, 41, 45], [33, 37, 40, 43]];   // i, iv, VI, V7: Cm7, Fm7, Abmaj7, G7 as heard
   const WALK = [0, 2, 1, 3, 0, 1, 2, 3], RIFF = [62, 0, 65, 62, 0, 67, 65, 0, 62, 0, 60, 62, 0, 57, 0, 0], MOTIF = [74, 72, 69, 0, 65, 67, 69, 0];
   const JUKE = [67, 0, 64, 67, 69, 0, 67, 64, 62, 0, 60, 62, 64, 0, 0, 0, 67, 0, 64, 67, 72, 0, 71, 69, 67, 0, 64, 62, 60, 0, 0, 0];
   A.juke = function () { A.jukeAt = seq; A.jukeOn = 64; A.sfx('ui'); };
   const M = { out: null, rev: 0.22 };
-  const kickD = (t, g) => tone(120, 0.17, { type: 'sine', to: 38, gain: g, at: t, out: mus, rev: 0.05 });
-  const snare = (t, g) => { noise(0.14, { f: 1900, q: 0.7, gain: g, at: t, out: mus, rev: 0.25 }); tone(190, 0.08, { type: 'triangle', to: 120, gain: g * 0.5, at: t, out: mus, rev: 0.1 }); };
+  const kickD = (t, g) => { tone(96, 0.22, { type: 'triangle', to: 34, gain: g * 1.1, at: t, out: mus, rev: 0.05 }); noise(0.012, { type: 'lowpass', f: 2400, gain: g * 0.3, at: t, out: mus, rev: 0 }); };   // a felt beater
+  const snare = (t, g) => { noise(0.2, { type: 'lowpass', f: 2600, to: 1200, gain: g * 0.9, att: 0.008, at: t, out: mus, rev: 0.3 }); tone(330, 0.04, { type: 'sine', gain: g * 0.35, at: t, out: mus, rev: 0.1 }); };   // a brushed snare and the rim
   const hat = (t, g, open) => noise(open ? 0.16 : 0.035, { f: 7800, type: 'highpass', q: 0.8, gain: g, at: t, out: mus, rev: 0.05 });
   const brush = (t, g) => noise(0.11, { f: 4200, q: 0.5, gain: g * 2.2, att: 0.03, at: t, out: mus, rev: 0.1 });
   const stab = (t, ch, dur, g, type) => ch.forEach((n, k) => { if (k) tone(hz(n + 24), dur, { type: type || 'triangle', gain: g, att: 0.02, at: t + k * 0.012, out: mus, rev: 0.35, lp: type === 'sawtooth' ? 1800 : 0 }); });
@@ -4421,7 +4421,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   A.tick = function () {
     if (!ctx || !A.on) return;
     const mode = A.mode(), fight = mode === 'fight' || mode === 'boss', t0 = ctx.currentTime;
-    A.combat += ((fight ? 1 : 0) - A.combat) * 0.03;
+    A.combat = fight ? Math.min(1, A.combat + 0.06 * (1.2 - A.combat)) : Math.max(0, A.combat - 0.018);   // in fast, out slow
     if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
     const area = SC.world && SC.world.areaId; if (area !== lastArea) { if (lastArea) A.lift(0.6); lastArea = area; }
     // weather and the city follow him indoors and out
@@ -4445,7 +4445,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     humG.gain.setTargetAtTime(indoors ? 0.006 : 0.014, t0, 1);
     if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
       const k = cityPick(indoors, p); if (k && S[k]) S[k](); }
-    const bpm = mode === 'boss' ? 126 : mode === 'fight' ? 118 : mode === 'chase' ? 132 : mode === 'bar' ? 84 : 92, stepT = 60 / bpm / 4;
+    const bpm = mode === 'boss' ? 114 : mode === 'fight' ? 108 : mode === 'chase' ? 140 : mode === 'bar' ? 76 : 86, stepT = 60 / bpm / 4;
     if (next < t0 - 0.3) next = t0 + 0.05;
     while (next < t0 + 0.16) {
       const i = seq % 16, bar = (seq >> 4), ch = CH[(bar >> 1) % 4], beat = i >> 2, sw = (i % 4 === 2 && !fight && mode !== 'chase') ? stepT * 0.34 : 0, t = next + sw;
@@ -4531,8 +4531,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (kind === 'chapter') { n(50, 0, 1.6, 0.12, 'sawtooth'); n(57, 0.1, 1.5); n(62, 0.2, 1.4); n(65, 0.55, 1.2); n(69, 0.75, 1.4); }
     else if (kind === 'death') { n(62, 0, 0.6); n(61, 0.35, 0.6); n(58, 0.7, 0.7); n(50, 1.1, 2.2, 0.12); n(38, 1.1, 2.4, 0.16, 'sine'); }
     else if (kind === 'dead') { [0, 0.5, 1.0].forEach((d, k) => n(57 - k * 2, d, 0.9, 0.08)); n(26, 1.5, 3, 0.2, 'sine'); }
-    else if (kind === 'deduce') { n(62, 0, 0.25); n(65, 0.12, 0.25); n(69, 0.24, 0.3); n(74, 0.36, 0.9, 0.1); }
-    else if (kind === 'win') { [50, 57, 62, 66, 69, 74].forEach((m, k) => n(m, k * 0.14, 2.2 - k * 0.2, 0.08)); }
+    else if (kind === 'deduce') { n(69, 0, 0.18); n(65, 0.09, 0.18); n(72, 0.27, 0.3); n(77, 0.5, 1.1, 0.1, 'sine'); }   // down a step, then up and held
+    else if (kind === 'win') { [[50, 0], [62, 0.05], [65, 0.3], [69, 0.42], [72, 0.75], [77, 0.9]].forEach((m, k) => n(m[0], m[1], 2.4 - k * 0.25, 0.08, k > 3 ? 'sine' : 'triangle')); }
   };
 })();
 'use strict';
@@ -6014,7 +6014,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
-    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Holloway', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
+    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
   const voice = U.voice = t => {
     if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
     let s = t.toLowerCase().replace(/(^[\s"'*(]*|[.!?]["')*]*\s+["'*(]*)([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -6241,7 +6241,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     ['josie', () => night() === 'fri' ? 'The woman in red. My sister. She\'s in this up to her neck and won\'t tell me how.' : 'My sister. She made a deal eleven years ago and never told me. Her name was the sixty-first.'],
     ['voss', () => 'Deacon Voss. Mercy\'s collector at the wharf. The man who shot me. He counted.'],
     ['mercy', () => 'Mother Mercy. Feeds the hungry at the Long Night Chapel, and keeps their names.'],
-    ['holloway', () => 'Mrs. Holloway. Holds the pen. Everybody in this city is in her book. Now I collect for her.'],
+    ['holloway', () => 'Mrs. Calder. Holds the pen. Everybody in this city is in her book. Now I collect for her.'],
     ['ruth', () => 'Ruth Okafor. Lost a locket on the wharf and wouldn\'t stop looking for it.'],
     ['mags', () => 'Mags. Knows everything on Ferry Street a day before it happens.'],
     ['runner', () => 'The lookout in the rust hood. Ran for the roofs with a key.'],
@@ -6444,7 +6444,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is coming up over the Meridian.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
+      (st.smart || st.straight ? '<tr><td>HIS MOUTH</td><td>' + (st.smart || 0) + ' smart, ' + (st.straight || 0) + ' straight</td></tr>' : '') + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="row"><div class="mbtn y" data-go="p">ON TO SATURDAY</div></div></div>', { p: () => { closeMenu(); SC.toAct('weekend', 'new'); } });
     U.freeze = true;
@@ -8052,7 +8052,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
 
   /* ---------- who speaks ---------- */
   Object.assign(U.SPEAK, {
-    holloway: { name: 'MRS. HOLLOWAY', kind: 'holloway', bg: 0x1a1420, cls: 'dark' },
+    holloway: { name: 'MRS. CALDER', kind: 'holloway', bg: 0x1a1420, cls: 'dark' },
     usher: { name: 'USHER', kind: 'usher', bg: 0x2a2a30, cls: 'dark' }, cole: { name: 'BROTHER COLE', kind: 'cole', bg: 0x2a2a30, cls: 'dark' },
     almoner: { name: 'THE ALMONER', kind: 'almoner', bg: 0x15151f, cls: 'dark' }, tommy: { name: 'TOMMY ROURKE', kind: 'tommy', bg: 0x4a4638, cls: '' },
     rosa: { name: 'ROSA FELD', kind: 'rosa', bg: 0x3a3048, cls: '' }, ida: { name: 'IDA KRUPA', kind: 'ida', bg: 0x4a3a2a, cls: '' },
@@ -8080,9 +8080,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' },
     { id: 'watched', title: 'MEN IN GREY BOWLERS', text: 'A kid in the market, Nicky Lark: men in grey coats and bowlers pay a dollar a night to watch the street for a courier in a scarf.' },
     { id: 'card', title: 'THE CARD', text: '"No. 1, The Rise. Midnight. Bring nothing." Engraved on cream card, no stamp. There is no Rise in this city.', monday: true },
-    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Holloway, who holds the pen.', monday: true },
+    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Calder, who holds the pen.', monday: true },
     { id: 'ghost', title: 'THE MAN AT THE END OF THE BAR', text: 'Dead since the flood of thirty-eight. Otis pours him one every night. Drink it and you go somewhere quieter, and nobody writes you down.', monday: true },
-    { id: 'tab', title: 'ON THE HOUSE', text: 'Otis\'s tab book: thirty years of the newly dead, one drink each. None of them are in Mrs. Holloway\'s book.', monday: true }
+    { id: 'tab', title: 'ON THE HOUSE', text: 'Otis\'s tab book: thirty years of the newly dead, one drink each. None of them are in Mrs. Calder\'s book.', monday: true }
   ];
   const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
@@ -8469,7 +8469,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { at: [-6.2, 2.0, 11.4], look: [-9.2, 3.9, 17.9], to: [-7.0, 2.4, 12.6], fov: 36, lines: [
       ['vo', 'The Lethe\'s sign was on. It always was. Thirty years of walking past it, and I had never once seen it off.'],
       ['vo', 'I had a name in my pocket, a job I never applied for, and a friend behind that bar.'],
-      ['vo', 'Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday.']] }] }));
+      ['vo', 'Mrs. Calder calls it collecting. I was trying very hard to think of it as Tuesday.']] }] }));
   /* ---------- the morning: Tally on the Meridian roof ---------- */
   function dawn() {
     G.setTime('dawn'); S.dawn = true; enter('block', 'roof'); S.noSave = true;
@@ -8662,7 +8662,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 32, lines: [
       ['otis', 'Nobody ever is. Then they have one.']] },
     { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
-      ['hero', 'Mrs. Holloway sent me.']] },
+      ['hero', 'Mrs. Calder sent me.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 30, lines: [
       ['otis', '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.']] },
     { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
@@ -8940,7 +8940,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.openMenu('<div class="card"><div class="tag">SATURDAY NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + SAT_CLUES + '</td></tr>' +
-      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Sunday: the lock, the bridge, and Mercy\'s book. Or keep walking Canal Street tonight and finish what\'s left; Nell will start Sunday when you\'re ready.</p>' +
       '<div class="row"><div class="mbtn y" data-go="n">ON TO SUNDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -9270,9 +9270,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       ['vo', 'Otis was still behind his bar. Thirty-one years of drinks on the house were on my account now.', () => F.otis !== 'taken'],
       ['vo', 'Dead men drink free, he says. It turns out somebody always pays. This time it was me.', () => F.otis !== 'taken']] },
     { at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [11, 2.2, 8.8], fov: 44, lines: [
-      ['vo', 'Mrs. Holloway would have another name for me tomorrow night.'],
+      ['vo', 'Mrs. Calder would have another name for me tomorrow night.'],
       ['vo', 'I already didn\'t want to know whose.']] }] }));
-  S.mercyCalls = mercyCalls; S.meetHolloway = () => meetHolloway();   // for the tests
+  S.mercyCalls = mercyCalls; S.meetCalder = () => meetCalder();   // for the tests
   function mercyDown(e) {
     if (F.mercy) return;
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
@@ -9355,7 +9355,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (!F.m_patrol) return ['UP THE RISE', aim('hill', 31, 6.4, -2)];
     if (!F.m_door) return ['THE HOUSE AT THE TOP', aim('hill', -3, 9.6, -17.8)];
     if (!F.m_met) return ['UP THE STAIRS. SHE\'S WAITING.', aim('house', 0, 3.6, -15.2)];
-    if (!F.m_deal) return ['MRS. HOLLOWAY', aim('house', 0, 3.6, -15.2)];
+    if (!F.m_deal) return ['MRS. CALDER', aim('house', 0, 3.6, -15.2)];
     return ['TUESDAY NIGHT: THE LETHE. OTIS GREER OWES.', null];
   }
   function popCanalMonday() {
@@ -9454,22 +9454,22 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     e.saidWind = true; S.greyT = 4.5; U.barks([{ text: SC.pick(GREY_SAY.swing), who: e, dur: 1.6, voice: 'grey' }]);
   }
   SC.on('guarded', e => { if ((S.greyT || 0) > 0 || Math.random() > 0.5) return; S.greyT = 3.5; U.barks([{ text: SC.pick(GREY_SAY.block), who: e, dur: 1.4, voice: 'grey' }]); });
-  /* Inside: Mrs. Holloway, who holds the pen. Questions first, as many as Dez likes; then her terms */
+  /* Inside: Mrs. Calder, who holds the pen. Questions first, as many as Dez likes; then her terms */
   let hollo = null;
   function popHouse() {
     after(0.6, () => { if (!F.ch_m12) { F.ch_m12 = 1; save(); U.chapter(12, 'THE PEN', 'MONDAY'); } });
     hollo = person('holloway', 0, 3.6, -18.2, 0, t => F.m_met ? P.idle(t) : P.study(t), { look: true, face: 'neutral' });
-    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_met, act: meetHolloway });
+    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_met, act: meetCalder });
     W.addInteract({ id: 'hollo2', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', when: () => F.m_met, act: () => U.say([{ who: 'holloway', text: SC.pick(['Tuesday night, Mr. Calloway. The Lethe. Mind the step.', 'You are still here. The fog does not wait, and neither, I find, do I.', 'Mr. Tally will be at the marks. Do try not to make him smile; it frightens the customers.']) }]) });
     if (!F.m_inside) flag('m_inside');
   }
-  SC.cineDef('mon.holloway', () => ({ title: 'Monday: Mrs. Holloway', music: 'still', shots: [
+  SC.cineDef('mon.holloway', () => ({ title: 'Monday: Mrs. Calder', music: 'still', shots: [
     { at: [-5.2, 6.6, -10.8], look: [0, 4.4, -17.4], to: [-4.4, 6.2, -11.6], fov: 40, lines: [
       ['vo', 'At the top of the stairs: a study with walls made of ledgers, a window full of the city, and a desk the size of a small country.']] },
-    { name: ['MRS. HOLLOWAY', 'HOLDS THE PEN'], at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
+    { name: ['MRS. CALDER', 'HOLDS THE PEN'], at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
       ['vo', 'She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent.'],
       ['vo', 'I\'ve met men who frightened me. This was the first time I\'d met a ledger that could look back.']] }] }));
-  function meetHolloway() {
+  function meetCalder() {
     flag('m_met'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
     SC.cine('mon.holloway', () => { if (hollo) hollo.pose = t => P.talk(t * 0.6); cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40); greet(); }, { keep: true });   // then the two of them across the desk, her face in the lamp
     const asked = {}, Q = [
@@ -9515,7 +9515,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function endMonday() {
     fade(false);   // the card has its own dark: the fade would hide it
     const st = pl.stats;
-    U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Holloway holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
+    U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Calder holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr><tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
@@ -9525,7 +9525,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.freeze = true;
   }
   /* ======================= TUESDAY: on the house =======================
-     The first name in Mrs. Holloway's book is Otis Greer. For thirty years Otis has poured the newly dead one last
+     The first name in Mrs. Calder's book is Otis Greer. For thirty years Otis has poured the newly dead one last
      drink, on the house, and they have gone somewhere quieter instead of into her book. At closing time her men come
      for him. Her way: stand aside. Dez's way: stand in the door, and the drinks go on Dez's account. */
   S.startTuesday = function () {
@@ -9597,7 +9597,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.say([{ who: 'cap', text: 'Under the end of the counter, a fat old book held shut with a bar towel. ON THE HOUSE, on the cover, in Otis\'s hand.' },
       { who: 'cap', text: 'Thirty years of names. A date by each, a little tick, and the same two words: *one drink.*' },
       { who: 'hero', face: 'shock', text: 'Every one of them was dead when they came in.' },
-      { who: 'cap', text: 'None of them are in Mrs. Holloway\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
+      { who: 'cap', text: 'None of them are in Mrs. Calder\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
   }
   function otisConfess() {
     flag('t_confess'); pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
@@ -9638,13 +9638,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
   function afterLetheFight() {
     pl.control = false; const tx = -9, tz = 29.4; showClerk(tx, 0, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
-    U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Holloway has moved them to your account.' },
+    U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Calder has moved them to your account.' },
       { who: 'clerk', text: 'She asked me to say that she admires a man with a policy. She did not say she would honour it.' },
       { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); }); });
   }
   function endTuesday() {
     fade(false); const st = pl.stats;
-    U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Holloway\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
+    U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Calder\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>OTIS GREER</td><td>' + (F.otis === 'taken' ? 'Collected, her way' : 'Kept, your way') + '</td></tr><tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr>' +
       '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
@@ -9673,7 +9673,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
       '<tr><td>THE ALMONER</td><td>' + (F.almoner_caught ? 'Caught' : 'Tripped by Josie') + '</td></tr><tr><td>THE BOOK</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
-      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Next: Monday, and whoever Mr. Tally works for.</p>' +
       '<div class="row"><div class="mbtn y" data-go="m">ON TO MONDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -9813,7 +9813,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { id: 'trise', when: () => true, lines: [[0, 'My aunt swears she saw a stair at the end of Canal Street last night. Going up into nothing.'], [1, 'Your aunt saw a lot of things in nineteen-twenty.']] }],
     ts: [
       { id: 'tcourier', when: () => true, lines: [[0, 'That\'s the courier. He\'s on his second week of being dead.'], [1, 'Doesn\'t look it.'], [0, 'Nobody ever does, at first.']] },
-      { id: 'tholloway', when: () => true, lines: [[0, 'Ever hear the name Holloway? My grandfather paid rent to a Holloway forty years and never once saw her.'], [1, 'Who did he pay?'], [0, 'A little man with a ledger.']] }],
+      { id: 'tholloway', when: () => true, lines: [[0, 'Ever hear the name Calder? My grandfather paid rent to a Calder forty years and never once saw her.'], [1, 'Who did he pay?'], [0, 'A little man with a ledger.']] }],
     c1: [
       { id: 'mshut', when: mon, lines: [[0, 'Everybody\'s shutting early tonight.'], [1, 'It\'s the fog. My mother used to say fog on a Monday means somebody\'s being collected.'], [0, 'Your mother said a lot of things.'], [1, 'She was right about most of them.']] },
       { id: 'home', when: () => F.ending, lines: [[0, 'My brother came home. Off the barge. Didn\'t know where he\'d been.'], [1, 'Mine asked for his hat. First thing. His hat.']] },
@@ -9903,7 +9903,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     'UP THE RISE': [{ who: 'nell', text: 'I can barely hear you up there. Keep climbing, Dez. Up the lanes, landing to landing.' }],
     'THE HOUSE AT THE TOP': [{ who: 'nell', text: 'The gate at the top of the hill. Whatever\'s past it, I don\'t like the sound of it.' }],
     'UP THE STAIRS. SHE\'S WAITING.': [{ who: 'nell', text: 'Stairs in the hall, Dez. You\'re expected, apparently. Don\'t sign anything.' }],
-    'MRS. HOLLOWAY': [{ who: 'nell', text: 'She\'s in the study. The door with the light under it. Mind your manners and keep your hands in your pockets.' }],
+    'MRS. CALDER': [{ who: 'nell', text: 'She\'s in the study. The door with the light under it. Mind your manners and keep your hands in your pockets.' }],
     'THE LETHE. OTIS IS BEHIND THE BAR.': [{ who: 'nell', text: 'The Lethe\'s on Ferry Street, Dez. The sign\'s on. It\'s always on. Otis is behind the bar.' }],
     'WHAT DOES OTIS OWE? IT\'S A BAR: SOMEBODY ALWAYS TALKS.': [{ who: 'nell', text: 'Somebody in that bar knows. Try the man at the end of the bar who\'s been there forever, or look under the counter.' }],
     'PUT IT TO OTIS': [{ who: 'nell', text: 'You know enough now. Go and put it to Otis. Gently, Dez. He\'s been good to you.' }]
@@ -10063,6 +10063,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   SPECS.june = civ('josie', { face: 'gen:e4b896:young:8a6a4a', h: 0.9, b: 0.82, coat: false, hair: 'bob' }, { skin: 0xe4b896, top: 0x2a3a6a, trim: 0x1a2240, shirt: 0xece6d6, tie: 0x6a8ac0, pants: 0x23242b, hair: 0x8a6a4a, streak: 0x8a6a4a, wrap: 0x2a3a6a });
   SPECS.amos = Object.assign({}, SPECS.usher, { weapon: null, civ: true });
   SPECS.earl = civ('otis', { face: 'gen:9a6a4c:beard:2a2420', h: 1.1, b: 1.3, apron: true, bowtie: false, hat: 'brim' }, { skin: 0x9a6a4c, top: 0x2a2a2e, trim: 0x18181c, shirt: 0x4a4a4e, tie: 0x18181c, hair: 0x2a2420, wrap: 0x3a3a3e });
+  SPECS.gloria = civ('mags', { face: 'gen:c99470:woman:2a2420', h: 0.9, b: 1.06, apron: true }, { skin: 0xc99470, top: 0x6a7a8a, trim: 0x3a4a5a, hair: 0x2a2420, wrap: 0xe8e8e8 });
+  SPECS.dutch = civ('hero', { face: 'gen:e0b08a:mous:6a4a2a', h: 1.0, b: 1.12, coat: true, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xe0b08a, top: 0x5a4a6a, trim: 0x2e2638, shirt: 0xe8d070, tie: 0x8a1f24, pants: 0x2a2c33, hair: 0x6a4a2a, streak: 0x6a4a2a, glove: 0xe0b08a, wrap: 0x5a4a6a });
+  SPECS.nico = civ('hero', { face: 'gen:c99470:young:15151f', h: 0.98, b: 0.9, coat: false, scarf: false, glowHand: false }, { skin: 0xc99470, top: 0x2a3a2a, trim: 0x18241a, shirt: 0xece6d6, tie: 0x15151f, pants: 0x23242b, hair: 0x15151f, streak: 0x15151f, glove: 0xc99470, wrap: 0x2a3a2a });
   Object.assign(U.SPEAK, {
     teddy: { name: 'TEDDY ASHGROVE', kind: 'teddy', bg: 0x3a3226, cls: '' },
     viv: { name: 'VIV CASTELLANO', kind: 'viv', bg: 0x22304a, cls: '' },
@@ -10070,6 +10073,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     lou: { name: 'LOU THE CAB', kind: 'lou', bg: 0x2a2018, cls: '' },
     benny: { name: 'BENNY CASTELLANO', kind: 'benny', bg: 0x3a1620, cls: '' },
     hettie: { name: 'HETTIE BLOOM', kind: 'hettie', bg: 0x34401e, cls: '' }, june: { name: 'JUNE BLOOM', kind: 'june', bg: 0x1a2240, cls: '' },
+    gloria: { name: 'GLORIA PETRAKIS', kind: 'gloria', bg: 0x3a4a5a, cls: '' }, dutch: { name: 'DUTCH', kind: 'dutch', bg: 0x2e2638, cls: '' }, nico: { name: 'NICO PETRAKIS', kind: 'nico', bg: 0x18241a, cls: '' },
     amos: { name: 'BROTHER AMOS', kind: 'amos', bg: 0x2a2a30, cls: 'dark' }, earl: { name: 'EARL THE COAL MAN', kind: 'earl', bg: 0x18181c, cls: 'dark' }
   });
   U.CAST.push(['teddy', () => 'Teddy Ashgrove. Old money from the hill. Six years of parcels to his door and the worst tips in the city. When somebody won\'t talk, Teddy asks. Then he sends the bill.'],
@@ -10080,7 +10084,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     ['hettie', () => 'Hettie Bloom. Flowers under the arches. Her girl sings in the chapel choir, and Hettie hates the chapel.'],
     ['june', () => 'June Bloom. Sings at the Long Night Chapel. Goes down the coal chute at night with a lantern, for "J."'],
     ['amos', () => 'Brother Amos. An usher on his smoke break. Lies like a hymn: slow, and all together.'],
-    ['earl', () => 'Earl. Delivers coal to the chapel. Sees who comes up the chute that never went down it.']);
+    ['earl', () => 'Earl. Delivers coal to the chapel. Sees who comes up the chute that never went down it.'],
+    ['gloria', () => 'Gloria Petrakis. The WASH & DRY on Canal Street. Never owed anybody a cent, and has a final notice on her door.'],
+    ['dutch', () => 'Dutch. Takes bets under the el. Likes a talker, hates a sermon.'],
+    ['nico', () => 'Nico Petrakis. Gloria\'s boy. Owed a bookie four hundred and paid it with his mother\'s name.']);
 
   // a person standing somewhere, looking at Dez when he is close, with a habit when he isn't
   function person(kind, x, y, z, yaw, pose, o) {
@@ -10103,7 +10110,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const pay = n => { if (pl.scrip < n) return false; pl.scrip -= n; return true; };
 
   /* ---------- Teddy Ashgrove ---------- */
-  const TEDDY_AT = { block: [-21.6, 0, 13.2, 0.5], canal: [-2.4, 0, 9.8, -2.6] };
+  const TEDDY_AT = { block: [-21.6, 0, 13.2, 0.5], canal: [6.6, 0, 10.2, -2.6] };
   const tab = () => F().td_tab || 0;
   // calling him in on somebody who won't talk: he comes, the answer comes, the bill comes later
   function callTeddy(who, done) {
@@ -10121,6 +10128,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const teddyChoice = (who, then) => (has('td_met') ? [{ label: 'Call Teddy Ashgrove. (He\'ll get it out of him. It goes on his tab.)', tone: 'teddy', lines: [], fn: () => { pending = { who, then }; } }] : []);
   const say = (lines, done) => U.say(lines, () => { if (pending) { const q = pending; pending = null; callTeddy(q.who, q.then); } else if (done) done(); });
   function teddyTalk() {
+    if (has('td_met') && has('cs_env_card') && !has('cs_env_teddy')) { envTeddy(); return; }
     const first = !has('td_met');
     if (first) set('td_met');
     const n = night(), lines = first ? [
@@ -10158,7 +10166,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       ['cs_horn_done', 'Benny is alive. Tell Viv something.']],
     build(area) {
       if (area !== 'block') return;
-      const viv = person('viv', -26.2, 0, 13.4, 0.2), lou = person('lou', -36.6, 0, 14.2, PI / 2, t => P.idle(t)), sal = person('sal', 46.4, 0, 9.2, -PI / 2);
+      const viv = person('viv', -26.2, 0, 13.4, 0.2), lou = person('lou', -36.6, 0, 14.2, PI / 2, t => P.idle(t)), sal = person('sal', 48.2, 0, 10.4, -PI / 2);
       let benny = null;
       const showBenny = () => { if (!benny) benny = person('benny', 47.8, 0, 7.4, -2.4); };
       if (has('cs_horn_found') && !has('cs_horn_done')) showBenny();
@@ -10166,7 +10174,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       W.addInteract({ id: 'cs_viv2', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', when: () => has('cs_horn_took') && (!has('cs_horn_found') || has('cs_horn_done')), act: () => talkViv() });
       W.addInteract({ id: 'cs_lou', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_took') && !has('cs_horn_lou'), act: () => talkLou() });
       W.addInteract({ id: 'cs_lou2', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_took') || has('cs_horn_lou'), act: () => talkLou() });
-      W.addInteract({ id: 'cs_piece', x: 44.6, y: 0, z: 8.2, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
+      W.addInteract({ id: 'cs_piece', x: 46.8, y: 0, z: 8.6, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
         set('cs_horn_piece'); SC.audio.sfx('clue');
         U.say([{ who: 'cap', text: 'In the gap between the boards, by the bait shack door: a trumpet mouthpiece, silver gone brown. Scratched on the cup, small: *B.C.*' },
           { who: 'hero', text: 'Benny Castellano. And a bait shack with a man in it who looks like he\'s been expecting company.' }]);
@@ -10327,6 +10335,154 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       }
     }
   });
+
+  /* MONDAY: THE GOOD SON. The grey men pinned a final notice to the laundry door. Gloria never borrowed a cent. Her son
+     Nico owed a bookie four hundred dollars, and a lady on a hill lends against names. He used his mother's. */
+  CASES.push({
+    id: 'son', title: 'THE GOOD SON', who: 'Gloria Petrakis, the WASH & DRY, Canal Street', night: ['mon'],
+    steps: [['cs_son_took', 'A FINAL NOTICE on the laundry door. Gloria Petrakis has never borrowed a cent, and her son Nico hasn\'t been home since Saturday.'],
+      ['cs_son_slip', 'Nico had money troubles, Gloria thinks. Look round the laundry for anything of his.'],
+      ['cs_son_dutch', 'A betting slip in the gutter: N.P., forty on the SHEPHERD to sail Sunday. Stamped DUTCH. Dutch takes bets under the el.'],
+      ['cs_son_found', 'Dutch says he never heard of Nico. Get the truth out of him.'],
+      ['cs_son_nico', 'Nico is waiting at the west end of the street for midnight. Find him.'],
+      ['cs_son_done', 'Then tell Gloria something.']],
+    build(area) {
+      if (area !== 'canal') return;
+      const glo = person('gloria', 0.6, 0, 14.9, PI), dutch = person('dutch', -21.4, 0, 12.8, PI / 2);
+      let nico = null; const showNico = () => { if (!nico) nico = person('nico', -33.8, 0, 13.4, -PI / 2); };
+      if (has('cs_son_found') && !has('cs_son_done')) showNico();
+      const ask = (id, p, first, act) => {
+        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_gloria', glo, () => !has('cs_son_took') || (has('cs_son_nico') && !has('cs_son_done')), () => talkGloria());
+      ask('cs_dutch', dutch, () => has('cs_son_slip') && !has('cs_son_found'), () => talkDutch());
+      W.addInteract({ id: 'cs_slip', x: 3.6, y: 0, z: 13.9, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_son_took') && !has('cs_son_slip'), act: () => {
+        set('cs_son_slip'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'In the gutter by the laundry step, flattened by a week of rain: a betting slip. *N.P.  $40  SHEPHERD TO SAIL SUN.* A rubber stamp in the corner: *DUTCH*.' },
+          { who: 'hero', text: 'Forty dollars that a barge full of people leaves on time. Nice boy.' }]);
+      } });
+      W.addInteract({ id: 'cs_nico', x: -33.8, y: 0, z: 13.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_son_found') && !has('cs_son_nico') && !!nico, act: () => talkNico() });
+
+      function talkGloria() {
+        if (!has('cs_son_took')) {
+          say([{ who: 'gloria', face: 'angry', text: 'You see that? On my door. FINAL NOTICE. Final! I never had a first notice. I never borrowed a cent in my life.' },
+            { who: 'gloria', text: 'Two men in grey bowlers pinned it there this afternoon. Polite. Like undertakers. And my Nico hasn\'t been home since Saturday.', choices: [
+              smart('"Maybe the grey men can find Nico. They found your door."', [{ who: 'gloria', face: 'smirk', text: 'Ha. Ha. You\'re terrible. Do something useful with your mouth and find my son.' }]),
+              straight('"I\'ve met the grey men. I\'ll find out what this is."', [{ who: 'gloria', text: 'Then find Nico first. He\'s been funny about money. Funny like a boy who\'s lost some and won\'t say.' }])] },
+            { who: 'gloria', text: 'He comes in the back way, by the gutter, so I don\'t hear him. As if a mother doesn\'t hear.' }],
+          () => { set('cs_son_took'); U.toast('NEW CASE: *THE GOOD SON*', 2.6); });
+          return;
+        }
+        if (has('cs_son_nico') && !has('cs_son_done')) {
+          say([{ who: 'gloria', text: 'You found him. He\'s alive? Tell me he\'s alive and then tell me the rest.', choices: [
+            straight('The truth: Nico owed a bookie four hundred dollars and paid it by signing her name in a book on the hill.', [
+              { who: 'gloria', face: 'hurt', text: 'My name.' },
+              { who: 'gloria', text: 'His father did the same thing with the shop, in 1939. I paid that off for eleven years. I can pay this.' },
+              { who: 'gloria', face: 'angry', text: 'Tell him to come home and face me. He can carry the wet sheets till he\'s forty. Here. For finding him.' },
+              { who: 'cap', text: '+30 SCRIP. The notice stays on the door. So does Gloria.' }], () => { pl.scrip += 30; set('cs_son_told'); }),
+            smart('Give Nico the chance to tell her himself: "He\'s alive, he\'s ashamed, and he\'s coming home to say why."', [
+              { who: 'gloria', face: 'smirk', text: 'Ashamed. Good. Shame he got from his father. The coming home he got from me.' },
+              { who: 'cap', text: 'Whether Nico has the nerve is up to Nico. +20 SCRIP.' }], () => { pl.scrip += 20; set('cs_son_kept'); })] }],
+          () => { set('cs_son_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE GOOD SON*', 2.6); if (nico) nico.on = false; });
+          return;
+        }
+        say([{ who: 'gloria', text: has('cs_son_done') ? (has('cs_son_told') ? 'He\'s carrying sheets. Badly. I haven\'t stopped shouting. It\'s nice.' : 'He came in the back way. I heard him. A mother hears.') : 'He comes in the back way, by the gutter. Look there. He drops everything.' }]);
+      }
+      function talkDutch() {
+        if (!has('cs_son_slip')) { say([{ who: 'dutch', text: 'Evening. Odds on the rain are terrible tonight. You want something better, come back with money.' }]); return; }
+        if (has('cs_son_found')) { say([{ who: 'dutch', face: has('td_on_dutch') ? 'hurt' : 'neutral', text: has('td_on_dutch') ? 'I told you. I told your friend. I\'m closed. I\'m closed for good.' : 'West end. Waiting for a stair that comes at midnight. Kid thinks he can talk his way out. Takes after you.' }]); return; }
+        const found = () => { set('cs_son_found'); showNico(); };
+        say([{ who: 'dutch', text: 'Petrakis? Never heard of him. I don\'t take bets, friend. I sell umbrellas. Look, umbrellas.' },
+          { who: 'hero', text: 'Your stamp. His initials. Forty dollars that the SHEPHERD sails on Sunday.' },
+          { who: 'dutch', face: 'angry', text: 'Anybody can buy a stamp.', choices: [
+            smart('"Dutch, I\'ve seen your umbrellas. Nobody would bet on them keeping the rain off either."', [
+              { who: 'dutch', face: 'smirk', text: 'Ha! All right. All right, that\'s good. A man with a mouth I can talk to.' },
+              { who: 'dutch', text: 'Nico owed me four hundred. Kid bet on everything. Then Saturday he pays me in full, cash, and says he found a lady up a hill who lends against a name.' },
+              { who: 'dutch', text: 'Not his name. He hadn\'t got one worth anything. His mother\'s. He\'s at the west end, waiting for midnight, to go and beg for it back.' }], found),
+            straight('"His mother has a final notice on her door because of a bet you took."', [
+              { who: 'dutch', face: 'angry', text: 'Don\'t you preach at me. Mothers aren\'t my department. Odds are my department.' },
+              { who: 'cap', text: 'Dutch doesn\'t take a sermon. He might take a joke. Or somebody who doesn\'t ask.' }]),
+            ...teddyChoice('dutch', found)] }]);
+      }
+      function talkNico() {
+        say([{ who: 'nico', face: 'hurt', text: 'Mama sent you. Of course she did. She\'d send the fire brigade if I was late for dinner.' },
+          { who: 'nico', text: 'I signed her name. In a book, up a hill that isn\'t there, for a lady who smiled at me like I was a good investment.' },
+          { who: 'nico', face: 'hurt', text: 'I\'m going up at midnight to ask her to take my name instead. That\'s fair, isn\'t it? That\'s how it should work.', choices: [
+            smart('"In my experience she doesn\'t do refunds. Or exchanges."', [{ who: 'nico', face: 'hurt', text: 'You\'ve met her. God. Then what do I do?' }]),
+            straight('"Go home first. Tell your mother. Then do what you have to."', [{ who: 'nico', text: 'She\'ll kill me.' }, { who: 'hero', text: 'People keep telling me that\'s not the end of the world.' }])] }],
+        () => { set('cs_son_nico'); });
+      }
+    }
+  });
+
+  /* TUESDAY: THE ENVELOPES. All week somebody has been leaving money under the doors on Ferry Street, every door with
+     somebody dead or taken behind it. The cards say "with compliments". The cologne is bay rum, and the car is long and
+     black. Teddy Ashgrove has been buying the street's paper from the lady on the hill. He tears most of it up. */
+  CASES.push({
+    id: 'env', title: 'THE ENVELOPES', who: 'Lou, in his cab at the closed end of Ferry Street', night: ['tue'],
+    steps: [['cs_env_took', 'Somebody is leaving money under the doors on Ferry Street. Every door with somebody dead or taken behind it. Lou wants to know who.'],
+      ['cs_env_viv', 'Viv Castellano got one. Ask her.'],
+      ['cs_env_card', 'A card in Viv\'s envelope smelled of bay rum. There\'s another envelope on the step of Ruth Okafor\'s old shop.'],
+      ['cs_env_teddy', 'WITH COMPLIMENTS. T.A. Ask Teddy Ashgrove what he\'s buying.'],
+      ['cs_env_done', 'Tell Lou something.']],
+    build(area) {
+      if (area !== 'block') return;
+      const lou = person('lou', -36.6, 0, 14.2, PI / 2), viv = person('viv', -26.2, 0, 13.4, 0.2);
+      const ask = (id, p, first, act) => {
+        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_lou', lou, () => !has('cs_env_took') || (has('cs_env_teddy') && !has('cs_env_done')), () => talkLou());
+      ask('cs_viv', viv, () => has('cs_env_took') && !has('cs_env_viv'), () => talkViv());
+      W.addInteract({ id: 'cs_envelope', x: -28.6, y: 0, z: 15.4, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_env_viv') && !has('cs_env_card'), act: () => {
+        set('cs_env_card'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'On the step of R. Okafor, Alterations, under the flowers: a cream envelope. Twenty dollars, and a card in a good hand. *With compliments. T.A.*' },
+          { who: 'hero', text: 'T.A. Bay rum, and a long black car. I know exactly one man who tips this badly and gives money away this well.' }]);
+      } });
+      function talkLou() {
+        if (!has('cs_env_took')) {
+          say([{ who: 'lou', text: 'You again. The kid\'s sister says you did right by her. So now you\'re the man people ask.' },
+            { who: 'lou', text: 'All week somebody\'s been sliding envelopes under doors on this street. Ten dollars, twenty. Only the doors with somebody dead behind them, or gone.', choices: [
+              smart('"Sounds terrible. Want me to make them stop?"', [{ who: 'lou', face: 'smirk', text: 'Ha. Wise guy. No. I want to know who. Money with no name on it always has a name on it, sooner or later.' }]),
+              straight('"Somebody\'s buying something. I\'ll find out what."', [{ who: 'lou', text: 'That\'s what I figure. Nobody gives money to the dead. Not around here.' }])] },
+            { who: 'lou', text: 'Viv got one. Ask Viv.' }],
+          () => { set('cs_env_took'); U.toast('NEW CASE: *THE ENVELOPES*', 2.6); });
+          return;
+        }
+        if (has('cs_env_teddy') && !has('cs_env_done')) {
+          say([{ who: 'lou', text: 'Well? Who\'s the saint?', choices: [
+            straight('The truth: Teddy Ashgrove, buying the street\'s debts from the lady on the hill. He tears up most of them. He keeps some.', [
+              { who: 'lou', face: 'angry', text: 'The Ashgrove kid. From the house with the lions.' },
+              { who: 'lou', text: 'Then I\'ll tell them, door to door, and they can decide if they want his money. Some will. Most will. Money is money.' },
+              { who: 'cap', text: 'The street knows whose money it is. +30 SCRIP.' }], () => { pl.scrip += 30; set('cs_env_told'); }),
+            smart('Keep it quiet: "A saint, Lou. Don\'t look a saint in the mouth."', [
+              { who: 'lou', face: 'smirk', text: 'A saint. On Ferry Street. All right. I\'ll stop asking. Twenty dollars buys a lot of not asking.' },
+              { who: 'cap', text: 'The street keeps the money and doesn\'t know who it owes. Teddy\'s tab, +1. +20 SCRIP.' }], () => { pl.scrip += 20; set('cs_env_kept'); set('td_tab', tab() + 1); })] }],
+          () => { set('cs_env_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE ENVELOPES*', 2.6); });
+          return;
+        }
+        say([{ who: 'lou', text: has('cs_env_done') ? 'Cab\'s still off duty. Street\'s still here. That\'s the news.' : has('cs_env_card') ? 'T.A.? I know a T.A. Everybody on this street knows a T.A. Go and ask him.' : 'Viv got one, courier. Ask Viv.' }]);
+      }
+      function talkViv() {
+        say([{ who: 'viv', text: has('cs_horn_done') ? 'Courier. Benny\'s playing again. Thursdays at the Blue Room. He plays one for you, he says, the slow one.' : 'Cigarettes? No. You\'re asking about the envelopes. Everybody\'s asking about the envelopes.' },
+          { who: 'viv', text: 'Mine had fifty in it. Fifty! And a card that said the chapel\'s account for B. Castellano was settled in full.', choices: [
+            smart('"Fifty dollars and a paid bill. Somebody\'s courting you."', [{ who: 'viv', face: 'smirk', text: 'Then he\'s got terrible taste in women and lovely taste in cologne. Bay rum. The card smelled of it.' }]),
+            straight('"Who else knew about Benny\'s debt?"', [{ who: 'viv', text: 'You. Sal. Whoever Sal told. The card smelled of bay rum, if that helps. Nobody on Ferry Street smells of bay rum.' }])] },
+          { who: 'viv', text: 'Ruth Okafor\'s old shop got one too. It\'s still on the step. Nobody will touch it. Dead woman\'s money.' }], () => { set('cs_env_viv'); });
+      }
+    }
+  });
+  function envTeddy() {
+    say([{ who: 'hero', text: 'Twenty dollars under Ruth Okafor\'s door. Fifty under Viv\'s, and Benny\'s chapel debt paid. With compliments. T.A.' },
+      { who: 'teddy', face: 'smirk', text: 'Bay rum. I knew it would be the bay rum. My father wore it. I can\'t seem to stop.' },
+      { who: 'teddy', text: 'Mrs. Calder sells paper, Mr. Calloway. Debts, names, the odd soul. She doesn\'t care who buys it, so long as the columns add up.' },
+      { who: 'teddy', text: 'I buy it. And then I tear most of it up.', choices: [
+        smart('"Most of it."', [{ who: 'teddy', face: 'smirk', text: 'You do listen. Yes. Most. A man has to keep a little back. For a rainy night.' }]),
+        straight('"Why?"', [{ who: 'teddy', text: 'Because I can. Because it\'s the only thing I\'ve ever bought that made anybody look at me the way they look at you.' },
+          { who: 'teddy', face: 'smirk', text: 'And because one day I\'ll need a street full of people who owe me a kindness. One always does.' }])] },
+      { who: 'teddy', text: 'Tell Lou whatever you like. He won\'t give the money back. Nobody ever does.' }], () => { set('cs_env_teddy'); });
+  }
 
   /* ---------- the notebook: CASES ---------- */
   U.casesPage = function (back) {

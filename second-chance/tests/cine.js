@@ -16,7 +16,7 @@ const path = require('path');
     ['fri.tally', 'friday', null, 'SC.ui.closeMenu(); SC.story.newGame(); SC.cine.skip(); SC.story.skipOpening()'],
     ['fri.voss', 'friday', ['roof', { intro: 1, path: 'ember', e_alley: 1, e_street: 1, e_pier: 1, e_yard: 1, e_top: 1, e_roof: 1, sky_seen: 1, sky: 1, ch_1: 1, ch_2: 1, ch_3: 1, ch_4: 1, co_intro: 1, co_fight: 1 }], 'SC.player.place(-12, 0, -4, 0); SC.story.bossIntro()'],
     ['sun.mercy', 'weekend', [{ area: 'canal', at: 'cross' }, Object.assign({}, base, { sunday: 1, josie_done: 1, book: 1, e_lock: 1 })], 'SC.story.mercyCalls()'],
-    ['mon.holloway', 'weekend', [{ area: 'house', at: 'study' }, Object.assign({}, end, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1 })], 'SC.story.meetHolloway()'],
+    ['mon.holloway', 'weekend', [{ area: 'house', at: 'study' }, Object.assign({}, end, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1 })], 'SC.story.meetCalder()'],
     // the ends of the nights, played where each night ends
     ['fri.end', 'friday', ['roof', { intro: 1, path: 'ember', e_alley: 1, e_street: 1, e_pier: 1, e_yard: 1, e_top: 1, e_roof: 1, sky_seen: 1, sky: 1, boss: 1, tally_josie: 1, co_intro: 1, co_fight: 1 }], "SC.player.place(-14, 0, -3, 0); SC.cine('fri.end', () => {})"],
     ['sat.end', 'weekend', [{ area: 'canal', at: 'cross' }, base], "SC.cine('sat.end', () => {})"],

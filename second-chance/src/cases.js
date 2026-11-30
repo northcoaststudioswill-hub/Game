@@ -27,6 +27,9 @@
   SPECS.june = civ('josie', { face: 'gen:e4b896:young:8a6a4a', h: 0.9, b: 0.82, coat: false, hair: 'bob' }, { skin: 0xe4b896, top: 0x2a3a6a, trim: 0x1a2240, shirt: 0xece6d6, tie: 0x6a8ac0, pants: 0x23242b, hair: 0x8a6a4a, streak: 0x8a6a4a, wrap: 0x2a3a6a });
   SPECS.amos = Object.assign({}, SPECS.usher, { weapon: null, civ: true });
   SPECS.earl = civ('otis', { face: 'gen:9a6a4c:beard:2a2420', h: 1.1, b: 1.3, apron: true, bowtie: false, hat: 'brim' }, { skin: 0x9a6a4c, top: 0x2a2a2e, trim: 0x18181c, shirt: 0x4a4a4e, tie: 0x18181c, hair: 0x2a2420, wrap: 0x3a3a3e });
+  SPECS.gloria = civ('mags', { face: 'gen:c99470:woman:2a2420', h: 0.9, b: 1.06, apron: true }, { skin: 0xc99470, top: 0x6a7a8a, trim: 0x3a4a5a, hair: 0x2a2420, wrap: 0xe8e8e8 });
+  SPECS.dutch = civ('hero', { face: 'gen:e0b08a:mous:6a4a2a', h: 1.0, b: 1.12, coat: true, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xe0b08a, top: 0x5a4a6a, trim: 0x2e2638, shirt: 0xe8d070, tie: 0x8a1f24, pants: 0x2a2c33, hair: 0x6a4a2a, streak: 0x6a4a2a, glove: 0xe0b08a, wrap: 0x5a4a6a });
+  SPECS.nico = civ('hero', { face: 'gen:c99470:young:15151f', h: 0.98, b: 0.9, coat: false, scarf: false, glowHand: false }, { skin: 0xc99470, top: 0x2a3a2a, trim: 0x18241a, shirt: 0xece6d6, tie: 0x15151f, pants: 0x23242b, hair: 0x15151f, streak: 0x15151f, glove: 0xc99470, wrap: 0x2a3a2a });
   Object.assign(U.SPEAK, {
     teddy: { name: 'TEDDY ASHGROVE', kind: 'teddy', bg: 0x3a3226, cls: '' },
     viv: { name: 'VIV CASTELLANO', kind: 'viv', bg: 0x22304a, cls: '' },
@@ -34,6 +37,7 @@
     lou: { name: 'LOU THE CAB', kind: 'lou', bg: 0x2a2018, cls: '' },
     benny: { name: 'BENNY CASTELLANO', kind: 'benny', bg: 0x3a1620, cls: '' },
     hettie: { name: 'HETTIE BLOOM', kind: 'hettie', bg: 0x34401e, cls: '' }, june: { name: 'JUNE BLOOM', kind: 'june', bg: 0x1a2240, cls: '' },
+    gloria: { name: 'GLORIA PETRAKIS', kind: 'gloria', bg: 0x3a4a5a, cls: '' }, dutch: { name: 'DUTCH', kind: 'dutch', bg: 0x2e2638, cls: '' }, nico: { name: 'NICO PETRAKIS', kind: 'nico', bg: 0x18241a, cls: '' },
     amos: { name: 'BROTHER AMOS', kind: 'amos', bg: 0x2a2a30, cls: 'dark' }, earl: { name: 'EARL THE COAL MAN', kind: 'earl', bg: 0x18181c, cls: 'dark' }
   });
   U.CAST.push(['teddy', () => 'Teddy Ashgrove. Old money from the hill. Six years of parcels to his door and the worst tips in the city. When somebody won\'t talk, Teddy asks. Then he sends the bill.'],
@@ -44,7 +48,10 @@
     ['hettie', () => 'Hettie Bloom. Flowers under the arches. Her girl sings in the chapel choir, and Hettie hates the chapel.'],
     ['june', () => 'June Bloom. Sings at the Long Night Chapel. Goes down the coal chute at night with a lantern, for "J."'],
     ['amos', () => 'Brother Amos. An usher on his smoke break. Lies like a hymn: slow, and all together.'],
-    ['earl', () => 'Earl. Delivers coal to the chapel. Sees who comes up the chute that never went down it.']);
+    ['earl', () => 'Earl. Delivers coal to the chapel. Sees who comes up the chute that never went down it.'],
+    ['gloria', () => 'Gloria Petrakis. The WASH & DRY on Canal Street. Never owed anybody a cent, and has a final notice on her door.'],
+    ['dutch', () => 'Dutch. Takes bets under the el. Likes a talker, hates a sermon.'],
+    ['nico', () => 'Nico Petrakis. Gloria\'s boy. Owed a bookie four hundred and paid it with his mother\'s name.']);
 
   // a person standing somewhere, looking at Dez when he is close, with a habit when he isn't
   function person(kind, x, y, z, yaw, pose, o) {
@@ -67,7 +74,7 @@
   const pay = n => { if (pl.scrip < n) return false; pl.scrip -= n; return true; };
 
   /* ---------- Teddy Ashgrove ---------- */
-  const TEDDY_AT = { block: [-21.6, 0, 13.2, 0.5], canal: [-2.4, 0, 9.8, -2.6] };
+  const TEDDY_AT = { block: [-21.6, 0, 13.2, 0.5], canal: [6.6, 0, 10.2, -2.6] };
   const tab = () => F().td_tab || 0;
   // calling him in on somebody who won't talk: he comes, the answer comes, the bill comes later
   function callTeddy(who, done) {
@@ -85,6 +92,7 @@
   const teddyChoice = (who, then) => (has('td_met') ? [{ label: 'Call Teddy Ashgrove. (He\'ll get it out of him. It goes on his tab.)', tone: 'teddy', lines: [], fn: () => { pending = { who, then }; } }] : []);
   const say = (lines, done) => U.say(lines, () => { if (pending) { const q = pending; pending = null; callTeddy(q.who, q.then); } else if (done) done(); });
   function teddyTalk() {
+    if (has('td_met') && has('cs_env_card') && !has('cs_env_teddy')) { envTeddy(); return; }
     const first = !has('td_met');
     if (first) set('td_met');
     const n = night(), lines = first ? [
@@ -122,7 +130,7 @@
       ['cs_horn_done', 'Benny is alive. Tell Viv something.']],
     build(area) {
       if (area !== 'block') return;
-      const viv = person('viv', -26.2, 0, 13.4, 0.2), lou = person('lou', -36.6, 0, 14.2, PI / 2, t => P.idle(t)), sal = person('sal', 46.4, 0, 9.2, -PI / 2);
+      const viv = person('viv', -26.2, 0, 13.4, 0.2), lou = person('lou', -36.6, 0, 14.2, PI / 2, t => P.idle(t)), sal = person('sal', 48.2, 0, 10.4, -PI / 2);
       let benny = null;
       const showBenny = () => { if (!benny) benny = person('benny', 47.8, 0, 7.4, -2.4); };
       if (has('cs_horn_found') && !has('cs_horn_done')) showBenny();
@@ -130,7 +138,7 @@
       W.addInteract({ id: 'cs_viv2', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', when: () => has('cs_horn_took') && (!has('cs_horn_found') || has('cs_horn_done')), act: () => talkViv() });
       W.addInteract({ id: 'cs_lou', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_took') && !has('cs_horn_lou'), act: () => talkLou() });
       W.addInteract({ id: 'cs_lou2', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_took') || has('cs_horn_lou'), act: () => talkLou() });
-      W.addInteract({ id: 'cs_piece', x: 44.6, y: 0, z: 8.2, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
+      W.addInteract({ id: 'cs_piece', x: 46.8, y: 0, z: 8.6, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
         set('cs_horn_piece'); SC.audio.sfx('clue');
         U.say([{ who: 'cap', text: 'In the gap between the boards, by the bait shack door: a trumpet mouthpiece, silver gone brown. Scratched on the cup, small: *B.C.*' },
           { who: 'hero', text: 'Benny Castellano. And a bait shack with a man in it who looks like he\'s been expecting company.' }]);
@@ -291,6 +299,154 @@
       }
     }
   });
+
+  /* MONDAY: THE GOOD SON. The grey men pinned a final notice to the laundry door. Gloria never borrowed a cent. Her son
+     Nico owed a bookie four hundred dollars, and a lady on a hill lends against names. He used his mother's. */
+  CASES.push({
+    id: 'son', title: 'THE GOOD SON', who: 'Gloria Petrakis, the WASH & DRY, Canal Street', night: ['mon'],
+    steps: [['cs_son_took', 'A FINAL NOTICE on the laundry door. Gloria Petrakis has never borrowed a cent, and her son Nico hasn\'t been home since Saturday.'],
+      ['cs_son_slip', 'Nico had money troubles, Gloria thinks. Look round the laundry for anything of his.'],
+      ['cs_son_dutch', 'A betting slip in the gutter: N.P., forty on the SHEPHERD to sail Sunday. Stamped DUTCH. Dutch takes bets under the el.'],
+      ['cs_son_found', 'Dutch says he never heard of Nico. Get the truth out of him.'],
+      ['cs_son_nico', 'Nico is waiting at the west end of the street for midnight. Find him.'],
+      ['cs_son_done', 'Then tell Gloria something.']],
+    build(area) {
+      if (area !== 'canal') return;
+      const glo = person('gloria', 0.6, 0, 14.9, PI), dutch = person('dutch', -21.4, 0, 12.8, PI / 2);
+      let nico = null; const showNico = () => { if (!nico) nico = person('nico', -33.8, 0, 13.4, -PI / 2); };
+      if (has('cs_son_found') && !has('cs_son_done')) showNico();
+      const ask = (id, p, first, act) => {
+        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_gloria', glo, () => !has('cs_son_took') || (has('cs_son_nico') && !has('cs_son_done')), () => talkGloria());
+      ask('cs_dutch', dutch, () => has('cs_son_slip') && !has('cs_son_found'), () => talkDutch());
+      W.addInteract({ id: 'cs_slip', x: 3.6, y: 0, z: 13.9, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_son_took') && !has('cs_son_slip'), act: () => {
+        set('cs_son_slip'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'In the gutter by the laundry step, flattened by a week of rain: a betting slip. *N.P.  $40  SHEPHERD TO SAIL SUN.* A rubber stamp in the corner: *DUTCH*.' },
+          { who: 'hero', text: 'Forty dollars that a barge full of people leaves on time. Nice boy.' }]);
+      } });
+      W.addInteract({ id: 'cs_nico', x: -33.8, y: 0, z: 13.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_son_found') && !has('cs_son_nico') && !!nico, act: () => talkNico() });
+
+      function talkGloria() {
+        if (!has('cs_son_took')) {
+          say([{ who: 'gloria', face: 'angry', text: 'You see that? On my door. FINAL NOTICE. Final! I never had a first notice. I never borrowed a cent in my life.' },
+            { who: 'gloria', text: 'Two men in grey bowlers pinned it there this afternoon. Polite. Like undertakers. And my Nico hasn\'t been home since Saturday.', choices: [
+              smart('"Maybe the grey men can find Nico. They found your door."', [{ who: 'gloria', face: 'smirk', text: 'Ha. Ha. You\'re terrible. Do something useful with your mouth and find my son.' }]),
+              straight('"I\'ve met the grey men. I\'ll find out what this is."', [{ who: 'gloria', text: 'Then find Nico first. He\'s been funny about money. Funny like a boy who\'s lost some and won\'t say.' }])] },
+            { who: 'gloria', text: 'He comes in the back way, by the gutter, so I don\'t hear him. As if a mother doesn\'t hear.' }],
+          () => { set('cs_son_took'); U.toast('NEW CASE: *THE GOOD SON*', 2.6); });
+          return;
+        }
+        if (has('cs_son_nico') && !has('cs_son_done')) {
+          say([{ who: 'gloria', text: 'You found him. He\'s alive? Tell me he\'s alive and then tell me the rest.', choices: [
+            straight('The truth: Nico owed a bookie four hundred dollars and paid it by signing her name in a book on the hill.', [
+              { who: 'gloria', face: 'hurt', text: 'My name.' },
+              { who: 'gloria', text: 'His father did the same thing with the shop, in 1939. I paid that off for eleven years. I can pay this.' },
+              { who: 'gloria', face: 'angry', text: 'Tell him to come home and face me. He can carry the wet sheets till he\'s forty. Here. For finding him.' },
+              { who: 'cap', text: '+30 SCRIP. The notice stays on the door. So does Gloria.' }], () => { pl.scrip += 30; set('cs_son_told'); }),
+            smart('Give Nico the chance to tell her himself: "He\'s alive, he\'s ashamed, and he\'s coming home to say why."', [
+              { who: 'gloria', face: 'smirk', text: 'Ashamed. Good. Shame he got from his father. The coming home he got from me.' },
+              { who: 'cap', text: 'Whether Nico has the nerve is up to Nico. +20 SCRIP.' }], () => { pl.scrip += 20; set('cs_son_kept'); })] }],
+          () => { set('cs_son_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE GOOD SON*', 2.6); if (nico) nico.on = false; });
+          return;
+        }
+        say([{ who: 'gloria', text: has('cs_son_done') ? (has('cs_son_told') ? 'He\'s carrying sheets. Badly. I haven\'t stopped shouting. It\'s nice.' : 'He came in the back way. I heard him. A mother hears.') : 'He comes in the back way, by the gutter. Look there. He drops everything.' }]);
+      }
+      function talkDutch() {
+        if (!has('cs_son_slip')) { say([{ who: 'dutch', text: 'Evening. Odds on the rain are terrible tonight. You want something better, come back with money.' }]); return; }
+        if (has('cs_son_found')) { say([{ who: 'dutch', face: has('td_on_dutch') ? 'hurt' : 'neutral', text: has('td_on_dutch') ? 'I told you. I told your friend. I\'m closed. I\'m closed for good.' : 'West end. Waiting for a stair that comes at midnight. Kid thinks he can talk his way out. Takes after you.' }]); return; }
+        const found = () => { set('cs_son_found'); showNico(); };
+        say([{ who: 'dutch', text: 'Petrakis? Never heard of him. I don\'t take bets, friend. I sell umbrellas. Look, umbrellas.' },
+          { who: 'hero', text: 'Your stamp. His initials. Forty dollars that the SHEPHERD sails on Sunday.' },
+          { who: 'dutch', face: 'angry', text: 'Anybody can buy a stamp.', choices: [
+            smart('"Dutch, I\'ve seen your umbrellas. Nobody would bet on them keeping the rain off either."', [
+              { who: 'dutch', face: 'smirk', text: 'Ha! All right. All right, that\'s good. A man with a mouth I can talk to.' },
+              { who: 'dutch', text: 'Nico owed me four hundred. Kid bet on everything. Then Saturday he pays me in full, cash, and says he found a lady up a hill who lends against a name.' },
+              { who: 'dutch', text: 'Not his name. He hadn\'t got one worth anything. His mother\'s. He\'s at the west end, waiting for midnight, to go and beg for it back.' }], found),
+            straight('"His mother has a final notice on her door because of a bet you took."', [
+              { who: 'dutch', face: 'angry', text: 'Don\'t you preach at me. Mothers aren\'t my department. Odds are my department.' },
+              { who: 'cap', text: 'Dutch doesn\'t take a sermon. He might take a joke. Or somebody who doesn\'t ask.' }]),
+            ...teddyChoice('dutch', found)] }]);
+      }
+      function talkNico() {
+        say([{ who: 'nico', face: 'hurt', text: 'Mama sent you. Of course she did. She\'d send the fire brigade if I was late for dinner.' },
+          { who: 'nico', text: 'I signed her name. In a book, up a hill that isn\'t there, for a lady who smiled at me like I was a good investment.' },
+          { who: 'nico', face: 'hurt', text: 'I\'m going up at midnight to ask her to take my name instead. That\'s fair, isn\'t it? That\'s how it should work.', choices: [
+            smart('"In my experience she doesn\'t do refunds. Or exchanges."', [{ who: 'nico', face: 'hurt', text: 'You\'ve met her. God. Then what do I do?' }]),
+            straight('"Go home first. Tell your mother. Then do what you have to."', [{ who: 'nico', text: 'She\'ll kill me.' }, { who: 'hero', text: 'People keep telling me that\'s not the end of the world.' }])] }],
+        () => { set('cs_son_nico'); });
+      }
+    }
+  });
+
+  /* TUESDAY: THE ENVELOPES. All week somebody has been leaving money under the doors on Ferry Street, every door with
+     somebody dead or taken behind it. The cards say "with compliments". The cologne is bay rum, and the car is long and
+     black. Teddy Ashgrove has been buying the street's paper from the lady on the hill. He tears most of it up. */
+  CASES.push({
+    id: 'env', title: 'THE ENVELOPES', who: 'Lou, in his cab at the closed end of Ferry Street', night: ['tue'],
+    steps: [['cs_env_took', 'Somebody is leaving money under the doors on Ferry Street. Every door with somebody dead or taken behind it. Lou wants to know who.'],
+      ['cs_env_viv', 'Viv Castellano got one. Ask her.'],
+      ['cs_env_card', 'A card in Viv\'s envelope smelled of bay rum. There\'s another envelope on the step of Ruth Okafor\'s old shop.'],
+      ['cs_env_teddy', 'WITH COMPLIMENTS. T.A. Ask Teddy Ashgrove what he\'s buying.'],
+      ['cs_env_done', 'Tell Lou something.']],
+    build(area) {
+      if (area !== 'block') return;
+      const lou = person('lou', -36.6, 0, 14.2, PI / 2), viv = person('viv', -26.2, 0, 13.4, 0.2);
+      const ask = (id, p, first, act) => {
+        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_lou', lou, () => !has('cs_env_took') || (has('cs_env_teddy') && !has('cs_env_done')), () => talkLou());
+      ask('cs_viv', viv, () => has('cs_env_took') && !has('cs_env_viv'), () => talkViv());
+      W.addInteract({ id: 'cs_envelope', x: -28.6, y: 0, z: 15.4, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_env_viv') && !has('cs_env_card'), act: () => {
+        set('cs_env_card'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'On the step of R. Okafor, Alterations, under the flowers: a cream envelope. Twenty dollars, and a card in a good hand. *With compliments. T.A.*' },
+          { who: 'hero', text: 'T.A. Bay rum, and a long black car. I know exactly one man who tips this badly and gives money away this well.' }]);
+      } });
+      function talkLou() {
+        if (!has('cs_env_took')) {
+          say([{ who: 'lou', text: 'You again. The kid\'s sister says you did right by her. So now you\'re the man people ask.' },
+            { who: 'lou', text: 'All week somebody\'s been sliding envelopes under doors on this street. Ten dollars, twenty. Only the doors with somebody dead behind them, or gone.', choices: [
+              smart('"Sounds terrible. Want me to make them stop?"', [{ who: 'lou', face: 'smirk', text: 'Ha. Wise guy. No. I want to know who. Money with no name on it always has a name on it, sooner or later.' }]),
+              straight('"Somebody\'s buying something. I\'ll find out what."', [{ who: 'lou', text: 'That\'s what I figure. Nobody gives money to the dead. Not around here.' }])] },
+            { who: 'lou', text: 'Viv got one. Ask Viv.' }],
+          () => { set('cs_env_took'); U.toast('NEW CASE: *THE ENVELOPES*', 2.6); });
+          return;
+        }
+        if (has('cs_env_teddy') && !has('cs_env_done')) {
+          say([{ who: 'lou', text: 'Well? Who\'s the saint?', choices: [
+            straight('The truth: Teddy Ashgrove, buying the street\'s debts from the lady on the hill. He tears up most of them. He keeps some.', [
+              { who: 'lou', face: 'angry', text: 'The Ashgrove kid. From the house with the lions.' },
+              { who: 'lou', text: 'Then I\'ll tell them, door to door, and they can decide if they want his money. Some will. Most will. Money is money.' },
+              { who: 'cap', text: 'The street knows whose money it is. +30 SCRIP.' }], () => { pl.scrip += 30; set('cs_env_told'); }),
+            smart('Keep it quiet: "A saint, Lou. Don\'t look a saint in the mouth."', [
+              { who: 'lou', face: 'smirk', text: 'A saint. On Ferry Street. All right. I\'ll stop asking. Twenty dollars buys a lot of not asking.' },
+              { who: 'cap', text: 'The street keeps the money and doesn\'t know who it owes. Teddy\'s tab, +1. +20 SCRIP.' }], () => { pl.scrip += 20; set('cs_env_kept'); set('td_tab', tab() + 1); })] }],
+          () => { set('cs_env_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE ENVELOPES*', 2.6); });
+          return;
+        }
+        say([{ who: 'lou', text: has('cs_env_done') ? 'Cab\'s still off duty. Street\'s still here. That\'s the news.' : has('cs_env_card') ? 'T.A.? I know a T.A. Everybody on this street knows a T.A. Go and ask him.' : 'Viv got one, courier. Ask Viv.' }]);
+      }
+      function talkViv() {
+        say([{ who: 'viv', text: has('cs_horn_done') ? 'Courier. Benny\'s playing again. Thursdays at the Blue Room. He plays one for you, he says, the slow one.' : 'Cigarettes? No. You\'re asking about the envelopes. Everybody\'s asking about the envelopes.' },
+          { who: 'viv', text: 'Mine had fifty in it. Fifty! And a card that said the chapel\'s account for B. Castellano was settled in full.', choices: [
+            smart('"Fifty dollars and a paid bill. Somebody\'s courting you."', [{ who: 'viv', face: 'smirk', text: 'Then he\'s got terrible taste in women and lovely taste in cologne. Bay rum. The card smelled of it.' }]),
+            straight('"Who else knew about Benny\'s debt?"', [{ who: 'viv', text: 'You. Sal. Whoever Sal told. The card smelled of bay rum, if that helps. Nobody on Ferry Street smells of bay rum.' }])] },
+          { who: 'viv', text: 'Ruth Okafor\'s old shop got one too. It\'s still on the step. Nobody will touch it. Dead woman\'s money.' }], () => { set('cs_env_viv'); });
+      }
+    }
+  });
+  function envTeddy() {
+    say([{ who: 'hero', text: 'Twenty dollars under Ruth Okafor\'s door. Fifty under Viv\'s, and Benny\'s chapel debt paid. With compliments. T.A.' },
+      { who: 'teddy', face: 'smirk', text: 'Bay rum. I knew it would be the bay rum. My father wore it. I can\'t seem to stop.' },
+      { who: 'teddy', text: 'Mrs. Calder sells paper, Mr. Calloway. Debts, names, the odd soul. She doesn\'t care who buys it, so long as the columns add up.' },
+      { who: 'teddy', text: 'I buy it. And then I tear most of it up.', choices: [
+        smart('"Most of it."', [{ who: 'teddy', face: 'smirk', text: 'You do listen. Yes. Most. A man has to keep a little back. For a rainy night.' }]),
+        straight('"Why?"', [{ who: 'teddy', text: 'Because I can. Because it\'s the only thing I\'ve ever bought that made anybody look at me the way they look at you.' },
+          { who: 'teddy', face: 'smirk', text: 'And because one day I\'ll need a street full of people who owe me a kindness. One always does.' }])] },
+      { who: 'teddy', text: 'Tell Lou whatever you like. He won\'t give the money back. Nobody ever does.' }], () => { set('cs_env_teddy'); });
+  }
 
   /* ---------- the notebook: CASES ---------- */
   U.casesPage = function (back) {

@@ -25,7 +25,7 @@
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
-    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Holloway', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
+    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
   const voice = U.voice = t => {
     if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
     let s = t.toLowerCase().replace(/(^[\s"'*(]*|[.!?]["')*]*\s+["'*(]*)([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -252,7 +252,7 @@
     ['josie', () => night() === 'fri' ? 'The woman in red. My sister. She\'s in this up to her neck and won\'t tell me how.' : 'My sister. She made a deal eleven years ago and never told me. Her name was the sixty-first.'],
     ['voss', () => 'Deacon Voss. Mercy\'s collector at the wharf. The man who shot me. He counted.'],
     ['mercy', () => 'Mother Mercy. Feeds the hungry at the Long Night Chapel, and keeps their names.'],
-    ['holloway', () => 'Mrs. Holloway. Holds the pen. Everybody in this city is in her book. Now I collect for her.'],
+    ['holloway', () => 'Mrs. Calder. Holds the pen. Everybody in this city is in her book. Now I collect for her.'],
     ['ruth', () => 'Ruth Okafor. Lost a locket on the wharf and wouldn\'t stop looking for it.'],
     ['mags', () => 'Mags. Knows everything on Ferry Street a day before it happens.'],
     ['runner', () => 'The lookout in the rust hood. Ran for the roofs with a key.'],
@@ -455,7 +455,7 @@
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is coming up over the Meridian.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
+      (st.smart || st.straight ? '<tr><td>HIS MOUTH</td><td>' + (st.smart || 0) + ' smart, ' + (st.straight || 0) + ' straight</td></tr>' : '') + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="row"><div class="mbtn y" data-go="p">ON TO SATURDAY</div></div></div>', { p: () => { closeMenu(); SC.toAct('weekend', 'new'); } });
     U.freeze = true;

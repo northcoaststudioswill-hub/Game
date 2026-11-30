@@ -132,7 +132,7 @@ What you did on Saturday (Tommy, Rosa's hat) and in Part One (Nell) changes what
 
 **Monday (v0.27 and v0.28):** the account comes due. Men in grey come to collect at Nell's stall at dusk; one drops
 a card for an address on a hill the city doesn't have; at midnight a stair goes up out of the west wall of Canal Street
-to the Rise, and at the top, in a house full of ledgers, Mrs. Holloway, who holds the pen, offers Dez terms: collect
+to the Rise, and at the top, in a house full of ledgers, Mrs. Calder, who holds the pen, offers Dez terms: collect
 for her, one name a night. The first name is somebody he knows.
 
 **Cinematics (v0.36 to v0.39):** each night opens and closes on a letterboxed scene with Dez narrating over the shots;
@@ -322,8 +322,8 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | ![Dusk](playtest/95-monday-dusk.jpg) | ![Grey men](playtest/96-the-grey-men.jpg) | ![Stair](playtest/97-the-stair-at-midnight.jpg) |
 | **The Rise** | **The patrol on the second landing** | **The house at the top** |
 | ![Rise](playtest/98-the-rise.jpg) | ![Patrol](playtest/99-the-patrol.jpg) | ![House](playtest/100-the-house-at-the-top.jpg) |
-| **The hall** | **Mrs. Holloway** | **The first name** |
-| ![Hall](playtest/101-the-hall.jpg) | ![Holloway](playtest/102-mrs-holloway.jpg) | ![First](playtest/103-the-first-name.jpg) |
+| **The hall** | **Mrs. Calder** | **The first name** |
+| ![Hall](playtest/101-the-hall.jpg) | ![Calder](playtest/102-mrs-holloway.jpg) | ![First](playtest/103-the-first-name.jpg) |
 | **Tuesday: the Lethe** | **Otis, and the man at the end of the bar** | **Closing time** |
 | ![Lethe](playtest/105-tuesday-the-lethe.jpg) | ![Otis](playtest/106-otis-and-the-dead-man.jpg) | ![Closing](playtest/107-closing-time.jpg) |
 
@@ -344,8 +344,8 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | ![Saturday](playtest/118-cold-open-saturday.jpg) | ![Tuesday](playtest/119-cold-open-tuesday.jpg) |
 | **Mr. Tally, at 11:48** | **Deacon Voss** |
 | ![Tally](playtest/120-meet-tally.jpg) | ![Voss](playtest/121-meet-voss.jpg) |
-| **Mother Mercy** | **Mrs. Holloway** |
-| ![Mercy](playtest/122-meet-mercy.jpg) | ![Holloway](playtest/123-meet-holloway.jpg) |
+| **Mother Mercy** | **Mrs. Calder** |
+| ![Mercy](playtest/122-meet-mercy.jpg) | ![Calder](playtest/123-meet-holloway.jpg) |
 | **The end of Tuesday, Otis gone** | **The end of Saturday** |
 | ![Tuesday](playtest/124-end-tuesday.jpg) | ![Saturday](playtest/125-end-saturday.jpg) |
 
@@ -718,7 +718,7 @@ arcade update from the arcade's own records, so only this game changes there.
 
 - Monday on an Xbox controller (Shade) and Tuesday on a PlayStation controller standing in the door (Ember): both
   pass, every menu and reply reached with the d-pad.
-- `tests/phone_ui.js` now also opens Mrs. Holloway's questions and the end of Monday: both fit at 740×360 and 568×320
+- `tests/phone_ui.js` now also opens Mrs. Calder's questions and the end of Monday: both fit at 740×360 and 568×320
   (the end-of-night card did not, before).
 - `tests/street.js` now includes Tuesday, before closing and after: every pair has something to say.
 - The grey men's lines: four said in one bot run of Monday. The piano and the pen: rendered in the audio test, no
@@ -741,10 +741,10 @@ arcade update from the arcade's own records, so only this game changes there.
   book away on Sunday and refusing her terms. Both reach END OF MONDAY with every one of her questions asked and the
   first name in the notebook; no console errors; the camera never in a wall.
 - The camera sweep of the house (182 places) and the Rise: nothing in a wall, too close, hidden or too steep, and
-  nobody standing inside anything (Mrs. Holloway was, inside her own chair; it moved).
+  nobody standing inside anything (Mrs. Calder was, inside her own chair; it moved).
 - The weekend on an Xbox controller, the whole game, the weekend's extras, `tests/rumours.js`, `tests/street.js`,
   `tests/phone_ui.js`: all pass. The conversation and the end card were looked at on screen.
-- Not tested: Mrs. Holloway's conversation on a phone or a controller (it is the ordinary dialogue box, which is).
+- Not tested: Mrs. Calder's conversation on a phone or a controller (it is the ordinary dialogue box, which is).
 
 ## Earlier: what was tested for v0.27
 

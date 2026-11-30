@@ -1,5 +1,27 @@
 # Second Chance: changelog
 
+## v0.48.0 (Nov 30 2026): its own sound, its own movement, and two more cases
+
+Sootborn's 3D chapters were built from an early copy of Second Chance, and carried its sounds and its animation with
+them. Second Chance now has its own of both, so the two games no longer sound or move alike.
+
+- **Sound.** All 32 effects the two games shared are new, built around the noir: a coat flapping instead of a swish,
+  wet leather and the weight behind it for a blow, a shoe squeak for a dodge, a clock's tick and a bell under water for
+  a late dodge, a revolver's cylinder for a lock-on, typewriter keys for the menus, two knocks on a shut door for "no",
+  a coin into a pocket, a hinge and the door home, three soft piano notes for a clue, two heartbeats and a breath for
+  the second chance, and footsteps with heel and sole in them.
+- **Music.** The score moved from D minor to C minor and changed its chords' order; the street plays at 86 beats a
+  minute and fights at 108 (they were 92 and 118); the kit is a felt kick and a brushed snare; the music comes into a
+  fight fast and leaves it slowly. The stings for a deduction and for the end of a night are new tunes.
+- **Movement.** The moves a player watches most are being re-keyed (in progress at this commit).
+- **Mrs. Holloway is Mrs. Calder** (Sootborn's heroine is a Holloway).
+- The chapter's end card counts things its own way: PUT AWAY FOR GOOD, CLOSE SHAVES, and HIS MOUTH (how many SMART and
+  STRAIGHT answers).
+- **Two more cases.** Monday: **THE GOOD SON**. A FINAL NOTICE on the WASH & DRY's door, a betting slip in the gutter,
+  Dutch the bookie under the el, and Gloria Petrakis's boy, who paid a debt with his mother's name. Tuesday: **THE
+  ENVELOPES**. Somebody leaves money under the doors on Ferry Street, only where somebody is dead or gone; the cards say
+  "with compliments", and the cologne is bay rum. It leads to Teddy Ashgrove, and what he's been buying.
+
 ## v0.47.0 (Nov 30 2026): cases, a smart mouth, and Teddy Ashgrove
 
 - **Cases.** Small mysteries off the main road, each with somebody who has a problem, people to question, a thing to

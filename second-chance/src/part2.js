@@ -35,7 +35,7 @@
 
   /* ---------- who speaks ---------- */
   Object.assign(U.SPEAK, {
-    holloway: { name: 'MRS. HOLLOWAY', kind: 'holloway', bg: 0x1a1420, cls: 'dark' },
+    holloway: { name: 'MRS. CALDER', kind: 'holloway', bg: 0x1a1420, cls: 'dark' },
     usher: { name: 'USHER', kind: 'usher', bg: 0x2a2a30, cls: 'dark' }, cole: { name: 'BROTHER COLE', kind: 'cole', bg: 0x2a2a30, cls: 'dark' },
     almoner: { name: 'THE ALMONER', kind: 'almoner', bg: 0x15151f, cls: 'dark' }, tommy: { name: 'TOMMY ROURKE', kind: 'tommy', bg: 0x4a4638, cls: '' },
     rosa: { name: 'ROSA FELD', kind: 'rosa', bg: 0x3a3048, cls: '' }, ida: { name: 'IDA KRUPA', kind: 'ida', bg: 0x4a3a2a, cls: '' },
@@ -63,9 +63,9 @@
     { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' },
     { id: 'watched', title: 'MEN IN GREY BOWLERS', text: 'A kid in the market, Nicky Lark: men in grey coats and bowlers pay a dollar a night to watch the street for a courier in a scarf.' },
     { id: 'card', title: 'THE CARD', text: '"No. 1, The Rise. Midnight. Bring nothing." Engraved on cream card, no stamp. There is no Rise in this city.', monday: true },
-    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Holloway, who holds the pen.', monday: true },
+    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Calder, who holds the pen.', monday: true },
     { id: 'ghost', title: 'THE MAN AT THE END OF THE BAR', text: 'Dead since the flood of thirty-eight. Otis pours him one every night. Drink it and you go somewhere quieter, and nobody writes you down.', monday: true },
-    { id: 'tab', title: 'ON THE HOUSE', text: 'Otis\'s tab book: thirty years of the newly dead, one drink each. None of them are in Mrs. Holloway\'s book.', monday: true }
+    { id: 'tab', title: 'ON THE HOUSE', text: 'Otis\'s tab book: thirty years of the newly dead, one drink each. None of them are in Mrs. Calder\'s book.', monday: true }
   ];
   const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
@@ -452,7 +452,7 @@
     { at: [-6.2, 2.0, 11.4], look: [-9.2, 3.9, 17.9], to: [-7.0, 2.4, 12.6], fov: 36, lines: [
       ['vo', 'The Lethe\'s sign was on. It always was. Thirty years of walking past it, and I had never once seen it off.'],
       ['vo', 'I had a name in my pocket, a job I never applied for, and a friend behind that bar.'],
-      ['vo', 'Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday.']] }] }));
+      ['vo', 'Mrs. Calder calls it collecting. I was trying very hard to think of it as Tuesday.']] }] }));
   /* ---------- the morning: Tally on the Meridian roof ---------- */
   function dawn() {
     G.setTime('dawn'); S.dawn = true; enter('block', 'roof'); S.noSave = true;
@@ -645,7 +645,7 @@
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 32, lines: [
       ['otis', 'Nobody ever is. Then they have one.']] },
     { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
-      ['hero', 'Mrs. Holloway sent me.']] },
+      ['hero', 'Mrs. Calder sent me.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 30, lines: [
       ['otis', '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.']] },
     { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
@@ -923,7 +923,7 @@
     U.openMenu('<div class="card"><div class="tag">SATURDAY NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + SAT_CLUES + '</td></tr>' +
-      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Sunday: the lock, the bridge, and Mercy\'s book. Or keep walking Canal Street tonight and finish what\'s left; Nell will start Sunday when you\'re ready.</p>' +
       '<div class="row"><div class="mbtn y" data-go="n">ON TO SUNDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -1253,9 +1253,9 @@
       ['vo', 'Otis was still behind his bar. Thirty-one years of drinks on the house were on my account now.', () => F.otis !== 'taken'],
       ['vo', 'Dead men drink free, he says. It turns out somebody always pays. This time it was me.', () => F.otis !== 'taken']] },
     { at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [11, 2.2, 8.8], fov: 44, lines: [
-      ['vo', 'Mrs. Holloway would have another name for me tomorrow night.'],
+      ['vo', 'Mrs. Calder would have another name for me tomorrow night.'],
       ['vo', 'I already didn\'t want to know whose.']] }] }));
-  S.mercyCalls = mercyCalls; S.meetHolloway = () => meetHolloway();   // for the tests
+  S.mercyCalls = mercyCalls; S.meetCalder = () => meetCalder();   // for the tests
   function mercyDown(e) {
     if (F.mercy) return;
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
@@ -1338,7 +1338,7 @@
     if (!F.m_patrol) return ['UP THE RISE', aim('hill', 31, 6.4, -2)];
     if (!F.m_door) return ['THE HOUSE AT THE TOP', aim('hill', -3, 9.6, -17.8)];
     if (!F.m_met) return ['UP THE STAIRS. SHE\'S WAITING.', aim('house', 0, 3.6, -15.2)];
-    if (!F.m_deal) return ['MRS. HOLLOWAY', aim('house', 0, 3.6, -15.2)];
+    if (!F.m_deal) return ['MRS. CALDER', aim('house', 0, 3.6, -15.2)];
     return ['TUESDAY NIGHT: THE LETHE. OTIS GREER OWES.', null];
   }
   function popCanalMonday() {
@@ -1437,22 +1437,22 @@
     e.saidWind = true; S.greyT = 4.5; U.barks([{ text: SC.pick(GREY_SAY.swing), who: e, dur: 1.6, voice: 'grey' }]);
   }
   SC.on('guarded', e => { if ((S.greyT || 0) > 0 || Math.random() > 0.5) return; S.greyT = 3.5; U.barks([{ text: SC.pick(GREY_SAY.block), who: e, dur: 1.4, voice: 'grey' }]); });
-  /* Inside: Mrs. Holloway, who holds the pen. Questions first, as many as Dez likes; then her terms */
+  /* Inside: Mrs. Calder, who holds the pen. Questions first, as many as Dez likes; then her terms */
   let hollo = null;
   function popHouse() {
     after(0.6, () => { if (!F.ch_m12) { F.ch_m12 = 1; save(); U.chapter(12, 'THE PEN', 'MONDAY'); } });
     hollo = person('holloway', 0, 3.6, -18.2, 0, t => F.m_met ? P.idle(t) : P.study(t), { look: true, face: 'neutral' });
-    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_met, act: meetHolloway });
+    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_met, act: meetCalder });
     W.addInteract({ id: 'hollo2', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', when: () => F.m_met, act: () => U.say([{ who: 'holloway', text: SC.pick(['Tuesday night, Mr. Calloway. The Lethe. Mind the step.', 'You are still here. The fog does not wait, and neither, I find, do I.', 'Mr. Tally will be at the marks. Do try not to make him smile; it frightens the customers.']) }]) });
     if (!F.m_inside) flag('m_inside');
   }
-  SC.cineDef('mon.holloway', () => ({ title: 'Monday: Mrs. Holloway', music: 'still', shots: [
+  SC.cineDef('mon.holloway', () => ({ title: 'Monday: Mrs. Calder', music: 'still', shots: [
     { at: [-5.2, 6.6, -10.8], look: [0, 4.4, -17.4], to: [-4.4, 6.2, -11.6], fov: 40, lines: [
       ['vo', 'At the top of the stairs: a study with walls made of ledgers, a window full of the city, and a desk the size of a small country.']] },
-    { name: ['MRS. HOLLOWAY', 'HOLDS THE PEN'], at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
+    { name: ['MRS. CALDER', 'HOLDS THE PEN'], at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
       ['vo', 'She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent.'],
       ['vo', 'I\'ve met men who frightened me. This was the first time I\'d met a ledger that could look back.']] }] }));
-  function meetHolloway() {
+  function meetCalder() {
     flag('m_met'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
     SC.cine('mon.holloway', () => { if (hollo) hollo.pose = t => P.talk(t * 0.6); cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40); greet(); }, { keep: true });   // then the two of them across the desk, her face in the lamp
     const asked = {}, Q = [
@@ -1498,7 +1498,7 @@
   function endMonday() {
     fade(false);   // the card has its own dark: the fade would hide it
     const st = pl.stats;
-    U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Holloway holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
+    U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Calder holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr><tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
@@ -1508,7 +1508,7 @@
     U.freeze = true;
   }
   /* ======================= TUESDAY: on the house =======================
-     The first name in Mrs. Holloway's book is Otis Greer. For thirty years Otis has poured the newly dead one last
+     The first name in Mrs. Calder's book is Otis Greer. For thirty years Otis has poured the newly dead one last
      drink, on the house, and they have gone somewhere quieter instead of into her book. At closing time her men come
      for him. Her way: stand aside. Dez's way: stand in the door, and the drinks go on Dez's account. */
   S.startTuesday = function () {
@@ -1580,7 +1580,7 @@
     U.say([{ who: 'cap', text: 'Under the end of the counter, a fat old book held shut with a bar towel. ON THE HOUSE, on the cover, in Otis\'s hand.' },
       { who: 'cap', text: 'Thirty years of names. A date by each, a little tick, and the same two words: *one drink.*' },
       { who: 'hero', face: 'shock', text: 'Every one of them was dead when they came in.' },
-      { who: 'cap', text: 'None of them are in Mrs. Holloway\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
+      { who: 'cap', text: 'None of them are in Mrs. Calder\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
   }
   function otisConfess() {
     flag('t_confess'); pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
@@ -1621,13 +1621,13 @@
   }
   function afterLetheFight() {
     pl.control = false; const tx = -9, tz = 29.4; showClerk(tx, 0, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
-    U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Holloway has moved them to your account.' },
+    U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Calder has moved them to your account.' },
       { who: 'clerk', text: 'She asked me to say that she admires a man with a policy. She did not say she would honour it.' },
       { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); }); });
   }
   function endTuesday() {
     fade(false); const st = pl.stats;
-    U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Holloway\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
+    U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Calder\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>OTIS GREER</td><td>' + (F.otis === 'taken' ? 'Collected, her way' : 'Kept, your way') + '</td></tr><tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr>' +
       '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
@@ -1656,7 +1656,7 @@
       '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
       '<tr><td>THE ALMONER</td><td>' + (F.almoner_caught ? 'Caught' : 'Tripped by Josie') + '</td></tr><tr><td>THE BOOK</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
-      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Next: Monday, and whoever Mr. Tally works for.</p>' +
       '<div class="row"><div class="mbtn y" data-go="m">ON TO MONDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -1796,7 +1796,7 @@
       { id: 'trise', when: () => true, lines: [[0, 'My aunt swears she saw a stair at the end of Canal Street last night. Going up into nothing.'], [1, 'Your aunt saw a lot of things in nineteen-twenty.']] }],
     ts: [
       { id: 'tcourier', when: () => true, lines: [[0, 'That\'s the courier. He\'s on his second week of being dead.'], [1, 'Doesn\'t look it.'], [0, 'Nobody ever does, at first.']] },
-      { id: 'tholloway', when: () => true, lines: [[0, 'Ever hear the name Holloway? My grandfather paid rent to a Holloway forty years and never once saw her.'], [1, 'Who did he pay?'], [0, 'A little man with a ledger.']] }],
+      { id: 'tholloway', when: () => true, lines: [[0, 'Ever hear the name Calder? My grandfather paid rent to a Calder forty years and never once saw her.'], [1, 'Who did he pay?'], [0, 'A little man with a ledger.']] }],
     c1: [
       { id: 'mshut', when: mon, lines: [[0, 'Everybody\'s shutting early tonight.'], [1, 'It\'s the fog. My mother used to say fog on a Monday means somebody\'s being collected.'], [0, 'Your mother said a lot of things.'], [1, 'She was right about most of them.']] },
       { id: 'home', when: () => F.ending, lines: [[0, 'My brother came home. Off the barge. Didn\'t know where he\'d been.'], [1, 'Mine asked for his hat. First thing. His hat.']] },
@@ -1886,7 +1886,7 @@
     'UP THE RISE': [{ who: 'nell', text: 'I can barely hear you up there. Keep climbing, Dez. Up the lanes, landing to landing.' }],
     'THE HOUSE AT THE TOP': [{ who: 'nell', text: 'The gate at the top of the hill. Whatever\'s past it, I don\'t like the sound of it.' }],
     'UP THE STAIRS. SHE\'S WAITING.': [{ who: 'nell', text: 'Stairs in the hall, Dez. You\'re expected, apparently. Don\'t sign anything.' }],
-    'MRS. HOLLOWAY': [{ who: 'nell', text: 'She\'s in the study. The door with the light under it. Mind your manners and keep your hands in your pockets.' }],
+    'MRS. CALDER': [{ who: 'nell', text: 'She\'s in the study. The door with the light under it. Mind your manners and keep your hands in your pockets.' }],
     'THE LETHE. OTIS IS BEHIND THE BAR.': [{ who: 'nell', text: 'The Lethe\'s on Ferry Street, Dez. The sign\'s on. It\'s always on. Otis is behind the bar.' }],
     'WHAT DOES OTIS OWE? IT\'S A BAR: SOMEBODY ALWAYS TALKS.': [{ who: 'nell', text: 'Somebody in that bar knows. Try the man at the end of the bar who\'s been there forever, or look under the counter.' }],
     'PUT IT TO OTIS': [{ who: 'nell', text: 'You know enough now. Go and put it to Otis. Gently, Dez. He\'s been good to you.' }]
