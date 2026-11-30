@@ -29,6 +29,7 @@ function fallShowStart(g, u) {
 // before toyTick: where the toy is in its fall, and what it does with its face and arms
 function fallShowPre(g, u, t, dt) {
   const f = u.fs; if (!f || f.done) return false;
+  if (f.vac) return vacShowPre(g, u, t, dt);
   f.t += dt; const E = f.E;
   if (f.t < FS_HANG) {
     // the cartoon pause: hovering just past the edge, looking right at you
@@ -69,7 +70,7 @@ function fallShowPre(g, u, t, dt) {
 // the ragdoll during the show: stiff for the pause, floppy and steered along the fall, then flopped on the floor below
 function fallShowRag(u, t) {
   const f = u.fs;
-  if (f.phase === 0) ragState(t, { limp: false, held: false, air: false, floorY: null });
+  if (f.phase === 0 || f.vac) ragState(t, { limp: false, held: false, air: false, floorY: null });
   else if (!f.landed) ragState(t, { limp: true, held: false, air: true, floorY: null });
   else ragState(t, { limp: true, held: false, air: false, floorY: f.landY });
 }
@@ -155,7 +156,7 @@ function ghostDraw(g) {
 // the sign held up during the pause, and dizzy stars after the splat
 function fallShowDraw(g) {
   for (const u of g.us) {
-    const f = u.fs; if (!f || f.done || !u.toy) continue;
+    const f = u.fs; if (!f || f.done || !u.toy || f.vac) continue;
     const q = u.toy.root.position;
     if (f.phase === 0) {
       const [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.3, q.z)), pop = Math.min(1, f.t / 0.12);
@@ -210,4 +211,68 @@ function replayDraw(g) {
   txt('REPLAY', bx + 32, by + 18, 18, '#fff', 'left', 4);
   txt('slow-mo', bx + bw - 10, by + bh - 14, 13, '#e9dcc2', 'right', 3);
   ctx.restore();
+}
+
+// ---- getting vacuumed (Vacuum Cleaner): grabbed at the nozzle, stretched like a noodle, slurped in, a lump rattles down the hose ----
+// per toy: what it sounds like rattling down the hose
+const HOSE_SOUND = { coin: [2100, 'triangle'], clip: [1500, 'triangle'], battery: [900, 'sawtooth'], remote: [1800, 'square'], charger: [700, 'square'], crayon: [500, 'triangle'], earbud: [140, 'sine'] };
+function vacuumGrab(g, u, h, mouth) {
+  const t = u.toy; if (!t) return;
+  const dir = h.axis === 'x' ? [h.dir, 0] : [0, h.dir];
+  u.fs = { vac: true, t: 0, phase: 1, h, mouth, dir, s0: t.root.scale.x, done: false, E: FALLSTYLE[u.char] || FALLSTYLE.remote, y0: 0, ox: 0, oz: 0, dx: 0, dz: 0, rattle: 0 };
+  if (g.outBanner && g.outBanner.u === u) g.outBanner.verb = ' GOT VACUUMED!';
+  tone(300, 0.5, 'sawtooth', 0.04, 900);                   // the rising slurp
+}
+function vacShowPre(g, u, t, dt) {
+  const f = u.fs; f.t += dt;
+  const [mx, my] = f.mouth(), [dx, dz] = f.dir, mxw = (mx - g.CX) * S3, mzw = (my - g.CY) * S3;
+  const yaw = Math.atan2(dx, dz);
+  if (f.t < 0.42) {
+    // stuck at the nozzle, being pulled in backwards: stretched, rattling, arms out
+    const k = f.t / 0.42, jit = 0.05;
+    t.root.position.set(mxw + dx * (0.75 - k * 0.2) + rand(-jit, jit), 0.3 + k * 0.15, mzw + dz * (0.75 - k * 0.2) + rand(-jit, jit));
+    u.face = [dx, dz]; t.yaw = yaw;
+    t.root.scale.set(f.s0 * (1 - 0.25 * k), f.s0 * (1 + 0.1 * k), f.s0 * (1 + 0.9 * k));
+    t.root.rotation.x = -0.5 * k;
+    return true;
+  }
+  if (f.t < 0.78) {
+    // SHLOOP: spun and squeezed into the nozzle
+    const k = (f.t - 0.42) / 0.36, e = k * k;
+    if (!f.slurped) { f.slurped = true; popText(g, u, 'SHLOOP!', COLORS[u.seat], 1.1); babble(u.char, 2); }
+    t.root.position.set(mxw + dx * 0.55 * (1 - e) - dx * 0.2 * e, 0.45, mzw + dz * 0.55 * (1 - e) - dz * 0.2 * e);
+    t.yaw = yaw + e * 9;
+    const w = Math.max(0.03, 1 - e);
+    t.root.scale.set(f.s0 * 0.75 * w, f.s0 * 1.1 * w, f.s0 * (1.9 + 1.5 * e) * w);
+    return true;
+  }
+  if (!f.gulped) {
+    // gulp: the toy is gone, the vacuum head bulges, and a lump sets off down the hose
+    f.gulped = true; t.root.visible = false; t.root.scale.setScalar(f.s0); t.root.rotation.x = 0;
+    tone(160, 0.35, 'sine', 0.09, -90); noise(0.2, 0.08, 400); SHAKE = Math.max(SHAKE, 5);
+    if (g.world && g.world.puffs) g.world.puffs.add(new THREE.Vector3(mxw + dx * 0.6, 0.4, mzw + dz * 0.6), { n: 10, col: '#e9dcc8', size: 0.13, spread: 2.2, up: 1.2 });
+    if (f.h.mesh) {
+      const lump = new THREE.Mesh(GEO.sphereLo || new THREE.SphereGeometry(1, 12, 8), mat(f.E.trail[0] === '#2a1d14' ? '#5a5f6a' : '#4c5462', { r: 0.5, cc: 0.4 }));
+      lump.scale.set(0.8, 0.66, 0.66); lump.position.set(-0.8, 0.55, 0); f.h.mesh.add(lump); f.lump = lump;
+      f.h.mesh.scale.set(1.18, 1.18, 1);
+    }
+  }
+  t.root.visible = false;
+  // the lump travels down the hose, bulging the rings as it passes, rattling like the toy inside
+  const k = (f.t - 0.78) / 1.0;
+  if (f.h.mesh) f.h.mesh.scale.set(1 + Math.max(0, 0.18 - (f.t - 0.78)), 1 + Math.max(0, 0.18 - (f.t - 0.78)), 1);
+  if (f.lump && k < 1) {
+    const lx = -0.8 - k * 14; f.lump.position.x = lx;
+    for (const r of f.h.rings || []) { const d = Math.abs(r.position.x - lx); r.scale.setScalar(1 + Math.max(0, 1 - d / 1.1) * 0.6); }
+    f.rattle -= dt;
+    if (f.rattle <= 0) { f.rattle = 0.11; const S = HOSE_SOUND[u.char]; if (S) tone(S[0] * rand(0.9, 1.1), 0.05, S[1], 0.03); else tone(rand(110, 160), 0.07, 'square', 0.04, -40); }
+  }
+  if (k >= 1 && !f.done) {
+    if (f.lump) { f.lump.parent && f.lump.parent.remove(f.lump); f.lump = null; }
+    for (const r of f.h.rings || []) r.scale.setScalar(1);
+    if (f.h.mesh) popText(g, { x: mx, y: my }, '*BURP*', '#e9dcc8', 0.8);
+    tone(90, 0.3, 'sawtooth', 0.05, -30);
+    f.done = true; f.ox = mxw + dx * 1.5; f.oz = mzw + dz * 1.5; ghostStart(g, u);
+  }
+  return true;
 }

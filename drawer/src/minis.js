@@ -686,7 +686,7 @@ MINIS.vacuum = {
       mk(roundedBox(0.9, 0.75, len, 0.2), red, 0, 0.42, 0, grp);
       mk(new THREE.BoxGeometry(0.08, 0.3, len - 0.3), black, 0.46, 0.2, 0, grp);
       mk(new THREE.CylinderGeometry(0.32, 0.32, 30, 20), hose, -15.4, 0.55, 0, grp).rotation.z = Math.PI / 2;
-      for (let k = 0; k < 12; k++) mk(new THREE.TorusGeometry(0.34, 0.05, 6, 20), hose, -1.2 - k * 1.2, 0.55, 0, grp).rotation.y = Math.PI / 2;
+      h.rings = []; for (let k = 0; k < 12; k++) { const r = mk(new THREE.TorusGeometry(0.34, 0.05, 6, 20), hose, -1.2 - k * 1.2, 0.55, 0, grp); r.rotation.y = Math.PI / 2; h.rings.push(r); }
       grp.rotation.y = h.axis === 'x' ? (h.dir > 0 ? 0 : Math.PI) : (h.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
       h.mesh = grp;
     };
@@ -708,7 +708,7 @@ MINIS.vacuum = {
         for (const h of g.heads) {
           const [px, py] = nearest(h, u.x, u.y), dx = px - u.x, dy = py - u.y, d = Math.hypot(dx, dy) || 1;
           if (d < PULL) { const f = 1500 * Math.pow(1 - d / PULL, 1.4); u.kx += dx / d * f * dt * kbOf(u); u.ky += dy / d * f * dt * kbOf(u); u.pulled += f; u.pulledNow = f; }
-          if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; sfx('fall'); slowmo(0.4); break; }
+          if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; vacuumGrab(g, u, h, () => nearest(h, u.sx, u.sy)); slowmo(0.4); break; }
         }
       }
       stepRunners(g, dt, ai, { grab: true });
@@ -721,7 +721,12 @@ MINIS.vacuum = {
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
     };
+    const camBase = { pos: world.cam.pos.clone(), look: world.cam.look.clone() };
     world.tick = dt => {
+      // a quick zoom in on whoever is being slurped up, then back out
+      const sl = g.us.filter(u => u.fs && u.fs.vac && !u.fs.done && u.fs.t < 1.5).sort((a, b) => a.fs.t - b.fs.t)[0];
+      if (sl && !g.done) { const [mx, my] = sl.fs.mouth(), lk = new THREE.Vector3((mx - CX) * S3, 0.3, (my - CY) * S3); world.cam.look.copy(lk); world.cam.pos.copy(lk).add(new THREE.Vector3(0, 6.2, 5.0)); }
+      else if (!g.done) { world.cam.look.copy(camBase.look); world.cam.pos.copy(camBase.pos); }
       for (const w of g.warn) w.plane.material.opacity = 0.16 + 0.14 * Math.sin(T * 18);
       for (const h of g.heads) {
         h.mesh.position.set(h.axis === 'x' ? (h.pos - CX) * S3 : (h.c - CX) * S3, 0, h.axis === 'x' ? (h.c - CY) * S3 : (h.pos - CY) * S3);
@@ -733,7 +738,6 @@ MINIS.vacuum = {
       }
       for (const u of g.us) {
         syncToy(g, u, dt, u.falling ? u.falling * 0.6 : 0, { mood: u.falling || u.pulled > 400 ? 'shock' : null, flail: u.pulled > 400 });
-        if (u.falling && u.toy) { u.toy.root.scale.setScalar(1.35 * Math.max(0.05, 1 - u.falling / 0.6)); }
       }
     };
     g.draw = () => drawLabels(g);

@@ -663,3 +663,17 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
   - Both are harmless; CPU ghosts do it now and then.
 - **Banner:** a compact card at the top left ("Coin FELL OFF! · 3 still standing"), so front landings aren't covered.
 - **The camera** keeps a falling toy in the shot until it lands, in the games that use the follow camera.
+
+## v2.10: getting vacuumed (Will: "it would be awesome if the vacuum sucked them up and it animated it")
+- **Grabbed:** the toy sticks to the front of the nozzle and gets pulled in backwards, stretched long like a noodle, leaning and rattling, arms flailing.
+- **SHLOOP:** it spins and squeezes into the nozzle with a rising slurp sound and a "SHLOOP!".
+- **Gulp:**
+  - The vacuum head bulges, there's a deep thump and a puff of dust, and the screen shakes.
+  - A lump travels down the hose, swelling each ring as it passes, rattling like the toy inside: Coin clinks, Battery buzzes, Remote clicks, Earbud thumps.
+- **Burp:** the vacuum says *BURP* and the toy comes back as a dusty ghost heckler.
+- **Camera:**
+  - The camera zooms in on each slurp and eases back out after.
+  - The banner says "Crayon Stub GOT VACUUMED!".
+  - The OUT ring and arrow are skipped here, because the vacuum moves on.
+- **Rules unchanged:** rounds still end at the same moment; the show plays over the top.
+- **Test:** the ragdoll test reports a drawn gap of 0.42 during the noodle stretch. That's the deliberate squash and stretch, and the joints stay at 0.001.
