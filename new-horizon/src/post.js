@@ -31,7 +31,7 @@
   var DEPTH = 'uniform sampler2D tDepth; uniform mat4 projInv; vec3 viewPos(vec2 uv) { float d = texture2D(tDepth, uv).x; vec4 p = projInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }\n';
   function init(renderer) {
     var gl2 = renderer.capabilities.isWebGL2, type = gl2 ? T.HalfFloatType : T.UnsignedByteType;
-    rtScene = new T.WebGLRenderTarget(4, 4, { type: type, samples: gl2 ? 4 : 0 });
+    rtScene = new T.WebGLRenderTarget(4, 4, { type: type, samples: gl2 ? (P.msaa == null ? 4 : P.msaa) : 0 });
     rtScene.depthTexture = new T.DepthTexture(4, 4); rtScene.depthTexture.type = T.UnsignedIntType;
     rtAO = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }); rtAO2 = rtAO.clone();
     rtA = new T.WebGLRenderTarget(4, 4, { type: type, depthBuffer: false }); rtB = rtA.clone(); rtR = rtA.clone(); rtS = rtA.clone();
@@ -116,7 +116,7 @@
     // bloom, streak and light shafts from the bright pass
     M.bright.uniforms.tex.value = rtScene.texture; M.bright.uniforms.th.value = P.threshold; pass(renderer, M.bright, rtA);
     var rk = 0;
-    if (P.rays && P.raysStrength > 0) {
+    if (P.rays && P.raysStrength > 0 && P.raysScale !== 0) {
       lv.copy(P.rays).project(camera);
       if (lv.z < 1 && Math.abs(lv.x) < 1.6 && Math.abs(lv.y) < 1.6) { M.rays.uniforms.tex.value = rtA.texture; M.rays.uniforms.light.value.set(lv.x * 0.5 + 0.5, lv.y * 0.5 + 0.5); M.rays.uniforms.k.value = 1; pass(renderer, M.rays, rtR); rk = P.raysStrength * (1 - Math.max(0, Math.max(Math.abs(lv.x), Math.abs(lv.y)) - 1) / 0.6); }
     }
@@ -187,5 +187,55 @@
     if (!b) { b = document.createElement('div'); b.id = 'nhLetterbox'; b.innerHTML = '<i></i><i></i>'; var st = document.createElement('style'); st.textContent = '#nhLetterbox{position:fixed;inset:0;pointer-events:none;z-index:3}#nhLetterbox i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .7s cubic-bezier(.2,.7,.2,1)}#nhLetterbox i:first-child{top:0}#nhLetterbox i:last-child{bottom:0}#nhLetterbox.on i{height:9vh}'; document.head.appendChild(st); document.body.appendChild(b); }
     b.classList.toggle('on', !!on);
   };
+
+  // ================= GRAPHICS TIERS (NH_GFX) =================
+  // Low / Medium / High / Ultra. "Auto" guesses a starting tier from the device, then watches the frame rate and
+  // steps down (or back up) until the game holds a steady frame. The tier it settles on is remembered per device.
+  var G = { names: ['Low', 'Medium', 'High', 'Ultra'], tier: 1, choice: 'auto', h: null, lowN: 0, highN: 0, n: 0, t0: 0, settled: false, info: '' };
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  G.isMobile = function () { var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (window.matchMedia && matchMedia('(pointer: coarse)').matches); };
+  G.guess = function (renderer) {
+    var gpu = ''; try { var gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) {}
+    G.info = gpu || 'unknown GPU';
+    if (/SwiftShader|llvmpipe|Software|Basic Render/i.test(gpu)) return 0;
+    if (G.isMobile()) return 1; // phones start at Medium: the post stack at full phone resolution is what made iPhones crawl
+    if (/NVIDIA|GeForce|RTX|Radeon|AMD|Apple M\d/i.test(gpu)) return 3;
+    if (/Apple|Intel|Iris|UHD|Mali|Adreno/i.test(gpu)) return 2;
+    return 2;
+  };
+  G.maxFor = function () { return G.isMobile() ? 2 : 3; };
+  // h: { renderer, setPixelRatio(pr), mirror?, lamps?: [lights that can be switched off on Low], onShadows?(on) }
+  G.init = function (h) {
+    G.h = h; G.choice = lsGet('nh.gfx') || 'auto'; if (/[#&]hq/.test(location.hash)) G.choice = '3';
+    var learned = lsGet('nh.gfxLearned');
+    var t = G.choice !== 'auto' ? +G.choice : (learned != null ? +learned : G.guess(h.renderer));
+    G.apply(Math.max(0, Math.min(3, t))); G.t0 = performance.now();
+    return G.tier;
+  };
+  G.apply = function (t) {
+    var h = G.h; if (!h) return; G.tier = t; var dpr = window.devicePixelRatio || 1, mob = G.isMobile();
+    var pr = [mob ? 0.75 : 1, mob ? 1.1 : 1.25, mob ? 1.5 : 1.75, 2][t]; h.setPixelRatio(Math.min(dpr, pr));
+    P.enabled = t >= 1; P.ao.on = t >= 2; P.dof.on = t >= 2; P.paint = t >= 3 ? 0.65 : 0; P.streak = t >= 2 ? 0.25 : 0;
+    P.raysScale = t >= 2 ? 1 : 0; P.grain = t >= 1 ? 0.035 : 0;
+    var ms = t >= 3 ? 4 : t >= 2 ? 2 : 0; if (P.msaa !== ms) { P.msaa = ms; if (rtScene) { rtScene.samples = ms; rtScene.dispose(); } }
+    if (h.mirror) h.mirror.enabled = t >= 2;
+    var sh = t >= 2; if (h.renderer.shadowMap.enabled !== sh) { h.renderer.shadowMap.enabled = sh; if (h.scene) h.scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); if (h.onShadows) h.onShadows(sh); }
+    // Low: every other lamp keeps its glowing bulb but loses its light (each light costs every pixel it touches)
+    if (h.lamps) h.lamps.forEach(function (l, i) { l.visible = t >= 1 || i % 2 === 0; });
+    G.lowN = G.highN = 0;
+    if (G.onChange) G.onChange(t);
+  };
+  G.set = function (choice) { G.choice = String(choice); lsSet('nh.gfx', G.choice); if (G.choice !== 'auto') G.apply(+G.choice); else { var l = lsGet('nh.gfxLearned'); G.apply(l != null ? +l : G.guess(G.h.renderer)); } G.settled = false; };
+  G.label = function () { return (G.choice === 'auto' ? 'Auto (' + G.names[G.tier] + ')' : G.names[G.tier]); };
+  // call once a frame; adjusts only in Auto
+  G.tick = function (now) {
+    G.n++; if (now - G.t0 < 2500) return; var fps = G.n * 1000 / (now - G.t0); G.n = 0; G.t0 = now; G.fps = fps;
+    if (G.choice !== 'auto' || document.hidden) return;
+    if (fps < 30) { G.lowN++; G.highN = 0; } else if (fps > 57) { G.highN++; G.lowN = 0; } else { G.lowN = 0; G.highN = 0; G.settled = true; }
+    if (G.lowN >= 2 && G.tier > 0) { G.apply(G.tier - 1); lsSet('nh.gfxLearned', String(G.tier)); }
+    else if (G.highN >= 4 && G.tier < G.maxFor() && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
+  };
+  root.NH_GFX = G;
   root.NH_POST = P; root.NH_BLOOM = P;
 })(typeof window !== 'undefined' ? window : this);

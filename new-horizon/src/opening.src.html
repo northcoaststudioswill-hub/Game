@@ -179,10 +179,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   scene.environment = NH_POST.envMap(renderer, { wall: 0x3A2414, floor: 0x4A2E18, window: 0x3A3050, lights: [[0, 6.6, 0, 2.6, 0xFFE2B0, 3.2], [7, 3, -6, 1.1, 0xFFC890, 2], [-7, 3, 5, 1.1, 0xFFC890, 2], [0, 2, -9, 1.6, 0xFFB070, 1.6]] });
   NH_POST.look('gold'); NH_POST.ao.radius = 0.5;
   var MIRROR = new NH_POST.Mirror({ scale: 0.5 }), mirrorSheet = MIRROR.overlay(new THREE.CircleGeometry(3.6, 48), { strength: 0.42, rough: 0.0035, tint: 0xFFE6C2 });
+  NH_GFX.init({ renderer: renderer, scene: scene, mirror: MIRROR, setPixelRatio: function (pr) { renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight, false); } });
   mirrorSheet.rotation.x = -Math.PI / 2; mirrorSheet.position.y = 0.014; mirrorSheet.renderOrder = 2; ball.add(mirrorSheet);
   var mP = new THREE.Vector3(), mN = new THREE.Vector3(0, 1, 0), ezW = new THREE.Vector3(), rayW = new THREE.Vector3(), postFps = { n: 0, t0: performance.now(), tier: 0 };
   function postFrame() {
-    var now = performance.now(); postFps.n++; if (now - postFps.t0 > 2500) { var fps = postFps.n * 1000 / (now - postFps.t0); postFps.n = 0; postFps.t0 = now; if (fps < 34 && postFps.tier < 4 && !/hq/.test(location.hash)) { postFps.tier++; if (postFps.tier === 1) NH_POST.paint = 0; if (postFps.tier === 2) MIRROR.enabled = false; if (postFps.tier === 3) NH_POST.dof.on = false; if (postFps.tier === 4) NH_POST.ao.on = false; } }
+    NH_GFX.tick(performance.now());
     if (ball.visible && mirrorSheet.visible) { ball.localToWorld(mP.set(0, 0.014, 0)); if (!MIRROR.update(renderer, scene, camera, mP, mN, [mirrorSheet])) mirrorSheet.visible = MIRROR.enabled; }
     mirrorSheet.visible = MIRROR.enabled;
     ezra.root.getWorldPosition(ezW); ezW.y += 1.4; NH_POST.dof.focus = camera.position.distanceTo(ezW);

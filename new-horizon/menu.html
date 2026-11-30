@@ -115,6 +115,7 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
     </section>
     <section class="panel" aria-labelledby="oH">
       <h2 id="oH">Options</h2>
+      <div class="opt"><label for="optGfx">Graphics</label><select id="optGfx"><option value="auto">Auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select><span class="hint">Auto checks your device, then watches the frame rate and settles on what it can hold. Phones start at Medium.</span></div>
       <div class="opt"><label for="optMotion">Less motion</label><span class="switch"><input type="checkbox" id="optMotion"><span></span></span><span class="hint">No camera shake, sway, blur or lens breathing. The ship still tilts and the water still moves.</span></div>
       <div class="opt"><label for="optEasy">Easier mode</label><span class="switch"><input type="checkbox" id="optEasy"><span></span></span><span class="hint">Slower water, longer breath, less cold, more time for each call for help.</span></div>
       <div class="opt"><label for="optSens">Mouse look speed</label><input type="range" id="optSens" min="0.4" max="2" step="0.1" value="1"><span class="hint">Also in the pause menu (Esc or P) while playing.</span></div>
@@ -175,6 +176,7 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && o.lessMotion == null) { o.lessMotion = true; save('nh.opts', o); $('optMotion').checked = true; }
 })();
 </script>
+<script>(function () { var g = document.getElementById("optGfx"); if (!g) return; try { g.value = localStorage.getItem("nh.gfx") || "auto"; } catch (e) {} g.addEventListener("change", function () { try { localStorage.setItem("nh.gfx", g.value); if (g.value === "auto") localStorage.removeItem("nh.gfxLearned"); } catch (e) {} }); })();</script>
 </body>
 </html>
 
