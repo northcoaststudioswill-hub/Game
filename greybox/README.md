@@ -854,7 +854,7 @@ them.
 | greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
 | greybox-v18 | `7bab9ac` | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
 | greybox-v19 | `aa4965d` | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
-| greybox-v20 | (this commit) | Importing other games' worlds: grid or picture to a 3D level, the import_game.js tool, window.greyboxWorld() for exact tiles |
+| greybox-v20 | `2d7d570c` | Importing other games' worlds: grid or picture to a 3D level, the import_game.js tool, window.greyboxWorld() for exact tiles |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
