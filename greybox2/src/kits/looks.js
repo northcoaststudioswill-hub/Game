@@ -170,12 +170,12 @@ GB.module('looks', { needs: ['render', 'character', 'rig', 'hero', 'ui', 'input'
     const waistY = rest.spine1.y - 0.02;
     // torso: crotch to the base of the neck
     const shX = rest.shoulderL.x, hipW = (Hb.pelvisSide + Hb.hipX) * W + 0.068 + 0.025 * fat;
-    const waistW = hipW * (woman ? 0.72 : 0.82) * (1 + 0.22 * fat - 0.08 * mus) * Pp.waist, chestW = (woman ? 0.142 : 0.158) * girth * (1 + 0.12 * mus + 0.08 * fat) * (1 + 0.1 * tri) * Pp.chest;
+    const waistW = hipW * (woman ? 0.72 : 0.82) * (1 + 0.22 * fat - 0.08 * mus) * Pp.waist, chestW = (woman ? 0.142 : 0.158) * Math.sqrt(girth) * (1 + 0.08 * mus + 0.06 * fat) * (1 + 0.08 * tri) * Math.sqrt(Pp.chest), chestD = Math.pow(Pp.chest, 0.8) * Math.sqrt(girth);
     const belly = 0.075 * girth * (1 + 0.6 * fat) * Pp.belly, bust = woman ? 0.022 : 0;
     const tP = [R('pelvis').add(V(0, -0.1, -0.005)), R('pelvis'), R('spine1'), R('spine2'), R('spine3'), R('spine4'), R('neck')];
     const tS = [
       [0, hipW * 0.72, 0.07, 0.078], [1, hipW, 0.08, 0.1 * (1 + 0.3 * fat), 0, 0], [1.5, hipW * 0.97, 0.078 + 0.01 * fat, 0.088],
-      [2, waistW, belly, 0.074], [3, chestW * 0.95, 0.088 + 0.01 * mus + 0.012 * fat, 0.082], [3.9, chestW, 0.097 + bust + 0.012 * mus, 0.086, bust * 0.4],
+      [2, waistW, belly, 0.074], [3, chestW * 0.95, (0.088 + 0.01 * mus + 0.012 * fat) * chestD, 0.082 * Math.sqrt(chestD)], [3.9, chestW, (0.097 + 0.012 * mus) * chestD + bust, 0.086 * Math.sqrt(chestD), bust * 0.4],
       [4.6, Math.max(chestW, shX - 0.03), 0.085 + bust * 0.5, 0.085], [5.2, shX - 0.045 + 0.008 * mus, 0.066, 0.076], [5.5, shX - 0.08, 0.056, 0.066], [5.78, 0.1 + 0.02 * mus, 0.05, 0.06], [6, 0.052 * Pp.neck * (1 + 0.25 * mus), 0.045, 0.05]];
     const torsoColor = (k, f, s, p) => {
       const y = p.y, upper = y > waistY;
