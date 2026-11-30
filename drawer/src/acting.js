@@ -2,6 +2,53 @@
 // Personalities come from CHARACTER-BIBLE.md. Everything here is visual or sound, except HIDDEN (small movement stats)
 // and FAV_HANGOUT (a small board bonus).
 
+// --- Coin rolls like a coin: he eases onto his edge and rolls along with his arms and legs tucked into his body.
+// When he stops, he finishes the turn he's on, pops back out with a stretch and lands on his feet.
+// Anything that needs his hands (a punch, a grab, carrying, being held or knocked about) pops him out straight away.
+function coinRoll(t, s, sp, dt) {
+  const R = t.coinR || (t.coinR = { r: 0, ang: 0, on: 0, pop: 0 });
+  const busy = s.board || s.air || s.punch || s.carry || s.hang || s.flail || s.cheer || s.dance || s.lose || s.limp || (t.act && t.act.kind !== 'roll') || (t.emote && t.emote.kind !== 'gasp');
+  // a little patience both ways, so steering and small slow-downs don't make him flick in and out
+  if (!busy && s.moving && sp > 0.4) R.on = Math.min(0.4, R.on + dt); else R.on = Math.max(-0.25, Math.min(R.on, 0) - dt);
+  const want = !busy && (R.on > 0.12 || (R.r > 0.5 && R.on > -0.18)) ? 1 : 0;
+  const was = R.r;
+  if (busy) R.r = Math.max(0, R.r - dt * 9);                                   // hands needed now: out fast
+  else R.r += (want - R.r) * Math.min(1, dt * (want ? 7 : 5));
+  if (R.r < 0.01) R.r = 0;
+  // rolling: the spin follows how far he travels; on the way out it finishes the turn so he ends up upright
+  const TAU = Math.PI * 2;
+  if (want && R.r > 0.05) R.ang += sp * dt * 11;
+  else if (R.ang !== 0) { const tgt = Math.ceil(R.ang / TAU - 0.02) * TAU; R.ang = Math.min(tgt, R.ang + dt * (busy ? 30 : 12)); if (R.ang >= tgt - 1e-3) R.ang = 0; }
+  if (was > 0.6 && R.r <= 0.6 && !busy) { R.pop = 0.42; }                    // popping out
+  const r = R.r * R.r * (3 - 2 * R.r);
+  t.root.rotation.y += Math.PI / 2 * r;                                        // turn side-on so he rolls along his edge
+  t.wob.rotation.z += -R.ang;
+  t.wob.position.y -= 1.2 * r;                                                 // down onto his edge (the ground lift stops him at the floor)
+  t.tuck = r; t.rolling = r > 0.5;
+  if (R.pop > 0) {                                                              // the pop-out: a hop, arms flung out, a squash as he lands
+    R.pop -= dt; const k = 1 - R.pop / 0.42;
+    t.wob.position.y += Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.35;
+    if (k > 0.7) { const q = 1 - Math.sin((k - 0.7) / 0.3 * Math.PI) * 0.15; t.wob.scale.y *= q; t.wob.scale.x /= Math.sqrt(q); t.wob.scale.z /= Math.sqrt(q); }
+    s.cheer = true;                                                             // arms out wide
+  }
+}
+// pull a tucked toy's arms and legs into its body (called after the limbs are placed, by toyTick and by the ragdoll drawing)
+const _tk = new THREE.Vector3();
+function tuckLimbs(t) {
+  const k = t.tuck || 0;
+  if (k <= 0 && !t.tuckWas) return;                 // only toys that tuck (and once more on the way out, to put everything back)
+  t.tuckWas = k > 0;
+  for (const L of t.limbs) {
+    _tk.copy(L.A).applyMatrix4(t.wob.matrix);
+    for (const grp of [L.s1.g, L.s2.g, L.end]) {
+      const base = grp.userData.bs || (grp.userData.bs = grp.scale.clone()), seg = grp !== L.end, f = Math.max(0.02, 1 - k);
+      if (k <= 0) { grp.visible = true; if (seg) { grp.scale.x = base.x; grp.scale.z = base.z; } else grp.scale.copy(base); continue; }
+      grp.position.lerp(_tk, k); grp.visible = k < 0.96;
+      if (seg) { grp.scale.x = base.x * f; grp.scale.z = base.z * f; grp.scale.y *= f; }      // segments get their length set fresh every frame
+      else grp.scale.copy(base).multiplyScalar(f);
+    }
+  }
+}
 // --- unique movement: called from toyTick after the normal pose. moving/sp from toyTick; returns nothing.
 function moveStyle(t, s, sp, dt, limp) {
   if (limp) return;
@@ -17,7 +64,7 @@ function moveStyle(t, s, sp, dt, limp) {
     case 'bug': if (mv) { t.wob.position.y -= 0.06; t.wob.rotation.x = 0.04 + Math.sin(ph * 3) * 0.03; t.wob.rotation.z = Math.sin(ph * 3) * 0.03; } break;  // low fast scuttle
     case 'moth': if (mv) { t.wob.position.y += 0.2 + Math.abs(Math.sin(ph * 0.8)) * 0.18; } break;                               // flutter-hops
     case 'seed': if (mv) { t.wob.rotation.z += Math.sin(ph * 0.5) * 0.16; } break;                                               // rooted sway
-    case 'coin': if (mv && sp > 0.5 && !s.board && !s.air) { t.root.rotation.y += Math.PI / 2; t.wob.rotation.z += -ph * 1.6; t.rolling = true; } else t.rolling = false; break;  // rolls on its edge
+    case 'coin': coinRoll(t, s, sp, dt); break;                                                                                   // rolls on its edge like a coin (below)
     case 'clip': if (mv) { const b = Math.abs(Math.sin(ph * 0.9)); t.wob.position.y += b * 0.22; const q = 1 + (b < 0.2 ? -0.15 : 0.08); t.wob.scale.y *= q; } break;  // boing
   }
 }

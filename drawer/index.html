@@ -13115,6 +13115,8 @@ const Q = new URLSearchParams(location.search);
 const TEST = Q.has('test');                 // all CPU, fast, used by the test rig
 const SPEED = +(Q.get('speed') || (TEST ? 6 : 1));
 let SC = 1, OX = 0, OY = 0;
+// the whole window in game units: the 3D scene fills it edge to edge (no black bars); the 1280x720 game area sits in the middle
+let VX0 = 0, VY0 = 0, VW = W, VH = H;
 // phones and tablets: an on-screen controller (src/touch.js). Held upright, the game sits at the top and the controller below it.
 const TOUCHUI = !TEST && (Q.has('touch') || (window.matchMedia && matchMedia('(pointer: coarse)').matches));
 let UPRIGHT = false;
@@ -13131,6 +13133,8 @@ function resize() {
     SC = Math.min(cv.width / W, cv.height / H);
     OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
   }
+  if (UPRIGHT) { VX0 = 0; VY0 = 0; VW = W; VH = H; }
+  else { VX0 = -OX / SC; VY0 = -OY / SC; VW = cv.width / SC; VH = cv.height / SC; }
   if (typeof layoutPad === 'function') layoutPad();
 }
 addEventListener('resize', resize); resize();
@@ -13347,7 +13351,7 @@ function pauseInput() {
   ESC = false;
 }
 function drawPause() {
-  ctx.fillStyle = 'rgba(20,12,6,0.72)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(20,12,6,0.72)'; ctx.fillRect(VX0, VY0, VW, VH);
   if (PAUSE.help) {
     panel(W / 2 - 420, 90, 840, 540, '#fff4e0', INK, 18, 4);
     txt('How to play', W / 2, 140, 40, INK);
@@ -13387,7 +13391,7 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   const sx = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0;
   ctx.setTransform(SC, 0, 0, SC, OX + sx * SC, OY + sy * SC);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(VX0, VY0, VW, VH); ctx.clip();
   try { if (scene && scene.draw) scene.draw(); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
   if (PAUSE) drawPause();
   ctx.restore();
@@ -13601,9 +13605,10 @@ R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 0.92;
 function size3d() {
   const dpr = maxDpr();
   R3.setPixelRatio(dpr);
-  const w = W * SC / dpr, h = H * SC / dpr;
+  // fill the whole window (on an upright phone, just the game area at the top)
+  const w = VW * SC / dpr, h = VH * SC / dpr, l = (OX + VX0 * SC) / dpr, tp = (OY + VY0 * SC) / dpr;
   R3.setSize(w, h, false);
-  glc.style.width = w + 'px'; glc.style.height = h + 'px'; glc.style.left = OX / dpr + 'px'; glc.style.top = OY / dpr + 'px';
+  glc.style.width = w + 'px'; glc.style.height = h + 'px'; glc.style.left = l + 'px'; glc.style.top = tp + 'px';
 }
 addEventListener('resize', size3d); size3d();
 
@@ -13751,18 +13756,28 @@ function render3d(dt) {
   const sh = SHAKE * 0.012;
   w.camera.position.x += rand(-sh, sh); w.camera.position.y += rand(-sh, sh);
   w.camera.lookAt(w._look);
+  fitCamera(w.camera);
   R3.render(w.scene, w.camera);
   if (typeof replayCapture === 'function') replayCapture();     // the instant-replay box keeps the last second
 }
 function setWorld(w, snap = true) { WORLD = w; if (w && snap) { w.camera.position.copy(w.cam.pos); w._look = w.cam.look.clone(); w.camera.lookAt(w._look); } }
 // 3D point -> overlay coordinates (1280x720)
 const _v = new THREE.Vector3();
-function toScreen(v, cam = WORLD && WORLD.camera) { _v.copy(v).project(cam); return [(_v.x + 1) / 2 * W, (1 - _v.y) / 2 * H, _v.z]; }
+// a wider (or taller) window shows more of the room around the same 1280x720 view: same vertical framing of the middle, wider aspect
+function fitCamera(cam) {
+  if (!cam || !cam.isPerspectiveCamera) return;
+  if (cam.userData.fov0 == null) cam.userData.fov0 = cam.fov;
+  const fov = 2 * Math.atan(Math.tan(cam.userData.fov0 * Math.PI / 360) * VH / H) * 180 / Math.PI, asp = VW / VH;
+  if (Math.abs(cam.fov - fov) > 1e-4 || Math.abs(cam.aspect - asp) > 1e-4) { cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
+}
+function toScreen(v, cam = WORLD && WORLD.camera) { _v.copy(v).project(cam); return [(_v.x + 1) / 2 * VW + VX0, (1 - _v.y) / 2 * VH + VY0, _v.z]; }
+// the middle 1280x720 part of the 3D canvas, in its pixels (for the replay and photo snapshots)
+function glcMid() { const s = glc.width / VW; return [-VX0 * s, -VY0 * s, W * s, H * s]; }
 // overlay coordinates -> a point on the plane y = h
 const _ray = new THREE.Raycaster();
 function worldAt(sx, sy, h = 0, cam = WORLD && WORLD.camera) {
   cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-  _ray.setFromCamera(new THREE.Vector2(sx / W * 2 - 1, 1 - sy / H * 2), cam);
+  fitCamera(cam); _ray.setFromCamera(new THREE.Vector2((sx - VX0) / VW * 2 - 1, 1 - (sy - VY0) / VH * 2), cam);
   const t = (h - _ray.ray.origin.y) / _ray.ray.direction.y;
   return _ray.ray.origin.clone().addScaledVector(_ray.ray.direction, t);
 }
@@ -14251,6 +14266,7 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.set(0, 0, 0); L.end.position.z += 0.03; } else L.end.quaternion.copy(L.s2.g.quaternion);   // hands turn with the forearm
   }
+  tuckLimbs(t);                                                   // Coin rolling: arms and legs tucked in
   auraTick(t, s, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
@@ -14495,6 +14511,53 @@ const HURT_PITCH = { battery: 900, charger: 260, remote: 700, earbud: 1100, dood
 // Personalities come from CHARACTER-BIBLE.md. Everything here is visual or sound, except HIDDEN (small movement stats)
 // and FAV_HANGOUT (a small board bonus).
 
+// --- Coin rolls like a coin: he eases onto his edge and rolls along with his arms and legs tucked into his body.
+// When he stops, he finishes the turn he's on, pops back out with a stretch and lands on his feet.
+// Anything that needs his hands (a punch, a grab, carrying, being held or knocked about) pops him out straight away.
+function coinRoll(t, s, sp, dt) {
+  const R = t.coinR || (t.coinR = { r: 0, ang: 0, on: 0, pop: 0 });
+  const busy = s.board || s.air || s.punch || s.carry || s.hang || s.flail || s.cheer || s.dance || s.lose || s.limp || (t.act && t.act.kind !== 'roll') || (t.emote && t.emote.kind !== 'gasp');
+  // a little patience both ways, so steering and small slow-downs don't make him flick in and out
+  if (!busy && s.moving && sp > 0.4) R.on = Math.min(0.4, R.on + dt); else R.on = Math.max(-0.25, Math.min(R.on, 0) - dt);
+  const want = !busy && (R.on > 0.12 || (R.r > 0.5 && R.on > -0.18)) ? 1 : 0;
+  const was = R.r;
+  if (busy) R.r = Math.max(0, R.r - dt * 9);                                   // hands needed now: out fast
+  else R.r += (want - R.r) * Math.min(1, dt * (want ? 7 : 5));
+  if (R.r < 0.01) R.r = 0;
+  // rolling: the spin follows how far he travels; on the way out it finishes the turn so he ends up upright
+  const TAU = Math.PI * 2;
+  if (want && R.r > 0.05) R.ang += sp * dt * 11;
+  else if (R.ang !== 0) { const tgt = Math.ceil(R.ang / TAU - 0.02) * TAU; R.ang = Math.min(tgt, R.ang + dt * (busy ? 30 : 12)); if (R.ang >= tgt - 1e-3) R.ang = 0; }
+  if (was > 0.6 && R.r <= 0.6 && !busy) { R.pop = 0.42; }                    // popping out
+  const r = R.r * R.r * (3 - 2 * R.r);
+  t.root.rotation.y += Math.PI / 2 * r;                                        // turn side-on so he rolls along his edge
+  t.wob.rotation.z += -R.ang;
+  t.wob.position.y -= 1.2 * r;                                                 // down onto his edge (the ground lift stops him at the floor)
+  t.tuck = r; t.rolling = r > 0.5;
+  if (R.pop > 0) {                                                              // the pop-out: a hop, arms flung out, a squash as he lands
+    R.pop -= dt; const k = 1 - R.pop / 0.42;
+    t.wob.position.y += Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.35;
+    if (k > 0.7) { const q = 1 - Math.sin((k - 0.7) / 0.3 * Math.PI) * 0.15; t.wob.scale.y *= q; t.wob.scale.x /= Math.sqrt(q); t.wob.scale.z /= Math.sqrt(q); }
+    s.cheer = true;                                                             // arms out wide
+  }
+}
+// pull a tucked toy's arms and legs into its body (called after the limbs are placed, by toyTick and by the ragdoll drawing)
+const _tk = new THREE.Vector3();
+function tuckLimbs(t) {
+  const k = t.tuck || 0;
+  if (k <= 0 && !t.tuckWas) return;                 // only toys that tuck (and once more on the way out, to put everything back)
+  t.tuckWas = k > 0;
+  for (const L of t.limbs) {
+    _tk.copy(L.A).applyMatrix4(t.wob.matrix);
+    for (const grp of [L.s1.g, L.s2.g, L.end]) {
+      const base = grp.userData.bs || (grp.userData.bs = grp.scale.clone()), seg = grp !== L.end, f = Math.max(0.02, 1 - k);
+      if (k <= 0) { grp.visible = true; if (seg) { grp.scale.x = base.x; grp.scale.z = base.z; } else grp.scale.copy(base); continue; }
+      grp.position.lerp(_tk, k); grp.visible = k < 0.96;
+      if (seg) { grp.scale.x = base.x * f; grp.scale.z = base.z * f; grp.scale.y *= f; }      // segments get their length set fresh every frame
+      else grp.scale.copy(base).multiplyScalar(f);
+    }
+  }
+}
 // --- unique movement: called from toyTick after the normal pose. moving/sp from toyTick; returns nothing.
 function moveStyle(t, s, sp, dt, limp) {
   if (limp) return;
@@ -14510,7 +14573,7 @@ function moveStyle(t, s, sp, dt, limp) {
     case 'bug': if (mv) { t.wob.position.y -= 0.06; t.wob.rotation.x = 0.04 + Math.sin(ph * 3) * 0.03; t.wob.rotation.z = Math.sin(ph * 3) * 0.03; } break;  // low fast scuttle
     case 'moth': if (mv) { t.wob.position.y += 0.2 + Math.abs(Math.sin(ph * 0.8)) * 0.18; } break;                               // flutter-hops
     case 'seed': if (mv) { t.wob.rotation.z += Math.sin(ph * 0.5) * 0.16; } break;                                               // rooted sway
-    case 'coin': if (mv && sp > 0.5 && !s.board && !s.air) { t.root.rotation.y += Math.PI / 2; t.wob.rotation.z += -ph * 1.6; t.rolling = true; } else t.rolling = false; break;  // rolls on its edge
+    case 'coin': coinRoll(t, s, sp, dt); break;                                                                                   // rolls on its edge like a coin (below)
     case 'clip': if (mv) { const b = Math.abs(Math.sin(ph * 0.9)); t.wob.position.y += b * 0.22; const q = 1 + (b < 0.2 ? -0.15 : 0.08); t.wob.scale.y *= q; } break;  // boing
   }
 }
@@ -15298,7 +15361,7 @@ function replayCapture() {
   if ((RP.every = (RP.every + 1) % 2)) return;                 // every other frame is plenty
   const g = window.__g;
   let fr = RP.ring[RP.i]; if (!fr) { fr = RP.ring[RP.i] = { c: document.createElement('canvas'), pos: {} }; fr.c.width = RP.W; fr.c.height = RP.H; }
-  try { fr.c.getContext('2d').drawImage(glc, 0, 0, RP.W, RP.H); } catch (e) { RP.on = false; return; }
+  try { fr.c.getContext('2d').drawImage(glc, ...glcMid(), 0, 0, RP.W, RP.H); } catch (e) { RP.on = false; return; }
   fr.pos = {}; for (const u of g.us) if (u.toy && u.toy.root.visible) { const q = u.toy.root.position; fr.pos[u.seat] = toScreen(new THREE.Vector3(q.x, q.y + 0.7, q.z)); }
   fr.g = g; fr.n = (RP.n = (RP.n || 0) + 1); RP.i = (RP.i + 1) % 30;
   const r = RP.cur; if (r && r.after > 0) { r.frames.push(copyFrame(fr)); r.after--; if (r.after === 0) highlightKeep(r.g, r.frames, r.seat); }
@@ -15743,7 +15806,7 @@ function introDraw(g) {
 function photoTake(g) {
   if (g.photo || !RP.on) return;
   const c = document.createElement('canvas'); c.width = 480; c.height = 270;
-  try { c.getContext('2d').drawImage(glc, 0, 0, 480, 270); } catch (e) { return; }
+  try { c.getContext('2d').drawImage(glc, ...glcMid(), 0, 0, 480, 270); } catch (e) { return; }
   g.photo = { c, t: 0 }; tone(1800, 0.05, 'square', 0.04); noise(0.12, 0.08, 3000);     // the shutter
 }
 function photoDraw(g, best) {
@@ -16284,6 +16347,7 @@ function physDraw(rag) {
     L.end.position.copy(_hd); L.stretch = Math.max(_el.distanceTo(_sh) / L.l1, _hd.distanceTo(_el) / L.l2);
     if (L.kind === 'leg') L.end.quaternion.identity(); else L.end.quaternion.copy(S.L.s2.g.quaternion);   // hands turn with the forearm
   }
+  if (t.tuck) tuckLimbs(t);
 }
 // ---- physics props: loose junk in the arenas (dice, marbles, buttons, crumbs, caps) ----
 // Real cannon-es bodies. Toys' bodies shove them around, the fan's wind and the quake's tilt push them,
@@ -20044,16 +20108,19 @@ function titleScreen() {
     };
   });
 }
-// the trait bars, special and board perk for one toy, drawn in a slot on the join screen
-function traitCard(id, x, y) {
+// the trait bars for one toy (join screen, top of its slot)
+function traitBars(id, x, y) {
   const tr = TRAITS[id];
-  TRAIT_NAMES.forEach((n, k) => {
-    const yy = y + k * 19;
-    txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
-    for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
+  TRAIT_NAMES.forEach((n, k) => {                     // two rows of two, so the toy has room below
+    const cx = x + (k % 2 ? 6 : -112), yy = y + Math.floor(k / 2) * 19;
+    txt(n, cx + 48, yy, 12, '#fff4e0', 'right', 3);
+    for (let j = 0; j < 5; j++) { rr(cx + 53 + j * 11, yy - 5, 9, 10, 3); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(255,255,255,0.15)'; ctx.fill(); }
   });
-  txtFit('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 256, 'center', 3); txtFit(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 256, 'center', 3);
-  txtFit('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 256, 'center', 3); txtFit(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 256, 'center', 3);
+}
+// its attack, special and board perk (join screen, under the toy)
+function traitInfo(id, x, y) {
+  txtFit('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y, 13, '#ffe680', 244, 'center', 3); txtFit(SPECIALS[id].desc, x, y + 15, 12, '#fff4e0', 244, 'center', 3);
+  txtFit('Board: ' + PERKS[id].name, x, y + 34, 14, '#9fd8ff', 244, 'center', 3); txtFit(PERKS[id].desc, x, y + 50, 12, '#fff4e0', 244, 'center', 3);
 }
 function joinScreen() {
   return new Promise(res => {
@@ -20085,23 +20152,28 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 478, scale: 1.1, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 440, scale: 1.25, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
         txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
-          glass(x - 135, y - 220, 270, 425, COLORS[i], s.dev ? 6 : 3);
+          // a clear window in the middle so the toy is easy to see; the info sits on small dark backings above and below it
+          panel(x - 135, y - 220, 270, 425, s.dev ? 'rgba(255,248,234,0.04)' : 'rgba(255,248,234,0.16)', COLORS[i], 16, s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
-          txt(CAST[s.char].name, x, y + 142, 24, '#fff', 'center', 5);
-          traitCard(CAST[s.char].id, x, y - 175);
-          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}    Y/X: ${TINTNAME[s.tint]}`, x, y + 116, 14, '#ffe680', 'center', 4); }
-          if (!s.ready) { txt('<', x - 112, y + 20, 44, '#fff', 'center', 6); txt('>', x + 112, y + 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 168, 16, '#e9dcc2', 'center', 4); }
-          else txt('READY!', x, y + 168, 24, '#7dff8a', 'center', 5);
-          txt(DEVNAME[s.dev], x, y + 192, 13, '#e9dcc2', 'center', 3);
-          if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y + 8, s.say.text, COLORS[i]);
+          txtFit(DEVNAME[s.dev], x, y - 168, 12, '#e9dcc2', 240, 'center', 3);
+          rr(x - 122, y - 158, 244, 44, 10); ctx.fillStyle = 'rgba(20,12,6,0.5)'; ctx.fill();
+          traitBars(CAST[s.char].id, x, y - 145);
+          rr(x - 128, y + 70, 256, 128, 12); ctx.fillStyle = 'rgba(20,12,6,0.55)'; ctx.fill();
+          txt(CAST[s.char].name, x, y + 88, 22, '#fff', 'center', 5);
+          traitInfo(CAST[s.char].id, x, y + 110);
+          if (!s.ready) {
+            txtFit(`▲▼ ${HATNAME[HATS[s.hat]]}   Y/X: ${TINTNAME[s.tint]}   A: lock in`, x, y + 184, 13, '#ffe680', 244, 'center', 3);
+            txt('<', x - 112, y - 10, 44, '#fff', 'center', 6); txt('>', x + 112, y - 10, 44, '#fff', 'center', 6);
+          } else txt('READY!', x, y + 184, 22, '#7dff8a', 'center', 5);
+          if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y - 88, s.say.text, COLORS[i]);
         });
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
         panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);

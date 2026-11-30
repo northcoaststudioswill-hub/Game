@@ -29,7 +29,7 @@ function introDraw(g) {
 function photoTake(g) {
   if (g.photo || !RP.on) return;
   const c = document.createElement('canvas'); c.width = 480; c.height = 270;
-  try { c.getContext('2d').drawImage(glc, 0, 0, 480, 270); } catch (e) { return; }
+  try { c.getContext('2d').drawImage(glc, ...glcMid(), 0, 0, 480, 270); } catch (e) { return; }
   g.photo = { c, t: 0 }; tone(1800, 0.05, 'square', 0.04); noise(0.12, 0.08, 3000);     // the shutter
 }
 function photoDraw(g, best) {

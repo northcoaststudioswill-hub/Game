@@ -305,6 +305,9 @@ Every toy's arms, legs, hands and feet are built from what it is (`LIMBSTYLE` in
 | Coin | WORTH IT | spins hard, gold sparkle | ding |
 | Paperclip | HOLD ON— | boings off the rim once | boing |
 
+## Coin's roll (v3.8)
+Coin moves like a coin: he rolls on his edge with his arms and legs tucked in. When he stops he finishes the turn, then pops out with a hop and his arms flung wide, and lands on his feet. A punch, grab, carry or hit pops him out at once.
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.

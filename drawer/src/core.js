@@ -6,6 +6,8 @@ const Q = new URLSearchParams(location.search);
 const TEST = Q.has('test');                 // all CPU, fast, used by the test rig
 const SPEED = +(Q.get('speed') || (TEST ? 6 : 1));
 let SC = 1, OX = 0, OY = 0;
+// the whole window in game units: the 3D scene fills it edge to edge (no black bars); the 1280x720 game area sits in the middle
+let VX0 = 0, VY0 = 0, VW = W, VH = H;
 // phones and tablets: an on-screen controller (src/touch.js). Held upright, the game sits at the top and the controller below it.
 const TOUCHUI = !TEST && (Q.has('touch') || (window.matchMedia && matchMedia('(pointer: coarse)').matches));
 let UPRIGHT = false;
@@ -22,6 +24,8 @@ function resize() {
     SC = Math.min(cv.width / W, cv.height / H);
     OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
   }
+  if (UPRIGHT) { VX0 = 0; VY0 = 0; VW = W; VH = H; }
+  else { VX0 = -OX / SC; VY0 = -OY / SC; VW = cv.width / SC; VH = cv.height / SC; }
   if (typeof layoutPad === 'function') layoutPad();
 }
 addEventListener('resize', resize); resize();
@@ -238,7 +242,7 @@ function pauseInput() {
   ESC = false;
 }
 function drawPause() {
-  ctx.fillStyle = 'rgba(20,12,6,0.72)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(20,12,6,0.72)'; ctx.fillRect(VX0, VY0, VW, VH);
   if (PAUSE.help) {
     panel(W / 2 - 420, 90, 840, 540, '#fff4e0', INK, 18, 4);
     txt('How to play', W / 2, 140, 40, INK);
@@ -278,7 +282,7 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   const sx = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0;
   ctx.setTransform(SC, 0, 0, SC, OX + sx * SC, OY + sy * SC);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(VX0, VY0, VW, VH); ctx.clip();
   try { if (scene && scene.draw) scene.draw(); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
   if (PAUSE) drawPause();
   ctx.restore();

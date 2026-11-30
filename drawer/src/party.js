@@ -212,7 +212,7 @@ function replayCapture() {
   if ((RP.every = (RP.every + 1) % 2)) return;                 // every other frame is plenty
   const g = window.__g;
   let fr = RP.ring[RP.i]; if (!fr) { fr = RP.ring[RP.i] = { c: document.createElement('canvas'), pos: {} }; fr.c.width = RP.W; fr.c.height = RP.H; }
-  try { fr.c.getContext('2d').drawImage(glc, 0, 0, RP.W, RP.H); } catch (e) { RP.on = false; return; }
+  try { fr.c.getContext('2d').drawImage(glc, ...glcMid(), 0, 0, RP.W, RP.H); } catch (e) { RP.on = false; return; }
   fr.pos = {}; for (const u of g.us) if (u.toy && u.toy.root.visible) { const q = u.toy.root.position; fr.pos[u.seat] = toScreen(new THREE.Vector3(q.x, q.y + 0.7, q.z)); }
   fr.g = g; fr.n = (RP.n = (RP.n || 0) + 1); RP.i = (RP.i + 1) % 30;
   const r = RP.cur; if (r && r.after > 0) { r.frames.push(copyFrame(fr)); r.after--; if (r.after === 0) highlightKeep(r.g, r.frames, r.seat); }

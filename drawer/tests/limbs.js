@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const res = await pg.evaluate(() => {
     const out = {}, v = new THREE.Vector3(), a = new THREE.Vector3(), q = new THREE.Vector3();
     // gap between where each arm/leg starts and where its shoulder/hip is on the body right now (in body-size units)
-    const gap = t => { t.wob.updateMatrix(); let worst = 0; for (const L of t.limbs) { a.copy(L.A).applyMatrix4(t.wob.matrix); const mid = L.s1.g.position, start = v.copy(mid).multiplyScalar(2).sub(L.p1); worst = Math.max(worst, start.distanceTo(a)); } return worst; };
+    const gap = t => { t.wob.updateMatrix(); let worst = 0; for (const L of t.limbs) { a.copy(L.A).applyMatrix4(t.wob.matrix); const k = t.tuck || 0, el = q.copy(L.p1).lerp(a, k), mid = L.s1.g.position, start = v.copy(mid).multiplyScalar(2).sub(el); worst = Math.max(worst, start.distanceTo(a)); } return worst; };   // tucked limbs (Coin rolling) shrink toward the shoulder
     const states = {
       walk: { moving: true, speed: 1 }, idle: {}, jump: { air: true }, punch: { punch: true }, dash: { dash: true, moving: true, speed: 1 }, hang: { hang: true, cheer: true }, think: { think: true },
       dance: { dance: true }, lose: { lose: true }, stance: { fight: true }, stanceWalk: { fight: true, moving: true, speed: 1 },

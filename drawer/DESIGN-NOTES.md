@@ -813,3 +813,26 @@ Will: "Make sure their bodies can handle the unique animations and don't get dis
   - Result: all 12 toys under 0.04 in every state (worst 0.038, Receipt as GIANT), and limbs stretch at most about 1.5×.
 - **tests/ragdoll.js** now also measures the drawn chain. It reads 0 in Coaster Sumo, Desk Fan Gale and Stapler Sumo.
 - **Testing aid:** `?mini=<game>&cast=coin,moth,...` picks which toys play in practice mode.
+
+## v3.8: from Will's playtest (join screen, Coin's roll, full screen)
+- **Join screen:**
+  - The toys were hard to see behind the tinted panel and the text.
+  - Each slot now has a clear window in the middle with the toy shown bigger.
+  - The four stats sit in two compact rows on a small dark backing at the top.
+  - The name, X attack, RB special and board perk sit on a backing underneath.
+  - The speech bubble moved above the toy's head.
+- **Coin rolls like a coin (coinRoll in acting.js):**
+  - Before, he flipped 90° in a single frame whenever his speed crossed a line, and back the moment it dipped, so steering made him jerk around.
+  - Now he eases up onto his edge after a short run-up and rolls along, spinning with the distance he travels, with his arms and legs tucked into his body.
+  - Small slow-downs and turns don't knock him out of it.
+  - When he stops, he finishes the turn he's on so he ends upright, then pops out: a hop, arms flung out wide, a squash as he lands.
+  - Anything that needs his hands (punch, grab, carrying, being held, hit or knocked about) pops him out straight away.
+  - The tucked limbs shrink toward the shoulder, so the drawn chain stays connected the whole way (tuckLimbs).
+  - Tested with a wobbly human-style circle: he rolled in once and out once, with no flicker.
+- **Full screen, no black bars:**
+  - The 3D scene now fills the whole window at any shape. A wider or taller window shows more of the room around the same view.
+  - The on-screen info stays in the middle 1280×720.
+  - Name tags, labels and touch targets line up at any size (toScreen and worldAt use the full window).
+  - Replays and the photo finish still capture the middle 16:9.
+  - An upright phone keeps its game-on-top, controller-below layout.
+- **Tests:** tests/limbs.js understands tucked limbs.

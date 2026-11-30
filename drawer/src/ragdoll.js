@@ -242,4 +242,5 @@ function physDraw(rag) {
     L.end.position.copy(_hd); L.stretch = Math.max(_el.distanceTo(_sh) / L.l1, _hd.distanceTo(_el) / L.l2);
     if (L.kind === 'leg') L.end.quaternion.identity(); else L.end.quaternion.copy(S.L.s2.g.quaternion);   // hands turn with the forearm
   }
+  if (t.tuck) tuckLimbs(t);
 }

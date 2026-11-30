@@ -6,9 +6,10 @@ R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 0.92;
 function size3d() {
   const dpr = maxDpr();
   R3.setPixelRatio(dpr);
-  const w = W * SC / dpr, h = H * SC / dpr;
+  // fill the whole window (on an upright phone, just the game area at the top)
+  const w = VW * SC / dpr, h = VH * SC / dpr, l = (OX + VX0 * SC) / dpr, tp = (OY + VY0 * SC) / dpr;
   R3.setSize(w, h, false);
-  glc.style.width = w + 'px'; glc.style.height = h + 'px'; glc.style.left = OX / dpr + 'px'; glc.style.top = OY / dpr + 'px';
+  glc.style.width = w + 'px'; glc.style.height = h + 'px'; glc.style.left = l + 'px'; glc.style.top = tp + 'px';
 }
 addEventListener('resize', size3d); size3d();
 
@@ -156,18 +157,28 @@ function render3d(dt) {
   const sh = SHAKE * 0.012;
   w.camera.position.x += rand(-sh, sh); w.camera.position.y += rand(-sh, sh);
   w.camera.lookAt(w._look);
+  fitCamera(w.camera);
   R3.render(w.scene, w.camera);
   if (typeof replayCapture === 'function') replayCapture();     // the instant-replay box keeps the last second
 }
 function setWorld(w, snap = true) { WORLD = w; if (w && snap) { w.camera.position.copy(w.cam.pos); w._look = w.cam.look.clone(); w.camera.lookAt(w._look); } }
 // 3D point -> overlay coordinates (1280x720)
 const _v = new THREE.Vector3();
-function toScreen(v, cam = WORLD && WORLD.camera) { _v.copy(v).project(cam); return [(_v.x + 1) / 2 * W, (1 - _v.y) / 2 * H, _v.z]; }
+// a wider (or taller) window shows more of the room around the same 1280x720 view: same vertical framing of the middle, wider aspect
+function fitCamera(cam) {
+  if (!cam || !cam.isPerspectiveCamera) return;
+  if (cam.userData.fov0 == null) cam.userData.fov0 = cam.fov;
+  const fov = 2 * Math.atan(Math.tan(cam.userData.fov0 * Math.PI / 360) * VH / H) * 180 / Math.PI, asp = VW / VH;
+  if (Math.abs(cam.fov - fov) > 1e-4 || Math.abs(cam.aspect - asp) > 1e-4) { cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
+}
+function toScreen(v, cam = WORLD && WORLD.camera) { _v.copy(v).project(cam); return [(_v.x + 1) / 2 * VW + VX0, (1 - _v.y) / 2 * VH + VY0, _v.z]; }
+// the middle 1280x720 part of the 3D canvas, in its pixels (for the replay and photo snapshots)
+function glcMid() { const s = glc.width / VW; return [-VX0 * s, -VY0 * s, W * s, H * s]; }
 // overlay coordinates -> a point on the plane y = h
 const _ray = new THREE.Raycaster();
 function worldAt(sx, sy, h = 0, cam = WORLD && WORLD.camera) {
   cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-  _ray.setFromCamera(new THREE.Vector2(sx / W * 2 - 1, 1 - sy / H * 2), cam);
+  fitCamera(cam); _ray.setFromCamera(new THREE.Vector2((sx - VX0) / VW * 2 - 1, 1 - (sy - VY0) / VH * 2), cam);
   const t = (h - _ray.ray.origin.y) / _ray.ray.direction.y;
   return _ray.ray.origin.clone().addScaledVector(_ray.ray.direction, t);
 }

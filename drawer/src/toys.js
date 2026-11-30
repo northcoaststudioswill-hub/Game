@@ -448,6 +448,7 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.set(0, 0, 0); L.end.position.z += 0.03; } else L.end.quaternion.copy(L.s2.g.quaternion);   // hands turn with the forearm
   }
+  tuckLimbs(t);                                                   // Coin rolling: arms and legs tucked in
   auraTick(t, s, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);

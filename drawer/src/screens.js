@@ -250,16 +250,19 @@ function titleScreen() {
     };
   });
 }
-// the trait bars, special and board perk for one toy, drawn in a slot on the join screen
-function traitCard(id, x, y) {
+// the trait bars for one toy (join screen, top of its slot)
+function traitBars(id, x, y) {
   const tr = TRAITS[id];
-  TRAIT_NAMES.forEach((n, k) => {
-    const yy = y + k * 19;
-    txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
-    for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
+  TRAIT_NAMES.forEach((n, k) => {                     // two rows of two, so the toy has room below
+    const cx = x + (k % 2 ? 6 : -112), yy = y + Math.floor(k / 2) * 19;
+    txt(n, cx + 48, yy, 12, '#fff4e0', 'right', 3);
+    for (let j = 0; j < 5; j++) { rr(cx + 53 + j * 11, yy - 5, 9, 10, 3); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(255,255,255,0.15)'; ctx.fill(); }
   });
-  txtFit('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 256, 'center', 3); txtFit(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 256, 'center', 3);
-  txtFit('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 256, 'center', 3); txtFit(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 256, 'center', 3);
+}
+// its attack, special and board perk (join screen, under the toy)
+function traitInfo(id, x, y) {
+  txtFit('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y, 13, '#ffe680', 244, 'center', 3); txtFit(SPECIALS[id].desc, x, y + 15, 12, '#fff4e0', 244, 'center', 3);
+  txtFit('Board: ' + PERKS[id].name, x, y + 34, 14, '#9fd8ff', 244, 'center', 3); txtFit(PERKS[id].desc, x, y + 50, 12, '#fff4e0', 244, 'center', 3);
 }
 function joinScreen() {
   return new Promise(res => {
@@ -291,23 +294,28 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 478, scale: 1.1, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 440, scale: 1.25, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
         txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
-          glass(x - 135, y - 220, 270, 425, COLORS[i], s.dev ? 6 : 3);
+          // a clear window in the middle so the toy is easy to see; the info sits on small dark backings above and below it
+          panel(x - 135, y - 220, 270, 425, s.dev ? 'rgba(255,248,234,0.04)' : 'rgba(255,248,234,0.16)', COLORS[i], 16, s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
-          txt(CAST[s.char].name, x, y + 142, 24, '#fff', 'center', 5);
-          traitCard(CAST[s.char].id, x, y - 175);
-          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}    Y/X: ${TINTNAME[s.tint]}`, x, y + 116, 14, '#ffe680', 'center', 4); }
-          if (!s.ready) { txt('<', x - 112, y + 20, 44, '#fff', 'center', 6); txt('>', x + 112, y + 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 168, 16, '#e9dcc2', 'center', 4); }
-          else txt('READY!', x, y + 168, 24, '#7dff8a', 'center', 5);
-          txt(DEVNAME[s.dev], x, y + 192, 13, '#e9dcc2', 'center', 3);
-          if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y + 8, s.say.text, COLORS[i]);
+          txtFit(DEVNAME[s.dev], x, y - 168, 12, '#e9dcc2', 240, 'center', 3);
+          rr(x - 122, y - 158, 244, 44, 10); ctx.fillStyle = 'rgba(20,12,6,0.5)'; ctx.fill();
+          traitBars(CAST[s.char].id, x, y - 145);
+          rr(x - 128, y + 70, 256, 128, 12); ctx.fillStyle = 'rgba(20,12,6,0.55)'; ctx.fill();
+          txt(CAST[s.char].name, x, y + 88, 22, '#fff', 'center', 5);
+          traitInfo(CAST[s.char].id, x, y + 110);
+          if (!s.ready) {
+            txtFit(`▲▼ ${HATNAME[HATS[s.hat]]}   Y/X: ${TINTNAME[s.tint]}   A: lock in`, x, y + 184, 13, '#ffe680', 244, 'center', 3);
+            txt('<', x - 112, y - 10, 44, '#fff', 'center', 6); txt('>', x + 112, y - 10, 44, '#fff', 'center', 6);
+          } else txt('READY!', x, y + 184, 22, '#7dff8a', 'center', 5);
+          if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y - 88, s.say.text, COLORS[i]);
         });
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
         panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);
