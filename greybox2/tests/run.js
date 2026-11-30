@@ -14,12 +14,13 @@ const filter = process.argv.slice(2);
 
 // A template game made with new_game.py (when there is one), served at /game/.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'greybox2-tests-'));
-const ROOTS = { '/': KIT };
+execFileSync('python3', [path.join(KIT, 'build.py')], { stdio: 'ignore' });   // test what the source says
+const ROOTS = {};   // longest prefix first
 if (fs.existsSync(path.join(KIT, 'new_game.py'))) {
   execFileSync('python3', [path.join(KIT, 'new_game.py'), 'testgame', '--dest', tmp], { stdio: 'ignore' });
   ROOTS['/game/'] = path.join(tmp, 'testgame');
 }
-execFileSync('python3', [path.join(KIT, 'build.py')], { stdio: 'ignore' });   // test what the source says
+ROOTS['/'] = KIT;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png', '.wav': 'audio/wav' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);

@@ -355,9 +355,10 @@ GB.module('ui', { needs: [] }, (gb) => {
   });
 
   // A sheet: a card over the game with a title and a Close button; returns { el, body, open, close, toggle }.
-  function sheet(id, title, onOpen) {
+  // opts.side: docked down the right side instead of over the middle, so the game stays in view (builders).
+  function sheet(id, title, onOpen, opts) {
     const el = document.createElement('div');
-    el.className = 'sheet'; el.id = id; el.hidden = true;
+    el.className = 'sheet' + (opts && opts.side ? ' side' : ''); el.id = id; el.hidden = true;
     el.innerHTML = '<div class="card"><header><h1></h1><button type="button">Close</button></header><div class="body"></div></div>';
     el.querySelector('h1').textContent = title;
     el.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });
@@ -587,10 +588,10 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
     hintsDirty = true;
     gb.emit('device', d);
   }
-  const keyName = (c) => c.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('ControlLeft', 'Ctrl').replace(/^Arrow/, '');
+  const keyName = (c) => c.replace(/^Key|^Digit/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^Arrow/, '');
   // How to do an action on a device, e.g. 'Space', 'A', 'Hold LB', 'JUMP'; '' if it has no binding there.
   function bindingFor(a, dev) {
-    if (dev === 'kbm') return a.keys.length ? a.keys.slice(0, 2).map(keyName).join(' / ') : '';
+    if (dev === 'kbm') return a.keys.length ? [...new Set(a.keys.map(keyName))].slice(0, 2).join(' / ') : '';
     if (dev === 'pad') return a.padHold !== null ? 'Hold ' + padNames[a.padHold] : a.pad !== null ? padNames[a.pad] : '';
     if (dev === 'touch') return a.touch ? a.touch.label : '';
     return '';
@@ -1164,12 +1165,24 @@ GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
     const c = Object.assign(parts, {
       id: ++ids, name: opts.name || 'character ' + ids, spec, K: spec.K, W: spec.W, scale: spec.scale,
       brain: opts.brain || null, intent: blankIntent(), k: { legs: 0, tail: 0, wings: 0, grip: 0 }, stride: 1, flags: {},
-      weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {}
+      weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {},
+      bodyCfg: Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {})
     });
     ALL.push(c);
     gb.emit('character', c, opts);   // body modules give it a state, an animation ...
     if (c.state && opts.at) { c.state.pos.set(opts.at[0], opts.at[1] || 0, opts.at[2]); c.state.visY = c.state.pos.y; }
     if (c.state && opts.yaw !== undefined) c.state.yaw = opts.yaw;
+    return c;
+  }
+  // A new body for a character (the character builder): same place, same state, a fresh skeleton.
+  function rebuild(c, bodyCfg, colors) {
+    const cfg = Object.assign({}, bodyCfg && typeof bodyCfg === 'object' ? bodyCfg : { body: bodyCfg }, colors ? { colors } : {});
+    const spec = gb.rig.humanoid(cfg);
+    const parts = gb.rig.build(spec, colors || cfg.colors);
+    parts.rig.position.copy(c.rig.position); parts.rig.rotation.copy(c.rig.rotation); parts.rig.visible = c.rig.visible;
+    gb.render.dispose(c.rig);
+    Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W, bodyCfg: cfg });
+    gb.emit('rebuild', c);
     return c;
   }
   function remove(c) {
@@ -1225,7 +1238,7 @@ GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
       b.label.el.style.transform += ' translate(-50%,-100%)';
     }
   });
-  return { ALL, make, remove, playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
+  return { ALL, make, rebuild, remove, playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
     kit: { characters: () => ALL.slice(), makeCharacter: (opts) => make(opts) } };
 });
 
@@ -3320,6 +3333,8 @@ GB.module('motion', { needs: ['character', 'rig', 'level', 'sound', 'camera', 'u
     c.moves = opts && opts.moves !== undefined ? opts.moves : true;   // false: someone else moves it (posed only)
     as(c, () => spawn());
   });
+  gb.on('rebuild', (c) => { c.rd = newRagdoll(c.spec); c.anim.pelvisH = 1.005; });   // a new body: its own bones to flop
+  gb.on('characterGone', (c) => { if (c.rd) c.rd.on = false; });
   gb.phase('move', (dt) => {
     for (const c of gb.character.ALL) if (!c.off && c.moves && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
   });
@@ -3392,6 +3407,311 @@ GB.module('hero', { needs: ['character', 'motion', 'input', 'camera', 'ui'] }, (
       respawn: () => gb.motion.spawn(hero),
       say: (text) => gb.character.say(hero, text)
     } };
+});
+
+// ===== kits/blocks  (src/kits/blocks.js)
+GB.layer = 'kits';
+/* BLOCKS: movement pieces for any level. The moves themselves live in body/motion (every character can use them);
+   this kit builds the pieces and tells the motion code where they are.
+
+   Things (game file or kit.place):
+     { type: 'zipline',    from: [x, y, z], to: [x, y, z] }              jump up and grab it; it carries you down
+     { type: 'pole',       at: [x, y0, z], height }                       climb it and spin round it
+     { type: 'bar',        at: [x, y, z], length, alongX, posts }         swing on it, let go to fly
+     { type: 'ladder',     at: [x, y0, z], height, alongX }               climb it
+     { type: 'trampoline', at: [x, y, z], size: [w, h, d], bounce }       land on it and it throws you up */
+GB.module('blocks', { needs: ['level', 'motion', 'character', 'sound', 'render'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { scene } = gb.render;
+  const METAL = 0x7b8189;
+  function zipline(a, b) {
+    const A = new T.Vector3(...a), B = new T.Vector3(...b);
+    const dir = B.clone().sub(A), len = dir.length();
+    dir.normalize();
+    const cable = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, len, 6), new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.4 }));
+    cable.position.copy(A).add(B).multiplyScalar(0.5);
+    cable.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+    scene.add(cable);
+    const posts = [];
+    for (const end of [A, B]) {   // a post at each end
+      const post = new T.Mesh(new T.BoxGeometry(0.12, 2.6, 0.12), L.mat(L.colors.DARK));
+      post.position.set(end.x, end.y - 1.1, end.z); post.castShadow = true;
+      scene.add(post); posts.push(post);
+    }
+    const z = { A, B, dir, len, meshes: [cable, ...posts] };
+    M.ZIPS.push(z);
+    return z;
+  }
+  function pole(x, z, height, y0) {
+    y0 = y0 || 0;
+    const m = L.addMesh(new T.CylinderGeometry(0.05, 0.05, height, 10), METAL);
+    m.position.set(x, y0 + height / 2, z);
+    const p = { x, z, y0, y1: y0 + height, mesh: m, meshes: [m] };
+    M.POLES.push(p);
+    return p;
+  }
+  function bar(x, y, z, length, alongX, posts) {
+    const m = L.addMesh(new T.CylinderGeometry(0.035, 0.035, length, 10), METAL);
+    m.position.set(x, y, z); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0);
+    const pieces = [];
+    if (posts !== false) for (const e of [-1, 1]) {   // uprights at both ends (solid: something to run into)
+      const px = alongX ? x + e * length / 2 : x, pz = alongX ? z : z + e * length / 2;
+      pieces.push(L.box(px, 0, pz, 0.12, y + 0.06, 0.12, METAL));
+    }
+    const b = { x, y, z, len: length, alongX: !!alongX, mesh: m, meshes: [m], pieces };
+    M.BARS.push(b);
+    return b;
+  }
+  function ladder(x, z, height, alongX, y0) {
+    y0 = y0 || 0;
+    const w = 0.55, made = L.box(x, y0, z, alongX ? w : 0.1, height, alongX ? 0.1 : w, L.colors.CLIMB, true);
+    made.mesh.visible = false;   // the solid is what she climbs; rails and rungs are what you see
+    made.solid.ladder = true; made.solid.surface = 'metal';
+    const col = 0x8a6f4d, meshes = [];
+    for (const e of [-1, 1]) { const r = L.addMesh(new T.BoxGeometry(0.05, height, 0.05), col); r.position.set(x + (alongX ? e * w / 2 : 0), y0 + height / 2, z + (alongX ? 0 : e * w / 2)); meshes.push(r); }
+    for (let y = 0.3; y < height; y += 0.3) { const r = L.addMesh(new T.BoxGeometry(alongX ? w : 0.04, 0.04, alongX ? 0.04 : w), col); r.position.set(x, y0 + y, z); meshes.push(r); }
+    made.meshes = meshes;
+    return made;
+  }
+  const BOUNCERS = [];
+  function trampoline(x, y, z, w, h, d, bounce) {
+    const b = L.box(x, y, z, w, h || 0.4, d, L.colors.COOL);
+    b.solid.bounce = bounce || 13;
+    BOUNCERS.push(b.solid);
+    return b;
+  }
+  // Anyone landing on a trampoline goes back up (after the move, so the landing has happened).
+  function bounceOn(s0) {
+    for (const s of BOUNCERS) {
+      if (s0.pos.x > s.x0 && s0.pos.x < s.x1 && s0.pos.z > s.z0 && s0.pos.z < s.z1 && Math.abs(s0.pos.y - s.y1) < 0.08 && s0.vel.y <= 0.01) {
+        s0.vel.y = s.bounce; s0.grounded = false; s0.pos.y = s.y1 + 0.01; s0.coyote = 0;
+        gb.sound.sfx('boing', 1, s0.pos);
+        return true;
+      }
+    }
+    return false;
+  }
+  gb.phase('physics', () => {
+    if (!BOUNCERS.length) return;
+    for (const c of gb.character.ALL) if (!c.off && c.state && c.state.grounded && !c.riding) bounceOn(c.state);
+  });
+
+  // Taking a piece out again (an editor removing it).
+  const dropMeshes = (o) => { for (const m of o.meshes || []) { L.levelMeshes.splice(L.levelMeshes.indexOf(m), 1); gb.render.dispose(m); } };
+  const out = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); };
+  gb.thing('zipline', { label: 'Zipline', place: (s) => zipline(s.from, s.to), remove: (z) => { out(M.ZIPS, z); for (const m of z.meshes) gb.render.dispose(m); } });
+  gb.thing('pole', { label: 'Pole', place: (s) => pole(s.at[0], s.at[2], s.height || 4, s.at[1]), remove: (p) => { out(M.POLES, p); dropMeshes(p); } });
+  gb.thing('bar', { label: 'Swing bar', place: (s) => bar(s.at[0], s.at[1], s.at[2], s.length || 3, s.alongX, s.posts), remove: (b) => { out(M.BARS, b); dropMeshes(b); for (const p of b.pieces) L.removePiece(p); } });
+  gb.thing('ladder', { label: 'Ladder', place: (s) => ladder(s.at[0], s.at[2], s.height || 3, s.alongX, s.at[1]), remove: (l) => { dropMeshes(l); L.removePiece(l); } });
+  gb.thing('trampoline', { label: 'Trampoline', place: (s) => { const [w, h, d] = s.size || [3, 0.4, 3]; return trampoline(s.at[0], s.at[1], s.at[2], w, h, d, s.bounce); },
+    remove: (b) => { out(BOUNCERS, b.solid); L.removePiece(b); } });
+
+  return { zipline, pole, bar, ladder, trampoline, BOUNCERS,
+    kit: { zipline: (a, b) => zipline(a, b), pole: (x, z, height, y0) => pole(x, z, height, y0), bar: (x, y, z, length, alongX, posts) => bar(x, y, z, length, alongX, posts),
+      ladder: (x, z, height, alongX, y0) => ladder(x, z, height, alongX, y0), trampoline: (x, y, z, w, h, d, bounce) => trampoline(x, y, z, w, h, d, bounce) } };
+});
+
+// ===== kits/cast  (src/kits/cast.js)
+GB.layer = 'kits';
+/* CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
+   hand), and characters are things placed from them, each with a simple brain:
+
+     "cast": { "guard": { "name": "Guard", "body": "man", "height": 1.9, "build": 0.8, "colors": { ... }, "movement": "heavy" } }
+     { "type": "character", "design": "guard", "at": [x, y, z], "yaw": 0, "brain": "patrol", "route": [[x, z], ...] }
+
+   Brains: 'idle' (stands, fidgets), 'wander' (strolls round its spot, or `area` [x0, z0, x1, z1]), 'patrol' (walks
+   `route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
+   kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
+   placed thing (so a brain can read its own fields). */
+GB.module('cast', { needs: ['character', 'motion', 'hero'] }, (gb) => {
+  const game = gb.game;
+  game.cast = game.cast || {};
+  const BRAINS = {};
+  const go = (c, tx, tz, speed) => {   // walk (speed ~0.4), jog (~1) towards a point; true when there
+    const I = c.intent, P = c.state, dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
+    I.world = true;
+    if (d < 0.4) { I.wx = I.wz = 0; return true; }
+    const k = Math.min(1, d) * speed / d;
+    I.wx = dx * k; I.wz = dz * k;
+    return false;
+  };
+  BRAINS.idle = () => (c) => { const I = c.intent; I.world = true; I.wx = I.wz = 0; };
+  BRAINS.wander = (opts) => {
+    const st = { t: 0, tx: 0, tz: 0 };
+    return (c, dt) => {
+      const home = c.home || { x: 0, z: 0 }, a = opts.area || [home.x - 5, home.z - 5, home.x + 5, home.z + 5];
+      if ((st.t -= dt) <= 0) { st.tx = lerp(a[0], a[2], Math.random()); st.tz = lerp(a[1], a[3], Math.random()); st.t = 4 + Math.random() * 6; }
+      go(c, st.tx, st.tz, opts.speed || 0.4);
+    };
+  };
+  BRAINS.patrol = (opts) => {
+    const route = opts.route || [], st = { i: 0, wait: 0 };
+    return (c, dt) => {
+      if (!route.length) return BRAINS.idle()(c);
+      if (st.wait > 0) { st.wait -= dt; c.intent.world = true; c.intent.wx = c.intent.wz = 0; return; }
+      const [x, z] = route[st.i];
+      if (go(c, x, z, opts.speed || 0.45)) { st.i = (st.i + 1) % route.length; st.wait = opts.pause || 0; }
+    };
+  };
+  BRAINS.follow = (opts) => (c) => {
+    const h = gb.hero.hero.state.pos, P = c.state, d = Math.hypot(h.x - P.pos.x, h.z - P.pos.z), near = opts.distance || 2;
+    const I = c.intent;
+    I.sprint = d > 8;
+    if (d < near) { I.world = true; I.wx = I.wz = 0; return; }
+    go(c, h.x, h.z, d > 5 || opts.run ? 1 : 0.5);
+    I.jump = h.y > P.pos.y + 0.6 && P.grounded && Math.random() < 0.05;   // hop up after her
+  };
+  const brain = (name, opts) => { const B = BRAINS[name || 'idle'] || BRAINS.idle; return B(opts || {}); };
+
+  // A design: its body, colours and movement, from the game file's cast (or given inline).
+  const designOf = (spec) => Object.assign({}, typeof spec.design === 'string' ? game.cast[spec.design] || {} : spec.design || {},
+    ...['body', 'height', 'build', 'colors', 'movement', 'name'].filter((k) => spec[k] !== undefined).map((k) => ({ [k]: spec[k] })));
+  function spawn(spec) {
+    const d = designOf(spec), at = spec.at || [0, 0, 0];
+    const c = gb.character.make({ name: spec.name || d.name || spec.design || 'character', body: d, colors: d.colors, at, yaw: spec.yaw || 0,
+      brain: brain(spec.brain, spec) });
+    if (d.movement) c.spec.body.movement = d.movement;
+    c.design = typeof spec.design === 'string' ? spec.design : null;
+    return c;
+  }
+  gb.thing('character', { label: 'Character', place: (s) => spawn(s), remove: (c) => gb.character.remove(c) });
+
+  return { BRAINS, brain, spawn, designOf,
+    kit: {
+      design: (id, cfg) => { if (cfg) game.cast[id] = cfg; return game.cast[id]; },
+      designs: () => Object.assign({}, game.cast),
+      spawnCharacter: (spec) => spawn(spec),
+      brain: (name, maker) => { BRAINS[name] = maker; return name; }
+    } };
+});
+
+// ===== kits/builder  (src/kits/builder.js)
+GB.layer = 'kits';
+/* BUILDER: the character builder. Menu > Character opens a panel down the side: pick the hero or a cast design,
+   shape the body (preset, height, build, shoulders, hips, head, arms, spine, posture, joints), its colours and how it
+   moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
+   of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
+   B opens it on the keyboard. */
+GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig'] }, (gb) => {
+  const game = gb.game, hero = gb.hero.hero;
+  const FIELDS = [   // [key, label, min, max, step]
+    ['height', 'Height', 1.0, 2.3, 0.01, ' m'], ['build', 'Build (slim .. heavy)', 0, 1, 0.01, ''],
+    ['shoulder', 'Shoulder width', 0.11, 0.2, 0.002, ''], ['pelvisSide', 'Hip width', 0.04, 0.09, 0.001, ''],
+    ['headK', 'Head size', 0.8, 1.6, 0.01, ''], ['armK', 'Arm length', 0.8, 1.25, 0.01, ''], ['spineK', 'Spine length', 0.85, 1.25, 0.01, ''],
+    ['lumbar', 'Lower back curve', 0, 1.5, 0.05, ''], ['stoop', 'Stoop', 0, 1, 0.05, ''], ['jointK', 'Joint size', 0.7, 1.5, 0.01, '']
+  ];
+  const COLOR_KEYS = [['spine', 'Spine and centre'], ['left', 'Left side'], ['right', 'Right side'], ['bone', 'Bones'], ['skull', 'Skull']];
+  const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  const st = { who: 'hero', cfg: null, preview: null };
+
+  // What is being edited: the hero's config, or a cast design (with a preview character standing in front of her).
+  const full = (cfg) => { const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors) }); };
+  function load(who) {
+    st.who = who;
+    const src = who === 'hero' ? game.hero || {} : game.cast[who] || {};
+    st.cfg = full(src);
+    if (src.name) st.cfg.name = src.name;
+    if (src.movement) st.cfg.movement = src.movement;
+    if (st.preview) { gb.character.remove(st.preview); st.preview = null; }
+    if (who !== 'hero') {
+      const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+      st.preview = gb.cast.spawn({ design: who, at: [P.pos.x + fx * 2.2, P.pos.y, P.pos.z + fz * 2.2], yaw: P.yaw + Math.PI, brain: 'idle' });
+    }
+    render();
+  }
+  const target = () => st.preview || hero;
+  // The parts of the config worth keeping: only what differs from the body preset, plus colours and movement.
+  function compact(cfg) {
+    const base = gb.rig.BODIES[cfg.body] || gb.rig.BODIES.woman, out = { body: cfg.body };
+    for (const [k] of FIELDS) if (Math.abs((cfg[k] || 0) - (base[k] || 0)) > 1e-6) out[k] = +(+cfg[k]).toFixed(3);
+    const colors = {};
+    for (const [k] of COLOR_KEYS) if (cfg.colors[k] !== gb.rig.COLORS[k]) colors[k] = cfg.colors[k];
+    if (Object.keys(colors).length) out.colors = colors;
+    if (cfg.movement && cfg.movement !== base.movement) out.movement = cfg.movement;
+    if (cfg.name) out.name = cfg.name;
+    return out;
+  }
+  function apply() {
+    const c = target(), cfg = compact(st.cfg);
+    gb.character.rebuild(c, cfg, st.cfg.colors);
+    c.spec.body.movement = st.cfg.movement;
+  }
+  function save() {
+    const cfg = compact(st.cfg);
+    if (st.who === 'hero') game.hero = cfg; else game.cast[st.who] = cfg;
+    gb.emit('designSaved', st.who, cfg);
+    gb.ui.toast(st.who === 'hero' ? 'Hero saved to the game file' : (cfg.name || st.who) + ' saved to the game file');
+  }
+
+  const panel = gb.ui.sheet('builderSheet', 'Character', () => render(), { side: true });
+  function render() {
+    if (!st.cfg) st.cfg = full(game.hero || {});
+    const cfg = st.cfg, ids = Object.keys(game.cast);
+    let h = '<div class="row"><select data-who>' + ['hero'].concat(ids).map((id) => '<option value="' + id + '"' + (id === st.who ? ' selected' : '') + '>' +
+      (id === 'hero' ? 'Hero (player one)' : (game.cast[id].name || id)) + '</option>').join('') + '<option value="+">+ New design</option></select>';
+    if (st.who !== 'hero') h += '<input type="text" data-name value="' + (cfg.name || st.who).replace(/"/g, '&quot;') + '" aria-label="Name" size="12">';
+    h += '</div><h2>Body</h2><div class="row">' + Object.keys(gb.rig.BODIES).map((b) => '<button type="button" data-body="' + b + '" class="' + (cfg.body === b ? 'on' : '') + '">' + b + '</button>').join('') + '</div>';
+    for (const [k, label, lo, hi, step, unit] of FIELDS) {
+      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" data-k="' + k + '" value="' + cfg[k] + '"><output>' + (+cfg[k]).toFixed(step < 0.01 ? 3 : 2) + unit + '</output></label>';
+    }
+    h += '<h2>Moves</h2><div class="row">' + ['nimble', 'normal', 'heavy'].map((m) => '<button type="button" data-move="' + m + '" class="' + (cfg.movement === m ? 'on' : '') + '">' + m + '</button>').join('') + '</div>';
+    h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
+    h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
+      '<button type="button" data-act="file">Game file</button><button type="button" data-act="reset">Reset</button></div>';
+    h += '<p class="note">Saved designs and placed characters go into the game file; copy it into a new game\'s game.greybox.js to start from this cast.</p><textarea data-file hidden readonly aria-label="Game file"></textarea>';
+    panel.body.innerHTML = h;
+  }
+  let pending = 0;
+  const rebuildSoon = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; apply(); }); };
+  panel.body.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset.k) { st.cfg[el.dataset.k] = +el.value; const f = FIELDS.find((q) => q[0] === el.dataset.k); el.nextElementSibling.textContent = (+el.value).toFixed(f[4] < 0.01 ? 3 : 2) + f[5]; rebuildSoon(); }
+    if (el.dataset.c) { st.cfg.colors[el.dataset.c] = parseInt(el.value.slice(1), 16); rebuildSoon(); }
+    if (el.hasAttribute('data-name')) st.cfg.name = el.value;
+  });
+  panel.body.addEventListener('change', (e) => {
+    const el = e.target;
+    if (!el.hasAttribute('data-who')) return;
+    if (el.value === '+') {
+      let n = 1; while (game.cast['design' + n]) n++;
+      game.cast['design' + n] = { name: 'Design ' + n, body: 'man' };
+      load('design' + n);
+    } else load(el.value);
+  });
+  panel.body.addEventListener('click', (e) => {
+    const el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.body) { const keep = { colors: st.cfg.colors, name: st.cfg.name }; st.cfg = Object.assign(full({ body: el.dataset.body }), { colors: keep.colors }); if (keep.name) st.cfg.name = keep.name; apply(); render(); }
+    if (el.dataset.move) { st.cfg.movement = el.dataset.move; target().spec.body.movement = el.dataset.move; render(); }
+    if (el.dataset.act === 'save') save();
+    if (el.dataset.act === 'reset') { st.cfg = full({ body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
+    if (el.dataset.act === 'place') {
+      save();
+      const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+      gb.place({ type: 'character', design: st.who, at: [+(P.pos.x + fx * 1.5).toFixed(2), +P.pos.y.toFixed(2), +(P.pos.z + fz * 1.5).toFixed(2)], yaw: +(P.yaw + Math.PI).toFixed(2), brain: 'wander' }, { record: true });
+      gb.ui.toast('Placed');
+    }
+    if (el.dataset.act === 'file') {
+      const ta = panel.body.querySelector('[data-file]'), txt = gb.kit.gameFile();
+      ta.hidden = false; ta.value = txt; ta.select();
+      try { navigator.clipboard.writeText(txt).then(() => gb.ui.toast('Game file copied')); } catch (err) { /* selected instead */ }
+    }
+  });
+  // The camera comes in on whoever is being built.
+  gb.camera.focus('builder', () => {
+    if (!panel.isOpen) return null;
+    const c = target(), P = c.state, yaw = gb.camera.cam.yaw, off = innerWidth > 700 ? 0.75 * c.K : 0;   // the panel covers the right: frame it left of centre
+    return { x: P.pos.x + Math.cos(yaw) * off, y: P.visY + 1.0 * c.K, z: P.pos.z - Math.sin(yaw) * off, dist: 2.8 + 0.6 * c.K };
+  }, 50);
+  const toggle = () => {
+    const open = panel.toggle();
+    gb.ui.lit('bBuilder', open);
+    if (open) { load('hero'); gb.input.pointerLock.want = false; if (document.exitPointerLock) document.exitPointerLock(); }
+    else { gb.input.pointerLock.want = true; if (st.preview) { gb.character.remove(st.preview); st.preview = null; } }
+  };
+  gb.ui.button('bBuilder', 'Character', toggle, { pin: true });
+  gb.input.action('builder', { keys: ['KeyB'], players: 'one', hint: 'character builder' });
+  gb.phase('think', () => { if (gb.input.one.pressed('builder')) toggle(); });
+  gb.on('sheet', (id, open) => { if (id === 'builderSheet' && !open && st.preview) { gb.character.remove(st.preview); st.preview = null; gb.ui.lit('bBuilder', false); gb.input.pointerLock.want = true; } });
+  return { open: () => { if (!panel.isOpen) toggle(); }, load, state: st, kit: { builder: (who) => { if (!panel.isOpen) toggle(); if (who) load(who); } } };
 });
 
   /* ================================================================ BOOT

@@ -8,17 +8,17 @@ module.exports = { tests: [
     });
     for (const m of ['render', 'ui', 'input', 'level', 'camera', 'tune']) t.ok(r.mods[m] === true, m + ' is on');
     t.ok(r.title === 'Greybox 2', 'title from the game file: ' + r.title);
-    t.ok(r.things === 7, 'game file things: ' + r.things);
+    t.ok(r.things === 14, 'game file things: ' + r.things);
     t.ok(r.pools === 1 && r.movers === 1, 'a pool and a mover: ' + r.pools + ', ' + r.movers);
-    t.ok(r.solids >= 4 + 5 + 5 + 1, 'walls, pieces, pool rims and the mover are solid: ' + r.solids);
+    t.ok(r.solids >= 4 + 8 + 5 + 1, 'walls, pieces, pool rims and the mover are solid: ' + r.solids);
     const f0 = r.frame; await t.step(1);
     t.ok(await t.ev(() => greybox.gb.time.frame) - f0 === 60, 'one second is 60 frames');
   } },
   { name: 'moving platform goes up and comes back down', run: async (t) => {
     const y = () => t.ev(() => greybox.gb.level.MOVERS[0].solid.y0);
     t.near(await y(), 0, 0.01, 'starts at the bottom');
-    await t.step(7); t.near(await y(), 8, 0.05, 'at the top after half its 14 s period');
-    await t.step(7); t.near(await y(), 0, 0.05, 'back down after a whole period');
+    await t.step(5); t.near(await y(), 5, 0.05, 'at the top after half its 10 s period');
+    await t.step(5); t.near(await y(), 0, 0.05, 'back down after a whole period');
   } },
   { name: 'game file round trip: export, change, reload as data', run: async (t) => {
     const r = await t.ev(() => {
@@ -29,12 +29,12 @@ module.exports = { tests: [
       const out = k.exportGame();
       return { n: out.things.length, last: out.things[out.things.length - 1], cam: out.settings.camera, fmt: out.format, file: k.gameFile().slice(0, 23) };
     });
-    t.ok(r.n === 8, 'the placed block is recorded, the code one is not: ' + r.n);
+    t.ok(r.n === 15, 'the placed block is recorded, the code one is not: ' + r.n);
     t.ok(r.last.type === 'box' && r.last.at[0] === 10, 'recorded as data: ' + JSON.stringify(r.last));
     t.ok(r.cam && r.cam.dist === 6, 'changed settings are saved: ' + JSON.stringify(r.cam));
     t.ok(r.fmt === 1 && r.file === 'window.GREYBOX_GAME = {', 'format and file: ' + r.fmt + ' ' + r.file);
     const removed = await t.ev(() => { const k = greybox.kit, g = greybox.gb.game; const s = g.things[g.things.length - 1]; const n = greybox.gb.level.solids.length; k.unplace(s); return [g.things.length, n - greybox.gb.level.solids.length]; });
-    t.ok(removed[0] === 7 && removed[1] === 1, 'unplace takes it out of the world and the file: ' + removed);
+    t.ok(removed[0] === 14 && removed[1] === 1, 'unplace takes it out of the world and the file: ' + removed);
   } },
   { name: 'an old greybox config upgrades to a game file', run: async (t) => {
     const g = await t.ev(() => greybox.upgrade({ title: 'Old', modules: { city: false }, hero: { body: 'man' }, items: { start: ['bat'] } }));
@@ -65,5 +65,14 @@ module.exports = { tests: [
   { name: 'tune sheet lists every module setting', run: async (t) => {
     const r = await t.ev(() => { document.getElementById('bTune').click(); const s = document.getElementById('tuneSheet'); return { open: !s.hidden, n: s.querySelectorAll('input[type=range]').length }; });
     t.ok(r.open && r.n >= 6, 'tune open with sliders: ' + JSON.stringify(r));
+  } }
+,
+  { name: 'a new game from new_game.py boots with its own game file and code', game: true, run: async (t) => {
+    await t.step(1);
+    const r = await t.ev(() => ({ title: document.title, things: greybox.gb.game.things.length, toast: document.getElementById('toast').textContent,
+      poles: greybox.gb.motion.POLES.length, bars: greybox.gb.motion.BARS.length, zips: greybox.gb.motion.ZIPS.length }));
+    t.ok(r.title === 'Testgame', 'title from the name: ' + r.title);
+    t.ok(r.things === 14 && r.poles === 1 && r.bars === 1 && r.zips === 1, 'the template playground: ' + JSON.stringify(r));
+    t.ok(/Welcome/.test(r.toast), 'its game.js ran: ' + r.toast);
   } }
 ] };

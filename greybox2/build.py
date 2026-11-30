@@ -47,12 +47,38 @@ RESERVED = {'config', 'game', 'on', 'off', 'emit', 'phase', 'thing', 'things', '
 
 
 def strip(code):
-    """Code without comments and strings, for the name check."""
-    code = re.sub(r'/\*[\s\S]*?\*/', ' ', code)
-    code = re.sub(r'//[^\n]*', ' ', code)
-    code = re.sub(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", "''", code)
-    code = re.sub(r'((?:^|[(,=:\[!&|?{};])\s*|\breturn\s+)/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+/[gimsuy]*', r'\1 0 ', code, flags=re.M)
-    return code
+    """Code without comments, strings and regex literals (each string becomes '' and each regex 0), for the name
+    checks. Scans left to right as JavaScript does, so a quote inside a regex or a slash inside a string is read right."""
+    out, i, n = [], 0, len(code)
+    prev = ''   # the last significant character, to tell a regex from a division
+    while i < n:
+        ch = code[i]
+        if code.startswith('//', i):
+            j = code.find('\n', i); i = n if j < 0 else j; continue
+        if code.startswith('/*', i):
+            j = code.find('*/', i + 2); i = n if j < 0 else j + 2; out.append(' '); continue
+        if ch in '\'"`':
+            j = i + 1
+            while j < n and code[j] != ch:
+                if code[j] == '\\': j += 1
+                elif ch != '`' and code[j] == '\n': break
+                j += 1
+            out.append("''"); i = j + 1; prev = "'"; continue
+        if ch == '/' and (prev == '' or prev in '(,=:[!&|?{};+-*%<>~^' or re.search(r'\b(?:return|typeof|case|in|of)\s*$', ''.join(out[-12:]))):
+            j, cls = i + 1, False
+            while j < n and code[j] != '\n':
+                if code[j] == '\\': j += 2; continue
+                if code[j] == '[': cls = True
+                elif code[j] == ']': cls = False
+                elif code[j] == '/' and not cls: break
+                j += 1
+            j += 1
+            while j < n and code[j].isalpha(): j += 1
+            out.append(' 0 '); i = j; prev = '0'; continue
+        out.append(ch)
+        if not ch.isspace(): prev = ch
+        i += 1
+    return ''.join(out)
 
 
 def decl_names(code):

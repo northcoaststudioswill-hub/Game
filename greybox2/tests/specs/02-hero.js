@@ -67,7 +67,7 @@ module.exports = { tests: [
   { name: 'a second character moves on its own brain', run: async (t) => {
     await t.ev(() => {
       const k = greybox.kit;
-      window.__bob = k.makeCharacter({ name: 'bob', body: 'man', at: [5, 0, 5], brain: (c) => { const I = c.intent; I.world = true; I.wx = 1; I.wz = 0; } });
+      window.__bob = k.makeCharacter({ name: 'bob', body: 'man', at: [5, 0, -2], brain: (c) => { const I = c.intent; I.world = true; I.wx = 1; I.wz = 0; } });
     });
     await t.step(1);
     const r = await t.ev(() => ({ x: __bob.state.pos.x, n: greybox.kit.characters().length, h: __bob.spec.body.height, hx: greybox.kit.player.pos.x }));

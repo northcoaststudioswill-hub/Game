@@ -3,9 +3,24 @@
 A skeleton-first 3D game engine, built fresh to [ARCHITECTURE.md](ARCHITECTURE.md), carrying everything from greybox
 v22 across ([PORTING.md](PORTING.md) tracks it). Greybox v22 stays in `../greybox/` and works as before.
 
-**Status: the hero moves.** The engine boots from its game file, and the hero runs, sprints, jumps, climbs, vaults,
-hangs, wall-runs, swims, rolls, kicks, emotes, staggers and goes limp, all ported from v22, as a character any
-number of bodies can share. The kits and content packs are being ported next (PORTING.md). Open `index.html` from disk.
+**Status: movement and characters.** The hero runs, sprints, jumps, climbs, vaults, hangs, wall-runs, swims,
+rolls, kicks, emotes, staggers and goes limp, and uses ziplines, poles, bars, ladders and trampolines, all ported from
+v22, as a character type any number of bodies share. The character builder shapes the hero and a cast of designs and
+saves them in the game file. The other kits and content packs are still to port (PORTING.md). Open `index.html`
+from disk.
+
+## Start a new game on it
+
+`python3 new_game.py my-game` makes `../games/my-game/` with its own copy of the engine, a game file with a small
+playground (every movement block) and an empty `game.js`. `--from path/to/game.greybox.js` starts it from another
+game's file instead (its hero, cast and level). Shape the characters in the builder (B), press Game file, and paste
+the file into the new game's `game.greybox.js`.
+
+## Characters
+
+- `kit.makeCharacter({ body, colors, at, brain })`: any body type, the hero's full movement and animation.
+- The game file's `cast` holds designs; `{ "type": "character", "design": "guard", "at": [x, y, z], "brain": "patrol", "route": [[x, z], ...] }` places one.
+- Brains: idle, wander, patrol, follow, or a game's own: `kit.brain('guard', (opts) => (c, dt) => { ... })`.
 
 ## How it is put together
 

@@ -42,7 +42,7 @@ anything that still points at code that is not there yet.
 | 33-two-player.js | 109 | kits/players (up to 4, each a character) | to do |
 | 33-items.js | 961 | kits/items | to do |
 | 33-interiors.js | 259 | kits/interiors | to do |
-| 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines) | to do |
+| 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines, trampolines, all placeable from the game file); its triggers, buildings, cars and walkers go with their kits | blocks done |
 | 33-level-kit.js | 198 | kits/levelkit (doors, keys, switches, lifts, breakables, boats) | to do |
 | 33-save-missions.js | 237 | kits/save + kits/missions | to do |
 | 28-goals.js | 143 | kits/goals | to do |
@@ -56,5 +56,13 @@ anything that still points at code that is not there yet.
 | 16-mount.js | 488 | content/mount (the ocelot) | to do |
 | 17-dog.js | 464 | content/dog | to do |
 | 19-creatures.js | 520 | content/creatures | to do |
-| tests (95) | | tests/specs, rewritten against the new kit as each part lands | 15 so far, + build checks |
-| new_game.py, import_game.js, templates | | the same tools, writing game files | to do |
+| tests (95) | | tests/specs, rewritten against the new kit as each part lands; v22's parkour, climbing and swimming tests run unchanged | 33 so far, + build checks |
+| new_game.py, import_game.js, templates | | the same tools, writing game files | new_game.py and the template done (`--from` starts from another game's file); import_game.js to do |
+
+## New in greybox 2 (not in v22)
+
+- **The character builder** (Character button, or B): shape the hero or a cast design live (body preset, height,
+  build, shoulders, hips, head, arms, spine, posture, joints, colours, how it moves) and save it into the game file.
+- **The cast**: character designs in the game file, placed as things with a brain (idle, wander, patrol, follow, or
+  your own with kit.brain).
+- **Any number of characters** with the hero's full movement and animation, each with its own body.

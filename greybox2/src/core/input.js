@@ -198,10 +198,10 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
     hintsDirty = true;
     gb.emit('device', d);
   }
-  const keyName = (c) => c.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('ControlLeft', 'Ctrl').replace(/^Arrow/, '');
+  const keyName = (c) => c.replace(/^Key|^Digit/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^Arrow/, '');
   // How to do an action on a device, e.g. 'Space', 'A', 'Hold LB', 'JUMP'; '' if it has no binding there.
   function bindingFor(a, dev) {
-    if (dev === 'kbm') return a.keys.length ? a.keys.slice(0, 2).map(keyName).join(' / ') : '';
+    if (dev === 'kbm') return a.keys.length ? [...new Set(a.keys.map(keyName))].slice(0, 2).join(' / ') : '';
     if (dev === 'pad') return a.padHold !== null ? 'Hold ' + padNames[a.padHold] : a.pad !== null ? padNames[a.pad] : '';
     if (dev === 'touch') return a.touch ? a.touch.label : '';
     return '';

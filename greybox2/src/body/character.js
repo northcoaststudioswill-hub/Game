@@ -21,12 +21,24 @@ GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
     const c = Object.assign(parts, {
       id: ++ids, name: opts.name || 'character ' + ids, spec, K: spec.K, W: spec.W, scale: spec.scale,
       brain: opts.brain || null, intent: blankIntent(), k: { legs: 0, tail: 0, wings: 0, grip: 0 }, stride: 1, flags: {},
-      weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {}
+      weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {},
+      bodyCfg: Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {})
     });
     ALL.push(c);
     gb.emit('character', c, opts);   // body modules give it a state, an animation ...
     if (c.state && opts.at) { c.state.pos.set(opts.at[0], opts.at[1] || 0, opts.at[2]); c.state.visY = c.state.pos.y; }
     if (c.state && opts.yaw !== undefined) c.state.yaw = opts.yaw;
+    return c;
+  }
+  // A new body for a character (the character builder): same place, same state, a fresh skeleton.
+  function rebuild(c, bodyCfg, colors) {
+    const cfg = Object.assign({}, bodyCfg && typeof bodyCfg === 'object' ? bodyCfg : { body: bodyCfg }, colors ? { colors } : {});
+    const spec = gb.rig.humanoid(cfg);
+    const parts = gb.rig.build(spec, colors || cfg.colors);
+    parts.rig.position.copy(c.rig.position); parts.rig.rotation.copy(c.rig.rotation); parts.rig.visible = c.rig.visible;
+    gb.render.dispose(c.rig);
+    Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W, bodyCfg: cfg });
+    gb.emit('rebuild', c);
     return c;
   }
   function remove(c) {
@@ -82,6 +94,6 @@ GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
       b.label.el.style.transform += ' translate(-50%,-100%)';
     }
   });
-  return { ALL, make, remove, playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
+  return { ALL, make, rebuild, remove, playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
     kit: { characters: () => ALL.slice(), makeCharacter: (opts) => make(opts) } };
 });

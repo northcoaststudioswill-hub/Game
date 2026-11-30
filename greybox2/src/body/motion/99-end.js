@@ -7,6 +7,8 @@
     c.moves = opts && opts.moves !== undefined ? opts.moves : true;   // false: someone else moves it (posed only)
     as(c, () => spawn());
   });
+  gb.on('rebuild', (c) => { c.rd = newRagdoll(c.spec); c.anim.pelvisH = 1.005; });   // a new body: its own bones to flop
+  gb.on('characterGone', (c) => { if (c.rd) c.rd.on = false; });
   gb.phase('move', (dt) => {
     for (const c of gb.character.ALL) if (!c.off && c.moves && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
   });
