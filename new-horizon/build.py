@@ -15,10 +15,15 @@ people = (ROOT / 'src' / 'people.js').read_text()
 def b64(name):
     return base64.b64encode((ROOT / 'src' / 'assets' / name).read_bytes()).decode()
 
+# realistic characters (Rocketbox, MIT): data/avatars/<id>.json, converted by tests/avatar-convert
+import json
+_avs = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / 'data' / 'avatars').glob('*.json'))} if (ROOT / 'data' / 'avatars').exists() else {}
+AVATARS = ('\n<script>window.NH_AVATARS = ' + json.dumps(_avs, separators=(',', ':')) + ';</script>') if _avs else ''
+
 for src in sorted((ROOT / 'src').glob('*.src.html')):
     html = src.read_text()
     html = html.replace('<!--ROSTER-->', '<script>\n' + roster + '\n</script>')
-    html = html.replace('<!--PEOPLE-->', '<script>\n' + (ROOT / 'src' / 'greybox-moves.js').read_text() + '\n' + (ROOT / 'src' / 'rig.js').read_text() + '\n' + (ROOT / 'src' / 'post.js').read_text() + '\n</script>\n<script>\n' + people + '\n' + (ROOT / 'src' / 'anim.js').read_text() + '\n</script>')
+    html = html.replace('<!--PEOPLE-->', '<script>\n' + (ROOT / 'src' / 'greybox-moves.js').read_text() + '\n' + (ROOT / 'src' / 'rig.js').read_text() + '\n' + (ROOT / 'src' / 'post.js').read_text() + '\n</script>\n<script>\n' + people + '\n' + (ROOT / 'src' / 'anim.js').read_text() + '\n' + (ROOT / 'src' / 'avatar.js').read_text() + '\n</script>' + AVATARS)
     html = html.replace('HERO_B64', b64('hero.jpg'))
     html = re.sub(r'TH_([a-z]+)', lambda m: b64('thumb-%s.jpg' % m.group(1)), html)
     out = ROOT / src.name.replace('.src.html', '.html')

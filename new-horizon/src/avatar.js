@@ -1,0 +1,151 @@
+/*
+  NH_AVATAR: realistic skinned characters (Microsoft Rocketbox, MIT licence) driven by the game's own joint rig.
+  The procedural figure from people.js stays in the scene as an invisible driver: every gameplay system (walking,
+  Greybox moves, ragdolls, climbing, set pieces) keeps posing it exactly as before. Each frame, just before the
+  avatar's matrices update, every mapped avatar bone takes its driver joint's rotation relative to the rest pose.
+  The face runs on the model's own blend shapes (blinks, brows, eyes, jaw, smile/frown, speech shapes).
+
+  Data: window.NH_AVATARS[id] = { meta, data, morphs, tex } written by the converter (tests/avatar-convert).
+*/
+(function (root) {
+  var T = root.THREE;
+  function dec(b64, Type) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Type(u.buffer); }
+  var TEXC = {};
+  function tex(url, srgb) { if (!url) return null; if (TEXC[url]) return TEXC[url]; var img = new Image(), t = new T.Texture(img); img.onload = function () { t.needsUpdate = true; }; img.src = url; if (srgb && T.sRGBEncoding) t.encoding = T.sRGBEncoding; t.flipY = true; return TEXC[url] = t; }
+
+  // driver joint (rig.js names) for each avatar bone, and the child each one points at (for the rest-pose match)
+  // side 'A'/'B' are resolved to L/R by which side of the body each lands on
+  var MAP = [
+    ['Pelvis', 'pelvis', 'Spine', 'spine2'], ['Spine', 'spine1', 'Spine1', 'spine3'], ['Spine1', 'spine3', 'Spine2', 'spine4'], ['Spine2', 'spine4', 'Neck', 'neck'],
+    ['Neck', 'neck', 'Head', 'head'], ['Head', 'head', null, 'headTop']
+  ];
+  var LIMBS = [
+    ['Clavicle', 'clavicle', 'UpperArm', 'shoulder'], ['UpperArm', 'shoulder', 'Forearm', 'elbow'], ['Forearm', 'elbow', 'Hand', 'wrist'], ['Hand', 'wrist', 'Finger2', 'middle1'],
+    ['Finger0', 'thumb1', 'Finger01', 'thumb2'], ['Finger01', 'thumb2', 'Finger02', 'thumb3'], ['Finger02', 'thumb3', null, 'thumbTip'],
+    ['Finger1', 'index1', 'Finger11', 'index2'], ['Finger11', 'index2', 'Finger12', 'index3'],
+    ['Finger2', 'middle1', 'Finger21', 'middle2'], ['Finger21', 'middle2', 'Finger22', 'middle3'],
+    ['Finger3', 'ring1', 'Finger31', 'ring2'], ['Finger31', 'ring2', 'Finger32', 'ring3'],
+    ['Finger4', 'pinky1', 'Finger41', 'pinky2'], ['Finger41', 'pinky2', 'Finger42', 'pinky3'],
+    ['Thigh', 'hip', 'Calf', 'knee'], ['Calf', 'knee', 'Foot', 'ankle'], ['Foot', 'ankle', 'Toe0', 'foot']
+  ];
+  // face: expression -> blend shape weights
+  var FACE = {
+    calm: {}, worried: { BrowInnerUp: 0.5, MouthFrownL: 0.25, MouthFrownR: 0.25 },
+    fear: { BrowInnerUp: 0.9, BrowOuterUpL: 0.5, BrowOuterUpR: 0.5, EyeWideL: 0.7, EyeWideR: 0.7, JawOpen: 0.22, MouthStretchL: 0.45, MouthStretchR: 0.45 },
+    relief: { BrowInnerUp: 0.25, MouthSmileL: 0.4, MouthSmileR: 0.4 }, smile: { MouthSmileL: 0.75, MouthSmileR: 0.75, CheekSquintL: 0.35, CheekSquintR: 0.35 },
+    laugh: { MouthSmileL: 1, MouthSmileR: 1, CheekSquintL: 0.6, CheekSquintR: 0.6, JawOpen: 0.45, EyeSquintL: 0.4, EyeSquintR: 0.4 },
+    grief: { BrowInnerUp: 1, MouthFrownL: 0.75, MouthFrownR: 0.75, EyeSquintL: 0.35, EyeSquintR: 0.35, MouthStretchL: 0.2, MouthStretchR: 0.2 },
+    anger: { BrowDownL: 0.85, BrowDownR: 0.85, EyeSquintL: 0.45, EyeSquintR: 0.45, MouthStretchL: 0.25, MouthStretchR: 0.25 },
+    love: { MouthSmileL: 0.45, MouthSmileR: 0.45, BrowInnerUp: 0.15, EyeSquintL: 0.15, EyeSquintR: 0.15 }
+  };
+  var ALIAS = { AK_09_EyeBlinkLeft: 'BlinkL', AK_10_EyeBlinkRight: 'BlinkR', AK_03_BrowInnerUp: 'BrowInnerUp', AK_01_BrowDownLeft: 'BrowDownL', AK_02_BrowDownRight: 'BrowDownR', AK_04_BrowOuterUpLeft: 'BrowOuterUpL', AK_05_BrowOuterUpRight: 'BrowOuterUpR', AK_21_EyeWideLeft: 'EyeWideL', AK_22_EyeWideRight: 'EyeWideR', AK_19_EyeSquintLeft: 'EyeSquintL', AK_20_EyeSquintRight: 'EyeSquintR', AK_25_JawOpen: 'JawOpen', AK_44_MouthSmileLeft: 'MouthSmileL', AK_45_MouthSmileRight: 'MouthSmileR', AK_30_MouthFrownLeft: 'MouthFrownL', AK_31_MouthFrownRight: 'MouthFrownR', AK_46_MouthStretchLeft: 'MouthStretchL', AK_47_MouthStretchRight: 'MouthStretchR', AK_07_CheekSquintLeft: 'CheekSquintL', AK_08_CheekSquintRight: 'CheekSquintR', AA_VI_10_aa: 'VisAA', AA_VI_13_O: 'VisO', AA_VI_01_PP: 'VisPP' };
+
+  function build(A) {
+    var M = A.meta, D = A.data, nv = M.nv;
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(dec(D.pos, Float32Array), 3));
+    var n8 = dec(D.n8, Int8Array), nf = new Float32Array(n8.length); for (var i = 0; i < n8.length; i++) nf[i] = n8[i] / 127; g.setAttribute('normal', new T.BufferAttribute(nf, 3));
+    g.setAttribute('uv', new T.BufferAttribute(dec(D.uv, Float32Array), 2));
+    var si = dec(D.si, Uint8Array), sw = dec(D.sw, Uint8Array), swf = new Float32Array(sw.length); for (i = 0; i < sw.length; i++) swf[i] = sw[i] / 255;
+    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(swf, 4));
+    g.setIndex(new T.BufferAttribute(D.ix32 ? dec(D.ix, Uint32Array) : dec(D.ix, Uint16Array), 1));
+    M.groups.forEach(function (gr) { g.addGroup(gr[0], gr[1], gr[2]); });
+    var dict = {}; g.morphAttributes.position = A.morphs.map(function (mo, k) { var arr = new Float32Array(nv * 3), ids = dec(mo.ids, Uint32Array), d = dec(mo.d, Float32Array); for (var j = 0; j < ids.length; j++) { arr[ids[j] * 3] = d[j * 3]; arr[ids[j] * 3 + 1] = d[j * 3 + 1]; arr[ids[j] * 3 + 2] = d[j * 3 + 2]; } dict[ALIAS[mo.name] || mo.name] = k; return new T.BufferAttribute(arr, 3); });
+    g.morphTargetsRelative = true;
+    g.computeBoundingSphere(); g.boundingSphere.radius *= 2;
+    // skeleton: the FBX's Bip01 frame, then the bones in their bind pose
+    var holder = new T.Group(), bip = new T.Object3D(); bip.matrixAutoUpdate = true;
+    if (M.rootParentWorld) new T.Matrix4().fromArray(M.rootParentWorld).decompose(bip.position, bip.quaternion, bip.scale);
+    holder.add(bip);
+    var bones = M.bones.map(function (b) { var o = new T.Bone(); o.name = b.name; o.position.fromArray(b.p); o.quaternion.fromArray(b.q); o.scale.fromArray(b.s); return o; });
+    M.bones.forEach(function (b, k) { (b.parent >= 0 ? bones[b.parent] : bip).add(bones[k]); });
+    var inv = M.inv.map(function (a) { return new T.Matrix4().fromArray(a); });
+    var mats = M.mats.map(function (nm) {
+      if (/opacity/.test(nm)) return new T.MeshStandardMaterial({ map: tex(A.tex.opacity, true), transparent: true, alphaTest: 0.35, side: T.DoubleSide, roughness: 0.8, depthWrite: true });
+      var head = /head/.test(nm);
+      return new T.MeshStandardMaterial({ map: tex(head ? A.tex.head_color : A.tex.body_color, true), normalMap: tex(head ? A.tex.head_normal : A.tex.body_normal, false), roughness: head ? 0.62 : 0.82, metalness: 0 });
+    });
+    var mesh = new T.SkinnedMesh(g, mats); mesh.morphTargetDictionary = dict; mesh.morphTargetInfluences = new Array(g.morphAttributes.position.length).fill(0);
+    new T.Matrix4().fromArray(M.meshWorld).decompose(mesh.position, mesh.quaternion, mesh.scale);
+    holder.add(mesh); holder.updateMatrixWorld(true);
+    var skel = new T.Skeleton(bones, inv); mesh.bind(skel, mesh.matrixWorld.clone());
+    mesh.frustumCulled = false; mesh.castShadow = true;
+    var byName = {}; bones.forEach(function (b) { byName[b.name] = b; });
+    return { holder: holder, mesh: mesh, bones: byName, list: bones };
+  }
+
+  var q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
+  function wq(o, out) { o.updateWorldMatrix(true, false); return o.getWorldQuaternion(out); }
+  function wp(o, out) { o.updateWorldMatrix(true, false); return o.getWorldPosition(out); }
+
+  // put an avatar on a people.js figure: m from NH_PEOPLE.make, A the avatar data
+  function attach(m, A) {
+    var av = build(A), N = m.N; if (!N) return null;
+    var fig = m.fig; fig.updateMatrixWorld(true);
+    var cont = av.holder; fig.add(cont);
+    // stand the avatar on the driver: scale by leg length, face +Z like the rig, pelvis on pelvis
+    cont.updateMatrixWorld(true);
+    var B = av.bones, legT = wp(B.L_Thigh, v1).distanceTo(wp(B.L_Foot, v2)), legD = wp(N.hipL, v1).distanceTo(wp(N.ankleL, v2));
+    var s = legD / Math.max(1e-6, legT); cont.scale.setScalar(s); cont.updateMatrixWorld(true);
+    var nose = B.MNose || B.Head, fwd = wp(nose, v1).sub(wp(B.Head, v2)); if (fwd.z < 0) { cont.rotation.y = Math.PI; cont.updateMatrixWorld(true); }
+    // which avatar side is the rig's -x (L) side?
+    var aSideL = wp(B.L_Thigh, v1).applyMatrix4(new T.Matrix4().copy(fig.matrixWorld).invert()).x < 0 ? 'L' : 'R';
+    var pairs = [];
+    MAP.forEach(function (r) { pairs.push({ b: B[r[0]], d: N[r[1]], bc: r[2] ? B[r[2]] : null, dc: N[r[3]] }); });
+    ['L', 'R'].forEach(function (rigSide) {
+      var av2 = rigSide === 'L' ? aSideL : (aSideL === 'L' ? 'R' : 'L');
+      LIMBS.forEach(function (r) { pairs.push({ b: B[av2 + '_' + r[0]], d: N[r[1] + rigSide], bc: r[2] ? B[av2 + '_' + r[2]] : null, dc: N[r[3] + rigSide] }); });
+    });
+    pairs = pairs.filter(function (p) { return p.b && p.d; });
+    // the face is level in the model's bind pose: remember where the eyes sit relative to the head, so the head can be
+    // put back level after the neck is bent to match the rig
+    var eyeMid = function () { return wp(B.LEye || B.Head, new T.Vector3()).add(wp(B.REye || B.Head, new T.Vector3())).multiplyScalar(0.5); };
+    var face0 = eyeMid().sub(wp(B.Head, new T.Vector3())).normalize();
+    // rest-pose match: rotate each avatar bone so it points the way its driver joint points (parent first)
+    pairs.forEach(function (p) {
+      if (!p.bc || !p.dc) return;
+      var dt = wp(p.dc, v1).sub(wp(p.d, v2)).normalize(), at = wp(p.bc, v3).sub(wp(p.b, v2)).normalize();
+      if (dt.lengthSq() < 1e-8 || at.lengthSq() < 1e-8) return;
+      q1.setFromUnitVectors(at, dt); var bw = wq(p.b, q2), want = q1.multiply(bw), pw = wq(p.b.parent, q3).invert();
+      p.b.quaternion.copy(pw.multiply(want)); p.b.updateWorldMatrix(false, true);
+    });
+    var face1 = eyeMid().sub(wp(B.Head, new T.Vector3())).normalize();
+    q1.setFromUnitVectors(face1, face0); var hw = wq(B.Head, q2), hwant = q1.multiply(hw), hpw = wq(B.Head.parent, q3).invert(); B.Head.quaternion.copy(hpw.multiply(hwant)); B.Head.updateWorldMatrix(false, true);
+    pairs.forEach(function (p) { p.restD = wq(p.d, new T.Quaternion()).invert(); p.restB = wq(p.b, new T.Quaternion()); });
+    var pelvisOff = wp(B.Pelvis, new T.Vector3()).sub(wp(N.pelvis, new T.Vector3())); var pelvisLocal = new T.Vector3();
+    // hide the procedural body (it keeps driving), keep its ring
+    fig.traverse(function (o) { if (o.isMesh && o !== av.mesh && !isIn(o, cont)) { o.visible = false; o.userData.nhHidden = true; } });
+    var st = { pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, face: { cur: {} }, m: m };
+    var base = T.Object3D.prototype.updateMatrixWorld;
+    cont.updateMatrixWorld = function (force) { drive(st); return base.call(this, force); };
+    m.avatar = st;
+    return st;
+  }
+  function isIn(o, p) { for (var x = o; x; x = x.parent) if (x === p) return true; return false; }
+  var wpPel = new T.Vector3(), wpPel2 = new T.Vector3(), invM = new T.Matrix4();
+  function drive(st) {
+    var m = st.m, N = m.N;
+    // pelvis follows the driver pelvis
+    var B = st.av.bones;
+    wp(N.pelvis, wpPel).add(st.pelvisOff);
+    var par = B.Pelvis.parent; par.updateWorldMatrix(true, false); invM.copy(par.matrixWorld).invert(); B.Pelvis.position.copy(wpPel.applyMatrix4(invM));
+    for (var i = 0; i < st.pairs.length; i++) {
+      var p = st.pairs[i];
+      var dq = wq(p.d, q1).multiply(p.restD).multiply(p.restB); // desired world rotation
+      var pq = wq(p.b.parent, q2).invert(); p.b.quaternion.copy(pq.multiply(dq)); p.b.updateWorldMatrix(false, false);
+    }
+    face(st);
+  }
+  // the face: expression from people.js (m.exKind / last express kind), blinks, eyes and the mouth while talking
+  function face(st) {
+    var m = st.m, mesh = st.av.mesh, dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences, f = m.face || {};
+    var want = FACE[m._exKind] || FACE.calm, cur = st.face.cur, k;
+    for (k in dict) { var w = want[k] || 0; cur[k] = (cur[k] || 0) + (w - (cur[k] || 0)) * 0.15; inf[dict[k]] = cur[k]; }
+    var shut = m.blink != null && m.blink < 0.13; if (dict.BlinkL != null) { inf[dict.BlinkL] = shut ? 1 : Math.max(inf[dict.BlinkL], m.tiredK ? m.tiredK * 0.35 : 0); inf[dict.BlinkR] = inf[dict.BlinkL]; }
+    var talk = f.m ? Math.max(0, Math.min(1, (f.m.scale.y - 0.12) / 0.7)) : 0; if (dict.VisAA != null) { inf[dict.VisAA] = Math.max(inf[dict.VisAA], talk * 0.7); inf[dict.JawOpen] = Math.max(inf[dict.JawOpen], talk * 0.25); }
+    // eyes follow the rig's eye direction
+    var B = st.av.bones, ey = (m._eyeY || 0) + (m._sac ? m._sac.x : 0), ex = m._sac ? m._sac.y : 0;
+    [B.LEye, B.REye].forEach(function (e) { if (!e) return; if (!e.userData.q0) e.userData.q0 = e.quaternion.clone(); e.quaternion.copy(e.userData.q0); e.rotateY(ey * 0.8); e.rotateX(ex * 0.6); });
+  }
+  root.NH_AVATAR = { attach: attach, build: build };
+})(typeof window !== 'undefined' ? window : this);

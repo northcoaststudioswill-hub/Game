@@ -1,0 +1,14 @@
+<!doctype html><html><body><script type="importmap">{"imports":{"three":"/threepkg/package/build/three.module.js","three/addons/":"/threepkg/package/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+window.THREE = THREE;
+const f = new URLSearchParams(location.search).get('f') || 'Business_Male_01_facial.fbx';
+new FBXLoader().load('/conv/' + f, (obj) => {
+  const out = { meshes: [], bones: [], box: null };
+  obj.traverse(o => {
+    if (o.isSkinnedMesh || o.isMesh) out.meshes.push({ name: o.name, skinned: !!o.isSkinnedMesh, verts: o.geometry.attributes.position.count, tris: o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3, groups: o.geometry.groups.length, mats: [].concat(o.material).map(m => m.name + (m.map ? '[map]' : '') + (m.transparent ? '[t]' : '')), morphs: o.morphTargetDictionary ? Object.keys(o.morphTargetDictionary) : [], bones: o.skeleton ? o.skeleton.bones.length : 0 });
+    if (o.isBone) out.bones.push(o.name + '<' + (o.parent && o.parent.isBone ? o.parent.name : '-'));
+  });
+  out.box = new THREE.Box3().setFromObject(obj); window.__out = out; window.__obj = obj;
+}, undefined, e => { window.__out = { err: String(e) }; });
+</script></body></html>

@@ -431,10 +431,14 @@
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { fringe: fringe, grime0: o.grime0 || 0, cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6, build: bn, stoop: B.stoop };
+    var res = { fringe: fringe, grime0: o.grime0 || 0, cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6, build: bn, stoop: B.stoop };
+    // a realistic body over the rig, where one exists for this character (NH_AVATAR, Rocketbox)
+    var AVS = root.NH_AVATARS, avId = o.avatar || o.id; if (AVS && root.NH_AVATAR && AVS[avId] && o.avatar !== false && !o.child) { try { root.NH_AVATAR.attach(res, AVS[avId]); } catch (e) { if (root.console) console.warn('avatar', e); } }
+    return res;
   }
 
   function express(m, kind, dt) {
+    m._exKind = kind;
     var f = m.face, brow = 0, browY = 0.044, open = 0.12, curve = -0.2, lidOpen = -1.0, wide = 1, AMP = 1.35;
     if (kind === 'fear') { brow = 0.45; browY = 0.052; open = 0.85; curve = -0.6; lidOpen = -1.4; wide = 1.12; }
     else if (kind === 'worried') { brow = 0.3; open = 0.2; curve = -0.45; lidOpen = -1.05; }
@@ -671,7 +675,7 @@
   function tint(m) {
     var wk = m.wetK || 0, g = Math.min(0.7, 0.45 * (m.soot || 0) + 0.35 * (m.oil || 0));
     if (wk < 0.02 && g < 0.02 && !m._wetMats) return;
-    if (!m._wetMats) { m._wetMats = []; m.root.traverse(function (o) { if (!o.isMesh || !o.material || o === m.ring || o.material.transparent && o.material.opacity < 0.5) return; if (o.material.isMeshBasicMaterial) return; o.material = o.material.clone(); m._wetMats.push({ mt: o.material, c: o.material.color.clone(), r: o.material.roughness }); }); }
+    if (!m._wetMats) { m._wetMats = []; m.root.traverse(function (o) { if (!o.isMesh || !o.material || o === m.ring || o.material.transparent && o.material.opacity < 0.5) return; if (o.material.isMeshBasicMaterial) return; if (!o.visible && o.userData.nhHidden) return; if (Array.isArray(o.material)) { o.material = o.material.map(function (mt) { var c2 = mt.clone(); if (!c2.transparent) m._wetMats.push({ mt: c2, c: c2.color.clone(), r: c2.roughness }); return c2; }); return; } o.material = o.material.clone(); m._wetMats.push({ mt: o.material, c: o.material.color.clone(), r: o.material.roughness }); }); }
     m._wetMats.forEach(function (w) { w.mt.color.copy(w.c).multiplyScalar(1 - 0.38 * wk).lerp(SOOT, g); if (w.r != null) w.mt.roughness = w.r - (w.r - 0.3) * wk; });
   }
   // ---- the night on their bodies: soot and oil smudges, cuts and blood that stay, and exhaustion
