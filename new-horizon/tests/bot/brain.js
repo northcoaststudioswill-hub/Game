@@ -65,7 +65,11 @@
     steer(dx2, dz2, api.CAM.yaw, 1); if ((G.crushK || 1) < 0.9 || M.stuckT > 1) set(B.RT, true);
     // stuck: vault, then ban the stair and try another
     var pos = [E.x, E.z]; if (M.lastPos && Math.hypot(pos[0] - M.lastPos[0], pos[1] - M.lastPos[1]) < 0.05 && !E.m.rd && !E.gettingUp) M.stuckT += 0.12; else M.stuckT = Math.max(0, M.stuckT - 0.06); M.lastPos = pos;
+    // read the on-screen prompt like a player would: hold A to force a door or lift a beam
+    var kt = (document.getElementById('keys') || {}).textContent || ''; if (/force|lift/i.test(kt) && (M.stuckT > 0.5 || M.forcing)) { if (!M.forcing) log('holding A: ' + kt.replace(/\s+/g, ' ').slice(0, 60)); M.forcing = true; set(B.A, true); pad.axes[0] = pad.axes[1] = 0; return; } else M.forcing = false;
+    if (M.detourT > 0) { M.detourT -= 0.12; pad.axes[0] = M.detour[0]; pad.axes[1] = M.detour[1]; return; }
     if (M.stuckT > 2) pulse(B.RB, 900);
+    if (M.stuckT > 3.5) { M.detourT = 1.4; var an = Math.random() * 6.28; M.detour = [Math.sin(an), Math.cos(an)]; }
     if (M.stuckT > 6) { log('STUCK 6s on ' + E.deck + ' at ' + E.x.toFixed(1) + ',' + E.z.toFixed(1) + ' going for ' + sub.name); if (sub.stair) M.stairBan[sub.stair.id + E.deck] = 1; M.stuckT = 0; pad.axes[0] = Math.random() * 2 - 1; }
   }
   setInterval(tick, 120);
