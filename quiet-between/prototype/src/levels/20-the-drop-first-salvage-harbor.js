@@ -22,6 +22,7 @@ function item(id, name, hours, x, z, kind) {
     if (kind === 'cable') { const m = new THREE.Mesh(new THREE.TorusGeometry(.4, .14, 8, 20), glow); m.position.y = .4; m.rotation.x = 1.2; g.add(m); }
     if (kind === 'pod') { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.45, 1.6, 4, 12), glow); m.rotation.z = Math.PI / 2; m.position.y = .5; g.add(m); box(2.2, .2, 1, M.dark, 0, .1, 0, g); }
     if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
+    if (kind === 'relic') { const m = box(.22, .22, .22, new THREE.MeshBasicMaterial({ color: 0xffd27a }), 0, .5, 0, g); m.userData.spin = 1; m.rotation.set(.6, 0, .6); const pl = new THREE.PointLight(0xffc860, 3, 4, 1.6); pl.position.y = .6; g.add(pl); }
     if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
     if (SAVE.scanner && kind !== 'filter') { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .35, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.y = 7; g.add(beam); }
     const it = { id, name, hours, x, z, kind, g, taken: false, w: WEIGHT[kind] || 0 }; HBS.items.push(it);
@@ -194,6 +195,7 @@ function hbTake(it) {
       L('NOOR~', 'Seam side. Grab it by the seam. Cordon really doesn\'t teach you anything useful, does it.'),
       'Twenty-one years in the Cordon. Beaten by a sheet of metal on my first morning.');
     hint(`${KEY.use} again · by the seam this time`, 4); return; }
+  if (it.kind === 'relic') { it.taken = true; it.g.visible = false; relicGet(it.relic); return; }
   it.taken = true; it.g.visible = false; SFX.ui();
   if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + .45); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }

@@ -38,6 +38,7 @@
  "systems/33-crew-two-can-come-down-they-can-get-hu.js",
  "systems/34-standing-lore-bible-faction-standing-w.js",
  "systems/35-the-drop-loop-events-crew-tug-refits.js",
+ "systems/35b-relics.js",
  "engine/36-flow.js",
  "engine/37-update-player.js",
  "engine/38-update-enemies-allies-crates-bolts.js",
