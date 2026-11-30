@@ -699,7 +699,9 @@ dl.facts dd { margin: 0; }
   var B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
   var GLYPH = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', VIEW: 'View', MENU: 'Menu', LS: 'L3', RS: 'R3', UP: 'D-pad ↑', DOWN: 'D-pad ↓', LEFT: 'D-pad ←', RIGHT: 'D-pad →' };
   var prev = [], active = false, focusEl = null, repeatT = 0, lastDir = null, sent = {}, hintsOn = false;
-  var DEAD = 0.22;
+  var DEAD = 0.2, lookHeld = 0;
+  // rumble for pages that ask: NH_PAD.rumble(strong 0..1, weak 0..1, ms)
+  window.NH_PAD = { rumble: function (strong, weak, ms) { if (!active) return; try { var gp = Array.prototype.filter.call(navigator.getGamepads ? navigator.getGamepads() : [], function (g) { return g && g.connected; })[0]; var va = gp && gp.vibrationActuator; if (va && va.playEffect) va.playEffect('dual-rumble', { duration: ms || 200, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak == null ? strong : weak) }); } catch (e) {} }, active: function () { return active; } };
   // remapped buttons (menu > Options > Controller buttons): { key: buttonName }, applied over the page's own map
   var KEYLABEL = { e: 'E', q: 'Q', f: 'F', c: 'C', ' ': 'Space', x: 'X', shift: 'Shift', z: 'Z', l: 'L', m: 'M' }, remapped = null;
   function cfg() {
@@ -788,7 +790,8 @@ dl.facts dd { margin: 0; }
     } else {
       if (focusEl) { focusEl.classList.remove('pad-focus'); focusEl = null; }
       if (c.stick) { c.stick.x = lx; c.stick.y = ly; }
-      if (c.look && (rx || ry)) c.look(rx * dt * 620, ry * dt * 520);
+      // look: a response curve (fine aim near the centre, fast at the edge) and a turn boost when the stick is held hard over
+      if (c.look && (rx || ry)) { var mag = Math.hypot(rx, ry), cur = Math.pow(mag, 1.7) / (mag || 1); lookHeld = mag > 0.92 ? Math.min(0.6, lookHeld + dt) : 0; var boost = 1 + lookHeld * 1.4; c.look(rx * cur * dt * 640 * boost, ry * cur * dt * 470); } else lookHeld = 0;
       var map = c.map || {};
       Object.keys(B).forEach(function (name) { var k = map[name]; if (!k || name === 'B_UI') return; var ks = typeof k === 'function' ? k() : k; if (!ks) return; if (btn(B[name])) press(ks); else release(ks); });
     }
@@ -799,7 +802,7 @@ dl.facts dd { margin: 0; }
   var st = document.createElement('style');
   st.textContent = '.xb{display:inline-flex;align-items:center;justify-content:center;min-width:1.45em;height:1.45em;padding:0 .3em;margin:0 .1em;font:700 .78em/1 system-ui,sans-serif;color:#fff;border-radius:999px;vertical-align:-.25em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.4)}.xb-face{width:1.45em;padding:0}.xb-a{background:#3FA535}.xb-b{background:#D8392B}.xb-x{background:#2F6FD1}.xb-y{background:#E5B11E;color:#2A1E00}.xb-sh{background:#3A3E46;border-radius:.45em;min-width:2.1em;font-size:.68em}.xb-sys{background:#3A3E46;font-size:.85em}.xb-dp{background:#3A3E46;border-radius:.3em}.xb-st{background:radial-gradient(circle at 50% 40%,#5A5F68,#2A2D33);border:1px solid #777}.pad-focus{outline:3px solid #E8C060!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(232,192,96,.25)!important}.pad-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);color:#E8D7A8;border:1px solid #C79A3E;padding:8px 16px;font:14px Georgia,serif;letter-spacing:.06em;z-index:99;border-radius:2px}';
   document.head.appendChild(st);
-  window.NH_PAD = { B: B, GLYPH: GLYPH, visible: visible };
+  window.NH_PAD.B = B; window.NH_PAD.GLYPH = GLYPH; window.NH_PAD.visible = visible;
 })();
 
 </script>

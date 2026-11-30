@@ -249,6 +249,18 @@ const CHECKS = [
     if (!(await p.evaluate(() => window.__api.PROPS().find((q) => q.kind === 'beam').cleared))) return 'could not lift the wreckage together';
     return p.errs.length ? p.errs[0] : true;
   }],
+  ['the night in acts: act cards, director set pieces, the plunge', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p);
+    await p.evaluate(() => { window.__G().t = 232; }); await p.waitForFunction(() => window.__api.DIR().act === 1 && document.getElementById('actCard').classList.contains('on'), null, { timeout: 30000 }).catch(() => {});
+    if (!(await p.evaluate(() => window.__api.DIR().act === 1))) return 'act II did not start';
+    await FLOOD.tp(p, 30, 10, 'C'); await p.evaluate(() => window.__api.spectacle('pipe')); await wait(p, 600);
+    if (!(await p.evaluate(() => window.__api.WX().flows.some((f) => f.radial === 1.6)))) return 'pipe burst did not start';
+    await FLOOD.tp(p, 60, 10, 'D'); await p.evaluate(() => window.__api.spectacle('lights')); await p.waitForFunction(() => window.__DECKS.D.powerOut, null, { timeout: 30000 }).catch(() => {});
+    if (!(await p.evaluate(() => window.__DECKS.D.powerOut))) return 'lights cascade did not finish';
+    await p.evaluate(() => { window.__G().t = 469.6; }); await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 180000 }).catch(() => {});
+    const r = await p.evaluate(() => document.getElementById('result').innerText); if (!/still aboard/.test(r)) return 'no plunge ending';
+    return p.errs.length ? p.errs[0] : true;
+  }],
   ['vault, clue journal, power failure and flashlight', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     const v = await p.evaluate(() => { const v = window.__G().vaults[0]; return [v.dk, v.x0, (v.z0 + v.z1) / 2]; });
