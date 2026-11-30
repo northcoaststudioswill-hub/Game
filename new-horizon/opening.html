@@ -2500,7 +2500,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (ball.visible && mirrorSheet.visible) { ball.localToWorld(mP.set(0, 0.014, 0)); if (!MIRROR.update(renderer, scene, camera, mP, mN, [mirrorSheet])) mirrorSheet.visible = MIRROR.enabled; }
     mirrorSheet.visible = MIRROR.enabled;
     ezra.root.getWorldPosition(ezW); ezW.y += 1.4; NH_POST.dof.focus = camera.position.distanceTo(ezW);
-    var talk = !!G.dlg; NH_POST.dof.amount += ((talk ? 0.8 : 0.28) - NH_POST.dof.amount) * 0.06; NH_POST.dof.range = talk ? 2.2 : 7;
+    var talk = !!G.dlg || !!G.dance || G.here === 'corr' && G.step !== 'blast'; NH_POST.dof.amount += ((talk ? 0.8 : 0.28) - NH_POST.dof.amount) * 0.06; NH_POST.dof.range = talk ? 2.2 : 7;
     NH_POST.letterbox(talk);
     if (ball.visible) { chand.getWorldPosition(rayW); NH_POST.rays = rayW; NH_POST.raysStrength = 0.4; }
     else if (corr.visible) { port.getWorldPosition(rayW); NH_POST.rays = rayW; NH_POST.raysStrength = G.alarm ? 0.9 : 0.35; }
@@ -2834,6 +2834,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     [ezra, noor, isolde, merriam, liora, augustin, otto, rafael, renaud].forEach(function (p) { p.talk = p === speaker; }); G.speaker = speaker || null;
     if (speaker && Math.random() < 0.5) [noor, ezra].forEach(function (q) { if (q !== speaker && !q.clip) setTimeout(function () { NH_ANIM.play(q, 'nod'); }, 600 + Math.random() * 900); });
     if (speaker && n.expr) speaker.expr = n.expr;
+    if (speaker && n.expr === 'laugh') { NH_ANIM.play(speaker, 'laugh'); speaker.laughing = 1.7; if (speaker === noor) laughSound(); }
     var h = '<div class="who' + (n.who === 'Noor' ? ' noor' : '') + '">' + n.who + '</div><div class="txt">' + n.text + '</div>';
     if (n.choices) h += '<div class="choices">' + n.choices.map(function (c, i) { return '<button type="button" data-c="' + i + '"><b>' + (i + 1) + '</b>' + c[0] + '</button>'; }).join('') + '</div>';
     else h += '<div class="next">Space ▸</div>';
@@ -2855,6 +2856,15 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     setObj('Tonight', 'Noor is waiting at your table.');
     G.step = 'table';
   }
+  // the toast: a glass in each right hand, raised, then a clink
+  var TOASTG = [];
+  function toast(on) {
+    if (on) { [ezra, noor].forEach(function (p) { var gl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.012, 0.11, 10), new THREE.MeshPhongMaterial({ color: 0xF0E0A0, transparent: true, opacity: 0.8, shininess: 140 })); gl.position.set(0, -0.05, 0.03); (p.N ? p.N.handR : p.armR).add(gl); TOASTG.push(gl); p.pose0 = p.pose; p.pose = 'toast'; }); }
+    else { TOASTG.forEach(function (g) { if (g.parent) g.parent.remove(g); }); TOASTG = []; [ezra, noor].forEach(function (p) { if (p.pose === 'toast') p.pose = p.pose0 || 'sit'; }); }
+  }
+  function clink() { if (!AC || muted) return; var t = AC.currentTime; [2093, 2637, 3136].forEach(function (f, i) { tone(f, t + i * 0.012, 1.2, 0.05, 'sine', master); }); }
+  // Noor's laugh: three soft breathy notes falling
+  function laughSound() { if (!AC || muted) return; var t = AC.currentTime; [[440, 0], [392, 0.17], [349, 0.33], [330, 0.5]].forEach(function (n) { tone(n[0], t + n[1], 0.16, 0.035, 'sine', master); tone(n[0] * 2.01, t + n[1], 0.12, 0.012, 'triangle', master); }); }
   function tableTalk() {
     G.step = 'talk'; setObj(null);
     say([
@@ -2878,6 +2888,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       { who: 'Noor', text: 'Ila was born that winter. Every time she draws a light, I think of you on those steps.', expr: 'love' },
       { who: EZ, text: 'The day after tomorrow we sign up. Civil defence. You and me.' },
       { who: 'Noor', text: 'Somebody has to keep people safe over there. Might as well be the man with the lantern.', expr: 'love' },
+      { who: 'Noor', text: 'Wait. A toast first.', expr: 'love' },
+      function () { toast(true); },
+      { who: EZ, text: 'To the library steps.' },
+      { who: 'Noor', text: 'To Lumen. And to the man with the lantern.', expr: 'love' },
+      function () { clink(); setTimeout(function () { toast(false); }, 1400); },
       { who: 'Noor', text: 'Now. They ask the band for a song, Ezra. Go on. I\'ll be right here.', expr: 'smile' }
     ], function () { setObj('Tonight', 'Ask the band for a song.'); G.step = 'band'; });
   }
@@ -2966,6 +2981,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       ] }
     ], function () { G.rafaelGone = true; setObj('Below decks', 'The washroom is at the end of the corridor.'); G.step = 'corridor2'; });
   }
+  var CORR_LINES = [[3, 'The band, through the ceiling. Still playing our song.'], [8, 'Seven years since the library steps. She still laughs at the umbrella.'], [13, 'Tomorrow, Lumen. Our name on a street.'], [17, 'Hurry back, she said. I will.']], corrI = 0;
+  function corridorThoughts() { if (corrI >= CORR_LINES.length || G.dlg) return; if (E.z > CORR_LINES[corrI][0]) { var el = $('over'); el.textContent = CORR_LINES[corrI][1]; el.classList.add('on'); corrI++; setTimeout(function () { el.classList.remove('on'); }, 3800); } }
   function washroom() {
     G.step = 'talk'; setObj(null);
     say([{ who: EZ, text: 'Two hours. Okay. Don\'t step on her feet. Don\'t mention the map.' }, { who: EZ, text: 'Tomorrow, Lumen. Tonight, her. Seven years and she still laughs at the umbrella.' }, { who: EZ, text: '...What is that light?' }], function () { setObj('Below decks', 'Look out the porthole.'); G.step = 'porthole'; });
@@ -3031,7 +3048,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     var up = canMove ? (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y : 0, right = canMove ? (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x : 0;
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx, il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy = Math.atan2(ix, iz) - CAM.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); CAM.yaw += dy * Math.min(1, dt * 1.4); }
-    var spd = 2.4; E.x += ix * spd * dt; E.z += iz * spd * dt; E.vx = ix * spd; E.vz = iz * spd;
+    var spd = G.here === 'corr' && G.step !== 'blast' ? 1.5 : 2.4; if (G.here === 'corr') corridorThoughts(); E.x += ix * spd * dt; E.z += iz * spd * dt; E.vx = ix * spd; E.vz = iz * spd;
     if (G.here === 'ball') {
       var rr = Math.hypot(E.x, E.z); if (rr > R - 0.5) { E.x *= (R - 0.5) / rr; E.z *= (R - 0.5) / rr; }
       COLLIDE.forEach(function (c) { var dx = E.x - c[0], dz = E.z - c[1], d = Math.hypot(dx, dz); if (d < c[2] && d > 0.001) { E.x = c[0] + dx / d * c[2]; E.z = c[1] + dz / d * c[2]; } });
@@ -3092,6 +3109,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     'My grandmother swore there\'d be a ship one day. She said it would have a glass roof.'
   ], overT = 0, overI = 0;
   function overheardTick(dt) {
+    if (G.here === 'corr') return;
     if (!ball.visible || G.dlg || G.dance || G.step === 'transit') { $('over').classList.remove('on'); return; }
     overT -= dt; if (overT > 0) return;
     var near = extras.concat([merriam, liora, paolo, viktor, silas]).filter(function (p) { var pp = p.root.position; return Math.hypot(pp.x - E.x, pp.z - E.z) < 2.4 && pp.y < 1; });
@@ -3128,9 +3146,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     var cx = E.x + bx * dist + Math.cos(CAM.yaw) * 0.3, cz = E.z + bz * dist - Math.sin(CAM.yaw) * 0.3, cy = Math.max(0.35, hy + sp2 * dist);
     if (G.here === 'corr') { cx = Math.max(-0.95, Math.min(0.95, cx)); cy = Math.min(1.95, cy); if (cz < 0.2) cz = 0.2; }
     if (G.step === 'intro') { var a = G.t * 0.08; cx = Math.cos(a) * 7.5; cz = Math.sin(a) * 7.5; cy = 3.2; }
+    if (G.dance) { var mx = (E.x + NO.x) / 2, mz = (E.z + NO.z) / 2, oa = G.t * (G.song === 'slow' ? 0.22 : 0.4); cx = mx + Math.cos(oa) * 1.75; cz = mz + Math.sin(oa) * 1.75; cy = 1.5 + Math.sin(G.t * 0.3) * 0.12; G.danceLook = [mx, 1.42, mz]; } else G.danceLook = null;
     var sh = G.shake > 0 ? G.shake * 0.06 * (OPTS.lessMotion ? 0 : 1) : 0; G.shake = Math.max(0, G.shake - dt * 0.8);
     camera.position.set(cx + (Math.random() - 0.5) * sh, cy + (Math.random() - 0.5) * sh, cz + (Math.random() - 0.5) * sh);
     if (G.step === 'intro') camera.lookAt(0, 2.6, 0);
+    else if (G.danceLook) camera.lookAt(G.danceLook[0], G.danceLook[1], G.danceLook[2]);
     else camera.lookAt(E.x + Math.sin(CAM.yaw) * 0.8, hy - sp2 * 0.6 + (G.step === 'lookup' ? 0.8 : 0), E.z + Math.cos(CAM.yaw) * 0.8);
   }
 
@@ -3205,12 +3225,21 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     setFocus(best);
   }
   function activate() { if (!focusEl) return; if (focusEl.tagName === 'INPUT' && (focusEl.type === 'checkbox' || focusEl.type === 'radio')) { focusEl.click(); return; } focusEl.click(); }
+  // Xbox button icons: coloured face buttons, bumpers and triggers as rounded tabs, the D-pad and sticks as small glyphs
+  function icons(label) {
+    return String(label).replace(/D-pad ([↑↓←→])|Left stick|Right stick|\b(A|B|X|Y|LB|RB|LT|RT|L3|R3|View|Menu)\b/g, function (m, arrow, b) {
+      if (arrow) return '<span class="xb xb-dp">' + arrow + '</span>';
+      if (m === 'Left stick') return '<span class="xb xb-st">L</span>'; if (m === 'Right stick') return '<span class="xb xb-st">R</span>';
+      var cls = { A: 'a', B: 'b', X: 'x', Y: 'y' }[b] ? 'xb xb-face xb-' + b.toLowerCase() : (/^(L|R)(B|T)$/.test(b) ? 'xb xb-sh' : b === 'L3' || b === 'R3' ? 'xb xb-st' : 'xb xb-sys');
+      return '<span class="' + cls + '">' + (b === 'View' ? '⧉' : b === 'Menu' ? '≡' : b === 'L3' ? 'L' : b === 'R3' ? 'R' : b) + '</span>';
+    });
+  }
   // ---- on-screen hints: keyboard letters become controller buttons while the controller is in use
   function hints(on) {
     if (on === hintsOn) return; hintsOn = on; document.body.classList.toggle('pad', on);
     var lab = (cfg().labels) || {};
     Array.prototype.forEach.call(document.querySelectorAll('kbd, .k b, #prompt b, .keys b, dt'), function (el) {
-      if (on) { var t = el.textContent.trim(), g = lab[t] || lab[t.toUpperCase()]; if (!g) return; if (el.dataset.kb == null) el.dataset.kb = t; el.textContent = g; }
+      if (on) { var t = el.textContent.trim(), g = lab[t] || lab[t.toUpperCase()]; if (!g) return; if (el.dataset.kb == null) el.dataset.kb = t; el.innerHTML = icons(g); }
       else if (el.dataset.kb != null) { el.textContent = el.dataset.kb; delete el.dataset.kb; }
     });
   }
@@ -3254,7 +3283,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   requestAnimationFrame(tick);
   window.addEventListener('gamepadconnected', function () { var t = document.createElement('div'); t.className = 'pad-toast'; t.textContent = 'Controller connected'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); });
   var st = document.createElement('style');
-  st.textContent = '.pad-focus{outline:3px solid #E8C060!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(232,192,96,.25)!important}.pad-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);color:#E8D7A8;border:1px solid #C79A3E;padding:8px 16px;font:14px Georgia,serif;letter-spacing:.06em;z-index:99;border-radius:2px}';
+  st.textContent = '.xb{display:inline-flex;align-items:center;justify-content:center;min-width:1.45em;height:1.45em;padding:0 .3em;margin:0 .1em;font:700 .78em/1 system-ui,sans-serif;color:#fff;border-radius:999px;vertical-align:-.25em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.4)}.xb-face{width:1.45em;padding:0}.xb-a{background:#3FA535}.xb-b{background:#D8392B}.xb-x{background:#2F6FD1}.xb-y{background:#E5B11E;color:#2A1E00}.xb-sh{background:#3A3E46;border-radius:.45em;min-width:2.1em;font-size:.68em}.xb-sys{background:#3A3E46;font-size:.85em}.xb-dp{background:#3A3E46;border-radius:.3em}.xb-st{background:radial-gradient(circle at 50% 40%,#5A5F68,#2A2D33);border:1px solid #777}.pad-focus{outline:3px solid #E8C060!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(232,192,96,.25)!important}.pad-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);color:#E8D7A8;border:1px solid #C79A3E;padding:8px 16px;font:14px Georgia,serif;letter-spacing:.06em;z-index:99;border-radius:2px}';
   document.head.appendChild(st);
   window.NH_PAD = { B: B, GLYPH: GLYPH, visible: visible };
 })();

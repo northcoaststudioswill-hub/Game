@@ -732,12 +732,21 @@ dl.facts dd { margin: 0; }
     setFocus(best);
   }
   function activate() { if (!focusEl) return; if (focusEl.tagName === 'INPUT' && (focusEl.type === 'checkbox' || focusEl.type === 'radio')) { focusEl.click(); return; } focusEl.click(); }
+  // Xbox button icons: coloured face buttons, bumpers and triggers as rounded tabs, the D-pad and sticks as small glyphs
+  function icons(label) {
+    return String(label).replace(/D-pad ([↑↓←→])|Left stick|Right stick|\b(A|B|X|Y|LB|RB|LT|RT|L3|R3|View|Menu)\b/g, function (m, arrow, b) {
+      if (arrow) return '<span class="xb xb-dp">' + arrow + '</span>';
+      if (m === 'Left stick') return '<span class="xb xb-st">L</span>'; if (m === 'Right stick') return '<span class="xb xb-st">R</span>';
+      var cls = { A: 'a', B: 'b', X: 'x', Y: 'y' }[b] ? 'xb xb-face xb-' + b.toLowerCase() : (/^(L|R)(B|T)$/.test(b) ? 'xb xb-sh' : b === 'L3' || b === 'R3' ? 'xb xb-st' : 'xb xb-sys');
+      return '<span class="' + cls + '">' + (b === 'View' ? '⧉' : b === 'Menu' ? '≡' : b === 'L3' ? 'L' : b === 'R3' ? 'R' : b) + '</span>';
+    });
+  }
   // ---- on-screen hints: keyboard letters become controller buttons while the controller is in use
   function hints(on) {
     if (on === hintsOn) return; hintsOn = on; document.body.classList.toggle('pad', on);
     var lab = (cfg().labels) || {};
     Array.prototype.forEach.call(document.querySelectorAll('kbd, .k b, #prompt b, .keys b, dt'), function (el) {
-      if (on) { var t = el.textContent.trim(), g = lab[t] || lab[t.toUpperCase()]; if (!g) return; if (el.dataset.kb == null) el.dataset.kb = t; el.textContent = g; }
+      if (on) { var t = el.textContent.trim(), g = lab[t] || lab[t.toUpperCase()]; if (!g) return; if (el.dataset.kb == null) el.dataset.kb = t; el.innerHTML = icons(g); }
       else if (el.dataset.kb != null) { el.textContent = el.dataset.kb; delete el.dataset.kb; }
     });
   }
@@ -781,7 +790,7 @@ dl.facts dd { margin: 0; }
   requestAnimationFrame(tick);
   window.addEventListener('gamepadconnected', function () { var t = document.createElement('div'); t.className = 'pad-toast'; t.textContent = 'Controller connected'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); });
   var st = document.createElement('style');
-  st.textContent = '.pad-focus{outline:3px solid #E8C060!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(232,192,96,.25)!important}.pad-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);color:#E8D7A8;border:1px solid #C79A3E;padding:8px 16px;font:14px Georgia,serif;letter-spacing:.06em;z-index:99;border-radius:2px}';
+  st.textContent = '.xb{display:inline-flex;align-items:center;justify-content:center;min-width:1.45em;height:1.45em;padding:0 .3em;margin:0 .1em;font:700 .78em/1 system-ui,sans-serif;color:#fff;border-radius:999px;vertical-align:-.25em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.4)}.xb-face{width:1.45em;padding:0}.xb-a{background:#3FA535}.xb-b{background:#D8392B}.xb-x{background:#2F6FD1}.xb-y{background:#E5B11E;color:#2A1E00}.xb-sh{background:#3A3E46;border-radius:.45em;min-width:2.1em;font-size:.68em}.xb-sys{background:#3A3E46;font-size:.85em}.xb-dp{background:#3A3E46;border-radius:.3em}.xb-st{background:radial-gradient(circle at 50% 40%,#5A5F68,#2A2D33);border:1px solid #777}.pad-focus{outline:3px solid #E8C060!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(232,192,96,.25)!important}.pad-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);color:#E8D7A8;border:1px solid #C79A3E;padding:8px 16px;font:14px Georgia,serif;letter-spacing:.06em;z-index:99;border-radius:2px}';
   document.head.appendChild(st);
   window.NH_PAD = { B: B, GLYPH: GLYPH, visible: visible };
 })();
