@@ -57,9 +57,11 @@
       }
     } else if (p.state === 'roll') {
       p.k = (p.t - p.st) / T.rollTime; const sp = T.rollSpeed * (1 - p.k * 0.5);
+      if (I.take('bow') && p.fig.J.bowM) p.quickShot = true;   /* asked for mid-roll: a snap shot as she comes up */
       if (p.ghosts < 3 && p.k > 0.22 + p.ghosts * 0.2) { p.ghosts++; if (!S.settings.calm) S.fx.ghost(p.fig); }   // she leaves the violet of her light behind her
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
-      if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; p.lastDodge = { style: p.rollStyle, t: p.t }; }
+      if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; p.lastDodge = { style: p.rollStyle, t: p.t };
+        if (p.quickShot) { p.quickShot = false; const tg = S.cam.lock || nearestFoe(p, 18); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z); p.draw = 0.7; p.snap = tg; loose(p); S.fx.slow(0.5, 0.18); } }
     } else if (p.state === 'bow') {
       const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw); if (was < 0.5 && p.draw >= 0.5) S.audio.sfx('creak');   /* the limbs taking the strain */
       if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
@@ -83,7 +85,9 @@
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
     if (p.speed > 3 && !p.air && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && Math.random() < dt * 16)   // snow kicked up behind her running feet
       S.fx.burst(v3(p.pos.x - Math.sin(p.yaw) * 0.2, p.pos.y + 0.08, p.pos.z - Math.cos(p.yaw) * 0.2), ['#ffffff', '#e8ecff'], 1, 1.2, 0.16, { up: 1.2, life: 0.45, grav: 4, drag: 2 });
-    if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
+    if (p.state === 'free' && p.control && mag > 0.5 && p.speed > 3.4 && !p.air && !(p.pivotT > 0)) { const want = Math.atan2(mx, mz), d = S.angDiff(Math.atan2(p.vx, p.vz), want); if (Math.abs(d) > 2.1) { p.pivotT = 0.2; p.pivotDir = Math.sign(d); p.vx *= 0.35; p.vz *= 0.35; S.audio.sfx('step'); } }   // a hard reversal at speed: plant and pivot, losing most of the speed
+    if (p.pivotT > 0) { p.pivotT -= dt; p.vx *= Math.exp(-6 * dt); p.vz *= Math.exp(-6 * dt); }
+    if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn * (p.pivotT > 0 ? 2.2 : 1), dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
@@ -100,7 +104,7 @@
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
-    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; if (p.state === 'bow') a.lastPitch = a.aimPitch;
+    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.pivot = Math.max(0, (p.pivotT || 0) / 0.2); a.pivotDir = p.pivotDir; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; if (p.state === 'bow') a.lastPitch = a.aimPitch;
     p.fullT = p.state === 'bow' && p.draw >= 1 ? (p.fullT || 0) + dt : 0; a.fullT = p.fullT; p.releaseT = Math.max(0, (p.releaseT || 0) - dt); a.release = p.releaseT / 0.38; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
@@ -184,7 +188,7 @@
   function loose(p) {
     S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38;   /* the follow-through */ if (!S.cam.lock && S.cam.assist && S.settings.aimAssist) { const e = S.cam.assist, c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = v3(e.pos.x - c.position.x, e.pos.y + (e.aimY || 0.5) - c.position.y, e.pos.z - c.position.z).normalize(); if (f.angleTo(to) > 0.08) S.cam.assist = null; }   /* the assist only takes a shot that was nearly on */ S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
     S.fx.burst(bowHand(p), p.draw >= 1 ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], p.draw >= 1 ? 10 : 5, 2, 0.08, { life: 0.25 });
-    const tg = S.cam.lock || S.cam.assist, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
+    const tg = p.snap || S.cam.lock || S.cam.assist, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5); p.snap = null;
     let dir;
     if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z); dir = to.sub(from).normalize(); }
     else {   // where the reticle sits: straight down the middle of the aiming camera
@@ -195,6 +199,13 @@
     A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
     if (p.draw >= 1 && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
   }
+  // an arrow that lands stays in what it hit, at the angle it went in, until that falls
+  function stickIn(w, a) {
+    if (!w.g || w.dead) return; const g = S.props.arrow(); g.scale.setScalar(0.8); w.g.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(w.g.matrixWorld).invert(), at = a.pos.clone().addScaledVector(a.vel.clone().normalize(), 0.18).applyMatrix4(inv);
+    g.position.copy(at); const dir = a.vel.clone().normalize().transformDirection(inv); g.lookAt(at.clone().add(dir)); w.g.add(g); (w.stuck = w.stuck || []).push(g);
+    if (w.stuck.length > 6) w.g.remove(w.stuck.shift());
+  }
   A.updateArrows = function (dt) {
     for (const a of A.arrows) {
       if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
@@ -202,7 +213,7 @@
       let hit = false;
       for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + (w.aimY != null ? w.aimY : 0.5 * s) - a.pos.y) < 0.9 * s) {
         const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full }); hit = true;
-        if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); } else { S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.07 : 0.03; S.fx.burst(a.pos.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35 }); } } }
+        if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); } else { stickIn(w, a); S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.07 : 0.03; S.fx.burst(a.pos.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35 }); } } }
       const kn = A.knot; if (kn && !kn.gone && a.pos.distanceTo(kn.pos) < 0.75) { hit = true; kn.gone = true; S.world.cutKnot(); }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
       if (hit || a.life < 0 || a.pos.y < S.world.height(a.pos.x, a.pos.z)) { a.dead = true; if (hit || a.life < 0) S.gfx.scene.remove(a.g);

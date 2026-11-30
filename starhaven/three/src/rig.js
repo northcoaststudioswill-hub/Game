@@ -844,10 +844,11 @@
     // ---- her body's own moments: a ready crouch with the daggers out, a push-off, braking steps, a landing, a recovery
     if (fig.isPlayer) {
       const dv = sp - (st.spPrev || 0); st.spPrev = sp;
-      if (dv / Math.max(dt, 1e-3) < -14 && (st.spPeak || 0) > 4) st.brake = 0.32; if (sp > 4) st.spPeak = sp; else if (!moving) st.spPeak = 0;
+      if (dv / Math.max(dt, 1e-3) < -14 && (st.spPeak || 0) > 4) { if (!(st.brake > 0)) { const f = fig.group.position, yw = fig.group.rotation.y; S.fx.burst(new THREE.Vector3(f.x + Math.sin(yw) * 0.3, f.y + 0.06, f.z + Math.cos(yw) * 0.3), ['#ffffff', '#e8ecff'], 10, 2.2, 0.14, { up: 1.2, life: 0.5, grav: 4, dir: new THREE.Vector3(Math.sin(yw), 0, Math.cos(yw)) }); S.audio.sfx('roll'); } st.brake = 0.32; }   /* the skid throws up a puff */ if (sp > 4) st.spPeak = sp; else if (!moving) st.spPeak = 0;
       if (moving && (st.wasStill || 0) > 0.25 && sp < 2) st.push = 0.22; st.wasStill = moving ? 0 : (st.wasStill || 0) + dt;
       if (st.brake > 0) { st.brake -= dt; const k = st.brake / 0.32; set('hipR', -0.55 * k); set('kneeR', 0.25 * k); set('hipL', 0.35 * k); set('kneeL', 0.7 * k); set('spine', -0.2 * k); set('shR', -0.6 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.6 * k); lean -= 0.18 * k; bob -= 0.04 * H * k; }   // she digs in and stops
       if (st.push > 0) { st.push -= dt; lean += 0.08 * (st.push / 0.22); }   // and pushes off
+      if (a.pivot > 0) { const k = a.pivot; set('hipL', -0.4 * k); set('kneeL', 0.6 * k); set('hipR', 0.3 * k); set('kneeR', 0.35 * k); set('spine', 0, 0.45 * k * (a.pivotDir || 1), 0); set('shR', -0.3 * k, 0, -0.6 * k); set('shL', 0.2 * k, 0, 0.5 * k); lean -= 0.1 * k; bob -= 0.035 * H * k; }   // a sharp reversal: a planted foot, the body turning over it
       if (a.land > 0.01) { const k = a.land; set('hipR', -0.7 * k); set('kneeR', 1.2 * k); set('hipL', -0.6 * k); set('kneeL', 1.1 * k); set('ankR', -0.5 * k); set('ankL', -0.5 * k); set('shR', -0.4 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.5 * k); bob -= 0.12 * H * k; }   // a soft knee-bend landing
       if (a.armed && !moving && (a.mode === 'idle' || !a.mode)) { const b2 = Math.sin(st.t * 3) * 0.02; set('hipR', -0.35); set('kneeR', 0.6); set('hipL', 0.15); set('kneeL', 0.55); set('ankR', -0.25); set('ankL', -0.4);
         set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -0.6, -0.3, 0.45); set('elL', -1.7); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out
@@ -902,6 +903,9 @@
       const side = 0.15 + 0.4 * raise;   // turning side-on to the mark, her head turned back along the arrow
       set('chest', -p * 0.25, 0, 0); set('spine', 0, -side, 0); set('hips', 0, -side * 0.6, 0); set('neck', p * 0.45, side * 0.85, 0); set('head', p * 0.2, side * 0.25, -0.05 * raise);
       if (!moving) { set('hipR', -0.22); set('hipL', 0.28); set('kneeL', 0.12); set('kneeR', 0.05); set('ankR', 0.1); }   // feet apart; walking, her legs keep walking
+      else { const fx = Math.sin(yaw), fz = Math.cos(yaw), lat = st.vel.x * fz - st.vel.z * fx, fwd = st.vel.x * fx + st.vel.z * fz;
+        if (Math.abs(lat) > Math.abs(fwd) * 1.1) { const sw2 = Math.sin(ph), dir = Math.sign(lat);   // stepping sideways while she aims: one foot out, the other gathering to it
+          set('hipR', -0.1, 0, -0.32 * Math.max(0, sw2 * dir)); set('hipL', -0.1, 0, 0.32 * Math.max(0, -sw2 * dir)); set('kneeR', 0.25 + 0.3 * Math.max(0, sw2)); set('kneeL', 0.25 + 0.3 * Math.max(0, -sw2)); } }
     } else if (m === 'talk') {   // a hand that comes up as they speak, a tilt of the head
       const g = Math.sin(st.t * 2.6) * 0.5 + 0.5;
       set('shR', -0.45 - g * 0.35, 0.2, -0.25); set('elR', -1.1 - g * 0.3); set('wrR', 0, 0.4, 0); set('head', Math.sin(st.t * 3.7) * 0.06, 0, Math.sin(st.t * 1.3) * 0.06);

@@ -320,6 +320,7 @@
   Ash.hurt = function (w, dmg, nx, nz, o) {
     o = o || {}; if (w.dead || w.state === 'sleep' && !o.ward) return false;
     const strong = o.fin || o.ctr || o.special || o.ward;
+    if (o.arrow && o.fin && w.kind === 'brute' && w.state !== 'stuck') { w.state = 'stuck'; w.st = w.t + 0.7; S.cam.shake(0.25); }   // a full draw rocks a brute back on its heels: a moment to get round it
     const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw), front = -(nx * fx + nz * fz) > 0.35;
     if (w.kind === 'brute' && w.state !== 'stuck' && w.state !== 'hurt' && front && !strong) { guardFx(w); return false; }
     if (w.kind === 'warden') {
@@ -333,7 +334,7 @@
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('crumble'); if (w.boss) S.audio.sfx('howl'); S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#8a8494', '#5a5464', '#ffb060'], w.boss ? 80 : 26, w.boss ? 8 : 4, 0.3, { up: 2, life: 1.2, grav: 2 });
       if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 1); S.cam.shake(1.2); S.story.event('wardenDown', w); } else Ash.foeDown(w); return true; }
     if (w.boss && !w.half && w.hp <= w.maxHp / 2) { w.half = true; w.armour = true; armourLook(w, true); w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.story.event('wardenHalf', w); return true; }
-    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; w.kx = nx * (w.kind === 'wisp' ? 5 : 2); w.kz = nz * (w.kind === 'wisp' ? 5 : 2); }
+    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; w.kx = nx * (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2); w.kz = nz * (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2); }
     else { w.kx = nx; w.kz = nz; }
     S.audio.sfx(w.kind === 'wisp' ? 'hit' : 'growl'); return true;
   };

@@ -56,6 +56,7 @@
         let best = null, bd = 0.13; for (const e of S.actors.targets()) { const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d > 32 || d < 1) continue; const da = Math.abs(S.angDiff(cam.yaw, Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z))); if (da < bd) { bd = da; best = e; } }
         cam.assist = best; if (best) { ax *= 0.55; ay *= 0.6; cam.yaw = S.dampAng(cam.yaw, Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z), 2.2, dt); }
       } else cam.assist = null;
+      if (p.state === 'bow' && (p.fullT || 0) > 0.6 && !cam.lock) { const b = Math.min(1, ((p.fullT || 0) - 0.6) / 2.5), t = S.now || 0; cam.yaw += Math.sin(t * 1.3) * 0.0009 * b; cam.pitch += Math.sin(t * 0.9 + 1) * 0.0007 * b; }   // her breath, in the view, the longer she holds
       if (!cam.lock) cam.yaw -= ax * (1 - cam.aimK * 0.35); cam.pitch = S.clamp(cam.pitch + ay * (1 - cam.aimK * 0.35), S.lerp(-0.1, -0.42, cam.aimK), 1.05);   // finer turning while she aims
       const fight = S.actors.wolves.some(w => w.aggro && !w.dead);
       cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
@@ -66,7 +67,7 @@
       const ty = p.pos.y + 1.2 - (p.state === 'roll' ? 0.18 : 0);   /* a small dip with her */
       const rl = p.state === 'roll', la = p.climb ? 0 : rl ? 0.1 : 0.32, fk = rl ? 4.5 : 7; cam.pivot.x = S.damp(cam.pivot.x, p.pos.x + (p.vx || 0) * la, fk, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z + (p.vz || 0) * la, fk, dt);   /* in a dodge it lets her go a little, then catches up */   /* a springier follow that looks a little ahead of her */ cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
-      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);
+      want = S.lerp(want, (S.gfx.portrait ? 3.0 : 2.3) - (p.state === 'bow' ? 0.25 * S.smooth(S.clamp(p.draw, 0, 1)) : 0), cam.aimK);   /* in a touch closer as the string comes back */
       cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
       cam.revealK = Math.max(0, (cam.revealK || 0) - dt * 0.35); want += S.smooth(Math.min(1, cam.revealK * 1.6)) * 7;   /* a new place: the camera pulls back for a wider look */
       if (!fight && !cam.lock && cam.sinceLook > 6 && p.speed < 0.1 && S.story && !S.story.busy) cam.yaw += dt * 0.05;   /* standing still, the view drifts slowly round */
@@ -88,7 +89,7 @@
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
       cam.punch = S.damp(cam.punch || 0, 0, 10, dt);
-      setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
+      setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, (S.gfx.portrait ? 60 : 46) - (p.state === 'bow' && p.draw >= 1 ? 5 : 0), cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); if (on) (aimEl = aimEl || document.getElementById('aim')).style.setProperty('--draw', (p.draw || 0).toFixed(2)); }
