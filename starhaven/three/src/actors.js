@@ -74,7 +74,7 @@
       else if (!held) p.state = 'free';
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
     } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
-      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; if (S.world.inLib(p.pos.x)) S.lib.paintLantern(p); else S.ash.paintWard(p); }   /* in the Library her paint is a lantern */
+      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; if (S.world.inLib(p.pos.x) || S.world.inRoofs(p.pos.x)) S.lib.paintLantern(p); else S.ash.paintWard(p); }   /* in the Library her paint is a lantern */
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
@@ -413,5 +413,5 @@
     const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inStar(A.player.pos.x) ? 0.25 : S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
-  A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
+  A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && !w.noTarget && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
 })(window.SH);

@@ -6,10 +6,10 @@
 (function (S) {
   const M = S.menu = { tab: 'game' };
   const $ = id => document.getElementById(id);
-  const CH = { begin: 'Prologue · Hollowmere', jumpDawn: 'Prologue · The Dawnhold', jumpUmbra: 'Prologue · The Umbra', jumpClimb: 'Prologue · The Climb', jumpCh1: 'Chapter 1 · Ashes', jumpAsh: 'Interlude · The Ash Yard' , jumpRing: 'Chapter 2 · The Training Ring', jumpLib: 'Chapter 2 · The Library', jumpTether: 'Chapter 2 · The Tether' };
+  const CH = { begin: 'Prologue · Hollowmere', jumpDawn: 'Prologue · The Dawnhold', jumpUmbra: 'Prologue · The Umbra', jumpClimb: 'Prologue · The Climb', jumpCh1: 'Chapter 1 · Ashes', jumpAsh: 'Interlude · The Ash Yard' , jumpRing: 'Chapter 2 · The Training Ring', jumpLib: 'Chapter 2 · The Library', jumpTether: 'Chapter 2 · The Tether', jumpRoofs: 'Chapter 2 · The Rooftops' };
   M.chapter = function () {   // which chapter the story is in now
     const st = S.story.step, p = S.actors.player;
-    if (st === 'tether') return 'jumpTether'; if (st === 'lib') return 'jumpLib'; if (st === 'ring') return 'jumpRing'; if (st === 'ash') return 'jumpAsh'; if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
+    if (st === 'roofs') return 'jumpRoofs'; if (st === 'tether') return 'jumpTether'; if (st === 'lib') return 'jumpLib'; if (st === 'ring') return 'jumpRing'; if (st === 'ash') return 'jumpAsh'; if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
     if (st === 'dawnhold' || st === 'eclipse') return 'jumpDawn'; return 'begin';
   };
   const TABS = [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['access', 'ACCESS']];

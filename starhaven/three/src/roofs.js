@@ -1,0 +1,139 @@
+'use strict';
+// Starhaven (3D): Chapter 2, Vesper's report. The roofs of Starhaven by night (built far off, at x around OX): a
+// line of rooftops of different heights with gaps between, chimneys and lamplit windows below, out to a wide flat
+// roof under a bell tower. Vesper, the spymaster, goes ahead of her roof to roof, slipping across the gaps as a
+// shadow; she keeps up on the Climb's rules (jump, jump again off nothing, dash). On the last roof he gives his
+// report, and the Iron King's glass comes up over the edge to meet them: glasslings.
+// Glasslings: cut one down and it shatters; the shards crawl back together and it stands up again, unless a lantern's
+// light touches them first. Vesper's shadows pin one now and then.
+(function (S) {
+  const OX = 1800;
+  const Rf = S.roofs = { OX, built: false, active: false, fight: false, foes: [], fallY: 0 };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+  const A = () => S.actors;
+  // the roofs: local x, z of the middle, half-width and half-depth, height of the top
+  Rf.ROOFS = [[0, 0, 4, 4, 6], [0.5, 9, 3, 2.4, 6.6], [3.5, 16.2, 2.5, 2.5, 7.4], [-1, 23.2, 3, 2, 6.8], [-1, 31, 2.2, 2.2, 8.2], [3, 38, 2.2, 3, 7.6], [0, 50, 7, 7, 8]];
+  const onRoof = (r, lx, z) => Math.abs(lx - r[0]) < r[2] && Math.abs(z - r[1]) < r[3];
+  Rf.roofAt = (x, z) => { const lx = x - OX; let best = null; for (const r of Rf.ROOFS) if (onRoof(r, lx, z) && (!best || r[4] > best[4])) best = r; return best; };
+  Rf.height = function (x, z) { const r = Rf.roofAt(x, z); return r ? r[4] : -20; };
+  Rf.groundAt = function (x, z, y) { const lx = x - OX; let g = -Infinity; for (const r of Rf.ROOFS) if (onRoof(r, lx, z) && r[4] <= y + 0.45 && r[4] > g) g = r[4]; return g; };
+  Rf.pushOut = function (pos) {   // a roof's side is a wall when she is below its edge
+    const lx = pos.x - OX;
+    for (const r of Rf.ROOFS) { if (pos.y > r[4] - 0.3) continue; const dx = lx - r[0], dz = pos.z - r[1], ox = r[2] + 0.3 - Math.abs(dx), oz = r[3] + 0.3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) pos.x += Math.sign(dx) * ox; else pos.z += Math.sign(dz) * oz; } }
+  };
+  Rf.onFall = function () { if (!Rf.falling) { Rf.falling = true; S.story.event('roofFall'); } };
+  Rf.clamp = function (x, z) { let lx = x - OX; if (Rf.fight) { const r = Rf.ROOFS[6]; lx = S.clamp(lx, r[0] - r[2] + 0.4, r[0] + r[2] - 0.4); z = S.clamp(z, r[1] - r[3] + 0.4, r[1] + r[3] - 0.4); } else { lx = S.clamp(lx, -9, 9); z = S.clamp(z, -4, 57); } return [OX + lx, z]; };
+  Rf.blocked = () => false;
+
+  // ---------------------------------------------------------------- the place
+  Rf.build = function () {
+    if (Rf.built) return; Rf.built = true; const scene = Rf.scene = new THREE.Group(); S.gfx.scene.add(scene);
+    const put = (o, lx, z, y, r) => { o.position.set(OX + lx, y || 0, z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    const wall = S.gfx.texMat('#5a4e6e', 'plaster', 2, 2), tiles = S.gfx.texMat('#3a2c5a', 'shingle', 3, 3);
+    Rf.ROOFS.forEach(([x, z, w, d, top], i) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w * 2, top + 12, d * 2), wall); b.castShadow = true; b.receiveShadow = true; S.gfx.ink(b, 1); put(b, x, z, (top - 12) / 2);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 2 + 0.3, 0.25, d * 2 + 0.3), tiles); cap.receiveShadow = true; S.gfx.ink(cap, 0.8); put(cap, x, z, top - 0.12);
+      for (let k = 0; k < 3; k++) for (const y of [top - 3, top - 6]) { const win = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.1), S.gfx.glow((i + k) % 3 ? '#ffd27a' : '#ffb860')); put(win, x - w * 0.6 + k * w * 0.6, z - d - 0.02, y, Math.PI); }   // lit windows on the face she runs past
+      if (i < 6 && i % 2 === 0) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.6), S.gfx.texMat('#6a5a6a', 'stone', 1, 1)); S.gfx.ink(ch, 0.6); put(ch, x + w * 0.6, z + d * 0.5, top + 0.7); }
+    });
+    // the bell tower over the last roof, and the city all round, its lamps
+    { const r = Rf.ROOFS[6], t = new THREE.Mesh(new THREE.BoxGeometry(3, 10, 3), S.gfx.texMat('#4a3e5e', 'stone', 2, 4)); S.gfx.ink(t, 1.2); put(t, r[0], r[1] + r[3] + 1.8, r[4] + 5);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4, 4), tiles); spire.rotation.y = Math.PI / 4; S.gfx.ink(spire, 1); put(spire, r[0], r[1] + r[3] + 1.8, r[4] + 12);
+      const bell = M(new THREE.CylinderGeometry(0.4, 0.8, 1.0, 12, 1, true), '#e8c070', { inkW: 0.6, side: THREE.DoubleSide }); put(bell, r[0], r[1] + r[3] + 1.8, r[4] + 8.2);
+      for (const [lx, lz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) { const lp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), S.gfx.glow('#ffd890')); put(lp, r[0] + lx, r[1] + lz, r[4] + 1.1); if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ffc070', 2.2, 0.5), r[0] + lx, r[1] + lz, r[4] + 1.1);
+        const post = M(new THREE.CylinderGeometry(0.05, 0.05, 1, 5), '#2a2034', { ink: false }); put(post, r[0] + lx, r[1] + lz, r[4] + 0.5); } }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = 26 + (i % 4) * 7, h = 6 + (i * 37 % 9), w = 4 + (i % 3) * 2;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), S.gfx.texMat('#3a3050', 'plaster', 2, 2)); S.gfx.ink(b, 1); put(b, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h / 2 - 4);
+      for (let k = 0; k < 2; k++) { const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1), S.gfx.glow('#ffd890')); put(wl, Math.sin(a) * (rr - w / 2 - 0.05), 26 + Math.cos(a) * (rr - w / 2 - 0.05), h - 6 - k * 2.4, a + Math.PI); } }
+    // Vesper's ring: a faint violet circle at his feet so she can find him in the dark
+    Rf.vring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.85, 32), new THREE.MeshBasicMaterial({ color: '#8a6aff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); Rf.vring.rotation.x = -Math.PI / 2; S.gfx.scene.add(Rf.vring);
+  };
+
+  // ---------------------------------------------------------------- Vesper, going on ahead
+  Rf.vI = 0;   // the roof he is on
+  Rf.vesperTick = function (dt) {
+    const v = A().npcs.find(n => n.id === 'vesper'), p = A().player; if (!v || v.hidden) return;
+    const r = Rf.ROOFS[Rf.vI], want = V(OX + r[0], r[4], r[1]);
+    if (Rf.hop) {   // across the gap as a shadow: he fades, a smear of dark crosses, he is there
+      Rf.hop.t += dt; const k = Math.min(1, Rf.hop.t / 0.7); v.pos.lerpVectors(Rf.hop.from, want, k); v.pos.y += Math.sin(k * Math.PI) * 1.2; v.yFix = v.pos.y;
+      v.fig.group.visible = k > 0.85 || k < 0.15; if (Math.random() < dt * 40) S.fx.mote(V(v.pos.x, v.pos.y + 1, v.pos.z), '#140c24', 0.5, 0.6);
+      if (k >= 1) { Rf.hop = null; v.fig.group.visible = true; } }
+    else { v.yFix = r[4]; v.pos.y = r[4]; if (Math.random() < dt * 5) S.fx.mote(V(v.pos.x + (Math.random() - 0.5), v.pos.y + 0.2, v.pos.z + (Math.random() - 0.5)), '#1a1030', 0.4, 0.9); }   // shadows that move on their own
+    if (Rf.vring) { Rf.vring.position.set(v.pos.x, v.pos.y + 0.03, v.pos.z); Rf.vring.visible = !Rf.fight; Rf.vring.material.opacity = 0.4 + Math.sin((S.now || 0) * 3) * 0.2; }
+    if (!Rf.active || Rf.fight || S.story.busy) return;
+    // he goes on when she has caught him up
+    const d = Math.hypot(p.pos.x - v.pos.x, p.pos.z - v.pos.z); v.yaw = Math.atan2(p.pos.x - v.pos.x, p.pos.z - v.pos.z);
+    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.ROOFS.length - 1 && !p.air) { Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); } }
+    if (d > 15 && !Rf.toldFar) { Rf.toldFar = true; S.story.event('roofFar'); }
+    // where she last stood safely, for a fall
+    const rr = Rf.roofAt(p.pos.x, p.pos.z); if (rr && !p.air && Math.abs(p.pos.y - rr[4]) < 0.1) Rf.lastRoof = rr;
+    if (rr === Rf.ROOFS[6] && !p.air && Rf.vI === 6 && !Rf.hop) S.story.event('roofArrive');
+  };
+
+  // ---------------------------------------------------------------- glasslings
+  const gm = () => S.gfx.mat('#1a1230', { emissive: '#2a1450', ei: 0.7 });
+  function glassModel() {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+    const torso = M(new THREE.IcosahedronGeometry(0.42, 0), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 1 }); torso.scale.set(0.9, 1.3, 0.8); torso.position.y = 1.0; body.add(torso);
+    const head = M(new THREE.OctahedronGeometry(0.22, 0), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 1 }); head.position.y = 1.65; body.add(head);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), S.gfx.glow('#c8a8ff')); core.position.set(0, 1.05, 0.25); body.add(core);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), S.gfx.glow('#ffffff')); eye.position.set(0, 1.68, 0.18); body.add(eye);
+    const arms = [-1, 1].map(sd => { const a = M(new THREE.ConeGeometry(0.09, 1.1, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); a.position.set(sd * 0.45, 1.05, 0.1); a.rotation.set(-0.6, 0, sd * 0.3); body.add(a); return a; });
+    const legs = [-1, 1].map(sd => { const l = M(new THREE.ConeGeometry(0.1, 0.8, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); l.rotation.x = Math.PI; l.position.set(sd * 0.2, 0.4, 0); body.add(l); return l; });
+    g.userData = { body, arms, legs, core }; return g;
+  }
+  Rf.spawn = function (lx, z) {
+    const r = Rf.ROOFS[6], g = glassModel(); S.gfx.scene.add(g);
+    const w = { id: 'w' + A().wolves.length, kind: 'glassling', mod: Rf, g, pos: V(OX + lx, r[4], z), yaw: 0, hp: 2, maxHp: 2, state: 'climb', t: 0, st: 0, aggro: true, aimY: 1, h: 1.7, size: 0.9, shards: null };
+    A().wolves.push(w); Rf.foes.push(w); return w;
+  };
+  Rf.updateFoe = function (w, dt) {
+    const p = A().player, g = w.g, U = g.userData, r = Rf.ROOFS[6]; w.t += dt; const el = w.t - w.st;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz); w.parryWin = false;
+    const wind = 0.7 * S.diff().windup;
+    if (w.state === 'climb') { g.position.y = r[4] - 1.8 + Math.min(1, el / 0.9) * 1.8; if (el > 0.9) { w.state = 'stalk'; w.st = w.t; } }
+    else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 7, dt); if (d > 1.9) { const sp = 3.0; w.pos.x += dx / d * sp * dt; w.pos.z += dz / d * sp * dt; }
+      if (d < 2.6 && el > 1.0 + (parseInt(w.id.slice(1)) % 3) * 0.35 && !A().wolves.some(q => q !== w && q.kind === 'glassling' && (q.state === 'windup' || q.state === 'strike'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); } }   // one at a time
+    else if (w.state === 'windup') { w.yaw = S.dampAng(w.yaw, face, 10, dt); U.arms.forEach((a, i) => { a.rotation.x = -0.6 - Math.min(1, el / wind) * 1.6; }); if (el > wind - 0.3) w.parryWin = true;
+      if (el > wind) { w.state = 'strike'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); } }
+    else if (w.state === 'strike') { if (el < 0.1) w.parryWin = true; U.arms.forEach(a => { a.rotation.x = -2.2 + Math.min(1, el / 0.2) * 2.6; }); if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 6 * dt; w.pos.z += Math.cos(w.yaw) * 6 * dt; }
+      if (!w.hitDone && el > 0.12) { w.hitDone = true; if (d < 1.7 && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.4 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
+      if (el > 0.45) { w.state = 'stalk'; w.st = w.t; U.arms.forEach(a => { a.rotation.x = -0.6; }); } }
+    else if (w.state === 'stagger' || w.state === 'bound' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.88; w.kz = (w.kz || 0) * 0.88; U.body.rotation.z = Math.sin(w.t * 30) * (w.state === 'bound' ? 0.08 : 0.15);
+      if (el > (w.state === 'bound' ? 2.2 : w.state === 'stagger' ? 1.1 : 0.3)) { w.state = 'stalk'; w.st = w.t; U.body.rotation.z = 0; if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; } } }
+    else if (w.state === 'shattered') {   // the shards crawl back together, unless the light gets them
+      const k = S.clamp((el - 2.4) / 1.2, 0, 1);
+      w.shards.forEach(s => { s.m.position.lerpVectors(s.out, w.pos.clone().setY(r[4] + 0.2), k * k); s.m.rotation.y += dt * 4; });
+      const lit = S.lib.lanterns.some(ln => Math.hypot(ln.pos.x - w.pos.x, ln.pos.z - w.pos.z) < 3.6);
+      if (lit) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }
+      else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, r[4] + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
+    else if (w.state === 'dead') { if (!w.gone && el > 0.3) { w.gone = true; S.gfx.scene.remove(g); } return; }
+    // stay on the roof
+    const c = Rf.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1]; w.pos.y = r[4];
+    if (w.state !== 'climb') g.position.set(w.pos.x, w.pos.y, w.pos.z); else { g.position.x = w.pos.x; g.position.z = w.pos.z; }
+    g.rotation.y = w.yaw; U.core.material.color.set(w.state === 'windup' ? '#ffffff' : '#c8a8ff');
+    U.legs.forEach((l, i) => { l.rotation.z = (w.state === 'stalk' && d > 1.9) ? Math.sin(w.t * 14 + i * Math.PI) * 0.4 : 0; });
+  };
+  Rf.onParry = function (w, p) { w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; };
+  Rf.hurt = function (w, dmg, nx, nz, o) {
+    if (w.dead || w.state === 'shattered' || w.state === 'climb') return false;
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, w.pos.y + 1.1, w.pos.z), ['#c8a8ff', '#ffffff'], 8, 3, 0.12, { life: 0.3 });
+    if (w.hp > 0) { w.state = 'hurt'; w.st = w.t; w.kx = nx * 3; w.kz = nz * 3; return true; }
+    // shattered: the body flies into shards on the roof
+    const r = Rf.ROOFS[6]; w.state = 'shattered'; w.st = w.t; w.g.visible = false; w.noTarget = true; S.fx.unwarn(w); if (S.cam.lock === w) S.cam.lock = null; S.audio.sfx('crumble');
+    if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; }
+    w.shards = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + Math.random(), m = M(new THREE.ConeGeometry(0.12, 0.45, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); m.position.set(w.pos.x, r[4] + 0.6, w.pos.z); S.gfx.scene.add(m);
+      const out = V(w.pos.x + Math.sin(a) * (0.7 + Math.random() * 0.6), r[4] + 0.2, w.pos.z + Math.cos(a) * (0.7 + Math.random() * 0.6)); const cl = Rf.clamp(out.x, out.z); out.x = cl[0]; out.z = cl[1]; m.position.copy(out); return { m, out }; });
+    S.fx.burst(V(w.pos.x, r[4] + 1, w.pos.z), ['#c8a8ff', '#1a1230', '#ffffff'], 24, 4, 0.2, { life: 0.6 }); S.story.event('glassShatter', w); return true;
+  };
+  // Vesper's shadows: every few seconds they pin one glassling where it stands
+  Rf.fightTick = function (dt) {
+    if (!Rf.fight) return; Rf.bindT = (Rf.bindT || 4) - dt; if (Rf.bindT > 0) return; Rf.bindT = 6 + Math.random() * 2;
+    const p = A().player, live = Rf.foes.filter(w => !w.dead && (w.state === 'stalk' || w.state === 'windup')).sort((a, b) => Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) - Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z));
+    const w = live[0]; if (!w) return; S.fx.unwarn(w); w.state = 'bound'; w.st = w.t; w.kx = w.kz = 0;
+    const b = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 20), new THREE.MeshBasicMaterial({ color: '#0e0818', transparent: true, opacity: 0.85 })); b.rotation.x = Math.PI / 2; b.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); S.gfx.scene.add(b); w.bind = b;
+    S.fx.burst(b.position, ['#0e0818', '#4a3a7a'], 14, 2, 0.25, { life: 0.6 }); S.audio.sfx('thud'); S.story.event('vesperBind', w);
+  };
+  Rf.tick = function (dt) { if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); for (const w of Rf.foes) if (w.bind) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); };
+})(window.SH);

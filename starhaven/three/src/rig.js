@@ -22,6 +22,8 @@
               belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     garrick: { h: 1.92, build: 0.95, skin: '#b8805c', hair: '#241812', hairD: '#120a06', hairL: '#4a3424', eye: '#6a4a2a', top: '#6a2a2e', topD: '#4a1a1e', trim: '#c8a060', legs: '#2a2430', boots: '#3a2618',
               belt: '#4a2a1a', hairStyle: 'short', beard: '#241812', tunic: 0.42, pauldron: '#7a7a8a', bracer: '#3a2618', collar: '#c8a060' },
+    vesper: { h: 1.86, build: 0.45, skin: '#a87a5e', hair: '#0e0a12', hairD: '#040206', hairL: '#2a2034', eye: '#d8b85a', top: '#1a1622', topD: '#0e0c14', trim: '#4a4a6a', legs: '#141018', boots: '#0e0a10',
+              belt: '#2a2436', hairStyle: 'swept', cloak: '#0a0810', lining: '#2a1a3a', tunic: 0.45, collar: '#3a3a5a', bracer: '#1a1622', glowCol: '#5a4a8a' },
     thane:  { h: 1.6, build: 0, skin: '#ecdccc', hair: '#141018', hairD: '#06040a', hairL: '#2a2430', eye: '#c8c8e0', top: '#3a3a4a', topD: '#26262e', trim: '#c8c8d8', legs: '#26262e', boots: '#1a1a20',
               belt: '#c8c8d8', hairStyle: 'short', skirt: 0.95, sleeve: 'bell', collar: '#c8c8d8' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',

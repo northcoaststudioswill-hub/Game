@@ -197,6 +197,7 @@
     if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'lib') { await libEvent(name, w); return; }
     if (St.step === 'tether') { await tetherEvent(name, w); return; }
+    if (St.step === 'roofs') { await roofsEvent(name, w); return; }
     if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
@@ -216,6 +217,7 @@
     if (below && !St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
     if (St.step === 'ch1') ch1Tick(p);
+    if (St.step === 'roofs' && F.roofsWon && !F.roofsEnded && !St.busy) { F.roofsEnded = 1; run(roofsEnd); }   // the fight won: the ending, as soon as nothing else is being said
     if (St.step === 'ring' && !St.busy && S.ring.built) {   // into the sand: the first lesson; onto the pit's ledge: the run
       const lx = p.pos.x - RXp();
       if (S.ring.phase === 0 && S.ring.armed && Math.hypot(lx, p.pos.z) < 8.5) run(() => ringLesson(1));
@@ -1327,7 +1329,70 @@
       ['caelum', 'Keep the wall up when you sleep. I mean it. If the Iron King\'s glass ever finds the Tether, it will whisper down it in a voice you trust. Mine, probably.', 'worry'],
       ['wren', 'Then how will I know it\'s you?', 'worry'], ['caelum', 'I\'ll knock first.', 'smile']]);
     S.ui.cine(false); await S.ui.fade(true); T.active = false;
-    await S.ui.page('THE TETHER', null, 'She can hear him along the Tether, and shut it, and send something back. Somewhere in the north, glass is waking. Next in Chapter 2: Vesper, the spymaster, and his report from the rooftops. Thank you for playing this far.');
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpRoofs'); } catch (e) {}
+    await S.ui.page('THE TETHER', null, 'She can hear him along the Tether, and shut it, and send something back. Somewhere in the north, glass is waking. Next: Vesper, the spymaster, and his report from the rooftops.');
+    location.reload();
+  }
+
+  // ---------------------------------------------------------------- Chapter 2 · the rooftops, and Vesper's report
+  // The next night. Vesper, the spymaster, will not report indoors. She follows him across the roofs of the city to
+  // the bell tower, and the Iron King's glass comes up over the edge after them: the first glasslings.
+  St.jumpRoofs = () => run(roofsBegin);
+  const OXp = () => S.roofs.OX;
+  async function roofsBegin() {
+    const a = A(), p = a.player, Rf = S.roofs; S.save.reach('jumpRoofs'); Rf.build(); const X = OXp(), r0 = Rf.ROOFS[0];
+    St.step = 'roofs'; St.forceHour = 'night'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
+    p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(LIT()); A().wristRing(); S.lib.clearLanterns(); F.roofsWon = 0; F.roofsEnded = 0; Rf.vI = 0; Rf.fight = false; Rf.foes = []; Rf.falling = false; Rf.toldFar = false; Rf.arrived = false;
+    let v = a.npcs.find(n => n.id === 'vesper'); if (!v) v = a.addNpc('vesper', 'vesper', 0, 0, 0);
+    Object.assign(v, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: r0[4] }); v.pos.set(X + r0[0] + 1.6, r0[4], r0[1] + 1.4); v.yaw = Math.PI;
+    p.pos.set(X + r0[0] - 1, r0[4], r0[1] - 2); p.yaw = 0; Rf.lastRoof = r0; S.cam.snapBehind();
+    await S.ui.page('CHAPTER 2 · THE ROOFTOPS', null, 'The next night. Vesper, the spymaster, does not report indoors. Walls have ears in a city of light, he says, and roofs only have stars.');
+    S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.roofs = 1;
+    const mid = v3((p.pos.x + v.pos.x) / 2, r0[4] + 1.5, (p.pos.z + v.pos.z) / 2); S.ui.cine(true); S.cam.move(v3(mid.x + 3, mid.y + 0.6, mid.z - 2.5), mid, v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.2), mid, 6, 40);
+    await S.ui.fade(false);
+    await lines([['vesper', 'Caelum\'s painter.'], ['wren', 'You\'re Vesper. You\'re very quiet.'], ['vesper', 'It\'s my best quality. Keep up. If you fall, the shadows won\'t catch you. Not yet.'],
+      ['narr', 'His shadow moves before he does. It slides off the edge of the roof, and he goes with it, and he is on the next one.']]);
+    S.ui.cine(false); S.cam.endCine(0.6); S.ui.area('THE ROOFTOPS', 'Starhaven by night, roof to roof behind the spymaster');
+    Rf.active = true; p.climb = true; p.plat = Rf; setButtons(true); S.ui.goal('Follow Vesper across the roofs');
+    S.ui.tip('{jump} to jump, {jump} again in the air, {dash} to dash. Keep up with the violet ring at his feet.', 6000);
+  }
+  async function roofsEvent(name, w) {
+    const Rf = S.roofs, p = A().player;
+    if (name === 'roofFall') { await run(async () => { await S.ui.fade(true); const r = Rf.lastRoof || Rf.ROOFS[0]; p.pos.set(OXp() + r[0], r[4] + 0.1, r[1]); p.vy = 0; p.air = false; p.vx = p.vz = 0; S.cam.snapBehind(); Rf.falling = false; await S.ui.fade(false);
+        if (!F.roofFell) { F.roofFell = 1; await lines([['vesper', 'Shadows don\'t fall. You\'ll learn. Again.']]); } }); return; }
+    if (name === 'roofFar') { S.ui.toast('Vesper waits for you, a violet ring at his feet'); return; }
+    if (name === 'roofArrive' && !Rf.arrived) { Rf.arrived = true; await run(roofsReport); return; }
+    if (name === 'glassShatter' && !F.toldShatter) { F.toldShatter = 1; S.ui.tip('It shattered, but the shards are crawling back. Light them with {paint} before they join!', 6000); return; }
+    if (name === 'glassReform' && !F.toldReform) { F.toldReform = 1; await run(async () => { await lines([['vesper', 'They stand up again unless the light touches the pieces. Your lantern, painter.']]); }); return; }
+    if (name === 'vesperBind' && !F.toldBind) { F.toldBind = 1; S.ui.toast('Vesper\'s shadows pin one where it stands'); return; }
+    if (name === 'glassDead') { const left = Rf.foes.filter(q => !q.dead).length; S.ui.goal(left ? 'Glasslings left: ' + left : ''); if (!left) F.roofsWon = 1; return; }
+    if (name === 'down') { await run(async () => { await S.ui.fade(true); const r = Rf.ROOFS[6]; p.hp = S.T.hearts; p.state = 'free'; S.ui.wings(); p.pos.set(OXp() + r[0], r[4], r[1] - 4); S.cam.snapBehind();
+        for (const q of Rf.foes) if (!q.dead && q.state === 'shattered') { q.shards.forEach(s => S.gfx.scene.remove(s.m)); q.shards = null; q.state = 'stalk'; q.st = q.t; q.g.visible = true; q.noTarget = false; q.hp = 2; }
+        await S.ui.fade(false); await lines([['vesper', 'Up. They don\'t tire. You will have to be cleverer than tired.']]); }); return; }
+  }
+  async function roofsReport() {
+    const Rf = S.roofs, p = A().player, v = A().npcs.find(n => n.id === 'vesper'), r = Rf.ROOFS[6], X = OXp(); p.climb = false; p.plat = null; setButtons(false);
+    p.pos.set(X + r[0] - 0.8, r[4], r[1] - 2.6); p.yaw = 0.3; v.pos.set(X + r[0] + 0.8, r[4], r[1] - 1); v.yaw = Math.PI + 0.3;
+    const mid = v3(X + r[0], r[4] + 1.5, r[1] - 1.8); S.ui.cine(true); S.cam.move(v3(mid.x + 3.5, mid.y + 0.5, mid.z - 3), mid, v3(mid.x + 3, mid.y + 0.4, mid.z - 2.6), mid, 6, 40);
+    await lines([['vesper', 'Not bad. Garrick fell off four times his first night. Don\'t tell him I said so.', 'smile'],
+      ['vesper', 'The report, then. The glass in the north is waking. Not the Eclipse\'s glass: his. The Iron King\'s. It walks, a little, and it listens.', 'worry'],
+      ['vesper', 'He wants the two halves of the oldest text. And he has started looking at Starhaven, because something here is bright.'],
+      ['wren', 'Me.', 'worry'], ['vesper', 'You. And here they come, to see for themselves. Light, painter. They hate it.', 'fierce']]);
+    S.ui.cine(false); S.cam.endCine(0.6);
+    Rf.fight = true; Rf.bindT = 5; [[-5, r[1] - 5], [5, r[1] - 4], [-4, r[1] + 5], [4.5, r[1] + 5.5]].forEach(([lx, z], i) => setTimeout(() => Rf.spawn(lx, z), i * 700));
+    S.ui.goal('Glasslings left: 4'); S.audio.sfx('ashRise');
+    S.ui.tip('Cut them down, then {paint} a lantern by the shards before they crawl back together.', 6500);
+  }
+  async function roofsEnd() {
+    const Rf = S.roofs, p = A().player, v = A().npcs.find(n => n.id === 'vesper'), r = Rf.ROOFS[6], X = OXp(); await wait(1); Rf.fight = false;
+    const mid = v3((p.pos.x + v.pos.x) / 2, r[4] + 1.5, (p.pos.z + v.pos.z) / 2); S.ui.cine(true); S.cam.move(v3(mid.x + 3, mid.y + 0.6, mid.z - 3), mid, v3(mid.x + 2.6, mid.y + 0.5, mid.z - 2.6), mid, 6, 40);
+    await lines([['vesper', 'Four. On the roof of the Five, in the middle of the city. He is testing the walls.', 'worry'], ['wren', 'Then the walls had better be ready.', 'fierce'],
+      ['vesper', 'The north wall first; it always is. I\'ll tell Caelum. You tell Garrick he owes me four silver.', 'smile']]);
+    S.ui.cine(false); await S.ui.fade(true); Rf.active = false;
+    await S.ui.page('THE ROOFTOPS', null, 'She can keep up with a shadow, and she knows what glass that walks is afraid of. The Iron King is testing the walls. Next in Chapter 2: night on the north wall. Thank you for playing this far.');
     location.reload();
   }
 })(window.SH);

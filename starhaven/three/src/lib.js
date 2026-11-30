@@ -88,12 +88,12 @@
 
   // ---------------------------------------------------------------- her lantern
   L.paintLantern = function (p) {
-    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), at = V(p.pos.x + fx * 0.9, L.LVY[L.lvl] + 1.7, p.pos.z + fz * 0.9);
+    const inL = S.world.inLib(p.pos.x), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), at = V(p.pos.x + fx * 0.9, (inL ? L.LVY[L.lvl] : p.pos.y) + 1.7, p.pos.z + fz * 0.9);
     const g = new THREE.Group(); g.position.copy(at); S.gfx.scene.add(g);
     const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), S.gfx.glow('#fff4d0')); g.add(core);
     if (S.gfx.glowSprite) g.add(S.gfx.glowSprite('#ffd890', 4.2, 0.75));
-    L.lightI = ((L.lightI || 0) + 1) % 3; const light = L.lights[L.lightI] || null; if (light) { light.position.copy(at); light.intensity = 0; }
-    const ln = { g, core, light, lvl: L.lvl, pos: at, t: 0 }; L.lanterns.push(ln);
+    L.lightI = ((L.lightI || 0) + 1) % 3; const light = (L.lights || [])[L.lightI] || null; if (light) { light.position.copy(at); light.intensity = 0; }
+    const ln = { g, core, light: inL ? light : null, lvl: inL ? L.lvl : null, pos: at, t: 0 }; L.lanterns.push(ln);
     while (L.lanterns.length > 3) { const o = L.lanterns.shift(); if (o.light && o.light !== light) o.light.intensity = 0; S.fx.burst(o.pos, ['#ffd890', '#ffffff'], 8, 1.5, 0.12, { life: 0.4 }); S.gfx.scene.remove(o.g); }
     S.fx.burst(at, ['#fff4d0', '#ffd890', '#c8a8ff'], 18, 2.4, 0.2, { life: 0.6 }); S.audio.sfx('chime'); S.story.event('lantern');
   };
@@ -102,9 +102,11 @@
 
   // ---------------------------------------------------------------- every frame
   L.tick = function (dt) {
-    if (!L.built) return; const p = A().player, t = S.now || 0;
+    const p = A().player, t = S.now || 0;
+    for (const ln of L.lanterns) if (ln.lvl == null) { ln.t += dt; ln.core.rotation.y += dt * 1.5; ln.g.position.y = ln.pos.y + Math.sin(t * 2 + ln.pos.x) * 0.06; }   // lanterns out in the city
+    if (!L.built) return;
     if (L.orrery) { L.orrery.rotation.y += dt * 0.12; L.orrery.children.forEach((c, i) => { if (c.geometry && c.geometry.type === 'TorusGeometry') c.rotation.z += dt * (0.1 + i * 0.05); }); }
-    for (const ln of L.lanterns) { ln.t += dt; ln.core.rotation.y += dt * 1.5; ln.g.position.y = ln.pos.y + Math.sin(t * 2 + ln.pos.x) * 0.06; if (ln.light) { ln.light.intensity = Math.min(2.2, ln.t * 4); ln.light.position.copy(ln.g.position); } ln.g.visible = Math.abs(ln.lvl - L.lvl) <= 1; }
+    for (const ln of L.lanterns) { if (ln.lvl == null) continue; ln.t += dt; ln.core.rotation.y += dt * 1.5; ln.g.position.y = ln.pos.y + Math.sin(t * 2 + ln.pos.x) * 0.06; if (ln.light) { ln.light.intensity = Math.min(2.2, ln.t * 4); ln.light.position.copy(ln.g.position); } ln.g.visible = Math.abs(ln.lvl - L.lvl) <= 1; }
     if (!S.world.inLib(p.pos.x)) return;
     // glass melts in a lantern's light
     for (const gl of L.GLASS) { if (gl.melted) continue; const [x, z] = polar(gl.r, gl.ang), gx = LX + x;
