@@ -719,6 +719,7 @@
           const soft = 1 + 0.8 * shiftK('legs') + sum('landSoft');   // cat legs (or stretching legs) soak up big drops
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
           if (any('land', -P.vel.y)) { P.vel.y *= 0.5; P.pos.y += 0.05; return; }   // straight through it
+          gb.emit('landed', C, impact, mag > 0.3 && can('roll'));   // how hard (kits/health: falls hurt; a roll out of it hurts less)
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
           const steer = mag > 0.3 && can('roll');   // holding a direction as she lands: roll out of it that way
           if (((impact > 11 && sp > 2) || (impact > 15 && impact < 24 && steer)) && !P.act) {   // break the fall with a roll
