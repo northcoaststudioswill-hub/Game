@@ -1381,10 +1381,13 @@
     if (hazT <= 0 && time > 6) {
       const tg = Math.random() < 0.5 ? P : E;
       const roll = Math.random();
-      if (roll < 0.3) { const x = tg.x + (tg.vx || 0) * 0.5 + rand(-20, 20), y = tg.y + (tg.vy || 0) * 0.5 + rand(-20, 20), a = rand(Math.PI, Math.PI * 1.5); haz.push({ k: 'bottle', x, y, r: 44, t: 0, delay: 1.0 }); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#9ad0a0', t: 0, life: 1.0 }); }
-      else if (roll < 0.55) { const g = GRATES.slice().sort((p, q) => Math.hypot(tg.x - p[0], tg.y - p[1]) - Math.hypot(tg.x - q[0], tg.y - q[1]))[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); G.sfx('vent'); text(tg, 'THE GRATE IS LIVE', '#ff8a2a'); }       // three bursts on a beat: step off, or put them on it
-      else if (roll < 0.8) chainSwing(tg);
-      else gift();
+      if (roll < 0.22) { const x = tg.x + (tg.vx || 0) * 0.5 + rand(-20, 20), y = tg.y + (tg.vy || 0) * 0.5 + rand(-20, 20), a = rand(Math.PI, Math.PI * 1.5); haz.push({ k: 'bottle', x, y, r: 44, t: 0, delay: 1.0 }); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#9ad0a0', t: 0, life: 1.0 }); }
+      else if (roll < 0.45) { const g = GRATES.slice().sort((p, q) => Math.hypot(tg.x - p[0], tg.y - p[1]) - Math.hypot(tg.x - q[0], tg.y - q[1]))[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); G.sfx('vent'); text(tg, 'THE GRATE IS LIVE', '#ff8a2a'); }       // three bursts on a beat: step off, or put them on it
+      else if (roll < 0.68) chainSwing(tg);
+      else if (roll < 0.78) gift();
+      else if (roll < 0.86) floorGives(tg);
+      else if (roll < 0.93) hound(tg);
+      else oil(tg);
     }
     for (let i = haz.length - 1; i >= 0; i--) { const h = haz[i], t0 = h.t; h.t += dt; if (moving(h, i, dt)) continue;
       if (Math.floor(t0 / 0.3) !== Math.floor(h.t / 0.3) && h.t < h.delay) fx.push({ k: 'ring', x: h.x, y: h.y, r: h.r, col: h.k === 'vent' ? '#ff8a2a' : '#ffe9a0', t: 0, life: 0.3 });
@@ -1411,6 +1414,19 @@
     g.position.set(x / S, 0.06, y / S); g.rotation.y = rand(0, 6.28); g.visible = false; sc.add(g);
     haz.push({ k: 'gift', x, y, g, t: 0, delay: 0.9, life: 9 });
   }
+  // ---- the floor gives way: cracks spread under someone, and if they are still there when it drops they go down with it; the hole stays a while
+  function floorGives(tg) { const x = tg.x + rand(-12, 12), y = tg.y + rand(-12, 12); clampArena({ x, y }); haz.push({ k: 'floor', x, y, r: 54, t: 0, delay: 1.5, hold: 6, hit: {} }); G.sfx('vent'); text(tg, 'THE FLOOR CREAKS', '#c8b088'); }
+  // ---- the dogs are let in: a pit hound runs a marked line across the sand and snaps at whoever is on it
+  function hound(tg) { const a = rand(0, 6.28), ux = Math.cos(a), uy = Math.sin(a), L = 7 * S, x0 = tg.x - ux * L, y0 = tg.y - uy * L;
+    fx.push({ k: 'trail', x1: x0 + ux * L * 0.4, y1: y0 + uy * L * 0.4, x2: tg.x + ux * L * 0.6, y2: tg.y + uy * L * 0.6, col: '#ff5a3a', t: 0, life: 1.2 });
+    const g = new T.Group(), fur = gfx.lambert(0x3a2c22), dark = gfx.lambert(0x1a1410), box = (w, h, d, m, X, Y, Z) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(X, Y, Z); g.add(q); return q; };
+    box(0.34, 0.32, 0.8, fur, 0, 0.5, 0); box(0.26, 0.26, 0.34, fur, 0, 0.66, 0.5); box(0.14, 0.12, 0.2, dark, 0, 0.6, 0.72); const legs = [[-0.12, 0.3], [0.12, 0.3], [-0.12, -0.28], [0.12, -0.28]].map(q => box(0.09, 0.36, 0.09, dark, q[0], 0.18, q[1]));
+    g.visible = false; g.rotation.y = Math.atan2(ux, uy); sc.add(g); G.sfx('clang');
+    haz.push({ k: 'hound', x: x0, y: y0, ux, uy, L: L * 2, g, legs, t: 0, delay: 1.1, sp: 9 * S, hit: {} }); text(tg, 'THE DOGS ARE OUT', '#ff8a6a'); }
+  // ---- a jug of lamp oil from the stands: the sand goes slick, and if a grate fires near it, it burns
+  function oil(tg) { const x = tg.x + rand(-30, 30), y = tg.y + rand(-30, 30), a = rand(Math.PI, Math.PI * 1.5); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#3a3020', t: 0, life: 0.9 });
+    const m = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshPhongMaterial({ color: 0x14100a, shininess: 120, specular: 0x8a7a50, transparent: true, opacity: 0.85, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x / S, 0.03, y / S); m.scale.setScalar(0.01); sc.add(m);
+    haz.push({ k: 'oil', x, y, r: 52, g: m, t: 0, delay: 0.9, life: 9, lit: 0 }); }
   function moving(h, i, dt) {       // the chain and the gift play out over time instead of going off once
     if (h.k === 'chain') {
       const T0 = h.delay, sw = h.swing, u = h.t < T0 ? -1 : Math.min(1, (h.t - T0) / sw), th = u <= -1 ? -1.25 : -1.25 + u * 2.5, drop = h.t < T0 ? Math.max(0, 1 - h.t / 0.6) * 6 : h.t > T0 + sw ? (h.t - T0 - sw) * 9 : 0;
@@ -1425,6 +1441,25 @@
       if (h.t >= h.delay && !h.g.visible) { h.g.visible = true; G.sfx('clang'); spark(h.x, h.y, 10, '#ffd36b', 8, 120); text(P, 'A BLADE FROM THE STANDS', '#ffd36b'); }
       if (h.g.visible) { h.g.position.y = 0.06 + Math.abs(Math.sin(h.t * 4)) * 0.05; if (Math.random() < dt * 6) gfx.emit(h.x / S, 0.2, h.y / S, 0, rand(0.5, 1.2), 0, 0.5, '#ffd36b', 0);
         if (P.state !== 'ko' && Math.hypot(P.x - h.x, P.y - h.y) < ER + 18) { setBuff(P, 'dmg', 7, 0.4); text(P, 'ARMED BY THE CROWD', '#ffd36b', true); G.sfx('buff'); addHype(8); sc.remove(h.g); haz.splice(i, 1); return true; } }
+      if (h.t > h.life) { sc.remove(h.g); haz.splice(i, 1); } return true; }
+    if (h.k === 'floor') {
+      if (h.t < h.delay) { if (Math.floor((h.t - dt) / 0.35) !== Math.floor(h.t / 0.35)) { fx.push({ k: 'ring', x: h.x, y: h.y, r: h.r, col: '#c8b088', t: 0, life: 0.35 }); mark(h.x + rand(-20, 20), h.y + rand(-20, 20), 0.6 + h.t * 0.5, 'crack'); shake = Math.max(shake, 2); } return true; }
+      if (!h.g) { const m = new T.Mesh(new T.CircleGeometry(h.r / S, 16), new T.MeshBasicMaterial({ color: 0x050304 })); m.rotation.x = -Math.PI / 2; m.position.set(h.x / S, 0.035, h.y / S); sc.add(m); h.g = m; G.sfx('boom'); shake = Math.max(shake, 14); fx.push({ k: 'dust', x: h.x, y: h.y, r: h.r * 1.6, t: 0, life: 0.7 });
+        [P, E].forEach(e => { if (e.state === 'ko' || e.z > 30 || Math.hypot(e.x - h.x, e.y - h.y) > h.r) return; const d = Math.max(1, Math.round(e.maxHp * 0.07)), was = e.hp; e.hp = Math.max(1, e.hp - d); knockdown(e, 0.9); text(e, 'THE FLOOR GAVE WAY ' + (was - e.hp), '#c8b088', true); if (!e.isPlayer) addHype(10); }); }
+      [P, E].forEach(e => { const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy); if (e.state !== 'ko' && d < h.r + ER * 0.6) { const k = (h.r + ER * 0.6) / (d || 1); e.x = h.x + (d ? dx : 1) * k; e.y = h.y + (d ? dy : 0) * k; clampArena(e); } });       // nobody stands in the hole
+      if (h.t > h.delay + h.hold) { sc.remove(h.g); haz.splice(i, 1); } return true; }
+    if (h.k === 'hound') {
+      if (h.t < h.delay) return true; const u = (h.t - h.delay) * h.sp, x = h.x + h.ux * u, y = h.y + h.uy * u; h.g.visible = true; h.g.position.set(x / S, Math.abs(Math.sin(h.t * 18)) * 0.08, y / S); h.legs.forEach((l, j) => { l.rotation.x = Math.sin(h.t * 18 + (j % 2) * Math.PI) * 0.7; });
+      if (Math.random() < 0.3) gfx.emit(x / S, 0.08, y / S, 0, 0.6, 0, 0.4, 0x5a5048, 0);
+      [P, E].forEach(e => { const id = e.isPlayer ? 'p' : 'e'; if (h.hit[id] || e.state === 'ko' || e.iframe > 0 || e.z > 30 || Math.hypot(e.x - x, e.y - y) > ER + 20) return; h.hit[id] = 1; const d = Math.max(1, Math.round(e.maxHp * 0.05)), was = e.hp; e.hp = Math.max(1, e.hp - d); e.flash = 0.12; e.hurt = 0.3; e.kx = -h.uy * 160; e.ky = h.ux * 160; e.kBy = null; G.sfx('slice'); blood(e.x, e.y, 10, Math.atan2(h.uy, h.ux)); text(e, 'BITTEN ' + (was - e.hp), '#ff8a6a', true); if (!e.isPlayer) addHype(6); });
+      if (u > h.L) { sc.remove(h.g); haz.splice(i, 1); } return true; }
+    if (h.k === 'oil') {
+      const grow = Math.min(1, Math.max(0, (h.t - h.delay) / 0.3)); h.g.scale.setScalar(Math.max(0.01, grow * h.r / S)); if (h.t < h.delay) return true;
+      if (!h.splat) { h.splat = 1; G.sfx('bottle'); }
+      if (!h.lit) haz.forEach(v => { if (v.k === 'vent' && v.t >= v.delay - dt && Math.hypot(v.x - h.x, v.y - h.y) < v.r + h.r) { h.lit = 1; h.life = Math.min(h.life, h.t + 3); G.sfx('fire'); h.g.material.color.set(0x6a2a08); h.g.material.emissive = new T.Color(0xff5a10); } });
+      if (h.lit && Math.random() < 0.8) { const a = rand(0, 6.28), r = rand(0, h.r / S); gfx.emit(h.x / S + Math.cos(a) * r, 0.1, h.y / S + Math.sin(a) * r, 0, rand(1.5, 3.5), 0, 0.5, Math.random() < 0.5 ? '#ff8a2a' : '#ffd060', 0); }
+      [P, E].forEach(e => { if (e.state === 'ko' || e.z > 20 || Math.hypot(e.x - h.x, e.y - h.y) > h.r) return; e.st.slow = { t: 0.25, amt: 0.35 }; if (!h.told) { h.told = 1; text(e, 'SLICK', '#b8a070'); }
+        if (h.lit) { e.oilT = (e.oilT || 0) - dt; if (e.oilT <= 0) { e.oilT = 0.5; const was = e.hp; e.hp = Math.max(1, e.hp - Math.max(1, Math.round(e.maxHp * 0.02))); e.flash = 0.08; text(e, 'BURNING ' + (was - e.hp), '#ff8a2a'); } } });       // the pit's fire singes, but it is never what finishes you
       if (h.t > h.life) { sc.remove(h.g); haz.splice(i, 1); } return true; }
     return false;
   }
@@ -1598,7 +1633,7 @@
   F.hitTest = (a2, t2, ab2, o2) => hit(a2, t2, ab2, o2 || {});
   F.eggApi = { hit, text, spark, blood, mark, sever, S, fx: o => fx.push(o), shake: v => { shake = Math.max(shake, v); }, stop: v => { hitstop = Math.max(hitstop, v); }, alive: e => e && e.hp > 0 && phase === 'fight' };
   F.edgeApi = { text, heal, setBuff: (e, k, t, a) => setBuff(e, k, t, a), knockdown: (e, t) => knockdown(e, t), spark, S, fx: o => fx.push(o) };
-  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
+  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'floor') floorGives(tg); else if (k === 'hound') hound(tg); else if (k === 'oil') oil(tg); else if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
   // a save that comes back with a bout still open means the fighter walked out of the pit mid-fight: the same as Forfeit
   function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won && b.pay && b.id) {       // a bout won before the page closed is paid as it would have been on the results card
       const q = b.pay, rank0 = G.rankOf(st.respect); st.wins = st.wins || {}; st.wins[b.id] = (st.wins[b.id] || 0) + 1; st.coin = (st.coin || 0) + (q.coin || 0); st.respect = (st.respect || 0) + (q.respect || 0); st.hero.xp = (st.hero.xp || 0) + (q.xp || 0);
