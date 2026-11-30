@@ -1526,6 +1526,33 @@ function fxTick(dt) {
   if (player.state === 'skid' && Math.random() < dt * 30) puff(player.x, .05, player.z, DUST, 1, .5, .6, .4);
   if (G.inAcid && player.speed > .5) { G.acidFx = (G.acidFx || 0) - dt; if (G.acidFx <= 0) { G.acidFx = .14; spark(player.x, .1, player.z, 0xd8ff40, 3, 1.6); puff(player.x, .05, player.z, 0xc8e050, 1, .45, .5, .3); } }
 }
+// ---------------------------------------------------------------- fight visuals: swing arcs, impact flashes, the ground answering, the last blow slowed
+const FFX = { arcs: [], flashes: [] };
+// what the floor throws up when somebody lands on it
+function surfaceFx(x, z, k = 1) {
+  if (HB) { puff(x, .1, z, 0x8a7a5a, 3 + 2 * k, .8, .9, .5); if (G.inAcid) spark(x, .1, z, 0xd8ff40, 4, 2); return; }
+  if (MF || LM) { puff(x, .08, z, 0xb8b0a2, 2 + 2 * k, .7, .8, .35); spark(x, .05, z, 0xd8d0c0, 3, 1.5); return; } // paving: stone dust and grit
+  puff(x, .08, z, 0x8a9096, 1 + k, .55, .6, .3); spark(x, .05, z, 0xffd090, 4 + 3 * k, 3.5); // deck plate: a scrape of sparks
+}
+const ARC_GEO = [0, 1].map(h => new THREE.RingGeometry(h ? .55 : .7, h ? 1.65 : 1.3, 18, 1, -1.1, 2.2));
+function swingArc(name) {
+  if (!['jab', 'cross', 'knee', 'heavy', 'shove', 'takedown', 'throw'].includes(name)) return;
+  const heavy = name === 'heavy' || name === 'takedown', a = FFX.arcs.find(x => !x.on) || (() => { const m = new THREE.Mesh(ARC_GEO[0], new THREE.MeshBasicMaterial({ color: 0xffe8c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    scene.add(m); const o = { m, on: false }; FFX.arcs.push(o); return o; })();
+  a.on = true; a.t = 0; a.dur = heavy ? .22 : .14; a.m.geometry = ARC_GEO[heavy ? 1 : 0]; a.m.material.color.set(heavy ? 0xffa050 : name === 'shove' ? 0xc8dcff : 0xffe8c0);
+  const side = name === 'cross' ? -1 : 1, tilt = name === 'knee' ? 1.2 : name === 'jab' ? .35 : name === 'cross' ? -.35 : .15;
+  a.m.position.set(player.x, (player.fy || 0) + (name === 'knee' ? .8 : 1.15), player.z); a.m.rotation.set(-Math.PI / 2 + tilt * .3, 0, 0); a.m.rotation.order = 'YXZ'; a.m.rotation.y = player.yaw; a.m.rotation.z = -Math.PI / 2 + tilt * side; a.spin = side * (heavy ? 5 : 8);
+}
+function hitFlash(x, y, z, k) {
+  const f = FFX.flashes.find(x => !x.on) || (() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3, 2.4, 1.6), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); s.renderOrder = 15; scene.add(s); const o = { s, on: false }; FFX.flashes.push(o); return o; })();
+  f.on = true; f.t = 0; f.k = clamp(k, .4, 1.6); f.s.position.set(x, y, z); f.s.visible = true;
+}
+function fightFxTick(rdt) {
+  for (const a of FFX.arcs) if (a.on) { a.t += rdt; const u = a.t / a.dur; a.m.rotation.z += a.spin * rdt; a.m.material.opacity = u < .3 ? u / .3 * .8 : Math.max(0, (1 - u) / .7 * .8); a.m.scale.setScalar(.9 + u * .25); if (u >= 1) { a.on = false; a.m.material.opacity = 0; } }
+  for (const f of FFX.flashes) if (f.on) { f.t += rdt; const u = f.t / .12; f.s.scale.setScalar((.4 + u * 1.1) * f.k); f.s.material.opacity = Math.max(0, 1 - u); if (u >= 1) { f.on = false; f.s.visible = false; } }
+}
+// the last of them goes down: time drags for a moment so you see it land
+function lastBlow(e) { if (!G.enc || G.enc.done || G.cut) return; if (enemies.some(o => o.alive)) return; G.slowmo = .55; G.slowK = e.T.poise ? .18 : .28; shake(.35); }
 function shake(a) { G.shake = Math.max(G.shake, a); }
 function hitstop(t) { G.hitstop = Math.max(G.hitstop, t); }
 
@@ -1553,6 +1580,7 @@ function spawnEnemy(type, x, z, yaw = 0) {
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
+  if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 22);
   e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, 8); e.h.reg.flash = 1; puff(e.x, 1.2 + e.y, e.z, 0xffd8a0, 1, .5 + dmg / 60, .12, 0, true);
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
@@ -1576,7 +1604,9 @@ function knockOut(e) {
   G.count++; bigCount(G.count); buzz(25);
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
-    rdStart(e.h, e.vx + Math.sin(a) * push, Math.max(1.2, e.vy + 1.2), e.vz + Math.cos(a) * push, 2.4); }
+    const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
+  after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
+  lastBlow(e);
 }
 function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
@@ -1615,7 +1645,7 @@ function startAction(name, forced) {
   const f = facingVec(player.yaw); player.vx += f[0] * 2.2; player.vz += f[1] * 2.2;
 }
 function resolveHit(name) {
-  const A = ACTIONS[name], f = facingVec(player.yaw); let any = false;
+  const A = ACTIONS[name], f = facingVec(player.yaw); let any = false; swingArc(name);
   // special moves act on the one opponent she chose
   const t = player.target;
   if (name === 'throw') {
@@ -4273,17 +4303,67 @@ if (MF || SP || LM) {
   if (SP) MER.W.position.set(-80, 9 - R, 900); // the axis runs 80 m off the Spine module's window
   if (MF) {
   // ---- the promenade: a street of three-storey blocks with gaps, so the Floor shows rising past the rooftops
-  const fm = [4, 5, 6, 7].map(i => facadeTex(i * 53 + 1, .18)); MER.facades.push(...fm);
+  const fm = [4, 5, 6, 7].map(i => facadeTex(i * 53 + 1, .18)); MER.facades.push(...fm); MER.fronts = [];
   for (const s of [-1, 1]) for (let z = 20; z > -440; ) { const w = wr(8, 13), d = wr(9, 16); if (s < 0 && z < -124 && z > -178) { z -= 3; continue; } // the Gardens open off the street here
     if (s > 0 && z < -170 && z > -335) { z -= 3; continue; } // and the reservoir opens on the other side
     if (WRNG() < .3) { z -= wr(10, 20); continue; } // a cross street
-    block(s * (14 + d / 2), z - w / 2, d, w, wr(6.5, 11), fm[(WRNG() * 4) | 0]); z -= w + (WRNG() < .35 ? wr(3, 7) : .4); }
+    block(s * (14 + d / 2), z - w / 2, d, w, wr(6.5, 11), fm[(WRNG() * 4) | 0]); MER.fronts.push([s, z - w / 2, w]); z -= w + (WRNG() < .35 ? wr(3, 7) : .4); }
   // awnings, lamp posts, benches, planters with trees, laundry across the street
   MER.lamps = []; const lampM = new THREE.MeshBasicMaterial({ color: 0x302820 });
   for (let z = 10; z > -440; z -= 14) for (const s of [-1, 1]) { const x = s * 12.6; box(.14, 4.2, .14, M.beam, x, 2.1, z, level); box(.8, .08, .1, M.beam, x - s * .35, 4.15, z, level);
     const l = new THREE.Mesh(new THREE.SphereGeometry(.18, 10, 8), lampM.clone()); l.position.set(x - s * .7, 4, z); level.add(l); MER.lamps.push(l); }
   for (let z = 3; z > -440; z -= 21) for (const s of [-1, 1]) { if (s > 0 && z < -165 && z > -340) continue; const x = s * 11; box(1.4, .5, 1.4, LEDGE, x, .25, z, level); const t = new THREE.Mesh(lumpGeo(2, .2, z), new THREE.MeshStandardMaterial({ color: 0x4f7038, roughness: .9 })); t.position.set(x, 1.6, z); t.scale.setScalar(1.1); level.add(t); box(.12, 1.2, .12, M.beam, x, .8, z, level); blockers.push({ x0: x - .7, x1: x + .7, z0: z - .7, z1: z + .7, y1: .5 }); }
   MER.lanterns = []; for (let z = -10; z > -430; z -= wr(18, 30)) { const ln = bunting(-13.5, z, 13.5, z - wr(-2, 2), wr(7, 10), [0xe8e0d0, 0x6a8aa8, 0xc8b090, 0x9a5a4a, 0xd8d4c8], true); if (ln) { ln.material = ln.material.clone(); MER.lanterns.push(ln); } }
+  // ---- street level, lived in: shopfronts and painted boards, awnings, doorways, benches, kiosks, cracked paving,
+  // puddles from the morning rain cycle, laundry strung across between the blocks. Merged by material: a handful of draws.
+  { const G_ = { shop: [], sign: [], dark: [], step: [], line: [], crack: [], puddle: [], aw: [[], [], [], [], []], cloth: [[], [], [], []] };
+    const face = s => s > 0 ? -Math.PI / 2 : Math.PI / 2;
+    const names = ['TEA · NOODLES', 'RIGGER SUPPLY', 'FILTERS & MASKS', 'COLDWATER BATHS', 'LANTERN OIL', 'SECOND-HAND SUITS', 'ROLL STATIONERS', 'SPIN BAKERY', 'GLASS & PLATE', 'DISTRICT CLINIC', 'CORDON · ENLIST', 'KITES & STRING', 'FAN REPAIRS', 'SOUP', 'BARBER', 'HARBOR MAPS'];
+    const signTexA = canvasTex(1024, 256, (g, w, h) => { const bg = ['#2a3a44', '#5a2a22', '#2e4a34', '#4a3a1e', '#3a2a44', '#1e2a3a'], fg = ['#e8d9b0', '#f0e6d0', '#ffd88a'];
+      names.forEach((n, i) => { const x = (i % 4) * 256, y = ((i / 4) | 0) * 64; g.fillStyle = bg[i % bg.length]; g.fillRect(x + 2, y + 2, 252, 60); g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 3; g.strokeRect(x + 7, y + 7, 242, 50);
+        g.fillStyle = fg[i % 3]; g.font = `bold ${n.length > 14 ? 22 : 28}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + 128, y + 33);
+        g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 40; k++) g.fillRect(x + Math.random() * 250, y + Math.random() * 60, 2, 1); }); }, false);
+    const plane = (w, h, x, y, z, ry, u0 = 0, u1 = 1, v0 = 0, v1 = 1) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0)); return bakeGeo(g, x, y, z, 0, ry); };
+    for (const [s, zc, w] of MER.fronts) { const x = s * 13.96, ry = face(s);
+      G_.shop.push(plane(w - .5, 3.7, x, 1.85, zc, ry, 0, w / 7.2, .1, .92));
+      const k = (WRNG() * names.length) | 0, sw = Math.min(w * .7, 6.5); G_.sign.push(plane(sw, sw / 4, x + s * -.03, 4.25, zc, ry, (k % 4) / 4, (k % 4 + 1) / 4, 1 - (((k / 4) | 0) + 1) / 4, 1 - ((k / 4) | 0) / 4));
+      const dz = zc + (WRNG() < .5 ? -1 : 1) * (w / 2 - 1.3); G_.dark.push(bakeGeo(new THREE.BoxGeometry(.3, 2.5, 1.3), x - s * .05, 1.25, dz)); G_.step.push(bakeGeo(new THREE.BoxGeometry(.8, .16, 1.8), x - s * .4, .08, dz));
+      if (WRNG() < .62) { const aw = G_.aw[(WRNG() * 5) | 0], d = 1.9; aw.push(bakeGeo(new THREE.BoxGeometry(d, .06, w - 1.2), x - s * d / 2 * .94, 3.55, zc, 0, 0, s * .32));
+        for (let i = 0; i < Math.floor((w - 1.2) / .7); i++) aw.push(bakeGeo(new THREE.BoxGeometry(.04, .28, .34), x - s * (d - .02) * .94, 3.12, zc - (w - 1.2) / 2 + .35 + i * .7)); } } // a scalloped valance
+    // benches between the planters, facing the street; kiosks out on the paving
+    for (let z = -7; z > -436; z -= 21) for (const s of [-1, 1]) { if (s < 0 && z < -124 && z > -178 || s > 0 && z < -165 && z > -340 || WRNG() < .3) continue; const x = s * 10.2, r = face(s) + Math.PI;
+      G_.step.push(bakeGeo(new THREE.BoxGeometry(1.9, .1, .5), x, .45, z, 0, r + Math.PI / 2)); G_.step.push(bakeGeo(new THREE.BoxGeometry(1.9, .5, .08), x + s * .24, .75, z, 0, r + Math.PI / 2));
+      for (const o of [-.8, .8]) G_.dark.push(bakeGeo(new THREE.BoxGeometry(.08, .45, .45), x, .22, z + o)); blockers.push({ x0: x - .3, x1: x + .3, z0: z - 1, z1: z + 1, y1: .5 }); }
+    for (const [x, z] of [[-7, -34], [6.5, -96], [-6.8, -228], [7, -300], [-6.5, -362]]) { const c = (WRNG() * 5) | 0;
+      G_.step.push(bakeGeo(new THREE.BoxGeometry(1.7, 1.05, 1.3), x, .52, z)); G_.aw[c].push(bakeGeo(new THREE.BoxGeometry(2.3, .1, 1.9), x, 2.45, z, 0, 0, .08));
+      for (const [ox, oz] of [[-.8, -.6], [.8, -.6], [-.8, .6], [.8, .6]]) G_.dark.push(bakeGeo(new THREE.BoxGeometry(.06, 1.45, .06), x + ox, 1.75, z + oz));
+      const k = (WRNG() * names.length) | 0; for (const ry of [0, Math.PI]) G_.sign.push(plane(1.5, .38, x, 2.18, z + (ry ? -.97 : .97), ry, (k % 4) / 4, (k % 4 + 1) / 4, 1 - (((k / 4) | 0) + 1) / 4, 1 - ((k / 4) | 0) / 4));
+      blockers.push({ x0: x - .9, x1: x + .9, z0: z - .7, z1: z + .7 }); }
+    // cracks, stains and patching in the paving; puddles that hold the drum overhead
+    const crackTex = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h);
+      for (let q = 0; q < 4; q++) { const cx = (q % 2) * 256 + 128, cy = ((q / 2) | 0) * 256 + 128;
+        if (q === 3) { const gr = g.createRadialGradient(cx, cy, 10, cx, cy, 120); gr.addColorStop(0, 'rgba(20,16,12,.45)'); gr.addColorStop(1, 'rgba(20,16,12,0)'); g.fillStyle = gr; g.fillRect(cx - 128, cy - 128, 256, 256); continue; }
+        if (q === 2) { g.fillStyle = 'rgba(70,66,60,.75)'; g.fillRect(cx - 70, cy - 50, 140, 100); g.strokeStyle = 'rgba(20,18,16,.6)'; g.lineWidth = 3; g.strokeRect(cx - 70, cy - 50, 140, 100); continue; } // a patch
+        g.strokeStyle = 'rgba(18,14,12,.8)'; for (let b = 0; b < 3; b++) { let x = cx, y = cy; g.lineWidth = 2.5 - b * .6; g.beginPath(); g.moveTo(x, y); const a = Math.random() * 6.3; for (let i = 0; i < 9; i++) { x += Math.cos(a + (Math.random() - .5) * 1.4) * 13; y += Math.sin(a + (Math.random() - .5) * 1.4) * 13; g.lineTo(x, y); } g.stroke(); } } }, false);
+    for (let i = 0; i < (COARSE ? 40 : 80); i++) { const x = wr(-9.5, 9.5), z = wr(-436, 12), q = (WRNG() * 4) | 0, sz = wr(1.2, 2.6);
+      G_.crack.push(bakeGeo((() => { const g = new THREE.PlaneGeometry(sz, sz), uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, ((q % 2) + uv.getX(j)) / 2, ((q < 2 ? 1 : 0) + uv.getY(j)) / 2); return g; })(), x, .012 + i * 1e-5, z, -Math.PI / 2, 0, 0)); }
+    for (let i = 0; i < 14; i++) { const g = new THREE.CircleGeometry(1, 20), P = g.attributes.position; for (let j = 1; j < P.count; j++) { const a = Math.atan2(P.getY(j), P.getX(j)), r = 1 + .25 * Math.sin(a * 3 + i) + .12 * Math.sin(a * 7 + i * 2); P.setXY(j, P.getX(j) * r, P.getY(j) * r); }
+      G_.puddle.push(bakeGeo(g, wr(-8, 8), .016, wr(-430, 8), -Math.PI / 2, 0, 0, wr(.7, 1.8), wr(.5, 1.1), 1)); }
+    // laundry: lines across the street from window to window, shirts and sheets pegged along them, sagging
+    for (let z = -16; z > -430; z -= wr(26, 44)) { if (z < -124 && z > -340) continue; const y = wr(5.4, 6.2);
+      const n = 22, pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([lerp(-13.9, 13.9, t), y - Math.sin(t * Math.PI) * 1.1, z + Math.sin(t * Math.PI) * .2]); }
+      for (let i = 0; i < n; i++) { const [x0, y0, z0] = pts[i], [x1, y1] = pts[i + 1]; G_.line.push(bakeGeo(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), .025, .025), (x0 + x1) / 2, (y0 + y1) / 2, z0, 0, 0, Math.atan2(y1 - y0, x1 - x0))); }
+      for (let i = 2; i < n - 1; i++) if (WRNG() < .6) { const [x, yy, zz] = pts[i], wdt = wr(.45, 1.1), ht = wr(.55, 1.2); G_.cloth[(WRNG() * 4) | 0].push(bakeGeo(new THREE.PlaneGeometry(wdt, ht), x, yy - ht / 2, zz, wr(-.12, .12), 0, wr(-.05, .05))); } }
+    const withUV = list => { const uvs = list.map(g => g.attributes.uv.array.slice()), m = mergeGeos(list), a = new Float32Array(uvs.reduce((s, u) => s + u.length, 0)); let o = 0; for (const u of uvs) { a.set(u, o); o += u.length; } m.setAttribute('uv', new THREE.BufferAttribute(a, 2)); return m; };
+    const add = (geos, m, uv) => { if (!geos.length) return null; const mesh = new THREE.Mesh(uv ? withUV(geos) : mergeGeos(geos), m); level.add(mesh); return mesh; };
+    const shopM = mat(TEX.shop, 0xffffff, .85, .1); shopM.emissive = new THREE.Color(0xffb060); shopM.emissiveMap = TEX.shop; shopM.emissiveIntensity = .05; MER.facades.push(shopM);
+    add(G_.shop, shopM, true); const signM = new THREE.MeshStandardMaterial({ map: signTexA, roughness: .7, emissive: 0xffffff, emissiveMap: signTexA, emissiveIntensity: .1 }); add(G_.sign, signM, true); MER.facades.push(signM);
+    add(G_.dark, new THREE.MeshStandardMaterial({ color: 0x15130f, roughness: .9 })); add(G_.step, LEDGE); add(G_.line, M.beam);
+    const awC = [0x9a3b2a, 0x2f6a7a, 0xb08a2a, 0x5a3a6a, 0x3a7a4a]; G_.aw.forEach((l, i) => add(l, new THREE.MeshStandardMaterial({ color: awC[i], roughness: .9 })));
+    const clC = [0xe8e2d4, 0x7a9ab8, 0xc87a5a, 0xd8c890]; G_.cloth.forEach((l, i) => add(l, new THREE.MeshStandardMaterial({ color: clC[i], roughness: 1, side: THREE.DoubleSide })));
+    add(G_.crack, new THREE.MeshBasicMaterial({ map: crackTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: 0xb0a898 }), true);
+    add(G_.puddle, new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: .04, metalness: .85, envMap: ENV.rt.texture, envMapIntensity: 1.1, transparent: true, opacity: .82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+  }
   // ---- Number Six reservoir, right off the promenade: still water, the Floor rising past it and reflected in it
   { const R = MER.R, t0 = 26 / R, t1 = 420 / R, wz0 = -175, wz1 = -330;
     const wg = new THREE.CylinderGeometry(R - .05, R - .05, wz0 - wz1, 96, 1, true, t0, t1 - t0); const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1a4550, roughness: .1, metalness: .45, envMap: ENV.rt.texture, envMapIntensity: .55, side: THREE.BackSide }));
@@ -4782,6 +4862,7 @@ function frame(now) {
   let dt = Math.min(.05, (now - last) / 1000); last = now;
   if (G.paused) { updateCamera(0); present(); return; } // a real pause: the game clock, timers and story beats all wait
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
+  fightFxTick(dt); if (G.slowmo > 0) { G.slowmo -= dt; dt *= G.slowK + (1 - G.slowK) * clamp(1 - G.slowmo / .55, 0, 1) ** 3; }
   G.t += dt;
   if (G.panelOpen) { if (G.panelOpen) uiTick(0); updateCamera(dt); present(); return; }
   if (G.phase === 'play' || G.phase === 'end') {
@@ -4949,7 +5030,7 @@ const TIPS = [
   ['counter', () => nearE(3.4, e => e.state === 'windup' && e.st / e.T.windup > .35), () => `A red ring means a blow is coming. ${KEY.dg} late in the windup to counter.`],
   ['takedown', () => nearE(2.8, e => e.state === 'stagger' && e.hp < e.T.hp * .45), () => `Staggered and beaten: ${KEY.atk} now for a takedown.`],
   ['heavy', () => G.strikes >= 6, () => `Hold ${KEY.atk} to charge a heavy blow. It knocks the big ones back.`],
-  ['throw', () => G.count >= 2 && !G.shoved, () => `${KEY.sh} grabs and throws. Walls, acid and crates do the rest.`],
+  ['throw', () => G.count >= 2 && !G.shoved, () => `${KEY.sh} grabs and throws. ${HB ? 'Walls, acid and crates' : MF ? 'Walls, rails and planters' : 'Walls, doors and crates'} do the rest.`],
   ['vault', () => player.sprinting && blockers.some(b => b.y1 >= .35 && b.y1 <= 1.35 && b.on !== false && Math.hypot(clamp(player.x, b.x0, b.x1) - player.x, clamp(player.z, b.z0, b.z1) - player.z) < 2.6), () => 'Keep sprinting at waist-high cover to vault straight over it.'],
   ['pant', () => player.state === 'pant', () => HB ? 'Winded. One point one g tires her fast: sprint in bursts.' : 'Winded. Sprint in bursts and she won\'t have to stop.'],
   ['acid', () => POOLS.length > 0 && POOLS.some(q => Math.hypot(q.x - player.x, q.z - player.z) < q.r + 3), () => 'Acid. Stay out of it, and knock them into it.'],
