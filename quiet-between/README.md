@@ -311,6 +311,11 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - **Phones:** on short landscape screens the health, filter and haul panel goes compact, and the tug checklist narrows to stay clear of the buttons.
 - **`tests/ui-suite.js`** runs 130 checks with Playwright: the title, every setting (applied and persisted across a reload), pausing, tips, tug panels, choices, death and retry, the end screen, and layout checks for HUD overlaps on iPhone portrait and landscape and on Pixel.
 
+### Faces, streets and fight feel
+- Faces and helmets: a face behind every visor (the glass is half-clear and still reflects the room), skin tones across the cast, helmet seams, and a stencil on the side by who issued the helmet (Cordon chevron, work-rig hazard stripes, convict number). Civilians on the Floor go bareheaded, with hair (short, long, a bun, cropped) in a range of colours. Ragdolls keep the same head.
+- Meridian street level: shopfronts with shutters, painted boards (TEA · NOODLES, COLDWATER BATHS, BARBER and the rest, lit at night), awnings with valances, doorways with steps, benches, kiosks, cracked and patched paving, puddles that hold the drum overhead, and laundry strung across between the blocks. Merged by material, so a handful of draws.
+- Fight visuals: an arc on every swing (bigger and orange on a heavy), a flash where a blow lands, the floor answering when somebody hits it (stone dust and grit on Meridian, sparks on deck plate, grit on Harbor), heavier ragdolls with a thud, and the last blow of a fight slowed so you see it land.
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
