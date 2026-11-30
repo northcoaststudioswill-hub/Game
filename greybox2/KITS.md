@@ -1156,6 +1156,29 @@ the mount she rides), so a jump, a run cycle or a dance reads as one picture. Sk
 
 kit: `trail`, `trailCopies`, `trailOn`
 
+## tutorial
+
+*kits · on · needs ui, input, hero, camera · uses interact, health, quests, items, economy, hud*
+
+```
+TUTORIAL: teaches the controls the first time they matter, and can run a guided first level.
+Tips (on by default when the game file has "tutorial"): a card at the top of the screen with the button drawn for the
+device in use ("Space  Jump", "A  Jump", "JUMP  Jump"). Each shows once per device and goes away as soon as the player
+does it (or after a while):
+move (at the start, if they have not moved) · look (if the camera has not been turned) · jump · sprint (after a walk)
+· interact (the first time something can be used) · roll (the first time they are hurt) · journal (the first quest)
+· use item (the first item picked up) · heal (health low, with a potion in the pouch)
+A game adds its own: "tutorial": { "tips": [{ "id": "climb", "text": "Jump at a wall to climb", "button": "jump",
+"when": { "near": [x, y, z, radius] } | { "event": "name" } | { "start": true }, "until": "jump" | { "event": "name" } }] }
+Guided steps ("tutorial": { "steps": [...] }): one lesson at a time, each waiting for what it teaches:
+{ "text": "Walk to the flag", "until": { "reach": [x, y, z], "radius": 2 } }   (the HUD arrow points there)
+{ "text": "Jump onto the box", "button": "jump", "until": "jump" } · { "until": { "event": "picked" } } · { "until": { "wait": 3 } }
+kit.tip(text, button, seconds), kit.tutorialStep() -> the step showing, kit.resetTips(), kit.tips(false) to stop
+them. Events: 'tipShown' (id), 'tutorialStep' (i), 'tutorialDone'.
+```
+
+kit: `resetTips`, `tip`, `tips`, `tipShowing`, `tutorialStep`
+
 ## walkers
 
 *kits · on · needs level, render, character, motion, sound · uses items, props, physics*
