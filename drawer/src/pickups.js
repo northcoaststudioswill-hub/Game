@@ -45,8 +45,8 @@ function pickupTick(g, dt) {
   if (g.pu == null) { g.pu = { items: [], gags: [], next: 4 }; }
   const P = g.pu;
   P.next -= dt;
-  if (P.next <= 0 && P.items.length < 3) {
-    P.next = rand(6, 9);
+  if (P.next <= 0 && P.items.length < (g.mod === 'rain' ? 6 : 3)) {
+    P.next = g.mod === 'rain' ? rand(1.8, 2.8) : rand(6, 9);
     let kinds = Object.keys(PU); if (g.mid === 'brawl') kinds = kinds.filter(k => PU[k].type !== 'weapon');   // Drawer Brawl has its own weapons
     const kind = pick(kinds), spot = puSpawnSpot(g);
     if (spot) {

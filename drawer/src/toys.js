@@ -358,6 +358,8 @@ function toyTick(t, dt, s = {}) {
   // each toy's own walk and idle, and a woozy circle when dizzy
   { const gp = limp ? [0, 0, 0, 0] : gaitPose(t, s.moving, sp); t.wob.rotation.x += gp[0]; t.wob.rotation.z += gp[1]; t.wob.position.set(0, gp[2], 0); t.root.rotation.y += gp[3]; }
   if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
+  if (s.shiver && !limp) { t.wob.rotation.z += Math.sin(T * 61) * 0.05; t.wob.position.x += Math.sin(T * 47) * 0.02; }    // shivering in the fan's wind
+  if (s.struggle && !limp) { t.wob.rotation.z += Math.sin(T * 13) * 0.2; t.wob.rotation.x += Math.abs(Math.sin(T * 6.5)) * 0.15; }   // feet stuck in glue: tugging side to side
   if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
   s = Object.assign({}, s);
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;

@@ -33,7 +33,7 @@ function runnerInput(u, dt, aiFn, o) {
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
-  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt);
+  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt); sweepTick(g, dt);
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
@@ -89,7 +89,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * (SEATS[u.seat].cpu ? 1 : 1.3) * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1) * (u.techGrip ?? 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1) * (u.techSpd ?? 1);
+    const k = Math.min(1, grip * modGrip(g) * (SEATS[u.seat].cpu ? 1 : 1.3) * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1) * (u.techGrip ?? 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1) * (u.techSpd ?? 1);
     u.slipT = (u.slipT || 0) - dt;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
@@ -196,7 +196,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
 // ---- traits and specials ----
 // how much a shove moves this toy: weight, and nothing at all while rooted
 function kbOf(v) { return v.rootT > 0 ? 0 : v.rollT > 0 ? 0.15 : (v.kb || 1) * (v.techKb ?? 1); }
-function shove(v, x, y, by) { const k = kbOf(v); v.kx += x * k; v.ky += y * k; if (by) v.lastHit = { u: by, t: T }; }
+function shove(v, x, y, by) { const k = kbOf(v) * (window.__g && window.__g.mod ? modKb(window.__g) : 1); v.kx += x * k; v.ky += y * k; if (by) v.lastHit = { u: by, t: T }; }
 const isFoe = (u, v) => v !== u && (u.team == null || v.team !== u.team);
 function liveFoes(g, u, r) { return g.us.filter(v => isFoe(u, v) && v.alive && !v.falling && v.out < 0 && !v.heldBy && !(v.hang > 0) && Math.hypot(v.x - u.x, v.y - u.y) < r); }
 function fx3(g, x, y, h, o) { g.world.puffs.add(new THREE.Vector3((x - g.CX) * S3, h, (y - g.CY) * S3), o); }
@@ -473,7 +473,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
-    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame });
+    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame, ...reactFlags(g, u) });
   if (u.hang > 0 || u.teeter) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
@@ -496,7 +496,7 @@ function drawLabels(g) {
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   introDraw(g); if (g.done) { loserGag(g); loserTick(g); }
-  fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
+  sweepDraw(g); fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }

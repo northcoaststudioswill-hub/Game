@@ -30,4 +30,5 @@ No limits: rules can change if it makes a game more fun. The order is systems fi
 | v3.4 | CPU goofs: showing off, friendly fire, trips, bad timing | ✅ (with v3.5) |
 | v3.5 | Audio: per-game music, crowd, meatier hits, announcer | ✅ (shipped as v3.4) |
 | v3.6 | Graphics: arena dressing, lighting per game, effects, HUD | ✅ (shipped as v3.5) |
-| v3.7+ | Game by game: signature hazards, bigger arenas, variety, goal pictures, per-game reactions | |
+| v3.6 | Game by game: goal line, round twists (variety), ruler sweep for the plain arenas, shiver and struggle reactions | ✅ |
+| next | Still to do: bigger arenas for 4, a picture tutorial on each intro, more carry poses (bear hug, leg drag), a hazard of its own for each arena, per-game reactions for the rest | |

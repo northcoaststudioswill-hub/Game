@@ -80,7 +80,7 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
+      const g = M.create(seats, teams); g.mid = id; window.__g = g; pickMod(g); modStart(g); playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       dressArena(g); { const wt = g.world.tick; g.world.tick = dt => { if (wt) wt(dt); moodTick(g); }; }   // junk around the arena, lamp and final-10 light (dress.js)
       setWorld(g.world);
@@ -102,6 +102,7 @@ function runMinigame(id, seats, label) {
           g.draw();
           if (cd > 0) txt(String(Math.ceil(cd)), W / 2, H / 2 - 40, 140, '#fff', 'center', 14);
           else if (g.t < 0.6) txt('GO!', W / 2, H / 2 - 40, 140, '#ffe680', 'center', 14);
+          if (!g.done && cd <= 0) goalDraw(g, g.t);                           // the goal, and this round's twist (pergame.js)
           if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, g.final10 ? (Math.floor(T * 4) % 2 ? '#ff5d5d' : '#fff') : '#fff', 'center', 6);
           if (g.final10 > 0 && !g.done) { g.final10 = Math.max(0.001, g.final10 - 1 / 60); if (g.final10 > 0.01) { const k = Math.min(1, (1.6 - g.final10) * 5); ctx.save(); ctx.globalAlpha = Math.min(1, g.final10 * 2); txt('FINAL 10!', W / 2, H / 2 - 80, 60 + 40 * (1 - k), '#ff5d5d', 'center', 10); ctx.restore(); } }
           if (g.done) {

@@ -14161,6 +14161,8 @@ function toyTick(t, dt, s = {}) {
   // each toy's own walk and idle, and a woozy circle when dizzy
   { const gp = limp ? [0, 0, 0, 0] : gaitPose(t, s.moving, sp); t.wob.rotation.x += gp[0]; t.wob.rotation.z += gp[1]; t.wob.position.set(0, gp[2], 0); t.root.rotation.y += gp[3]; }
   if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
+  if (s.shiver && !limp) { t.wob.rotation.z += Math.sin(T * 61) * 0.05; t.wob.position.x += Math.sin(T * 47) * 0.02; }    // shivering in the fan's wind
+  if (s.struggle && !limp) { t.wob.rotation.z += Math.sin(T * 13) * 0.2; t.wob.rotation.x += Math.abs(Math.sin(T * 6.5)) * 0.15; }   // feet stuck in glue: tugging side to side
   if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
   s = Object.assign({}, s);
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
@@ -15591,8 +15593,8 @@ function pickupTick(g, dt) {
   if (g.pu == null) { g.pu = { items: [], gags: [], next: 4 }; }
   const P = g.pu;
   P.next -= dt;
-  if (P.next <= 0 && P.items.length < 3) {
-    P.next = rand(6, 9);
+  if (P.next <= 0 && P.items.length < (g.mod === 'rain' ? 6 : 3)) {
+    P.next = g.mod === 'rain' ? rand(1.8, 2.8) : rand(6, 9);
     let kinds = Object.keys(PU); if (g.mid === 'brawl') kinds = kinds.filter(k => PU[k].type !== 'weapon');   // Drawer Brawl has its own weapons
     const kind = pick(kinds), spot = puSpawnSpot(g);
     if (spot) {
@@ -15952,6 +15954,90 @@ function tagDraw(u, sx, sy) {
   ctx.beginPath(); ctx.moveTo(sx - 5, sy + h / 2 - 1); ctx.lineTo(sx, sy + h / 2 + 6); ctx.lineTo(sx + 5, sy + h / 2 - 1); ctx.closePath(); ctx.fillStyle = COLORS[u.seat]; ctx.fill();
   txt(label, sx, sy + 1, cpu ? 11 : 14, '#fff', 'center', 3); ctx.restore();
 }
+// ---- v3.6: game by game (clear goals, a twist on some rounds, a sweeping hazard for the plain arenas, per-game reactions) ----
+
+// --- the goal, in one line, shown big for the first seconds of every game
+const GOAL = {
+  fidget: 'STAY ON THE SPINNER!', vacuum: "DON'T GET VACUUMED!", soap: 'SHOVE THEM INTO THE SINK!', dodge: 'HIT THE OTHER TEAM 3 TIMES!',
+  avalanche: 'DODGE THE JUNK, STAY IN!', stapler: 'SURVIVE THE SNAP!', sling: 'FLING INTO THEM, LAND SAFE!', glue: 'LAST ONE ON THE BOOK!',
+  brawl: 'TOSS THEM OUT THE FRONT!', mug: 'HOLD THE TOP OF THE MUG!', joust: 'RAM THEM OFF THEIR ROLLS!', fan: 'STAY OUT OF THE WIND!',
+  shelf: "DON'T FALL TO THE FLOOR!", rush: 'RACE TO THE END!', sumo: 'BELLY-BUMP THEM OFF!', quake: 'HANG ON!',
+  homer: 'SMASH IT IN THE GLOWING ZONE!', draw: 'WAIT FOR IT... DRAW!', tug: 'MASH TO PULL!', fence: 'KNOCK THEM OFF THE PENCIL!', potato: 'PASS THE BATTERY!',
+};
+function goalDraw(g, t) {
+  const s = GOAL[g.mid]; if (!s || t > 3.6) return;
+  const a = Math.min(1, (3.6 - t) * 2), k = Math.min(1, t * 6);
+  ctx.save(); ctx.globalAlpha = a;
+  const w = Math.min(760, 80 + s.length * 22);
+  const y = H - 170;                                                    // low on the screen, clear of each game's own scoreboard
+  panel(W / 2 - w / 2, y, w, 52, '#fff4e0', INK, 14, 4); txtFit(s, W / 2, y + 27, 28 * (0.8 + 0.2 * k), '#b03a5b', w - 24);
+  if (g.mod) { panel(W / 2 - 150, y + 58, 300, 34, MODS[g.mod].col, INK, 12, 3); txtFit('TWIST: ' + MODS[g.mod].name, W / 2, y + 76, 18, '#fff', 280, 'center', 3); }
+  ctx.restore();
+}
+
+// --- a twist on some rounds, so the same game plays a bit differently each time
+const MODS = {
+  slippy: { name: 'SLIPPERY FLOOR', col: '#3d9ad6' },
+  bouncy: { name: 'EXTRA BOUNCY', col: '#e8473f' },
+  rain: { name: 'ITEM RAIN', col: '#d9a400' },
+  tiny: { name: 'EVERYONE TINY', col: '#6b7fd6' },
+  heavy: { name: 'HEAVYWEIGHTS', col: '#6b5a48' },
+};
+const MOD_GAMES = new Set(['fidget', 'soap', 'stapler', 'glue', 'brawl', 'mug', 'joust', 'fan', 'sumo', 'quake', 'shelf', 'avalanche']);
+function pickMod(g) {
+  if (!MOD_GAMES.has(g.mid) || Math.random() < 0.45) return;
+  let list = Object.keys(MODS); if (!PICKUP_GAMES.has(g.mid)) list = list.filter(m => m !== 'rain');
+  g.mod = pick(list);
+}
+// multipliers the shared runner code reads
+function modGrip(g) { return g.mod === 'slippy' ? 0.35 : 1; }
+function modKb(g) { return g.mod === 'bouncy' ? 1.35 : g.mod === 'heavy' ? 0.7 : 1; }
+function modStart(g) {
+  if (g.mod === 'tiny') for (const u of g.us) { u.spd = (u.spd || 1) * 1.15; u.r = u.r * 0.75; if (u.toy) u.toy.root.scale.multiplyScalar(0.72); }
+}
+
+// --- the sweeper: in the arenas with no hazard of their own, a giant ruler sweeps across the stage now and then
+const SWEEP_GAMES = new Set(['brawl', 'joust', 'sumo', 'fence']);
+function sweepTick(g, dt) {
+  if (!SWEEP_GAMES.has(g.mid) || !g.edgeDist || g.done || !g.world) return;
+  const S = g.sweep || (g.sweep = { next: rand(9, 13), on: null });
+  if (!S.on) {
+    S.next -= dt; if (S.next > 0) return;
+    S.next = rand(10, 15);
+    const a = rand(0, Math.PI * 2), dir = [Math.cos(a), Math.sin(a)], side = [-dir[1], dir[0]];
+    const mesh = new THREE.Group(); mk(roundedBox(0.4, 0.35, 26, 0.06), mat('#f2d34b', { cc: 0.7, r: 0.35 }), 0, 0.2, 0, mesh);
+    for (let k = -12; k <= 12; k++) mk(new THREE.BoxGeometry(0.42, 0.02, 0.03), mat('#2a1d14'), 0, 0.38, k, mesh, false);
+    mesh.rotation.y = Math.atan2(dir[0], dir[1]) + Math.PI / 2; mesh.visible = false; g.world.scene.add(mesh);
+    S.on = { dir, side, t: 0, warn: 1.2, pos: -620, mesh };
+    popText(g, { x: g.CX, y: g.CY - 120 }, 'RULER SWEEP!', '#f2d34b', 1.1); sfx('event');
+    return;
+  }
+  const o = S.on; o.t += dt;
+  if (o.t < o.warn) return;
+  o.mesh.visible = true; o.pos += 900 * dt;
+  const base = puBase(g);
+  o.mesh.position.set(o.dir[0] * o.pos * S3, base + 0.75, o.dir[1] * o.pos * S3);     // chest height: over the low junk
+  for (const u of g.us) {
+    if (!u.alive || u.out >= 0 || u.heldBy || u.hang > 0 || u.z > 30 || u.falling || u.swept === o) continue;
+    const along = (u.x - g.CX) * o.dir[0] + (u.y - g.CY) * o.dir[1];
+    if (Math.abs(along - o.pos) < 30) { u.swept = o; shove(u, o.dir[0] * 640, o.dir[1] * 640); u.stun = Math.max(u.stun, 0.5); u.knock = o.dir.slice(); popText(g, u, 'SWEPT!', '#f2d34b', 0.8); sfx('bump'); SHAKE = Math.max(SHAKE, 6); }
+  }
+  if (o.pos > 620) { g.world.scene.remove(o.mesh); S.on = null; }
+}
+function sweepDraw(g) {
+  const o = g.sweep && g.sweep.on; if (!o || o.t >= o.warn) return;
+  // the warning: a dashed line where the ruler starts, with arrows the way it will go
+  const base = puBase(g), P = (d, s) => toScreen(new THREE.Vector3((o.dir[0] * d + o.side[0] * s) * S3, base + 0.05, (o.dir[1] * d + o.side[1] * s) * S3));
+  ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(T * 20); ctx.strokeStyle = '#f2d34b'; ctx.lineWidth = 6; ctx.setLineDash([16, 10]);
+  const [ax, ay] = P(-420, -560), [bx, by] = P(-420, 560); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+  for (const s of [-300, 0, 300]) { const [x1, y1] = P(-380, s), [x2, y2] = P(-220, s); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); const an = Math.atan2(y2 - y1, x2 - x1); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(an - 0.5) * 16, y2 - Math.sin(an - 0.5) * 16); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(an + 0.5) * 16, y2 - Math.sin(an + 0.5) * 16); ctx.stroke(); }
+  ctx.restore();
+}
+
+// --- per-game reactions, passed into the toy's pose: shivering in the wind, struggling in glue
+function reactFlags(g, u) {
+  return { shiver: u.windy > 60 && !(u.stun > 0), struggle: u.stuck > 0 || (u.glueT > 0.3 && Math.hypot(u.mvx, u.mvy) < 60) };
+}
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
 //   pulled toward the animation pose by muscles, so they swing, lag and flop but can never come apart.
@@ -16275,7 +16361,7 @@ function runnerInput(u, dt, aiFn, o) {
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
-  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt);
+  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt); sweepTick(g, dt);
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
@@ -16331,7 +16417,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * (SEATS[u.seat].cpu ? 1 : 1.3) * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1) * (u.techGrip ?? 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1) * (u.techSpd ?? 1);
+    const k = Math.min(1, grip * modGrip(g) * (SEATS[u.seat].cpu ? 1 : 1.3) * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1) * (u.techGrip ?? 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1) * (u.techSpd ?? 1);
     u.slipT = (u.slipT || 0) - dt;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
@@ -16438,7 +16524,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
 // ---- traits and specials ----
 // how much a shove moves this toy: weight, and nothing at all while rooted
 function kbOf(v) { return v.rootT > 0 ? 0 : v.rollT > 0 ? 0.15 : (v.kb || 1) * (v.techKb ?? 1); }
-function shove(v, x, y, by) { const k = kbOf(v); v.kx += x * k; v.ky += y * k; if (by) v.lastHit = { u: by, t: T }; }
+function shove(v, x, y, by) { const k = kbOf(v) * (window.__g && window.__g.mod ? modKb(window.__g) : 1); v.kx += x * k; v.ky += y * k; if (by) v.lastHit = { u: by, t: T }; }
 const isFoe = (u, v) => v !== u && (u.team == null || v.team !== u.team);
 function liveFoes(g, u, r) { return g.us.filter(v => isFoe(u, v) && v.alive && !v.falling && v.out < 0 && !v.heldBy && !(v.hang > 0) && Math.hypot(v.x - u.x, v.y - u.y) < r); }
 function fx3(g, x, y, h, o) { g.world.puffs.add(new THREE.Vector3((x - g.CX) * S3, h, (y - g.CY) * S3), o); }
@@ -16715,7 +16801,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
-    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame });
+    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame, ...reactFlags(g, u) });
   if (u.hang > 0 || u.teeter) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
@@ -16738,7 +16824,7 @@ function drawLabels(g) {
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   introDraw(g); if (g.done) { loserGag(g); loserTick(g); }
-  fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
+  sweepDraw(g); fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
@@ -19755,7 +19841,7 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
+      const g = M.create(seats, teams); g.mid = id; window.__g = g; pickMod(g); modStart(g); playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       dressArena(g); { const wt = g.world.tick; g.world.tick = dt => { if (wt) wt(dt); moodTick(g); }; }   // junk around the arena, lamp and final-10 light (dress.js)
       setWorld(g.world);
@@ -19777,6 +19863,7 @@ function runMinigame(id, seats, label) {
           g.draw();
           if (cd > 0) txt(String(Math.ceil(cd)), W / 2, H / 2 - 40, 140, '#fff', 'center', 14);
           else if (g.t < 0.6) txt('GO!', W / 2, H / 2 - 40, 140, '#ffe680', 'center', 14);
+          if (!g.done && cd <= 0) goalDraw(g, g.t);                           // the goal, and this round's twist (pergame.js)
           if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, g.final10 ? (Math.floor(T * 4) % 2 ? '#ff5d5d' : '#fff') : '#fff', 'center', 6);
           if (g.final10 > 0 && !g.done) { g.final10 = Math.max(0.001, g.final10 - 1 / 60); if (g.final10 > 0.01) { const k = Math.min(1, (1.6 - g.final10) * 5); ctx.save(); ctx.globalAlpha = Math.min(1, g.final10 * 2); txt('FINAL 10!', W / 2, H / 2 - 80, 60 + 40 * (1 - k), '#ff5d5d', 'center', 10); ctx.restore(); } }
           if (g.done) {

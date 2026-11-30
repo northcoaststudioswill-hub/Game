@@ -780,3 +780,18 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
 - **Tidier tags:**
   - Player tags are now coloured pills with a pointer ("P1").
   - CPUs get a smaller, quieter "CPU" pill.
+
+## v3.6: game by game (minigame upgrade stage 8; src/pergame.js)
+- **Clear goals:** for the first 3.5 s every game shows its goal in one big line, low on the screen so it never covers a scoreboard ("HOLD THE TOP OF THE MUG!", "SURVIVE THE SNAP!", "PASS THE BATTERY!").
+- **A twist on some rounds** (about half the time, in 12 of the games), shown under the goal:
+  - SLIPPERY FLOOR: grip ×0.35.
+  - EXTRA BOUNCY: knockback ×1.35.
+  - ITEM RAIN: pickups every 2 to 3 s, up to 6 at a time.
+  - EVERYONE TINY: smaller, a bit faster.
+  - HEAVYWEIGHTS: knockback ×0.7.
+- **Ruler sweep** (Drawer Brawl, Tape Roll Joust, Coaster Sumo, Pencil Fencing):
+  - Every 10 to 15 s, "RULER SWEEP!" is announced.
+  - A flashing dashed line with arrows shows where it starts and which way it goes.
+  - Then a giant ruler sweeps across at chest height and shoves everyone it passes ("SWEPT!").
+- **Per-game reactions:** toys shiver in the Desk Fan's wind and tug side to side when their feet are stuck in Glue Trap. Dizzy toys already wobble.
+- **Still to do:** see MINIGAME-PLAN.md.
