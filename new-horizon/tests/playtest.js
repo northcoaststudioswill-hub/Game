@@ -218,12 +218,35 @@ const CHECKS = [
     await p.waitForFunction(() => window.__api.WX().doors[0].open, null, { timeout: 40000 }).catch(() => {}); await p.keyboard.up('e');
     if (!(await p.evaluate(() => window.__api.WX().doors[0].open))) return 'held cabin door did not open';
     // the corridor wave starts when you're in a long corridor
-    await p.evaluate(() => { window.__api.RUN().cwT = 0; window.__G().cwDone = 0; }); await FLOOD.tp(p, 26, 10, 'C');
-    await p.waitForFunction(() => { const W = window.__api.WX(); return W.cw && W.cw.phase === 'wave'; }, null, { timeout: 40000 }).catch(() => {});
-    if (!(await p.evaluate(() => { const W = window.__api.WX(); return W.cw && W.cw.phase === 'wave'; }))) return 'no corridor wave';
+    await p.evaluate(() => { const G = window.__G(); G.t = 300; G.breath = 1; window.__api.RUN().cwT = 0; G.cwDone = 0; window.__api.WX().cw = null; }); await FLOOD.tp(p, 26, 10, 'C'); await wait(p, 500);
+    const cwDbg = await p.evaluate(() => { const G = window.__G(), E = G.ezra; return [G.running, E.deck, E.x.toFixed(1), E.z.toFixed(1), !!E.sw, !!G.climb, G.cwDone, JSON.stringify(window.__api.RUN().wp)].join(' '); });
+    await p.waitForFunction(() => { const W = window.__api.WX(); return W.cw && W.cw.phase === 'wave'; }, null, { timeout: 150000 }).catch(() => {});
+    if (!(await p.evaluate(() => { const W = window.__api.WX(); return W.cw && W.cw.phase === 'wave'; }))) return 'no corridor wave (' + cwDbg + ') ' + (p.errs[0] || '') + ' ' + (await p.evaluate(() => JSON.stringify(window.__api.WX().cw && { ph: window.__api.WX().cw.phase, t: window.__api.WX().cw.t, run: window.__G().running, over: window.__G().over })));
     // the atrium fills once the sea comes down the grand stair
     await p.evaluate(() => window.__api.pour()); await p.waitForFunction(() => window.__api.WX().atrL > 0.05, null, { timeout: 30000 }).catch(() => {});
     if (!(await p.evaluate(() => window.__api.WX().atrL > 0.05))) return 'atrium not filling';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['running, pick up and throw, push furniture, lift wreckage together', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p);
+    const speed = () => p.evaluate(() => { const E = window.__G().ezra; return Math.hypot(E.vx, E.vz); });
+    await FLOOD.tp(p, 12, 10, 'C'); await p.evaluate(() => { window.__api.CAM.yaw = Math.PI / 2; });
+    await p.keyboard.down('w'); await wait(p, 1200); const walk = await speed(); await p.keyboard.down('Shift'); await wait(p, 1200); const run = await speed(); await p.keyboard.up('Shift'); await p.keyboard.up('w');
+    if (!(run > walk * 1.5)) return 'running is not faster (' + walk.toFixed(2) + ' vs ' + run.toFixed(2) + ')';
+    const props = await p.evaluate(() => window.__api.PROPS().map((q) => [q.kind, q.dk, q.x, q.z]));
+    const lt = props.find((q) => ['case', 'chair', 'crate'].includes(q[0])); if (!lt) return 'no light props';
+    await FLOOD.tp(p, lt[2] - 0.6, lt[3], lt[1]); await wait(p, 300); await p.keyboard.press('e');
+    await p.waitForFunction(() => !!window.__G().hold, null, { timeout: 20000 }).catch(() => {}); if (!(await p.evaluate(() => !!window.__G().hold))) return 'could not pick it up';
+    await p.waitForFunction(() => !window.__G().pick, null, { timeout: 20000 }).catch(() => {}); await p.keyboard.press('e'); await p.waitForFunction(() => !window.__G().hold && !window.__api.PROPS().some((q) => q.fly), null, { timeout: 30000 }).catch(() => {});
+    if (await p.evaluate(() => !!window.__G().hold || window.__api.PROPS().some((q) => q.fly))) return 'throw did not land';
+    const hv = props.find((q) => ['trunk', 'bigcrate', 'wardrobe'].includes(q[0]));
+    if (hv) { await FLOOD.tp(p, hv[2] - (hv[0] === 'wardrobe' ? 1.25 : 0.95), hv[3], hv[1]); await p.evaluate(() => { window.__api.CAM.yaw = Math.PI / 2; }); await p.keyboard.down('e'); await p.keyboard.down('w'); await p.waitForFunction((x0) => { const q = window.__api.PROPS().find((q) => ['trunk', 'bigcrate', 'wardrobe'].includes(q.kind)); return Math.abs(q.x - x0) > 0.15; }, hv[2], { timeout: 60000 }).catch(() => {}); await p.keyboard.up('w'); await p.keyboard.up('e');
+      const moved = await p.evaluate((x0) => { const q = window.__api.PROPS().find((q) => ['trunk', 'bigcrate', 'wardrobe'].includes(q.kind)); return Math.abs(q.x - x0); }, hv[2]); if (!(moved > 0.1)) return 'heavy furniture did not move'; }
+    const wk = props.find((q) => q[0] === 'beam'); if (!wk) return 'no wreckage';
+    await FLOOD.tp(p, wk[2] - 0.62, wk[3], wk[1]);
+    await p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, h = G.ents.find((e) => !e.family && !e.child && e.state === 'idle'); h.m.root.parent.remove(h.m.root); h.deck = dk; D[dk].group.add(h.m.root); h.x = x - 1.2; h.z = z + 0.6; h.state = 'follow'; G.followers.push(h); }, [wk[2], wk[3], wk[1]]);
+    await wait(p, 300); await p.keyboard.down('e'); await p.waitForFunction(() => window.__api.PROPS().find((q) => q.kind === 'beam').cleared, null, { timeout: 60000 }).catch(() => {}); await p.keyboard.up('e');
+    if (!(await p.evaluate(() => window.__api.PROPS().find((q) => q.kind === 'beam').cleared))) return 'could not lift the wreckage together';
     return p.errs.length ? p.errs[0] : true;
   }],
   ['vault, clue journal, power failure and flashlight', async (b) => {

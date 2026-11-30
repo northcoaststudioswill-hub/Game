@@ -74,6 +74,11 @@ body.subs-xl #toast, body.subs-xl #thought, body.subs-xl #cineLine, body.subs-xl
 #stickZone { left: 0; top: 18vh; bottom: 0; width: 46vw; touch-action: none; }
 #stick { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 1px solid rgba(216,166,75,.35); background: rgba(12,19,32,.35); left: 96px; top: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); opacity: .55; transition: opacity .2s; pointer-events: none; }
 #stickZone.on #stick { opacity: 1; }
+#under { opacity: 0; transition: opacity .35s; background: radial-gradient(ellipse at 50% 30%, rgba(40,110,105,.28), rgba(6,26,30,.82) 85%); }
+#under.on { opacity: 1; animation: underSway 3.2s ease-in-out infinite; }
+@keyframes underSway { 50% { transform: scale(1.03) translateY(1%); } }
+body.underwater:not(.lowgfx) #scene { filter: blur(1.6px) saturate(.7) hue-rotate(-12deg); }
+#stick.run { box-shadow: 0 0 0 3px rgba(216,166,75,.75), 0 0 18px rgba(216,166,75,.5); }
 #nub { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(216,166,75,.6); box-shadow: 0 0 18px rgba(216,166,75,.35); }
 #pads { right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); width: 210px; height: 210px; pointer-events: none; }
 #pads button { position: absolute; pointer-events: auto; border-radius: 50%; border: 1px solid var(--line); background: rgba(12,19,32,.72); color: var(--ink); font-family: var(--mono); font-size: .6rem; line-height: 1.1; touch-action: none; padding: 0 4px; overflow: hidden; transition: transform .08s, opacity .2s, border-color .2s; }
@@ -161,6 +166,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 <div id="under"></div>
 <div id="dof"></div>
 <div id="cineBars"><div></div><div></div><p id="cineLine"></p></div>
+<div id="under" style="position:fixed;inset:0;z-index:1;pointer-events:none"></div>
 <div id="cold" style="position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center, rgba(180,220,255,0) 50%, rgba(190,225,255,.55) 100%);transition:opacity 1s"></div>
 <div id="fade"></div>
 <div id="flash" style="position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0"></div>
@@ -196,7 +202,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <button type="button" data-k="f"><b>F</b><span>Calm</span></button>
   <button type="button" data-k=" "><b>⤒</b><span>Vault</span></button>
   <button type="button" data-k="c"><b>C</b><span>Carry</span></button>
-  <button type="button" data-k="shift"><b>⇧</b><span>Push</span></button>
+  <button type="button" data-k="shift"><b>⇧</b><span>Run</span></button>
   <button type="button" data-k="x"><b>X</b><span>Axe</span></button>
 </div>
 <div class="touch" id="tbar" hidden><button type="button" data-k="l" aria-label="Flashlight">Light</button><button type="button" data-k="z" aria-label="Crouch">Duck</button><button type="button" data-k="m" aria-label="Map">Map</button><button type="button" data-k="p" aria-label="Pause">❚❚</button></div>
@@ -222,7 +228,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         <dt>F (hold)</dt><dd>Calm someone who's panicking</dd>
         <dt>E (hold)</dt><dd>Lift a beam, force a door</dd>
         <dt>C</dt><dd>Carry a hurt adult</dd>
-        <dt>Shift (hold)</dt><dd>Push through. They remember.</dd></dl>
+        <dt>V</dt><dd>Swap the camera to your other shoulder.</dd>
+        <dt>Shift (hold)</dt><dd>Run. Running into people shoves them, and they remember. Running in water is how you fall.</dd></dl>
       <dl class="ctrl"><dt class="grp">Water &amp; tools</dt>
         <dt>E in deep water</dt><dd>Grab someone in an air pocket</dd>
         <dt>E, then X</dt><dd>Take a fire axe, swing it</dd>
@@ -250,7 +257,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pCb"> Colour-blind safe markers</label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pHold"> Press once instead of holding <span style="color:var(--muted);font-size:.8rem">(lift, force, turn, calm)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.9rem">Subtitles <select id="pSubs"><option value="m">Normal</option><option value="l">Large</option><option value="xl">Extra large</option></select></label>
-  <p class="note" style="color:var(--muted);margin-top:14px">WASD move · mouse look · E act · Q point / go down · F calm · Shift push · Space vault · L flashlight · Tab goal · M map · Esc or P pause</p>
+  <p class="note" style="color:var(--muted);margin-top:14px">WASD move · mouse look · E act · Q point / go down · F calm · Shift run · Space vault · L flashlight · Tab goal · M map · Esc or P pause</p>
   <p class="note" style="color:var(--muted);margin-top:6px"><b style="color:var(--gold)">Xbox controller:</b> left stick move · right stick look · A act (hold to lift, force, turn) · B point / let go · X calm (hold) · Y carry · RB vault · LB axe · RT run / push · L3 crouch · D-pad ↑ flashlight · D-pad ↓ map · View goal · Menu pause</p>
 </div></div>
 
@@ -676,7 +683,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0x070D18); scene.fog = new THREE.Fog(0x070D18, 9, 42);
   var camera = new THREE.PerspectiveCamera(62, 1, 0.05, 200);
-  var CAM = { yaw: Math.PI, pitch: 0.24, dist: 2.5 };
+  var CAM = { yaw: Math.PI, pitch: 0.2, dist: 2.05, side: 1, sideK: 1, fov0: 62 };
   var pivot = new THREE.Group(); pivot.position.set(46, 0, 10); scene.add(pivot);
   var ship = new THREE.Group(); ship.position.set(-46, 0, -10); pivot.add(ship);
   var HEMI = new THREE.HemisphereLight(0xFFCF90, 0x0A1424, 0.3); scene.add(HEMI);
@@ -1135,7 +1142,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function furnTick(dk, t, dt) {
     wreckTick(dk, t, dt); pourTick(dk, t, dt); chandTick(dk, t, dt); glassTick(dt); debrisTick(dt);
     var now = new Date(), hr = (21 + 47 / 60 + t / 3600) % 12, mn = (47 + t / 60) % 60;
-    if (FURN.clock && dk === 'B') { FURN.clock.h.rotation.z = -hr / 12 * Math.PI * 2; FURN.clock.m.rotation.z = -mn / 60 * Math.PI * 2; }
+    if (FURN.clock && dk === 'B') { if (DECKS.B.powerOut) { if (FURN.clockStop == null) FURN.clockStop = t; t = FURN.clockStop; hr = (21 + 47 / 60 + t / 3600) % 12; mn = (47 + t / 60) % 60; } else FURN.clockStop = null; FURN.clock.h.rotation.z = -hr / 12 * Math.PI * 2; FURN.clock.m.rotation.z = -mn / 60 * Math.PI * 2; }
     if (dk === 'E' && FURN.pistons) { var sp = DECKS.E.powerOut ? 0.4 : 6; FURN.pistons.forEach(function (p2) { var y = Math.sin(G.t * sp + p2.ph) * 0.22; p2.rod.position.y = 1.2 + y; p2.cap.position.y = 1.62 + y; }); FURN.wheels.forEach(function (w) { w.rotation.z += dt * sp * 0.5; }); }
     var S = FURN.smoke; if (S && (dk === 'A' || G.cine)) { S.tops.forEach(function (tp) { if (Math.random() < dt * 9) { var i = S.i = (S.i + 1) % S.n; S.pos.set([tp[0] + (Math.random() - 0.5) * 1.6, tp[1], tp[2] + (Math.random() - 0.5) * 1.6], i * 3); S.life[i] = 6; } }); for (var i = 0; i < S.n; i++) { if (S.life[i] <= 0) { S.pos[i * 3 + 1] = -99; continue; } S.life[i] -= dt; S.pos[i * 3 + 1] += dt * 1.1; S.pos[i * 3] -= dt * 2.4; S.pos[i * 3 + 2] += Math.sin(i + t) * dt * 0.4; } S.pts.geometry.attributes.position.needsUpdate = true; }
   }
@@ -1413,6 +1420,105 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     [[44, 7], [48, 6], [53, 7], [44, 13], [49, 14], [54, 13]].forEach(function (tt) { roundTable(A, tt[0], tt[1], 0.55, 0xF6F2EA); chair(A, tt[0] - 0.8, tt[1], Math.PI / 2, 0xC79A3E, Math.random() < 0.4); chair(A, tt[0] + 0.8, tt[1], -Math.PI / 2, 0xC79A3E, Math.random() < 0.4); });
   })();
 
+  // ================= SHIP DETAIL: corridors and cabins, the grand stair and atrium, the engine and crew decks =================
+  // Everything here is instanced per deck, so a deck of extra detail costs a handful of draw calls.
+  (function shipDetail() {
+    var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+    function batch(g, geo, material, list, shadow) { if (!list.length) return null; var im = new THREE.InstancedMesh(geo, material, list.length); list.forEach(function (t, i) { e3.set(t[6] || 0, t[7] || 0, t[8] || 0); q.setFromEuler(e3); m4.compose(V(t[0], t[1], t[2]), q, V(t[3], t[4], t[5])); im.setMatrixAt(i, m4); }); if (shadow) im.receiveShadow = true; g.add(im); return im; }
+    var CYL8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8), brass = mat(0xC79A3E), darkWood = mat(0x3A2418), steel = mat(0x5A5E64), paint = mat(0x6A6E70);
+    // a turned baluster, a cabin number plate, a gauge face
+    var BAL = new THREE.LatheGeometry([[0.018, 0], [0.03, 0.03], [0.02, 0.1], [0.035, 0.28], [0.022, 0.5], [0.032, 0.62], [0.018, 0.78], [0.026, 0.82], [0.018, 0.85]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 6);
+    var plateCache = {};
+    function plateTex(txt) { if (plateCache[txt]) return plateCache[txt]; var c = document.createElement('canvas'); c.width = 128; c.height = 48; var x = c.getContext('2d'); x.fillStyle = '#B08A3A'; x.fillRect(0, 0, 128, 48); x.strokeStyle = '#6A4A1A'; x.lineWidth = 4; x.strokeRect(3, 3, 122, 42); x.fillStyle = '#2A1A0A'; x.font = 'bold 28px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 26); var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return plateCache[txt] = t; }
+
+    ['B', 'C', 'D', 'E'].forEach(function (k) {
+      var D = DECKS[k], g = D.group, H = D.H, idx = {};
+      var jamb = [], head = [], leaf = [], plates = [], rails = [], brk = [], pipes = [], vents = [], trays = [], ports = [], rods = [];
+      // ---- every doorway gets a frame; cabins get an open door and a brass number
+      D.doorRuns.forEach(function (dr) {
+        var r = dr.r, cells = Object.keys(dr.open).map(Number); if (!cells.length) return; var a0 = Math.min.apply(null, cells) * CS, a1 = (Math.max.apply(null, cells) + 1) * CS, line = (r.line + 1) * CS, w = a1 - a0;
+        var roomK = r.a > 0 && r.b === -1 ? r.a : (r.b > 0 && r.a === -1 ? r.b : 0), room = roomK ? D.rooms[roomK - 1] : null, inward = roomK === r.a ? -1 : 1, hh = Math.min(H - 0.12, 2.0);
+        if (r.h) { jamb.push([a0 + 0.04, hh / 2, line, 0.08, hh, 0.2], [a1 - 0.04, hh / 2, line, 0.08, hh, 0.2]); head.push([(a0 + a1) / 2, hh + 0.05, line, w + 0.1, 0.1, 0.22]);
+          if (room && k !== 'E' && w < 2.6) { idx[room[0]] = leaf.length; leaf.push([a0 + 0.06, hh / 2 - 0.02, line + inward * (w / 2 - 0.05), 0.04, hh - 0.08, w - 0.12]); }
+          if (room && k !== 'C' && /^[A-Z]?\d+$/.test(room[0])) plates.push({ txt: room[0], x: (a0 + a1) / 2, y: hh + 0.2, z: line - inward * 0.12, ry: inward > 0 ? Math.PI : 0 }); }
+        else { jamb.push([line, hh / 2, a0 + 0.04, 0.2, hh, 0.08], [line, hh / 2, a1 - 0.04, 0.2, hh, 0.08]); head.push([line, hh + 0.05, (a0 + a1) / 2, 0.22, 0.1, w + 0.1]);
+          if (room && k !== 'E' && w < 2.6) leaf.push([line + inward * (w / 2 - 0.05), hh / 2 - 0.02, a0 + 0.06, w - 0.12, hh - 0.08, 0.04]); }
+      });
+      // ---- corridors: brass handrails on both walls, ceiling pipes, vents and a cable tray
+      D.cors.forEach(function (c) {
+        var long = c[2] >= c[3], L = long ? c[2] : c[3];
+        if (long && c[3] <= 3.2 && k !== 'C') [c[1] + 0.09, c[1] + c[3] - 0.09].forEach(function (z, si) {
+          var wallZ = si ? c[1] + c[3] : c[1], run = null;
+          for (var x = c[0] + 0.25; x <= c[0] + c[2] - 0.25; x += 0.25) { var i = Math.floor(x / CS), j = Math.round(wallZ / CS) - 1, wall = j >= 0 && j < GH - 1 && D.hW[i + j * GW];
+            if (wall && !run) run = [x, x]; else if (wall) run[1] = x; if ((!wall || x + 0.25 > c[0] + c[2] - 0.25) && run) { if (run[1] - run[0] > 0.6) { rails.push([(run[0] + run[1]) / 2, 0.95, z, 0.045, run[1] - run[0], 0.045, 0, 0, Math.PI / 2]); for (var bx = run[0] + 0.2; bx < run[1]; bx += 1.2) brk.push([bx, 0.95, (z + wallZ) / 2, 0.03, 0.03, Math.abs(z - wallZ) + 0.02]); } run = null; } }
+        });
+        if (k !== 'E') { var pz = long ? c[1] + 0.3 : c[0] + 0.3; [0, 0.13].forEach(function (o, pi) { pipes.push(long ? [c[0] + c[2] / 2, H - 0.12 - pi * 0.02, pz + o, 0.07 - pi * 0.02, c[2], 0.07 - pi * 0.02, 0, 0, Math.PI / 2] : [pz + o, H - 0.12, c[1] + c[3] / 2, 0.07, c[3], 0.07, Math.PI / 2, 0, 0]); });
+          if (long) trays.push([c[0] + c[2] / 2, H - 0.06, c[1] + c[3] - 0.35, c[2], 0.04, 0.22]);
+          for (var u = 2.5; u < L - 1; u += 5) vents.push(long ? [c[0] + u, H - 0.02, c[1] + c[3] / 2, 0.5, 0.03, 0.35] : [c[0] + c[2] / 2, H - 0.02, c[1] + u, 0.35, 0.03, 0.5]); }
+      });
+      // ---- portholes on the hull side of the bunk and engine decks
+      if (k === 'D' || k === 'E') D.walls.forEach(function (b) { var lx = b[2] - b[0], lz = b[3] - b[1]; if (lx < lz || lx < 2) return; var z = (b[1] + b[3]) / 2; if (z > 3.3 && z < 16.7) return; var inSide = z < 10 ? 1 : -1;
+        for (var px = b[0] + 1.2; px < b[2] - 0.8; px += 2.6) ports.push([px, 1.3, z + inSide * 0.09]); });
+      var dg = new THREE.Group(); g.add(dg); D.detail = dg;
+      var woodM = k === 'E' ? steel : (k === 'D' ? mat(0x6A5A44) : darkWood);
+      batch(dg, BOX, woodM, jamb); batch(dg, BOX, woodM, head); D.leafIM = batch(dg, BOX, k === 'D' ? mat(0x7A6A54) : mat(0x5A3420), leaf); D.leafIdx = idx; D.leafT = leaf;
+      batch(dg, CYL8, k === 'E' ? steel : brass, rails); batch(dg, BOX, k === 'E' ? steel : brass, brk);
+      batch(dg, CYL8, k === 'D' ? mat(0x8A8E94) : mat(0x9A7A52), pipes); batch(dg, BOX, mat(0x2A2E32), trays); batch(dg, BOX, mat(0x3A3E42), vents);
+      plates.forEach(function (pl) { var m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), new THREE.MeshLambertMaterial({ map: plateTex(pl.txt) })); m.position.set(pl.x, pl.y, pl.z); m.rotation.y = pl.ry; dg.add(m); });
+      if (ports.length) { var ring = new THREE.TorusGeometry(0.17, 0.035, 6, 18), glass = new THREE.CircleGeometry(0.16, 16), rings = [], glz = [];
+        ports.forEach(function (p) { rings.push([p[0], p[1], p[2], 1, 1, 1]); glz.push([p[0], p[1], p[2], 1, 1, 1, 0, p[2] < 10 ? 0 : Math.PI, 0]); });
+        batch(dg, ring, brass, rings); batch(dg, glass, new THREE.MeshBasicMaterial({ color: 0x1A3A50 }), glz); }
+    });
+
+    // ---- the grand stair and atrium: turned balusters, brass stair rods, newel posts with globes, a skylight, the clock
+    var balM = new THREE.MeshLambertMaterial({ color: 0xE6DCC4 });
+    ['D', 'C', 'B'].forEach(function (k) {
+      var D = DECKS[k], g = D.detail || D.group, bals = [], rodsS = [];
+      (D.group.userData.bal || []).forEach(function (b) { bals.push(b); });
+      STAIRWELLS.forEach(function (w) { var i = w.decks.indexOf(k); if (i < 0 || i >= w.rises.length) return; var rise = w.rises[i], half = rise / 2, n = Math.max(5, Math.round(half / 0.18)), run = w.run / n, laneW = w.W / 2 - SW_T;
+        [[(w.z0 + w.zc) / 2, 0], [(w.zc + w.z1) / 2, 1]].forEach(function (ln) { for (var s2 = 0; s2 < n; s2++) { var hS = ln[1] ? half + (n - s2) * half / n : (s2 + 1) * half / n, xs = w.xn + w.dir * (ln[1] ? s2 + 0.96 : s2 + 0.04) * run; rodsS.push([xs, hS + 0.012, ln[0], 0.012, laneW * 0.72, 0.012, Math.PI / 2, 0, 0]);
+          if (w.open) [w.z0 + 0.05, w.z1 - 0.05].forEach(function (zz, side) { if ((side === 0) !== (ln[1] === 0)) return; bals.push([w.xn + w.dir * (s2 + 0.5) * run, hS, zz, 1, 1, 1]); }); } }); });
+      batch(g, BAL, balM, bals); batch(g, CYL8, brass, rodsS);
+    });
+    // newel posts and globe lamps at the foot of the grand stair, on each deck
+    var SGW = STAIRWELLS.filter(function (w) { return w.id === 'S-G'; })[0], globeM = new THREE.MeshBasicMaterial({ color: 0xFFE6B0 });
+    SGW.decks.forEach(function (k) { var g = DECKS[k].detail || DECKS[k].group; [SGW.z0 + 0.06, SGW.z1 - 0.06].forEach(function (z) { var x = SGW.xn - SGW.dir * 0.06; var post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.15, 10), mat(0x4A2C1C)); post.position.set(x, 0.58, z); g.add(post); var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10), brass); cap.position.set(x, 1.18, z); g.add(cap); var gl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), globeM); gl.position.set(x, 1.33, z); g.add(gl); }); });
+    // ---- the engine and crew decks: boilers, the engine, pipework, valves, a telegraph, oil underfoot
+    (function () {
+      var E = DECKS.E, g = E.detail || E.group, iron = mat(0x2E3236), rust = mat(0x5A3A26), band = [], doors = [], up = [];
+      [[45, 7], [45, 13], [55, 7], [55, 13]].forEach(function (b) {
+        var boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 3.4, 20), iron); boiler.rotation.z = Math.PI / 2; boiler.position.set(b[0] + 0.2, 0.82, b[1]); boiler.castShadow = true; g.add(boiler);
+        for (var r = -1.4; r <= 1.41; r += 0.7) band.push([b[0] + 0.2 + r, 0.82, b[1], 1, 1, 1, 0, Math.PI / 2, 0]);
+        // furnace doors on the stokehold end, glowing
+        [-0.32, 0, 0.32].forEach(function (o) { doors.push([b[0] - 1.52, 0.55, b[1] + o, 1, 1, 1, 0, -Math.PI / 2, 0]); });
+        up.push([b[0] + 1.2, 0.82 + (E.H - 0.82) / 2 + 0.3, b[1], 0.32, E.H - 0.6, 0.32]);
+      });
+      [[43.5, 6.3, 46.9, 7.7], [43.5, 12.3, 46.9, 13.7], [53.5, 6.3, 56.9, 7.7], [53.5, 12.3, 56.9, 13.7]].forEach(function (b) { E.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }); });
+      batch(g, new THREE.TorusGeometry(0.71, 0.03, 6, 22), steel, band); batch(g, new THREE.CircleGeometry(0.12, 14), new THREE.MeshBasicMaterial({ color: 0xFF7A2A }), doors); batch(g, CYL8, rust, up);
+      // the engine order telegraph by the platform
+      var tg = new THREE.Group(); tg.position.set(27, 0, 4.2); g.add(tg); var ped = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 1.05, 10), brass); ped.position.y = 0.52; tg.add(ped);
+      var dial = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 20), brass); dial.rotation.x = Math.PI / 2; dial.position.y = 1.2; tg.add(dial);
+      var tc = document.createElement('canvas'); tc.width = tc.height = 128; var t2 = tc.getContext('2d'); t2.fillStyle = '#F2EAD6'; t2.beginPath(); t2.arc(64, 64, 62, 0, 7); t2.fill(); t2.fillStyle = '#2A1A0A'; t2.font = 'bold 10px sans-serif'; t2.textAlign = 'center'; ['FULL', 'HALF', 'SLOW', 'STOP', 'SLOW', 'HALF', 'FULL'].forEach(function (w, i) { var a = -1.4 + i * 0.47; t2.fillText(w, 64 + Math.sin(a) * 44, 64 - Math.cos(a) * 44); }); t2.fillStyle = '#A8322A'; t2.fillRect(62, 20, 4, 44);
+      var tf = new THREE.Mesh(new THREE.CircleGeometry(0.21, 20), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc) })); tf.position.set(0, 1.2, 0.055); tg.add(tf);
+      // pipework along the ceiling and down the walls, valve wheels on the risers
+      var pp = [], vw = []; [3.4, 16.6].forEach(function (z) { pp.push([32, E.H - 0.2, z, 0.14, 16, 0.14, 0, 0, Math.PI / 2], [50, E.H - 0.34, z, 0.1, 20, 0.1, 0, 0, Math.PI / 2]); for (var x = 26; x < 60; x += 4.5) { pp.push([x, E.H / 2, z + (z < 10 ? 0.1 : -0.1), 0.08, E.H, 0.08]); vw.push([x, 1.1, z + (z < 10 ? 0.22 : -0.22), 1, 1, 1, 0, 0, 0]); } });
+      batch(g, CYL8, mat(0x7A5A3A), pp); batch(g, new THREE.TorusGeometry(0.12, 0.02, 6, 14), mat(0xA8322A), vw);
+      // oil and coal dust underfoot
+      var oc = document.createElement('canvas'); oc.width = oc.height = 64; var o2 = oc.getContext('2d'), gr = o2.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(8,8,6,.75)'); gr.addColorStop(1, 'rgba(8,8,6,0)'); o2.fillStyle = gr; o2.fillRect(0, 0, 64, 64);
+      var oilM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(oc), transparent: true, depthWrite: false }), oils = []; for (var oi = 0; oi < 26; oi++) { var s = 0.6 + Math.random() * 1.4; oils.push([24 + Math.random() * 38, 0.012, 3.5 + Math.random() * 13, s, s, 1, -Math.PI / 2, 0, Math.random() * 6]); }
+      batch(g, new THREE.PlaneGeometry(1, 1), oilM, oils);
+      // crew quarters: a row of steel lockers
+      var lk = []; for (var lx = 62.4; lx < 71.6; lx += 0.62) lk.push([lx, 0.9, 8.65, 0.58, 1.8, 0.45]); batch(g, BOX, mat(0x4A5A5E), lk); var lkd = []; lk.forEach(function (l) { lkd.push([l[0], 1.45, 8.42, 0.4, 0.03, 0.01], [l[0], 1.35, 8.42, 0.4, 0.03, 0.01], [l[0] + 0.2, 0.95, 8.42, 0.03, 0.12, 0.02]); }); batch(g, BOX, mat(0x2A3234), lkd);
+    })();
+  })();
+  function detailTick(t) {
+    var C = null; if (C) { var B = DECKS.B, ft = B.powerOut ? (C.stopT != null ? C.stopT : (C.stopT = t)) : t, mins = 21 * 60 + 40 + (T_START + (ft - T_START) / (RUN.pace || 1)) / 60; // the sinking began at 9:40 pm by the ship's clock
+      C.mn.rotation.z = -(mins % 60) / 60 * Math.PI * 2; C.hr.rotation.z = -((mins / 60) % 12) / 12 * Math.PI * 2; }
+  }
+  // a cabin whose door is really shut (a held door, the rising room) must not also show its open door leaf
+  function setLeaf(dk, id, on) { var D = DECKS[dk], i = D.leafIdx && D.leafIdx[id]; if (i == null || !D.leafIM) return; var t = D.leafT[i]; m4L.compose(new THREE.Vector3(t[0], t[1], t[2]), new THREE.Quaternion(), on ? new THREE.Vector3(t[3], t[4], t[5]) : new THREE.Vector3(0.0001, 0.0001, 0.0001)); D.leafIM.setMatrixAt(i, m4L); D.leafIM.instanceMatrix.needsUpdate = true; }
+  var m4L = new THREE.Matrix4();
+
   var FALLEN = new THREE.Group(); box(FALLEN, 58.6, 1.2, 64.4, 7.2, 0, 2.6, 0x1E2632, true); box(FALLEN, 58.5, 0.9, 64.5, 1.8, 0, 2.7, 0xC79A3E, true); FALLEN.visible = false; DECKS.A.group.add(FALLEN);
   var ITEMS = [
     { id: 'seeds', name: 'Greta\'s seed case', owner: 'greta', deck: 'E', x: 67, z: 14.5, color: 0x3A6A3A, thanks: 'My seeds! You went DOWN there for them? Three extinct strains, Ezra. Three.' },
@@ -1523,7 +1629,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.lurch = 0; G.lurchT = null; G.helpLog = [];
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
-    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
+    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); placeProps(); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
     if (TUT) setupDrill();
     else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -1587,6 +1693,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (OPTS.holdToggle && G && G.toggled === k && !ev.repeat) { keys[k] = false; G.toggled = null; return; }
     if (['w', 'a', 's', 'd', 'e', 'q', 'f', 'shift', ' ', 'tab', 'l', 'c', 'x'].indexOf(k) >= 0) ev.preventDefault();
     if (k === 'm' && !ev.repeat && G) G.showMap = !G.showMap;
+    if (k === 'v' && !ev.repeat) CAM.side = -CAM.side;
     if (!keys[k] && !ev.repeat) tap(k);
     keys[k] = true;
   });
@@ -1603,8 +1710,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       stick: stick, look: function (dx, dy) { look(dx, dy); },
       ui: function () { return ['pause', 'result', 'intro'].map($).filter(shown)[0] || null; },
       back: function () { if (G && G.paused) resumeGame(); },
-      map: { A: 'e', B: 'q', X: 'f', Y: 'c', RB: ' ', LB: 'x', RT: 'shift', LS: 'z', UP: 'l', DOWN: 'm', VIEW: 'tab', MENU: 'escape' },
-      labels: { E: 'A', Q: 'B', F: 'X', C: 'Y', Space: 'RB', X: 'LB', Shift: 'RT', Z: 'L3', L: 'D-pad ↑', M: 'D-pad ↓', Tab: 'View', Esc: 'Menu', 'Esc / P': 'Menu', 'WASD / arrows': 'Left stick', WASD: 'Left stick', Mouse: 'Right stick', 'E (hold)': 'A (hold)', 'F (hold)': 'X (hold)', 'E, then X': 'A, then LB', 'E in deep water': 'A in deep water', 'Shift + walk into someone': 'RT + walk into someone', 'E at a stair or ladder': 'A at a stair or ladder', 'Q at a stair': 'B at a stair', 'Shift (hold)': 'RT (hold)', 'Tab · M': 'View · D-pad ↓', 'Esc or P': 'Menu' }
+      map: { A: 'e', B: 'q', X: 'f', Y: 'c', RB: ' ', LB: 'x', RT: 'shift', LS: 'z', RS: 'v', UP: 'l', DOWN: 'm', VIEW: 'tab', MENU: 'escape' },
+      labels: { V: 'R3', E: 'A', Q: 'B', F: 'X', C: 'Y', Space: 'RB', X: 'LB', Shift: 'RT', Z: 'L3', L: 'D-pad ↑', M: 'D-pad ↓', Tab: 'View', Esc: 'Menu', 'Esc / P': 'Menu', 'WASD / arrows': 'Left stick', WASD: 'Left stick', Mouse: 'Right stick', 'E (hold)': 'A (hold)', 'F (hold)': 'X (hold)', 'E, then X': 'A, then LB', 'E in deep water': 'A in deep water', 'Shift + walk into someone': 'RT + walk into someone', 'E at a stair or ladder': 'A at a stair or ladder', 'Q at a stair': 'B at a stair', 'Shift (hold)': 'RT (hold)', 'Tab · M': 'View · D-pad ↓', 'Esc or P': 'Menu' }
     };
   })();
   function pauseGame() {
@@ -1643,10 +1750,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // and an action cluster that lights up and relabels itself with whatever you can do right now
   (function () {
     var zone = $('stickZone'), el = $('stick'), nub = $('nub'), id = null, ox = 0, oy = 0;
-    function upd(ev) { var x = (ev.clientX - ox) / 58, y = (ev.clientY - oy) / 58, l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (l < 0.12) { x = y = 0; } stick.x = x; stick.y = y; nub.style.transform = 'translate(' + x * 44 + 'px,' + y * 44 + 'px)'; }
+    function upd(ev) { var x = (ev.clientX - ox) / 58, y = (ev.clientY - oy) / 58, l = Math.hypot(x, y); if (G) G.stickRun = l > 1.35; el.classList.toggle('run', l > 1.35); if (l > 1) { x /= l; y /= l; } if (l < 0.12) { x = y = 0; } stick.x = x; stick.y = y; nub.style.transform = 'translate(' + x * 44 + 'px,' + y * 44 + 'px)'; }
     zone.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); if (id != null) return; id = ev.pointerId; zone.setPointerCapture(id); var r = zone.getBoundingClientRect(); ox = ev.clientX; oy = ev.clientY; el.style.left = (ox - r.left) + 'px'; el.style.top = (oy - r.top) + 'px'; zone.classList.add('on'); upd(ev); });
     zone.addEventListener('pointermove', function (ev) { if (ev.pointerId === id) upd(ev); });
-    function end(ev) { if (ev && ev.pointerId !== id) return; id = null; stick.x = stick.y = 0; nub.style.transform = ''; zone.classList.remove('on'); el.style.left = ''; el.style.top = ''; }
+    function end(ev) { if (ev && ev.pointerId !== id) return; id = null; stick.x = stick.y = 0; if (G) G.stickRun = false; el.classList.remove('run'); nub.style.transform = ''; zone.classList.remove('on'); el.style.left = ''; el.style.top = ''; }
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
     function press(b, k) {
       b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); try { b.setPointerCapture(ev.pointerId); } catch (e) {} b.classList.add('down'); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
@@ -1660,7 +1767,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function touchSync(ks) {
     if ($('pads').hidden) return; var sig = ks.join(''); if (sig === touchLast) return; touchLast = sig; var live = {};
     ks.forEach(function (h) { var m = /<b>([^<]*)<\/b>([^<]*)/.exec(h); if (m && TOUCH_KEYS[m[1]] != null) live[TOUCH_KEYS[m[1]]] = m[2].trim(); });
-    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) { var k = b.getAttribute('data-k'), on = live[k] != null; b.classList.toggle('live', on); b.classList.toggle('dim', !on && k !== 'e'); if (on && live[k]) b.querySelector('span').textContent = live[k].replace(/^Hold to /, 'Hold: ').slice(0, 16); else if (k === 'e' && !on) b.querySelector('span').textContent = 'Act'; });
+    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) { var k = b.getAttribute('data-k'), on = live[k] != null; b.classList.toggle('live', on); b.classList.toggle('dim', !on && k !== 'e' && k !== 'shift'); if (on && live[k]) b.querySelector('span').textContent = live[k].replace(/^Hold to /, 'Hold: ').slice(0, 16); else if (k === 'e' && !on) b.querySelector('span').textContent = 'Act'; });
   }
   // ================= INTERACTION =================
   var focus = null;
@@ -1674,6 +1781,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!G || !G.running || G.over || G.climb) return;
     var s = nearStair(G.ezra), p = focus;
     var it = nearItem();
+    if (G.pick) return;
+    if (G.hold && k === 'e') { throwHeld(); return; }
+    if (G.hold && (k === 'q' || k === 'c')) { putDown(); if (k === 'q') return; }
     var nc = nearClue(); if (nc && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); readClue(nc); return; }
     if (k === 'e' && p && p.state === 'pocket' && dist(p, G.ezra) < 1.5) { p.state = 'towed'; G.towing = p; G.pullT = 1.2; endPlea(p, 'saved'); say(p.name, 'Grabs your collar with both hands.'); return; }
     if (k === 'e' && G.lastChaos && p && giveSeat(p)) return;
@@ -1685,6 +1795,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (k === 'l') { G.torchOn = !G.torchOn; return; }
     if (k === 'z') { G.crouch = !G.crouch; return; }
     if (it && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 0.9)) { NH_ANIM.play(G.ezra.m, 'pickup'); it.taken = true; G.carry.push(it); if (it.mesh.parent) it.mesh.parent.remove(it.mesh); G.ezra.m.fig.add(it.mesh); it.mesh.position.set(0, 0.55 + G.carry.length * 0.22, -0.32); it.mesh.scale.setScalar(0.55); say('Ezra', 'You grab ' + it.name + '. It\'s heavy.'); return; }
+    var nlp = nearLight(); if (nlp && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 0.9) && !(s && stairCloser(s) && !/^S-/.test(s.id))) { pickUp(nlp); return; }
     var nb = nearBoat(G.ezra);
     if (nb && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
     if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { jump(); return; }
@@ -1697,6 +1808,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     if (k === 'e') {
       if (!p) return;
+      if (ours(p) && !TUT && (nearProp(function (q) { return q.wreck && !q.cleared; }) || nearHeavy() || wxDoorNear() || rrDoorNear() || nearStuckDoor() || nearJam())) return; // E is for the thing in front of you, not your group
       if (p.state === 'trapped') { say(p.name, 'The door won\'t open! Please!'); return; }
       if (p.state === 'pinned') return;
       if (p.state === 'panic') { say(p.name, 'Get off me! We\'re all going to drown!'); return; }
@@ -1797,7 +1909,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     function balustrade(g, b, y0) {
       var cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, lx = b[2] - b[0], lz = b[3] - b[1], L = Math.max(lx, lz), along = lx >= lz;
       var top = new THREE.Mesh(BOX, railM); top.scale.set(along ? L : 0.06, 0.05, along ? 0.06 : L); top.position.set(cx, y0 + 1.0, cz); g.add(top);
-      var gl = new THREE.Mesh(BOX, glassM); gl.scale.set(along ? L : 0.02, 0.85, along ? 0.02 : L); gl.position.set(cx, y0 + 0.5, cz); g.add(gl);
+      var bl = g.userData.bal = g.userData.bal || []; for (var tb = 0.07; tb < L; tb += 0.14) bl.push([along ? b[0] + tb : cx, y0 + 0.08, along ? cz : b[1] + tb, 1, 1, 1]);
+      var bt = new THREE.Mesh(BOX, railM); bt.scale.set(along ? L : 0.05, 0.04, along ? 0.05 : L); bt.position.set(cx, y0 + 0.06, cz); g.add(bt);
       for (var t = 0; t <= L + 0.01; t += 1.0) { var po = new THREE.Mesh(postG, railM); po.scale.y = 1.0; po.position.set(along ? b[0] + t : cx, y0 + 0.5, along ? cz : b[1] + t); g.add(po); }
     }
     // open stairs: sloped brass handrails on the outer edges of both flights
@@ -2114,19 +2227,31 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (vaultTick(dt)) { up = 0; right = 0; }
     if (E.gettingUp) { up = 0; right = 0; E.fallT -= dt; }
     if (E.m.rd) { up = 0; right = 0; E.fallT -= dt; } // thrown by a surge: on the floor until it passes
+    if (pickTick(dt)) { up = 0; right = 0; }
     G.brace = !TUT && !!keys.e && braceOK(); if (G.brace) { up = 0; right = 0; }
     doorsTick(dt, G.t);
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
+    if (G.drag) { var pd = G.drag.p, fx2 = pd.x - E.x, fz2 = pd.z - E.z, fl2 = Math.hypot(fx2, fz2) || 1; if (Math.abs(fx2) > Math.abs(fz2)) iz *= 0.15; else ix *= 0.15; }
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
     var dE = depthAt(E.deck, E.x, t, E.z) - (E.sy || 0) / VIS, swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
-    var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (E.hang ? 0.3 : (E.onHold ? 0.45 : 1)) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E) * (1 - 0.15 * (E.tired || 0)) * (E.m.limpOn ? 0.85 : 1); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
+    // walking is a brisk walk; Shift (RT, or the stick pushed past its edge) runs
+    E.running = !!((keys.shift || G.stickRun) && il > 0.3 && up > -0.3 && !G.crouch && !E.shoulder && !E.carrying && !G.towing && !G.brace && !G.drag && !G.lift && dE < 1.2 && !E.m.rd && !E.gettingUp);
+    var spd = (E.running ? 4.7 : 2.6) * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (E.hang ? 0.3 : (E.onHold ? 0.45 : 1)) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E) * (1 - 0.15 * (E.tired || 0)) * (E.m.limpOn ? 0.85 : 1); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
     if (swim) spd = 1.5 * (0.6 + 0.4 * Math.min(1, G.warm * 2));
+    if (G.drag) spd *= 0.36; if (G.hold) spd *= G.hold.kind === 'chair' || G.hold.kind === 'crate' ? 0.78 : 0.88; if (G.lift) spd = 0;
     var drift = listDeg(t) / 18 * 0.25; if (iz < 0) spd *= 1 - Math.min(0.4, Math.sin(pivot.rotation.x) * 1.6) * -iz;
     if (!G.vault) { E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
     collide(E); pushTrail(E); }
     stairStep(E);
+    // running is risky: wet floors and a listing deck take your feet, and you throw water everywhere
+    if (E.running && !TUT) {
+      var wetF = dE > 0.03 || (DECKS[E.deck].damp && depthAt(E.deck, E.x, t) > 0.01), slipP = (dE > 0.03 && dE < 0.9 ? 0.07 + dE * 0.12 : (wetF ? 0.04 : 0)) + Math.max(0, listDeg(t) - 8) * 0.006 + (E.m.limpOn ? 0.03 : 0);
+      G.slipCd = Math.max(0, (G.slipCd || 0) - dt);
+      if (!G.slipCd && !E.sw && Math.random() < dt * slipP) { G.slipCd = 7; knockDown(E, E.vx * 0.45, E.vz * 0.45, 2.2, 1.3); G.shake = Math.max(G.shake, 0.7); think(['Slipped. The floor\'s wet. Slow DOWN.', 'Feet went out from under me. Running in this is stupid.', 'Down. Hard. Get up. Walk.'][Math.floor(Math.random() * 3)], true); }
+      if (dE > 0.15) { G.runSplT = (G.runSplT || 0) - dt; if (G.runSplT <= 0) { G.runSplT = 0.24; splash(E.deck, E.x + E.vx * 0.1, E.z + E.vz * 0.1, 10, 0.7 + Math.min(0.8, dE)); } }
+    }
     if (swim && !airPocket()) G.breath -= dt / DIFF.breathSecs * (G.towing ? 1.45 : 1); else G.breath = Math.min(1, G.breath + dt * (swim ? 0.12 : 0.3));
     // cold: time in the water drains warmth; cold legs are slow legs
     var wasW = G.warm; G.warm = Math.max(0, Math.min(1, G.warm - dt * (EASY() ? 0.5 : 1) * (swim ? 0.02 : (dE > 0.5 ? 0.008 : 0)) + (dE < 0.1 ? dt * 0.004 : 0)));
@@ -2172,6 +2297,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var th = ((e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3)) + (e.vary ? e.vary.react : 0);
         if (d > th) { if (e.leader) e.state = 'tag'; else e.state = (has(e, 'calm') || e.family) ? 'go' : 'panic'; }
       }
+      if (e.liftHelp && liftHelperMove(e, dt)) { collide(e); pushTrail(e); return; }
       if (!e.family && !TUT && brainState(e, dt, d, spdN)) { collide(e); pushTrail(e); return; }
       var carryBy = e.state === 'follow' ? E : (e.state === 'tag' ? leaderOf(e) : null);
       if (carryBy && e.child && alive(carryBy) && carryBy.deck === e.deck && depthAt(e.deck, e.x, t) > 0.6 && !carryBy.carrying || (carryBy && carryBy.carrying === e && depthAt(e.deck, e.x, t) > 0.45)) {
@@ -2242,7 +2368,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var dd3 = Math.sqrt(dd2), ov = rr - dd3, nx = dx / dd3, nz = dz / dd3, wa = 0.5, wb = 0.5;
         if (a === E || b === E) {
           var other = a === E ? b : a;
-          if (keys.shift) { if (a === E) { wa = 0.1; wb = 0.9; } else { wa = 0.9; wb = 0.1; } if (!G.shoved[other.id] && il > 0) { G.shoved[other.id] = 1; if (!other.family && (has(other, 'elderly') || other.child || Math.random() < 0.35)) knockDown(other, E.vx * 0.8, E.vz * 0.8, 2, 2.2); say(other.name, other.family ? 'Ezra?!' : 'Hey! Watch it!'); } }
+          if (E.running) { if (a === E) { wa = 0.1; wb = 0.9; } else { wa = 0.9; wb = 0.1; } if (!G.shoved[other.id] && il > 0) { G.shoved[other.id] = 1; if (!other.family && (has(other, 'elderly') || other.child || Math.random() < 0.35)) knockDown(other, E.vx * 0.8, E.vz * 0.8, 2, 2.2); say(other.name, other.family ? 'Ezra?!' : 'Hey! Watch it!'); } }
           else if (a === E) { wa = 0.7; wb = 0.3; } else { wa = 0.3; wb = 0.7; }
         }
         a.x -= nx * ov * wa; a.z -= nz * ov * wa; b.x += nx * ov * wb; b.z += nz * ov * wb;
@@ -2277,6 +2403,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else { G.holdT += dt / 1.3; holding = true; G.holdKind = 'pull'; G.holdAt = [R0.door.dr.x, R0.door.dr.z]; $('holdLabel').textContent = 'Pulling the door'; if (G.holdT >= 1) { G.holdT = 0; rrOpen(); } }
     } else if (keys.e && wxDoorNear()) {
       var cd0 = wxDoorNear(); G.holdT += dt / 0.7; holding = true; G.holdKind = 'cabin'; G.holdAt = [cd0.dr.x, cd0.dr.z]; $('holdLabel').textContent = 'Opening the door'; if (G.holdT >= 1) { G.holdT = 0; burstCabin(cd0, true); }
+    } else if (keys.e && !TUT && (G.lift || nearProp(function (q) { return q.wreck && !q.cleared; }))) {
+      holding = liftTick(dt, true); G.holdKind = 'lift2';
+    } else if (keys.e && !TUT && !G.hold && (G.drag || nearHeavy())) {
+      if (!G.drag) startDrag(nearHeavy()); holding = true; G.holdT = 1; G.holdKind = 'drag'; G.holdAt = [G.drag.p.x, G.drag.p.z]; $('holdLabel').textContent = 'Pushing and dragging the ' + PROP_NAME[G.drag.p.kind].replace(/^An? /, '').toLowerCase();
     } else if (G.brace) {
       holding = true; G.holdT = 1; G.holdKind = 'brace'; G.holdAt = [E.x, E.z]; $('holdLabel').textContent = E.sw ? 'Holding the stair rail' : 'Bracing against the wall';
     } else if (keys.f && focus && dist(focus, E) < 1.8 && (focus.state === 'errand' || (focus.state === 'hiding' && focus.shelter) || focus.state === 'argue')) {
@@ -2286,8 +2416,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         else if (focus.state === 'argue') { focus.state = 'go'; say(focus.name, 'Fine. FINE. Not now.'); }
         else { var sh0 = focus.shelter; focus.persuaded = true; focus.state = 'go'; focus.shelter = null; G.ents.forEach(function (c) { if (c.leader === focus.id && c.state === 'hiding') { c.state = 'tag'; c.shelter = null; } }); say(focus.name, ['You really think it won\'t hold? ...Okay. We come with you.', 'If you open that door, it all comes in. ...I know. I know. Okay.'][Math.floor(Math.random() * 2)]); } }
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
+    if (!keys.e || G.holdKind !== 'drag') endDrag(); if (!keys.e || G.holdKind !== 'lift2') liftTick(dt, false);
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
-    G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
+    G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt); propsTick(dt);
     if (!TUT) { surgeTick(dt); wxTick(dt); brainTick(dt); chatterTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); ilaHideTick(dt); noorHurtTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); }
     G.wideT = Math.max(0, (G.wideT || 0) - dt);
     if (G.toggled) { if (!holding) { G.togIdle = (G.togIdle || 0) + dt; if (G.togIdle > 0.3) { keys[G.toggled] = false; G.toggled = null; } } else G.togIdle = 0; }
@@ -2324,6 +2455,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return [cx, cz];
   }
   // the grand staircase as a weir: which way is downhill on each part of the flight
+  function wideTick(E) { if (WX.pour && (E.sw && E.sw.w.id === 'S-G' || (E.deck === 'C' || E.deck === 'D') && Math.hypot(E.x - POUR.foot[0], E.z - POUR.foot[1]) < 5)) G.wideT = Math.max(G.wideT || 0, 0.7); }
   function stairDownhill(e) { var w = e.sw && e.sw.w; if (!w || w.id !== 'S-G' || !WX.pour) return 0; var u = (e.x - w.xn) * w.dir; if (u > w.run) return 0; return e.z < w.zc ? -w.dir : w.dir; }
   function waterPush(e, dt) {
     if (e.carried || e.m.rd || e.gettingUp || (e === G.ezra && G.vault)) return;
@@ -2336,7 +2468,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // fast water at the waist takes your legs; on the grand stair it can carry you down a whole flight
     var deepish = (d > 0.45 && d < 1.6) || sd;
     if (m > 1.45 && deepish && !(e === E && G.brace)) {
-      e.curT = (e.curT || 0) + dt * (m - 1.2) * (e === E ? 1 + (E.tired || 0) : 1);
+      e.curT = (e.curT || 0) + dt * (m - 1.2) * (e === E ? (1 + (E.tired || 0)) * (E.running ? 1.8 : 1) : 1);
       var lim = e === E ? 1.5 : (has(e, 'strong') ? 2.8 : (e.child || has(e, 'elderly') ? 1.2 : 1.8));
       if (e.curT > lim) { e.curT = 0; var nx = c[0] / m, nz = c[1] / m;
         if (sd && e.sw) { var w = e.sw.w; e.x = e.z < w.zc ? w.xn - w.dir * 0.35 : w.xn + w.dir * (w.run + 0.3); }
@@ -2347,7 +2479,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // hold E against a wall or rail while the water hits: you don't go down
   function braceOK() {
-    var E = G.ezra; if (G.climb || G.vault || E.m.rd || nearStuckDoor() || nearJam() || (focus && (focus.state === 'pinned' || focus.state === 'pocket') && dist(focus, E) < 1.5) || wxDoorNear()) return false;
+    var E = G.ezra; if (G.climb || G.vault || E.m.rd || nearStuckDoor() || nearJam() || (focus && (focus.state === 'pinned' || focus.state === 'pocket') && dist(focus, E) < 1.5) || wxDoorNear() || rrDoorNear() || G.drag || G.lift || G.hold || nearHeavy() || nearProp(function (q) { return q.wreck && !q.cleared; })) return false;
     var threat = SURGE.some(function (S2) { return S2.dk === E.deck && Math.abs(S2.x - E.x) < 16; }) || stairDownhill(E) || Math.hypot.apply(null, curVec(E.deck, E.x, E.z, G.t)) > 0.8 || (WX.cw && WX.cw.phase === 'warn');
     if (!threat) return false;
     if (E.sw) return true; // the stair rails
@@ -2394,13 +2526,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   var WXD_M = new THREE.MeshLambertMaterial({ color: 0x5A3A26 }), WXD_KNOB = new THREE.MeshLambertMaterial({ color: 0xC79A3E });
   function makeCabinDoor(dk, id, tag) {
+    setLeaf(dk, id, false);
     var dr = roomDoor(dk, id); if (!dr) return null; var D = DECKS[dk], g = new THREE.Group();
     var slab = new THREE.Mesh(BOX, WXD_M); slab.scale.set(dr.x1 - dr.x0, D.H - 0.08, 0.06); slab.position.set(dr.x, (D.H - 0.08) / 2, dr.z); g.add(slab);
     var kn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), WXD_KNOB); kn.position.set(dr.x1 - 0.12, 0.95, dr.z - dr.inward * 0.05); g.add(kn);
     D.group.add(g); var c = blockRect(dk, dr.x0, dr.z - 0.06, dr.x1, dr.z + 0.06, tag);
     return { dk: dk, id: id, tag: tag, dr: dr, g: g, coll: c, open: false, rect: roomRect(dk, id), name: D.rooms.filter(function (q) { return q[0] === id; })[0][1] };
   }
-  function openCabinDoor(cd) { cd.open = true; unblock(cd.dk, cd.tag); if (cd.g.parent) cd.g.parent.remove(cd.g); recomputeFlows(); }
+  function openCabinDoor(cd) { cd.open = true; setLeaf(cd.dk, cd.id, true); unblock(cd.dk, cd.tag); if (cd.g.parent) cd.g.parent.remove(cd.g); recomputeFlows(); }
   function wxDoorNear() { var E = G.ezra, r = null; WX.doors.forEach(function (cd) { if (!cd.open && cd.dk === E.deck && Math.abs(E.x - cd.dr.x) < (cd.dr.x1 - cd.dr.x0) / 2 + 0.3 && Math.abs(E.z - cd.dr.z) < 1.0) r = cd; }); return r; }
   function burstCabin(cd, byEzra) {
     var t = G.t, E = G.ezra, outD = depthAt(cd.dk, cd.dr.x, t, cd.dr.z - cd.dr.inward * 0.8), pool = cd.pool;
@@ -2418,6 +2551,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ---- set pieces
   function wxReset() {
     (WX.pools || []).slice().forEach(dropPool); (WX.doors || []).forEach(function (cd) { if (cd.g.parent) cd.g.parent.remove(cd.g); }); (WX.floaters || []).forEach(function (f) { if (f.g.parent) f.g.parent.remove(f.g); });
+    ['B', 'C', 'D'].forEach(function (k) { Object.keys(DECKS[k].leafIdx || {}).forEach(function (id) { setLeaf(k, id, true); }); });
     WX.pools = []; WX.flows = []; WX.doors = []; WX.floaters = []; WX.cw = null; WX.rr = null; WX.pour = false; WX.pourAt = null; WX.atrL = 0; WX.chand = 0; WX.said = {};
     ORDER.forEach(function (k) { var D = DECKS[k]; if (D.holdU) D.holdU.value.forEach(function (v) { v.set(0, 0, 0, 0); }); });
     if (ATRIUM.chandelier) { var top = DECKS[ATRIUM.decks[ATRIUM.decks.length - 1]]; if (ATRIUM.chandelier.parent !== top.group) top.group.add(ATRIUM.chandelier); ATRIUM.chandelier.position.set((ATRIUM.x0 + ATRIUM.x1) / 2, top.H - 0.05, (ATRIUM.z0 + ATRIUM.z1) / 2); ATRIUM.chandelier.rotation.set(0, 0, 0); ATRIUM.chandelier.visible = true; }
@@ -2472,7 +2606,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (outD > 1.9 && Math.random() < dt * 0.05) burstCabin(cd, false);
     });
     ORDER.forEach(function (k) { var U = DECKS[k].holdU; if (!U) return; for (var j = hi[k] || 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); });
-    rrTick(dt); cwTick(dt); atrTick(dt);
+    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t);
   }
   // ---- the rising room
   function rrTick(dt) {
@@ -2520,6 +2654,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       return;
     }
     C.t += dt;
+    if (C.dk === G.ezra.deck) G.wideT = Math.max(G.wideT || 0, C.phase === 'warn' || C.t < 4 ? 1.2 : 0);
     if (C.phase === 'warn') { if (C.dk === E.deck && Math.random() < dt * 25) splash(C.dk, C.x, C.c[1] + Math.random() * C.c[3], 8, 1.8); if (C.t > (EASY() ? 3.2 : 2.4)) { C.phase = 'wave'; spawnSurge(C.dk, C.x, C.dir, 1.35, [C.c[1], C.c[1] + C.c[3]]); addPool({ dk: C.dk, x0: C.c[0], z0: C.c[1], x1: C.c[0] + C.c[2], z1: C.c[1] + C.c[3], mode: 'fill', lvl: 1.2, kind: 'wash' }); G.ents.forEach(function (e) { if (e.deck === C.dk && alive(e) && inR(e.x, e.z, C.c) && dist(e, E) < 16) bark(e, ['RUN!', 'Get in a cabin! GET IN!', 'Hold on to something!'][Math.floor(Math.random() * 3)], true); }); } }
     else if (C.t > 12) WX.cw = null;
   }
@@ -2543,7 +2678,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var r = k === 'D' ? roomRect('D', 'D-LAND') : [ATRIUM.x0, ATRIUM.z0, ATRIUM.x1, ATRIUM.z1]; f.x = Math.max(r[0] + 0.4, Math.min(r[2] - 0.4, f.x)); f.z = Math.max(r[1] + 0.4, Math.min(r[3] - 0.4, f.z));
       f.g.position.set(f.x, y - 0.05 + Math.sin(t * 1.5 + f.ph) * 0.03, f.z); f.g.rotation.set(Math.sin(t + f.ph) * 0.1, f.ph + t * 0.06, Math.cos(t * 1.2 + f.ph) * 0.08); });
     // the chandelier comes down into the water
-    var ch = ATRIUM.chandelier; if (ch && !WX.chand && WX.atrL > DECKS.C.y + 0.5) { WX.chand = 1; WX.chandV = 0; creakBig(); if (E.deck === 'C' || E.deck === 'B') { G.shake = Math.max(G.shake, 0.8); think('The chandelier. It\'s tearing out of the ceiling-', true); } }
+    var ch = ATRIUM.chandelier; if (ch && !WX.chand && WX.atrL > DECKS.C.y + 0.5) { WX.chand = 1; if (E.deck === 'C' || E.deck === 'B') G.wideT = 2.5; WX.chandV = 0; creakBig(); if (E.deck === 'C' || E.deck === 'B') { G.shake = Math.max(G.shake, 0.8); think('The chandelier. It\'s tearing out of the ceiling-', true); } }
     if (ch && WX.chand === 1) { WX.chandV += dt * 9.8; ch.position.y -= WX.chandV * dt; ch.rotation.z += dt * 0.6; var wy = WX.atrL - DECKS.B.y + 1.0;
       if (ch.position.y < wy) { WX.chand = 2; var cx = ch.position.x, cz = ch.position.z; for (var s = 0; s < 8; s++) splash('C', cx + (Math.random() - 0.5) * 2, cz + (Math.random() - 0.5) * 2, 40, 2.2);
         WX.flows.push({ dk: 'C', x: cx, z: cz, radial: 3.2, r: 6, life: 2.2 }); if (E.deck === 'C') { G.shake = 1.4; G.wideT = 2; if (Math.hypot(E.x - cx, E.z - cz) < 5 && !G.brace) knockDown(E, (E.x - cx) * 0.8, (E.z - cz) * 0.8, 3, 1.6); say('The grand atrium', 'The chandelier hits the water in the well. A wave goes out across the balcony.'); } } }
@@ -2722,6 +2857,128 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (Math.random() < 0.35 && x.moral === 'coward') setTimeout(function () { if (G && alive(y) && !y.m.rd) { knockDown(y, (y.x - x.x) * 1.5, (y.z - x.z) * 1.5, 2, 1.6); bark(x, 'Get away from me!', true); } }, 2600);
     var et = EZRA_T.filter(function (l) { return !BR.said[l]; })[0]; if (et && Math.random() < 0.6) setTimeout(function () { if (G && G.running) { BR.said[et] = 1; think(et, true); } }, 3200);
   }
+
+  // ================= THINGS YOU CAN PICK UP, THROW, PUSH AND LIFT =================
+  // Light things (suitcases, chairs, small crates, life rings): Ezra crouches, takes them in both hands, carries them
+  // in front of him, and throws them (E) or sets them down (Q). A life ring thrown to someone in the water is a rescue.
+  // Heavy things (trunks, big crates, a wardrobe on its side): hold E against one to push or drag it. Wreckage across a
+  // corridor needs two: hold E with someone from your group close by and you lift it together.
+  var PROPS = [], PROP_M = {}, PROP_NAME = { case: 'A suitcase', chair: 'A chair', crate: 'A crate', ring: 'A life ring', trunk: 'A steamer trunk', bigcrate: 'A cargo crate', wardrobe: 'A wardrobe on its side', beam: 'A fallen beam' };
+  function propMat(c) { return PROP_M[c] || (PROP_M[c] = new THREE.MeshLambertMaterial({ color: c })); }
+  // one mesh per prop: the parts are baked into a single vertex-coloured geometry, cached per kind and colour
+  var PROP_GEO = {}, PROP_VC = new THREE.MeshLambertMaterial({ vertexColors: true });
+  function bakeGroup(g) {
+    g.updateMatrixWorld(true); var pos = [], nor = [], col = [], c3 = new THREE.Color(), nm = new THREE.Matrix3();
+    g.traverse(function (o) { if (!o.isMesh) return; var geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); nm.getNormalMatrix(o.matrixWorld); var P = geo.attributes.position, N = geo.attributes.normal; c3.copy(o.material.color);
+      for (var i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); var v = new THREE.Vector3(N.getX(i), N.getY(i), N.getZ(i)).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); col.push(c3.r, c3.g, c3.b); } });
+    var out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); out.computeBoundingSphere(); return out;
+  }
+  function propMesh(kind, c) { var key = kind + c; if (!PROP_GEO[key]) PROP_GEO[key] = bakeGroup(propParts(kind, c)); var g = new THREE.Group(), m = new THREE.Mesh(PROP_GEO[key], PROP_VC); m.castShadow = true; g.add(m); return g; }
+  function propParts(kind, c) {
+    var g = new THREE.Group(), add = function (sx, sy, sz, x, y, z, col) { var m = new THREE.Mesh(BOX, propMat(col)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+    if (kind === 'case') { add(0.56, 0.38, 0.2, 0, 0.19, 0, c); add(0.58, 0.04, 0.22, 0, 0.3, 0, 0x3A2A1A); add(0.16, 0.04, 0.03, 0, 0.41, 0, 0x2A1A10); add(0.04, 0.39, 0.21, -0.2, 0.19, 0, 0xB08A3A); add(0.04, 0.39, 0.21, 0.2, 0.19, 0, 0xB08A3A); }
+    else if (kind === 'chair') { add(0.42, 0.05, 0.42, 0, 0.45, 0, c); add(0.42, 0.5, 0.05, 0, 0.72, -0.19, c); [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(function (l) { add(0.04, 0.45, 0.04, l[0], 0.22, l[1], 0x3A2418); }); }
+    else if (kind === 'crate') { add(0.46, 0.46, 0.46, 0, 0.23, 0, c); [-0.2, 0.2].forEach(function (o) { add(0.48, 0.05, 0.05, 0, 0.23, o, 0x5A4026); add(0.05, 0.05, 0.48, o, 0.23, 0, 0x5A4026); }); }
+    else if (kind === 'ring') { var t = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 8, 20), new THREE.MeshLambertMaterial({ color: 0xF2F0E8 })); t.rotation.x = Math.PI / 2; t.position.y = 0.07; g.add(t); for (var i = 0; i < 4; i++) { var b = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 8, 4, Math.PI / 4), new THREE.MeshLambertMaterial({ color: 0xC0302A })); b.rotation.set(Math.PI / 2, 0, i * Math.PI / 2); b.position.y = 0.07; g.add(b); } }
+    else if (kind === 'trunk') { add(1.2, 0.62, 0.66, 0, 0.31, 0, c); add(1.22, 0.05, 0.68, 0, 0.62, 0, 0x3A2A1A); [-0.45, 0, 0.45].forEach(function (o) { add(0.05, 0.64, 0.68, o, 0.32, 0, 0xB08A3A); }); }
+    else if (kind === 'bigcrate') { add(1.0, 1.0, 1.0, 0, 0.5, 0, c); [-0.45, 0.45].forEach(function (o) { add(1.02, 0.08, 0.08, 0, 0.5, o, 0x5A4026); add(0.08, 1.02, 0.08, o, 0.5, 0.48, 0x5A4026); }); }
+    else if (kind === 'wardrobe') { add(1.7, 0.62, 0.95, 0, 0.31, 0, c); add(1.6, 0.02, 0.4, 0, 0.63, -0.22, 0x2A1A10); add(1.6, 0.02, 0.4, 0, 0.63, 0.22, 0x2A1A10); add(0.06, 0.03, 0.06, 0.1, 0.65, 0, 0xC79A3E); }
+    else if (kind === 'beam') { add(0.34, 0.34, 2.4, 0, 0.17, 0, 0x5A5E64); add(0.5, 0.06, 2.4, 0, 0.36, 0, 0x4A4E54); add(1.4, 0.05, 1.1, 0.5, 0.4, 0.3, 0x8A7A5A).rotation.z = 0.25; add(0.9, 0.04, 0.8, -0.4, 0.42, -0.5, 0x6A5A42).rotation.z = -0.3; }
+    return g;
+  }
+  var PROP_SIZE = { case: [0.56, 0.2, 7], chair: [0.45, 0.45, 9], crate: [0.48, 0.48, 12], ring: [0.6, 0.6, 3], trunk: [1.2, 0.66, 60], bigcrate: [1.0, 1.0, 80], wardrobe: [1.7, 0.95, 90], beam: [0.5, 2.4, 200] };
+  function placeProps() {
+    PROPS.forEach(function (p) { if (p.g.parent) p.g.parent.remove(p.g); if (p.coll) { var ex = G.extra[p.dk], i = ex.indexOf(p.coll); if (i >= 0) ex.splice(i, 1); } if (p.tag) unblock(p.dk, p.tag); }); PROPS = [];
+    if (TUT) return;
+    var rnd = function (a, b) { return a + Math.random() * (b - a); }, clearOf = function (dk, x, z, r) { return !stairsOn(dk).some(function (st) { return Math.hypot(st.at[dk][0] - x, st.at[dk][1] - z) < r + 1.5; }) && !STAIRWELLS.some(function (w) { return w.decks.indexOf(dk) >= 0 && x > w.x0 - r && x < w.x1 + r && z > w.z0 - r && z < w.z1 + r; }) && !G.doors.some(function (dr) { return dr.dk === dk && Math.abs(dr.x - x) < 2; }) && !G.vaults.some(function (v) { return v.dk === dk && x > v.x0 - 2 && x < v.x1 + 2; }); };
+    function put(kind, dk, x, z, rot, c) { var g = propMesh(kind, c || [0x6A3A2A, 0x3A4A5A, 0x5A5A3A, 0x7A5A3A, 0x2A3A4A][Math.floor(Math.random() * 5)]), sz = PROP_SIZE[kind]; g.position.set(x, 0, z); g.rotation.y = rot || 0; DECKS[dk].group.add(g);
+      var p = { kind: kind, dk: dk, x: x, z: z, y: 0, rot: rot || 0, g: g, w: sz[0], d: sz[1], kg: sz[2], heavy: sz[2] >= 50, wreck: kind === 'beam', vx: 0, vy: 0, vz: 0 };
+      if (p.heavy) { p.coll = propBox(p); G.extra[dk].push(p.coll); }
+      PROPS.push(p); return p; }
+    // light things: luggage in the corridors, chairs, crates
+    ['B', 'C', 'D'].forEach(function (dk) { var cs = DECKS[dk].cors; for (var i = 0; i < 7; i++) { var c = cs[Math.floor(Math.random() * cs.length)], x = rnd(c[0] + 1, c[0] + c[2] - 1), z = rnd(c[1] + 0.35, c[1] + c[3] - 0.35); if (!clearOf(dk, x, z, 0.5)) continue; put(['case', 'case', 'chair', 'crate'][i % 4], dk, x, z, rnd(0, 6.28)); } });
+    // life rings on brackets at the corridor ends and round the atrium
+    [['C', 11, 9.25], ['C', 79.5, 10.75], ['D', 13, 9.25], ['D', 85, 10.75], ['B', 40, 4.4], ['B', 56, 15.6], ['B', 20.5, 2.5], ['B', 84, 17.4]].forEach(function (r) { var p = put('ring', r[0], r[1], r[2], 0); p.y = 1.1; p.onWall = true; p.g.position.y = 1.1; p.g.rotation.x = Math.PI / 2; });
+    // heavy things slid across the corridors by the list: push them out of the way
+    var hv = 0; for (var tries = 0; tries < 40 && hv < 3; tries++) { var dk = ['B', 'C', 'D'][Math.floor(Math.random() * 3)], cs2 = DECKS[dk].cors.filter(function (c) { return c[2] > 8 && c[3] <= 3; }), c2 = cs2[Math.floor(Math.random() * cs2.length)]; if (!c2) continue;
+      var x2 = rnd(c2[0] + 3, c2[0] + c2[2] - 3), side = Math.random() < 0.5, kind2 = ['trunk', 'bigcrate', 'wardrobe'][hv % 3], d2 = PROP_SIZE[kind2][1], z2 = side ? c2[1] + d2 / 2 + 0.1 : c2[1] + c2[3] - d2 / 2 - 0.1;
+      if (!clearOf(dk, x2, z2, 1.2) || PROPS.some(function (p) { return p.dk === dk && p.heavy && Math.abs(p.x - x2) < 6; })) continue; put(kind2, dk, x2, z2 + (side ? 0.25 : -0.25), 0); hv++; }
+    // wreckage across a corridor near its end: too heavy for one
+    var spots = [['C', 13.2, 10], ['D', 82, 10], ['C', 77.5, 10], ['D', 15, 10]].filter(function (sp) { return clearOf(sp[0], sp[1], sp[2], 0.6); });
+    if (spots.length) { var sp = spots[Math.floor(Math.random() * spots.length)], wp = put('beam', sp[0], sp[1], sp[2], 0); wp.tag = 90; var D = DECKS[sp[0]]; for (var j = Math.floor((sp[2] - 1.2) / CS); j <= Math.floor((sp[2] + 1.2) / CS); j++) for (var ii = Math.floor((sp[1] - 0.25) / CS); ii <= Math.floor((sp[1] + 0.25) / CS); ii++) if (ii >= 0 && j >= 0 && ii < GW && j < GH) D.blocked[ii + j * GW] = 90; }
+  }
+  function propBox(p) { var c = Math.abs(Math.cos(p.rot)), s = Math.abs(Math.sin(p.rot)), hx = (p.w * c + p.d * s) / 2, hz = (p.w * s + p.d * c) / 2; return { x0: p.x - hx, z0: p.z - hz, x1: p.x + hx, z1: p.z + hz, prop: p }; }
+  function nearProp(pred) { var E = G.ezra, best = null, bd = 1e9; PROPS.forEach(function (p) { if (p.dk !== E.deck || p.held || p.fly || !pred(p)) return; var b = propBox(p), cx = Math.max(b.x0, Math.min(E.x, b.x1)), cz = Math.max(b.z0, Math.min(E.z, b.z1)), d = Math.hypot(E.x - cx, E.z - cz), lim = p.heavy ? 0.65 : 0.85; if (d < lim && d < bd && Math.abs((p.y || 0) - (E.sy || 0)) < 1.4) { bd = d; best = p; } }); return best; }
+  function nearLight() { return G.hold ? null : nearProp(function (p) { return !p.heavy && depthAt(p.dk, p.x, G.t, p.z) < 0.9; }); }
+  function nearHeavy() { return nearProp(function (p) { return p.heavy && !p.wreck; }); }
+  // pick up: crouch, reach, take it in both hands
+  function pickUp(p) {
+    var E = G.ezra; if (G.pick || G.hold) return; G.pick = { p: p, t: 0 }; NH_ANIM.play(E.m, 'pickup'); E.m.fig.rotation.y = Math.atan2(p.x - E.x, p.z - E.z);
+    var dl = DEBRIS.filter(function (db) { return db.prop === p; })[0]; if (dl) DEBRIS.splice(DEBRIS.indexOf(dl), 1);
+  }
+  function pickTick(dt) {
+    var P = G.pick, E = G.ezra; if (!P) return false; P.t += dt;
+    if (P.t > 0.42 && !P.done) { P.done = true; var p = P.p; p.held = true; p.onWall = false; E.m.fig.add(p.g); p.g.position.set(0, p.kind === 'chair' ? 0.38 : (p.kind === 'ring' ? 0.62 : 0.55), 0.42); p.g.rotation.set(p.kind === 'ring' ? Math.PI / 2 : 0, p.kind === 'case' ? Math.PI / 2 : 0, 0); G.hold = p; clank(0.4);
+      if (!G.saidPick) { G.saidPick = 1; think(p.kind === 'ring' ? 'A life ring. Throw it to someone in the water.' : 'Throw it with E. Put it down with Q.', true); } }
+    if (P.t > 0.85) G.pick = null; return true;
+  }
+  function putDown() { var E = G.ezra, p = G.hold; if (!p) return; var f = E.m.fig.rotation.y; G.hold = null; p.held = false; DECKS[E.deck].group.add(p.g); p.dk = E.deck; p.x = E.x + Math.sin(f) * 0.6; p.z = E.z + Math.cos(f) * 0.6; p.y = E.sy || 0; p.rot = f; p.g.position.set(p.x, p.y, p.z); p.g.rotation.set(0, f, 0); NH_ANIM.play(E.m, 'pickup'); landProp(p); }
+  // throw: an arc from the chest, forward and up; it stops at walls and lands on the floor or in the water
+  function throwHeld() {
+    var E = G.ezra, p = G.hold; if (!p) return; var f = CAM.yaw, sp = p.kind === 'ring' ? 6.5 : 4.8; G.hold = null; p.held = false; E.m.fig.rotation.y = f;
+    DECKS[E.deck].group.add(p.g); p.dk = E.deck; p.x = E.x + Math.sin(f) * 0.45; p.z = E.z + Math.cos(f) * 0.45; p.y = (E.sy || 0) + 1.15; p.vx = Math.sin(f) * sp; p.vz = Math.cos(f) * sp; p.vy = 2.4 - Math.sin(CAM.pitch) * 3; p.fly = true; p.spin = (Math.random() - 0.5) * 8;
+    E.swingT = 0.4; NH_ANIM.play(E.m, 'flinch'); G.shake = Math.max(G.shake, 0.15);
+  }
+  function landProp(p) {
+    var d = depthAt(p.dk, p.x, G.t, p.z);
+    if (d > 0.3 && !p.heavy) { DEBRIS.push({ dk: p.dk, m: p.g, x: p.x, z: p.z, ph: Math.random() * 6, rot: p.rot || 0, vx: p.vx * 0.4, vz: p.vz * 0.4, prop: p }); splash(p.dk, p.x, p.z, 14, 0.9); }
+    // a life ring that lands by someone in the water: they grab it and you haul them in
+    if (p.kind === 'ring') { var who = G.ents.filter(function (e) { return alive(e) && e.deck === p.dk && !e.carried && Math.hypot(e.x - p.x, e.z - p.z) < 1.6 && (e.deepT > 0 || depthAt(e.deck, e.x, G.t, e.z) > limitOf(e) * 0.8); })[0];
+      if (who) { var E = G.ezra; who.rescued = true; who.deepT = -3; G.dove[who.id] = 1; if (!who.family && who.state !== 'follow') { who.prevLeader = who.leader; if (G.followers.indexOf(who) < 0) G.followers.push(who); who.state = 'follow'; } bark(who, ['I\'ve got it! I\'ve GOT it- pull!', 'Don\'t let go of the rope- don\'t let go-'][Math.floor(Math.random() * 2)], true); think('Got the ring. Got them. Haul.', true); G.ringSaved = (G.ringSaved || []).concat([who.id]); updateParty(); } }
+  }
+  function propsTick(dt) {
+    var E = G.ezra;
+    PROPS.forEach(function (p) {
+      if (!p.fly) return; var ox = p.x, oz = p.z; p.vy -= 9.8 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
+      var probe = { x: p.x, z: p.z, r: 0.2, deck: p.dk }; collide(probe); if (Math.abs(probe.x - p.x) > 1e-4) { p.vx *= -0.3; } if (Math.abs(probe.z - p.z) > 1e-4) { p.vz *= -0.3; } p.x = probe.x; p.z = probe.z;
+      if (p.y > DECKS[p.dk].H - 0.3) { p.y = DECKS[p.dk].H - 0.3; p.vy = -Math.abs(p.vy) * 0.3; }
+      // hits a person on the way
+      G.ents.forEach(function (e) { if (!p.fly || !alive(e) || e.deck !== p.dk || e.carried || Math.hypot(e.x - p.x, e.z - p.z) > 0.42 || p.y > 1.9 || p.kind === 'ring' || p.hitIds && p.hitIds[e.id]) return; (p.hitIds = p.hitIds || {})[e.id] = 1; if (Math.hypot(p.vx, p.vz) > 3) { e.act = { kind: 'push', t: 0, dur: 0.5, dx: Math.sign(p.vx) * 0.5, dz: Math.sign(p.vz) * 0.5 }; bark(e, ['Hey! What are you- ', 'Watch it!'][Math.floor(Math.random() * 2)], true); G.shoved[e.id] = 1; } p.vx *= 0.3; p.vz *= 0.3; });
+      var floor = Math.max(0, depthAt(p.dk, p.x, G.t, p.z) * VIS - 0.1);
+      if (p.y <= floor) { p.y = floor; if (Math.abs(p.vy) > 2.5 && floor < 0.05) { p.vy = -p.vy * 0.25; p.vx *= 0.5; p.vz *= 0.5; clank(0.5); } else { p.fly = false; p.vy = 0; p.rot = Math.atan2(p.vx, p.vz); clank(0.6); landProp(p); } }
+      p.g.position.set(p.x, p.y, p.z); p.g.rotation.x += p.spin * dt * 0.5; p.g.rotation.z += p.spin * dt; if (!p.fly) p.g.rotation.set(0, p.rot, 0);
+    });
+    // drag and push: the thing moves with you; it stops at walls and other furniture
+    var Dg = G.drag; if (Dg) {
+      var p = Dg.p, dx = E.x - Dg.ex, dz = E.z - Dg.ez; Dg.ex = E.x; Dg.ez = E.z;
+      if (dx || dz) { p.x += dx; p.z += dz; var nb = propBox(p), hit = DECKS[p.dk].coll.concat(G.extra[p.dk].filter(function (c) { return c !== p.coll && !c.vault; })).some(function (c) { return nb.x0 < c.x1 - 0.01 && nb.x1 > c.x0 + 0.01 && nb.z0 < c.z1 - 0.01 && nb.z1 > c.z0 + 0.01; });
+        if (hit) { p.x -= dx; p.z -= dz; E.x -= dx; E.z -= dz; Dg.ex = E.x; Dg.ez = E.z; } else { Object.assign(p.coll, propBox(p)); p.g.position.set(p.x, 0, p.z); Dg.moved += Math.hypot(dx, dz); if ((Dg.scr -= dt) <= 0 && Math.hypot(dx, dz) > 0.002) { Dg.scr = 0.45; scrape(); } } }
+    }
+  }
+  function startDrag(p) { var E = G.ezra; G.drag = { p: p, ex: E.x, ez: E.z, moved: 0, scr: 0 }; p.grab = true; E.m.fig.rotation.y = Math.atan2(p.x - E.x, p.z - E.z); if (!G.saidDrag) { G.saidDrag = 1; think('Heavy. Lean into it. Walk it out of the way.', true); } }
+  function endDrag() { if (!G.drag) return; G.drag.p.grab = false; G.drag = null; }
+  // lifting wreckage: two people, one at each end
+  function liftTick(dt, holdE) {
+    var E = G.ezra, L = G.lift;
+    if (!holdE) { if (L) { if (L.helper && L.helper.liftHelp) L.helper.liftHelp = null; G.lift = null; } return false; }
+    var p = L ? L.p : nearProp(function (q) { return q.wreck && !q.cleared; }); if (!p) return false;
+    if (!L) { var helper = G.followers.concat(G.ents.filter(function (e) { return e.state === 'shadow'; })).filter(function (f) { return alive(f) && f.deck === E.deck && !f.child && !f.carried && dist(f, E) < 4.5 && f.id !== 'ila'; })[0]; L = G.lift = { p: p, k: 0, helper: helper || null }; if (helper) { helper.liftHelp = p; bark(helper, ['I\'ve got this end.', 'On three. One- two-', 'Lift with your legs!'][Math.floor(Math.random() * 3)], false); } else think('Too heavy. It needs someone on the other end.', true); }
+    var other = L.helper && alive(L.helper) && L.helper.deck === E.deck && Math.hypot(L.helper.x - p.x, L.helper.z - p.z) < 1.8;
+    L.k = Math.min(other ? 1 : 0.28, L.k + dt / (other ? 2.2 : 3)); if (!other && L.k >= 0.28 && !L.sag) { L.sag = 1; G.shake = Math.max(G.shake, 0.3); think(['It won\'t- I can\'t lift it alone.', 'Need someone on the other end of this.'][Math.floor(Math.random() * 2)], true); }
+    p.g.position.y = L.k * 0.5; p.g.rotation.z = L.k * 0.15;
+    $('holdLabel').textContent = other ? 'Lifting the wreckage with ' + L.helper.name.split(' ')[0] : 'Lifting the wreckage'; $('holdBar').style.width = (L.k * 100).toFixed(0) + '%';
+    if (L.k >= 1) { // heave it aside against the wall
+      p.cleared = true; unblock(p.dk, p.tag); recomputeFlows(); var ex = G.extra[p.dk], ci = ex.indexOf(p.coll); if (ci >= 0) ex.splice(ci, 1);
+      p.rot = Math.PI / 2; p.z = p.z < 10 ? p.z - 0.6 : p.z + 0.6; var c0 = DECKS[p.dk].cors.filter(function (c) { return inR(p.x, 10, c); })[0]; if (c0) p.z = c0[1] + 0.3; p.w = 2.4; p.d = 0.5; p.g.position.set(p.x, 0, p.z); p.g.rotation.set(0, p.rot, 0); p.coll = propBox(p); ex.push(p.coll);
+      G.shake = 0.8; creakBig(); clank(1); if (L.helper) { L.helper.liftHelp = null; bark(L.helper, ['There. THERE. Go.', 'Ha. Look at that.'][Math.floor(Math.random() * 2)], false); G.liftedWith = L.helper.id; G.led[L.helper.id] = 1; } think('Clear. Move.', true); G.lift = null;
+    }
+    return true;
+  }
+  // a helper walks to the far end of the wreckage
+  function liftHelperMove(e, dt) { var p = e.liftHelp; if (!p) return false; var tz = p.z + (G.ezra.z < p.z ? 1.0 : -1.0); if (Math.hypot(e.x - p.x, e.z - tz) > 0.3) moveToward(e, p.x, tz, 2.2, dt); else e.vx = e.vz = 0; return true; }
+  // sound: a dull clank when something lands, a scrape when furniture drags
+  function clank(v) { if (!AC || muted || !NOISE) return; try { var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 380 + Math.random() * 300; f.Q.value = 3; g.gain.setValueAtTime(0.25 * v, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.25); s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(AC.currentTime + 0.3); } catch (e) {} }
+  function scrape() { if (!AC || muted || !NOISE) return; try { var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; f.type = 'lowpass'; f.frequency.value = 600; g.gain.setValueAtTime(0.0001, AC.currentTime); g.gain.linearRampToValueAtTime(0.12, AC.currentTime + 0.08); g.gain.linearRampToValueAtTime(0.0001, AC.currentTime + 0.42); s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(AC.currentTime + 0.45); } catch (e) {} }
 
   // ================= CALLS FOR HELP: constant pressure =================
   // Every few seconds someone near Ezra needs him. He can't answer them all.
@@ -3575,6 +3832,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ---- ragdolls (Greybox): knockdowns, the hull break, and the drowned
   function knockDown(e, vx, vz, spin, secs) {
     if (!e.m.N || e.m.rd || e.carried) return; var D = DECKS[e.deck], dk = e.deck;
+    if (e === G.ezra) { if (G.hold) putDown(); endDrag(); G.punch = 1; }
     if (Math.random() < (e === G.ezra ? 0.65 : 0.3)) NH_PEOPLE.cut(e.m); if (e === G.ezra && !e.m.limpOn && Math.random() < 0.25) { e.m.limpOn = true; setTimeout(function () { if (G && G.running) think(['My knee. Something in my knee went. Keep walking.', 'Ankle. Bad. Doesn\'t matter. Walk.'][Math.floor(Math.random() * 2)], true); }, 2500); }
     if (depthAt(e.deck, e.x, G.t) > 0.2) splash(e.deck, e.x, e.z, 30, 0.9);
     NH_RIG.ragdollStart(e.m, new THREE.Vector3(vx, 1.2, vz), spin || 2, { floor: 0, walls: D.coll, water: function (x) { var d = depthAt(dk, x, G.t); return d > 0.05 ? d * VIS : null; } });
@@ -3710,12 +3968,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.griefT > 0) e.griefT -= dt;
       animate(m, e, sp, swimming, t);
       if (isE && E.shoulder) { m.armR.rotation.set(-1.25, 0, 0.15); m.elbowR.rotation.x = -1.55; m.armL.rotation.set(-0.35 + Math.sin(e.phase) * 0.3, 0, -0.15); m.elbowL.rotation.x = -0.4; if (m.spine) m.spine.rotation.x += 0.16; }
+      if (isE && (G.hold || G.drag || G.lift)) { var hk = G.drag ? 1 : (G.lift ? 0.6 : 0); m.armR.rotation.set(-1.05 - hk * 0.3, 0, -0.22 + hk * 0.1); m.armL.rotation.set(-1.05 - hk * 0.3, 0, 0.22 - hk * 0.1); m.elbowR.rotation.x = m.elbowL.rotation.x = G.drag ? -0.2 : -0.75; if (m.spine) m.spine.rotation.x += G.drag ? 0.32 : (G.lift ? 0.45 * (1 - G.lift.k) : 0.05); if (G.drag) m.fig.rotation.y = Math.atan2(G.drag.p.x - E.x, G.drag.p.z - E.z); }
       if (isE && E.swingT > 0) { E.swingT -= dt; var sk = 1 - E.swingT / 0.55, up = sk < 0.55 ? sk / 0.55 : 1 - (sk - 0.55) / 0.45; m.armR.rotation.set(-0.3 - 2.6 * up, 0, 0.2); m.armL.rotation.set(-0.3 - 2.5 * up, 0, -0.2); m.elbowR.rotation.x = m.elbowL.rotation.x = -0.4 - 0.6 * up; if (m.spine) m.spine.rotation.x -= 0.25 * up - 0.35 * (1 - up) * (sk > 0.55 ? 1 : 0); }
       if (isE && G.vault && m.N) NH_RIG.gbAct(m, 'vault', { t: G.vault.t * G.vault.dur, dur: G.vault.dur }, dt, t, 2, m.fig.rotation.y);
       if (e.act && m.N && !swimming) { e.act.t += dt; NH_RIG.gbAct(m, e.act.kind === 'wall' ? 'wallcatch' : 'stumble', e.act, dt, t, sp, m.fig.rotation.y); if (e.act.kind === 'wall' && e.act.t > e.act.hitT) e.act.hit = true; if (e.act.t >= e.act.dur) e.act = null; }
       layers(e, m, isE, sp, swimming, d, t, dt);
       NH_PEOPLE.tired(m, e.tired || 0, t); NH_PEOPLE.wear(m, e.soot || 0, e.oil || 0);
-      if (m.avatar) m.loco = { t: performance.now() / 1000, ok: !swimming && !m.rd && !e.gettingUp && !e.act && !e.carried && !(isE && (G.vault || E.shoulder || E.carrying || G.towing || E.hang || E.onHold || (G.holdK || 0) > 0.1 || E.swingT > 0)), speed: sp, limp: !!m.limpOn || has(e, 'injured'), crouch: isE && !!G.crouch, scared: e.exKind === 'fear', tired: (e.tired || 0) > 0.5 };
+      if (m.avatar) m.loco = { t: performance.now() / 1000, ok: !swimming && !m.rd && !e.gettingUp && !e.act && !e.carried && !(isE && (G.vault || E.shoulder || E.carrying || G.towing || E.hang || E.onHold || (G.holdK || 0) > 0.1 || E.swingT > 0 || G.hold || G.drag || G.lift || G.pick)), speed: sp, limp: !!m.limpOn || has(e, 'injured'), crouch: isE && !!G.crouch, scared: e.exKind === 'fear', tired: (e.tired || 0) > 0.5 };
       NH_PEOPLE.smooth(m, dt, sp > 1.5 ? 22 : 12); NH_ANIM.end(m);
       if (m.wetK > 0.4 && !swimming && d < 0.4 && dist(e, E) < 8 && Math.random() < dt * 9 * m.wetK) dripFrom(e);
       if (dist(e, E) < 7 && !swimming) { if (isE) { if (focus) NH_PEOPLE.look(m, focus.x, focus.z, 0.8); } else if (e.state !== 'panic') NH_PEOPLE.look(m, E.x, E.z, e.state === 'follow' || e === focus ? 1 : 0.5); }
@@ -3748,8 +4007,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? (RUN.sink === 'roll' ? 21 : 15) : (RUN.sink === 'roll' ? 32 : 24), listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25) * (RUN.sink === 'stern' ? -1 : RUN.sink === 'roll' ? 0.4 : RUN.sink === 'break' ? 0.3 : 1);
     CAMFRAME = (G.holdKind || G.calmT > 0 || (focus && (focus.state === 'pinned' || focus.state === 'frozen') && dist(focus, E) < 2.2)) && focus && focus.deck === E.deck ? focus : null;
-    var hy = E.m.root.position.y + 1.15, H = D.H + (E.sw ? E.sw.w.rises[E.sw.k] : 0), cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
-    var shoulder = 0.38, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (depthAt(E.deck, E.x, t) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
+    var hy = E.m.root.position.y + 1.36, H = D.H + (E.sw ? E.sw.w.rises[E.sw.k] : 0), cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
+    // over the shoulder: pull the shoulder in when a wall is right there, swap with V
+    var sx0 = Math.cos(CAM.yaw) * CAM.side, sz0 = -Math.sin(CAM.yaw) * CAM.side, sideRoom = 1; for (var sc = 0; sc < D.coll.length; sc++) { var cb = D.coll[sc], qx = E.x + sx0 * 0.62, qz = E.z + sz0 * 0.62; if (qx > cb.x0 - 0.1 && qx < cb.x1 + 0.1 && qz > cb.z0 - 0.1 && qz < cb.z1 + 0.1) { sideRoom = 0.25; break; } }
+    CAM.sideK += (CAM.side * sideRoom - CAM.sideK) * Math.min(1, dt * 5);
+    // how far back: tight in corridors, wider in the big rooms, the atrium and up top; further when running or something big happens
+    var cell = D.lab[cellOf(E.x, E.z)], rmA = cell > 0 ? D.rooms[cell - 1][4] * D.rooms[cell - 1][5] : 0, inAtr = E.x > 40 && E.x < 52 && E.z > 2 && E.z < 12 && 'BCD'.indexOf(E.deck) >= 0;
+    var ctxK = E.deck === 'A' || inAtr || rmA > 110 ? 1.22 : (cell === -1 ? 0.86 : 1);
+    var shoulder = 0.5 * CAM.sideK, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (depthAt(E.deck, E.x, t, E.z) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist * ctxK) + (E.running && Math.hypot(E.vx, E.vz) > 3 ? 0.35 : 0) + (G.drag || G.lift ? 0.4 : 0) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
     for (; dd2 < wantD; dd2 += 0.08) {
       var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + sp2 * dd2, hit = false;
       if (py > H - 0.18) { dd2 -= 0.08; break; }
@@ -3757,9 +4022,16 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (hit) { dd2 -= 0.08; break; }
     }
     dd2 = Math.max(0.25, dd2);
+    // in fast when a wall cuts in, out slowly when it clears: no popping
+    if (CAM.dd == null || G.changing || dd2 < CAM.dd) CAM.dd = dd2; else CAM.dd += (dd2 - CAM.dd) * Math.min(1, dt * 2.2); dd2 = CAM.dd;
     var lift = Math.max(0, 1.4 - dd2) * 0.35, sh = G.shake > 0 ? G.shake * 0.08 * MOTION() : 0; G.shake = Math.max(0, G.shake - dt);
     var swimB = depthAt(E.deck, E.x, t) > 1.5 ? Math.sin(E.phase) * 0.06 * MOTION() : 0, mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
-    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh + hyy + swimB, E.z + bz * dd2 + oz);
+    // height eases: stairs and the step between decks don't jitter; in water it rides the surface, or goes under
+    var camY = D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS, swimC = wl - (E.sy || 0) > 0.75;
+    CAM.under = swimC && wl > D.H - 0.3 && !airPocket();
+    if (swimC && !CAM.under) camY = Math.max(camY, D.y + wl + 0.28); if (CAM.under) camY = Math.min(camY, D.y + wl - 0.18);
+    if (CAM.ys == null || Math.abs(CAM.ys - camY) > 1.6 || G.changing) CAM.ys = camY; else CAM.ys += (camY - CAM.ys) * Math.min(1, dt * 9);
+    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, CAM.ys + (Math.random() - 0.5) * sh + hyy + swimB, E.z + bz * dd2 + oz);
     ship.localToWorld(camLocal); if (!CAM.prev || CAM.prev.distanceTo(camLocal) > 3 || G.changing) { CAM.prev = camLocal.clone(); } else CAM.prev.lerp(camLocal, Math.min(1, dt * 12)); camera.position.copy(CAM.prev);
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
     if (CAMFRAME) { CAMF.x += (CAMFRAME.x - CAMF.x) * Math.min(1, dt * 4); CAMF.z += (CAMFRAME.z - CAMF.z) * Math.min(1, dt * 4); lookV.x += (CAMF.x - E.x) * 0.45; lookV.z += (CAMF.z - E.z) * 0.45; lookV.y -= 0.25; } else { CAMF.x = E.x; CAMF.z = E.z; }
@@ -3774,8 +4046,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.capRoll) camera.rotateZ(-Math.pow(Math.min(1, G.capRoll.t / 2.5), 1.6) * Math.PI * (OPTS.lessMotion ? 0.25 : 0.85));
     if (wade > 0.2 && wade < 1.5 && mv > 0.2) camera.position.y += Math.sin(t * 7) * 0.025 * Math.min(1, wade) * MOTION();
     E.m.root.visible = dd2 > 0.5;
+    // lens: a little wider when running or when something big happens, a punch in on a hit
+    G.punch = Math.max(0, (G.punch || 0) - dt * 3); var fovT = CAM.fov0 + (E.running && mv > 3 ? 6 : 0) * MOTION() + Math.min(1, G.wideT || 0) * 5 * MOTION() - G.punch * 5 * MOTION();
+    if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+    if (E.running && mv > 3 && !OPTS.lessMotion) camera.position.y += Math.abs(Math.sin(E.phase * 0.5)) * 0.03;
+    var un = $('under'); if (un.classList.contains('on') !== !!CAM.under) { un.classList.toggle('on', !!CAM.under); document.body.classList.toggle('underwater', !!CAM.under); }
   }
-  function resize() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 75 : 62; camera.updateProjectionMatrix(); }
+  function resize() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; CAM.fov0 = camera.fov = w / h < 0.8 ? 75 : 62; camera.updateProjectionMatrix(); }
   window.addEventListener('resize', resize);
 
   // ================= HUD =================
@@ -3832,7 +4109,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else if (p.family) { if (p.state !== 'follow' && p.state !== 'tag') ks.push('<span class="k"><b>E</b>Bring them</span>'); }
       else if (p.state === 'follow') ks.push('<span class="k"><b>E</b>Send ahead</span>');
       else if (p.state !== 'tag') { ks.push('<span class="k"><b>E</b>Lead</span>'); ks.push('<span class="k"><b>Q</b>Point the way</span>'); }
-      if (!p.family && p.state !== 'trapped') ks.push('<span class="k"><b>⇧</b>Push</span>');
+      if (!p.family && p.state !== 'trapped') ks.push('<span class="k"><b>⇧</b>Run into (shove)</span>');
     } else if (nearJam()) { who = 'Cabin C16<span>The door is jammed. Someone is banging inside.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
     var nax2 = nearAxe(); if (nax2 && !who) { who = 'Fire axe<span>Behind glass in a red box.</span>'; ks.push('<span class="k"><b>E</b>Take</span>'); }
     if (p && p.state === 'pocket' && !who) { who = p.name + '<span>Trapped in an air pocket. Hold your breath.</span>'; ks.push('<span class="k"><b>E</b>Grab and swim</span>'); }
@@ -3841,6 +4118,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nbh2 = nearBattery(); if (nbh2 && !who) { who = 'Crew locker<span>A box of flashlight batteries on the shelf.</span>'; ks.push('<span class="k"><b>E</b>Take</span>'); }
     var ncl = nearClue(); if (ncl && !who) { who = 'Something on the floor<span>It glints in the light.</span>'; ks.push('<span class="k"><b>E</b>Look</span>'); }
     var sdr = nearStuckDoor(); if (sdr && !who) { who = 'Watertight door<span>Shut under pressure. Water is leaning on the other side.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
+    if (G.hold) { who = PROP_NAME[G.hold.kind] + '<span>' + (G.hold.kind === 'ring' ? 'Throw it to someone in the water.' : 'In your hands.') + '</span>'; ks = ['<span class="k"><b>E</b>Throw</span>', '<span class="k"><b>Q</b>Put down</span>']; }
+    var nlh = !who && nearLight(); if (nlh) { who = PROP_NAME[nlh.kind] + '<span>' + (nlh.kind === 'ring' ? 'Red and white, on a bracket.' : 'You could pick it up.') + '</span>'; ks.push('<span class="k"><b>E</b>Pick up</span>'); }
+    var nhv = !who && !G.drag && nearHeavy(); if (nhv) { who = PROP_NAME[nhv.kind] + '<span>Too heavy to lift. You could shift it.</span>'; ks.push('<span class="k"><b>E</b>Hold to push or drag</span>'); }
+    var nwk = !who && nearProp(function (q) { return q.wreck && !q.cleared; }); if (nwk) { var hlp = G.followers.some(function (f) { return !f.child && f.id !== 'ila' && dist(f, G.ezra) < 4.5; }); who = 'Fallen beam<span>' + (hlp ? 'Too heavy for one. Someone from your group can take the other end.' : 'Too heavy for one. You need someone with you to lift it.') + '</span>'; ks.push('<span class="k"><b>E</b>Hold to lift' + (hlp ? ' together' : '') + '</span>'); }
     var cdh = wxDoorNear(); if (cdh && !who) { var od = depthAt(cdh.dk, cdh.dr.x, G.t); who = cdh.name + '<span>' + (od > 0.5 ? 'Shut tight. The corridor water is leaning on it. Open it and it all comes in.' : 'The door is shut.') + '</span>'; ks.push('<span class="k"><b>E</b>Hold to open</span>'); }
     var rrh = rrDoorNear(); if (rrh && !who) { who = rrh.name + ' door<span>' + (rrh.full ? 'The room is full. The pressure is even.' : 'Jammed by the sea outside. It will move when the room is full.') + '</span>'; if (rrh.full) ks.push('<span class="k"><b>E</b>Hold to pull</span>'); }
     if (!who && !G.brace && G.running && !TUT && braceOK()) { who = 'Brace<span>Water is coming. Hold on to the wall or the rail.</span>'; ks.push('<span class="k"><b>E</b>Hold to brace</span>'); }
@@ -4040,6 +4321,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (seenHelp.length) h += '<h3>Kindness you saw</h3><ul>' + seenHelp.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + ' by the hand.</li>'; }).join('') + '</ul>';
     var who = []; (G.heroLog || []).forEach(function (hp) { who.push(G.byId[hp[0]].name + ' went into the water after ' + G.byId[hp[1]].name + '.'); });
     G.ents.forEach(function (e) { if (e.slammed) who.push(e.name + ' shut a watertight door on people still behind it.'); if (e.pushedKid) who.push(e.name + ' ' + (e.how || 'pushed a child aside for a boat seat') + '.'); if (e.gotBag) who.push(e.name + ' went back down for their luggage' + (e.state === 'lost' ? ', and did not come back up.' : ', and made it.')); if (e.persuaded) who.push('You talked ' + e.name + ' out of the cabin they thought was safe.'); if (e.shelter && e.state === 'lost') who.push(e.name + ' stayed in the dry cabin.'); });
+    (G.ringSaved || []).forEach(function (id) { who.push('You threw ' + G.byId[id].name + ' a life ring.'); }); if (G.liftedWith) who.push(G.byId[G.liftedWith].name + ' took the other end of the beam.');
     if (G.rrSaved) who.push('You went into the flooding cabin for ' + G.byId[G.rrSaved].name + '.');
     if (who.length) h += '<h3>Who they were tonight</h3><ul>' + who.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
     if (G.noorLog && G.noorLog.length) h += '<h3>Noor\'s night</h3><ul>' + G.noorLog.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
@@ -4225,6 +4507,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
   window.__G = function () { return G; }; window.__cam = camera; window.__R = renderer; window.__scene = scene; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, nav: function (tx, tz) { var E = G.ezra, D = DECKS[E.deck], dd = bfs(D, [cellOf(tx, tz)]), c = cellOf(E.x, E.z); if (dd[c] < 0) return null; var cur = c; for (var st = 0; st < 3; st++) { var best = cur, bv = dd[cur]; [cur + 1, cur - 1, cur + GW, cur - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && dd[n] >= 0 && dd[n] < bv && canStep(D, cur, n)) { bv = dd[n]; best = n; } }); if (best === cur) break; cur = best; } return [((cur % GW) + 0.5) * CS - E.x, (((cur / GW) | 0) + 0.5) * CS - E.z, dd[c] * CS]; },
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
-      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); } };
+      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); }, PROPS: function () { return PROPS; } };
 })();
 </script>
