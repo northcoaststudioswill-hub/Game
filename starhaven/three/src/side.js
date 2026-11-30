@@ -51,7 +51,7 @@
     const qs = LIST.filter(q => q.place === place); if (!qs.length || S.story.things.some(t => t.id === 'side-' + qs[0].id)) return; Sd.offered[place] = 1; const f = found();   // a part started again puts them back
     for (const q of qs) {
       const x = q.ox() + q.x, z = q.z, y = q.lvl != null ? S.lib.LVY[q.lvl] : q.y || 0;
-      S.story.things.push({ id: 'side-' + q.id, x, z, r: 1.8, lvl: q.lvl, label: q.label, fn: () => look(q) });
+      S.story.things.push({ id: 'side-' + q.id, x, z, r: 1.8, weak: true, lvl: q.lvl, label: q.label, fn: () => look(q) });
       if (!f[q.id] && !Sd.marks[q.id] && S.gfx.glowSprite) { const g = S.gfx.glowSprite('#ffd890', 0.7, 0.75); g.position.set(x, y + 1.5, z); g.userData.y0 = y + 1.5; g.userData.lvl = q.lvl; S.gfx.scene.add(g); Sd.marks[q.id] = g; }
     }
   };

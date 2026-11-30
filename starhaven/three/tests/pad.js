@@ -48,7 +48,7 @@ const { chromium } = require('playwright'); const path = require('path');
   check('In SETTINGS, RIGHT on Text speed changes it', await ev(s => SH.settings.textSpeed !== s, sp0), await ev(() => SH.settings.textSpeed));
   await shot('menu-settings');
   await ev(s => { SH.settings.textSpeed = 'instant'; }, sp0);
-  await press('LB'); await press('LB'); await press('LB'); await press('LB');
+  await press('LB'); await press('LB'); await press('LB'); await press('LB'); await press('LB');
   check('LB goes back through the tabs to GAME', await ev(() => SH.menu.tab === 'game'));
   await press('B'); await page.waitForTimeout(200);
   check('B closes the menu', await ev(() => !document.getElementById('menu').classList.contains('show')));
