@@ -1,6 +1,6 @@
 # Second Chance: changelog
 
-## v0.49.0 (in progress): the big case, CALLOWAY, J.
+## v0.49.0 (Nov 30 2026): the big case, CALLOWAY, J., and every night ends on a hook
 
 One case runs under the whole week: who is stealing souls in this city, and what Josie signed eleven years ago. Each
 night Dez works it beside the night's own story, with leads in the places and people that are already there, and it
