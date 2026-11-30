@@ -1,0 +1,50 @@
+# Greybox 2
+
+A skeleton-first 3D game engine, built fresh to [ARCHITECTURE.md](ARCHITECTURE.md), carrying everything from greybox
+v22 across ([PORTING.md](PORTING.md) tracks it). Greybox v22 stays in `../greybox/` and works as before.
+
+**Status: foundation.** The engine boots, builds a level from its game file and runs its loop; the hero and
+everything else are being ported. Open `index.html` from disk.
+
+## How it is put together
+
+- **One file.** `python3 build.py` joins `src/` into `greybox.js`, which opens from disk on a phone or a desktop.
+- **Layers.** `src/core` (render, input, level, camera, ui, tune) < `src/body` (characters) < `src/kits` (game systems)
+  < `src/content` (packs: city, dog, mount ...) < the game. A module may only use its own layer or the ones below.
+- **Walled modules.** Each file is one `GB.module('name', { needs, uses }, (gb, me) => { ...; return { shared } })`.
+  Its names are private; others reach what it returns through `gb.name`. The build stops on a module reaching
+  above its layer, a loop of needs, or a private name used from another module (`python3 tests/build_checks.py`).
+- **Phases.** Modules join the loop with `gb.phase('move', fn)`: input, think, move, physics, react, pose, camera,
+  render, ui, in that order.
+- **Hooks, not names.** The camera follows whatever registers a focus; controls are actions a module binds
+  (`gb.input.action`), and the hints, the touch buttons and the Controls list are made from them.
+- **Settings.** A module describes its settings (`me.settings({ jog: { value: 4, min: 2, max: 6, label } })`); the
+  Tune panel and, later, the app are built from them.
+
+## The game file
+
+A game is a data file, `game.greybox.js` (`window.GREYBOX_GAME = { ... }`, plain JSON), loaded before `greybox.js`:
+
+```js
+window.GREYBOX_GAME = {
+ "format": 1, "title": "My Game",
+ "modules": { "items": false },              // kits are on unless switched off; content packs only when switched on
+ "settings": { "camera": { "dist": 6 } },     // any module's settings
+ "things": [ { "type": "box", "at": [3, 0, -2], "size": [1, 1, 1] },
+             { "type": "pool", "area": [22, 14, 38, 38], "depth": 7 },
+             { "type": "mover", "size": [3, 0.3, 3], "from": [8, 0, -15], "to": [8, 8, -15], "period": 14, "wait": 2 } ],
+ "missions": [], "triggers": []
+};
+```
+
+- `kit.place(spec)` adds a thing and records it in the game file; `kit.unplace(spec)` removes it.
+- `kit.exportGame()` gives the game file as it is now (with changed settings); `kit.gameFile()` gives it as file text.
+- Things a game's own `game.js` places with kit calls (`kit.box(...)`) are not recorded: the code places them again
+  each time it runs.
+- Every file records its `format`. Older files are upgraded when they load (a greybox v22 `GREYBOX_CONFIG` loads as
+  format 0 and is upgraded), so opening an old game in a newer engine updates it.
+- `index.html?boot=blank` boots with no game file.
+
+## Tests
+
+`node tests/run.js` (Playwright with Chromium) and `python3 tests/build_checks.py`.

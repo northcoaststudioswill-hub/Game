@@ -1,0 +1,56 @@
+# Porting greybox v22 into greybox 2
+
+Everything from greybox v22 comes across, rebuilt to the layers and walls in ARCHITECTURE.md. The v22 source is in
+`../greybox/src/` (and frozen in `../greybox-classic/`). Each row is one old file and where it goes; a file can split.
+
+Status: **done** (ported, with tests) · **next** · **to do**
+
+| v22 file | Lines | Goes to | Status |
+|---|---|---|---|
+| 00-head.js | 16 | runtime/prelude.js (T, $, clamp, lerp, damp, smooth) | done |
+| 01-tuning.js | 83 | runtime/boot.js (game file, events) + each module's own `me.settings` | done (settings move with each module) |
+| 02-renderer.js | 30 | core/render | done |
+| 03-level.js | 272 | core/level (box, ramp, floor, water, pits, movers) + content/yard (the training yard) | core done; yard to do |
+| 05-level-collision.js | 8 | core/level (topAt, groundAt) | done |
+| 07-input.js | 324 | core/input (actions for 4 players) + core/tune (settings panel) | done; each module binds its own keys as it is ported |
+| 29-camera.js | 55 | core/camera (focus providers) | done |
+| 31-moving-platforms.js | 25 | core/level (mover, shuttle paths in the game file) | done |
+| 32-controls-panel.js | 163 | core/input (Controls sheet made from the bindings) | done |
+| 34-loop.js | 280 | runtime/boot.js (phases) + each module's own phase code | done (loop); the old per-frame order moves with each module |
+| 08-sound.js | 241 | core/sound | next |
+| 33-batch.js | 190 | core/batch (instancing, merging, quality) | to do |
+| 15-joint-labels.js | 20 | core/ui labels + body/skeleton | to do |
+| 06-skeleton.js | 123 | body/skeleton (rigs for any body) | next |
+| 09-player.js | 767 | body/character (the character type) + body/mover (movement for every character) | next |
+| 11-pose.js | 902 | body/pose (animation for every character) | next |
+| 10-reactions.js | 201 | body/reactions (hits, knocks, hazards register themselves) | to do |
+| 12-ragdoll.js | 177 | body/ragdoll | to do |
+| 22-weight.js | 147 | body/weight | to do |
+| 24-combat.js | 127 | kits/combat | to do |
+| 14-partial-shifts.js | 242 | kits/shifts | to do |
+| 13-motion-trail.js | 70 | kits/trail | to do |
+| 20-shapeshifting.js, 26-transform.js | 309 | kits/forms | to do |
+| 21-shiba-tail.js | 419 | content/shiba (a form pack) | to do |
+| 24-powers.js | 493 | kits/powers | to do |
+| 24-stretch.js | 377 | kits/stretch | to do |
+| 27-pose-mode.js | 127 | kits/posemode | to do |
+| 30-play-as.js | 23 | kits/playas (any character, through the character type) | to do |
+| 33-two-player.js | 109 | kits/players (up to 4, each a character) | to do |
+| 33-items.js | 961 | kits/items | to do |
+| 33-interiors.js | 259 | kits/interiors | to do |
+| 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines) | to do |
+| 33-level-kit.js | 198 | kits/levelkit (doors, keys, switches, lifts, breakables, boats) | to do |
+| 33-save-missions.js | 237 | kits/save + kits/missions | to do |
+| 28-goals.js | 143 | kits/goals | to do |
+| 25-crew.js | 215 | kits/crew | to do |
+| 33-import.js | 196 | kits/importer (and booting imports as their own game) | to do |
+| 33-assets.js | 209 | kits/assets (models over skeletons) | to do |
+| 18-props.js | 301 | kits/props (things to push, kick, carry and throw) | to do |
+| 04-city.js | 320 | content/city | to do |
+| 23-city-life.js | 378 | content/citylife | to do |
+| 25-security.js | 245 | content/security (drones and Techs) | to do |
+| 16-mount.js | 488 | content/mount (the ocelot) | to do |
+| 17-dog.js | 464 | content/dog | to do |
+| 19-creatures.js | 520 | content/creatures | to do |
+| tests (95) | | tests/specs, rewritten against the new kit as each part lands | 7 so far, + build checks |
+| new_game.py, import_game.js, templates | | the same tools, writing game files | to do |
