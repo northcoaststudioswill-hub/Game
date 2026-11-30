@@ -2777,6 +2777,25 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     };
     if (TUT) { RUN.ev = { fire: null, collapse: null, chandelier: null, davit: false }; RUN.serviceLocked = false; }
     RUN.breach2 = TUT ? null : Math.random() < 0.5 ? { x: 14 + Math.random() * 30, t0: 150 + Math.random() * 110 } : null;
+    // tonight's set pieces: four from the pool, leaning away from last night's, so no two nights play the same
+    var lastP = []; try { lastP = JSON.parse(localStorage.getItem('nh.lastPieces') || '[]'); } catch (e) {}
+    var PIECES = ['fire', 'collapse', 'chandelier', 'davit', 'dome', 'breach2', 'corRun', 'noorHurt'], fresh = PIECES.filter(function (k) { return lastP.indexOf(k) < 0; }).sort(function () { return Math.random() - 0.5; }), old = PIECES.filter(function (k) { return lastP.indexOf(k) >= 0; }).sort(function () { return Math.random() - 0.5; });
+    RUN.pieces = TUT ? [] : fresh.concat(old).slice(0, 4);
+    if (forced) RUN.pieces = RUN.pieces.filter(function (k) { return k !== 'noorHurt'; }).concat(['corRun']);
+    var on = function (k) { return RUN.pieces.indexOf(k) >= 0; };
+    RUN.ev = { fire: on('fire') ? 150 + Math.random() * 90 : null, collapse: on('collapse') ? 240 + Math.random() * 90 : null, chandelier: on('chandelier') ? 300 + Math.random() * 85 : null, davit: on('davit') };
+    if (!on('breach2')) RUN.breach2 = null; else if (!RUN.breach2) RUN.breach2 = { x: 14 + Math.random() * 30, t0: 150 + Math.random() * 110 };
+    if (!on('dome')) RUN.domeT = null;
+    RUN.corRun = on('corRun'); RUN.noorHurt = on('noorHurt');
+    if (!forced && !TUT) RUN.ilaScare = ['surge', 'freeze', 'hide', 'hide'][Math.floor(Math.random() * 4)];
+    if (!TUT) try { localStorage.setItem('nh.lastPieces', JSON.stringify(RUN.pieces)); } catch (e) {}
+    // tonight's cast: who is hurt, who has lost their family, who will be calling for help. Never last night's people.
+    var lastCast = []; try { lastCast = JSON.parse(localStorage.getItem('nh.lastCast') || '[]'); } catch (e) {}
+    var pool = window.NH_ROSTER.people.filter(function (r) { return r.x != null && r.id !== 'rafael' && lastCast.indexOf(r.id) < 0; }).sort(function () { return Math.random() - 0.5; });
+    var kids = pool.filter(function (r) { return r.leader && r.traits.indexOf('child') >= 0; }), adults = pool.filter(function (r) { return r.traits.indexOf('child') < 0; });
+    RUN.cast = {}; if (!TUT) { if (kids[0]) RUN.cast[kids[0].id] = 'lost'; adults.slice(0, 2).forEach(function (r) { RUN.cast[r.id] = 'hurt'; }); adults.slice(2, 4).forEach(function (r) { RUN.cast[r.id] = 'panic'; }); adults.slice(4, 7).forEach(function (r) { RUN.cast[r.id] = 'calls'; }); }
+    RUN.ayaTrapped = TUT || Math.random() < 0.5;
+    if (!TUT) try { localStorage.setItem('nh.lastCast', JSON.stringify(Object.keys(RUN.cast))); } catch (e) {}
     RUN.clues = CLUES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5).map(function (c) { return { c: c, at: c.at[Math.floor(Math.random() * c.at.length)], found: false }; });
   }
 
@@ -2844,8 +2863,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (r.x == null || !DECKS[r.deck]) return;
       var traits = r.traits.slice();
       if (r.panicChance && Math.random() < r.panicChance) traits = traits.filter(function (t) { return t !== 'calm'; }).concat(['panic']);
-      out.push(Object.assign(NH_PEOPLE.fromRoster(r), { id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped', startGo: r.start === 'go', story: r.story, secret: r.secret, group: r.group, vary: { spd: 0.86 + Math.random() * 0.28, rate: 0.9 + Math.random() * 0.2, lean: (Math.random() - 0.5) * 0.08, react: Math.random() * 0.35 }, director: ['otto', 'ruth', 'neve', 'kit'].indexOf(r.id) >= 0 }));
+      var need = (RUN.cast || {})[r.id]; if (need === 'hurt' && traits.indexOf('injured') < 0) traits = traits.concat(['injured']); if (need === 'panic') traits = traits.filter(function (t) { return t !== 'calm'; }).concat(['panic']);
+      out.push(Object.assign(NH_PEOPLE.fromRoster(r), { id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped' && RUN.ayaTrapped, startGo: r.start === 'go', story: r.story, secret: r.secret, group: r.group, vary: { spd: 0.86 + Math.random() * 0.28, rate: 0.9 + Math.random() * 0.2, lean: (Math.random() - 0.5) * 0.08, react: Math.random() * 0.35 }, director: ['otto', 'ruth', 'neve', 'kit'].indexOf(r.id) >= 0 }));
     });
+    // the lost child of the night has been separated from their family, somewhere else on the ship
+    out.forEach(function (o) { if ((RUN.cast || {})[o.id] !== 'lost') return; var dks = ['B', 'C', 'D'].filter(function (k) { return k !== o.deck; }), dk = dks[Math.floor(Math.random() * dks.length)], cs = DECKS[dk].cors, c = cs[Math.floor(Math.random() * cs.length)]; o.deck = dk; o.x = c[0] + 1 + Math.random() * Math.max(0.5, c[2] - 2); o.z = c[1] + c[3] / 2; o.lostFrom = o.leader; o.leader = null; BARKS[o.id] = 'I can\'t find my ' + (o.lostFrom ? 'family' : 'mama') + '! Where are they?'; o.traits = o.traits.concat(['panic']); });
     return out;
   }
   var BARKS = { noor: (window.NH_ROSTER.family[1].lore || {}).bark || 'Ezra! Ezra, we\'re here!', ila: 'Papa!' };
@@ -3678,7 +3700,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (FURN.dome) { FURN.dome.visible = true; } GLASS.pts.visible = false; RUNG.debris.forEach(function (d) { if (d.g.parent) d.g.parent.remove(d.g); }); RUNG.debris = [];
     pivot.position.y = 0; SEA_HOLE.value = 1; (DEATH.funnels || []).forEach(function (g) { if (g.parent) g.parent.remove(g); }); DEATH = { funnels: [] };
     rollRun(); makeStairs(); buildStairMarkers(); makeBoats(); capReset(); document.body.classList.remove('slowmo', 'climbing'); $('capFade').style.opacity = 0;
-    if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
+    if (G) { if (G.ilaHide && G.ilaHide.mesh.parent) G.ilaHide.mesh.parent.remove(G.ilaHide.mesh); G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
     clearBubbles();
     G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, led: {}, pointedAt: {}, letGo: 0, lifted: {}, dove: {}, axes: [], pleaLog: [], seenThing: {}, metIds: {}, cluesFound: [], vaults: [], showMap: false, warm: 1, battery: 1, doors: [], beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
     var st = RUN.start;
@@ -4219,7 +4241,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.shoulder && e.carried) { e.x = e.carried.x; e.z = e.carried.z; e.vx = e.carried.vx; e.vz = e.carried.vz; e.deepT = 0; pushTrail(e); return; }
       if (e.state === 'towed') { towTick(e, dt); return; }
       if (e.state !== 'pocket' && !e.pocketed && !e.family && !e.child && e.deck === E.deck && dist(e, E) < 22 && d > limitOf(e) && e.deepT > DIFF.drownSecs * 0.6 && (e.state === 'idle' || e.state === 'go' || e.state === 'panic')) { e.state = 'pocket'; e.pocketed = true; e.deepT = 0; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); e.plea = { kind: 'pocket', t: EASY() ? 42 : 26, cd: 0, heard: true }; pleaMarks(e, true); think('Someone\'s under there. There\'s air in that room. Hold your breath and go.', true); }
-      if (e.state === 'pocket') { e.vx = e.vz = 0; pushTrail(e); return; }
+      if (e.state === 'pocket' || e.state === 'hiding') { e.vx = e.vz = 0; pushTrail(e); return; }
       if (e.id !== 'rafael' && d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) { var nm0 = e.name.split(' ')[0]; think(e.family ? 'No. No no no. NO.' : [nm0 + '... I was right there.', 'I didn\'t even know ' + (e.id.length % 2 ? 'him' : 'her') + '. I knew the name. That\'s all.', 'Don\'t look. Keep moving. Don\'t look.'][Math.floor(Math.random() * 3)], true); } if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
       else { if (e.deepT > 1.2) { e.coughT = 2.5; } e.deepT = Math.max(0, e.deepT - dt); }
       if (!e.carried && e.state !== 'pinned' && e.state !== 'trapped') { var cN = currentAt(e.deck, e.x, t); if (cN) { e.x += cN * dt * (e.child ? 1 : 0.7); collide(e); } }
@@ -4333,7 +4355,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
     G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
-    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); }
+    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); ilaHideTick(dt); noorHurtTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); }
     G.wideT = Math.max(0, (G.wideT || 0) - dt);
     if (G.toggled) { if (!holding) { G.togIdle = (G.togIdle || 0) + dt; if (G.togIdle > 0.3) { keys[G.toggled] = false; G.toggled = null; } } else G.togIdle = 0; }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
@@ -4389,7 +4411,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var cand = G.ents.filter(function (e) { var dd = dist(e, E); return alive(e) && !e.family && !e.plea && !e.pleaded && e.id !== 'rafael' && e.deck === E.deck && dd > 4 && dd < 15 && !e.carried && !e.leader && (e.state === 'idle' || e.state === 'go' || e.state === 'panic') && G.followers.indexOf(e) < 0 && depthAt(e.deck, e.x, G.t) < 0.9; });
     if (!cand.length) return;
     var known = cand.filter(function (c) { return G.metIds[c.id] || G.led[c.id] || c.id === 'amos'; });
-    var e = (known.length && Math.random() < 0.35) ? known[Math.floor(Math.random() * known.length)] : cand[Math.floor(Math.random() * cand.length)], kind = (has(e, 'child') || Math.random() < 0.4) ? 'hurt' : 'pinned';
+    var cast = cand.filter(function (c) { return (RUN.cast || {})[c.id] === 'calls'; });
+    var e = (cast.length && Math.random() < 0.7) ? cast[Math.floor(Math.random() * cast.length)] : (known.length && Math.random() < 0.35) ? known[Math.floor(Math.random() * known.length)] : cand[Math.floor(Math.random() * cand.length)], kind = (has(e, 'child') || Math.random() < 0.4) ? 'hurt' : 'pinned';
     e.pleaded = true; e.plea = { kind: kind, t: (EASY() ? 1.6 : 1) * (kind === 'pinned' ? 30 + Math.random() * 12 : 40), cd: 0, heard: true };
     if (kind === 'pinned') { e.state = 'pinned'; e.vx = e.vz = 0; } else { e.state = 'idle'; if (!has(e, 'injured')) e.traits = e.traits.concat(['injured']); }
     pleaMarks(e, true);
@@ -4586,13 +4609,44 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
   // ================= ILA IN DANGER =================
   // once per run, after you find them: a surge tears her away, or she freezes in the water and will not move
+  // while Ila is hiding: Ezra hears her crying and knows roughly which way; get close and you find her
+  function ilaHideTick(dt) {
+    var H = G.ilaHide, ila = G.byId.ila, E = G.ezra; if (!H || !ila) return;
+    if (!alive(ila) || ila.state !== 'hiding') { if (H.mesh.parent) H.mesh.parent.remove(H.mesh); G.ilaHide = null; return; }
+    var d = E.deck === ila.deck ? Math.hypot(ila.x - E.x, ila.z - E.z) : 99;
+    if (d < 1.3) {
+      ila.x = E.x + 0.5; ila.z = E.z; ila.state = 'follow'; if (G.followers.indexOf(ila) < 0) G.followers.push(ila); if (H.mesh.parent) H.mesh.parent.remove(H.mesh); G.ilaHide = null; G.hugT = 1.6;
+      think('There you are. There you are, bug. I\'ve got you.', true); bark(ila, 'I was scared. I was really scared.', true); updateParty(); return;
+    }
+    // the hiding place makes a little noise; the closer you are the clearer the cue
+    H.cueT -= dt; if (H.cueT <= 0 && E.deck === ila.deck) { H.cueT = 5 + Math.random() * 2; var ang = Math.atan2(ila.x - E.x, ila.z - E.z) - CAM.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang)); var where = Math.abs(ang) < 0.5 ? 'ahead' : Math.abs(ang) > 2.5 ? 'behind me' : (ang > 0 ? 'to my left' : 'to my right');
+      think(d < 4 ? 'She\'s right here. Under something. Ila? Ila, it\'s Papa.' : 'Crying. Small, muffled. ' + where.charAt(0).toUpperCase() + where.slice(1) + '. ' + (d < 9 ? 'Close.' : 'Further.'), true);
+      H.mesh.children[1].position.x = (Math.random() - 0.5) * 0.04; }
+  }
+  // Noor gets hurt: something comes down, and she can't put weight on her leg. She can still walk, badly; you can carry her
+  function noorHurtTick(dt) {
+    var n = G.byId.noor, E = G.ezra; if (!RUN.noorHurt || G.noorHurtDone || !G.foundFamily || !n || !alive(n) || n.deck !== E.deck || n.carried || G.climb || G.cap) return;
+    G.noorHurtWait = (G.noorHurtWait == null ? 30 + Math.random() * 40 : G.noorHurtWait) - dt; if (G.noorHurtWait > 0) return;
+    G.noorHurtDone = true; G.shake = Math.max(G.shake, 0.9); creakBig(); sparks(n.deck, n.x, n.z, 20);
+    knockDown(n, (Math.random() - 0.5) * 1.5, 1.5, 3, 2.2); if (!has(n, 'injured')) n.traits = n.traits.concat(['injured']); n.hurtNoor = true;
+    setTimeout(function () { if (G && G.running) { bark(n, 'My leg- Ezra, my leg. I can\'t- I can walk. I can WALK.', true); think('Noor. No. Okay, okay. Lean on me. I can carry you.', true); say('Noor', 'Hurt. She\'s slow now. Stand by her and press C to carry her.'); } }, 1400);
+    nearMiss();
+  }
   function ilaScareTick(dt) {
     var ila = G.byId.ila, E = G.ezra; if (!RUN.ilaScare || G.ilaScared || !G.foundFamily || !ila || !alive(ila) || ila.carried || ila.deck !== E.deck) return;
-    G.ilaWait = (G.ilaWait == null ? 35 + Math.random() * 35 : G.ilaWait) - dt; if (G.ilaWait > 0 || depthAt(ila.deck, ila.x, G.t) < 0.25) return;
+    G.ilaWait = (G.ilaWait == null ? 35 + Math.random() * 35 : G.ilaWait) - dt; if (G.ilaWait > 0 || (depthAt(ila.deck, ila.x, G.t) < 0.25 && !G.forceScare)) return;
     G.ilaScared = true; var n = G.byId.noor;
     if (RUN.ilaScare === 'surge') {
       var dir = ila.x > E.x ? 1 : -1; spawnSurge(ila.deck, ila.x - dir * 6, dir, 1.3); ila.state = 'wander'; ila.x += dir * 5; collide(ila); var fi = G.followers.indexOf(ila); if (fi >= 0) G.followers.splice(fi, 1);
       bark(ila, 'DADDY!', true); if (n && alive(n)) { bark(n, 'ILA! The water took her- EZRA!', true); } think('ILA. No no no no. Get to her. GET TO HER.', true); updateParty();
+    } else if (RUN.ilaScare === 'hide') {
+      // she bolts and hides, the way she does at home when the thunder starts: under something, in a room close by
+      var D = DECKS[ila.deck], spots = D.rooms.map(function (r) { return [r[2] + r[4] / 2 + (Math.random() - 0.5) * r[4] * 0.5, r[3] + r[5] / 2 + (Math.random() - 0.5) * r[5] * 0.5, r[1]]; }).filter(function (p) { var d = Math.hypot(p[0] - E.x, p[1] - E.z); return d > 5 && d < 16; });
+      if (!spots.length) { RUN.ilaScare = 'freeze'; G.ilaScared = false; return; }
+      var sp = spots[Math.floor(Math.random() * spots.length)]; ila.state = 'hiding'; ila.x = sp[0]; ila.z = sp[1]; var fi2 = G.followers.indexOf(ila); if (fi2 >= 0) G.followers.splice(fi2, 1);
+      var cv = new THREE.Group(); box(cv, -0.55, -0.4, 0.55, 0.4, 0.62, 0.05, 0x5A3A22, true); box(cv, -0.58, -0.43, 0.58, 0.43, 0.15, 0.5, 0xEDE6D6); cv.position.set(sp[0], 0, sp[1]); D.group.add(cv); G.ilaHide = { at: sp, room: sp[2], mesh: cv, cueT: 2 };
+      bark(ila, 'NO! I don\'t want to!', true); if (n && alive(n)) bark(n, 'Ila! ILA! She ran- she hides when she\'s scared. Under things.', true);
+      think('Where did she go? She hides. She always hides. Listen for her.', true); say('Ila', 'She ran and hid. Find her: listen, and check under the tables.'); updateParty();
     } else {
       ila.state = 'frozen'; ila.vx = ila.vz = 0; bark(ila, 'I can\'t! I can\'t, the water\'s too big!', true);
       if (n && alive(n)) bark(n, 'She\'s frozen. Ezra, hold her, talk to her. I can\'t get her to move.', false);
@@ -4608,7 +4662,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function collapseTick(dt) {
     var E = G.ezra, t = G.t, D = DECKS[E.deck], R = G.collapse;
     if (!R) {
-      if (G.collapseDone || t < T_START + 60 || (E.deck !== 'C' && E.deck !== 'D') || depthAt(E.deck, E.x, t) > 0.6 || Math.abs(E.vx) < 2.2 || Math.abs(E.vz) > 1.2 || E.z < 9 || E.z > 11) return;
+      if (G.collapseDone || !RUN.corRun || t < T_START + 60 || (E.deck !== 'C' && E.deck !== 'D') || depthAt(E.deck, E.x, t) > 0.6 || Math.abs(E.vx) < 2.2 || Math.abs(E.vz) > 1.2 || E.z < 9 || E.z > 11) return;
       var c = D.cors.filter(function (c2) { return E.x > c2[0] + 6 && E.x < c2[0] + c2[2] - 8; })[0]; if (!c) return;
       var dir = E.vx > 0 ? 1 : -1, endX = dir > 0 ? c[0] + c[2] - 1 : c[0] + 1;
       // stop short of a toppled locker or a fallen beam on the way: the run ends at the door before it
@@ -4997,7 +5051,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function carryToggle(p) {
     var E = G.ezra;
     if (E.shoulder) { var c = E.shoulder; c.carried = null; c.shoulder = false; E.shoulder = null; E.carrying = null; c.x = E.x + Math.cos(E.m.fig.rotation.y) * 0.7; c.z = E.z - Math.sin(E.m.fig.rotation.y) * 0.7; collide(c); c.m.root.rotation.set(0, 0, 0); c.m.fig.rotation.set(0, 0, 0); c.m.fig.position.set(0, 0, 0); c.m.pelvis.rotation.set(0, 0, 0); c.state = 'follow'; if (G.followers.indexOf(c) < 0) G.followers.push(c); say(c.name, 'Thank you. I can lean on you from here.'); updateParty(); return; }
-    if (!p || p.child || p.family || dist(p, E) > 1.4 || E.carrying || p.carried) { if (p && p.child) say('Ezra', 'Kids ride on your hip. Lead them and they\'ll hold on.'); return; }
+    if (!p || p.child || (p.family && !(p.id === 'noor' && has(p, 'injured'))) || dist(p, E) > 1.4 || E.carrying || p.carried) { if (p && p.child) say('Ezra', 'Kids ride on your hip. Lead them and they\'ll hold on.'); return; }
     if (!(has(p, 'injured') || has(p, 'elderly') || G.lifted[p.id] || p.fallT > 0)) { say(p.name, 'I can walk. Just get us out.'); return; }
     if (p.state === 'pinned' || p.state === 'trapped') return;
     if (p.m.rd) NH_RIG.ragdollEnd(p.m); p.gettingUp = false; p.fallT = 0;
@@ -5234,7 +5288,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var t = G.t, E = G.ezra;
     function sync(e, isE) {
       var m = e.m;
-      if (e.state === 'escaped') { m.root.visible = false; return; }
+      if (e.state === 'escaped' || e.state === 'hiding') { m.root.visible = false; return; }
       if (e.gettingUp) { m.root.position.set(e.x, 0, e.z); if (!NH_RIG.gbGetUpStep(m, dt, G.t)) { e.gettingUp = false; e.fallT = 0; } return; }
       if (m.rd) { NH_RIG.ragdollStep(m, dt); if (e.state === 'lost' && m.rd.t > 25) { m.rd.on = false; } if (e.fallT <= 0 && e.state !== 'lost') getUp(e); return; }
       if (e.state === 'lost') { if (m.N && !e.limp && m.root.visible && e.deck === E.deck) { e.limp = true; NH_RIG.ragdollStart(m, new THREE.Vector3(0, -0.2, 0), 0, { floor: 0, walls: DECKS[e.deck].coll, water: function (x) { return depthAt(e.deck, x, G.t) * VIS + 0.1; } }); return; } m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
@@ -5752,7 +5806,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   if (TUT) { start(); }
   if (FROM_OPENING) { start(); var wake = function () { try { if (AC && AC.state === 'suspended') AC.resume(); else if (!AC) startAudio(); } catch (e) {} }; ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, wake, { once: true }); }); }
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
-  window.__G = function () { return G; }; window.__cam = camera; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); } };
+  window.__G = function () { return G; }; window.__cam = camera; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); } };
 })();
 </script>
 
