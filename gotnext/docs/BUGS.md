@@ -30,6 +30,7 @@ a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Stree
   MAIN COURT about 1 in 10 before, a little better now, THE CAGE and KINGS COURT rarely. The defender's read of where a
   sprinting driver is going now grows with the court (it was near perfect from MAIN COURT up). Noisy measurement: this needs
   a person's hands to judge.
+- **Fixed: no music when opened from the North Coast Arcade.** The sound only started on a tap, click or key inside the game; in the arcade the tap that opens the game lands on the arcade, and a controller press does not count as a tap to a browser. Now a controller button or any key starts it, and inside another page the game tries at load and whenever it gets focus (the arcade's frame allows autoplay, so that works once you have clicked the arcade).
 - **Fixed (0.40 regression):** sprint-reverse-sprint planted feet slid at p90 2.4 m/s (0.39: 0.8). The 0.40 layers lowered the body on a first step and a hard stop, and turned the hips on a turn, while a foot was planted. Starts and stops now lean without dipping, turns lead with the head and chest only. Back to 0.8 (tests/accept.mjs check 1 still fails on its reversal timing, as it did on 0.31).
 
 ## Added (0.41.0) — before the playtest
