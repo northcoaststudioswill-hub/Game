@@ -499,7 +499,7 @@
     const tip = n * rad; for (let k = 0; k < rad; k++) { const a = (n - 1) * rad + k, b = (n - 1) * rad + (k + 1) % rad; idx.push(a, tip, b); }
     { const uv = new Float32Array(N * 2); for (let i = 0; i < n; i++) for (let k = 0; k < rad; k++) { uv[(i * rad + k) * 2] = k / rad; uv[(i * rad + k) * 2 + 1] = i / (n - 1); } uv[tip * 2] = 0.5; uv[tip * 2 + 1] = 1; geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     geo.setIndex(idx); this.geo = geo;
-    this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8, mat: hairMat(o.col) }); this.mesh.frustumCulled = false; this.mesh.userData.dyn = true; J.head.add(this.mesh);
+    this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8, mat: hairMat(o.col), recv: false }); this.mesh.frustumCulled = false;   /* no shadow from the hair cap: a lock stays its own colour, as drawn */ this.mesh.userData.dyn = true; J.head.add(this.mesh);
     if (o.plait) {   // a real plait: three strands crossing over and under along the lock, instead of one tube
       this.mesh.visible = false; const M = (n - 1) * 6 + 1, R = 6, NP = 3 * (M * (R + 1)); this.pm = M;
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3));
@@ -669,7 +669,7 @@
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
         if (L.bangs === false) [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
           lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7, inkW: 0.25 }));   /* a fine line only: they are strands, not straps */   // falling from the parting, down and across, ending above her right brow
-        for (const sd of [-1, 1]) lock({ at: at(sd * 0.66, 0.42, 0.42), dir: V(sd * 0.12, -1, 0.22), len: r * 1.35, w0: r * 0.09, w1: r * 0.025, n: 7, stiff: 0.32, col: sd > 0 ? hl : S.shade(hc, 1.08), weight: 0.5, inkW: 0.25 });
+        for (const sd of [-1, 1]) for (const [dx, dz, l, w] of [[0, 0, 1.35, 0.15], [0.1, -0.16, 1.15, 0.13]]) lock({ at: at(sd * (0.7 + dx), 0.4, 0.38 + dz), dir: V(sd * 0.1, -1, 0.18), len: r * l, w0: r * w, w1: r * 0.03, n: 7, stiff: 0.32, col: dx ? S.shade(hc, 0.92) : hc, weight: 0.5, inkW: 0.4 });   /* side locks framing her face: full, rounded clumps in the hair's own colour, swinging on their own */
       } else
       [[-0.45, 0.55, 0.78, -0.1, 0.55], [-0.1, 0.72, 0.8, 0.05, 0.62], [0.28, 0.7, 0.78, 0.25, 0.5], [0.58, 0.48, 0.72, 0.4, 0.42]].forEach(([x, y, z, dx, l], i) =>
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
