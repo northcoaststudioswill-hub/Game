@@ -6,7 +6,7 @@
   navigator.getGamepads = function () { return [pad]; };
   function set(b, on) { pad.buttons[b].pressed = on; pad.buttons[b].value = on ? 1 : 0; }
   function clear() { pad.axes = [0, 0, 0, 0]; for (var i = 0; i < 17; i++) set(i, false); }
-  var LOG = window.__botLog = []; function log(s) { LOG.push([Math.round(performance.now() / 1000), s]); }
+  window.__botLog = []; function log(s) { (window.__botLog = window.__botLog || []).push([Math.round(performance.now() / 1000), s]); }
   var pulseT = {}; function pulse(b, period) { var now = performance.now(); if (!pulseT[b] || now - pulseT[b] > (period || 500)) { pulseT[b] = now; set(b, true); setTimeout(function () { set(b, false); }, 120); } }
   var shown = function (id) { var e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== 'none'; };
   var page = /menu/.test(location.pathname) ? 'menu' : /opening/.test(location.pathname) ? 'opening' : /flood/.test(location.pathname) ? 'flood' : 'other';
@@ -31,6 +31,7 @@
     var ui = ['pause', 'result', 'intro'].filter(shown)[0];
     if (ui) { if (ui === 'result') { var h = document.querySelector('#resultSheet h1'); var ht = h ? h.textContent : ''; if (ht !== M.lastRes) { M.lastRes = ht; log('RESULT: ' + ht + ' (' + (document.querySelector('#resultSheet .eyebrow') || {}).textContent + ')'); if (/took you/.test(ht)) M.nights++; } if (!document.getElementById('newNight') && !document.getElementById('again')) { /* boat/ashore end: focus 'again' if exists */ } } pulse(B.A, 1200); return; }
     if (!G.running) return;
+    if (G.speed !== 2) { G.speed = 2; log('2x time on'); }
     var E = G.ezra, t = G.t;
     if (G.toast && G.toast.text !== M.lastToast) { M.lastToast = G.toast.text; log('say ' + G.toast.name + ': ' + G.toast.text.slice(0, 90)); }
     if (E.deck !== M.deck) { M.deck = E.deck; log('deck ' + E.deck); M.stuckT = 0; }
