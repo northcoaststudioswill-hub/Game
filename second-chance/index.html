@@ -6937,7 +6937,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     else if (!F.v_hideout) { t = 'SHE WENT UP. THE LADDER ON THE MERIDIAN.'; g = { x: 28, y: 0, z: -21.4 }; }
     else if (!F.e_top) { t = F.clue_hideout ? 'THE HATCH LADDER, UP TO THE ROOF' : 'HER ROOM. LOOK AROUND, THEN THE HATCH LADDER.'; g = { x: 22.6, y: 7.6, z: -31 }; }
     else if (!F.e_roof) { t = 'DOWN THE SCAFFOLD TO THE PIGEON ROOF'; g = { x: -13, y: 9, z: -34.2 }; }
-    else if (!F.sky_seen) { t = 'ACROSS THE PLANK TO THE COLD STORE ROOF'; g = { x: -26, y: 8.4, z: -18.6 }; }
+    else if (!F.sky_seen) { t = 'ACROSS THE PLANK TO THE COLD STORE ROOF'; g = { x: -26, y: 8.4, z: -15.6 }; }   // on the far side, where looking down happens
     else if (!F.sky) { t = 'THE SKYLIGHT OVER THE OFFICE. GO THROUGH IT.'; g = { x: -26, y: 8.4, z: 3.3 }; }
     else if (!F.ledger && !F.bossIntro) { t = 'THE DESK LAMP. THE BOOK UNDER IT.'; g = { x: -27.4, y: 4, z: -8.7 }; }
     else if (!F.boss) { t = 'VOSS IS ON THE FLOOR BELOW. TAKE THE STAIRS.'; g = { x: -13.6, y: 0, z: 3.7 }; }
