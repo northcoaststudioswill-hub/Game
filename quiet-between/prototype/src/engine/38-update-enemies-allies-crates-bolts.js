@@ -62,7 +62,9 @@ function updateEnemy(e, dt) {
       else if (e.cd <= 0 && attackers() < 2) { e.state = 'aim'; e.st = 0; }
       else { const s = Math.sin(G.t * .7 + e.x) > 0 ? 1 : -1; e.vx += Math.cos(toP) * s * dt * 3; e.vz -= Math.sin(toP) * s * dt * 3; }
     } else {
-      if (d > T.reach * .85) { sp = T.speed;
+      const fm = familyMove(e, d, toP);
+      if (fm) { sp = fm.sp; mvA = fm.a; }
+      else if (d > T.reach * .85) { sp = T.speed;
         // spread out and come at her from the sides instead of in a queue
         if (d > 2.6 && e.flank) { const a = toP + Math.PI + e.flank, fx = player.x + Math.sin(a) * 1.9, fz = player.z + Math.cos(a) * 1.9; mvA = Math.atan2(fx - e.x, fz - e.z); } }
       else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; }
