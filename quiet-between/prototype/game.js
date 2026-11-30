@@ -31,7 +31,7 @@ const MISSIONS = {
   spine: { kicker: 'Meridian · The axis', sub: 'The Spine', blurb: 'Up Spoke Seven to the zero-g axis: the Cordon\'s docks, the foundries, and the lightline close enough to warm your face.', go: 'Ride up', label: 'Meridian · The Spine' },
   hull: { kicker: 'Meridian · The hull', sub: 'The Port Gallery', blurb: 'Ports in the floor, space wheeling past under your feet every two minutes. Harbor comes round. So does the Litter.', go: 'Walk in', label: 'Meridian · The Port Gallery' },
   vaults: { kicker: 'Meridian · The forward cap', sub: 'Structure and the Vaults', blurb: 'The drawing offices of the old Constancy section, the records, and the preservation halls where the Roll is kept.', go: 'Walk in', label: 'Meridian · Structure and the Vaults' },
-  lowmarket: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Lowmarket by day', blurb: 'The market district by the Number Four air plant, forty thousand people over Section Nine. Stalls open, the fans turning, Sami with a joke, and a yard floor that hums when the haulers go over.', go: 'Walk in', label: 'Meridian · Lowmarket by day' },
+  lowmarket: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Lowmarket by day', blurb: 'The market district by the Number Four air plant, forty thousand people over Section Eight. Stalls open, the fans turning, Sami with a joke, and a yard floor that hums when the haulers go over.', go: 'Walk in', label: 'Meridian · Lowmarket by day' },
   meridian: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Meridian · The Floor', blurb: 'Six hundred thousand people on the inside of a drum twenty kilometres long that turns once every two minutes. A day off, if the Cordon\'s favourite soldier is allowed one. Walk the Floor.', go: 'Walk', label: 'Meridian · The Floor' },
   outworks: { kicker: 'The Drop · Harbor', sub: 'The Outworks', blurb: 'An Outwork League salvage camp on a dead shore: Karaca\'s people, rigs and grounded ships, picking what the Council forgot. No vote, no concession, and no love for anyone on a Lindqvist chain.', go: 'Drop', label: 'The Drop · The Outworks' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
@@ -506,7 +506,7 @@ const ROOMS = OX ? {
   lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
   yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
 } : MW ? {
-  // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Nine at z = -14
+  // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Eight at z = -14
   square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
   lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
   yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
@@ -1506,8 +1506,8 @@ $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').
 $('chapters').innerHTML = ['ox', 'berth', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'outworks', 'run', 'daily'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
-// The silent hour. The Section Nine keel fails, the yard floor tears open to space, Tender gets who she can
-// behind Bulkhead Nine, and then she has to seal it with sixty-one people on the other side, Sami among them.
+// The silent hour. The Section Eight keel fails, the yard floor tears open to space, Tender gets who she can
+// behind Bulkhead Eight, and then she has to seal it with sixty-one people on the other side, Sami among them.
 const MWS = { phase: 'festival', air: 1, sealP: 0, rescued: 0, beats: {}, lanterns: [], civs: [], hazards: [], ice: 0 };
 if (MW) {
   scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 26; scene.fog.far = 240;
@@ -1528,18 +1528,18 @@ if (MW) {
   drumIn.rotation.x = Math.PI / 2; drumIn.position.set(0, R - 3, -600); scene.add(drumIn);
   const lightline = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3000, 8), new THREE.MeshBasicMaterial({ color: 0x4a3216, fog: false }));
   lightline.rotation.x = Math.PI / 2; lightline.position.set(0, R - 3, -600); scene.add(lightline);
-  // Bulkhead Nine: a district door, open for three hundred years
+  // Bulkhead Eight: a district door, open for three hundred years
   const plate = mat(null, 0x4c535b, .5, .8);
   box(.9, 8, 1, M.beam, -4, 4, -14, level); box(.9, 8, 1, M.beam, 4, 4, -14, level); box(9, 1.3, 1, M.beam, 0, 8, -14, level);
   box(8.9, .25, 1.02, M.hazard, 0, 7.3, -14, level, .5);
-  const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('9', 34, 100); }, false);
+  const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('8', 34, 100); }, false);
   const nineM = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: nine })); nineM.position.set(0, 8, -13.48); level.add(nineM);
   MWS.slab = box(7.2, 6.4, .45, plate, 0, 3.2 + 6.6, -14, level); MWS.slabY = 6.6; MWS.slabT = 6.6;
   MWS.bk = { x0: -3.6, x1: 3.6, z0: -14.3, z1: -13.7, on: false }; blockers.push(MWS.bk);
   blockers.push({ x0: -4.45, x1: -3.55, z0: -14.5, z1: -13.5 }, { x0: 3.55, x1: 4.45, z0: -14.5, z1: -13.5 });
   box(.4, .9, .5, M.dark, 4.9, 1.25, -12.9, level); MWS.panelScr = box(.05, .5, .38, M.stripRed, 4.68, 1.3, -12.9, level);
   blockers.push({ x0: 4.6, x1: 5.2, z0: -13.2, z1: -12.6 });
-  // the yard floor, laid over Section Nine: water shielding two metres down, then nothing
+  // the yard floor, laid over Section Eight: water shielding two metres down, then nothing
   box(18, .2, 6, M.cobble, 0, -.1, -43, level, 3); box(18, .2, 7, M.cobble, 0, -.1, -33.5, level, 3);
   MWS.cover = box(18, .2, 3, M.cobble, 0, -.1, -38.5, level, 3);
   const hole = new THREE.Group(); level.add(hole); hole.visible = false; MWS.hole = hole;
@@ -1626,10 +1626,10 @@ function mwBreach() {
   // fallen stock pins one of them
   MWS.pinCrate = crate(MWS.pinned.x + .1, MWS.pinned.z - .2, 1.1);
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'LOWMARKET AIR';
-  objective('Get them behind Bulkhead Nine');
+  objective('Get them behind Bulkhead Eight');
   say('The floor of the yard opens like a mouth.',
-    L('IDRIS~', 'Tender! Section Nine\'s gone, the whole yard\'s open to space—'),
-    L('TENDER', 'I can see it. Everyone toward me. Behind the Nine!'),
+    L('IDRIS~', 'Tender! Section Eight\'s gone, the whole yard\'s open to space—'),
+    L('TENDER', 'I can see it. Everyone toward me. Behind the Eight!'),
     'The air goes past me toward the stars like it has somewhere better to be.');
   hint(`${KEY.use} on a person: they hold on and follow · three at a time`, 7);
   after(() => hint('Red ring: something is falling there. Move.', 5), 9000);
@@ -1640,14 +1640,14 @@ function mwSealDone() {
   let lost = 0; for (const c of MWS.civs) if (c.rescue && c.state !== 'safe') { lost++; c.state = 'lost'; c.h.root.visible = false; }
   objective('');
   say({ who: '', text: '', dur: 2.5 },
-    'Bulkhead Nine comes down on its own weight, the way it was built to, three hundred years ago, by people who knew this day would come.',
+    'Bulkhead Eight comes down on its own weight, the way it was built to, three hundred years ago, by people who knew this day would come.',
     'Sixty-one on the far side. I count them. I make myself count every one.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',
     'Nothing hit it. It broke.',
-    { fn: () => after(() => endMission('It wasn\'t hit. It broke.', `Brought through Bulkhead Nine: ${MWS.rescued}${lost ? ` · Left in the lane: ${lost}` : ''} · Behind it: 61, Sami Coldwright among them · By morning: 340 · Day 41, Midwatch`), 1500) });
+    { fn: () => after(() => endMission('It wasn\'t hit. It broke.', `Brought through Bulkhead Eight: ${MWS.rescued}${lost ? ` · Left in the lane: ${lost}` : ''} · Behind it: 61, Sami Coldwright among them · By morning: 340 · Day 41, Midwatch`), 1500) });
 }
 if (MW) MH.intro = () => {
   objective('Find Sami at the lantern');
@@ -1669,7 +1669,7 @@ if (MW) MH.update = dt => {
   }
   if (S.phase === 'rescue' || S.phase === 'seal') {
     S.air = Math.max(0, S.air - dt / 120); $('fuelbar').style.width = (S.air * 100).toFixed(1) + '%';
-    // decompression: everything on this side of the Nine is pulled toward the tear
+    // decompression: everything on this side of the Eight is pulled toward the tear
     if (G.windOn) {
       const pull = z => z < -14 && z > -36.9 ? 6.2 / (1 + Math.abs(z + 38.5) * .22) : 0;
       const wp = pull(p.z); if (wp && p.state !== 'dodge') moveCircle(p, -p.x * .05 * dt, -wp * dt * .62, .38);
@@ -1696,15 +1696,15 @@ if (MW) MH.update = dt => {
     });
     if (S.pinCrate && !S.beats.pinHint && Math.hypot(p.x - S.pinned.x, p.z - S.pinned.z) < 2.5 && mwPinned(S.pinned)) { S.beats.pinHint = 1; hint(`She's pinned · ${KEY.sh} the crate off her`, 5); }
     if (S.phase === 'rescue' && (S.air < .22 || S.civs.every(c => !c.rescue || c.state === 'safe'))) {
-      S.phase = 'seal'; G.musicForce = 'fight'; objective('Seal Bulkhead Nine'); hint(`Hold ${KEY.use} at the panel beside the Nine`, 8); flushStale(0);
+      S.phase = 'seal'; G.musicForce = 'fight'; objective('Seal Bulkhead Eight'); hint(`Hold ${KEY.use} at the panel beside the Eight`, 8); flushStale(0);
       say(L('IDRIS~', 'Plant crew\'s on the far side of the tear. Sixty of them. Sami\'s with them.'),
-        L('IDRIS~', 'Tender, the air plant can\'t hold the whole district. If the Nine stays open, Lowmarket goes.'),
+        L('IDRIS~', 'Tender, the air plant can\'t hold the whole district. If the Eight stays open, Lowmarket goes.'),
         'Forty thousand on this side. Sixty-one on that one. I\'m very good at arithmetic. I have always hated that about myself.');
     }
     if (S.phase === 'seal') {
       const near = Math.hypot(p.x - 4.6, p.z + 12.6) < 2.1 && p.z > -13.6;
       if (near && G.useHeld && G.input) {
-        S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Nine… ${Math.round(S.sealP * 100)}%`, .4);
+        S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Eight… ${Math.round(S.sealP * 100)}%`, .4);
         if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—', { keep: true })); }
         if (S.sealP > .4 && !S.beats.s2) { S.beats.s2 = 1; say(L('IDRIS~', 'Sami.'), L('SAMI~', 'I know. I know. It\'s okay.')); }
         if (S.sealP > .75 && !S.beats.s3) { S.beats.s3 = 1; say(L('SAMI~', 'It\'s on the hour, you know. I had one ready. It was a good one.')); }
@@ -1713,7 +1713,7 @@ if (MW) MH.update = dt => {
       S.slabT = 6.6 * (1 - S.sealP);
     }
     if (S.air <= 0 && S.phase !== 'sealed' && !G.failed) {
-      G.failed = true; G.input = false; G.reloadOnRetry = true; $('deadline').textContent = 'The air plant can\'t hold. Lowmarket goes, all forty thousand of it. The Nine has to come down.'; $('dead').hidden = false;
+      G.failed = true; G.input = false; G.reloadOnRetry = true; $('deadline').textContent = 'The air plant can\'t hold. Lowmarket goes, all forty thousand of it. The Eight has to come down.'; $('dead').hidden = false;
     }
   }
   // the crowd and the saved stand and watch; the saved walk into the square
@@ -2059,7 +2059,7 @@ if (ST) {
     start() {
       objective('The lift to the Spine');
       say('Four minutes from the Floor to the Spine. Three men in the car with me, and one of them hasn\'t stopped looking at me since the doors closed.',
-        L('RUSLAN!', 'My sister lived in Lowmarket. Over the Nine.'), L('RUSLAN!', 'Sixty-one, they said. They said you counted them.'), L('RUSLAN!', 'Count us.'));
+        L('RUSLAN!', 'My sister lived in Lowmarket. Over the Eight.'), L('RUSLAN!', 'Sixty-one, they said. They said you counted them.'), L('RUSLAN!', 'Count us.'));
       hint('Chained: no reach, so get close · gravity falls as the car climbs', 6);
       after(() => hint('Near the Spine a hit sends them flying · use the walls', 5), 12000);
       $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'CAR · FLOOR TO SPINE';
@@ -2073,7 +2073,7 @@ if (ST) {
 function stStrike() {
   STS.phase = 'struck'; G.input = false; objective('');
   say('The inquiry takes four days.', 'Advocate-General Okafor holds up a piece of Listening dish and says they pulled it out of the breach. My knock on Day 0 broke Lowmarket.',
-    'Idris testifies that I sealed the Nine early. He doesn\'t look at me. He has every right.',
+    'Idris testifies that I sealed the Eight early. He doesn\'t look at me. He has every right.',
     'Derya Karaca is asked to testify against me. She says no, which costs her, and I don\'t understand why.',
     'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.',
     'They let me watch them strike me from the Roll. That\'s a courtesy.',
@@ -2170,7 +2170,7 @@ const CREW = {
     ['SEALER', 'Captain Sealer would like it noted that he is a coward with excellent instincts. They\'re the same thing, mostly.'] ] },
   NOOR: { suit: 0x2f6a6a, trim: 0x163232, visor: 0x9ff0e0, scale: .9, at: [2.8, -2.4], lines: [
     ['NOOR', 'Don\'t.'],
-    ['NOOR', 'My cousin sold lamp oil in Lowmarket. On the far side of the Nine. You never knew her name. You only knew the number.'],
+    ['NOOR', 'My cousin sold lamp oil in Lowmarket. On the far side of the Eight. You never knew her name. You only knew the number.'],
     ['NOOR', 'I check your filters because a dead convict is paperwork. Don\'t mistake it for anything.'] ] },
   MIRIAM: { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92, at: [-2.6, -6.2], lines: [
     ['MIRIAM', 'Miriam Achterberg. I kept the Structure archive for thirty years, until I went looking in the parts of it nobody was supposed to read.'],
@@ -2407,7 +2407,7 @@ function bhSteward() {
 function bhAsk() {
   BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; flushStale(0);
   say(L('TENDER', 'The hijacker said something. She said to ask what\'s happening under Lowmarket.'),
-    L('TOBIAS', 'Section Nine. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
+    L('TOBIAS', 'Section Eight. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
     L('TOBIAS', 'If there were something to fix, I\'d have it fixed by morning.'),
     { fn: () => choose('He has an answer for everything. It\'s a very good answer.', [
       { text: 'Let it go.', fn: () => { BHS.flags.letgo = 1; say('I let it go. I will think about that choice for the rest of my life.'); bhRest(); } },
@@ -2491,9 +2491,9 @@ if (TG) {
 function tgCrate() {
   G.input = false; flushStale(0); queue.length = 0;
   say('A supply crate, my name stencilled on it. Filters, rations, and under the rations, a folder that shouldn\'t exist.',
-    'A Structure survey of Section Nine, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
+    'A Structure survey of Section Eight, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
-    'Clipped to the back, an older page. WY 291. A Section Nine survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
+    'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
     L('MIRIAM', 'I\'m sorry. ...There\'s one place that keeps the rest of this story. The Landing\'s archive. They forbid it for a reason.'),
@@ -4239,7 +4239,7 @@ if (VA) {
     g.beginPath(); g.moveTo(30, 300); g.quadraticCurveTo(w / 2, 340, w - 30, 300); g.stroke(); g.beginPath(); g.moveTo(30, 60); g.lineTo(w - 30, 60); g.stroke();
     g.strokeStyle = '#a03a2a'; for (let i = 0; i < 5; i++) { const x = 40 + ((r() * 14) | 0) * 32; g.beginPath(); g.arc(x, 180 + (r() - .5) * 80, 10, 0, 7); g.stroke(); } // somebody's circles
     g.fillStyle = '#1a2a3a'; g.font = 'bold 20px monospace'; g.fillText(title, 30, 34); g.font = '13px monospace'; g.fillText(sub, 30, 350); g.strokeStyle = '#2a4a6a'; g.strokeRect(10, 10, w - 20, h - 20); }, false);
-  const drafts = [['CONSTANCY · SECTION NINE · KEEL FRAMES 40-58', 'SURVEY WY 312 · STRUCTURE'], ['CONSTANCY · SECTION NINE · LOAD PATHS', 'REVISED · DO NOT CIRCULATE'], ['SPIN BEARING 2 · WY 314 REPAIR', 'AS-BUILT'], ['NUMBER FOUR AIR PLANT · MOUNTS', 'LOWMARKET'], ['FORWARD CAP · VAULT HALLS', 'VOYAGE ORIGINAL'], ['SECTION NINE · WATER SHIELD', 'INSPECTION DEFERRED']];
+  const drafts = [['CONSTANCY · SECTION EIGHT · KEEL FRAMES 40-58', 'SURVEY WY 312 · STRUCTURE'], ['CONSTANCY · SECTION EIGHT · LOAD PATHS', 'REVISED · DO NOT CIRCULATE'], ['SPIN BEARING 2 · WY 314 REPAIR', 'AS-BUILT'], ['NUMBER FOUR AIR PLANT · MOUNTS', 'LOWMARKET'], ['FORWARD CAP · VAULT HALLS', 'VOYAGE ORIGINAL'], ['SECTION EIGHT · WATER SHIELD', 'INSPECTION DEFERRED']];
   // Structure: drafting tables under low lamps, drawings pinned along the walls, plan chests, a director's glass office
   const R0 = ROOMS.structure, wood = mat(null, 0x5a4a38, .7, .1);
   let di = 0;
@@ -4281,8 +4281,8 @@ if (VA) {
 }
 function vaultsTick(dt) {
   for (const f of XS.frost) if ((f.t -= dt) <= 0 && Math.abs(f.z - player.z) < 20) { f.t = wr(1.5, 3.5); puff(f.x, 1.1, f.z, 0xd8e8f0, 1, .7, 3.5, .1); const p = PUFFS[PUFFS.length - 1]; if (p) p.o0 = .12; }
-  if (!XS.seen.structure && player.z < -4) { XS.seen.structure = 1; say('Structure. Engineering offices in the old Constancy section. Lindqvist territory.', 'Every frame in the drum is drawn on a sheet in here. Somebody has been drawing circles on Section Nine.'); }
-  if (!XS.seen.records && player.z < -31) { XS.seen.records = 1; say('Records. Every section of the drum, in drawers. Section Nine\'s drawer sticks.', 'My father was a hull rigger. He knew which drawers stick.'); }
+  if (!XS.seen.structure && player.z < -4) { XS.seen.structure = 1; say('Structure. Engineering offices in the old Constancy section. Lindqvist territory.', 'Every frame in the drum is drawn on a sheet in here. Somebody has been drawing circles on Section Eight.'); }
+  if (!XS.seen.records && player.z < -31) { XS.seen.records = 1; say('Records. Every section of the drum, in drawers. Section Eight\'s drawer sticks.', 'My father was a hull rigger. He knew which drawers stick.'); }
   if (!XS.seen.vaults && player.z < -60) { XS.seen.vaults = 1; say('The Vaults. Two hundred and fourteen years of sleep in these pods, every one empty now.', 'Tenders turned them, fed them, cleaned them, eight generations. My mother keeps the Roll on the walls.', 'Quill\'s name is the newest. The cut is still bright.'); }
   xsObjective([['structure', 'Structure'], ['records', 'Records'], ['vaults', 'The Vaults']], 'Walk the Vaults · the Roll is on every wall');
 }
@@ -4327,17 +4327,17 @@ if (LM) {
     box(.06, 2.2, .06, M.beam, -1, 1.1, -.35, g); box(.06, 2.2, .06, M.beam, 1, 1.1, -.35, g);
     for (let k = 0; k < 5; k++) box(wr(.15, .3), wr(.1, .25), wr(.15, .3), cloth[k % 5], wr(-.7, .7), .98, wr(-.25, .25), g); // goods on the counter
     const c = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot)); blockers.push({ x0: x - (c * .9 + sn * .4), x1: x + (c * .9 + sn * .4), z0: z - (sn * .9 + c * .4), z1: z + (sn * .9 + c * .4), y1: .9 }); }
-  // Bulkhead Nine, open as it has been for three hundred years, its number high on the frame
+  // Bulkhead Eight, open as it has been for three hundred years, its number high on the frame
   box(.9, 8, 1, M.beam, -4, 4, -14, level); box(.9, 8, 1, M.beam, 4, 4, -14, level); box(9, 1.3, 1, M.beam, 0, 8, -14, level); box(8.9, .25, 1.02, M.hazard, 0, 7.3, -14, level, .5);
   blockers.push({ x0: -4.45, x1: -3.55, z0: -14.5, z1: -13.5 }, { x0: 3.55, x1: 4.45, z0: -14.5, z1: -13.5 });
-  { const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('9', 34, 100); }, false);
+  { const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('8', 34, 100); }, false);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: nine })); m.position.set(0, 8, -13.48); level.add(m); }
   // Number Four air plant at the back of the yard: three fans turning behind grilles
   LMS.fans = []; for (const fx_ of [-5.5, 0, 5.5]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, .22, 8, 32), M.beam); ring.position.set(fx_, 4.6, -45.6); level.add(ring);
     const fan = new THREE.Group(); fan.position.set(fx_, 4.6, -45.7); level.add(fan); LMS.fans.push(fan);
     for (let b = 0; b < 5; b++) { const pv = new THREE.Group(); pv.rotation.z = b / 5 * Math.PI * 2; fan.add(pv); box(.35, 1.7, .05, M.dark, 0, .85, 0, pv); } }
   { const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: signTex('AIR PLANT No.4', '#20262c', '#e7d9b0', 512, 96, 44) })); sg.position.set(0, 7.6, -45.65); level.add(sg); }
-  // the yard floor over Section Nine: hairline cracks, and Structure's survey paint ringing them
+  // the yard floor over Section Eight: hairline cracks, and Structure's survey paint ringing them
   const crack = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(15,12,10,.85)'; g.lineWidth = 2;
     for (let i = 0; i < 9; i++) { let x = wr(40, w - 40), y = wr(40, h - 40); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { x += wr(-30, 30); y += wr(-12, 12); g.lineTo(x, y); } g.stroke(); }
     g.strokeStyle = 'rgba(200,60,40,.85)'; g.lineWidth = 5; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(wr(60, w - 60), wr(60, h - 60), wr(18, 40), 0, 7); g.stroke(); } }, false);
@@ -4358,7 +4358,7 @@ if (LM) {
   MH.intro = () => { objective('Sami at the tea stall · Idris on the bulkhead · the yard floor');
     say('Lowmarket by day. Forty thousand people, the Number Four air plant, and stalls that sell everything twice.', 'Forty days to Midwatch. Nobody here is counting yet.'); };
   MH.update = dt => { for (const f of LMS.fans) f.rotation.z += dt * 2.4;
-    if (!LMS.seen.yard && player.z < -33) { LMS.seen.yard = 1; say('The yard floor over Section Nine. You can feel it in your boots when a hauler goes over.', 'Somebody from Structure has painted red rings round the cracks. Rings are what you draw when you\'ve decided to watch instead of fix.'); }
+    if (!LMS.seen.yard && player.z < -33) { LMS.seen.yard = 1; say('The yard floor over Section Eight. You can feel it in your boots when a hauler goes over.', 'Somebody from Structure has painted red rings round the cracks. Rings are what you draw when you\'ve decided to watch instead of fix.'); }
     const k = ['sami', 'idris', 'yard'].filter(x => LMS.seen[x]).length; objective(k >= 3 ? 'Lowmarket is yours · the tram home is at the square' : `${LMS.seen.sami ? '✓ ' : ''}Sami at the tea stall · ${LMS.seen.idris ? '✓ ' : ''}Idris on the bulkhead · ${LMS.seen.yard ? '✓ ' : ''}the yard floor`);
     if (LMS.talk > G.t) LMS.sami.pose(poseFor({ state: 'talk', t: G.t, phase: 0, speed: 0 }), 6, dt); };
 }
@@ -4386,7 +4386,7 @@ if (MED) {
   USES.push({ id: 'talk-marguerite', x: -18.5, z: -146, r: 2.4, label: () => `${KEY.use}: talk to Marguerite Lindqvist`, can: () => MEDS.step === 'photo', use: () => medPhoto() });
   USES.push({ id: 'take-case', x: 0, z: 0, r: 1.6, label: () => `${KEY.use}: pick up the case`, can: () => MEDS.step === 'case', use: () => medCase() });
   USES.push({ id: 'talk-courier', x: 9, z: -196, r: 2, label: () => `${KEY.use}: talk to the courier`, can: () => MEDS.step === 'chase2' && !MEDS.seen.courier, use: () => { MEDS.seen.courier = 1;
-    say(L('COURIER', 'They had dock passes, Commander. Real ones. League colours under the coats.'), L('COURIER', 'It\'s only the annual survey. Section Nine. Numbers. Why would anyone want numbers?'),
+    say(L('COURIER', 'They had dock passes, Commander. Real ones. League colours under the coats.'), L('COURIER', 'It\'s only the annual survey. Section Eight. Numbers. Why would anyone want numbers?'),
       L('TENDER', 'Stay down. Idris, with me.'), 'Why would anyone want numbers. I don\'t ask. I run.'); } });
   // a League crew, down the spoke on borrowed passes: they want a thing read out on the feeds
   E({ id: 'promenade', trigger: () => MEDS.step === 'chase' && player.z < -186, cp: { x: 0, z: -184 },
@@ -4448,7 +4448,7 @@ function medCase() {
     L('STRUCTURE', 'Commander. That\'s Structure property, under Berth Lindqvist\'s concession. I\'ll take it from here.'),
     L('CLERK', 'Commander. Speaker Gauge\'s office. A survey of an air-plant district belongs to the Assembly as much as anyone. The Speaker would like to see it opened in the proper room.'),
     L('IDRIS', 'Your call, Commander. It\'s always your call. That\'s what they like about you.'),
-    { fn: () => choose('Who gets the sealed Section Nine survey?', [
+    { fn: () => choose('Who gets the sealed Section Eight survey?', [
       { text: 'Hand it back to Structure. Sealed. Let the system work.', fn: () => { SAVE.medals = 'structure'; saveGame();
         say(L('STRUCTURE', 'Berth Lindqvist will be grateful, Commander. He reads every report himself.'), 'I know he does. He told me so, at the window, with Harbor behind him.', 'Gracious. For once. It is the worst thing I do all year.'); medEnd(); } },
       { text: 'Give it to Speaker Gauge\'s clerk. Let the Assembly open it.', fn: () => { SAVE.medals = 'assembly'; saveGame();
@@ -4461,7 +4461,7 @@ function medCase() {
 }
 function medEnd() {
   after(() => { objective(''); say('The lift car the bosun was holding goes back up the spoke empty.', 'Twenty-two days. I count them without meaning to, the way you count stairs in the dark.',
-    { fn: () => after(() => endMission('Twenty-two days to Midwatch.', `Day 19 · The Floor Gardens · Line for the feeds: ${{ names: 'print their names', chin: 'the chin is wrong', smile: 'said nothing' }[SAVE.medalsLine] || 'none'} · Counted: ${G.count} · The Section Nine survey: ${{ structure: 'back to Structure, sealed', assembly: 'to Speaker Gauge\'s clerk', read: 'opened, and not understood' }[SAVE.medals]} · Next: Chapter Three · Midwatch`), 1400) }); }, 2600);
+    { fn: () => after(() => endMission('Twenty-two days to Midwatch.', `Day 19 · The Floor Gardens · Line for the feeds: ${{ names: 'print their names', chin: 'the chin is wrong', smile: 'said nothing' }[SAVE.medalsLine] || 'none'} · Counted: ${G.count} · The Section Eight survey: ${{ structure: 'back to Structure, sealed', assembly: 'to Speaker Gauge\'s clerk', read: 'opened, and not understood' }[SAVE.medals]} · Next: Chapter Three · Midwatch`), 1400) }); }, 2600);
 }
 // ---- the world tick
 function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }

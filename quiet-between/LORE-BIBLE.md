@@ -56,7 +56,7 @@ Humanity crossed ten light-years to settle Harbor, tried for thirty years, faile
 | WY 314 | Spin bearing failure. Tender saves the drum. The statue goes up |
 | WY 309 | Tender, 29, breaks Yusuf Karaca's Outworks blockade |
 | WY 297 | Tender joins the Cordon at 17. Her mother gives Tobias Lindqvist the father's line certificate in exchange |
-| WY 291 | Tender's father, a hull rigger, dies when his certified safety line fails, 22 days after refusing to sign the Section Nine keel survey |
+| WY 291 | Tender's father, a hull rigger, dies when his certified safety line fails, 22 days after refusing to sign the Section Eight keel survey |
 | WY 280 | Tender is born near the Vaults |
 | WY 201 | The Listening array completed. It has heard nothing since |
 | WY 150–220 | Terraforming attempts on Harbor. All fail |
@@ -86,7 +86,7 @@ Seeing Harbor: most windows face inward. Hull ports sweep past Harbor once every
 | Place | What it is |
 |---|---|
 | The Floor | Inner surface: towns, parks, reservoirs, roads curving overhead |
-| Lowmarket | Market district by the Number Four air plant, ~40,000 people, over Section Nine, where the Constancy's old keel frames are failing |
+| Lowmarket | Market district by the Number Four air plant, ~40,000 people, over Section Eight, where the Constancy's old keel frames are failing |
 | The Spine | Zero-g axis: docks, the Cordon, foundries |
 | The Berth Hall | Council chamber in the forward cap: old bridge of the Patience, window onto Harbor |
 | The Vaults | Forward cap: old preservation halls, empty pods, and the Roll |
@@ -153,7 +153,7 @@ Money: **the hour**, from Tender watch-hours. Tea costs six minutes. A month's r
 The most famous soldier on Meridian, the Council's favourite mascot, and a Tender from the Vaults who is never allowed to forget it.
 
 - Age 38. Commander in the Cordon (joined at 17). Broke the WY 309 blockade; saved the drum in the WY 314 bearing failure. Statue in the Floor Gardens with her chin wrong. Born near the Vaults. Mother: Ruth Tender, Keeper of the Roll. Father, a hull rigger, died when she was 11.
-- Doesn't know at the start: her mother traded her father's line certificate to Tobias Lindqvist for her Cordon place; her father died because he refused to sign the Section Nine survey.
+- Doesn't know at the start: her mother traded her father's line certificate to Tobias Lindqvist for her Cordon place; her father died because he refused to sign the Section Eight survey.
 - Wants: to do the work and be left alone; half-believes anyone can rise. After the fall: the liars to say so in public and lose what she lost. Needs: to accept that being clever never made her the judge of who lives.
 - Voice: fast, snappy, interrupts; self-mocking, funniest when failing; punches up; explains physics in one plain sentence with a homely comparison; narrates Meridian vividly and bitterly, with love; goes very quiet when something breaks her.
 - Fights: close quarters, fast, brutal, inventive; uses environment and physics (gravity changes, momentum, doors, loose mass); never fair, never showy. **Afterwards she counts. When she stops counting, she is in trouble.**
@@ -173,7 +173,7 @@ The most famous soldier on Meridian, the Council's favourite mascot, and a Tende
 | Emeka Okafor, 52 | Advocate-General | Prosecutes with fabricated evidence to protect his father |
 | Paloma Gauge, 45 | Speaker for the air-plant districts | Leads the inquiry in good faith on bad evidence. Later an ally |
 | Halima Castellanos, 60 | Steward | Signs the sentence. Practical, not cruel |
-| Anand Rao, 40 | Structure engineer; Tender's ex of three years | Surveyed Section Nine as critical, talked into silence, hid the report. Helps in the Return, is caught |
+| Anand Rao, 40 | Structure engineer; Tender's ex of three years | Surveyed Section Eight as critical, talked into silence, hid the report. Helps in the Return, is caught |
 | Ensign Santos, 23 | Cutter pilot | Loyal. The Hero and the Return |
 | Sergeant Ledger | Veteran boarder | Calm, deadpan, loyal |
 | Trooper Quill, 19 | His first boarding | Dies in Ch. 1 |
@@ -197,7 +197,7 @@ A famous soldier is used by the rich, destroyed by them in a single night, and s
 
 1. **A Loud Knock.** Day 0. Tender boards the hijacked hauler Patient Ox. Quill dies. Her engine trick wins the fight but spends the fuel the hauler needed to stop. Derya Karaca flies it past Meridian. It clips and destroys a Listening dish. Derya says the knock was to make the Council answer one question: what's happening under Lowmarket? Tender doesn't ask. Hook: in 41 days Lowmarket will fall, and they'll put her name on it.
 2. **The Roll.** Day 1. Quill read onto the Roll by her mother. Berth Hall reception: the mascot; Marguerite wants a statement; Tobias proposes her for Steward. She asks Tobias about Lowmarket; he handles her beautifully. Derya is sentenced to the Drop. Forty days of medals in a page. On Midwatch the Council sends her to light Lowmarket's first lantern; Sami Coldwright meets her.
-3. **Midwatch.** Day 41. The Section Nine keel fails; the Floor tears open. To save the district she seals Bulkhead Nine with 61 people behind it, Sami among them, while Idris listens. 340 die. Hook: the hull edge is torn outward. It wasn't hit. It broke.
+3. **Midwatch.** Day 41. The Section Eight keel fails; the Floor tears open. To save the district she seals Bulkhead Eight with 61 people behind it, Sami among them, while Idris listens. 340 die. Hook: the hull edge is torn outward. It wasn't hit. It broke.
 4. **Struck.** ~Day 50. Okafor's planted "dish fragment" blames her day-0 recklessness. Coldwright testifies she sealed early. Derya refuses to testify against her. Gauge calls for the Drop; Tobias says nothing. Sentence: the Drop for life. Her mother strikes her from the Roll, then visits with her father's harness bell. Zero-g lift-car fight in chains against Ruslan Ferrier's three. Descent to Harbor; Miriam welcomes her to the promised land.
 
 **II. The Exile (Ch. 5–13).** The convict tug Second Opinion and Harbor's surface. Working stiff, bad at it. Noor hates her. Every site contested. Derya her rival on every job. Early sites: a terraforming station and a crashed lander. Miriam teaches the buried history. Anand's hidden survey arrives in a supply crate; she learns why her father died. The Landing expedition: Miriam dies in the archive, the Charter is found, the truth of the Drowning. A salvage fortune; she takes the tug; Yusuf's ships pull them off-world; she is reported killed in a storm.
@@ -227,7 +227,7 @@ Built for limited resources: suits and helmets cut face work; radio dialogue is 
 | Hero | The Patient Ox (Ch. 1); Lowmarket on Midwatch (Ch. 3); the convict lift-car fight (Ch. 4) |
 | Exile | Second Opinion hub; terraforming station; crashed lander; rival-crew salvage camp; Landing domes and archive |
 | Return | Structure records archive; a Berth Hall function; the Vaults; the Spine docks |
-| Reckoning | Section Nine hull exterior; the Berth Hall; the Vaults |
+| Reckoning | Section Eight hull exterior; the Berth Hall; the Vaults |
 
 ## Glossary
 
@@ -243,7 +243,7 @@ Built for limited resources: suits and helmets cut face work; radio dialogue is 
 | The Landing | The drowned first colony |
 | The Listening | Forty-dish array searching for other intelligence |
 | The Litter | Debris cloud trailing Meridian |
-| Lowmarket | Market district over the failing Section Nine keel |
+| Lowmarket | Market district over the failing Section Eight keel |
 | Midwatch | The halfway holiday and its silent hour |
 | The Preserved | The sleepers |
 | The Roll | Record of every Tender who stood a watch, and everyone who died on duty since |

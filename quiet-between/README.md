@@ -25,14 +25,14 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 ### Interlude, "Medals" (`#medals`)
 - Day 19, twenty-two days to Midwatch, on the Floor of Meridian (the same promenade as `#meridian`, in a new state: no trams, the Council has her afternoon). Idris walks with her and fights beside her.
 - The Council's photograph at her statue in the Floor Gardens. Marguerite Lindqvist wants a line for the feeds: print the names of the two hundred who held the bearing, tell them the chin is wrong, or smile and say nothing.
-- Then a Structure courier is robbed on the promenade by Number Six reservoir. A League crew, down Spoke Seven on real dock passes, holding a sealed Section Nine survey. Fight one on the promenade (shove them over the rail: a body in the reservoir is out of the fight), fight two at Spoke Seven's foot against the League bosun, who charges down a red lane and says what he wants: the case read out on every feed, for Derya.
+- Then a Structure courier is robbed on the promenade by Number Six reservoir. A League crew, down Spoke Seven on real dock passes, holding a sealed Section Eight survey. Fight one on the promenade (shove them over the rail: a body in the reservoir is out of the fight), fight two at Spoke Seven's foot against the League bosun, who charges down a red lane and says what he wants: the case read out on every feed, for Derya.
 - The choice: hand the case back to Structure sealed, give it to Speaker Gauge's clerk for the Assembly (it comes back stamped routine), or break the seal and read it, and not understand it (fatigue, underlined twice). Every way, she never learns what it means before Midwatch. Saved on this device (`medals`, `medalsLine`).
 
 ### Chapter Three, "Midwatch" (`#midwatch`)
 - Lowmarket on the Floor of Meridian, Day 41: the drum overhead lit by lanterns, the lightline dark.
 - Sami Coldwright's joke on the hour; Tender lights the first lantern; the bell; the silent hour.
-- The Section Nine keel fails: the yard floor tears open to space (water shielding, then stars). Decompression pulls everything toward the tear; falling beams are marked by red rings.
-- Rescue: USE on a person and they hold on (three at a time); SHOVE the crate off the one who's pinned. COUNT is the people brought through Bulkhead Nine. The LOWMARKET AIR bar runs down.
+- The Section Eight keel fails: the yard floor tears open to space (water shielding, then stars). Decompression pulls everything toward the tear; falling beams are marked by red rings.
+- Rescue: USE on a person and they hold on (three at a time); SHOVE the crate off the one who's pinned. COUNT is the people brought through Bulkhead Eight. The LOWMARKET AIR bar runs down.
 - The seal: hold USE at the panel. Sami is on the far side. Idris is on the channel.
 - The hook: the plates are bent outward. It wasn't hit. It broke.
 
@@ -63,7 +63,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
   - Ruslan: why she didn't finish him in the lift. The kind answer and he comes down to the Landing with her and fights.
   - Miriam: read the pages or sell them. Read them and she shows a hatch at the Landing (one fewer warden in the forecourt).
   - Derya (on Station Six, if you beat her to the core): give her the condenser coil and she flies a decoy at the Landing (one fewer warden on the causeway).
-- After the first drop a supply crate is in the bay: Anand Rao's never-filed Section Nine survey, and the WY 291 page where Rigger Tender declined to sign. Reading it puts the Landing on the drop board.
+- After the first drop a supply crate is in the bay: Anand Rao's never-filed Section Eight survey, and the WY 291 page where Rigger Tender declined to sign. Reading it puts the Landing on the drop board.
 
 ### Terraforming Station Six (`#terra`)
 - Inland Harbor: processor towers into the cloud, a machine yard, a dead relay. Restore it and the processor hall opens, and its old automation wakes: loaders (heavy) and sentries (ranged).
@@ -78,8 +78,8 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 
 ### Meridian · Lowmarket by day (`#lowmarket`)
 - **The district:** the market by the Number Four air plant, forty days before Midwatch, under the drum's daylight. It's reached by its own tram from the promenade.
-- **The streets:** stalls with goods on their counters, busy crowds, and Bulkhead Nine standing open. Number Four's three fans turn behind their grilles.
-- **The yard floor over Section Nine:** hairline cracks, and Structure's survey crew painting red rings round them ("rings are what you draw when you've decided to watch instead of fix").
+- **The streets:** stalls with goods on their counters, busy crowds, and Bulkhead Eight standing open. Number Four's three fans turn behind their grilles.
+- **The yard floor over Section Eight:** hairline cracks, and Structure's survey crew painting red rings round them ("rings are what you draw when you've decided to watch instead of fix").
 - **Sami:** at the tea stall between shifts, with a terrible joke and a better one saved for Midwatch.
 - **Idris:** on the bulkhead, wondering whether Sami did the spin joke.
 
@@ -110,7 +110,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - **Three things to see:** Harbor passing under a port, the Litter and the Listening.
 
 ### Meridian · Structure and the Vaults (`#vaults`)
-- **Structure:** the old Constancy section's drawing offices. There are drafting tables under green lamps and survey sheets of Section Nine's keel frames (someone has been drawing circles on them). There are also plan chests, staff bent over their work, and Lindqvist's glass office.
+- **Structure:** the old Constancy section's drawing offices. There are drafting tables under green lamps and survey sheets of Section Eight's keel frames (someone has been drawing circles on them). There are also plan chests, staff bent over their work, and Lindqvist's glass office.
 - **Records:** tall cabinets, every drawer labelled with a section of the drum.
 - **The Vaults:**
   - Rows of empty preservation pods with frost breathing off their lids.
