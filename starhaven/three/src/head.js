@@ -246,7 +246,7 @@
   HD.neck = function (J, L, H, len) {
     const rings = 10, seg = 20, pts = [], ix = [];
     for (let j = 0; j <= rings; j++) { const t = j / rings, y = -H * 0.012 + t * len;
-      const rx = H * (0.03 - 0.009 * sm(t * 1.6) + 0.002 * t), rz = H * (0.026 - 0.006 * sm(t * 1.6));
+      const rx = H * (0.043 - 0.008 * sm(t * 1.6) + 0.001 * t), rz = H * (0.037 - 0.006 * sm(t * 1.6));
       for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
         let x = s * rx, z = c * rz;
         z += H * 0.003 * G(a, 0.35) * G(t - 0.45, 0.2);                       // the throat

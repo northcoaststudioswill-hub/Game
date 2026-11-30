@@ -54,7 +54,7 @@
         stick.x = dx / R; stick.y = -dy / R; nub.style.translate = dx + 'px ' + dy + 'px';
       } else if (e.pointerId === drag.id) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
-        const k = 0.0062 * (drag.mouse ? 0.8 : 1) * Math.min(1.6, 700 / Math.max(320, window.innerHeight)); lookX += dx * k; lookY += dy * k * 0.7;
+        const k = 0.0056 * (drag.mouse ? 0.8 : 1) * Math.min(1.6, 700 / Math.max(320, window.innerHeight)); lookX += dx * k; lookY += dy * k * 0.7;
       }
     });
     const end = e => {
@@ -74,7 +74,7 @@
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       const dz = v => Math.abs(v) < 0.18 ? 0 : v;
-      mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); lx += dz(gp.axes[2] || 0) * 2.8 * rdt; ly += dz(gp.axes[3] || 0) * 1.6 * rdt;
+      mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); const cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7); lx += cv(dz(gp.axes[2] || 0)) * 2.9 * rdt; ly += cv(dz(gp.axes[3] || 0)) * 1.6 * rdt;   /* a curve: fine aim near the middle of the stick */
       const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: 'pause', 7: 'attack', 6: 'bow', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
       // in a menu, a choice or the title the pad navigates: A picks, B goes back, LB and RB change tabs
       const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };

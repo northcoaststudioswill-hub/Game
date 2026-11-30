@@ -49,7 +49,7 @@
     else {
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
-      const ek = 1 - Math.exp(-26 * dt); let ax = cam.qx * ek, ay = cam.qy * ek; cam.qx -= ax; cam.qy -= ay;
+      const ek = 1 - Math.exp(-12 * dt); let ax = cam.qx * ek, ay = cam.qy * ek;   /* the view has a little weight: it eases after the stick or the mouse */ cam.qx -= ax; cam.qy -= ay;
       const aiming = p.state === 'bow' && p.control; cam.aimK = S.damp(cam.aimK, aiming ? 1 : 0, aiming ? 9 : 6, dt);
       if (aiming && !cam.lock && cam.sinceLook > 0.25 && cam.pitch > 0.08) cam.pitch = S.damp(cam.pitch, 0.08, 7, dt);   // raising the bow levels the view, unless she is aiming low on purpose
       if (!cam.lock && aiming && S.settings.aimAssist && S.input.device !== 'keys') {   // aim assist: near a target the view slows and eases onto it

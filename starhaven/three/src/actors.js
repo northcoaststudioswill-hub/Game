@@ -100,7 +100,8 @@
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
-    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
+    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; if (p.state === 'bow') a.lastPitch = a.aimPitch;
+    p.fullT = p.state === 'bow' && p.draw >= 1 ? (p.fullT || 0) + dt : 0; a.fullT = p.fullT; p.releaseT = Math.max(0, (p.releaseT || 0) - dt); a.release = p.releaseT / 0.38; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
@@ -181,7 +182,7 @@
   }
   function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {
-    S.audio.sfx('loose'); S.audio.sfx('twang'); if (!S.cam.lock && S.cam.assist && S.settings.aimAssist) { const e = S.cam.assist, c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = v3(e.pos.x - c.position.x, e.pos.y + (e.aimY || 0.5) - c.position.y, e.pos.z - c.position.z).normalize(); if (f.angleTo(to) > 0.08) S.cam.assist = null; }   /* the assist only takes a shot that was nearly on */ S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
+    S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38;   /* the follow-through */ if (!S.cam.lock && S.cam.assist && S.settings.aimAssist) { const e = S.cam.assist, c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = v3(e.pos.x - c.position.x, e.pos.y + (e.aimY || 0.5) - c.position.y, e.pos.z - c.position.z).normalize(); if (f.angleTo(to) > 0.08) S.cam.assist = null; }   /* the assist only takes a shot that was nearly on */ S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
     S.fx.burst(bowHand(p), p.draw >= 1 ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], p.draw >= 1 ? 10 : 5, 2, 0.08, { life: 0.25 });
     const tg = S.cam.lock || S.cam.assist, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
     let dir;

@@ -813,9 +813,9 @@
       set('shR', as * (0.35 + run * 0.55) * sw * gs, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw * gs, 0, 0.08 + run * 0.1);
       if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
       set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
-      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.55 * k + as * 0.2, 0.15, -0.35 * k); set('shL', 0.55 * k - as * 0.2, -0.15, 0.35 * k); set('elR', -0.35); set('elL', -0.35); lean += 0.12 * k; }   /* at a flat-out run, arms swept back */
+      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.55 * k + as * 0.2, 0.15, -0.35 * k); set('shL', 0.55 * k - as * 0.2, -0.15, 0.35 * k); set('elR', -0.35); set('elL', -0.35); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
-      lean = 0.03 + run * 0.13;
+      lean = 0.03 + run * 0.08;
       if (fig.isPlayer && Math.sign(s) !== Math.sign(st.lastS || 0)) S.audio.sfx('step'); st.lastS = s;
     } else {
       // at rest: breathing, the weight settling onto one hip, a glance now and then
@@ -847,7 +847,7 @@
       if (dv / Math.max(dt, 1e-3) < -14 && (st.spPeak || 0) > 4) st.brake = 0.32; if (sp > 4) st.spPeak = sp; else if (!moving) st.spPeak = 0;
       if (moving && (st.wasStill || 0) > 0.25 && sp < 2) st.push = 0.22; st.wasStill = moving ? 0 : (st.wasStill || 0) + dt;
       if (st.brake > 0) { st.brake -= dt; const k = st.brake / 0.32; set('hipR', -0.55 * k); set('kneeR', 0.25 * k); set('hipL', 0.35 * k); set('kneeL', 0.7 * k); set('spine', -0.2 * k); set('shR', -0.6 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.6 * k); lean -= 0.18 * k; bob -= 0.04 * H * k; }   // she digs in and stops
-      if (st.push > 0) { st.push -= dt; lean += 0.2 * (st.push / 0.22); }   // and pushes off
+      if (st.push > 0) { st.push -= dt; lean += 0.08 * (st.push / 0.22); }   // and pushes off
       if (a.land > 0.01) { const k = a.land; set('hipR', -0.7 * k); set('kneeR', 1.2 * k); set('hipL', -0.6 * k); set('kneeL', 1.1 * k); set('ankR', -0.5 * k); set('ankL', -0.5 * k); set('shR', -0.4 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.5 * k); bob -= 0.12 * H * k; }   // a soft knee-bend landing
       if (a.armed && !moving && (a.mode === 'idle' || !a.mode)) { const b2 = Math.sin(st.t * 3) * 0.02; set('hipR', -0.35); set('kneeR', 0.6); set('hipL', 0.15); set('kneeL', 0.55); set('ankR', -0.25); set('ankL', -0.4);
         set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -0.6, -0.3, 0.45); set('elL', -1.7); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out
@@ -893,12 +893,15 @@
       set('shR', -0.3, 0, -0.75); set('shL', -0.5, 0, 0.75); set('elR', -0.5); set('elL', -0.6); set('spine', 0.08); set('neck', -0.1);
     } else if (m === 'roll') {   // the acrobatics: every one turns round the middle of her body, never round her feet
       acro = acroPose(fig, a.style || 'roll', S.clamp(k, 0, 1), set);
-    } else if (m === 'bow') {   // the bow arm straight out, the string hand drawn back to her cheek, turned side-on
-      const p = a.aimPitch || 0, d = S.clamp(k, 0, 1), reach = S.clamp(1 - d / 0.2, 0, 1);   // the first moment of a draw: an arrow out of the quiver
-      set('shL', -1.55 - p, 0, 0.05); set('elL', 0);
+    } else if (m === 'bow') {   // an archer's draw, in phases: an arrow from the quiver; the bow comes up to the mark as her hand finds the string; the pull back to an anchor at her jaw, elbow high, side-on; a hold (a tremble if she holds too long)
+      const p = a.aimPitch || 0, d = S.clamp(k, 0, 1), reach = S.clamp(1 - d / 0.2, 0, 1), raise = S.smooth(S.clamp((d - 0.08) / 0.32, 0, 1)), pull = S.smooth(S.clamp((d - 0.28) / 0.72, 0, 1));
+      const hold = a.fullT || 0, tr = hold > 1.4 ? Math.min(1, (hold - 1.4) / 2.5) : 0, tw = (Math.sin(st.t * 23) * 0.012 + Math.sin(st.t * 7.3) * 0.01) * tr;
+      set('shL', -0.7 - (0.85 + p) * raise + tw, 0, 0.05 + 0.12 * (1 - raise)); set('elL', -0.55 * (1 - raise)); set('wrL', 0, 0, 0.12 * raise);
       if (reach > 0) { set('shR', -2.7 * reach - 1.45 * (1 - reach) - p, 0, -0.3); set('elR', -1.9 * reach - 0.3 * (1 - reach)); set('wrR', 0.3 * reach); }
-      else { set('shR', -1.45 - p, 0.1, -0.9 * d - 0.2); set('elR', -2.2 * d - 0.3); }
-      set('hips', 0, -0.3, 0); set('spine', 0, -0.35, 0); set('neck', p * 0.5, 0.35, 0); set('head', 0, 0.25, 0); set('hipR', -0.25); set('hipL', 0.25); set('kneeL', 0.15);
+      else { set('shR', -1.45 - p * raise + tw * 0.5, 0.12, -0.25 - 1.02 * pull); set('elR', -0.6 - 1.95 * pull); set('wrR', 0, 0, 0.15 * pull); }
+      const side = 0.15 + 0.4 * raise;   // turning side-on to the mark, her head turned back along the arrow
+      set('chest', -p * 0.25, 0, 0); set('spine', 0, -side, 0); set('hips', 0, -side * 0.6, 0); set('neck', p * 0.45, side * 0.85, 0); set('head', p * 0.2, side * 0.25, -0.05 * raise);
+      if (!moving) { set('hipR', -0.22); set('hipL', 0.28); set('kneeL', 0.12); set('kneeR', 0.05); set('ankR', 0.1); }   // feet apart; walking, her legs keep walking
     } else if (m === 'talk') {   // a hand that comes up as they speak, a tilt of the head
       const g = Math.sin(st.t * 2.6) * 0.5 + 0.5;
       set('shR', -0.45 - g * 0.35, 0.2, -0.25); set('elR', -1.1 - g * 0.3); set('wrR', 0, 0.4, 0); set('head', Math.sin(st.t * 3.7) * 0.06, 0, Math.sin(st.t * 1.3) * 0.06);
@@ -911,9 +914,12 @@
 
     // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
     for (const n of ['R', 'L']) { const t = T['sh' + n] || ZERO, up = S.clamp(-t[0] - 0.6, 0, 2) * 0.12 + Math.abs(t[2]) * 0.1 + (m === 'idle' || !m ? Math.max(0, Math.sin(st.t * 1.7)) * 0.02 : 0); T['clav' + n] = [0, n === 'R' ? 0.04 : -0.04, n === 'R' ? -up : up]; }
+    // ---- the follow-through of a shot: the string hand flies back past her ear, the bow arm stays on the mark a moment
+    if ((a.release || 0) > 0 && m !== 'bow') { const r = a.release, p = a.lastPitch || 0; set('shL', -1.5 - p * 0.8, 0, 0.1); set('elL', -0.05); set('shR', -1.3 - p * 0.5, 0.2, -1.55 + 0.35 * (1 - r)); set('elR', -1.3 - 0.35 * r); set('wrR', 0, 0, -0.3 * r);
+      set('spine', -0.04 * r, -0.5, 0); set('chest', -p * 0.2, 0, 0); set('neck', p * 0.4, 0.45, 0); }
     // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
     if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
-      const holdD = (m === 'attack' || a.armed) && J.daggers, c = m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.45;
+      const holdD = (m === 'attack' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.45;
       st['curl' + n] = S.damp(st['curl' + n] == null ? 0.45 : st['curl' + n], c, 12, dt); const cv = st['curl' + n];
       J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
       J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
@@ -929,8 +935,8 @@
       }
     }
     // the whole body: a lean into speed and into speeding up, a bank into turns, the bob
-    st.bank = S.damp(st.bank, S.clamp(-yr * sp * (fig.isPlayer ? 0.05 : 0.035), -0.32, 0.32), 6, dt);   /* she leans hard into a sharp turn */
-    st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.02, -0.12, 0.15), 5, dt);
+    st.bank = S.damp(st.bank, S.clamp(-yr * sp * (fig.isPlayer ? 0.025 : 0.02), -0.14, 0.14), 4, dt);   /* a lean into a turn, not a tilt */
+    st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.01, -0.06, 0.06), 3, dt);
     if (acro) {   // turn round the pivot: put the body where the pivot ends up at the height we want
       _e.set(acro.rx, acro.ry, acro.rz, 'YXZ'); _c.set(0, acro.cy, 0).applyEuler(_e);
       J.body.rotation.set(acro.rx, acro.ry, acro.rz, 'YXZ'); J.body.position.set(-_c.x, acro.ty - _c.y, -_c.z);
@@ -953,14 +959,14 @@
     // ---- the daggers, the bow
     if (J.daggers) { const out = m === 'attack' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
     if (J.bowM) {
-      const inHand = m === 'bow';
+      const inHand = m === 'bow' || (a.release || 0) > 0;
       if (inHand && J.bowM.parent !== J.gripL) { J.gripL.add(J.bowM); J.bowM.scale.setScalar(1); }
       if (!inHand && J.bowM.parent !== J.bowBack) { J.bowBack.add(J.bowM); J.bowM.rotation.set(0, 0, 0); J.bowM.position.copy(J.bowRest.pos); J.bowM.scale.setScalar(J.bowRest.sc); R.setBowDraw(fig, 0); if (J.nocked) J.nocked.visible = false; }
-      J.bowHeld = inHand ? S.clamp(k, 0, 1) : -1;
+      J.bowHeld = inHand ? (m === 'bow' ? S.clamp(k, 0, 1) : 0) : -1;
     }
     // ---- the simulated things: hair and cloth, after the body has been posed this frame
     fig.group.updateMatrixWorld(true);
-    if (J.bowM && J.bowHeld >= 0) holdBow(fig, J.bowHeld, a.aimPitch || 0);
+    if (J.bowM && J.bowHeld >= 0) holdBow(fig, J.bowHeld, m === 'bow' ? (a.aimPitch || 0) : (a.lastPitch || 0));
     const hcW = J.hc.clone().applyMatrix4(J.head.matrixWorld), hr = fig.J.headR * 1.12;
     const near = !S.gfx.camera || S.gfx.camera.position.distanceToSquared(gp) < 900;   // far away, hair and cloth hold still
     const cdt = Math.min(dt, 1 / 30);
