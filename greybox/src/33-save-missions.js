@@ -34,6 +34,7 @@
     const s = typeof slot === 'object' && slot ? slot : readSave(slot);
     if (!s) return false;
     if (riding) getOff();
+    if (RD.on) { RD.on = false; RD.from = null; }   // a ragdoll would drag her back to where it lies
     if (MORPH.on) { for (const o of [MORPH.mesh, MORPH.srcLines, MORPH.tgtLines]) scene.remove(o); MORPH.on = false; }
     if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
     rig.visible = true;

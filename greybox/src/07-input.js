@@ -299,6 +299,7 @@
     if (edge(14)) pressed.emote = 3;
     if (edge(11)) { if (MOD.stretch && stretchOn()) pressed.stilts = true; else pressed.emoteNext = true; }   // right stick click: stilts (stretch) or the next emote
     if (out.mx || out.my || out.lx || out.ly || gp.buttons.some((x) => x.pressed)) setDevice('pad');
+    if (!SFX.ctx || SFX.ctx.state !== 'running') if (gp.buttons.some((x) => x.pressed)) audioUnlock();   // controller players start the sound too (where the browser allows it)
     return out;
   }
 

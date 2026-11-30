@@ -1140,6 +1140,7 @@
     if (edge(14)) pressed.emote = 3;
     if (edge(11)) { if (MOD.stretch && stretchOn()) pressed.stilts = true; else pressed.emoteNext = true; }   // right stick click: stilts (stretch) or the next emote
     if (out.mx || out.my || out.lx || out.ly || gp.buttons.some((x) => x.pressed)) setDevice('pad');
+    if (!SFX.ctx || SFX.ctx.state !== 'running') if (gp.buttons.some((x) => x.pressed)) audioUnlock();   // controller players start the sound too (where the browser allows it)
     return out;
   }
 
@@ -1207,6 +1208,7 @@
   // Where a sound comes from: a panner (and a muffling filter when a wall or the building's shell is in the way).
   const sndV = new T.Vector3();
   function spatial(pos) {
+    if (!SFX.ctx) return false;   // audio not started yet (no key, click or tap so far)
     if (!pos) return null;
     const c = SFX.ctx, lp = camera.position, d = sndV.set(pos.x, pos.y, pos.z).distanceTo(lp);
     if (d > 90) return false;   // too far to hear
@@ -1391,6 +1393,7 @@
   }
   // A slide or skid along the ground, by surface.
   function scrapeSound(pos, k) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), f = { metal: 3200, wood: 1300, grass: 2400, gravel: 2800, water: 1200 }[surface] || 2000;
     const bus = spatial(pos);
     if (bus === false || !SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
@@ -10546,6 +10549,7 @@
     const s = typeof slot === 'object' && slot ? slot : readSave(slot);
     if (!s) return false;
     if (riding) getOff();
+    if (RD.on) { RD.on = false; RD.from = null; }   // a ragdoll would drag her back to where it lies
     if (MORPH.on) { for (const o of [MORPH.mesh, MORPH.srcLines, MORPH.tgtLines]) scene.remove(o); MORPH.on = false; }
     if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
     rig.visible = true;
@@ -10942,8 +10946,17 @@
   const HOOKS = [];
   // Test mode (greybox.test): hold the real-time loop, then step frames at a fixed rate, drawing only when asked.
   const TEST = { hold: false, stepping: false, dt: 1 / 60, render: false };
+  // One bad frame must never stop the game: the error is reported (as a page error) and the loop carries on.
+  let frameErrors = 0;
   function frame(now) {
-    if (TEST.hold && !TEST.stepping) { requestAnimationFrame(frame); return; }
+    try { frameBody(now); }
+    catch (err) {
+      if (frameErrors++ < 5) setTimeout(() => { throw err; });
+      if (TEST.stepping) throw err;
+    }
+  }
+  function frameBody(now) {
+    if (TEST.hold && !TEST.stepping) return;
     const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
     last = now;
     readInput();
@@ -11180,7 +11193,7 @@
     surfaceAt: (x, y, z) => surfaceAt(x, y, z),
     volume: (v) => { if (v !== undefined) { SFX.volume = v; if (SFX.master) SFX.master.gain.value = v; } return SFX.volume; },
     quality: (v) => { if (v) setQuality(v); return QL.want === 'auto' ? 'auto (' + QL.tier + ')' : QL.tier; }, renderStats: () => batchStats(),
-    teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
+    teleport: (x, y, z) => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; }, assets: ASSET, level: LK, crew: CREW, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console

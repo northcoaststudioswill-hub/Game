@@ -380,6 +380,13 @@ four bodies, interiors, model swapping, items, batching, sound and stretch. The 
     node tests/run.js                                             # everything (about 2 minutes)
     node tests/run.js items sound                                 # only specs whose file name contains a word
 
+**The play bot**: `node tests/bot.js [minutes] [seed]` plays the showcase on a virtual Xbox controller (a fake
+gamepad in the page), touring the yard, the lake, the item rack, the city crew, beast forms, partial shifts, stretch
+moves, the parkour pieces, the demo mission and saves, then playing freely. It reports page errors, positions that go
+wrong (not a number, far out of the world, absurd speeds), clipping into solids, sinking below the floor, and being stuck
+in one state too long, with screenshots every two minutes and `tests/shots/bot_report.json`. Fifteen minutes of game time
+takes about four minutes.
+
 Add a spec as `tests/specs/NN-name.js` exporting `{ tests: [{ name, game, config, run: async (t) => ... }] }`:
 `game: true` runs it in a fresh template game, `config` is merged into `greybox.config.js`, and `t` has `ev`, `step(seconds)`,
 `frames(n)`, `key(code)`, `hold(codes, seconds)`, `ok(cond, msg)`, `near(a, b, tol, msg)` and `shot(name)`. In a page,
@@ -821,6 +828,7 @@ them.
 | greybox-v16 | `6a3e24e` | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
 | greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
 | greybox-v18 | `7bab9ac` | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
+| greybox-v19 | (this commit) | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

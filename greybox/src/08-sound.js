@@ -45,6 +45,7 @@
   // Where a sound comes from: a panner (and a muffling filter when a wall or the building's shell is in the way).
   const sndV = new T.Vector3();
   function spatial(pos) {
+    if (!SFX.ctx) return false;   // audio not started yet (no key, click or tap so far)
     if (!pos) return null;
     const c = SFX.ctx, lp = camera.position, d = sndV.set(pos.x, pos.y, pos.z).distanceTo(lp);
     if (d > 90) return false;   // too far to hear
@@ -229,6 +230,7 @@
   }
   // A slide or skid along the ground, by surface.
   function scrapeSound(pos, k) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), f = { metal: 3200, wood: 1300, grass: 2400, gravel: 2800, water: 1200 }[surface] || 2000;
     const bus = spatial(pos);
     if (bus === false || !SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
