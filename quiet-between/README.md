@@ -366,3 +366,9 @@ Following the Lore Bible's Act Two (Ch. 5-13): the drop loop is the Exile's text
 - The title map has an Exile line (done stops filled, the next one lit, the unbuilt one dashed) and a Side work line.
 - Working titles only: the Bible doesn't number or name the Exile's chapters.
 - Safe mode now only follows a real crash: leaving a page on purpose (a chapter pick, travel) clears the flag.
+
+### Deeper: First Salvage, the tug's window, hit feel, Midwatch (30 Nov)
+- **First Salvage.** The Bible's "working stiff, bad at it": her first plate folds the wrong way and goes back in the grit (Noor: grab it by the seam); she reads her filter like a Cordon fuel gauge and Noor corrects her. Derya circles the site once before setting the Gannet down, and lifts it out after the fight. Fletcher has a third stage: at a quarter he rips a strut off the lander (longer reach) and charges twice in a row.
+- **The window on Harbor.** In the cockpit (right seat): Harbor turning in the glass, storm walls, Meridian a moving point of light. Tender's thoughts follow the Exile: what's next on the board, the crate she's putting off, the Landing under the coast.
+- **Hit feel.** Every blow has a weight (jab, cross, knee, heavy, takedown): the hit pause, a camera punch along the blow, a zoom on heavies and a low thud scale with it. Bodies answer where they're hit: jabs snap the head, knees fold the middle, heavies turn the chest.
+- **Midwatch.** The ten people in the lane have names and one line each; she counts them by name as they cross ("Three. Joss."), and the end names everyone on this side before the sixty-one. In the silent hour only she notices the lanterns drifting toward the yard, then a groan under the street; nobody breaks the hour. At the seal the camera comes round to her face while her hand is on it; let go and Idris says "Tender. The air."; Sami says Hala (Noor's cousin) is with him.

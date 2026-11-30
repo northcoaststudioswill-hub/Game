@@ -33,12 +33,14 @@ function mwBreach() {
   after(() => hint('Red ring: something is falling there. Move.', 5), 9000);
 }
 function mwSealDone() {
+  if (MWS.sealCut) { MWS.sealCut = false; G.cut = false; }
   MWS.phase = 'sealed'; G.sealed = true; G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.intensity = 0;
   MWS.panelScr.material = M.screen; SFX.door(); SFX.big(); shake(.8);
   let lost = 0; for (const c of MWS.civs) if (c.rescue && c.state !== 'safe') { lost++; c.state = 'lost'; c.h.root.visible = false; }
   objective('');
   say({ who: '', text: '', dur: 2.5 },
     'Bulkhead Eight comes down on its own weight, the way it was built to, three hundred years ago, by people who knew this day would come.',
+    (MWS.saved || []).length ? `On this side: ${MWS.saved.join('. ')}.` : 'On this side: nobody I carried. Only the ones who ran.',
     'Sixty-one on the far side. I count them. I make myself count every one.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',

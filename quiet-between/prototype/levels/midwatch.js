@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, COARSE, G, KEY, L, M, MD, MH, MWS, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate } = ctx;
+  const { $, COARSE, G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
   scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 26; scene.fog.far = 240;
@@ -79,7 +79,14 @@ export function build(ctx) {
   }
   // the people who will need her: in the lane and the near yard; one pinned under fallen stock
   const spots = [[-2.4, -17], [2.6, -19.5], [-2.2, -23.5], [1.9, -27.5], [-6.2, -32], [5.6, -31.6], [-3.2, -35.3], [3.4, -35.6], [7.2, -33.8], [.3, -21.5]];
-  spots.forEach(([x, z], i) => { const c = civ(x, z, { state: 'wait', scale: i === 3 ? .72 : undefined }); c.yaw = rnd(-1, 1); c.rescue = true; MWS.civs.push(c); c.h.root.visible = false; });
+  // each has a name, and says one thing when she takes hold of them (the Bible: count them, every one)
+  const WHO = [['Teodora', 'My stall. My whole stall went in. Thirty years of—yes. Yes, I\'m holding.'], ['Kasimir', 'I sell the lanterns. I sold them all tonight. Isn\'t that funny.'],
+    ['Laila', 'I can\'t feel my ears. Is that the air? That\'s the air, isn\'t it.'], ['Joss', 'Are you the one off the poster?'],
+    ['Nadia', 'My brother\'s at the plant. He\'s at the plant, Commander.'], ['Piet', 'Ninety-one years and I\'ve never once been pulled anywhere. Go on, then.'],
+    ['Amara', 'Don\'t let go of me. Don\'t you dare let go of me.'], ['Dima', 'I had the lantern. I dropped the lantern. Sorry. Sorry.'],
+    ['Marek', 'I\'m fine, I\'m fine, take her first—fine, both of us.'], ['Yusra', 'The crate. It moved. Thank you. Thank you.']];
+  spots.forEach(([x, z], i) => { const c = civ(x, z, { state: 'wait', scale: i === 3 ? .72 : undefined }); c.yaw = rnd(-1, 1); c.rescue = true; c.name = WHO[i][0]; c.grab = WHO[i][1]; MWS.civs.push(c); c.h.root.visible = false; });
+  MWS.saved = [];
   MWS.pinned = MWS.civs[MWS.civs.length - 1]; MWS.pinCrate = null;
   // Sami Coldwright: nights at the Number Four air plant, a terrible joke on the hour
   MWS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); MWS.sami.root.position.set(2, 0, -6.2);
@@ -97,7 +104,7 @@ export function build(ctx) {
   USES.push({ id: 'seal', x: 4.6, z: -12.6, r: 2.1, can: () => MWS.phase === 'seal', use: () => { } });
   MWS.civs.filter(c => c.rescue).forEach((c, i) => USES.push({ id: 'civ' + i, get x() { return c.x; }, get z() { return c.z; }, r: 1.8,
     can: () => MWS.phase === 'rescue' || MWS.phase === 'seal' ? c.state === 'wait' && !mwPinned(c) && MWS.civs.filter(o => o.state === 'follow').length < 3 : false,
-    use: () => { c.state = 'follow'; SFX.ui(); if (!MWS.beats.firstGrab) { MWS.beats.firstGrab = 1; say(L('TENDER', 'Hold my belt. Don\'t let go. Don\'t look at the hole.')); } } }));
+    use: () => { c.state = 'follow'; SFX.ui(); if (!MWS.beats.firstGrab) { MWS.beats.firstGrab = 1; say(L('TENDER', 'Hold my belt. Don\'t let go. Don\'t look at the hole.')); } say(L(c.name.toUpperCase(), c.grab)); } }));
   $('start').textContent = MD.go;
 
   }
@@ -124,6 +131,10 @@ MH.update = dt => {
       L('SAMI', 'Light it before the bell, or they\'ll say we did it wrong. Then I\'m back to the fans. If the air stops, it\'s my fault. If it doesn\'t, nobody notices.'),
       { fn: () => { S.samiDone = true; objective('Light Lowmarket\'s first lantern'); hint(`${KEY.use} at the lantern post`, 6); } });
   }
+  if (S.phase === 'silent') { S.silentT = (S.silentT || 0) + dt;
+    if (S.silentT > 9 && !S.beats.drift) { S.beats.drift = 1; say('The lanterns overhead are drifting. All of them, the same way. Toward the yard.', 'There\'s no wind on the Floor. There is never wind on the Floor.'); }
+    if (S.silentT > 14.5 && !S.beats.groan) { S.beats.groan = 1; tone(38, 2.4, 'sawtooth', .16, -6); tone(55, 1.8, 'sine', .2, -12); shake(.12);
+      say('Something under the street groans. Long and low, like a ship I used to know.', 'Nobody moves. You don\'t break the hour. I don\'t either. I\'ll think about that for a long time.'); } }
   if (S.phase === 'rescue' || S.phase === 'seal') {
     S.air = Math.max(0, S.air - dt / 120); $('fuelbar').style.width = (S.air * 100).toFixed(1) + '%';
     // decompression: everything on this side of the Eight is pulled toward the tear
@@ -149,7 +160,7 @@ MH.update = dt => {
       const f = facingVec(p.yaw), tx = p.x - f[0] * (1 + i * .85), tz = p.z - f[1] * (1 + i * .85), d = Math.hypot(tx - c.x, tz - c.z);
       if (d > .2) { const a = Math.atan2(tx - c.x, tz - c.z); c.speed = Math.min(5.4, d * 3.2); c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 8); moveCircle(c, Math.sin(a) * c.speed * dt, Math.cos(a) * c.speed * dt, .3); } else c.speed = 0;
       if (c.z > -13.2) { c.state = 'safe'; c.goal = { x: rnd(-7, 7), z: rnd(-9, -3) }; S.rescued++; G.count = S.rescued; bigCount(S.rescued);
-        if (S.rescued === 1) say('One.'); }
+        S.saved.push(c.name); say(`${cap1(NUM[S.rescued] || String(S.rescued))}. ${c.name}.`); }
     });
     if (S.pinCrate && !S.beats.pinHint && Math.hypot(p.x - S.pinned.x, p.z - S.pinned.z) < 2.5 && mwPinned(S.pinned)) { S.beats.pinHint = 1; hint(`She's pinned · ${KEY.sh} the crate off her`, 5); }
     if (S.phase === 'rescue' && (S.air < .22 || S.civs.every(c => !c.rescue || c.state === 'safe'))) {
@@ -160,7 +171,11 @@ MH.update = dt => {
     }
     if (S.phase === 'seal') {
       const near = Math.hypot(p.x - 4.6, p.z + 12.6) < 2.1 && p.z > -13.6;
-      if (near && G.useHeld && G.input) {
+      const holding = near && G.useHeld && G.input;
+      if (holding !== !!S.sealCut) { S.sealCut = holding; G.cut = holding; } // close on her face while her hand is on it
+      if (!holding && S.sealP > .08) { S.letGo = (S.letGo || 0) + dt; if (S.letGo > 1.8 && !S.beats.letGo) { S.beats.letGo = 1; say(L('IDRIS~', 'Tender. The air.'), L('IDRIS~', '...Bring it down.')); } } else S.letGo = 0;
+      if (holding && S.sealP > .55 && !S.beats.hala) { S.beats.hala = 1; say(L('SAMI~', 'Hala\'s here. From the tea stall. She says tell her cousin she\'s sorry about the shoes. I don\'t know what that means.')); }
+      if (holding) {
         S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Eight… ${Math.round(S.sealP * 100)}%`, .4);
         if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—', { keep: true })); }
         if (S.sealP > .4 && !S.beats.s2) { S.beats.s2 = 1; say(L('IDRIS~', 'Sami.'), L('SAMI~', 'I know. I know. It\'s okay.')); }
@@ -197,7 +212,7 @@ MH.world = dt => {
   S.fans.forEach((f, i) => f.rotation.z += dt * (G.windOn ? 9 : 3) * (i % 2 ? 1 : -1));
   S.slabY = damp(S.slabY, S.slabT, 6, dt); S.slab.position.y = 3.2 + S.slabY;
   if (S.lanternMat.emissiveIntensity > 0) { S.lanternLight.intensity = 24 + Math.sin(G.t * 9) * 2; }
-  for (const l of S.lanterns) if (l.m.visible) { l.m.position.y += l.vy * dt; l.m.position.x += Math.sin(G.t * .5 + l.ph) * dt * .2 + (G.windOn ? 0 : 0); if (l.m.position.y > 60) l.m.position.y = 3.5; }
+  for (const l of S.lanterns) if (l.m.visible) { l.m.position.y += l.vy * dt; if ((S.silentT || 0) > 7 && S.phase === 'silent') l.m.position.z -= dt * .5; l.m.position.x += Math.sin(G.t * .5 + l.ph) * dt * .2 + (G.windOn ? 0 : 0); if (l.m.position.y > 60) l.m.position.y = 3.5; }
   if (S.alarm.intensity > 0) S.alarm.intensity = 40 * (.55 + .45 * Math.sin(G.t * 5));
 };
   }
