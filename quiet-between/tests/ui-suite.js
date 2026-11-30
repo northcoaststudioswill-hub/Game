@@ -22,7 +22,7 @@ try {
   ok('title: visible on load', await vis(p,'#title'));
   ok('title: start button enabled with mission verb', (await p.ev(`document.getElementById('start').textContent`)).length>1);
   const ch=await p.ev(`[...document.querySelectorAll('#chapters a')].map(a=>a.getAttribute('href'))`);
-  ok('title: chapter list has all 14 chapters', ch.length===14 && ['#ox','#berth','#midwatch','#struck','#meridian','#spine','#hull','#vaults','#tug','#harbor','#terra','#landing','#run','#daily'].every(h=>ch.includes(h)), ch.join(' '));
+  ok('title: chapter list has all 16 chapters', ch.length===16 && ['#ox','#berth','#midwatch','#struck','#meridian','#lowmarket','#spine','#hull','#vaults','#tug','#harbor','#terra','#landing','#outworks','#run','#daily'].every(h=>ch.includes(h)), ch.join(' '));
   ok('title: current chapter highlighted', await p.ev(`!!document.querySelector('#chapters a.on[href="#ox"]')`));
   ok('title: control hints mention vault, roll and pause', /vault/.test(await p.ev(`document.getElementById('ctl').textContent`)) && /roll/.test(await p.ev(`document.getElementById('ctl').textContent`)) && /pause/i.test(await p.ev(`document.getElementById('ctl').textContent`)));
   await p.click('#tset'); await p.waitForTimeout(200);
@@ -62,7 +62,7 @@ try {
   for (const g of ['low','med','high']) { await p.selectOption('#setGfx',g); await p.waitForTimeout(250); ok('graphics '+g+' applies live', await p.ev(`(()=>{const r=QB.renderer; return ${g==='low'}?!r.shadowMap.enabled:${g==='high'}?r.shadowMap.enabled:!r.shadowMap.enabled})()`)); }
   await p.click('summary'); ok('move list opens with four groups', await p.ev(`document.querySelectorAll('#movelist h5').length===4 && document.querySelectorAll('#movelist div').length>=14`));
   ok('move list covers vault, roll, takedown, haul, filter', await p.ev(`(t=>['Vault','Roll','Takedown','Haul','filter'].every(w=>t.includes(w)))(document.getElementById('movelist').textContent)`));
-  ok('pause chapter links: 14', await p.ev(`document.querySelectorAll('#pzChapters a').length===14`));
+  ok('pause chapter links: 16', await p.ev(`document.querySelectorAll('#pzChapters a').length===16`));
   await p.click('#pzReset'); ok('reset progress needs a second tap', await p.ev(`document.getElementById('pzReset').classList.contains('danger')`));
   await p.click('#pzTips'); ok('Replay tips clears seen tips', await p.ev(`Object.keys(JSON.parse(localStorage.getItem('qb-save')||'{}').tips||{}).length===0`));
   await p.click('#pzResume'); await p.waitForTimeout(150);
