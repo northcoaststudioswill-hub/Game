@@ -34,7 +34,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
 
   await run('title', async () => {
     await check('Title screen shows BEGIN and CHAPTERS; no CONTINUE on a fresh save', await ev(() => !document.getElementById('start').hidden && !document.getElementById('chapters-btn').hidden && document.getElementById('continue').hidden));
-    await page.click('#chapters-btn'); await page.waitForTimeout(250); await check('CHAPTERS lists eleven parts, Chapter 2 last', await ev(() => document.querySelectorAll('#chapters button').length === 11 && /CHAPTER 2/.test(document.querySelector('#chapters button:last-child').textContent)));
+    await page.click('#chapters-btn'); await page.waitForTimeout(250); await check('CHAPTERS lists twelve parts, Chapter 2 last', await ev(() => document.querySelectorAll('#chapters button').length === 12 && /CHAPTER 2/.test(document.querySelector('#chapters button:last-child').textContent)));
     await page.click('#start'); await page.waitForTimeout(500);
     await check('BEGIN first shows How to play, with this device\'s controls', await ev(() => document.getElementById('howto').classList.contains('show') && document.querySelectorAll('#howto .c-tab tr').length >= 8));
     await page.click('#howto'); await page.waitForTimeout(300);

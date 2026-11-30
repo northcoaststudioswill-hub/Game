@@ -31,7 +31,8 @@ ORDER = [
     'ring.js',
     'tether.js',
     'roofs.js',
-    'wall.js',       # Chapter 2: night on the north wall; the Five beside her; the Glasswright's Hound      # Chapter 2: the rooftops by night behind Vesper; the first glasslings     # Chapter 2: the Tether, spoken; shielding her mind from sparks of his thought       # Chapter 2: the Training Ring and Garrick's glass pit; sparring, the parry        # the Ash Yard: the burned quarter, the ash that walks, her painted wards and bridges, the Warden
+    'wall.js',
+    'house.js',      # Chapter 2: the Five's house; Iris's vision; the evening; the Dawn at the gate       # Chapter 2: night on the north wall; the Five beside her; the Glasswright's Hound      # Chapter 2: the rooftops by night behind Vesper; the first glasslings     # Chapter 2: the Tether, spoken; shielding her mind from sparks of his thought       # Chapter 2: the Training Ring and Garrick's glass pit; sparring, the parry        # the Ash Yard: the burned quarter, the ash that walks, her painted wards and bridges, the Warden
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
     'fx.js',         # slash trails, sparks, hit flashes, slow motion, the wolves' warning ring
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on

@@ -49,8 +49,10 @@ wall and its wall-walk; the Five's house in the city. All in Starhaven, now read
 
 ## Decided
 - The spymaster is **Vesper**.
-- Built so far: the Training Ring (parry = roll into a swing; counters; the glass pit with a best time), the Library
-  (the lantern; black glass melts in its light), the Tether (shielding her mind from sparks of his thought).
+- Built: the Training Ring (parry = roll into a swing; counters; the glass pit with a best time), the Library (the
+  lantern; black glass melts in its light), the Tether (shielding her mind from sparks of his thought), the rooftops
+  (following Vesper; the first glasslings), the north wall (waves, the Five each with one move, the Glasswright's
+  Hound that softens only in light), the evening (Iris's vision; a heart with each of the five; the herald at dawn).
 - **Glasslings** shatter when cut and the shards crawl back together, unless a lantern's light touches them.
 - The rest of the cast keep their older bodies until the story and play are further along.
 - Chapters 3 to 5 follow the source's major turns, reworked into our world: a journey to another House's court, the

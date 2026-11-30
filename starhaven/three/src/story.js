@@ -199,6 +199,7 @@
     if (St.step === 'tether') { await tetherEvent(name, w); return; }
     if (St.step === 'roofs') { await roofsEvent(name, w); return; }
     if (St.step === 'wall') { await wallEvent(name, w); return; }
+    if (St.step === 'evening') return;
     if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
@@ -209,7 +210,7 @@
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
-    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' || ar.id === 'wall' ? 'stone' : 'snow';
+    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' || ar.id === 'wall' || ar.id === 'house' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
@@ -1460,7 +1461,79 @@
       ['iris', 'Iron. Reaching south. To a village below the Horizon... a cottage with a broken shutter, and two girls...', 'worry'],
       ['wren', 'Nessa and Lissa.', 'worry']]);
     S.ui.cine(false); await S.ui.fade(true);
-    await S.ui.page('THE NORTH WALL', null, 'The wall held. The Hound is glass on the stones. And the Iron King\'s iron is reaching south, toward a village Below, and two sisters. Next in Chapter 2: Iris\'s vision. Thank you for playing this far.');
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpEvening'); } catch (e) {}
+    await S.ui.page('THE NORTH WALL', null, 'The wall held. The Hound is glass on the stones. And the Iron King\'s iron is reaching south, toward a village Below, and two sisters. Next: the evening, in the Five\'s house.');
+    location.reload();
+  }
+
+  // ---------------------------------------------------------------- Chapter 2 · the evening, and first light
+  // After the wall. In the Five's common room Iris reads the threads properly, and what she sees is the sisters' village.
+  // Nothing can be done tonight; so the evening is theirs: an hour with each of them, if she wants it. Then bed; and at
+  // first light, gold on the horizon.
+  St.jumpEvening = () => run(eveningBegin);
+  const HXp = () => S.house.HX;
+  const BONDS = {
+    garrick: [['garrick', 'Arm-wrestle? No? Coward.', 'smile'], ['garrick', 'When I was a boy they said I was too slow to fight. Big and slow. So I got big and not slow.'], ['garrick', 'You\'ll be all right, Wren. You\'ve got the thing you can\'t teach. You get back up.', 'smile']],
+    iris: [['iris', 'Sit, sit. You\'re allowed to sit, you know. We\'re not a court.', 'smile'], ['iris', 'Your sisters. Tell me one thing about each of them. Not the frightening thing. A nice thing.'],
+      ['wren', 'Nessa sings when she thinks nobody\'s there. Lissa draws on everything. Walls. Me.', 'smile'], ['iris', 'Then we\'ll get them somewhere with a lot of walls.', 'smile']],
+    thane: [['thane', 'If you\'ve come to be told everything will be fine, Garrick is by the fire.'], ['thane', 'Here. The Houses, their lights, who stole what from whom. Read it. Then come and argue with me about chapter nine; it\'s wrong.', 'smile'],
+      ['narr', 'It is a very old book. Inside the cover, in the same small cross hand: for the painter.']],
+    vesper: [['narr', 'He is at the window, and the shadows on the glass lean toward him like cats.'], ['vesper', 'You kept up. On the roofs. People don\'t.'],
+      ['narr', 'His hands rest on the sill. They are scarred, old burns, the skin shiny and tight across the knuckles. He doesn\'t hide them from her.'], ['vesper', 'Goodnight, painter.', 'smile']],
+    caelum: [['caelum', 'You held my wall.', 'smile'], ['wren', 'Our wall.'], ['caelum', '...Our wall.', 'shy'],
+      ['narr', 'The sketchbook is open in front of him. The face on the page is hers again, and this time, she thinks, he has got it right.']],
+  };
+  async function eveningBegin() {
+    const a = A(), p = a.player, Ho = S.house; S.save.reach('jumpEvening'); Ho.build(); const X = HXp();
+    St.step = 'evening'; St.forceHour = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; setButtons(false); S.ui.wings();
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(DUSK()); A().wristRing(); S.lib.clearLanterns();
+    const place = (id, look, x, z, yaw, pose) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: pose || null, walkTo: null, lvl: null, yFix: 0, talk: () => bond(id) }); n.pos.set(X + x, 0, z); n.yaw = yaw; return n; };
+    place('garrick', 'garrick', -2.2, -4.2, 0.4); place('iris', 'iris', -3, 2.8, Math.PI); place('thane', 'thane', 5.6, 3.4, -2.4, 'cross'); place('vesper', 'vesper', 0.2, 5.1, 0); place('caelum', 'caelum', 3.5, 0.2, Math.PI);
+    await S.ui.page('CHAPTER 2 · THE EVENING', null, 'After the wall. The Five\'s common room: a fire, a long table, every lamp in the city in the windows. Nobody has taken their boots off.');
+    p.pos.set(X - 1, 0, -1); p.yaw = 0.4; S.cam.snapBehind(); S.gfx.setHour('library'); St.hourNow = 'library'; St.hourK = 1; St.seen.house = 1;
+    const ir = a.npcs.find(n => n.id === 'iris'); S.ui.cine(true); S.cam.move(v3(X + 1.5, 2.2, -3), v3(ir.pos.x, 1.3, ir.pos.z), v3(X + 1, 2.0, -2.4), v3(ir.pos.x, 1.6, ir.pos.z), 6, 44);
+    await S.ui.fade(false);
+    await lines([['iris', 'I want to look properly. At what I saw on the wall. Will you all be quiet for a minute? Garrick.', 'worry'], ['garrick', 'I didn\'t say anything!']]);
+    Ho.vision(v3(ir.pos.x, 0, ir.pos.z), true); S.audio.sfx('word');
+    await lines([['narr', 'The air in front of her fills with threads, gold, a hundred of them, all pulling the same way. And in the middle of them, a little picture, turning: a cottage with a broken shutter. And from the north, iron.'],
+      ['iris', 'The Iron King knows about them. Not their names. That she has sisters, and where. He\'ll use them to make her come to him.', 'worry'],
+      ['wren', 'Then I go and get them. Tonight.', 'fierce'], ['caelum', 'Not tonight. The Dawn has the roads; Rowan\'s army is between us and the Horizon. We\'ll find a way. I promise you we will find a way.', 'sad'],
+      ['iris', 'There\'s time. Not much. Some. The threads aren\'t pulled tight yet.']]);
+    Ho.vision(null, false); S.ui.cine(false); S.cam.endCine(0.6); S.ui.area('THE FIVE\'S HOUSE', 'The common room, the hearth, the last night');
+    St.things = St.things.filter(t => t.id !== 'bed'); St.things.push({ id: 'bed', x: Ho.DOOR.x, z: Ho.DOOR.z, r: 1.8, label: 'GO up to bed', fn: () => firstLight() });
+    S.ui.goal('Spend the evening with the Five (0 of 5), then go up to bed');
+  }
+  async function bond(id) {
+    const n = A().npcs.find(q => q.id === id), p = A().player; const first = !F['bond_' + id];
+    const mid = v3((n.pos.x + p.pos.x) / 2, 1.4, (n.pos.z + p.pos.z) / 2); S.ui.cine(true); S.cam.move(v3(mid.x + 2.2, 1.8, mid.z - 2), mid, v3(mid.x + 1.8, 1.7, mid.z - 1.7), mid, 5, 40);
+    await lines(first ? BONDS[id] : [[id, { garrick: 'Go on, the fire\'s warm.', iris: 'Go and talk to the others. Then sleep!', thane: 'Chapter nine. Go.', vesper: '...', caelum: 'Goodnight, Wren.' }[id], 'smile']]);
+    S.ui.cine(false); S.cam.endCine(0.5);
+    if (first) { F['bond_' + id] = 1; const b = S.save.get().bonds || {}; b[id] = 1; S.save.put('bonds', b); S.fx.burst(v3(n.pos.x, 2.1, n.pos.z), ['#ff8ab0', '#ffd0e0', '#ffffff'], 16, 1.5, 0.2, { life: 0.8 }); S.audio.sfx('chime');
+      const got = ['garrick', 'iris', 'thane', 'vesper', 'caelum'].filter(k => F['bond_' + k]).length; S.ui.toast('♥ An evening with ' + S.ui.NAMES[id]); S.ui.goal(got < 5 ? 'Spend the evening with the Five (' + got + ' of 5), then go up to bed' : 'Go up to bed'); }
+  }
+  async function firstLight() {
+    const p = A().player, Wl = S.wall; await S.ui.fade(true);
+    await S.ui.page('FIRST LIGHT', null, 'She sleeps, for once, without dreaming of the Umbra. And wakes to bells.');
+    Wl.build(); St.step = 'evening'; const X = Wl.WX, Y = Wl.Y;
+    for (const n of A().npcs) n.hidden = true; const cl = A().npcs.find(n => n.id === 'caelum'); Object.assign(cl, { hidden: false, yFix: Y, talk: null, pose: null }); cl.pos.set(X + 1.4, Y, 1.4); cl.yaw = 0;
+    p.pos.set(X - 0.6, Y, 1.4); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('morning'); St.forceHour = 'morning'; St.hourNow = 'morning'; St.hourK = 1; St.seen.wall = 1;
+    // on the plain, under the gold: the Dawn's host, banners, and a single rider coming on with a white flag
+    const host = new THREE.Group(); S.gfx.scene.add(host);
+    for (let i = 0; i < 24; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3.6), new THREE.MeshBasicMaterial({ color: i % 4 ? '#e8b850' : '#fff4d8', side: THREE.DoubleSide })); b.position.set(X - 46 + i * 4, 4 + (i % 3), 70 + (i % 2) * 4); host.add(b); }
+    const rider = S.rig.build('guard'); rider.group.position.set(X, 0, 26); rider.group.rotation.y = Math.PI; S.gfx.scene.add(rider.group); host.userData.rider = rider;
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); flag.position.set(X + 0.4, 3.0, 26); host.add(flag);
+    S.ui.cine(true); S.cam.move(v3(X - 3, Y + 2.2, -2.5), v3(X, 2, 26), v3(X - 2.4, Y + 2.0, -2), v3(X, 2.5, 26), 6, 40);
+    await S.ui.fade(false);
+    await lines([['narr', 'Gold on the horizon. Not the sun. Too even for the sun. The Dawn\'s host, drawn up on the plain, its banners catching the first light.'],
+      ['narr', 'And a single rider coming on toward the north gate, alone, under a white flag.'],
+      ['guard', 'Lord Rowan of the Dawn House sends greeting to the Dusk, and asks for the return of what is his. The Lady Aurelle. Unharmed, and today.', 'fierce'],
+      ['caelum', 'He means you.', 'worry'], ['wren', 'He means Aurelle.', 'fierce'], ['caelum', 'Then what does Wren say?'],
+      ['narr', 'She looks at the gold on the horizon for a long time.'], ['wren', 'Wren says: let me think.', 'fierce']]);
+    S.ui.cine(false); await S.ui.fade(true); S.gfx.scene.remove(host); S.gfx.scene.remove(rider.group);
+    await S.ui.page('END OF CHAPTER 2 · THE FIVE', null, 'She has learned to parry, to paint a lantern, to shut a door in her own head, to keep up with a shadow. The wall held. Her sisters are in the Iron King\'s sight, and Rowan has come for her by her Dawn name. Chapter 3 is coming. Thank you for playing.');
     location.reload();
   }
 })(window.SH);
