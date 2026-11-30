@@ -86,11 +86,21 @@ function groan() { // hull stress: a slow bend of old metal
 // music: D minor, 84 bpm. Dm, Bb, Gm, A: the last chord never quite resolves
 const BEAT = 60 / 84, CHORDS = [[50, 53, 57, 62], [46, 50, 53, 58], [43, 46, 50, 55], [45, 49, 52, 57]];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+// ---- music by place. Meridian: bells, warm, unhurried (F and D, dorian). Harbor: a drone on D and A, a third that
+// won't settle, a whistle in the wind, no bells. The tug: a loose tune in G mixolydian, plucked, like someone humming
+// over a repair. Everything else (the Ox, orbit, the depot) keeps the original theme. Fights build the longer they go.
+const PLACES = {
+  meridian: { beat: 60 / 72, chords: [[53, 57, 60, 65], [48, 52, 55, 60], [50, 53, 57, 62], [46, 50, 53, 58]], bells: .45 },
+  harbor: { beat: 60 / 60, chords: [[38, 45, 50, 53], [38, 45, 50, 51], [38, 45, 49, 53], [38, 45, 50, 56]], bells: 0, drone: true },
+  tug: { beat: 60 / 92, chords: [[43, 50, 55, 59], [41, 48, 53, 57], [48, 52, 55, 60], [43, 50, 55, 59]], bells: .12,
+    tune: [[0, 0, 67, 1], [0, 2, 71, 1], [0, 3, 72, .5], [0, 4, 74, 2], [1, 0, 72, 1], [1, 2, 69, 1], [1, 4, 65, 2], [2, 0, 64, 1], [2, 2, 67, 1], [2, 4, 72, 1.5], [2, 7, 71, .5], [3, 0, 67, 3]] },
+  ship: { beat: 60 / 84, chords: CHORDS, bells: .22 } };
+function musicPlace() { return typeof HB === 'undefined' ? 'ship' : TG ? 'tug' : HB ? 'harbor' : (MF || LM || MW || SP || HU || VA || BH || ST) ? 'meridian' : 'ship'; }
 function musicStart() {
   const c = AC; AU.musLP = c.createBiquadFilter(); AU.musLP.type = 'lowpass'; AU.musLP.frequency.value = 1400; AU.musLP.connect(AU.music);
   AU.delay = c.createDelay(1); AU.delay.delayTime.value = BEAT * .75; const fb = c.createGain(); fb.gain.value = .38; const dl = c.createGain(); dl.gain.value = .5;
   AU.delay.connect(fb).connect(AU.delay); AU.delay.connect(dl).connect(AU.musLP);
-  AU.mus = { next: c.currentTime + .3, step: 0, int: .15, mode: 'explore' };
+  AU.mus = { next: c.currentTime + .3, step: 0, int: .15, mode: 'explore', place: musicPlace(), fightT: 0 }; AU.mus.P = PLACES[AU.mus.place];
 }
 function mNote(t, f, d, type, v, dest, attack = .01) {
   const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
@@ -101,13 +111,22 @@ function mNote(t, f, d, type, v, dest, attack = .01) {
 const THEME = [[0, 0, 62, 3], [0, 3, 65, 1.5], [0, 5, 69, 2.5], [1, 0, 67, 3], [1, 4, 65, 2], [2, 0, 62, 2], [2, 2, 64, 1], [2, 3, 65, 2], [2, 6, 69, 1.5], [3, 0, 72, 4],
   [4, 0, 70, 3], [4, 3, 69, 1.5], [4, 5, 67, 2.5], [5, 0, 65, 3], [5, 4, 64, 2], [6, 0, 62, 2], [6, 2, 64, 1.5], [6, 4, 65, 3], [7, 0, 64, 6]];
 function scheduleStep(s, t) {
-  const m = AU.mus, I = m.int, bar = Math.floor(s / 8), st = s % 8, ch = CHORDS[bar % 4], mode = m.mode;
+  const m = AU.mus, I = m.int, bar = Math.floor(s / 8), st = s % 8, P = m.P || PLACES.ship, ch = (mode => mode === 'theme' ? CHORDS : P.chords)(m.mode)[bar % 4], mode = m.mode, B = P.beat;
   if (mode === 'silent') return;
+  if (mode !== 'theme' && mode !== 'fight') {
+    if (P.drone && st === 0 && bar % 2 === 0) { mNote(t, mtof(38 - 12), B * 16, 'sine', .07, AU.musLP, 2.5); mNote(t, mtof(45 - 12), B * 16, 'sine', .035, AU.musLP, 3); } // Harbor: the ground under everything
+    if (P.drone && Math.random() < .015) { const f = mtof(86 + ((Math.random() * 2) | 0)); mNote(t, f, 3, 'sine', .01, AU.delay, 1.2); mNote(t, f * 1.06, 3, 'sine', .006, AU.delay, 1.4); } // a whistle in the wind
+    if (P.tune && mode === 'explore') for (const [b, sp, n, len] of P.tune) if (b === bar % 4 && sp === st) { mNote(t, mtof(n), B * len * .5 + .25, 'triangle', .045, AU.musLP, .005); mNote(t, mtof(n) * 2, .18, 'sine', .01, AU.delay, .005); }
+  }
+  // a fight that goes on builds: an ostinato comes in under it, then an octave over it
+  if (mode === 'fight' && m.fightT > 12) { const arp = [0, 7, 12, 7], k = Math.min(1, (m.fightT - 12) / 18);
+    mNote(t, mtof(ch[0] - 12 + arp[st % 4]), .14, 'sawtooth', .035 * k, AU.musLP, .004);
+    if (m.fightT > 30 && st % 2 === 0) mNote(t, mtof(ch[0] + 12 + arp[(st >> 1) % 4]), .12, 'square', .012, AU.delay, .004); }
   if (mode === 'theme') { for (const [b, sp, n, len] of THEME) if (b === bar % 8 && sp === st) { const f = mtof(n), d = BEAT * len * .5 + .6;
       mNote(t, f, d, 'triangle', .07, AU.musLP, .05); mNote(t, f * 2, d * .7, 'sine', .012, AU.delay, .05); mNote(t, f / 2, d, 'sine', .03, AU.musLP, .2); } }
   const padV = mode === 'fight' ? .03 : .036;
-  if (st === 0) for (const n of ch) for (const det of [-6, 6]) { const o = mNote(t, mtof(n), BEAT * 4.4, 'sawtooth', padV * .5, AU.musLP, 1.1); o.detune.value = det; }
-  if (st === 0) mNote(t, mtof(ch[0] - 12), BEAT * 4.2, 'sine', .09, AU.musLP, .6);
+  if (st === 0) for (const n of ch) for (const det of [-6, 6]) { const o = mNote(t, mtof(n), B * 4.4, 'sawtooth', padV * .5, AU.musLP, 1.1); o.detune.value = det; }
+  if (st === 0) mNote(t, mtof(ch[0] - 12), B * 4.2, 'sine', .09, AU.musLP, .6);
   if (I > .2) { // the pulse: low eighths, accents on the bar
     const acc = st === 0 || st === 3 || st === 6 ? 1 : .55;
     mNote(t, mtof(ch[0] - 24), .2, 'sawtooth', .11 * I * acc, AU.musLP); mNote(t, mtof(ch[0] - 12), .16, 'sine', .14 * I * acc, AU.musLP);
@@ -120,7 +139,7 @@ function scheduleStep(s, t) {
     const s2 = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s2.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3;
     g.gain.setValueAtTime(.09 * I, t); g.gain.exponentialRampToValueAtTime(.0001, t + .14); s2.connect(f).connect(g).connect(AU.music); s2.start(t, Math.random()); s2.stop(t + .16);
   }
-  const bellP = mode === 'bridge' ? .5 : mode === 'theme' ? .3 : mode === 'explore' ? .22 : 0; // bells: the Listening, still listening
+  const bellP = mode === 'bridge' ? (P.drone ? .15 : .5) : mode === 'theme' ? .3 : mode === 'explore' ? P.bells : 0; // bells: the Listening, still listening
   if (bellP && (st === 0 || st === 3 || st === 5) && Math.random() < bellP) {
     const n = ch[(Math.random() * ch.length) | 0] + (Math.random() < .5 ? 12 : 24), f = mtof(n);
     mNote(t, f, 2.6, 'sine', .035, AU.delay); mNote(t, f * 2.76, 1.2, 'sine', .008, AU.delay); mNote(t, f, 2.6, 'sine', .03, AU.musLP);
@@ -154,10 +173,10 @@ function updateAudio(dt) {
   if ((G.phase === 'play' || G.phase === 'title') && AU.music.gain.value < .5 && !m.on) { m.on = true; AU.music.gain.setTargetAtTime(1, t, 2); }
   const fight = enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 14);
   m.mode = G.musicSilentUntil > G.t ? 'silent' : G.phase === 'title' ? 'theme' : G.musicForce ? G.musicForce : G.cut || G.phase === 'end' ? 'bridge' : fight ? 'fight' : 'explore';
-  const target = m.mode === 'fight' ? 1 : 0;
+  const target = m.mode === 'fight' ? 1 : 0; m.fightT = m.mode === 'fight' ? m.fightT + dt : Math.max(0, m.fightT - dt * 3);
   m.int = damp(m.int, target, m.mode === 'fight' ? 1.2 : .5, dt);
   AU.musLP.frequency.setTargetAtTime(G.zeroG ? 320 : m.mode === 'silent' ? 200 : 1400 + m.int * 1800, t, .25);
   AU.music.gain.setTargetAtTime(m.mode === 'silent' ? 0 : m.on ? SET.music : 0, t, m.mode === 'silent' ? .15 : 1.5);
-  while (m.next < t + .3) { scheduleStep(m.step, m.next); m.next += BEAT / 2; m.step++; }
+  while (m.next < t + .3) { scheduleStep(m.step, m.next); m.next += (m.mode === 'theme' ? BEAT : (m.P || PLACES.ship).beat) / 2; m.step++; }
 }
 
