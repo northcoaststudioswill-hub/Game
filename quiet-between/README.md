@@ -46,8 +46,8 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - Harbor at 1.1 g (slower, heavier), yellow-grey sky, a storm wall on the sea, acid rain, lightning, Meridian a moving point of light.
 - Convict suit (rank stripped). Crew on the radio: Sealer, Noor, Miriam.
 - Salvage worth hours (alloy plates, cable, an empty preservation chamber, the lander's data core). SUIT FILTER drains; yellow canisters refill it; the lander's inside is sheltered.
-- Taking the core brings the Gannet's lander down: a rival convict crew and their boss, Hollin (placeholder name). Derya Karaca is their pilot.
-- Hollin charges down a lane that lights up red first (dodge out of it; if he misses he hits the wreck and staggers). At half health he calls two more crew off the lander and speeds up.
+- Taking the core brings the Gannet's lander down: a rival convict crew and their boss, Fletcher (placeholder name). Derya Karaca is their pilot.
+- Fletcher charges down a lane that lights up red first (dodge out of it; if he misses he hits the wreck and staggers). At half health he calls two more crew off the lander and speeds up.
 - Back to the pad to lift: the payout splits the hours between the tug, the Lindqvist concession and Tender.
 
 ### The Second Opinion (`#tug`), the hub
@@ -163,7 +163,7 @@ A walkable prototype of the drum, built to the bible: 20 km long and 6 km across
 ### The drop loop: skiff, gear, daily contract
 - Every Harbor drop opens with the skiff coming down out of the cloud with Tender aboard; she steps off when it lands. Extraction: she boards and it lifts.
 - Second gear bench on the tug (right side of the mess): plasma cutter (opens sealed voyage lockers on contract sites), grapple line (SHOVE at an enemy 2-7 m away pulls them to you, through acid if you aim it), site scanner (light beams over salvage and lockers, longer warning before charges), mag-grip boots (longer dodge on Harbor, charges can't knock you down).
-- Daily contract (`#daily`, and a terminal in the bay): one fixed tier-3 contract per calendar day. Best time and best haul for the day are saved on the device. A board in the bay lists the last eight contracts closed.
+- Daily contract (`#daily`, and a terminal in the bay): one fixed grade-3 contract per calendar day. Best time and best haul for the day are saved on the device. A board in the bay lists the last eight contracts closed.
 
 ### Events, crew and tug refits
 - Every contract rolls one event that fires partway through: a storm wall (40 s of blackout and fast filter burn unless you shelter in the bunker), a rival skiff landing its crew, a Lindqvist warden patrol, or a buried colony machine climbing out of the ground.
@@ -188,7 +188,7 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 ### UI and UX
 - Pause: Esc, P, or the II button (also pauses when the tab is hidden). Resume, restart from checkpoint, chapter list, a move list, and settings saved on the device: volume, music, camera speed, caption size, left-handed controls, vibrate on hits. Reset saved progress asks twice.
 - Phones: the stick appears wherever the left thumb lands; icon buttons; STRIKE fills a ring while charging a heavy blow; USE names what it will do (TALK, TAKE, OPEN, CUT, BUY, DROP, READ...); vibration on hits where the phone allows it (not iPhone); left-handed layout mirrors stick and buttons.
-- Tug panels: the gear bench, Sealer's ledger and the contract terminals open card panels with costs, what's fitted, a contract preview (site, opposition, weather, tier, pay, today's best) and the crew pick with trust dots.
+- Tug panels: the gear bench, Sealer's ledger and the contract terminals open card panels with costs, what's fitted, a contract preview (site, opposition, weather, grade, pay, today's best) and the crew pick with trust dots.
 - First time on the tug: a checklist (move, sprint, strike, shove, dodge, use).
 - Readability: a bobbing marker over the next goal with an arrow at the screen edge when it's off-screen, a red bloom on the side a hit came from, a pulsing vignette at low health, and the filter bar blinks and beeps when it's low.
 
@@ -224,7 +224,7 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - **Impacts:**
   - Streak sparks, and a flash on whoever takes the hit.
   - Dust when bodies, crates and Tender hit the ground.
-  - Debris that bounces when someone is slammed into a wall or Hollin's charge hits one.
+  - Debris that bounces when someone is slammed into a wall or Fletcher's charge hits one.
   - Muzzle flashes, and bolts that spark where they land.
   - Acid splashes, a dust trail on skids, and footprints in Harbor's grit that the rain fills in.
 
@@ -282,7 +282,7 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
   - Harbor's wreckage still burns in places, with smoke drifting downwind.
   - The Ox's engine hall and Station Six's processor hall breathe smoke.
   - Sparks leave an afterglow and cool as they fall.
-  - Smoke lingers after wall slams, Hollin's charge and gunfire.
+  - Smoke lingers after wall slams, Fletcher's charge and gunfire.
 - **HUD and menus:**
   - Worn-instrument panels with a lit top edge and amber corner brackets.
   - Ticked gauges with icons for health, the suit filter and haul, and monospaced readouts.
@@ -333,4 +333,4 @@ Sound and music are synthesized in the browser (no audio files). SOUND button or
 
 `play-single-file.html` is the same game in one file that opens without a server.
 
-Draft dialogue is in `game.js` (search `say(`); every line is a placeholder for Will to rewrite. Invented names to check: Hollin and the tug Gannet (checked against the Sootborn branch: no clash).
+Draft dialogue is in `game.js` (search `say(`); every line is a placeholder for Will to rewrite. Invented names to check: Fletcher and the tug Gannet (checked against the Sootborn branch: no clash).
