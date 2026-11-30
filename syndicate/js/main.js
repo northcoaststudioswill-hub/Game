@@ -127,11 +127,11 @@
   }
   const sigOf = el => !el ? '' : el.id ? '#' + el.id : [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value).join('&') || 't:' + (el.textContent || '').trim().slice(0, 40);
   const cardOf = () => { const h = document.querySelector('#panel h2'), st = document.querySelector('#panel .bsteps .sel'); return (h ? (h.firstChild && h.firstChild.textContent || h.textContent).trim() : '') + (st ? '|' + st.textContent : ''); };
-  let lastSig = '', lastCard = '', openCard = '', openAt = 0; document.addEventListener('focusin', e => { if (e.target && e.target.tagName === 'BUTTON') { lastSig = sigOf(e.target); lastCard = cardOf(); } });
+  let lastSig = '', lastCard = '', openCard = '', openAt = 0; let titleSig = ''; document.addEventListener('focusin', e => { if (e.target && e.target.tagName === 'BUTTON') { lastSig = sigOf(e.target); lastCard = cardOf(); if (G.scene === 'title' && !lastCard) titleSig = lastSig; } });
   // after a card redraws itself (picking a class, a weapon, an art), focus goes back to the same choice instead of jumping to the big button.
   // A different card starts on its big button: never on a close button left over from the last menu
   const isClose = b => b.id === 'x' || b.classList.contains('card-x');
-  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list[0];
+  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list[0];
   function navigate(dx, dy) {
     const list = menuButtons(); if (!list.length) return;
     const cur = list.includes(document.activeElement) ? document.activeElement : null;
@@ -170,7 +170,7 @@
     let nx = (hit(15) ? 1 : 0) - (hit(14) ? 1 : 0), ny = (hit(13) ? 1 : 0) - (hit(12) ? 1 : 0);
     navT -= dt;
     if (!nx && !ny && (Math.abs(lx) > 0.6 || Math.abs(ly) > 0.6)) { if (navT <= 0) { if (Math.abs(lx) > Math.abs(ly)) nx = Math.sign(lx); else ny = Math.sign(ly); navT = 0.22; } } else if (!lx && !ly) navT = 0;
-    if (sc === 'cine') { /* hold (A) to skip: handled in cine.js */ }
+    if (sc === 'cine') { if (hit(1) && G.cine.back) G.cine.back(); /* hold (A) to skip: handled in cine.js */ }
     else if (sc === 'fight' && !open && !paused) {
       if (hit(0)) In.pressed.push('dodge'); if (hit(6)) In.pressed.push('parry'); if (hit(14)) In.pressed.push('assist'); if (hit(13)) In.pressed.push('taunt');
       if (hit(4)) In.pressed.push('a0'); if (hit(5)) In.pressed.push('a1'); if (hit(3)) In.pressed.push('a2');
@@ -185,8 +185,8 @@
       if (nx || ny) navigate(nx, ny);
       const list = menuButtons(); if (list.length && !list.includes(document.activeElement)) refocus(list).focus({ preventScroll: true });
       { const ck = cardOf() + '#' + list.length; if (ck !== openCard) { if (cardOf() !== openCard.split('#')[0]) openAt = performance.now(); openCard = ck; } }
-      if (hit(0) && list.includes(document.activeElement) && performance.now() - openAt > 350) document.activeElement.click();       // an A press carried over from the last screen does not buy, take or leave anything on a card that has just opened
-      if (hit(4) || hit(5)) { const tabs = [...document.querySelectorAll('#panel .bsteps button')]; if (tabs.length) { const i = tabs.findIndex(b => b.classList.contains('sel')), j = Math.max(0, Math.min(tabs.length - 1, i + (hit(5) ? 1 : -1))); if (j !== i) { tabs[j].click(); G.sfx('ui'); } } }       // LB / RB step through the builder's tabs
+      if (hit(0) && list.includes(document.activeElement) && performance.now() - openAt > (list.some(b => b.classList.contains('danger')) ? 1000 : 350)) document.activeElement.click();       // an A press carried over from the last screen does not buy, take or leave anything on a card that has just opened
+      if (hit(4) || hit(5)) { const tabs = [...document.querySelectorAll('#panel .bsteps button')]; if (tabs.length) { const i = tabs.findIndex(b => b.classList.contains('sel')), j = Math.max(0, Math.min(tabs.length - 1, i + (hit(5) ? 1 : -1))); if (j !== i) { tabs[j].click(); G.sfx('ui'); const l2 = menuButtons(), f = l2.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || l2.find(b => !b.closest('.bsteps') && !isClose(b)); if (f) f.focus({ preventScroll: true }); } } }       // LB / RB step through the builder's tabs
       if (hit(1) || (paused && hit(9))) padBack();
     } else if (sc === 'hub' || sc === 'hideout') {
       if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else G.reachNear(); }

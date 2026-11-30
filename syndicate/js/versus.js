@@ -17,6 +17,7 @@
   // ------------------------------------------------------------ picking: player one, then player two
   function pick(n, p1) {
     const list = roster(), np = pads().length;
+    { const ps = pads(); G.padReserved = n === 2 && ps.length >= 2 ? ps[0].index : null; }       // with two pads, player two picks on their own: player one's pad sits this screen out
     let h = '<div class="card versus"><small class="over">Couch versus · two players, one screen</small><h2>Player ' + n + ', pick your fighter</h2>';
     if (n === 1) h += '<p class="dim">' + (np >= 2 ? 'Two controllers found: one each.' : np === 1 ? 'One controller found: player two takes it, player one uses the keyboard and mouse.' : 'Plug in a controller for player two (or two, one each). Player one can use the keyboard and mouse.') + ' To the yield: nobody dies, nothing is saved.</p>';
     else h += '<p class="dim">Against <b>' + esc(p1.name) + '</b>. Player two plays on ' + (np >= 2 ? 'the second controller' : 'the controller') + ': stick to move, X strike (hold for heavy), A dodge, LT block, LB / RB / Y techniques, B taunt.</p>';
@@ -24,7 +25,7 @@
     h += '<div class="row end"><button id="x">' + (n === 1 ? 'Back' : 'Back to player one') + '</button></div></div>';
     show(h);
     on('[data-vi]', el => { const o = list[+el.dataset.vi]; G.sfx('ui'); if (n === 1) pick(2, o); else start(p1, o); });
-    on('#x', () => n === 1 ? ui.title() : pick(1, null));
+    on('#x', () => { if (n === 1) { G.padReserved = null; ui.title(); } else pick(1, null); });
   }
 
   // ------------------------------------------------------------ the bout

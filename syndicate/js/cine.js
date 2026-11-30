@@ -246,7 +246,7 @@
 
   C.play = function (done) {
     G.ui.close(); onDone = done; idx = -1; t = 0; now = 0; lastLine = null; ex = null;
-    G.scene = 'cine'; G.ui.topbar(); C.active = true;
+    G.scene = 'cine'; G.ui.topbar(); C.active = true; C.backTo = () => G.ui.title();       // B on a pad leaves the film for the title
     el = document.createElement('div'); el.id = 'cine';
     el.innerHTML = '<div class="c-fade"></div><div class="c-flash"></div><div class="c-bar top"></div><div class="c-card"></div><div class="c-bar bot"><p class="c-sub"></p></div>' +
       '<div class="c-logo"><h1>Gutter<span>crown</span></h1><small>Pit-fighters of the Undercity</small></div><button class="c-skip mini">Skip intro</button>';
@@ -267,10 +267,11 @@
   }
   function finish() {
     if (!C.active) return;
-    C.active = false; F.exStop(); restoreItems(); gfx.cine = null; try { localStorage.setItem('guttercrown_intro_seen', '1'); } catch (er) { }
+    C.active = false; C.backTo = null; F.exStop(); restoreItems(); gfx.cine = null; try { localStorage.setItem('guttercrown_intro_seen', '1'); } catch (er) { }
     const a = W.cache.arena; if (a) { a.flash.intensity = 0; a.setHype(0); if (a.cineWall) a.cineWall(false); if (a.garden && a.inGarden && a.inGarden()) a.garden(false); } if (royal) royal.cineWall(false);
     gfx.cam.shake = 0; el.remove(); const d = onDone; onDone = null; if (d) d();
   }
+  C.back = () => { if (!C.active || !C.backTo) return false; const b = C.backTo; C.backTo = null; onDone = b; G.sfx('ui'); finish(); return true; };
   C.skip = finish; C.where = () => ({ idx, t, n: shots ? shots.length : 0, dur: shots && shots[idx] ? shots[idx].dur : 0 });
   // ------------------------------------------------------------ tap for the next scene, hold to skip the whole film
   C.holdSkip = true; C.nextShot = () => { if (C.active) { G.sfx('page'); next(); } };

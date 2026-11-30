@@ -241,7 +241,7 @@
   function addHype(v) { const h0 = hype; hype = clamp(hype + v, 0, 100); if (h0 < 80 && hype >= 80) G.sfx('cheer'); if (h0 < 100 && hype >= 100 && phase === 'fight' && P && !P.buffs.frenzy && !F.ex) frenzy(); }
   // the whole pit on its feet: for a few seconds everything you do is bigger
   function frenzy() {
-    setBuff(P, 'frenzy', 6, 0); F.frenzies = (F.frenzies || 0) + 1; text(P, 'THE PIT ERUPTS', '#ffd36b', true); G.sfx('cheer'); G.sfx('crowd'); G.sfx('level'); shake = Math.max(shake, 8); hitstop = Math.max(hitstop, 0.08);
+    setBuff(P, 'frenzy', 6, 0); F.frenzies = (F.frenzies || 0) + 1; text(P, G.garden && G.garden.run ? 'FRENZY' : 'THE PIT ERUPTS', '#ffd36b', true); G.sfx('cheer'); G.sfx('crowd'); G.sfx('level'); shake = Math.max(shake, 8); hitstop = Math.max(hitstop, 0.08);
     fx.push({ k: 'ring', x: P.x, y: P.y, r: 260, col: '#ffd36b', t: 0, life: 0.6 }); arena.setHype(1); if (G.rumble) G.rumble(260, 0.8);
     if (counted() && G.deeds) G.deeds.bump('frenzy');
   }
@@ -875,7 +875,7 @@
       else once('topple', IMP + 0.6, () => { e.st = {}; e.state = 'ko'; e.koT = 0; G.sfx('wall'); fx.push({ k: 'dust', x: e.x, y: e.y, r: 70, t: 0, life: 0.5 }); }); }
     if (def.toss) { once('toss', IMP, () => { m.f.toss = 1; G.sfx('swing'); }); if (m.f.toss && m.t < IMP + 0.5) { const nx = e.x + Math.cos(m.a) * 620 * dt, ny = e.y + Math.sin(m.a) * 620 * dt; if (inArena(nx, ny, -30)) { e.x = nx; e.y = ny; if (Math.random() < 0.6) blood(e.x, e.y, 3, m.a); } else if (!m.f.tw) { m.f.tw = 1; G.sfx('wall'); shake = 14; mark(e.x, e.y, 1.8, 'crack'); blood(e.x, e.y, 30); } } }
     if (m.t > IMP + 2.2) P.poseOv = null;
-    once('roar', IMP + 0.55, () => { G.sfx('cheer'); G.sfx('win'); G.ui.banner('Victory', 'The pit erupts', 'win mortal'); });
+    once('roar', IMP + 0.55, () => { G.sfx('cheer'); G.sfx('win'); G.ui.banner('Victory', G.garden && G.garden.run ? 'The blossom keeps falling' : 'The pit erupts', 'win mortal'); });
     once('roar2', IMP + 1.3, () => G.sfx('cheer'));
     // the victory flourish: once the kill is done and the lead has let go, the winner shows off, the way their trade does
     { const end = IMP + (m.f.parade ? Math.max(def.tail || 2.3, 3.1) : (def.tail || 2.3)), c0 = Math.max(IMP + 0.9, end - 1.25);
