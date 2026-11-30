@@ -101,6 +101,10 @@
     const live = new Set(); fig.sims.forEach(q => { const g = q.geo || (q.lock && q.lock.geo); if (g) live.add(g); });
     const g = new THREE.Group(), own = [], mat = ghostMat.clone();
     fig.group.traverse(o => { if (!o.isMesh || o.userData.isInk || !o.visible) return; let geo = o.geometry; if (live.has(geo)) { geo = geo.clone(); own.push(geo); }
+      if (o.isSkinnedMesh) {   // a skinned body: bake where every point is right now
+        const src = o.geometry.attributes.position, out = new Float32Array(src.count * 3), v = new THREE.Vector3(); o.skeleton.update();
+        for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i); o.applyBoneTransform(i, v); out.set([v.x, v.y, v.z], i * 3); }
+        geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(out, 3)); geo.setIndex(o.geometry.index); geo.computeVertexNormals(); own.push(geo); }
       const m = new THREE.Mesh(geo, mat); o.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.raycast = () => {}; g.add(m); });
     S.gfx.scene.add(g); ghosts.push({ g, mat, own, t: 0 });
   };

@@ -19,7 +19,7 @@
   // ---- who looks like what
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
-              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, earring: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -111,7 +111,8 @@
     const headR = H * (young ? 0.098 : style === 'heroine' ? 0.077 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.45 : fem ? 0.505 : 0.495), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;
     const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? (L.sculpt ? 0.043 : 0.048) : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
     const legR = H * (0.03 + B * 0.01), armR = H * (fem ? 0.0205 : 0.025 + B * 0.008);
-    const joint = (parent, x, y, z, name) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); if (name) J[name] = j; return j; };
+    const SK = !!L.skinned, Grp = () => SK ? new THREE.Bone() : new THREE.Group();   // a skinned figure's joints are bones
+    const joint = (parent, x, y, z, name) => { const j = Grp(); j.position.set(x, y, z); parent.add(j); if (name) J[name] = j; return j; };
     joint(root, 0, 0, 0, 'body');
     joint(J.body, 0, legLen, 0, 'hips');
     joint(J.hips, 0, 0, 0, 'spine');
@@ -122,8 +123,8 @@
 
     // ---- the torso: hips, a waist, the ribcage, rounded shoulders; flattened front to back
     const tor = loft([[0, -0.03], [hipW * 0.9, -0.015], [hipW * 1.06, torsoLen * 0.08], [waist, torsoLen * 0.42], [shW * (fem ? 0.74 : 0.82), torsoLen * 0.74], [shW * 0.9, torsoLen * 0.9], [shW * 0.55, torsoLen * 1.0], [H * 0.03, torsoLen * 1.04]], L.top, { radial: 20 });
-    tor.scale.z = 0.7; J.spine.add(tor);
-    if (L.sculpt && fem) { const pel = M(new THREE.SphereGeometry(hipW * 1.22, 16, 10), L.legs, { inkW: 0.6 }); pel.scale.set(1.08, 0.62, 0.78); pel.position.y = -H * 0.018; J.hips.add(pel); }   // the pelvis: her hips, below the tunic
+    tor.scale.z = 0.7; if (!SK) J.spine.add(tor);
+    if (L.sculpt && fem && !SK) { const pel = M(new THREE.SphereGeometry(hipW * 1.22, 16, 10), L.legs, { inkW: 0.6 }); pel.scale.set(1.08, 0.62, 0.78); pel.position.y = -H * 0.018; J.hips.add(pel); }   // the pelvis: her hips, below the tunic
     if (L.scarf) {   // a red scarf round her neck, knotted at the back; its tails fly out behind her (simulated, like her hair)
       const sc = M(new THREE.TorusGeometry(H * 0.036, H * 0.015, 8, 18), L.scarf, { inkW: 0.7 }); sc.rotation.x = Math.PI / 2 + 0.15; sc.scale.set(1, 0.8, 1); sc.position.y = torsoLen * 1.02; J.spine.add(sc);
       const kn = new THREE.Group(); kn.position.set(-shW * 0.3, torsoLen * 0.97, H * 0.032); J.spine.add(kn);   // knotted at the side of her throat, two short tails
@@ -151,13 +152,13 @@
     // ---- legs: hip > knee > ankle, a boot and a foot
     for (const sd of [-1, 1]) {
       const n = sd < 0 ? 'R' : 'L';
-      const hip = joint(J.hips, sd * hipW * 0.55, 0, 0, 'hip' + n); limb(hip, thigh, legR * 1.2, legR * 1.15, legR * 0.82, L.legs);
-      const knee = joint(hip, 0, -thigh, 0, 'knee' + n); limb(knee, shin, legR * 0.84, legR * 0.92, legR * 0.62, L.legs);
+      const hip = joint(J.hips, sd * hipW * 0.55, 0, 0, 'hip' + n); if (!SK) limb(hip, thigh, legR * 1.2, legR * 1.15, legR * 0.82, L.legs);
+      const knee = joint(hip, 0, -thigh, 0, 'knee' + n); if (!SK) limb(knee, shin, legR * 0.84, legR * 0.92, legR * 0.62, L.legs);
       const ank = joint(knee, 0, -shin, 0, 'ank' + n);
-      const boot = loft([[legR * 0.95, shin * 0.42], [legR * 1.02, shin * 0.2], [legR * 0.86, 0.01], [0, 0]], L.boots); ank.add(boot);
-      const heel = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); heel.scale.set(1.0, 0.62, 1.25); heel.position.set(0, -legR * 0.2, legR * 0.35); ank.add(heel);
+      if (!SK) { const boot = loft([[legR * 0.95, shin * 0.42], [legR * 1.02, shin * 0.2], [legR * 0.86, 0.01], [0, 0]], L.boots); ank.add(boot); }
+      if (!SK) { const heel = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); heel.scale.set(1.0, 0.62, 1.25); heel.position.set(0, -legR * 0.2, legR * 0.35); ank.add(heel); }
       const toe = joint(ank, 0, -legR * 0.25, legR * 0.95, 'toe' + n);   // the ball of the foot: it bends as she pushes off
-      const tm = M(new THREE.SphereGeometry(legR * 0.92, 14, 10), L.boots); tm.scale.set(1.0, 0.6, 1.35); tm.position.set(0, 0.0, legR * 0.45); toe.add(tm);
+      if (!SK) { const tm = M(new THREE.SphereGeometry(legR * 0.92, 14, 10), L.boots); tm.scale.set(1.0, 0.6, 1.35); tm.position.set(0, 0.0, legR * 0.45); toe.add(tm); }
       { const t = M(new THREE.TorusGeometry(legR * 1.03, legR * 0.12, 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = shin * 0.42; ank.add(t); }
     }
     // ---- arms: shoulder > elbow > wrist, a hand with a thumb
@@ -165,27 +166,27 @@
     for (const sd of [-1, 1]) {
       const n = sd < 0 ? 'R' : 'L';
       const clav = joint(J.chest, sd * shW * 0.22, torsoLen * 0.4, 0, 'clav' + n);   // the collarbone: lets a shoulder lift and roll
-      const sh = joint(clav, sd * shW * 0.64, -torsoLen * 0.02, 0, 'sh' + n); limb(sh, upper, armR * (fem ? 1.45 : 1.2), armR * 1.12, armR * 0.9, L.top);
+      const sh = joint(clav, sd * shW * 0.64, -torsoLen * 0.02, 0, 'sh' + n); if (!SK) limb(sh, upper, armR * (fem ? 1.45 : 1.2), armR * 1.12, armR * 0.9, L.top);
       if (L.pauldron) { const pd = M(new THREE.SphereGeometry(armR * 1.65, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), L.pauldron, { emissive: '#6a4a10', ei: 0.25, inkW: 0.8 }); pd.position.y = armR * 0.4; pd.rotation.z = sd * -0.35; sh.add(pd);
         const rim = M(new THREE.TorusGeometry(armR * 1.34, armR * 0.16, 5, 16), '#fff0c0', { ink: false }); rim.rotation.x = Math.PI / 2; rim.position.y = armR * 0.42; rim.rotation.y = sd * -0.35; sh.add(rim); }
-      const el = joint(sh, 0, -upper, 0, 'el' + n); limb(el, fore, armR * 0.95, armR * 1.0, armR * 0.72, L.bracer || L.top);
+      const el = joint(sh, 0, -upper, 0, 'el' + n); if (!SK) limb(el, fore, armR * 0.95, armR * 1.0, armR * 0.72, L.bracer || L.top);
       if (L.sleeve === 'bell') {   // a wide sleeve, flaring from the elbow, edged in the trim
         const bs = M(new THREE.CylinderGeometry(armR * 1.15, armR * 2.3, fore * 0.62, 12, 1, true), L.top, { side: THREE.DoubleSide, inkW: 0.7 }); bs.position.y = -fore * 0.52; el.add(bs);
         const bt = M(new THREE.TorusGeometry(armR * 2.25, armR * 0.18, 5, 14), L.trim, { ink: false }); bt.rotation.x = Math.PI / 2; bt.position.y = -fore * 0.83; el.add(bt); }
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
       if (L.sculpt) {   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
-        const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -armR * 0.9; wr.add(palm); S.gfx.ink(palm, 0.5);
-        const wb = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.22, 8, 6), hm); wb.position.set(-sd * armR * 0.18, armR * 0.1, -armR * 0.52); wr.add(wb);   // the knob of the wrist
+        const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -armR * 0.9; if (!SK) { wr.add(palm); S.gfx.ink(palm, 0.5); }
+        const wb = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.22, 8, 6), hm); wb.position.set(-sd * armR * 0.18, armR * 0.1, -armR * 0.52); if (!SK) wr.add(wb);   // the knob of the wrist
         J['fingers' + n] = [];
         for (let f = 0; f < 4; f++) { const fz = armR * (0.52 - f * 0.345), fl = armR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = armR * (0.135 - f * 0.01);   /* slimmer, with a little air between them */
-          const base = new THREE.Group(); base.position.set(0, -armR * 1.72, fz); base.rotation.set((1.5 - f) * 0.07, 0, sd * 0.06); wr.add(base);   /* fanned a touch */
-          const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 3, 6), hm); s1.position.y = -fl * 0.55; base.add(s1);
-          const mid = new THREE.Group(); mid.position.y = -fl * 1.08; base.add(mid); const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 0.9, fl * 0.8, 3, 6), hm); s2.position.y = -fl * 0.45; mid.add(s2);
+          const base = Grp(); base.position.set(0, -armR * 1.72, fz); base.rotation.set((1.5 - f) * 0.07, 0, sd * 0.06); wr.add(base);   /* fanned a touch */
+          const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 3, 6), hm); s1.position.y = -fl * 0.55; if (!SK) base.add(s1);
+          const mid = Grp(); mid.position.y = -fl * 1.08; base.add(mid); const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 0.9, fl * 0.8, 3, 6), hm); s2.position.y = -fl * 0.45; if (!SK) mid.add(s2);
           J['fingers' + n].push({ base, mid }); }
-        const tb = new THREE.Group(); tb.position.set(sd * armR * 0.12, -armR * 0.75, armR * 0.62); tb.rotation.set(0.7, 0, sd * 0.35); wr.add(tb);
-        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.2, armR * 0.45, 3, 6), hm); t1.position.y = -armR * 0.3; tb.add(t1);
-        const tm = new THREE.Group(); tm.position.y = -armR * 0.62; tb.add(tm); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.18, armR * 0.38, 3, 6), hm); t2.position.y = -armR * 0.25; tm.add(t2);
+        const tb = Grp(); tb.position.set(sd * armR * 0.12, -armR * 0.75, armR * 0.62); tb.rotation.set(0.7, 0, sd * 0.35); wr.add(tb);
+        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.2, armR * 0.45, 3, 6), hm); t1.position.y = -armR * 0.3; if (!SK) tb.add(t1);
+        const tm = Grp(); tm.position.y = -armR * 0.62; tb.add(tm); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.18, armR * 0.38, 3, 6), hm); t2.position.y = -armR * 0.25; if (!SK) tm.add(t2);
         J['thumb' + n] = { base: tb, mid: tm };
       } else {
       const hand = M(new THREE.SphereGeometry(armR * 0.98, 12, 10), L.skin, { skin: true }); hand.scale.set(0.72, 1.0, 1.08); hand.position.y = -armR * 0.95; wr.add(hand);   // the palm, then four fingers, gently curled
@@ -197,7 +198,7 @@
     }
 
     // ---- the head and face
-    if (L.sculpt) { S.head.neck(J, L, H, H * 0.08); S.head.shoulders(J, L, H, shW, torsoLen); }   // a real neck, the slope of the shoulders, collarbones where the neckline is open
+    if (L.sculpt && !SK) { S.head.neck(J, L, H, H * 0.08); S.head.shoulders(J, L, H, shW, torsoLen); }   // a real neck, the slope of the shoulders, collarbones where the neckline is open
     else { const neckM = loft([[H * 0.024 * (1 + B * 0.3), -H * 0.01], [H * 0.021 * (1 + B * 0.3), H * 0.03], [H * 0.02, H * 0.055]], L.skin, { ink: false, skin: true }); J.neck.add(neckM); }
     J.headR = headR;
     if (L.sculpt) { J.headRig = S.head.build(J, L, headR, 'heroine'); J.headM = J.headRig.head; }   // a sculpted head on face bones (src/head.js)
@@ -286,6 +287,7 @@
     const fig = { id, group: root, J, L, H, sims, st: { ph: 0, t: Math.random() * 10, spr: {}, blinkT: 2 + Math.random() * 3, look: [0, 0], lookT: 0, prev: null, vel: V(), yawPrev: null, bank: 0, leanA: 0 }, anim: { speed: 0, mode: 'idle', k: 0 } };
     fig.update = (dt, a) => animate(fig, dt, a || fig.anim);
     paintFace(fig, 0, 0, 0, 0);
+    if (SK) J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem });   // one seamless skin over the bones (src/body.js)
     compact(root);
     return fig;
   };
