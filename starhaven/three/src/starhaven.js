@@ -342,6 +342,8 @@
       else if (d.arch) { for (const sd of [-1, 1]) { const po = M(new THREE.BoxGeometry(0.6, 4.4, 0.6), '#5a5a78', { inkW: 0.8 }); po.position.set(sd * 2.4, 2.2, 0); g.add(po); }
           const top = M(new THREE.BoxGeometry(5.6, 0.7, 0.7), '#5a5a78', { inkW: 0.8 }); top.position.set(0, 4.6, 0); g.add(top);
           const gate = M(new THREE.BoxGeometry(4.2, 3.6, 0.12), wood, { inkW: 0.6 }); gate.position.set(0, 1.8, -0.2); g.add(gate);
+          for (const sd of [-1, 1]) S.world.box(x + Math.cos(d.face) * sd * 2.4, d.z - Math.sin(d.face) * sd * 2.4, 0.35, 0.35, 0, 5.4);   // its posts are solid, to her and to the camera
+          S.world.box(x - Math.sin(d.face) * 0.2, d.z - Math.cos(d.face) * 0.2, 2.9, 0.45, d.face, 5.4);   // and the gate between them
           for (let i = -3; i <= 3; i++) { const bar = M(new THREE.BoxGeometry(0.06, 3.5, 0.06), gold, { ink: false }); bar.position.set(i * 0.55, 1.8, -0.12); g.add(bar); } }
       else { const fr = M(new THREE.BoxGeometry(1.7, 2.8, 0.14), wood, { inkW: 0.6 }); fr.position.set(0, 1.4, 0.02); g.add(fr);
           const dr = M(new THREE.BoxGeometry(1.3, 2.5, 0.1), '#6a3a2a', { inkW: 0.5 }); dr.position.set(0, 1.25, 0.08); g.add(dr);

@@ -6,10 +6,10 @@
   const P = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];   // round the Library's well
   const LIST = [
     // the Training Ring
-    { id: 'ringRack', place: 'ring', ox: () => S.ring.RX, x: -12, z: 4, label: 'LOOK at the practice blades', lines: [
+    { id: 'ringRack', place: 'ring', ox: () => S.ring.RX, x: 12.6, z: -7, label: 'LOOK at the practice blades', lines: [
       ['narr', 'Wooden blades on a rack, every one of them notched along the edge. Dozens of notches. Hundreds.'],
       ['garrick', 'Every notch is somebody who thought they were faster than me. Some of those are Vesper. Most of those are Vesper.', 'smile']] },
-    { id: 'ringBoard', place: 'ring', ox: () => S.ring.RX, x: 12, z: -6, label: 'READ the chalk board', lines: [
+    { id: 'ringBoard', place: 'ring', ox: () => S.ring.RX, x: 12, z: 2, label: 'READ the chalk board', lines: [
       ['narr', 'A slate by the gate, the glass pit\'s times chalked on it. IRIS: four goes. GARRICK: 31.0. VESPER: "doesn\'t count, climbed the wall". THANE: "declined, with dignity".'],
       ['wren', 'Somebody has drawn a very rude picture next to Garrick\'s name.', 'smile']] },
     // the Library, one on each floor

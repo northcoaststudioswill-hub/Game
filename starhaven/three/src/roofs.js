@@ -46,6 +46,26 @@
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = 26 + (i % 4) * 7, h = 6 + (i * 37 % 9), w = 4 + (i % 3) * 2;
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), S.gfx.texMat('#3a3050', 'plaster', 2, 2)); S.gfx.ink(b, 1); put(b, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h / 2 - 4);
       for (let k = 0; k < 2; k++) { const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1), S.gfx.glow('#ffd890')); put(wl, Math.sin(a) * (rr - w / 2 - 0.05), 26 + Math.cos(a) * (rr - w / 2 - 0.05), h - 6 - k * 2.4, a + Math.PI); } }
+    // ---- the roofs lived on: a low lip round each, chimney pots, water barrels in a corner, washing strung over the gaps,
+    // the spymaster's pigeon coop, weathervanes; and the city round them roofed, not boxes
+    Rf.wash = [];
+    Rf.ROOFS.forEach(([x, z, w, d, top], i) => {
+      for (const [lx, lz, sx, sz] of [[0, -d, w * 2 + 0.3, 0.14], [0, d, w * 2 + 0.3, 0.14], [-w, 0, 0.14, d * 2 + 0.3], [w, 0, 0.14, d * 2 + 0.3]]) { const lip = M(new THREE.BoxGeometry(sx, 0.16, sz), '#4a3a62', { inkW: 0.4 }); put(lip, x + lx, z + lz, top + 0.08); }
+      if (i < 6) { const cx = x - w * 0.65, cz = z - d * 0.55; for (let k = 0; k < 2; k++) { const bar = M(new THREE.CylinderGeometry(0.28, 0.3, 0.7, 10), k ? '#6a4a3a' : '#5a3e30', { inkW: 0.5 }); put(bar, cx + k * 0.62, cz, top + 0.35);
+          const hoop = M(new THREE.TorusGeometry(0.29, 0.025, 4, 14), '#2a2030', { ink: false }); hoop.rotation.x = Math.PI / 2; put(hoop, cx + k * 0.62, cz, top + 0.5); } }
+      if (i < 6 && i % 2 === 0) for (let k = 0; k < 2; k++) { const pot = M(new THREE.CylinderGeometry(0.1, 0.13, 0.4, 8), '#8a5a4a', { ink: false }); put(pot, x + w * 0.6 + (k - 0.5) * 0.24, z + d * 0.5, top + 1.6); }
+      if (i < 6) { const n = Rf.ROOFS[i + 1], ax = OX + x + w * 0.7, az = z + d, bx = OX + n[0] + n[2] * 0.7, bz = n[1] - n[3], y0 = top + 2.6, y1 = n[4] + 2.6;   // a washing line over the gap
+        const pts = []; for (let k = 0; k <= 12; k++) { const u = k / 12; pts.push(V(ax + (bx - ax) * u, y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 0.5, az + (bz - az) * u)); }
+        S.gfx.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#c8b8d8' })));
+        for (let k = 0; k < 4; k++) { const u = 0.2 + k * 0.2, p = pts[Math.round(u * 12)], cl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.55), new THREE.MeshToonMaterial({ color: ['#e8dcc8', '#c86a8a', '#8aa8d8', '#f0d890'][(i + k) % 4], side: THREE.DoubleSide, gradientMap: S.gfx.gmap }));
+          cl.position.set(p.x, p.y - 0.3, p.z); cl.rotation.y = Math.atan2(bx - ax, bz - az) + Math.PI / 2; S.gfx.scene.add(cl); Rf.wash.push({ m: cl, ph: i * 3 + k }); } } });
+    { const r = Rf.ROOFS[3], g = new THREE.Group(); put(g, -3.4, 23.2, r[4]);   // Vesper's pigeons, where the curiosity says
+      const coop = M(new THREE.BoxGeometry(1.0, 0.8, 1.2), '#6a4a3a', { inkW: 0.6 }); coop.position.y = 0.4; g.add(coop); const rf = M(new THREE.ConeGeometry(0.95, 0.45, 4), '#3a2c5a', { inkW: 0.5 }); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 1.2); rf.position.y = 1.02; g.add(rf);
+      for (let k = 0; k < 4; k++) { const hole = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), new THREE.MeshBasicMaterial({ color: '#1a1020' })); hole.position.set(0.51, 0.55, -0.35 + (k % 2) * 0.7); hole.rotation.y = Math.PI / 2; if (k < 2) g.add(hole); }
+      for (let k = 0; k < 3; k++) { const b = new THREE.Group(), bd = M(new THREE.SphereGeometry(0.09, 8, 6), '#a8a8b8', { ink: false }); bd.scale.set(1, 0.9, 1.4); b.add(bd); const hd = M(new THREE.SphereGeometry(0.05, 6, 5), '#8a8a9a', { ink: false }); hd.position.set(0, 0.07, 0.1); b.add(hd); b.position.set(0.2 - k * 0.3, 1.18 + (k % 2) * 0.02, 0.2 - k * 0.15); b.rotation.y = k; g.add(b); } }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = 26 + (i % 4) * 7, h = 6 + (i * 37 % 9), w = 4 + (i % 3) * 2;   // the city's roofs: pitched, some with a weathervane
+      const pr = M(new THREE.ConeGeometry(w * 0.74, 2 + (i % 3), 4), ['#3a2c5a', '#2e2a4a', '#4a3060'][i % 3], { inkW: 0.8 }); pr.rotation.y = Math.PI / 4; put(pr, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h - 4 + (2 + (i % 3)) / 2);
+      if (i % 5 === 0) { const vn = M(new THREE.BoxGeometry(0.6, 0.06, 0.06), '#c8a060', { ink: false }); put(vn, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h - 4 + 2 + (i % 3) + 0.6); } }
     // Vesper's ring: a faint violet circle at his feet so she can find him in the dark
     Rf.vring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.85, 32), new THREE.MeshBasicMaterial({ color: '#8a6aff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); Rf.vring.rotation.x = -Math.PI / 2; S.gfx.scene.add(Rf.vring);
   };
@@ -140,5 +160,5 @@
     const b = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 20), new THREE.MeshBasicMaterial({ color: '#0e0818', transparent: true, opacity: 0.85 })); b.rotation.x = Math.PI / 2; b.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); S.gfx.scene.add(b); w.bind = b;
     S.fx.burst(b.position, ['#0e0818', '#4a3a7a'], 14, 2, 0.25, { life: 0.6 }); S.audio.sfx('thud'); S.story.event('vesperBind', w);
   };
-  Rf.tick = function (dt) { for (const w of A().wolves) if (w.bind && !w.dead) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); };
+  Rf.tick = function (dt) { if (Rf.wash) { const t = S.now || 0; for (const w of Rf.wash) w.m.rotation.x = Math.sin(t * 2.3 + w.ph) * 0.28 * (0.6 + S.wind(t)); } for (const w of A().wolves) if (w.bind && !w.dead) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); };
 })(window.SH);

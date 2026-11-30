@@ -76,7 +76,7 @@
     S.input.frame(dt);
     S.fx.tick(dt); let gdt = dt * S.fx.scale; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {
-      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.side.tick(dt); S.house.tick(gdt);
+      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.side.tick(dt); S.air.tick(dt); S.house.tick(gdt);
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
     S.world.tick(dt, t);

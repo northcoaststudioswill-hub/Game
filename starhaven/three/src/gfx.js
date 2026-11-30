@@ -259,6 +259,7 @@
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: auraTex, color, transparent: true, opacity: op == null ? 0.5 : op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     s.scale.set(size, size, 1); return s;
   };
+  G.glowTexture = function () { if (!auraTex) G.auraSprite('#ffffff', 1, 0); return auraTex; };   // a soft round dot, for motes in the air
   G.glowSprite = function (color, size, op) {
     if (!glowTex) {   // a glow in layers: a hot core, a soft falloff, and faint four-point sparkle rays
       const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 1, 64, 64, 64);

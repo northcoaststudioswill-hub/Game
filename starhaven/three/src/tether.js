@@ -23,6 +23,18 @@
     // two chairs, a low table, a bottle of the plum stuff
     for (const sd of [-1, 1]) { const ch = M(new THREE.BoxGeometry(0.8, 0.5, 0.8), '#5a3a2a', { inkW: 0.6 }); ch.position.set(sd * 1.6, T.Y + 0.25, -2.6); g.add(ch); const bk = M(new THREE.BoxGeometry(0.8, 0.8, 0.12), '#5a3a2a', { inkW: 0.6 }); bk.position.set(sd * 1.6, T.Y + 0.8, -3.0); g.add(bk); }
     { const tb = M(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 12), '#4a2a1a', { inkW: 0.6 }); tb.position.set(0, T.Y + 0.25, -2.6); g.add(tb); const bt = M(new THREE.CylinderGeometry(0.07, 0.09, 0.32, 8), '#5a2a5a', { inkW: 0.3 }); bt.position.set(0.1, T.Y + 0.66, -2.6); g.add(bt); }
+    // the terrace lived in: planters of night-blooming flowers along the parapet, a bench with cushions, a rug, a stack of
+    // Thane's books Caelum has not returned, a telescope on its tripod pointed at the stars; and the city below, lit
+    for (const [x, z, r] of [[-3.9, 4.2, 0], [0, 4.2, 0], [3.9, 4.2, 0], [4.2, -1, Math.PI / 2], [-4.2, 1.5, Math.PI / 2]]) { const pl = M(new THREE.BoxGeometry(1.6, 0.5, 0.5), '#5a4a5a', { inkW: 0.5 }); pl.position.set(x, T.Y + 0.25, z); pl.rotation.y = r; g.add(pl);
+      for (let k = 0; k < 5; k++) { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), S.gfx.glow(['#c8a8ff', '#ffb8d8', '#e8e0ff'][k % 3], 0.9)); const u = (k - 2) * 0.3; fl.position.set(x + (r ? 0 : u), T.Y + 0.62 + (k % 2) * 0.08, z + (r ? u : 0)); g.add(fl);
+        const lf = M(new THREE.ConeGeometry(0.12, 0.3, 5), '#3a5a4a', { ink: false }); lf.position.set(x + (r ? 0.08 : u + 0.08), T.Y + 0.6, z + (r ? u + 0.08 : 0.08)); g.add(lf); } }
+    { const rug = new THREE.Mesh(new THREE.CircleGeometry(1.9, 32), S.gfx.texMat('#4a2a5a', 'plaster', 2, 2)); rug.rotation.x = -Math.PI / 2; rug.position.set(0, T.Y + 0.02, -2.2); g.add(rug); }
+    { const bn = M(new THREE.BoxGeometry(2.4, 0.42, 0.7), '#4a3020', { inkW: 0.6 }); bn.position.set(-2.2, T.Y + 0.21, 2.6); g.add(bn);
+      for (let k = 0; k < 2; k++) { const cu = M(new THREE.BoxGeometry(0.7, 0.16, 0.55), ['#8a4a7a', '#4a5a9a'][k], { inkW: 0.4 }); cu.position.set(-2.9 + k * 1.2, T.Y + 0.5, 2.6); cu.rotation.y = k * 0.2; g.add(cu); } }
+    for (let k = 0; k < 4; k++) { const bk = M(new THREE.BoxGeometry(0.36, 0.08, 0.28), ['#2e4a6a', '#6a2a2e', '#5a4a2a', '#3a5a3a'][k], { inkW: 0.3 }); bk.position.set(1.4, T.Y + 0.54 + k * 0.08, -2.6); bk.rotation.y = k * 0.35; g.add(bk); }
+    { const tp = new THREE.Group(); tp.position.set(3.4, T.Y, 2.8); g.add(tp); for (let k = 0; k < 3; k++) { const leg = M(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 5), '#c8a060', { ink: false }); const a = k / 3 * Math.PI * 2; leg.position.set(Math.sin(a) * 0.25, 0.62, Math.cos(a) * 0.25); leg.rotation.set(Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.2); tp.add(leg); }
+      const tube = M(new THREE.CylinderGeometry(0.06, 0.1, 1.0, 10), '#c8a060', { inkW: 0.4 }); tube.position.set(0, 1.35, 0); tube.rotation.set(-0.9, 0.6, 0); tp.add(tube); }
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, rr = 22 + (i % 5) * 6, wl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), S.gfx.glow(i % 4 ? '#ffd27a' : '#ffb860')); wl.position.set(Math.sin(a) * rr, T.Y - 4 - (i % 3) * 2.5, Math.cos(a) * rr); wl.lookAt(0, wl.position.y, 0); g.add(wl); }
     // her shield: a dome of light that flashes up round her
     const sm = new THREE.MeshBasicMaterial({ color: '#c8a8ff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     T.shield = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), sm); S.gfx.scene.add(T.shield);

@@ -1310,6 +1310,8 @@
     const g = garrick(); Object.assign(g, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkGarrick }); g.fig.anim.storyExpr = null;
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: 'cross', walkTo: null, talk: null });
     cl.pos.set(X - 13.2, 1.0, -2); cl.yaw = Math.PI / 2;   // up in the stands, watching
+    for (const [id, look, over, z] of [['ringw1', 'folk2', { top: '#6a5a8a', shawl: '#c8a8e8' }, -6], ['ringw2', 'folk3', { top: '#4a6a5a' }, 3.5]]) {   // and a couple of townsfolk who came to see the painter thrown about
+      let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X - 15.0, z, Math.PI / 2, { over, talk: null }); Object.assign(n, { hidden: false, fixed: true, yFix: 1.5, talk: null, pose: 'cross' }); n.pos.set(X - 15.0, 1.5, z); n.yaw = Math.PI / 2; }
     S.ring.phase = 0; S.ring.parries = 0; S.ring.counters = 0;
     { const cp = cpFor('ring'); if (cp && cp.phase > 1) { await ringResume(cp); return; } }
     await S.ui.page('CHAPTER 2 · THE FIVE', null, 'The morning after the Ash Yard. Caelum\'s sworn circle keeps a house at the top of the city, and behind it a ring of raked sand where the biggest of them waits with two practice blades and a grin.');

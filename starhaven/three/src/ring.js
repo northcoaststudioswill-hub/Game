@@ -72,6 +72,15 @@
       for (const x of [-0.9, 0.9]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), wood); leg.position.set(x, 0.65, 0); rack.add(leg); }
       const bar = new THREE.Mesh(new THREE.BoxGeometry(2, 0.08, 0.1), wood); bar.position.y = 1.2; rack.add(bar);
       for (let i = 0; i < 5; i++) { const bl = M(new THREE.BoxGeometry(0.06, 1.1, 0.03), '#c8a878', { inkW: 0.5 }); bl.position.set(-0.8 + i * 0.4, 0.62, 0.08); bl.rotation.z = 0.08; rack.add(bl); } }
+    // the chalk board of the glass pit's times by the gate; barrels, a water trough, spare shields leaned on a post
+    { const g = new THREE.Group(); put(g, 12.8, 2, -Math.PI / 2); const slate = M(new THREE.BoxGeometry(1.4, 1.0, 0.08), '#2a2a34', { inkW: 0.6 }); slate.position.y = 1.5; g.add(slate);
+      for (const x of [-0.6, 0.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 0.08), wood); leg.position.set(x, 0.6, 0); g.add(leg); }
+      const c = document.createElement('canvas'); c.width = 256; c.height = 180; const cg = c.getContext('2d'); cg.fillStyle = '#2a2a34'; cg.fillRect(0, 0, 256, 180); cg.strokeStyle = '#e8e4f0'; cg.fillStyle = '#e8e4f0'; cg.font = '22px Georgia, serif';
+      ['THE GLASS PIT', 'IRIS ... 4 goes', 'GARRICK ... 31.0', 'VESPER ... climbed', 'THANE ... declined'].forEach((t, i) => cg.fillText(t, 16, 32 + i * 32)); cg.beginPath(); cg.arc(214, 104, 14, 0, Math.PI * 2); cg.stroke();
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const face = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.9), new THREE.MeshBasicMaterial({ map: tx })); face.position.set(0, 1.5, 0.05); g.add(face); }
+    for (const [x, z] of [[-11, -9], [-10.3, -9.4], [11.5, 7]]) { const br = M(new THREE.CylinderGeometry(0.32, 0.36, 0.85, 10), '#6a4a34', { inkW: 0.5 }); put(br, x, z, 0, 0.42); }
+    { const tr = M(new THREE.BoxGeometry(1.8, 0.5, 0.6), '#5a4030', { inkW: 0.6 }); put(tr, 11.2, 4.8, 0.3, 0.25); const wa = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.45), S.gfx.glow('#6a8ac8', 0.7)); wa.rotation.x = -Math.PI / 2; put(wa, 11.2, 4.8, 0.3, 0.48); }
+    for (let k = 0; k < 3; k++) { const sh = M(new THREE.CylinderGeometry(0.4, 0.4, 0.07, 14), ['#7a3a3a', '#3a4a7a', '#6a6a7a'][k], { inkW: 0.5 }); sh.rotation.set(Math.PI / 2 - 0.25, 0, 0.1 * k); put(sh, -10.5 + k * 0.5, 7.4, 0.42); }
     // the Five's house behind, its lit windows, and the city's towers beyond
     { const h = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 6), S.gfx.texMat('#6a5a7a', 'stone', 4, 2)); h.castShadow = true; S.gfx.ink(h, 1.2); put(h, 0, -26, 0, 4);
       const roof = new THREE.Mesh(new THREE.ConeGeometry(11.5, 4, 4), S.gfx.texMat('#3a2c58', 'shingle', 4, 2)); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.4; S.gfx.ink(roof, 1); put(roof, 0, -26, 0, 10);

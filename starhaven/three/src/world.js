@@ -105,6 +105,7 @@
     if (W.inHouse(x)) { const lx = x - S.house.HX; return Math.abs(lx) > 7.6 || Math.abs(z) > 5.6 || y > 4.7; }
     if (W.inLib(x)) { const L = S.lib, lx = x - L.LX, r = Math.hypot(lx, z); if (r > 10.2) return true; const above = L.LVY[L.lvl + 1]; return above != null && r > 7.1 && y > above - 0.35; }
     if (W.inAsh(x) && S.ash.blocked) return y < 5 && S.ash.blocked(x, z);
+    if (W.inStar(x) && x < 700 && S.story.step === 'hub') { const lx = x - S.star.SX; return Math.abs(lx) > 12.6 || z > 51.4 || z < -43.6; }   // the city between parts: the street's own edges
     return false;
   };
   W.ray = function (x, y, z, dx, dy, dz, max) {
@@ -115,7 +116,7 @@
       if (W.camWall(px, py, pz)) return t;
       for (const c of list) {
         if (c.off || c.noCam) continue;
-        if (c.box) { if (py > c.h) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), lx = (px - c.x) * cs - (pz - c.z) * sn, lz = (px - c.x) * sn + (pz - c.z) * cs; if (Math.abs(lx) < c.hw && Math.abs(lz) < c.hd) return t; continue; }
+        if (c.box) { if (c.y0 == null) c.y0 = W.height(c.x, c.z) > -5 ? W.height(c.x, c.z) : 0; if (py > c.y0 + c.h) continue;   /* its height from the ground it stands on (the Lamp Road climbs 8 m) */ const cs = Math.cos(c.rot), sn = Math.sin(c.rot), lx = (px - c.x) * cs - (pz - c.z) * sn, lz = (px - c.x) * sn + (pz - c.z) * cs; if (Math.abs(lx) < c.hw && Math.abs(lz) < c.hd) return t; continue; }
         const dd = Math.hypot(px - c.x, pz - c.z);
         if (c.camR) {   // a pine: its trunk low down, then the cone of its boughs narrowing to the top
           const top = c.y0 + c.h * 0.78; if (py > top) continue;

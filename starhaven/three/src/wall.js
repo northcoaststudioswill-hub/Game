@@ -34,6 +34,18 @@
       const fl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), S.gfx.glow('#ffb860')); put(fl, x, -2.2, Y + 1.15); if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ff9a48', 2.6, 0.6), x, -2.2, Y + 1.2); }
     for (const sd of [-1, 1]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, Y + 22, 10), S.gfx.texMat('#5a5070', 'stone', 3, 6)); S.gfx.ink(tw, 1.2); put(tw, sd * (HALF + 4), 0, (Y + 22) / 2 - 12);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 10), S.gfx.texMat('#2a2048', 'shingle', 3, 2)); S.gfx.ink(cap, 1); put(cap, sd * (HALF + 4), 0, Y + 12.5); }
+    // a wall that is held: the Dusk House's banners on the city rail, crates and bundles of arrows between the braziers,
+    // spears leaned ready, a rack of shields at each tower
+    for (const x of [-12, -4, 4, 12]) { const pole = M(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 6), '#2a2034', { ink: false }); put(pole, x, -3.05, Y + 1.6);
+      const bn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.6), new THREE.MeshToonMaterial({ color: '#4a2e7a', side: THREE.DoubleSide, gradientMap: S.gfx.gmap })); put(bn, x + 0.48, -3.05, Y + 2.3); W.banners = W.banners || []; W.banners.push(bn);
+      const st = new THREE.Mesh(new THREE.CircleGeometry(0.2, 5), new THREE.MeshBasicMaterial({ color: '#d0d4f0', side: THREE.DoubleSide })); put(st, x + 0.48, -3.0, Y + 2.5); }
+    for (const x of [-12.2, -4.2, 3.8, 11.8]) { const cr = M(new THREE.BoxGeometry(0.8, 0.6, 0.6), '#6a4a34', { inkW: 0.5 }); put(cr, x - 1.4, -2.55, Y + 0.3, 0.2);
+      const bu = new THREE.Group(); put(bu, x + 1.5, -2.6, Y); for (let k = 0; k < 9; k++) { const ar = M(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), '#8a6a3a', { ink: false }); ar.position.set((k % 3 - 1) * 0.05, 0.45, (Math.floor(k / 3) - 1) * 0.05); ar.rotation.z = (k % 3 - 1) * 0.06; bu.add(ar);
+          const fl = M(new THREE.ConeGeometry(0.03, 0.08, 3), '#f0f0f8', { ink: false }); fl.position.set(ar.position.x, 0.92, ar.position.z); bu.add(fl); }
+        const tie = M(new THREE.TorusGeometry(0.1, 0.015, 4, 10), '#5a3a2a', { ink: false }); tie.rotation.x = Math.PI / 2; tie.position.y = 0.4; bu.add(tie); }
+    for (const sd of [-1, 1]) { for (let k = 0; k < 3; k++) { const sp = M(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 5), '#5a4030', { ink: false }); sp.rotation.z = sd * 0.25; put(sp, sd * (HALF - 0.8) - sd * k * 0.3, -2.7, Y + 1.15);
+        const tip = M(new THREE.ConeGeometry(0.05, 0.25, 4), '#c8c8d8', { ink: false }); tip.rotation.z = sd * 0.25; put(tip, sd * (HALF - 0.8) - sd * k * 0.3 - sd * 0.3, -2.7, Y + 2.35); }
+      for (let k = 0; k < 3; k++) { const sh = M(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 14), ['#4a2e7a', '#6a6a7a', '#7a3a3a'][k], { inkW: 0.5 }); sh.rotation.set(Math.PI / 2 - 0.2, 0, 0); put(sh, sd * (HALF - 2.2) + k * 0.55 * -sd, -2.75, Y + 0.45); } }
     // the city behind, lit; the dark north in front, and far off a cold glitter where the glass is waking
     for (let i = 0; i < 22; i++) { const x = -40 + i * 3.8, h = 5 + (i * 37 % 9), z = -12 - (i * 13 % 5) * 3, b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), S.gfx.texMat('#3a3050', 'plaster', 2, 2)); S.gfx.ink(b, 0.9); put(b, x, z, h / 2 - 2);
       for (let k = 0; k < 2; k++) { const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#ffd27a')); put(wl, x - 0.6 + k * 1.2, z + 1.62, h - 4 - k); } }
@@ -135,7 +147,7 @@
       S.fx.burst(V(w.pos.x, Y + 1.4, w.pos.z), ['#c8a8ff', '#ffe8a0', '#1a1230', '#ffffff'], 80, 7, 0.35, { life: 1.2 }); S.story.event('houndDown', w); }
     return true;
   };
-  W.tick = function (dt) {
+  W.tick = function (dt) { if (W.banners) { const t = S.now || 0; W.banners.forEach((b, i) => { b.rotation.y = Math.sin(t * 1.7 + i) * 0.25 * (0.6 + S.wind(t)); }); }
     if (!W.built) return;
     if (W.beamT > 0) { W.beamT -= dt; W.beam.material.opacity = Math.max(0, Math.min(0.55, W.beamT * 0.5)); }
     for (const g of W.ladderMeshes || []) { if (!g.visible) continue; g.scale.y = S.damp(g.scale.y, g.userData.on ? 1 : 0.01, 2.5, dt); if (!g.userData.on && g.scale.y < 0.05) g.visible = false; }
