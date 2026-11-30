@@ -828,7 +828,7 @@ them.
 | greybox-v16 | `6a3e24e` | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
 | greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
 | greybox-v18 | `7bab9ac` | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
-| greybox-v19 | (this commit) | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
+| greybox-v19 | `aa4965d` | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
