@@ -19,12 +19,18 @@ export async function start(ctx) {
   const { player, camera, TICKS, QB_ASSETS, OX, ST, HB, TG, OR: ORBIT, DP, DOCKED, COARSE, QB_SAFE } = ctx, h = player.h;
   const q = new URLSearchParams(location.search);
   if (!h || !h.anime || !h.setHelmet || q.has('novrm')) return; // ?novrm: the procedural body only
-  // phones keep the procedural anime Tender: the model's textures are too much for an iPhone's graphics memory (?vrm forces it)
-  if ((COARSE || QB_SAFE) && !q.has('vrm')) return;
+  // every device gets the model now. Safe mode (after a crash, or ?safe) keeps the procedural Tender unless ?vrm forces it.
+  if (QB_SAFE && !q.has('vrm')) return;
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
   const gltf = await loader.loadAsync(QB_ASSETS + MODEL), vrm = gltf.userData.vrm;
   VRMUtils.removeUnnecessaryVertices(gltf.scene); if (VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);
   vrm.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  // phones: shrink the model's textures so it fits in an iPhone's graphics memory (2048 maps become 512; nobody can tell at phone size)
+  if (COARSE) { const MAX = 512, done = new Set();
+    vrm.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (!t || !t.isTexture || done.has(t)) continue; done.add(t);
+      const im = t.image; if (!im || !im.width || Math.max(im.width, im.height) <= MAX) continue; const f = MAX / Math.max(im.width, im.height);
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      if (im.close) im.close(); t.image = c; t.needsUpdate = true; } }); }
   vrm.scene.scale.setScalar(SCALE); h.root.add(vrm.scene); h.vrm = vrm;
   // ---- toward Tender: dark auburn hair; Cordon blue before the fall, convict grey after
   const convict = ST || HB || TG || ORBIT || DP || DOCKED;

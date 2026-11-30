@@ -343,7 +343,7 @@ Draft dialogue is in `game.js` (search `say(`); every line is a placeholder for 
 ### Title screen, safe mode and the Meridian skin (30 Nov)
 - The title shows Meridian from space: the six joined hulls turning once every 116 seconds, the Berth Hall's round window lit in the forward cap, the Listening's dishes past the aft cap (one missing), the Litter trailing, Harbor below. `game/systems/title-view.js`.
 - Menus and HUD in the Meridian old-voyage style: riveted enamel plates, lantern amber, tram-destination objective sign. The chapter select is a tram map with three lines: The Hero, The Floor, The Drop.
-- Phones don't load the anime model (too much graphics memory for an iPhone); they use the procedural anime Tender. `?vrm` forces it.
+- Every device loads the anime model. On phones its textures are shrunk to 512 px as it loads so it fits in an iPhone's graphics memory. Safe mode (after a crash, or `?safe`) falls back to the procedural anime Tender; `?novrm` forces that anywhere.
 - Safe mode: if a page dies within 20 s of starting (a phone out of graphics memory), the next load comes up at low graphics with no anime model. `?safe` forces it. Script errors show on screen with a "Reload in safe mode" button.
 
 ### The spin, felt; Survey Station Fourteen; iPhone pass (30 Nov)

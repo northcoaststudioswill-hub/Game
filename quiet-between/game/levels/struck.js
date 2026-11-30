@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, COARSE, E, G, L, M, MH, STS, USES, after, angDiff, blockers, box, canvasTex, countLine, enemies, flushStale, hemi, hint, humanoid, level, mat, objective, player, poseFor, rnd, say, scene, spawnEnemy, stBell, stDescent, stStrike } = ctx;
+  const { $, COARSE, E, G, KEY, L, M, MH, STS, USES, after, angDiff, blockers, box, canvasTex, countLine, enemies, flushStale, hemi, hint, humanoid, level, mat, objective, player, poseFor, rnd, say, scene, spawnEnemy, stBell, stDescent, stStrike } = ctx;
   // from prototype/src/levels/21-chapter-four-struck-about-day-50.js
   {
   scene.background.set(0x05070a); scene.fog.color.set(0x070a0e); scene.fog.near = 14; scene.fog.far = 60;
