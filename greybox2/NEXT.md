@@ -110,3 +110,45 @@ Workshop, version preservation) was discussed, and my suggested order is:
 7. The Workshop, once there are enough modules and recipes to choose between.
 
 I have not located "Outdoor Cat" or "Game Boy Sprouts". Ask the owner where they live.
+
+## Characters: what the owner said about the bodies, and the next steps (end of day)
+
+The owner's verdict on the smooth bodies from `kits/looks.js`: good, not great. The shoulders and proportions came out badly.
+
+**Why.** The shoulder is three separate tubes (torso, collar area, upper arm) blended by hand-tuned numbers, so the join
+lumps or pinches. The proportions only scale the head, with a small nudge to the legs and spine, so "7.5 heads, shoulders 3
+head-widths" does not reliably produce that. I judged small screenshots by eye and never measured against a reference.
+
+**The idea we settled on: body molds.** A few base bodies, each built once and checked against a reference. Sliders
+blend between them. Clothes and hair fit the mold. The same skeleton sits underneath, so every move still works.
+Stored as data: a mold, plus sliders, plus clothes. Claude would pick a mold and set sliders in ranges, which should make
+its answers more consistent. Start with two molds, a man and a woman. Add more only when those look great.
+
+Two ways to make the molds:
+1. In code: blend capsules into one smooth surface (Tender's `sdf_body.py` smooth-min anatomy; KIRA's lofted rings) and
+   check against references.
+2. Sculpted outside and imported, with sliders added. It can look better, but it needs the source models.
+
+Other pieces:
+- Let the skeleton's segment lengths and widths follow landmarks (chin, chest, waist, crotch), not just the head size.
+- A reference loop: the owner gives a picture, we render ours beside it, and I measure shoulder width, leg length and
+  head size.
+- A measured test chart: a turntable of test bodies with ruler lines, run automatically.
+- **Ask the owner for:** one body they think looks great, and one that shows the style they want.
+
+**First step: a chunky character style** (from Rootdeep 64). It sits beside the smooth style and does not replace it.
+- Each part is a box, sphere or cylinder with a vertex-colour gradient, attached to a joint as a rigid part. No skinning,
+  so it is easier than the smooth skin. Moves, emotes and ragdolls keep working.
+- A parametric builder like Rootdeep's `human({ top, pant, head: fn })`. The brief reader fills the same recipe.
+- A springy pose layer (joints chase a pose on under-damped springs) as a small kit.
+- Later: the 64 look (low-res, per-corner lighting, fog, blob shadows).
+- **Test:** recreate Will, Erin and Marcus as Greybox chunky characters and compare them side by side with Rootdeep
+  64's `models.js` originals. This also serves as the reference test for the body molds.
+- Caveat: I only read the code and saw two small screenshots. I have not seen the Rootdeep characters up close.
+
+## Order when we pick up
+1. Finish the phone performance check (spec 56, README row, full suite, commit).
+2. Chunky character style, checked against the Rootdeep cast. In parallel, get the owner's body references.
+3. Body molds (man and woman first), with the reference loop.
+4. Pitch to playable.
+5. The advisor roadmap: registry, module export, discovery audit (include branches), graphics pilot, Labs, Workshop.
