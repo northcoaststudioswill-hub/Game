@@ -1976,7 +1976,7 @@
     // Part One, finished on this device, comes with you: the path, what Tally sold you, the scrip, how it went with Nell
     const one = read(ONE), done = one && one.flags && one.flags.boss;
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
-      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|m_)/.test(k)) F[k] = one.flags[k]; }); F.carried = 1; }
+      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|m_|bc_)/.test(k)) F[k] = one.flags[k]; }); F.carried = 1; }
     // what the street said about Tally on Friday is still in Dez's head on Saturday, finished Friday or not
     if (one && one.flags) Object.keys(one.flags).forEach(k => { if (k.startsWith('rum_')) F[k] = 1; });
     pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';

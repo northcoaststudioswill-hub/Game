@@ -11,7 +11,13 @@ mean.
   Josie left, she signed something on the Lethe's bar), Dad's tab tacked under the third stool (PAID IN FULL. J.C.),
   a clipping behind Josie's photo wall (ASST. D.A. CALLOWAY SUSPENDED), and a carbon in Voss's desk (CALLOWAY, J.:
   HELD BY THE HOUSE). Four conclusions, from SHE PAID DAD'S TAB WITH HER NAME to THE HOUSE HOLDS HER.
-- New test: `tests/leads.js`.
+- **The rest of the week**: Nell's old dispatch log under her stall (the night Josie signed, she called Kestrel for
+  Dez at 11:47 PM); a file in the vestry of names the chapel bought from "the House"; Mr. Abernethy, the retired
+  clerk of the court, at the Owl Diner's counter on Sunday, who saw the forged plea deal carried in by a man in a grey
+  hat; the visitors' book in the hall of the house on the Rise (CALLOWAY, J. SIGNED. CALLOWAY, D. SEE PAGE NINE); and
+  Dad's glass on the Lethe's back shelf on Tuesday ("Paid. Both of them. Don't tell him. J."). Five more conclusions,
+  ending at PAGE NINE and SHE PAID FOR BOTH OF US. The case's leads carry from Friday into the weekend.
+- New test: `tests/leads.js` (Friday in full, and each later night's lead in its place).
 
 ## v0.48.0 (Nov 30 2026): SEVEN HOURS EARLIER, its own sound and movement, and two more cases
 
