@@ -158,7 +158,7 @@
       }
       const who = ctrl === 'dog' ? DOG : CRITTERS.find((q) => q.id === ctrl);
       const speed = who ? Math.hypot(who.vel.x, who.vel.z) : sp;
-      statsEl.textContent = (JOINT_COUNT + MOUNT_JOINTS + DOG_JOINTS + CRITTERS.reduce((n, c) => n + (c.cfg.hero ? 0 : c.joints.length), 0) + window.CREATURES.find((c) => c.id === 'rat').defs.filter((d) => !d.end).length) + ' joints · ' + state + ' · ' + speed.toFixed(1) + ' m/s';
+      statsEl.textContent = (JOINT_COUNT + MOUNT_JOINTS + DOG_JOINTS + CRITTERS.reduce((n, c) => n + (c.cfg.hero ? 0 : c.joints.length), 0) + window.CREATURES.find((c) => c.id === 'rat').defs.filter((d) => !d.end).length) + ' joints · ' + state + ' · ' + speed.toFixed(1) + ' m/s · ' + Math.round(QL.fps) + ' fps';
       $('goals').textContent = 'Rings ' + RINGS.filter((q) => q.got).length + ' / ' + RINGS.length +
         ' · Flags ' + FLAGS.filter((q) => q.got).length + ' / ' + FLAGS.length;
     }
