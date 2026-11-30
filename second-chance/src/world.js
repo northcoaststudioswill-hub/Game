@@ -333,7 +333,7 @@
     building(-46, 6, -41, 18, 8, 0x4a5078, 0x343b5c);
     sign('ROAD CLOSED', -39.9, 2.6, 12, Math.PI / 2, 6, 1.4, '#07070d', '#ffe14a');
 
-    car(-15, 9.6, true, 0x9c2f3f); car(24, 14.6, true, 0x3f7a7a); car(-31, 14.4, true, 0xd9dde6);
+    car(-15, 9.6, true, 0x9c2f3f); car(24, 10.4, true, 0x3f7a7a);   /* at the south kerb: in the north lane it sat across the lookout's run for the roofs */ car(-31, 14.4, true, 0xd9dde6);
     lamp(-24, 16.9, 0, -1); lamp(-6, 7.1, 0, 1); lamp(12, 16.9, 0, -1); lamp(30, 7.1, 0, 1);
     cyl('flat', 5.6, 0.55, 16.7, 0.18, 0.22, 0.8, 0xc22a2a, { outline: 0.04 }); cyl('flat', 5.6, 1, 16.7, 0.24, 0.18, 0.14, 0xc22a2a, { outline: 0.03 });
     solid(5.35, 16.45, 5.85, 16.95, 0, 1, { cam: false });

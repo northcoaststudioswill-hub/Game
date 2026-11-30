@@ -38,7 +38,7 @@ const path = require('path');
     const focusGo = key => { let n = 0; const el = () => document.querySelector('#menu [data-go="' + key + '"]'); while (U.menuOpen && U.focEl !== el() && n++ < 40) { const a = U.focEl ? U.focEl.getBoundingClientRect() : null, b = el() ? el().getBoundingClientRect() : null; if (!b) break; if (!a) { press('down'); run(4); continue; } press(Math.abs(b.top - a.top) > Math.abs(b.left - a.left) ? (b.top > a.top ? 'down' : 'up') : (b.left > a.left ? 'right' : 'left')); run(4); } press('A'); run(6); };
     run(10); focusGo('n'); run(10); if (U.menuOpen) focusGo('g'); run(20);
     note('title passed: ' + (SC.prologue && SC.prologue.on ? 'the prologue is on' : 'NO PROLOGUE'));
-    let prevP = pl.pos.clone(), detourT = 0, side = 1, detours = 0;
+    let prevGD = null, prevP = pl.pos.clone(), detourT = 0, side = 1, detours = 0;
     let lastStep = null, lastPos = pl.pos.clone(), stillT = 0, replyN = 0, lastObj = '', dodgeT = 0, atkT = 0, boardTry = 0;
     const end = mins * 60 * 30;
     while (t < end) {
@@ -86,7 +86,8 @@ const path = require('path');
       if (/case board/i.test(objTxt) && t % 90 === 0) { press('VIEW'); note('VIEW for the case board'); run(6); continue; }
       const g = SC.story && SC.story.goal;
       // walking into something: step off to one side for a moment, the other side next time, like a person would
-      if (t % 30 === 0) { const mv = pl.pos.distanceTo(prevP); prevP.copy(pl.pos); if (g && mv < 0.35 && SC.dist2(pl.pos.x, pl.pos.z, g.x, g.z) > 1.5 && detourT <= t) { detourT = t + 36; side = -side; detours++; } }
+      if (t % 30 === 0) { const gd = g ? SC.dist2(pl.pos.x, pl.pos.z, g.x, g.z) : 0, gain = (prevGD === null ? 1 : prevGD - gd); prevGD = gd; prevP.copy(pl.pos);
+        if (g && gain < 0.3 && gd > 1.5 && detourT <= t) { detourT = t + 36; side = -side; detours++; } }   // not getting any closer: go round
       if (g && detourT > t) { const dx = g.x - pl.pos.x, dz = g.z - pl.pos.z, a = Math.atan2(dx, dz) + side * 1.25; steer(pl.pos.x + Math.sin(a) * 5, pl.pos.z + Math.cos(a) * 5, 1); }
       else if (g) steer(g.x, g.z, 1); else { pad.axes[0] = 0; pad.axes[1] = -0.6; }
       if (pl.state === 'climb') { pad.axes[0] = 0; pad.axes[1] = -1; }
