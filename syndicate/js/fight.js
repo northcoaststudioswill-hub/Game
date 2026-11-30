@@ -1333,6 +1333,9 @@
     if (e.state === 'wind' && e.act && e.act.ab.basic && e.combo > 0 && !e.act.counted) { e.act.counted = 1; e.combo--; }
   }
 
+  // auto-aim: on by default for touch and controllers, off for the mouse; Settings can turn it either way. Off on a touch screen, a blow
+  // goes the way the stick points, or the way you last faced
+  G.autoAimOn = () => { const o = (G.state && G.state.opt) || {}, In = G.input; return o.autoAim != null ? !!o.autoAim : !!(In.touch || In.usingPad); };
   function playerIntent(rdt) {
     const I = P.intent, In = G.input, k = In.keys;
     let ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), iy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
@@ -1342,9 +1345,11 @@
     const w = gfx.screenToWorld(ix, iy); I.mx = w.x; I.my = w.z;
     if (pad && Math.hypot(pad.rx, pad.ry) > 0.35) {
       const a = gfx.screenToWorld(pad.rx, pad.ry); I.aim = Math.atan2(a.z, a.x); I.pt.x = P.x + Math.cos(I.aim) * 220; I.pt.y = P.y + Math.sin(I.aim) * 220;
-    } else if (In.touch || In.autoAim || pad) {
+    } else if (G.autoAimOn()) {
       const t = E.buffs.stealth ? { x: P.x + Math.cos(P.aim) * 100, y: P.y + Math.sin(P.aim) * 100 } : E;
       I.aim = Math.atan2(t.y - P.y, t.x - P.x); I.pt.x = t.x; I.pt.y = t.y;
+    } else if (In.touch || pad) {       // auto-aim off on a touch screen or a pad: the way the stick points, or the way you last faced
+      if (Math.hypot(I.mx, I.my) > 0.2) I.aim = Math.atan2(I.my, I.mx); else I.aim = P.aim; I.pt.x = P.x + Math.cos(I.aim) * 220; I.pt.y = P.y + Math.sin(I.aim) * 220;
     } else {
       const g = gfx.groundAt(In.mouse.cx, In.mouse.cy), wx = g.x * S, wy = g.z * S;
       I.aim = Math.atan2(wy - P.y, wx - P.x); I.pt.x = wx; I.pt.y = wy;
@@ -1572,7 +1577,7 @@
     if (port) want = Math.min(want, 21);
     if (F.wideCam) want = Math.max(want, port ? 24 : 21.5);       // the garden: pulled back far enough to keep its owner in the picture
     const k = Math.min(1, dt * 3.5);
-    camVh += (want - camVh) * k; c.vh = camVh; c.fx = 0.5; c.fy = F.wideCam ? (port ? 0.6 : 0.6) : port ? 0.44 : 0.47;
+    camVh += (want - camVh) * k; c.vh = camVh; c.fx = G.input.touch && !port ? 0.45 : 0.5; c.fy = F.wideCam ? (port ? 0.6 : 0.6) : port ? 0.44 : 0.47;
     // aim at the midpoint, but never let the player leave the frame
     let tx = (P.x + E.x) / 2 / S, tz = (P.y + E.y) / 2 / S;
     const halfW = camVh * asp / 2 - 1.4, px = P.x / S, pz = P.y / S, off = ((px - tx) - (pz - tz)) * 0.7071;

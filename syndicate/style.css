@@ -967,3 +967,11 @@ body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacit
   #panel .card button { min-height: 40px; }
   #panel .card .card-x { width: 40px; height: 40px; min-height: 40px; font-size: 1.05rem; }
 }
+/* touch fight controls, re-laid: every button a little bigger, with a clear gap between any two so a thumb lands on the one it means.
+   Attack in the corner, Dodge beside it, Taunt beyond; Parry above Dodge, kept clear of the abilities, which stack above Attack */
+#hud.touch #abar { right: calc(1rem + var(--sr)); bottom: calc(8.6rem + var(--sb)); width: calc(2 * 4.3rem + 0.55rem); grid-template-columns: repeat(2, 4.3rem); gap: 0.55rem; }
+#hud.touch #abar .ab { width: 4.3rem; height: 4.3rem; }
+#tAtk { right: calc(1rem + var(--sr)); bottom: calc(1.2rem + var(--sb)); width: 6.6rem; height: 6.6rem; }
+#tDodge { right: calc(8.4rem + var(--sr)); bottom: calc(0.9rem + var(--sb)); width: 5.2rem; height: 5.2rem; }
+#tParry { right: calc(11rem + var(--sr)); bottom: calc(6.8rem + var(--sb)); width: 4.8rem; height: 4.8rem; }
+#tTaunt { right: calc(14.4rem + var(--sr)); bottom: calc(1.2rem + var(--sb)); width: 4rem; height: 4rem; }
