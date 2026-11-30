@@ -363,3 +363,5 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
   | Drawer Quake | 28–47 |
   | Cap Crusher | about 20 |
 - A full all-CPU 10-turn game on the 48-space board ran with no errors: Bug escaped in round 9 with 21 fans.
+
+- **Published (Nov 30):** v1.6 is live on the standalone page and in the North Coast Arcade (the catalog entry now says v1.6 and lists the 17 minigames, and the play sheet was updated).
