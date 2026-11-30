@@ -61,6 +61,7 @@ GB.module('forms', { needs: ['character', 'creatures', 'motion', 'sound', 'rende
   const formOf = (c) => (c.creature ? c.creature.id : 'human');
   function transform(c, form) {
     if (c.morph || formOf(c) === form || c.rd.on) return false;
+    if (c.jammed) { if (c.player === 0) gb.ui.toast('Jammed!'); return false; }   // a crew jammer (kits/crew) blocks it
     if (form !== 'human' && !allowed(c).includes(form)) return false;
     if (!c.formHome) c.formHome = Object.assign({}, c.bodyCfg);   // her own body, to come back to
     const P = c.state, pos = P.pos.clone(), yaw = P.yaw, from = formOf(c);

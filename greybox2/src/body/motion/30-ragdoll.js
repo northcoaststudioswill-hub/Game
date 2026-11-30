@@ -107,6 +107,7 @@
       P.swim = true; P.pos.y = L.WATER_Y - SWIM_FLOAT; P.visY = P.pos.y; P.act = null;
       return;
     }
+    if (C.out) return;   // out cold (a crew member beaten): stays down
     if ((RD.still > 0.5 && RD.t > 1) || RD.t > 5 || (input.jump && RD.t > 0.8)) endRagdoll(false);
   }
   // Back on your feet: which way you landed decides how you get up.

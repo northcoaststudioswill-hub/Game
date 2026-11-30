@@ -3340,6 +3340,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       P.swim = true; P.pos.y = L.WATER_Y - SWIM_FLOAT; P.visY = P.pos.y; P.act = null;
       return;
     }
+    if (C.out) return;   // out cold (a crew member beaten): stays down
     if ((RD.still > 0.5 && RD.t > 1) || RD.t > 5 || (input.jump && RD.t > 0.8)) endRagdoll(false);
   }
   // Back on your feet: which way you landed decides how you get up.
@@ -6343,6 +6344,304 @@ GB.module('combat', { needs: ['character', 'motion', 'input', 'camera', 'render'
     } };
 });
 
+// ===== kits/crew  (src/kits/crew.js)
+GB.layer = 'kits';
+/* CREW: a security firm's field crew that hunts shapeshifters (from greybox v22's 25-crew.js and 25-security.js).
+   Crew members are full characters (they run, climb, get knocked down and go limp like anyone), placed as things:
+
+     { "type": "crew", "role": "scout" | "tech", "at": [x, y, z], "route": [[x, z], ...], "item": "baton", "hp": 3 }
+
+   Seeing her: a crew member who sees something no person should do (a beast form, a transformation, a partial shift,
+     a glide, a tail hang, a power used) within 25 m with a clear line of sight, or who is hit by her, goes on alert
+     ("!") and radios everyone within 35 m.
+   Scout: runs her down, flanks, strikes with a readable wind-up (dodge it, block it, or take the knock), throws stones
+     from range, hops over low cover. One crew member attacks at a time.
+   Tech: keeps 11-19 m away with a tablet and sends a camera drone. If the drone tracks her for 4 s on the ground in
+     human form, away from bystanders, it drops a capture net (mash jump, roll or kick to rip free, or tear it with a
+     power). A Tech throws a jammer that blocks powers, shifts and transformations within 6 m for 5 s, and once she
+     fights back, fires a telegraphed taser.
+   Hits on them: a Scout takes 3, a Tech 2 (a heavy hit counts twice); before that, a hit staggers them. Down for good,
+     they stay down. Losing them: out of sight for 4 s (6 for a Tech), they search where she was last seen ("?"),
+     then calm down and go back to their route. */
+GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast'] }, (gb) => {
+  const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
+  const ROLE = {
+    scout: { hp: 3, run: 1, walk: 0.35, reach: 1.7, windup: 0.5, throwCD: 4, colors: { spine: 0x5a4fcf, bone: 0xd9dcef } },
+    tech: { hp: 2, run: 0.8, walk: 0.3, reach: 1.5, windup: 0.6, colors: { spine: 0x2a8f86, bone: 0xdcefed } }
+  };
+  const CREW = [], STONES = [], DRONES = [], WIRES = [];
+  const W = { token: 0, hostileT: 0 };
+  const JAM = { on: false, pos: new T.Vector3(), from: new T.Vector3(), t: 0, life: 5, r: 6, flying: false };
+  JAM.puck = new T.Mesh(new T.BoxGeometry(0.22, 0.08, 0.22), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.4 }));
+  JAM.ring = new T.Mesh(new T.RingGeometry(5.85, 6, 64), new T.MeshBasicMaterial({ color: 0x2a8f86, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false }));
+  JAM.ring.rotation.x = -Math.PI / 2; JAM.puck.visible = JAM.ring.visible = false; JAM.puck.castShadow = true;
+  scene.add(JAM.puck, JAM.ring);
+  const players = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off && c.state);
+  // Something no person should do.
+  function suspicious(c) {
+    const P = c.state, k = c.k || {};
+    return !!c.creature || !!c.morph || !!P.glide || !!P.tailHang || gb.time.t - (c.lastPowerT || -99) < 2 ||
+      (k.wings || 0) > 0.5 || (k.tail || 0) > 0.5 || (k.legs || 0) > 0.5 || (k.grip || 0) > 0.5;
+  }
+  gb.on('power', (c) => { c.lastPowerT = gb.time.t; });
+  gb.on('snared', (t, by) => { if (by) by.lastPowerT = gb.time.t; if (t.o && t.o.crewMember) hostile(t.o, by); });
+  const bystandersNear = (pos, r) => gb.character.ALL.filter((o) => !o.off && o.state && o.player < 0 && !o.crewMember && !o.creature && Math.hypot(o.state.pos.x - pos.x, o.state.pos.z - pos.z) < r).length +
+    (gb.kit.pedestrians ? gb.kit.pedestrians().filter((p) => p.state !== 'down' && Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z) < r).length : 0);
+  function radio(from, at) {   // everyone within 35 m hears where she is
+    for (const q of CREW) {
+      const S = q.crewMember;
+      if (q.off || S.out || q.state.pos.distanceTo(from) > 35) continue;
+      if (S.mode === 'patrol' || S.mode === 'search') { S.mode = 'alert'; S.t = 0; S.lastSeen.copy(at); }
+    }
+  }
+  function hostile(c, by) { W.hostileT = 20; if (by && by.state) radio(c.state.pos, by.state.pos); }
+  const mark = (c, text) => gb.character.say(c, text);
+
+  // ---- seeing
+  function sense(c, dt) {
+    const S = c.crewMember;
+    S.losT -= dt;
+    if (S.losT <= 0) {
+      S.losT = 0.2; S.sees = null;
+      const eye = new T.Vector3(c.state.pos.x, c.state.pos.y + 1.6, c.state.pos.z);
+      let bd = 25;
+      for (const h of players()) {
+        const hp = new T.Vector3(h.state.pos.x, h.state.pos.y + 1, h.state.pos.z), d = eye.distanceTo(hp);
+        const ang = Math.atan2(hp.x - eye.x, hp.z - eye.z) - c.state.yaw;
+        if (d < bd && (S.mode !== 'patrol' || d < 5 || Math.cos(ang) > 0.35) && L.lineClear(eye, hp)) { bd = d; S.sees = h; }
+      }
+    }
+    const h = S.sees, recognised = h && (suspicious(h) || W.hostileT > 0 || S.mode === 'chase');
+    if (h && recognised) {
+      if (S.mode === 'patrol' || S.mode === 'search') { S.mode = 'alert'; S.t = 0; mark(c, '!'); sfx('whistle', 0.6, c.state.pos); radio(c.state.pos, h.state.pos); }
+      S.target = h; S.lastSeen.copy(h.state.pos); S.unseen = 0;
+    } else if (S.mode === 'chase') {
+      S.unseen += dt;
+      if (S.unseen > (S.role === 'tech' ? 6 : 4)) { S.mode = 'search'; S.t = 0; mark(c, '?'); }
+    }
+  }
+  // ---- the brains
+  const go = (c, x, z, speed) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); c.intent.world = true; if (d < 0.3) { c.intent.wx = c.intent.wz = 0; return d; } c.intent.wx = dx / d * speed; c.intent.wz = dz / d * speed; return d; };
+  function crewBrain(c, dt) {
+    const S = c.crewMember, I = c.intent, P = c.state, R = ROLE[S.role];
+    I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false;
+    if (S.out || c.rd.on || (P.act && (P.act.type === 'bonk' || P.act.type === 'stumble'))) return;
+    S.t += dt;
+    sense(c, dt);
+    if (S.mode === 'patrol') {
+      if (!S.route.length) return;
+      const [x, z] = S.route[S.wp];
+      if (go(c, x, z, R.walk) < 0.5) S.wp = (S.wp + 1) % S.route.length;
+      return;
+    }
+    if (S.mode === 'alert') { P.yaw = Math.atan2(S.lastSeen.x - P.pos.x, S.lastSeen.z - P.pos.z); if (S.t > 0.6) { S.mode = 'chase'; S.t = 0; } return; }
+    if (S.mode === 'search') {
+      if (go(c, S.lastSeen.x, S.lastSeen.z, 0.6) > 1.2 && S.t < 10) return;
+      P.yaw += dt * 1.6;
+      if (S.t > 13) { S.mode = 'patrol'; S.target = null; }
+      return;
+    }
+    // chase
+    const h = S.target;
+    if (!h || h.off) { S.mode = 'search'; S.t = 0; return; }
+    const hp = h.riding ? h.riding.creature.pos : h.state.pos, dx = hp.x - P.pos.x, dz = hp.z - P.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (S.atk) { attack(c, dt, d, dx, dz); return; }
+    if (S.role === 'tech') return techBrain(c, dt, h, d, dx, dz);
+    S.throwCD -= dt;
+    if (S.throwCD <= 0 && d > 6 && d < 14 && S.sees && W.token <= 0) { S.atk = { kind: 'throw', t: 0, windup: 0.55 }; W.token = 1.4; S.throwCD = R.throwCD; return; }
+    if (d < R.reach + 0.2 && W.token <= 0 && !(h.state.act && h.state.act.type === 'netted')) { S.atk = { kind: 'strike', t: 0, windup: R.windup }; W.token = 1.3; return; }
+    if (d < R.reach) { P.yaw = Math.atan2(dx, dz); return; }   // waiting their turn
+    const f = clamp((d - 2) / 6, 0, 1) * 0.6, s = S.side;   // flank: in from one side, straight in at the end
+    const fx = dx / d * Math.cos(f * s) - dz / d * Math.sin(f * s), fz = dz / d * Math.cos(f * s) + dx / d * Math.sin(f * s);
+    I.wx = fx * R.run; I.wz = fz * R.run; I.sprint = d > 4;
+    const moved = Math.hypot(P.vel.x, P.vel.z);
+    S.stuckT = moved < 0.5 ? (S.stuckT || 0) + dt : 0;
+    if (S.stuckT > 0.4 && P.grounded) { I.jump = true; S.stuckT = 0; }   // hop over low cover
+  }
+  function techBrain(c, dt, h, d, dx, dz) {
+    const S = c.crewMember, P = c.state, I = c.intent;
+    P.yaw = Math.atan2(dx, dz);
+    if (d > 19) { I.wx = dx / d * 0.6; I.wz = dz / d * 0.6; }   // close in
+    else if (d < 11) { I.wx = -dx / d * 0.6; I.wz = -dz / d * 0.6; }   // keep away
+    if (!S.drone || !S.drone.alive) { S.droneCD = (S.droneCD || 0) - dt; if (S.droneCD <= 0) launchDrone(c); }
+    S.jamCD = (S.jamCD || 4) - dt;
+    if (S.jamCD <= 0 && S.sees && d < 16 && !JAM.on && bystandersNear(h.state.pos, 8) < 3) { throwJammer(c, h); S.jamCD = 14; }
+    S.taserCD = (S.taserCD || 3) - dt;   // the net first; the taser once she fights back
+    if (!S.atk && S.taserCD <= 0 && S.sees && W.hostileT > 0 && d > 3 && d < 10 && W.token <= 0 && !h.creature) { S.atk = { kind: 'taser', t: 0, windup: 0.7 }; W.token = 1.6; }
+  }
+  // A telegraphed strike, throw or taser shot: wind up (she can see it coming), then it lands, then a moment to recover.
+  function attack(c, dt, d, dx, dz) {
+    const S = c.crewMember, A = S.atk, R = ROLE[S.role], h = S.target, P = c.state;
+    A.t += dt; P.yaw = Math.atan2(dx, dz);
+    if (A.t >= A.windup && !A.done) {
+      A.done = true;
+      const from = new T.Vector3(P.pos.x, P.pos.y + 1.5, P.pos.z), to = h.state.pos.clone().add(new T.Vector3(0, 1, 0));
+      if (A.kind === 'throw') {
+        const flight = Math.max(0.35, from.distanceTo(to) / 16), v = to.clone().sub(from).multiplyScalar(1 / flight); v.y += 9 * flight;   // lobbed
+        const m = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), new T.MeshStandardMaterial({ color: 0x9aa0a7 })); m.castShadow = true; m.userData.noBatch = true; scene.add(m);
+        STONES.push({ m, pos: from, vel: v, t: 0, by: c }); sfx('throw', 0.8, P.pos);
+      } else if (A.kind === 'taser') {
+        WIRES.push({ from, to, t: 0 }); sfx('click', 1, P.pos); sfx('hiss', 0.7, P.pos);
+        const guarded = (h.combat && h.combat.invuln > 0) || !L.lineClear(from, to) || (h.items && h.items.hand && h.items.hand.type === 'shield' && !h.items.stow);
+        if (guarded) { if (h.player === 0) gb.ui.toast('Blocked the taser'); }
+        else if (h.state.grounded && !h.rd.on && !h.creature) { h.state.act = { type: 'dazed', t: 0, dur: 1.4 }; h.state.vel.set(0, 0, 0); gb.character.say(h, 'Agh!'); if (h.player === 0) gb.ui.toast('Tased!'); }
+      } else if (d < R.reach + 0.5) { M.knock(h, dx / d, dz / d, false); sfx('whoosh', 0.8, P.pos); }
+      else sfx('whoosh', 0.5, P.pos);   // missed: she got away
+    }
+    if (A.t > A.windup + 0.7) S.atk = null;
+  }
+  // ---- hits on crew: a few before they go down for good
+  function checkHit(c) {
+    const S = c.crewMember, P = c.state, hitNow = c.rd.on || (P.act && (P.act.type === 'bonk' || P.act.type === 'stumble'));
+    if (hitNow && !S.wasHit && gb.time.t > S.hitUntil) {
+      S.hitUntil = gb.time.t + 0.25;
+      const heavy = c.rd.on || (P.act && P.act.heavy);
+      S.hp -= heavy ? 2 : 1; S.atk = null;
+      const by = players().sort((a, b) => a.state.pos.distanceTo(P.pos) - b.state.pos.distanceTo(P.pos))[0];
+      hostile(c, by);
+      if (S.mode === 'patrol' || S.mode === 'search') { S.mode = 'chase'; S.target = by; S.t = 0; }
+      if (S.hp <= 0 && !S.out) {
+        S.out = true; c.out = true;
+        if (!c.rd.on) M.ragdoll(c, P.vel.x, 1, P.vel.z, 2);
+        gb.emit('crewDown', c, S.role);
+      }
+    }
+    S.wasHit = hitNow;
+  }
+
+  // ---- drones, nets and the jammer
+  function launchDrone(c) {
+    const S = c.crewMember, g = new T.Group();
+    const body = new T.Mesh(new T.BoxGeometry(0.34, 0.1, 0.34), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.5 })); g.add(body);
+    for (const [x, z] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) { const r = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.02, 10), new T.MeshStandardMaterial({ color: 0x9aa0a7 })); r.position.set(x, 0.07, z); g.add(r); }
+    g.traverse((o) => { o.castShadow = true; o.userData.noBatch = true; });
+    scene.add(g);
+    const d = { g, alive: true, pos: new T.Vector3(c.state.pos.x, c.state.pos.y + 2, c.state.pos.z), vel: new T.Vector3(), owner: c, track: 0, netCD: 0 };
+    DRONES.push(d); S.drone = d; S.droneCD = 12;
+    sfx('whoosh', 0.6, c.state.pos);
+  }
+  function droneBreak(d) { if (!d.alive) return; d.alive = false; d.fallV = 0; sfx('crack', 1, d.pos); gb.emit('droneDown', d); }
+  function updateDrone(d, dt) {
+    if (!d.alive) {   // falling
+      d.fallV = (d.fallV || 0) - 18 * dt; d.pos.y += d.fallV * dt;
+      const g = L.groundAt(d.pos.x, d.pos.z, d.pos.y + 0.5, 0.2, 1);
+      if (d.pos.y <= g) { d.pos.y = g; d.deadT = (d.deadT || 0) + dt; if (d.deadT > 8) { gb.render.dispose(d.g); DRONES.splice(DRONES.indexOf(d), 1); return; } }
+      d.g.position.copy(d.pos); d.g.rotation.z = 0.6; return;
+    }
+    const S = d.owner.crewMember, h = S.target;
+    d.netCD = Math.max(0, d.netCD - dt);
+    if (S.out || !h || S.mode === 'patrol') { const o = d.owner.state.pos; d.pos.lerp(new T.Vector3(o.x, o.y + 2.2, o.z), 1 - Math.exp(-2 * dt)); d.track = 0; }
+    else {
+      const hp = h.state.pos, want = new T.Vector3(hp.x, hp.y + 4, hp.z);
+      d.pos.lerp(want, 1 - Math.exp(-1.6 * dt));
+      const tracking = Math.hypot(hp.x - d.pos.x, hp.z - d.pos.z) < 3 && L.lineClear(d.pos, hp.clone().setY(hp.y + 1));
+      if (tracking) S.lastSeen.copy(hp), S.unseen = 0;
+      const canNet = tracking && h.state.grounded && !h.creature && !h.riding && !h.rd.on && d.netCD <= 0 && !(h.state.act && h.state.act.type === 'netted') && bystandersNear(hp, 8) < 3;
+      d.track = canNet ? d.track + dt : 0;
+      if (d.track > 4) { netHer(h); d.track = 0; d.netCD = 10; }
+    }
+    d.g.position.copy(d.pos); d.g.position.y += 0.05 * Math.sin(gb.time.t * 6); d.g.rotation.y += dt * 0.5;
+    // a crate, ball or the wrecking ball knocks it out of the air
+    if (gb.kit.props) for (const p of gb.kit.props()) if (!p.carried && p.vel.length() > 5 && p.pos.distanceTo(d.pos) < (p.r || p.hx || 0.5) + 0.4) droneBreak(d);
+  }
+  function netHer(h) {
+    const P = h.state;
+    P.act = { type: 'netted', t: 0, dur: Infinity, mash: 0 }; P.vel.set(0, 0, 0);
+    sfx('whoosh', 1, P.pos); sfx('thunk', 0.8, P.pos);
+    if (h.player === 0) gb.ui.toast('Netted! Mash jump to rip free');
+    gb.emit('netted', h);
+  }
+  function throwJammer(c, h) {
+    JAM.flying = true; JAM.on = false; JAM.t = 0;
+    JAM.from.set(c.state.pos.x, c.state.pos.y + 1.4, c.state.pos.z); JAM.pos.copy(h.state.pos); JAM.fly = 0;
+    JAM.puck.visible = true; sfx('throw', 0.8, c.state.pos);
+  }
+  function updateJam(dt) {
+    if (JAM.flying) {
+      JAM.fly += dt / 0.7;
+      const k = Math.min(1, JAM.fly), p = new T.Vector3().lerpVectors(JAM.from, JAM.pos, k); p.y += Math.sin(k * Math.PI) * 2.5;
+      JAM.puck.position.copy(p);
+      if (k >= 1) { JAM.flying = false; JAM.on = true; JAM.t = 0; JAM.ring.visible = true; JAM.ring.position.set(JAM.pos.x, JAM.pos.y + 0.03, JAM.pos.z); sfx('click', 1, JAM.pos); }
+    } else if (JAM.on) {
+      JAM.t += dt;
+      JAM.ring.material.opacity = 0.35 + 0.25 * Math.sin(gb.time.t * 6);
+      if (JAM.t > JAM.life) { JAM.on = false; JAM.puck.visible = JAM.ring.visible = false; }
+    }
+    for (const c of gb.character.ALL) c.jammed = JAM.on && JAM.t > 0.6 && !!c.state && Math.hypot(c.state.pos.x - JAM.pos.x, c.state.pos.z - JAM.pos.z) < JAM.r;
+  }
+  // ---- the frame
+  gb.phase('think', (dt) => {
+    W.token = Math.max(0, W.token - dt); W.hostileT = Math.max(0, W.hostileT - dt);
+    for (const c of players()) {   // a net: mash jump, roll or kick to rip free
+      const P = c.state;
+      if (!P.act || P.act.type !== 'netted' || P.act.dur !== Infinity) continue;
+      if (c.intent.jump || c.intent.roll || c.intent.kick) { P.act.mash++; c.intent.jump = c.intent.roll = c.intent.kick = false; sfx('stretch', 0.5, P.pos); }
+      if (P.act.mash >= 6) { P.act = null; sfx('snap', 1, P.pos); if (c.player === 0) gb.ui.toast('Ripped free!'); }
+    }
+  });
+  gb.phase('react', (dt) => {
+    for (const c of CREW) if (!c.off) checkHit(c);
+    for (let i = STONES.length - 1; i >= 0; i--) {   // thrown stones
+      const s = STONES[i];
+      s.t += dt; s.vel.y -= 18 * dt; s.pos.addScaledVector(s.vel, dt); s.m.position.copy(s.pos);
+      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3);
+      for (const h of players()) {
+        const P = h.state;
+        if (done || Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z) > 0.45 || s.pos.y < P.pos.y || s.pos.y > P.pos.y + 1.8) continue;
+        const l = Math.hypot(s.vel.x, s.vel.z) || 1;
+        M.knock(h, s.vel.x / l, s.vel.z / l, false); sfx('bonk', 0.8, P.pos); done = true;
+      }
+      if (done) { gb.render.dispose(s.m); STONES.splice(i, 1); }
+    }
+    for (const d of DRONES.slice()) updateDrone(d, dt);
+    updateJam(dt);
+    for (let i = WIRES.length - 1; i >= 0; i--) if ((WIRES[i].t += dt) > 0.4) WIRES.splice(i, 1);
+  });
+  // Poses: netted (curled on the ground), and the wind-up before a strike, throw or taser shot.
+  M.poseAct('netted', (c) => {
+    const N = c.nodes, P = c.state;
+    for (const j of c.jointList) j.rotation.set(0, 0, 0);
+    c.rig.position.set(P.pos.x, P.visY, P.pos.z); c.rig.rotation.set(0, P.yaw, 0);
+    const wr = 0.15 * Math.sin(gb.time.t * 14) * (P.act.mash ? 1 : 0.3);
+    N.pelvis.position.y = 0.45 / c.scale; N.pelvis.rotation.x = 0.4;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.25 + wr * 0.3;
+    for (const [S, s] of gb.rig.SIDES) {
+      N['hip' + S].rotation.x = -1.6; N['knee' + S].rotation.x = 2.2;
+      N['shoulder' + S].rotation.set(-2.4 + wr, 0, s * 0.4); N['elbow' + S].rotation.x = -1.3;
+    }
+    return true;
+  });
+  M.afterPose((c) => {
+    const S = c.crewMember;
+    if (!S || !S.atk || S.atk.done) return;
+    const k = clamp(S.atk.t / S.atk.windup, 0, 1), N = c.nodes;
+    if (S.atk.kind === 'taser') { N.shoulderR.rotation.set(-1.45 * k, 0, -0.1); N.elbowR.rotation.x = -0.05; }
+    else { N.shoulderR.rotation.set(-2.4 * k, 0, -0.3 * k); N.elbowR.rotation.x = -0.4 * k; }   // the arm drawn back
+  });
+  function makeCrew(s) {
+    const role = ROLE[s.role] ? s.role : 'scout', R = ROLE[role], at = s.at || [0, 0, 0];
+    const design = Object.assign({ name: role === 'tech' ? 'Tech' : 'Scout', body: 'man', colors: R.colors }, typeof s.design === 'object' ? s.design : (gb.cast && s.design ? gb.config.cast[s.design] : {}) || {});
+    const c = gb.character.make({ name: s.name || design.name, body: design, colors: design.colors, at, yaw: s.yaw || 0, brain: crewBrain });
+    c.crewMember = { role, mode: 'patrol', t: 0, hp: s.hp || R.hp, route: s.route || [[at[0], at[2]]], wp: 0, losT: 0, sees: null, unseen: 0, lastSeen: new T.Vector3(),
+      atk: null, throwCD: 2, side: Math.random() < 0.5 ? 1 : -1, hitUntil: 0, wasHit: false, out: false, target: null };
+    if (s.item && gb.items) gb.kit.give(s.item, true, c);
+    CREW.push(c);
+    return c;
+  }
+  gb.on('characterGone', (c) => { const i = CREW.indexOf(c); if (i >= 0) CREW.splice(i, 1); if (c.crewMember && c.crewMember.drone) droneBreak(c.crewMember.drone); });
+  gb.thing('crew', { label: 'Crew member', fields: { role: ['scout', 'tech'] }, place: (s) => makeCrew(s), remove: (c) => gb.character.remove(c) });
+  // Drones are targets for items, lock-on and powers: snared, yanked or hit, they break.
+  if (gb.items) gb.items.target(() => DRONES.filter((d) => d.alive).map((d) => ({ kind: 'drone', o: d, pos: d.pos, r: 0.35, h: 0.2, hit: () => droneBreak(d), snare: () => droneBreak(d) })));
+  return { CREW, DRONES, JAM, suspicious, droneBreak,
+    kit: {
+      crew: (role, x, z, opts) => gb.kit.place(Object.assign({ type: 'crew', role, at: [x, 0, z] }, opts || {})),
+      crewMembers: () => CREW.map((c) => ({ name: c.name, role: c.crewMember.role, mode: c.crewMember.mode, hp: c.crewMember.hp, out: c.crewMember.out, c })),
+      drones: () => DRONES.filter((d) => d.alive).length,
+      jammed: (c) => !!(c || gb.hero.hero).jammed,
+      suspicious: (c) => suspicious(c || gb.hero.hero)
+    } };
+});
+
 // ===== kits/props  (src/kits/props.js)
 GB.layer = 'kits';
 /* PROPS: things to push, kick, stack, carry and throw (from greybox v22). Crates are boxes everyone collides with and
@@ -6877,6 +7176,7 @@ GB.module('forms', { needs: ['character', 'creatures', 'motion', 'sound', 'rende
   const formOf = (c) => (c.creature ? c.creature.id : 'human');
   function transform(c, form) {
     if (c.morph || formOf(c) === form || c.rd.on) return false;
+    if (c.jammed) { if (c.player === 0) gb.ui.toast('Jammed!'); return false; }   // a crew jammer (kits/crew) blocks it
     if (form !== 'human' && !allowed(c).includes(form)) return false;
     if (!c.formHome) c.formHome = Object.assign({}, c.bodyCfg);   // her own body, to come back to
     const P = c.state, pos = P.pos.clone(), yaw = P.yaw, from = formOf(c);
@@ -6965,6 +7265,102 @@ GB.module('forms', { needs: ['character', 'creatures', 'motion', 'sound', 'rende
   });
   return { ORDER, transform, formOf, allowed,
     kit: { transform: (form, c) => transform(c || gb.character.ALL[0], form), form: (c) => formOf(c || gb.character.ALL[0]) } };
+});
+
+// ===== kits/goals  (src/kits/goals.js)
+GB.layer = 'kits';
+/* GOALS: rings to pass through (in the sky for a flyer or a mount, in the water for a swimmer) and flags on high
+   tops (from greybox v22's 28-goals.js). Anyone a player controls collects them, riding or in any form.
+
+     { "type": "ring", "at": [x, y, z], "r": 3, "toward": [x, y, z] }   the hole faces `toward` (the next ring)
+     { "type": "flag", "at": [x, y, z] }                                  y = the top it stands on
+
+   Found ones are remembered in this browser (per game title) and count in kit.goals(); missions can wait for them
+   (gb.on('goal', (kind, n, total) => ...)). The Tune panel's "Clear rings and flags" starts again. */
+GB.module('goals', { needs: ['render', 'character', 'sound', 'ui'] }, (gb) => {
+  const { scene } = gb.render, { sfx } = gb.sound;
+  const RINGS = [], FLAGS = [];
+  const GOAL = 0xffb020, GOT = 0x45c46a;
+  const key = 'greybox-goals:' + (gb.config.title || 'game');
+  let saved = { rings: [], flags: [] };
+  try { saved = JSON.parse(localStorage.getItem(key) || 'null') || saved; } catch (err) { /* nothing saved */ }
+  const idOf = (list, at) => list.length + ':' + at.map((v) => Math.round(v * 10) / 10).join(',');
+  function mark(item, got) {
+    item.got = got;
+    const m = item.mesh ? item.mesh.material : item.cloth.material;
+    m.color.setHex(got ? GOT : GOAL); m.emissive.setHex(got ? 0x0f3a1c : 0x5a3a00);
+    if (item.mesh) m.opacity = got ? 0.35 : 1;
+  }
+  function addRing(s) {
+    const [x, y, z] = s.at, r = s.r || 3;
+    const mesh = new T.Mesh(new T.TorusGeometry(r, Math.max(0.09, r * 0.07), 8, 40),
+      new T.MeshStandardMaterial({ color: GOAL, emissive: 0x5a3a00, roughness: 0.4, transparent: true, opacity: 1 }));
+    mesh.position.set(x, y, z);
+    if (s.toward) mesh.rotation.y = Math.atan2(s.toward[0] - x, s.toward[2] - z);
+    scene.add(mesh);
+    const R = { mesh, r, got: false, id: idOf(RINGS, s.at) };
+    RINGS.push(R);
+    if (saved.rings.includes(R.id)) mark(R, true);
+    return R;
+  }
+  function addFlag(s) {
+    const [x, y, z] = s.at, g = new T.Group();
+    const m = new T.MeshStandardMaterial({ color: GOAL, emissive: 0x5a3a00, roughness: 0.5 });
+    const pole = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 1.6, 6), new T.MeshStandardMaterial({ color: 0x2b3138 }));
+    pole.position.y = 0.8;
+    const cloth = new T.Mesh(new T.BoxGeometry(0.6, 0.38, 0.03), m);
+    cloth.position.set(0.3, 1.38, 0); cloth.userData.dynamic = true;
+    pole.castShadow = cloth.castShadow = true;
+    g.add(pole, cloth); g.position.set(x, y, z);
+    scene.add(g);
+    const F = { g, cloth, got: false, id: idOf(FLAGS, s.at) };
+    FLAGS.push(F);
+    if (saved.flags.includes(F.id)) mark(F, true);
+    return F;
+  }
+  function save() {
+    saved = { rings: RINGS.filter((q) => q.got).map((q) => q.id), flags: FLAGS.filter((q) => q.got).map((q) => q.id) };
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch (err) { /* storage blocked */ }
+  }
+  const count = () => ({ rings: RINGS.filter((q) => q.got).length, flags: FLAGS.filter((q) => q.got).length, totalRings: RINGS.length, totalFlags: FLAGS.length });
+  function found(kind, c) {
+    save();
+    const n = count(), got = n.rings + n.flags, total = n.totalRings + n.totalFlags;
+    gb.emit('goal', kind, got, total, c);
+    if (got === total) {
+      setTimeout(() => { gb.ui.toast('All ' + total + ' found!'); sfx('all'); }, 900);
+      const P = c.state;
+      if (!c.creature && !c.riding && P.grounded && !P.act) P.act = { type: 'emote', name: 'cheer', t: 0 };
+    }
+  }
+  function clear() { for (const q of RINGS) mark(q, false); for (const q of FLAGS) mark(q, false); save(); gb.ui.toast('Rings and flags cleared'); }
+  const centre = new T.Vector3();
+  gb.phase('react', (dt, t) => {
+    for (const f of FLAGS) f.cloth.rotation.y = 0.25 * Math.sin(t * 3 + f.g.position.x);
+    for (const c of gb.character.ALL) {
+      if (c.player < 0 || c.off || !c.state) continue;
+      const riding = !!c.riding, b = riding ? c.riding.creature : c.state;
+      const up = riding ? 0 : c.creature ? c.creature.cfg.height * 0.5 : 1.0 * (c.K || 1);
+      centre.set(b.pos.x, (b.visY !== undefined ? b.visY : b.pos.y) + up, b.pos.z);
+      const slack = riding ? 1.4 : 0.5;
+      for (const r of RINGS) {
+        if (r.got || centre.distanceTo(r.mesh.position) > r.r + slack) continue;
+        mark(r, true); gb.ui.toast('Ring ' + RINGS.filter((q) => q.got).length + ' of ' + RINGS.length); sfx('ring'); found('ring', c);
+      }
+      for (const f of FLAGS) {
+        if (f.got) continue;
+        const fx = f.g.position.x - centre.x, fz = f.g.position.z - centre.z, fy = f.g.position.y + 0.8 - centre.y;
+        if (Math.hypot(fx, fz) < (riding ? 2.6 : 1.4) && Math.abs(fy) < (riding ? 2.5 : 1.6)) {
+          mark(f, true); gb.ui.toast('Flag ' + FLAGS.filter((q) => q.got).length + ' of ' + FLAGS.length); sfx('flag'); found('flag', c);
+        }
+      }
+    }
+  });
+  const removeFrom = (list, o, obj) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); gb.render.dispose(obj); };
+  gb.thing('ring', { label: 'Ring', place: (s) => addRing(s), remove: (R) => removeFrom(RINGS, R, R.mesh) });
+  gb.thing('flag', { label: 'Flag', place: (s) => addFlag(s), remove: (F) => removeFrom(FLAGS, F, F.g) });
+  return { RINGS, FLAGS, clear,
+    kit: { goals: () => count(), clearGoals: () => clear(), ring: (x, y, z, r, toward) => gb.kit.place({ type: 'ring', at: [x, y, z], r, toward }), flag: (x, y, z) => gb.kit.place({ type: 'flag', at: [x, y, z] }) } };
 });
 
 // ===== kits/importer  (src/kits/importer.js)
@@ -7196,6 +7592,309 @@ GB.module('importer', { needs: ['level', 'ui', 'hero', 'motion'] }, (gb) => {
       worldFromGrid, worldFromImage, gridFromImage, classifyColor: classify, gridFromPixels,
       bootImport, bootImportImage, closeImport,
       importedWorld: () => STATE.last && STATE.last.info
+    } };
+});
+
+// ===== kits/interiors  (src/kits/interiors.js)
+GB.layer = 'kits';
+/* INTERIORS: enterable buildings (from greybox v22's 33-interiors.js; the body is ported by tools/port_interiors.py).
+   An interior is a hollow building on a footprint, one or more storeys high: walls with door and window openings
+   (doors swing open as she comes near), a ledge under each window outside, floor slabs with a stairwell and
+   switchback stairs between storeys (and up onto the roof), partition walls with doorways, and greybox furniture.
+   Inside, walls between the camera and her fade and the storeys above her are hidden, so she is always in view.
+
+     { "type": "interior", "x0": 0, "z0": 0, "x1": 12, "z1": 9, "floors": 2, "doors": [["s", 1.6]], ... }   (fields below)
+     { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
+
+   kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
+GB.module('interiors', { needs: ['level', 'render', 'character'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render;
+  const { GREY, LIGHT, DARK, WARM } = L.colors;
+  const levelMeshes = L.levelMeshes;
+  const box = (x, y, z, w, h, d, col, climb) => L.box(x, y, z, w, h, d, col, climb);
+  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
+  const climbBox = (x, y, z, w, h, d) => L.box(x, y, z, w, h, d, L.colors.CLIMB, true);
+  const CLIMB = L.colors.CLIMB;
+  // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
+  function fireEscape(name, x, z, face, floors) {
+    L.withSurface('metal', () => {
+      const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
+      for (let i = 0; i < floors; i++) {
+        const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
+        if (face === 's' || face === 'n') {   // runs along x
+          const out = face === 's' ? -1 : 1, zl = z + out * (up ? lane * 1.5 : lane * 0.5);
+          ramp(x + lw + run / 2, yb, zl, lane, rise, run, up ? '+x' : '-x', LIGHT);
+          const lx = up ? x + lw + run + lw / 2 : x + lw / 2;
+          box(lx, yb + rise - 0.2, z + out * lane, lw, 0.2, lane * 2, CLIMB, true);
+        } else {   // runs along z
+          const out = face === 'w' ? -1 : 1, xl = x + out * (up ? lane * 1.5 : lane * 0.5);
+          ramp(xl, yb, z + lw + run / 2, lane, rise, run, up ? '+z' : '-z', LIGHT);
+          const lz = up ? z + lw + run + lw / 2 : z + lw / 2;
+          box(x + out * lane, yb + rise - 0.2, lz, lane * 2, 0.2, lw, CLIMB, true);
+        }
+      }
+    });
+  }
+  const INTERIORS = [], DOORS = [];
+  let INSIDE = null;   // the interior the hero is in right now, if any
+  const FLOOR_H = 3.2, WALL_T = 0.25;
+  // Register a mesh with an interior so the cutaway can fade or hide it (it gets its own material for that).
+  function iAdd(I, made, kind, level) {
+    const m = made.mesh || made;
+    m.material = m.material.clone(); m.material.transparent = true;
+    const c = new T.Vector3(); new T.Box3().setFromObject(m).getCenter(c);
+    I.meshes.push({ m, kind, level, c });
+    return made;
+  }
+  // A wall along one side of a storey, with openings. along: 'x' or 'z'; fixed: its x (or z) centre line;
+  // a, b: where it starts and ends along the axis; gaps: [{ at, w, sill, h }] with at measured from a.
+  function iWall(I, along, fixed, a, b, y, h, gaps, level, color, ext) {
+    const L = b - a, seg = (s0, s1, y0, hh) => {
+      if (s1 - s0 < 0.02 || hh < 0.02) return;
+      const mid = a + (s0 + s1) / 2, len = s1 - s0;
+      const made = along === 'x' ? box(mid, y0, fixed, len, hh, WALL_T, color) : box(fixed, y0, mid, WALL_T, hh, len, color);
+      iAdd(I, made, ext ? 'ext' : 'wall', level);
+    };
+    let s = 0;
+    for (const g of [...gaps].sort((p, q) => p.at - q.at)) {
+      const g0 = clamp(g.at - g.w / 2, 0, L), g1 = clamp(g.at + g.w / 2, 0, L);
+      seg(s, g0, y, h);
+      if (g.sill > 0) seg(g0, g1, y, g.sill);                                    // below a window
+      if (g.sill + g.h < h) seg(g0, g1, y + g.sill + g.h, h - g.sill - g.h);      // the lintel above
+      s = g1;
+    }
+    seg(s, L, y, h);
+  }
+  // A swinging door in a gap: a panel hinged at one side, opening as she comes near. No collider.
+  function iDoor(I, along, fixed, a, at, w, y, level) {
+    const pivot = new T.Group(), panel = new T.Mesh(new T.BoxGeometry(w - 0.06, 2.12, 0.05), new T.MeshStandardMaterial({ color: WARM, roughness: 0.6, transparent: true }));
+    panel.position.set((w - 0.06) / 2, 1.06, 0); panel.castShadow = true;
+    pivot.add(panel);
+    if (along === 'x') pivot.position.set(a + at - w / 2, y, fixed); else { pivot.position.set(fixed, y, a + at - w / 2); pivot.rotation.y = -Math.PI / 2; }
+    pivot.userData.base = pivot.rotation.y;
+    scene.add(pivot);
+    const centre = along === 'x' ? new T.Vector3(a + at, y + 1, fixed) : new T.Vector3(fixed, y + 1, a + at);
+    DOORS.push({ pivot, centre, open: 0 });
+    I.meshes.push({ m: panel, kind: 'door', level, c: centre });
+  }
+  // Greybox furniture: [type, x, z, rot] with rot 0 or 90 (degrees). Every piece is solid.
+  const FURNITURE = {
+    table: [[0, 0.68, 0, 1.4, 0.06, 0.8], [-0.62, 0, -0.32, 0.06, 0.68, 0.06], [0.62, 0, -0.32, 0.06, 0.68, 0.06], [-0.62, 0, 0.32, 0.06, 0.68, 0.06], [0.62, 0, 0.32, 0.06, 0.68, 0.06]],
+    bed: [[0, 0, 0, 1.5, 0.45, 2.0], [0, 0, -0.95, 1.5, 0.9, 0.1]],
+    sofa: [[0, 0, 0, 2.0, 0.45, 0.85], [0, 0, -0.35, 2.0, 0.85, 0.2], [-0.92, 0, 0, 0.16, 0.65, 0.85], [0.92, 0, 0, 0.16, 0.65, 0.85]],
+    counter: [[0, 0, 0, 2.4, 0.9, 0.6]],
+    shelf: [[-0.88, 0, 0, 0.04, 2.0, 0.4], [0.88, 0, 0, 0.04, 2.0, 0.4], [0, 0.02, 0, 1.8, 0.04, 0.4], [0, 0.6, 0, 1.8, 0.04, 0.4], [0, 1.2, 0, 1.8, 0.04, 0.4], [0, 1.8, 0, 1.8, 0.04, 0.4]],
+    desk: [[0, 0.72, 0, 1.4, 0.05, 0.7], [-0.6, 0, 0, 0.12, 0.72, 0.6], [0.6, 0, 0, 0.12, 0.72, 0.6]],
+    chair: [[0, 0, 0, 0.45, 0.45, 0.45], [0, 0.45, -0.2, 0.45, 0.5, 0.06]],
+    fridge: [[0, 0, 0, 0.8, 1.8, 0.7]],
+    tub: [[0, 0, 0, 0.75, 0.55, 1.7]],
+    toilet: [[0, 0, 0, 0.42, 0.42, 0.6], [0, 0, -0.32, 0.42, 0.8, 0.18]],
+    crates: [[0, 0, 0, 0.9, 0.9, 0.9], [0.95, 0, 0.1, 0.9, 0.9, 0.9], [0.45, 0.9, 0.05, 0.9, 0.9, 0.9]],
+    bench: [[0, 0, 0, 1.8, 0.45, 0.5]],
+    pillar: [[0, 0, 0, 0.6, 5.5, 0.6]]
+  };
+  function iFurniture(I, type, x, y, z, rot, level) {
+    const parts = FURNITURE[type];
+    if (!parts) throw new Error('kit furniture: ' + Object.keys(FURNITURE).join(', '));
+    const turn = Math.abs(rot || 0) % 180 === 90, out = [];
+    for (const [px, py, pz, w, h, d] of parts) {
+      const made = turn ? box(x + pz, y + py, z + px, d, h, w, type === 'pillar' ? GREY : WARM) : box(x + px, y + py, z + pz, w, h, d, type === 'pillar' ? GREY : WARM);
+      if (I) iAdd(I, made, 'furn', level);
+      out.push(made.mesh);
+    }
+    return out;   // its meshes, e.g. for kit.swapPiece
+  }
+  // Switchback stairs in a rectangular stairwell [x0, z0, x1, z1] from storey 0 up through `flights` storeys.
+  // Its long side is the run; landings 1.2 m deep at both ends stay part of each floor. Flights arrive at alternate
+  // ends, so put doorways off the stairwell at both landings (or at the end each storey arrives at).
+  function iStairs(I, sw, base, flights, H) {
+    const alongX = sw[2] - sw[0] >= sw[3] - sw[1], LAND = 1.2;
+    const a0 = alongX ? sw[0] : sw[1], a1 = alongX ? sw[2] : sw[3], c0 = alongX ? sw[1] : sw[0], c1 = alongX ? sw[3] : sw[2];
+    const run = a1 - a0 - 2 * LAND, lane = (c1 - c0) / 2;
+    for (let i = 0; i < flights; i++) {
+      const up = i % 2 === 0, cl = up ? c0 + lane / 2 : c1 - lane / 2, mid = a0 + LAND + run / 2;
+      if (alongX) ramp(mid, base + i * H, cl, lane - 0.05, H, run, up ? '+x' : '-x', LIGHT);
+      else ramp(cl, base + i * H, mid, lane - 0.05, H, run, up ? '+z' : '-z', LIGHT);
+      I.meshes.push({ m: levelMeshes[levelMeshes.length - 1], kind: 'stair', level: i, c: new T.Vector3(alongX ? mid : cl, base + i * H + H / 2, alongX ? cl : mid) });
+      levelMeshes[levelMeshes.length - 1].material = levelMeshes[levelMeshes.length - 1].material.clone();
+      levelMeshes[levelMeshes.length - 1].material.transparent = true;
+    }
+    return { alongX, a0: a0 + LAND, a1: a1 - LAND, c0, c1 };   // the hole each upper floor leaves for the flights
+  }
+  // A floor slab over the footprint with an optional rectangular hole.
+  function iSlab(I, x0, z0, x1, z1, y, hole, level, kind) {
+    const add = (ax, az, bx, bz) => { if (bx - ax > 0.02 && bz - az > 0.02) iAdd(I, box((ax + bx) / 2, y - 0.2, (az + bz) / 2, bx - ax, 0.2, bz - az, LIGHT), kind || 'slab', level); };
+    if (!hole) return add(x0, z0, x1, z1);
+    const [hx0, hz0, hx1, hz1] = hole;
+    add(x0, z0, x1, hz0); add(x0, hz1, x1, z1); add(x0, hz0, hx0, hz1); add(hx1, hz0, x1, hz1);
+  }
+  /* kit.interior(spec): spec fields (positions in metres, world space; faces 'n' (+z), 's' (-z), 'e' (+x), 'w' (-x);
+     `at` is measured along the face from its west or south end):
+       x0, z0, x1, z1   the footprint;   y: base height (default 0);   floors: storeys (default 1);   floorH (default 3.2)
+       doors:     [[face, at, width?]]            ground-floor doorways to the outside
+       windows:   [[face, at, floor?, width?]]    window openings (floor index, or leave it out for every storey)
+       ledges:    true for a ledge under every window outside
+       stairs:    [x0, z0, x1, z1] a stairwell (at least 2.4 x 5 m) with switchback stairs up every storey and onto the roof
+       walls:     [[ax, az, bx, bz, floor, [doorAt, ...]]]  partition walls (axis-aligned) with doorways
+       furniture: [[type, x, z, floor?, rot?]]    table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar
+       openings:  [[face, at, width, sill, height, floor?]]  any other hole in an outside wall
+       roof:      false for no roof slab;   parapet: roof wall height (default 0.5);   swingDoors: false for open doorways
+       color:     wall colour */
+  function kitInterior(spec) {
+    const sp = Object.assign({ y: 0, floors: 1, floorH: FLOOR_H, doors: [], windows: [], ledges: false, walls: [], furniture: [], roof: true, parapet: 0.5, swingDoors: true, color: GREY }, spec);
+    const { x0, z0, x1, z1, y, floors, floorH: H } = sp;
+    const I = { x0, z0, x1, z1, y, floors, H, meshes: [], name: sp.name || 'interior' };
+    INTERIORS.push(I);
+    const stair = sp.stairs ? iStairs(I, sp.stairs, y, sp.roof ? floors : floors - 1, H) : null;
+    const hole = stair ? (stair.alongX ? [stair.a0, stair.c0, stair.a1, stair.c1] : [stair.c0, stair.a0, stair.c1, stair.a1]) : null;
+    const faces = { s: ['x', z0 + WALL_T / 2, x0, x1], n: ['x', z1 - WALL_T / 2, x0, x1], w: ['z', x0 + WALL_T / 2, z0, z1], e: ['z', x1 - WALL_T / 2, z0, z1] };
+    for (let f = 0; f < floors; f++) {
+      const fy = y + f * H, wh = H - (f < floors - 1 || sp.roof ? 0.2 : 0);
+      for (const [face, [along, fixed, a, b]] of Object.entries(faces)) {
+        const gaps = [];
+        if (f === 0) for (const [df, at, w] of sp.doors) if (df === face) gaps.push({ at, w: w || 1.1, sill: 0, h: 2.2, door: true });
+        for (const [wf, at, fl, w] of sp.windows) if (wf === face && (fl === undefined || fl === null || fl === f)) gaps.push({ at, w: w || 1.2, sill: 0.9, h: 1.2 });
+        for (const [of, at, w, sill, h, fl] of sp.openings || []) if (of === face && (fl || 0) === f) gaps.push({ at, w, sill: sill || 0, h, open: true });
+        iWall(I, along, fixed, a, b, fy, wh, gaps, f, sp.color, true);
+        for (const g of gaps) {
+          if (g.door && sp.swingDoors) iDoor(I, along, fixed + (face === 's' || face === 'w' ? 0 : 0), a, g.at, g.w, fy, f);
+          if (!g.door && !g.open && sp.ledges) {   // a ledge outside, under the window
+            const out = face === 's' || face === 'w' ? -1 : 1, lx = along === 'x' ? a + g.at : fixed + out * (WALL_T / 2 + 0.17), lz = along === 'x' ? fixed + out * (WALL_T / 2 + 0.17) : a + g.at;
+            iAdd(I, box(lx, fy + g.sill - 0.15, lz, along === 'x' ? g.w + 0.4 : 0.34, 0.15, along === 'x' ? 0.34 : g.w + 0.4, LIGHT), 'ext', f);
+          }
+        }
+      }
+      if (f > 0) iSlab(I, x0, z0, x1, z1, fy, hole, f);
+      for (const [ax, az, bx, bz, wf, doorsAt] of sp.walls) {
+        if ((wf || 0) !== f) continue;
+        const alongX = Math.abs(bx - ax) >= Math.abs(bz - az);
+        const gaps = (doorsAt || []).map((at) => ({ at, w: 1.0, sill: 0, h: 2.2, door: true }));
+        if (alongX) iWall(I, 'x', az, Math.min(ax, bx), Math.max(ax, bx), fy, wh, gaps, f, LIGHT, false);
+        else iWall(I, 'z', ax, Math.min(az, bz), Math.max(az, bz), fy, wh, gaps, f, LIGHT, false);
+        if (sp.swingDoors) for (const g of gaps) iDoor(I, alongX ? 'x' : 'z', alongX ? az : ax, alongX ? Math.min(ax, bx) : Math.min(az, bz), g.at, g.w, fy, f);
+      }
+    }
+    for (const [type, fx, fz, fl, rot] of sp.furniture) iFurniture(I, type, fx, y + (fl || 0) * H, fz, rot, fl || 0);
+    if (sp.roof) {
+      const top = y + floors * H;
+      iSlab(I, x0, z0, x1, z1, top, hole, floors, 'roof');
+      if (sp.parapet > 0) {
+        const t = 0.25, ph = sp.parapet;
+        for (const b of [box((x0 + x1) / 2, top, z0 + t / 2, x1 - x0, ph, t, DARK), box((x0 + x1) / 2, top, z1 - t / 2, x1 - x0, ph, t, DARK),
+                         box(x0 + t / 2, top, (z0 + z1) / 2, t, ph, z1 - z0 - 2 * t, DARK), box(x1 - t / 2, top, (z0 + z1) / 2, t, ph, z1 - z0 - 2 * t, DARK)]) iAdd(I, b, 'roof', floors);
+      }
+    }
+    return I;
+  }
+  // The cutaway and the doors, every frame.
+  function updateInteriors(dt) {
+    const hc = gb.character.ALL.find((c) => c.player === 0);
+    if (!hc || !hc.state) return;
+    const h = hc.riding ? hc.riding.creature.pos : hc.state.pos, camera = gb.render.camera;
+    INSIDE = INTERIORS.find((I) => h.x > I.x0 + 0.05 && h.x < I.x1 - 0.05 && h.z > I.z0 + 0.05 && h.z < I.z1 - 0.05 && h.y > I.y - 0.6 && h.y < I.y + I.floors * I.H - 0.3) || null;
+    const camPos = camera.position;
+    for (const I of INTERIORS) {
+      const inside = I === INSIDE;
+      if (I.model) I.model.visible = !inside;
+      const level = inside ? Math.floor((h.y - I.y + 0.6) / I.H) : 99;
+      const tx = camPos.x - h.x, tz = camPos.z - h.z, tl = Math.hypot(tx, tz) || 1;
+      for (const e of I.meshes) {
+        let hide = false, fade = false;
+        if (inside) {
+          if (e.level > level) hide = true;   // everything above her storey
+          else if (e.level === level && (e.kind === 'ext' || e.kind === 'wall' || e.kind === 'door' || e.kind === 'furn')) {
+            const dx = e.c.x - h.x, dz = e.c.z - h.z, along = (dx * tx + dz * tz) / tl, lat = Math.abs(dx * tz - dz * tx) / tl;
+            fade = along > 0.4 && lat < 3.5 + along * 0.5;   // between her and the camera
+          }
+        }
+        e.m.visible = !hide;
+        e.m.userData.cut = hide || fade;
+        if (e.m.userData.swapped) {   // replaced by a model (kit.swapPiece)
+          if (I.model) e.m.visible = inside && !hide;   // a whole-building model: the grey rooms show only from inside
+          else { e.m.visible = false; if (e.m.userData.swapModel) e.m.userData.swapModel.visible = !hide; }
+        }
+        const want = fade ? 0.12 : 1;
+        e.m.material.opacity = damp(e.m.material.opacity, want, 10, dt);
+        e.m.material.depthWrite = e.m.material.opacity > 0.9;
+      }
+    }
+    for (const d of DOORS) {   // swing open when she (or anyone she is playing) comes near
+      const near = Math.hypot(h.x - d.centre.x, h.z - d.centre.z) < 1.8 && Math.abs(h.y + 1 - d.centre.y) < 1.6;
+      d.open = damp(d.open, near ? 1 : 0, 6, dt);
+      d.pivot.rotation.y = d.pivot.userData.base + d.open * 1.45;
+    }
+  }
+  // Pits: holes in the city floor for anything below street level (the subway). The floor is rebuilt round them.
+  const addPit = (x0, z0, x1, z1) => L.pit(Math.floor(x0), Math.floor(z0), Math.ceil(x1), Math.ceil(z1));
+
+  // Ready-made interiors (x, z: the south-west corner of the footprint).
+  function presetApartment(x, z) {   // two storeys: a lobby with the stairs, and a flat upstairs (its door opens off the
+    // stair landing) with a window onto a fire escape
+    const I = kitInterior({ name: 'apartment', x0: x, z0: z, x1: x + 12, z1: z + 9, floors: 2, stairs: [x + 0.3, z + 0.3, x + 2.9, z + 8.7], ledges: true,
+      doors: [['s', 1.6]], windows: [['s', 6, 1], ['s', 9.5, 1], ['e', 4.5, 1], ['n', 10.8, 1], ['s', 7], ['e', 4.5, 0]],
+      walls: [[x + 3.1, z, x + 3.1, z + 9, 1, [8.1]], [x + 8.2, z + 4.6, x + 8.2, z + 9, 1, [2.2]], [x + 8.2, z + 4.6, x + 12, z + 4.6, 1, [1.9]], [x + 3.1, z + 4.6, x + 6, z + 4.6, 1, []]],
+      furniture: [['sofa', x + 5.6, z + 1.4, 1, 0], ['table', x + 6.4, z + 3.2, 1, 0], ['counter', x + 6.8, z + 8.4, 1, 0], ['fridge', x + 5.2, z + 8.35, 1, 0],
+                  ['bed', x + 10.4, z + 7.6, 1, 90], ['tub', x + 11.2, z + 2.6, 1, 0], ['toilet', x + 9.2, z + 0.7, 1, 0], ['bench', x + 7, z + 1, 0, 0]] });
+    fireEscape('apartment fire escape', x + 5, z + 9, 'n', 2);
+    return I;
+  }
+  function presetWalkUp(x, z, floors) {   // a walk-up: stairs at one end, a corridor, two rooms a storey, the roof on top
+    floors = floors || 4;
+    const walls = [], furniture = [];
+    for (let f = 0; f < floors; f++) {
+      walls.push([x + 10.7, z, x + 10.7, z + 10, f, [0.9, 9.1]], [x, z + 5, x + 10.7, z + 5, f, [8]]);   // doorways at both stair landings (flights arrive at alternate ends)
+      furniture.push(['desk', x + 3, z + 1.2, f, 0], ['bed', x + 2, z + 8, f, 90], ['shelf', x + 7, z + 9.5, f, 0]);
+    }
+    const windows = [];
+    for (const at of [2.5, 6.5]) windows.push(['s', at], ['n', at]);
+    return kitInterior({ name: 'walk-up', x0: x, z0: z, x1: x + 14, z1: z + 10, floors, stairs: [x + 11, z + 0.3, x + 13.7, z + 9.7], ledges: true,
+      doors: [['s', 12.3]], windows, walls, furniture });
+  }
+  function presetShop(x, z) {   // a corner shop: a glass front, a counter, aisles of shelves, a back room with a door to the alley
+    const furniture = [['counter', x + 9.6, z + 2, 0, 90]];
+    for (const ax of [2.5, 5, 7.5]) furniture.push(['shelf', x + ax, z + 3.5, 0, 90], ['shelf', x + ax, z + 5.4, 0, 90]);
+    furniture.push(['crates', x + 2, z + 8, 0, 0], ['crates', x + 9.5, z + 8.2, 0, 0]);
+    return kitInterior({ name: 'shop', x0: x, z0: z, x1: x + 12, z1: z + 10, floors: 1, doors: [['s', 6], ['n', 6]],
+      windows: [['s', 2.5, 0, 3], ['s', 9.5, 0, 3]], walls: [[x, z + 7, x + 12, z + 7, 0, [3]]], furniture, color: 0x8fa6ba });
+  }
+  function presetSubway(x, z, length) {   // stairs down from the street to a platform under it, with a track trench and pillars
+    const L = length || 30, D = 5.5, Wd = 9;
+    addPit(x, z, x + L, z + Wd);
+    const sz0 = z + 5.6, sz1 = z + 8.4;
+    const I = kitInterior({ name: 'subway', x0: x, z0: z, x1: x + L, z1: z + Wd, y: -D, floors: 1, floorH: D, roof: false, swingDoors: false, color: DARK,
+      openings: [['e', (sz0 + sz1) / 2 - z, sz1 - sz0, 0, D]] });   // where the stairs come down from the street
+    // the floor down there, lower along the tracks
+    iAdd(I, box(x + L / 2, -D - 0.3, z + (Wd + 3.2) / 2, L, 0.3, Wd - 3.2, LIGHT), 'slab', 0);
+    iAdd(I, box(x + L / 2, -D - 1.5, z + 1.6, L, 0.3, 3.2, GREY), 'slab', 0);
+    iAdd(I, box(x + L / 2, -D - 1.5, z + 3.2, L, 1.2, 0.15, DARK), 'wall', 0);   // the platform edge
+    for (const rz of [0.9, 2.3]) iAdd(I, box(x + L / 2, -D - 1.2, z + rz, L, 0.12, 0.1, 0x6d737a), 'furn', 0);   // rails
+    for (let px = x + 4; px < x + L - 2; px += 6) iFurniture(I, 'pillar', px, -D, z + 5.2, 0, 0);
+    for (let bx = x + 7; bx < x + L - 4; bx += 6) iFurniture(I, 'bench', bx, -D, z + 7.6, 0, 0);
+    // stairs from the street at the east end, and the street over the rest of it
+    const sx0 = x + L - 9;
+    ramp(x + L - 4.5, -D, (sz0 + sz1) / 2, sz1 - sz0, D, 9, '+x', LIGHT);   // up to street level at the east edge
+    I.meshes.push({ m: levelMeshes[levelMeshes.length - 1], kind: 'stair', level: 0, c: new T.Vector3(x + L - 4.5, -D / 2, (sz0 + sz1) / 2) });
+    const cover = (ax, az, bx, bz) => iAdd(I, box((ax + bx) / 2, -0.3, (az + bz) / 2, bx - ax, 0.3, bz - az, 0x8c9299), 'slab', 1);
+    cover(x, z, x + L, sz0); cover(x, sz1, x + L, z + Wd); cover(x, sz0, sx0, sz1);
+    // a low wall round the stairs up top, so nobody walks into the hole
+    for (const b of [box(sx0 + 4.5, 0, sz0 - 0.1, 9, 1, 0.2, DARK), box(sx0 + 4.5, 0, sz1 + 0.1, 9, 1, 0.2, DARK), box(sx0 - 0.1, 0, (sz0 + sz1) / 2, 0.2, 1, sz1 - sz0 + 0.4, DARK)]) iAdd(I, b, 'roof', 1);
+    // the entrance canopy at street level
+    for (const b of [box(x + L + 0.4, 0, sz0 - 0.1, 0.15, 2.6, 0.15, DARK), box(x + L + 0.4, 0, sz1 + 0.1, 0.15, 2.6, 0.15, DARK), box(x + L - 0.6, 2.6, (sz0 + sz1) / 2, 2.4, 0.15, sz1 - sz0 + 0.6, LIGHT)]) iAdd(I, b, 'roof', 1);
+    I.floors = 1; I.H = D;
+    return I;
+  }
+  const PRESETS = { apartment: (s) => presetApartment(s.at[0], s.at[1]), walkup: (s) => presetWalkUp(s.at[0], s.at[1], s.floors), 'walk-up': (s) => presetWalkUp(s.at[0], s.at[1], s.floors),
+    shop: (s) => presetShop(s.at[0], s.at[1]), subway: (s) => presetSubway(s.at[0], s.at[1], s.length) };
+  gb.thing('interior', { label: 'Building', fields: { preset: Object.keys(PRESETS) },
+    place: (s) => s.preset ? PRESETS[s.preset](Object.assign({ at: [0, 0] }, s)) : kitInterior(s) });
+  gb.phase('camera', (dt) => updateInteriors(dt));
+  return { INTERIORS, DOORS, kitInterior, FURNITURE,
+    kit: {
+      interior: (spec) => kitInterior(spec),
+      interiorPreset: (name, x, z, opts) => PRESETS[name](Object.assign({ at: [x, z] }, opts || {})),
+      furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y || 0, z, rot, 0),
+      furnitureTypes: () => Object.keys(FURNITURE),
+      inside: () => (INSIDE ? INSIDE.name : null)
     } };
 });
 
@@ -8305,6 +9004,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   // ---- the druid's powers
   function command(c) {
     const P = c.state, S = pw(c), I = c.intent;
+    if (c.jammed) return note(c, 'Jammed!');
     if (c.creature) return formCommand(c);
     if (P.act && P.act.type === 'netted') { P.act = null; sfx('crack', 1, P.pos); sfx('snap', 1, P.pos); note(c, 'Roots tear free!'); ROOTS.push({ type: 'column', t: 0, life: 0.8, base: P.pos.clone(), seg: 6 }); return; }
     if (c.riding || c.rd.on || c.attached) return;
@@ -8891,6 +9591,7 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   function setShift(n, on) {
     if (SHIFT.on[n] === on) return;
     if (on && !can(n)) { ptoast(SHIFT_NAME[n] + ': not unlocked'); return; }
+    if (on && C.jammed) { ptoast('Jammed!'); return; }   // a crew jammer (kits/crew) blocks it
     SHIFT.on[n] = on;
     sfx('crack', on ? 1 : 0.6, P.pos); if (C.player === 0) gb.camera.shake(on ? 0.12 : 0.06);
     ptoast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));
@@ -10667,6 +11368,12 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   T.push({ type: 'mover', size: [3, 0.3, 3], from: [24, WATER_Y - 0.15, 25], to: [36, WATER_Y - 0.15, 25], period: 18, color: WARM });
   // Ziplines: the elevator deck down to the end of the gallop run, and the green tower down into the lake.
   T.push({ type: 'zipline', from: [8, 8.3 + HANG, -11], to: [25.5, 3 + HANG, 7.5] }, { type: 'zipline', from: [13.5, 10 + HANG, 33], to: [31, WATER_Y + HANG + 1.1, 35.5] });
+
+  // Goals (kits/goals): sky rings in route order, each facing the next; swim rings; flags on the high places.
+  const sky = [[0, 12, -2], [22, 14, -16], [34, 20, -30], [8, 18, -34], [-20, 22, -27], [-34, 16, -6], [-30, 24, 20], [-10, 30, 32], [16, 26, 26], [30, 10, 22]];
+  sky.forEach((q, i) => T.push({ type: 'ring', at: q, r: 3, toward: sky[(i + 1) % sky.length] }));
+  for (const [at, r, toward] of [[[-35, -1.0, 12], 1.4, [-35, -1, 22]], [[-35, -3.3, 22], 1.2, [-35, -1, 32]], [[-35, -1.0, 32], 1.4, [-35, -1, 40]], [[34, -0.8, 20], 1.6, [30, -5, 31]], [[30, -5.0, 31], 1.8, [30, -5, 40]]]) T.push({ type: 'ring', at, r, toward });
+  for (const at of [[-34, 4, -34.8], [-27, 7, -34.8], [-20, 11, -34.8], [-2.5, 5.8, -35], [19.5, 5, 25.4], [35.5, 10, -10], [26, 3, 9], [12, 10, 33], [-20, 16, 28], [-4, 23, 22], [-20, 6, 6]]) T.push({ type: 'flag', at });
 
   const placed = [];
   for (const spec of T) { const h = gb.place(spec); if (h) placed.push(spec); }   // not recorded: the pack places them each time

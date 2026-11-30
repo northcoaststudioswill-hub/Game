@@ -25,6 +25,7 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   function setShift(n, on) {
     if (SHIFT.on[n] === on) return;
     if (on && !can(n)) { ptoast(SHIFT_NAME[n] + ': not unlocked'); return; }
+    if (on && C.jammed) { ptoast('Jammed!'); return; }   // a crew jammer (kits/crew) blocks it
     SHIFT.on[n] = on;
     sfx('crack', on ? 1 : 0.6, P.pos); if (C.player === 0) gb.camera.shake(on ? 0.12 : 0.06);
     ptoast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));

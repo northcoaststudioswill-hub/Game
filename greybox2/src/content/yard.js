@@ -80,6 +80,12 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   // Ziplines: the elevator deck down to the end of the gallop run, and the green tower down into the lake.
   T.push({ type: 'zipline', from: [8, 8.3 + HANG, -11], to: [25.5, 3 + HANG, 7.5] }, { type: 'zipline', from: [13.5, 10 + HANG, 33], to: [31, WATER_Y + HANG + 1.1, 35.5] });
 
+  // Goals (kits/goals): sky rings in route order, each facing the next; swim rings; flags on the high places.
+  const sky = [[0, 12, -2], [22, 14, -16], [34, 20, -30], [8, 18, -34], [-20, 22, -27], [-34, 16, -6], [-30, 24, 20], [-10, 30, 32], [16, 26, 26], [30, 10, 22]];
+  sky.forEach((q, i) => T.push({ type: 'ring', at: q, r: 3, toward: sky[(i + 1) % sky.length] }));
+  for (const [at, r, toward] of [[[-35, -1.0, 12], 1.4, [-35, -1, 22]], [[-35, -3.3, 22], 1.2, [-35, -1, 32]], [[-35, -1.0, 32], 1.4, [-35, -1, 40]], [[34, -0.8, 20], 1.6, [30, -5, 31]], [[30, -5.0, 31], 1.8, [30, -5, 40]]]) T.push({ type: 'ring', at, r, toward });
+  for (const at of [[-34, 4, -34.8], [-27, 7, -34.8], [-20, 11, -34.8], [-2.5, 5.8, -35], [19.5, 5, 25.4], [35.5, 10, -10], [26, 3, 9], [12, 10, 33], [-20, 16, 28], [-4, 23, 22], [-20, 6, 6]]) T.push({ type: 'flag', at });
+
   const placed = [];
   for (const spec of T) { const h = gb.place(spec); if (h) placed.push(spec); }   // not recorded: the pack places them each time
   return { THINGS: T, kit: { yardThings: () => JSON.parse(JSON.stringify(T)) } };

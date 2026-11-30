@@ -86,6 +86,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   // ---- the druid's powers
   function command(c) {
     const P = c.state, S = pw(c), I = c.intent;
+    if (c.jammed) return note(c, 'Jammed!');
     if (c.creature) return formCommand(c);
     if (P.act && P.act.type === 'netted') { P.act = null; sfx('crack', 1, P.pos); sfx('snap', 1, P.pos); note(c, 'Roots tear free!'); ROOTS.push({ type: 'column', t: 0, life: 0.8, base: P.pos.clone(), seg: 6 }); return; }
     if (c.riding || c.rd.on || c.attached) return;
