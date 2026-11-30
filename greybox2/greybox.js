@@ -8188,6 +8188,340 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     } };
 });
 
+// ===== kits/missions  (src/kits/missions.js)
+GB.layer = 'kits';
+/* MISSIONS: saving, checkpoints, missions, dialogue and triggers (from greybox v22's save and missions, plus triggers
+   as data so a game file can say what happens without code).
+
+   Save (kit.save / kit.load / Menu > Save, Load): where the hero is, her body and what she carries, her keys, the
+   level kit's state, the last checkpoint, mission progress and the game's own kit.data. Kept on the device by slot.
+
+   Things:     { type: 'checkpoint', at: [x, y, z], name, id, yaw }    touch it: it's where players come back to; autosaves
+   Game file:  "missions": [{ id, title, giver: [x, y, z], steps: [{ text, goal, time, lines, items }] }]
+                 goals: { reach: [x, y, z], radius } · { pickup: 'bat' } · { key: 'red' } · { switch: 'id' } (on) ·
+                        { break: 'id' } · { knock: 3 } (people knocked down) · { wait: 5 } · { talk: true } (its lines end)
+                 lines: [{ who: 'Radio', text: '...' }] (who 'me' speaks over the hero's head) · items: [['bat', x, y, z]]
+               "triggers": [{ when: { ... }, do: [ ... ], once: true }]
+                 when: { switch: 'id', on: true } · { enter: [x0, z0, x1, z1] } · { missionDone: 'id' } · { missionStart: 'id' } ·
+                       { break: 'id' } · { key: 'red' } · { checkpoint: 'id' } · { start: true }
+                 do:   { toast } · { say } · { dialogue: [...] } · { startMission } · { setSwitch: ['id', true] } · { give: 'bat' } ·
+                       { teleport: [x, y, z] } · { place: { type, ... } } · { sound: 'ring' } · { unlock: 'doorId' } · { emit: 'name' }
+   Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger */
+GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'render', 'camera', 'input'], uses: ['items', 'levelkit', 'cast'] }, (gb) => {
+  const game = gb.game, { scene, camera } = gb.render, { sfx } = gb.sound;
+  const hero = () => gb.hero.hero;
+  const players = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off);
+  const SAVE = { data: {}, checkpoints: [], cpId: null, respawn: null, key: (slot) => 'greybox2-save:' + (game.title || 'greybox') + ':' + (slot || 'auto') };
+
+  // ---- save and load
+  function snapshot() {
+    const h = hero(), P = h.state, lk = gb.levelkit && gb.levelkit.LK;
+    return {
+      v: 2, time: Date.now(), pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, body: h.bodyCfg || null,
+      items: h.items ? { carried: h.items.carried.map((i) => i.type), hand: h.items.hand ? h.items.hand.type : null } : null,
+      keys: h.keys ? [...h.keys] : [],
+      level: lk ? { switches: lk.switches.map((s) => s.on), doors: lk.doors.map((d) => d.unlocked), broken: lk.breaks.map((b) => b.broken), keys: lk.keys.map((k) => !!k.taken) } : null,
+      checkpoint: SAVE.respawn ? { at: SAVE.respawn, id: SAVE.cpId } : null,
+      missions: Object.fromEntries(Object.entries(MISSIONS.all).map(([id, m]) => [id, { state: m.state, step: m.step }])),
+      active: MISSIONS.active ? MISSIONS.active.id : null, fired: TRIG.map((t) => !!t.fired),
+      data: JSON.parse(JSON.stringify(SAVE.data))
+    };
+  }
+  function saveGame(slot) {
+    const s = snapshot();
+    try { localStorage.setItem(SAVE.key(slot), JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
+    gb.emit('save', slot || 'auto', s);
+    return s;
+  }
+  function readSave(slot) { try { return JSON.parse(localStorage.getItem(SAVE.key(slot)) || 'null'); } catch (err) { return null; } }
+  function loadGame(slot) {
+    const s = typeof slot === 'object' && slot ? slot : readSave(slot);
+    if (!s) return false;
+    const h = hero();
+    if (s.body && JSON.stringify(s.body) !== JSON.stringify(h.bodyCfg)) gb.character.rebuild(h, s.body, s.body.colors);
+    gb.motion.teleport(h, s.pos[0], s.pos[1], s.pos[2]); h.state.yaw = s.yaw;
+    if (s.items && gb.items) {
+      gb.kit.draw(null, h);
+      for (const t of gb.kit.inventory(h)) gb.kit.take(t, h);
+      for (const t of s.items.carried) gb.items.giveTo(h, t, false);
+      if (s.items.hand) gb.kit.draw(s.items.hand, h);
+    }
+    h.keys = new Set(s.keys || []);
+    const lk = gb.levelkit && gb.levelkit.LK;
+    if (s.level && lk) {
+      (s.level.switches || []).forEach((on, i) => { if (lk.switches[i]) lk.switches[i].on = on; });
+      (s.level.doors || []).forEach((u, i) => { const d = lk.doors[i]; if (d && u) d.unlocked = true; });
+      (s.level.broken || []).forEach((b, i) => { if (b && lk.breaks[i] && !lk.breaks[i].broken) gb.levelkit.damage(lk.breaks[i], 1e9); });
+      (s.level.keys || []).forEach((taken, i) => { const K = lk.keys[i]; if (K && taken) { K.taken = h; K.g.visible = false; } });
+    }
+    if (s.checkpoint) { setRespawn(s.checkpoint.at, s.checkpoint.id); }
+    for (const [id, st] of Object.entries(s.missions || {})) { const m = MISSIONS.all[id]; if (m) { m.state = st.state; m.step = st.step; } }
+    MISSIONS.active = null;
+    if (s.active && MISSIONS.all[s.active]) { const m = MISSIONS.all[s.active]; MISSIONS.active = m; m.state = 'active'; enterStep(m); }
+    (s.fired || []).forEach((f, i) => { if (TRIG[i]) TRIG[i].fired = f; });
+    SAVE.data = s.data || {};
+    gb.camera.cam.yaw = s.yaw + Math.PI;
+    gb.emit('load', s);
+    return true;
+  }
+
+  // ---- checkpoints: a post with a joint on top, lit amber once it is the one
+  const CP_MAT = { off: new T.MeshStandardMaterial({ color: 0x9aa0a7, roughness: 0.5 }), on: new T.MeshStandardMaterial({ color: 0xffb020, emissive: 0x5a3a00, roughness: 0.4 }) };
+  function setRespawn(at, id) {
+    SAVE.respawn = at; SAVE.cpId = id;
+    for (const c of players()) c.respawn = { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 };
+    for (const o of SAVE.checkpoints) o.ball.material = o.id === id ? CP_MAT.on : CP_MAT.off;
+  }
+  gb.on('playerJoined', (slot, c) => { if (SAVE.respawn) c.respawn = { x: SAVE.respawn[0], y: SAVE.respawn[1], z: SAVE.respawn[2], yaw: SAVE.respawn[3] || 0 }; });
+  function checkpoint(x, y, z, opts) {
+    opts = opts || {};
+    const g = new T.Group();
+    const post = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 1.4, 8), CP_MAT.off); post.position.y = 0.7;
+    const ball = new T.Mesh(new T.SphereGeometry(0.12, 14, 10), CP_MAT.off); ball.position.y = 1.5;
+    post.castShadow = ball.castShadow = true;
+    g.add(post, ball); g.position.set(x, y, z); scene.add(g);
+    const c = { id: opts.id || 'cp' + SAVE.checkpoints.length, x, y, z, r: opts.radius || 1.5, yaw: opts.yaw || 0, ball, g, name: opts.name || '' };
+    SAVE.checkpoints.push(c);
+    return c;
+  }
+  function touchCheckpoint(c) {
+    setRespawn([c.x, c.y, c.z, c.yaw], c.id);
+    gb.ui.toast('Checkpoint' + (c.name ? ': ' + c.name : '')); sfx('ring', 0.6, c.g.position);
+    if (!game.save || game.save.auto !== false) saveGame('auto');
+    gb.emit('checkpoint', c.id);
+  }
+
+  // ---- missions
+  const MISSIONS = { all: {}, active: null, giver: [] };
+  function defineMission(spec) {
+    if (!spec || !spec.id || !Array.isArray(spec.steps)) throw new Error('kit.mission: { id, title, steps: [...] }');
+    const m = Object.assign({ title: spec.id }, spec, { state: 'ready', step: 0, t: 0, count: 0, timeLeft: null });
+    MISSIONS.all[m.id] = m;
+    if (spec.giver) {   // a blue post that starts it when a player walks up to it
+      const [x, y, z] = spec.giver;
+      const c = checkpoint(x, y, z, { id: 'giver:' + m.id }); c.giverFor = m.id; c.ball.material = new T.MeshStandardMaterial({ color: 0x3d95ff, emissive: 0x0a2a5a });
+      SAVE.checkpoints.pop(); MISSIONS.giver.push(c);
+    }
+    return m;
+  }
+  function startMission(id) {
+    const m = MISSIONS.all[id];
+    if (!m) throw new Error('kit.startMission: no mission ' + id);
+    if (MISSIONS.active && MISSIONS.active !== m) failMission('Replaced by ' + m.title, true);
+    m.state = 'active'; m.step = 0; MISSIONS.active = m;
+    gb.ui.toast(m.title); sfx('flag', 1);
+    gb.emit('missionStart', m.id);
+    if (m.onStart) m.onStart(gb.kit);
+    enterStep(m);
+  }
+  const stepOf = (m) => m.steps[m.step];
+  function enterStep(m) {
+    const s = stepOf(m);
+    m.t = 0; m.count = 0; m.timeLeft = s.time || null;
+    if (s.items && gb.items) for (const [type, x, y, z] of s.items) gb.items.placeItem(type, x, y, z);
+    if (s.lines) playDialogue(s.lines);
+    if (s.onStart) s.onStart(gb.kit);
+    gb.emit('missionStep', m.id, m.step);
+    renderMission();
+  }
+  function stepDone(m) {
+    const s = stepOf(m);
+    if (s.onDone) s.onDone(gb.kit);
+    sfx('ring', 0.8);
+    m.step++;
+    if (m.step >= m.steps.length) {
+      m.state = 'done'; MISSIONS.active = null;
+      gb.ui.toast(m.title + ': complete!'); sfx('all');
+      const P = hero().state; if (P.grounded && !P.act && !hero().creature) P.act = { type: 'emote', name: 'cheer', t: 0 };
+      gb.emit('missionDone', m.id);
+      if (m.onComplete) m.onComplete(gb.kit);
+      renderMission();
+      return;
+    }
+    enterStep(m);
+  }
+  function failMission(reason, quiet) {
+    const m = MISSIONS.active;
+    if (!m) return;
+    m.state = 'failed'; MISSIONS.active = null;
+    if (!quiet) { gb.ui.toast(m.title + ' failed' + (reason ? ': ' + reason : '')); sfx('bonk', 0.6); }
+    gb.emit('missionFail', m.id, reason);
+    if (m.onFail) m.onFail(gb.kit, reason);
+    renderMission();
+  }
+  const anyPlayer = (fn) => players().some(fn);
+  function goalMet(m) {
+    const s = stepOf(m), g = s.goal || (s.lines ? { talk: true } : {});
+    if (g.reach) { const [x, y, z] = g.reach, r = g.radius || 2; return anyPlayer((c) => Math.hypot(c.state.pos.x - x, c.state.pos.z - z) < r && Math.abs(c.state.pos.y - (y || 0)) < Math.max(2.5, r)); }
+    if (g.pickup) return anyPlayer((c) => !!(c.items && c.items.carried.some((i) => i.type === g.pickup)));
+    if (g.key) return anyPlayer((c) => !!(c.keys && c.keys.has(g.key)));
+    if (g.switch) { const sw = gb.levelkit && gb.levelkit.LK.switches.find((q) => q.id === g.switch); return !!(sw && sw.on === (g.on !== false)); }
+    if (g.break) { const B = gb.levelkit && gb.levelkit.LK.breaks.find((q) => q.id === g.break); return !!(B && B.broken); }
+    if (g.knock) return m.count >= g.knock;
+    if (g.talk) return !DLG.lines.length;
+    if (g.check) return !!g.check(gb.kit, m);
+    if (g.wait) return m.t >= g.wait;
+    return false;
+  }
+  gb.on('knocked', (c) => { const m = MISSIONS.active; if (m && c.player < 0 && stepOf(m).goal && stepOf(m).goal.knock) m.count++; });
+
+  // ---- dialogue: lines one after another in a subtitle box; 'me' / 'hero' lines also over her head
+  const DLG = { lines: [], t: 0 };
+  function playDialogue(lines) { DLG.lines = lines.map((l) => (typeof l === 'string' ? { who: '', text: l } : l)); DLG.t = 0; showLine(); }
+  function showLine() {
+    const l = DLG.lines[0];
+    if (!l) { ui.dlg.hidden = true; return; }
+    ui.dlg.hidden = false; ui.dlg.innerHTML = (l.who ? '<b>' + l.who + ':</b> ' : '') + l.text;
+    if (l.who === 'me' || l.who === 'hero') gb.character.say(hero(), l.text, Math.max(2, l.text.length * 0.06));
+  }
+  function updateDialogue(dt) {
+    if (!DLG.lines.length) return;
+    DLG.t += dt;
+    const l = DLG.lines[0], dur = l.time || Math.max(2, l.text.length * 0.06);
+    if (DLG.t >= dur) { DLG.lines.shift(); DLG.t = 0; showLine(); }
+  }
+
+  // ---- triggers: when something happens, do things (data in the game file)
+  const TRIG = [], ACTIONS = {};
+  function trigger(spec) { const t = Object.assign({ once: true, fired: false, inside: false }, spec); TRIG.push(t); return t; }
+  function run(t, why) {
+    if (t.once && t.fired) return;
+    t.fired = true;
+    for (const a of [].concat(t.do || [])) {
+      try {
+        if (a.toast) gb.ui.toast(a.toast);
+        if (a.say) gb.character.say(hero(), a.say);
+        if (a.dialogue) playDialogue(a.dialogue);
+        if (a.startMission) startMission(a.startMission);
+        if (a.setSwitch && gb.kit.setSwitch) gb.kit.setSwitch(a.setSwitch[0], a.setSwitch[1]);
+        if (a.unlock && gb.levelkit) { const d = gb.levelkit.LK.doors.find((q) => q.id === a.unlock); if (d) { d.unlocked = true; d.lock = null; } }
+        if (a.give && gb.items) gb.items.giveTo(hero(), a.give);
+        if (a.teleport) gb.motion.teleport(hero(), a.teleport[0], a.teleport[1], a.teleport[2]);
+        if (a.place) gb.place(a.place);
+        if (a.sound) sfx(a.sound, 1);
+        if (a.emit) gb.emit(a.emit, t);
+        for (const [k, fn] of Object.entries(ACTIONS)) if (a[k] !== undefined) fn(a, t);   // actions other kits add (scenes ...)
+      } catch (err) { console.error('greybox trigger', err); }
+    }
+    gb.emit('trigger', t, why);
+  }
+  const whenIs = (key) => TRIG.filter((t) => t.when && t.when[key] !== undefined);
+  gb.on('switch', (id, on) => { for (const t of whenIs('switch')) if (t.when.switch === id && (t.when.on === undefined || t.when.on === on)) run(t); });
+  gb.on('missionDone', (id) => { for (const t of whenIs('missionDone')) if (t.when.missionDone === id) run(t); });
+  gb.on('missionStart', (id) => { for (const t of whenIs('missionStart')) if (t.when.missionStart === id) run(t); });
+  gb.on('break', (id) => { for (const t of whenIs('break')) if (t.when.break === id) run(t); });
+  gb.on('key', (name) => { for (const t of whenIs('key')) if (t.when.key === name) run(t); });
+  gb.on('checkpoint', (id) => { for (const t of whenIs('checkpoint')) if (t.when.checkpoint === id) run(t); });
+
+  // ---- each frame
+  gb.phase('react', (dt) => {
+    for (const c of players()) {
+      const P = c.state;
+      for (const cp of SAVE.checkpoints) if (cp.id !== SAVE.cpId && Math.hypot(P.pos.x - cp.x, P.pos.z - cp.z) < cp.r && Math.abs(P.pos.y - cp.y) < 2) touchCheckpoint(cp);
+      for (const g of MISSIONS.giver) {
+        const m = MISSIONS.all[g.giverFor];
+        g.g.visible = m.state !== 'active' && m.state !== 'done';
+        if (g.g.visible && Math.hypot(P.pos.x - g.x, P.pos.z - g.z) < 1.4 && Math.abs(P.pos.y - g.y) < 2 && !MISSIONS.active) startMission(m.id);
+      }
+    }
+    for (const t of whenIs('enter')) {
+      const [x0, z0, x1, z1] = t.when.enter, inside = anyPlayer((c) => c.state.pos.x >= x0 && c.state.pos.x <= x1 && c.state.pos.z >= z0 && c.state.pos.z <= z1);
+      if (inside && !t.inside) run(t, 'enter');
+      t.inside = inside;
+    }
+    updateDialogue(dt);
+    const m = MISSIONS.active;
+    if (!m) { ui.panel.hidden = true; ui.mark.style.display = 'none'; return; }
+    m.t += dt;
+    if (m.timeLeft !== null) { m.timeLeft -= dt; if (m.timeLeft <= 0) { failMission('out of time'); return; } }
+    if (goalMet(m)) { stepDone(m); return; }
+    renderMission();
+    const g = stepOf(m).goal || {}, at = g.reach || g.at;   // the waypoint, pinned to the screen edge when off screen
+    if (!at) { ui.mark.style.display = 'none'; return; }
+    const v = new T.Vector3(at[0], (at[1] || 0) + 2, at[2]).project(camera);
+    let x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+    if (v.z > 1) { x = 1 - x; y = 0.92; }
+    x = clamp(x, 0.04, 0.96); y = clamp(y, 0.1, 0.96);
+    ui.mark.style.display = 'block'; ui.mark.style.left = (x * innerWidth).toFixed(0) + 'px'; ui.mark.style.top = (y * innerHeight).toFixed(0) + 'px';
+    const h = hero().state.pos;
+    ui.mark.textContent = Math.round(Math.hypot(h.x - at[0], h.z - at[2])) + ' m';
+  });
+  function renderMission() {
+    const m = MISSIONS.active;
+    if (!m) { ui.panel.hidden = true; return; }
+    const s = stepOf(m), g = s.goal || {};
+    ui.panel.hidden = false;
+    const extra = g.knock ? ' (' + m.count + ' / ' + g.knock + ')' : '', time = m.timeLeft !== null ? ' · ' + Math.max(0, m.timeLeft).toFixed(0) + ' s' : '';
+    ui.panel.innerHTML = '<b>' + m.title + '</b><br>' + (s.text || '') + extra + time;
+  }
+  const ui = (() => {
+    const panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(20,24,29,.78);color:#eef1f4;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px 12px;font-size:13px;line-height:1.35;text-align:center;max-width:min(420px,70vw);z-index:6;pointer-events:none';
+    panel.hidden = true; document.body.appendChild(panel);
+    const mark = document.createElement('div');
+    mark.style.cssText = 'position:fixed;left:0;top:0;transform:translate(-50%,-50%);background:#3d95ff;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 6px;border-radius:6px;box-shadow:0 0 3px #000;pointer-events:none;display:none;z-index:6';
+    document.body.appendChild(mark);
+    const dlg = document.createElement('div');
+    dlg.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,24,29,.85);color:#eef1f4;border-radius:8px;padding:8px 14px;font-size:14px;max-width:min(560px,80vw);z-index:6;pointer-events:none';
+    dlg.hidden = true; document.body.appendChild(dlg);
+    return { panel, mark, dlg };
+  })();
+  gb.ui.button('bSave', 'Save', () => { if (saveGame('manual')) gb.ui.toast('Saved'); });
+  gb.ui.button('bLoad', 'Load', () => { gb.ui.toast(loadGame('manual') ? 'Loaded' : 'No save yet'); });
+
+  // ---- from the game file
+  gb.thing('checkpoint', { label: 'Checkpoint', place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return checkpoint(x, y, z, s); },
+    remove: (c) => { SAVE.checkpoints.splice(SAVE.checkpoints.indexOf(c), 1); gb.render.dispose(c.g); } });
+  gb.on('placed', () => {
+    for (const m of game.missions || []) defineMission(m);
+    for (const t of game.triggers || []) trigger(t);
+    for (const t of whenIs('start')) run(t, 'start');
+  });
+  const AREAS = [];
+  function areaTrigger(area, onEnter, onLeave, show) {
+    const A = Object.assign({ y0: -Infinity, y1: Infinity }, area, { onEnter, onLeave, inside: false });
+    if (show) {
+      const y = 0.03, pts = [[A.x0, A.z0], [A.x1, A.z0], [A.x1, A.z1], [A.x0, A.z1], [A.x0, A.z0]].map((q) => new T.Vector3(q[0], y, q[1]));
+      A.line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0xffb020 })); A.line.userData.noBatch = true; scene.add(A.line);
+    }
+    AREAS.push(A);
+    return { remove: () => { const i = AREAS.indexOf(A); if (i >= 0) AREAS.splice(i, 1); if (A.line) gb.render.dispose(A.line); } };
+  }
+  gb.phase('react', () => {
+    for (const A of AREAS) {
+      const who = players().find((c) => { const p = c.riding ? c.riding.creature.pos : c.state.pos; return p.x >= A.x0 && p.x <= A.x1 && p.z >= A.z0 && p.z <= A.z1 && p.y >= A.y0 && p.y <= A.y1; });
+      if (who && !A.inside && A.onEnter) A.onEnter(gb.kit, who);
+      if (!who && A.inside && A.onLeave) A.onLeave(gb.kit);
+      A.inside = !!who;
+    }
+  });
+  // The game file's missions and triggers again, after an editor changed them (progress starts over).
+  function reload() {
+    if (MISSIONS.active) failMission('', true);
+    for (const g of MISSIONS.giver) gb.render.dispose(g.g);
+    MISSIONS.giver.length = 0;
+    for (const k of Object.keys(MISSIONS.all)) delete MISSIONS.all[k];
+    TRIG.length = 0; DLG.lines = []; showLine();
+    for (const m of game.missions || []) defineMission(JSON.parse(JSON.stringify(m)));
+    for (const t of game.triggers || []) trigger(JSON.parse(JSON.stringify(t)));
+    renderMission();
+  }
+
+  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger, reload, runTrigger: (t, why) => run(t, why), action: (name, fn) => { ACTIONS[name] = fn; },
+    kit: {
+      save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
+      clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
+      get data() { return SAVE.data; }, set data(v) { SAVE.data = v || {}; },
+      checkpoint: (x, y, z, opts) => checkpoint(x, y, z, opts),
+      mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
+      missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
+      activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
+      // kit.trigger(spec) a data trigger; or v22's kit.trigger(area, onEnter, onLeave, show): code called when a player
+      // walks into an area { x0, x1, z0, z1, y0?, y1? } and out of it (show: draw its outline on the ground)
+      trigger: (spec, onEnter, onLeave, show) => (spec && spec.x0 !== undefined ? areaTrigger(spec, onEnter, onLeave, show) : trigger(spec)), reloadStory: () => reload()
+    } };
+});
+
 // ===== kits/health  (src/kits/health.js)
 GB.layer = 'kits';
 /* HEALTH: hit points, damage, death and coming back, for every character. A game switches it on with
@@ -8314,12 +8648,389 @@ GB.module('health', { needs: ['character', 'motion', 'level', 'render', 'sound',
   const out = (list, o, obj) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); gb.render.dispose(obj); };
   gb.thing('hazard', { label: 'Hazard', fields: { kind: ['fire', 'spikes', 'acid'] }, place: (s) => hazard(s), remove: (h) => out(HAZARDS, h, h.mesh) });
   gb.thing('heart', { label: 'Heart', place: (s) => heart(s), remove: (h) => out(HEARTS, h, h.g) });
-  return { damage, heal, hp, die, revive, HAZARDS, HEARTS,
+  return { damage, heal, hp, die, revive, heart, HAZARDS, HEARTS,
     kit: {
       damage: (c, amount, from) => damage(c || gb.hero.hero, amount, from), heal: (c, amount) => heal(c || gb.hero.hero, amount),
       health: (c) => { const H = hp(c || gb.hero.hero); return { hp: Math.round(H.hp * 10) / 10, max: H.max, dead: H.dead }; },
       setMaxHealth: (c, max) => { const H = hp(c || gb.hero.hero); H.max = max; H.hp = Math.min(H.hp, max); },
       kill: (c) => { const H = hp(c || gb.hero.hero); H.inv = 0; damage(c || gb.hero.hero, H.hp, 'kill'); }, revive: (c) => revive(c || gb.hero.hero)
+    } };
+});
+
+// ===== kits/hud  (src/kits/hud.js)
+GB.layer = 'kits';
+/* HUD: what a game shows on screen, styled once and reused. Each part appears only when the game uses it:
+     health bars        each player's, under the corner panel (with kits/health on); a small bar over anyone hurt lately
+     damage numbers     float up from whoever was hurt ("-8"), and heals in green
+     minimap            a radar of the level round player one, turning with the camera: walls, players, others, the
+                        objective ("hud": { "minimap": true } in the game file, or kit.hudMinimap(true))
+     objective arrow    points at a place on the screen edge when it is off screen, with the distance (kit.hudObjective)
+     counters           a labelled number in the corner panel: coins, keys, score (kit.hudCounter('coins', 'Coins', 12))
+   "hud": { "health": true, "minimap": false, "damageNumbers": true, "enemyBars": true, "accent": "#ffb020" } turns parts
+   off or on and sets the accent colour. Missions' waypoints are drawn by kits/missions; the minimap shows them too. */
+GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero'], uses: ['health', 'missions'] }, (gb) => {
+  const { camera } = gb.render, L = gb.level;
+  const CFG = Object.assign({ health: true, minimap: false, damageNumbers: true, enemyBars: true, accent: '#ffb020' }, gb.config.hud || {});
+  const css = document.createElement('style');
+  css.textContent = `
+  #hud { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 4; pointer-events: none; display: flex; flex-direction: column; gap: 6px; font: 600 12px system-ui, sans-serif; color: #eef1f4; }
+  #hud .bar { width: 180px; height: 12px; border-radius: 6px; background: rgba(20,24,29,.7); border: 1px solid rgba(255,255,255,.18); overflow: hidden; position: relative; }
+  #hud .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff5a52, ${CFG.accent}); transition: width .15s; }
+  #hud .bar b { position: absolute; inset: 0; text-align: center; font-size: 9px; line-height: 12px; text-shadow: 0 1px 2px #000; }
+  #hud .row { display: flex; gap: 6px; align-items: center; } #hud .tag { font-size: 10px; opacity: .85; width: 18px; }
+  #hud .counter { background: rgba(20,24,29,.7); border-radius: 6px; padding: 2px 8px; width: max-content; } #hud .counter em { color: ${CFG.accent}; font-style: normal; }
+  #hud canvas { border-radius: 50%; background: rgba(20,24,29,.6); border: 1px solid rgba(255,255,255,.2); }
+  .hudnum { position: fixed; left: 0; top: 0; font: 800 15px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; pointer-events: none; z-index: 5; will-change: transform; }
+  .hudnum.heal { color: #6fe08a; } .hudnum.big { font-size: 19px; color: ${CFG.accent}; }
+  .hudfoe { position: fixed; left: 0; top: 0; width: 42px; height: 5px; margin-left: -21px; background: rgba(20,24,29,.75); border-radius: 3px; overflow: hidden; pointer-events: none; z-index: 5; }
+  .hudfoe i { display: block; height: 100%; background: #ff5a52; }
+  #hudarrow { position: fixed; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; display: none; text-align: center; font: 700 11px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+  #hudarrow span { display: block; width: 0; height: 0; margin: 0 auto 2px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid ${CFG.accent}; }
+  body.editing #hud, body.scene #hud { display: none; }
+  @media (max-width: 600px) { body.touch #hud { top: calc(56px + env(safe-area-inset-top, 0px)); } #hud .bar { width: 130px; } }`;
+  document.head.appendChild(css);
+  const root = document.createElement('div'); root.id = 'hud'; document.body.appendChild(root);
+  // the corner panel sits above: the HUD goes under it
+  const place = () => { const info = document.getElementById('info'); if (info && innerWidth > 600) root.style.top = (info.getBoundingClientRect().bottom + 6) + 'px'; };
+  // ---- health bars
+  const bars = new Map();
+  const healthOn = () => CFG.health && gb.kit.health && gb.modules.health;
+  function updateBars() {
+    if (!healthOn()) { for (const [, b] of bars) b.el.remove(); bars.clear(); return; }
+    const players = gb.character.ALL.filter((c) => c.player >= 0 && !c.ghost);
+    for (const [c, b] of bars) if (!players.includes(c)) { b.el.remove(); bars.delete(c); }
+    players.sort((a, b) => a.player - b.player).forEach((c) => {
+      let b = bars.get(c);
+      if (!b) { const el = document.createElement('div'); el.className = 'row'; el.innerHTML = '<span class="tag">P' + (c.player + 1) + '</span><div class="bar"><i></i><b></b></div>'; root.prepend(el); b = { el, fill: el.querySelector('i'), text: el.querySelector('b'), key: '' }; bars.set(c, b); }
+      const H = gb.kit.health(c), key = H.hp + '/' + H.max + H.dead;
+      if (key !== b.key) { b.key = key; b.fill.style.width = (100 * H.hp / H.max).toFixed(1) + '%'; b.text.textContent = H.dead ? 'down' : Math.ceil(H.hp) + ' / ' + H.max; }
+      b.el.querySelector('.tag').style.display = players.length > 1 ? '' : 'none';
+    });
+  }
+  // ---- damage numbers and bars over the hurt
+  const NUMS = [], FOES = new Map(), tmp = new T.Vector3();
+  const headOf = (c) => { const b = c.riding ? c.riding.creature : c.state; return tmp.set(b.pos.x, (b.visY !== undefined ? b.visY : b.pos.y) + (c.creature ? c.creature.cfg.height + 0.3 : 1.95 * (c.K || 1)), b.pos.z); };
+  const toScreen = (v) => { const p = v.clone().project(camera); return p.z < 1 ? [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight] : null; };
+  function number(c, text, kind) {
+    if (!CFG.damageNumbers) return;
+    const el = document.createElement('div'); el.className = 'hudnum' + (kind ? ' ' + kind : ''); el.textContent = text; document.body.appendChild(el);
+    NUMS.push({ el, at: headOf(c).clone().add(new T.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4)), t: 0 });
+  }
+  gb.on('hurt', (c, amount) => {
+    if (amount < 0.5) return;   // steady harm (fire) shows as a bar, not a cloud of numbers
+    number(c, '-' + Math.round(amount), amount >= 20 ? 'big' : '');
+    if (c.player < 0 && CFG.enemyBars) FOES.set(c, Object.assign(FOES.get(c) || {}, { t: 0 }));
+  });
+  gb.on('healed', (c, amount) => { if (amount >= 1) number(c, '+' + Math.round(amount), 'heal'); });
+  function updateFloaters(dt) {
+    for (let i = NUMS.length - 1; i >= 0; i--) {
+      const n = NUMS[i]; n.t += dt; n.at.y += dt * 0.8;
+      const s = toScreen(n.at);
+      if (n.t > 1.1 || !s) { n.el.remove(); NUMS.splice(i, 1); continue; }
+      n.el.style.opacity = String(Math.min(1, 2.2 - n.t * 2)); n.el.style.transform = 'translate(' + s[0].toFixed(0) + 'px,' + s[1].toFixed(0) + 'px) translate(-50%,-50%)';
+    }
+    for (const [c, f] of FOES) {
+      f.t += dt;
+      const H = healthOn() && !c.off ? gb.kit.health(c) : null, s = H && !H.dead && f.t < 4 ? toScreen(headOf(c)) : null;
+      if (!f.el) { f.el = document.createElement('div'); f.el.className = 'hudfoe'; f.el.innerHTML = '<i></i>'; document.body.appendChild(f.el); }
+      if (!s) { if (!H || H.dead || f.t >= 4 || c.off) { f.el.remove(); FOES.delete(c); } else f.el.style.display = 'none'; continue; }
+      f.el.style.display = ''; f.el.firstChild.style.width = (100 * H.hp / H.max).toFixed(0) + '%';
+      f.el.style.transform = 'translate(' + s[0].toFixed(0) + 'px,' + (s[1] - 8).toFixed(0) + 'px)';
+    }
+  }
+  // ---- counters
+  const COUNTERS = new Map();
+  function counter(id, label, value) {
+    let k = COUNTERS.get(id);
+    if (value === null) { if (k) { k.el.remove(); COUNTERS.delete(id); } return; }
+    if (!k) { const el = document.createElement('div'); el.className = 'counter'; root.appendChild(el); k = { el }; COUNTERS.set(id, k); }
+    k.label = label; k.value = value; k.el.innerHTML = label + ' <em>' + value + '</em>';
+    return value;
+  }
+  // ---- the objective arrow (a place a game points at), and the minimap
+  let objective = null;
+  const arrow = document.createElement('div'); arrow.id = 'hudarrow'; arrow.innerHTML = '<span></span><b></b>'; document.body.appendChild(arrow);
+  function updateArrow() {
+    const h = gb.character.ALL.find((c) => c.player === 0);
+    if (!objective || !h) { arrow.style.display = 'none'; return; }
+    const v = new T.Vector3(objective.at[0], (objective.at[1] || 0) + 1.5, objective.at[2]).project(camera);
+    const on = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.88;
+    let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; }
+    const k = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.85, 1); x /= k; y /= k;
+    arrow.style.display = 'block';
+    arrow.style.left = ((x + 1) / 2 * innerWidth).toFixed(0) + 'px'; arrow.style.top = ((1 - y) / 2 * innerHeight).toFixed(0) + 'px';
+    arrow.firstChild.style.transform = on ? 'rotate(180deg)' : 'rotate(' + (Math.atan2(x, y) * 180 / Math.PI).toFixed(0) + 'deg)';
+    const p = h.state.pos;
+    arrow.lastChild.textContent = (objective.label ? objective.label + ' · ' : '') + Math.round(Math.hypot(p.x - objective.at[0], p.z - objective.at[2])) + ' m';
+  }
+  const map = { on: !!CFG.minimap, cv: null, range: 40, size: 120 };
+  function updateMinimap() {
+    if (!map.on) { if (map.cv) { map.cv.remove(); map.cv = null; } return; }
+    if (!map.cv) { map.cv = document.createElement('canvas'); map.cv.width = map.cv.height = map.size * 2; map.cv.style.width = map.cv.style.height = map.size + 'px'; root.appendChild(map.cv); }
+    const g = map.cv.getContext('2d'), S = map.size * 2, h = gb.character.ALL.find((c) => c.player === 0); if (!h) return;
+    const p = h.riding ? h.riding.creature.pos : h.state.pos, yaw = gb.camera.cam.yaw, k = S / 2 / map.range;
+    g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); g.clip();
+    g.translate(S / 2, S / 2); g.rotate(yaw - Math.PI);   // up on the map is where the camera looks
+    const at = (x, z) => [(x - p.x) * k, (z - p.z) * k];
+    g.fillStyle = 'rgba(190,196,204,.55)';
+    for (const s of L.solids) {
+      if (s.y1 - s.y0 < 0.6 || s.y1 < p.y - 6 || s.y0 > p.y + 6 || s.vehicle) continue;
+      const [x0, z0] = at(s.x0, s.z0), [x1, z1] = at(s.x1, s.z1);
+      if (Math.max(Math.abs(x0), Math.abs(x1), Math.abs(z0), Math.abs(z1)) > S) continue;
+      g.fillRect(x0, z0, x1 - x0, z1 - z0);
+    }
+    g.fillStyle = 'rgba(63,143,181,.55)';
+    for (const q of L.POOLS) { const [x0, z0] = at(q.x0, q.z0), [x1, z1] = at(q.x1, q.z1); g.fillRect(x0, z0, x1 - x0, z1 - z0); }
+    const dot = (x, z, r, col) => { const [a, b] = at(x, z); g.fillStyle = col; g.beginPath(); g.arc(a, b, r, 0, Math.PI * 2); g.fill(); };
+    for (const c of gb.character.ALL) {
+      if (c.off || c.ghost || !c.state || c === h) continue;
+      const b = c.riding ? c.riding.creature.pos : c.state.pos;
+      const foe = c.crewMember || c.enemy, dead = healthOn() && gb.kit.health(c).dead;
+      if (!dead) dot(b.x, b.z, c.player >= 0 ? 5 : 3.5, c.player >= 0 ? '#3d95ff' : foe ? '#ff5a52' : '#d8dde3');
+    }
+    const goal = objective ? objective.at : (gb.missions && gb.missions.MISSIONS.active && (() => { const m = gb.missions.MISSIONS.active, g2 = m.steps[m.step] && m.steps[m.step].goal; return g2 && (g2.reach || g2.at); })());
+    if (goal) { const [a, b] = at(goal[0], goal[2]), d = Math.hypot(a, b), lim = S / 2 - 10, f = d > lim ? lim / d : 1; g.fillStyle = CFG.accent; g.beginPath(); g.arc(a * f, b * f, 6, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(S / 2, S / 2 - 9); g.lineTo(S / 2 - 6, S / 2 + 6); g.lineTo(S / 2 + 6, S / 2 + 6); g.closePath(); g.fill();   // you, facing up
+  }
+  gb.phase('ui', (dt) => { place(); updateBars(); updateFloaters(dt); updateArrow(); updateMinimap(); });
+  return { counter, number,
+    kit: {
+      hudCounter: (id, label, value) => counter(id, label, value), hudObjective: (at, label) => { objective = at ? { at, label } : null; },
+      hudMinimap: (on, range) => { map.on = on === undefined ? !map.on : !!on; if (range) map.range = range; return map.on; }, hudNumber: (c, text) => number(c || gb.hero.hero, text)
+    } };
+});
+
+// ===== kits/economy  (src/kits/economy.js)
+GB.layer = 'kits';
+/* ECONOMY: money, a pouch of goods, pickups, shops, crafting and loot. On by default; a game tunes it in the game file:
+
+     "economy": {
+       "currency": "Coins", "start": 0, "magnet": 2.5,
+       "goods":   { "potion": { "label": "Potion", "price": 10, "heal": 40, "color": "#ff5a7a" }, "herb": { "price": 2 } },
+       "recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],
+       "loot":    { "grunt": [ { "what": "coin", "n": [2, 5] }, { "what": "potion", "chance": 0.2 } ] }
+     }
+
+   Goods are stackable things in the pouch (materials, potions, gems); items (bat, bow...) are the items kit's weapons
+   and tools, and a shop or a pickup can hand those out too. A good with "heal" can be used (kit.useGood) to heal.
+   Things:
+     { "type": "pickup", "what": "coin" | a good | an item, "at": [x, y, z], "n": 1, "respawn": 0 }   walk over it
+     { "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true }
+     { "type": "workbench", "at": [x, y, z], "yaw": 0 }                                                crafting
+   Enemies drop their kind's loot when they die (loot[kind], or the enemy kind's own "loot").
+   kit.money(c), kit.earn(n, c), kit.spend(n, c) -> bool, kit.giveGood(name, n, c), kit.goods(c), kit.hasGood(name, n, c),
+   kit.takeGood(name, n, c), kit.useGood(name, c), kit.buy(name, c), kit.sell(name, c), kit.craft(name, c),
+   kit.canCraft(name, c), kit.recipes(), kit.defineGood(name, def), kit.dropLoot(table | [entries], pos), kit.pickup(what, x, y, z, n),
+   kit.openShop(name), kit.openCrafting(). Events: 'money' (c, total, change), 'goods' (c, name, count), 'bought' (c, name),
+   'sold' (c, name), 'crafted' (c, name), 'picked' (c, what, n). Money and goods of the players go into the save. */
+GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'hero', 'interact'], uses: ['missions', 'items', 'health', 'hud'] }, (gb) => {
+  const { scene } = gb.render, { sfx } = gb.sound;
+  const CFG = Object.assign({ currency: 'Coins', start: 0, magnet: 2.5, goods: {}, recipes: [], loot: {} }, gb.config.economy || {});
+  const GOODS = Object.assign({
+    coin: { label: 'Coin', price: 1, color: '#ffd166' },
+    gem: { label: 'Gem', price: 25, color: '#5ad1ff' },
+    potion: { label: 'Potion', price: 12, heal: 40, color: '#ff5a7a' },
+    herb: { label: 'Herb', price: 2, color: '#7fc23b' },
+    scrap: { label: 'Scrap', price: 3, color: '#9aa3ab' }
+  }, CFG.goods);
+  const RECIPES = CFG.recipes.length ? CFG.recipes.slice() : [{ make: 'potion', from: { herb: 2 }, n: 1 }];
+  const LOOT = Object.assign({
+    grunt: [{ what: 'coin', n: [2, 5] }, { what: 'herb', chance: 0.3 }],
+    archer: [{ what: 'coin', n: [3, 6] }, { what: 'scrap', chance: 0.4 }],
+    brute: [{ what: 'coin', n: [6, 12] }, { what: 'gem', chance: 0.25 }, { what: 'potion', chance: 0.3 }],
+    biter: [{ what: 'coin', n: [1, 3] }]
+  }, CFG.loot);
+  const label = (name) => (GOODS[name] && GOODS[name].label) || (name.charAt(0).toUpperCase() + name.slice(1));
+  const isItem = (name) => !GOODS[name] && gb.items && gb.kit.itemTypes && gb.kit.itemTypes().includes(name);
+  const heroOr = (c) => c || gb.hero.hero;
+
+  // ---- the wallet and the pouch; the players' live in the save data so a save keeps them
+  function purse(c) {
+    if (c.player >= 0 && gb.missions) {
+      const D = gb.missions.SAVE.data, E = D.economy || (D.economy = {});
+      return E[c.player] || (E[c.player] = { money: CFG.start, goods: {} });
+    }
+    return c.purse || (c.purse = { money: 0, goods: {} });
+  }
+  if (!gb.missions) for (const c of gb.character.ALL) if (c.player >= 0) c.purse = { money: CFG.start, goods: {} };
+  function showMoney() {
+    const h = gb.hero.hero; if (!h || !gb.kit.hudCounter) return;
+    if (!gb.config.economy && !purse(h).money && !showMoney.on) return;   // no wallet in the corner until there is money
+    showMoney.on = true;
+    gb.kit.hudCounter('money', CFG.currency, purse(h).money);
+  }
+  function earn(c, n) {
+    const W = purse(c); W.money = Math.max(0, W.money + n);
+    gb.emit('money', c, W.money, n); if (c === gb.hero.hero) showMoney();
+    return W.money;
+  }
+  function spend(c, n) { if (purse(c).money < n) return false; earn(c, -n); return true; }
+  function giveGood(c, name, n) {
+    if (name === 'coin') return earn(c, n === undefined ? 1 : n);
+    const G = purse(c).goods; G[name] = (G[name] || 0) + (n === undefined ? 1 : n);
+    if (G[name] <= 0) delete G[name];
+    gb.emit('goods', c, name, G[name] || 0);
+    return G[name] || 0;
+  }
+  const count = (c, name) => purse(c).goods[name] || 0;
+  function takeGood(c, name, n) { n = n === undefined ? 1 : n; if (count(c, name) < n) return false; giveGood(c, name, -n); return true; }
+  function useGood(c, name) {
+    const g = GOODS[name]; if (!g || !count(c, name)) return false;
+    if (g.heal && gb.health) { const H = gb.health.hp(c); if (H.dead || H.hp >= H.max) return false; takeGood(c, name); gb.health.heal(c, g.heal); sfx('ring', 0.6, c.state.pos); return true; }
+    if (g.use) { takeGood(c, name); gb.emit('usedGood', c, name); return true; }
+    return false;
+  }
+  // gain anything: money, a good or an item
+  function gain(c, what, n) {
+    if (isItem(what)) { for (let i = 0; i < (n || 1); i++) gb.kit.give(what, false, c); }
+    else giveGood(c, what, n === undefined ? 1 : n);
+    gb.emit('picked', c, what, n || 1);
+  }
+  // ---- buying, selling, crafting
+  const price = (name, sh) => (sh && sh.prices && sh.prices[name] !== undefined ? sh.prices[name] : GOODS[name] ? GOODS[name].price || 1 : (gb.config.economy && gb.config.economy.itemPrices && gb.config.economy.itemPrices[name]) || 20);
+  function buy(c, name, sh) {
+    const p = price(name, sh);
+    if (!spend(c, p)) { if (c.player === 0) gb.ui.toast('Not enough ' + CFG.currency.toLowerCase()); return false; }
+    gain(c, name, 1); sfx('ring', 0.7, c.state.pos); gb.emit('bought', c, name);
+    return true;
+  }
+  function sell(c, name, sh) {
+    if (!takeGood(c, name)) return false;
+    earn(c, Math.max(1, Math.floor(price(name, sh) / 2))); gb.emit('sold', c, name);
+    return true;
+  }
+  const recipe = (name) => RECIPES.find((r) => r.make === name);
+  function canCraft(c, name) { const r = recipe(name); return !!r && Object.entries(r.from).every((q) => count(c, q[0]) >= q[1]); }
+  function craft(c, name) {
+    const r = recipe(name); if (!r || !canCraft(c, name)) return false;
+    for (const q of Object.entries(r.from)) takeGood(c, q[0], q[1]);
+    gain(c, r.make, r.n || 1); sfx('ring', 0.8, c.state.pos); gb.emit('crafted', c, name);
+    if (c.player === 0) gb.ui.toast('Made ' + label(name));
+    return true;
+  }
+  // ---- pickups: a coin spins, a good is a little box in its colour, an item lies as a crate
+  const PICKUPS = [], GEO = { coin: new T.CylinderGeometry(0.16, 0.16, 0.04, 16), box: new T.BoxGeometry(0.26, 0.26, 0.26) };
+  const MATS = {};
+  const mat = (col) => MATS[col] || (MATS[col] = new T.MeshStandardMaterial({ color: new T.Color(col), emissive: new T.Color(col).multiplyScalar(0.25), roughness: 0.35, metalness: 0.2 }));
+  function pickup(what, x, y, z, n, opts) {
+    opts = opts || {};
+    const coin = what === 'coin', g = GOODS[what];
+    const m = new T.Mesh(coin ? GEO.coin : GEO.box, mat(coin ? '#ffd166' : g ? g.color || '#d0d4d8' : '#c28a4a'));
+    if (coin) m.rotation.x = Math.PI / 2;
+    const grp = new T.Group(); grp.add(m); grp.position.set(x, y + 0.5, z);
+    grp.traverse((o) => { o.castShadow = true; o.userData.noBatch = true; o.userData.dynamic = true; }); scene.add(grp);
+    const p = { what, n: n || 1, g: grp, x, y, z, taken: false, respawn: opts.respawn || 0, t: 0, vel: opts.vel || null, age: 0, magnet: !!opts.vel };
+    PICKUPS.push(p);
+    return p;
+  }
+  function dropLoot(table, pos) {
+    const list = Array.isArray(table) ? table : typeof table === 'string' ? (LOOT[table] || [{ what: table }]) : [];
+    const out = [];
+    for (const e of list) {
+      if (e.chance !== undefined && Math.random() > e.chance) continue;
+      let n = Array.isArray(e.n) ? e.n[0] + Math.floor(Math.random() * (e.n[1] - e.n[0] + 1)) : (e.n || 1);
+      if (e.what === 'heart') { if (gb.health && gb.health.heart) gb.health.heart({ at: [pos.x, pos.y, pos.z], amount: e.amount || 20 }); continue; }
+      const pieces = e.what === 'coin' ? Math.min(n, 6) : n, each = e.what === 'coin' ? Math.ceil(n / pieces) : 1;
+      for (let i = 0; i < pieces; i++, n -= each) {
+        const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 1.5;
+        out.push(pickup(e.what, pos.x, pos.y, pos.z, Math.min(each, n), { vel: new T.Vector3(Math.cos(a) * s, 4 + Math.random() * 2, Math.sin(a) * s) }));
+      }
+    }
+    return out;
+  }
+  gb.on('died', (c) => {
+    if (!c.enemy || !c.state) return;
+    const t = c.enemy.K && c.enemy.K.loot ? c.enemy.K.loot : LOOT[c.enemy.kind];
+    if (t) dropLoot(t, c.state.pos);
+  });
+  gb.phase('react', (dt, t) => {
+    const players = gb.character.ALL.filter((c) => c.player >= 0 && !c.off && c.state && !(gb.health && gb.health.hp(c).dead));
+    for (const p of PICKUPS) {
+      if (p.taken) { if (p.respawn && (p.t += dt) > p.respawn) { p.taken = false; p.t = 0; p.g.visible = true; } continue; }
+      p.age += dt;
+      if (p.vel) {   // flung out of a fallen enemy: a hop and a bounce to rest
+        p.vel.y -= 18 * dt; p.x += p.vel.x * dt; p.z += p.vel.z * dt; p.y += p.vel.y * dt;
+        const gy = gb.level.groundAt(p.x, p.z, p.y + 0.5, 0, 1).y;
+        if (p.y < gy) { p.y = gy; if (p.vel.y < -2) { p.vel.y *= -0.35; p.vel.x *= 0.5; p.vel.z *= 0.5; } else p.vel = null; }
+      }
+      p.g.position.set(p.x, p.y + 0.5 + (p.vel ? 0 : 0.08 * Math.sin(t * 3 + p.x)), p.z); p.g.rotation.y = t * 2.5;
+      if (p.age < 0.4) continue;
+      for (const c of players) {
+        const b = c.riding ? c.riding.creature : c.state, d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z);
+        if (p.magnet && CFG.magnet && d < CFG.magnet && d > 0.3 && Math.abs(b.pos.y - p.y) < 2) { const k = Math.min(1, dt * 8 / d); p.x += (b.pos.x - p.x) * k; p.z += (b.pos.z - p.z) * k; p.y += (b.pos.y - p.y) * k; }
+        if (d < 0.8 && Math.abs(b.pos.y - p.y) < 1.6) {
+          gain(c, p.what, p.n); p.taken = true; p.g.visible = false;
+          sfx('ring', p.what === 'coin' ? 0.5 : 0.8, b.pos);
+          if (c.player === 0 && p.what !== 'coin') gb.ui.toast('+' + (p.n > 1 ? p.n + ' ' : '') + label(p.what));
+          break;
+        }
+      }
+    }
+    for (let i = PICKUPS.length - 1; i >= 0; i--) { const p = PICKUPS[i]; if (p.taken && !p.respawn && !p.thing) { gb.render.dispose(p.g); PICKUPS.splice(i, 1); } }
+  });
+  // ---- shops and workbenches: a booth to walk up to; interact opens its sheet
+  const SHOPS = [], wood = new T.MeshStandardMaterial({ color: 0x9a7048, roughness: 0.8 });
+  function booth(s, top) {
+    const [x, y, z] = s.at || [0, 0, 0], g = new T.Group();
+    const desk = new T.Mesh(new T.BoxGeometry(2, 1, 0.8), wood); desk.position.y = 0.5; g.add(desk);
+    if (top) {
+      const awn = new T.Mesh(new T.BoxGeometry(2.2, 0.1, 1.2), new T.MeshStandardMaterial({ color: new T.Color(s.color || '#e2603b'), roughness: 0.7 })); awn.position.set(0, 2.3, -0.1); g.add(awn);
+      for (const sx of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(0.08, 2.3, 0.08), wood); post.position.set(sx * 0.95, 1.15, -0.3); g.add(post); }
+    } else { const vice = new T.Mesh(new T.BoxGeometry(0.3, 0.25, 0.3), mat('#5d646c')); vice.position.set(0.6, 1.12, 0); g.add(vice); }
+    g.position.set(x, y, z); g.rotation.y = s.yaw || 0;
+    g.traverse((o) => { o.castShadow = o.receiveShadow = true; }); scene.add(g);
+    const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), hw = Math.abs(fz) * 1 + Math.abs(fx) * 0.4, hd = Math.abs(fx) * 1 + Math.abs(fz) * 0.4;
+    const solid = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y0: y, y1: y + 1, ramp: null, climb: false };
+    gb.level.solids.push(solid);
+    const S = { spec: s, g, solid, name: s.name || (top ? 'Shop' : 'Workbench'), sells: s.sells || Object.keys(GOODS).filter((k) => k !== 'coin'), buys: s.buys !== false, prices: s.prices, craft: !top };
+    S.it = gb.interact.add({ name: S.name, pos: () => ({ x: x + fx * 0.9, y: y + 0.9, z: z + fz * 0.9 }), radius: 1.8, facing: false, prompt: () => (top ? 'Shop: ' + S.name : 'Craft'), use: (c) => { if (c.player === 0) open(S); } });
+    SHOPS.push(S);
+    return S;
+  }
+  const sheet = gb.ui.sheet('shopSheet', 'Shop', () => render());
+  let cur = null;
+  function open(S) { cur = S; sheet.el.querySelector('h1').textContent = S.craft ? 'Crafting' : S.name; sheet.open(); }
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function render() {
+    const h = gb.hero.hero, W = purse(h), out = [];
+    out.push('<p class="note">' + esc(CFG.currency) + ': <b>' + W.money + '</b>' + Object.entries(W.goods).map((q) => ' · ' + esc(label(q[0])) + ' ' + q[1]).join('') + '</p>');
+    if (cur && !cur.craft) {
+      out.push('<div class="row">' + cur.sells.map((n) => '<button type="button" data-a="buy" data-n="' + esc(n) + '"' + (W.money < price(n, cur) ? ' disabled' : '') + '>' + esc(label(n)) + ' · ' + price(n, cur) + '</button>').join('') + '</div>');
+      const own = Object.keys(W.goods).filter((n) => GOODS[n]);
+      if (cur.buys && own.length) out.push('<p class="note">Sell</p><div class="row">' + own.map((n) => '<button type="button" data-a="sell" data-n="' + esc(n) + '">' + esc(label(n)) + ' · ' + Math.max(1, Math.floor(price(n, cur) / 2)) + '</button>').join('') + '</div>');
+    } else {
+      out.push('<div class="row">' + RECIPES.map((r) => '<button type="button" data-a="craft" data-n="' + esc(r.make) + '"' + (canCraft(h, r.make) ? '' : ' disabled') + '>' + esc(label(r.make)) + ' ← ' + Object.entries(r.from).map((q) => q[1] + ' ' + esc(label(q[0]))).join(' + ') + '</button>').join('') + '</div>');
+    }
+    const usable = Object.keys(W.goods).filter((n) => GOODS[n] && (GOODS[n].heal || GOODS[n].use));
+    if (usable.length) out.push('<p class="note">Use</p><div class="row">' + usable.map((n) => '<button type="button" data-a="use" data-n="' + esc(n) + '">' + esc(label(n)) + '</button>').join('') + '</div>');
+    sheet.body.innerHTML = out.join('');
+  }
+  gb.ui.tap(sheet.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+    const h = gb.hero.hero, a = el.dataset.a, n = el.dataset.n;
+    if (a === 'buy') buy(h, n, cur); if (a === 'sell') sell(h, n, cur); if (a === 'craft') craft(h, n); if (a === 'use') useGood(h, n);
+    render();
+  });
+  const removeBooth = (S) => { gb.interact.remove(S.it); const k = gb.level.solids.indexOf(S.solid); if (k >= 0) gb.level.solids.splice(k, 1); const i = SHOPS.indexOf(S); if (i >= 0) SHOPS.splice(i, 1); gb.render.dispose(S.g); };
+  gb.thing('pickup', { label: 'Pickup', fields: { what: ['coin', ...Object.keys(GOODS).filter((k) => k !== 'coin')] }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; const p = pickup(s.what || 'coin', x, y, z, s.n, { respawn: s.respawn }); p.thing = true; return p; },
+    remove: (p) => { const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); gb.render.dispose(p.g); } });
+  gb.thing('shop', { label: 'Shop', place: (s) => booth(s, true), remove: removeBooth });
+  gb.thing('workbench', { label: 'Workbench', place: (s) => booth(s, false), remove: removeBooth });
+  gb.on('load', () => showMoney());
+  gb.phase('ui', () => { if (!showMoney.done && gb.hero.hero) { showMoney.done = true; showMoney(); } });
+  return { GOODS, RECIPES, LOOT, PICKUPS, SHOPS, purse, earn, spend, gain, dropLoot,
+    kit: {
+      money: (c) => purse(heroOr(c)).money, earn: (n, c) => earn(heroOr(c), n), spend: (n, c) => spend(heroOr(c), n),
+      giveGood: (name, n, c) => giveGood(heroOr(c), name, n), goods: (c) => Object.assign({}, purse(heroOr(c)).goods),
+      hasGood: (name, n, c) => count(heroOr(c), name) >= (n === undefined ? 1 : n), takeGood: (name, n, c) => takeGood(heroOr(c), name, n),
+      useGood: (name, c) => useGood(heroOr(c), name), buy: (name, c) => buy(heroOr(c), name, cur), sell: (name, c) => sell(heroOr(c), name, cur),
+      craft: (name, c) => craft(heroOr(c), name), canCraft: (name, c) => canCraft(heroOr(c), name), recipes: () => RECIPES.map((r) => Object.assign({}, r)),
+      addRecipe: (r) => { RECIPES.push(r); return r; }, defineGood: (name, def) => (GOODS[name] = Object.assign({ label: label(name), price: 1 }, def)),
+      lootTable: (kind, list) => { LOOT[kind] = list; }, dropLoot: (table, pos) => dropLoot(table, pos || heroOr().state.pos).length,
+      pickup: (what, x, y, z, n) => { const p = pickup(what, x, y, z, n); p.thing = true; return p; }, pickups: () => PICKUPS.filter((p) => !p.taken).map((p) => ({ what: p.what, n: p.n, at: [p.x, p.y, p.z] })),
+      openShop: (name) => { const S = SHOPS.find((q) => !q.craft && (!name || q.name === name)); if (S) open(S); return !!S; },
+      openCrafting: () => { open(SHOPS.find((q) => q.craft) || { craft: true, name: 'Crafting' }); }, closeShop: () => sheet.close()
     } };
 });
 
@@ -8779,484 +9490,6 @@ GB.module('goals', { needs: ['render', 'character', 'sound', 'ui'] }, (gb) => {
   gb.thing('flag', { label: 'Flag', place: (s) => addFlag(s), remove: (F) => removeFrom(FLAGS, F, F.g) });
   return { RINGS, FLAGS, clear,
     kit: { goals: () => count(), clearGoals: () => clear(), ring: (x, y, z, r, toward) => gb.kit.place({ type: 'ring', at: [x, y, z], r, toward }), flag: (x, y, z) => gb.kit.place({ type: 'flag', at: [x, y, z] }) } };
-});
-
-// ===== kits/missions  (src/kits/missions.js)
-GB.layer = 'kits';
-/* MISSIONS: saving, checkpoints, missions, dialogue and triggers (from greybox v22's save and missions, plus triggers
-   as data so a game file can say what happens without code).
-
-   Save (kit.save / kit.load / Menu > Save, Load): where the hero is, her body and what she carries, her keys, the
-   level kit's state, the last checkpoint, mission progress and the game's own kit.data. Kept on the device by slot.
-
-   Things:     { type: 'checkpoint', at: [x, y, z], name, id, yaw }    touch it: it's where players come back to; autosaves
-   Game file:  "missions": [{ id, title, giver: [x, y, z], steps: [{ text, goal, time, lines, items }] }]
-                 goals: { reach: [x, y, z], radius } · { pickup: 'bat' } · { key: 'red' } · { switch: 'id' } (on) ·
-                        { break: 'id' } · { knock: 3 } (people knocked down) · { wait: 5 } · { talk: true } (its lines end)
-                 lines: [{ who: 'Radio', text: '...' }] (who 'me' speaks over the hero's head) · items: [['bat', x, y, z]]
-               "triggers": [{ when: { ... }, do: [ ... ], once: true }]
-                 when: { switch: 'id', on: true } · { enter: [x0, z0, x1, z1] } · { missionDone: 'id' } · { missionStart: 'id' } ·
-                       { break: 'id' } · { key: 'red' } · { checkpoint: 'id' } · { start: true }
-                 do:   { toast } · { say } · { dialogue: [...] } · { startMission } · { setSwitch: ['id', true] } · { give: 'bat' } ·
-                       { teleport: [x, y, z] } · { place: { type, ... } } · { sound: 'ring' } · { unlock: 'doorId' } · { emit: 'name' }
-   Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger */
-GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'render', 'camera', 'input'], uses: ['items', 'levelkit', 'cast'] }, (gb) => {
-  const game = gb.game, { scene, camera } = gb.render, { sfx } = gb.sound;
-  const hero = () => gb.hero.hero;
-  const players = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off);
-  const SAVE = { data: {}, checkpoints: [], cpId: null, respawn: null, key: (slot) => 'greybox2-save:' + (game.title || 'greybox') + ':' + (slot || 'auto') };
-
-  // ---- save and load
-  function snapshot() {
-    const h = hero(), P = h.state, lk = gb.levelkit && gb.levelkit.LK;
-    return {
-      v: 2, time: Date.now(), pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, body: h.bodyCfg || null,
-      items: h.items ? { carried: h.items.carried.map((i) => i.type), hand: h.items.hand ? h.items.hand.type : null } : null,
-      keys: h.keys ? [...h.keys] : [],
-      level: lk ? { switches: lk.switches.map((s) => s.on), doors: lk.doors.map((d) => d.unlocked), broken: lk.breaks.map((b) => b.broken), keys: lk.keys.map((k) => !!k.taken) } : null,
-      checkpoint: SAVE.respawn ? { at: SAVE.respawn, id: SAVE.cpId } : null,
-      missions: Object.fromEntries(Object.entries(MISSIONS.all).map(([id, m]) => [id, { state: m.state, step: m.step }])),
-      active: MISSIONS.active ? MISSIONS.active.id : null, fired: TRIG.map((t) => !!t.fired),
-      data: JSON.parse(JSON.stringify(SAVE.data))
-    };
-  }
-  function saveGame(slot) {
-    const s = snapshot();
-    try { localStorage.setItem(SAVE.key(slot), JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
-    gb.emit('save', slot || 'auto', s);
-    return s;
-  }
-  function readSave(slot) { try { return JSON.parse(localStorage.getItem(SAVE.key(slot)) || 'null'); } catch (err) { return null; } }
-  function loadGame(slot) {
-    const s = typeof slot === 'object' && slot ? slot : readSave(slot);
-    if (!s) return false;
-    const h = hero();
-    if (s.body && JSON.stringify(s.body) !== JSON.stringify(h.bodyCfg)) gb.character.rebuild(h, s.body, s.body.colors);
-    gb.motion.teleport(h, s.pos[0], s.pos[1], s.pos[2]); h.state.yaw = s.yaw;
-    if (s.items && gb.items) {
-      gb.kit.draw(null, h);
-      for (const t of gb.kit.inventory(h)) gb.kit.take(t, h);
-      for (const t of s.items.carried) gb.items.giveTo(h, t, false);
-      if (s.items.hand) gb.kit.draw(s.items.hand, h);
-    }
-    h.keys = new Set(s.keys || []);
-    const lk = gb.levelkit && gb.levelkit.LK;
-    if (s.level && lk) {
-      (s.level.switches || []).forEach((on, i) => { if (lk.switches[i]) lk.switches[i].on = on; });
-      (s.level.doors || []).forEach((u, i) => { const d = lk.doors[i]; if (d && u) d.unlocked = true; });
-      (s.level.broken || []).forEach((b, i) => { if (b && lk.breaks[i] && !lk.breaks[i].broken) gb.levelkit.damage(lk.breaks[i], 1e9); });
-      (s.level.keys || []).forEach((taken, i) => { const K = lk.keys[i]; if (K && taken) { K.taken = h; K.g.visible = false; } });
-    }
-    if (s.checkpoint) { setRespawn(s.checkpoint.at, s.checkpoint.id); }
-    for (const [id, st] of Object.entries(s.missions || {})) { const m = MISSIONS.all[id]; if (m) { m.state = st.state; m.step = st.step; } }
-    MISSIONS.active = null;
-    if (s.active && MISSIONS.all[s.active]) { const m = MISSIONS.all[s.active]; MISSIONS.active = m; m.state = 'active'; enterStep(m); }
-    (s.fired || []).forEach((f, i) => { if (TRIG[i]) TRIG[i].fired = f; });
-    SAVE.data = s.data || {};
-    gb.camera.cam.yaw = s.yaw + Math.PI;
-    gb.emit('load', s);
-    return true;
-  }
-
-  // ---- checkpoints: a post with a joint on top, lit amber once it is the one
-  const CP_MAT = { off: new T.MeshStandardMaterial({ color: 0x9aa0a7, roughness: 0.5 }), on: new T.MeshStandardMaterial({ color: 0xffb020, emissive: 0x5a3a00, roughness: 0.4 }) };
-  function setRespawn(at, id) {
-    SAVE.respawn = at; SAVE.cpId = id;
-    for (const c of players()) c.respawn = { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 };
-    for (const o of SAVE.checkpoints) o.ball.material = o.id === id ? CP_MAT.on : CP_MAT.off;
-  }
-  gb.on('playerJoined', (slot, c) => { if (SAVE.respawn) c.respawn = { x: SAVE.respawn[0], y: SAVE.respawn[1], z: SAVE.respawn[2], yaw: SAVE.respawn[3] || 0 }; });
-  function checkpoint(x, y, z, opts) {
-    opts = opts || {};
-    const g = new T.Group();
-    const post = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 1.4, 8), CP_MAT.off); post.position.y = 0.7;
-    const ball = new T.Mesh(new T.SphereGeometry(0.12, 14, 10), CP_MAT.off); ball.position.y = 1.5;
-    post.castShadow = ball.castShadow = true;
-    g.add(post, ball); g.position.set(x, y, z); scene.add(g);
-    const c = { id: opts.id || 'cp' + SAVE.checkpoints.length, x, y, z, r: opts.radius || 1.5, yaw: opts.yaw || 0, ball, g, name: opts.name || '' };
-    SAVE.checkpoints.push(c);
-    return c;
-  }
-  function touchCheckpoint(c) {
-    setRespawn([c.x, c.y, c.z, c.yaw], c.id);
-    gb.ui.toast('Checkpoint' + (c.name ? ': ' + c.name : '')); sfx('ring', 0.6, c.g.position);
-    if (!game.save || game.save.auto !== false) saveGame('auto');
-    gb.emit('checkpoint', c.id);
-  }
-
-  // ---- missions
-  const MISSIONS = { all: {}, active: null, giver: [] };
-  function defineMission(spec) {
-    if (!spec || !spec.id || !Array.isArray(spec.steps)) throw new Error('kit.mission: { id, title, steps: [...] }');
-    const m = Object.assign({ title: spec.id }, spec, { state: 'ready', step: 0, t: 0, count: 0, timeLeft: null });
-    MISSIONS.all[m.id] = m;
-    if (spec.giver) {   // a blue post that starts it when a player walks up to it
-      const [x, y, z] = spec.giver;
-      const c = checkpoint(x, y, z, { id: 'giver:' + m.id }); c.giverFor = m.id; c.ball.material = new T.MeshStandardMaterial({ color: 0x3d95ff, emissive: 0x0a2a5a });
-      SAVE.checkpoints.pop(); MISSIONS.giver.push(c);
-    }
-    return m;
-  }
-  function startMission(id) {
-    const m = MISSIONS.all[id];
-    if (!m) throw new Error('kit.startMission: no mission ' + id);
-    if (MISSIONS.active && MISSIONS.active !== m) failMission('Replaced by ' + m.title, true);
-    m.state = 'active'; m.step = 0; MISSIONS.active = m;
-    gb.ui.toast(m.title); sfx('flag', 1);
-    gb.emit('missionStart', m.id);
-    if (m.onStart) m.onStart(gb.kit);
-    enterStep(m);
-  }
-  const stepOf = (m) => m.steps[m.step];
-  function enterStep(m) {
-    const s = stepOf(m);
-    m.t = 0; m.count = 0; m.timeLeft = s.time || null;
-    if (s.items && gb.items) for (const [type, x, y, z] of s.items) gb.items.placeItem(type, x, y, z);
-    if (s.lines) playDialogue(s.lines);
-    if (s.onStart) s.onStart(gb.kit);
-    gb.emit('missionStep', m.id, m.step);
-    renderMission();
-  }
-  function stepDone(m) {
-    const s = stepOf(m);
-    if (s.onDone) s.onDone(gb.kit);
-    sfx('ring', 0.8);
-    m.step++;
-    if (m.step >= m.steps.length) {
-      m.state = 'done'; MISSIONS.active = null;
-      gb.ui.toast(m.title + ': complete!'); sfx('all');
-      const P = hero().state; if (P.grounded && !P.act && !hero().creature) P.act = { type: 'emote', name: 'cheer', t: 0 };
-      gb.emit('missionDone', m.id);
-      if (m.onComplete) m.onComplete(gb.kit);
-      renderMission();
-      return;
-    }
-    enterStep(m);
-  }
-  function failMission(reason, quiet) {
-    const m = MISSIONS.active;
-    if (!m) return;
-    m.state = 'failed'; MISSIONS.active = null;
-    if (!quiet) { gb.ui.toast(m.title + ' failed' + (reason ? ': ' + reason : '')); sfx('bonk', 0.6); }
-    gb.emit('missionFail', m.id, reason);
-    if (m.onFail) m.onFail(gb.kit, reason);
-    renderMission();
-  }
-  const anyPlayer = (fn) => players().some(fn);
-  function goalMet(m) {
-    const s = stepOf(m), g = s.goal || (s.lines ? { talk: true } : {});
-    if (g.reach) { const [x, y, z] = g.reach, r = g.radius || 2; return anyPlayer((c) => Math.hypot(c.state.pos.x - x, c.state.pos.z - z) < r && Math.abs(c.state.pos.y - (y || 0)) < Math.max(2.5, r)); }
-    if (g.pickup) return anyPlayer((c) => !!(c.items && c.items.carried.some((i) => i.type === g.pickup)));
-    if (g.key) return anyPlayer((c) => !!(c.keys && c.keys.has(g.key)));
-    if (g.switch) { const sw = gb.levelkit && gb.levelkit.LK.switches.find((q) => q.id === g.switch); return !!(sw && sw.on === (g.on !== false)); }
-    if (g.break) { const B = gb.levelkit && gb.levelkit.LK.breaks.find((q) => q.id === g.break); return !!(B && B.broken); }
-    if (g.knock) return m.count >= g.knock;
-    if (g.talk) return !DLG.lines.length;
-    if (g.check) return !!g.check(gb.kit, m);
-    if (g.wait) return m.t >= g.wait;
-    return false;
-  }
-  gb.on('knocked', (c) => { const m = MISSIONS.active; if (m && c.player < 0 && stepOf(m).goal && stepOf(m).goal.knock) m.count++; });
-
-  // ---- dialogue: lines one after another in a subtitle box; 'me' / 'hero' lines also over her head
-  const DLG = { lines: [], t: 0 };
-  function playDialogue(lines) { DLG.lines = lines.map((l) => (typeof l === 'string' ? { who: '', text: l } : l)); DLG.t = 0; showLine(); }
-  function showLine() {
-    const l = DLG.lines[0];
-    if (!l) { ui.dlg.hidden = true; return; }
-    ui.dlg.hidden = false; ui.dlg.innerHTML = (l.who ? '<b>' + l.who + ':</b> ' : '') + l.text;
-    if (l.who === 'me' || l.who === 'hero') gb.character.say(hero(), l.text, Math.max(2, l.text.length * 0.06));
-  }
-  function updateDialogue(dt) {
-    if (!DLG.lines.length) return;
-    DLG.t += dt;
-    const l = DLG.lines[0], dur = l.time || Math.max(2, l.text.length * 0.06);
-    if (DLG.t >= dur) { DLG.lines.shift(); DLG.t = 0; showLine(); }
-  }
-
-  // ---- triggers: when something happens, do things (data in the game file)
-  const TRIG = [], ACTIONS = {};
-  function trigger(spec) { const t = Object.assign({ once: true, fired: false, inside: false }, spec); TRIG.push(t); return t; }
-  function run(t, why) {
-    if (t.once && t.fired) return;
-    t.fired = true;
-    for (const a of [].concat(t.do || [])) {
-      try {
-        if (a.toast) gb.ui.toast(a.toast);
-        if (a.say) gb.character.say(hero(), a.say);
-        if (a.dialogue) playDialogue(a.dialogue);
-        if (a.startMission) startMission(a.startMission);
-        if (a.setSwitch && gb.kit.setSwitch) gb.kit.setSwitch(a.setSwitch[0], a.setSwitch[1]);
-        if (a.unlock && gb.levelkit) { const d = gb.levelkit.LK.doors.find((q) => q.id === a.unlock); if (d) { d.unlocked = true; d.lock = null; } }
-        if (a.give && gb.items) gb.items.giveTo(hero(), a.give);
-        if (a.teleport) gb.motion.teleport(hero(), a.teleport[0], a.teleport[1], a.teleport[2]);
-        if (a.place) gb.place(a.place);
-        if (a.sound) sfx(a.sound, 1);
-        if (a.emit) gb.emit(a.emit, t);
-        for (const [k, fn] of Object.entries(ACTIONS)) if (a[k] !== undefined) fn(a, t);   // actions other kits add (scenes ...)
-      } catch (err) { console.error('greybox trigger', err); }
-    }
-    gb.emit('trigger', t, why);
-  }
-  const whenIs = (key) => TRIG.filter((t) => t.when && t.when[key] !== undefined);
-  gb.on('switch', (id, on) => { for (const t of whenIs('switch')) if (t.when.switch === id && (t.when.on === undefined || t.when.on === on)) run(t); });
-  gb.on('missionDone', (id) => { for (const t of whenIs('missionDone')) if (t.when.missionDone === id) run(t); });
-  gb.on('missionStart', (id) => { for (const t of whenIs('missionStart')) if (t.when.missionStart === id) run(t); });
-  gb.on('break', (id) => { for (const t of whenIs('break')) if (t.when.break === id) run(t); });
-  gb.on('key', (name) => { for (const t of whenIs('key')) if (t.when.key === name) run(t); });
-  gb.on('checkpoint', (id) => { for (const t of whenIs('checkpoint')) if (t.when.checkpoint === id) run(t); });
-
-  // ---- each frame
-  gb.phase('react', (dt) => {
-    for (const c of players()) {
-      const P = c.state;
-      for (const cp of SAVE.checkpoints) if (cp.id !== SAVE.cpId && Math.hypot(P.pos.x - cp.x, P.pos.z - cp.z) < cp.r && Math.abs(P.pos.y - cp.y) < 2) touchCheckpoint(cp);
-      for (const g of MISSIONS.giver) {
-        const m = MISSIONS.all[g.giverFor];
-        g.g.visible = m.state !== 'active' && m.state !== 'done';
-        if (g.g.visible && Math.hypot(P.pos.x - g.x, P.pos.z - g.z) < 1.4 && Math.abs(P.pos.y - g.y) < 2 && !MISSIONS.active) startMission(m.id);
-      }
-    }
-    for (const t of whenIs('enter')) {
-      const [x0, z0, x1, z1] = t.when.enter, inside = anyPlayer((c) => c.state.pos.x >= x0 && c.state.pos.x <= x1 && c.state.pos.z >= z0 && c.state.pos.z <= z1);
-      if (inside && !t.inside) run(t, 'enter');
-      t.inside = inside;
-    }
-    updateDialogue(dt);
-    const m = MISSIONS.active;
-    if (!m) { ui.panel.hidden = true; ui.mark.style.display = 'none'; return; }
-    m.t += dt;
-    if (m.timeLeft !== null) { m.timeLeft -= dt; if (m.timeLeft <= 0) { failMission('out of time'); return; } }
-    if (goalMet(m)) { stepDone(m); return; }
-    renderMission();
-    const g = stepOf(m).goal || {}, at = g.reach || g.at;   // the waypoint, pinned to the screen edge when off screen
-    if (!at) { ui.mark.style.display = 'none'; return; }
-    const v = new T.Vector3(at[0], (at[1] || 0) + 2, at[2]).project(camera);
-    let x = (v.x + 1) / 2, y = (1 - v.y) / 2;
-    if (v.z > 1) { x = 1 - x; y = 0.92; }
-    x = clamp(x, 0.04, 0.96); y = clamp(y, 0.1, 0.96);
-    ui.mark.style.display = 'block'; ui.mark.style.left = (x * innerWidth).toFixed(0) + 'px'; ui.mark.style.top = (y * innerHeight).toFixed(0) + 'px';
-    const h = hero().state.pos;
-    ui.mark.textContent = Math.round(Math.hypot(h.x - at[0], h.z - at[2])) + ' m';
-  });
-  function renderMission() {
-    const m = MISSIONS.active;
-    if (!m) { ui.panel.hidden = true; return; }
-    const s = stepOf(m), g = s.goal || {};
-    ui.panel.hidden = false;
-    const extra = g.knock ? ' (' + m.count + ' / ' + g.knock + ')' : '', time = m.timeLeft !== null ? ' · ' + Math.max(0, m.timeLeft).toFixed(0) + ' s' : '';
-    ui.panel.innerHTML = '<b>' + m.title + '</b><br>' + (s.text || '') + extra + time;
-  }
-  const ui = (() => {
-    const panel = document.createElement('div');
-    panel.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(20,24,29,.78);color:#eef1f4;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px 12px;font-size:13px;line-height:1.35;text-align:center;max-width:min(420px,70vw);z-index:6;pointer-events:none';
-    panel.hidden = true; document.body.appendChild(panel);
-    const mark = document.createElement('div');
-    mark.style.cssText = 'position:fixed;left:0;top:0;transform:translate(-50%,-50%);background:#3d95ff;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 6px;border-radius:6px;box-shadow:0 0 3px #000;pointer-events:none;display:none;z-index:6';
-    document.body.appendChild(mark);
-    const dlg = document.createElement('div');
-    dlg.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,24,29,.85);color:#eef1f4;border-radius:8px;padding:8px 14px;font-size:14px;max-width:min(560px,80vw);z-index:6;pointer-events:none';
-    dlg.hidden = true; document.body.appendChild(dlg);
-    return { panel, mark, dlg };
-  })();
-  gb.ui.button('bSave', 'Save', () => { if (saveGame('manual')) gb.ui.toast('Saved'); });
-  gb.ui.button('bLoad', 'Load', () => { gb.ui.toast(loadGame('manual') ? 'Loaded' : 'No save yet'); });
-
-  // ---- from the game file
-  gb.thing('checkpoint', { label: 'Checkpoint', place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return checkpoint(x, y, z, s); },
-    remove: (c) => { SAVE.checkpoints.splice(SAVE.checkpoints.indexOf(c), 1); gb.render.dispose(c.g); } });
-  gb.on('placed', () => {
-    for (const m of game.missions || []) defineMission(m);
-    for (const t of game.triggers || []) trigger(t);
-    for (const t of whenIs('start')) run(t, 'start');
-  });
-  const AREAS = [];
-  function areaTrigger(area, onEnter, onLeave, show) {
-    const A = Object.assign({ y0: -Infinity, y1: Infinity }, area, { onEnter, onLeave, inside: false });
-    if (show) {
-      const y = 0.03, pts = [[A.x0, A.z0], [A.x1, A.z0], [A.x1, A.z1], [A.x0, A.z1], [A.x0, A.z0]].map((q) => new T.Vector3(q[0], y, q[1]));
-      A.line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0xffb020 })); A.line.userData.noBatch = true; scene.add(A.line);
-    }
-    AREAS.push(A);
-    return { remove: () => { const i = AREAS.indexOf(A); if (i >= 0) AREAS.splice(i, 1); if (A.line) gb.render.dispose(A.line); } };
-  }
-  gb.phase('react', () => {
-    for (const A of AREAS) {
-      const who = players().find((c) => { const p = c.riding ? c.riding.creature.pos : c.state.pos; return p.x >= A.x0 && p.x <= A.x1 && p.z >= A.z0 && p.z <= A.z1 && p.y >= A.y0 && p.y <= A.y1; });
-      if (who && !A.inside && A.onEnter) A.onEnter(gb.kit, who);
-      if (!who && A.inside && A.onLeave) A.onLeave(gb.kit);
-      A.inside = !!who;
-    }
-  });
-  // The game file's missions and triggers again, after an editor changed them (progress starts over).
-  function reload() {
-    if (MISSIONS.active) failMission('', true);
-    for (const g of MISSIONS.giver) gb.render.dispose(g.g);
-    MISSIONS.giver.length = 0;
-    for (const k of Object.keys(MISSIONS.all)) delete MISSIONS.all[k];
-    TRIG.length = 0; DLG.lines = []; showLine();
-    for (const m of game.missions || []) defineMission(JSON.parse(JSON.stringify(m)));
-    for (const t of game.triggers || []) trigger(JSON.parse(JSON.stringify(t)));
-    renderMission();
-  }
-
-  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger, reload, runTrigger: (t, why) => run(t, why), action: (name, fn) => { ACTIONS[name] = fn; },
-    kit: {
-      save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
-      clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
-      get data() { return SAVE.data; }, set data(v) { SAVE.data = v || {}; },
-      checkpoint: (x, y, z, opts) => checkpoint(x, y, z, opts),
-      mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
-      missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
-      activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
-      // kit.trigger(spec) a data trigger; or v22's kit.trigger(area, onEnter, onLeave, show): code called when a player
-      // walks into an area { x0, x1, z0, z1, y0?, y1? } and out of it (show: draw its outline on the ground)
-      trigger: (spec, onEnter, onLeave, show) => (spec && spec.x0 !== undefined ? areaTrigger(spec, onEnter, onLeave, show) : trigger(spec)), reloadStory: () => reload()
-    } };
-});
-
-// ===== kits/hud  (src/kits/hud.js)
-GB.layer = 'kits';
-/* HUD: what a game shows on screen, styled once and reused. Each part appears only when the game uses it:
-     health bars        each player's, under the corner panel (with kits/health on); a small bar over anyone hurt lately
-     damage numbers     float up from whoever was hurt ("-8"), and heals in green
-     minimap            a radar of the level round player one, turning with the camera: walls, players, others, the
-                        objective ("hud": { "minimap": true } in the game file, or kit.hudMinimap(true))
-     objective arrow    points at a place on the screen edge when it is off screen, with the distance (kit.hudObjective)
-     counters           a labelled number in the corner panel: coins, keys, score (kit.hudCounter('coins', 'Coins', 12))
-   "hud": { "health": true, "minimap": false, "damageNumbers": true, "enemyBars": true, "accent": "#ffb020" } turns parts
-   off or on and sets the accent colour. Missions' waypoints are drawn by kits/missions; the minimap shows them too. */
-GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero'], uses: ['health', 'missions'] }, (gb) => {
-  const { camera } = gb.render, L = gb.level;
-  const CFG = Object.assign({ health: true, minimap: false, damageNumbers: true, enemyBars: true, accent: '#ffb020' }, gb.config.hud || {});
-  const css = document.createElement('style');
-  css.textContent = `
-  #hud { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 4; pointer-events: none; display: flex; flex-direction: column; gap: 6px; font: 600 12px system-ui, sans-serif; color: #eef1f4; }
-  #hud .bar { width: 180px; height: 12px; border-radius: 6px; background: rgba(20,24,29,.7); border: 1px solid rgba(255,255,255,.18); overflow: hidden; position: relative; }
-  #hud .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff5a52, ${CFG.accent}); transition: width .15s; }
-  #hud .bar b { position: absolute; inset: 0; text-align: center; font-size: 9px; line-height: 12px; text-shadow: 0 1px 2px #000; }
-  #hud .row { display: flex; gap: 6px; align-items: center; } #hud .tag { font-size: 10px; opacity: .85; width: 18px; }
-  #hud .counter { background: rgba(20,24,29,.7); border-radius: 6px; padding: 2px 8px; width: max-content; } #hud .counter em { color: ${CFG.accent}; font-style: normal; }
-  #hud canvas { border-radius: 50%; background: rgba(20,24,29,.6); border: 1px solid rgba(255,255,255,.2); }
-  .hudnum { position: fixed; left: 0; top: 0; font: 800 15px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; pointer-events: none; z-index: 5; will-change: transform; }
-  .hudnum.heal { color: #6fe08a; } .hudnum.big { font-size: 19px; color: ${CFG.accent}; }
-  .hudfoe { position: fixed; left: 0; top: 0; width: 42px; height: 5px; margin-left: -21px; background: rgba(20,24,29,.75); border-radius: 3px; overflow: hidden; pointer-events: none; z-index: 5; }
-  .hudfoe i { display: block; height: 100%; background: #ff5a52; }
-  #hudarrow { position: fixed; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; display: none; text-align: center; font: 700 11px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
-  #hudarrow span { display: block; width: 0; height: 0; margin: 0 auto 2px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid ${CFG.accent}; }
-  body.editing #hud, body.scene #hud { display: none; }
-  @media (max-width: 600px) { body.touch #hud { top: calc(56px + env(safe-area-inset-top, 0px)); } #hud .bar { width: 130px; } }`;
-  document.head.appendChild(css);
-  const root = document.createElement('div'); root.id = 'hud'; document.body.appendChild(root);
-  // the corner panel sits above: the HUD goes under it
-  const place = () => { const info = document.getElementById('info'); if (info && innerWidth > 600) root.style.top = (info.getBoundingClientRect().bottom + 6) + 'px'; };
-  // ---- health bars
-  const bars = new Map();
-  const healthOn = () => CFG.health && gb.kit.health && gb.modules.health;
-  function updateBars() {
-    if (!healthOn()) { for (const [, b] of bars) b.el.remove(); bars.clear(); return; }
-    const players = gb.character.ALL.filter((c) => c.player >= 0 && !c.ghost);
-    for (const [c, b] of bars) if (!players.includes(c)) { b.el.remove(); bars.delete(c); }
-    players.sort((a, b) => a.player - b.player).forEach((c) => {
-      let b = bars.get(c);
-      if (!b) { const el = document.createElement('div'); el.className = 'row'; el.innerHTML = '<span class="tag">P' + (c.player + 1) + '</span><div class="bar"><i></i><b></b></div>'; root.prepend(el); b = { el, fill: el.querySelector('i'), text: el.querySelector('b'), key: '' }; bars.set(c, b); }
-      const H = gb.kit.health(c), key = H.hp + '/' + H.max + H.dead;
-      if (key !== b.key) { b.key = key; b.fill.style.width = (100 * H.hp / H.max).toFixed(1) + '%'; b.text.textContent = H.dead ? 'down' : Math.ceil(H.hp) + ' / ' + H.max; }
-      b.el.querySelector('.tag').style.display = players.length > 1 ? '' : 'none';
-    });
-  }
-  // ---- damage numbers and bars over the hurt
-  const NUMS = [], FOES = new Map(), tmp = new T.Vector3();
-  const headOf = (c) => { const b = c.riding ? c.riding.creature : c.state; return tmp.set(b.pos.x, (b.visY !== undefined ? b.visY : b.pos.y) + (c.creature ? c.creature.cfg.height + 0.3 : 1.95 * (c.K || 1)), b.pos.z); };
-  const toScreen = (v) => { const p = v.clone().project(camera); return p.z < 1 ? [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight] : null; };
-  function number(c, text, kind) {
-    if (!CFG.damageNumbers) return;
-    const el = document.createElement('div'); el.className = 'hudnum' + (kind ? ' ' + kind : ''); el.textContent = text; document.body.appendChild(el);
-    NUMS.push({ el, at: headOf(c).clone().add(new T.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4)), t: 0 });
-  }
-  gb.on('hurt', (c, amount) => {
-    if (amount < 0.5) return;   // steady harm (fire) shows as a bar, not a cloud of numbers
-    number(c, '-' + Math.round(amount), amount >= 20 ? 'big' : '');
-    if (c.player < 0 && CFG.enemyBars) FOES.set(c, Object.assign(FOES.get(c) || {}, { t: 0 }));
-  });
-  gb.on('healed', (c, amount) => { if (amount >= 1) number(c, '+' + Math.round(amount), 'heal'); });
-  function updateFloaters(dt) {
-    for (let i = NUMS.length - 1; i >= 0; i--) {
-      const n = NUMS[i]; n.t += dt; n.at.y += dt * 0.8;
-      const s = toScreen(n.at);
-      if (n.t > 1.1 || !s) { n.el.remove(); NUMS.splice(i, 1); continue; }
-      n.el.style.opacity = String(Math.min(1, 2.2 - n.t * 2)); n.el.style.transform = 'translate(' + s[0].toFixed(0) + 'px,' + s[1].toFixed(0) + 'px) translate(-50%,-50%)';
-    }
-    for (const [c, f] of FOES) {
-      f.t += dt;
-      const H = healthOn() && !c.off ? gb.kit.health(c) : null, s = H && !H.dead && f.t < 4 ? toScreen(headOf(c)) : null;
-      if (!f.el) { f.el = document.createElement('div'); f.el.className = 'hudfoe'; f.el.innerHTML = '<i></i>'; document.body.appendChild(f.el); }
-      if (!s) { if (!H || H.dead || f.t >= 4 || c.off) { f.el.remove(); FOES.delete(c); } else f.el.style.display = 'none'; continue; }
-      f.el.style.display = ''; f.el.firstChild.style.width = (100 * H.hp / H.max).toFixed(0) + '%';
-      f.el.style.transform = 'translate(' + s[0].toFixed(0) + 'px,' + (s[1] - 8).toFixed(0) + 'px)';
-    }
-  }
-  // ---- counters
-  const COUNTERS = new Map();
-  function counter(id, label, value) {
-    let k = COUNTERS.get(id);
-    if (value === null) { if (k) { k.el.remove(); COUNTERS.delete(id); } return; }
-    if (!k) { const el = document.createElement('div'); el.className = 'counter'; root.appendChild(el); k = { el }; COUNTERS.set(id, k); }
-    k.label = label; k.value = value; k.el.innerHTML = label + ' <em>' + value + '</em>';
-    return value;
-  }
-  // ---- the objective arrow (a place a game points at), and the minimap
-  let objective = null;
-  const arrow = document.createElement('div'); arrow.id = 'hudarrow'; arrow.innerHTML = '<span></span><b></b>'; document.body.appendChild(arrow);
-  function updateArrow() {
-    const h = gb.character.ALL.find((c) => c.player === 0);
-    if (!objective || !h) { arrow.style.display = 'none'; return; }
-    const v = new T.Vector3(objective.at[0], (objective.at[1] || 0) + 1.5, objective.at[2]).project(camera);
-    const on = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.88;
-    let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; }
-    const k = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.85, 1); x /= k; y /= k;
-    arrow.style.display = 'block';
-    arrow.style.left = ((x + 1) / 2 * innerWidth).toFixed(0) + 'px'; arrow.style.top = ((1 - y) / 2 * innerHeight).toFixed(0) + 'px';
-    arrow.firstChild.style.transform = on ? 'rotate(180deg)' : 'rotate(' + (Math.atan2(x, y) * 180 / Math.PI).toFixed(0) + 'deg)';
-    const p = h.state.pos;
-    arrow.lastChild.textContent = (objective.label ? objective.label + ' · ' : '') + Math.round(Math.hypot(p.x - objective.at[0], p.z - objective.at[2])) + ' m';
-  }
-  const map = { on: !!CFG.minimap, cv: null, range: 40, size: 120 };
-  function updateMinimap() {
-    if (!map.on) { if (map.cv) { map.cv.remove(); map.cv = null; } return; }
-    if (!map.cv) { map.cv = document.createElement('canvas'); map.cv.width = map.cv.height = map.size * 2; map.cv.style.width = map.cv.style.height = map.size + 'px'; root.appendChild(map.cv); }
-    const g = map.cv.getContext('2d'), S = map.size * 2, h = gb.character.ALL.find((c) => c.player === 0); if (!h) return;
-    const p = h.riding ? h.riding.creature.pos : h.state.pos, yaw = gb.camera.cam.yaw, k = S / 2 / map.range;
-    g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); g.clip();
-    g.translate(S / 2, S / 2); g.rotate(yaw - Math.PI);   // up on the map is where the camera looks
-    const at = (x, z) => [(x - p.x) * k, (z - p.z) * k];
-    g.fillStyle = 'rgba(190,196,204,.55)';
-    for (const s of L.solids) {
-      if (s.y1 - s.y0 < 0.6 || s.y1 < p.y - 6 || s.y0 > p.y + 6 || s.vehicle) continue;
-      const [x0, z0] = at(s.x0, s.z0), [x1, z1] = at(s.x1, s.z1);
-      if (Math.max(Math.abs(x0), Math.abs(x1), Math.abs(z0), Math.abs(z1)) > S) continue;
-      g.fillRect(x0, z0, x1 - x0, z1 - z0);
-    }
-    g.fillStyle = 'rgba(63,143,181,.55)';
-    for (const q of L.POOLS) { const [x0, z0] = at(q.x0, q.z0), [x1, z1] = at(q.x1, q.z1); g.fillRect(x0, z0, x1 - x0, z1 - z0); }
-    const dot = (x, z, r, col) => { const [a, b] = at(x, z); g.fillStyle = col; g.beginPath(); g.arc(a, b, r, 0, Math.PI * 2); g.fill(); };
-    for (const c of gb.character.ALL) {
-      if (c.off || c.ghost || !c.state || c === h) continue;
-      const b = c.riding ? c.riding.creature.pos : c.state.pos;
-      const foe = c.crewMember || c.enemy, dead = healthOn() && gb.kit.health(c).dead;
-      if (!dead) dot(b.x, b.z, c.player >= 0 ? 5 : 3.5, c.player >= 0 ? '#3d95ff' : foe ? '#ff5a52' : '#d8dde3');
-    }
-    const goal = objective ? objective.at : (gb.missions && gb.missions.MISSIONS.active && (() => { const m = gb.missions.MISSIONS.active, g2 = m.steps[m.step] && m.steps[m.step].goal; return g2 && (g2.reach || g2.at); })());
-    if (goal) { const [a, b] = at(goal[0], goal[2]), d = Math.hypot(a, b), lim = S / 2 - 10, f = d > lim ? lim / d : 1; g.fillStyle = CFG.accent; g.beginPath(); g.arc(a * f, b * f, 6, 0, Math.PI * 2); g.fill(); }
-    g.restore();
-    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(S / 2, S / 2 - 9); g.lineTo(S / 2 - 6, S / 2 + 6); g.lineTo(S / 2 + 6, S / 2 + 6); g.closePath(); g.fill();   // you, facing up
-  }
-  gb.phase('ui', (dt) => { place(); updateBars(); updateFloaters(dt); updateArrow(); updateMinimap(); });
-  return { counter, number,
-    kit: {
-      hudCounter: (id, label, value) => counter(id, label, value), hudObjective: (at, label) => { objective = at ? { at, label } : null; },
-      hudMinimap: (on, range) => { map.on = on === undefined ? !map.on : !!on; if (range) map.range = range; return map.on; }, hudNumber: (c, text) => number(c || gb.hero.hero, text)
-    } };
 });
 
 // ===== kits/importer  (src/kits/importer.js)

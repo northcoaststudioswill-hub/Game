@@ -122,7 +122,7 @@ GB.module('health', { needs: ['character', 'motion', 'level', 'render', 'sound',
   const out = (list, o, obj) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); gb.render.dispose(obj); };
   gb.thing('hazard', { label: 'Hazard', fields: { kind: ['fire', 'spikes', 'acid'] }, place: (s) => hazard(s), remove: (h) => out(HAZARDS, h, h.mesh) });
   gb.thing('heart', { label: 'Heart', place: (s) => heart(s), remove: (h) => out(HEARTS, h, h.g) });
-  return { damage, heal, hp, die, revive, HAZARDS, HEARTS,
+  return { damage, heal, hp, die, revive, heart, HAZARDS, HEARTS,
     kit: {
       damage: (c, amount, from) => damage(c || gb.hero.hero, amount, from), heal: (c, amount) => heal(c || gb.hero.hero, amount),
       health: (c) => { const H = hp(c || gb.hero.hero); return { hp: Math.round(H.hp * 10) / 10, max: H.max, dead: H.dead }; },
