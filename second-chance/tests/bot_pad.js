@@ -70,6 +70,11 @@ const path = require('path');
       }
       // something to use in reach: talk, look, climb
       const near = W.interacts.filter(i => i.on !== false && (!i.when || i.when()) && Math.abs((i.y || 0) - pl.pos.y) < 2.2 && SC.dist2(pl.pos.x, pl.pos.z, i.x, i.z) < (i.r || 2) * 0.9);
+      // ladders only when the way on is up (or down) them, the way a player reads the marker
+      const gl = SC.story && SC.story.goal;
+      const want = near.filter(i => { if (!/^l[ud]_/.test(i.id)) return true; if (!gl) return false; const dy = (gl.y || 0) - pl.pos.y;
+        return i.id[1] === 'u' ? (dy > 3 || SC.dist2(gl.x, gl.z, i.x, i.z) < 2.5) : dy < -3; });
+      near.length = 0; want.forEach(i => near.push(i));
       if (near.length && t % 15 === 0) { press('A'); note('A on ' + near[0].id + ' (' + (near[0].label || '') + ')'); run(4); continue; }
       // the case board, when the objective says so
       if (/case board/i.test(objTxt) && t % 90 === 0) { press('VIEW'); note('VIEW for the case board'); run(6); continue; }
