@@ -152,3 +152,30 @@ Other pieces:
 3. Body molds (man and woman first), with the reference loop.
 4. Pitch to playable.
 5. The advisor roadmap: registry, module export, discovery audit (include branches), graphics pilot, Labs, Workshop.
+
+## The advisor's reply (agreed with the revised order; guidance to follow)
+
+- Keep the existing architecture. No large rewrite. Go step by step: test and commit each addition.
+- **Discovery is a continuous practice**, not a one-time audit. Every game we build is a chance to find something worth
+  keeping.
+- **Classify every technology** as one of: *native Greybox module*, *adapted module*, or *independent technology*. Do not
+  force a valuable implementation into Greybox's runtime if that would hurt its quality or independence. Independent
+  ones keep their own file and get an adapter.
+- **Graphics pilot (Rootdeep 64):** keep the original renderer as it is. Before adapting it, capture **visual
+  reference scenes** from the original: fixed camera, fixed seed, saved pictures. After adapting, compare against
+  them, so we keep what made it look good. (The photo booth in `tests/photo_booth.js` is the starting point.)
+- **Verified compatibility must come from real tests.** Keep a *separate* category for creative opportunities and
+  experimental combinations: modules that don't work together yet but could inspire a new mechanic.
+- **Labs** starts as a folder, a documentation standard and an experimental workflow. It is not an app.
+- **Pitch to playable:** the first version is the benchmark. Later versions draw on the growing technology library.
+- **Encourage invention, not just reuse.** Make it easy to try unconventional algorithms, mechanics, rendering
+  techniques and combinations. Preserve successful discoveries, **document failures**, and protect stable
+  implementations. Never overwrite a working version.
+
+What this means for the registry (to design when we get there): each entry has a `kind` (native, adapted, independent),
+a `status` (verified, experimental, opportunity, known-conflict, failed), a source with its version, and links to the
+test that proves "verified". A failed experiment keeps its entry and a short note on why.
+
+Suggested Labs layout: `labs/<experiment>/` holding `README.md` (the idea, what was tried, what happened), the code, and a
+`status` line. Promote a successful one to `src/kits/` or `src/content/` only when it has tests. Never edit
+a stable module from inside Labs.
