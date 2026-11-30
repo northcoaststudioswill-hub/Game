@@ -1600,7 +1600,9 @@ function buildCast(){let b;
  b=new MB();b.box(0,0,1,6.4,5.6,5.6,o,'#f0a050');b.box(0,-1.1,4.6,3.6,2.9,3,e);b.box(0,-.2,6.2,1.5,1.2,.9,k);b.box(-2.9,-1,2.2,.9,2.4,3,e);b.box(2.9,-1,2.2,.9,2.4,3,e);
  b.box(-1.7,1,3.9,1,1.4,.5,k);b.box(1.7,1,3.9,1,1.4,.5,k);b.cyl(-2.2,2.6,.2,1.5,0,3,4,o,k);b.cyl(2.2,2.6,.2,1.5,0,3,4,o,k);L.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.9,4.6,1.9,o);b.box(0,-4.2,.2,2,.9,2.2,e);L.leg=b.done();
- b=new MB();b.sph(0,2,-1,1.7,2.4,2.4,6,4,o,e);b.sph(0,3.6,.4,1.4,1.4,1.6,5,3,e);L.tail=b.done();
+ b=new MB();{/* a shiba's tail: up off the rump and curled forward over the back, cream underneath */
+  const N=9;for(let i=0;i<N;i++){const a=i/(N-1)*Math.PI*1.25,r=2.6,y=1+r+Math.sin(a-Math.PI/2)*r+(i>5?.2*(i-5):0),z=-1.6+Math.cos(a-Math.PI/2)*r*1.05,w=2.3-i*.12;b.box(0,y,z,w,w,w,i%2?'#f0a050':o,i>4?e:'#f0a050')}
+  b.box(0,6.2,1.6,1.7,1.4,1.7,e,e)}L.tail=b.done();
  CAST.LOUIE=L}
 
 /* ---------- four-legged things, on Louie's rig ---------- */
@@ -1614,7 +1616,9 @@ function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;for
  /* ears up, or flat back (scared, angry, a chase on) */if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0')}if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}if(back)m.headB=b.done();else m.head=b.done()}
  b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
- b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
+ b=new MB();{/* a long tail that sweeps out behind and curls up at the end, so it shows from above */
+  const P=[[0,.6,-1.4],[0,1.2,-3.2],[0,2,-5],[0,3.2,-6.4],[0,4.8,-7.2],[0,6.4,-7.4],[0,7.7,-6.9]];
+  P.forEach((p,i)=>{const last=i===P.length-1,c=last?(o.tip||f2):(o.stripe&&i%2===1)?o.stripe:(i%2?f2:f),w=1.5-i*.06;b.box(p[0],p[1],p[2],w,w,w*1.25,c,c)})}m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
 const CATM={};
 function catModel(coat,collar){const k=coat+','+collar;return CATM[k]||(CATM[k]=mkCat(Object.assign({},COATS[coat],{collar:COLLARS[collar][1]})))}
@@ -6031,7 +6035,7 @@ hudTut=function(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T
  const big=time-RUN.tutT0<6,s=T.hint(),hd='TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n;
  if(big){const w=Math.min(VW-280,Math.max(tw(s,2),tw(hd,1))+24),x=VW/2-w/2,y=112;r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text(hd,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,tw(s,2)<w-20?2:1,'#ffffff',null)}
  else{const t=hd+' · '+s,w=Math.min(VW-40,tw(t,1)+16),x=VW/2-w/2,y=VH-18;r('rgba(20,14,30,.78)',x,y,w,14);r('#c0a8f0',x,y,2,14);text(t,x+8,y+2,1,'#e8e0f8',null)}};
-(()=>{const bn0=banner;banner=function(msg,y,col){if(state==='raid'&&y<120){const L=wrapPx(msg,VW-280,1).slice(0,3);if(L.length>1||tw(msg,2)>VW-280){const w=Math.max(...L.map(l=>tw(l,1)))+20,x=VW/2-w/2;r('rgba(12,8,20,.82)',x,y-3,w,L.length*12+6);L.forEach((l,i)=>ctext(l,y+i*12,1,col||'#ffffff',null));return}}return bn0.apply(this,arguments)}})();
+(()=>{const bn0=banner;banner=function(msg,y,col){if(state==='raid'&&y<120){const WW=Math.max(VW*.72,VW-(touchSeen?170:280)),L=wrapPx(msg,WW,1).slice(0,3);if(L.length>1||tw(msg,2)>WW){const w=Math.max(...L.map(l=>tw(l,1)))+20,x=VW/2-w/2;r('rgba(12,8,20,.82)',x,y-3,w,L.length*12+6);L.forEach((l,i)=>ctext(l,y+i*12,1,col||'#ffffff',null));return}}return bn0.apply(this,arguments)}})();
 /* ---------------- naming with a pad ---------------- */
 (()=>{const cu=catUpdate;catUpdate=function(dt){if(uiSel===0&&CT&&(pressed('left')||pressed('right'))){const i=CATNAMES.indexOf((CT.name||'').toUpperCase()),d=pressed('left')?-1:1;CT.name=CATNAMES[(i+d+CATNAMES.length)%CATNAMES.length];if(NB)NB.value=CT.name;snd(520,.04);return}return cu.apply(this,arguments)}})();
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state==='cat'&&uiSel===0){hx.setTransform(hudS,0,0,hudS,0,0);ctext(touchSeen?'TAP THE NAME TO TYPE ONE':'LEFT / RIGHT: PICK A NAME  ·  '+bn('a')+': TYPE ONE',VH-14,1,'#ffd94d','#120a18')}}})();
@@ -6050,6 +6054,14 @@ function unstick(dt){if(coop()||C.down||RUN.search||RUN.inside)return;const push
  if(u.t<(C.up?2.2:1.3))return;u.t=0;const M=RUN.M;if(!M.walk)return;const G=M.wG;let best=null,bd=1e9;const c0=(C.x/G)|0,r0=(C.y/G)|0;
  for(let r=-6;r<=6;r++)for(let c=-6;c<=6;c++){const cc=c0+c,rr=r0+r;if(cc<0||rr<0||cc>=M.wcw||rr>=M.wch||!M.walk[rr*M.wcw+cc])continue;const x=cc*G+G/2,y=rr*G+G/2;if(mapBlocked(M,x,y,6))continue;const d=Math.hypot(x-C.x,y-C.y);if(d>4&&d<bd){bd=d;best=[x,y]}}
  if(best){C.up=null;C.z=0;C.x=best[0];C.y=best[1];u.x=C.x;u.y=C.y;ftxt(C.x,C.y,'WRIGGLE','#ffffff')}}
+
+/* only the front of a car hits you: brushed by its side (or one sliding sideways on snow) just shoves you out of the way */
+(()=>{const vh=vehicleHit;vehicleHit=function(v,q){if(v.kind!=='bike'&&q&&(q[0]<v.len/2-9||v.spd<6)){const sg=Math.sign(q[1])||1;C.kx=-v.ty*sg*140;C.ky=v.tx*sg*140;C.inv=Math.max(C.inv,.5);
+  if(!(RUN.shoveT>RUN.t)){RUN.shoveT=RUN.t+1;ftxt(C.x,C.y-6,'WHOOSH','#ffffff');snd(160,.12,90,'sawtooth',.03)}return}return vh.apply(this,arguments)}})();
+/* phones: a smaller corner map clear of the buttons, a smaller HUD in portrait, ready moves not shown twice */
+function touchLayout(){if(!touchSeen)return;if(portrait&&VW<400){VW=400;VH=VW/RN.asp;hudS=hudCv.height/VH}}
+window.addEventListener('resize',()=>touchLayout());window.addEventListener('orientationchange',()=>setTimeout(touchLayout,160));
+(()=>{const dh=drawHud;let was=null;drawHud=function(){if(touchSeen&&was!==portrait+':'+innerWidth){was=portrait+':'+innerWidth;touchLayout()}return dh.apply(this,arguments)}})();
 /* =====================================================================
    OUTDOOR CAT — THE INTRO
    A short film made in the engine, in the real town of Fairlook Grove,
@@ -6450,7 +6462,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i],x=12+i*(s.pack>9?10.5:12.6);r('#0c0814',x,24,10,10);r(it?ITEMS[it].c:'#2a3242',x+1,25,8,8)}
  text(RUN.pack.length>=s.pack?'FULL':RUN.pack.length+'/'+s.pack,12,36,1,RUN.pack.length>=s.pack?'#ff8a7a':'#8d94a8','#120a18');
  /* abilities */
- {let x=12,y=52;const chip=(lbl,f,c)=>{const w=tw(lbl,1)+10;if(x+w>VW-128&&x>12){x=12;y+=16}r('#0c0814',x-1,y-1,w+2,14);r('#1a2230',x,y,w,12);r(c,x,y,w*clamp(f,0,1),12);text(lbl,x+5,y+1,1,'#ffffff','#120a18');x+=w+5};
+ {let x=12,y=52;const chip=(lbl,f,c)=>{if(touchSeen&&f>=1&&!/ x\d/.test(lbl))return;const w=tw(lbl,1)+10;if(x+w>VW-128&&x>12){x=12;y+=16}r('#0c0814',x-1,y-1,w+2,14);r('#1a2230',x,y,w,12);r(c,x,y,w*clamp(f,0,1),12);text(lbl,x+5,y+1,1,'#ffffff','#120a18');x+=w+5};
   chip('POUNCE'+(s.charges>1?' x'+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a');
   chip('YOWL',C.yowlCd>0?1-C.yowlCd/20:C.bHold>0?C.bHold/.7:1,C.yowlCd>0?'#5a3a2a':'#c86a30');if(C.mouth)chip('IN YOUR MOUTH: '+ITEMS[C.mouth].n,1,'#8a6a30');if(C.up&&C.up.perch)chip('ON THE '+(C.up.perch==='dump'?'DUMPSTER':C.up.perch.toUpperCase()),1,'#3a7a3a');
   if(has('hiss'))chip('HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50');
@@ -6460,7 +6472,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(C.stink>0)chip('STINKY',C.stink/RAID.stink,'#6a8a30');
   if(C.up)chip('UP A TREE',1,'#3a7a3a')}
  /* the map, the sky */
- let mx,my=8,mw,mh;if(RUN.inside){mw=110;mh=22;mx=VW-mw-8;panel(mx,my,mw,mh,'#16202c','#ffe9c8');ctext('INSIDE',my+7,1,'#ffe9c8',null,mx+mw/2)}else{if(!MINI)miniBuild();mw=mh=110;mx=VW-mw-8;miniWin(mx,my,mw)}
+ let mx,my=8,mw,mh;if(RUN.inside){mw=110;mh=22;mx=VW-mw-8;panel(mx,my,mw,mh,'#16202c','#ffe9c8');ctext('INSIDE',my+7,1,'#ffe9c8',null,mx+mw/2)}else{if(!MINI)miniBuild();mw=mh=touchSeen?66:110;mx=VW-mw-8;miniWin(mx,my,mw)}
  {const t=RUN.t,y=my+mh+5,ph=t<RAID.dusk?0:t<RAID.night?1:2;bar(mx,y,mw,5,t/RAID.night,['#ffd94d','#ff9a50','#6a7ae0'][ph],'#1a1e30');r('#ff9a50',mx+mw*RAID.dusk/RAID.night-1,y-1,2,7);
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(RUN.inside?RUN.inside.n:areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();

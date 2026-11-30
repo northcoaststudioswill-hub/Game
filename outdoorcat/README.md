@@ -335,6 +335,11 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   ended does not reopen. Neighbors stand still when you are close, and you can meow from further. A cat stuck
   against something wriggles free. Cutscenes skip on a tap anywhere on a phone, and town pieces build a few at a
   time so a camera jump never stalls.
+- **Phone screen, tails, side swipes.** Only the front of a car hits you; one brushing past or sliding sideways on
+  snow just shoves you aside. On phones the corner map is smaller and clear of the buttons, the HUD is smaller in
+  portrait, POUNCE and YOWL only show on screen while they recharge (the buttons are right there), and long messages
+  wrap in one wide box. The cat has a long tail that sweeps out behind and curls up at a white tip (it shows from
+  above now), and Louie has a proper curled Shiba tail over his back.
 - **Lighter on phones.** The looks pass had nearly doubled the 3D data the intro builds (about 100 MB of vertex data
   against 44 MB before), enough to stall a phone's browser. Sidewalk joints and curbs are gone, lawn patches, trees
   and house fronts are lighter, houses far behind the camera give their memory back, and on phones and tablets the

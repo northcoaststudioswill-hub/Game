@@ -46,7 +46,7 @@ hudTut=function(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T
  const big=time-RUN.tutT0<6,s=T.hint(),hd='TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n;
  if(big){const w=Math.min(VW-280,Math.max(tw(s,2),tw(hd,1))+24),x=VW/2-w/2,y=112;r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text(hd,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,tw(s,2)<w-20?2:1,'#ffffff',null)}
  else{const t=hd+' · '+s,w=Math.min(VW-40,tw(t,1)+16),x=VW/2-w/2,y=VH-18;r('rgba(20,14,30,.78)',x,y,w,14);r('#c0a8f0',x,y,2,14);text(t,x+8,y+2,1,'#e8e0f8',null)}};
-(()=>{const bn0=banner;banner=function(msg,y,col){if(state==='raid'&&y<120){const L=wrapPx(msg,VW-280,1).slice(0,3);if(L.length>1||tw(msg,2)>VW-280){const w=Math.max(...L.map(l=>tw(l,1)))+20,x=VW/2-w/2;r('rgba(12,8,20,.82)',x,y-3,w,L.length*12+6);L.forEach((l,i)=>ctext(l,y+i*12,1,col||'#ffffff',null));return}}return bn0.apply(this,arguments)}})();
+(()=>{const bn0=banner;banner=function(msg,y,col){if(state==='raid'&&y<120){const WW=Math.max(VW*.72,VW-(touchSeen?170:280)),L=wrapPx(msg,WW,1).slice(0,3);if(L.length>1||tw(msg,2)>WW){const w=Math.max(...L.map(l=>tw(l,1)))+20,x=VW/2-w/2;r('rgba(12,8,20,.82)',x,y-3,w,L.length*12+6);L.forEach((l,i)=>ctext(l,y+i*12,1,col||'#ffffff',null));return}}return bn0.apply(this,arguments)}})();
 /* ---------------- naming with a pad ---------------- */
 (()=>{const cu=catUpdate;catUpdate=function(dt){if(uiSel===0&&CT&&(pressed('left')||pressed('right'))){const i=CATNAMES.indexOf((CT.name||'').toUpperCase()),d=pressed('left')?-1:1;CT.name=CATNAMES[(i+d+CATNAMES.length)%CATNAMES.length];if(NB)NB.value=CT.name;snd(520,.04);return}return cu.apply(this,arguments)}})();
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state==='cat'&&uiSel===0){hx.setTransform(hudS,0,0,hudS,0,0);ctext(touchSeen?'TAP THE NAME TO TYPE ONE':'LEFT / RIGHT: PICK A NAME  ·  '+bn('a')+': TYPE ONE',VH-14,1,'#ffd94d','#120a18')}}})();
@@ -65,3 +65,11 @@ function unstick(dt){if(coop()||C.down||RUN.search||RUN.inside)return;const push
  if(u.t<(C.up?2.2:1.3))return;u.t=0;const M=RUN.M;if(!M.walk)return;const G=M.wG;let best=null,bd=1e9;const c0=(C.x/G)|0,r0=(C.y/G)|0;
  for(let r=-6;r<=6;r++)for(let c=-6;c<=6;c++){const cc=c0+c,rr=r0+r;if(cc<0||rr<0||cc>=M.wcw||rr>=M.wch||!M.walk[rr*M.wcw+cc])continue;const x=cc*G+G/2,y=rr*G+G/2;if(mapBlocked(M,x,y,6))continue;const d=Math.hypot(x-C.x,y-C.y);if(d>4&&d<bd){bd=d;best=[x,y]}}
  if(best){C.up=null;C.z=0;C.x=best[0];C.y=best[1];u.x=C.x;u.y=C.y;ftxt(C.x,C.y,'WRIGGLE','#ffffff')}}
+
+/* only the front of a car hits you: brushed by its side (or one sliding sideways on snow) just shoves you out of the way */
+(()=>{const vh=vehicleHit;vehicleHit=function(v,q){if(v.kind!=='bike'&&q&&(q[0]<v.len/2-9||v.spd<6)){const sg=Math.sign(q[1])||1;C.kx=-v.ty*sg*140;C.ky=v.tx*sg*140;C.inv=Math.max(C.inv,.5);
+  if(!(RUN.shoveT>RUN.t)){RUN.shoveT=RUN.t+1;ftxt(C.x,C.y-6,'WHOOSH','#ffffff');snd(160,.12,90,'sawtooth',.03)}return}return vh.apply(this,arguments)}})();
+/* phones: a smaller corner map clear of the buttons, a smaller HUD in portrait, ready moves not shown twice */
+function touchLayout(){if(!touchSeen)return;if(portrait&&VW<400){VW=400;VH=VW/RN.asp;hudS=hudCv.height/VH}}
+window.addEventListener('resize',()=>touchLayout());window.addEventListener('orientationchange',()=>setTimeout(touchLayout,160));
+(()=>{const dh=drawHud;let was=null;drawHud=function(){if(touchSeen&&was!==portrait+':'+innerWidth){was=portrait+':'+innerWidth;touchLayout()}return dh.apply(this,arguments)}})();

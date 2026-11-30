@@ -33,7 +33,9 @@ function buildCast(){let b;
  b=new MB();b.box(0,0,1,6.4,5.6,5.6,o,'#f0a050');b.box(0,-1.1,4.6,3.6,2.9,3,e);b.box(0,-.2,6.2,1.5,1.2,.9,k);b.box(-2.9,-1,2.2,.9,2.4,3,e);b.box(2.9,-1,2.2,.9,2.4,3,e);
  b.box(-1.7,1,3.9,1,1.4,.5,k);b.box(1.7,1,3.9,1,1.4,.5,k);b.cyl(-2.2,2.6,.2,1.5,0,3,4,o,k);b.cyl(2.2,2.6,.2,1.5,0,3,4,o,k);L.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.9,4.6,1.9,o);b.box(0,-4.2,.2,2,.9,2.2,e);L.leg=b.done();
- b=new MB();b.sph(0,2,-1,1.7,2.4,2.4,6,4,o,e);b.sph(0,3.6,.4,1.4,1.4,1.6,5,3,e);L.tail=b.done();
+ b=new MB();{/* a shiba's tail: up off the rump and curled forward over the back, cream underneath */
+  const N=9;for(let i=0;i<N;i++){const a=i/(N-1)*Math.PI*1.25,r=2.6,y=1+r+Math.sin(a-Math.PI/2)*r+(i>5?.2*(i-5):0),z=-1.6+Math.cos(a-Math.PI/2)*r*1.05,w=2.3-i*.12;b.box(0,y,z,w,w,w,i%2?'#f0a050':o,i>4?e:'#f0a050')}
+  b.box(0,6.2,1.6,1.7,1.4,1.7,e,e)}L.tail=b.done();
  CAST.LOUIE=L}
 
 /* ---------- four-legged things, on Louie's rig ---------- */
@@ -47,7 +49,9 @@ function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;for
  /* ears up, or flat back (scared, angry, a chase on) */if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0')}if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
  if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}if(back)m.headB=b.done();else m.head=b.done()}
  b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
- b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
+ b=new MB();{/* a long tail that sweeps out behind and curls up at the end, so it shows from above */
+  const P=[[0,.6,-1.4],[0,1.2,-3.2],[0,2,-5],[0,3.2,-6.4],[0,4.8,-7.2],[0,6.4,-7.4],[0,7.7,-6.9]];
+  P.forEach((p,i)=>{const last=i===P.length-1,c=last?(o.tip||f2):(o.stripe&&i%2===1)?o.stripe:(i%2?f2:f),w=1.5-i*.06;b.box(p[0],p[1],p[2],w,w,w*1.25,c,c)})}m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
 const CATM={};
 function catModel(coat,collar){const k=coat+','+collar;return CATM[k]||(CATM[k]=mkCat(Object.assign({},COATS[coat],{collar:COLLARS[collar][1]})))}

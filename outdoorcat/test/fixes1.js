@@ -15,6 +15,8 @@ const {chromium}=require('playwright');const path=require('path');
   C.inv=0;C.hp=Math.round(mx*.2);runOver(v);return Object.assign(a,{down2:C.down})});
  ok(!c.down&&c.hp>0&&c.hp<c.mx,'a car knocks a healthy cat flying and hurts ('+c.mx+' to '+c.hp+'), not a run-over');
  ok(c.down2,'with low health it is still a run-over');
+ const sd=await ev(()=>{__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(40);const mx=catStats().hp;C.hp=mx;C.inv=0;const v={kind:'car',x:C.x,y:C.y-12,tx:1,ty:0,spd:90,vmax:110,len:42,wid:19};vehicleHit(v,[0,12]);return{hp:C.hp,mx,down:C.down}});
+ ok(sd.hp===sd.mx&&!sd.down,'a car brushing you from the side (or sliding sideways) only shoves you aside, no damage');
  const w=await ev(()=>{__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(40);RUN.noTraffic=false;const v={kind:'car',x:C.x-60,y:C.y,rx:C.x-60,ry:C.y,tx:1,ty:0,spd:60,vmax:110,yaw:1.57,e:0};RUN.vehs.push(v);carWarn(1/60);return!!RUN.warn});
  ok(w,'a car coming straight at you sets off a warning (horn and a red !)');
  await ev(()=>{__oc.step(1/60,1)});await pg.waitForTimeout(300);await shot('fix-warn');
