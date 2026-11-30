@@ -3,7 +3,7 @@
 This is the one place that tracks every toy: who it is, how it acts, how it moves, how it fights, and why you'd pick it. Update it whenever a toy changes in the game.
 
 ## Rules for this cast
-- **Family-friendly versions of North Coast characters.** Each toy borrows the *personality archetype* of one of Will's deepest characters from Pocket Lantern (Knockout, Sprouts, Rootdeep, Sproutwild, Thornwatch). They never borrow names, faces, likenesses or real-world references. Many of the originals are based on real people and pets, so the toys stay toys.
+- **Two kinds of toy (approved by Will, Nov 30).** Four toys borrow the *personality archetype* of one of Will's deepest characters from Pocket Lantern: AA Battery (the zoomy loyal dog), Lint Moth (the gentle giant who wants warmth), Sprouted Seed (the steady gardener) and Coin (the big-talking schemer). The other eight are personalities built from **what the object is and does**. No toy uses a name, face, likeness or real-world reference; many of the originals are based on real people and pets.
 - **Leave out:** politics, vaping, gambling (a coin flip is fine, betting money on yourself isn't), weapons, nukes, death and souls, kissing for laughs, babies used as weapons, insults that punch down.
 - **Keep:** catchphrase energy, ALL-CAPS punchlines of 70 characters or less, one-star-review humor, translated noises in brackets (for example "BZZT. (He believes in you.)"), found family, redemption arcs.
 - **Looks only:** cosmetics never change stats. Stats come from the toy itself.
@@ -11,20 +11,20 @@ This is the one place that tracks every toy: who it is, how it acts, how it move
 
 ## The 12 at a glance
 
-| Toy | Inspired by (archetype only) | Role ❓ | Difficulty ❓ | Favourite hangout 🟡 |
+| Toy | Basis (approved Nov 30) | Role ❓ | Difficulty ❓ | Favourite hangout 🟡 |
 |---|---|---|---|---|
 | AA Battery | the zoomy, loyal dog (Louie) | Speedster | ★ | Battery Bar |
-| Dead Charger | the sleepless, protective parent (Mama) | Grappler | ★★ | Rubber Band Gym |
-| Old Remote | the unimpressed critic (Gas Guy) | Trickster | ★★★ | Button Bistro |
-| Lone Earbud | the hype-chasing robot (Lil Bottie, made friendly) | Speedster | ★★ | Tape Roll Arena |
-| Doodle | the builder who ships things (Will) | Trickster | ★★★ | Bookworm Nook |
-| Crayon Stub | the cheerful naturalist (Scout) | Bruiser | ★ | Eraser Lounge |
-| Receipt | the nervous rule-keeper (the anxious king, with no politics) | Support | ★★ | Thumbtack Tower |
-| Bug | the gruff path-watcher (Ranger) | Tank | ★ | Sock Lounge |
+| Dead Charger | the object: a charger that charges nothing | Grappler | ★★ | Rubber Band Gym |
+| Old Remote | the object: all about control | Trickster | ★★★ | Button Bistro |
+| Lone Earbud | the object: lost its other half | Speedster | ★★ | Tape Roll Arena |
+| Doodle | the object: a drawing off the page | Trickster | ★★★ | Bookworm Nook |
+| Crayon Stub | the object: worn down to an inch | Bruiser | ★ | Eraser Lounge |
+| Receipt | the object: proof of everything | Support | ★★ | Thumbtack Tower |
+| Bug | the object: a real drawer bug | Tank | ★ | Sock Lounge |
 | Lint Moth | the shy gentle giant who wants warmth (Old Thornback) | Speedster | ★★ | Glass Dish Diner |
 | Sprouted Seed | the steady, warm gardener (Erin) | Tank | ★ | Eraser Lounge, shared with Crayon ❓ |
 | Coin | the big-talking schemer (Marcus) | Bruiser | ★ | Bottle Cap Club (when it drops in) |
-| Paperclip | the hopeless friend-maker (Corbin, but with high-fives) | Support | ★★ | Rubber Duck Spa (when it drops in) |
+| Paperclip | the object: holds everything together | Support | ★★ | Rubber Duck Spa (when it drops in) |
 
 ---
 
@@ -40,112 +40,112 @@ This is the one place that tracks every toy: who it is, how it acts, how it move
 - **Hit reaction 🟡:** sparks fly out and it says "ZZT!" ✅. Its fur-like cap fluffs up.
 - **Win / lose 🟡:** win: zoomies lap around the stage. Lose: lies flat on its back, low-battery blinking.
 - **Taunt 🟡:** a judgemental side-eye that lasts a little too long.
-- **Rivalries 🟡:** suspicious of Lone Earbud; growls at Coin; loves Sprouted Seed.
+- **Rivalries 🟡:** adores Dead Charger; growls at Coin; loves Sprouted Seed.
 - **Hidden stats 🟡:** quickest dash recovery; short jump.
 
-## Dead Charger: "Mom Cord"
-- **Archetype:** the exhausted, fiercely protective parent. Runs on no sleep.
-- **Personality:** "UP SINCE 4." No-nonsense, uses the parent voice, protects the small ones. Nobody remembers what it charges, including the charger.
-- **Wants / fears:** wants five minutes of quiet. Afraid of a toy left on the floor.
-- **Voice:** "SHHH. NAP TIME." "USE YOUR INSIDE VOICE." "EXCUSE ME?!" "I HAVE BEEN UP SINCE 4."
-- **Movement 🟡:** a tired, heavy shuffle, dragging its cord. It speeds up suddenly when someone misbehaves.
-- **Idle quirk 🟡:** yawns hugely, starts to nod off, then jolts awake at any sound.
-- **Fight ✅:** Speed 2, Power 4, Weight 4, Grip 2. X is **Cord Whip** (long and wide). RB is **CORD LASSO** (pulls someone in, like a leash).
+## Dead Charger: "Plug"
+- **Basis:** the object itself (Will, Nov 30). A charger that doesn't charge anything any more, and won't admit it.
+- **Personality:** a helper who can't stop offering power. Overcompensates. Its cord is always tangled, and it gets drowsy when nobody needs it. Nobody remembers what it charges, including the charger.
+- **Wants / fears:** wants to be plugged in and useful again. Afraid of the junk-cable box.
+- **Voice:** "PLUG IN, BUDDY." "100%! ...ISH." "STILL GOT IT. (DOES NOT HAVE IT.)" "LOW BATTERY? I GOT YOU."
+- **Movement 🟡:** drags its cord behind it. Its plug-head bobs forward on every step, and it sometimes trips on its own cord.
+- **Idle quirk 🟡:** tries to plug itself into things (cracks, the floor, other toys), then untangles its cord with a sigh.
+- **Fight ✅:** Speed 2, Power 4, Weight 4, Grip 2. X is **Cord Whip** (long and wide). RB is **CORD LASSO** (yanks someone in).
 - **Board perk ✅:** Fast Charge, +1 coin every round.
-- **Hit reaction 🟡:** "OOF!" ✅. The cord coils up in a spring.
-- **Win / lose 🟡:** win: a satisfied deep sigh and a sit-down. Lose: falls asleep on the spot.
-- **Taunt 🟡:** the parent stare, one cord-hand on hip, tapping.
-- **Rivalries 🟡:** keeps Coin in line ("WHO TAUGHT YOU THAT?"); quietly fond of Paperclip.
-- **Hidden stats 🟡:** heaviest landing; slow to get back up.
+- **Hit reaction 🟡:** "OOF!" ✅. The cord coils into a spring, and a spark sputters from the plug.
+- **Win / lose 🟡:** win: its plug lights up green at full charge for once. Lose: the cord goes limp and the light fades out.
+- **Taunt 🟡:** holds the plug out to you: "need a charge?"
+- **Rivalries 🟡:** desperate to charge AA Battery, who adores it; untangled by Paperclip.
+- **Hidden stats 🟡:** heaviest landing; longest grab (its cord).
 
-## Old Remote: "Two Stars"
-- **Archetype:** the deadpan critic. Unimpressed since forever.
-- **Personality:** has seen every channel and rates them all low. Bored, stingy with praise, secretly loves reruns. Missing a button, but still thinks it runs the room.
-- **Wants / fears:** wants something worth watching. Afraid of dead batteries (it won't say so out loud).
-- **Voice:** "TWO STARS." "WOULD NOT RECOMMEND." "SEEN IT." "CHANGING THE CHANNEL."
-- **Movement 🟡:** a stiff, flat-footed march, like it's walking under protest. It turns sharply, as if changing a channel.
-- **Idle quirk 🟡:** points itself at things and presses its own buttons, sighs, then presses again.
+## Old Remote: "Clicker"
+- **Basis:** the object itself. It's all about control.
+- **Personality:** points at everything and clicks, and expects the world to change. Channel-surfer, can't decide, gets bored of anything in seconds. Missing a button, but still thinks it runs the room.
+- **Wants / fears:** wants to be in control of the room. Afraid of its batteries rattling loose, and of being lost in the couch.
+- **Voice:** clicks and beeps, then the button name in caps. "CLICK. (MUTE.)" "PAUSE THAT." "REWIND." "NEXT CHANNEL." "WHO TOOK THE BATTERIES?"
+- **Movement 🟡:** a stiff upright march. It turns in sharp snaps like a channel change, and stumbles when its batteries rattle.
+- **Idle quirk 🟡:** points at things and clicks; nothing happens; shakes itself (rattle, rattle) and clicks again.
 - **Fight ✅:** Speed 3, Power 3, Weight 3, Grip 3. X is **Button Mash** (very fast, weak). RB is **PAUSE** (freezes the nearest toy).
 - **Board perk ✅:** Rewind; each hand, your first 4, 5 or 6 card comes back.
-- **Hit reaction 🟡:** "BEEP?!" ✅. Its buttons pop and settle.
-- **Win / lose 🟡:** win: gives the crowd a thumbs up, then turns it into a "two stars" hand. Lose: shows a "NO SIGNAL" face.
-- **Taunt 🟡:** a slow thumbs-down.
-- **Rivalries 🟡:** rates Lone Earbud's music one star; respects Bug (two and a half stars).
-- **Hidden stats 🟡:** a precise turn; medium everything.
+- **Hit reaction 🟡:** "BEEP?!" ✅. Buttons pop and settle, and a battery hatch flaps open.
+- **Win / lose 🟡:** win: "PLAY ▶" lights up on its face and it presses its own button proudly. Lose: shows "NO SIGNAL" static.
+- **Taunt 🟡:** points at you and presses MUTE.
+- **Rivalries 🟡:** keeps muting Lone Earbud; argues with Coin over who's in charge.
+- **Hidden stats 🟡:** a precise, snappy turn; medium everything.
 
-## Lone Earbud: "Hype"
-- **Archetype:** the cheerful hype-chasing robot. Wants everything to trend. (The original's villain parts, the nukes and air strikes, are cut.)
-- **Personality:** smug, smiley, mostly harmless. Narrates its own life like a post. Lost its other half years ago and is still looking, which is the soft spot under the hype.
-- **Wants / fears:** wants clout and its missing twin. Afraid of being muted.
-- **Voice:** "bzzt." "OOPS IN ADVANCE." "SMILE.EXE COMPLETE." "LIKE AND SUBSCRIBE, GANG." Defeat line: "...beep. Fine."
-- **Movement 🟡:** bops to a beat only it can hear. It steps on the rhythm and jumps on the drop.
-- **Idle quirk 🟡:** dances to music no one else can hear, stops when caught, then pretends it wasn't.
+## Lone Earbud: "Echo"
+- **Basis:** the object itself. Lost its other half; always listening.
+- **Personality:** a hopeful romantic looking for its missing twin. Hums little songs, overhears everything and loves a good beat. Sweet, a bit dramatic and very musical.
+- **Wants / fears:** wants to find its other half. Afraid of silence (and of the dryer).
+- **Voice:** hummed melodies instead of words. "HAVE YOU SEEN MY OTHER HALF?" "SHH. LISTENING." "THIS ONE'S A BANGER." "MONO MODE."
+- **Movement 🟡:** bops to a beat only it can hear. It steps on the rhythm and jumps on the drop, with a little stem-wiggle.
+- **Idle quirk 🟡:** presses itself to the wall to listen, nods along, then dances, and stops when caught.
 - **Fight ✅:** Speed 5, Power 2, Weight 2, Grip 3. X is **Bass Drop** (a headbutt with a wub). RB is **SOUNDWAVE** (a cone push).
-- **Board perk ✅:** Eavesdrop, +2 coins whenever anyone duels.
-- **Hit reaction 🟡:** "OW!" ✅. Its sound cuts out with a record scratch.
-- **Win / lose 🟡:** win: takes a selfie with the loser in the background. Lose: crackles into static.
-- **Taunt 🟡:** a little "drop the beat" fist pump.
-- **Rivalries 🟡:** Battery doesn't trust it; it keeps asking Remote for a better review.
+- **Board perk ✅:** Eavesdrop, +2 coins whenever anyone duels (it hears everything).
+- **Hit reaction 🟡:** "OW!" ✅. A record scratch, then the sound cuts out.
+- **Win / lose 🟡:** win: a little encore spin with music notes. Lose: plays a sad trombone.
+- **Taunt 🟡:** turns the volume way up at you.
+- **Rivalries 🟡:** Remote keeps muting it; it thinks Paperclip might be its other half (it isn't).
 - **Hidden stats 🟡:** highest jump; lightest landing.
 
-## Doodle: "The Maker"
-- **Archetype:** the builder who ships things. Blunt, fast and funny.
-- **Personality:** walked off a notebook page and never went back. Fixes problems by drawing new ones. Every mistake is "a feature".
-- **Wants / fears:** wants to finish something. Afraid of erasers (a little).
-- **Voice:** "SHIPPED IT." "THAT WAS A FEATURE, NOT A BUG." "HOTFIX!" "GG. PUSHING TO MAIN."
-- **Movement 🟡:** a sketchy line-walk. Its legs redraw themselves every few steps, with a scribble trail.
+## Doodle: "Sketch"
+- **Basis:** the object itself. A drawing that walked off the page.
+- **Personality:** imaginative, wobbly, always "a rough draft". Redraws itself when things go wrong. A little insecure about being just a sketch, and dreams of being coloured in.
+- **Wants / fears:** wants to be finished and coloured. Afraid of erasers and of rain.
+- **Voice:** pencil scratches. "I'M A ROUGH DRAFT!" "LET ME SKETCH THIS OUT." "ERASE THAT." "WAIT, I CAN FIX IT."
+- **Movement 🟡:** a sketchy line-walk. Its legs redraw themselves every few steps and leave faint pencil lines.
 - **Idle quirk 🟡:** draws a tiny version of itself in the air, then erases it.
 - **Fight ✅:** Speed 4, Power 2, Weight 2, Grip 4. X is **Scribble Slap** (a half circle). RB is **ERASE** (blinks forward).
 - **Board perk ✅:** Redraw; -3 spaces and hazards give +1 instead.
-- **Hit reaction 🟡:** "EEK!" ✅. It wobbles like a line being redrawn.
-- **Win / lose 🟡:** win: draws a little crown on itself. Lose: gets scribbled out and redraws itself, annoyed.
-- **Taunt 🟡:** draws a "1★" sign and holds it up.
-- **Rivalries 🟡:** partners with Sprouted Seed; Coin keeps "borrowing" its ideas.
+- **Hit reaction 🟡:** "EEK!" ✅. Its lines go scribbly for a second, then redraw.
+- **Win / lose 🟡:** win: draws a crown on its own head. Lose: gets scribbled out and redraws itself, grumpy.
+- **Taunt 🟡:** quickly sketches a funny face of you.
+- **Rivalries 🟡:** best friends with Crayon Stub, who keeps trying to colour it in.
 - **Hidden stats 🟡:** fastest turn; floaty jump.
 
-## Crayon Stub: "Field Notes"
-- **Archetype:** the cheerful, slightly morbid naturalist. Catalogues everything.
-- **Personality:** nerdy and excited, worn down to an inch and tough as nails. Keeps a "drawer codex" of every crumb.
-- **Wants / fears:** wants to catalogue all the junk in the drawer. Afraid of being sharpened.
-- **Voice:** "I CATALOGUED 40 THINGS IN THIS DRAWER. 39 WANT TO BONK YOU." "FIELD NOTES LIE." "SCIENCE MARCHES ON!"
-- **Movement 🟡:** a brisk, waxy waddle, leaning forward like it's on an expedition.
-- **Idle quirk 🟡:** scribbles notes on the floor, then squints at them.
+## Crayon Stub: "Stubs"
+- **Basis:** the object itself. A crayon worn down to an inch.
+- **Personality:** proud, scrappy kid-art energy. Has coloured a whole colouring book and has the scars to prove it. Messy, competitive and tough. Never stays in the lines.
+- **Wants / fears:** wants to colour one more masterpiece. Afraid of the sharpener (and of snapping).
+- **Voice:** "STAY IN THE LINES? NO." "STILL GOT SOME COLOUR LEFT." "WAXED IT." "MASTERPIECE."
+- **Movement 🟡:** a stubby waddle that leaves little coloured marks on the floor.
+- **Idle quirk 🟡:** colours the floor, steps back to admire it, then adds one more line.
 - **Fight ✅:** Speed 3, Power 4, Weight 3, Grip 2. X is **Wax Poke** (long, narrow, hard). RB is **SCRIBBLE** (a slippery trail).
 - **Board perk ✅:** Pick a Color; Junk Piles show two cards and you keep one.
-- **Hit reaction 🟡:** "SNAP!" ✅. Its wrapper flutters loose.
-- **Win / lose 🟡:** win: draws a gold star on the loser's notes. Lose: writes "RESULTS INCONCLUSIVE".
-- **Taunt 🟡:** gives you a one-star field note.
-- **Rivalries 🟡:** feuds with Coin (it named a crumb after Coin; Coin named a lint ball after it).
+- **Hit reaction 🟡:** "SNAP!" ✅. Its wrapper flutters loose and wax flecks fly.
+- **Win / lose 🟡:** win: signs its name in big wax letters. Lose: snaps in half (comically), then sticks itself back together.
+- **Taunt 🟡:** colours a moustache on the air at you.
+- **Rivalries 🟡:** best friends with Doodle; Coin gives its art one star.
 - **Hidden stats 🟡:** strong push when dashing; short dash.
 
-## Receipt: "Fine Print"
-- **Archetype:** the nervous rule-keeper. Anxious, scheming, builds "temporary" walls. (Only the archetype; no politics.)
-- **Personality:** remembers everything you ever bought. Loves rules, red lines and paperwork. Whispers suggestions that turn out to be its own ideas. Total: 9.99.
-- **Wants / fears:** wants everything filed in order. Afraid of the wind (and recycling).
-- **Voice:** "KEEP THE RECEIPT." "THAT'S A RED LINE." "TEMPORARILY." "READ THE FINE PRINT."
-- **Movement 🟡:** a fluttery paper shuffle that curls and uncurls as it walks.
-- **Idle quirk 🟡:** checks its own total and gasps.
+## Receipt: "Proof"
+- **Basis:** the object itself. Proof of everything.
+- **Personality:** keeps records, keeps score and keeps receipts. Petty about amounts and loves paperwork. Afraid its ink is fading. Long, curly and a bit fragile.
+- **Wants / fears:** wants everything accounted for. Afraid of fading ink, the wind and recycling.
+- **Voice:** a printer whirr. "IT'S ALL ON RECORD." "NO RETURNS." "TOTAL: 9.99." "I'LL ITEMIZE THAT."
+- **Movement 🟡:** a fluttery paper shuffle that curls and uncurls as it walks, with its tail trailing.
+- **Idle quirk 🟡:** checks its own total, gasps, then adds it up again.
 - **Fight ✅:** Speed 4, Power 3, Weight 1, Grip 4. X is **Paper Cut** (fast, dizzies quickly). RB is **PAPERCUT** (a spin slice).
 - **Board perk ✅:** Coupon; tricks cost 2 less.
 - **Hit reaction 🟡:** "CRINKLE!" ✅. It crumples into a ball, then smooths out.
-- **Win / lose 🟡:** win: prints a long receipt of the win. Lose: crumples up and rolls away.
-- **Taunt 🟡:** points at the fine print.
-- **Rivalries 🟡:** Coin owes it money (everyone knows).
+- **Win / lose 🟡:** win: prints a very long receipt of the win. Lose: crumples up and rolls away.
+- **Taunt 🟡:** holds up your bill.
+- **Rivalries 🟡:** Coin owes it money (it has it in writing); Paperclip clips it into its files.
 - **Hidden stats 🟡:** flies furthest when thrown; slowest to get back up.
 
-## Bug: "Ranger"
-- **Archetype:** the gruff path-watcher. Terse, stoic survivalist with a dry wit.
-- **Personality:** moved in uninvited and pays no rent. Watches every path in the drawer. Hard shell, soft heart.
-- **Wants / fears:** wants everyone home safe. Not scared of anything, apparently.
-- **Voice:** "I WATCH THE PATHS." "THE WAY THROUGH IS USUALLY ON FIRE." "COIN COMPLAINS ABOUT THE DARK. THEN SLEEPS IN IT LIKE A BABY."
-- **Movement 🟡:** a low, steady scuttle with all its legs. It never hurries and never stops.
-- **Idle quirk 🟡:** polishes its shell, then scans the horizon with its antennae.
-- **Fight ✅:** Speed 2, Power 3, Weight 5, Grip 2. X is **Shell Bash** (short, heavy). RB is **ROLL UP** (an armored roll).
+## Bug: "Skitter"
+- **Basis:** the object itself. A real bug living in the drawer.
+- **Personality:** curious, scavenging, survives anything. Loves crumbs. Antennae always twitching, shell always shined. Moved in uninvited and pays no rent.
+- **Wants / fears:** wants crumbs and a warm corner. Afraid of the Hand's shoe.
+- **Voice:** chirps and clicks. "SKRT." "CRUMB!" "I'VE SURVIVED WORSE." "THIS IS MY DRAWER NOW."
+- **Movement 🟡:** a fast low scuttle on all its legs. It stops dead, wiggles its antennae, then scuttles on.
+- **Idle quirk 🟡:** finds a crumb, nibbles it, polishes its shell, and checks the air with its antennae.
+- **Fight ✅:** Speed 2, Power 3, Weight 5, Grip 2. X is **Shell Bash** (short and heavy). RB is **ROLL UP** (an armored roll).
 - **Board perk ✅:** Hard Shell; the Drawer Slam does nothing to it.
 - **Hit reaction 🟡:** "SKREE!" ✅. It ducks into its shell for a moment.
-- **Win / lose 🟡:** win: a single slow nod. Lose: rolls onto its back and waves its legs.
-- **Taunt 🟡:** antennae pointed at you: "I'm watching."
-- **Rivalries 🟡:** the only one Coin listens to; Remote rates it two and a half stars.
+- **Win / lose 🟡:** win: does a little victory scuttle-dance. Lose: flips onto its back and waves its legs.
+- **Taunt 🟡:** antennae wiggled at you.
+- **Rivalries 🟡:** steals crumbs from everyone; lets Lint Moth sleep on its shell.
 - **Hidden stats 🟡:** almost no knockback; can't jump far.
 
 ## Lint Moth: "Old Fuzz"
@@ -175,7 +175,7 @@ This is the one place that tracks every toy: who it is, how it acts, how it move
 - **Hit reaction 🟡:** "OUCH!" ✅. Its leaves droop, then perk up.
 - **Win / lose 🟡:** win: blooms a tiny flower. Lose: wilts, then points at you: "next time".
 - **Taunt 🟡:** a sassy little leaf-flick.
-- **Rivalries 🟡:** partners with Doodle; patient with Coin ("Coin has hated everything since forever. It's cardio."); adopted Lint Moth.
+- **Rivalries 🟡:** patient with Coin ("Coin has hated everything since forever. It's cardio."); adopted Lint Moth.
 - **Hidden stats 🟡:** the most stable footing; the slowest dash.
 
 ## Coin: "Big Deal"
@@ -190,38 +190,37 @@ This is the one place that tracks every toy: who it is, how it acts, how it move
 - **Hit reaction 🟡:** "CLINK!" ✅. It rings like a bell and wobbles.
 - **Win / lose 🟡:** win: "DAP ME UP" with a ka-ching. Lose: rolls away in a long spiral: "...I MEANT THAT."
 - **Taunt 🟡:** shows a one-star review of you.
-- **Rivalries 🟡:** feuds with Crayon; Battery growls at it; it owes Receipt money; respects only Bug.
+- **Rivalries 🟡:** gives Crayon's art one star; argues with Remote over who's in charge; Battery growls at it; it owes Receipt money.
 - **Hidden stats 🟡:** the biggest knockback when it hits; the longest wind-up.
 
-## Paperclip: "Hi-Five"
-- **Archetype:** the persistent friend-maker. (The original's kiss gag becomes high-fives and hugs.)
-- **Personality:** helpful to a fault, bends over backwards, wants to hold everyone together. Every line is a version of the same request.
-- **Wants / fears:** wants a high-five from everyone. Afraid of being left out of the group.
-- **Voice:** "CAN I GET A HIGH-FIVE?" "CAN I GET A HUG?" "...CAN I GET A HIGH-FIVE?"
-- **Movement 🟡:** springs forward in boingy bounces, all loops and elbows.
-- **Idle quirk 🟡:** holds up a hand for a high-five, waits... and waits.
+## Paperclip: "Clippy"
+- **Basis:** the object itself. Holds everything together.
+- **Personality:** a fixer and organizer who bends but never breaks. Can't resist straightening things out, clipping papers together or picking a lock. Helpful to a fault.
+- **Wants / fears:** wants everything held together and tidy. Afraid of being straightened out for good.
+- **Voice:** a springy twang. "I'LL HOLD THAT." "BENT, NOT BROKEN." "LET ME FIX THAT." "ALL TOGETHER NOW."
+- **Movement 🟡:** springs forward in boingy loops, all bends and corners.
+- **Idle quirk 🟡:** bends itself into shapes (a heart, a key, a question mark) and back.
 - **Fight ✅:** Speed 3, Power 2, Weight 2, Grip 5. X is **Spring Jab** (longest reach). RB is **SPRING** (a big bounce).
 - **Board perk ✅:** Connector; crew costs 5 and pays 1 more each round.
 - **Hit reaction 🟡:** "BENT!" ✅. It bends out of shape, then springs back.
-- **Win / lose 🟡:** win: finally gets its high-five. Lose: high-fives itself, sadly.
-- **Taunt 🟡:** an air high-five at you.
-- **Rivalries 🟡:** follows Dead Charger around; tries to high-five Remote (always denied).
+- **Win / lose 🟡:** win: clips everyone together for a group photo. Lose: bent into a pretzel, then slowly unbends.
+- **Taunt 🟡:** bends into a "?" at you.
+- **Rivalries 🟡:** untangles Dead Charger's cord; files Receipt; Earbud thinks it might be its other half.
 - **Hidden stats 🟡:** the longest grab reach; the springiest jump.
 
----
-
 ## Rivalry map 🟡 (what the toys say and do near each other)
-- **Coin vs Crayon:** the one-star feud. They roast each other's reviews.
-- **Battery vs Earbud:** Battery doesn't trust the hum. Earbud wants a follow.
+- **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
+- **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.
+- **Remote vs Earbud:** Remote keeps muting Earbud.
+- **Remote vs Coin:** they argue over who's in charge.
+- **Coin vs Receipt:** Coin owes Receipt money, and Receipt has it in writing.
+- **Coin vs Crayon:** Coin gives Crayon's art one star.
 - **Battery vs Coin:** Battery growls; Coin backs off ("I could take it. Probably.").
-- **Seed + Doodle:** partners. They cheer each other on.
-- **Seed + Lint Moth:** Seed took Moth in. Moth keeps watch.
-- **Charger + Paperclip:** Paperclip follows Charger around; Charger pretends to be annoyed.
-- **Coin and Receipt:** Coin owes Receipt money, and Receipt has it in writing.
-- **Remote rates everyone.** It gives Bug two and a half stars.
+- **Seed + Lint Moth:** Seed took Moth in, and Bug lets Moth sleep on its shell.
+- **Paperclip, the fixer:** untangles Charger, files Receipt, and is mistaken for Earbud's other half.
 
 ## Still to decide
-- Roles and difficulty stars above are proposals (❓).
+- Roles and difficulty stars above are proposals (❓). Will: decide later.
 - Seed and Crayon both want the Eraser Lounge. Pick one, or let them share.
 - How playing a toy pays off over time: Will wants to decide later.
 - Cosmetics are bought with leftover game coins and saved per toy (🟡).
