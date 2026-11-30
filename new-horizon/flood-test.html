@@ -5804,7 +5804,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.capRoll && G.running) capRollTick(dt);
     if (G.cap) { capTick(dt); if (G.running) audioTick(dt); }
     else if (G.running && G.climb) { climbTick(dt); audioTick(dt); }
-    else if (G.running) { var steps = G.speed === 2 ? 2 : 1; for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } audioTick(dt); }
+    else if (G.running) { var steps = Math.max(1, Math.min(8, G.speed | 0)); /* the 2x button; test bots can go higher */ for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } audioTick(dt); }
     if (G.climb || G.cap) {} else if (!G.cine) syncMeshes(dt); else { stormTick('A', G.t, dt); cineTick(dt); }
     if (G.running || !G.over) hud(dt);
     if (G.running && TUT) drillTick(dt);
