@@ -17,8 +17,8 @@ King's plan.
 1. **The Ring.** Garrick teaches her to fight properly: **guard and parry** (hold to guard, tap just before a hit to
    parry; a parry staggers and opens a counter), then his **glass pit**, a timed run of jumps and dashes.
 2. **The Library and reading the light.** Thane explains why her paint becomes real: when she died, every House's
-   Lord gave her a little of their light, and it answers to what she imagines. New paint use: **the lantern**, a
-   light that stays where she leaves it and melts the Eclipse's glass. (The source's thread of learning to read
+   Lord gave her a little of their light, and it answers to what she imagines. Her ward of light, painted
+   across the Eclipse's black glass, melts it. (The source's thread of learning to read
    becomes learning to paint with intent.)
 3. **The Tether, spoken.** Caelum can speak in her mind along the Tether; she learns to **shield** it (a short
    sequence that becomes a defence against the Iron King's glass-whispers later).
@@ -28,7 +28,7 @@ King's plan.
 5. **Night: the north wall.** The first **glasslings** come over the wall: the Eclipse's glass with the Iron King's
    mark on it, splintering when cut and re-forming unless painted light touches the shards. The Five fight beside
    her, each with one power the player can read (Garrick's shield-bash, Iris calling where the next climbs, Thane's
-   lanterns, Vesper's shadows).
+   word in the old tongue that breaks shards, Vesper's shadows).
 6. **The boss: the Glasswright's Hound**, sent to find her; its glass only melts in painted light.
 7. **Iris's vision.** Iron reaching south, toward a village Below. Wren knows which one: Nessa and Lissa. (Their
    fate belongs to the Iron King's arc, as the sisters' does in the source.)
@@ -38,7 +38,7 @@ King's plan.
 
 ## New in this chapter
 - **Guard and parry** with the daggers, and a counter after a parry.
-- **The lantern** (paint): a light that stays; melts glass; lights dark places.
+- No lanterns in this story. Her ward of light does it all: melts black glass, burns shards, softens the Hound.
 - **Shielding the Tether**: the mind-speech with Caelum, and a shield against whispers.
 - **Glasslings** (enemy): splinter when cut; re-form unless painted light touches the shards.
 - **Allies in a fight**: the Five on the wall beside her.
@@ -49,11 +49,11 @@ wall and its wall-walk; the Five's house in the city. All in Starhaven, now read
 
 ## Decided
 - The spymaster is **Vesper**.
-- Built: the Training Ring (parry = roll into a swing; counters; the glass pit with a best time), the Library (the
-  lantern; black glass melts in its light), the Tether (shielding her mind from sparks of his thought), the rooftops
+- Built: the Training Ring (parry = roll into a swing; counters; the glass pit with a best time), the Library (her ward
+  melts the black glass), the Tether (shielding her mind from sparks of his thought), the rooftops
   (following Vesper; the first glasslings), the north wall (waves, the Five each with one move, the Glasswright's
   Hound that softens only in light), the evening (Iris's vision; a heart with each of the five; the herald at dawn).
-- **Glasslings** shatter when cut and the shards crawl back together, unless a lantern's light touches them.
+- **Glasslings** shatter when cut and the shards crawl back together, unless a ward's light touches them.
 - The rest of the cast keep their older bodies until the story and play are further along.
 - Chapters 3 to 5 follow the source's major turns, reworked into our world: a journey to another House's court, the
   attack on the city, the Cauldron, the sisters changed, and Wren going back to the Dawn as a spy.

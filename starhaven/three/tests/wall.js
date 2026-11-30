@@ -1,6 +1,6 @@
 // Chapter 2, night on the north wall: the Five on the wall; Iris calls (a gold beam) and the first wave comes up two
-// ladders; Garrick bashes, Thane lays lanterns, Vesper pins; the second wave up all four; the Hound: a cut out of the
-// light rings off it; in a lantern's light it softens and can be cut; its pounce parried; it falls; Iris's vision.
+// ladders; Garrick bashes, Thane's word breaks shards, Vesper pins; the second wave up all four; the Hound: a cut out of the
+// light rings off it; in a ward's light it softens and can be cut; its pounce parried; it falls; Iris's vision.
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const out = process.argv[2] || '.'; const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -16,7 +16,7 @@ const { chromium } = require('playwright'); const path = require('path');
       if (await ev(cond).catch(() => false)) return true;
       if (s.ch) await page.click('#choices .choice:nth-child(1)').catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(120); } return false; };
   // clear the glasslings that are up: cut each down and light its shards (keeping her safe)
-  const clearGlass = () => ev(() => { const p = SH.actors.player; p.inv = 5; p.hp = 5; for (const w of SH.wall.foes) { if (w.dead || w.kind !== 'glassling' || w.state === 'climb') continue; if (w.state !== 'shattered') SH.actors.hurtWolf(w, 9, 0, 1, {}); if (w.state === 'shattered') SH.lib.paintLantern({ pos: w.pos.clone(), yaw: 0 }); } });
+  const clearGlass = () => ev(() => { const p = SH.actors.player; p.inv = 5; p.hp = 5; for (const w of SH.wall.foes) { if (w.dead || w.kind !== 'glassling' || w.state === 'climb') continue; if (w.state !== 'shattered') SH.actors.hurtWolf(w, 9, 0, 1, {}); if (w.state === 'shattered') { w.broken = true; } } });
 
   await ev(() => { SH.test.fast = true; SH.settings.textSpeed = 'instant'; SH.startAt('jumpWall'); });
   await advance(() => SH.wall.active && !SH.story.busy, 60000);
@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const acted = { g: false, t: false, v: false };
   for (let i = 0; i < 60 && !(acted.g && acted.t && acted.v); i++) { await page.waitForTimeout(300);
     const a = await ev(() => ({ g: !!SH.flags.toldGarrick, t: !!SH.flags.toldThane, v: !!SH.flags.toldBindW })); Object.assign(acted, { g: acted.g || a.g, t: acted.t || a.t, v: acted.v || a.v }); await ev(() => { SH.actors.player.hp = 5; SH.actors.player.inv = 2; }); }
-  check('Garrick bashes, Thane lays a lantern, Vesper pins one', acted.g && acted.t && acted.v, acted);
+  check('Garrick bashes, Thane breaks shards with a word, Vesper pins one', acted.g && acted.t && acted.v, acted);
   for (let i = 0; i < 40 && await ev(() => SH.wall.wave === 1); i++) { await clearGlass(); await advance(() => !SH.story.busy, 3000); await page.waitForTimeout(300); }
   check('The first wave cleared, the second comes up all four ladders', await until(() => SH.wall.wave === 2, 20000));
   for (let i = 0; i < 60 && !(await ev(() => !!SH.wall.hound)); i++) { await clearGlass(); await advance(() => !SH.story.busy || !!SH.wall.hound, 3000); await page.waitForTimeout(300); }
@@ -37,13 +37,13 @@ const { chromium } = require('playwright'); const path = require('path');
   check('The Glasswright\'s Hound comes over the wall, with its name and bar', await ev(() => SH.wall.hound && document.getElementById('boss').classList.contains('on')));
   await snap('hound');
   // out of the light: a cut rings off it
-  const hard = await ev(() => { SH.lib.clearLanterns(); const w = SH.wall.hound; w.soft = 0; return SH.actors.hurtWolf(w, 2, 0, 1, {}); });
+  const hard = await ev(() => { SH.ash.clearWards(); const w = SH.wall.hound; w.soft = 0; w.softT = 0; return SH.actors.hurtWolf(w, 2, 0, 1, {}); });
   check('Out of the light, a cut rings off it', hard === false);
-  // in a lantern's light it softens
-  await ev(() => { const w = SH.wall.hound; SH.lib.paintLantern({ pos: w.pos.clone(), yaw: 0 }); });
+  // in a ward's light it softens
+  await ev(() => { const w = SH.wall.hound; SH.ash.paintWard({ pos: new THREE.Vector3(w.pos.x, SH.wall.Y, w.pos.z - 2.1), yaw: 0 }); });
   await until(() => SH.wall.hound.soft > 0.6, 5000);
   const soft = await ev(() => { const w = SH.wall.hound, hp = w.hp; const ok = SH.actors.hurtWolf(w, 2, 0, 1, {}); return { ok, hp, now: w.hp }; });
-  check('In a lantern\'s light it softens and a cut goes in', soft.ok && soft.now < soft.hp, soft);
+  check('In a ward\'s light it softens and a cut goes in', soft.ok && soft.now < soft.hp, soft);
   await snap('soft');
   // its pounce, parried
   let parried = false; for (let i = 0; i < 6 && !parried; i++) {
@@ -52,7 +52,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await page.waitForTimeout(150); parried = await ev(() => (SH.wall.hound.parried || 0) > 0); await ev(() => { SH.actors.player.hp = 5; }); }
   check('Its pounce can be parried', parried);
   // bring it down in the light
-  for (let i = 0; i < 30 && await ev(() => !SH.wall.hound.dead); i++) { await ev(() => { const w = SH.wall.hound; SH.lib.paintLantern({ pos: w.pos.clone(), yaw: 0 }); w.soft = 1; SH.actors.hurtWolf(w, 4, 0, 1, { ctr: true }); SH.actors.player.hp = 5; }); await page.waitForTimeout(150); }
+  for (let i = 0; i < 30 && await ev(() => !SH.wall.hound.dead); i++) { await ev(() => { const w = SH.wall.hound; w.softT = 3; w.soft = 1; SH.actors.hurtWolf(w, 4, 0, 1, { ctr: true }); SH.actors.player.hp = 5; }); await page.waitForTimeout(150); }
   check('Lit and cut, the Hound falls', await ev(() => SH.wall.hound.dead));
   const end = await advance(() => document.getElementById('page').classList.contains('show') && /NORTH WALL/.test(document.querySelector('#page h3').textContent), 60000);
   await snap('end');

@@ -3,18 +3,18 @@
 // round an open well, galleries joined by ladders, a dome of painted stars at the top where Thane keeps his desk.
 // When the city's lights went out the Eclipse's black glass crept in after the dark: it has grown over the ladders
 // and across the galleries, and the upper floors have been dark for a long time.
-// Her new paint: the lantern. A light that stays where she leaves it (three at most); it lights the dark around it,
-// and black glass in its light softens and melts away.
+// Her paint here is the ward she learned in the Ash Yard: painted across the black glass, its light softens it and it
+// melts away.
 // She walks one gallery at a time (lvl 0, 1, 2): the ground under her is that gallery's floor, the railings hold her
 // to it, and a ladder takes her up or down.
 (function (S) {
   const LX = 1500, RAD = 10.6, INNER = 7.0;
-  const L = S.lib = { LX, built: false, lvl: 0, LVY: [0, 4.2, 8.4], lanterns: [], armed: false };
+  const L = S.lib = { LX, built: false, lvl: 0, LVY: [0, 4.2, 8.4], armed: false };
   const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
   const A = () => S.actors;
   const polar = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
-  // the black glass: on which gallery, at what angle round it; melted by a lantern's light
+  // the black glass: on which gallery, at what angle round it; melted by a ward painted across it
   L.GLASS = [{ lvl: 0, ang: 0.0, r: 9.6, wide: 0.3 }, { lvl: 1, ang: Math.PI / 2, r: 8.8, wide: 0.26 }, { lvl: 1, ang: -Math.PI / 2, r: 8.8, wide: 0.26 }, { lvl: 2, ang: Math.PI / 2, r: 8.8, wide: 0.26 }, { lvl: 2, ang: -Math.PI / 2, r: 8.8, wide: 0.26 }];
   // the ladders: from a gallery up to the next, at an angle round the wall; the glass that covers each foot
   L.LADDERS = [{ from: 0, ang: 0.0, glass: 0 }, { from: 1, ang: Math.PI, glass: -1 }];
@@ -36,7 +36,6 @@
   // ---------------------------------------------------------------- the hall
   L.build = function () {
     if (L.built) return; L.built = true; const scene = L.scene = new THREE.Group(); S.gfx.scene.add(scene);
-    L.lights = []; if (S.gfx.tier >= 2) for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#ffd890', 0, 8, 1.6); l.position.set(LX, -50, 0); scene.add(l); L.lights.push(l); }   // made once, so a new lantern never makes every material rebuild
     const put = (o, lx, z, y, r) => { o.position.set(LX + lx, y || 0, z); if (r) o.rotation.y = r; scene.add(o); return o; };
     const spines = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#2a1c18'; g.fillRect(0, 0, 256, 128);
       const cols = ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#3a5a3a', '#4a2a5a', '#7a5a3a', '#2a2a3a', '#8a6a4a'];
@@ -86,36 +85,20 @@
       for (let i = 0; i < 5; i++) { const pile = M(new THREE.BoxGeometry(0.4, 0.06 * (i + 2), 0.3), ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#3a5a3a', '#7a5a3a'][i], { inkW: 0.3 }); put(pile, x + 0.2 + i * 0.25 - 0.6, z - 0.1, L.LVY[2] + 0.9 + 0.03 * (i + 2), i * 0.3); } L.DESK = { x: LX + x, z: z - 1.4 }; }
   };
 
-  // ---------------------------------------------------------------- her lantern
-  L.paintLantern = function (p) {
-    const inL = S.world.inLib(p.pos.x), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), at = V(p.pos.x + fx * 0.9, (inL ? L.LVY[L.lvl] : p.pos.y) + 1.7, p.pos.z + fz * 0.9);
-    const g = new THREE.Group(); g.position.copy(at); S.gfx.scene.add(g);
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), S.gfx.glow('#fff4d0')); g.add(core);
-    if (S.gfx.glowSprite) g.add(S.gfx.glowSprite('#ffd890', 4.2, 0.75));
-    L.lightI = ((L.lightI || 0) + 1) % 3; const light = (L.lights || [])[L.lightI] || null; if (light) { light.position.copy(at); light.intensity = 0; }
-    const ln = { g, core, light: inL ? light : null, lvl: inL ? L.lvl : null, pos: at, t: 0 }; L.lanterns.push(ln);
-    while (L.lanterns.length > 3) { const o = L.lanterns.shift(); if (o.light && o.light !== light) o.light.intensity = 0; S.fx.burst(o.pos, ['#ffd890', '#ffffff'], 8, 1.5, 0.12, { life: 0.4 }); S.gfx.scene.remove(o.g); }
-    S.fx.burst(at, ['#fff4d0', '#ffd890', '#c8a8ff'], 18, 2.4, 0.2, { life: 0.6 }); S.audio.sfx('chime'); S.story.event('lantern');
-  };
-  L.clearLanterns = function () { for (const o of L.lanterns) S.gfx.scene.remove(o.g); L.lanterns = []; for (const l of L.lights || []) l.intensity = 0; };
   L.setLvl = function (n) { L.lvl = n; };
 
   // ---------------------------------------------------------------- every frame
   L.tick = function (dt) {
     const p = A().player, t = S.now || 0;
-    for (const ln of L.lanterns) if (ln.lvl == null) { ln.t += dt; ln.core.rotation.y += dt * 1.5; ln.g.position.y = ln.pos.y + Math.sin(t * 2 + ln.pos.x) * 0.06; }   // lanterns out in the city
     if (!L.built) return;
     if (L.orrery) { L.orrery.rotation.y += dt * 0.12; L.orrery.children.forEach((c, i) => { if (c.geometry && c.geometry.type === 'TorusGeometry') c.rotation.z += dt * (0.1 + i * 0.05); }); }
-    for (const ln of L.lanterns) { if (ln.lvl == null) continue; ln.t += dt; ln.core.rotation.y += dt * 1.5; ln.g.position.y = ln.pos.y + Math.sin(t * 2 + ln.pos.x) * 0.06; if (ln.light) { ln.light.intensity = Math.min(2.2, ln.t * 4); ln.light.position.copy(ln.g.position); } ln.g.visible = Math.abs(ln.lvl - L.lvl) <= 1; }
     if (!S.world.inLib(p.pos.x)) return;
-    // glass melts in a lantern's light
+    // glass melts in a ward's light
     for (const gl of L.GLASS) { if (gl.melted) continue; const [x, z] = polar(gl.r, gl.ang), gx = LX + x;
-      const lit = L.lanterns.some(ln => ln.lvl === gl.lvl && Math.hypot(ln.pos.x - gx, ln.pos.z - z) < 3.8);
+      const lit = S.ash.wardNear(V(gx, L.LVY[gl.lvl], z), 2.0);
       if (lit) { gl.melt += dt / 1.6; gl.g.scale.setScalar(Math.max(0.05, 1 - gl.melt)); gl.g.position.y = L.LVY[gl.lvl] - gl.melt * 0.6; if (Math.random() < dt * 20) S.fx.mote(V(gx, L.LVY[gl.lvl] + 0.8, z), '#c8a8ff', 0.3, 0.6);
         if (gl.melt >= 1) { gl.melted = true; gl.g.visible = false; S.fx.burst(V(gx, L.LVY[gl.lvl] + 0.8, z), ['#c8a8ff', '#8a5aff', '#ffffff'], 30, 3, 0.25, { life: 0.8 }); S.audio.sfx('crumble'); S.story.event('glassMelt', gl); } } }
-    // the dark of the upper galleries: deep away from a lantern, gone close to one
-    const de = document.getElementById('darkedge'); if (de) { let k = 0; if (L.lvl > 0 && L.armed) { let dmin = 99; for (const ln of L.lanterns) if (ln.lvl === L.lvl) dmin = Math.min(dmin, Math.hypot(ln.pos.x - p.pos.x, ln.pos.z - p.pos.z)); k = S.clamp((dmin - 3) / 5, 0, 1) * 0.8; }
-      L.darkK = S.damp(L.darkK || 0, k, 3, dt); de.style.opacity = L.darkK.toFixed(3); }
+    { const de = document.getElementById('darkedge'); if (de && de.style.opacity !== '0') de.style.opacity = 0; }
     if (L.armed && !S.story.busy) p.ink = Math.min(3, (p.ink || 0) + dt * 0.45);   // her paint comes back by itself in here: there is nothing to cut
   };
 })(window.SH);

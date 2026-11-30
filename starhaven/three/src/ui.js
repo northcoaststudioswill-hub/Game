@@ -36,12 +36,12 @@
   // ---- how to play: the controls for whatever she is being played with, before the story starts (and in the menu)
   const CTRL = {
     pad: [['Move', 'Left stick'], ['Look', 'Right stick'], ['Talk, look, give', '<k class="pa">A</k>'], ['Strike', '<k class="px">X</k>'], ['Roll out of the way', '<k class="pb">B</k>'],
-      ['Draw the bow', 'hold <k class="py">Y</k> or <k>LT</k>, let go to loose'], ['Strike (also)', '<k>RT</k>'], ['Paint (a ward, a lantern)', '<k>LB</k>'], ['Lock on', '<k>RB</k> or click <k>R3</k>'],
+      ['Draw the bow', 'hold <k class="py">Y</k> or <k>LT</k>, let go to loose'], ['Strike (also)', '<k>RT</k>'], ['Paint a ward of light', '<k>LB</k>'], ['Lock on', '<k>RB</k> or click <k>R3</k>'],
       ['Parry', 'roll with <k class="pb">B</k> INTO an attack, as it comes'], ['Next target', 'd-pad left / right while locked'], ['Show the last tip again', 'd-pad up'], ['Menu', '<k>START</k> (<k>☰</k>)']],
     keys: [['Move', '<k>W</k><k>A</k><k>S</k><k>D</k>'], ['Look', 'drag the mouse, or the arrow keys'], ['Talk, look, give', '<k>E</k>'], ['Strike', '<k>J</k> or click'], ['Roll out of the way', '<k>K</k> or <k>Space</k>'],
-      ['Draw the bow', 'hold <k>B</k>, let go to loose'], ['Paint (a ward, a lantern)', '<k>Q</k>'], ['Lock on', '<k>Tab</k>'], ['Parry', 'roll INTO an attack, as it comes'], ['Menu', '<k>Esc</k>']],
+      ['Draw the bow', 'hold <k>B</k>, let go to loose'], ['Paint a ward of light', '<k>Q</k>'], ['Lock on', '<k>Tab</k>'], ['Parry', 'roll INTO an attack, as it comes'], ['Menu', '<k>Esc</k>']],
     touch: [['Move', 'left thumb, anywhere on the left'], ['Look', 'drag on the right'], ['Talk, look, give', 'TALK'], ['Strike', 'STRIKE'], ['Roll out of the way', 'ROLL'],
-      ['Draw the bow', 'hold BOW, let go to loose'], ['Paint (a ward, a lantern)', 'PAINT'], ['Lock on', 'LOCK'], ['Parry', 'ROLL into an attack, as it comes'], ['Menu', 'MENU']],
+      ['Draw the bow', 'hold BOW, let go to loose'], ['Paint a ward of light', 'PAINT'], ['Lock on', 'LOCK'], ['Parry', 'ROLL into an attack, as it comes'], ['Menu', 'MENU']],
   };
   const DEVN = { pad: 'CONTROLLER', keys: 'KEYBOARD', touch: 'TOUCH' }, DEVS = ['pad', 'keys', 'touch'];
   U.controlsHTML = function (dev) {

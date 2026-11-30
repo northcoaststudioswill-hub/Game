@@ -49,7 +49,7 @@
       const choices = [];
       if (F.painted) choices.push('She painted ' + ({ wood: 'the winter wood', sisters: 'Nessa and Lissa', dawn: 'the Dawnhold, empty' })[F.painted] + ' for Rowan.');
       if (gave) choices.push('In the Weighing she gave the dark: <b>' + gave + '</b>. She does not remember it.');
-      if (F.muralName) choices.push('She named the constellation <b>' + ({ Lantern: 'the Lantern', Wren: 'the Wren', Lamps: 'Mirelle\'s Lamps' })[F.muralName] + '</b>.');
+      if (F.muralName) choices.push('She named the constellation <b>' + ({ Lamplighter: 'the Lamplighter', Lantern: 'the Lamplighter', Wren: 'the Wren', Lamps: 'Mirelle\'s Lamps' })[F.muralName] + '</b>.');
       if (F.tether) choices.push('On the roof, told of the Tether, she ' + ({ angry: 'was angry, and he let her be', undo: 'asked if it could be undone', hand: 'took his hand' })[F.tether] + '.');
       { const bonds = S.save.get().bonds || {}, who = { garrick: 'Garrick', iris: 'Iris', thane: 'Thane', vesper: 'Vesper', caelum: 'Caelum' }, got = Object.keys(who).filter(k => bonds[k]).map(k => '&#9829; ' + who[k]); if (got.length) choices.push('Evenings in the Five\'s house: ' + got.join(', ') + '.'); }
       return sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);

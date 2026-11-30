@@ -3,9 +3,9 @@
 // dark, crenellations on the north side, the lit city behind. The Iron King's glass comes up the north face on
 // ladders it grows as it climbs: glasslings, in waves, and then the Glasswright's Hound, sent to find her.
 // The Five fight beside her, each with one thing they do: Iris calls where the next ladder will be (a gold beam a
-// moment early); Garrick bashes the nearest with his shield; Thane sets lanterns down where the glass is thickest;
+// moment early); Garrick bashes the nearest with his shield; Thane speaks a word in the old tongue that breaks shards for good;
 // Vesper's shadows pin one in place.
-// The Hound: a great dog of black glass. Its glass only softens in light: lure it into a lantern's glow and it can be
+// The Hound: a great dog of black glass. Its glass only softens in light: lure it into a painted ward and it can be
 // cut; out of the light every cut rings off it. Its pounce can be parried.
 (function (S) {
   const WX = 2100, Y = 6, HALF = 19;
@@ -62,10 +62,12 @@
         if (W.gT < 0 && t && t.pos.distanceTo(g.pos) < 9) { W.gT = 5 + Math.random() * 2; g.yaw = Math.atan2(t.pos.x - g.pos.x, t.pos.z - g.pos.z); W.gHit = { w: t, k: 0, from: g.pos.clone(), to: t.pos.clone().addScaledVector(V(Math.sin(g.yaw), 0, Math.cos(g.yaw)), -1.1) }; }
         else { g.pos.lerp(home, Math.min(1, dt * 1.5)); g.fig.anim.mode = 'idle'; if (t) g.yaw = S.dampAng(g.yaw, Math.atan2(t.pos.x - g.pos.x, t.pos.z - g.pos.z), 4, dt); } }
       g.fig.anim.armed = true; g.yFix = Y; }
-    // Thane: a lantern of his own where the glass is thickest (the shards first)
+    // Thane: a word in the old tongue, gold letters in the air over the shards, and they break for good (or the Hound's glass softens for a moment)
     W.tT = (W.tT == null ? 6 : W.tT) - dt; const th = ally('thane');
-    if (th && !th.hidden && W.tT < 0) { const sh = W.foes.filter(w => !w.dead && w.state === 'shattered'), hd = W.foes.find(w => w.kind === 'hound' && !w.dead), t = sh[0] || hd || live[0];
-      if (t) { W.tT = 8 + Math.random() * 2; const fake = { pos: V(t.pos.x, Y, t.pos.z - 0.9), yaw: 0 }; S.lib.paintLantern(fake); th.pose = 'cheer'; setTimeout(() => { th.pose = null; }, 600); S.story.event('allyThane'); } }
+    if (th && !th.hidden && W.tT < 0) { const sh = W.foes.filter(w => !w.dead && w.state === 'shattered'), hd = W.foes.find(w => w.kind === 'hound' && !w.dead && w.state !== 'climb'), t = sh[0] || hd || live[0];
+      if (t) { W.tT = 8 + Math.random() * 2; if (t.state === 'shattered') t.broken = true; else if (t.kind === 'hound') t.softT = 3; else { S.roofs.hurt(t, 1, 0, 1, { word: true }); if (!t.dead && t.state !== 'shattered') { t.state = 'stagger'; t.st = t.t; } }   /* shards break for good; a whole one cracks and reels; the Hound's glass softens */
+        const gl = S.gfx.glowSprite ? S.gfx.glowSprite('#ffe8a0', 2.6, 1) : null; if (gl) { gl.position.set(t.pos.x, Y + 1.6, t.pos.z); S.gfx.scene.add(gl); setTimeout(() => S.gfx.scene.remove(gl), 700); }
+        S.fx.burst(V(t.pos.x, Y + 1.4, t.pos.z), ['#ffe8a0', '#ffffff', '#c8a8ff'], 22, 3, 0.22, { life: 0.6 }); S.audio.sfx('word'); th.pose = 'cheer'; setTimeout(() => { th.pose = null; }, 600); S.story.event('allyThane'); } }
     // Vesper: his shadows pin one
     W.vT = (W.vT == null ? 5 : W.vT) - dt; const ve = ally('vesper');
     if (ve && !ve.hidden && W.vT < 0) { W.vT = 7 + Math.random() * 2; const hd = W.foes.find(w => w.kind === 'hound' && !w.dead && w.state === 'prowl');
@@ -99,11 +101,10 @@
     const w = { id: 'w' + A().wolves.length, kind: 'hound', mod: W, g, pos: V(WX + W.LADDERS[3], Y, 2), yaw: Math.PI, hp: 26, maxHp: 26, state: 'climb', t: 0, st: 0, aggro: true, aimY: 1.4, h: 2.4, size: 2, boss: true, name: 'THE GLASSWRIGHT\'S HOUND', soft: 0 };
     A().wolves.push(w); W.foes.push(w); W.hound = w; return w;
   };
-  const litNear = (w, r) => S.lib.lanterns.some(ln => Math.hypot(ln.pos.x - w.pos.x, ln.pos.z - w.pos.z) < r);
   W.updateFoe = function (w, dt) {
     const p = A().player, g = w.g, U = g.userData; w.t += dt; const el = w.t - w.st; w.parryWin = false;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), wind = 0.9 * S.diff().windup;
-    w.soft = S.damp(w.soft, litNear(w, 4.2) ? 1 : 0, 5, dt); U.soft.material.opacity = w.soft * 0.28; U.core.material.color.set(w.soft > 0.5 ? '#ffe8a0' : '#c8a8ff');
+    w.softT = Math.max(0, (w.softT || 0) - dt); w.soft = S.damp(w.soft, S.ash.wardNear(V(w.pos.x, Y, w.pos.z), 2.8) || w.softT > 0 ? 1 : 0, 5, dt); U.soft.material.opacity = w.soft * 0.28; U.core.material.color.set(w.soft > 0.5 ? '#ffe8a0' : '#c8a8ff');
     if (w.state === 'climb') { g.position.y = Y - 3 + Math.min(1, el / 1.4) * 3; if (el > 1.4) { w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.6); S.ui.boss(w); } }
     else if (w.state === 'roar') { if (el > 1.2) { w.state = 'prowl'; w.st = w.t; } }
     else if (w.state === 'prowl') {   // along the wall toward her, then a crouch to pounce
@@ -125,6 +126,7 @@
   W.hurt = function (w, dmg, nx, nz, o) {
     if (w.kind !== 'hound') return S.roofs.hurt(w, dmg, nx, nz, o);
     o = o || {}; if (w.dead || w.state === 'climb') return false;
+    if (o.ward) { w.softT = 3.5; w.soft = 1; w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); S.story.event('houndWard'); return true; }   // it crossed her ward: the light gets into its glass, and it reels
     if (w.soft < 0.5) {   // out of the light, every cut rings off it
       const p = A().player, at = V((w.pos.x + p.pos.x) / 2, Y + 1.3, (w.pos.z + p.pos.z) / 2); S.fx.burst(at, ['#ffffff', '#c8a8ff'], 12, 3, 0.18, { life: 0.3 }); S.audio.sfx('clang'); A().hitstop = 0.04; S.story.event('houndHard'); return false; }
     w.hp -= dmg * (w.state === 'stagger' || w.state === 'land' || w.state === 'bound' ? 1.5 : 1); S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.ui.boss(w);

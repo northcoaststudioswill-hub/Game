@@ -933,8 +933,8 @@
     [['dusk1', -3.2, 41.5], ['dusk2', -1.2, 40.6], ['dusk3', 1.4, 40.8], ['dusk4', 3.0, 42.2], ['mirelle', 4.4, 43.6]].forEach(([id, dx, z]) => { const n = A().npcs.find(q => q.id === id); if (n) { n.pos.set(X + dx, 0, z); n.yaw = 0; n.fixed = true; n.fig.anim.storyExpr = 'joy'; } });
     await lines([['narr', 'When the last star goes on, the ash stops falling. Not slowly. All at once, as if someone had remembered to close a door.'],
       ['mirelle', 'What do we call it? It needs a name. Everything up here needs a name; we found that out the hard way.', 'ask']]);
-    const c = await S.ui.choose(['"The Lantern."', '"The Wren."', '"Mirelle\'s Lamps."']); F.muralName = ['Lantern', 'Wren', 'Lamps'][c];
-    await lines(c === 1 ? [['caelum', 'The Wren. Bold. I approve. Now everyone in the city will have your name in their mouth, every clear night.', 'joy']] : c === 2 ? [['mirelle', 'MINE? On the wall? Forever?', 'joy'], ['caelum', 'Forever is a long time up here. But yes.', 'smile']] : [['caelum', 'The Lantern. Something to see by. That\'s what you are to this city tonight, whether you meant it or not.', 'smile']]);
+    const c = await S.ui.choose(['"The Lamplighter."', '"The Wren."', '"Mirelle\'s Lamps."']); F.muralName = ['Lamplighter', 'Wren', 'Lamps'][c];
+    await lines(c === 1 ? [['caelum', 'The Wren. Bold. I approve. Now everyone in the city will have your name in their mouth, every clear night.', 'joy']] : c === 2 ? [['mirelle', 'MINE? On the wall? Forever?', 'joy'], ['caelum', 'Forever is a long time up here. But yes.', 'smile']] : [['caelum', 'The Lamplighter. Someone who goes about in the dark making it less so. That\'s what you are to this city tonight, whether you meant it or not.', 'smile']]);
     await lines([['caelum', 'That\'s the debt paid, Wren. All of it.'], ['wren', 'Then why do you look like you\'re about to apologise?', 'ask'], ['caelum', '...Come up to the roof. Not now. Later. There\'s something you should hear, and I\'d rather say it somewhere with a view.', 'sad']]);
     S.ui.cine(false); S.cam.endCine(0.6);
     await theRoof();
@@ -1209,14 +1209,14 @@
   // ---------------------------------------------------------------- Chapter 2 · the Library
   // After breakfast. Caelum takes her to the Library at the top of the city, three storeys of books round an open
   // well, dark above the first floor since the lights went out, and the Eclipse's glass grown in over the ladders.
-  // Thane keeps it from his desk under the dome. He doesn't come down. She learns a new way to paint: a lantern.
+  // Thane keeps it from his desk under the dome. He doesn't come down. Her wards, painted across the glass, melt it.
   St.jumpLib = () => run(libBegin);
   const LXp = () => S.lib.LX;
   const polar = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
   async function libBegin() {
     const a = A(), p = a.player; S.save.reach('jumpLib'); S.lib.build(); const X = LXp();
     St.step = 'lib'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false); S.lib.setLvl(0); S.lib.clearLanterns();
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false); S.lib.setLvl(0); S.ash.clearWards();
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; }
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
@@ -1237,17 +1237,17 @@
     await lines([['wren', 'It goes all the way up.', 'surprise'], ['caelum', 'Three floors, and every book the Dusk House ever thought worth keeping. And Thane, at the top, who has read all of them twice and will tell you so.', 'smile'],
       ['narr', 'Above the first floor it is dark. Not shadowed: dark, the way the Umbra was. And across the foot of the ladder, a thicket of black glass, faintly violet inside.'],
       ['caelum', 'The Eclipse\'s glass. When the lights went out it crept in after the dark. It hates light; light softens it.', 'worry'],
-      ['caelum', 'You\'ve painted a bridge, and a wall. Paint me a light, Wren. One that stays where you leave it.']]);
+      ['caelum', 'You stopped the ash with a ward. Paint one across the glass, Wren. Let it feel the light.']]);
     S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE LIBRARY', 'Three storeys of books round an open well');
-    F.canPaint = 1; S.lib.armed = true; S.ui.goal('Paint a lantern by the glass on the ladder');
-    S.ui.tip('{paint} leaves a lantern where you stand. It stays, lights the dark, and melts black glass near it.', 5500);
+    F.canPaint = 1; S.lib.armed = true; S.ui.goal('Paint a ward across the glass on the ladder');
+    S.ui.tip('{paint} lays a ward of light in front of you. Black glass in its light softens and melts.', 5500);
   }
   async function ladder(to, ld) {
     const p = A().player, X = LXp(), L2 = S.lib; await S.ui.fade(true);
     const [x, z] = polar(9.0, ld.ang); L2.setLvl(to); p.pos.set(X + x, L2.LVY[to], z); p.yaw = ld.ang + Math.PI; p.vx = p.vz = 0; S.audio.sfx('step'); S.cam.snapBehind(); await wait(0.2);
     await S.ui.fade(false);
-    if (to === 1 && !F.libUp1) { F.libUp1 = 1; await lines([['wren', 'Dark as the inside of a boot up here.', 'worry']]); S.ui.goal('Light your way round the gallery; find the ladder on the far side'); }
-    if (to === 2 && !F.libUp2) { F.libUp2 = 1; await lines([['narr', 'Under the dome the dark is thicker, and at the far side of the gallery, a small blue lamp, and someone sitting very still beside it.']]); S.ui.goal('Reach Thane\'s desk under the dome'); }
+    if (to === 1 && !F.libUp1) { F.libUp1 = 1; await lines([['wren', 'More of the glass. It\'s grown right across the gallery.', 'worry']]); S.ui.goal('Clear a way round the gallery; find the ladder on the far side'); }
+    if (to === 2 && !F.libUp2) { F.libUp2 = 1; await lines([['narr', 'Under the dome the glass is thicker, and at the far side of the gallery, a small blue lamp, and someone sitting very still beside it.']]); S.ui.goal('Reach Thane\'s desk under the dome'); }
   }
   async function libBook(t) {
     t.done = true; const p = A().player; p.pose = 'look';
@@ -1258,7 +1258,7 @@
     if (F.libDone) { await lines([['thane', 'Go away. Come back tomorrow. Bring the plum stuff.']]); return; }
     F.libDone = 1; const p = A().player, th = A().npcs.find(n => n.id === 'thane'), X = LXp();
     S.ui.cine(true); const mid = v3((th.pos.x + p.pos.x) / 2, S.lib.LVY[2] + 1.4, (th.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.4), mid, v3(mid.x + 2.2, mid.y + 0.3, mid.z - 2), mid, 6, 38);
-    await lines([['thane', 'You lit my stairs. Nobody has lit my stairs in nine years. I had got used to the dark; now I shall have to dust.'],
+    await lines([['thane', 'You cleared my stairs. Nobody has cleared my stairs in nine years. I had got used to the glass; now I shall have to dust.'],
       ['wren', 'You\'re Thane.'], ['thane', 'And you\'re the girl who died in the Umbra and got up again. Sit. No, not there, that\'s Iris\'s chair, she bites.', 'smile'],
       ['thane', 'You want to know why your paint is real. Why you think of a bridge and the light obliges.'],
       ['thane', 'When you died, every House\'s Lord in that hall gave you a little of their light, to start you up again. Dawn, Dusk, Ember, Tide, the lot of them, all at once, without asking each other.', 'smile'],
@@ -1269,11 +1269,11 @@
       ['thane', 'Then he\'s looking for the two halves of the Accord stone\'s oldest text. The Dawn keeps them. The Dawn, God help us all, keeps them in a box under Rowan\'s bed.', 'fierce']]);
     S.ui.cine(false); await S.ui.fade(true); S.lib.armed = false;
     try { sessionStorage.setItem('starhaven3d.autostart', 'jumpTether'); } catch (e) {}
-    await S.ui.page('THE LIBRARY', null, 'She can paint a light that stays, and black glass melts in it. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next: the Tether, spoken.');
+    await S.ui.page('THE LIBRARY', null, 'Black glass melts in her light. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next: the Tether, spoken.');
     location.reload();
   }
   async function libEvent(name, w) {
-    if (name === 'lantern' && !F.libLantern) { F.libLantern = 1; await run(async () => { await lines([['caelum', 'There. Now watch the glass.', 'smile']]); }); return; }
+    if (name === 'ward' && !F.libWard) { F.libWard = 1; await run(async () => { await lines([['caelum', 'There. Now watch the glass.', 'smile']]); }); return; }
     if (name === 'glassMelt' && w && w.lvl === 0 && !F.libGlass0) { F.libGlass0 = 1; await run(async () => { await lines([['wren', 'It\'s going. It just... goes.', 'surprise'], ['caelum', 'Up you go. I\'ll wait here. Thane and I are on speaking terms only on Thursdays.', 'smile']]); });
       S.ui.goal('Climb up to the first gallery'); return; }
     if (name === 'down') { await run(async () => { await S.ui.fade(true); const p = A().player; p.hp = S.T.hearts; S.ui.wings(); await S.ui.fade(false); }); }
@@ -1350,7 +1350,7 @@
     p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
-    A().dressPlayer(DUSK()); A().wristRing(); S.lib.clearLanterns(); F.roofsWon = 0; F.roofsEnded = 0; Rf.vI = 0; Rf.fight = false; Rf.foes = []; Rf.falling = false; Rf.toldFar = false; Rf.arrived = false;
+    A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); F.roofsWon = 0; F.roofsEnded = 0; Rf.vI = 0; Rf.fight = false; Rf.foes = []; Rf.falling = false; Rf.toldFar = false; Rf.arrived = false;
     let v = a.npcs.find(n => n.id === 'vesper'); if (!v) v = a.addNpc('vesper', 'vesper', 0, 0, 0);
     Object.assign(v, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: r0[4] }); v.pos.set(X + r0[0] + 2.2, r0[4], r0[1] + 2.6); v.yaw = Math.PI;
     p.pos.set(X + r0[0] - 1.6, r0[4], r0[1] - 2.8); p.yaw = 0; Rf.lastRoof = r0; S.cam.snapBehind();
@@ -1371,7 +1371,7 @@
     if (name === 'roofFar') { S.ui.toast('Vesper waits for you, a violet ring at his feet'); return; }
     if (name === 'roofArrive' && !Rf.arrived) { Rf.arrived = true; await run(roofsReport); return; }
     if (name === 'glassShatter' && !F.toldShatter) { F.toldShatter = 1; S.ui.tip('It shattered, but the shards are crawling back. Light them with {paint} before they join!', 6000); return; }
-    if (name === 'glassReform' && !F.toldReform) { F.toldReform = 1; await run(async () => { await lines([['vesper', 'They stand up again unless the light touches the pieces. Your lantern, painter.']]); }); return; }
+    if (name === 'glassReform' && !F.toldReform) { F.toldReform = 1; await run(async () => { await lines([['vesper', 'They stand up again unless the light touches the pieces. Paint over them, painter.']]); }); return; }
     if (name === 'vesperBind' && !F.toldBind) { F.toldBind = 1; S.ui.toast('Vesper\'s shadows pin one where it stands'); return; }
     if (name === 'glassDead') { const left = Rf.foes.filter(q => !q.dead).length; S.ui.goal(left ? 'Glasslings left: ' + left : ''); if (!left) F.roofsWon = 1; return; }
     if (name === 'down') { await run(async () => { await S.ui.fade(true); const r = Rf.ROOFS[6]; p.hp = S.T.hearts; p.state = 'free'; S.ui.wings(); p.pos.set(OXp() + r[0], r[4], r[1] - 4); S.cam.snapBehind();
@@ -1389,7 +1389,7 @@
     S.ui.cine(false); S.cam.endCine(0.6);
     Rf.fight = true; Rf.bindT = 5; [[-5, r[1] - 5], [5, r[1] - 4], [-4, r[1] + 5], [4.5, r[1] + 5.5]].forEach(([lx, z], i) => setTimeout(() => Rf.spawn(lx, z), i * 700));
     S.ui.goal('Glasslings left: 4'); S.audio.sfx('ashRise');
-    S.ui.tip('Cut them down, then {paint} a lantern by the shards before they crawl back together.', 6500);
+    S.ui.tip('Cut them down, then {paint} a ward over the shards before they crawl back together.', 6500);
   }
   async function roofsEnd() {
     const Rf = S.roofs, p = A().player, v = A().npcs.find(n => n.id === 'vesper'), r = Rf.ROOFS[6], X = OXp(); await wait(1); Rf.fight = false;
@@ -1413,7 +1413,7 @@
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = 3; setButtons(false); S.ui.wings();
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
-    A().dressPlayer(DUSK()); A().wristRing(); S.lib.clearLanterns(); Wl.foes = []; Wl.wave = 0; Wl.active = false; Wl.hound = null;
+    A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Wl.foes = []; Wl.wave = 0; Wl.active = false; Wl.hound = null;
     const place = (id, look, x, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: Y }); n.pos.set(X + x, Y, z); n.yaw = yaw; return n; };
     const AL = Wl.ALLY; place('garrick', 'garrick', AL.garrick.x, 0.6, 0); place('iris', 'iris', AL.iris.x, 0.6, 0); place('thane', 'thane', AL.thane.x, AL.thane.z, 0); place('vesper', 'vesper', AL.vesper.x, AL.vesper.z, 0);
     const cl = place('caelum', 'caelum', 17.5, -1.8, -Math.PI / 2);
@@ -1426,16 +1426,17 @@
       ['garrick', 'Shields up, Five and a half. Here they come.', 'fierce'], ['caelum', 'Hold the wall. Light every piece of glass that falls. Nothing gets into the city tonight.', 'fierce']]);
     S.ui.cine(false); S.cam.endCine(0.6); S.ui.area('THE NORTH WALL', 'Night, and the glass coming up the north face');
     Wl.active = true; S.ui.goal('Hold the wall: the first wave'); Wl.startWave(1);
-    S.ui.tip('Cut them down, {paint} a lantern by the shards. {dodge} into a strike to parry.', 6000);
+    S.ui.tip('Cut them down, {paint} a ward over the shards. {dodge} into a strike to parry.', 6000);
   }
   async function wallEvent(name, w) {
     const Wl = S.wall, p = A().player;
     if (name === 'irisCall' && !F.toldIris) { F.toldIris = 1; S.ui.toast('Iris: "There! Where the gold is!"'); return; }
     if (name === 'allyGarrick' && !F.toldGarrick) { F.toldGarrick = 1; S.ui.toast('Garrick\'s shield knocks one flat'); return; }
-    if (name === 'allyThane' && !F.toldThane) { F.toldThane = 1; S.ui.toast('Thane sets down a lantern where the glass is thickest'); return; }
+    if (name === 'allyThane' && !F.toldThane) { F.toldThane = 1; S.ui.toast('Thane speaks a word in the old tongue, and the shards break for good'); return; }
     if (name === 'vesperBind' && !F.toldBindW) { F.toldBindW = 1; S.ui.toast('Vesper\'s shadows hold one fast'); return; }
     if (name === 'glassShatter' && !F.toldShatterW) { F.toldShatterW = 1; S.ui.tip('Light the shards with {paint} before they crawl back together.'); return; }
-    if (name === 'houndHard' && !F.toldHound) { F.toldHound = 1; S.ui.tip('Out of the light its glass is too hard to cut. {paint} a lantern and lure it in.', 6000); return; }
+    if (name === 'houndHard' && !F.toldHound) { F.toldHound = 1; S.ui.tip('Out of the light its glass is too hard to cut. {paint} a ward and lure it through.', 6000); return; }
+    if (name === 'houndWard' && !F.toldHoundW) { F.toldHoundW = 1; S.ui.toast('Through the ward! Its glass softens: cut it now'); return; }
     if (name === 'houndParry' && !F.toldHoundP) { F.toldHoundP = 1; S.ui.toast('Turned aside! It reels: cut it while it\'s in the light'); return; }
     if (name === 'waveDone') { await run(async () => {
         if (w === 1) { await lines([['garrick', 'Ha! That\'s one. Here\'s more.', 'fierce'], ['iris', 'All four ladders this time. East and west!', 'worry']]); S.ui.goal('Hold the wall: the second wave'); Wl.startWave(2); }
@@ -1449,7 +1450,7 @@
     S.cam.move(v3(X + 6, Y + 2.5, -4), v3(X + Wl.LADDERS[3], Y + 1, 3), v3(X + 8, Y + 2.2, -3), v3(X + Wl.LADDERS[3], Y + 2, 3), 4, 44);
     await lines([['vesper', 'Something bigger. On the east ladder.', 'worry'], ['narr', 'Up over the parapet comes a dog the size of a cart, made of black glass, with a light in its chest that is looking for something.'],
       ['thane', 'The Glasswright\'s Hound. He\'s sent it to find the brightest thing on the wall. Light it, Wren. It only softens in light.', 'worry']]);
-    const h = Wl.spawnHound(); await wait(1.4); S.ui.cine(false); S.cam.endCine(0.6); S.ui.goal('Lure the Hound into your lanterns, and cut');
+    const h = Wl.spawnHound(); await wait(1.4); S.ui.cine(false); S.cam.endCine(0.6); S.ui.goal('Lure the Hound through your wards, and cut it while it softens');
   }
   async function wallEnd() {
     const Wl = S.wall, p = A().player, X = WXp(), Y = Wl.Y; await wait(1.2); Wl.active = false;
@@ -1489,7 +1490,7 @@
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; setButtons(false); S.ui.wings();
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
-    A().dressPlayer(DUSK()); A().wristRing(); S.lib.clearLanterns();
+    A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards();
     const place = (id, look, x, z, yaw, pose) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: pose || null, walkTo: null, lvl: null, yFix: 0, talk: () => bond(id) }); n.pos.set(X + x, 0, z); n.yaw = yaw; return n; };
     place('garrick', 'garrick', -2.2, -4.2, 0.4); place('iris', 'iris', -3, 2.8, Math.PI); place('thane', 'thane', 5.6, 3.4, -2.4, 'cross'); place('vesper', 'vesper', 0.2, 5.1, 0); place('caelum', 'caelum', 3.5, 0.2, Math.PI);
     await S.ui.page('CHAPTER 2 · THE EVENING', null, 'After the wall. The Five\'s common room: a fire, a long table, every lamp in the city in the windows. Nobody has taken their boots off.');
@@ -1533,7 +1534,7 @@
       ['caelum', 'He means you.', 'worry'], ['wren', 'He means Aurelle.', 'fierce'], ['caelum', 'Then what does Wren say?'],
       ['narr', 'She looks at the gold on the horizon for a long time.'], ['wren', 'Wren says: let me think.', 'fierce']]);
     S.ui.cine(false); await S.ui.fade(true); S.gfx.scene.remove(host); S.gfx.scene.remove(rider.group);
-    await S.ui.page('END OF CHAPTER 2 · THE FIVE', null, 'She has learned to parry, to paint a lantern, to shut a door in her own head, to keep up with a shadow. The wall held. Her sisters are in the Iron King\'s sight, and Rowan has come for her by her Dawn name. Chapter 3 is coming. Thank you for playing.');
+    await S.ui.page('END OF CHAPTER 2 · THE FIVE', null, 'She has learned to parry, to melt glass with her light, to shut a door in her own head, to keep up with a shadow. The wall held. Her sisters are in the Iron King\'s sight, and Rowan has come for her by her Dawn name. Chapter 3 is coming. Thank you for playing.');
     location.reload();
   }
 })(window.SH);

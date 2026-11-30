@@ -349,7 +349,7 @@
 
   // ---------------------------------------------------------------- her paint
   Ash.paintWard = function (p) {
-    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), c = V(p.pos.x + fx * 2.1, 0, p.pos.z + fz * 2.1), half = 2.3;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), c = V(p.pos.x + fx * 2.1, p.pos.y || 0, p.pos.z + fz * 2.1), half = 2.3;   /* on whatever floor she stands on: the yard, a gallery, a roof, the wall */
     const g = new THREE.Group(); g.position.copy(c); g.rotation.y = p.yaw; S.gfx.scene.add(g);
     const mat = new THREE.MeshBasicMaterial({ map: wardTex(), color: '#ffe4a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 2.1), mat); wall.position.y = 1.05; g.add(wall);
@@ -358,7 +358,7 @@
     for (const sd of [-1, 1]) { const post = S.gfx.glowSprite('#fff0c0', 1.3, 0.9); post.position.set(sd * half, 0.9, 0); g.add(post); const tip = S.gfx.glowSprite('#ffd27a', 0.6, 1); tip.position.set(sd * half, 1.9, 0); g.add(tip); }
     const ward = { id: 'k' + Math.random(), c, u: V(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), n: V(fx, 0, fz), half, g, mat, wall, t: 0, life: 6, side: {}, hit: {} };
     Ash.wards.push(ward); if (Ash.wards.length > 2) killWard(Ash.wards[0]);
-    S.audio.sfx('ward'); S.fx.burst(V(c.x, 0.6, c.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 20, 3, 0.25, { life: 0.6 });
+    S.audio.sfx('ward'); S.story.event && S.story.event('ward', ward); S.fx.burst(V(c.x, c.y + 0.6, c.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 20, 3, 0.25, { life: 0.6 });
     for (const w of A().wolves) if (!w.dead) ward.side[w.id] = Math.sign((w.pos.x - c.x) * fx + (w.pos.z - c.z) * fz) || 1;
     if (S.hud) S.hud.did('paint');
   };
@@ -407,7 +407,10 @@
 
   // ---------------------------------------------------------------- every frame
   const t0 = () => S.now || 0;
+  // is a point within a ward's light? (along it, and close to its face, on the same floor)
+  Ash.wardNear = function (pos, reach) { return Ash.wards.some(wd => !wd.dead && Math.abs((pos.y || 0) - wd.c.y) < 1.5 && Math.abs((pos.x - wd.c.x) * wd.u.x + (pos.z - wd.c.z) * wd.u.z) < wd.half + 0.6 && Math.abs((pos.x - wd.c.x) * wd.n.x + (pos.z - wd.c.z) * wd.n.z) < (reach || 1.6)); };
   Ash.tick = function (dt) {
+    wardTick(dt);
     if (!Ash.built) return; const p = A().player; if (!p) return;
     // paint comes back slowly on its own (quickly while the Warden wears its ash: a ward is the only way through it,
     // so she must never be left without one)
@@ -423,10 +426,14 @@
     Ash.SEALS.forEach((s, i) => { const m = Ash.sealMeshes[i]; if (!m.visible) return; m.material.opacity = S.clamp(m.material.opacity + (s.fade || 0) * dt * 1.6, 0, 0.92); m.material.map.offset.x = t * 0.05; m.position.y = 2.2 + (s.on ? 0 : -(1 - m.material.opacity / 0.92) * 2); if (!s.on && m.material.opacity <= 0) m.visible = false; });
     // the yards wake as she walks into them
     if (Ash.armed && !S.story.busy) for (const z of Ash.ZONES) if (!z.started && !z.done && p.pos.z > z.trigger && Ash.zoneReady(z)) startZone(z);
-    // the wards: they grow in, hold, fade; they burn what crosses them and turn what charges
+    Ash.tick2(dt);
+  };
+  // the wards: they grow in, hold, fade; they burn what crosses them and turn what charges
+  function wardTick(dt) {
+    const t = S.now || 0;
     for (const wd of Ash.wards) {
       if (wd.dead) continue; wd.t += dt; const k = wd.t < 0.25 ? wd.t / 0.25 : wd.t > wd.life - 1 ? (wd.life - wd.t) : 1; wd.mat.opacity = Math.max(0, k) * (0.92 + Math.sin(t * 9) * 0.08); wd.g.children.forEach(c => { if (c.isSprite) c.material.opacity = Math.max(0, k) * 0.9; }); wd.wall.scale.x = Math.min(1, wd.t / 0.2);
-      if (Math.random() < dt * 10) S.fx.mote(V(wd.c.x + wd.u.x * (Math.random() - 0.5) * 4.4, 0.2 + Math.random() * 1.6, wd.c.z + wd.u.z * (Math.random() - 0.5) * 4.4), '#ffe0a0', 0.1, 0.6);
+      if (Math.random() < dt * 10) S.fx.mote(V(wd.c.x + wd.u.x * (Math.random() - 0.5) * 4.4, wd.c.y + 0.2 + Math.random() * 1.6, wd.c.z + wd.u.z * (Math.random() - 0.5) * 4.4), '#ffe0a0', 0.1, 0.6);
       if (wd.t >= wd.life) { killWard(wd); continue; }
       for (const w of A().wolves) {
         if (w.dead || w.gone || w.state === 'sleep') continue; const rx = w.pos.x - wd.c.x, rz = w.pos.z - wd.c.z, a = rx * wd.u.x + rz * wd.u.z, s = rx * wd.n.x + rz * wd.n.z, sz = (w.kind === 'wisp' ? 0.3 : 0.35 * (w.size || 1));
@@ -436,8 +443,8 @@
           // push it back to its own side, and burn it, once per ward
           const out = was * (0.5 + sz + 0.1) - s; w.pos.x += wd.n.x * out; w.pos.z += wd.n.z * out;
           if (!wd.hit[w.id]) { wd.hit[w.id] = 1; const charging = w.state === 'charge' || w.state === 'lunge';
-            S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#fff0c0', '#ffd27a', '#ff8a3a'], 16, 3.5, 0.28, { life: 0.5 }); S.audio.sfx('wardBurn'); S.cam.shake(0.3);
-            if (w.kind) Ash.hurt(w, w.kind === 'brute' ? 2 : 1, wd.n.x * was, wd.n.z * was, { ward: true, charging });
+            S.fx.burst(V(w.pos.x, (w.pos.y || 0) + 1, w.pos.z), ['#fff0c0', '#ffd27a', '#ff8a3a'], 16, 3.5, 0.28, { life: 0.5 }); S.audio.sfx('wardBurn'); S.cam.shake(0.3);
+            if (w.kind) (w.mod || Ash).hurt(w, w.kind === 'brute' ? 2 : 1, wd.n.x * was, wd.n.z * was, { ward: true, charging });
             else A().hurtWolf(w, 1, wd.n.x * was, wd.n.z * was);
             if (w.kind === 'warden' && charging) { w.state = 'stuck'; w.st = w.t; }
           }
@@ -445,6 +452,10 @@
       }
     }
     Ash.wards = Ash.wards.filter(w => !w.dead);
+  }
+  Ash.clearWards = function () { for (const wd of Ash.wards) killWard(wd); Ash.wards = []; };
+  Ash.tick2 = function (dt) {
+    const p = A().player, t = S.now || 0;
     // the embers in the air: they burn her, a ward eats them, a cut sends them back
     for (const b of Ash.bolts) {
       if (b.dead) continue; b.life -= dt; b.pos.addScaledVector(b.vel, dt); b.g.position.copy(b.pos); if (Math.random() < dt * 30) S.fx.mote(b.pos, b.friendly ? '#9fe8ff' : '#ff8a3a', 0.1, 0.25);

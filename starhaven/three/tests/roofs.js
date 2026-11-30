@@ -1,6 +1,6 @@
 // Chapter 2, the rooftops: Vesper goes on ahead roof to roof as she catches him up; a fall puts her back on the last
 // roof she stood on; on the last roof, his report; four glasslings; one cut down shatters and, left alone, stands up
-// again; cut down and lit by a lantern, they are gone; all four gone, the ending page.
+// again; cut down and a ward painted over the shards, they are gone; all four gone, the ending page.
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const out = process.argv[2] || '.'; const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -45,9 +45,9 @@ const { chromium } = require('playwright'); const path = require('path');
   // cut down and lit: gone, all four
   await advance(() => !SH.story.busy && !document.getElementById('dialog').classList.contains('show'), 20000);   // (Vesper says something the first time one stands up)
   for (let i = 0; i < 4; i++) {
-    await ev(i => { const w = SH.roofs.foes[i], p = SH.actors.player; if (w.dead) return; if (w.state === 'climb') { w.state = 'stalk'; } SH.actors.hurtWolf(w, 9, 0, 1, {}); p.pos.set(w.pos.x, p.pos.y, w.pos.z - 1); p.yaw = 0; p.state = 'free'; p.ink = 3; p.inv = 3; SH.input.press('paint'); }, i);
+    await ev(i => { const w = SH.roofs.foes[i], p = SH.actors.player; if (w.dead) return; if (w.state === 'climb') { w.state = 'stalk'; } SH.actors.hurtWolf(w, 9, 0, 1, {}); p.pos.set(w.pos.x, p.pos.y, w.pos.z - 2.1); p.yaw = 0; p.state = 'free'; p.ink = 3; p.inv = 3; SH.input.press('paint'); }, i);
     await until(i => SH.roofs.foes[i].dead, 4000, i); if (!(await ev(() => SH.roofs.foes.every(w => w.dead)))) await advance(() => !SH.story.busy, 8000); }
-  check('Shattered and lit by a lantern, a glassling is gone for good', await ev(() => SH.roofs.foes.every(w => w.dead)), await ev(() => SH.roofs.foes.map(w => w.state)));
+  check('Shattered, and a ward painted over the shards: gone for good', await ev(() => SH.roofs.foes.every(w => w.dead)), await ev(() => SH.roofs.foes.map(w => w.state)));
   const end = await advance(() => document.getElementById('page').classList.contains('show') && /THE ROOFTOPS/.test(document.querySelector('#page h3').textContent), 60000);
   await snap('end');
   check('All four gone: Vesper\'s last word, the rooftops done', end, end ? null : await ev(() => ({ won: SH.flags.roofsWon, ended: SH.flags.roofsEnded, busy: SH.story.busy, step: SH.story.step, err: SH.errors.slice(-2), foes: SH.roofs.foes.map(w => w.state) })));

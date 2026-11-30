@@ -4,8 +4,8 @@
 // roof under a bell tower. Vesper, the spymaster, goes ahead of her roof to roof, slipping across the gaps as a
 // shadow; she keeps up on the Climb's rules (jump, jump again off nothing, dash). On the last roof he gives his
 // report, and the Iron King's glass comes up over the edge to meet them: glasslings.
-// Glasslings: cut one down and it shatters; the shards crawl back together and it stands up again, unless a lantern's
-// light touches them first. Vesper's shadows pin one now and then.
+// Glasslings: cut one down and it shatters; the shards crawl back together and it stands up again, unless a ward is
+// painted over them first. Vesper's shadows pin one now and then.
 (function (S) {
   const OX = 1800;
   const Rf = S.roofs = { OX, built: false, active: false, fight: false, foes: [], fallY: 0 };
@@ -108,7 +108,7 @@
     else if (w.state === 'shattered') {   // the shards crawl back together, unless the light gets them
       const k = S.clamp((el - 2.4) / 1.2, 0, 1);
       w.shards.forEach(s => { s.m.position.lerpVectors(s.out, w.pos.clone().setY(fy + 0.2), k * k); s.m.rotation.y += dt * 4; });
-      const lit = S.lib.lanterns.some(ln => Math.hypot(ln.pos.x - w.pos.x, ln.pos.z - w.pos.z) < 3.6);
+      const lit = S.ash.wardNear(w.pos, 2.4) || w.broken;   // a ward's light over the shards (or Thane's word) and they are gone for good
       if (lit) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }
       else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
     else if (w.state === 'dead') { if (!w.gone && el > 0.3) { w.gone = true; S.gfx.scene.remove(g); } return; }
