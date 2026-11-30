@@ -62,7 +62,7 @@ MINIS.rush = {
       for (const s of g.sweep) s.y = CY + Math.sin(g.t * s.sp + s.ph) * (HW - 40);
       for (const u of g.us) {
         if (u.out >= 0 || u.heldBy) continue;
-        if (u.y < CY - HW + u.r) { u.y = CY - HW + u.r; u.ky = Math.abs(u.ky) * 0.4; } if (u.y > CY + HW - u.r) { u.y = CY + HW - u.r; u.ky = -Math.abs(u.ky) * 0.4; }
+        if (u.y < CY - HW + u.vr) { u.y = CY - HW + u.vr; u.ky = Math.abs(u.ky) * 0.4; } if (u.y > CY + HW - u.vr) { u.y = CY + HW - u.vr; u.ky = -Math.abs(u.ky) * 0.4; }
         if (u.x < X0 + u.r) { u.x = X0 + u.r; u.kx = Math.abs(u.kx) * 0.4; }
         if (!(u.z > 25)) for (const s of g.sweep) {
           const dx = u.x - s.x, dy = u.y - s.y; if (Math.abs(dx) < s.r + u.r * 0.6 && Math.abs(dy) < s.r * 0.75 + u.r * 0.6) {
@@ -200,7 +200,9 @@ MINIS.quake = {
       tray.rotation.z = lerp(tray.rotation.z, -g.dir[0] * k, 0.2); tray.rotation.x = lerp(tray.rotation.x, g.dir[1] * k, 0.2);
       tray.position.x = g.quake > 0 ? Math.sin(T * 50) * 0.05 : 0;
       arrow.visible = g.warn > 0 || g.quake > 0; arrow.position.set(g.dir[0] * 4, 3 + Math.sin(T * 12) * 0.2, g.dir[1] * 3); arrow.rotation.set(g.dir[1] * Math.PI / 2, 0, -g.dir[0] * Math.PI / 2);
-      for (const u of g.us) syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 9 : 0);
+      // toys ride the tilting tray: their ground height follows the tray's slope under them
+      const sz = Math.sin(tray.rotation.z), sx = Math.sin(tray.rotation.x);
+      for (const u of g.us) { const wx = (u.x - CX) * S3, wz = (u.y - CY) * S3; syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 9 : wx * sz - wz * sx); }
     };
     g.draw = () => { drawLabels(g); if (g.warn > 0) txt('QUAKE INCOMING!', W / 2, 100, 32, '#ffcf3a', 'center', 6); };
     return g;

@@ -29,6 +29,9 @@ function physToy(world, t, idx) {
     collisionFilterGroup: gToy, collisionFilterMask: gFloor | PROP_GROUP });
   torso.addShape(new CANNON.Sphere(torsoR * sc));
   torso.addShape(new CANNON.Sphere(torsoR * 0.8 * sc), new CANNON.Vec3(0, 0.4 * sc, 0));
+  // plus a box the size of the toy's real body, so a knocked-down toy lies on the floor instead of sinking into it
+  if (t.bodyBox) { const b = t.bodyBox, c = b.getCenter(new THREE.Vector3()), h = b.getSize(new THREE.Vector3()).multiplyScalar(0.5 * 0.92 * sc);
+    torso.addShape(new CANNON.Box(new CANNON.Vec3(h.x, h.y, h.z)), new CANNON.Vec3(c.x * sc, (c.y - torsoY) * sc, c.z * sc)); }
   W.addBody(torso);
   const floor = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: gFloor, collisionFilterMask: gToy });
   floor.addShape(new CANNON.Box(new CANNON.Vec3(4, 0.5, 4)));

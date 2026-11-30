@@ -80,7 +80,8 @@ const HELPERS = () => {
             // start from where the toy really stands on space a, end where it will stand on space c
             for (const p of G.players) { if (p !== pl) { p.lane = 'exit'; p.pos = G.players.indexOf(p) % EXIT_LEN; } }
             pl.lane = 'loop'; pl.pos = a; settle(); const from = pl.toy.root.position.clone(); pl.pos = c; settle(); const to = pl.toy.root.position.clone();
-            for (let k = 0.15; k < 0.9; k += 0.15) { pl.toy.root.position.lerpVectors(from, to, k); pl.toy.root.position.y += Math.sin(Math.PI * k) * arc; pl.toy.yaw = Math.atan2(to.x - from.x, to.z - from.z); toyTick(pl.toy, 1 / 60, { board: true, moving: true, speed: 1, face: pl.toy.yaw }); for (const [pt] of C.points(pl.toy.root, 12)) { const r = C.inside(pt, solids, rc); if (r && !(arc < 0.5 && /Cylinder/.test(r.o.geometry.type))) note(`hop ${a}→${c} · ${pl.char} in ${C.name(r.o)}`, r.depth); } }
+            for (let k = 0.15; k < 0.9; k += 0.15) { pl.toy.root.position.lerpVectors(from, to, k); pl.toy.root.position.y += Math.sin(Math.PI * k) * arc; pl.toy.yaw = Math.atan2(to.x - from.x, to.z - from.z); toyTick(pl.toy, 1 / 60, { board: true, moving: true, speed: 1, face: pl.toy.yaw }); for (const [pt] of C.points(pl.toy.root, 12)) { const r = C.inside(pt, solids, rc); if (r && !(arc < 0.5 && /Cylinder|Torus/.test(r.o.geometry.type)))   // the Can Tunnel hop goes through the can on purpose
+                 note(`hop ${a}→${c} · ${pl.char} in ${C.name(r.o)}`, r.depth); } }
           }
         }
         world.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
@@ -96,28 +97,32 @@ const HELPERS = () => {
     const pg = await b.newPage({ viewport: { width: 960, height: 540 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + path.resolve(__dirname, '../index.html') + '?test&speed=3&mini=' + id);
     await pg.evaluate(HELPERS);
-    const report = {}; let floorWorst = 0, samples = 0; const t0 = Date.now();
+    const report = {}; let floorWorst = 0, samples = 0, underWhat = ''; const t0 = Date.now();
     while (Date.now() - t0 < secs * 1000) {
       const r = await pg.evaluate(() => {
         const g = window.__g; if (!g || !g.us || !g.us[0] || !g.us[0].toy || typeof WORLD === 'undefined' || !WORLD) return null;
         const C = window.__clip, rc = new THREE.Raycaster(), toyRoots = g.us.filter(u => u.toy).map(u => u.toy.root);
         const props = new Set(); for (const p of WORLD.props || []) p.mesh.traverse(o => props.add(o));
-        const solids = C.solids(WORLD.scene, toyRoots, o => props.has(o) || (g.items || []).some(it => { let f = false; it.mesh && it.mesh.traverse(x => { if (x === o) f = true; }); return f; }));
+        const carried = new Set(); WORLD.scene.traverse(o => { if (o.isGroup && o.children.length === 4 && o.children[0].geometry && o.children[0].geometry.parameters && Math.abs((o.children[0].geometry.parameters.height || 0) - 0.8) < 0.01) o.traverse(x => carried.add(x)); });
+        const puffs = new Set((WORLD.puffs && WORLD.puffs.list || []).map(p => p.m || p.mesh || p));
+        const solids = C.solids(WORLD.scene, toyRoots, o => props.has(o) || carried.has(o) || puffs.has(o) || o.geometry === GEO.sphereLo || (g.balls || []).some(bl => { let f = false; (bl.mesh || bl.m) && (bl.mesh || bl.m).traverse(x => { if (x === o) f = true; }); return f; }) || (g.items || []).some(it => { let f = false; it.mesh && it.mesh.traverse(x => { if (x === o) f = true; }); return f; }));
         const out = {}; let floor = 0;
         for (const u of g.us) {
           if (!u.toy || !u.alive || u.falling || u.out >= 0 || u.heldBy || u.hang > 0 || u.z > 0 || u.stun > 0.05) continue;
           const pts = C.points(u.toy.root, 10);
-          for (const [pt] of pts) { const hit = C.inside(pt, solids, rc); if (hit && hit.depth > 0.04) { const k = `${u.char} in ${C.name(hit.o)}`; out[k] = Math.max(out[k] || 0, +hit.depth.toFixed(3)); } }
+          const st = (u.toy.act ? 'act:' + u.toy.act.kind : u.toy.emote ? 'emote:' + u.toy.emote.kind : u.mvx * u.mvx + u.mvy * u.mvy > 900 ? 'moving' : 'standing');
+          for (const [pt, part] of pts) { const hit = C.inside(pt, solids, rc); if (hit && hit.depth > 0.04) { const k = `${u.char} ${C.part(u.toy, part)} (${st}) in ${C.name(hit.o)}`; out[k] = Math.max(out[k] || 0, +hit.depth.toFixed(3)); } }
           // feet through the floor: lowest toy point vs where the toy stands
-          const low = Math.min(...pts.map(([p]) => p.y)); floor = Math.max(floor, u.toy.root.position.y - low);
+          let low = 1e9, lowWhat = ''; for (const [p, part] of pts) if (p.y < low) { low = p.y; lowWhat = `${u.char} ${C.part(u.toy, part)} (${st})`; }
+          if (u.toy.root.position.y - low > floor) { floor = u.toy.root.position.y - low; out['_under'] = lowWhat; }
         }
         return { out, floor };
       });
-      if (r) { samples++; for (const k in r.out) report[k] = Math.max(report[k] || 0, r.out[k]); floorWorst = Math.max(floorWorst, r.floor); }
+      if (r) { samples++; for (const k in r.out) if (k !== '_under') report[k] = Math.max(report[k] || 0, r.out[k]); if (r.floor > floorWorst) { floorWorst = r.floor; underWhat = r.out._under; } }
       await pg.waitForTimeout(400);
     }
     const keys = Object.keys(report).sort((a, b) => report[b] - report[a]);
-    console.log(id, JSON.stringify({ samples, deepestUnderFloor: +floorWorst.toFixed(3), clipping: keys.slice(0, 12).map(k => `${report[k]} ${k}`), errs: errs.slice(0, 2) }));
+    console.log(id, JSON.stringify({ samples, deepestUnderFloor: +floorWorst.toFixed(3), underWhat, clipping: keys.slice(0, 12).map(k => `${report[k]} ${k}`), errs: errs.slice(0, 2) }));
   }));
   await b.close();
 })();

@@ -224,7 +224,7 @@ MINIS.potato = {
       g.fuse -= dt; g.noTag -= dt;
       for (const u of g.us) u.spdBase = u.spdBase || u.spd, u.spd = u.spdBase * (g.holder === u ? 1.1 : 1);
       stepRunners(g, dt, ai, { noPunch: true, dash: 460 });
-      for (const u of g.us) { u.x = clamp(u.x, FX + u.r, FX + FW - u.r); u.y = clamp(u.y, FY + u.r, FY + FH - u.r); }
+      for (const u of g.us) { u.x = clamp(u.x, FX + u.vr, FX + FW - u.vr); u.y = clamp(u.y, FY + u.vr, FY + FH - u.vr); }
       const [a, b] = g.us;
       if (g.noTag <= 0 && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 8) {
         const from = g.holder, to = g.us.find(u => u !== from); g.holder = to; g.noTag = 0.7;

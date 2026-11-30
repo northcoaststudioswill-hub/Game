@@ -66,7 +66,7 @@ function limbEnd(kind, isLeg, st, r, m, t, o) {
     case 'curl': { mk(new THREE.CylinderGeometry(k * 0.7, k * 0.7, k * 1.4, 14, 1, true), mat('#f4efe0', { r: 0.8, double: true }), 0, k * 0.5, 0, e).rotation.z = Math.PI / 2; break; }
     case 'pincer': { for (const sx of [-1, 1]) { const c = mk(new THREE.ConeGeometry(k * 0.35, k * 1.5, 8), m, sx * k * 0.3, k * 0.75, 0, e); c.rotation.z = -sx * 0.35; } break; }
     case 'paw': { mk(GEO.sphere, m, 0, isLeg ? 0 : k * 0.3, isLeg ? 0.02 : 0, e).scale.set(k * 1.2, k * (isLeg ? 0.8 : 1.1), k * (isLeg ? 1.5 : 1.1)); for (let j = 0; j < 4; j++) mk(GEO.sphereLo, m, Math.cos(j * 1.6) * k, (isLeg ? 0 : k * 0.3) + Math.sin(j * 2.2) * k * 0.6, Math.sin(j * 1.6) * k * 0.6, e).scale.setScalar(k * 0.45); break; }
-    case 'leaf': { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.6, cc: 0.3 }), 0, k * 0.9, 0, e); l.scale.set(k * 0.75, k * 1.5, k * 0.25); break; }
+    case 'leaf': { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.6, cc: 0.3 }), 0, k * 0.75, 0, e); l.scale.set(k * 0.6, k * 1.2, k * 0.22); break; }
     case 'loop': { mk(new THREE.TorusGeometry(k * 0.7, r * 0.42, 6, 18), mat('#c9ced6', { m: 0.95, r: 0.2 }), 0, k * 0.7, 0, e); break; }
     case 'sneaker': { const c = mat(st.footCol || '#ffffff', { r: 0.5, cc: 0.5 }); mk(roundedBox(k * 1.5, k * 0.9, k * 2.6, k * 0.4), c, 0, 0, 0.05, e); mk(roundedBox(k * 1.6, k * 0.32, k * 2.7, k * 0.15), mat('#f4f1e8', { r: 0.7 }), 0, -k * 0.42, 0.05, e); break; }
     case 'pad': { mk(GEO.sphere, m, 0, 0, 0.03, e).scale.set(k * 1.35, k * 0.7, k * 1.8); break; }
@@ -375,6 +375,13 @@ function toyTick(t, dt, s = {}) {
   if (t.extraLegs) for (const X of t.extraLegs) X.g.rotation.x = s.moving && !limp ? Math.sin(t.phase * 2 + X.sd) * 0.6 : Math.sin(T * 2 + X.sd) * 0.08;
   if (t.aura && t.aura.sleepy && !limp) { t.wob.rotation.x += 0.18 + Math.sin(T * 1.5) * 0.04; t.wob.position.y -= 0.03; }   // nodding off
   t.wob.updateMatrix();
+  // swings, flips and lean-backs turn the body around its feet: lift it so no part of the body goes below the ground
+  if (!limp) {
+    if (!t.bodyBox) { t.wob.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(t.wob.matrixWorld).invert(), bb = new THREE.Box3(); t.body.traverse(o => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } }); t.bodyBox = bb; }
+    let low = 0; const b = t.bodyBox;
+    for (let i = 0; i < 8; i++) { _d.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(t.wob.matrix); low = Math.min(low, _d.y); }
+    if (low < -0.02) { t.wob.position.y -= low + 0.02; t.wob.updateMatrix(); }
+  }
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);
   const ax = (t.acc.x * cy - t.acc.z * sy) / sc, az = (t.acc.x * sy + t.acc.z * cy) / sc, ay = t.acc.y / sc;
@@ -430,7 +437,7 @@ function toyTick(t, dt, s = {}) {
         _d.subVectors(L.p1, A); let d = _d.length() || 1e-4; L.p1.copy(A).addScaledVector(_d, L.l1 / d);
         _d.subVectors(L.p2, L.p1); d = _d.length() || 1e-4; L.p2.copy(L.p1).addScaledVector(_d, L.l2 / d);
       }
-      const floor = -(t.root.position.y / sc) + L.r * 0.8;
+      const floor = (s.ground != null ? s.ground : -(t.root.position.y / sc)) + L.r * 0.8;   // s.ground: where the toy stands (the tile top on the board)
       if (L.p2.y < floor) L.p2.y = floor; if (L.p1.y < floor) L.p1.y = floor;
     }
     // place the meshes

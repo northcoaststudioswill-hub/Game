@@ -789,7 +789,7 @@ function buildBoardWorld() {
 function buildHangout(sp) {
   const g0 = sp.grp;
   sp.base = mk(roundedBox(1.5, 0.36, 1.5, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
-  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(0.95); g.position.set(...(sp.y > 630 ? [0.5, -0.22, -0.05] : [0, -0.22, -0.36]));
+  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(0.95); g.position.set(...(sp.y > 630 ? [0.5, -0.22, -0.05] : [0, -0.22, -0.44])); if (sp.y <= 630) g.scale.setScalar(0.86);
   const kinds = {
     'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
     'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
@@ -832,7 +832,7 @@ function boardTick(dt) {
     const front = s.y > 630, hang = p.lane === 'loop' && LOOP[p.pos].type === 'hang';
     const off = same.length > 1 ? [[-0.42, -0.28], [0.42, -0.28], [-0.42, 0.3], [0.42, 0.3]][idx] : [0, 0];
     const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0];
-    target.z += front ? Math.min(off[1], 0) - 0.12 : off[1] + (hang ? 0.5 : 0);
+    target.z += front ? Math.min(off[1], 0) - 0.12 : hang ? 0.5 + Math.max(off[1], -0.02) * 0.9 : off[1];   // on a hangout everyone stays in front of the prop
     if (front && hang) { target.x = bw(s.x, s.y).x - 0.38 + (off[0] ? off[0] * 0.45 : 0); }      // bottom-row hangouts: prop on the right, toys on the left
     const t = p.toy; let moving = false;
     if (p.anim) {
@@ -849,7 +849,7 @@ function boardTick(dt) {
     let face = moving ? t.yaw : 0, look = null;
     const mover = G.current >= 0 && G.current !== p.seat ? G.players[G.current] : null;
     if (!moving && mover && mover.toy) { const d = mover.toy.root.position.clone().sub(t.root.position), ang = Math.atan2(d.x, d.z); face = clamp(ang, -0.9, 0.9); look = [clamp(Math.sin(ang - face) * 2, -1, 1), 0.2]; }
-    toyTick(t, dt, { board: true, moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0, dance: p === G.winner ? DANCE[p.char] : null });
+    toyTick(t, dt, { board: true, ground: moving ? null : 0, moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0, dance: p === G.winner ? DANCE[p.char] : null });
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -866,7 +866,7 @@ function boardTick(dt) {
       sp.tok.userData.type = sp.type;
     }
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
-    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, 0.95 + (lv - 1) * 0.25, 0.1)); }
+    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, (sp.y > 630 ? 0.95 : 0.86) + (lv - 1) * 0.2, 0.1)); }
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
     const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);

@@ -13745,7 +13745,7 @@ function limbEnd(kind, isLeg, st, r, m, t, o) {
     case 'curl': { mk(new THREE.CylinderGeometry(k * 0.7, k * 0.7, k * 1.4, 14, 1, true), mat('#f4efe0', { r: 0.8, double: true }), 0, k * 0.5, 0, e).rotation.z = Math.PI / 2; break; }
     case 'pincer': { for (const sx of [-1, 1]) { const c = mk(new THREE.ConeGeometry(k * 0.35, k * 1.5, 8), m, sx * k * 0.3, k * 0.75, 0, e); c.rotation.z = -sx * 0.35; } break; }
     case 'paw': { mk(GEO.sphere, m, 0, isLeg ? 0 : k * 0.3, isLeg ? 0.02 : 0, e).scale.set(k * 1.2, k * (isLeg ? 0.8 : 1.1), k * (isLeg ? 1.5 : 1.1)); for (let j = 0; j < 4; j++) mk(GEO.sphereLo, m, Math.cos(j * 1.6) * k, (isLeg ? 0 : k * 0.3) + Math.sin(j * 2.2) * k * 0.6, Math.sin(j * 1.6) * k * 0.6, e).scale.setScalar(k * 0.45); break; }
-    case 'leaf': { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.6, cc: 0.3 }), 0, k * 0.9, 0, e); l.scale.set(k * 0.75, k * 1.5, k * 0.25); break; }
+    case 'leaf': { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.6, cc: 0.3 }), 0, k * 0.75, 0, e); l.scale.set(k * 0.6, k * 1.2, k * 0.22); break; }
     case 'loop': { mk(new THREE.TorusGeometry(k * 0.7, r * 0.42, 6, 18), mat('#c9ced6', { m: 0.95, r: 0.2 }), 0, k * 0.7, 0, e); break; }
     case 'sneaker': { const c = mat(st.footCol || '#ffffff', { r: 0.5, cc: 0.5 }); mk(roundedBox(k * 1.5, k * 0.9, k * 2.6, k * 0.4), c, 0, 0, 0.05, e); mk(roundedBox(k * 1.6, k * 0.32, k * 2.7, k * 0.15), mat('#f4f1e8', { r: 0.7 }), 0, -k * 0.42, 0.05, e); break; }
     case 'pad': { mk(GEO.sphere, m, 0, 0, 0.03, e).scale.set(k * 1.35, k * 0.7, k * 1.8); break; }
@@ -14054,6 +14054,13 @@ function toyTick(t, dt, s = {}) {
   if (t.extraLegs) for (const X of t.extraLegs) X.g.rotation.x = s.moving && !limp ? Math.sin(t.phase * 2 + X.sd) * 0.6 : Math.sin(T * 2 + X.sd) * 0.08;
   if (t.aura && t.aura.sleepy && !limp) { t.wob.rotation.x += 0.18 + Math.sin(T * 1.5) * 0.04; t.wob.position.y -= 0.03; }   // nodding off
   t.wob.updateMatrix();
+  // swings, flips and lean-backs turn the body around its feet: lift it so no part of the body goes below the ground
+  if (!limp) {
+    if (!t.bodyBox) { t.wob.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(t.wob.matrixWorld).invert(), bb = new THREE.Box3(); t.body.traverse(o => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } }); t.bodyBox = bb; }
+    let low = 0; const b = t.bodyBox;
+    for (let i = 0; i < 8; i++) { _d.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(t.wob.matrix); low = Math.min(low, _d.y); }
+    if (low < -0.02) { t.wob.position.y -= low + 0.02; t.wob.updateMatrix(); }
+  }
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);
   const ax = (t.acc.x * cy - t.acc.z * sy) / sc, az = (t.acc.x * sy + t.acc.z * cy) / sc, ay = t.acc.y / sc;
@@ -14109,7 +14116,7 @@ function toyTick(t, dt, s = {}) {
         _d.subVectors(L.p1, A); let d = _d.length() || 1e-4; L.p1.copy(A).addScaledVector(_d, L.l1 / d);
         _d.subVectors(L.p2, L.p1); d = _d.length() || 1e-4; L.p2.copy(L.p1).addScaledVector(_d, L.l2 / d);
       }
-      const floor = -(t.root.position.y / sc) + L.r * 0.8;
+      const floor = (s.ground != null ? s.ground : -(t.root.position.y / sc)) + L.r * 0.8;   // s.ground: where the toy stands (the tile top on the board)
       if (L.p2.y < floor) L.p2.y = floor; if (L.p1.y < floor) L.p1.y = floor;
     }
     // place the meshes
@@ -14832,6 +14839,9 @@ function physToy(world, t, idx) {
     collisionFilterGroup: gToy, collisionFilterMask: gFloor | PROP_GROUP });
   torso.addShape(new CANNON.Sphere(torsoR * sc));
   torso.addShape(new CANNON.Sphere(torsoR * 0.8 * sc), new CANNON.Vec3(0, 0.4 * sc, 0));
+  // plus a box the size of the toy's real body, so a knocked-down toy lies on the floor instead of sinking into it
+  if (t.bodyBox) { const b = t.bodyBox, c = b.getCenter(new THREE.Vector3()), h = b.getSize(new THREE.Vector3()).multiplyScalar(0.5 * 0.92 * sc);
+    torso.addShape(new CANNON.Box(new CANNON.Vec3(h.x, h.y, h.z)), new CANNON.Vec3(c.x * sc, (c.y - torsoY) * sc, c.z * sc)); }
   W.addBody(torso);
   const floor = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: gFloor, collisionFilterMask: gToy });
   floor.addShape(new CANNON.Box(new CANNON.Vec3(4, 0.5, 4)));
@@ -15085,7 +15095,7 @@ const S3 = 1 / 50;
 function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
   const tm = traitMods(SEATS[seat].char);
-  return { hid: HIDDEN[SEATS[seat].char] || HIDDEN.remote, spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  return { hid: HIDDEN[SEATS[seat].char] || HIDDEN.remote, spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, vr: 34, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -15452,7 +15462,7 @@ function pushOutOfCover(g) {
   for (const u of g.us) {
     if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.z > 50) continue;
     for (const o of g.obstacles) {
-      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), min = o.r + u.r * 0.8;
+      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), min = o.r + (u.vr || u.r);   // keep the whole drawn toy out of cover, not just its bump circle
       if (d >= min || d < 0.001) continue;
       const nx = dx / d, ny = dy / d; u.x = o.x + nx * min; u.y = o.y + ny * min;
       const kn = u.kx * nx + u.ky * ny; if (kn < 0) { u.kx -= 1.6 * kn * nx; u.ky -= 1.6 * kn * ny; if (kn < -250) { u.stun = Math.max(u.stun, 0.4); u.knock = [nx, ny]; sfx('bump'); SHAKE = Math.max(SHAKE, 5); } }
@@ -15783,8 +15793,8 @@ MINIS.vacuum = {
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x = lerp(u.x, u.sx, 0.2); u.y = lerp(u.y, u.sy, 0.2); if (u.falling > 0.6) u.alive = false; continue; }
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.5; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.5; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.5; } if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.5; }
+        if (u.x < FX + u.vr) { u.x = FX + u.vr; u.kx = Math.abs(u.kx) * 0.5; } if (u.x > FX + FW - u.vr) { u.x = FX + FW - u.vr; u.kx = -Math.abs(u.kx) * 0.5; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.5; } if (u.y > FY + FH - u.vr) { u.y = FY + FH - u.vr; u.ky = -Math.abs(u.ky) * 0.5; }
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
@@ -15964,7 +15974,8 @@ MINIS.dodge = {
         if (u.out >= 0) { u.falling += dt; if (u.falling > 1.6) u.alive = false; continue; }
         const [lo, hi] = side(u);
         if (u.x < lo) { u.x = lo; u.kx = Math.abs(u.kx) * 0.3; } if (u.x > hi) { u.x = hi; u.kx = -Math.abs(u.kx) * 0.3; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; } if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.3; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.3; } if (u.y > FY + FH - u.vr) { u.y = FY + FH - u.vr; u.ky = -Math.abs(u.ky) * 0.3; }
+        if (g.obstacles) for (const o of g.obstacles) { const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), mn = o.r + u.vr; if (d < mn && d > 0.01) { u.x = o.x + dx / d * mn; u.y = o.y + dy / d * mn; } }   // the side limit must not push anyone into cover
         if (!u.ball) for (const b of g.balls) {
           if (b.held || b.flying) continue;
           if (Math.hypot(b.x - u.x, b.y - u.y) < u.r + 22) { b.held = u; u.ball = b; sfx('sel'); break; }
@@ -16107,8 +16118,8 @@ MINIS.avalanche = {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.y += 300 * dt; if (u.falling > 1.0) u.alive = false; continue; }
         if (u.heldBy || u.z > 0) continue;
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; }
+        if (u.x < FX + u.vr) { u.x = FX + u.vr; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.vr) { u.x = FX + FW - u.vr; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.3; }
         if (u.y > FY + FH + 10) ringOut(g, u);
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
@@ -16540,8 +16551,8 @@ MINIS.brawl = {
             g.items.splice(g.items.indexOf(it), 1); sfx('ok'); break;
           }
         }
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.4; }
+        if (u.x < FX + u.vr) { u.x = FX + u.vr; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.vr) { u.x = FX + FW - u.vr; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.4; }
         if (u.y > FY + FH + 8) { ringOut(g, u, 0.5); if (u.out >= 0 && u.weapon) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; } }
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -16613,7 +16624,7 @@ MINIS.mug = {
       top.material.emissiveIntensity = g.king ? 0.6 + Math.sin(T * 8) * 0.2 : 0.15;
       coffee.position.y = -0.45 + Math.sin(T) * 0.02;
       for (const u of g.us) {
-        const up = onHill(u) && !u.falling ? mugH : 0;
+        const up = !u.falling && Math.hypot(u.x - CX, u.y - CY) < HILL + 14 ? mugH : 0;   // step up onto the rim (scoring still uses onHill)
         syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 4 : up, { mood: u.dizzy > 0 ? 'ko' : u === g.king ? 'big' : null, cheer: g.done && g.ranks && g.ranks[u.seat] === 0 });
       }
       crown.visible = !!g.king; if (g.king && g.king.toy) { const p = g.king.toy.root.position; crown.position.set(p.x, p.y + 2.1 + Math.sin(T * 5) * 0.08, p.z); crown.rotation.y += dt * 2; }
@@ -16907,7 +16918,7 @@ MINIS.rush = {
       for (const s of g.sweep) s.y = CY + Math.sin(g.t * s.sp + s.ph) * (HW - 40);
       for (const u of g.us) {
         if (u.out >= 0 || u.heldBy) continue;
-        if (u.y < CY - HW + u.r) { u.y = CY - HW + u.r; u.ky = Math.abs(u.ky) * 0.4; } if (u.y > CY + HW - u.r) { u.y = CY + HW - u.r; u.ky = -Math.abs(u.ky) * 0.4; }
+        if (u.y < CY - HW + u.vr) { u.y = CY - HW + u.vr; u.ky = Math.abs(u.ky) * 0.4; } if (u.y > CY + HW - u.vr) { u.y = CY + HW - u.vr; u.ky = -Math.abs(u.ky) * 0.4; }
         if (u.x < X0 + u.r) { u.x = X0 + u.r; u.kx = Math.abs(u.kx) * 0.4; }
         if (!(u.z > 25)) for (const s of g.sweep) {
           const dx = u.x - s.x, dy = u.y - s.y; if (Math.abs(dx) < s.r + u.r * 0.6 && Math.abs(dy) < s.r * 0.75 + u.r * 0.6) {
@@ -17045,7 +17056,9 @@ MINIS.quake = {
       tray.rotation.z = lerp(tray.rotation.z, -g.dir[0] * k, 0.2); tray.rotation.x = lerp(tray.rotation.x, g.dir[1] * k, 0.2);
       tray.position.x = g.quake > 0 ? Math.sin(T * 50) * 0.05 : 0;
       arrow.visible = g.warn > 0 || g.quake > 0; arrow.position.set(g.dir[0] * 4, 3 + Math.sin(T * 12) * 0.2, g.dir[1] * 3); arrow.rotation.set(g.dir[1] * Math.PI / 2, 0, -g.dir[0] * Math.PI / 2);
-      for (const u of g.us) syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 9 : 0);
+      // toys ride the tilting tray: their ground height follows the tray's slope under them
+      const sz = Math.sin(tray.rotation.z), sx = Math.sin(tray.rotation.x);
+      for (const u of g.us) { const wx = (u.x - CX) * S3, wz = (u.y - CY) * S3; syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 9 : wx * sz - wz * sx); }
     };
     g.draw = () => { drawLabels(g); if (g.warn > 0) txt('QUAKE INCOMING!', W / 2, 100, 32, '#ffcf3a', 'center', 6); };
     return g;
@@ -17365,7 +17378,7 @@ MINIS.potato = {
       g.fuse -= dt; g.noTag -= dt;
       for (const u of g.us) u.spdBase = u.spdBase || u.spd, u.spd = u.spdBase * (g.holder === u ? 1.1 : 1);
       stepRunners(g, dt, ai, { noPunch: true, dash: 460 });
-      for (const u of g.us) { u.x = clamp(u.x, FX + u.r, FX + FW - u.r); u.y = clamp(u.y, FY + u.r, FY + FH - u.r); }
+      for (const u of g.us) { u.x = clamp(u.x, FX + u.vr, FX + FW - u.vr); u.y = clamp(u.y, FY + u.vr, FY + FH - u.vr); }
       const [a, b] = g.us;
       if (g.noTag <= 0 && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 8) {
         const from = g.holder, to = g.us.find(u => u !== from); g.holder = to; g.noTag = 0.7;
@@ -18195,7 +18208,7 @@ function buildBoardWorld() {
 function buildHangout(sp) {
   const g0 = sp.grp;
   sp.base = mk(roundedBox(1.5, 0.36, 1.5, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
-  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(0.95); g.position.set(...(sp.y > 630 ? [0.5, -0.22, -0.05] : [0, -0.22, -0.36]));
+  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(0.95); g.position.set(...(sp.y > 630 ? [0.5, -0.22, -0.05] : [0, -0.22, -0.44])); if (sp.y <= 630) g.scale.setScalar(0.86);
   const kinds = {
     'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
     'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
@@ -18238,7 +18251,7 @@ function boardTick(dt) {
     const front = s.y > 630, hang = p.lane === 'loop' && LOOP[p.pos].type === 'hang';
     const off = same.length > 1 ? [[-0.42, -0.28], [0.42, -0.28], [-0.42, 0.3], [0.42, 0.3]][idx] : [0, 0];
     const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0];
-    target.z += front ? Math.min(off[1], 0) - 0.12 : off[1] + (hang ? 0.5 : 0);
+    target.z += front ? Math.min(off[1], 0) - 0.12 : hang ? 0.5 + Math.max(off[1], -0.02) * 0.9 : off[1];   // on a hangout everyone stays in front of the prop
     if (front && hang) { target.x = bw(s.x, s.y).x - 0.38 + (off[0] ? off[0] * 0.45 : 0); }      // bottom-row hangouts: prop on the right, toys on the left
     const t = p.toy; let moving = false;
     if (p.anim) {
@@ -18255,7 +18268,7 @@ function boardTick(dt) {
     let face = moving ? t.yaw : 0, look = null;
     const mover = G.current >= 0 && G.current !== p.seat ? G.players[G.current] : null;
     if (!moving && mover && mover.toy) { const d = mover.toy.root.position.clone().sub(t.root.position), ang = Math.atan2(d.x, d.z); face = clamp(ang, -0.9, 0.9); look = [clamp(Math.sin(ang - face) * 2, -1, 1), 0.2]; }
-    toyTick(t, dt, { board: true, moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0, dance: p === G.winner ? DANCE[p.char] : null });
+    toyTick(t, dt, { board: true, ground: moving ? null : 0, moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0, dance: p === G.winner ? DANCE[p.char] : null });
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -18272,7 +18285,7 @@ function boardTick(dt) {
       sp.tok.userData.type = sp.type;
     }
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
-    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, 0.95 + (lv - 1) * 0.25, 0.1)); }
+    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, (sp.y > 630 ? 0.95 : 0.86) + (lv - 1) * 0.2, 0.1)); }
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
     const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);

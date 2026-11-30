@@ -7,7 +7,7 @@ const S3 = 1 / 50;
 function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
   const tm = traitMods(SEATS[seat].char);
-  return { hid: HIDDEN[SEATS[seat].char] || HIDDEN.remote, spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  return { hid: HIDDEN[SEATS[seat].char] || HIDDEN.remote, spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, vr: 34, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -374,7 +374,7 @@ function pushOutOfCover(g) {
   for (const u of g.us) {
     if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.z > 50) continue;
     for (const o of g.obstacles) {
-      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), min = o.r + u.r * 0.8;
+      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), min = o.r + (u.vr || u.r);   // keep the whole drawn toy out of cover, not just its bump circle
       if (d >= min || d < 0.001) continue;
       const nx = dx / d, ny = dy / d; u.x = o.x + nx * min; u.y = o.y + ny * min;
       const kn = u.kx * nx + u.ky * ny; if (kn < 0) { u.kx -= 1.6 * kn * nx; u.ky -= 1.6 * kn * ny; if (kn < -250) { u.stun = Math.max(u.stun, 0.4); u.knock = [nx, ny]; sfx('bump'); SHAKE = Math.max(SHAKE, 5); } }
@@ -705,8 +705,8 @@ MINIS.vacuum = {
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x = lerp(u.x, u.sx, 0.2); u.y = lerp(u.y, u.sy, 0.2); if (u.falling > 0.6) u.alive = false; continue; }
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.5; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.5; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.5; } if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.5; }
+        if (u.x < FX + u.vr) { u.x = FX + u.vr; u.kx = Math.abs(u.kx) * 0.5; } if (u.x > FX + FW - u.vr) { u.x = FX + FW - u.vr; u.kx = -Math.abs(u.kx) * 0.5; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.5; } if (u.y > FY + FH - u.vr) { u.y = FY + FH - u.vr; u.ky = -Math.abs(u.ky) * 0.5; }
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
@@ -886,7 +886,8 @@ MINIS.dodge = {
         if (u.out >= 0) { u.falling += dt; if (u.falling > 1.6) u.alive = false; continue; }
         const [lo, hi] = side(u);
         if (u.x < lo) { u.x = lo; u.kx = Math.abs(u.kx) * 0.3; } if (u.x > hi) { u.x = hi; u.kx = -Math.abs(u.kx) * 0.3; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; } if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.3; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.3; } if (u.y > FY + FH - u.vr) { u.y = FY + FH - u.vr; u.ky = -Math.abs(u.ky) * 0.3; }
+        if (g.obstacles) for (const o of g.obstacles) { const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), mn = o.r + u.vr; if (d < mn && d > 0.01) { u.x = o.x + dx / d * mn; u.y = o.y + dy / d * mn; } }   // the side limit must not push anyone into cover
         if (!u.ball) for (const b of g.balls) {
           if (b.held || b.flying) continue;
           if (Math.hypot(b.x - u.x, b.y - u.y) < u.r + 22) { b.held = u; u.ball = b; sfx('sel'); break; }
@@ -1029,8 +1030,8 @@ MINIS.avalanche = {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.y += 300 * dt; if (u.falling > 1.0) u.alive = false; continue; }
         if (u.heldBy || u.z > 0) continue;
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; }
+        if (u.x < FX + u.vr) { u.x = FX + u.vr; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.vr) { u.x = FX + FW - u.vr; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.3; }
         if (u.y > FY + FH + 10) ringOut(g, u);
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
@@ -1462,8 +1463,8 @@ MINIS.brawl = {
             g.items.splice(g.items.indexOf(it), 1); sfx('ok'); break;
           }
         }
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.4; }
+        if (u.x < FX + u.vr) { u.x = FX + u.vr; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.vr) { u.x = FX + FW - u.vr; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.vr) { u.y = FY + u.vr; u.ky = Math.abs(u.ky) * 0.4; }
         if (u.y > FY + FH + 8) { ringOut(g, u, 0.5); if (u.out >= 0 && u.weapon) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; } }
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -1535,7 +1536,7 @@ MINIS.mug = {
       top.material.emissiveIntensity = g.king ? 0.6 + Math.sin(T * 8) * 0.2 : 0.15;
       coffee.position.y = -0.45 + Math.sin(T) * 0.02;
       for (const u of g.us) {
-        const up = onHill(u) && !u.falling ? mugH : 0;
+        const up = !u.falling && Math.hypot(u.x - CX, u.y - CY) < HILL + 14 ? mugH : 0;   // step up onto the rim (scoring still uses onHill)
         syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 4 : up, { mood: u.dizzy > 0 ? 'ko' : u === g.king ? 'big' : null, cheer: g.done && g.ranks && g.ranks[u.seat] === 0 });
       }
       crown.visible = !!g.king; if (g.king && g.king.toy) { const p = g.king.toy.root.position; crown.position.set(p.x, p.y + 2.1 + Math.sin(T * 5) * 0.08, p.z); crown.rotation.y += dt * 2; }

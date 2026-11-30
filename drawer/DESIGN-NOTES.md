@@ -557,3 +557,20 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
   - Every foot rests on its sole line.
   - Sock Lounge, Bookworm Nook and Glass Dish Diner got real props.
 - **Board result now:** about 600 shallow spots, the deepest 0.21 (they were up to 0.56). Remaining: legs dipping about 0.1 into caps and hangout bases (the leg chain can sag below the tile top), and Battery when four share space 17. The minigame clipping run is still to do.
+- **Clipping pass, finished:**
+  - **Board:** 18 shallow touches left, all 0.13 or less, from 1,687 at the start.
+    - Legs stop at the tile top, not the drawer floor.
+    - Everyone stands in front of a hangout's prop.
+    - Hangout props are scaled 0.86 and set back further.
+    - Seed's leaf hands are smaller.
+  - **Minigames:**
+    - Toys keep their whole drawn width out of cover and walls (`vr` 34, against the bump radius `r` 24).
+    - Swings, flips and lean-backs lift the body so nothing goes below the ground.
+    - Drawer Quake toys ride the tray's tilt.
+    - King of the Mug toys step up onto the rim visually; scoring is unchanged.
+    - Dodgeball pushes toys back out of cover after its side limit.
+    - Knocked-down physics bodies have a box the size of the real body.
+  - **Left over:**
+    - A brief dip into the floor during the first ~0.3 s of getting up in Sumo and Rush.
+    - Shallow foot touches.
+    - One unexplained joint spike (24) in Ruler Rush that didn't repeat in 3 reruns.
