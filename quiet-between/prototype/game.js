@@ -5316,6 +5316,8 @@ const QB_CTX = {
   get camera() { return camera; },
   get hemi() { return hemi; },
   get keyLight() { return keyLight; },
+  get exileDone() { return exileDone; },
+  get exileNext() { return exileNext; },
   get TITLE_VIEW() { return TITLE_VIEW; }, set TITLE_VIEW(v) { TITLE_VIEW = v; },
   get tone() { return tone; },
   get SFX() { return SFX; },
@@ -5439,6 +5441,7 @@ const QB_CTX = {
   get TICKS() { return TICKS; },
   get last() { return last; }, set last(v) { last = v; },
   get frame() { return frame; },
+  get tip() { return tip; },
   get openPanel() { return openPanel; },
   get wallet() { return wallet; },
   get buyCard() { return buyCard; },
@@ -5451,6 +5454,7 @@ const QB_SYSTEMS = {
   "phone-budget": () => import("qb-sys/phone-budget.js"),
   "spinward": () => import("qb-sys/spinward.js"),
   "title-view": () => import("qb-sys/title-view.js"),
+  "tug-window": () => import("qb-sys/tug-window.js"),
   "vrm": () => import("qb-sys/vrm.js"),
 };
 for (const [k, f] of Object.entries(QB_SYSTEMS)) f().then(m => m.start(QB_CTX)).catch(e => console.error('system failed to load:', k, e));
