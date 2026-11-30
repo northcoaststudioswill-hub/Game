@@ -46,6 +46,10 @@ const ROOMS = OX ? {
   fwd2: { x0: -1.1, x1: 1.1, z0: 10, z1: 12, h: 2.6, corr: true },
   cockpit: { x0: -3.2, x1: 3.2, z0: 12, z1: 17.2, h: 2.9, strip: 'cold', name: 'Cockpit', window: { side: 'z1', a0: -2.8, a1: 2.8, y0: 1.2, y1: 2.6 } },
   hold: { x0: -14, x1: -5.5, z0: -20, z1: -10, h: 4.5, strip: 'amber', name: 'Hold', holes: { x1: [{ a0: -11.8, a1: -10.2, y1: 2.4 }] } },
+} : ES ? {
+  // the coast in a storm: a shelf for the skiff, the beach, and the old lander wreck where the transponder goes
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  beach: { x0: -16, x1: 16, z0: -40, z1: -8, h: 40, open: true, floor: 'ground' },
 } : OP ? {
   // Survey Station Fourteen: a ridge pad, the yard, and three half-buried Structure modules
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },

@@ -11,7 +11,7 @@ const EXILE = [
   { k: 'outpost', name: 'Not on the Chart', board: 'STATION 14' },
   { k: 'crate', name: 'Anand\'s Crate', tug: true },
   { k: 'landing', name: 'The Landing', board: 'THE LANDING' },
-  { k: 'escape', name: 'Reported Killed', planned: true },
+  { k: 'escape', name: 'Reported Killed', board: 'THE STORM' },
 ];
 const exileDone = k => k === 'crate' ? !!SAVE.crateRead : !!(SAVE.drops || {})[k];
 const exileNext = () => EXILE.find(c => !c.planned && !exileDone(c.k)) || null;
@@ -25,6 +25,10 @@ const EXILE_BEATS = {
   terra: () => [L('MIRIAM', 'Station Six didn\'t fail. Somebody voted it off. Now ask yourself why there\'s a salvage concession on a planet they\'ve given up on.'),
     L('TENDER', 'Because what\'s down here is worth more than what\'s up there.'), L('MIRIAM', 'Good. Keep asking. Quietly.'),
     L('SEALER', 'And there\'s a site on the scope that isn\'t on any chart. Captain Sealer has never heard of it.')],
+  landing: () => [L('DERYA~', 'Commander. My uncle heard what you brought up from the Landing. Everyone on the band heard. So did the concession.'),
+    L('DERYA~', 'Yusuf Karaca will take the Second Opinion off-world. Ships above the cloud, the night a storm wall crosses the coast. His price comes later. It always does.'),
+    L('SEALER', 'Captain Sealer would like it on record that he is being mutinied against.'), L('SEALER', '...Gently. And that he agrees. Take her, Tender. I\'ve been looking for someone to blame for twenty years.'),
+    'There\'s a storm wall on the weather board, three days out. The concession will believe anything it reads about a storm.'],
   outpost: () => [L('SEALER', 'The supply run came up while you were down. There\'s a crate in the bay with your name on it.'),
     L('SEALER', 'Nobody sends convicts crates. Captain Sealer is suspicious on your behalf.'), 'My name, stencilled. Somebody up there remembers where I am.'],
 };
