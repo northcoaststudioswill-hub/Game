@@ -31,6 +31,13 @@ reading `greybox.js` (about 1 MB) or many source files.
 - `python3 tests/build_checks.py` checks layers, names and the arcade packaging.
 - `node tests/bot.js [minutes] [seed]` plays and reports problems.
 - `node tests/check_game.js <game folder or file>` checks a game before anyone plays it (exit 1 on problems).
+- `node tests/play_game.js <game> [minutes] [seed]` plays the game by its quests (fights, collects, buys, crafts,
+  walks with path-finding) and reports what it could not finish and why, deaths and stuck places. It writes
+  `play_report.json`, `play_end.png` and `play_heatmap.png`.
+- `node tests/photo_booth.js <game>` takes pictures of a game: from above, the hero, the places that matter, and the
+  screen on desktop and phones. It writes `booth_contact.png`. Look at it before judging how a game looks.
+- `python3 tools/open_report.py report.json` opens a report the owner saved with Report a problem. It writes the
+  picture and prints what happened in the last 20 seconds.
 - `python3 new_game.py my-game` starts a game in `../games/my-game/` with its own copy of the engine.
 - `python3 tools/make_maker.py [--artifact OUT]` makes maker.html (and the artifact page).
 
@@ -95,7 +102,7 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 3. Use what exists before writing code: the level generator (`generate`), enemy kinds, quests, shops and the menus.
    A character's look comes from a brief (`kit.readBrief`) or the Character Maker.
 4. Check it: `node tests/check_game.js ../games/name` lists the problems in plain words (unfinishable quests, keys
-   with no door, things inside walls ...). In the game, Menu > Check game (F10). Then play it with the bot.
+   with no door, things inside walls ...). In the game, Menu > Check game (F10). Then run `tests/play_game.js` and `tests/photo_booth.js` on it and read the results.
 5. Take screenshots with Playwright (`require('playwright')`, `chromium.launch()`), at iPhone size too, and look at
    them before saying something looks right.
 

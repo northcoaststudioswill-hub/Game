@@ -70,6 +70,9 @@ Ready-made game systems; each is described at the top of its file in `src/kits/`
 | Looks (`looks.js`, `brief.js`) | on | A smooth, outlined body worn over any humanoid skeleton, made from numbers in layers (proportions, masses, face, hair, clothes, colours); every move still drives it. A brief written in a character artist's terms reads into a look and back. `"look"` on the hero or a cast design; `kit.applyLook`, `kit.readBrief`; a library on the device and in `.greybox-look.json` files |
 | Character Maker (`maker.js`, `maker.html`) | `"modules": { "maker": true }` | A page for making characters: brief, sliders, a turntable stage (walk, run, wave), the library, and, when opened as a Claude artifact, Claude writing the look from your words or a picture and checking it against the picture, with a token and cost estimate before anything is sent |
 | Side panel (`sidepanel.js`) | `"modules": { "sidepanel": true }` (on in new games) | The left side of the screen as the game's information column: the quest being followed (goals ticked, counts with bars; tap for the journal), a feed of notifications that slide in and fade (coins add up, new quests, goals, achievements, checkpoints, every toast), and the buttons to press right now drawn for the device in use (key caps, coloured A/B/X/Y, touch labels), with what you can use first. `kit.notify`, `kit.sideButtons`, `kit.sideLabel`. Its look (Menu > Panel style): sliders for text size, opacity, shadow, panel opacity, width, roundness, spacing, stripe and size on phones; colour pickers for accent, text, panel, good, warning and info; font; how long notifications stay and how many show. Kept on the device, and "Copy for the game file" makes it the game's own (`"sidepanel": { "style": { ... } }`) |
+| Checker (`checker.js`) | on | Finds what will go wrong before anyone plays: unfinishable quests, keys with no door, unknown things, things inside walls, missing designs. Menu > Check game (F10); `node tests/check_game.js <game>` |
+| Play data (`playdata.js`) | on | Records play on the device (trail, hurt, deaths, stuck spots, quest times, money) and shows a heatmap from above and the numbers, with an economy check (coins in the level against shop prices). Menu > Play data |
+| Report a problem (`reporter.js`) | on | Freezes the moment and saves a file with a picture, your note, where the hero is and the last 20 seconds of play, to hand to Claude (`tools/open_report.py`). Menu > Report a problem, or hold View |
 | Level generator (`levelgen.js`) | on | Dungeons, towns, obstacle courses and arenas from a seed, made of ordinary things the editor can change (F9, `kit.generate`, `"generate"` in the game file) |
 
 ## Building in the game
@@ -154,6 +157,9 @@ window.GREYBOX_GAME = {
 - `index.html?boot=blank` boots with no game file.
 
 ## Tests
+
+For a game: `node tests/check_game.js <game>` (problems before play), `node tests/play_game.js <game> [minutes]` (a bot that plays by the quests and reports what it could not finish, with a heatmap), `node tests/photo_booth.js <game>` (pictures of the level, the hero, the places that matter and the screen on desktop and phones, on one contact sheet).
+
 
 `node tests/run.js` (Playwright with Chromium) and `python3 tests/build_checks.py`.
 

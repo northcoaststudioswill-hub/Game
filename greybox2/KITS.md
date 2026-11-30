@@ -776,6 +776,24 @@ up walls, the eagle flies. kit.playAs(c) takes over a given one; kit.playAs() go
 
 kit: `playAs`, `playing`, `playNext`
 
+## playdata
+
+*kits · on · needs character, hero, ui, input, level · uses economy, quests, health*
+
+```
+PLAYDATA: what happens when people play, kept on the device, for heatmaps and balance.
+Recorded for player one, quietly: where they went (a trail), where they were hurt and by what, where they died,
+where they got stuck (pushing to move but going nowhere for 3 s), how long each quest took, money earned and spent,
+what they bought. Each play is a session; the last 20 are kept on the device for this game.
+Menu > Play data shows the level from above with the trail (blue), hurt (orange), deaths (red crosses) and stuck
+spots (purple), and the numbers: sessions, play time, deaths and what caused them, quest times, money in and out,
+and the economy check (coins in the level and its loot against the shop's prices).
+kit.playData() -> { sessions, summary, balance }, kit.heatmap() -> a picture (data URL), kit.clearPlayData(),
+kit.playEvent(kind, data) records a game's own event at player one's position. Off with "playdata": { "record": false }.
+```
+
+kit: `clearPlayData`, `heatmap`, `playData`, `playEvent`, `savePlayData`
+
 ## players
 
 *kits · on · needs character, input, camera, ui, hero, motion, render · uses cast*
@@ -886,6 +904,22 @@ file's "ghosts" (kit.recordingData() gives it as data) and play it with kit.ghos
 ```
 
 kit: `ghost`, `ghostAt`, `ghostOn`, `loadRecording`, `record`, `recorded`, `recording`, `recordingData`, `saveRecording`, `watch`, `watching`
+
+## reporter
+
+*kits · on · needs ui, input, hero, render, character · uses quests, missions, health, economy*
+
+```
+REPORTER: the report-a-problem button. When something is wrong while playing, Menu > Report a problem (or hold the
+controller's View button) freezes the moment and saves a report file to hand to Claude:
+a picture of the screen, a note in your own words, where the hero is and what it is doing, the last 20 seconds of
+where it went and what happened (events, toasts, errors on the page), quest, mission, health and money, the device,
+the frame rate and the game's title
+The file is <game>-report-<time>.json. tools/open_report.py turns it back into a picture and a summary. The last
+reports are also kept on the device (without pictures). kit.report(note) -> the report; kit.reports().
+```
+
+kit: `openReport`, `report`, `reports`, `saveReport`
 
 ## ropes
 

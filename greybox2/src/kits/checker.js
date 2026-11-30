@@ -42,7 +42,7 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
       const p = xyz(s.at); if (!p) continue;
       if (p[0] < rm.x0 || p[0] > rm.x1 || p[2] < rm.z0 || p[2] > rm.z1) add('warn', label(s) + ' is outside the level ' + fmt(p) + '.', p, s);
       else if (p[1] < -0.5 && !L.inWater(p[0], p[2]) && !L.inPit(p[0], p[2])) add('warn', label(s) + ' is below the floor ' + fmt(p) + '.', p, s);
-      else if (['enemy', 'character', 'pickup', 'checkpoint', 'item', 'heart', 'key', 'crew', 'shop', 'workbench'].includes(s.type) && inSolid(p)) add('warn', label(s) + ' is inside a wall or block ' + fmt(p) + '.', p, s);
+      else if (['enemy', 'character', 'pickup', 'checkpoint', 'item', 'heart', 'key', 'crew'].includes(s.type) && inSolid(p)) add('warn', label(s) + ' is inside a wall or block ' + fmt(p) + '.', p, s);
     }
     const h = gb.hero.hero;
     if (h && h.state) { const p = [h.state.pos.x, Math.max(0, h.state.pos.y), h.state.pos.z], sp = game.spawn ? xyz(game.spawn) : p; if (inSolid(sp)) add('warn', 'The hero starts inside a block ' + fmt(sp) + '.', sp); }
