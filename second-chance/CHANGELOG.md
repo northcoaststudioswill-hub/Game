@@ -33,7 +33,13 @@ them. Second Chance now has its own of both, so the two games no longer sound or
 - **Music.** The score moved from D minor to C minor and changed its chords' order; the street plays at 86 beats a
   minute and fights at 108 (they were 92 and 118); the kit is a felt kick and a brushed snare; the music comes into a
   fight fast and leaves it slowly. The stings for a deduction and for the end of a night are new tunes.
-- **Movement.** The moves a player watches most are being re-keyed (in progress at this commit).
+- **Movement.** Dez moves like a 1940s boxer and courier now: a bladed, upright guard that rocks hip to hip, and an
+  idle with one hand in his coat pocket. The combo is a left jab, a straight right with the hips turned through, and
+  a front kick off a raised knee. The dodge is a boxer's slip (dip, duck under, come up the other side) and the
+  backstep a lean out of range; a fall ends in a roll over the shoulder that comes up running. Ember is an overhand
+  driven down from the air; Shade is the collar up and a rising elbow; Tether is a backhand fling and a haul on the
+  line with the heel dug in. The finisher grabs a collar, dips, uppercuts, and straightens the tie; getting back up is a
+  fist hammered into the ground from one knee. New run, walk, knockdown and getting up. The Hollows keep their shamble.
 - **Mrs. Holloway is Mrs. Calder** (Sootborn's heroine is a Holloway).
 - The chapter's end card counts things its own way: PUT AWAY FOR GOOD, CLOSE SHAVES, and HIS MOUTH (how many SMART and
   STRAIGHT answers).

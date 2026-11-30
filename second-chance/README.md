@@ -561,6 +561,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/bot_pad.js [shotsDir] [minutes]` | A bot plays from NEW GAME on a simulated Xbox controller (sticks and buttons only, no teleporting) for 15 minutes of game time and reports every step reached, when, and anywhere it got stuck (`BOTTRACE=1` logs its position) |
 | `node tests/prologue.js [shotsDir]` | SEVEN HOURS EARLIER from NEW GAME: the cold open, every step of the afternoon, the fight, the board, and on into Friday's 11:31 opening; nothing saved before it ends. Other tests skip the prologue (`window.SC_NOPROLOGUE`, or `#noprologue`; `PROLOGUE=1` keeps it in `tests/shot.js`) |
 | `node tests/cases.js [shotsDir]` | THE HORN (Friday) and THE CHOIR GIRL (Saturday) played through by talking, each once straight and once with Teddy Ashgrove; checks every step opens the next, the case closes and the tab |
 | `node tests/v46.js [shotsDir]` | Nell's radio nudges at three and five minutes on Friday and on Monday, and WHO'S WHO from the notebook |
@@ -616,7 +617,13 @@ arcade update from the arcade's own records, so only this game changes there.
   case each so far. Next: Monday's and Tuesday's, then more for every night, and the places widened where they need
   room. Teddy's tab is meant to be collected later.
 
-## What was and was not tested (Nov 30 2026, v0.47)
+## What was and was not tested (Nov 30 2026, v0.48)
+
+- See the commit for the full run. `tests/bot_pad.js` (a controller bot, 15 minutes from NEW GAME) found and drove the
+  fixes to the prologue's ladder and roof marker, Friday's Lethe, quay, plank and alley markers, and the parked car
+  on the lookout's route.
+
+## Earlier: what was tested for v0.47
 
 - `tests/cases.js`: pass (four runs). `tests/nights.js`: pass. `tests/chapters.js`: all twelve chapters playable (the
   last step, restoring the player's own save, crashed once on a page reload and is being re-run). `tests/v46.js`: pass
