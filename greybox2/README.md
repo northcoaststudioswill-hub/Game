@@ -67,6 +67,8 @@ Ready-made game systems; each is described at the top of its file in `src/kits/`
 | Economy (`economy.js`) | on | Money and a pouch of goods; pickups; shops and workbenches (crafting recipes); enemies drop loot; useable goods (potions heal); kept in the save |
 | Quests (`quests.js`) | on | A quest log (J): goals that count (defeat, collect, reach, craft, buy, missions, events, flags), rewards, chains; the tracked quest on screen with the arrow; achievements, all-time stats and forever-unlocks that outlast saves |
 | Menus (`menus.js`) | `"modules": { "menus": true }` | A title screen (Continue, New game, Load, Settings, Credits), pause (Escape / Start), save slots, settings that stick |
+| Looks (`looks.js`, `brief.js`) | on | A smooth, outlined body worn over any humanoid skeleton, made from numbers in layers (proportions, masses, face, hair, clothes, colours); every move still drives it. A brief written in a character artist's terms reads into a look and back. `"look"` on the hero or a cast design; `kit.applyLook`, `kit.readBrief`; a library on the device and in `.greybox-look.json` files |
+| Character Maker (`maker.js`, `maker.html`) | `"modules": { "maker": true }` | A page for making characters: brief, sliders, a turntable stage (walk, run, wave), the library, and, when opened as a Claude artifact, Claude writing the look from your words or a picture and checking it against the picture, with a token and cost estimate before anything is sent |
 | Level generator (`levelgen.js`) | on | Dungeons, towns, obstacle courses and arenas from a seed, made of ordinary things the editor can change (F9, `kit.generate`, `"generate"` in the game file) |
 
 ## Building in the game
@@ -80,6 +82,7 @@ Made for a phone first; everything they change is the game file, so it saves and
 | Story | F3 | Missions (steps, goals, time limits, dialogue, a giver) and triggers (when ... do ...) from menus; Test starts a mission |
 | Scenes | F4 | Cutscenes: Add shot here keeps the camera; lines; Move sends a character to the cursor; triggers do `{ "scene": "name" }` |
 | Replay | F6 / F7 / F8 | Record a run, race its ghost, watch it back with the world held (the stick scrubs) |
+| Maker | `maker.html` | The Character Maker (`python3 tools/make_maker.py` makes it from index.html; `--artifact OUT` writes the page for publishing as a Claude artifact) |
 | Generate | F9 | Build a dungeon, town, course or arena from a seed where you stand (or at the editor's cursor); its pieces go into the game file to edit |
 
 `python3 share_to_arcade.py ../games/my-game --arcade path/to/arcade` packages a game the way the North Coast Arcade
