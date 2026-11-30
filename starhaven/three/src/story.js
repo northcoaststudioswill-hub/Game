@@ -36,7 +36,7 @@
   };
 
   // ---- what is close enough to talk to or look at
-  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen'].indexOf(St.step) >= 0 || St.step == null;
+  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
@@ -1118,7 +1118,7 @@
       ['caelum', 'Three days, Wren.', 'smile'], ['wren', 'Then I\'ll need more paint.', 'smile']]);
     S.ui.cine(false); await S.ui.fade(true);
     S.save.put('ash', null);   /* done: from the chapter list it starts fresh */
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpRing'); } catch (e) {}
+    toHub('jumpRing', 'ash');
     await S.ui.page('END OF THE INTERLUDE · THE ASH YARD', null, 'She can paint a bridge, and a wall of light, and she has stood in front of something three times her size and not run. The Dawn is three days out. Next: Chapter 2, the Five. Thank you for playing.');
     location.reload();
   }
@@ -1134,6 +1134,75 @@
   const cpPut = (part, data) => S.save.put('cp', Object.assign({ part }, data || {}));
   const cpClear = () => S.save.put('cp', null);
   St.cpClear = cpClear;
+
+  // ---------------------------------------------------------------- Chapter 2 · Starhaven, between the parts
+  // Between one part and the next she comes out into the city, lit now, the Lamp Road busy, and goes where she is
+  // wanted in her own time: a door for each place along the road, the one she is expected at marked.
+  const HUB = {
+    jumpRing:    { door: 'ring', hour: 'morning', sub: 'The morning after the Ash Yard', goal: 'Garrick is waiting at the Training Ring, behind the Five\'s house' },
+    jumpLib:     { door: 'library', hour: 'morning', sub: 'Late morning, breakfast eaten', goal: 'Go up to the Library: Thane is expecting her' },
+    jumpTether:  { door: 'terrace', hour: 'dusk', sub: 'The afternoon', goal: 'Caelum is on the terrace, at the top of the road' },
+    jumpRoofs:   { door: 'roofs', hour: 'starhaven', sub: 'The next night', goal: 'Vesper will only report on the rooftops: climb up' },
+    jumpWall:    { door: 'wall', hour: 'starhaven', sub: 'Two nights later', goal: 'Out through the North Gate to the wall' },
+    jumpEvening: { door: 'house', hour: 'dusk', sub: 'After the wall', goal: 'Home to the Five\'s house' } };
+  const ORDER2 = ['jumpRing', 'jumpLib', 'jumpTether', 'jumpRoofs', 'jumpWall', 'jumpEvening'];
+  // the doors along the Lamp Road: lx across the road (the house fronts are at 5.2 either side), z up it
+  const DOORS = [
+    { id: 'wall', part: 'jumpWall', name: 'THE NORTH GATE', lx: 0, z: -41.5, face: 0, label: 'GO OUT through the North Gate', arch: true },
+    { id: 'ash', part: 'jumpAsh', name: 'THE BURNED QUARTER', lx: -5.15, z: -21.6, face: Math.PI / 2, label: 'GO INTO the burned quarter' },
+    { id: 'roofs', part: 'jumpRoofs', name: 'THE ROOFS', lx: 5.15, z: -1.5, face: -Math.PI / 2, label: 'CLIMB up to the rooftops', ladder: true },
+    { id: 'library', part: 'jumpLib', name: 'THE LIBRARY', lx: -5.15, z: 18.6, face: Math.PI / 2, label: 'GO IN to the Library' },
+    { id: 'terrace', part: 'jumpTether', name: 'THE TERRACE', lx: 5.15, z: 25.3, face: -Math.PI / 2, label: 'GO UP to the terrace' },
+    { id: 'house', part: 'jumpEvening', name: 'THE FIVE\'S HOUSE', lx: -6.5, z: 44, face: Math.PI / 2, label: 'GO IN to the Five\'s house' },
+    { id: 'ring', part: 'jumpRing', name: 'THE TRAINING RING', lx: 11.5, z: 44, face: -Math.PI / 2, label: 'GO THROUGH to the Training Ring', arch: true }];
+  St.DOORS = DOORS;
+  function toHub(next, from) { S.save.put('hub', { next, from }); cpClear(); try { sessionStorage.setItem('starhaven3d.autostart', 'jumpHub'); } catch (e) {} }
+  St.jumpHub = () => run(hubBegin);
+  async function hubBegin() {
+    const a = A(), p = a.player, X = S.star.SX, sv = S.save.get(), hb = sv.hub || { next: 'jumpRing', from: 'ash' }, H = HUB[hb.next] || HUB.jumpRing;
+    S.save.reach('jumpHub'); S.star.build(); St.step = 'hub'; St.hub = hb; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; cpClear();
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    // the city lit: every lamp, every window, the ash gone out of the air
+    for (const l of S.star.lamps) S.star.light(l); if (S.star.ash) S.star.ash.visible = false; S.star.hubDressing && S.star.hubDressing();
+    St.forceHour = H.hour; S.gfx.setHour(H.hour); St.hourNow = H.hour; St.hourK = 1; St.seen.starhaven = 1;
+    // the doors, each with its name over it; the one she is wanted at, marked
+    const idx = ORDER2.indexOf(hb.next);
+    St.things = St.things.filter(t => !/^door-/.test(t.id || ''));
+    for (const d of DOORS) { const x = X + d.lx, z = d.z, k = ORDER2.indexOf(d.part), state = d.part === hb.next ? 'next' : k >= 0 && k < idx ? 'done' : d.id === 'ash' ? 'done' : 'later';
+      S.star.door && S.star.door(d, state === 'next');
+      St.things.push({ id: 'door-' + d.id, x: x + Math.sin(d.face) * 0.9, z: z + Math.cos(d.face) * 0.9, r: 2.2, door: d, state, label: state === 'next' ? d.label : 'LOOK at ' + d.name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' '), fn: () => hubDoor(d, state) }); }
+    // townsfolk about their day; a few at their doors
+    hubFolk(H.hour);
+    const from = DOORS.find(d => d.id === hb.from) || DOORS[1]; p.pos.set(X + from.lx + Math.sin(from.face) * 2.2, 0, from.z + Math.cos(from.face) * 2.2); p.pos.y = S.world.height(p.pos.x, p.pos.z);
+    { const nd = DOORS.find(d => d.part === hb.next) || from, dz = nd.z - p.pos.z; p.yaw = Math.abs(dz) < 3 ? (p.pos.z > 30 ? Math.PI : 0) : (dz > 0 ? 0 : Math.PI); }   // facing along the road, toward where she is wanted: the camera behind her in the street, not in a wall
+    S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.01); S.cam.snapBehind();   // out of the title's slow turn round Hollowmere, onto her
+    await S.ui.fade(false); S.ui.area('STARHAVEN', H.sub); S.ui.goal(H.goal); S.audio.sfx('chime');
+    if (!F.hubTold) { F.hubTold = 1; await wait(1.2); S.ui.tip('The city is hers to walk. The {interact} door that glints is where she is wanted; the others can wait. {menu} opens the map.', 7000); }
+  }
+  async function hubDoor(d, state) {
+    if (state === 'next') { await S.ui.fade(true); S.save.put('hub', null); try { sessionStorage.setItem('starhaven3d.autostart', d.part); } catch (e) {} location.reload(); return; }
+    const say = { later: { wall: 'The North Gate is barred. The guard shakes his head: not tonight.', ash: 'The burned quarter. She has done enough there for now.', roofs: 'A ladder up the side of the house. Vesper would not like her up there without him.', library: 'The Library\'s door is shut. A card on it, in a small square hand: CLOSED FOR READING.', terrace: 'The stair to the terrace. Caelum is busy up there; she can hear him being patient with someone.', house: 'The Five\'s house. She will be back there tonight.', ring: 'The Ring\'s gate. Garrick is shouting at someone else in there.' },
+      done: { wall: 'The North Gate. The glass on the stones has been swept up and the guard waves to her.', ash: 'The burned quarter, quiet now. Somebody has planted something in the ash.', roofs: 'The ladder to the roofs. One of Vesper\'s pigeons looks down at her from the top.', library: 'The Library. Through the door, Thane is arguing with a book.', terrace: 'The terrace stair. The Tether hums, faintly, with nothing in it.', house: 'The Five\'s house.', ring: 'The Ring. She can hear Garrick timing someone in the glass pit, and laughing.' } };
+    await lines([['narr', (say[state] || say.later)[d.id] || '']]);
+  }
+  function hubFolk(hour) {
+    const X = S.star.SX, night = hour === 'starhaven', a = A();
+    const FOLK = [['hf1', 'folk1', { top: '#6a5a9a' }, -2.2, -30, [[-2.2, -30], [-2.2, -12]]], ['hf2', 'folk2', { top: '#8a6a9a', shawl: '#c8a8e8' }, 2.4, -6, [[2.4, -6], [2.4, 14]]],
+      ['hf3', 'folk4', { top: '#d8803a' }, -1.6, 22, [[-1.6, 22], [-1.6, 36]]], ['hf4', 'folk3', { top: '#4a6a8a' }, 4, 40, [[4, 40], [-3, 47]]], ['hf5', 'folk1', { top: '#7a4a5a', apron: '#e8dcc8' }, -3.4, 8, null], ['hf6', 'folk2', { top: '#3a5a6a' }, 3.4, 30, null]];
+    for (const [id, look, over, lx, z, route] of FOLK.slice(0, night ? 3 : 6)) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + lx, z, 0, { over, talk: null });
+      Object.assign(n, { hidden: false, fixed: false, talk: hubTalk }); n.pos.set(X + lx, 0, z); n.home = route ? 0 : (lx < 0 ? Math.PI / 2 : -Math.PI / 2); n.patrol = route ? route.map(([x, zz]) => [X + x, zz]) : null; n.talkR = 2.2; }
+  }
+  const HUBTALK = { jumpRing: ['They say the Lord of Dusk brought a mortal girl home. Is it you? You look like you hit things.', 'The lamps came back on and nobody knows who did it. My grandmother says a painter.'],
+    jumpLib: ['Off to the Library? Take a coat. It\'s been cold up there for nine years.', 'Garrick won his bet, I heard. He\'s been insufferable all morning.'],
+    jumpTether: ['The Lord is on his terrace again. He stands up there for hours. Thinking, my husband says. Brooding, I say.', 'Is it true you can paint a bridge out of nothing? Could you paint my roof? It leaks.'],
+    jumpRoofs: ['Don\'t look up at night. The spymaster doesn\'t like being looked at.', 'Every pigeon in this city is his. I\'ve stopped feeding them; they report me.'],
+    jumpWall: ['They\'re doubling the watch on the north wall. Something about glass.', 'My son\'s on the wall tonight. You\'ll be there? Good. Good.'],
+    jumpEvening: ['You were on the wall! Everyone\'s saying. You and the Five.', 'Go home and sleep, painter. The city\'s still here because of you.'] };
+  async function hubTalk(n) { const list = HUBTALK[(St.hub || {}).next] || HUBTALK.jumpRing, i = (+n.id.slice(2) || 0) % list.length; await lines([[n.id, list[i], 'smile']]); }
+  St.hubTarget = () => { const t = St.things.find(q => q.state === 'next' && /^door-/.test(q.id)); return t && { x: t.x, z: t.z, y: S.world.height(t.x, t.z) + 2.6 }; };
   St.jumpRing = () => run(ringBegin);
   const RXp = () => S.ring.RX;
   const garrick = () => { const a = A(); let g = a.npcs.find(n => n.id === 'garrick'); if (!g) g = a.addNpc('garrick', 'garrick', RXp() + 2, 3, Math.PI); return g; };
@@ -1230,7 +1299,7 @@
       ['garrick', (S.ring.lastTime ? S.ring.lastTime.toFixed(1) + ' seconds' + (S.ring.newBest ? ', and that\'s your best yet' : '') + '. ' : '') + 'With time to spare. Do you know how long it took Iris the first time? Don\'t tell her I told you. Four goes.', 'smile'],
       ['wren', 'Is there breakfast? You said breakfast.', 'smile'], ['garrick', 'There is breakfast. And then there\'s Thane, and his Library, and you\'ll wish you were back here with me.']]);
     await partDone('THE TRAINING RING'); S.ui.cine(false); await S.ui.fade(true);
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpLib'); } catch (e) {}
+    toHub('jumpLib', 'ring');
     await S.ui.page('THE TRAINING RING', null, 'She can turn a blade aside by going into it, and cut back while it is still recovering, and cross the glass with the clock running. Next: the Library, and what her paint really is.');
     location.reload();
   }
@@ -1308,7 +1377,7 @@
       ['caelum', 'He\'s moving, Thane. Vesper says the glass in the north is waking.', 'worry'],
       ['thane', 'Then he\'s looking for the two halves of the Accord stone\'s oldest text. The Dawn keeps them. The Dawn, God help us all, keeps them in a box under Rowan\'s bed.', 'fierce']]);
     await partDone('THE LIBRARY'); S.ui.cine(false); await S.ui.fade(true); S.lib.armed = false; cpClear();
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpTether'); } catch (e) {}
+    toHub('jumpTether', 'library');
     await S.ui.page('THE LIBRARY', null, 'Black glass melts in her light. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next: the Tether, spoken.');
     location.reload();
   }
@@ -1377,7 +1446,7 @@
       ['caelum', 'Keep the wall up when you sleep. I mean it. If the Iron King\'s glass ever finds the Tether, it will whisper down it in a voice you trust. Mine, probably.', 'worry'],
       ['wren', 'Then how will I know it\'s you?', 'worry'], ['caelum', 'I\'ll knock first.', 'smile']]);
     await partDone('THE TETHER'); S.ui.cine(false); await S.ui.fade(true); T.active = false;
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpRoofs'); } catch (e) {}
+    toHub('jumpRoofs', 'tether');
     await S.ui.page('THE TETHER', null, 'She can hear him along the Tether, and shut it, and send something back. Somewhere in the north, glass is waking. Next: Vesper, the spymaster, and his report from the rooftops.');
     location.reload();
   }
@@ -1445,7 +1514,7 @@
     await lines([['vesper', 'Four. On the roof of the Five, in the middle of the city. He is testing the walls.', 'worry'], ['wren', 'Then the walls had better be ready.', 'fierce'],
       ['vesper', 'The north wall first; it always is. I\'ll tell Caelum. You tell Garrick he owes me four silver.', 'smile']]);
     await partDone('THE ROOFTOPS'); S.ui.cine(false); await S.ui.fade(true); Rf.active = false; cpClear();
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpWall'); } catch (e) {}
+    toHub('jumpWall', 'roofs');
     await S.ui.page('THE ROOFTOPS', null, 'She can keep up with a shadow, and she knows what glass that walks is afraid of. The Iron King is testing the walls. Next: night on the north wall.');
     location.reload();
   }
@@ -1512,7 +1581,7 @@
       ['iris', 'Iron. Reaching south. To a village below the Horizon... a cottage with a broken shutter, and two girls...', 'worry'],
       ['wren', 'Nessa and Lissa.', 'worry']]);
     await partDone('THE NORTH WALL'); S.ui.cine(false); await S.ui.fade(true);
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpEvening'); } catch (e) {}
+    toHub('jumpEvening', 'wall');
     await S.ui.page('THE NORTH WALL', null, 'The wall held. The Hound is glass on the stones. And the Iron King\'s iron is reaching south, toward a village Below, and two sisters. Next: the evening, in the Five\'s house.');
     location.reload();
   }

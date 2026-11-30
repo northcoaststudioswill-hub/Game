@@ -53,6 +53,7 @@
     if (St.step === 'ch1' && S.star.names && S.star.names.some(q => q.state === 'drift')) { const q = near(S.star.names.filter(q => q.state === 'drift').map(q => ({ x: q.g.position.x, z: q.g.position.z, y: q.g.position.y }))); return q; }
     const open = things.filter(t => !t.done && !t.hidden && !/^n\d|^cat|^alt-/.test(t.id));
     if (St.step === 'home' || St.step == null) { const sn = open.filter(t => /^s\d/.test(t.id)); if (sn.length) return near(sn); }
+    if (St.step === 'hub') return St.hubTarget && St.hubTarget();
     if (St.step === 'hum') return { x: 114, z: 0, y: 3 };
     if (St.step === 'stair') return { x: 2.5, z: 0, y: 2 };
     if (St.step === 'dawnhold') { if (!F.dressed) return { x: -16, z: S.dawn.DZ + 4, y: 2 }; return { x: 16.3, z: S.dawn.DZ + 4.2, y: 2.5 }; }

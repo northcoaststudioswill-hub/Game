@@ -296,5 +296,36 @@
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
       St.ash.geometry.attributes.position.needsUpdate = true; }
     for (const l of St.lamps) if (l.lit) l.glow.scale.setScalar(5 + Math.sin(t * 2 + l.z) * 0.3);
+    for (const m of St.doorMarks || []) { m.position.y = m.userData.y0 + Math.sin(t * 2.2) * 0.15; m.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; }
+  };
+  // ---- Chapter 2: the doors along the Lamp Road, each to one of the places of the Five. A frame and a door on the house
+  // front (or an arch standing on its own, for a gate; or a ladder up the house, for the roofs), the place's name
+  // painted on a board over it, and a gold glint over the one she is wanted at.
+  function signTex(text) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+    g.fillStyle = '#2a1a3a'; g.fillRect(0, 0, 512, 96); g.strokeStyle = '#e8c070'; g.lineWidth = 6; g.strokeRect(6, 6, 500, 84);
+    g.fillStyle = '#f4e4c0'; g.font = '700 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  St.door = function (d, marked) {
+    St.doors = St.doors || {}; St.doorMarks = St.doorMarks || [];
+    let g = St.doors[d.id];
+    if (!g) { g = new THREE.Group(); const x = SX + d.lx, y = St.height(x, d.z); g.position.set(x, y, d.z); g.rotation.y = d.face; S.gfx.scene.add(g); St.doors[d.id] = g;
+      const wood = '#4a3020', gold = '#e8c070';
+      if (d.ladder) { for (const sd of [-1, 1]) { const r = M(new THREE.BoxGeometry(0.09, 8.6, 0.09), wood, { inkW: 0.5 }); r.position.set(sd * 0.32, 4.3, 0.12); g.add(r); }
+          for (let i = 0; i < 17; i++) { const rg = M(new THREE.BoxGeometry(0.64, 0.06, 0.06), wood, { ink: false }); rg.position.set(0, 0.35 + i * 0.5, 0.12); g.add(rg); } }
+      else if (d.arch) { for (const sd of [-1, 1]) { const po = M(new THREE.BoxGeometry(0.6, 4.4, 0.6), '#5a5a78', { inkW: 0.8 }); po.position.set(sd * 2.4, 2.2, 0); g.add(po); }
+          const top = M(new THREE.BoxGeometry(5.6, 0.7, 0.7), '#5a5a78', { inkW: 0.8 }); top.position.set(0, 4.6, 0); g.add(top);
+          const gate = M(new THREE.BoxGeometry(4.2, 3.6, 0.12), wood, { inkW: 0.6 }); gate.position.set(0, 1.8, -0.2); g.add(gate);
+          for (let i = -3; i <= 3; i++) { const bar = M(new THREE.BoxGeometry(0.06, 3.5, 0.06), gold, { ink: false }); bar.position.set(i * 0.55, 1.8, -0.12); g.add(bar); } }
+      else { const fr = M(new THREE.BoxGeometry(1.7, 2.8, 0.14), wood, { inkW: 0.6 }); fr.position.set(0, 1.4, 0.02); g.add(fr);
+          const dr = M(new THREE.BoxGeometry(1.3, 2.5, 0.1), '#6a3a2a', { inkW: 0.5 }); dr.position.set(0, 1.25, 0.08); g.add(dr);
+          const knob = M(new THREE.SphereGeometry(0.06, 8, 6), gold, { ink: false }); knob.position.set(0.45, 1.2, 0.16); g.add(knob);
+          const step = M(new THREE.BoxGeometry(1.9, 0.14, 0.6), '#5a5a78', { ink: false }); step.position.set(0, 0.07, 0.35); g.add(step); }
+      const sw = d.arch ? 4.4 : 2.4, sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw * 96 / 512), new THREE.MeshBasicMaterial({ map: signTex(d.name), fog: false }));
+      sign.position.set(0, d.arch ? 5.4 : d.ladder ? 2.6 : 3.15, d.ladder ? 0.2 : 0.12); g.add(sign); g.userData.sign = sign; }
+    if (g.userData.mark) { St.doorMarks = St.doorMarks.filter(m => m !== g.userData.mark); g.remove(g.userData.mark); g.userData.mark = null; }
+    if (marked) { const m = S.gfx.glowSprite('#ffd890', 1.1, 0.8), y0 = d.arch ? 6.4 : d.ladder ? 3.6 : 3.9; m.position.set(0, y0, 0.4); m.userData.y0 = y0; g.add(m); g.userData.mark = m; St.doorMarks.push(m); }
+    return g;
   };
 })(window.SH);

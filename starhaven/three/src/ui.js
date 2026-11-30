@@ -6,7 +6,8 @@
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { iris: 'Iris', vesper: 'Vesper', mind: 'Caelum, in her head', garrick: 'Garrick', thane: 'Thane', wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
+  U.NAMES = { iris: 'Iris', vesper: 'Vesper', mind: 'Caelum, in her head', garrick: 'Garrick', thane: 'Thane', wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist',
+    hf1: 'Nell, with the bread', hf2: 'Odile', hf3: 'Bryn the cooper', hf4: 'A lamplighter', hf5: 'Old Fen', hf6: 'Sabine, at her door' };   // Starhaven's people, Chapter 2
   const FACE = { mind: 'caelum', garrick: 'bram', wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null, howDone = null;
 
