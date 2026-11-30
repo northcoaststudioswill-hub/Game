@@ -39,8 +39,8 @@
   St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
-    for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
-    for (const t of St.things) { if (t.done || t.hidden) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
+    for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
+    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
   St.interact = function () { const n = St.nearest(); if (n) run(n.fn); };
@@ -195,6 +195,7 @@
     }
     if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
     if (St.step === 'ring') { await ringEvent(name, w); return; }
+    if (St.step === 'lib') { await libEvent(name, w); return; }
     if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
@@ -1181,10 +1182,83 @@
     const g = garrick(); g.pos.set(X - 2, 0, R.BELL.z - 1); g.yaw = 0.6; g.hidden = false;
     S.ui.cine(true); S.cam.move(v3(X + 4, 2.4, R.BELL.z - 5), v3(X, 1.6, R.BELL.z), v3(X + 3, 2.2, R.BELL.z - 4), v3(X, 1.6, R.BELL.z), 5, 42);
     await lines([['narr', 'The bell rings out over the whole top of the city, and somewhere a window opens and someone shouts something rude.'],
-      ['garrick', 'With time to spare. Do you know how long it took Iris the first time? Don\'t tell her I told you. Four goes.', 'smile'],
+      ['garrick', (S.ring.lastTime ? S.ring.lastTime.toFixed(1) + ' seconds' + (S.ring.newBest ? ', and that\'s your best yet' : '') + '. ' : '') + 'With time to spare. Do you know how long it took Iris the first time? Don\'t tell her I told you. Four goes.', 'smile'],
       ['wren', 'Is there breakfast? You said breakfast.', 'smile'], ['garrick', 'There is breakfast. And then there\'s Thane, and his Library, and you\'ll wish you were back here with me.']]);
     S.ui.cine(false); await S.ui.fade(true);
-    await S.ui.page('THE TRAINING RING', null, 'She can turn a blade aside by going into it, and cut back while it is still recovering, and cross the glass with the clock running. Next in Chapter 2: the Library, and what her paint really is. Thank you for playing this far.');
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpLib'); } catch (e) {}
+    await S.ui.page('THE TRAINING RING', null, 'She can turn a blade aside by going into it, and cut back while it is still recovering, and cross the glass with the clock running. Next: the Library, and what her paint really is.');
     location.reload();
+  }
+
+  // ---------------------------------------------------------------- Chapter 2 · the Library
+  // After breakfast. Caelum takes her to the Library at the top of the city, three storeys of books round an open
+  // well, dark above the first floor since the lights went out, and the Eclipse's glass grown in over the ladders.
+  // Thane keeps it from his desk under the dome. He doesn't come down. She learns a new way to paint: a lantern.
+  St.jumpLib = () => run(libBegin);
+  const LXp = () => S.lib.LX;
+  const polar = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
+  async function libBegin() {
+    const a = A(), p = a.player; S.save.reach('jumpLib'); S.lib.build(); const X = LXp();
+    St.step = 'lib'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false); S.lib.setLvl(0); S.lib.clearLanterns();
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; }
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: 0, yFix: 0 });
+    let th = a.npcs.find(n => n.id === 'thane'); if (!th) th = a.addNpc('thane', 'thane', 0, 0, 0);
+    { const [x, z] = polar(9.0, 0); Object.assign(th, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkThane, lvl: 2, yFix: S.lib.LVY[2] }); th.pos.set(X + x, S.lib.LVY[2], z - 1.6); th.yaw = Math.PI; }
+    // the ladders, up and down, and the book in the dark
+    St.things = St.things.filter(t => !/^lib/.test(t.id || ''));
+    S.lib.LADDERS.forEach((ld, i) => { const [x, z] = polar(9.7, ld.ang);
+      St.things.push({ id: 'libup' + i, x: X + x, z, r: 1.6, lvl: ld.from, label: 'CLIMB the ladder', fn: () => ladder(ld.from + 1, ld) });
+      St.things.push({ id: 'libdn' + i, x: X + x, z, r: 1.6, lvl: ld.from + 1, label: 'CLIMB down', fn: () => ladder(ld.from, ld) }); });
+    St.things.push({ id: 'libbook', x: S.lib.BOOK.x, z: S.lib.BOOK.z, r: 1.8, lvl: 1, label: 'READ the open book', fn: t => libBook(t) });
+    await S.ui.page('CHAPTER 2 · THE LIBRARY', null, 'After breakfast (Garrick eats like a bear in a bad winter) Caelum takes her to the Library at the very top of the city. It has not been properly lit since the lights went out.');
+    p.pos.set(X, 0, -9.4); p.yaw = 0; cl.pos.set(X - 1.4, 0, -8.4); cl.yaw = 0.3; S.cam.snapBehind();
+    S.gfx.setHour('library'); St.hourNow = 'library'; St.hourK = 1; St.seen.library = 1;
+    S.ui.cine(true); S.cam.move(v3(X + 2.5, 1.7, -7), v3(X, 6, 2), v3(X + 2, 1.6, -6.5), v3(X, 9, 4), 6, 50);
+    await S.ui.fade(false);
+    await lines([['wren', 'It goes all the way up.', 'surprise'], ['caelum', 'Three floors, and every book the Dusk House ever thought worth keeping. And Thane, at the top, who has read all of them twice and will tell you so.', 'smile'],
+      ['narr', 'Above the first floor it is dark. Not shadowed: dark, the way the Umbra was. And across the foot of the ladder, a thicket of black glass, faintly violet inside.'],
+      ['caelum', 'The Eclipse\'s glass. When the lights went out it crept in after the dark. It hates light; light softens it.', 'worry'],
+      ['caelum', 'You\'ve painted a bridge, and a wall. Paint me a light, Wren. One that stays where you leave it.']]);
+    S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE LIBRARY', 'Three storeys of books round an open well');
+    F.canPaint = 1; S.lib.armed = true; S.ui.goal('Paint a lantern by the glass on the ladder');
+    S.ui.toast(S.input.touch ? 'PAINT leaves a lantern where you stand. It stays, lights the dark, and melts black glass near it.' : 'Q leaves a lantern where you stand. It stays, lights the dark, and melts black glass near it.');
+  }
+  async function ladder(to, ld) {
+    const p = A().player, X = LXp(), L2 = S.lib; await S.ui.fade(true);
+    const [x, z] = polar(9.0, ld.ang); L2.setLvl(to); p.pos.set(X + x, L2.LVY[to], z); p.yaw = ld.ang + Math.PI; p.vx = p.vz = 0; S.audio.sfx('step'); S.cam.snapBehind(); await wait(0.2);
+    await S.ui.fade(false);
+    if (to === 1 && !F.libUp1) { F.libUp1 = 1; await lines([['wren', 'Dark as the inside of a boot up here.', 'worry']]); S.ui.goal('Light your way round the gallery; find the ladder on the far side'); }
+    if (to === 2 && !F.libUp2) { F.libUp2 = 1; await lines([['narr', 'Under the dome the dark is thicker, and at the far side of the gallery, a small blue lamp, and someone sitting very still beside it.']]); S.ui.goal('Reach Thane\'s desk under the dome'); }
+  }
+  async function libBook(t) {
+    t.done = true; const p = A().player; p.pose = 'look';
+    await lines([['narr', 'Left open, a long time ago, at a page about the Houses. Each House has its light, the book says, and its Lord holds it, the way you hold a candle in a draught.'],
+      ['narr', 'And underneath, in a smaller, crosser hand: NOT QUITE. The light holds the Lord. Ask me. T.'], ['wren', 'T. Thane.', 'smile']]); p.pose = null;
+  }
+  async function talkThane() {
+    if (F.libDone) { await lines([['thane', 'Go away. Come back tomorrow. Bring the plum stuff.']]); return; }
+    F.libDone = 1; const p = A().player, th = A().npcs.find(n => n.id === 'thane'), X = LXp();
+    S.ui.cine(true); const mid = v3((th.pos.x + p.pos.x) / 2, S.lib.LVY[2] + 1.4, (th.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.4), mid, v3(mid.x + 2.2, mid.y + 0.3, mid.z - 2), mid, 6, 38);
+    await lines([['thane', 'You lit my stairs. Nobody has lit my stairs in nine years. I had got used to the dark; now I shall have to dust.'],
+      ['wren', 'You\'re Thane.'], ['thane', 'And you\'re the girl who died in the Umbra and got up again. Sit. No, not there, that\'s Iris\'s chair, she bites.', 'smile'],
+      ['thane', 'You want to know why your paint is real. Why you think of a bridge and the light obliges.'],
+      ['thane', 'When you died, every House\'s Lord in that hall gave you a little of their light, to start you up again. Dawn, Dusk, Ember, Tide, the lot of them, all at once, without asking each other.', 'smile'],
+      ['thane', 'So you have a little of everyone in you, and none of it knows whose it is. It listens to the only one in there with an opinion. You. It answers to what you imagine.'],
+      ['wren', 'Then I can paint anything?', 'surprise'], ['thane', 'You can paint anything you can imagine clearly enough to bet your life on. Which is less than you think, and more than anyone else.'],
+      ['thane', 'And that is why the Iron King wants you, though he doesn\'t know your name yet. His glass eats light. Yours is the strangest light in the world.', 'worry'],
+      ['caelum', 'He\'s moving, Thane. Vesper says the glass in the north is waking.', 'worry'],
+      ['thane', 'Then he\'s looking for the two halves of the Accord stone\'s oldest text. The Dawn keeps them. The Dawn, God help us all, keeps them in a box under Rowan\'s bed.', 'fierce']]);
+    S.ui.cine(false); await S.ui.fade(true); S.lib.armed = false;
+    await S.ui.page('THE LIBRARY', null, 'She can paint a light that stays, and black glass melts in it. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next in Chapter 2: the Tether, spoken. Thank you for playing this far.');
+    location.reload();
+  }
+  async function libEvent(name, w) {
+    if (name === 'lantern' && !F.libLantern) { F.libLantern = 1; await run(async () => { await lines([['caelum', 'There. Now watch the glass.', 'smile']]); }); return; }
+    if (name === 'glassMelt' && w && w.lvl === 0 && !F.libGlass0) { F.libGlass0 = 1; await run(async () => { await lines([['wren', 'It\'s going. It just... goes.', 'surprise'], ['caelum', 'Up you go. I\'ll wait here. Thane and I are on speaking terms only on Thursdays.', 'smile']]); });
+      S.ui.goal('Climb up to the first gallery'); return; }
+    if (name === 'down') { await run(async () => { await S.ui.fade(true); const p = A().player; p.hp = S.T.hearts; S.ui.wings(); await S.ui.fade(false); }); }
   }
 })(window.SH);

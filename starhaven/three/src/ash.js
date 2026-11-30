@@ -338,6 +338,8 @@
     else { w.kx = nx; w.kz = nz; }
     S.audio.sfx(w.kind === 'wisp' ? 'hit' : 'growl'); return true;
   };
+  // parried: a brute or the Warden thrown off balance, fists wide, open to her blades for a moment
+  Ash.onParry = function (w, p) { S.fx.unwarn(w); if (w.kind === 'brute' || w.kind === 'warden') { w.state = 'stuck'; w.st = w.t; w.chain = 0; S.cam.shake(0.4); } };
   function guardFx(w, armour) {
     const p = A().player, at = V((w.pos.x + p.pos.x) / 2, 1.1, (w.pos.z + p.pos.z) / 2);
     S.fx.burst(at, armour ? ['#a8a0b0', '#ffffff'] : ['#ffffff', '#ffd890', '#a8a0b0'], 14, 4, 0.2, { life: 0.3 }); S.audio.sfx(armour ? 'thud' : 'clang'); S.cam.shake(0.25); A().hitstop = 0.05;

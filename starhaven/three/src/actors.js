@@ -74,7 +74,7 @@
       else if (!held) p.state = 'free';
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
     } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
-      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; S.ash.paintWard(p); }
+      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; if (S.world.inLib(p.pos.x)) S.lib.paintLantern(p); else S.ash.paintWard(p); }   /* in the Library her paint is a lantern */
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
@@ -149,7 +149,7 @@
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) return;
     { const fdx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), fdz = mag > 0.2 ? mz / mag : Math.cos(p.yaw);   // a roll INTO a swing as it comes: a parry
-      const par = A.wolves.find(w => !w.dead && !w.gone && w.parryWin && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 3.4 && ((w.pos.x - p.pos.x) * fdx + (w.pos.z - p.pos.z) * fdz) / (Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) || 1) > 0.35);
+      const par = A.wolves.find(w => !w.dead && !w.gone && canParry(w) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 3.4 && ((w.pos.x - p.pos.x) * fdx + (w.pos.z - p.pos.z) * fdz) / (Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) || 1) > 0.35);
       if (par) { parry(p, par); return; } }
     const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
@@ -166,12 +166,23 @@
     S.fx.burst(v3(p.pos.x, p.pos.y + 0.15, p.pos.z), S.world.inUmbra(p.pos.z) ? ['#a888ff', '#ffffff'] : ['#ffffff', '#e8ecff'], 8, 2.2, 0.2, { up: 1.2, life: 0.5, grav: 4 });   // a spray as she goes down
   }
   function nearestFoe(p, r) { let b = null, bd = r; for (const w of A.wolves) { if (w.dead || w.gone) continue; const d = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z); if (d < bd) { bd = d; b = w; } } return b; }
+  // the last moment of anything's attack: Garrick's swing, a wolf's crouch and spring, a brute's or the Warden's raised fists
+  function canParry(w) {
+    if (w.parryWin) return true; const el = w.t - w.st;
+    if (!w.kind) return (w.state === 'crouch' && el > (w.cr || 0.55) - 0.28) || (w.state === 'lunge' && el < 0.15);
+    if (w.kind === 'brute' || w.kind === 'warden') return w.state === 'raise' && el > (w.kind === 'warden' ? 0.8 : 0.75) * S.diff().windup - 0.3;
+    return false;
+  }
   function parry(p, w) {
     p.state = 'parry'; p.st = p.t; p.k = 0; p.counter = 1.8; p.inv = Math.max(p.inv, 0.6); p.yaw = Math.atan2(w.pos.x - p.pos.x, w.pos.z - p.pos.z); p.vx = p.vz = 0; p.cool = 0;
     const at = v3((w.pos.x + p.pos.x) / 2, p.pos.y + 1.2, (w.pos.z + p.pos.z) / 2);
     S.fx.burst(at, ['#ffffff', '#ffe8a0', '#9fe8ff'], 26, 6, 0.3, { life: 0.4 }); S.fx.burst(at, '#ffffff', 1, 0, 2.2, { life: 0.14 });
     S.audio.sfx('clang'); S.audio.sfx('chime'); S.cam.shake(0.6); A.hitstop = 0.12; S.fx.slow(0.25, 0.4); S.cam.punch = 1;
-    if (w.mod && w.mod.onParry) w.mod.onParry(w, p); A.parries = (A.parries || 0) + 1;
+    if (w.mod && w.mod.onParry) w.mod.onParry(w, p);
+    else if (w.kind) S.ash.onParry(w, p);
+    else { const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; S.fx.unwarn(w); w.warned = false;   // a wolf thrown back off the blades; the alpha, winded
+      if (w.boss) { w.state = 'pant'; w.st = w.t; S.ui.toast('Turned aside, and winded. Now!'); } else { w.state = 'hurt'; w.st = w.t - 0.1; w.kx = dx / d * 7; w.kz = dz / d * 7; } }
+    A.parries = (A.parries || 0) + 1;
     if (!S.flags.toldParry) { S.flags.toldParry = true; S.ui.toast('Parried! Strike now to counter'); }
   }
   function hitFront(p) {
@@ -255,7 +266,7 @@
       else { n.curSp = S.damp(n.curSp || 0, 0, 8, dt); n.moving = n.curSp > 0.15 ? n.curSp : 0; }
       const d = p ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : 99;
       if (!n.moving && !n.fixed) n.yaw = S.dampAng(n.yaw, d < 6 ? Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : n.home, 3, dt);   // they turn to look at her when she comes near
-      n.pos.y = S.world.height(n.pos.x, n.pos.z); n.col.x = n.pos.x; n.col.z = n.pos.z;
+      n.pos.y = n.yFix != null ? n.yFix : S.world.height(n.pos.x, n.pos.z); n.col.x = n.pos.x; n.col.z = n.pos.z;
       n.fig.group.position.copy(n.pos); n.fig.group.rotation.y = n.yaw;
       const a = n.fig.anim; a.speed = n.moving || 0; a.mode = n.talking ? 'talk' : (n.pose || 'idle'); a.speaking = n.talking;
       n.fig.update(dt);

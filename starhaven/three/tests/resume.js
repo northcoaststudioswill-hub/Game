@@ -17,7 +17,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const playable = () => SH.story.ready && !SH.story.busy && SH.actors.player.control && !document.getElementById('fade').classList.contains('on') && !document.body.classList.contains('titling');
 
   // every part from the chapter list
-  for (const [i, name] of [[0, 'Prologue'], [1, 'The Dawnhold'], [2, 'The Umbra'], [3, 'The Climb'], [4, 'Chapter 1'], [5, 'The Ash Yard'], [6, 'Chapter 2 · The Ring']]) {
+  for (const [i, name] of [[0, 'Prologue'], [1, 'The Dawnhold'], [2, 'The Umbra'], [3, 'The Climb'], [4, 'Chapter 1'], [5, 'The Ash Yard'], [6, 'Chapter 2 · The Ring'], [7, 'Chapter 2 · The Library']]) {
     await fresh(); await page.click('#chapters-btn'); await page.waitForTimeout(200); await page.click(`#chapters button:nth-child(${i + 1})`);
     const ok = await advance(playable, 120000);
     check(name + ' from CHAPTERS reaches a point where she can move', ok, ok ? null : await ev(() => ({ step: SH.story.step, busy: SH.story.busy, ctl: SH.actors.player.control })));

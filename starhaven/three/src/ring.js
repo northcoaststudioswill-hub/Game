@@ -175,8 +175,8 @@
     if (!R.built) return;
     if (R.bell) R.bell.rotation.z = Math.sin((S.now || 0) * 2) * (R.rung ? 0.3 * Math.max(0, 1 - ((S.now || 0) - R.rung) / 4) : 0.02);
     const run = R.run; if (!run || S.story.busy) return; const p = A().player;
-    run.t += dt; const left = Math.max(0, run.limit - run.t); S.ui.goal('Ring the bell across the glass · ' + left.toFixed(1) + 's');
+    run.t += dt; const left = Math.max(0, run.limit - run.t), best = S.save.get().pitBest; S.ui.goal('Ring the bell across the glass · ' + left.toFixed(1) + 's' + (best ? ' · best ' + best.toFixed(1) + 's' : ''));
     if (left <= 0) { S.story.event('pitTime'); return; }
-    if (!p.air && Math.hypot(p.pos.x - RX - R.BELL.x, p.pos.z - R.BELL.z) < R.BELL.r && p.pos.z > R.PIT.z1) { R.rung = S.now || 0; S.audio.sfx('chime'); S.story.event('pitDone'); }
+    if (!p.air && Math.hypot(p.pos.x - RX - R.BELL.x, p.pos.z - R.BELL.z) < R.BELL.r && p.pos.z > R.PIT.z1) { R.rung = S.now || 0; S.audio.sfx('chime'); const best = S.save.get().pitBest; R.lastTime = run.t; R.newBest = !best || run.t < best; if (R.newBest) S.save.put('pitBest', run.t); S.story.event('pitDone'); }
   };
 })(window.SH);
