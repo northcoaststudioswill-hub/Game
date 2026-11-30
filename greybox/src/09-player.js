@@ -220,14 +220,14 @@
     dx /= l; dz /= l;
     if (P.carry) dropProp(false);
     if (heavy) {   // knocked flat: the body goes limp and the physics takes over
-      if (hitRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3) === 'ragdoll') { sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.35; }
+      if (hitRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3) === 'ragdoll') { sfx('bonk', 1, P.pos); say('Oof!', nodes.head); cam.shake = 0.35; }
       return;
     }
     P.yaw = Math.atan2(-dx, -dz);   // face what hit you, so you fall away from it
     P.act = { type: 'bonk', heavy, t: 0, dur: heavy ? 2.4 : 0.6 };
     P.vel.set(dx * (heavy ? 3 : 2), heavy ? 2.5 : 0, dz * (heavy ? 3 : 2));
     if (heavy) P.grounded = false;
-    sfx('bonk', heavy ? 1 : 0.5);
+    sfx('bonk', heavy ? 1 : 0.5, P.pos);
     say(heavy ? 'Oof!' : 'Ow!', nodes.head);
     cam.shake = heavy ? 0.35 : 0.12;
   }
@@ -371,7 +371,7 @@
         SHIFT.kick = 1; sfx('whoosh', 0.5);
       } else {
         P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
-        sfx('skid');
+        scrapeSound(P.pos, 1);
       }
     }
     if (P.act) {
@@ -494,7 +494,7 @@
     hitCeiling(P, TUNE.radius, bodyH());
     const g = groundBelow(P, TUNE.radius, TUNE.step);
     if (!P.swim && inLake(P.pos.x, P.pos.z) && P.pos.y < floatY - 0.1 && P.vel.y <= 0 && g < floatY - 0.1) {
-      sfx('splash', clamp(-P.vel.y / 8, 0.3, 1));
+      sfx('splash', clamp(-P.vel.y / 8, 0.3, 1), P.pos);
       P.swim = true; P.vel.y *= 0.3; P.wantCrouch = P.crouch = false;
       if (P.act && P.act.type !== 'emote') P.act = null;
     }
@@ -516,11 +516,11 @@
             anim.land = 0.15; sfx('whoosh');
           } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
             startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
-            sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.4;
+            sfx('bonk', 1, P.pos); impactSound(P.pos, impact, heroWeight() * 60, 'body'); say('Oof!', nodes.head); cam.shake = 0.4;
             return;
           } else {
             anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
-            if (impact > 3) sfx('land', clamp((impact - 3) / 10, 0, 1));
+            if (impact > 3) landSound(P.pos, impact, heroWeight());
             P.edgeLand = true;   // check the footing once she is down
           }
         }

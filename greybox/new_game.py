@@ -24,6 +24,7 @@ for f in ['greybox.js', 'creatures.js']:
 shutil.copytree(kit / 'vendor', out / 'vendor')
 shutil.copytree(kit / 'examples', out / 'examples')   # test models for the asset swap path
 (out / 'models').mkdir()
+(out / 'sounds').mkdir()
 for f in ['greybox.config.js', 'game.js', 'README.md']:
     shutil.copy2(kit / 'templates' / 'new-game' / f, out / f)
 page = (kit / 'index.html').read_text(encoding='utf8')

@@ -81,7 +81,7 @@
           const sp2 = Math.hypot(p.vel.x, p.vel.z);
           if (sp2 > 22) { p.vel.x *= 22 / sp2; p.vel.z *= 22 / sp2; }
           p.pos.x = b.pos.x + nx * (q.R + p.r + 0.01); p.pos.z = b.pos.z + nz * (q.R + p.r + 0.01);
-          sfx('kick', clamp(rel / 6, 0.2, 1));
+          sfx('kick', clamp(rel / 6, 0.2, 1), p.pos);
         }
       }
     }
@@ -104,7 +104,7 @@
         if (ax === 'x') p.pos.x = v > 0 ? o.x0 - p.hx - 1e-3 : o.x1 + p.hx + 1e-3;
         else p.pos.z = v > 0 ? o.z0 - p.hz - 1e-3 : o.z1 + p.hz + 1e-3;
         if (o.prop) o.prop.vel[ax] += v * 0.7 * Math.min(1, p.k.mass / o.prop.k.mass);   // shove the next crate along
-        if (Math.abs(v) > 3) sfx('thunk', clamp(Math.abs(v) / 8, 0.2, 1));
+        if (Math.abs(v) > 3) impactSound(p.pos, Math.abs(v), p.k.mass * 15, 'wood');
         p.vel[ax] *= -0.1;
         break;
       }
@@ -121,7 +121,7 @@
       if (p.vel.y > 0 && o.y0 >= p.pos.y + p.hy * 2 - 0.1 && o.y0 < p.pos.y + p.hy * 2 + 0.05) { p.vel.y = 0; p.pos.y = o.y0 - p.hy * 2; }
     }
     if (p.pos.y <= g) {
-      if (p.vel.y < -4) sfx('thunk', clamp(-p.vel.y / 12, 0.2, 1));
+      if (p.vel.y < -4) impactSound(p.pos, -p.vel.y, p.k.mass * 15, 'wood');
       p.pos.y = g; p.vel.y = 0; p.grounded = true;
     } else p.grounded = false;
     if (p.grounded) { p.vel.x *= Math.exp(-6 * dt); p.vel.z *= Math.exp(-6 * dt); }
@@ -137,8 +137,8 @@
     p.pos.addScaledVector(p.vel, dt);
     const bx = p.pos.x, bz = p.pos.z;
     collideWalls(p, p.r, p.r * 2, 0.05);
-    if (p.pos.x !== bx) { p.vel.x *= -p.k.bounce; sfx('bounce', 0.3); }
-    if (p.pos.z !== bz) { p.vel.z *= -p.k.bounce; sfx('bounce', 0.3); }
+    if (p.pos.x !== bx) { p.vel.x *= -p.k.bounce; impactSound(p.pos, Math.abs(p.vel.x) + 1, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); }
+    if (p.pos.z !== bz) { p.vel.z *= -p.k.bounce; impactSound(p.pos, Math.abs(p.vel.z) + 1, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); }
     const lim = p.r;
     if (p.pos.x !== inWorldX(p.pos.x, lim)) { p.pos.x = inWorldX(p.pos.x, lim); p.vel.x *= -p.k.bounce; }
     if (p.pos.z !== inWorldZ(p.pos.z, lim)) { p.pos.z = inWorldZ(p.pos.z, lim); p.vel.z *= -p.k.bounce; }
@@ -146,7 +146,7 @@
     const g = groundBelow(p, p.r * 0.5, Math.max(0.05, -p.vel.y * dt + 0.05));
     if (p.pos.y < g) {
       p.pos.y = g;
-      if (p.vel.y < -1.5) { sfx(p.kind === 'bowlingball' ? 'thunk' : 'bounce', clamp(-p.vel.y / 10, 0.2, 1)); p.vel.y *= -p.k.bounce; }
+      if (p.vel.y < -1.5) { impactSound(p.pos, -p.vel.y, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); p.vel.y *= -p.k.bounce; }
       else p.vel.y = 0;
     }
     p.grounded = p.pos.y - g < 0.03;

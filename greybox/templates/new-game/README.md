@@ -11,6 +11,8 @@ Made with `python3 new_game.py <name>` from the greybox kit. Open `index.html` i
   by bone names; props, furniture and buildings swap in place). Models only load when the folder is served:
   `python3 -m http.server` here, then open http://localhost:8000. `examples/` has a test character and a crate.
   Press 0 to flip between model, skeleton and both.
+- `sounds/` – your own audio files; list them under `sounds` in `greybox.config.js` by sound name (e.g. `'step:grass'`).
+  Anything not listed uses the kit's built-in synthesised sound.
 
 Controls are the kit's: WASD / left stick / left thumb to move, Space / A / JUMP, Shift / RT / SPRINT, C / B / CROUCH,
 H or View for the full list. Switching a module on in the config brings its controls and buttons back.

@@ -43,5 +43,6 @@ window.GREYBOX_CONFIG = {
     // pieces: [ { target: 'building:Office tower', url: 'models/office.glb' } ]   // a model in place of a grey piece
   },
   quality: 'auto',       // shadows: 'auto' (from the device, steps down below 50 fps) | 'high' | 'medium' | 'low'
+  sounds: {},             // your own audio files by sound name, e.g. { 'step:grass': ['sounds/grass1.ogg'], bonk: 'sounds/bonk.wav' }
   tune: {}              // starting values for anything in TUNE (greybox.js, TUNING section)
 };

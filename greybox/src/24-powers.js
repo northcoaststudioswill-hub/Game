@@ -242,7 +242,7 @@
     const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = groundBelow({ pos: new T.Vector3(cx, P.pos.y + 1, cz) }, 0.3, 1.5);
     const W = 4.6, D = 0.7, H = 2.5;
     const solid = { x0: cx - (alongX ? W / 2 : D / 2), x1: cx + (alongX ? W / 2 : D / 2), z0: cz - (alongX ? D / 2 : W / 2), z1: cz + (alongX ? D / 2 : W / 2),
-                    y0: y, y1: y, ramp: null, climb: true, rootWall: true };
+                    y0: y, y1: y, ramp: null, climb: true, rootWall: true, surface: 'wood' };
     solids.push(solid);
     POWER.walls.push({ t: 0, life: WALL_LIFE, cx, cz, y, W, H, alongX, solid, seed: Math.random() * 10 });
     if (P.act && P.act.type !== 'emote') P.act = null;

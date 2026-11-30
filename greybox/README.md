@@ -78,13 +78,14 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `interior(spec)` | An enterable building: outside walls with doors (they swing open as she comes near) and windows (with ledges outside), storeys with switchback stairs up to the roof, partition walls with doorways, furniture. See the spec list below |
 | `apartment(x, z)`, `walkUp(x, z, floors)`, `shop(x, z)`, `subway(x, z, length)` | Ready-made interiors: a lobby and a flat with a fire escape; a walk-up with a stairwell, corridor and rooms on each storey and roof access; a shop with aisles and a back room; street stairs down to a platform with a track trench (it cuts a hole in the floor) |
 | `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90); returns its meshes |
+| `sound(name, src, opts)`, `sfx(name, k, pos)`, `footstep(pos, weight, pace, paw)`, `impact(pos, speed, mass, material)`, `surface(boxOrArea, kind)`, `surfaceAt(x, y, z)`, `volume(v)` | Positional sound, surfaces and your own audio files: see Sound below |
 | `quality(tier)`, `renderStats()` | Shadow quality (auto, high, medium, low) and draw-call numbers: see Performance below |
 | `item(type, x, y, z, yaw)`, `give(type, draw)`, `take(type)`, `draw(type)`, `held()`, `inventory()`, `itemTypes()`, `defineItem(name, def)`, `onItemUse(fn)` | Weapons and tools: see Items below |
 | `attachModel(target, url, opts)`, `swapPiece(target, url, opts)`, `loadModel(url)`, `modelView(v)`, `detachModel(r)`, `onModelDrop(fn)`, `boneMaps` | Real art over the greybox: see Assets below |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
 | `unlock(kind, name)`, `lock(kind, name)`, `abilities()`, `hero` | Change what she can do (`'shift'`, `'form'`, `'power'`); the hero settings in use |
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
-| `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
+| `toast(text)`, `say(text)` | A message, a speech bubble |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
 
 ### Items: weapons and tools (module `items`)
@@ -124,6 +125,27 @@ item is held, swung and aimed by her own rig. Art goes on later by joint names, 
   Joints are `[name, parent, [x, y, z], radius]` in the hand's frame with the grip at the origin: +z runs out of the
   thumb side of her fist, +y back toward her elbow. `aim` and `up` name the axes that point at the target and stay
   upright; `grip2` is a joint for the other hand; `holster` is back, hip or pocket.
+
+### Sound
+
+Synthesised in the browser, so the kit ships no audio files; any sound can be swapped for a game's own recordings.
+- **Positional**: sounds come from where they happen. Louder near, panned left and right from the camera, and muffled
+  when a wall is between them and the camera or when one side is indoors and the other out. Far-off sounds (over
+  90 m) are skipped.
+- **Surfaces**: footsteps, landings and skids change with what is underfoot: concrete, wood, metal, grass, gravel,
+  water. City pieces get theirs when built (fire escapes, cars and containers are metal; benches, planks, crates and
+  furniture are wood; the park is grass; the building site is gravel). Set others with `kit.surface(kit.box(...), 'metal')`
+  or a floor area with `kit.surface({ x0, z0, x1, z1 }, 'grass')`.
+- **Weight**: everything heavier sounds lower and louder. A Shiba patters, the ocelot shakes the ground, a hard fall
+  lands with a thump, the bowling ball booms where a beach ball pings. She hits the floor audibly when ragdolled.
+- **Your own files**: `sounds: { 'step:grass': ['sounds/grass1.ogg', 'sounds/grass2.ogg'], bonk: 'sounds/bonk.wav' }`
+  in `greybox.config.js`, or `kit.sound(name, urlOrArrayBuffer, { volume, vary })`. Several files for one name play at
+  random, with a small pitch variation (`vary`, default 0.06). Names: any sound name (`bonk`, `honk`, `bark`, `whoosh`,
+  `clang` ...), and for the body `step`, `paw`, `land`, `impact`, `scrape`, each also by surface or material
+  (`step:metal`, `paw:grass`, `land:wood`, `impact:metal`, `scrape:gravel`). The most specific one loaded wins, otherwise the
+  synth plays. Files only load when the folder is served (`python3 -m http.server`).
+- **In code**: `kit.sfx(name, loudness, pos)`, `kit.footstep(pos, weight, pace, paw)`, `kit.impact(pos, speed, mass, material)`,
+  `kit.surfaceAt(x, y, z)`, `kit.volume(0..1)`. Weight is in hero units (an adult is 1).
 
 ### Performance and quality
 
@@ -644,6 +666,7 @@ them.
 | greybox-v6 | `9b48204` | Asset swap path: glTF models on any skeleton by bone-name map, models in place of props, pieces and interiors, model / skeleton view |
 | greybox-v7 | `b853745` | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
 | greybox-v8 | `3c52780` | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
+| greybox-v9 | (this commit) | Sound: positional with wall and indoor muffling, footsteps and landings by surface and weight, impacts by material, swappable audio files |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

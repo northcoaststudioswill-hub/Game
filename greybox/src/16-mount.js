@@ -164,7 +164,7 @@
       if (n === 'mine' && !SAVED.ocelot) { toast('Save an ocelot pose in pose mode first (P)'); n = null; }
       if (n && (n === 'roar' || (M.state === 'land' && M.grounded))) {
         M.act = { name: n, t: 0, dur: MDUR[n] || Infinity }; toast(MLABEL[n]);
-        if (n === 'roar') { sfx('roar'); if (DOG.aboard) setTimeout(bark, 900); }   // the dog joins in
+        if (n === 'roar') { sfx('roar', 1, M.pos); if (DOG.aboard) setTimeout(bark, 900); }   // the dog joins in
       }
     }
     const floatY = WATER_Y - MT.floatDepth;
@@ -184,7 +184,7 @@
       M.vel.x = damp(M.vel.x, wx * sp, rate, dt);
       M.vel.z = damp(M.vel.z, wz * sp, rate, dt);
       if (jump) {
-        if (M.grounded) { M.vel.y = MT.jumpV; M.grounded = false; sfx('thud', 1); }
+        if (M.grounded) { M.vel.y = MT.jumpV; M.grounded = false; footstep(M.pos, 8, 1, true); }
         else { M.state = 'fly'; M.vel.y = Math.max(M.vel.y, 4); }   // second press in the air: take off
       }
       if (M.state === 'land') M.vel.y -= MT.gravity * dt;
@@ -223,7 +223,7 @@
     const g = groundBelow(M, MT.radius, MT.step);
     const wet = inLake(M.pos.x, M.pos.z);
     if (M.state !== 'swim' && wet && M.pos.y < floatY - 0.1 && M.vel.y <= 0 && g < floatY - 0.1) {
-      sfx('splash', 1);
+      sfx('splash', 1, M.pos);
       M.state = 'swim'; M.vel.y *= 0.4; M.grounded = false;
     }
     if (M.state === 'swim') {
@@ -382,7 +382,7 @@
     MA.paddle = damp(MA.paddle, swimming ? 0.35 + 0.65 * clamp(hs / 4, 0, 1) : 0, 4, dt);
     MA.phase += dt * Math.PI * 2 * (swimming ? 0.9 : 0.6 + 0.12 * hs);
     const mStep = Math.floor(MA.phase / Math.PI);
-    if (mStep !== MA.stepIdx && MA.gait > 0.5) sfx('thud', 0.4 + 0.6 * MA.run);
+    if (mStep !== MA.stepIdx && MA.gait > 0.5) footstep(M.pos, 8, MA.run, true);
     MA.stepIdx = mStep;
     const climbing = flying && (M.vel.y > 1 || hs < 5), gliding = flying && M.vel.y < -3;
     MA.flapAmp = damp(MA.flapAmp, flying ? (gliding ? 0.12 : climbing ? 0.95 : 0.6) : 0, 4, dt);

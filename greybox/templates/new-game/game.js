@@ -7,7 +7,7 @@
      Logic:      trigger(area, onEnter, onLeave, show), onUpdate((dt, t) => ...), heroPosition(), teleport(x, y, z)
      Items:      item(type, x, y, z), give(type), take(type), draw(type), held(), onItemUse(fn), defineItem(name, def)  (switch the items module on)
      Art:        attachModel('hero' | 'form:shiba' | 'dog' | 'mount', url, { boneMap }), swapPiece(prop | box | meshes | interior | name, url), modelView(v)
-     Feedback:   toast(text), say(text), sfx(name)
+     Feedback:   toast(text), say(text), sfx(name, loudness, pos), sound(name, files) to use your own audio, surface(box, 'metal')
      Everything: THREE, scene, camera, player, tune, modules, config, solids, nodes */
 (function () {
   const kit = window.greybox.kit;

@@ -10,9 +10,13 @@
   const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
   const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
   const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (CITY LIFE runs them)
+  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
+    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
+  COLOR_SURF[PARK] = 'grass'; COLOR_SURF[DIRT] = 'gravel';
   function piece(kind, name, fn) {
     const before = levelMeshes.length;
-    fn();
+    BUILD_SURF = PIECE_SURF[kind] || null;
+    try { fn(); } finally { BUILD_SURF = null; }
     const g = new T.Group();
     g.name = kind + ':' + name; g.userData = { kind, name };
     scene.add(g);

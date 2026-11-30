@@ -32,7 +32,7 @@
     anim.balance = damp(anim.balance || 0, P.narrow ? (shiftK('tail') > 0.6 ? 0.3 : 1) : 0, 6, dt);   // with the tail balancing, the arms relax
     if (sp > 0.05) anim.phase += dt * Math.PI * 2 * (0.85 + 0.2 * sp);
     const stepIdx = Math.floor(anim.phase / Math.PI);   // one footfall per half stride
-    if (stepIdx !== anim.stepIdx && anim.gait > 0.5 && P.grounded) sfx('step', 0.6 + 0.6 * anim.run);
+    if (stepIdx !== anim.stepIdx && anim.gait > 0.5 && P.grounded) footstep((stepIdx % 2 ? nodes.footL : nodes.footR).getWorldPosition(new T.Vector3()), heroWeight(), anim.run);
     anim.stepIdx = stepIdx;
     const { gait, run, air, phase } = anim;
     const cr = Math.max(anim.crouch, anim.land * 0.85);

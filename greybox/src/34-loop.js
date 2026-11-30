@@ -122,6 +122,7 @@
     }
     updateCamera(dt);
     updateBubble(dt);
+    updateListener();   // the ears follow the camera (SOUND)
     batchFrame(dt);   // instanced and merged draws (BATCHING)
     qualityTick(dt);
     renderer.render(scene, camera);
@@ -184,7 +185,7 @@
     zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
     interior: kitInterior, furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y, z, rot, 0),
     apartment: presetApartment, walkUp: presetWalkUp, shop: presetShop, subway: presetSubway,
-    pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
+    pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head),
     onUpdate: (f) => { HOOKS.push(f); return f; },
     hero: HERO,
     unlock: (kind, name) => { ABIL.add(kind + ':' + name); refreshKitButtons(); },   // kind: 'shift' | 'form' | 'power'
@@ -202,12 +203,22 @@
     onItemUse: (f) => { ITEMS.useFns.push(f); return f; }, modelView: (v) => { if (v) { ASSET.view = v; if ($('bView')) $('bView').textContent = 'View: ' + v; } return ASSET.view; },
     detachModel: (R) => { const i = ASSET.rigs.indexOf(R); if (i >= 0) { ASSET.rigs.splice(i, 1); R.model.removeFromParent(); R.tgt.showGrey(true); } },
     onModelDrop: (f) => { ASSET.dropFn = f; },
+    sound: (name, src, opts) => loadSound(name, src, opts), sfx: (name, k, pos) => sfx(name, k, pos),
+    footstep: (pos, weight, pace, paw) => footstep(pos, weight, pace, paw), impact: (pos, speed, mass, material) => impactSound(pos, speed, mass, material),
+    surface: (area, kind) => {   // a box (what kit.box returns), a solid, or a floor area { x0, z0, x1, z1 }
+      const solid = area && (area.solid || ('ramp' in area ? area : null));
+      if (solid) solid.surface = kind; else if (area) SURF_REGIONS.push(Object.assign({}, area, { surface: kind }));
+      return kind;
+    },
+    surfaceAt: (x, y, z) => surfaceAt(x, y, z),
+    volume: (v) => { if (v !== undefined) { SFX.volume = v; if (SFX.master) SFX.master.gain.value = v; } return SFX.volume; },
     quality: (v) => { if (v) setQuality(v); return QL.want === 'auto' ? 'auto (' + QL.tier + ')' : QL.tier; }, renderStats: () => batchStats(),
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, batch: BATCH, quality: QL };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   loadConfigAssets();
+  for (const [name, src] of Object.entries(CFG.sounds || {})) loadSound(name, src.src || src, src.src ? src : null);   // a game's own sound files
   setupItems();
   requestAnimationFrame(frame);
 })();

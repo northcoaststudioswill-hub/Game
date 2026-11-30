@@ -34,6 +34,8 @@
   }
   const GREY = 0x9aa0a7, LIGHT = 0xbcc1c7, DARK = 0x7b8189, WARM = 0xc7ab8a, COOL = 0x8fa6ba;
   const CLIMB = 0x86a873;   // green = climbable
+  let BUILD_SURF = null;   // while a city piece or kit block is built: the surface its solids get
+  const COLOR_SURF = { [WARM]: 'wood' };
 
   function addMesh(geo, color) {
     const m = new T.Mesh(geo, mat(color));
@@ -85,6 +87,8 @@
     const mesh = addMesh(geo, color || GREY);
     mesh.position.set(x, y + h / 2, z);
     const solid = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + h, ramp: null, climb: !!climb };
+    const sf = BUILD_SURF || COLOR_SURF[color];
+    if (sf) solid.surface = sf;   // what footsteps on it sound like (SOUND)
     solids.push(solid);
     return { mesh, solid };
   }

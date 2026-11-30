@@ -71,7 +71,7 @@
     P.act = { type: 'stumble', kind, t: 0, dur: kind === 'edge' ? 0.9 : 0.5, dx: dx / l, dz: dz / l };
     P.vel.x += dx / l * push; P.vel.z += dz / l * push;
     REACT.stumbleCool = 1.2;
-    if (kind !== 'edge') sfx('step', 1);
+    if (kind !== 'edge') footstep(P.pos, heroWeight(), 1);
     if (kind === 'shove' && push > 2) say('Hey!', nodes.head);
     return true;
   }

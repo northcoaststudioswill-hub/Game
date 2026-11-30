@@ -76,7 +76,7 @@
     $('bubble').textContent = text; $('bubble').hidden = false;
   }
   function bark() {
-    sfx('bark');
+    sfx('bark', 1, DOG.pos);
     DOG.act = { name: 'bark', t: 0, dur: 0.6 };
     say('Woof!', DN.head);
   }
@@ -198,7 +198,7 @@
     DOG.pos.y += DOG.vel.y * dt;
     hitCeiling(DOG, DG.radius, DG.height);
     const g = groundBelow(DOG, DG.radius, DG.step);
-    if (!swim && inLake(DOG.pos.x, DOG.pos.z) && DOG.pos.y < floatY - 0.1 && DOG.vel.y <= 0 && g < floatY - 0.1) { DOG.state = 'swim'; DOG.vel.y *= 0.3; sfx('splash', 0.4); }
+    if (!swim && inLake(DOG.pos.x, DOG.pos.z) && DOG.pos.y < floatY - 0.1 && DOG.vel.y <= 0 && g < floatY - 0.1) { DOG.state = 'swim'; DOG.vel.y *= 0.3; sfx('splash', 0.4, DOG.pos); }
     if (DOG.state === 'swim') {
       DOG.wet = true;
       if (g > floatY + 0.05 || !inLake(DOG.pos.x, DOG.pos.z)) DOG.state = 'land';
@@ -270,7 +270,7 @@
     DA.run = damp(DA.run, clamp((hs - 4) / 3, 0, 1), 5, dt);
     DA.phase += dt * Math.PI * 2 * (swimming ? 1.6 : 1.1 + 0.28 * hs);
     const dStep = Math.floor(DA.phase / Math.PI);
-    if (dStep !== DA.stepIdx && DA.gait > 0.5) sfx('pawstep', 0.5 + 0.5 * DA.run);
+    if (dStep !== DA.stepIdx && DA.gait > 0.5) footstep(DOG.pos, 0.4, DA.run, true);
     DA.stepIdx = dStep;
     const happy = DOG.mode !== 'follow' || (ea && (ea.name === 'pet' || ea.name === 'bow' || ea.cmd)) ? 1 : ea ? 0.6 : 0.35;
     DA.wag = damp(DA.wag, happy, 3, dt);

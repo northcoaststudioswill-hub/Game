@@ -69,7 +69,7 @@
     for (const p of PEDS) if (p.state !== 'down' && !p.off) L.push({ b: p, R: 0.25, h: 1.7, m: 1, ped: p });
     return L;
   }
-  function honk(car) { if (car.honkT <= 0) { sfx('honk'); car.honkT = 2.5; } }
+  function honk(car) { if (car.honkT <= 0) { sfx('honk', 1, car.g.position); car.honkT = 2.5; } }
   function updateTraffic(dt) {
     const users = roadUsers();
     CARS.forEach((car, ci) => { car.off = car.kind === 'car' && ci >= TUNE.cars; car.g.visible = !car.off; if (car.off) car.solid.y1 = -10; });
@@ -182,7 +182,7 @@
     p.vel.set(vx, vy, vz);
     const h = Math.hypot(vx, vz) || 1;
     p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
-    sfx('bonk', 0.6);
+    sfx('bonk', 0.6, p.pos); impactSound(p.pos, Math.hypot(vx, vy, vz), 60, 'body');
   }
   const nearestCorner = (p) => { let best = 0, bd = Infinity; LOOPS[p.loop].forEach((c, i) => { const d = Math.hypot(c[0] - p.pos.x, c[1] - p.pos.z); if (d < bd) { bd = d; best = i; } }); return best; };
   function pedThreat(p) {   // the closest beast within 8 m, if any

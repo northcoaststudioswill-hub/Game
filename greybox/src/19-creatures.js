@@ -115,7 +115,7 @@
     const g = groundBelow(cr, R, c.step);
     const wet = inLake(cr.pos.x, cr.pos.z);
     if (cr.state !== 'swim' && wet && cr.pos.y < floatY - 0.1 && cr.vel.y <= 0 && g < floatY - 0.1) {
-      cr.state = 'swim'; cr.vel.y *= 0.3; cr.grounded = false; sfx('splash', 0.5);
+      cr.state = 'swim'; cr.vel.y *= 0.3; cr.grounded = false; sfx('splash', 0.5, cr.pos);
     }
     if (cr.state === 'swim') {
       if (!wet || g > floatY + 0.05) cr.state = 'land';
@@ -420,7 +420,7 @@
     A.run = damp(A.run, clamp((hs - c.walk * 1.2) / Math.max(0.1, c.run - c.walk * 1.2), 0, 1), 5, dt);
     A.phase += dt * Math.PI * 2 * (swimming ? 1.2 : (0.9 + 0.35 * hs / c.walk) * (c.stride || 1));
     const step = Math.floor(A.phase / Math.PI);
-    if (step !== A.beat && A.gait > 0.5) sfx(c.stepSound || 'pawstep', 0.5 + 0.5 * A.run);
+    if (step !== A.beat && A.gait > 0.5) footstep(cr.pos, cr.cfg.mass || 1, A.run, true);
     A.beat = step;
     const ea = cr.act, name = ea ? ea.name : '';
     A.w = damp(A.w, ea ? 1 : 0, 7, dt);

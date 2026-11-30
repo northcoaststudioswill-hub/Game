@@ -164,11 +164,11 @@
     b.pos.y += b.vel.y * dt;
     hitCeiling(b, R, h);
     const g = groundBelow(b, R, step), wet = inLake(b.pos.x, b.pos.z);
-    if (!b.swim && wet && b.pos.y < floatY - 0.1 && b.vel.y <= 0 && g < floatY - 0.1) { b.swim = true; b.vel.y *= 0.3; sfx('splash', 0.5); }
+    if (!b.swim && wet && b.pos.y < floatY - 0.1 && b.vel.y <= 0 && g < floatY - 0.1) { b.swim = true; b.vel.y *= 0.3; sfx('splash', 0.5, b.pos); }
     if (b.swim && (!wet || g > floatY + 0.05)) b.swim = false;
     if (b.swim) { if (b.pos.y < g) b.pos.y = g; b.grounded = false; }
     else if (b.vel.y <= 0 && (b.pos.y <= g || (was && b.pos.y - g <= step + 0.05))) {
-      if (!was && b.vel.y < -6) sfx('land', clamp((-b.vel.y - 3) / 10, 0, 1));
+      if (!was && b.vel.y < -6) landSound(b.pos, -b.vel.y, (P.formCr && P.formCr.cfg.mass) || 1);
       b.pos.y = g; b.vel.y = 0; b.grounded = true;
     } else b.grounded = false;
     if (it.mag > 0.1) { const d = Math.atan2(ux, uz) - b.yaw; b.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-8 * dt)); }

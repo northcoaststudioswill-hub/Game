@@ -153,6 +153,8 @@
   }
   const GREY = 0x9aa0a7, LIGHT = 0xbcc1c7, DARK = 0x7b8189, WARM = 0xc7ab8a, COOL = 0x8fa6ba;
   const CLIMB = 0x86a873;   // green = climbable
+  let BUILD_SURF = null;   // while a city piece or kit block is built: the surface its solids get
+  const COLOR_SURF = { [WARM]: 'wood' };
 
   function addMesh(geo, color) {
     const m = new T.Mesh(geo, mat(color));
@@ -204,6 +206,8 @@
     const mesh = addMesh(geo, color || GREY);
     mesh.position.set(x, y + h / 2, z);
     const solid = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + h, ramp: null, climb: !!climb };
+    const sf = BUILD_SURF || COLOR_SURF[color];
+    if (sf) solid.surface = sf;   // what footsteps on it sound like (SOUND)
     solids.push(solid);
     return { mesh, solid };
   }
@@ -397,9 +401,13 @@
   const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
   const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
   const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (CITY LIFE runs them)
+  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
+    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
+  COLOR_SURF[PARK] = 'grass'; COLOR_SURF[DIRT] = 'gravel';
   function piece(kind, name, fn) {
     const before = levelMeshes.length;
-    fn();
+    BUILD_SURF = PIECE_SURF[kind] || null;
+    try { fn(); } finally { BUILD_SURF = null; }
     const g = new T.Group();
     g.name = kind + ':' + name; g.userData = { kind, name };
     scene.add(g);
@@ -1146,8 +1154,12 @@
   }
 
   /* ---------------------------------------------------------------- SOUND
-     Every sound is synthesised with Web Audio: no files. It starts after your first key, click or tap. M mutes. */
-  const SFX = { ctx: null, master: null, noise: null, on: true };
+     Synthesised with Web Audio, so the kit ships no files; a game can swap any sound for its own recordings
+     (kit.sound, or `sounds` in the config). Sounds with a position come from where they happen: louder near, panned
+     left and right, muffled behind walls and between indoors and out. Footsteps, landings and impacts change with the
+     surface (concrete, wood, metal, grass, gravel, water) and with the weight of whatever makes them.
+     It starts after your first key, click or tap. M mutes. */
+  const SFX = { ctx: null, master: null, noise: null, on: true, bus: null, files: {}, pending: [], volume: 0.6 };
   try { SFX.on = localStorage.getItem('greybox-sound') !== 'off'; } catch (err) { /* storage blocked */ }
   function audioUnlock() {
     if (!SFX.ctx) {
@@ -1155,10 +1167,11 @@
       if (!AC) return;
       try {
         SFX.ctx = new AC();
-        SFX.master = SFX.ctx.createGain(); SFX.master.gain.value = 0.6; SFX.master.connect(SFX.ctx.destination);
+        SFX.master = SFX.ctx.createGain(); SFX.master.gain.value = SFX.volume; SFX.master.connect(SFX.ctx.destination);
         const n = SFX.ctx.createBuffer(1, SFX.ctx.sampleRate, SFX.ctx.sampleRate), d = n.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         SFX.noise = n;
+        for (const f of SFX.pending.splice(0)) f();   // sound files that arrived before audio could start
       } catch (err) { SFX.ctx = null; return; }
     }
     if (SFX.ctx.state === 'suspended') SFX.ctx.resume().catch(() => {});
@@ -1174,19 +1187,76 @@
     const c = SFX.ctx, t0 = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
     envelope(g, t0, dur, vol);
-    o.connect(g); g.connect(SFX.master); o.start(t0); o.stop(t0 + dur + 0.02);
+    o.connect(g); g.connect(SFX.bus || SFX.master); o.start(t0); o.stop(t0 + dur + 0.02);
   }
   function hiss(dur, vol, filter, f0, f1, delay) {
     const c = SFX.ctx, t0 = c.currentTime + (delay || 0), src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     src.buffer = SFX.noise; src.loop = true;
     f.type = filter; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
     envelope(g, t0, dur, vol);
-    src.connect(f); f.connect(g); g.connect(SFX.master);
+    src.connect(f); f.connect(g); g.connect(SFX.bus || SFX.master);
     src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
   }
-  function sfx(name, k) {
+  // Where a sound comes from: a panner (and a muffling filter when a wall or the building's shell is in the way).
+  const sndV = new T.Vector3();
+  function spatial(pos) {
+    if (!pos) return null;
+    const c = SFX.ctx, lp = camera.position, d = sndV.set(pos.x, pos.y, pos.z).distanceTo(lp);
+    if (d > 90) return false;   // too far to hear
+    const pan = c.createPanner();
+    pan.panningModel = typeof QL !== 'undefined' && QL.tier === 'high' ? 'HRTF' : 'equalpower';
+    pan.distanceModel = 'inverse'; pan.refDistance = 3; pan.rolloffFactor = 1.1; pan.maxDistance = 90;
+    if (pan.positionX) { pan.positionX.value = pos.x; pan.positionY.value = pos.y; pan.positionZ.value = pos.z; } else pan.setPosition(pos.x, pos.y, pos.z);
+    pan.connect(SFX.master);
+    const inside = typeof INSIDE !== 'undefined' && INSIDE, there = inside && pos.x > inside.x0 && pos.x < inside.x1 && pos.z > inside.z0 && pos.z < inside.z1;
+    const blocked = (inside && !there) || (d > 2 && d < 45 && !lineClear(sndV.clone().setY(pos.y + 0.3), lp));
+    if (!blocked) return pan;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.5;
+    const g = c.createGain(); g.gain.value = 0.55;
+    f.connect(g); g.connect(pan);
+    return f;
+  }
+  function updateListener() {   // the ears are the camera's
+    if (!SFX.ctx) return;
+    const L = SFX.ctx.listener, p = camera.position, f = sndV.set(0, 0, -1).applyQuaternion(camera.quaternion), u = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    if (L.positionX) {
+      const t = SFX.ctx.currentTime;
+      L.positionX.setValueAtTime(p.x, t); L.positionY.setValueAtTime(p.y, t); L.positionZ.setValueAtTime(p.z, t);
+      L.forwardX.setValueAtTime(f.x, t); L.forwardY.setValueAtTime(f.y, t); L.forwardZ.setValueAtTime(f.z, t);
+      L.upX.setValueAtTime(u.x, t); L.upY.setValueAtTime(u.y, t); L.upZ.setValueAtTime(u.z, t);
+    } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+  }
+  // A game's own recordings: kit.sound('step:grass', ['sounds/grass1.ogg', 'sounds/grass2.ogg'], { volume, vary }).
+  function loadSound(name, srcs, opts) {
+    srcs = Array.isArray(srcs) ? srcs : [srcs];
+    const entry = SFX.files[name] = { buffers: [], volume: (opts && opts.volume) || 1, vary: opts && opts.vary !== undefined ? opts.vary : 0.06 };
+    return Promise.all(srcs.map((src) => (src instanceof ArrayBuffer ? Promise.resolve(src) : fetch(src).then((r) => { if (!r.ok) throw new Error(src + ': ' + r.status); return r.arrayBuffer(); }))
+      .then((buf) => new Promise((res, rej) => {
+        const decode = () => SFX.ctx.decodeAudioData(buf, (b) => { entry.buffers.push(b); res(b); }, rej);
+        if (SFX.ctx) decode(); else SFX.pending.push(decode);
+      }))))
+      .catch((err) => { console.warn('greybox kit.sound ' + name + ':', err.message || err, location.protocol === 'file:' ? '(serve the folder to load files)' : ''); });
+  }
+  function playFile(entry, k, pos) {
+    const c = SFX.ctx, src = c.createBufferSource(), g = c.createGain();
+    src.buffer = entry.buffers[Math.floor(Math.random() * entry.buffers.length)];
+    src.playbackRate.value = 1 + (Math.random() * 2 - 1) * entry.vary;
+    g.gain.value = entry.volume * k;
+    src.connect(g); g.connect(SFX.bus || SFX.master); src.start();
+  }
+  const fileFor = (...names) => { for (const n of names) { const e = n && SFX.files[n]; if (e && e.buffers.length) return e; } return null; };
+  function sfx(name, k, pos) {
     if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     k = k === undefined ? 1 : k;
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor(name);
+      if (file) playFile(file, k, pos); else synth(name, k);
+    } finally { SFX.bus = null; }
+  }
+  function synth(name, k) {
     switch (name) {
       case 'step': hiss(0.07, 0.05 * k, 'lowpass', 900, 400); break;
       case 'pawstep': hiss(0.04, 0.025 * k, 'lowpass', 2000, 1000); break;
@@ -1234,6 +1304,94 @@
     if (SFX.on) { audioUnlock(); sfx('click'); }
   }
 
+
+  // ---- surfaces, weight, footsteps, landings, impacts
+  const SURF_REGIONS = [];   // floor areas that are not concrete: { x0, z0, x1, z1, surface } (kit.surface)
+  function surfaceAt(x, y, z) {
+    if (typeof inLake === 'function' && inLake(x, z) && y < WATER_Y + 0.35) return 'water';
+    let best = null, top = -Infinity;
+    for (const s of solids) {
+      if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+      const t = topAt(s, x, z);
+      if (t <= y + 0.25 && t > top) { top = t; best = s; }
+    }
+    if (best && top > -0.05) return best.surface || (best.prop ? 'wood' : best.rootWall ? 'wood' : 'concrete');
+    for (const r of SURF_REGIONS) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && (r.y0 === undefined || y >= r.y0) && (r.y1 === undefined || y <= r.y1)) return r.surface;
+    return 'concrete';
+  }
+  // Weight in hero units (an adult human is 1): lower and louder as it goes up.
+  const wPitch = (w) => clamp(Math.pow(w, -0.2), 0.55, 1.8), wVol = (w) => clamp(Math.pow(w, 0.35), 0.3, 2.2);
+  function stepSynth(surface, k, pf, paw) {
+    const d = paw ? 0.6 : 1;
+    switch (surface) {
+      case 'wood': tone(190 * pf, 140 * pf, 0.08 * d, 'triangle', 0.045 * k); hiss(0.05 * d, 0.03 * k, 'bandpass', 900 * pf, 600 * pf); break;
+      case 'metal': tone(520 * pf, 505 * pf, 0.2 * d, 'triangle', 0.028 * k); tone(1340 * pf, 1320 * pf, 0.13 * d, 'sine', 0.013 * k); hiss(0.04 * d, 0.04 * k, 'highpass', 3000, 1500); break;
+      case 'grass': hiss(0.13 * d, 0.035 * k, 'bandpass', 2600 * pf, 1500 * pf); hiss(0.05 * d, 0.02 * k, 'lowpass', 400 * pf, 200 * pf); break;
+      case 'gravel': for (let i = 0; i < 4; i++) hiss(0.022 * d, 0.04 * k, 'bandpass', (2600 + Math.random() * 2200) * pf, 1400 * pf, i * 0.013 + Math.random() * 0.01); break;
+      case 'water': hiss(0.2 * d, 0.06 * k, 'bandpass', 1500 * pf, 600 * pf); tone(420 * pf, 760 * pf, 0.06, 'sine', 0.02 * k, 0.03); break;
+      default: hiss(0.065 * d, 0.05 * k, 'lowpass', 1400 * pf, 500 * pf); tone(130 * pf, 90 * pf, 0.045 * d, 'sine', 0.022 * k);   // concrete
+    }
+  }
+  // A footfall at pos: weight in hero units, pace 0 (walk) .. 1 (sprint), paw for animals.
+  function footstep(pos, weight, pace, paw) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), w = weight || 1, k = (0.55 + 0.6 * (pace || 0)) * wVol(w), pf = wPitch(w);
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor((paw ? 'paw:' : 'step:') + surface, paw ? 'paw' : 'step');
+      if (file) playFile(file, k, pos);
+      else { stepSynth(surface, k, pf, paw); if (w > 4) tone(70 * pf, 40, 0.16, 'sine', 0.05 * Math.min(2, w / 6)); }   // the big ones shake the ground
+    } finally { SFX.bus = null; }
+  }
+  // Landing from a fall: impact speed (m/s down), weight.
+  function landSound(pos, impact, weight) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), w = weight || 1, hard = clamp((impact - 3) / 10, 0, 1.5), k = (0.6 + hard) * wVol(w), pf = wPitch(w);
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor('land:' + surface, 'land');
+      if (file) { playFile(file, k, pos); return; }
+      stepSynth(surface, k, pf); stepSynth(surface, k * 0.8, pf * 0.95);
+      tone(110 * pf, 55 * pf, 0.14 + 0.1 * hard, 'sine', (0.05 + 0.06 * hard) * wVol(w));   // the body's weight arriving
+      if (hard > 0.6) hiss(0.18, 0.08 * hard, 'lowpass', 380 * pf, 120 * pf);
+      if (surface === 'metal' && hard > 0.3) tone(300 * pf, 290 * pf, 0.6, 'triangle', 0.04 * hard);
+      if (surface === 'wood' && hard > 0.3) tone(95 * pf, 80 * pf, 0.3, 'triangle', 0.05 * hard);
+    } finally { SFX.bus = null; }
+  }
+  // Something hitting something: speed (m/s), mass (kg-ish), material of the thing: wood, metal, ball, heavy, body, soft.
+  function impactSound(pos, speed, mass, material) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running' || speed < 1) return;
+    const k = clamp(speed / 8, 0.15, 1.3) * clamp(Math.pow(mass || 1, 0.3), 0.4, 2), pf = clamp(Math.pow(mass || 1, -0.15), 0.6, 1.6);
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor('impact:' + material, 'impact');
+      if (file) { playFile(file, k, pos); return; }
+      switch (material) {
+        case 'wood': tone(240 * pf, 160 * pf, 0.1, 'triangle', 0.06 * k); hiss(0.08, 0.07 * k, 'bandpass', 1000 * pf, 500 * pf); break;
+        case 'metal': tone(700 * pf, 680 * pf, 0.45, 'triangle', 0.05 * k); tone(1870 * pf, 1850 * pf, 0.3, 'sine', 0.02 * k); hiss(0.05, 0.06 * k, 'highpass', 3500, 1800); break;
+        case 'ball': tone(520 * pf, 380 * pf, 0.07, 'sine', 0.06 * k); break;
+        case 'heavy': tone(90 * pf, 50 * pf, 0.25, 'sine', 0.12 * k); hiss(0.18, 0.1 * k, 'lowpass', 300, 100); break;
+        case 'body': tone(150 * pf, 70 * pf, 0.16, 'sine', 0.09 * k); hiss(0.12, 0.08 * k, 'lowpass', 700, 180); break;
+        default: hiss(0.1, 0.07 * k, 'lowpass', 600 * pf, 200 * pf);
+      }
+    } finally { SFX.bus = null; }
+  }
+  // A slide or skid along the ground, by surface.
+  function scrapeSound(pos, k) {
+    const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), f = { metal: 3200, wood: 1300, grass: 2400, gravel: 2800, water: 1200 }[surface] || 2000;
+    const bus = spatial(pos);
+    if (bus === false || !SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    SFX.bus = bus;
+    try { const file = fileFor('scrape:' + surface, 'scrape'); if (file) playFile(file, k, pos); else { hiss(0.38, 0.06 * k, 'bandpass', f * 1.3, f * 0.35); if (surface === 'metal') tone(900, 700, 0.35, 'sawtooth', 0.01 * k); } }
+    finally { SFX.bus = null; }
+  }
+  const heroWeight = () => HERO_K * HERO_K * HERO_K * HERO_W;
   /* ---------------------------------------------------------------- PLAYER */
   const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
               swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
@@ -1456,14 +1614,14 @@
     dx /= l; dz /= l;
     if (P.carry) dropProp(false);
     if (heavy) {   // knocked flat: the body goes limp and the physics takes over
-      if (hitRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3) === 'ragdoll') { sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.35; }
+      if (hitRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3) === 'ragdoll') { sfx('bonk', 1, P.pos); say('Oof!', nodes.head); cam.shake = 0.35; }
       return;
     }
     P.yaw = Math.atan2(-dx, -dz);   // face what hit you, so you fall away from it
     P.act = { type: 'bonk', heavy, t: 0, dur: heavy ? 2.4 : 0.6 };
     P.vel.set(dx * (heavy ? 3 : 2), heavy ? 2.5 : 0, dz * (heavy ? 3 : 2));
     if (heavy) P.grounded = false;
-    sfx('bonk', heavy ? 1 : 0.5);
+    sfx('bonk', heavy ? 1 : 0.5, P.pos);
     say(heavy ? 'Oof!' : 'Ow!', nodes.head);
     cam.shake = heavy ? 0.35 : 0.12;
   }
@@ -1607,7 +1765,7 @@
         SHIFT.kick = 1; sfx('whoosh', 0.5);
       } else {
         P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
-        sfx('skid');
+        scrapeSound(P.pos, 1);
       }
     }
     if (P.act) {
@@ -1730,7 +1888,7 @@
     hitCeiling(P, TUNE.radius, bodyH());
     const g = groundBelow(P, TUNE.radius, TUNE.step);
     if (!P.swim && inLake(P.pos.x, P.pos.z) && P.pos.y < floatY - 0.1 && P.vel.y <= 0 && g < floatY - 0.1) {
-      sfx('splash', clamp(-P.vel.y / 8, 0.3, 1));
+      sfx('splash', clamp(-P.vel.y / 8, 0.3, 1), P.pos);
       P.swim = true; P.vel.y *= 0.3; P.wantCrouch = P.crouch = false;
       if (P.act && P.act.type !== 'emote') P.act = null;
     }
@@ -1752,11 +1910,11 @@
             anim.land = 0.15; sfx('whoosh');
           } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
             startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
-            sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.4;
+            sfx('bonk', 1, P.pos); impactSound(P.pos, impact, heroWeight() * 60, 'body'); say('Oof!', nodes.head); cam.shake = 0.4;
             return;
           } else {
             anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
-            if (impact > 3) sfx('land', clamp((impact - 3) / 10, 0, 1));
+            if (impact > 3) landSound(P.pos, impact, heroWeight());
             P.edgeLand = true;   // check the footing once she is down
           }
         }
@@ -1859,7 +2017,7 @@
     P.act = { type: 'stumble', kind, t: 0, dur: kind === 'edge' ? 0.9 : 0.5, dx: dx / l, dz: dz / l };
     P.vel.x += dx / l * push; P.vel.z += dz / l * push;
     REACT.stumbleCool = 1.2;
-    if (kind !== 'edge') sfx('step', 1);
+    if (kind !== 'edge') footstep(P.pos, heroWeight(), 1);
     if (kind === 'shove' && push > 2) say('Hey!', nodes.head);
     return true;
   }
@@ -2021,7 +2179,7 @@
     anim.balance = damp(anim.balance || 0, P.narrow ? (shiftK('tail') > 0.6 ? 0.3 : 1) : 0, 6, dt);   // with the tail balancing, the arms relax
     if (sp > 0.05) anim.phase += dt * Math.PI * 2 * (0.85 + 0.2 * sp);
     const stepIdx = Math.floor(anim.phase / Math.PI);   // one footfall per half stride
-    if (stepIdx !== anim.stepIdx && anim.gait > 0.5 && P.grounded) sfx('step', 0.6 + 0.6 * anim.run);
+    if (stepIdx !== anim.stepIdx && anim.gait > 0.5 && P.grounded) footstep((stepIdx % 2 ? nodes.footL : nodes.footR).getWorldPosition(new T.Vector3()), heroWeight(), anim.run);
     anim.stepIdx = stepIdx;
     const { gait, run, air, phase } = anim;
     const cr = Math.max(anim.crouch, anim.land * 0.85);
@@ -2826,7 +2984,7 @@
     P.grounded = false;
   }
   function rdCollide(q) {
-    const R = q.r, p = q.p;
+    const R = q.r, p = q.p, fall = (q.o.y - p.y) * 120;   // how fast it was coming down (m/s)
     let hitGround = false;
     const lim = R;
     if (p.x !== inWorldX(p.x, lim)) p.x = inWorldX(p.x, lim);
@@ -2849,6 +3007,7 @@
       if (best[1] === 'y' && best[2] === s.y1 + R) hitGround = true;
     }
     if (hitGround) { q.o.x = lerp(q.o.x, p.x, 0.35); q.o.z = lerp(q.o.z, p.z, 0.35); }   // friction
+    if (hitGround && fall > 2.5 && R > 0.05) { const now = performance.now(); if (!(q.sndT > now)) { q.sndT = now + 250; impactSound(p, fall, R > 0.09 ? 25 : 8, 'body'); } }   // the body meeting the floor
     if (inLake(p.x, p.z) && p.y < WATER_Y) { q.o.lerp(p, 0.08); p.y += 0.0006; }   // water: drag and lift
   }
   function updateRagdoll(dt) {
@@ -3454,7 +3613,7 @@
       if (n === 'mine' && !SAVED.ocelot) { toast('Save an ocelot pose in pose mode first (P)'); n = null; }
       if (n && (n === 'roar' || (M.state === 'land' && M.grounded))) {
         M.act = { name: n, t: 0, dur: MDUR[n] || Infinity }; toast(MLABEL[n]);
-        if (n === 'roar') { sfx('roar'); if (DOG.aboard) setTimeout(bark, 900); }   // the dog joins in
+        if (n === 'roar') { sfx('roar', 1, M.pos); if (DOG.aboard) setTimeout(bark, 900); }   // the dog joins in
       }
     }
     const floatY = WATER_Y - MT.floatDepth;
@@ -3474,7 +3633,7 @@
       M.vel.x = damp(M.vel.x, wx * sp, rate, dt);
       M.vel.z = damp(M.vel.z, wz * sp, rate, dt);
       if (jump) {
-        if (M.grounded) { M.vel.y = MT.jumpV; M.grounded = false; sfx('thud', 1); }
+        if (M.grounded) { M.vel.y = MT.jumpV; M.grounded = false; footstep(M.pos, 8, 1, true); }
         else { M.state = 'fly'; M.vel.y = Math.max(M.vel.y, 4); }   // second press in the air: take off
       }
       if (M.state === 'land') M.vel.y -= MT.gravity * dt;
@@ -3513,7 +3672,7 @@
     const g = groundBelow(M, MT.radius, MT.step);
     const wet = inLake(M.pos.x, M.pos.z);
     if (M.state !== 'swim' && wet && M.pos.y < floatY - 0.1 && M.vel.y <= 0 && g < floatY - 0.1) {
-      sfx('splash', 1);
+      sfx('splash', 1, M.pos);
       M.state = 'swim'; M.vel.y *= 0.4; M.grounded = false;
     }
     if (M.state === 'swim') {
@@ -3672,7 +3831,7 @@
     MA.paddle = damp(MA.paddle, swimming ? 0.35 + 0.65 * clamp(hs / 4, 0, 1) : 0, 4, dt);
     MA.phase += dt * Math.PI * 2 * (swimming ? 0.9 : 0.6 + 0.12 * hs);
     const mStep = Math.floor(MA.phase / Math.PI);
-    if (mStep !== MA.stepIdx && MA.gait > 0.5) sfx('thud', 0.4 + 0.6 * MA.run);
+    if (mStep !== MA.stepIdx && MA.gait > 0.5) footstep(M.pos, 8, MA.run, true);
     MA.stepIdx = mStep;
     const climbing = flying && (M.vel.y > 1 || hs < 5), gliding = flying && M.vel.y < -3;
     MA.flapAmp = damp(MA.flapAmp, flying ? (gliding ? 0.12 : climbing ? 0.95 : 0.6) : 0, 4, dt);
@@ -3854,7 +4013,7 @@
     $('bubble').textContent = text; $('bubble').hidden = false;
   }
   function bark() {
-    sfx('bark');
+    sfx('bark', 1, DOG.pos);
     DOG.act = { name: 'bark', t: 0, dur: 0.6 };
     say('Woof!', DN.head);
   }
@@ -3976,7 +4135,7 @@
     DOG.pos.y += DOG.vel.y * dt;
     hitCeiling(DOG, DG.radius, DG.height);
     const g = groundBelow(DOG, DG.radius, DG.step);
-    if (!swim && inLake(DOG.pos.x, DOG.pos.z) && DOG.pos.y < floatY - 0.1 && DOG.vel.y <= 0 && g < floatY - 0.1) { DOG.state = 'swim'; DOG.vel.y *= 0.3; sfx('splash', 0.4); }
+    if (!swim && inLake(DOG.pos.x, DOG.pos.z) && DOG.pos.y < floatY - 0.1 && DOG.vel.y <= 0 && g < floatY - 0.1) { DOG.state = 'swim'; DOG.vel.y *= 0.3; sfx('splash', 0.4, DOG.pos); }
     if (DOG.state === 'swim') {
       DOG.wet = true;
       if (g > floatY + 0.05 || !inLake(DOG.pos.x, DOG.pos.z)) DOG.state = 'land';
@@ -4048,7 +4207,7 @@
     DA.run = damp(DA.run, clamp((hs - 4) / 3, 0, 1), 5, dt);
     DA.phase += dt * Math.PI * 2 * (swimming ? 1.6 : 1.1 + 0.28 * hs);
     const dStep = Math.floor(DA.phase / Math.PI);
-    if (dStep !== DA.stepIdx && DA.gait > 0.5) sfx('pawstep', 0.5 + 0.5 * DA.run);
+    if (dStep !== DA.stepIdx && DA.gait > 0.5) footstep(DOG.pos, 0.4, DA.run, true);
     DA.stepIdx = dStep;
     const happy = DOG.mode !== 'follow' || (ea && (ea.name === 'pet' || ea.name === 'bow' || ea.cmd)) ? 1 : ea ? 0.6 : 0.35;
     DA.wag = damp(DA.wag, happy, 3, dt);
@@ -4323,7 +4482,7 @@
           const sp2 = Math.hypot(p.vel.x, p.vel.z);
           if (sp2 > 22) { p.vel.x *= 22 / sp2; p.vel.z *= 22 / sp2; }
           p.pos.x = b.pos.x + nx * (q.R + p.r + 0.01); p.pos.z = b.pos.z + nz * (q.R + p.r + 0.01);
-          sfx('kick', clamp(rel / 6, 0.2, 1));
+          sfx('kick', clamp(rel / 6, 0.2, 1), p.pos);
         }
       }
     }
@@ -4346,7 +4505,7 @@
         if (ax === 'x') p.pos.x = v > 0 ? o.x0 - p.hx - 1e-3 : o.x1 + p.hx + 1e-3;
         else p.pos.z = v > 0 ? o.z0 - p.hz - 1e-3 : o.z1 + p.hz + 1e-3;
         if (o.prop) o.prop.vel[ax] += v * 0.7 * Math.min(1, p.k.mass / o.prop.k.mass);   // shove the next crate along
-        if (Math.abs(v) > 3) sfx('thunk', clamp(Math.abs(v) / 8, 0.2, 1));
+        if (Math.abs(v) > 3) impactSound(p.pos, Math.abs(v), p.k.mass * 15, 'wood');
         p.vel[ax] *= -0.1;
         break;
       }
@@ -4363,7 +4522,7 @@
       if (p.vel.y > 0 && o.y0 >= p.pos.y + p.hy * 2 - 0.1 && o.y0 < p.pos.y + p.hy * 2 + 0.05) { p.vel.y = 0; p.pos.y = o.y0 - p.hy * 2; }
     }
     if (p.pos.y <= g) {
-      if (p.vel.y < -4) sfx('thunk', clamp(-p.vel.y / 12, 0.2, 1));
+      if (p.vel.y < -4) impactSound(p.pos, -p.vel.y, p.k.mass * 15, 'wood');
       p.pos.y = g; p.vel.y = 0; p.grounded = true;
     } else p.grounded = false;
     if (p.grounded) { p.vel.x *= Math.exp(-6 * dt); p.vel.z *= Math.exp(-6 * dt); }
@@ -4379,8 +4538,8 @@
     p.pos.addScaledVector(p.vel, dt);
     const bx = p.pos.x, bz = p.pos.z;
     collideWalls(p, p.r, p.r * 2, 0.05);
-    if (p.pos.x !== bx) { p.vel.x *= -p.k.bounce; sfx('bounce', 0.3); }
-    if (p.pos.z !== bz) { p.vel.z *= -p.k.bounce; sfx('bounce', 0.3); }
+    if (p.pos.x !== bx) { p.vel.x *= -p.k.bounce; impactSound(p.pos, Math.abs(p.vel.x) + 1, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); }
+    if (p.pos.z !== bz) { p.vel.z *= -p.k.bounce; impactSound(p.pos, Math.abs(p.vel.z) + 1, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); }
     const lim = p.r;
     if (p.pos.x !== inWorldX(p.pos.x, lim)) { p.pos.x = inWorldX(p.pos.x, lim); p.vel.x *= -p.k.bounce; }
     if (p.pos.z !== inWorldZ(p.pos.z, lim)) { p.pos.z = inWorldZ(p.pos.z, lim); p.vel.z *= -p.k.bounce; }
@@ -4388,7 +4547,7 @@
     const g = groundBelow(p, p.r * 0.5, Math.max(0.05, -p.vel.y * dt + 0.05));
     if (p.pos.y < g) {
       p.pos.y = g;
-      if (p.vel.y < -1.5) { sfx(p.kind === 'bowlingball' ? 'thunk' : 'bounce', clamp(-p.vel.y / 10, 0.2, 1)); p.vel.y *= -p.k.bounce; }
+      if (p.vel.y < -1.5) { impactSound(p.pos, -p.vel.y, p.k.mass * 15, p.kind === 'bowlingball' ? 'heavy' : 'ball'); p.vel.y *= -p.k.bounce; }
       else p.vel.y = 0;
     }
     p.grounded = p.pos.y - g < 0.03;
@@ -4658,7 +4817,7 @@
     const g = groundBelow(cr, R, c.step);
     const wet = inLake(cr.pos.x, cr.pos.z);
     if (cr.state !== 'swim' && wet && cr.pos.y < floatY - 0.1 && cr.vel.y <= 0 && g < floatY - 0.1) {
-      cr.state = 'swim'; cr.vel.y *= 0.3; cr.grounded = false; sfx('splash', 0.5);
+      cr.state = 'swim'; cr.vel.y *= 0.3; cr.grounded = false; sfx('splash', 0.5, cr.pos);
     }
     if (cr.state === 'swim') {
       if (!wet || g > floatY + 0.05) cr.state = 'land';
@@ -4963,7 +5122,7 @@
     A.run = damp(A.run, clamp((hs - c.walk * 1.2) / Math.max(0.1, c.run - c.walk * 1.2), 0, 1), 5, dt);
     A.phase += dt * Math.PI * 2 * (swimming ? 1.2 : (0.9 + 0.35 * hs / c.walk) * (c.stride || 1));
     const step = Math.floor(A.phase / Math.PI);
-    if (step !== A.beat && A.gait > 0.5) sfx(c.stepSound || 'pawstep', 0.5 + 0.5 * A.run);
+    if (step !== A.beat && A.gait > 0.5) footstep(cr.pos, cr.cfg.mass || 1, A.run, true);
     A.beat = step;
     const ea = cr.act, name = ea ? ea.name : '';
     A.w = damp(A.w, ea ? 1 : 0, 7, dt);
@@ -5756,7 +5915,7 @@
     for (const p of PEDS) if (p.state !== 'down' && !p.off) L.push({ b: p, R: 0.25, h: 1.7, m: 1, ped: p });
     return L;
   }
-  function honk(car) { if (car.honkT <= 0) { sfx('honk'); car.honkT = 2.5; } }
+  function honk(car) { if (car.honkT <= 0) { sfx('honk', 1, car.g.position); car.honkT = 2.5; } }
   function updateTraffic(dt) {
     const users = roadUsers();
     CARS.forEach((car, ci) => { car.off = car.kind === 'car' && ci >= TUNE.cars; car.g.visible = !car.off; if (car.off) car.solid.y1 = -10; });
@@ -5869,7 +6028,7 @@
     p.vel.set(vx, vy, vz);
     const h = Math.hypot(vx, vz) || 1;
     p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
-    sfx('bonk', 0.6);
+    sfx('bonk', 0.6, p.pos); impactSound(p.pos, Math.hypot(vx, vy, vz), 60, 'body');
   }
   const nearestCorner = (p) => { let best = 0, bd = Infinity; LOOPS[p.loop].forEach((c, i) => { const d = Math.hypot(c[0] - p.pos.x, c[1] - p.pos.z); if (d < bd) { bd = d; best = i; } }); return best; };
   function pedThreat(p) {   // the closest beast within 8 m, if any
@@ -6296,7 +6455,7 @@
     const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = groundBelow({ pos: new T.Vector3(cx, P.pos.y + 1, cz) }, 0.3, 1.5);
     const W = 4.6, D = 0.7, H = 2.5;
     const solid = { x0: cx - (alongX ? W / 2 : D / 2), x1: cx + (alongX ? W / 2 : D / 2), z0: cz - (alongX ? D / 2 : W / 2), z1: cz + (alongX ? D / 2 : W / 2),
-                    y0: y, y1: y, ramp: null, climb: true, rootWall: true };
+                    y0: y, y1: y, ramp: null, climb: true, rootWall: true, surface: 'wood' };
     solids.push(solid);
     POWER.walls.push({ t: 0, life: WALL_LIFE, cx, cz, y, W, H, alongX, solid, seed: Math.random() * 10 });
     if (P.act && P.act.type !== 'emote') P.act = null;
@@ -6953,11 +7112,11 @@
     b.pos.y += b.vel.y * dt;
     hitCeiling(b, R, h);
     const g = groundBelow(b, R, step), wet = inLake(b.pos.x, b.pos.z);
-    if (!b.swim && wet && b.pos.y < floatY - 0.1 && b.vel.y <= 0 && g < floatY - 0.1) { b.swim = true; b.vel.y *= 0.3; sfx('splash', 0.5); }
+    if (!b.swim && wet && b.pos.y < floatY - 0.1 && b.vel.y <= 0 && g < floatY - 0.1) { b.swim = true; b.vel.y *= 0.3; sfx('splash', 0.5, b.pos); }
     if (b.swim && (!wet || g > floatY + 0.05)) b.swim = false;
     if (b.swim) { if (b.pos.y < g) b.pos.y = g; b.grounded = false; }
     else if (b.vel.y <= 0 && (b.pos.y <= g || (was && b.pos.y - g <= step + 0.05))) {
-      if (!was && b.vel.y < -6) sfx('land', clamp((-b.vel.y - 3) / 10, 0, 1));
+      if (!was && b.vel.y < -6) landSound(b.pos, -b.vel.y, (P.formCr && P.formCr.cfg.mass) || 1);
       b.pos.y = g; b.vel.y = 0; b.grounded = true;
     } else b.grounded = false;
     if (it.mag > 0.1) { const d = Math.atan2(ux, uz) - b.yaw; b.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-8 * dt)); }
@@ -8070,6 +8229,7 @@
     settleItem(it);
     return it;
   }
+  const itemMaterial = (it) => it.def.material || (/bat|bow|slingshot|nunchucks/.test(it.type) ? 'wood' : 'metal');
   function itemLift(it) {   // the thickest joint, so it rests on the floor rather than in it
     let r = 0.01;
     for (const [, , , rad] of it.def.joints) r = Math.max(r, rad);
@@ -8126,7 +8286,8 @@
     } else if (t.kind === 'topple') toppleStart(o, dir.x, dir.z, Math.min(6, force * 0.6));
     else if (t.kind === 'dog') { o.vel.y = 4; bark(); }
     else if (t.kind === 'car') { sfx('clang', 1); return; }
-    sfx(opts.sound || 'thunk', clamp(force / 8, 0.3, 1));
+    sfx(opts.sound || 'thunk', clamp(force / 8, 0.3, 1), t.pos);
+    impactSound(t.pos, force, t.kind === 'ped' ? 60 : 5, t.kind === 'ped' || t.kind === 'critter' || t.kind === 'dog' ? 'body' : t.kind === 'drone' || t.kind === 'car' ? 'metal' : 'wood');
   }
 
   // ---------- her body frame, aim and reaching
@@ -8552,10 +8713,11 @@
           }
         }
       }
-      if (insideSolid(it.pos.x, it.pos.y, it.pos.z)) { it.pos.addScaledVector(it.vel, -dt); it.vel.x *= -0.3; it.vel.z *= -0.3; it.flying = false; sfx('clang', 0.5); }
+      if (insideSolid(it.pos.x, it.pos.y, it.pos.z)) { impactSound(it.pos, it.vel.length(), it.def.mass * 4, itemMaterial(it)); it.pos.addScaledVector(it.vel, -dt); it.vel.x *= -0.3; it.vel.z *= -0.3; it.flying = false; }
       const gy = groundBelow({ pos: vJ.set(it.pos.x, it.pos.y + 0.3, it.pos.z) }, 0, 0.5);
       if (it.pos.y < gy + itemLift(it) && it.vel.y < 0) {
-        if (Math.abs(it.vel.y) > 3) { it.vel.y = -it.vel.y * 0.3; it.vel.x *= 0.5; it.vel.z *= 0.5; it.spin.multiplyScalar(0.5); sfx('clack', 0.5); }
+        if (Math.abs(it.vel.y) > 1.5) impactSound(it.pos, Math.abs(it.vel.y), it.def.mass * 4, itemMaterial(it));
+        if (Math.abs(it.vel.y) > 3) { it.vel.y = -it.vel.y * 0.3; it.vel.x *= 0.5; it.vel.z *= 0.5; it.spin.multiplyScalar(0.5); }
         else { it.flying = false; it.rot.y = Math.atan2(it.vel.x, it.vel.z) || it.rot.y; settleItem(it); }
       }
       if (it.pos.y < -30) { it.pos.set(P.pos.x, P.pos.y + 1, P.pos.z); it.vel.set(0, 0, 0); }
@@ -9311,6 +9473,7 @@
     }
     updateCamera(dt);
     updateBubble(dt);
+    updateListener();   // the ears follow the camera (SOUND)
     batchFrame(dt);   // instanced and merged draws (BATCHING)
     qualityTick(dt);
     renderer.render(scene, camera);
@@ -9373,7 +9536,7 @@
     zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
     interior: kitInterior, furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y, z, rot, 0),
     apartment: presetApartment, walkUp: presetWalkUp, shop: presetShop, subway: presetSubway,
-    pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
+    pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head),
     onUpdate: (f) => { HOOKS.push(f); return f; },
     hero: HERO,
     unlock: (kind, name) => { ABIL.add(kind + ':' + name); refreshKitButtons(); },   // kind: 'shift' | 'form' | 'power'
@@ -9391,12 +9554,22 @@
     onItemUse: (f) => { ITEMS.useFns.push(f); return f; }, modelView: (v) => { if (v) { ASSET.view = v; if ($('bView')) $('bView').textContent = 'View: ' + v; } return ASSET.view; },
     detachModel: (R) => { const i = ASSET.rigs.indexOf(R); if (i >= 0) { ASSET.rigs.splice(i, 1); R.model.removeFromParent(); R.tgt.showGrey(true); } },
     onModelDrop: (f) => { ASSET.dropFn = f; },
+    sound: (name, src, opts) => loadSound(name, src, opts), sfx: (name, k, pos) => sfx(name, k, pos),
+    footstep: (pos, weight, pace, paw) => footstep(pos, weight, pace, paw), impact: (pos, speed, mass, material) => impactSound(pos, speed, mass, material),
+    surface: (area, kind) => {   // a box (what kit.box returns), a solid, or a floor area { x0, z0, x1, z1 }
+      const solid = area && (area.solid || ('ramp' in area ? area : null));
+      if (solid) solid.surface = kind; else if (area) SURF_REGIONS.push(Object.assign({}, area, { surface: kind }));
+      return kind;
+    },
+    surfaceAt: (x, y, z) => surfaceAt(x, y, z),
+    volume: (v) => { if (v !== undefined) { SFX.volume = v; if (SFX.master) SFX.master.gain.value = v; } return SFX.volume; },
     quality: (v) => { if (v) setQuality(v); return QL.want === 'auto' ? 'auto (' + QL.tier + ')' : QL.tier; }, renderStats: () => batchStats(),
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, batch: BATCH, quality: QL };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   loadConfigAssets();
+  for (const [name, src] of Object.entries(CFG.sounds || {})) loadSound(name, src.src || src, src.src ? src : null);   // a game's own sound files
   setupItems();
   requestAnimationFrame(frame);
 })();

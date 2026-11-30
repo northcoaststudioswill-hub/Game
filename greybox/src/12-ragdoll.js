@@ -43,7 +43,7 @@
     P.grounded = false;
   }
   function rdCollide(q) {
-    const R = q.r, p = q.p;
+    const R = q.r, p = q.p, fall = (q.o.y - p.y) * 120;   // how fast it was coming down (m/s)
     let hitGround = false;
     const lim = R;
     if (p.x !== inWorldX(p.x, lim)) p.x = inWorldX(p.x, lim);
@@ -66,6 +66,7 @@
       if (best[1] === 'y' && best[2] === s.y1 + R) hitGround = true;
     }
     if (hitGround) { q.o.x = lerp(q.o.x, p.x, 0.35); q.o.z = lerp(q.o.z, p.z, 0.35); }   // friction
+    if (hitGround && fall > 2.5 && R > 0.05) { const now = performance.now(); if (!(q.sndT > now)) { q.sndT = now + 250; impactSound(p, fall, R > 0.09 ? 25 : 8, 'body'); } }   // the body meeting the floor
     if (inLake(p.x, p.z) && p.y < WATER_Y) { q.o.lerp(p, 0.08); p.y += 0.0006; }   // water: drag and lift
   }
   function updateRagdoll(dt) {

@@ -268,6 +268,7 @@
     settleItem(it);
     return it;
   }
+  const itemMaterial = (it) => it.def.material || (/bat|bow|slingshot|nunchucks/.test(it.type) ? 'wood' : 'metal');
   function itemLift(it) {   // the thickest joint, so it rests on the floor rather than in it
     let r = 0.01;
     for (const [, , , rad] of it.def.joints) r = Math.max(r, rad);
@@ -324,7 +325,8 @@
     } else if (t.kind === 'topple') toppleStart(o, dir.x, dir.z, Math.min(6, force * 0.6));
     else if (t.kind === 'dog') { o.vel.y = 4; bark(); }
     else if (t.kind === 'car') { sfx('clang', 1); return; }
-    sfx(opts.sound || 'thunk', clamp(force / 8, 0.3, 1));
+    sfx(opts.sound || 'thunk', clamp(force / 8, 0.3, 1), t.pos);
+    impactSound(t.pos, force, t.kind === 'ped' ? 60 : 5, t.kind === 'ped' || t.kind === 'critter' || t.kind === 'dog' ? 'body' : t.kind === 'drone' || t.kind === 'car' ? 'metal' : 'wood');
   }
 
   // ---------- her body frame, aim and reaching
@@ -750,10 +752,11 @@
           }
         }
       }
-      if (insideSolid(it.pos.x, it.pos.y, it.pos.z)) { it.pos.addScaledVector(it.vel, -dt); it.vel.x *= -0.3; it.vel.z *= -0.3; it.flying = false; sfx('clang', 0.5); }
+      if (insideSolid(it.pos.x, it.pos.y, it.pos.z)) { impactSound(it.pos, it.vel.length(), it.def.mass * 4, itemMaterial(it)); it.pos.addScaledVector(it.vel, -dt); it.vel.x *= -0.3; it.vel.z *= -0.3; it.flying = false; }
       const gy = groundBelow({ pos: vJ.set(it.pos.x, it.pos.y + 0.3, it.pos.z) }, 0, 0.5);
       if (it.pos.y < gy + itemLift(it) && it.vel.y < 0) {
-        if (Math.abs(it.vel.y) > 3) { it.vel.y = -it.vel.y * 0.3; it.vel.x *= 0.5; it.vel.z *= 0.5; it.spin.multiplyScalar(0.5); sfx('clack', 0.5); }
+        if (Math.abs(it.vel.y) > 1.5) impactSound(it.pos, Math.abs(it.vel.y), it.def.mass * 4, itemMaterial(it));
+        if (Math.abs(it.vel.y) > 3) { it.vel.y = -it.vel.y * 0.3; it.vel.x *= 0.5; it.vel.z *= 0.5; it.spin.multiplyScalar(0.5); }
         else { it.flying = false; it.rot.y = Math.atan2(it.vel.x, it.vel.z) || it.rot.y; settleItem(it); }
       }
       if (it.pos.y < -30) { it.pos.set(P.pos.x, P.pos.y + 1, P.pos.z); it.vel.set(0, 0, 0); }
