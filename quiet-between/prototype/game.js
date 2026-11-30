@@ -908,6 +908,28 @@ function suitWeather(dt) {
   }
 }
 const _grimeCol = new THREE.Color(0x5c4a26);
+// ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
+const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
+const FACE_MATS = {}, HAIR_MATS = {};
+// drawn white so the skin colour tints it: eyes, brows, a nose shadow, a mouth. Planar-mapped onto the front of the head
+const FACE_TEX = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  const sh = g.createRadialGradient(64, 62, 20, 64, 62, 64); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(60,30,20,.28)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
+  for (const x of [47, 81]) { g.fillStyle = 'rgba(70,40,30,.22)'; g.beginPath(); g.ellipse(x, 52, 11, 7, 0, 0, 7); g.fill(); // sockets
+    g.fillStyle = '#f4efe8'; g.beginPath(); g.ellipse(x, 52, 6.5, 3.4, 0, 0, 7); g.fill(); g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(x + (x < 64 ? 1 : -1), 52, 2.9, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(40,24,16,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 8, 42 + (x < 64 ? 1 : 0)); g.quadraticCurveTo(x, 38, x + 8, 42 + (x < 64 ? 0 : 1)); g.stroke(); }
+  g.fillStyle = 'rgba(80,40,30,.25)'; g.beginPath(); g.moveTo(64, 52); g.lineTo(58, 72); g.lineTo(68, 72); g.fill(); // nose
+  g.strokeStyle = 'rgba(110,50,45,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(53, 86); g.quadraticCurveTo(64, 89, 75, 86); g.stroke();
+  g.fillStyle = 'rgba(180,80,70,.12)'; for (const x of [40, 88]) { g.beginPath(); g.arc(x, 72, 9, 0, 7); g.fill(); } }, false);
+// map the front of a head onto the face texture (u across, v up); the back of the head gets plain skin
+function faceUV(geo, span, frontOnly) { const P = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (frontOnly && z < .02) uv.setXY(i, .02, .98); else uv.setXY(i, .5 + x / span, .53 + y / span); } return geo; }
+const SEAM_MAT = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .6, metalness: .5 });
+const DECAL_GEO = new THREE.PlaneGeometry(.075, .075);
+const DECAL_MATS = [ // Cordon chevron, work-rig hazard stripes, convict stencil number
+  g => { g.fillStyle = '#d8e4f0'; g.beginPath(); g.moveTo(10, 30); g.lineTo(32, 14); g.lineTo(54, 30); g.lineTo(54, 40); g.lineTo(32, 24); g.lineTo(10, 40); g.fill(); g.fillRect(28, 44, 8, 10); },
+  g => { g.save(); g.beginPath(); g.rect(6, 18, 52, 28); g.clip(); for (let x = -40; x < 70; x += 14) { g.fillStyle = '#e0b020'; g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 7, 46); g.lineTo(x + 35, 18); g.lineTo(x + 28, 18); g.fill(); } g.restore(); },
+  g => { g.fillStyle = '#e8e0c8'; g.font = 'bold 26px monospace'; g.textAlign = 'center'; g.fillText('D-' + (10 + ((Math.random() * 89) | 0)), 32, 42); },
+].map(draw => new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); draw(g); }, false), transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }));
 function humanoid(o) {
   const kind = o.kind || (o.commander ? 'cordon' : 'work'), ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
@@ -927,6 +949,25 @@ function humanoid(o) {
   const VP = { cordon: [-1.2, 2.4, .85, 1.1], convict: [-1.0, 2.0, 1.22, .42], work: [-.8, 1.6, 1.0, .78], civ: [-.65, 1.3, 1.05, .8] }[kind] || [-1.1, 2.2, .95, .95];
   const visGeo = () => new THREE.SphereGeometry(.155, 24, 10, VP[0], VP[1], VP[2], VP[3]).rotateY(Math.PI / 2);
   const vis = new THREE.Mesh(visGeo(), visor); vis.position.set(0, .12, .035); vis.rotation.y = 0; neck.add(vis);
+  // a face behind the glass: the visor goes half-clear, and there's a person in there. Civilians on the Floor go bareheaded.
+  const bare = kind === 'civ' && !o.helmet, skinC = o.skin ?? SKIN[(Math.random() * SKIN.length) | 0];
+  const faceM = FACE_MATS[skinC] || (FACE_MATS[skinC] = new THREE.MeshStandardMaterial({ map: FACE_TEX, color: skinC, roughness: .65, emissive: skinC, emissiveMap: FACE_TEX, emissiveIntensity: .14 }));
+  if (bare) {
+    helm.visible = vis.visible = false;
+    const head = new THREE.Mesh(faceUV(new THREE.SphereGeometry(.118, 22, 16), .24, true), faceM); head.position.set(0, .1, .01); head.scale.set(.95, 1.08, 1); neck.add(head);
+    const hairC = o.hair ?? HAIR[(Math.random() * HAIR.length) | 0], hm = HAIR_MATS[hairC] || (HAIR_MATS[hairC] = new THREE.MeshStandardMaterial({ color: hairC, roughness: .8, metalness: .05 })), style = o.hairStyle ?? ((Math.random() * 4) | 0);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.128, 18, 10, 0, Math.PI * 2, 0, style === 3 ? 1.05 : 1.35), hm); cap.position.set(0, .115, -.012); cap.rotation.x = -.42; cap.scale.set(.98, 1.04, 1.02); neck.add(cap);
+    if (style === 1) { const back = new THREE.Mesh(boxGeo(.21, .2, .07, 1, .03), hm); back.position.set(0, .02, -.085); neck.add(back); } // worn long
+    if (style === 2) { const bun = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), hm); bun.position.set(0, .17, -.11); neck.add(bun); }
+    var headMesh = head; var hairMat = hm;
+  } else {
+    visor.transparent = true; visor.opacity = .58; visor.depthWrite = false; visor.metalness = .85; visor.emissiveIntensity = Math.min(visor.emissiveIntensity, .22);
+    const face = new THREE.Mesh(faceUV(new THREE.SphereGeometry(.15, 24, 10, VP[0], VP[1], VP[2], VP[3]).rotateY(Math.PI / 2), .24), faceM); face.position.set(0, .12, .03); neck.add(face); vis.renderOrder = 2;
+    // seams: one over the crown, one round the back; a stencil on the side, by who issued the helmet
+    const seamM = SEAM_MAT; const crown = new THREE.Mesh(new THREE.TorusGeometry(.1715, .0045, 4, 32, Math.PI * .78), seamM); crown.rotation.set(0, Math.PI / 2, Math.PI * .5 - .05); crown.position.y = .12; if (!o.commander) neck.add(crown);
+    const rear = new THREE.Mesh(new THREE.TorusGeometry(.1715, .0045, 4, 28, Math.PI * .9), seamM); rear.rotation.set(Math.PI / 2, 0, Math.PI * .55); rear.position.y = .09; neck.add(rear);
+    const dk = { cordon: 0, work: 1, convict: 2 }[kind]; if (dk !== undefined) for (const sx of [-1, 1]) { const d = new THREE.Mesh(DECAL_GEO, DECAL_MATS[dk]); d.position.set(sx * .166, .15, -.025); d.rotation.y = sx * Math.PI / 2; d.rotation.z = sx * .12; neck.add(d); }
+  }
   const limb = (x, y, parent, r1, l1, r2, l2, m) => {
     const up = new THREE.Group(); up.position.set(x, y, 0); parent.add(up);
     const a = capsule(r1, l1, m); a.position.y = -l1 / 2 - r1 * .6; up.add(a);
@@ -939,7 +980,7 @@ function humanoid(o) {
   const [lLeg, lKnee] = limb(.11, 0, hips, .095, .3, .08, .32, suit);
   const [rLeg, rKnee] = limb(-.11, 0, hips, .095, .3, .08, .32, suit);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
-  const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, VP[1]).rotateZ(Math.PI / 2 - VP[1] / 2), trim); brow.rotation.x = -Math.PI / 2 + (Math.PI / 2 - VP[2]) + .05; brow.position.set(0, .12, .0); neck.add(brow);
+  const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, VP[1]).rotateZ(Math.PI / 2 - VP[1] / 2), trim); brow.rotation.x = -Math.PI / 2 + (Math.PI / 2 - VP[2]) + .05; brow.position.set(0, .12, .0); if (!bare) neck.add(brow);
   for (const k of [lKnee, rKnee]) { const kp = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), trim); kp.scale.set(1, 1.2, .7); kp.position.set(0, .02, .07); k.add(kp); }
   for (const f of [lFore, rFore]) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .07, 10), trim); cuff.position.y = -.27; f.add(cuff); }
   for (const k of [lKnee, rKnee]) { const boot = new THREE.Mesh(boxGeo(.15, .12, .26, 1, .05), trim); boot.position.set(0, -.44, .04); k.add(boot); }
@@ -1002,6 +1043,7 @@ function humanoid(o) {
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: neck };
   const cur = ZERO();
   return {
+    bare, faceMat: faceM, hairMat: bare ? hairMat : null,
     reg, visGeo, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
     pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch; },
   };
@@ -1028,8 +1070,8 @@ function rdStart(h, vx, vy, vz, spin = 2) {
   if (!h.rdMesh) { // the body as capsules, in its own suit
     const g = new THREE.Group(); g.segs = [];
     for (const [a, b, r] of RD_SEGS) { const L = R[a].p.distanceTo(R[b].p); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r * h.scale, Math.max(.01, L - r * h.scale), 4, 8), h.suitMat); g.add(m); g.segs.push({ m, a, b }); }
-    g.helm = new THREE.Mesh(new THREE.SphereGeometry(.17 * h.scale, 14, 10), h.trimMat); g.add(g.helm);
-    g.vis = new THREE.Mesh(h.visGeo().scale(h.scale, h.scale, h.scale), h.visorMat); g.add(g.vis);
+    g.helm = new THREE.Mesh(new THREE.SphereGeometry((h.bare ? .125 : .17) * h.scale, 14, 10), h.bare ? h.hairMat : h.trimMat); g.add(g.helm);
+    g.vis = h.bare ? new THREE.Mesh(faceUV(new THREE.SphereGeometry(.118 * h.scale, 16, 12), .24 * h.scale, true), h.faceMat) : new THREE.Mesh(h.visGeo().scale(h.scale, h.scale, h.scale), h.visorMat); g.add(g.vis);
     scene.add(g); h.rdMesh = caster(g);
   }
   h.rd = { R, list: Object.values(R), cons, t: 0, still: 0, on: true, sleep: false };
@@ -4790,6 +4832,6 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { scene, MER, MEDS, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { scene, MER, MEDS, swingArc, hitFlash, humanoid, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
