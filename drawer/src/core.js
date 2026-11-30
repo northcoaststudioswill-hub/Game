@@ -161,9 +161,9 @@ function crownIcon(x, y, s = 1) {
 }
 function btnIcon(x, y, label, col) {   // Xbox-style face button
   ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-  txt(label, x, y + 1, 14, '#fff');
+  txt(label, x, y + 1, label.length > 1 ? 10 : 14, '#fff');
 }
-const BTN = { A: '#45a845', B: '#d9443b', X: '#3a78d6', Y: '#e0b228' };
+const BTN = { A: '#45a845', B: '#d9443b', X: '#3a78d6', Y: '#e0b228', RB: '#555c66' };
 
 // ---- main loop: 3D world first, then the flat overlay (HUD, menus, text) on top ----
 let scene = null, last = performance.now(), T = 0, SHAKE = 0;

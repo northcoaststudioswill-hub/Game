@@ -332,7 +332,7 @@ async function main() {
     const ids = shuffle(CAST.map(c => c.id));
     SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } }; PAUSE_OK = true;
-    while (true) await runMinigame(practice, [0, 1, 2, 3], 'Practice');
+    while (true) await runMinigame(practice, MINIS[practice].duel ? [0, 1] : [0, 1, 2, 3], 'Practice');
   }
   if (Q.has('toys')) {                      // ?toys : the whole cast on the stage, for checking the models
     scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, look: Q.has('looks') ? { hat: HATS[1 + i % 8], tint: i % TINTS.length } : null, dance: Q.has('dance'), sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };

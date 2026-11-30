@@ -365,3 +365,19 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 - A full all-CPU 10-turn game on the 48-space board ran with no errors: Bug escaped in round 9 with 21 fans.
 
 - **Published (Nov 30):** v1.6 is live on the standalone page and in the North Coast Arcade (the catalog entry now says v1.6 and lists the 17 minigames, and the play sheet was updated).
+
+## v1.7: 1-on-1 duels between the main minigames (Nov 30)
+
+**Cards:** Will chose "one v one more often between main", 4 new minigames, a fully random rotation, and a playtest checklist afterwards (save locally).
+
+- **Rival Showdown:** after the minigame in every even round, the two players closest in fans play a 1-on-1. The winner takes 1 fan and 3 coins from the loser.
+- **Four duel-only minigames** (they never come up as the 4-player round game). In CPU tests, Quick Draw rounds ran 9–17 s, Hair Tie Tug 20–25 s, Pencil Fencing 15–23 s and Hot Battery 16–31 s.
+  - **Quick Draw:** reflexes, first to 2. An early press loses the round.
+  - **Hair Tie Tug:** mash A to pull. HEAVE! windows triple each pull, and Power and Weight help.
+  - **Pencil Fencing:** a fight on a giant pencil with edge-hangs, first to 2 rounds.
+  - **Hot Battery:** tag. The holder is 10% faster, and the fuse lasts 7–11 s. First to 2.
+- **Duels** (duel spaces, hangout duels, showdowns) use the duel games 70% of the time and a regular minigame otherwise.
+- **Rotation:** round and duel minigames come from shuffled piles, so nothing repeats until the pile is used up, and the same game never comes up twice in a row.
+- The minigame intro can now show an RB button icon. `?mini=` practice runs a duel game with 2 players.
+- `PLAYTEST-CHECKLIST.md` lists what to try in the next couch session.
+- Tests: all 12 perks and all landmark checks pass. A full all-CPU 10-turn game with Rival Showdowns ran with no errors: Paperclip escaped in round 9 with 21 fans.

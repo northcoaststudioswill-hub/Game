@@ -351,7 +351,7 @@ async function duelSpace(p) {
 }
 async function duel(a, b, label) {
   for (const e of G.players) if (hasPerk(e, 'earbud')) { addCoins(e, 2); await say(`Eavesdrop! ${pname(e)} hears the duel coming and pockets 2 coins.`, 0.9, '#e6d6ff'); }
-  const ranks = await runMinigame(pick(MINI_IDS), [a.seat, b.seat], label);
+  const ranks = await runMinigame(pickDuelGame(), [a.seat, b.seat], label);
   if (ranks[a.seat] === ranks[b.seat]) return Math.random() < 0.5 ? a : b;
   return ranks[a.seat] < ranks[b.seat] ? a : b;
 }
@@ -479,7 +479,7 @@ async function maybeEvent() {
 // ---- the round minigame and its rewards ----
 const PLACE_FANS = [3, 2, 1, 0], PLACE_COINS = [6, 4, 2, 1];
 async function roundMinigame() {
-  const id = pick(MINI_IDS);
+  const id = bagPick('round', MINI_IDS);
   const l = leader(), tax = exitTax();
   const ranks = await runMinigame(id, [0, 1, 2, 3], `Round ${G.round} minigame`);
   const rows = G.players.map(p => {
@@ -490,6 +490,21 @@ async function roundMinigame() {
     return { p, place, fans, coins, bonus };
   }).sort((a, b) => a.place - b.place);
   await showResults(MINIS[id].name, rows, tax);
+}
+
+// every other round: the two players closest in fans settle it 1-on-1
+async function rivalShowdown() {
+  let best = null, bd = 1e9;
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { const a = G.players[i], b = G.players[j], d = Math.abs(a.fans - b.fans) + Math.random() * 0.9; if (d < bd) { bd = d; best = [a, b]; } }
+  const [a, b] = best;
+  G.current = -1; sfx('event'); SHAKE = 6;
+  for (const p of [a, b]) if (p.toy) emote(p.toy, 'taunt', 1.2);
+  await say(`RIVAL SHOWDOWN! ${pname(a)} (${a.fans} fans) vs ${pname(b)} (${b.fans} fans). Winner takes a fan and 3 coins!`, 2.2, '#ffcf9e');
+  const w = await duel(a, b, 'Rival Showdown'), l = w === a ? b : a;
+  w.stats.won++;
+  const fan = Math.min(1, l.fans), coins = Math.min(3, l.coins);
+  if (fan) addFans(l, -fan); addFans(w, 1); if (coins) { addCoins(l, -coins); addCoins(w, coins); }
+  await say(`${pname(w)} wins the showdown!`, 1.4, pcol(w));
 }
 
 // ---- the whole game ----
@@ -506,6 +521,7 @@ async function playGame(turns) {
     for (const p of G.players) { await takeTurn(p); if (G.winner) break; }
     if (G.winner) break;
     await roundMinigame();
+    if (G.round % 2 === 0) await rivalShowdown();
     if (G.round >= 60) {                          // safety net: a game can't run forever
       G.finalPick = true;
       const w = G.players.slice().sort((a, b) => b.fans - a.fans || b.coins - a.coins)[0];
