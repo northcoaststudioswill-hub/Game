@@ -571,6 +571,66 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `wed.end.03` | DEZ (NARRATING) | Tomorrow at midnight, Mrs. Calder's court would sit. Her clerk taking the minutes, her adjusters in the gallery, and the defendant already dead. |  |
 | `wed.end.04` | DEZ (NARRATING) | I used to be good at this. Thursday, I'd find out if I still was. |  |
 
+## Thursday: the cold open (`thu.open`)
+
+*Shot 1: THURSDAY · 9:40 PM · CANAL STREET*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.open.01` | DEZ (NARRATING) | Thursday. Trial day. I used to sleep badly the night before a trial, then walk in at nine and win. I hadn't slept since Friday. I liked my chances. |  |
+| `thu.open.02` | DEZ (NARRATING) | Mrs. Calder's court would sit at midnight. A lawyer needs three things: a witness, an exhibit, and the nerve to stand up when nobody wants him to. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.open.03` | DEZ (NARRATING) | I had the nerve. I'd always had the nerve. It was everything else I kept losing. |  |
+
+## Thursday: her court (`thu.court`)
+
+*Shot 1: THURSDAY · MIDNIGHT · THE HALL OF JUSTICE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.court.01` | DEZ (NARRATING) | The Hall of Justice at midnight. The desk, the benches, the gallery. Everything where I'd left it eleven years ago, except the judge. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.court.02` | MRS. CALDER | This court is in session. Mr. Tally will give evidence and take the minutes, which saves on clerks. Mr. Calloway will be brief. |  |
+| `thu.court.03` | DEZ (NARRATING) | She sat up on the gallery rail where the judge's bench should have been, as if she'd been sitting there since the building was a field. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.court.04` | DEZ (NARRATING) | Her adjusters filled the public benches with their hats on their knees. At the back, Nell, with a thermos. |  |
+| `thu.court.05` | DEZ (NARRATING) | And Teddy Ashgrove beside her, in a grey hat, as a joke. Nobody laughed. Teddy laughed. | `F.td_met` |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.court.06` | DEZ (NARRATING) | And in the dock, because somebody always has to be in the dock, my sister. |  |
+
+## Thursday: the end of the night (`thu.end`)
+
+*Shot 1: THURSDAY · 12:58 AM · THE GALLERY*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.end.01` | DEZ (NARRATING) | On the way out I passed Tally. He was sitting on the bench outside the judge's chambers with his hat on his knees, like a man waiting to be called. |  |
+| `thu.end.02` | DEZ (NARRATING) | Without his pen he looked smaller. Or maybe that was just the size he'd always been, and the pen had been doing the rest. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `thu.end.03` | DEZ (NARRATING) | Josie took my arm on the steps. Nell went ahead to open her stall, because somebody would want coffee. Somebody always wants coffee after a verdict. |  |
+| `thu.end.04` | DEZ (NARRATING) | One week since Halloran Alley, tomorrow at eleven forty-seven. I'd been dead seven days, and I'd finally won a case. |  |
+| `thu.end.05` | DEZ (NARRATING) | In my experience, that's exactly when they come for you. |  |
+
 ## Prologue: the cold open (`pro.cold`)
 
 *Shot 1: HALLORAN ALLEY · 11:47 PM*
@@ -628,4 +688,4 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `pro.josie.07` | DEZ (NARRATING) | I looked for eleven years. Then I stopped. Mostly. |  |
 
 
-148 lines in 23 scenes.
+162 lines in 26 scenes.

@@ -33,7 +33,11 @@ const path = require('path');
     ['wed.open', 'weekend', [{ area: 'block', at: 'ferry' }, Object.assign({}, wedTue)], 'SC.story.startWednesday()'],
     ['wed.calder', 'weekend', [{ area: 'house', at: 'study' }, Object.assign({}, wedTue, wedOut)], "SC.world.interacts.find(i => i.id === 'wcalder').act()"],
     ['wed.josie', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1 })], "SC.world.interacts.find(i => i.id === 'wjosie').act()"],
-    ['wed.end', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1 })], "SC.cine('wed.end', () => {})"]].filter(s => !only.length || only.includes(s[0]));
+    ['wed.end', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1 })], "SC.cine('wed.end', () => {})"],
+    // Thursday: dusk, the court sitting, the end
+    ['thu.open', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, bc_hand: 1 })], 'SC.story.startThursday()'],
+    ['thu.court', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_nell: 1, u_josie: 1, bc_log: 1, bc_copy: 1 })], "SC.world.interacts.find(i => i.id === 'ugo').act()"],
+    ['thu.end', 'weekend', [{ area: 'court', at: 'door' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_nell: 1, u_josie: 1, u_court: 1, u_verdict: 1 })], "SC.cine('thu.end', () => {})"]].filter(s => !only.length || only.includes(s[0]));
   let ok = true;
   for (const [id, act, save, how] of scenes) {
     const page = await browser.newPage({ viewport: { width: +process.env.VW || 1280, height: +process.env.VH || 640 } }); await page.addInitScript(() => { window.SC_NOPROLOGUE = true; });

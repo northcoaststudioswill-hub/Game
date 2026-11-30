@@ -737,7 +737,8 @@
     sun: { sh: [0.98, 0.9, 0.82], hi: [1.12, 0.99, 0.82], rim: [0.6, 0.42, 0.24] },         // sodium-orange mist
     mon: { sh: [0.95, 0.86, 1.12], hi: [1.05, 0.97, 1.07], rim: [0.46, 0.34, 0.62] },        // violet fog
     tue: { sh: [0.82, 1.0, 0.92], hi: [1.0, 1.05, 0.95], rim: [0.28, 0.5, 0.4] },           // green-black rain
-    wed: { sh: [0.9, 0.9, 0.98], hi: [1.08, 1.02, 0.92], rim: [0.56, 0.48, 0.32] }          // marble and brass
+    wed: { sh: [0.9, 0.9, 0.98], hi: [1.08, 1.02, 0.92], rim: [0.56, 0.48, 0.32] },         // marble and brass
+    thu: { sh: [0.96, 0.86, 0.86], hi: [1.08, 1.0, 0.94], rim: [0.62, 0.32, 0.26] }         // oxblood
   };
   G.GRADE = GRADE; let gradeOf = null;
   G.grade = function (id) {

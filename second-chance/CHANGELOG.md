@@ -1,5 +1,30 @@
 # Second Chance: changelog
 
+## v0.51.0 (Nov 30 2026): Thursday, her court
+
+The trial. Wednesday's end card now goes ON TO THURSDAY.
+- **Chapter 17, THE WITNESSES.** Dusk on Canal Street. Nell agrees to stand up for him and hands over her dispatch log
+  (FRI. J. CALLOWAY CALLED FOR D.C. NOT ON THE BOARD. 11:47 PM). Josie, on the bridge, tells it exactly: her study,
+  Mrs. Calder, the clerk, the telephone in the hall by the lilies, and the copy every signer gets the same night. Hers
+  has nothing on the surety line. New leads: JOSIE'S COPY, and the conclusion WRITTEN IN AFTER SHE LEFT.
+- **Chapter 18, HER COURT.** Midnight in the Hall of Justice: Mrs. Calder on the gallery as the bench, Mr. Tally on the
+  stand (and taking the minutes, "which saves on clerks"), the adjusters in the public benches with their hats on their
+  knees, Nell and her thermos at the back, Teddy in a grey hat as a joke, Josie in the dock.
+- **Cross-examination**, a new way to play: five testimonies (THE PLEA DEAL, THE CHARGES, THE NIGHT SHE SIGNED, THE
+  COPY, THE HAND). Step through the statements, PRESS one to push the witness (Josie shouts from the dock; Mrs. Calder
+  keeps order), and PRESENT a lead from the week's case at the lie: the plea deal's stamp, the docket's margin, Nell's
+  log two minutes after "a quarter to twelve", Josie's blank surety line, and Tally's own words on the bridge. A wrong
+  lead costs a mark of CREDIBILITY; lose all five and the testimony starts again; after two misses Nell calls a hint
+  from the back row. A panel at the bottom of the screen, so the court stays in view; it works with a controller, keys
+  and touch, and on a phone. A reload in the middle of the trial comes back to it.
+- **The verdict**: CALLOWAY, D., surety, struck ("The whole hall heard the pen"); Josie's account stands settled
+  (with the burned book on Sunday, the fire's debt goes with the name); Tally lays his pen on the rail after four
+  hundred and twelve years. The loan is still owed: on Friday at 11:47, one week since Halloran Alley, Mrs. Calder
+  settles it herself. End card with OBJECTIONS SUSTAINED and OVERRULED.
+- Also: Nell's hints for Thursday, street talk about the court, Thursday lines for Teddy and Dez's thoughts, WHO'S WHO
+  notes, a notebook entry HER COURT, a night grade (oxblood), and chapters 17 and 18 in CHAPTERS.
+- New test: `tests/thursday.js`; `tests/cine.js` gains the three Thursday scenes.
+
 ## v0.50.0 (Nov 30 2026): Wednesday, page nine
 
 The second name in Mrs. Calder's book, the reveal the week has been building to, told in three places in order: the

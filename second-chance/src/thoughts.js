@@ -36,6 +36,7 @@
       sat: 'Nell\'s coffee has put more men in the ground than the river. I\'d drink it out of a boot.',
       sun: 'Nell was the only one who came to the hearing. Sat at the back with a thermos. She didn\'t say a word. She didn\'t have to.',
       mon: 'She asked me once why I never went back to the law. I told her I liked the hours. She let me have that. She always lets me have that.',
+      thu: 'Nell\'s coffee on the night of a trial. Eleven years, and it still tastes like the morning of a verdict.',
       wed: 'Tonight I went back to the law. The law hadn\'t missed me. Nell had kept my coffee warm for eleven years anyway.' }],
     ['canal', 'steps', -1.2, -13.2, 2.6, {
       sat: 'I put a Long Night deacon on the stand once. He smiled the whole way through, like a man who knew how it ends. Two weeks later I was the one under oath.',
@@ -43,6 +44,7 @@
     ['canal', 'bridge', -26.0, 9.0, 2.6, {
       sat: 'I learned to read a contract on this bridge. Dad\'s loan papers, by streetlamp, when I was fourteen. The trouble\'s always on page nine.',
       mon: 'Every contract has a page nine. The one where they tell you what you\'ve already lost.',
+      thu: 'Josie kept her copy of page nine eleven years and never once unfolded it. Dad would have read it on this bridge the night she got it. Dad read everything, except the signs.',
       wed: 'Dad read his loans on this bridge. Tonight my sister\'s waiting on it. Nothing good has ever been said on this bridge. Maybe tonight\'s the night.' }],
     ['canal', 'owl', -31.0, 13.6, 2.4, {
       sat: 'I ate here the night I passed the bar. Dot gave me pie on the house. Said lawyers need fattening up before the world eats them.',

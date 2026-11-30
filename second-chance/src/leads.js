@@ -31,7 +31,9 @@
     { id: 'docket', night: 'wed', title: 'THE DOCKET', text: 'People v. Calloway, D.: forgery. Withdrawn three weeks later, no motion, no judge. In the margin, in violet: SETTLED. SEE ACCOUNT OF CALLOWAY, J.' },
     { id: 'pell', night: 'wed', title: 'THE JUDGE\'S DOOR', text: 'HON. A. PELL, under thin paint. Under the door, a card eleven years old: WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.' },
     { id: 'terms', night: 'wed', title: 'PAGE NINE', text: 'In Mrs. Calder\'s book: CALLOWAY, J., in a girl\'s hand, pressing too hard. Under it, in copperplate: CALLOWAY, D. SURETY. The second name is mine.' },
-    { id: 'hand', night: 'wed', title: 'MR. TALLY\'S HAND', text: '"I write everybody\'s name, Mr. Calloway. It is the only thing I was ever good at. For what it is worth, I wrote yours very carefully."' }
+    { id: 'hand', night: 'wed', title: 'MR. TALLY\'S HAND', text: '"I write everybody\'s name, Mr. Calloway. It is the only thing I was ever good at. For what it is worth, I wrote yours very carefully."' },
+    { id: 'copy', night: 'thu', title: 'JOSIE\'S COPY', text: 'Her carbon of page nine, given the same night. CALLOWAY, J. in her round hand, and on the surety line under it: nothing. When she left the house, there was no second name.' },
+    { id: 'struck', night: 'thu', title: 'STRUCK', text: 'Mrs. Calder\'s court: CALLOWAY, D., surety, page nine, struck. One line. The whole hall heard the pen.' }
   ];
   const DEDUCE = [
     { id: 'signed', a: 'mags', b: 'stool', title: 'SHE PAID DAD\'S TAB WITH HER NAME', text: 'Josie signed something on the Lethe\'s bar, the night before she left, and Dad\'s tab was paid in full. Sixteen years old.' },
@@ -47,6 +49,7 @@
     { id: 'surety', a: 'terms', b: 'glass', title: 'SHE PAID, AND I STOOD BEHIND HER', text: 'Josie paid for Dad and for me. They wrote me in as her surety, so when her account fell due and she hadn\'t paid, they collected me. At 11:47.' },
     { id: 'clerk', a: 'hand', b: 'tally', title: 'THE CLERK WROTE IT', text: 'Tally keeps my account because Tally wrote it. The plea deal, page nine, the docket. One hand, the finest in the city.' },
     { id: 'flowers', a: 'pell', b: 'dinner', title: 'THE JUDGE WAS PAID IN COMPLIMENTS', text: 'The House toasted Judge Pell at his dinner and left its card at his door. He let my case die; they let him retire.' },
+    { id: 'after', a: 'copy', b: 'terms', title: 'WRITTEN IN AFTER SHE LEFT', text: 'Her copy has no surety. The book has me. Somebody added my name after she\'d gone home, and the House gives copies the same night.' },
     { id: 'both', a: 'glass', b: 'stool', title: 'SHE PAID FOR BOTH OF US', text: 'Dad\'s tab and my charges. Sixteen years old, and she paid for both, and told Otis never to tell me.' }
   ];
   SC.bigCase = function () {

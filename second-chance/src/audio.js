@@ -240,7 +240,7 @@
       // a clock somewhere, and two low notes a semitone apart that never settle: the account
       if (i % 8 === 0) noise(0.03, { f: i ? 1650 : 2150, q: 9, gain: 0.05 * q, at: t, out: mus, rev: 0.3 });
       if (i === 0 && bar % 4 === 0) { tone(hz(38), stepT * 44, { type: 'sine', gain: 0.08 * q, att: 2, at: t, out: mus, rev: 0.5 }); tone(hz(39), stepT * 40, { type: 'sine', gain: 0.045 * q, att: 2.6, at: t + stepT * 4, out: mus, rev: 0.5 }); }
-    } else if (night === 'wed') {
+    } else if (night === 'wed' || night === 'thu') {
       // the courthouse: a slow piano, two notes and a rest, like somebody reading the charges; a knock now and then
       if ((i === 0 || i === 3) && bar % 2 === 0) tone(hz(ch[i ? 2 : 1] + 12), stepT * 9, { type: 'triangle', gain: 0.04 * q, att: 0.006, at: t, out: mus, rev: 0.55, lp: 1800 });
       if (i === 0 && bar % 8 === 4) noise(0.05, { f: 420, q: 3, gain: 0.06 * q, at: t, out: mus, rev: 0.4 });

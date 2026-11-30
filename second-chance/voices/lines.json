@@ -1224,6 +1224,132 @@
   "note": ""
  },
  {
+  "scene": "thu.open",
+  "id": "thu.open.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Thursday. Trial day. I used to sleep badly the night before a trial, then walk in at nine and win. I hadn't slept since Friday. I liked my chances.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.open",
+  "id": "thu.open.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Mrs. Calder's court would sit at midnight. A lawyer needs three things: a witness, an exhibit, and the nerve to stand up when nobody wants him to.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.open",
+  "id": "thu.open.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I had the nerve. I'd always had the nerve. It was everything else I kept losing.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.court",
+  "id": "thu.court.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The Hall of Justice at midnight. The desk, the benches, the gallery. Everything where I'd left it eleven years ago, except the judge.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.court",
+  "id": "thu.court.02",
+  "who": "holloway",
+  "name": "MRS. CALDER",
+  "text": "This court is in session. Mr. Tally will give evidence and take the minutes, which saves on clerks. Mr. Calloway will be brief.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.court",
+  "id": "thu.court.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "She sat up on the gallery rail where the judge's bench should have been, as if she'd been sitting there since the building was a field.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.court",
+  "id": "thu.court.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Her adjusters filled the public benches with their hats on their knees. At the back, Nell, with a thermos.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.court",
+  "id": "thu.court.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "And Teddy Ashgrove beside her, in a grey hat, as a joke. Nobody laughed. Teddy laughed.",
+  "when": "F.td_met",
+  "note": ""
+ },
+ {
+  "scene": "thu.court",
+  "id": "thu.court.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "And in the dock, because somebody always has to be in the dock, my sister.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.end",
+  "id": "thu.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "On the way out I passed Tally. He was sitting on the bench outside the judge's chambers with his hat on his knees, like a man waiting to be called.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.end",
+  "id": "thu.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Without his pen he looked smaller. Or maybe that was just the size he'd always been, and the pen had been doing the rest.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.end",
+  "id": "thu.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie took my arm on the steps. Nell went ahead to open her stall, because somebody would want coffee. Somebody always wants coffee after a verdict.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.end",
+  "id": "thu.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "One week since Halloran Alley, tomorrow at eleven forty-seven. I'd been dead seven days, and I'd finally won a case.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "thu.end",
+  "id": "thu.end.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In my experience, that's exactly when they come for you.",
+  "when": "",
+  "note": ""
+ },
+ {
   "scene": "pro.cold",
   "id": "pro.cold.01",
   "who": "vo",
