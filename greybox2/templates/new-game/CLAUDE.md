@@ -1,0 +1,14 @@
+# A Greybox 2 game: map for Claude
+
+This folder is one game built on Greybox 2, with its own copy of the engine (`greybox.js`, `vendor/`). The engine's
+source, tests and tools live in the Greybox 2 folder (`Game/greybox2/` in the owner's repo). Its CLAUDE.md explains
+how the engine is built.
+
+- **KITS.md** lists every engine module: what it does, what it reads from the game file, the things it adds, and
+  its `greybox.kit` calls. Read it instead of `greybox.js`.
+- **game.greybox.js** is the game: title, hero, cast, modules, settings, things, missions, triggers, quests,
+  economy, menus, side panel and looks. Change this first.
+- **game.js** is code for what data can't say. It runs after the game file is built, with `window.greybox.kit`.
+- Open `index.html` to play. To check it, load it in Playwright, step it with `greybox.test.step(n)`, and take
+  screenshots, at iPhone size too.
+- Engine changes belong in Greybox 2, so every game gets them. Copy a newer `greybox.js` in to upgrade this game.

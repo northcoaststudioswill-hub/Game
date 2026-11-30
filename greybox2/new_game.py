@@ -26,8 +26,9 @@ shutil.copy2(kit / 'greybox.js', out / 'greybox.js')
 shutil.copytree(kit / 'vendor', out / 'vendor')
 for d in ['models', 'sounds']:
     (out / d).mkdir()
-for f in ['game.js', 'README.md']:
+for f in ['game.js', 'README.md', 'CLAUDE.md']:
     shutil.copy2(kit / 'templates' / 'new-game' / f, out / f)
+shutil.copy2(kit / 'KITS.md', out / 'KITS.md')   # the engine's kit reference, for whoever works on the game
 page = (kit / 'index.html').read_text(encoding='utf8')
 page = re.sub(r'<title>.*?</title>', f'<title>{title}</title>', page)
 (out / 'index.html').write_text(page, encoding='utf8')

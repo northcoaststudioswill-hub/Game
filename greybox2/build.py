@@ -254,6 +254,7 @@ def main():
         if r.returncode:
             print('greybox.js has a syntax error:\n' + r.stderr)
             sys.exit(1)
+    subprocess.run([sys.executable, str(ROOT / 'tools' / 'kit_reference.py')], capture_output=True)   # KITS.md, kept in step
     counts = {l: sum(1 for m in mods.values() if m['layer'] == l) for l in LAYERS}
     print('greybox.js:', len(seq), 'modules (' + ', '.join(f'{v} {k}' for k, v in counts.items()) + '),', out.count('\n') + 1, 'lines')
     if '--report' in sys.argv:
