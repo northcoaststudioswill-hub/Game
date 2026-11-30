@@ -106,6 +106,9 @@ body.touchui #thought { bottom: 30%; max-width: 50vw; font-size: .9rem; }
 @media (orientation: portrait) { #pads { transform: scale(.86); transform-origin: bottom right; } #stickZone { top: 40vh; } }
 
 input[type=range] { accent-color: var(--gold); }
+.touchonly { display: none; } body.touchui .touchonly { display: block; }
+body.touchui #intro .ctrlgrid { display: none; }
+body.touchui .overlay .sheet > .row:last-of-type { position: sticky; bottom: -16px; background: #0C1320 !important; box-shadow: 0 -14px 18px #0C1320; padding: 10px 4px; margin: 0 -4px; z-index: 2; }
 .ctrlgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 12px 0; }
 .ctrlgrid .ctrl { margin: 0; } .ctrl .grp { grid-column: 1 / -1; font-family: var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-size: .72rem; margin-bottom: 2px; }
 .btn.ghost { background: transparent; color: var(--gold); border: 1px solid var(--gold); text-decoration: none; display: inline-flex; align-items: center; }
@@ -200,6 +203,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     <h1>Three Minutes After</h1>
     <p class="lead">A glow under the bow, then an explosion in the cargo hold that everyone aboard felt. Everyone knows what it means: the Ithari extremists who swore no human ship would reach Lumen. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
     <p>Find Noor and Ila. Help who you can. The lifeboats hang along the rails of the boat deck, Deck A, reached from the Atrium Deck by the aft stair or the forward crew stair. The grand staircase only goes as far as the atrium. Six boats, never enough seats, each lowering on its own clock. This is hard on purpose. Every run starts somewhere different.</p>
+    <p class="note touchonly" style="color:var(--gold)">On a phone: put your left thumb down anywhere to move, drag on the right to look. The big round button does whatever is lit up next to you: lead, climb, board.</p>
     <div class="ctrlgrid">
       <p class="note" style="margin:0 0 8px;color:var(--gold)">Xbox controller ready: plug it in and press any button. The prompts switch to controller buttons.</p>
       <dl class="ctrl"><dt class="grp">Move</dt>
