@@ -962,3 +962,8 @@ body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacit
 #drillHud .dbeat { display: flex; gap: 0.25rem; } #drillHud .dbeat i { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid #c8a060; } #drillHud .dbeat i.on { background: #ffd36b; box-shadow: 0 0 6px #ffd36b; }
 #drillHud .dclock { width: 5rem; height: 0.35rem; background: rgba(255, 255, 255, 0.12); border-radius: 0.2rem; overflow: hidden; } #drillHud .dclock i { display: block; height: 100%; background: #ff5a3a; }
 .card.drills .ab-row small { display: block; opacity: 0.7; margin-top: 0.2rem; }
+/* on a touch screen every button on a card is a comfortable thumb's width tall: the small ones (On/Off, prices, Done, Go on, the ✕) were 27 to 30 px */
+@media (pointer: coarse) {
+  #panel .card button { min-height: 40px; }
+  #panel .card .card-x { width: 40px; height: 40px; min-height: 40px; font-size: 1.05rem; }
+}

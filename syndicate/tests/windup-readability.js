@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     const swing = (e, id) => { e.state = 'idle'; e.st = {}; e.res = 100; e.intent.queue.length = 0; e.intent.queue.push(id); F.update(1 / 60); return e.state === 'wind' && e.act ? { total: +e.act.total.toFixed(3), wind: e.act.ab.wind, big: !!e.act.big } : { state: e.state }; };
     const heavyE = swing(E, F.heavyOf(E)); for (let i = 0; i < 60; i++) F.update(1 / 30);
     const glinted = sounds.includes('glint'); sounds = [];
-    const basicE = swing(E, E.basic); for (let i = 0; i < 60; i++) F.update(1 / 30);
+    E.cStep = null; const basicE = swing(E, E.basic); for (let i = 0; i < 60; i++) F.update(1 / 30);
     const heavyP = swing(P, F.heavyOf(P)); G.sfx = s0;
     return { heavyE, basicE, heavyP, glinted, glintOnBasic: sounds.includes('glint') }; });
   console.log(JSON.stringify(R));
