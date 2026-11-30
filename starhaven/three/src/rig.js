@@ -19,7 +19,7 @@
   // ---- who looks like what
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
-              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -138,7 +138,18 @@
     if (L.pouch) { const pu = M(new THREE.BoxGeometry(H * 0.05, H * 0.045, H * 0.025), L.pouch, { inkW: 0.6 }); pu.position.set(-hipW * 0.95, torsoLen * 0.05, hipW * 0.45); pu.rotation.y = -0.6; J.spine.add(pu);
       const fl = M(new THREE.BoxGeometry(H * 0.052, H * 0.018, H * 0.027), S.shade(L.pouch, 0.75), { ink: false }); fl.position.set(-hipW * 0.95, torsoLen * 0.05 + H * 0.016, hipW * 0.45); fl.rotation.y = -0.6; J.spine.add(fl); }
     if (L.collar) { const c = M(new THREE.TorusGeometry(H * 0.038, H * 0.009, 6, 16), L.collar, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = torsoLen * 1.0; J.spine.add(c); }
-    { const b = M(new THREE.CylinderGeometry(waist * 1.12, hipW * 1.05, H * 0.03, 20, 1, true), L.belt, { ink: false, side: THREE.DoubleSide }); b.scale.z = 0.72; b.position.y = torsoLen * 0.12; J.spine.add(b); }
+    { const b = M(new THREE.CylinderGeometry(waist * 1.12, hipW * 1.05, H * 0.03, 20, 1, true), L.belt, { ink: false, side: THREE.DoubleSide }); b.scale.z = 0.72; b.position.y = torsoLen * 0.12; J.spine.add(b);
+      if (L.buckle) { const bw = (waist * 1.12 + hipW * 1.05) / 2;   // a broader belt over the tunic's top, with a gold buckle and its tongue
+        const b2 = M(new THREE.CylinderGeometry(waist * 1.2, hipW * 1.16, H * 0.034, 24, 1, true), L.belt, { inkW: 0.5, side: THREE.DoubleSide }); b2.scale.z = 0.74; b2.position.y = torsoLen * 0.12; J.spine.add(b2);
+        const bk = M(new THREE.TorusGeometry(H * 0.016, H * 0.004, 4, 4), L.buckle, { inkW: 0.4 }); bk.rotation.z = Math.PI / 4; bk.scale.set(1.2, 1, 0.8); bk.position.set(0, torsoLen * 0.12, bw * 1.18 * 0.74 + H * 0.004); J.spine.add(bk);
+        const tg = M(new THREE.BoxGeometry(H * 0.026, H * 0.003, H * 0.003), L.buckle, { ink: false }); tg.position.set(0, torsoLen * 0.12, bw * 1.18 * 0.74 + H * 0.006); J.spine.add(tg); } }
+    if (L.mantle) {   // a mantle round her shoulders, open at the throat, with a hem of trim: it gives the cloak depth from every side
+      const R = shW * 1.3, t0 = Math.asin(Math.min(0.9, H * 0.05 / R)), gap = 0.5, mg = new THREE.SphereGeometry(R, 32, 10, Math.PI / 2 + gap, Math.PI * 2 - gap * 2, t0, Math.PI * 0.5 - t0 + 0.12);
+      const sy = 0.62, sz = H * 0.085 / R, mm = new THREE.Mesh(mg, clothMat(L.cloak, L.trim)); mm.scale.set(1, sy, sz); mm.position.y = torsoLen * 1.02 - R * sy * Math.cos(t0); mm.castShadow = true;
+      S.gfx.ink(mm, 0.6); J.spine.add(mm); J.mantle = mm;
+      const cl = M(new THREE.TorusGeometry(H * 0.011, H * 0.0035, 6, 14), L.buckle || L.trim, { inkW: 0.4 }); cl.position.set(0, torsoLen * 0.93, H * 0.062); J.spine.add(cl);   // the clasp, a gold ring with a stone
+      const st = new THREE.Mesh(new THREE.SphereGeometry(H * 0.006, 8, 6), S.gfx.glow(L.lining || '#c04050')); st.position.copy(cl.position); J.spine.add(st);
+    }
     if (L.bodice) { const bd = M(new THREE.CylinderGeometry(waist * 1.06, hipW * 1.0, torsoLen * 0.34, 18, 1, true), L.bodice, { side: THREE.DoubleSide, inkW: 0.7 }); bd.scale.z = 0.74; bd.position.y = torsoLen * 0.25; J.spine.add(bd);   // a laced bodice cinching the waist
       for (let i = 0; i < 3; i++) { const x = M(new THREE.BoxGeometry(waist * 0.5, H * 0.003, H * 0.003), L.trim, { ink: false }); x.position.set(0, torsoLen * (0.17 + i * 0.07), waist * 0.79); x.rotation.z = (i % 2 ? 1 : -1) * 0.5; J.spine.add(x); } }
     if (L.vest) { const v = M(new THREE.CylinderGeometry(waist * 1.0, waist * 1.08, torsoLen * 0.62, 16, 1, true, -0.75, 1.5), L.vest, { side: THREE.DoubleSide, inkW: 0.7 }); v.scale.z = 0.74; v.position.y = torsoLen * 0.5; J.spine.add(v);   // a waistcoat front with gold buttons
@@ -276,7 +287,7 @@
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
-    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: 14, rows: 5, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * 1.08, flare: L.skirt ? 1.55 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: L.pattern ? 20 : 14, rows: L.pattern ? 7 : 5, pat: L.pattern, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.16 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.6 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
     if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
@@ -715,11 +726,17 @@
   // falling, held at their spacing, pushed out of the legs and hips. Drawn in the figure's own space, edged in ink.
   // cloth, painted: soft vertical folds that deepen toward the hem, a fine light seam along each, and a darker hem band
   let foldTex = null; const clothMats = {};
-  function clothMat(col, trim, side) {
-    const key = col + '|' + (trim || '') + '|' + (side == null ? '' : side); if (clothMats[key]) return clothMats[key];
-    if (trim || side != null) {   // a hem in the trim colour, baked with the folds; one face only, for a lined cloak
+  function clothMat(col, trim, side, pat) {
+    const key = col + '|' + (trim || '') + '|' + (side == null ? '' : side) + '|' + (pat ? 1 : 0); if (clothMats[key]) return clothMats[key];
+    if (trim || side != null || pat) {   // a hem in the trim colour, baked with the folds; one face only, for a lined cloak
       clothMat(col); const fc = foldTex.image, c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
       g.fillStyle = col; g.fillRect(0, 0, 128, 128); if (trim) { g.fillStyle = trim; g.fillRect(0, 114, 128, 14); g.fillStyle = 'rgba(20,14,36,0.55)'; g.fillRect(0, 112, 128, 2); }
+      if (pat && trim) {   // panels: a seam down each with fine stitching, and a band of diamonds in the trim colour above the hem, as on a festival tunic
+        for (let x = 0; x < 128; x += 64) { g.fillStyle = 'rgba(20,14,36,0.35)'; g.fillRect(x, 0, 2, 112); g.fillStyle = 'rgba(255,240,200,0.45)'; for (let y = 4; y < 108; y += 8) g.fillRect(x + 4, y, 1, 4); }
+        g.fillStyle = 'rgba(20,14,36,0.4)'; g.fillRect(0, 92, 128, 1); g.fillRect(0, 108, 128, 1); g.fillStyle = trim;
+        for (let x = 8; x < 128; x += 16) { g.beginPath(); g.moveTo(x, 94); g.lineTo(x + 6, 100); g.lineTo(x, 106); g.lineTo(x - 6, 100); g.closePath(); g.fill(); g.fillRect(x + 7, 99, 2, 2); }
+        g.fillStyle = '#ffffff'; g.fillRect(0, 118, 128, 1); g.fillStyle = 'rgba(20,14,36,0.3)'; for (let x = 4; x < 128; x += 8) g.fillRect(x, 121, 3, 3);   // a fine line and studs along the hem
+      }
       g.globalCompositeOperation = 'multiply'; g.drawImage(fc, 0, 0);
       const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.MeshToonMaterial({ color: '#ffffff', map: t, gradientMap: S.gfx.gmap, side: side == null ? THREE.DoubleSide : side }); S.gfx.rimify(m, 0.45); return (clothMats[key] = m);
@@ -743,7 +760,7 @@
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
     geo.setIndex(idx);
     { const uv = new Float32Array(rows * cc * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-    const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true; root.add(mesh);
+    const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null, o.pat)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true; root.add(mesh);
     if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; lin.userData.dyn = true; root.add(lin); }   // the inside of the cloak, its own colour
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);

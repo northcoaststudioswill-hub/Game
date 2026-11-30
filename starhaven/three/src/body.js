@@ -21,6 +21,7 @@
   const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
   // ---- build the body for a figure whose joints are bones. d: the figure's measurements. Returns the skinned mesh.
+  const V0 = new THREE.Vector3();
   BD.build = function (root, J, L, d) {
     root.updateMatrixWorld(true);
     const W = n => V().setFromMatrixPosition(J[n].matrixWorld), loc = (n, x, y, z) => V(x, y, z).applyMatrix4(J[n].matrixWorld);
@@ -44,8 +45,13 @@
       ell(V(s.x, s.y + armR * 0.15, s.z), V(armR * 1.5, armR * 1.55, armR * 1.45), ['sh' + n, 'clav' + n, 'chest'], 'shoulder');   // the cap of the shoulder
       cone(s, e, armR * 1.32, armR * 0.98, ['sh' + n, 'el' + n], 'arm');
       cone(e, w, armR * 1.0, armR * 0.68, ['el' + n, 'wr' + n], 'fore');
-      cone(w, loc('wr' + n, 0, -armR * 1.45, 0), armR * 0.62, armR * 0.58, ['wr' + n], 'hand');   // the palm
-      const F = J['fingers' + n] || []; F.forEach((f, i) => { const b = V().setFromMatrixPosition(f.base.matrixWorld), m = V().setFromMatrixPosition(f.mid.matrixWorld), fl = b.distanceTo(m), tip = V(0, -fl * 0.85, 0).applyMatrix4(f.mid.matrixWorld), fr = armR * (0.15 - i * 0.012);
+      { const F = J['fingers' + n] || [], fb = i => V().setFromMatrixPosition(F[i].base.matrixWorld);   // the palm: a flat ellipsoid from the wrist to the knuckles, as wide as the knuckles
+        if (F.length >= 2) { const k0 = fb(0), k1 = fb(F.length - 1), kc = k0.clone().add(k1).multiplyScalar(0.5), ay = kc.clone().sub(w), len = ay.length(); ay.normalize();
+          const ax = k0.clone().sub(k1); ax.addScaledVector(ay, -ax.dot(ay)); const wid = ax.length(); ax.normalize(); const az = V().crossVectors(ax, ay).normalize();
+          const c = w.clone().addScaledVector(ay, len * 0.55), r = V(Math.max(wid * 0.5 + armR * 0.16, armR * 0.45), len * 0.6, armR * 0.27), t = V();
+          P.push({ f: q => { t.subVectors(q, c); return sdEll(t.set(t.dot(ax), t.dot(ay), t.dot(az)), V0, r); }, bones: ['wr' + n], part: 'hand', a: w, b: kc }); }
+        else cone(w, loc('wr' + n, 0, -armR * 1.45, 0), armR * 0.62, armR * 0.58, ['wr' + n], 'hand'); }
+      const F = J['fingers' + n] || []; F.forEach((f, i) => { const b = V().setFromMatrixPosition(f.base.matrixWorld), m = V().setFromMatrixPosition(f.mid.matrixWorld), fl = b.distanceTo(m), tip = V(0, -fl * 0.85, 0).applyMatrix4(f.mid.matrixWorld), fr = armR * (0.2 - i * 0.014);
         cone(b, m, fr, fr * 0.92, ['wr' + n, 'f' + n + i], 'finger'); cone(m, tip, fr * 0.9, fr * 0.75, ['f' + n + i, 'm' + n + i], 'finger'); });
       const T = J['thumb' + n]; if (T) { const b = V().setFromMatrixPosition(T.base.matrixWorld), m = V().setFromMatrixPosition(T.mid.matrixWorld), tip = V(0, -armR * 0.5, 0).applyMatrix4(T.mid.matrixWorld); cone(b, m, armR * 0.24, armR * 0.2, ['wr' + n, 't' + n], 'finger'); cone(m, tip, armR * 0.19, armR * 0.15, ['t' + n, 'tm' + n], 'finger'); }
     }
@@ -57,36 +63,42 @@
       ell(loc('knee' + n, 0, -(k.distanceTo(a)) * 0.3, -legR * 0.25), V(legR * 0.9, (k.distanceTo(a)) * 0.24, legR * 0.85), ['knee' + n], 'shin');   // the calf
       cone(a, t, legR * 0.62, legR * 0.5, ['ank' + n, 'toe' + n], 'foot'); cone(t, loc('toe' + n, 0, -legR * 0.05, legR * 0.85), legR * 0.48, legR * 0.36, ['toe' + n], 'foot');
     }
-    // ---- the field, sampled on a grid round the body
-    const k = H * 0.012, field = p => { let v = 1e9; for (const q of P) v = smin(v, q.f(p), k); return v; };
-    const box = new THREE.Box3(); for (const q of P) { box.expandByPoint(q.a); box.expandByPoint(q.b); } box.expandByScalar(H * 0.09);
-    const cs = H / 150, nx = Math.ceil((box.max.x - box.min.x) / cs) + 1, ny = Math.ceil((box.max.y - box.min.y) / cs) + 1, nz = Math.ceil((box.max.z - box.min.z) / cs) + 1;
-    const val = new Float32Array(nx * ny * nz), id = (i, j, l) => i + nx * (j + ny * l), p = V();
-    // only shapes near each slab are tested: a cheap broad phase on y
-    const near = P.map(q => ({ q, y0: Math.min(q.a.y, q.b.y) - H * 0.1, y1: Math.max(q.a.y, q.b.y) + H * 0.1 }));
-    for (let j = 0; j < ny; j++) { const y = box.min.y + j * cs, list = near.filter(o => y > o.y0 && y < o.y1).map(o => o.q);
-      for (let l = 0; l < nz; l++) for (let i = 0; i < nx; i++) { p.set(box.min.x + i * cs, y, box.min.z + l * cs); let v = 1e9; for (const q of list) v = smin(v, q.f(p), k); val[id(i, j, l)] = v; } }
-    // ---- surface nets: a vertex in each cell the surface passes through, quads across each crossing edge
-    const vid = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), cid = (i, j, l) => i + (nx - 1) * (j + (ny - 1) * l), pos = [], ix = [];
-    const corner = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-    for (let l = 0; l < nz - 1; l++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      const c = corner.map(([a, b, e]) => val[id(i + a, j + b, l + e)]); let mask = 0; for (let q = 0; q < 8; q++) if (c[q] < 0) mask |= 1 << q; if (mask === 0 || mask === 255) continue;
-      let sx = 0, sy = 0, sz = 0, cnt = 0; for (const [a, b] of edges) { if ((c[a] < 0) === (c[b] < 0)) continue; const t = c[a] / (c[a] - c[b]), A = corner[a], B = corner[b]; sx += A[0] + (B[0] - A[0]) * t; sy += A[1] + (B[1] - A[1]) * t; sz += A[2] + (B[2] - A[2]) * t; cnt++; }
-      vid[cid(i, j, l)] = pos.length / 3; pos.push(box.min.x + (i + sx / cnt) * cs, box.min.y + (j + sy / cnt) * cs, box.min.z + (l + sz / cnt) * cs);
-    }
-    const quad = (a, b, c, e, flip) => { if (a < 0 || b < 0 || c < 0 || e < 0) return; if (flip) ix.push(a, c, b, b, c, e); else ix.push(a, b, c, b, e, c); };
-    for (let l = 1; l < nz - 1; l++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-      const v0 = val[id(i, j, l)] < 0;
-      if (v0 !== (val[id(i + 1, j, l)] < 0)) quad(vid[cid(i, j - 1, l - 1)], vid[cid(i, j, l - 1)], vid[cid(i, j - 1, l)], vid[cid(i, j, l)], !v0);
-      if (v0 !== (val[id(i, j + 1, l)] < 0)) quad(vid[cid(i - 1, j, l - 1)], vid[cid(i - 1, j, l)], vid[cid(i, j, l - 1)], vid[cid(i, j, l)], !v0);
-      if (v0 !== (val[id(i, j, l + 1)] < 0)) quad(vid[cid(i - 1, j - 1, l)], vid[cid(i, j - 1, l)], vid[cid(i - 1, j, l)], vid[cid(i, j, l)], !v0);
-    }
-    const n = pos.length / 3, nor = new Float32Array(n * 3), col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    // normals from the field itself: smooth everywhere
-    const e = cs * 0.5;
-    for (let v = 0; v < n; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
-      const gx = field(p.set(x + e, y, z)) - field(p.set(x - e, y, z)), gy = field(p.set(x, y + e, z)) - field(p.set(x, y - e, z)), gz = field(p.set(x, y, z + e)) - field(p.set(x, y, z - e)), gl = Math.hypot(gx, gy, gz) || 1;
-      nor[v * 3] = gx / gl; nor[v * 3 + 1] = gy / gl; nor[v * 3 + 2] = gz / gl; }
+    // ---- surface nets over a set of shapes: a vertex in each cell the surface passes through, quads across each
+    // crossing edge, normals from the field itself. The body at one size of cell; each hand again at a much finer one,
+    // with a tighter blend, so the fingers stay fingers and do not melt into a mitt.
+    const nets = (PS, cs, k, pad) => {
+      const field = p => { let v = 1e9; for (const q of PS) v = smin(v, q.f(p), k); return v; };
+      const box = new THREE.Box3(); for (const q of PS) { box.expandByPoint(q.a); box.expandByPoint(q.b); } box.expandByScalar(pad);
+      const nx = Math.ceil((box.max.x - box.min.x) / cs) + 1, ny = Math.ceil((box.max.y - box.min.y) / cs) + 1, nz = Math.ceil((box.max.z - box.min.z) / cs) + 1;
+      const val = new Float32Array(nx * ny * nz), id = (i, j, l) => i + nx * (j + ny * l), p = V(), pos = [], ix = [];
+      const near = PS.map(q => ({ q, y0: Math.min(q.a.y, q.b.y) - pad, y1: Math.max(q.a.y, q.b.y) + pad }));   // only shapes near each slab are tested
+      for (let j = 0; j < ny; j++) { const y = box.min.y + j * cs, list = near.filter(o => y > o.y0 && y < o.y1).map(o => o.q);
+        for (let l = 0; l < nz; l++) for (let i = 0; i < nx; i++) { p.set(box.min.x + i * cs, y, box.min.z + l * cs); let v = 1e9; for (const q of list) v = smin(v, q.f(p), k); val[id(i, j, l)] = v; } }
+      const vid = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), cid = (i, j, l) => i + (nx - 1) * (j + (ny - 1) * l);
+      const corner = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+      for (let l = 0; l < nz - 1; l++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        const c = corner.map(([a, b, e]) => val[id(i + a, j + b, l + e)]); let mask = 0; for (let q = 0; q < 8; q++) if (c[q] < 0) mask |= 1 << q; if (mask === 0 || mask === 255) continue;
+        let sx = 0, sy = 0, sz = 0, cnt = 0; for (const [a, b] of edges) { if ((c[a] < 0) === (c[b] < 0)) continue; const t = c[a] / (c[a] - c[b]), A = corner[a], B = corner[b]; sx += A[0] + (B[0] - A[0]) * t; sy += A[1] + (B[1] - A[1]) * t; sz += A[2] + (B[2] - A[2]) * t; cnt++; }
+        vid[cid(i, j, l)] = pos.length / 3; pos.push(box.min.x + (i + sx / cnt) * cs, box.min.y + (j + sy / cnt) * cs, box.min.z + (l + sz / cnt) * cs);
+      }
+      const quad = (a, b, c, e, flip) => { if (a < 0 || b < 0 || c < 0 || e < 0) return; if (flip) ix.push(a, c, b, b, c, e); else ix.push(a, b, c, b, e, c); };
+      for (let l = 1; l < nz - 1; l++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+        const v0 = val[id(i, j, l)] < 0;
+        if (v0 !== (val[id(i + 1, j, l)] < 0)) quad(vid[cid(i, j - 1, l - 1)], vid[cid(i, j, l - 1)], vid[cid(i, j - 1, l)], vid[cid(i, j, l)], !v0);
+        if (v0 !== (val[id(i, j + 1, l)] < 0)) quad(vid[cid(i - 1, j, l - 1)], vid[cid(i - 1, j, l)], vid[cid(i, j, l - 1)], vid[cid(i, j, l)], !v0);
+        if (v0 !== (val[id(i, j, l + 1)] < 0)) quad(vid[cid(i - 1, j - 1, l)], vid[cid(i, j - 1, l)], vid[cid(i - 1, j, l)], vid[cid(i, j, l)], !v0);
+      }
+      const nor = [], e = cs * 0.5;
+      for (let v = 0; v < pos.length / 3; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+        const gx = field(p.set(x + e, y, z)) - field(p.set(x - e, y, z)), gy = field(p.set(x, y + e, z)) - field(p.set(x, y - e, z)), gz = field(p.set(x, y, z + e)) - field(p.set(x, y, z - e)), gl = Math.hypot(gx, gy, gz) || 1;
+        nor.push(gx / gl, gy / gl, gz / gl); }
+      return { pos, ix, nor };
+    };
+    const isHand = q => q.part === 'hand' || q.part === 'finger', parts = [nets(P.filter(q => !isHand(q)), H / 150, H * 0.012, H * 0.09)];
+    for (const n of ['R', 'L']) { const HP = P.filter(q => isHand(q) && q.bones[0] === 'wr' + n); if (HP.length) parts.push(nets(HP, H / 520, H * 0.0035, H * 0.012)); }
+    const pos = [], ix = [], norA = []; for (const pt of parts) { const o = pos.length / 3; for (const i of pt.ix) ix.push(i + o); pos.push(...pt.pos); norA.push(...pt.nor); }
+    const p = V();
+    const n = pos.length / 3, nor = new Float32Array(norA), col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
     // ---- bones: every joint is one; each point is weighted to the bones of the shape it belongs to, by distance
     const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); });
     const bi = new Map(bones.map((b, i) => [b, i]));
@@ -108,6 +120,7 @@
       if (pt === 'trunk' && L.open && p.y > W('spine').y + torsoLen * 0.82 && pos[v * 3 + 2] > W('spine').z) c = skin;
       if (pt === 'fore') { const [a, z] = [W('el' + (p.x < 0 ? 'R' : 'L')), W('wr' + (p.x < 0 ? 'R' : 'L'))], t = a.distanceTo(p) / (a.distanceTo(z) || 1); c = L.bracer && t > 0.3 ? bracer : top; }
       if (pt === 'pelvis' || pt === 'thigh') c = legs;
+      if (pt === 'pelvis' && L.tunic && p.y > W('hips').y - H * 0.01) c = new THREE.Color(L.topD || L.top);   // under the tunic's top, the tunic's colour: nothing dark shows through at her waist
       if (pt === 'shin') { const kn = W('knee' + (p.x < 0 ? 'R' : 'L')), an = W('ank' + (p.x < 0 ? 'R' : 'L')), t = (kn.y - p.y) / ((kn.y - an.y) || 1); c = t > 0.4 ? boots : legs; }
       if (pt === 'foot') c = boots;
       col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
