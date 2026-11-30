@@ -52,7 +52,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{T.tap('KeyX');__oc.OCF.open('decor');uiSel=DECOR.findIndex(d=>d.id==='bed');T.tap('KeyZ')});ok((await st()).state==='place','toy box: pick the bed -> placing');
  await ev(()=>{T.walk(200,160,6);T.tap('KeyZ')});const placed=await ev(()=>__oc.SV().deco.placed.length);ok(placed===1,'bed placed in the yard');
  console.log('KNOCKOUT / NIGHT');
- await ev(()=>{state='home';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.pack('tuna');__oc.OCF.pack('spoon');__oc.OCF.foe('dog',__oc.C.x+40,__oc.C.y-10,{al:true,aw:1});T.step(60*14)});
+ await ev(()=>{state='home';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.pack('tuna');__oc.OCF.pack('spoon');__oc.OCF.foe('dog',__oc.C.x+40,__oc.C.y-10,{al:true,aw:1,pers:'guard'});T.step(60*14)});
  s=await st();ok(s.state==='over'&&!s.stash.spoon,'the dog wins if you stand still: knocked out, spoon not in stash');
  await ev(()=>{T.tap('KeyZ')});ok((await st()).state==='home','wake up at home');
  await ev(()=>{__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(271);__oc.OCF.tp(CITY.home.x-300,CITY.home.y+60);T.step(60*40)});s=await st();ok(s.run&&s.run.foes>=2,'night: '+(s.run?s.run.foes:0)+' raccoons climbed out and are hunting');

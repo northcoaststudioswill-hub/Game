@@ -115,6 +115,8 @@ function doorsBuild(){const M=CITY,D=[];const near=(x,y)=>{let b=null,bd=1e9;for
  const H=nbHomes(M);hdoor('garage',M.marH,"MARCUS'S GARAGE",M.marH?M.marH.w*.25:0);if(H.ELDER)hdoor('elder',H.ELDER.h,"THE ELDER'S HOUSE",0);if(H.PIP)hdoor('tree',H.PIP.h,"PIP'S TREEHOUSE",0,true);
  {const f=M.spots.fair;mk('vet',f[0]-220,f[1]+160,'THE VET CLINIC')}
  for(const d of D)if(d.tree){const x=d.x,y=d.y;solid(M,x-4,y-30,8,8);opAt(M,x,y-26,b=>{b.cyl(x,0,y-26,4,3,40,6,'#5a3a20','#7a5230');b.sph(x,48,y-26,22,14,20,7,5,'#2c6a2c','#58a848');b.box(x,34,y-26,26,14,22,'#a87a48','#c89a60');b.box(x,42,y-26,30,3,26,'#7a4a2a');for(let k=0;k<5;k++)b.box(x,4+k*6,y-18,8,1,1,'#8a6a48')})}
+ /* nothing to search right on a doorstep: what was put there steps aside, so a press means one thing */
+ for(const d of D){if(!d.house)continue;for(const c of M.cont){const dx=c.x-d.x,dy=c.y-d.y;if(Math.hypot(dx,dy)<44){const fx=Math.sin(d.face),fy=Math.cos(d.face),s=(dx*fy-dy*fx)>=0?1:-1;c.x=d.x+fy*s*46;c.y=d.y-fx*s*46}}}
  M.doors=D}
 /* is the door open right now? */
 function doorOpen(d){if(d.id==='thrift'){if(night())return false;return(RUN.t%14)<3.4}if(d.id==='vet')return false;if(d.id==='tree')return true;

@@ -24,7 +24,7 @@ function spawn(M,kind,x,y){M.spawns.push({kind,x,y})}
 
 /* ---- pieces ---- */
 /* a building is its own mesh, so it can turn to glass when the cat walks behind it */
-function bld(M,x,y,w,h,ht,fn){M.blds.push({x,y,w,h,ht,fn})}
+function bld(M,x,y,w,h,ht,fn){M.blds.push({x,y,w,h,ht,fn,roof:M._roof||null});M._roof=null}
 function house(M,x,y,w,h,wall,roof,trim,ht){ht=ht||34;solid(M,x,y,w,h);
  /* where the windows are, so they can light up after dark */
  const win=w>=44?[[x+w*.2,ht*.56,y+h+1.4],[x+w*.8,ht*.56,y+h+1.4]]:[[x+w/2,9,y+h+1.4]];
@@ -46,7 +46,7 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
  const wall=pal?pal[0]:WALLS[(rnd()*WALLS.length)|0],roof=pal?pal[1]:ROOFS[(rnd()*ROOFS.length)|0],trim=pal?pal[2]:DOORS[(rnd()*DOORS.length)|0];
  const ht=kind==='shed'?12:kind==='garage'?15:(FW>62||FD>62)&&rnd()<.35?34:24,rh=Math.min(FW,FD)*(kind==='house'?.3:.24)+3,o=kind==='house'?3:1.5,hip=kind==='house'&&rnd()<.35;
  const garage=kind==='garage'||(kind==='house'&&FW>=44&&rnd()<.55),gx=garage?(kind==='garage'?0:(rnd()<.5?-1:1)*(W2-11)):0,dx=kind==='house'?(garage?-Math.sign(gx)*Math.min(W2*.35,W2-10):(rnd()-.5)*W2*.6):0;
- solid(M,x,y,w,h);
+ solid(M,x,y,w,h);M._roof=roof;
  bld(M,x,y,w,h,ht+rh+4,b=>{b.xf(cx,0,cz,0,ry,0);
   b.box(0,ht/2,0,FW,ht,FD,shade(wall,.82),wall);b.box(0,1.1,0,FW+.6,2.2,FD+.6,'#8a8680');
   /* roof: a gable or a hip, ridge along the longer side */
@@ -173,6 +173,8 @@ const STREETS=[['FAIRLOOK RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['
 /* the strip south of the screenshot (src/mapext.js) brings its own invented street and place names */
 const XNAMES=typeof MAPEXT!=='undefined'?MAPEXT:{streets:[],places:[]};
 STREETS.push(...XNAMES.streets);
+/* with src/streets.js the names run down the real streets' own centre lines */
+if(typeof STREETMAP!=='undefined'){STREETS.length=0;for(const e of STREETMAP.edges)if(e[6]>=0){const p=e[3];for(let k=2;k<p.length;k+=2)STREETS.push([STREETMAP.names[e[6]],p[k-2],p[k-1],p[k],p[k+1]])}}
 const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['FAIRLOOK PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];PLACES.push(...XNAMES.places);
 /* tennis courts: one fenced block on the map holds two or three courts side by side */
 /* one pitch from OpenStreetMap: c centre, l length, w width (screenshot pixels), a the long side's angle; s the sport */
@@ -262,6 +264,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   for(let i=0;i<cols*rows;i++)if(cg[i]===2&&!near[i])cg[i]=0}
  if(typeof OSMDATA!=='undefined'){const O=OSMDATA,lay=(L,v,ok)=>{for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++){if(r<0||r>=rows)continue;for(let c=Math.max(0,L[i]);c<Math.min(cols,L[i]+L[i+2]);c++){const k=r*cols+c;if(ok(cg[k]))cg[k]=v}}};
   lay(O.wood,9,g=>g===0||g===3);lay(O.lot,4,g=>g===0);lay(O.water,8,g=>g===0||g===3||g===9||g===6);lay(O.trail,7,g=>g===0||g===3||g===9||g===8)}
+ /* what kind of street each street cell is (1 side street, 2 avenue, 3 main road, 4 highway) */
+ M.rk=new Uint8Array(cols*rows);if(typeof STREETMAP!=='undefined')for(const k in STREETMAP.kind){const L=STREETMAP.kind[k];for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)for(let c=L[i];c<L[i]+L[i+2];c++){const j=r*cols+c;if(cg[j]===1)M.rk[j]=+k}}
  const cell=M.cell=(x,y)=>x<0||y<0||x>=M.w||y>=M.h?1:cg[(y/MCELL|0)*cols+(x/MCELL|0)];
  const free=(x,y,r)=>!mapBlocked(M,x,y,r),ground=(x,y)=>{const c=cell(x,y);return c!==1};
  /* nearest open ground to where something is meant to go */
@@ -276,7 +280,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  let mar=null;bd=1e9;for(const h of H){const dx=h.x-home.x,dy=Math.abs(h.y+h.h/2-home.y-home.h/2);if(dx>20&&dx<P(42)&&dy<P(10)&&dx<bd){bd=dx;mar=h}}
  /* every house, garage and shed on the map, facing its street */
  M.H=H;M.homeH=home;M.marH=mar;H.forEach((h,i)=>{const a=D.houses[i*4+2]*D.houses[i*4+3],kind=h===home||h===mar?'house':a<70?'shed':a<130?'garage':'house';h.kind=kind;h.face=h===home||h===mar?0:D.faces[i]||0;
-  const pal=h===home?['#f0e0a8','#30786c','#30a898']:h===mar?['#e8c8a0','#284878','#e88020']:null;houseD(M,h.x,h.y,h.w,h.h,h===home||h===mar?0:D.faces[i]||0,rnd,kind,pal)});
+  const pal=h===home?['#f0e0a8','#30786c','#30a898']:h===mar?['#e8c8a0','#284878','#e88020']:null;
+  const sh=typeof STREETMAP!=='undefined'&&h!==home&&h!==mar&&STREETMAP.shops.find(s=>s[2]==='h'&&s[3]===i);if(sh){h.kind='shop';shopFront(M,h.x,h.y,h.w,h.h,h.face,sh[1]);return}houseD(M,h.x,h.y,h.w,h.h,h===home||h===mar?0:D.faces[i]||0,rnd,kind,pal)});
  /* shops and big buildings: the strips of one building share one colour and one height, with roof units on top */
  const BL=[],SC=['#c8b8a8','#b8b0c0','#d0c4a8','#a8b0b8','#c8b090','#b8a8a0','#d8d0c0'];let bcol=SC[0],bht=30,bi=0;
  for(let i=0;i<D.blocks.length;i+=4){const k=i/4;if(k===D.bstart[bi]){bi++;bcol=SC[(rnd()*SC.length)|0];bht=28+((rnd()*3)|0)*6}
@@ -287,6 +292,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   for(let i=0;i<BL.length;i++)for(let j=i+1;j<BL.length;j++){const a=BL[i],b=BL[j];if(a.x<=b.x+b.w+3&&b.x<=a.x+a.w+3&&a.y<=b.y+b.h+3&&b.y<=a.y+a.h+3)par[f(i)]=f(j)}
   const g=new Map();BL.forEach((b,i)=>{const r=f(i),o=g.get(r);if(!o)g.set(r,{x:b.x,y:b.y,X:b.x+b.w,Y:b.y+b.h,S:[b]});else{o.x=Math.min(o.x,b.x);o.y=Math.min(o.y,b.y);o.X=Math.max(o.X,b.x+b.w);o.Y=Math.max(o.Y,b.y+b.h);o.S.push(b)}});
   for(const o of g.values()){BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y});bldShape(M,o)}}
+ townShops(M,H,BL,BG,rnd);
  /* places kept clear of trees, cars and junk, so nothing grows over an exit or a mission item */
  const KEEP=[];const kept=(x,y,r)=>KEEP.some(k=>Math.hypot(k[0]-x,k[1]-y)<k[2]+r);
  const around=(b,r)=>[[b.x+b.w/2,b.y-r],[b.x+b.w/2,b.y+b.h+r],[b.x-r-4,b.y+b.h/2],[b.x+b.w+r+4,b.y+b.h/2],[b.x+b.w*.2,b.y-r],[b.x+b.w*.8,b.y+b.h+r]];
@@ -353,15 +359,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16)||kept(x,y,8))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
  for(let i=0,n=0;i<2000&&n<260;i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
  {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
- /* --- painted streets: a dashed yellow line down the middle of every street wide enough for two lanes, and a
-    zebra crossing where streets meet --- */
- {const U=MU,deg={};for(const e of D.edges){deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1}
-  for(const e of D.edges){const hw=e[2]*U;const p=[];for(let k=0;k<e[3].length;k+=2)p.push([e[3][k]*U,e[3][k+1]*U]);if(p.length<2)continue;
-   const cum=[0];for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));const L=cum[cum.length-1];
-   const at=s=>{let k=1;while(k<p.length-1&&cum[k]<s)k++;const a=p[k-1],b=p[k],l=(cum[k]-cum[k-1])||1,u=clamp((s-cum[k-1])/l,0,1);return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,Math.atan2(b[0]-a[0],b[1]-a[1])]};
-   if(hw>=17)for(let s=26;s<L-26;s+=30){const q=at(s);if(cell(q[0],q[1])!==1)continue;opAt(M,q[0],q[1],b=>{b.xf(q[0],0,q[1],0,q[2],0).box(0,.14,0,1.4,.2,13,'#e8c040').rst()})}
-   for(const[end,s0]of[[e[0],Math.min(L/2,hw+10)],[e[1],Math.max(L/2,L-hw-10)]]){if((deg[end]||0)<3||L<hw*4)continue;const q=at(s0);if(cell(q[0],q[1])!==1)continue;
-    opAt(M,q[0],q[1],b=>{b.xf(q[0],0,q[1],0,q[2],0);for(let x=-hw+4;x<=hw-4;x+=7)b.box(x,.15,0,3.4,.2,11,'#e8e8e0');b.rst()})}}}
+ /* --- painted streets, by kind (src/townlook.js) --- */
+ streetPaint(M,D,cell);
  /* --- parking lots: rows of painted stalls on one grid across town (two facing rows, then a driving aisle),
     wherever the whole stall is lot; cars nosed into some of them --- */
  {const cols6=['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30','#6a3a8a'];let parked=0,stalls=0;const lotAt=(x,y)=>cell(x,y)===4;

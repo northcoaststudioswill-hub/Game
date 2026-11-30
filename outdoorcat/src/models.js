@@ -181,10 +181,12 @@ function buildDecor(){let b;const D=(id,f)=>{b=new MB();f(b);DM[id]=b.done()};
    are drawn. The yard is one tile. Buildings are each their own mesh (they fade when the cat is behind them). */
 /* the ground, as rectangles of one kind each, from the final cell grid (the trace plus OpenStreetMap) */
 const GKIND=['grass','road','walk','park','lot','court','dirt','trail','water','wood'];
-function groundRects(M){if(M.grects)return M.grects;const cols=M.cols,rows=M.rows,g=M.cg,seen=new Uint8Array(cols*rows),out={};for(const k of GKIND)out[k]=[];
- for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c;if(seen[i])continue;const v=g[i];let w=1;while(c+w<cols&&w<64&&!seen[i+w]&&g[i+w]===v)w++;
-  let h=1;outer:while(r+h<rows&&h<64){for(let k=0;k<w;k++){const j=(r+h)*cols+c+k;if(seen[j]||g[j]!==v)break outer}h++}
-  for(let y=0;y<h;y++)seen.fill(1,(r+y)*cols+c,(r+y)*cols+c+w);out[GKIND[v]||'grass'].push(c,r,w,h)}
+function groundRects(M){if(M.grects)return M.grects;const cols=M.cols,rows=M.rows,g=M.cg,rk=M.rk,seen=new Uint8Array(cols*rows),out={roadk:[]};for(const k of GKIND)out[k]=[];
+ /* a street cell's kind (side street, avenue, main road) keeps rectangles of one kind of street each */
+ const key=rk?(i=>g[i]===1?16+rk[i]:g[i]):(i=>g[i]);
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c;if(seen[i])continue;const v=g[i],kv=key(i);let w=1;while(c+w<cols&&w<64&&!seen[i+w]&&key(i+w)===kv)w++;
+  let h=1;outer:while(r+h<rows&&h<64){for(let k=0;k<w;k++){const j=(r+h)*cols+c+k;if(seen[j]||key(j)!==kv)break outer}h++}
+  for(let y=0;y<h;y++)seen.fill(1,(r+y)*cols+c,(r+y)*cols+c+w);out[GKIND[v]||'grass'].push(c,r,w,h);if(v===1)out.roadk.push(rk?rk[i]:0)}
  return M.grects=out}
 /* the town is built in 700-unit tiles, and a tile is only built (its ground, its smoothing, its props) when it is first
    needed: the ones by the camera at once, the rest a few at a time in spare frame time (mapPrefetch) */
@@ -192,7 +194,7 @@ const MAPCH=700;
 function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.floor(x/CH),ky=Math.floor(y/CH),k=all||!M.gen?'all':kx+','+ky;let c=T.get(k);if(!c){c={g:new MB(),m:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH,kx,ky,all:k==='all',rects:[],ops:[]};T.set(k,c)}return c};
  const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
  if(M.gen){const D=groundRects(M),S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494'],['water','#3a78a8'],['wood','#2f6e34']].forEach(([k,col])=>{const L=D[k];
-   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;tile((x+X)/2,(z+Z)/2).rects.push(x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
+   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;tile((x+X)/2,(z+Z)/2).rects.push(x,z,X,Z,k==='road'&&typeof RKCOL!=='undefined'&&RKCOL[D.roadk[i/4]]||col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
   /* smooth the steps the pixel trace leaves: wherever two sides of a cell (and the corner between them) are another kind
      of ground, that ground takes the triangle on that corner. Diagonal streets, lot and park edges run straight; corners
      where streets meet get a rounded curb */
@@ -206,7 +208,7 @@ function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.f
      const x0=c*S,x1=(c+1)*S,z0=r*S,z1=(r+1)*S,cx=dx<0?x0:x1,cz=dy<0?z0:z1,ox=dx<0?x1:x0,oz=dy<0?z1:z0;
      let p1,p2,p3;if(nx>=ny){p1=[cx,y,oz];p2=[cx,y,cz];p3=[cx-dx*nx*S,y,cz]}else{p1=[ox,y,cz];p2=[cx,y,cz];p3=[cx,y,cz-dy*ny*S]}
      if((p2[0]-p1[0])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[0]-p1[0])>0){const t=p2;p2=p3;p3=t}
-     const col=COL[a]||COL[0];b.quad(p1,p2,p3,p3,col,col,col,col,[p1[0]/40,p1[2]/40,p2[0]/40,p2[2]/40,p3[0]/40,p3[2]/40,p3[0]/40,p3[2]/40]);n++}}
+     const col=a===1&&M.rk&&typeof RKCOL!=='undefined'&&RKCOL[M.rk[r*cols+c+dx]||M.rk[(r+dy)*cols+c]]?shade(RKCOL[M.rk[r*cols+c+dx]||M.rk[(r+dy)*cols+c]],1):COL[a]||COL[0];b.quad(p1,p2,p3,p3,col,col,col,col,[p1[0]/40,p1[2]/40,p2[0]/40,p2[2]/40,p3[0]/40,p3[2]/40,p3[0]/40,p3[2]/40]);n++}}
    M.smoothN=(M.smoothN||0)+n}
   const b=tile(0,0,true).g,E=500;q(b,-E,-E,M.w+E,0,GRASS,.97);q(b,-E,M.h,M.w+E,M.h+E,GRASS,.97);q(b,-E,0,0,M.h,GRASS,.97);q(b,M.w,0,M.w+E,M.h,GRASS,.97)}
  else{const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base),b=tile(0,0).g;

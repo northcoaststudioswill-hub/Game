@@ -15,10 +15,21 @@ miniBuild=function(){const M=CITY,k=MAPW/M.w,W=MAPW,H=Math.ceil(M.h*k),c=documen
  const S=MCELL*k,GR=groundRects(M),fill=(n,col,pad)=>{x.fillStyle=col;const L=GR[n];for(let i=0;i<L.length;i+=4)x.fillRect(L[i]*S-(pad||0),L[i+1]*S-(pad||0),L[i+2]*S+.5+(pad||0)*2,L[i+3]*S+.5+(pad||0)*2)};
  fill('park','#7cc860');fill('wood','#4f8a44');fill('court','#6aa890');fill('dirt','#c8a878');fill('trail','#e0cfa0');
  fill('water','#3a6a98',1.2);fill('water','#6ab0e0');x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=.8;{const L=GR.water;for(let i=0;i<L.length;i+=4){if(rnd()>.25)continue;const px=L[i]*S+rnd()*L[i+2]*S,py=L[i+1]*S+rnd()*L[i+3]*S;x.beginPath();x.moveTo(px-2,py);x.quadraticCurveTo(px,py-1.4,px+2,py);x.stroke()}}
- fill('lot','#4a4448',1);fill('road','#3a3640',1.3);fill('walk','#d8d0bc');fill('lot','#cfc8b8');fill('road','#f4ead2');
+ /* streets by kind: the main road orange and wide-cased, avenues yellow, side streets cream (a road atlas's colours) */
+ const road=(kd,col,pad)=>{x.fillStyle=col;const L=GR.road,K=GR.roadk;for(let i=0;i<L.length;i+=4){if(kd>=0&&K[i/4]!==kd)continue;x.fillRect(L[i]*S-(pad||0),L[i+1]*S-(pad||0),L[i+2]*S+.5+(pad||0)*2,L[i+3]*S+.5+(pad||0)*2)}};
+ fill('lot','#4a4448',1);road(-1,'#3a3640',1.3);road(3,'#5a3018',2);road(4,'#5a3018',2);fill('walk','#d8d0bc');fill('lot','#cfc8b8');
+ road(-1,'#f8f0dc');road(2,'#fbe38a');road(3,'#f6a84a');road(4,'#e88a3a');
  /* trees: the real ones */for(const t of M.trees){const px=t.x*k,py=t.y*k,r=(t.pine?1.7:2.2)*(t.s||1);x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.arc(px+.8,py+.8,r,0,6.283);x.fill();x.fillStyle=t.pine?'#2f6a3a':'#3f8a3a';x.beginPath();x.arc(px,py,r,0,6.283);x.fill();x.fillStyle=t.pine?'#4a8a50':'#6ab850';x.beginPath();x.arc(px-r*.3,py-r*.3,r*.5,0,6.283);x.fill()}
  /* buildings: a shadow, a roof */const ROOF=['#c8705a','#b86048','#d88a68','#a85a50','#c07850','#8a6a70'];
- for(const B of M.blds){const bx=B.x*k,by=B.y*k,bw=Math.max(1.6,B.w*k),bh=Math.max(1.6,B.h*k);x.fillStyle='rgba(0,0,0,.28)';x.fillRect(bx+1,by+1,bw,bh);x.fillStyle=ROOF[(hh(B.x,B.y)*ROOF.length)|0];x.fillRect(bx,by,bw,bh);x.fillStyle='rgba(255,255,255,.22)';x.fillRect(bx,by,bw,Math.max(.6,bh*.35));x.strokeStyle='rgba(40,20,20,.55)';x.lineWidth=.5;x.strokeRect(bx+.25,by+.25,bw-.5,bh-.5)}
+ /* a house in its own roof colour; shops and big buildings flat grey roofs */
+ for(const B of M.blds){const bx=B.x*k,by=B.y*k,bw=Math.max(1.6,B.w*k),bh=Math.max(1.6,B.h*k);x.fillStyle='rgba(0,0,0,.28)';x.fillRect(bx+1,by+1,bw,bh);x.fillStyle=B.roof?shade(B.roof,1.35):B.w*B.h>2600?'#a8a4a0':ROOF[(hh(B.x,B.y)*ROOF.length)|0];x.fillRect(bx,by,bw,bh);x.fillStyle='rgba(255,255,255,.22)';x.fillRect(bx,by,bw,Math.max(.6,bh*.35));x.strokeStyle='rgba(40,20,20,.55)';x.lineWidth=.5;x.strokeRect(bx+.25,by+.25,bw-.5,bh-.5)}
+ /* street names along the streets, and the shops marked */
+ if(typeof STREETMAP!=='undefined'){const best={},U=MU*k;for(const e of STREETMAP.edges){if(e[6]<0)continue;const p=e[3];for(let j=2;j<p.length;j+=2){const L=Math.hypot(p[j]-p[j-2],p[j+1]-p[j-1])*U;const nm=STREETMAP.names[e[6]];(best[nm]||(best[nm]=[])).push([L,p[j-2]*U,p[j-1]*U,p[j]*U,p[j+1]*U,e[5]])}}
+  x.textAlign='center';x.textBaseline='middle';for(const nm in best){const L=best[nm].sort((a,b)=>b[0]-a[0]),put=[];
+   for(const g of L){if(put.length>=3)break;const[len,ax,ay,bx,by,kd]=g,mx=(ax+bx)/2,my=(ay+by)/2;x.font='bold '+(kd===3?9:7)+'px sans-serif';const tw=x.measureText(nm).width;if(len<tw+6||put.some(q=>Math.hypot(q[0]-mx,q[1]-my)<260))continue;put.push([mx,my]);
+    let a=Math.atan2(by-ay,bx-ax);if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;x.save();x.translate(mx,my);x.rotate(a);x.lineWidth=2.4;x.strokeStyle='rgba(255,250,235,.9)';x.strokeText(nm,0,.5);x.fillStyle=kd===3?'#6a2a10':'#4a3a2a';x.fillText(nm,0,.5);x.restore()}}}
+ if(M.shops){x.textAlign='center';x.textBaseline='middle';for(const s of M.shops){const L=SHOPLOOK[s.kind]||SHOPLOOK.office,px=s.x*k,py=s.y*k;x.fillStyle=L[1];x.beginPath();x.arc(px,py,5.2,0,6.283);x.fill();x.strokeStyle='#fff8e8';x.lineWidth=1.2;x.stroke();
+  x.font='6px sans-serif';x.fillStyle='#fff';x.fillText(L[2],px,py+.4)}}
  const R=M.homeRect;x.strokeStyle='#30c8b0';x.lineWidth=2;x.strokeRect(R.x*k-2,R.y*k-2,R.w*k+4,R.h*k+4);
  /* a frame and a compass rose */x.strokeStyle='#5a4028';x.lineWidth=3;x.strokeRect(1.5,1.5,W-3,H-3);x.strokeStyle='#e8d8b0';x.lineWidth=1;x.strokeRect(5,5,W-10,H-10);
  {const cx=W-46,cy=46;x.fillStyle='rgba(250,240,210,.85)';x.beginPath();x.arc(cx,cy,30,0,6.283);x.fill();x.strokeStyle='#5a4028';x.lineWidth=1.5;x.stroke();
@@ -45,3 +56,8 @@ const WICON={colony:'🐈',orchard:'🍎',garden:'🥕',fort:'🛖',junk:'🚗',
 function wildIcon(id,x,y,s){hx.save();hx.font=Math.round(s)+'px sans-serif';hx.textAlign='center';hx.textBaseline='middle';hx.fillStyle='rgba(250,240,210,.9)';hx.beginPath();hx.arc(x,y,s*.62,0,6.283);hx.fill();hx.strokeStyle='#5a4028';hx.lineWidth=1;hx.stroke();hx.fillStyle='#000';hx.fillText(WICON[id]||'?',x,y+1);hx.restore()}
 /* a new or loaded save starts its own exploring */
 (()=>{const sl=svLoad;svLoad=function(){FOG=null;FOGDIRTY=true;return sl.apply(this,arguments)}})();
+/* the legend says which street is which, and what the round marks are */
+(()=>{const ml=mapLegend;mapLegend=function(){const L=ml();if(typeof STREETMAP==='undefined')return L;const i=L.findIndex(e=>e[0]==='find');
+ L.splice(i<0?L.length:i,0,['roads','MAIN ROAD, AVENUE, SIDE STREET','#f6a84a'],['shop','SHOPS AND PLACES','#d8382a']);return L}})();
+(()=>{const lg=legendGlyph;legendGlyph=function(k,x,y,c){if(k==='roads'){r('#3a3640',x-6,y-6,12,13);r('#f6a84a',x-5,y-5,10,3);r('#fbe38a',x-5,y-1,10,3);r('#f8f0dc',x-5,y+3,10,3);return}
+ if(k==='shop'){gDot(x,y,c,'',3.5);return}return lg.apply(this,arguments)}})();
