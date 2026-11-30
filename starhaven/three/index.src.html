@@ -232,6 +232,13 @@ body.talking #touch { display: none !important; }
 .m-row { display: flex !important; justify-content: space-between; align-items: center; gap: 10px; text-align: left; }
 .m-row small { display: block; font: italic 12px var(--body); letter-spacing: 0; opacity: .7; margin-top: 2px; text-transform: none; }
 .m-row b { white-space: nowrap; }
+.m-map svg { width: 100%; height: auto; max-height: 58vh; display: block; }
+.m-map .journey { fill: none; stroke: #e8c070; stroke-width: 1.4; stroke-dasharray: 3 3; opacity: .7; }
+.m-map .horizon { fill: none; stroke: #8a7ac8; stroke-width: .8; opacity: .5; } .m-map .hz { fill: #8a7ac8; font: 700 6px var(--display); letter-spacing: .12em; opacity: .7; }
+.m-map .mp circle { fill: #c8b8ff; stroke: #1a1530; stroke-width: 1.2; } .m-map .mp text { fill: #f4ecdc; font: 700 7.5px var(--display); text-anchor: middle; letter-spacing: .04em; paint-order: stroke; stroke: #141030; stroke-width: 2.4px; }
+.m-map .mp.here circle { fill: #ffd27a; } .m-map .mp.here .ring { fill: none; stroke: #ffd27a; stroke-width: 1.4; animation: mpulse 1.4s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes mpulse { 0% { opacity: 1; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.5); } }
+.m-map .m-here { margin: 8px 2px 0; font: 14px var(--body); color: var(--cream); } .m-map .m-here b { color: var(--gold); } .m-map .m-here span { font-style: italic; opacity: .85; }
 #menu .m-gfx { margin: 8px 0 0; background: var(--plate-2); border-radius: 10px; color: var(--cream); font: 700 13px var(--display); letter-spacing: .1em; }
 #menu .m-seg button { display: flex; width: auto; flex: 1 1 0; margin: 0; letter-spacing: .04em; }
 #menu .m-seg { flex: 1 1 260px; }

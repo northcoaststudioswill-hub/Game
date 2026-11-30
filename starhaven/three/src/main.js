@@ -17,7 +17,7 @@
     // the menu's Restart this chapter / Chapters / Start over come back through a reload
     let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
     if (openCh) document.getElementById('chapters').hidden = false;
-    if (auto) setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300);
+    if (auto) { S.ui.title(false); document.getElementById('fade').classList.add('on'); setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300); }   // on from one part to the next: straight on, the title never shows
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     if (new URLSearchParams(location.search).has('debug')) { const d = document.createElement('pre'); d.id = 'debug'; document.body.appendChild(d); S.debugEl = d; }
     requestAnimationFrame(loop);
@@ -50,7 +50,7 @@
   function titleMenu() {
     const s = S.save.get(), cont = document.getElementById('continue'), list = document.getElementById('chapters');
     if (s.last && s.last !== 'begin') { cont.hidden = false; cont.onclick = () => startAt(s.last); }
-    list.innerHTML = ''; for (const [id, name, sub] of CHAPTERS) { const b = document.createElement('button'); b.innerHTML = name + '<small>' + sub + '</small>'; if (s.reached && s.reached[id]) b.classList.add('reached'); b.onclick = () => id === 'begin' ? start() : startAt(id); list.appendChild(b); }
+    list.innerHTML = ''; for (const [id, name, sub] of CHAPTERS) { const b = document.createElement('button'); b.innerHTML = name + '<small>' + sub + '</small>'; if (s.reached && s.reached[id]) b.classList.add('reached'); b.onclick = () => (S.save.put('cp', null), id === 'begin') ? start() : startAt(id); list.appendChild(b); }
     document.getElementById('chapters-btn').onclick = () => { list.hidden = !list.hidden; };
   }
   let fpsN = 0, fpsT = 0;
@@ -76,7 +76,7 @@
     S.input.frame(dt);
     S.fx.tick(dt); let gdt = dt * S.fx.scale; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {
-      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.house.tick(gdt);
+      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.side.tick(dt); S.house.tick(gdt);
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
     S.world.tick(dt, t);

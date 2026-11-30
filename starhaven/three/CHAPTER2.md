@@ -57,3 +57,8 @@ wall and its wall-walk; the Five's house in the city. All in Starhaven, now read
 - The rest of the cast keep their older bodies until the story and play are further along.
 - Chapters 3 to 5 follow the source's major turns, reworked into our world: a journey to another House's court, the
   attack on the city, the Cauldron, the sisters changed, and Wren going back to the Dawn as a spy.
+- Completeness pass: every part saves where she is (CONTINUE picks up mid-part); a MAP tab in the pause menu draws
+  the places she has been and marks where she is; each place has its own small sounds under the music, and a low
+  pulse comes up when something is coming for her; each part ends on a held shot, a cadence, and its name; and
+  eleven **curiosities** (optional things to look at, glinting until seen) across the Ring, the Library, the roofs,
+  the wall and the Five's house, counted in the journal.

@@ -38,7 +38,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await press('START'); await page.waitForTimeout(200);
   check('START opens the menu with the first button ringed', await ev(() => document.getElementById('menu').classList.contains('show') && !!document.querySelector('#menu .navf')));
   await press('DOWN'); const t0 = await ev(() => SH.menu.navI);
-  await press('RB'); await press('RB'); await press('RB');
+  await press('RB'); await press('RB'); await press('RB'); await press('RB');
   check('DOWN moves, RB moves through the tabs (to CONTROLS)', t0 === 1 && await ev(() => SH.menu.tab === 'controls'), await ev(() => SH.menu.tab));
   await shot('menu-controls');
   await press('RB'); const sp0 = await ev(() => SH.settings.textSpeed);

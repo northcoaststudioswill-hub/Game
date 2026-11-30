@@ -12,7 +12,7 @@
     if (st === 'evening') return 'jumpEvening'; if (st === 'wall') return 'jumpWall'; if (st === 'roofs') return 'jumpRoofs'; if (st === 'tether') return 'jumpTether'; if (st === 'lib') return 'jumpLib'; if (st === 'ring') return 'jumpRing'; if (st === 'ash') return 'jumpAsh'; if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
     if (st === 'dawnhold' || st === 'eclipse') return 'jumpDawn'; return 'begin';
   };
-  const TABS = [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['access', 'ACCESS']];
+  const TABS = [['game', 'GAME'], ['map', 'MAP'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['access', 'ACCESS']];
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   function tabs() { return '<div class="m-tabs">' + TABS.map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
   // the graphics slider: Auto, then five levels; a tap on a step, or left and right on a controller
@@ -36,6 +36,7 @@
         <pre id="fb-report">${esc(M.report())}</pre>
         <button class="m-big" data-act="copy">Copy report</button><button class="m-big ghost" data-act="back">Back</button><span id="fb-done"></span></div>`;
     }
+    if (M.tab === 'map') return M.mapHTML();
     if (M.tab === 'journal') {
       const sec = (t, items) => `<h4>${t}</h4>` + (items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : '<p class="m-none">Nothing yet.</p>');
       const found = St.foundNames || [], given = St.given || 0, gave = { father: 'Father\'s voice', paint: 'The fox on the wall', nessa: 'Nessa laughing' }[F.gave];
@@ -51,7 +52,7 @@
       if (gave) choices.push('In the Weighing she gave the dark: <b>' + gave + '</b>. She does not remember it.');
       if (F.muralName) choices.push('She named the constellation <b>' + ({ Lamplighter: 'the Lamplighter', Lantern: 'the Lamplighter', Wren: 'the Wren', Lamps: 'Mirelle\'s Lamps' })[F.muralName] + '</b>.');
       if (F.tether) choices.push('On the roof, told of the Tether, she ' + ({ angry: 'was angry, and he let her be', undo: 'asked if it could be undone', hand: 'took his hand' })[F.tether] + '.');
-      { const bonds = S.save.get().bonds || {}, who = { garrick: 'Garrick', iris: 'Iris', thane: 'Thane', vesper: 'Vesper', caelum: 'Caelum' }, got = Object.keys(who).filter(k => bonds[k]).map(k => '&#9829; ' + who[k]); if (got.length) choices.push('Evenings in the Five\'s house: ' + got.join(', ') + '.'); }
+      { const bonds = S.save.get().bonds || {}, who = { garrick: 'Garrick', iris: 'Iris', thane: 'Thane', vesper: 'Vesper', caelum: 'Caelum' }, got = Object.keys(who).filter(k => bonds[k]).map(k => '&#9829; ' + who[k]); { const c = S.side.count(); if (c.found) choices.push('Curiosities found: ' + c.found + ' of ' + c.total); } if (got.length) choices.push('Evenings in the Five\'s house: ' + got.join(', ') + '.'); }
       return sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);
     }
     if (M.tab === 'controls') return '<div class="m-ctrl">' + S.ui.controlsHTML(M.dev || S.input.device || 'keys') + '</div>';
@@ -80,6 +81,29 @@
     if (S.errors && S.errors.length) L.push('errors:', ...S.errors.slice(-5).map(e => '  ' + e.split('\n')[0]));
     if (M.note) L.push('', 'note: ' + M.note);
     return L.join('\n');
+  };
+  // ---- the map: every place she has been, joined in the order of her journey; where she is now, pulsing
+  const PLACES = [
+    { id: 'hollowmere', part: 'begin', name: 'Hollowmere', sub: 'Home, the last village Below', x: 40, y: 150 }, { id: 'wood', part: 'begin', name: 'The Winter Wood', sub: 'Snares, wolves, a fallen star', x: 92, y: 132 },
+    { id: 'dawnhold', part: 'jumpDawn', name: 'The Dawnhold', sub: 'Rowan\'s court, Above the Horizon', x: 70, y: 34 }, { id: 'umbra', part: 'jumpUmbra', name: 'The Umbra', sub: 'The dark between the stars', x: 140, y: 182 },
+    { id: 'starhaven', part: 'jumpCh1', name: 'Starhaven', sub: 'The Dusk House\'s city', x: 232, y: 112 }, { id: 'ashyard', part: 'jumpAsh', name: 'The Ash Yard', sub: 'The burned quarter', x: 262, y: 150 },
+    { id: 'ring', part: 'jumpRing', name: 'The Training Ring', sub: 'Garrick\'s sand, the glass pit', x: 212, y: 74 }, { id: 'library', part: 'jumpLib', name: 'The Library', sub: 'Thane, three storeys of books', x: 252, y: 56 },
+    { id: 'roofs', part: 'jumpRoofs', name: 'The Rooftops', sub: 'Behind the spymaster, by night', x: 292, y: 86 }, { id: 'wall', part: 'jumpWall', name: 'The North Wall', sub: 'Where the glass came up', x: 262, y: 22 },
+    { id: 'house', part: 'jumpEvening', name: 'The Five\'s House', sub: 'The hearth, the last night', x: 196, y: 128 }];
+  const AREA2PLACE = { home: 'hollowmere', road: 'hollowmere', hollowmere: 'hollowmere', wood: 'wood', dawnhold: 'dawnhold', umbra: 'umbra', starhaven: 'starhaven', ashyard: 'ashyard', ring: 'ring', library: 'library', roofs: 'roofs', wall: 'wall', house: 'house' };
+  M.mapHTML = function () {
+    const sv = S.save.get(), reached = sv.reached || {}, p = S.actors.player, ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, here0 = ar ? AREA2PLACE[ar.id] || ar.id : null, lastQ = PLACES.slice().reverse().find(q => q.part === sv.last);
+    // a part still setting up leaves her at the world's start for a moment: trust the part she is in then
+    const here = here0 === 'hollowmere' && lastQ && sv.last !== 'begin' ? lastQ.id : here0;
+    const ORD = ['begin', 'jumpDawn', 'jumpUmbra', 'jumpClimb', 'jumpCh1', 'jumpAsh', 'jumpRing', 'jumpLib', 'jumpTether', 'jumpRoofs', 'jumpWall', 'jumpEvening'], far = Math.max(-1, ...ORD.map((k, i) => reached[k] ? i : -1));
+    const seen = PLACES.filter(q => q.id === here || (S.story.seen || {})[q.id] || ORD.indexOf(q.part) < far || (reached[q.part] && q.id !== 'wood'));
+    const path = seen.map(q => q.x + ',' + q.y).join(' ');
+    const dots = seen.map(q => { const on = q.id === here; return `<g class="mp${on ? ' here' : ''}"><circle cx="${q.x}" cy="${q.y}" r="${on ? 7 : 5}"/>${on ? `<circle class="ring" cx="${q.x}" cy="${q.y}" r="11"/>` : ''}<text x="${q.x}" y="${q.y - (on ? 14 : 10)}">${q.name}</text></g>`; }).join('');
+    const cur = PLACES.find(q => q.id === here), goal = ($('goal').textContent || '').replace(/^\u2726/, '');
+    return `<div class="m-map"><svg viewBox="0 0 330 200" role="img" aria-label="Map of the places she has been"><defs><radialGradient id="mg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#2a2550"/><stop offset="1" stop-color="#141030"/></radialGradient></defs>
+      <rect x="0" y="0" width="330" height="200" rx="10" fill="url(#mg)"/><path d="M0 100 Q 80 92 165 104 T 330 98" class="horizon"/><text x="8" y="94" class="hz">ABOVE THE HORIZON</text><text x="8" y="114" class="hz">BELOW</text>
+      <polyline points="${path}" class="journey"/>${dots}</svg>
+      <p class="m-here">${cur ? `<b>${cur.name}</b> · ${cur.sub}` : ''}${goal ? `<br><span>&#10022; ${goal}</span>` : ''}</p></div>`;
   };
   M.render = function () { $('menu').querySelector('.card').innerHTML = '<h3>PAUSED</h3>' + tabs() + '<div class="m-body">' + body() + '</div>'; if (M.padOn) paint(); };
   // ---- by pad or keys: up and down through what is on the page, left and right (or LB, RB) through the tabs,
@@ -123,7 +147,7 @@
       M.confirm = a; S.audio.sfx('talk'); M.render(); clearTimeout(confirmT); confirmT = setTimeout(() => { M.confirm = null; if ($('menu').classList.contains('show')) M.render(); }, 3500); return; }
     M.confirm = null;
     if (a === 'resume') S.ui.menu(false);
-    else if (a === 'restart') { if (M.chapter() === 'jumpAsh') S.save.put('ash', null); go('starhaven3d.autostart', M.chapter()); }
+    else if (a === 'restart') { if (M.chapter() === 'jumpAsh') S.save.put('ash', null); S.save.put('cp', null);   /* from the very start of the part, not the last checkpoint */ go('starhaven3d.autostart', M.chapter()); }
     else if (a === 'chapters') go('starhaven3d.openChapters', '1');
     else if (a === 'over') go('starhaven3d.autostart', 'begin');
     else if (a === 'checkpoint') { S.ui.menu(false); S.story.toCheckpoint && S.story.toCheckpoint(); }

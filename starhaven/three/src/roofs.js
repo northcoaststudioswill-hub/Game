@@ -64,7 +64,7 @@
     if (!Rf.active || Rf.fight || S.story.busy) return; Rf.since = (Rf.since || 0) + dt;
     // he goes on when she has caught him up
     const d = Math.hypot(p.pos.x - v.pos.x, p.pos.z - v.pos.z); v.yaw = Math.atan2(p.pos.x - v.pos.x, p.pos.z - v.pos.z);
-    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.ROOFS.length - 1 && !p.air && Rf.since > 1.2) {   /* (not the moment the talking stops) */ Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); } }
+    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.ROOFS.length - 1 && !p.air && Rf.since > 1.2) {   /* (not the moment the talking stops) */ Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); S.story.event('vesperHop', Rf.vI); } }
     if (d > 15 && !Rf.toldFar) { Rf.toldFar = true; S.story.event('roofFar'); }
     // where she last stood safely, for a fall
     const rr = Rf.roofAt(p.pos.x, p.pos.z); if (rr && !p.air && Math.abs(p.pos.y - rr[4]) < 0.1) Rf.lastRoof = rr;

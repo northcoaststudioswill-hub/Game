@@ -83,6 +83,15 @@
       case 'crumble': hiss(1.0, 0.08, 1800, 160); for (let i = 0; i < 5; i++) tone(120 + i * 30, 0.15, 'triangle', 0.02, -60, i * 0.11); break;
       case 'ward': [523.25, 659.25, 784, 1046.5].forEach((f, i) => tone(f, 1.4, 'sine', 0.035, 0, i * 0.04)); hiss(0.5, 0.03, 4000, 7000); break;   // paint, becoming light
       case 'wardBurn': tone(330, 0.3, 'sawtooth', 0.03, -120); hiss(0.4, 0.08, 3000, 600); break;
+      case 'pop': tone(900 + Math.random() * 900, 0.03, 'square', 0.012, -500); hiss(0.05, 0.03, 2400); break;              // a log in the hearth
+      case 'crackle': for (let i = 0; i < 4; i++) hiss(0.02, 0.02 + Math.random() * 0.02, 1800 + Math.random() * 2500, 0, i * (0.03 + Math.random() * 0.05)); break;
+      case 'page': hiss(0.28, 0.025, 3800, 2200); break;                                                                       // a page, somewhere in the stacks
+      case 'tick': tone(2200, 0.02, 'square', 0.006); tone(1700, 0.02, 'square', 0.005, 0, 0.5); break;                        // the library's clock
+      case 'bell': [262, 393, 524].forEach((f, i) => tone(f, 3.2 - i * 0.6, 'sine', 0.014 - i * 0.003, 0, i * 0.01)); break;     // a bell across the city
+      case 'murmur': for (let i = 0; i < 3; i++) tone(180 + Math.random() * 120, 0.18, 'triangle', 0.004, Math.random() * 40 - 20, i * 0.16); break;   // voices, far off
+      case 'gust': hiss(1.6, 0.05, 300, 900); hiss(1.2, 0.02, 1200, 500, 0.3); break;
+      case 'clink': tone(1250 + Math.random() * 300, 0.25, 'triangle', 0.008, -40); tone(1900, 0.15, 'sine', 0.004, 0, 0.02); break;   // steel on steel, across the yard
+      case 'owl': tone(420, 0.35, 'sine', 0.012, -40); tone(400, 0.5, 'sine', 0.012, -40, 0.55); break;
       case 'rumble': tone(40, 1.4, 'sine', 0.1, 10); hiss(1.2, 0.06, 250, 80); break;                                       // a wall of ash rising or falling
     }
   };
@@ -97,12 +106,22 @@
     umbra:      { chords: [[-24, -18, -13], [-25, -19, -14]], mel: [11, null, 6, null, null, 13, null, 1], beat: 1.3, padV: 0.02, melV: 0.011, wave: 'sine' },
     ashyard:    { chords: [[-21, -17, -14], [-22, -18, -14], [-24, -21, -17], [-19, -16, -12]], mel: [3, null, 2, null, -2, null, 0, null], beat: 1.0, padV: 0.017, melV: 0.009, wave: 'sine' },
     warden:     { chords: [[-21, -17, -14], [-23, -19, -16], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 3, 7, 5, 3, 2, -2], beat: 0.36, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
+    house:      { chords: [[-9, -5, -2], [-14, -10, -7], [-12, -8, -5], [-10, -7, -3]], mel: [0, 4, 7, 4, 5, 4, 2, null], beat: 0.9, padV: 0.014, melV: 0.013, wave: 'triangle' },
     library:    { chords: [[-14, -10, -7], [-12, -9, -5], [-17, -14, -10], [-15, -12, -8]], mel: [7, null, 5, 3, null, 2, 3, null], beat: 1.1, padV: 0.015, melV: 0.011, wave: 'sine' },
     wall:       { chords: [[-21, -17, -14], [-19, -15, -12], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 0, 3, 7, 5, 3, 2], beat: 0.38, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
     roofs:      { chords: [[-16, -12, -9], [-18, -14, -11], [-13, -9, -6], [-17, -13, -10]], mel: [0, 2, 3, null, 7, 5, 3, null], beat: 0.62, padV: 0.013, melV: 0.012, wave: 'triangle', pulse: 0.015 },
     ring:       { chords: [[-9, -5, -2], [-12, -9, -5], [-7, -4, 0], [-10, -7, -3]], mel: [0, 3, 7, 3, 5, 3, 0, -2], beat: 0.5, padV: 0.013, melV: 0.015, wave: 'triangle', pulse: 0.02 },
     starhaven:  { chords: [[-9, -5, 0], [-12, -8, -5], [-14, -10, -5], [-11, -7, -4]], mel: [0, 3, 5, 3, 8, 7, 5, 3], beat: 0.8, padV: 0.014, melV: 0.0, wave: 'triangle' },
   };
+  // ---- each place's own small sounds, under the music: a hearth crackles, pages turn, a bell goes across the city
+  const BEDS = {
+    house: [['crackle', 1.2], ['pop', 4]], library: [['page', 6], ['tick', 1.0]], starhaven: [['bell', 22], ['murmur', 5], ['chirp', 14]],
+    ashyard: [['crackle', 7], ['gust', 12]], ring: [['clink', 6], ['murmur', 9]], roofs: [['gust', 7], ['bell', 30], ['owl', 26]],
+    wall: [['gust', 6], ['caw', 20]], hollowmere: [['chirp', 9], ['caw', 24]], wood: [['caw', 18], ['owl', 30]], dawnhold: [['chirp', 6], ['bell', 34]] };
+  const bedT = {};
+  A.bedTick = function (id, dt) { if (!ac || !A.on) return; const bed = BEDS[id]; if (!bed) return;
+    for (const [n, every] of bed) { const k = id + n; if (bedT[k] == null) bedT[k] = every * Math.random(); bedT[k] -= dt; if (bedT[k] <= 0) { bedT[k] = every * (0.6 + Math.random() * 0.8); A.sfx(n); } } };
+  A.combat = 0;   // 0..1: when something is coming for her, a low pulse comes up under any place's music
   let cur = null, nextT = 0, step = 0, musGain = null;
   A.setMusic = function (name) {
     if (!ac || name === cur) return; cur = name; step = 0; nextT = ac.currentTime + 0.4;
@@ -119,7 +138,7 @@
     while (nextT < ac.currentTime + 0.5) {
       const bar = Math.floor(step / 8), ch = sc.chords[bar % sc.chords.length];
       if (step % 8 === 0) for (const s of ch) { note(N(s), sc.beat * 8.4, 'sine', sc.padV, nextT); note(N(s) * 1.003, sc.beat * 8.4, sc.wave, sc.padV * 0.6, nextT); }   // the pad, slightly detuned
-      if (sc.pulse) note(N(ch[0] - 12), sc.beat * 0.85, 'triangle', step % 4 === 0 ? sc.pulse * 1.5 : sc.pulse, nextT);   // a driving low pulse, for a fight
+      const pl = sc.pulse || (A.combat > 0.5 ? 0.02 : 0); if (pl && (sc.pulse || step % 2 === 0 || sc.beat < 0.7)) note(N(ch[0] - 12), Math.min(sc.beat, 0.6) * 0.85, 'triangle', step % 4 === 0 ? pl * 1.5 : pl, nextT);   // a driving low pulse, for a fight
       const m = sc.mel[step % sc.mel.length]; if (m != null && sc.melV > 0 && (step % 2 === 0 || cur === 'dawnhold')) note(N(m), sc.beat * 2.2, 'triangle', sc.melV, nextT);
       step++; nextT += sc.beat;
     }
