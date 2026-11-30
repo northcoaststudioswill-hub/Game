@@ -1,7 +1,10 @@
 # Releasing Second Chance
 
-A version is not released until it is in three places: this branch, the game's own Claude link, and the
-North Coast Arcade. Do all three every time a new version is pushed. The owner asked for this as a standing rule.
+Every new version is built, tested, committed and pushed to this branch (step 1). The rest of this file, putting it
+on the game's own Claude link and in the North Coast Arcade, is done only when the owner says to make it an
+artifact. Until then the build stays local. This is a standing rule from the owner, so the daily artifact publish
+limit is spent only when a publish is wanted. When they do ask, do steps 2 to 4 together, so both places hold the
+same build.
 
 Links to the artifacts are left out of this file on purpose: this repository is public and both are shared by link.
 Find them with the Artifact tool's `list` action (scope `mine`): **Second Chance** and **North Coast Arcade**.

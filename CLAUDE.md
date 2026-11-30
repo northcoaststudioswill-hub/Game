@@ -4,7 +4,10 @@
 
 - Second Chance is its own game. Its source is `second-chance/src/`; `second-chance/index.html` is built by
   `python3 second-chance/build.py` and is committed.
-- **Every pushed version is also published.** A new version goes to this branch, to the game's own Claude link,
-  and to the North Coast Arcade, in the same piece of work, without being asked again. The steps are in
-  `second-chance/RELEASE.md`; `second-chance/tools/arcade.py` stages the arcade update.
+- **Build and push; publish only when asked.** The owner's working mode is decision cards (AskUserQuestion), then
+  build, test, document, commit and push to this branch. Publishing to Claude links (the game's own link, the North
+  Coast Arcade, the trailer, and pages like the atlas) waits until the owner says to make it an artifact: until then
+  the build stays local (the branch, and files in the session's scratchpad sent to the owner to look at). This keeps
+  the daily publish limit for the times it is wanted. When the owner asks, follow `second-chance/RELEASE.md`;
+  `second-chance/tools/arcade.py` stages the arcade update.
 - Do not write artifact links into this repository: it is public, and the links are shared by link.
