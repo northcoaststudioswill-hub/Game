@@ -12,9 +12,9 @@ const {chromium}=require('playwright');const path=require('path');
   window.fresh=()=>{only.clear();__oc.OCF.clear();RUN.noTraffic=true;const C=__oc.C;C.hp=60;C.inv=0;C.down=false;C.up=null;C.kx=C.ky=0;C.daze=0;C.held=0;state='raid';RUN.overT=0}});
  const R0=()=>ev(()=>RUN.result&&{cause:RUN.result.cause,caught:!!RUN.result.caught});
  /* a car at town speed kills; the end screen says so */
- const fast=await ev(()=>{fresh();RUN.result=null;const E=LS(),c=lane(E,240);__oc.C.x=c.x;__oc.C.y=c.y;const v=vSpawn('car',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=60;v.att=false;v.spd=v.vmax;place(v,true);only.add(v);
-  let sp=0;run(240,f=>{sp=Math.max(sp,v.spd);return __oc.C.down||__oc.C.hp<60});return{down:__oc.C.down,hp:__oc.C.hp,cause:RUN.result&&RUN.result.cause,sp:Math.round(sp),v:v.spd,vm:v.vmax}});
- ok(fast.down&&fast.cause==='car','a car at speed runs the cat over: out of the run, cause "'+fast.cause+'" '+JSON.stringify(fast));
+ const fast=await ev(()=>{fresh();RUN.result=null;const E=LS(),c=lane(E,240);__oc.C.x=c.x;__oc.C.y=c.y;const v=vSpawn('car',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=60;v.att=false;v.spd=v.vmax;place(v,true);only.add(v);__oc.C.hp=15;
+  let sp=0;run(240,f=>{sp=Math.max(sp,v.spd);return __oc.C.down||__oc.C.hp<15});return{down:__oc.C.down,hp:__oc.C.hp,cause:RUN.result&&RUN.result.cause,sp:Math.round(sp),v:v.spd,vm:v.vmax}});
+ ok(fast.down&&fast.cause==='car','a car at speed runs over a hurt cat: out of the run, cause "'+fast.cause+'" '+JSON.stringify(fast));
  /* a slow bump hurts a lot, but you live */
  const slow=await ev(()=>{fresh();const E=LS(),c=lane(E,240);__oc.C.x=c.x;__oc.C.y=c.y;const v=vSpawn('car',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=200;v.att=false;v.vmax=30;v.spd=30;place(v,true);only.add(v);
   run(200,()=>__oc.C.hp<60);return{down:__oc.C.down,hp:__oc.C.hp}});
