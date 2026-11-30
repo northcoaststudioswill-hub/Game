@@ -178,6 +178,7 @@
   })();
   function knockPed(p, vx, vy, vz) {
     if (p.state === 'down') return;
+    if (isCrew(p) && crewHit(p, vx, vy, vz)) return;   // crew take a few hits (CREW)
     p.state = 'down'; p.t = 0; p.cross = null;
     p.vel.set(vx, vy, vz);
     const h = Math.hypot(vx, vz) || 1;
@@ -203,7 +204,8 @@
     for (const p of PEDS) {
       p.off = !p.role && !p.kit && PEDS.indexOf(p) >= TUNE.peds;
       if (p.off) continue;
-      if (p.role === 'tech' && !['down', 'up', 'snared', 'carried'].includes(p.state)) techSense(p, dt);
+      if (p.role === 'tech' && !['down', 'up', 'snared', 'carried', 'stagger'].includes(p.state)) techSense(p, dt);
+      if (p.crew && !['down', 'up', 'snared', 'carried', 'stagger'].includes(p.state)) crewSense(p, dt);
       p.t += dt; p.watchCool -= dt;
       let mvx = 0, mvz = 0, sp = 0;
       if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
@@ -213,7 +215,10 @@
         collideWalls(p, 0.25, 0.6, 0.3);
         p.pos.x = inWorldX(p.pos.x, 0.3); p.pos.z = inWorldZ(p.pos.z, 0.3);
         p.tilt = damp(p.tilt, 1.45, 9, dt);
-        if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+        if (p.t > 2.6 && !p.out) { p.state = 'up'; p.t = 0; }   // crew who are out stay down
+      } else if (p.state === 'stagger') {   // rocked back by a hit, then straight back in
+        p.tilt = 0.3 * Math.sin(Math.PI * clamp(p.t / 0.5, 0, 1));
+        if (p.t > 0.5) { p.tilt = 0; p.state = 'walk'; }
       } else if (p.state === 'carried') {   // in the eagle's talons: it moves them
       } else if (p.state === 'snared') {   // held by roots; when they let go, run
         p.snare -= dt; p.vel.x *= 0.5; p.vel.z *= 0.5;
@@ -223,6 +228,8 @@
         if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
       } else if (p.role === 'tech' && techActive(p)) {
         [mvx, mvz, sp] = updateTech(p, dt);
+      } else if (p.crew && p.crew.mode !== 'patrol') {
+        [mvx, mvz, sp] = updateCrew(p, dt);
       } else {
         const threat = p.role ? null : pedThreat(p);
         if (threat) { p.state = 'flee'; p.t = 0; p.cross = null; p.fleeFrom = threat; }
@@ -257,9 +264,10 @@
         p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
         const ox = p.pos.x, oz = p.pos.z;
         p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
-        collideWalls(p, 0.25, 1.7, 0.3);
+        p.hopT = Math.max(0, (p.hopT || 0) - dt);
+        collideWalls(p, 0.25, 1.7, p.hopT > 0 ? 1.4 : 0.3);   // hopping over low cover (crew)
         p.pos.x = inWorldX(p.pos.x, 0.3); p.pos.z = inWorldZ(p.pos.z, 0.3);
-        const g = groundBelow(p, 0.2, 0.3);
+        const g = groundBelow(p, 0.2, p.hopT > 0 ? 1.4 : 0.3);
         p.pos.y = g > p.pos.y - 1 ? damp(p.pos.y, g, 20, dt) : p.pos.y;
         const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
         if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
@@ -285,7 +293,7 @@
           if (pv > 5 && Math.hypot(pr.pos.x - p.pos.x, pr.pos.z - p.pos.z) < size + 0.3 && pr.pos.y < p.pos.y + 1.7) knockPed(p, pr.vel.x * 0.6, 3, pr.vel.z * 0.6);
         }
         const wd = Math.hypot(WRECK.pos.x - p.pos.x, WRECK.pos.z - p.pos.z);
-        if (wd < WRECK.r + 0.3 && WRECK.pos.y < p.pos.y + 1.8) knockPed(p, WRECK.vel.x * 1.2, 4, WRECK.vel.z + Math.sign(p.pos.z - WRECK.pos.z) * 3);
+        if (MOD.physicsToys && wd < WRECK.r + 0.3 && WRECK.pos.y < p.pos.y + 1.8 && WRECK.pos.y > p.pos.y - WRECK.r) knockPed(p, WRECK.vel.x * 1.2, 4, WRECK.vel.z + Math.sign(p.pos.z - WRECK.pos.z) * 3);
       }
     }
     for (let i = 0; i < PEDS.length; i++) for (let j = i + 1; j < PEDS.length; j++) {   // people step round each other
@@ -323,6 +331,8 @@
       if (p.role && techActive(p) && p.state !== 'snared' && p.state !== 'carried') { sw = 0.95; elb = 1.0; }   // tablet up
       if (p.state === 'snared' || p.state === 'carried') { sw = -2.5 + 0.45 * Math.sin(performance.now() / 70 + s * 2); elb = 0.4; }   // struggling, arms up
       if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
+      if (S === 'R' && p.crew && p.crew.atk) { const a = p.crew.atk; if (a.t < a.windup) { sw = -2.4; elb = 0.4; } else { sw = 1.3; elb = 0.1; } }   // winding up, then the strike
+      if (S === 'R' && p.tech && p.tech.taser) { sw = 1.45; elb = 0.05; }   // aiming the taser
       dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
       dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
       dirTo(P_[PJ['wrist' + S]], sw + elb, 0.08 * H, P_[PJ['hand' + S]]);

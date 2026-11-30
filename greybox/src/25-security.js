@@ -171,7 +171,7 @@
   const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
   function makeTech(loop, k) {   // a Tech starting at corner k of a route
     const c = LOOPS[loop][k], n = LOOPS[loop].length;
-    const p = { pos: new T.Vector3(c[0], c[2] !== undefined ? c[2] : 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % n, dir: 1, speed: 1.2, scale: 1, phase: 0,
+    const p = { hp: 2, maxHp: 2, keys: [], pos: new T.Vector3(c[0], c[2] !== undefined ? c[2] : 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % n, dir: 1, speed: 1.2, scale: 1, phase: 0,
       state: 'walk', t: 0, run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()),
       role: 'tech', tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
     const idx = PEDS.length;
@@ -203,9 +203,9 @@
       if (!see && dr && dr.alive && !dr.held && dr.pos.distanceTo(hp) < 22 && lineClear(dr.pos, hp)) see = true;
       T_.sees = see && !(T_.dazzle > 0);   // a flashlight in the face (or a taser) blinds them for a moment
     }
-    const recognised = suspicious() || T_.state === 'operate' || (T_.state === 'search' && P.form === T_.knownForm);
+    const recognised = suspicious() || CREW.hostileT > 0 || T_.state === 'operate' || (T_.state === 'search' && P.form === T_.knownForm);
     if (T_.sees && recognised) {
-      if (!techActive(p) || T_.state === 'search') { T_.state = 'operate'; T_.t = 0; toast('Security: shapeshifter spotted'); sfx('whistle'); }
+      if (!techActive(p) || T_.state === 'search') { T_.state = 'operate'; T_.t = 0; toast('Security: shapeshifter spotted'); sfx('whistle'); crewRadio(p.pos, h.pos); }
       T_.lastSeen.copy(h.pos); T_.unseenT = 0; T_.knownForm = P.form;
     } else if (T_.state === 'operate') {
       T_.unseenT += dt;
@@ -220,7 +220,9 @@
       p.yaw = Math.atan2(dx, dz);
       if ((!T_.drone || (!T_.drone.alive && !T_.drone.held)) && T_.droneCD <= 0) launchDrone(p);
       if (T_.sees && T_.jamCD <= 0 && d < 22 && bystandersNear(T_.lastSeen, 6) < 3) throwJammer(p, T_.lastSeen);
-      if (d < 11) return [-dx / d, -dz / d, 1.6];   // keep a working distance
+      techTaser(p, dt, d);
+      if (T_.taser) return [0, 0, 0];   // standing to aim
+      if (d < 6) return [-dx / d, -dz / d, 2.2];   // keep a working distance
       if (d > 19 || !T_.sees) return [dx / d, dz / d, 2.6];
       return [0, 0, 0];
     }
@@ -237,7 +239,7 @@
     p.tablet.visible = p.state !== 'down';
   }
   function securityStatus() {
-    const st = PEDS.filter((p) => p.role === 'tech').map((p) => p.tech.state);
+    const st = PEDS.filter((p) => p.role === 'tech' && !p.out).map((p) => p.tech.state).concat(PEDS.filter((p) => p.crew && !p.out && !p.off).map((p) => p.crew.mode === 'chase' || p.crew.mode === 'alert' ? 'operate' : p.crew.mode));
     return st.includes('operate') ? 'Security: on you' : st.includes('search') ? 'Security: searching' : '';
   }
 

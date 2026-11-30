@@ -31,7 +31,8 @@
       if (hasKey(d.lock)) { d.unlocked = true; d.lamp.material = LOCK_MAT.open; toast('Unlocked'); sfx('click', 1, d.mesh.position); EVT.emit('unlock', d.id); }
       else if (LK.lockedNoteT <= 0) { toast('Locked' + (d.lock ? ': needs the ' + d.lock + ' key' : '')); sfx('clack', 0.8, d.mesh.position); LK.lockedNoteT = 3; }
     }
-    return d.unlocked && (!d.auto || near);
+    const crewNear = PEDS.some((q) => !q.off && isCrew(q) && q.state !== 'down' && Math.hypot(q.pos.x - d.x, q.pos.z - d.z) < 2.2 && (d.unlocked || (q.keys || []).includes(d.lock)));   // crew open doors too
+    return (d.unlocked && (!d.auto || near)) || crewNear;
   }
   function updateDoor(d, dt) {
     const want = doorWantsOpen(d) ? 1 : 0, was = d.open;

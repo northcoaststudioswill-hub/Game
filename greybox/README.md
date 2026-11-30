@@ -70,6 +70,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `building(x0, z0, x1, z1, h, opts)` | A building on a 0.15 m kerb; `opts`: `color`, `parapet`, `pipes: [[face, offset]]` (climbable), `balconies: [faces]`, `roof: [[x, z, 'ac' \| 'vent' \| 'tank' \| 'antenna' \| 'access' \| 'helipad']]`, `door: [face, offset]`, `name` |
 | `fireEscape(x, z, face, floors)` | Switchback stairs up a wall from corner x, z on face `'n'`, `'s'`, `'e'` or `'w'` |
 | `zipline([x, y, z], [x, y, z])` | A cable to grab and ride from the first point to the second |
+| `crew(role, x, z, opts)`, `crewList()` | Scouts and Techs that fight back: see Crew below |
 | `door`, `key`, `switch`, `lift`, `breakable`, `water`, `boat` | See Level kit below |
 | `pole(x, z, height, y0)`, `bar(x, y, z, length, alongX, posts)`, `ladder(x, z, height, alongX, y0)` | A pole to climb and spin round, a bar to swing on, a ladder |
 | `mover(w, h, d, color, (t) => [x, y, z])` | A moving platform following a path in time |
@@ -163,6 +164,29 @@ Saves keep levers, unlocked doors and broken walls. New events: `switch`, `unloc
 - **Events** (`kit.on(name, fn)`): `knock` (a person knocked down), `pickup`, `transform`, `goal`, `checkpoint`, `save`,
   `load`, `missionStart`, `missionStep`, `missionDone`, `missionFail`.
 - The showcase has a demo mission: walk up to the blue post at the yard's west side.
+
+### Crew: the people who fight back
+
+The security firm's field crew, built on the pedestrian rig. `kit.crew(role, x, z, { route, item, keys, hp })` adds one
+(`route`: corners to patrol; `item`: what they hold, e.g. `'baton'`, needs the items module). `kit.crewList()` reports
+them. The showcase has two Scouts with the Techs downtown and in the back alley.
+
+| Role | What they do |
+| --- | --- |
+| Scout | Fast and light: runs her down, comes in from the side, strikes with a wind-up she can see, throws stones from 6-14 m, hops over low cover when stuck. 3 hits |
+| Tech | Watches from a distance with a drone, jammer and net (see Security); once she fights back, a telegraphed taser shot that dazes her. 2 hits |
+
+- **Readable fights**: one of them attacks at a time. Every strike and shot is telegraphed (an arm drawn back, a taser
+  raised): dodge it (lock on and Q), block it with a raised shield or guard, or take the knock. A Scout can knock a
+  melee item out of her guard.
+- **Hits on them**: each hit staggers them until the last, which puts them down for good; a heavy hit counts twice. Hit
+  hard, they drop what they hold; her aimed stretch yank takes it straight into her hand.
+- **Alert and search**: something no person should do (a beast form, a power, a partial shift), or her hitting one of
+  them, puts them on alert ("!" over the head) and they radio everyone within 35 m. Out of sight for 4 s, they search
+  where she was last seen ("?"), then calm down and go back to their rounds.
+- **The level**: they open unlocked doors (and locked ones they hold the key to, `keys: ['red']`), pull the lever of a
+  gate between them and her, head for a doorway when a wall is in the way, and hop over low cover.
+- Event: `crewDown` (role).
 
 ### Fighting moves
 
@@ -348,7 +372,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 78 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 87 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, the crew, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -796,6 +820,7 @@ them.
 | greybox-v15 | `278c732` | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
 | greybox-v16 | `6a3e24e` | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
 | greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
+| greybox-v18 | (this commit) | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

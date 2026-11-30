@@ -136,6 +136,7 @@
     const S = t.pos.clone().sub(P.pos).cross(UPV).y > 0 ? 'L' : 'R';
     shoot(S, t, () => {
       if (t.kind === 'drone') { droneBreak(t.o); armBack(S); return; }
+      if (t.kind === 'ped' && t.o.item) { const it = crewDrop(t.o); armBack(S); if (it) pickUpItem(it); toast('Snatched it!'); return; }   // take what they hold
       STRETCH.yank = { t, S, t0: 0, from: t.pos.clone() };
       if (t.kind === 'ped') { t.o.state = 'carried'; t.o.vel.set(0, 0, 0); }
       sfx('grab', 1, t.pos);

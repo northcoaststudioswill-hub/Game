@@ -1,6 +1,6 @@
 // The security Tech: sees a visible shift, jams powers, drops a net that she can rip free of.
 module.exports = { tests: [
-  { name: 'a Tech spots her, nets her, and mashing jump frees her', run: async (t) => {
+  { name: 'a Tech spots her, nets her, and mashing jump frees her', config: { noShowcaseCrew: true }, run: async (t) => {
     await t.ev(() => { const tc = greybox.peds.find((p) => p.role); window.TC = tc; tc.pos.set(65, 0.15, 15); tc.state = 'walk'; tc.vel.set(0, 0, 0); tc.yaw = 0; tc.tech.state = 'patrol';
       greybox.player.pos.set(60, 0.15, 21); for (const p of greybox.peds) if (!p.role) p.pos.set(52, 0.15, 39); });
     await t.step(0.5);

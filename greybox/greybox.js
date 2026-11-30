@@ -6352,6 +6352,7 @@
   })();
   function knockPed(p, vx, vy, vz) {
     if (p.state === 'down') return;
+    if (isCrew(p) && crewHit(p, vx, vy, vz)) return;   // crew take a few hits (CREW)
     p.state = 'down'; p.t = 0; p.cross = null;
     p.vel.set(vx, vy, vz);
     const h = Math.hypot(vx, vz) || 1;
@@ -6377,7 +6378,8 @@
     for (const p of PEDS) {
       p.off = !p.role && !p.kit && PEDS.indexOf(p) >= TUNE.peds;
       if (p.off) continue;
-      if (p.role === 'tech' && !['down', 'up', 'snared', 'carried'].includes(p.state)) techSense(p, dt);
+      if (p.role === 'tech' && !['down', 'up', 'snared', 'carried', 'stagger'].includes(p.state)) techSense(p, dt);
+      if (p.crew && !['down', 'up', 'snared', 'carried', 'stagger'].includes(p.state)) crewSense(p, dt);
       p.t += dt; p.watchCool -= dt;
       let mvx = 0, mvz = 0, sp = 0;
       if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
@@ -6387,7 +6389,10 @@
         collideWalls(p, 0.25, 0.6, 0.3);
         p.pos.x = inWorldX(p.pos.x, 0.3); p.pos.z = inWorldZ(p.pos.z, 0.3);
         p.tilt = damp(p.tilt, 1.45, 9, dt);
-        if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+        if (p.t > 2.6 && !p.out) { p.state = 'up'; p.t = 0; }   // crew who are out stay down
+      } else if (p.state === 'stagger') {   // rocked back by a hit, then straight back in
+        p.tilt = 0.3 * Math.sin(Math.PI * clamp(p.t / 0.5, 0, 1));
+        if (p.t > 0.5) { p.tilt = 0; p.state = 'walk'; }
       } else if (p.state === 'carried') {   // in the eagle's talons: it moves them
       } else if (p.state === 'snared') {   // held by roots; when they let go, run
         p.snare -= dt; p.vel.x *= 0.5; p.vel.z *= 0.5;
@@ -6397,6 +6402,8 @@
         if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
       } else if (p.role === 'tech' && techActive(p)) {
         [mvx, mvz, sp] = updateTech(p, dt);
+      } else if (p.crew && p.crew.mode !== 'patrol') {
+        [mvx, mvz, sp] = updateCrew(p, dt);
       } else {
         const threat = p.role ? null : pedThreat(p);
         if (threat) { p.state = 'flee'; p.t = 0; p.cross = null; p.fleeFrom = threat; }
@@ -6431,9 +6438,10 @@
         p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
         const ox = p.pos.x, oz = p.pos.z;
         p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
-        collideWalls(p, 0.25, 1.7, 0.3);
+        p.hopT = Math.max(0, (p.hopT || 0) - dt);
+        collideWalls(p, 0.25, 1.7, p.hopT > 0 ? 1.4 : 0.3);   // hopping over low cover (crew)
         p.pos.x = inWorldX(p.pos.x, 0.3); p.pos.z = inWorldZ(p.pos.z, 0.3);
-        const g = groundBelow(p, 0.2, 0.3);
+        const g = groundBelow(p, 0.2, p.hopT > 0 ? 1.4 : 0.3);
         p.pos.y = g > p.pos.y - 1 ? damp(p.pos.y, g, 20, dt) : p.pos.y;
         const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
         if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
@@ -6459,7 +6467,7 @@
           if (pv > 5 && Math.hypot(pr.pos.x - p.pos.x, pr.pos.z - p.pos.z) < size + 0.3 && pr.pos.y < p.pos.y + 1.7) knockPed(p, pr.vel.x * 0.6, 3, pr.vel.z * 0.6);
         }
         const wd = Math.hypot(WRECK.pos.x - p.pos.x, WRECK.pos.z - p.pos.z);
-        if (wd < WRECK.r + 0.3 && WRECK.pos.y < p.pos.y + 1.8) knockPed(p, WRECK.vel.x * 1.2, 4, WRECK.vel.z + Math.sign(p.pos.z - WRECK.pos.z) * 3);
+        if (MOD.physicsToys && wd < WRECK.r + 0.3 && WRECK.pos.y < p.pos.y + 1.8 && WRECK.pos.y > p.pos.y - WRECK.r) knockPed(p, WRECK.vel.x * 1.2, 4, WRECK.vel.z + Math.sign(p.pos.z - WRECK.pos.z) * 3);
       }
     }
     for (let i = 0; i < PEDS.length; i++) for (let j = i + 1; j < PEDS.length; j++) {   // people step round each other
@@ -6497,6 +6505,8 @@
       if (p.role && techActive(p) && p.state !== 'snared' && p.state !== 'carried') { sw = 0.95; elb = 1.0; }   // tablet up
       if (p.state === 'snared' || p.state === 'carried') { sw = -2.5 + 0.45 * Math.sin(performance.now() / 70 + s * 2); elb = 0.4; }   // struggling, arms up
       if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
+      if (S === 'R' && p.crew && p.crew.atk) { const a = p.crew.atk; if (a.t < a.windup) { sw = -2.4; elb = 0.4; } else { sw = 1.3; elb = 0.1; } }   // winding up, then the strike
+      if (S === 'R' && p.tech && p.tech.taser) { sw = 1.45; elb = 0.05; }   // aiming the taser
       dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
       dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
       dirTo(P_[PJ['wrist' + S]], sw + elb, 0.08 * H, P_[PJ['hand' + S]]);
@@ -6673,7 +6683,8 @@
     for (const pts of updateWallsAndVine(dt)) chains.push({ pts, silk: false });
     for (const pts of formCmdChains()) chains.push({ pts, silk: true });
     for (const pts of netChains()) chains.push({ pts, silk: true });
-    if (MOD.items) for (const pts of itemChains()) chains.push({ pts, silk: true });   // the rope, taser wires, sparks
+    if (MOD.items) for (const pts of itemChains()) chains.push({ pts, silk: true });
+    for (const pts of crewChains()) chains.push({ pts, silk: true });   // taser wires   // the rope, taser wires, sparks
     let sj = 0, sb = 0;
     for (const { pts, silk } of chains) {   // roots in wood and bone, silk in white
       const JM = silk ? silkJoints : rootJoints, BM = silk ? silkBones : rootBones, max = silk ? 240 : ROOT_MAX;
@@ -7170,6 +7181,7 @@
     const S = t.pos.clone().sub(P.pos).cross(UPV).y > 0 ? 'L' : 'R';
     shoot(S, t, () => {
       if (t.kind === 'drone') { droneBreak(t.o); armBack(S); return; }
+      if (t.kind === 'ped' && t.o.item) { const it = crewDrop(t.o); armBack(S); if (it) pickUpItem(it); toast('Snatched it!'); return; }   // take what they hold
       STRETCH.yank = { t, S, t0: 0, from: t.pos.clone() };
       if (t.kind === 'ped') { t.o.state = 'carried'; t.o.vel.set(0, 0, 0); }
       sfx('grab', 1, t.pos);
@@ -7708,7 +7720,7 @@
   const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
   function makeTech(loop, k) {   // a Tech starting at corner k of a route
     const c = LOOPS[loop][k], n = LOOPS[loop].length;
-    const p = { pos: new T.Vector3(c[0], c[2] !== undefined ? c[2] : 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % n, dir: 1, speed: 1.2, scale: 1, phase: 0,
+    const p = { hp: 2, maxHp: 2, keys: [], pos: new T.Vector3(c[0], c[2] !== undefined ? c[2] : 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % n, dir: 1, speed: 1.2, scale: 1, phase: 0,
       state: 'walk', t: 0, run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()),
       role: 'tech', tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
     const idx = PEDS.length;
@@ -7740,9 +7752,9 @@
       if (!see && dr && dr.alive && !dr.held && dr.pos.distanceTo(hp) < 22 && lineClear(dr.pos, hp)) see = true;
       T_.sees = see && !(T_.dazzle > 0);   // a flashlight in the face (or a taser) blinds them for a moment
     }
-    const recognised = suspicious() || T_.state === 'operate' || (T_.state === 'search' && P.form === T_.knownForm);
+    const recognised = suspicious() || CREW.hostileT > 0 || T_.state === 'operate' || (T_.state === 'search' && P.form === T_.knownForm);
     if (T_.sees && recognised) {
-      if (!techActive(p) || T_.state === 'search') { T_.state = 'operate'; T_.t = 0; toast('Security: shapeshifter spotted'); sfx('whistle'); }
+      if (!techActive(p) || T_.state === 'search') { T_.state = 'operate'; T_.t = 0; toast('Security: shapeshifter spotted'); sfx('whistle'); crewRadio(p.pos, h.pos); }
       T_.lastSeen.copy(h.pos); T_.unseenT = 0; T_.knownForm = P.form;
     } else if (T_.state === 'operate') {
       T_.unseenT += dt;
@@ -7757,7 +7769,9 @@
       p.yaw = Math.atan2(dx, dz);
       if ((!T_.drone || (!T_.drone.alive && !T_.drone.held)) && T_.droneCD <= 0) launchDrone(p);
       if (T_.sees && T_.jamCD <= 0 && d < 22 && bystandersNear(T_.lastSeen, 6) < 3) throwJammer(p, T_.lastSeen);
-      if (d < 11) return [-dx / d, -dz / d, 1.6];   // keep a working distance
+      techTaser(p, dt, d);
+      if (T_.taser) return [0, 0, 0];   // standing to aim
+      if (d < 6) return [-dx / d, -dz / d, 2.2];   // keep a working distance
       if (d > 19 || !T_.sees) return [dx / d, dz / d, 2.6];
       return [0, 0, 0];
     }
@@ -7774,10 +7788,225 @@
     p.tablet.visible = p.state !== 'down';
   }
   function securityStatus() {
-    const st = PEDS.filter((p) => p.role === 'tech').map((p) => p.tech.state);
+    const st = PEDS.filter((p) => p.role === 'tech' && !p.out).map((p) => p.tech.state).concat(PEDS.filter((p) => p.crew && !p.out && !p.off).map((p) => p.crew.mode === 'chase' || p.crew.mode === 'alert' ? 'operate' : p.crew.mode));
     return st.includes('operate') ? 'Security: on you' : st.includes('search') ? 'Security: searching' : '';
   }
 
+  /* ---------------------------------------------------------------- CREW
+     The security firm's field crew, built on the pedestrian rig. Roles so far: the Scout (fast and light: runs her
+     down, flanks, strikes with a readable wind-up, throws things from range, hops over low cover) and the Tech (see
+     SECURITY; now also a telegraphed taser shot once she fights back). kit.crew(role, x, z, opts) adds one to any game.
+       Seeing her: a crew member who sees something no person should do (as the Techs do), or her hitting one of them,
+       goes on alert ("!" over the head) and radios everyone within 35 m.
+       Fighting: one attacks at a time. A strike is telegraphed (an arm drawn back for half a second): dodge it, block
+       it with a raised shield or guard, or take a knock. A Scout can knock a melee item out of her guard.
+       Hits on them: a Scout takes 3 hits, a Tech 2; before that a hit staggers them. A heavy hit counts twice. Down for
+       good, they stay down. Hit hard, they drop what they hold; her stretch yank takes it straight into her hand.
+       Losing her: out of sight for 4 s, they search where she was last seen ("?"), then calm down and go back.
+       The level: they open unlocked doors (locked ones with a key in opts.keys), pull a lever whose gate is in their
+       way, and hop over low cover when they get stuck chasing her. */
+  const CREW = { token: 0, hostileT: 0, stones: [], wires: [], markers: [] };
+  const CREW_COL = { scout: { pelvis: 0x5a4fcf, spine: 0x5a4fcf, chest: 0x5a4fcf, neck: 0x5a4fcf, head: 0x3a4048 } };
+  const CREW_ROLE = { scout: { hp: 3, run: 6.2, walk: 1.5, reach: 1.7, windup: 0.5, throwCD: 4 } };
+  function makeCrew(role, x, z, opts) {
+    opts = opts || {};
+    if (role === 'tech') { const p = kitSecurityTech(opts.route || [[x, z], [x + 0.1, z]]); if (p) { p.hp = p.maxHp = opts.hp || 2; p.keys = opts.keys || []; } return p; }
+    const R = CREW_ROLE[role];
+    if (!R) throw new Error('kit.crew: scout or tech');
+    if (PEDS.length >= PED_CAP) return null;
+    const route = opts.route || [[x, z], [x + 0.1, z]];
+    const loop = LOOPS.push(route.map((c) => c.slice())) - 1;
+    const p = makePed(loop, { kit: true, speed: R.walk, scale: 1, hp: opts.hp || R.hp, maxHp: opts.hp || R.hp, keys: opts.keys || [],
+      crew: { role, mode: 'patrol', t: 0, sees: false, losT: 0, unseen: 0, lastSeen: new T.Vector3(), atk: null, throwCD: 2, side: Math.random() < 0.5 ? 1 : -1, lever: null } });
+    p.pos.set(x, opts.y || 0, z); p.wp = 1 % route.length;
+    const idx = PEDS.indexOf(p);
+    PED_J.forEach((nm, j) => pedJoints.setColorAt(idx * PED_J.length + j, new T.Color((CREW_COL[role] || {})[nm] || PED_COL[j].getHex())));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    if (opts.item && MOD.items) { const it = makeItem(opts.item); it.state = 'crew'; p.item = it; }
+    return p;
+  }
+  function spawnShowcaseCrew() {   // the showcase's security gets two Scouts on the downtown and back-alley blocks
+    if (!MOD.security || CFG.noShowcaseCrew) return;
+    makeCrew('scout', 50, 20, { route: LOOPS[0].map((c) => c.slice()), item: 'baton' });
+    makeCrew('scout', 80, -20, { route: LOOPS[1].map((c) => c.slice()) });
+  }
+  const isCrew = (p) => !!(p.crew || p.role === 'tech');
+  // Radio: everyone within 35 m hears where she is.
+  function crewRadio(from, at) {
+    for (const q of PEDS) {
+      if (q.off || q.state === 'down' || q.out) continue;
+      if (q.crew && q.pos.distanceTo(from) < 35 && q.crew.mode !== 'chase') { q.crew.mode = 'alert'; q.crew.t = 0; q.crew.lastSeen.copy(at); }
+      if (q.role === 'tech' && q.tech.state === 'patrol' && q.pos.distanceTo(from) < 35) { q.tech.state = 'search'; q.tech.t = 0; q.tech.lastSeen.copy(at); }
+    }
+  }
+  EVT.on('knock', (p) => { if (isCrew(p)) { CREW.hostileT = 20; crewRadio(p.pos, heroBody().pos); } });
+  function crewSense(p, dt) {
+    const C = p.crew, h = heroBody();
+    C.losT -= dt;
+    if (C.losT <= 0) {
+      C.losT = 0.2;
+      const hp = new T.Vector3(h.pos.x, h.pos.y + 1, h.pos.z), eye = new T.Vector3(p.pos.x, p.pos.y + 1.6, p.pos.z), d = eye.distanceTo(hp);
+      const ang = Math.atan2(hp.x - p.pos.x, hp.z - p.pos.z) - p.yaw;
+      C.sees = d < 25 && (C.mode !== 'patrol' || d < 5 || Math.cos(ang) > 0.35) && lineClear(eye, hp);
+    }
+    const recognised = suspicious() || CREW.hostileT > 0 || C.mode === 'chase';
+    if (C.sees && recognised) {
+      if (C.mode === 'patrol' || C.mode === 'search') { C.mode = 'alert'; C.t = 0; sfx('whistle', 0.6, p.pos); crewRadio(p.pos, h.pos); }
+      C.lastSeen.copy(h.pos); C.unseen = 0;
+    } else if (C.mode === 'chase') {
+      C.unseen += dt;
+      if (C.unseen > 4) { C.mode = 'search'; C.t = 0; }
+    }
+  }
+  // What a crew member does this frame: returns [x, z, speed] like the other walkers.
+  function updateCrew(p, dt) {
+    const C = p.crew, R = CREW_ROLE[C.role], h = heroBody();
+    C.t += dt;
+    if (C.mode === 'alert') { p.yaw = Math.atan2(C.lastSeen.x - p.pos.x, C.lastSeen.z - p.pos.z); if (C.t > 0.6) { C.mode = 'chase'; C.t = 0; } return [0, 0, 0]; }
+    if (C.mode === 'search') {
+      const dx = C.lastSeen.x - p.pos.x, dz = C.lastSeen.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 1.2 && C.t < 10) return [dx / d, dz / d, 3];
+      p.yaw += dt * 1.6;
+      if (C.t > 13) { C.mode = 'patrol'; p.wp = nearestCorner(p); }
+      return [0, 0, 0];
+    }
+    // chase
+    if (C.lever) {   // a gate in the way: go and pull its lever
+      const s = C.lever, dx = s.x - p.pos.x, dz = s.z - p.pos.z, d = Math.hypot(dx, dz);
+      if (d < 1.1) { if (!s.on) flipSwitch(s, true); C.lever = null; } else return [dx / d, dz / d, R.run];
+    }
+    const tx = h.pos.x, tz = h.pos.z, dx = tx - p.pos.x, dz = tz - p.pos.z, d = Math.hypot(dx, dz) || 1;
+    p.yaw = Math.atan2(dx, dz);
+    if (C.atk) return crewAttack(p, dt, d, dx, dz);
+    C.throwCD -= dt;
+    if (C.role === 'scout' && C.throwCD <= 0 && d > 6 && d < 14 && C.sees && CREW.token <= 0) {   // throw from range
+      C.atk = { kind: 'throw', t: 0, windup: 0.55 }; CREW.token = 1.4; C.throwCD = R.throwCD;
+      return [0, 0, 0];
+    }
+    if (d < R.reach + 0.2 && CREW.token <= 0 && !(P.act && P.act.type === 'netted')) { C.atk = { kind: 'strike', t: 0, windup: R.windup }; CREW.token = 1.3; return [0, 0, 0]; }
+    if (d < R.reach) return [0, 0, 0];   // waiting their turn
+    // flank: come in a little from one side, straight in at the end
+    const f = clamp((d - 2) / 6, 0, 1) * 0.6, s = C.side;
+    const fx = dx / d * Math.cos(f * s) - dz / d * Math.sin(f * s), fz = dz / d * Math.cos(f * s) + dx / d * Math.sin(f * s);
+    if (p.stuckT > 0.35) {   // blocked: a door near? through it; otherwise hop over
+      const door = LK.doors.find((q) => Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 7 && q.open < 0.5);
+      if (door && !C.viaDoor) { C.viaDoor = door; } else p.hopT = 0.6;
+      p.stuckT = 0;
+    }
+    if (C.viaDoor) {
+      const q = C.viaDoor, ddx = q.x - p.pos.x, ddz = q.z - p.pos.z, dd = Math.hypot(ddx, ddz);
+      if (dd < 0.6 || C.t > 40) C.viaDoor = null; else return [ddx / dd, ddz / dd, R.run];
+    }
+    if (Math.floor(C.t * 2) !== Math.floor((C.t - dt) * 2)) findLeverInWay(p);
+    return [fx, fz, R.run];
+  }
+  function findLeverInWay(p) {
+    const h = heroBody();
+    for (const d of LK.doors) {
+      if (!d.lock || !d.lock.startsWith('switch:') || d.open > 0.5) continue;
+      if (Math.hypot(d.x - p.pos.x, d.z - p.pos.z) > 4) continue;
+      const side = (q) => (d.alongX ? Math.sign(q.z - d.z) : Math.sign(q.x - d.x));
+      if (side(p.pos) === side(h.pos)) continue;   // she is on this side anyway
+      const s = LK.switches.find((q) => q.id === d.lock.slice(7));
+      if (s && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < 12) { p.crew.lever = s; return; }
+    }
+  }
+  // A telegraphed strike or throw: wind up (she can see it coming), then it lands, then a moment to recover.
+  function crewAttack(p, dt, d, dx, dz) {
+    const A = p.crew.atk, R = CREW_ROLE[p.crew.role];
+    A.t += dt;
+    if (A.t < A.windup) return [0, 0, 0];
+    if (!A.done) {
+      A.done = true;
+      if (A.kind === 'throw') {
+        const from = new T.Vector3(p.pos.x, p.pos.y + 1.6, p.pos.z), to = heroBody().pos.clone().add(new T.Vector3(0, 1, 0));
+        const flight = Math.max(0.35, from.distanceTo(to) / 16), v = to.sub(from).multiplyScalar(1 / flight); v.y += 9 * flight;   // lobbed: g 18 over the flight
+        const m = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), new T.MeshStandardMaterial({ color: 0x9aa0a7 })); m.castShadow = true; scene.add(m);
+        CREW.stones.push({ m, pos: from, vel: v, t: 0 }); sfx('throw', 0.8, p.pos);
+      } else if (d < R.reach + 0.5) {
+        const hx = dx / d, hz = dz / d;
+        if (P.form === 'human' && MOD.items && ITEMS.hand && !ITEMS.stow && ITEMS.guard > 0.5 && /melee|chain/.test(ITEMS.hand.def.kind) && Math.random() < 0.35 && LOCK.invuln <= 0) {
+          dropItem(ITEMS.hand, true); toast('Disarmed!'); sfx('clang', 1, P.pos);   // knocked out of her guard
+        } else knock(hx, hz, false);
+        sfx('whoosh', 0.8, p.pos);
+      } else sfx('whoosh', 0.5, p.pos);   // missed: she got away
+    }
+    if (A.t > A.windup + 0.7) p.crew.atk = null;
+    return [0, 0, 0];
+  }
+  // The Tech's taser: aim (telegraphed), then the prongs; dodge it, block it with a shield, or be dazed.
+  function techTaser(p, dt, d) {
+    const T_ = p.tech;
+    T_.taserCD = (T_.taserCD || 3) - dt;
+    if (!T_.taser && T_.taserCD <= 0 && T_.sees && CREW.hostileT > 0 && d > 3 && d < 10 && CREW.token <= 0 && P.form === 'human') { T_.taser = { t: 0 }; CREW.token = 1.6; }   // the net first; the taser once she fights back
+    if (!T_.taser) return;
+    T_.taser.t += dt;
+    if (T_.taser.t > 0.7 && !T_.taser.fired) {
+      T_.taser.fired = true; T_.taserCD = 6;
+      const from = new T.Vector3(p.pos.x, p.pos.y + 1.3, p.pos.z), to = new T.Vector3(P.pos.x, P.pos.y + 1.1, P.pos.z);
+      CREW.wires.push({ from, to, t: 0 }); sfx('click', 1, p.pos); sfx('hiss', 0.7, p.pos);
+      if (LOCK.invuln > 0 || !lineClear(from, to)) return;
+      if (shieldUp()) { sfx('thunk', 1, P.pos); toast('Blocked the taser'); return; }
+      if (P.grounded && !RD.on) { P.act = { type: 'dazed', t: 0, dur: 1.4 }; P.vel.set(0, 0, 0); toast('Tased!'); say('Agh!', nodes.head); }
+    }
+    if (T_.taser.t > 1.1) T_.taser = null;
+  }
+  // Hits on crew: they take a few before they go down for good; hit hard, they drop what they hold.
+  function crewHit(p, vx, vy, vz) {
+    if (p.hitUntil > worldT) return true;   // one blow counts once
+    p.hitUntil = worldT + 0.25;
+    const force = Math.hypot(vx, vz);
+    if (p.item && (force > 6 || Math.random() < 0.4)) crewDrop(p);
+    p.hp = (p.hp === undefined ? 1 : p.hp) - (force > 7.5 ? 2 : 1);
+    if (p.hp > 0) {   // a stagger: pushed back, then straight back at her
+      p.state = 'stagger'; p.t = 0; p.vel.set(vx * 0.4, 0, vz * 0.4); const hl = Math.hypot(vx, vz) || 1; p.tiltAxis.set(vz / hl, 0, -vx / hl);
+      CREW.hostileT = 20; crewRadio(p.pos, heroBody().pos);
+      if (p.crew) p.crew.atk = null; if (p.tech) p.tech.taser = null;
+      sfx('thunk', 0.8, p.pos);
+      return true;
+    }
+    p.out = true; CREW.hostileT = 20;
+    EVT.emit('crewDown', p.crew ? p.crew.role : 'tech');
+    return false;
+  }
+  function crewDrop(p) {
+    const it = p.item; p.item = null;
+    if (!it) return null;
+    toWorld(it); it.pos.set(p.pos.x, p.pos.y + 1, p.pos.z); it.vel.set(Math.random() * 2 - 1, 3, Math.random() * 2 - 1); it.spin.set(6, 2, 4);
+    sfx('clang', 0.8, p.pos);
+    return it;
+  }
+  function updateCrewWorld(dt) {
+    CREW.token = Math.max(0, CREW.token - dt); CREW.hostileT = Math.max(0, CREW.hostileT - dt);
+    for (let i = CREW.stones.length - 1; i >= 0; i--) {   // thrown stones
+      const s = CREW.stones[i];
+      s.t += dt; s.vel.y -= 18 * dt; s.pos.addScaledVector(s.vel, dt); s.m.position.copy(s.pos);
+      const h = heroBody(), c = new T.Vector3(h.pos.x, h.pos.y + 1, h.pos.z);
+      let gone = s.t > 3 || s.pos.y < groundBelow({ pos: s.pos }, 0.05, 0.3) || insideSolid(s.pos.x, s.pos.y, s.pos.z);
+      if (!gone && s.pos.distanceTo(c) < 0.55) {
+        gone = true;
+        if (LOCK.invuln <= 0 && h === P) { if (shieldUp()) sfx('thunk', 1, P.pos); else knock(s.vel.x, s.vel.z, false); }
+      }
+      if (gone) { impactSound(s.pos, 6, 2, 'heavy'); s.m.removeFromParent(); CREW.stones.splice(i, 1); }
+    }
+    for (let i = CREW.wires.length - 1; i >= 0; i--) { CREW.wires[i].t += dt; if (CREW.wires[i].t > 0.5) CREW.wires.splice(i, 1); }
+    // items in crew hands follow their right hand; alert marks over heads
+    let mi = 0;
+    for (const p of PEDS) {
+      if (p.off || !isCrew(p)) continue;
+      if (p.item) { const hd = p.pts[PJ.handR]; p.item.root.position.copy(hd); p.item.root.rotation.set(p.crew && p.crew.atk && !p.crew.atk.done ? -2 : -0.4, p.yaw, 0); p.item.root.visible = p.state !== 'down'; }
+      const mode = p.crew ? p.crew.mode : p.tech.state === 'operate' ? 'chase' : p.tech.state;
+      const mark = p.out || p.state === 'down' ? '' : mode === 'chase' || mode === 'alert' ? '!' : mode === 'search' ? '?' : '';
+      if (!mark) continue;
+      const el = CREW.markers[mi] || (CREW.markers[mi] = (() => { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:0;top:0;transform:translate(-50%,-100%);font:800 18px system-ui,sans-serif;text-shadow:0 0 3px #000;pointer-events:none;z-index:5'; document.body.appendChild(e); return e; })());
+      const v = new T.Vector3(p.pos.x, p.pos.y + 2.1, p.pos.z).project(camera);
+      el.style.display = v.z < 1 ? 'block' : 'none'; el.textContent = mark; el.style.color = mark === '!' ? '#ff5a52' : '#ffb020';
+      el.style.left = ((v.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight).toFixed(0) + 'px';
+      mi++;
+    }
+    for (let i = mi; i < CREW.markers.length; i++) CREW.markers[i].style.display = 'none';
+  }
+  const crewChains = () => CREW.wires.map((w) => [[w.from, 0.006], [w.to, 0.012]]);
   // The transformation: the skeleton reshapes in place. Every joint of the old skeleton slides to a matching joint of
   // the new one, with the bones staying connected and stretching as it goes. Heads go to heads, arms to front legs or
   // wings, legs to legs, spines and tails to spines and tails, left to left and right to right. Joints with nowhere to
@@ -9907,7 +10136,8 @@
       if (hasKey(d.lock)) { d.unlocked = true; d.lamp.material = LOCK_MAT.open; toast('Unlocked'); sfx('click', 1, d.mesh.position); EVT.emit('unlock', d.id); }
       else if (LK.lockedNoteT <= 0) { toast('Locked' + (d.lock ? ': needs the ' + d.lock + ' key' : '')); sfx('clack', 0.8, d.mesh.position); LK.lockedNoteT = 3; }
     }
-    return d.unlocked && (!d.auto || near);
+    const crewNear = PEDS.some((q) => !q.off && isCrew(q) && q.state !== 'down' && Math.hypot(q.pos.x - d.x, q.pos.z - d.z) < 2.2 && (d.unlocked || (q.keys || []).includes(d.lock)));   // crew open doors too
+    return (d.unlocked && (!d.auto || near)) || crewNear;
   }
   function updateDoor(d, dt) {
     const want = doorWantsOpen(d) ? 1 : 0, was = d.open;
@@ -10808,6 +11038,7 @@
       collideBodies(dt);
       if (MOD.physicsToys) { updateSeesaw(dt); updateWreck(dt); }
       updateCityLife(dt);
+      updateCrewWorld(dt);
       updatePowers(dt);
       updateDrones(dt);
       updateJam(dt);
@@ -10924,6 +11155,7 @@
     missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
     activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
     on: (name, f) => EVT.on(name, f),
+    crew: (role, x, z, opts) => makeCrew(role, x, z, opts), crewList: () => PEDS.filter((p) => isCrew(p) && !p.off).map((p) => ({ role: p.crew ? p.crew.role : 'tech', hp: p.hp, out: !!p.out, mode: p.crew ? p.crew.mode : p.tech.state, pos: p.pos.clone() })),
     door: (x, z, opts) => addDoor(x, z, opts), key: (name, x, y, z) => placeKey(name, x, y, z), switch: (x, y, z, opts) => addSwitch(x, y, z, opts),
     setSwitch: (id, on) => { const s = LK.switches.find((q) => q.id === id); if (s) flipSwitch(s, on); return !!s; },
     lift: (x, z, w, d, y0, y1, opts) => addLift(x, z, w, d, y0, y1, opts), breakable: (x, y, z, w, h, d, opts) => addBreakable(x, y, z, w, h, d, opts),
@@ -10951,7 +11183,7 @@
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, level: LK, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, level: LK, crew: CREW, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one
@@ -10964,6 +11196,7 @@
   loadConfigAssets();
   for (const [name, src] of Object.entries(CFG.sounds || {})) loadSound(name, src.src || src, src.src ? src : null);   // a game's own sound files
   setupItems();
+  spawnShowcaseCrew();
   showcaseMission();
   requestAnimationFrame(frame);
 })();
