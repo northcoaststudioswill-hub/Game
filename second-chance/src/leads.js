@@ -21,6 +21,7 @@
     { id: 'stool', night: 'fri', title: 'DAD\'S STOOL', text: 'Under the third stool from the end, tacked to the wood: Dad\'s tab, eleven years old. $1,140. Across it in red: PAID IN FULL. J.C.' },
     { id: 'clip', night: 'fri', title: 'THE CLIPPING', text: 'Pinned behind Josie\'s photo wall, yellow: ASST. D.A. CALLOWAY SUSPENDED. FORGED PLEA DEAL ALLEGED. The date is the week she left.' },
     { id: 'carbon', night: 'fri', title: 'A CARBON IN VOSS\'S DESK', text: 'Long Night Holdings, received from THE HOUSE ON THE RISE: paper, sixty accounts. And one transferred out, eleven years back: CALLOWAY, J. "Held by the House."' },
+    { id: 'iggy', night: 'fri', title: 'IGGY\'S PHOTOGRAPH, 11:46', text: 'Me, going into Halloran Alley a minute before I died. Across the street, under the awning, a man in a grey bowler, looking at his pocket watch. Not at me. At the time.' },
     { id: 'log', night: 'sat', title: 'NELL\'S OLD DISPATCH LOG', text: 'Eleven years back, the night before Josie left: "J. Calloway called for D.C. Not on the board. 11:47 PM." She called for me the night she signed.' },
     { id: 'file', night: 'sat', title: 'THE ALMONER\'S FILE', text: 'In the vestry, a file of names bought by the chapel. Every page has the same watermark: a house on a hill. "Acquired from the House: accounts past due."' },
     { id: 'abernethy', night: 'sun', title: 'MR. ABERNETHY, CLERK OF THE COURT', text: 'The plea deal with my name on it came by hand: a man in a grey hat. "Your signature, counsellor. Better than yours." The judge retired that year to a house nobody could find.' },
@@ -32,6 +33,7 @@
     { id: 'pell', night: 'wed', title: 'THE JUDGE\'S DOOR', text: 'HON. A. PELL, under thin paint. Under the door, a card eleven years old: WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.' },
     { id: 'terms', night: 'wed', title: 'PAGE NINE', text: 'In Mrs. Calder\'s book: CALLOWAY, J., in a girl\'s hand, pressing too hard. Under it, in copperplate: CALLOWAY, D. SURETY. The second name is mine.' },
     { id: 'hand', night: 'wed', title: 'MR. TALLY\'S HAND', text: '"I write everybody\'s name, Mr. Calloway. It is the only thing I was ever good at. For what it is worth, I wrote yours very carefully."' },
+    { id: 'photo', night: 'wed', title: 'THE JUDGE\'S PHOTOGRAPH', text: 'On Pell\'s desk, in a brass frame: his retirement dinner. Mrs. Calder in pearls at his right hand. At the end of the table, nineteen and next to the soup, Teddy Ashgrove, not drinking.' },
     { id: 'copy', night: 'thu', title: 'JOSIE\'S COPY', text: 'Her carbon of page nine, given the same night. CALLOWAY, J. in her round hand, and on the surety line under it: nothing. When she left the house, there was no second name.' },
     { id: 'struck', night: 'thu', title: 'STRUCK', text: 'Mrs. Calder\'s court: CALLOWAY, D., surety, page nine, struck. One line. The whole hall heard the pen.' }
   ];
@@ -49,7 +51,9 @@
     { id: 'surety', a: 'terms', b: 'glass', title: 'SHE PAID, AND I STOOD BEHIND HER', text: 'Josie paid for Dad and for me. They wrote me in as her surety, so when her account fell due and she hadn\'t paid, they collected me. At 11:47.' },
     { id: 'clerk', a: 'hand', b: 'tally', title: 'THE CLERK WROTE IT', text: 'Tally keeps my account because Tally wrote it. The plea deal, page nine, the docket. One hand, the finest in the city.' },
     { id: 'flowers', a: 'pell', b: 'dinner', title: 'THE JUDGE WAS PAID IN COMPLIMENTS', text: 'The House toasted Judge Pell at his dinner and left its card at his door. He let my case die; they let him retire.' },
+    { id: 'table', a: 'photo', b: 'dinner', title: 'SHE SAT AT HIS TABLE', text: 'The judge who let my case die didn\'t owe the House a favour. Mrs. Calder sat at his right hand the night he retired, and Teddy watched it from the soup.' },
     { id: 'after', a: 'copy', b: 'terms', title: 'WRITTEN IN AFTER SHE LEFT', text: 'Her copy has no surety. The book has me. Somebody added my name after she\'d gone home, and the House gives copies the same night.' },
+    { id: 'waiting', a: 'iggy', b: 'card', title: 'HE WAS WAITING FOR THE TIME', text: 'The grey man\'s card said the account fell due at midnight. One of them stood across from the alley at 11:46 with a watch. They knew when I would die before I did.' },
     { id: 'both', a: 'glass', b: 'stool', title: 'SHE PAID FOR BOTH OF US', text: 'Dad\'s tab and my charges. Sixteen years old, and she paid for both, and told Otis never to tell me.' }
   ];
   SC.bigCase = function () {

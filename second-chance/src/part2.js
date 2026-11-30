@@ -1691,6 +1691,7 @@
     W.addInteract({ id: 'wfile', x: -6.2, y: 0, z: -17.8, fx: -6.2, fz: -18.6, r: 1.6, label: 'READ', marker: 'clue', mh: 1.4, when: () => F.w_gate && !F.w_file, act: readPlea });
     W.addInteract({ id: 'wdocket', x: -3.3, y: 0, z: -10.6, fx: -3.3, fz: -11.6, r: 1.6, label: 'READ', marker: 'clue', mh: 1.2, when: () => F.w_gate && !F.w_docket, act: readDocket });
     W.addInteract({ id: 'wpell', x: 0.8, y: 4.2, z: -18.4, r: 1.6, label: 'LOOK', marker: 'clue', mh: 1.9, when: () => F.w_aber && !F.w_pell, act: pellDoor });
+    chambers();
     SC.audio.emit = [];
   }
   function aberFirst() {
@@ -1744,8 +1745,23 @@
   function pellDoor() {
     flag('w_pell'); pl.control = false;
     U.say([{ who: 'cap', text: 'CHAMBERS. The judge\'s name on the door has been painted over, but the paint is thinner than the gold leaf under it: *HON. A. PELL.*' },
-      { who: 'cap', text: 'Locked. Under the door, a card nobody ever picked up, eleven years yellow: *WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.*' },
-      { who: 'hero', text: F.bc_dinner ? 'Teddy\'s judge. "The House, that keeps its books, and keeps its friends." It kept him, all right.' : 'The judge who let my case die retired the year I was ruined. The House sent flowers. Of course it did.' }], () => { pl.control = true; if (SC.bigCase) SC.bigCase.learn('pell'); objective(); });
+      { who: 'cap', text: 'Under the door, a card nobody ever picked up, eleven years yellow: *WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.*' },
+      { who: 'hero', text: F.bc_dinner ? 'Teddy\'s judge. "The House, that keeps its books, and keeps its friends." It kept him, all right.' : 'The judge who let my case die retired the year I was ruined. The House sent flowers. Of course it did.' },
+      { who: 'cap', text: 'The lock was older than the door, and the door was older than Dez. He put his shoulder to it, the way he used to put it to a hostile witness.' }], () => {
+      pl.control = true; if (SC.bigCase) SC.bigCase.learn('pell'); F.w_chambers = 1; save(); SC.audio.sfx('door'); if (W.chambersDoor) { W.chambersDoor.open = true; W.chambersDoor.sol.on = false; } U.toast('THE JUDGE\'S CHAMBERS. *NOBODY HAS BEEN IN HERE IN ELEVEN YEARS.*', 3.2); objective(); });
+  }
+  /* the judge's chambers: a desk, a photograph, a decanter, a drawer. Nobody cleared them, because nobody wanted to */
+  function chambers() {
+    if (W.chambersDoor && F.w_chambers) { W.chambersDoor.open = true; W.chambersDoor.k = 1; W.chambersDoor.sol.on = false; W.chambersDoor.g.rotation.y = -1.7; }
+    const look = (id, x, z, lines, then) => W.addInteract({ id, x, y: 4.2, z, r: 1.3, label: 'LOOK', marker: 'clue', mh: 1.2, when: () => F.w_chambers && !F[id], act: () => { pl.control = false; U.say(lines, () => { F[id] = 1; save(); pl.control = true; if (then) then(); objective(); }); } });
+    look('wch_photo', 1.2, -22.2, [{ who: 'cap', text: 'On the desk, in a brass frame turned so the judge could see it from his chair: a photograph of a dinner. A long table, candles, a toast.' },
+      { who: 'cap', text: 'Judge Pell, glass raised. Beside him, in pearls, a woman older than the house she came from. And at the end of the table, nineteen and next to the soup: Teddy Ashgrove, not raising his glass.' },
+      { who: 'hero', face: 'angry', text: 'Mrs. Calder, at his right hand. He didn\'t owe the House a favour. He sat at its table.' }], () => { if (SC.bigCase) SC.bigCase.learn('photo'); });
+    look('wch_port', 2.85, -20.2, [{ who: 'cap', text: 'A decanter of port on a side table, a third gone, and a card propped against it in violet ink: *FOR THE LONG EVENINGS. THE HOUSE.*' },
+      { who: 'hero', text: 'They kept him in port. Eleven years of long evenings. I hope he enjoyed them. I hope he counted.' }]);
+    look('wch_drawer', -0.6, -22.4, [{ who: 'cap', text: 'The top drawer: forty dollars in an envelope marked *TAXIS*, a pipe that has not been lit in a long time, and a note in a judge\'s hand, never sent.' },
+      { who: 'cap', text: '*They tell me the Calloway boy will be grateful one day, that the girl made a fair bargain. I doubt it. I doubt everything now, except the port. A.P.*' },
+      { who: 'hero', face: 'hurt', text: 'He knew about Josie. He knew, and he poured himself another.' }, { who: 'cap', text: '+40 SCRIP. The judge won\'t be needing taxis.' }], () => { pl.scrip += 40; });
   }
   function courtTick() {
     if (W.areaId !== 'court' || !F.w_file || !F.w_docket || F.w_fight || S.enc || S.scene || !pl.control || U.blocking()) return;
@@ -1973,6 +1989,7 @@
   /* ---------- the Hall of Justice at midnight, set as a court ---------- */
   const SPOT = { witness: [-3.6, 0, -5.4, PI / 2], dez: [0.6, 0, -2.2, PI], josie: [3.8, 0, -5.0, -PI / 2], bench: [2.8, 4.2, -10.7, 0] };
   function popCourtThu() {
+    if (W.chambersDoor && F.w_chambers) { W.chambersDoor.open = true; W.chambersDoor.k = 1; W.chambersDoor.sol.on = false; W.chambersDoor.g.rotation.y = -1.7; }
     if (W.courtGate) { W.courtGate.open = true; W.courtGate.k = 1; W.courtGate.sol.on = false; W.courtGate.g.rotation.y = 1.6; }
     court = {};
     court.calder = person('holloway', SPOT.bench[0], SPOT.bench[1], SPOT.bench[2], 0, t => P.idle(t * 0.5), { look: false, face: 'neutral' }); court.calder.always = true;
@@ -2129,8 +2146,8 @@
     });
   }
   SC.cineDef('thu.end', () => ({ title: 'Thursday: the end of the night', music: 'still', shots: [
-    { card: 'THURSDAY  ·  12:58 AM  ·  THE GALLERY', at: [-1.0, 5.6, -12.6], look: [1.0, 5.0, -18.95], to: [-0.4, 5.6, -13.2], fov: 38,
-      setup: () => { clerk.group.visible = true; clerk.group.position.set(1.0, 4.2, -18.7); clerk.group.rotation.y = 0; clerk.anim.apply(P.seated ? P.seated(0) : P.clerk(0), 999, 0.016); }, lines: [
+    { card: 'THURSDAY  ·  12:58 AM  ·  THE GALLERY', at: [0.6, 5.6, -12.8], look: [-0.7, 5.0, -18.95], to: [0.9, 5.6, -13.4], fov: 38,
+      setup: () => { clerk.group.visible = true; clerk.group.position.set(-0.7, 4.2, -18.7); clerk.group.rotation.y = 0; clerk.anim.apply(P.seated ? P.seated(0) : P.clerk(0), 999, 0.016); }, lines: [
       ['vo', 'On the way out I passed Tally. He was sitting on the bench outside the judge\'s chambers with his hat on his knees, like a man waiting to be called.'],
       ['vo', 'Without his pen he looked smaller. Or maybe that was just the size he\'d always been, and the pen had been doing the rest.']] },
     { at: [0.4, 2.0, 8.4], look: [1.2, 3.2, -8], to: [0.2, 2.2, 7.4], fov: 46,
@@ -2185,6 +2202,9 @@
     { id: 3, name: 'THE LONG ODDS', terms: 'Three waves in two minutes, and you keep your second chance in your pocket.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'hollow', 'usher'], ['caller', 'usher', 'hollow', 'knifer'], ['bruiser', 'bruiser', 'usher']], limit: 120, keep: true },
     // Monday's and Tuesday's: one each, only on their own night
     { id: 4, night: () => F.monday && !F.tuesday && F.m_grey && W.areaId === 'canal', name: 'THE ADJUSTMENT', terms: 'Three of her adjusters, in fifty seconds. They do so hate to be hurried.', prize: 50, again: 15, waves: [['grey', 'grey', 'grey']], limit: 50 },
+    // Wednesday's and Thursday's, on Canal Street
+    { id: 6, night: () => F.wednesday && !F.thursday && W.areaId === 'canal', name: 'THE APPEAL', terms: 'Two waves of her adjusters, and they may lay a hand on you twice. Not three times. Appeals are expensive.', prize: 70, again: 20, waves: [['grey', 'knifer', 'grey'], ['grey', 'bruiser', 'grey']], hits: 2 },
+    { id: 7, night: () => F.thursday && !F.u_verdict && W.areaId === 'canal', name: 'CONTEMPT OF COURT', terms: 'Eight of them in seventy seconds, and your second chance stays in your pocket. A man should be sharp for his trial.', prize: 'favour', again: 25, waves: [['grey', 'hollow', 'grey', 'knifer'], ['grey', 'bruiser', 'grey', 'caller']], limit: 70, keep: true },
     { id: 5, night: () => F.tuesday && W.areaId === 'block', name: 'LAST ORDERS', terms: 'Five of them before last orders. They may lay a hand on you three times. Not four.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'grey', 'hollow', 'bruiser']], hits: 3 }
   ];
   const WARENA = { canal: [-20.5, 4.6, 2.5, 15.8], market: [-8, -74, 9.2, -59.8], block: [34.4, 7.7, 51.6, 16.5] };

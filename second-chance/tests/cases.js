@@ -15,7 +15,14 @@ const path = require('path');
     { name: 'choir+teddy', ch: 5, go: ['canal', 'cross'], teddy: 'amos', steps: [['teddy', [0]], ['@market', []], ['cs_hettie', [0]], ['cs_amos', []], ['cs_ribbon', []], ['cs_earl', [0]], ['cs_amos', [2]], ['cs_june', [0]], ['cs_hettie', [0]]], done: 'cs_choir_done' }
     ,{ name: 'son', ch: 8, go: ['canal', 'cross'], steps: [['cs_gloria', [1]], ['cs_slip', []], ['cs_dutch', [1]], ['cs_dutch', [0]], ['cs_nico', [1]], ['cs_gloria', [0]]], done: 'cs_son_done' },
     { name: 'son+teddy', ch: 8, go: ['canal', 'cross'], teddy: 'dutch', steps: [['teddy', [0]], ['cs_gloria', [0]], ['cs_slip', []], ['cs_dutch', [2]], ['cs_nico', [0]], ['cs_gloria', [1]]], done: 'cs_son_done' },
-    { name: 'env', ch: 11, go: ['block', 'ferry'], steps: [['teddy', [1]], ['cs_lou', [1]], ['cs_viv', [0]], ['cs_envelope', []], ['teddy2', [1]], ['cs_lou', [0]]], done: 'cs_env_done' }
+    { name: 'env', ch: 11, go: ['block', 'ferry'], steps: [['teddy', [1]], ['cs_lou', [1]], ['cs_viv', [0]], ['cs_envelope', []], ['teddy2', [1]], ['cs_lou', [0]]], done: 'cs_env_done' },
+    // v0.53: Friday's second case, Wednesday's and Thursday's
+    { name: 'photo', ch: 1, steps: [['cs_iggy', [0]], ['cs_plate', []], ['cs_salplate', [1]], ['cs_salplate', [0]], ['cs_iggy', [1]]], done: 'cs_photo_done' },
+    { name: 'photo+teddy', ch: 1, teddy: 'sal', steps: [['teddy', [1]], ['cs_iggy', [1]], ['cs_plate', []], ['cs_salplate', [2]], ['cs_iggy', [0]]], done: 'cs_photo_done' },
+    { name: 'partner', ch: 14, steps: [['cs_frank', [1]], ['cs_mickey', [1]], ['cs_mickey', [0]], ['cs_partlog', []], ['cs_frank', [0]]], done: 'cs_part_done' },
+    { name: 'partner+teddy', ch: 14, teddy: 'mickey', steps: [['teddy', [0]], ['cs_frank', [0]], ['cs_mickey', [2]], ['cs_partlog', []], ['cs_frank', [1]]], done: 'cs_part_done' },
+    { name: 'lease', ch: 15, steps: [['cs_agnes', [0, 1, 2]], ['cs_rentbook', []], ['cs_pocket', [1]], ['cs_pocket', [0]], ['cs_agnes', [0]]], done: 'cs_lease_done' },
+    { name: 'lease+teddy', ch: 15, teddy: 'pocket', steps: [['cs_agnes', [2]], ['cs_rentbook', []], ['cs_pocket', [2]], ['cs_agnes', [1]]], done: 'cs_lease_done' }
   ];
   for (const R of RUNS.filter(r => !ONLY || ONLY.indexOf(r.name) >= 0)) { const teddy = !!R.teddy;
     const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });

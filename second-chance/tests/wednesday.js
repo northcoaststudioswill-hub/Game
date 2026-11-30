@@ -51,6 +51,13 @@ const path = require('path');
   await shot('03-office');
   await step('woffice', /RECORDS ROOM/i);
   await step('wpell', /RECORDS ROOM/i);
+  // the judge's chambers open: walk in through the door, and the desk, the decanter and the drawer
+  const ch = await page.evaluate(() => { const D = SC.world.chambersDoor; T.ST(1.5); const pl = SC.player; pl.pos.set(0.8, 4.2, -18.2); pl.vel.set(0, 0, 0); T.ST(0.2);
+    let z0 = pl.pos.z; for (let k = 0; k < 60; k++) { pl.vel.x = 0; pl.vel.z = -3; T.ST(1 / 30); } const inside = pl.pos.z < -20.4, zin = +pl.pos.z.toFixed(2);
+    const got = []; ['wch_photo', 'wch_port', 'wch_drawer'].forEach(id => { const e = T.go(id); T.flush(); T.ST(0.4); if (!e && SC.flags[id]) got.push(id); });
+    return { open: D.open, sol: D.sol.on, inside, z: zin, got, photo: !!SC.flags.bc_photo }; });
+  check(ch.open && !ch.sol && ch.inside && ch.got.length === 3 && ch.photo, 'the judge\'s chambers: in through the door, three things to find: ' + JSON.stringify(ch));
+  await shot('03b-chambers');
   s = await st(); check(s.w.indexOf('w_pell') >= 0, 'the judge\'s door, on the gallery');
   await step('wgate', /CASE FILE/i);
   const gate = await page.evaluate(() => ({ open: SC.world.courtGate.open, sol: SC.world.courtGate.sol.on })); check(gate.open && !gate.sol, 'the cage door opens: ' + JSON.stringify(gate));

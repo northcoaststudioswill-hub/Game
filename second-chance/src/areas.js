@@ -588,7 +588,7 @@
      eleven forty-seven, the records room behind a cage door, and up the stair, along the gallery, his old office and the
      judge's chambers. Built like the house on the Rise: a box the camera stays inside. */
   W.AREAS.court = {
-    name: 'THE HALL OF JUSTICE', limits: [-11.4, -19.4, 11.4, 9.4],
+    name: 'THE HALL OF JUSTICE', limits: [-11.4, -24.4, 11.4, 9.4],
     spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
     exits: [{ to: 'canal', at: 'start', box: [-1.2, 9.0, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
     underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : (x < -1.5 && z < -9.2) ? 'conc' : 'marble'),
@@ -599,7 +599,8 @@
       for (let x = -10.4; x < 11; x += 2) for (let z = -18.4; z < 9; z += 2) if ((Math.round((x + 10.4) / 2) + Math.round((z + 18.4) / 2)) % 2) D('flat', x, 0.004, z, 2, 0.01, 2, 0x9a958a, { outline: 0 });
       D('flat', 0, 0.012, 1.6, 2.4, 0.02, 15, 0x3a1e22, { outline: 0 });   // the runner, from the door to the back
       // walls, the front with its door, the ceiling
-      B('brick', -12, -20, -11.4, 10, 0, 9, WALL, { outline: 0 }); B('brick', 11.4, -20, 12, 10, 0, 9, WALL, { outline: 0 }); B('brick', -12, -20, 12, -19.4, 0, 9, WALL, { outline: 0 });
+      B('brick', -12, -20, -11.4, 10, 0, 9, WALL, { outline: 0 }); B('brick', 11.4, -20, 12, 10, 0, 9, WALL, { outline: 0 });
+      B('brick', -12, -20, 0.1, -19.4, 0, 9, WALL, { outline: 0 }); B('brick', 1.5, -20, 12, -19.4, 0, 9, WALL, { outline: 0 }); B('brick', 0.1, -20, 1.5, -19.4, 6.8, 9, WALL, { outline: 0 });   // the back wall, with the judge's door in it
       B('brick', -12, 9.4, -1.4, 10, 0, 9, WALL, { outline: 0 }); B('brick', 1.4, 9.4, 12, 10, 0, 9, WALL, { outline: 0 }); B('brick', -1.4, 9.4, 1.4, 10, 3.4, 9, WALL, { outline: 0 });
       [-0.66, 0.66].forEach(x => D('wood', x, 1.7, 9.55, 1.26, 3.4, 0.12, 0x2a1810, { outline: 0.03 })); D('glow', 0, 2.9, 9.5, 2.2, 0.5, 0.04, 0x24303e, { outline: 0 }); solid(-1.4, 9.4, 1.4, 10, 0, 3.4);
       B('flat', -12, -20, 12, 10, 9, 9.3, DARK, { outline: 0 });
@@ -671,9 +672,24 @@
       const city = G.canvasTex(256, 128, (g, w, h) => { const rnd = SC.seeded(311); g.fillStyle = '#0c0e16'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,' + (170 + (rnd() * 60 | 0)) + ',90,' + (0.3 + rnd() * 0.6) + ')'; g.fillRect(rnd() * w, h * 0.4 + rnd() * h * 0.6, 1.5, 1.5); } }, true);
       { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.8), new THREE.MeshBasicMaterial({ map: city })); m.position.set(7.4, 6.2, -19.34); G.scene.add(m); D('wood', 7.4, 6.2, -19.3, 0.08, 1.9, 0.06, WOOD, { outline: 0 }); D('wood', 7.4, 6.2, -19.3, 2.7, 0.08, 0.06, WOOD, { outline: 0 }); }
       // the judge's chambers, along the gallery: a door, a name painted over
-      D('wood', 0.8, 5.5, -19.32, 1.4, 2.6, 0.08, 0x2a1810, { outline: 0.03 }); cyl('metal', 1.32, 5.4, -19.25, 0.05, 0.05, 0.06, 0xb89a4a, { seg: 8, rx: PI / 2, outline: 0 });
+      { const dsol = solid(0.1, -19.75, 1.5, -19.45, 4.2, 6.8), door = new THREE.Group(), dm = new THREE.MeshLambertMaterial({ color: 0x2a1810 }); door.position.set(0.1, 4.2, -19.6);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 0.08), dm); leaf.position.set(0.7, 1.3, 0); door.add(leaf);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshLambertMaterial({ color: 0xb89a4a })); knob.position.set(1.22, 1.2, 0.07); door.add(knob);
+        G.scene.add(door); W.chambersDoor = { sol: dsol, g: door, k: 0, open: false };
+        W.dyn.push((t, dt) => { const H = W.chambersDoor; if (!H || !H.open || H.k >= 1) return; H.k = Math.min(1, H.k + (dt || 0.016) * 1.1); H.g.rotation.y = -SC.smooth(H.k) * 1.7; }); }
+      // the judge's chambers, behind it: a small panelled room the county forgot to empty
+      B('wood', -1.4, -24.4, 3.4, -19.4, 0, 4.2, 0x2a1c14, { outline: 0.05 }); D('flat', 1.0, 4.212, -21.9, 4.8, 0.02, 5.0, 0x3a1e1a, { outline: 0 });
+      B('wood', -2.0, -24.4, -1.4, -19.4, 4.2, 7.6, 0x3a2418, { outline: 0 }); B('wood', 3.4, -24.4, 4.0, -19.4, 4.2, 7.6, 0x3a2418, { outline: 0 }); B('wood', -2.0, -25.0, 4.0, -24.4, 4.2, 7.6, 0x3a2418, { outline: 0 });
+      B('flat', -2.0, -25.0, 4.0, -19.4, 7.6, 7.9, 0x15121a, { outline: 0 });
+      B('wood', -0.4, -23.5, 2.0, -22.7, 4.2, 5.0, 0x2a1810, { outline: 0.04 }); D('flat', 0.8, 5.02, -23.1, 2.3, 0.03, 0.7, 0x2a3a2e, { outline: 0 });
+      D('flat', 1.4, 5.25, -23.2, 0.26, 0.36, 0.04, 0xb89a4a, { outline: 0.01, rx: -0.2 }); D('flat', 1.4, 5.25, -23.18, 0.2, 0.28, 0.02, 0x8a8070, { outline: 0 });   // a photograph in a brass frame
+      B('wood', 0.5, -24.3, 1.1, -23.8, 4.2, 5.3, 0x3a1e1a, { outline: 0.03 });   // his chair
+      cyl('glow', 0.0, 5.18, -23.0, 0.12, 0.16, 0.14, 0x5a9070, { seg: 10 }); G.addLamp(0.6, 5.8, -22.2, 0xffd9a0, 1.1, 6);
+      B('wood', 2.4, -21.4, 3.3, -20.6, 4.2, 5.1, 0x4a2e1e, { outline: 0.03 }); cyl('glow', 2.85, 5.32, -21.0, 0.08, 0.11, 0.42, 0x6a2a24, { seg: 10 });   // a side table, a decanter of port
+      for (let r = 0; r < 4; r++) D('flat', -1.32, 4.6 + r * 0.7, -22.0, 0.1, 0.5, 3.6, [0x3a1e1a, 0x1e2a22, 0x2a2230, 0x4a3a24][r], { outline: 0 });   // shelves of law reports
+      { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshBasicMaterial({ map: city })); m.position.set(1.0, 6.2, -24.34); G.scene.add(m); }
       sign('CHAMBERS', 0.8, 7.2, -19.3, 0, 1.6, 0.3, '#d8c89a', '#15121a');
-      B('wood', -0.8, -19.2, 2.6, -18.8, 4.2, 4.7, 0x4a2e1e, { outline: 0.02 }); D('wood', 1.0, 4.95, -18.95, 3.4, 0.5, 0.06, 0x4a2e1e, { outline: 0 });   // a bench outside, for whoever was waiting on him
+      B('wood', -1.45, -19.2, 0.0, -18.8, 4.2, 4.7, 0x4a2e1e, { outline: 0.02 }); D('wood', -0.72, 4.95, -18.95, 1.4, 0.5, 0.06, 0x4a2e1e, { outline: 0 });   // a bench outside, for whoever was waiting on him
       // light: chandeliers over the lobby, low and warm; most of it is off at this hour
       [[0, 4], [0, -3]].forEach((q, i) => { cyl('metal', q[0], 8.2, q[1], 0.02, 0.02, 1.6, 0x23262c, { seg: 4, outline: 0 }); cyl('glow', q[0], 7.3, q[1], 0.7, 0.4, 0.4, 0xffd9a0, { seg: 12 }); G.addLamp(q[0], 6.8, q[1], 0xffcf90, i ? 1.2 : 1.6, 14); });
       G.addLamp(5.4, 7.4, -15, 0xffcf90, 0.8, 11); G.addLamp(-6, 6.6, -14, 0xffcf90, 0.5, 10);

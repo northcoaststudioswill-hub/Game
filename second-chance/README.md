@@ -172,6 +172,15 @@ and the loan still owed: Friday at 11:47, one week since Halloran Alley. Chapter
 |---|---|---|
 | ![Court](playtest/142-thu-court.jpg) | ![Cross](playtest/143-thu-cross.jpg) | ![Benches](playtest/144-thu-benches.jpg) |
 
+On the side, Friday, Wednesday and Thursday (v0.53): THE PHOTOGRAPH (Iggy Marsh's plate of Halloran Alley at
+11:46), THE PARTNER (Frank Dolan's missing partner, and the bridge keeper's log), the judge's chambers off the
+courthouse gallery, THE LEASE (Agnes Hale's page nine, and the collector with a book of his own), and Tally's wagers
+THE APPEAL and CONTEMPT OF COURT.
+
+| The judge's chambers |
+|---|
+| ![Chambers](playtest/145-wed-chambers.jpg) |
+
 On the side, Monday and Tuesday (v0.33): people on Canal Street at dusk until the grey men come; three final notices
 pinned to doors on Canal Street, to take down before anybody reads them; the man at the end of the Lethe's bar, who
 can't remember his name; and one of Mr. Tally's wagers each night, with a mark on the ferry landing on Tuesday.
@@ -598,7 +607,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/leads.js` | The big case on Friday: the new questions for Tally and Mags, the three places, all seven leads and four conclusions, and the CASES page |
 | `node tests/bot_pad.js [shotsDir] [minutes]` | A bot plays from NEW GAME on a simulated Xbox controller (sticks and buttons only, no teleporting) for 15 minutes of game time and reports every step reached, when, and anywhere it got stuck (`BOTTRACE=1` logs its position) |
 | `node tests/prologue.js [shotsDir]` | SEVEN HOURS EARLIER from NEW GAME: the cold open, every step of the afternoon, the fight, the board, and on into Friday's 11:31 opening; nothing saved before it ends. Other tests skip the prologue (`window.SC_NOPROLOGUE`, or `#noprologue`; `PROLOGUE=1` keeps it in `tests/shot.js`) |
-| `node tests/cases.js [shotsDir]` | THE HORN (Friday) and THE CHOIR GIRL (Saturday) played through by talking, each once straight and once with Teddy Ashgrove; checks every step opens the next, the case closes and the tab |
+| `node tests/cases.js [shotsDir]` | THE HORN (Friday), THE CHOIR GIRL (Saturday), THE GOOD SON, THE ENVELOPES, THE PHOTOGRAPH, THE PARTNER and THE LEASE played through by talking, each once straight and once with Teddy Ashgrove; checks every step opens the next, the case closes and the tab |
 | `node tests/v46.js [shotsDir]` | Nell's radio nudges at three and five minutes on Friday and on Monday, and WHO'S WHO from the notebook |
 | `node tests/chapters.js [shotsDir]` | CHAPTERS: every chapter from the title menu is playable, and the player's own save comes back exactly |
 | `node tests/shots_nights.js <dir>` | One frame from each night, Dez near a lamp, with a title card up: the grades and the rim side by side |

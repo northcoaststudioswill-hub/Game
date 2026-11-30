@@ -1,5 +1,31 @@
 # Second Chance: changelog
 
+## v0.53.0 (Nov 30 2026): more to do on Friday, Wednesday and Thursday
+
+Three new side cases (Coben-sized: somebody with a problem, a thing to find, a liar, and a turn at the end, each with
+SMART or STRAIGHT answers and Teddy to call in), two new wagers, and a room to explore.
+- **Friday: THE PHOTOGRAPH.** Iggy Marsh shoots the rain on Ferry Street. Tonight he got Halloran Alley at 11:46, heard
+  the shots, ran, and dropped his plate holder. It's halfway down the alley, empty; Sal at the bait shack got there
+  first. On the print: Dez going into the alley a minute before he died, and across the street a man in a grey bowler
+  looking at his pocket watch. Not at Dez. At the time. New lead, IGGY'S PHOTOGRAPH, and conclusion, HE WAS WAITING
+  FOR THE TIME.
+- **Wednesday: THE PARTNER.** After the courthouse, Frank Dolan, thirty years a cop, sits on the canal wall with a
+  photograph of Harry Vance, who chased a black car over the lift bridge eleven years ago and never came back. Mickey
+  Shea's bridge log says somebody signed for Harry's bicycle the next morning: H. VANCE. Harry isn't dead; Harry was
+  the Process Server in the Hall of Justice tonight. Tell Frank, or let him keep his partner.
+- **Wednesday: the judge's chambers.** Judge Pell's door on the gallery now opens (shoulder to it, the way Dez used to
+  lean on a hostile witness) into a small panelled room nobody emptied: a desk, a photograph of his retirement dinner
+  (Mrs. Calder at his right hand; Teddy at the end of the table, not drinking), a decanter of port FOR THE LONG
+  EVENINGS, and a drawer with forty dollars and a note he never sent. New lead and conclusion: SHE SAT AT HIS TABLE.
+- **Thursday: THE LEASE.** Agnes Hale at the tobacco kiosk wants a lawyer to read page nine of her lease: the rent rises
+  one name a year. Pick the clause that matters (it isn't the monstrous one), read her rent book, and put it to Mr.
+  Pocket, the House's collector, who has been stamping it with his own initials and keeping names in a little book of
+  his own.
+- **Tally's wagers**: THE APPEAL on Wednesday (two waves of adjusters, two hits allowed) and CONTEMPT OF COURT on
+  Thursday before the trial (eight in seventy seconds, second chance in your pocket), at the mark on Canal Street.
+- Tests: `tests/cases.js` plays the three new cases each twice (once straight, once with Teddy); `tests/wednesday.js`
+  walks into the chambers and finds all three things.
+
 ## v0.52.0 (Nov 30 2026): polish, look and sound
 
 - **People talk with their hands.** Whoever has the line in the dialogue box gestures while it is on screen: the upper

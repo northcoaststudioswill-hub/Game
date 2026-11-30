@@ -474,6 +474,224 @@
     U.freeze = true;
   };
 
+  /* FRIDAY: THE PHOTOGRAPH. Iggy Marsh shoots the rain on Ferry Street every Friday at a quarter to twelve. Tonight he
+     got Halloran Alley at 11:46, heard the shots, ran, and dropped his plate holder. The plate is gone: Sal at the bait
+     shack picked it up, because Sal picks everything up. On the print: Dez, going into the alley a minute before he
+     died, and across the street a man in a grey bowler looking at his pocket watch. Not at Dez. At the time. */
+  SPECS.iggy = civ('hero', { face: 'gen:e0b08a:young:3a2a1a', h: 0.94, b: 0.86, coat: true, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xe0b08a, top: 0x5a5a4a, trim: 0x34342a, shirt: 0xd9d2bf, tie: 0x6a2a20, pants: 0x2a2c33, hair: 0x3a2a1a, streak: 0x3a2a1a, glove: 0x2a2018, wrap: 0x5a5a4a });
+  U.SPEAK.iggy = { name: 'IGGY MARSH', kind: 'iggy', bg: 0x34342a, cls: '' };
+  U.CAST.push(['iggy', () => 'Iggy Marsh. Shoots the rain on Ferry Street with a flash that wakes the dead. Got the alley at 11:46.']);
+  CASES.push({
+    id: 'photo', title: 'THE PHOTOGRAPH', who: 'Iggy Marsh, with a camera, on Ferry Street', night: ['fri'],
+    steps: [['cs_photo_took', 'Iggy Marsh photographed Halloran Alley at 11:46, a minute before the shots. He ran, and dropped his plate holder in the alley.'],
+      ['cs_photo_plate', 'Find the plate holder in Halloran Alley.'],
+      ['cs_photo_sal', 'The plate is gone. In the mud by the holder: a ticket from Sal\'s bait shack. Sal has it.'],
+      ['cs_photo_got', 'Get the plate out of Sal.'],
+      ['cs_photo_done', 'Take the plate back to Iggy.']],
+    build(area) {
+      if (area !== 'block') return;
+      const iggy = person('iggy', -4.0, 0, 14.6, 0.3, t => P.idle(t * 0.8)), sal = { x: 48.2, z: 10.4 };
+      addI({ id: 'cs_iggy', x: iggy.x, y: 0, z: iggy.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => F().intro && (!has('cs_photo_took') || (has('cs_photo_got') && !has('cs_photo_done'))), act: () => talkIggy() });
+      addI({ id: 'cs_iggy2', x: iggy.x, y: 0, z: iggy.z, r: 2.2, label: 'TALK', when: () => F().intro && has('cs_photo_took') && !(has('cs_photo_got') && !has('cs_photo_done')), act: () => talkIggy() });
+      addI({ id: 'cs_plate', x: 1.8, y: 0, z: 30.0, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_photo_took') && !has('cs_photo_plate'), act: () => {
+        set('cs_photo_plate'); set('cs_photo_sal'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'Halfway down the alley, kicked against the wall: a wooden plate holder, the slide pushed home. Empty.' },
+          { who: 'cap', text: 'In the mud beside it, a soggy ticket: *SAL\'S BAIT · FERRY LANDING · 2 DOZ. WORMS.*' },
+          { who: 'hero', text: 'Somebody got here before me and took the picture of me dying. Sal sells everything. Including, apparently, me.' }]);
+      } });
+      addI({ id: 'cs_salplate', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_photo_sal') && !has('cs_photo_got'), act: () => talkSalPlate() });
+      function talkIggy() {
+        if (!has('cs_photo_took')) {
+          say([{ who: 'iggy', text: 'Don\'t mind the flash. I shoot the rain. Ferry Street at a quarter to twelve, every Friday, for the paper that never buys any.' },
+            { who: 'iggy', face: 'hurt', text: 'Tonight I got Halloran Alley at 11:46. Somebody walking into it. Then the shots. Three. I ran like a rabbit and dropped my plate holder in there.' },
+            { who: 'iggy', text: 'If it\'s still there, the picture\'s in it. I\'m not going back in that alley. Not for the paper, not for anybody.', choices: [
+              smart('"The man walking in. Tall, scarf, looks like he hasn\'t slept? Handsome, in a ruined way?"', [{ who: 'iggy', face: 'shock', text: '...That\'s. Oh. Oh no. You\'re him. You\'re the picture.' }]),
+              straight('"I\'ll get it. I have an interest in that alley."', [{ who: 'iggy', text: 'Halfway down, on the left. I heard it hit the wall when I threw it. Bring me the plate and I\'ll print it tonight.' }])] }],
+          () => { set('cs_photo_took'); U.toast('NEW CASE: *THE PHOTOGRAPH*', 2.6); });
+          return;
+        }
+        if (has('cs_photo_got') && !has('cs_photo_done')) {
+          say([{ who: 'cap', text: 'Iggy took the plate into the back of the cigarette shop, where he keeps a red bulb and a sink. Ten minutes. Then he came out holding a wet print by the corner.' },
+            { who: 'cap', text: '11:46. Dez\'s back, going into Halloran Alley in the rain. And across the street, under the awning, a man in a grey bowler, looking at a pocket watch.' },
+            { who: 'hero', face: 'shock', text: 'Not looking at me. Looking at the time. He knew when it would happen before I did.' },
+            { who: 'iggy', face: 'hurt', text: 'What do I do with it?', choices: [
+              straight('"Keep it safe. If anything happens to me again, give it to Nell at Kestrel."', [{ who: 'iggy', text: 'Again. Right. Sure. I\'ll keep it under the sink. Nothing ever happens under a sink.' }], () => set('cs_photo_kept')),
+              smart('"Sell it to the paper. DEAD MAN WALKS INTO ALLEY. You\'ll finally get paid."', [{ who: 'iggy', face: 'smirk', text: 'They\'d never run it. Nobody believes a picture. Here, for the plate: it\'s all I\'ve got.' }, { who: 'cap', text: '+20 SCRIP.' }], () => { pl.scrip += 20; set('cs_photo_sold'); })] }],
+          () => { set('cs_photo_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE PHOTOGRAPH*', 2.6); if (SC.bigCase) SC.bigCase.learn('iggy'); });
+          return;
+        }
+        say([{ who: 'iggy', text: has('cs_photo_done') ? 'I keep looking at it. The man with the watch. He never once looks at you.' : has('cs_photo_plate') ? 'Sal? Sal would sell the rain if he could get it in a jar.' : 'Halfway down the alley, on the left. I\'m not going. Don\'t ask.' }]);
+      }
+      function talkSalPlate() {
+        const got = () => set('cs_photo_got');
+        say([{ who: 'sal', text: 'Alley? I don\'t go in alleys. I\'m a waterfront man. Worms, bait, the odd herring.' },
+          { who: 'hero', text: 'Your ticket was in the mud next to an empty plate holder.' },
+          { who: 'sal', face: 'angry', text: 'Lots of people buy worms.', choices: [
+            smart('"Nobody buys worms at midnight, Sal. Not even the worms."', [
+              { who: 'sal', face: 'smirk', text: 'Ha. Fine. Fine! I heard the shots and went to look. Everybody went to look. I got there first. I always get there first.' },
+              { who: 'sal', text: 'Thought a picture of a dead man might be worth something to somebody. Turns out it\'s worth something to the dead man. Here. Free. Don\'t say I never gave you nothing.' }], got),
+            straight('"That picture is of me, Sal. I want it."', [
+              { who: 'sal', text: 'Then you\'ll want to buy it. And I don\'t sell to customers with no pulse. Bad for trade.' },
+              { who: 'cap', text: 'Sal folds for a joke, or for Teddy. Not for the truth. He\'s allergic.' }]),
+            ...teddyChoice('sal', got)] }]);
+      }
+    }
+  });
+
+  /* WEDNESDAY: THE PARTNER. Frank Dolan, thirty years a cop, sits on the canal wall with a photograph of his old
+     partner. Harry Vance walked into the fog after a long black car eleven years ago, the night Josie signed, and never
+     came back. The bridge keeper's log says somebody signed for Harry's bicycle the next morning: H. VANCE. Harry isn't
+     dead. Harry served Dez with his fists in the Hall of Justice tonight. Tell Frank, or let him keep his partner. */
+  SPECS.frank = civ('hero', { face: 'gen:d4a482:old:c8c8c8', h: 1.0, b: 1.12, coat: true, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xd4a482, top: 0x3a3e48, trim: 0x22262e, shirt: 0xd9d2bf, tie: 0x22262e, pants: 0x2a2c33, hair: 0xc8c8c8, streak: 0xc8c8c8, glove: 0x2a2018, wrap: 0x3a3e48 });
+  SPECS.mickey = civ('otis', { face: 'gen:c48d68:beard:6a3a20', h: 0.96, b: 1.1, apron: false, bowtie: false, hat: 'brim' }, { skin: 0xc48d68, top: 0x2a3a4a, trim: 0x1a2430, shirt: 0x8a9aaa, tie: 0x1a2430, hair: 0x6a3a20, wrap: 0x2a3a4a });
+  SPECS.agnes = civ('mags', { face: 'gen:e4c0a0:woman:9a9a9a', h: 0.88, b: 0.94, apron: true }, { skin: 0xe4c0a0, top: 0x4a2a3a, trim: 0x2a1620, hair: 0x9a9a9a, wrap: 0xd8c8a8 });
+  SPECS.pocket = Object.assign({}, SPECS.grey, { civ: true, weapon: null });
+  Object.assign(U.SPEAK, { frank: { name: 'FRANK DOLAN', kind: 'frank', bg: 0x22262e, cls: '' }, mickey: { name: 'MICKEY SHEA, BRIDGE KEEPER', kind: 'mickey', bg: 0x1a2430, cls: '' },
+    agnes: { name: 'AGNES HALE', kind: 'agnes', bg: 0x2a1620, cls: '' }, pocket: { name: 'MR. POCKET, COLLECTOR', kind: 'pocket', bg: 0x2a2a30, cls: 'dark' } });
+  U.CAST.push(['frank', () => 'Frank Dolan. Thirty years a cop. Sits on the canal wall with a photograph of the partner who walked into the fog.'],
+    ['mickey', () => 'Mickey Shea. Keeps the lift bridge, and its log, and his mouth shut, for a price.'],
+    ['agnes', () => 'Agnes Hale. Tobacco and papers on Canal Street. Paid her rent on time for twenty years, and the rent keeps going up.'],
+    ['pocket', () => 'Mr. Pocket. Collects rent for the House, and something extra for himself.']);
+  CASES.push({
+    id: 'partner', title: 'THE PARTNER', who: 'Frank Dolan, retired, on the canal wall', night: ['wed'],
+    steps: [['cs_part_took', 'Frank Dolan\'s partner, Harry Vance, followed a long black car over the lift bridge eleven years ago and never came back. Frank wants to know if he\'s dead.'],
+      ['cs_part_log', 'The bridge keeper keeps a log of every crossing. Mickey Shea says the book got wet that night.'],
+      ['cs_part_read', 'Mickey will let Dez see the log. It\'s in the window of the bridge cabin.'],
+      ['cs_part_done', 'Somebody signed for Harry\'s bicycle the morning after: H. VANCE. Tell Frank something.']],
+    build(area) {
+      if (area !== 'canal') return;
+      const frank = person('frank', 18.0, 0, 12.6, PI), mickey = person('mickey', -19.0, 0, 5.6, PI / 2, t => P.idle(t * 0.7), { habit: 'clerk' });
+      const ask = (id, p, first, act) => {
+        addI({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        addI({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_frank', frank, () => (!has('cs_part_took') && has('w_out')) || (has('cs_part_read') && !has('cs_part_done')), () => talkFrank());
+      ask('cs_mickey', mickey, () => has('cs_part_took') && !has('cs_part_log'), () => talkMickey());
+      addI({ id: 'cs_partlog', x: -18.3, y: 0, z: 8.0, r: 1.7, label: 'READ', marker: 'clue', mh: 1.4, when: () => has('cs_part_log') && !has('cs_part_read'), act: () => {
+        set('cs_part_read'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'Through the cabin window, on the sill, a ledger swollen with damp: BRIDGE CROSSINGS. Eleven years back, a Friday, in Mickey\'s square hand:' },
+          { who: 'cap', text: '*11:52 PM. BLACK CAR, NO PLATES, NORTH. PATROLMAN ON FOOT, AFTER IT. PATROLMAN\'S BICYCLE LEFT ON THE BRIDGE.*' },
+          { who: 'cap', text: 'And under it, the next morning: *BICYCLE COLLECTED. SIGNED FOR: H. VANCE.* In a small neat hand, with a grey thumbprint on the corner.' },
+          { who: 'hero', face: 'shock', text: 'Dead men don\'t come back for their bicycles.' },
+          { who: 'hero', text: F().w_fight ? 'The Process Server in the Hall tonight held his gloves the way a patrolman holds them. He called me sir, once, before he hit me. Old habits.' : 'Harry Vance went up the hill after that car, and in the morning he came down in a grey hat.' }]);
+      } });
+      function talkFrank() {
+        if (!has('cs_part_took')) {
+          say([{ who: 'frank', text: 'You\'re the courier. The dead one. They say you used to be a lawyer, before that. I used to be a cop. We\'re a matched pair of used-to-bes.' },
+            { who: 'frank', text: 'Eleven years ago my partner, Harry Vance, chased a black car over that bridge on foot. Left his bicycle in the middle of it. Never came back. They wrote him up as drowned.' },
+            { who: 'frank', face: 'hurt', text: 'I never believed drowned. Harry swam like a fish. I want to know if he\'s dead. That\'s all. I\'m too old for the rest of it.', choices: [
+              smart('"A cop asking a lawyer for the truth. Somewhere an angel is laughing."', [{ who: 'frank', face: 'smirk', text: 'Let it laugh. Angels never had a partner.' }]),
+              straight('"I\'ll find out what happened to him, Frank."', [{ who: 'frank', text: 'Mickey Shea at the bridge keeps a log of every car. He\'ll say he doesn\'t. Mickey says a lot of things.' }])] }],
+          () => { set('cs_part_took'); U.toast('NEW CASE: *THE PARTNER*', 2.6); });
+          return;
+        }
+        if (has('cs_part_read') && !has('cs_part_done')) {
+          say([{ who: 'frank', text: 'Well? You\'ve got the face. I had the face for thirty years. Tell me.', choices: [
+            straight('The truth: Harry signed for his bicycle the morning after. He went up the hill and came down one of the grey men.', [
+              { who: 'frank', face: 'hurt', text: '...One of them. Harry. In a hat like that.' },
+              { who: 'frank', text: 'He owed money. Everybody owed money. I lent him twenty once and he paid me back in nickels for a year.' },
+              { who: 'frank', face: 'hurt', text: 'Thank you. I think. I\'ll stop looking at the water now. I\'ll look at the hats.' },
+              { who: 'cap', text: '+30 SCRIP. Frank put the photograph in his inside pocket, where a cop keeps his badge.' }], () => { pl.scrip += 30; set('cs_part_told'); }),
+            smart('Let him keep his partner: "He went in the river after that car, Frank. He went in after it."', [
+              { who: 'frank', face: 'hurt', text: 'After it. Yeah. That\'s Harry. That\'s exactly Harry.' },
+              { who: 'frank', text: 'You\'re a decent liar, for a lawyer. I\'ve been lied to by the best. I\'ll take it.' },
+              { who: 'cap', text: '+20 SCRIP. Somewhere up the hill, a grey man is still holding his gloves like a patrolman.' }], () => { pl.scrip += 20; set('cs_part_kept'); })] }],
+          () => { set('cs_part_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE PARTNER*', 2.6); });
+          return;
+        }
+        say([{ who: 'frank', text: has('cs_part_done') ? (has('cs_part_told') ? 'Every grey hat that goes by, I look under the brim. Thirty years a cop. Can\'t help it.' : 'Swam like a fish, Harry. Went in after it. I\'ve been telling everyone.') : !has('w_out') ? 'Evening. Busy night for the dead, I hear.' : 'Mickey Shea, at the bridge. Make him show you the book.' }]);
+      }
+      function talkMickey() {
+        if (has('cs_part_log')) { say([{ who: 'mickey', face: has('td_on_mickey') ? 'hurt' : 'neutral', text: has('td_on_mickey') ? 'The book\'s in the window. Read it. Tell your friend I was helpful.' : 'In the window. Don\'t smudge it. That book\'s older than you are, and better kept.' }]); return; }
+        const open = () => set('cs_part_log');
+        say([{ who: 'mickey', text: 'Crossings? Eleven years back? No book that night, friend. Roof leaked. The whole week went to pulp.' },
+          { who: 'hero', text: 'Frank Dolan says you never miss a car.' },
+          { who: 'mickey', face: 'angry', text: 'Frank Dolan says a lot of things. Frank Dolan says the river\'s got a bottom.', choices: [
+            smart('"Mickey, a bridge keeper without a log is just a man standing on a bridge in the rain."', [
+              { who: 'mickey', face: 'smirk', text: 'Ha. All right. All right. That\'s what my wife used to say.' },
+              { who: 'mickey', text: 'The book\'s in the cabin window. That night\'s page didn\'t get wet. I just didn\'t want anybody reading the morning after.' }], open),
+            straight('"A man is missing. His partner wants to know."', [
+              { who: 'mickey', text: 'Lots of people are missing. It\'s a big river and a bigger hill. Good night.' },
+              { who: 'cap', text: 'Mickey keeps his book closed for a straight question. He might open it for a laugh, or for Teddy.' }]),
+            ...teddyChoice('mickey', open)] }]);
+      }
+    }
+  });
+
+  /* THURSDAY: THE LEASE. Agnes Hale has paid her rent to the House for twenty years, and this year page nine of her
+     lease says it rises one name a year: hers, then her sister's, then her lodger's. Dez is a lawyer tonight. The
+     trouble is never where they tell you: the clause that matters is who the rent is paid to. Mr. Pocket, the House's
+     collector, has been stamping her book with his own initials and keeping the names for a little book of his own. */
+  CASES.push({
+    id: 'lease', title: 'THE LEASE', who: 'Agnes Hale, tobacco and papers, Canal Street', night: ['thu'],
+    steps: [['cs_lease_took', 'Agnes Hale\'s rent goes up one name a year: hers, her sister\'s, her lodger\'s. She wants a lawyer to read her lease. Page nine.'],
+      ['cs_lease_read', 'Find the clause that matters on page nine.'],
+      ['cs_lease_book', 'Payable to the collector, in person. Look at her rent book: who has been signing for it?'],
+      ['cs_lease_pocket', 'The stamps say J.P., not THE HOUSE. Mr. Pocket collects on Canal Street. Put it to him.'],
+      ['cs_lease_done', 'Tell Agnes.']],
+    build(area) {
+      if (area !== 'canal') return;
+      const agnes = person('agnes', 27.0, 0, 10.5, PI), pocket = person('pocket', 32.4, 0, 9.8, -PI / 2, t => P.idle(t * 0.4), { habit: 'clerk' });
+      const ask = (id, p, first, act) => {
+        addI({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        addI({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+      };
+      ask('cs_agnes', agnes, () => !has('cs_lease_took') || (has('cs_lease_took') && !has('cs_lease_read')) || (has('cs_lease_pocket') && !has('cs_lease_done')), () => talkAgnes());
+      ask('cs_pocket', pocket, () => has('cs_lease_book') && !has('cs_lease_pocket'), () => talkPocket());
+      addI({ id: 'cs_rentbook', x: 25.2, y: 0, z: 10.9, r: 1.7, label: 'READ', marker: 'clue', mh: 1.0, when: () => has('cs_lease_read') && !has('cs_lease_book'), act: () => {
+        set('cs_lease_book'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'Her rent book, on the counter under the cigarette cards: twenty years of weeks, paid every one, each with a violet stamp. THE HOUSE.' },
+          { who: 'cap', text: 'Until last spring. Since then the stamp is a different violet and a different shape, and it says *RECEIVED. J.P.*' },
+          { who: 'hero', text: 'J.P. The House has a collector on this street with a name like a coat. Mr. Pocket.' }]);
+      } });
+      function readLease() {
+        const wrong = t => ({ who: 'hero', text: t });
+        say([{ who: 'cap', text: 'Page nine of the lease. Three clauses, close-set, in the hand Dez knows better than he\'d like.' },
+          { who: 'hero', text: 'Which one is the trouble?', choices: [
+            { label: '"The rent shall rise by one name per annum."', lines: [wrong('Monstrous. Also perfectly legal, up here. Next.')], fn: () => { again = true; } },
+            { label: '"The lease shall bind the tenant\'s heirs and lodgers."', lines: [wrong('Nasty, but standard. Every lease in this city has that. Next.')], fn: () => { again = true; } },
+            { label: '"Rent is payable to the House\'s collector, in person."', lines: [{ who: 'hero', face: 'smirk', text: 'There. Payable to the collector. Not to the House. If the collector has been keeping it, then the House has never been paid.' },
+              { who: 'hero', text: 'And a landlord who hasn\'t been paid can\'t raise the rent. Where\'s your rent book, Agnes?' }], fn: () => { again = false; set('cs_lease_read'); } }] }],
+          () => { if (again) { again = false; readLease(); } });
+      }
+      let again = false;
+      function talkAgnes() {
+        if (!has('cs_lease_took')) {
+          say([{ who: 'agnes', text: 'You\'re the lawyer. Don\'t look surprised, the whole street knows. A court tonight, and you\'re in it.' },
+            { who: 'agnes', face: 'hurt', text: 'Twenty years I\'ve paid my rent to the House. Every week. Now they want names. One a year. Mine first, then my sister\'s, then the boy who lodges with me.' },
+            { who: 'agnes', text: 'Read it for me. Page nine. My eyes are good enough for cigarette cards and not for this.' }], () => { set('cs_lease_took'); U.toast('NEW CASE: *THE LEASE*', 2.6); readLease(); });
+          return;
+        }
+        if (!has('cs_lease_read')) { readLease(); return; }
+        if (has('cs_lease_pocket') && !has('cs_lease_done')) {
+          say([{ who: 'hero', text: 'Your collector has been keeping your rent since last spring, Agnes. The House was never paid. A landlord who hasn\'t been paid can\'t raise the rent. Not even this one.' },
+            { who: 'cap', text: 'He laid the torn page on her counter: AGNES HALE, in Mr. Pocket\'s own little book.' },
+            { who: 'agnes', face: 'shock', text: 'He kept my name in his pocket. Like a toffee.', choices: [
+              straight('"Keep the page. If anyone asks, show them, and give them my name."', [{ who: 'agnes', text: 'A lawyer\'s name. I never thought I\'d have one of those. Here: for your trouble.' }, { who: 'cap', text: '+30 SCRIP, and a packet of Turkish cigarettes Dez doesn\'t smoke.' }], () => { pl.scrip += 30; set('cs_lease_kept'); }),
+              smart('"Burn it. Some books you shouldn\'t keep a page of."', [{ who: 'agnes', face: 'smirk', text: 'In the brazier, then. Oh, that\'s nice. That\'s the nicest thing I\'ve burnt in years.' }, { who: 'cap', text: '+20 SCRIP. The rent stays where it was. So does Agnes.' }], () => { pl.scrip += 20; set('cs_lease_burnt'); })] }],
+          () => { set('cs_lease_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE LEASE*', 2.6); });
+          return;
+        }
+        say([{ who: 'agnes', text: has('cs_lease_done') ? 'Twenty years of rent and I never had a lawyer. Go and win your other case, dear.' : has('cs_lease_book') ? 'Mr. Pocket comes by on Thursdays. He\'s down the street now, in that hat.' : 'The book\'s on the counter. Twenty years of weeks. Go on.' }]);
+      }
+      function talkPocket() {
+        if (has('cs_lease_pocket')) { say([{ who: 'pocket', face: has('td_on_pocket') ? 'hurt' : 'neutral', text: has('td_on_pocket') ? 'I have nothing further. Your friend was very thorough.' : 'Good evening, Mr. Calloway. I am collecting nothing tonight. Nothing at all.' }]); return; }
+        const fold = () => { set('cs_lease_pocket'); };
+        say([{ who: 'pocket', text: 'Mr. Calloway. Rent is a matter between the House and its tenants. The House is very particular.' },
+          { who: 'hero', text: 'Then the House will want to know why Agnes Hale\'s rent book has been stamped J.P. since last spring.' },
+          { who: 'pocket', face: 'angry', text: 'Clerical. A new stamp.', choices: [
+            smart('"I\'m in her court at midnight, Mr. Pocket. I could mention it. I could mention it in front of Mrs. Calder."', [
+              { who: 'pocket', face: 'shock', text: '...That will not be necessary.' },
+              { who: 'cap', text: 'He took a small black book from his coat, the size of a hymnal, and tore out one page. AGNES HALE. Under it, a list of other names in the same small hand.' },
+              { who: 'pocket', text: 'A misunderstanding. I keep a few names of my own, for my retirement. Everyone at the House does. You would be surprised.' }], fold),
+            straight('"You\'ve been stealing from her and from your employer."', [
+              { who: 'pocket', text: 'Stealing is a very strong word for a Thursday. Good evening.' },
+              { who: 'cap', text: 'A straight accusation slides off a man in grey. A threat in the right name might not. Or Teddy.' }]),
+            ...teddyChoice('pocket', fold)] }]);
+      }
+    }
+  });
+
   /* ---------- built with each area ---------- */
   SC.cases = function (area) {
     if (!ST() || !ST().flags) return;
