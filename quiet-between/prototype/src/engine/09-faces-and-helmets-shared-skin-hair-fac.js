@@ -19,27 +19,34 @@ const FACE_TEX = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fill
   for (let f = 0; f < 8; f++) one((f % 4) * 128, (f < 4 ? 0 : 1) * 128, f === 7 ? 0 : f); }, false);
 // the anime face: big eyes with a coloured iris and two highlights, fine brows, a small nose and mouth, a blush.
 // Painted in full colour (the skin is in the texture). Same 4 x 2 frame layout as FACE_TEX, so the same animation drives it.
-const ANIME_FACE = canvasTex(512, 256, (g, w, h) => {
-  const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); g.fillStyle = '#f1cfb6'; g.fillRect(0, 0, 128, 128);
+// a look: { skin, iris: [dark, light], brow, male, age, stubble } (Tender's is the default)
+const AFT = {};
+function animeFaceTex(L = {}) { const key = JSON.stringify(L); if (AFT[key]) return AFT[key]; const IR = L.iris || ['#2c3f36', '#6f9a82'];
+  return AFT[key] = canvasTex(512, 256, (g, w, h) => {
+  const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); g.fillStyle = L.skin || '#f1cfb6'; g.fillRect(0, 0, 128, 128);
     const sh = g.createLinearGradient(0, 90, 0, 128); sh.addColorStop(0, 'rgba(200,120,100,0)'); sh.addColorStop(1, 'rgba(200,120,100,.28)'); g.fillStyle = sh; g.fillRect(0, 0, 128, 128);
     const look = f === 1 ? -3.5 : f === 2 ? 3.5 : 0, shut = f === 3, wince = f === 6;
     for (const [x, s] of [[45, -1], [83, 1]]) {
       if (shut) { g.strokeStyle = '#2a1712'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x - 12, 62); g.quadraticCurveTo(x, 70, x + 12, 62); g.stroke(); }
       else if (wince) { g.strokeStyle = '#2a1712'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x - 11, 56); g.lineTo(x + s * 2, 62); g.lineTo(x - 11, 68); g.stroke(); }
-      else { g.fillStyle = '#fbf7f2'; g.beginPath(); g.ellipse(x, 62, 12, 13.5, 0, 0, 7); g.fill();
-        const ir = g.createLinearGradient(0, 50, 0, 75); ir.addColorStop(0, '#2c3f36'); ir.addColorStop(1, '#6f9a82'); g.fillStyle = ir; g.beginPath(); g.ellipse(x + look, 63, 8.5, 11, 0, 0, 7); g.fill();
+      else { g.fillStyle = '#fbf7f2'; g.beginPath(); g.ellipse(x, 62, L.male ? 10.5 : 12, L.male ? 11 : 13.5, 0, 0, 7); g.fill();
+        const ir = g.createLinearGradient(0, 50, 0, 75); ir.addColorStop(0, IR[0]); ir.addColorStop(1, IR[1]); g.fillStyle = ir; g.beginPath(); g.ellipse(x + look, 63, L.male ? 7.2 : 8.5, L.male ? 8.6 : 11, 0, 0, 7); g.fill();
         g.fillStyle = '#121a16'; g.beginPath(); g.ellipse(x + look, 63, 3.6, 5.2, 0, 0, 7); g.fill();
         g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + look - 3, 58, 2.6, 0, 7); g.fill(); g.beginPath(); g.arc(x + look + 3, 68, 1.3, 0, 7); g.fill();
-        g.strokeStyle = '#1c100c'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 13, 58); g.quadraticCurveTo(x, 46, x + 14, 56); g.stroke(); // the upper lash, heavy
+        g.strokeStyle = '#1c100c'; g.lineWidth = L.male ? 2.4 : 4; g.beginPath(); g.moveTo(x - 13, 58); g.quadraticCurveTo(x, 46, x + 14, 56); g.stroke(); // the upper lash, heavy
         g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 9, 74); g.quadraticCurveTo(x, 77, x + 9, 74); g.stroke(); }
-      g.strokeStyle = '#3a1e16'; g.lineWidth = 2.6; g.beginPath(); const by = wince ? 44 : 40; g.moveTo(x - 12, by + (s < 0 ? 2 : -1)); g.quadraticCurveTo(x, by - 4 - (wince ? -3 : 0), x + 12, by + (s < 0 ? -1 : 2)); g.stroke(); } // brows: a little determined
+      g.strokeStyle = L.brow || '#3a1e16'; g.lineWidth = L.male ? 4.4 : 2.6; g.beginPath(); const by = wince ? 44 : 40; g.moveTo(x - 12, by + (s < 0 ? 2 : -1)); g.quadraticCurveTo(x, by - 4 - (wince ? -3 : 0), x + 12, by + (s < 0 ? -1 : 2)); g.stroke(); } // brows: a little determined
     g.strokeStyle = 'rgba(150,80,60,.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(66, 74); g.lineTo(63, 82); g.stroke(); // nose
-    g.fillStyle = 'rgba(235,120,110,.22)'; for (const x of [34, 94]) { g.beginPath(); g.ellipse(x, 80, 9, 5, 0, 0, 7); g.fill(); } // blush
+    if (!L.male && !L.age) { g.fillStyle = 'rgba(235,120,110,.22)'; for (const x of [34, 94]) { g.beginPath(); g.ellipse(x, 80, 9, 5, 0, 0, 7); g.fill(); } } // blush
+    if (L.age) { g.strokeStyle = `rgba(120,70,50,${L.age > 60 ? .45 : .3})`; g.lineWidth = 1.2; for (const [x, s] of [[45, -1], [83, 1]]) for (const k of [-4, 0, 4]) { g.beginPath(); g.moveTo(x + s * 15, 62 + k); g.lineTo(x + s * 21, 61 + k * 1.6); g.stroke(); }
+      g.beginPath(); g.moveTo(54, 80); g.quadraticCurveTo(50, 89, 53, 97); g.moveTo(74, 80); g.quadraticCurveTo(78, 89, 75, 97); g.stroke(); if (L.age > 60) { g.beginPath(); g.moveTo(44, 30); g.lineTo(84, 30); g.moveTo(48, 24); g.lineTo(80, 24); g.stroke(); } }
+    if (L.stubble) { g.fillStyle = 'rgba(40,30,25,.2)'; g.beginPath(); g.ellipse(64, 104, 34, 16, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(64, 90, 14, 5, 0, 0, 7); g.fill(); }
     if (f === 4 || f === 5) { g.fillStyle = '#7a2e2a'; g.beginPath(); g.ellipse(64, 94, 6, f === 4 ? 4.5 : 2.4, 0, 0, 7); g.fill(); }
     else if (wince) { g.strokeStyle = '#6a2a26'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(56, 95); g.lineTo(72, 95); g.stroke(); }
     else { g.strokeStyle = '#8a3a32'; g.lineWidth = 2; g.beginPath(); g.moveTo(58, 93); g.quadraticCurveTo(65, 95, 71, 92); g.stroke(); } // a half smile, on one side
     g.restore(); };
-  for (let f = 0; f < 8; f++) one((f % 4) * 128, (f < 4 ? 0 : 1) * 128, f === 7 ? 0 : f); }, false);
+  for (let f = 0; f < 8; f++) one((f % 4) * 128, (f < 4 ? 0 : 1) * 128, f === 7 ? 0 : f); }, false); }
+const ANIME_FACE = animeFaceTex();
 // map the front of a head onto the face texture (u across, v up); the back of the head gets plain skin
 function faceUV(geo, span, frontOnly) { const P = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (frontOnly && z < .02) uv.setXY(i, .02, .98); else uv.setXY(i, clamp(.5 + x / span, .02, .98), clamp(.53 + y / span, .02, .98)); } return geo; }
@@ -185,7 +192,7 @@ function humanoid(o) {
   const helmParts = ANIME ? [...neck.children].filter(c => c.position.y > .04) : [], animeParts = [];
   let animeFace = null;
   if (ANIME) {
-    const skinT = ANIME_FACE.clone(); skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
+    const skinT = (o.look ? animeFaceTex(o.look) : ANIME_FACE).clone(); skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
     const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
     const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
     for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
@@ -194,13 +201,27 @@ function humanoid(o) {
     const hairM = rimLight(new THREE.MeshStandardMaterial({ color: o.hair ?? 0x5a2a1e, roughness: .55, metalness: .05 }));
     const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, 24, 14, 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
     const lock = (x, y, z, r, h, rx, rz, sz = .45) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hairM); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.z = sz; neck.add(m); animeParts.push(m); return m; };
-    // the fringe: longer and swept to her right, cropped short over the left ear
-    // the fringe: strands rooted under the cap, hanging forward over her brow; longer and swept to her right
+    const HS = o.hairStyle || 'tender', ball = (x, y, z, r, sy = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), hairM); m.position.set(x, y, z); m.scale.y = sy; neck.add(m); animeParts.push(m); return m; };
+    if (HS === 'tender') {
+    // the fringe: strands rooted under the cap, hanging forward over her brow; longer and swept to her right, cropped short over the left ear
     [[-.07, .175, .072, .03, .13, -.32], [-.04, .182, .084, .029, .12, -.16], [-.008, .186, .09, .027, .105, -.03], [.025, .184, .088, .025, .09, .12], [.056, .178, .078, .022, .07, .28]]
       .forEach(([x, y, z, r, h, rz]) => lock(x, y, z, r, h, Math.PI - .55, rz));
     lock(-.103, .085, .03, .03, .2, Math.PI - .08, .1, .55); // the long lock down past her right jaw
     lock(.1, .13, -.012, .026, .07, Math.PI, -.2, .5); // cropped short over the left ear
     for (let i = 0; i < 5; i++) lock(-.07 + i * .035, .075 - Math.abs(i - 2) * .006, -.098, .03, .11, Math.PI + .45, (i - 2) * .14, .5); // the back, tapering to the nape
+    } else if (HS === 'short') { // Sealer: a short crop, receding, grey coming in at the sides
+      cap.rotation.x = -.85; for (const sd of [-1, 1]) lock(sd * .098, .12, -.02, .03, .07, Math.PI, sd * -.15, .55);
+    } else if (HS === 'buzz') { // Ruslan: clippered to the skull
+      cap.scale.set(.97, .93, .97); cap.rotation.x = -.6;
+    } else if (HS === 'braid') { // Noor: parted in the middle, one long braid down her back
+      for (const [x, rz] of [[-.045, -.25], [-.015, -.08], [.015, .08], [.045, .25]]) lock(x, .182, .078, .024, .06, Math.PI - .6, rz);
+      for (let i = 0; i < 7; i++) ball(0, .07 - i * .045, -.118 - Math.min(i, 2) * .01, .026 - i * .0018, 1.25);
+    } else if (HS === 'bun') { // Miriam: grey, pinned up, two loose strands
+      ball(0, .2, -.07, .05); for (const sd of [-1, 1]) lock(sd * .088, .1, .07, .012, .1, Math.PI - .1, sd * .1, .6);
+    } else if (HS === 'long') { // Derya: long, swept to one side, down past her shoulders
+      [[-.06, .18, .075, -.5], [-.02, .186, .086, -.3], [.02, .184, .084, -.15]].forEach(([x, y, z, rz]) => lock(x, y, z, .028, .12, Math.PI - .5, rz));
+      for (let i = 0; i < 6; i++) lock(-.08 + i * .032, .02, -.095, .034, .26, Math.PI + .15, (i - 2.5) * .06, .5);
+    }
     const ucol = new THREE.Mesh(new THREE.CylinderGeometry(.062, .07, .07, 18, 1, true), trim); ucol.position.y = .005; neck.add(ucol); animeParts.push(ucol); // a uniform collar, not a helmet seal
     animeFace = FACES.push({ h: null, tex: skinT, name: o.name || (o.player ? 'TENDER' : ''), nextBlink: Math.random() * 4, fr: 0 }) - 1;
   }
