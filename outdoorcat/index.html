@@ -6105,7 +6105,7 @@ function backerTick(dt){if(!RUN||RUN.M!==CITY||RUN.inside||coop())return;const B
   if(M.cell(nx,ny)===1&&M.cell(e.x,e.y)!==1){e.yaw=Math.atan2(dx,dy);if(e.kind==='dog'&&e.al&&!(e.curbT>RUN.t)){e.curbT=RUN.t+1.4;ftxt(e.x,e.y,'WOOF','#ffb060')}return}}return fm.apply(this,arguments)}})();
 /* ---------------- dogs with a nature of their own; calm and skittish birds; catching one ---------------- */
 (()=>{const fu=foeUpdate;foeUpdate=function(e,dt){
- if(e.kind==='dog'&&!e.dead&&!e.hunt){if(e.pers===undefined)e.pers=Math.random()<.4?'scared':'guard';
+ if(e.kind==='dog'&&!e.dead&&!e.hunt){if(e.pers===undefined)e.pers=e.guard||e.job||RUN.site&&e.site?'guard':Math.random()<.4?'scared':'guard';
   if(e.pers==='scared'&&!(e.stun>0)&&!(e.mad>0)){const dx=C.x-e.x,dy=C.y-e.y,d=Math.hypot(dx,dy)||1;
    if(d<130&&!C.down){e.al=false;e.aw=0;e.yaw=Math.atan2(dx,dy);if(d<90)foeMove(e,-dx,-dy,FOES.dog.spd*.55,dt);e.yip=(e.yip||0)-dt;if(e.yip<=0){e.yip=R(.9,1.6);ftxt(e.x,e.y,'YIP!','#ffd0a0');snd(900,.06,700,'square',.02)}
     if(e.flash>0){e.flee=3;e.pers='guard'}return}}}
