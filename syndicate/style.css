@@ -979,3 +979,21 @@ body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacit
 .card.versus .vs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
 .card.versus .vs-grid button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 0.5rem 0.65rem; min-height: 3.2rem; }
 .card.versus .vs-grid button small { opacity: 0.75; font-size: 0.7rem; }
+
+/* phone pass: fingertip-sized top bar, pause pill and steppers; a bigger touch area round each place name; the title fits a phone on its side */
+@media (pointer: coarse) {
+  #tbPlaces, #tbMute { min-width: 44px; min-height: 44px; }
+  #pauseBtn { min-height: 40px; min-width: 64px; opacity: 0.9; }
+  .uiz .slot { min-width: 44px; min-height: 44px; }
+  .tag { min-height: 30px; min-width: 30px; }
+  .tag::before { content: ''; position: absolute; inset: -8px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .title-wrap { flex-direction: row; justify-content: center; align-items: center; gap: 2rem; padding: 0.6rem 1rem; }
+  .title-wrap h1 { font-size: clamp(2.2rem, 9vh, 3.4rem); }
+  .title-wrap .crown { width: 3.6rem; }
+  .title-wrap .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.6rem; align-content: center; margin-top: 0; width: min(30rem, 56vw); }
+  .title-wrap .menu button { margin: 0; font-size: 0.85rem; padding: 0.55em 0.6em; min-height: 44px; }
+  .title-wrap .t-foot { display: none; }
+  .title-wrap .t-cred { position: absolute; bottom: 0.3rem; left: 0; right: 0; font-size: 0.6rem; }
+}

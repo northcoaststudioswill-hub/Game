@@ -61,6 +61,7 @@
   // he sees a new face and comes straight over
   let coming = null, lastT = 0;
   const stepPip = t => { const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t; if (!coming || !pip) return; if (G.talk || ui.isOpen() || G.scene !== 'hub' || G.dicing) return;
+    if (W.walker.target && W.walker.target.go) return;       // you are on your way somewhere you picked: Pip waits until you get there, rather than stepping in front of the gate
     const w = W.walker, dx = w.x - pip.root.position.x, dz = w.z - pip.root.position.z, d = Math.hypot(dx, dz);
     if (!coming.said) { coming.said = 1; ui.toast(coming.fetch ? '“Oi! ' + G.state.hero.name + '! Something has opened!” Pip is running over.' : coming.after ? '“Oi! ' + G.state.hero.name + '! Still breathing! Come here!” Pip is running over.' : '“Oi! Fresh meat! Hold up!” Somebody is running over.'); G.sfx('ui'); }
     if (d > 2.3) { const v = 4.2 * dt; pip.root.position.x += dx / d * v; pip.root.position.z += dz / d * v; pip.root.rotation.y = Math.atan2(dx, dz); coming.walk = (coming.walk || 0) + dt * 9; pip.pose({ t, act: 'idle', moving: 1, walk: coming.walk }); }

@@ -216,6 +216,7 @@
     if (!place) return;
     const hide = G.ui.isOpen() || !!G.placing || !!G.talk;
     const tb = $('topbar'), top0 = tb && tb.offsetHeight ? tb.getBoundingClientRect().bottom + 4 : 0, placed = [];
+    { const ob = $('objective'); if (ob && ob.offsetParent && !hide) { const r = ob.getBoundingClientRect(); if (r.width) placed.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }); } }       // names step around the objective line instead of hiding under it
     // names are laid out most important first: the one you are at, the goal, then by distance. A name off the screen is not drawn
     // (except the goal, which slides in to the edge), and a name that would land on another one moves down a line or is left out
     const order = place.spots.map((sp, i) => i).sort((a, b) => { const r = i => { const sp = place.spots[i]; return sp === near ? 0 : G.goalSpot && G.goalSpot() === sp ? 1 : sp.badge && sp.badge() ? 2 : 3 + Math.hypot(sp.x - W.walker.x, sp.z - W.walker.z) / 100; }; return r(a) - r(b); });

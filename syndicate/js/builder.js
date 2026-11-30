@@ -32,6 +32,7 @@
   const STEPS = [['cls', 'Class'], ['race', 'Blood'], ['bg', 'Past'], ['pers', 'Nature'], ['arts', 'Arts'], ['arm', 'Steel']];
   ui.create = function () {
     G.scene = 'create'; G.enterCreate();
+    { const pn = document.getElementById('panel'); if (pn && G.input.touch) { pn.style.pointerEvents = 'none'; setTimeout(() => { pn.style.pointerEvents = ''; }, 350); } }       // taps meant for the film that just ended do not pick a class
     const pick = G.createPick = G.createPick || { race: 'human', cls: 'fighter', name: '', bg: 'miner', pers: 'reckless', arm: null, step: 0 }; if (pick.step == null) pick.step = 0; pick.bg = pick.bg || 'miner'; pick.pers = pick.pers || 'reckless';
     const arms = () => (G.ARMS || []).filter(w => w.cls === pick.cls && !w.deed).sort((a, b) => (a.cost || 0) - (b.cost || 0)).slice(0, 3);
     // ability text without the dice, unless the player asks for them: "2d8 + WIS" reads as "solid damage", "heal 2d8 + WIS + 2 per level" as "heal a fair amount"
