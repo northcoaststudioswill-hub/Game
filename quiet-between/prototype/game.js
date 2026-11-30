@@ -67,6 +67,24 @@ const keyLight = new THREE.DirectionalLight(0xffe2c0, 1.1); keyLight.position.se
 const playerLight = new THREE.PointLight(0xffd3a0, 6, 8, 1.6); scene.add(playerLight);
 const alarmLight = new THREE.PointLight(0xff3020, 0, 16, 1.4); scene.add(alarmLight);
 
+// ---------------------------------------------------------------- toon: the whole game in cel shading
+// Every lit surface shades in bands instead of a smooth falloff (a patch to Three's physical lighting, so every
+// material in the game turns toon without being swapped, and anything that animates a material keeps working).
+// Characters add a rim light; the post pass draws ink outlines from depth. Settings: Graphics → Toon (on by default).
+const TOON = { on: (() => { try { return localStorage.getItem('qb-toon') !== '0'; } catch (e) { return true; } })() };
+if (TOON.on) {
+  const C = THREE.ShaderChunk, find = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+  const band = `float dotNL = saturate( dot( geometryNormal, directLight.direction ) );
+	dotNL = .12 * smoothstep( .0, .03, dotNL ) + .48 * smoothstep( .3, .33, dotNL ) + .4 * smoothstep( .66, .7, dotNL ); // three tones, crisp`;
+  if (C.lights_physical_pars_fragment.includes(find)) C.lights_physical_pars_fragment = C.lights_physical_pars_fragment.replace(find, band);
+}
+// a rim of light round a character's edge, the anime "pop" against the world
+const RIM = { color: new THREE.Color(1, .93, .85), str: { value: TOON.on ? .8 : 0 } };
+function rimLight(m) { if (!TOON.on || !m || m.userData.rim) return m; m.userData.rim = true;
+  const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); sh.uniforms.rimStr = RIM.str; sh.uniforms.rimCol = { value: RIM.color };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rimStr; uniform vec3 rimCol;')
+      .replace('#include <opaque_fragment>', 'float rimF = pow( 1. - saturate( dot( normalize( normal ), normalize( vViewPosition ) ) ), 3. );\n\toutgoingLight += rimCol * smoothstep( .35, .6, rimF ) * rimStr;\n\t#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'rim'; m.needsUpdate = true; return m; }
 // ---------------------------------------------------------------- graphics quality, shadows, the post chain
 // high: HDR post chain with MSAA and two-pass bloom, key-light shadows, two fixture lights.
 // med (the phone default): post chain with one bloom pass, no shadows, one fixture light. low: straight to screen.
@@ -113,7 +131,7 @@ function postInit() {
       gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
   // composite: bloom, location grade, hurt warp and fringing, acid at the edges, low-health drain, vignette, grain
   POST.comp = postMat(`#include <packing>
-    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
+    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform vec2 opx; uniform float ink; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv, cc = uv - .5; float r2 = dot(cc, cc);
@@ -127,6 +145,11 @@ function postInit() {
       float dz = texture2D(dep, uv).x, z = -perspectiveDepthToViewZ(dz, near, far);
       float coc = smoothstep(focus * 1.4 + 3., focus * 1.4 + 22., z) * dof; if (dz > .99999 && skyKeep > .5) coc = 0.;
       vec3 sb = texture2D(sc, uv).rgb; if (any(isnan(sb)) || any(isinf(sb))) sb = col; col = mix(col, sb, coc);
+      // ink: an outline wherever depth jumps (the edge of a figure against the room, a crate against the floor)
+      if (ink > .01 && dz < .99999) { float zl = -perspectiveDepthToViewZ(texture2D(dep, uv - vec2(opx.x, 0.)).x, near, far), zr = -perspectiveDepthToViewZ(texture2D(dep, uv + vec2(opx.x, 0.)).x, near, far);
+        float zu = -perspectiveDepthToViewZ(texture2D(dep, uv + vec2(0., opx.y)).x, near, far), zd = -perspectiveDepthToViewZ(texture2D(dep, uv - vec2(0., opx.y)).x, near, far);
+        float e = max(max(abs(zl - z), abs(zr - z)), max(abs(zu - z), abs(zd - z))) / max(z, .5);
+        col = mix(col, vec3(.05, .04, .045), smoothstep(.02, .055, e) * ink * .9 * (1. - smoothstep(60., 180., z))); }
       col += texture2D(bl, uv).rgb * str * bloomOn;
       col *= grade;
       float l = dot(col, vec3(.2126, .7152, .0722));
@@ -138,7 +161,7 @@ function postInit() {
       gl_FragColor = vec4(max(col, 0.), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { t: { value: null }, bl: { value: null }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
+    }`, { t: { value: null }, bl: { value: null }, opx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, ink: { value: TOON.on ? 1 : 0 }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
   POST.comp.toneMapped = true;
   postResize();
 }
@@ -171,7 +194,7 @@ function present() {
   U.acid.value = Math.min(1, ((player.h.reg && player.h.reg.acid) || 0) * 2.2 + (G.inAcid ? .5 : 0)); U.low.value = G.phase === 'play' ? clamp((38 - player.hp) / 38, 0, 1) : 0;
   U.sat.value = POST.sat; U.vig.value = POST.vig; U.grain.value = POST.grain; U.str.value = POST.str;
   U.drops.value = typeof DROPS !== 'undefined' ? DROPS : null; U.rain.value = POST.rain || 0; U.aspect.value = POST.w / POST.h;
-  U.sc.value = POST.c.texture; U.dep.value = POST.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.skyKeep.value = (typeof SPACE !== 'undefined' && SPACE.on) || HU || SP ? 1 : 0;
+  U.opx.value.set(1 / Math.max(1, POST.rt.width), 1 / Math.max(1, POST.rt.height)); U.sc.value = POST.c.texture; U.dep.value = POST.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.skyKeep.value = (typeof SPACE !== 'undefined' && SPACE.on) || HU || SP ? 1 : 0;
   U.focus.value = camera.position.distanceTo(_pf.set(player.x, 1.2, player.z)); U.dof.value = G.phase === 'title' ? .5 : .45 + .5 * (typeof CAMF !== 'undefined' ? CAMF.cut : 0);
   q.material = POST.comp; renderer.setRenderTarget(null); renderer.render(POST.scene, POST.cam);
 }
@@ -968,6 +991,29 @@ const FACE_TEX = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fill
     else { g.strokeStyle = 'rgba(110,50,45,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(53, 86); g.quadraticCurveTo(64, 89, 75, 86); g.stroke(); }
     g.fillStyle = 'rgba(180,80,70,.12)'; for (const x of [40, 88]) { g.beginPath(); g.arc(x, 72, 9, 0, 7); g.fill(); } g.restore(); };
   for (let f = 0; f < 8; f++) one((f % 4) * 128, (f < 4 ? 0 : 1) * 128, f === 7 ? 0 : f); }, false);
+// the anime face: big eyes with a coloured iris and two highlights, fine brows, a small nose and mouth, a blush.
+// Painted in full colour (the skin is in the texture). Same 4 x 2 frame layout as FACE_TEX, so the same animation drives it.
+const ANIME_FACE = canvasTex(512, 256, (g, w, h) => {
+  const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); g.fillStyle = '#f1cfb6'; g.fillRect(0, 0, 128, 128);
+    const sh = g.createLinearGradient(0, 90, 0, 128); sh.addColorStop(0, 'rgba(200,120,100,0)'); sh.addColorStop(1, 'rgba(200,120,100,.28)'); g.fillStyle = sh; g.fillRect(0, 0, 128, 128);
+    const look = f === 1 ? -3.5 : f === 2 ? 3.5 : 0, shut = f === 3, wince = f === 6;
+    for (const [x, s] of [[45, -1], [83, 1]]) {
+      if (shut) { g.strokeStyle = '#2a1712'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x - 12, 62); g.quadraticCurveTo(x, 70, x + 12, 62); g.stroke(); }
+      else if (wince) { g.strokeStyle = '#2a1712'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x - 11, 56); g.lineTo(x + s * 2, 62); g.lineTo(x - 11, 68); g.stroke(); }
+      else { g.fillStyle = '#fbf7f2'; g.beginPath(); g.ellipse(x, 62, 12, 13.5, 0, 0, 7); g.fill();
+        const ir = g.createLinearGradient(0, 50, 0, 75); ir.addColorStop(0, '#2c3f36'); ir.addColorStop(1, '#6f9a82'); g.fillStyle = ir; g.beginPath(); g.ellipse(x + look, 63, 8.5, 11, 0, 0, 7); g.fill();
+        g.fillStyle = '#121a16'; g.beginPath(); g.ellipse(x + look, 63, 3.6, 5.2, 0, 0, 7); g.fill();
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + look - 3, 58, 2.6, 0, 7); g.fill(); g.beginPath(); g.arc(x + look + 3, 68, 1.3, 0, 7); g.fill();
+        g.strokeStyle = '#1c100c'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 13, 58); g.quadraticCurveTo(x, 46, x + 14, 56); g.stroke(); // the upper lash, heavy
+        g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 9, 74); g.quadraticCurveTo(x, 77, x + 9, 74); g.stroke(); }
+      g.strokeStyle = '#3a1e16'; g.lineWidth = 2.6; g.beginPath(); const by = wince ? 44 : 40; g.moveTo(x - 12, by + (s < 0 ? 2 : -1)); g.quadraticCurveTo(x, by - 4 - (wince ? -3 : 0), x + 12, by + (s < 0 ? -1 : 2)); g.stroke(); } // brows: a little determined
+    g.strokeStyle = 'rgba(150,80,60,.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(66, 74); g.lineTo(63, 82); g.stroke(); // nose
+    g.fillStyle = 'rgba(235,120,110,.22)'; for (const x of [34, 94]) { g.beginPath(); g.ellipse(x, 80, 9, 5, 0, 0, 7); g.fill(); } // blush
+    if (f === 4 || f === 5) { g.fillStyle = '#7a2e2a'; g.beginPath(); g.ellipse(64, 94, 6, f === 4 ? 4.5 : 2.4, 0, 0, 7); g.fill(); }
+    else if (wince) { g.strokeStyle = '#6a2a26'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(56, 95); g.lineTo(72, 95); g.stroke(); }
+    else { g.strokeStyle = '#8a3a32'; g.lineWidth = 2; g.beginPath(); g.moveTo(58, 93); g.quadraticCurveTo(65, 95, 71, 92); g.stroke(); } // a half smile, on one side
+    g.restore(); };
+  for (let f = 0; f < 8; f++) one((f % 4) * 128, (f < 4 ? 0 : 1) * 128, f === 7 ? 0 : f); }, false);
 // map the front of a head onto the face texture (u across, v up); the back of the head gets plain skin
 function faceUV(geo, span, frontOnly) { const P = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (frontOnly && z < .02) uv.setXY(i, .02, .98); else uv.setXY(i, clamp(.5 + x / span, .02, .98), clamp(.53 + y / span, .02, .98)); } return geo; }
@@ -979,16 +1025,17 @@ const DECAL_MATS = [ // Cordon chevron, work-rig hazard stripes, convict stencil
   g => { g.fillStyle = '#e8e0c8'; g.font = 'bold 26px monospace'; g.textAlign = 'center'; g.fillText('D-' + (10 + ((Math.random() * 89) | 0)), 32, 42); },
 ].map(draw => new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); draw(g); }, false), transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }));
 function humanoid(o) {
+  const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
   const kind = o.kind || (o.commander ? 'cordon' : 'work'), ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
   // the visor is a mirror with a light behind it: the room on its face, her lamp through it
   const visor = new THREE.MeshStandardMaterial({ color: 0x8a94a0, emissive: o.visor, emissiveIntensity: .3, roughness: .05, metalness: 1, envMap: ENV.rt.texture, envMapIntensity: 1.5 });
   const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
-  const hips = new THREE.Group(); hips.position.y = .95; tilt.add(hips);
+  const hips = new THREE.Group(); hips.position.y = HIPY; tilt.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
-  const chest = capsule(.21, .3, suit); chest.position.y = .32; chest.scale.set(1.1, 1, .8); spine.add(chest);
-  const hipsM = capsule(.17, .06, suit); hipsM.rotation.z = Math.PI / 2; hipsM.scale.set(1, 1.15, .85); hipsM.position.y = .04; spine.add(hipsM);
+  const chest = capsule(ANIME ? .17 : .21, .3, suit); chest.position.y = .32; if (ANIME) chest.scale.set(1.02, 1, .78); else chest.scale.set(1.1, 1, .8); spine.add(chest);
+  const hipsM = capsule(ANIME ? .14 : .17, .06, suit); hipsM.rotation.z = Math.PI / 2; hipsM.scale.set(1, 1.15, .85); hipsM.position.y = .04; spine.add(hipsM);
   const pack = new THREE.Mesh(boxGeo(.36, .42, .16, 1, .06), trim); pack.position.set(0, .38, -.2); spine.add(pack);
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(.2, .21, .08, 18), trim); belt.scale.z = .75; belt.position.y = .04; spine.add(belt);
   const neck = new THREE.Group(); neck.position.y = .66; spine.add(neck);
@@ -1025,18 +1072,18 @@ function humanoid(o) {
     const b = capsule(r2, l2, m); b.position.y = -l2 / 2 - r2 * .6; lo.add(b);
     return [up, lo];
   };
-  const [lArm, lFore] = limb(.27, .55, spine, .075, .22, .065, .22, suit);
-  const [rArm, rFore] = limb(-.27, .55, spine, .075, .22, .065, .22, suit);
-  const [lLeg, lKnee] = limb(.11, 0, hips, .095, .3, .08, .32, suit);
-  const [rLeg, rKnee] = limb(-.11, 0, hips, .095, .3, .08, .32, suit);
+  const [lArm, lFore] = limb(ANIME ? .23 : .27, .55, spine, ANIME ? .06 : .075, .23, ANIME ? .052 : .065, .22, suit);
+  const [rArm, rFore] = limb(ANIME ? -.23 : -.27, .55, spine, ANIME ? .06 : .075, .23, ANIME ? .052 : .065, .22, suit);
+  const [lLeg, lKnee] = limb(ANIME ? .1 : .11, 0, hips, ANIME ? .088 : .095, ANIME ? .34 : .3, ANIME ? .072 : .08, ANIME ? .36 : .32, suit);
+  const [rLeg, rKnee] = limb(ANIME ? -.1 : -.11, 0, hips, ANIME ? .088 : .095, ANIME ? .34 : .3, ANIME ? .072 : .08, ANIME ? .36 : .32, suit);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
   const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, VP[1]).rotateZ(Math.PI / 2 - VP[1] / 2), trim); brow.rotation.x = -Math.PI / 2 + (Math.PI / 2 - VP[2]) + .05; brow.position.set(0, .12, .0); if (!bare) neck.add(brow);
   for (const k of [lKnee, rKnee]) { const kp = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), trim); kp.scale.set(1, 1.2, .7); kp.position.set(0, .02, .07); k.add(kp); }
   for (const f of [lFore, rFore]) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .07, 10), trim); cuff.position.y = -.27; f.add(cuff); }
   const ankles = [], toes = [];
-  for (const k of [lKnee, rKnee]) { const an = new THREE.Group(); an.position.y = -.41; k.add(an); const boot = new THREE.Mesh(boxGeo(.15, .12, .2, 1, .05), trim); boot.position.set(0, -.03, .02); an.add(boot);
+  for (const k of [lKnee, rKnee]) { const an = new THREE.Group(); an.position.y = ANIME ? -.45 : -.41; k.add(an); const boot = new THREE.Mesh(boxGeo(.15, .12, .2, 1, .05), trim); boot.position.set(0, -.03, .02); an.add(boot);
     const toe = new THREE.Group(); toe.position.set(0, -.07, .115); an.add(toe); const tc = new THREE.Mesh(boxGeo(.145, .085, .085, 1, .035), trim); tc.position.set(0, .03, .035); toe.add(tc); ankles.push(an); toes.push(toe); }
-  for (const s of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), trim); pad.position.set(s * .27, .58, 0); pad.scale.set(1.2, .7, 1.1); spine.add(pad); }
+  for (const s of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(ANIME ? .075 : .11, 10, 8), trim); pad.position.set(s * (ANIME ? .23 : .27), .58, 0); pad.scale.set(1.2, .7, 1.1); spine.add(pad); }
   const lWrist = new THREE.Group(); lWrist.position.y = -.31; lFore.add(lWrist);
   const rWrist = new THREE.Group(); rWrist.position.y = -.31; rFore.add(rWrist);
   const hand = new THREE.Group(); hand.position.y = -.02; rWrist.add(hand);
@@ -1081,7 +1128,7 @@ function humanoid(o) {
   if (o.commander) {
     // Cordon Commander: gold-edged pauldrons, rank bars on the chest, a crest down the helmet, a lean boarder's build
     const gold = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .35, metalness: .8 });
-    for (const sx of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 6, 16), gold); rim.position.set(sx * .27, .6, 0); rim.rotation.x = Math.PI / 2; rim.scale.set(1.2, 1.1, 1); spine.add(rim); }
+    for (const sx of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(ANIME ? .08 : .12, .016, 6, 16), gold); rim.position.set(sx * (ANIME ? .23 : .27), .6, 0); rim.rotation.x = Math.PI / 2; rim.scale.set(1.2, 1.1, 1); spine.add(rim); }
     for (let i = 0; i < 3; i++) { const bar = new THREE.Mesh(boxGeo(.07, .018, .02, 1), gold); bar.position.set(.1, .5 - i * .035, .175); spine.add(bar); }
     const crest = new THREE.Mesh(boxGeo(.03, .05, .3, 1), gold); crest.position.set(0, .29, -.01); neck.add(crest);
     const bell = new THREE.Mesh(boxGeo(.05, .07, .05, 1), gold); bell.position.set(-.16, .02, .12); spine.add(bell); // a tag at the belt
@@ -1106,6 +1153,31 @@ function humanoid(o) {
   scene.add(root);
   caster(root); sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
+  // ---- anime: Tender's own head and hair, for wherever the helmet comes off. Big eyes that blink and look and talk,
+  // a tapered jaw, sculpted dark auburn hair cropped short on one side with a long fringe. The helmet parts and these
+  // swap with setHelmet(on).
+  const helmParts = ANIME ? [...neck.children].filter(c => c.position.y > .04) : [], animeParts = [];
+  let animeFace = null;
+  if (ANIME) {
+    const skinT = ANIME_FACE.clone(); skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
+    const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
+    const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
+    for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
+    const head = new THREE.Mesh(faceUV(hg, .2, true), skinM); head.position.set(0, .115, .008); head.scale.set(.94, 1.02, .98); neck.add(head); animeParts.push(head);
+    for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
+    const hairM = rimLight(new THREE.MeshStandardMaterial({ color: o.hair ?? 0x5a2a1e, roughness: .55, metalness: .05 }));
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, 24, 14, 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
+    const lock = (x, y, z, r, h, rx, rz, sz = .45) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hairM); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.z = sz; neck.add(m); animeParts.push(m); return m; };
+    // the fringe: longer and swept to her right, cropped short over the left ear
+    // the fringe: strands rooted under the cap, hanging forward over her brow; longer and swept to her right
+    [[-.07, .175, .072, .03, .13, -.32], [-.04, .182, .084, .029, .12, -.16], [-.008, .186, .09, .027, .105, -.03], [.025, .184, .088, .025, .09, .12], [.056, .178, .078, .022, .07, .28]]
+      .forEach(([x, y, z, r, h, rz]) => lock(x, y, z, r, h, Math.PI - .55, rz));
+    lock(-.103, .085, .03, .03, .2, Math.PI - .08, .1, .55); // the long lock down past her right jaw
+    lock(.1, .13, -.012, .026, .07, Math.PI, -.2, .5); // cropped short over the left ear
+    for (let i = 0; i < 5; i++) lock(-.07 + i * .035, .075 - Math.abs(i - 2) * .006, -.098, .03, .11, Math.PI + .45, (i - 2) * .14, .5); // the back, tapering to the nape
+    const ucol = new THREE.Mesh(new THREE.CylinderGeometry(.062, .07, .07, 18, 1, true), trim); ucol.position.y = .005; neck.add(ucol); animeParts.push(ucol); // a uniform collar, not a helmet seal
+    animeFace = FACES.push({ h: null, tex: skinT, name: o.name || (o.player ? 'TENDER' : ''), nextBlink: Math.random() * 4, fr: 0 }) - 1;
+  }
   // the upper chest: everything above the ribs rides on it, so the spine can bend low and the chest can turn high
   const chestJ = new THREE.Group(); chestJ.position.y = .28; spine.add(chestJ);
   for (const c of [...spine.children]) { if (c === chestJ || c.position.y <= .25) continue; spine.remove(c); c.position.y -= .28; chestJ.add(c); }
@@ -1120,15 +1192,20 @@ function humanoid(o) {
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lWrist, rWrist, lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] };
   const cur = ZERO();
   const H_ = {
-    bare, cls: o.cls, faceMat: faceM, hairMat: bare ? hairMat : null,
+    bare, anime: ANIME, cls: o.cls, faceMat: faceM, hairMat: bare ? hairMat : null,
     reg, visGeo, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
-    pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch;
+    pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = HIPY - cur.crouch;
       if (POSTURE[o.cls]) { const [c, hd] = POSTURE[o.cls]; parts.chest.rotation.x += c; parts.head.rotation.x += hd; }
       for (const [key, sd] of [['l', 1], ['r', -1]]) { const gq = cur[key + 'Grip'], ch = fing[key];
         ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));
         const [t1, t2] = thumb[key]; t1.rotation.x = .3 + gq[2] * .7; t2.rotation.x = gq[2] * .9; } },
   };
-  H_.face = FACES[FACES.length - 1]; H_.face.h = H_; return H_;
+  const visorFace = ANIME ? FACES[animeFace - 1] : FACES[FACES.length - 1]; visorFace.h = H_; H_.face = visorFace;
+  if (ANIME) { const af = FACES[animeFace]; af.h = H_;
+    H_.setHelmet = on => { pack.visible = on; collar.visible = on; for (const c of helmParts) c.visible = on; for (const c of animeParts) c.visible = !on; H_.face = on ? visorFace : af; H_.helmet = on; };
+    H_.setHelmet(false); }
+  for (const m of [suit, trim]) rimLight(m);
+  return H_;
 }
 
 // ---------------------------------------------------------------- ragdolls (ported from Greybox)
@@ -1198,9 +1275,10 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true } // sentenced: convict grey
-  : HB || TG || OR || DP || DOCKED ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97, kind: 'convict', player: true } // convict salvage suit, rank stripped
-  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97, player: true });
+player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // sentenced: convict grey
+  : HB || TG || OR || DP || DOCKED ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // convict salvage suit, rank stripped
+  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97, player: true, anime: true, name: 'TENDER' });
+player.h.setHelmet && player.h.setHelmet(!!(HB || OR || OX)); // helmet on where the air or the job demands it; off where people live
 player.root = player.h.root; player.tilt = player.h.tilt;
 
 const enemies = [], allies = [], bolts = [], fx = [];

@@ -8,9 +8,10 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true } // sentenced: convict grey
-  : HB || TG || OR || DP || DOCKED ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97, kind: 'convict', player: true } // convict salvage suit, rank stripped
-  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97, player: true });
+player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // sentenced: convict grey
+  : HB || TG || OR || DP || DOCKED ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // convict salvage suit, rank stripped
+  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97, player: true, anime: true, name: 'TENDER' });
+player.h.setHelmet && player.h.setHelmet(!!(HB || OR || OX)); // helmet on where the air or the job demands it; off where people live
 player.root = player.h.root; player.tilt = player.h.tilt;
 
 const enemies = [], allies = [], bolts = [], fx = [];
