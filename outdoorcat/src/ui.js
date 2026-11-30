@@ -145,7 +145,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(RUN.inside?RUN.inside.n:areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();
  /* which way is home */
- {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
+ {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y),homeX=!RUN.inside&&!coop()&&M===CITY&&Math.hypot(b.x-CITY.home.x,b.y-CITY.home.y)<120;if(!homeX)
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}
@@ -179,7 +179,7 @@ function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
  if(win&&RUN.cleared)line('RECORD','ONE STRIKE OFF','#a8f080');
  if(RUN.repGain&&Math.abs(RUN.repGain)>=1)line('GOOD CAT',(RUN.repGain>0?'+':'')+Math.round(RUN.repGain)+' ('+repName()+')',RUN.repGain>0?'#a8f080':'#ff8a7a');
- if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a'),VH-36,3,'#ffffff')}
+ if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP TO GO ON':bn('a')+'  GO ON',VH-36,3,'#ffffff')}
 
 /* the cat screen. The name is a real text box laid over the canvas, so a phone shows its own keyboard */
 let NB=null;

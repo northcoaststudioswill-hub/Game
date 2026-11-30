@@ -48,7 +48,7 @@ function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],[
  text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
-(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0],dir=pressed('left')?-1:1;
+(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;
   if((id==='tsize'||id==='cb'||id==='camd')&&(pressed('a')||pressed('left')||pressed('right'))){if(id==='tsize'){SV.tsize=((SV.tsize||0)+dir+3)%3;layout()}else if(id==='cb')SV.cb=!SV.cb;else SV.camd=((SV.camd||0)+dir+3)%3;svSave();snd(520,.05);return}
   if(id==='keys'&&pressed('a')){keySel=0;state='keys';snd(520,.05);return}su()}})();
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='keys'){time+=dt;IN=readIn();keysUpdate();return}gu(dt)}})();
@@ -71,7 +71,7 @@ function saveImportText(t){try{const o=JSON.parse(t);if(!o||o.v!==1||!o.stats)th
 function saveImport(){if(!fileIn){fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='.json,application/json';fileIn.style.display='none';document.body.appendChild(fileIn);
   fileIn.addEventListener('change',()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>saveImportText(String(rd.result));rd.readAsText(f);fileIn.value=''})}fileIn.click()}
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='back');L.splice(i,0,['export','SAVE BACKUP: EXPORT',''],['import','SAVE BACKUP: IMPORT',''],);return L}})();
-(()=>{const su=settingsUpdate;settingsUpdate=function(){if(setMsgT>0)setMsgT-=1/60;const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
+(()=>{const su=settingsUpdate;settingsUpdate=function(){if(setMsgT>0)setMsgT-=1/60;const L=setItems();const id=L[setSel][0];
   if(id==='export'&&pressed('a')){saveExport();snd(660,.05);return}if(id==='import'&&pressed('a')){saveImport();snd(660,.05);return}su()}})();
 (()=>{const hs=hudSettings;hudSettings=function(){hs();const L=setItems(),st=Math.min(26,(VH-72)/L.length),rh=Math.min(22,st-3);
   /* on a phone the file picker has to open inside the tap itself */

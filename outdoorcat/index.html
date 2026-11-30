@@ -4604,7 +4604,7 @@ function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],[
  text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
-(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0],dir=pressed('left')?-1:1;
+(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;
   if((id==='tsize'||id==='cb'||id==='camd')&&(pressed('a')||pressed('left')||pressed('right'))){if(id==='tsize'){SV.tsize=((SV.tsize||0)+dir+3)%3;layout()}else if(id==='cb')SV.cb=!SV.cb;else SV.camd=((SV.camd||0)+dir+3)%3;svSave();snd(520,.05);return}
   if(id==='keys'&&pressed('a')){keySel=0;state='keys';snd(520,.05);return}su()}})();
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='keys'){time+=dt;IN=readIn();keysUpdate();return}gu(dt)}})();
@@ -4627,7 +4627,7 @@ function saveImportText(t){try{const o=JSON.parse(t);if(!o||o.v!==1||!o.stats)th
 function saveImport(){if(!fileIn){fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='.json,application/json';fileIn.style.display='none';document.body.appendChild(fileIn);
   fileIn.addEventListener('change',()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>saveImportText(String(rd.result));rd.readAsText(f);fileIn.value=''})}fileIn.click()}
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='back');L.splice(i,0,['export','SAVE BACKUP: EXPORT',''],['import','SAVE BACKUP: IMPORT',''],);return L}})();
-(()=>{const su=settingsUpdate;settingsUpdate=function(){if(setMsgT>0)setMsgT-=1/60;const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
+(()=>{const su=settingsUpdate;settingsUpdate=function(){if(setMsgT>0)setMsgT-=1/60;const L=setItems();const id=L[setSel][0];
   if(id==='export'&&pressed('a')){saveExport();snd(660,.05);return}if(id==='import'&&pressed('a')){saveImport();snd(660,.05);return}su()}})();
 (()=>{const hs=hudSettings;hudSettings=function(){hs();const L=setItems(),st=Math.min(26,(VH-72)/L.length),rh=Math.min(22,st-3);
   /* on a phone the file picker has to open inside the tap itself */
@@ -5033,7 +5033,7 @@ const MKTPT={x:96,y:252};
 /* ---------------- difficulty ---------------- */
 const MODES=[['outdoor','OUTDOOR'],['cozy','COZY'],['feral','FERAL']];
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='tsize');L.splice(i,0,['mode','DIFFICULTY',(MODES.find(m=>m[0]===(SV.mode||'outdoor'))||MODES[0])[1]]);return L}})();
-(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
+(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0];
   if(id==='mode'&&(pressed('a')||pressed('left')||pressed('right'))){const i=MODES.findIndex(m=>m[0]===(SV.mode||'outdoor')),d=pressed('left')?-1:1;SV.mode=MODES[(i+d+3)%3][0];svSave();snd(520,.05);return}su()}})();
 (()=>{const hc=hurtCat;hurtCat=function(n,e){const m=SV.mode;if(m==='cozy')n=Math.max(1,Math.round(n*.6));else if(m==='feral')n=Math.round(n*1.4);return hc(n,e)}})();
 (()=>{const ha=heatAdd;heatAdd=function(n,why){const m=SV.mode;return ha(n*(m==='cozy'?.6:m==='feral'?1.4:1),why)}})();
@@ -5988,6 +5988,72 @@ hudTitle=function(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'
  if(SV.stats.trips)ctext('LEVEL '+SV.lvl+'  ·  TRIPS '+SV.stats.trips+'  ·  MADE IT HOME '+SV.stats.home,VH-62,1,'#e8d8c0','#120a18');
  hx.globalAlpha=.55+.45*Math.sin(time*3.2);ctext(touchSeen?'TAP  TO  START':'PRESS  '+bn('a'),VH-46,3,'#ffffff');hx.globalAlpha=1};
 /* =====================================================================
+   OUTDOOR CAT — FIXES FROM THE BLIND PLAYTEST
+   TRAFFIC   A car about to hit you gives a warning first: a horn, and a
+             red ! over the cat with an arrow to the car. A car that hits
+             you knocks you flying and hurts (about half your health) instead
+             of killing you outright. Only with low health, or a fast car,
+             is it a run-over.
+   HOME      A HOME arrow always points at your own gate, with how far it is,
+             as well as the nearest way home (a drain, a path).
+   SCREEN    The first-trip tip moves to the top and shrinks after a few
+             seconds, so it never covers prompts or the going-home bar.
+             Messages wrap clear of the corner map. The end screen says
+             what A does.
+   PAD       Naming your cat with a controller: left/right on the name row
+             picks a name; A still lets you type one.
+   AT HOME   Louie keeps off the gate, and the gate wins when both are in
+             reach. A talk that just ended doesn't open again until you
+             step away.
+   OUT THERE Neighbors stand still when you come close, and you can meow
+             at them from a little further off. A cat stuck against
+             something (a fence, the skid steer) for a moment slips free.
+   ===================================================================== */
+/* ---------------- traffic ---------------- */
+(()=>{const ro=runOver;runOver=function(v){if(C.down||coop()||SV.mode==='cozy')return ro.apply(this,arguments);const mx=catStats().hp;
+ if(C.hp<mx*.35||v.spd>(v.vmax||100)*.9&&C.hp<mx*.6)return ro.apply(this,arguments);
+ RUN.shake=16;noise(.3,.5,300,'lowpass');snd(110,.25,60,'sawtooth',.05);const l=Math.hypot(C.x-v.x,C.y-v.y)||1;C.kx=(C.x-v.x)/l*280;C.ky=(C.y-v.y)/l*280;C.daze=1.1;C.inv=0;
+ hurtCat(Math.round(mx*.45));C.inv=1.6;ftxt(C.x,C.y-8,'THUMP','#ffffff');say('HIT BY A CAR. THAT HURT. GET OFF THE ROAD.',2.6,'#ff8a7a')}})();
+function carWarn(dt){if(!RUN||RUN.inside||coop()||C.down||C.up||!RUN.vehs)return;RUN.warn=null;let best=null,bt=1.4;
+ for(const v of RUN.vehs){if(v.wreck||v.kind==='bike'||v.spd<12)continue;const dx=C.x-v.x,dy=C.y-v.y,along=dx*v.tx+dy*v.ty;if(along<0)continue;
+  const side=Math.abs(dx*-v.ty+dy*v.tx),t=along/v.spd;if(side<(VK[v.kind].wid||22)/2+10&&t<bt){bt=t;best=v}}
+ if(best){RUN.warn=best;if(!(best.honkT>RUN.t)){best.honkT=RUN.t+3;snd(330,.22,0,'square',.05);setTimeout(()=>snd(330,.18,0,'square',.05),260)}}}
+(()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);carWarn(dt);unstick(dt)}})();
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='raid'||!RUN||!RUN.warn||C.down)return;hx.setTransform(hudS,0,0,hudS,0,0);
+ const p=project(C.x,24,C.y);if(!p)return;const v=RUN.warn,a=Math.atan2(v.y-C.y,v.x-C.x),pulse=((time*8)|0)%2;
+ hx.fillStyle=pulse?'#ff3030':'#ffd94d';hx.strokeStyle='#120a18';hx.lineWidth=3;hx.font=FONT(FSZ[3]);hx.textAlign='center';hx.textBaseline='bottom';hx.strokeText('!',p.x,p.y-4);hx.fillText('!',p.x,p.y-4);
+ hx.save();hx.translate(p.x+Math.cos(a)*30,p.y+10+Math.sin(a)*30);hx.rotate(a);hx.beginPath();hx.moveTo(10,0);hx.lineTo(-6,-7);hx.lineTo(-6,7);hx.closePath();hx.stroke();hx.fill();hx.restore()}})();
+/* ---------------- the HOME arrow ---------------- */
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='raid'||!RUN||RUN.inside||coop()||RUN.M!==CITY)return;hx.setTransform(hudS,0,0,hudS,0,0);
+ const H=CITY.home,d=Math.hypot(H.x-C.x,H.y-C.y);if(d<60)return;const p=project(H.x,4,H.y);if(p&&p.x>30&&p.x<VW-30&&p.y>30&&p.y<VH-30){ctext('HOME',p.y-24,1,'#30c8b0','#120a18',p.x);return}
+ const a=Math.atan2(H.y-C.y,H.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=clamp(VH/2+Math.sin(a)*ry,74,VH-60);
+ hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#30c8b0';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(11,0);hx.lineTo(-6,-8);hx.lineTo(-2,0);hx.lineTo(-6,8);hx.closePath();hx.stroke();hx.fill();hx.restore();
+ ctext('HOME '+Math.round(d/MU)+'m',clamp(ay+11,14,VH-20),1,'#30c8b0','#120a18',clamp(ax,44,VW-44))}})();
+/* ---------------- the screen ---------------- */
+hudTut=function(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T)return;if(RUN.tutAt!==SV.tut.i){RUN.tutAt=SV.tut.i;RUN.tutT0=time}
+ const big=time-RUN.tutT0<6,s=T.hint(),hd='TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n;
+ if(big){const w=Math.min(VW-280,Math.max(tw(s,2),tw(hd,1))+24),x=VW/2-w/2,y=112;r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text(hd,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,tw(s,2)<w-20?2:1,'#ffffff',null)}
+ else{const t=hd+' · '+s,w=Math.min(VW-40,tw(t,1)+16),x=VW/2-w/2,y=VH-18;r('rgba(20,14,30,.78)',x,y,w,14);r('#c0a8f0',x,y,2,14);text(t,x+8,y+2,1,'#e8e0f8',null)}};
+(()=>{const bn0=banner;banner=function(msg,y,col){if(state==='raid'&&y<120){const L=wrapPx(msg,VW-280,1).slice(0,3);if(L.length>1||tw(msg,2)>VW-280){const w=Math.max(...L.map(l=>tw(l,1)))+20,x=VW/2-w/2;r('rgba(12,8,20,.82)',x,y-3,w,L.length*12+6);L.forEach((l,i)=>ctext(l,y+i*12,1,col||'#ffffff',null));return}}return bn0.apply(this,arguments)}})();
+/* ---------------- naming with a pad ---------------- */
+(()=>{const cu=catUpdate;catUpdate=function(dt){if(uiSel===0&&CT&&(pressed('left')||pressed('right'))){const i=CATNAMES.indexOf((CT.name||'').toUpperCase()),d=pressed('left')?-1:1;CT.name=CATNAMES[(i+d+CATNAMES.length)%CATNAMES.length];if(NB)NB.value=CT.name;snd(520,.04);return}return cu.apply(this,arguments)}})();
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state==='cat'&&uiSel===0){hx.setTransform(hudS,0,0,hudS,0,0);ctext(touchSeen?'TAP THE NAME TO TYPE ONE':'LEFT / RIGHT: PICK A NAME  ·  '+bn('a')+': TYPE ONE',VH-14,1,'#ffd94d','#120a18')}}})();
+/* ---------------- at home ---------------- */
+(()=>{const hu=homeUpdate;homeUpdate=function(dt){const r0=hu.apply(this,arguments);if(typeof LOU!=='undefined'){const g=HOMEPT.gate;if(Math.abs(LOU.tx-g.x)<40&&LOU.ty>196)LOU.ty=186;if(Math.hypot(LOU.x-g.x,LOU.y-g.y)<30){LOU.tx=g.x+(LOU.x<g.x?-60:60);LOU.ty=190}}
+ if(talkCool&&Math.hypot(C.x-talkCool.x,C.y-talkCool.y)>28)talkCool=null;return r0}})();
+(()=>{const ht=homeTargets;homeTargets=function(){let L=ht();const g=HOMEPT.gate;if(Math.hypot(C.x-g.x,C.y-g.y)<18)L=L.filter(t=>t.k!=='npc'||t.who!=='LOUIE');if(talkCool)L=L.filter(t=>!(t.k==='npc'&&t.who===talkCool.who));return L}})();
+let talkCool=null;
+(()=>{const ts=talkStart;talkStart=function(who){const r0=ts.apply(this,arguments);talkCool={who,x:C.x,y:C.y};return r0}})();
+/* ---------------- out there ---------------- */
+(()=>{const nu=nbUpdate;nbUpdate=function(dt){const keep=(RUN.npcs||[]).filter(n=>!n.hidden&&Math.hypot(n.x-C.x,n.y-C.y)<70).map(n=>[n,n.x,n.y]);nu(dt);for(const[n,x,y]of keep){if(Math.hypot(n.x-C.x,n.y-C.y)<70){n.x=x;n.y=y;n.yaw=Math.atan2(C.x-n.x,C.y-n.y)}}}})();
+(()=>{const nn=nbNear;nbNear=function(){const r0=nn();if(r0)return r0;let b=null,bd=42;for(const n of RUN.npcs||[]){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d<bd){bd=d;b=n}}if(!b)return null;
+ const s=nbS(b.id),q=nbQ(b.id);return{k:'npc',nb:b,n:(q&&s.given&&nbReady(b.id)?'GIVE TO ':'MEOW AT ')+b.B.n}}})();
+function unstick(dt){if(coop()||C.down||RUN.search||RUN.inside)return;const push=Math.abs(IN.mx||0)+Math.abs(IN.my||0)>.5;const u=RUN.stk||(RUN.stk={x:C.x,y:C.y,t:0});
+ if(!push){u.t=0;u.x=C.x;u.y=C.y;return}if(Math.hypot(C.x-u.x,C.y-u.y)>3){u.t=0;u.x=C.x;u.y=C.y;return}u.t+=dt;
+ if(u.t<(C.up?2.2:1.3))return;u.t=0;const M=RUN.M;if(!M.walk)return;const G=M.wG;let best=null,bd=1e9;const c0=(C.x/G)|0,r0=(C.y/G)|0;
+ for(let r=-6;r<=6;r++)for(let c=-6;c<=6;c++){const cc=c0+c,rr=r0+r;if(cc<0||rr<0||cc>=M.wcw||rr>=M.wch||!M.walk[rr*M.wcw+cc])continue;const x=cc*G+G/2,y=rr*G+G/2;if(mapBlocked(M,x,y,6))continue;const d=Math.hypot(x-C.x,y-C.y);if(d>4&&d<bd){bd=d;best=[x,y]}}
+ if(best){C.up=null;C.z=0;C.x=best[0];C.y=best[1];u.x=C.x;u.y=C.y;ftxt(C.x,C.y,'WRIGGLE','#ffffff')}}
+/* =====================================================================
    OUTDOOR CAT — THE INTRO
    A short film made in the engine, in the real town of Fairlook Grove,
    with its own tune. It plays the first time you press a button on the
@@ -6402,7 +6468,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(RUN.inside?RUN.inside.n:areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();
  /* which way is home */
- {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
+ {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y),homeX=!RUN.inside&&!coop()&&M===CITY&&Math.hypot(b.x-CITY.home.x,b.y-CITY.home.y)<120;if(!homeX)
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}
@@ -6436,7 +6502,7 @@ function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
  if(win&&RUN.cleared)line('RECORD','ONE STRIKE OFF','#a8f080');
  if(RUN.repGain&&Math.abs(RUN.repGain)>=1)line('GOOD CAT',(RUN.repGain>0?'+':'')+Math.round(RUN.repGain)+' ('+repName()+')',RUN.repGain>0?'#a8f080':'#ff8a7a');
- if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a'),VH-36,3,'#ffffff')}
+ if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP TO GO ON':bn('a')+'  GO ON',VH-36,3,'#ffffff')}
 
 /* the cat screen. The name is a real text box laid over the canvas, so a phone shows its own keyboard */
 let NB=null;

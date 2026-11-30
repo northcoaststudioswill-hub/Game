@@ -79,7 +79,7 @@ const MKTPT={x:96,y:252};
 /* ---------------- difficulty ---------------- */
 const MODES=[['outdoor','OUTDOOR'],['cozy','COZY'],['feral','FERAL']];
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='tsize');L.splice(i,0,['mode','DIFFICULTY',(MODES.find(m=>m[0]===(SV.mode||'outdoor'))||MODES[0])[1]]);return L}})();
-(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
+(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0];
   if(id==='mode'&&(pressed('a')||pressed('left')||pressed('right'))){const i=MODES.findIndex(m=>m[0]===(SV.mode||'outdoor')),d=pressed('left')?-1:1;SV.mode=MODES[(i+d+3)%3][0];svSave();snd(520,.05);return}su()}})();
 (()=>{const hc=hurtCat;hurtCat=function(n,e){const m=SV.mode;if(m==='cozy')n=Math.max(1,Math.round(n*.6));else if(m==='feral')n=Math.round(n*1.4);return hc(n,e)}})();
 (()=>{const ha=heatAdd;heatAdd=function(n,why){const m=SV.mode;return ha(n*(m==='cozy'?.6:m==='feral'?1.4:1),why)}})();
