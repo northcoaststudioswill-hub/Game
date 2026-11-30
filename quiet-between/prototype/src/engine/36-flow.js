@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- flow
 function begin() {
+  if (G.levelLoading) { G.beginQueued = true; return; } // a lifted level is still loading
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
   if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }

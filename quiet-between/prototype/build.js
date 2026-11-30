@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Build: stitch src/ (in manifest order) into game.js, then make the single-file build with Three inlined.
-// Edit the files in src/, never game.js. Run: node build.js   (from quiet-between/prototype)
-const fs = require('fs'), path = require('path'), here = __dirname;
-const manifest = JSON.parse(fs.readFileSync(path.join(here, 'src/manifest.json'), 'utf8'));
-const game = manifest.map(p => fs.readFileSync(path.join(here, 'src', p), 'utf8')).join('');
+// Prototype build (no npm needed): stitch src/ into game.js, copy the lifted levels next to it, and make the single
+// file with Three and every lifted level inlined. The Vite build (../web) uses the same stitch. Run: node build.js
+const fs = require('fs'), path = require('path'), here = __dirname, { stitch, LEVELS } = require('../tools/stitch.cjs');
+const { game, mods, names, parts } = stitch('proto');
 fs.writeFileSync(path.join(here, 'game.js'), game);
-const html = fs.readFileSync(path.join(here, 'index.html'), 'utf8'), three = fs.readFileSync(path.join(here, 'vendor/three.module.min.js'));
-const map = `<script type="importmap">{"imports":{"three":"data:text/javascript;base64,${three.toString('base64')}"}}</script>`;
+fs.rmSync(path.join(here, 'levels'), { recursive: true, force: true }); fs.mkdirSync(path.join(here, 'levels'));
+for (const m of mods) fs.copyFileSync(path.join(LEVELS, m + '.js'), path.join(here, 'levels', m + '.js'));
+const html = fs.readFileSync(path.join(here, 'index.html'), 'utf8'), b64 = f => fs.readFileSync(f).toString('base64');
+const imports = { three: `data:text/javascript;base64,${b64(path.join(here, 'vendor/three.module.min.js'))}` };
+for (const m of mods) imports[`qb-level/${m}.js`] = `data:text/javascript;base64,${b64(path.join(LEVELS, m + '.js'))}`;
 const inline = game.replace("import * as THREE from './vendor/three.module.min.js';", "import * as THREE from 'three';").replace(/<\/script>/g, '<\\/script>');
 const tag = '<script type="module" src="game.js"></script>'; if (!html.includes(tag)) throw new Error('index.html has no game.js script tag');
-fs.writeFileSync(path.join(here, 'play-single-file.html'), html.replace(tag, () => `${map}\n<script type="module">\n${inline}\n</script>`));
-console.log(`game.js: ${manifest.length} parts, ${game.split('\n').length} lines · play-single-file.html rebuilt`);
+fs.writeFileSync(path.join(here, 'play-single-file.html'), html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(tag, () => `<script type="importmap">${JSON.stringify({ imports })}</script>\n<script type="module">\n${inline}\n</script>`));
+console.log(`game.js: ${parts} parts, ${names} names in the context · lifted levels: ${mods.join(', ') || 'none'} · play-single-file.html rebuilt`);
