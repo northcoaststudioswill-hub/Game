@@ -751,7 +751,8 @@ if (TG) { harbor.position.set(260, -520, -620); }
 //   lArm/rArm [x,y,z]: x<0 swings forward; z>0 raises left arm out, z<0 raises right arm out.
 //   lFore/rFore: x<0 bends the forearm forward. lLeg/rLeg x<0 thigh forward; lKnee/rKnee x>0 bends.
 //   spine [x,y,z]: x>0 leans forward, y>0 brings right shoulder forward. head likewise. crouch: metres.
-const ZERO = () => ({ lArm: [0, 0, 0], rArm: [0, 0, 0], lFore: [0, 0, 0], rFore: [0, 0, 0], lLeg: [0, 0, 0], rLeg: [0, 0, 0], lKnee: [0, 0, 0], rKnee: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0], crouch: 0 });
+const ZERO = () => ({ lArm: [0, 0, 0], rArm: [0, 0, 0], lFore: [0, 0, 0], rFore: [0, 0, 0], lLeg: [0, 0, 0], rLeg: [0, 0, 0], lKnee: [0, 0, 0], rKnee: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0], crouch: 0,
+  chest: [0, 0, 0], neck: [0, 0, 0], lClav: [0, 0, 0], rClav: [0, 0, 0], lWrist: [0, 0, 0], rWrist: [0, 0, 0], lAnkle: [0, 0, 0], rAnkle: [0, 0, 0], lToe: [0, 0, 0], rToe: [0, 0, 0], lGrip: [.35, .1, .4], rGrip: [.35, .1, .4] });
 function blendPose(cur, tgt, k, dt) { const t = 1 - Math.exp(-k * dt); for (const key in tgt) { if (key === 'crouch') cur.crouch = lerp(cur.crouch, tgt.crouch, t); else for (let i = 0; i < 3; i++) cur[key][i] = lerp(cur[key][i], tgt[key][i], t); } }
 
 // feet that stay planted: the walk cycle advances by distance covered, at the stride the leg swing produces
@@ -760,7 +761,7 @@ function strideRate(speed) { if (speed < .04) return 0; const amp = .75 * Math.s
 // a blow with weight: a small wind-back, a fast snap to contact, a beat held there, then an unhurried recovery
 function blow(k, contact = .35) { if (k < .12) return -.22 * Math.sin(k / .12 * Math.PI * .5); if (k < contact) { const t = (k - .12) / (contact - .12); return -.22 + 1.22 * (1 - Math.pow(1 - t, 3)); }
   if (k < contact + .1) return 1; const t = (k - contact - .1) / (1 - contact - .1); return 1 - t * t * (3 - 2 * t); }
-function poseFor(s) {
+function poseBase(s) {
   // s: {state, t, phase, speed, combo, guard}
   const p = ZERO(), ph = s.phase || 0, sp = clamp(s.speed / 5, 0, 1);
   const guard = s.guard ? 1 : 0;
@@ -925,9 +926,32 @@ function suitWeather(dt) {
   }
 }
 const _grimeCol = new THREE.Color(0x5c4a26);
+// ---- the rest of the skeleton, worked out from the big joints: hands that make fists and open to talk, wrists that
+// follow through, a chest that breathes and counter-turns against the hips, collarbones that lift with the arms,
+// ankles that keep the feet under her and roll through a step, toes that push off
+function poseFor(s) { return poseDetail(poseBase(s), s); }
+function poseDetail(p, s) {
+  const st = s.state, ph = s.phase || 0, sp = s.speed || 0, t = s.t || 0, run = Math.min(1, sp / 4), moving = sp > .2 && (st === 'idle' || st === 'run');
+  const fist = ['jab', 'cross', 'heavy', 'charging', 'takedown', 'counter', 'strike', 'windup', 'brace', 'knee'].includes(st) || s.guard;
+  const open = ['talk', 'shove', 'grapple', 'vault', 'float', 'cower', 'dodge', 'getup', 'skid', 'hit'].includes(st);
+  const g = fist ? .97 : open ? .1 : .34 + Math.sin(t * .7) * .04;
+  p.lGrip = [g, open ? .6 : .12, fist ? .95 : open ? .15 : .45]; p.rGrip = [s.weapon ? .95 : g, open ? .6 : .12, fist || s.weapon ? .95 : open ? .15 : .45];
+  if (st === 'talk') { p.rWrist = [-.2, Math.sin(t * 3) * .4, .3]; p.lWrist = [.1, 0, -.2 + Math.sin(t * 2.4) * .3]; }
+  else if (fist) { p.lWrist = [-.05, 0, 0]; p.rWrist = [-.05, 0, 0]; }
+  else { p.lWrist = [.18 + run * .1, 0, .12]; p.rWrist = [.18 + run * .1, 0, -.12]; }
+  const breath = Math.sin(t * 1.7) * (st === 'pant' ? .06 : .02);
+  p.chest = [breath + p.spine[0] * .25, -Math.sin(ph) * .14 * run + p.spine[1] * .3, 0];
+  p.lClav = [0, 0, Math.max(0, -p.lArm[0] - 1.5) * .3 + Math.max(0, p.lArm[2] - .8) * .2]; p.rClav = [0, 0, -Math.max(0, -p.rArm[0] - 1.5) * .3 - Math.max(0, -p.rArm[2] - .8) * .2];
+  p.neck = [p.head[0] * .35, p.head[1] * .35, p.head[2] * .3];
+  for (const [L, K, A, T] of [['lLeg', 'lKnee', 'lAnkle', 'lToe'], ['rLeg', 'rKnee', 'rAnkle', 'rToe']]) {
+    const flat = -(p[L][0] + p[K][0]) * .85; // keep the sole level under her
+    if (moving) { const sw = Math.sin(ph + (L === 'lLeg' ? 0 : Math.PI)); p[A] = [flat * .4 - sw * .32 * run, 0, 0]; p[T] = [Math.max(0, sw) * .55 * run, 0, 0]; }
+    else { p[A] = [flat, 0, -p[L][2] * .6]; p[T] = [Math.max(0, -flat) * .4, 0, 0]; } }
+  return p;
+}
 // ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
 const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
-const FACE_MATS = {}, HAIR_MATS = {}, FACES = [];
+const FACE_MATS = {}, HAIR_MATS = {}, FACES = [], FING_GEO = {};
 // drawn white so the skin colour tints it. An atlas of eight faces, 4 x 2: open, glance left, glance right, blink, talk, talk (half), wince, open.
 const FACE_TEX = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
   const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip();
@@ -1008,18 +1032,29 @@ function humanoid(o) {
   const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, VP[1]).rotateZ(Math.PI / 2 - VP[1] / 2), trim); brow.rotation.x = -Math.PI / 2 + (Math.PI / 2 - VP[2]) + .05; brow.position.set(0, .12, .0); if (!bare) neck.add(brow);
   for (const k of [lKnee, rKnee]) { const kp = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), trim); kp.scale.set(1, 1.2, .7); kp.position.set(0, .02, .07); k.add(kp); }
   for (const f of [lFore, rFore]) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .07, 10), trim); cuff.position.y = -.27; f.add(cuff); }
-  for (const k of [lKnee, rKnee]) { const boot = new THREE.Mesh(boxGeo(.15, .12, .26, 1, .05), trim); boot.position.set(0, -.44, .04); k.add(boot); }
+  const ankles = [], toes = [];
+  for (const k of [lKnee, rKnee]) { const an = new THREE.Group(); an.position.y = -.41; k.add(an); const boot = new THREE.Mesh(boxGeo(.15, .12, .2, 1, .05), trim); boot.position.set(0, -.03, .02); an.add(boot);
+    const toe = new THREE.Group(); toe.position.set(0, -.07, .115); an.add(toe); const tc = new THREE.Mesh(boxGeo(.145, .085, .085, 1, .035), trim); tc.position.set(0, .03, .035); toe.add(tc); ankles.push(an); toes.push(toe); }
   for (const s of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), trim); pad.position.set(s * .27, .58, 0); pad.scale.set(1.2, .7, 1.1); spine.add(pad); }
-  const hand = new THREE.Group(); hand.position.y = -.33; rFore.add(hand);
+  const lWrist = new THREE.Group(); lWrist.position.y = -.31; lFore.add(lWrist);
+  const rWrist = new THREE.Group(); rWrist.position.y = -.31; rFore.add(rWrist);
+  const hand = new THREE.Group(); hand.position.y = -.02; rWrist.add(hand);
   // joints: a soft elbow so arms don't read as two sticks
   for (const f of [lFore, rFore]) { const el = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), suit); f.add(el); }
   for (const k of [lKnee, rKnee]) { const kn = new THREE.Mesh(new THREE.SphereGeometry(.082, 12, 10), suit); k.add(kn); }
-  // gloves: a palm, four fingers in a mitt, a thumb
-  const glove = (parent, side) => { const g = new THREE.Group(); g.position.y = parent === hand ? 0 : -.33; parent.add(g);
-    const palm = new THREE.Mesh(boxGeo(.075, .09, .05, 1, .022), trim); palm.position.y = -.04; g.add(palm);
-    const mitt = new THREE.Mesh(boxGeo(.072, .06, .046, 1, .02), trim); mitt.position.set(0, -.1, .012); mitt.rotation.x = .35; g.add(mitt);
-    const th = capsule(.016, .035, trim); th.position.set(side * .043, -.045, .02); th.rotation.z = side * .5; g.add(th); };
-  glove(hand, -1); glove(lFore, 1);
+  // hands: a palm, fingers in joints, a thumb that opposes. Tender and the people with names get three joints a finger;
+  // a crowd gets two, and a single block for the four fingers, so a street of them stays cheap
+  const FULL = !!(o.player || o.name || o.commander), fing = { l: [], r: [] }, thumb = {};
+  const fgeo = (w, l, d) => { const k = w + ':' + l + ':' + d; return FING_GEO[k] || (FING_GEO[k] = boxGeo(w, l, d, 1, Math.min(w, d) * .45).translate(0, -l / 2, 0)); };
+  for (const [wrist, side, key] of [[lWrist, 1, 'l'], [rWrist, -1, 'r']]) {
+    const palm = new THREE.Mesh(boxGeo(.075, .085, .045, 1, .02), trim); palm.position.y = -.045; wrist.add(palm);
+    const segs = FULL ? [.03, .024, .019] : [.042, .034], cols = FULL ? [-.027, -.009, .009, .027] : [0];
+    for (const x of cols) { let par = wrist; const chain = [];
+      segs.forEach((L, i) => { const j = new THREE.Group(); j.position.set(i ? 0 : x * side, i ? -segs[i - 1] : -.088, i ? 0 : .003); par.add(j);
+        j.add(new THREE.Mesh(fgeo(FULL ? .016 : .072, L, FULL ? .019 : .044), trim)); chain.push(j); par = j; });
+      fing[key].push(chain); }
+    const tb = new THREE.Group(); tb.position.set(side * .036, -.035, .02); tb.rotation.set(.3, side * .5, side * .7); wrist.add(tb);
+    const t2 = new THREE.Group(); t2.position.y = -.03; tb.add(t2); tb.add(new THREE.Mesh(fgeo(.02, .03, .02), trim)); t2.add(new THREE.Mesh(fgeo(.018, .025, .018), trim)); thumb[key] = [tb, t2]; }
   if (kind === 'convict') { // issue harness: two straps crossed on the chest, a wide collar
     for (const sgn of [-1, 1]) { const st = new THREE.Mesh(boxGeo(.045, .5, .02, 1, .008), trim); st.position.set(0, .34, .17); st.rotation.z = sgn * .55; st.rotation.x = -.12; spine.add(st); }
     collar.scale.set(1.25, 1.25, 1.6);
@@ -1065,12 +1100,26 @@ function humanoid(o) {
   scene.add(root);
   caster(root); sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
-  const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: neck };
+  // the upper chest: everything above the ribs rides on it, so the spine can bend low and the chest can turn high
+  const chestJ = new THREE.Group(); chestJ.position.y = .28; spine.add(chestJ);
+  for (const c of [...spine.children]) { if (c === chestJ || c.position.y <= .25) continue; spine.remove(c); c.position.y -= .28; chestJ.add(c); }
+  // collarbones: the arms hang from them, and so do the shoulder plates
+  const clav = [];
+  for (const [arm, sd] of [[lArm, 1], [rArm, -1]]) { const cl = new THREE.Group(); cl.position.set(sd * .07, arm.position.y, 0); chestJ.add(cl); chestJ.remove(arm); arm.position.set(sd * .2, 0, 0); cl.add(arm);
+    for (const c of [...chestJ.children]) if (c !== cl && Math.sign(c.position.x) === sd && Math.abs(Math.abs(c.position.x) - .27) < .03 && Math.abs(c.position.y - cl.position.y) < .1) { chestJ.remove(c); c.position.x -= sd * .07; c.position.y -= cl.position.y; cl.add(c); }
+    clav.push(cl); }
+  // the neck under the head: the head nods on top of it
+  const headJ = new THREE.Group(); headJ.position.y = .06; neck.add(headJ);
+  for (const c of [...neck.children]) { if (c === headJ || c.position.y <= .04) continue; neck.remove(c); c.position.y -= .06; headJ.add(c); }
+  const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lWrist, rWrist, lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] };
   const cur = ZERO();
   const H_ = {
     bare, faceMat: faceM, hairMat: bare ? hairMat : null,
     reg, visGeo, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
-    pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch; },
+    pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch;
+      for (const [key, sd] of [['l', 1], ['r', -1]]) { const gq = cur[key + 'Grip'], ch = fing[key];
+        ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));
+        const [t1, t2] = thumb[key]; t1.rotation.x = .3 + gq[2] * .7; t2.rotation.x = gq[2] * .9; } },
   };
   H_.face = FACES[FACES.length - 1]; H_.face.h = H_; return H_;
 }
@@ -5730,6 +5779,6 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { scene, MER, MEDS, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

@@ -1,0 +1,109 @@
+// ================================================================ THE RECORD: everything Tender knows, in her words, unlocked as she finds it
+// All of it from the Lore Bible. Nothing here invents canon the bible doesn't hold; where Tender guesses, she says so.
+const RECORD = {
+  // places
+  meridian: ['Places', 'Meridian', 'Six voyage hulls joined end to end and spun up: twenty kilometres long, six across, once round every hundred and sixteen seconds. Six hundred thousand people live on the inside of it and call the inside "down".'],
+  floor: ['Places', 'The Floor', 'Towns, parks, reservoirs, roads that curve up and over your head until they\'re somebody else\'s roof. Throw a ball straight up and it comes down a few metres spinward. Children learn the curve before they learn to read.'],
+  lightline: ['Places', 'The lightline', 'The sun we built: a line of light down the axis. It goes amber every evening and dark for one hour a year, at Midwatch. Everybody on the Floor knows what time it is by its colour.'],
+  lowmarket: ['Places', 'Lowmarket', 'Forty thousand people by the Number Four air plant, over Section Eight, where the Constancy\'s old keel frames run under the yard floor. Stalls that sell everything twice. Structure paints red rings round the cracks.'],
+  spine: ['Places', 'The Spine', 'The zero-g axis: docks, foundries, the Cordon. You can tell a Spine worker by how they put a cup down. Very gently.'],
+  spokes: ['Places', 'The spokes', 'Twelve of them, Floor to Spine. Four minutes in a lift car, and you get lighter the whole way up. Your stomach gets there first.'],
+  berthhall: ['Places', 'The Berth Hall', 'The old bridge of the Patience, in the forward cap. The only window on Meridian that holds Harbor still. The rich get the still view. Everyone else gets it in flashes, once every two minutes.'],
+  vaults: ['Places', 'The Vaults', 'The old preservation halls in the forward cap. Empty pods in rows, cleaned every year by people whose great-grandparents cleaned them full. The Roll is kept there.'],
+  structure: ['Places', 'Structure', 'The engineering offices in the old Constancy section. Drawings, surveys, records. Lindqvist territory, by concession.'],
+  listening: ['Places', 'The Listening', 'Forty dishes on booms past the aft cap, completed in Waking Year 201. They have heard nothing since. Thirty-nine now. I took one off with a hauler.'],
+  litter: ['Places', 'The Litter', 'The debris cloud trailing Meridian: three hundred years of things that broke, came loose, or were thrown away by people who assumed "away" was a place.'],
+  outworks: ['Places', 'The Outworks', 'Mines, depots and stations beyond the hull. They do the work that keeps Meridian fed in metal and they have no vote for it. That\'s the whole argument, really.'],
+  harbor: ['Places', 'Harbor', 'Blue and white from orbit, beautiful, poisonous. One point one g, air you can\'t breathe, wind that never stops, storm walls that cross oceans for days. Not a microbe on it. Sterile seas.'],
+  landing: ['Places', 'The Landing', 'The first colony, on Harbor\'s coast. Domes, a port, about nine thousand people. In Waking Year 31 the sea wall broke. They call that the Drowning. The ruins are forbidden even to the Drop.'],
+  // history
+  voyage: ['History', 'The voyage', 'Six ships, about ten thousand sleepers, fourteen hundred waking crew, two hundred and fourteen years. About eight thousand six hundred sleepers survived it. The crew didn\'t; they had children, and the children kept the watch.'],
+  tenders: ['History', 'The Tenders', 'The families who kept the sleepers alive. Each had a row of about forty they turned, fed, cleaned and watched, by face, for eight generations, and never heard speak. "Tender" became a surname. It\'s mine.'],
+  waking: ['History', 'The Waking', 'Year one: the sleepers woke and inherited everything. The Charter said they were the founders and the owners. The Tenders\' descendants got the watch-hours they\'d earned, and a thank-you.'],
+  deferral: ['History', 'The Deferral', 'After the Drowning, the decision never to go back down. The six hulls were joined and spun into Meridian between Waking Years 31 and 140. Deferral means "later". It has meant "never" for nearly three hundred years.'],
+  terraforming: ['History', 'Terraforming', 'Waking Years 150 to 220: attempts to make Harbor livable. All failed. The stations are still down there, huge machines with small interiors, guarded by their own machines.'],
+  stoppage: ['History', 'The Long Stoppage', 'Waking Year 96. A strike long enough that the Council had to make room for the people who do the work. It gave us the Shift Assembly and its Speakers.'],
+  // people and power
+  council: ['Power', 'The Berth Council', 'Ninety hereditary seats held by the Preserved founding families: the Berthed. They keep Earth surnames. Lindqvist. Okafor. Castellanos.'],
+  steward: ['Power', 'The Steward', 'Head of government, nominated by the Council, confirmed by the Assembly after the Asking. Tobias Lindqvist once proposed me for it, in front of everyone. I made a joke about my chin.'],
+  assembly: ['Power', 'The Shift Assembly', 'Elected by districts and trades. Six Speakers acting together can freeze a Council act and force an inquiry. It doesn\'t happen often. It happened to me.'],
+  concession: ['Power', 'Concessions', 'Hereditary contracts to run a system: Structure, air, water, Harbor salvage. The Lindqvists hold two of those. The Drop works for one of them.'],
+  cordon: ['Power', 'The Cordon', 'The military, rescue and boarding service. I joined at seventeen. I was a Commander. Now I\'m a convict who still stands up straight when a trooper walks past.'],
+  classes: ['Power', 'Who is who', 'The Berthed hold seats. The Rowed are comfortable professionals. The Shift is everyone who works. Outworkers have no vote. Convicts on the Drop have nothing, and the Drop is where I live now.'],
+  hour: ['Power', 'The hour', 'Money, on Meridian, is the hour, counted from the Tenders\' watch-hours. Tea costs six minutes. A month\'s room is about a hundred and ten hours. Down here a filter costs a life, but that\'s not on any price list.'],
+  // culture
+  roll: ['Culture', 'The Roll', 'Steel plates in the Vaults engraved with every Tender who stood a watch, and since the Waking, anyone who dies on duty. The Keeper reads the fallen onto it. Being struck from it is the worst thing that can happen to a name.'],
+  midwatch: ['Culture', 'Midwatch', 'Voyage Year 107, the halfway point, the crew gave themselves one silent hour a year. Now the lightline goes dark and the drum is lit by hand-held lanterns. The Berthed hold parties instead.'],
+  asking: ['Culture', 'The Asking', 'A Steward candidate stands before the Shift Assembly, reads out her service, and asks for its voice. Nobody has to answer. That\'s the point.'],
+  watch: ['Culture', 'Standing a watch', 'Doing a duty properly. "She stood her watch" is the best thing anyone can say over you. I\'d like it said over me. I\'m not counting on it.'],
+  silence: ['Culture', 'The Silence', 'The Listening has heard nothing in a hundred and seventeen years, and Harbor is sterile. As far as anyone can tell, we are it. It shapes everything up here, whether people say so or not.'],
+  names: ['Culture', 'Names', 'Shift families carry the voyage trades as surnames: Tender, Coldwright, Ledger, Lampkeeper, Sealer, Gauge, Quill, Ferrier. There are about four thousand Tenders. Everybody calls me Tender anyway. It\'s easier than arguing.'],
+  drop: ['The Drop', 'The Drop', 'A life sentence to a convict salvage crew on Harbor, under the Lindqvist concession. Everyone knows about it. Nobody knows what the salvage is worth, that about a dozen tugs work it, or that few of us last five years.'],
+  enemies: ['The Drop', 'Who you meet down there', 'Rival convict crews paid by the haul. Outworks poachers who slip down for a night. Concession wardens, who shoot anyone heading for the Landing. The old colony\'s machines on their old power cells. And the planet, which doesn\'t care about any of us.'],
+};
+const recordHas = k => !!(SAVE.record || {})[k];
+function learn(k, quiet) { if (!RECORD[k] || recordHas(k)) return; SAVE.record = { ...(SAVE.record || {}), [k]: 1 }; saveGame(); if (!quiet && G.phase === 'play') hint(`The Record: ${RECORD[k][1]}`, 3); }
+function recordPanel() { openPanel('The Record', body => { const got = Object.keys(RECORD).filter(recordHas), cats = [...new Set(Object.values(RECORD).map(r => r[0]))];
+  body.innerHTML = `<div class="wallet">Known <b>${got.length} of ${Object.keys(RECORD).length}</b></div>` + cats.map(c => `<div class="psec">${c}</div><div class="cards">${Object.entries(RECORD).filter(([, r]) => r[0] === c).map(([k, r]) => recordHas(k) ? `<div class="gc"><h4>${r[1]}</h4><p>${r[2]}</p></div>` : `<div class="gc owned"><h4>· · ·</h4><p>Not yet.</p></div>`).join('')}</div>`).join(''); }); }
+// what she already knows when a place opens
+const LEARN_AT = { ox: ['cordon', 'listening', 'meridian'], berth: ['berthhall', 'council', 'steward', 'roll'], medals: ['floor', 'lightline', 'structure'], midwatch: ['midwatch', 'lowmarket', 'watch'], struck: ['assembly', 'roll', 'drop'], meridian: ['meridian', 'floor', 'lightline', 'spokes'],
+  lowmarket: ['lowmarket', 'hour'], spine: ['spine', 'spokes', 'cordon'], hull: ['litter', 'listening', 'silence'], vaults: ['vaults', 'roll', 'tenders', 'structure'], tug: ['drop', 'harbor', 'hour'], orbit: ['litter', 'harbor'], depot: ['outworks', 'classes'],
+  harbor: ['harbor', 'enemies'], terra: ['terraforming'], landing: ['landing', 'deferral'], run: ['enemies'], daily: ['enemies'], outworks: ['outworks'] };
+// things to look at: a line in her voice, and sometimes a Record entry
+const LOOKS_AT = {
+  meridian: [[-11.4, -60, 'A Long Stoppage plaque', 'A brass plaque on a planter: "WY 96. WE STOPPED SO THAT WE COULD BE COUNTED." Somebody polishes it. Somebody always does.', 'stoppage'],
+    [10.4, -112, 'A Cordon recruiting board', 'Me, on a poster, younger, chin up. "STAND A WATCH." I didn\'t know they still had these up. I really, really wish I didn\'t know.', 'cordon'],
+    [-10.6, -260, 'A Silence shrine', 'A ledge with forty small paper dishes on it, one torn. People leave a minute of quiet for the Listening. I leave one too. It\'s the least I owe it.', 'silence'],
+    [10.4, -380, 'A tram map', 'Twelve spokes, six hulls, one line down the axis. Every district marked with the voyage ship it was built from. Patience. Constancy. The others in letters too worn to read.', 'spokes']],
+  lowmarket: [[-6.2, -6, 'A price board', 'TEA 6 MIN. SOUP 15 MIN. ROOM, WEEK, 26 H. Prices in hours, chalked. The hour is the only thing on Meridian everybody agrees on.', 'hour'],
+    [5.5, -30, 'Structure\'s survey paint', 'Red rings round the cracks, a date beside each one, and the same initials. Somebody comes back every month to look. Nobody comes back to fix.', 'structure']],
+  tug: [[-1.6, -7.6, 'Sealer\'s certificate', 'A framed licence: CONCESSION SALVAGE · TUG CLASS · D. SEALER, MASTER. The frame is better than the licence. The licence is better than the tug.', 'concession'],
+    [4.6, 4.4, 'The Midwatch poster', 'A Lowmarket lantern poster from last year. Noor put it up. Nobody has asked her about it, because everybody wants to keep their teeth.', 'midwatch'],
+    [0, 16.3, 'The view', 'Harbor, filling the glass. From up here you\'d never know it wants to kill you. That\'s true of a lot of things.', 'harbor'],
+    [-12.6, -12.4, 'The salvage stencils', 'Every crate stamped with a voyage maker\'s mark and a Concession tally number. Three hundred years between the two stamps, and the second one is the only one anybody checks.', 'voyage']],
+  depot: [[-8.4, -6, 'The League mark', 'A ring with a line through it, painted by hand. It means "we hold the line": the Outworks line, out past the hull, where nobody votes and everybody works.', 'outworks'],
+    [7.6, -10, 'A notice board', 'Shift rotas, a list of the dead from the last mine collapse, a recipe for something called rock soup. The list of the dead is longer than the recipe.', 'classes']],
+};
+function lorePoints() {
+  const pts = LOOKS_AT[MISSION] || []; for (const [x, z, title, text, rec] of pts) { const id = 'lore-' + title.replace(/\W/g, '').toLowerCase();
+    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(1.6, 1.4, 1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .25 })); g.position.set(x, 1.3, z); g.scale.setScalar(.35); scene.add(g);
+    USES.push({ id, x, z, r: 1.6, label: () => `${KEY.use}: look · ${title}`, can: () => true, use: () => { flushStale(0); say(text); g.material.opacity = .08; if (rec) learn(rec); } }); }
+}
+// voices in the air: notices on Meridian, other tugs on the Harbor band, the tug's radio between drops
+const AIRWAVES = {
+  MF: [['PUBLIC ADDRESS~', 'Floor notice: Number Six reservoir is closed to swimmers for the annual survey. The Council thanks you for your patience.'], ['PUBLIC ADDRESS~', 'The Shift Assembly sits on the fourth. Speakers\' lists are open at every district hall.'], ['PUBLIC ADDRESS~', 'Lightline maintenance tonight in the aft third. Evening may arrive early. Please adjust your evening accordingly.'], ['PUBLIC ADDRESS~', 'Midwatch lanterns are available at district halls. One per household. The Council is grateful.']],
+  HB: [['TUG BAND~', 'This is the Kittiwake, anyone on the band: storm wall moving east off the north coast. Don\'t say nobody told you.'], ['TUG BAND~', '...lost a man on the Gull Shelf this morning. Filter seal. Read him onto your own roll, whoever\'s keeping one.'], ['TUG BAND~', 'Wardens on the coast road again, heading for the line. If you\'re near the Landing, you aren\'t.'], ['TUG BAND~', 'Concession tally\'s down this week. Lindqvist\'s people say work harder. Lindqvist\'s people say a lot of things.']],
+  TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
+};
+function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
+  G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
+lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
+// ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
+// some stencilled with the year somebody fixed it. Merged into a few draws per mission.
+{ const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
+  if (!BH) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
+    for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
+      let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
+      if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear
+      const W_ = r.window; if (W_ && ({ z0: 0, z1: 1, x0: 2, x1: 3 })[W_.side] === side && (side < 2 ? x : z) > W_.a0 - pw / 2 && (side < 2 ? x : z) < W_.a1 + pw / 2 && y + ph / 2 > (W_.y0 || 0)) continue; // not over the glass
+      G_[k].push(bakeGeo(new THREE.BoxGeometry(pw, ph, .03), x, y, z, 0, ry, (rng() - .5) * .06));
+      for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) G_[k].push(bakeGeo(new THREE.BoxGeometry(.04, .04, .05), x + (ry ? 0 : ox * (pw / 2 - .06)), y + oy * (ph / 2 - .06), z + (ry ? ox * (pw / 2 - .06) : 0), 0, ry));
+      if (rng() < .22) dates.push([x, y - ph * .1, z, ry, side]); } }
+  G_.forEach((l, i) => { if (l.length) level.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshStandardMaterial({ color: tints[i], roughness: .55, metalness: .6, envMap: ENV.rt.texture, envMapIntensity: .4 }))); });
+  const yrs = ['WY 141', 'WY 188', 'WY 203', 'WY 236', 'WY 251', 'WY 270', 'WY 289', 'WY 301', 'WY 312', 'WY 317'];
+  const dt = canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); yrs.slice(0, 8).forEach((y, i) => { g.fillStyle = ['rgba(232,220,190,.75)', 'rgba(217,162,27,.8)', 'rgba(200,90,70,.7)'][i % 3]; g.font = `bold ${22 + (i % 3) * 3}px monospace`; g.fillText(`FIXED ${y}`, (i % 4) * 128 + 4, (i < 4 ? 50 : 112)); }); }, false);
+  for (const [x, y, z, ry, side] of dates.slice(0, 24)) { const q = ((rng() * 8) | 0), m = new THREE.Mesh(new THREE.PlaneGeometry(.55, .17), new THREE.MeshBasicMaterial({ map: dt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    const uv = m.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, ((q % 4) + uv.getX(j)) / 4, (q < 4 ? .5 : 0) + uv.getY(j) * .5); m.position.set(x + (ry ? (side === 2 ? .02 : -.02) : 0), y, z + (ry ? 0 : side ? -.02 : .02)); m.rotation.y = side === 0 ? 0 : side === 1 ? Math.PI : side === 2 ? Math.PI / 2 : -Math.PI / 2; level.add(m); } }
+// ---- Harbor's sky: yellow-grey and starless under cloud, and once in a while a break, and Meridian in it, a moving point of light
+const MLIGHT = { t: 0 };
+if (HB) { MLIGHT.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3.2, 3, 2.6), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false, transparent: true, opacity: 0 })); MLIGHT.s.scale.setScalar(5); scene.add(MLIGHT.s); MLIGHT.next = rnd(40, 90); }
+function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p = player; MLIGHT.next -= dt;
+  if (MLIGHT.next <= 0 && !MLIGHT.on && !(EVS.stormT > 0) && !(RN && RNS.c && (RNS.c.weather === 'storm' || RNS.c.night && false))) { MLIGHT.on = true; MLIGHT.t = 0; MLIGHT.a = rnd(0, 6.28); }
+  if (!MLIGHT.on) return; MLIGHT.t += dt; const u = MLIGHT.t / 40, a = MLIGHT.a + u * 1.4, el = .5 + Math.sin(u * Math.PI) * .35;
+  MLIGHT.s.position.set(p.x + Math.cos(a) * Math.cos(el) * 600, 40 + Math.sin(el) * 600, p.z + Math.sin(a) * Math.cos(el) * 600);
+  MLIGHT.s.material.opacity = Math.sin(Math.min(1, u) * Math.PI) * (.6 + .4 * Math.sin(G.t * 3.1) * Math.sin(G.t * 1.7));
+  if (u > .2 && !SAVE.sawMeridian && !captionsBusy()) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
+  if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
+// ---- the world tick
+function worldTick(dt) { airTick(dt); mlightTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
+

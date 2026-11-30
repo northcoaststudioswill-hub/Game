@@ -1,0 +1,38 @@
+// ---------------------------------------------------------------- HUD + script
+const capEl = $('cap'), hintEl = $('hint'), objEl = $('obj');
+const queue = []; let capT = 0, capCur = null;
+// who: '' = Tender's narration (italic), 'TENDER' spoken, 'NAME~' radio, 'NAME!' hostile
+function say(...lines) { for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; queue.push(o); } }
+// a new fight starts: drop chatter that has gone stale so lines stay on the beat they belong to
+function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
+const L = (who, text, extra = {}) => ({ who, text, ...extra });
+function updateCaptions(dt) {
+  if (capCur) { capT -= dt; if (capT <= 0) { capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
+  if (capT < 0) { capT += dt; return; }
+  let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
+  if (n.fn) { n.fn(); return; }
+  capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35);
+  const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
+  capEl.className = 'on' + (n.who ? '' : ' narr');
+  capEl.innerHTML = (who ? `<span class="who ${radio ? 'radio' : hostile ? 'hostile' : ''}">${who}${radio ? ' · RADIO' : ''}</span>` : '') + n.text;
+  if (radio) SFX.radio();
+}
+const captionsBusy = () => !!capCur || queue.length > 0;
+let hintTimer = 0;
+function hint(text, t = 4) { hintEl.textContent = text; hintEl.classList.add('on'); hintTimer = t; }
+function objective(t) { objEl.textContent = t; }
+function bigCount(n) {
+  const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
+  const el = $('bigcount'); el.textContent = (words[n] || n) + '.'; el.classList.add('on'); clearTimeout(bigCount.t); bigCount.t = setTimeout(() => el.classList.remove('on'), 1100);
+  $('cnt').textContent = n; SFX.count();
+}
+// choices: buttons for thumbs, number keys on a keyboard
+function choose(q, opts) {
+  G.input = false; G.choosing = opts; $('chq').textContent = q; const box = $('chopts'); box.innerHTML = '';
+  opts.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = `<span>${i + 1}</span>${o.text}`;
+    b.onclick = e => { e.stopPropagation(); if (G.choosing !== opts) return; $('choice').hidden = true; G.choosing = null; G.input = true; SFX.ui(); o.fn && o.fn(); }; box.appendChild(b); });
+  $('choice').hidden = false;
+}
+addEventListener('keydown', e => { if (!G.choosing) return; const n = parseInt(e.key, 10); if (n >= 1 && n <= G.choosing.length) $('chopts').children[n - 1].click(); });
+const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE' } : { atk: 'J', sh: 'K', dg: 'Space', use: 'E' };
+

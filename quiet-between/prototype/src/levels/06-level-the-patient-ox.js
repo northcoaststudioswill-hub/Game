@@ -1,0 +1,256 @@
+// ---------------------------------------------------------------- level: the Patient Ox
+// Rooms run toward -Z. Corridors overlap rooms by 1 m in the walk test so junctions are seamless.
+const ROOMS = OX ? {
+  airlock: { x0: -2.2, x1: 2.2, z0: -4, z1: 0, h: 3.0, strip: 'cold', name: 'Dorsal airlock' },
+  c1: { x0: -1.3, x1: 1.3, z0: -12, z1: -4, h: 2.8, corr: true },
+  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 } },
+  c2: { x0: -1.3, x1: 1.3, z0: -30, z1: -24, h: 2.8, corr: true },
+  hold2: { x0: -6.5, x1: 6.5, z0: -42, z1: -30, h: 5.2, strip: 'amber', name: 'Ore hold two' },
+  c3: { x0: -1.3, x1: 1.3, z0: -46, z1: -42, h: 2.8, corr: true },
+  engine: { x0: -7.5, x1: 7.5, z0: -59, z1: -46, h: 8, strip: 'red', name: 'Engine hall', window: { side: 'x0', a0: -56, a1: -49, y0: 2, y1: 6 } },
+  c4: { x0: -1.3, x1: 1.3, z0: -65, z1: -59, h: 2.8, corr: true },
+  bridge: { x0: -5, x1: 5, z0: -73, z1: -65, h: 4.2, strip: 'cold', name: 'Bridge', window: { side: 'z0', a0: -4.2, a1: 4.2, y0: .9, y1: 3.7 } },
+} : ST ? {
+  // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
+  vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
+  car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
+} : BH ? {
+  // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
+  hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'cold', name: 'The Berth Hall', window: { side: 'z0', a0: -7, a1: 7, y0: 1.2, y1: 9 } },
+} : LD ? {
+  // the Landing: a rock shelf, the old causeway over the drowned port, the dome forecourt, the archive
+  shelf: { x0: -6, x1: 6, z0: -6, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  causeway: { x0: -2.2, x1: 2.2, z0: -34, z1: -6, h: 40, open: true, link: true, floor: 'cobble' },
+  plaza: { x0: -10, x1: 10, z0: -50, z1: -34, h: 40, open: true, link: true, floor: 'cobble' },
+  archive: { x0: -6, x1: 6, z0: -68, z1: -50, h: 6, link: true, strip: 'cold', name: 'The archive', holes: { z1: [{ a0: -1.5, a1: 1.5, y1: 3 }] } },
+} : RN ? {
+  // a contract site: pad, an open site, a bunker at the back
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  site: { x0: -18, x1: 18, z0: -44, z1: -8, h: 40, open: true, floor: 'ground' },
+  bunker: { x0: -5, x1: 5, z0: -60, z1: -44, h: 4, link: true, strip: 'red', name: 'Bunker', holes: { z1: [{ a0: -1.4, a1: 1.4, y1: 2.8 }] } },
+  lower: { x0: 200, x1: 216, z0: -66, z1: -44, h: 3.4, strip: 'red', name: 'Lower level' },
+  beyond: { x0: -40, x1: -18, z0: -44, z1: -8, h: 40, open: true, floor: 'ground' },
+} : DP ? {
+  dock: { x0: -1.4, x1: 1.4, z0: -1, z1: 1, h: 2.8, corr: true },
+  depot: { x0: -9, x1: 9, z0: -22, z1: -1, h: 6, strip: 'amber', name: 'League depot' },
+} : OR ? {
+  deck: { x0: -6, x1: 6, z0: -6, z1: 6, h: 40, open: true, noFloor: true },
+} : TG ? {
+  // the Second Opinion: a mess with the crew and a gear bench, a short passage, the drop bay
+  mess: { x0: -4.5, x1: 4.5, z0: -8, z1: 0, h: 3.2, strip: 'amber', name: 'Mess', window: { side: 'x1', a0: -6.5, a1: -1.5, y0: 1, y1: 2.6 } },
+  pass: { x0: -1.3, x1: 1.3, z0: -10, z1: -8, h: 2.8, corr: true },
+  bay: { x0: -5.5, x1: 5.5, z0: -21, z1: -10, h: 5, strip: 'cold', name: 'Drop bay', window: { side: 'z0', a0: -4.5, a1: 4.5, y0: 1, y1: 4.2 }, holes: { x0: [{ a0: -11.8, a1: -10.2, y1: 2.4 }] } },
+  fwd: { x0: -1.1, x1: 1.1, z0: 0, z1: 2, h: 2.6, corr: true },
+  quarters: { x0: -5, x1: 5, z0: 2, z1: 10, h: 2.8, strip: 'amber', name: 'Quarters' },
+  fwd2: { x0: -1.1, x1: 1.1, z0: 10, z1: 12, h: 2.6, corr: true },
+  cockpit: { x0: -3.2, x1: 3.2, z0: 12, z1: 17.2, h: 2.9, strip: 'cold', name: 'Cockpit', window: { side: 'z1', a0: -2.8, a1: 2.8, y0: 1.2, y1: 2.6 } },
+  hold: { x0: -14, x1: -5.5, z0: -20, z1: -10, h: 4.5, strip: 'amber', name: 'Hold', holes: { x1: [{ a0: -11.8, a1: -10.2, y1: 2.4 }] } },
+} : TF ? {
+  // Terraforming Station Six: landing pad, machine yard, and the processor hall
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  yard: { x0: -14, x1: 14, z0: -28, z1: -8, h: 40, open: true, floor: 'ground' },
+  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
+} : SP ? {
+  lift: { x0: -3, x1: 3, z0: -3, z1: 3, h: 4.2, strip: 'amber', name: 'Spoke Seven car', link: true, window: { side: 'x1', a0: -2.2, a1: 2.2, y0: .8, y1: 3.4 }, holes: { z0: [{ a0: -1.2, a1: 1.2, y1: 2.6 }] } },
+  hub: { x0: -14, x1: 14, z0: -40, z1: -3, h: 20, strip: 'cold', name: 'Spoke Seven hub', link: true, window: { side: 'x0', a0: -36, a1: -7, y0: 2, y1: 18 }, holes: { z1: [{ a0: -1.2, a1: 1.2, y1: 2.6 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
+  docks: { x0: -18, x1: 18, z0: -92, z1: -40, h: 22, strip: 'cold', name: 'Cordon docks', link: true, window: { side: 'x0', a0: -88, a1: -44, y0: 3, y1: 19 }, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
+  foundry: { x0: -14, x1: 14, z0: -130, z1: -92, h: 20, strip: 'red', name: 'Spine foundry', link: true, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }] } },
+} : HU ? {
+  gallery: { x0: -8, x1: 8, z0: -60, z1: 0, h: 5, strip: 'amber', name: 'Port gallery', noFloor: true, window: { side: 'z0', a0: -6, a1: 6, y0: .8, y1: 4.4 } },
+} : VA ? {
+  structure: { x0: -9, x1: 9, z0: -22, z1: 0, h: 4.2, strip: 'amber', name: 'Structure' },
+  c1: { x0: -1.3, x1: 1.3, z0: -30, z1: -22, h: 2.8, corr: true },
+  records: { x0: -6, x1: 6, z0: -46, z1: -30, h: 3.6, strip: 'amber', name: 'Records' },
+  c2: { x0: -1.3, x1: 1.3, z0: -54, z1: -46, h: 2.8, corr: true },
+  vaults: { x0: -12, x1: 12, z0: -100, z1: -54, h: 9, strip: 'cold', name: 'The Vaults' },
+} : MF ? {
+  // the promenade: a street that runs along the drum's length, so it stays flat while the Floor curves away either side
+  prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble' },
+} : LM ? {
+  // Lowmarket by day: the same streets, the yard floor whole
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+} : MW ? {
+  // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Eight at z = -14
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+} : {
+  // Harbor: a landing pad, a dead shore of wreckage, and the inside of the crashed lander
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  shore: { x0: -15, x1: 15, z0: -34, z1: -8, h: 40, open: true, floor: 'ground' },
+  hull: { x0: -3.2, x1: 3.2, z0: -50, z1: -34, h: 3.2, link: true, strip: 'cold', name: 'Lander', holes: { z1: [{ a0: -1.3, a1: 1.3, y1: 2.8 }] } },
+};
+const WALK = Object.values(ROOMS).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
+if (TG) WALK.push({ x0: -6.6, x1: -4.4, z0: -11.8, z1: -10.2, h: 2.4 }); // the hold's side door
+const blockers = []; // static AABBs {x0,x1,z0,z1,on}
+function inWalk(x, z, r) {
+  let ok = false;
+  for (const a of WALK) if (x > a.x0 + r && x < a.x1 - r && z > a.z0 + r && z < a.z1 - r) { ok = true; break; }
+  if (!ok) return false;
+  for (const b of blockers) if (b.on !== false && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return false;
+  return true;
+}
+function ceilingAt(x, z) { let h = 2.6; for (const a of WALK) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1) h = Math.max(h, a.h); return h; }
+
+const level = new THREE.Group(); scene.add(level);
+function wallRun(axis, fixed, from, to, h, holes, outward, mtl = M.wall) {
+  // axis 'x': wall runs along X at z=fixed; 'z': runs along Z at x=fixed. holes: [{a0,a1,y0,y1}]
+  const T = .3, cuts = [from, to];
+  holes.forEach(o => cuts.push(o.a0, o.a1)); cuts.sort((a, b) => a - b);
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const a = cuts[i], b = cuts[i + 1]; if (b - a < .01) continue; const mid = (a + b) / 2, len = b - a;
+    const hole = holes.find(o => mid > o.a0 && mid < o.a1);
+    const segs = hole ? [[0, hole.y0], [hole.y1, h]] : [[0, h]];
+    for (const [y0, y1] of segs) {
+      if (y1 - y0 < .01) continue;
+      if (axis === 'x') box(len, y1 - y0, T, mtl, mid, (y0 + y1) / 2, fixed + outward * T / 2, level, mtl === M.shop ? 4.5 : 4);
+      else box(T, y1 - y0, len, mtl, fixed + outward * T / 2, (y0 + y1) / 2, mid, level, mtl === M.shop ? 4.5 : 4);
+    }
+    if (hole && hole.glass) {
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(len, hole.y1 - hole.y0), M.glass);
+      gl.position.set(axis === 'x' ? mid : fixed, (hole.y0 + hole.y1) / 2, axis === 'x' ? fixed : mid); if (axis === 'z') gl.rotation.y = Math.PI / 2; level.add(gl);
+      // frame
+      const fr = (w, hh, x, y, z) => box(axis === 'x' ? w : .12, hh, axis === 'x' ? .12 : w, M.hazard, x, y, z, level, .5);
+      if (axis === 'x') { fr(len + .2, .14, mid, hole.y0, fixed); fr(len + .2, .14, mid, hole.y1, fixed); }
+      else { fr(len + .2, .14, fixed, hole.y0, mid); fr(len + .2, .14, fixed, hole.y1, mid); }
+    }
+  }
+}
+const DOOR_W = 2.6, DOOR_H = 2.8;
+function buildRoom(key) {
+  const r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+  if (!r.noFloor) box(w, .2, d, M[r.floor || 'floor'], cx, -.1, cz, level, r.floor ? 3 : 2);
+  if (r.open) { // open-air rooms: optional storefront walls, no ceiling
+    if (!r.wallH) return; const ex = sd => (r.holes && r.holes[sd] || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || r.wallH + 1 }));
+    if (!r.sides) { wallRun('x', r.z1, r.x0, r.x1, r.wallH, ex('z1'), 1, M.shop); wallRun('x', r.z0, r.x0, r.x1, r.wallH, ex('z0'), -1, M.shop); }
+    wallRun('z', r.x0, r.z0, r.z1, r.wallH, [], -1, M.shop); wallRun('z', r.x1, r.z0, r.z1, r.wallH, [], 1, M.shop);
+    return;
+  }
+  box(w, .2, d, M.ceil, cx, r.h + .1, cz, level, 3);
+  if (r.corr) {
+    wallRun('z', r.x0, r.z0, r.z1, r.h, [], -1); wallRun('z', r.x1, r.z0, r.z1, r.h, [], 1);
+    for (let z = r.z1 - 1; z > r.z0; z -= 2) { box(w, .12, .12, M.beam, cx, r.h - .1, z, level); box(.06, .05, 1.2, M.stripAmber, r.x0 + .18, r.h - .25, z - 1, level); }
+    return;
+  }
+  const win = r.window, doorHole = { a0: -DOOR_W / 2, a1: DOOR_W / 2, y0: 0, y1: DOOR_H };
+  const zHoles = side => { const hs = []; const z = side === 'z1' ? r.z1 : r.z0;
+    for (const o of Object.values(ROOMS)) if (o.corr && (Math.abs(o.z0 - z) < .01 || Math.abs(o.z1 - z) < .01)) hs.push(doorHole);
+    if (win && win.side === side) hs.push({ ...win, glass: true });
+    for (const o of (r.holes && r.holes[side]) || []) hs.push({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || DOOR_H }); return hs; };
+  wallRun('x', r.z1, r.x0, r.x1, r.h, zHoles('z1'), 1);
+  wallRun('x', r.z0, r.x0, r.x1, r.h, zHoles('z0'), -1);
+  const xHoles = side => [...(win && win.side === side ? [{ ...win, glass: true }] : []), ...((r.holes && r.holes[side]) || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || DOOR_H }))];
+  wallRun('z', r.x0, r.z0, r.z1, r.h, xHoles('x0'), -1);
+  wallRun('z', r.x1, r.z0, r.z1, r.h, xHoles('x1'), 1);
+  // ribs and light strips: industrial, old, patched
+  const sm = r.strip === 'red' ? M.stripRed : r.strip === 'cold' ? M.stripCold : M.stripAmber;
+  for (let z = r.z1 - 2; z > r.z0 + .5; z -= 3) {
+    box(.35, r.h, .35, M.beam, r.x0 + .18, r.h / 2, z, level); box(.35, r.h, .35, M.beam, r.x1 - .18, r.h / 2, z, level);
+    box(w, .3, .3, M.beam, cx, r.h - .15, z, level);
+  }
+  box(.08, .08, d - 1, sm, r.x0 + .4, r.h - .5, cz, level); box(.08, .08, d - 1, sm, r.x1 - .4, r.h - .5, cz, level);
+  box(w - 1, .02, .25, M.hazard, cx, .01, r.z1 - .5, level, .5);
+}
+Object.keys(ROOMS).forEach(buildRoom);
+// ---- ceiling fixtures: a lamp housing over every room with a soft cone of light under it. Some are broken and
+// stutter. A small pool of real point lights hops to whichever fixtures are nearest Tender, so the flicker lights the room.
+const FIX = [], FIXCOL = { amber: 0xffc68a, cold: 0xdcecff, red: 0xff5a40 };
+const CONE_GEO = new THREE.ConeGeometry(1, 1, 24, 1, true).translate(0, -.5, 0);
+const CONE_VS = 'varying float vY; varying vec3 vN, vV; void main(){ vY = position.y; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
+const CONE_FS = `uniform vec3 c; uniform float o; varying float vY; varying vec3 vN, vV;
+  void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = o * pow(1. + vY, 1.6) * f * f; gl_FragColor = vec4(c, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`;
+function lightCone(col, x, y, z, r, h, o = .09, parent = level) {
+  const m = new THREE.Mesh(CONE_GEO, new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(col) }, o: { value: o } }, vertexShader: CONE_VS, fragmentShader: CONE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.scale.set(r, h, r); m.position.set(x, y, z); m.renderOrder = 5; parent.add(m); return m;
+}
+const FIXH = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(MISSION.length * 977 + 13);
+for (const [key, r] of Object.entries(ROOMS)) {
+  if (r.corr || r.open || !r.strip) continue;
+  const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, n = Math.max(1, Math.round(d / 7)), col = FIXCOL[r.strip];
+  for (let i = 0; i < n; i++) {
+    const z = r.z1 - d * (i + .5) / n, y = r.h - .32;
+    box(Math.min(1.1, w * .3), .14, .55, M.beam, cx, y + .1, z, level);
+    const pm = new THREE.MeshBasicMaterial({ color: col }); const panel = box(Math.min(.9, w * .25), .04, .4, pm, cx, y, z, level);
+    const cone = lightCone(col, cx, y - .02, z, Math.min(2.4, w * .22 + .6), y, r.h > 7 ? .045 : .06);
+    const broken = FIXH() < (key === 'engine' || key === 'bunker' || key === 'hull' ? .7 : .28);
+    FIX.push({ x: cx, y, z, col: new THREE.Color(col), pm, cone, o0: cone.material.uniforms.o.value, broken, f: 1, next: FIXH() * 3, on: true, room: key });
+  }
+}
+const FIXL = []; for (let i = 0; i < (GFXQ === 'high' ? 2 : GFXQ === 'med' ? 1 : 0); i++) { const l = new THREE.PointLight(0xffffff, 0, 9, 1.6); scene.add(l); FIXL.push(l); }
+function fixTick(dt) {
+  for (const f of FIX) {
+    if (f.broken) { // a dying tube: long stretches on, then a stammer of dropouts
+      f.next -= dt; if (f.next <= 0) { f.on = !f.on; f.next = f.on ? (Math.random() < .3 ? rnd(.04, .12) : rnd(.6, 3.5)) : rnd(.03, .18); if (!f.on && Math.random() < .25) f.next = rnd(.5, 1.4); }
+      f.f = f.on ? .85 + Math.random() * .15 : .05 + Math.random() * .05;
+    } else f.f = .97 + Math.sin(G.t * 31 + f.z) * .03;
+    f.pm.color.copy(f.col).multiplyScalar(f.f * 1.6); f.cone.material.uniforms.o.value = f.o0 * f.f;
+  }
+  if (!FIXL.length) return;
+  const near = FIX.filter(f => Math.abs(f.z - player.z) < 16 && Math.abs(f.x - player.x) < 16).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
+  FIXL.forEach((l, i) => { const f = near[i]; if (!f) { l.intensity = 0; return; } l.position.set(f.x, f.y - .5, f.z); l.color.copy(f.col); l.intensity = 9 * f.f; });
+}
+// the room's own light leaks into the ambient: amber holds are warm, cold rooms are blue, red rooms run hot
+const ROOMTINT = { amber: new THREE.Color(0xe8c49a), cold: new THREE.Color(0xa8c4ea), red: new THREE.Color(0xe89a88) };
+const HEMI0 = { c: null }, _tint = new THREE.Color();
+function roomTint(dt) {
+  if (!HEMI0.c) HEMI0.c = hemi.color.clone();
+  const k = roomKey(player.x, player.z), r = ROOMS[k];
+  _tint.copy(HEMI0.c); if (r && r.strip && !(HB && player.z > (HBS.insideZ ?? 0))) _tint.lerp(ROOMTINT[r.strip], .35);
+  hemi.color.lerp(_tint, Math.min(1, dt * 2.5));
+}
+// airlock outer door (the cutter is docked on the other side)
+if (OX) box(4.4, 3, .3, M.dark, 0, 1.5, .15, level); if (OX) box(2.2, 2.4, .1, M.hazard, 0, 1.2, -.02, level, .6);
+
+// doors: hatches the hijackers welded, cut open when a room is clear; plus the manual pressure door in c2
+const doors = {};
+function makeDoor(id, z, open = false, mesh = M.dark) {
+  const g = new THREE.Group(); g.position.set(0, 0, z); level.add(g);
+  const slab = box(DOOR_W, DOOR_H, .25, mesh, 0, DOOR_H / 2, 0, g); box(DOOR_W, .25, .27, M.hazard, 0, .4, 0, g, .5);
+  const glow = box(.5, .06, .28, M.stripRed, 0, 1.9, 0, g);
+  const b = { x0: -1.3, x1: 1.3, z0: z - .2, z1: z + .2, on: !open }; blockers.push(b);
+  const d = { id, z, g, slab, glow, b, open, y: open ? DOOR_H - .1 : 0, t: open ? DOOR_H - .1 : 0 };
+  slab.position.y = DOOR_H / 2 + d.y; doors[id] = d; return d;
+}
+if (OX) { makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
+function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
+// pressure-door panel
+if (OX) { box(.25, .5, .35, M.dark, 1.15, 1.3, -25.6, level); box(.05, .3, .22, M.screen, 1.02, 1.32, -25.6, level); }
+
+// props: crates (loose mass) and static cover
+const crates = [];
+function crate(x, z, s = 1, stat = false) {
+  const m = box(s, s, s, M.crate, x, s / 2, z, level, 1); m.material = M.crate;
+  if (stat) { blockers.push({ x0: x - s / 2, x1: x + s / 2, z0: z - s / 2, z1: z + s / 2, y1: s }); return m; }
+  const c = { m, s, x, z, y: 0, vx: 0, vy: 0, vz: 0, rot: 0 }; crates.push(c); return c;
+}
+if (OX) {
+[[-4.5, -15], [-3.4, -15.2], [4.8, -20.5], [3.2, -17.5], [-5.5, -21.5]].forEach(([x, z]) => crate(x, z));
+crate(-6, -13.2, 1.4, true); crate(6, -23, 1.4, true); crate(6.1, -21.6, 1.4, true);
+[[-3, -33], [3.5, -35], [-4.5, -39.5]].forEach(([x, z]) => crate(x, z));
+crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(0, -40.6, 1.6, true);
+[[-5, -48.5], [5.5, -56.5], [-5.8, -57]].forEach(([x, z]) => crate(x, z, .9));
+
+}
+// engine core: an obstacle and a set piece
+var engine, core, rings = [], consoleM, consoleScr, helm;
+if (OX) {
+engine = new THREE.Group(); engine.position.set(0, 0, -53); level.add(engine);
+core = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 8, 24, 1, true), mat(null, 0x3b4148, .4, .8)); core.position.y = 4; engine.add(core);
+for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.35, .09, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff6a2a })); r.rotation.x = Math.PI / 2; r.position.y = 1.2 + i * 1.8; engine.add(r); rings.push(r); }
+blockers.push({ x0: -2.4, x1: 2.4, z0: -55.4, z1: -50.6 });
+consoleM = new THREE.Group(); consoleM.position.set(6.2, 0, -50.5); level.add(consoleM);
+box(.9, 1.1, 1.6, M.dark, 0, .55, 0, consoleM); consoleScr = box(.05, .55, 1.3, M.stripRed, -.47, 1.05, 0, consoleM);
+blockers.push({ x0: 5.75, x1: 6.65, z0: -51.3, z1: -49.7 });
+// bridge: helm and consoles
+helm = new THREE.Group(); helm.position.set(0, 0, -70.4); level.add(helm);
+box(3.4, .9, .8, M.dark, 0, .45, -.9, helm); box(3.2, .05, .5, M.screen, 0, .93, -.9, helm);
+box(.7, .5, .7, M.beam, 0, .25, .3, helm); box(.7, .9, .15, M.beam, 0, .8, .62, helm);
+blockers.push({ x0: -1.7, x1: 1.7, z0: -71.7, z1: -70.9 });
+for (const sx of [-4.2, 4.2]) { box(.8, 1, 3, M.dark, sx, .5, -68.5, level); box(.05, .4, 2.4, M.screen, sx * .87, 1, -68.5, level); blockers.push({ x0: sx - .4, x1: sx + .4, z0: -70, z1: -67 }); }
+
+}

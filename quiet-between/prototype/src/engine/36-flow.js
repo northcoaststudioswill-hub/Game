@@ -1,0 +1,33 @@
+// ---------------------------------------------------------------- flow
+function begin() {
+  audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
+  if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; SFX.rumble(3); }
+  if (!OX) { MH.intro && MH.intro(); return; }
+  objective('Board the Patient Ox');
+  say(L('IDRIS~', 'Cutter\'s holding against your hull. Santos says she can keep us here nine minutes.'),
+    L('SANTOS~', 'Eight and a half. I was being nice.'),
+    'The Patient Ox is a hauler the size of a district, carrying nine thousand tonnes of ore toward six hundred thousand people.',
+    'Somebody has stolen her. That isn\'t a crime. That\'s a bullet with a mortgage.',
+    L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
+    L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'));
+  hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
+}
+$('start').onclick = begin;
+$('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
+$('again').onclick = () => location.reload();
+{ const NEXT = { ox: ['berth', 'Chapter Two'], berth: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'] }[MISSION];
+  if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; } }
+if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
+
+
+function restartEncounter() {
+  const e = G.enc; player.hp = 100; player.state = 'idle'; G.input = true; player.vx = player.vz = 0;
+  if (HB) HBS.filter = Math.max(HBS.filter, .5);
+  for (const en of enemies.splice(0)) { scene.remove(en.h.root); rdRemove(en.h); if (en.aimLine) scene.remove(en.aimLine); if (en.bar) scene.remove(en.bar.g); }
+  if (player.h.rd && player.h.rd.on) rdEnd(player.h);
+  for (const b of bolts.splice(0)) scene.remove(b.m);
+  queue.length = 0;
+  if (e && !e.done) { G.count = e.c0; $('cnt').textContent = G.count; timers.length = 0; player.x = e.cp.x; player.z = e.cp.z; e.spawn(); if (e.id === 'door') setDoor('press', true); if (e.id === 'engine') { G.trickUsed = false; consoleScr.material = M.stripRed; G.fuel = 1; } say('Again. Slower this time. No — faster.'); }
+  else { player.x = G.checkpoint.x; player.z = G.checkpoint.z; }
+}
+

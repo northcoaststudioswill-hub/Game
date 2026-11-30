@@ -1,0 +1,168 @@
+// ---------------------------------------------------------------- update: player
+const _v = new THREE.Vector3();
+function moveCircle(o, dx, dz, r) {
+  let hitWall = false;
+  if (inWalk(o.x + dx, o.z + dz, r)) { o.x += dx; o.z += dz; return false; }
+  if (inWalk(o.x + dx, o.z, r)) { o.x += dx; hitWall = Math.abs(dz) > 0; }
+  else if (inWalk(o.x, o.z + dz, r)) { o.z += dz; hitWall = Math.abs(dx) > 0; }
+  else hitWall = true;
+  return hitWall;
+}
+function useTarget() { // the nearest thing in reach, not the first one listed
+  let best = null, bd = 1e9;
+  for (const u of USES) { const d = Math.hypot(player.x - u.x, player.z - u.z); if (d < u.r && d < bd && (!u.can || u.can())) { bd = d; best = u.id; } }
+  return best;
+}
+if (OX) USES.push({ id: 'panel', x: 1.15, z: -25.6, r: 1.6, can: () => G.enc && G.enc.id === 'door' && !G.enc.done },
+  { id: 'console', x: 6.2, z: -50.5, r: 2, can: () => G.enc && G.enc.id === 'engine' && !G.trickUsed });
+function doUse(t) {
+  player.state = 'use'; player.st = 0; player.dur = .35; SFX.ui();
+  const u = USES.find(x => x.id === t); if (u && u.use) { u.use(); return; }
+  if (t === 'panel') {
+    const d = doors.press; const closing = d.open; setDoor('press', !d.open);
+    if (closing) {
+      let crushed = 0;
+      for (const e of enemies) if (e.alive && Math.abs(e.z - d.z) < .75 && Math.abs(e.x) < 1.4) { damageEnemy(e, 60, 0, (e.z > d.z ? 1 : -1) * 4, 2); crushed++; e.z = d.z - .9; }
+      if (crushed) { say(crushed > 1 ? 'Two for one.' : 'He remembers.'); shake(.4); } else if (!G.doorQuip) { G.doorQuip = true; say('Missed. The door doesn\'t care. Neither do I. Wait for one.'); }
+    }
+  }
+  if (t === 'console') { G.input = false; G.fuel = 1; engineTrick(); }
+}
+function updatePlayer(dt) {
+  const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt);
+  if (p.state === 'ragdoll') { // limp until the body settles, then up the way she landed
+    const rd = p.h.rd, pel = rd.R.pel.p; p.x = pel.x; p.z = pel.z; pressed.clear();
+    if ((rd.still > .5 && rd.t > 1) || rd.t > 4) {
+      for (let r = 0; r < 3 && !inWalk(p.x, p.z, .38); r += .25) for (let a = 0; a < 6.28; a += .8) if (inWalk(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, .38)) { p.x += Math.sin(a) * r; p.z += Math.cos(a) * r; break; }
+      const up = rdFacingUp(p.h), R = rd.R, fx = (R.lFt.p.x + R.rFt.p.x) / 2 - pel.x, fz = (R.lFt.p.z + R.rFt.p.z) / 2 - pel.z;
+      p.yaw = up ? Math.atan2(fx, fz) : Math.atan2(-fx, -fz); rdEnd(p.h); p.state = 'getup'; p.st = 0; p.dur = .85; p.inv = 1.2;
+      if (!G.getupQuip) { G.getupQuip = true; say('Up. Up. Ow. Up.'); }
+    }
+    p.root.position.set(p.x, 0, p.z); playerLight.position.set(p.x, 2.6, p.z); return;
+  }
+  // input vector relative to camera
+  let ix = 0, iy = 0;
+  if (G.input && G.phase === 'play') {
+    ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
+    iy = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + stick.y;
+  }
+  const m = Math.min(1, Math.hypot(ix, iy));
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+  const busy = ['ragdoll', 'getup', 'vault', 'skid', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
+  const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
+  // hold STRIKE to charge a heavy blow; release to swing it
+  if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
+  if (G.atkHeld && G.atkHoldT > .35 && (p.state === 'idle' || p.state === 'run' || (p.state === 'jab' && p.st > p.dur * .6)) && G.input) {
+    p.state = 'charging'; p.st = 0; p.buffer = false; if (!G.heavyHint) { G.heavyHint = true; hint('Charging · let go to swing', 2.5); } tone(220, .25, 'sawtooth', .03, 200); }
+  if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
+    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
+  if (!G.atkHeld) G.atkHoldT = 0;
+  // actions
+  if (G.input && G.phase === 'play' && p.state !== 'down') {
+    const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
+    const near = (r, pred) => { let b = null, bd = r; for (const e of enemies) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } return b; };
+    const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
+    const throwT = pressed.has('shove') && !busy ? near(1.7, e => e.y < .3 && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
+    const finishT = pressed.has('atk') && !busy ? near(2.1, e => e.state === 'stagger' && e.hp <= 16) : null;
+    if (counterT) { p.target = counterT; startAction('counter', counterT); p.inv = .45; }
+    else if (throwT) { p.target = throwT; startAction('throw', throwT); }
+    else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
+    else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
+    else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
+      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
+      const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
+    } else if (pressed.has('use') && ut && !busy) doUse(ut);
+    else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
+    else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
+    else if (pressed.has('atk')) {
+      if (!busy) { p.combo = (G.t - p.comboT < .45) ? (p.combo + 1) % 3 : 0; startAction(['jab', 'cross', 'knee'][p.combo]); }
+      else if (['jab', 'cross'].includes(p.state)) p.buffer = true;
+    }
+  }
+  pressed.clear();
+  if (p.state === 'throw' && p.target && p.target.alive && !p.hitDone) {
+    // hold them: swing the body round to the front, then let go
+    const f = facingVec(p.yaw + (1 - p.st / ACTIONS.throw.hit) * 1.2), t = p.target;
+    t.x = damp(t.x, p.x + f[0] * .85, 18, dt); t.z = damp(t.z, p.z + f[1] * .85, 18, dt); t.vx = t.vz = 0;
+  }
+  if (ACTIONS[p.state]) {
+    const A = ACTIONS[p.state];
+    if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; resolveHit(p.state); }
+    if (p.st >= p.dur) { const was = p.state; p.state = 'idle'; p.comboT = G.t;
+      if (p.buffer && (was === 'jab' || was === 'cross')) { p.buffer = false; p.combo = was === 'jab' ? 1 : 2; startAction(was === 'jab' ? 'cross' : 'knee'); } else p.buffer = false; }
+  } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
+  // locomotion
+  const free = !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
+  const brace = G.zeroG || G.burn;
+  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1);
+  // gaits (from Greybox): jog by default; SPRINT builds speed for two seconds and leans her in; reverse at a sprint and she skids
+  const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && !brace && !p.vault;
+  p.sprintT = wantSprint ? Math.min(2.5, (p.sprintT || 0) + dt) : Math.max(0, (p.sprintT || 0) - dt * 3);
+  p.runAcc = wantSprint ? (p.runAcc || 0) + dt : Math.max(0, (p.runAcc || 0) - dt * .4);
+  const sk = clamp(p.sprintT / 2, 0, 1), topSp = wantSprint ? maxSp * lerp(1.3, 1.55, sk) : maxSp;
+  if (free && p.speed > maxSp * 1.12 && m > .5 && (mx * p.vx + mz * p.vz) / (p.speed || 1) < -.3) { p.state = 'skid'; p.st = 0; p.dur = .38; p.sprintT = 0; SFX.skid(); }
+  if (free && p.speed < 1 && p.runAcc > (HB ? 3 : 4.5) && !inCombat) { p.state = 'pant'; p.st = 0; p.dur = 1.5; p.runAcc = 0; if (HB && !G.pantQuip) { G.pantQuip = true; say('One point one g. Every sprint sends me a bill.'); } }
+  p.sprinting = wantSprint;
+  if (p.vault) { // over it: hands on top, legs swung to the side
+    const v = p.vault; v.t += dt; const k = clamp(v.t / v.dur, 0, 1);
+    p.x = lerp(v.fx, v.tx, k); p.z = lerp(v.fz, v.tz, k); p.visY = (v.top + .1) * Math.sin(Math.PI * k);
+    if (k >= 1) { p.vault = null; p.visY = 0; p.state = 'idle'; p.vx = v.dx * v.sp * .9; p.vz = v.dz * v.sp * .9; }
+  }
+  else if (free && m > .08) {
+    p.vx = damp(p.vx, mx * topSp * m, wantSprint ? 6 : 14, dt); p.vz = damp(p.vz, mz * topSp * m, wantSprint ? 6 : 14, dt);
+    p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt));
+    if (G.t - lastLook > 1.2) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
+  } else if (!p.vault) { const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
+  // run at low, thin cover and you vault it (Greybox's rule: 0.35 to 1.25 m tall, up to 1.6 m deep; a little higher here)
+  if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5) {
+    const R = .38;
+    for (const b of blockers) {
+      if (!b.y1 || b.on === false) continue;
+      const nx0 = clamp(p.x, b.x0, b.x1), nz0 = clamp(p.z, b.z0, b.z1), ox = p.x - nx0, oz = p.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + .15 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (mx * nx + mz * nz > -.6) continue;
+      const depth = nx ? b.x1 - b.x0 : b.z1 - b.z0; if (b.y1 < .35 || b.y1 > 1.35 || depth > 1.6) continue;
+      const lx = nx0 - nx * (depth + R + .35), lz = nz0 - nz * (depth + R + .35); if (!inWalk(lx, lz, R)) continue;
+      const sp = Math.hypot(p.vx, p.vz);
+      p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, dur: clamp((depth + 1.2) / sp, .35, .6) };
+      p.state = 'vault'; p.st = 0; p.yaw = Math.atan2(-nx, -nz); SFX.swing();
+      if (!G.vaultQuip) { G.vaultQuip = true; hint('Run at low cover to vault it', 3); }
+      break;
+    }
+  }
+  const sp0 = Math.hypot(p.vx, p.vz), bx = p.x, bz = p.z;
+  const hitW = p.vault ? false : moveCircle(p, p.vx * dt, p.vz * dt, .38);
+  // into a wall too fast: stagger, or flat on your back at a full sprint (Greybox's bonk and knockdown)
+  if (hitW && free && sp0 > maxSp * 1.1 && Math.hypot(p.x - bx, p.z - bz) < sp0 * dt * .35) {
+    if (sp0 > maxSp * 1.42) playerKnockdown(-p.vx * .35, -p.vz * .35);
+    else { p.state = 'hit'; p.st = 0; p.dur = .6; p.vx *= -.35; p.vz *= -.35; SFX.clang(); shake(.15); p.sprintT = 0; }
+  }
+  // push out of enemies
+  for (const e of enemies) { if (e.down || e.y > .6) continue; const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), r = .7 * (e.T.scale || 1); if (d < r && d > .001) moveCircle(p, dx / d * (r - d) * .5, dz / d * (r - d) * .5, .38); }
+  for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38; if (Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5) { if (r - Math.abs(dx) < r - Math.abs(dz)) moveCircle(p, Math.sign(dx) * (r - Math.abs(dx)), 0, .38); else moveCircle(p, 0, Math.sign(dz) * (r - Math.abs(dz)), .38); } }
+  p.speed = Math.hypot(p.vx, p.vz);
+  p.phase += dt * strideRate(p.speed);
+  G.inAcid = POOLS.length && inPool(p.x, p.z);
+  if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; player.h.reg.acid = Math.min(.35, (player.h.reg.acid || 0) + dt * .25); p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
+    if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
+  if (G.t - p.lastHurt > 5 && p.hp < 100 && p.state !== 'down') p.hp = Math.min(100, p.hp + (HB && (SAVE.tug || {}).medbay ? 12 : 7) * dt);
+  // pose
+  const guard = inCombat;
+  let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
+  const tgt = poseFor({ state: st, t: G.t, phase: p.phase, speed: free ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0 });
+  if (p.sprinting) { tgt.spine[0] += .22 * clamp(p.sprintT / 2, 0, 1); tgt.lArm[0] *= 1.4; tgt.rArm[0] *= 1.4; tgt.lKnee[0] *= 1.3; tgt.rKnee[0] *= 1.3; }
+  const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
+  tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns
+  const look = nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
+  p.h.pose(tgt, ACTIONS[p.state] ? 30 : 12, dt);
+  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
+  if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
+  else if (p.state === 'dodge' && p.rolling) { const th = clamp(p.st / p.dur, 0, 1) * Math.PI * 2, c = .55; p.tilt.rotation.x = th; p.tilt.position.set(0, c - c * Math.cos(th), -c * Math.sin(th)); }
+  else { p.tilt.rotation.x = 0; p.tilt.position.set(0, 0, 0); }
+  playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
+  const tg = G.phase === 'play' && !G.cut ? nearestEnemy(3.2, 1.6) : null;
+  tgtRing.visible = !!tg; if (tg) { tgtRing.position.set(tg.x, .05 + tg.y, tg.z); tgtRing.scale.setScalar(tg.T.scale || 1); tgtRing.material.opacity = .35 + .2 * Math.sin(G.t * 6); }
+}
+

@@ -1,0 +1,178 @@
+// ---------------------------------------------------------------- update: enemies, allies, crates, bolts
+function attackers() { return enemies.filter(e => e.alive && (e.state === 'windup' || e.state === 'strike' || e.state === 'aim')).length; }
+function updateEnemy(e, dt) {
+  e.st += dt; e.cd -= dt; e.wake -= dt;
+  const TG_ = e.alive ? enemyTarget(e) : { x: player.x, z: player.z, ally: null }, dx = TG_.x - e.x, dz = TG_.z - e.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), T = e.T;
+  let sp = 0, mvA = toP;
+  // physics: knockback arcs, gravity, walls
+  const grounded = e.y <= 0 && e.vy <= 0;
+  if (!grounded || G.zeroG) { e.vy -= G.gravity * dt; e.y += e.vy * dt; if (G.zeroG) { e.vx *= Math.pow(.6, dt); e.vz *= Math.pow(.6, dt); } }
+  if (e.y > ceilingAt(e.x, e.z) - 1.9 * (T.scale || 1)) { e.y = ceilingAt(e.x, e.z) - 1.9 * (T.scale || 1); e.vy = -Math.abs(e.vy) * .3; }
+  if (e.y < 0) {
+    const impact = -e.vy; e.y = 0; e.vy = 0;
+    if (impact > 6 && G.burn) { damageEnemy(e, T.poise ? 70 : 55, 0, 0, 0, 'slam'); spark(e.x, .2, e.z, 0xff8a40, 14, 6); shake(.35); }
+    else if (impact > 4) { spark(e.x, .1, e.z, 0xaaaaaa, 4, 3); puff(e.x, .05, e.z, DUST, 4, .8, .9, .5); }
+    if (e.state === 'float') { e.state = e.alive ? 'stagger' : 'down'; e.st = 0; }
+  }
+  const spd = Math.hypot(e.vx, e.vz);
+  if (spd > .01) {
+    const wall = moveCircle(e, e.vx * dt, e.vz * dt, .36 * (T.scale || 1));
+    if (wall && spd > 6 && e.charging) { e.chargeWall = true; }
+    else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); debris(e.x, 1 + e.y, e.z, 7); puff(e.x, 1 + e.y, e.z, DUST, 5, .8, 1, .3); smoke(e.x, 1.2, e.z, 2, .4, 1, 3); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
+    const fr = e.y > 0 || G.zeroG ? .5 : 9; e.vx = damp(e.vx, 0, fr, dt); e.vz = damp(e.vz, 0, fr, dt);
+  }
+  // burn while standing: crushed flat
+  if (G.burn && e.alive && e.y === 0 && e.state !== 'down' && !e.burned) { e.burned = true; damageEnemy(e, T.poise ? 35 : 30, 0, 0, 0); if (e.alive) { e.state = 'stagger'; e.st = -.8; } }
+  if (!e.alive) { e.state = 'down'; }
+  else if (e.state === 'float') { e.yaw += e.spin * dt; }
+  else if (e.wake > 0) { e.yaw = toP; }
+  else if (e.state === 'stagger') { if (e.st > .4) { e.state = 'idle'; e.cd = Math.max(e.cd, .4); } }
+  else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (e.st > T.windup) { e.state = 'strike'; e.st = 0; e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; SFX.swing(); } }
+  else if (e.state === 'strike') {
+    if (!e.struck && e.st > .08) { e.struck = true; if (d < T.reach + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { if (TG_.ally) allyHurt(TG_.ally, T.dmg); else hurtPlayer(T.dmg, dx / (d || 1), dz / (d || 1)); } }
+    if (e.st > .35) { e.state = 'idle'; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
+  }
+  else if (e.state === 'aim') {
+    e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
+    if (!e.aimLine) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); e.aimLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .8 })); scene.add(e.aimLine); }
+    e.aimLine.visible = true; const pa = e.aimLine.geometry.attributes.position;
+    pa.setXYZ(0, e.x + Math.sin(e.yaw) * .5, 1.35, e.z + Math.cos(e.yaw) * .5); pa.setXYZ(1, player.x, 1.1, player.z); pa.needsUpdate = true;
+    e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20));
+    if (e.st > .8) { e.aimLine.visible = false; if (T.net) fireNet(e); else fireBolt(e, player.x + player.vx * .15, 1.15, player.z + player.vz * .15); e.state = 'idle'; e.cd = rnd(1.6, 2.4); }
+  }
+  else if (T.runner && e.hasCase && e.state === 'idle' && !G.cut) { const r = runnerAI(e); sp = r.sp; mvA = r.a; e.yaw += angDiff(e.yaw, r.a) * Math.min(1, dt * 8); }
+  else if (player.state !== 'down' && !G.cut) {
+    // idle / approach
+    e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
+    if (T.ranged) {
+      // gunners look for cover: the far side of something solid, five to eleven metres from her
+      e.coverT = (e.coverT || 0) - dt;
+      if (e.coverT <= 0) { e.coverT = 2.5; e.cover = null; let best = 1e9;
+        for (const b of blockers) { if (b.on === false) continue; const bw = b.x1 - b.x0, bd = b.z1 - b.z0; if (bw > 5 || bd > 5) continue;
+          const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, pd = Math.hypot(cx - player.x, cz - player.z); if (pd < 5 || pd > 11) continue;
+          const ux = (cx - player.x) / pd, uz = (cz - player.z) / pd, px = cx + ux * (Math.max(bw, bd) / 2 + .7), pz = cz + uz * (Math.max(bw, bd) / 2 + .7);
+          const ed = Math.hypot(px - e.x, pz - e.z); if (ed < best && ed < 9 && inWalk(px, pz, .4)) { best = ed; e.cover = { x: px, z: pz }; } } }
+      const cd_ = e.cover ? Math.hypot(e.cover.x - e.x, e.cover.z - e.z) : 0;
+      const want = e.cover && cd_ > .6 ? 2 : d < 5 ? -1 : d > 9 ? 1 : 0;
+      if (want === 2 && d > 2.5) { sp = T.speed; mvA = Math.atan2(e.cover.x - e.x, e.cover.z - e.z); if (e.cd > 0) {} } else
+      if (d < 1.9 && e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; }
+      else if (want && want !== 2) { sp = T.speed * want; }
+      else if (e.cd <= 0 && attackers() < 2) { e.state = 'aim'; e.st = 0; }
+      else { const s = Math.sin(G.t * .7 + e.x) > 0 ? 1 : -1; e.vx += Math.cos(toP) * s * dt * 3; e.vz -= Math.sin(toP) * s * dt * 3; }
+    } else {
+      if (d > T.reach * .85) { sp = T.speed;
+        // spread out and come at her from the sides instead of in a queue
+        if (d > 2.6 && e.flank) { const a = toP + Math.PI + e.flank, fx = player.x + Math.sin(a) * 1.9, fz = player.z + Math.cos(a) * 1.9; mvA = Math.atan2(fx - e.x, fz - e.z); } }
+      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; }
+      else if (d < 1.2) sp = -1.2;
+    }
+  }
+  if (e.aimLine && e.state !== 'aim') e.aimLine.visible = false;
+  // telegraph: visor flares red, weapon heats, a ring on the floor fills out to the reach of the swing
+  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : T.windup), 0, 1) : 0;
+  if (e.alive) {
+    e.h.visorMat.emissive.setHex(tele > 0 ? 0xff2a10 : T.visor);
+    e.h.visorMat.emissiveIntensity = .3 + tele * 3.5 + (tele > .7 ? Math.abs(Math.sin(G.t * 30)) * 2 : 0);
+    e.h.weaponMat.emissiveIntensity = tele * 3;
+    if (tele > 0 && !e.warned) { e.warned = true; SFX.warn(T.poise); } else if (!tele) e.warned = false;
+  } else e.h.weaponMat.emissiveIntensity = 0;
+  const wr = e.h.warn;
+  if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(T.reach * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
+  else wr.visible = false;
+  if (sp && e.y === 0) { moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
+  // acid: anyone knocked into a pool burns
+  if (e.alive && e.y < .2 && POOLS.length && inPool(e.x, e.z)) { e.acidT = (e.acidT || 0) - dt; if (e.acidT <= 0) { e.acidT = .3; damageEnemy(e, T.poise ? 4 : 6, 0, 0, .4, 'acid'); spark(e.x, .3, e.z, 0xd8ff40, 6, 2);
+    if (!G.acidQuip) { G.acidQuip = true; say('The acid doesn\'t care whose side anyone is on. I find that restful.'); } } }
+  // squads call it out once per fight
+  if (e.alive && d < 10 && G.enc && G.callout !== G.enc && /rival|warden|poacher/.test(e.type) && enemies.filter(o => o.alive).length >= 3) {
+    G.callout = G.enc; const who = e.type.startsWith('warden') ? 'WARDEN!' : e.type.startsWith('poacher') ? 'POACHER!' : 'CREW!';
+    say(L(who, ['Spread out! Flank her!', 'Two on the left, two on the right. She can\'t watch both.', 'Get behind something, she throws people.'][(Math.random() * 3) | 0]));
+  }
+  e.speed = damp(e.speed || 0, Math.abs(sp), 8, dt); e.phase += dt * strideRate(e.speed);
+  // thrown bodies bowl into other people
+  if (e.thrown) {
+    if (spd < 2.5) e.thrown = false;
+    else for (const o of enemies) { if (o === e || !o.alive || o.y > 1) continue; if (Math.hypot(o.x - e.x, o.z - e.z) < .85) {
+      damageEnemy(o, 20, e.vx * .7, e.vz * .7, 2.5, 'body'); damageEnemy(e, 8, 0, 0, 0); e.vx *= .35; e.vz *= .35; e.thrown = false; shake(.3);
+      if (!G.bowlQuip) { G.bowlQuip = true; say('Two of them. One throw. I\'ll take it.'); } break; } }
+  }
+  // crates block the living
+  if (e.alive && e.y < .5) for (const c of crates) { if (c.y > .5) continue; const cx = e.x - c.x, cz = e.z - c.z, r = c.s / 2 + .36; if (Math.abs(cx) < r && Math.abs(cz) < r) { if (r - Math.abs(cx) < r - Math.abs(cz)) moveCircle(e, Math.sign(cx) * (r - Math.abs(cx)), 0, .36); else moveCircle(e, 0, Math.sign(cz) * (r - Math.abs(cz)), .36); } }
+  // separation
+  for (const o of enemies) { if (o === e || !o.alive || !e.alive) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz); if (od < .8 && od > .001) moveCircle(e, ox / od * (.8 - od) * .5, oz / od * (.8 - od) * .5, .36); }
+  // render
+  e.h.root.position.set(e.x, e.y, e.z); e.h.root.rotation.y = e.yaw; hpBar(e);
+  e.h.shadow.position.y = .015 - e.y; e.h.shadow.material.opacity = .35 / (1 + e.y);
+  if (e.state === 'down') { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, -1.5, 8, dt); e.h.tilt.position.y = damp(e.h.tilt.position.y, .2, 8, dt); }
+  else if (e.state === 'float') { e.h.tilt.rotation.x += e.spin * dt * .7; }
+  else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, 0, 8, dt); e.h.tilt.position.y = 0; }
+  const ps = e.state === 'idle' ? 'idle' : e.state === 'stagger' ? 'hit' : e.state;
+  e.h.pose(poseFor({ state: ps, t: G.t + e.x, phase: e.phase, speed: e.speed, guard: d < 4, k: 0 }), e.state === 'strike' ? 28 : 12, dt);
+}
+function updateAlly(a, dt) {
+  if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }
+  let sp = 0, state = 'idle';
+  if (a.static) { state = a.state; a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw; a.h.pose(poseFor({ state, t: G.t, phase: 0, speed: 0 }), 8, dt); return; }
+  if (a.script) { sp = 0; }
+  else if (a.name === 'LEDGER' && G.quillDown && enc.hold2.done) { // stays with Quill
+    const q = allies.find(x => x.name === 'QUILL'); const tx = q.x + .9, tz = q.z - .3, d = Math.hypot(tx - a.x, tz - a.z);
+    if (d > .3) { const ang = Math.atan2(tx - a.x, tz - a.z); a.yaw += angDiff(a.yaw, ang) * Math.min(1, dt * 6); sp = Math.min(4, d * 3); moveCircle(a, Math.sin(ang) * sp * dt, Math.cos(ang) * sp * dt, .35); } else { state = 'brace'; a.yaw += angDiff(a.yaw, Math.atan2(q.x - a.x, q.z - a.z)) * dt * 4; }
+  } else {
+    const [ox, oz] = a.follow, cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    const tx = player.x - sy * oz + cy * ox, tz = player.z - cy * oz - sy * ox;
+    const tgtE = a.noFight ? null : enemies.find(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 2.2);
+    if (tgtE && !G.zeroG) {
+      a.yaw += angDiff(a.yaw, Math.atan2(tgtE.x - a.x, tgtE.z - a.z)) * Math.min(1, dt * 8); a.cd -= dt;
+      if (a.cd <= 0) { const lv = HB ? crewLvl(a.name) : 1; a.cd = rnd(1.1, 1.7) - .1 * (lv - 1); a.swing = .3; damageEnemy(tgtE, 4 + 3 * (lv - 1), Math.sin(a.yaw) * 2, Math.cos(a.yaw) * 2, .3); }
+    } else {
+      const d = Math.hypot(tx - a.x, tz - a.z);
+      if (d > .4 && (inWalk(tx, tz, .3))) { const ang = Math.atan2(tx - a.x, tz - a.z); sp = Math.min(5.4, d * 2.5); a.yaw += angDiff(a.yaw, ang) * Math.min(1, dt * 8); moveCircle(a, Math.sin(ang) * sp * dt, Math.cos(ang) * sp * dt, .35); }
+      else a.yaw += angDiff(a.yaw, player.yaw) * Math.min(1, dt * 3);
+    }
+    a.swing = Math.max(0, (a.swing || 0) - dt); if (a.swing > 0) state = 'strike';
+  }
+  // keep allies from passing closed doors: simple — they use inWalk too
+  a.speed = damp(a.speed, sp, 8, dt); a.phase += dt * strideRate(a.speed);
+  a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw;
+  a.h.pose(poseFor({ state, t: G.t + a.x, phase: a.phase, speed: a.speed, guard: enemies.some(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 5), k: 0 }), 12, dt);
+}
+function updateCrates(dt) {
+  for (const c of crates) {
+    if (G.zeroG) { c.y += c.vy * dt; c.vy *= Math.pow(.7, dt); c.rot += dt * .6; }
+    else if (c.y > 0 || c.vy > 0) { c.vy -= G.gravity * dt; c.y += c.vy * dt; if (c.y <= 0) { if (c.vy < -8) { shake(.15); SFX.clang(); puff(c.x, .05, c.z, DUST, 6, 1, 1.1, .4); } else if (c.vy < -3) puff(c.x, .05, c.z, DUST, 2, .7); c.y = 0; c.vy = 0; } }
+    const sp = Math.hypot(c.vx, c.vz);
+    if (sp > .05) {
+      const wall = moveCircle(c, c.vx * dt, c.vz * dt, c.s / 2);
+      if (wall) { if (sp > 4) { SFX.clang(); spark(c.x, .5, c.z, 0xffffff, 6, 3); debris(c.x, .6, c.z, 4, 0x6a5a40); puff(c.x, .3, c.z, DUST, 3, .7); } c.vx *= -.25; c.vz *= -.25; }
+      for (const e of enemies) {
+        if (!e.alive || e.y > 1) continue; const dx = e.x - c.x, dz = e.z - c.z;
+        if (Math.abs(dx) < c.s / 2 + .4 && Math.abs(dz) < c.s / 2 + .4 && sp > 3) {
+          damageEnemy(e, Math.round(14 + sp * 1.6), c.vx * .8, c.vz * .8, 2.5, 'crate'); c.vx *= .35; c.vz *= .35;
+          if (!G.crateQuip) { G.crateQuip = true; say('In half a g, a crate is just a punch waiting for somebody to throw it.'); }
+        }
+      }
+      const fr = c.y > 0 || G.zeroG ? .3 : 3.2; c.vx = damp(c.vx, 0, fr, dt); c.vz = damp(c.vz, 0, fr, dt);
+    }
+    // burn: floating crates slam down on whoever is under them
+    if (G.burn && c.y > .5) for (const e of enemies) if (e.alive && Math.hypot(e.x - c.x, e.z - c.z) < c.s * .8) { damageEnemy(e, 30, 0, 0, 0); }
+    c.m.position.set(c.x, c.s / 2 + c.y, c.z); c.m.rotation.set(c.rot * .3, c.rot, 0);
+    if (!G.zeroG) c.rot = damp(c.rot, Math.round(c.rot / (Math.PI / 2)) * (Math.PI / 2), 6, dt);
+  }
+}
+function updateBolts(dt) {
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i]; b.life -= dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
+    const p = b.m.position; let dead = b.life <= 0 || !inWalk(p.x, p.z, 0) || p.y < 0;
+    if (!b.scripted && Math.hypot(p.x - player.x, p.z - player.z) < .45 && p.y > .2 && p.y < 1.9) {
+      if (b.net) { if (player.state !== 'dodge') { dead = true; b.hitP = true; hurtPlayer(4, b.vx / 30, b.vz / 30); player.netT = G.t + 2.4; if (!player.netM) { player.netM = new THREE.Mesh(new THREE.SphereGeometry(.7, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1, wireframe: true })); scene.add(player.netM); } if (!G.netQuip) { G.netQuip = true; say('A cargo net. It doesn\'t hurt. It\'s just humiliating.'); hint(`Netted: you're slow for a moment · ${KEY.dg} dodges the next one`, 4); } } }
+      else if (hurtPlayer(12, b.vx / 15, b.vz / 15)) { dead = true; b.hitP = true; } else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
+    }
+    if (b.scripted) { const q = b.target || allies.find(a => a.name === 'QUILL'); if (q && Math.hypot(p.x - q.x, p.z - q.z) < .5) { dead = true; spark(q.x, 1.3, q.z, 0xff6a4a, 12, 3); } }
+    if (dead) { if (b.life > 0 && !b.hitP) { spark(p.x, Math.max(.05, p.y), p.z, 0xff6a4a, 4, 2); puff(p.x, Math.max(.05, p.y), p.z, 0xff8a5a, 1, .4, .15, 0, true); } scene.remove(b.m); bolts.splice(i, 1); }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.vy -= (f.bounce ? G.gravity * 1.4 : 9) * dt; f.m.position.x += f.vx * dt; f.m.position.y += f.vy * dt; f.m.position.z += f.vz * dt;
+    if (f.bounce) { if (f.m.position.y < .02) { f.m.position.y = .02; f.vy = Math.abs(f.vy) * .3; f.vx *= .55; f.vz *= .55; f.spin *= .5; } f.m.rotation.x += f.spin * dt; f.m.rotation.z += f.spin * .7 * dt; if (f.life < .4) f.m.scale.multiplyScalar(.9); }
+    else if (f.life < .25) f.m.scale.setScalar(Math.max(.2, f.life * 4));
+    if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
+}
+
