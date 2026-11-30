@@ -393,6 +393,49 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     D.coll = D.walls.concat(D.glass).map(function (b) { return { x0: b[0], z0: b[1], x1: b[2], z1: b[3] }; });
   }
   ORDER.forEach(function (k) { buildGrid(DECKS[k]); });
+
+  // ================= STAIRWELLS: one connected ship =================
+  // Each main stair is a shaft through every deck it serves, built like a real ship's stair: per deck, a half-flight
+  // up (lane A) to a landing at the far end, then a half-flight back (lane B) to the next deck. You always step on and
+  // off at the near end, on every deck. Walls enclose the shaft; the floors above are open over it. Ladders keep
+  // their climbing sequence.
+  //   x0..x1, z0..z1: the box; dir +1: near end at x0, climbing toward +x; -1: near end at x1
+  var STAIRWELLS = [
+    { id: 'S-A', decks: ['D', 'C', 'B', 'A'], x0: 6, x1: 9, z0: 12, z1: 14.2, dir: 1 },
+    { id: 'S-3', decks: ['D', 'C', 'B'], x0: 23, x1: 26, z0: 13, z1: 15.2, dir: 1 },
+    { id: 'S-G', decks: ['D', 'C', 'B'], x0: 44, x1: 47, z0: 13.4, z1: 15.6, dir: 1 },
+    { id: 'S-F', decks: ['E', 'D', 'C', 'B', 'A'], x0: 66, x1: 69, z0: 12.6, z1: 14.8, dir: -1 }
+  ];
+  var SW_RUN = 1.8, SW_T = 0.08; // half-flight run (m), wall thickness
+  STAIRWELLS.forEach(function (w) {
+    w.W = w.z1 - w.z0; w.len = w.x1 - w.x0; w.xn = w.dir > 0 ? w.x0 : w.x1; w.zc = (w.z0 + w.z1) / 2;
+    w.rises = w.decks.slice(0, -1).map(function (k, i) { return DECKS[w.decks[i + 1]].y - DECKS[k].y; });
+    w.decks.forEach(function (k, i) {
+      var D = DECKS[k], xf = w.dir > 0 ? w.x1 : w.x0, xd = w.xn + w.dir * SW_RUN, add = [];
+      add.push([w.x0, w.z0 - SW_T, w.x1, w.z0], [w.x0, w.z1, w.x1, w.z1 + SW_T]); // long sides
+      add.push(w.dir > 0 ? [xf, w.z0 - SW_T, xf + SW_T, w.z1 + SW_T] : [xf - SW_T, w.z0 - SW_T, xf, w.z1 + SW_T]); // far end
+      add.push([Math.min(w.xn, xd), w.zc - SW_T / 2, Math.max(w.xn, xd), w.zc + SW_T / 2]); // divider between the flights
+      // gates: no lane A up from the top deck, no lane B down from the bottom deck
+      var gx = w.dir > 0 ? [w.xn - SW_T, w.xn] : [w.xn, w.xn + SW_T];
+      if (i === w.decks.length - 1) add.push([gx[0], w.z0, gx[1], w.zc]);
+      if (i === 0) add.push([gx[0], w.zc, gx[1], w.z1]);
+      add.forEach(function (b) { D.walls.push(b); D.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }); });
+      // the grid (people's pathfinding) treats the shaft as solid; people climb it on their own path
+      for (var gx2 = Math.floor(w.x0 / CS); gx2 <= Math.floor(w.x1 / CS); gx2++) for (var gz = Math.floor(w.z0 / CS); gz <= Math.floor(w.z1 / CS); gz++) if (gx2 >= 0 && gx2 < GW && gz >= 0 && gz < GH) D.lab[gx2 + gz * GW] = 0;
+    });
+  });
+  // where floors and ceilings are open over a shaft
+  function holesFor(k, kind) { return STAIRWELLS.filter(function (w) { var i = w.decks.indexOf(k); return i >= 0 && (kind === 'floor' ? i > 0 : i < w.decks.length - 1); }).map(function (w) { return [w.x0, w.z0, w.x1, w.z1]; }); }
+  // a rectangle minus holes, as a list of rectangles
+  function rectMinus(r, holes) {
+    var out = [r];
+    holes.forEach(function (h) { var nx = []; out.forEach(function (a) {
+      if (h[2] <= a[0] || h[0] >= a[2] || h[3] <= a[1] || h[1] >= a[3]) { nx.push(a); return; }
+      if (h[0] > a[0]) nx.push([a[0], a[1], h[0], a[3]]); if (h[2] < a[2]) nx.push([h[2], a[1], a[2], a[3]]);
+      var mx0 = Math.max(a[0], h[0]), mx1 = Math.min(a[2], h[2]); if (h[1] > a[1]) nx.push([mx0, a[1], mx1, h[1]]); if (h[3] < a[3]) nx.push([mx0, h[3], mx1, a[3]]);
+    }); out = nx; });
+    return out.filter(function (a) { return a[2] - a[0] > 0.01 && a[3] - a[1] > 0.01; });
+  }
   function cellOf(x, z) { return Math.max(0, Math.min(GW - 1, Math.floor(x / CS))) + Math.max(0, Math.min(GH - 1, Math.floor(z / CS))) * GW; }
   function canStep(D, c, n) {
     if (n < 0 || n >= GW * GH || D.lab[n] === 0 || (D.blocked && D.blocked[n])) return false;
@@ -437,6 +480,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       { id: 'L-H2', name: 'Emergency hatch ladder', at: { C: [62, 10], B: [62, 2.5] } },
       { id: 'L-H3', name: 'Emergency hatch ladder', at: { B: [84, 17.5], A: [84, 17] } }
     ];
+    STAIRS.forEach(function (st) { var w = STAIRWELLS.filter(function (x) { return x.id === st.id; })[0]; if (!w) return; st.at = {}; w.decks.forEach(function (k) { st.at[k] = [w.xn - w.dir * 0.5, w.zc]; }); });
     if (RUN.jam) STAIRS.forEach(function (st) { if (st.id === RUN.jam[0]) { st.jammedOn = {}; st.jammedOn[RUN.jam[1]] = true; } });
   }
   function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
@@ -675,9 +719,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var CYL_UNIT = new THREE.CylinderGeometry(0.5, 0.5, 1, 32);
   ORDER.forEach(function (k) {
     var D = DECKS[k], g = new THREE.Group(); g.position.y = D.y; ship.add(g); D.group = g;
-    box(g, 2, 0.6, 90, 19.4, -0.35, 0.35, 0x1A2333);
-    D.rooms.forEach(function (r) { var rt = roomTex(k, r); floorBox(g, r[2], r[3], r[2] + r[4], r[3] + r[5], 0, rt[0], rt[1]); });
-    D.cors.forEach(function (c) { floorBox(g, c[0], c[1], c[0] + c[2], c[1] + c[3], 0.002, k === 'E' ? plateTex(D.carpet) : (k === 'A' ? plankTex(0x9A7A52) : (k === 'D' ? plankTex(0x5A5048) : decoCarpet(D.carpet))), k === 'A' || k === 'D' ? 3 : 2); });
+    var FH = holesFor(k, 'floor'), CH = holesFor(k, 'ceil');
+    rectMinus([2, 0.6, 90, 19.4], FH).forEach(function (r) { box(g, r[0], r[1], r[2], r[3], -0.35, 0.35, 0x1A2333); });
+    D.rooms.forEach(function (r) { var rt = roomTex(k, r); rectMinus([r[2], r[3], r[2] + r[4], r[3] + r[5]], FH).forEach(function (q) { floorBox(g, q[0], q[1], q[2], q[3], 0, rt[0], rt[1]); }); });
+    D.cors.forEach(function (c) { var ct = k === 'E' ? plateTex(D.carpet) : (k === 'A' ? plankTex(0x9A7A52) : (k === 'D' ? plankTex(0x5A5048) : decoCarpet(D.carpet))); rectMinus([c[0], c[1], c[0] + c[2], c[1] + c[3]], FH).forEach(function (q) { floorBox(g, q[0], q[1], q[2], q[3], 0.002, ct, k === 'A' || k === 'D' ? 3 : 2); }); });
     var dampData = new Uint8Array(128 * 4), dampTex = new THREE.DataTexture(dampData, 128, 1, THREE.RGBAFormat); dampTex.needsUpdate = true; D.damp = { data: dampData, tex: dampTex, hi: new Float32Array(128) };
     var wallMat = new THREE.MeshLambertMaterial({ color: D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0) });
     wallMat.onBeforeCompile = function (sh) { sh.uniforms.uDamp = { value: dampTex };
@@ -722,7 +767,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var sg = new THREE.BufferGeometry(), spp = []; for (var si = 0; si < 600; si++) { var th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2; spp.push(46 + Math.cos(th) * Math.sin(ph) * 120, 30 + Math.cos(ph) * 60, 10 + Math.sin(th) * Math.sin(ph) * 120); }
       sg.setAttribute('position', new THREE.Float32BufferAttribute(spp, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.6, fog: false })));
     } else {
-    var ceil = new THREE.Mesh(new THREE.PlaneGeometry(88, 19), mat(k === 'B' ? 0x3A2C1C : 0x2A2218)); ceil.rotation.x = Math.PI / 2; ceil.position.set(46, D.H + 0.01, 10); g.add(ceil);
+    rectMinus([2, 0.5, 90, 19.5], CH).forEach(function (r) { var ceil = new THREE.Mesh(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]), mat(k === 'B' ? 0x3A2C1C : 0x2A2218)); ceil.rotation.x = Math.PI / 2; ceil.position.set((r[0] + r[2]) / 2, D.H + 0.01, (r[1] + r[3]) / 2); g.add(ceil); });
     for (var bm = 6; bm < 89; bm += 3) box(g, bm, 1, bm + 0.18, 19, D.H - 0.12, 0.12, k === 'B' ? 0x8E6A2A : (k === 'E' ? 0x4A4E54 : 0x3A2E1E));
     if (k === 'B' || k === 'C') for (var bz = 2; bz < 19; bz += 3) box(g, 2, bz, 90, bz + 0.14, D.H - 0.1, 0.1, k === 'B' ? 0x8E6A2A : 0x5A3A22);
     if (k === 'E' || k === 'D') for (var pz2 = 0; pz2 < 3; pz2++) { var pp2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05 + pz2 * 0.015, 0.05 + pz2 * 0.015, 86, 8), mat([0x7A5A3A, 0x6A6E74, 0x8A4A2A][pz2])); pp2.rotation.z = Math.PI / 2; pp2.position.set(46, D.H - 0.35 - pz2 * 0.16, 18.6 - pz2 * 0.22); g.add(pp2); for (var vx2 = 8 + pz2 * 3; vx2 < 88; vx2 += 9) { var fl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09 + pz2 * 0.015, 0.09 + pz2 * 0.015, 0.05, 10), mat(0x4A4E54)); fl2.rotation.z = Math.PI / 2; fl2.position.set(vx2, pp2.position.y, pp2.position.z); g.add(fl2); } }
@@ -1597,7 +1642,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nb = nearBoat(G.ezra);
     if (nb && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
     if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { jump(); return; }
-    if (s && stairCloser(s) && (k === 'e' || k === 'q')) {
+    if (s && stairCloser(s) && (k === 'e' || k === 'q') && !/^S-/.test(s.id)) {
       if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
       if (s.jammedOn && s.jammedOn[G.ezra.deck]) { say('Ezra', 'The ' + s.name.toLowerCase() + ' is choked with wreckage from here. Ceiling panels, a bulkhead door, somebody\'s piano. Another way.'); think('Of course. Of course it is. Think. Where else goes up?', true); return; }
       if (k === 'e') { if (s.cutUp === G.ezra.deck) { say('Ezra', 'The aft stair has collapsed above you. Find another way up.'); return; } if (s.blockedOn && s.blockedOn[G.ezra.deck]) { say('Ezra', 'Fire. You can\'t get through the galley.'); return; } if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
@@ -1667,6 +1712,83 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
 
   // ================= STAIR CLIMB: a short climb you control =================
+  // ---- the stairwell steps: for each deck pair, a half-flight up to a landing and a half-flight back up to the next deck
+  (function buildStairwells() {
+    var stepM = new THREE.MeshLambertMaterial({ color: 0x4A3424 }), noseM = new THREE.MeshLambertMaterial({ color: 0xB08A3A }), runM = new THREE.MeshLambertMaterial({ color: 0x6A2228 }), railM = new THREE.MeshLambertMaterial({ color: 0xC79A3E });
+    STAIRWELLS.forEach(function (w) {
+      w.rises.forEach(function (rise, k) {
+        var g = DECKS[w.decks[k]].group, half = rise / 2, n = Math.max(5, Math.round(half / 0.18)), run = SW_RUN / n, laneW = w.W / 2 - SW_T;
+        var zA = (w.z0 + w.zc) / 2, zB = (w.zc + w.z1) / 2;
+        for (var i = 0; i < n; i++) {
+          // lane A: solid steps from the floor of this deck up to the landing
+          var hA = (i + 1) * half / n, xa = w.xn + w.dir * (i + 0.5) * run;
+          var sa = new THREE.Mesh(BOX, stepM); sa.scale.set(run, hA, laneW); sa.position.set(xa, hA / 2, zA); g.add(sa);
+          var ra = new THREE.Mesh(BOX, runM); ra.scale.set(run * 0.98, 0.012, laneW * 0.7); ra.position.set(xa, hA + 0.006, zA); g.add(ra);
+          var na = new THREE.Mesh(BOX, noseM); na.scale.set(0.03, 0.02, laneW); na.position.set(xa - w.dir * (run / 2 - 0.015), hA, zA); g.add(na);
+          // lane B: open steps (headroom underneath for the flight below), from the landing back up to the next deck
+          var hB = half + (n - i) * half / n, xb = w.xn + w.dir * (i + 0.5) * run;
+          var sb = new THREE.Mesh(BOX, stepM); sb.scale.set(run, 0.14, laneW); sb.position.set(xb, hB - 0.07, zB); g.add(sb);
+          var rb = new THREE.Mesh(BOX, runM); rb.scale.set(run * 0.98, 0.012, laneW * 0.7); rb.position.set(xb, hB + 0.006, zB); g.add(rb);
+        }
+        // the landing at the far end, across both lanes
+        var lx0 = w.xn + w.dir * SW_RUN, lx1 = w.dir > 0 ? w.x1 : w.x0, ll = Math.abs(lx1 - lx0);
+        var land = new THREE.Mesh(BOX, stepM); land.scale.set(ll, half, w.W); land.position.set((lx0 + lx1) / 2, half / 2, w.zc); g.add(land);
+        var lr = new THREE.Mesh(BOX, runM); lr.scale.set(ll * 0.9, 0.012, w.W * 0.8); lr.position.set((lx0 + lx1) / 2, half + 0.006, w.zc); g.add(lr);
+        // brass handrail along the divider, following each flight
+        [[zA + laneW / 2 - 0.02, 0, half], [zB - laneW / 2 + 0.02, rise, half]].forEach(function (hr) {
+          var x0 = w.xn, x1 = w.xn + w.dir * SW_RUN, y0 = hr[1] + 0.9, y1 = hr[2] + 0.9, len = Math.hypot(x1 - x0, y1 - y0);
+          var r = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 8), railM); r.position.set((x0 + x1) / 2, (y0 + y1) / 2, hr[0]); r.rotation.z = Math.atan2(x1 - x0, y1 - y0) * -1 + 0; r.rotation.z = -Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2; g.add(r);
+        });
+      });
+    });
+  })();
+  // ---- walking the stairwells: every person who steps into a shaft follows the steps; they belong to the deck
+  // above once past the landing
+  function wellAt(x, z) { for (var i = 0; i < STAIRWELLS.length; i++) { var w = STAIRWELLS[i]; if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) return w; } return null; }
+  function wellNear(x, z, r) { for (var i = 0; i < STAIRWELLS.length; i++) { var w = STAIRWELLS[i]; if (x > w.x0 - r && x < w.x1 + r && z > w.z0 - r && z < w.z1 + r) return w; } return null; }
+  function moveToDeck(e, to) {
+    if (e.deck === to) return; var from = e.deck; if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = to; DECKS[to].group.add(e.m.root);
+    if (e === G.ezra) onEzraDeck(from, to);
+  }
+  function stairStep(e) {
+    var w = wellAt(e.x, e.z);
+    if (!w) { if (e.sw) { e.sw = null; e.sy = 0; } return; }
+    var u = Math.max(0, (e.x - w.xn) * w.dir), lane = e.z < w.zc ? 'A' : 'B';
+    if (!e.sw) {
+      var di = w.decks.indexOf(e.deck); if (di < 0) return;
+      if (lane === 'A') { if (di >= w.decks.length - 1) return; e.sw = { w: w, k: di }; } else { if (di <= 0) return; e.sw = { w: w, k: di - 1 }; }
+    }
+    var k = e.sw.k, rise = w.rises[k], half = rise / 2, h = u <= SW_RUN ? (lane === 'A' ? u / SW_RUN * half : half + (1 - u / SW_RUN) * half) : half;
+    var lo = w.decks[k], hi = w.decks[k + 1];
+    if (h > half + 0.05 && e.deck !== hi) moveToDeck(e, hi); else if (h < half - 0.05 && e.deck !== lo) moveToDeck(e, lo);
+    e.sw.h = h; e.sy = h - (e.deck === hi ? rise : 0);
+  }
+  function onEzraDeck(from, to) {
+    var up = ORDER.indexOf(to) > ORDER.indexOf(from), s = STAIRS.filter(function (st) { return st.at[to]; })[0];
+    G.checkpoint = { deck: to, x: G.ezra.x, z: G.ezra.z, label: 'the stairs on the ' + DECKS[to].name.split(' · ')[1] };
+    $('deckName').textContent = DECKS[to].name; setObjective(); if (!up) G.wentDown = 1;
+    if (Math.random() < 0.35) think(up ? ['Up. Always up.', 'One deck closer.', 'Okay. Okay. Progress.'][Math.floor(Math.random() * 3)] : ['Going down on a sinking ship. Smart, Ezra. Real smart.', 'I know. I know. Down.'][Math.floor(Math.random() * 2)]);
+    say(DECKS[to].name.split(' · ')[1], up ? 'You come up the stairs.' : 'You go back down. The water is louder here.');
+  }
+  // which decks are drawn: yours, plus the ones above and below when you're on or near a stairwell
+  function visTick() {
+    var E = G.ezra, w = E.sw ? E.sw.w : wellNear(E.x, E.z, 3.5), i = w ? w.decks.indexOf(E.deck) : -1;
+    ORDER.forEach(function (k) { var on = k === E.deck || (i >= 0 && (k === w.decks[i - 1] || k === w.decks[i + 1])); if (DECKS[k].group.visible !== on) DECKS[k].group.visible = on; });
+  }
+  // people (not Ezra) who decide to take the stairs walk them: up lane A, across the landing, up lane B, out
+  function npcStairTick(e, dt) {
+    var P = e.stairGo; if (!P) return false;
+    var tgt = P.wp[P.i]; if (!tgt) { e.stairGo = null; if (P.done) P.done(); return false; }
+    var dx = tgt[0] - e.x, dz = tgt[1] - e.z, d = Math.hypot(dx, dz), sp = Math.max(1.0, 2.2 * speedF(e));
+    if (d < 0.12) { P.i++; return true; }
+    e.vx = dx / d * sp; e.vz = dz / d * sp; e.x += e.vx * dt; e.z += e.vz * dt; stairStep(e); pushTrail(e); return true;
+  }
+  function npcTakeStairs(e, s, done) {
+    var w = STAIRWELLS.filter(function (x) { return x.id === s.id; })[0]; if (!w) return false;
+    var zA = (w.z0 + w.zc) / 2, zB = (w.zc + w.z1) / 2, xl = w.xn + w.dir * (SW_RUN + 0.5), xo = w.xn - w.dir * 0.7;
+    e.stairGo = { i: 0, wp: [[w.xn - w.dir * 0.15, zA], [w.xn + w.dir * SW_RUN, zA], [xl, zA], [xl, zB], [w.xn + w.dir * SW_RUN, zB], [w.xn - w.dir * 0.15, zB], [xo, zB]], done: done };
+    return true;
+  }
   var STAIRW = (function () {
     var g = new THREE.Group(); g.position.set(46, 40, 420); g.visible = false; scene.add(g);
     var N = 12, run = 0.3, rise = 0.19, W = 0.62;
@@ -1924,13 +2046,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
-    var dE = depthAt(E.deck, E.x, t), swim = dE > 1.5, slow = 1;
+    var dE = depthAt(E.deck, E.x, t) - (E.sy || 0) / VIS, swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
     var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (E.hang ? 0.3 : (E.onHold ? 0.45 : 1)) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E) * (1 - 0.15 * (E.tired || 0)) * (E.m.limpOn ? 0.85 : 1); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
     if (swim) spd = 1.5 * (0.6 + 0.4 * Math.min(1, G.warm * 2));
     var drift = listDeg(t) / 18 * 0.25; if (iz < 0) spd *= 1 - Math.min(0.4, Math.sin(pivot.rotation.x) * 1.6) * -iz;
     if (!G.vault) { E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
     collide(E); pushTrail(E); }
+    stairStep(E);
     if (swim) G.breath -= dt / DIFF.breathSecs * (G.towing ? 1.45 : 1); else G.breath = Math.min(1, G.breath + dt * 0.3);
     // cold: time in the water drains warmth; cold legs are slow legs
     var wasW = G.warm; G.warm = Math.max(0, Math.min(1, G.warm - dt * (EASY() ? 0.5 : 1) * (swim ? 0.02 : (dE > 0.5 ? 0.008 : 0)) + (dE < 0.1 ? dt * 0.004 : 0)));
@@ -1952,6 +2075,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
     G.ents.forEach(function (e) {
       if (!alive(e)) return;
+      if (npcStairTick(e, dt)) return;
       if (G.hugT > 0 && e.id === 'noor') { var hf = E.m.fig.rotation.y; e.x = E.x + Math.sin(hf) * 0.34; e.z = E.z + Math.cos(hf) * 0.34; e.vx = e.vz = 0; e.m.fig.rotation.y = hf + Math.PI; pushTrail(e); return; }
       var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
       if (e.tutHold && e.state !== 'follow' && e.state !== 'go' && e.state !== 'towed') { e.vx = e.vz = 0; pushTrail(e); return; }
@@ -2046,7 +2170,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         a.x -= nx * ov * wa; a.z -= nz * ov * wa; b.x += nx * ov * wb; b.z += nz * ov * wb;
       }
     }
-    all.forEach(collide);
+    all.forEach(collide); all.forEach(stairStep);
 
     focus = nearestPerson(); if (focus) G.metIds[focus.id] = 1; flotsamTick();
     var holding = false;
@@ -2960,6 +3084,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (to && (e.family || to === 'A')) {
       var mates = [e].concat(G.ents.filter(function (c) { return c.leader === e.id && c.state === 'tag' && dist(c, e) < 4; }));
       mates.forEach(function (m) {
+        var after = m.leader ? 'tag' : (m.family && RUN.noorMode === 'wait' && to !== 'A' ? 'idle' : 'go');
+        if (npcTakeStairs(m, s, function () { m.state = after; m.trail.length = 0; })) { m.state = 'stairs'; return; }
         if (m.m.root.parent) m.m.root.parent.remove(m.m.root); m.deck = to; DECKS[to].group.add(m.m.root);
         var p = s.at[to]; m.x = p[0] + (Math.random() - 0.5); m.z = p[1] + (Math.random() - 0.5); m.trail.length = 0;
         m.state = m.leader ? 'tag' : (m.family && RUN.noorMode === 'wait' && to !== 'A' ? 'idle' : 'go');
@@ -3036,7 +3162,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       // phones: people far down the corridor aren't drawn or animated (each body is dozens of draw calls)
       if (!isE && NH_GFX.tier <= 1 && !e.family && G.followers.indexOf(e) < 0 && !e.plea && dist(e, E) > (NH_GFX.tier === 0 ? 15 : 21)) { m.root.visible = false; return; }
       m.root.visible = true;
-      var d = depthAt(e.deck, e.x, t), swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
+      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t) - sy / VIS, swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
       if (e.shoulder && e.carried) {
         // fireman's carry: hips on Ezra's right shoulder, torso down his back, legs down his front
         var cr = e.carried, cy = cr.m.fig.rotation.y, sc = cr.m.fig.scale.y || 1, rx = Math.cos(cy), rz = -Math.sin(cy), fx2 = Math.sin(cy), fz2 = Math.cos(cy);
@@ -3051,7 +3177,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       }
       if (e.carried && e.carried.m) { NH_PEOPLE.clothTick(m, 0, 0, dt, 0); m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       var onPile = !isE && G.vaults.some(function (v) { return v.dk === e.deck && e.x > v.x0 && e.x < v.x1 && e.z > v.z0 && e.z < v.z1; });
-      m.root.position.set(e.x, swimming ? d * VIS - 0.8 : (isE ? (e.hop || 0) : (onPile ? 0.45 : 0)), e.z);
+      m.root.position.set(e.x, swimming ? d * VIS - 0.8 + sy : (isE ? (e.hop || 0) : (onPile ? 0.45 : 0)) + sy, e.z);
       var sp = Math.hypot(e.vx, e.vz);
       NH_PEOPLE.snap(m); NH_ANIM.begin(m);
       if (sp > 0.1) { NH_PEOPLE.turn(m, Math.atan2(e.vx, e.vz), dt); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1) * (e.vary ? e.vary.rate : 1); }
@@ -3086,7 +3212,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
       }
     }
-    sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost') sync(e, false); });
+    sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) sync(e, false); });
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
@@ -3097,7 +3223,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? (RUN.sink === 'roll' ? 21 : 15) : (RUN.sink === 'roll' ? 32 : 24), listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25) * (RUN.sink === 'stern' ? -1 : RUN.sink === 'roll' ? 0.4 : RUN.sink === 'break' ? 0.3 : 1);
     CAMFRAME = (G.holdKind || G.calmT > 0 || (focus && (focus.state === 'pinned' || focus.state === 'frozen') && dist(focus, E) < 2.2)) && focus && focus.deck === E.deck ? focus : null;
-    var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
+    var hy = E.m.root.position.y + 1.15, H = D.H + (E.sw ? E.sw.w.rises[E.sw.k] : 0), cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     var shoulder = 0.38, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (depthAt(E.deck, E.x, t) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
     for (; dd2 < wantD; dd2 += 0.08) {
       var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + sp2 * dd2, hit = false;
@@ -3170,7 +3296,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else if (nearRail(G.ezra) && !s && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (s && stairCloser(s)) {
       who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : (stairGoesDown(s, dk) ? 'Down to the ' + DECKS[downFrom(dk)].name.split(' · ')[1] : 'Blocked')))) + '</span>';
-      if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (stairGoesDown(s, dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
+      if (/^S-/.test(s.id)) { if (!s.locked) who = s.name + '<span>' + (stairGoesUp(s, dk) ? 'Walk up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : '') + (stairGoesUp(s, dk) && stairGoesDown(s, dk) ? ', or down' : (stairGoesDown(s, dk) ? 'Walk down to the ' + DECKS[downFrom(dk)].name.split(' · ')[1] : '')) + '</span>'; }
+      else if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (stairGoesDown(s, dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
@@ -3538,6 +3665,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.cap) { capTick(dt); if (G.running) audioTick(dt); }
     else if (G.running && G.climb) { climbTick(dt); audioTick(dt); }
     else if (G.running) { var steps = Math.max(1, Math.min(8, G.speed | 0)); /* the 2x button; test bots can go higher */ for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } audioTick(dt); }
+    if (G.running && !G.climb && !G.cap && !G.cine) visTick();
     if (G.climb || G.cap) {} else if (!G.cine) syncMeshes(dt); else { stormTick('A', G.t, dt); cineTick(dt); }
     if (G.running || !G.over) hud(dt);
     if (G.running && TUT) drillTick(dt);

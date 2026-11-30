@@ -176,13 +176,25 @@ const CHECKS = [
   }],
   ['stairs and hatch ladders change decks', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
-    for (const id of ['S-A', 'L-H1']) {
-      const ok = await p.evaluate((id) => { const G = window.__G(), D = window.__DECKS, E = G.ezra, st = window.__api.STAIRS().find((s) => s.id === id); E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = st.at.D[0]; E.z = st.at.D[1]; G.t = 200; window.__api.showDeck('D'); window.__api.changeDeck(st, 1); return !!G.climb; }, id);
-      if (!ok) return id + ': climb did not start';
-      await p.keyboard.down('w'); await wait(p, 600); await p.evaluate(() => { const C = window.__G().climb; if (C) C.k = 0.995; }); await wait(p, 1500); await p.keyboard.up('w');
-      const dk = await p.evaluate(() => [window.__G().ezra.deck, !!window.__G().climb]);
-      if (dk[0] !== 'C' || dk[1]) return id + ': ended on ' + dk;
-    }
+    // the aft stair is a real stairwell now: walk up lane A to the landing, turn, walk up lane B onto deck C
+    await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = 5.4; E.z = 12.55; G.t = 200; window.__api.showDeck('D'); window.__api.CAM.yaw = Math.PI / 2; G.pleaT = 999; });
+    await p.keyboard.down('w');
+    await p.waitForFunction(() => window.__G().ezra.x > 8.2, null, { timeout: 60000 }).catch(() => {});
+    await p.keyboard.up('w');
+    const mid = await p.evaluate(() => { const E = window.__G().ezra; return [E.deck, +(E.sy || 0).toFixed(2)]; });
+    if (!(mid[1] > 0.8)) return 'S-A: not up on the landing (' + mid + ')';
+    await p.evaluate(() => { const E = window.__G().ezra; E.z = 13.65; window.__api.CAM.yaw = -Math.PI / 2; });
+    await p.keyboard.down('w');
+    await p.waitForFunction(() => window.__G().ezra.x < 5.6, null, { timeout: 60000 }).catch(() => {});
+    await p.keyboard.up('w'); await wait(p, 400);
+    const top = await p.evaluate(() => { const E = window.__G().ezra; return [E.deck, +(E.sy || 0).toFixed(2)]; });
+    if (top[0] !== 'C' || Math.abs(top[1]) > 0.05) return 'S-A: ended on ' + top;
+    // hatch ladders keep their climb
+    const ok = await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra, st = window.__api.STAIRS().find((s) => s.id === 'L-H1'); E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = st.at.D[0]; E.z = st.at.D[1]; window.__api.showDeck('D'); window.__api.changeDeck(st, 1); return !!G.climb; });
+    if (!ok) return 'L-H1: climb did not start';
+    await p.keyboard.down('w'); await wait(p, 600); await p.evaluate(() => { const C = window.__G().climb; if (C) C.k = 0.995; }); await wait(p, 1500); await p.keyboard.up('w');
+    const dk = await p.evaluate(() => [window.__G().ezra.deck, !!window.__G().climb]);
+    if (dk[0] !== 'C' || dk[1]) return 'L-H1: ended on ' + dk;
     return p.errs.length ? p.errs[0] : true;
   }],
   ['vault, clue journal, power failure and flashlight', async (b) => {
