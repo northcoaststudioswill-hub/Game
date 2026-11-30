@@ -233,14 +233,19 @@
   function facePaint(kind) {
     if (FACEPAINT[kind] || typeof document === 'undefined') return FACEPAINT[kind];
     var U = function (x) { return 0.5 + Math.atan2(x, 0.085) / (Math.PI * 2); }, V = function (y) { return (y + 0.13) / 0.29; };
-    return FACEPAINT[kind] = canvasTex(256, 256, function (x, w, h) {
+    return FACEPAINT[kind] = canvasTex(/_hd/.test(kind) ? 512 : 256, /_hd/.test(kind) ? 512 : 256, function (x, w, h) {
       x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, w, h);
       function blob(u, v, r, col) { var g2 = x.createRadialGradient(u * w, (1 - v) * h, 0, u * w, (1 - v) * h, r * w); g2.addColorStop(0, col); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, w, h); }
       [-1, 1].forEach(function (sd) { blob(U(sd * 0.058), V(-0.016), 0.07, 'rgba(225,120,110,0.42)'); blob(U(sd * 0.034), V(-0.006), 0.035, 'rgba(150,110,120,0.35)'); blob(U(sd * 0.1), V(0.0), 0.05, 'rgba(225,130,115,0.35)'); blob(U(sd * 0.03), V(0.03), 0.03, 'rgba(170,120,120,0.25)'); });
       blob(U(0), V(-0.03), 0.035, 'rgba(225,125,115,0.4)'); blob(U(0), V(-0.075), 0.05, 'rgba(190,140,130,0.2)'); blob(U(0), V(0.09), 0.09, 'rgba(255,240,230,0.25)');
       x.fillStyle = 'rgba(0,0,0,0.03)'; for (var i = 0; i < 1400; i++) x.fillRect(Math.random() * w, Math.random() * h, 1, 1);
-      if (kind === 'freckle') { x.fillStyle = 'rgba(140,80,50,0.45)'; for (var f2 = 0; f2 < 70; f2++) { var a = (Math.random() - 0.5) * 0.14, yy = -0.03 + Math.random() * 0.04; x.beginPath(); x.arc(U(a) * w, (1 - V(yy)) * h, 0.6 + Math.random() * 1.1, 0, 6.3); x.fill(); } }
-      if (kind === 'elder') { [-1, 1].forEach(function (sd) { blob(U(sd * 0.036), V(-0.012), 0.04, 'rgba(120,90,100,0.4)'); }); x.fillStyle = 'rgba(120,80,50,0.3)'; for (var s2 = 0; s2 < 18; s2++) { x.beginPath(); x.arc(U((Math.random() - 0.5) * 0.18) * w, (1 - V(0.02 + Math.random() * 0.1)) * h, 1 + Math.random() * 2, 0, 6.3); x.fill(); } }
+      if (/^freckle/.test(kind)) { x.fillStyle = 'rgba(140,80,50,0.45)'; for (var f2 = 0; f2 < 70; f2++) { var a = (Math.random() - 0.5) * 0.14, yy = -0.03 + Math.random() * 0.04; x.beginPath(); x.arc(U(a) * w, (1 - V(yy)) * h, 0.6 + Math.random() * 1.1, 0, 6.3); x.fill(); } }
+      if (/^elder/.test(kind)) { [-1, 1].forEach(function (sd) { blob(U(sd * 0.036), V(-0.012), 0.04, 'rgba(120,90,100,0.4)'); }); x.fillStyle = 'rgba(120,80,50,0.3)'; for (var s2 = 0; s2 < 18; s2++) { x.beginPath(); x.arc(U((Math.random() - 0.5) * 0.18) * w, (1 - V(0.02 + Math.random() * 0.1)) * h, 1 + Math.random() * 2, 0, 6.3); x.fill(); } }
+      // shape the face: shadowed sockets, a lit nose bridge, smile lines and a lip shadow; stubble on men; pores up close
+      [-1, 1].forEach(function (sd) { blob(U(sd * 0.034), V(0.012), 0.045, 'rgba(90,60,60,0.16)'); blob(U(sd * 0.036), V(-0.004), 0.03, 'rgba(110,70,80,0.12)'); blob(U(sd * 0.03), V(-0.045), 0.03, 'rgba(120,80,70,0.12)'); });
+      blob(U(0), V(0.0), 0.02, 'rgba(255,245,235,0.25)'); blob(U(0), V(-0.098), 0.03, 'rgba(90,60,55,0.12)');
+      if (/_m/.test(kind)) { x.fillStyle = 'rgba(40,30,25,0.10)'; for (var sb = 0; sb < (/_hd/.test(kind) ? 9000 : 2600); sb++) { var a2 = (Math.random() - 0.5) * 0.2, yy2 = -0.13 + Math.random() * 0.075; if (yy2 > -0.065 && Math.abs(a2) < 0.03) continue; x.fillRect(U(a2) * w, (1 - V(yy2)) * h, 1, 1); } }
+      if (/_hd/.test(kind)) { x.fillStyle = 'rgba(0,0,0,0.035)'; for (var pp = 0; pp < 12000; pp++) x.fillRect(Math.random() * w, Math.random() * h, 1, 1); }
     });
   }
   var TORSO = {};
@@ -294,14 +299,14 @@
     var cloths = [];
     // head and face
     var head = pivot(0, 1.205, 0);
-    var hd = add(headGeo(fem, o.child, F), faceSkin(o.skin, o.freckles || (!o.elder && hashOf(o.id || o.cloth) % 6 === 0) ? 'freckle' : (o.elder || (o.age || 0) >= 60 ? 'elder' : 'base')), 0, 0, 0, head); hd.scale.set(fem ? 0.94 : 0.98, 1, 0.96);
+    var hd = add(headGeo(fem, o.child, F), faceSkin(o.skin, (o.freckles || (!o.elder && hashOf(o.id || o.cloth) % 6 === 0) ? 'freckle' : (o.elder || (o.age || 0) >= 60 ? 'elder' : 'base')) + (fem || o.child ? '' : '_m') + (o.detail ? '_hd' : '')), 0, 0, 0, head); hd.scale.set(fem ? 0.94 : 0.98, 1, 0.96);
     add(G.ear, skin, -0.099, 0.005, -0.005, head).scale.set(0.55, 1, 0.8); add(G.ear, skin, 0.099, 0.005, -0.005, head).scale.set(0.55, 1, 0.8);
     var noseM = smat(o.skin, { roughness: 0.55, emissive: shade(o.skin, 0.12) });
 
     add(G.nostril, smat(shade(o.skin, 0.5)), -0.0085, -0.0345, 0.1035, head, false).scale.set(1, 0.6, 1); add(G.nostril, smat(shade(o.skin, 0.5)), 0.0085, -0.0345, 0.1035, head, false).scale.set(1, 0.6, 1);
-    var blush = new T.MeshBasicMaterial({ color: shade(o.skin, 0.9), transparent: true, opacity: 0.18, depthWrite: false });
+    var blush = new T.MeshBasicMaterial({ color: new T.Color(o.skin).lerp(new T.Color(0xC86A5A), 0.35).getHex(), transparent: true, opacity: 0.07, depthWrite: false });
     var ckL = add(G.cheek, blush, -0.05, -0.022, 0.087, head, false); ckL.rotation.y = -0.5; var ckR = add(G.cheek, blush, 0.05, -0.022, 0.087, head, false); ckR.rotation.y = 0.5;
-    var IRISM = new T.MeshBasicMaterial({ map: irisTex(o.eye || (fem ? 0x5A3418 : 0x3A2414)) }), CREASEM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.5), transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide }), irisM = null, lidM = smat(shade(o.skin, 0.93), { roughness: 0.62 });
+    var IRISM = new T.MeshBasicMaterial({ map: irisTex(o.eye || (fem ? 0x5A3418 : 0x3A2414)) }), CREASEM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.55), transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide }), irisM = null, lidM = smat(shade(o.skin, 0.93), { roughness: 0.62 });
     function eye(side) {
       var x = side * (0.034 + 0.003 * (F.eyeGap || 0)), ey = pivot(x, 0.013, 0.087, head); ey.scale.setScalar((1 + 0.1 * (F.eyeSize || 0)) * (o.child ? 1 : STYLE.eye)); ey.rotation.z = side * 0.08 * (F.eyeTilt || 0);
       var w = add(G.white, EYEW, 0, 0, 0, ey, false); w.scale.set(1.05, 0.66, 0.6);
@@ -309,7 +314,7 @@
       var cr = add(G.crease, CREASEM, 0, 0.002, 0.009, ey, false); cr.scale.set(1.0, 0.8, 1);
       var lid = add(G.lid, lidM, 0, 0, 0, ey, false); lid.scale.set(1.12, 1.0, 0.7); lid.rotation.x = -1.0;
       var low = add(G.lowerLid, lidM, 0, 0.001, 0, ey, false); low.scale.set(1.1, 1, 0.68);
-      var lash = add(LASH, LASHM, 0, 0.012, 0.012, ey, false); lash.scale.set(1, fem || o.child ? 1.5 : 1, 1); lash.rotation.x = -0.5;
+      var lash = add(LASH, LASHM, 0, 0.012, 0.012, ey, false); lash.scale.set(1, fem || o.child ? 1.3 : 0.6, fem || o.child ? 1 : 0.7); lash.rotation.x = -0.5;
       return { e: ey, w: w, i: ir, lid: lid, lash: lash, low: low };
     }
     var EL = eye(-1), ER = eye(1);
@@ -319,9 +324,9 @@
     var tearM = new T.MeshPhongMaterial({ color: 0xBFE4F4, transparent: true, opacity: 0.0, shininess: 120, specular: 0xFFFFFF, depthWrite: false });
     var tL = add(TEAR, tearM, -0.036, -0.004, 0.096, head, false), tR = add(TEAR, tearM, 0.036, -0.004, 0.096, head, false);
     var browM = smat(shade(o.hair, o.hair > 0x999999 ? 0.75 : 0.85), { roughness: 0.8 });
-    var sockM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.45), transparent: true, opacity: 0.28, depthWrite: false }); [-1, 1].forEach(function (sd) { var so = add(new T.CircleGeometry(0.024, 18, 0, Math.PI), sockM, sd * 0.034, 0.02, 0.0955, head, false); so.scale.set(1.15, 0.55, 1); });
+    var sockM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.5), transparent: true, opacity: 0.16, depthWrite: false }); [-1, 1].forEach(function (sd) { var so = add(new T.CircleGeometry(0.024, 18, 0, Math.PI), sockM, sd * 0.034, 0.02, 0.0955, head, false); so.scale.set(1.15, 0.55, 1); });
     var bL = add(G.brow, browM, -0.034, 0.044, 0.097, head, false), bR = add(G.brow, browM, 0.034, 0.044, 0.097, head, false); var browBase = 0.044 + 0.003 * (F.brow || 0);
-    bL.rotation.z = Math.PI * 0.125; bR.rotation.z = Math.PI * 0.125; bL.scale.set(1.08, fem ? 0.5 : 0.7, 1.2); bR.scale.set(1.08, fem ? 0.5 : 0.7, 1.2);
+    bL.rotation.z = Math.PI * 0.125; bR.rotation.z = Math.PI * 0.125; bL.scale.set(1.15, fem ? 0.32 : 0.45, 0.8); bR.scale.set(1.15, fem ? 0.32 : 0.45, 0.8);
     var lipC = new T.Color(o.skin).lerp(new T.Color(fem ? 0xA0403A : 0x8A4A3A), fem ? 0.45 : 0.3).getHex(), lipM = smat(lipC, { roughness: 0.4 });
     var mIn = add(G.mouthIn, MOUTH, 0, -0.066, 0.089, head, false); mIn.scale.set(1, 0.12, 1);
     var lipU = add(G.lipU, lipM, 0, -0.06, 0.091, head, false); lipU.rotation.z = Math.PI / 2;
@@ -342,6 +347,9 @@
     if (hs === 'wavy') for (var w = 0; w < 8; w++) add(G.curl, w % 3 ? hairM : hairHi, (w % 4 - 1.5) * 0.055, -0.25 - Math.floor(w / 4) * 0.045, -0.03, hairPiv);
     if (hs === 'curly') for (var c = 0; c < 18; c++) { var an = c / 18 * Math.PI * 2; var front = Math.sin(an) > 0.45; add(G.curl, c % 4 ? hairM : hairHi, Math.cos(an) * 0.092, front ? 0.1 : 0.06 + Math.sin(c * 1.7) * 0.03, Math.sin(an) * (front ? 0.07 : 0.09) - 0.015, head); }
     if (o.beard) add(G.beard, hairM, 0, -0.028, 0.018, head).scale.set(1.02, 1, 1.05);
+    // short hair still moves: a loose fringe on a springy pivot that bounces when running and flattens when wet
+    var fringe = null;
+    if (hs === 'short' || hs === 'crop' || hs === 'curly') { fringe = pivot(0, 0.104, 0.05, head); cloths.push({ p: fringe, kind: 'hair', vx: 0, vz: 0, x: 0, z: 0 }); for (var fr = 0; fr < 3; fr++) { var fm = add(G.strand, fr === 1 ? hairHi : hairM, (fr - 1) * 0.026, 0.0, 0.0, fringe, false); fm.scale.set(0.42, 0.16, 0.3); fm.rotation.x = -1.35; fm.rotation.z = (fr - 1) * 0.25; } }
     // clothing
     function hang(geo, m, y, scl, kind) { var pv = pivot(0, y, 0); var gg = geo.clone(); var mm = add(gg, m, 0, -y, 0, pv); if (scl) mm.scale.set(scl[0], scl[1], scl[2]); var pa = gg.attributes.position, bot = 9; for (var i = 0; i < pa.count; i++) bot = Math.min(bot, pa.getY(i)); cloths.push({ p: pv, kind: kind, vx: 0, vz: 0, x: 0, z: 0, geo: gg, base: Float32Array.from(pa.array), top: y, bot: bot, time: Math.random() * 10, fr: 0, hipX: hipX }); return mm; }
     if (gown) { hang(o.train === false || o.child ? G.gown : G.gownTrain, smat(o.cloth, { side: T.DoubleSide }, 'gown'), 0.8, null, 'skirt'); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
@@ -389,6 +397,9 @@
     // kit
     var ex = o.extras || [];
     if (ex.indexOf('glasses') >= 0) { var gm = smat(0x2A2420, { metalness: 0.4, roughness: 0.4 }); add(G.lens, gm, -0.035, 0.016, 0.1, head, false); add(G.lens, gm, 0.035, 0.016, 0.1, head, false); add(G.bridge, gm, 0, 0.018, 0.103, head, false); }
+    if (o.overalls) { var ovM = smat(o.overalls, null, 'fabric'); add(new T.BoxGeometry(0.17, 0.16, 0.012), ovM, 0, 0.9, 0.118, g, false); [-0.06, 0.06].forEach(function (sx) { var st = add(new T.BoxGeometry(0.03, 0.26, 0.012), ovM, sx, 1.0, 0.11 - Math.abs(sx) * 0.1, g, false); st.rotation.z = -sx * 0.6; add(G.button, smat(0xB0B4B8, { metalness: 0.6, roughness: 0.35 }), sx, 0.97, 0.125, g, false); }); }
+    if (o.boiler) { add(new T.BoxGeometry(0.012, 0.36, 0.006), smat(0x8A8E92, { metalness: 0.5, roughness: 0.4 }), 0, 0.92, 0.118, g, false); add(new T.BoxGeometry(0.07, 0.05, 0.008), smat(shade(o.boiler, 0.75)), -0.07, 0.98, 0.116, g, false); }
+    if (ex.indexOf('rolled') >= 0) [AL, AR].forEach(function (A) { var rc = add(G.cuff, smat(shade(o.cloth, 0.85), null, 'fabric'), 0, -0.07, 0, A[1]); rc.rotation.x = Math.PI / 2; rc.scale.set(1.05, 1.05, 1.4); });
     if (ex.indexOf('apron') >= 0) add(G.apron, smat(o.apronColor || 0xE8E4DA, null, 'fabric'), 0, 0.64, 0.125).scale.set(fem ? 1 : 1.05, 1, 1);
     if (ex.indexOf('toolbelt') >= 0) { add(G.belt, smat(0x5A3A1E), 0, 0.74, 0).rotation.x = Math.PI / 2; add(G.pouch, smat(0x6A4426), -0.1, 0.71, 0.07); add(G.pouch, smat(0x6A4426), 0.1, 0.71, 0.07); }
     if (ex.indexOf('vest') >= 0) { var vs = add(torsoGeo(fem), smat(o.vestColor || shade(o.cloth, 0.55), null, 'fabric'), 0, 0, 0.002); vs.scale.set(1.035, 0.98, 0.75); vs.position.y = 0.012; }
@@ -420,7 +431,7 @@
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6, build: bn, stoop: B.stoop };
+    return { fringe: fringe, grime0: o.grime0 || 0, cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6, build: bn, stoop: B.stoop };
   }
 
   function express(m, kind, dt) {
@@ -446,7 +457,7 @@
     f.lidL.rotation.x = f.lidR.rotation.x = shut ? 0.2 : lidOpen;
     f.wL.scale.y = f.wR.scale.y = 0.66 * wide;
     // breathing
-    m.breath = (m.breath || 0) + (dt || 0) * (kind === 'fear' ? 5 : 1.8);
+    m.breath = (m.breath || 0) + (dt || 0) * (kind === 'fear' ? 5 : 1.8) * (1 + (m.tiredK || 0) * 1.2);
     if (m.torso) m.torso.scale.set(1 + Math.sin(m.breath) * 0.012, 1, 0.72 + Math.sin(m.breath) * 0.015);
   }
 
@@ -522,7 +533,7 @@
       m.elbowL.rotation.x = -1.0 + Math.sin(phase * 1.7) * 0.4; m.elbowR.rotation.x = -1.0 + Math.cos(phase * 1.5) * 0.4;
     }
     // limp: the bad (right) leg barely bends and the hip drops onto the good side
-    if (o.limp && walk > 0.05 && P) {
+    if ((o.limp || m.limpOn) && walk > 0.05 && P) {
       var stanceR = Math.max(0, -Math.sin(phase));
       m.legR.rotation.x *= 0.45; m.kneeR.rotation.x = 0.08 + m.kneeR.rotation.x * 0.25; m.kneeL.rotation.x += stanceR * 0.25;
       P.rotation.z += 0.09 * stanceR; S.rotation.z -= 0.12 * stanceR; m.fig.position.y -= stanceR * 0.03; m.head.rotation.z -= 0.05 * stanceR;
@@ -549,6 +560,14 @@
     if (r.group === 'refugee' && o.accent) o.blanket = true;
     if (r.group === 'crew' && !o.style) o.style = 'work';
     if (r.group === 'crew' && o.style === 'work') o.uniform = true;
+    // workwear that tells you the job at a glance
+    var role = (r.role || '').toLowerCase(), ex = (o.extras || []).slice();
+    if (/weld|foreman/.test(role)) { o.style = 'work'; o.uniform = false; o.overalls = o.overalls || 0x3A4A62; o.pants = o.overalls; ex.push('goggles', 'rolled'); }
+    else if (/stoker|chief engineer/.test(role) || (/^engineer/.test(role) && r.group === 'crew')) { o.style = 'work'; o.uniform = false; o.boiler = o.boiler || (/chief/.test(role) ? 0x24324A : 0x4A4232); o.cloth = o.boiler; o.pants = o.boiler; ex.push('rolled'); o.grime0 = 0.35; }
+    else if (/laundry/.test(role)) { o.style = 'work'; o.uniform = false; ex.push('rolled', 'apron'); o.apronColor = o.apronColor || 0xC8C4BA; }
+    else if (/deckhand/.test(role)) { o.hat = o.hat || 'beanie'; o.hatColor = o.hatColor || 0x2A3A52; ex.push('rolled'); }
+    else if (/cook|galley/.test(role)) { ex.push('scarf'); o.scarfColor = o.scarfColor || 0x9A2A2A; }
+    o.extras = ex;
     return o;
   }
   // hands move while someone talks
@@ -628,7 +647,7 @@
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
-    m._lookY = (m._lookY || 0) + (head * 0.6 - (m._lookY || 0)) * 0.15; m.head.rotation.y = m._lookY; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes; m._eyeY = eyes;
+    m._lookY = (m._lookY || 0) + (head * 0.6 - (m._lookY || 0)) * 0.15; m.head.rotation.y = m._lookY; m._eyeY = (m._eyeY || 0) + (eyes - (m._eyeY || 0)) * 0.5; m.face.pL.rotation.y = m.face.pR.rotation.y = m._eyeY;
   }
   function cry(m, on, t, dt) {
     if (!m.face || !m.face.tL) return; var f = m.face; f.cryK = Math.max(0, Math.min(1, (f.cryK || 0) + (on ? dt : -dt * 0.3)));
@@ -643,10 +662,55 @@
   function wet(m, level, dt) {
     m.wetK = Math.max(level > (m.wetK || 0) ? level : 0, (m.wetK || 0) - dt * 0.004);
     var k = m.wetK; if (k < 0.02 && !m._wetMats) return;
-    if (!m._wetMats) { m._wetMats = []; m.root.traverse(function (o) { if (!o.isMesh || !o.material || o === m.ring || o.material.transparent && o.material.opacity < 0.5) return; if (o.material.isMeshBasicMaterial) return; o.material = o.material.clone(); m._wetMats.push({ mt: o.material, c: o.material.color.clone(), r: o.material.roughness }); }); }
-    m._wetMats.forEach(function (w) { w.mt.color.copy(w.c).multiplyScalar(1 - 0.38 * k); if (w.r != null) w.mt.roughness = w.r - (w.r - 0.3) * k; });
+    var key = Math.round(k * 25); if (key !== m._wetKey) { m._wetKey = key; tint(m); }
     m.cloths && m.cloths.forEach(function (c) { if (c.p && c.p.rotation) c.p.rotation.x *= 1 - 0.5 * k; });
+    if (m.fringe) m.fringe.scale.y = 1 - 0.35 * k;
+  }
+  // colour of every cloth and skin material: darker when wet, pulled toward soot and engine oil as the night goes on
+  var SOOT = typeof T !== 'undefined' ? new T.Color(0x241C16) : null;
+  function tint(m) {
+    var wk = m.wetK || 0, g = Math.min(0.7, 0.45 * (m.soot || 0) + 0.35 * (m.oil || 0));
+    if (wk < 0.02 && g < 0.02 && !m._wetMats) return;
+    if (!m._wetMats) { m._wetMats = []; m.root.traverse(function (o) { if (!o.isMesh || !o.material || o === m.ring || o.material.transparent && o.material.opacity < 0.5) return; if (o.material.isMeshBasicMaterial) return; o.material = o.material.clone(); m._wetMats.push({ mt: o.material, c: o.material.color.clone(), r: o.material.roughness }); }); }
+    m._wetMats.forEach(function (w) { w.mt.color.copy(w.c).multiplyScalar(1 - 0.38 * wk).lerp(SOOT, g); if (w.r != null) w.mt.roughness = w.r - (w.r - 0.3) * wk; });
+  }
+  // ---- the night on their bodies: soot and oil smudges, cuts and blood that stay, and exhaustion
+  var WEARTEX = {};
+  function wearTex(kind) {
+    if (WEARTEX[kind] || typeof document === 'undefined') return WEARTEX[kind];
+    return WEARTEX[kind] = canvasTex(64, 64, function (x, w, h) {
+      x.clearRect(0, 0, w, h);
+      function spot(px, py, r, col) { var g2 = x.createRadialGradient(px, py, 0, px, py, r); g2.addColorStop(0, col); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, w, h); }
+      if (kind === 'smudge') for (var i = 0; i < 26; i++) spot(w / 2 + (Math.random() - 0.5) * w * 0.6, h / 2 + (Math.random() - 0.5) * h * 0.4, 4 + Math.random() * 12, 'rgba(20,16,12,0.5)');
+      else if (kind === 'stain') for (var j = 0; j < 14; j++) spot(w / 2 + (Math.random() - 0.5) * w * 0.5, h / 2 + (Math.random() - 0.5) * h * 0.5, 5 + Math.random() * 14, 'rgba(90,8,10,0.7)');
+      else if (kind === 'cut') { x.lineCap = 'round'; x.strokeStyle = 'rgba(130,12,14,0.95)'; x.lineWidth = 4; x.beginPath(); x.moveTo(10, 26); x.quadraticCurveTo(32, 22, 54, 30); x.stroke(); x.strokeStyle = 'rgba(55,0,0,0.95)'; x.lineWidth = 1.5; x.stroke(); var g3 = x.createLinearGradient(0, 28, 0, 64); g3.addColorStop(0, 'rgba(120,10,12,0.85)'); g3.addColorStop(1, 'rgba(120,10,12,0)'); x.fillStyle = g3; x.fillRect(29, 28, 4, 34); }
+    });
+  }
+  function decal(par, kind, x, y, z, sx, sy, ry, rz) { var mt = new T.MeshBasicMaterial({ map: wearTex(kind), transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 }), d = new T.Mesh(new T.PlaneGeometry(sx, sy), mt); d.position.set(x, y, z); d.rotation.set(0, ry || 0, rz || 0); d.renderOrder = 2; par.add(d); return d; }
+  // soot and oil: 0..1 each, built up by the page from where you've been (fires, engine decks)
+  function wear(m, soot, oil) {
+    soot = Math.max(0, Math.min(1, soot)); oil = Math.max(0, Math.min(1, oil + (m.grime0 || 0)));
+    var key = Math.round(soot * 20) + '/' + Math.round(oil * 20); if (key === m._wearKey) return; m._wearKey = key; m.soot = soot; m.oil = oil;
+    if ((soot > 0.05 || oil > 0.1) && !m._smudge && m.head) m._smudge = [decal(m.head, 'smudge', 0.01, 0.055, 0.097, 0.09, 0.05), decal(m.head, 'smudge', -0.05, -0.035, 0.084, 0.06, 0.05, -0.5), decal(m.head, 'smudge', 0.052, -0.03, 0.083, 0.05, 0.045, 0.5), decal(m.chest || m.torso, 'smudge', 0.03, 0.02, 0.118, 0.15, 0.17)];
+    if (m._smudge) m._smudge.forEach(function (d, i) { d.material.opacity = Math.min(0.85, (i < 3 ? soot + oil * 0.4 : Math.max(soot, oil)) * 0.9); });
+    tint(m);
+  }
+  // a cut that stays: brow, cheek, forearm, or blood through the shirt
+  var CUTS = [['brow', 0.035, 0.07, 0.097, 0.055, 0.07, 0, -0.25], ['cheek', -0.054, -0.015, 0.084, 0.045, 0.06, -0.5, 0.2], ['shirt', 0.05, -0.02, 0.118, 0.11, 0.12, 0, 0]];
+  function cut(m, where) {
+    m.cuts = m.cuts || []; if (m.cuts.length >= 4) return;
+    var spec = where ? CUTS.filter(function (c) { return c[0] === where; })[0] : CUTS[m.cuts.length % CUTS.length]; if (!spec) return;
+    if (spec[0] === 'shirt') { var st = decal(m.chest || m.torso, 'stain', spec[1], spec[2], spec[3], spec[4], spec[5]); st.material.opacity = 0.85; m.cuts.push(st); return; }
+    if (!m.head) return; var d = decal(m.head, 'cut', spec[1], spec[2], spec[3], spec[4], spec[5], spec[6], spec[7]); d.material.opacity = 0.95; m.cuts.push(d);
+  }
+  // exhaustion 0..1: shoulders and head drop, the back rounds, breathing gets heavy and fast
+  function tired(m, k, t) {
+    if (!(k > 0.05)) return; m.tiredK = k;
+    if (m.spine) m.spine.rotation.x += 0.16 * k; if (m.chest) m.chest.rotation.x += 0.06 * k;
+    m.head.rotation.x += 0.1 * k + Math.sin(t * 2.6) * 0.02 * k;
+    if (m.armL) { m.armL.rotation.z -= 0.04 * k; m.armR.rotation.z += 0.04 * k; }
+    if (m.torso) { var b = Math.sin(t * (2.2 + 2.6 * k)); m.torso.scale.x *= 1 + b * 0.02 * k; m.torso.scale.z *= 1 + b * 0.03 * k; }
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
-  root.NH_PEOPLE = { support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
+  root.NH_PEOPLE = { wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
 })(typeof window !== 'undefined' ? window : this);

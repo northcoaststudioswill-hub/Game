@@ -136,6 +136,7 @@ dl.facts dd { margin: 0; }
       m.root.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
       var n = list.length, x = state.mode === 'single' ? 0 : (i - (n - 1) / 2) * 0.62;
       m.root.position.x = x; stageG.add(m.root); shown.push({ m: m, p: p, phase: Math.random() * 6 });
+      if (state.night) { P.cut(m, 'brow'); P.cut(m, 'cheek'); P.cut(m, 'shirt'); }
     });
     disk.visible = ringG.visible = state.mode === 'single';
     resize();
@@ -166,6 +167,7 @@ dl.facts dd { margin: 0; }
     if (act === 'stand') P.habit(m, m.habitKind, t, dt);
     P.clothTick(m, walk ? 2 : 0, s.phase, dt, act === 'swim' ? 1 : 0);
     P.express(m, state.expr, dt);
+    if (state.night) { P.tired(m, 0.8, t); P.wear(m, 0.55, 0.2); P.wet(m, 0.5, dt); }
     if (act === 'talk') m.face.m.scale.y = 0.15 + Math.abs(Math.sin(t * 13)) * 0.6;
   }
   var prev = performance.now();
@@ -247,6 +249,6 @@ dl.facts dd { margin: 0; }
     select(list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].id);
   });
   renderChips(); renderFile(); renderList(); build(); requestAnimationFrame(frame);
-  window.__gal = { state: state, select: select, build: build, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; }, setPhase: function (v) { state.freeze = true; shown.forEach(function (s) { s.phase = v; }); } };
+  window.__gal = { state: state, select: select, build: build, shown: function () { return shown; }, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; }, setPhase: function (v) { state.freeze = true; shown.forEach(function (s) { s.phase = v; }); } };
 })();
 </script>
