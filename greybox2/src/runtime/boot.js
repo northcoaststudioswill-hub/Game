@@ -24,7 +24,7 @@
   }
 
   const BOOT = (() => { try { return new URLSearchParams(location.search).get('boot'); } catch (err) { return null; } })();
-  const game = upgrade(BOOT === 'blank' ? {} : window.GREYBOX_GAME || window.GREYBOX_CONFIG);
+  const game = upgrade(BOOT === 'blank' || BOOT === 'import' ? {} : window.GREYBOX_GAME || window.GREYBOX_CONFIG);
 
   // Events: gb.on('knock', fn) ... gb.emit('knock', ...). A listener that throws never stops the others.
   const EVT = {};

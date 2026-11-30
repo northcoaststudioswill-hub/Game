@@ -10,5 +10,5 @@
    Positions are metres: x and z on the ground (the room is -40..40), y up. */
 (function () {
   const kit = window.greybox.kit;
-  kit.toast('Welcome: try the pole, the bar, the ladder and the zipline');
+  kit.toast('Welcome to ' + (kit.config.title || 'greybox'));
 })();
