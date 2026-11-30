@@ -6190,6 +6190,7 @@ GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'r
       else p.vel.set(fx * 8 + P.vel.x * 0.5, 4.5, fz * 8 + P.vel.z * 0.5);
       sfx('throw', 1, P.pos);
       if (P.grounded && !P.swim) P.act = { type: 'emote', name: 'throw', t: 0 };
+      gb.emit('thrown', c, p);   // a dog may fetch it
     } else p.vel.set(P.vel.x, 0, P.vel.z);
     if (p.solid) L.solids.push(p.solid);
     syncProp(p);
@@ -8814,6 +8815,1026 @@ GB.module('stretch', { needs: ['character', 'motion', 'items', 'rig', 'sound', '
   return { as,
     kit: { stretch: (limb, k, c) => { const ch = c || gb.character.ALL[0]; if (!LIMBS[limb]) throw new Error('kit.stretch: armL, armR, legL or legR'); ch.stretch.manual[limb] = k && k !== 1 ? k : 0; },
       stilts: (v, c) => as(c || gb.character.ALL[0], () => { if (v === undefined || v !== STRETCH.stilts) toggleStilts(); }) } };
+});
+
+// ===== content/city  (src/content/city)
+GB.layer = 'content';
+/* CITY: the greybox modern city from greybox v22, east of the training yard (x 40 to 140), as a content pack. A game
+   turns it on with "modules": { "city": true }; the room grows east to fit it. Grey blocks, one grid tile = 1 m,
+   green = climbable. With the yard on too, it is v22's whole world.
+
+     Streets: an avenue at x 40-49, Middle Street at x 81-89, East Street at x 121-129, Cross Street at z -6 to 2.
+     Blocks: Downtown (north-west), Back alley and parking (south-west), Park (north-east),
+             Construction site (south-east), Skyline row (the east edge).
+     Life: traffic lights on a 22 s cycle, cars and a bus that queue, stop at red and brake (late) for people in the
+           road, and pedestrians who walk the blocks, cross on the walk signal, run from beasts, stop and point at a
+           spectacle, and get knocked flat (then get up). Tune sets how many cars and people.
+
+   Every piece is a group named "kind:name" in kit.cityPieces(), so a block can be swapped for real art later without
+   touching its collision. kit.district() names where player one is. */
+GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera'], uses: ['props', 'physics'] }, (gb, me) => {
+  const L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
+  const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
+  const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);
+  const SURF_OF = {};   // colours that are a surface of their own (the park lawn, the site's dirt)
+  function box(x, y, z, w, h, d, col, climb) {
+    const b = L.box(x, y, z, w, h, d, col, climb);
+    if (SURF_OF[col] && !b.solid.surface) b.solid.surface = SURF_OF[col];
+    return b;
+  }
+  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
+  const climbBox = (x, y, z, w, h, d) => box(x, y, z, w, h, d, CLIMB, true);
+  if (L.room.x1 < 140) L.setRoom({ x1: 140 });   // the city is east of the yard
+  const TUNE = me.settings({
+    cars: { value: 10, min: 0, max: 10, step: 1, label: 'Cars' },
+    peds: { value: 20, min: 0, max: 40, step: 1, label: 'People walking' },
+    carSpeed: { value: 8.5, min: 3, max: 16, step: 0.5, unit: 'm/s', label: 'Car speed' },
+    reaction: { value: 0.35, min: 0, max: 1.5, step: 0.05, unit: 's', label: 'Driver reaction' },
+    pedKnock: { value: 4.5, min: 2, max: 10, step: 0.5, unit: 'm/s', label: 'Knocks people over at' }
+  });
+  /* ---------------------------------------------------------------- THE CITY: building it (ported from greybox v22's
+     04-city.js by a script; the pieces and numbers are v22's). */
+  const CITY = { pieces: [], districts: [] };
+  const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
+  const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
+  const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (CITY LIFE runs them)
+  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
+    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
+  SURF_OF[PARK] = 'grass'; SURF_OF[DIRT] = 'gravel';
+  function piece(kind, name, fn) {
+    const before = levelMeshes.length;
+    L.withSurface(PIECE_SURF[kind] || null, fn);
+    const g = new T.Group();
+    g.name = kind + ':' + name; g.userData = { kind, name };
+    scene.add(g);
+    for (const m of levelMeshes.slice(before)) g.attach(m);
+    CITY.pieces.push(g);
+    return g;
+  }
+  // Paint and other flat or see-through details: a mesh with no collider.
+  function deco(x, y, z, w, h, d, color) {
+    const m = addMesh(new T.BoxGeometry(w, h, d), color);
+    m.position.set(x, y + h / 2, z); m.castShadow = false;
+    return m;
+  }
+  // Many identical paint marks in one draw call: [[x, z, w, d], ...] at road level.
+  function paint(name, marks, color) {
+    piece('paint', name, () => {
+      const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color, roughness: 0.9 }), marks.length);
+      const M4 = new T.Matrix4(), q = new T.Quaternion();
+      marks.forEach(([x, z, w, d], i) => im.setMatrixAt(i, M4.compose(new T.Vector3(x, 0.006, z), q, new T.Vector3(w, 0.012, d))));
+      im.receiveShadow = true;
+      scene.add(im); levelMeshes.push(im);
+    });
+  }
+  // A building on its block (base at pavement height). o.color, o.parapet, o.pipes: faces with a green climbing
+  // pipe ('n', 's', 'e', 'w' with an offset along the face), o.balconies: faces with a balcony every floor.
+  function building(name, x0, z0, x1, z1, h, o) {
+    o = o || {};
+    return piece('building', name, () => {
+      const y = 0.15, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = y + h, t = 0.3, ph = o.parapet === undefined ? 0.5 : o.parapet;
+      box(cx, y, cz, w, h, d, o.color || GREY);
+      if (ph > 0) {   // a low wall round the roof
+        box(cx, top, z0 + t / 2, w, ph, t, DARK); box(cx, top, z1 - t / 2, w, ph, t, DARK);
+        box(x0 + t / 2, top, cz, t, ph, d - 2 * t, DARK); box(x1 - t / 2, top, cz, t, ph, d - 2 * t, DARK);
+      }
+      for (const [f, at] of o.pipes || []) {   // drainpipes you can climb all the way to the roof
+        const hh = top + ph - y;
+        if (f === 's') box(x0 + at, y, z0 - 0.09, 0.9, hh, 0.18, CLIMB, true);
+        if (f === 'n') box(x0 + at, y, z1 + 0.09, 0.9, hh, 0.18, CLIMB, true);
+        if (f === 'w') box(x0 - 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
+        if (f === 'e') box(x1 + 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
+      }
+      for (const f of o.balconies || []) {   // a balcony slab every floor, to land on and rest
+        for (let fy = y + 3.5; fy < top - 1.5; fy += 3.5) {
+          if (f === 's') box(cx, fy, z0 - 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
+          if (f === 'n') box(cx, fy, z1 + 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
+          if (f === 'w') box(x0 - 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
+          if (f === 'e') box(x1 + 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
+        }
+      }
+      for (const [rx, rz, kind] of o.roof || []) roofProp(x0 + rx, top, z0 + rz, kind);
+      if (o.door) {   // a dark doorway on the street side (paint only: the buildings are solid)
+        const [f, at] = o.door;
+        if (f === 's') deco(x0 + at, y, z0 - 0.03, 1.6, 2.4, 0.06, 0x5d636a);
+        if (f === 'n') deco(x0 + at, y, z1 + 0.03, 1.6, 2.4, 0.06, 0x5d636a);
+        if (f === 'w') deco(x0 - 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
+        if (f === 'e') deco(x1 + 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
+      }
+    });
+  }
+  function roofProp(x, y, z, kind) {
+    if (kind === 'ac') box(x, y, z, 2, 1.2, 1.4, LIGHT);                       // air-conditioning unit
+    if (kind === 'vent') box(x, y, z, 0.8, 0.9, 0.8, DARK);
+    if (kind === 'access') { box(x, y, z, 2.6, 2.6, 2.6, GREY); deco(x, y, z + 1.33, 1, 2.1, 0.06, 0x5d636a); }   // stair hut
+    if (kind === 'antenna') { box(x, y, z, 0.25, 7, 0.25, DARK); deco(x, y + 5, z, 1.6, 0.08, 0.08, DARK); }
+    if (kind === 'tank') {   // water tower on legs: climb the legs or jump to the tank
+      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) box(x + lx, y, z + lz, 0.2, 2.4, 0.2, DARK);
+      box(x, y + 2.4, z, 2.6, 2.8, 2.6, WARM);
+      box(x, y + 5.2, z, 1.6, 0.6, 1.6, WARM);
+    }
+    if (kind === 'helipad') deco(x, y + 0.01, z, 6, 0.02, 6, ASPHALT_PAINT);
+  }
+  // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
+  function fireEscape(name, x, z, face, floors) {
+    piece('fire escape', name, () => {
+      const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
+      for (let i = 0; i < floors; i++) {
+        const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
+        if (face === 's' || face === 'n') {   // runs along x
+          const out = face === 's' ? -1 : 1, zl = z + out * (up ? lane * 1.5 : lane * 0.5);
+          ramp(x + lw + run / 2, yb, zl, lane, rise, run, up ? '+x' : '-x', LIGHT);
+          const lx = up ? x + lw + run + lw / 2 : x + lw / 2;
+          box(lx, yb + rise - 0.2, z + out * lane, lw, 0.2, lane * 2, CLIMB, true);
+        } else {   // runs along z
+          const out = face === 'w' ? -1 : 1, xl = x + out * (up ? lane * 1.5 : lane * 0.5);
+          ramp(xl, yb, z + lw + run / 2, lane, rise, run, up ? '+z' : '-z', LIGHT);
+          const lz = up ? z + lw + run + lw / 2 : z + lw / 2;
+          box(x + out * lane, yb + rise - 0.2, lz, lane * 2, 0.2, lw, CLIMB, true);
+        }
+      }
+    });
+  }
+  function car(name, x, z, alongX, color, big) {
+    piece(big ? 'truck' : 'car', name, () => {
+      const L = big ? 7 : 4.3, W = big ? 2.4 : 1.8, w = alongX ? L : W, d = alongX ? W : L;
+      box(x, 0.28, z, w, big ? 1.3 : 0.8, d, color);   // body (rats and snakes fit underneath)
+      if (big) box(x + (alongX ? L * 0.14 : 0), 1.58, z + (alongX ? 0 : L * 0.14), alongX ? L * 0.7 : W, 2, alongX ? W : L * 0.7, LIGHT);   // box body
+      else box(x, 1.08, z, alongX ? 2.2 : 1.6, 0.62, alongX ? 1.6 : 2.2, color);   // cabin
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        const px = alongX ? a * L * 0.32 : b * W * 0.45, pz = alongX ? b * W * 0.45 : a * L * 0.32;
+        deco(x + px, 0, z + pz, alongX ? 0.62 : 0.24, 0.6, alongX ? 0.24 : 0.62, 0x4a5057);
+      }
+    });
+  }
+
+  function lamp(x, z) {
+    piece('street lamp', 'lamp ' + x + ',' + z, () => {
+      box(x, 0.15, z, 0.16, 5.5, 0.16, DARK);
+      deco(x, 5.55, z, 1.2, 0.12, 0.3, DARK);
+    });
+  }
+  function trafficLight(x, z, armX, armZ) {
+    piece('traffic light', 'light ' + x + ',' + z, () => {
+      box(x, 0.15, z, 0.2, 4.6, 0.2, DARK);
+      deco(x + armX * 1.5, 4.5, z + armZ * 1.5, Math.abs(armX) * 3 + 0.12, 0.12, Math.abs(armZ) * 3 + 0.12, DARK);
+      deco(x + armX * 2.8, 3.5, z + armZ * 2.8, 0.35, 1, 0.35, 0x5d636a);
+      const lampM = new T.Mesh(new T.BoxGeometry(0.4, 0.3, 0.4), armX ? TL_MAT.ns : TL_MAT.ew);   // the arm reaches over the street it controls
+      lampM.position.set(x + armX * 2.8, 3.4, z + armZ * 2.8); scene.add(lampM); levelMeshes.push(lampM);
+    });
+  }
+  function tree(x, z, y) {
+    y = y || 0.15;
+    piece('tree', 'tree ' + x + ',' + z, () => {
+      box(x, y, z, 0.45, 3.2, 0.45, WARM);
+      box(x, y + 3.2, z, 3.2, 2.4, 3.2, CANOPY);
+    });
+  }
+  function bench(x, z, alongX) {
+    piece('bench', 'bench ' + x + ',' + z, () => box(x, 0.15, z, alongX ? 1.8 : 0.5, 0.45, alongX ? 0.5 : 1.8, WARM));
+  }
+
+  (function buildCity() {
+    // Pavement and ground for each block (roads are the bare floor between them).
+    piece('ground', 'Downtown pavement', () => box(65, 0, 21, 32, 0.15, 38, PAVE));
+    piece('ground', 'Back alley pavement', () => box(65, 0, -23, 32, 0.15, 34, PAVE));
+    piece('ground', 'Park lawn', () => box(105, 0, 21, 32, 0.15, 38, PARK));
+    piece('ground', 'Construction site dirt', () => box(105, 0, -23, 32, 0.15, 34, DIRT));
+    piece('ground', 'Skyline pavement', () => box(134.5, 0, 0, 11, 0.15, 80, PAVE));
+
+    // Road paint: centre dashes, crosswalks, parking bays.
+    const dashes = [], zebra = [];
+    for (const cx of [44.5, 85, 125]) for (let z = -38; z < 38; z += 4) if (z < -8 || z > 3) dashes.push([cx, z, 0.15, 2]);
+    for (let x = 42; x < 138; x += 4) if (!(x > 39 && x < 50) && !(x > 80 && x < 90) && !(x > 120 && x < 130)) dashes.push([x, -2, 2, 0.15]);
+    for (const [cx, x0, x1] of [[44.5, 40, 49], [85, 81, 89], [125, 121, 129]]) {
+      for (let x = x0 + 0.6; x < x1 - 0.3; x += 1) { zebra.push([x, 3.4, 0.5, 2.4]); zebra.push([x, -7.4, 0.5, 2.4]); }
+      for (let z = -5.4; z < 2; z += 1) { if (x0 > 40) zebra.push([x0 - 1.4, z, 2.4, 0.5]); zebra.push([x1 + 1.4, z, 2.4, 0.5]); }
+    }
+    for (let x = 52; x <= 78; x += 3) { dashes.push([x, -10, 0.12, 4]); dashes.push([x, -18.5, 0.12, 4]); }   // parking bays
+    paint('road lines', dashes, ASPHALT_PAINT);
+    paint('crosswalks', zebra, ASPHALT_PAINT);
+
+    // Street furniture.
+    for (const [x, z, ax, az] of [[49.6, 2.6, -1, 0], [40.6, -6.6, 1, 0], [80.4, 2.6, 1, 0], [89.6, -6.6, -1, 0], [120.4, 2.6, 1, 0], [129.6, -6.6, -1, 0], [89.6, 2.6, 0, -1], [120.4, -6.6, 0, 1]]) trafficLight(x, z, ax, az);
+    for (let z = 8; z < 40; z += 13) { lamp(49.6, z); lamp(80.4, z); lamp(89.6, z); lamp(120.4, z); lamp(129.6, z); }
+    for (let z = -12; z > -40; z -= 13) { lamp(49.6, z); lamp(80.4, z); lamp(89.6, z); lamp(120.4, z); lamp(129.6, z); }
+    for (let x = 56; x < 136; x += 14) if (x < 81 || x > 89) { lamp(x, 2.6); lamp(x, -6.6); }
+    let ci = 0;
+    const col = () => CAR_COLS[ci++ % CAR_COLS.length];
+    for (const z of [9, 16, 29, 35]) car('parked ' + ci, 47.9, z, false, col());
+    for (const z of [-13, -22, -31]) car('parked ' + ci, 41.4, z, false, col());
+    for (const z of [11, 24]) car('parked ' + ci, 81.9, z, false, col());
+    for (const z of [-15, -27]) car('parked ' + ci, 88.1, z, false, col());
+    for (const x of [58, 71, 99]) car('parked ' + ci, x, -5.1, true, col());
+    for (const z of [13, 27, -21]) car('parked ' + ci, 128.1, z, false, col());
+    piece('bus stop', 'Cross Street stop', () => {
+      box(108, 0.15, 4.4, 0.12, 2.5, 0.12, DARK); box(112, 0.15, 4.4, 0.12, 2.5, 0.12, DARK);
+      box(110, 2.65, 4.2, 4.4, 0.15, 1.8, LIGHT);   // the roof: jump on it
+      deco(110, 0.15, 5, 4.2, 2.3, 0.05, COOL);
+      box(110, 0.15, 4.6, 3, 0.45, 0.5, WARM);
+    });
+    for (const [x, z] of [[50.5, 19], [79.5, 31], [90.5, 8], [119.5, -12]]) piece('hydrant', 'hydrant ' + x, () => box(x, 0.15, z, 0.3, 0.7, 0.3, 0xb07a6a));
+
+    // Downtown: an office tower, apartments with a fire escape, a row of shops whose roofs step up and down, a plaza.
+    building('Office tower', 56, 27, 68, 39, 30, { color: LIGHT, pipes: [['s', 2.5]], door: ['s', 6],
+      roof: [[3, 4, 'ac'], [9, 4, 'ac'], [6, 9, 'antenna'], [3, 9, 'access'], [8, 8, 'helipad']] });
+    building('Apartments', 70, 27, 80, 39, 18, { pipes: [['e', 9]], balconies: ['w'], door: ['s', 8.5], roof: [[5, 6, 'tank'], [2, 2, 'vent']] });
+    fireEscape('Apartments fire escape', 71, 27, 's', 6);
+    building('Corner cafe', 50.5, 5, 58, 13, 6, { pipes: [['w', 3]], door: ['s', 3.5], roof: [[5, 4, 'ac']] });
+    building('Book shop', 58, 5, 67, 13, 9, { door: ['s', 4], roof: [[3, 4, 'vent'], [6, 5, 'ac']] });
+    building('Corner shop', 67, 5, 74, 13, 7.5, { door: ['s', 3.5], roof: [[3.5, 4, 'ac']] });
+    building('Laundromat', 74, 5, 80, 13, 4.5, { door: ['s', 3], parapet: 0.3 });
+    piece('awning', 'shop awnings', () => {
+      for (const [x0, x1] of [[51, 57.5], [58.5, 66.5], [67.5, 73.5], [74.5, 79.5]]) box((x0 + x1) / 2, 3.0, 4.25, x1 - x0, 0.15, 1.5, WARM);
+    });
+    piece('plaza', 'Downtown plaza', () => {
+      box(65, 0.15, 20, 3, 1.6, 3, GREY);                 // statue plinth
+      box(65, 1.75, 20, 0.8, 2.6, 0.6, LIGHT);            // the statue (a block for now)
+      for (const x of [56, 74]) { box(x, 0.15, 20, 2.4, 0.7, 2.4, GREY); }   // planters
+      deco(52, 0.15, 21.5, 3.6, 0.02, 3.6, 0x6d737a);      // subway grate
+    });
+    tree(56, 20, 0.85); tree(74, 20, 0.85);
+    for (const x of [60, 70]) bench(x, 16, true);
+    piece('subway entrance', 'Downtown station (stub)', () => {
+      box(52, 0.15, 17.6, 3.6, 1.1, 0.2, DARK); box(50.3, 0.15, 19.3, 0.2, 1.1, 3.4, DARK); box(53.7, 0.15, 19.3, 0.2, 1.1, 3.4, DARK);
+      box(52, 2.6, 19.3, 4, 0.15, 3.8, LIGHT);
+    });
+
+    // Back alley: a warehouse and walk-up flats with a 5 m alley between, a plank across the roofs, parking out front.
+    building('Warehouse', 51, -38, 61, -22, 8, { color: 0x8f949a, pipes: [['e', 10]], door: ['n', 5], roof: [[3, 4, 'vent'], [6, 10, 'vent'], [3, 12, 'ac']] });
+    piece('loading dock', 'Warehouse dock', () => { box(56, 0.15, -21.2, 10, 1.1, 1.6, GREY); deco(56, 0.15, -21.99, 6, 3.6, 0.04, 0x6d737a); });
+    building('Walk-up flats', 66, -38, 80, -22, 12, { pipes: [['n', 12]], door: ['n', 6], roof: [[4, 4, 'access'], [10, 10, 'tank']] });
+    fireEscape('Flats fire escape', 66, -36, 'w', 4);
+    piece('plank', 'Roof plank', () => box(62.4, 7.95, -30.2, 2.8, 0.2, 0.8, WARM));   // warehouse roof -> fire escape
+    piece('alley', 'Back alley clutter', () => {
+      box(62.4, 0.15, -24, 1.2, 1.15, 2, 0x6f8a78); box(62.4, 1.3, -24, 1.25, 0.1, 2.05, DARK);   // dumpster
+      box(62.4, 0.15, -37, 1.2, 1.15, 2, 0x6f8a78); box(62.4, 1.3, -37, 1.25, 0.1, 2.05, DARK);
+      box(61.5, 4.5, -31, 0.9, 0.7, 1.1, LIGHT); box(61.5, 9, -35, 0.9, 0.7, 1.1, LIGHT);    // wall AC units: footholds
+      box(63.5, 0.15, -20.9, 5, 2.6, 0.08, CLIMB, true);   // chain-link fence across the mouth of the alley
+      for (const z of [-28, -33]) box(62.3, 0.15, z, 0.6, 0.9, 0.6, DARK);   // bins
+    });
+    for (const [x, z] of [[54, -12.5], [57, -12.5], [66, -16], [72, -12.5], [75, -16]]) car('lot ' + ci, x, z, false, col());
+    car('box truck', 77.5, -13, false, 0x9aa3a8, true);
+
+    // Park: trees, a fountain, a skate plaza, a playground and a bandstand.
+    for (const [x, z] of [[93, 6], [99, 7], [118, 7], [118, 15], [93, 25], [97, 15], [113, 23], [119, 25], [102, 28]]) tree(x, z);
+    piece('fountain', 'Park fountain', () => {
+      box(105, 0.15, 17, 7, 0.6, 0.4, GREY); box(105, 0.15, 23, 7, 0.6, 0.4, GREY);
+      box(101.7, 0.15, 20, 0.4, 0.6, 5.6, GREY); box(108.3, 0.15, 20, 0.4, 0.6, 5.6, GREY);
+      deco(105, 0.15, 20, 6.2, 0.35, 5.6, COOL);   // still water, ankle deep
+      box(105, 0.15, 20, 0.9, 2.2, 0.9, LIGHT); box(105, 2.35, 20, 2.6, 0.3, 2.6, LIGHT);
+    });
+    piece('skate plaza', 'Skate plaza', () => {
+      box(92.5, 0.15, 35, 2.5, 0.3, 6, GREY); box(95, 0.15, 35, 2.5, 0.6, 6, GREY); box(97.5, 0.15, 35, 2.5, 0.9, 6, GREY);   // steps
+      box(96.25, 1.05, 32.4, 5, 0.08, 0.08, DARK);   // rail
+      for (const x of [94, 98.5]) box(x, 0.15, 32.4, 0.08, 0.9, 0.08, DARK);
+      ramp(101, 0.15, 36, 4, 1.4, 2.4, '-z', LIGHT);   // quarter pipe
+      ramp(101.5, 0.15, 30, 3, 0.8, 2, '+x', LIGHT); box(104, 0.15, 30, 3, 0.8, 3, LIGHT); ramp(106.5, 0.15, 30, 3, 0.8, 2, '-x', LIGHT);   // fun box
+      box(96, 0.15, 28.5, 4, 0.5, 0.6, GREY);   // ledge
+    });
+    piece('playground', 'Playground', () => {
+      climbBox(112, 0.15, 35, 3, 2.5, 3);   // climbing frame
+      box(116, 0.15, 36, 0.8, 2.4, 0.8, CLIMB, true); ramp(116, 0.15, 33.4, 0.8, 2.4, 3.6, '+z', LIGHT);   // slide: climb up, slide down
+      box(109.9, 0.15, 30, 0.14, 2.45, 0.14, DARK); box(114.1, 0.15, 30, 0.14, 2.45, 0.14, DARK);   // a bar frame: hang from it by the tail
+      box(112, 2.6, 30, 4.4, 0.12, 0.12, DARK);
+    });
+    piece('bandstand', 'Bandstand', () => {
+      box(110, 0.15, 10, 8, 0.6, 8, GREY);
+      for (const [a, b] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]]) box(110 + a, 0.75, 10 + b, 0.3, 3, 0.3, LIGHT);
+      box(110, 3.75, 10, 8.6, 0.3, 8.6, LIGHT);
+    });
+    for (const [x, z, a] of [[100, 12, true], [100, 26, true], [92, 18, false], [118, 19, false]]) bench(x, z, a);
+
+    // Construction site: a fence, an unfinished building with scaffolding, a tower crane, containers.
+    piece('fence', 'Site fence', () => {
+      box(96, 0.15, -7.4, 14, 2.6, 0.08, CLIMB, true); box(115, 0.15, -7.4, 12, 2.6, 0.08, CLIMB, true);   // gate gap at x 103-109
+      box(89.5, 0.15, -23.5, 0.08, 2.6, 32, CLIMB, true); box(120.5, 0.15, -23.5, 0.08, 2.6, 32, CLIMB, true);
+    });
+    piece('building site', 'Unfinished building', () => {
+      for (let x = 92; x <= 108; x += 4) for (const z of [-37, -31, -25]) box(x, 0.15, z, 0.5, 12.3, 0.5, GREY);   // columns
+      for (const y of [4.15, 8.15, 12.15]) {   // floors, each with a hole for the ladder in the north-west corner
+        box(101.5, y, -31, 13, 0.3, 12.6, LIGHT);
+        box(93.5, y, -33.2, 3, 0.3, 8.2, LIGHT);
+      }
+      box(104, 0.15, -23.9, 8, 12.3, 1, CLIMB, true);   // scaffolding on the north face: climb it, step onto the top floor, drop through the holes
+    });
+    piece('crane', 'Tower crane', () => {
+      box(114, 0.15, -30, 1.6, 24.9, 1.6, CLIMB, true);   // the mast: climb it, flush with the top of the jib
+      box(109, 24.15, -30, 26, 0.9, 1.1, 0xb49a62);       // the jib: walk out along it
+      box(119.5, 22.6, -30, 3, 1.5, 2, DARK);             // counterweight
+      box(114, 24.15, -32.1, 2.2, 2.2, 2.2, 0xb49a62);    // cab, beside the mast
+      deco(101, 15.5, -30, 0.06, 8.6, 0.06, DARK);        // cable
+      box(101, 14.5, -30, 1.2, 1, 1.2, DARK);             // hook block: jump onto it from the jib
+    });
+    piece('containers', 'Shipping containers', () => {
+      box(115, 0.15, -14, 2.4, 2.6, 6, 0x9a7f6e); box(118, 0.15, -14, 2.4, 2.6, 6, 0x7f8f9a);
+      box(116.5, 2.75, -14.5, 2.4, 2.6, 6, 0x8f9a7f);
+    });
+    piece('materials', 'Girders and sand', () => {
+      box(97, 0.15, -12, 6, 0.6, 1.4, 0x8a8f96); box(97, 0.75, -12, 6, 0.5, 1, 0x8a8f96);
+      ramp(108, 0.15, -12, 3, 1.6, 2.5, '+x', DIRT); box(110, 0.15, -12, 1.5, 1.6, 3, DIRT); ramp(112, 0.15, -12, 3, 1.6, 2.5, '-x', DIRT);   // a sand heap
+      box(92, 0.15, -10, 1.2, 2.3, 1.2, 0x8fa6ba);   // site toilet
+    });
+
+    // Skyline row: tall towers along the east edge, with climbing routes on two of them.
+    building('Glass tower', 130, 28, 139, 39, 36, { color: COOL, roof: [[4, 5, 'antenna']] });
+    building('Hotel', 130, 6, 139, 18, 26, { pipes: [['w', 6]], balconies: ['w'], roof: [[4, 6, 'tank'], [2, 2, 'ac']] });
+    building('Bank', 130, -20, 139, -8, 40, { color: LIGHT, roof: [[4.5, 6, 'helipad'], [2, 2, 'ac']] });
+    building('Parking garage', 130, -39, 139, -26, 12, { pipes: [['w', 3], ['n', 4]], parapet: 1, roof: [[4, 6, 'access']] });
+    // Back to the yard: the old east wall is gone; this low kerb marks where the city starts.
+    piece('kerb', 'Yard kerb', () => { box(40.2, 0, 10, 0.4, 0.15, 60, PAVE); });
+
+    CITY.districts.push(
+      { name: 'Training yard', x0: -41, x1: 40, z0: -41, z1: 41 },
+      { name: 'Downtown', x0: 49, x1: 81, z0: 2, z1: 41 },
+      { name: 'Back alley', x0: 49, x1: 81, z0: -41, z1: -6 },
+      { name: 'City park', x0: 89, x1: 121, z0: 2, z1: 41 },
+      { name: 'Construction site', x0: 89, x1: 121, z0: -41, z1: -6 },
+      { name: 'Skyline row', x0: 129, x1: 141, z0: -41, z1: 41 },
+      { name: 'The streets', x0: 40, x1: 141, z0: -41, z1: 41 });
+  })();
+  /* ---------------------------------------------------------------- THE CITY: life (from greybox v22's 23-city-life.js)
+     Traffic lights: a 22 s cycle. North-south streets get green first (9 s, then 2 s amber), then Cross Street.
+     Traffic: cars drive their lanes (keeping right), queue, stop at red and the bus runs along Cross Street. They
+       brake for anyone in the road, but late (the driver's reaction): dart out close in front of a fast car and it
+       hits you. They honk.
+     Pedestrians: people on a light 21-joint skeleton, all drawn in two draw calls. They walk round the blocks, wait
+       for the walk signal, run from beasts, stop and point at a spectacle (a morph, a glide, a tail hang), and get
+       knocked flat by cars, by someone at a sprint, by thrown things and by the wrecking ball, then get up. */
+  const LIGHTS = { t: 0, cycle: 22 };
+  const nsGreen = () => LIGHTS.t < 9, nsAmber = () => LIGHTS.t >= 9 && LIGHTS.t < 11;
+  const ewGreen = () => LIGHTS.t >= 11 && LIGHTS.t < 20, ewAmber = () => LIGHTS.t >= 20;
+  function updateLights(dt) {
+    LIGHTS.t = (LIGHTS.t + dt) % LIGHTS.cycle;
+    TL_MAT.ns.color.setHex(nsGreen() ? 0x3ccf6a : nsAmber() ? 0xffb020 : 0xe24b3b);
+    TL_MAT.ew.color.setHex(ewGreen() ? 0x3ccf6a : ewAmber() ? 0xffb020 : 0xe24b3b);
+  }
+  const inRoomX = (v, r) => L.inRoomX(v, r), inRoomZ = (v, r) => L.inRoomZ(v, r);
+  // Light bodies (people, a ball) against the level: pushed out of walls, standing on what is under them.
+  function collideWalls(b, R, h, step) {
+    for (const s of L.solids) {
+      if (s.vehicle && b.isPed && s.y1 < 0) continue;
+      const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+      const dx = b.pos.x - nx, dz = b.pos.z - nz, d2 = dx * dx + dz * dz;
+      if (d2 >= R * R) continue;
+      if (L.topAt(s, nx, nz) <= b.pos.y + step || s.y0 >= b.pos.y + h - 0.05) continue;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), push = (R - d) / d; b.pos.x += dx * push; b.pos.z += dz * push; }
+      else {
+        const l = b.pos.x - s.x0, r = s.x1 - b.pos.x, bk = b.pos.z - s.z0, f = s.z1 - b.pos.z, m = Math.min(l, r, bk, f);
+        if (m === l) b.pos.x = s.x0 - R; else if (m === r) b.pos.x = s.x1 + R; else if (m === bk) b.pos.z = s.z0 - R; else b.pos.z = s.z1 + R;
+      }
+    }
+  }
+  function groundBelow(b, R, step) {
+    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;
+    for (const s of L.solids) {
+      if (b.pos.x < s.x0 - R * 0.5 || b.pos.x > s.x1 + R * 0.5 || b.pos.z < s.z0 - R * 0.5 || b.pos.z > s.z1 + R * 0.5) continue;
+      const top = L.topAt(s, b.pos.x, b.pos.z);
+      if (top <= b.pos.y + step + 1e-3 && top > g) g = top;
+    }
+    return g;
+  }
+
+  // ---- Traffic. A lane is a straight line along x or z; cars enter at one end and leave at the other.
+  const LANE_OFF = 1.3;
+  const LANES = [];
+  for (const c of [44.5, 85, 125]) {
+    LANES.push({ axis: 'z', dir: 1, c: c - LANE_OFF, s0: -39.5, s1: 39.5, road: 'ns', stops: [-9] });   // northbound keeps right (to -x)
+    LANES.push({ axis: 'z', dir: -1, c: c + LANE_OFF, s0: 39.5, s1: -39.5, road: 'ns', stops: [5] });
+  }
+  LANES.push({ axis: 'x', dir: 1, c: -2 + LANE_OFF, s0: 41, s1: 139.5, road: 'ew', stops: [78, 118] });   // eastbound
+  LANES.push({ axis: 'x', dir: -1, c: -2 - LANE_OFF, s0: 139.5, s1: 41, road: 'ew', stops: [132, 92, 52] });
+  const CARS = [];
+  function makeVehicle(kind, color) {
+    const bus = kind === 'bus', Ln = bus ? 11 : 4.3, W = bus ? 2.5 : 1.8, H = bus ? 3.15 : 1.7;
+    const g = new T.Group();
+    const add = (w, h, d, y, z, col) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), L.mat(col)); m.position.set(0, y + h / 2, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    if (bus) { add(W, 2.8, Ln, 0.35, 0, color); add(W + 0.04, 1, Ln - 1.5, 1.6, 0, COOL); }
+    else { add(W, 0.8, Ln, 0.28, 0, color); add(1.6, 0.62, 2.2, 1.08, -0.2, color); add(1.62, 0.4, 2.0, 1.15, -0.2, COOL); }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add(0.24, bus ? 0.9 : 0.6, bus ? 0.9 : 0.62, 0, a * Ln * 0.32, 0x4a5057).position.x = b * W * 0.45;
+    scene.add(g);
+    const solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: H - 0.6, ramp: null, climb: false, vehicle: true, surface: 'metal' };
+    L.solids.push(solid);
+    const car = { kind, g, L: Ln, W, H, solid, lane: null, s: 0, v: 0, jit: bus ? 0 : Math.random() * 2, maxV: 0, seeT: 0, honkT: 0, grow: 1 };
+    CARS.push(car);
+    return car;
+  }
+  function placeCar(car, lane, s) { car.lane = lane; car.s = s; car.v = car.maxV * 0.6; car.seeT = 0; car.grow = 0; }
+  const carPos = (car) => car.lane.axis === 'z' ? [car.lane.c, car.s] : [car.s, car.lane.c];
+  function syncCar(car) {
+    const ln = car.lane, [x, z] = carPos(car), sc = Math.min(1, car.grow);
+    car.g.position.set(x, 0, z);
+    car.g.rotation.y = ln.axis === 'z' ? (ln.dir > 0 ? 0 : Math.PI) : (ln.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    car.g.scale.setScalar(Math.max(0.01, sc));
+    const hl = car.L / 2, hw = car.W / 2, s = car.solid;
+    if (ln.axis === 'z') { s.x0 = x - hw; s.x1 = x + hw; s.z0 = z - hl; s.z1 = z + hl; } else { s.x0 = x - hl; s.x1 = x + hl; s.z0 = z - hw; s.z1 = z + hw; }
+    s.y1 = sc < 0.9 || car.off ? -10 : car.H - 0.6;   // no collider while it is still appearing
+  }
+  [0, 1, 2, 3, 4, 5, 6, 7, 0, 3].forEach((li, i) => { const c = makeVehicle('car', CAR_COLS[i % CAR_COLS.length]); const ln = LANES[li]; placeCar(c, ln, ln.s0 + ln.dir * (6 + (i * 13) % 60)); c.grow = 1; });
+  { const b = makeVehicle('bus', 0xa59f86); placeCar(b, LANES[6], 70); b.grow = 1; }
+  // Everything a car can hit or should stop for: every character (a rider counts as her mount) and the people walking.
+  function roadUsers() {
+    const out = [];
+    for (const c of gb.character.ALL) {
+      if (c.off || !c.state || c.riding) continue;
+      const cr = c.creature;
+      out.push({ b: c.state, R: cr ? cr.cfg.radius : 0.3, h: cr ? cr.cfg.height : 1.7 * c.K, m: c.weight || 1, ch: c });
+    }
+    for (const p of PEDS) if (p.state !== 'down' && !p.off) out.push({ b: p, R: 0.25, h: 1.7, m: 1, ped: p });
+    return out;
+  }
+  function honk(car) { if (car.honkT <= 0) { sfx('honk', 1, car.g.position); car.honkT = 2.5; } }
+  function updateTraffic(dt) {
+    const users = roadUsers();
+    CARS.forEach((car, ci) => { car.off = car.kind === 'car' && ci >= TUNE.cars; car.g.visible = !car.off; });
+    for (const car of CARS) {
+      if (car.off) { syncCar(car); continue; }
+      car.maxV = car.kind === 'bus' ? TUNE.carSpeed * 0.8 : TUNE.carSpeed + car.jit;
+      const ln = car.lane, dir = ln.dir, front = car.s + dir * car.L / 2;
+      car.honkT -= dt; car.grow += dt * 2.5;
+      let target = car.maxV, emergency = false;
+      for (const o of CARS) {   // queue behind the car ahead in the same lane
+        if (o === car || o.lane !== ln || o.off) continue;
+        const gap = (o.s - car.s) * dir - (o.L + car.L) / 2;
+        if (gap > -0.5 && gap < 3 + car.v * 1.5) target = Math.min(target, Math.max(0, (gap - 2) * 1.5));
+      }
+      const green = ln.road === 'ns' ? nsGreen() : ewGreen(), amber = ln.road === 'ns' ? nsAmber() : ewAmber();
+      if (!green) for (const sl of ln.stops) {   // stop at the line on red, or on amber if there is room to stop
+        const d = (sl - front) * dir;
+        if (d < -0.5 || d > 30) continue;
+        if (amber && d < car.v * car.v / 12) continue;
+        target = Math.min(target, Math.max(0, d - 0.5) * 1.2);
+      }
+      const [cx, cz] = carPos(car), fx = ln.axis === 'x' ? dir : 0, fz = ln.axis === 'z' ? dir : 0;
+      let seen = false;
+      for (const u of users) {   // people and animals in the lane ahead: the driver reacts a beat late
+        const dx = u.b.pos.x - cx, dz = u.b.pos.z - cz, along = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+        if (lat > car.W / 2 + u.R + 0.3 || u.b.pos.y > car.H || u.b.pos.y + u.h < 0) continue;
+        const ahead = along - car.L / 2 - u.R;
+        if (ahead > -0.3 && ahead < 4 + car.v * 1.3) { seen = true; if (car.seeT > TUNE.reaction) { target = 0; emergency = ahead < car.v * 0.8; } }
+        if (ahead < 0.25 && ahead > -car.L * 0.5 && car.v > 2.5 && car.grow >= 1) hitByCar(car, u, fx, fz);
+      }
+      car.seeT = seen ? car.seeT + dt : 0;
+      if (seen && car.seeT > TUNE.reaction && car.v > 3) honk(car);
+      const rate = target < car.v ? (emergency ? 10 : 6) : 3;
+      car.v = target < car.v ? Math.max(target, car.v - rate * dt) : Math.min(target, car.v + rate * dt);
+      car.s += dir * car.v * dt;
+      if ((car.s - ln.s1) * dir > 0) {   // off the end: back in at the start of a lane with room
+        const opts = car.kind === 'bus' ? [LANES[6]] : LANES;
+        const nl = opts[Math.floor(Math.random() * opts.length)];
+        if (!CARS.some((o) => o !== car && o.lane === nl && Math.abs(o.s - nl.s0) < 14)) placeCar(car, nl, nl.s0);
+        else car.s = ln.s1;
+      }
+      syncCar(car);
+    }
+  }
+  function hitByCar(car, u, fx, fz) {
+    const v = car.v, b = u.b, side = (b.pos.x - car.g.position.x) * fz - (b.pos.z - car.g.position.z) * fx > 0 ? 1 : -1;
+    const lx = fz * side, lz = -fx * side;   // thrown forward and a little to the side
+    const vx = fx * v * 0.95 + lx * 1.5, vz = fz * v * 0.95 + lz * 1.5, vy = 2.5 + v * 0.3;
+    honk(car); sfx('thunk', 1, b.pos); car.v *= 0.55;
+    if (u.ped) { knockPed(u.ped, vx, vy, vz); return; }
+    const c = u.ch;
+    if (c.creature) { const k = 1 / Math.sqrt(Math.max(0.5, u.m / 2)); gb.motion.ragdoll(c, vx * k, vy * k, vz * k); if (c.creature.state === 'fly') c.creature.state = 'land'; return; }
+    if (c.rd && c.rd.on) return;
+    gb.motion.ragdoll(c, vx, vy, vz, 4);
+    if (c.player === 0) gb.camera.cam.shake = 0.5;
+    gb.emit('hitByCar', c);
+  }
+
+  // ---- Pedestrians: a 21-joint skeleton posed by hand each frame (no scene graph), all in two instanced meshes.
+  const PED_J = ['pelvis', 'spine', 'chest', 'neck', 'head'];
+  for (const S of ['L', 'R']) PED_J.push('shoulder' + S, 'elbow' + S, 'wrist' + S, 'hand' + S, 'hip' + S, 'knee' + S, 'ankle' + S, 'toe' + S);
+  const PJ = Object.fromEntries(PED_J.map((n, i) => [n, i]));
+  const PED_BONES = [['spine', 'pelvis'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']];
+  for (const S of ['L', 'R']) PED_BONES.push(['shoulder' + S, 'chest'], ['elbow' + S, 'shoulder' + S], ['wrist' + S, 'elbow' + S], ['hand' + S, 'wrist' + S], ['hip' + S, 'pelvis'], ['knee' + S, 'hip' + S], ['ankle' + S, 'knee' + S], ['toe' + S, 'ankle' + S]);
+  const PED_R = PED_J.map((n) => n === 'head' ? 0.1 : n === 'pelvis' ? 0.05 : /chest|spine/.test(n) ? 0.042 : /hand|toe/.test(n) ? 0.022 : 0.032);
+  const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
+  const PED_CAP = 72;   // everyone who can be drawn: the crowd and people a game adds
+  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
+  pedJoints.castShadow = pedBones.castShadow = true; pedJoints.frustumCulled = pedBones.frustumCulled = false;
+  pedJoints.count = pedBones.count = 0;
+  scene.add(pedJoints, pedBones);
+  const LOOPS = [
+    [[50, 3], [80, 3], [80, 39], [50, 39]],      // Downtown
+    [[50, -7], [50, -39], [80, -39], [80, -7]],  // Back alley
+    [[90, 3], [120, 3], [120, 39], [90, 39]]     // City park
+  ];
+  const CROSSINGS = [   // [loop, corner] <-> [loop, corner]; 'ew' = across Cross Street, 'ns' = across Middle Street
+    { a: [0, 0], b: [1, 0], road: 'ew' }, { a: [0, 1], b: [1, 3], road: 'ew' }, { a: [0, 1], b: [2, 0], road: 'ns' }];
+  const crossOk = (road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17;   // walk signal, with time left to cross
+  const PEDS = [];
+  function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
+    if (PEDS.length >= PED_CAP) return null;
+    const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
+    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
+      wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
+      point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
+    const idx = PEDS.length;
+    PEDS.push(p);
+    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    return p;
+  }
+  for (let i = 0; i < 40; i++) makePed(i % 3);
+  function knockPed(p, vx, vy, vz) {
+    if (p.state === 'down') return;
+    p.state = 'down'; p.t = 0; p.cross = null;
+    p.vel.set(vx, vy, vz);
+    const h = Math.hypot(vx, vz) || 1;
+    p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
+    sfx('bonk', 0.6, p.pos); gb.sound.impactSound(p.pos, Math.hypot(vx, vy, vz), 60, 'body');
+    gb.emit('knock', p);
+  }
+  const nearestCorner = (p) => { let best = 0, bd = Infinity; LOOPS[p.loop].forEach((c, i) => { const d = Math.hypot(c[0] - p.pos.x, c[1] - p.pos.z); if (d < bd) { bd = d; best = i; } }); return best; };
+  const BEASTS = { spider: 1, snake: 1, ocelot: 1 };
+  function pedThreat(p) {   // the closest beast within 8 m: a spider, a snake, the ocelot, or anyone in a beast's form
+    let best = null, bd = 8;
+    for (const c of gb.character.ALL) {
+      const cr = c.creature;
+      if (c.off || !cr || !(BEASTS[cr.id] || c.player >= 0)) continue;
+      const q = cr.pos, d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z);
+      if (d < bd && Math.abs(q.y - p.pos.y) < 6) { bd = d; best = q; }
+    }
+    return best;
+  }
+  // Something worth stopping to point at: a player mid-morph, gliding, or hanging by a tail.
+  const spectacle = () => gb.character.ALL.find((c) => c.player >= 0 && !c.off && c.state && (c.morph || c.state.glide || c.state.tailHang));
+  // The people, characters and things that can knock someone over.
+  function movers() {
+    const out = [];
+    for (const c of gb.character.ALL) {
+      if (c.off || !c.state || (c.rd && c.rd.on)) continue;
+      const b = c.riding ? c.riding.creature : c.state;
+      if (!b || out.some((q) => q.b === b)) continue;
+      out.push({ b, R: c.creature ? c.creature.cfg.radius : (c.riding ? c.riding.creature.cfg.radius : 0.3), player: c.player >= 0, ch: c });
+    }
+    return out;
+  }
+  function updatePeds(dt) {
+    const show = spectacle(), them = movers();
+    for (const p of PEDS) {
+      p.off = !p.kit && PEDS.indexOf(p) >= TUNE.peds;
+      if (p.off) continue;
+      p.t += dt; p.watchCool -= dt;
+      let mvx = 0, mvz = 0, sp = 0;
+      if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
+        p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt);
+        const g = groundBelow(p, 0.2, 0.4);
+        if (p.pos.y <= g) { p.pos.y = g; p.vel.y = 0; p.vel.x *= Math.exp(-5 * dt); p.vel.z *= Math.exp(-5 * dt); }
+        collideWalls(p, 0.25, 0.6, 0.3);
+        p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
+        p.tilt = damp(p.tilt, 1.45, 9, dt);
+        if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+      } else if (p.state === 'up') {
+        p.tilt = damp(p.tilt, 0, 5, dt);
+        if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
+      } else {
+        const threat = pedThreat(p);
+        if (threat) { p.state = 'flee'; p.t = 0; p.cross = null; p.fleeFrom = threat; }
+        if (p.state === 'flee') {
+          const dx = p.pos.x - p.fleeFrom.x, dz = p.pos.z - p.fleeFrom.z, d = Math.hypot(dx, dz) || 1;
+          mvx = dx / d; mvz = dz / d; sp = 4.3;
+          if (!threat && p.t > 2.5) { p.state = 'walk'; p.wp = nearestCorner(p); }
+        } else if (show && p.watchCool <= 0 && p.state !== 'watch' && show.state.pos.distanceTo(p.pos) < 20) {
+          p.state = 'watch'; p.t = 0; p.watchCool = 7; p.watching = show;
+        }
+        if (p.state === 'watch') {
+          const h = p.watching.state.pos;
+          p.yaw = Math.atan2(h.x - p.pos.x, h.z - p.pos.z);
+          if (p.t > 3) p.state = 'walk';
+        } else if (p.state === 'wait') {   // at the kerb, for the walk signal
+          const c = p.cross, to = LOOPS[c.to[0]][c.to[1]];
+          p.yaw = Math.atan2(to[0] - p.pos.x, to[1] - p.pos.z);
+          if (crossOk(c.road)) p.state = 'cross';
+        } else if (p.state === 'walk' || p.state === 'cross') {
+          const tgt = p.state === 'cross' ? LOOPS[p.cross.to[0]][p.cross.to[1]] : LOOPS[p.loop][p.wp];
+          const dx = tgt[0] - p.pos.x, dz = tgt[1] - p.pos.z, d = Math.hypot(dx, dz);
+          if (d < 0.4) {
+            if (p.state === 'cross') { p.loop = p.cross.to[0]; p.wp = p.cross.to[1]; p.cross = null; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; }
+            const c = CROSSINGS.find((q) => (q.a[0] === p.loop && q.a[1] === p.wp) || (q.b[0] === p.loop && q.b[1] === p.wp));
+            if (c && p.state === 'walk' && Math.random() < 0.45) {
+              const fromA = c.a[0] === p.loop && c.a[1] === p.wp;
+              p.cross = { to: fromA ? c.b : c.a, road: c.road }; p.state = 'wait';
+            } else p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length;
+          } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
+        }
+      }
+      if (p.state !== 'down' && p.state !== 'up') {
+        p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
+        const ox = p.pos.x, oz = p.pos.z;
+        p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
+        collideWalls(p, 0.25, 1.7, 0.3);
+        p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
+        const g = groundBelow(p, 0.2, 0.3);
+        p.pos.y = g > p.pos.y - 1 ? damp(p.pos.y, g, 20, dt) : p.pos.y;
+        const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
+        if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
+        p.stuckT = sp > 0.1 && moved < 0.25 ? p.stuckT + dt : 0;
+        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length; p.stuckT = 0; }   // blocked: the next corner
+        p.phase += dt * (2.2 + 2.6 * Math.hypot(p.vel.x, p.vel.z));
+      }
+      p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
+      p.point = damp(p.point, p.state === 'watch' ? 1 : 0, 6, dt);
+      if (p.state === 'down') continue;
+      // Knocked flat by anyone at a sprint (or a beast at speed); otherwise they make room, and a walker bumping into
+      // a player shoves her a little.
+      for (const m of them) {
+        const b = m.b, hv = Math.hypot(b.vel.x, b.vel.z), hd = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
+        if (Math.abs(b.pos.y - p.pos.y) > 1.5) continue;
+        if (hd < m.R + 0.3 && hv > TUNE.pedKnock) { knockPed(p, b.vel.x * 0.8, 3, b.vel.z * 0.8); sfx('thunk', 0.8, p.pos); break; }
+        if (hd < m.R + 0.28 && hd > 1e-3) {
+          const into = (p.vel.x * (b.pos.x - p.pos.x) + p.vel.z * (b.pos.z - p.pos.z)) / hd;
+          if (m.player && !m.ch.creature && !m.ch.riding && into > 0.8 && hv < 2) gb.motion.stumble(m.ch, 'shove', (b.pos.x - p.pos.x) / hd, (b.pos.z - p.pos.z) / hd, p.state === 'flee' ? 2.6 : 1.3);
+          p.pos.x -= (b.pos.x - p.pos.x) / hd * (m.R + 0.28 - hd); p.pos.z -= (b.pos.z - p.pos.z) / hd * (m.R + 0.28 - hd);
+        }
+      }
+      if (p.state === 'down') continue;
+      if (gb.props) for (const pr of gb.props.PROPS) {   // a thrown crate or ball
+        if (pr.carried || pr.popped) continue;
+        const pv = Math.hypot(pr.vel.x, pr.vel.z), size = pr.r || Math.max(pr.hx, pr.hz);
+        if (pv > 5 && Math.hypot(pr.pos.x - p.pos.x, pr.pos.z - p.pos.z) < size + 0.3 && pr.pos.y < p.pos.y + 1.7) { knockPed(p, pr.vel.x * 0.6, 3, pr.vel.z * 0.6); break; }
+      }
+      if (p.state === 'down' || !gb.physics) continue;
+      for (const W of gb.physics.WRECKS) {   // the wrecking ball
+        const wd = Math.hypot(W.pos.x - p.pos.x, W.pos.z - p.pos.z);
+        if (wd < W.r + 0.3 && W.pos.y < p.pos.y + 1.8 && W.pos.y > p.pos.y - W.r) { knockPed(p, W.vel.x * 1.2, 4, W.vel.z + Math.sign(p.pos.z - W.pos.z) * 3); break; }
+      }
+    }
+    for (let i = 0; i < PEDS.length; i++) for (let j = i + 1; j < PEDS.length; j++) {   // people step round each other
+      const a = PEDS[i], b = PEDS[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+      if (d > 0.5 || d < 1e-4 || a.state === 'down' || b.state === 'down' || a.off || b.off) continue;
+      const push = (0.5 - d) / 2;
+      a.pos.x -= dx / d * push; a.pos.z -= dz / d * push; b.pos.x += dx / d * push; b.pos.z += dz / d * push;
+    }
+  }
+  // Pose one pedestrian into p.pts (world positions): a walk or run cycle, pointing, or flat on the ground.
+  const pv = new T.Vector3(), pq = new T.Quaternion(), pq2 = new T.Quaternion(), pUp = new T.Vector3(0, 1, 0);
+  function posePed(p) {
+    const H = p.scale, run = p.run, gait = clamp(Math.hypot(p.vel.x, p.vel.z) / 1.2, 0, 1), ph = p.phase;
+    const lean = 0.04 + 0.2 * run, bob = 0.03 * Math.abs(Math.sin(ph)) * gait;
+    const A = (0.35 + 0.35 * run) * gait, P_ = p.pts;
+    const set = (n, x, y, z) => P_[PJ[n]].set(x, y, z);
+    const dirTo = (from, ang, len, out) => out.set(from.x, from.y - Math.cos(ang) * len, from.z + Math.sin(ang) * len);
+    set('pelvis', 0, 0.93 * H + bob, 0);
+    const pel = P_[PJ.pelvis];
+    const up = (k) => [Math.sin(lean) * k, Math.cos(lean) * k];
+    let [a, b] = up(0.2 * H); set('spine', 0, pel.y + b, a);
+    [a, b] = up(0.42 * H); set('chest', 0, pel.y + b, a);
+    [a, b] = up(0.6 * H); set('neck', 0, pel.y + b, a);
+    [a, b] = up(0.73 * H); set('head', 0, pel.y + b, a);
+    const chest = P_[PJ.chest];
+    for (const [S, s] of [['L', 1], ['R', -1]]) {
+      const lp = ph + (s > 0 ? 0 : Math.PI), thigh = A * Math.sin(lp), bend = (0.25 + 0.9 * run) * gait * Math.max(0, -Math.cos(lp)) + 0.05;
+      set('hip' + S, s * 0.09 * H, pel.y - 0.05 * H, 0);
+      dirTo(P_[PJ['hip' + S]], thigh, 0.43 * H, P_[PJ['knee' + S]]);
+      dirTo(P_[PJ['knee' + S]], thigh - bend, 0.42 * H, P_[PJ['ankle' + S]]);
+      P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
+      set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
+      let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
+      if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
+      dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
+      dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
+      dirTo(P_[PJ['wrist' + S]], sw + elb, 0.08 * H, P_[PJ['hand' + S]]);
+    }
+    // Into the world: fall over (round the feet), turn to face the way they go, move to where they stand.
+    pq.setFromAxisAngle(pUp, p.yaw);
+    if (p.tilt > 0.001) pq2.setFromAxisAngle(p.tiltAxis, p.tilt);
+    for (const q of P_) {
+      q.applyQuaternion(pq);
+      if (p.tilt > 0.001) { q.applyQuaternion(pq2); q.y = Math.max(q.y, 0.05 * p.tilt); }
+      q.add(p.pos);
+    }
+  }
+  const pM = new T.Matrix4(), pS = new T.Vector3(), pD = new T.Vector3(), pMid = new T.Vector3(), pIdQ = new T.Quaternion();
+  function drawPeds() {
+    const nj = PED_J.length, nb = PED_BONES.length;
+    PEDS.forEach((p, i) => {
+      if (p.off) {   // not out walking: draw nothing
+        for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
+        for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
+        return;
+      }
+      posePed(p);
+      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
+      PED_BONES.forEach(([c, par], k) => {
+        const a = p.pts[PJ[c]], b = p.pts[PJ[par]];
+        pD.subVectors(a, b);
+        const len = pD.length(), r = Math.min(PED_R[PJ[c]], PED_R[PJ[par]]) * 0.62 * p.scale;
+        pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
+        pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
+      });
+    });
+    pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;
+    pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
+  }
+
+  // Name the district player one walks into (the first match wins, so the streets come last).
+  let districtNow = null, districtT = 0;
+  function updateDistrict(dt) {
+    if ((districtT -= dt) > 0) return;
+    districtT = 0.5;
+    const h = gb.character.ALL.find((c) => c.player === 0);
+    if (!h || !h.state) return;
+    const b = h.state.pos, d = CITY.districts.find((q) => b.x >= q.x0 && b.x < q.x1 && b.z >= q.z0 && b.z < q.z1);
+    const name = d ? d.name : null;
+    if (name !== districtNow) { if (districtNow !== null && name) gb.ui.toast(name); districtNow = name; }
+  }
+  gb.phase('react', (dt) => { updateLights(dt); updateTraffic(dt); updatePeds(dt); updateDistrict(dt); });
+  gb.phase('render', () => drawPeds());
+  return { CITY, CARS, PEDS, LANES, LIGHTS, knockPed, makePed,
+    kit: {
+      cityPieces: () => CITY.pieces.slice(),
+      district: () => districtNow,
+      cars: () => CARS.filter((c) => !c.off).map((c) => ({ kind: c.kind, pos: c.g.position.clone(), speed: c.v })),
+      pedestrians: () => PEDS.filter((p) => !p.off),
+      // A person of the game's own: walks the loop nearest to [x, z] (or stands, with { still: true }).
+      addPedestrian: (x, z, opts) => {
+        let loop = 0, bd = Infinity;
+        LOOPS.forEach((l, i) => l.forEach((c) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; loop = i; } }));
+        const p = makePed(loop, Object.assign({ kit: true }, opts || {}));
+        if (p) { p.pos.set(x, 0.15, z); p.wp = nearestCorner(p); }
+        return p;
+      },
+      knockPedestrian: (p, vx, vy, vz) => knockPed(p, vx || 0, vy === undefined ? 3 : vy, vz || 0),
+      trafficLights: () => ({ t: LIGHTS.t, northSouth: nsGreen() ? 'green' : nsAmber() ? 'amber' : 'red', crossStreet: ewGreen() ? 'green' : ewAmber() ? 'amber' : 'red' })
+    } };
+});
+
+// ===== content/mount  (src/content/mount.js)
+GB.layer = 'content';
+/* MOUNT: ride a creature (from greybox v22: the giant flying ocelot). Walk up to it and press interact (E, X, USE).
+   It then takes the rider's controls: walk, gallop, jump, jump again in the air to fly, hold jump to climb, hold
+   crouch to dive; in water it swims. Interact again to get off. Any player can ride; a game places mounts:
+
+     { "type": "mount", "species": "ocelot", "at": [x, y, z], "yaw": 0, "name": "Ocelot", "size": 1, "brain": "idle" }
+
+   Any species can be a mount (a shiba at size 4 makes a pony). The rider sits on its back and moves with it. */
+GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'camera', 'sound', 'rig', 'hero'], uses: ['cast'] }, (gb) => {
+  const M = gb.motion, { SIDES } = gb.rig;
+  const MOUNTS = [];
+  const tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3();
+  const idleBrain = (c) => { const I = c.intent; I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined; };
+
+  function makeMount(s) {
+    const species = s.species || 'ocelot';
+    const brain = s.brain && gb.cast ? gb.cast.brain(s.brain, s) : idleBrain;
+    const c = gb.character.make({ name: s.name || 'mount', body: { species, size: s.size || 1 }, at: s.at || [8, 0, 22], yaw: s.yaw || 0, brain });
+    c.mount = { rider: null, brain, label: s.name || (species[0].toUpperCase() + species.slice(1)) };
+    MOUNTS.push(c);
+    return c;
+  }
+  // Where the rider sits: on the creature's back (its second spine joint), turned and tilted with it.
+  function saddle(m) {
+    const cr = m.creature, n = cr.N.spine2 || cr.N.spine1 || cr.body;
+    cr.root.updateMatrixWorld(true);
+    n.matrixWorld.decompose(tmpV, tmpQ, tmpS);
+    const up = new T.Vector3(0, 1, 0).applyQuaternion(tmpQ);
+    return { pos: tmpV.clone().addScaledVector(up, 0.12 * (cr.cfg.height / 2.6)), q: tmpQ.clone() };
+  }
+  const nearMount = (c) => {
+    if (c.creature || c.attached || c.riding || !c.state.grounded || gb.time.t - (c.offMountT || -9) < 0.6) return null;   // not the same press that got her off
+    let best = null, bd = Infinity;
+    for (const m of MOUNTS) {
+      if (m.off || m.mount.rider || !m.creature) continue;
+      const cr = m.creature, cx = cr.pos.x - Math.sin(cr.yaw) * cr.cfg.radius * 0.5, cz = cr.pos.z - Math.cos(cr.yaw) * cr.cfg.radius * 0.5;
+      const d = Math.hypot(c.state.pos.x - cx, c.state.pos.z - cz);
+      if (d < cr.cfg.radius + 2.1 && Math.abs(c.state.pos.y - cr.pos.y) < 3 && d < bd) { bd = d; best = m; }
+    }
+    return best;
+  };
+
+  // Riding is an attachment: it holds the rider on the saddle and poses her until she gets off.
+  const RIDE = {
+    name: 'ride',
+    update(c, dt) {
+      const m = c.riding, P = c.state;
+      if (!m || m.off) { getOff(c); return true; }
+      c.rideT += dt;
+      const s = saddle(m);
+      P.pos.copy(s.pos); P.visY = P.pos.y; P.vel.copy(m.creature.vel); P.yaw = m.creature.yaw; P.grounded = true; P.swim = false; P.airJumps = 1;
+      if (c.rideT > 0.4 && c.intent.pressed && c.intent.pressed('interact')) getOff(c);
+      return true;
+    },
+    pose(c, dt, t) {
+      const m = c.riding;
+      if (!m) return false;
+      const cr = m.creature, A = cr.A, N = c.nodes, s = saddle(m);
+      for (const j of c.jointList) j.rotation.set(0, 0, 0);
+      const run = (A.run || 0) * (A.gait || 0), bounce = Math.sin((A.phase || 0) * 2), fly = A.fly || 0, swim = A.swim || 0;
+      const lean = 0.12 + 0.3 * run + 0.35 * fly + 0.15 * swim - 0.8 * (A.ePitch || 0);   // stays upright when it rears or sits
+      N.pelvis.rotation.set(lean, 0, -cr.roll * 0.3);
+      for (let i = 1; i <= 4; i++) if (N['spine' + i]) N['spine' + i].rotation.x = 0.03 + 0.03 * bounce * run;
+      N.neck.rotation.x = -lean * 0.6;
+      N.head.rotation.x = -lean * 0.5 - 0.1 + cr.pitch * 0.3;
+      for (const [S, sd] of SIDES) {
+        N['hip' + S].rotation.set(-1.25, 0, sd * 0.55);
+        N['knee' + S].rotation.x = 1.5 + 0.12 * bounce * run;
+        N['ankle' + S].rotation.x = -0.35;
+        N['shoulder' + S].rotation.set(-0.85 - 0.25 * fly, 0, sd * 0.3);
+        N['elbow' + S].rotation.x = -1.0;
+        N['wrist' + S].rotation.set(0.2, 0, -sd * 0.2);
+        M.curlFingers(c, S, sd, 1.1);   // holding on
+      }
+      if (cr.act && cr.act.name === 'roar') { N.shoulderR.rotation.set(-0.3, 0, -2.7); N.elbowR.rotation.x = -0.4; }   // punching the air
+      c.rig.position.copy(s.pos); c.rig.position.y += 0.04 * bounce * run;
+      c.rig.quaternion.copy(s.q);
+      N.pelvis.position.set(0, 0, 0);
+      return true;
+    }
+  };
+  function getOn(c, m) {
+    const P = c.state;
+    c.riding = m; c.rideT = 0; m.mount.rider = c;
+    P.crouch = P.wantCrouch = P.swim = false; P.act = null; P.carry = null;
+    M.hold(c, RIDE);
+    m.brain = gb.character.playerBrain(c.player >= 0 ? c.player : 0);   // it goes where the rider steers
+    gb.sound.sfx('grab', 1, P.pos);
+    gb.emit('mounted', c, m);
+  }
+  function getOff(c) {
+    const m = c.riding, P = c.state;
+    M.release(c); c.riding = null; c.offMountT = gb.time.t;
+    c.rig.quaternion.identity();
+    if (m) {
+      m.mount.rider = null; m.brain = m.mount.brain;
+      const cr = m.creature, sx = Math.cos(cr.yaw), sz = -Math.sin(cr.yaw), off = cr.cfg.radius + 0.6;   // down its left side
+      M.teleport(c, cr.pos.x + sx * off, Math.max(cr.pos.y, 0), cr.pos.z + sz * off);
+      P.yaw = cr.yaw;
+      if (cr.state === 'fly') P.vel.copy(cr.vel);
+      gb.emit('dismounted', c, m);
+    }
+  }
+  gb.interact.add({ name: 'ride', radius: 99, facing: false, priority: 2,
+    pos: (c) => nearMount(c) ? c.state.pos : null,
+    prompt: (c) => { const m = nearMount(c); return 'Ride the ' + (m ? m.mount.label : 'mount'); },
+    use: (c) => { const m = nearMount(c); if (m) getOn(c, m); } });
+
+  // The camera follows the mount, further back, while player one rides.
+  gb.camera.focus('riding', () => {
+    const h = gb.character.ALL.find((c) => c.player === 0 && c.riding);
+    if (!h) return null;
+    const cr = h.riding.creature, flying = cr.state === 'fly';
+    return { x: cr.pos.x, y: cr.visY + cr.cfg.camH, z: cr.pos.z, dist: Math.max(gb.camera.cam.dist, cr.cfg.camDist), behind: flying && Math.hypot(cr.vel.x, cr.vel.z) > 4 ? cr.yaw : undefined, pitch: flying ? 0.22 - cr.pitch * 0.5 : undefined };
+  }, 7);
+  gb.on('characterGone', (c) => { if (c.riding) getOff(c); if (c.mount && c.mount.rider) getOff(c.mount.rider); const i = MOUNTS.indexOf(c); if (i >= 0) MOUNTS.splice(i, 1); });
+
+  gb.thing('mount', { label: 'Mount', place: (s) => makeMount(s), remove: (c) => gb.character.remove(c) });
+  return { MOUNTS, getOn, getOff,
+    kit: {
+      mounts: () => MOUNTS.slice(),
+      ride: (c, m) => { c = c || gb.hero.hero; m = m || nearMount(c) || MOUNTS[0]; if (m && !c.riding) getOn(c, m); return !!c.riding; },
+      dismount: (c) => { c = c || gb.hero.hero; if (c.riding) getOff(c); },
+      riding: (c) => { const r = (c || gb.hero.hero).riding; return r ? r.mount.label : null; }
+    } };
+});
+
+// ===== content/dog  (src/content/dog.js)
+GB.layer = 'content';
+/* DOG: a companion (from greybox v22: the Shiba Inu). It follows its owner (and runs beside the mount when she
+   rides), swims, sits when she stops, barks now and then, fetches a ball she throws, does tricks on command
+   (V, or Dog trick: sit, beg, speak, spin) and can be petted (interact next to it).
+
+     { "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
+
+   owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies). */
+GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interact', 'input', 'sound', 'ui'], uses: ['props', 'mount'] }, (gb) => {
+  const DOGS = [];
+  const TRICKS = ['sit', 'beg', 'speak', 'spin'];
+  const TRICK_LABEL = { sit: 'Sit', beg: 'Beg', speak: 'Speak', spin: 'Spin' };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const ownerOf = (c) => gb.character.ALL.find((o) => o.player === c.dog.owner && !o.creature) || gb.character.ALL.find((o) => o.player === c.dog.owner);
+  const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const toward = (c, x, z, mag) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d; };
+  const act = (cr, name, dur, lock) => { cr.act = { name, t: 0, dur, lock: lock !== false }; };
+
+  // The dog's brain: follow, fetch, bring back, tricks, and resting when its owner stops.
+  function dogBrain(c, dt) {
+    const I = c.intent, cr = c.creature, D = c.dog;
+    I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined;
+    if (!cr) return;
+    const o = ownerOf(c);
+    if (!o || !o.state) return;
+    const op = (o.riding && o.riding.creature) ? o.riding.creature.pos : o.state.pos, me = cr.pos;
+    D.barkT -= dt;
+    // left far behind (or fell out of the world): it catches up
+    if (flat(op, me) > 45 || me.y < -15) { gb.motion.teleport(c, op.x - Math.sin(o.state.yaw) * 1.5, Math.max(op.y, 0), op.z - Math.cos(o.state.yaw) * 1.5); D.mode = 'follow'; return; }
+    if (D.trick) {   // a trick plays out, then it is back to following
+      D.trick.t += dt;
+      if (D.trick.name === 'spin') cr.yaw += dt * 9;
+      if (D.trick.t > D.trick.dur || (D.trick.name === 'sit' && flat(op, me) > 4)) { D.trick = null; if (cr.act && cr.act.name !== 'bark') cr.act = null; }
+      return;
+    }
+    if (D.mode === 'fetch') {
+      const b = D.ball;
+      if (!b || b.carried || D.fetchT > 25) { D.mode = 'follow'; D.ball = null; }
+      else {
+        I.sprint = true;
+        const d = toward(c, b.pos.x, b.pos.z, 1);
+        D.fetchT += dt;
+        const slow = b.vel.length() < 5 || b.grounded;   // it waits for the ball to come down (no snatching it out of her hand)
+        if (D.fetchT > 0.6 && slow && d < cr.cfg.radius + (b.r || 0.4) + 0.25 && Math.abs(b.pos.y - me.y) < 1.2) {   // got it
+          b.carried = c; b.vel.set(0, 0, 0);
+          if (b.solid) gb.level.solids.splice(gb.level.solids.indexOf(b.solid), 1);
+          D.mode = 'return'; gb.sound.sfx('grab', 0.6, me);
+        }
+        return;
+      }
+    }
+    if (D.mode === 'return') {
+      const d = toward(c, op.x, op.z, 1);
+      I.sprint = d > 4;
+      if (d < 1.6) { dropBall(c, o); D.mode = 'follow'; act(cr, 'sit', 2.5); D.barkT = 0.3; }
+      return;
+    }
+    // following: trot to keep up, run when far, rest when she is still
+    const d = flat(op, me), near = D.near;
+    if (d > near) {
+      if (cr.act && cr.act.name === 'sit') cr.act = null;
+      toward(c, op.x, op.z, d > 4 ? 1 : 0.6); I.sprint = d > 3.5;
+      I.jump = op.y > me.y + 0.5 && cr.grounded && Math.random() < 0.05;   // hop up after her
+      D.restT = 0;
+    } else {
+      D.restT += dt;
+      if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
+      if (D.barkT < 0 && cr.state === 'land') { act(cr, 'bark', 0.6, false); gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
+    }
+  }
+  // Holding the ball in its mouth, and giving it back.
+  function mouth(c) {
+    const cr = c.creature, n = cr.N.jaw || cr.N.snout || cr.N.head;
+    const v = new T.Vector3(); cr.root.updateMatrixWorld(true); n.getWorldPosition(v);
+    return v;
+  }
+  function dropBall(c, o) {
+    const b = c.dog.ball; if (!b) return;
+    const P = o.state, cr = c.creature;
+    b.carried = false; b.pos.set(cr.pos.x + Math.sin(cr.yaw) * 0.5, cr.pos.y + 0.05, cr.pos.z + Math.cos(cr.yaw) * 0.5); b.vel.set(0, 0, 0);
+    if (b.solid) gb.level.solids.push(b.solid);
+    if (gb.props) gb.props.syncProp(b);
+    c.dog.ball = null;
+    gb.emit('fetched', c, o, P);
+  }
+  gb.phase('pose', () => {
+    for (const c of DOGS) {
+      const b = c.dog.ball;
+      if (!b || b.carried !== c || !c.creature) continue;
+      const m = mouth(c); b.pos.set(m.x, m.y - (b.r || 0.2) * 0.8, m.z);
+      if (gb.props) gb.props.syncProp(b);
+    }
+  });
+  // A ball (or anything small) thrown by the owner: the dog runs after it.
+  gb.on('thrown', (thrower, p) => {
+    for (const c of DOGS) {
+      if (c.off || c.dog.mode !== 'follow' || c.dog.trick || thrower.player !== c.dog.owner || !c.creature) continue;
+      if (c.creature.cfg.radius * 2 < (p.r || p.hx || 0.4)) continue;   // too big for it
+      c.dog.mode = 'fetch'; c.dog.ball = p; c.dog.fetchT = 0; c.creature.act = null;
+      gb.sound.sfx('bark', 0.8, c.creature.pos);
+    }
+  });
+
+  // Tricks on command, and petting.
+  function trick(c, name) {
+    const cr = c.creature; if (!cr || c.dog.mode !== 'follow') return false;
+    name = name || TRICKS[c.dog.nextTrick++ % TRICKS.length];
+    c.dog.trick = { name, t: 0, dur: name === 'sit' ? Infinity : name === 'beg' ? 2.4 : name === 'speak' ? 1.2 : 1.3 };
+    if (name === 'sit') act(cr, 'sit', Infinity);
+    else if (name === 'beg') act(cr, 'rear', 2.4);
+    else if (name === 'speak') { act(cr, 'bark', 1.2); gb.sound.sfx('bark', 1, cr.pos); }
+    else cr.act = null;
+    gb.ui.toast(c.dog.label + ': ' + TRICK_LABEL[name]);
+    return true;
+  }
+  const dogNear = (c, r) => DOGS.filter((d) => !d.off && d.creature && flat(d.creature.pos, c.state.pos) < r).sort((a, b) => flat(a.creature.pos, c.state.pos) - flat(b.creature.pos, c.state.pos))[0];
+  gb.input.action('dogTrick', { keys: ['KeyV'], hint: 'dog trick', when: (pl) => DOGS.some((d) => d.dog.owner === pl.index) });
+  gb.phase('think', () => {
+    for (const o of gb.character.ALL) {
+      if (o.player < 0 || o.creature || !o.intent.pressed || !o.intent.pressed('dogTrick')) continue;
+      const d = DOGS.find((q) => q.dog.owner === o.player && !q.off && q.creature && flat(q.creature.pos, o.state.pos) < 20);
+      if (d) trick(d);
+    }
+  });
+  gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
+    pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
+    prompt: (c) => 'Pet the ' + dogNear(c, 2.4).dog.label,
+    use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'bark', 1.0); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
+
+  function makeDog(s) {
+    const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });
+    const label = s.name || ((s.species || 'shiba')[0].toUpperCase() + (s.species || 'shiba').slice(1));
+    c.dog = { owner: s.owner || 0, label, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
+    DOGS.push(c);
+    return c;
+  }
+  gb.on('characterGone', (c) => { const i = DOGS.indexOf(c); if (i >= 0) { if (c.dog.ball) c.dog.ball.carried = false; DOGS.splice(i, 1); } });
+  gb.thing('dog', { label: 'Dog', place: (s) => makeDog(s), remove: (c) => gb.character.remove(c) });
+  return { DOGS, trick,
+    kit: {
+      dogs: () => DOGS.slice(),
+      dogTrick: (name, c) => { c = c || DOGS[0]; return c ? trick(c, name) : false; },
+      dogMode: (c) => { c = c || DOGS[0]; return c ? (c.dog.trick ? c.dog.trick.name : c.dog.mode) : null; }
+    } };
 });
 
 // ===== content/yard  (src/content/yard.js)

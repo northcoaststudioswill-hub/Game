@@ -199,6 +199,7 @@ GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'r
       else p.vel.set(fx * 8 + P.vel.x * 0.5, 4.5, fz * 8 + P.vel.z * 0.5);
       sfx('throw', 1, P.pos);
       if (P.grounded && !P.swim) P.act = { type: 'emote', name: 'throw', t: 0 };
+      gb.emit('thrown', c, p);   // a dog may fetch it
     } else p.vel.set(P.vel.x, 0, P.vel.z);
     if (p.solid) L.solids.push(p.solid);
     syncProp(p);

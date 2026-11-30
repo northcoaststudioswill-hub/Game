@@ -1,0 +1,144 @@
+/* DOG: a companion (from greybox v22: the Shiba Inu). It follows its owner (and runs beside the mount when she
+   rides), swims, sits when she stops, barks now and then, fetches a ball she throws, does tricks on command
+   (V, or Dog trick: sit, beg, speak, spin) and can be petted (interact next to it).
+
+     { "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
+
+   owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies). */
+GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interact', 'input', 'sound', 'ui'], uses: ['props', 'mount'] }, (gb) => {
+  const DOGS = [];
+  const TRICKS = ['sit', 'beg', 'speak', 'spin'];
+  const TRICK_LABEL = { sit: 'Sit', beg: 'Beg', speak: 'Speak', spin: 'Spin' };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const ownerOf = (c) => gb.character.ALL.find((o) => o.player === c.dog.owner && !o.creature) || gb.character.ALL.find((o) => o.player === c.dog.owner);
+  const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const toward = (c, x, z, mag) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d; };
+  const act = (cr, name, dur, lock) => { cr.act = { name, t: 0, dur, lock: lock !== false }; };
+
+  // The dog's brain: follow, fetch, bring back, tricks, and resting when its owner stops.
+  function dogBrain(c, dt) {
+    const I = c.intent, cr = c.creature, D = c.dog;
+    I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined;
+    if (!cr) return;
+    const o = ownerOf(c);
+    if (!o || !o.state) return;
+    const op = (o.riding && o.riding.creature) ? o.riding.creature.pos : o.state.pos, me = cr.pos;
+    D.barkT -= dt;
+    // left far behind (or fell out of the world): it catches up
+    if (flat(op, me) > 45 || me.y < -15) { gb.motion.teleport(c, op.x - Math.sin(o.state.yaw) * 1.5, Math.max(op.y, 0), op.z - Math.cos(o.state.yaw) * 1.5); D.mode = 'follow'; return; }
+    if (D.trick) {   // a trick plays out, then it is back to following
+      D.trick.t += dt;
+      if (D.trick.name === 'spin') cr.yaw += dt * 9;
+      if (D.trick.t > D.trick.dur || (D.trick.name === 'sit' && flat(op, me) > 4)) { D.trick = null; if (cr.act && cr.act.name !== 'bark') cr.act = null; }
+      return;
+    }
+    if (D.mode === 'fetch') {
+      const b = D.ball;
+      if (!b || b.carried || D.fetchT > 25) { D.mode = 'follow'; D.ball = null; }
+      else {
+        I.sprint = true;
+        const d = toward(c, b.pos.x, b.pos.z, 1);
+        D.fetchT += dt;
+        const slow = b.vel.length() < 5 || b.grounded;   // it waits for the ball to come down (no snatching it out of her hand)
+        if (D.fetchT > 0.6 && slow && d < cr.cfg.radius + (b.r || 0.4) + 0.25 && Math.abs(b.pos.y - me.y) < 1.2) {   // got it
+          b.carried = c; b.vel.set(0, 0, 0);
+          if (b.solid) gb.level.solids.splice(gb.level.solids.indexOf(b.solid), 1);
+          D.mode = 'return'; gb.sound.sfx('grab', 0.6, me);
+        }
+        return;
+      }
+    }
+    if (D.mode === 'return') {
+      const d = toward(c, op.x, op.z, 1);
+      I.sprint = d > 4;
+      if (d < 1.6) { dropBall(c, o); D.mode = 'follow'; act(cr, 'sit', 2.5); D.barkT = 0.3; }
+      return;
+    }
+    // following: trot to keep up, run when far, rest when she is still
+    const d = flat(op, me), near = D.near;
+    if (d > near) {
+      if (cr.act && cr.act.name === 'sit') cr.act = null;
+      toward(c, op.x, op.z, d > 4 ? 1 : 0.6); I.sprint = d > 3.5;
+      I.jump = op.y > me.y + 0.5 && cr.grounded && Math.random() < 0.05;   // hop up after her
+      D.restT = 0;
+    } else {
+      D.restT += dt;
+      if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
+      if (D.barkT < 0 && cr.state === 'land') { act(cr, 'bark', 0.6, false); gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
+    }
+  }
+  // Holding the ball in its mouth, and giving it back.
+  function mouth(c) {
+    const cr = c.creature, n = cr.N.jaw || cr.N.snout || cr.N.head;
+    const v = new T.Vector3(); cr.root.updateMatrixWorld(true); n.getWorldPosition(v);
+    return v;
+  }
+  function dropBall(c, o) {
+    const b = c.dog.ball; if (!b) return;
+    const P = o.state, cr = c.creature;
+    b.carried = false; b.pos.set(cr.pos.x + Math.sin(cr.yaw) * 0.5, cr.pos.y + 0.05, cr.pos.z + Math.cos(cr.yaw) * 0.5); b.vel.set(0, 0, 0);
+    if (b.solid) gb.level.solids.push(b.solid);
+    if (gb.props) gb.props.syncProp(b);
+    c.dog.ball = null;
+    gb.emit('fetched', c, o, P);
+  }
+  gb.phase('pose', () => {
+    for (const c of DOGS) {
+      const b = c.dog.ball;
+      if (!b || b.carried !== c || !c.creature) continue;
+      const m = mouth(c); b.pos.set(m.x, m.y - (b.r || 0.2) * 0.8, m.z);
+      if (gb.props) gb.props.syncProp(b);
+    }
+  });
+  // A ball (or anything small) thrown by the owner: the dog runs after it.
+  gb.on('thrown', (thrower, p) => {
+    for (const c of DOGS) {
+      if (c.off || c.dog.mode !== 'follow' || c.dog.trick || thrower.player !== c.dog.owner || !c.creature) continue;
+      if (c.creature.cfg.radius * 2 < (p.r || p.hx || 0.4)) continue;   // too big for it
+      c.dog.mode = 'fetch'; c.dog.ball = p; c.dog.fetchT = 0; c.creature.act = null;
+      gb.sound.sfx('bark', 0.8, c.creature.pos);
+    }
+  });
+
+  // Tricks on command, and petting.
+  function trick(c, name) {
+    const cr = c.creature; if (!cr || c.dog.mode !== 'follow') return false;
+    name = name || TRICKS[c.dog.nextTrick++ % TRICKS.length];
+    c.dog.trick = { name, t: 0, dur: name === 'sit' ? Infinity : name === 'beg' ? 2.4 : name === 'speak' ? 1.2 : 1.3 };
+    if (name === 'sit') act(cr, 'sit', Infinity);
+    else if (name === 'beg') act(cr, 'rear', 2.4);
+    else if (name === 'speak') { act(cr, 'bark', 1.2); gb.sound.sfx('bark', 1, cr.pos); }
+    else cr.act = null;
+    gb.ui.toast(c.dog.label + ': ' + TRICK_LABEL[name]);
+    return true;
+  }
+  const dogNear = (c, r) => DOGS.filter((d) => !d.off && d.creature && flat(d.creature.pos, c.state.pos) < r).sort((a, b) => flat(a.creature.pos, c.state.pos) - flat(b.creature.pos, c.state.pos))[0];
+  gb.input.action('dogTrick', { keys: ['KeyV'], hint: 'dog trick', when: (pl) => DOGS.some((d) => d.dog.owner === pl.index) });
+  gb.phase('think', () => {
+    for (const o of gb.character.ALL) {
+      if (o.player < 0 || o.creature || !o.intent.pressed || !o.intent.pressed('dogTrick')) continue;
+      const d = DOGS.find((q) => q.dog.owner === o.player && !q.off && q.creature && flat(q.creature.pos, o.state.pos) < 20);
+      if (d) trick(d);
+    }
+  });
+  gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
+    pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
+    prompt: (c) => 'Pet the ' + dogNear(c, 2.4).dog.label,
+    use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'bark', 1.0); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
+
+  function makeDog(s) {
+    const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });
+    const label = s.name || ((s.species || 'shiba')[0].toUpperCase() + (s.species || 'shiba').slice(1));
+    c.dog = { owner: s.owner || 0, label, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
+    DOGS.push(c);
+    return c;
+  }
+  gb.on('characterGone', (c) => { const i = DOGS.indexOf(c); if (i >= 0) { if (c.dog.ball) c.dog.ball.carried = false; DOGS.splice(i, 1); } });
+  gb.thing('dog', { label: 'Dog', place: (s) => makeDog(s), remove: (c) => gb.character.remove(c) });
+  return { DOGS, trick,
+    kit: {
+      dogs: () => DOGS.slice(),
+      dogTrick: (name, c) => { c = c || DOGS[0]; return c ? trick(c, name) : false; },
+      dogMode: (c) => { c = c || DOGS[0]; return c ? (c.dog.trick ? c.dog.trick.name : c.dog.mode) : null; }
+    } };
+});

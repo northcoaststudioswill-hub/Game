@@ -12,8 +12,12 @@ break with hands or a roll, and walls are climbed round corners and over the top
 things in the world: items in hand (bat, bow, shield, rope and hook ...), doors, keys, levers, lifts, breakables,
 rivers and boats, and pick up, carry, throw and kick
 crates and balls, grip big crates to push and pull them, sit on benches and on the edge of a drop, swing on physics
-ropes, ride the seesaw and get hit by the wrecking ball. The other kits and content packs are still to port
-(PORTING.md). Open `index.html` from disk.
+ropes, ride the seesaw and get hit by the wrecking ball. Bodies change too: partial shifts (cat legs, glide wings,
+gecko grip, a tail), stretchy limbs for designs that have them, and shapeshifting into any creature and back. Games
+have save slots, checkpoints, missions, dialogue and triggers in the game file, and pose mode freezes the world to
+pose anyone. Worlds from other games come in through the importer. Content packs bring v22's training yard, its city
+(traffic, lights, pedestrians), the Shiba as a companion and the flying ocelot to ride. What is left to port is in
+PORTING.md. Open `index.html` from disk.
 
 ## The world
 
@@ -29,12 +33,32 @@ ropes, ride the seesaw and get hit by the wrecking ball. The other kits and cont
 | character | a cast design with a brain (idle, wander, patrol, follow, skittish, soar, coil) |
 | item | bat, baton, crowbar, pipe, bow, slingshot, taser, shield, rope, flashlight, phone, chain, nunchucks, whip |
 | door, key, switch, lift, breakable, river, boat | the level kit: keys open doors, levers raise gates and lifts |
+| checkpoint | a place to come back to (and save at) |
+| world | an imported tile world: `grid`, `legend`, `colors`, `cell`, `spawn` (kits/importer) |
+| dog | a companion (content pack `dog`): follows, fetches what you throw, V for tricks, E to pet |
+| mount | a creature to ride (content pack `mount`): E to get on and off; it takes your controls, and the ocelot flies |
+
+Content packs, on when the game file asks (`"modules": { "yard": true }`): **yard** (v22's training yard),
+**city** (v22's city east of it, with traffic and pedestrians; the room grows to x 140), **dog**, **mount**.
+`examples/training-yard.greybox.js` and `examples/v22-world.greybox.js` (yard, city, Shiba and ocelot) are game
+files ready to start from.
+
+## Importing another game's world
+
+- A picture of a world (a map or screenshot): the Import button (a file picker, so a phone can use Photos), or drop
+  it on the page. It is read by colour into tiles (blue water, greens grass and trees, browns paths, greys walls)
+  and boots as a new game in a window over this one; Close (or Escape) comes back.
+- In code: `kit.worldFromGrid({ grid, legend, colors, cell, spawn })`, `kit.worldFromImage(src)`, `kit.bootImport(world)`.
+- Another HTML game: `node import_game.js other-game.html --keys "Enter,wait:1000"` plays it to its world, reads its
+  largest canvas (or asks its `window.greyboxWorld()` for exact tiles) and writes a new greybox 2 game with that
+  world as a `world` thing in its game file.
+
 
 ## Start a new game on it
 
 `python3 new_game.py my-game` makes `../games/my-game/` with its own copy of the engine, a game file with a small
 playground (every movement block) and an empty `game.js`. `--from path/to/game.greybox.js` starts it from another
-game's file instead (its hero, cast and level). Shape the characters in the builder (B), press Game file, and paste
+game's file instead (its hero, cast and level), for example `--from examples/v22-world.greybox.js`. Shape the characters in the builder (B), press Game file, and paste
 the file into the new game's `game.greybox.js`.
 
 ## Characters
