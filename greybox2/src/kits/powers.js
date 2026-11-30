@@ -8,7 +8,7 @@
    In a beast's form, Command uses its body:
      spider: web (wrap what is in front for 5 s, or zip to the wall ahead)   snake: constrict (hold what is in reach)
      ocelot: pounce (a huge leap that bowls over everything where it lands)   rat: squeeze (flat and fast for 3 s)
-     eagle: dive and grab (carry a crate, ball or small creature; Command again drops it)
+     eagle: dive and grab (carry a crate, ball, small creature or person; Command again drops it)
    Roots and silk are drawn like everything else: chains of joints and bones. A design turns powers off with
    moves.powers = false (the builder's "druid powers" switch). Targets come from gb.items.target, so content (the city's
    people and cars) can be snared: a target may give snare(seconds) to be held its own way. */
@@ -231,16 +231,16 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     }
     if (id === 'rat') { S.squeeze = 3; sfx('squeak', 1, cr.pos); S.formCD = 4; return; }
     if (id === 'eagle') {
-      const t = targetsFor(c).filter((q) => (q.kind === 'prop' && q.o.k && q.o.k.carry) || (q.kind === 'character' && q.o.creature && (q.o.weight || 1) <= 1.2))
+      const t = targetsFor(c).filter((q) => (q.kind === 'prop' && q.o.k && q.o.k.carry) || (q.kind === 'character' && q.o.creature && (q.o.weight || 1) <= 1.2) || (q.kind === 'ped' && q.carry))
         .map((q) => [q, Math.hypot(q.pos.x - cr.pos.x, q.pos.z - cr.pos.z)]).filter(([q, d]) => d < 12 && q.pos.y < cr.pos.y + 1).sort((a, b) => a[1] - b[1])[0];
       if (!t) return note(c, 'Nothing to grab');
-      S.carry = { t: t[0], swoop: 0 }; t[0].o.heldBy = c; if (t[0].kind === 'prop') t[0].o.carried = c; sfx('screech', 1, cr.pos); S.formCD = 1; return;
+      S.carry = { t: t[0], swoop: 0 }; t[0].o.heldBy = c; if (t[0].kind === 'prop') t[0].o.carried = c; if (t[0].carry) t[0].carry(true); sfx('screech', 1, cr.pos); S.formCD = 1; return;
     }
     note(c, 'This form has no command yet');
   }
   function dropCarry(c) {
     const S = pw(c), o = S.carry.t.o;
-    o.heldBy = null; if (o.carried === c) o.carried = false; if (o.vel) o.vel.copy(c.creature.vel); if (o.state && o.state.vel) o.state.vel.copy(c.creature.vel);
+    o.heldBy = null; if (o.carried === c) o.carried = false; if (S.carry.t.carry) S.carry.t.carry(false); if (o.vel) o.vel.copy(c.creature.vel); if (o.state && o.state.vel) o.state.vel.copy(c.creature.vel);
     S.carry = null; sfx('flap', 1, c.creature.pos);
   }
   function updateForm(c, dt) {
@@ -272,6 +272,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     if (S.carry) {   // in the talons
       const o = S.carry.t.o, at = new T.Vector3(cr.pos.x, cr.pos.y - 0.45, cr.pos.z);
       if (o.state && o.state.pos) { o.state.pos.copy(at); o.state.vel.set(0, 0, 0); if (o.creature) { o.creature.visY = at.y; o.creature.grounded = false; } }
+      else if (o.isPed) { o.pos.copy(at); o.pos.y -= 1.75 * (o.scale || 1); o.vel.set(0, 0, 0); }   // a person hangs from the talons by the shoulders
       else if (o.pos) { o.pos.copy(at); o.pos.y -= (o.hy || o.r || 0.3) * 2; if (o.vel) o.vel.set(0, 0, 0); if (gb.props) gb.props.syncProp(o); }
     }
   }

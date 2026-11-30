@@ -122,6 +122,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
         p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
         p.tilt = damp(p.tilt, 1.45, 9, dt);
         if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+      } else if (p.state === 'carried') {   // in the eagle's talons: it moves them (kits/powers)
       } else if (p.state === 'snared') {   // held by roots; when they let go, run
         p.snare -= dt; p.vel.set(0, 0, 0);
         if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = p.snaredBy ? p.snaredBy.state.pos.clone() : p.pos.clone().add(new T.Vector3(1, 0, 0)); }
@@ -159,7 +160,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
           } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
         }
       }
-      if (p.state !== 'down' && p.state !== 'up' && p.state !== 'snared') {
+      if (p.state !== 'down' && p.state !== 'up' && p.state !== 'snared' && p.state !== 'carried') {
         p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
         const ox = p.pos.x, oz = p.pos.z;
         p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
@@ -175,7 +176,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       }
       p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
       p.point = damp(p.point, p.state === 'watch' ? 1 : 0, 6, dt);
-      if (p.state === 'down' || p.state === 'snared') continue;
+      if (p.state === 'down' || p.state === 'snared' || p.state === 'carried') continue;
       // Knocked flat by anyone at a sprint (or a beast at speed); otherwise they make room, and a walker bumping into
       // a player shoves her a little.
       for (const m of them) {
@@ -231,6 +232,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
       set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
       let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
+      if (p.state === 'snared' || p.state === 'carried') { sw = -2.5 + 0.45 * Math.sin(gb.time.t * 14 + s * 2); elb = 0.4; }   // struggling, arms up
       if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
       dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
       dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
@@ -273,6 +275,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
     const out = [];
     for (const p of PEDS) if (!p.off && p.state !== 'down') out.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale,
       hit: (dir, force) => knockPed(p, dir.x * force * 0.6, 2.5, dir.z * force * 0.6),
+      carry: (on) => { if (on) { p.state = 'carried'; p.cross = null; p.vel.set(0, 0, 0); } else knockPed(p, 0, 0.5, 0); },
       snare: (secs, by) => { p.state = 'snared'; p.snare = secs; p.snaredBy = by; p.t = 0; p.cross = null; p.vel.set(0, 0, 0); } });
     return out;
   });

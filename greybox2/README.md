@@ -22,7 +22,9 @@ PORTING.md. Open `index.html` from disk.
 Fighting and powers: lock on (Caps Lock) to dodge and lunge; Command (G) snares, launches, grows a root wall or casts
 a vine, and in a beast's form uses its body (the Shiba's stretchy tail: T). A security crew of Scouts and Techs (with
 drones, nets and jammers) hunts shapeshifters. Buildings can be walked into, and rings and flags collected. Play as
-anyone (]) and leave a motion trail (Backslash).
+anyone (]) and leave a motion trail (Backslash). Real art goes on the skeletons (`kit.attachModel`, or drop a .glb on
+the page; View with 0), and grey pieces can be swapped for models (`kit.swapPiece`). Abilities can be locked and unlocked
+as rewards (`kit.unlock`, the game file's `abilities`).
 
 ## The world
 
@@ -45,6 +47,8 @@ anyone (]) and leave a motion trail (Backslash).
 | crew | a security Scout or Tech (`role`), walking its `route` |
 | interior | an enterable building: a footprint with doors, windows, storeys, stairs and furniture, or a `preset` (apartment, walkup, shop, subway) |
 | ring, flag | goals to collect: rings to pass through, flags on high tops |
+| building, fireescape, car, tree, lamp, trafficlight | city pieces for any level (kits/streets) |
+| walkers | people walking a `route` on any level |
 
 Content packs, on when the game file asks (`"modules": { "yard": true }`): **yard** (v22's training yard),
 **city** (v22's city east of it, with traffic and pedestrians; the room grows to x 140), **dog**, **mount**.

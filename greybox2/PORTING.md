@@ -42,13 +42,13 @@ anything that still points at code that is not there yet.
 | 33-two-player.js | 109 | kits/players (up to 4, each a character from the cast; join with Menu) | done |
 | 33-items.js | 961 | kits/items (every character carries its own; hit targets are a hook) | done |
 | 33-interiors.js | 259 | kits/interiors (ported by tools/port_interiors.py; `interior` things and presets) | done |
-| 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines, trampolines, all placeable from the game file); its triggers, buildings, cars and walkers go with their kits | blocks done |
+| 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines, trampolines); kits/streets (building, fire escape, car, tree, lamp: things and kit calls); kits/walkers (people on any level); kit.spawnCritter, kit.securityTech, area triggers with code | done |
 | 33-level-kit.js | 198 | kits/levelkit (doors, keys, switches, lifts, breakables, rivers, boats) | done |
 | 33-save-missions.js | 237 | kits/missions (save slots, checkpoints, missions, dialogue and triggers from the game file) | done |
 | 28-goals.js | 143 | kits/goals (`ring` and `flag` things; the yard has v22's set) | done |
 | 25-crew.js | 215 | kits/crew (crew are full characters with scout and tech brains) | done |
 | 33-import.js | 196 | kits/importer (a `world` thing in the game file; booting imports as their own game) | done |
-| 33-assets.js | 209 | kits/assets (models over skeletons) | to do |
+| 33-assets.js | 209 | kits/assets (models over any character, one per form; swapPiece; View) | done |
 | 18-props.js | 301 | kits/props (crates, balls, pins and dominoes; any character carries, throws, kicks; trampolines went to kits/blocks) | done |
 | 04-city.js | 320 | content/city/10-build (ported by tools/port_city.py) | done |
 | 23-city-life.js | 378 | content/city/20-life (lights, traffic, pedestrians; anyone can be hit or knock people over) | done |
@@ -92,3 +92,13 @@ anything that still points at code that is not there yet.
   - **Scenes** (F4): cutscenes from camera shots, lines and character moves; triggers start them.
   - **Replay**: record a run (F6), race its ghost (F7), watch it back with the world held (F8).
   - **share_to_arcade.py**: a game packaged the way the North Coast Arcade keeps games, with a cover and its entry.
+
+## The last gaps (closed)
+
+A check of every kit call v22 gave games, and of behaviour that had come across thinner, found these; all are done:
+models over skeletons; city pieces and walkers on any level; kit.unlock / kit.lock / kit.abilities and kit.onUpdate;
+the ocelot's call, emotes, dash and the dog riding along; the dog's eight tricks, lying down, play bow and shaking
+off; every four-legged creature's v22 poses; the crew opening doors, pulling levers, disarming and dropping what they
+hold; the eagle carrying people. Renamed, not missing: interior presets (kit.interiorPreset), two players (the players
+kit), the crew list (kit.crewMembers), water (the pool thing), Tune values (kit.settings), clearing an import (remove
+its world thing).

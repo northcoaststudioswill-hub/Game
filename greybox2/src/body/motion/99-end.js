@@ -38,10 +38,11 @@
     hold: (c, a) => { c.attached = a; c.state.act = null; c.state.vel.set(0, 0, 0); handsOff(c); }, release: (c) => { c.attached = null; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
     // Things kits do to a character (each binds it first).
     spawn: (c) => c.creature ? shove(c, 0, 0, 0) : as(c, () => spawn()),
-    knock: (c, dx, dz, heavy) => (heavy && gb.emit('knocked', c), c.creature) ? shove(c, dx * (heavy ? 5 : 2.5), heavy ? 3 : 1.5, dz * (heavy ? 5 : 2.5)) : as(c, () => knock(dx, dz, heavy)),
-    stumble: (c, kind, dx, dz, push) => c.creature ? shove(c, dx * (push || 1), 0.5, dz * (push || 1)) : as(c, () => stumble(kind, dx, dz, push)),
-    ragdoll: (c, vx, vy, vz, spin) => c.creature ? shove(c, vx, vy, vz) : as(c, () => startRagdoll(vx, vy, vz, spin === undefined ? 2 : spin)),
-    hitRagdoll: (c, vx, vy, vz, spin) => (gb.emit('knocked', c), c.creature) ? shove(c, vx, vy, vz) : as(c, () => hitRagdoll(vx, vy, vz, spin)),
+    // Each says 'struck' first: something else hit this character (a wall it ran into does not count).
+    knock: (c, dx, dz, heavy) => (gb.emit('struck', c, heavy ? 2 : 1), heavy && gb.emit('knocked', c), c.creature) ? shove(c, dx * (heavy ? 5 : 2.5), heavy ? 3 : 1.5, dz * (heavy ? 5 : 2.5)) : as(c, () => knock(dx, dz, heavy)),
+    stumble: (c, kind, dx, dz, push) => (gb.emit('struck', c, 1), c.creature) ? shove(c, dx * (push || 1), 0.5, dz * (push || 1)) : as(c, () => stumble(kind, dx, dz, push)),
+    ragdoll: (c, vx, vy, vz, spin) => (gb.emit('struck', c, 2), c.creature) ? shove(c, vx, vy, vz) : as(c, () => startRagdoll(vx, vy, vz, spin === undefined ? 2 : spin)),
+    hitRagdoll: (c, vx, vy, vz, spin) => (gb.emit('struck', c, 2), gb.emit('knocked', c), c.creature) ? shove(c, vx, vy, vz) : as(c, () => hitRagdoll(vx, vy, vz, spin)),
     endRagdoll: (c) => as(c, () => { if (c.rd.on) endRagdoll(true); }),
     teleport: (c, x, y, z) => c.creature ? (c.state.pos.set(x, y, z), c.state.vel.set(0, 0, 0), c.state.visY = y, c.state.state = 'land', c.state.wall = null) : as(c, () => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } C.attached = null; P.climb = P.hang = P.mantle = P.zip = P.pole = P.bar = P.wallrun = P.vault = null; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }),
     groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),

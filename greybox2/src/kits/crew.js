@@ -1,13 +1,14 @@
 /* CREW: a security firm's field crew that hunts shapeshifters (from greybox v22's 25-crew.js and 25-security.js).
    Crew members are full characters (they run, climb, get knocked down and go limp like anyone), placed as things:
 
-     { "type": "crew", "role": "scout" | "tech", "at": [x, y, z], "route": [[x, z], ...], "item": "baton", "hp": 3 }
+     { "type": "crew", "role": "scout" | "tech", "at": [x, y, z], "route": [[x, z], ...], "item": "baton", "hp": 3, "keys": ["red"] }
 
    Seeing her: a crew member who sees something no person should do (a beast form, a transformation, a partial shift,
      a glide, a tail hang, a power used) within 25 m with a clear line of sight, or who is hit by her, goes on alert
      ("!") and radios everyone within 35 m.
    Scout: runs her down, flanks, strikes with a readable wind-up (dodge it, block it, or take the knock), throws stones
-     from range, hops over low cover. One crew member attacks at a time.
+     from range, knocks a melee item out of a guard, hops over low cover, goes through doors (locked ones with a key
+     in its keys) and pulls the lever of a gate in its way. One crew member attacks at a time.
    Tech: keeps 11-19 m away with a tablet and sends a camera drone. If the drone tracks her for 4 s on the ground in
      human form, away from bystanders, it drops a capture net (mash jump, roll or kick to rip free, or tear it with a
      power). A Tech throws a jammer that blocks powers, shifts and transformations within 6 m for 5 s, and once she
@@ -15,7 +16,7 @@
    Hits on them: a Scout takes 3, a Tech 2 (a heavy hit counts twice); before that, a hit staggers them. Down for good,
      they stay down. Losing them: out of sight for 4 s (6 for a Tech), they search where she was last seen ("?"),
      then calm down and go back to their route. */
-GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast'] }, (gb) => {
+GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast', 'levelkit'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const ROLE = {
     scout: { hp: 3, run: 1, walk: 0.35, reach: 1.7, windup: 0.5, throwCD: 4, colors: { spine: 0x5a4fcf, bone: 0xd9dcef } },
@@ -77,7 +78,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
   function crewBrain(c, dt) {
     const S = c.crewMember, I = c.intent, P = c.state, R = ROLE[S.role];
     I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false;
-    if (S.out || c.rd.on || (P.act && (P.act.type === 'bonk' || P.act.type === 'stumble'))) return;
+    if (S.out || c.rd.on || (P.act && (P.act.type === 'bonk' || P.act.type === 'stumble'))) { if (P.act && P.act.type === 'bonk' && gb.time.t - (S.struckT || -9) > 0.5) S.bumpT = gb.time.t; return; }   // ran into something: step round it next
     S.t += dt;
     sense(c, dt);
     if (S.mode === 'patrol') {
@@ -105,10 +106,42 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     if (d < R.reach) { P.yaw = Math.atan2(dx, dz); return; }   // waiting their turn
     const f = clamp((d - 2) / 6, 0, 1) * 0.6, s = S.side;   // flank: in from one side, straight in at the end
     const fx = dx / d * Math.cos(f * s) - dz / d * Math.sin(f * s), fz = dz / d * Math.cos(f * s) + dx / d * Math.sin(f * s);
+    if (gb.time.t - (S.bumpT || -9) < 0.9) {   // just bumped into something: step sideways round it, at a walk
+      I.wx = (fx * 0.3 - fz * S.side) * R.walk * 2; I.wz = (fz * 0.3 + fx * S.side) * R.walk * 2; I.sprint = false;
+      if (gb.time.t - S.bumpT > 0.85) S.side = -S.side;
+      return;
+    }
     I.wx = fx * R.run; I.wz = fz * R.run; I.sprint = d > 4;
+    // The level: a gate between them with its lever nearby gets pulled; blocked, they head for a door or hop over.
+    const LK = gb.levelkit && gb.levelkit.LK;
+    if (LK && Math.floor(S.t * 2) !== Math.floor((S.t - dt) * 2)) findLeverInWay(c, h);
+    if (S.lever) {
+      const sw = S.lever, ddx = sw.x - P.pos.x, ddz = sw.z - P.pos.z, dd = Math.hypot(ddx, ddz);
+      if (dd < 1.1) { if (!sw.on) gb.levelkit.flip(sw, true, c); S.lever = null; } else { I.wx = ddx / dd * R.run; I.wz = ddz / dd * R.run; return; }
+    }
+    if (S.viaDoor) {
+      const q = S.viaDoor, ddx = q.x - P.pos.x, ddz = q.z - P.pos.z, dd = Math.hypot(ddx, ddz);
+      if (dd < 0.6 || S.t > 40) S.viaDoor = null; else { I.wx = ddx / dd * R.run; I.wz = ddz / dd * R.run; return; }
+    }
     const moved = Math.hypot(P.vel.x, P.vel.z);
     S.stuckT = moved < 0.5 ? (S.stuckT || 0) + dt : 0;
-    if (S.stuckT > 0.4 && P.grounded) { I.jump = true; S.stuckT = 0; }   // hop over low cover
+    if (S.stuckT > 0.4 && P.grounded) {   // blocked: a door near? through it; otherwise hop over the cover
+      const side = (q, p) => (q.alongX ? Math.sign(p.z - q.z) : Math.sign(p.x - q.x));
+      const door = LK && LK.doors.filter((q) => Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < 9 && side(q, P.pos) !== side(q, h.state.pos) && (q.open > 0.5 || q.unlocked || gb.levelkit.hasKey(c, q.lock)))
+        .sort((a, b) => Math.hypot(a.x - P.pos.x, a.z - P.pos.z) - Math.hypot(b.x - P.pos.x, b.z - P.pos.z))[0];   // a way through to her side
+      if (door) S.viaDoor = door; else I.jump = true;
+      S.stuckT = 0;
+    }
+  }
+  function findLeverInWay(c, h) {   // a gate between them, worked by a lever on this side
+    const LK = gb.levelkit.LK, p = c.state.pos;
+    for (const d of LK.doors) {
+      if (!d.lock || !String(d.lock).startsWith('switch:') || d.open > 0.5 || Math.hypot(d.x - p.x, d.z - p.z) > 4) continue;
+      const side = (q) => (d.alongX ? Math.sign(q.z - d.z) : Math.sign(q.x - d.x));
+      if (side(p) === side(h.state.pos)) continue;   // she is on this side anyway
+      const s = LK.switches.find((q) => q.id === d.lock.slice(7));
+      if (s && Math.hypot(s.x - p.x, s.z - p.z) < 12) { c.crewMember.lever = s; return; }
+    }
   }
   function techBrain(c, dt, h, d, dx, dz) {
     const S = c.crewMember, P = c.state, I = c.intent;
@@ -137,18 +170,25 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
         const guarded = (h.combat && h.combat.invuln > 0) || !L.lineClear(from, to) || (h.items && h.items.hand && h.items.hand.type === 'shield' && !h.items.stow);
         if (guarded) { if (h.player === 0) gb.ui.toast('Blocked the taser'); }
         else if (h.state.grounded && !h.rd.on && !h.creature) { h.state.act = { type: 'dazed', t: 0, dur: 1.4 }; h.state.vel.set(0, 0, 0); gb.character.say(h, 'Agh!'); if (h.player === 0) gb.ui.toast('Tased!'); }
-      } else if (d < R.reach + 0.5) { M.knock(h, dx / d, dz / d, false); sfx('whoosh', 0.8, P.pos); }
+      } else if (d < R.reach + 0.5) {
+        if (S.role === 'scout' && gb.items && gb.items.guarding(h) && Math.random() < 0.35 && !(h.combat && h.combat.invuln > 0)) {   // knocked out of her guard
+          gb.items.dropHeld(h, true); sfx('clang', 1, h.state.pos); if (h.player === 0) gb.ui.toast('Disarmed!');
+        } else M.knock(h, dx / d, dz / d, false);
+        sfx('whoosh', 0.8, P.pos);
+      }
       else sfx('whoosh', 0.5, P.pos);   // missed: she got away
     }
     if (A.t > A.windup + 0.7) S.atk = null;
   }
   // ---- hits on crew: a few before they go down for good
+  gb.on('struck', (c) => { if (c.crewMember) c.crewMember.struckT = gb.time.t; });   // hit by someone or something (not a wall they ran into)
   function checkHit(c) {
     const S = c.crewMember, P = c.state, hitNow = c.rd.on || (P.act && (P.act.type === 'bonk' || P.act.type === 'stumble'));
-    if (hitNow && !S.wasHit && gb.time.t > S.hitUntil) {
+    if (hitNow && !S.wasHit && gb.time.t > S.hitUntil && gb.time.t - (S.struckT || -9) < 0.5) {
       S.hitUntil = gb.time.t + 0.25;
       const heavy = c.rd.on || (P.act && P.act.heavy);
       S.hp -= heavy ? 2 : 1; S.atk = null;
+      if (gb.items && c.items && c.items.hand && (heavy || Math.random() < 0.4)) gb.items.dropHeld(c, true);   // hit hard: they drop what they hold
       const by = players().sort((a, b) => a.state.pos.distanceTo(P.pos) - b.state.pos.distanceTo(P.pos))[0];
       hostile(c, by);
       if (S.mode === 'patrol' || S.mode === 'search') { S.mode = 'chase'; S.target = by; S.t = 0; }
@@ -277,6 +317,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     c.crewMember = { role, mode: 'patrol', t: 0, hp: s.hp || R.hp, route: s.route || [[at[0], at[2]]], wp: 0, losT: 0, sees: null, unseen: 0, lastSeen: new T.Vector3(),
       atk: null, throwCD: 2, side: Math.random() < 0.5 ? 1 : -1, hitUntil: 0, wasHit: false, out: false, target: null };
     if (s.item && gb.items) gb.kit.give(s.item, true, c);
+    if (s.keys) c.keys = new Set(s.keys);   // keys they carry: locked doors open for them
     CREW.push(c);
     return c;
   }

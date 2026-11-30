@@ -993,7 +993,10 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   // For other kits that aim and hit (stretch): the same targets, aim ray, body frame and hits, as a character.
   const forChar = { targets: (c) => as(c, () => itemTargets()), aim: (c) => as(c, () => { updateAimRay(); return aimRay; }), bodyPoint: (c, r, u, f, out) => as(c, () => bodyPoint(r, u, f, out)),
     hit: (c, t, dir, force, opts) => as(c, () => itemHit(t, dir, force, opts)), pickUp: (c, it) => as(c, () => pickUpItem(it)), insideSolid: (x, y, z) => insideSolid(x, y, z), handsFree: (c) => !(c.items && c.items.hand && !c.items.stow) };
-  return { IW, ITEM_TYPES, makeItem, placeItem, giveTo, target: (fn) => TARGETS.push(fn), as, forChar,
+  // For other kits (the crew): drop what a character holds; is it guarding with a melee item?
+  const dropHeld = (c, scatter) => as(c, () => { const it = ITEMS.hand; if (it) dropItem(it, scatter); return it ? it.type : null; });
+  const guarding = (c) => !!(c.items && c.items.hand && !c.items.stow && c.items.guard > 0.5 && /melee|chain/.test(c.items.hand.def.kind));
+  return { IW, ITEM_TYPES, makeItem, placeItem, giveTo, target: (fn) => TARGETS.push(fn), as, forChar, dropHeld, guarding,
     kit: {
       item: (type, x, y, z, yaw) => placeItem(type, x, y, z, yaw),
       give: (type, drawIt, c) => giveTo(heroOr(c), type, drawIt),
