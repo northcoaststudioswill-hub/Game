@@ -109,7 +109,7 @@ function updateEnemy(e, dt) {
   else if (e.state === 'float') { e.h.tilt.rotation.x += e.spin * dt * .7; }
   else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, 0, 8, dt); e.h.tilt.position.y = 0; }
   const ps = e.state === 'idle' ? 'idle' : e.state === 'stagger' ? 'hit' : e.state;
-  e.h.pose(poseFor({ state: ps, t: G.t + e.x, phase: e.phase, speed: e.speed, guard: d < 4, k: 0 }), e.state === 'strike' ? 28 : 12, dt);
+  e.h.pose(poseFor({ state: ps, t: G.t + e.x, phase: e.phase, speed: e.speed, guard: d < 4, k: 0 }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt);
 }
 function updateAlly(a, dt) {
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }

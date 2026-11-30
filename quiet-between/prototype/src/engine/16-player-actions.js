@@ -51,7 +51,7 @@ function resolveHit(name) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
     if (d < 1.6 && Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) < .9) { c.vx = f[0] * 11; c.vz = f[1] * 11; c.vy = G.zeroG ? 2 : 1.2; SFX.clang(); any = true; G.kicked = true; }
   }
-  if (any) { hitstop(name === 'knee' || name === 'shove' ? .07 : .035); shake(name === 'knee' ? .18 : .08); }
+  if (any) shake(name === 'knee' ? .2 : name === 'heavy' ? .28 : name === 'cross' ? .12 : .08); // the pause comes from hitFeel, by weight
 }
 function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); setTimeout(() => { $('dead').hidden = false; }, 1600); }
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed

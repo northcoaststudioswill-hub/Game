@@ -26,6 +26,27 @@ function fightFxTick(rdt) {
 // the last of them goes down: time drags for a moment so you see it land
 function lastBlow(e) { if (!G.enc || G.enc.done || G.cut) return; if (enemies.some(o => o.alive)) return; G.slowmo = .55; G.slowK = e.T.poise ? .18 : .28; shake(.35); }
 function shake(a) { G.shake = Math.max(G.shake, a); }
+// ---- hit feel: every blow has a weight. The pause, the camera's punch, the zoom and the sound scale with it, and the
+// body answers where it was hit: jabs and crosses snap the head, knees fold the middle, heavies and takedowns turn it.
+const HIT_W = { jab: .35, cross: .55, knee: .8, heavy: 1, takedown: 1, counter: .85, throw: .7, grapple: .6, shove: .45, body: .5, slam: .9 };
+const PUNCH = { v: new THREE.Vector3(), zoom: 0 };
+function hitFeel(e, dmg, kx, kz, from) {
+  if (from === 'acid' || dmg >= 900) return;
+  const w = HIT_W[from] ?? Math.min(1, dmg / 30), byPlayer = from in HIT_W && from !== 'body' && from !== 'slam';
+  if (byPlayer) { hitstop(.03 + w * .09); const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
+  if (w >= .8) tone(62, .22, 'sine', .22, -20); // the low thud under a heavy blow
+  // where it landed: a short additive kick on the body, decaying over a fraction of a second
+  const hd = Math.atan2(kx, kz) - (e.yaw || 0);
+  e.react = { t: 0, dur: .22 + w * .2, w, part: from === 'knee' ? 'mid' : from === 'heavy' || from === 'takedown' || from === 'throw' ? 'turn' : 'head', side: Math.sin(hd) };
+}
+// applied after the enemy's pose each frame
+function hitReact(e, dt) {
+  const r = e.react; if (!r) return; r.t += dt; const k = 1 - r.t / r.dur; if (k <= 0) { e.react = null; return; }
+  const P = e.h.parts, a = Math.sin(Math.min(1, r.t / .06) * Math.PI / 2) * k * k; if (!P) return;
+  if (r.part === 'head' && P.head) { P.head.rotation.x -= .55 * r.w * a; P.head.rotation.y += .5 * r.side * r.w * a; if (P.chest) P.chest.rotation.x -= .15 * r.w * a; }
+  if (r.part === 'mid' && P.chest) { P.chest.rotation.x += .7 * r.w * a; if (P.head) P.head.rotation.x += .35 * a; if (P.spine) P.spine.rotation.x += .3 * a; }
+  if (r.part === 'turn' && P.chest) { P.chest.rotation.y += .8 * r.side * r.w * a; P.chest.rotation.z += .25 * r.side * a; if (P.head) P.head.rotation.y += .4 * r.side * a; }
+}
 function hitstop(t) { G.hitstop = Math.max(G.hitstop, t); }
 
 const ENEMY_TYPES = {
@@ -57,6 +78,7 @@ function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, 8); e.h.reg.flash = 1; puff(e.x, 1.2 + e.y, e.z, 0xffd8a0, 1, .5 + dmg / 60, .12, 0, true);
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
+  hitFeel(e, dmg, kx, kz, from);
   if (e.hp <= 0) { knockOut(e); return; }
   if (e.state !== 'float' && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
 }

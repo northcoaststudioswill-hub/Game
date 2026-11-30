@@ -41,7 +41,11 @@ function updateCamera(dt) {
   if (MF || LM) want.y = Math.max(.45, want.y);
   camPos.lerp(want, 1 - Math.exp(-12 * dt));
   camLook.set(ax, ty + .05 - CAMF.cut * .1 + (MF && camPitch < 0 ? -camPitch * 6 : 0), az);
-  camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  // a blow lands: the camera kicks a few centimetres along it and a heavy one narrows the lens for a beat
+  camera.position.add(PUNCH.v); PUNCH.v.multiplyScalar(Math.exp(-dt * 16));
+  if (PUNCH.zoom > .01 || PUNCH.fov) { PUNCH.fov = PUNCH.fov || camera.fov; camera.fov = PUNCH.fov - PUNCH.zoom; camera.updateProjectionMatrix(); PUNCH.zoom *= Math.exp(-dt * 7); if (PUNCH.zoom <= .01) { camera.fov = PUNCH.fov; PUNCH.fov = 0; camera.updateProjectionMatrix(); } }
+  applyShake(dt);
 }
 const CAMF = { cut: 0, k: 1, back: 0, wasCut: false }, _cw = new THREE.Vector3();
 function applyShake(dt) { if (G.shake > 0) { camera.position.x += rnd(-1, 1) * G.shake * .12; camera.position.y += rnd(-1, 1) * G.shake * .12; G.shake = Math.max(0, G.shake - dt * 2.2); } }
