@@ -22,6 +22,7 @@
   const RD = { on: false, pts: {}, list: [], cons: [], t: 0, still: 0, from: null };
   const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
   function startRagdoll(vx, vy, vz, spin) {
+    if (TWO.inP2) { P.act = { type: 'bonk', heavy: true, t: 0, dur: 2.4 }; P.vel.set(vx * 0.5, Math.max(vy, 2), vz * 0.5); P.grounded = false; return; }   // player two falls flat instead
     if (RD.on) return;
     P.tailHang = null; rig.rotation.x = 0;
     if (P.carry) dropProp(false);

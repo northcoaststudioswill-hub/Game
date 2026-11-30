@@ -2,7 +2,8 @@
      Procedural animation: every joint is reset, then idle, walk/run, crouch and air poses are layered on.
      Axis cheat sheet for the rest pose: rotation.x swings a limb forward (negative) or back (positive),
      rotation.y twists, rotation.z raises an arm sideways / curls the fingers. */
-  const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
+  const newAnim = () => ({ phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 });
+  let anim = newAnim();   // swapped for player two's (TWO PLAYERS)
 
   function pose(dt, t) {
     rig.rotation.x = 0;   // only a bar swing tips the whole body

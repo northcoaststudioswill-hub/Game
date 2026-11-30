@@ -789,17 +789,19 @@
 
   // Rest height: the pelvis stands 1.0 up (the leg chain), plus the spine, neck, head and skull above it.
   const RIG_SCALE = HERO.height / (1.0 + ['spine1', 'spine2', 'spine3', 'spine4', 'neck', 'head', 'headTop'].reduce((h, n) => h + defs.find((d) => d.name === n).p[1], 0));
+  // A hero skeleton: built once for her, and again for a second player (TWO PLAYERS) in other colours.
+  function buildHeroRig(colors) {
   const rig = new T.Group();
   rig.scale.setScalar(RIG_SCALE);
   scene.add(rig);
   const nodes = {};
   const jointList = [];
   (function buildRig() {
-    const boneMat = new T.MeshStandardMaterial({ color: HERO.colors.bone, roughness: 0.55 });
+    const boneMat = new T.MeshStandardMaterial({ color: colors.bone, roughness: 0.55 });
     const jointMat = {
-      '0': new T.MeshStandardMaterial({ color: HERO.colors.spine, roughness: 0.45 }),
-      '1': new T.MeshStandardMaterial({ color: HERO.colors.left, roughness: 0.45 }),
-      '-1': new T.MeshStandardMaterial({ color: HERO.colors.right, roughness: 0.45 })
+      '0': new T.MeshStandardMaterial({ color: colors.spine, roughness: 0.45 }),
+      '1': new T.MeshStandardMaterial({ color: colors.left, roughness: 0.45 }),
+      '-1': new T.MeshStandardMaterial({ color: colors.right, roughness: 0.45 })
     };
     const ball = new T.SphereGeometry(1, 14, 10);
     const bone = new T.CylinderGeometry(0.55, 1, 1, 6);   // tapers toward the child joint
@@ -831,13 +833,17 @@
       }
     }
     // A block skull with a nose so facing direction reads at a glance.
-    const skull = new T.Mesh(new T.BoxGeometry(0.17 * hK, 0.21 * hK, 0.2 * hK), new T.MeshStandardMaterial({ color: HERO.colors.skull, roughness: 0.55 }));
+    const skull = new T.Mesh(new T.BoxGeometry(0.17 * hK, 0.21 * hK, 0.2 * hK), new T.MeshStandardMaterial({ color: colors.skull, roughness: 0.55 }));
     skull.position.set(0, 0.105 * hK, 0.012); skull.castShadow = true;
     const nose = new T.Mesh(new T.BoxGeometry(0.035, 0.035, 0.05), jointMat['0']);
     nose.position.set(0, 0.075 * hK, 0.125 * hK);
     nodes.head.add(skull, nose);
   })();
   const solePoints = ['heelL', 'heelR', 'footL', 'footR', 'toe1TipL', 'toe1TipR'].map((n) => nodes[n]);
+  return { rig, nodes, jointList, solePoints };
+  }
+  // These are swapped for player two's while player two moves and is posed (let, not const).
+  let { rig, nodes, jointList, solePoints } = buildHeroRig(HERO.colors);
 
   /* ---------------------------------------------------------------- INPUT
      Three sources feed one state: keyboard + mouse, gamepad, touch. */
@@ -1099,7 +1105,7 @@
     const nowMs = performance.now();
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
-    for (const g of list) if (g && g.connected) { gp = g; if (g.mapping === 'standard') break; }
+    for (const g of list) if (g && g.connected && !(TWO.on && g.index === TWO.padIndex)) { gp = g; if (g.mapping === 'standard') break; }   // not player two's
     if (!gp) return out;
     const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
     const edge = (i) => { const now = b(i), was = padPrev[i]; padPrev[i] = now; return now && !was; };
@@ -1403,11 +1409,12 @@
   }
   const heroWeight = () => HERO_K * HERO_K * HERO_K * HERO_W;
   /* ---------------------------------------------------------------- PLAYER */
-  const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
+  const newPlayer = () => ({ pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
               swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
               act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
               jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
-              brace: 0, pushT: 0, vault: null, form: 'human', formCr: null };
+              brace: 0, pushT: 0, vault: null, form: 'human', formCr: null });
+  let P = newPlayer();   // swapped for player two's state while player two moves (TWO PLAYERS)
   // Camera-relative stick direction, shared by everyone you can control.
   function camIntent() {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
@@ -2373,7 +2380,8 @@
      Procedural animation: every joint is reset, then idle, walk/run, crouch and air poses are layered on.
      Axis cheat sheet for the rest pose: rotation.x swings a limb forward (negative) or back (positive),
      rotation.y twists, rotation.z raises an arm sideways / curls the fingers. */
-  const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
+  const newAnim = () => ({ phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 });
+  let anim = newAnim();   // swapped for player two's (TWO PLAYERS)
 
   function pose(dt, t) {
     rig.rotation.x = 0;   // only a bar swing tips the whole body
@@ -3294,6 +3302,7 @@
   const RD = { on: false, pts: {}, list: [], cons: [], t: 0, still: 0, from: null };
   const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
   function startRagdoll(vx, vy, vz, spin) {
+    if (TWO.inP2) { P.act = { type: 'bonk', heavy: true, t: 0, dur: 2.4 }; P.vel.set(vx * 0.5, Math.max(vy, 2), vz * 0.5); P.grounded = false; return; }   // player two falls flat instead
     if (RD.on) return;
     P.tailHang = null; rig.rotation.x = 0;
     if (P.carry) dropProp(false);
@@ -7067,7 +7076,7 @@
   for (const S of ['L', 'R']) STRETCH.arms[S] = { S, state: 'idle', tip: new T.Vector3(), goal: null, k: 1, t: 0, onArrive: null };
   const LIMBS = { armL: ['elbowL', 'forearmL', 'wristL'], armR: ['elbowR', 'forearmR', 'wristR'], legL: ['kneeL', 'ankleL'], legR: ['kneeR', 'ankleR'] };
   const stretchUnlocked = () => MOD.stretch && can('power', 'stretch');
-  function stretchOn() { return stretchUnlocked() && P.form === 'human' && ctrl === 'human' && !MORPH.on; }
+  function stretchOn() { return !TWO.inP2 && stretchUnlocked() && P.form === 'human' && ctrl === 'human' && !MORPH.on; }
   const handsFree = () => !(MOD.items && ITEMS.hand && !ITEMS.stow);
   // Is the use button still held? (for wrap and bind)
   function useHeld() {
@@ -8554,6 +8563,8 @@
     if (ctrl !== 'human') { const f = ctrlFocus(); tx = f.x; ty = f.y; tz = f.z; }
     else if (P.form !== 'human') { const f = heroFocus(); tx = f.x; ty = f.y; tz = f.z; }
     if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }
+    const two = twoCamera(tx, ty, tz);
+    if (two) { tx = two.x; ty = two.y; tz = two.z; }   // both players in view (TWO PLAYERS)
     const aimK = ctrl === 'human' && P.form === 'human' && !PM.on ? Math.max(MOD.items ? ITEMS.aim : 0, MOD.stretch ? STRETCH.aim : 0) : 0;
     if (aimK > 0.01) { tx += Math.cos(cam.yaw) * 0.55 * aimK; tz -= Math.sin(cam.yaw) * 0.55 * aimK; ty += 0.2 * aimK; }   // over her right shoulder   // orbit the selected joint
     const follow = riding || PM.on ? 20 : 14;
@@ -8562,7 +8573,7 @@
     camDir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
 
     // Pull the camera in when level geometry is in the way.
-    let d = INSIDE ? Math.min(cam.dist, 4.2) : cam.dist;   // indoors the camera comes in close
+    let d = INSIDE ? Math.min(cam.dist, 4.2) : two ? two.dist : cam.dist;   // indoors the camera comes in close
     if (aimK > 0.01) d = lerp(d, Math.min(d, 2.6), aimK);
     ray.set(cam.target, camDir); ray.far = cam.dist + 0.3;
     if (camMeshes.n !== levelMeshes.length) { camMeshes.list = levelMeshes.filter((m) => !m.userData.floor); camMeshes.n = levelMeshes.length; }
@@ -9843,6 +9854,7 @@
 
   // Blocking: a raised shield (or a guard with a melee item) takes a knock from the front.
   function itemBlocks(dx, dz) {
+    if (TWO.inP2) return false;
     const it = ITEMS.hand;
     if (!it || ITEMS.stow || P.form !== 'human') return false;
     const shield = it.def.kind === 'shield', g = ITEMS.guard;
@@ -10896,6 +10908,115 @@
     ] });
     addCheckpoint(60, 0.15, 14, { id: 'plaza', name: 'Downtown', yaw: 0 });
   }
+  /* ---------------------------------------------------------------- TWO PLAYERS
+     A second hero on a second controller, sharing one camera. Turn it on with Menu > 2 Players, kit.twoPlayer(true),
+     or `players: 2` in the config. With two controllers, the second one plays; with one, she plays on keyboard and mouse
+     and the controller is player two. Player two has the same body and moves (run, jump, climb, vault, hang, wall-run,
+     poles, bars, swimming, rolls and kicks), drawn in other colours; powers, beast forms and items stay with player one.
+     The camera frames both and pulls back as they spread out; too far apart, player two is brought back. */
+  const TWO = { on: false, inP2: false, padIndex: -1, prev: [], ctx: null, input: null, label: null };
+  const P2_COLORS = { spine: 0x2ec4b6, left: 0xb36bff, right: 0xffd166, bone: 0xf2f3f5, skull: 0xe0e6ea };
+  function twoPlayer(on) {
+    on = on === undefined ? !TWO.on : !!on;
+    if (on === TWO.on) return TWO.on;
+    if (on) {
+      const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
+      const p2pad = pads.length >= 2 ? pads[1] : pads.length === 1 && device !== 'pad' ? pads[0] : pads[1] || null;
+      TWO.padIndex = p2pad ? p2pad.index : -1;
+      if (!TWO.ctx) {   // build player two the first time: a skeleton, a body state, an animation state
+        const r = buildHeroRig(P2_COLORS);
+        TWO.ctx = { P: newPlayer(), anim: newAnim(), rig: r.rig, nodes: r.nodes, jointList: r.jointList, solePoints: r.solePoints };
+        TWO.input = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : v]));
+        const el = document.createElement('div');
+        el.style.cssText = 'position:fixed;left:0;top:0;transform:translate(-50%,-100%);font:800 12px system-ui,sans-serif;color:#2ec4b6;text-shadow:0 0 3px #000;pointer-events:none;z-index:5';
+        el.textContent = 'P2'; document.body.appendChild(el); TWO.label = el;
+      }
+      const c = TWO.ctx;
+      c.P.pos.set(P.pos.x + Math.cos(P.yaw) * 1.2, P.pos.y, P.pos.z - Math.sin(P.yaw) * 1.2); c.P.visY = c.P.pos.y; c.P.yaw = P.yaw;
+      c.rig.visible = true; TWO.label.style.display = 'block';
+      TWO.on = true;
+      toast(TWO.padIndex >= 0 ? 'Player two: controller ' + (TWO.padIndex + 1) : 'Player two needs a controller (connect one and press a button)');
+    } else {
+      TWO.on = false;
+      if (TWO.ctx) { TWO.ctx.rig.visible = false; TWO.label.style.display = 'none'; }
+      toast('One player');
+    }
+    if ($('b2P')) $('b2P').classList.toggle('on', TWO.on);
+    return TWO.on;
+  }
+  // Run fn as player two: player two's state, skeleton and controller stand in for hers, then everything is put back.
+  function asP2(fn) {
+    const c = TWO.ctx, save = { P, anim, rig, nodes, jointList, solePoints, riding, rd: RD.on, shiftK: Object.assign({}, SHIFT.k), stride: STRETCH.stride, invuln: LOCK.invuln };
+    const inputSave = Object.assign({}, input);
+    P = c.P; anim = c.anim; rig = c.rig; nodes = c.nodes; jointList = c.jointList; solePoints = c.solePoints;
+    riding = false; RD.on = false; for (const k in SHIFT.k) SHIFT.k[k] = 0; STRETCH.stride = 1; LOCK.invuln = 0;
+    Object.assign(input, TWO.input);
+    TWO.inP2 = true;
+    try { fn(); }
+    finally {
+      TWO.inP2 = false;
+      P = save.P; anim = save.anim; rig = save.rig; nodes = save.nodes; jointList = save.jointList; solePoints = save.solePoints;
+      riding = save.riding; RD.on = save.rd; Object.assign(SHIFT.k, save.shiftK); STRETCH.stride = save.stride; LOCK.invuln = save.invuln;
+      Object.assign(input, inputSave);
+    }
+  }
+  // Player two's controller, read the way hers is: stick moves (relative to the shared camera), A jump, B crouch,
+  // RT sprint, RB roll, X kick, d-pad emotes.
+  function readP2() {
+    const I = TWO.input;
+    for (const k in I) if (typeof I[k] === 'boolean') I[k] = false;
+    I.mx = I.my = 0; I.emote = false;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = pads && TWO.padIndex >= 0 ? pads[TWO.padIndex] : null;
+    if (!gp || !gp.connected) {   // grab the first controller that isn't hers once one appears
+      for (const g of pads || []) if (g && g.connected && g.buttons.some((b) => b.pressed) && (device !== 'pad' || g.index !== padInUse())) TWO.padIndex = g.index;
+      return;
+    }
+    const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+    const edge = (i) => { const now = b(i), was = TWO.prev[i]; TWO.prev[i] = now; return now && !was; };
+    const dz = (v) => Math.abs(v) < 0.15 ? 0 : v;
+    let mx = dz(gp.axes[0] || 0), my = -dz(gp.axes[1] || 0);
+    const len = Math.hypot(mx, my); if (len > 1) { mx /= len; my /= len; }
+    I.mx = mx; I.my = my;
+    I.sprint = b(7); I.up = b(0); I.down = b(1);
+    I.jump = edge(0); I.crouch = edge(1); I.roll = edge(5); I.kick = edge(2);
+    if (edge(12)) I.emote = 0; if (edge(15)) I.emote = 1; if (edge(13)) I.emote = 2; if (edge(14)) I.emote = 3;
+  }
+  const padInUse = () => { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of pads || []) if (g && g.connected && g.index !== TWO.padIndex) return g.index; return -1; };
+  function updateP2(dt) {
+    if (!TWO.on) return;
+    readP2();
+    asP2(() => updatePlayer(dt));
+    const a = P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos, b = TWO.ctx.P.pos;
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d > 28 || b.y < -20) {   // too far for one camera: bring player two back beside her
+      b.set(a.x - Math.sin(P.yaw) * 1.5, a.y + 0.5, a.z - Math.cos(P.yaw) * 1.5); TWO.ctx.P.vel.set(0, 0, 0); TWO.ctx.P.visY = b.y;
+      toast('Player two caught up');
+    } else if (d < 0.6 && d > 1e-3 && Math.abs(a.y - b.y) < 1.5) {   // they don't walk through each other
+      const push = (0.6 - d) / 2, nx = (b.x - a.x) / d, nz = (b.z - a.z) / d;
+      b.x += nx * push; b.z += nz * push; if (P.form === 'human') { P.pos.x -= nx * push; P.pos.z -= nz * push; }
+    }
+  }
+  function poseP2(dt, t) {
+    if (!TWO.on) return;
+    asP2(() => { pose(dt, t); shoulderRhythm(); });
+    const v = new T.Vector3(TWO.ctx.P.pos.x, TWO.ctx.P.visY + 2.05 * HERO_K, TWO.ctx.P.pos.z).project(camera);
+    TWO.label.style.display = v.z < 1 ? 'block' : 'none';
+    TWO.label.style.left = ((v.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; TWO.label.style.top = ((1 - v.y) / 2 * innerHeight).toFixed(0) + 'px';
+  }
+  // The shared camera: aimed between them, far enough back to see both.
+  function twoCamera(tx, ty, tz) {
+    if (!TWO.on || ctrl !== 'human') return null;
+    const b = TWO.ctx.P, d = Math.hypot(tx - b.pos.x, tz - b.pos.z);
+    return { x: (tx + b.pos.x) / 2, y: (ty + b.visY + 1.2) / 2, z: (tz + b.pos.z) / 2, dist: Math.max(cam.dist, 3 + d * 0.85) };
+  }
+  (function twoButton() {
+    const tools = $('tools');
+    if (!tools) return;
+    const btn = document.createElement('button'); btn.id = 'b2P'; btn.type = 'button'; btn.textContent = '2 Players';
+    tools.insertBefore(btn, $('bQuality') || $('bReset') || null);
+    tap('b2P', () => twoPlayer());
+  })();
   /* ---------------------------------------------------------------- BATCHING AND QUALITY
      The same picture in far fewer draw calls. Every frame, before rendering:
        - meshes that share a geometry and a material (every joint ball and bone of every skeleton, lamp posts, car
@@ -11189,6 +11310,7 @@
         }
       }
       if (MOD.stretch) updateStretch(dt);
+      updateP2(dt);   // player two (TWO PLAYERS)
       updateCombat(dt);
       if (MOD.mount) updateMount(dt);
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
@@ -11214,6 +11336,7 @@
       updateShift(dt);
       updateReactions(dt);
       if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); if (MOD.items) poseItem(dt, now / 1000); if (MOD.stretch) poseStretch(dt); poseCombat(); }
+      poseP2(dt, now / 1000);
       if (MOD.mount) poseMount(dt, now / 1000);
       if (MOD.dog) poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
@@ -11316,6 +11439,7 @@
     on: (name, f) => EVT.on(name, f),
     crew: (role, x, z, opts) => makeCrew(role, x, z, opts), crewList: () => PEDS.filter((p) => isCrew(p) && !p.off).map((p) => ({ role: p.crew ? p.crew.role : 'tech', hp: p.hp, out: !!p.out, mode: p.crew ? p.crew.mode : p.tech.state, pos: p.pos.clone() })),
     worldFromGrid: (w, opts) => worldFromGrid(w, opts), worldFromImage: (src, opts) => worldFromImage(src, opts), clearImport: () => clearImport(),
+    twoPlayer: (on) => twoPlayer(on), get player2() { return TWO.ctx ? TWO.ctx.P : null; },
     door: (x, z, opts) => addDoor(x, z, opts), key: (name, x, y, z) => placeKey(name, x, y, z), switch: (x, y, z, opts) => addSwitch(x, y, z, opts),
     setSwitch: (id, on) => { const s = LK.switches.find((q) => q.id === id); if (s) flipSwitch(s, on); return !!s; },
     lift: (x, z, w, d, y0, y1, opts) => addLift(x, z, w, d, y0, y1, opts), breakable: (x, y, z, w, h, d, opts) => addBreakable(x, y, z, w, h, d, opts),
@@ -11343,7 +11467,7 @@
     teleport: (x, y, z) => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, imported: IMPORT, level: LK, crew: CREW, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, two: TWO, imported: IMPORT, level: LK, crew: CREW, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one
@@ -11356,6 +11480,7 @@
   loadConfigAssets();
   for (const [name, src] of Object.entries(CFG.sounds || {})) loadSound(name, src.src || src, src.src ? src : null);   // a game's own sound files
   setupItems();
+  if (CFG.players === 2) twoPlayer(true);
   spawnShowcaseCrew();
   showcaseMission();
   requestAnimationFrame(frame);

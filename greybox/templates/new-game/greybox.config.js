@@ -28,5 +28,6 @@ window.GREYBOX_CONFIG = {
   },
   quality: 'auto',       // shadows: 'auto' (from the device, steps down below 50 fps) | 'high' | 'medium' | 'low'
   sounds: {},             // your own audio files by sound name, e.g. { 'step:grass': ['sounds/grass1.ogg'], bonk: 'sounds/bonk.wav' }
+  players: 1,             // 2: a second hero on a second controller, sharing the camera (also Menu > 2 Players)
   tune: {}
 };

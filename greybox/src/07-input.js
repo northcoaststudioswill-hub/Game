@@ -258,7 +258,7 @@
     const nowMs = performance.now();
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
-    for (const g of list) if (g && g.connected) { gp = g; if (g.mapping === 'standard') break; }
+    for (const g of list) if (g && g.connected && !(TWO.on && g.index === TWO.padIndex)) { gp = g; if (g.mapping === 'standard') break; }   // not player two's
     if (!gp) return out;
     const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
     const edge = (i) => { const now = b(i), was = padPrev[i]; padPrev[i] = now; return now && !was; };

@@ -1,9 +1,10 @@
   /* ---------------------------------------------------------------- PLAYER */
-  const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
+  const newPlayer = () => ({ pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
               swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
               act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
               jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
-              brace: 0, pushT: 0, vault: null, form: 'human', formCr: null };
+              brace: 0, pushT: 0, vault: null, form: 'human', formCr: null });
+  let P = newPlayer();   // swapped for player two's state while player two moves (TWO PLAYERS)
   // Camera-relative stick direction, shared by everyone you can control.
   function camIntent() {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);

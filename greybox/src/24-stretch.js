@@ -19,7 +19,7 @@
   for (const S of ['L', 'R']) STRETCH.arms[S] = { S, state: 'idle', tip: new T.Vector3(), goal: null, k: 1, t: 0, onArrive: null };
   const LIMBS = { armL: ['elbowL', 'forearmL', 'wristL'], armR: ['elbowR', 'forearmR', 'wristR'], legL: ['kneeL', 'ankleL'], legR: ['kneeR', 'ankleR'] };
   const stretchUnlocked = () => MOD.stretch && can('power', 'stretch');
-  function stretchOn() { return stretchUnlocked() && P.form === 'human' && ctrl === 'human' && !MORPH.on; }
+  function stretchOn() { return !TWO.inP2 && stretchUnlocked() && P.form === 'human' && ctrl === 'human' && !MORPH.on; }
   const handsFree = () => !(MOD.items && ITEMS.hand && !ITEMS.stow);
   // Is the use button still held? (for wrap and bind)
   function useHeld() {

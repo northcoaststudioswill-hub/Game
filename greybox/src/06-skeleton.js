@@ -65,17 +65,19 @@
 
   // Rest height: the pelvis stands 1.0 up (the leg chain), plus the spine, neck, head and skull above it.
   const RIG_SCALE = HERO.height / (1.0 + ['spine1', 'spine2', 'spine3', 'spine4', 'neck', 'head', 'headTop'].reduce((h, n) => h + defs.find((d) => d.name === n).p[1], 0));
+  // A hero skeleton: built once for her, and again for a second player (TWO PLAYERS) in other colours.
+  function buildHeroRig(colors) {
   const rig = new T.Group();
   rig.scale.setScalar(RIG_SCALE);
   scene.add(rig);
   const nodes = {};
   const jointList = [];
   (function buildRig() {
-    const boneMat = new T.MeshStandardMaterial({ color: HERO.colors.bone, roughness: 0.55 });
+    const boneMat = new T.MeshStandardMaterial({ color: colors.bone, roughness: 0.55 });
     const jointMat = {
-      '0': new T.MeshStandardMaterial({ color: HERO.colors.spine, roughness: 0.45 }),
-      '1': new T.MeshStandardMaterial({ color: HERO.colors.left, roughness: 0.45 }),
-      '-1': new T.MeshStandardMaterial({ color: HERO.colors.right, roughness: 0.45 })
+      '0': new T.MeshStandardMaterial({ color: colors.spine, roughness: 0.45 }),
+      '1': new T.MeshStandardMaterial({ color: colors.left, roughness: 0.45 }),
+      '-1': new T.MeshStandardMaterial({ color: colors.right, roughness: 0.45 })
     };
     const ball = new T.SphereGeometry(1, 14, 10);
     const bone = new T.CylinderGeometry(0.55, 1, 1, 6);   // tapers toward the child joint
@@ -107,11 +109,15 @@
       }
     }
     // A block skull with a nose so facing direction reads at a glance.
-    const skull = new T.Mesh(new T.BoxGeometry(0.17 * hK, 0.21 * hK, 0.2 * hK), new T.MeshStandardMaterial({ color: HERO.colors.skull, roughness: 0.55 }));
+    const skull = new T.Mesh(new T.BoxGeometry(0.17 * hK, 0.21 * hK, 0.2 * hK), new T.MeshStandardMaterial({ color: colors.skull, roughness: 0.55 }));
     skull.position.set(0, 0.105 * hK, 0.012); skull.castShadow = true;
     const nose = new T.Mesh(new T.BoxGeometry(0.035, 0.035, 0.05), jointMat['0']);
     nose.position.set(0, 0.075 * hK, 0.125 * hK);
     nodes.head.add(skull, nose);
   })();
   const solePoints = ['heelL', 'heelR', 'footL', 'footR', 'toe1TipL', 'toe1TipR'].map((n) => nodes[n]);
+  return { rig, nodes, jointList, solePoints };
+  }
+  // These are swapped for player two's while player two moves and is posed (let, not const).
+  let { rig, nodes, jointList, solePoints } = buildHeroRig(HERO.colors);
 

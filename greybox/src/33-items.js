@@ -787,6 +787,7 @@
 
   // Blocking: a raised shield (or a guard with a melee item) takes a knock from the front.
   function itemBlocks(dx, dz) {
+    if (TWO.inP2) return false;
     const it = ITEMS.hand;
     if (!it || ITEMS.stow || P.form !== 'human') return false;
     const shield = it.def.kind === 'shield', g = ITEMS.guard;

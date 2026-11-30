@@ -21,6 +21,8 @@
     if (ctrl !== 'human') { const f = ctrlFocus(); tx = f.x; ty = f.y; tz = f.z; }
     else if (P.form !== 'human') { const f = heroFocus(); tx = f.x; ty = f.y; tz = f.z; }
     if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }
+    const two = twoCamera(tx, ty, tz);
+    if (two) { tx = two.x; ty = two.y; tz = two.z; }   // both players in view (TWO PLAYERS)
     const aimK = ctrl === 'human' && P.form === 'human' && !PM.on ? Math.max(MOD.items ? ITEMS.aim : 0, MOD.stretch ? STRETCH.aim : 0) : 0;
     if (aimK > 0.01) { tx += Math.cos(cam.yaw) * 0.55 * aimK; tz -= Math.sin(cam.yaw) * 0.55 * aimK; ty += 0.2 * aimK; }   // over her right shoulder   // orbit the selected joint
     const follow = riding || PM.on ? 20 : 14;
@@ -29,7 +31,7 @@
     camDir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
 
     // Pull the camera in when level geometry is in the way.
-    let d = INSIDE ? Math.min(cam.dist, 4.2) : cam.dist;   // indoors the camera comes in close
+    let d = INSIDE ? Math.min(cam.dist, 4.2) : two ? two.dist : cam.dist;   // indoors the camera comes in close
     if (aimK > 0.01) d = lerp(d, Math.min(d, 2.6), aimK);
     ray.set(cam.target, camDir); ray.far = cam.dist + 0.3;
     if (camMeshes.n !== levelMeshes.length) { camMeshes.list = levelMeshes.filter((m) => !m.userData.floor); camMeshes.n = levelMeshes.length; }
