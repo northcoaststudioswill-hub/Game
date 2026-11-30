@@ -542,12 +542,13 @@
   // drops if a foot has to reach lower ground. Blended in and out, so a roll or a jump hands over cleanly.
   const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _ax = V(), _ay = V(), _az = V();
   function legIK(fig, dt, a, m) {
-    const J = fig.J, st = fig.st, H = fig.H, g = fig.group, on = a.mode !== 'roll' && a.mode !== 'air' && a.mode !== 'down' && !a.noIK && (J.acro || 0) < 0.05;
+    const J = fig.J, st = fig.st, H = fig.H, g = fig.group, on = a.mode !== 'roll' && a.mode !== 'air' && a.mode !== 'down' && a.mode !== 'attack' && a.mode !== 'parry' && a.mode !== 'hurt' && !a.noIK && (J.acro || 0) < 0.05;
     st.ikK = S.damp(st.ikK || 0, on ? 1 : 0, on ? 8 : 20, dt); if (st.ikK < 0.02) { st.feet = null; return; }
     g.updateMatrixWorld(true);
     const yaw = g.rotation.y, fw = V(Math.sin(yaw), 0, Math.cos(yaw)), rt = V(Math.cos(yaw), 0, -Math.sin(yaw)), vel = V(st.vel.x, 0, st.vel.z), sp = vel.length();
     const run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), stride = H * (0.3 + 0.36 * run), stepT = stride / Math.max(sp, 0.4), lift = H * (0.045 + 0.07 * run);
-    const base = V().setFromMatrixPosition(g.matrixWorld), rest = sd => base.clone().addScaledVector(rt, sd * fig.hipX * 1.05);
+    st.stance = S.damp(st.stance || 0, st.stanceT || 0, 6, dt);   // a fighter's stance: feet wider than her hips, the right one back
+    const base = V().setFromMatrixPosition(g.matrixWorld), rest = sd => base.clone().addScaledVector(rt, sd * fig.hipX * (1.05 + 0.75 * st.stance)).addScaledVector(fw, (sd < 0 ? -0.11 : 0.05) * H * st.stance);
     const ground = p => (S.world && S.world.height ? Math.max(S.world.height(p.x, p.z), base.y - H * 0.3) : base.y);
     if (!st.feet) st.feet = ['R', 'L'].map(n => { const sd = n === 'R' ? -1 : 1, r = rest(sd); return { n, sd, plant: r.clone(), pos: r.clone(), from: r.clone(), swing: false, idle: -1 }; });
     const moving = sp > 0.3;
@@ -575,7 +576,7 @@
       const hip = J['hip' + f.n], knee = J['knee' + f.n], ank = J['ank' + f.n], w = st.ikK;
       const Hw = V().setFromMatrixPosition(hip.matrixWorld), T = f.pos.clone(); T.y += fig.ankH;
       let D = T.clone().sub(Hw), d = D.length(); const mx = (l1 + l2) * 0.999; if (d > mx) { D.multiplyScalar(mx / d); d = mx; }
-      const dir = D.clone().normalize(), bend = fw.clone().addScaledVector(dir, -fw.dot(dir)).normalize();
+      const dir = D.clone().normalize(), kd = fw.clone().addScaledVector(rt, f.sd * (0.1 + 0.15 * (st.stance || 0))), bend = kd.addScaledVector(dir, -kd.dot(dir)).normalize();   // knees over the toes, a touch out (more in a fighter's stance), never knocking together
       const a1 = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a1 * a1)), K = Hw.clone().addScaledVector(dir, a1).addScaledVector(bend, hh);
       _ay.subVectors(Hw, K).normalize(); _az.copy(bend).addScaledVector(_ay, -bend.dot(_ay)).normalize(); _ax.crossVectors(_ay, _az).normalize();
       _m4.makeBasis(_ax, _ay, _az); _q1.setFromRotationMatrix(_m4); hip.parent.getWorldQuaternion(_q2); _q1.premultiply(_q2.invert());
@@ -635,6 +636,12 @@
     const root = _c.copy(this.rest[0]).applyMatrix4(M4);
     if (this.reset || !this.p || root.distanceToSquared(this.p[0]) > 1) { this.p = this.rest.map(r => r.clone().applyMatrix4(M4)); this.q = this.p.map(v => v.clone()); this.reset = false; }   // a cut or a jump: back to the style, no whip across the world
     const ac = this.J.acro || 0, g = -9.8 * (o.weight == null ? 0.6 : o.weight) * dt * dt * (1 - ac * 0.7), damp = o.damp || 0.9;
+    // when she turns, the hair turns with her: most of the head's turn this frame is carried round to every point (and
+    // its last position, so no speed is added), so a quick turn (into an aim, a pivot) swings the hair, never spins it
+    { const e = M4.elements, yw = Math.atan2(e[8], e[10]); if (this.yw != null) { let d = yw - this.yw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        if (Math.abs(d) > 1e-4) { const k = d * 0.8, cs = Math.cos(k), sn = Math.sin(k), rx = root.x, rz = root.z;
+          for (let i = 1; i < n; i++) for (const v of [this.p[i], this.q[i]]) { const x = v.x - rx, z = v.z - rz; v.x = rx + x * cs + z * sn; v.z = rz - x * sn + z * cs; } } }
+      this.yw = yw; }
     this.p[0].copy(root); this.q[0].copy(root);
     for (let i = 1; i < n; i++) {
       const p = this.p[i], q = this.q[i]; _v.subVectors(p, q).multiplyScalar(damp); q.copy(p); p.add(_v); p.y += g;
@@ -647,7 +654,7 @@
       _v.subVectors(b, hcW); const dd = _v.length(); if (dd < hr) b.copy(hcW).addScaledVector(_v, hr / (dd || 1));
     }
     if (body) for (let i = 2; i < n; i++) { const b = this.p[i]; for (const C of body) { _v.subVectors(b, C.c); const dd = _v.length(); if (dd < C.r) b.copy(C.c).addScaledVector(_v, C.r / (dd || 1)); } }   // over her shoulders, collar, scarf and chest, never through them
-    if (this.J.back && n > 3) backLayer(this.J, this.p, 2, 'hair');
+    if (this.J.back && n > 3 && Math.abs(this.J.spine.rotation.y) < 0.45) backLayer(this.J, this.p, 2, 'hair');   // her back, under her hair; not when she is twisted side-on under her head (the bow): then it lies beside her head and flings the braids round
     // the tube, written in the head's own space
     _mi.copy(M4).invert(); const pos = this.geo.attributes.position, rad = o.radial || 6, w0 = o.w0, w1 = o.w1 == null ? o.w0 * 0.15 : o.w1, flat = o.flat || 0.45;
     for (let i = 0; i < n; i++) {
@@ -898,10 +905,11 @@
       // arms swing against the legs, a beat behind them, elbows bending more as she runs
       const as = Math.sin(ph - 0.35);
       const gs = (fig.isPlayer ? 1 : 0.6) * (G.swing || 1);   // the villagers walk softer than a hunter: a smaller swing, more sway
-      set('shR', as * (0.35 + run * 0.55) * sw * gs, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw * gs, 0, 0.08 + run * 0.1);
+      const wide = fig.isPlayer ? 0.12 + run * 0.3 : 0.08 + run * 0.1;   // her arms out from her sides as she runs, clear of her body, the way a runner carries them
+      set('shR', as * (0.35 + run * 0.6) * sw * gs, 0, -wide); set('shL', -as * (0.35 + run * 0.6) * sw * gs, 0, wide);
       if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
       set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
-      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.45 * k + as * 0.2, 0.1, -0.1 * k); set('shL', 0.45 * k - as * 0.2, -0.1, 0.1 * k); set('elR', -0.5); set('elL', -0.5); set('wrR', 0, 0, -0.3 * k); set('wrL', 0, 0, 0.3 * k); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
+      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.45 * k + as * 0.2, 0.1, -wide - 0.12 * k); set('shL', 0.45 * k - as * 0.2, -0.1, wide + 0.12 * k); set('elR', -0.5); set('elL', -0.5); set('wrR', 0, 0, -0.3 * k); set('wrL', 0, 0, 0.3 * k); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
       lean = 0.03 + run * 0.08 + (G.lean || 0); if (G.roll) set('chest', run * 0.05, -hipY * 0.3 - s * G.roll, 0);   /* a heavy walker's shoulders roll with each step */
       if (fig.isPlayer && Math.sign(s) !== Math.sign(st.lastS || 0)) S.audio.sfx('step'); st.lastS = s;
@@ -956,6 +964,7 @@
         const q = st.turnK, sd = st.turnS || 1; if (q > 0.02) { set('neck', 0, sd * 0.45 * q, 0); set('spine', 0.04 * q, sd * 0.22 * q, 0); set('chest', 0, sd * 0.12 * q, 0); set('hips', 0, -sd * 0.08 * q, 0); set('kneeR', 0.2 * q); set('kneeL', 0.2 * q); bob -= 0.015 * H * q; st.look = [sd * 0.6 * q, 0]; } }
       if (a.pivot > 0) { const k = a.pivot; set('hipL', -0.4 * k); set('kneeL', 0.6 * k); set('hipR', 0.3 * k); set('kneeR', 0.35 * k); set('spine', 0, 0.45 * k * (a.pivotDir || 1), 0); set('shR', -0.3 * k, 0, -0.6 * k); set('shL', 0.2 * k, 0, 0.5 * k); lean -= 0.1 * k; bob -= 0.035 * H * k; }   // a sharp reversal: a planted foot, the body turning over it
       if (a.land > 0.01) { const k = a.land; set('hipR', -0.7 * k); set('kneeR', 1.2 * k); set('hipL', -0.6 * k); set('kneeL', 1.1 * k); set('ankR', -0.5 * k); set('ankL', -0.5 * k); set('shR', -0.4 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.5 * k); bob -= 0.12 * H * k; }   // a soft knee-bend landing
+      st.stanceT = a.armed && !moving && (a.mode === 'idle' || !a.mode) ? 1 : 0;
       if (a.armed && !moving && (a.mode === 'idle' || !a.mode)) { const b2 = Math.sin(st.t * 3) * 0.02; set('hipR', -0.35); set('kneeR', 0.6); set('hipL', 0.15); set('kneeL', 0.55); set('ankR', -0.25); set('ankL', -0.4);
         set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -1.0, -0.1, 0.6); set('elL', -1.2); set('wrL', 0.3, 0, 0); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out: the left blade held forward in guard, clear of her body
       if (a.recover > 0) { const k = a.recover; set('hipR', -0.9 * k); set('kneeR', 1.4 * k); set('hipL', -0.3 * k); set('kneeL', 1.2 * k); set('spine', 0.35 * k); set('shR', -0.6 * k, 0, -0.6 * k); set('shL', -0.3 * k, 0, 0.7 * k); bob -= 0.15 * H * k; }   // she comes up out of the roll

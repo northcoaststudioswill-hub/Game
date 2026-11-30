@@ -264,9 +264,13 @@
   // ---- quality: if frames come late for a few seconds, draw fewer pixels, then drop the shadow map
   let acc = 0, n = 0, tAcc = 0;
   G.watch = function (dt) {
-    if (!G.q.auto) return; acc += dt; n++; tAcc += dt; if (tAcc < 3) return;
-    const avg = acc / n; acc = n = tAcc = 0;
-    if (avg > 1 / 40 && G.tier > 0) { G.applyTier(G.tier - 1); G.stepped = (G.stepped || 0) + 1; }   // slow: one level down (and again, after a few more seconds, if still slow)
+    // only once she is playing (not the title, not a loading hitch), ignoring single long frames (a shader compiling, the
+    // tab in the background); two slow stretches in a row before a step down, and never more than two below the device's own
+    if (!G.q.auto || !S.playing) return; G.warm = (G.warm || 0) + dt; if (G.warm < 5 || dt >= 0.05) return;
+    acc += dt; n++; tAcc += dt; if (tAcc < 3) return;
+    const avg = acc / n; acc = n = tAcc = 0; G.slow = avg > 1 / 30 ? (G.slow || 0) + 1 : 0;
+    const floor = Math.max(0, (G.device ? G.device.tier : 2) - 2);
+    if (G.slow >= 2 && G.tier > floor) { G.applyTier(G.tier - 1); G.stepped = (G.stepped || 0) + 1; G.slow = 0; }   // slow: one level down (and again, if still slow)
   };
 
   // the Picture setting: Auto watches the frame rate; Sharp always draws everything; Smooth draws fewer pixels, no shadows

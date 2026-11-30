@@ -69,7 +69,7 @@
       if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
       if (p.draw >= 1 && Math.random() < 0.3) S.fx.mote(bowHand(p), '#ffe066', 0.05, 0.3);
       // she faces where she will shoot: the locked target, or the way the camera looks
-      const tg = S.cam.lock; const want = tg ? Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z) : S.cam.yaw; p.yaw = S.dampAng(p.yaw, want, 14, dt);
+      const tg = S.cam.lock; const want = tg ? Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z) : S.cam.yaw; p.yaw = S.dampAng(p.yaw, want, 10, dt);
       if (!held && p.draw > 0.08) { loose(p); p.state = 'free'; }
       else if (!held) p.state = 'free';
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
