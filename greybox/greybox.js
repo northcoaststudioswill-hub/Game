@@ -1129,7 +1129,7 @@
     if (lb && !padLB.down) { padLB.down = true; padLB.start = nowMs; padLB.fired = false; }
     if (lb && !padLB.fired && nowMs - padLB.start > 500) { pressed.morph = true; padLB.fired = true; }
     if (!lb && padLB.down) { padLB.down = false; if (!padLB.fired) pressed.call = true; }
-    if (edge(12)) pressed.emote = 0;                     // d-pad: the first four emotes
+    if (edge(12)) { if (LOCK.target || pickLock()) pressed.lock = true; else pressed.emote = 0; }   // d-pad up: lock on (with someone near), else the first emote; d-pad: the first four emotes
     if (edge(15)) { if (MOD.items && ITEMS.carried.length) pressed.itemNext = true; else pressed.emote = 1; }   // d-pad right: next item, if she has any
     if (edge(13)) pressed.emote = 2;
     if (edge(14)) pressed.emote = 3;
@@ -1706,6 +1706,7 @@
 
   // Knocked back by a wall or by something hitting you. Heavy: flat on your back, then up again.
   function knock(dx, dz, heavy) {
+    if (LOCK.invuln > 0) return;   // mid-dodge: it misses
     if (MOD.items && blockKnock(dx, dz, heavy)) return;   // a raised shield or a guard took it
     const l = Math.hypot(dx, dz) || 1;
     dx /= l; dz /= l;
@@ -1903,9 +1904,9 @@
     }
     // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
     const T0 = P.act && P.act.type;
-    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland';
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20 }[T0]) * dt);   // a roll keeps its speed
+      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
@@ -7283,6 +7284,133 @@
       threadJoints(S, chains[S]);
     }
   }
+  /* ---------------------------------------------------------------- COMBAT MOVEMENT
+     Lock-on (middle mouse or Caps Lock / d-pad up with someone near / LOCK): she faces the nearest person, creature or
+     drone ahead, strafes round it with the stick, and the camera keeps them both in view. Press again (or let them get
+     away) to let go; press with another in view to switch.
+     While locked:  Q / RB / ROLL dodges (a quick sidestep in the stick's direction, untouchable for a moment);
+                    F / X / USE from 2 to 5 m lunges in and strikes (a kick, or a swing of what she holds).
+     Knocked back:  Q or jump during the stagger breakfalls into a roll and she is straight back up. */
+  const LOCK = { target: null, marker: null, invuln: 0 };
+  const lockTargets = () => snareTargets().filter((t) => t.kind !== 'prop' && t.kind !== 'car');
+  function pickLock(skip) {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    let best = null, bs = Infinity;
+    for (const t of lockTargets()) {
+      if (skip && t.o === skip.o) continue;
+      const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d > 16 || d < 0.5 || Math.abs(t.pos.y - P.pos.y) > 5) continue;
+      const cos = (dx * fx + dz * fz) / d;
+      if (cos < 0.3 && d > 3) continue;
+      const s = d * (2.2 - cos) * (t.o.role ? 0.6 : 1);   // security staff first
+      if (s < bs) { bs = s; best = t; }
+    }
+    return best;
+  }
+  function toggleLock() {
+    if (P.form !== 'human' || ctrl !== 'human') return;
+    const next = pickLock(LOCK.target);
+    if (LOCK.target && (!next || next.o === LOCK.target.o)) { LOCK.target = null; sfx('click', 0.5); return; }
+    LOCK.target = next || null;
+    if (LOCK.target) sfx('click', 1); else toast('Nobody to lock on to');
+  }
+  window.addEventListener('keydown', (e) => { if (e.code === 'CapsLock' && !e.repeat) pressed.lock = true; });
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 1) { e.preventDefault(); pressed.lock = true; } });
+  const lockValid = () => { const t = LOCK.target; if (!t) return false; const o = t.o; return !(o.off || o.alive === false || o.state === 'down' || t.pos.distanceTo(P.pos) > 22); };
+  // A marker over the locked target.
+  (function lockUI() {
+    const m = document.createElement('div');
+    m.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #ffb020;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;display:none;z-index:5';
+    document.body.appendChild(m); LOCK.marker = m;
+    const pad = $('pad');
+    if (pad) {
+      const b = document.createElement('button'); b.id = 'bLock'; b.type = 'button'; b.textContent = 'LOCK';
+      b.style.cssText = 'right: 304px; bottom: 30px; width: 54px; height: 54px; font-size: 10px; display: none;';
+      pad.appendChild(b); tap('bLock', () => { pressed.lock = true; });
+    }
+  })();
+  // ---- input: before her movement
+  function combatInput() {
+    if (P.form !== 'human' || ctrl !== 'human' || PM.on) { LOCK.target = null; return; }
+    if (input.lock) toggleLock();
+    if (LOCK.target && !lockValid()) LOCK.target = null;
+    const T0 = P.act && P.act.type;
+    // breakfall: out of a stagger into a roll
+    if (T0 === 'bonk' && !P.act.heavy && P.act.t > 0.12 && (input.roll || input.jump) && P.grounded) {
+      const back = Math.atan2(P.vel.x, P.vel.z);
+      P.act = { type: 'roll', t: 0, dur: 0.5 }; P.yaw = back;
+      P.vel.x = Math.sin(back) * 6; P.vel.z = Math.cos(back) * 6;
+      input.roll = false; input.jump = false; LOCK.invuln = 0.3;
+      sfx('whoosh', 1, P.pos); say('Hup!', nodes.head);
+      return;
+    }
+    const t = LOCK.target;
+    if (!t || !P.grounded || P.swim || P.climb || P.hang || riding || RD.on) return;
+    if (input.roll && (!P.act || P.act.type === 'emote')) {   // dodge: a quick sidestep, untouchable for a moment
+      const yaw = cam.yaw, mx = input.mx, my = input.my;
+      let dx = -Math.sin(yaw) * my + Math.cos(yaw) * mx, dz = -Math.cos(yaw) * my - Math.sin(yaw) * mx;
+      if (Math.hypot(dx, dz) < 0.2) { dx = -Math.sin(P.yaw); dz = -Math.cos(P.yaw); }   // no direction: hop back
+      const l = Math.hypot(dx, dz);
+      P.act = { type: 'dodge', t: 0, dur: 0.32, dx: dx / l, dz: dz / l };
+      P.vel.x = dx / l * 8; P.vel.z = dz / l * 8;
+      LOCK.invuln = 0.32; input.roll = false;
+      sfx('whoosh', 0.8, P.pos);
+      return;
+    }
+    const d = Math.hypot(t.pos.x - P.pos.x, t.pos.z - P.pos.z);
+    if ((input.kick || input.use) && d > 2 && d < 5 && !P.carry && (!P.act || P.act.type === 'emote')) {   // lunge in, then strike
+      P.act = { type: 'lunge', t: 0, dur: Math.min(0.32, (d - 1.1) / 11), item: MOD.items && !!ITEMS.hand && !ITEMS.stow };
+      input.kick = false; input.use = false;
+      sfx('whoosh', 1, P.pos);
+    }
+  }
+  // ---- after her movement: face the target, lunge, keep the camera on the fight
+  function updateCombat(dt) {
+    LOCK.invuln = Math.max(0, LOCK.invuln - dt);
+    const t = LOCK.target;
+    if (P.act && P.act.type === 'lunge') {
+      const tp = t ? t.pos : null;
+      if (tp) { const dx = tp.x - P.pos.x, dz = tp.z - P.pos.z, l = Math.hypot(dx, dz) || 1; P.vel.x = dx / l * 11; P.vel.z = dz / l * 11; P.yaw = Math.atan2(dx, dz); }
+      if (P.act.t + dt >= P.act.dur || (tp && Math.hypot(tp.x - P.pos.x, tp.z - P.pos.z) < 1.1)) {
+        const withItem = P.act.item;
+        P.act = null; P.vel.multiplyScalar(0.3);
+        if (withItem) useItem(); else P.act = { type: 'kick', t: 0.1, dur: 0.45, hit: false };
+      }
+    }
+    if (P.act && P.act.type === 'dodge') { P.vel.x = P.act.dx * 8 * (1 - P.act.t / P.act.dur * 0.6); P.vel.z = P.act.dz * 8 * (1 - P.act.t / P.act.dur * 0.6); }
+    const m = LOCK.marker;
+    if (!t || !lockValid()) { if (m) m.style.display = 'none'; if (t) LOCK.target = null; if ($('bLock')) $('bLock').style.display = device === 'touch' && pickLock() ? '' : 'none'; return; }
+    if ($('bLock')) $('bLock').style.display = device === 'touch' ? '' : 'none';
+    const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z;
+    if (!P.act || P.act.type === 'emote' || P.act.type === 'kick') P.yaw = Math.atan2(dx, dz);   // squared up to them
+    if (!input.dYaw && !input.lookX) {   // the camera eases round behind her, looking past her at them
+      const want = Math.atan2(-dx, -dz), d = Math.atan2(Math.sin(want - cam.yaw), Math.cos(want - cam.yaw));
+      cam.yaw += d * (1 - Math.exp(-4 * dt));
+    }
+    if (m) {
+      const v = new T.Vector3(t.pos.x, t.pos.y + (t.h || 1) + 0.25, t.pos.z).project(camera);
+      m.style.display = v.z < 1 ? 'block' : 'none';
+      m.style.left = ((v.x + 1) / 2 * innerWidth).toFixed(1) + 'px'; m.style.top = ((1 - v.y) / 2 * innerHeight).toFixed(1) + 'px';
+    }
+  }
+  // Locked on: the hips turn toward where she moves while the chest stays on the target.
+  function poseCombat() {
+    if (P.act && P.act.type === 'dodge') {
+      const k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI), lat = P.act.dx * Math.cos(P.yaw) - P.act.dz * Math.sin(P.yaw);
+      nodes.pelvis.rotation.z += -lat * 0.35 * k; nodes.pelvis.rotation.x += 0.25 * k;
+      for (const [S] of SIDES) { nodes['hip' + S].rotation.x -= 0.5 * k; nodes['knee' + S].rotation.x += 0.9 * k; }
+      return;
+    }
+    if (P.act && P.act.type === 'lunge') { nodes.pelvis.rotation.x += 0.35; nodes.shoulderR.rotation.x -= 0.6; return; }
+    if (!LOCK.target || !P.grounded) return;
+    const sp = Math.hypot(P.vel.x, P.vel.z);
+    if (sp < 0.5) return;
+    const rel = Math.atan2(Math.sin(Math.atan2(P.vel.x, P.vel.z) - P.yaw), Math.cos(Math.atan2(P.vel.x, P.vel.z) - P.yaw));
+    const turn = clamp(rel, -1.2, 1.2) * 0.5 * Math.min(1, sp / 2);
+    nodes.pelvis.rotation.y += turn;
+    for (let i = 1; i <= 4; i++) nodes['spine' + i].rotation.y -= turn / 4;
+    if (!(MOD.items && ITEMS.hand)) for (const [S] of SIDES) { nodes['shoulder' + S].rotation.x -= 0.35; nodes['elbow' + S].rotation.x -= 0.8; }   // hands up, ready
+  }
   /* ---------------------------------------------------------------- SECURITY
      A private security firm is quietly hunting shapeshifters. Its crew has D&D-style roles with modern kit; the first
      is the Tech (the "wizard"): two of them patrol the blocks with tablets.
@@ -8200,6 +8328,13 @@
       ['Spring jump on stretching legs', 'C, then Space', 'B, then A', 'CROUCH, then JUMP'],
       ['Wall-crawl: jump at any wall', 'Space into a wall', 'A into a wall', 'JUMP into a wall'],
       ['Stilts on or off', '`', 'Right stick click', 'Stilts (menu)']
+    ],
+    'Fighting moves': [
+      ['Lock on to the nearest person, creature or drone ahead (again: the next one, or let go)', 'Middle mouse or Caps Lock', 'D-pad up (with someone near)', 'LOCK'],
+      ['Locked on: strafe round them', 'WASD', 'Left stick', 'Left thumb'],
+      ['Locked on: dodge (untouchable for a moment)', 'Q + a direction', 'RB + a direction', 'ROLL + a direction'],
+      ['Locked on, 2 to 5 m away: lunge in and strike', 'F', 'X', 'USE'],
+      ['Knocked back: breakfall into a roll', 'Q or Space', 'RB or A', 'ROLL or JUMP']
     ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],
@@ -10015,6 +10150,7 @@
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
       }
       if (ctrl === 'human' && P.form === 'human' && !MORPH.on) {
+        combatInput();   // lock-on, dodge, lunge, breakfall
         itemInput();   // use, aim, throw, next item (before the kick and the ball claim those keys)
         if (MOD.stretch) stretchInput();   // empty hands: swing, yank, slingshot
         if (input.call) druidCommand();
@@ -10057,6 +10193,7 @@
         }
       }
       if (MOD.stretch) updateStretch(dt);
+      updateCombat(dt);
       if (MOD.mount) updateMount(dt);
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
       if (MOD.dog) updateDog(dt);
@@ -10079,7 +10216,7 @@
       updateTopplers(dt);
       updateShift(dt);
       updateReactions(dt);
-      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); if (MOD.items) poseItem(dt, now / 1000); if (MOD.stretch) poseStretch(dt); }
+      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); if (MOD.items) poseItem(dt, now / 1000); if (MOD.stretch) poseStretch(dt); poseCombat(); }
       if (MOD.mount) poseMount(dt, now / 1000);
       if (MOD.dog) poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
@@ -10194,7 +10331,7 @@
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, lock: LOCK, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one

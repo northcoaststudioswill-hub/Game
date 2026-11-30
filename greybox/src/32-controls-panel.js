@@ -53,6 +53,13 @@
       ['Wall-crawl: jump at any wall', 'Space into a wall', 'A into a wall', 'JUMP into a wall'],
       ['Stilts on or off', '`', 'Right stick click', 'Stilts (menu)']
     ],
+    'Fighting moves': [
+      ['Lock on to the nearest person, creature or drone ahead (again: the next one, or let go)', 'Middle mouse or Caps Lock', 'D-pad up (with someone near)', 'LOCK'],
+      ['Locked on: strafe round them', 'WASD', 'Left stick', 'Left thumb'],
+      ['Locked on: dodge (untouchable for a moment)', 'Q + a direction', 'RB + a direction', 'ROLL + a direction'],
+      ['Locked on, 2 to 5 m away: lunge in and strike', 'F', 'X', 'USE'],
+      ['Knocked back: breakfall into a roll', 'Q or Space', 'RB or A', 'ROLL or JUMP']
+    ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],
       ['Gallop / boost', 'Shift', 'RT', 'SPRINT'],

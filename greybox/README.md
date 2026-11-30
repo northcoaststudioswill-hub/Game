@@ -109,6 +109,15 @@ Movement every game gets (no module to switch on):
 - **Landings**: a big drop standing still ends in a hero landing, one knee and a fist down; moving, she rolls out of it.
 - **Rope hook**: thrown at a wall, it catches the top edge if that is within 4 m, and the pull ends in a ledge hang.
 
+### Fighting moves
+
+- **Lock-on** (middle mouse or Caps Lock, d-pad up with someone near, LOCK): she squares up to the nearest person,
+  creature or drone ahead (security staff first), strafes round them with the stick, hips turning to the step while
+  the chest stays on them, and the camera eases round to keep both in view. Again: the next one, or let go.
+- **Dodge** (locked, Q / RB / ROLL + a direction): a quick sidestep; knocks miss her for a third of a second.
+- **Lunge** (locked, F / X / USE from 2 to 5 m): she closes in fast and strikes, a kick or a swing of what she holds.
+- **Breakfall** (knocked back, Q or jump): the stagger turns into a roll and she is straight back up.
+
 ### Stretch (module `stretch`, ability `power:stretch`)
 
 Her arms and legs stretch like a rubber superhero's. The skeleton itself stretches: each joint's offset and its bone
@@ -284,7 +293,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 56 checks of movement, parkour, momentum, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 60 checks of movement, parkour, momentum, fighting moves, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -728,6 +737,7 @@ them.
 | greybox-v11 | `5226807` | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
 | greybox-v12 | `018cb91` | Parkour: ledge hang and shimmy, drop-hang, wall-run, kong vault, slide to stand; vaults in the city; steadier test keys |
 | greybox-v13 | `1c13524` | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
+| greybox-v14 | (this commit) | Fighting moves: lock-on with strafing, dodge with a moment of immunity, lunge strike, breakfall |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

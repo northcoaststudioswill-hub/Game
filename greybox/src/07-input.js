@@ -293,7 +293,7 @@
     if (lb && !padLB.down) { padLB.down = true; padLB.start = nowMs; padLB.fired = false; }
     if (lb && !padLB.fired && nowMs - padLB.start > 500) { pressed.morph = true; padLB.fired = true; }
     if (!lb && padLB.down) { padLB.down = false; if (!padLB.fired) pressed.call = true; }
-    if (edge(12)) pressed.emote = 0;                     // d-pad: the first four emotes
+    if (edge(12)) { if (LOCK.target || pickLock()) pressed.lock = true; else pressed.emote = 0; }   // d-pad up: lock on (with someone near), else the first emote; d-pad: the first four emotes
     if (edge(15)) { if (MOD.items && ITEMS.carried.length) pressed.itemNext = true; else pressed.emote = 1; }   // d-pad right: next item, if she has any
     if (edge(13)) pressed.emote = 2;
     if (edge(14)) pressed.emote = 3;

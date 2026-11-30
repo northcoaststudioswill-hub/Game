@@ -310,6 +310,7 @@
 
   // Knocked back by a wall or by something hitting you. Heavy: flat on your back, then up again.
   function knock(dx, dz, heavy) {
+    if (LOCK.invuln > 0) return;   // mid-dodge: it misses
     if (MOD.items && blockKnock(dx, dz, heavy)) return;   // a raised shield or a guard took it
     const l = Math.hypot(dx, dz) || 1;
     dx /= l; dz /= l;
@@ -507,9 +508,9 @@
     }
     // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
     const T0 = P.act && P.act.type;
-    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland';
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20 }[T0]) * dt);   // a roll keeps its speed
+      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
