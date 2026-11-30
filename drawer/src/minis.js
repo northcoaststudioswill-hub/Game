@@ -28,7 +28,7 @@ function runnerInput(u, dt, aiFn, o) {
   }
   const i = sin(u.seat);
   const brawl = o.grab && !o.noJump;
-  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '', dashHold: brawl ? i.yb : o.dashBtn === 'b' ? i.b : i.a, jumpHold: brawl ? i.a : false };
+  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, punchHold: i.xb, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '', dashHold: brawl ? i.yb : o.dashBtn === 'b' ? i.b : i.a, jumpHold: brawl ? i.a : false };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -39,7 +39,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
     if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
-    dangerTick(g, u, dt);
+    dangerTick(g, u, dt); koTick(g, u, dt);
+    if (SEATS[u.seat].cpu) cpuClobber(g, u, c);
     u.spCd -= dt;
     if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
     u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt * (u.hid ? u.hid.recover : 1));
@@ -56,9 +57,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     // held: carried in front of the grabber; mash to break free
     if (u.heldBy) {
       const hb = u.heldBy; u.heldT += dt;
-      if (c.mash) u.esc++;
-      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) || u.heldT > 2.4) { releaseHeld(hb, u, 160); continue; }
-      u.x = hb.x + hb.face[0] * 44; u.y = hb.y + hb.face[1] * 44; u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
+      if (c.mash && !(u.ko > 0)) u.esc++;
+      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) || u.heldT > (u.ko > 0 ? 4 : 2.4)) { releaseHeld(hb, u, 160); continue; }
+      const off = u.ko > 0 ? 10 : 44; u.x = hb.x + hb.face[0] * off; u.y = hb.y + hb.face[1] * off; u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
       continue;
     }
     if (u.frozen > 0) { u.frozen -= dt; u.mvx = u.mvy = u.kx = u.ky = 0; continue; }     // PAUSEd by a remote
@@ -99,17 +100,18 @@ function stepRunners(g, dt, aiFn, o = {}) {
       const tg = aimTarget(us, u, (o.reach || 64) + 50, 0.25);
       if (tg) { const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1; u.face = [dx / d, dy / d]; }
     }
+    clobberCharge(g, u, c, dt, o);      // hold X: a haymaker (clobber.js)
     // punch: X. Three quick hits make someone dizzy.
     u.punchCd = (u.punchCd || 0) - dt; u.punchT = (u.punchT || 0) - dt;
     if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.holding && u.punchCd <= 0) {
-      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 50 + (ATTACKS[u.char] || { reach: 0 }).reach + v.r && Math.random() < 0.018 * (CPUSTYLE[u.char] || { aggro: 1 }).aggro) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
+      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 50 + (ATTACKS[u.char] || { reach: 0 }).reach + v.r && Math.random() < 0.018 * (CPUSTYLE[u.char] || { aggro: 1 }).aggro) { u.face = [dx / d, dy / d]; if (!(u.ai.charge > 0) && cpuMaybeCharge(u)) break; c.punch = true; break; } }
     }
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
       // every toy swings its own way (see ATTACKS in traits.js); a picked-up weapon adds to it
       const AT = ATTACKS[u.char] || ATTACKS.remote;
       u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim);
-      const reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1);
-      const cone = u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone;
+      const hay = u.hayPow > 1, reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0) + (hay ? 26 : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1) * 1.2 * (u.hayPow || 1);   // a bit heavier than before; haymakers much heavier
+      const cone = hay ? 0.15 : u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone; if (hay) toyAct(u.toy, 'slam');
       if (AT.recoil) { u.kx -= u.face[0] * AT.recoil; u.ky -= u.face[1] * AT.recoil; }
       if (AT.dust) fx3(g, u.x + u.face[0] * 50, u.y + u.face[1] * 50, 0.8, { n: 8, col: AT.col, size: 0.16, spread: 2, up: 0.6, life: 0.9 });
       let hitAny = false;
@@ -120,17 +122,18 @@ function stepRunners(g, dt, aiFn, o = {}) {
           if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
           popText(g, v, pick(AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
           if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
-          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow];
+          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7);
+          if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
-          if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); slowmo(0.3); popText(g, v, 'DIZZY!', '#ffd23f'); }
+          if (v.daze >= 3) dazeHit(g, v);
           if (v.holding) releaseHeld(v, v.holding, 60);
           hitAny = true;
           g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 9, col: AT.col, glow: AT.glow, size: 0.09, spread: 2.2, up: 1.6 });
         }
       }
       if (u.weapon) { u.weapon.uses--; if (hitAny && o.onWeaponHit) o.onWeaponHit(u); }
-      sfx(hitAny ? (u.weapon ? 'punch' : AT.snd) : 'swing'); if (hitAny) SHAKE = Math.max(SHAKE, 4 + AT.pow * 3);
+      sfx(hitAny ? (u.weapon ? 'punch' : AT.snd) : 'swing'); if (hitAny) SHAKE = Math.max(SHAKE, 4 + AT.pow * 3); u.hayPow = 0; u.hayK = 0;
     }
     if (u.dizzy) u.dizzy = Math.max(0, u.dizzy - dt);
     // RB: this toy's special move
@@ -404,7 +407,8 @@ function followCam(w, g) {
   c.divideScalar(n); c.y = Math.max(0, Math.min(c.y, 3));
   let spread = 0;
   for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
-  const k = clamp(0.62 + spread / 13, 0.66, 1.3);
+  let k = clamp(0.62 + spread / 13, 0.66, 1.3);
+  if (g.punchIn && (g.punchIn.t -= 1 / 60) > 0) { const p = g.punchIn; c.lerp(new THREE.Vector3((p.x - g.CX) * S3, 0, (p.y - g.CY) * S3), 0.35); k *= 0.82; }   // a quick punch-in on a big haymaker
   const look = new THREE.Vector3(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
   camSmooth(w, look, look.clone().addScaledVector(w.baseOff, k * 1.12));   // eased, so the camera never jerks
 }
@@ -444,7 +448,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
-  const lift = u.heldBy ? 1.15 : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
+  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
   const fsOn = fallShowPre(g, u, t, dt);      // falling off: the party-game show takes over
@@ -489,7 +493,7 @@ function drawLabels(g) {
     ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = COLORS[u.seat]; ctx.setLineDash([12, 7]); ctx.lineDashOffset = -T * 40;
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
-  fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
+  clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }

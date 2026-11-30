@@ -677,3 +677,18 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
   - The OUT ring and arrow are skipped here, because the vacuum moves on.
 - **Rules unchanged:** rounds still end at the same moment; the show plays over the top.
 - **Test:** the ragdoll test reports a drawn gap of 0.42 during the noodle stretch. That's the deliberate squash and stretch, and the joints stay at 0.001.
+
+## v3.0: clobbering (minigame upgrade stage 1; see MINIGAME-PLAN.md)
+- **Haymakers:**
+  - Hold X to wind up: the toy leans back and twists, slows down, a ring in its player's colour fills up with rising ticks, and "FULL!" flashes at full power.
+  - Let go to swing. A tap is still the normal jab.
+  - A haymaker hits 1.4× to 3× as hard with more reach, launches the toy into the air, and shakes the screen.
+  - A big one gets a brief slow-motion camera punch-in.
+  - CPUs wind one up about 30% of the time they would have jabbed (more for the aggressive toys).
+- **Knocked out:**
+  - Being knocked dizzy twice within 7 s, a full-power haymaker, or any haymaker on a dizzy toy leaves the toy floppy for 3.2 s ("KNOCKED OUT!", circling stars, a "z", a wake-up bar).
+  - A knocked-out toy can't wriggle free. It gets carried over the head and thrown.
+  - CPUs go for knocked-out toys and carry them to the nearest edge.
+- **Heavier hits:**
+  - Every punch is 20% stronger.
+  - Every hit leaves an impact ring on the floor, bigger for haymakers.

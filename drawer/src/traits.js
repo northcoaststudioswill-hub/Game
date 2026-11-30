@@ -88,6 +88,7 @@ const EMOTE_MOOD = { wave: 'happy', taunt: 'big', sulk: 'sad', dance: 'big', che
 function emote(t, kind, dur = 1.1) { if (t) t.emote = { kind, t: 0, d: dur }; }
 // called at the end of toyTick: layers the act and emote on top of the normal pose
 function actTick(t, dt) {
+  windupPose(t);
   if (t.act) {
     const a = t.act; a.t += dt; const k = Math.min(1, a.t / a.d);
     // wind back for the first quarter, then snap through and settle
