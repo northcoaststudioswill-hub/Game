@@ -370,7 +370,7 @@ function toyTick(t, dt, s = {}) {
   // every body move happens HERE, before the arms and legs are attached, so they can never lag behind the body
   moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp); moodPose(t, s, dt, limp); stanceTick(t, s, dt, limp);
   if (t.rolling) s.air = true;
-  actTick(t, dt); hitFxTick(t, dt);
+  actTick(t, dt); hitFxTick(t, dt); coinRollFinal(t);
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);
   if (s.lose) loseTick(t);
@@ -378,7 +378,7 @@ function toyTick(t, dt, s = {}) {
   if (t.aura && t.aura.sleepy && !limp) { t.wob.rotation.x += 0.18 + Math.sin(T * 1.5) * 0.04; t.wob.position.y -= 0.03; }   // nodding off
   t.wob.updateMatrix();
   // swings, flips and lean-backs turn the body around its feet: lift it so no part of the body goes below the ground
-  if (!limp) {
+  if (!limp && !(t.coinR && t.coinR.r > 0.05)) {      // (a rolling coin is placed on his edge exactly, by coinRollFinal)
     if (!t.bodyBox) { t.wob.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(t.wob.matrixWorld).invert(), bb = new THREE.Box3(); t.body.traverse(o => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } }); t.bodyBox = bb; }
     let low = 0; const b = t.bodyBox;
     for (let i = 0; i < 8; i++) { _d.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(t.wob.matrix); low = Math.min(low, _d.y); }

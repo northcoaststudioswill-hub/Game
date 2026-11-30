@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const path = require('path');
         }
       }
       for (const mood of ['cocky', 'nervous', 'sulky', 'beaming']) { const t = makeToy(c.id); t.persona = mood; for (let i = 0; i < 60; i++) { toyTick(t, 1 / 60, { moving: i % 40 < 20, speed: 1 }); const gp = gap(t); if (gp > worst) { worst = gp; where = 'mood ' + mood; } } }
-      for (const act of ['punch', 'whip', 'headbutt', 'chop', 'clap', 'stretch', 'spinhalf', 'slam', 'throw', 'roll', 'getup']) {
+      for (const act of ['punch', 'whip', 'headbutt', 'chop', 'clap', 'stretch', 'spinhalf', 'slam', 'throw', 'roll', 'getup', 'zapdash', 'cordspin', 'peck', 'bassdrop', 'scribble', 'tippoke', 'papercut', 'shellram', 'flaphop', 'sproutnod', 'coinflip', 'springjab']) {
         const t = makeToy(c.id); toyAct(t, act);
         for (let i = 0; i < 40; i++) { toyTick(t, 1 / 60, {}); const gp = gap(t); if (gp > worst) { worst = gp; where = 'act ' + act; } }
       }

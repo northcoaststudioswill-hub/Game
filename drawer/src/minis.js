@@ -111,7 +111,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       const AT = ATTACKS[u.char] || ATTACKS.remote;
       u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim);
       const hay = u.hayPow > 1, reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0) + (hay ? 26 : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1) * 1.2 * (u.hayPow || 1);   // a bit heavier than before; haymakers much heavier
-      const cone = hay ? 0.15 : u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone; if (hay) toyAct(u.toy, 'slam');
+      const cone = hay ? 0.15 : u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone;
       if (AT.recoil) { u.kx -= u.face[0] * AT.recoil; u.ky -= u.face[1] * AT.recoil; }
       if (AT.dust) fx3(g, u.x + u.face[0] * 50, u.y + u.face[1] * 50, 0.8, { n: 8, col: AT.col, size: 0.16, spread: 2, up: 0.6, life: 0.9 });
       let hitAny = false;
@@ -121,7 +121,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
           popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
-          if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
+
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
           if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
@@ -473,7 +473,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
-    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame, ...reactFlags(g, u) });
+    punch: u.punchT > 0 && !!u.weapon, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame, ...reactFlags(g, u) });
   if (u.hang > 0 || u.teeter) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];

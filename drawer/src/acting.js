@@ -22,15 +22,25 @@ function coinRoll(t, s, sp, dt) {
   if (was > 0.6 && R.r <= 0.6 && !busy) { R.pop = 0.42; }                    // popping out
   const r = R.r * R.r * (3 - 2 * R.r);
   t.root.rotation.y += Math.PI / 2 * r;                                        // turn side-on so he rolls along his edge
-  t.wob.rotation.z += -R.ang;
-  t.wob.position.y -= 1.2 * r;                                                 // down onto his edge (the ground lift stops him at the floor)
-  t.tuck = r; t.rolling = r > 0.5;
+  t.tuck = r; t.rolling = r > 0.5;                                             // (the spin itself is put on last: coinRollFinal)
   if (R.pop > 0) {                                                              // the pop-out: a hop, arms flung out, a squash as he lands
     R.pop -= dt; const k = 1 - R.pop / 0.42;
     t.wob.position.y += Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.35;
     if (k > 0.7) { const q = 1 - Math.sin((k - 0.7) / 0.3 * Math.PI) * 0.15; t.wob.scale.y *= q; t.wob.scale.x /= Math.sqrt(q); t.wob.scale.z /= Math.sqrt(q); }
     s.cheer = true;                                                             // arms out wide
   }
+}
+// last thing before the body is placed: while rolling, everything else that tilts or bobs him is faded out, and he spins
+// around the middle of his disc (not around his feet) with the bottom of the disc touching the floor, so the roll is steady
+function coinRollFinal(t) {
+  const R = t.coinR; if (!R || (R.r <= 0 && R.ang === 0)) return;
+  const r = R.r * R.r * (3 - 2 * R.r), b = t.bodyBox, f = 1 - r;
+  const cy = b ? (b.min.y + b.max.y) / 2 : 0.6, rad = b ? (b.max.y - b.min.y) / 2 : 0.6;
+  t.wob.rotation.x *= f; t.wob.rotation.y *= f; t.wob.position.x *= f; t.wob.position.z *= f;
+  t.wob.scale.set(1 + (t.wob.scale.x - 1) * f, 1 + (t.wob.scale.y - 1) * f, 1 + (t.wob.scale.z - 1) * f);
+  const th = -R.ang; t.wob.rotation.z = t.wob.rotation.z * f + th;
+  // spinning about the feet would swing the disc around: move it back so its centre stays put
+  t.wob.position.x += cy * Math.sin(th); t.wob.position.y = t.wob.position.y * f + cy * (1 - Math.cos(th)) + (rad - cy) * r;
 }
 // pull a tucked toy's arms and legs into its body (called after the limbs are placed, by toyTick and by the ragdoll drawing)
 const _tk = new THREE.Vector3();

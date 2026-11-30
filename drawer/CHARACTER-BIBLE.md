@@ -308,6 +308,23 @@ Every toy's arms, legs, hands and feet are built from what it is (`LIMBSTYLE` in
 ## Coin's roll (v3.8)
 Coin moves like a coin: he rolls on his edge with his arms and legs tucked in. When he stops he finishes the turn, then pops out with a hop and his arms flung wide, and lands on his feet. A punch, grab, carry or hit pops him out at once.
 
+## Whole-body attacks (v3.9) ✅
+Every X attack is the toy's whole body, not an arm punch, so it's easy to see who's swinging.
+| Toy | Attack | What the body does |
+|---|---|---|
+| AA Battery | Jolt Jab | an electric body-check: lunges in, crackling (no freeze, it just hits like a punch) |
+| Charger | Cord Whip | spins on the spot, cord whipping round |
+| Remote | Button Mash | three quick whole-body pecks, like pressing buttons |
+| Earbud | Bass Drop | hops up and slams down |
+| Doodle | Scribble Slap | a wild scribbly swipe side to side |
+| Crayon | Wax Poke | tips over and jabs its point at them |
+| Receipt | Paper Cut | spins like a blade |
+| Bug | Shell Bash | ducks its shell and rams |
+| Lint Moth | Dust Flap | a big flapping hop at them |
+| Sprouted Seed | Sprout Whip | whips its sprout down at them with a nod |
+| Coin | Coin Chop | flips itself up and over onto them |
+| Paperclip | Spring Jab | squashes, then springs out |
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.

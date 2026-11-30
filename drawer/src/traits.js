@@ -80,12 +80,32 @@ function gaitPose(t, moving, sp) {
 }
 
 // ---- one-off moves: attacks (wind-up then follow-through) and emotes ----
-const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3, whip: 0.42, headbutt: 0.36, chop: 0.48, clap: 0.34, stretch: 0.36, spinhalf: 0.28, getup: 0.6 };
+const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3, whip: 0.42, headbutt: 0.36, chop: 0.48, clap: 0.34, stretch: 0.36, spinhalf: 0.28, getup: 0.6,
+  // the signature attacks: each toy hits with its whole body, so it's easy to see who's swinging
+  zapdash: 0.3, cordspin: 0.4, peck: 0.24, bassdrop: 0.4, scribble: 0.36, tippoke: 0.32, papercut: 0.3, shellram: 0.42, flaphop: 0.36, sproutnod: 0.36, coinflip: 0.5, springjab: 0.36 };
 function toyAct(t, kind) { if (!t) return; t.act = { kind, t: 0, d: ACT_LEN[kind] || 0.3 }; if (kind === 'punch' || kind === 'chop' || kind === 'lunge') t.punchSide = -(t.punchSide || 1); }
 const EMOTES = { u: 'wave', r: 'taunt', dn: 'sulk', l: 'dance' };
 const EMOTE_TEXT = { wave: 'HI!', taunt: 'HA-HA!', sulk: 'HMPH.', dance: '♪ ♪', cheer: 'YES!', gasp: '!!' };
 const EMOTE_MOOD = { wave: 'happy', taunt: 'big', sulk: 'sad', dance: 'big', cheer: 'big', gasp: 'shock' };
 function emote(t, kind, dur = 1.1) { if (t) t.emote = { kind, t: 0, d: dur }; }
+// whole-body signature attacks. k: 0..1 through the move; the hit lands early (about a quarter in), so the
+// wind-up is tiny and the follow-through is big. +z is forward (where the toy faces).
+const _e = k => Math.sin(Math.min(1, k) * Math.PI);                  // 0 -> 1 -> 0
+const _strike = k => k < 0.22 ? k / 0.22 : Math.max(0, 1 - (k - 0.22) / 0.78) ** 1.5;   // snaps out, eases back
+const ATK_POSE = {
+  zapdash: (t, k) => { const s = _strike(k); t.wob.position.z += s * 0.55; t.wob.rotation.x += s * 0.45; if (k > 0.15 && k < 0.6) { t.wob.position.x += Math.sin(k * 90) * 0.04; t.wob.rotation.z += Math.sin(k * 70) * 0.12; } },   // electric body-check
+  cordspin: (t, k) => { t.root.rotation.y += Math.min(1, k * 1.4) * Math.PI * 2; t.wob.rotation.z += _e(k) * 0.25; t.wob.position.y += _e(k) * 0.08; },  // spins on the spot, cord whipping round
+  peck: (t, k) => { const s = Math.abs(Math.sin(k * Math.PI * 3)); t.wob.rotation.x += s * 0.6; t.wob.position.z += s * 0.25; },                 // three quick button-presses with its whole body
+  bassdrop: (t, k) => { if (k < 0.45) { t.wob.position.y += Math.sin(k / 0.45 * Math.PI / 2) * 0.55; t.wob.rotation.x -= 0.25 * k / 0.45; } else { const q = Math.max(0, 1 - (k - 0.45) / 0.25); t.wob.position.y += q * 0.55; if (k < 0.85) { const sq = 0.7 + 0.3 * Math.min(1, (k - 0.7) / 0.15 + 1 - Math.min(1, (k - 0.45) / 0.25)); t.wob.scale.y *= sq; t.wob.scale.x /= Math.sqrt(sq); t.wob.scale.z /= Math.sqrt(sq); } t.wob.position.z += 0.25 * (1 - q); } },   // hops up and slams down
+  scribble: (t, k) => { t.root.rotation.y += Math.sin(k * Math.PI * 4) * 1.1 * (1 - k * 0.6); t.wob.rotation.z += Math.sin(k * Math.PI * 6) * 0.2; t.wob.position.z += _e(k) * 0.15; },   // a wild scribbly swipe side to side
+  tippoke: (t, k) => { const s = _strike(k); t.wob.rotation.x += s * 1.25; t.wob.position.z += s * 0.7; t.wob.position.y += s * 0.15; },              // tips over and jabs its point at them
+  papercut: (t, k) => { t.root.rotation.y += Math.min(1, k * 1.25) * Math.PI * 4; t.wob.position.y += _e(k) * 0.25; t.wob.scale.x *= 1 + _e(k) * 0.35; t.wob.scale.z *= 1 - _e(k) * 0.3; t.wob.position.z += _e(k) * 0.2; },   // spins like a blade: paper cut
+  shellram: (t, k) => { const s = _strike(k); t.wob.rotation.x += s * 0.95; t.wob.position.z += s * 0.6; t.wob.position.y -= s * 0.08; },            // ducks its shell and rams
+  flaphop: (t, k) => { t.wob.position.y += _e(k) * 0.5; t.wob.position.z += _e(k) * 0.3; t.wob.rotation.x += _e(k) * 0.35; if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(k * Math.PI * 4) * 1.3)); },   // a big flapping hop at them
+  sproutnod: (t, k) => { const s = _strike(k); t.wob.rotation.x += s * 1.0; t.wob.position.z += s * 0.3; t.wob.rotation.z += Math.sin(k * Math.PI * 2) * 0.15; },   // whips its sprout down at them with a nod
+  coinflip: (t, k) => { t.wob.position.y += _e(k) * 0.9; t.wob.position.z += Math.min(1, k * 1.6) * 0.7 * (1 - Math.max(0, k - 0.75) * 4); t.wob.rotation.x += Math.min(1, k * 1.35) * Math.PI * 2; },   // flips itself up and over onto them
+  springjab: (t, k) => { if (k < 0.2) { const q = 1 - k * 1.2; t.wob.scale.y *= q; } else { const s = _strike(k - 0.1); t.wob.position.z += s * 0.8; t.wob.scale.z *= 1 + s * 0.5; t.wob.rotation.x += s * 0.3; } },   // squashes, then springs out
+};
 // called at the end of toyTick: layers the act and emote on top of the normal pose
 function actTick(t, dt) {
   windupPose(t);
@@ -104,6 +124,7 @@ function actTick(t, dt) {
     if (a.kind === 'clap') { t.wob.rotation.x += Math.sin(k * Math.PI) * 0.3; t.wob.position.y += Math.sin(k * Math.PI) * 0.15; if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(k * Math.PI * 3) * 1.2)); }
     if (a.kind === 'stretch') { const q = 1 + Math.sin(k * Math.PI) * 0.35; t.wob.scale.set(1 / Math.sqrt(q), 1, q); t.wob.rotation.x += Math.sin(k * Math.PI) * 0.35; }
     if (a.kind === 'getup') getupTick(t, k);
+    if (ATK_POSE[a.kind]) ATK_POSE[a.kind](t, k, a);
     if (a.kind === 'spinhalf') t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI;
     if (a.kind === 'roll') { t.wob.rotation.x += a.t * 16; t.wob.scale.multiplyScalar(0.85); }
     if (a.t >= a.d) t.act = null;
@@ -133,18 +154,18 @@ function actTick(t, dt) {
 // reach: added to the base reach (px). cd: seconds between swings. pow: knockback. daze: dizzy build-up per hit.
 // cone: how wide it hits (1 = straight ahead only, 0 = a half circle). anim: the swing. col/glow: the hit sparks.
 const ATTACKS = {
-  battery: { name: 'Jolt Jab', reach: 0, cd: 0.3, pow: 1.0, daze: 1, cone: 0.45, anim: 'punch', words: ['BZZT!', 'ZAP!', 'JOLT!'], col: '#fff6a0', glow: '#ffe020', snd: 'hit_zap', jolt: 0.25, flavor: 'quick jab; one hit in four zaps them still for a moment' },
-  charger: { name: 'Cord Whip', reach: 40, cd: 0.45, pow: 1.05, daze: 1, cone: 0.15, anim: 'whip', words: ['WHIP!', 'THWIP!', 'SNAP!'], col: '#f4f3ee', glow: '#c9c7bf', snd: 'hit_whip', flavor: 'long, wide swing of its cord' },
-  remote: { name: 'Button Mash', reach: -6, cd: 0.2, pow: 0.72, daze: 0.8, cone: 0.45, anim: 'punch', words: ['CLICK!', 'CLACK!', 'BEEP!'], col: '#ff5a4d', glow: '#ff3020', snd: 'hit_click', flavor: 'very fast, weak jabs' },
-  earbud: { name: 'Bass Drop', reach: -10, cd: 0.4, pow: 1.2, daze: 1, cone: 0.5, anim: 'headbutt', words: ['THUMP!', 'BWOMP!', 'DOOF!'], col: '#e6d6ff', glow: '#a77bff', snd: 'hit_bass', flavor: 'a headbutt with a wub of bass' },
-  doodle: { name: 'Scribble Slap', reach: 6, cd: 0.36, pow: 0.9, daze: 1, cone: -0.1, anim: 'whip', words: ['SCRITCH!', 'SCRIBBLE!', 'SKETCH!'], col: '#c9d9ff', glow: '#2a55d0', snd: 'hit_scritch', flavor: 'hits everything in a half circle' },
-  crayon: { name: 'Wax Poke', reach: 26, cd: 0.34, pow: 1.2, daze: 1, cone: 0.75, anim: 'lunge', words: ['POKE!', 'STAB!', 'JAB!'], col: '#ffb070', glow: '#f07a20', snd: 'hit_poke', flavor: 'long, narrow, hard poke' },
-  receipt: { name: 'Paper Cut', reach: 0, cd: 0.24, pow: 0.7, daze: 1.5, cone: 0.35, anim: 'spinhalf', words: ['FWAP!', 'SNIP!', 'SLICE!'], col: '#ffffff', glow: '#bfb7a2', snd: 'hit_paper', flavor: 'fast and weak, but makes people dizzy quickly' },
-  bug: { name: 'Shell Bash', reach: -8, cd: 0.5, pow: 1.4, daze: 1, cone: 0.4, anim: 'headbutt', words: ['BONK!', 'CRUNCH!', 'BASH!'], col: '#b6f0a0', glow: '#3aa64a', snd: 'hit_bonk', flavor: 'slow, short and heavy' },
-  moth: { name: 'Dust Flap', reach: 10, cd: 0.32, pow: 0.66, daze: 0.7, cone: -0.2, anim: 'clap', words: ['FLAP!', 'POOF!', 'FWOOSH!'], col: '#e9e4f0', glow: '#c3bccf', snd: 'hit_flap', dust: true, flavor: 'a wide, light flap that leaves a dust cloud' },
-  seed: { name: 'Sprout Whip', reach: 30, cd: 0.4, pow: 1.0, daze: 1, cone: 0.3, anim: 'whip', words: ['THWACK!', 'SWISH!', 'WHAP!'], col: '#b6f0a0', glow: '#6fd157', snd: 'hit_leaf', flavor: 'a long leafy lash' },
-  coin: { name: 'Coin Chop', reach: 0, cd: 0.55, pow: 1.5, daze: 1, cone: 0.45, anim: 'chop', words: ['CLANG!', 'KA-CHING!', 'CLONK!'], col: '#fff2b0', glow: '#d98c43', snd: 'hit_clang', flavor: 'the slowest swing and the hardest hit' },
-  clip: { name: 'Spring Jab', reach: 44, cd: 0.38, pow: 1.0, daze: 1, cone: 0.7, anim: 'stretch', words: ['BOING!', 'SPROING!', 'TWANG!'], col: '#eef3f8', glow: '#8f98a3', snd: 'hit_boing', recoil: 90, flavor: 'the longest reach; bounces you back a little' },
+  battery: { name: 'Jolt Jab', reach: 0, cd: 0.3, pow: 1.0, daze: 1, cone: 0.45, anim: 'zapdash', words: ['BZZT!', 'ZAP!', 'JOLT!'], col: '#fff6a0', glow: '#ffe020', snd: 'hit_zap', flavor: 'a quick electric body-check: crackles, but no freeze' },
+  charger: { name: 'Cord Whip', reach: 40, cd: 0.45, pow: 1.05, daze: 1, cone: 0.15, anim: 'cordspin', words: ['WHIP!', 'THWIP!', 'SNAP!'], col: '#f4f3ee', glow: '#c9c7bf', snd: 'hit_whip', flavor: 'long, wide swing of its cord' },
+  remote: { name: 'Button Mash', reach: -6, cd: 0.2, pow: 0.72, daze: 0.8, cone: 0.45, anim: 'peck', words: ['CLICK!', 'CLACK!', 'BEEP!'], col: '#ff5a4d', glow: '#ff3020', snd: 'hit_click', flavor: 'very fast, weak jabs' },
+  earbud: { name: 'Bass Drop', reach: -10, cd: 0.4, pow: 1.2, daze: 1, cone: 0.5, anim: 'bassdrop', words: ['THUMP!', 'BWOMP!', 'DOOF!'], col: '#e6d6ff', glow: '#a77bff', snd: 'hit_bass', flavor: 'a headbutt with a wub of bass' },
+  doodle: { name: 'Scribble Slap', reach: 6, cd: 0.36, pow: 0.9, daze: 1, cone: -0.1, anim: 'scribble', words: ['SCRITCH!', 'SCRIBBLE!', 'SKETCH!'], col: '#c9d9ff', glow: '#2a55d0', snd: 'hit_scritch', flavor: 'hits everything in a half circle' },
+  crayon: { name: 'Wax Poke', reach: 26, cd: 0.34, pow: 1.2, daze: 1, cone: 0.75, anim: 'tippoke', words: ['POKE!', 'STAB!', 'JAB!'], col: '#ffb070', glow: '#f07a20', snd: 'hit_poke', flavor: 'long, narrow, hard poke' },
+  receipt: { name: 'Paper Cut', reach: 0, cd: 0.24, pow: 0.7, daze: 1.5, cone: 0.35, anim: 'papercut', words: ['FWAP!', 'SNIP!', 'SLICE!'], col: '#ffffff', glow: '#bfb7a2', snd: 'hit_paper', flavor: 'fast and weak, but makes people dizzy quickly' },
+  bug: { name: 'Shell Bash', reach: -8, cd: 0.5, pow: 1.4, daze: 1, cone: 0.4, anim: 'shellram', words: ['BONK!', 'CRUNCH!', 'BASH!'], col: '#b6f0a0', glow: '#3aa64a', snd: 'hit_bonk', flavor: 'slow, short and heavy' },
+  moth: { name: 'Dust Flap', reach: 10, cd: 0.32, pow: 0.66, daze: 0.7, cone: -0.2, anim: 'flaphop', words: ['FLAP!', 'POOF!', 'FWOOSH!'], col: '#e9e4f0', glow: '#c3bccf', snd: 'hit_flap', dust: true, flavor: 'a wide, light flap that leaves a dust cloud' },
+  seed: { name: 'Sprout Whip', reach: 30, cd: 0.4, pow: 1.0, daze: 1, cone: 0.3, anim: 'sproutnod', words: ['THWACK!', 'SWISH!', 'WHAP!'], col: '#b6f0a0', glow: '#6fd157', snd: 'hit_leaf', flavor: 'a long leafy lash' },
+  coin: { name: 'Coin Chop', reach: 0, cd: 0.55, pow: 1.5, daze: 1, cone: 0.45, anim: 'coinflip', words: ['CLANG!', 'KA-CHING!', 'CLONK!'], col: '#fff2b0', glow: '#d98c43', snd: 'hit_clang', flavor: 'the slowest swing and the hardest hit' },
+  clip: { name: 'Spring Jab', reach: 44, cd: 0.38, pow: 1.0, daze: 1, cone: 0.7, anim: 'springjab', words: ['BOING!', 'SPROING!', 'TWANG!'], col: '#eef3f8', glow: '#8f98a3', snd: 'hit_boing', recoil: 90, flavor: 'the longest reach; bounces you back a little' },
 };
 // what each toy squeaks when it gets hit
 const HURT = { battery: 'ZZT!', charger: 'OOF!', remote: 'BEEP?!', earbud: 'OW!', doodle: 'EEK!', crayon: 'SNAP!', receipt: 'CRINKLE!', bug: 'SKREE!', moth: 'EEP!', seed: 'OUCH!', coin: 'CLINK!', clip: 'BENT!' };

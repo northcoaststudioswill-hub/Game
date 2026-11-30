@@ -22,6 +22,7 @@ function miniSong(id) { MUS.rate = 1; return MINI_SONG[id] || 'mini'; }
 // --- the announcer: a real voice where the browser has one, plus a little blip
 let _annT = 0;
 function announce(text, prio = false) {
+  return;                                   // Will: "the announcer has to go" (kept as a no-op so the calls stay harmless)
   if (TEST) return;
   const now = performance.now(); if (!prio && now - _annT < 1400) return; _annT = now;
   try { if (AC) { const t = AC.currentTime; INST.box(mtof(84), t, 0.06, null, 0.25); INST.box(mtof(91), t + 0.05, 0.08, null, 0.25); } } catch (e) { }

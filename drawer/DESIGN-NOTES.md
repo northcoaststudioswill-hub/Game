@@ -836,3 +836,19 @@ Will: "Make sure their bodies can handle the unique animations and don't get dis
   - Replays and the photo finish still capture the middle 16:9.
   - An upright phone keeps its game-on-top, controller-below layout.
 - **Tests:** tests/limbs.js understands tucked limbs.
+
+## v3.9: from Will's second playtest (announcer, Coin's wobble, attacks you can see)
+- **The announcer is gone.** announce() is now a no-op: no voice and no blip. The crowd, music and FINAL 10 alarm stay.
+- **Coin's roll is steady:**
+  - He used to spin around his feet, which swung the whole disc around.
+  - Walking bobs, leans and stance tilts also stacked on top, and the floor lift kept pushing his square bounding box up and down as it turned.
+  - Now he spins around the centre of his disc, with the bottom of the disc on the floor, and everything else fades out while he rolls (coinRollFinal).
+  - Measured: the disc centre held exactly the same height (0.767) through the whole roll.
+- **Whole-body attacks:**
+  - With rubbery limbs, arm punches were hard to see, so every toy's X attack is now a big body move (ATK_POSE in traits.js; see the table in CHARACTER-BIBLE.md).
+  - Crayon pokes with his tip, Receipt spins for a paper cut, Coin flips onto them, Battery body-checks with a crackle.
+  - The hit lands early in each move and the follow-through is big.
+  - Haymakers use the toy's own move too, just harder.
+  - Arms only go into a punch pose when swinging a picked-up weapon.
+- **Battery's zap no longer freezes anyone.** It hits like a normal punch.
+- **Tests:** the limb test covers the 12 new attacks (all attached). The body stress test is clean (worst 0.019). The ragdoll test reads 0 in Brawl, Coaster Sumo and Fencing.
