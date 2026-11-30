@@ -747,7 +747,7 @@ them.
 | greybox-v12 | `018cb91` | Parkour: ledge hang and shimmy, drop-hang, wall-run, kong vault, slide to stand; vaults in the city; steadier test keys |
 | greybox-v13 | `1c13524` | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
 | greybox-v14 | `2e1dfec` | Fighting moves: lock-on with strafing, dodge with a moment of immunity, lunge strike, breakfall |
-| greybox-v15 | (this commit) | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
+| greybox-v15 | `278c732` | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
