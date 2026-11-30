@@ -22,6 +22,12 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - A dialogue level. Choices (tap a button, or press 1-3): Marguerite's statement for the newsfeeds (gracious, clever, or silent); Tobias proposes her for Steward; she asks him about Lowmarket and either lets it go or presses him (he handles her either way, and she lets it go).
 - Optional talks: Speaker Gauge, Idris (Sami is writing a joke for Midwatch). Derya's sentence on the newsfeed. Forty days of medals. The Midwatch assignment.
 
+### Interlude, "Medals" (`#medals`)
+- Day 19, twenty-two days to Midwatch, on the Floor of Meridian (the same promenade as `#meridian`, in a new state: no trams, the Council has her afternoon). Idris walks with her and fights beside her.
+- The Council's photograph at her statue in the Floor Gardens. Marguerite Lindqvist wants a line for the feeds: print the names of the two hundred who held the bearing, tell them the chin is wrong, or smile and say nothing.
+- Then a Structure courier is robbed on the promenade by Number Six reservoir. A League crew, down Spoke Seven on real dock passes, holding a sealed Section Nine survey. Fight one on the promenade (shove them over the rail: a body in the reservoir is out of the fight), fight two at Spoke Seven's foot against the League bosun, who charges down a red lane and says what he wants: the case read out on every feed, for Derya.
+- The choice: hand the case back to Structure sealed, give it to Speaker Gauge's clerk for the Assembly (it comes back stamped routine), or break the seal and read it, and not understand it (fatigue, underlined twice). Every way, she never learns what it means before Midwatch. Saved on this device (`medals`, `medalsLine`).
+
 ### Chapter Three, "Midwatch" (`#midwatch`)
 - Lowmarket on the Floor of Meridian, Day 41: the drum overhead lit by lanterns, the lightline dark.
 - Sami Coldwright's joke on the hour; Tender lights the first lantern; the bell; the silent hour.
