@@ -1,60 +1,53 @@
 # Chapter 2 · The Five (outline for the 3D game)
 
-Where it sits: after the Interlude (the Ash Yard). Rowan's army is **three days** from Starhaven's walls. Caelum
-keeps an inner circle, **the Five**, and the city's defence is theirs. Wren meets them one at a time, each teaches her
-something the siege will need, and at night the Iron King's **glasslings** come over the north wall for the first
-time. Adapted from `starhaven/STORY.md` (Chapter 2: The Five) to fit what the 3D game has already built.
+Starhaven reworks *A Court of Thorns and Roses*; this chapter follows the shape of *A Court of Mist and Fury*, in
+our world and names. Where it sits: after the Interlude (the Ash Yard). Wren has been collected on the debt and
+brought to Starhaven; Rowan's Dawn is marching on Dusk; the **Iron King** (the Hybern figure) is moving in secret.
+She meets Caelum's sworn circle, **the Five**, trains, learns what she has become, and sees the first of the Iron
+King's plan.
 
-## The Five
-- **Bram**, the general. Runs the Training Ring. Big brother of the circle; tries to break her, then adopts her.
-- **Iris**, the star-reader. Reads threads of fate in the sky, oddly cheerful about bad news. Knows the constellation
-  Wren painted on the wall by name.
-- **Thane**, keeper of the Library. Has a theory about everything, including why Wren's paint becomes real.
-- **Kestrel** (new, proposed), the Five's scout and archer. Watches the walls. Tests Wren's bow; gives her nothing
-  until she earns it.
-- **The fifth chair is empty.** It has been since the Eclipse. Nobody says whose it was. By the end, it is offered
-  to Wren.
+## The Five (Caelum's sworn circle)
+- **Caelum**, Lord of Dusk, at their head (the Rhysand role).
+- **Bram**, the general and brawler; runs the Training Ring; the big brother (the Cassian role).
+- **Iris**, cheerful, fierce, reads truth and threads of fate (the Mor role).
+- **Thane**, keeper of the Library, far older than he looks, with a theory about everything (the Amren role).
+- **The spymaster** (name to choose), quiet, made of shadows and secrets (the Azriel role).
 
 ## Beats
-1. **Dawn, day one: the Ring.** Bram's Training Ring in the barracks yard. New: **guard and parry** (hold to guard,
-   tap just before a hit to parry; a parry staggers and opens a counter). Bram's **glass pit**: a timed run of
-   jumps and dashes over a pit of the Eclipse's glass. Bram: "That's the Five's way of saying hello."
-2. **Midday: the Observatory.** Iris on the tower roof. She reads the mural constellation Wren painted (the
-   Lantern, the Wren or Mirelle's Lamps, from Chapter 1) and the player traces **threads between stars** (a paint
-   puzzle in the sky: connect the right stars and a path lights across the rooftops). Her reading: something made of
-   iron is reaching south, toward a village Below. Wren knows which one.
-3. **Afternoon: the Library.** Thane's stacks, a vertical space of ladders and galleries. He explains the paint:
-   a star's light given to a painter answers to what she imagines. New paint use: **a lantern** (paint a light that
-   hangs where you leave it: it pushes back the dark and the glass). Lore pages for the journal.
-4. **Evening: the walls.** Kestrel's archery on the north wall: moving targets, wind, a shot through a gap. The bow
-   camera, shooting on the move and the snap shot out of a roll are tested here.
-5. **Night: the north wall.** The **glasslings** come over: shards of the Eclipse's glass with the Iron King's mark
-   on them, which splinter when cut and re-form unless painted light is laid on the pieces. A siege fight along the
-   wall-walk with the Five fighting beside her (each with a small power the player sees: Bram's shield-bash, Iris
-   calling where the next one climbs, Thane's lanterns, Kestrel's volleys).
-6. **The boss: the Glasswright's Hound.** A hound made of the glass, sent to find her. Its glass only melts in
-   painted light; the lanterns from the Library become the way to beat it. When it breaks, a sliver with a word on it
-   remains: a name she knows from the Accord stone in Hollowmere.
-7. **After: the empty chair.** In the hall of the Five, Caelum pulls out the fifth chair. Choice: **take it**,
-   **not yet**, or **ask whose it was** (Caelum answers, and it costs him).
-8. **The evening** (bonds): choose who to spend it with: Bram, Iris, Thane, Kestrel or Caelum. Each is a short
-   scene and a heart.
-9. **The hook.** Iris's vision, clearer: iron wagons on the road to Hollowmere. And at first light, gold on the
-   horizon: Rowan's herald at Starhaven's gate, under a flag of truce, asking for Wren by her Dawn name, Aurelle.
+1. **The Ring.** Bram teaches her to fight properly: **guard and parry** (hold to guard, tap just before a hit to
+   parry; a parry staggers and opens a counter), then his **glass pit**, a timed run of jumps and dashes.
+2. **The Library and reading the light.** Thane explains why her paint becomes real: when she died, every House's
+   Lord gave her a little of their light, and it answers to what she imagines. New paint use: **the lantern**, a
+   light that stays where she leaves it and melts the Eclipse's glass. (The source's thread of learning to read
+   becomes learning to paint with intent.)
+3. **The Tether, spoken.** Caelum can speak in her mind along the Tether; she learns to **shield** it (a short
+   sequence that becomes a defence against the Iron King's glass-whispers later).
+4. **The spymaster's report.** In shadow, on the roofs: the Iron King's glass is waking in the north, and he wants
+   two things the Dawn House keeps (the source's Book and Cauldron thread, in our names: the two halves of the
+   Accord stone's oldest text).
+5. **Night: the north wall.** The first **glasslings** come over the wall: the Eclipse's glass with the Iron King's
+   mark on it, splintering when cut and re-forming unless painted light touches the shards. The Five fight beside
+   her, each with one power the player can read (Bram's shield-bash, Iris calling where the next climbs, Thane's
+   lanterns, the spymaster's shadows).
+6. **The boss: the Glasswright's Hound**, sent to find her; its glass only melts in painted light.
+7. **Iris's vision.** Iron reaching south, toward a village Below. Wren knows which one: Nessa and Lissa. (Their
+   fate belongs to the Iron King's arc, as the sisters' does in the source.)
+8. **The evening** (bonds): Bram, Iris, Thane, the spymaster or Caelum; a short scene and a heart each.
+9. **The hook.** At first light, gold on the horizon: Rowan's herald at the gate under a flag of truce, asking for
+   her by her Dawn name, Aurelle.
 
 ## New in this chapter
-- **Guard and parry** (daggers), a counter window after a parry.
-- **The lantern** (paint): a light that stays; melts glass, lights dark places, a tool in fights and puzzles.
-- **Threads** (paint, in the sky): connecting stars to open a path.
+- **Guard and parry** with the daggers, and a counter after a parry.
+- **The lantern** (paint): a light that stays; melts glass; lights dark places.
+- **Shielding the Tether**: the mind-speech with Caelum, and a shield against whispers.
 - **Glasslings** (enemy): splinter when cut; re-form unless painted light touches the shards.
-- **Allies in a fight**: the Five fight beside her on the wall, each with one readable power.
-- **The hall of the Five**: a hub room that fills as she earns each of them.
+- **Allies in a fight**: the Five on the wall beside her.
 
 ## Places to build
-The Training Ring and glass pit; the Observatory roof; the Library (vertical); the north wall and its wall-walk; the
-hall of the Five. All in Starhaven, reusing its streets, now with soldiers, banners and braziers for the siege.
+The Training Ring and glass pit; the Library (vertical, galleries and ladders); the rooftops by night; the north
+wall and its wall-walk; the Five's house in the city. All in Starhaven, now readying for a siege.
 
-## Open questions for Will
-- Kestrel is new: keep, rename, or drop?
-- Whose was the fifth chair? (Suggestion: someone the Eclipse took, whose name is on the Accord stone.)
-- Do the sisters stay Below for now, or does Chapter 2 end with Wren deciding to go to them?
+## To decide
+- The spymaster's name.
+- How close to follow the source's later turns (the Cauldron, the sisters, Wren returning to the Dawn as a spy) in
+  Chapters 3 to 5.
