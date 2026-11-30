@@ -34,7 +34,7 @@ function mapLegend(){const S=CITY.site,P=nbPlaces(CITY),st=['A SLAB AND REBAR','
  const met=Object.keys(NBS).filter(id=>nbS(id).met).length;
  return[['you','YOU','#ffd94d'],['home','HOME (AND MARCUS\'S)','#a8f080'],['nb','NEIGHBORS: '+met+'/'+Object.keys(NBS).length+' MET','#f8c060'],
   S&&['site','THE BUILD SITE: '+st,'#ffd94d'],['ww','MARCUS WATERWORKS: '+ws,'#58c8f8'],P.school&&['school','THE SCHOOL: '+(R0&&!R0.end?'RECESS NOW':'RECESS AT THE BELL'),'#ff9a3a'],
-  P.underC&&['bridge','THE UNDERPASS','#a8c8e8'],P.river&&['river',"THORNBACK'S RIVERBANK",'#8ac070'],P.gas&&['gas','THE GAS STATION','#d8b880'],
+  P.underC&&['bridge','THE OVERPASS','#a8c8e8'],P.river&&['river',"THORNBACK'S RIVERBANK",'#8ac070'],P.gas&&['gas','THE GAS STATION','#d8b880'],
   J&&J.ph!=='done'&&J.ph!=='bust'&&['job','THE JOB: '+J.H.n,'#c8c8d8'],['find','THINGS TO FIND','#f070a8'],['star','A BADGE TO EARN HERE','#ffd94d'],['foe','AFTER YOU','#ff6a5a']].filter(Boolean)}
 function legendGlyph(k,x,y,c){if(k==='you')gYou(x,y,1,0,c);else if(k==='home')gHouse(x,y+2,c);else if(k==='nb')gDot(x,y,c,'',3.5);else if(k==='site'||k==='gas')gSq(x,y,c,3.5);else if(k==='ww'||k==='bridge')gRing(x,y,c,4);
  else if(k==='school')gDot(x,y,c,'',4);else if(k==='river')gDot(x,y,c,'',4);else if(k==='job')gSq(x,y,c,3.5);else if(k==='find')gSq(x,y,c,2.5);else if(k==='star')starShape(x,y-5,10,c);else gDot(x,y,c,'',2.5)}

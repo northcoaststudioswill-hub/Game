@@ -161,8 +161,8 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   OWL CREEK PARK, RIVERBEND SHOPS, THE GAS STATION...). The new streets join the traced ones at the old edge.
 - **Down south: who lives there.** POINTS (North Coast Knockout's eighth fighter, the one who lost his slot to Marcus;
   keeps score of everything) lives by the gas station: he scores passing cars there, refs recess at the school and
-  shoots free throws under the highway. His asks: chase the rats out of the gas station dumpster, let three kids pet
-  you at recess, and find his lucky whistle at THE UNDERPASS (the yard gets THE HOME SCOREBOARD). Close friends, he
+  shoots free throws by the overpass. His asks: chase the rats out of the gas station dumpster, let three kids pet
+  you at recess, and find his lucky whistle at THE OVERPASS (the yard gets THE HOME SCOREBOARD). Close friends, he
   calls TIMEOUT and the cars near you stop. OLD THORNBACK (the old snapping turtle from Sprouts) sleeps on the
   riverbank: Will came down for one sun shard once, and there were two. His asks: push four bits of litter out of
   the river, chase the raccoons out of the duck nests on his bank, and find the second SUN SHARD downstream past the
@@ -171,9 +171,6 @@ team score shows at the end of each trip and in the lobby. Animal control strike
 - **Recess.** Twice a day a bell rings at THE SCHOOL and nine kids pour out with a kickball. They play tag, chase the
   ball and run over to pet you (a purr, health, reputation). A cat can bat the ball too (pounce or dash into it).
   The bell again and they all go back in. A dot on the map shows recess while it is on.
-- **The underpass.** Where streets cross the highway, the highway goes up on a concrete deck with rails and pillars
-  (and a little painted paw print on one). Its cars drive up and over your head, and nothing up there can hit you. Under
-  a bridge is out of sight: heat cools fast, and the deck goes see-through while a cat is under it.
 - **Public map detail (OpenStreetMap).** On top of the screenshot trace, public OpenStreetMap geometry adds
   the creek, the woods (dense trees you can hide in), parking lots, park paths, the exact sports courts and
   the shelter. Only shapes are used: no names, no addresses.
@@ -390,7 +387,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
   away. A flash at night makes whatever is close in the frame jump. Every new kind of animal, every neighbor, the
   street's vehicles and MOMENTS (lightning over the street, the raccoon crew on a job, recess, the pool party, a car
-  over the underpass, a branch on a car, the lazy river, Old Thornback awake, the Dumpster King, a wreck, a sunset)
+  under the overpass, a branch on a car, the lazy river, Old Thornback awake, the Dumpster King, a wreck, a sunset)
   go in THE SCRAPBOOK with the real picture, a little copy of the screen, and the trip it was taken on. SELECT on
   the pause screen opens it. Eight animals and Scout puts your photos in his field guide (a scrapbook stand for the
   yard); three moments and Bottie's feed makes you a little bit famous.
@@ -519,6 +516,13 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   limit: a backyard fence (the cat cannot get by) with a thick line of trees behind it; the side streets that go on
   north in real life (the avenue past the plaza among them) stop there. On the town map, past the limit is blank
   parchment behind a dashed TOWN LIMIT line.
+- **The highway, in its cut.** The highway runs below the town in a cut with concrete walls and a steel guard rail
+  along the top: a cat cannot get down onto it. The north-south street (Whisker St) crosses over it on a bridge with
+  a concrete parapet each side (so does the diagonal street that crosses beside it); the fast lanes rush by
+  underneath, and nothing down there can hit you. Up on the bridge is THE OVERPASS (heat cools fast there; Points's
+  whistle is lost up by it).
+- **Streets that reach the edge.** Street ends the data stopped short of (the highway's east end, a few side streets
+  at the west edge) run on to the map's side; the street fronts of the north and south strips have houses along them.
 - **Landmarks up close.** Every shop has a sign standing on its roof and a stripe along the roof's front edge, so it
   reads from above and from behind. The school is brick with a slate roof, rows of windows, a canopy over the doors,
   its sign out by the street, a yellow bus at the curb and a playground out back. The church is stone with a dark
@@ -557,7 +561,7 @@ src/loot.js      new finds and places to look, yard sales, buried things, the fi
 src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
 src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
-src/south.js     down south: Points, Old Thornback, recess, the underpass, the river and gas station asks
+src/south.js     down south: Points, Old Thornback, recess, the overpass, the river and gas station asks
 src/storm.js     storm night: lightning, the power cut, flooding, falling branches, shelter
 src/heists.js    the raccoon crew's night jobs: lookout or lead, the night clerk
 src/voices.js    chiptune voices for everyone who talks, the animals' calls, and the second music pass
@@ -586,6 +590,7 @@ src/ground.js    the ground closer up: lawn patches, sidewalk joints and curbs, 
 src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
+src/highway.js   the highway in its cut: walls, guard rails, the bridges that carry the streets over it
 src/fixes3.js    every building whole: drawn across the whole camera view, built near-first, solid (no glass), clean roofs
 src/mapnorth.js  (generated by tools/osmnorth.py) the north side of the main road; moves the rest of town down at load
 src/streets.js   (generated by tools/streets.py) the streets as clean ribbons by kind, sidewalks, house facing, street names, shops
@@ -657,7 +662,7 @@ node test/abilities.js up on a car (the dog cannot reach), over a fence, under a
                       a big prize home, footsteps and purring
 node test/indoors.js  the thrift door, shoplifting and being carried out, the kitchen (fryers, mice, the fridge), back out,
                       the house (once a day each), well fed and rested, doors shut in Play Together
-node test/south.js    Points and Old Thornback down south, recess and petting kids, the underpass deck, the river and
+node test/south.js    Points and Old Thornback down south, recess and petting kids, the overpass (a highway car passes under the cat), the river and
                       gas station asks, the loaf, the stretch, the tail flick, ears back, the jump arc
 node test/storm.js    storm night (lightning, the power cut, puddles and splashes, the drain, a branch on a car,
                       neighbors taking you in), the raccoon crew's job as lookout and as lead, voices, animal calls
@@ -740,7 +745,7 @@ all mission and decoration names; the title "Outdoor Cat".
   where you are, with the places and the neighbors you have met named; the stick looks around; A again for the whole
   town; B goes back. Marked: you and the other cats, home and Marcus's, every neighbor out today, the build site
   (and how far along it is), Marcus Waterworks (and its stage), the school (pulsing while recess is on), the
-  underpass, Thornback's riverbank, the gas station, the raccoon crew's job, things to find, animals after you,
+  overpass, Thornback's riverbank, the gas station, the raccoon crew's job, things to find, animals after you,
   police and the van, the heat circle, and a star on every place with a badge still to earn there.
 - Screens fade into each other (a trip and its pause stay instant); menus have a hint line with your buttons; the
   pause screen keeps its buttons in their own column beside the map, with what you carry and your heat; the gate

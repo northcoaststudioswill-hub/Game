@@ -125,7 +125,7 @@ function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
 /* hits: the cat, and anything else on four legs */
 function inRect(v,x,y,m){const rx=x-v.x,ry=y-v.y,ah=rx*v.tx+ry*v.ty,lat=-rx*v.ty+ry*v.tx;return Math.abs(ah)<v.len/2+m&&Math.abs(lat)<v.wid/2+m?[ah,lat]:null}
 function hits(v){const K=VK[v.kind];
- if(!C.up&&!C.down&&!(deckZ(v)>4)&&(C.inv<=0||v.spd>LETHAL&&v.kind!=='bike'&&C.dashT<=0)&&inRect(v,C.x,C.y,4)){vehicleHit(v,inRect(v,C.x,C.y,4));if(!v.att&&v.kind!=='bike'){v.att=true;vhonk(v)}}
+ if(!C.up&&!C.down&&!(deckZ(v)>4||deckZ(v)<-4)&&(C.inv<=0||v.spd>LETHAL&&v.kind!=='bike'&&C.dashT<=0)&&inRect(v,C.x,C.y,4)){vehicleHit(v,inRect(v,C.x,C.y,4));if(!v.att&&v.kind!=='bike'){v.att=true;vhonk(v)}}
  for(const e of RUN.foes){if(e.dead||(e.z||0)>12||Math.abs(e.x-v.x)>80||Math.abs(e.y-v.y)>80)continue;const q=inRect(v,e.x,e.y,e.r*.6);if(!q)continue;
   const sg=Math.sign(q[1])||1;e.kx=-v.ty*sg*170+v.tx*v.spd;e.ky=v.tx*sg*170+v.ty*v.spd;e.stun=1.3;e.flee=2.5;e.hp=Math.max(1,e.hp-18);e.flash=.2;noise(.15,.4,300,'lowpass');
   if(e.kind==='deer'||e.kind==='dog'||FOES[e.kind].boss){if(v.kind!=='bike')crash(v,e.kind)}else if(Math.hypot(e.x-C.x,e.y-C.y)<300)ftxt(e.x,e.y,'YELP','#ffffff')}}

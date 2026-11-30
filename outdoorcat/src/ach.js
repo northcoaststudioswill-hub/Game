@@ -16,7 +16,7 @@ const BADGES=[
  ['bff','BEST FRIENDS','Five hearts with anyone.',()=>Object.keys(NBS).some(id=>(NBV(id).rel||0)>=5),'#f070a8'],
  ['shelf','THE WHOLE SHELF','Find all fifteen treasures.',()=>typeof TREASURES!=='undefined'&&TREASURES.every(t=>SV.treasure&&SV.treasure[t.id]),'#ffd94d'],
  ['south','PAST THE HIGHWAY','Go down south, past the highway.',()=>!!SV.stats.south,'#d8b880'],
- ['bridge','UNDER THE BRIDGE','Hide under the highway.',()=>!!SV.underTold,'#a8c8e8'],
+ ['bridge','THE OVERPASS','Cross the highway on the overpass.',()=>!!SV.underTold,'#a8c8e8'],
  ['recess','TEACHER\'S PET','Get petted by three kids at recess.',()=>(NBV('POINTS').q||0)>=2,'#ff9a3a'],
  ['kick','MIDFIELDER','Bat the kickball at recess.',()=>(SV.stats.kicks||0)>=1,'#e84a3a'],
  ['shard','THE SECOND SHARD','Bring Old Thornback\'s sun shard home.',()=>(NBV('THORNBACK').q||0)>=3,'#ffe27a'],

@@ -372,7 +372,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  for(const c of M.cont)KEEP.push([c.x,c.y,c.kind==='dump'||c.kind==='hoard'?24:14]);KEEP.push([M.home.x,M.home.y,40]);
  const far=(x,y,d)=>Math.hypot(x-M.home.x,y-M.home.y)>d,rp=()=>[rnd()*M.w,rnd()*M.h];
  const inPark=()=>{const L=D.park,i=((rnd()*L.length/4)|0)*4;return[(L[i]+rnd()*L[i+2])*MCELL,(L[i+1]+rnd()*L[i+3])*MCELL]},inLot=()=>{const L=D.lot,i=((rnd()*L.length/4)|0)*4;return[(L[i]+rnd()*L[i+2])*MCELL,(L[i+1]+rnd()*L[i+3])*MCELL]};
- for(let i=0,n=0;i<4000&&n<560;i++){const[x,y]=rp();if(cell(x,y)!==0||!free(x,y,14)||!far(x,y,40)||kept(x,y,8))continue;tree(M,x,y,.8+rnd()*.4,rnd()<.3);n++}
+ /* as many trees for each piece of town as the screenshot had: more town, more trees */
+ const TN=Math.round(560*M.h/(2575*MCELL));for(let i=0,n=0;i<TN*8&&n<TN;i++){const[x,y]=rp();if(cell(x,y)!==0||!free(x,y,14)||!far(x,y,40)||kept(x,y,8))continue;tree(M,x,y,.8+rnd()*.4,rnd()<.3);n++}
  /* the tree line where the town ends, north of the main road */
  if(NY){const E=MAPNORTH.edge,lim=x=>{const i=clamp(x/8,0,E.length-1),k=Math.floor(i),u=i-k;return Math.min(NY,E[k]+(E[Math.min(E.length-1,k+1)]-E[k])*u)};M.limY=x=>lim(x/MU)*MU;
   /* a backyard fence all along it (the cat cannot get past), the trees thick behind */
@@ -385,7 +386,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  if(typeof OSMDATA!=='undefined'){const L=OSMDATA.wood;let area=0;for(let i=0;i<L.length;i+=4)area+=L[i+2]*L[i+3];
   for(let i=0,n=0;i<20000&&n<Math.min(450,area*MU*MU/2200);i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(cell(x,y)!==9||!free(x,y,13)||kept(x,y,10))continue;tree(M,x,y,.8+rnd()*.5,rnd()<.25);n++}}
  for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16)||kept(x,y,8))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
- for(let i=0,n=0;i<2000&&n<260;i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
+ for(let i=0,n=0;i<TN*4&&n<Math.round(TN*.46);i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
  {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
  /* --- painted streets, by kind (src/townlook.js) --- */
  streetPaint(M,D,cell);

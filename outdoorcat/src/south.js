@@ -3,16 +3,17 @@
    POINTS        Knockout's eighth fighter, the one who lost his slot to
                  Marcus. Keeps score of everything. Lives by the gas
                  station, refs recess at the school, practices free throws
-                 under the highway where nobody keeps score of him.
+                 by the overpass where nobody keeps score of him.
    OLD THORNBACK the old snapping turtle from Sprouts ("one shard down south
                  with Old Thornback"). Sleeps on the riverbank. Will came for
                  one sun shard once; there were two.
    THE SCHOOL    a bell, then recess: a yard full of kids and a kickball.
                  Kids run to pet you (purr, reputation). Bat the ball.
-   THE UNDERPASS where a street runs under the highway: the highway is up on
-                 a deck there, its cars go over your head, nothing up there
-                 can hit you, and nobody looks for a cat under a bridge (heat
-                 cools fast). Points's whistle is down there.
+   THE OVERPASS  where the north-south street crosses the highway on a
+                 bridge (src/highway.js): the highway runs below in its cut,
+                 its cars rush by underneath, nothing down there can hit you,
+                 and whatever is chasing you loses you in the noise (heat cools
+                 fast). Points's whistle is up by the bridge.
    THE RIVER     the creek's southern reach: Thornback's hollow, litter on
                  the bank, raccoons digging up the duck nests, and the sun
                  shard, downstream past the bend.
@@ -34,23 +35,23 @@ function southPlaces(M){const out={},W=(x,y)=>nbWalkable(M,x,y),pl=n=>(XNAMES.pl
   /* litter: two upstream, two down; the shard farther down, past the bend */
   const at=k=>line[clamp(bi+k,0,line.length-1)];out.litter=[-16,-7,8,17].map((k,i)=>bank(at(k),i%2?-22:22));
   const far=line.reduce((b,p)=>{const d=Math.hypot(p[0]-h[0],p[1]-h[1]);return d>1000&&d<1700&&(!b||Math.abs(d-1300)<Math.abs(Math.hypot(b[0]-h[0],b[1]-h[1])-1300))?p:b},null)||at(30);out.downriver=bank(far,26)}
- /* the underpass: where a street crosses under the highway */
+ /* the overpass: where a street crosses over the highway */
  const B=[],F=NETW.edges.filter(e=>e.fast),O=NETW.edges.filter(e=>!e.fast);
  const seg=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null};
  for(const f of F)for(let i=0;i+1<f.p.length;i++)for(const o of O)for(let j=0;j+1<o.p.length;j++){const q=seg(f.p[i],f.p[i+1],o.p[j],o.p[j+1]);if(!q)continue;
   const tx=f.p[i+1][0]-f.p[i][0],ty=f.p[i+1][1]-f.p[i][1],tl=Math.hypot(tx,ty)||1,cx=o.p[j+1][0]-o.p[j][0],cy=o.p[j+1][1]-o.p[j][1],cl=Math.hypot(cx,cy)||1,sn=Math.abs((tx*cy-ty*cx)/tl/cl)||1;
-  B.push({x:q[0],y:q[1],tx:tx/tl,ty:ty/tl,hw:f.hw,half:(o.hw+26)/sn,road:o.i})}
+  B.push({x:q[0],y:q[1],tx:tx/tl,ty:ty/tl,sx:cx/cl,sy:cy/cl,hw:f.hw,half:(o.hw+26)/sn,road:o.i})}
  M.bridges=B;
- if(B.length){/* the one nearest the middle of town is THE UNDERPASS; its pair is the other carriageway */
+ if(B.length){/* the one nearest the middle of town is THE OVERPASS; its pair is the other carriageway */
   const a=B.reduce((b,p)=>Math.abs(p.x-M.w*.4)<Math.abs(b.x-M.w*.4)?p:b),b2=B.filter(p=>p!==a&&p.road===a.road||(p!==a&&Math.hypot(p.x-a.x,p.y-a.y)<300)).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
-  const m=b2?[(a.x+b2.x)/2,(a.y+b2.y)/2]:[a.x,a.y];out.underC=m;out.underpass=W(m[0]+a.tx*(a.half+6),m[1]+a.ty*(a.half+6));
-  if(!PLACES.some(p=>p[0]==='THE UNDERPASS'))PLACES.unshift(['THE UNDERPASS',(m[0]-120)/MU,(m[1]-160)/MU,(m[0]+120)/MU,(m[1]+160)/MU,0])}
+  const m=b2?[(a.x+b2.x)/2,(a.y+b2.y)/2]:[a.x,a.y];out.underC=m;{const D=(b2?Math.hypot(b2.x-a.x,b2.y-a.y)/2:0)+a.hw+46;out.underpass=W(m[0]+a.sx*D,m[1]+a.sy*D)}
+  if(!PLACES.some(p=>p[0]==='THE OVERPASS'))PLACES.unshift(['THE OVERPASS',(m[0]-120)/MU,(m[1]-160)/MU,(m[0]+120)/MU,(m[1]+160)/MU,0])}
  {const W=wwSite(M);if(W)out.ww=[W.x,W.y+WWR+16]}
  return out}
 /* a highway car up on the deck: how high */
-function deckZ(v){const B=RUN.M.bridges;if(!B||!B.length)return 0;const E=NETW.edges[v.e];if(!E||!E.fast)return 0;const x=v.rx??v.x,y=v.ry??v.y;
- for(const b of B){const dx=x-b.x,dy=y-b.y,al=dx*b.tx+dy*b.ty,pe=-dx*b.ty+dy*b.tx;if(Math.abs(pe)<b.hw+14&&Math.abs(al)<b.half+90)return DECKZ*clamp((b.half+90-Math.abs(al))/90,0,1)}return 0}
-/* under a deck: out of the rain, out of sight */
+/* highway traffic runs down in the cut, below the town (src/highway.js) */
+function deckZ(v){const E=NETW.edges[v.e];return E&&E.fast?HWY_Y:0}
+/* up on the overpass: right over the highway, on the street's bridge */
 function underDeck(x,y){const B=RUN&&RUN.M&&RUN.M.bridges;if(!B)return null;for(const b of B){const dx=x-b.x,dy=y-b.y,al=dx*b.tx+dy*b.ty,pe=-dx*b.ty+dy*b.tx;if(Math.abs(pe)<b.hw+6&&Math.abs(al)<b.half)return b}return null}
 
 /* ---------------- a trip ---------------- */
@@ -60,8 +61,8 @@ function southStart(){RUN.recess=null;RUN.recessW={};RUN.ball=null;RUN.thH=0;con
  /* raccoons in the duck nests */
  {const q=nbQ('THORNBACK'),s=nbS('THORNBACK');if(q&&s.given&&q.k==='kill'&&P.river)for(let k=s.prog;k<q.num+1;k++){const a=R(0,6.283),p=nbWalkable(M,P.river[0]+Math.cos(a)*R(90,220),P.river[1]+Math.sin(a)*R(90,220));RUN.foes.push(mkFoe('raccoon',p[0],p[1]))}}}
 function southUpdate(dt){const M=RUN.M;if(!M.gen||RUN.inside)return;const P=nbPlaces(M);
- /* under the highway: heat cools fast */
- if(underDeck(C.x,C.y)){RUN.heatUnseen=(RUN.heatUnseen||0)+dt*2;if(!SV.underTold){SV.underTold=1;say('UNDER THE HIGHWAY. CARS GO OVER YOU UP THERE. NOBODY LOOKS FOR A CAT UNDER A BRIDGE.',4,'#a8c8e8')}}
+ /* on the overpass: heat cools fast */
+ if(underDeck(C.x,C.y)){RUN.heatUnseen=(RUN.heatUnseen||0)+dt*2;if(!SV.underTold){SV.underTold=1;say('UP ON THE OVERPASS. THE HIGHWAY RUSHES BY UNDERNEATH. WHATEVER IS CHASING YOU LOSES YOU IN THE NOISE.',4,'#a8c8e8')}}
  recessUpdate(dt,P);ballUpdate(dt)}
 /* ---------------- recess ---------------- */
 function bell(){const at=nbPlaces(RUN.M).school;if(!at||Math.hypot(at[0]-C.x,at[1]-C.y)>1400)return;for(let k=0;k<6;k++)setTimeout(()=>snd(1568,.09,0,'square',.025),k*110)}
@@ -107,16 +108,7 @@ function drawTurtle(n,talk){const dc=Math.hypot(n.x-C.x,n.y-C.y),awake=talk||dc<
  mPush();mT(0,4+(awake?Math.sin(t*1.3)*.4:0),7+n.hd*4);if(talk)mRX(Math.sin(t*6)*.12);draw(MESH.turtleH);mPop();mPop();
  if(!awake){const u=(t*.4)%1;sprite(n.x+4+u*6,16+u*14,n.y,3+u*3,hex('#c8e8b8'),1-u,true)}}
 function drawSouth(){if(RUN.inside)return;const M=RUN.M;
- const me=underDeck(C.x,C.y);for(const b of M.bridges||[]){if(!seen(b.x,b.y))continue;const yaw=Math.atan2(b.tx,b.ty),L=b.half*2+14,Wd=b.hw*2+12;
-  /* the cat under this one (or the one beside it): see through the deck */
-  b.fade=lerp(b.fade||1,me&&Math.hypot(me.x-b.x,me.y-b.y)<400?.3:1,Math.min(1,ADT*6));const dk=(m,o)=>b.fade<.98?drawT(m,Object.assign({a:b.fade},o)):draw(m,o);
-  /* the deck, its rails and the shade under it */
-  mPush();mT(b.x,DECKZ-2.5,b.y);mRY(yaw);mS(Wd,5,L);dk(MESH.cube,{c:[.62,.62,.6]});mPop();
-  for(const s of[-1,1]){mPush();mT(b.x-b.ty*s*(Wd/2-1),DECKZ+2.5,b.y+b.tx*s*(Wd/2-1));mRY(yaw);mS(2,5,L);dk(MESH.cube,{c:[.72,.72,.7]});mPop()}
-  for(const s of[-1,1])for(const u of[-1,1]){const px=b.x+b.tx*u*(b.half+2)-b.ty*s*(b.hw-6),pz=b.y+b.ty*u*(b.half+2)+b.tx*s*(b.hw-6);mPush();mT(px,0,pz);mS(7,DECKZ-5,7);draw(MESH.cube,{c:[.55,.55,.53]});mPop();
-   /* the painted tag on the pillar: a little paw print */
-   if(s<0&&u<0){mPush();mT(px-b.tx*3.6,10,pz-b.ty*3.6);mRY(yaw);mS(5,6,.4);draw(MESH.cube,{c:hex('#ffb040')});mPop()}}
-  mPush();mT(b.x,.15,b.y);mRY(yaw);mS(Wd,.2,L);drawT(MESH.cube,{c:[0,0,.05],a:.32,unlit:true});mPop()}
+ /* the highway runs in its cut and the streets go over on bridges (src/highway.js): nothing to draw over it here */
  const bl=RUN.ball;if(bl&&seen(bl.x,bl.y)){shadow(bl.x,bl.y,3);mPush();mT(bl.x,3+bl.z,bl.y);mS(6);draw(MESH.sph,{c:hex('#e84a3a')});mPop()}}
 function southMini(mx,my,k){const P=RUN&&RUN.M&&RUN.M.nbP;if(!P||!RUN.recess||RUN.recess.end||!P.school)return;r('#120a18',mx+P.school[0]*k-3,my+P.school[1]*k-3,6,6);r('#ffd94d',mx+P.school[0]*k-2,my+P.school[1]*k-2,4,4)}
 function buildSouth(){let b;

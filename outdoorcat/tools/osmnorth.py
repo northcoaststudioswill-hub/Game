@@ -64,9 +64,15 @@ for w in ways:
     elif t.get('leisure') in ('park', 'playground', 'garden') and closed: dp.polygon(p, fill=255)
     if 'building' in t and closed:
         q = np.array(p); x0, y0 = q.min(0); x1, y1 = q.max(0); a = (x1 - x0) * (y1 - y0)
-        if not ins((x0 + x1) / 2, (y0 + y1) / 2) or y0 < 3 or y1 > NY - 1 or x0 < 1 or x1 > W - 1: continue
-        if a > 700: bigb.append([x0, y0, x1 - x0, y1 - y0]); db.polygon(p, fill=255)
-        elif a > 40: houses.append([x0, y0, x1 - x0, y1 - y0]); db.rectangle([x0, y0, x1, y1], fill=255)
+        if y0 >= NY - 1 or x0 < 1 or x1 > W - 1 or y0 < 3: continue
+        if not ins((x0 + x1) / 2, min(NY - 1, (y0 + y1) / 2)): continue
+        if a > 700:
+            # its own shape, as strips of rows (only the part north of the old top edge: the trace has the rest), so a
+            # building across the old edge is whole again and a slanted one gets slanted walls
+            m = Image.new('L', (W, NY), 0); ImageDraw.Draw(m).polygon(p, fill=255); m = np.array(m) > 0
+            if m.sum() < 12: continue
+            bigb.append(m); db.polygon(p, fill=255)
+        elif a > 40 and y1 <= NY - 1: houses.append([x0, y0, x1 - x0, y1 - y0]); db.rectangle([x0, y0, x1, y1], fill=255)
     hw = HW.get(t.get('highway'))
     if hw and t.get('area') != 'yes' and (t['highway'] != 'service' or t.get('service') in (None, 'alley')):
         dw.line(p, fill=255, width=int(2 * (hw + 2.5)))
@@ -183,7 +189,9 @@ used = sorted(set(i for e in EDGES for i in e[:2] if i >= base)); remap = {o: ba
 NODES = [NODES[o - base] for o in used]; EDGES = [[remap.get(e[0], e[0]), remap.get(e[1], e[1])] + e[2:] for e in EDGES]
 print('streets', len(EDGES), 'nodes', len(NODES), 'houses', len(houses), 'big buildings', len(bigb))
 blocks, bstart = [], []
-for b in bigb: bstart.append(len(blocks) // 4); blocks += [round(float(v)) for v in b]
+for m in bigb:
+    bstart.append(len(blocks) // 4)
+    blocks += [int(v) for v in greedy(m, 40)]
 out = {'h': NY, 'road': greedy(RO), 'walk': greedy(WA), 'lot': greedy(LO), 'park': greedy(PA), 'wood': greedy(WO),
        'houses': [round(float(v)) for hs in houses for v in hs], 'faces': faces, 'blocks': blocks, 'bstart': bstart,
        'nodes': NODES, 'edges': EDGES, 'trees': trees, 'edge': [round(float(v), 1) for v in edgeY[::8]]}

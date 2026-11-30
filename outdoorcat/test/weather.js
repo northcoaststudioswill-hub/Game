@@ -16,7 +16,7 @@ const {chromium}=require('playwright');const path=require('path');
  const nm=await ev(()=>{day('quiet');const C=__oc.C,[x,y]=grass();__oc.OCF.tp(x,y);const x0=C.x;__oc.KEYS.KeyD=true;__oc.step(1/60,60);__oc.KEYS.KeyD=false;return{dx:Math.round(C.x-x0)}});
  ok(sn.prints>4&&sn.dxSnow<nm.dx*.9,'snow: paw prints behind you ('+sn.prints+'), slower in a snowy yard ('+sn.dxSnow+' vs '+nm.dx+' on a dry one)');
  await ev(()=>{day('snow');const[x,y]=grass();__oc.OCF.tp(x,y);CAM.init=false;__oc.KEYS.KeyD=true;__oc.step(1/60,50);__oc.KEYS.KeyD=false;__oc.step(1/60,10)});await pg.waitForTimeout(300);await S('wx-snow');
- const brake=await ev(()=>{const sb=slamBrakes;slamBrakes=()=>{};const out={};for(const d of['quiet','snow']){day(d);const E=NETW.edges.filter(E=>E.len>420).sort((a,b)=>b.len-a.len)[0],c=laneAt({e:E.i,dir:1,s:260,kind:'car'});const C=__oc.C;C.x=c.x;C.y=c.y;RUN.noTraffic=false;RUN.spawnTT=99;
+ const brake=await ev(()=>{const sb=slamBrakes;slamBrakes=()=>{};const out={};for(const d of['quiet','snow']){day(d);const E=NETW.edges.filter(E=>E.len>420&&!E.fast).sort((a,b)=>b.len-a.len)[0],c=laneAt({e:E.i,dir:1,s:260,kind:'car'});const C=__oc.C;C.x=c.x;C.y=c.y;RUN.noTraffic=false;RUN.spawnTT=99;
    const v=vSpawn('car',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=150;v.att=true;v.vmax=95;v.spd=95;place(v,true);let hit=false;for(let f=0;f<180;f++){__oc.step(1/60,1);RUN.vehs=[v];RUN.peds=[];if(C.down||C.hp<60)hit=true}out[d]={hit,gap:Math.round(Math.hypot(v.x-C.x,v.y-C.y))}}slamBrakes=sb;return out});
  ok(!brake.quiet.hit&&brake.snow.hit,'a driver who sees you stops in time on a dry street ('+brake.quiet.gap+' away), slides into you on snow');
  /* fog */

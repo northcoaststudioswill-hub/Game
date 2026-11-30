@@ -18,15 +18,15 @@ const {chromium}=require('playwright');const path=require('path');
  /* the underpass */
  const u=await ev(()=>{safe();const B=CITY.bridges,P=nbPlaces(CITY),b=B[0],E=NETW.edges.find(e=>e.fast&&Math.hypot(edgeAt(e,0)[0]-b.x,edgeAt(e,0)[1]-b.y)>0&&e.p.some(p=>Math.hypot(p[0]-b.x,p[1]-b.y)<1500));
   const C=__oc.C;put(b.x,b.y);const hp=C.hp;RUN.noTraffic=false;
-  /* a highway car driving straight through where the cat sits, under the deck */
+  /* a highway car driving down the cut right under the cat up on the bridge */
   let best=null;for(const e of NETW.edges.filter(e=>e.fast))for(let s=0;s<e.len;s+=10){const q=edgeAt(e,s);const dd=Math.hypot(q[0]-b.x,q[1]-b.y);if(!best||dd<best.d)best={e,s,d:dd}}
   const v=vSpawn('car',{min:0,max:1e9});v.e=best.e.i;v.dir=1;v.s=Math.max(0,best.s-160);v.vmax=90;v.spd=90;v.att=false;place(v,true);RUN.vehs=[v];let maxZ=0,passed=false;
-  for(let f=0;f<240;f++){__oc.step(1/60,1);RUN.vehs=RUN.vehs.includes(v)?RUN.vehs:[v];RUN.peds=[];C.x=b.x;C.y=b.y;maxZ=Math.max(maxZ,deckZ(v));if(Math.hypot(v.x-b.x,v.y-b.y)<20)passed=true}
+  for(let f=0;f<240;f++){__oc.step(1/60,1);RUN.vehs=RUN.vehs.includes(v)?RUN.vehs:[v];RUN.peds=[];C.x=b.x;C.y=b.y;maxZ=Math.min(maxZ,deckZ(v));if(Math.hypot(v.x-b.x,v.y-b.y)<20)passed=true}
   const nm=areaName(CITY,P.underC[0],P.underC[1]);RUN.heatUnseen=0;southUpdate(.5);
   return{n:B.length,maxZ:Math.round(maxZ),passed,hp:C.hp===hp&&!C.down,nm,cool:RUN.heatUnseen,under:!!underDeck(b.x,b.y)}});
- ok(u.n>=2&&u.nm==='THE UNDERPASS','the highway goes up on a deck where '+u.n/2+' streets cross under it: "'+u.nm+'"');
- ok(u.passed&&u.maxZ>=20&&u.hp,'a highway car drives right over the cat under the deck (up '+u.maxZ+' units) and cannot hit it');
- ok(u.under&&u.cool>=1,'under the bridge heat cools fast');
+ ok(u.n>=2&&u.nm==='THE OVERPASS','the highway runs in a cut; '+u.n/2+' streets cross over it on bridges: "'+u.nm+'"');
+ ok(u.passed&&u.maxZ<=-12&&u.hp,'a highway car drives right under the cat on the bridge (down '+(-u.maxZ)+' units) and cannot hit it');
+ ok(u.under&&u.cool>=1,'up on the overpass heat cools fast');
  /* recess */
  const rc=await ev(()=>{safe();RUN.noTraffic=false;const P=nbPlaces(CITY),C=__oc.C;put(P.school[0],P.school[1]);RUN.t=41;RUN.recessW={};RUN.recess=null;__oc.step(1/60,2);const R0=RUN.recess,kids=R0?R0.kids.filter(k=>!k.gone).length:0;
   const s=nbS('POINTS');s.q=1;s.given=true;s.prog=0;let pets=0;

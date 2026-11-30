@@ -26,7 +26,7 @@ const MOMENTS=[
  ['heist','THE CREW ON THE JOB',()=>{const J=RUN.heist;return J&&(J.ph==='work'||J.ph==='go')&&J.crew.some(c=>inFrame(c.x,c.y))}],
  ['recess','RECESS',()=>RUN.recess&&!RUN.recess.end&&RUN.recess.kids.filter(k=>!k.gone&&inFrame(k.x,k.y)).length>=3],
  ['pool','THE POOL PARTY',()=>{const W=RUN.today==='pool'&&wwSite(RUN.M);return W&&inFrame(W.x,W.y)}],
- ['deck','A CAR OVER THE UNDERPASS',()=>RUN.vehs.some(v=>deckZ(v)>10&&inFrame(v.rx??v.x,v.ry??v.y))],
+ ['deck','A CAR UNDER THE OVERPASS',()=>RUN.vehs.some(v=>deckZ(v)<-4&&(RUN.M.overpass||[]).some(o=>Math.hypot((v.rx??v.x)-o.x,(v.ry??v.y)-o.y)<o.span)&&inFrame(v.rx??v.x,v.ry??v.y))],
  ['branch','A BRANCH ON A CAR',()=>(RUN.branches||[]).some(b=>b.t<=0&&b.car&&inFrame(b.x,b.y))],
  ['ride','THE LAZY RIVER',()=>{const W=wwSite(RUN.M);return W&&wwStage()>=2&&!RUN.wwDrained&&inFrame(W.x,W.y)}],
  ['thornback','OLD THORNBACK, AWAKE',()=>{const n=RUN.npcs&&RUN.npcs.find(n=>n.id==='THORNBACK');return n&&inFrame(n.x,n.y)&&(n.hd||0)>.6}],

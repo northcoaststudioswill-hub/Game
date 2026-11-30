@@ -21,6 +21,7 @@ def js(name):
 D, E = js('mapdata.js'), js('mapext.js')
 # the town as the game builds it: the south strip added, then everything moved down for the north side of the main road
 NYV = 0
+MAPDATA_H0 = D['h']; MAPDATA_EXTRA = {k: list(D.get(k, [])) for k in ('court', 'dirt')}
 if (root / 'src/mapnorth.js').exists():
     NN = js('mapnorth.js'); NYV = NN['h']
     def sh4(L):
@@ -124,6 +125,24 @@ for ei, e in enumerate(edges):
     info.append({'a': e[0], 'b': e[1], 'p': sm, 'k': k, 'hw': round(float(hw), 2), 'name': nm, 'old': e[2]})
 deg = Counter()
 for e in info: deg[e['a']] += 1; deg[e['b']] += 1
+# a street that stops just short of the side or bottom of the map runs on to it (the data ran out, the street did not)
+for e in info:
+    for end in ('a', 'b'):
+        if deg[e[end]] != 1 or len(e['p']) < 2: continue
+        P = e['p']; (ax, ay), (bx, by) = (P[0], P[1]) if end == 'a' else (P[-1], P[-2])
+        dx, dy = ax - bx, ay - by; l = math.hypot(dx, dy) or 1; dx, dy = dx / l, dy / l; t = None
+        if ax > W - 30 and dx > .3: t = (W + 2 - ax) / dx
+        elif ax < 30 and dx < -.3: t = (-2 - ax) / dx
+        elif ay > H - 30 and dy > .3: t = (H + 2 - ay) / dy
+        if t is None or t > 220: continue
+        q = (ax + dx * t, ay + dy * t)
+        # a long way on only where the trace (or the strip's own data) has pavement all along it
+        if t > 40:
+            sm_ = [(ax + dx * u, ay + dy * u) for u in np.arange(4, t - 2, 3)]
+            on = sum(1 for x_, y_ in sm_ if 0 <= int(y_) < H and 0 <= int(x_) < W and road0[int(y_), int(x_)])
+            if on < len(sm_) * .8: continue
+        if end == 'a': e['p'] = [q] + P
+        else: e['p'] = P + [q]
 
 # ---------------- the road surface ----------------
 SS = 4
@@ -132,7 +151,7 @@ di, dk = ImageDraw.Draw(img), ImageDraw.Draw(kimg)
 def stroke(d, p, hw, v):
     q = [(x * SS, y * SS) for x, y in p]; d.line(q, fill=v, width=max(1, int(round(hw * 2 * SS))))
     for x, y in q: d.ellipse([x - hw * SS, y - hw * SS, x + hw * SS, y + hw * SS], fill=v)
-for e in sorted(info, key=lambda e: e['k']):
+for e in sorted(info, key=lambda e: 0 if e['k'] == 4 else e['k']):        # the highway first: a street crossing it is a bridge over it
     stroke(di, e['p'], e['hw'], 255); stroke(dk, e['p'], e['hw'], e['k'])
 # dead ends: where the trace has a round turnaround, keep it round
 dt0 = ndi.distance_transform_edt(road0)
@@ -153,6 +172,16 @@ labl, n = ndi.label(left); sz = ndi.sum(left, labl, range(1, n + 1)); keep = np.
 for i, s_ in enumerate(sz):
     if s_ >= 40: keep |= labl == i + 1
 print('streets', len(info), 'kinds', Counter(e['k'] for e in info), 'leftover pavement kept as lot', int(keep.sum()), 'dropped', int(left.sum() - keep.sum()))
+# long thin leftovers are bits of street the network lost (a street end at the map side, the highway's last stretch):
+# street again, of the kind they run into
+labl2, n2 = ndi.label(keep); strip_ = np.zeros_like(keep); kfix = np.zeros((H, W), np.uint8)
+for i in range(1, n2 + 1):
+    m_ = labl2 == i; ys, xs = np.where(m_); L_ = max(xs.max() - xs.min(), ys.max() - ys.min()) + 1
+    if L_ >= 25 and m_.sum() / L_ <= 16:
+        strip_ |= m_; near_ = kind[ndi.binary_dilation(m_, iterations=3) & road]
+        kfix[m_] = 4 if (near_ == 4).any() else Counter(near_.tolist()).most_common(1)[0][0] if len(near_) else 1
+print('lost bits of street put back', int(strip_.sum()), 'px')
+road |= strip_; keep &= ~strip_; kind = np.where(strip_, kfix, kind)
 road &= ~bldg
 kind = np.where(road, np.where(kind == 0, 1, kind), 0).astype(np.uint8)
 
@@ -163,6 +192,46 @@ for e in info:
 fastm = np.array(fi) > 0
 walk = (dnew > 0) & (dnew <= 2.3) & ~road & ~bldg & ~lotm & ~keep & ~fastm
 print('road px', int(road.sum()), 'was', int(road0.sum()), 'walk px', int(walk.sum()))
+
+# ---------------- houses along the empty street fronts of the parts made from OpenStreetMap (north and south strips) ----------------
+# OSM maps few houses there; real streets are lined with them. The traced middle of town is left exactly as traced.
+def jsraw(name):
+    t = (root / 'src' / name).read_text(); i = t.index('{'); return json.JSONDecoder().raw_decode(t[i:])[0]
+O = jsraw('osmdata.js'); keepout = np.zeros((H, W), bool)
+for k in ('water', 'wood', 'trail'):
+    L = O[k]
+    for i in range(0, len(L), 4):
+        x, y, w, h = L[i:i + 4]; keepout[max(0, y + NYV):y + NYV + h, max(0, x):x + w] = True
+for L, dy in ((D['park'], 0), ([v for k in ('court', 'dirt') for v in MAPDATA_EXTRA.get(k, [])], NYV)):
+    for i in range(0, len(L), 4):
+        x, y, w, h = L[i:i + 4]; keepout[max(0, y + dy):y + dy + h, max(0, x):x + w] = True
+for pt in O['pitches']: cx, cy = pt['c']; keepout[max(0, int(cy + NYV - 40)):int(cy + NYV + 40), max(0, int(cx - 40)):int(cx + 40)] = True
+for q in O['plays'] + O['shelters']: keepout[max(0, int(q[1] + NYV - 10)):int(q[1] + NYV + q[3] + 10), max(0, int(q[0] - 10)):int(q[0] + q[2] + 10)] = True
+if NYV: keepout[:NYV] |= ~(np.arange(NYV)[:, None] >= np.interp(np.arange(W), np.arange(0, W, 8)[:len(NN['edge'])], NN['edge'])[None, :] + 6)
+ytrace0, ytrace1 = NYV, NYV + MAPDATA_H0                       # the traced rows: untouched
+busy = ndi.binary_dilation(road | walk | bldg | lotm | keep | keepout, iterations=2)
+busy[ytrace0:ytrace1] = True
+xh, xf = [], []
+for e in info:
+    if e['k'] not in (1, 2): continue
+    P = e['p']; hw = e['hw']
+    for k in range(1, len(P)):
+        (ax, ay), (bx, by) = P[k - 1], P[k]; l = math.hypot(bx - ax, by - ay)
+        if l < 8: continue
+        tx, ty = (bx - ax) / l, (by - ay) / l; nx, ny = -ty, tx; s_ = 9.0
+        while s_ < l - 6:
+            for sd in (-1, 1):
+                horiz = abs(tx) > abs(ty); hwid, hdep = (16, 13) if horiz else (13, 16)
+                off = hw + 2.3 + 5 + (hwid * abs(nx) + hdep * abs(ny)) / 2   # the house's half-size across the street's line
+                cx, cy = ax + tx * s_ + nx * sd * off, ay + ty * s_ + ny * sd * off
+                x0, y0 = int(cx - hwid / 2), int(cy - hdep / 2)
+                if x0 < 2 or y0 < 2 or x0 + hwid > W - 2 or y0 + hdep > H - 2: continue
+                if busy[y0 - 1:y0 + hdep + 1, x0 - 1:x0 + hwid + 1].any(): continue
+                xh += [x0, y0, hwid, hdep]; busy[y0 - 4:y0 + hdep + 4, x0 - 4:x0 + hwid + 4] = True
+                vx, vy = -nx * sd, -ny * sd                       # the street is back the way we came
+                xf.append((0 if vy > 0 else 1) if abs(vy) >= abs(vx) else (2 if vx > 0 else 3))
+            s_ += 20
+print('houses added along empty street fronts', len(xf), 'busy share south', round(float(busy[NYV+MAPDATA_H0:].mean()),2), 'keepout share', round(float(keepout[NYV+MAPDATA_H0:].mean()),2))
 
 # ---------------- houses face their own street ----------------
 dr, (ry, rx) = ndi.distance_transform_edt(~road, return_indices=True)
@@ -265,13 +334,13 @@ R = lambda v: round(float(v), 1)
 outE = [[e['a'], e['b'], e['hw'], [R(c) for pt in e['p'] for c in pt], 'm' if e['k'] == 4 else '', e['k'],
          NI.get(names.get(e['name'] or '#e%d' % k, ''), -1)] for k, e in enumerate(info)]
 kr = {str(k): to_rects(kind == k) for k in (1, 2, 3, 4)}
-data = {'road': to_rects(road), 'walk': to_rects(walk), 'lot': to_rects(keep & ~bldg), 'kind': kr, 'edges': outE, 'faces': faces, 'names': NAMES, 'shops': out_shops}
+data = {'road': to_rects(road), 'walk': to_rects(walk), 'lot': to_rects(keep & ~bldg), 'kind': kr, 'edges': outE, 'faces': faces, 'names': NAMES, 'shops': out_shops, 'xhouses': xh, 'xfaces': xf}
 txt = ('/* Generated by tools/streets.py from OpenStreetMap (c) OpenStreetMap contributors, ODbL - do not edit by hand.\n'
        '   The streets as clean ribbons down their centre lines, each as wide as its kind (1 side street, 2 avenue, 3 main road,\n'
        '   4 highway), sidewalks along them, which way each house faces, invented street names, and the shops and other real\n'
        '   places (invented names) on the buildings they are in. Replaces the traced streets in MAPDATA. */\n'
        "'use strict';\nconst STREETMAP=" + json.dumps(data, separators=(',', ':')) + ';\n'
-       '(()=>{const D=MAPDATA,S=STREETMAP;D.road=S.road;D.walk=S.walk;D.lot=D.lot.concat(S.lot);D.edges=S.edges;D.faces=S.faces})();\n')
+       '(()=>{const D=MAPDATA,S=STREETMAP;D.road=S.road;D.walk=S.walk;D.lot=D.lot.concat(S.lot);D.edges=S.edges;D.faces=S.faces;D.houses.push(...S.xhouses);D.faces.push(...S.xfaces)})();\n')
 (root / 'src/streets.js').write_text(txt); print('wrote src/streets.js', len(txt), 'bytes')
 # a picture to check by eye (kept out of the repo)
 if len(sys.argv) > 4:

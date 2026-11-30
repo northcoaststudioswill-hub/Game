@@ -192,9 +192,9 @@ function groundRects(M){if(M.grects)return M.grects;const cols=M.cols,rows=M.row
    needed: the ones by the camera at once, the rest a few at a time in spare frame time (mapPrefetch) */
 const MAPCH=700;
 function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.floor(x/CH),ky=Math.floor(y/CH),k=all||!M.gen?'all':kx+','+ky;let c=T.get(k);if(!c){c={g:new MB(),m:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH,kx,ky,all:k==='all',rects:[],ops:[]};T.set(k,c)}return c};
- const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
+ const q=(b,x,z,X,Z,col,k,y)=>{y=y||0;const cc=shade(col,k);b.quad([x,y,Z],[X,y,Z],[X,y,z],[x,y,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
  if(M.gen){const D=groundRects(M),S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494'],['water','#3a78a8'],['wood','#2f6e34']].forEach(([k,col])=>{const L=D[k];
-   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;tile((x+X)/2,(z+Z)/2).rects.push(x,z,X,Z,k==='road'&&typeof RKCOL!=='undefined'&&RKCOL[D.roadk[i/4]]||col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
+   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;tile((x+X)/2,(z+Z)/2).rects.push(x,z,X,Z,k==='road'&&typeof RKCOL!=='undefined'&&RKCOL[D.roadk[i/4]]||col,1+(((i*7+L[i]*13)%7)-3)*.012,k==='road'&&D.roadk[i/4]===4&&typeof HWY_Y!=='undefined'?HWY_Y:0)}});
   /* smooth the steps the pixel trace leaves: wherever two sides of a cell (and the corner between them) are another kind
      of ground, that ground takes the triangle on that corner. Diagonal streets, lot and park edges run straight; corners
      where streets meet get a rounded curb */
@@ -202,7 +202,7 @@ function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.f
    const at=(c,r)=>c<0||r<0||c>=cols||r>=rows?-1:cg[r*cols+c];let n=0;
    const c0=Math.max(0,Math.floor(t.kx*CH/S)),c1=Math.min(cols,Math.floor((t.kx+1)*CH/S)),r0=Math.max(0,Math.floor(t.ky*CH/S)),r1=Math.min(rows,Math.floor((t.ky+1)*CH/S));
    for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const me=cg[r*cols+c];
-    for(let k=0;k<4;k++){const dx=k&1?1:-1,dy=k&2?1:-1,a=at(c+dx,r);if(a<0||a<=me||a!==at(c,r+dy)||a!==at(c+dx,r+dy))continue;
+    const hw4=M.rk&&M.rk[r*cols+c]===4;for(let k=0;k<4;k++){const dx=k&1?1:-1,dy=k&2?1:-1,a=at(c+dx,r);if(a<0||a<=me||a!==at(c,r+dy)||a!==at(c+dx,r+dy))continue;if(hw4||M.rk&&(M.rk[r*cols+c+dx]===4||M.rk[(r+dy)*cols+c]===4))continue;
      /* how long the step is each way: run along the row while this ground has the other one beside it, same up the column */
      let nx=1,ny=1;while(nx<8&&at(c-dx*nx,r)===me&&at(c-dx*nx,r+dy)===a)nx++;while(ny<8&&at(c,r-dy*ny)===me&&at(c+dx,r-dy*ny)===a)ny++;
      const x0=c*S,x1=(c+1)*S,z0=r*S,z1=(r+1)*S,cx=dx<0?x0:x1,cz=dy<0?z0:z1,ox=dx<0?x1:x0,oz=dy<0?z1:z0;
@@ -218,7 +218,7 @@ function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.f
  for(const op of M.ops){const c=op.at?tile(op.at[0],op.at[1]):tile(0,0,true);if(c.all)op(c.m);else c.ops.push(op)}
  M.q=q;M.tiles=[...T.values()].map(c=>({x:c.x,y:c.y,kx:c.kx,ky:c.ky,all:c.all,job:c,built:false}));for(const t of M.tiles)if(t.all||!M.gen)tileBuild(M,t);
  for(const B of M.blds)B.mesh=null}
-function tileBuild(M,t){if(t.built)return;const c=t.job,R=c.rects;for(let i=0;i<R.length;i+=6)M.q(c.g,R[i],R[i+1],R[i+2],R[i+3],R[i+4],R[i+5]);
+function tileBuild(M,t){if(t.built)return;const c=t.job,R=c.rects;for(let i=0;i<R.length;i+=7)M.q(c.g,R[i],R[i+1],R[i+2],R[i+3],R[i+4],R[i+5],R[i+6]);
  if(M.smoothTile&&!t.all)M.smoothTile(t,c.g);if(M.detailTile&&!t.all)M.detailTile(t,c.g,c.m);for(const op of c.ops)op(c.m);
  t.ground=c.g.v.length?c.g.done():null;t.mesh=c.m.v.length?c.m.done():null;t.built=true;t.job=null}
 function bldMesh(B){if(!B.mesh){const b=new MB();B.fn(b);B.mesh=b.done()}return B.mesh}
