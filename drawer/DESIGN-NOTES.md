@@ -496,3 +496,12 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
 **Tests:**
 - `tests/limbs.js` (new) checks every toy in every animation state: walk, idle routines, jump, punch, dash, hang, think, dance, lose, 10 attack swings, 6 emotes and hit flinches. All 12 toys measure a gap of 0.
 - `tests/ragdoll.js` now also measures the drawn gap. In all 18 physics minigames the worst joint gap and the worst drawn gap are 0.001 or less.
+
+## v2.2: more personality (Nov 30)
+- Each toy has its own eyes: eyelid height, blink rate and pupil size. Sleepy lids pop open when surprised.
+- Personal effects float around each toy: Battery's sparks, Earbud's music notes, Moth's dust, Crayon's wax flecks, Bug's crumbs, Seed's leaves, Coin's and Paperclip's glints, Doodle's pencil lines and Receipt's "$" marks. Charger has a plug light that shows its mood, and Remote has an IR light that flashes when it clicks.
+- Every toy now has three idle routines, picked at random.
+- Sleepy toys nod off with drifting Zs if left standing: Charger, Moth, Remote, Seed and Coin.
+- Catchphrase speech bubbles with babble. On the board, waiting toys chat every 6–12 s, and rivals within 2 spaces jab at each other and answer. On the join screen, a toy says a line when you scroll to it and its win line when you lock in.
+- Specials are voiced in each toy's babble.
+- Tests: limbs (0 gap), perks, exit rules and ragdoll (0.001) all pass. A full CPU game ran with no errors: Remote escaped in round 7.

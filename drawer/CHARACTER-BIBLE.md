@@ -208,6 +208,27 @@ This is the one place that tracks every toy: who it is, how it acts, how it move
 - **Rivalries ✅:** untangles Dead Charger's cord; files Receipt; Earbud thinks it might be its other half.
 - **Hidden stats ✅:** the longest grab reach; the springiest jump.
 
+## Personality layer (v2.2) ✅
+| Toy | Eyes | Sparkle | Idle routines | Nods off? |
+|---|---|---|---|---|
+| AA Battery | wide, blinks fast | sparks fly when running or happy | chases its tail and flops · the long side-eye · power nap, jolts awake | no |
+| Dead Charger | sleepy lids | plug light: green happy, amber normal, red sad, slow pulse asleep | tries to plug in · huge yawn and stretch · untangles its cord | yes, after 9 s |
+| Old Remote | bored half-lids, slow blink | red IR light flashes when it clicks or attacks | clicks and rattles · shakes its batteries back in · bored sigh, looks around | yes, 14 s |
+| Lone Earbud | big and hopeful | music notes float up | listens, then dances · looks around for its other half · hums with eyes shut | no |
+| Doodle | normal, quick blink | blue pencil lines when moving | draws itself · flickers like an eraser is near · stretches like rubber | no |
+| Crayon Stub | normal | wax flecks drop as it walks | colours the floor · admires its work · looks down at how short it is | no |
+| Receipt | small pupils, fast blink | "$" ink marks when happy | checks its total and gasps · curls up · flutters in a breeze | no |
+| Bug | big pupils, rare blink | crumbs drop as it scuttles | nibbles a crumb · polishes its shell · scans with antennae | no |
+| Lint Moth | shy lids, big pupils | dust motes swirl | circles the light · hides behind its wings · dozes | yes, 10 s |
+| Sprouted Seed | gentle lids | little leaves drift up | waters itself · stretches to the light · waves its leaves | yes, 16 s |
+| Coin | smug half-lids | glints flash across it | flips itself · struts · polishes itself | yes, 18 s |
+| Paperclip | wide and eager | a silver glint | bends into shapes · holds up a high-five and waits · twangs | no |
+
+- **Speech bubbles with babble:**
+  - **Board:** every 6–12 s a waiting toy says one of its catchphrases (`CATCH` in `src/acting.js`). If a rival is within 2 spaces, it jabs the rival instead and the rival answers.
+  - **Join screen:** the toy says a line when you scroll to it, and its win line when you lock in.
+- **Shared by everyone:** sleepy lids open wide when surprised or happy, and nodding-off toys lean forward with drifting Zs. Every special is voiced in the toy's own babble.
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.

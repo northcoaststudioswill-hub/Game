@@ -208,7 +208,7 @@ function cpuWantsSpecial(g, u) {
 }
 function doSpecial(g, u, o) {
   const name = SPECIALS[u.char].name, P = u.pow || 1;
-  popText(g, u, name + '!', COLORS[u.seat]); window.__specials = (window.__specials || 0) + 1;
+  popText(g, u, name + '!', COLORS[u.seat]); window.__specials = (window.__specials || 0) + 1; babble(u.char, 3);
   const push = (v, f, stun, knock) => { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; shove(v, dx / d * f * P, dy / d * f * P, u); v.hit = [dx / d, dy / d, 1.6]; if (stun && kbOf(v) > 0) { v.stun = Math.max(v.stun, stun); if (knock) v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 80); } };
   switch (u.char) {
     case 'battery': {        // ZAP: a shock ring around you

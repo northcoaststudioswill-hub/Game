@@ -297,6 +297,7 @@ function toyTick(t, dt, s = {}) {
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);
   if (s.lose) loseTick(t);
+  if (t.aura && t.aura.sleepy && !limp) { t.wob.rotation.x += 0.18 + Math.sin(T * 1.5) * 0.04; t.wob.position.y -= 0.03; }   // nodding off
   t.wob.updateMatrix();
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);
@@ -362,18 +363,21 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
+  auraTick(t, s, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink
+  const EP = EYEPERS[t.id] || { lid: 1, blink: 1, pupil: 1 };
   t.blink -= dt; const closed = t.blink < 0.1;
-  if (t.blink < 0) t.blink = rand(1.5, 4.5);
+  if (t.blink < 0) t.blink = rand(1.5, 4.5) * EP.blink;
   if (!s.look && !s.moving) { t.glanceT = (t.glanceT || 0) - dt; if (t.glanceT <= 0) { t.glanceT = rand(1.2, 3.5); t.glance = Math.random() < 0.55 ? [0, 0] : [rand(-1, 1), rand(-0.4, 0.5)]; } }
   const lk = s.look || (s.moving ? [0, 0] : t.glance || [0, 0]);
   for (const e of t.eyes) {
     if (!e.ball.visible) continue;
-    e.ball.scale.y = e.er * 1.12 * (closed ? 0.1 : 1); e.pupil.visible = !closed;
+    const lid = ['shock', 'big'].includes(t.mood) ? Math.max(EP.lid, 1) : EP.lid;   // sleepy lids open wide when surprised
+    e.ball.scale.y = e.er * 1.12 * (closed ? 0.1 : lid); e.ball.position.y = -(1 - lid) * e.er * 0.35; e.pupil.visible = !closed;
     const big = t.mood === 'shock' ? 0.7 : 1;
-    e.pupil.position.x = lk[0] * e.er * 0.3; e.pupil.position.y = lk[1] * e.er * 0.3; e.pupil.scale.setScalar(big);
+    e.pupil.position.x = lk[0] * e.er * 0.3; e.pupil.position.y = lk[1] * e.er * 0.3 - (1 - lid) * e.er * 0.3; e.pupil.scale.set(big * EP.pupil, big * EP.pupil * Math.min(1, lid + 0.15), big * EP.pupil);
   }
 }
 

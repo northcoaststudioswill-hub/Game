@@ -13976,6 +13976,7 @@ function toyTick(t, dt, s = {}) {
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);
   if (s.lose) loseTick(t);
+  if (t.aura && t.aura.sleepy && !limp) { t.wob.rotation.x += 0.18 + Math.sin(T * 1.5) * 0.04; t.wob.position.y -= 0.03; }   // nodding off
   t.wob.updateMatrix();
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);
@@ -14041,18 +14042,21 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
+  auraTick(t, s, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink
+  const EP = EYEPERS[t.id] || { lid: 1, blink: 1, pupil: 1 };
   t.blink -= dt; const closed = t.blink < 0.1;
-  if (t.blink < 0) t.blink = rand(1.5, 4.5);
+  if (t.blink < 0) t.blink = rand(1.5, 4.5) * EP.blink;
   if (!s.look && !s.moving) { t.glanceT = (t.glanceT || 0) - dt; if (t.glanceT <= 0) { t.glanceT = rand(1.2, 3.5); t.glance = Math.random() < 0.55 ? [0, 0] : [rand(-1, 1), rand(-0.4, 0.5)]; } }
   const lk = s.look || (s.moving ? [0, 0] : t.glance || [0, 0]);
   for (const e of t.eyes) {
     if (!e.ball.visible) continue;
-    e.ball.scale.y = e.er * 1.12 * (closed ? 0.1 : 1); e.pupil.visible = !closed;
+    const lid = ['shock', 'big'].includes(t.mood) ? Math.max(EP.lid, 1) : EP.lid;   // sleepy lids open wide when surprised
+    e.ball.scale.y = e.er * 1.12 * (closed ? 0.1 : lid); e.ball.position.y = -(1 - lid) * e.er * 0.35; e.pupil.visible = !closed;
     const big = t.mood === 'shock' ? 0.7 : 1;
-    e.pupil.position.x = lk[0] * e.er * 0.3; e.pupil.position.y = lk[1] * e.er * 0.3; e.pupil.scale.setScalar(big);
+    e.pupil.position.x = lk[0] * e.er * 0.3; e.pupil.position.y = lk[1] * e.er * 0.3 - (1 - lid) * e.er * 0.3; e.pupil.scale.set(big * EP.pupil, big * EP.pupil * Math.min(1, lid + 0.15), big * EP.pupil);
   }
 }
 
@@ -14306,8 +14310,9 @@ function quirkTick(t, s, dt, limp) {
   if (limp || s.moving || t.emote || t.act || s.cheer || s.carry) { t.quirkT = Math.max(t.quirkT || 0, 2); t.quirk = 0; return; }
   t.quirkT = (t.quirkT ?? rand(2, 6)) - dt;
   if (t.quirkT > 0 && !t.quirk) return;
-  if (!t.quirk) t.quirk = 0.0001;
+  if (!t.quirk) { t.quirk = 0.0001; t.quirkPick = Math.floor(Math.random() * 3); }
   t.quirk += dt; const k = t.quirk / QUIRK_LEN, e = Math.sin(Math.min(1, k) * Math.PI);
+  if (t.quirkPick > 0 && QUIRKS2[t.id]) { QUIRKS2[t.id][t.quirkPick - 1](t, s, e, k); if (k >= 1) { t.quirk = 0; t.quirkT = rand(5, 10); } return; }
   switch (t.id) {
     case 'battery': if (k < 0.7) t.root.rotation.y += k / 0.7 * Math.PI * 4; else { t.wob.rotation.x -= (k - 0.7) / 0.3 * 0.9; setMood(t, 'ko'); } break;   // chases its tail, flops
     case 'charger': t.wob.rotation.x += e * 0.5; s.quirkArm = 'reach'; break;                                                  // tries to plug into the floor
@@ -14422,6 +14427,140 @@ const HIDDEN = {
   moth: { jump: 1.35, dash: 1.1, recover: 1.0, grab: 0.85, turn: 1.0 }, seed: { jump: 0.8, dash: 0.8, recover: 1.15, grab: 1.0, turn: 0.85 },
   coin: { jump: 0.9, dash: 1.2, recover: 0.9, grab: 1.0, turn: 0.8 }, clip: { jump: 1.4, dash: 1.0, recover: 1.0, grab: 1.3, turn: 1.0 },
 };
+
+// ---- eyes with personality: eyelids (1 = wide open), how often they blink, pupil size ----
+const EYEPERS = {
+  battery: { lid: 1.0, blink: 0.6, pupil: 1.1 }, charger: { lid: 0.62, blink: 1.6, pupil: 0.95 }, remote: { lid: 0.7, blink: 1.8, pupil: 0.85 },
+  earbud: { lid: 1.05, blink: 1.0, pupil: 1.15 }, doodle: { lid: 1.0, blink: 0.8, pupil: 0.9 }, crayon: { lid: 0.92, blink: 1.0, pupil: 1.0 },
+  receipt: { lid: 0.95, blink: 0.7, pupil: 0.8 }, bug: { lid: 0.9, blink: 2.2, pupil: 1.2 }, moth: { lid: 0.75, blink: 1.3, pupil: 1.25 },
+  seed: { lid: 0.88, blink: 1.2, pupil: 1.05 }, coin: { lid: 0.8, blink: 1.4, pupil: 0.9 }, clip: { lid: 1.05, blink: 0.9, pupil: 1.1 },
+};
+
+// ---- catchphrases (from CHARACTER-BIBLE.md): said in speech bubbles with the toy's babble voice ----
+const CATCH = {
+  battery: ['BZZT. (He believes in you.)', 'BZZT?! (SQUIRREL?!)', 'BZZT BZZT. (Snack time?)'],
+  charger: ['PLUG IN, BUDDY.', '100%! ...ISH.', 'LOW BATTERY? I GOT YOU.', 'STILL GOT IT.'],
+  remote: ['CLICK. (MUTE.)', 'NEXT CHANNEL.', 'WHO TOOK THE BATTERIES?', 'SEEN IT.'],
+  earbud: ['HAVE YOU SEEN MY OTHER HALF?', 'SHH. LISTENING.', 'THIS ONE\'S A BANGER.', '♪ hmm hm hmm ♪'],
+  doodle: ["I'M A ROUGH DRAFT!", 'LET ME SKETCH THIS OUT.', 'WAIT, I CAN FIX IT.'],
+  crayon: ['STAY IN THE LINES? NO.', 'STILL GOT SOME COLOUR LEFT.', 'MASTERPIECE.'],
+  receipt: ["IT'S ALL ON RECORD.", 'NO RETURNS.', 'TOTAL: 9.99.', "I'LL ITEMIZE THAT."],
+  bug: ['SKRT.', 'CRUMB!', "I'VE SURVIVED WORSE.", 'THIS IS MY DRAWER NOW.'],
+  moth: ['SO WARM...', 'THE LIGHT. THE LIGHT!', "I'M SORRY, LITTLE KEEPER.", '...hi.'],
+  seed: ['A SLOW DAY IS STILL A GOOD DAY.', 'NICE AND STEADY.', 'BRING ME BACK A STORY.'],
+  coin: ['BRO.', "I'VE GOT A GUY. THE GUY IS ME.", 'BUILT DIFFERENT.', 'READ MY REVIEWS: ALL TERRIBLE.'],
+  clip: ["I'LL HOLD THAT.", 'BENT, NOT BROKEN.', 'LET ME FIX THAT.', 'ALL TOGETHER NOW!'],
+};
+const SLEEPY = { charger: 9, moth: 10, seed: 16, remote: 14, coin: 18 };   // seconds standing still before they nod off
+
+// ---- little personal effects that float around each toy (sprites in the toy's own space) ----
+const _auraTex = {};
+function auraTex(kind) {
+  if (_auraTex[kind]) return _auraTex[kind];
+  const draw = {
+    spark: (x, w) => { x.strokeStyle = '#fff6a0'; x.lineWidth = 7; x.beginPath(); x.moveTo(10, 32); x.lineTo(28, 24); x.lineTo(24, 40); x.lineTo(54, 30); x.stroke(); },
+    note: (x) => { x.fillStyle = '#c9a8ff'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♪', 32, 34); },
+    dust: (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 28); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); },
+    glint: (x) => { x.fillStyle = '#fffbe6'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 30; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.fill(); },
+    wax: (x) => { x.fillStyle = pick(['#f07a20', '#e8473f', '#3d7be0', '#3fb35a', '#f2c230']); x.beginPath(); x.arc(32, 32, 16, 0, 7); x.fill(); },
+    leaf: (x) => { x.fillStyle = '#7dde7a'; x.beginPath(); x.ellipse(32, 32, 24, 12, 0.6, 0, 7); x.fill(); },
+    zzz: (x) => { x.fillStyle = '#e9e4ff'; x.font = 'bold 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Z', 32, 34); },
+    ink: (x) => { x.fillStyle = '#5a6a8a'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('$', 32, 34); },
+    crumb: (x) => { x.fillStyle = '#d9a45a'; x.fillRect(20, 22, 22, 18); },
+    line: (x) => { x.strokeStyle = '#2a55d0'; x.lineWidth = 5; x.beginPath(); x.moveTo(6, 40); x.quadraticCurveTo(32, 6, 58, 36); x.stroke(); },
+    led: (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); },
+  }[kind];
+  _auraTex[kind] = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); draw(x, w, h); });
+  return _auraTex[kind];
+}
+function auraSprite(t, kind, size, col) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: auraTex(kind), transparent: true, depthWrite: false, color: col || '#ffffff' }));
+  m.scale.setScalar(size); t.root.add(m); return m;
+}
+// what each toy gives off, and when: [kind, size, per second while moving, per second while idle, per second when happy]
+const AURA = {
+  battery: ['spark', 0.22, 6, 0.6, 5], charger: null, remote: null, earbud: ['note', 0.3, 2.5, 1.4, 3], doodle: ['line', 0.3, 3, 0.4, 1],
+  crayon: ['wax', 0.1, 5, 0, 1], receipt: ['ink', 0.2, 0, 0.3, 2], bug: ['crumb', 0.08, 2, 0.3, 0], moth: ['dust', 0.16, 6, 2, 2],
+  seed: ['leaf', 0.16, 0.6, 0.5, 3], coin: ['glint', 0.32, 0.5, 0.4, 2], clip: ['glint', 0.22, 0.5, 0.4, 1.5],
+};
+function auraTick(t, s, dt) {
+  if (!t.aura) {
+    t.aura = { bits: [], acc: 0, still: 0 };
+    if (t.id === 'charger') { t.aura.led = auraSprite(t, 'led', 0.22, '#7dff8a'); t.aura.led.position.set(0, (HEADTOP[t.id] || 1.2) - 0.05, 0.25); }
+    if (t.id === 'remote') { t.aura.led = auraSprite(t, 'led', 0.2, '#ff3a2a'); t.aura.led.position.set(0, (HEADTOP[t.id] || 1.3) - 0.12, 0.18); }
+  }
+  const A = t.aura, cfg = AURA[t.id], happy = ['big', 'cat'].includes(t.mood);
+  // standing still a long time: the sleepy ones nod off
+  A.still = s.moving || t.act || t.emote ? 0 : A.still + dt;
+  const sleepy = SLEEPY[t.id] && A.still > SLEEPY[t.id] && !s.limp;
+  A.sleepy = sleepy;   // the nodding-off lean is applied in toyTick before the limbs (see sleepLean)
+  if (sleepy) { setMood(t, 'ko'); if (Math.random() < dt * 0.9) spawnBit(t, 'zzz', 0.26, 0.6, 1.8); }
+  if (A.led) { // the charger's light and the remote's IR blink with its mood
+    const col = t.id === 'charger' ? (t.mood === 'sad' || t.mood === 'ko' ? '#ff5a4d' : happy ? '#7dff8a' : '#ffc040') : '#ff3a2a';
+    A.led.material.color.set(col);
+    A.led.material.opacity = t.id === 'remote' ? ((t.act || s.quirkArm === 'point') && Math.sin(T * 40) > 0 ? 1 : 0.15) : sleepy ? 0.2 + Math.abs(Math.sin(T * 1.5)) * 0.6 : 0.95;
+  }
+  if (cfg && !sleepy) {
+    const rate = s.moving ? cfg[2] : happy ? cfg[4] : cfg[3];
+    A.acc += dt * rate; while (A.acc >= 1) { A.acc -= 1; spawnBit(t, cfg[0], cfg[1], s.moving ? 0.25 : 0.5, 1.0); }
+  }
+  for (const b of A.bits) {
+    b.t += dt; const k = b.t / b.life;
+    b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
+    if (b.kind === 'wax' || b.kind === 'crumb') b.vy -= 4 * dt;
+    if (b.kind === 'dust') { b.m.position.x += Math.cos(T * 3 + b.ph) * dt * 0.4; b.m.position.z += Math.sin(T * 3 + b.ph) * dt * 0.4; }
+    b.m.material.opacity = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8;
+    if (b.kind === 'glint') b.m.material.rotation += dt * 3;
+  }
+  for (const b of A.bits) if (b.t >= b.life) { t.root.remove(b.m); b.m.material.dispose(); }
+  A.bits = A.bits.filter(b => b.t < b.life);
+}
+function spawnBit(t, kind, size, rise, life) {
+  if (!t.aura || t.aura.bits.length > 14) return;
+  const top = HEADTOP[t.id] || 1.2, m = auraSprite(t, kind, size);
+  const fromFeet = kind === 'wax' || kind === 'crumb';
+  m.position.set(rand(-0.35, 0.35), fromFeet ? 0.15 : top * rand(0.5, 1.05), rand(-0.2, 0.35));
+  const b = { m, kind, t: 0, life: life * rand(0.7, 1.2), vx: rand(-0.2, 0.2), vy: kind === 'zzz' ? 0.45 : fromFeet ? rand(0.3, 0.8) : rise * rand(0.5, 1.3), vz: rand(-0.1, 0.1), ph: rand(0, 6) };
+  if (kind === 'zzz') { m.position.set(0.25, top + 0.1, 0.1); b.vx = 0.18; }
+  m.material.opacity = 0; t.aura.bits.push(b);
+}
+
+// ---- more idle routines: every toy now has three, picked at random ----
+const QUIRKS2 = {
+  battery: [(t, s, e) => { t.wob.rotation.x += 0.2 * e; setMood(t, 'grit'); t.glance = [0, 0]; },                                                   // the long side-eye
+            (t, s, e, k) => { t.wob.position.y -= 0.1 * e; setMood(t, k < 0.8 ? 'ko' : 'shock'); if (k > 0.8) t.wob.position.y += Math.abs(Math.sin(T * 30)) * 0.15; }],   // power nap, jolts awake
+  charger: [(t, s, e) => { t.wob.scale.y *= 1 + e * 0.12; setMood(t, e > 0.5 ? 'shock' : 'happy'); s.cheer = e > 0.3; },                            // huge yawn and stretch
+            (t, s, e, k) => { t.root.rotation.y += Math.sin(k * Math.PI * 6) * 0.3 * e; t.wob.rotation.z += Math.sin(T * 20) * 0.05 * e; }],          // untangles its cord
+  remote: [(t, s, e) => { t.wob.rotation.z += Math.sin(T * 45) * 0.12 * e; setMood(t, 'shock'); },                                                  // shakes its batteries back in
+           (t, s, e, k) => { t.wob.position.y -= 0.06 * e; setMood(t, 'sad'); t.glance = [Math.sin(k * 8), 0]; }],                                   // bored sigh, looks around
+  earbud: [(t, s, e, k) => { t.root.rotation.y += Math.sin(k * Math.PI * 4) * 0.8 * e; setMood(t, 'shock'); t.glance = [Math.sin(k * 12), 0.3]; },   // looks for its other half
+           (t, s, e) => { t.wob.position.y += Math.sin(T * 5) * 0.04 * e; setMood(t, 'cat'); if (Math.random() < 0.08) spawnBit(t, 'note', 0.3, 0.6, 1); }],   // hums with its eyes shut
+  doodle: [(t, s, e) => { t.root.visible = true; t.wob.scale.x *= 1 + Math.sin(T * 40) * 0.08 * e; t.wob.scale.y *= 1 - Math.sin(T * 40) * 0.08 * e; },  // flickers like an eraser is near
+           (t, s, e) => { t.wob.scale.y *= 1 + e * 0.35; t.wob.scale.x *= 1 - e * 0.15; s.cheer = e > 0.4; }],                                      // stretches like rubber
+  crayon: [(t, s, e) => { t.wob.rotation.x -= 0.25 * e; setMood(t, 'big'); },                                                                       // steps back to admire its work
+           (t, s, e, k) => { t.wob.rotation.x += 0.3 * e; setMood(t, k < 0.6 ? 'sad' : 'happy'); }],                                                 // looks down at how short it is, shrugs
+  receipt: [(t, s, e) => { t.wob.rotation.x += 0.6 * e; t.wob.scale.y *= 1 - 0.25 * e; },                                                          // curls up
+            (t, s, e) => { t.wob.rotation.z += Math.sin(T * 7) * 0.2 * e; setMood(t, 'shock'); }],                                                  // a breeze! it flutters
+  bug: [(t, s, e) => { s.quirkArm = 'water'; if (Math.random() < 0.05) spawnBit(t, 'glint', 0.25, 0.2, 0.6); },                                      // polishes its shell
+        (t, s, e, k) => { t.root.rotation.y += Math.sin(k * Math.PI * 4) * 0.5 * e; t.glance = [Math.sin(k * 10), 0.4]; }],                          // scans with its antennae
+  moth: [(t, s, e) => { t.wob.rotation.x += 0.3 * e; setMood(t, 'cat'); },                                                                          // hides shyly behind its wings
+         (t, s, e) => { t.wob.position.y -= 0.12 * e; setMood(t, 'ko'); if (Math.random() < 0.05) spawnBit(t, 'zzz', 0.24, 0.5, 1.5); }],             // dozes
+  seed: [(t, s, e) => { t.wob.scale.y *= 1 + e * 0.15; s.cheer = true; setMood(t, 'big'); },                                                         // stretches up to the light
+         (t, s, e) => { t.wob.rotation.z += Math.sin(T * 9) * 0.2 * e; if (Math.random() < 0.1) spawnBit(t, 'leaf', 0.16, 0.5, 1); }],             // waves its leaves
+  coin: [(t, s, e, k) => { t.wob.position.y += Math.abs(Math.sin(k * Math.PI * 6)) * 0.08; t.root.rotation.y += Math.sin(k * Math.PI * 3) * 0.4; setMood(t, 'big'); },   // struts
+         (t, s, e) => { if (Math.random() < 0.15) spawnBit(t, 'glint', 0.35, 0.2, 0.5); setMood(t, 'cat'); s.quirkArm = 'water'; }],                 // polishes itself
+  clip: [(t, s, e) => { s.quirkArm = 'point'; t.wob.rotation.z += 0.1 * e; },                                                                        // holds up a hand for a high-five... waits
+         (t, s, e) => { const q = 1 + Math.sin(T * 60) * 0.05 * e; t.wob.scale.y *= q; t.wob.scale.x /= q; }],                                        // twangs like a spring
+};
+
+// ---- speech bubbles: a toy says a line, with its babble voice ----
+function bubbleDraw(x, y, text, col) {
+  ctx.font = `bold 15px ${FONT}`; const w = Math.min(320, ctx.measureText(text).width + 22), h = 30;
+  ctx.save(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.strokeStyle = col || '#2a1d14'; ctx.lineWidth = 3;
+  rr(x - w / 2, y - h, w, h, 12); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x, y + 10); ctx.lineTo(x + 7, y - 1); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fill();
+  ctx.restore(); txt(text, x, y - h / 2, 15, '#2a1d14', 'center', 0);
+}
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
 //   pulled toward the animation pose by muscles, so they swing, lag and flop but can never come apart.
@@ -14907,7 +15046,7 @@ function cpuWantsSpecial(g, u) {
 }
 function doSpecial(g, u, o) {
   const name = SPECIALS[u.char].name, P = u.pow || 1;
-  popText(g, u, name + '!', COLORS[u.seat]); window.__specials = (window.__specials || 0) + 1;
+  popText(g, u, name + '!', COLORS[u.seat]); window.__specials = (window.__specials || 0) + 1; babble(u.char, 3);
   const push = (v, f, stun, knock) => { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; shove(v, dx / d * f * P, dy / d * f * P, u); v.hit = [dx / d, dy / d, 1.6]; if (stun && kbOf(v) > 0) { v.stun = Math.max(v.stun, stun); if (knock) v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 80); } };
   switch (u.char) {
     case 'battery': {        // ZAP: a shock ring around you
@@ -17819,8 +17958,23 @@ function buildHangout(sp) {
   sp.builtAs = sp.name;
 }
 let _lastBoardSel = null;
+// toys waiting on the board chat now and then: a catchphrase, or a jab at a rival standing nearby
+function boardChatter(dt) {
+  G.bubbles = (G.bubbles || []).filter(b => (b.t += dt) < 2.6);
+  G.chatT = (G.chatT ?? rand(4, 8)) - dt;
+  if (G.chatT > 0 || G.ui || G.hand || G.winner) return;
+  G.chatT = rand(6, 12);
+  const idle = G.players.filter(p => p.seat !== G.current && p.toy && !p.anim && !p.carried);
+  if (!idle.length) return;
+  const p = pick(idle);
+  const rival = G.players.find(o => o !== p && o.lane === p.lane && Math.abs(o.pos - p.pos) <= 2 && rivalLine(p.char, o.char));
+  const text = rival ? rivalLine(p.char, rival.char)[0] : pick(CATCH[p.char]);
+  G.bubbles.push({ p, text, t: 0 }); babble(p.char, 4); emote(p.toy, rival ? 'taunt' : 'wave', 1.0);
+  if (rival) setTimeout(() => { if (G && G.bubbles) { G.bubbles.push({ p: rival, text: rivalLine(p.char, rival.char)[1], t: 0 }); babble(rival.char, 4); } }, TEST ? 10 : 1100);
+}
 function boardTick(dt) {
   if (!G || !BW) return;
+  boardChatter(dt);
   // pieces
   for (const p of G.players) {
     if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
@@ -17945,6 +18099,7 @@ function boardOverlay() {
     ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
     txt(i === GATES[0] ? 'CRACK: WAY OUT' : i === GATES[2] ? 'ASH CHUTE: WAY OUT' : 'GATE: WAY OUT', x, y - 44, 16, '#ffe680', 'center', 5);
   }
+  for (const b of G.bubbles || []) { if (!b.p.toy) continue; const q = b.p.toy.root.position, [x, y] = toScreen(new THREE.Vector3(q.x, q.y + 1.9, q.z)); bubbleDraw(x, y - Math.min(1, b.t * 6) * 6, b.text, pcol(b.p)); }
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
 }
 const BOARD = {
@@ -18311,11 +18466,11 @@ function joinScreen() {
             continue;
           }
           if (!slot.ready) {
-            const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); };
+            const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); slot.say = { text: pick(CATCH[CAST[slot.char].id]), t: 0 }; babble(CAST[slot.char].id, 4); };
             if (i.l) step(-1); if (i.r) step(1);
             if (i.u) { slot.hat = (slot.hat + HATS.length - 1) % HATS.length; sfx('sel'); } if (i.dn) { slot.hat = (slot.hat + 1) % HATS.length; sfx('sel'); }
             if (i.yp || i.xp) { slot.tint = (slot.tint + 1) % TINTS.length; sfx('sel'); }
-            if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); }
+            if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); slot.say = { text: WINLINE[CAST[slot.char].id], t: 0 }; babble(CAST[slot.char].id, 6); }
             if (i.bp) { slot.dev = null; sfx('no'); }
           } else {
             if (i.bp) { slot.ready = false; sfx('no'); }
@@ -18341,6 +18496,7 @@ function joinScreen() {
           if (!s.ready) { txt('<', x - 112, y + 20, 44, '#fff', 'center', 6); txt('>', x + 112, y + 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 168, 16, '#e9dcc2', 'center', 4); }
           else txt('READY!', x, y + 168, 24, '#7dff8a', 'center', 5);
           txt(DEVNAME[s.dev], x, y + 192, 13, '#e9dcc2', 'center', 3);
+          if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y + 8, s.say.text, COLORS[i]);
         });
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
         panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);

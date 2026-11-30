@@ -801,8 +801,23 @@ function buildHangout(sp) {
   sp.builtAs = sp.name;
 }
 let _lastBoardSel = null;
+// toys waiting on the board chat now and then: a catchphrase, or a jab at a rival standing nearby
+function boardChatter(dt) {
+  G.bubbles = (G.bubbles || []).filter(b => (b.t += dt) < 2.6);
+  G.chatT = (G.chatT ?? rand(4, 8)) - dt;
+  if (G.chatT > 0 || G.ui || G.hand || G.winner) return;
+  G.chatT = rand(6, 12);
+  const idle = G.players.filter(p => p.seat !== G.current && p.toy && !p.anim && !p.carried);
+  if (!idle.length) return;
+  const p = pick(idle);
+  const rival = G.players.find(o => o !== p && o.lane === p.lane && Math.abs(o.pos - p.pos) <= 2 && rivalLine(p.char, o.char));
+  const text = rival ? rivalLine(p.char, rival.char)[0] : pick(CATCH[p.char]);
+  G.bubbles.push({ p, text, t: 0 }); babble(p.char, 4); emote(p.toy, rival ? 'taunt' : 'wave', 1.0);
+  if (rival) setTimeout(() => { if (G && G.bubbles) { G.bubbles.push({ p: rival, text: rivalLine(p.char, rival.char)[1], t: 0 }); babble(rival.char, 4); } }, TEST ? 10 : 1100);
+}
 function boardTick(dt) {
   if (!G || !BW) return;
+  boardChatter(dt);
   // pieces
   for (const p of G.players) {
     if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
@@ -927,6 +942,7 @@ function boardOverlay() {
     ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
     txt(i === GATES[0] ? 'CRACK: WAY OUT' : i === GATES[2] ? 'ASH CHUTE: WAY OUT' : 'GATE: WAY OUT', x, y - 44, 16, '#ffe680', 'center', 5);
   }
+  for (const b of G.bubbles || []) { if (!b.p.toy) continue; const q = b.p.toy.root.position, [x, y] = toScreen(new THREE.Vector3(q.x, q.y + 1.9, q.z)); bubbleDraw(x, y - Math.min(1, b.t * 6) * 6, b.text, pcol(b.p)); }
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
 }
 const BOARD = {

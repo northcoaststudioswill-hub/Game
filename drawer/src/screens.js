@@ -253,11 +253,11 @@ function joinScreen() {
             continue;
           }
           if (!slot.ready) {
-            const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); };
+            const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); slot.say = { text: pick(CATCH[CAST[slot.char].id]), t: 0 }; babble(CAST[slot.char].id, 4); };
             if (i.l) step(-1); if (i.r) step(1);
             if (i.u) { slot.hat = (slot.hat + HATS.length - 1) % HATS.length; sfx('sel'); } if (i.dn) { slot.hat = (slot.hat + 1) % HATS.length; sfx('sel'); }
             if (i.yp || i.xp) { slot.tint = (slot.tint + 1) % TINTS.length; sfx('sel'); }
-            if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); }
+            if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); slot.say = { text: WINLINE[CAST[slot.char].id], t: 0 }; babble(CAST[slot.char].id, 6); }
             if (i.bp) { slot.dev = null; sfx('no'); }
           } else {
             if (i.bp) { slot.ready = false; sfx('no'); }
@@ -283,6 +283,7 @@ function joinScreen() {
           if (!s.ready) { txt('<', x - 112, y + 20, 44, '#fff', 'center', 6); txt('>', x + 112, y + 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 168, 16, '#e9dcc2', 'center', 4); }
           else txt('READY!', x, y + 168, 24, '#7dff8a', 'center', 5);
           txt(DEVNAME[s.dev], x, y + 192, 13, '#e9dcc2', 'center', 3);
+          if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y + 8, s.say.text, COLORS[i]);
         });
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
         panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);
