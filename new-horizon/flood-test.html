@@ -3869,7 +3869,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function nearestPerson() { var best = null, bd = 1.6; G.ents.forEach(function (e) { if (!alive(e)) return; var d = dist(e, G.ezra); if (d < bd) { bd = d; best = e; } }); return best; }
   function nearItem() { var r = null; ITEMS.forEach(function (it) { if (!it.taken && G.ezra.deck === it.deck && Math.hypot(it.x - G.ezra.x, it.z - G.ezra.z) < 1.3) r = it; }); return r; }
   function nearJam() { return G.ezra.deck === 'C' && G.jam && !G.jam.open && Math.abs(G.ezra.x - G.jam.x) < 1.3 && Math.abs(G.ezra.z - G.jam.z) < 1.2; }
-  function stairCloser(s) { var p = s.at[G.ezra.deck]; return !focus || Math.hypot(p[0] - G.ezra.x, p[1] - G.ezra.z) < dist(focus, G.ezra); }
+  // people already with you never block a stair, a boat, an item or the rail
+  function ours(p) { return G.followers.indexOf(p) >= 0 || p.state === 'tag'; }
+  function stairCloser(s) { var p = s.at[G.ezra.deck]; return !focus || ours(focus) || Math.hypot(p[0] - G.ezra.x, p[1] - G.ezra.z) < dist(focus, G.ezra); }
   function tap(k) {
     if (!G || !G.running || G.over || G.climb) return;
     var s = nearStair(G.ezra), p = focus;
@@ -3883,11 +3885,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nbt = nearBattery(); if (nbt && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); nbt.taken = true; nbt.g.visible = false; G.battery = 1; G.torchOn = true; say('Crew locker', 'Fresh batteries. The beam goes white again.'); return; }
     if (k === ' ' && G.vaultNear && !G.vault) { startVault(G.vaultNear); return; }
     if (k === 'l') { G.torchOn = !G.torchOn; return; }
-    if (k === 'z' && !ev.repeat) { G.crouch = !G.crouch; return; }
-    if (it && k === 'e' && (!p || dist(p, G.ezra) > 0.9)) { NH_ANIM.play(G.ezra.m, 'pickup'); it.taken = true; G.carry.push(it); if (it.mesh.parent) it.mesh.parent.remove(it.mesh); G.ezra.m.fig.add(it.mesh); it.mesh.position.set(0, 0.55 + G.carry.length * 0.22, -0.32); it.mesh.scale.setScalar(0.55); say('Ezra', 'You grab ' + it.name + '. It\'s heavy.'); return; }
+    if (k === 'z') { G.crouch = !G.crouch; return; }
+    if (it && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 0.9)) { NH_ANIM.play(G.ezra.m, 'pickup'); it.taken = true; G.carry.push(it); if (it.mesh.parent) it.mesh.parent.remove(it.mesh); G.ezra.m.fig.add(it.mesh); it.mesh.position.set(0, 0.55 + G.carry.length * 0.22, -0.32); it.mesh.scale.setScalar(0.55); say('Ezra', 'You grab ' + it.name + '. It\'s heavy.'); return; }
     var nb = nearBoat(G.ezra);
-    if (nb && k === 'e' && (!p || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
-    if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { jump(); return; }
+    if (nb && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
+    if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { jump(); return; }
     if (s && stairCloser(s) && (k === 'e' || k === 'q')) {
       if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
       if (k === 'e') { if (s.cutUp === G.ezra.deck) { say('Ezra', 'The aft stair has collapsed above you. Find another way up.'); return; } if (s.blockedOn && s.blockedOn[G.ezra.deck]) { say('Ezra', 'Fire. You can\'t get through the galley.'); return; } if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
@@ -5439,10 +5441,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) { G.toast = null; renderToast(); } }
     var s = nearStair(G.ezra), p = focus, who = '', ks = [], dk = G.ezra.deck;
     var nih = nearItem();
-    if (nih && (!p || dist(p, G.ezra) > 0.9)) { who = nih.name + '<span>Under the water. Worth going back up for?</span>'; ks.push('<span class="k"><b>E</b>Take it</span>'); }
+    if (nih && (!p || ours(p) || dist(p, G.ezra) > 0.9)) { who = nih.name + '<span>Under the water. Worth going back up for?</span>'; ks.push('<span class="k"><b>E</b>Take it</span>'); }
     var nbh = nih ? null : nearBoat(G.ezra);
-    if (nih) {} else if (nbh && (!p || dist(p, G.ezra) > 1.0)) { who = nbh.name + '<span>Loading · ' + nbh.seats + ' seats left · lowers at ' + fmt(nbh.time) + '</span>'; ks.push('<span class="k"><b>E</b>Board' + (G.followers.length ? ' with your group' : '') + '</span>'); }
-    else if (nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
+    if (nih) {} else if (nbh && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { who = nbh.name + '<span>Loading · ' + nbh.seats + ' seats left · lowers at ' + fmt(nbh.time) + '</span>'; ks.push('<span class="k"><b>E</b>Board' + (G.followers.length ? ' with your group' : '') + '</span>'); }
+    else if (nearRail(G.ezra) && !s && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (s && stairCloser(s)) {
       who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : (stairGoesDown(s, dk) ? 'Down to the ' + DECKS[downFrom(dk)].name.split(' · ')[1] : 'Blocked')))) + '</span>';
       if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (stairGoesDown(s, dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }

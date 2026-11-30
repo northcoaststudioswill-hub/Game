@@ -62,7 +62,7 @@
     if (sub.near && d < sub.near) { if (sub.hold != null) set(sub.hold, true); else pulse(sub.press, 700); return; }
     var nv = api.nav(sub.x, sub.z); var dx2 = nv ? nv[0] : sub.x - E.x, dz2 = nv ? nv[1] : sub.z - E.z;
     if (!nv) { M.noPath = (M.noPath || 0) + 1; if (M.noPath % 40 === 1) log('no path to ' + sub.name + ' from ' + E.deck + ' ' + E.x.toFixed(1) + ',' + E.z.toFixed(1)); }
-    steer(dx2, dz2, api.CAM.yaw, 1); if (d > 6) set(B.RT, false);
+    steer(dx2, dz2, api.CAM.yaw, 1); if ((G.crushK || 1) < 0.9 || M.stuckT > 1) set(B.RT, true);
     // stuck: vault, then ban the stair and try another
     var pos = [E.x, E.z]; if (M.lastPos && Math.hypot(pos[0] - M.lastPos[0], pos[1] - M.lastPos[1]) < 0.05 && !E.m.rd && !E.gettingUp) M.stuckT += 0.12; else M.stuckT = Math.max(0, M.stuckT - 0.06); M.lastPos = pos;
     if (M.stuckT > 2) pulse(B.RB, 900);
