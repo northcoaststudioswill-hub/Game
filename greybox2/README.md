@@ -55,6 +55,20 @@ Content packs, on when the game file asks (`"modules": { "yard": true }`): **yar
 `examples/training-yard.greybox.js` and `examples/v22-world.greybox.js` (yard, city, Shiba and ocelot) are game
 files ready to start from.
 
+## Kits for a new game
+
+Ready-made game systems; each is described at the top of its file in `src/kits/` and set up from the game file.
+
+| Kit | Switch | What a game gets |
+|---|---|---|
+| Health (`health.js`) | `"modules": { "health": true }` | Hit points for everyone: knocks, falls, hazard areas (fire, spikes, acid) and falling out of the world hurt; invincible moments; death (limp) and coming back at the checkpoint; hearts heal |
+| HUD (`hud.js`) | on | Health bars, damage numbers, bars over hurt foes, counters (`kit.hudCounter`), an objective arrow, a minimap (`"hud": { "minimap": true }`) |
+| Enemies (`enemies.js`) | on | `{ "type": "enemy", "kind": "grunt" \| "archer" \| "brute" \| "biter" }`: patrol, guard or wander; see and hear; alert their group; take turns attacking with a wind-up; search, flee; `"enemies"` adds kinds |
+| Economy (`economy.js`) | on | Money and a pouch of goods; pickups; shops and workbenches (crafting recipes); enemies drop loot; useable goods (potions heal); kept in the save |
+| Quests (`quests.js`) | on | A quest log (J): goals that count (defeat, collect, reach, craft, buy, missions, events, flags), rewards, chains; the tracked quest on screen with the arrow; achievements, all-time stats and forever-unlocks that outlast saves |
+| Menus (`menus.js`) | `"modules": { "menus": true }` | A title screen (Continue, New game, Load, Settings, Credits), pause (Escape / Start), save slots, settings that stick |
+| Level generator (`levelgen.js`) | on | Dungeons, towns, obstacle courses and arenas from a seed, made of ordinary things the editor can change (F9, `kit.generate`, `"generate"` in the game file) |
+
 ## Building in the game
 
 Made for a phone first; everything they change is the game file, so it saves and shares like the rest.
@@ -66,6 +80,7 @@ Made for a phone first; everything they change is the game file, so it saves and
 | Story | F3 | Missions (steps, goals, time limits, dialogue, a giver) and triggers (when ... do ...) from menus; Test starts a mission |
 | Scenes | F4 | Cutscenes: Add shot here keeps the camera; lines; Move sends a character to the cursor; triggers do `{ "scene": "name" }` |
 | Replay | F6 / F7 / F8 | Record a run, race its ghost, watch it back with the world held (the stick scrubs) |
+| Generate | F9 | Build a dungeon, town, course or arena from a seed where you stand (or at the editor's cursor); its pieces go into the game file to edit |
 
 `python3 share_to_arcade.py ../games/my-game --arcade path/to/arcade` packages a game the way the North Coast Arcade
 keeps games (its files, a cover, its catalog entry and shelves); `--out folder` writes the files to add by hand. It
