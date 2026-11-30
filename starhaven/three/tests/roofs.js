@@ -24,7 +24,8 @@ const { chromium } = require('playwright'); const path = require('path');
   // catch him up and he goes on
   await page.waitForTimeout(800);
   const v0 = await ev(() => SH.roofs.vI); await ev(() => { const v = SH.actors.npcs.find(n => n.id === 'vesper'), p = SH.actors.player; p.pos.set(v.pos.x - 1.5, v.pos.y + 0.05, v.pos.z - 1); });
-  check('Caught up, he slips across to the next roof as a shadow', await until(v0 => SH.roofs.vI > v0, 12000, v0));
+  const caught = await until(v0 => SH.roofs.vI > v0, 12000, v0);
+  check('Caught up, he slips across to the next roof as a shadow', caught, caught ? null : await ev(() => { const v = SH.actors.npcs.find(n => n.id === 'vesper'), p = SH.actors.player; return { vI: SH.roofs.vI, air: p.air, py: p.pos.y, d: Math.hypot(p.pos.x - v.pos.x, p.pos.z - v.pos.z), busy: SH.story.busy, act: SH.roofs.active, fight: SH.roofs.fight, wait: SH.roofs.wait, dlg: document.getElementById('dialog').classList.contains('show'), state: p.state, climb: p.climb }; }));
   // a fall
   await onRoof(1); await page.waitForTimeout(500); await ev(() => { const p = SH.actors.player; p.pos.set(SH.roofs.OX + 6, 3, 12.5); p.air = true; p.vy = -5; });
   const back = await advance(() => !SH.story.busy && SH.actors.player.pos.y > 6 && !SH.roofs.falling, 20000);

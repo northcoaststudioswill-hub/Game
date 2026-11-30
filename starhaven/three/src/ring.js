@@ -73,10 +73,10 @@
       const bar = new THREE.Mesh(new THREE.BoxGeometry(2, 0.08, 0.1), wood); bar.position.y = 1.2; rack.add(bar);
       for (let i = 0; i < 5; i++) { const bl = M(new THREE.BoxGeometry(0.06, 1.1, 0.03), '#c8a878', { inkW: 0.5 }); bl.position.set(-0.8 + i * 0.4, 0.62, 0.08); bl.rotation.z = 0.08; rack.add(bl); } }
     // the Five's house behind, its lit windows, and the city's towers beyond
-    { const h = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 6), S.gfx.texMat('#6a5a7a', 'stone', 4, 2)); h.castShadow = true; S.gfx.ink(h, 1.2); put(h, 0, -20.5, 0, 4);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(11.5, 4, 4), S.gfx.texMat('#3a2c58', 'shingle', 4, 2)); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.4; S.gfx.ink(roof, 1); put(roof, 0, -20.5, 0, 10);
-      for (let i = 0; i < 5; i++) for (const y of [2, 5.2]) { const wdw = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.4), S.gfx.glow(i % 2 ? '#ffd27a' : '#ffc060')); put(wdw, -7 + i * 3.5, -17.45, 0, y); }
-      const door = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.8), S.gfx.glow('#ffb860')); put(door, 0, -17.44, 0, 1.4); }
+    { const h = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 6), S.gfx.texMat('#6a5a7a', 'stone', 4, 2)); h.castShadow = true; S.gfx.ink(h, 1.2); put(h, 0, -26, 0, 4);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(11.5, 4, 4), S.gfx.texMat('#3a2c58', 'shingle', 4, 2)); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.4; S.gfx.ink(roof, 1); put(roof, 0, -26, 0, 10);
+      for (let i = 0; i < 5; i++) for (const y of [2, 5.2]) { const wdw = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.4), S.gfx.glow(i % 2 ? '#ffd27a' : '#ffc060')); put(wdw, -7 + i * 3.5, -22.95, 0, y); }
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.8), S.gfx.glow('#ffb860')); put(door, 0, -22.94, 0, 1.4); }
     for (const [lx, z, w, h] of [[-26, -40, 5, 26], [-12, -55, 6, 34], [10, -48, 5, 30], [28, -36, 6, 22], [30, 8, 5, 18], [-30, 14, 6, 20], [24, 60, 7, 24], [-24, 64, 6, 28]]) {
       const tw = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.45, w * 0.55, h, 8), S.gfx.texMat('#3a3458', 'stone', 2, 6)); S.gfx.ink(tw, 1.4); put(tw, lx, z, 0, h / 2);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(w * 0.6, h * 0.25, 8), S.gfx.texMat('#2a2048', 'shingle', 2, 2)); S.gfx.ink(cap, 1.2); put(cap, lx, z, 0, h + h * 0.125);

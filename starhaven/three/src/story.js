@@ -208,7 +208,7 @@
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
-    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' ? 'stone' : 'snow';
+    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
@@ -692,6 +692,8 @@
   }
 
   // ================================================================ Chapter 1: Ashes
+  // Chapter 2: her own hunter's clothes again, made over in the Dusk House's colours, and still lit
+  const DUSK = () => ({ lit: true, glowCol: '#c8a8ff', top: '#3a3a78', topD: '#24244e', trim: '#c8c8e8', cloak: '#1a1638', lining: '#6a4ab0', scarf: '#8a6ad8', collar: '#c8c8e8', buckle: '#d8d8f0', bracer: '#2a2440', boots: '#2a2234' });
   const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
   St.jumpCh1 = () => run(ch1Begin);   // for tests
   St.jumpRoofTest = () => run(async () => {   // for tests: Starhaven, lamps and mural done, straight to the roof
@@ -1117,7 +1119,7 @@
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); }
     if (a.star) a.star.g.visible = false;
-    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
     const g = garrick(); Object.assign(g, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkGarrick }); g.fig.anim.storyExpr = null;
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: 'cross', walkTo: null, talk: null });
     cl.pos.set(X - 13.2, 1.0, -2); cl.yaw = Math.PI / 2;   // up in the stands, watching
@@ -1214,7 +1216,7 @@
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false); S.lib.setLvl(0); S.lib.clearLanterns();
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; }
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
-    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: 0, yFix: 0 });
     let th = a.npcs.find(n => n.id === 'thane'); if (!th) th = a.addNpc('thane', 'thane', 0, 0, 0);
     { const [x, z] = polar(9.0, 0); Object.assign(th, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkThane, lvl: 2, yFix: S.lib.LVY[2] }); th.pos.set(X + x, S.lib.LVY[2], z - 1.6); th.yaw = Math.PI; }
@@ -1281,11 +1283,11 @@
   St.jumpTether = () => run(tetherBegin);
   async function tetherBegin() {
     const a = A(), p = a.player, T = S.tether; S.save.reach('jumpTether'); T.build(); T.active = true; const c = T.at();
-    St.step = 'tether'; St.forceHour = 'night'; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
+    St.step = 'tether'; St.forceHour = 'night'; St.seen.ring = 1;   /* no 'Training Ring' banner up on the roof */ F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; setButtons(false);
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
-    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
+    A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: T.Y });
     await S.ui.page('CHAPTER 2 · THE TETHER', null, 'That night, on the flat roof of the Five\'s house, with the city lit below and a bottle of the plum stuff between two chairs.');
     p.pos.set(c.x - 1.6, T.Y, c.z - 1.6); p.yaw = Math.PI * 0.85; cl.pos.set(c.x + 1.6, T.Y, c.z - 1.8); cl.yaw = -Math.PI * 0.75; S.cam.snapBehind();
@@ -1345,10 +1347,10 @@
     p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
-    A().dressPlayer(LIT()); A().wristRing(); S.lib.clearLanterns(); F.roofsWon = 0; F.roofsEnded = 0; Rf.vI = 0; Rf.fight = false; Rf.foes = []; Rf.falling = false; Rf.toldFar = false; Rf.arrived = false;
+    A().dressPlayer(DUSK()); A().wristRing(); S.lib.clearLanterns(); F.roofsWon = 0; F.roofsEnded = 0; Rf.vI = 0; Rf.fight = false; Rf.foes = []; Rf.falling = false; Rf.toldFar = false; Rf.arrived = false;
     let v = a.npcs.find(n => n.id === 'vesper'); if (!v) v = a.addNpc('vesper', 'vesper', 0, 0, 0);
-    Object.assign(v, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: r0[4] }); v.pos.set(X + r0[0] + 1.6, r0[4], r0[1] + 1.4); v.yaw = Math.PI;
-    p.pos.set(X + r0[0] - 1, r0[4], r0[1] - 2); p.yaw = 0; Rf.lastRoof = r0; S.cam.snapBehind();
+    Object.assign(v, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: r0[4] }); v.pos.set(X + r0[0] + 2.2, r0[4], r0[1] + 2.6); v.yaw = Math.PI;
+    p.pos.set(X + r0[0] - 1.6, r0[4], r0[1] - 2.8); p.yaw = 0; Rf.lastRoof = r0; S.cam.snapBehind();
     await S.ui.page('CHAPTER 2 · THE ROOFTOPS', null, 'The next night. Vesper, the spymaster, does not report indoors. Walls have ears in a city of light, he says, and roofs only have stars.');
     S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.roofs = 1;
     const mid = v3((p.pos.x + v.pos.x) / 2, r0[4] + 1.5, (p.pos.z + v.pos.z) / 2); S.ui.cine(true); S.cam.move(v3(mid.x + 3, mid.y + 0.6, mid.z - 2.5), mid, v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.2), mid, 6, 40);
@@ -1356,7 +1358,7 @@
     await lines([['vesper', 'Caelum\'s painter.'], ['wren', 'You\'re Vesper. You\'re very quiet.'], ['vesper', 'It\'s my best quality. Keep up. If you fall, the shadows won\'t catch you. Not yet.'],
       ['narr', 'His shadow moves before he does. It slides off the edge of the roof, and he goes with it, and he is on the next one.']]);
     S.ui.cine(false); S.cam.endCine(0.6); S.ui.area('THE ROOFTOPS', 'Starhaven by night, roof to roof behind the spymaster');
-    Rf.active = true; p.climb = true; p.plat = Rf; setButtons(true); S.ui.goal('Follow Vesper across the roofs');
+    Rf.active = true; Rf.since = 0; p.climb = true; p.plat = Rf; setButtons(true); S.ui.goal('Follow Vesper across the roofs');
     S.ui.tip('{jump} to jump, {jump} again in the air, {dash} to dash. Keep up with the violet ring at his feet.', 6000);
   }
   async function roofsEvent(name, w) {

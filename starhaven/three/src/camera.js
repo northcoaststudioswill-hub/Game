@@ -108,5 +108,5 @@
   cam.cine = function (pos, look, fov, fn) { cam.mode = 'cine'; cam.shot = { pos: pos.clone(), look: look.clone(), fov: fov || 42, t: 0, fn: fn || null }; S.gfx.camera.fov = cam.shot.fov; S.gfx.camera.updateProjectionMatrix(); };
   cam.move = function (p0, l0, p1, l1, dur, fov) { cam.cine(p0, l0, fov, (t, s) => { const k = S.smooth(S.clamp(t / dur, 0, 1)); s.pos.lerpVectors(p0, p1, k); s.look.lerpVectors(l0, l1, k); }); };
   cam.orbit = function (center, radius, height, speed, a0, fov) { cam.cine(center, center, fov || 40, (t, s) => { const a = a0 + t * speed; s.pos.set(center.x + Math.sin(a) * radius, center.y + height, center.z + Math.cos(a) * radius); s.look.copy(center); }); cam.shot.fn(0, cam.shot); };
-  cam.endCine = function (blend) { if (cam.mode !== 'cine') return; cam.mode = 'follow'; cam.fromPos.copy(S.gfx.camera.position); cam.fromQ.copy(S.gfx.camera.quaternion); cam.blend = cam.blendT = blend || 0.6; cam.sinceLook = 0; };
+  cam.endCine = function (blend) { cam.revealK = 0;   /* a staged entrance stands in for the reveal of a new place */ if (cam.mode !== 'cine') return; cam.mode = 'follow'; cam.fromPos.copy(S.gfx.camera.position); cam.fromQ.copy(S.gfx.camera.quaternion); cam.blend = cam.blendT = blend || 0.6; cam.sinceLook = 0; };
 })(window.SH);

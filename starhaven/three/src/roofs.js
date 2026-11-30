@@ -61,10 +61,10 @@
       if (k >= 1) { Rf.hop = null; v.fig.group.visible = true; } }
     else { v.yFix = r[4]; v.pos.y = r[4]; if (Math.random() < dt * 5) S.fx.mote(V(v.pos.x + (Math.random() - 0.5), v.pos.y + 0.2, v.pos.z + (Math.random() - 0.5)), '#1a1030', 0.4, 0.9); }   // shadows that move on their own
     if (Rf.vring) { Rf.vring.position.set(v.pos.x, v.pos.y + 0.03, v.pos.z); Rf.vring.visible = !Rf.fight; Rf.vring.material.opacity = 0.4 + Math.sin((S.now || 0) * 3) * 0.2; }
-    if (!Rf.active || Rf.fight || S.story.busy) return;
+    if (!Rf.active || Rf.fight || S.story.busy) return; Rf.since = (Rf.since || 0) + dt;
     // he goes on when she has caught him up
     const d = Math.hypot(p.pos.x - v.pos.x, p.pos.z - v.pos.z); v.yaw = Math.atan2(p.pos.x - v.pos.x, p.pos.z - v.pos.z);
-    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.ROOFS.length - 1 && !p.air) { Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); } }
+    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.ROOFS.length - 1 && !p.air && Rf.since > 1.2) {   /* (not the moment the talking stops) */ Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); } }
     if (d > 15 && !Rf.toldFar) { Rf.toldFar = true; S.story.event('roofFar'); }
     // where she last stood safely, for a fall
     const rr = Rf.roofAt(p.pos.x, p.pos.z); if (rr && !p.air && Math.abs(p.pos.y - rr[4]) < 0.1) Rf.lastRoof = rr;

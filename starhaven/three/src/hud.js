@@ -28,7 +28,7 @@
   H.tick = function () {
     const p = S.actors.player; if (!p) return;
     const busy = S.story.busy || S.cam.mode === 'cine' || document.body.classList.contains('cine') || S.story.step === 'dawn' || S.story.step === 'night', n = S.story.nearest ? S.story.nearest() : null, climb = !!p.climb;
-    const verb = n ? n.label.split(' ')[0] : 'TALK', vIcon = { TALK: 'talk', GIVE: 'give', READ: 'look', LOOK: 'look', CHECK: 'look', OPEN: 'look', TOUCH: 'look', TRY: 'look', LAY: 'give', PAINT: 'look', PET: 'talk' }[verb] || 'talk';
+    const verb = n ? n.label.split(' ')[0] : 'TALK', vIcon = { TALK: 'talk', GIVE: 'give', READ: 'look', LOOK: 'look', CHECK: 'look', OPEN: 'look', TOUCH: 'look', TRY: 'look', LAY: 'give', PAINT: 'look', PET: 'talk', CLIMB: 'look' }[verb] || 'talk';
     const fight = S.actors.wolves.some(w => w.aggro && !w.dead && !w.gone) || (S.actors.targets && S.actors.targets().length && S.flags.armed);
     const armed = !(p.over && p.over.bow === false);
     setBtn('attack', 'attack', 'STRIKE', climb || !(p.over ? p.over.daggers !== false : true));
