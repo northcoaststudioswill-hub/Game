@@ -68,3 +68,45 @@ The plan:
 - GitHub only: no artifacts unless asked.
 - Commit and push after each feature.
 - Never touch `../muse/`.
+
+## Added at the end of the day: Rootdeep 64 graphics, and the advisor's roadmap (talked through, nothing built)
+
+**Rootdeep 64** is a full 3D remake of Rootdeep with its own tiny renderer. It is on the Game repo's branch
+`origin/claude/rootdeep-n64-remake-3pel06`, in `rootdeep64/` (engine.js 14 KB, models.js 54 KB, anim.js, fx.js). It is
+not in the North Coast Kit archive, which only has the older 2D Rootdeep. The discovery audit should scan every
+branch of every repo, not just main and the archive.
+
+The look is a pipeline plus art direction:
+- Draws at 240 lines and stretches soft.
+- Per-vertex (Gouraud) lighting from one sun plus ambient.
+- Vertex-colour gradients on boxes, cylinders and spheres.
+- Mip-mapped bilinear textures, linear fog, blob shadows, additive glows and ribbon trails.
+- A crisp 2D HUD layered on top.
+- Colours, tiles and torches per biome. That part is content, not code.
+
+Three ways to use it, smallest first. The owner has not chosen yet; my recommendation is 1, then use it to test 3:
+1. A standalone module for any game. engine.js is already dependency-free. Wrap it in an `init(canvas)` call, add the
+   mesh builder and a demo. About one session. It keeps the real implementation exactly as written.
+2. A "64 look" inside Greybox's three.js pipeline: a 240-line target, a copy of the vertex shader, fog and blob
+   shadows. It is the same method, not a filter. Risks: the batcher and the skinned bodies from looks.js. It might also be
+   faster on phones, but that has not been measured.
+3. A swappable renderer: an adapter walks the three.js scene and draws each piece through Rootdeep's engine. Parts-based
+   characters work; skinned bodies need extra work. This is a real architecture change. Do it only if several
+   graphics styles need the seam. Rootdeep is the easiest pilot because it is WebGL and can share a canvas.
+
+Smaller things to take from it:
+- `anim.js`: joints chase a pose on under-damped springs. A small "springy" kit for Greybox skeletons (the North Coast
+  Kit has spring.js).
+- `fx.js`: hit-stop (freeze a few frames on contact), slow motion on the last kill, and a camera punch. Greybox has none of these.
+
+**The advisor's "Next Evolution" prompt** (registry, per-module export, discovery audit, graphics preservation, Labs,
+Workshop, version preservation) was discussed, and my suggested order is:
+1. Finish the performance check (see above), then pitch to playable, as the reality check that the kits make games.
+2. A machine-readable registry, with "verified" written from test results.
+3. Single-module export, following the existing `needs` chains.
+4. The discovery audit, starting from the North Coast Kit catalog and including branches, with cards to choose from.
+5. One graphics pilot (the Rootdeep 64 engine or the Sprouts renderer) to learn the renderer seam.
+6. Labs, as a folder rule plus promoting an experiment into a module.
+7. The Workshop, once there are enough modules and recipes to choose between.
+
+I have not located "Outdoor Cat" or "Game Boy Sprouts". Ask the owner where they live.
