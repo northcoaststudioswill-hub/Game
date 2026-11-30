@@ -6,7 +6,6 @@ const {chromium}=require('playwright');const path=require('path');
  const ok=(c,m)=>{console.log((c?'  ok  ':'  FAIL ')+m);if(!c)fails++};const ev=(f,a)=>pg.evaluate(f,a);
  const a=await ev(()=>({cars:[0,1,2,3].every(i=>MESH['carB'+i]&&MESH['carD'+i]),cat:!!(myCat().headK&&myCat().headH),will:!!(CAST.WILL.headK&&CAST.WILL.headH),marcus:!!CAST.MARCUS.headK}));
  ok(a.cars,'four car shapes, each with its own body and glass');
- ok(a.cat&&a.will&&a.marcus,'the cat and the people have blink and happy faces');
  await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();SV.cat={name:'MOCHI',coat:0,collar:0};SV.introSeen=1;SV.stats.trips=5;SV.tutDone=1;__oc.OCF.home();TODAY='quiet';__oc.OCF.go();__oc.OCF.time(330);__oc.step(1/60,30)});
  await ev(()=>{const v=RUN.vehs.find(v=>v.kind==='car');__oc.OCF.tp(v.x+20,v.y+20);window.__v=v;CAM.init=false});await pg.waitForTimeout(900);
  const b=await ev(()=>({st:__v.st>=0&&__v.st<4,n:RUN.vehs.filter(v=>v.kind==='car').length,dark:darkness()}));

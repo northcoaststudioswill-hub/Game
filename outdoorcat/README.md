@@ -318,12 +318,10 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   curb; roads are patched; parks have fallen leaves and wildflowers, and grass tufts line the walks. Houses have
   corner trim, a ridge cap, a porch light, and (house by house) shutters, window boxes, and shrubs and flowers along the
   front. Trees come as round maples, birches, tall poplars, blossom trees and a few turning early; bushes vary and
-  some flower. The cat, Louie, everyone in town and the animals (raccoons with ringed tails and masks, squirrels, skunks, the opossum, deer) are built rounder (still low-poly, same rig): the cat has a round
-  head with cheeks, eye glints and whiskers, a bib, round legs and paws, and a tapered tail.
-- **Cars, faces, the title.** Cars come in four shapes (sedan, hatchback, pickup, SUV) with sloped windshields, round
+  some flower. 
+- **Cars and the title.** Cars come in four shapes (sedan, hatchback, pickup, SUV) with sloped windshields, round
   wheels and hubcaps, grilles, bumpers and mirrors, parked and moving; after dark their headlights and tail lights
-  glow. The cat and everyone in town blink now and then, have happy eyes when they are happy, and shut their eyes to
-  nap. The title is golden hour in the yard with dust in the air, and the logo has cat ears on its O and a paw print.
+  glow. The title is golden hour in the yard with dust in the air, and the logo has cat ears on its O and a paw print.
 - **The map, drawn.** The town map is a storybook map now, five times sharper: cream streets inked in, warm roofs with
   a shadow, every real tree drawn, rippled water, a compass rose. Where you have never been is under parchment (the
   streets show faintly), on the big map and the corner map, and clears as you explore; the legend says how much of
@@ -544,7 +542,7 @@ src/ux.js        just-in-time tips, the pack's kind and NEW marks, yard signs
 src/cines.js     little cutscenes at key moments
 src/ground.js    the ground closer up: lawn patches, sidewalk joints and curbs, road patches, leaves
 src/mapart.js    the drawn town map and exploring
-src/looks2.js    car shapes and lights, blinks and moods, the title
+src/looks2.js    car shapes and lights, the title
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -631,7 +629,7 @@ node test/denlook.js  the decor chest: previewing and buying wallpaper and rugs,
 node test/ux.js       just-in-time tips (once each, never during the first-trip tips), the full-pack warning, yard signs, the market's tap rows
 node test/cines.js    each little cutscene (wild place, treasure, night, the van, storm, morning, a haul), skipping, the setting
 node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the save, the legend
-node test/looks.js    car shapes and their lights, blink and happy faces, the title
+node test/looks.js    car shapes and their lights, the title
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
