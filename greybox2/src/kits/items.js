@@ -901,7 +901,7 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   const hasAny = (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && c.items && c.items.carried.length); };
   const I = gb.input;
   I.action('use', { keys: [], mouse: 0, mouseLocked: true, hint: 'use the item', when: hasHand, touch: { label: 'USE', slot: 'use2' } });
-  I.action('aim', { mouse: 2, pad: 6, held: true, hint: 'aim / guard (hold)', when: hasHand, touch: { label: 'AIM', slot: 'aim' } });
+  I.action('aim', { mouse: 2, pad: 6, held: true, hint: 'aim / guard (hold)', touch: { label: 'AIM', slot: 'aim' } });   // with empty hands too (stretch aims)
   I.action('itemThrow', { keys: ['KeyT'], hint: 'throw the item', when: hasHand });
   I.action('itemNext', { keys: ['Tab'], pad: 15, hint: 'next item', when: hasAny, touch: { label: 'ITEM', slot: 'item' } });
   function refreshUI() {
@@ -975,7 +975,10 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   gb.thing('item', { label: 'Item', fields: { item: Object.keys(ITEM_TYPES) }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return placeItem(s.item || 'bat', x, y, z, s.yaw); },
     remove: (it) => { const i = IW.world.indexOf(it); if (i >= 0) IW.world.splice(i, 1); gb.render.dispose(it.root); if (it.cg) gb.render.dispose(it.cg); } });
   const heroOr = (c) => c || gb.hero.hero;
-  return { IW, ITEM_TYPES, makeItem, placeItem, giveTo, target: (fn) => TARGETS.push(fn), as,
+  // For other kits that aim and hit (stretch): the same targets, aim ray, body frame and hits, as a character.
+  const forChar = { targets: (c) => as(c, () => itemTargets()), aim: (c) => as(c, () => { updateAimRay(); return aimRay; }), bodyPoint: (c, r, u, f, out) => as(c, () => bodyPoint(r, u, f, out)),
+    hit: (c, t, dir, force, opts) => as(c, () => itemHit(t, dir, force, opts)), pickUp: (c, it) => as(c, () => pickUpItem(it)), insideSolid: (x, y, z) => insideSolid(x, y, z), handsFree: (c) => !(c.items && c.items.hand && !c.items.stow) };
+  return { IW, ITEM_TYPES, makeItem, placeItem, giveTo, target: (fn) => TARGETS.push(fn), as, forChar,
     kit: {
       item: (type, x, y, z, yaw) => placeItem(type, x, y, z, yaw),
       give: (type, drawIt, c) => giveTo(heroOr(c), type, drawIt),
