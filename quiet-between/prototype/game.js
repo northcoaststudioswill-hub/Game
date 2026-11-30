@@ -3791,7 +3791,7 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
 // both sides and closes overhead six kilometres up. 20 km long, 6 km across, a turn every 116 seconds, 0.9 g.
 // The lightline down the axis goes amber every evening. Twelve spokes. The forward cap behind you, the aft cap
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
-const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55 };
+const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55, capLampPts: [] };
 if (MF || SP || LM) {
   MER.W = new THREE.Group(); scene.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
@@ -3868,15 +3868,48 @@ if (MF || SP || LM) {
   MER.near = new THREE.Mesh(ng, drumMat(NU)); MER.near.rotation.x = Math.PI / 2; MER.near.position.set(0, R - .3, (NZ0 + NZ1) / 2); MER.near.renderOrder = -2; MER.W.add(MER.near); MER.NU = NU;
   // ---- buildings standing on the curve, near enough to have shape
   const onFloor = (x, z) => { const th = x / R; return [R * Math.sin(th), R - R * Math.cos(th), z, th]; };
-  const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 520 : 1100, per = Math.ceil(cnt / 3); MER.facades = [...fms];
-  MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(boxGeo(1, 1, 1, 'fit', .02), m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
-  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (let t = 0; t < cnt * 4; t++) { const x = R_(-1250, 1250), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 34 && z > -520) continue; if (Math.abs(x) < 120 && rr() < .5) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue;
-      const im = MER.inst[(rr() * 3) | 0]; if (im.count >= per) continue; const [px, py, pz, th] = onFloor(x, z), w = R_(10, 26), d = R_(10, 30), h = R_(7, 34) * (Math.abs(x) < 200 ? .7 : 1);
-      v.set(px - Math.sin(th) * h / 2, py + Math.cos(th) * h / 2, pz); q4.setFromEuler(e.set(0, 0, th)); m4.compose(v, q4, sc.set(w, h, d)); im.setMatrixAt(im.count++, m4); } }
+  const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 2400 : 5200, per = Math.ceil(cnt / 3); MER.facades = [...fms];
+  // buildings on the curve, laid out on streets: blocks of four between 12 m streets, so you can look down a street and see it climb
+  const bgeo = new THREE.BoxGeometry(1, 1, 1); MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(bgeo, m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
+  const keepOut = (x, z) => (Math.abs(x) < 34 && z > -520) || (x > 0 && x < 440 && z > -345 && z < -160) || (x < -30 && x > -60 && z > -190 && z < -110) || (x > 34 && x < 54);
+  const roofs = [], lampsAt = [];
+  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), lim = COARSE ? 560 : 760;
+    for (let gx = -lim; gx <= lim; gx += 44) for (let gz = NZ1 + 60; gz <= NZ0 - 60; gz += 58) {
+      lampsAt.push([gx + 22, gz + 29]);
+      for (const [ox, oz] of [[-8.5, -12], [8.5, -12], [-8.5, 12], [8.5, 12]]) { const x = gx + ox + R_(-1.5, 1.5), z = gz + oz + R_(-1.5, 1.5); if (keepOut(x, z) || rr() < .1) continue;
+        const im = MER.inst[(rr() * 3) | 0]; if (im.count >= per) continue; const [px, py, pz, th] = onFloor(x, z), w = R_(12, 15.5), d = R_(16, 21), h = R_(8, 30) * (Math.abs(x) < 150 ? .75 : 1);
+        v.set(px - Math.sin(th) * h / 2, py + Math.cos(th) * h / 2, pz); q4.setFromEuler(e.set(0, 0, th)); m4.compose(v, q4, sc.set(w, h, d)); im.setMatrixAt(im.count++, m4);
+        if (rr() < .4) roofs.push([x, z, h, rr() < .5]); } } }
+  // rooftops: water tanks on legs, and roof gardens
+  { const tg = new THREE.CylinderGeometry(1.6, 1.6, 3, 12), gg = new THREE.BoxGeometry(1, .4, 1), tanks = roofs.filter(r => r[3]), gardens = roofs.filter(r => !r[3]);
+    const ti = new THREE.InstancedMesh(tg, mat(TEX.hull, 0x8a7a68, .7, .4), tanks.length), gi = new THREE.InstancedMesh(gg, new THREE.MeshStandardMaterial({ color: 0x4f6a3a, roughness: 1 }), gardens.length), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    tanks.forEach(([x, z, h], k) => { const [px, py, pz, th] = onFloor(x + 2, z - 3), up = h + 2.2; m4.compose(v.set(px - Math.sin(th) * up, py + Math.cos(th) * up, pz), q4.setFromEuler(e.set(0, 0, th)), sc.set(1, 1, 1)); ti.setMatrixAt(k, m4); });
+    gardens.forEach(([x, z, h], k) => { const [px, py, pz, th] = onFloor(x, z), up = h + .2; m4.compose(v.set(px - Math.sin(th) * up, py + Math.cos(th) * up, pz), q4.setFromEuler(e.set(0, 0, th)), sc.set(9, 1, 12)); gi.setMatrixAt(k, m4); });
+    MER.W.add(ti, gi); }
+  // street lamps at the crossings: nothing by day, a grid of light climbing the curve at night
+  { const pts = []; for (const [x, z] of lampsAt) { if (keepOut(x, z)) continue; const [px, py, pz, th] = onFloor(x, z); pts.push(px - Math.sin(th) * 6, py + Math.cos(th) * 6, pz); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    MER.streetLamps = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.4, 1.8, 1.1), size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.streetLamps); }
+  // an elevated tram line beside the promenade, over the rooftops, and trams on it
+  { const TX = 44, TY = 17, z0 = NZ0 - 80, z1 = NZ1 + 80, segs = [];
+    for (let z = z0; z > z1; z -= 32) { segs.push(bakeGeo(new THREE.BoxGeometry(1.6, TY, 1.6), TX, TY / 2, z)); segs.push(bakeGeo(new THREE.BoxGeometry(5, 1.2, 1.6), TX, TY - .6, z)); }
+    segs.push(bakeGeo(new THREE.BoxGeometry(6, .7, z0 - z1), TX, TY, (z0 + z1) / 2)); for (const ox of [-1.4, 1.4]) segs.push(bakeGeo(new THREE.BoxGeometry(.25, .25, z0 - z1), TX + ox, TY + .5, (z0 + z1) / 2));
+    MER.W.add(new THREE.Mesh(mergeGeos(segs), mat(null, 0x4a4e52, .6, .6)));
+    const carM = mat(TEX.hull, 0xb8c0c4, .45, .55), winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 1) });
+    MER.trams = []; for (const [dir, ph] of [[1, 0], [-1, .5]]) { const g = new THREE.Group(); for (let c = 0; c < 3; c++) { box(3, 3.2, 14, carM, 0, 0, c * 14.6, g, 'fit'); box(3.06, .9, 12.6, winM, 0, .5, c * 14.6, g); } g.position.set(TX + dir * 1.4, TY + 2.2, 0); MER.W.add(g); MER.trams.push({ g, dir, ph, z0, z1 }); }
+    // and far trams, running the length of the drum on the curve
+    for (let k = 0; k < 10; k++) { const th = (k / 10) * Math.PI * 2 + .2, g = new THREE.Group(); for (let c = 0; c < 3; c++) box(4, 4, 18, carM, 0, 0, c * 19, g, 'fit'); box(4.1, 1.4, 54, winM, 0, .4, 19, g); g.rotation.z = th; MER.W.add(g); MER.trams.push({ g, far: true, th, dir: k % 2 ? 1 : -1, ph: k * .13, z0: MER.Z0 - 300, z1: MER.Z1 + 300 }); } }
+  // a footbridge arching over Number Six reservoir, following the curve, lamps along it
+  { const segs = [], bulbs = []; for (let x = 24; x < 420; x += 8) { const [px, py, pz, th] = onFloor(x, -250), up = 6 + Math.sin((x - 24) / 396 * Math.PI) * 4;
+      segs.push(bakeGeo(new THREE.BoxGeometry(8.6, .35, 3.2), px - Math.sin(th) * up, py + Math.cos(th) * up, pz, 0, 0, th));
+      for (const oz of [-1.5, 1.5]) segs.push(bakeGeo(new THREE.BoxGeometry(8.6, .12, .12), px - Math.sin(th) * (up + 1.1), py + Math.cos(th) * (up + 1.1), pz + oz, 0, 0, th));
+      if ((x - 24) % 40 === 0) { segs.push(bakeGeo(new THREE.BoxGeometry(1.2, up, 1.2), px - Math.sin(th) * up / 2, py + Math.cos(th) * up / 2, pz, 0, 0, th)); bulbs.push(px - Math.sin(th) * (up + 2.2), py + Math.cos(th) * (up + 2.2), pz); } }
+    MER.W.add(new THREE.Mesh(mergeGeos(segs), mat(null, 0x8a8478, .7, .3)));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3));
+    MER.bridgeLamps = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.6, 2, 1.2), size: 6, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.bridgeLamps); }
   // trees in the parks and along the near streets
   { const tg = lumpGeo(2, .25, 3), im = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: 0x4a6a34, roughness: .9 }), COARSE ? 300 : 700), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(); let k = 0;
-    while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
+    while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue; if (x > 34 && x < 54) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
       v.set(px + Math.sin(-th) * s, py + Math.cos(th) * s, pz); m4.compose(v, q4.setFromEuler(e.set(0, rr() * 6, th)), sc.set(s, s * 1.2, s)); im.setMatrixAt(k++, m4); } im.castShadow = true; MER.W.add(im); }
   // ---- the axis: the Spine as an open truss, the lightline glowing down its middle
   const lineShader = (k, add) => new THREE.ShaderMaterial({ uniforms: { dayT: MER.U.dayT, lag: MER.U.lag, k: { value: k } }, fog: false, transparent: add, depthWrite: !add, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: add ? THREE.DoubleSide : THREE.FrontSide,
@@ -3895,6 +3928,29 @@ if (MF || SP || LM) {
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4; sp.push(bakeGeo(new THREE.CylinderGeometry(4, 4, L, 6), Math.cos(a) * 55, R + Math.sin(a) * 55, ZC, Math.PI / 2)); }
   for (let z = MER.Z1 + 500; z < MER.Z0; z += 900) sp.push(bakeGeo(new THREE.TorusGeometry(58, 5, 6, 24), 0, R, z));
   MER.W.add(new THREE.Mesh(mergeGeos(sp), spineM));
+  // ---- the forward cap, grand: terraces stepping down the cap wall like an amphitheatre, gardens on the shelves and windows
+  // in the risers; the old Patience's bridge set into the cap near the axis, its window band the Berth Hall's; a grand stair up
+  { const Z0 = MER.Z0, tiers = [[2700, 300], [2420, 250], [2150, 205], [1880, 165], [1620, 130], [1380, 100], [1160, 75]];
+    const garden = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const q = c.getContext('2d'), e = document.createElement('canvas'); e.width = 1024; e.height = 128; const qe = e.getContext('2d'); qe.fillStyle = '#000'; qe.fillRect(0, 0, 1024, 128);
+      q.fillStyle = '#4c6a3a'; q.fillRect(0, 0, 1024, 128); for (let i = 0; i < 500; i++) { q.fillStyle = ['#3a5a2c', '#6a8a4a', '#8a8070', '#c8c0a8'][(rr() * 4) | 0]; q.fillRect(R_(0, 1024), R_(0, 128), R_(4, 30), R_(3, 18)); }
+      for (let i = 0; i < 700; i++) { const x = R_(0, 1024), y = R_(0, 128); qe.fillStyle = `rgba(255,${R_(200, 235) | 0},${R_(140, 180) | 0},${R_(.4, 1)})`; qe.fillRect(x, y, 2, 2); }
+      const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(e); t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; t.wrapS = te.wrapS = THREE.RepeatWrapping; t.repeat.set(24, 1); te.repeat.set(24, 1); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: te, emissive: 0xffffff, emissiveIntensity: .2, roughness: .95, side: THREE.BackSide }); })();
+    const riserM = facadeTex(991, .3); riserM.side = THREE.DoubleSide; riserM.map.repeat.set(60, 2); riserM.emissiveMap.repeat.set(60, 2); MER.facades.push(garden, riserM);
+    let rOut = R; for (const [rIn, depth] of tiers) {
+      const shelf = new THREE.Mesh(new THREE.CylinderGeometry(rIn, rIn, depth, 160, 1, true), garden); shelf.rotation.x = Math.PI / 2; shelf.position.set(0, R, Z0 - depth / 2); MER.W.add(shelf);
+      const riser = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 160, 1), riserM); riser.position.set(0, R, Z0 - depth); riser.rotation.y = Math.PI; MER.W.add(riser);
+      // the stair: a flight up this riser, from the shelf below to the shelf above, lamps both sides
+      const yA = R - rOut, yB = R - rIn, run = 90, zA = Z0 - depth - run, zB = Z0 - depth; const len = Math.hypot(yB - yA, run), fl = new THREE.Mesh(new THREE.BoxGeometry(34, 3, len), mat(TEX.cobble, 0xd8d0c0, .9, .05));
+      fl.position.set(0, (yA + yB) / 2, (zA + zB) / 2); fl.rotation.x = -Math.atan2(yB - yA, run); MER.W.add(fl);
+      for (let k = 0; k <= 8; k++) for (const sx of [-18, 18]) MER.capLampPts.push(sx, lerp(yA, yB, k / 8) + 3, lerp(zA, zB, k / 8));
+      rOut = rIn; }
+    // the old bridge of the Patience, set into the cap above the axis; its window band is the Berth Hall's
+    const br = new THREE.Group(); br.position.set(0, R + 650, Z0 - 60); MER.W.add(br);
+    br.add(new THREE.Mesh(boxGeo(420, 150, 140, 40, 20), mat(TEX.hull, 0xb8b0a0, .6, .5)));
+    const band = new THREE.Mesh(new THREE.BoxGeometry(380, 26, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.3) })); band.position.set(0, 18, -71); br.add(band);
+    for (const sx of [-180, 180]) { const strut = new THREE.Mesh(new THREE.BoxGeometry(24, 520, 24), mat(null, 0x6a6e72, .6, .5)); strut.position.set(sx, -300, 0); br.add(strut); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(MER.capLampPts, 3));
+    MER.capLamps = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.6, 2.1, 1.3), size: 3, sizeAttenuation: false, transparent: true, opacity: .2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.capLamps); }
   // ---- clouds: the drum makes its own weather a kilometre up, between you and the far side
   MER.cloudM = [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xffffff, transparent: true, opacity: .45, depthWrite: false, fog: true }));
   for (let i = 0; i < (COARSE ? 40 : 70); i++) { const th = R_(0, 6.28), r = R - R_(650, 1500), z = R_(MER.Z1 + 1200, MER.Z0 - 400), cl = new THREE.Group(); cl.position.set(Math.sin(th) * r, R - Math.cos(th) * r, z);
@@ -3977,6 +4033,9 @@ function meridianTick(dt) {
   if (MER.facades) for (const m of MER.facades) m.emissiveIntensity = .12 + lit * 1.25;
   if (MER.lanterns) for (const m of MER.lanterns) m.material.color.setRGB(.25 + lit * 2.6, .2 + lit * 1.6, .12 + lit * .7);
   if (MER.work) { MER.work.material.opacity = .15 + night * .85; MER.work.material.size = 2.2 + night * 1.6; }
+  if (MER.streetLamps) MER.streetLamps.material.opacity = lit * .95; if (MER.bridgeLamps) MER.bridgeLamps.material.opacity = lit; if (MER.capLamps) MER.capLamps.material.opacity = .2 + lit * .8;
+  if (MER.trams) for (const t of MER.trams) { const span = t.z0 - t.z1, u = ((G.t * (t.far ? 22 : 16) / span + t.ph) % 1 + 1) % 1, z = t.dir > 0 ? t.z1 + u * span : t.z0 - u * span;
+    if (t.far) { const r = MER.R - 2; t.g.position.set(Math.sin(t.th) * r, MER.R - Math.cos(t.th) * r, z); } else t.g.position.z = z; }
   if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
   hemi.intensity = 1.5 * dayK + .25; hemi.color.set(0xfff2dc).lerp(new THREE.Color(0xffb070), amber); keyLight.intensity = 1.25 * dayK; keyLight.color.copy(hemi.color);
   if (MF) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
