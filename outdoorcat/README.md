@@ -335,6 +335,12 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   ended does not reopen. Neighbors stand still when you are close, and you can meow from further. A cat stuck
   against something wriggles free. Cutscenes skip on a tap anywhere on a phone, and town pieces build a few at a
   time so a camera jump never stalls.
+- **Driveways and animals with sense.** Now and then a car near you backs out of its driveway: white reverse lights,
+  a beep-beep, slowly out to the street, then it drives off; its back end is the dangerous end, and the car warning
+  works on it. Animals keep out of the road: a dog chasing you stops at the curb and barks (only a bolting deer runs
+  across). Each loose dog has a nature: some guard their patch, some are scared of cats and back away yapping (and
+  only fight if hit). Some birds are calm (busy pecking, they notice you later) and some skittish (they go when you
+  walk up). Sneak close and pounce on one on the ground: it gets away, you get a mouthful of feathers.
 - **Phone screen, tails, side swipes.** Only the front of a car hits you; one brushing past or sliding sideways on
   snow just shoves you aside. On phones the corner map is smaller and clear of the buttons, the HUD is smaller in
   portrait, POUNCE and YOWL only show on screen while they recharge (the buttons are right there), and long messages
@@ -562,6 +568,7 @@ src/ground.js    the ground closer up: lawn patches, sidewalk joints and curbs, 
 src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
+src/fixes2.js    cars backing out of driveways, animals that keep off the road, dogs with a nature, birds
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -650,6 +657,7 @@ node test/cines.js    each little cutscene (wild place, treasure, night, the van
 node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the save, the legend
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
+node test/fixes2.js   a car backing out (and its back end), dogs at the curb, scared dogs, calm and skittish birds, catching one
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure

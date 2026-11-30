@@ -92,8 +92,8 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
  const reach=(lx)=>{const s0=wp(lx,F2);for(let t=2;t<170;t+=3){const c=M.cell(s0[0]+dir[0]*t,s0[1]+dir[1]*t);if(c===1)return t;if(c===3||c===4||c===5)return 0}return 0};
  const rect=(lx0,lz0,lx1,lz1,col,y)=>{const a=wp(lx0,lz0),c=wp(lx1,lz1),X0=Math.min(a[0],c[0]),X1=Math.max(a[0],c[0]),Z0=Math.min(a[1],c[1]),Z1=Math.max(a[1],c[1]);
   opAt(M,(X0+X1)/2,(Z0+Z1)/2,b=>b.quad([X0,y,Z1],[X1,y,Z1],[X1,y,Z0],[X0,y,Z0],col))};
- if(garage){const L2=reach(gx);if(L2>6){rect(gx-10,F2,gx+10,F2+L2,CONC,.3);
-   if(L2>58&&rnd()<.4){const a=wp(gx,F2+8+23),cw=face<2?22:46,ch=face<2?46:22,X=a[0]-cw/2,Y=a[1]-ch/2;if(!mapBlocked(M,a[0],a[1],12))car(M,X,Y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'][(rnd()*7)|0],face>=2)}}}
+ if(garage){const L2=reach(gx);if(L2>6){rect(gx-10,F2,gx+10,F2+L2,CONC,.3);const dv={a:wp(gx,F2+24),b:wp(gx,F2+L2+14),dir:dir,parked:false};if(L2>40)(M.drives||(M.drives=[])).push(dv);
+   if(L2>58&&rnd()<.4){dv.parked=true;const a=wp(gx,F2+8+23),cw=face<2?22:46,ch=face<2?46:22,X=a[0]-cw/2,Y=a[1]-ch/2;if(!mapBlocked(M,a[0],a[1],12))car(M,X,Y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'][(rnd()*7)|0],face>=2)}}}
  if(kind==='house'){const L3=reach(dx);if(L3>6){rect(dx-2.6,F2+5,dx+2.6,F2+L3,PATHC,.28);
    if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#589339',.06)}
    /* a mailbox where the walk meets the street */
