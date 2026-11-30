@@ -1,0 +1,113 @@
+// ---- who each toy is: four traits, a fight special (RB), a board perk, and how it moves ----
+// Traits are 1..5 and every toy's four add up to 12, so nobody is better overall, just different.
+//   Speed  : how fast you run in minigames
+//   Power  : how hard your punches, kicks, throws and specials shove
+//   Weight : how little you get knocked around (and how far you fly when thrown)
+//   Grip   : how long you hang on ledges, and how hard your grabs are to wriggle out of
+const TRAIT_NAMES = ['Speed', 'Power', 'Weight', 'Grip'];
+const TRAITS = {
+  battery: [4, 3, 3, 2], charger: [2, 4, 4, 2], remote: [3, 3, 3, 3], earbud: [5, 2, 2, 3],
+  doodle: [4, 2, 2, 4], crayon: [3, 4, 3, 2], receipt: [4, 3, 1, 4], bug: [2, 3, 5, 2],
+  moth: [5, 2, 1, 4], seed: [1, 3, 4, 4], coin: [2, 5, 4, 1], clip: [3, 2, 2, 5],
+};
+function traitMods(id) {
+  const [s, p, w, g] = TRAITS[id] || [3, 3, 3, 3];
+  return { spd: 1 + (s - 3) * 0.07, pow: 1 + (p - 3) * 0.12, kb: 1 - (w - 3) * 0.11, hang: 1 + (g - 3) * 0.22, hold: g - 3 };
+}
+const SPECIALS = {
+  battery: { name: 'ZAP', desc: 'shock everyone close by', cd: 7 },
+  charger: { name: 'CORD LASSO', desc: 'yank someone over to you', cd: 7 },
+  remote: { name: 'PAUSE', desc: 'freeze the nearest toy', cd: 8 },
+  earbud: { name: 'SOUNDWAVE', desc: 'blast a cone in front', cd: 7 },
+  doodle: { name: 'ERASE', desc: 'blink a short hop forward', cd: 5 },
+  crayon: { name: 'SCRIBBLE', desc: 'leave a slippery trail', cd: 8 },
+  receipt: { name: 'PAPERCUT', desc: 'spin and slice all around', cd: 6 },
+  bug: { name: 'ROLL UP', desc: 'armored roll, bowls toys over', cd: 7 },
+  moth: { name: 'FLUTTER', desc: 'float up out of reach', cd: 6 },
+  seed: { name: 'ROOT', desc: "plant yourself, can't be moved", cd: 8 },
+  coin: { name: 'COIN TOSS', desc: 'flip the toy in front sky-high', cd: 7 },
+  clip: { name: 'SPRING', desc: 'big bounce, lands with a boom', cd: 6 },
+};
+const PERKS = {
+  battery: { name: 'Quick Charge', desc: '+1 step on any turn you pass payday' },
+  charger: { name: 'Fast Charge', desc: 'payday pays 2 more' },
+  remote: { name: 'Rewind', desc: 'once a lap, a 4, 5 or 6 card comes back' },
+  earbud: { name: 'Eavesdrop', desc: '+2 coins whenever anyone duels' },
+  doodle: { name: 'Redraw', desc: '-3 spaces give you +1 instead' },
+  crayon: { name: 'Pick a Color', desc: 'Junk Piles show 2, you pick one' },
+  receipt: { name: 'Coupon', desc: 'tricks cost 2 less' },
+  bug: { name: 'Hard Shell', desc: 'the Drawer Slam does nothing to you' },
+  moth: { name: 'Light Flier', desc: 'needs 2 fewer fans for the way out' },
+  seed: { name: 'Grower', desc: '+1 free fan when you buy at a Fan Booth' },
+  coin: { name: 'Interest', desc: '+3 spaces give you +4' },
+  clip: { name: 'Connector', desc: 'Lost & Found crew costs 6, not 10' },
+};
+const hasPerk = (p, id) => p && p.char === id;
+
+// ---- personal movement: each toy walks and idles its own way ----
+// walk: bounce (hop height), waddle (side rock), lean (forward lean). idle: a little loop it does while standing.
+const GAIT = {
+  battery: { bounce: 0.05, waddle: 0.04, lean: 0.2, idle: 'buzz' }, charger: { bounce: 0.02, waddle: 0.16, lean: 0.12, idle: 'sway' },
+  remote: { bounce: 0.03, waddle: 0.07, lean: 0.14, idle: 'tap' }, earbud: { bounce: 0.09, waddle: 0.03, lean: 0.16, idle: 'groove' },
+  doodle: { bounce: 0.06, waddle: 0.12, lean: 0.1, idle: 'wiggle' }, crayon: { bounce: 0.03, waddle: 0.06, lean: 0.24, idle: 'lean' },
+  receipt: { bounce: 0.07, waddle: 0.1, lean: 0.14, idle: 'flutter' }, bug: { bounce: 0.01, waddle: 0.05, lean: 0.08, idle: 'twitch' },
+  moth: { bounce: 0.12, waddle: 0.02, lean: 0.18, idle: 'hover' }, seed: { bounce: 0.02, waddle: 0.14, lean: 0.06, idle: 'breathe' },
+  coin: { bounce: 0.04, waddle: 0.09, lean: 0.1, idle: 'wobble' }, clip: { bounce: 0.14, waddle: 0.03, lean: 0.12, idle: 'boing' },
+};
+// returns [extra tilt x (forward), extra tilt z (side), lift y, extra yaw] for this frame
+function gaitPose(t, moving, sp) {
+  const gt = GAIT[t.id]; if (!gt) return [0, 0, 0, 0];
+  if (moving) {
+    const ph = t.phase;
+    return [gt.lean * sp - 0.16 * sp, Math.sin(ph) * gt.waddle * sp, Math.abs(Math.sin(ph)) * gt.bounce * sp, 0];
+  }
+  const a = T + t.seed;
+  switch (gt.idle) {
+    case 'buzz': return [0, (Math.random() - 0.5) * 0.03, 0, 0];
+    case 'sway': return [0, Math.sin(a * 1.4) * 0.08, 0, 0];
+    case 'tap': return [Math.max(0, Math.sin(a * 5)) * 0.06 * (Math.sin(a * 0.7) > 0.3 ? 1 : 0), 0, 0, 0];
+    case 'groove': return [Math.abs(Math.sin(a * 4.2)) * 0.12, 0, Math.abs(Math.sin(a * 4.2)) * 0.03, Math.sin(a * 2.1) * 0.15];
+    case 'wiggle': return [0, Math.sin(a * 7) * 0.05, 0, Math.sin(a * 3.5) * 0.1];
+    case 'lean': return [0, 0.09 + Math.sin(a * 0.8) * 0.03, 0, 0];
+    case 'flutter': return [Math.sin(a * 9) * 0.03, Math.sin(a * 6.3) * 0.04, 0, 0];
+    case 'twitch': return [0, 0, 0, (Math.sin(a * 0.9) > 0.85 ? Math.sin(a * 40) * 0.12 : 0)];
+    case 'hover': return [0, 0, 0.07 + Math.sin(a * 2.4) * 0.07, 0];
+    case 'breathe': return [Math.sin(a * 1.6) * 0.03, 0, 0, 0];
+    case 'wobble': return [Math.cos(a * 3) * 0.07, Math.sin(a * 3) * 0.07, 0, 0];
+    case 'boing': return [0, 0, Math.abs(Math.sin(a * 3.2)) * 0.06, 0];
+  }
+  return [0, 0, 0, 0];
+}
+
+// ---- one-off moves: attacks (wind-up then follow-through) and emotes ----
+const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3 };
+function toyAct(t, kind) { if (t) t.act = { kind, t: 0, d: ACT_LEN[kind] || 0.3 }; }
+const EMOTES = { u: 'wave', r: 'taunt', dn: 'sulk', l: 'dance' };
+const EMOTE_TEXT = { wave: 'HI!', taunt: 'HA-HA!', sulk: 'HMPH.', dance: '♪ ♪', cheer: 'YES!', gasp: '!!' };
+const EMOTE_MOOD = { wave: 'happy', taunt: 'big', sulk: 'sad', dance: 'big', cheer: 'big', gasp: 'shock' };
+function emote(t, kind, dur = 1.1) { if (t) t.emote = { kind, t: 0, d: dur }; }
+// called at the end of toyTick: layers the act and emote on top of the normal pose
+function actTick(t, dt) {
+  if (t.act) {
+    const a = t.act; a.t += dt; const k = Math.min(1, a.t / a.d);
+    // wind back for the first quarter, then snap through and settle
+    const swing = k < 0.25 ? -k / 0.25 : Math.sin((k - 0.25) / 0.75 * Math.PI) * (1 - (k - 0.25) * 0.4);
+    if (a.kind === 'punch') { t.wob.rotation.x += swing * 0.32; t.root.rotation.y += swing * 0.45; }
+    if (a.kind === 'lunge') { t.wob.rotation.x += swing * 0.45; }
+    if (a.kind === 'throw') { t.wob.rotation.x += (k < 0.4 ? -k / 0.4 * 0.5 : Math.sin((k - 0.4) / 0.6 * Math.PI) * 0.6); }
+    if (a.kind === 'spin') t.root.rotation.y += k * Math.PI * 4;
+    if (a.kind === 'slam') { const q = k < 0.3 ? 1 - k * 1.2 : 1 + Math.sin((k - 0.3) / 0.7 * Math.PI) * 0.35; t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); }
+    if (a.kind === 'roll') { t.wob.rotation.x += a.t * 16; t.wob.scale.multiplyScalar(0.85); }
+    if (a.t >= a.d) t.act = null;
+  }
+  if (t.emote) {
+    const e = t.emote; e.t += dt; const k = e.t / e.d;
+    setMood(t, EMOTE_MOOD[e.kind] || 'happy');
+    if (e.kind === 'taunt') { t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI * 2 * (k < 0.5 ? 1 : 1); t.wob.rotation.z += Math.sin(e.t * 18) * 0.15; }
+    if (e.kind === 'sulk') { t.wob.rotation.x += 0.35 * Math.sin(Math.min(1, k * 3) * Math.PI / 2); t.wob.scale.y *= 0.92; }
+    if (e.kind === 'dance') { t.wob.rotation.z += Math.sin(e.t * 12) * 0.3; t.wob.position.y += Math.abs(Math.sin(e.t * 12)) * 0.12; t.root.rotation.y += Math.sin(e.t * 6) * 0.6; }
+    if (e.kind === 'wave' || e.kind === 'cheer') t.wob.position.y += Math.abs(Math.sin(e.t * 10)) * (e.kind === 'cheer' ? 0.18 : 0.06);
+    if (e.kind === 'gasp') { t.wob.rotation.x -= 0.22 * Math.sin(Math.min(1, k * 4) * Math.PI / 2); }
+    if (e.t >= e.d) { t.emote = null; }
+  }
+}

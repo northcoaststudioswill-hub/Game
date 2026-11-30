@@ -53,7 +53,7 @@ function newGame(turns) {
 const pname = p => CASTI[p.char].name;
 const pcol = p => COLORS[p.seat];
 function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
-function goal() { return baseGoal(); }        // fixed: nobody gets out without the fans
+function goal(p) { return baseGoal() - (hasPerk(p, 'moth') ? 2 : 0); }        // fixed: nobody gets out without the fans (Lint Moth needs 2 fewer)
 // hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
 function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
 function rentOf(sp) { return sp.rent * hangLevel(sp); }
@@ -66,13 +66,13 @@ function onExitRun(p) { return p.lane === 'exit' || p.wantExit; }
 function exitTax() {                       // the closer the leader is to escaping, the more everyone else earns
   const l = leader(); if (!l) return 0;
   if (onExitRun(l)) return 3;
-  return Math.floor(3 * Math.min(1, l.fans / goal()));
+  return Math.floor(3 * Math.min(1, l.fans / goal(l)));
 }
 // swap two players' spots; whoever lands on the way-out path without the fans is put back at the gate instead
 function swapSpots(a, b) {
   [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; [a.gate, b.gate] = [b.gate, a.gate];
   for (const p of [a, b]) {
-    if (p.fans >= goal()) continue;
+    if (p.fans >= goal(p)) continue;
     if (p.lane === 'exit') { p.lane = 'loop'; p.pos = p.gate || GATES[1]; }
     p.wantExit = false;
   }
@@ -91,8 +91,8 @@ function say(text, dur = 1.1, col = '#fff4e0') {
 function pop(p, text, col = '#fff') { const s = spacePos(p); FLOATS.push({ x: s.x, y: s.y - 50, text, col, t: 0 }); }
 let FLOATS = [];
 function burst(p, col, n = 12) { if (!BW || !p.toy) return; const v = p.toy.root.position.clone(); v.y += 1.2; BW.world.puffs.add(v, { n, col, glow: col, size: 0.14, spread: 3, up: 6, grav: -14, life: 0.9, grow: 0.2 }); }
-function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { burst(p, d > 0 ? '#ffc93a' : '#7a6a5a', Math.min(24, 6 + Math.abs(d) * 2)); if (p.toy) toySquash(p.toy, d > 0 ? -0.6 : 0.8); pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
-function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { burst(p, d > 0 ? '#ff6fa3' : '#6a5a6a', Math.min(30, 10 + Math.abs(d) * 4)); if (p.toy && d > 0) { p.cheerT = 1.2; } pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
+function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { burst(p, d > 0 ? '#ffc93a' : '#7a6a5a', Math.min(24, 6 + Math.abs(d) * 2)); if (p.toy) { toySquash(p.toy, d > 0 ? -0.6 : 0.8); emote(p.toy, d > 0 ? 'cheer' : 'sulk', d > 0 ? 0.8 : 1.2); } pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
+function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { burst(p, d > 0 ? '#ff6fa3' : '#6a5a6a', Math.min(30, 10 + Math.abs(d) * 4)); if (p.toy) { if (d > 0) p.cheerT = 1.2; else emote(p.toy, 'sulk', 1.4); } pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
 
 // ---- menus: humans choose with the stick and A; CPUs choose with cpuPick ----
 // opts: [{label, sub, off}] ; returns index (or -1 for B when cancel is allowed)
@@ -124,10 +124,10 @@ function simMove(p, n, assumeExit = true) {
   const path = [];
   for (let s = 0; s < n; s++) {
     if (lane === 'loop') {
-      if (isGate(pos) && want && p.fans >= goal()) { lane = 'exit'; pos = 0; }
-      else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal() && assumeExit) { want = true; gateOffer = true; } }
+      if (isGate(pos) && want && p.fans >= goal(p)) { lane = 'exit'; pos = 0; }
+      else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal(p) && assumeExit) { want = true; gateOffer = true; } }
     } else {
-      if (p.fans < goal()) { blocked = true; break; }
+      if (p.fans < goal(p)) { blocked = true; break; }
       pos++;
     }
     path.push([lane, pos]);
@@ -144,24 +144,25 @@ async function hopTo(p, lane, pos) {
 async function moveSteps(p, n) {
   for (let s = 0; s < n; s++) {
     if (p.lane === 'loop') {
-      if (isGate(p.pos) && p.wantExit && p.fans >= goal()) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
+      if (isGate(p.pos) && p.wantExit && p.fans >= goal(p)) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
       else await hopTo(p, 'loop', (p.pos + 1) % LOOP.length);
     } else {
-      if (p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
+      if (p.fans < goal(p)) { await say(`${pname(p)} needs ${goal(p)} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
       await hopTo(p, 'exit', p.pos + 1);
     }
     if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
     if (p.lane === 'loop' && p.pos === 0) await payday(p);
-    if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal()) {
+    if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) {
       const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
       if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
     }
   }
 }
 async function payday(p) {
-  const n = payAmount(p);
-  addCoins(p, n);
-  await say(`Payday! ${pname(p)} gets ${n} coins.`, 1.0, '#ffe680');
+  const n = payAmount(p) + (hasPerk(p, 'charger') ? 2 : 0);
+  addCoins(p, n); p.rewound = false;
+  if (hasPerk(p, 'battery')) p.bonusStep = true;
+  await say(`Payday! ${pname(p)} gets ${n} coins.${hasPerk(p, 'charger') ? ' (Fast Charge +2)' : ''}`, 1.0, '#ffe680');
 }
 
 // ---- CPU brain ----
@@ -172,7 +173,7 @@ function spaceValue(p, sp) {
     case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -rentOf(sp);
     case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
     case 'shop': return p.coins >= 7 && p.tricks.length < 2 ? 2.5 : 0;
-    case 'crew': return p.coins >= 10 && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
+    case 'crew': return p.coins >= (hasPerk(p, 'clip') ? 6 : 10) && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
   }
   return 0;
 }
@@ -190,6 +191,7 @@ function cpuCardValue(p, v) {
 // ---- a turn ----
 async function takeTurn(p) {
   G.current = p.seat;
+  if (p.toy) emote(p.toy, 'wave', 1.0);
   await say(`${pname(p)}'s turn`, 0.7, pcol(p));
   let card = null;
   while (card == null) {
@@ -207,9 +209,12 @@ async function takeTurn(p) {
     if (o.trick != null) { const t = p.tricks.splice(o.trick, 1)[0]; await TRICKS[t].use(p); if (G.winner) return; }
     else card = o.card;
   }
-  p.hand[card - 1] = false;
+  if (hasPerk(p, 'remote') && !p.rewound && card >= 4) { p.rewound = true; await say(`Rewind! ${pname(p)}'s ${card} card comes right back.`, 0.9, '#9fd8ff'); }
+  else p.hand[card - 1] = false;
+  p.bonusStep = false;
   await moveSteps(p, card);
   if (G.winner) return;
+  if (p.bonusStep) { p.bonusStep = false; await say('Quick Charge! One more step.', 0.8, '#ffe680'); await moveSteps(p, 1); if (G.winner) return; }
   await landOn(p);
   if (p.hand.every(h => !h)) { p.hand = [true, true, true, true, true, true]; await say(`${pname(p)} used every card. Fresh hand!`, 0.9); }
 }
@@ -221,8 +226,8 @@ async function landOn(p) {
   if (sp.pile) { const n = sp.pile; sp.pile = 0; addCoins(p, n); await say(`${pname(p)} scoops up ${n} spilled coins!`, 1.0, '#ffe680'); }
   if (p.wantExit) return;
   switch (sp.type) {
-    case 'plus': addCoins(p, 3); await wait(0.4); break;
-    case 'minus': addCoins(p, -3); await wait(0.4); break;
+    case 'plus': addCoins(p, hasPerk(p, 'coin') ? 4 : 3); await wait(0.4); break;
+    case 'minus': if (hasPerk(p, 'doodle')) { addCoins(p, 1); await say('Redraw! Doodle turns the -3 into +1.', 0.9, '#c9d9ff'); } else { addCoins(p, -3); await wait(0.4); } break;
     case 'junk': await junkPile(p); break;
     case 'duel': await duelSpace(p); break;
     case 'hang': await hangout(p, sp); break;
@@ -256,25 +261,25 @@ async function fanBooth(p) {
   if (!max) { await say('Fan Booth: 4 coins per fan. Not enough coins.', 1.0); return; }
   const opts = [{ label: 'No thanks' }]; for (let n = 1; n <= max; n++) opts.push({ label: `${n} fan${n > 1 ? 's' : ''}`, sub: `${n * 4} coins` });
   const k = await choose(p, 'Fan Booth: buy some fans? 4 coins each.', opts, () => Math.min(max, Math.floor((p.coins - 2) / 4)), { start: max });
-  if (k > 0) { addCoins(p, -k * 4); addFans(p, k); await say(`${pname(p)} gains ${k} fan${k > 1 ? 's' : ''}!`, 1.0, '#ff8fb3'); }
+  if (k > 0) { const n = k + (hasPerk(p, 'seed') ? 1 : 0); addCoins(p, -k * 4); addFans(p, n); await say(`${pname(p)} gains ${n} fan${n > 1 ? 's' : ''}!${hasPerk(p, 'seed') ? ' (Grower +1)' : ''}`, 1.0, '#ff8fb3'); }
 }
 async function trickShop(p) {
   if (p.tricks.length >= 2) { await say('Trick Shop: you can only hold 2 tricks.', 1.0); return; }
-  const ids = Object.keys(TRICKS);
-  const opts = ids.map(id => ({ label: `${TRICKS[id].name} (${TRICKS[id].price})`, sub: TRICKS[id].short, off: p.coins < TRICKS[id].price })).concat([{ label: 'Leave' }]);
+  const ids = Object.keys(TRICKS), price = id => TRICKS[id].price - (hasPerk(p, 'receipt') ? 2 : 0);
+  const opts = ids.map(id => ({ label: `${TRICKS[id].name} (${price(id)})`, sub: TRICKS[id].short, off: p.coins < price(id) })).concat([{ label: 'Leave' }]);
   const k = await choose(p, 'Trick Shop', opts, () => {
-    const l = leader(); if (p.coins >= 7 && l && l !== p) return ids.indexOf('heist');
-    if (p.coins >= 6 && G.players.some(o => o !== p && o.fans >= goal() * 0.6)) return ids.indexOf('drag');
+    const l = leader(); if (p.coins >= price('heist') && l && l !== p) return ids.indexOf('heist');
+    if (p.coins >= price('drag') && G.players.some(o => o !== p && o.fans >= goal(o) * 0.6)) return ids.indexOf('drag');
     return ids.length;
   });
-  if (k < ids.length) { const t = TRICKS[ids[k]]; addCoins(p, -t.price); p.tricks.push(ids[k]); await say(`${pname(p)} buys ${t.name}.`, 0.9); }
+  if (k < ids.length) { const t = TRICKS[ids[k]]; addCoins(p, -price(ids[k])); p.tricks.push(ids[k]); await say(`${pname(p)} buys ${t.name}.`, 0.9); }
 }
 async function lostAndFound(p) {
   if (!G.crewPool.length || p.crew.length >= 2) { await say('Lost & Found: nobody is waiting here right now.', 1.0); return; }
-  const who = G.crewPool[0];
-  if (p.coins < 10) { await say(`${CASTI[who].name} wants to join, but it costs 10 coins.`, 1.1); return; }
-  const yes = await yesNo(p, `${CASTI[who].name} is in the Lost & Found. Recruit them for 10? Crew adds 2 to your payday.`, 'Recruit (10)', 'Pass', true);
-  if (yes) { G.crewPool.shift(); addCoins(p, -10); p.crew.push(who); await say(`${CASTI[who].name} joins ${pname(p)}'s crew!`, 1.1, pcol(p)); }
+  const who = G.crewPool[0], cost = hasPerk(p, 'clip') ? 6 : 10;
+  if (p.coins < cost) { await say(`${CASTI[who].name} wants to join, but it costs ${cost} coins.`, 1.1); return; }
+  const yes = await yesNo(p, `${CASTI[who].name} is in the Lost & Found. Recruit them for ${cost}? Crew adds 2 to your payday.`, `Recruit (${cost})`, 'Pass', true);
+  if (yes) { G.crewPool.shift(); addCoins(p, -cost); p.crew.push(who); await say(`${CASTI[who].name} joins ${pname(p)}'s crew!`, 1.1, pcol(p)); }
 }
 async function pickTarget(p, title, cpuScore) {
   const others = G.players.filter(o => o !== p);
@@ -293,6 +298,7 @@ async function duelSpace(p) {
   await say(`${pname(w)} wins the duel and ${a + b} coins!`, 1.3, pcol(w));
 }
 async function duel(a, b, label) {
+  for (const e of G.players) if (hasPerk(e, 'earbud')) { addCoins(e, 2); await say(`Eavesdrop! ${pname(e)} hears the duel coming and pockets 2 coins.`, 0.9, '#e6d6ff'); }
   const ranks = await runMinigame(pick(MINI_IDS), [a.seat, b.seat], label);
   if (ranks[a.seat] === ranks[b.seat]) return Math.random() < 0.5 ? a : b;
   return ranks[a.seat] < ranks[b.seat] ? a : b;
@@ -336,8 +342,14 @@ const JUNK = [
   }],
   ['Everyone pays you 1 coin for the drawer gossip.', p => { for (const o of G.players) if (o !== p && o.coins > 0) { o.coins--; p.coins++; } pop(p, '+coins', '#ffd23f'); sfx('coin'); }],
 ];
+const JUNK_GOOD = [5, 4, -4, 4, -2, 3, 0, 2];
 async function junkPile(p) {
-  const [text, fn] = pick(JUNK);
+  let [text, fn] = pick(JUNK);
+  if (hasPerk(p, 'crayon')) {
+    const [i, j] = shuffle(JUNK.map((x, k) => k)).slice(0, 2);
+    const k = await choose(p, 'Pick a Color: Crayon draws two Junk Pile surprises. Keep one.', [{ label: JUNK[i][0] }, { label: JUNK[j][0] }], () => JUNK_GOOD[i] >= JUNK_GOOD[j] ? 0 : 1);
+    [text, fn] = JUNK[k ? j : i];
+  }
   await say('Junk Pile: ' + text, 1.6, '#e7d2ff');
   await fn(p);
   await wait(0.3);
@@ -369,7 +381,7 @@ const EVENTS = {
     const bfrom = spacePos(b);
     b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, fh: bfrom.h || 0, t: 0, d: TEST ? 0.05 : 0.9 };
     await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
-    for (const q of [a, b]) if (q.fans < goal()) { if (q.lane === 'exit') { q.lane = 'loop'; q.pos = q.gate || GATES[1]; q.anim = null; } q.wantExit = false; }
+    for (const q of [a, b]) if (q.fans < goal(q)) { if (q.lane === 'exit') { q.lane = 'loop'; q.pos = q.gate || GATES[1]; q.anim = null; } q.wantExit = false; }
     await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
   slam: async () => {
@@ -377,6 +389,7 @@ const EVENTS = {
     if (BW) { BW.slamT = 0; }
     let spill = 0;
     for (const p of G.players) {
+      if (hasPerk(p, 'bug')) { if (p.toy) emote(p.toy, 'taunt', 1.2); pop(p, 'HARD SHELL!', '#9be37a'); continue; }
       if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || GATES[1]; } }
       else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
       if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
@@ -406,7 +419,9 @@ function posOf(sp) { const i = EXIT.indexOf(sp); return i >= 0 ? i : LOOP.indexO
 async function maybeEvent() {
   if (G.round < 3 || Math.random() > 0.33) return;
   const id = pick(Object.keys(EVENTS).filter(k => k !== G.lastEvent));
-  G.lastEvent = id; await EVENTS[id](); G.event = null;
+  G.lastEvent = id;
+  for (const p of G.players) if (p.toy) emote(p.toy, 'gasp', 1.0);
+  await EVENTS[id](); G.event = null;
 }
 
 // ---- the round minigame and its rewards ----
@@ -747,7 +762,7 @@ function boardOverlay() {
   
   // when the player whose turn it is has the fans, big arrows over both gates
   const cp = G.current >= 0 ? G.players[G.current] : null;
-  if (cp && cp.fans >= goal() && !onExitRun(cp)) for (const i of GATES) {
+  if (cp && cp.fans >= goal(cp) && !onExitRun(cp)) for (const i of GATES) {
     const [x, y] = toScreen(bw(LOOP[i].x, LOOP[i].y, LOOP[i].h + 1.6 + Math.abs(Math.sin(T * 4)) * 0.4));
     ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(18, -26); ctx.lineTo(18, -6); ctx.lineTo(30, -6); ctx.lineTo(0, 22); ctx.lineTo(-30, -6); ctx.lineTo(-18, -6); ctx.closePath();
     ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
@@ -789,8 +804,8 @@ function drawHUD() {
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
     if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
-    else if (p.fans >= goal()) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
-    else txt(`${goal() - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
+    else if (p.fans >= goal(p)) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
+    else txt(`${goal(p) - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
   });
 }
 function drawCenter() {
@@ -814,7 +829,7 @@ function drawCenter() {
 function landingInfo(p, m) {
   if (m.escape) return 'ESCAPE! You get out of the drawer and win!';
   const bits = [];
-  if (m.lane === 'exit') bits.push(m.blocked ? `Stops short: needs ${goal()} fans to get out` : 'On the way-out path');
+  if (m.lane === 'exit') bits.push(m.blocked ? `Stops short: needs ${goal(p)} fans to get out` : 'On the way-out path');
   else {
     const sp = LOOP[m.pos];
     const T = {

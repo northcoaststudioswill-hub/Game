@@ -13135,29 +13135,37 @@ addEventListener('keyup', e => { KB[e.code] = false; });
 addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
 const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
 const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
-function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, yb: false, start: false, ap: false, bp: false, xp: false, yp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
+function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, yb: false, start: false, ap: false, bp: false, xp: false, yp: false, sp: false, rb: false, rbp: false, emo: '', _emo: '', l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
 const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
 const NOIN = blankIn();
 function k(c) { return !!(KB[c] || KBTAP.has(c)); }
 function rawDev(d) {
-  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), yb: k('KeyF') || k('ShiftLeft'), start: k('Enter') };
-  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), yb: k('Semicolon') || k('KeyK'), start: k('Backspace') };
+  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), yb: k('KeyF') || k('ShiftLeft'), start: k('Enter'), rb: k('KeyC'), emo: k('Digit1') ? 'u' : k('Digit2') ? 'r' : k('Digit3') ? 'dn' : k('Digit4') ? 'l' : '' };
+  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), yb: k('Semicolon') || k('KeyK'), start: k('Backspace'), rb: k('KeyP'), emo: k('Digit7') ? 'u' : k('Digit8') ? 'r' : k('Digit9') ? 'dn' : k('Digit0') ? 'l' : '' };
   const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
   const p = pads && pads[+d.slice(3)];
   if (!p || !p.connected) return { conn: false, x: 0, y: 0, a: false, b: false, start: false };
   const bt = i => !!(p.buttons[i] && p.buttons[i].pressed);
   let x = p.axes[0] || 0, y = p.axes[1] || 0;
   if (Math.hypot(x, y) < 0.28) { x = 0; y = 0; }
-  if (bt(14)) x = -1; if (bt(15)) x = 1; if (bt(12)) y = -1; if (bt(13)) y = 1;
-  return { conn: true, x, y, a: bt(0), b: bt(1), xb: bt(2), yb: bt(3), start: bt(9) || bt(8) };
+  // the d-pad steers menus; in a minigame it is the emote pad (the stick moves you)
+  const dx = (bt(15) ? 1 : 0) - (bt(14) ? 1 : 0), dy = (bt(13) ? 1 : 0) - (bt(12) ? 1 : 0);
+  const emo = bt(12) ? 'u' : bt(15) ? 'r' : bt(13) ? 'dn' : bt(14) ? 'l' : '';
+  return { conn: true, x, y, mx: dx || x, my: dy || y, a: bt(0), b: bt(1), xb: bt(2), yb: bt(3), start: bt(9) || bt(8), rb: bt(5), emo };
 }
+// minigames turn the d-pad into emotes; everywhere else it moves like the stick
+let IN_MINI = false;
+function SCENE_MENU() { return !IN_MINI; }
 function pollInput(dt) {
   for (const d of DEVICES) {
     const r = rawDev(d), s = IN[d];
     s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.xp = r.xb && !s.xb; s.yp = r.yb && !s.yb; s.sp = r.start && !s.start;
+    s.rbp = !!r.rb && !s.rb; s.rb = !!r.rb; s.emoP = r.emo && r.emo !== s._emo ? r.emo : ''; s._emo = r.emo || '';
     s.a = r.a; s.b = r.b; s.xb = r.xb; s.yb = r.yb; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
-    const ax = Math.abs(r.x), ay = Math.abs(r.y);
-    const dir = ax > 0.5 && ax >= ay ? (r.x > 0 ? 'r' : 'l') : ay > 0.5 ? (r.y > 0 ? 'dn' : 'u') : '';
+    const mx = r.mx ?? r.x, my = r.my ?? r.y;
+    if (SCENE_MENU()) { s.x = mx; s.y = my; }
+    const ax = Math.abs(mx), ay = Math.abs(my);
+    const dir = ax > 0.5 && ax >= ay ? (mx > 0 ? 'r' : 'l') : ay > 0.5 ? (my > 0 ? 'dn' : 'u') : '';
     s.l = s.r = s.u = s.dn = false;
     if (dir) {
       if (dir !== s._dir) { s[dir] = true; s._rep = 0.4; }
@@ -13294,11 +13302,12 @@ function drawPause() {
     const lines = [
       ['Board', 'Stick picks a move card (1 to 6, each once). A confirms. Land on spaces to earn coins, buy hangouts and fans.'],
       ['Winning', 'Get enough fans and the Gate (right) or the Crack (left) opens the way out. Reach WAY OUT to win.'],
-      ['Fights', 'A jump · X punch (in the air: dropkick) · B grab, B again to throw · Y dash.'],
+      ['Fights', 'A jump · X punch (in the air: dropkick) · B grab, B again to throw · Y dash · RB your special · D-pad emotes.'],
+      ['Your toy', 'Speed, Power, Weight and Grip (1 to 5) change how it fights. Each toy also has a board perk, shown when you pick it.'],
       ['Edges', 'Fall off and you hang on: mash any button to climb back up.'],
       ['Held?', 'Mash any button to wriggle free. Three punches make someone dizzy.'],
     ];
-    lines.forEach(([a, b], k) => { txt(a, W / 2 - 380, 210 + k * 76, 22, '#b03a5b', 'left'); wrapText(b, 600, 18).forEach((l, j) => txt(l, W / 2 - 230, 210 + k * 76 + j * 22, 18, INK, 'left')); });
+    lines.forEach(([a, b], k) => { txt(a, W / 2 - 380, 200 + k * 64, 22, '#b03a5b', 'left'); wrapText(b, 600, 18).forEach((l, j) => txt(l, W / 2 - 230, 200 + k * 64 + j * 22, 18, INK, 'left')); });
     txt('Press A or B to go back', W / 2, 600, 18, '#6b5a48');
     return;
   }
@@ -13920,6 +13929,10 @@ function toyTick(t, dt, s = {}) {
     if (Math.abs(t.tilt[v]) > 1.45) { t.tilt[v] = Math.sign(t.tilt[v]) * 1.45; t.tilt[vv] *= -0.25; }
   }
   t.wob.rotation.set(t.tilt.x, 0, t.tilt.z);
+  // each toy's own walk and idle, and a woozy circle when dizzy
+  { const gp = limp ? [0, 0, 0, 0] : gaitPose(t, s.moving, sp); t.wob.rotation.x += gp[0]; t.wob.rotation.z += gp[1]; t.wob.position.y = gp[2]; t.root.rotation.y += gp[3]; }
+  if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
+  if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
   t.phase += dt * (6 + 10 * sp) * (s.moving && !limp ? 1 : 0);
   const step = s.moving && !limp ? Math.abs(Math.sin(t.phase)) * 0.05 * sp : Math.sin(T * 2.2 + t.seed) * 0.012;
@@ -13969,6 +13982,7 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
+  actTick(t, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink
@@ -14054,6 +14068,119 @@ function portraitFor(id, look) {
 }
 function makePortraits() { for (const c of CAST) portraitFor(c.id); }
 function drawPortrait(id, x, y, size, look) { const p = portraitFor(id, look); if (p) ctx.drawImage(p, x - size / 2, y - size / 2, size, size); }
+// ---- who each toy is: four traits, a fight special (RB), a board perk, and how it moves ----
+// Traits are 1..5 and every toy's four add up to 12, so nobody is better overall, just different.
+//   Speed  : how fast you run in minigames
+//   Power  : how hard your punches, kicks, throws and specials shove
+//   Weight : how little you get knocked around (and how far you fly when thrown)
+//   Grip   : how long you hang on ledges, and how hard your grabs are to wriggle out of
+const TRAIT_NAMES = ['Speed', 'Power', 'Weight', 'Grip'];
+const TRAITS = {
+  battery: [4, 3, 3, 2], charger: [2, 4, 4, 2], remote: [3, 3, 3, 3], earbud: [5, 2, 2, 3],
+  doodle: [4, 2, 2, 4], crayon: [3, 4, 3, 2], receipt: [4, 3, 1, 4], bug: [2, 3, 5, 2],
+  moth: [5, 2, 1, 4], seed: [1, 3, 4, 4], coin: [2, 5, 4, 1], clip: [3, 2, 2, 5],
+};
+function traitMods(id) {
+  const [s, p, w, g] = TRAITS[id] || [3, 3, 3, 3];
+  return { spd: 1 + (s - 3) * 0.07, pow: 1 + (p - 3) * 0.12, kb: 1 - (w - 3) * 0.11, hang: 1 + (g - 3) * 0.22, hold: g - 3 };
+}
+const SPECIALS = {
+  battery: { name: 'ZAP', desc: 'shock everyone close by', cd: 7 },
+  charger: { name: 'CORD LASSO', desc: 'yank someone over to you', cd: 7 },
+  remote: { name: 'PAUSE', desc: 'freeze the nearest toy', cd: 8 },
+  earbud: { name: 'SOUNDWAVE', desc: 'blast a cone in front', cd: 7 },
+  doodle: { name: 'ERASE', desc: 'blink a short hop forward', cd: 5 },
+  crayon: { name: 'SCRIBBLE', desc: 'leave a slippery trail', cd: 8 },
+  receipt: { name: 'PAPERCUT', desc: 'spin and slice all around', cd: 6 },
+  bug: { name: 'ROLL UP', desc: 'armored roll, bowls toys over', cd: 7 },
+  moth: { name: 'FLUTTER', desc: 'float up out of reach', cd: 6 },
+  seed: { name: 'ROOT', desc: "plant yourself, can't be moved", cd: 8 },
+  coin: { name: 'COIN TOSS', desc: 'flip the toy in front sky-high', cd: 7 },
+  clip: { name: 'SPRING', desc: 'big bounce, lands with a boom', cd: 6 },
+};
+const PERKS = {
+  battery: { name: 'Quick Charge', desc: '+1 step on any turn you pass payday' },
+  charger: { name: 'Fast Charge', desc: 'payday pays 2 more' },
+  remote: { name: 'Rewind', desc: 'once a lap, a 4, 5 or 6 card comes back' },
+  earbud: { name: 'Eavesdrop', desc: '+2 coins whenever anyone duels' },
+  doodle: { name: 'Redraw', desc: '-3 spaces give you +1 instead' },
+  crayon: { name: 'Pick a Color', desc: 'Junk Piles show 2, you pick one' },
+  receipt: { name: 'Coupon', desc: 'tricks cost 2 less' },
+  bug: { name: 'Hard Shell', desc: 'the Drawer Slam does nothing to you' },
+  moth: { name: 'Light Flier', desc: 'needs 2 fewer fans for the way out' },
+  seed: { name: 'Grower', desc: '+1 free fan when you buy at a Fan Booth' },
+  coin: { name: 'Interest', desc: '+3 spaces give you +4' },
+  clip: { name: 'Connector', desc: 'Lost & Found crew costs 6, not 10' },
+};
+const hasPerk = (p, id) => p && p.char === id;
+
+// ---- personal movement: each toy walks and idles its own way ----
+// walk: bounce (hop height), waddle (side rock), lean (forward lean). idle: a little loop it does while standing.
+const GAIT = {
+  battery: { bounce: 0.05, waddle: 0.04, lean: 0.2, idle: 'buzz' }, charger: { bounce: 0.02, waddle: 0.16, lean: 0.12, idle: 'sway' },
+  remote: { bounce: 0.03, waddle: 0.07, lean: 0.14, idle: 'tap' }, earbud: { bounce: 0.09, waddle: 0.03, lean: 0.16, idle: 'groove' },
+  doodle: { bounce: 0.06, waddle: 0.12, lean: 0.1, idle: 'wiggle' }, crayon: { bounce: 0.03, waddle: 0.06, lean: 0.24, idle: 'lean' },
+  receipt: { bounce: 0.07, waddle: 0.1, lean: 0.14, idle: 'flutter' }, bug: { bounce: 0.01, waddle: 0.05, lean: 0.08, idle: 'twitch' },
+  moth: { bounce: 0.12, waddle: 0.02, lean: 0.18, idle: 'hover' }, seed: { bounce: 0.02, waddle: 0.14, lean: 0.06, idle: 'breathe' },
+  coin: { bounce: 0.04, waddle: 0.09, lean: 0.1, idle: 'wobble' }, clip: { bounce: 0.14, waddle: 0.03, lean: 0.12, idle: 'boing' },
+};
+// returns [extra tilt x (forward), extra tilt z (side), lift y, extra yaw] for this frame
+function gaitPose(t, moving, sp) {
+  const gt = GAIT[t.id]; if (!gt) return [0, 0, 0, 0];
+  if (moving) {
+    const ph = t.phase;
+    return [gt.lean * sp - 0.16 * sp, Math.sin(ph) * gt.waddle * sp, Math.abs(Math.sin(ph)) * gt.bounce * sp, 0];
+  }
+  const a = T + t.seed;
+  switch (gt.idle) {
+    case 'buzz': return [0, (Math.random() - 0.5) * 0.03, 0, 0];
+    case 'sway': return [0, Math.sin(a * 1.4) * 0.08, 0, 0];
+    case 'tap': return [Math.max(0, Math.sin(a * 5)) * 0.06 * (Math.sin(a * 0.7) > 0.3 ? 1 : 0), 0, 0, 0];
+    case 'groove': return [Math.abs(Math.sin(a * 4.2)) * 0.12, 0, Math.abs(Math.sin(a * 4.2)) * 0.03, Math.sin(a * 2.1) * 0.15];
+    case 'wiggle': return [0, Math.sin(a * 7) * 0.05, 0, Math.sin(a * 3.5) * 0.1];
+    case 'lean': return [0, 0.09 + Math.sin(a * 0.8) * 0.03, 0, 0];
+    case 'flutter': return [Math.sin(a * 9) * 0.03, Math.sin(a * 6.3) * 0.04, 0, 0];
+    case 'twitch': return [0, 0, 0, (Math.sin(a * 0.9) > 0.85 ? Math.sin(a * 40) * 0.12 : 0)];
+    case 'hover': return [0, 0, 0.07 + Math.sin(a * 2.4) * 0.07, 0];
+    case 'breathe': return [Math.sin(a * 1.6) * 0.03, 0, 0, 0];
+    case 'wobble': return [Math.cos(a * 3) * 0.07, Math.sin(a * 3) * 0.07, 0, 0];
+    case 'boing': return [0, 0, Math.abs(Math.sin(a * 3.2)) * 0.06, 0];
+  }
+  return [0, 0, 0, 0];
+}
+
+// ---- one-off moves: attacks (wind-up then follow-through) and emotes ----
+const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3 };
+function toyAct(t, kind) { if (t) t.act = { kind, t: 0, d: ACT_LEN[kind] || 0.3 }; }
+const EMOTES = { u: 'wave', r: 'taunt', dn: 'sulk', l: 'dance' };
+const EMOTE_TEXT = { wave: 'HI!', taunt: 'HA-HA!', sulk: 'HMPH.', dance: '♪ ♪', cheer: 'YES!', gasp: '!!' };
+const EMOTE_MOOD = { wave: 'happy', taunt: 'big', sulk: 'sad', dance: 'big', cheer: 'big', gasp: 'shock' };
+function emote(t, kind, dur = 1.1) { if (t) t.emote = { kind, t: 0, d: dur }; }
+// called at the end of toyTick: layers the act and emote on top of the normal pose
+function actTick(t, dt) {
+  if (t.act) {
+    const a = t.act; a.t += dt; const k = Math.min(1, a.t / a.d);
+    // wind back for the first quarter, then snap through and settle
+    const swing = k < 0.25 ? -k / 0.25 : Math.sin((k - 0.25) / 0.75 * Math.PI) * (1 - (k - 0.25) * 0.4);
+    if (a.kind === 'punch') { t.wob.rotation.x += swing * 0.32; t.root.rotation.y += swing * 0.45; }
+    if (a.kind === 'lunge') { t.wob.rotation.x += swing * 0.45; }
+    if (a.kind === 'throw') { t.wob.rotation.x += (k < 0.4 ? -k / 0.4 * 0.5 : Math.sin((k - 0.4) / 0.6 * Math.PI) * 0.6); }
+    if (a.kind === 'spin') t.root.rotation.y += k * Math.PI * 4;
+    if (a.kind === 'slam') { const q = k < 0.3 ? 1 - k * 1.2 : 1 + Math.sin((k - 0.3) / 0.7 * Math.PI) * 0.35; t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); }
+    if (a.kind === 'roll') { t.wob.rotation.x += a.t * 16; t.wob.scale.multiplyScalar(0.85); }
+    if (a.t >= a.d) t.act = null;
+  }
+  if (t.emote) {
+    const e = t.emote; e.t += dt; const k = e.t / e.d;
+    setMood(t, EMOTE_MOOD[e.kind] || 'happy');
+    if (e.kind === 'taunt') { t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI * 2 * (k < 0.5 ? 1 : 1); t.wob.rotation.z += Math.sin(e.t * 18) * 0.15; }
+    if (e.kind === 'sulk') { t.wob.rotation.x += 0.35 * Math.sin(Math.min(1, k * 3) * Math.PI / 2); t.wob.scale.y *= 0.92; }
+    if (e.kind === 'dance') { t.wob.rotation.z += Math.sin(e.t * 12) * 0.3; t.wob.position.y += Math.abs(Math.sin(e.t * 12)) * 0.12; t.root.rotation.y += Math.sin(e.t * 6) * 0.6; }
+    if (e.kind === 'wave' || e.kind === 'cheer') t.wob.position.y += Math.abs(Math.sin(e.t * 10)) * (e.kind === 'cheer' ? 0.18 : 0.06);
+    if (e.kind === 'gasp') { t.wob.rotation.x -= 0.22 * Math.sin(Math.min(1, k * 4) * Math.PI / 2); }
+    if (e.t >= e.d) { t.emote = null; }
+  }
+}
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
 //   pulled toward the animation pose by muscles, so they swing, lag and flop but can never come apart.
@@ -14239,7 +14366,8 @@ function physDraw(rag) {
 const S3 = 1 / 50;
 function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
-  return { boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  const tm = traitMods(SEATS[seat].char);
+  return { spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -14255,20 +14383,23 @@ function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.2, 0.34); if (Math.random() < 0.4) u.ai.dash = false; if (Math.random() < 0.4) u.ai.grab = false; }
-    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, jump: u.ai.jump, hold: !!u.ai.hold, mash: (u.heldBy || u.hang > 0) && Math.random() < 0.13 };
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, jump: u.ai.jump, hold: !!u.ai.hold, mash: (u.heldBy || u.hang > 0) && Math.random() < 0.13, special: false, emote: '' };
     u.ai.dash = u.ai.act = u.ai.grab = u.ai.jump = false; return r;
   }
   const i = sin(u.seat);
   const brawl = o.grab && !o.noJump;
-  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp };
+  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '' };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
+  scribTick(g, dt);
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
+    u.spCd -= dt;
+    if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd); popText(g, u, EMOTE_TEXT[kd], COLORS[u.seat]); u.emoCd = g.t + 0.8; }
     u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt);
     u.hist = u.hist || []; if (!(u.hang > 0) && !(u.z > 0) && !u.heldBy) { u.hist.push([u.x, u.y]); if (u.hist.length > 12) u.hist.shift(); }
     u.hangCd = (u.hangCd || 0) - dt;
@@ -14284,10 +14415,11 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (u.heldBy) {
       const hb = u.heldBy; u.heldT += dt;
       if (c.mash) u.esc++;
-      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 || u.heldT > 2.4) { releaseHeld(hb, u, 160); continue; }
+      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) || u.heldT > 2.4) { releaseHeld(hb, u, 160); continue; }
       u.x = hb.x + hb.face[0] * 44; u.y = hb.y + hb.face[1] * 44; u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
       continue;
     }
+    if (u.frozen > 0) { u.frozen -= dt; u.mvx = u.mvy = u.kx = u.ky = 0; continue; }     // PAUSEd by a remote
     let m = Math.hypot(c.x, c.y); if (m > 1) { c.x /= m; c.y /= m; m = 1; }
     if (u.stun > 0 || (u.z > 0 && !u.jumping)) { c.x = c.y = 0; m = 0; c.dash = c.grab = c.jump = false; }
     else if (u.z > 0) { c.x *= 0.6; c.y *= 0.6; c.dash = c.grab = c.jump = false; }
@@ -14297,14 +14429,15 @@ function stepRunners(g, dt, aiFn, o = {}) {
     }
     if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540; u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
     if (u.jumping && u.z > 0 && SEATS[u.seat].cpu && !u.kicked && u.ai.kickAt && Math.hypot(u.ai.kickAt.x - u.x, u.ai.kickAt.y - u.y) < 110) c.punch = true;
-    if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
+    if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; toyAct(u.toy, 'lunge'); u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
     u.kickT = (u.kickT || 0) - dt;
     if (u.kickT > 0) for (const v of us) {
       if (v === u || v.out >= 0 || !v.alive || v.falling || v.heldBy) continue;
       const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
       if (d < u.r + v.r + 12) {
-        if (v.hang > 0) { v.hang = 0; knockOut(g, v); sfx('fall'); continue; }
-        v.kx += dx / d * 680; v.ky += dy / d * 680; v.z = Math.max(v.z, 2); v.vz = 320; v.stun = 1.1; v.knock = [dx / d, dy / d]; v.hit = [dx / d, dy / d, 2.2];
+        if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); continue; }
+        if (kbOf(v) === 0) { popText(g, v, 'ROOTED!', '#9be37a'); u.kickT = 0; u.kx *= -0.5; u.ky *= -0.5; break; }
+        shove(v, dx / d * 680 * u.pow, dy / d * 680 * u.pow, u); v.z = Math.max(v.z, 2); v.vz = 320; v.stun = 1.1; v.knock = [dx / d, dy / d]; v.hit = [dx / d, dy / d, 2.2];
         if (v.holding) releaseHeld(v, v.holding, 100);
         window.__kicks = (window.__kicks || 0) + 1; u.kickT = 0; u.kx *= 0.3; u.ky *= 0.3; SHAKE = 18; slowmo(0.4); sfx('kick'); popText(g, v, 'KAPOW!', '#ffcf3a');
         g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 16, col: '#fff2b0', glow: '#ffb020', size: 0.12, spread: 4, up: 2.5 });
@@ -14312,7 +14445,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0));
+    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1);
+    u.slipT = (u.slipT || 0) - dt;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
     if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
@@ -14328,18 +14462,18 @@ function stepRunners(g, dt, aiFn, o = {}) {
       for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 66 && Math.random() < 0.018) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
     }
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
-      u.punchCd = 0.33; u.punchT = 0.16; const reach = (o.reach || 64) + (u.weapon ? u.weapon.reach : 0), pow = (o.punchPow || 210) + (u.weapon ? u.weapon.pow : 0);
+      u.punchCd = 0.33; u.punchT = 0.16; toyAct(u.toy, 'punch'); const reach = (o.reach || 64) + (u.weapon ? u.weapon.reach : 0), pow = ((o.punchPow || 210) + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1);
       let hitAny = false;
       for (const v of us) {
         if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling) continue;
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > (u.weapon && u.weapon.wide ? 0 : 0.45)) {
-          if (v.hang > 0) { v.hang = 0; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
+          if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
           popText(g, v, pick(['POW!', 'BAM!', 'BOP!', 'WHAM!']), '#fff2b0'); slowmo(0.07);
-          v.kx += dx / d * pow; v.ky += dy / d * pow; v.hit = [dx / d, dy / d, 1.1];
+          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 1.1];
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : 1); v.dazeT = T;
-          if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); slowmo(0.3); popText(g, v, 'DIZZY!', '#ffd23f'); }
+          if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); slowmo(0.3); popText(g, v, 'DIZZY!', '#ffd23f'); }
           if (v.holding) releaseHeld(v, v.holding, 60);
           hitAny = true;
           g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 6, col: '#fff2b0', glow: '#ffd04a', size: 0.08, spread: 2, up: 1.5 });
@@ -14349,6 +14483,12 @@ function stepRunners(g, dt, aiFn, o = {}) {
       sfx(hitAny ? 'punch' : 'dash'); if (hitAny) SHAKE = Math.max(SHAKE, 6);
     }
     if (u.dizzy) u.dizzy = Math.max(0, u.dizzy - dt);
+    // RB: this toy's special move
+    if (!o.noSpecial) {
+      if (SEATS[u.seat].cpu && u.spCd <= 0 && !u.holding && Math.random() < 0.03) c.special = cpuWantsSpecial(g, u);
+      if (c.special && u.spCd <= 0 && !(u.stun > 0) && !u.holding && !(u.z > 0)) { u.spCd = SPECIALS[u.char].cd; doSpecial(g, u, o); }
+      else if (c.special && !SEATS[u.seat].cpu && u.spCd > 0) sfx('no');
+    }
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
       else {
@@ -14356,18 +14496,22 @@ function stepRunners(g, dt, aiFn, o = {}) {
         for (const v of us) {
           if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0 || v.hang > 0) continue;
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
-          if (d < bd && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
+          if (d < bd && !(v.rootT > 0) && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
         }
         u.grabCd = 0.35;
         if (best) { u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
       }
     }
     if (u.holding) u.holdT += dt;
+    // timed special states: rooted, rolling, scribbling
+    if (u.rootT > 0) { u.rootT -= dt; u.mvx = u.mvy = 0; u.kx = u.ky = 0; }
+    if (u.rollT > 0) { u.rollT -= dt; u.mvx = u.face[0] * 540 * (u.spd || 1); u.mvy = u.face[1] * 540 * (u.spd || 1); u.dashT = Math.max(u.dashT, 0.06); if (u.rollT <= 0 && u.toy) u.toy.act = null; }
+    if (u.scribT > 0) { u.scribT -= dt; u.scribNext = (u.scribNext || 0) - dt; if (u.scribNext <= 0) { u.scribNext = 0.045; addScribble(g, u); } }
     const kd = Math.exp(-(u.z > 0 ? 0.3 : kdec) * dt); u.kx *= kd; u.ky *= kd;
     u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
     if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
-      u.vz -= 1700 * dt; u.z += u.vz * dt;
-      if (u.z <= 0) { u.z = 0; if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+      u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
+      if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
     }
   }
   pushOutOfCover(g);
@@ -14380,8 +14524,10 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (d >= min || d < 0.001) continue;
     const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
     a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
-    const pa = 120 + (a.dashT > 0 ? 470 : 0), pb = 120 + (b.dashT > 0 ? 470 : 0);
+    const pa = (120 + (a.dashT > 0 ? 470 : 0)) * (a.dashT > 0 ? a.pow || 1 : 1) * kbOf(b), pb = (120 + (b.dashT > 0 ? 470 : 0)) * (b.dashT > 0 ? b.pow || 1 : 1) * kbOf(a);
     b.kx += nx * pa; b.ky += ny * pa; a.kx -= nx * pb; a.ky -= ny * pb;
+    if (a.dashT > 0) b.lastHit = { u: a, t: T }; if (b.dashT > 0) a.lastHit = { u: b, t: T };
+    if (kbOf(a) === 0 && b.dashT > 0) { b.kx -= nx * 300; b.ky -= ny * 300; } if (kbOf(b) === 0 && a.dashT > 0) { a.kx -= nx * 300; a.ky -= ny * 300; }
     b.hit = [nx, ny, pa / 350]; a.hit = [-nx, -ny, pb / 350];
     const st = o.stunTime ?? 0.75;
     if (pa > 300) { b.stun = st; b.knock = [nx, ny]; if (b.holding) releaseHeld(b, b.holding, 120); }
@@ -14394,6 +14540,111 @@ function stepRunners(g, dt, aiFn, o = {}) {
     }
   }
 }
+// ---- traits and specials ----
+// how much a shove moves this toy: weight, and nothing at all while rooted
+function kbOf(v) { return v.rootT > 0 ? 0 : v.rollT > 0 ? 0.15 : (v.kb || 1); }
+function shove(v, x, y, by) { const k = kbOf(v); v.kx += x * k; v.ky += y * k; if (by) v.lastHit = { u: by, t: T }; }
+const isFoe = (u, v) => v !== u && (u.team == null || v.team !== u.team);
+function liveFoes(g, u, r) { return g.us.filter(v => isFoe(u, v) && v.alive && !v.falling && v.out < 0 && !v.heldBy && !(v.hang > 0) && Math.hypot(v.x - u.x, v.y - u.y) < r); }
+function fx3(g, x, y, h, o) { g.world.puffs.add(new THREE.Vector3((x - g.CX) * S3, h, (y - g.CY) * S3), o); }
+function nearestFoe(g, u, r, cone = -2) {
+  let best = null, bd = 1e9;
+  for (const v of liveFoes(g, u, r)) { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; if ((dx * u.face[0] + dy * u.face[1]) / d < cone) continue; if (d < bd) { bd = d; best = v; } }
+  return best;
+}
+function cpuWantsSpecial(g, u) {
+  const r = { battery: 120, charger: 260, remote: 260, earbud: 200, doodle: 220, crayon: 200, receipt: 95, bug: 220, moth: 110, seed: 90, coin: 95, clip: 160 }[u.char] || 120;
+  const v = nearestFoe(g, u, r); if (!v) return false;
+  if (['charger', 'earbud', 'bug', 'coin', 'doodle', 'clip'].includes(u.char)) { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; u.face = [dx / d, dy / d]; }
+  if (u.char === 'doodle') return Math.hypot(v.x - u.x, v.y - u.y) > 120;
+  return true;
+}
+function doSpecial(g, u, o) {
+  const name = SPECIALS[u.char].name, P = u.pow || 1;
+  popText(g, u, name + '!', COLORS[u.seat]); window.__specials = (window.__specials || 0) + 1;
+  const push = (v, f, stun, knock) => { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; shove(v, dx / d * f * P, dy / d * f * P, u); v.hit = [dx / d, dy / d, 1.6]; if (stun && kbOf(v) > 0) { v.stun = Math.max(v.stun, stun); if (knock) v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 80); } };
+  switch (u.char) {
+    case 'battery': {        // ZAP: a shock ring around you
+      for (const v of liveFoes(g, u, 130)) push(v, 360, 0.8, true);
+      toyAct(u.toy, 'slam'); sfx('event'); SHAKE = Math.max(SHAKE, 8);
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; fx3(g, u.x + Math.cos(a) * 70, u.y + Math.sin(a) * 70, 0.6, { n: 3, col: '#fff6a0', glow: '#ffe020', size: 0.1, spread: 1.2, up: 1.5 }); }
+      break;
+    }
+    case 'charger': {        // CORD LASSO: yank someone over
+      const v = nearestFoe(g, u, 300, 0.1) || nearestFoe(g, u, 220);
+      if (!v) { u.spCd = 1.2; break; }
+      const dx = u.x - v.x, dy = u.y - v.y, d = Math.hypot(dx, dy) || 1; v.stun = Math.max(v.stun, 0.35);
+      shove(v, dx / d * Math.min(760, d * 4.2), dy / d * Math.min(760, d * 4.2), u);
+      g.cords = g.cords || []; g.cords.push({ a: u, b: v, t: 0.35 }); toyAct(u.toy, 'throw'); sfx('whoosh'); popText(g, v, 'YOINK!', '#fff');
+      break;
+    }
+    case 'remote': {         // PAUSE: freeze the nearest foe
+      const v = nearestFoe(g, u, 320);
+      if (!v) { u.spCd = 1.2; break; }
+      v.frozen = 1.1; v.mvx = v.mvy = v.kx = v.ky = 0; if (v.holding) releaseHeld(v, v.holding, 0);
+      toyAct(u.toy, 'lunge'); sfx('tick'); popText(g, v, 'PAUSED', '#9fd8ff');
+      fx3(g, v.x, v.y, 1.2, { n: 10, col: '#cfeaff', glow: '#5fb8ff', size: 0.1, spread: 1.5, up: 0.5 });
+      break;
+    }
+    case 'earbud': {         // SOUNDWAVE: a cone push in front
+      for (const v of liveFoes(g, u, 240)) { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; if ((dx * u.face[0] + dy * u.face[1]) / d > 0.35) push(v, 300 + 520 * (1 - d / 260), d < 110 ? 0.5 : 0, d < 110); }
+      toyAct(u.toy, 'lunge'); sfx('whoosh');
+      for (let k = 1; k <= 4; k++) fx3(g, u.x + u.face[0] * k * 50, u.y + u.face[1] * k * 50, 0.9, { n: 4 + k, col: '#e6d6ff', glow: '#a77bff', size: 0.08, spread: 0.6 * k, up: 0.4 });
+      break;
+    }
+    case 'doodle': {         // ERASE: blink forward
+      fx3(g, u.x, u.y, 0.8, { n: 12, col: '#ffffff', size: 0.12, spread: 1.5, up: 1 });
+      u.x += u.face[0] * 150; u.y += u.face[1] * 150; u.kx = u.ky = 0; u.stun = 0;
+      fx3(g, u.x, u.y, 0.8, { n: 12, col: '#c9d9ff', glow: '#2a55d0', size: 0.12, spread: 1.5, up: 1 });
+      if (u.hist) u.hist.length = 0; toyAct(u.toy, 'slam'); sfx('dash');
+      break;
+    }
+    case 'crayon': u.scribT = 2.6; toyAct(u.toy, 'lunge'); sfx('sel'); break;   // SCRIBBLE: a slippery trail
+    case 'receipt': {        // PAPERCUT: spin hit all around
+      for (const v of liveFoes(g, u, 100)) { push(v, 380, 0, false); if (T - (v.dazeT || -9) > 2.5) v.daze = 0; v.daze = (v.daze || 0) + 1; v.dazeT = T; popText(g, v, 'SNIP!', '#fff'); }
+      toyAct(u.toy, 'spin'); sfx('whoosh');
+      break;
+    }
+    case 'bug': u.rollT = 1.0; toyAct(u.toy, 'roll'); sfx('dash'); break;            // ROLL UP: armored roll
+    case 'moth': u.z = 2; u.vz = 620; u.jumping = true; u.kicked = false; u.floatT = 1.3; toyAct(u.toy, 'slam'); sfx('hop'); break;   // FLUTTER
+    case 'seed': {           // ROOT: can't be moved
+      u.rootT = 2.2; u.mvx = u.mvy = u.kx = u.ky = 0; toyAct(u.toy, 'slam'); sfx('thud');
+      fx3(g, u.x, u.y, 0.1, { n: 12, col: '#8bd46a', size: 0.1, spread: 1.2, up: 0.6 });
+      break;
+    }
+    case 'coin': {           // COIN TOSS: flip the toy in front into the air
+      const v = nearestFoe(g, u, 110, 0);
+      if (!v || kbOf(v) === 0) { u.spCd = 1.2; break; }
+      v.z = 40; v.vz = 650; v.kx = u.face[0] * 260 * (v.kb || 1); v.ky = u.face[1] * 260 * (v.kb || 1); v.stun = 1.1; v.thrown = true; v.wasThrown = 1.2; v.lastHit = { u, t: T };
+      if (v.holding) releaseHeld(v, v.holding, 0);
+      toyAct(u.toy, 'throw'); sfx('coin'); popText(g, v, 'FLIP!', '#ffd23f');
+      break;
+    }
+    case 'clip': u.z = 2; u.vz = 760; u.jumping = true; u.kicked = true; u.springLand = true; u.kx += u.face[0] * 380; u.ky += u.face[1] * 380; toyAct(u.toy, 'slam'); sfx('hop'); break;  // SPRING
+  }
+}
+function springLand(g, u) {
+  u.kicked = false;    // a spring lands on its feet
+  for (const v of liveFoes(g, u, 125)) { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; shove(v, dx / d * 440 * (u.pow || 1), dy / d * 440 * (u.pow || 1), u); v.hit = [dx / d, dy / d, 1.8]; if (kbOf(v) > 0) { v.stun = Math.max(v.stun, 0.6); v.knock = [dx / d, dy / d]; } }
+  SHAKE = Math.max(SHAKE, 10); sfx('thud'); popText(g, u, 'BOOM!', '#ffcf3a');
+  fx3(g, u.x, u.y, 0.2, { n: 18, col: '#f6ead2', size: 0.15, spread: 3.5, up: 1.5 });
+}
+const SCRIB_GEO = new THREE.CircleGeometry(0.34, 14);
+function addScribble(g, u) {
+  g.scribs = g.scribs || [];
+  const m = new THREE.Mesh(SCRIB_GEO, mat('#f07a20', { r: 0.4, cc: 0.9, em: '#f07a20', ei: 0.25 }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6; m.position.set((u.x - g.CX) * S3, (u.toy ? u.toy.root.position.y : 0) + 0.03, (u.y - g.CY) * S3); m.scale.set(rand(0.8, 1.2), rand(0.5, 1), 1);
+  g.world.scene.add(m); g.scribs.push({ x: u.x, y: u.y, t: 0, own: u, m });
+}
+function scribTick(g, dt) {
+  if (!g.scribs || !g.scribs.length) return;
+  for (const s of g.scribs) {
+    s.t += dt; if (s.t > 5) { g.world.scene.remove(s.m); continue; }
+    if (s.t > 4) s.m.scale.multiplyScalar(0.96);
+    for (const v of g.us) if (v !== s.own && Math.abs(v.x - s.x) < 34 && Math.abs(v.y - s.y) < 34 && !(v.z > 0)) { if (!(v.slipT > 0)) popText(g, v, 'SLIP!', '#ffb070'); v.slipT = 0.35; }
+  }
+  g.scribs = g.scribs.filter(s => s.t <= 5);
+}
 function releaseHeld(holder, v, push = 0) {
   holder.holding = null; v.heldBy = null; v.esc = 0; v.grabCd = 0.4; holder.grabCd = 0.5;
   v.kx += holder.face[0] * push; v.ky += holder.face[1] * push; v.stun = Math.max(v.stun, 0.3);
@@ -14401,7 +14652,8 @@ function releaseHeld(holder, v, push = 0) {
 function throwHeld(g, u) {
   const v = u.holding; if (!v) return;
   releaseHeld(u, v, 0); v.wasThrown = 1.2;
-  v.kx = u.face[0] * 560; v.ky = u.face[1] * 560; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true;
+  const tp = (u.pow || 1) / (2 - (v.kb || 1));   // strong throwers throw far, light toys fly far
+  v.kx = u.face[0] * 560 * tp; v.ky = u.face[1] * 560 * tp; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw');
   u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
   g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
 }
@@ -14424,7 +14676,7 @@ function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
 function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
   if (g.hangOK && !u.heldBy && u.stun < 0.3 && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {
-    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3); u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
+    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
     popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
@@ -14499,7 +14751,12 @@ function followCam(w, g) {
   w.cam.look.set(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
   w.cam.pos.copy(w.cam.look).addScaledVector(w.baseOff, k * 1.12);
 }
-function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
+function knockOut(g, u) {
+  if (u.out >= 0) return; u.out = g.t; u.falling = 0.001;
+  // whoever knocked them out celebrates; everyone else gasps
+  const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
+  for (const v of g.us) { if (v === u || !v.toy || v.out >= 0 || !v.alive) continue; if (v === h) { emote(v.toy, 'cheer', 1.2); popText(g, v, pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[v.seat]); } else if (!v.toy.emote) emote(v.toy, 'gasp', 0.6); }
+}
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
   const ranks = {}, surv = us.filter(u => u.out < 0);
   surv.forEach(u => ranks[u.seat] = 0);
@@ -14526,12 +14783,13 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); if (t.rag) t.rag.knock = u.knock; u.knock = null; }
   if (u.thrown) { knockDown(t, u.face[0], u.face[1], 1.0); if (t.rag) t.rag.knock = [u.face[0] * 1.6, u.face[1] * 1.6]; t.spin = 0; u.thrown = false; }
   t.spin = 0;
-  const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || u.stun > 0 ? 1 : 0;
-  setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.punchT > 0 || u.kickT > 0, limp });
+  const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || (u.stun > 0 && !(u.dizzy > 0)) ? 1 : 0;
+  if (u.frozen > 0) { ragState(t, { limp: false, floorY: y }); u.ring.visible = true; return; }
+  setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.punchT > 0 || u.kickT > 0, limp, dizzy: u.dizzy > 0 });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks && g.ranks[u.seat] === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
-  ragState(t, { limp: !!u.falling || !!u.heldBy || u.stun > 0.05 || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
+  ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
     held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
 }
@@ -14548,10 +14806,24 @@ function drawLabels(g) {
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc, p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / 6), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
+  for (const c of (g.cords || [])) {
+    c.t -= 1 / 60; if (!c.a.toy || !c.b.toy) continue;
+    const [ax, ay] = toScreen(c.a.toy.root.position.clone().setY(c.a.toy.root.position.y + 0.8)), [bx, by] = toScreen(c.b.toy.root.position.clone().setY(c.b.toy.root.position.y + 0.8));
+    ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = '#f4f3ee'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 30, bx, by); ctx.stroke(); ctx.restore();
+  }
+  if (g.cords) g.cords = g.cords.filter(c => c.t > 0);
   for (const u of g.us) {
     if (!u.alive || u.falling || !u.toy || u.out >= 0) continue;
     const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
     txt('P' + (u.seat + 1), sx, sy, 17, COLORS[u.seat], 'center', 5);
+    if (!SEATS[u.seat].cpu && u.spCd != null && !g.noSpecial) {       // the special meter: fills up, then says RB
+      const cd = SPECIALS[u.char].cd, k = clamp(1 - u.spCd / cd, 0, 1), [mx, my] = toScreen(new THREE.Vector3(p.x, p.y - 0.05, p.z + 0.85));
+      ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(mx, my, 11, 0, 7); ctx.stroke();
+      ctx.strokeStyle = k >= 1 ? '#ffe680' : COLORS[u.seat]; ctx.beginPath(); ctx.arc(mx, my, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
+      if (k >= 1) txt('RB', mx, my + 1, 10 + Math.sin(T * 8), '#fff', 'center', 3);
+    }
+    if (u.frozen > 0) txt('⏸', sx, sy + 26, 26, '#9fd8ff', 'center', 5);
+    if (u.rootT > 0) txt('🌱', sx + 24, sy + 6, 18, '#9be37a', 'center', 0);
     if (u.dizzy > 0) for (let k = 0; k < 3; k++) { const a = T * 6 + k * 2.1; txt('★', sx + Math.cos(a) * 22, sy + 18 + Math.sin(a) * 7, 16, '#ffd23f', 'center', 3); }
   }
 }
@@ -14635,7 +14907,7 @@ MINIS.fidget = {
         if (!u.alive || u.falling) continue;
         const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
-        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * 0.68 * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
+        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * 0.68 * dt; u.kx += dx / r * cf * kbOf(u); u.ky += dy / r * cf * kbOf(u);
       }
       stepRunners(g, dt, ai, { grab: true, noPunch: true });
       for (const u of g.us) {
@@ -14747,7 +15019,7 @@ MINIS.vacuum = {
         if (!u.alive || u.falling || u.heldBy) continue;
         for (const h of g.heads) {
           const [px, py] = nearest(h, u.x, u.y), dx = px - u.x, dy = py - u.y, d = Math.hypot(dx, dy) || 1;
-          if (d < PULL) { const f = 1500 * Math.pow(1 - d / PULL, 1.4); u.kx += dx / d * f * dt; u.ky += dy / d * f * dt; u.pulled += f; }
+          if (d < PULL) { const f = 1500 * Math.pow(1 - d / PULL, 1.4); u.kx += dx / d * f * dt * kbOf(u); u.ky += dy / d * f * dt * kbOf(u); u.pulled += f; }
           if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; sfx('fall'); slowmo(0.4); break; }
         }
       }
@@ -14831,7 +15103,7 @@ MINIS.soap = {
       for (const u of g.us) if (u.alive && !u.falling) { ax += u.x - CX; ay += u.y - CY; c++; }
       const ttx = c ? clamp(ax / c / g.hx, -1, 1) * 0.16 : 0, tty = c ? clamp(ay / c / g.hy, -1, 1) * 0.12 : 0;
       g.tx += (ttx - g.tx) * Math.min(1, dt * 1.5); g.ty += (tty - g.ty) * Math.min(1, dt * 1.5);
-      for (const u of g.us) if (u.alive && !u.falling) { u.kx += g.tx * 900 * dt; u.ky += g.ty * 900 * dt; }
+      for (const u of g.us) if (u.alive && !u.falling) { u.kx += g.tx * 900 * dt * kbOf(u); u.ky += g.ty * 900 * dt * kbOf(u); }
       stepRunners(g, dt, ai, { grip: 2.6, kdecay: 1.6, maxV: 300, dash: 340, grab: true, stunTime: 0.3 });
       for (const u of g.us) {
         if (!u.alive) continue;
@@ -15399,7 +15671,7 @@ MINIS.glue = {
       g.t += dt; g.next -= dt;
       g.close = clamp((g.t - 30) / 15, 0, 1) * HX * 1.2;
       if (!g.closing && g.t > 30) { g.closing = true; g.banner = { text: 'THE BOOK IS CLOSING!', t: 1.4 }; sfx('event'); SHAKE = 10; }
-      for (const u of g.us) if (u.alive && !u.falling && !u.heldBy && u.out < 0 && u.x < CX - HX + g.close + 30) u.kx += 500 * dt;
+      for (const u of g.us) if (u.alive && !u.falling && !u.heldBy && u.out < 0 && u.x < CX - HX + g.close + 30) u.kx += 500 * dt * Math.max(0.5, kbOf(u));
       if (!g.flood && g.t > 25) { g.flood = true; g.banner = { text: 'GLUE FLOOD!', t: 1.4 }; sfx('event'); }
       if (g.next <= 0) { spawnDrip(); if (g.flood) spawnDrip(); g.next = Math.max(0.8, 2.2 - g.t * 0.04); }
       g.drips = g.drips.filter(d => { d.t -= dt; if (d.t > 0) return true; world.scene.remove(d.shadow); world.scene.remove(d.blob); const m = mk(new THREE.CylinderGeometry(1, 1, 0.06, 40), glueM, (d.x - CX) * S3, 0.03, (d.y - CY) * S3, world.scene, false); m.receiveShadow = true; g.pud.push({ x: d.x, y: d.y, r: 10, max: d.max, mesh: m }); sfx('thud'); return false; });
@@ -15727,7 +15999,7 @@ MINIS.fan = {
       g.t += dt; g.nextGust -= dt; g.gust -= dt;
       g.ang = Math.sin(g.t * 0.55) * 0.55;
       if (g.nextGust <= 0) { g.gust = 1.6; g.nextGust = Math.max(3.5, 7 - g.t * 0.08); g.banner = { text: 'GUST!', t: 1.2 }; sfx('whoosh'); SHAKE = 8; }
-      for (const u of g.us) { if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.hang > 0) continue; const w = windAt(u.x, u.y); u.kx += w[0] * dt; u.ky += w[1] * dt; u.windy = w[2]; }
+      for (const u of g.us) { if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.hang > 0) continue; const w = windAt(u.x, u.y); u.kx += w[0] * dt * kbOf(u); u.ky += w[1] * dt * kbOf(u); u.windy = w[2]; }
       stepRunners(g, dt, ai, { grab: true });
       for (const u of g.us) {
         if (!u.alive) continue;
@@ -15868,7 +16140,7 @@ function newGame(turns) {
 const pname = p => CASTI[p.char].name;
 const pcol = p => COLORS[p.seat];
 function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
-function goal() { return baseGoal(); }        // fixed: nobody gets out without the fans
+function goal(p) { return baseGoal() - (hasPerk(p, 'moth') ? 2 : 0); }        // fixed: nobody gets out without the fans (Lint Moth needs 2 fewer)
 // hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
 function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
 function rentOf(sp) { return sp.rent * hangLevel(sp); }
@@ -15881,13 +16153,13 @@ function onExitRun(p) { return p.lane === 'exit' || p.wantExit; }
 function exitTax() {                       // the closer the leader is to escaping, the more everyone else earns
   const l = leader(); if (!l) return 0;
   if (onExitRun(l)) return 3;
-  return Math.floor(3 * Math.min(1, l.fans / goal()));
+  return Math.floor(3 * Math.min(1, l.fans / goal(l)));
 }
 // swap two players' spots; whoever lands on the way-out path without the fans is put back at the gate instead
 function swapSpots(a, b) {
   [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; [a.gate, b.gate] = [b.gate, a.gate];
   for (const p of [a, b]) {
-    if (p.fans >= goal()) continue;
+    if (p.fans >= goal(p)) continue;
     if (p.lane === 'exit') { p.lane = 'loop'; p.pos = p.gate || GATES[1]; }
     p.wantExit = false;
   }
@@ -15906,8 +16178,8 @@ function say(text, dur = 1.1, col = '#fff4e0') {
 function pop(p, text, col = '#fff') { const s = spacePos(p); FLOATS.push({ x: s.x, y: s.y - 50, text, col, t: 0 }); }
 let FLOATS = [];
 function burst(p, col, n = 12) { if (!BW || !p.toy) return; const v = p.toy.root.position.clone(); v.y += 1.2; BW.world.puffs.add(v, { n, col, glow: col, size: 0.14, spread: 3, up: 6, grav: -14, life: 0.9, grow: 0.2 }); }
-function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { burst(p, d > 0 ? '#ffc93a' : '#7a6a5a', Math.min(24, 6 + Math.abs(d) * 2)); if (p.toy) toySquash(p.toy, d > 0 ? -0.6 : 0.8); pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
-function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { burst(p, d > 0 ? '#ff6fa3' : '#6a5a6a', Math.min(30, 10 + Math.abs(d) * 4)); if (p.toy && d > 0) { p.cheerT = 1.2; } pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
+function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { burst(p, d > 0 ? '#ffc93a' : '#7a6a5a', Math.min(24, 6 + Math.abs(d) * 2)); if (p.toy) { toySquash(p.toy, d > 0 ? -0.6 : 0.8); emote(p.toy, d > 0 ? 'cheer' : 'sulk', d > 0 ? 0.8 : 1.2); } pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
+function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { burst(p, d > 0 ? '#ff6fa3' : '#6a5a6a', Math.min(30, 10 + Math.abs(d) * 4)); if (p.toy) { if (d > 0) p.cheerT = 1.2; else emote(p.toy, 'sulk', 1.4); } pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
 
 // ---- menus: humans choose with the stick and A; CPUs choose with cpuPick ----
 // opts: [{label, sub, off}] ; returns index (or -1 for B when cancel is allowed)
@@ -15939,10 +16211,10 @@ function simMove(p, n, assumeExit = true) {
   const path = [];
   for (let s = 0; s < n; s++) {
     if (lane === 'loop') {
-      if (isGate(pos) && want && p.fans >= goal()) { lane = 'exit'; pos = 0; }
-      else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal() && assumeExit) { want = true; gateOffer = true; } }
+      if (isGate(pos) && want && p.fans >= goal(p)) { lane = 'exit'; pos = 0; }
+      else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal(p) && assumeExit) { want = true; gateOffer = true; } }
     } else {
-      if (p.fans < goal()) { blocked = true; break; }
+      if (p.fans < goal(p)) { blocked = true; break; }
       pos++;
     }
     path.push([lane, pos]);
@@ -15959,24 +16231,25 @@ async function hopTo(p, lane, pos) {
 async function moveSteps(p, n) {
   for (let s = 0; s < n; s++) {
     if (p.lane === 'loop') {
-      if (isGate(p.pos) && p.wantExit && p.fans >= goal()) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
+      if (isGate(p.pos) && p.wantExit && p.fans >= goal(p)) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
       else await hopTo(p, 'loop', (p.pos + 1) % LOOP.length);
     } else {
-      if (p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
+      if (p.fans < goal(p)) { await say(`${pname(p)} needs ${goal(p)} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
       await hopTo(p, 'exit', p.pos + 1);
     }
     if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
     if (p.lane === 'loop' && p.pos === 0) await payday(p);
-    if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal()) {
+    if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) {
       const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
       if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
     }
   }
 }
 async function payday(p) {
-  const n = payAmount(p);
-  addCoins(p, n);
-  await say(`Payday! ${pname(p)} gets ${n} coins.`, 1.0, '#ffe680');
+  const n = payAmount(p) + (hasPerk(p, 'charger') ? 2 : 0);
+  addCoins(p, n); p.rewound = false;
+  if (hasPerk(p, 'battery')) p.bonusStep = true;
+  await say(`Payday! ${pname(p)} gets ${n} coins.${hasPerk(p, 'charger') ? ' (Fast Charge +2)' : ''}`, 1.0, '#ffe680');
 }
 
 // ---- CPU brain ----
@@ -15987,7 +16260,7 @@ function spaceValue(p, sp) {
     case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -rentOf(sp);
     case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
     case 'shop': return p.coins >= 7 && p.tricks.length < 2 ? 2.5 : 0;
-    case 'crew': return p.coins >= 10 && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
+    case 'crew': return p.coins >= (hasPerk(p, 'clip') ? 6 : 10) && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
   }
   return 0;
 }
@@ -16005,6 +16278,7 @@ function cpuCardValue(p, v) {
 // ---- a turn ----
 async function takeTurn(p) {
   G.current = p.seat;
+  if (p.toy) emote(p.toy, 'wave', 1.0);
   await say(`${pname(p)}'s turn`, 0.7, pcol(p));
   let card = null;
   while (card == null) {
@@ -16022,9 +16296,12 @@ async function takeTurn(p) {
     if (o.trick != null) { const t = p.tricks.splice(o.trick, 1)[0]; await TRICKS[t].use(p); if (G.winner) return; }
     else card = o.card;
   }
-  p.hand[card - 1] = false;
+  if (hasPerk(p, 'remote') && !p.rewound && card >= 4) { p.rewound = true; await say(`Rewind! ${pname(p)}'s ${card} card comes right back.`, 0.9, '#9fd8ff'); }
+  else p.hand[card - 1] = false;
+  p.bonusStep = false;
   await moveSteps(p, card);
   if (G.winner) return;
+  if (p.bonusStep) { p.bonusStep = false; await say('Quick Charge! One more step.', 0.8, '#ffe680'); await moveSteps(p, 1); if (G.winner) return; }
   await landOn(p);
   if (p.hand.every(h => !h)) { p.hand = [true, true, true, true, true, true]; await say(`${pname(p)} used every card. Fresh hand!`, 0.9); }
 }
@@ -16036,8 +16313,8 @@ async function landOn(p) {
   if (sp.pile) { const n = sp.pile; sp.pile = 0; addCoins(p, n); await say(`${pname(p)} scoops up ${n} spilled coins!`, 1.0, '#ffe680'); }
   if (p.wantExit) return;
   switch (sp.type) {
-    case 'plus': addCoins(p, 3); await wait(0.4); break;
-    case 'minus': addCoins(p, -3); await wait(0.4); break;
+    case 'plus': addCoins(p, hasPerk(p, 'coin') ? 4 : 3); await wait(0.4); break;
+    case 'minus': if (hasPerk(p, 'doodle')) { addCoins(p, 1); await say('Redraw! Doodle turns the -3 into +1.', 0.9, '#c9d9ff'); } else { addCoins(p, -3); await wait(0.4); } break;
     case 'junk': await junkPile(p); break;
     case 'duel': await duelSpace(p); break;
     case 'hang': await hangout(p, sp); break;
@@ -16071,25 +16348,25 @@ async function fanBooth(p) {
   if (!max) { await say('Fan Booth: 4 coins per fan. Not enough coins.', 1.0); return; }
   const opts = [{ label: 'No thanks' }]; for (let n = 1; n <= max; n++) opts.push({ label: `${n} fan${n > 1 ? 's' : ''}`, sub: `${n * 4} coins` });
   const k = await choose(p, 'Fan Booth: buy some fans? 4 coins each.', opts, () => Math.min(max, Math.floor((p.coins - 2) / 4)), { start: max });
-  if (k > 0) { addCoins(p, -k * 4); addFans(p, k); await say(`${pname(p)} gains ${k} fan${k > 1 ? 's' : ''}!`, 1.0, '#ff8fb3'); }
+  if (k > 0) { const n = k + (hasPerk(p, 'seed') ? 1 : 0); addCoins(p, -k * 4); addFans(p, n); await say(`${pname(p)} gains ${n} fan${n > 1 ? 's' : ''}!${hasPerk(p, 'seed') ? ' (Grower +1)' : ''}`, 1.0, '#ff8fb3'); }
 }
 async function trickShop(p) {
   if (p.tricks.length >= 2) { await say('Trick Shop: you can only hold 2 tricks.', 1.0); return; }
-  const ids = Object.keys(TRICKS);
-  const opts = ids.map(id => ({ label: `${TRICKS[id].name} (${TRICKS[id].price})`, sub: TRICKS[id].short, off: p.coins < TRICKS[id].price })).concat([{ label: 'Leave' }]);
+  const ids = Object.keys(TRICKS), price = id => TRICKS[id].price - (hasPerk(p, 'receipt') ? 2 : 0);
+  const opts = ids.map(id => ({ label: `${TRICKS[id].name} (${price(id)})`, sub: TRICKS[id].short, off: p.coins < price(id) })).concat([{ label: 'Leave' }]);
   const k = await choose(p, 'Trick Shop', opts, () => {
-    const l = leader(); if (p.coins >= 7 && l && l !== p) return ids.indexOf('heist');
-    if (p.coins >= 6 && G.players.some(o => o !== p && o.fans >= goal() * 0.6)) return ids.indexOf('drag');
+    const l = leader(); if (p.coins >= price('heist') && l && l !== p) return ids.indexOf('heist');
+    if (p.coins >= price('drag') && G.players.some(o => o !== p && o.fans >= goal(o) * 0.6)) return ids.indexOf('drag');
     return ids.length;
   });
-  if (k < ids.length) { const t = TRICKS[ids[k]]; addCoins(p, -t.price); p.tricks.push(ids[k]); await say(`${pname(p)} buys ${t.name}.`, 0.9); }
+  if (k < ids.length) { const t = TRICKS[ids[k]]; addCoins(p, -price(ids[k])); p.tricks.push(ids[k]); await say(`${pname(p)} buys ${t.name}.`, 0.9); }
 }
 async function lostAndFound(p) {
   if (!G.crewPool.length || p.crew.length >= 2) { await say('Lost & Found: nobody is waiting here right now.', 1.0); return; }
-  const who = G.crewPool[0];
-  if (p.coins < 10) { await say(`${CASTI[who].name} wants to join, but it costs 10 coins.`, 1.1); return; }
-  const yes = await yesNo(p, `${CASTI[who].name} is in the Lost & Found. Recruit them for 10? Crew adds 2 to your payday.`, 'Recruit (10)', 'Pass', true);
-  if (yes) { G.crewPool.shift(); addCoins(p, -10); p.crew.push(who); await say(`${CASTI[who].name} joins ${pname(p)}'s crew!`, 1.1, pcol(p)); }
+  const who = G.crewPool[0], cost = hasPerk(p, 'clip') ? 6 : 10;
+  if (p.coins < cost) { await say(`${CASTI[who].name} wants to join, but it costs ${cost} coins.`, 1.1); return; }
+  const yes = await yesNo(p, `${CASTI[who].name} is in the Lost & Found. Recruit them for ${cost}? Crew adds 2 to your payday.`, `Recruit (${cost})`, 'Pass', true);
+  if (yes) { G.crewPool.shift(); addCoins(p, -cost); p.crew.push(who); await say(`${CASTI[who].name} joins ${pname(p)}'s crew!`, 1.1, pcol(p)); }
 }
 async function pickTarget(p, title, cpuScore) {
   const others = G.players.filter(o => o !== p);
@@ -16108,6 +16385,7 @@ async function duelSpace(p) {
   await say(`${pname(w)} wins the duel and ${a + b} coins!`, 1.3, pcol(w));
 }
 async function duel(a, b, label) {
+  for (const e of G.players) if (hasPerk(e, 'earbud')) { addCoins(e, 2); await say(`Eavesdrop! ${pname(e)} hears the duel coming and pockets 2 coins.`, 0.9, '#e6d6ff'); }
   const ranks = await runMinigame(pick(MINI_IDS), [a.seat, b.seat], label);
   if (ranks[a.seat] === ranks[b.seat]) return Math.random() < 0.5 ? a : b;
   return ranks[a.seat] < ranks[b.seat] ? a : b;
@@ -16151,8 +16429,14 @@ const JUNK = [
   }],
   ['Everyone pays you 1 coin for the drawer gossip.', p => { for (const o of G.players) if (o !== p && o.coins > 0) { o.coins--; p.coins++; } pop(p, '+coins', '#ffd23f'); sfx('coin'); }],
 ];
+const JUNK_GOOD = [5, 4, -4, 4, -2, 3, 0, 2];
 async function junkPile(p) {
-  const [text, fn] = pick(JUNK);
+  let [text, fn] = pick(JUNK);
+  if (hasPerk(p, 'crayon')) {
+    const [i, j] = shuffle(JUNK.map((x, k) => k)).slice(0, 2);
+    const k = await choose(p, 'Pick a Color: Crayon draws two Junk Pile surprises. Keep one.', [{ label: JUNK[i][0] }, { label: JUNK[j][0] }], () => JUNK_GOOD[i] >= JUNK_GOOD[j] ? 0 : 1);
+    [text, fn] = JUNK[k ? j : i];
+  }
   await say('Junk Pile: ' + text, 1.6, '#e7d2ff');
   await fn(p);
   await wait(0.3);
@@ -16184,7 +16468,7 @@ const EVENTS = {
     const bfrom = spacePos(b);
     b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, fh: bfrom.h || 0, t: 0, d: TEST ? 0.05 : 0.9 };
     await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
-    for (const q of [a, b]) if (q.fans < goal()) { if (q.lane === 'exit') { q.lane = 'loop'; q.pos = q.gate || GATES[1]; q.anim = null; } q.wantExit = false; }
+    for (const q of [a, b]) if (q.fans < goal(q)) { if (q.lane === 'exit') { q.lane = 'loop'; q.pos = q.gate || GATES[1]; q.anim = null; } q.wantExit = false; }
     await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
   slam: async () => {
@@ -16192,6 +16476,7 @@ const EVENTS = {
     if (BW) { BW.slamT = 0; }
     let spill = 0;
     for (const p of G.players) {
+      if (hasPerk(p, 'bug')) { if (p.toy) emote(p.toy, 'taunt', 1.2); pop(p, 'HARD SHELL!', '#9be37a'); continue; }
       if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || GATES[1]; } }
       else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
       if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
@@ -16221,7 +16506,9 @@ function posOf(sp) { const i = EXIT.indexOf(sp); return i >= 0 ? i : LOOP.indexO
 async function maybeEvent() {
   if (G.round < 3 || Math.random() > 0.33) return;
   const id = pick(Object.keys(EVENTS).filter(k => k !== G.lastEvent));
-  G.lastEvent = id; await EVENTS[id](); G.event = null;
+  G.lastEvent = id;
+  for (const p of G.players) if (p.toy) emote(p.toy, 'gasp', 1.0);
+  await EVENTS[id](); G.event = null;
 }
 
 // ---- the round minigame and its rewards ----
@@ -16562,7 +16849,7 @@ function boardOverlay() {
   
   // when the player whose turn it is has the fans, big arrows over both gates
   const cp = G.current >= 0 ? G.players[G.current] : null;
-  if (cp && cp.fans >= goal() && !onExitRun(cp)) for (const i of GATES) {
+  if (cp && cp.fans >= goal(cp) && !onExitRun(cp)) for (const i of GATES) {
     const [x, y] = toScreen(bw(LOOP[i].x, LOOP[i].y, LOOP[i].h + 1.6 + Math.abs(Math.sin(T * 4)) * 0.4));
     ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(18, -26); ctx.lineTo(18, -6); ctx.lineTo(30, -6); ctx.lineTo(0, 22); ctx.lineTo(-30, -6); ctx.lineTo(-18, -6); ctx.closePath();
     ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
@@ -16604,8 +16891,8 @@ function drawHUD() {
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
     if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
-    else if (p.fans >= goal()) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
-    else txt(`${goal() - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
+    else if (p.fans >= goal(p)) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
+    else txt(`${goal(p) - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
   });
 }
 function drawCenter() {
@@ -16629,7 +16916,7 @@ function drawCenter() {
 function landingInfo(p, m) {
   if (m.escape) return 'ESCAPE! You get out of the drawer and win!';
   const bits = [];
-  if (m.lane === 'exit') bits.push(m.blocked ? `Stops short: needs ${goal()} fans to get out` : 'On the way-out path');
+  if (m.lane === 'exit') bits.push(m.blocked ? `Stops short: needs ${goal(p)} fans to get out` : 'On the way-out path');
   else {
     const sp = LOOP[m.pos];
     const T = {
@@ -16749,18 +17036,20 @@ function runMinigame(id, seats, label) {
           else btnIcon(cx, 350, k, BTN[k]);
           txt(what, cx + 22, 350, M.controls.length > 3 ? 15 : 19, '#fff', 'left', 4); cx += cw2;
         });
+        txt('RB: your toy\'s special    D-pad: emotes (wave, taunt, sulk, dance)', W / 2, 388, 15, '#e9dcc2', 'center', 3);
         order.forEach((s, i) => {
           const x = slotX(i);
           glass(x - 105, 420, 210, 280, COLORS[s]);
           if (teams) txt(teams[0].includes(s) ? 'RED TEAM' : 'BLUE TEAM', x, 440, 15, teams[0].includes(s) ? '#ff7a70' : '#7fb0ff', 'center', 4);
           txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, 660, 20, COLORS[s], 'center', 5);
+          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); }
           const cb = crowdBoost(s); if (cb > 0.005) txt(`crowd boost +${Math.round(cb * 100)}%`, x, 712 - 16, 14, '#ffe680', 'center', 4);
           txt(ready[s] ? 'READY!' : 'press A', x, 686, 18, ready[s] ? '#7dff8a' : '#fff', 'center', 5);
         });
       },
     };
     function start() {
-      const g = M.create(seats, teams); window.__g = g; playMusic('mini');
+      const g = M.create(seats, teams); window.__g = g; playMusic('mini'); IN_MINI = true;
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
@@ -16769,7 +17058,7 @@ function runMinigame(id, seats, label) {
           if (cd > 0) { cd -= dt; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) sfx('go'); return; }
           if (!g.done) { g.update(dt); return; }
           end += dt;
-          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
+          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
@@ -16907,6 +17196,17 @@ function titleScreen() {
     };
   });
 }
+// the trait bars, special and board perk for one toy, drawn in a slot on the join screen
+function traitCard(id, x, y) {
+  const tr = TRAITS[id];
+  TRAIT_NAMES.forEach((n, k) => {
+    const yy = y + k * 19;
+    txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
+    for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
+  });
+  txt('RB: ' + SPECIALS[id].name, x, y + 84, 14, '#ffe680', 'center', 3); txt(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 'center', 3);
+  txt('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 'center', 3); txt(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 'center', 3);
+}
 function joinScreen() {
   return new Promise(res => {
     const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0 }));
@@ -16937,26 +17237,27 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 470, scale: 1.45, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 478, scale: 1.1, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
         txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
-          glass(x - 135, y - 220, 270, 400, COLORS[i], s.dev ? 6 : 3);
+          glass(x - 135, y - 220, 270, 425, COLORS[i], s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
-          txt(CAST[s.char].name, x, y + 120, 24, '#fff', 'center', 5);
-          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}`, x, y + 60, 15, '#ffe680', 'center', 4); txt(`Y/X colour: ${TINTNAME[s.tint]}`, x, y + 84, 15, '#ffe680', 'center', 4); }
-          if (!s.ready) { txt('<', x - 112, y - 20, 44, '#fff', 'center', 6); txt('>', x + 112, y - 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 150, 16, '#e9dcc2', 'center', 4); }
-          else txt('READY!', x, y + 150, 24, '#7dff8a', 'center', 5);
-          txt(DEVNAME[s.dev], x, y + 172, 13, '#e9dcc2', 'center', 3);
+          txt(CAST[s.char].name, x, y + 142, 24, '#fff', 'center', 5);
+          traitCard(CAST[s.char].id, x, y - 175);
+          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}    Y/X: ${TINTNAME[s.tint]}`, x, y + 116, 14, '#ffe680', 'center', 4); }
+          if (!s.ready) { txt('<', x - 112, y + 20, 44, '#fff', 'center', 6); txt('>', x + 112, y + 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 168, 16, '#e9dcc2', 'center', 4); }
+          else txt('READY!', x, y + 168, 24, '#7dff8a', 'center', 5);
+          txt(DEVNAME[s.dev], x, y + 192, 13, '#e9dcc2', 'center', 3);
         });
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
-        panel(W / 2 - 230, 600, 460, 46, '#fff4e0', INK, 12, 3);
-        txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 623, 22, INK);
-        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 684, 28, '#ffe680', 'center', 6);
+        panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);
+        txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 643, 21, INK);
+        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 694, 26, '#ffe680', 'center', 6);
       },
     };
     function finish() {

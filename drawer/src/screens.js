@@ -68,18 +68,20 @@ function runMinigame(id, seats, label) {
           else btnIcon(cx, 350, k, BTN[k]);
           txt(what, cx + 22, 350, M.controls.length > 3 ? 15 : 19, '#fff', 'left', 4); cx += cw2;
         });
+        txt('RB: your toy\'s special    D-pad: emotes (wave, taunt, sulk, dance)', W / 2, 388, 15, '#e9dcc2', 'center', 3);
         order.forEach((s, i) => {
           const x = slotX(i);
           glass(x - 105, 420, 210, 280, COLORS[s]);
           if (teams) txt(teams[0].includes(s) ? 'RED TEAM' : 'BLUE TEAM', x, 440, 15, teams[0].includes(s) ? '#ff7a70' : '#7fb0ff', 'center', 4);
           txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, 660, 20, COLORS[s], 'center', 5);
+          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); }
           const cb = crowdBoost(s); if (cb > 0.005) txt(`crowd boost +${Math.round(cb * 100)}%`, x, 712 - 16, 14, '#ffe680', 'center', 4);
           txt(ready[s] ? 'READY!' : 'press A', x, 686, 18, ready[s] ? '#7dff8a' : '#fff', 'center', 5);
         });
       },
     };
     function start() {
-      const g = M.create(seats, teams); window.__g = g; playMusic('mini');
+      const g = M.create(seats, teams); window.__g = g; playMusic('mini'); IN_MINI = true;
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
@@ -88,7 +90,7 @@ function runMinigame(id, seats, label) {
           if (cd > 0) { cd -= dt; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) sfx('go'); return; }
           if (!g.done) { g.update(dt); return; }
           end += dt;
-          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
+          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
@@ -226,6 +228,17 @@ function titleScreen() {
     };
   });
 }
+// the trait bars, special and board perk for one toy, drawn in a slot on the join screen
+function traitCard(id, x, y) {
+  const tr = TRAITS[id];
+  TRAIT_NAMES.forEach((n, k) => {
+    const yy = y + k * 19;
+    txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
+    for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
+  });
+  txt('RB: ' + SPECIALS[id].name, x, y + 84, 14, '#ffe680', 'center', 3); txt(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 'center', 3);
+  txt('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 'center', 3); txt(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 'center', 3);
+}
 function joinScreen() {
   return new Promise(res => {
     const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0 }));
@@ -256,26 +269,27 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 470, scale: 1.45, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 478, scale: 1.1, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
         txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
-          glass(x - 135, y - 220, 270, 400, COLORS[i], s.dev ? 6 : 3);
+          glass(x - 135, y - 220, 270, 425, COLORS[i], s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
-          txt(CAST[s.char].name, x, y + 120, 24, '#fff', 'center', 5);
-          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}`, x, y + 60, 15, '#ffe680', 'center', 4); txt(`Y/X colour: ${TINTNAME[s.tint]}`, x, y + 84, 15, '#ffe680', 'center', 4); }
-          if (!s.ready) { txt('<', x - 112, y - 20, 44, '#fff', 'center', 6); txt('>', x + 112, y - 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 150, 16, '#e9dcc2', 'center', 4); }
-          else txt('READY!', x, y + 150, 24, '#7dff8a', 'center', 5);
-          txt(DEVNAME[s.dev], x, y + 172, 13, '#e9dcc2', 'center', 3);
+          txt(CAST[s.char].name, x, y + 142, 24, '#fff', 'center', 5);
+          traitCard(CAST[s.char].id, x, y - 175);
+          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}    Y/X: ${TINTNAME[s.tint]}`, x, y + 116, 14, '#ffe680', 'center', 4); }
+          if (!s.ready) { txt('<', x - 112, y + 20, 44, '#fff', 'center', 6); txt('>', x + 112, y + 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 168, 16, '#e9dcc2', 'center', 4); }
+          else txt('READY!', x, y + 168, 24, '#7dff8a', 'center', 5);
+          txt(DEVNAME[s.dev], x, y + 192, 13, '#e9dcc2', 'center', 3);
         });
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
-        panel(W / 2 - 230, 600, 460, 46, '#fff4e0', INK, 12, 3);
-        txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 623, 22, INK);
-        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 684, 28, '#ffe680', 'center', 6);
+        panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);
+        txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 643, 21, INK);
+        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 694, 26, '#ffe680', 'center', 6);
       },
     };
     function finish() {

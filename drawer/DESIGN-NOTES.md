@@ -292,3 +292,35 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 - **Fan rules:** the goal never drops. Every exit step needs the fans. Swaps (Static cling, the Hand) put anyone without the fans back at the gate. When the turns run out it's OVERTIME until someone with the fans walks out; a safety stop at round 60 picks the most fans. On your turn with enough fans, big arrows point at both gates and your panel says GO TO A GATE!
 - **Crowd boost:** up to +12% speed and dash, and a longer edge-hang, scaled by fans / goal. It shows on the minigame intro.
 - **Hangout levels:** at 10 fans the owner's hangouts are level 2 and at 20 fans level 3. Rent multiplies by the level, payday gives 1 plus the level per hangout, the prop grows, and stars show next to the name.
+
+## v1.5: traits, specials, perks and personal animations (Nov 30)
+
+**Will asked for:** "The games need more animations for each character, some have benefits and perks to them, and a trait scale too." **Cards:** traits Speed, Power, Weight, Grip shown 1–5 on the join screen. Each toy gets a minigame move and a board perk. Balance by trade-offs, so every toy has the same total. All four kinds of animation: personal idle and walk, attack animations, emotes and reactions, board animations. Second cards: the special goes on RB, emotes on the D-pad, and Will kept the proposed specials and perks lists as they were.
+
+- **Traits** (`src/traits.js`): every toy's four traits add up to 12. Speed changes run speed by ±7% per point. Power changes punches, kicks, dash bumps, throws and specials by ±12% per point. Weight changes how much you get shoved (by hits, bumps, wind, the vacuum, the tilting soap and the closing book) by ±11% per point, and how far you fly when thrown. Grip changes edge-hang time by ±22% per point and adds or removes a mash needed to escape your grabs.
+
+| Toy | Spd | Pow | Wt | Grip | RB special | Board perk |
+|---|---|---|---|---|---|---|
+| AA Battery | 4 | 3 | 3 | 2 | ZAP: shock ring | Quick Charge: +1 step on a payday turn |
+| Dead Charger | 2 | 4 | 4 | 2 | CORD LASSO: yank someone in | Fast Charge: payday +2 |
+| Old Remote | 3 | 3 | 3 | 3 | PAUSE: freeze nearest toy 1.1 s | Rewind: once a lap a 4/5/6 card comes back |
+| Lone Earbud | 5 | 2 | 2 | 3 | SOUNDWAVE: cone push | Eavesdrop: +2 coins whenever anyone duels |
+| Doodle | 4 | 2 | 2 | 4 | ERASE: blink 150 forward | Redraw: -3 spaces give +1 |
+| Crayon Stub | 3 | 4 | 3 | 2 | SCRIBBLE: slippery trail 2.6 s | Pick a Color: Junk Pile shows 2, pick one |
+| Receipt | 4 | 3 | 1 | 4 | PAPERCUT: spin hit, adds a daze | Coupon: tricks cost 2 less |
+| Bug | 2 | 3 | 5 | 2 | ROLL UP: armored 1 s roll | Hard Shell: immune to the Drawer Slam |
+| Lint Moth | 5 | 2 | 1 | 4 | FLUTTER: slow float jump | Light Flier: needs 2 fewer fans to get out |
+| Sprouted Seed | 1 | 3 | 4 | 4 | ROOT: can't be moved or grabbed 2.2 s | Grower: +1 fan at Fan Booths |
+| Coin | 2 | 5 | 4 | 1 | COIN TOSS: flip the toy in front | Interest: +3 spaces give +4 |
+| Paperclip | 3 | 2 | 2 | 5 | SPRING: big bounce, boom on landing | Connector: crew costs 6 |
+
+- **Specials:** RB (keyboard C for player 1, P for player 2) with a 5–8 s cooldown, shown as a ring under your toy that fills and then says RB. They work in all 13 minigames. CPUs use them when someone is in range. A special that has no target (Lasso, Pause, Coin Toss) refunds most of its cooldown.
+- **Emotes:** D-pad up waves, right taunts (spin), down sulks, left dances, each with a speech pop. Keyboard: 1–4 for player 1, 7–0 for player 2. In minigames the D-pad no longer moves you (use the stick); on menus and the board it still navigates.
+- **Personal walk and idle:** each toy has its own bounce, waddle and lean when walking, and its own idle: Battery buzzes, Charger sways, Remote taps, Earbud grooves to a beat, Doodle wiggles, Crayon leans, Receipt flutters, Bug twitches, Moth hovers, Seed breathes, Coin wobbles like a spinning coin, Paperclip boings. These show everywhere: title shelf, join screen, board and minigames.
+- **Attack animations:** punches wind back and twist through, dropkicks lunge, throws rear back and heave, plus spin, slam (squash and stretch) and roll for the specials.
+- **Reactions:** whoever knocks someone out cheers ("GOTCHA!") and everyone else gasps. Dizzy toys now stay on their feet and stagger in woozy circles instead of falling flat. On the board, your toy waves when your turn starts, cheers when it gains coins or fans, sulks when it loses them, and everyone gasps when an event hits.
+- **Join screen:** each slot shows the trait bars, the RB special and the board perk. The minigame intro shows each player's special.
+
+### Tests
+- `tests/perks.js` calls the board code directly and checks all 12 perks: all pass.
+- `tests/mini-stats.js` now also counts specials. Brawl, Fan, Soap, Dodgeball, Joust and Fidget ran with no errors and CPUs firing specials.
