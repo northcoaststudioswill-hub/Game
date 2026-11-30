@@ -29,7 +29,6 @@
     if (acc < -6 && speed < 0.6) s.settle = 0.5; s.settle = Math.max(0, s.settle - dt);
     if (m.pelvis) {
       m.pelvis.rotation.z += s.roll * 0.6; if (m.spine) { m.spine.rotation.z += s.roll * 0.5; m.spine.rotation.x += s.pitch; }
-      m.head.rotation.z -= s.roll * 0.6;
       // stopping short: one settling step, knees give and the chest rocks forward then back
       if (s.settle > 0) { var k = Math.sin((s.settle / 0.5) * Math.PI); m.kneeL.rotation.x += 0.12 * k; m.kneeR.rotation.x += 0.18 * k; if (m.spine) m.spine.rotation.x += 0.08 * k; }
     }
@@ -203,7 +202,7 @@
   };
 
   // frame bracket: begin() clears per-frame requests, end() applies finger grips the layers asked for
-  A.begin = function (m) { m.curlL = m.curlR = null; m.shout = 0; };
+  A.begin = function (m) { m.curlL = m.curlR = null; m.shout = 0; if (m.head) { m.head.rotation.x = 0; m.head.rotation.z = 0; m.head.rotation.y = m._lookY || 0; } };
   A.end = function (m) { var n = m.N; if (!n || !root.NH_RIG) return; if (m.curlL != null) root.NH_RIG.curl(n, 'L', m.curlL); if (m.curlR != null) root.NH_RIG.curl(n, 'R', m.curlR); };
 
   root.NH_ANIM = A;

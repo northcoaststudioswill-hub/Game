@@ -100,6 +100,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       <dt>E</dt><dd>Talk, interact</dd>
       <dt>Space / click</dt><dd>Next line. Number keys pick a reply.</dd>
     </dl>
+    <p style="font-size:.8rem;color:var(--gold,#D8A64B)">Xbox controller ready: left stick walk, right stick look, A talk and advance, D-pad to dance, the highlight picks a reply.</p>
     <p style="font-size:.8rem">About 5 to 8 minutes. Sound recommended.</p>
     <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="startBtn" type="button">Begin</button><a class="btn ghost" href="menu.html" style="text-decoration:none">Main menu</a></div>
   </div>
@@ -430,6 +431,16 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   window.addEventListener('keyup', function (e) { var k = e.key.toLowerCase(); if (k === ' ') k = 'space'; keys[KEY[k] || k] = false; });
   window.addEventListener('blur', function () { keys = {}; });
   var drag = null;
+  // ---- Xbox controller (src/pad.js): A talks and advances, the D-pad dances, choices are picked with the highlight
+  (function () {
+    var shown = function (el) { return !!el && !el.hidden && getComputedStyle(el).display !== 'none'; };
+    window.NH_PADCFG = {
+      stick: stick, look: function (dx, dy) { look(dx, dy); },
+      ui: function () { var o = ['intro', 'end'].map($).filter(shown)[0]; if (o) return o; var d = $('dlg'); return d && !d.hidden && d.querySelector('[data-c]') ? d : null; },
+      map: { A: function () { return $('dlg') && !$('dlg').hidden ? ' ' : 'e'; }, UP: 'arrowup', DOWN: 'arrowdown', LEFT: 'arrowleft', RIGHT: 'arrowright' },
+      labels: { E: 'A', Space: 'A', 'Space / click': 'A', 'WASD / arrows': 'Left stick', WASD: 'Left stick', Mouse: 'Right stick' }
+    };
+  })();
   function look(dx, dy) { lastLook = performance.now() / 1000; CAM.yaw -= dx * 0.005; CAM.pitch = Math.max(-0.7, Math.min(0.9, CAM.pitch + dy * 0.004)); }
   canvas.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && G.running && document.pointerLockElement !== canvas) { try { var pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (x) {} }

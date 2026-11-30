@@ -161,6 +161,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     <p class="lead">A glow under the bow, then an explosion in the cargo hold that everyone aboard felt. Everyone knows what it means: the Ithari extremists who swore no human ship would reach Lumen. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
     <p>Find Noor and Ila. Help who you can. The lifeboats hang along the rails of the boat deck, Deck A, reached from the Atrium Deck by the aft stair or the forward crew stair. The grand staircase only goes as far as the atrium. Six boats, never enough seats, each lowering on its own clock. This is hard on purpose. Every run starts somewhere different.</p>
     <div class="ctrlgrid">
+      <p class="note" style="margin:0 0 8px;color:var(--gold)">Xbox controller ready: plug it in and press any button. The prompts switch to controller buttons.</p>
       <dl class="ctrl"><dt class="grp">Move</dt>
         <dt>WASD / arrows</dt><dd>Walk. The camera follows.</dd>
         <dt>Mouse</dt><dd>Look. Click to lock, Esc to free.</dd>
@@ -197,6 +198,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.9rem"><input type="checkbox" id="pMotion"> Less motion <span style="color:var(--muted);font-size:.8rem">(no shake, sway or blur)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pEasy"> Easier mode <span style="color:var(--muted);font-size:.8rem">(next run: slower water, longer breath)</span></label>
   <p class="note" style="color:var(--muted);margin-top:14px">WASD move · mouse look · E act · Q point / go down · F calm · Shift push · Space vault · L flashlight · Tab goal · M map · Esc or P pause</p>
+  <p class="note" style="color:var(--muted);margin-top:6px"><b style="color:var(--gold)">Xbox controller:</b> left stick move · right stick look · A act (hold to lift, force, turn) · B point / let go · X calm (hold) · Y carry · RB vault · LB axe · RT run / push · L3 crouch · D-pad ↑ flashlight · D-pad ↓ map · View goal · Menu pause</p>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
@@ -1403,6 +1405,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var dragging = null;
   var SENS = 1; try { SENS = +(localStorage.getItem('nh.sens') || 1); } catch (e) {}
   function look(dx, dy) { lastLook = performance.now() / 1000; CAM.yaw -= dx * 0.005 * SENS; CAM.pitch = Math.max(-0.2, Math.min(0.6, CAM.pitch + dy * 0.004 * SENS)); }
+  // ---- Xbox controller (src/pad.js): left stick moves, right stick looks, buttons are the keys the game already knows
+  (function () {
+    var shown = function (el) { return !!el && !el.hidden && getComputedStyle(el).display !== 'none'; };
+    window.NH_PADCFG = {
+      stick: stick, look: function (dx, dy) { look(dx, dy); },
+      ui: function () { return ['pause', 'result', 'intro'].map($).filter(shown)[0] || null; },
+      back: function () { if (G && G.paused) resumeGame(); },
+      map: { A: 'e', B: 'q', X: 'f', Y: 'c', RB: ' ', LB: 'x', RT: 'shift', LS: 'z', UP: 'l', DOWN: 'm', VIEW: 'tab', MENU: 'escape' },
+      labels: { E: 'A', Q: 'B', F: 'X', C: 'Y', Space: 'RB', X: 'LB', Shift: 'RT', Z: 'L3', L: 'D-pad ↑', M: 'D-pad ↓', Tab: 'View', Esc: 'Menu', 'Esc / P': 'Menu', 'WASD / arrows': 'Left stick', WASD: 'Left stick', Mouse: 'Right stick', 'E (hold)': 'A (hold)', 'F (hold)': 'X (hold)', 'E, then X': 'A, then LB', 'E in deep water': 'A in deep water', 'Shift + walk into someone': 'RT + walk into someone' }
+    };
+  })();
   function pauseGame() {
     if (!G || !G.running || G.over) return; G.running = false; G.paused = true;
     $('pauseLine').textContent = ['"Breathe, Ezra." Noor\'s voice, in his head.', 'The ship groans. It doesn\'t wait.', 'Somewhere below, the water keeps coming.'][Math.floor(Math.random() * 3)];

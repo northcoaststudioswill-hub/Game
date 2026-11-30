@@ -628,7 +628,7 @@
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
-    m.head.rotation.y += (head * 0.6 - m.head.rotation.y) * 0.15; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes; m._eyeY = eyes;
+    m._lookY = (m._lookY || 0) + (head * 0.6 - (m._lookY || 0)) * 0.15; m.head.rotation.y = m._lookY; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes; m._eyeY = eyes;
   }
   function cry(m, on, t, dt) {
     if (!m.face || !m.face.tL) return; var f = m.face; f.cryK = Math.max(0, Math.min(1, (f.cryK || 0) + (on ? dt : -dt * 0.3)));

@@ -135,6 +135,7 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
   $('paneM').innerHTML = mh;
   // tabs
   var tabs = [['tabJ', 'paneJ'], ['tabM', 'paneM'], ['tabP', 'paneP']];
+  window.NH_PADCFG = { ui: function () { return true; }, tabs: function (d) { var i = tabs.findIndex(function (t) { return $(t[0]).getAttribute('aria-selected') === 'true'; }); $(tabs[(i + d + tabs.length) % tabs.length][0]).click(); } };
   tabs.forEach(function (t, i) { $(t[0]).addEventListener('click', function () { tabs.forEach(function (u) { $(u[0]).setAttribute('aria-selected', String(u === t)); $(u[1]).hidden = u !== t; }); }); $(t[0]).addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var k = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; $(tabs[k][0]).click(); $(tabs[k][0]).focus(); } }); });
   // drill state
   var drill = false; try { drill = localStorage.getItem('nh.drillDone') === '1'; } catch (e) {}

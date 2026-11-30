@@ -2171,7 +2171,7 @@ dl.facts dd { margin: 0; }
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
-    m.head.rotation.y += (head * 0.6 - m.head.rotation.y) * 0.15; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes; m._eyeY = eyes;
+    m._lookY = (m._lookY || 0) + (head * 0.6 - (m._lookY || 0)) * 0.15; m.head.rotation.y = m._lookY; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes; m._eyeY = eyes;
   }
   function cry(m, on, t, dt) {
     if (!m.face || !m.face.tL) return; var f = m.face; f.cryK = Math.max(0, Math.min(1, (f.cryK || 0) + (on ? dt : -dt * 0.3)));
@@ -2225,7 +2225,6 @@ dl.facts dd { margin: 0; }
     if (acc < -6 && speed < 0.6) s.settle = 0.5; s.settle = Math.max(0, s.settle - dt);
     if (m.pelvis) {
       m.pelvis.rotation.z += s.roll * 0.6; if (m.spine) { m.spine.rotation.z += s.roll * 0.5; m.spine.rotation.x += s.pitch; }
-      m.head.rotation.z -= s.roll * 0.6;
       // stopping short: one settling step, knees give and the chest rocks forward then back
       if (s.settle > 0) { var k = Math.sin((s.settle / 0.5) * Math.PI); m.kneeL.rotation.x += 0.12 * k; m.kneeR.rotation.x += 0.18 * k; if (m.spine) m.spine.rotation.x += 0.08 * k; }
     }
@@ -2399,7 +2398,7 @@ dl.facts dd { margin: 0; }
   };
 
   // frame bracket: begin() clears per-frame requests, end() applies finger grips the layers asked for
-  A.begin = function (m) { m.curlL = m.curlR = null; m.shout = 0; };
+  A.begin = function (m) { m.curlL = m.curlR = null; m.shout = 0; if (m.head) { m.head.rotation.x = 0; m.head.rotation.z = 0; m.head.rotation.y = m._lookY || 0; } };
   A.end = function (m) { var n = m.N; if (!n || !root.NH_RIG) return; if (m.curlL != null) root.NH_RIG.curl(n, 'L', m.curlL); if (m.curlR != null) root.NH_RIG.curl(n, 'R', m.curlR); };
 
   root.NH_ANIM = A;
@@ -2564,4 +2563,108 @@ dl.facts dd { margin: 0; }
   renderChips(); renderFile(); renderList(); build(); requestAnimationFrame(frame);
   window.__gal = { state: state, select: select, build: build, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; }, setPhase: function (v) { state.freeze = true; shown.forEach(function (s) { s.phase = v; }); } };
 })();
+</script>
+
+<script>
+/*
+  New Horizon: Xbox controller support for every page (the Gamepad API's standard mapping).
+  Menus and overlays: D-pad or left stick moves a gold highlight between buttons and links, A presses, B goes back,
+    LB/RB switch tabs where a page has them, the right stick scrolls long pages.
+  In play: the left stick drives the page's own `stick` (the same one the touch joystick uses), the right stick turns the
+    camera through the page's `look`, and buttons send the keys the page already understands, held for as long as the
+    button is held. A page describes itself with window.NH_PADCFG = { stick, look, map, ui, mode }.
+  Key hints on screen switch to controller buttons once a controller is used, and back when the keyboard is.
+*/
+(function () {
+  'use strict';
+  var B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+  var GLYPH = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', VIEW: 'View', MENU: 'Menu', LS: 'L3', RS: 'R3', UP: 'D-pad ↑', DOWN: 'D-pad ↓', LEFT: 'D-pad ←', RIGHT: 'D-pad →' };
+  var prev = [], active = false, focusEl = null, repeatT = 0, lastDir = null, sent = {}, hintsOn = false;
+  var DEAD = 0.22;
+  function cfg() { return window.NH_PADCFG || {}; }
+  function dz(v) { return Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD); }
+  function visible(el) { if (!el || el.hidden) return false; var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; var cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; for (var p = el.parentElement; p; p = p.parentElement) { if (p.hidden) return false; var c = getComputedStyle(p); if (c.display === 'none' || +c.opacity === 0) return false; } return true; }
+  // ---- keys: a held button holds its key
+  function key(type, k) {
+    var map = { ' ': ['Space', ' '], escape: ['Escape', 'Escape'], shift: ['ShiftLeft', 'Shift'], tab: ['Tab', 'Tab'], arrowup: ['ArrowUp', 'ArrowUp'], arrowdown: ['ArrowDown', 'ArrowDown'], arrowleft: ['ArrowLeft', 'ArrowLeft'], arrowright: ['ArrowRight', 'ArrowRight'] };
+    var m = map[k] || ['Key' + k.toUpperCase(), k];
+    var ev = new KeyboardEvent(type, { key: m[1], code: m[0], bubbles: true, cancelable: true }); ev.fromPad = true;
+    (document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body).dispatchEvent(ev);
+  }
+  function press(k) { if (sent[k]) return; sent[k] = true; key('keydown', k); }
+  function release(k) { if (!sent[k]) return; sent[k] = false; key('keyup', k); }
+  function releaseAll() { Object.keys(sent).forEach(release); }
+  // ---- menus: spatial focus between visible buttons, links and inputs in the active layer
+  function scope() { if (!window.NH_PADCFG) return document.body; var c = cfg(); var s = c.ui ? c.ui() : null; if (s === true) return document.body; return s || null; }
+  function focusables(root) { return Array.prototype.filter.call(root.querySelectorAll('button, a[href], input, select, [tabindex]:not([tabindex="-1"]), .chap'), function (el) { return !el.disabled && visible(el) && !el.closest('[aria-hidden="true"]'); }); }
+  function setFocus(el) {
+    if (focusEl && focusEl !== el) focusEl.classList.remove('pad-focus');
+    focusEl = el; if (!el) return; el.classList.add('pad-focus');
+    try { el.focus({ preventScroll: true }); } catch (e) {}
+    var r = el.getBoundingClientRect(); if (r.top < 40 || r.bottom > innerHeight - 40) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function move(dir, root) {
+    var list = focusables(root); if (!list.length) return;
+    if (!focusEl || list.indexOf(focusEl) < 0) { setFocus(list.filter(function (e) { return e.classList.contains('btn') && !e.classList.contains('ghost'); })[0] || list[0]); return; }
+    if (focusEl.tagName === 'INPUT' && focusEl.type === 'range' && (dir === 'left' || dir === 'right')) { var st = +focusEl.step || ((+focusEl.max - +focusEl.min) / 20); focusEl.value = +focusEl.value + (dir === 'right' ? st : -st); focusEl.dispatchEvent(new Event('input', { bubbles: true })); focusEl.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    var a = focusEl.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0, dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0, best = null, bs = 1e9;
+    list.forEach(function (el) { if (el === focusEl) return; var r = el.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, across = Math.abs(x * dy - y * dx); if (along <= 4) return; var sc = along + across * 2.2; if (sc < bs) { bs = sc; best = el; } });
+    if (!best) { var i = list.indexOf(focusEl); best = list[(i + (dx + dy > 0 ? 1 : -1) + list.length) % list.length]; }
+    setFocus(best);
+  }
+  function activate() { if (!focusEl) return; if (focusEl.tagName === 'INPUT' && (focusEl.type === 'checkbox' || focusEl.type === 'radio')) { focusEl.click(); return; } focusEl.click(); }
+  // ---- on-screen hints: keyboard letters become controller buttons while the controller is in use
+  function hints(on) {
+    if (on === hintsOn) return; hintsOn = on; document.body.classList.toggle('pad', on);
+    var lab = (cfg().labels) || {};
+    Array.prototype.forEach.call(document.querySelectorAll('kbd, .k b, #prompt b, .keys b, dt'), function (el) {
+      if (on) { var t = el.textContent.trim(), g = lab[t] || lab[t.toUpperCase()]; if (!g) return; if (el.dataset.kb == null) el.dataset.kb = t; el.textContent = g; }
+      else if (el.dataset.kb != null) { el.textContent = el.dataset.kb; delete el.dataset.kb; }
+    });
+  }
+  window.addEventListener('keydown', function (e) { if (!e.fromPad && hintsOn) hints(false); }, true);
+  window.addEventListener('mousemove', function () { if (hintsOn && !active) hints(false); });
+  new MutationObserver(function () { if (hintsOn) { hintsOn = false; hints(true); } }).observe(document.documentElement, { subtree: true, childList: true });
+  // ---- the loop
+  var last = performance.now();
+  function tick(now) {
+    requestAnimationFrame(tick); var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [], gp = null;
+    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { gp = pads[i]; break; }
+    if (!gp) { if (active) { active = false; releaseAll(); var c0 = cfg(); if (c0.stick) { c0.stick.x = c0.stick.y = 0; } } return; }
+    var btn = function (b) { var x = gp.buttons[b]; return !!x && (x.pressed || x.value > 0.5); }, down = function (b) { return btn(b) && !prev[b]; };
+    var lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0), any = lx || ly || rx || ry;
+    for (var b = 0; b < 16; b++) if (btn(b)) any = true;
+    if (any && !active) active = true;
+    if (any) hints(true);
+    var c = cfg(), root = scope();
+    if (root) {
+      // menu mode: let go of anything held in play, steer the highlight
+      releaseAll(); if (c.stick) { c.stick.x = c.stick.y = 0; }
+      var dir = btn(B.UP) || ly < -0.6 ? 'up' : btn(B.DOWN) || ly > 0.6 ? 'down' : btn(B.LEFT) || lx < -0.6 ? 'left' : btn(B.RIGHT) || lx > 0.6 ? 'right' : null;
+      if (dir) { if (dir !== lastDir || repeatT <= 0) { move(dir, root); repeatT = dir === lastDir ? 0.12 : 0.38; } repeatT -= dt; } else repeatT = 0;
+      lastDir = dir;
+      if (!focusEl || !root.contains(focusEl) || !visible(focusEl)) { var f = focusables(root); if (f.length && (any || !focusEl)) setFocus(f.filter(function (e) { return e.classList.contains('btn') && !e.classList.contains('ghost'); })[0] || f[0]); }
+      if (down(B.A)) activate();
+      if (down(B.B)) { if (c.back) c.back(); else if (c.map && c.map.B_UI) { key('keydown', c.map.B_UI); key('keyup', c.map.B_UI); } }
+      if (down(B.MENU) && c.map && c.map.MENU) { key('keydown', c.map.MENU); key('keyup', c.map.MENU); }
+      if (c.tabs && (down(B.LB) || down(B.RB))) c.tabs(down(B.RB) ? 1 : -1);
+      if (ry) window.scrollBy(0, ry * dt * 900);
+    } else {
+      if (focusEl) { focusEl.classList.remove('pad-focus'); focusEl = null; }
+      if (c.stick) { c.stick.x = lx; c.stick.y = ly; }
+      if (c.look && (rx || ry)) c.look(rx * dt * 620, ry * dt * 520);
+      var map = c.map || {};
+      Object.keys(B).forEach(function (name) { var k = map[name]; if (!k || name === 'B_UI') return; var ks = typeof k === 'function' ? k() : k; if (!ks) return; if (btn(B[name])) press(ks); else release(ks); });
+    }
+    for (var j = 0; j < 16; j++) prev[j] = btn(j);
+  }
+  requestAnimationFrame(tick);
+  window.addEventListener('gamepadconnected', function () { var t = document.createElement('div'); t.className = 'pad-toast'; t.textContent = 'Controller connected'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); });
+  var st = document.createElement('style');
+  st.textContent = '.pad-focus{outline:3px solid #E8C060!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(232,192,96,.25)!important}.pad-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);color:#E8D7A8;border:1px solid #C79A3E;padding:8px 16px;font:14px Georgia,serif;letter-spacing:.06em;z-index:99;border-radius:2px}';
+  document.head.appendChild(st);
+  window.NH_PAD = { B: B, GLYPH: GLYPH, visible: visible };
+})();
+
 </script>
