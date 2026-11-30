@@ -77,7 +77,9 @@
   const ledgerBouts = st => Object.keys(st.wins || {}).reduce((n, k) => n + (st.wins[k] || 0), 0) + (st.deaths || 0) + (st.losses || 0);
   const sandWait = st => st.sandAt == null ? 0 : Math.max(0, 2 - (ledgerBouts(st) - st.sandAt));
   const sandCut = st => Math.max(0.35, 0.75 - 0.08 * (st.sandRun || 0));
-  const purse = (st, K) => { const rk = G.rankOf(st.respect), m = st.exh && st.exh.open ? sandCut(st) : 1; return { rep: Math.max(1, Math.round((9 + 4 * rk) * K.rep * m)), coin: Math.round((18 + 14 * rk) * K.coin * m * (m < 1 ? 0.6 : 1)), xp: Math.round((30 + 12 * st.hero.level) * (K.xp || 1) * (m < 1 ? 0.7 : 1)) }; };
+  // never more than the next real Ledger bout would pay: a bout nobody dies in should not out-earn one somebody might
+  const purse = (st, K) => { const p = purse0(st, K), nx = G.climb && G.climb.next(st); if (nx) { if (nx.respect > 0) p.rep = Math.max(1, Math.min(p.rep, Math.round(nx.respect * 0.9))); if (nx.coin > 0) p.coin = Math.min(p.coin, Math.round(nx.coin * 0.9)); if (nx.xp > 0) p.xp = Math.min(p.xp, Math.round(nx.xp * 0.9)); } return p; };
+  const purse0 = (st, K) => { const rk = G.rankOf(st.respect), m = st.exh && st.exh.open ? sandCut(st) : 1; return { rep: Math.max(1, Math.round((9 + 4 * rk) * K.rep * m)), coin: Math.round((18 + 14 * rk) * K.coin * m * (m < 1 ? 0.6 : 1)), xp: Math.round((30 + 12 * st.hero.level) * (K.xp || 1) * (m < 1 ? 0.7 : 1)) }; };
   G.openSand = { wait: sandWait, cut: sandCut };
   function fightExh() {
     const st = G.state, K = KINDS[st.exh.kind], o = exhOpp(st), p = purse(st, K);
@@ -110,7 +112,7 @@
   ui.pit = function () {
     const r = pit0.apply(this, arguments), st = G.state, lad = document.querySelector('#panel .ladder');
     if (lad && st.exh) { const K = KINDS[st.exh.kind], o = exhOpp(st), p = purse(st, K), d = document.createElement('div'); d.className = 'opp exh cur';
-      d.innerHTML = '<span class="op" id="exp"></span><div class="opp-tx"><b>' + o.name + '</b> <small>' + o.title + '</small><small>Exhibition: ' + K.t + ' · Level ' + o.level + ' ' + G.RACES[o.race].name + ' ' + G.clsName(o) + '</small><em class="taunt">To the yield. Nobody dies, and nothing goes in the Ledger.</em><small class="rew">' + p.rep + ' respect · ' + p.coin + ' coin · ' + p.xp + ' XP</small></div><button class="big" id="exgo">Exhibition</button>';
+      d.innerHTML = '<span class="op" id="exp"></span><div class="opp-tx"><b>' + o.name + '</b> <small>' + o.title + '</small><small>Exhibition: ' + K.t + ' · Level ' + o.level + ' ' + G.RACES[o.race].name + ' ' + G.clsName(o) + '</small><em class="taunt">To the yield. Nobody dies, and nothing goes in the Ledger.</em><small class="rew">' + p.rep + ' respect · ' + p.coin + ' coin · ' + p.xp + ' XP</small></div><button id="exgo">Exhibition</button>';
       lad.insertBefore(d, lad.firstChild); d.querySelector('#exp').appendChild(G.portrait({ cls: o.cls, race: o.race, tint: o.tint }, 56, 1.2)); on('#exgo', fightExh); }
     else if (lad && st.hero && !G.spectating) { const w = sandWait(st), rk = G.rankOf(st.respect), m = sandCut(st), d = document.createElement('div'); d.className = 'opp exh' + (w ? ' resting' : '');
       d.innerHTML = '<div class="opp-tx"><b>The Open Sand</b> <small>a bout to the yield</small><small>Somebody your own level. Nobody dies, nothing goes in the Ledger.</small><em class="taunt">' + (w ? 'The gate-men want ' + w + ' more Ledger bout' + (w === 1 ? '' : 's') + ' out of you before they chalk another friendly.' : 'For respect, and to keep your hand in. It pays less each time you lean on it.') + '</em><small class="rew">about ' + Math.max(1, Math.round((9 + 4 * rk) * m)) + ' respect · a little coin and XP</small></div><button id="sandgo"' + (w ? ' disabled' : '') + '>' + (w ? 'Not yet' : 'To the yield') + '</button>';

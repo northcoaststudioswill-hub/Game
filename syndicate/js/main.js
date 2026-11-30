@@ -131,7 +131,7 @@
   // after a card redraws itself (picking a class, a weapon, an art), focus goes back to the same choice instead of jumping to the big button.
   // A different card starts on its big button: never on a close button left over from the last menu
   const isClose = b => b.id === 'x' || b.classList.contains('card-x');
-  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list[0];
+  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
   function navigate(dx, dy) {
     const list = menuButtons(); if (!list.length) return;
     const cur = list.includes(document.activeElement) ? document.activeElement : null;
@@ -141,6 +141,7 @@
     list.forEach(el => {
       if (el === cur) return; const q = el.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy;
       const along = ex * dx + ey * dy, perp = Math.abs(ex * dy) + Math.abs(ey * dx);
+      if (dx && Math.abs(ey) > Math.max(r.height, q.height) * 0.75) return;
       if (along > 4) { const sc = along + perp * 2.5; if (sc < bs) { bs = sc; best = el; } }
     });
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); G.sfx('ui'); }

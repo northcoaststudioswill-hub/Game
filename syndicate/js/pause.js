@@ -51,6 +51,6 @@
   // the Menu button on a controller, outside a fight (in a fight main.js already calls ui.pause)
   let was = false;
   setInterval(() => { let down = false; try { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of pads) if (p && p.buttons && p.buttons[9] && p.buttons[9].pressed) down = true; } catch (er) { }
-    if (down && !was && inWorld() && !G.talk && !G.placing) { if (document.querySelector('#panel .pausecard')) resume(); else if (!ui.isOpen()) ui.pauseMenu(); }
+    if (down && !was && inWorld() && !(G.talk && document.getElementById('talk')) && !G.placing) { if (document.querySelector('#panel .pausecard')) resume(); else if (!ui.isOpen()) ui.pauseMenu(); }
     was = down; }, 60);
 })();

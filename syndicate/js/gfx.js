@@ -257,7 +257,7 @@
   };
   let hudY = 0, hudT = 0;
   gfx.updateFloats = function (dt) {
-    if (floats.length && (hudT -= dt) <= 0) { hudT = 0.5; const h = document.querySelector('#hud:not(.hidden) .hud-top'); hudY = h ? h.getBoundingClientRect().bottom : 0; }       // the health bars' bottom edge: words never rise over them
+    if (floats.length && (hudT -= dt) <= 0) { hudT = 0.5; const h = document.querySelector('#hud:not(.hidden) .hud-top'), pb = document.querySelector('#hud:not(.hidden) #pauseBtn'); hudY = Math.max(h ? h.getBoundingClientRect().bottom : 0, pb && pb.offsetParent ? pb.getBoundingClientRect().bottom : 0); }       // the health bars' bottom edge: words never rise over them
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i]; f.t += dt; f.y += dt * 1.3;
       if (f.t >= f.life) { f.el.remove(); floats.splice(i, 1); continue; }
