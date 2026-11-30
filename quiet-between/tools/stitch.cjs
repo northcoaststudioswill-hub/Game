@@ -38,4 +38,11 @@ if (QB_LEVELS[MISSION]) { G.levelLoading = true;
 `;
   return { game, mods, names: names.size, parts: manifest.length };
 }
-module.exports = { stitch, levelModules, ROOT, LEVELS };
+// every top-level name in the stitched game: name -> true if it's a let/var (assignable)
+function topNames() { const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8')); const game = manifest.map(p => fs.readFileSync(path.join(SRC, p), 'utf8')).join('');
+  const ast = acorn.parse(game, { ecmaVersion: 'latest', sourceType: 'module' }), names = new Map();
+  const ids = p => !p ? [] : p.type === 'Identifier' ? [p.name] : p.type === 'ObjectPattern' ? p.properties.flatMap(q => ids(q.value || q.argument)) : p.type === 'ArrayPattern' ? p.elements.flatMap(ids) : p.type === 'AssignmentPattern' ? ids(p.left) : p.type === 'RestElement' ? ids(p.argument) : [];
+  for (const st of ast.body) { if (st.type === 'VariableDeclaration') for (const d of st.declarations) for (const n of ids(d.id)) names.set(n, st.kind !== 'const');
+    if ((st.type === 'FunctionDeclaration' || st.type === 'ClassDeclaration') && st.id) names.set(st.id.name, false); if (st.type === 'ImportDeclaration') for (const sp of st.specifiers) names.set(sp.local.name, false); }
+  return names; }
+module.exports = { stitch, levelModules, topNames, acorn, ROOT, LEVELS, SRC };
