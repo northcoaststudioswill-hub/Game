@@ -6,8 +6,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { E, ENEMY_TYPES, G, HBS, KEY, L, M, MH, SAVE, SFX, USES, after, blockers, box, chargeAI, countLine, damp, endMission, enemies,
-    hbFilter, hbPayout, hint, item, level, mat, objective, player, saveGame, say, scene, shake, spawnEnemy, standAdd, acidPool, TEX } = ctx;
+  const { E, ENEMY_TYPES, G, HBS, KEY, L, M, MH, SAVE, SFX, TEX, USES, acidPool, after, blockers, box, chargeAI, choose, countLine, damp, endMission, enemies, hbFilter, hbPayout, hint, item, level, mat, objective, player, saveGame, say, scene, shake, spawnAlly, spawnEnemy, standAdd } = ctx;
   const OPS = { beats: {}, open: false };
 
   // ---- enemies: the wardens (as at the Landing), and their sergeant
@@ -90,7 +89,14 @@ export function build(ctx) {
         'He charges like a man who\'s never had to stop for anyone. The ground lights up red where he\'s going.');
       hint(`Red lane: ${KEY.dg} out of it · a miss into the crates staggers him · ${KEY.sh} him into the sump`, 7); },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'Ashcombe. I\'ll remember the name. Someone up there will remember mine.', L('SEALER~', 'Pad. Now. Captain Sealer is warming the skiff and his excuses.'));
-      standAdd('council', -1, 'wardens down'); objective('Back to the pad'); HBS.extract = true; } });
+      standAdd('council', -1, 'wardens down'); HBS.extract = true;
+      if (OPS.derya && !OPS.derya.down) after(() => choose('Derya Karaca fought beside you. The core is worth 240 hours. She came down on her own.', [
+        { text: 'Split it. Half the core\'s worth is hers. (−120 h)', fn: () => { HBS.hours = Math.max(0, HBS.hours - 120); SAVE.loyal.derya = (SAVE.loyal.derya || 0) + 1; SAVE.deryaAlly = 1; saveGame();
+          say(L('TENDER', 'Half. You earned it.'), L('DERYA~', '...You know they\'ll write that down somewhere. A Cordon Commander splitting a haul with the woman who hit the Listening.'), L('TENDER', 'I\'m not a Commander.'), L('DERYA~', 'No. You\'re something worse. You\'re fair.'));
+          objective('Back to the pad'); } },
+        { text: 'Keep it. It\'s Second Opinion salvage.', fn: () => { SAVE.loyal.derya = (SAVE.loyal.derya || 0) - 1; saveGame();
+          say(L('DERYA~', 'Course it is. Next time the wardens come, I\'ll wave from the Gannet.'), 'She means it. Mostly.'); objective('Back to the pad'); } }]), 2500);
+      else objective('Back to the pad'); } });
 
   MH.intro = () => {
     objective('Survey Station Fourteen · get inside');
@@ -108,10 +114,13 @@ export function build(ctx) {
     if (OPS.open) OPS.hatch.position.y = damp(OPS.hatch.position.y, 3.6, 3, dt);
     // taking the core wakes the beacon, and the beacon calls the wardens
     if (OPS.core.taken && !OPS.beats.core) { OPS.beats.core = 1; OPS.beacon.material.color.set(0x7fd0ff); SFX.warn(true);
-      say('The core comes out of its cradle and the mast lights up blue over my head.', 'A Structure beacon. It doesn\'t call Structure.', L('NOOR~', 'Skiff on the scope, coming over the ridge. Blue running lights.'));
+      say('The core comes out of its cradle and the mast lights up blue over my head.', 'A Structure beacon. It doesn\'t call Structure.', L('NOOR~', 'Skiff on the scope, coming over the ridge. Blue running lights.'),
+        L('NOOR~', '...Two skiffs. The second one\'s the Gannet.'), L('DERYA~', 'Morning, Commander. I heard a beacon nobody\'s supposed to have. So did they.'),
+        L('DERYA~', 'Fletcher sat this one out. It\'s just me. Those are wardens. They shoot convicts. Both kinds.'));
+      OPS.derya = spawnAlly('DERYA', { suit: 0x55604c, trim: 0x2a3026, visor: 0xffc070, stripe: 0xd8a040, scale: .95, weapon: 'bar', follow: [1.3, 1.4] }, -10, -6); OPS.derya.h.root.visible = false;
       objective('Wardens inbound'); OPS.wskiff.visible = true; OPS.wT = 0; }
     if (OPS.wT !== undefined && !OPS.landed) { OPS.wT += dt; const k = Math.min(1, OPS.wT / 5); OPS.wskiff.position.y = 40 - 39.8 * (1 - (1 - k) * (1 - k)); OPS.wlight.intensity = 30 * k; shake(.03);
-      if (k >= 1) { OPS.landed = true; SFX.rumble(1.5); } }
+      if (k >= 1) { OPS.landed = true; SFX.rumble(1.5); if (OPS.derya) { OPS.derya.h.root.visible = true; OPS.derya.x = -8; OPS.derya.z = -10; } } }
     if (OPS.beacon && OPS.beats.core) OPS.beacon.material.color.setRGB(.5, .8, 1).multiplyScalar(.6 + .4 * Math.sin(G.t * 6));
     if (OPS.landed) OPS.wlight.intensity = 22 + 8 * Math.sin(G.t * 5);
     // the sergeant calls two more off the skiff at half strength
