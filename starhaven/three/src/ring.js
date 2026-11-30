@@ -17,6 +17,7 @@
   R.BELL = { x: 0, z: 52, r: 2.6, top: 0 };   // the far ledge, and the bell to ring
   const inPit = (x, z) => z > R.PIT.z0 && z < R.PIT.z1;
   R.height = function (x, z) {
+    if (S.tether && S.tether.active && S.tether.inside(x, z)) return S.tether.Y;   // up on the Five's roof
     const lx = x - RX; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
     if (!inPit(lx, z)) return 0;
     let h = -12; for (const [sx, sz, r, top] of R.SLABS) if (Math.hypot(lx - sx, z - sz) < r && top > h) h = top; return h;
@@ -33,6 +34,7 @@
   R.onFall = function (p) { if (!R.falling) { R.falling = true; S.story.event('pitFall'); } };
   R.blocked = function () { return false; };
   R.clamp = function (x, z) {   // the fence holds her in the ring's yard; the pit has its own rails
+    if (S.tether && S.tether.active) return S.tether.clamp(x, z);
     let lx = x - RX; lx = S.clamp(lx, B.x0, B.x1); z = S.clamp(z, B.z0, B.z1);
     if (!R.pitOpen && z > 12.6) z = 12.6;   // the pit's gate stays shut until he opens it
     if (z > 12 && z < R.PIT.z0 + 0.5 && Math.abs(lx) > 3.2) lx = Math.sign(lx) * 3.2;   // the stair down to the pit's ledge

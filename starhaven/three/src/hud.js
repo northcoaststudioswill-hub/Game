@@ -93,7 +93,7 @@
   // the hit marker: a quick cross on the reticle when an arrow lands (gold and bigger at full draw, grey if a door turned it)
   let hmT = 0; H.hitMark = function (kind) { const el = $('hitmark'); if (!el) return; el.className = 'on ' + kind; clearTimeout(hmT); hmT = setTimeout(() => el.className = '', kind === 'crit' ? 320 : 220); };
   function hints(p, n, climb, fight, busy) {
-    if (busy || document.body.classList.contains('titling') || document.body.classList.contains('talking')) { if (cur) $('hint').classList.remove('on'); return; }
+    if (busy || !p.control || document.body.classList.contains('titling') || document.body.classList.contains('talking')) { if (cur) $('hint').classList.remove('on'); return; }
     if (cur && !$('hint').classList.contains('on')) $('hint').classList.add('on');
     const I = S.input;
     if (Math.hypot(I.move.x, I.move.y) > 0.3) clear('move'); if (Math.abs(I.look.x) + Math.abs(I.look.y) > 0.01) clear('look');

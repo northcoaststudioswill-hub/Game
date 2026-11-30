@@ -196,6 +196,7 @@
     if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
     if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'lib') { await libEvent(name, w); return; }
+    if (St.step === 'tether') { await tetherEvent(name, w); return; }
     if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
@@ -1252,7 +1253,8 @@
       ['caelum', 'He\'s moving, Thane. Vesper says the glass in the north is waking.', 'worry'],
       ['thane', 'Then he\'s looking for the two halves of the Accord stone\'s oldest text. The Dawn keeps them. The Dawn, God help us all, keeps them in a box under Rowan\'s bed.', 'fierce']]);
     S.ui.cine(false); await S.ui.fade(true); S.lib.armed = false;
-    await S.ui.page('THE LIBRARY', null, 'She can paint a light that stays, and black glass melts in it. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next in Chapter 2: the Tether, spoken. Thank you for playing this far.');
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpTether'); } catch (e) {}
+    await S.ui.page('THE LIBRARY', null, 'She can paint a light that stays, and black glass melts in it. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next: the Tether, spoken.');
     location.reload();
   }
   async function libEvent(name, w) {
@@ -1260,5 +1262,64 @@
     if (name === 'glassMelt' && w && w.lvl === 0 && !F.libGlass0) { F.libGlass0 = 1; await run(async () => { await lines([['wren', 'It\'s going. It just... goes.', 'surprise'], ['caelum', 'Up you go. I\'ll wait here. Thane and I are on speaking terms only on Thursdays.', 'smile']]); });
       S.ui.goal('Climb up to the first gallery'); return; }
     if (name === 'down') { await run(async () => { await S.ui.fade(true); const p = A().player; p.hp = S.T.hearts; S.ui.wings(); await S.ui.fade(false); }); }
+  }
+
+  // ---------------------------------------------------------------- Chapter 2 · the Tether, spoken
+  // That night, on the Five's roof. Caelum can speak to her along the Tether, inside her head; it has been open all
+  // along. He teaches her to shield it: his thoughts come at her as sparks, and she raises a wall of light as each one
+  // arrives. First gently; then he pushes. Then she pushes back.
+  St.jumpTether = () => run(tetherBegin);
+  async function tetherBegin() {
+    const a = A(), p = a.player, T = S.tether; S.save.reach('jumpTether'); T.build(); T.active = true; const c = T.at();
+    St.step = 'tether'; St.forceHour = 'night'; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; setButtons(false);
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
+    const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: T.Y });
+    await S.ui.page('CHAPTER 2 · THE TETHER', null, 'That night, on the flat roof of the Five\'s house, with the city lit below and a bottle of the plum stuff between two chairs.');
+    p.pos.set(c.x - 1.6, T.Y, c.z - 1.6); p.yaw = Math.PI * 0.85; cl.pos.set(c.x + 1.6, T.Y, c.z - 1.8); cl.yaw = -Math.PI * 0.75; S.cam.snapBehind();
+    S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1;
+    const mid = v3(c.x, T.Y + 1.4, c.z - 1.7); S.ui.cine(true); S.cam.move(v3(c.x + 0.5, T.Y + 1.8, c.z + 2.6), mid, v3(c.x, T.Y + 1.7, c.z + 2.2), mid, 6, 40);
+    await S.ui.fade(false);
+    await lines([['caelum', 'Thane told you what your paint is, then.', 'smile'], ['wren', 'A little of everyone. Listening to me.'], ['caelum', 'Mm. There\'s something else listening to you. I should have said, before.', 'shy'],
+      ['narr', 'His mouth doesn\'t move. His voice does.'], ['mind', 'Hello.', 'smile'], ['wren', '...You\'re in my HEAD.', 'surprise'],
+      ['caelum', 'Along the Tether. It\'s been open since the Umbra. I\'ve been very careful not to use it. Mostly.', 'shy'],
+      ['caelum', 'You need to be able to shut it. Not against me. Against what\'s coming: the Iron King\'s glass whispers too, and it won\'t be polite.', 'worry'],
+      ['caelum', 'Picture a wall. Paint it, inside. I\'ll send a few thoughts at you, slowly. Put the wall up as each one reaches you.']]);
+    S.ui.cine(false); S.cam.endCine(0.6); await tetherRound(1);
+  }
+  async function tetherRound(n) {
+    const T = S.tether, p = A().player; St.tRound = n; p.control = false; p.vx = p.vz = 0;
+    S.ui.goal(n === 1 ? 'Shield your mind: raise the wall as each spark reaches you' : 'Hold the wall: he isn\'t going easy');
+    S.ui.toast(S.input.touch ? 'Tap PAINT (or STRIKE) just as a spark reaches the ring round you' : 'Press Q (or J) just as a spark reaches the ring round you');
+    if (n === 1) T.start(4, 2.4, 2.2); else T.start(8, 3.2, 1.1);
+  }
+  async function tetherEvent(name, w) {
+    const T = S.tether, p = A().player;
+    if (name === 'tetherBlock' && !F.tBlock) { F.tBlock = 1; S.ui.toast('Blocked!'); return; }
+    if (name === 'tetherEarly' && !F.tEarly) { F.tEarly = 1; S.ui.toast('Too early: wait until it reaches the ring'); return; }
+    if (name === 'tetherMiss') { S.ui.toast('"' + w + '"'); return; }
+    if (name === 'tetherRound') {
+      const r = St.tRound, ok = r === 1 ? T.blocked >= 3 : T.blocked >= 6;
+      await run(async () => {
+        if (!ok) { await lines([['mind', r === 1 ? 'Nearly. The wall has to be there when the thought arrives, not before and not after. Again.' : 'Too many got through. Again: I\'ll keep the plum stuff hostage.', 'smile']]); return; }
+        if (r === 1) await lines([['caelum', 'There. Did you feel that? Like a door shutting very quietly.', 'smile'], ['wren', 'It felt like a door shutting on your fingers.', 'fierce'], ['caelum', 'Close enough. Now I push.']]);
+      });
+      if (!ok) { await tetherRound(r); return; }
+      if (r === 1) { await tetherRound(2); return; }
+      await run(tetherEnd); return;
+    }
+  }
+  async function tetherEnd() {
+    const T = S.tether, p = A().player, cl = A().npcs.find(n => n.id === 'caelum'), c = T.at(); T.stop(); p.control = true;
+    const mid = v3(c.x, T.Y + 1.4, c.z - 1.7); S.ui.cine(true); S.cam.move(v3(c.x - 0.5, T.Y + 1.7, c.z + 2.4), mid, v3(c.x - 0.3, T.Y + 1.6, c.z + 2.0), mid, 6, 38);
+    await lines([['caelum', 'Nothing. Not a whisper. You\'re a wall, Wren.', 'smile'], ['narr', 'And then, because it is open in both directions, she sends him one back.'],
+      ['caelum', '...That was rude.', 'shy'], ['wren', 'You said push.', 'smile'],
+      ['caelum', 'Keep the wall up when you sleep. I mean it. If the Iron King\'s glass ever finds the Tether, it will whisper down it in a voice you trust. Mine, probably.', 'worry'],
+      ['wren', 'Then how will I know it\'s you?', 'worry'], ['caelum', 'I\'ll knock first.', 'smile']]);
+    S.ui.cine(false); await S.ui.fade(true); T.active = false;
+    await S.ui.page('THE TETHER', null, 'She can hear him along the Tether, and shut it, and send something back. Somewhere in the north, glass is waking. Next in Chapter 2: Vesper, the spymaster, and his report from the rooftops. Thank you for playing this far.');
+    location.reload();
   }
 })(window.SH);
