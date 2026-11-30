@@ -322,6 +322,15 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 @keyframes ffc{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
 #chapters .ch.flash::after{border-radius:1px;transform:rotate(45deg)}
 #chapters .ch.flash b{font-style:italic}
+/* onboarding: the first-run controls card, and the controller prompt on the title */
+#onboard{z-index:40}
+#onboard .obgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;max-width:640px;width:100%;margin-top:18px;text-align:left}
+#onboard .obgrid div{display:flex;gap:12px;align-items:baseline;padding:8px 12px;background:linear-gradient(180deg,var(--enamel),var(--enamel2));border-radius:3px;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #e9dfc633}
+#onboard .obgrid b{flex:none;min-width:5.5em;font:700 15px var(--sign);letter-spacing:.08em;color:var(--lantern)}
+#onboard .obgrid span{font-size:14px;color:var(--cream)}
+#onboard .obnote{font-family:Georgia,serif;font-style:italic;color:#ddd3bc;margin-top:16px}
+@media (max-width:620px){#onboard .obgrid{grid-template-columns:1fr}}
+#padPrompt{font-family:var(--sign);font-size:13px;letter-spacing:.08em;color:var(--lantern);margin-top:14px}.coarse #padPrompt{display:none}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}
@@ -367,6 +376,7 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
   <div class="pzrow"><button class="go" id="start" disabled>Loading…</button><button class="go ghost" id="tset" type="button">Settings</button></div>
   <div id="load"></div>
   <nav id="chapters" aria-label="Chapters"></nav>
+  <div class="small" id="padPrompt">Using a controller? Press any button on it.</div>
   <div class="small" id="ctl">Keys: WASD move · Shift sprint (run at low cover to vault) · drag mouse to look · J strike, hold for heavy · K shove and grab · Space dodge, roll while moving · E use · Esc pause</div>
 </div>
 <div id="choice" hidden><p id="chq"></p><div id="chopts"></div></div>
@@ -382,6 +392,7 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
     <label>Captions<select id="setCap"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
     <label>Caption speed<select id="setCapSpeed"><option value="s">Slow</option><option value="n">Normal</option><option value="f">Fast</option></select></label>
     <label>Reading font<select id="setFont"><option value="game">The game's</option><option value="easy">Easy-read (Atkinson Hyperlegible)</option></select></label>
+    <label class="chk"><input type="checkbox" id="setInvert"> Invert camera up/down</label>
     <label class="chk"><input type="checkbox" id="setCapBox"> Box behind captions</label>
     <label class="chk"><input type="checkbox" id="setCapColor"> A colour for each speaker</label>
     <label class="chk"><input type="checkbox" id="setLefty"> Left-handed controls</label>

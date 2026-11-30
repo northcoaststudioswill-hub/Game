@@ -1529,7 +1529,10 @@ function choose(q, opts) {
   $('choice').hidden = false;
 }
 addEventListener('keydown', e => { if (!G.choosing) return; const n = parseInt(e.key, 10); if (n >= 1 && n <= G.choosing.length) $('chopts').children[n - 1].click(); });
-const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE' } : { atk: 'J', sh: 'K', dg: 'Space', use: 'E' };
+let PAD_ON = false; function GP_ON() { return PAD_ON; } // set by the controller module while a pad is in use
+// the names of the controls, for whatever she's being played with; a controller swaps these in (systems/61-controller.js)
+const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
+  : { atk: 'J', sh: 'K', dg: 'Space', use: 'E', move: 'WASD moves', look: 'drag the mouse to look', sprint: 'Shift', pause: 'Esc', pick: '1–4 picks an answer', lookUp: 'Drag the mouse down to look up' };
 
 // ---------------------------------------------------------------- input
 const keys = {}; const pressed = new Set();
@@ -1561,7 +1564,7 @@ for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU',
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return; const dx = e.clientX - look.lx, dy = e.clientY - look.ly; look.lx = e.clientX; look.ly = e.clientY;
-  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + dy * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
+  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
 });
 const endLook = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
@@ -2469,13 +2472,35 @@ if (FF) {
     spawn() { for (const [t, x, z] of F.foes) spawnEnemy(t, x, z).wake = rnd(.2, .9); },
     start() { G.musicForce = 'fight'; objective('A rival crew · get to the skiff'); say(...F.took()); },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('Bank it at the skiff'); } });
-  MH.intro = () => {
+  // ---- a new player's first minute: a card with the controls for whatever they're holding, then a checklist that ticks
+  // itself off as they do each thing (no walls of text; the radio does the explaining)
+  function onboardRender() { const el = $('onboard'); if (!el) return; const pad = GP_ON();
+    const rows = [[pad ? 'Left stick' : COARSE ? 'Left thumb' : 'W A S D', 'Move'], [pad ? 'Right stick' : COARSE ? 'Drag the right side' : 'Mouse (drag)', 'Look around'], [KEY.sprint, 'Sprint'],
+      [KEY.use, 'Use · take · talk (hold for longer jobs)'], [KEY.atk, 'Strike · hold for a heavy blow'], [KEY.dg, 'Dodge · late in a red windup to counter'], [KEY.sh, 'Shove · grab and throw'], [KEY.pause, 'Pause · settings · the move list']];
+    el.innerHTML = `<h2>${pad ? 'On the controller' : COARSE ? 'On the screen' : 'On the keyboard'}</h2><div class="obgrid">${rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>
+      <p class="obnote">The radio will tell you the rest. Listen to Noor. She's rude, but she's right.</p><button class="go" id="obGo" type="button">${pad ? 'A · ' : ''}Got it</button>`;
+    $('obGo').onclick = () => { el.remove(); SAVE.onboarded = 1; saveGame(); G.input = true; startIntro(); }; }
+  window.onboardRender = onboardRender;
+  const STEPS = () => [['move', 'Move'], ['look', 'Look around'], ['filt', `Take the yellow spare filter (${KEY.use})`], ['core', 'Take the data core'], ['strike', `Strike (${KEY.atk})`], ['dodge', `Dodge (${KEY.dg})`], ['bank', 'Bank the core at the skiff']];
+  const step = { on: MISSION === 'coldopen' && !SAVE.tutDone, done: {}, sx: null, yaw: null };
+  function stepsTick() { if (!step.on || G.phase !== 'play' || $('onboard')) return; const p = player, D = step.done;
+    if (step.sx === null) { step.sx = p.x; step.sz = p.z; step.yaw = camYaw; }
+    if (Math.hypot(p.x - step.sx, p.z - step.sz) > 3) D.move = 1; if (Math.abs(camYaw - step.yaw) > .8) D.look = 1;
+    const it = id => HBS.items.find(i => i.id === id); if (it('co-filt') && it('co-filt').taken) D.filt = 1; if (it('co-core') && it('co-core').taken) D.core = 1;
+    if (['jab', 'cross', 'knee', 'heavy', 'charging', 'takedown'].includes(p.state)) D.strike = 1; if (p.state === 'dodge' || p.state === 'counter') D.dodge = 1; if (FS.done) D.bank = 1;
+    const el = $('tut'); el.hidden = false; el.innerHTML = '<b>FIRST STEPS</b>' + STEPS().map(([k, l]) => `<div class="${D[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+    if (STEPS().every(([k]) => D[k])) { step.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); } }
+  function startIntro() {
     const c = document.createElement('div'); c.id = 'ffCard'; c.textContent = F.card; document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
     objective(F.want === 'co-core' ? 'Get the data core to the skiff' : 'Get the chamber to the skiff');
     say(...F.intro());
+  }
+  MH.intro = () => {
+    if (MISSION === 'coldopen' && !SAVE.onboarded) { G.input = false; const el = document.createElement('div'); el.className = 'ov'; el.id = 'onboard'; document.body.appendChild(el); onboardRender(); return; }
+    startIntro();
   };
   MH.update = dt => {
-    const p = player, S = HBS; hbFilter(dt);
+    const p = player, S = HBS; hbFilter(dt); stepsTick();
     const want = S.items.find(i => i.id === F.want), banked = want && want.taken && !S.carried.includes(want) && !(enemies.some(e => e.loot === want));
     if (banked && !FS.done && (!G.enc || G.enc.done) && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8) {
       FS.done = true; G.input = false; SFX.rumble(2.5);
@@ -3605,7 +3630,7 @@ if (TG) {
 function begin() {
   if (G.levelLoading) { G.beginQueued = true; return; } // a lifted level is still loading
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
-  if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; SFX.rumble(3); }
+  if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox');
   say(L('IDRIS~', 'Cutter\'s holding against your hull. Santos says she can keep us here nine minutes.'),
@@ -3615,7 +3640,7 @@ function begin() {
     L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
     L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
     L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Count. Before, during, after.'), L('QUILL', 'Count what?'), L('TENDER', 'Everything. Afterwards is when you find out what it cost.'));
-  hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
+  hint(`${KEY.move} · ${KEY.look}`, 6);
 }
 $('start').onclick = begin;
 $('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
@@ -4918,7 +4943,7 @@ if (MF) MH.intro = () => {
   say('The Floor. Six hundred thousand people living on the inside of a drum that turns once every two minutes.',
     'Look up. That isn\'t sky. That\'s somebody\'s roof, six kilometres away, upside down, and they think we\'re the ones upside down.',
     'Day off. The Council calls it a day off. I call it a walk where people want photographs.');
-  hint(COARSE ? 'Drag down to look up at the Floor overhead' : 'Drag the mouse down to look up · hold T to run the day fast', 7);
+  hint(`${KEY.lookUp} at the Floor overhead${COARSE || GP_ON() ? '' : ' · hold T to run the day fast'}`, 7);
 };
 
 // ================================================================ MERIDIAN, MORE OF IT
@@ -5057,7 +5082,7 @@ function medFlash() {
     after(() => { SFX.radio(); MEDS.step = 'chase'; objective('Structure courier robbed · the promenade, by Number Six');
       say(L('IDRIS~', 'Commander. Cordon net. Structure courier jumped on the promenade by Number Six. Four, maybe five. They took a case.'),
         L('MARGUERITE', 'Commander, we haven\'t done the one with the children.'), L('TENDER', 'Do it with the statue. It\'s better at standing still.'));
-      hint('Sprint (Shift) back down the promenade · spinward of the reservoir', 6); }, 1600); }, 1800);
+      hint(`Sprint (${KEY.sprint}) back down the promenade · spinward of the reservoir`, 6); }, 1600); }, 1800);
 }
 function medCase() {
   MEDS.step = 'choose'; MEDS.caseM.visible = false; flushStale(0); SFX.ui(); objective('');
@@ -5541,7 +5566,8 @@ function setPaused(on) {
   if (on) { $('pzh').textContent = fromTitle ? 'Settings' : 'Paused'; $('pzResume').textContent = fromTitle ? 'Back' : 'Resume'; $('pzRestart').hidden = fromTitle;
     $('pzWhere').textContent = fromTitle ? MD.label : `${MD.sub}${$('obj').textContent ? ' · ' + $('obj').textContent : ''}`; $('title').style.visibility = 'hidden'; } else $('title').style.visibility = '';
   if (AC) { if (on) AC.suspend(); else AC.resume(); }
-  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setCapSpeed').value = SET.capSpeed || 'n'; $('setCapBox').checked = !!SET.capBox; $('setCapColor').checked = SET.capColor !== false; $('setFont').value = SET.font || 'game'; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
+  if (on) buildMoves();
+  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setCapSpeed').value = SET.capSpeed || 'n'; $('setCapBox').checked = !!SET.capBox; $('setCapColor').checked = SET.capColor !== false; $('setFont').value = SET.font || 'game'; $('setInvert').checked = !!SET.invertY; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
@@ -5555,6 +5581,7 @@ $('setCapSpeed').addEventListener('change', e => { SET.capSpeed = e.target.value
 $('setCapBox').addEventListener('change', e => { SET.capBox = e.target.checked; saveSet(); });
 $('setCapColor').addEventListener('change', e => { SET.capColor = e.target.checked; saveSet(); });
 $('setFont').addEventListener('change', e => { SET.font = e.target.value; saveSet(); });
+$('setInvert').addEventListener('change', e => { SET.invertY = e.target.checked; saveSet(); });
 $('setLefty').addEventListener('change', e => { SET.lefty = e.target.checked; saveSet(); });
 $('setBuzz').addEventListener('change', e => { SET.buzz = e.target.checked; saveSet(); buzz(30); });
 $('setRefl').addEventListener('change', e => { SET.refl = e.target.checked; saveSet(); });
@@ -5572,16 +5599,20 @@ $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
+function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
-  ['Moving', [[COARSE ? 'SPRINT' : 'Shift', 'Sprint. Too long and she has to stop for breath.'], [COARSE ? 'SPRINT at cover' : 'Sprint at cover', 'Vault anything waist high.'],
+  ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
   ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
     [KEY.use + ' with nothing near', 'Drop the last thing you picked up.'], ['Acid', 'Stay out of it. Knock them in.']]],
-  ['Menus', [['Esc / P / II', 'Pause: settings, moves, chapters.'], ['1–4', 'Pick an answer when someone asks.'], ['M', 'Mute.']]]];
+  ['Menus', GP_ON() ? [['Start', 'Pause: settings, moves, chapters.'], ['D-pad and A', 'Pick an answer; move through any menu. B goes back.'], ['RB', 'Skip the line being said.'], ['View', 'The Record.'], ['Right stick', 'In a menu: scroll.']]
+    : [[KEY.pause + (COARSE ? '' : ' / P'), 'Pause: settings, moves, chapters.'], [KEY.pick.split(' ')[0], 'Pick an answer when someone asks.'], ...(COARSE ? [] : [['M', 'Mute.']])]]];
 { const learned = SKILLS.filter(s => s.got()); if (learned.length) MOVES.push(['What Tender has learned', learned.map(s => [s.name, s.how])]); }
 $('movelist').innerHTML = MOVES.map(([h, rows]) => `<h5>${h}</h5>` + rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')).join('');
+}
+buildMoves();
 
 // ---- floating stick: wherever the left thumb lands
 const stickHome = () => { stickEl.style.left = ''; stickEl.style.top = ''; stickEl.style.bottom = ''; stickEl.style.right = ''; };
@@ -5652,7 +5683,7 @@ function markerTick(dt) {
 }
 
 // ---- first time on the tug: a short checklist
-const TUT = [['move', 'Move'], ['sprint', COARSE ? 'Sprint (SPRINT)' : 'Sprint (Shift)'], ['strike', `Strike (${KEY.atk})`], ['shove', `Shove (${KEY.sh})`], ['dodge', `Dodge (${KEY.dg})`], ['use', `Use something (${KEY.use})`]];
+const TUT_L = () => [['move', 'Move'], ['sprint', `Sprint (${KEY.sprint})`], ['strike', `Strike (${KEY.atk})`], ['shove', `Shove (${KEY.sh})`], ['dodge', `Dodge (${KEY.dg})`], ['use', `Use something (${KEY.use})`]];
 const tut = { on: TG && !SAVE.tutDone, done: {}, sx: null };
 function tutTick() {
   if (!tut.on || G.phase !== 'play') return;
@@ -5661,8 +5692,8 @@ function tutTick() {
   if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
   if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
   const el = $('tut'); el.hidden = false;
-  el.innerHTML = '<b>ON THE TUG</b>' + TUT.map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
-  if (TUT.every(([k]) => tut.done[k])) { tut.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500);
+  el.innerHTML = '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+  if (TUT_L().every(([k]) => tut.done[k])) { tut.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500);
     say(L('SEALER', 'Captain Sealer has watched you punch the air of his mess. He is satisfied you can do it on a planet.')); }
 }
 
@@ -5670,7 +5701,7 @@ function tutTick() {
 SAVE.tips = SAVE.tips || {};
 const nearE = (r, f) => enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < r && f(e));
 const TIPS = [
-  ['pause', () => G.playT > 8 && !tut.on && !TG, () => `${COARSE ? 'II' : 'Esc'} pauses: settings, graphics, the move list and every chapter.`],
+  ['pause', () => G.playT > 8 && !tut.on && !TG, () => `${KEY.pause} pauses: settings, graphics, the move list and every chapter.`],
   ['counter', () => nearE(3.4, e => e.state === 'windup' && e.st / e.T.windup > .35), () => `A red ring means a blow is coming. ${KEY.dg} late in the windup to counter.`],
   ['takedown', () => nearE(2.8, e => e.state === 'stagger' && e.hp < e.T.hp * .45), () => `Staggered and beaten: ${KEY.atk} now for a takedown.`],
   ['heavy', () => G.strikes >= 6, () => `Hold ${KEY.atk} to charge a heavy blow. It knocks the big ones back.`],
@@ -5790,7 +5821,7 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); // for scripted checks
+Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 // ---------------------------------------------------------------- controllers
@@ -5801,19 +5832,30 @@ setMuted(MUTED);
 //          LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
 //   Menus: d-pad or left stick moves between buttons · A selects · B goes back · left/right changes a slider or option · right stick scrolls
 const GP = { on: false, idx: -1, prev: [], focus: null, rep: 0, dir: '', ownStick: false, l3: false, name: '' };
-const PAD_KEY = { atk: 'X', sh: 'Y', dg: 'B', use: 'A' }, KB_KEY = { ...KEY };
+const PAD_KEY = { atk: 'X', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
 function padLabels(on) {
-  Object.assign(KEY, on ? PAD_KEY : KB_KEY); document.documentElement.classList.toggle('pad', on);
+  const pp = $('padPrompt'); if (pp) pp.hidden = on;
+  PAD_ON = on; Object.assign(KEY, on ? PAD_KEY : KB_KEY); if (window.onboardRender && $('onboard')) window.onboardRender(); document.documentElement.classList.toggle('pad', on);
   const c = $('ctl'); if (c) { if (c.dataset.orig === undefined) c.dataset.orig = c.textContent;
     c.textContent = on ? 'Controller: left stick moves · right stick looks · X strike, hold for heavy · Y shove · B dodge · A use · LB sprint · RB skips a line · Start pause · View the Record' : c.dataset.orig; }
 }
-addEventListener('gamepadconnected', e => { GP.on = true; GP.idx = e.gamepad.index; GP.name = (e.gamepad.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padLabels(true); hint(`Controller connected · ${GP.name}`, 3); audio(); });
+addEventListener('gamepadconnected', e => { GP.fresh = true; GP.on = true; GP.idx = e.gamepad.index; GP.name = (e.gamepad.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padLabels(true); hint(`Controller connected · ${GP.name}`, 3); audio(); });
 addEventListener('gamepaddisconnected', e => { if (e.gamepad.index !== GP.idx) return; GP.on = false; GP.idx = -1; padLabels(false); if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } setFocus(null); hint('Controller disconnected', 3); if (G.phase === 'play' && !G.paused) setPaused(true); });
+// one layout for every browser. Chrome, Edge and Safari report an Xbox pad in the "standard" layout; Firefox on Linux (and
+// some other setups) reports it raw: triggers and the right stick on other axes, the d-pad as an axis pair, Back and Start
+// shifted. This turns the raw one into the standard one, so everything below reads the same buttons.
+function readPad(gp) {
+  if (gp.mapping === 'standard' || gp.axes.length < 6) return { b: i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)), axes: gp.axes, n: gp.buttons.length };
+  const raw = i => !!(gp.buttons[i] && gp.buttons[i].pressed), A = gp.axes, dx = A[6] || 0, dy = A[7] || 0;
+  const map = [raw(0), raw(1), raw(2), raw(3), raw(4), raw(5), (A[2] || -1) > 0, (A[5] || -1) > 0, raw(6), raw(7), raw(9), raw(10), dy < -.5, dy > .5, dx < -.5, dx > .5, raw(8)];
+  return { b: i => !!map[i], axes: [A[0] || 0, A[1] || 0, A[3] || 0, A[4] || 0], n: 17 };
+}
 function padRumble(ms, strong = .6) { const gp = GP.on && navigator.getGamepads ? navigator.getGamepads()[GP.idx] : null; const a = gp && gp.vibrationActuator; if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 }).catch(() => { }); }
 
 // ---- which layer of the interface is in front, and what in it can be chosen
 const vis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]'); // (overlays are position:fixed, so no offsetParent)
 function activeLayer() {
+  if (vis($('onboard'))) return $('onboard');
   if (vis($('choice'))) return $('choice');
   for (const id of ['panel', 'pause', 'dead', 'end']) if (vis($(id))) return $(id);
   if (vis($('title'))) return $('title');
@@ -5853,9 +5895,11 @@ function back(layer) {
 function padTick(now) {
   requestAnimationFrame(padTick);
   if (!GP.on || !navigator.getGamepads) return;
-  const gp = navigator.getGamepads()[GP.idx]; if (!gp) return;
-  const b = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)), down = i => b(i) && !GP.prev[i];
-  const dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8, ax = i => dz(gp.axes[i] || 0);
+  const gp = navigator.getGamepads()[GP.idx]; if (!gp) return; const R = readPad(gp);
+  const b = R.b, down = i => b(i) && !GP.prev[i];
+  const dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8, ax = i => dz(R.axes[i] || 0);
+  // the press that woke the controller up (browsers only report one after a button) isn't also a press of whatever's focused
+  if (GP.fresh) { GP.fresh = false; GP.prev = Array.from({ length: 17 }, (_, i) => b(i)); return; }
   const dt = Math.min(.05, (now - (GP.t || now)) / 1000); GP.t = now;
   const layer = activeLayer();
   if (layer) {
@@ -5879,7 +5923,7 @@ function padTick(now) {
       const lx = ax(0), ly = ax(1);
       if (stick.id === null) { if (lx || ly) { stick.x = lx; stick.y = -ly; GP.ownStick = true; } else if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } }
       // the right stick is the camera
-      const rx = ax(2), ry = ax(3); if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + ry * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
+      const rx = ax(2), ry = ax(3); if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
@@ -5891,7 +5935,7 @@ function padTick(now) {
       if (down(9)) { if (!$('panel').hidden) closePanel(); else setPaused(true); }
     }
   }
-  GP.prev = gp.buttons.map((x, i) => b(i));
+  GP.prev = Array.from({ length: 17 }, (_, i) => b(i));
 }
 requestAnimationFrame(padTick);
 // a controller that was already connected before the page loaded (Chrome only reports it after a button press)
@@ -5980,7 +6024,6 @@ const QB_CTX = {
   get choose() { return choose; },
   get KEY() { return KEY; },
   get pressed() { return pressed; },
-  get stick() { return stick; },
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
   get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; },

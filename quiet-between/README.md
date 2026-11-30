@@ -431,3 +431,9 @@ Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`)
 | An archivist's eye | Miriam's third lesson | Relics and data cores glint from across a site |
 | Nothing left to lose | The Landing | Below 30% health she hits a quarter harder |
 | A dead woman's luck | Reported Killed | Her dodge leaves her untouchable for longer |
+
+### Controller polish and a new player's first minute (30 Nov)
+- **Xbox controller, tightened.** Controllers that the browser reports without the standard layout (an Xbox 360 pad on Firefox or Linux, for example) are remapped: triggers that rest at -1 no longer read as held, the right stick comes from the right axes, and a d-pad reported as an axis pair works as a d-pad. The press that wakes the controller up is not treated as an action, so it can't start the game or pick a menu item by accident. Invert Y is in Settings, for the right stick and the mouse. Every on-screen hint, the move list and the pause tips name the controller's buttons when one is in use. The title says "Using a controller? Press any button on it." until one is detected.
+- **First-run controls card.** A brand-new game opens on the cold open with one card showing the controls for whatever the player is holding (controller, keyboard or touch); it updates live if a controller connects while it's up. A, Enter, a click or a tap dismisses it, and it never shows again.
+- **First steps.** A small checklist in the cold open ticks itself off as the player moves, looks around, takes the spare filter, takes the core, strikes, dodges and banks. Finishing it marks the basics as learned, so the tug doesn't teach them again.
+- **Fix:** on sites with the standard landing pad (the flash-forwards, Station Six, Station 14, the storm), Tender stepped off the skiff just outside the walkable area and could only move by heading right. She now steps onto the pad.

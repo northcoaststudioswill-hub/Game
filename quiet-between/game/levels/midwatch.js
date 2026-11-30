@@ -115,7 +115,7 @@ MH.intro = () => {
   say('Day forty-one. Midwatch.', 'Forty days of medals since the Patient Ox. The Council likes me on a stage. Tonight the stage is a lamp post.',
     L('IDRIS~', 'You\'re on in five. Sami says he\'s got a joke for you. I apologise in advance.'),
     L('TENDER', 'You always apologise in advance.'), L('IDRIS~', 'Saves time.'));
-  hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
+  hint(`${KEY.move} · ${KEY.look}`, 6);
 };
   }
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js

@@ -6,19 +6,30 @@
 //          LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
 //   Menus: d-pad or left stick moves between buttons · A selects · B goes back · left/right changes a slider or option · right stick scrolls
 const GP = { on: false, idx: -1, prev: [], focus: null, rep: 0, dir: '', ownStick: false, l3: false, name: '' };
-const PAD_KEY = { atk: 'X', sh: 'Y', dg: 'B', use: 'A' }, KB_KEY = { ...KEY };
+const PAD_KEY = { atk: 'X', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
 function padLabels(on) {
-  Object.assign(KEY, on ? PAD_KEY : KB_KEY); document.documentElement.classList.toggle('pad', on);
+  const pp = $('padPrompt'); if (pp) pp.hidden = on;
+  PAD_ON = on; Object.assign(KEY, on ? PAD_KEY : KB_KEY); if (window.onboardRender && $('onboard')) window.onboardRender(); document.documentElement.classList.toggle('pad', on);
   const c = $('ctl'); if (c) { if (c.dataset.orig === undefined) c.dataset.orig = c.textContent;
     c.textContent = on ? 'Controller: left stick moves · right stick looks · X strike, hold for heavy · Y shove · B dodge · A use · LB sprint · RB skips a line · Start pause · View the Record' : c.dataset.orig; }
 }
-addEventListener('gamepadconnected', e => { GP.on = true; GP.idx = e.gamepad.index; GP.name = (e.gamepad.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padLabels(true); hint(`Controller connected · ${GP.name}`, 3); audio(); });
+addEventListener('gamepadconnected', e => { GP.fresh = true; GP.on = true; GP.idx = e.gamepad.index; GP.name = (e.gamepad.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padLabels(true); hint(`Controller connected · ${GP.name}`, 3); audio(); });
 addEventListener('gamepaddisconnected', e => { if (e.gamepad.index !== GP.idx) return; GP.on = false; GP.idx = -1; padLabels(false); if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } setFocus(null); hint('Controller disconnected', 3); if (G.phase === 'play' && !G.paused) setPaused(true); });
+// one layout for every browser. Chrome, Edge and Safari report an Xbox pad in the "standard" layout; Firefox on Linux (and
+// some other setups) reports it raw: triggers and the right stick on other axes, the d-pad as an axis pair, Back and Start
+// shifted. This turns the raw one into the standard one, so everything below reads the same buttons.
+function readPad(gp) {
+  if (gp.mapping === 'standard' || gp.axes.length < 6) return { b: i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)), axes: gp.axes, n: gp.buttons.length };
+  const raw = i => !!(gp.buttons[i] && gp.buttons[i].pressed), A = gp.axes, dx = A[6] || 0, dy = A[7] || 0;
+  const map = [raw(0), raw(1), raw(2), raw(3), raw(4), raw(5), (A[2] || -1) > 0, (A[5] || -1) > 0, raw(6), raw(7), raw(9), raw(10), dy < -.5, dy > .5, dx < -.5, dx > .5, raw(8)];
+  return { b: i => !!map[i], axes: [A[0] || 0, A[1] || 0, A[3] || 0, A[4] || 0], n: 17 };
+}
 function padRumble(ms, strong = .6) { const gp = GP.on && navigator.getGamepads ? navigator.getGamepads()[GP.idx] : null; const a = gp && gp.vibrationActuator; if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 }).catch(() => { }); }
 
 // ---- which layer of the interface is in front, and what in it can be chosen
 const vis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]'); // (overlays are position:fixed, so no offsetParent)
 function activeLayer() {
+  if (vis($('onboard'))) return $('onboard');
   if (vis($('choice'))) return $('choice');
   for (const id of ['panel', 'pause', 'dead', 'end']) if (vis($(id))) return $(id);
   if (vis($('title'))) return $('title');
@@ -58,9 +69,11 @@ function back(layer) {
 function padTick(now) {
   requestAnimationFrame(padTick);
   if (!GP.on || !navigator.getGamepads) return;
-  const gp = navigator.getGamepads()[GP.idx]; if (!gp) return;
-  const b = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)), down = i => b(i) && !GP.prev[i];
-  const dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8, ax = i => dz(gp.axes[i] || 0);
+  const gp = navigator.getGamepads()[GP.idx]; if (!gp) return; const R = readPad(gp);
+  const b = R.b, down = i => b(i) && !GP.prev[i];
+  const dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8, ax = i => dz(R.axes[i] || 0);
+  // the press that woke the controller up (browsers only report one after a button) isn't also a press of whatever's focused
+  if (GP.fresh) { GP.fresh = false; GP.prev = Array.from({ length: 17 }, (_, i) => b(i)); return; }
   const dt = Math.min(.05, (now - (GP.t || now)) / 1000); GP.t = now;
   const layer = activeLayer();
   if (layer) {
@@ -84,7 +97,7 @@ function padTick(now) {
       const lx = ax(0), ly = ax(1);
       if (stick.id === null) { if (lx || ly) { stick.x = lx; stick.y = -ly; GP.ownStick = true; } else if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } }
       // the right stick is the camera
-      const rx = ax(2), ry = ax(3); if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + ry * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
+      const rx = ax(2), ry = ax(3); if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
@@ -96,7 +109,7 @@ function padTick(now) {
       if (down(9)) { if (!$('panel').hidden) closePanel(); else setPaused(true); }
     }
   }
-  GP.prev = gp.buttons.map((x, i) => b(i));
+  GP.prev = Array.from({ length: 17 }, (_, i) => b(i));
 }
 requestAnimationFrame(padTick);
 // a controller that was already connected before the page loaded (Chrome only reports it after a button press)

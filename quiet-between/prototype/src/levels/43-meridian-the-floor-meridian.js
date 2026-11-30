@@ -336,6 +336,6 @@ if (MF) MH.intro = () => {
   say('The Floor. Six hundred thousand people living on the inside of a drum that turns once every two minutes.',
     'Look up. That isn\'t sky. That\'s somebody\'s roof, six kilometres away, upside down, and they think we\'re the ones upside down.',
     'Day off. The Council calls it a day off. I call it a walk where people want photographs.');
-  hint(COARSE ? 'Drag down to look up at the Floor overhead' : 'Drag the mouse down to look up · hold T to run the day fast', 7);
+  hint(`${KEY.lookUp} at the Floor overhead${COARSE || GP_ON() ? '' : ' · hold T to run the day fast'}`, 7);
 };
 

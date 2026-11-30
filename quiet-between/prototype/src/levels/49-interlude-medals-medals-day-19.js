@@ -20,7 +20,7 @@ function medFlash() {
     after(() => { SFX.radio(); MEDS.step = 'chase'; objective('Structure courier robbed · the promenade, by Number Six');
       say(L('IDRIS~', 'Commander. Cordon net. Structure courier jumped on the promenade by Number Six. Four, maybe five. They took a case.'),
         L('MARGUERITE', 'Commander, we haven\'t done the one with the children.'), L('TENDER', 'Do it with the statue. It\'s better at standing still.'));
-      hint('Sprint (Shift) back down the promenade · spinward of the reservoir', 6); }, 1600); }, 1800);
+      hint(`Sprint (${KEY.sprint}) back down the promenade · spinward of the reservoir`, 6); }, 1600); }, 1800);
 }
 function medCase() {
   MEDS.step = 'choose'; MEDS.caseM.visible = false; flushStale(0); SFX.ui(); objective('');

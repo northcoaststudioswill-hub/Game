@@ -2,7 +2,7 @@
 function begin() {
   if (G.levelLoading) { G.beginQueued = true; return; } // a lifted level is still loading
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
-  if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; SFX.rumble(3); }
+  if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox');
   say(L('IDRIS~', 'Cutter\'s holding against your hull. Santos says she can keep us here nine minutes.'),
@@ -12,7 +12,7 @@ function begin() {
     L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
     L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
     L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Count. Before, during, after.'), L('QUILL', 'Count what?'), L('TENDER', 'Everything. Afterwards is when you find out what it cost.'));
-  hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
+  hint(`${KEY.move} · ${KEY.look}`, 6);
 }
 $('start').onclick = begin;
 $('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };

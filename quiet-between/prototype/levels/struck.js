@@ -53,7 +53,7 @@ MH.intro = () => {
   objective('The Vaults');
   say('Day fifty. The Vaults, under the forward cap: empty pods in rows, and the Roll on every wall.',
     'My mother is the Keeper. She asked to do this herself.');
-  hint(COARSE ? 'Left stick moves · walk to your mother' : 'WASD moves · walk to your mother', 6);
+  hint(`${KEY.move} · walk to your mother`, 6);
 };
   }
   // from prototype/src/levels/21-chapter-four-struck-about-day-50.js
