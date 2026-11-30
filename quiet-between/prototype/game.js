@@ -4520,7 +4520,7 @@ function medFlash() {
       hint('Sprint (Shift) back down the promenade · spinward of the reservoir', 6); }, 1600); }, 1800);
 }
 function medCase() {
-  MEDS.step = 'choose'; MEDS.caseM.visible = false; flushStale(0); SFX.ui();
+  MEDS.step = 'choose'; MEDS.caseM.visible = false; flushStale(0); SFX.ui(); objective('');
   const s = MEDS.caseM.position; const f = (o, dx) => { const h = humanoid(o); h.root.position.set(s.x + dx, 0, s.z + 2.4); h.root.rotation.y = Math.PI; LOOKERS.push({ h, x: s.x + dx, z: s.z + 2.4, yaw: Math.PI }); return h; };
   f({ suit: 0x6a6e72, trim: 0x2e3236, visor: 0xc8d8e0, stripe: 0x9aa4ac }, -1.2); f({ suit: 0x3a5a44, trim: 0x1a2a20, visor: 0xe8f0c0, stripe: 0xd8c070 }, 1.2);
   say('Heavier than it looks. Most things the Council seals are.',
