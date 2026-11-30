@@ -4,6 +4,14 @@ A brand new game, worked out with Will through decision cards. Will said "build"
 
 **Title: Drawerbound** (Will, Nov 29). Check trademarks and stores before going public.
 
+## How we work (Will's standing rules)
+
+- **Decisions go through cards.** Every choice is offered as a decision card. Will answers in the cards.
+- **Save builds locally; publish only when Will says so.** (Will, Nov 30.) Each build is committed and pushed to GitHub, then saved as `drawer/index.html`. Do not publish an artifact or update the arcade until Will says "make it an artifact" (or similar). The account has a daily publish limit (200), and publishing every build used it up on Nov 29.
+- **Live links (update these only when asked):**
+  - Drawerbound on its own: https://claude.ai/artifact/Q6H3necSCWEKtAQQhmNdDb
+  - North Coast Arcade (the console one): https://claude.ai/artifact/XDSKCj4ppXmMLvVL4RVzys. Drawerbound is the `drawerbound` entry in `hub/catalog.js`; the game is at `games/drawerbound/index.html` and the play sheet at `games/drawerbound/docs/playsheet.html`. Other sessions update this arcade too, so re-read its files right before publishing.
+
 ## Decided
 
 - **What it is:** an original party board game with minigames. The ideas come from party board games, Monopoly and Life, but the rules, board and cast are our own.
