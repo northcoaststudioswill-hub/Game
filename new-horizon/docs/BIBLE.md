@@ -16,10 +16,14 @@
 
 ## Part 2: Story Bible
 
-### 2.1 The world
-- An Earth-like world that is **never named**. After the floods, displaced people were sent to settle **Lumen**, on land held by the **Ithari**.
-- **The Ithari** are mixed and human: some kind, some cold, all reluctant hosts. The extremists are a small minority, but one of them is aboard.
-- **The Charter** organises the colony voyage. Its seal, a circle and cross, appears on the banners and funnels. Its office gave the order for the course change.
+### 2.1 The world: Blind Spot
+New Horizon is set in the world of Will's game **Blind Spot**. Its canon: `north-coast-kit-`, branch `claude/master-library`, `archive/games/blind-spot/latest/docs/LORE.md`.
+- **The Drowning (2026–2033):** the Vessmark storms and the rising sea drown the coastal cities of the **Vessmark Republic**, and thirty million people lose their homes. Ezra and Noor are from **Port Callow**, one of the drowned cities.
+- **The Lumen Charter (2032):** a consortium of Vessmark investors, insurers and climate exiles. Vessmark grants it the **Ithara Basin** under the Halvard Protocol of 1911, an old treaty the people of the Basin never signed. Its brochures promise "the world's first carbon-negative city" and don't show the villages. The Charter's circle-and-cross seal is on the banners and funnels, and its office ordered the course change.
+- **The Landing (April 2034):** the first ships land. Settlers call it Founders' Day; the Ithari call it the Landing. **Lumen**, the city of light, rises on the coast.
+- **The Ithari:** about two million people in the Basin, with as many again in the diaspora. They have hill towns, terraces, a university older than Vessmark, football clubs and group chats. Three currents run through their politics: the **Elders' Council** (land, water, patience), the **Ridge Front** (armed resistance) and the **Open Hand** (jobs, schools, coexistence).
+- **When we are: about 2036.** Lumen already stands; Isolde is invited to open its concert hall. The New Horizon is a later Charter liner bringing settlers, workers and refugees. The bomber belongs to the extremist fringe of the Ridge Front. In Blind Spot's terms, a bombing is a **turning point**.
+- **The news:** in Blind Spot two voices cover every day, the **Lumen Herald · Live** (the Charter's glossy feed) and **The Signal** (an Ithari mesh broadcast that signs off "*we are still here*"). Aboard the ship the feed is not the point. The evening is sweet and romantic so that the bombing lands as extremely jarring.
 - **The ship:** the *New Horizon*, hull number NH-2137. Navy and gold, with a glass-domed Crystal Ballroom on the boat deck.
 - **Lore echoes:** the glowing thing under the water is an echo of Bessie, the Wending Lake monster. The light that went dark (the Great Lantern) ties to Noor's dream of light under water.
 
@@ -37,6 +41,7 @@ Sixty people, all civilians. The divide between them is money, skills and papers
 Refugees were not prioritised, and that matters in the lifeboats.
 
 ### 2.3 The family
+- **Their past (Port Callow):** the night the sea wall went, four hundred people waited on the steps of the Port Callow library with water to the second step. Ezra held a lantern up all night so the boats could find them, and he was getting soaked for strangers. Noor borrowed his umbrella, "for seven years", and thought: that one. Ila was born that winter. Civil defence in Lumen was Noor's idea: "Somebody has to keep people safe. Might as well be the man with the lantern." This is told at the ballroom table, and in a photograph, Noor's unsent letter, Ila's drawing and their work-passage papers found aboard.
 - **Ezra (36), you.** He works his passage in the laundry. He and Noor plan to join Lumen's civil defence on day one. His secret: he doesn't believe Lumen will keep its promise, and he came anyway. His voice is warm and wry, a stream of short jokes when it's worst (Will).
 - **Noor (34), his wife.** Warm, stubborn, makes friends in every line she stands in. Civil defence was her idea. She's friends with Samira Amar. She has dreamed of light under water since the floods ("Show them the light"; Erin). In the sinking her behaviour varies by run: she waits, she flees, or she goes looking for Ezra. She suggests routes, argues, and comforts Ila.
 - **Ila (7), their daughter.** Draws constantly. Her "New Life" list has one box ticked: *A Future*. She hums a tune nobody taught her. She has no friend aboard. If you let go of her hand, or get separated, she wanders.
@@ -61,7 +66,7 @@ The full sixty, with traits and secrets, are in `data/roster.js` and on the Mani
 
 **0. The Drill** (`#tutorial`): the morning lifeboat drill on Deck D. A safe place to learn the controls in 12 steps.
 
-**1. The Date** (opening). It's 9:00 pm in the Crystal Ballroom on the eleventh night.
+**1. The Date** (opening). It's 9:00 pm in the Crystal Ballroom on the eleventh night. Sweet and romantic: guests are overheard dreaming about Lumen, and Ezra and Noor remember the library steps. Noor's last line: "Hurry back. I'll keep the song." The band plays on faintly through the ceiling below decks, until the blast cuts it dead: silence, a white frame, a black frame, then the corridor in red.
 1. Noor is waiting at the table. Talk, choose, flirt.
 2. Ask Isolde and the band for a song.
 3. Dance with Noor: a rhythm sequence with arrow keys.
@@ -73,6 +78,14 @@ The full sixty, with traits and secrets, are in `data/roster.js` and on the Mani
 **2. The Sinking** (flood test; it can start directly from the opening).
 - *"Three minutes later."* Ezra comes to on Deck D. The bell is still ringing and water is coming up through the deck plates.
 - **Find Noor and Ila.** The family's location varies each run (cabin C18, the schoolroom, the family bunks, and so on).
+- **She sinks differently each run:**
+  - by the bow (aft is safety)
+  - by the stern
+  - rolling over (a heavy list and starboard flooding)
+  - broken amidships (the middle floods first, and the hull break is worse)
+
+  Ezra says which, early on.
+- **Surges and currents:** walls of water burst in at the water's edge at random times, through every watertight door that gives way, and at the hull break. They run the length of the deck, knock people flat and tumble Ezra. Wherever the water is spreading, the current pulls you with it.
 - Fixed beats with random events between them:
   - lifeboats launching
   - stairwells jamming

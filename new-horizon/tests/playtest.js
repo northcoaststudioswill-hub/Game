@@ -19,6 +19,8 @@ async function page(browser, file, opts) {
   if (opts && opts.storage) await p.addInitScript((s) => { Object.keys(s).forEach((k) => localStorage.setItem(k, s[k])); }, opts.storage);
   // gameplay checks run on a software renderer: the post stack (src/post.js) would make frames too slow to play through.
   // 'pages load without errors' keeps it on (opts.post), so its shaders are still compiled and checked.
+  // checks need a predictable flood: bow first, as the deck tests were written for (live runs roll how she sinks)
+  await p.addInitScript(() => { try { localStorage.setItem('nh.testSink', 'bow'); } catch (e) {} });
   if (!(opts && opts.post)) await p.addInitScript(() => { const iv = setInterval(() => { if (window.NH_POST) { window.NH_POST.enabled = false; clearInterval(iv); } }, 5); });
   await p.goto(URL(file)); await wait(p, (opts && opts.settle) || 1800);
   return p;
@@ -58,7 +60,7 @@ const CHECKS = [
     if ((await p.evaluate(() => window.__O.G.step)) !== 'restroom') return 'stuck before the restroom';
     await p.evaluate(() => { const O = window.__O; O.E.x = 0; O.E.z = 8.2; }); await wait(p, 400); await p.keyboard.press('e'); await wait(p, 300); await keyrun(['Space', '1'], 5, 150); await wait(p, 1800);
     await p.evaluate(() => { window.__O.E.z = 12; }); await wait(p, 3000); await keyrun(['2', 'Space'], 6, 150);
-    await p.evaluate(() => { window.__O.E.z = 20; }); await wait(p, 600); await keyrun(['Space'], 3, 200);
+    await p.evaluate(() => { window.__O.E.z = 20; }); await wait(p, 600); await keyrun(['Space'], 5, 200);
     await p.evaluate(() => { window.__O.E.x = 1.5; window.__O.E.z = 21.2; });
     await p.waitForFunction(() => window.__O.ezra && window.__O.ezra.rd, null, { timeout: 30000 }).catch(() => {});
     const rag = await p.evaluate(() => !!(window.__O.ezra && window.__O.ezra.rd));

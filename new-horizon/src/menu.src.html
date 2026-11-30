@@ -65,6 +65,7 @@ h2 { font-family: var(--display); font-weight: 600; letter-spacing: .1em; font-s
 input[type=range] { accent-color: var(--gold); width: 160px; }
 .foot { color: var(--muted); font-size: .8rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.chap .lore { display: block; margin-top: 6px; font-family: var(--display, serif); font-style: italic; font-size: .82rem; color: rgba(214, 178, 106, .85); }
 </style>
 </head>
 <body>
@@ -83,9 +84,9 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
   <section aria-labelledby="chapH">
     <h2 id="chapH">Chapters</h2>
     <div class="chapters">
-      <a class="chap" href="flood-test.html#tutorial"><div class="img" style="background-image:url(data:image/jpeg;base64,TH_settler)"></div><div class="body"><span class="num">Before · Morning</span><span class="name">Lifeboat Drill</span><span class="what">Learn every move with Otto on Deck D: leading, calming, lifting, vaulting, carrying, the axe, the flashlight, diving and the hatch ladders.</span><span class="done" id="doneDrill"></span></div></a>
-      <a class="chap" href="opening.html"><div class="img" style="background-image:url(data:image/jpeg;base64,TH_charter)"></div><div class="body"><span class="num">Chapter 1 · 9:12 PM</span><span class="name">The Date</span><span class="what">Dinner, a song, a dance under the dome, the captain's toast, and a walk to the washroom on Deck D.</span></div></a>
-      <a class="chap" href="flood-test.html"><div class="img" style="background-image:url(data:image/jpeg;base64,TH_family)"></div><div class="body"><span class="num">Chapter 2 · 3 minutes after</span><span class="name">The Sinking</span><span class="what">Find Noor and Ila and get them to a lifeboat. Every run starts somewhere different and lasts 8 to 14 minutes.</span></div></a>
+      <a class="chap" href="flood-test.html#tutorial"><div class="img" style="background-image:url(data:image/jpeg;base64,TH_settler)"></div><div class="body"><span class="num">Before · Morning</span><span class="name">Lifeboat Drill</span><span class="what">Learn every move with Otto on Deck D: leading, calming, lifting, vaulting, carrying, the axe, the flashlight, diving and the hatch ladders.</span><span class="lore">Charter Line drill, day eleven out of Vessmark. Nobody takes it seriously.</span><span class="done" id="doneDrill"></span></div></a>
+      <a class="chap" href="opening.html"><div class="img" style="background-image:url(data:image/jpeg;base64,TH_charter)"></div><div class="body"><span class="num">Chapter 1 · 9:12 PM</span><span class="name">The Date</span><span class="what">Dinner, a song, a dance under the dome, the captain's toast, and a walk to the washroom on Deck D.</span><span class="lore">Seven years since the library steps in Port Callow. Tomorrow, the Glass Coast.</span></div></a>
+      <a class="chap" href="flood-test.html"><div class="img" style="background-image:url(data:image/jpeg;base64,TH_family)"></div><div class="body"><span class="num">Chapter 2 · 3 minutes after</span><span class="name">The Sinking</span><span class="what">Find Noor and Ila and get them to a lifeboat. Every run starts somewhere different and lasts 8 to 14 minutes, and she never goes down the same way twice.</span><span class="lore">2036. The Ridge Front has never said it was them. Everyone aboard knows.</span></div></a>
     </div>
   </section>
   <div class="cols">

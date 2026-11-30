@@ -217,7 +217,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function applyDiff() { DIFF.breathSecs = EASY() ? 16 : 10; DIFF.drownSecs = EASY() ? 5 : 3; DIFF.wadeSlow = EASY() ? 0.35 : 0.5; }
   applyDiff();
   function fmt(s) { s = Math.max(0, Math.floor(T_START + (s - T_START) / (RUN.pace || 1))); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function listDeg(t) { return t < BREAK ? 18 * Math.pow(t / BREAK, 1.3) : 18 + (t - BREAK) / 90 * 10; }
+  function listDeg(t) { var k = RUN && RUN.sink === 'roll' ? 1.45 : RUN && RUN.sink === 'break' ? 0.8 : 1; return (t < BREAK ? 18 * Math.pow(t / BREAK, 1.3) : 18 + (t - BREAK) / 90 * 10) * k; }
   function trimDeg(t) { return t < BREAK ? 6 * (t / BREAK) : 6 + (t - BREAK) / 90 * 30; }
 
   // ================= DECKS =================
@@ -254,7 +254,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var ORDER = ['E', 'D', 'C', 'B', 'A'];
   function depthAt(dk, x, t) {
     if (TUT) return dk === 'D' && x > 4.3 && x < 11.7 ? 1.9 : 0;
-    var D = DECKS[dk], f = Math.min(D.start + (100 - x) / 100 * D.spread, D.cap);
+    var D = DECKS[dk], sx = RUN.sink === 'stern' ? x : RUN.sink === 'roll' ? 30 + (100 - x) * 0.45 : RUN.sink === 'break' ? Math.min(100, Math.abs(x - 46) * 1.7) : (100 - x), f = Math.min(D.start + sx / 100 * D.spread, D.cap);
     var b2 = RUN.breach2; if (b2 && dk !== 'A') f = Math.min(f, Math.max(b2.t0, D.start * 0.75 + b2.t0 * 0.4) + Math.abs(x - b2.x) / 100 * D.spread * 0.8);
     var d = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2;
     if (t > BREAK) d += Math.min(1.6, (t - BREAK) / 30 * 1.2);
@@ -400,6 +400,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     RUN.start = starts[Math.floor(Math.random() * starts.length)];
     if (TUT) { RUN.start = ['D', 15, 10, 'the morning lifeboat drill']; RUN.fam = ['C-SCHOOL', 'C', [38.5, 6.2], '', 0]; }
     if (FROM_OPENING) { RUN.start = ['D', 67.2, 6.4, 'the washroom on the bunk deck, where the blast threw you']; RUN.fam = ['C-SCHOOL', 'C', [38.5, 6.2], 'Noor will have run straight for Ila. Movie night was in the schoolroom on the cabin deck.', 0]; }
+    var forced = null; try { forced = localStorage.getItem('nh.testSink'); } catch (e) {}
+    RUN.sink = TUT ? 'bow' : (forced || ['bow', 'stern', 'roll', 'break'][Math.floor(Math.random() * 4)]);
+    RUN.surges = TUT || forced ? [] : [0, 1, 2].slice(0, 2 + Math.floor(Math.random() * 2)).map(function (i) { return T_START + 35 + i * 70 + Math.random() * 50; });
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
     RUN.minutes = 8 + Math.random() * 6; RUN.pace = (470 - T_START) / (RUN.minutes * 60) * (EASY() ? 0.8 : 1);
@@ -421,6 +424,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     { id: 'welds', title: 'Inspection card', text: 'Pell\'s inspection card for the cargo hold. Seam 14: "rushed, recheck." Under it, a signature waving it through: A. Oyelaran.', at: [['D', 20, 5], ['D', 36, 15]] },
     { id: 'ledger', title: 'Viktor\'s ledger', text: 'Columns of names and sums. The header: "Lifeboat places, reserved." Every name on it is a sponsor. Paid before the ship left port.', at: [['B', 24, 12], ['B', 22, 17.5]] },
     { id: 'course', title: 'Course log', text: 'The bridge log. 14:10: course change "on instruction of the charter office." Renaud\'s initials beside it, and a question mark.', at: [['A', 79, 9], ['A', 77, 12]] },
+    { id: 'brochure', title: 'Charter brochure', text: '"LUMEN: the world\'s first carbon-negative city. Your street is waiting." Solar towers, a marina, children on a beach. In the corner of the aerial photo somebody has circled a cluster of roofs on the hills, and written: whose?', at: [['B', 44, 8], ['C', 45, 12], ['D', 47, 14]] },
+    { id: 'drawing', title: 'Ila\'s drawing', text: 'Crayon on Charter notepaper. A house with three windows, a whale in a tie, and a woman holding up a lantern. On the back, her New Life list: A Future (ticked). A Dog. A Window That Faces The Sea.', at: [['C', 38, 6], ['C', 19, 14.5]] },
+    { id: 'letter', title: 'Noor\'s unsent letter', text: '"Mama. We sail at dawn. Ezra still holds lights up for strangers, he can\'t help it, it\'s why I picked him on those steps. I keep dreaming about light under the water. I don\'t know if it\'s a good dream yet. I\'ll write from Lumen."', at: [['C', 18.5, 15.5], ['D', 57, 5]] },
+    { id: 'contract', title: 'Work-passage papers', text: 'Passage NH-2137. One berth and two family places, in exchange for laundry duty, eleven days. Stamped: Vessmark Resettlement Office, Port Callow (relocated). Ezra\'s signature, and under it Noor\'s, bigger.', at: [['C', 36, 15], ['D', 66, 4]] },
+    { id: 'photo', title: 'A photograph', text: 'The Port Callow library steps, the morning after the sea wall went. Four hundred people, wet through. Near the top, a man with his arm still up, holding a lantern that went out hours ago. A woman beside him is laughing.', at: [['C', 20, 13], ['B', 50, 4.5]] },
     { id: 'cord', title: 'Prayer cord', text: 'A knotted prayer cord in Ithari colors, tucked deep in a crew locker. Someone aboard still prays the old way.', at: [['C', 36, 14], ['E', 66, 5]] },
     { id: 'drawing', title: 'Ila\'s drawing', text: 'One of Ila\'s drawings. A man carrying a big box down the stairs, with a smile drawn on. Underneath, in her letters: "MR RAFAEL IS STRONG."', at: [['C', 36, 5], ['C', 19, 13]] },
     { id: 'letter', title: 'Paolo\'s note', text: 'A note in Paolo\'s handwriting, stuffed in the archive: "Clause 9 lets them refuse landing to anyone. ANYONE. Tell Isolde we may not get off this ship."', at: [['B', 24, 6], ['B', 26, 8]] }
@@ -954,7 +962,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function sparks(dk, x, z, n) { var D = DECKS[dk]; sparkV.set(x, D.H - 0.1, z); D.group.localToWorld(sparkV); for (var k = 0; k < n; k++) { var i = SPARK.i = (SPARK.i + 1) % SPARK.n; SPARK.pos.set([sparkV.x, sparkV.y, sparkV.z], i * 3); SPARK.vel.set([(Math.random() - 0.5) * 3, Math.random() * 1.5, (Math.random() - 0.5) * 3], i * 3); SPARK.life[i] = 0.6 + Math.random() * 0.8; } }
   function sparkTick(dt) { for (var i = 0; i < SPARK.n; i++) { if (SPARK.life[i] <= 0) { SPARK.pos[i * 3 + 1] = -99; continue; } SPARK.life[i] -= dt; SPARK.vel[i * 3 + 1] -= 9.8 * dt; SPARK.pos[i * 3] += SPARK.vel[i * 3] * dt; SPARK.pos[i * 3 + 1] += SPARK.vel[i * 3 + 1] * dt; SPARK.pos[i * 3 + 2] += SPARK.vel[i * 3 + 2] * dt; } SPARK.pts.geometry.attributes.position.needsUpdate = true; }
   function hullBreakFx() {
-    var E = G.ezra, D = DECKS[E.deck]; G.breakFx = { t: 0, dk: E.deck, wave: D.lamps.slice().sort(function (a, b) { return b.x - a.x; }) };
+    var E = G.ezra, D = DECKS[E.deck], ed = waterEdge(E.deck, G.t); if (ed) spawnSurge(E.deck, ed.x - ed.dir * 3, ed.dir, RUN.sink === 'break' ? 1.8 : 1.4); G.breakFx = { t: 0, dk: E.deck, wave: D.lamps.slice().sort(function (a, b) { return b.x - a.x; }) };
     crowdReact(true);
     for (var b = 0; b < 6; b++) sparks(E.deck, E.x + (Math.random() - 0.5) * 8, E.z + (Math.random() - 0.5) * 4, 40);
     if (AC && !muted) { [0, 0.5, 1.3, 2.1].forEach(function (d) { setTimeout(function () { creakBig(); }, d * 1000); }); }
@@ -1330,7 +1338,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
     placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
-    if (TUT) setupDrill(); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
+    if (TUT) setupDrill();
+    else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
     $('result').hidden = true; updateParty(); setObjective();
   }
@@ -1725,6 +1734,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.hugT > 0) { G.hugT -= dt; up = 0; right = 0; }
     if (vaultTick(dt)) { up = 0; right = 0; }
     if (E.gettingUp) { up = 0; right = 0; E.fallT -= dt; }
+    if (E.m.rd) { up = 0; right = 0; E.fallT -= dt; } // thrown by a surge: on the floor until it passes
     doorsTick(dt, G.t);
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
@@ -1869,6 +1879,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
     G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
+    if (!TUT) { surgeTick(dt); currentTick(dt); }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
 
     ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) {
@@ -1961,6 +1972,39 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     $('result').hidden = true; G.running = true;
     say('Ezra', 'You come to, coughing, at ' + cp.label + '.');
   }
+  // ================= SURGES AND CURRENTS =================
+  // a surge: a wall of water and foam that runs the length of a deck, knocking people flat; it breaks in at the water's
+  // edge and runs toward the dry end. Currents: wherever the water is spreading it pulls you with it.
+  var SURGE = [], SURGE_M = new THREE.MeshBasicMaterial({ map: canvasTex(128, function (x, s2) { var g2 = x.createLinearGradient(0, s2, 0, 0); g2.addColorStop(0, 'rgba(40,90,90,.85)'); g2.addColorStop(0.6, 'rgba(160,210,210,.75)'); g2.addColorStop(1, 'rgba(240,250,250,0)'); x.fillStyle = g2; x.fillRect(0, 0, s2, s2); x.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 90; i++) x.fillRect(Math.random() * s2, Math.random() * s2 * 0.6, 3 + Math.random() * 10, 2); }), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  function waterEdge(dk, t) { var wetHigh = depthAt(dk, 88, t) > depthAt(dk, 6, t); for (var i = 0; i <= 84; i += 2) { var x = wetHigh ? 88 - i : 6 + i; if (depthAt(dk, x, t) < 0.35) return { x: x, dir: wetHigh ? -1 : 1 }; } return null; }
+  function spawnSurge(dk, x, dir, power) {
+    var g = new THREE.Group(), wall = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 1.7, 1, 6), SURGE_M); wall.rotation.y = Math.PI / 2; wall.position.set(0, 0.85, 10); g.add(wall);
+    var crest = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 19.6, 10, 1, true), SURGE_M); crest.rotation.x = Math.PI / 2; crest.position.set(dir * 0.3, 1.55, 10); g.add(crest);
+    g.position.x = x; DECKS[dk].group.add(g); SURGE.push({ dk: dk, x: x, x0: x, dir: dir, p: power || 1, g: g, hit: {}, t: 0 });
+    if (dk === G.ezra.deck) { G.shake = Math.max(G.shake, 0.8 * (power || 1)); creakBig(); think(['Water. A WALL of it-', 'Here it comes. Grab something!', 'Hold on. HOLD ON.'][Math.floor(Math.random() * 3)], true); }
+  }
+  function surgeTick(dt) {
+    var E = G.ezra;
+    for (var i = SURGE.length - 1; i >= 0; i--) {
+      var S2 = SURGE[i]; S2.t += dt; S2.x += S2.dir * dt * (7.5 - Math.min(4, S2.t * 1.2)); var run = Math.abs(S2.x - S2.x0), k = Math.max(0, 1 - run / (38 * S2.p));
+      S2.g.position.x = S2.x; S2.g.scale.y = 0.3 + 0.7 * k; S2.g.children.forEach(function (c) { c.material.opacity = k; });
+      if (S2.dk === E.deck && Math.random() < dt * 30) splash(S2.dk, S2.x, 1 + Math.random() * 18, 6, 1.2 * k);
+      if (k <= 0.02 || S2.x < 2 || S2.x > 90) { S2.g.parent.remove(S2.g); SURGE.splice(i, 1); continue; }
+      [E].concat(G.ents).forEach(function (e) {
+        if (e.deck !== S2.dk || S2.hit[e.id] || Math.abs(e.x - S2.x) > 0.7 || !alive(e) || e.carried || e.m.rd || e.gettingUp) return; S2.hit[e.id] = 1;
+        if (e === E) { E.x += S2.dir * (1.4 + 1.2 * k); collide(E); G.breath = Math.max(0.1, G.breath - 0.12 * k); G.shake = Math.max(G.shake, 1.4 * k); if (k > 0.5 && !E.shoulder && Math.random() < 0.6) knockDown(E, S2.dir * 4 * k, (Math.random() - 0.5) * 2, 3, 1.6); }
+        else if (has(e, 'strong') && Math.random() < 0.6) e.act = { kind: 'push', t: 0, dur: 0.55, dx: S2.dir, dz: 0 };
+        else knockDown(e, S2.dir * 5 * k, (Math.random() - 0.5) * 2, 3, 2.2);
+      });
+    }
+    // scheduled surges break in where the water meets the dry deck you are on
+    (RUN.surges || []).forEach(function (st, si) { if (G.t >= st && !G['surge' + si]) { G['surge' + si] = 1; var ed = waterEdge(E.deck, G.t); if (ed) spawnSurge(E.deck, ed.x - ed.dir * 4, ed.dir, 1); } });
+  }
+  function surgeBump(dk, x) { var h = 0; for (var i = 0; i < SURGE.length; i++) { var S2 = SURGE[i]; if (S2.dk !== dk) continue; var b = (S2.x - x) * S2.dir; if (b > -6 && b < 0.4) h += (b > 0 ? 1 - b / 0.4 : 1 + b / 6) * 0.9 * S2.g.scale.y; } return h; }
+  // currents: the water runs from deep to shallow while it spreads; it pulls hardest where the depth changes fastest
+  function currentAt(dk, x, t) { var d = depthAt(dk, x, t); if (d < 0.3) return 0; var gr = depthAt(dk, x + 0.8, t) - depthAt(dk, x - 0.8, t); return -Math.max(-1.3, Math.min(1.3, gr * 2.2)) * Math.min(1, (d - 0.3) / 0.6) * (t > BREAK && t < BREAK + 25 ? 1.8 : 1); }
+  function currentTick(dt) { var E = G.ezra, t = G.t; [E].concat(G.ents).forEach(function (e) { if (e.deck !== E.deck || e.carried || e.m.rd || !alive(e) || e.state === 'escaped') return; var c = currentAt(e.deck, e.x, t); if (!c) return; e.x += c * dt * (e === E ? 1 : 0.7); if (e === E) collide(E); }); }
+
   // ================= LOW BEAMS AND NARROW GAPS: crawl under, squeeze past =================
   var LOW_MESH = [];
   function placeLows() {
@@ -2078,7 +2122,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function nearStuckDoor() { var E = G.ezra, r = null; G.doors.forEach(function (dr) { if (dr.stuck && dr.dk === E.deck && Math.abs(E.x - dr.x) < 1.0 && E.z > dr.z0 && E.z < dr.z1) r = dr; }); return r; }
   function burstDoor(dr) {
     var E = G.ezra, deepSide = depthAt(dr.dk, dr.x + 1.2, G.t) > depthAt(dr.dk, dr.x - 1.2, G.t) ? 1 : -1;
-    dr.forced = true; dr.stuck = false; unblock(dr.dk, dr.tag); recomputeFlows(); for (var sb = 0; sb < 5; sb++) splash(dr.dk, dr.x + (Math.random() - 0.5), (dr.z0 + dr.z1) / 2 + (Math.random() - 0.5), 40, 1.6);
+    dr.forced = true; dr.stuck = false; unblock(dr.dk, dr.tag); recomputeFlows(); spawnSurge(dr.dk, dr.x + deepSide * 0.5, -deepSide, 1.1); for (var sb = 0; sb < 5; sb++) splash(dr.dk, dr.x + (Math.random() - 0.5), (dr.z0 + dr.z1) / 2 + (Math.random() - 0.5), 40, 1.6);
     E.x = dr.x - deepSide * 2.2; collide(E); G.breath = Math.max(0.15, G.breath - 0.35); G.warm = Math.max(0, G.warm - 0.2); G.shake = 1.3; creakBig();
     G.followers.forEach(function (f) { if (Math.abs(f.x - dr.x) < 4) { f.x = dr.x - deepSide * (2.6 + Math.random()); f.trail.length = 0; } });
     say('Bulkhead', 'The wheel gives. The door bursts open and the sea comes through with it.');
@@ -2389,12 +2433,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
-    G.slosh = Math.max(0, (G.slosh || 0) - dt * 0.35); for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) + G.slosh * 0.22 * Math.sin(x * 0.45 - t * 4.2) * Math.min(1, dd * 2) : -0.08); }
+    G.slosh = Math.max(0, (G.slosh || 0) - dt * 0.35); for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + surgeBump(E.deck, x) + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) + G.slosh * 0.22 * Math.sin(x * 0.45 - t * 4.2) * Math.min(1, dd * 2) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
     DEBRIS.forEach(function (db) { if (db.dk !== E.deck) return; var pdx = db.x - E.x, pdz = db.z - E.z, pd = Math.hypot(pdx, pdz); if (pd < 0.75 && pd > 0.01) { db.x += pdx / pd * (0.75 - pd) * 0.6; db.z += pdz / pd * (0.75 - pd) * 0.6; } db.x += Math.sin(t * 0.3 + db.ph) * dt * 0.05 + G.slosh * Math.sin(db.x * 0.45 - t * 4.2) * dt * 0.6; var dd = depthAt(db.dk, db.x, t); db.m.visible = dd > 0.25; if (!db.m.visible) return; db.z = Math.min(17, db.z + dt * listDeg(t) / 18 * 0.08); db.m.position.set(db.x, dd * VIS - 0.08 + Math.sin(t * 1.7 + db.ph) * 0.04, db.z); db.m.rotation.set(Math.sin(t + db.ph) * 0.12, db.rot + t * 0.05, Math.cos(t * 1.3 + db.ph) * 0.1); });
     ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
-    pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? 15 : 24, listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
+    pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? (RUN.sink === 'roll' ? 21 : 15) : (RUN.sink === 'roll' ? 32 : 24), listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25) * (RUN.sink === 'stern' ? -1 : RUN.sink === 'roll' ? 0.4 : RUN.sink === 'break' ? 0.3 : 1);
     var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     var shoulder = 0.38, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = depthAt(E.deck, E.x, t) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist;
     for (; dd2 < wantD; dd2 += 0.08) {
@@ -2815,6 +2859,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   if (TUT) { start(); }
   if (FROM_OPENING) { start(); var wake = function () { try { if (AC && AC.state === 'suspended') AC.resume(); else if (!AC) startAudio(); } catch (e) {} }; ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, wake, { once: true }); }); }
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
-  window.__G = function () { return G; }; window.__cam = camera; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, lows: function () { return G.lows; } };
+  window.__G = function () { return G; }; window.__cam = camera; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; } };
 })();
 </script>
