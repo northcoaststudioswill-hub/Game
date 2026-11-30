@@ -307,6 +307,7 @@
 
     const fig = { id, group: root, J, L, H, sims, st: { ph: 0, t: Math.random() * 10, spr: {}, blinkT: 2 + Math.random() * 3, look: [0, 0], lookT: 0, prev: null, vel: V(), yawPrev: null, bank: 0, leanA: 0 }, anim: { speed: 0, mode: 'idle', k: 0 } };
     fig.update = (dt, a) => animate(fig, dt, a || fig.anim);
+    if (!fig.ankH && J.ankR && J.hipR) { root.updateMatrixWorld(true); fig.ankH = Math.max(0.04, V().setFromMatrixPosition(J.ankR.matrixWorld).y - root.position.y); fig.hipX = Math.abs(J.hipR.position.x); }   // the older bodies plant their feet too: on stairs and slopes, a foot goes on the step it is over
     paintFace(fig, 0, 0, 0, 0);
     if (SK) { const sv = [J.shR.rotation.z, J.shL.rotation.z]; J.shR.rotation.z = sv[0] - 0.62; J.shL.rotation.z = sv[1] + 0.62; root.updateMatrixWorld(true);   /* built in an A-pose: arms held out from her sides, so arm and hip never fuse into one skin that stretches when she lifts the bow */
       J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); J.shR.rotation.z = sv[0]; J.shL.rotation.z = sv[1]; root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)

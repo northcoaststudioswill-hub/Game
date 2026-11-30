@@ -66,7 +66,7 @@
     if (!S.test.frozen && !S.paused) step(dt);
     else if (S.paused) S.input.frame(dt);   // the game waits, but the controller is still read: it is what works the menu
     { const inf = S.gfx.renderer && S.gfx.renderer.info; if (inf) { inf.autoReset = false; inf.reset(); } }   /* count every pass of a frame, not only the last */
-    S.gfx.render(); S.gfx.watch(dt);
+    if (!S.test.noRender) S.gfx.render(); S.gfx.watch(dt);   // a test can run the world without drawing it, and draw only the frames it keeps
     fpsN++; fpsT += dt; if (fpsT > 0.5) { const f = fpsN / fpsT, el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(f) + ' fps';
       if (started) { S.fpsAvg = S.fpsAvg ? S.fpsAvg * 0.9 + f * 0.1 : f; S.fpsLow = Math.min(S.fpsLow || 999, f); }   // for the feedback report
       if (S.debugEl) debugTick(f); fpsN = 0; fpsT = 0; }

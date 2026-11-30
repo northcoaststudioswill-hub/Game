@@ -40,7 +40,7 @@
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
-    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 1.5 : 0); if (d < t.r + (t.weak ? 1.5 : 0) && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
+    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0); if (d < t.r + (t.weak ? 0.6 : 0) && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
   St.interact = function () { const n = St.nearest(); if (n) run(n.fn); };
@@ -303,7 +303,7 @@
   async function dawn() {
     St.step = 'dawn'; S.gfx.setHour('dawnless'); const a = A(), p = a.player;
     // everyone comes out into the square; nobody can say anybody's name
-    const ring = [['nessa', -3.5, 4.5], ['lissa', -2, 5.5], ['corvin', 4.5, -3], ['folk2', -4.5, -2.5], ['folk1', -2, -4.5], ['folk4', 3.5, 3.5], ['folk3', 5.5, 1]];
+    const ring = [['nessa', -3.5, 4.5], ['lissa', -2, 5.5], ['corvin', 4.5, -3], ['folk2', -4.5, -2.5], ['folk1', -2, -4.5], ['folk4', 3.5, 3.5], ['folk3', 5.2, 2.6]];
     for (const [id, x, z] of ring) { const n = a.npcs.find(q => q.id === id); n.pos.set(x, 0, z); n.home = Math.atan2(-x, -z); n.yaw = n.home; n.fixed = false; }
     p.pos.set(-5, 0, 1.5); p.yaw = Math.PI / 2; S.cam.snapBehind();
     for (const h of S.world.homes) if (h.userData.win) { h.userData.win.material = S.gfx.glow('#2a2236'); if (h.userData.glow) h.userData.glow.visible = false; }
@@ -319,7 +319,8 @@
     await lines([['narr', 'An hour before dawn, Hollowmere wakes up, and nobody can remember anybody\'s name. Mothers stand over cradles. Old men stand in their doorways. The whole village comes out into the square in the cold.'],
       ['narr', 'Every name is gone but one. Whenever anyone tries to speak, the only name that comes out is hers.']]);
     // the Stair comes down out of the east, step by step over the rooftops, and touches the well
-    const stair = S.props.stair(44, 0.72, 1.0); stair.position.set(2.2, 0, 0); stair.rotation.y = -Math.PI / 2; S.gfx.scene.add(stair); St.stair = stair;
+    const SN = 88, SR = 0.36, SRUN = 0.5; const stair = S.props.stair(SN, SR, SRUN); stair.position.set(2.2, 0, 0); stair.rotation.y = -Math.PI / 2; S.gfx.scene.add(stair); St.stair = stair;
+    S.world.stair = { x0: 2.2, z: 0, rise: SR, run: SRUN, n: SN, half: 1.25 };   // real steps: he walks down them, and she walks up
     S.world.horizon.userData.mat.uniforms.open.value = 1;
     S.cam.move(v3(-9, 2.2, -9), v3(20, 12, 2), v3(-7, 1.8, -6), v3(10, 6, 0), 9, 50);
     S.audio.sfx('stair');
@@ -328,17 +329,20 @@
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 3.2, 70, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     beam.position.set(24, 22, 0); beam.rotation.z = -0.55; S.gfx.scene.add(beam); St.beam = beam;
     for (let k = 0; k < 20; k++) { beam.material.opacity = k / 20 * 0.22; await wait(0.03); }
-    for (let i = steps.length - 1; i >= 0; i--) { steps[i].visible = true; if (i % 4 === 0) { const sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.shockwave(sp, '#fff4dc', 2.2, 0.6, true); S.fx.burst(sp, ['#fff4dc', '#ffe8a8'], 6, 1.2, 0.18, { life: 0.8, grav: -0.5 }); } await wait(0.09); }
+    for (let i = steps.length - 1; i >= 0; i--) { steps[i].visible = true; if (i % 8 === 0) { const sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.shockwave(sp, '#fff4dc', 2.2, 0.6, true); S.fx.burst(sp, ['#fff4dc', '#ffe8a8'], 6, 1.2, 0.18, { life: 0.8, grav: -0.5 }); } await wait(0.045); }
     S.fx.shockwave(v3(2.2, 0.15, 0), '#fff0c8', 14, 1.4); S.cam.shake(0.4);   // it touches the well
     St.stairMotes = setInterval(() => { if (!St.stair || !St.stair.visible) return; const i = Math.floor(Math.random() * steps.length), sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.mote(sp.add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.4, 0)), '#fff4dc', 0.22, 1.2); }, 120);
     await lines([['narr', 'In the east the Horizon opens, though it is not morning. A stair of white stone comes down out of the sky, step by step over the rooftops, and touches the well in the middle of the square.']]);
     // Rowan comes down it, slowly, so that everyone can see him
-    const rw = a.addNpc('rowan', 'rowan', 2.2 + 43, 0, -Math.PI / 2, { fixed: true }); rw.col.off = true;
-    S.cam.move(v3(-6, 2.4, -6), v3(20, 12, 0), v3(-5, 1.8, -4), v3(6, 3, 0), 7, 44);
-    const t0 = performance.now();
-    await new Promise(res => { const tick = () => { const k = Math.min(1, (performance.now() - t0) / (S.test && S.test.fast ? 600 : 6000)); const i = (1 - k) * 43; rw.pos.set(2.2 + i * 1.0, i * 0.72 + 0.32, 0); rw.moving = 1.4; rw.fig.anim.speed = 1.4; if (k < 1) requestAnimationFrame(tick); else res(); }; tick(); });
-    rw.pos.set(3.4, 0, 0); rw.fixed = true; rw.yaw = -Math.PI / 2; rw.home = rw.yaw;
-    S.cam.cine(v3(-1.5, 1.9, 5.5), v3(3, 1.9, 0), 40);
+    // he walks down it, step by step: quick and small while he is high up in the light, slow for the last of it, where they can all see him
+    const topX = 2.2 + (SN - 1) * SRUN, footX = 2.2 + 1 * SRUN, fast = S.test && S.test.fast;
+    const rw = a.addNpc('rowan', 'rowan', topX, 0, -Math.PI / 2, { fixed: true }); rw.walkTo = { x: footX, z: 0 }; rw.fig.st.ikK = 1;   // feet planted on the top step from the first frame
+    S.cam.move(v3(-6, 2.4, -6), v3(26, 17, 0), v3(-5, 1.8, -4.5), v3(5, 2.6, 0), fast ? 1.5 : 13, 44);
+    St.rowanDown = setInterval(() => { rw.walkSpeed = (rw.pos.x > 12 ? 3.4 : 1.35) * (fast ? 6 : 1); }, 50);
+    const down = new Promise(res => { const chk = setInterval(() => { if (!rw.walkTo) { clearInterval(chk); res(); } }, 50); });
+    await lines([['narr', 'Someone is coming down it. A long way up at first, small against the light, and then not small at all.']]);
+    await down; clearInterval(St.rowanDown); rw.pos.x = footX; rw.fixed = true; rw.yaw = -Math.PI / 2; rw.home = rw.yaw;   // he stands on the bottom step, a little above them all
+    S.cam.cine(v3(-1.5, 1.9, 5.5), v3(3, 2.1, 0), 40);
     await lines([['narr', 'Tall and golden, crowned with morning, and the snow melts on every step he takes.'],
       ['rowan', 'A star of the Dawn House was struck down in your wood before it was ever named. Until that is paid for, no one Below this Horizon has a name.'],
       ['corvin', 'Wren Hale. It\'s her, my lord, I can say it, it\'s the only one I can say! She sold me its heart. I didn\'t know what it was, I swear it on my scales.'],
@@ -360,6 +364,7 @@
     S.cam.endCine(1.0); S.ui.cine(false); St.step = 'stair';
     S.ui.goal('Nobody makes her. Walk to the foot of the Stair');
   }
+  const SRUN0 = 0.5;   // the Stair's step, front to back
   async function toStair() {
     St.step = 'end';
     await run(async () => {
@@ -370,9 +375,16 @@
         ['rowan', 'Up there you will be Aurelle. It was going to be the star\'s name.'],
         ['wren', 'You took the names of everyone I love to find me.'],
         ['rowan', '...Yes. I did. I would rather you hated me than the Accord kept them.']]);
-      p.auto = { x: 9, z: 0 }; p.autoSpeed = 0.4;
-      await wait(2.5);
-      await S.ui.fade(true);
+      // round the well to the foot of the Stair, and up it, side by side: Rowan a step ahead, not offering his hand
+      const rw = A().npcs.find(n => n.id === 'rowan'), fast = S.test && S.test.fast, goTo = (x, z, sp) => new Promise(res => { p.auto = { x, z }; p.autoSpeed = sp; const c = setInterval(() => { if (!p.auto) { clearInterval(c); res(); } }, 40); });
+      const sd = p.pos.z >= 0 ? 1 : -1;   // she takes the side she came from; he takes the other
+      if (rw) { rw.fixed = true; rw.walkTo = { x: 2.7, z: -sd * 0.62 }; rw.walkSpeed = 1.2; }
+      S.ui.cine(false); S.ui.cine(true); S.cam.move(v3(-3.5, 2.2, -6.5), v3(2.5, 1.4, 0), v3(1, 3.6, -8.5), v3(8, 4.2, 0), fast ? 1 : 9, 44);
+      if (p.pos.x < 1.1) await goTo(Math.min(p.pos.x, 1.1), sd * 2.4, 0.4); await goTo(1.1, sd * 2.4, 0.4); await goTo(2.1, sd * 0.62, 0.35);
+      if (rw) { rw.walkTo = { x: 2.2 + 30 * SRUN0, z: -sd * 0.62 }; rw.walkSpeed = 1.15 * (fast ? 4 : 1); }
+      p.auto = { x: 2.2 + 30 * SRUN0, z: sd * 0.62 }; p.autoSpeed = 0.33;
+      await wait(fast ? 3 : 6.5);
+      await S.ui.fade(true); p.auto = null; S.world.stair = null;
       await S.ui.page('ABOVE THE HORIZON', null, 'The Stair goes up through the cloud for a long time. Her legs give out twice. Rowan waits both times and does not offer his hand. At the top, it is morning, and it stays morning.');
       await dawnArrive();
     });
@@ -381,13 +393,14 @@
   // ================================================================ the Dawnhold
   const DZ = () => S.dawn.DZ;
   const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true, bodice: '#f4e4c4', train: '#fff2dc', hem: '#e8c070' };
+  St.testSquare = () => run(dawn);   // for tests: the Square of Names, before dawn
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
     S.dawn.build(); const a = A(), p = a.player, D = DZ(); S.save.reach('jumpDawn');
     St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
     for (const n of a.npcs) n.hidden = true;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
-    if (a.star) a.star.g.visible = false; if (St.stair) St.stair.visible = false;
+    if (a.star) a.star.g.visible = false; if (St.stair) St.stair.visible = false; S.world.stair = null;
     let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
     Object.assign(rw, { hidden: false, fixed: false, talk: talkRowanDawn, home: Math.PI }); rw.col.off = false; rw.pos.set(1.8, 0, D - 30.5); rw.yaw = Math.PI;
     if (!a.npcs.find(n => n.id === 'maid')) { a.addNpc('maid', 'maid', -14.6, D + 3.0, 1.2, { talk: talkMaid }); a.addNpc('guard', 'guard', 2.8, D + 21.6, Math.PI, { talk: talkGuard }); }

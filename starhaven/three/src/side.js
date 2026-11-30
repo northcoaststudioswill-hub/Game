@@ -34,13 +34,13 @@
       ['narr', 'Letters cut into the stone, old and worn smooth: five names, and under them, newer, a sixth line left empty.'],
       ['wren', 'They left room.', 'shy']] },
     // the Five's house
-    { id: 'houseFire', place: 'house', ox: () => S.house.HX, x: -3, z: -4.5, label: 'WARM your hands at the fire', lines: [
+    { id: 'houseFire', place: 'house', ox: () => S.house.HX, x: -4.3, z: -4.6, label: 'WARM your hands at the fire', lines: [
       ['narr', 'The fire has been built properly, the way Father built them before his hands went. She holds her hands to it until they ache, and then a little longer.']] },
-    { id: 'houseWindow', place: 'house', ox: () => S.house.HX, x: 0, z: 4.9, label: 'LOOK out at the lit city', lines: [
+    { id: 'houseWindow', place: 'house', ox: () => S.house.HX, x: -5, z: 4.9, label: 'LOOK out at the lit city', lines: [
       ['narr', 'The whole of Starhaven, lit, and quiet, and safe tonight because of a wall she stood on.'],
       ['wren', 'Somewhere south of all that, Nessa is lighting the lamp for Lissa. I hope.', 'worry']] },
-    { id: 'houseBooks', place: 'house', ox: () => S.house.HX, x: 5.3, z: 3.6, label: 'LOOK at the books by the armchair', lines: [
-      ['narr', 'A tower of books on the floor by the armchair, each with a feather marking the place. The top one is a book of children\'s stories, very worn.'],
+    { id: 'houseBooks', place: 'house', ox: () => S.house.HX, x: 6.3, z: -1, label: 'LOOK at the books on the table', lines: [
+      ['narr', 'A tower of books at the end of the long table, each with a feather marking the place. The top one is a book of children\'s stories, very worn.'],
       ['wren', 'Thane reads these?', 'surprise'], ['narr', 'In the margins, in his square hand: "This bit is wrong. Dragons are much more polite."']] },
   ];
   Sd.LIST = LIST;

@@ -38,7 +38,14 @@
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
   const road = (x, z) => { if (x < 6 || x > 122) return 0; const zc = Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1); const d = Math.abs(z - zc); return d < 2.4 ? 1 : d < 5 ? 1 - (d - 2.4) / 2.6 : 0; };
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
+  // the white Stair, while it stands in the square: its steps are ground. Each step is flat; going up, the body rises
+  // in the quarter-step before the riser, so a foot never sinks into the step above (it hovers a moment over the one below)
+  W.stair = null;
+  W.stairAt = function (x, z) { const s = W.stair; if (!s || Math.abs(z - s.z) > s.half) return null; const u = (x - s.x0) / s.run; if (u < -0.5 || u > s.n - 0.5) return null;
+    const k = Math.floor(u), f = u - k, top = i => S.clamp(i, 0, s.n - 1) * s.rise + 0.32; if (k < 0) { if (f > 0.5) return top(0); if (f < 0.25) return null; const r0 = (f - 0.25) / 0.25; return top(0) * r0 * r0 * (3 - 2 * r0); }   // up onto the first step, the same way
+    const r = S.clamp((f - 0.25) / 0.25, 0, 1); return top(k) + (k + 1 < s.n ? s.rise * r * r * (3 - 2 * r) : 0); };
   W.height = function (x, z) {
+    if (W.stair && x < 700) { const h = W.stairAt(x, z); if (h != null) return h; }
     if (x >= 2300) return S.house.height(x, z);
     if (x >= 2000) return S.wall.height(x, z);
     if (x >= 1700) return S.roofs.height(x, z);
