@@ -308,6 +308,10 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 #chapters span.ch.planned{cursor:default;opacity:.55}#chapters span.ch.planned::before{background:repeating-linear-gradient(90deg,var(--lc) 0 6px,transparent 6px 11px)}
 #chapters span.ch.planned::after{background:transparent;box-shadow:0 0 0 2px var(--lc)}
 @media (prefers-reduced-motion:reduce){#chapters .ch.next::after{animation:none}}
+/* controllers: a lantern ring on whatever the pad is pointing at; the touch buttons step aside */
+.gpfocus{outline:2px solid var(--lantern)!important;outline-offset:3px;box-shadow:0 0 0 5px #f0a84033,0 0 18px #f0a84066!important}
+#chapters .ch.gpfocus b{color:var(--lantern)}
+.pad #touch{display:none!important}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}

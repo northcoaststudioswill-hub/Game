@@ -64,5 +64,6 @@
  "systems/57-the-record-everything-tender-knows-in-.js",
  "engine/58-graphics-tick-fixtures-room-light-harb.js",
  "engine/59-main-loop.js",
- "systems/60-ui-and-ux.js"
+ "systems/60-ui-and-ux.js",
+ "systems/61-controller.js"
 ]

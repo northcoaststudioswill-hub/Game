@@ -9,7 +9,7 @@ function applySet() {
   document.documentElement.classList.toggle('capS', SET.cap === 's'); document.documentElement.classList.toggle('capL', SET.cap === 'l');
   if (AU.master) AU.master.gain.setTargetAtTime(MUTED ? 0 : SET.vol, AC.currentTime, .05);
 }
-const buzz = ms => { try { if (SET.buzz && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } };
+const buzz = ms => { try { if (SET.buzz && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } if (SET.buzz !== false && typeof padRumble === 'function') padRumble(ms * 2, ms > 40 ? .8 : .45); };
 applySet();
 
 // ---- pause
@@ -264,6 +264,6 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind, BHS, AU });
+Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
