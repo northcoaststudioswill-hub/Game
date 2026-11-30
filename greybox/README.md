@@ -873,7 +873,7 @@ them.
 | greybox-v19 | `aa4965d` | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
 | greybox-v20 | `2d7d570c` | Importing other games' worlds: grid or picture to a 3D level, the import_game.js tool, window.greyboxWorld() for exact tiles |
 | greybox-v21 | `5c1451d5` | Two players: a second hero on a second controller with her moves, a shared camera framing both |
-| greybox-v22 | (this commit) | Imports boot as their own new game in a cartridge window; the running game and engine stay untouched |
+| greybox-v22 | `37adde3e` | Imports boot as their own new game in a cartridge window; the running game and engine stay untouched |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
