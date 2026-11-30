@@ -333,7 +333,7 @@ function toyTick(t, dt, s = {}) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
   const sp = s.speed ?? (s.moving ? 1 : 0);
-  if (s.face != null) { let d = s.face - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); t.yaw += d * Math.min(1, dt * 10); }
+  if (s.face != null) { let d = s.face - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); t.yaw += d * Math.min(1, dt * 16); }   // snappier turning
   t.root.rotation.y = t.yaw + t.spin;
   // how the toy itself is moving in the world (for inertia on the limbs)
   const wp = t.root.getWorldPosition(_d);

@@ -574,3 +574,28 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
     - A brief dip into the floor during the first ~0.3 s of getting up in Sumo and Rush.
     - Shallow foot touches.
     - One unexplained joint spike (24) in Ruler Rush that didn't repeat in 3 reruns.
+
+## v2.6: refining the minigames (no rule changes)
+- **Controls:**
+  - People get a 0.15 s input buffer for attack, grab and jump, so a press made slightly early still counts.
+  - People steer 1.3× faster.
+- **Hit impact:**
+  - A short hit-stop that scales with the attack's power.
+  - The victim squashes on contact.
+  - Knockback is scaled by power (0.8 + 0.4 × pow).
+- **Camera:**
+  - The follow camera eases toward its target (lerp 0.12) instead of snapping.
+  - At the finish, the camera moves close in on the winner while the game runs in brief slow motion.
+- **CPU styles (CPUSTYLE in src/refine.js):** each toy has aggro, evade, special and tech values.
+  - Battery, Crayon and Coin charge in.
+  - Moth and Earbud back off when crowded, but only when they're more than 170 px from an edge, so they never retreat off it.
+  - Remote loves its special.
+  - Moth, Clip, Coin and Doodle use their movement tech in character.
+- **Game reactions:**
+  - Each game reports how close a toy is to its danger (edgeDist hooks in brawl, mug, joust, fan, sumo, quake and fence, plus the vacuum's pull and the fan's wind).
+  - A toy in danger gasps and shouts its PANIC line.
+  - A toy that climbs back to safety says its PHEW line.
+- **Commentary:** when only two are left (free-for-all games), both say their LAST2 line.
+- **Tests:**
+  - tests/syntax.js checks that every built script parses.
+  - All suites pass: limbs, perks, exit-rules, ragdoll (brawl, fan, sumo, quake, fence) and two full CPU games.

@@ -150,6 +150,7 @@ MINIS.fence = {
     for (const x of [-L * 0.32, L * 0.32]) mk(roundedBox(2.2, 3.0, 3.2, 0.1), mat(pick(['#c8423a', '#3d6fc0', '#3f9a55']), { r: 0.6, cc: 0.2 }), x, -R * 2 - 1.5, 0, world.scene);
     seats.forEach((s, i) => { g.wins[s] = 0; g.us.push(makeRunner(s, CX + (i ? 1 : -1) * 300, CY)); });
     addToys(g);
+    g.edgeDist = u => Math.min(FW / 2 - Math.abs(u.x - CX), FH / 2 - Math.abs(u.y - CY));
     const reset = () => {
       g.us.forEach((u, i) => { Object.assign(u, { x: CX + (i ? 1 : -1) * 300, y: CY, mvx: 0, mvy: 0, kx: 0, ky: 0, z: 0, vz: 0, stun: 0, out: -1, falling: 0, alive: true, hang: 0, heldBy: null, holding: null, face: [i ? -1 : 1, 0] }); if (u.toy && u.toy.rag) snapRag(u.toy.rag, u.toy.root.position.clone().setY(0.9)); });
       g.roundT = 0; sfx('go');

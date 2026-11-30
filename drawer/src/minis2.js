@@ -121,6 +121,7 @@ MINIS.sumo = {
     const cork = mk(roundCyl(1, 0.55, 0.12, 64), mat('#ffffff', { map: corkTex, r: 0.9, cc: 0 }), 0, -0.28, 0, world.scene);
     const ring = mk(new THREE.TorusGeometry(1, 0.03, 8, 80), mat('#e8473f', { em: '#e8473f', ei: 0.4 }), 0, 0.01, 0, world.scene, false); ring.rotation.x = Math.PI / 2;
     addToys(g);
+    g.edgeDist = u => g.R - Math.hypot(u.x - CX, u.y - CY);
     addPhysProps(g, { kinds: ['cap'], n: 7, y: 0, size: 0.26, ...circProps(CX, CY, () => g.R) });
     const ai = u => {
       const dc = Math.hypot(u.x - CX, u.y - CY);
@@ -169,6 +170,7 @@ MINIS.quake = {
     mk(roundedBox(FW * S3, 0.5, FH * S3, 0.08), mat('#7c4a27', { r: 0.5, cc: 0.4 }), 0, -0.26, 0, tray);
     addCover(g, [['spool', CX - 260, CY - 80, 45], ['eraser', CX + 240, CY + 90, 45]]);
     addToys(g);
+    g.edgeDist = u => Math.min(FW / 2 - Math.abs(u.x - CX), FH / 2 - Math.abs(u.y - CY));
     addPhysProps(g, { kinds: ['dice', 'button', 'cap', 'crumb', 'marble'], n: 14, y: 0, ...rectProps(CX, CY, FW / 2, FH / 2) }); g.propForce = () => g.quake > 0 ? [g.dir[0] * 700, g.dir[1] * 700] : null;
     const arrow = mk(new THREE.ConeGeometry(0.6, 1.4, 4), mat('#ffcf3a', { em: '#ffb020', ei: 0.8 }), 0, 3, 0, world.scene, false); arrow.visible = false;
     const edge = (x, y) => { const ex = FW / 2 - Math.abs(x - CX), ey = FH / 2 - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; };

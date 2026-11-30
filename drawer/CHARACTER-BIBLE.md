@@ -273,6 +273,22 @@ Every toy's arms, legs, hands and feet are built from what it is (`LIMBSTYLE` in
 | Coin | shiny copper | copper mittens | very new white sneakers |
 | Paperclip | bent silver wire | wire loops | hooks |
 
+## How they play as CPUs, and what they shout (v2.6) ✅
+| Toy | CPU style | In danger | Back to safety | Last two standing |
+|---|---|---|---|---|
+| AA Battery | charges in, loves the special | BZZT?! (Danger!) | BZZT. (Phew.) | JUST YOU AND ME. BZZT. |
+| Charger | steady, never backs off | NOT TODAY. | STILL GOT IT. | LET'S GO, BUDDY. |
+| Remote | special-happy | PAUSE! PAUSE! | REWIND THAT. | FINAL EPISODE. |
+| Earbud | keeps its distance | TOO LOUD! | SAVED BY THE BEAT. | THE FINAL TRACK. |
+| Doodle | dodges in close | DON'T ERASE ME! | REDRAWN! | FINAL DRAFT TIME. |
+| Crayon | all-in attacker | I'LL SNAP! | STILL SHARP. | LAST ONE STANDING? ME. |
+| Receipt | pushy | NOT THE RECYCLING! | THAT WAS CLOSE. | SETTLE THE BILL. |
+| Bug | never backs off, scuttles a lot | SKREE! | SURVIVED WORSE. | ONLY ONE LEAVES. |
+| Lint Moth | gentle, backs off, floats | EEP! | ...phew. | oh no. oh no. |
+| Sprouted Seed | patient, stays put | STAY ROOTED... | NICE AND STEADY. | STEADY NOW. |
+| Coin | the most aggressive, rolls everywhere | I MEANT TO DO THIS. | NEVER IN DOUBT. | DOUBLE OR NOTHING, BRO. |
+| Paperclip | balanced, springs | HOLD ON! | BENT, NOT BROKEN! | LET'S WRAP THIS UP. |
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.
