@@ -857,7 +857,7 @@
   }
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
-    { const cam = S.gfx.camera, far = cam ? cam.position.distanceTo(fig.group.position) : 0, lod = far > 18 ? 1 : 0; fig.far = far;   // further than this, no outlines: half the draws, and nobody can see them
+    { const cam = S.gfx.camera, far = cam ? cam.position.distanceTo(fig.group.position) : 0, lod = far > (S.gfx.T ? S.gfx.T.ink : 18) ? 1 : 0; fig.far = far;   // further than this, no outlines: half the draws, and nobody can see them
       if (lod !== fig.lod) { fig.lod = lod; fig.group.traverse(o => { if (o.userData.isInk) o.visible = lod === 0; }); } }
     const T = {}, set = (n, x, y, z) => { T[n] = [x || 0, y || 0, z || 0]; };
     // how the figure is really moving in the world: for the lean into speed, the bank into turns
@@ -1052,7 +1052,7 @@
     if (fig.isPlayer) a.expr = m === 'hurt' ? 'hurt' : m === 'bow' ? 'aim' : (m === 'attack' || a.armed) ? 'fierce' : (a.storyExpr || 'calm');   // in a fight, her face fights too
     else a.expr = a.storyExpr || 'calm';
     paintFace(fig, bl, mo, Math.round(S.clamp(st.look[0] * -2.5, -1, 1)), Math.round(S.clamp(st.look[1] * 2.5, -1, 1)));
-    if (J.headRig && (fig.far || 0) < 9) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   /* the face bones only near the camera */   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
+    if (J.headRig && (fig.far || 0) < (S.gfx.T ? S.gfx.T.face : 9)) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   /* the face bones only near the camera */   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
       // lip sync from the line itself, at a speaking pace: each letter a mouth shape (open on the vowels, rounded on o
       // and u, wide on e and i, closed on m, b and p, a pause at a comma or a stop); a nod on '!', a tilt on '?'
       let tgO = 0, tgV = 0;

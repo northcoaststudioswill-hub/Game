@@ -94,8 +94,8 @@
         nor.push(gx / gl, gy / gl, gz / gl); }
       return { pos, ix, nor };
     };
-    const isHand = q => q.part === 'hand' || q.part === 'finger', parts = [nets(P.filter(q => !isHand(q)), H / 150, H * 0.012, H * 0.09)];
-    for (const n of ['R', 'L']) { const HP = P.filter(q => isHand(q) && q.bones[0] === 'wr' + n); if (HP.length) parts.push(nets(HP, H / 520, H * 0.0035, H * 0.012)); }
+    const isHand = q => q.part === 'hand' || q.part === 'finger', GT = S.gfx.T || { body: 150, hand: 520 }, parts = [nets(P.filter(q => !isHand(q)), H / GT.body, H * 0.012, H * 0.09)];
+    for (const n of ['R', 'L']) { const HP = P.filter(q => isHand(q) && q.bones[0] === 'wr' + n); if (HP.length) parts.push(nets(HP, H / GT.hand, H * 0.0035, H * 0.012)); }
     const pos = [], ix = [], norA = []; for (const pt of parts) { const o = pos.length / 3; for (const i of pt.ix) ix.push(i + o); pos.push(...pt.pos); norA.push(...pt.nor); }
     const p = V();
     const n = pos.length / 3, nor = new Float32Array(norA), col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);

@@ -225,6 +225,16 @@ body.talking #touch { display: none !important; }
 .m-row { display: flex !important; justify-content: space-between; align-items: center; gap: 10px; text-align: left; }
 .m-row small { display: block; font: italic 12px var(--body); letter-spacing: 0; opacity: .7; margin-top: 2px; text-transform: none; }
 .m-row b { white-space: nowrap; }
+#menu .m-gfx { margin: 8px 0 0; background: var(--plate-2); border-radius: 10px; color: var(--cream); font: 700 13px var(--display); letter-spacing: .1em; }
+#menu .m-seg button { display: flex; width: auto; flex: 1 1 0; margin: 0; letter-spacing: .04em; }
+#menu .m-seg { flex: 1 1 260px; }
+.m-gfx { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; padding: 8px 10px; text-align: left; }
+.m-gfx small { display: block; font: italic 12px var(--body); letter-spacing: 0; opacity: .7; margin-top: 2px; }
+.m-seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.m-seg button { min-width: 48px; min-height: 40px; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font-size: 11px; opacity: .75; }
+.m-seg button i { display: block; width: 10px; background: currentColor; border-radius: 2px; opacity: .6; }
+.m-seg button.on { opacity: 1; outline: 2px solid #e8c070; color: #ffe2a0; }
+.m-seg button.auto { opacity: 1; color: #ffe2a0; }
 .m-body h4 { margin: 12px 0 4px; font: 800 11px var(--display); letter-spacing: .18em; color: var(--gold); }
 .m-body ul { margin: 0; padding-left: 18px; } .m-body li { font: 15px/1.4 var(--body); color: var(--cream); margin: 3px 0; }
 .m-none { font: italic 14px var(--body); color: #b8b0d0; margin: 4px 0; }

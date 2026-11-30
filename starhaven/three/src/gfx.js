@@ -5,10 +5,54 @@
 (function (S) {
   const G = S.gfx = {};
   G.q = { auto: true, dpr: Math.min(window.devicePixelRatio || 1, 2), shadows: true, ink: true };
+  // ---- graphics levels. Each sets how many pixels are drawn, the shadows, the effects, how far away the outlines
+  // and the face's bones still work, and how finely the bodies are built (cells per body height, for the body and
+  // for the hands). Auto picks one from the device, then steps down by itself if the frames come late.
+  G.TIERS = [
+    { name: 'Lowest', dpr: 0.6, shadows: false, map: 512, post: false, aa: false, ink: 7, face: 4, body: 95, hand: 300 },
+    { name: 'Low', dpr: 0.8, shadows: false, map: 512, post: false, aa: false, ink: 10, face: 6, body: 115, hand: 380 },
+    { name: 'Medium', dpr: 1, shadows: true, map: 512, post: true, aa: false, ink: 14, face: 8, body: 135, hand: 450 },
+    { name: 'High', dpr: 1.5, shadows: true, map: 1024, post: true, aa: true, ink: 18, face: 9, body: 150, hand: 520 },
+    { name: 'Ultra', dpr: 2, shadows: true, map: 2048, post: true, aa: true, ink: 28, face: 12, body: 170, hand: 600 }];
+  // what this device is, as well as a page can tell: a phone or not, its memory and cores, and the name of its GPU
+  G.detect = function () {
+    const ua = navigator.userAgent || '', mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || '')), mem = navigator.deviceMemory || 0, cores = navigator.hardwareConcurrency || 0;
+    let gpu = ''; try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : ''; const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) {}
+    let t;
+    if (/SwiftShader|llvmpipe|Software|Microsoft Basic/i.test(gpu)) t = 0;   // no GPU at all
+    else if (mobile) {
+      const adr = /Adreno[^\d]*(\d{3})/i.exec(gpu), mali = /Mali-G(\d+)/i.exec(gpu);
+      if (/Apple/i.test(gpu) || /iPhone|iPad|Mac/i.test(ua)) t = (window.devicePixelRatio || 1) >= 3 ? 2 : 2;   // an iPhone or iPad: Medium, and Auto steps down if it must
+      else if (adr) { const n = +adr[1]; t = n >= 730 ? 3 : n >= 640 ? 2 : 1; }
+      else if (mali) { const n = +mali[1]; t = n >= 710 || (n >= 76 && n < 100) ? 2 : 1; }
+      else if (/Xclipse|Immortalis/i.test(gpu)) t = 3;
+      else t = 1;
+      if (mem && mem <= 3) t = Math.min(t, 1); if (cores && cores <= 4) t = Math.min(t, 1);
+    } else {
+      if (/NVIDIA|GeForce|RTX|Radeon|AMD|Apple M\d|Apple GPU/i.test(gpu)) t = 4;
+      else if (/Intel|UHD|Iris|Mali|Adreno/i.test(gpu)) t = 3;
+      else t = 3;
+      if (mem && mem <= 4) t = Math.min(t, 2);
+    }
+    G.device = { mobile, mem, cores, gpu, tier: t }; return t;
+  };
+  G.tier = 3; G.T = G.TIERS[3];
+  // choose the level: from the setting (a number), or the device's own (Auto)
+  G.pickTier = function () { const s = S.settings || {}, g = s.graphics; G.q.auto = g == null || g === 'auto'; G.tier = G.q.auto ? (G.device ? G.device.tier : G.detect()) : S.clamp(+g, 0, 4); G.T = G.TIERS[G.tier]; return G.tier; };
+  // make a level true now: pixels, shadows, the shadow map's size, the effects
+  G.applyTier = function (t) {
+    G.tier = t; const T = G.T = G.TIERS[t]; if (!G.renderer) return;
+    G.q.dpr = Math.min(window.devicePixelRatio || 1, T.dpr); G.resize();
+    if (G.q.shadows !== T.shadows) { G.q.shadows = T.shadows; G.renderer.shadowMap.enabled = T.shadows; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+    if (G.key && G.key.shadow.mapSize.x !== T.map) { G.key.shadow.mapSize.set(T.map, T.map); if (G.key.shadow.map) { G.key.shadow.map.dispose(); G.key.shadow.map = null; } }
+    if (G.post) G.post.on = T.post && !(S.settings && S.settings.calm && false);
+    document.body.classList.toggle('lofi', !T.shadows);
+  };
 
   G.init = function () {
     const cv = document.getElementById('gl');
-    const R = G.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+    G.detect(); G.pickTier();
+    const R = G.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: G.T.aa, powerPreference: 'high-performance' });
     R.outputColorSpace = THREE.SRGBColorSpace;
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     G.scene = new THREE.Scene();
@@ -21,11 +65,11 @@
     // light: a sky above, the ground's bounce below, and one key light that casts shadows
     G.hemi = new THREE.HemisphereLight(0xd8e0ff, 0x8a7aa8, 1.25); G.rim = { value: new THREE.Color('#ffe8f0') }; G.scene.add(G.hemi);
     G.key = new THREE.DirectionalLight(0xfff0dc, 1.6); G.key.position.set(-30, 40, 20); G.key.castShadow = true;
-    G.key.shadow.mapSize.set(1024, 1024); const sc = G.key.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 120; G.key.shadow.bias = -0.0015;
+    G.key.shadow.mapSize.set(G.T.map, G.T.map); const sc = G.key.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 120; G.key.shadow.bias = -0.0015;
     G.scene.add(G.key); G.scene.add(G.key.target);
     G.scene.fog = new THREE.Fog(0x8890b8, 30, 150);
     makeSky(); makePaper();
-    window.addEventListener('resize', G.resize); G.resize();
+    window.addEventListener('resize', G.resize); G.q.dpr = Math.min(window.devicePixelRatio || 1, G.T.dpr); G.q.shadows = G.T.shadows; R.shadowMap.enabled = G.T.shadows; G.resize();
   };
 
   G.resize = function () {
@@ -221,20 +265,10 @@
   G.watch = function (dt) {
     if (!G.q.auto) return; acc += dt; n++; tAcc += dt; if (tAcc < 3) return;
     const avg = acc / n; acc = n = tAcc = 0;
-    if (avg > 1 / 40) {
-      if (G.q.dpr > 1.01) { G.q.dpr = Math.max(1, G.q.dpr - 0.5); G.resize(); }
-      else if (G.q.shadows) { G.q.shadows = false; G.renderer.shadowMap.enabled = false; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); document.body.classList.add('lofi'); }
-      else if (G.post && G.post.on) { G.post.on = false; }                                     // then the effects (bloom, grade)
-      else if (G.q.dpr > 0.76) { G.q.dpr = 0.75; G.resize(); }                                   // and last, a little under one pixel per pixel
-    }
+    if (avg > 1 / 40 && G.tier > 0) { G.applyTier(G.tier - 1); G.stepped = (G.stepped || 0) + 1; }   // slow: one level down (and again, after a few more seconds, if still slow)
   };
 
   // the Picture setting: Auto watches the frame rate; Sharp always draws everything; Smooth draws fewer pixels, no shadows
-  G.setQuality = function (q) {
-    G.q.auto = q === 'auto'; const sharp = q !== 'smooth';
-    G.q.dpr = sharp ? Math.min(window.devicePixelRatio || 1, 2) : 1; G.resize();
-    if (G.q.shadows !== sharp) { G.q.shadows = sharp; G.renderer.shadowMap.enabled = sharp; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
-    document.body.classList.toggle('lofi', !sharp);
-  };
+  G.setQuality = function () { const t = G.pickTier(); G.applyTier(t); };   // from the Graphics setting
   G.render = function () { G.time.value = S.now || 0; G.gust.value = S.wind(S.now || 0); G.renderer.render(G.scene, G.camera); };
 })(window.SH);

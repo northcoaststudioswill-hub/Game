@@ -15,6 +15,11 @@
   const TABS = [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['access', 'ACCESS']];
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   function tabs() { return '<div class="m-tabs">' + TABS.map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
+  // the graphics slider: Auto, then five levels; a tap on a step, or left and right on a controller
+  const gfxRow = s => { const G = S.gfx, cur = s.graphics == null ? 'auto' : String(s.graphics), d = G.device || {}, now = G.TIERS[G.tier] ? G.TIERS[G.tier].name : '';
+    const hint = cur === 'auto' ? 'Auto: ' + now + (d.mobile ? ' for this phone' : ' for this device') + (G.stepped ? ', stepped down for speed' : '') : { 0: 'Fewest pixels, no shadows or effects: for older phones', 1: 'No shadows or effects, softer picture', 2: 'Shadows and effects, one pixel per pixel', 3: 'Sharper, smoother edges', 4: 'Everything, finest bodies and shadows: for a strong PC' }[cur];
+    const steps = [['auto', 'Auto'], ['0', 'Lowest'], ['1', 'Low'], ['2', 'Med'], ['3', 'High'], ['4', 'Ultra']];
+    return `<div class="m-gfx"><span>Graphics<small>${hint}</small></span><div class="m-seg">` + steps.map(([v, l], i) => `<button data-gfx="${v}" class="${v === cur ? 'on' : ''}${v !== 'auto' && cur === 'auto' && +v === G.tier ? ' auto' : ''}"><i style="height:${i ? 4 + i * 3 : 8}px"></i>${l}</button>`).join('') + '</div></div>'; };
   const row = (key, label, val, hint) => `<button class="m-row" data-set="${key}"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><b>${val}</b></button>`;
   const onoff = v => v ? 'On' : 'Off';
   function body() {
@@ -51,9 +56,9 @@
     if (M.tab === 'controls') return '<div class="m-ctrl">' + S.ui.controlsHTML(M.dev || S.input.device || 'keys') + '</div>';
     if (M.tab === 'log') { const L = S.ui.log || []; return L.length ? '<div class="m-log">' + L.slice(-30).map(l => `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('') + '</div>' : '<p class="m-none">Nobody has said anything yet.</p>'; }
     if (M.tab === 'settings') {
-      return row('difficulty', 'Difficulty', { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.difficulty || 'normal'], { easy: 'Half damage, slower wind-ups, your cuts hit harder', normal: 'As it was made', hard: 'Quicker wind-ups, tougher foes, shorter grace after a hit' }[s.difficulty || 'normal'])
+      return gfxRow(s) + row('difficulty', 'Difficulty', { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.difficulty || 'normal'], { easy: 'Half damage, slower wind-ups, your cuts hit harder', normal: 'As it was made', hard: 'Quicker wind-ups, tougher foes, shorter grace after a hit' }[s.difficulty || 'normal'])
         + row('aimAssist', 'Aim assist', onoff(s.aimAssist), 'With a controller or touch: the bow eases onto a target')
-        + row('quality', 'Picture', { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }[s.quality], 'Smooth draws fewer pixels, no shadows or effects') + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
+ + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
         + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
         + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
         + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps));
@@ -68,7 +73,8 @@
     const L = ['STARHAVEN 3D feedback', 'build: ' + (window.SH_BUILD || '?'), 'where: ' + (CH[M.chapter()] || '?') + ' / ' + (ar ? ar.name : '?') + ' / step ' + (S.story.step || '-') + (p ? ' / at ' + Math.round(p.pos.x) + ',' + Math.round(p.pos.z) + ' hp ' + p.hp : ''),
       'goal: ' + (($('goal').textContent || '').replace(/^✦/, '') || '-'),
       'fps: ' + (S.fpsAvg ? Math.round(S.fpsAvg) : '?') + ' (low ' + (S.fpsLow ? Math.round(S.fpsLow) : '?') + ')   draws ' + (info.calls || '?') + '   tris ' + (info.triangles || '?'),
-      'screen: ' + innerWidth + 'x' + innerHeight + ' @' + (devicePixelRatio || 1) + (S.input.touch ? ' touch' : '') + '   picture ' + st.quality + (S.gfx.post && S.gfx.post.on ? ' +effects' : ''),
+      'screen: ' + innerWidth + 'x' + innerHeight + ' @' + (devicePixelRatio || 1) + (S.input.touch ? ' touch' : '') + '   graphics ' + (st.graphics === 'auto' || st.graphics == null ? 'auto→' : '') + (S.gfx.T ? S.gfx.T.name : '?') + (S.gfx.post && S.gfx.post.on ? ' +effects' : ''),
+      'gpu: ' + ((S.gfx.device && S.gfx.device.gpu) || '?') + (S.gfx.device ? '   mem ' + (S.gfx.device.mem || '?') + 'GB   cores ' + (S.gfx.device.cores || '?') : ''),
       'device: ' + navigator.userAgent];
     if (S.errors && S.errors.length) L.push('errors:', ...S.errors.slice(-5).map(e => '  ' + e.split('\n')[0]));
     if (M.note) L.push('', 'note: ' + M.note);
@@ -86,6 +92,7 @@
     if (act === 'left' || act === 'right' || act === 'tabL' || act === 'tabR') {
       const b = L[M.navI];
       if (b && b.dataset.dev && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.dev) { M.navI = i; L[i].click(); } return; }   // the device row in CONTROLS
+      if (b && b.dataset.gfx && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.gfx) { M.navI = i; L[i].click(); } return; }   // the graphics slider
       if (b && b.dataset.set && (act === 'left' || act === 'right')) { b.click(); return; }   // a setting: left and right change it too
       if (M.tab === 'feedback') return; const ids = TABS.map(t => t[0]), i = ids.indexOf(M.tab); M.tab = ids[(i + (act === 'left' || act === 'tabL' ? -1 : 1) + ids.length) % ids.length]; M.navI = 0; S.audio.sfx('ui'); M.render(); return; }
     if (act === 'interact' || act === 'attack' || act === 'dodge') { const b = L[M.navI]; if (b) b.click(); return; }
@@ -94,15 +101,14 @@
   const cyc = (v, list) => list[(list.indexOf(v) + 1) % list.length];
   M.apply = function () {   // make every setting true now
     const s = S.settings, b = document.body.classList;
-    if (S.gfx.renderer) S.gfx.setQuality(s.quality); if (S.gfx.post) S.gfx.post.on = s.quality !== 'smooth';
+    if (S.gfx.renderer) S.gfx.setQuality();
     S.audio.setVolumes && S.audio.setVolumes();
     b.toggle('large-text', s.largeText); b.toggle('hi-contrast', s.contrast); b.toggle('calm', s.calm);
     $('fps').hidden = !s.fps;
   };
   function set(key) {
     const s = S.settings;
-    if (key === 'quality') s.quality = cyc(s.quality, ['auto', 'sharp', 'smooth']);
-    else if (key === 'difficulty') s.difficulty = cyc(s.difficulty || 'normal', ['easy', 'normal', 'hard']);
+    if (key === 'difficulty') s.difficulty = cyc(s.difficulty || 'normal', ['easy', 'normal', 'hard']);
     else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant']);
     else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
     else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
@@ -134,6 +140,7 @@
       e.stopPropagation();
       if (b.dataset.tab) { M.tab = b.dataset.tab; M.navI = 0; S.audio.sfx('ui'); M.render(); }
       else if (b.dataset.dev) { M.dev = b.dataset.dev; S.audio.sfx('talk'); M.render(); }
+      else if (b.dataset.gfx) { const v = b.dataset.gfx; S.settings.graphics = v === 'auto' ? 'auto' : +v; S.gfx.stepped = 0; S.saveSettings(); M.apply(); S.audio.sfx('ui'); M.render(); }
       else if (b.dataset.set) set(b.dataset.set);
       else if (b.dataset.act) act(b.dataset.act);
     }, true);
