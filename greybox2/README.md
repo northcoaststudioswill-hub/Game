@@ -19,6 +19,11 @@ pose anyone. Worlds from other games come in through the importer. Content packs
 (traffic, lights, pedestrians), the Shiba as a companion and the flying ocelot to ride. What is left to port is in
 PORTING.md. Open `index.html` from disk.
 
+Fighting and powers: lock on (Caps Lock) to dodge and lunge; Command (G) snares, launches, grows a root wall or casts
+a vine, and in a beast's form uses its body (the Shiba's stretchy tail: T). A security crew of Scouts and Techs (with
+drones, nets and jammers) hunts shapeshifters. Buildings can be walked into, and rings and flags collected. Play as
+anyone (]) and leave a motion trail (Backslash).
+
 ## The world
 
 | Thing (game file `type`) | What it is |
@@ -37,11 +42,30 @@ PORTING.md. Open `index.html` from disk.
 | world | an imported tile world: `grid`, `legend`, `colors`, `cell`, `spawn` (kits/importer) |
 | dog | a companion (content pack `dog`): follows, fetches what you throw, V for tricks, E to pet |
 | mount | a creature to ride (content pack `mount`): E to get on and off; it takes your controls, and the ocelot flies |
+| crew | a security Scout or Tech (`role`), walking its `route` |
+| interior | an enterable building: a footprint with doors, windows, storeys, stairs and furniture, or a `preset` (apartment, walkup, shop, subway) |
+| ring, flag | goals to collect: rings to pass through, flags on high tops |
 
 Content packs, on when the game file asks (`"modules": { "yard": true }`): **yard** (v22's training yard),
 **city** (v22's city east of it, with traffic and pedestrians; the room grows to x 140), **dog**, **mount**.
 `examples/training-yard.greybox.js` and `examples/v22-world.greybox.js` (yard, city, Shiba and ocelot) are game
 files ready to start from.
+
+## Building in the game
+
+Made for a phone first; everything they change is the game file, so it saves and shares like the rest.
+
+| Tool | Key | What it does |
+|---|---|---|
+| Edit | F2 | Freezes the world: tap a thing to pick it; the stick moves it (grid steps); raise, turn, size, change its kind, copy, delete, undo; Add any thing at the cursor; Save file, Copy, Keep on device (`?boot=draft` opens what you kept) |
+| Brains | (in Edit) | A picked character's brain, its patrol route (Add point) and wander area, drawn on the ground |
+| Story | F3 | Missions (steps, goals, time limits, dialogue, a giver) and triggers (when ... do ...) from menus; Test starts a mission |
+| Scenes | F4 | Cutscenes: Add shot here keeps the camera; lines; Move sends a character to the cursor; triggers do `{ "scene": "name" }` |
+| Replay | F6 / F7 / F8 | Record a run, race its ghost, watch it back with the world held (the stick scrubs) |
+
+`python3 share_to_arcade.py ../games/my-game --arcade path/to/arcade` packages a game the way the North Coast Arcade
+keeps games (its files, a cover, its catalog entry and shelves); `--out folder` writes the files to add by hand. It
+does not publish.
 
 ## Importing another game's world
 

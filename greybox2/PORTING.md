@@ -22,7 +22,7 @@ anything that still points at code that is not there yet.
 | 32-controls-panel.js | 163 | core/input (Controls sheet made from the bindings) | done |
 | 34-loop.js | 280 | runtime/boot.js (phases) + each module's own phase code | done (loop); the old per-frame order moves with each module |
 | 08-sound.js | 241 | core/sound | done |
-| 33-batch.js | 190 | core/batch (instancing, merging, quality) | to do |
+| 33-batch.js | 190 | core/batch (instancing, merging, quality); the city drops from 490 draw calls to 143 | done |
 | 15-joint-labels.js | 20 | kits/posemode (Joint names, J) | done |
 | 06-skeleton.js | 123 | body/rig (any body type, a skeleton per character) | done |
 | 09-player.js | 767 | body/character (the character type), body/motion/10-move (movement for every character), body/hero (player one) | done; zips, poles and bars wait for kits/blocks to place them |
@@ -30,29 +30,29 @@ anything that still points at code that is not there yet.
 | 10-reactions.js | 201 | body/motion/40-reactions (threats register themselves through a hook) | done |
 | 12-ragdoll.js | 177 | body/motion/30-ragdoll (now any character can go limp, player two included) | done |
 | 22-weight.js | 147 | kits/physics (bodies bump by weight for every character; seesaw and wrecking ball placeable) | done |
-| 24-combat.js | 127 | kits/combat | to do |
+| 24-combat.js | 127 | kits/combat (lock-on, dodge, lunge, breakfall; every player) | done |
 | 14-partial-shifts.js | 242 | kits/shifts (cat legs, glide wings, gecko grip, tail; any character) | done |
-| 13-motion-trail.js | 70 | kits/trail | to do |
+| 13-motion-trail.js | 70 | kits/trail (whoever player one plays) | done |
 | 20-shapeshifting.js, 26-transform.js | 309 | kits/forms (into any species and back, with the morph; items wait in a pile) | done |
-| 21-shiba-tail.js | 419 | content/shiba (a form pack) | to do |
-| 24-powers.js | 493 | kits/powers | to do |
+| 21-shiba-tail.js | 419 | kits/tail (any Shiba player, in form or by design) | done |
+| 24-powers.js | 493 | kits/powers (snare, launch, root wall, vine, and each form's command; content can be snared) | done |
 | 24-stretch.js | 377 | kits/stretch (for designs with stretchy limbs: `moves.stretch`) | done |
 | 27-pose-mode.js | 127 | kits/posemode (poses saved into the game file) | done |
-| 30-play-as.js | 23 | kits/playas (any character, through the character type) | to do |
+| 30-play-as.js | 23 | kits/playas (any character, through the character type) | done |
 | 33-two-player.js | 109 | kits/players (up to 4, each a character from the cast; join with Menu) | done |
 | 33-items.js | 961 | kits/items (every character carries its own; hit targets are a hook) | done |
-| 33-interiors.js | 259 | kits/interiors | to do |
+| 33-interiors.js | 259 | kits/interiors (ported by tools/port_interiors.py; `interior` things and presets) | done |
 | 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines, trampolines, all placeable from the game file); its triggers, buildings, cars and walkers go with their kits | blocks done |
 | 33-level-kit.js | 198 | kits/levelkit (doors, keys, switches, lifts, breakables, rivers, boats) | done |
 | 33-save-missions.js | 237 | kits/missions (save slots, checkpoints, missions, dialogue and triggers from the game file) | done |
-| 28-goals.js | 143 | kits/goals | to do |
-| 25-crew.js | 215 | kits/crew | to do |
+| 28-goals.js | 143 | kits/goals (`ring` and `flag` things; the yard has v22's set) | done |
+| 25-crew.js | 215 | kits/crew (crew are full characters with scout and tech brains) | done |
 | 33-import.js | 196 | kits/importer (a `world` thing in the game file; booting imports as their own game) | done |
 | 33-assets.js | 209 | kits/assets (models over skeletons) | to do |
 | 18-props.js | 301 | kits/props (crates, balls, pins and dominoes; any character carries, throws, kicks; trampolines went to kits/blocks) | done |
 | 04-city.js | 320 | content/city/10-build (ported by tools/port_city.py) | done |
 | 23-city-life.js | 378 | content/city/20-life (lights, traffic, pedestrians; anyone can be hit or knock people over) | done |
-| 25-security.js | 245 | content/security (drones and Techs) | to do |
+| 25-security.js | 245 | kits/crew (drones, nets, the jammer and the taser) | done |
 | 16-mount.js | 488 | content/mount (any creature can be ridden, by any player; `mount` things) | done |
 | 17-dog.js | 464 | content/dog (a companion on any species: follows, fetches, tricks, petting; `dog` things) | done |
 | 19-creatures.js, creatures.js | 938 | body/creatures (the six species as characters; their AI as cast brains) | done |
@@ -84,3 +84,11 @@ anything that still points at code that is not there yet.
   and edit it piece by piece (`kit.yardThings()`).
 - **Any creature can be ridden or be a companion**, by any player: a `mount` or `dog` thing names its species (a
   Shiba at size 4 is a pony; a rat can follow you round). Cars hit anyone, and anyone at a sprint knocks people over.
+- **Tools to build with, in the game** (made for a phone first):
+  - **Edit** (F2): pick things by tapping, move them in grid steps on the stick, raise, turn, size, change their kind,
+    copy, delete, undo; add any thing type at the cursor. Save file, Copy, or Keep on device (`?boot=draft` opens it).
+  - **Brains** (in Edit): a picked character's brain, patrol route and wander area, drawn on the ground.
+  - **Story** (F3): missions, steps, goals, dialogue and triggers from menus.
+  - **Scenes** (F4): cutscenes from camera shots, lines and character moves; triggers start them.
+  - **Replay**: record a run (F6), race its ghost (F7), watch it back with the world held (F8).
+  - **share_to_arcade.py**: a game packaged the way the North Coast Arcade keeps games, with a cover and its entry.

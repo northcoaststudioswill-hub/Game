@@ -704,5 +704,17 @@ window.GREYBOX_GAME = {
     }
    ]
   }
- ]
+ ],
+ "arcade": {
+  "id": "greybox-2",
+  "tagline": "The skeleton engine: movement, powers, the city, and tools to build games with.",
+  "desc": "The rebuilt greybox engine. A skeleton hero runs, climbs, swims, swings on ropes and ziplines, fights with lock-on and druid powers, shapeshifts into six creatures and rides the flying ocelot. Build in the game itself: the level editor (made for a phone), missions and triggers from menus, characters' routes, cutscenes, and ghost replays.",
+  "status": "Engine playground \u00b7 movement, powers, editors",
+  "play": "Phone, keyboard and mouse, or Xbox controller",
+  "shelves": [
+   "action",
+   "phone",
+   "prototypes"
+  ]
+ }
 };

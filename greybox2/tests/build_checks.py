@@ -25,5 +25,13 @@ for rel, code, want in CASES:
         ok = out.returncode != 0 and want in out.stdout
         fails += not ok
         print(('✓ ' if ok else '✗ ') + rel + ': ' + (want if ok else 'expected "' + want + '", got: ' + out.stdout.strip()[:300]))
+# share_to_arcade.py makes an arcade-ready bundle (the game's files and a catalog entry)
+with tempfile.TemporaryDirectory() as d:
+    out = subprocess.run([sys.executable, str(KIT / 'share_to_arcade.py'), str(KIT), '--out', d, '--no-cover', '--id', 'check-game'], capture_output=True, text=True)
+    files = [pathlib.Path(d) / 'games' / 'check-game' / f for f in ['index.html', 'greybox.js', 'game.greybox.js']]
+    entry = (pathlib.Path(d) / 'catalog-entry.js')
+    ok = out.returncode == 0 and all(f.exists() for f in files) and entry.exists() and 'games/check-game/index.html' in entry.read_text()
+    fails += not ok
+    print(('✓ ' if ok else '✗ ') + 'share_to_arcade.py: an arcade-ready bundle' + ('' if ok else ': ' + out.stdout[-300:] + out.stderr[-300:]))
 print(('all build checks hold' if not fails else str(fails) + ' build checks failed'))
 sys.exit(1 if fails else 0)
