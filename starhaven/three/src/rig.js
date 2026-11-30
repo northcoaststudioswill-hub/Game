@@ -970,11 +970,14 @@
     // ---- what they are doing, over the top
     const m = a.mode, k = a.k || 0;
     if (m === 'attack') {   // a coil, the cut whipping through, the follow-through. Cuts alternate sides; the third is overhead
-      const side = (a.combo || 0) % 2 ? -1 : 1, u = S.smooth(S.clamp(k / 0.3, 0, 1)), v = S.smooth(S.clamp((k - 0.28) / 0.32, 0, 1)), n = side > 0 ? 'R' : 'L', oo = side > 0 ? 'L' : 'R';
+      // anime timing: a quick coil that settles and holds a beat, the cut snapping through in a few frames, then the
+      // impact pose held (drifting on a little into the follow-through) before she recovers
+      const side = (a.combo || 0) % 2 ? -1 : 1, x1 = S.clamp(k / 0.2, 0, 1), x2 = S.clamp((k - 0.21) / 0.09, 0, 1), u = 1 - Math.pow(1 - x1, 3), v = 1 - Math.pow(1 - x2, 4) + 0.1 * S.smooth(S.clamp((k - 0.3) / 0.35, 0, 1)), n = side > 0 ? 'R' : 'L', oo = side > 0 ? 'L' : 'R';
+      st.snap = k > 0.17 && k < 0.36;
       set('sh' + n, -1.1 - u * 0.7 + v * 2.2, side * (0.5 - v * 1.6), side * -(0.35 + u * 0.5 - v * 0.8)); set('el' + n, -1.3 + v * 1.1); set('wr' + n, 0, 0, side * (0.6 - v * 1.2));
       set('sh' + oo, 0.35, 0, side * 0.55); set('el' + oo, -1.5);
       set('hips', 0, side * (0.25 * u - 0.45 * v), 0); set('spine', 0.1, side * (0.4 * u - 0.75 * v), 0); set('chest', 0.05, side * (0.2 * u - 0.4 * v), 0);
-      set('hipR', -0.45); set('kneeR', 0.55); set('hipL', 0.35); set('kneeL', 0.3); set('ankR', -0.1); set('ankL', -0.25); lean = 0.14; bob = -0.02 * H;
+      set('hipR', -0.45 - v * 0.2); set('kneeR', 0.55 + v * 0.25); set('hipL', 0.35 + v * 0.1); set('kneeL', 0.3); set('ankR', -0.1); set('ankL', -0.25); lean = 0.1 + v * 0.1; bob = (-0.01 - v * 0.03) * H;   // she drops into the cut
       if (a.combo === 2) { set('shR', -2.8 + v * 2.6, 0, -0.25); set('shL', -2.8 + v * 2.6, 0, 0.25); set('elR', -0.3); set('elL', -0.3); set('spine', -0.25 + v * 0.7, 0, 0); set('hips', 0, 0, 0); bob = (-0.02 - v * 0.04) * H; }
     } else if (m === 'air') {   // in the air: knees up, arms out for balance, the gown streaming
       set('hipR', -0.75); set('kneeR', 1.2); set('hipL', -0.2); set('kneeL', 0.55); set('ankR', 0.3); set('ankL', 0.2);
@@ -1016,7 +1019,7 @@
       J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
     }
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
-    const w = m === 'attack' || m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
+    const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {
       const j = J[n]; if (!j) continue; const t = T[n] || ZERO, sv = st.spr[n] || (st.spr[n] = [0, 0, 0]), r = j.rotation;
       for (let q = 0; q < steps; q++) {
