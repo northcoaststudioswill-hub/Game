@@ -688,6 +688,267 @@ GB.module('camera', { needs: ['render', 'level', 'input'] }, (gb, me) => {
     kit: { camera: cam, cameraFocus: (name, fn, priority) => focus(name, fn, priority) } };
 });
 
+// ===== core/sound  (src/core/sound.js)
+GB.layer = 'core';
+/* SOUND: synthesised with Web Audio, so the engine ships no files; a game can swap any sound for its own recordings
+   (kit.sound, or `sounds` in the game file). Sounds with a position come from where they happen: louder near, panned,
+   muffled behind walls and between indoors and out (gb.sound.SFX.inside is the room the camera is in, set by the
+   interiors kit). Footsteps, landings and impacts change with the surface and with the weight of whatever makes them.
+   It starts after the first key, click, tap or controller button. M mutes. */
+GB.module('sound', { needs: ['render', 'level', 'ui', 'input'] }, (gb) => {
+  const { camera } = gb.render;
+  const SFX = { ctx: null, master: null, noise: null, on: true, bus: null, files: {}, pending: [], volume: 0.6, hrtf: false, inside: null };
+  try { SFX.on = localStorage.getItem('greybox-sound') !== 'off'; } catch (err) { /* storage blocked */ }
+  function audioUnlock() {
+    if (!SFX.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        SFX.ctx = new AC();
+        SFX.master = SFX.ctx.createGain(); SFX.master.gain.value = SFX.volume; SFX.master.connect(SFX.ctx.destination);
+        const n = SFX.ctx.createBuffer(1, SFX.ctx.sampleRate, SFX.ctx.sampleRate), d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        SFX.noise = n;
+        for (const f of SFX.pending.splice(0)) f();   // sound files that arrived before audio could start
+      } catch (err) { SFX.ctx = null; return; }
+    }
+    if (SFX.ctx.state === 'suspended') SFX.ctx.resume().catch(() => {});
+  }
+  window.addEventListener('pointerdown', audioUnlock, true);
+  window.addEventListener('keydown', audioUnlock, true);
+  function envelope(g, t0, dur, vol) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.02, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  }
+  function tone(f0, f1, dur, type, vol, delay) {
+    const c = SFX.ctx, t0 = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    envelope(g, t0, dur, vol);
+    o.connect(g); g.connect(SFX.bus || SFX.master); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function hiss(dur, vol, filter, f0, f1, delay) {
+    const c = SFX.ctx, t0 = c.currentTime + (delay || 0), src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = SFX.noise; src.loop = true;
+    f.type = filter; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    envelope(g, t0, dur, vol);
+    src.connect(f); f.connect(g); g.connect(SFX.bus || SFX.master);
+    src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
+  }
+  // Where a sound comes from: a panner (and a muffling filter when a wall or the building's shell is in the way).
+  const sndV = new T.Vector3();
+  function spatial(pos) {
+    if (!SFX.ctx) return false;   // audio not started yet (no key, click or tap so far)
+    if (!pos) return null;
+    const c = SFX.ctx, lp = camera.position, d = sndV.set(pos.x, pos.y, pos.z).distanceTo(lp);
+    if (d > 90) return false;   // too far to hear
+    const pan = c.createPanner();
+    pan.panningModel = SFX.hrtf ? 'HRTF' : 'equalpower';
+    pan.distanceModel = 'inverse'; pan.refDistance = 3; pan.rolloffFactor = 1.1; pan.maxDistance = 90;
+    if (pan.positionX) { pan.positionX.value = pos.x; pan.positionY.value = pos.y; pan.positionZ.value = pos.z; } else pan.setPosition(pos.x, pos.y, pos.z);
+    pan.connect(SFX.master);
+    const inside = SFX.inside, there = inside && pos.x > inside.x0 && pos.x < inside.x1 && pos.z > inside.z0 && pos.z < inside.z1;
+    const blocked = (inside && !there) || (d > 2 && d < 45 && !gb.level.lineClear(sndV.clone().setY(pos.y + 0.3), lp));
+    if (!blocked) return pan;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.5;
+    const g = c.createGain(); g.gain.value = 0.55;
+    f.connect(g); g.connect(pan);
+    return f;
+  }
+  function updateListener() {   // the ears are the camera's
+    if (!SFX.ctx) return;
+    const L = SFX.ctx.listener, p = camera.position, f = sndV.set(0, 0, -1).applyQuaternion(camera.quaternion), u = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    if (L.positionX) {
+      const t = SFX.ctx.currentTime;
+      L.positionX.setValueAtTime(p.x, t); L.positionY.setValueAtTime(p.y, t); L.positionZ.setValueAtTime(p.z, t);
+      L.forwardX.setValueAtTime(f.x, t); L.forwardY.setValueAtTime(f.y, t); L.forwardZ.setValueAtTime(f.z, t);
+      L.upX.setValueAtTime(u.x, t); L.upY.setValueAtTime(u.y, t); L.upZ.setValueAtTime(u.z, t);
+    } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+  }
+  // A game's own recordings: kit.sound('step:grass', ['sounds/grass1.ogg', 'sounds/grass2.ogg'], { volume, vary }).
+  function loadSound(name, srcs, opts) {
+    srcs = Array.isArray(srcs) ? srcs : [srcs];
+    const entry = SFX.files[name] = { buffers: [], volume: (opts && opts.volume) || 1, vary: opts && opts.vary !== undefined ? opts.vary : 0.06 };
+    return Promise.all(srcs.map((src) => (src instanceof ArrayBuffer ? Promise.resolve(src) : fetch(src).then((r) => { if (!r.ok) throw new Error(src + ': ' + r.status); return r.arrayBuffer(); }))
+      .then((buf) => new Promise((res, rej) => {
+        const decode = () => SFX.ctx.decodeAudioData(buf, (b) => { entry.buffers.push(b); res(b); }, rej);
+        if (SFX.ctx) decode(); else SFX.pending.push(decode);
+      }))))
+      .catch((err) => { console.warn('greybox kit.sound ' + name + ':', err.message || err, location.protocol === 'file:' ? '(serve the folder to load files)' : ''); });
+  }
+  function playFile(entry, k, pos) {
+    const c = SFX.ctx, src = c.createBufferSource(), g = c.createGain();
+    src.buffer = entry.buffers[Math.floor(Math.random() * entry.buffers.length)];
+    src.playbackRate.value = 1 + (Math.random() * 2 - 1) * entry.vary;
+    g.gain.value = entry.volume * k;
+    src.connect(g); g.connect(SFX.bus || SFX.master); src.start();
+  }
+  const fileFor = (...names) => { for (const n of names) { const e = n && SFX.files[n]; if (e && e.buffers.length) return e; } return null; };
+  function sfx(name, k, pos) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    k = k === undefined ? 1 : k;
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor(name);
+      if (file) playFile(file, k, pos); else synth(name, k);
+    } finally { SFX.bus = null; }
+  }
+  function synth(name, k) {
+    switch (name) {
+      case 'step': hiss(0.07, 0.05 * k, 'lowpass', 900, 400); break;
+      case 'pawstep': hiss(0.04, 0.025 * k, 'lowpass', 2000, 1000); break;
+      case 'thud': hiss(0.14, 0.12 * k, 'lowpass', 260, 110); break;
+      case 'jump': tone(260, 440, 0.12, 'triangle', 0.06 * k); break;
+      case 'land': hiss(0.16, 0.05 + 0.12 * k, 'lowpass', 420, 140); break;
+      case 'splash': hiss(0.5, 0.15 * k, 'bandpass', 2000, 450); break;
+      case 'bark': tone(600, 380, 0.09, 'sawtooth', 0.05); hiss(0.07, 0.04, 'bandpass', 1400, 900); tone(560, 360, 0.08, 'sawtooth', 0.04, 0.15); break;
+      case 'roar': tone(130, 70, 1.2, 'sawtooth', 0.08); hiss(1.1, 0.08, 'lowpass', 800, 200); break;
+      case 'flap': hiss(0.2, 0.06 * k, 'lowpass', 520, 160); break;
+      case 'ring': [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.01, 0.28, 'sine', 0.06, i * 0.07)); break;
+      case 'flag': tone(660, 662, 0.12, 'triangle', 0.07); tone(990, 992, 0.28, 'triangle', 0.07, 0.1); break;
+      case 'all': [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.35, 'triangle', 0.07, i * 0.12)); break;
+      case 'throw': hiss(0.25, 0.05, 'highpass', 600, 2600); break;
+      case 'bounce': tone(720, 480, 0.06, 'sine', 0.05 * k); break;
+      case 'whoosh': hiss(0.3, 0.06, 'bandpass', 380, 1500); break;
+      case 'whistle': tone(1400, 2300, 0.18, 'sine', 0.05); tone(2300, 1700, 0.25, 'sine', 0.05, 0.2); break;
+      case 'zip': hiss(0.7, 0.05, 'bandpass', 900, 2400); tone(300, 620, 0.7, 'sawtooth', 0.012); break;
+      case 'grab': tone(220, 170, 0.06, 'square', 0.025); break;
+      case 'click': tone(1200, 1200, 0.03, 'square', 0.02); break;
+      case 'morph': tone(lerp(900, 300, clamp(k, 0, 1.5) / 1.5), lerp(300, 1100, clamp(k, 0, 1.5) / 1.5), 1.1, 'sine', 0.06);
+        tone(1320, 2640, 1.0, 'triangle', 0.015, 0.1); hiss(1.1, 0.04, 'highpass', 3000, 7000); break;
+      case 'stretch': tone(180, 620, 0.22, 'sawtooth', 0.025 * k); tone(240, 820, 0.2, 'sine', 0.04 * k); break;
+      case 'snap': tone(900, 300, 0.07, 'square', 0.03 * k); hiss(0.05, 0.06 * k, 'highpass', 2000, 900); break;
+      case 'pop': hiss(0.09, 0.14 * k, 'bandpass', 1800, 600); tone(500, 120, 0.08, 'sine', 0.07 * k); break;
+      case 'creak': tone(140, 190, 0.32, 'sawtooth', 0.02 * k); tone(150, 120, 0.28, 'square', 0.008 * k, 0.05); break;
+      case 'clang': tone(420, 400, 0.6, 'triangle', 0.07 * k); tone(1130, 1100, 0.45, 'sine', 0.035 * k); hiss(0.08, 0.08 * k, 'highpass', 3000, 1200); break;
+      case 'crack': for (let i = 0; i < 4; i++) hiss(0.035, 0.09 * k, 'highpass', 2600, 1100, i * 0.07 + Math.random() * 0.03); tone(190, 80, 0.12, 'square', 0.025 * k, 0.05); break;
+      case 'honk': tone(392, 392, 0.22, 'square', 0.03); tone(494, 494, 0.22, 'square', 0.025); tone(392, 392, 0.3, 'square', 0.03, 0.28); tone(494, 494, 0.3, 'square', 0.025, 0.28); break;
+      case 'squeak': tone(2600, 3400, 0.07, 'sine', 0.05); tone(2900, 3600, 0.06, 'sine', 0.04, 0.1); break;
+      case 'bonk': tone(240, 90, 0.2, 'sine', 0.12 * k); hiss(0.15, 0.1 * k, 'lowpass', 600, 150); break;
+      case 'skid': hiss(0.38, 0.06, 'bandpass', 2600, 700); break;
+      case 'boing': tone(180, 520, 0.3, 'sine', 0.08); tone(90, 260, 0.3, 'triangle', 0.04); break;
+      case 'clack': tone(1600, 1100, 0.04, 'square', 0.03 * k); hiss(0.05, 0.04 * k, 'highpass', 2500, 1500); break;
+      case 'thunk': hiss(0.12, 0.09 * k, 'lowpass', 380, 140); tone(140, 90, 0.1, 'sine', 0.06 * k); break;
+      case 'kick': hiss(0.06, 0.07 * k, 'lowpass', 900, 300); tone(320, 180, 0.06, 'sine', 0.05 * k); break;
+      case 'hiss': hiss(0.7, 0.07, 'highpass', 3000, 5000); break;
+      case 'screech': tone(1900, 1300, 0.5, 'sawtooth', 0.04); tone(2400, 1600, 0.45, 'square', 0.015, 0.05); break;
+    }
+  }
+  function toggleSound() {
+    SFX.on = !SFX.on;
+    try { localStorage.setItem('greybox-sound', SFX.on ? 'on' : 'off'); } catch (err) { /* storage blocked */ }
+    gb.ui.button('bSound', SFX.on ? 'Sound: on' : 'Sound: off');
+    if (SFX.on) { audioUnlock(); sfx('click'); }
+  }
+
+
+  // ---- surfaces, weight, footsteps, landings, impacts
+  const SURF_REGIONS = [];   // floor areas that are not concrete: { x0, z0, x1, z1, surface } (kit.surface)
+  function surfaceAt(x, y, z) {
+    if (gb.level.inWater(x, z) && y < gb.level.WATER_Y + 0.35) return 'water';
+    let best = null, top = -Infinity;
+    for (const s of gb.level.solids) {
+      if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+      const t = gb.level.topAt(s, x, z);
+      if (t <= y + 0.25 && t > top) { top = t; best = s; }
+    }
+    if (best && top > -0.05) return best.surface || (best.prop ? 'wood' : 'concrete');
+    for (const r of SURF_REGIONS) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && (r.y0 === undefined || y >= r.y0) && (r.y1 === undefined || y <= r.y1)) return r.surface;
+    return 'concrete';
+  }
+  // Weight in hero units (an adult human is 1): lower and louder as it goes up.
+  const wPitch = (w) => clamp(Math.pow(w, -0.2), 0.55, 1.8), wVol = (w) => clamp(Math.pow(w, 0.35), 0.3, 2.2);
+  function stepSynth(surface, k, pf, paw) {
+    const d = paw ? 0.6 : 1;
+    switch (surface) {
+      case 'wood': tone(190 * pf, 140 * pf, 0.08 * d, 'triangle', 0.045 * k); hiss(0.05 * d, 0.03 * k, 'bandpass', 900 * pf, 600 * pf); break;
+      case 'metal': tone(520 * pf, 505 * pf, 0.2 * d, 'triangle', 0.028 * k); tone(1340 * pf, 1320 * pf, 0.13 * d, 'sine', 0.013 * k); hiss(0.04 * d, 0.04 * k, 'highpass', 3000, 1500); break;
+      case 'grass': hiss(0.13 * d, 0.035 * k, 'bandpass', 2600 * pf, 1500 * pf); hiss(0.05 * d, 0.02 * k, 'lowpass', 400 * pf, 200 * pf); break;
+      case 'gravel': for (let i = 0; i < 4; i++) hiss(0.022 * d, 0.04 * k, 'bandpass', (2600 + Math.random() * 2200) * pf, 1400 * pf, i * 0.013 + Math.random() * 0.01); break;
+      case 'water': hiss(0.2 * d, 0.06 * k, 'bandpass', 1500 * pf, 600 * pf); tone(420 * pf, 760 * pf, 0.06, 'sine', 0.02 * k, 0.03); break;
+      default: hiss(0.065 * d, 0.05 * k, 'lowpass', 1400 * pf, 500 * pf); tone(130 * pf, 90 * pf, 0.045 * d, 'sine', 0.022 * k);   // concrete
+    }
+  }
+  // A footfall at pos: weight in hero units, pace 0 (walk) .. 1 (sprint), paw for animals.
+  function footstep(pos, weight, pace, paw) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), w = weight || 1, k = (0.55 + 0.6 * (pace || 0)) * wVol(w), pf = wPitch(w);
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor((paw ? 'paw:' : 'step:') + surface, paw ? 'paw' : 'step');
+      if (file) playFile(file, k, pos);
+      else { stepSynth(surface, k, pf, paw); if (w > 4) tone(70 * pf, 40, 0.16, 'sine', 0.05 * Math.min(2, w / 6)); }   // the big ones shake the ground
+    } finally { SFX.bus = null; }
+  }
+  // Landing from a fall: impact speed (m/s down), weight.
+  function landSound(pos, impact, weight) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), w = weight || 1, hard = clamp((impact - 3) / 10, 0, 1.5), k = (0.6 + hard) * wVol(w), pf = wPitch(w);
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor('land:' + surface, 'land');
+      if (file) { playFile(file, k, pos); return; }
+      stepSynth(surface, k, pf); stepSynth(surface, k * 0.8, pf * 0.95);
+      tone(110 * pf, 55 * pf, 0.14 + 0.1 * hard, 'sine', (0.05 + 0.06 * hard) * wVol(w));   // the body's weight arriving
+      if (hard > 0.6) hiss(0.18, 0.08 * hard, 'lowpass', 380 * pf, 120 * pf);
+      if (surface === 'metal' && hard > 0.3) tone(300 * pf, 290 * pf, 0.6, 'triangle', 0.04 * hard);
+      if (surface === 'wood' && hard > 0.3) tone(95 * pf, 80 * pf, 0.3, 'triangle', 0.05 * hard);
+    } finally { SFX.bus = null; }
+  }
+  // Something hitting something: speed (m/s), mass (kg-ish), material of the thing: wood, metal, ball, heavy, body, soft.
+  function impactSound(pos, speed, mass, material) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running' || speed < 1) return;
+    const k = clamp(speed / 8, 0.15, 1.3) * clamp(Math.pow(mass || 1, 0.3), 0.4, 2), pf = clamp(Math.pow(mass || 1, -0.15), 0.6, 1.6);
+    const bus = spatial(pos);
+    if (bus === false) return;
+    SFX.bus = bus;
+    try {
+      const file = fileFor('impact:' + material, 'impact');
+      if (file) { playFile(file, k, pos); return; }
+      switch (material) {
+        case 'wood': tone(240 * pf, 160 * pf, 0.1, 'triangle', 0.06 * k); hiss(0.08, 0.07 * k, 'bandpass', 1000 * pf, 500 * pf); break;
+        case 'metal': tone(700 * pf, 680 * pf, 0.45, 'triangle', 0.05 * k); tone(1870 * pf, 1850 * pf, 0.3, 'sine', 0.02 * k); hiss(0.05, 0.06 * k, 'highpass', 3500, 1800); break;
+        case 'ball': tone(520 * pf, 380 * pf, 0.07, 'sine', 0.06 * k); break;
+        case 'heavy': tone(90 * pf, 50 * pf, 0.25, 'sine', 0.12 * k); hiss(0.18, 0.1 * k, 'lowpass', 300, 100); break;
+        case 'body': tone(150 * pf, 70 * pf, 0.16, 'sine', 0.09 * k); hiss(0.12, 0.08 * k, 'lowpass', 700, 180); break;
+        default: hiss(0.1, 0.07 * k, 'lowpass', 600 * pf, 200 * pf);
+      }
+    } finally { SFX.bus = null; }
+  }
+  // A slide or skid along the ground, by surface.
+  function scrapeSound(pos, k) {
+    if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), f = { metal: 3200, wood: 1300, grass: 2400, gravel: 2800, water: 1200 }[surface] || 2000;
+    const bus = spatial(pos);
+    if (bus === false || !SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
+    SFX.bus = bus;
+    try { const file = fileFor('scrape:' + surface, 'scrape'); if (file) playFile(file, k, pos); else { hiss(0.38, 0.06 * k, 'bandpass', f * 1.3, f * 0.35); if (surface === 'metal') tone(900, 700, 0.35, 'sawtooth', 0.01 * k); } }
+    finally { SFX.bus = null; }
+  }
+
+  gb.on('padpress', () => { if (!SFX.ctx || SFX.ctx.state !== 'running') audioUnlock(); });   // controller players start the sound too
+  gb.phase('render', updateListener);
+  gb.ui.button('bSound', SFX.on ? 'Sound: on' : 'Sound: off', toggleSound);
+  gb.input.action('mute', { keys: ['KeyM'], players: 'one' });
+  gb.phase('think', () => { if (gb.input.one.pressed('mute')) toggleSound(); });
+  for (const [name, files] of Object.entries(gb.config.sounds || {})) loadSound(name, files);
+  return { SFX, audioUnlock, sfx, tone, hiss, spatial, loadSound, footstep, landSound, impactSound, scrapeSound, surfaceAt, SURF_REGIONS, toggleSound,
+    kit: { sound: (name, src, opts) => loadSound(name, src, opts), sfx: (name, k, pos) => sfx(name, k, pos), footstep, impact: (pos, speed, mass, material) => impactSound(pos, speed, mass, material),
+      surfaceAt: (x, y, z) => surfaceAt(x, y, z),
+      surface: (area, kind) => {   // a box (what kit.box returns), a solid, or a floor area { x0, z0, x1, z1 }
+        const solid = area && (area.solid || ('x0' in area && 'y1' in area ? area : null));
+        if (solid) solid.surface = kind; else if (area) SURF_REGIONS.push(Object.assign({}, area, { surface: kind }));
+        return kind;
+      },
+      volume: (v) => { if (v !== undefined) { SFX.volume = v; if (SFX.master) SFX.master.gain.value = v; } return SFX.volume; } } };
+});
+
 // ===== core/tune  (src/core/tune.js)
 GB.layer = 'core';
 /* TUNE: the live settings panel, built from what every running module describes (me.settings). Changes are kept on
@@ -737,6 +998,2400 @@ GB.module('tune', { needs: ['ui', 'input'] }, (gb) => {
     if (acc >= 1) { fps.now = Math.round(n / acc); n = 0; acc = 0; gb.ui.stats(fps.now + ' fps'); }
   });
   return { sheet, fps, save };
+});
+
+// ===== body/rig  (src/body/rig.js)
+GB.layer = 'body';
+/* RIG: skeletons. A humanoid rig for any body type (woman, man, child, elder, or your own numbers), built as joints
+   and bones any number of times: each character gets its own. Rest pose: standing, arms at the sides, facing +Z;
+   +X is the character's left. J = a joint you can rotate, E = an end point (bone tip). Offsets in metres from the parent.
+
+     gb.rig.humanoid(body)          -> { defs, scale, K, W, R, body }   the joint list for a body (see BODIES)
+     gb.rig.build(spec, colors)     -> { rig, nodes, jointList, solePoints }   a skeleton in the scene */
+GB.module('rig', { needs: ['render'] }, (gb) => {
+  const { scene } = gb.render;
+  // Every body keeps the same leg chain, so all the animation lines up; proportions come from the torso, head, arms
+  // and widths, then the whole rig is scaled to the height.
+  const BODIES = {
+    woman: { height: 1.68, build: 0.45, shoulder: 0.148, clavX: 0.033, pelvisSide: 0.072, hipX: 0.05, thighIn: 0.012, jointK: 1, headK: 1, spineK: 1, armK: 1, lumbar: 1, stoop: 0, movement: 'normal' },
+    man: { height: 1.8, build: 0.55, shoulder: 0.172, clavX: 0.036, pelvisSide: 0.058, hipX: 0.046, thighIn: 0.004, jointK: 1.12, headK: 1, spineK: 1.04, armK: 1.04, lumbar: 0.5, stoop: 0, movement: 'normal' },
+    child: { height: 1.2, build: 0.4, shoulder: 0.13, clavX: 0.03, pelvisSide: 0.062, hipX: 0.045, thighIn: 0.006, jointK: 0.95, headK: 1.38, spineK: 1.16, armK: 0.9, lumbar: 1.2, stoop: 0, movement: 'nimble' },
+    elder: { height: 1.65, build: 0.55, shoulder: 0.152, clavX: 0.034, pelvisSide: 0.066, hipX: 0.048, thighIn: 0.008, jointK: 1.05, headK: 1, spineK: 0.98, armK: 1, lumbar: 0.3, stoop: 1, movement: 'heavy' }
+  };
+  const COLORS = { spine: 0xffb020, left: 0x3d95ff, right: 0xff5a52, bone: 0xf2f3f5, skull: 0xf2f3f5 };
+  const FINGERS = [['index', 0.032, 1], ['middle', 0.011, 1.08], ['ring', -0.011, 1], ['pinky', -0.032, 0.8]];
+  const TOE_LEN = [1, 0.85, 0.8, 0.72, 0.62];
+  const SIDES = [['L', 1], ['R', -1]];
+  const SOLE = 0.025;   // from the heel and ball-of-foot points down to the ground
+
+  // A body from a config ({ body: 'man', height, build, ... }): the named body with the overrides on top.
+  function body(cfg) {
+    cfg = cfg || {};
+    const B = Object.assign({}, BODIES[cfg.body] || BODIES.woman, cfg, { body: BODIES[cfg.body] ? cfg.body : 'woman' });
+    B.colors = Object.assign({}, COLORS, cfg.colors || {});
+    return B;
+  }
+  function humanoid(cfg) {
+    const H = body(cfg);
+    const K = H.height / 1.68, W = 0.92 + 0.16 * H.build, R = H.jointK * (0.9 + 0.2 * H.build);
+    const defs = [];
+    const J = (name, parent, x, y, z, r, side) => defs.push({ name, parent, p: [x, y, z], r: r * R, side: side || 0, end: false });
+    const E = (name, parent, x, y, z, side) => defs.push({ name, parent, p: [x, y, z], r: 0, side: side || 0, end: true });
+    const sK = H.spineK, lum = H.lumbar, stoop = H.stoop, hK = H.headK, aK = H.armK;
+    J('pelvis', null, 0, 0, 0, 0.055);
+    J('spine1', 'pelvis', 0, 0.09 * sK, 0.012 * lum, 0.042);
+    J('spine2', 'spine1', 0, 0.11 * sK, 0.006 * lum, 0.04);
+    J('spine3', 'spine2', 0, 0.11 * sK, -0.01 * lum + 0.03 * stoop, 0.04);
+    J('spine4', 'spine3', 0, 0.11 * sK, -0.008 * lum + 0.045 * stoop, 0.04);
+    J('neck', 'spine4', 0, 0.13 * sK, 0.012 + 0.05 * stoop, 0.03);
+    J('head', 'neck', 0, 0.09, 0.006 + 0.02 * stoop, 0.036 * hK);
+    E('headTop', 'head', 0, 0.2 * hK, 0);
+    for (const [S, s] of SIDES) {
+      // The shoulder girdle as in a real skeleton: the collar bone hinges at the breastbone; its outer end meets the
+      // shoulder blade, which glides over the ribs and carries the socket. Two end points draw the blade itself.
+      J('clavicle' + S, 'spine4', s * H.clavX * W, 0.075 * sK, 0.03, 0.027, s);
+      J('scapula' + S, 'clavicle' + S, s * H.shoulder * 0.81 * W, 0.012, -0.02, 0.022, s);
+      E('bladeTop' + S, 'scapula' + S, -s * 0.075, -0.005, -0.055, s);
+      E('bladeTip' + S, 'scapula' + S, -s * 0.055, -0.15, -0.06, s);
+      J('shoulder' + S, 'scapula' + S, s * H.shoulder * 0.19 * W, -0.012, -0.01, 0.04, s);
+      J('elbow' + S, 'shoulder' + S, 0, -0.29 * aK, 0, 0.033, s);
+      J('forearm' + S, 'elbow' + S, 0, -0.13 * aK, 0, 0.024, s);   // forearm twist: the radius rolling over the ulna turns the palm
+      J('wrist' + S, 'forearm' + S, 0, -0.13 * aK, 0, 0.026, s);
+      J('hand' + S, 'wrist' + S, 0, -0.045, 0, 0.022, s);
+      for (const [n, z, k] of FINGERS) {
+        J(n + '1' + S, 'hand' + S, 0, -0.045, z, 0.012, s);
+        J(n + '2' + S, n + '1' + S, 0, -0.04 * k, 0, 0.011, s);
+        J(n + '3' + S, n + '2' + S, 0, -0.026 * k, 0, 0.01, s);
+        E(n + 'Tip' + S, n + '3' + S, 0, -0.02 * k, 0, s);
+      }
+      J('thumb1' + S, 'hand' + S, -s * 0.004, 0.012, 0.034, 0.013, s);
+      J('thumb2' + S, 'thumb1' + S, 0, -0.026, 0.022, 0.012, s);
+      J('thumb3' + S, 'thumb2' + S, 0, -0.024, 0.014, 0.011, s);
+      E('thumbTip' + S, 'thumb3' + S, 0, -0.02, 0.008, s);
+      J('pelvisSide' + S, 'pelvis', s * H.pelvisSide * W, -0.015, 0, 0.035, s);
+      J('hip' + S, 'pelvisSide' + S, s * H.hipX * W, -0.065, 0, 0.046, s);
+      J('knee' + S, 'hip' + S, -s * H.thighIn, -0.43, 0, 0.04, s);   // thighs angle in a little toward the knees
+      J('ankle' + S, 'knee' + S, s * H.thighIn / 3, -0.42, 0, 0.032, s);
+      E('heel' + S, 'ankle' + S, 0, -0.05, -0.055, s);
+      J('foot' + S, 'ankle' + S, 0, -0.05, 0.13, 0.025, s);   // ball of the foot
+      for (let i = 0; i < 5; i++) {                              // toe 1 = big toe
+        const k = TOE_LEN[i], t = 'toe' + (i + 1);
+        J(t + 'a' + S, 'foot' + S, s * (-0.032 + i * 0.017), 0, 0.02, 0.011, s);
+        J(t + 'b' + S, t + 'a' + S, 0, 0, 0.03 * k, 0.01, s);
+        E(t + 'Tip' + S, t + 'b' + S, 0, 0, 0.022 * k, s);
+      }
+    }
+    // Rest height: the pelvis stands 1.0 up (the leg chain), plus the spine, neck, head and skull above it.
+    const scale = H.height / (1.0 + ['spine1', 'spine2', 'spine3', 'spine4', 'neck', 'head', 'headTop'].reduce((h, n) => h + defs.find((d) => d.name === n).p[1], 0));
+    return { defs, scale, K, W, R, body: H, headK: hK, joints: defs.filter((d) => !d.end).length };
+  }
+
+  // A skeleton in the scene: joints as balls in the side colours, bones that taper toward the child joint, a block skull.
+  const ball = new T.SphereGeometry(1, 14, 10), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6);
+  ball.userData.shared = boneGeo.userData.shared = true;
+  function build(spec, colors) {
+    colors = Object.assign({}, COLORS, colors || spec.body.colors || {});
+    const rig = new T.Group();
+    rig.scale.setScalar(spec.scale);
+    scene.add(rig);
+    const nodes = {}, jointList = [], byName = {};
+    for (const d of spec.defs) byName[d.name] = d;
+    const boneMat = new T.MeshStandardMaterial({ color: colors.bone, roughness: 0.55 });
+    const jointMat = { '0': new T.MeshStandardMaterial({ color: colors.spine, roughness: 0.45 }), '1': new T.MeshStandardMaterial({ color: colors.left, roughness: 0.45 }),
+      '-1': new T.MeshStandardMaterial({ color: colors.right, roughness: 0.45 }) };
+    const up = new T.Vector3(0, 1, 0);
+    for (const d of spec.defs) {
+      const g = new T.Group();
+      g.name = d.name;
+      g.position.set(d.p[0], d.p[1], d.p[2]);
+      const parent = d.parent ? nodes[d.parent] : rig;
+      parent.add(g);
+      nodes[d.name] = g;
+      if (!d.end) {
+        const m = new T.Mesh(ball, jointMat[d.side]);
+        m.scale.setScalar(d.r); m.castShadow = true;
+        g.add(m); jointList.push(g);
+      }
+      if (d.parent) {
+        const v = new T.Vector3(d.p[0], d.p[1], d.p[2]), len = v.length();
+        g.userData.restP = v.clone();   // the rest offset, so a limb can stretch
+        const pr = byName[d.parent].r * 0.72;
+        const b = new T.Mesh(boneGeo, boneMat);
+        b.scale.set(pr, len, pr);
+        b.position.copy(v).multiplyScalar(0.5);
+        b.quaternion.setFromUnitVectors(up, v.normalize());
+        b.castShadow = true;
+        parent.add(b);
+        g.userData.bone = b;
+      }
+    }
+    if (nodes.head) {   // a block skull with a nose, so the facing reads at a glance
+      const hK = spec.headK || 1;
+      const skull = new T.Mesh(new T.BoxGeometry(0.17 * hK, 0.21 * hK, 0.2 * hK), new T.MeshStandardMaterial({ color: colors.skull, roughness: 0.55 }));
+      skull.position.set(0, 0.105 * hK, 0.012); skull.castShadow = true;
+      const nose = new T.Mesh(new T.BoxGeometry(0.035, 0.035, 0.05), jointMat['0']);
+      nose.position.set(0, 0.075 * hK, 0.125 * hK);
+      nodes.head.add(skull, nose);
+    }
+    const solePoints = ['heelL', 'heelR', 'footL', 'footR', 'toe1TipL', 'toe1TipR'].map((n) => nodes[n]).filter(Boolean);
+    return { rig, nodes, jointList, solePoints, colors };
+  }
+  return { BODIES, COLORS, FINGERS, SIDES, SOLE, body, humanoid, build };
+});
+
+// ===== body/character  (src/body/character.js)
+GB.layer = 'body';
+/* CHARACTER: the one character type. The hero, players two to four, and (as they are ported) the crew, the walkers
+   and the creatures are all characters:
+
+     Character = skeleton (gb.rig) + state (what the body is doing, gb.motion) + animation (gb.motion)
+               + brain (who drives it: a player's controls, an AI, a replay)
+
+   gb.character.make({ name, body, colors, brain, at: [x, y, z], yaw }) builds one; every running body module gives it
+   its parts (gb.on('character', c => ...)). A brain is a function (c, dt) that fills c.intent each frame:
+     { mx, my (stick, camera-relative) | wx, wz (a world direction), sprint, up, down, jump, crouch, roll, kick, flop,
+       walk, emote (0-8 or false), emoteNext, reset, pressed(action) }
+   Traits kits change: c.k (legs, tail, wings, grip: 0..1 partial shifts), c.stride (stilts), c.weight (1 = an adult). */
+GB.module('character', { needs: ['rig', 'input', 'camera', 'ui'] }, (gb) => {
+  const ALL = [];
+  const blankIntent = () => ({ mx: 0, my: 0, wx: null, wz: null, sprint: false, up: false, down: false, jump: false, crouch: false, roll: false, kick: false,
+    flop: false, walk: false, emote: false, emoteNext: false, reset: false, world: false, pressed: () => false, held: () => false });
+  let ids = 0;
+  function make(opts) {
+    opts = opts || {};
+    const spec = gb.rig.humanoid(Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {}));
+    const parts = gb.rig.build(spec, opts.colors);
+    const c = Object.assign(parts, {
+      id: ++ids, name: opts.name || 'character ' + ids, spec, K: spec.K, W: spec.W, scale: spec.scale,
+      brain: opts.brain || null, intent: blankIntent(), k: { legs: 0, tail: 0, wings: 0, grip: 0 }, stride: 1, flags: {},
+      weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {}
+    });
+    ALL.push(c);
+    gb.emit('character', c, opts);   // body modules give it a state, an animation ...
+    if (c.state && opts.at) { c.state.pos.set(opts.at[0], opts.at[1] || 0, opts.at[2]); c.state.visY = c.state.pos.y; }
+    if (c.state && opts.yaw !== undefined) c.state.yaw = opts.yaw;
+    return c;
+  }
+  function remove(c) {
+    const i = ALL.indexOf(c); if (i < 0) return;
+    ALL.splice(i, 1); gb.emit('characterGone', c);
+    gb.render.dispose(c.rig);
+  }
+  // A brain for a player: reads gb.input.player(i) into the intent. Camera-relative, like the old hero.
+  function playerBrain(i) {
+    return (c) => {
+      const p = gb.input.player(i), I = c.intent;
+      I.world = false; I.mx = p.mx; I.my = p.my;
+      I.sprint = p.held('sprint'); I.up = p.held('jump'); I.down = p.held('crouch');
+      for (const n of ['jump', 'crouch', 'roll', 'kick', 'flop', 'walk', 'emoteNext', 'reset']) I[n] = p.pressed(n);
+      I.emote = false;
+      for (let e = 0; e < 9; e++) if (p.pressed('emote' + (e + 1))) I.emote = e;
+      I.pressed = (n) => p.pressed(n); I.held = (n) => p.held(n);
+    };
+  }
+  // Each frame, every character's brain decides what it wants (after the controls are read, before anything moves).
+  gb.phase('think', (dt) => { for (const c of ALL) if (!c.off && c.brain) c.brain(c, dt); });
+  // The world direction a character wants to go, from its intent (camera-relative for players).
+  function wish(c) {
+    const I = c.intent;
+    if (I.world) { const mag = Math.min(1, Math.hypot(I.wx, I.wz)); return { wx: I.wx, wz: I.wz, mag }; }
+    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const wx = fx * I.my + rx * I.mx, wz = fz * I.my + rz * I.mx;
+    return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)) };
+  }
+  // Emotes every humanoid knows (1-9 and the Emote button), shared by the movement and the pose code.
+  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders', 'fan', 'lounge', 'command'];
+  const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
+    mine: 'My pose', shoulders: 'Shoulder roll', fan: 'Fan dance', lounge: 'Lounge', command: 'Command', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };
+  const SAVED = { human: null };   // poses saved in pose mode, by character kind ('mine')
+  try { SAVED.human = JSON.parse(localStorage.getItem('greybox-pose-human') || 'null'); } catch (err) { /* storage blocked */ }
+
+  // Speech bubbles over a character's head ("Oof!").
+  const bubbles = [];
+  function say(c, text, seconds) {
+    let b = bubbles.find((q) => q.c === c);
+    if (!b) { b = { c, label: gb.ui.label('', 'background:#fff;color:#14181d;font:700 12px system-ui,sans-serif;padding:3px 7px;border-radius:10px'), t: 0 }; bubbles.push(b); }
+    b.label.el.textContent = text; b.t = seconds || 1.4;
+  }
+  const headPos = new T.Vector3();
+  gb.phase('ui', (dt) => {
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.t -= dt;
+      if (b.t <= 0 || !b.c.nodes.head) { b.label.remove(); bubbles.splice(i, 1); continue; }
+      b.c.nodes.head.getWorldPosition(headPos); headPos.y += 0.35 * b.c.K;
+      b.label.at(headPos, gb.render.camera);
+      b.label.el.style.transform += ' translate(-50%,-100%)';
+    }
+  });
+  return { ALL, make, remove, playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
+    kit: { characters: () => ALL.slice(), makeCharacter: (opts) => make(opts) } };
+});
+
+// ===== body/motion  (src/body/motion)
+GB.layer = 'body';
+/* MOTION: how every humanoid character moves and is posed: running, jumping, climbing, vaulting, hanging, wall-runs,
+   swimming, rolls, kicks, emotes, knock-backs, stumbles and the ragdoll. One module in parts (move, pose, ragdoll,
+   reactions), because they share each character's state on every line.
+
+   Each frame every character runs through the same code: the module binds the character it is working on
+   (P = its state, anim, nodes, rig, input = its intent, TUNE = its own numbers) for the call, then lets go.
+
+   Kits and content join in through hooks, so this module never names them:
+     gb.motion.attach({ name, try(c, ctx) -> bool, update(c, dt) -> bool, pose(c, dt, t) -> bool })
+         something that takes over a character's movement while it holds on (ziplines, poles, bars, a tail hang, riding)
+     gb.motion.hook(name, fn)   'speed' (c, top) -> top · 'jump' (c, v) -> v · 'landSoft' (c) -> extra softness ·
+         'grabAny' (c) -> bool (any wall climbs: gecko grip) · 'crawl' (c) -> bool (stretch: jump at a wall to crawl it) ·
+         'knockGuard' (c, dx, dz, heavy) -> true to stop a knock · 'land' (c, speed) -> true to fall through (breakables) ·
+         'kick' (c, x, z, fx, fz) -> true if it hit something · 'hazard' (c) -> { vx, vz, heavy } something about to hit it ·
+         'glide' (c, wx, wz, mag, dt) · 'narrow' (c) -> extra beam width · 'handsBusy' (c) -> drop what it carries ·
+         'act' (c, act, dt) an act's own per-frame code (netted ...) · 'reset' (c)
+     gb.motion.poseAct(type, fn(c, dt, t))   the pose for an act type ('netted' ...)
+     gb.motion.lookAt(fn(c, consider))       things worth looking at (consider(x, y, z, range))
+     gb.motion.afterPose(fn(c, dt, t))       layers over the finished pose (items in hand ...) */
+GB.module('motion', { needs: ['character', 'rig', 'level', 'sound', 'camera', 'ui'] }, (gb, me) => {
+  const S = me.settings({
+    walk: { value: 1.6, min: 0.8, max: 3, step: 0.1, unit: ' m/s', label: 'Walk speed' },
+    jog: { value: 4.0, min: 2, max: 6, step: 0.1, unit: ' m/s', label: 'Jog speed' },
+    sprint: { value: 6.5, min: 4, max: 9, step: 0.1, unit: ' m/s', label: 'Sprint speed' },
+    sprintMax: { value: 7.6, min: 5, max: 11, step: 0.1, unit: ' m/s', label: 'Top sprint speed' },
+    crouchSpeed: { value: 1.6, min: 0.8, max: 3, step: 0.1, unit: ' m/s', label: 'Crouch speed' },
+    jumpV: { value: 6.2, min: 4, max: 9, step: 0.1, label: 'Jump strength' },
+    gravity: { value: 18, min: 9, max: 30, step: 0.5, label: 'Gravity' },
+    bonk: { value: 3.0, min: 1, max: 6, step: 0.1, unit: ' m/s', label: 'Stagger off walls above' },
+    knockdown: { value: 5.6, min: 3, max: 9, step: 0.1, unit: ' m/s', label: 'Knocked flat by walls above' },
+    breath: { value: 20, min: 5, max: 60, step: 1, unit: ' s', label: 'Air on a dive' },
+    climbUp: { value: 1.7, min: 0.8, max: 3, step: 0.1, unit: ' m/s', label: 'Climb speed' },
+    climbSide: { value: 1.4, min: 0.6, max: 3, step: 0.1, unit: ' m/s', label: 'Climb sideways' },
+    reach: { value: 2.25, min: 1.6, max: 3, step: 0.05, unit: ' m', label: 'Ledge grab from a jump' },
+    vault: { value: 1.3, min: 0.8, max: 2, step: 0.05, unit: ' m', label: 'Ledge pull-up standing' },
+    catJump: { value: 0.4, min: 0, max: 1, step: 0.05, label: 'Cat legs: extra jump' },
+    glideSink: { value: 2.2, min: 0.5, max: 5, step: 0.1, unit: ' m/s', label: 'Glide: sink speed' },
+    glideSpeed: { value: 10, min: 5, max: 16, step: 0.5, unit: ' m/s', label: 'Glide: forward speed' },
+    tripChance: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Trip sprinting down steps' },
+    radius: { value: 0.3 }, step: { value: 0.32 }, standH: { value: 1.68 }, crouchH: { value: 1.2 }
+  });
+  const { SIDES, FINGERS, SOLE } = gb.rig;
+  const L = gb.level, { solids } = L;
+  const { sfx, footstep, landSound, impactSound, scrapeSound } = gb.sound;
+  const { EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED } = gb.character;
+  const cam = gb.camera.cam, camera = gb.render.camera;
+  const toast = (text) => gb.ui.toast(text);
+  const v3 = new T.Vector3();
+  const probe = { pos: new T.Vector3(), vel: new T.Vector3() };   // a point to ask the ground about
+
+  // Each character's own numbers: the settings, shaped by its body (size, build, nimble / normal / heavy).
+  const MOVE_STYLE = { nimble: { speed: 1.1, jump: 1.08 }, normal: { speed: 1, jump: 1 }, heavy: { speed: 0.84, jump: 0.86 } };
+  function tuneFor(c) {
+    const t = c.tune || (c.tune = {}), B = c.spec.body, K = c.K, mv = MOVE_STYLE[B.movement] || MOVE_STYLE.normal;
+    Object.assign(t, S);
+    for (const k of ['walk', 'jog', 'sprint', 'sprintMax', 'crouchSpeed']) t[k] = S[k] * mv.speed * (0.8 + 0.2 * K);
+    t.jumpV = S.jumpV * mv.jump * Math.sqrt(K);
+    t.standH = B.height; t.crouchH = B.height * 0.715;
+    t.radius = 0.3 * (0.75 + 0.25 * K) * c.W;
+    t.reach = S.reach * K; t.vault = S.vault * K; t.step = S.step * (0.7 + 0.3 * K);
+    if (c.tuneOverride) Object.assign(t, c.tuneOverride);
+    return t;
+  }
+
+  // The character being worked on, and its parts under the names the movement and pose code uses.
+  let C = null, P = null, anim = null, rig = null, nodes = null, jointList = null, solePoints = null, input = null, TUNE = null;
+  let RIG_SCALE = 1, HERO_K = 1, HERO_W = 1, RD = null, REACT = null;
+  function bind(c) {
+    const prev = C;
+    C = c; P = c.state; anim = c.anim; rig = c.rig; nodes = c.nodes; jointList = c.jointList; solePoints = c.solePoints;
+    input = c.intent; TUNE = tuneFor(c); RIG_SCALE = c.scale; HERO_K = c.K; HERO_W = c.W; RD = c.rd; REACT = c.react;
+    return prev;
+  }
+  // Run fn(...) as character c, then put back whoever was bound before (calls can nest across characters).
+  function as(c, fn) {
+    const prev = bind(c);
+    try { return fn(); } finally { if (prev) bind(prev); else C = null; }
+  }
+  const say = (text) => gb.character.say(C, text);
+  const shiftK = (n) => C.k[n] || 0;
+  const heroWeight = () => C.weight;
+
+  // Hooks (see the top).
+  const ATTACH = [], HOOKS = {}, POSE_ACTS = {}, LOOKS = [], AFTER = [];
+  const hook = (name, fn) => { (HOOKS[name] = HOOKS[name] || []).push(fn); return fn; };
+  const any = (name, ...a) => { for (const f of HOOKS[name] || []) if (f(C, ...a)) return true; return false; };
+  const fold = (name, v, ...a) => { for (const f of HOOKS[name] || []) v = f(C, v, ...a); return v; };
+  const sum = (name, ...a) => { let v = 0; for (const f of HOOKS[name] || []) v += f(C, ...a) || 0; return v; };
+  const first = (name, ...a) => { for (const f of HOOKS[name] || []) { const r = f(C, ...a); if (r) return r; } return null; };
+  const handsBusy = () => { for (const f of HOOKS.handsBusy || []) f(C); };
+  const carrying = () => !!(P.carry);
+  /* ---------------------------------------------------------------- MOVE (from greybox v22 09-player) */
+  const newPlayer = () => ({ pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
+              swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
+              act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
+              jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
+              brace: 0, pushT: 0, vault: null, form: 'human', formCr: null });
+  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders'];
+  const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
+  const shake = (k) => { if (C.player === 0) gb.camera.shake(k); };
+  const ptoast = (t) => { if (C.player >= 0) toast(t); };
+  const POLES = [], BARS = [], ZIPS = [];   // added by the blocks kit (kit.pole, kit.bar, kit.zipline)
+
+  function spawn() {
+    const at = C.respawn || C.home;   // back at the last checkpoint (or where it started)
+    if (at) { P.pos.set(at.x, at.y, at.z); P.yaw = at.yaw || 0; } else { P.pos.set(0, 0, 0); P.yaw = 0; }
+    P.vel.set(0, 0, 0); P.visY = P.pos.y; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
+    P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = P.pole = P.bar = null; P.air = 1; P.idleT = 0; P.sprintT = 0;
+    RD.on = false; RD.from = null; C.attached = null;
+    for (const f of HOOKS.reset || []) f(C);
+    if (C.player === 0) { cam.yaw = P.yaw + Math.PI; cam.pitch = 0.32; }
+  }
+
+  const lowAct = () => P.act && (P.act.type === 'roll' || P.act.type === 'slide' || P.act.type === 'bonk' || P.act.type === 'vault');
+  const bodyH = () => (P.swim ? 0.8 : P.act && (P.act.type === 'roll' || P.act.type === 'slide') ? 0.9 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
+
+  function canStand() {
+    for (const s of solids) {
+      const nx = clamp(P.pos.x, s.x0, s.x1), nz = clamp(P.pos.z, s.z0, s.z1);
+      if (Math.hypot(P.pos.x - nx, P.pos.z - nz) >= TUNE.radius - 0.04) continue;
+      if (s.y0 > P.pos.y + TUNE.step && s.y0 < P.pos.y + TUNE.standH) return false;
+    }
+    return true;
+  }
+
+  // Collision helpers. A body is anything with pos and vel; R = radius, h = height, step = tallest ledge it walks up.
+  // Push the body circle out of anything too tall to step onto.
+  function collideWalls(b, R, h, step) {
+    for (let pass = 0; pass < 2; pass++) {
+      for (const s of solids) {
+        if (L.flags.skipThin && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 0.25) continue;
+        const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+        const dx = b.pos.x - nx, dz2 = b.pos.z - nz, d2 = dx * dx + dz2 * dz2;
+        if (d2 >= R * R) continue;
+        if (L.topAt(s, nx, nz) <= b.pos.y + step || s.y0 >= b.pos.y + h - 0.05) continue;
+        if (d2 > 1e-8) {
+          const d = Math.sqrt(d2), push = (R - d) / d;
+          b.pos.x += dx * push; b.pos.z += dz2 * push;
+        } else {
+          // Centre is inside the footprint: leave by the nearest side.
+          const l = b.pos.x - s.x0, r = s.x1 - b.pos.x, bk = b.pos.z - s.z0, f = s.z1 - b.pos.z;
+          const m = Math.min(l, r, bk, f);
+          if (m === l) b.pos.x = s.x0 - R; else if (m === r) b.pos.x = s.x1 + R;
+          else if (m === bk) b.pos.z = s.z0 - R; else b.pos.z = s.z1 + R;
+        }
+      }
+    }
+  }
+
+  function groundBelow(b, R, step) {
+    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
+    const e = R * 0.5;   // lets the body overhang a ledge a little before falling
+    for (const s of solids) {
+      if (b.pos.x < s.x0 - e || b.pos.x > s.x1 + e || b.pos.z < s.z0 - e || b.pos.z > s.z1 + e) continue;
+      const top = L.topAt(s, b.pos.x, b.pos.z);
+      if (top <= b.pos.y + step + 1e-3 && top > g) g = top;
+    }
+    return g;
+  }
+
+  function hitCeiling(b, R, h) {
+    if (b.vel.y <= 0) return;
+    for (const s of solids) {
+      const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+      if (Math.hypot(b.pos.x - nx, b.pos.z - nz) >= R * 0.9) continue;
+      if (s.y0 > b.pos.y + 0.5 && s.y0 < b.pos.y + h) { b.pos.y = s.y0 - h; b.vel.y = 0; }
+    }
+  }
+
+  /* Climbing. Walk or jump into a green wall to grab it, then the stick moves you up, down and along it.
+     At the top you pull yourself over. Any other ledge you can reach (TUNE.reach above your feet in a jump,
+     TUNE.vault when standing, or the pool rim while swimming) you grab and pull up onto. */
+  function tryGrab(dx, dz) {
+    for (const s of solids) {
+      if (s.ramp || s.edge) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > TUNE.radius + 0.08 || d < 1e-4) continue;
+      if (s.prop && P.grounded) continue;   // walking into a crate pushes it; jump to climb onto it
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
+      if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
+      const rise = s.y1 - P.pos.y;
+      const crawl = !s.climb && !s.prop && !P.grounded && !any('grabAny') && any('crawl');   // stretch: jump at any wall to crawl it
+      if ((s.climb || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+        P.climb = { s, nx, nz, phase: 0, stretchy: crawl };
+        sfx('grab');
+        P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
+        return true;
+      }
+      const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach + 0.35 * HERO_K;   // in the air, arms up: fingertips reach further
+      if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3)) {
+        if (!P.grounded && !P.swim && !s.prop && rise > 1.35 * HERO_K && s.y1 - s.y0 > 0.5) { startHang(s, nx, nz); return true; }   // a high ledge: catch it and hang
+        if (!headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) continue;
+        startMantle(nx0 - nx * 0.35, s.y1, nz0 - nz * 0.35, Math.atan2(-nx, -nz));
+        return true;
+      }
+    }
+    return false;
+  }
+  /* Parkour. Ledge hang: hanging by the fingertips from a ledge she jumped for (or lowered onto by crouch-walking off an
+     edge). Stick sideways shimmies, up or jump pulls up, crouch drops, back + jump kicks away from the wall.
+     Wall-run: jumping at speed alongside a wall she runs along it for a moment; jump kicks off it. */
+  const HANG_DROP = () => 1.95 * HERO_K;   // ledge top to her feet while hanging
+  function startHang(s, nx, nz) {
+    P.hang = { s, nx, nz, t: 0, phase: 0 };
+    P.vel.set(0, 0, 0); P.act = null; P.crouch = P.wantCrouch = false; P.glide = false;
+    P.yaw = Math.atan2(-nx, -nz);
+    placeOnFace(P.hang);
+    P.pos.y = s.y1 - HANG_DROP(); P.visY = P.pos.y;
+    sfx('grab', 1, P.pos); shake(0.05);
+  }
+  function placeOnFace(h) {
+    const s = h.s, R = TUNE.radius;
+    if (h.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.25, s.z1 - 0.25); P.pos.x = (h.nx > 0 ? s.x1 : s.x0) + h.nx * R; }
+    else { P.pos.x = clamp(P.pos.x, s.x0 + 0.25, s.x1 - 0.25); P.pos.z = (h.nz > 0 ? s.z1 : s.z0) + h.nz * R; }
+  }
+  function updateHang(dt) {
+    const h = P.hang, s = h.s;
+    h.t += dt;
+    const fx = -h.nx, fz = -h.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = her right
+    const side = input.mx * 1.2;
+    P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    placeOnFace(h);
+    h.phase += Math.abs(side) * dt * 4;
+    P.pos.y = s.y1 - HANG_DROP(); P.visY = P.pos.y;
+    P.vel.set(rx * side, 0, rz * side); P.grounded = false; P.airT = 0;
+    if (Math.abs(input.my) < 0.3) h.ready = true;   // the stick must come back once before it pulls up (she may have walked off holding it)
+    if (h.t < 0.2) return;
+    if (input.jump && input.my < -0.5) {   // kick away from the wall
+      P.hang = null; P.vel.set(h.nx * 5, 6.5, h.nz * 5); P.yaw = Math.atan2(h.nx, h.nz); P.climbCool = 0.5; P.airJumps = 1; sfx('jump', 1, P.pos);
+    } else if ((input.jump || (h.ready && input.my > 0.5)) && headroom(s, P.pos.x - h.nx * 0.65, P.pos.z - h.nz * 0.65)) {   // pull up
+      P.hang = null; startMantle(P.pos.x - h.nx * (TUNE.radius + 0.35), s.y1, P.pos.z - h.nz * (TUNE.radius + 0.35), P.yaw);
+    } else if (input.crouch || input.down) {   // let go
+      P.hang = null; P.vel.set(h.nx * 0.5, 0, h.nz * 0.5); P.climbCool = 0.5;
+    }
+  }
+  // Crouch-walking off an edge she stands on: turn and lower into a hang on it.
+  function tryDropHang(dx, dz) {
+    const R = TUNE.radius;
+    for (const s of solids) {
+      if (s.ramp || s.prop || P.pos.x < s.x0 || P.pos.x > s.x1 || P.pos.z < s.z0 || P.pos.z > s.z1 || Math.abs(s.y1 - P.pos.y) > 0.06) continue;
+      const nx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, nz = nx ? 0 : Math.sign(dz);
+      const edge = nx ? (nx > 0 ? s.x1 - P.pos.x : P.pos.x - s.x0) : (nz > 0 ? s.z1 - P.pos.z : P.pos.z - s.z0);
+      if (edge > R + 0.1) continue;
+      probe.pos.set(P.pos.x + nx * (R + 0.4), P.pos.y, P.pos.z + nz * (R + 0.4));
+      if (groundBelow(probe, 0.05, 0.05) > P.pos.y - 1.6) continue;   // not much of a drop: just step down
+      P.pos.x += nx * edge; P.pos.z += nz * edge;
+      startHang(s, nx, nz);
+      return true;
+    }
+    return false;
+  }
+  function tryWallRun() {
+    const R = TUNE.radius, sp = Math.hypot(P.vel.x, P.vel.z);
+    if (sp < 5 || P.vel.y < -4 || P.wallRunCool > 0 || P.glide) return false;
+    const vx = P.vel.x / sp, vz = P.vel.z / sp;
+    for (const s of solids) {
+      if (s.ramp || s.prop || s.climb || s.edge) continue;
+      if (s.y1 < P.pos.y + 1.8 || s.y0 > P.pos.y + 0.4) continue;   // a wall taller than her
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.25 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (Math.abs(vx * nx + vz * nz) > 0.45) continue;   // running along it, not at it
+      const tx = nx ? 0 : Math.sign(vx), tz = nx ? Math.sign(vz) : 0;
+      P.wallrun = { s, nx, nz, tx, tz, t: 0, speed: Math.max(sp, 6.5), side: (tx * nz - tz * nx) > 0 ? 1 : -1 };
+      P.act = null; P.vel.y = Math.max(P.vel.y, 3.2);
+      sfx('step', 1, P.pos);
+      return true;
+    }
+    return false;
+  }
+  function updateWallRun(dt) {
+    const w = P.wallrun, s = w.s, R = TUNE.radius;
+    w.t += dt;
+    P.vel.x = w.tx * w.speed; P.vel.z = w.tz * w.speed;
+    P.vel.y -= 9 * dt;   // a long, flat arc
+    P.pos.addScaledVector(P.vel, dt);
+    if (w.nx) P.pos.x = (w.nx > 0 ? s.x1 : s.x0) + w.nx * R; else P.pos.z = (w.nz > 0 ? s.z1 : s.z0) + w.nz * R;
+    P.visY = P.pos.y; P.grounded = false; P.yaw = Math.atan2(w.tx, w.tz);
+    const off = w.nx ? (P.pos.z < s.z0 || P.pos.z > s.z1) : (P.pos.x < s.x0 || P.pos.x > s.x1);
+    const g = groundBelow(P, R, 0.05);
+    if (input.jump) {   // kick off the wall, up and out
+      P.wallrun = null; P.wallRunCool = 0.4;
+      P.vel.set(w.tx * w.speed * 0.85 + w.nx * 5, 7, w.tz * w.speed * 0.85 + w.nz * 5); P.airJumps = 1; P.flingT = 0.6;
+      P.yaw = Math.atan2(P.vel.x, P.vel.z); sfx('jump', 1, P.pos);
+      return;
+    }
+    if (w.t > 1.1 || off || P.pos.y <= g || input.crouch) { P.wallrun = null; P.wallRunCool = 0.6; P.flingT = 0.4; if (P.pos.y <= g) { P.pos.y = g; P.grounded = true; } }
+    if (Math.floor(w.t * 9) !== Math.floor((w.t - dt) * 9)) sfx('step', 0.8, P.pos);
+  }
+  /* Poles (kit.pole) to climb and spin round, horizontal bars (kit.bar) to swing on. */
+  function tryPoleOrBar() {
+    if (P.poleCool > 0) return false;
+    for (const p of POLES) {
+      const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz);
+      if (d > 0.6 || P.pos.y + 1.2 < p.y0 || P.pos.y > p.y1 - 0.8) continue;
+      P.pole = { p, a: Math.atan2(dx, dz), y: P.pos.y };
+      P.vel.set(0, 0, 0); P.act = null; sfx('grab', 1, P.pos);
+      return true;
+    }
+    const hands = P.pos.y + 1.95 * HERO_K;
+    for (const b of BARS) {
+      if (P.grounded) break;   // bars are caught with a jump
+      const along = b.alongX ? P.pos.x - b.x : P.pos.z - b.z, off = b.alongX ? P.pos.z - b.z : P.pos.x - b.x;
+      if (Math.abs(along) > b.len / 2 - 0.2 || Math.abs(off) > 0.55 || Math.abs(hands - b.y) > 0.45) continue;
+      const nx = b.alongX ? 0 : 1, nz = b.alongX ? 1 : 0;   // the swing plane's horizontal direction
+      const L = 1.15 * HERO_K, vPerp = P.vel.x * nx + P.vel.z * nz;
+      P.bar = { b, along, th: Math.asin(clamp(off / L, -0.9, 0.9)), w: vPerp / L, nx, nz, L };
+      P.vel.set(0, 0, 0); P.act = null; sfx('grab', 1, P.pos); sfx('clang', 0.3, P.pos);
+      return true;
+    }
+    return false;
+  }
+  function updatePole(dt) {
+    const o = P.pole, p = o.p;
+    o.a += input.mx * 2.6 * dt;
+    o.y = clamp(o.y + (input.down ? -3.5 : input.my * 1.8) * dt, p.y0 - 0.2, p.y1 - 2.0 * HERO_K);
+    P.pos.set(p.x + Math.sin(o.a) * 0.32, o.y, p.z + Math.cos(o.a) * 0.32); P.visY = P.pos.y;
+    P.yaw = o.a + Math.PI; P.grounded = false; P.vel.set(0, input.my * 1.8, 0);
+    if (input.jump) {   // leap off, away from the pole
+      P.pole = null; P.poleCool = 0.4;
+      P.vel.set(Math.sin(o.a) * 6, 6.5, Math.cos(o.a) * 6); P.yaw = o.a; P.airJumps = 1; P.flingT = 0.5; sfx('jump', 1, P.pos);
+    } else if (o.y <= p.y0 - 0.15 && groundBelow(P, TUNE.radius, 0.3) >= o.y - 0.05) { P.pole = null; P.grounded = true; P.poleCool = 0.4; }
+  }
+  function updateBar(dt) {
+    const o = P.bar, b = o.b;
+    // a pendulum about the bar; the stick pumps it in the direction it is already going
+    const pump = input.my * Math.sign(o.w || 1) * 4.5;
+    o.w += (-(TUNE.gravity / o.L) * Math.sin(o.th) + pump * Math.cos(o.th)) * dt;
+    o.w *= Math.exp(-0.15 * dt);
+    o.th = clamp(o.th + o.w * dt, -2.6, 2.6);
+    o.along = clamp(o.along + input.mx * (b.alongX ? 1 : -1) * 1.2 * dt, -b.len / 2 + 0.25, b.len / 2 - 0.25);
+    const hx = b.alongX ? b.x + o.along : b.x, hz = b.alongX ? b.z : b.z + o.along;
+    const r = 1.95 * HERO_K;   // hands to feet
+    P.pos.set(hx + o.nx * Math.sin(o.th) * r, b.y - Math.cos(o.th) * r, hz + o.nz * Math.sin(o.th) * r);
+    P.visY = P.pos.y; P.grounded = false;
+    P.yaw = Math.atan2(o.nx, o.nz);
+    if (input.jump || input.down) {   // let go: fly off along the swing
+      const v = o.w * o.L * 1.35;
+      P.bar = null; P.poleCool = 0.4;
+      P.vel.set(o.nx * Math.cos(o.th) * v, Math.abs(Math.sin(o.th) * v) * 0.6 + (input.jump ? 4 : 0), o.nz * Math.cos(o.th) * v);
+      P.yaw = Math.atan2(P.vel.x, P.vel.z); P.airJumps = 1; P.flingT = 1;
+      if (input.jump) sfx('jump', 1, P.pos);
+    }
+  }
+  // Nothing sitting on top of the ledge where you would stand up.
+  function headroom(ledge, x, z) {
+    for (const s of solids) {
+      if (s === ledge || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+      if (s.y0 < ledge.y1 + TUNE.standH && s.y1 > ledge.y1 + 0.05) return false;
+    }
+    return true;
+  }
+  function startMantle(x, y, z, yaw) {
+    sfx('grab');
+    P.mantle = { from: P.pos.clone(), to: new T.Vector3(x, y, z), t: 0 };
+    P.yaw = yaw; P.swim = false; P.climb = null; P.vel.set(0, 0, 0);
+  }
+  function updateMantle(dt) {
+    const m = P.mantle;
+    m.t = Math.min(1, m.t + dt / 0.5);
+    const up = Math.min(1, m.t * 1.6), over = clamp((m.t - 0.45) / 0.55, 0, 1);
+    P.pos.set(lerp(m.from.x, m.to.x, over), lerp(m.from.y, m.to.y, up * up * (3 - 2 * up)), lerp(m.from.z, m.to.z, over));
+    P.visY = P.pos.y;
+    if (m.t >= 1) { P.mantle = null; P.grounded = true; P.vel.set(0, 0, 0); }
+  }
+  function updateClimb(dt) {
+    const c = P.climb, s = c.s, R = TUNE.radius;
+    const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
+    const fast = c.stretchy ? 1.7 : 1, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
+    P.pos.y += up * dt;
+    P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    if (c.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.2, s.z1 - 0.2); P.pos.x = (c.nx > 0 ? s.x1 : s.x0) + c.nx * R; }
+    else { P.pos.x = clamp(P.pos.x, s.x0 + 0.2, s.x1 - 0.2); P.pos.z = (c.nz > 0 ? s.z1 : s.z0) + c.nz * R; }
+    P.vel.set(rx * side, up, rz * side);
+    P.yaw = Math.atan2(fx, fz);
+    c.phase += dt * (Math.abs(input.my) + Math.abs(input.mx)) * 5;
+    P.grounded = false;
+    if (P.pos.y + 1.55 >= s.y1) {
+      P.pos.y = s.y1 - 1.55;
+      if (input.my > 0.3) { startMantle(P.pos.x + fx * (R + 0.35), s.y1, P.pos.z + fz * (R + 0.35), P.yaw); return; }
+    }
+    const g = groundBelow(P, R, TUNE.step);
+    if (P.pos.y <= g) {
+      P.pos.y = g;
+      if (input.my < -0.3) { P.climb = null; P.grounded = true; }   // stepped off at the bottom
+    }
+    if (input.jump) {   // kick off backwards
+      P.climb = null; P.vel.set(c.nx * 4.5, 5.5, c.nz * 4.5); P.yaw = Math.atan2(c.nx, c.nz); P.climbCool = 0.4;
+    } else if (input.crouch) {   // let go
+      P.climb = null; P.vel.set(c.nx, 0, c.nz); P.climbCool = 0.5;
+    }
+    P.visY = P.pos.y;
+  }
+
+  // Touching a wall in the air (for wall jumps): returns its outward normal.
+  function wallContact() {
+    for (const s of solids) {
+      if (s.ramp) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > TUNE.radius + 0.15 || d < 1e-4) continue;
+      if (s.y1 < P.pos.y + 1.0 || s.y0 > P.pos.y + 1.2) continue;
+      return Math.abs(ox) >= Math.abs(oz) ? [Math.sign(ox), 0] : [0, Math.sign(oz)];
+    }
+    return null;
+  }
+  // Standing on something narrow (the balance beam, a post): arms go out for balance.
+  function narrowUnder() {
+    for (const s of solids) {
+      const e = (shiftK('tail') > 0.6 ? 0.2 : 0) + sum('narrow');
+      if (s.ramp || P.pos.x < s.x0 - e || P.pos.x > s.x1 + e || P.pos.z < s.z0 - e || P.pos.z > s.z1 + e) continue;
+      if (Math.abs(s.y1 - P.pos.y) < 0.05 && s.y1 > 0.15 && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 1.1) return s;
+    }
+    return false;
+  }
+
+  // Hanging from a zipline: gravity along the cable, minus a little drag.
+  function updateZip(dt) {
+    const z = P.zip;
+    z.v = clamp(z.v + (-z.line.dir.y * 18 - 0.6) * dt, 1.5, 18);
+    z.s += z.v * dt;
+    P.pos.copy(z.line.A).addScaledVector(z.line.dir, z.s); P.pos.y -= (1.96 * HERO_K);
+    P.vel.copy(z.line.dir).multiplyScalar(z.v);
+    P.yaw = Math.atan2(z.line.dir.x, z.line.dir.z);
+    P.visY = P.pos.y; P.grounded = false;
+    if (z.s >= z.line.len - 0.3 || input.jump || input.crouch) {   // let go
+      if (input.jump) P.vel.y = 4.5;
+      P.zip = null; P.zipCool = 0.6;
+    }
+  }
+  function tryZip() {
+    const hands = v3.set(P.pos.x, P.pos.y + (1.96 * HERO_K), P.pos.z);
+    for (const line of ZIPS) {
+      const s = clamp(hands.clone().sub(line.A).dot(line.dir), 0, line.len - 1);
+      const cx = line.A.x + line.dir.x * s, cy = line.A.y + line.dir.y * s, cz = line.A.z + line.dir.z * s;
+      if (Math.hypot(hands.x - cx, hands.y - cy, hands.z - cz) < 0.55) {
+        P.zip = { line, s, v: Math.max(2, P.vel.x * line.dir.x + P.vel.z * line.dir.z) };
+        P.act = null; P.climb = null;
+        sfx('zip');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Knocked back by a wall or by something hitting you. Heavy: flat on your back, then up again.
+  function knock(dx, dz, heavy) {
+    if (any('knockGuard', dx, dz, heavy)) return;   // mid-dodge, a raised shield or a guard: it misses
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    if (P.carry) handsBusy();
+    if (heavy) {   // knocked flat: the body goes limp and the physics takes over
+      if (hitRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3) === 'ragdoll') { sfx('bonk', 1, P.pos); say('Oof!'); shake(0.35); }
+      return;
+    }
+    P.yaw = Math.atan2(-dx, -dz);   // face what hit you, so you fall away from it
+    P.act = { type: 'bonk', heavy, t: 0, dur: heavy ? 2.4 : 0.6 };
+    P.vel.set(dx * (heavy ? 3 : 2), heavy ? 2.5 : 0, dz * (heavy ? 3 : 2));
+    if (heavy) P.grounded = false;
+    sfx('bonk', heavy ? 1 : 0.5, P.pos);
+    say(heavy ? 'Oof!' : 'Ow!');
+    cam.shake = heavy ? 0.35 : 0.12;
+  }
+  // Speed vault: running at a low, thin obstacle carries you over it instead of stopping you.
+  function tryVault(dx, dz, sp) {
+    const R = TUNE.radius;
+    for (const s of solids) {
+      if (s.ramp || s.edge || s.prop || s.climb) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.12 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (dx * nx + dz * nz > -0.6) continue;
+      const rise = s.y1 - P.pos.y, depth = nx ? s.x1 - s.x0 : s.z1 - s.z0;
+      const kong = depth > 1.6;   // deep cover: a kong vault, diving over it on both hands (sprinting only)
+      if (rise < 0.35 || rise > 1.25 || depth > (sp > 5.5 ? 3.2 : 1.6)) continue;
+      const lx = nx0 - nx * (depth + R + 0.35), lz = nz0 - nz * (depth + R + 0.35);
+      if (lx !== L.inRoomX(lx, R) || lz !== L.inRoomZ(lz, R)) continue;
+      probe.pos.set(lx, s.y1 + 0.05, lz);
+      const gl = groundBelow(probe, R, 0.05);
+      let blocked = false;   // something standing where you would land?
+      for (const o of solids) {
+        if (o === s) continue;
+        if (lx > o.x0 - R && lx < o.x1 + R && lz > o.z0 - R && lz < o.z1 + R && o.y0 < gl + 1.8 && o.y1 > gl + 0.35) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      const dur = clamp((depth + 1.2) / sp, 0.35, kong ? 0.75 : 0.6);
+      P.vault = { fx: P.pos.x, fy: P.pos.y, fz: P.pos.z, tx: lx, ty: gl, tz: lz, top: s.y1 + (kong ? 0.25 : 0), speed: sp, dx: -nx, dz: -nz, t: 0, dur, kong };
+      P.act = { type: 'vault', t: 0, dur };
+      P.yaw = Math.atan2(-nx, -nz);
+      sfx('whoosh');
+      return true;
+    }
+    return false;
+  }
+  function updateVault(dt) {
+    const v = P.vault;   // keeps its own clock, so nothing else clearing P.act can break it
+    v.t += dt;
+    const k = clamp(v.t / v.dur, 0, 1);
+    const base = lerp(v.fy, v.ty, k);
+    P.pos.set(lerp(v.fx, v.tx, k), base + Math.max(0, v.top + 0.1 - base) * Math.sin(Math.PI * k), lerp(v.fz, v.tz, k));
+    P.vel.set(v.dx * v.speed, 0, v.dz * v.speed);
+    P.visY = P.pos.y; P.grounded = false;
+    if (k >= 1) { P.vault = null; if (P.act && P.act.type === 'vault') P.act = null; P.vel.set(v.dx * v.speed * 0.9, 0, v.dz * v.speed * 0.9); }
+  }
+  function doKick() {
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), cx = P.pos.x + fx * 0.75, cz = P.pos.z + fz * 0.75;
+    let hit = false;
+    if (any('kick', cx, cz, fx, fz)) hit = true;   // whatever can be kicked says so (props, people, switches ...)
+    sfx(hit ? 'kick' : 'whoosh', 0.8);
+  }
+
+  function updatePlayer(dt) {
+    if (input.reset || P.pos.y < -20) spawn();
+    if (P.carry && (P.swim || P.climb || P.zip || P.mantle)) handsBusy();   // you need your hands
+    if (P.zip) return updateZip(dt);
+    P.zipCool = Math.max(0, P.zipCool - dt);
+    if (!P.grounded && !P.swim && P.zipCool === 0 && tryZip()) return;
+    if (P.mantle) return updateMantle(dt);
+    if (P.climb) return updateClimb(dt);
+    if (P.hang) return updateHang(dt);
+    if (P.pole) return updatePole(dt);
+    if (P.bar) return updateBar(dt);
+    P.poleCool = Math.max(0, (P.poleCool || 0) - dt);
+    if (P.wallrun) return updateWallRun(dt);
+    P.wallRunCool = Math.max(0, (P.wallRunCool || 0) - dt);
+    if (P.vault) return updateVault(dt);
+    if (RD.on) return updateRagdoll(dt);
+    if (C.attached) { if (C.attached.update(C, dt) !== false) return; C.attached = null; }   // held on to something (a tail hang, a ride ...)
+    for (const a of ATTACH) if (a.try && a.try(C)) { C.attached = a; return; }
+    if (input.flop && !P.swim && !P.carry) {   // go limp on purpose
+      const f = Math.hypot(P.vel.x, P.vel.z) < 1 ? 1.5 : 0;
+      startRagdoll(P.vel.x + Math.sin(P.yaw) * f, P.grounded ? 1 : P.vel.y, P.vel.z + Math.cos(P.yaw) * f, -1.5);
+      say('Whoa');
+      return;
+    }
+    if (input.walk) { P.walkMode = !P.walkMode; ptoast(P.walkMode ? 'Walking' : 'Jogging'); }
+
+    // Emotes: a number key / d-pad picks one, the emote button steps through them.
+    let ei = typeof input.emote === 'number' ? input.emote : -1;
+    if (input.emoteNext) ei = (EMOTES.indexOf(P.act && P.act.name) + 1) % EMOTES.length;
+    if (EMOTES[ei] === 'mine' && !SAVED.human) {
+      if (input.emoteNext) ei = (ei + 1) % EMOTES.length;   // cycling: skip it
+      else { ptoast('Save a pose in pose mode first (P)'); ei = -1; }
+    }
+    if (ei >= 0 && ei < EMOTES.length && P.grounded && !P.swim && !lowAct()) {
+      P.act = { type: 'emote', name: EMOTES[ei], t: 0 };
+      ptoast(EMOTE_LABEL[EMOTES[ei]]);
+      input.crouch = false;
+    }
+    const knocked = P.act && P.act.type === 'bonk';
+
+    // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
+    if (input.crouch && !P.swim && !knocked) {
+      const sp = Math.hypot(P.vel.x, P.vel.z);
+      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct()) {
+        P.act = { type: 'slide', t: 0, dur: 0.85, v0: sp };
+        sfx('whoosh');
+        P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
+      } else P.wantCrouch = !P.wantCrouch;
+    }
+    P.crouch = !P.swim && (P.wantCrouch || !canStand());
+
+    // Move relative to the camera.
+    const { wx, wz, mag } = gb.character.wish(C);
+    const sp0 = Math.hypot(P.vel.x, P.vel.z);
+    // Sprinting keeps building speed for a couple of seconds.
+    P.sprintT = input.sprint && sp0 > 5.5 && P.grounded ? P.sprintT + dt : Math.max(0, P.sprintT - dt * 0.5);
+    let top = P.swim ? (input.sprint ? 3.2 : 2.2) : P.crouch ? TUNE.crouchSpeed
+      : input.sprint ? lerp(TUNE.sprint, TUNE.sprintMax, clamp((P.sprintT - 1) / 1.5, 0, 1))
+      : P.walkMode ? TUNE.walk : TUNE.jog;
+    top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
+    if (!P.swim && !P.crouch) top = fold('speed', top * (1 + 0.22 * shiftK('legs')) * C.stride);   // cat legs run faster; so do stilts
+    if (P.glide) top = TUNE.glideSpeed * 0.9;
+    const rate = P.grounded ? 12 : P.swim ? 4 : 3;
+    // Slopes: running downhill speeds her up, uphill slows her, and a steep slope pulls her down it.
+    P.slope = 0;
+    if (P.grounded && !P.swim && !P.climb) {
+      const e = 0.3, gAt = (x, z) => { probe.pos.set(x, P.pos.y + 0.4, z); return groundBelow(probe, 0.01, 0.8); };
+      const gx = (gAt(P.pos.x + e, P.pos.z) - gAt(P.pos.x - e, P.pos.z)) / (2 * e), gz = (gAt(P.pos.x, P.pos.z + e) - gAt(P.pos.x, P.pos.z - e)) / (2 * e);
+      if (Math.abs(gx) + Math.abs(gz) > 0.05 && Math.abs(gx) < 1.5 && Math.abs(gz) < 1.5) {
+        const along = sp0 > 0.5 ? (P.vel.x * gx + P.vel.z * gz) / sp0 : 0;   // + uphill, - downhill
+        P.slope = along;
+        top *= clamp(1 - 1.2 * along, 0.55, 1.6);
+        if (!lowAct()) { P.vel.x -= gx * 2.2 * dt; P.vel.z -= gz * 2.2 * dt; }
+      }
+    }
+
+    // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
+    const kickNow = input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded);
+    if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
+    else if (input.roll && !P.swim && !lowAct()) {
+      if (mag > 0.2) P.yaw = Math.atan2(wx, wz);
+      if (P.grounded && !P.crouch) {
+        P.act = { type: 'roll', t: 0, dur: 0.6 };
+        sfx('whoosh');
+        const rs = Math.max(7.5, sp0 * 1.05);   // rolling out of a sprint keeps the sprint
+        P.vel.x = Math.sin(P.yaw) * rs; P.vel.z = Math.cos(P.yaw) * rs;
+      } else if (!P.grounded) P.act = { type: 'flip', t: 0, dur: 0.55 };
+    }
+    // Reversing at full speed: skid to a stop first, then turn round.
+    P.fastT = sp0 > 5 ? 0 : (P.fastT || 0) + dt;   // how long since you were at full speed
+    if (P.grounded && !P.act && P.fastT < 0.25 && sp0 > 2 && mag > 0.5 && (wx * Math.sin(P.yaw) + wz * Math.cos(P.yaw)) / mag < -0.4) {
+      if (shiftK('tail') > 0.6) {   // the tail swings out and she pivots instead of skidding
+        const sp = sp0 * 0.85;
+        P.vel.x = wx / mag * sp; P.vel.z = wz / mag * sp; P.yaw = Math.atan2(wx, wz);
+        gb.emit('tailKick', C); sfx('whoosh', 0.5);
+      } else {
+        P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
+        scrapeSound(P.pos, 1);
+      }
+    }
+    if (P.act) {
+      P.act.t += dt;
+      const d = P.act.dur || EMOTE_DUR[P.act.name] || Infinity;
+      const cancel = P.act.type === 'emote' && (mag > 0.3 || input.jump || input.crouch || !P.grounded || P.swim);
+      if (P.act.type === 'kick' && !P.act.hit && P.act.t > 0.17) { P.act.hit = true; doKick(); }
+      if (P.act.type === 'wallcatch') updateWallCatch(dt);
+      else for (const f of HOOKS.act || []) f(C, P.act, dt);   // an act's own code from a kit (netted ...)
+      if (P.act && (P.act.t >= d || cancel)) {
+        if (P.act.type === 'skid') P.yaw = Math.atan2(P.act.wx, P.act.wz);
+        if (P.act.type === 'slide' && mag > 0.5 && P.grounded) {   // slide to stand: up and running, speed kept
+          const sp1 = Math.max(Math.hypot(P.vel.x, P.vel.z), P.act.v0 * 0.85);
+          P.vel.x = wx / mag * sp1; P.vel.z = wz / mag * sp1; if (input.sprint) P.sprintT = Math.max(P.sprintT, 1.5);
+          P.wantCrouch = false; anim.land = 0;
+        }
+        const dazed = P.act.type === 'bonk' && P.act.dazed;
+        P.act = dazed ? { type: 'dazed', t: 0, dur: 1.5 } : null;   // a big hit: a moment to shake it off
+        if (dazed) say('Ugh...');
+      }
+    }
+    // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
+    const T0 = P.act && P.act.type;
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge';
+    if (locked) {
+      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0 }[T0]) * dt);   // a roll keeps its speed
+      P.vel.x *= k; P.vel.z *= k;
+    } else {
+      P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
+      const steer = P.flingT > 0 ? rate * 0.06 : rate;   // flung (a slingshot, a swing let go): steer gently, keep the speed
+      const sp = Math.hypot(P.vel.x, P.vel.z);
+      if (P.grounded && sp > 4.5 && mag > 0.3 && !P.crouch && !P.carry) {   // at speed she carves: the turn is limited, the speed carries
+        const cur = Math.atan2(P.vel.x, P.vel.z), d = Math.atan2(Math.sin(Math.atan2(wx, wz) - cur), Math.cos(Math.atan2(wx, wz) - cur));
+        const turn = (2.4 + 20 / sp) * dt, ang = cur + clamp(d, -turn, turn), nsp = damp(sp, top * mag, 3, dt);
+        P.vel.x = Math.sin(ang) * nsp; P.vel.z = Math.cos(ang) * nsp;
+      } else if (!P.grounded && !P.swim) {   // in the air: steer, but don't brake below the speed she already has
+        const keep = Math.max(top, sp * 0.995);
+        if (mag > 0.05) { P.vel.x = damp(P.vel.x, wx * keep, steer, dt); P.vel.z = damp(P.vel.z, wz * keep, steer, dt); }
+        else { P.vel.x *= Math.exp(-0.4 * dt); P.vel.z *= Math.exp(-0.4 * dt); }
+      } else {
+        P.vel.x = damp(P.vel.x, wx * top, steer, dt);
+        P.vel.z = damp(P.vel.z, wz * top, steer, dt);
+      }
+      if (mag > 0.05) {
+        const want = Math.atan2(wx, wz);
+        let d = want - P.yaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        P.yaw += d * (1 - Math.exp(-12 * dt));
+      }
+    }
+
+    // Stand still long enough and you fidget; stop after a long sprint and you get your breath back.
+    const still = P.grounded && !P.act && !P.crouch && mag < 0.05 && Math.hypot(P.vel.x, P.vel.z) < 0.4;
+    if (still && P.sprintT > 4) { P.act = { type: 'emote', name: 'pant', t: 0 }; P.sprintT = 0; say('Phew'); }
+    P.idleT = still ? P.idleT + dt : Math.min(P.idleT, 0);
+    if (P.idleT > 8) {
+      P.idleT = -Math.random() * 4;
+      P.act = { type: 'emote', name: FIDGETS[Math.floor(Math.random() * FIDGETS.length)], t: 0 };
+    }
+
+    // Jumps: standing, running, a sprinting long jump, a higher jump from a crouch, a wall jump, and one more in the air.
+    P.jumpBuffer = input.jump ? 0.12 : Math.max(0, P.jumpBuffer - dt);
+    P.coyote = P.grounded ? 0.1 : Math.max(0, P.coyote - dt);
+    const noJump = P.swim || (P.act && (P.act.type === 'roll' || P.act.type === 'bonk' || P.act.type === 'skid' || P.act.type === 'wallcatch' || P.act.type === 'dazed' || P.act.type === 'netted'));
+    if (!noJump && P.jumpBuffer > 0 && P.coyote > 0) {
+      const crouchJump = P.wantCrouch;
+      if (canStand()) P.crouch = P.wantCrouch = false;
+      if (!P.crouch) {
+        const sp = Math.hypot(P.vel.x, P.vel.z);
+        P.jumpKind = crouchJump ? 'high' : sp > 5.8 ? 'long' : sp > 2.5 ? 'run' : 'stand';
+        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1) * (1 + TUNE.catJump * shiftK('legs'));   // cat legs spring higher
+        if (P.jumpKind === 'long') { P.vel.x *= 1.08; P.vel.z *= 1.08; }
+        P.vel.y = fold('jump', P.vel.y, crouchJump);   // a kit's spring (stretchy legs ...)
+        P.lead = Math.sin(anim.phase) > 0 ? 1 : -1;
+        P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.airT = 0;
+        sfx('jump');
+        if (P.act && (P.act.type === 'slide' || P.act.type === 'kick')) P.act = null;   // slide jump keeps the slide's speed
+      }
+    } else if (!noJump && P.jumpBuffer > 0 && !P.grounded) {
+      const n = wallContact();   // wall jump: kick off whatever wall you are touching
+      if (n) {
+        P.vel.set(n[0] * 5.5, 6.8, n[1] * 5.5);
+        sfx('jump');
+        P.yaw = Math.atan2(n[0], n[1]); P.jumpBuffer = 0; P.climbCool = 0.3;
+        P.act = { type: 'walljump', t: 0, dur: 0.25 };
+      } else if (P.airJumps > 0 && !P.act) {   // double jump
+        P.vel.y = TUNE.jumpV * 0.95 * (1 + 0.3 * shiftK('legs')); P.airJumps = 0; P.jumpBuffer = 0;
+        if (mag > 0.2) { P.vel.x = wx * Math.max(top, 3); P.vel.z = wz * Math.max(top, 3); P.yaw = Math.atan2(wx, wz); }
+        P.act = { type: 'djump', t: 0, dur: 0.5 };
+        sfx('jump', 1.3);
+      }
+    }
+
+    // Things moving fast enough knock you over: thrown crates, balls, a galloping ocelot.
+    if (!knocked) {
+      const hz = first('hazard');   // something coming at her fast enough to knock her (a thrown crate, a galloping ocelot)
+      if (hz) knock(hz.vx, hz.vz, hz.heavy);
+    }
+
+    // Horizontal move in small steps so fast movement cannot tunnel through thin walls.
+    const ox = P.pos.x, oz = P.pos.z, preSp = Math.hypot(P.vel.x, P.vel.z);
+    const steps = Math.max(1, Math.ceil(preSp * dt / (TUNE.radius * 0.5)));
+    for (let i = 0; i < steps; i++) {
+      P.pos.x += P.vel.x * dt / steps; P.pos.z += P.vel.z * dt / steps;
+      collideWalls(P, TUNE.radius, bodyH(), TUNE.step);
+    }
+    const lim = TUNE.radius;   // the perimeter walls are only 3 m tall, so keep everyone inside the arena
+    P.pos.x = L.inRoomX(P.pos.x, lim); P.pos.z = L.inRoomZ(P.pos.z, lim);
+    const moved = dt > 0 ? Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt : preSp;
+    P.climbCool = Math.max(0, P.climbCool - dt);
+    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
+    if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
+    if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && tryDropHang(wx / mag, wz / mag)) return;
+    if (!P.swim && !locked && !P.carry && (POLES.length || BARS.length) && (!P.grounded || mag > 0.3) && tryPoleOrBar()) return;
+    if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && tryWallRun()) return;
+    // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
+    const blocked = preSp > 0.5 && moved < preSp * 0.35;
+    if (blocked && P.grounded && !locked && preSp > TUNE.bonk && !P.swim) knock(-P.vel.x, -P.vel.z, preSp > TUNE.knockdown);   // in the air you wall-jump instead
+    P.pushT = Math.max(0, P.pushT - dt);
+    P.brace = damp(P.brace, (blocked && mag > 0.3 && !P.act) || P.pushT > 0 ? 1 : 0, 10, dt);
+
+    // Vertical move: gravity (or floating), ceilings, then the ground.
+    const wasGrounded = P.grounded;
+    const floatY = L.WATER_Y - SWIM_FLOAT;
+    if (P.swim) {
+      // At the surface: jump kicks you up and out. Hold crouch to dive, hold jump to swim back up.
+      const surf = P.pos.y > floatY - 0.3, under = P.pos.y < floatY - 0.5;
+      if (input.jump && surf) { P.vel.y = 7.5; P.swim = false; }
+      else if (under && mag > 0.2 && !input.up && !input.down) {   // underwater: swim where the camera looks, up and down too
+        const pitch = clamp(-camera.getWorldDirection(probe.pos).y, -1, 1);
+        P.vel.y = damp(P.vel.y, -pitch * top * 1.2 * mag, 4, dt);
+      } else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : (under && P.air > 0 ? 0.25 : clamp((floatY - P.pos.y) * 3, -2, 2)), 5, dt);
+      // breath: a long dive runs her out of air, then she has to kick for the surface
+      const headUnder = P.pos.y + 1.45 * HERO_K < L.WATER_Y;
+      P.air = headUnder ? Math.max(0, P.air - dt / TUNE.breath) : Math.min(1, P.air + dt * 0.8);
+      if (P.air <= 0) { P.vel.y = Math.max(P.vel.y, 3); if (!P.gasp) { P.gasp = true; ptoast('Out of air!'); sfx('splash', 0.4, P.pos); } }
+      if (!headUnder && P.gasp) { P.gasp = false; say('Haah!'); }
+      if (input.roll && under && (P.dashCD || 0) <= 0) {   // a strong stroke: a burst where she faces
+        const d = camera.getWorldDirection(probe.pos).clone();
+        P.vel.set(d.x * 6, d.y * 6, d.z * 6); P.dashCD = 0.8; sfx('whoosh', 0.8, P.pos);
+      }
+    } else { P.vel.y -= TUNE.gravity * dt; P.air = Math.min(1, (P.air === undefined ? 1 : P.air) + dt); }
+    P.dashCD = Math.max(0, (P.dashCD || 0) - dt);
+    if (!P.swim) for (const f of HOOKS.glide || []) f(C, wx, wz, mag, dt);
+    P.pos.y += P.vel.y * dt;
+    hitCeiling(P, TUNE.radius, bodyH());
+    const g = groundBelow(P, TUNE.radius, TUNE.step);
+    if (!P.swim && L.inWater(P.pos.x, P.pos.z) && P.pos.y < floatY - 0.1 && P.vel.y <= 0 && g < floatY - 0.1) {
+      sfx('splash', clamp(-P.vel.y / 8, 0.3, 1), P.pos);
+      P.swim = true; P.vel.y *= 0.3; P.wantCrouch = P.crouch = false;
+      if (P.act && P.act.type !== 'emote') P.act = null;
+    }
+    if (P.swim && (g > floatY + 0.05 || !L.inWater(P.pos.x, P.pos.z))) P.swim = false;   // waded out up the beach
+    if (P.swim) {
+      if (P.pos.y < g) P.pos.y = g;
+      P.grounded = false; P.airJumps = 1;
+    } else {
+      const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
+      if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
+        if (wasGrounded && P.pos.y - g > 0.12 && Math.hypot(P.vel.x, P.vel.z) > 6.2 && !P.act && Math.random() < TUNE.tripChance) P.tripNow = true;   // sprinting down steps
+        if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
+          const soft = 1 + 0.8 * shiftK('legs') + sum('landSoft');   // cat legs (or stretching legs) soak up big drops
+          const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
+          if (any('land', -P.vel.y)) { P.vel.y *= 0.5; P.pos.y += 0.05; return; }   // straight through it
+          if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
+          if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
+            P.act = { type: 'roll', t: 0, dur: 0.6 };
+            P.yaw = Math.atan2(P.vel.x, P.vel.z); P.vel.x *= 1.2; P.vel.z *= 1.2;
+            anim.land = 0.15; sfx('whoosh');
+          } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
+            startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
+            sfx('bonk', 1, P.pos); impactSound(P.pos, impact, heroWeight() * 60, 'body'); say('Oof!'); shake(0.4);
+            return;
+          } else {
+            anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
+            if (impact > 3) landSound(P.pos, impact, heroWeight());
+            if (impact > 9.5 && sp < 2.5 && !P.act && !P.carry) {   // a big drop standing still: the hero landing, one knee and a fist down
+              P.act = { type: 'heroland', t: 0, dur: 0.85 }; shake(0.3); sfx('thunk', 1, P.pos);
+            }
+            P.edgeLand = true;   // check the footing once she is down
+          }
+        }
+        P.pos.y = g; P.vel.y = Math.min(P.vel.y, 0); if (P.pos.y <= g) P.vel.y = 0; P.grounded = true; P.airJumps = 1; P.airT = 0;
+      } else { P.grounded = false; P.airT += dt; }
+    }
+    P.narrow = P.grounded && narrowUnder();
+    if (P.narrow && shiftK('tail') > 0.6 && !P.act && (mag < 0.1 || Math.abs((P.narrow.x1 - P.narrow.x0 > P.narrow.z1 - P.narrow.z0 ? wz : wx) / mag) < 0.6)) {
+      const s = P.narrow;   // the tail keeps her on the rail: drift back to its centre line unless she steers off it
+      if (s.x1 - s.x0 > s.z1 - s.z0) P.pos.z = damp(P.pos.z, (s.z0 + s.z1) / 2, 10, dt); else P.pos.x = damp(P.pos.x, (s.x0 + s.x1) / 2, 10, dt);
+    }
+    if (P.tripNow) { P.tripNow = false; if (P.grounded) stumble('trip', Math.sin(P.yaw), Math.cos(P.yaw), 1.2); }
+    if (P.edgeLand) {   // landed right on a lip: wobble and catch her balance
+      P.edgeLand = false;
+      const sp = Math.hypot(P.vel.x, P.vel.z), fx = sp > 0.3 ? P.vel.x / sp : Math.sin(P.yaw), fz = sp > 0.3 ? P.vel.z / sp : Math.cos(P.yaw);
+      probe.pos.set(P.pos.x + fx * 0.32, P.pos.y + 0.05, P.pos.z + fz * 0.32);
+      if (P.grounded && shiftK('tail') < 0.6 && P.pos.y - groundBelow(probe, 0.05, 0.3) > 0.6) { P.vel.x *= 0.2; P.vel.z *= 0.2; stumble('edge', -fx, -fz, 0.4); }
+    }
+    // At the edge of a drop, standing still: wobble.
+    P.teeter = false;
+    if (P.grounded && !P.act && Math.hypot(P.vel.x, P.vel.z) < 0.4) {
+      probe.pos.set(P.pos.x + Math.sin(P.yaw) * 0.45, P.pos.y + 0.05, P.pos.z + Math.cos(P.yaw) * 0.45);
+      P.teeter = P.pos.y - groundBelow(probe, 0.05, 0.3) > 1.0 && shiftK('tail') < 0.6;   // the tail keeps her steady at an edge
+    }
+
+    // Stairs change height in jumps; the visible body eases between them.
+    P.visY = P.grounded ? damp(P.visY, P.pos.y, 18, dt) : P.pos.y;
+  }
+
+  /* ---------------------------------------------------------------- POSE (from greybox v22 11-pose)
+     Procedural animation: every joint is reset, then idle, walk/run, crouch and air poses are layered on.
+     Axis cheat sheet for the rest pose: rotation.x swings a limb forward (negative) or back (positive),
+     rotation.y twists, rotation.z raises an arm sideways / curls the fingers. */
+  const newAnim = () => ({ phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 });
+
+  function pose(dt, t) {
+    rig.rotation.x = 0;   // only a bar swing tips the whole body
+    if (C.attached && C.attached.pose && C.attached.pose(C, dt, t) !== false) return;   // something it holds on to poses it (a ride ...)
+    if (RD.on) return poseRagdoll();
+    if (P.zip) return poseZip(dt, t);
+    if (P.climb) return poseClimb(dt, t);
+    if (P.hang) return poseHang(dt, t);
+    if (P.pole) return posePole(dt, t);
+    if (P.bar) return poseBar(dt, t);
+    if (P.wallrun && !anim.inWallRun) return poseWallRun(dt, t);
+    if (P.mantle) return poseMantle(dt, t);
+    if (P.swim) return poseSwim(dt, t);
+    if (P.act && (P.act.type === 'roll' || P.act.type === 'flip')) return poseRoll(dt, t);
+    if (P.act && P.act.type === 'slide') return poseSlide(dt, t);
+    if (P.act && P.act.type === 'emote') return poseEmote(dt, t);
+    if (P.act && P.act.type === 'bonk') return P.act.variant === 'kip' ? poseKipup(dt, t) : P.act.variant === 'kneel' ? poseGetupKneel(dt, t)
+      : P.act.front ? poseGetupFront(dt, t) : P.act.heavy ? poseKnockdown(dt, t) : poseStagger(dt, t);
+    if (P.act && P.act.type === 'stumble') return poseStumble(dt, t);
+    if (P.act && P.act.type === 'wallcatch') return poseWallCatch(dt, t);
+    if (P.act && P.act.type === 'dazed') return poseDazed(dt, t);
+    if (P.act && POSE_ACTS[P.act.type]) return POSE_ACTS[P.act.type](C, dt, t);   // an act a kit added (netted ...)
+    if (P.vault) return poseVault(dt, t);
+    if (P.act && P.act.type === 'kick') return poseKick(dt, t);
+    if (P.act && P.act.type === 'heroland') return poseHeroLand(dt, t);
+    if (P.act && P.act.type === 'skid') return poseSkid(dt, t);
+    const sp = Math.hypot(P.vel.x, P.vel.z);
+    anim.gait = damp(anim.gait, P.grounded ? clamp(sp / 1.2, 0, 1) : 0, 10, dt);
+    anim.run = damp(anim.run, clamp((sp - 3) / 3.5, 0, 1), 6, dt);
+    anim.air = damp(anim.air, P.grounded ? 0 : 1, 12, dt);
+    anim.crouch = damp(anim.crouch, P.crouch ? 1 : 0, 10, dt);
+    anim.land = Math.max(0, (anim.land || 0) - dt * 2.5);
+    anim.balance = damp(anim.balance || 0, P.narrow ? (shiftK('tail') > 0.6 ? 0.3 : 1) : 0, 6, dt);   // with the tail balancing, the arms relax
+    if (sp > 0.05) anim.phase += dt * Math.PI * 2 * (0.85 + 0.2 * sp);
+    const stepIdx = Math.floor(anim.phase / Math.PI);   // one footfall per half stride
+    if (stepIdx !== anim.stepIdx && anim.gait > 0.5 && P.grounded) footstep((stepIdx % 2 ? nodes.footL : nodes.footR).getWorldPosition(new T.Vector3()), heroWeight(), anim.run);
+    anim.stepIdx = stepIdx;
+    const { gait, run, air, phase } = anim;
+    const cr = Math.max(anim.crouch, anim.land * 0.85);
+    // Walk: short steps, little knee lift, loose arms. Sprint: lean in, high knees, pumping arms.
+    const walk = clamp(1 - (sp - 1.4) / 1.6, 0, 1) * gait, sprint = clamp((sp - 6.2) / 1.2, 0, 1) * gait;
+    // Lean into turns, forward when speeding up and back when slowing down.
+    const turn = Math.atan2(Math.sin(P.yaw - (anim.prevYaw === undefined ? P.yaw : anim.prevYaw)), Math.cos(P.yaw - (anim.prevYaw === undefined ? P.yaw : anim.prevYaw))) / Math.max(dt, 1e-4);
+    const accel = (sp - (anim.prevSp || 0)) / Math.max(dt, 1e-4);
+    anim.prevYaw = P.yaw; anim.prevSp = sp;
+    anim.lean = damp(anim.lean || 0, P.grounded ? clamp(-turn * sp * 0.02, -0.35, 0.35) : 0, 6, dt);
+    anim.accLean = damp(anim.accLean || 0, P.grounded ? clamp(accel * 0.025, -0.25, 0.2) : 0, 6, dt);
+    anim.airT = P.grounded ? 0 : (anim.airT || 0) + dt;
+    anim.brace = P.brace;
+    const N = nodes;
+
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+
+    const sw = Math.sin(phase), cw = Math.cos(phase);
+    const breath = Math.sin(t * 1.6);
+    const rising = clamp(P.vel.y / TUNE.jumpV, -1, 1);
+
+    // Pelvis, the four back joints, neck and head.
+    N.pelvis.rotation.set(0.06 * run * gait + 0.12 * sprint + 0.4 * cr - 0.12 * air + anim.accLean + 0.12 * anim.brace,
+      -0.14 * sw * gait * (1 - 0.4 * walk), 0.05 * cw * gait + anim.lean);
+    for (let i = 1; i <= 4; i++) {
+      N['spine' + i].rotation.set(
+        0.035 * run * gait + 0.04 * sprint + 0.075 * cr + 0.012 * breath * (i > 1 ? 1 : 0),
+        0.075 * sw * gait,
+        -0.0125 * cw * gait);
+    }
+    const lookIdle = 0.18 * Math.sin(t * 0.45) * (1 - gait) * (1 - air);
+    N.neck.rotation.set(-0.3 * cr - 0.07 * run * gait, -0.08 * sw * gait + lookIdle * 0.4, 0);
+    N.head.rotation.set(-0.3 * cr - 0.07 * run * gait + 0.12 * air * rising, -0.08 * sw * gait + lookIdle * 0.6, 0);
+    // The head turns toward where the camera looks, or toward the camera when it is in front of you.
+    const cy = C.player === 0 ? cam.yaw : P.yaw + Math.PI, camF = cy + Math.PI;   // only player one follows the camera with her eyes
+    let dl = Math.atan2(Math.sin(camF - P.yaw), Math.cos(camF - P.yaw));
+    if (Math.abs(dl) > 2.2) dl = Math.atan2(Math.sin(cy - P.yaw), Math.cos(cy - P.yaw));
+    let pitchTo = 0;
+    const lt = lookTarget();   // something worth looking at nearby wins over the camera
+    if (lt) {
+      dl = Math.atan2(Math.sin(Math.atan2(lt.x - P.pos.x, lt.z - P.pos.z) - P.yaw), Math.cos(Math.atan2(lt.x - P.pos.x, lt.z - P.pos.z) - P.yaw));
+      pitchTo = clamp(Math.atan2(lt.y - (P.visY + 1.6), Math.hypot(lt.x - P.pos.x, lt.z - P.pos.z)), -0.6, 0.6);
+    }
+    anim.look = damp(anim.look || 0, clamp(dl, -1.1, 1.1) * (1 - 0.7 * gait), 4, dt);
+    anim.lookUp = damp(anim.lookUp || 0, pitchTo * (1 - 0.5 * gait), 4, dt);
+    N.neck.rotation.y += anim.look * 0.4;
+    N.head.rotation.y += anim.look * 0.45;
+    N.neck.rotation.x -= anim.lookUp * 0.4;
+    N.head.rotation.x -= anim.lookUp * 0.5;
+
+    for (const [S, s] of SIDES) {
+      const q = s > 0 ? phase : phase + Math.PI;
+      const sn = Math.sin(q), cs = Math.cos(q);
+
+      // Leg: hip, knee, ankle, ball of the foot, toes.
+      const A = (0.42 + 0.38 * run) * gait * (1 - 0.4 * cr);
+      let thigh = -A * sn - 0.12 * run * gait - 1.15 * cr;
+      let knee = 0.08 * gait + (0.75 + 0.75 * run + 0.5 * sprint) * (1 - 0.55 * walk) * gait * Math.pow(Math.max(0, cs), 1.2) + 2.0 * cr;
+      thigh -= 0.25 * sprint * Math.max(0, -sn);   // high knees
+      const ap = airLegs(s, rising, t);
+      thigh = lerp(thigh, ap[0], air);
+      knee = lerp(knee, ap[1], air);
+      let ankle = clamp(-(thigh + knee) * lerp(0.62, 1, cr), -0.95, 0.7);
+      ankle = lerp(ankle, 0.45, air);
+      const heelLift = Math.max(0, thigh + knee + ankle);
+      const ballBend = lerp(-heelLift * 0.9, 0.25, air);
+      N['pelvisSide' + S].rotation.set(thigh * 0.06, 0, s * 0.04 * cs * gait);
+      N['hip' + S].rotation.set(thigh, 0, s * (0.02 + 0.06 * cr));
+      N['knee' + S].rotation.x = knee;
+      N['ankle' + S].rotation.x = ankle;
+      N['foot' + S].rotation.x = ballBend;
+      for (let i = 1; i <= 5; i++) {
+        const wiggle = 0.05 * Math.sin(t * 2.1 + i * 1.3 + s) * (1 - gait);
+        N['toe' + i + 'a' + S].rotation.set(ballBend * 0.25 + wiggle, s * (i - 3) * 0.03, 0);
+        N['toe' + i + 'b' + S].rotation.x = 0.12 + 0.35 * air + heelLift * 0.2;
+      }
+
+      // Arm: collar bone, shoulder, elbow, wrist, then every finger joint. Arms swing against the legs.
+      const armA = (0.3 + 0.55 * run + 0.3 * sprint) * gait * (1 - 0.3 * walk);
+      const swing = armA * s * sw;
+      N['clavicle' + S].rotation.set(0, swing * 0.18, s * (0.03 * breath + 0.25 * air));
+      N['scapula' + S].rotation.set(0, swing * 0.15, s * 0.02 * breath);   // the blade glides round the ribs with the swing
+      N['shoulder' + S].rotation.set(
+        lerp(swing - 0.08 * run * gait - 0.25 * cr + 0.95 * anim.crouch * (1 - gait) - 0.55 * (anim.land || 0), airArm(s, rising, t), air),   // crouched still: arms swing back, loaded to jump
+        0,
+        s * (0.09 + 0.05 * run * gait + 0.12 * cr + 0.75 * air + anim.balance * (1.25 + 0.12 * Math.sin(t * 2.3 + s))));
+      N['elbow' + S].rotation.x = -(0.18 + (0.25 + 0.95 * run + 0.3 * sprint) * gait * (1 - 0.6 * walk) + 0.3 * gait * Math.max(0, -s * sw) + 0.55 * cr + 0.5 * air);
+      N['wrist' + S].rotation.set(-0.08, 0, -s * 0.1);
+      const curl = 0.22 + 0.95 * run * gait + 0.25 * cr + 0.07 * Math.sin(t * 1.3 + s * 2) + (P.jumpKind === 'high' || P.jumpKind === 'stand' ? 0.8 * air : 0);   // fists in the air
+      FINGERS.forEach(([n], i) => {
+        const c = curl * (1 + i * 0.1);
+        N[n + '1' + S].rotation.set(0, 0, -s * c * 0.9);
+        N[n + '2' + S].rotation.z = -s * c * 1.1;
+        N[n + '3' + S].rotation.z = -s * c * 0.7;
+      });
+      N['thumb1' + S].rotation.set(-0.15, 0, -s * (0.2 + curl * 0.35));
+      N['thumb2' + S].rotation.x = curl * 0.45;
+      N['thumb3' + S].rotation.x = curl * 0.45;
+    }
+    if (anim.brace > 0.02 && !P.carry) {   // hands flat on the wall (or the crate you are pushing)
+      const b = anim.brace;
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(lerp(N['shoulder' + S].rotation.x, -1.45, b), 0, lerp(N['shoulder' + S].rotation.z, s * 0.25, b));
+        N['elbow' + S].rotation.x = lerp(N['elbow' + S].rotation.x, -0.4, b);
+        N['wrist' + S].rotation.x = 0.9 * b;
+        curlFingers(S, s, 0.1);
+      }
+    }
+    if (P.teeter) {   // wobbling at the edge: arms windmill, one foot comes up
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-1.5 + 1.4 * Math.sin(t * 9 + (s > 0 ? 0 : Math.PI)), 0, s * 1.0);
+        N['elbow' + S].rotation.x = -0.2;
+      }
+      N.pelvis.rotation.x += 0.15 * Math.sin(t * 4.5);
+      N.hipR.rotation.x = -0.35; N.kneeR.rotation.x = 0.6;
+    }
+    if (P.carry) {   // arms out front, holding it
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-1.15, 0, s * 0.35);
+        N['elbow' + S].rotation.x = -0.55;
+        N['wrist' + S].rotation.set(0, 0, 0);
+        curlFingers(S, s, 0.4);
+      }
+    }
+
+    plantFeet(dt);
+  }
+
+  // Leg and arm angles in the air, by the kind of jump: [thigh, knee] and the shoulder swing.
+  function airLegs(s, rising, t) {
+    const lead = s === P.lead;
+    if (P.act && P.act.type === 'djump') { const k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI); return [lerp(-0.6, -1.7, k), lerp(0.9, 2.3, k)]; }
+    if (anim.airT > 0.8 && P.vel.y < -9) return [-0.6 + 0.6 * Math.sin(t * 10 + s * 1.6), 0.8 + 0.5 * Math.sin(t * 10 + s * 1.6 + 1)];   // flailing
+    switch (P.jumpKind) {
+      case 'run': return lead ? [-1.1 + 0.2 * rising, 1.0] : [0.45, 1.5];
+      case 'long': {   // run in the air, then both legs out front for the landing
+        if (rising < -0.4) return [-1.35, 0.35];
+        const q = t * 9 + (s > 0 ? 0 : Math.PI);
+        return [-0.5 - 0.6 * Math.sin(q), 0.9 + 0.6 * Math.max(0, Math.cos(q))];
+      }
+      case 'high': {   // pushed out straight at take-off, tucked tight at the top, feet reaching forward to land
+        const tk = clamp(1 - Math.abs(rising) * 1.2, 0, 1), reach = clamp(-rising * 1.6 - 0.3, 0, 1);
+        return [lerp(-1.3 * tk - 0.2, -1.25, reach), lerp(0.2 + 1.9 * tk, 0.7, reach)];
+      }
+      default: return [(s > 0 ? -0.8 : -0.2) + 0.25 * rising, s > 0 ? 1.25 : 0.6];
+    }
+  }
+  function airArm(s, rising, t) {
+    const lead = s === P.lead;
+    if (P.act && P.act.type === 'djump') return -2.4 * Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI) - 0.4;
+    if (anim.airT > 0.8 && P.vel.y < -9) return -(t * 12 + (s > 0 ? 0 : Math.PI)) % (Math.PI * 2);   // windmilling
+    switch (P.jumpKind) {
+      case 'run': return lead ? 0.6 : -0.9;
+      case 'long': return rising < -0.4 ? -1.2 : -1.3 + 1.2 * Math.sin(t * 9 + (s > 0 ? Math.PI : 0));
+      // The arm-swing jump (after Marey's photographs): arms drive up through take-off, overhead at the top,
+      // then swing forward to meet the landing.
+      case 'high': return rising > 0 ? lerp(-2.9, -2.4, rising) : lerp(-2.9, -1.2, clamp(-rising * 1.5, 0, 1));
+      default: return rising > 0 ? -0.6 - 1.3 * rising : lerp(-1.4, -1.0, clamp(-rising, 0, 1));
+    }
+  }
+
+  // Ran into something: hands up to the face, rocking back a step.
+  function poseStagger(dt, t) {
+    const N = nodes, k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.3 * k;
+    N.neck.rotation.x = -0.3 * k; N.head.rotation.set(-0.2 * k, 0.2 * Math.sin(t * 20) * k, 0);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-1.3 * k, 0, s * 0.2 * k);
+      N['elbow' + S].rotation.x = -2.1 * k;
+      curlFingers(S, s, 0.3);
+    }
+    N.hipR.rotation.x = 0.35 * k; N.kneeR.rotation.x = 0.4 * k; N.hipL.rotation.x = -0.2 * k;
+    plantFeet(dt);
+  }
+  // Flat on your back: fall (0-0.45 s), lie there dazed (to 1.4 s), sit up and get to your feet (to 2.4 s).
+  function poseKnockdown(dt, t) {
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    let pelvisY;
+    if (tt < 0.45) {
+      const f = smooth(tt / 0.45);
+      N.pelvis.rotation.x = -1.5 * f;
+      pelvisY = lerp(1.0, 0.16, f);
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-2.2 * (1 - f) - 0.5, 0, s * (0.5 + 0.8 * f));
+        N['elbow' + S].rotation.x = -0.5;
+        N['hip' + S].rotation.set(-0.5 * f, 0, s * 0.2 * f);
+        N['knee' + S].rotation.x = 0.4 * f;
+      }
+    } else if (tt < 1.4) {
+      N.pelvis.rotation.x = -Math.PI / 2;
+      pelvisY = 0.14;
+      N.neck.rotation.y = 0.4 * Math.sin(t * 3); N.head.rotation.y = 0.3 * Math.sin(t * 3);   // seeing stars
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-0.2, 0, s * 1.2);
+        N['elbow' + S].rotation.x = -0.3;
+        N['hip' + S].rotation.set(0, 0, s * 0.25);
+        curlFingers(S, s, 0.2);
+      }
+    } else {
+      const g = clamp((tt - 1.4) / 1.0, 0, 1);
+      if (g < 0.5) {   // sit up, knees up, hands behind
+        const k = smooth(g / 0.5);
+        N.pelvis.rotation.x = lerp(-Math.PI / 2, -0.35, k);
+        pelvisY = lerp(0.14, 0.2, k);
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(-1.6 * k, 0, s * 0.15);
+          N['knee' + S].rotation.x = 2.1 * k;
+          N['shoulder' + S].rotation.set(0.6 * k - 0.2 * (1 - k), 0, s * lerp(1.2, 0.3, k));
+          N['elbow' + S].rotation.x = -0.2;
+        }
+      } else {   // push up to standing
+        const k = smooth((g - 0.5) / 0.5);
+        N.pelvis.rotation.x = lerp(-0.35, 0, k) + 0.4 * Math.sin(k * Math.PI);
+        pelvisY = lerp(0.2, 1.0, k);
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(lerp(-1.6, 0, k), 0, s * 0.15 * (1 - k));
+          N['knee' + S].rotation.x = lerp(2.1, 0.05, k);
+          N['ankle' + S].rotation.x = -0.4 * Math.sin(k * Math.PI);
+          N['shoulder' + S].rotation.set(lerp(0.6, 0, k), 0, s * lerp(0.3, 0.09, k));
+        }
+      }
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = pelvisY;
+    anim.pelvisH = pelvisY;
+    blendFromRagdoll(dt);
+  }
+  // Face down: push up onto your knees, bring a foot forward, stand.
+  function poseGetupFront(dt, t) {
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    let pelvisY;
+    const a = smooth(clamp((tt - 0.3) / 0.6, 0, 1)), b2 = smooth(clamp((tt - 0.9) / 0.5, 0, 1)), c = smooth(clamp((tt - 1.4) / 0.8, 0, 1));
+    N.pelvis.rotation.x = lerp(lerp(Math.PI / 2, 0.25, a), 0, c);
+    pelvisY = lerp(lerp(lerp(0.13, 0.5, a), 0.56, b2), 1.0, c);
+    N.neck.rotation.x = lerp(-0.6, 0, a);
+    for (const [S, s] of SIDES) {
+      const front = s > 0;   // the left foot comes forward
+      N['shoulder' + S].rotation.set(lerp(lerp(-1.1, -0.3, a), 0, c), 0, s * lerp(0.45, 0.09, a));
+      N['elbow' + S].rotation.x = lerp(lerp(-1.5, -0.1, a), -0.18, c);
+      N['hip' + S].rotation.x = lerp(front ? lerp(-0.25 * a, -1.5, b2) : -0.25 * a + 0.1 * b2, 0, c);
+      N['knee' + S].rotation.x = lerp(lerp(0.1, 1.6, a), 0.05, c);
+      N['ankle' + S].rotation.x = front ? lerp(0, 0.1, b2) * (1 - c) : lerp(0.5, 0, c);
+      curlFingers(S, s, 0.2);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = pelvisY;
+    anim.pelvisH = pelvisY;
+    blendFromRagdoll(dt);
+  }
+  // Speed vault: a hand on the top, legs tucked and swung to the side.
+  // On a pole: arms round it, legs gripping, hands sliding as she climbs.
+  function posePole(dt, t) {
+    const N = nodes, o = P.pole;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw; N.pelvis.position.y = 1.0;
+    N.pelvis.rotation.x = -0.15;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-0.9, 0, s * 0.25); N['knee' + S].rotation.x = 1.3; N['ankle' + S].rotation.x = -0.3;
+      N['shoulder' + S].rotation.set(-2.2, 0, s * 0.15); N['elbow' + S].rotation.x = -0.6;
+    }
+    rig.updateMatrixWorld(true);
+    const climb = Math.sin(o.y * 4);
+    for (const [S, s] of SIDES) {
+      reachHand(S, new T.Vector3(o.p.x, P.pos.y + (1.6 + 0.15 * s * climb) * HERO_K, o.p.z), 1);
+      curlFingers(S, s, 1.2);
+    }
+  }
+  // Swinging on a bar: arms straight up, the body a pendulum; a little pike on the forward swing.
+  function poseBar(dt, t) {
+    const N = nodes, o = P.bar;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.rotation.order = 'YXZ';
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.set(-o.th, Math.atan2(o.nx, o.nz), 0); N.pelvis.position.y = 1.0;
+    const pike = clamp(o.w * 0.25, -0.6, 0.6);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-3.05, 0, s * 0.12); N['elbow' + S].rotation.x = -0.05;
+      N['hip' + S].rotation.x = -Math.max(0, pike) * 0.9 + Math.max(0, -pike) * 0.4; N['knee' + S].rotation.x = 0.1 + Math.max(0, -pike) * 0.5;
+      N['ankle' + S].rotation.x = 0.5;
+    }
+    rig.updateMatrixWorld(true);
+    const b = o.b, hx = b.alongX ? b.x + o.along : b.x, hz = b.alongX ? b.z : b.z + o.along;
+    for (const [S, s] of SIDES) {
+      const lat = s * 0.2;
+      reachHand(S, new T.Vector3(hx + (b.alongX ? lat : 0), b.y, hz + (b.alongX ? 0 : lat)), 1);
+      curlFingers(S, s, 1.3);
+    }
+  }
+  // Hanging from a ledge by the fingertips: arms up, hands on the edge, legs hanging (and swinging a little as she shimmies).
+  function poseHang(dt, t) {
+    const N = nodes, h = P.hang, sh = Math.sin(h.phase * 2);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 1.0;
+    N.pelvis.rotation.set(-0.08, 0, 0.05 * sh);
+    N.neck.rotation.x = -0.25; N.head.rotation.x = -0.3;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(0.15 + 0.2 * Math.sin(t * 1.3 + s), 0, s * 0.05 * sh);
+      N['knee' + S].rotation.x = 0.25 + 0.15 * Math.sin(t * 1.3 + s + 1);
+      N['ankle' + S].rotation.x = 0.4;
+      N['shoulder' + S].rotation.set(-2.9, 0, s * 0.18);
+      N['elbow' + S].rotation.x = -0.15;
+    }
+    rig.updateMatrixWorld(true);
+    const rx = h.nz, rz = -h.nx;   // along the face (her left)
+    for (const [S, s] of SIDES) {   // hands onto the edge, hand over hand while shimmying
+      const lat = s * (0.22 + 0.06 * Math.sin(h.phase * 2 + (s > 0 ? 0 : Math.PI)));
+      const tgt = new T.Vector3(P.pos.x - h.nx * (TUNE.radius - 0.02) + rx * lat, h.s.y1 + 0.02, P.pos.z - h.nz * (TUNE.radius - 0.02) + rz * lat);
+      reachHand(S, tgt, 1);
+      N['wrist' + S].rotation.x = 0.6;
+      curlFingers(S, s, 1.3);
+    }
+  }
+  // Running along a wall: the normal run, leaning off the wall, the inside arm out for balance.
+  function poseWallRun(dt, t) {
+    const w = P.wallrun, g = P.grounded;
+    anim.inWallRun = true; P.grounded = true;
+    try { pose(dt, t); } finally { P.grounded = g; anim.inWallRun = false; }
+    rig.rotation.z = 0;
+    nodes.pelvis.rotation.z += -w.side * 0.45;
+    nodes.spine3.rotation.z += -w.side * 0.12;
+    const S = w.side > 0 ? 'L' : 'R', s = S === 'L' ? 1 : -1;
+    nodes['shoulder' + S].rotation.set(-0.4, 0, s * 1.3);
+  }
+  function poseVault(dt, t) {
+    const N = nodes, k = clamp(P.vault.t / P.vault.dur, 0, 1), w = Math.sin(k * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    if (P.vault.kong) {   // kong: dive forward onto both hands, legs tucked through, push off
+      const plant = clamp(k / 0.45, 0, 1), push = clamp((k - 0.45) / 0.55, 0, 1);
+      N.pelvis.rotation.set(1.1 * w, 0, 0);
+      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * w;
+      N.neck.rotation.x = -0.6 * w; N.head.rotation.x = -0.5 * w;
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(lerp(-2.2, -0.9, push) * w - 0.3 * (1 - w), 0, s * 0.2);
+        N['elbow' + S].rotation.x = -0.1; N['wrist' + S].rotation.x = 1.1 * plant * (1 - push);
+        N['hip' + S].rotation.set(-1.9 * w, 0, -s * 0.15); N['knee' + S].rotation.x = 2.1 * w;
+        curlFingers(S, s, 0.1);
+      }
+      rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+      N.pelvis.position.y = lerp(1.0, 0.75, w);
+      return;
+    }
+    N.pelvis.rotation.set(0.35 * w, 0.4 * w, -0.3 * w);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.05 * w;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-1.3 * w, 0, -0.6 * w);
+      N['knee' + S].rotation.x = 1.6 * w;
+    }
+    N.shoulderL.rotation.set(-0.5 * w, 0, 0.1); N.elbowL.rotation.x = -0.1; N.wristL.rotation.x = 0.9 * w;   // hand on the top
+    N.shoulderR.rotation.set(-0.8 * w, 0, -1.0 * w); N.elbowR.rotation.x = -0.4;
+    curlFingers('L', 1, 0.1); curlFingers('R', -1, 0.3);
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 0.85, w);
+  }
+  // Hero landing: down on the left knee, right foot planted, right fist on the ground, then up.
+  function poseHeroLand(dt, t) {
+    const N = nodes, k = clamp(P.act.t / P.act.dur, 0, 1), d = k < 0.7 ? 1 : 1 - smooth((k - 0.7) / 0.3);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(0.55 * d, 0.15 * d, 0);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * d;
+    N.neck.rotation.x = lerp(0.3, -0.5, smooth(clamp((k - 0.35) / 0.3, 0, 1))) * d; N.head.rotation.x = -0.2 * d;
+    N.hipL.rotation.set(-0.2 * d, 0, 0.1 * d); N.kneeL.rotation.x = 2.2 * d; N.ankleL.rotation.x = 0.6 * d; N.footL.rotation.x = 0.6 * d;   // knee down
+    N.hipR.rotation.set(-1.6 * d, 0, -0.15 * d); N.kneeR.rotation.x = 1.9 * d; N.ankleR.rotation.x = -0.2 * d;   // foot planted
+    N.shoulderR.rotation.set(-0.9 * d, 0, -0.25 * d); N.elbowR.rotation.x = -0.2 * d; curlFingers('R', -1, 1.4);   // fist down
+    N.shoulderL.rotation.set(0.7 * d, 0, 0.55 * d); N.elbowL.rotation.x = -0.5 * d; curlFingers('L', 1, 0.3);   // arm back
+    plantFeet(dt);
+  }
+  // Front kick with the right leg.
+  function poseKick(dt, t) {
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    const wind = clamp(tt / 0.15, 0, 1), strike = clamp((tt - 0.15) / 0.12, 0, 1), back = clamp((tt - 0.3) / 0.2, 0, 1);
+    const hip = lerp(lerp(0, 0.4, wind), -1.6, strike) * (1 - back);
+    const knee = lerp(lerp(0, 1.3, wind), 0.1, strike) * (1 - back);
+    N.hipR.rotation.x = hip; N.kneeR.rotation.x = knee; N.ankleR.rotation.x = 0.4 * strike * (1 - back);
+    N.pelvis.rotation.x = -0.18 * strike * (1 - back);
+    N.hipL.rotation.x = 0.1; N.kneeL.rotation.x = 0.15;
+    N.shoulderL.rotation.set(-0.6, 0, 0.3); N.shoulderR.rotation.set(0.6 * strike * (1 - back), 0, -0.4);
+    N.elbowL.rotation.x = -1.2; N.elbowR.rotation.x = -1.0;
+    curlFingers('L', 1, 1); curlFingers('R', -1, 1);
+    plantFeet(dt);
+  }
+  // Skidding to a stop: leaning back, front heel dug in, arms out.
+  function poseSkid(dt, t) {
+    const N = nodes, k = Math.sin(clamp(P.act.t / P.act.dur, 0, 1) * Math.PI * 0.5 + 0.6);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.35 * k;
+    N.hipL.rotation.x = -0.7 * k; N.kneeL.rotation.x = 0.15; N.ankleL.rotation.x = -0.35 * k;
+    N.hipR.rotation.x = 0.25 * k; N.kneeR.rotation.x = 0.9 * k;
+    for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(-0.4, 0, s * 0.9 * k); N['elbow' + S].rotation.x = -0.4; }
+    plantFeet(dt);
+  }
+
+  // The nearest thing worth a look: the dog, the ocelot, a creature, or something rolling past.
+  const lookPos = new T.Vector3();
+  function lookTarget() {
+    let best = null, bd = Infinity;
+    const fwdX = Math.sin(P.yaw), fwdZ = Math.cos(P.yaw);
+    const consider = (x, y, z, range) => {
+      const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.8 || d > range || (dx * fwdX + dz * fwdZ) / d < -0.3) return;
+      if (d < bd) { bd = d; best = { x, y, z }; }
+    };
+    for (const f of LOOKS) f(C, consider);   // the dog, the ocelot, creatures, things rolling past: each says where it is
+    for (const o of gb.character.ALL) if (o !== C && !o.off && o.nodes.head) { lookPos.setFromMatrixPosition(o.nodes.head.matrixWorld); consider(lookPos.x, lookPos.y, lookPos.z, 6); }
+    return best;
+  }
+
+  // Plant whichever foot is lowest on the ground. This is what makes the hips bob and the crouch sink.
+  /* Shoulder rhythm, run after every human pose: as an arm rises, part of the lift comes from the shoulder blade
+     rotating upward and the collar bone lifting (roughly 1 degree of blade for every 2 at the shoulder socket, as in a
+     real shoulder), and a forward reach slides the blade round the ribs. The socket gives up the same amount, so the
+     arm ends up where the pose put it. Twisting the wrist is shared with the forearm, where the palm really turns. */
+  function shoulderRhythm() {
+    if (RD.on || P.form !== 'human') return;
+    const N = nodes;
+    for (const [S, s] of SIDES) {
+      const sh = N['shoulder' + S], sc = N['scapula' + S], cl = N['clavicle' + S];
+      const abd = Math.max(0, sh.rotation.z * s), flex = Math.max(0, -sh.rotation.x);
+      const up = 0.33 * abd, lift = 0.12 * Math.max(0, abd - 1.3);
+      sc.rotation.z += s * up; cl.rotation.z += s * lift; sh.rotation.z -= s * (up + lift);
+      const fwd = 0.25 * Math.min(flex, 1.6);
+      sc.rotation.y -= s * fwd * 0.6; sc.rotation.z += s * 0.15 * Math.max(0, flex - 1.2);
+      sh.rotation.z -= s * 0.15 * Math.max(0, flex - 1.2);
+      const fa = N['forearm' + S], wr = N['wrist' + S];
+      fa.rotation.y += wr.rotation.y * 0.7; wr.rotation.y *= 0.3;
+    }
+  }
+
+  function plantFeet(dt, lift) {
+    const N = nodes;
+    rig.position.set(P.pos.x, 0, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 0;
+    rig.updateMatrixWorld(true);
+    let low = Infinity;
+    for (const p of solePoints) low = Math.min(low, p.matrixWorld.elements[13]);
+    anim.pelvisH = damp(anim.pelvisH, (SOLE - low) / RIG_SCALE, 30, dt);   // world height -> the rig's own units
+    N.pelvis.position.y = anim.pelvisH + (lift || 0);
+    rig.position.y = P.visY;
+  }
+
+  // Forward roll on the ground, front flip in the air: tuck into a ball and turn a full circle.
+  function poseRoll(dt, t) {
+    const N = nodes, a = P.act, k = clamp(a.t / a.dur, 0, 1);
+    const ease = k * k * (3 - 2 * k), tuck = Math.pow(Math.sin(k * Math.PI), 0.6);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = ease * Math.PI * 2;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.3 * tuck;
+    N.neck.rotation.x = 0.6 * tuck; N.head.rotation.x = 0.3 * tuck;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-1.9 * tuck, 0, s * 0.15 * tuck);
+      N['knee' + S].rotation.x = 2.3 * tuck;
+      N['ankle' + S].rotation.x = 0.5 * tuck;
+      N['shoulder' + S].rotation.set(-1.3 * tuck, 0, s * 0.25 * tuck);
+      N['elbow' + S].rotation.x = -1.7 * tuck;
+      curlFingers(S, s, tuck);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, a.type === 'roll' ? 0.5 : 0.9, tuck);
+  }
+
+  // Baseball slide: lean back, lead leg out straight, trailing leg folded under.
+  function poseSlide(dt, t) {
+    const N = nodes, k = clamp(P.act.t / P.act.dur, 0, 1), w = Math.min(1, k * 6) * Math.min(1, (1 - k) * 5);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.75 * w;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * w;
+    N.neck.rotation.x = 0.35 * w;
+    N.hipL.rotation.x = -0.85 * w; N.kneeL.rotation.x = 0.1 * w; N.ankleL.rotation.x = 0.3 * w;
+    N.hipR.rotation.x = -0.15 * w; N.kneeR.rotation.x = 1.9 * w; N.ankleR.rotation.x = 0.5 * w;
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(0.6 * w, 0, s * 0.5 * w);
+      N['elbow' + S].rotation.x = -0.3 * w;
+      curlFingers(S, s, 0.3);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 0.42, w);
+  }
+
+  // Emotes and idle fidgets. Each starts from the relaxed standing pose and blends in and out.
+  function poseEmote(dt, t) {
+    const N = nodes, e = P.act, tt = e.t, d = EMOTE_DUR[e.name] || Infinity;
+    const w = Math.min(1, tt * 3) * Math.min(1, (d - tt) * 3);
+    const breath = Math.sin(t * 1.6);
+    let seated = 0, lift = 0;   // seated: a fixed pelvis height instead of standing on the feet
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    for (const [S, s] of SIDES) { N['shoulder' + S].rotation.z = s * 0.09; N['elbow' + S].rotation.x = -0.18; curlFingers(S, s, 0.25); }
+    N.spine2.rotation.x = 0.012 * breath;
+    switch (e.name) {
+      case 'wave':
+        N.clavicleR.rotation.z = -0.2;
+        N.shoulderR.rotation.set(-0.25, 0, -2.55);
+        N.elbowR.rotation.x = -0.35 - 0.45 * (0.5 + 0.5 * Math.sin(tt * 11));
+        N.wristR.rotation.z = 0.2 * Math.sin(tt * 11);
+        curlFingers('R', -1, 0.05);
+        N.neck.rotation.y = -0.15; N.head.rotation.z = -0.12;
+        break;
+      case 'cheer': {
+        const hop = Math.max(0, Math.sin(tt * 7));
+        lift = 0.16 * hop;
+        for (const [S, s] of SIDES) {
+          N['clavicle' + S].rotation.z = s * 0.25;
+          N['shoulder' + S].rotation.set(-0.3, 0, s * 2.75);
+          N['elbow' + S].rotation.x = -0.35;
+          curlFingers(S, s, 1.2);
+          N['knee' + S].rotation.x = 0.25 * (1 - hop);
+          N['ankle' + S].rotation.x = 0.5 * hop;
+        }
+        N.head.rotation.x = -0.35;
+        break;
+      }
+      case 'dance': {
+        const b = tt * Math.PI * 4, sway = Math.sin(b / 2), bob = Math.abs(Math.sin(b));   // two beats a second
+        N.pelvis.rotation.set(0.05, 0.3 * sway, 0.12 * sway);
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.set(0.02, -0.06 * sway, -0.05 * sway);
+        N.neck.rotation.set(0.15 * Math.sin(b), 0, 0.1 * sway);
+        for (const [S, s] of SIDES) {
+          const ph = s > 0 ? sway : -sway;
+          N['hip' + S].rotation.set(-0.3 - 0.2 * bob, 0, s * 0.12);
+          N['knee' + S].rotation.x = 0.55 + 0.35 * bob;
+          N['ankle' + S].rotation.x = -0.25 - 0.15 * bob;
+          N['shoulder' + S].rotation.set(-1.0 - 0.9 * ph, 0, s * 0.45);
+          N['elbow' + S].rotation.x = -1.5 + 0.4 * ph;
+          curlFingers(S, s, 0.9);
+        }
+        break;
+      }
+      case 'point':
+        N.shoulderR.rotation.set(-1.5, 0, -0.05);
+        N.elbowR.rotation.x = -0.05;
+        curlFingers('R', -1, 1.2);
+        N.index1R.rotation.set(0, 0, 0); N.index2R.rotation.z = 0; N.index3R.rotation.z = 0;
+        N.shoulderL.rotation.set(0.25, -0.6, 0.75); N.elbowL.rotation.x = -1.6;   // other hand on the hip
+        N.pelvis.rotation.y = 0.1;
+        break;
+      case 'bow': {
+        const a = Math.sin(Math.min(1, tt / d) * Math.PI);
+        N.pelvis.rotation.x = 0.35 * a;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.18 * a;
+        N.neck.rotation.x = 0.25 * a;
+        N.hipL.rotation.x = -0.35 * a; N.hipR.rotation.x = -0.35 * a;   // keeps the legs upright under the tipped pelvis
+        N.shoulderR.rotation.set(-0.7, 0.6, -0.2); N.elbowR.rotation.x = -1.7;   // hand across the belly
+        N.shoulderL.rotation.set(0.45, 0, 0.15); N.elbowL.rotation.x = -1.2;    // hand behind the back
+        break;
+      }
+      case 'sit':   // cross-legged on the floor
+        seated = 0.17;
+        N.pelvis.rotation.x = -0.1;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.06;
+        N.neck.rotation.x = 0.05 + 0.02 * breath;
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(-1.45, -s * 0.45, s * 0.85);
+          N['knee' + S].rotation.x = 2.35;
+          N['ankle' + S].rotation.x = 0.4;
+          N['shoulder' + S].rotation.set(-0.55, 0, s * 0.3);
+          N['elbow' + S].rotation.x = -0.55;
+          N['wrist' + S].rotation.x = 0.3;
+          curlFingers(S, s, 0.4);
+        }
+        break;
+      case 'lie':   // on the back, hands behind the head, one knee up
+        seated = 0.13;
+        N.pelvis.rotation.x = -Math.PI / 2;
+        N.spine1.rotation.x = -0.02 * breath;
+        N.neck.rotation.x = 0.35;
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.set(-0.2, 0, s * 2.7);
+          N['elbow' + S].rotation.x = -2.3;
+          curlFingers(S, s, 0.3);
+        }
+        N.hipR.rotation.x = -0.9; N.kneeR.rotation.x = 1.7; N.ankleR.rotation.x = -0.4;
+        N.ankleL.rotation.x = 0.5;
+        break;
+      case 'tpose':   // every joint at zero, arms straight out: the rig's reference pose
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.z = s * Math.PI / 2;
+          N['elbow' + S].rotation.x = 0;
+          curlFingers(S, s, 0);
+        }
+        N.spine2.rotation.x = 0;
+        break;
+      case 'stretch':
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = -0.05;
+        N.neck.rotation.x = -0.3;
+        lift = 0.04;
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.set(-2.9, 0, s * 0.3);
+          N['elbow' + S].rotation.x = -0.3;
+          N['ankle' + S].rotation.x = 0.35;
+          curlFingers(S, s, 0.6);
+        }
+        break;
+      case 'lookHand':
+        N.shoulderR.rotation.set(-1.1, 0, -0.2);
+        N.elbowR.rotation.x = -1.6;
+        curlFingers('R', -1, 0.2 + 0.6 * (0.5 + 0.5 * Math.sin(tt * 3)));
+        N.neck.rotation.set(0.2, -0.25, 0); N.head.rotation.x = 0.45;
+        break;
+      case 'mine':
+        for (const [n, r] of Object.entries(SAVED.human || {})) if (N[n]) N[n].rotation.set(r[0], r[1], r[2]);
+        break;
+      case 'pet': {   // squat down and stroke the dog's head
+        const stroke = Math.sin(tt * 6);
+        N.pelvis.rotation.x = 0.25;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.1;
+        N.neck.rotation.x = 0.3;
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(-1.75, 0, s * 0.25); N['knee' + S].rotation.x = 2.35; N['ankle' + S].rotation.x = -0.75;
+        }
+        N.shoulderR.rotation.set(-1.05 + 0.12 * stroke, 0, -0.15); N.elbowR.rotation.x = -0.35; N.wristR.rotation.x = 0.4;
+        curlFingers('R', -1, 0.15);
+        N.shoulderL.rotation.set(-0.5, 0, 0.3); N.elbowL.rotation.x = -1.2;   // forearm resting on the knee
+        break;
+      }
+      case 'throw': {   // overarm throw: arm back, then whip forward
+        const k = clamp(tt / d, 0, 1), a = k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65;
+        N.pelvis.rotation.y = 0.4 * (1 - 2 * k);
+        N.spine3.rotation.y = 0.3 * (1 - 2 * k);
+        N.shoulderR.rotation.set(lerp(-0.4, -2.7, a), 0, -0.4); N.elbowR.rotation.x = -1.4 * a - 0.2;
+        N.shoulderL.rotation.set(-0.9 * a, 0, 0.4);
+        N.hipL.rotation.x = -0.35; N.kneeL.rotation.x = 0.2; N.hipR.rotation.x = 0.2;
+        curlFingers('R', -1, 0.9 * a);
+        break;
+      }
+      case 'pant': {   // hands on knees, getting your breath back
+        const br = Math.sin(t * 7);
+        N.pelvis.rotation.x = 0.5;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 + 0.03 * br;
+        N.neck.rotation.x = -0.35; N.head.rotation.x = -0.2;
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.x = -0.5; N['knee' + S].rotation.x = 0.45; N['ankle' + S].rotation.x = -0.1;
+          N['shoulder' + S].rotation.set(-0.95, 0, s * 0.2); N['elbow' + S].rotation.x = -0.2; curlFingers(S, s, 0.5);
+        }
+        break;
+      }
+      case 'fan': {   // after a long-exposure photo of a fan dancer: wide open, one arm overhead, a hand behind the head, turning
+        const KEYS = [
+          { pelvis: [0, 0.5, 0], spine3: [-0.08, 0.15, 0], neck: [0.1, 0.2, 0.1], shoulderL: [0.15, 0, 1.55], shoulderR: [0.15, 0, -1.4], elbowL: [-0.1, 0, 0], elbowR: [-0.2, 0, 0],
+            wristL: [0, 0, 0.4], wristR: [0, 0, -0.5], hipL: [0.35, 0, 0.1], kneeL: [0.4, 0, 0], ankleL: [0.5, 0, 0], hipR: [-0.1, 0, -0.05], kneeR: [0.15, 0, 0] },
+          { pelvis: [0, -0.15, 0], spine3: [-0.2, -0.1, 0], neck: [-0.45, 0, 0], shoulderR: [-0.2, 0, -2.95], elbowR: [-0.05, 0, 0], wristR: [0.3, 0, 0],
+            shoulderL: [0.5, 0, 0.7], elbowL: [-0.3, 0, 0], wristL: [0, 0, 0.6], hipL: [-0.2, 0, 0], kneeL: [0.6, 0, 0], ankleL: [0.7, 0, 0], ankleR: [0.6, 0, 0] },
+          { pelvis: [0, -0.55, 0], spine3: [0.06, -0.2, 0.08], neck: [0.2, -0.3, -0.15], shoulderL: [-0.6, 0, 2.5], elbowL: [-2.3, 0, 0], wristL: [0.3, 0, 0],
+            shoulderR: [-0.1, 0.2, -1.35], elbowR: [-0.25, 0, 0], wristR: [0, 0, -0.7], hipR: [0.3, 0, -0.1], kneeR: [0.35, 0, 0], ankleR: [0.4, 0, 0], kneeL: [0.2, 0, 0] }];
+        const u = tt / 1.8, i0 = Math.floor(u) % 3, i1 = (i0 + 1) % 3, f = smooth(u - Math.floor(u));
+        const names = new Set(Object.keys(KEYS[0]).concat(Object.keys(KEYS[1]), Object.keys(KEYS[2])));
+        for (const n of names) {
+          const a = KEYS[i0][n] || [0, 0, 0], b = KEYS[i1][n] || [0, 0, 0];
+          N[n].rotation.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f));
+        }
+        for (const [S, s] of SIDES) { curlFingers(S, s, 0.15); FINGERS.forEach(([n], k) => { N[n + '1' + S].rotation.z = s * (k - 1.5) * 0.12; }); }   // fingers fanned
+        break;
+      }
+      case 'lounge':   // after a druid lounging in a tree: leaning back on one elbow, a hand behind the head, one knee up
+        seated = 0.2;
+        N.pelvis.rotation.x = -0.6;
+        N.spine2.rotation.x = 0.05 + 0.015 * breath; N.spine4.rotation.x = 0.1;
+        N.neck.rotation.set(0.4, 0.25, 0.12);
+        N.shoulderR.rotation.set(-0.3, 0, -2.6); N.elbowR.rotation.x = -2.3; curlFingers('R', -1, 0.3);   // hand behind the head
+        N.shoulderL.rotation.set(0.75, 0, 0.35); N.elbowL.rotation.x = -0.9; N.wristL.rotation.x = -0.9; curlFingers('L', 1, 0.1);   // propped on the elbow
+        N.hipL.rotation.set(-1.75, 0, 0.15); N.kneeL.rotation.x = 2.0; N.ankleL.rotation.x = -0.2;   // knee up
+        N.hipR.rotation.set(-1.0, 0.1, -0.05); N.kneeR.rotation.x = 0.25 + 0.06 * Math.sin(t * 0.8); N.ankleR.rotation.x = 0.35;   // the other leg out, idly moving
+        break;
+      case 'command': {   // after a druid calling on nature: one arm thrust out, palm open, fingers clawed and spread, body twisting into it
+        const k = smooth(clamp(tt / 0.3, 0, 1)), shake = 0.03 * Math.sin(tt * 47) * k;
+        N.pelvis.rotation.y = -0.25 * k;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.y = -0.1 * k;
+        N.neck.rotation.y = -0.15 * k; N.head.rotation.x = -0.1 * k;
+        N.clavicleR.rotation.y = 0.2 * k;
+        N.shoulderR.rotation.set(-1.45 * k, 0, -0.35 * k); N.elbowR.rotation.x = -0.12 * k; N.wristR.rotation.set(-0.9 * k + shake, 0, 0);
+        N.forearmR.rotation.y = 0.9 * k;   // palm turned out
+        N.shoulderL.rotation.set(0.6 * k, 0, 0.55 * k); N.elbowL.rotation.x = -0.9 * k; N.wristL.rotation.x = -0.6 * k;
+        for (const [S, s] of SIDES) {
+          curlFingers(S, s, S === 'R' ? 0.7 * k : 0.5 * k);
+          FINGERS.forEach(([n], j) => { N[n + '1' + S].rotation.z = s * (j - 1.5) * 0.25 * k; N[n + '1' + S].rotation.x = -0.35 * k; });
+          N['hip' + S].rotation.set(-0.15 * k, 0, s * 0.18 * k); N['knee' + S].rotation.x = 0.3 * k;
+        }
+        lift = -0.04 * k;
+        break;
+      }
+      case 'shoulders': {   // a slow shoulder roll: up, back, down, forward, twice
+        const a = tt / d * Math.PI * 4, k = Math.sin(Math.min(1, tt / d) * Math.PI);
+        for (const [S, s] of SIDES) {
+          N['clavicle' + S].rotation.set(0, -s * 0.22 * Math.cos(a) * k, s * 0.3 * Math.max(0, Math.sin(a)) * k);   // forward and back, up
+          N['scapula' + S].rotation.set(0.25 * Math.sin(a) * k, s * 0.3 * Math.cos(a) * k, -s * 0.15 * Math.sin(a) * k);
+          N['shoulder' + S].rotation.set(0.05, 0, s * 0.08);
+          N['elbow' + S].rotation.x = -0.15;
+          curlFingers(S, s, 0.3);
+        }
+        N.neck.rotation.x = 0.1 * Math.sin(a) * k; N.head.rotation.x = -0.05 * Math.sin(a) * k;
+        N.spine4.rotation.x = -0.06 * Math.cos(a) * k;
+        break;
+      }
+      case 'shrug': {
+        const k = Math.sin(Math.min(1, tt / d) * Math.PI);
+        for (const [S, s] of SIDES) {
+          N['clavicle' + S].rotation.z = s * 0.35 * k;
+          N['scapula' + S].rotation.set(-0.15 * k, s * 0.2 * k, -s * 0.15 * k);   // blades ride up and in
+          N['shoulder' + S].rotation.set(-0.3, 0, s * 0.35);
+          N['elbow' + S].rotation.x = -1.5;
+          N['wrist' + S].rotation.y = -s * 0.8;
+          curlFingers(S, s, 0.1);
+        }
+        N.head.rotation.z = 0.15 * k; N.neck.rotation.x = -0.1;
+        break;
+      }
+    }
+    if (w < 1) for (const j of jointList) { j.rotation.x *= w; j.rotation.y *= w; j.rotation.z *= w; }
+    if (seated) {
+      rig.position.set(P.pos.x, P.visY, P.pos.z);
+      rig.rotation.y = P.yaw;
+      N.pelvis.position.y = lerp(anim.pelvisH, seated, w);
+    } else plantFeet(dt, lift * w);
+  }
+
+  function curlFingers(S, s, curl) {
+    const N = nodes;
+    FINGERS.forEach(([n], i) => {
+      const c = curl * (1 + i * 0.1);
+      N[n + '1' + S].rotation.set(0, 0, -s * c * 0.9);
+      N[n + '2' + S].rotation.z = -s * c * 1.1;
+      N[n + '3' + S].rotation.z = -s * c * 0.7;
+    });
+    N['thumb1' + S].rotation.set(-0.15, 0, -s * (0.2 + curl * 0.35));
+    N['thumb2' + S].rotation.x = curl * 0.45;
+    N['thumb3' + S].rotation.x = curl * 0.45;
+  }
+
+  // Treading water when still; front crawl when moving.
+  function poseSwim(dt, t) {
+    const N = nodes, sp = Math.hypot(P.vel.x, P.vel.y, P.vel.z);
+    anim.swimMove = damp(anim.swimMove || 0, clamp(sp / 1.4, 0, 1), 4, dt);
+    anim.phase += dt * Math.PI * 2 * 0.55;
+    const m = anim.swimMove, crawl = m > 0.5, ph = anim.phase, tr = t * 2.4;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(lerp(0.15, 1.35, m) + clamp(-P.vel.y * 0.25, -0.4, 0.5) * m, 0.12 * Math.sin(ph) * m, 0);   // nose down to dive
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.set(lerp(0.02, -0.06, m), 0.05 * Math.sin(ph) * m, 0);
+    N.neck.rotation.x = lerp(-0.12, -0.75, m);
+    N.head.rotation.x = lerp(-0.1, -0.35, m);
+    for (const [S, s] of SIDES) {
+      const a = ph + (s > 0 ? 0 : Math.PI);
+      if (crawl) {   // each arm turns a full circle, half a turn behind the other
+        N['shoulder' + S].rotation.set(-a, 0, s * 0.15);
+        N['elbow' + S].rotation.x = -0.3 - 0.6 * Math.max(0, Math.sin(a));
+        N['hip' + S].rotation.x = 0.3 * Math.sin(ph * 3 + s * 1.5);
+        N['knee' + S].rotation.x = 0.2 + 0.25 * Math.max(0, Math.sin(ph * 3 + s * 1.5));
+        N['ankle' + S].rotation.x = 0.7;
+      } else {       // sculling hands, slow cycling legs
+        N['shoulder' + S].rotation.set(-0.35 + 0.15 * Math.sin(tr), 0.35 * s * Math.sin(tr), s * 0.85);
+        N['elbow' + S].rotation.x = -0.9;
+        N['wrist' + S].rotation.set(0, 0, -s * 0.3 * Math.sin(tr));
+        N['hip' + S].rotation.x = -0.45 + 0.35 * Math.sin(tr * 0.6 + s * 1.6);
+        N['knee' + S].rotation.x = 0.9 + 0.4 * Math.cos(tr * 0.6 + s * 1.6);
+        N['ankle' + S].rotation.x = 0.3;
+      }
+      curlFingers(S, s, 0.15);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 1.2, m);
+  }
+
+  // Hanging from a zipline: both hands on the handle, legs swinging with the speed.
+  function poseZip(dt, t) {
+    const N = nodes, v = P.zip.v, sw = Math.sin(t * 2.2);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = 0.06 * sw - 0.02 * v;
+    for (const [S, s] of SIDES) {
+      N['clavicle' + S].rotation.z = s * 0.2;
+      N['shoulder' + S].rotation.set(-3.0, 0, s * 0.12);
+      N['elbow' + S].rotation.x = -0.15;
+      curlFingers(S, s, 1.2);
+      N['hip' + S].rotation.x = -0.35 - 0.02 * v - 0.15 * sw * (s > 0 ? 1 : 0.7);
+      N['knee' + S].rotation.x = 0.45 + 0.1 * sw;
+      N['ankle' + S].rotation.x = 0.4;
+    }
+    N.neck.rotation.x = -0.15;
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 1.0;
+  }
+
+  // On a climbing wall: hands reach up in turn, feet step up, body close to the wall.
+  function poseClimb(dt, t) {
+    const N = nodes, ph = P.climb.phase;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.12;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.04;
+    N.neck.rotation.x = -0.25; N.head.rotation.x = -0.25;
+    for (const [S, s] of SIDES) {
+      const a = ph + (s > 0 ? 0 : Math.PI), reachUp = 0.5 + 0.5 * Math.sin(a);
+      N['clavicle' + S].rotation.z = s * 0.15 * reachUp;
+      N['shoulder' + S].rotation.set(-2.3 - 0.5 * reachUp, 0, s * 0.35);
+      N['elbow' + S].rotation.x = -1.1 + 0.8 * reachUp;
+      N['wrist' + S].rotation.x = -0.3;
+      N['hip' + S].rotation.set(-0.35 - 0.7 * (1 - reachUp), 0, s * 0.25);
+      N['knee' + S].rotation.x = 0.5 + 1.0 * (1 - reachUp);
+      N['ankle' + S].rotation.x = -0.25;
+      curlFingers(S, s, 0.9);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 0.98;
+  }
+
+  // Pulling up onto a ledge: arms push down, a knee comes up onto the edge.
+  function poseMantle(dt, t) {
+    const N = nodes, k = P.mantle.t, push = Math.sin(Math.min(1, k * 1.3) * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = 0.5 * push;
+    N.neck.rotation.x = -0.3 * push;
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(lerp(-2.6, -0.4, k), 0, s * 0.3);
+      N['elbow' + S].rotation.x = -1.2 * push;
+      N['hip' + S].rotation.x = s > 0 ? -1.4 * push : -0.3 * push;
+      N['knee' + S].rotation.x = s > 0 ? 1.8 * push : 0.6 * push;
+      curlFingers(S, s, 0.7);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(0.95, 1.0, k);
+  }
+
+  // Sitting astride the mount's back, leaning in with speed and in flight.
+
+  // Two-bone reach: turn the shoulder and elbow so the hand gets to a point (poles, bars, ledges, held items).
+  const vI = new T.Vector3(), vJ = new T.Vector3(), vK = new T.Vector3(), qI = new T.Quaternion(), qJ = new T.Quaternion();
+  function reachHand(S, target, w) {
+    if (w <= 0.001) return;
+    const chain = [nodes['elbow' + S], nodes['shoulder' + S]], eff = nodes['hand' + S];
+    const before = chain.map((j) => j.quaternion.clone());
+    for (let k = 0; k < 6; k++) {
+      for (const j of chain) {
+        j.updateMatrixWorld(true);
+        const jp = j.getWorldPosition(vI), ep = eff.getWorldPosition(vJ.clone());
+        const a = ep.sub(jp).normalize(), b = vK.subVectors(target, jp).normalize();
+        if (a.dot(b) > 0.9999) continue;
+        const dq = qI.setFromUnitVectors(a, b);
+        const wq = j.getWorldQuaternion(qJ.clone());
+        const pq = j.parent.getWorldQuaternion(new T.Quaternion()).invert();
+        j.quaternion.copy(pq.multiply(dq.multiply(wq)));
+      }
+    }
+    if (w < 1) chain.forEach((j, i) => j.quaternion.copy(before[i].slerp(j.quaternion.clone(), w)));
+    chain[1].updateMatrixWorld(true);
+  }
+  /* ---------------------------------------------------------------- RAGDOLL (from greybox v22 12-ragdoll)
+     Point masses at the main joints, held together by distance constraints, falling under gravity and bouncing off
+     the level. Each frame the skeleton's bones are aimed at the points, so the whole 77-joint rig flops with them. */
+  const RD_NODES = ['pelvis', 'spine2', 'spine4', 'neck', 'head', 'headTop', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR',
+                    'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'footL', 'footR'];
+  const RD_BONES = [['pelvis', 'spine2'], ['spine2', 'spine4'], ['spine4', 'neck'], ['neck', 'head'], ['head', 'headTop'],
+                    ['spine4', 'shoulderL'], ['spine4', 'shoulderR'], ['shoulderL', 'elbowL'], ['elbowL', 'wristL'], ['shoulderR', 'elbowR'], ['elbowR', 'wristR'],
+                    ['pelvis', 'hipL'], ['pelvis', 'hipR'], ['hipL', 'kneeL'], ['kneeL', 'ankleL'], ['ankleL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'ankleR'], ['ankleR', 'footR']];
+  const RD_BRACES = [['shoulderL', 'shoulderR'], ['hipL', 'hipR'], ['shoulderL', 'hipL'], ['shoulderR', 'hipR'], ['shoulderL', 'hipR'], ['shoulderR', 'hipL'],
+                     ['spine2', 'shoulderL'], ['spine2', 'shoulderR'], ['spine2', 'hipL'], ['spine2', 'hipR'], ['neck', 'shoulderL'], ['neck', 'shoulderR'],
+                     ['headTop', 'spine4'], ['pelvis', 'spine4']];
+  // Which bone points at which particle when the skeleton is posed from the ragdoll (parents first).
+  const RD_AIM = [['spine1', 'spine2', 'spine2'], ['spine2', 'spine3', 'mid'], ['spine3', 'spine4', 'spine4'], ['spine4', 'neck', 'neck'],
+                  ['neck', 'head', 'head'], ['head', 'headTop', 'headTop']];
+  for (const S of ['L', 'R']) {
+    RD_AIM.push(['clavicle' + S, 'scapula' + S, 'shoulder' + S], ['scapula' + S, 'shoulder' + S, 'shoulder' + S], ['shoulder' + S, 'elbow' + S, 'elbow' + S],
+                ['elbow' + S, 'forearm' + S, 'wrist' + S], ['forearm' + S, 'wrist' + S, 'wrist' + S],
+                ['pelvisSide' + S, 'hip' + S, 'hip' + S], ['hip' + S, 'knee' + S, 'knee' + S], ['knee' + S, 'ankle' + S, 'ankle' + S], ['ankle' + S, 'foot' + S, 'foot' + S]);
+  }
+  // Each character's ragdoll state (RD while it is bound), with the rest directions of its own bones.
+  function newRagdoll(spec) {
+    const rest = {};
+    for (const d of spec.defs) rest[d.name] = new T.Vector3(d.p[0], d.p[1], d.p[2]).normalize();
+    return { on: false, pts: {}, list: [], cons: [], t: 0, still: 0, from: null, restDir: rest };
+  }
+  const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
+  function startRagdoll(vx, vy, vz, spin) {
+    if (RD.on) return;
+    P.tailHang = null; rig.rotation.x = 0;
+    if (P.carry) handsBusy();
+    P.vault = null; P.climb = null; P.mantle = null; P.zip = null;
+    gb.render.scene.updateMatrixWorld();
+    const h = 1 / 120;
+    RD.pts = {}; RD.list = [];
+    for (const n of RD_NODES) {
+      const p = new T.Vector3().setFromMatrixPosition(nodes[n].matrixWorld);
+      const upper = ['head', 'headTop', 'neck', 'spine4', 'shoulderL', 'shoulderR'].includes(n);
+      const l = Math.hypot(vx, vz) || 1;
+      const ex = upper ? vx / l * spin : 0, ez = upper ? vz / l * spin : 0;   // spin: the top half goes over faster
+      const q = { n, p, o: p.clone().sub(rdTmp.set(vx + ex, vy, vz + ez).multiplyScalar(h)), r: n === 'pelvis' || n.startsWith('spine') ? 0.12 : n.startsWith('head') ? 0.1 : 0.06 };
+      RD.pts[n] = q; RD.list.push(q);
+    }
+    RD.cons = [...RD_BONES.map((c) => [c[0], c[1], 1]), ...RD_BRACES.map((c) => [c[0], c[1], 0.5])].map(([a, b, k]) => ({ a: RD.pts[a], b: RD.pts[b], k, L: RD.pts[a].p.distanceTo(RD.pts[b].p) }));
+    RD.on = true; RD.t = 0; RD.still = 0; RD.from = null; RD.impact = Math.hypot(vx, vy, vz);
+    P.act = { type: 'ragdoll', t: 0 };
+    P.grounded = false;
+  }
+  function rdCollide(q) {
+    const R = q.r, p = q.p, fall = (q.o.y - p.y) * 120;   // how fast it was coming down (m/s)
+    let hitGround = false;
+    const lim = R;
+    if (p.x !== L.inRoomX(p.x, lim)) p.x = L.inRoomX(p.x, lim);
+    if (p.z !== L.inRoomZ(p.z, lim)) p.z = L.inRoomZ(p.z, lim);
+    if (!L.inWater(p.x, p.z) && !L.inPit(p.x, p.z) && p.y < R) { p.y = R; hitGround = true; }
+    for (const s of solids) {
+      if (p.x < s.x0 - R || p.x > s.x1 + R || p.z < s.z0 - R || p.z > s.z1 + R) continue;
+      if (s.ramp) {
+        const top = L.topAt(s, clamp(p.x, s.x0, s.x1), clamp(p.z, s.z0, s.z1));
+        if (p.y < top + R && p.y > s.y0) { p.y = top + R; hitGround = true; }
+        continue;
+      }
+      if (p.y < s.y0 - R || p.y > s.y1 + R) continue;
+      // Push out through the nearest face.
+      const pen = [[p.x - (s.x0 - R), 'x', s.x0 - R], [(s.x1 + R) - p.x, 'x', s.x1 + R], [(s.y1 + R) - p.y, 'y', s.y1 + R],
+                   [p.y - (s.y0 - R), 'y', s.y0 - R], [p.z - (s.z0 - R), 'z', s.z0 - R], [(s.z1 + R) - p.z, 'z', s.z1 + R]];
+      let best = pen[0];
+      for (const e of pen) if (e[0] < best[0]) best = e;
+      p[best[1]] = best[2];
+      if (best[1] === 'y' && best[2] === s.y1 + R) hitGround = true;
+    }
+    if (hitGround) { q.o.x = lerp(q.o.x, p.x, 0.35); q.o.z = lerp(q.o.z, p.z, 0.35); }   // friction
+    if (hitGround && fall > 2.5 && R > 0.05) { const now = performance.now(); if (!(q.sndT > now)) { q.sndT = now + 250; impactSound(p, fall, R > 0.09 ? 25 : 8, 'body'); } }   // the body meeting the floor
+    if (L.inWater(p.x, p.z) && p.y < L.WATER_Y) { q.o.lerp(p, 0.08); p.y += 0.0006; }   // water: drag and lift
+  }
+  function updateRagdoll(dt) {
+    const h = 1 / 120, steps = Math.min(8, Math.max(1, Math.round(dt / h)));
+    RD.t += dt; if (P.act) P.act.t = RD.t;
+    let fastest = 0;
+    for (let k = 0; k < steps; k++) {
+      for (const q of RD.list) {
+        const vx = (q.p.x - q.o.x) * 0.996, vy = (q.p.y - q.o.y) * 0.996, vz = (q.p.z - q.o.z) * 0.996;
+        q.o.copy(q.p);
+        q.p.x += vx; q.p.y += vy - TUNE.gravity * h * h; q.p.z += vz;
+      }
+      for (let it = 0; it < 6; it++) {
+        for (const c of RD.cons) {
+          rdTmp.subVectors(c.b.p, c.a.p);
+          const d = rdTmp.length() || 1e-6, diff = (d - c.L) / d * 0.5 * c.k;
+          c.a.p.addScaledVector(rdTmp, diff); c.b.p.addScaledVector(rdTmp, -diff);
+        }
+        if (it % 2 === 1) for (const q of RD.list) rdCollide(q);
+      }
+    }
+    for (const q of RD.list) fastest = Math.max(fastest, q.p.distanceTo(q.o) / h);
+    const pel = RD.pts.pelvis.p;
+    P.pos.set(pel.x, 0, pel.z);
+    P.pos.y = groundBelow({ pos: rdTmp2.set(pel.x, pel.y, pel.z) }, 0.1, 0.5);
+    P.visY = P.pos.y;
+    P.vel.set((pel.x - RD.pts.pelvis.o.x) / h, 0, (pel.z - RD.pts.pelvis.o.z) / h);
+    RD.still = fastest < 0.4 ? RD.still + dt : 0;
+    if (L.inWater(pel.x, pel.z) && pel.y < L.WATER_Y + 0.15) {   // landed in water: just start swimming
+      endRagdoll(true);
+      P.swim = true; P.pos.y = L.WATER_Y - SWIM_FLOAT; P.visY = P.pos.y; P.act = null;
+      return;
+    }
+    if ((RD.still > 0.5 && RD.t > 1) || RD.t > 5 || (input.jump && RD.t > 0.8)) endRagdoll(false);
+  }
+  // Back on your feet: which way you landed decides how you get up.
+  function endRagdoll(quiet) {
+    const pts = RD.pts;
+    const x = rdTmp.subVectors(pts.shoulderL.p, pts.shoulderR.p), y = rdTmp2.subVectors(pts.spine4.p, pts.pelvis.p);
+    const fwd = new T.Vector3().crossVectors(x, y);
+    const faceUp = fwd.y > 0;
+    const ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
+    // Remember the limp pose so the get-up can blend out of it.
+    const from = new Map();
+    for (const [j] of RD_AIM) from.set(nodes[j], nodes[j].quaternion.clone());
+    RD.from = { q: from, pelvisQ: nodes.pelvis.getWorldQuaternion(new T.Quaternion()), pelvisP: nodes.pelvis.getWorldPosition(new T.Vector3()) };
+    RD.on = false;
+    P.yaw = faceUp ? Math.atan2(ax, az) : Math.atan2(-ax, -az);   // on your back you get up facing your feet; face down, facing your head
+    P.vel.set(0, 0, 0); P.grounded = true;
+    // How she gets up depends on how she landed and how hard: a kip-up off her back after a fast fall, rolling up to
+    // her knees, or the push-up / sit-up; a big hit leaves her dazed for a moment after.
+    const r = Math.random(), hard = (RD.impact || 0) > 9;
+    let variant = '';
+    if (faceUp && (RD.impact || 0) > 6 && r < 0.45) variant = 'kip';
+    else if (r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';
+    const start = variant === 'kip' ? 1.0 : variant === 'kneel' ? 0.25 : faceUp ? 1.4 : 0.25;
+    const dur = variant === 'kip' ? 2.15 : variant === 'kneel' ? 2.1 : faceUp ? 2.4 : 2.2;
+    P.act = quiet ? null : { type: 'bonk', heavy: true, front: !faceUp, variant, dazed: hard, t: start, dur, blendT: 0 };
+  }
+  // Pose the skeleton from the particles.
+  function poseRagdoll() {
+    const N = nodes, pts = RD.pts;
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+    rig.updateMatrixWorld(true);
+    const xa = rdTmp.subVectors(pts.hipL.p, pts.hipR.p).normalize();
+    const ya = rdTmp2.subVectors(pts.spine2.p, pts.pelvis.p).normalize();
+    const za = new T.Vector3().crossVectors(xa, ya).normalize();
+    ya.crossVectors(za, xa).normalize();
+    N.pelvis.quaternion.setFromRotationMatrix(rdM.makeBasis(xa, ya, za));
+    N.pelvis.position.copy(pts.pelvis.p).multiplyScalar(1 / RIG_SCALE);
+    N.pelvis.updateWorldMatrix(false, false);
+    const target = new T.Vector3(), jw = new T.Vector3();
+    for (const [jn, cn, tn] of RD_AIM) {
+      const j = N[jn];
+      j.quaternion.identity();
+      j.updateWorldMatrix(false, false);
+      if (tn === 'mid') target.addVectors(pts.spine2.p, pts.spine4.p).multiplyScalar(0.5); else target.copy(pts[tn].p);
+      jw.setFromMatrixPosition(j.matrixWorld);
+      rdQ.setFromRotationMatrix(j.parent.matrixWorld).invert();
+      const dLocal = target.sub(jw).applyQuaternion(rdQ);
+      if (dLocal.lengthSq() > 1e-8) j.quaternion.setFromUnitVectors(RD.restDir[cn], dLocal.normalize());
+      j.updateWorldMatrix(false, false);
+    }
+    for (const [S, s] of SIDES) curlFingers(S, s, 0.35);   // limp hands
+    anim.pelvisH = 1.0;
+  }
+  // For a moment after getting up starts, slide from the limp pose into the get-up pose.
+  const blendQ = new T.Quaternion();
+  function blendFromRagdoll(dt) {
+    const a = P.act;
+    if (!RD.from || a.blendT === undefined) return;
+    a.blendT += dt;
+    const w = 1 - smooth(clamp(a.blendT / 0.4, 0, 1));
+    if (w <= 0) { RD.from = null; return; }
+    for (const [j, q] of RD.from.q) { blendQ.copy(j.quaternion); j.quaternion.copy(q).slerp(blendQ, 1 - w); }
+    rig.updateMatrixWorld(true);
+    const rigQ = rig.getWorldQuaternion(new T.Quaternion()).invert();
+    const fromLocalQ = rigQ.clone().multiply(RD.from.pelvisQ);
+    N_pelvisBlend(fromLocalQ, rig.worldToLocal(RD.from.pelvisP.clone()), w);
+  }
+  function N_pelvisBlend(fromQ, fromP, w) {
+    const pel = nodes.pelvis;
+    blendQ.copy(pel.quaternion);
+    pel.quaternion.copy(fromQ).slerp(blendQ, 1 - w);
+    pel.position.lerp(fromP, w);
+  }
+
+  /* ---------------------------------------------------------------- REACTIONS (from greybox v22 10-reactions)
+     Flinch: when something is about to hit her (a car in her lane, the wrecking ball, a thrown crate or ball, the
+       galloping ocelot, the spider at a run) she throws her forearms up in front of her face, turns her head and
+       shoulders away and dips. It layers over whatever she is doing; it does not stop her.
+     Stumbles: a shove from someone walking into her or the dog barging past, tripping when she sprints down steps,
+       and wobbling at the lip after landing right on an edge.
+     Wall catch: knocked toward a wall, she gets her hands out and catches herself on it instead of going limp.
+     Get-ups: after a fall she gets up differently depending on how she landed and how hard: the push-up and sit-up
+       from before, rolling up to her knees and stepping up, a kip-up from her back after a fast fall, and a dazed
+       moment with a hand to her head after a big hit. */
+  const newReact = () => ({ flinch: 0, dir: new T.Vector3(), threatT: 0, stumbleCool: 0 });   // each character's (REACT while bound)
+  function incomingThreat() {
+    if (P.form !== 'human' || RD.on || C.riding || P.swim || P.climb || P.zip || C.attached || P.mantle) return null;
+    const px = P.pos.x, pz = P.pos.z, py = P.pos.y;
+    const closing = (bx, bz, vx, vz, maxT) => {   // time until something at (bx, bz) moving (vx, vz) reaches her, if it is coming at her
+      const rx = px - bx, rz = pz - bz, d = Math.hypot(rx, rz) || 1e-3, c = (vx * rx + vz * rz) / d;
+      return c > 2 && d / c < maxT ? { dx: -rx / d, dz: -rz / d } : null;
+    };
+    // whatever can come at her says so (cars, the wrecking ball, thrown things, the ocelot, a running spider ...)
+    for (const f of HOOKS.threat || []) { const t = f(C, px, py, pz, closing); if (t) return t; }
+    return null;
+  }
+  function updateReactions(dt) {
+    const th = incomingThreat();
+    if (th) { REACT.dir.set(th.dx, 0, th.dz); REACT.threatT = 0.35; }   // keep bracing a moment after it passes
+    else REACT.threatT -= dt;
+    REACT.flinch = damp(REACT.flinch, REACT.threatT > 0 ? 1 : 0, REACT.threatT > 0 ? 18 : 5, dt);
+    REACT.stumbleCool = Math.max(0, REACT.stumbleCool - dt);
+  }
+  // The flinch, laid over the finished pose: forearms up, head turned and tucked, shoulders up, knees giving.
+  function poseFlinch() {
+    const w = REACT.flinch;
+    if (w < 0.01 || P.form !== 'human' || RD.on || P.tailHang) return;
+    const N = nodes, L = (node, x, y, z) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
+    const rel = Math.atan2(REACT.dir.x, REACT.dir.z) - P.yaw, side = Math.sin(rel), turn = side >= 0 ? -1 : 1;   // turn away from the side it comes from
+    for (let i = 2; i <= 4; i++) L(N['spine' + i], 0.12, turn * 0.22, 0);
+    L(N.neck, 0.45, turn * 0.5, 0); L(N.head, 0.25, turn * 0.3, 0);
+    for (const [S, s] of SIDES) {
+      L(N['clavicle' + S], 0, 0, s * 0.3);
+      L(N['shoulder' + S], -1.65, s * 0.1, s * 0.3);
+      L(N['elbow' + S], -2.15, 0, 0); L(N['wrist' + S], 0.4, 0, 0);
+      curlFingers(S, s, lerp(0.3, 0.8, w));
+    }
+    if (P.grounded) {
+      rig.updateMatrixWorld(true);
+      let before = Infinity; for (const p of solePoints) before = Math.min(before, p.matrixWorld.elements[13]);
+      for (const [S] of SIDES) { N['hip' + S].rotation.x -= 0.35 * w; N['knee' + S].rotation.x += 0.6 * w; N['ankle' + S].rotation.x -= 0.25 * w; }
+      rig.updateMatrixWorld(true);
+      let after = Infinity; for (const p of solePoints) after = Math.min(after, p.matrixWorld.elements[13]);
+      N.pelvis.position.y += (before - after) / RIG_SCALE;   // keep the feet on the ground as the knees give
+    }
+  }
+  // Stumbles: kind 'shove' (pushed from (dx, dz)), 'trip' (pitched forward) or 'edge' (wobbling at a lip).
+  function stumble(kind, dx, dz, push) {
+    if (P.form !== 'human' || RD.on || P.act || !P.grounded || REACT.stumbleCool > 0 || P.swim || P.climb || C.attached) return false;
+    const l = Math.hypot(dx, dz) || 1;
+    P.act = { type: 'stumble', kind, t: 0, dur: kind === 'edge' ? 0.9 : 0.5, dx: dx / l, dz: dz / l };
+    P.vel.x += dx / l * push; P.vel.z += dz / l * push;
+    REACT.stumbleCool = 1.2;
+    if (kind !== 'edge') footstep(P.pos, heroWeight(), 1);
+    if (kind === 'shove' && push > 2) say('Hey!');
+    return true;
+  }
+  function poseStumble(dt, t) {
+    const N = nodes, a = P.act, u = clamp(a.t / a.dur, 0, 1), k = Math.sin(u * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    const rel = Math.atan2(a.dx, a.dz) - P.yaw, fwd = Math.cos(rel), side = Math.sin(rel);   // the push in her own frame
+    if (a.kind === 'edge') {   // arms windmilling, leaning back from the drop, one foot up
+      N.pelvis.rotation.x = -0.18 * k;
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-((t * 13 + (s > 0 ? 0 : Math.PI)) % (Math.PI * 2)) * k, 0, s * 0.6 * k);
+        N['elbow' + S].rotation.x = -0.3 * k;
+      }
+      N.hipR.rotation.x = -0.6 * k; N.kneeR.rotation.x = 0.8 * k;
+      N.neck.rotation.x = 0.2 * k;
+    } else {
+      const pitch = a.kind === 'trip' ? 0.45 : 0.3 * fwd;   // lurch the way she is pushed
+      N.pelvis.rotation.set(pitch * k, 0, -side * 0.25 * k);
+      N.spine3.rotation.x = 0.1 * k; N.neck.rotation.x = -0.25 * k;
+      for (const [S, s] of SIDES) {   // arms thrown out to catch her balance
+        N['shoulder' + S].rotation.set((a.kind === 'trip' ? -1.1 : -0.5) * k, 0, s * (0.5 + 0.3 * Math.abs(side)) * k);
+        N['elbow' + S].rotation.x = -0.5 * k;
+        curlFingers(S, s, 0.1);
+      }
+      const step = fwd >= 0 ? 'L' : 'R', back = step === 'L' ? 'R' : 'L';   // a catch step
+      N['hip' + step].rotation.x = -0.6 * k; N['knee' + step].rotation.x = 0.5 * k;
+      N['hip' + back].rotation.x = 0.35 * k; N['knee' + back].rotation.x = 0.6 * k;
+    }
+    plantFeet(dt);
+  }
+  // Wall catch: about to be thrown into a wall, she braces on it with both hands instead.
+  function tryWallCatch(vx, vy, vz) {
+    const h = Math.hypot(vx, vz);
+    if (P.form !== 'human' || P.swim || P.climb || P.zip || h < 2 || h > 14 || vy > 7) return false;
+    const ux = vx / h, uz = vz / h, y = P.pos.y + 1.2;
+    for (let d = 0.35; d <= 1.6; d += 0.1) {
+      const x = P.pos.x + ux * d, z = P.pos.z + uz * d;
+      for (const s of solids) {
+        if (s.prop || s.ramp || s.tilt || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1 || y < s.y0 || y > s.y1) continue;
+        const nx = Math.abs(ux) > Math.abs(uz) ? -Math.sign(ux) : 0, nz = nx ? 0 : -Math.sign(uz);   // the face she is thrown at
+        if (P.carry) handsBusy();
+        P.act = { type: 'wallcatch', t: 0, dur: 1.0, nx, nz, hitT: Math.max(0.05, (d - 0.35) / h), hit: false };
+        P.vel.set(vx * 0.9, Math.min(vy, 2), vz * 0.9);
+        P.yaw = Math.atan2(-nx, -nz);
+        return true;
+      }
+    }
+    return false;
+  }
+  function hitRagdoll(vx, vy, vz, spin) {   // a hit that would throw her: catch herself on a wall if there is one
+    if (tryWallCatch(vx, vy, vz)) return 'caught';
+    startRagdoll(vx, vy, vz, spin);
+    return 'ragdoll';
+  }
+  function updateWallCatch(dt) {   // called from the act block while she is bracing
+    const a = P.act;
+    if (!a.hit && a.t >= a.hitT) { a.hit = true; sfx('thunk', 0.9); sfx('grab'); say('Ugh!'); shake(0.15); }
+    if (a.hit) { P.vel.x *= Math.exp(-14 * dt); P.vel.z *= Math.exp(-14 * dt); }
+    if (a.t > 0.65 && !a.pushed) { a.pushed = true; P.vel.x = a.nx * 1.3; P.vel.z = a.nz * 1.3; }   // push off the wall
+  }
+  function poseWallCatch(dt, t) {
+    const N = nodes, a = P.act, c = smooth(clamp((a.t - a.hitT + 0.2) / 0.2, 0, 1)), absorb = a.hit ? Math.sin(clamp((a.t - a.hitT) / 0.5, 0, 1) * Math.PI) : 0;
+    const off = smooth(clamp((a.t - 0.65) / 0.3, 0, 1));
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = (0.2 + 0.15 * absorb) * (1 - off);
+    N.neck.rotation.set(0.2 * absorb, 0.55 * c * (1 - off), 0);   // face turned aside
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(lerp(-0.4, -1.45, c) * (1 - off), 0, s * 0.35 * (1 - off));
+      N['elbow' + S].rotation.x = lerp(-0.3, -0.35 - 1.1 * absorb, c) * (1 - off) - 0.18 * off;   // elbows give as she lands on the wall
+      N['wrist' + S].rotation.x = -1.0 * c * (1 - off);   // palms flat
+      curlFingers(S, s, 0.05 + 0.2 * off);
+    }
+    N.hipR.rotation.x = -0.35 * c * (1 - off); N.kneeR.rotation.x = 0.55 * c * (1 - off);
+    plantFeet(dt);
+  }
+  // Get-up variants.
+  function poseGetupKneel(dt, t) {   // roll up onto the knees, one foot forward, stand
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    const a = smooth(clamp((tt - 0.3) / 0.6, 0, 1)), b = smooth(clamp((tt - 1.0) / 0.45, 0, 1)), c = smooth(clamp((tt - 1.5) / 0.6, 0, 1));
+    const lying = P.act.front ? Math.PI / 2 : -Math.PI / 2;
+    N.pelvis.rotation.x = lerp(lerp(lying, 0.15, a), 0, c);
+    const pelvisY = lerp(lerp(0.14, 0.52, a), 1.0, c);
+    for (let i = 1; i <= 3; i++) N['spine' + i].rotation.x = lerp(0.25 * a, 0.05, b) * (1 - c);   // bent over the knees, then up
+    for (const [S, s] of SIDES) {
+      const lead = s > 0;
+      N['hip' + S].rotation.x = lerp(lead ? lerp(0, -1.5, b) : 0, 0, c);
+      N['knee' + S].rotation.x = lerp(1.55 * a, 0.05, c);
+      N['ankle' + S].rotation.x = lead ? 0 : lerp(0.5 * a, 0, c);
+      N['shoulder' + S].rotation.set(lerp(lerp(0, -0.9, a), lead ? -0.6 : -0.3, b) * (1 - c), 0, s * 0.15);
+      N['elbow' + S].rotation.x = lerp(-0.3, lead ? -1.2 : -0.4, b) * (1 - c) - 0.18 * c;   // a hand on the knee to push up
+      curlFingers(S, s, 0.3);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+    N.pelvis.position.y = pelvisY; anim.pelvisH = pelvisY;
+    blendFromRagdoll(dt);
+  }
+  function poseKipup(dt, t) {   // from her back after a fast fall: rock back, snap the legs over and land on her feet
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    const a = smooth(clamp((tt - 1.0) / 0.35, 0, 1)), b = smooth(clamp((tt - 1.35) / 0.3, 0, 1)), c = smooth(clamp((tt - 1.7) / 0.45, 0, 1));
+    N.pelvis.rotation.x = lerp(lerp(-Math.PI / 2, -2.3, a), 0.25, b) * (1 - c);
+    const pelvisY = lerp(lerp(lerp(0.14, 0.24, a), 0.55, b), 1.0, c);
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.x = lerp(lerp(0, -2.2, a), -0.6, b) * (1 - c);
+      N['knee' + S].rotation.x = lerp(lerp(0.2, 1.4, a), 1.8, b) * (1 - c) + 0.05 * c;
+      N['shoulder' + S].rotation.set(lerp(lerp(-0.2, -2.6, a), -0.9, b) * (1 - c), 0, s * lerp(0.3, 0.6, a) * (1 - c));   // hands by the ears, then thrown forward
+      N['elbow' + S].rotation.x = lerp(lerp(-0.3, -2.2, a), -0.4, b) * (1 - c) - 0.18 * c;
+      curlFingers(S, s, 0.4);
+    }
+    if (a > 0.5 && b < 0.1 && !P.act.snap) { P.act.snap = true; sfx('whoosh'); }
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+    N.pelvis.position.y = pelvisY; anim.pelvisH = pelvisY;
+    blendFromRagdoll(dt);
+  }
+  function poseDazed(dt, t) {   // a hand to her head, head rolling, swaying
+    const N = nodes, k = Math.min(1, P.act.t * 4) * Math.min(1, (P.act.dur - P.act.t) * 3), r = t * 3.2;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.z = 0.06 * Math.sin(r * 0.7) * k;
+    N.spine3.rotation.x = 0.1 * k;
+    N.neck.rotation.set((0.15 + 0.12 * Math.sin(r)) * k, 0.25 * Math.cos(r) * k, 0.12 * Math.sin(r) * k);
+    N.shoulderR.rotation.set(-2.3 * k, 0, -0.5 * k); N.elbowR.rotation.x = -2.3 * k; N.wristR.rotation.x = 0.4 * k;
+    N.shoulderL.rotation.set(-0.2 * k, 0, 0.35 * k); N.elbowL.rotation.x = -0.4 * k;
+    for (const [S, s] of SIDES) { N['knee' + S].rotation.x = 0.12 * k; curlFingers(S, s, 0.3); }
+    plantFeet(dt);
+  }
+
+
+  /* ---------------------------------------------------------------- EACH CHARACTER, EACH FRAME */
+  // A new character gets a body state, an animation state, a ragdoll and reactions.
+  gb.on('character', (c, opts) => {
+    c.state = newPlayer(); c.anim = newAnim(); c.rd = newRagdoll(c.spec); c.react = newReact();
+    c.home = opts && opts.at ? { x: opts.at[0], y: opts.at[1] || 0, z: opts.at[2], yaw: opts.yaw || 0 } : null;
+    c.moves = opts && opts.moves !== undefined ? opts.moves : true;   // false: someone else moves it (posed only)
+    as(c, () => spawn());
+  });
+  gb.phase('move', (dt) => {
+    for (const c of gb.character.ALL) if (!c.off && c.moves && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
+  });
+  gb.phase('pose', (dt, t) => {
+    for (const c of gb.character.ALL) {
+      if (c.off || !c.state || c.posedBy) continue;   // posedBy: a kit draws it some other way (a beast form)
+      as(c, () => {
+        pose(dt, t); poseFlinch(); shoulderRhythm();
+        for (const f of AFTER) f(c, dt, t);
+      });
+    }
+  });
+
+  return {
+    S, tuneFor, as, POLES, BARS, ZIPS,
+    attach: (a) => { ATTACH.push(a); return a; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
+    // Things kits do to a character (each binds it first).
+    spawn: (c) => as(c, () => spawn()),
+    knock: (c, dx, dz, heavy) => as(c, () => knock(dx, dz, heavy)),
+    stumble: (c, kind, dx, dz, push) => as(c, () => stumble(kind, dx, dz, push)),
+    ragdoll: (c, vx, vy, vz, spin) => as(c, () => startRagdoll(vx, vy, vz, spin === undefined ? 2 : spin)),
+    hitRagdoll: (c, vx, vy, vz, spin) => as(c, () => hitRagdoll(vx, vy, vz, spin)),
+    endRagdoll: (c) => as(c, () => { if (c.rd.on) endRagdoll(true); }),
+    teleport: (c, x, y, z) => as(c, () => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } C.attached = null; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }),
+    groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),
+    reachHand: (c, S, target, w) => as(c, () => reachHand(S, target, w)), curlFingers: (c, S, s, curl) => as(c, () => curlFingers(S, s, curl)),
+    bodyH: (c) => as(c, () => bodyH()), headroom: (ledge, x, z) => headroom(ledge, x, z), canStand: (c) => as(c, () => canStand()),
+    EMOTES, SWIM_FLOAT
+  };
+});
+
+// ===== body/hero  (src/body/hero.js)
+GB.layer = 'body';
+/* HERO: player one's character, made from the game file's `hero` ({ body, height, build, colors, movement }), with
+   the controls every humanoid player has and the camera following her. Players two to four are the same kind of
+   character on other controllers (kits/players). */
+GB.module('hero', { needs: ['character', 'motion', 'input', 'camera', 'ui'] }, (gb) => {
+  const I = gb.input;
+  // The body's own controls. Kits add theirs (transform, items, powers ...) the same way.
+  I.action('jump', { keys: ['Space'], pad: 0, held: true, hint: 'jump, again in the air', touch: { label: 'JUMP', slot: 'jump' } });
+  I.action('sprint', { keys: ['ShiftLeft', 'ShiftRight'], pad: 7, held: true, hint: 'sprint', touch: { label: 'SPRINT', slot: 'sprint', toggle: true } });
+  I.action('crouch', { keys: ['KeyC', 'ControlLeft'], pad: 1, held: true, hint: 'crouch / slide', touch: { label: 'CROUCH', slot: 'crouch' } });
+  I.action('roll', { keys: ['KeyQ'], pad: 5, hint: 'roll (standing: kick)', touch: { label: 'ROLL', slot: 'roll' } });
+  I.action('kick', { keys: ['KeyF'], hint: 'kick' });
+  I.action('walk', { keys: ['KeyZ'], hint: 'walk / jog' });
+  I.action('flop', { keys: ['KeyX'], pad: 10, hint: 'flop' });
+  I.action('reset', { keys: ['KeyR'], padHold: 9, players: 'one', hint: 'reset', touch: { label: 'Reset', menu: true } });
+  for (let e = 1; e <= 9; e++) I.action('emote' + e, { keys: ['Digit' + e], pad: [12, 15, 13, 14][e - 1] === undefined ? null : [12, 15, 13, 14][e - 1], hint: e === 1 ? 'emotes (1-9, d-pad)' : '' });
+  I.action('emoteNext', { keys: [], pad: 11, hint: 'next emote', touch: { label: 'Emote', menu: true } });
+
+  const H = gb.config.hero || {};
+  const spawnAt = gb.config.spawn || [0, 0, 0];
+  const hero = gb.character.make({ name: 'hero', body: H, colors: H.colors, brain: gb.character.playerBrain(0), player: 0, at: spawnAt, yaw: gb.config.spawnYaw || 0 });
+  if (H.movement) hero.spec.body.movement = H.movement;
+
+  // The camera follows her: chest height, lower when she crouches.
+  gb.camera.focus('hero', () => {
+    if (hero.off) return null;
+    const P = hero.state;
+    return { x: P.pos.x, y: P.visY + lerp(1.3, 0.95, hero.anim.crouch || 0) * hero.K, z: P.pos.z };
+  }, 0);
+  gb.camera.cam.dist *= 0.8 + 0.2 * hero.K;
+  gb.camera.cam.yaw = (gb.config.spawnYaw || 0) + Math.PI;
+
+  return { hero,
+    kit: {
+      hero, get player() { return hero.state; }, nodes: hero.nodes,
+      heroPosition: () => hero.state.pos.clone(),
+      teleport: (x, y, z) => gb.motion.teleport(hero, x, y, z),
+      respawn: () => gb.motion.spawn(hero),
+      say: (text) => gb.character.say(hero, text)
+    } };
 });
 
   /* ================================================================ BOOT

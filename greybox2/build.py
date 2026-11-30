@@ -4,7 +4,8 @@
     python3 build.py           build, and stop on any error the checks find
     python3 build.py --report  also print who uses what from whom
 
-Every file in src/core, src/body, src/kits and src/content is one walled module:
+Every file in src/core, src/body, src/kits and src/content is one walled module (or a folder, whose files are joined
+in name order into one module: the first opens GB.module(...), the last closes it):
 
     GB.module('name', { needs: ['other'], uses: ['optional'] }, (gb) => {
       ...private code...
@@ -30,6 +31,18 @@ ANY_DECL = re.compile(r'(?:\bfunction\*?|\bconst|\blet|\bvar|\bclass)\s+([A-Za-z
 DESTRUCT = re.compile(r'(?:const|let|var)\s+[\[{]([^\]}=]*)[\]}]\s*(?:=|of|in)')
 PARAMS = re.compile(r'function\s*\*?\s*[\w$]*\s*\(([^)]*)\)|\(([^()]*)\)\s*=>|([A-Za-z_$][\w$]*)\s*=>|(?<![\w$])(?!if\b|for\b|while\b|switch\b|catch\b)[A-Za-z_$][\w$]*\s*\(([^()]*)\)\s*\{')
 PRELUDE_NAMES = {'T', '$', 'clamp', 'lerp', 'damp', 'smooth', 'GB', 'THREE', 'gb', 'me'}
+JS_KEYWORDS = set('''break case catch class const continue debugger default delete do else export extends finally for function if
+import in instanceof let new return super switch this throw try typeof var void while with yield async await of get set static
+true false null undefined NaN Infinity arguments'''.split())
+JS_GLOBALS = set('''Math Object Array Number String Boolean Symbol Date RegExp Error TypeError RangeError JSON Set Map WeakMap WeakSet Promise
+Function Reflect Proxy BigInt Intl isNaN isFinite parseInt parseFloat encodeURIComponent decodeURIComponent structuredClone
+Float32Array Float64Array Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array ArrayBuffer DataView
+window document navigator location history console performance localStorage sessionStorage setTimeout clearTimeout setInterval
+clearInterval requestAnimationFrame cancelAnimationFrame innerWidth innerHeight devicePixelRatio matchMedia getComputedStyle
+fetch URL URLSearchParams Blob File FileReader Image ImageData HTMLCanvasElement HTMLImageElement OffscreenCanvas createImageBitmap
+Event KeyboardEvent PointerEvent MouseEvent CustomEvent AudioContext webkitAudioContext OfflineAudioContext AudioBuffer
+TextEncoder TextDecoder atob btoa queueMicrotask alert confirm prompt addEventListener removeEventListener postMessage parent
+self top globalThis crypto screen GLTFLoader'''.split())
 RESERVED = {'config', 'game', 'on', 'off', 'emit', 'phase', 'thing', 'things', 'place', 'unplace', 'modules', 'kit', 'test', 'time', 'hold', 'settings', 'layer', 'booted'}
 
 
@@ -38,14 +51,61 @@ def strip(code):
     code = re.sub(r'/\*[\s\S]*?\*/', ' ', code)
     code = re.sub(r'//[^\n]*', ' ', code)
     code = re.sub(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", "''", code)
+    code = re.sub(r'((?:^|[(,=:\[!&|?{};])\s*|\breturn\s+)/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+/[gimsuy]*', r'\1 0 ', code, flags=re.M)
     return code
+
+
+def decl_names(code):
+    """Every name declared by const / let / var lists (a, b = 1, { c, d: e }, [f]), at any depth."""
+    out = set()
+    for m in re.finditer(r'\b(?:const|let|var)\s+', code):
+        i, depth, expect = m.end(), 0, True
+        while i < len(code):
+            ch = code[i]
+            if ch in '([{':
+                if expect and depth == 0 and ch in '[{':   # a destructuring pattern
+                    j, d2 = i, 0
+                    while j < len(code):
+                        if code[j] in '([{': d2 += 1
+                        elif code[j] in ')]}':
+                            d2 -= 1
+                            if d2 == 0: break
+                        j += 1
+                    out.update(re.findall(r'(?:^|[,{\[]|\.\.\.)\s*(?:[\w$]+\s*:\s*)?([A-Za-z_$][\w$]*)', code[i + 1:j]))
+                    i, expect = j + 1, False
+                    continue
+                depth += 1
+            elif ch in ')]}':
+                if depth == 0: break
+                depth -= 1
+            elif depth == 0 and ch in ';\n' and not expect:
+                rest = code[i + 1:i + 40].lstrip()
+                if ch == ';' or not rest.startswith(('.', '+', '-', '*', '?', ':', '&&', '||', ',')) : break
+            elif depth == 0 and ch == ',':
+                expect = True
+            elif expect and (ch.isalpha() or ch in '_$'):
+                mm = re.match(r'[A-Za-z_$][\w$]*', code[i:])
+                if mm.group(0) not in ('of', 'in'):
+                    out.add(mm.group(0))
+                i += len(mm.group(0)); expect = False
+                continue
+            i += 1
+    return out
 
 
 def load():
     mods, errors = {}, []
     for li, layer in enumerate(LAYERS):
-        for f in sorted((SRC / layer).glob('*.js')):
-            text = f.read_text(encoding='utf8')
+        for f in sorted((SRC / layer).iterdir()):
+            if f.is_dir():   # a module split into parts: the folder's files joined in name order
+                parts = sorted(f.glob('*.js'))
+                if not parts:
+                    continue
+                text = ''.join(q.read_text(encoding='utf8') for q in parts)
+            elif f.suffix == '.js':
+                text = f.read_text(encoding='utf8')
+            else:
+                continue
             heads = HEAD.findall(text)
             if len(heads) != 1:
                 errors.append(f'{f.relative_to(ROOT)}: must hold exactly one GB.module(...) (found {len(heads)})')
@@ -59,7 +119,7 @@ def load():
                 errors.append(f'{f.relative_to(ROOT)}: module name {name!r} is already used by {mods[name]["file"]}')
                 continue
             code = strip(text)
-            own = set(ANY_DECL.findall(code))
+            own = set(ANY_DECL.findall(code)) | decl_names(code) | set(re.findall(r'catch\s*\(\s*([A-Za-z_$][\w$]*)', code))
             for grp in DESTRUCT.findall(code) + [x for t in PARAMS.findall(code) for x in t if x]:
                 own.update(re.findall(r'(?:^|,)\s*(?:\.\.\.)?(?:[\w$]+\s*:\s*)?([A-Za-z_$][\w$]*)', grp))
             mods[name] = {'name': name, 'file': str(f.relative_to(ROOT)), 'layer': layer, 'li': li, 'text': text,
@@ -83,12 +143,34 @@ def check(mods, errors):
             owner.setdefault(n, set()).add(m['name'])
     for m in mods.values():
         body = strip(m['text'])
-        for tok in sorted(set(re.findall(r'(?<![\w$.])([A-Za-z_$][\w$]*)\b(?!\s*:(?!:))', body))):
+        methods = set(re.findall(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*\{', body))
+        for tok in sorted(set(re.findall(r'(?<![\w$.])([A-Za-z_$][\w$]*)\b(?!\s*:(?!:))', body)) - methods):
             others = owner.get(tok, set()) - {m['name']}
             if others and tok not in m['own'] and tok not in PRELUDE_NAMES:
                 o = sorted(others)[0]
                 errors.append(f'{m["file"]}: uses {tok!r}, a private name of {o}; reach it through gb.{o}.{tok} '
                               f'(and list {o!r} in needs or uses)')
+
+
+def undeclared(mods, errors):
+    """Names a module uses that nothing declares: a link to code that is not there (yet)."""
+    for m in mods.values():
+        body = strip(m['text'])
+        body = re.sub(r'\?\.', '.', body)
+        seen = set()
+        for mm in re.finditer(r'(?<![\w$.])([A-Za-z_$][\w$]*)\b', body):
+            tok = mm.group(1)
+            if tok in seen or tok in m['own'] or tok in PRELUDE_NAMES or tok in JS_KEYWORDS or tok in JS_GLOBALS:
+                continue
+            after = body[mm.end():mm.end() + 300]
+            if re.match(r'\s*\([^()]*\)\s*\{', after):
+                continue   # a method's name in an object or class ( name(args) { ... } )
+            before = body[max(0, mm.start() - 40):mm.start()]
+            if re.match(r'\s*:(?!:)', after) and (re.search(r'[{,]\s*$', before) or not re.search(r'\?[^:?]*$', before)):
+                continue   # an object key (not the middle of a ternary)
+            seen.add(tok)
+            line = m['text'][:m['text'].find(tok)].count('\n') + 1 if tok in m['text'] else 0
+            errors.append(f'{m["file"]}:{line}: uses {tok!r}, which nothing declares')
 
 
 def order(mods, errors):
@@ -115,6 +197,7 @@ def order(mods, errors):
 def main():
     mods, errors = load()
     check(mods, errors)
+    undeclared(mods, errors)
     seq = order(mods, errors)
     if errors:
         print('greybox build stopped:')

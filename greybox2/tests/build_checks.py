@@ -8,6 +8,7 @@ CASES = [
     ('kits/loopa.js', "GB.module('loopa', { needs: ['loopb'] }, (gb) => { return {}; });", 'in a loop'),
     ('kits/ghost.js', "GB.module('ghost', { needs: ['nothere'] }, (gb) => { return {}; });", "needs 'nothere', which does not exist"),
     ('kits/twice.js', "GB.module('level', { needs: [] }, (gb) => { return {}; });", "'level' is already used"),
+    ('kits/gone.js', "GB.module('gone', { needs: [] }, (gb) => {\n  if (stretchOn()) return {};\n  return {};\n});", "uses 'stretchOn', which nothing declares"),
     ('kits/config.js', "GB.module('config', { needs: [] }, (gb) => { return {}; });", 'reserved gb name'),
 ]
 fails = 0

@@ -3,8 +3,9 @@
 A skeleton-first 3D game engine, built fresh to [ARCHITECTURE.md](ARCHITECTURE.md), carrying everything from greybox
 v22 across ([PORTING.md](PORTING.md) tracks it). Greybox v22 stays in `../greybox/` and works as before.
 
-**Status: foundation.** The engine boots, builds a level from its game file and runs its loop; the hero and
-everything else are being ported. Open `index.html` from disk.
+**Status: the hero moves.** The engine boots from its game file, and the hero runs, sprints, jumps, climbs, vaults,
+hangs, wall-runs, swims, rolls, kicks, emotes, staggers and goes limp, all ported from v22, as a character any
+number of bodies can share. The kits and content packs are being ported next (PORTING.md). Open `index.html` from disk.
 
 ## How it is put together
 

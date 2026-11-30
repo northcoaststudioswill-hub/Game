@@ -5,6 +5,10 @@ Everything from greybox v22 comes across, rebuilt to the layers and walls in ARC
 
 Status: **done** (ported, with tests) · **next** · **to do**
 
+How a file is ported: its code is carried across nearly line for line, and every place it named another part of the
+engine becomes a hook or a `gb.` call, so nothing behaves differently by accident. The build's name checks list
+anything that still points at code that is not there yet.
+
 | v22 file | Lines | Goes to | Status |
 |---|---|---|---|
 | 00-head.js | 16 | runtime/prelude.js (T, $, clamp, lerp, damp, smooth) | done |
@@ -17,14 +21,14 @@ Status: **done** (ported, with tests) · **next** · **to do**
 | 31-moving-platforms.js | 25 | core/level (mover, shuttle paths in the game file) | done |
 | 32-controls-panel.js | 163 | core/input (Controls sheet made from the bindings) | done |
 | 34-loop.js | 280 | runtime/boot.js (phases) + each module's own phase code | done (loop); the old per-frame order moves with each module |
-| 08-sound.js | 241 | core/sound | next |
+| 08-sound.js | 241 | core/sound | done |
 | 33-batch.js | 190 | core/batch (instancing, merging, quality) | to do |
 | 15-joint-labels.js | 20 | core/ui labels + body/skeleton | to do |
-| 06-skeleton.js | 123 | body/skeleton (rigs for any body) | next |
-| 09-player.js | 767 | body/character (the character type) + body/mover (movement for every character) | next |
-| 11-pose.js | 902 | body/pose (animation for every character) | next |
-| 10-reactions.js | 201 | body/reactions (hits, knocks, hazards register themselves) | to do |
-| 12-ragdoll.js | 177 | body/ragdoll | to do |
+| 06-skeleton.js | 123 | body/rig (any body type, a skeleton per character) | done |
+| 09-player.js | 767 | body/character (the character type), body/motion/10-move (movement for every character), body/hero (player one) | done; zips, poles and bars wait for kits/blocks to place them |
+| 11-pose.js | 902 | body/motion/20-pose (animation for every character); the rider's pose goes to content/mount | done |
+| 10-reactions.js | 201 | body/motion/40-reactions (threats register themselves through a hook) | done |
+| 12-ragdoll.js | 177 | body/motion/30-ragdoll (now any character can go limp, player two included) | done |
 | 22-weight.js | 147 | body/weight | to do |
 | 24-combat.js | 127 | kits/combat | to do |
 | 14-partial-shifts.js | 242 | kits/shifts | to do |
@@ -52,5 +56,5 @@ Status: **done** (ported, with tests) · **next** · **to do**
 | 16-mount.js | 488 | content/mount (the ocelot) | to do |
 | 17-dog.js | 464 | content/dog | to do |
 | 19-creatures.js | 520 | content/creatures | to do |
-| tests (95) | | tests/specs, rewritten against the new kit as each part lands | 7 so far, + build checks |
+| tests (95) | | tests/specs, rewritten against the new kit as each part lands | 15 so far, + build checks |
 | new_game.py, import_game.js, templates | | the same tools, writing game files | to do |
