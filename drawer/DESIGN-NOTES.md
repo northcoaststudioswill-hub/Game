@@ -692,3 +692,25 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
 - **Heavier hits:**
   - Every punch is 20% stronger.
   - Every hit leaves an impact ring on the floor, bigger for haymakers.
+
+## v3.1: ledges and falls (minigame upgrade stage 2)
+- **Hanging on:**
+  - A toy that goes over an edge now grabs the real lip of the stage. It's placed just outside the edge, facing in, with hands on the lip and body below, instead of half inside the stage.
+  - Ledges are now on in Spinning Fidget, Tape Roll Joust and Coaster Sumo too. On the fidget, a hanging toy spins with the arm it's holding.
+  - A normal bump still lets you grab the edge. Throws, haymakers and knock-outs don't.
+  - Climbing back up plays the toy's get-up move.
+- **Ledge fights:**
+  - Standing toys stomp fingers: the first punch on a hanging toy hurts ("MY FINGERS!", less time to hang on), the second sends it down.
+  - A hanging toy can grab an ankle (X or B) when someone stands right above it. It pulls them over the edge and climbs up past them.
+  - CPUs try this now and then.
+- **Teetering:** right at an edge, toys pinwheel their arms and look scared.
+- **Real falls:**
+  - A falling toy now drops with real gravity and lands on whatever is really underneath (found by casting a ray down).
+  - It bounces off rims, props and the floor up to twice on the way, with a thunk, dust and a tumble. Paperclip is springy.
+  - Before, it stopped at a fixed height, so some toys hung in mid-air and others sank under the floor.
+  - Most stages have a drop of about 4.
+  - Coaster Sumo's coaster now stands on a tall jam jar so its falls are as long as the others'.
+- **Camera:** it follows a falling toy for its first 1.6 of drop, then lets it go.
+- **Clipping fix:** a floppy toy whose physics body ended up under its own floor (after climbing back from a ledge) used to stay trapped there. It's now put back on top.
+- **Left over:** some toys' get-up moves still dip into the stage for a moment (Soap, Coaster Sumo, Fidget). Lifting only the physics body separated it from the limbs (drawn gap 0.47), so that fix was undone.
+- **Tests:** tests/ledge-fight.js (ankle pull and finger stomp). The clipping test now also checks hanging toys.

@@ -108,9 +108,9 @@ const HELPERS = () => {
         const solids = C.solids(WORLD.scene, toyRoots, o => props.has(o) || carried.has(o) || puffs.has(o) || o.geometry === GEO.sphereLo || (g.balls || []).some(bl => { let f = false; (bl.mesh || bl.m) && (bl.mesh || bl.m).traverse(x => { if (x === o) f = true; }); return f; }) || (g.items || []).some(it => { let f = false; it.mesh && it.mesh.traverse(x => { if (x === o) f = true; }); return f; }));
         const out = {}; let floor = 0;
         for (const u of g.us) {
-          if (!u.toy || !u.alive || u.falling || u.out >= 0 || u.heldBy || u.hang > 0 || u.z > 0 || u.stun > 0.05) continue;
+          if (!u.toy || !u.alive || u.falling || u.out >= 0 || u.heldBy || u.z > 0 || (u.stun > 0.05 && !(u.hang > 0))) continue;
           const pts = C.points(u.toy.root, 10);
-          const st = (u.toy.act ? 'act:' + u.toy.act.kind : u.toy.emote ? 'emote:' + u.toy.emote.kind : u.mvx * u.mvx + u.mvy * u.mvy > 900 ? 'moving' : 'standing');
+          const st = (u.hang > 0 ? 'hanging' : u.toy.act ? 'act:' + u.toy.act.kind : u.toy.emote ? 'emote:' + u.toy.emote.kind : u.mvx * u.mvx + u.mvy * u.mvy > 900 ? 'moving' : 'standing');
           for (const [pt, part] of pts) { const hit = C.inside(pt, solids, rc); if (hit && hit.depth > 0.04) { const k = `${u.char} ${C.part(u.toy, part)} (${st}) in ${C.name(hit.o)}`; out[k] = Math.max(out[k] || 0, +hit.depth.toFixed(3)); } }
           // feet through the floor: lowest toy point vs where the toy stands
           let low = 1e9, lowWhat = ''; for (const [p, part] of pts) if (p.y < low) { low = p.y; lowWhat = `${u.char} ${C.part(u.toy, part)} (${st})`; }

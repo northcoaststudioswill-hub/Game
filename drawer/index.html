@@ -15102,12 +15102,21 @@ const FALLSTYLE = {
   coin: { sign: 'WORTH IT', grav: 1.2, flutter: 0, spin: 3.0, trail: ['#ffd24a', '#fff1a0'], glow: '#806000', land: 'ding' },
   clip: { sign: 'HOLD ON—', grav: 1.0, flutter: 0.1, spin: 1.4, trail: ['#c9ced6'], land: 'boing', bounce: true },
 };
-const FS_HANG = 0.55, FS_END = 2.7;
+const FS_HANG = 0.55, FS_END = 3.0;
+const _frc = new THREE.Raycaster(), _down = new THREE.Vector3(0, -1, 0);
+// the solid things a falling toy can land on or bounce off (not toys, effects, see-through planes or open tubes)
+function fallSolids(g) {
+  if (g._solids) return g._solids;
+  const toys = new Set(); g.us.forEach(u => u.toy && u.toy.root.traverse(o => toys.add(o)));
+  const out = []; g.world.scene.updateMatrixWorld(true);
+  g.world.scene.traverse(o => { if (!o.isMesh || toys.has(o) || o.geometry === GEO.sphereLo) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && (m.transparent && m.opacity < 0.6 || m.side === THREE.BackSide)) return; if (o.geometry.parameters && o.geometry.parameters.openEnded) return; out.push(o); });
+  return (g._solids = out);
+}
 
 function fallShowStart(g, u) {
   const E = FALLSTYLE[u.char] || FALLSTYLE.remote, [dx, dy] = u.fallDir;
   const y0 = u.lastY ?? 0;
-  u.fs = { twinkle: dy < -0.45, t: 0, phase: 0, E, y0, landY: y0 - 2.3, ox: (u.x - g.CX) * S3 + dx * 0.35, oz: (u.y - g.CY) * S3 + dy * 0.35, dx, dz: dy, landed: false, done: false, trailT: 0, landT: 0 };
+  u.fs = { twinkle: dy < -0.45, t: 0, phase: 0, E, y0, landY: y0 - 4, ox: (u.x - g.CX) * S3 + dx * 0.35, oz: (u.y - g.CY) * S3 + dy * 0.35, dx, dz: dy, landed: false, done: false, trailT: 0, landT: 0 };
 }
 // before toyTick: where the toy is in its fall, and what it does with its face and arms
 function fallShowPre(g, u, t, dt) {
@@ -15136,18 +15145,36 @@ function fallShowPre(g, u, t, dt) {
     return true;
   }
   if (!f.landed) {
-    // the drop: outward and down on a curve, fluttering for the light ones
-    const out = Math.min(s, 1.2) * (1.9 - E.grav * 0.4), fl = Math.sin(s * 9) * E.flutter * 0.35;
-    let y = f.y0 + 0.6 + 4.2 * s - 0.5 * 12 * E.grav * s * s;          // a big pop up first: the YEET
-    if (E.bounce && s > 0.3 && !f.bounced) { f.bounced = true; f.boff = s; sfx('hit_boing'); }
-    if (f.bounced) { const b = s - f.boff; y = f.y0 + 0.1 + 2.6 * b - 0.5 * 12 * b * b; }   // boing off the rim
-    const px = f.ox + f.dx * out - f.dz * fl, pz = f.oz + f.dz * out + f.dx * fl;
-    t.root.position.set(px, Math.max(f.landY, y), pz);
+    // the drop: a real fall with gravity, landing on whatever is really underneath (and bouncing off things on the way)
+    if (!f.p) {
+      f.p = new THREE.Vector3(f.ox, f.y0 + 0.6, f.oz); const out = 2.4 - E.grav * 0.5;   // from where the pause left it
+      f.v = new THREE.Vector3(f.dx * out, 4.6, f.dz * out); f.bounces = 0; f.solids = fallSolids(g);
+    }
+    const fl = Math.cos(s * 9) * E.flutter * 1.2;                         // the light ones flutter side to side
+    f.v.y -= 12 * E.grav * dt * (f.v.y < 0 && E.flutter > 0.6 ? 0.55 : 1);
+    if (E.flutter > 0.6) f.v.y = Math.max(f.v.y, -4.5);                    // Moth, Seed and Receipt drift down slowly
+    const nx = f.p.x + (f.v.x - f.dz * fl) * dt, ny = f.p.y + f.v.y * dt, nz = f.p.z + (f.v.z + f.dx * fl) * dt;
+    let hit = null;
+    if (f.v.y < 0 && s > 0.2) { _frc.set(new THREE.Vector3(nx, f.p.y + 0.4, nz), _down); _frc.far = 0.45 + (f.p.y - ny); hit = _frc.intersectObjects(f.solids, false)[0]; }
+    if (hit) {
+      const sp = -f.v.y, springy = E.bounce ? 0.75 : 0.4;
+      if (f.bounces < 2 && sp > 4 && !(f.bounces && hit.point.y < f.lastBounceY - 0.3 && sp < 6)) {
+        // bonk: off a rim, a prop or the floor, and keep going
+        f.bounces++; f.lastBounceY = hit.point.y; f.p.set(nx, hit.point.y + 0.02, nz);
+        f.v.y = sp * springy; f.v.x += f.dx * 1.2; f.v.z += f.dz * 1.2;
+        if (t.rag) t.rag.knock = [f.dx * 2 + rand(-1, 1), f.dz * 2 + rand(-1, 1)];
+        if (E.bounce) sfx('hit_boing'); else { sfx('bump'); noise(0.06, 0.08, 500); }
+        if (g.world && g.world.puffs) g.world.puffs.add(f.p.clone(), { n: 6, col: '#e9dcc2', size: 0.12, spread: 1.6, up: 0.8 });
+      } else {
+        f.landed = true; f.landT = f.t; f.lx = nx; f.lz = nz; f.landY = hit.point.y; fallLand(g, u, f);
+      }
+    } else f.p.set(nx, ny, nz);
+    if (!f.landed && f.p.y < f.y0 - 14) { f.landed = true; f.landT = f.t; f.lx = f.p.x; f.lz = f.p.z; f.landY = f.p.y; f.t = Math.max(f.t, FS_END - 0.2); }   // fell into nothing
+    if (!f.landed) t.root.position.copy(f.p);
     f.trailT -= dt;
-    if (f.trailT <= 0 && g.world && g.world.puffs) { f.trailT = 0.06; g.world.puffs.add(new THREE.Vector3(px, Math.max(f.landY, y) + 0.5, pz), { n: 2, col: pick(E.trail), size: 0.09, spread: 0.6, up: 0.4, glow: E.glow, life: 0.5 }); }
-    if (y <= f.landY && s > 0.4) { f.landed = true; f.landT = f.t; f.lx = px; f.lz = pz; fallLand(g, u, f); }
+    if (f.trailT <= 0 && g.world && g.world.puffs && !f.landed) { f.trailT = 0.06; g.world.puffs.add(new THREE.Vector3(f.p.x, f.p.y + 0.5, f.p.z), { n: 2, col: pick(E.trail), size: 0.09, spread: 0.6, up: 0.4, glow: E.glow, life: 0.5 }); }
   } else t.root.position.set(f.lx, f.landY, f.lz);
-  if (f.t > FS_END) { f.done = true; t.root.visible = false; if (g.world && g.world.puffs) g.world.puffs.add(new THREE.Vector3(f.lx, f.landY + 0.5, f.lz), { n: 10, col: '#ffffff', size: 0.16, spread: 1.4, up: 1.2 }); ghostStart(g, u); }
+  if (f.t > FS_END + (f.landed ? 0 : 1.2)) { f.done = true; t.root.visible = false; if (g.world && g.world.puffs && f.landed) g.world.puffs.add(new THREE.Vector3(f.lx, f.landY + 0.5, f.lz), { n: 10, col: '#ffffff', size: 0.16, spread: 1.4, up: 1.2 }); ghostStart(g, u); }
   return true;
 }
 // the ragdoll during the show: stiff for the pause, floppy and steered along the fall, then flopped on the floor below
@@ -15473,6 +15500,48 @@ function windupPose(t) {
   if (k >= 1) t.wob.position.x += Math.sin(T * 60) * 0.02;
   const q = 1 - 0.1 * k; t.wob.scale.y *= q;
 }
+
+// ---- v3.1: ledges ----
+// which way is "out" from here: the downhill direction of the game's edge distance
+function outwardDir(g, x, y) {
+  if (!g.edgeDist) return null;
+  const e = (a, b) => g.edgeDist({ x: a, y: b }), gx = e(x + 4, y) - e(x - 4, y), gy = e(x, y + 4) - e(x, y - 4), m = Math.hypot(gx, gy);
+  return m > 1e-6 ? [-gx / m, -gy / m] : null;
+}
+// grabbing the edge: put the toy just outside the real lip, facing in, so its hands are on the edge and its body hangs below
+function ledgePlace(g, u) {
+  const d = outwardDir(g, u.x, u.y); if (!d) return;
+  let x = u.x, y = u.y, k = 0;
+  while (k++ < 60 && g.edgeDist({ x, y }) < 0) { x -= d[0] * 3; y -= d[1] * 3; }      // back to the lip
+  u.hangEdge = [x, y]; u.hangDir = d; u.hangPos = [x + d[0] * 40, y + d[1] * 40]; u.face = [-d[0], -d[1]]; u.stomped = 0; u.pulledSomeone = false;
+}
+// hanging on: grab an ankle (X or B) when someone stands at the edge right above you, and pull them over
+function ledgeFight(g, u, c) {
+  if (u.pulledSomeone || !u.hangEdge) return false;
+  const want = SEATS[u.seat].cpu ? Math.random() < 0.02 : (c.punch || c.grab);
+  if (!want) return false;
+  for (const v of g.us) {
+    if (v === u || !v.alive || v.out >= 0 || v.heldBy || v.hang > 0 || v.z > 0 || (u.team != null && v.team === u.team)) continue;
+    if (Math.hypot(v.x - u.hangEdge[0], v.y - u.hangEdge[1]) > 75) continue;
+    u.pulledSomeone = true; window.__ankles = (window.__ankles || 0) + 1;
+    popText(g, u, 'GOT YOUR ANKLE!', COLORS[u.seat], 0.8); popText(g, v, 'WHOA-OA!', '#ffb0a0', 0.8); sfx('whoosh'); babble(v.char, 3);
+    v.x = u.hangEdge[0] + u.hangDir[0] * 14; v.y = u.hangEdge[1] + u.hangDir[1] * 14; v.stun = 0; v.lastHit = { u, t: T }; v.mvx = v.mvy = 0;
+    u.climb = 99;                                                     // and you climb up over them
+    ringOut(g, v);
+    return true;
+  }
+  return false;
+}
+// stomping on fingers: the first hit hurts, the second (or a kick) sends them down
+function stompHands(g, u, v) {
+  v.stomped = (v.stomped || 0) + 1; v.lastHit = { u, t: T };
+  if (v.stomped >= 2 || v.hang < 0.6) return false;
+  v.hang = Math.max(0.3, v.hang - 0.9); popText(g, v, pick(['MY FINGERS!', 'OW OW OW!', 'NOT THE HANDS!']), '#ffb0a0', 0.8); hurtSfx(v.char); SHAKE = Math.max(SHAKE, 5);
+  if (v.toy) toySquash(v.toy, 0.4);
+  return true;
+}
+// teetering: right at the edge, pinwheeling arms
+function teeterTick(g, u) { u.teeter = !!(g.edgeDist && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && g.edgeDist(u) < 16 && g.edgeDist(u) > -6); }
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
 //   pulled toward the animation pose by muscles, so they swing, lag and flop but can never come apart.
@@ -15546,6 +15615,14 @@ function wobWorld(t, out, q) {
   return out;
 }
 const _tgt = new THREE.Vector3(), _tq = new THREE.Quaternion();
+// how far the lowest corner of the toy's body would be below its floor, with its middle at p turned by q
+const _lc = new THREE.Vector3();
+function belowFloor(rag, p, q) {
+  const b = rag.t.bodyBox; if (!b || rag.floorY == null) return 0;
+  let low = 1e9;
+  for (let i = 0; i < 8; i++) { _lc.set(i & 1 ? b.max.x : b.min.x, (i & 2 ? b.max.y : b.min.y) - rag.torsoY, i & 4 ? b.max.z : b.min.z).multiplyScalar(rag.sc).applyQuaternion(q); low = Math.min(low, p.y + _lc.y); }
+  return Math.max(0, rag.floorY - low);
+}
 function syncRagToToy(rag, snap) {
   const tb = rag.torso; wobWorld(rag.t, _tgt, _tq);
   tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
@@ -15593,6 +15670,8 @@ function physStep(world, dt) {
       // strayed far from where the toy really is (a big teleport or a physics blow-up): put it back
       const far = Math.hypot(_tgt.x - tb.position.x, _tgt.y - tb.position.y, _tgt.z - tb.position.z);
       if (far > 4.5 || !isFinite(far)) snapRag(rag, _tgt);
+      // trapped under its own floor (after climbing back up from a ledge, a respawn, a lift): put it back on top
+      else if (rag.floorY != null && tb.position.y < rag.floorY - 0.05) snapRag(rag, new THREE.Vector3(_tgt.x, Math.max(_tgt.y, rag.floorY + 0.4), _tgt.z));
       // a soft leash to the gameplay position: always sideways, and up/down too while carried or flying
       const kx = rag.held ? 220 : 60, ky = (rag.held || rag.air) ? 220 : 0, c = rag.held ? 22 : 9;
       const m = tb.mass;
@@ -15792,7 +15871,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
     if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
-    dangerTick(g, u, dt); koTick(g, u, dt);
+    dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
     if (SEATS[u.seat].cpu) cpuClobber(g, u, c);
     u.spCd -= dt;
     if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
@@ -15801,9 +15880,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     u.hangCd = (u.hangCd || 0) - dt;
     // hanging on the edge: mash to climb back up
     if (u.hang > 0) {
-      u.hang -= dt; if (c.mash) u.climb++;
+      u.hang -= dt; if (!ledgeFight(g, u, c) && c.mash) u.climb++;
       u.x = u.hangPos[0]; u.y = u.hangPos[1]; u.mvx = u.mvy = u.kx = u.ky = 0;
-      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0.25; u.hangCd = 2.5; sfx('ok'); if (u.toy) toySquash(u.toy, -1); popText(g, u, PHEW[u.char] || 'CLIMB!', '#7dff8a'); babble(u.char, 3); window.__climbs = (window.__climbs || 0) + 1; }
+      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hangEdge && u.hangDir ? [u.hangEdge[0] - u.hangDir[0] * 40, u.hangEdge[1] - u.hangDir[1] * 40] : u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0; u.hangCd = 2.5; sfx('ok'); if (u.toy) { toySquash(u.toy, -1); toyAct(u.toy, 'getup'); } popText(g, u, PHEW[u.char] || 'CLIMB!', '#7dff8a'); babble(u.char, 3); window.__climbs = (window.__climbs || 0) + 1; }
       else if (u.hang <= 0) { u.hang = 0; knockOut(g, u); sfx('fall'); slowmo(0.4); }
       continue;
     }
@@ -15872,7 +15951,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
         if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling || v.techFlat) continue;
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
-          if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
+          if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
           popText(g, v, pick(AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
           if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7);
@@ -16081,8 +16160,8 @@ function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
 // going over an edge: grab it and hang on (mash to climb back) unless you were thrown or stunned
 function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
-  if (g.hangOK && !u.heldBy && u.stun < 0.3 && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {
-    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
+  if (g.hangOK && !u.heldBy && u.stun < 0.8 && !(u.ko > 0) && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {   // a normal bump still lets you grab the edge; throws, haymakers and knock-outs don't
+    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; ledgePlace(g, u); u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
     popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
@@ -16155,11 +16234,11 @@ function followCam(w, g) {
   if (!w.baseOff) { w.baseOff = w.cam.pos.clone().sub(w.cam.look); w.baseLook = w.cam.look.clone(); }
   if (finishFocus(w, g)) return;   // the finish: a slow-motion close-up on the winner
   const c = new THREE.Vector3(); let n = 0;
-  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; c.add(u.toy.root.position); n++; }
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed && u.toy.root.position.y > (u.fs.y0 || 0) - 1.6)) continue; c.add(u.toy.root.position); n++; }
   if (!n) return;
   c.divideScalar(n); c.y = Math.max(0, Math.min(c.y, 3));
   let spread = 0;
-  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed && u.toy.root.position.y > (u.fs.y0 || 0) - 1.6)) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
   let k = clamp(0.62 + spread / 13, 0.66, 1.3);
   if (g.punchIn && (g.punchIn.t -= 1 / 60) > 0) { const p = g.punchIn; c.lerp(new THREE.Vector3((p.x - g.CX) * S3, 0, (p.y - g.CY) * S3), 0.35); k *= 0.82; }   // a quick punch-in on a big haymaker
   const look = new THREE.Vector3(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
@@ -16201,7 +16280,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
-  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
+  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
   const fsOn = fallShowPre(g, u, t, dt);      // falling off: the party-game show takes over
@@ -16223,9 +16302,9 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   }
   u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
     punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame });
-  if (u.hang > 0) setMood(t, 'shock');
+  if (u.hang > 0 || u.teeter) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
     if (r === 0 && u.out < 0) setMood(t, 'big');
@@ -16234,7 +16313,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (fsOn) { fallShowRag(u, t); u.ring.visible = false; return; }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
     held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
-  u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
+  u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0) && !(u.hang > 0);
 }
 function drawLabels(g) {
   // a ring under whoever each person would hit or grab
@@ -16291,7 +16370,7 @@ MINIS.fidget = {
   create(seats) {
     const CX = 640, CY = 392, HUB = 200, L = 340, HW = 85, LOBE = 125;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 13, fog: [16, 34], sunPos: [5, 14, 7] });
-    const g = { CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
+    const g = { hangOK: true, CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
     const n = seats.length;
     seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 130, CY + Math.sin(a) * 130)); });
     g.us.forEach(u => u.dashCd = 2.5);
@@ -16352,13 +16431,14 @@ MINIS.fidget = {
         if (!u.alive || u.falling) continue;
         const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
+        if (u.hang > 0) for (const P of [u.hangPos, u.hangEdge]) if (P) { const px = P[0] - CX, py = P[1] - CY; P[0] = CX + px * c - py * s; P[1] = CY + px * s + py * c; }   // hanging on, spinning with the arm
         const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * 0.68 * dt; u.kx += dx / r * cf * kbOf(u); u.ky += dy / r * cf * kbOf(u);
       }
       stepRunners(g, dt, ai, { grab: true, noPunch: true });
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.1) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy && !(u.hang > 0)) ringOut(g, u, 0.5);
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -17334,7 +17414,7 @@ MINIS.joust = {
   create(seats) {
     const CX = 640, CY = 400, R = 500;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 18, sunPos: [6, 16, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 320, CY + Math.sin(a) * 320); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
     g.edgeDist = u => R - Math.hypot(u.x - CX, u.y - CY);
@@ -17383,7 +17463,7 @@ MINIS.joust = {
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.2) u.alive = false; continue; }
-        if (Math.hypot(u.x - CX, u.y - CY) > R) { knockOut(g, u); sfx('fall'); slowmo(0.4); }
+        if (Math.hypot(u.x - CX, u.y - CY) > R && !(u.hang > 0)) ringOut(g, u, 0.4);
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
@@ -17659,10 +17739,13 @@ MINIS.sumo = {
   create(seats) {
     const CX = 640, CY = 400, R0 = 430;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], R: R0 };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], R: R0 };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 230, CY + Math.sin(a) * 230)); });
-    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -0.6));
+    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -3.6));
+    // the coaster sits on top of a big jam jar, so falling off is a proper drop
+    mk(new THREE.CylinderGeometry(3.3, 3.3, 2.9, 40), mat('#b8323a', { r: 0.25, cc: 1 }), 0, -2.1, 0, world.scene);
+    mk(new THREE.CylinderGeometry(3.45, 3.45, 0.35, 40), mat('#d9b24a', { r: 0.35, m: 0.6 }), 0, -0.72, 0, world.scene);
     const corkTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#c89a62'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { x.fillStyle = pick(['#a87a44', '#dcb27c', '#8e6234', '#e6c08c']); x.fillRect(Math.random() * w, Math.random() * h, rand(1, 4), rand(1, 4)); } }, [3, 3]);
     const cork = mk(roundCyl(1, 0.55, 0.12, 64), mat('#ffffff', { map: corkTex, r: 0.9, cc: 0 }), 0, -0.28, 0, world.scene);
     const ring = mk(new THREE.TorusGeometry(1, 0.03, 8, 80), mat('#e8473f', { em: '#e8473f', ei: 0.4 }), 0, 0.01, 0, world.scene, false); ring.rotation.x = Math.PI / 2;
@@ -17684,7 +17767,7 @@ MINIS.sumo = {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; const dx = u.x - CX, dy = u.y - CY, d = Math.hypot(dx, dy) || 1; u.x += dx / d * 150 * dt; u.y += dy / d * 150 * dt; if (u.falling > 1.1) u.alive = false; continue; }
         if (u.z > 0) continue;
-        if (Math.hypot(u.x - CX, u.y - CY) > g.R + 4) { knockOut(g, u); sfx('fall'); slowmo(0.4); }
+        if (Math.hypot(u.x - CX, u.y - CY) > g.R + 4 && !(u.hang > 0)) ringOut(g, u, 0.4);
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }

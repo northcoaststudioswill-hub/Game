@@ -112,3 +112,45 @@ function windupPose(t) {
   if (k >= 1) t.wob.position.x += Math.sin(T * 60) * 0.02;
   const q = 1 - 0.1 * k; t.wob.scale.y *= q;
 }
+
+// ---- v3.1: ledges ----
+// which way is "out" from here: the downhill direction of the game's edge distance
+function outwardDir(g, x, y) {
+  if (!g.edgeDist) return null;
+  const e = (a, b) => g.edgeDist({ x: a, y: b }), gx = e(x + 4, y) - e(x - 4, y), gy = e(x, y + 4) - e(x, y - 4), m = Math.hypot(gx, gy);
+  return m > 1e-6 ? [-gx / m, -gy / m] : null;
+}
+// grabbing the edge: put the toy just outside the real lip, facing in, so its hands are on the edge and its body hangs below
+function ledgePlace(g, u) {
+  const d = outwardDir(g, u.x, u.y); if (!d) return;
+  let x = u.x, y = u.y, k = 0;
+  while (k++ < 60 && g.edgeDist({ x, y }) < 0) { x -= d[0] * 3; y -= d[1] * 3; }      // back to the lip
+  u.hangEdge = [x, y]; u.hangDir = d; u.hangPos = [x + d[0] * 40, y + d[1] * 40]; u.face = [-d[0], -d[1]]; u.stomped = 0; u.pulledSomeone = false;
+}
+// hanging on: grab an ankle (X or B) when someone stands at the edge right above you, and pull them over
+function ledgeFight(g, u, c) {
+  if (u.pulledSomeone || !u.hangEdge) return false;
+  const want = SEATS[u.seat].cpu ? Math.random() < 0.02 : (c.punch || c.grab);
+  if (!want) return false;
+  for (const v of g.us) {
+    if (v === u || !v.alive || v.out >= 0 || v.heldBy || v.hang > 0 || v.z > 0 || (u.team != null && v.team === u.team)) continue;
+    if (Math.hypot(v.x - u.hangEdge[0], v.y - u.hangEdge[1]) > 75) continue;
+    u.pulledSomeone = true; window.__ankles = (window.__ankles || 0) + 1;
+    popText(g, u, 'GOT YOUR ANKLE!', COLORS[u.seat], 0.8); popText(g, v, 'WHOA-OA!', '#ffb0a0', 0.8); sfx('whoosh'); babble(v.char, 3);
+    v.x = u.hangEdge[0] + u.hangDir[0] * 14; v.y = u.hangEdge[1] + u.hangDir[1] * 14; v.stun = 0; v.lastHit = { u, t: T }; v.mvx = v.mvy = 0;
+    u.climb = 99;                                                     // and you climb up over them
+    ringOut(g, v);
+    return true;
+  }
+  return false;
+}
+// stomping on fingers: the first hit hurts, the second (or a kick) sends them down
+function stompHands(g, u, v) {
+  v.stomped = (v.stomped || 0) + 1; v.lastHit = { u, t: T };
+  if (v.stomped >= 2 || v.hang < 0.6) return false;
+  v.hang = Math.max(0.3, v.hang - 0.9); popText(g, v, pick(['MY FINGERS!', 'OW OW OW!', 'NOT THE HANDS!']), '#ffb0a0', 0.8); hurtSfx(v.char); SHAKE = Math.max(SHAKE, 5);
+  if (v.toy) toySquash(v.toy, 0.4);
+  return true;
+}
+// teetering: right at the edge, pinwheeling arms
+function teeterTick(g, u) { u.teeter = !!(g.edgeDist && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && g.edgeDist(u) < 16 && g.edgeDist(u) > -6); }

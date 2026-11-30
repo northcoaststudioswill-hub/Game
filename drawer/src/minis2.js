@@ -113,10 +113,13 @@ MINIS.sumo = {
   create(seats) {
     const CX = 640, CY = 400, R0 = 430;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], R: R0 };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], R: R0 };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 230, CY + Math.sin(a) * 230)); });
-    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -0.6));
+    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -3.6));
+    // the coaster sits on top of a big jam jar, so falling off is a proper drop
+    mk(new THREE.CylinderGeometry(3.3, 3.3, 2.9, 40), mat('#b8323a', { r: 0.25, cc: 1 }), 0, -2.1, 0, world.scene);
+    mk(new THREE.CylinderGeometry(3.45, 3.45, 0.35, 40), mat('#d9b24a', { r: 0.35, m: 0.6 }), 0, -0.72, 0, world.scene);
     const corkTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#c89a62'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { x.fillStyle = pick(['#a87a44', '#dcb27c', '#8e6234', '#e6c08c']); x.fillRect(Math.random() * w, Math.random() * h, rand(1, 4), rand(1, 4)); } }, [3, 3]);
     const cork = mk(roundCyl(1, 0.55, 0.12, 64), mat('#ffffff', { map: corkTex, r: 0.9, cc: 0 }), 0, -0.28, 0, world.scene);
     const ring = mk(new THREE.TorusGeometry(1, 0.03, 8, 80), mat('#e8473f', { em: '#e8473f', ei: 0.4 }), 0, 0.01, 0, world.scene, false); ring.rotation.x = Math.PI / 2;
@@ -138,7 +141,7 @@ MINIS.sumo = {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; const dx = u.x - CX, dy = u.y - CY, d = Math.hypot(dx, dy) || 1; u.x += dx / d * 150 * dt; u.y += dy / d * 150 * dt; if (u.falling > 1.1) u.alive = false; continue; }
         if (u.z > 0) continue;
-        if (Math.hypot(u.x - CX, u.y - CY) > g.R + 4) { knockOut(g, u); sfx('fall'); slowmo(0.4); }
+        if (Math.hypot(u.x - CX, u.y - CY) > g.R + 4 && !(u.hang > 0)) ringOut(g, u, 0.4);
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }

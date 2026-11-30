@@ -71,6 +71,14 @@ function wobWorld(t, out, q) {
   return out;
 }
 const _tgt = new THREE.Vector3(), _tq = new THREE.Quaternion();
+// how far the lowest corner of the toy's body would be below its floor, with its middle at p turned by q
+const _lc = new THREE.Vector3();
+function belowFloor(rag, p, q) {
+  const b = rag.t.bodyBox; if (!b || rag.floorY == null) return 0;
+  let low = 1e9;
+  for (let i = 0; i < 8; i++) { _lc.set(i & 1 ? b.max.x : b.min.x, (i & 2 ? b.max.y : b.min.y) - rag.torsoY, i & 4 ? b.max.z : b.min.z).multiplyScalar(rag.sc).applyQuaternion(q); low = Math.min(low, p.y + _lc.y); }
+  return Math.max(0, rag.floorY - low);
+}
 function syncRagToToy(rag, snap) {
   const tb = rag.torso; wobWorld(rag.t, _tgt, _tq);
   tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
@@ -118,6 +126,8 @@ function physStep(world, dt) {
       // strayed far from where the toy really is (a big teleport or a physics blow-up): put it back
       const far = Math.hypot(_tgt.x - tb.position.x, _tgt.y - tb.position.y, _tgt.z - tb.position.z);
       if (far > 4.5 || !isFinite(far)) snapRag(rag, _tgt);
+      // trapped under its own floor (after climbing back up from a ledge, a respawn, a lift): put it back on top
+      else if (rag.floorY != null && tb.position.y < rag.floorY - 0.05) snapRag(rag, new THREE.Vector3(_tgt.x, Math.max(_tgt.y, rag.floorY + 0.4), _tgt.z));
       // a soft leash to the gameplay position: always sideways, and up/down too while carried or flying
       const kx = rag.held ? 220 : 60, ky = (rag.held || rag.air) ? 220 : 0, c = rag.held ? 22 : 9;
       const m = tb.mass;

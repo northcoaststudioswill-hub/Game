@@ -19,12 +19,21 @@ const FALLSTYLE = {
   coin: { sign: 'WORTH IT', grav: 1.2, flutter: 0, spin: 3.0, trail: ['#ffd24a', '#fff1a0'], glow: '#806000', land: 'ding' },
   clip: { sign: 'HOLD ON—', grav: 1.0, flutter: 0.1, spin: 1.4, trail: ['#c9ced6'], land: 'boing', bounce: true },
 };
-const FS_HANG = 0.55, FS_END = 2.7;
+const FS_HANG = 0.55, FS_END = 3.0;
+const _frc = new THREE.Raycaster(), _down = new THREE.Vector3(0, -1, 0);
+// the solid things a falling toy can land on or bounce off (not toys, effects, see-through planes or open tubes)
+function fallSolids(g) {
+  if (g._solids) return g._solids;
+  const toys = new Set(); g.us.forEach(u => u.toy && u.toy.root.traverse(o => toys.add(o)));
+  const out = []; g.world.scene.updateMatrixWorld(true);
+  g.world.scene.traverse(o => { if (!o.isMesh || toys.has(o) || o.geometry === GEO.sphereLo) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && (m.transparent && m.opacity < 0.6 || m.side === THREE.BackSide)) return; if (o.geometry.parameters && o.geometry.parameters.openEnded) return; out.push(o); });
+  return (g._solids = out);
+}
 
 function fallShowStart(g, u) {
   const E = FALLSTYLE[u.char] || FALLSTYLE.remote, [dx, dy] = u.fallDir;
   const y0 = u.lastY ?? 0;
-  u.fs = { twinkle: dy < -0.45, t: 0, phase: 0, E, y0, landY: y0 - 2.3, ox: (u.x - g.CX) * S3 + dx * 0.35, oz: (u.y - g.CY) * S3 + dy * 0.35, dx, dz: dy, landed: false, done: false, trailT: 0, landT: 0 };
+  u.fs = { twinkle: dy < -0.45, t: 0, phase: 0, E, y0, landY: y0 - 4, ox: (u.x - g.CX) * S3 + dx * 0.35, oz: (u.y - g.CY) * S3 + dy * 0.35, dx, dz: dy, landed: false, done: false, trailT: 0, landT: 0 };
 }
 // before toyTick: where the toy is in its fall, and what it does with its face and arms
 function fallShowPre(g, u, t, dt) {
@@ -53,18 +62,36 @@ function fallShowPre(g, u, t, dt) {
     return true;
   }
   if (!f.landed) {
-    // the drop: outward and down on a curve, fluttering for the light ones
-    const out = Math.min(s, 1.2) * (1.9 - E.grav * 0.4), fl = Math.sin(s * 9) * E.flutter * 0.35;
-    let y = f.y0 + 0.6 + 4.2 * s - 0.5 * 12 * E.grav * s * s;          // a big pop up first: the YEET
-    if (E.bounce && s > 0.3 && !f.bounced) { f.bounced = true; f.boff = s; sfx('hit_boing'); }
-    if (f.bounced) { const b = s - f.boff; y = f.y0 + 0.1 + 2.6 * b - 0.5 * 12 * b * b; }   // boing off the rim
-    const px = f.ox + f.dx * out - f.dz * fl, pz = f.oz + f.dz * out + f.dx * fl;
-    t.root.position.set(px, Math.max(f.landY, y), pz);
+    // the drop: a real fall with gravity, landing on whatever is really underneath (and bouncing off things on the way)
+    if (!f.p) {
+      f.p = new THREE.Vector3(f.ox, f.y0 + 0.6, f.oz); const out = 2.4 - E.grav * 0.5;   // from where the pause left it
+      f.v = new THREE.Vector3(f.dx * out, 4.6, f.dz * out); f.bounces = 0; f.solids = fallSolids(g);
+    }
+    const fl = Math.cos(s * 9) * E.flutter * 1.2;                         // the light ones flutter side to side
+    f.v.y -= 12 * E.grav * dt * (f.v.y < 0 && E.flutter > 0.6 ? 0.55 : 1);
+    if (E.flutter > 0.6) f.v.y = Math.max(f.v.y, -4.5);                    // Moth, Seed and Receipt drift down slowly
+    const nx = f.p.x + (f.v.x - f.dz * fl) * dt, ny = f.p.y + f.v.y * dt, nz = f.p.z + (f.v.z + f.dx * fl) * dt;
+    let hit = null;
+    if (f.v.y < 0 && s > 0.2) { _frc.set(new THREE.Vector3(nx, f.p.y + 0.4, nz), _down); _frc.far = 0.45 + (f.p.y - ny); hit = _frc.intersectObjects(f.solids, false)[0]; }
+    if (hit) {
+      const sp = -f.v.y, springy = E.bounce ? 0.75 : 0.4;
+      if (f.bounces < 2 && sp > 4 && !(f.bounces && hit.point.y < f.lastBounceY - 0.3 && sp < 6)) {
+        // bonk: off a rim, a prop or the floor, and keep going
+        f.bounces++; f.lastBounceY = hit.point.y; f.p.set(nx, hit.point.y + 0.02, nz);
+        f.v.y = sp * springy; f.v.x += f.dx * 1.2; f.v.z += f.dz * 1.2;
+        if (t.rag) t.rag.knock = [f.dx * 2 + rand(-1, 1), f.dz * 2 + rand(-1, 1)];
+        if (E.bounce) sfx('hit_boing'); else { sfx('bump'); noise(0.06, 0.08, 500); }
+        if (g.world && g.world.puffs) g.world.puffs.add(f.p.clone(), { n: 6, col: '#e9dcc2', size: 0.12, spread: 1.6, up: 0.8 });
+      } else {
+        f.landed = true; f.landT = f.t; f.lx = nx; f.lz = nz; f.landY = hit.point.y; fallLand(g, u, f);
+      }
+    } else f.p.set(nx, ny, nz);
+    if (!f.landed && f.p.y < f.y0 - 14) { f.landed = true; f.landT = f.t; f.lx = f.p.x; f.lz = f.p.z; f.landY = f.p.y; f.t = Math.max(f.t, FS_END - 0.2); }   // fell into nothing
+    if (!f.landed) t.root.position.copy(f.p);
     f.trailT -= dt;
-    if (f.trailT <= 0 && g.world && g.world.puffs) { f.trailT = 0.06; g.world.puffs.add(new THREE.Vector3(px, Math.max(f.landY, y) + 0.5, pz), { n: 2, col: pick(E.trail), size: 0.09, spread: 0.6, up: 0.4, glow: E.glow, life: 0.5 }); }
-    if (y <= f.landY && s > 0.4) { f.landed = true; f.landT = f.t; f.lx = px; f.lz = pz; fallLand(g, u, f); }
+    if (f.trailT <= 0 && g.world && g.world.puffs && !f.landed) { f.trailT = 0.06; g.world.puffs.add(new THREE.Vector3(f.p.x, f.p.y + 0.5, f.p.z), { n: 2, col: pick(E.trail), size: 0.09, spread: 0.6, up: 0.4, glow: E.glow, life: 0.5 }); }
   } else t.root.position.set(f.lx, f.landY, f.lz);
-  if (f.t > FS_END) { f.done = true; t.root.visible = false; if (g.world && g.world.puffs) g.world.puffs.add(new THREE.Vector3(f.lx, f.landY + 0.5, f.lz), { n: 10, col: '#ffffff', size: 0.16, spread: 1.4, up: 1.2 }); ghostStart(g, u); }
+  if (f.t > FS_END + (f.landed ? 0 : 1.2)) { f.done = true; t.root.visible = false; if (g.world && g.world.puffs && f.landed) g.world.puffs.add(new THREE.Vector3(f.lx, f.landY + 0.5, f.lz), { n: 10, col: '#ffffff', size: 0.16, spread: 1.4, up: 1.2 }); ghostStart(g, u); }
   return true;
 }
 // the ragdoll during the show: stiff for the pause, floppy and steered along the fall, then flopped on the floor below

@@ -39,7 +39,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
     if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
-    dangerTick(g, u, dt); koTick(g, u, dt);
+    dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
     if (SEATS[u.seat].cpu) cpuClobber(g, u, c);
     u.spCd -= dt;
     if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
@@ -48,9 +48,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     u.hangCd = (u.hangCd || 0) - dt;
     // hanging on the edge: mash to climb back up
     if (u.hang > 0) {
-      u.hang -= dt; if (c.mash) u.climb++;
+      u.hang -= dt; if (!ledgeFight(g, u, c) && c.mash) u.climb++;
       u.x = u.hangPos[0]; u.y = u.hangPos[1]; u.mvx = u.mvy = u.kx = u.ky = 0;
-      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0.25; u.hangCd = 2.5; sfx('ok'); if (u.toy) toySquash(u.toy, -1); popText(g, u, PHEW[u.char] || 'CLIMB!', '#7dff8a'); babble(u.char, 3); window.__climbs = (window.__climbs || 0) + 1; }
+      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hangEdge && u.hangDir ? [u.hangEdge[0] - u.hangDir[0] * 40, u.hangEdge[1] - u.hangDir[1] * 40] : u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0; u.hangCd = 2.5; sfx('ok'); if (u.toy) { toySquash(u.toy, -1); toyAct(u.toy, 'getup'); } popText(g, u, PHEW[u.char] || 'CLIMB!', '#7dff8a'); babble(u.char, 3); window.__climbs = (window.__climbs || 0) + 1; }
       else if (u.hang <= 0) { u.hang = 0; knockOut(g, u); sfx('fall'); slowmo(0.4); }
       continue;
     }
@@ -119,7 +119,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
         if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling || v.techFlat) continue;
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
-          if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
+          if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
           popText(g, v, pick(AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
           if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7);
@@ -328,8 +328,8 @@ function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
 // going over an edge: grab it and hang on (mash to climb back) unless you were thrown or stunned
 function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
-  if (g.hangOK && !u.heldBy && u.stun < 0.3 && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {
-    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
+  if (g.hangOK && !u.heldBy && u.stun < 0.8 && !(u.ko > 0) && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {   // a normal bump still lets you grab the edge; throws, haymakers and knock-outs don't
+    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; ledgePlace(g, u); u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
     popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
@@ -402,11 +402,11 @@ function followCam(w, g) {
   if (!w.baseOff) { w.baseOff = w.cam.pos.clone().sub(w.cam.look); w.baseLook = w.cam.look.clone(); }
   if (finishFocus(w, g)) return;   // the finish: a slow-motion close-up on the winner
   const c = new THREE.Vector3(); let n = 0;
-  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; c.add(u.toy.root.position); n++; }
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed && u.toy.root.position.y > (u.fs.y0 || 0) - 1.6)) continue; c.add(u.toy.root.position); n++; }
   if (!n) return;
   c.divideScalar(n); c.y = Math.max(0, Math.min(c.y, 3));
   let spread = 0;
-  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed && u.toy.root.position.y > (u.fs.y0 || 0) - 1.6)) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
   let k = clamp(0.62 + spread / 13, 0.66, 1.3);
   if (g.punchIn && (g.punchIn.t -= 1 / 60) > 0) { const p = g.punchIn; c.lerp(new THREE.Vector3((p.x - g.CX) * S3, 0, (p.y - g.CY) * S3), 0.35); k *= 0.82; }   // a quick punch-in on a big haymaker
   const look = new THREE.Vector3(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
@@ -448,7 +448,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
-  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
+  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
   const fsOn = fallShowPre(g, u, t, dt);      // falling off: the party-game show takes over
@@ -470,9 +470,9 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   }
   u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
     punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame });
-  if (u.hang > 0) setMood(t, 'shock');
+  if (u.hang > 0 || u.teeter) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
     if (r === 0 && u.out < 0) setMood(t, 'big');
@@ -481,7 +481,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (fsOn) { fallShowRag(u, t); u.ring.visible = false; return; }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
     held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
-  u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
+  u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0) && !(u.hang > 0);
 }
 function drawLabels(g) {
   // a ring under whoever each person would hit or grab
@@ -538,7 +538,7 @@ MINIS.fidget = {
   create(seats) {
     const CX = 640, CY = 392, HUB = 200, L = 340, HW = 85, LOBE = 125;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 13, fog: [16, 34], sunPos: [5, 14, 7] });
-    const g = { CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
+    const g = { hangOK: true, CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
     const n = seats.length;
     seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 130, CY + Math.sin(a) * 130)); });
     g.us.forEach(u => u.dashCd = 2.5);
@@ -599,13 +599,14 @@ MINIS.fidget = {
         if (!u.alive || u.falling) continue;
         const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
+        if (u.hang > 0) for (const P of [u.hangPos, u.hangEdge]) if (P) { const px = P[0] - CX, py = P[1] - CY; P[0] = CX + px * c - py * s; P[1] = CY + px * s + py * c; }   // hanging on, spinning with the arm
         const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * 0.68 * dt; u.kx += dx / r * cf * kbOf(u); u.ky += dy / r * cf * kbOf(u);
       }
       stepRunners(g, dt, ai, { grab: true, noPunch: true });
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.1) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy && !(u.hang > 0)) ringOut(g, u, 0.5);
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -1581,7 +1582,7 @@ MINIS.joust = {
   create(seats) {
     const CX = 640, CY = 400, R = 500;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 18, sunPos: [6, 16, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 320, CY + Math.sin(a) * 320); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
     g.edgeDist = u => R - Math.hypot(u.x - CX, u.y - CY);
@@ -1630,7 +1631,7 @@ MINIS.joust = {
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.2) u.alive = false; continue; }
-        if (Math.hypot(u.x - CX, u.y - CY) > R) { knockOut(g, u); sfx('fall'); slowmo(0.4); }
+        if (Math.hypot(u.x - CX, u.y - CY) > R && !(u.hang > 0)) ringOut(g, u, 0.4);
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
