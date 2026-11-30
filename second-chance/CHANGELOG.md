@@ -1,5 +1,30 @@
 # Second Chance: changelog
 
+## v0.59.0 (Nov 30 2026): polish: nobody in the scenery, a marker that knows the way
+
+- **Nobody stands inside anything.** Otis's Friday spot was half inside his own dumpster; he is now beside it. The
+  Friday crowd (Mags, Ruth, Red and the rest) no longer turns up in other nights' places (Mags had been standing
+  inside a canal building); the courthouse benches and seats, the yard talkers and a finale figure were all nudged
+  clear. A new check stands every figure in every night's places, and through the prologue step by step, against the
+  scenery: none overlap.
+- **The objective marker routes you.** It now points across the lift bridge (and off at the far end) when the goal is
+  on the other bank, up and down the courthouse stair when the goal is on the other floor, and up the Rise's lanes in
+  order, instead of straight through walls and water.
+- **Two doors that were hard to leave by**: the courthouse's front doors and the house's door at the top of the Rise
+  only let you out if you stood in exactly the right spot; both now open from anywhere in the doorway. Every exit in
+  every place was walked into from each side to check.
+- **Chapter select waits for the night to load** before it plays its opening, so a slow machine no longer starts a
+  night half-built.
+- **Fights end with a beat**: the last man down gets a moment of slow motion, a jolt of the camera and a rumble.
+- **The streets move**: steam from grates on Ferry Street and Canal Street, and newspapers blowing along the block,
+  the canal and the market.
+- **Phones and big screens**: the notebook's tabs wrap on a phone held upright and the court's buttons fit; on a large
+  desktop screen the menus, conversations and HUD are drawn bigger.
+- New tests: `tests/clip.js` (figures against the scenery, every night and the prologue), `tests/camin.js` (the camera
+  swung all the way round at a grid of spots in the courthouse and the house: never inside a wall, never jammed
+  against Dez), `tests/screens.js` (menus and HUD at 390x844 and 1920x1080, nothing off screen). `tests/bot_pad.js`
+  takes `CH=n` to start at any chapter.
+
 ## v0.58.0 (Nov 30 2026): something to do in every place, every night
 
 - **Matchbooks.** Twenty-four of them, one from every place that matters (the Lethe, Sal's bait, Kestrel, the Owl, the

@@ -17,7 +17,7 @@
     let a = null; try { a = localStorage.getItem(ACT); if (!a && localStorage.getItem('second-chance-part') === '2') a = 'weekend'; } catch (e) { /* private mode */ }
     return a === 'weekend' && SC.story2 && SC.story2.hasSave() ? 'weekend' : 'friday';
   };
-  SC.setAct = function (a) { SC.act = a; try { localStorage.setItem(ACT, a); localStorage.removeItem('second-chance-part'); } catch (e) { /* private mode */ } };
+  SC.setAct = function (a) { SC.act = a; (SC.humanoids || []).forEach(h => { if (h.act === 'friday') h.group.visible = a === 'friday' ? !!h.alwaysOn || h.group.visible : false; }); try { localStorage.setItem(ACT, a); localStorage.removeItem('second-chance-part'); } catch (e) { /* private mode */ } };
   /* on to the weekend: 'new' straight on from the end of Friday, 'load' back to a weekend save */
   SC.toAct = function (id, mode) {
     if (id !== 'weekend' || !SC.story2) return;
@@ -64,6 +64,7 @@
   function backup() { if (ls.get(BAK)) return; const b = {}; KEYS.forEach(k => { b[k] = ls.get(k); }); ls.set(BAK, JSON.stringify(b)); }
   SC.restoreOwnGame = function () { const raw = ls.get(BAK); if (!raw) return; const b = JSON.parse(raw); KEYS.forEach(k => ls.set(k, b[k] === undefined ? null : b[k])); ls.set(BAK, null); SC.toTitle(); };
   SC.startChapter = function (c, path) {
+    SC.chapterReady = false;
     backup();
     const up = c.n >= 10 ? { hp: 2, dmg: 1, well: 1 } : c.n >= 5 ? { hp: 1 } : {}, scrip = c.n >= 10 ? 150 : c.n >= 5 ? 80 : 40, rank = c.n >= 5 ? 2 : 1;
     // the Friday save carries the path into the weekend, as a finished Friday would
@@ -72,7 +73,11 @@
     ls.set(KEYS[1], c.act === 'weekend' && !c.fresh ? JSON.stringify({ v: 1, cp: c.cp, flags: c.flags, path, rank, echoes: 6 + c.n, time: 300 * c.n, scrip, up }) : null);
     SC.ui.closeMenu();
     if (c.act === 'friday') { SC.setAct('friday'); SC.story.load(); return; }
-    SC.toAct('weekend', c.fresh ? 'new' : 'load'); if (c.then) setTimeout(() => { if (SC.ui.blocking()) SC.ui.closeMenu(); c.then(); }, 300);
+    SC.toAct('weekend', c.fresh ? 'new' : 'load');
+    // the chapter's own start (a night's cold open) only once the save it stands on has finished loading: a fixed delay
+    // raced the load on a slow device, and the load won
+    if (c.then) { const t0 = Date.now(); const wait = () => { const st = SC.story, ready = st && SC.act === 'weekend' && SC.state === 'play' && SC.world.areaId && st.flags && st.flags().arrived;
+      if (ready || Date.now() - t0 > 8000) setTimeout(() => { if (SC.ui.blocking()) SC.ui.closeMenu(); c.then(); SC.chapterReady = true; }, 150); else setTimeout(wait, 60); }; setTimeout(wait, 120); } else setTimeout(() => { SC.chapterReady = true; }, 600);
   };
   SC.openChapters = function (back) {
     const U = SC.ui, bak = !!ls.get(BAK);

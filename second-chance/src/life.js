@@ -103,8 +103,29 @@
     }
   }
   /* ---------- where each lives ---------- */
+  /* ---------- steam from a street grate: a slow breath of it, all night ---------- */
+  function grate(x, z) {
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshBasicMaterial({ color: 0x15161a })); g.rotation.x = -Math.PI / 2; g.position.set(x, 0.012, z); G.scene.add(g);
+    for (let i = -0.36; i <= 0.37; i += 0.12) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.56), new THREE.MeshBasicMaterial({ color: 0x3a3c42 })); bar.rotation.x = -Math.PI / 2; bar.position.set(x + i, 0.014, z); G.scene.add(bar); }
+    let k = R(0, 1);
+    W.dyn.push((t, dt) => { if (!G.fx || !dt) return; k -= dt; if (k > 0) return; k = R(0.35, 0.7);
+      G.fx.spawn({ tex: G.tex.puff, pos: v3(x + R(-0.3, 0.3), 0.1, z + R(-0.2, 0.2)), size: 0.5, grow: 1.6, life: R(2.2, 3.2), color: 0xc8ccd4, alpha: 0.22, vel: v3(R(-0.15, 0.15), R(0.5, 0.8), R(-0.15, 0.15)), hold: 0.3 }); });
+  }
+  /* ---------- a sheet of newspaper the wind takes down the street now and then ---------- */
+  function paper(a, b) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshLambertMaterial({ color: 0xd8d2c0, side: THREE.DoubleSide })); m.visible = false; G.scene.add(m);
+    const st = { t: -R(4, 14) }, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    W.dyn.push((t, dt) => { if (!dt) return; st.t += dt; if (st.t < 0) { m.visible = false; return; }
+      const k = st.t * 2.4 / len; if (k > 1) { st.t = -R(8, 22); return; }
+      m.visible = true; m.position.set(a[0] + (b[0] - a[0]) * k + Math.sin(st.t * 3) * 0.4, 0.15 + Math.abs(Math.sin(st.t * 2.3)) * 0.9, a[1] + (b[1] - a[1]) * k);
+      m.rotation.set(st.t * 3.1, st.t * 1.7, st.t * 2.3); });
+  }
   SC.life = function (id) {
     const F = SC.flags || {}, night = SC.story && SC.story.night ? SC.story.night() : 'fri';
+    // weather and grates: steam on Ferry Street and Canal Street, paper on the wind where the street is long
+    if (id === 'block') { grate(6.0, 13.0); grate(-22.0, 11.2); grate(30.0, 12.6); paper([-34, 10.4], [36, 14.6]); }
+    if (id === 'canal') { grate(-4.2, 11.8); grate(19.0, 12.2); paper([-36, 14.8], [38, 10.2]); }
+    if (id === 'market') paper([2.0, -6], [-2.0, -56]);
     if (id === 'canal') {
       // a cross street beyond the fence at the east end, with traffic; a cat on the crates; pigeons by the stall; rats along the rail
       { const road = new THREE.Mesh(new THREE.BoxGeometry(6, 0.5, 72), mat(0x24272d)); road.position.set(46, -0.25, 0); G.scene.add(road); }

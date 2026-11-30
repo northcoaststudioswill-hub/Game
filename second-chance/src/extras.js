@@ -167,6 +167,9 @@
     RUSH.filter(r => r.area === area && r.nights.indexOf(n) >= 0).forEach(buildRush);
     AMB.filter(a => a.area === area && a.nights.indexOf(n) >= 0).forEach(buildAmbush);
   };
+  /* the last one down: a breath of slow time, a punch of the camera and the pad, so a won fight lands */
+  if (SC.on) SC.on('kill', e => { const left = (SC.enemies || []).filter(x => x !== e && !x.gone && x.state !== 'dead').length;
+    if (!left && SC.combat && !(e && e.K && e.K.boss)) { SC.slowmo(0.22, 0.75); if (SC.cam && SC.cam.shake) SC.cam.shake(0.4); SC.input && SC.input.rumble(0.7, 0.9, 260); } });
   SC.extras.active = () => ({ rush: rush ? rush.r.id : null, amb: amb ? amb.a.id : null });
   // for the notebook's CASES page
   SC.extras.page = function () {

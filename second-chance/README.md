@@ -172,6 +172,11 @@ and the loan still owed: Friday at 11:47, one week since Halloran Alley. Chapter
 |---|---|---|
 | ![Court](playtest/142-thu-court.jpg) | ![Cross](playtest/143-thu-cross.jpg) | ![Benches](playtest/144-thu-benches.jpg) |
 
+**Polish (v0.59):** nobody stands inside the scenery (checked in every night's places and through the prologue by
+`tests/clip.js`), the objective marker routes over the lift bridge, the courthouse stair and the Rise's lanes, fights
+end with a beat of slow motion, steam and blowing newspapers on the streets, and the menus fit a phone held upright
+and a big desktop screen (`tests/screens.js`); the indoor camera is checked by `tests/camin.js`.
+
 **Something to do everywhere (v0.58):** 24 matchbooks across every place (each with a line of the city inside),
 Kestrel rush jobs from green callboxes (three drops against Nell's clock), an ambush a night where the street is
 wide, and three more side cases (THE MUSIC BOX, THE LAMPLIGHTER, THE LAST SONG). All of it is in `src/extras.js`

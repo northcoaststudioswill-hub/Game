@@ -19,7 +19,9 @@ const path = require('path');
   const idx = 'file://' + path.resolve(__dirname, '../index.html');
   await page.goto(idx); await page.waitForTimeout(600); await page.evaluate(() => localStorage.clear()); await page.goto(idx); await page.waitForTimeout(1400);
   const log = [];
-  const report = await page.evaluate(async (mins) => {
+  // CH=n starts from that chapter of CHAPTERS instead of NEW GAME (every night can be played this way)
+  if (process.env.CH) { await page.evaluate(n => { SC.settings.recaps = false; SC.ui.closeMenu(); SC.startChapter(SC.CHAPTERS.find(c => c.n === n), 'ember'); }, +process.env.CH); for (let k = 0; k < 60 && !(await page.evaluate(() => SC.chapterReady)); k++) await page.waitForTimeout(250); await page.waitForTimeout(600); }
+  const report = await page.evaluate(async ([mins, CH]) => {
     const U = SC.ui, pl = SC.player, W = SC.world, pad = window.PAD;
     const BTN = { A: 0, B: 1, X: 2, Y: 3, RB: 5, VIEW: 8, MENU: 9, up: 12, down: 13, left: 14, right: 15 };
     // the game keeps a press for a quarter of a second of real time; the bot runs faster than real time, so it lets
@@ -36,7 +38,7 @@ const path = require('path');
     const note = s => { out.notes.push(now() + '  ' + s); };
     // the title: A on NEW GAME, then A on the go button, through the d-pad cursor
     const focusGo = key => { let n = 0; const el = () => document.querySelector('#menu [data-go="' + key + '"]'); while (U.menuOpen && U.focEl !== el() && n++ < 40) { const a = U.focEl ? U.focEl.getBoundingClientRect() : null, b = el() ? el().getBoundingClientRect() : null; if (!b) break; if (!a) { press('down'); run(4); continue; } press(Math.abs(b.top - a.top) > Math.abs(b.left - a.left) ? (b.top > a.top ? 'down' : 'up') : (b.left > a.left ? 'right' : 'left')); run(4); } press('A'); run(6); };
-    run(10); focusGo('n'); run(10); if (U.menuOpen) focusGo('g'); run(20);
+    if (!CH) { run(10); focusGo('n'); run(10); if (U.menuOpen) focusGo('g'); run(20); } else run(20);
     note('title passed: ' + (SC.prologue && SC.prologue.on ? 'the prologue is on' : 'NO PROLOGUE'));
     const used = {};
     let prevGD = null, prevP = pl.pos.clone(), detourT = 0, side = 1, detours = 0;
@@ -44,7 +46,7 @@ const path = require('path');
     const end = mins * 60 * 30;
     while (t < end) {
       t++;
-      const PR = SC.prologue, step = PR && PR.on ? 'prologue:' + PR.step : (SC.story && SC.story.pro ? 'friday-opening:' + SC.story.pro.step : 'friday');
+      const PR = SC.prologue, step = PR && PR.on ? 'prologue:' + PR.step : (SC.story && SC.story.pro ? 'friday-opening:' + SC.story.pro.step : SC.act !== 'friday' ? (SC.world.areaId + ': ' + ((document.getElementById('obj') || {}).textContent || '')) : 'friday');
       if (step !== lastStep) { out.steps.push(now() + '  ' + step + '  (' + ((document.getElementById('obj') || {}).textContent || '') + ')'); lastStep = step; stillT = 0; }
       if (SC.cine.active()) { if (t % 50 === 0) press('A'); pad.axes[0] = pad.axes[1] = 0; tick(); continue; }   // let a scene play, A now and then like an impatient player
       if (U.pg) { pad.axes[0] = pad.axes[1] = 0; if (t % 24 === 0) press('A'); tick(); continue; }   // a story page: A turns it
@@ -106,7 +108,7 @@ const path = require('path');
     }
     out.end = { goal: SC.story.goal, obj: (document.getElementById('obj') || {}).textContent, flags: Object.keys(SC.flags || {}).join(' '), path: pl.path, pstate: pl.state, ctl: pl.control, menu: U.menuOpen, cine: SC.cine.active(), detours, step: lastStep, minutes: (t / 30 / 60).toFixed(1), pos: [pl.pos.x, pl.pos.y, pl.pos.z].map(v => +v.toFixed(1)), hp: Math.round(pl.hp), saved: !!localStorage.getItem('second-chance-save-v2'), device: SC.input.device };
     return out;
-  }, mins);
+  }, [mins, +process.env.CH || 0]);
   console.log('STEPS\n  ' + report.steps.join('\n  '));
   console.log('STUCK\n  ' + (report.stuck.join('\n  ') || 'nowhere'));
   console.log('REPLIES ' + JSON.stringify(report.replies));

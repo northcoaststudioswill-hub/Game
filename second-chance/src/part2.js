@@ -244,8 +244,28 @@
   WAYOUT.canal.hill = [-40.4, 0, 12]; WAYOUT.canal.house = [-40.4, 0, 12]; WAYOUT.court = { canal: [0, 0, 9.2], hill: [0, 0, 9.2], house: [0, 0, 9.2] };
   function aim(area, x, y, z) {
     S.goalArea = area === 'market' && z < -58.4 ? 'lane' : area;
-    if (area === W.areaId) return { x, y, z };
-    const w = (WAYOUT[W.areaId] || {})[area]; return w ? { x: w[0], y: w[1], z: w[2] } : null;
+    if (area === W.areaId) return route(x, y, z) || { x, y, z };
+    const w = (WAYOUT[W.areaId] || {})[area]; return w ? route(w[0], w[1], w[2]) || { x: w[0], y: w[1], z: w[2] } : null;
+  }
+  /* the marker shows the way, not just the place: across the canal by the lift bridge, up and down the courthouse by its
+     stair, up and down the Rise landing by landing. A straight line through water or a floor is no use to anybody */
+  function route(x, y, z) {
+    const P = pl.pos, a = W.areaId;
+    if (a === 'canal') {
+      const onBridge = P.x > -30.0 && P.x < -24.0 && Math.abs(P.z) < 5.0, mine = P.z > 0 ? 1 : -1, theirs = z > 0 ? 1 : -1;
+      if (Math.abs(z) > 4.2) {
+        if (!onBridge && Math.abs(P.z) > 4.2 && mine !== theirs) return { x: -27, y: 0, z: mine * 3.6 };   // onto the bridge at this end
+        if (onBridge && (mine !== theirs || Math.abs(P.z) < 4.6)) return { x: -27, y: 0, z: theirs * 6.4 };   // across it, and off at the far end
+      }
+    } else if (a === 'court') {
+      const onStair = P.x > 7.1 && P.x < 11.6 && P.z < -1.4 && P.z > -10.6;
+      if (y > 3 && P.y < 3) return onStair ? { x: 9.4, y: 4.2, z: -10.8 } : { x: 9.4, y: 0, z: -1.0 };
+      if (y < 1 && P.y > 0.6) return onStair || Math.hypot(P.x - 9.4, P.z + 10.8) < 1.4 ? { x: 9.4, y: 0, z: -1.0 } : { x: 9.4, y: 4.2, z: -10.8 };
+    } else if (a === 'hill') {
+      if (y > P.y + 2) { if (P.y < 2.9) return { x: 0, y: 3.2, z: 5.6 }; if (P.y < 6.0) return { x: 29, y: 6.4, z: 4.6 }; if (y > 9 && P.y < 9) return P.x > 27.0 && P.z > -5.8 ? { x: 28.6, y: 6.4, z: -9 } : { x: 6.4, y: 9.6, z: -9 }; }
+      else if (y < P.y - 2) { if (P.y > 9) return { x: 27.6, y: 6.4, z: -9 }; if (P.y > 6.0) return P.x > 26.6 && P.z < -5.6 ? { x: 30.4, y: 6.4, z: -2 } : { x: 9.6, y: 3.2, z: 5.0 }; if (P.y > 2.8) return { x: 0, y: 0, z: 24.5 }; }
+    }
+    return null;
   }
   function objective() {
     let t = '', g = null; S.goalArea = null;
@@ -2012,8 +2032,8 @@
     court.josie = person('josie', SPOT.josie[0], 0, SPOT.josie[2], SPOT.josie[3], t => P.idle(t * 0.6), { look: false, face: 'neutral' });
     court.aber = person('abernethy', -10.4, 0, 2.5, PI / 2, t => P.write(t), { look: false }); court.aber.habit = 'clerk';
     court.greys = [[7.4, 3.15], [8.7, 3.15], [10.0, 3.15], [8.0, 7.6]].map((q, i) => person('grey', q[0], 0, q[1], PI, t => i === 3 ? P.idle(t * 0.4) : P.seated(t * 0.3 + i), { look: false, solid: false, face: 'neutral' }));
-    court.nell = person('nell', 7.6, 0, -1.85, PI, t => P.seated(t * 0.4), { look: false, solid: false, face: 'neutral' });
-    if (F.td_met) court.teddy = person('teddy', 9.6, 0, -1.85, PI, t => P.seated(t * 0.35), { look: false, solid: false, face: 'smirk' });
+    court.nell = person('nell', 7.6, 0, -0.65, PI, t => P.seated(t * 0.4), { look: false, solid: false, face: 'neutral' });
+    if (F.td_met) court.teddy = person('teddy', 9.6, 0, -0.65, PI, t => P.seated(t * 0.35), { look: false, solid: false, face: 'smirk' });
     SC.audio.emit = [];
   }
   function stage() {
@@ -2217,7 +2237,7 @@
     fin = { p: {} };
     if (!F.f_hearing) {
       fin.p.josie = person('josie', -8.2, 0, 17.4, 0.3, t => P.idle(t * 0.6), { face: 'neutral' });
-      fin.p.nell = person('nell', -10.0, 0, 16.9, 0.5, t => P.idle(t), { face: 'neutral' });
+      fin.p.nell = person('nell', -10.4, 0, 15.7, 0.5, t => P.idle(t), { face: 'neutral' });
       fin.p.bar = F.otis === 'taken' ? person('mags', -11.6, 0, 17.2, 0.7, t => P.idle(t), { face: 'hurt' }) : person('otis', -11.6, 0, 17.2, 0.7, t => P.barkeep(t), { face: 'smirk' });
       if (F.td_met) fin.p.teddy = person('teddy', -6.6, 0, 16.6, -0.2, t => P.idle(t), { face: 'smirk' });
       if (F.cs_part_done) fin.p.frank = person('frank', -13.4, 0, 16.0, 0.9, t => P.idle(t * 0.8), { face: 'neutral' });

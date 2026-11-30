@@ -921,6 +921,8 @@
     Object.assign(W, { inside: () => false, underRoof: () => false, dry: () => true, inLethe: () => false, inLoft: () => false, surface: () => 'wet' });
     ['inside', 'underRoof', 'dry', 'surface', 'inLethe', 'inLoft'].forEach(k => { if (def[k]) W[k] = def[k]; });
     W.limits = def.limits || null;   // the edge of the world: Part One's block has its own, other areas are walled
+    // Friday's own people live in the scene for good; outside Friday's act they must not stand about in other places
+    (SC.humanoids || []).forEach(h => { if (h.act === 'friday') { if (SC.act !== 'friday') h.group.visible = false; else if (h.alwaysOn) h.group.visible = true; } });
     W.areaRoot = new THREE.Group(); W.areaRoot.name = 'area:' + id; G.scene.add(W.areaRoot); W.areaId = id; W.area = def;
     W.capture(() => {
       if (def.whole) def.build(W.kit, W);

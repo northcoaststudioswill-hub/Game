@@ -127,7 +127,7 @@
   const CARDS = [
     { id: 'casings', title: 'THREE CASINGS', flag: 'clue_casings', p: [2.8, 1.7, 36.6], l: [1.3, 0.1, 38.9] },
     { id: 'bike', title: 'MY BIKE, A FERRY TOKEN', flag: 'clue_bike', p: [7.6, 1.7, 12.6], l: [9.3, 0.3, 15] },
-    { id: 'otis', title: 'OTIS: SHE ASKED FOR ME', flag: 'clue_otis', p: [-0.3, 1.6, 29.2], l: [-2.8, 1.5, 27.6] },
+    { id: 'otis', title: 'OTIS: SHE ASKED FOR ME', flag: 'clue_otis', p: [-0.3, 1.6, 29.2], l: [-2.8, 1.5, 26.95] },
     { id: 'masks', title: 'CRATES OF MASKS', flag: 'clue_masks', p: [13.8, 2.3, -14.4], l: [9.3, 1.1, -15] },
     { id: 'photo', title: 'JOSIE, LAST THURSDAY', flag: 'clue_photo', draw: drawPhoto },
     { id: 'ledger', title: "VOSS'S LEDGER", flag: 'clue_ledger', p: [-26.4, 5.7, -7.4], l: [-29, 4.85, -8.8] },
@@ -220,7 +220,7 @@
     else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE LANDING' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
-    else if (!F.e_street) { if (!F.clue_otis) { t = 'THE VAN HAS THE ALLEY SHUT. OTIS IS AT THE SIDE DOOR.'; g = { x: -2, y: 0, z: 27.6 }; } else { t = 'OUT THROUGH THE LETHE TO FERRY STREET'; g = letheGoal(); } }
+    else if (!F.e_street) { if (!F.clue_otis) { t = 'THE VAN HAS THE ALLEY SHUT. OTIS IS AT THE SIDE DOOR.'; g = { x: -2, y: 0, z: 26.95 }; } else { t = 'OUT THROUGH THE LETHE TO FERRY STREET'; g = letheGoal(); } }
     else if (F.chase && S.runner) { t = 'CATCH THE LOOKOUT BEFORE HE REACHES THE ROOFS'; g = S.runner.pos; }
     else if (!F.e_pier) { if (!F.clue_bike) { t = 'MY BIKE. SEE WHAT THEY LEFT OF IT.'; g = { x: 9.2, y: 0, z: 13.7 }; } else { t = 'THE FERRY LANDING, AT THE RIVER END OF THE STREET'; g = { x: 58, y: 0, z: 12 }; } }
     else if (!F.clue_manifest) { t = 'THE STRONGBOX AT THE END OF THE PIER'; g = { x: 64.3, y: 0, z: 9.3 }; }
@@ -860,22 +860,22 @@
     W.addInteract({ id: 'hatchOut', x: -11.5, y: 8.4, z: -18.2, fx: -12.5, fz: -18.2, r: 1.6, label: 'ROOF DOOR', when: () => !F.hatch && !F.sky, act: () => { U.toast('BOLTED ON THE INSIDE. *THE SKYLIGHTS*, THEN.', 2.8); SC.audio.sfx('deny'); } });
     W.addInteract({ id: 'hatch', x: -13.5, y: 8.1, z: -18.2, fx: -12.5, fz: -18.2, r: 1.8, label: 'UNBOLT', marker: null, when: () => F.sky && !F.hatch, act: () => { W.openDoor('hatch'); SC.audio.sfx('door'); setFlag('hatch'); } });
     // Otis Greer, night bartender at the Lethe, out the side door for some air
-    const otis = S.otis = SC.makeHumanoid('otis'); G.scene.add(otis.group); otis.group.position.set(-2.75, 0, 27.6); otis.yaw = Math.PI / 2;
+    const otis = S.otis = SC.makeHumanoid('otis'); G.scene.add(otis.group); otis.act = 'friday'; otis.group.position.set(-2.75, 0, 26.95); otis.yaw = Math.PI / 2;
     W.dyn.push((t, dt) => {
       const on = !!F.e_alley; otis.group.visible = on; otisBox.on = on; if (!on) return;
-      const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 27.6); if (d < 6 && pl.pos.y < 2 && pl.pos.x > -3.5) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 27.6), 3, dt);
+      const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 26.95); if (d < 6 && pl.pos.y < 2 && pl.pos.x > -3.5) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 26.95), 3, dt);
       otis.group.rotation.y = otis.yaw; if (SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) < 9) otis.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); otis.anim.apply(SC.habit('otis', P.barkeep(t), t, SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) > 3.5 && !S.scene), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
       // the living breathe out steam in this cold. Dez, you will notice, does not.
       otis.br = (otis.br || 0) - dt; if (otis.br < 0 && d < 16) { otis.br = 3.4; const hp = otis.bones.head.getWorldPosition(v3()); hp.x += Math.sin(otis.yaw) * 0.22; hp.z += Math.cos(otis.yaw) * 0.22; hp.y -= 0.02;
         G.fx.spawn({ tex: G.tex.puff, pos: hp, size: 0.12, grow: 0.42, life: 1.3, color: 0xdfe8ff, alpha: 0.5, vel: v3(Math.sin(otis.yaw) * 0.25, 0.22, Math.cos(otis.yaw) * 0.25), hold: 0.2 }); }
     });
-    const otisBox = W.solid(-3.5, 27.2, -2.3, 28.0, 0, 1.9, { cam: false }); // beside the door, and right up to the wall: no gap to get caught in
+    const otisBox = W.solid(-3.5, 26.6, -2.3, 27.75, 0, 1.9, { cam: false, own: 'otis' }); // beside the door, between the wall and the dumpster: no gap to get caught in, and nobody standing in the bin
     const tail = [
       { who: 'otis', text: 'A woman. Came in at half past eleven, asked which courier runs the Parish job. Asked for you *by name*.' },
       { who: 'otis', text: 'Left an envelope for you to carry. Didn\'t drink. Paid anyway, which in this bar makes you a saint.' },
       { who: 'hero', text: 'What did she look like?' },
       { who: 'otis', face: 'shock', text: 'Dark hair. Older than she wanted to be. And Dez... *she had your eyes.*' }];
-    W.addInteract({ id: 'otis', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', marker: 'clue', mh: 2.4, when: () => F.e_alley && !F.clue_otis, act: clue('otis', [
+    W.addInteract({ id: 'otis', x: -2.0, y: 0, z: 26.95, fx: -2.75, fz: 26.95, r: 1.8, label: 'TALK', marker: 'clue', mh: 2.4, when: () => F.e_alley && !F.clue_otis, act: clue('otis', [
       { who: 'otis', text: 'Dez Calloway. Somebody said you got shot in my alley.' },
       { who: 'hero', text: 'Somebody exaggerated. I got shot *near* your alley.' },
       { who: 'otis', text: 'You look like hell.' },
@@ -889,10 +889,10 @@
         { label: 'Pay him: slide over 10 scrip', when: () => pl.scrip >= 10, lines: [
           { who: 'otis', text: 'Funny money. Spends fine, though.' }].concat(tail, [{ who: 'otis', text: 'One more thing, on the house. She walked toward the river when she left. Not away from it.' }]),
           fn: () => { pl.scrip -= 10; S.otisFace = 'neutral'; pl.gain(40); } }] }], () => S.call('otis', 1)) });
-    W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', when: () => F.clue_otis, act: () => {
+    W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 26.95, fx: -2.75, fz: 26.95, r: 1.8, label: 'TALK', when: () => F.clue_otis, act: () => {
       U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I\'ll keep your stool warm.', 'You\'re still dead, right? Because you\'re still dripping on my step.', 'Tab is open. It\'s always open. That\'s the problem with you Calloways.']) }]); } });
     // a woman in a red coat on the warehouse roof, watching the yard. Look at her and she is gone.
-    const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.group.visible = false; red.k = 0;
+    const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.act = 'friday'; red.group.visible = false; red.k = 0;
     const RED = { x: 28, y: 11.75, z: -22.18 }; // on the Meridian's parapet, over the ladder, against the sky
     W.dyn.push((t, dt) => {
       const want = F.e_yard && !F.seen_red;
@@ -923,7 +923,7 @@
         SC.after(2.6, () => U.radio([{ who: 'nell', text: 'Dez? You went quiet again.' }, { who: 'hero', face: 'hurt', text: 'Thought I saw someone. On the roof. Never mind.' }])); boardTip(); n(); }]);
     }
     // Mags, at her booth in the Lethe since before Dez could walk
-    const mags = S.mags = SC.makeHumanoid('mags'); G.scene.add(mags.group); mags.group.position.set(-15.2, 0, 21.95); mags.group.rotation.y = Math.PI;
+    const mags = S.mags = SC.makeHumanoid('mags'); G.scene.add(mags.group); mags.act = 'friday'; mags.alwaysOn = true; mags.group.position.set(-15.2, 0, 21.95); mags.group.rotation.y = Math.PI;
     W.dyn.push((t, dt) => { if (G.camera.position.distanceToSquared(mags.group.position) < 900) { if (SC.dist2(pl.pos.x, pl.pos.z, -15.2, 21.95) < 6) mags.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); mags.anim.apply(P.seated(t), 6, Math.max(dt, 0.0001)); } mags.face(S.magsFace || 'neutral'); });
     const MAGS_Q = [
       { id: 'street', label: '"How long have you been coming here, Mags?"', lines: [
@@ -1018,7 +1018,7 @@
       F['iou_' + i] = 1; pl.scrip += 15; save(); const n = S.IOUS.filter((q, j) => F['iou_' + j]).length;
       U.toast("TALLY'S IOU " + n + '/' + S.IOUS.length + '. *+15 SCRIP*' + (n === 1 ? '. THE DEAD LEAVE THESE LYING AROUND.' : ''), 3.2); } }));
     // Ruth Okafor, who still hangs out the washing
-    const ruth = S.ruth = SC.makeHumanoid('ruth'); ruth.setGhost(0x8fd8ff, 0.62); G.scene.add(ruth.group);
+    const ruth = S.ruth = SC.makeHumanoid('ruth'); ruth.setGhost(0x8fd8ff, 0.62); G.scene.add(ruth.group); ruth.act = 'friday';
     const RP = { x: -15.5, y: 11, z: 38.2 }; ruth.group.position.set(RP.x, RP.y, RP.z); ruth.yaw = -2.2; ruth.up = 0;
     W.dyn.push((t, dt) => {
       if (F.ruth_done && !ruth.rising) { ruth.group.visible = false; return; }
@@ -1123,7 +1123,7 @@
     { id: 'lethe', at: [[-12.0, 15.9], [-10.9, 16.4]], kinds: ['civ0', 'civ3'], when: () => F.e_alley },
     { id: 'pier', at: [[31.4, 16.4], [32.5, 16.8]], kinds: ['civ4', 'civ1'], when: () => F.e_street },
     { id: 'south', at: [[28.6, 7.9], [29.7, 8.4]], kinds: ['civ2', 'civ5'], when: () => F.e_street },
-    { id: 'yard', at: [[12.6, 2.6], [13.7, 3.2]], kinds: ['civ1', 'civ0'], when: () => F.e_yard }];
+    { id: 'yard', at: [[12.4, 2.0], [13.6, 2.3]], kinds: ['civ1', 'civ0'], when: () => F.e_yard }];
   const FTALK = {
     lethe: [
       { id: 'shots', when: () => true, lines: [[0, 'Three shots, out back of the Lethe. Then nothing.'], [1, 'Somebody said it was the courier. Calloway.'], [0, 'Dez Calloway? He owes me two dollars.'], ['D', 'One dollar fifty.']] },

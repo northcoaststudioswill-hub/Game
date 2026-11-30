@@ -567,6 +567,7 @@
     if (sp.weapon && sp.weapon !== 'lantern') model.anim.gripMin[1] = 1;
     if (sp.weapon === 'lantern') model.anim.gripMin[0] = 1;
     if (sp.book) model.anim.gripMin[0] = 0.8;
+    (SC.humanoids = SC.humanoids || []).push(model); if (SC.humanoids.length > 400) SC.humanoids = SC.humanoids.filter(h => h.group.parent);   // every figure made, for checks (tests/clip.js)
     return model;
   };
 

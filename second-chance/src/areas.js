@@ -395,7 +395,7 @@
   W.AREAS.hill = {
     name: 'THE RISE', limits: [-15, -33, 39, 35],
     spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI], door: [-3, 9.6, -16.8, 0] },
-    exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }, { to: 'house', at: 'hall', box: [-3.8, -19.0, -2.2, -18.6], y: 9.6, label: 'THE HOUSE', when: () => SC.flags && SC.flags.m_door }],
+    exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }, { to: 'house', at: 'hall', box: [-3.8, -19.0, -2.2, -18.1], y: 9.6, label: 'THE HOUSE', when: () => SC.flags && SC.flags.m_door }],
     dry: () => true, underRoof: () => false, surface: () => 'conc',
     build(K) {
       const { B, D, cyl, building, sign, solid, ramp } = K, STONE = 0x6e695f, PALE = 0x8a8478, IRON = 0x1f2228, HOUSE = 0x4a4252, BASE = 0x3a3440;
@@ -590,7 +590,7 @@
   W.AREAS.court = {
     name: 'THE HALL OF JUSTICE', limits: [-11.4, -24.4, 11.4, 9.4],
     spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
-    exits: [{ to: 'canal', at: 'start', box: [-1.2, 9.0, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
+    exits: [{ to: 'canal', at: 'start', box: [-1.2, 8.5, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
     underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : (x < -1.5 && z < -9.2) ? 'conc' : 'marble'),
     build(K) {
       const { B, D, cyl, solid, ramp, sign } = K, WALL = 0x6a665e, WALL2 = 0x58544c, DARK = 0x15121a, WOOD = 0x4a2e1e, PAPER = 0xe8dcc0, STONE = 0xb8b0a0;
@@ -628,7 +628,7 @@
       D('wood', -11.25, 2.2, 2.5, 0.2, 1.8, 3.4, 0x3a2418, { outline: 0.02 });
       for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { D('flat', -11.12, 1.5 + r * 0.42, 1.0 + c * 0.6, 0.04, 0.34, 0.5, 0x15121a, { outline: 0 }); if ((r * 6 + c) % 3 === 0) D('flat', -11.08, 1.42 + r * 0.42, 1.0 + c * 0.6, 0.04, 0.16, 0.36, PAPER, { outline: 0 }); }
       // benches for people waiting to be called, east side
-      [3.2, -1.8].forEach(z => { B('wood', 6.8, z - 0.3, 10.6, z + 0.3, 0, 0.48, 0x4a2e1e, { outline: 0.03 }); D('wood', 8.7, 0.95, z + 0.28, 3.8, 0.7, 0.08, 0x4a2e1e, { outline: 0.02 }); });
+      [3.2, -0.6].forEach(z => { B('wood', 6.8, z - 0.3, 10.6, z + 0.3, 0, 0.48, 0x4a2e1e, { outline: 0.03 }); D('wood', 8.7, 0.95, z + 0.28, 3.8, 0.7, 0.08, 0x4a2e1e, { outline: 0.02 }); });
       // the back wall: EQUAL JUSTICE UNDER LAW, and the clock that stopped at eleven forty-seven
       sign('EQUAL JUSTICE UNDER LAW', 0, 6.4, -19.32, 0, 9.4, 0.62, '#d8c89a', '#15121a');
       cyl('glow', 0, 7.9, -19.3, 0.78, 0.78, 0.06, PAPER, { seg: 28, rx: PI / 2 }); cyl('wood', 0, 7.9, -19.34, 0.88, 0.88, 0.04, 0x3a2418, { seg: 28, rx: PI / 2, outline: 0.02 });
