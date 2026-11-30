@@ -40,7 +40,7 @@ body.lofi #stage::after { display: none; }
 #area.show { opacity: 1; }
 #area h2 { margin: 0; font: 800 clamp(22px, 4.5vw, 40px)/1.1 var(--display); letter-spacing: .22em; color: var(--cream); text-shadow: 0 2px 0 var(--ink), 0 0 18px rgba(0,0,0,.6); }
 #area p { margin: 6px 0 0; font: italic 16px var(--body); color: #e8dcc0; text-shadow: 0 1px 0 var(--ink); }
-#prompt { position: absolute; left: 50%; bottom: 26%; translate: -50% 0; padding: 4px 14px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d);
+#prompt { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 22px); translate: -50% 0; padding: 4px 14px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d);
   font: 700 13px var(--display); letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; }
 #prompt.show { opacity: 1; }
 #toast { position: absolute; top: 64px; left: 50%; translate: -50% 0; padding: 5px 14px; max-width: 70vw; background: linear-gradient(176deg, #f2e8cf, #e2d3ae); color: var(--paper-ink);
@@ -180,7 +180,8 @@ body.talking #touch { display: none !important; }
   #wings { top: max(10px, env(safe-area-inset-top)); left: 10px; padding: 4px 6px; } .wing { width: 16px; height: 14px; }
   #goal { top: calc(max(10px, env(safe-area-inset-top)) + 34px); left: 10px; right: 64px; translate: none; max-width: none; font-size: 11px; text-align: left; }
   #area { top: 26%; width: 92vw; } #area h2 { font-size: 26px; letter-spacing: .16em; } #area p { font-size: 14px; }
-  #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 210px); font-size: 12px; }
+  #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 40px); font-size: 12px; }
+  body.dev-touch #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px); }   /* just above the buttons */
   #toast { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 250px); max-width: 88vw; font-size: 13px; text-align: center; }
   #stick { left: 25%; bottom: 13%; width: 104px; height: 104px; }
   .btn { width: 56px; height: 56px; font-size: 9.5px; }
