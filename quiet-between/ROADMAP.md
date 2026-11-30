@@ -1,0 +1,27 @@
+# The Quiet Between: roadmap (30 Nov 2026)
+
+Picked by Will in four rounds of cards (story, gameplay, quality and platforms, presentation). We keep working in rounds of cards. The artifact is only published when Will says.
+
+## Story and content
+1. **Reported Killed**: the Exile's ending from the Lore Bible (a salvage fortune, she takes the tug, Yusuf's ships pull them off-world, she's reported killed in a storm). Closes Act Two.
+2. **A Loud Knock**: a polish pass on Chapter One, the first impression (Quill's death, the engine trick, Derya on the bridge, the hook).
+3. **Ink dialogue**: move scenes into Ink scripts so dialogue can be written and edited as text.
+4. **The Shift Assembly**: a Meridian hall where the Speakers argue in public; standing decides who cheers. Sets up the Return.
+
+## Gameplay and systems
+5. **Enemy variety**: each family fights its own way (wardens hold a line with shields, rival convicts grab salvage and run, colony machines don't flinch).
+6. **Rival crew stories**: the other tugs get names, captains and grudges, and remember what you did to them.
+7. **Tender's skills**: earned at story beats, not by grinding.
+8. **Her bunk**: Tender's own corner on the tug (the harness bell, the Roll notice, the relics).
+
+## Quality and platforms
+- Testing suite: not yet.
+9. **Lift the remaining levels**: the tug, the Harbor drops and contracts, the Ox and the Floor into their own modules.
+10. **iPhone confirmed**: Will plays on his iPhone after the next publish; fix whatever turns up.
+11. **Subtitles and reading**: caption speed, a background box, speaker colours, a dyslexia-friendly font option.
+
+## Presentation
+12. **Environment detail**: more props and texture on the set pieces (the tug's mess, Lowmarket's stalls, Harbor's wrecks).
+13. **Music per place**: Meridian's bells, Harbor's drone, the tug's loose tune, a fight theme that builds.
+- Sharing: Will says when to update the artifact.
+- Workflow: cards every round.
