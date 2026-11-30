@@ -550,6 +550,20 @@ window.GREYBOX_GAME = {
     0,
     -3.5
    ]
+  },
+  {
+   "type": "box",
+   "at": [
+    -34,
+    0,
+    -12
+   ],
+   "size": [
+    4,
+    7,
+    4
+   ],
+   "rough": true
   }
  ],
  "missions": [],

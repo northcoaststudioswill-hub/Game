@@ -34,7 +34,7 @@ GB.module('level', { needs: ['render'] }, (gb) => {
   })();
   const mats = {};
   const mat = (color) => mats[color] || (mats[color] = new T.MeshStandardMaterial({ color, map: gridTex, roughness: 0.92 }));
-  const C = { GREY: 0x9aa0a7, LIGHT: 0xbcc1c7, DARK: 0x7b8189, WARM: 0xc7ab8a, COOL: 0x8fa6ba, CLIMB: 0x86a873, FLOOR: 0x8c9299 };
+  const C = { GREY: 0x9aa0a7, LIGHT: 0xbcc1c7, DARK: 0x7b8189, WARM: 0xc7ab8a, COOL: 0x8fa6ba, CLIMB: 0x86a873, ROUGH: 0x9c8466, FLOOR: 0x8c9299 };
   const COLOR_SURF = { [C.WARM]: 'wood' };
   const build = { surface: null };   // while a builder runs: the surface its solids get (gb.level.withSurface)
   const color = (c) => typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c;
@@ -223,7 +223,13 @@ GB.module('level', { needs: ['render'] }, (gb) => {
 
   // Things.
   const xyz = (a) => a || [0, 0, 0];
-  gb.thing('box', { label: 'Block', place: (s) => { const [x, y, z] = xyz(s.at), [w, h, d] = s.size || [1, 1, 1]; const b = box(x, y, z, w, h, d, s.color, s.climb); if (s.surface) b.solid.surface = s.surface; return b; }, remove: removePiece });
+  gb.thing('box', { label: 'Block', place: (s) => {
+    const [x, y, z] = xyz(s.at), [w, h, d] = s.size || [1, 1, 1];
+    const b = box(x, y, z, w, h, d, s.color || (s.rough ? C.ROUGH : undefined), s.climb);
+    if (s.surface) b.solid.surface = s.surface;
+    if (s.rough) b.solid.rough = true;   // a rough wall: anyone can climb it
+    return b;
+  }, remove: removePiece });
   gb.thing('ramp', { label: 'Ramp', place: (s) => { const [x, y, z] = xyz(s.at), [w, h, run] = s.size || [2, 1, 3]; return ramp(x, y, z, w, h, run, s.dir || '+z', s.color); }, remove: removePiece });
   gb.thing('pool', { label: 'Water', place: (s) => { const [x0, z0, x1, z1] = s.area; return pool(x0, z0, x1, z1, s.depth); }, remove: removePool });
   gb.thing('mover', { label: 'Moving platform', place: (s) => { const [w, h, d] = s.size || [3, 0.3, 3]; return mover(w, h, d, color(s.color), shuttle(s.from, s.to || s.from, s.period, s.wait)); },

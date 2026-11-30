@@ -46,6 +46,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     for (const [k] of MOVE_FIELDS) if (mv[k] !== undefined && Math.abs(mv[k] - 1) > 1e-6) keep[k] = +(+mv[k]).toFixed(2);
     const off = Object.keys(mv.can || {}).filter((k) => mv.can[k] === false);
     if (off.length) keep.can = Object.fromEntries(off.map((k) => [k, false]));
+    if (mv.climbAnywhere) keep.climbAnywhere = true;
     if (Object.keys(keep).length) out.moves = keep;
     return out;
   }
@@ -78,6 +79,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
       const v = mv[k] === undefined ? 1 : mv[k];
       h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
     }
+    h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button></div>';
     h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
     h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
     h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
@@ -112,6 +114,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
       if (mv.can[el.dataset.can] === false) delete mv.can[el.dataset.can]; else mv.can[el.dataset.can] = false;
       el.classList.toggle('on', mv.can[el.dataset.can] !== false); apply();
     }
+    if (el.hasAttribute('data-anywhere')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.climbAnywhere = !mv.climbAnywhere; el.classList.toggle('on', mv.climbAnywhere); apply(); }
     if (el.dataset.act === 'save') save();
     if (el.dataset.act === 'reset') { st.cfg = full({ body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
     if (el.dataset.act === 'place') {

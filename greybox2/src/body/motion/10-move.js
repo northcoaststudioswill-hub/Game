@@ -79,6 +79,7 @@
   /* Climbing. Walk or jump into a green wall to grab it, then the stick moves you up, down and along it.
      At the top you pull yourself over. Any other ledge you can reach (TUNE.reach above your feet in a jump,
      TUNE.vault when standing, or the pool rim while swimming) you grab and pull up onto. */
+  const smoothWall = (s) => s.surface === 'metal' || s.breakable || s.mesh && s.mesh.material && s.mesh.material.transparent;   // glass and metal can't be climbed
   function tryGrab(dx, dz) {
     for (const s of solids) {
       if (s.ramp || s.edge) continue;
@@ -90,7 +91,8 @@
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
       const crawl = !s.climb && !s.prop && !P.grounded && !any('grabAny') && any('crawl');   // stretch: jump at any wall to crawl it
-      if (((s.climb && can('climb')) || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+      const rough = (s.rough || (C.moves && C.moves.climbAnywhere && !smoothWall(s))) && !s.prop && can('climb');   // rough walls; a design that climbs anything
+      if (((s.climb && can('climb')) || rough || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
         P.climb = { s, nx, nz, phase: 0, stretchy: crawl };
         sfx('grab');
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
@@ -123,12 +125,36 @@
     if (h.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.25, s.z1 - 0.25); P.pos.x = (h.nx > 0 ? s.x1 : s.x0) + h.nx * R; }
     else { P.pos.x = clamp(P.pos.x, s.x0 + 0.25, s.x1 - 0.25); P.pos.z = (h.nz > 0 ? s.z1 : s.z0) + h.nz * R; }
   }
+  // Round a corner: on the face with outward normal (h.nx, h.nz), pushed past its end along the face, she swings round
+  // onto the neighbouring face of the same block. True when she turned.
+  function wrapCorner(h, side, margin) {
+    const s = h.s, m = margin;
+    if (h.nx) {
+      const xE = h.nx > 0 ? s.x1 : s.x0;
+      if (side > 0 ? P.pos.z > s.z1 - m : P.pos.z < s.z0 + m) {
+        const nz = P.pos.z > (s.z0 + s.z1) / 2 ? 1 : -1;
+        h.nx = 0; h.nz = nz; P.pos.x = xE - Math.sign(xE - (s.x0 + s.x1) / 2) * (m + 0.05); P.pos.z = (nz > 0 ? s.z1 : s.z0);
+        return true;
+      }
+    } else {
+      const zE = h.nz > 0 ? s.z1 : s.z0;
+      if (side > 0 ? P.pos.x > s.x1 - m : P.pos.x < s.x0 + m) {
+        const nx = P.pos.x > (s.x0 + s.x1) / 2 ? 1 : -1;
+        h.nz = 0; h.nx = nx; P.pos.z = zE - Math.sign(zE - (s.z0 + s.z1) / 2) * (m + 0.05); P.pos.x = (nx > 0 ? s.x1 : s.x0);
+        return true;
+      }
+    }
+    return false;
+  }
+  // Which way along the face (in x or z) a sideways push goes: +1 towards the face's larger coordinate.
+  const alongSign = (h, rx, rz, side) => Math.sign(h.nx ? rz * side : rx * side);
   function updateHang(dt) {
     const h = P.hang, s = h.s;
     h.t += dt;
     const fx = -h.nx, fz = -h.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = her right
     const side = input.mx * 1.2;
     P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    if (Math.abs(side) > 0.3 && wrapCorner(h, alongSign(h, rx, rz, side), 0.25)) { P.yaw = Math.atan2(-h.nx, -h.nz); sfx('grab', 0.5, P.pos); }   // round the corner
     placeOnFace(h);
     h.phase += Math.abs(side) * dt * 4;
     P.pos.y = s.y1 - HANG_DROP(); P.visY = P.pos.y;
@@ -272,7 +298,10 @@
     const up = Math.min(1, m.t * 1.6), over = clamp((m.t - 0.45) / 0.55, 0, 1);
     P.pos.set(lerp(m.from.x, m.to.x, over), lerp(m.from.y, m.to.y, up * up * (3 - 2 * up)), lerp(m.from.z, m.to.z, over));
     P.visY = P.pos.y;
-    if (m.t >= 1) { P.mantle = null; P.grounded = true; P.vel.set(0, 0, 0); }
+    if (m.t >= 1) {
+      P.mantle = null; P.grounded = true; P.vel.set(0, 0, 0);
+      if (m.over) { P.vel.set(m.over.fx * 3, 2.5, m.over.fz * 3); P.grounded = false; P.flingT = 0.5; }   // and down the far side
+    }
   }
   function updateClimb(dt) {
     const c = P.climb, s = c.s, R = TUNE.radius;
@@ -280,6 +309,7 @@
     const fast = c.stretchy ? 1.7 : 1, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
     P.pos.y += up * dt;
     P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    if (Math.abs(side) > 0.3 && wrapCorner(c, alongSign(c, rx, rz, side), 0.2)) { P.yaw = Math.atan2(-c.nx, -c.nz); return; }   // round the corner, next frame on the new face
     if (c.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.2, s.z1 - 0.2); P.pos.x = (c.nx > 0 ? s.x1 : s.x0) + c.nx * R; }
     else { P.pos.x = clamp(P.pos.x, s.x0 + 0.2, s.x1 - 0.2); P.pos.z = (c.nz > 0 ? s.z1 : s.z0) + c.nz * R; }
     P.vel.set(rx * side, up, rz * side);
@@ -288,7 +318,13 @@
     P.grounded = false;
     if (P.pos.y + 1.55 >= s.y1) {
       P.pos.y = s.y1 - 1.55;
-      if (input.my > 0.3) { startMantle(P.pos.x + fx * (R + 0.35), s.y1, P.pos.z + fz * (R + 0.35), P.yaw); return; }
+      if (input.my > 0.3) {
+        const depth = c.nx ? s.x1 - s.x0 : s.z1 - s.z0;
+        if (depth < 0.7 && headroom(s, P.pos.x + fx * (R + depth / 2), P.pos.z + fz * (R + depth / 2))) {   // a thin wall: up and over it
+          startMantle(P.pos.x + fx * (R + depth / 2), s.y1, P.pos.z + fz * (R + depth / 2), P.yaw); P.mantle.over = { fx, fz }; return;
+        }
+        startMantle(P.pos.x + fx * (R + 0.35), s.y1, P.pos.z + fz * (R + 0.35), P.yaw); return;
+      }
     }
     const g = groundBelow(P, R, TUNE.step);
     if (P.pos.y <= g) {
