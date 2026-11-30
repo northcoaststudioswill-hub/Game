@@ -246,6 +246,7 @@ function setMood(t, m) {
 function toyHit(t, dx, dz, p = 1) {             // a knock from direction (dx, dz) in world space
   const c = Math.cos(-t.yaw), s = Math.sin(-t.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
   t.tilt.vx += lz * 9 * p; t.tilt.vz -= lx * 9 * p; t.sqv -= 3 * p;
+  hitStyle(t, p);
   for (const L of t.limbs) { L.o2.x -= lx * 0.06 * p; L.o2.z -= lz * 0.06 * p; L.o1.x -= lx * 0.03 * p; L.o1.z -= lz * 0.03 * p; }
 }
 function toySquash(t, a = 1) { t.sqv -= 4 * a; }
@@ -283,6 +284,10 @@ function toyTick(t, dt, s = {}) {
   { const gp = limp ? [0, 0, 0, 0] : gaitPose(t, s.moving, sp); t.wob.rotation.x += gp[0]; t.wob.rotation.z += gp[1]; t.wob.position.set(0, gp[2], 0); t.root.rotation.y += gp[3]; }
   if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
   if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
+  s = Object.assign({}, s);
+  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
+  if (t.rolling) s.air = true;
+  if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
   t.phase += dt * (6 + 10 * sp) * (s.moving && !limp ? 1 : 0);
   const step = s.moving && !limp ? Math.abs(Math.sin(t.phase)) * 0.05 * sp : Math.sin(T * 2.2 + t.seed) * 0.012;
@@ -316,6 +321,8 @@ function toyTick(t, dt, s = {}) {
       _tg1.set(A.x + sd * 0.18, A.y + 0.05, A.z + 0.1); _tg2.set(A.x - sd * 0.05 + sc2, A.y + 0.38, A.z + 0.12);
     } else if (arm && s.brace && !limp) {                // bracing against wind or a tilt: arms forward, gripping
       _tg1.set(A.x + sd * 0.06, A.y - 0.1, A.z + L.l1 * 0.85); _tg2.set(A.x + sd * 0.02, A.y - 0.05, A.z + L.l1 + L.l2 * 0.9);
+    } else if (arm && s.quirkArm && !limp && quirkArm(s.quirkArm, L, A, sd, _tg1, _tg2)) {
+      // an idle routine or taunt is posing this arm
     } else if (L.kind === 'leg') {
       _tg1.set(A.x + sd * 0.02, A.y - L.l1, A.z + sw * 0.12);
       _tg2.set(A.x + sd * 0.03, Math.max(0.02, A.y - L.l1 - L.l2) + Math.max(0, Math.cos(ph)) * 0.09 * sp * (s.moving ? 1 : 0), A.z + sw * 0.22 + 0.04);
@@ -351,7 +358,7 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
-  actTick(t, dt);
+  actTick(t, dt); hitFxTick(t, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink

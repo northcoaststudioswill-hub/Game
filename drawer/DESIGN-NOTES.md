@@ -456,3 +456,28 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 The leader after round 3 still wins only 36%, so there's no runaway leader. **Still open:** Lint Moth projects around 32% even at 1 fewer fan, so it may need a different perk after a real playtest.
 - **Tests:** `tests/exit-rules.js` checks starting on a gate, the Ash Chute tunnel, Call the Hand, the overtime lift, side bets and the Gate payday, and they all pass. The perks (14 checks) and landmarks also pass.
 - A full all-CPU 10-turn game ran with no errors: Coin escaped in round 9 with 22 fans, the most of anyone.
+
+## v2.0: every toy acts like itself (Nov 30)
+
+**Cards (4 rounds of 4):**
+- **Personalization:** the focus is how each toy moves and acts. Cosmetics are bought with leftover game coins, saved per toy, and are looks only.
+- **Acting:** a fully unique walk for every toy; win/lose moments, hit reactions, idle quirks and personal taunts; rivalries; and gibberish voices.
+- **Roster:** stay at 12 and go deeper, with a favourite hangout for each toy. Each toy is a family-friendly version of North Coast's deepest characters, kept in a character bible and a lore bible. Will later approved AA Battery, Lint Moth, Sprouted Seed and Coin as character archetypes, and asked for the other eight to be personalities built from the object itself.
+- **Picking a toy:** playstyle roles, minigame strengths, personality, and body shape and movement. There are hidden stats and a 1–3 star difficulty. Roles, difficulty and mastery are to be decided later.
+
+**Built:**
+- `CHARACTER-BIBLE.md` and `LORE-BIBLE.md`.
+- `src/acting.js`:
+  - A unique walk for each toy. Battery sprints. Charger bobs its plug. Remote marches stiffly. Earbud bops to a 75 bpm beat. Doodle jitters. Crayon waddles. Receipt flutters. Bug scuttles low. Moth flutter-hops. Seed sways. Coin rolls on its edge. Paperclip boings.
+  - Idle routines every 5–10 s. Battery chases its tail and flops. Charger tries to plug in. Remote clicks and rattles. Earbud listens, then dances. Doodle draws itself. Crayon colours the floor. Receipt checks its total and gasps. Bug nibbles a crumb. Moth circles the light. Seed waters itself. Coin flips itself. Paperclip bends into a shape.
+  - A personal taunt on D-pad right, with its own line.
+  - A win line and a lose pose with its own line at the end of every minigame. Results screens also show the lose pose.
+  - A hit flinch for each toy: Receipt crumples, Coin rings and wobbles, Paperclip bends, Bug ducks into its shell, and so on.
+  - Gibberish babble voices with each toy's own pitch, wave and rhythm, played on turns, emotes and win/lose lines.
+  - 12 rival pairings with lines. They speak when the two share a board space, and the knocker uses its rival line on a KO.
+  - Favourite hangouts: owning yours gives +1 rent, +1 payday and a 3-coin tip with a dance.
+  - Hidden stats: jump, dash length, get-up speed, grab reach and turning.
+
+**Tests:** perks (14), exit rules (6), landmarks (8) all pass. Brawl and Hot Battery ran with no errors. A full CPU game ran with no errors: Bug escaped in round 8 with 20 fans.
+
+**Next:** a cosmetics shop for leftover coins. Roles, difficulty and mastery wait for Will.

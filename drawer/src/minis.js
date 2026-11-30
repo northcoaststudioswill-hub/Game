@@ -7,7 +7,7 @@ const S3 = 1 / 50;
 function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
   const tm = traitMods(SEATS[seat].char);
-  return { spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  return { hid: HIDDEN[SEATS[seat].char] || HIDDEN.remote, spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -39,8 +39,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
     u.spCd -= dt;
-    if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd); popText(g, u, EMOTE_TEXT[kd], COLORS[u.seat]); u.emoCd = g.t + 0.8; }
-    u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt);
+    if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
+    u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt * (u.hid ? u.hid.recover : 1));
     u.hist = u.hist || []; if (!(u.hang > 0) && !(u.z > 0) && !u.heldBy) { u.hist.push([u.x, u.y]); if (u.hist.length > 12) u.hist.shift(); }
     u.hangCd = (u.hangCd || 0) - dt;
     // hanging on the edge: mash to climb back up
@@ -67,7 +67,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (o.grab && !o.noJump && SEATS[u.seat].cpu && !(u.z > 0) && u.stun <= 0 && !u.holding) {
       for (const v of us) { if (v === u || v.out >= 0 || !v.alive || v.heldBy || v.hang > 0) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d > 70 && d < 170 && Math.random() < 0.004) { u.face = [dx / d, dy / d]; c.jump = true; u.ai.kickAt = v; break; } }
     }
-    if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540; u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
+    if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540 * (u.hid ? u.hid.jump : 1); u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
     if (u.jumping && u.z > 0 && SEATS[u.seat].cpu && !u.kicked && u.ai.kickAt && Math.hypot(u.ai.kickAt.x - u.x, u.ai.kickAt.y - u.y) < 110) c.punch = true;
     if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; toyAct(u.toy, 'lunge'); u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
     u.kickT = (u.kickT || 0) - dt;
@@ -85,11 +85,11 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1);
+    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1);
     u.slipT = (u.slipT || 0) - dt;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
-    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { const dl = u.hid ? u.hid.dash : 1; u.kx += u.face[0] * dashP * dl * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * dl * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
     // soft auto-aim for people: a punch or grab turns you toward the toy you're roughly facing
     if ((c.punch || c.grab) && o.grab && !SEATS[u.seat].cpu && !u.holding) {
@@ -139,7 +139,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
       else {
-        let best = null, bd = 80;
+        let best = null, bd = 80 * (u.hid ? u.hid.grab : 1);
         for (const v of us) {
           if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0 || v.hang > 0) continue;
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
@@ -408,7 +408,8 @@ function knockOut(g, u) {
   if (u.out >= 0) return; u.out = g.t; u.falling = 0.001;
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
-  for (const v of g.us) { if (v === u || !v.toy || v.out >= 0 || !v.alive) continue; if (v === h) { emote(v.toy, 'cheer', 1.2); popText(g, v, pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[v.seat]); } else if (!v.toy.emote) emote(v.toy, 'gasp', 0.6); }
+  const rl = h ? rivalLine(h.char, u.char) : null;
+  for (const v of g.us) { if (v === u || !v.toy || v.out >= 0 || !v.alive) continue; if (v === h) { emote(v.toy, 'cheer', 1.2); popText(g, v, rl ? rl[0] : pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[v.seat]); babble(v.char, 4); } else if (!v.toy.emote) emote(v.toy, 'gasp', 0.6); }
 }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
   const ranks = {}, surv = us.filter(u => u.out < 0);
@@ -449,7 +450,12 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
     punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u) });
   if (u.hang > 0) setMood(t, 'shock');
-  if (g.done && g.ranks && g.ranks[u.seat] === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
+  if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
+    const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
+    if (r === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
+    else if (r === worst && worst > 0 && !u.falling) loseTick(t);
+    if (!u.endLine && (r === 0 || (r === worst && worst > 0))) { u.endLine = true; popText(g, u, r === 0 ? WINLINE[u.char] : LOSELINE[u.char], r === 0 ? '#ffe680' : '#c8c0d8', 0.8); babble(u.char, r === 0 ? 6 : 3); }
+  }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
     held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);

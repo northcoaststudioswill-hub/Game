@@ -109,7 +109,16 @@ function actTick(t, dt) {
   if (t.emote) {
     const e = t.emote; e.t += dt; const k = e.t / e.d;
     setMood(t, EMOTE_MOOD[e.kind] || 'happy');
-    if (e.kind === 'taunt') { t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI * 2 * (k < 0.5 ? 1 : 1); t.wob.rotation.z += Math.sin(e.t * 18) * 0.15; }
+    if (e.kind === 'taunt') {             // every toy taunts its own way (TAUNT in acting.js)
+      const tk = (TAUNT[t.id] || {}).kind, w = Math.sin(Math.min(1, k * 3) * Math.PI / 2);
+      if (tk === 'stare') { t.wob.rotation.x += 0.25 * w; setMood(t, 'grit'); }
+      else if (tk === 'bop') t.wob.position.y += Math.abs(Math.sin(e.t * 14)) * 0.15;
+      else if (tk === 'wiggle') t.wob.rotation.z += Math.sin(e.t * 25) * 0.2;
+      else if (tk === 'shy') { t.root.rotation.y += 0.6 * w; t.wob.rotation.x += 0.2 * w; }
+      else if (tk === 'flick') t.wob.rotation.z += Math.sin(e.t * 10) * 0.25;
+      else if (tk === 'bend') { const q = 1 + 0.3 * w; t.wob.scale.x /= q; t.wob.rotation.z += 0.5 * w; }
+      t.emoteArm = { offer: 'reach', point: 'point', draw: 'draw' }[tk] || null;
+    }
     if (e.kind === 'sulk') { t.wob.rotation.x += 0.35 * Math.sin(Math.min(1, k * 3) * Math.PI / 2); t.wob.scale.y *= 0.92; }
     if (e.kind === 'dance') { t.wob.rotation.z += Math.sin(e.t * 12) * 0.3; t.wob.position.y += Math.abs(Math.sin(e.t * 12)) * 0.12; t.root.rotation.y += Math.sin(e.t * 6) * 0.6; }
     if (e.kind === 'wave' || e.kind === 'cheer') t.wob.position.y += Math.abs(Math.sin(e.t * 10)) * (e.kind === 'cheer' ? 0.18 : 0.06);

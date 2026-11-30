@@ -13925,6 +13925,7 @@ function setMood(t, m) {
 function toyHit(t, dx, dz, p = 1) {             // a knock from direction (dx, dz) in world space
   const c = Math.cos(-t.yaw), s = Math.sin(-t.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
   t.tilt.vx += lz * 9 * p; t.tilt.vz -= lx * 9 * p; t.sqv -= 3 * p;
+  hitStyle(t, p);
   for (const L of t.limbs) { L.o2.x -= lx * 0.06 * p; L.o2.z -= lz * 0.06 * p; L.o1.x -= lx * 0.03 * p; L.o1.z -= lz * 0.03 * p; }
 }
 function toySquash(t, a = 1) { t.sqv -= 4 * a; }
@@ -13962,6 +13963,10 @@ function toyTick(t, dt, s = {}) {
   { const gp = limp ? [0, 0, 0, 0] : gaitPose(t, s.moving, sp); t.wob.rotation.x += gp[0]; t.wob.rotation.z += gp[1]; t.wob.position.set(0, gp[2], 0); t.root.rotation.y += gp[3]; }
   if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
   if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
+  s = Object.assign({}, s);
+  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
+  if (t.rolling) s.air = true;
+  if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
   t.phase += dt * (6 + 10 * sp) * (s.moving && !limp ? 1 : 0);
   const step = s.moving && !limp ? Math.abs(Math.sin(t.phase)) * 0.05 * sp : Math.sin(T * 2.2 + t.seed) * 0.012;
@@ -13995,6 +14000,8 @@ function toyTick(t, dt, s = {}) {
       _tg1.set(A.x + sd * 0.18, A.y + 0.05, A.z + 0.1); _tg2.set(A.x - sd * 0.05 + sc2, A.y + 0.38, A.z + 0.12);
     } else if (arm && s.brace && !limp) {                // bracing against wind or a tilt: arms forward, gripping
       _tg1.set(A.x + sd * 0.06, A.y - 0.1, A.z + L.l1 * 0.85); _tg2.set(A.x + sd * 0.02, A.y - 0.05, A.z + L.l1 + L.l2 * 0.9);
+    } else if (arm && s.quirkArm && !limp && quirkArm(s.quirkArm, L, A, sd, _tg1, _tg2)) {
+      // an idle routine or taunt is posing this arm
     } else if (L.kind === 'leg') {
       _tg1.set(A.x + sd * 0.02, A.y - L.l1, A.z + sw * 0.12);
       _tg2.set(A.x + sd * 0.03, Math.max(0.02, A.y - L.l1 - L.l2) + Math.max(0, Math.cos(ph)) * 0.09 * sp * (s.moving ? 1 : 0), A.z + sw * 0.22 + 0.04);
@@ -14030,7 +14037,7 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
-  actTick(t, dt);
+  actTick(t, dt); hitFxTick(t, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink
@@ -14228,7 +14235,16 @@ function actTick(t, dt) {
   if (t.emote) {
     const e = t.emote; e.t += dt; const k = e.t / e.d;
     setMood(t, EMOTE_MOOD[e.kind] || 'happy');
-    if (e.kind === 'taunt') { t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI * 2 * (k < 0.5 ? 1 : 1); t.wob.rotation.z += Math.sin(e.t * 18) * 0.15; }
+    if (e.kind === 'taunt') {             // every toy taunts its own way (TAUNT in acting.js)
+      const tk = (TAUNT[t.id] || {}).kind, w = Math.sin(Math.min(1, k * 3) * Math.PI / 2);
+      if (tk === 'stare') { t.wob.rotation.x += 0.25 * w; setMood(t, 'grit'); }
+      else if (tk === 'bop') t.wob.position.y += Math.abs(Math.sin(e.t * 14)) * 0.15;
+      else if (tk === 'wiggle') t.wob.rotation.z += Math.sin(e.t * 25) * 0.2;
+      else if (tk === 'shy') { t.root.rotation.y += 0.6 * w; t.wob.rotation.x += 0.2 * w; }
+      else if (tk === 'flick') t.wob.rotation.z += Math.sin(e.t * 10) * 0.25;
+      else if (tk === 'bend') { const q = 1 + 0.3 * w; t.wob.scale.x /= q; t.wob.rotation.z += 0.5 * w; }
+      t.emoteArm = { offer: 'reach', point: 'point', draw: 'draw' }[tk] || null;
+    }
     if (e.kind === 'sulk') { t.wob.rotation.x += 0.35 * Math.sin(Math.min(1, k * 3) * Math.PI / 2); t.wob.scale.y *= 0.92; }
     if (e.kind === 'dance') { t.wob.rotation.z += Math.sin(e.t * 12) * 0.3; t.wob.position.y += Math.abs(Math.sin(e.t * 12)) * 0.12; t.root.rotation.y += Math.sin(e.t * 6) * 0.6; }
     if (e.kind === 'wave' || e.kind === 'cheer') t.wob.position.y += Math.abs(Math.sin(e.t * 10)) * (e.kind === 'cheer' ? 0.18 : 0.06);
@@ -14257,6 +14273,152 @@ const ATTACKS = {
 // what each toy squeaks when it gets hit
 const HURT = { battery: 'ZZT!', charger: 'OOF!', remote: 'BEEP?!', earbud: 'OW!', doodle: 'EEK!', crayon: 'SNAP!', receipt: 'CRINKLE!', bug: 'SKREE!', moth: 'EEP!', seed: 'OUCH!', coin: 'CLINK!', clip: 'BENT!' };
 const HURT_PITCH = { battery: 900, charger: 260, remote: 700, earbud: 1100, doodle: 1300, crayon: 600, receipt: 1500, bug: 1700, moth: 1600, seed: 500, coin: 400, clip: 1000 };
+// ---- acting: how each toy moves, idles, taunts, wins, loses, gets hit and talks ----
+// Personalities come from CHARACTER-BIBLE.md. Everything here is visual or sound, except HIDDEN (small movement stats)
+// and FAV_HANGOUT (a small board bonus).
+
+// --- unique movement: called from toyTick after the normal pose. moving/sp from toyTick; returns nothing.
+function moveStyle(t, s, sp, dt, limp) {
+  if (limp) return;
+  const ph = t.phase, mv = s.moving && sp > 0.1, a = T + t.seed;
+  switch (t.id) {
+    case 'battery': if (mv) { t.wob.rotation.x += 0.18 * sp; t.wob.rotation.z += Math.sin(ph * 2) * 0.05; } break;              // zoomies: leaning sprint
+    case 'charger': if (mv) { t.wob.rotation.x += Math.max(0, Math.sin(ph)) * 0.18; t.wob.position.y -= 0.03; } break;            // plug-head bob, heavy drag
+    case 'remote': if (mv) { t.wob.rotation.z *= 0.3; t.wob.rotation.x = 0.05; t.wob.position.y += Math.abs(Math.sin(ph)) * 0.03; } break;  // stiff march
+    case 'earbud': { const beat = Math.abs(Math.sin(T * 7.85)); t.wob.position.y += beat * (mv ? 0.1 : 0.03); if (mv) t.wob.rotation.z += Math.sin(T * 3.9) * 0.12; break; }  // bops on a 75 bpm beat
+    case 'doodle': if (mv && Math.random() < 0.25) { t.wob.rotation.z += (Math.random() - 0.5) * 0.12; t.wob.rotation.x += (Math.random() - 0.5) * 0.08; } break; // sketchy jitter
+    case 'crayon': if (mv) { t.wob.rotation.z += Math.sin(ph) * 0.14; t.wob.rotation.x += 0.1; } break;                         // stubby waddle
+    case 'receipt': { const k = mv ? 0.12 : 0.04; t.wob.scale.z *= 1 + Math.sin(a * 6) * k; t.wob.rotation.x += Math.sin(a * 6 + 1) * k * 0.6; break; } // paper flutter
+    case 'bug': if (mv) { t.wob.position.y -= 0.06; t.wob.rotation.x = 0.04 + Math.sin(ph * 3) * 0.03; t.wob.rotation.z = Math.sin(ph * 3) * 0.03; } break;  // low fast scuttle
+    case 'moth': if (mv) { t.wob.position.y += 0.2 + Math.abs(Math.sin(ph * 0.8)) * 0.18; } break;                               // flutter-hops
+    case 'seed': if (mv) { t.wob.rotation.z += Math.sin(ph * 0.5) * 0.16; } break;                                               // rooted sway
+    case 'coin': if (mv && sp > 0.5) { t.root.rotation.y += Math.PI / 2; t.wob.rotation.z += -ph * 1.6; t.rolling = true; } else t.rolling = false; break;  // rolls on its edge
+    case 'clip': if (mv) { const b = Math.abs(Math.sin(ph * 0.9)); t.wob.position.y += b * 0.22; const q = 1 + (b < 0.2 ? -0.15 : 0.08); t.wob.scale.y *= q; } break;  // boing
+  }
+}
+
+// --- idle routines: every few seconds a standing toy does its own little bit
+const QUIRK_LEN = 2.2;
+function quirkTick(t, s, dt, limp) {
+  if (limp || s.moving || t.emote || t.act || s.cheer || s.carry) { t.quirkT = Math.max(t.quirkT || 0, 2); t.quirk = 0; return; }
+  t.quirkT = (t.quirkT ?? rand(2, 6)) - dt;
+  if (t.quirkT > 0 && !t.quirk) return;
+  if (!t.quirk) t.quirk = 0.0001;
+  t.quirk += dt; const k = t.quirk / QUIRK_LEN, e = Math.sin(Math.min(1, k) * Math.PI);
+  switch (t.id) {
+    case 'battery': if (k < 0.7) t.root.rotation.y += k / 0.7 * Math.PI * 4; else { t.wob.rotation.x -= (k - 0.7) / 0.3 * 0.9; setMood(t, 'ko'); } break;   // chases its tail, flops
+    case 'charger': t.wob.rotation.x += e * 0.5; s.quirkArm = 'reach'; break;                                                  // tries to plug into the floor
+    case 'remote': s.quirkArm = 'point'; if (k > 0.6) t.wob.rotation.z += Math.sin(T * 40) * 0.06; break;                     // click... rattle rattle
+    case 'earbud': t.wob.rotation.z += e * 0.3; if (k > 0.5) t.wob.position.y += Math.abs(Math.sin(T * 12)) * 0.12; break;     // listens, then dances
+    case 'doodle': s.quirkArm = 'draw'; break;                                                                                 // draws itself in the air
+    case 'crayon': t.wob.rotation.x += e * 0.35; s.quirkArm = 'colour'; break;                                                 // colours the floor
+    case 'receipt': t.wob.rotation.x += e * 0.3; if (k > 0.6) setMood(t, 'shock'); break;                                     // checks the total, gasps
+    case 'bug': t.wob.rotation.x += e * 0.4; t.wob.position.y -= e * 0.05; break;                                              // nibbles a crumb
+    case 'moth': t.root.rotation.y += dt * 4; t.wob.position.y += e * 0.4; break;                                              // circles toward the light
+    case 'seed': s.quirkArm = 'water'; t.wob.scale.y *= 1 + e * 0.08; break;                                                   // waters itself, grows a bit
+    case 'coin': t.wob.position.y += e * 0.7; t.wob.rotation.y += Math.min(1, k) * Math.PI * 4; break;                         // flips itself
+    case 'clip': { const q = 1 + e * 0.3; t.wob.scale.set(t.wob.scale.x / q, t.wob.scale.y * q, t.wob.scale.z); t.wob.rotation.z += e * 0.4; break; }   // bends into a shape
+  }
+  if (k >= 1) { t.quirk = 0; t.quirkT = rand(5, 10); }
+}
+// arm targets for idle routines (A = shoulder, sd = side). Returns true when it set the targets.
+function quirkArm(kind, L, A, sd, tg1, tg2) {
+  if (kind === 'point' && sd === 1) { tg1.set(A.x, A.y + 0.04, A.z + L.l1); tg2.set(A.x, A.y + 0.08, A.z + L.l1 + L.l2); return true; }
+  if (kind === 'reach') { tg1.set(A.x + sd * 0.05, A.y - 0.15, A.z + L.l1 * 0.8); tg2.set(A.x + sd * 0.03, A.y - 0.35, A.z + L.l1 + L.l2 * 0.6); return true; }
+  if (kind === 'draw' && sd === 1) { const a = T * 6; tg1.set(A.x + 0.08, A.y + 0.15, A.z + L.l1 * 0.7); tg2.set(A.x + 0.1 + Math.cos(a) * 0.12, A.y + 0.3 + Math.sin(a) * 0.12, A.z + L.l1 + 0.05); return true; }
+  if (kind === 'colour' && sd === 1) { const w = Math.sin(T * 14) * 0.08; tg1.set(A.x + 0.05, A.y - 0.1, A.z + L.l1 * 0.7); tg2.set(A.x + w, A.y - 0.3, A.z + L.l1 + L.l2 * 0.5); return true; }
+  if (kind === 'water' && sd === 1) { tg1.set(A.x + 0.15, A.y + 0.1, A.z + 0.05); tg2.set(A.x - 0.08, A.y + 0.42, A.z + 0.1); return true; }
+  return false;
+}
+
+// --- personal taunts (D-pad right) and what they say
+const TAUNT = {
+  battery: { text: 'BZZT. (side-eye)', kind: 'stare' }, charger: { text: 'NEED A CHARGE?', kind: 'offer' }, remote: { text: 'CLICK. (MUTED.)', kind: 'point' },
+  earbud: { text: 'VOLUME UP!', kind: 'bop' }, doodle: { text: "HERE'S YOU: (scribble)", kind: 'draw' }, crayon: { text: 'MOUSTACHE TIME', kind: 'draw' },
+  receipt: { text: "HERE'S YOUR BILL.", kind: 'offer' }, bug: { text: 'SKRT SKRT.', kind: 'wiggle' }, moth: { text: '...hi.', kind: 'shy' },
+  seed: { text: 'GO WATER YOURSELF.', kind: 'flick' }, coin: { text: 'ONE STAR. BRO.', kind: 'point' }, clip: { text: '?', kind: 'bend' },
+};
+// --- win and lose lines and poses
+const WINLINE = { battery: 'MUCH VICTORY. VERY GOOD BATTERY.', charger: '100%! FOR REAL THIS TIME.', remote: 'PLAY ▶', earbud: 'ENCORE!', doodle: 'FINAL DRAFT!', crayon: 'MASTERPIECE.', receipt: 'PAID IN FULL.', bug: 'THIS IS MY DRAWER NOW.', moth: 'SO WARM. THANK YOU.', seed: 'NICE AND STEADY.', coin: 'BUILT DIFFERENT, BRO.', clip: 'ALL TOGETHER NOW!' };
+const LOSELINE = { battery: '(low battery)', charger: '...0%.', remote: 'NO SIGNAL.', earbud: '(sad trombone)', doodle: 'BACK TO THE DRAWING BOARD.', crayon: 'SNAP.', receipt: 'NO RETURNS...', bug: '(waves legs)', moth: "I'M SORRY.", seed: 'NEXT TIME.', coin: '...I MEANT THAT.', clip: 'BENT. NOT BROKEN.' };
+function loseTick(t) {
+  const a = T * 3 + t.seed;
+  switch (t.id) {
+    case 'battery': t.wob.rotation.x = -1.3; setMood(t, 'ko'); break;
+    case 'charger': t.wob.rotation.x = 0.5; t.wob.scale.y *= 0.9; setMood(t, 'sad'); break;
+    case 'remote': t.wob.rotation.z = Math.sin(T * 50) * 0.05; setMood(t, 'ko'); break;
+    case 'earbud': t.wob.rotation.x = 0.6; t.wob.position.y -= 0.05; setMood(t, 'sad'); break;
+    case 'doodle': t.wob.rotation.z = Math.sin(T * 30) * 0.15; setMood(t, 'sad'); break;
+    case 'crayon': t.wob.rotation.z = 0.7; setMood(t, 'shock'); break;
+    case 'receipt': { const q = 0.55; t.wob.scale.set(1.3, q, 1.3); setMood(t, 'sad'); break; }
+    case 'bug': t.wob.rotation.x = Math.PI * 0.9; t.wob.position.y += 0.5; break;
+    case 'moth': t.wob.scale.multiplyScalar(0.8); t.wob.rotation.x = 0.4; setMood(t, 'sad'); break;
+    case 'seed': t.wob.rotation.x = 0.55; t.wob.scale.y *= 0.88; setMood(t, 'sad'); break;
+    case 'coin': t.root.rotation.y += a; t.wob.rotation.z = 0.5; setMood(t, 'shock'); break;
+    case 'clip': t.wob.rotation.z = Math.sin(a) * 0.5; t.wob.scale.x *= 1.25; setMood(t, 'sad'); break;
+  }
+}
+// --- each toy flinches its own way (called from toyHit)
+function hitStyle(t, p) {
+  t.hitFx = { t: 0, p };
+}
+function hitFxTick(t, dt) {
+  const h = t.hitFx; if (!h) return; h.t += dt; const k = h.t / 0.35, e = Math.sin(Math.min(1, k) * Math.PI) * Math.min(1.5, h.p);
+  switch (t.id) {
+    case 'receipt': t.wob.scale.set(t.wob.scale.x * (1 + e * 0.3), t.wob.scale.y * (1 - e * 0.35), t.wob.scale.z * (1 + e * 0.3)); break;   // crumples
+    case 'coin': t.root.rotation.y += e * Math.sin(h.t * 60) * 0.3; break;                                                                    // rings and wobbles
+    case 'clip': t.wob.scale.x *= 1 + e * 0.35; t.wob.rotation.z += e * 0.3; break;                                                          // bends
+    case 'bug': t.wob.scale.y *= 1 - e * 0.3; break;                                                                                         // ducks into its shell
+    case 'charger': t.wob.scale.y *= 1 - e * 0.2 * Math.sin(h.t * 40); break;                                                                // cord springs
+    case 'doodle': t.wob.rotation.z += (Math.random() - 0.5) * e * 0.5; break;                                                               // goes scribbly
+    case 'moth': t.wob.scale.multiplyScalar(1 + e * 0.15); break;                                                                            // puffs up
+    case 'earbud': t.wob.rotation.z += Math.sin(h.t * 50) * e * 0.2; break;                                                                  // record scratch
+    case 'remote': t.wob.position.y += e * 0.12; break;                                                                                     // buttons pop
+    case 'battery': t.wob.rotation.z += Math.sin(h.t * 80) * e * 0.12; break;                                                                // buzzes
+    default: break;
+  }
+  if (k >= 1) t.hitFx = null;
+}
+
+// --- gibberish voices: a little babble with each toy's own pitch, wave and rhythm
+const VOICE = {
+  battery: [880, 'square', 0.05, 1.3], charger: [180, 'sawtooth', 0.09, 0.8], remote: [1400, 'square', 0.03, 1.6], earbud: [660, 'sine', 0.08, 1.1],
+  doodle: [1000, 'triangle', 0.05, 1.4], crayon: [520, 'triangle', 0.06, 1.0], receipt: [1250, 'square', 0.035, 1.5], bug: [1800, 'square', 0.025, 2.0],
+  moth: [740, 'sine', 0.1, 0.7], seed: [430, 'triangle', 0.09, 0.9], coin: [300, 'square', 0.07, 1.0], clip: [600, 'sine', 0.06, 1.2],
+};
+function babble(id, n = 5) {
+  if (typeof AC === 'undefined' || !AC) return;
+  const v = VOICE[id] || VOICE.coin; let at = 0;
+  for (let i = 0; i < n; i++) { const f = v[0] * (0.8 + Math.random() * 0.5); tone(f, v[2], v[1], 0.03, (Math.random() - 0.5) * f * 0.4, at); at += v[2] / v[3] + 0.02; }
+}
+
+// --- rivalries: special lines when these two meet
+const RIVALS = [
+  ['charger', 'battery', 'NEED A CHARGE, BUDDY?', 'BZZT! (He loves you.)'], ['crayon', 'doodle', 'HOLD STILL, I\'M COLOURING YOU IN.', 'NOT THE FACE!'],
+  ['remote', 'earbud', 'CLICK. (MUTED.)', '(muffled humming)'], ['remote', 'coin', 'I RUN THIS ROOM.', 'BRO. I RUN THIS ROOM.'],
+  ['receipt', 'coin', 'YOU STILL OWE ME 9.99.', 'I\'VE GOT A GUY FOR THAT.'], ['coin', 'crayon', 'ONE STAR. NO COLOUR.', 'MASTERPIECE, ACTUALLY.'],
+  ['battery', 'coin', 'BZZT. (He smells a scheme.)', 'I COULD TAKE IT. PROBABLY.'], ['seed', 'moth', 'COME SIT BY THE LIGHT.', 'SO WARM. THANK YOU.'],
+  ['clip', 'charger', 'LET ME UNTANGLE THAT.', 'I HAD A SYSTEM.'], ['earbud', 'clip', 'ARE YOU MY OTHER HALF?', 'I\'M A PAPERCLIP.'],
+  ['bug', 'moth', 'NAP ON MY SHELL IF YOU WANT.', '...thank you.'], ['clip', 'receipt', 'FILING YOU NOW.', 'ALPHABETICALLY, PLEASE.'],
+];
+function rivalLine(a, b) {
+  for (const r of RIVALS) { if (r[0] === a && r[1] === b) return [r[2], r[3]]; if (r[0] === b && r[1] === a) return [r[3], r[2]]; }
+  return null;
+}
+
+// --- favourite hangouts: owning yours gives +1 rent and +1 on payday, and a happy little dance when you land there
+const FAV_HANGOUT = { battery: 'Battery Bar', charger: 'Rubber Band Gym', remote: 'Button Bistro', earbud: 'Tape Roll Arena', doodle: 'Bookworm Nook', crayon: 'Eraser Lounge', receipt: 'Thumbtack Tower', bug: 'Sock Lounge', moth: 'Glass Dish Diner', seed: 'Rubber Duck Spa', coin: 'Bottle Cap Club', clip: 'Thumbtack Tower' };
+const isFav = (p, sp) => sp && sp.name && FAV_HANGOUT[p.char] === sp.name;
+
+// --- hidden movement stats (not on the join screen): jump height, dash length, getting up, grab reach, turning
+const HIDDEN = {
+  battery: { jump: 0.9, dash: 1.15, recover: 1.3, grab: 1.0, turn: 1.2 }, charger: { jump: 0.85, dash: 0.9, recover: 0.8, grab: 1.35, turn: 0.9 },
+  remote: { jump: 1.0, dash: 1.0, recover: 1.0, grab: 1.0, turn: 1.35 }, earbud: { jump: 1.3, dash: 1.05, recover: 1.1, grab: 0.9, turn: 1.1 },
+  doodle: { jump: 1.15, dash: 1.0, recover: 1.0, grab: 1.0, turn: 1.4 }, crayon: { jump: 0.95, dash: 0.85, recover: 1.0, grab: 1.0, turn: 1.0 },
+  receipt: { jump: 1.1, dash: 1.1, recover: 0.75, grab: 1.0, turn: 1.1 }, bug: { jump: 0.75, dash: 1.0, recover: 1.2, grab: 0.9, turn: 0.9 },
+  moth: { jump: 1.35, dash: 1.1, recover: 1.0, grab: 0.85, turn: 1.0 }, seed: { jump: 0.8, dash: 0.8, recover: 1.15, grab: 1.0, turn: 0.85 },
+  coin: { jump: 0.9, dash: 1.2, recover: 0.9, grab: 1.0, turn: 0.8 }, clip: { jump: 1.4, dash: 1.0, recover: 1.0, grab: 1.3, turn: 1.0 },
+};
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
 //   pulled toward the animation pose by muscles, so they swing, lag and flop but can never come apart.
@@ -14532,7 +14694,7 @@ const S3 = 1 / 50;
 function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
   const tm = traitMods(SEATS[seat].char);
-  return { spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  return { hid: HIDDEN[SEATS[seat].char] || HIDDEN.remote, spd: tm.spd, pow: tm.pow, kb: tm.kb, hangM: tm.hang, hold: tm.hold, spCd: 2.5, boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -14564,8 +14726,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
     u.spCd -= dt;
-    if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd); popText(g, u, EMOTE_TEXT[kd], COLORS[u.seat]); u.emoCd = g.t + 0.8; }
-    u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt);
+    if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
+    u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt * (u.hid ? u.hid.recover : 1));
     u.hist = u.hist || []; if (!(u.hang > 0) && !(u.z > 0) && !u.heldBy) { u.hist.push([u.x, u.y]); if (u.hist.length > 12) u.hist.shift(); }
     u.hangCd = (u.hangCd || 0) - dt;
     // hanging on the edge: mash to climb back up
@@ -14592,7 +14754,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (o.grab && !o.noJump && SEATS[u.seat].cpu && !(u.z > 0) && u.stun <= 0 && !u.holding) {
       for (const v of us) { if (v === u || v.out >= 0 || !v.alive || v.heldBy || v.hang > 0) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d > 70 && d < 170 && Math.random() < 0.004) { u.face = [dx / d, dy / d]; c.jump = true; u.ai.kickAt = v; break; } }
     }
-    if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540; u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
+    if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540 * (u.hid ? u.hid.jump : 1); u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
     if (u.jumping && u.z > 0 && SEATS[u.seat].cpu && !u.kicked && u.ai.kickAt && Math.hypot(u.ai.kickAt.x - u.x, u.ai.kickAt.y - u.y) < 110) c.punch = true;
     if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; toyAct(u.toy, 'lunge'); u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
     u.kickT = (u.kickT || 0) - dt;
@@ -14610,11 +14772,11 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1);
+    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1);
     u.slipT = (u.slipT || 0) - dt;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
-    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { const dl = u.hid ? u.hid.dash : 1; u.kx += u.face[0] * dashP * dl * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * dl * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
     // soft auto-aim for people: a punch or grab turns you toward the toy you're roughly facing
     if ((c.punch || c.grab) && o.grab && !SEATS[u.seat].cpu && !u.holding) {
@@ -14664,7 +14826,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
       else {
-        let best = null, bd = 80;
+        let best = null, bd = 80 * (u.hid ? u.hid.grab : 1);
         for (const v of us) {
           if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0 || v.hang > 0) continue;
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
@@ -14933,7 +15095,8 @@ function knockOut(g, u) {
   if (u.out >= 0) return; u.out = g.t; u.falling = 0.001;
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
-  for (const v of g.us) { if (v === u || !v.toy || v.out >= 0 || !v.alive) continue; if (v === h) { emote(v.toy, 'cheer', 1.2); popText(g, v, pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[v.seat]); } else if (!v.toy.emote) emote(v.toy, 'gasp', 0.6); }
+  const rl = h ? rivalLine(h.char, u.char) : null;
+  for (const v of g.us) { if (v === u || !v.toy || v.out >= 0 || !v.alive) continue; if (v === h) { emote(v.toy, 'cheer', 1.2); popText(g, v, rl ? rl[0] : pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[v.seat]); babble(v.char, 4); } else if (!v.toy.emote) emote(v.toy, 'gasp', 0.6); }
 }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
   const ranks = {}, surv = us.filter(u => u.out < 0);
@@ -14974,7 +15137,12 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
     punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u) });
   if (u.hang > 0) setMood(t, 'shock');
-  if (g.done && g.ranks && g.ranks[u.seat] === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
+  if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
+    const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
+    if (r === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
+    else if (r === worst && worst > 0 && !u.falling) loseTick(t);
+    if (!u.endLine && (r === 0 || (r === worst && worst > 0))) { u.endLine = true; popText(g, u, r === 0 ? WINLINE[u.char] : LOSELINE[u.char], r === 0 ? '#ffe680' : '#c8c0d8', 0.8); babble(u.char, r === 0 ? 6 : 3); }
+  }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
     held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
@@ -16907,7 +17075,7 @@ function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
 function goal(p) { return baseGoal() - (hasPerk(p, 'moth') ? 1 : 0); }        // fixed: nobody gets out without the fans (Lint Moth needs 2 fewer)
 // hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
 function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
-function rentOf(sp) { return sp.rent * hangLevel(sp); }
+function rentOf(sp) { return sp.rent * hangLevel(sp) + (sp.owner != null && isFav(G.players[sp.owner], sp) ? 1 : 0); }
 function leader() {
   const ps = G.players, top = Math.max(...ps.map(p => p.fans));
   const tops = ps.filter(p => p.fans === top);
@@ -16931,7 +17099,7 @@ function swapSpots(a, b) {
 }
 function spacePos(p) { return p.lane === 'exit' ? EXIT[p.pos] : LOOP[p.pos]; }
 function hangCount(p) { return LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).length; }
-function payAmount(p) { return 4 + LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).reduce((n, s) => n + 1 + hangLevel(s), 0) + 2 * p.crew.length; }
+function payAmount(p) { return 4 + LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).reduce((n, s) => n + 1 + hangLevel(s) + (isFav(p, s) ? 1 : 0), 0) + 2 * p.crew.length; }
 
 // ---- messages ----
 function say(text, dur = 1.1, col = '#fff4e0') {
@@ -17084,6 +17252,7 @@ function cpuCardValue(p, v) {
 async function takeTurn(p) {
   G.current = p.seat;
   if (p.toy) emote(p.toy, 'wave', 1.0);
+  babble(p.char, 4);
   await say(`${pname(p)}'s turn`, 0.7, pcol(p));
   if (G.round > G.turns && p.lane === 'loop' && p.fans >= goal(p)) {      // overtime: anyone with the fans starts on the way-out path
     await say(`Overtime! ${pname(p)} has the fans, so the Hand puts them on the way out.`, 1.3, '#ffcf9e');
@@ -17121,6 +17290,8 @@ async function takeTurn(p) {
 async function landOn(p) {
   if (p.lane === 'exit') return;
   const sp = LOOP[p.pos]; sp.flash = 1;
+  // rivals sharing a space have something to say
+  for (const o of G.players) { if (o === p || o.lane !== 'loop' || o.pos !== p.pos) continue; const rl = rivalLine(p.char, o.char); if (rl) { babble(p.char, 4); await say(`${pname(p)}: "${rl[0]}"`, 1.1, pcol(p)); babble(o.char, 4); await say(`${pname(o)}: "${rl[1]}"`, 1.1, pcol(o)); break; } }
   if (sp.pile) { const n = sp.pile; sp.pile = 0; addCoins(p, n); await say(`${pname(p)} scoops up ${n} spilled coins!`, 1.0, '#ffe680'); }
   if (p.wantExit) return;
   switch (sp.type) {
@@ -17156,10 +17327,10 @@ async function hangout(p, sp) {
   if (sp.owner == null) {
     if (p.coins < sp.price) { await say(`${sp.name} costs ${sp.price}. ${pname(p)} can't afford it.`, 1.1); return; }
     const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent} (more as your fans grow), and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
-    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; await say(`${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
+    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; if (isFav(p, sp) && p.toy) emote(p.toy, 'cheer', 1.6); await say(isFav(p, sp) ? `${pname(p)} owns ${sp.name}, their favourite place! (+1 rent and payday)` : `${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
-  if (sp.owner === p.seat) { addCoins(p, 2); await say(`Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
+  if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) danceTick(p.toy, DANCE[p.char]), emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
   const o = G.players[sp.owner];
   const rent = rentOf(sp), lv = hangLevel(sp);
   const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
@@ -17902,6 +18073,7 @@ function getStage() {
       setMood(t, s.mood || 'happy');
       toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail }, s.pose || {}));
       if (s.dance) danceTick(t, DANCE[s.id]);
+      if (s.lose) loseTick(t);
     }
     w.rays.rotation.z += dt * 0.15;
   };
@@ -17992,7 +18164,7 @@ function showResults(name, rows, tax) {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
-        useStage(rows.map((r, i) => ({ id: r.p.char, look: SEATS[r.p.seat].look, dance: r.place === 0, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', yaw: 0.3 })), { bg: '#2c1a0d' });
+        useStage(rows.map((r, i) => ({ id: r.p.char, look: SEATS[r.p.seat].look, dance: r.place === 0, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', lose: r.place === rows.length - 1 && r.place > 0, yaw: 0.3 })), { bg: '#2c1a0d' });
         if ((t > 1 && anyHumanPressed('ap')) || t > (TEST ? 0.3 : 6)) { scene = back; setWorld(backWorld); res(); }
       },
       draw() {

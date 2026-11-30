@@ -27,6 +27,7 @@ function getStage() {
       setMood(t, s.mood || 'happy');
       toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail }, s.pose || {}));
       if (s.dance) danceTick(t, DANCE[s.id]);
+      if (s.lose) loseTick(t);
     }
     w.rays.rotation.z += dt * 0.15;
   };
@@ -117,7 +118,7 @@ function showResults(name, rows, tax) {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
-        useStage(rows.map((r, i) => ({ id: r.p.char, look: SEATS[r.p.seat].look, dance: r.place === 0, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', yaw: 0.3 })), { bg: '#2c1a0d' });
+        useStage(rows.map((r, i) => ({ id: r.p.char, look: SEATS[r.p.seat].look, dance: r.place === 0, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', lose: r.place === rows.length - 1 && r.place > 0, yaw: 0.3 })), { bg: '#2c1a0d' });
         if ((t > 1 && anyHumanPressed('ap')) || t > (TEST ? 0.3 : 6)) { scene = back; setWorld(backWorld); res(); }
       },
       draw() {

@@ -70,7 +70,7 @@ function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
 function goal(p) { return baseGoal() - (hasPerk(p, 'moth') ? 1 : 0); }        // fixed: nobody gets out without the fans (Lint Moth needs 2 fewer)
 // hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
 function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
-function rentOf(sp) { return sp.rent * hangLevel(sp); }
+function rentOf(sp) { return sp.rent * hangLevel(sp) + (sp.owner != null && isFav(G.players[sp.owner], sp) ? 1 : 0); }
 function leader() {
   const ps = G.players, top = Math.max(...ps.map(p => p.fans));
   const tops = ps.filter(p => p.fans === top);
@@ -94,7 +94,7 @@ function swapSpots(a, b) {
 }
 function spacePos(p) { return p.lane === 'exit' ? EXIT[p.pos] : LOOP[p.pos]; }
 function hangCount(p) { return LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).length; }
-function payAmount(p) { return 4 + LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).reduce((n, s) => n + 1 + hangLevel(s), 0) + 2 * p.crew.length; }
+function payAmount(p) { return 4 + LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).reduce((n, s) => n + 1 + hangLevel(s) + (isFav(p, s) ? 1 : 0), 0) + 2 * p.crew.length; }
 
 // ---- messages ----
 function say(text, dur = 1.1, col = '#fff4e0') {
@@ -247,6 +247,7 @@ function cpuCardValue(p, v) {
 async function takeTurn(p) {
   G.current = p.seat;
   if (p.toy) emote(p.toy, 'wave', 1.0);
+  babble(p.char, 4);
   await say(`${pname(p)}'s turn`, 0.7, pcol(p));
   if (G.round > G.turns && p.lane === 'loop' && p.fans >= goal(p)) {      // overtime: anyone with the fans starts on the way-out path
     await say(`Overtime! ${pname(p)} has the fans, so the Hand puts them on the way out.`, 1.3, '#ffcf9e');
@@ -284,6 +285,8 @@ async function takeTurn(p) {
 async function landOn(p) {
   if (p.lane === 'exit') return;
   const sp = LOOP[p.pos]; sp.flash = 1;
+  // rivals sharing a space have something to say
+  for (const o of G.players) { if (o === p || o.lane !== 'loop' || o.pos !== p.pos) continue; const rl = rivalLine(p.char, o.char); if (rl) { babble(p.char, 4); await say(`${pname(p)}: "${rl[0]}"`, 1.1, pcol(p)); babble(o.char, 4); await say(`${pname(o)}: "${rl[1]}"`, 1.1, pcol(o)); break; } }
   if (sp.pile) { const n = sp.pile; sp.pile = 0; addCoins(p, n); await say(`${pname(p)} scoops up ${n} spilled coins!`, 1.0, '#ffe680'); }
   if (p.wantExit) return;
   switch (sp.type) {
@@ -319,10 +322,10 @@ async function hangout(p, sp) {
   if (sp.owner == null) {
     if (p.coins < sp.price) { await say(`${sp.name} costs ${sp.price}. ${pname(p)} can't afford it.`, 1.1); return; }
     const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent} (more as your fans grow), and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
-    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; await say(`${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
+    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; if (isFav(p, sp) && p.toy) emote(p.toy, 'cheer', 1.6); await say(isFav(p, sp) ? `${pname(p)} owns ${sp.name}, their favourite place! (+1 rent and payday)` : `${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
-  if (sp.owner === p.seat) { addCoins(p, 2); await say(`Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
+  if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) danceTick(p.toy, DANCE[p.char]), emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
   const o = G.players[sp.owner];
   const rent = rentOf(sp), lv = hangLevel(sp);
   const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
