@@ -7,7 +7,7 @@ function say(...lines) { for (const l of lines) { const o = typeof l === 'string
 function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
 const L = (who, text, extra = {}) => ({ who, text, ...extra });
 function updateCaptions(dt) {
-  if (capCur) { capT -= dt; if (capT <= 0) { capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
+  if (capCur) { capT -= dt; if (capT <= 0) { if (G.radioOn) { G.radioOn = false; SFX.squelch(); } capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
   if (capT < 0) { capT += dt; return; }
   let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
   if (n.fn) { n.fn(); return; }
@@ -15,7 +15,7 @@ function updateCaptions(dt) {
   const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
   capEl.className = 'on' + (n.who ? '' : ' narr');
   capEl.innerHTML = (who ? `<span class="who ${radio ? 'radio' : hostile ? 'hostile' : ''}">${who}${radio ? ' · RADIO' : ''}</span>` : '') + n.text;
-  if (radio) SFX.radio();
+  if (radio) SFX.radio(); G.radioOn = radio;
 }
 const captionsBusy = () => !!capCur || queue.length > 0;
 let hintTimer = 0;

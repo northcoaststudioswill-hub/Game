@@ -8,6 +8,8 @@ function audio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } audioGraph(); }
   if (AC.state === 'suspended') AC.resume();
 }
+// the first touch or key anywhere (the title menu included) starts the sound, so the title theme plays before the game does
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio(), { once: true, capture: true });
 function bus(v, to) { const g = AC.createGain(); g.gain.value = v; g.connect(to); return g; }
 function audioGraph() {
   const c = AC;
@@ -45,7 +47,11 @@ const SFX = {
   rumble(d = 1.5) { noise(d, .5, 160); tone(42, d, 'sawtooth', .14, -10, AU.drive); },
   ui() { tone(880, .06, 'sine', .06); },
   skid() { noise(.38, .12, 2600, 'bandpass', null, 2); },
-  bell() { for (const [r, v] of [[1, .14], [2, .08], [2.4, .07], [3, .05], [4.2, .035], [5.4, .02]]) tone(110 * r, 7, 'sine', v); },
+  bell(f0 = 98) { // a great bell, tuned like a real one: hum, prime, tierce (minor third), quint, nominal; a strike, then a long beating decay
+    if (!AC) return; const t = AC.currentTime; noise(.06, .3, 2400, 'bandpass', null, .8);
+    for (const [r, v, d] of [[.5, .16, 14], [1, .14, 10], [1.19, .1, 8], [1.5, .06, 7], [2, .08, 6], [2.51, .04, 4], [3.01, .03, 3], [4.1, .02, 2]]) for (const det of [0, .7]) {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f0 * r + det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .55, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AU.sfx || AU.master); o.start(t); o.stop(t + d + .1); } },
+  squelch() { noise(.09, .1, 3000, 'bandpass', null, 2); tone(2400, .04, 'square', .02, -1600); },
   thunder() { noise(3.5, .5, 120); noise(1.2, .3, 500); tone(38, 3, 'sawtooth', .1, -8, AU.drive); },
   loss() { tone(73.4, 5, 'sine', .16); tone(110, 4, 'sine', .05); },
   door() { SFX.clang(); tone(60, .4, 'sine', .3, -20); noise(.3, .25, 400); },
@@ -61,6 +67,12 @@ function ambientStart() {
   const n = c.createBufferSource(); n.buffer = NOISE; n.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 850; bp.Q.value = .5;
   AU.hiss = c.createGain(); AU.hiss.gain.value = .02; n.connect(bp).connect(AU.hiss).connect(AU.amb); n.start();
   AU.nextGroan = c.currentTime + 5;
+  // Harbor's wind: noise through a resonant band that wanders, so it gusts and howls, and a low roar under it
+  { const w = c.createBufferSource(); w.buffer = NOISE; w.loop = true; AU.windBP = c.createBiquadFilter(); AU.windBP.type = 'bandpass'; AU.windBP.frequency.value = 420; AU.windBP.Q.value = 4;
+    AU.windLP = c.createBiquadFilter(); AU.windLP.type = 'lowpass'; AU.windLP.frequency.value = 260; AU.wind = c.createGain(); AU.wind.gain.value = 0; AU.windLow = c.createGain(); AU.windLow.gain.value = 0;
+    w.connect(AU.windBP).connect(AU.wind).connect(AU.amb); w.connect(AU.windLP).connect(AU.windLow).connect(AU.amb); w.start(); }
+  // the radio bed: band-limited hiss under anyone speaking on the band
+  { const r = c.createBufferSource(); r.buffer = NOISE; r.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 1.3; AU.radioBed = c.createGain(); AU.radioBed.gain.value = 0; r.connect(bp).connect(AU.radioBed).connect(AU.amb); r.start(); }
 }
 function groan() { // hull stress: a slow bend of old metal
   const c = AC, t = c.currentTime, d = rnd(1.6, 3.2), f0 = rnd(70, 140);
@@ -84,9 +96,15 @@ function mNote(t, f, d, type, v, dest, attack = .01) {
   const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); return o;
 }
+// the title theme: "the quiet between", a slow line in D minor that climbs, waits, and comes back down one step short of home.
+// [bar, step, midi, beats]; eight bars, then round again. The bells answer it from the delay.
+const THEME = [[0, 0, 62, 3], [0, 3, 65, 1.5], [0, 5, 69, 2.5], [1, 0, 67, 3], [1, 4, 65, 2], [2, 0, 62, 2], [2, 2, 64, 1], [2, 3, 65, 2], [2, 6, 69, 1.5], [3, 0, 72, 4],
+  [4, 0, 70, 3], [4, 3, 69, 1.5], [4, 5, 67, 2.5], [5, 0, 65, 3], [5, 4, 64, 2], [6, 0, 62, 2], [6, 2, 64, 1.5], [6, 4, 65, 3], [7, 0, 64, 6]];
 function scheduleStep(s, t) {
   const m = AU.mus, I = m.int, bar = Math.floor(s / 8), st = s % 8, ch = CHORDS[bar % 4], mode = m.mode;
   if (mode === 'silent') return;
+  if (mode === 'theme') { for (const [b, sp, n, len] of THEME) if (b === bar % 8 && sp === st) { const f = mtof(n), d = BEAT * len * .5 + .6;
+      mNote(t, f, d, 'triangle', .07, AU.musLP, .05); mNote(t, f * 2, d * .7, 'sine', .012, AU.delay, .05); mNote(t, f / 2, d, 'sine', .03, AU.musLP, .2); } }
   const padV = mode === 'fight' ? .03 : .036;
   if (st === 0) for (const n of ch) for (const det of [-6, 6]) { const o = mNote(t, mtof(n), BEAT * 4.4, 'sawtooth', padV * .5, AU.musLP, 1.1); o.detune.value = det; }
   if (st === 0) mNote(t, mtof(ch[0] - 12), BEAT * 4.2, 'sine', .09, AU.musLP, .6);
@@ -102,7 +120,7 @@ function scheduleStep(s, t) {
     const s2 = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s2.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3;
     g.gain.setValueAtTime(.09 * I, t); g.gain.exponentialRampToValueAtTime(.0001, t + .14); s2.connect(f).connect(g).connect(AU.music); s2.start(t, Math.random()); s2.stop(t + .16);
   }
-  const bellP = mode === 'bridge' ? .5 : mode === 'explore' ? .22 : 0; // bells: the Listening, still listening
+  const bellP = mode === 'bridge' ? .5 : mode === 'theme' ? .3 : mode === 'explore' ? .22 : 0; // bells: the Listening, still listening
   if (bellP && (st === 0 || st === 3 || st === 5) && Math.random() < bellP) {
     const n = ch[(Math.random() * ch.length) | 0] + (Math.random() < .5 ? 12 : 24), f = mtof(n);
     mNote(t, f, 2.6, 'sine', .035, AU.delay); mNote(t, f * 2.76, 1.2, 'sine', .008, AU.delay); mNote(t, f, 2.6, 'sine', .03, AU.musLP);
@@ -118,17 +136,24 @@ function updateAudio(dt) {
   if (HB) hum = room === 'hull' ? .14 : .02;
   if (ST) hum = room === 'car' ? .7 : .12;
   if (BH) hum = .1;
+  if (SP && room === 'lift') { hum = .75; pitch = 1 + Math.min(1, Math.max(0, (player.fy || 0) / 12)) * .5; } // the spoke lift: a hum that climbs as the car does
   if (MW) hum = G.sealed ? .2 : .3;
   if (G.phase === 'title') hum *= .5;
   AU.hum.gain.setTargetAtTime(hum, t, G.zeroG ? .06 : G.burn ? .05 : .8);
   AU.humOsc.forEach((o, i) => o.frequency.setTargetAtTime(AU.humBase[i] * pitch, t, G.burn ? .15 : .6));
   AU.hiss.gain.setTargetAtTime(G.zeroG ? .045 : HB ? (room === 'hull' ? .03 : .1) : MW && G.windOn ? .2 : .02, t, .3);
   if (t > AU.nextGroan && !G.zeroG) { groan(); AU.nextGroan = t + rnd(8, 18); }
+  // Harbor's wind: gusts on two slow waves, louder in a storm, muffled indoors
+  if (AU.wind) { const inside = HB && room === 'hull' || (HBS && HBS.insideZ !== undefined && player.z < HBS.insideZ), storm = (typeof WXF !== 'undefined' && WXF.state === 'here') || (HBS && HBS.storm) ? 1 : 0;
+    const gust = .55 + .3 * Math.sin(t * .23) + .25 * Math.sin(t * .61 + 1.3) + .12 * Math.sin(t * 1.7);
+    const w = HB && G.phase === 'play' ? (inside ? .05 : .16 + storm * .2) * Math.max(.15, gust) : 0;
+    AU.wind.gain.setTargetAtTime(w, t, .4); AU.windLow.gain.setTargetAtTime(w * 1.6, t, .6); AU.windBP.frequency.setTargetAtTime(300 + gust * 380 + storm * 200, t, .5); }
+  if (AU.radioBed) AU.radioBed.gain.setTargetAtTime(G.radioOn ? .035 : 0, t, .05);
   // music: mode and intensity
   const m = AU.mus; if (!m) return;
-  if (G.phase === 'play' && AU.music.gain.value < .5 && !m.on) { m.on = true; AU.music.gain.setTargetAtTime(1, t, 2); }
+  if ((G.phase === 'play' || G.phase === 'title') && AU.music.gain.value < .5 && !m.on) { m.on = true; AU.music.gain.setTargetAtTime(1, t, 2); }
   const fight = enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 14);
-  m.mode = G.musicSilentUntil > G.t ? 'silent' : G.musicForce ? G.musicForce : G.cut || G.phase === 'end' ? 'bridge' : fight ? 'fight' : 'explore';
+  m.mode = G.musicSilentUntil > G.t ? 'silent' : G.phase === 'title' ? 'theme' : G.musicForce ? G.musicForce : G.cut || G.phase === 'end' ? 'bridge' : fight ? 'fight' : 'explore';
   const target = m.mode === 'fight' ? 1 : 0;
   m.int = damp(m.int, target, m.mode === 'fight' ? 1.2 : .5, dt);
   AU.musLP.frequency.setTargetAtTime(G.zeroG ? 320 : m.mode === 'silent' ? 200 : 1400 + m.int * 1800, t, .25);
