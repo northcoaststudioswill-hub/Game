@@ -1889,9 +1889,9 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     }
     // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
     const T0 = P.act && P.act.type;
-    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge';
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge' || T0 === 'handplant';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0 }[T0]) * dt);   // a roll keeps its speed
+      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0, handplant: 9 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
@@ -2031,10 +2031,15 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
           if (any('land', -P.vel.y)) { P.vel.y *= 0.5; P.pos.y += 0.05; return; }   // straight through it
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
-          if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
+          const steer = mag > 0.3 && can('roll');   // holding a direction as she lands: roll out of it that way
+          if (((impact > 11 && sp > 2) || (impact > 15 && impact < 24 && steer)) && !P.act) {   // break the fall with a roll
             P.act = { type: 'roll', t: 0, dur: 0.6 };
+            if (steer) { const rs = Math.max(sp, 4.5); P.vel.x = wx / mag * rs; P.vel.z = wz / mag * rs; }
             P.yaw = Math.atan2(P.vel.x, P.vel.z); P.vel.x *= 1.2; P.vel.z *= 1.2;
-            anim.land = 0.15; sfx('whoosh');
+            anim.land = 0.15; sfx('whoosh'); landSound(P.pos, impact * 0.6, heroWeight());
+          } else if (impact > 7.5 && impact <= 15 && sp > 1 && sp < 4.5 && !P.act && !P.carry) {   // hands first: palms down, then up
+            P.act = { type: 'handplant', t: 0, dur: 0.55, fx: P.vel.x / sp, fz: P.vel.z / sp };
+            P.yaw = Math.atan2(P.vel.x, P.vel.z); landSound(P.pos, impact, heroWeight()); impactSound(P.pos, impact * 0.5, heroWeight() * 20, 'soft');
           } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
             startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
             sfx('bonk', 1, P.pos); impactSound(P.pos, impact, heroWeight() * 60, 'body'); say('Oof!'); shake(0.4);
@@ -3045,6 +3050,10 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
   function updateRagdoll(dt) {
     const h = 1 / 120, steps = Math.min(8, Math.max(1, Math.round(dt / h)));
     RD.t += dt; if (P.act) P.act.t = RD.t;
+    if (RD.t < 0.6 && RD.pts.wristL) {   // the arms go out to catch the fall: wrists pulled ahead and down, the way she is going
+      const pel = RD.pts.pelvis, vx = pel.p.x - pel.o.x, vz = pel.p.z - pel.o.z, l = Math.hypot(vx, vz);
+      if (l > 1e-4) for (const w of [RD.pts.wristL, RD.pts.wristR]) { w.p.x += vx / l * 0.0016; w.p.z += vz / l * 0.0016; w.p.y -= 0.0008; }
+    }
     let fastest = 0;
     for (let k = 0; k < steps; k++) {
       for (const q of RD.list) {
@@ -3080,7 +3089,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     const pts = RD.pts;
     const x = rdTmp.subVectors(pts.shoulderL.p, pts.shoulderR.p), y = rdTmp2.subVectors(pts.spine4.p, pts.pelvis.p);
     const fwd = new T.Vector3().crossVectors(x, y);
-    const faceUp = fwd.y > 0;
+    const faceUp = fwd.y > 0, onSide = Math.abs(fwd.y) < 0.4 * fwd.length();   // lying on her side
     const ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
     // Remember the limp pose so the get-up can blend out of it.
     const from = new Map();
@@ -3094,7 +3103,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     const r = Math.random(), hard = (RD.impact || 0) > 9;
     let variant = '';
     if (faceUp && (RD.impact || 0) > 6 && r < 0.45) variant = 'kip';
-    else if (r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';
+    else if (onSide || r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';   // from her side she always rolls up to her knees
     const start = variant === 'kip' ? 1.0 : variant === 'kneel' ? 0.25 : faceUp ? 1.4 : 0.25;
     const dur = variant === 'kip' ? 2.15 : variant === 'kneel' ? 2.1 : faceUp ? 2.4 : 2.2;
     P.act = quiet ? null : { type: 'bonk', heavy: true, front: !faceUp, variant, dazed: hard, t: start, dur, blendT: 0 };
@@ -3401,6 +3410,28 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       N['ankle' + S].quaternion.copy(pq.multiply(footQ));
     }
   }
+
+  /* ---------------------------------------------------------------- HANDS FIRST
+     A medium drop while moving slowly: she lands crouched, palms on the ground ahead, and pushes back up. */
+  POSE_ACTS.handplant = (c, dt, t) => {
+    const N = nodes, a = P.act, k = a.t / a.dur, down = k < 0.25 ? smooth(k / 0.25) : 1 - smooth(clamp((k - 0.45) / 0.55, 0, 1));
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.set(0, P.yaw, 0);
+    N.pelvis.position.y = lerp(1.0, 0.5, down);
+    N.pelvis.rotation.x = 0.9 * down;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * down;
+    N.neck.rotation.x = -0.6 * down; N.head.rotation.x = -0.3 * down;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-1.9 * down, 0, s * 0.18 * down); N['knee' + S].rotation.x = 2.1 * down; N['ankle' + S].rotation.x = -0.35 * down;
+    }
+    rig.updateMatrixWorld(true);
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+    for (const [S, s] of SIDES) {
+      reachHand(S, new T.Vector3(P.pos.x + fx * 0.45 * C.K + rx * s * 0.2, P.visY + lerp(0.9, 0.05, down) * C.K, P.pos.z + fz * 0.45 * C.K + rz * s * 0.2), down);
+      N['wrist' + S].rotation.x = -1.2 * down;
+      curlFingers(S, s, 0.05);
+    }
+  };
 
   /* ---------------------------------------------------------------- EACH CHARACTER, EACH FRAME */
   // A new character gets a body state, an animation state, a ragdoll and reactions.

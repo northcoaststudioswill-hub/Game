@@ -75,6 +75,10 @@
   function updateRagdoll(dt) {
     const h = 1 / 120, steps = Math.min(8, Math.max(1, Math.round(dt / h)));
     RD.t += dt; if (P.act) P.act.t = RD.t;
+    if (RD.t < 0.6 && RD.pts.wristL) {   // the arms go out to catch the fall: wrists pulled ahead and down, the way she is going
+      const pel = RD.pts.pelvis, vx = pel.p.x - pel.o.x, vz = pel.p.z - pel.o.z, l = Math.hypot(vx, vz);
+      if (l > 1e-4) for (const w of [RD.pts.wristL, RD.pts.wristR]) { w.p.x += vx / l * 0.0016; w.p.z += vz / l * 0.0016; w.p.y -= 0.0008; }
+    }
     let fastest = 0;
     for (let k = 0; k < steps; k++) {
       for (const q of RD.list) {
@@ -110,7 +114,7 @@
     const pts = RD.pts;
     const x = rdTmp.subVectors(pts.shoulderL.p, pts.shoulderR.p), y = rdTmp2.subVectors(pts.spine4.p, pts.pelvis.p);
     const fwd = new T.Vector3().crossVectors(x, y);
-    const faceUp = fwd.y > 0;
+    const faceUp = fwd.y > 0, onSide = Math.abs(fwd.y) < 0.4 * fwd.length();   // lying on her side
     const ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
     // Remember the limp pose so the get-up can blend out of it.
     const from = new Map();
@@ -124,7 +128,7 @@
     const r = Math.random(), hard = (RD.impact || 0) > 9;
     let variant = '';
     if (faceUp && (RD.impact || 0) > 6 && r < 0.45) variant = 'kip';
-    else if (r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';
+    else if (onSide || r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';   // from her side she always rolls up to her knees
     const start = variant === 'kip' ? 1.0 : variant === 'kneel' ? 0.25 : faceUp ? 1.4 : 0.25;
     const dur = variant === 'kip' ? 2.15 : variant === 'kneel' ? 2.1 : faceUp ? 2.4 : 2.2;
     P.act = quiet ? null : { type: 'bonk', heavy: true, front: !faceUp, variant, dazed: hard, t: start, dur, blendT: 0 };

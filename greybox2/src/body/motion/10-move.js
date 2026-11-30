@@ -542,9 +542,9 @@
     }
     // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
     const T0 = P.act && P.act.type;
-    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge';
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge' || T0 === 'handplant';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0 }[T0]) * dt);   // a roll keeps its speed
+      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0, handplant: 9 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
@@ -684,10 +684,15 @@
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
           if (any('land', -P.vel.y)) { P.vel.y *= 0.5; P.pos.y += 0.05; return; }   // straight through it
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
-          if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
+          const steer = mag > 0.3 && can('roll');   // holding a direction as she lands: roll out of it that way
+          if (((impact > 11 && sp > 2) || (impact > 15 && impact < 24 && steer)) && !P.act) {   // break the fall with a roll
             P.act = { type: 'roll', t: 0, dur: 0.6 };
+            if (steer) { const rs = Math.max(sp, 4.5); P.vel.x = wx / mag * rs; P.vel.z = wz / mag * rs; }
             P.yaw = Math.atan2(P.vel.x, P.vel.z); P.vel.x *= 1.2; P.vel.z *= 1.2;
-            anim.land = 0.15; sfx('whoosh');
+            anim.land = 0.15; sfx('whoosh'); landSound(P.pos, impact * 0.6, heroWeight());
+          } else if (impact > 7.5 && impact <= 15 && sp > 1 && sp < 4.5 && !P.act && !P.carry) {   // hands first: palms down, then up
+            P.act = { type: 'handplant', t: 0, dur: 0.55, fx: P.vel.x / sp, fz: P.vel.z / sp };
+            P.yaw = Math.atan2(P.vel.x, P.vel.z); landSound(P.pos, impact, heroWeight()); impactSound(P.pos, impact * 0.5, heroWeight() * 20, 'soft');
           } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
             startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
             sfx('bonk', 1, P.pos); impactSound(P.pos, impact, heroWeight() * 60, 'body'); say('Oof!'); shake(0.4);

@@ -45,4 +45,31 @@ module.exports = { query: '?boot=blank', tests: [
       return Math.min(n.handL.getWorldPosition(new V()).distanceTo(tgt), n.handR.getWorldPosition(new V()).distanceTo(tgt)); });
     t.ok(near < away - 0.15, 'the hand went towards it: ' + near.toFixed(2) + ' m away vs ' + away.toFixed(2) + ' resting');
   } }
+,
+  { name: 'holding a direction through a big drop rolls out of it instead of going down', run: async (t) => {
+    await t.ev(() => { greybox.kit.teleport(0, 9, 0); greybox.kit.player.yaw = 0; greybox.kit.camera.yaw = Math.PI; });
+    await t.down('KeyW');
+    let roll = false, rag = false;
+    for (let i = 0; i < 60; i++) { await t.frames(2); const r = await t.ev(() => [greybox.kit.player.act && greybox.kit.player.act.type, greybox.kit.hero.rd.on]); roll = roll || r[0] === 'roll'; rag = rag || r[1]; }
+    await t.up('KeyW');
+    t.ok(roll && !rag, 'rolled out (roll ' + roll + ', ragdoll ' + rag + ')');
+  } },
+  { name: 'without steering the same drop puts her down, and she gets up', run: async (t) => {
+    await t.ev(() => { greybox.kit.teleport(0, 9, 0); });
+    let rag = false; for (let i = 0; i < 60; i++) { await t.frames(2); rag = rag || await t.ev(() => greybox.kit.hero.rd.on); }
+    t.ok(rag, 'went down');
+    await t.step(6);
+    t.ok(await t.ev(() => !greybox.kit.hero.rd.on && !greybox.kit.player.act), 'up again');
+  } },
+  { name: 'a medium drop at a walk lands hands first', run: async (t) => {
+    await t.ev(() => { greybox.kit.box(0, 0, 0, 4, 2.4, 4); greybox.kit.teleport(0, 2.4, 1.5); greybox.kit.player.yaw = 0; greybox.kit.camera.yaw = Math.PI; });
+    await t.step(0.3);
+    await t.down('KeyZ'); await t.up('KeyZ'); await t.frames(1);   // walking pace
+    await t.down('KeyW');
+    let plant = false; for (let i = 0; i < 60 && !plant; i++) { await t.frames(2); plant = await t.ev(() => { const a = greybox.kit.player.act; return !!(a && a.type === 'handplant'); }); }
+    await t.up('KeyW');
+    t.ok(plant, 'hands first');
+    const hand = await t.ev(() => { greybox.test.step(8); const V = greybox.kit.THREE.Vector3; return greybox.kit.nodes.handL.getWorldPosition(new V()).y; });
+    t.ok(hand < 0.35, 'palms near the ground: ' + hand.toFixed(2));
+  } }
 ] };
