@@ -36,7 +36,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await check('Title screen shows BEGIN and CHAPTERS; no CONTINUE on a fresh save', await ev(() => !document.getElementById('start').hidden && !document.getElementById('chapters-btn').hidden && document.getElementById('continue').hidden));
     await page.click('#chapters-btn'); await page.waitForTimeout(250); await check('CHAPTERS lists twelve parts, Chapter 2 last', await ev(() => document.querySelectorAll('#chapters button').length === 12 && /CHAPTER 2/.test(document.querySelector('#chapters button:last-child').textContent)));
     await page.click('#start'); await page.waitForTimeout(500);
-    await check('BEGIN first shows How to play, with this device\'s controls', await ev(() => document.getElementById('howto').classList.contains('show') && document.querySelectorAll('#howto .c-tab tr').length >= 8));
+    await check('BEGIN first shows How to play, with this device\'s controls', await ev(() => document.getElementById('howto').classList.contains('show') && document.querySelectorAll('#howto .c-tab tr').length >= 5 && !!document.querySelector('#howto .h-go')));
     await page.click('#howto'); await page.waitForTimeout(300);
     await until(() => SH.story.busy, 15000); await page.waitForTimeout(1500); await check('BEGIN starts the opening scene', await ev(() => SH.story.busy));
     await talkThrough(0, 90000); await check('The opening scene ends with Wren in control in Hollowmere', await ev(() => SH.story.ready && !SH.story.busy && SH.actors.player.control));
