@@ -437,3 +437,9 @@ Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`)
 - **First-run controls card.** A brand-new game opens on the cold open with one card showing the controls for whatever the player is holding (controller, keyboard or touch); it updates live if a controller connects while it's up. A, Enter, a click or a tap dismisses it, and it never shows again.
 - **First steps.** A small checklist in the cold open ticks itself off as the player moves, looks around, takes the spare filter, takes the core, strikes, dodges and banks. Finishing it marks the basics as learned, so the tug doesn't teach them again.
 - **Fix:** on sites with the standard landing pad (the flash-forwards, Station Six, Station 14, the storm), Tender stepped off the skiff just outside the walkable area and could only move by heading right. She now steps onto the pad.
+
+### Noor gets a full model (30 Nov)
+- `game/systems/vrm.js` now puts a VRM model on any anime humanoid: `wear(h, file, look)` tints it, hides parts that aren't the character's, fits it to the body's height (measured from the model's hips, so any model works), and drives it from the body's joints and face every frame.
+- **Noor**, aboard the Second Opinion, wears pixiv's VRoid sample girl (VRM Public License 1.0, from the VRM Consortium samples), recoloured: black hair, darker skin, a teal tug shirt. Its 2048 px body textures and thumbnail were shrunk in the file (10.8 MB → 6.7 MB); phones shrink it further to 512 px on load, as with Tender.
+- Hair no longer collides with the arms on models that have arm colliders (they assume arms held out; ours hang down).
+- Miriam, Sealer and Ruslan keep their built-in anime figures: no model with a usable licence fits a 74-year-old archivist or the men yet.
