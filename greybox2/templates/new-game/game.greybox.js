@@ -5,7 +5,7 @@ window.GREYBOX_GAME = {
   "body": "woman"
  },
  "cast": {},
- "modules": {},
+ "modules": { "sidepanel": true },
  "settings": {},
  "things": [
   {

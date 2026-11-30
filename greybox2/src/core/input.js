@@ -235,6 +235,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   return {
     look: S, action, actions: () => ACTIONS.map((a) => a.name), player: (i) => players[i || 0], players, one, gamepads, pointerLock,
     get device() { return device; }, setDevice, showTouch, refreshHints: () => { hintsDirty = true; }, bindingFor: (n, dev) => byName[n] ? bindingFor(byName[n], dev || device) : '',
+    actionInfo: (n) => { const a = byName[n]; return a ? { hint: a.hint, live: live(a, one), touch: a.touch } : null; },
     join: (i, padIndex) => { const p = players[i]; p.active = true; if (padIndex !== undefined) p.padIndex = padIndex; return p; },
     leave: (i) => { if (i > 0) { players[i].active = false; players[i].padIndex = -1; } },
     kit: { bind: (name, opts) => action(name, opts), pressed: (name, i) => players[i || 0].pressed(name), actionHeld: (name, i) => players[i || 0].held(name) }
