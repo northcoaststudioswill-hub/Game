@@ -485,7 +485,9 @@
       for (let i = 0; i < 26; i++) { const x = (i * 37) % 64; g.strokeStyle = i % 3 ? 'rgba(80,60,100,0.18)' : 'rgba(255,255,255,0.4)'; g.lineWidth = i % 3 ? 1 : 1.4; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 3, 40, x - 3, 80, x + 1, 128); g.stroke(); }
       const sh = g.createLinearGradient(0, 30, 0, 52); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.75)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 30, 64, 22);
       strandTex = new THREE.CanvasTexture(c); strandTex.wrapS = THREE.RepeatWrapping; strandTex.colorSpace = THREE.SRGBColorSpace; }
-    const m = new THREE.MeshToonMaterial({ color: col, map: strandTex, gradientMap: S.gfx.gmap }); S.gfx.rimify(m, 0.55); return (hairMats[col] = m);
+    const m = new THREE.MeshToonMaterial({ color: col, map: strandTex, gradientMap: S.gfx.gmap }); S.gfx.rimify(m, 0.55);
+    { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float hb = smoothstep(0.26, 0.34, normal.y) * (1.0 - smoothstep(0.48, 0.58, normal.y)) * (0.7 + 0.3 * diffuseColor.g);\noutgoingLight += diffuseColor.rgb * hb * 0.5;\n#include <opaque_fragment>'); }; }   // a crisp band of shine across the hair, where it faces up toward the light and the eye
+    return (hairMats[col] = m);
   }
   function Lock(J, o) {
     this.J = J; this.o = o; this.ph = Math.random() * 6; const n = this.n = o.n || 6, rad = o.radial || 6;
@@ -665,7 +667,7 @@
     const at = (x, y, z) => V(x * r, r * 0.97 + y * r, z * r);
     if (style === 'wren') {   // a side-swept fringe, two locks framing her face, a fall of hair behind, and the braid
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
-        [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
+        if (L.bangs === false) [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
           lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7, inkW: 0.25 }));   /* a fine line only: they are strands, not straps */   // falling from the parting, down and across, ending above her right brow
         for (const sd of [-1, 1]) lock({ at: at(sd * 0.66, 0.42, 0.42), dir: V(sd * 0.12, -1, 0.22), len: r * 1.35, w0: r * 0.09, w1: r * 0.025, n: 7, stiff: 0.32, col: sd > 0 ? hl : S.shade(hc, 1.08), weight: 0.5, inkW: 0.25 });
       } else

@@ -73,6 +73,10 @@
     const X = x => N / 2 + x * N / 2, Y = y => N / 2 - y * N / 2.6, U = d => d * N / 2;
     for (const sd of [-1, 1]) { const cx = X(sd * 0.46), cy = Y(-0.4), gr = g.createRadialGradient(cx, cy, 2, cx, cy, U(0.22)); gr.addColorStop(0, 'rgba(244,150,150,0.32)'); gr.addColorStop(1, 'rgba(244,150,150,0)'); g.fillStyle = gr; g.fillRect(cx - U(0.25), cy - U(0.25), U(0.5), U(0.5)); }
     { const gr = g.createRadialGradient(X(0), Y(-0.36), 2, X(0), Y(-0.36), U(0.16)); gr.addColorStop(0, 'rgba(240,150,150,0.24)'); gr.addColorStop(1, 'rgba(240,150,150,0)'); g.fillStyle = gr; g.fillRect(X(-0.2), Y(-0.16), U(0.4), U(0.4)); }
+    g.strokeStyle = 'rgba(150,72,72,0.55)'; g.lineWidth = 2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(X(0.07), Y(-0.24)); g.quadraticCurveTo(X(0.09), Y(-0.36), X(0.085), Y(-0.43)); g.stroke();   // the shadowed side of the nose
+    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X(sd * 0.05), Y(-0.47)); g.quadraticCurveTo(X(sd * 0.075), Y(-0.48), X(sd * 0.085), Y(-0.455)); g.stroke(); }   // the nostrils
+    g.strokeStyle = 'rgba(150,72,72,0.4)'; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X(sd * 0.135), Y(-0.655)); g.lineTo(X(sd * 0.155), Y(-0.67)); g.stroke(); }   // the corners of the mouth
     if (L.freckles) { g.fillStyle = 'rgba(176,100,74,0.5)'; for (let i = 0; i < 70; i++) { const a = i * 2.39996, rr = Math.sqrt(i / 70); const fx = Math.cos(a) * rr * 0.62, fy = -0.34 + Math.sin(a) * rr * 0.13; g.beginPath(); g.arc(X(fx), Y(fy), 1.6 + (i % 3) * 0.7, 0, 6.3); g.fill(); } }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
@@ -107,6 +111,12 @@
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
     geo.scale(r, r, r); for (let k = 0; k < rest.length; k++) rest[k] *= r; geo.computeVertexNormals();
     const mat = new THREE.MeshToonMaterial({ color: L.skin, map: skinTex(L), vertexColors: true, gradientMap: S.gfx.gmapSkin }); S.gfx.rimify(mat, 0.35);
+    // the face is shaded as if it were a smooth oval (the anime way: light crosses it in one clean shape, and the
+    // nose and the lips never throw ugly 3D shadows); the sides and back of the head keep their own shading
+    { const fw = new Float32Array(n); for (let k = 0; k < n; k++) { const x = rest[k * 3] / r, y = rest[k * 3 + 1] / r, z = rest[k * 3 + 2] / r; fw[k] = sm((z - 0.1) / 0.4) * sm((0.95 - Math.abs(x)) / 0.35) * sm((y + 1.3) / 0.2); }
+      geo.setAttribute('fw', new THREE.BufferAttribute(fw, 1));
+      const prev = mat.onBeforeCompile; mat.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.uniforms.uHC = { value: V(0, -0.1 * r, -0.18 * r) };
+        sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float fw; uniform vec3 uHC;\nvoid main() {').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(vec3(normal), normalize((position - uHC) * vec3(1.35, 0.9, 1.1)), fw));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif'); }; }
     const head = new THREE.Mesh(geo, mat); head.receiveShadow = false; head.castShadow = true; head.userData.dyn = true; S.gfx.ink(head, 0.6); root.add(head);
     // ears, set into the side of the skull
     const earMat = new THREE.MeshToonMaterial({ color: L.skin, gradientMap: S.gfx.gmapSkin }); S.gfx.rimify(earMat, 0.35);
@@ -214,14 +224,14 @@
     const scalp = new THREE.Mesh(sg, mat(colA)); root.add(scalp);
     // the clumps
     const root2 = V(0, -0.2, -0.95).normalize(), parts = [], cols = [];
-    const add = (a, k, w0, lift, cs) => {   // a clump from scalp direction a toward the braid's tie, k of the way
-      const n = 14, ring = 6, pts = [];
-      for (let i = 0; i <= n; i++) { const t = i / n * k, dd = a.clone().lerp(root2, t).normalize(); pts.push(out(dd, lift * (1 + 0.5 * Math.sin(t / k * Math.PI)))); }
+    const add = (a, k, w0, lift, cs, end, tip) => {   // a clump from scalp direction a toward the braid's tie (or toward end), k of the way
+      const n = 14, ring = 6, pts = [], to = end || root2;
+      for (let i = 0; i <= n; i++) { const t = i / n * k, dd = a.clone().lerp(to, t).normalize(); pts.push(out(dd, lift * (1 + 0.5 * Math.sin(t / k * Math.PI)) + (tip ? 0.04 * Math.sin(t * Math.PI) : 0))); }
       const base = parts.length ? parts.reduce((m, q) => m + q.length / 3, 0) : 0; void base;
       const pos = [], uv = [], ix = [];
       for (let i = 0; i <= n; i++) {
         const p = pts[i], T = (i < n ? pts[i + 1].clone().sub(p) : p.clone().sub(pts[i - 1])).normalize(), N = p.clone().normalize(), B = T.clone().cross(N).normalize(), Nn = B.clone().cross(T).normalize();
-        const tt = i / n, w = w0 * r * (1 - 0.75 * Math.pow(tt, 1.6)) * (tt < 0.08 ? 0.6 + tt * 5 : 1), th = w * 0.38;
+        const tt = i / n, w = w0 * r * (1 - (tip ? 0.95 : 0.75) * Math.pow(tt, tip ? 1.2 : 1.6)) * (tt < 0.08 ? 0.6 + tt * 5 : 1), th = w * (tip ? 0.28 : 0.38);
         for (let j = 0; j <= ring; j++) { const a2 = j / ring * Math.PI * 2; pos.push(p.x + B.x * Math.cos(a2) * w + Nn.x * Math.sin(a2) * th, p.y + B.y * Math.cos(a2) * w + Nn.y * Math.sin(a2) * th, p.z + B.z * Math.cos(a2) * w + Nn.z * Math.sin(a2) * th); uv.push(j / ring, 1 - tt); }
       }
       for (let i = 0; i < n; i++) for (let j = 0; j < ring; j++) { const a0 = i * (ring + 1) + j, b0 = a0 + 1, c0 = a0 + ring + 1, e0 = c0 + 1; ix.push(a0, c0, b0, b0, c0, e0); }
@@ -232,6 +242,8 @@
     for (let i = 0; i <= 12; i++) { const x = -0.78 + i / 12 * 1.56; if (Math.abs(x - part) < 0.05) continue; const z = Math.sqrt(Math.max(0.05, 1 - x * x - 0.16)); const a = V(x, hairline(V(x, 0, z)) + 0.04, z * 0.95); add(a, 0.98, 0.15, 0.06, i % 3 === 0 ? 'b' : i % 3 === 1 ? 'a' : 'c'); }
     for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const th = 0.35 + row * 0.32, ph = -1.2 + i / 8 * 2.4, a = V(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)); if (a.z < 0.1 && row === 0) continue; add(a, 0.92, 0.17, 0.075 + row * 0.01, (i + row) % 3 === 0 ? 'b' : (i + row) % 3 === 1 ? 'a' : 'c'); }
     for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const a = V(sd * 0.95, 0.3 - i * 0.16, 0.3 - i * 0.12); add(a, 0.95, 0.15, 0.06, i % 2 ? 'a' : 'b'); }
+    if (L.bangs !== false) for (let i = 0; i < 7; i++) { const x0 = -0.2 + i * 0.12, a = V(x0, 0.62 - Math.abs(x0) * 0.2, 0.75), end = V(x0 * 0.85 + 0.14 + (i - 3) * 0.02, -0.02 + Math.abs(x0) * 0.12 - (i % 2) * 0.04, 0.95);   // the bangs: layered points over her forehead, swept from the parting, the tips resting above her brows
+      add(a, 1, 0.13 - Math.abs(i - 3) * 0.008, 0.05, i % 3 === 0 ? 'c' : i % 3 === 1 ? 'a' : 'b', end, true); }
     for (let i = 0; i < 9; i++) { const ph = Math.PI + (-1.1 + i / 8 * 2.2), a = V(Math.sin(ph) * 0.85, -0.52 + 0.18 * Math.abs(Math.sin(ph)), Math.cos(ph) * 0.85); add(a, 0.95, 0.15, 0.05, i % 3 === 0 ? 'b' : 'a'); }   // the nape, gathered up to the tie
     // merge into one mesh, each clump shaded
     const CA = new THREE.Color(colA), CB = CA.clone().lerp(new THREE.Color(colB), 0.35), CC = CA.clone().lerp(new THREE.Color(colC), 0.3);   /* close shades of one colour: depth, not stripes */ let total = 0; for (const q of parts) total += q.pos.length / 3;
