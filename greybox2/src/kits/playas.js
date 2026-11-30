@@ -30,7 +30,7 @@ GB.module('playas', { needs: ['character', 'input', 'ui', 'camera', 'hero', 'sou
     const pick = me !== gb.hero.hero && list[0] && list[0].state.pos.distanceTo(p) > 30 ? gb.hero.hero : list[0];
     return take(pick || gb.hero.hero);
   }
-  gb.input.action('playAs', { keys: ['BracketRight'], hint: 'play as the nearest character', players: 'one', touch: { label: 'Play as', menu: true } });
+  gb.input.action('playAs', { keys: ['BracketRight'], hint: 'play as the nearest character', players: 'one', when: () => !gb.frozen, touch: { label: 'Play as', menu: true } });
   gb.phase('input', () => { if (gb.input.one.pressed('playAs')) next(); });
   // The camera follows whoever player one plays (creatures and riders have their own, higher focus).
   gb.camera.focus('playAs', () => {

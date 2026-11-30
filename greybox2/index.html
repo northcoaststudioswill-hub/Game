@@ -63,6 +63,26 @@ body.menu-open #pad button { pointer-events: none; }
 #pad .slot-extra2 { right: 100px; bottom: 150px; width: 56px; height: 56px; font-size: 9.5px; }
 #pad .slot-lock { right: 304px; bottom: 30px; width: 54px; height: 54px; font-size: 10px; }
 #pad .slot-power { right: 306px; bottom: 96px; width: 52px; height: 52px; font-size: 9px; }
+/* A phone held upright: the buttons stack in the right half, so the left half stays free for the stick, and the
+   corner panel keeps to the title (the Controls sheet lists the controls). */
+@media (max-width: 600px) {
+  body.touch #info { max-width: calc(100% - 210px); }
+  body.touch #hints, body.touch #status { display: none; }
+  #pad button { width: 54px; height: 54px; font-size: 9.5px; }
+  #pad .slot-jump { right: 0; bottom: 0; width: 80px; height: 80px; font-size: 12px; }
+  #pad .slot-sprint { right: 88px; bottom: 4px; width: 58px; height: 58px; }
+  #pad .slot-crouch { right: 58px; bottom: 86px; }
+  #pad .slot-roll { right: 122px; bottom: 70px; }
+  #pad .slot-extra { right: 0; bottom: 100px; }
+  #pad .slot-extra2 { right: 124px; bottom: 134px; width: 50px; height: 50px; }
+  #pad .slot-use2 { right: 62px; bottom: 150px; }
+  #pad .slot-aim { right: 0; bottom: 164px; width: 50px; height: 50px; }
+  #pad .slot-item { right: 126px; bottom: 192px; width: 46px; height: 46px; }
+  #pad .slot-lock { right: 64px; bottom: 212px; width: 48px; height: 48px; }
+  #pad .slot-power { right: 0; bottom: 222px; width: 50px; height: 50px; }
+}
+body.editing #pad button { display: none; }
+body.editing #info { display: none; }
 #toast { position: fixed; left: 50%; top: max(34%, 150px); transform: translateX(-50%); background: var(--accent); color: var(--ink);
   border-radius: 8px; padding: 8px 14px; font-weight: 700; pointer-events: none; z-index: 8; }
 #prompt { position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); text-align: center;
@@ -74,6 +94,10 @@ body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); fon
   padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
 .sheet.side { inset: 0 0 0 auto; width: min(400px, 100%); background: none; align-items: stretch; justify-content: flex-end; box-sizing: border-box; }
 .sheet.side .card { background: #1b2026; }
+.sheet.top { inset: 0 0 auto 0; background: none; align-items: flex-start; padding-bottom: 0; pointer-events: none; }
+.sheet.top .card { max-height: 34vh; max-width: 760px; pointer-events: auto; padding: 8px 12px 10px; background: rgba(27, 32, 38, .94); }
+.sheet.top .card h1 { font-size: 14px; }
+.sheet.top .card h2 { margin: 8px 0 4px; }
 .card .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
 .card .row button { padding: 8px 10px; font-size: 11.5px; }
 .card select, .card input[type=text] { font: 13px var(--ui); background: #11151a; color: var(--text); border: 1px solid var(--panel-line); border-radius: 6px; padding: 6px 8px; }

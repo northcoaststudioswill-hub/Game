@@ -36,9 +36,10 @@ GB.module('ui', { needs: [] }, (gb) => {
 
   // A sheet: a card over the game with a title and a Close button; returns { el, body, open, close, toggle }.
   // opts.side: docked down the right side instead of over the middle, so the game stays in view (builders).
+  // opts.top: a short strip across the top, so the stick, the pad and the middle of the screen stay free (the editor).
   function sheet(id, title, onOpen, opts) {
     const el = document.createElement('div');
-    el.className = 'sheet' + (opts && opts.side ? ' side' : ''); el.id = id; el.hidden = true;
+    el.className = 'sheet' + (opts && opts.side ? ' side' : '') + (opts && opts.top ? ' top' : ''); el.id = id; el.hidden = true;
     el.innerHTML = '<div class="card"><header><h1></h1><button type="button">Close</button></header><div class="body"></div></div>';
     el.querySelector('h1').textContent = title;
     el.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });

@@ -24,7 +24,8 @@
   }
 
   const BOOT = (() => { try { return new URLSearchParams(location.search).get('boot'); } catch (err) { return null; } })();
-  const game = upgrade(BOOT === 'blank' || BOOT === 'import' ? {} : window.GREYBOX_GAME || window.GREYBOX_CONFIG);
+  const draft = () => { try { return JSON.parse(localStorage.getItem('greybox-draft') || 'null'); } catch (err) { return null; } };   // kept by the editor
+  const game = upgrade(BOOT === 'blank' || BOOT === 'import' ? {} : (BOOT === 'draft' && draft()) || window.GREYBOX_GAME || window.GREYBOX_CONFIG);
 
   // Events: gb.on('knock', fn) ... gb.emit('knock', ...). A listener that throws never stops the others.
   const EVT = {};
@@ -49,6 +50,18 @@
     PLACED.push(rec);
     if (opts && opts.record && game.things.indexOf(spec) < 0) game.things.push(spec);
     emit('place', spec, handle);
+    return handle;
+  }
+  // Change a thing: its spec is replaced and it is built again (an editor moving, resizing or turning it).
+  function replace(oldSpec, newSpec) {
+    const i = PLACED.findIndex((r) => r.spec === oldSpec);
+    if (i < 0) return null;
+    const r = PLACED.splice(i, 1)[0], def = THINGS[r.spec.type];
+    if (def.remove) def.remove(r.handle, r.spec);
+    const j = game.things.indexOf(oldSpec);
+    const handle = place(newSpec);
+    if (j >= 0) game.things[j] = newSpec;   // keeps its place in the game file
+    emit('replace', oldSpec, newSpec);
     return handle;
   }
   function unplace(specOrHandle) {
@@ -92,7 +105,7 @@
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
-    config: game, game, modules: ON, on, off, emit, phase, thing, place, unplace, time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
+    config: game, game, modules: ON, on, off, emit, phase, thing, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
     freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE
@@ -171,6 +184,9 @@
   KIT.on = on; KIT.off = off;
   KIT.place = (spec) => place(spec, { record: true });
   KIT.unplace = unplace;
+  KIT.replace = replace;
+  KIT.placed = () => PLACED.map((r) => ({ spec: r.spec, handle: r.handle, saved: game.things.indexOf(r.spec) >= 0 }));
+  KIT.thingDef = (type) => THINGS[type] || null;
   KIT.exportGame = exportGame;
   KIT.gameFile = () => 'window.GREYBOX_GAME = ' + JSON.stringify(exportGame(), null, 1) + ';\n';
   KIT.thingTypes = () => Object.keys(THINGS);
