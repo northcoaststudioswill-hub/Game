@@ -10,7 +10,8 @@ function begin() {
     'The Patient Ox is a hauler the size of a district, carrying nine thousand tonnes of ore toward six hundred thousand people.',
     'Somebody has stolen her. That isn\'t a crime. That\'s a bullet with a mortgage.',
     L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
-    L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'));
+    L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
+    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Count. Before, during, after.'), L('QUILL', 'Count what?'), L('TENDER', 'Everything. Afterwards is when you find out what it cost.'));
   hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
 }
 $('start').onclick = begin;

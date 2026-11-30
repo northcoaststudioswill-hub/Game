@@ -1852,7 +1852,10 @@ function countLine(from, to) { const w = []; for (let i = from + 1; i <= to; i++
 const capEl = $('cap'), hintEl = $('hint'), objEl = $('obj');
 const queue = []; let capT = 0, capCur = null;
 // who: '' = Tender's narration (italic), 'TENDER' spoken, 'NAME~' radio, 'NAME!' hostile
-function say(...lines) { for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; queue.push(o); } }
+// lines from one say() share a group: a scene's later lines start their stale clock only when the line before them shows,
+// so long scenes play out in full; separate chatter that waits too long behind them is still dropped
+let sayGrp = 0;
+function say(...lines) { const grp = ++sayGrp; for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; o.grp = grp; queue.push(o); } }
 // a new fight starts: drop chatter that has gone stale so lines stay on the beat they belong to
 function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
 const L = (who, text, extra = {}) => ({ who, text, ...extra });
@@ -1860,6 +1863,7 @@ function updateCaptions(dt) {
   if (capCur) { capT -= dt; if (capT <= 0) { if (G.radioOn) { G.radioOn = false; SFX.squelch(); } capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
   if (capT < 0) { capT += dt; return; }
   let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
+  for (const q of queue) if (q.grp === n.grp) q.at = G.t; // the rest of this scene is still on its beat
   if (n.fn) { n.fn(); return; }
   capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35) * ({ s: 1.6, n: 1, f: .72 }[(typeof SET !== 'undefined' && SET.capSpeed) || 'n'] || 1);
   const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
@@ -2207,7 +2211,8 @@ enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2,
   start() { objective('Hold the pressure door');
     say(L('IDRIS~', 'Three coming up the spine at you. That pressure door is on manual.'), L('IDRIS~', 'If you shut it on someone, they\'ll remember.'));
     hint(`Stand at the panel · ${KEY.use} slams the door`, 7); },
-  clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.')); after(() => setDoor('press', true), 1500); objective('Push aft'); } });
+  clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.')); after(() => setDoor('press', true), 1500); objective('Push aft');
+    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.')), 4500); } });
 enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6, cp: { x: 0, z: -28.5 },
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
@@ -2234,6 +2239,11 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
 enc.bridge = E({ id: 'bridge', trigger: () => player.z < -66, cp: { x: 0, z: -63 }, spawn() { }, start() { bridgeScene(); }, clear() { } });
 }
 
+// Quill's notebook: after hold two, on him. The payoff is at the Roll (Chapter Two), if she carries it there
+if (OX) USES.push({ id: 'quill-notebook', get x() { const q = allies.find(a => a.name === 'QUILL'); return q ? q.x : 0; }, get z() { const q = allies.find(a => a.name === 'QUILL'); return q ? q.z : 0; }, r: 1.6,
+  label: () => `${KEY.use}: Quill's notebook`, can: () => G.quillDown && enc.hold2 && enc.hold2.done && !G.quillBook, use: () => { G.quillBook = true; SAVE.quillNotebook = 1; saveGame();
+    say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. COUNT EVERYTHING. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
+      'The third page is blank. It\'s always the third page.', 'I put it in my own pocket. His mother should have it. I\'ll take it to her myself.'); } });
 function quillScene() {
   G.quillDown = true; const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
   q.script = true; q.x = 0; q.z = -31; q.yaw = Math.PI;
@@ -3053,6 +3063,7 @@ function bhRoll() {
     'My mother has a voice for the Roll. She has never once used it on me.',
     { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); } },
     'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
+    ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Count everything. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
     { fn: () => { R[0].talk = G.t + 8; } },
     L('RUTH', 'You counted him, Commander?'), L('TENDER', 'I count all of them.'), L('RUTH', 'Your father counted too. ...Go to your party. They\'ll want you smiling.'),
     'Commander, she calls me, in public. In private she doesn\'t call me anything.',
@@ -3858,7 +3869,8 @@ function begin() {
     'The Patient Ox is a hauler the size of a district, carrying nine thousand tonnes of ore toward six hundred thousand people.',
     'Somebody has stolen her. That isn\'t a crime. That\'s a bullet with a mortgage.',
     L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
-    L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'));
+    L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
+    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Count. Before, during, after.'), L('QUILL', 'Count what?'), L('TENDER', 'Everything. Afterwards is when you find out what it cost.'));
   hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
 }
 $('start').onclick = begin;
