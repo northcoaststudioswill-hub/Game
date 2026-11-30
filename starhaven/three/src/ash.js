@@ -235,8 +235,8 @@
       else if (w.state === 'drift') {   // round her at a distance, then gather an ember
         const side = (parseInt(w.id.slice(1)) % 2 ? 1 : -1), tang = face + Math.PI / 2 * side; let mx = Math.sin(tang) * 0.8, mz = Math.cos(tang) * 0.8;
         mx += dx / d * (d - 7) * 0.4; mz += dz / d * (d - 7) * 0.4; const m = Math.hypot(mx, mz) || 1; w.pos.x += mx / m * 2.6 * dt; w.pos.z += mz / m * 2.6 * dt;
-        w.fireT -= dt; if (w.fireT < 0 && d < 13) { w.state = 'charge'; w.st = w.t; S.fx.warn(w, 0.7); S.audio.sfx('emberCharge'); }
-      } else if (w.state === 'charge') { U.core.scale.setScalar(1 + el * 1.6); if (el > 0.7) { U.core.scale.setScalar(1); S.fx.unwarn(w); fire(w, p); w.state = 'drift'; w.st = w.t; w.fireT = 2.2 + Math.random() * 1.4; } }
+        w.fireT -= dt; if (w.fireT < 0 && d < 13 && t0() - (Ash.lastFire || -9) > 0.8) { Ash.lastFire = t0(); w.state = 'charge'; w.st = w.t; S.fx.warn(w, 0.7 * S.diff().windup); S.audio.sfx('emberCharge'); }   /* never two at once */
+      } else if (w.state === 'charge') { U.core.scale.setScalar(1 + el * 1.6); if (el > 0.7 * S.diff().windup) { U.core.scale.setScalar(1); S.fx.unwarn(w); fire(w, p); w.state = 'drift'; w.st = w.t; w.fireT = (2.2 + Math.random() * 1.4) * S.diff().gap; } }
       else if (w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx *= 0.9; w.kz *= 0.9; if (el > 0.35) { w.state = 'drift'; w.st = w.t; } }
       w.yaw = S.dampAng(w.yaw, face, 6, dt);
       const r = S.world.resolve(w.pos.x, w.pos.z, 0.35); w.pos.x = r[0]; w.pos.z = r[1];
@@ -256,14 +256,14 @@
     else if (w.state === 'walk') {
       w.yaw = S.dampAng(w.yaw, face, boss ? 2.2 : 2.6, dt); sp = boss ? 2.4 : 1.9;
       const reach = boss ? 4.0 : 2.7;
-      if (boss && w.armour && d > 6 && el > 1.2) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, 0.8); S.audio.sfx('growl'); }
+      if (boss && w.armour && d > 6 && el > 1.2) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, 0.8 * S.diff().windup); S.audio.sfx('growl'); }
       else if (boss && !w.armour && (w.cycle || 0) % 3 === 2 && el > 1) { w.state = 'call'; w.st = w.t; S.audio.sfx('howl'); }
-      else if (d < reach) { w.state = 'raise'; w.st = w.t; w.chain = boss ? 2 : 1; S.fx.warn(w, boss ? 0.8 : 0.75); S.audio.sfx('growl'); }
-    } else if (w.state === 'raise') { w.yaw = S.dampAng(w.yaw, face, boss ? 3 : 1.5, dt); if (el > (boss ? 0.8 : 0.75)) { w.state = 'slam'; w.st = w.t; slam(w, p); } }
+      else if (d < reach) { w.state = 'raise'; w.st = w.t; w.chain = boss ? 2 : 1; S.fx.warn(w, (boss ? 0.8 : 0.75) * S.diff().windup); S.audio.sfx('growl'); }
+    } else if (w.state === 'raise') { w.yaw = S.dampAng(w.yaw, face, boss ? 3 : 1.5, dt); if (el > (boss ? 0.8 : 0.75) * S.diff().windup) { w.state = 'slam'; w.st = w.t; slam(w, p); } }
     else if (w.state === 'slam') { if (el > 0.3) { w.chain--; if (w.chain > 0) { w.state = 'raise'; w.st = w.t; S.fx.warn(w, 0.55); w.st -= 0.25; } else { w.state = 'stuck'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } } }
     else if (w.state === 'stuck') { if (el > (boss ? 1.9 : 1.3)) { w.state = 'walk'; w.st = w.t; } }
     else if (w.state === 'call') { if (el > 1.2) { const n = A().wolves.filter(q => q.kind === 'wisp' && !q.dead).length; for (let i = 0; i < Math.min(2, 3 - n); i++) Ash.spawn('wisp', (i ? 7 : -7), 58 + (i ? 4 : -4), { zone: 'c' }); w.state = 'walk'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } }
-    else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 8, dt); if (el > 0.8) { w.state = 'charge'; w.st = w.t; w.cdx = dx / d; w.cdz = dz / d; S.audio.sfx('roll'); } }
+    else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 8, dt); if (el > 0.8 * S.diff().windup) { w.state = 'charge'; w.st = w.t; w.cdx = dx / d; w.cdz = dz / d; S.audio.sfx('roll'); } }
     else if (w.state === 'charge') {   // straight at her, fast; it cannot turn
       w.pos.x += w.cdx * 12 * dt; w.pos.z += w.cdz * 12 * dt; w.yaw = Math.atan2(w.cdx, w.cdz);
       if (d < 1.4 * s * 0.6 && p.inv <= 0 && p.state !== 'roll') A().hurtPlayer(w.cdx, w.cdz);
@@ -403,8 +403,12 @@
   };
 
   // ---------------------------------------------------------------- every frame
+  const t0 = () => S.now || 0;
   Ash.tick = function (dt) {
     if (!Ash.built) return; const p = A().player; if (!p) return;
+    // paint comes back slowly on its own (quickly while the Warden wears its ash: a ward is the only way through it,
+    // so she must never be left without one)
+    if (S.flags.canPaint && S.world.inAsh(p.pos.x)) p.ink = Math.min(3, (p.ink || 0) + dt * (Ash.warden && Ash.warden.armour && !Ash.warden.dead ? 0.4 : 0.07));
     const t = S.now || 0;
     // the drifting air
     { const e = Ash.embers.geometry.attributes.position.array; for (let i = 0; i < e.length; i += 3) { e[i + 1] += dt * (0.6 + (i % 7) * 0.1); e[i] += Math.sin(t + i) * dt * 0.2; if (e[i + 1] > 12) e[i + 1] = 0; } Ash.embers.geometry.attributes.position.needsUpdate = true;

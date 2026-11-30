@@ -22,8 +22,8 @@
     if (M.tab === 'game') {
       const ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, goal = ($('goal').textContent || '').replace(/^✦/, '') || '—';
       return `<div class="m-where"><b>${esc(CH[M.chapter()])}</b><span>${esc(ar ? ar.name : '')}</span><p>${esc(goal)}</p></div>
-        <button class="m-big" data-act="resume">Resume</button>${St.step === 'ash' ? '<button class="m-big" data-act="checkpoint">Back to the last checkpoint</button>' : ''}<button class="m-big" data-act="restart">Restart this chapter</button>
-        <button class="m-big" data-act="chapters">Chapters</button><button class="m-big" data-act="feedback">Send feedback</button><button class="m-big ghost" data-act="over">Start over from the beginning</button>`;
+        <button class="m-big" data-act="resume">Resume</button>${St.step === 'ash' ? '<button class="m-big" data-act="checkpoint">Back to the last checkpoint</button>' : ''}<button class="m-big${M.confirm === 'restart' ? ' warn' : ''}" data-act="restart">${M.confirm === 'restart' ? 'Press again: restart this chapter' : 'Restart this chapter'}</button>
+        <button class="m-big${M.confirm === 'chapters' ? ' warn' : ''}" data-act="chapters">${M.confirm === 'chapters' ? 'Press again: leave for the chapter list' : 'Chapters'}</button><button class="m-big" data-act="feedback">Send feedback</button><button class="m-big ghost${M.confirm === 'over' ? ' warn' : ''}" data-act="over">${M.confirm === 'over' ? 'Press again: start over from the beginning' : 'Start over from the beginning'}</button>`;
     }
     if (M.tab === 'feedback') {
       return `<div class="m-fb"><p>Write what happened, what felt wrong, or what you loved. Then copy the report and send it to whoever sent you the game.</p>
@@ -51,7 +51,9 @@
     if (M.tab === 'controls') return '<div class="m-ctrl">' + S.ui.controlsHTML(M.dev || S.input.device || 'keys') + '</div>';
     if (M.tab === 'log') { const L = S.ui.log || []; return L.length ? '<div class="m-log">' + L.slice(-30).map(l => `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('') + '</div>' : '<p class="m-none">Nobody has said anything yet.</p>'; }
     if (M.tab === 'settings') {
-      return row('quality', 'Picture', { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }[s.quality], 'Smooth draws fewer pixels, no shadows or effects') + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
+      return row('difficulty', 'Difficulty', { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.difficulty || 'normal'], { easy: 'Half damage, slower wind-ups, your cuts hit harder', normal: 'As it was made', hard: 'Quicker wind-ups, tougher foes, shorter grace after a hit' }[s.difficulty || 'normal'])
+        + row('aimAssist', 'Aim assist', onoff(s.aimAssist), 'With a controller or touch: the bow eases onto a target')
+        + row('quality', 'Picture', { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }[s.quality], 'Smooth draws fewer pixels, no shadows or effects') + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
         + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
         + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
         + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps));
@@ -100,14 +102,19 @@
   function set(key) {
     const s = S.settings;
     if (key === 'quality') s.quality = cyc(s.quality, ['auto', 'sharp', 'smooth']);
+    else if (key === 'difficulty') s.difficulty = cyc(s.difficulty || 'normal', ['easy', 'normal', 'hard']);
     else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant']);
     else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
     else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
     else s[key] = !s[key];
     S.saveSettings(); M.apply(); S.audio.sfx('ui'); M.render();
   }
+  let confirmT = 0;
   function act(a) {
     const go = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} location.reload(); };
+    if ((a === 'restart' || a === 'chapters' || a === 'over') && M.confirm !== a) {   // anything that loses where she is asks twice
+      M.confirm = a; S.audio.sfx('talk'); M.render(); clearTimeout(confirmT); confirmT = setTimeout(() => { M.confirm = null; if ($('menu').classList.contains('show')) M.render(); }, 3500); return; }
+    M.confirm = null;
     if (a === 'resume') S.ui.menu(false);
     else if (a === 'restart') { if (M.chapter() === 'jumpAsh') S.save.put('ash', null); go('starhaven3d.autostart', M.chapter()); }
     else if (a === 'chapters') go('starhaven3d.openChapters', '1');

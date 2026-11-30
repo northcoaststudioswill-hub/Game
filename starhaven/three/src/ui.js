@@ -163,14 +163,14 @@
     const p = S.actors.player, box = $('wings'); if (!p) return; let h = '';
     const full = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2018%2016%27%3E%3Cpath%20d%3D%27M1.5%2014.5C3.5%208%208%203.2%2016.5%201.5C14.6%204.6%2013%206%2010.6%207.2C12.6%207.2%2014%207.4%2015%208C12.8%2010.2%2010.4%2011%208%2011.2C9.2%2012%2010.3%2012.4%2011.4%2012.8C8%2014.6%204.6%2015.2%201.5%2014.5Z%27%20fill%3D%27%23ffd27a%27%20stroke%3D%27%2305040e%27%20stroke-width%3D%271.1%27/%3E%3C/svg%3E\")";
     const empty = full.replace('%23ffd27a', '%231c1a36').replace('%2305040e', '%234a4680');
-    box.innerHTML = ''; for (let i = 0; i < S.T.hearts; i++) { const w = document.createElement('i'); w.className = 'wing'; w.style.backgroundImage = i < p.hp ? full : empty; box.appendChild(w); }
+    box.innerHTML = ''; for (let i = 0; i < S.T.hearts; i++) { const w = document.createElement('i'); w.className = 'wing'; w.style.backgroundImage = i < Math.floor(p.hp + 1e-6) ? full : empty; if (p.hp - i > 0.01 && p.hp - i < 0.99) { w.style.backgroundImage = full; w.classList.add('half'); } box.appendChild(w); }
   };
   U.title = function (on) { $('title').hidden = !on; document.body.classList.toggle('titling', on); };
 
   // ---- the menu: pause, how the picture is drawn, sound, the frame rate, start again
   const QN = { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }; let qi = 'auto';
   U.menu = function (open) {
-    if (open && S.menu) { S.menu.padOn = S.input.device === 'pad'; S.menu.navI = 0; S.menu.render(); }
+    if (open && S.menu) { S.menu.padOn = S.input.device === 'pad'; S.menu.navI = 0; S.menu.confirm = null; S.menu.render(); }
     $('menu').classList.toggle('show', open); S.paused = open; S.audio.sfx('ui');
     if (open && !(S.menu && S.menu.padOn)) setTimeout(() => { const b = $('menu').querySelector('.m-body button'); if (b) b.focus(); }, 0);
   };

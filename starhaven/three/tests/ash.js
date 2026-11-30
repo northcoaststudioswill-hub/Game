@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const until = async (f, ms, a) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 20000)) { if (await ev(f, a).catch(() => false)) return true; await page.waitForTimeout(100); } return false; };
   // tap through talk and pages until the condition holds
   const advance = async (cond, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 60000)) { if (await ev(cond).catch(() => false)) return true;
-      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') }));
+      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') || document.getElementById('howto').classList.contains('show') }));
       if (await ev(cond).catch(() => false)) return true;
       if (s.ch) await page.click('#choices .choice:nth-child(1)').catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(120); } return false; };
   const tp = (lx, z, yaw) => ev(([lx, z, yaw]) => { const p = SH.actors.player; p.pos.set(SH.ash.AX + lx, 0, z); p.yaw = yaw || 0; p.vx = p.vz = 0; SH.cam.snapBehind(); }, [lx, z, yaw]);

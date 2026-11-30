@@ -181,7 +181,9 @@
     return g;
   };
   // a waystone, pale against the dark, its names cut into it (the save points Above; one stands at the edge of the wood)
-  P.arrow = function () { const g = new THREE.Group(); const s = M(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4), '#8a6a3a', { ink: false }); s.rotation.x = Math.PI / 2; g.add(s); const h = M(new THREE.ConeGeometry(0.05, 0.12, 4), '#c8d0e0', { ink: false }); h.rotation.x = Math.PI / 2; h.position.z = 0.5; g.add(h); return g; };
+  P.arrow = function () { const g = new THREE.Group(); const s = M(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4), '#8a6a3a', { ink: false }); s.rotation.x = Math.PI / 2; g.add(s); const h = M(new THREE.ConeGeometry(0.05, 0.12, 4), '#c8d0e0', { ink: false }); h.rotation.x = Math.PI / 2; h.position.z = 0.5; g.add(h);
+    for (let i = 0; i < 3; i++) { const f = M(new THREE.PlaneGeometry(0.035, 0.14), i ? '#f0f0f8' : '#d8434f', { ink: false, side: THREE.DoubleSide }); f.position.set(Math.sin(i * 2.1) * 0.02, Math.cos(i * 2.1) * 0.02, -0.38); f.rotation.set(Math.PI / 2, 0, i * 2.1); g.add(f); }   /* fletching: one red cock feather, two white */
+    return g; };
 
   // ================================================================ the Dawnhold: white stone, gold, blossom, always early morning
   P.column = function (h) {

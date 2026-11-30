@@ -19,7 +19,7 @@
   // ---- who looks like what
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#3a8a4a', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
-              belt: '#7a5632', cloak: '#2c3d74', hairStyle: 'wren', freckles: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -126,7 +126,7 @@
       kn.add(M(new THREE.SphereGeometry(H * 0.012, 8, 6), L.scarf, { ink: false }));
       for (const [rz, l] of [[0.35, 0.075], [-0.15, 0.06]]) { const t = M(new THREE.ConeGeometry(H * 0.014, H * l, 6), L.scarf, { inkW: 0.5 }); t.scale.z = 0.4; t.rotation.set(0.25, 0, Math.PI + rz); t.position.set(Math.sin(rz) * H * l * 0.5, -H * l * 0.5, H * 0.004); kn.add(t); } }
     if (L.quiver) {   // a quiver on her back, slanted, three grey-goose fletchings showing over her shoulder
-      const qz = -H * (L.cloak ? 0.12 : 0.07), q = new THREE.Group(); q.position.set(H * 0.045, torsoLen * 0.6, qz); q.rotation.set(-0.12, 0, -0.42); J.spine.add(q); J.back.segs.push({ ax: H * 0.045 - 0.41 * H * 0.13, ay: torsoLen * 0.6 - 0.91 * H * 0.13, bx: H * 0.045 + 0.41 * H * 0.2, by: torsoLen * 0.6 + 0.91 * H * 0.2, z: qz, w: H * 0.032 });
+      const qz = -H * (L.cloak ? 0.12 : 0.07), q = new THREE.Group(); q.position.set(-H * 0.045, torsoLen * 0.6, qz); q.rotation.set(-0.12, 0, 0.42); J.spine.add(q); J.quiverTop = V(-H * 0.045 - 0.41 * H * 0.2, torsoLen * 0.6 + 0.91 * H * 0.2, qz); J.back.segs.push({ ax: -H * 0.045 + 0.41 * H * 0.13, ay: torsoLen * 0.6 - 0.91 * H * 0.13, bx: -H * 0.045 - 0.41 * H * 0.2, by: torsoLen * 0.6 + 0.91 * H * 0.2, z: qz, w: H * 0.032 });
       q.add(M(new THREE.CylinderGeometry(H * 0.026, H * 0.02, H * 0.27, 10), L.quiver, { inkW: 0.7 }));
       const qb = M(new THREE.TorusGeometry(H * 0.026, H * 0.005, 4, 12), L.trim, { ink: false }); qb.rotation.x = Math.PI / 2; qb.position.y = H * 0.12; q.add(qb);
       for (let i = 0; i < 3; i++) { const f = M(new THREE.ConeGeometry(H * 0.012, H * 0.06, 4), i === 1 ? '#e8eef8' : '#b8c0d0', { ink: false }); f.scale.z = 0.3; f.position.set((i - 1) * H * 0.012, H * 0.17, 0); f.rotation.z = (i - 1) * 0.15; q.add(f); } }
@@ -247,9 +247,9 @@
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
     if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: 14, rows: 5, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * 1.08, flare: L.skirt ? 1.55 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
-    if (L.train) sims.push(cloth(root, { ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
+    if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
-    if (L.cloak) sims.push(cloth(root, { back: true, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
+    if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
     if (L.glowCol) { const gl = S.gfx.glowSprite(L.glowCol, H * 2.2, 0.26); gl.position.y = H * 0.55; root.add(gl); }
@@ -269,8 +269,11 @@
   }
   function bow(H) {   // her father's recurve: a curved limb and a string that draws back
     const g = new THREE.Group(), r = H * 0.42, a0 = -Math.PI * 0.36, a1 = Math.PI * 0.36;
-    const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16, rr = r * (1 + Math.pow(Math.abs(i / 8 - 1), 3) * 0.12); pts.push(V(-r * 0.78 + Math.cos(a) * rr, Math.sin(a) * rr, 0)); }
-    g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, H * 0.009, 6), '#8a5a2a', { inkW: 0.7 }));
+    const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 8 - 1, a = a0 + (a1 - a0) * i / 16, rr = r * (1 + Math.pow(Math.abs(t), 3) * 0.06), rc = Math.max(0, Math.abs(t) - 0.72) / 0.28; pts.push(V(-r * 0.78 + Math.cos(a) * rr + rc * rc * r * 0.16, Math.sin(a) * rr, 0)); }   /* the tips curl forward: a recurve */
+    g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, H * 0.009, 6), '#8a5a2a', { inkW: 0.7 }));
+    { const gx = -r * 0.78 + r; const wrap = M(new THREE.CylinderGeometry(H * 0.014, H * 0.014, H * 0.075, 8), '#4a2c1a', { inkW: 0.5 }); wrap.position.set(gx, 0, 0); g.add(wrap);   // the leather grip, and its binding
+      for (const y of [-1, 1]) { const b = M(new THREE.TorusGeometry(H * 0.0145, H * 0.003, 4, 10), '#e8c070', { ink: false }); b.rotation.x = Math.PI / 2; b.position.set(gx, y * H * 0.037, 0); g.add(b); }
+      for (const p of [pts[0], pts[16]]) { const n = M(new THREE.SphereGeometry(H * 0.011, 6, 4), '#e8dcc0', { ink: false }); n.position.copy(p); g.add(n); } }   // horn nocks at the tips
     const s0 = pts[0].clone(), s1 = pts[16].clone();
     const str = new THREE.Line(new THREE.BufferGeometry().setFromPoints([s0, V(s0.x, 0, 0), s1]), new THREE.LineBasicMaterial({ color: '#e8e0c8' })); g.add(str); g.userData = { str, s0 };
     return g;
@@ -294,7 +297,7 @@
       const hd = M(new THREE.ConeGeometry(H * 0.009, H * 0.03, 4), '#d8e0ec', { inkW: 0.5 }); hd.rotation.z = -Math.PI / 2; hd.position.x = L + H * 0.012; g.add(hd);
       for (const a of [0, 2.1, 4.2]) { const f = M(new THREE.PlaneGeometry(H * 0.05, H * 0.014), '#f0f0f8', { ink: false, side: THREE.DoubleSide }); f.position.set(H * 0.03, Math.sin(a) * H * 0.007, Math.cos(a) * H * 0.007); f.rotation.x = a; g.add(f); }
       J.nocked = g; b.add(g); }
-    J.nocked.visible = k > 0.04; J.nocked.position.set(nx, ny, nz); J.nocked.rotation.set(0, 0, Math.atan2(-ny, r * 0.22 - nx));   /* from the nock, across the grip */
+    J.nocked.visible = k > 0.18; J.nocked.position.set(nx, ny, nz); J.nocked.rotation.set(0, 0, Math.atan2(-ny, r * 0.22 - nx));   /* from the nock, across the grip */
   }
   R.setBowDraw = function (fig, k) { const b = fig.J.bowM; if (!b) return; const u = b.userData, p = u.str.geometry.attributes.position; p.setX(1, u.s0.x - k * fig.H * 0.32); p.needsUpdate = true; };
 
@@ -446,7 +449,7 @@
     this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8, mat: hairMat(o.col) }); this.mesh.frustumCulled = false; J.head.add(this.mesh);
     this.reset = true;
   }
-  Lock.prototype.step = function (dt, hcW, hr) {
+  Lock.prototype.step = function (dt, hcW, hr, body) {
     const o = this.o, n = this.n, M4 = this.J.head.matrixWorld;
     const root = _c.copy(this.rest[0]).applyMatrix4(M4);
     if (this.reset || !this.p || root.distanceToSquared(this.p[0]) > 1) { this.p = this.rest.map(r => r.clone().applyMatrix4(M4)); this.q = this.p.map(v => v.clone()); this.reset = false; }   // a cut or a jump: back to the style, no whip across the world
@@ -462,6 +465,7 @@
       const a = this.p[i - 1], b = this.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, this.seg / d);
       _v.subVectors(b, hcW); const dd = _v.length(); if (dd < hr) b.copy(hcW).addScaledVector(_v, hr / (dd || 1));
     }
+    if (body) for (let i = 2; i < n; i++) { const b = this.p[i]; for (const C of body) { _v.subVectors(b, C.c); const dd = _v.length(); if (dd < C.r) b.copy(C.c).addScaledVector(_v, C.r / (dd || 1)); } }   // over her shoulders, collar, scarf and chest, never through them
     if (this.J.back && n > 3) backLayer(this.J, this.p, 2, 'hair');
     // the tube, written in the head's own space
     _mi.copy(M4).invert(); const pos = this.geo.attributes.position, rad = o.radial || 6, w0 = o.w0, w1 = o.w1 == null ? o.w0 * 0.15 : o.w1, flat = o.flat || 0.45;
@@ -546,8 +550,15 @@
   // falling, held at their spacing, pushed out of the legs and hips. Drawn in the figure's own space, edged in ink.
   // cloth, painted: soft vertical folds that deepen toward the hem, a fine light seam along each, and a darker hem band
   let foldTex = null; const clothMats = {};
-  function clothMat(col) {
-    if (clothMats[col]) return clothMats[col];
+  function clothMat(col, trim, side) {
+    const key = col + '|' + (trim || '') + '|' + (side == null ? '' : side); if (clothMats[key]) return clothMats[key];
+    if (trim || side != null) {   // a hem in the trim colour, baked with the folds; one face only, for a lined cloak
+      clothMat(col); const fc = foldTex.image, c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+      g.fillStyle = col; g.fillRect(0, 0, 128, 128); if (trim) { g.fillStyle = trim; g.fillRect(0, 114, 128, 14); g.fillStyle = 'rgba(20,14,36,0.55)'; g.fillRect(0, 112, 128, 2); }
+      g.globalCompositeOperation = 'multiply'; g.drawImage(fc, 0, 0);
+      const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.MeshToonMaterial({ color: '#ffffff', map: t, gradientMap: S.gfx.gmap, side: side == null ? THREE.DoubleSide : side }); S.gfx.rimify(m, 0.45); return (clothMats[key] = m);
+    }
     if (!foldTex) { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
       for (let i = 0; i < 4; i++) { const x = i * 32 + 16, gr = g.createLinearGradient(x - 14, 0, x + 14, 0); gr.addColorStop(0, 'rgba(70,50,110,0)'); gr.addColorStop(0.5, 'rgba(70,50,110,0.22)'); gr.addColorStop(1, 'rgba(70,50,110,0)');
         g.fillStyle = gr; g.beginPath(); g.moveTo(x - 3, 0); g.lineTo(x + 3, 0); g.lineTo(x + 14, 128); g.lineTo(x - 14, 128); g.fill();
@@ -567,7 +578,8 @@
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
     geo.setIndex(idx);
     { const uv = new Float32Array(rows * cc * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-    const mesh = new THREE.Mesh(geo, clothMat(o.col)); mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
+    const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null)); mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
+    if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; root.add(lin); }   // the inside of the cloak, its own colour
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
     return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null };
@@ -582,7 +594,8 @@
     for (let i = from; i < pts.length; i++) {
       _l.copy(pts[i]).applyMatrix4(_spi); let z = _l.z; const x = _l.x, y = _l.y;
       if (z > -H * 0.01 || Math.abs(x) > B.shW * 1.25 || y > B.torsoLen * 1.25 || y < -B.legLen * 0.9) continue;   // only what is behind her back
-      if (kind === 'cloth') { z = Math.min(z, y < B.torsoLen * 0.35 ? -H * 0.105 : -H * 0.062); for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.03) z = Math.max(z, sg.z + H * 0.022); }   // outside her tunic, under the strap
+      if (kind === 'under') { if (B.cz != null && y > -B.H * 0.26) z = Math.max(z, y < 0 ? -H * 0.112 : -H * 0.092); }   // a train: under the cloak
+      else if (kind === 'cloth') { z = Math.min(z, y < 0 ? -H * 0.126 : y < B.torsoLen * 0.35 ? -H * 0.105 : -H * 0.062); for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.03) z = Math.max(z, sg.z + H * 0.022); }   // outside her tunic, under the strap
       else { let lim = B.cz != null && y < B.torsoLen * 1.02 ? B.cz - H * 0.022 : -H * 0.04; for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.035) lim = Math.min(lim, sg.z - H * 0.03); z = Math.min(z, lim); }   // over everything
       if (z !== _l.z) { _l.z = z; pts[i].copy(_l.applyMatrix4(_sp)); }
     }
@@ -614,7 +627,8 @@
         const dd = cl.length(); if (dd < C.r) b.addScaledVector(cl, (C.r - dd) / (dd || 1));
       }
     }
-    if (o.back && fig.J.back && fig.J.back.segs.length) backLayer(fig.J, sim.p, cols, 'cloth');
+    if (o.back && fig.J.back) backLayer(fig.J, sim.p, cols, 'cloth');
+    else if (o.under && fig.J.back && fig.J.back.cz != null) backLayer(fig.J, sim.p, cols, 'under');
     _mi.copy(fig.group.matrixWorld).invert(); const pos = sim.geo.attributes.position, cc = wrap ? cols + 1 : cols;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { _c.copy(sim.p[r * cols + (c % cols)]).applyMatrix4(_mi); pos.setXYZ(r * cc + c, _c.x, _c.y, _c.z); }
     pos.needsUpdate = true; sim.geo.computeVertexNormals();
@@ -766,8 +780,10 @@
     } else if (m === 'roll') {   // the acrobatics: every one turns round the middle of her body, never round her feet
       acro = acroPose(fig, a.style || 'roll', S.clamp(k, 0, 1), set);
     } else if (m === 'bow') {   // the bow arm straight out, the string hand drawn back to her cheek, turned side-on
-      const p = a.aimPitch || 0, d = S.clamp(k, 0, 1);
-      set('shL', -1.55 - p, 0, 0.05); set('elL', 0); set('shR', -1.45 - p, 0.1, -0.9 * d - 0.2); set('elR', -2.2 * d - 0.3);
+      const p = a.aimPitch || 0, d = S.clamp(k, 0, 1), reach = S.clamp(1 - d / 0.2, 0, 1);   // the first moment of a draw: an arrow out of the quiver
+      set('shL', -1.55 - p, 0, 0.05); set('elL', 0);
+      if (reach > 0) { set('shR', -2.7 * reach - 1.45 * (1 - reach) - p, 0, -0.3); set('elR', -1.9 * reach - 0.3 * (1 - reach)); set('wrR', 0.3 * reach); }
+      else { set('shR', -1.45 - p, 0.1, -0.9 * d - 0.2); set('elR', -2.2 * d - 0.3); }
       set('hips', 0, -0.3, 0); set('spine', 0, -0.35, 0); set('neck', p * 0.5, 0.35, 0); set('head', 0, 0.25, 0); set('hipR', -0.25); set('hipL', 0.25); set('kneeL', 0.15);
     } else if (m === 'talk') {   // a hand that comes up as they speak, a tilt of the head
       const g = Math.sin(st.t * 2.6) * 0.5 + 0.5;
@@ -824,10 +840,13 @@
     const hcW = J.hc.clone().applyMatrix4(J.head.matrixWorld), hr = fig.J.headR * 1.12;
     const near = !S.gfx.camera || S.gfx.camera.position.distanceToSquared(gp) < 900;   // far away, hair and cloth hold still
     const cdt = Math.min(dt, 1 / 30);
-    let col = null;
+    let col = null, hairBody = null;
     for (const sim of fig.sims) {
       if (!near && sim.p) continue;
-      if (sim.lock) { sim.lock.step(cdt, hcW, hr); continue; }
+      if (sim.lock) { if (!hairBody) { const H = fig.H, B = J.back, wp = (j, x, y, z) => V(x || 0, y || 0, z || 0).applyMatrix4(j.matrixWorld);
+          hairBody = [{ c: wp(J.shR), r: H * 0.05 }, { c: wp(J.shL), r: H * 0.05 }, { c: wp(J.spine, 0, B.torsoLen * 1.0, 0), r: H * 0.058 },   /* the shoulders, the collar and scarf */
+            { c: wp(J.spine, 0, B.torsoLen * 0.72, H * 0.012), r: H * 0.078 }, { c: wp(J.spine, 0, B.torsoLen * 0.42, H * 0.006), r: H * 0.07 }]; }   // her chest, for the front locks
+        sim.lock.step(cdt, hcW, hr, hairBody); continue; }
       if (!col) {   // what cloth bumps against: the thighs, the shins, the hips and the back
         const wp = j => V().setFromMatrixPosition(j.matrixWorld), lr = H * 0.045;
         col = [{ a: wp(J.hipR), b: wp(J.kneeR), r: lr }, { a: wp(J.hipL), b: wp(J.kneeL), r: lr }, { a: wp(J.kneeR), b: wp(J.ankR), r: lr * 0.85 }, { a: wp(J.kneeL), b: wp(J.ankL), r: lr * 0.85 },

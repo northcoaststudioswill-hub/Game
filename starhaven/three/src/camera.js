@@ -5,7 +5,7 @@
 // locked target in frame. It leaves her back only for the story's staged shots.
 (function (S) {
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
-  let aimEl = null; window.addEventListener('DOMContentLoaded', () => { aimEl = document.getElementById('aim'); });
+  let aimEl = null, lockEl = null; window.addEventListener('DOMContentLoaded', () => { aimEl = document.getElementById('aim'); });
   const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, aimK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
   const _d = v3(), _p = v3(), _l = v3(), _r = v3(), _q = new THREE.Quaternion();
   let reticle;
@@ -17,17 +17,29 @@
   cam.shake = a => { a *= S.settings.calm ? 0.25 : 1; cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };   // calmer: much less shake
   cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; };
   const ok = e => e && !e.dead && !e.gone && !e.fallen;
+  // lock on: the first press takes what is in front of her; pressing again moves to the next one along, left to
+  // right, and past the last lets go. A flick of the right stick (or a hard drag) while locked jumps that way.
+  const angTo = e => { const p = S.actors.player; return S.angDiff(cam.yaw, Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z)); };
+  const lockable = () => { const p = S.actors.player; return S.actors.targets().filter(e => Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 30); };
   cam.toggleLock = function () {
-    if (cam.lock) { cam.lock = null; S.audio.sfx('ui'); return; }
+    const L = lockable();
+    if (cam.lock) { const o = L.filter(e => e !== cam.lock).sort((a, b) => angTo(a) - angTo(b)), a0 = angTo(cam.lock), nx = o.find(e => angTo(e) > a0); cam.lock = nx || null; S.audio.sfx(nx ? 'talk' : 'ui'); return; }
     const p = S.actors.player; let best = null, bs = 1e9; const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
-    for (const e of S.actors.targets()) { const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > 30) continue; const s = d - (dx * fx + dz * fz) / (d || 1) * 6; if (s < bs) { bs = s; best = e; } }
+    for (const e of L) { const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); const s = d - (dx * fx + dz * fz) / (d || 1) * 6; if (s < bs) { bs = s; best = e; } }
     cam.lock = best; S.audio.sfx(best ? 'ui' : 'talk');
   };
+  cam.switchLock = function (dir) {
+    if (!cam.lock) return; const a0 = angTo(cam.lock), o = lockable().filter(e => e !== cam.lock && Math.sign(angTo(e) - a0) === dir).sort((a, b) => Math.abs(angTo(a) - a0) - Math.abs(angTo(b) - a0));
+    if (o[0]) { cam.lock = o[0]; S.audio.sfx('talk'); }
+  };
+  let flick = 0, flickCool = 0;
   function clearance(pitch, yaw, want) { const cp = Math.cos(pitch); _d.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); return S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4; }
 
   cam.update = function (dt) {
     const c = S.gfx.camera, p = S.actors.player, inp = S.input, T = S.T;
     if (S.input.take('lock')) cam.toggleLock();
+    flickCool -= dt; flick = flick * Math.exp(-10 * dt) + inp.look.x;
+    if (cam.lock && flickCool <= 0 && Math.abs(flick) > 0.14) { cam.switchLock(flick > 0 ? 1 : -1); flick = 0; flickCool = 0.45; }
     if (cam.shakeAmt > 0.001) cam.shakeAmt *= Math.exp(-7 * dt); else cam.shakeAmt = 0;
     { const nl = []; for (const q of S.world.colliders) if (Math.abs(q.x - p.pos.x) < 16 && Math.abs(q.z - p.pos.z) < 16) nl.push(q); S.world.nearList = nl; }   // the camera only asks about what is near
     if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos);
@@ -37,9 +49,13 @@
     else {
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
-      const ek = 1 - Math.exp(-26 * dt), ax = cam.qx * ek, ay = cam.qy * ek; cam.qx -= ax; cam.qy -= ay;
+      const ek = 1 - Math.exp(-26 * dt); let ax = cam.qx * ek, ay = cam.qy * ek; cam.qx -= ax; cam.qy -= ay;
       const aiming = p.state === 'bow' && p.control; cam.aimK = S.damp(cam.aimK, aiming ? 1 : 0, aiming ? 9 : 6, dt);
       if (aiming && !cam.lock && cam.sinceLook > 0.25 && cam.pitch > 0.08) cam.pitch = S.damp(cam.pitch, 0.08, 7, dt);   // raising the bow levels the view, unless she is aiming low on purpose
+      if (!cam.lock && aiming && S.settings.aimAssist && S.input.device !== 'keys') {   // aim assist: near a target the view slows and eases onto it
+        let best = null, bd = 0.13; for (const e of S.actors.targets()) { const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d > 32 || d < 1) continue; const da = Math.abs(S.angDiff(cam.yaw, Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z))); if (da < bd) { bd = da; best = e; } }
+        cam.assist = best; if (best) { ax *= 0.55; ay *= 0.6; cam.yaw = S.dampAng(cam.yaw, Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z), 2.2, dt); }
+      } else cam.assist = null;
       if (!cam.lock) cam.yaw -= ax * (1 - cam.aimK * 0.35); cam.pitch = S.clamp(cam.pitch + ay * (1 - cam.aimK * 0.35), S.lerp(-0.1, -0.42, cam.aimK), 1.05);   // finer turning while she aims
       const fight = S.actors.wolves.some(w => w.aggro && !w.dead);
       cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
@@ -76,7 +92,10 @@
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); if (on) (aimEl = aimEl || document.getElementById('aim')).style.setProperty('--draw', (p.draw || 0).toFixed(2)); }
-    if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar || e.isMark ? 0 : 1.1 * (e.size || 1)), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
+    { const li = lockEl || (lockEl = document.getElementById('lockinfo')), e = cam.mode === 'follow' ? cam.lock : null;   // what she is locked on to: its name and how much fight is left
+      if (li) { if (e && !e.boss) { const nm = e.name || ({ wisp: 'Wisp', brute: 'Brute' })[e.kind] || (e.isStar ? 'The low star' : e.isMark ? 'The knot' : 'Wolf'); if (li.dataset.n !== nm) { li.querySelector('b').textContent = nm; li.dataset.n = nm; }
+          li.querySelector('i').style.width = (e.maxHp ? Math.max(0, e.hp / e.maxHp) * 100 : 100) + '%'; li.classList.add('on'); li.classList.toggle('hot', !!e.warned || e.state === 'crouch' || e.state === 'raise' || e.state === 'charge'); } else li.classList.remove('on'); } }
+    if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.material.color.set(e.warned || e.state === 'crouch' || e.state === 'raise' ? '#ff5a6a' : '#ffffff'); reticle.position.set(e.pos.x, e.pos.y + (e.isStar || e.isMark ? 0 : 1.1 * (e.size || 1)), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
     else reticle.visible = false;
     // the key light and its shadows follow her round the world
     const G = S.gfx, ko = G.keyOff || [-30, 40, 20]; G.key.position.set(p.pos.x + ko[0], p.pos.y + ko[1], p.pos.z + ko[2]); G.key.target.position.copy(p.pos);

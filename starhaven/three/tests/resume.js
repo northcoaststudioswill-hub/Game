@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const ev = (f, a) => page.evaluate(f, a);
   const check = (name, ok, extra) => { results.push(!!ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? ' ' + JSON.stringify(extra) : '')); };
   const advance = async (cond, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 90000)) { if (await ev(cond).catch(() => false)) return true;
-      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') })).catch(() => ({}));
+      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') || document.getElementById('howto').classList.contains('show') })).catch(() => ({}));
       if (await ev(cond).catch(() => false)) return true;
       if (s.ch) await page.click('#choices .choice:nth-child(1)').catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(150); } return false; };
   const fresh = async (save) => { await page.goto(URL); await ev(s => { localStorage.clear(); if (s) localStorage.setItem('starhaven3d.save', JSON.stringify(s)); localStorage.setItem('starhaven3d.settings', JSON.stringify({ textSpeed: 'instant' })); }, save); await page.goto(URL); await page.waitForTimeout(1800); await ev(() => { SH.test.fast = true; }); };

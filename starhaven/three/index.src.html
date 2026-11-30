@@ -285,6 +285,15 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
 .c-tip { font: italic 12.5px/1.45 Georgia, serif; opacity: .85; margin: 10px 0 0; }
 .m-ctrl { padding-top: 4px; }
 #title-pad { display: none; margin-top: 8px; font: italic 13px Georgia, serif; color: #e8dcc0; } body.dev-pad #title-pad { display: block; }
+.wing.half { opacity: .55; clip-path: inset(0 50% 0 0); }   /* half a wing: Easy takes half a heart */
+#lockinfo { position: absolute; left: 50%; bottom: 96px; translate: -50% 0; min-width: 130px; padding: 4px 10px 6px; border-radius: 8px; background: rgba(10,8,24,.62); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge); text-align: center; opacity: 0; transition: opacity .15s; pointer-events: none; }
+#lockinfo.on { opacity: 1; } #lockinfo b { display: block; font: 700 11px Cinzel, Georgia, serif; letter-spacing: .16em; color: var(--cream); text-transform: uppercase; }
+#lockinfo span { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255,246,216,.15); overflow: hidden; } #lockinfo i { display: block; height: 100%; background: linear-gradient(90deg, #ffb84a, #ffe8a0); transition: width .2s; }
+#lockinfo.hot { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #ff5a6a, 0 0 14px rgba(255,90,106,.5); }
+/* menu polish: the card eases in, focus pops, a button that will lose her place goes red and asks again */
+#menu.show .card { animation: card-in .18s ease-out; } @keyframes card-in { from { opacity: 0; scale: .96; translate: 0 8px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+.navf { animation: focus-pop .16s ease-out; } @keyframes focus-pop { from { scale: 1.05; } to { scale: 1; } }
+.m-big.warn { background: rgba(216,67,79,.25) !important; border-color: #d8434f !important; color: #ffe0e0 !important; }
 </style>
 </head>
 <body class="titling">
@@ -297,7 +306,7 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
   <div id="area"><h2></h2><p></p></div>
   <div id="prompt"></div>
   <div id="toast"></div>
-  <div id="hitmark"></div><div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitmark"></div><div id="lockinfo"><b></b><span><i></i></span></div><div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="names"></div>
   <div id="boss"><b></b><span><i></i></span></div>
   <div id="marker"><i></i><b></b></div>

@@ -181,9 +181,9 @@
   }
   function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {
-    S.audio.sfx('loose'); S.audio.sfx('twang'); S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
+    S.audio.sfx('loose'); S.audio.sfx('twang'); if (!S.cam.lock && S.cam.assist && S.settings.aimAssist) { const e = S.cam.assist, c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = v3(e.pos.x - c.position.x, e.pos.y + (e.aimY || 0.5) - c.position.y, e.pos.z - c.position.z).normalize(); if (f.angleTo(to) > 0.08) S.cam.assist = null; }   /* the assist only takes a shot that was nearly on */ S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
     S.fx.burst(bowHand(p), p.draw >= 1 ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], p.draw >= 1 ? 10 : 5, 2, 0.08, { life: 0.25 });
-    const tg = S.cam.lock, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
+    const tg = S.cam.lock || S.cam.assist, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
     let dir;
     if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z); dir = to.sub(from).normalize(); }
     else {   // where the reticle sits: straight down the middle of the aiming camera
@@ -274,6 +274,7 @@
     A.wolves.push(w); return w;
   };
   A.hurtWolf = function (w, dmg, nx, nz, o) {
+    dmg *= S.diff().out;   // how much a cut takes off, by difficulty
     if (w.kind) return S.ash.hurt(w, dmg, nx, nz, o);   // the ash that walks has its own rules
     if (w.dead) return;
     if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
@@ -304,11 +305,11 @@
           if (w.state === 'sleep') { U.body.position.y = -0.22; U.head.rotation.x = 0.5; U.body.rotation.x = 0.1; if (d < 11 && p.control) wakeBoss(w); }
           else if (w.state === 'roar') { w.yaw = S.dampAng(w.yaw, face, 6, dt); U.head.rotation.x = -0.6; U.body.rotation.x = -0.15; U.body.position.y = 0; if (w.t - w.st > 1.2) { w.state = 'circle'; w.st = w.t; } }
           else if (w.state === 'circle') { const tang = face + Math.PI / 2; let mx = Math.sin(tang), mz = Math.cos(tang); mx += dx / d * (d - 7) * 0.5; mz += dz / d * (d - 7) * 0.5; w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 5, dt); sp = 4;
-            if (w.t - w.st > 1.4 && d < 11) { w.state = 'crouch'; w.st = w.t; w.chain = w.hp < w.maxHp / 2 ? 3 : 2; w.cr = 0.75; S.audio.sfx('growl'); } }
+            if (w.t - w.st > 1.4 && d < 11) { w.state = 'crouch'; w.st = w.t; w.chain = w.hp < w.maxHp / 2 ? 3 : 2; w.cr = 0.75 * S.diff().windup; S.audio.sfx('growl'); } }
           else if (w.state === 'crouch') { if (!w.warned) { w.warned = true; S.fx.warn(w, w.cr); } w.yaw = S.dampAng(w.yaw, face, 12, dt); if (w.t - w.st > w.cr) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
           else if (w.state === 'lunge') { const ls = Math.min(15, d * 2.4 + 6); w.pos.x += w.ldx * ls * dt; w.pos.z += w.ldz * ls * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
             if (d < 1.0 * s && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
-            if (w.t - w.st > 0.42) { w.chain--; if (w.chain > 0) { w.state = 'crouch'; w.st = w.t; w.cr = 0.42; } else { w.state = 'pant'; w.st = w.t; S.ui.toast('It is winded. Now!'); } } }
+            if (w.t - w.st > 0.42) { w.chain--; if (w.chain > 0) { w.state = 'crouch'; w.st = w.t; w.cr = 0.42 * S.diff().windup; } else { w.state = 'pant'; w.st = w.t; S.ui.toast('It is winded. Now!'); } } }
           else if (w.state === 'pant') { w.yaw = S.dampAng(w.yaw, face, 2, dt); if (w.t - w.st > 2.2) { w.state = 'circle'; w.st = w.t; } }
           else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; w.kx *= 0.85; w.kz *= 0.85; if (w.t - w.st > 0.25) { w.state = 'circle'; w.st = w.t; } }
           if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
@@ -324,7 +325,7 @@
           const want = 5, side = (parseInt(w.id.slice(1)) % 2 ? 1 : -1), tang = face + Math.PI / 2 * side; let mx = Math.sin(tang), mz = Math.cos(tang);
           mx += dx / d * (d - want) * 0.4; mz += dz / d * (d - want) * 0.4; const m = Math.hypot(mx, mz); w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 6, dt); sp = 3.4;
           if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { w.state = 'crouch'; w.st = w.t; S.audio.sfx('growl'); }
-        } else if (w.state === 'crouch') { if (!w.warned) { w.warned = true; S.fx.warn(w, 0.55); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > 0.55) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
+        } else if (w.state === 'crouch') { const wu = 0.55 * S.diff().windup; if (!w.warned) { w.warned = true; S.fx.warn(w, wu); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > wu) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
         else if (w.state === 'lunge') {
           w.pos.x += w.ldx * 11 * dt; w.pos.z += w.ldz * 11 * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
           if (d < 0.9 && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
@@ -353,7 +354,7 @@
   };
   A.hurtPlayer = function (nx, nz) {
     const p = A.player; if (p.inv > 0 || p.state === 'roll' || S.flags.invulnerable) return;
-    p.hp = Math.max(0, p.hp - 1); p.inv = 1.1; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
+    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
     if (p.hp <= 0) S.story.event('down');
   };
 

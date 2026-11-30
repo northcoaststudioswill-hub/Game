@@ -21,7 +21,11 @@ window.SH = window.SH || {};
   // the colour helper the portraits use
   // ---- settings, kept in this browser: picture, effects, text, sound, camera, accessibility
   S.settings = Object.assign({ quality: 'auto', bloom: true, dof: true, textSpeed: 'normal', autoAdvance: false, music: 0.7, sfx: 0.85, sens: 1, invert: false, fps: false,
-    largeText: false, contrast: false, calm: false, holdSkip: true, hints: true }, (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.settings') || '{}'); } catch (e) { return {}; } })());
+    largeText: false, contrast: false, calm: false, holdSkip: true, hints: true, difficulty: 'normal', aimAssist: true }, (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.settings') || '{}'); } catch (e) { return {}; } })());
+  // how hard the fights are: what a hit costs her, how much her cuts take off them, how long they wind up, how often
+  // wisps spit. Read at the moment of each hit or wind-up, so a change in the menu applies at once.
+  const DIFF = { easy: { taken: 0.5, out: 1.35, windup: 1.35, gap: 1.5, inv: 1.5 }, normal: { taken: 1, out: 1, windup: 1, gap: 1, inv: 1.1 }, hard: { taken: 1, out: 0.8, windup: 0.8, gap: 0.75, inv: 0.85 } };
+  S.diff = () => DIFF[S.settings.difficulty] || DIFF.normal;
   S.saveSettings = () => { try { localStorage.setItem('starhaven3d.settings', JSON.stringify(S.settings)); } catch (e) {} };
   S.shade = function (hex, f) {
     const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;

@@ -17,14 +17,14 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const key = async (k, hold) => { if (hold) { await page.keyboard.down(k); await page.waitForTimeout(hold); await page.keyboard.up(k); } else await page.keyboard.press(k); };
   // talk through whatever is said: Space finishes typing and goes on; choices are clicked (the first, unless told)
   const talkThrough = async (pick, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 60000)) {
-      const s = await ev(() => ({ busy: SH.story.busy, dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') }));
+      const s = await ev(() => ({ busy: SH.story.busy, dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') || document.getElementById('howto').classList.contains('show') }));
       if (!s) break; if (s.ch) { await page.click(`#choices .choice:nth-child(${(pick || 0) + 1})`).catch(() => {}); }
       else if (s.dlg || s.pg) await page.mouse.click(422, 330);
       else if (!s.busy) return true; await page.waitForTimeout(90); } return false; };
   // tap through dialogue, pages and choices until a condition holds (some scenes run without marking the story busy)
   const advanceUntil = async (cond, pick, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 120000)) {
       if (await page.evaluate(cond).catch(() => false)) return true;
-      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') })); if (!s) return false;
+      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') || document.getElementById('howto').classList.contains('show') })); if (!s) return false;
       if (await page.evaluate(cond).catch(() => false)) return true;   /* look again just before tapping: a tap on the last page reloads the game */
       if (s.ch) await page.click(`#choices .choice:nth-child(${(pick || 0) + 1})`).catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(120); } return false; };
   const tp = (x, z, yaw) => ev(([x, z, yaw]) => { const p = SH.actors.player; p.pos.set(x, SH.world.height(x, z), z); if (yaw != null) p.yaw = yaw; SH.cam.snapBehind(); }, [x, z, yaw]);
@@ -35,7 +35,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await run('title', async () => {
     await check('Title screen shows BEGIN and CHAPTERS; no CONTINUE on a fresh save', await ev(() => !document.getElementById('start').hidden && !document.getElementById('chapters-btn').hidden && document.getElementById('continue').hidden));
     await page.click('#chapters-btn'); await page.waitForTimeout(250); await check('CHAPTERS lists six parts, the Interlude last', await ev(() => document.querySelectorAll('#chapters button').length === 6 && /ASH YARD/.test(document.querySelector('#chapters button:last-child').textContent)));
-    await page.click('#start');
+    await page.click('#start'); await page.waitForTimeout(500);
+    await check('BEGIN first shows How to play, with this device\'s controls', await ev(() => document.getElementById('howto').classList.contains('show') && document.querySelectorAll('#howto .c-tab tr').length >= 8));
+    await page.click('#howto'); await page.waitForTimeout(300);
     await until(() => SH.story.busy, 15000); await page.waitForTimeout(1500); await check('BEGIN starts the opening scene', await ev(() => SH.story.busy));
     await talkThrough(0, 90000); await check('The opening scene ends with Wren in control in Hollowmere', await ev(() => SH.story.ready && !SH.story.busy && SH.actors.player.control));
   });
