@@ -141,10 +141,10 @@
         if (ab.type === 'melee' && (ab.wind >= 0.2 || hostile)) { const arc = ab.arc * Math.PI / 180; geo = new T.CircleGeometry((ab.range + (ab.lunge || 0) * 0.6) / S, 20, -arc / 2, arc); v.follow = true; }
         else if (ab.type === 'line') { geo = new T.PlaneGeometry(ab.range / S, ab.width * 2 / S); geo.translate(ab.range / S / 2, 0, 0); v.follow = true; }
         else if (ab.type === 'aoe' && ab.at !== 'target') { geo = new T.CircleGeometry(ab.radius / S, 32); if (ab.at === 'point') { px = want.pt.x / S; pz = want.pt.y / S; v.follow = false; } else v.follow = true; a = 0; }
-        if (geo) { v.tele = flat(new T.Mesh(geo, basicMat(color, 0.2)), a); v.tele.position.set(px, 0.04, pz); sc.add(v.tele); }
+        if (geo) { v.tele = flat(new T.Mesh(geo, basicMat(want.big ? 0xff1408 : color, 0.2)), a); v.tele.position.set(px, 0.04, pz); sc.add(v.tele); v.teleBig = !!want.big; }
       }
     }
-    if (v.tele) { if (v.follow) v.tele.position.set(X, 0.04, Z); v.tele.material.opacity = 0.12 + (1 - e.t / (e.act.total || e.act.ab.wind || 0.01)) * (e.isPlayer ? 0.12 : 0.3); }
+    if (v.tele) { if (v.follow) v.tele.position.set(X, 0.04, Z); const u2 = 1 - e.t / (e.act.total || e.act.ab.wind || 0.01); v.tele.material.opacity = v.teleBig ? 0.24 + u2 * 0.4 + Math.sin(time * 30) * 0.06 : 0.12 + u2 * (e.isPlayer ? 0.12 : 0.3); }       // a big blow's mark starts bolder and flickers
   }
 
   // ------------------------------------------------------------------ transient effects
@@ -438,6 +438,10 @@
     const cap = o => { const m = Math.hypot(o.x, o.z); if (m > 0.6) { o.x *= 0.6 / m; o.z *= 0.6 / m; } };
     pv.x += ux; pv.z += uz; ev.x -= ux; ev.z -= uz; cap(pv); cap(ev);
     P.vis.g.position.x += ux; P.vis.g.position.z += uz; E.vis.g.position.x -= ux; E.vis.g.position.z -= uz; }
+  const gpos = new T.Vector3();
+  function glint(e) { const c = e.vis && e.vis.c, h = c && (c.wHand || (c.limbs && c.limbs.handR)); if (!h) return; c.root.updateMatrixWorld(true); h.getWorldPosition(gpos);
+    gfx.emit(gpos.x, gpos.y + 0.25, gpos.z, 0, 0.6, 0, 0.35, '#ffffff', 0); for (let i = 0; i < 6; i++) { const a = i * 1.047; gfx.emit(gpos.x, gpos.y + 0.25, gpos.z, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0, 0.22, '#fff6d8', 0); }
+    flashLight(gpos.x * S, gpos.z * S, '#fff2c0', 14); G.sfx('glint'); }
   const pick3 = a => a[Math.floor(Math.random() * a.length)];
   function mortalStep(dt) {
     const m = M, e = m.e, cls = P.cls, def = m.def, k = m.k, IMP = def.imp || 1.2, cast = def.cast != null ? def.cast : (cls === 'sorcerer' || cls === 'cleric'); m.t += dt;
@@ -1034,6 +1038,8 @@
       if (d > ab.castRange) { dx *= ab.castRange / d; dy *= ab.castRange / d; }
       act.pt = { x: e.x + dx, y: e.y + dy }; clampArena(act.pt);
     }
+    // a foe's big blow reads before it lands: a beat longer in the wind-up, and a glint off the weapon as it is drawn back
+    if (!e.isPlayer && (ab.heavy || act.fin) && ab.type === 'melee') { act.total += 0.1; act.big = 1; glint(e); }
     e.state = 'wind'; e.t = act.total;
     if (!ab.basic) {
       if (e.isPlayer) { if (lastAb !== id) addHype(6); lastAb = id; e.recent = (e.recent || []).filter(q => time - q[1] < 8 && q[0] !== id); e.recent.push([id, time]); if (e.recent.length >= 4 && time - (e.showT || -99) > 8) { e.showT = time; e.recent = []; addHype(14); text(e, 'SHOWMAN', '#ffe9a0', true); G.sfx('cheer'); } }
@@ -1369,22 +1375,58 @@
   let hazT = 0, haz = [];
   const rowdy = () => { const t = opp.under != null ? opp.under : Math.max(0, G.OPPONENTS.findIndex(q => q.id === opp.id)); return opp.ascent != null || opp.id === 'mark' || opp.garden ? 0 : t <= 2 ? 1 : t <= 5 ? 0.6 : 0.35; };
   function hazards(dt) {
-    if (phase !== 'fight' || F.ex) { haz.length = 0; return; }
+    if (phase !== 'fight' || F.ex) { haz.forEach(h => { if (h.g) sc.remove(h.g); }); haz.length = 0; return; }
     const rw = rowdy(); if (!rw) return;
     if (hazT <= 0) hazT = rand(13, 19) / rw; hazT -= dt;
     if (hazT <= 0 && time > 6) {
       const tg = Math.random() < 0.5 ? P : E;
-      if (Math.random() < 0.55) { const x = tg.x + (tg.vx || 0) * 0.5 + rand(-20, 20), y = tg.y + (tg.vy || 0) * 0.5 + rand(-20, 20), a = rand(Math.PI, Math.PI * 1.5); haz.push({ k: 'bottle', x, y, r: 44, t: 0, delay: 1.0 }); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#9ad0a0', t: 0, life: 1.0 }); }
-      else { const g = GRATES.slice().sort((p, q) => Math.hypot(tg.x - p[0], tg.y - p[1]) - Math.hypot(tg.x - q[0], tg.y - q[1]))[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4 }); G.sfx('vent'); }
+      const roll = Math.random();
+      if (roll < 0.3) { const x = tg.x + (tg.vx || 0) * 0.5 + rand(-20, 20), y = tg.y + (tg.vy || 0) * 0.5 + rand(-20, 20), a = rand(Math.PI, Math.PI * 1.5); haz.push({ k: 'bottle', x, y, r: 44, t: 0, delay: 1.0 }); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#9ad0a0', t: 0, life: 1.0 }); }
+      else if (roll < 0.55) { const g = GRATES.slice().sort((p, q) => Math.hypot(tg.x - p[0], tg.y - p[1]) - Math.hypot(tg.x - q[0], tg.y - q[1]))[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); G.sfx('vent'); text(tg, 'THE GRATE IS LIVE', '#ff8a2a'); }       // three bursts on a beat: step off, or put them on it
+      else if (roll < 0.8) chainSwing(tg);
+      else gift();
     }
-    for (let i = haz.length - 1; i >= 0; i--) { const h = haz[i], t0 = h.t; h.t += dt;
+    for (let i = haz.length - 1; i >= 0; i--) { const h = haz[i], t0 = h.t; h.t += dt; if (moving(h, i, dt)) continue;
       if (Math.floor(t0 / 0.3) !== Math.floor(h.t / 0.3) && h.t < h.delay) fx.push({ k: 'ring', x: h.x, y: h.y, r: h.r, col: h.k === 'vent' ? '#ff8a2a' : '#ffe9a0', t: 0, life: 0.3 });
       if (h.k === 'vent' && h.t < h.delay && Math.random() < 0.7) gfx.emit(h.x / S + rand(-0.4, 0.4), 0.05, h.y / S + rand(-0.4, 0.4), 0, rand(1, 3), 0, 0.4, '#ff8a2a', -1);
-      if (h.t < h.delay) continue; haz.splice(i, 1);
+      if (h.t < h.delay) continue; if (h.reps > 1) { h.reps--; h.t = 0; h.delay = 1.1; } else haz.splice(i, 1);
       if (h.k === 'vent') { fx.push({ k: 'blast', x: h.x, y: h.y, r: h.r, col: '#ff8a2a', t: 0, life: 0.5 }); for (let fi = 0; fi < 18; fi++) { const fa = rand(0, 6.28), fr = rand(0, h.r / S); gfx.emit(h.x / S + Math.cos(fa) * fr, 0.2, h.y / S + Math.sin(fa) * fr, 0, rand(3, 8), 0, rand(0.5, 1), fi % 2 ? '#ff8a2a' : '#ffd060', -1); } G.sfx('boom'); flashLight(h.x, h.y, '#ff8a2a', 60); mark(h.x, h.y, 1.6, 'scorch'); }
       else { spark(h.x, h.y, 14, '#9ad0a0', 12, 160); G.sfx('bottle'); }
       [P, E].forEach(e => { if (e.state === 'ko' || e.iframe > 0 || e.z > 30 || Math.hypot(e.x - h.x, e.y - h.y) > h.r + ER * 0.5) return; const d = Math.max(1, Math.round(e.maxHp * (h.k === 'vent' ? 0.07 : 0.04))), was = e.hp; e.hp = Math.max(1, e.hp - d); e.flash = 0.1; e.hurt = 0.3; if (h.k === 'vent') { const a = Math.atan2(e.y - h.y, e.x - h.x); e.kx = Math.cos(a) * 150; e.ky = Math.sin(a) * 150; e.kBy = null; } text(e, (h.k === 'vent' ? 'SCORCHED ' : 'BOTTLE ') + (was - e.hp), h.k === 'vent' ? '#ff8a2a' : '#cfe8d0', false); });
     }
+  }
+  // ---- a weighted chain drops out of the dark and sweeps across the sand: its path is marked first, and whoever is on it goes down
+  function chainSwing(tg) {
+    const a = rand(0, 6.28), ux = Math.cos(a), uy = Math.sin(a), cx = tg.x, cy = tg.y, L = 6.8, half = 2.6 * S;
+    fx.push({ k: 'trail', x1: cx - ux * half, y1: cy - uy * half, x2: cx + ux * half, y2: cy + uy * half, col: '#ff5a3a', t: 0, life: 1.4 });
+    const g = new T.Group(), iron = gfx.lambert(0x1c1a1e), link = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, L, 5), iron), ball = new T.Mesh(new T.SphereGeometry(0.42, 10, 8), new T.MeshPhongMaterial({ color: 0x2a2624, shininess: 50, flatShading: true }));
+    link.position.y = -L / 2; ball.position.y = -L; g.add(link); g.add(ball); g.position.set(cx / S, L + 0.7 + 6, cy / S); sc.add(g); G.sfx('vent');
+    haz.push({ k: 'chain', x: cx, y: cy, ux, uy, L, g, ball, t: 0, delay: 1.4, swing: 1.0, hit: {} });
+  }
+  // ---- the stands throw a blade onto the sand: walk over it for a few seconds of harder hits
+  function gift() {
+    let x = 0, y = 0; for (let k = 0; k < 12; k++) { const a = rand(0, 6.28), d = rand(1.5, 4.5) * S; x = Math.cos(a) * d; y = Math.sin(a) * d; if (Math.hypot(x - P.x, y - P.y) > 2 * S && Math.hypot(x - E.x, y - E.y) > 2 * S) break; }
+    const a = rand(0, 6.28); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#ffd36b', t: 0, life: 0.9 });
+    const g = new T.Group(), gold = new T.MeshPhongMaterial({ color: 0xd8d0c0, emissive: 0x6a5010, shininess: 80, flatShading: true }); { const bl = new T.Mesh(new T.BoxGeometry(0.1, 0.03, 0.9), gold), hd = new T.Mesh(new T.BoxGeometry(0.34, 0.06, 0.08), gfx.lambert(0x5a3a1a)); bl.position.z = 0.3; g.add(bl); g.add(hd); }
+    g.position.set(x / S, 0.06, y / S); g.rotation.y = rand(0, 6.28); g.visible = false; sc.add(g);
+    haz.push({ k: 'gift', x, y, g, t: 0, delay: 0.9, life: 9 });
+  }
+  function moving(h, i, dt) {       // the chain and the gift play out over time instead of going off once
+    if (h.k === 'chain') {
+      const T0 = h.delay, sw = h.swing, u = h.t < T0 ? -1 : Math.min(1, (h.t - T0) / sw), th = u <= -1 ? -1.25 : -1.25 + u * 2.5, drop = h.t < T0 ? Math.max(0, 1 - h.t / 0.6) * 6 : h.t > T0 + sw ? (h.t - T0 - sw) * 9 : 0;
+      h.g.position.set(h.x / S, h.L + 0.7 + drop, h.y / S); h.g.rotation.set(0, 0, 0); h.g.rotation.order = 'YXZ'; h.g.rotation.y = Math.atan2(h.ux, h.uy); h.g.rotation.x = -th;       // swinging along the marked line
+      if (h.t >= T0 && h.t <= T0 + sw) { const bx = h.x + h.ux * Math.sin(th) * h.L * S, by = h.y + h.uy * Math.sin(th) * h.L * S, bh = h.L + 0.7 - Math.cos(th) * h.L;
+        if (!h.whoosh && Math.abs(th) < 0.5) { h.whoosh = 1; G.sfx('heavyswing'); }
+        if (bh < 1.6) [P, E].forEach(e => { if (h.hit[e.isPlayer ? 'p' : 'e'] || e.state === 'ko' || e.iframe > 0 || e.z > 30 || Math.hypot(e.x - bx, e.y - by) > ER + 0.55 * S) return; h.hit[e.isPlayer ? 'p' : 'e'] = 1;
+          const d = Math.max(1, Math.round(e.maxHp * 0.06)), was = e.hp; e.hp = Math.max(1, e.hp - d); e.flash = 0.14; e.kx = h.ux * 260 * Math.sign(Math.cos(th) || 1); e.ky = h.uy * 260; e.kBy = null; knockdown(e, 0.7); shake = Math.max(shake, 12); hitstop = Math.max(hitstop, 0.1);
+          G.sfx('wall'); spark(e.x, e.y, 30, '#cfd8e0', 14, 220); text(e, 'THE CHAIN ' + (was - e.hp), '#cfd8e0', true); if (!e.isPlayer) addHype(10); }); }
+      if (h.t > T0 + sw + 0.8) { sc.remove(h.g); haz.splice(i, 1); } return true; }
+    if (h.k === 'gift') {
+      if (h.t >= h.delay && !h.g.visible) { h.g.visible = true; G.sfx('clang'); spark(h.x, h.y, 10, '#ffd36b', 8, 120); text(P, 'A BLADE FROM THE STANDS', '#ffd36b'); }
+      if (h.g.visible) { h.g.position.y = 0.06 + Math.abs(Math.sin(h.t * 4)) * 0.05; if (Math.random() < dt * 6) gfx.emit(h.x / S, 0.2, h.y / S, 0, rand(0.5, 1.2), 0, 0.5, '#ffd36b', 0);
+        if (P.state !== 'ko' && Math.hypot(P.x - h.x, P.y - h.y) < ER + 18) { setBuff(P, 'dmg', 7, 0.4); text(P, 'ARMED BY THE CROWD', '#ffd36b', true); G.sfx('buff'); addHype(8); sc.remove(h.g); haz.splice(i, 1); return true; } }
+      if (h.t > h.life) { sc.remove(h.g); haz.splice(i, 1); } return true; }
+    return false;
   }
   let dtFx = 0;
   F.update = function (rdt) {
@@ -1556,7 +1598,7 @@
   F.hitTest = (a2, t2, ab2, o2) => hit(a2, t2, ab2, o2 || {});
   F.eggApi = { hit, text, spark, blood, mark, sever, S, fx: o => fx.push(o), shake: v => { shake = Math.max(shake, v); }, stop: v => { hitstop = Math.max(hitstop, v); }, alive: e => e && e.hp > 0 && phase === 'fight' };
   F.edgeApi = { text, heal, setBuff: (e, k, t, a) => setBuff(e, k, t, a), knockdown: (e, t) => knockdown(e, t), spark, S, fx: o => fx.push(o) };
-  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
+  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
   // a save that comes back with a bout still open means the fighter walked out of the pit mid-fight: the same as Forfeit
   function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won && b.pay && b.id) {       // a bout won before the page closed is paid as it would have been on the results card
       const q = b.pay, rank0 = G.rankOf(st.respect); st.wins = st.wins || {}; st.wins[b.id] = (st.wins[b.id] || 0) + 1; st.coin = (st.coin || 0) + (q.coin || 0); st.respect = (st.respect || 0) + (q.respect || 0); st.hero.xp = (st.hero.xp || 0) + (q.xp || 0);

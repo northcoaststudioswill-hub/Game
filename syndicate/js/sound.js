@@ -49,6 +49,7 @@
     spellhit: () => { tone(R(520, 620), 0.22, 'sine', 0.13, 0.35); tone(1240, 0.14, 'triangle', 0.07, 0.5, 0.01); hiss(0.2, 0.2, 1800, 'bandpass', 0, 500, 1.2); tone(58, 0.2, 'sine', 0.24, 0.6); },
     bigcrit: () => { hiss(0.26, 0.46, 900, 'lowpass'); tone(44, 0.34, 'sine', 0.46, 0.5); tone(R(170, 190), 0.18, 'square', 0.14, 0.4); tone(1320, 0.3, 'triangle', 0.09, 1.4, 0.01); hiss(0.1, 0.22, 5000, 'highpass', 0.01); },
     heavyswing: () => { hiss(0.24, 0.22, 500, 'bandpass', 0, 2200, 1.6, 0.1); tone(90, 0.2, 'sine', 0.1, 0.6); },
+    glint: () => { tone(2640, 0.09, 'sine', 0.07, 1, 0); tone(3520, 0.14, 'triangle', 0.05, 0.8, 0.03); hiss(0.05, 0.08, 7000, 'highpass'); },       // light catching a blade being drawn back
     lightswing: () => { hiss(0.09, 0.15, 2600, 'bandpass', 0, 5200, 2.2, 0.03); },
     sever: () => { hiss(0.09, 0.4, 4200, 'bandpass', 0, 900, 2); hiss(0.34, 0.34, 420, 'lowpass', 0.03); tone(120, 0.2, 'sawtooth', 0.12, 0.3, 0.02); for (let i = 0; i < 4; i++) hiss(0.06, 0.16, R(500, 1100), 'bandpass', 0.12 + i * 0.07, 0, 4); },
     impale: () => { hiss(0.05, 0.42, 3000, 'bandpass', 0, 700, 3); tone(64, 0.32, 'sine', 0.44, 0.5); tone(1650, 0.3, 'triangle', 0.07, 0.9, 0.02); hiss(0.4, 0.3, 380, 'lowpass', 0.04); },
