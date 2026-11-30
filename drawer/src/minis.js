@@ -451,6 +451,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
+  introDrop(g, u, t);                         // dropping in during the countdown (show.js)
   const fsOn = fallShowPre(g, u, t, dt);      // falling off: the party-game show takes over
   if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
   if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); if (t.rag) t.rag.knock = u.knock; u.knock = null; }
@@ -493,6 +494,7 @@ function drawLabels(g) {
     ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = COLORS[u.seat]; ctx.setLineDash([12, 7]); ctx.lineDashOffset = -T * 40;
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
+  introDraw(g); if (g.done) { loserGag(g); loserTick(g); }
   pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }

@@ -163,7 +163,7 @@ function ghostTick(g, dt) {
   }
 }
 function ghostDraw(g) {
-  if (g.teams) return;
+  if (g.teams) return;   // (drawn during the finish too, for the sticky note)
   for (const u of g.us) {
     const G2 = u.ghost; if (!G2) continue;
     const bob = Math.sin(G2.t * 3 + u.seat) * 0.15; let [sx, sy] = toScreen(new THREE.Vector3(G2.x, (u.fs ? u.fs.y0 : 0) + 1.5 + bob, G2.z)); sx = clamp(sx, 60, W - 60); sy = clamp(sy, 90, H - 130); const col = COLORS[u.seat];
@@ -176,6 +176,7 @@ function ghostDraw(g) {
     if (pt) { ctx.save(); ctx.beginPath(); ctx.arc(sx, sy - 4, 17, 0, 7); ctx.clip(); ctx.globalAlpha = 0.8 * a; ctx.drawImage(pt, sx - 17, sy - 21, 34, 34); ctx.restore(); }
     txt(SEATS[u.seat].cpu ? 'CPU' : 'P' + (u.seat + 1), sx, sy - 42, 15, col, 'center', 4);
     if (!SEATS[u.seat].cpu && G2.t < 4) txt('A 🎉  B boo', sx, sy + 44, 12, '#fff', 'center', 3);
+    if (u.note && g.done) { ctx.save(); ctx.translate(sx + 4, sy - 4); ctx.rotate(-0.15); ctx.fillStyle = '#ffe66b'; ctx.fillRect(-30, -22, 60, 40); txt('TRY', 0, -10, 13, INK, 'center', 0); txt('AGAIN!', 0, 6, 13, INK, 'center', 0); ctx.restore(); }
     if (G2.say && (G2.say.t += 1 / 60) < 0.9) txt(G2.say.text, sx + 30, sy - 30 - G2.say.t * 20, 20, col, 'left', 5);
     ctx.restore();
   }
@@ -214,7 +215,7 @@ function replayCapture() {
   try { fr.c.getContext('2d').drawImage(glc, 0, 0, RP.W, RP.H); } catch (e) { RP.on = false; return; }
   fr.pos = {}; for (const u of g.us) if (u.toy && u.toy.root.visible) { const q = u.toy.root.position; fr.pos[u.seat] = toScreen(new THREE.Vector3(q.x, q.y + 0.7, q.z)); }
   fr.g = g; fr.n = (RP.n = (RP.n || 0) + 1); RP.i = (RP.i + 1) % 30;
-  const r = RP.cur; if (r && r.after > 0) { r.frames.push(copyFrame(fr)); r.after--; }
+  const r = RP.cur; if (r && r.after > 0) { r.frames.push(copyFrame(fr)); r.after--; if (r.after === 0) highlightKeep(r.g, r.frames, r.seat); }
 }
 function copyFrame(fr) { const c = document.createElement('canvas'); c.width = RP.W; c.height = RP.H; c.getContext('2d').drawImage(fr.c, 0, 0); return { c, pos: Object.assign({}, fr.pos) }; }
 function replayStart(g, u) {
@@ -224,7 +225,7 @@ function replayStart(g, u) {
   RP.cur = { g, seat: u.seat, frames: past, after: 12, t: 0, doneT: 0 };
 }
 function replayDraw(g) {
-  const r = RP.cur; if (!r || r.g !== g) return;
+  const r = RP.cur; if (!r || r.g !== g || (g.done && g.photo)) return;      // the finish has its own photo and reel
   if (r.after > 0 && !g.done) return;                          // still recording the launch
   r.t += 1 / 60; const n = r.frames.length, k = Math.min(n - 1, Math.floor(r.t * 30 * 0.6));
   if (r.t * 30 * 0.6 > n + 12) { RP.cur = null; return; }

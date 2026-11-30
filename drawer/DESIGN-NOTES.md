@@ -736,3 +736,17 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
   - Whoopee Cushion: left behind you; whoever steps on it gets PFFFT-launched while everyone laughs.
   - Confetti Cannon: a burst that pushes everyone near you back ("SURPRISE!") and fills the screen with confetti for a moment.
 - **Known:** a giant toy's physics body keeps its normal size, so the drawn gap can reach 0.12 while it's giant.
+
+## v3.3: the show around each minigame (minigame upgrade stage 4; src/show.js)
+- **Drop-in entrances:** during the 3-2-1 countdown the toys drop into the arena one at a time with a thump, a dust puff, a cheer or taunt, and their name.
+- **Photo finish:**
+  - The moment a game ends, the final frame is captured with a camera shutter and a white flash.
+  - It slides in as a taped-on polaroid ("PHOTO FINISH · Coin wins!") under a big FINISH!.
+- **Last-place gag (friendly):**
+  - If last place is still standing, a paper cup drops onto its head (BONK) and it sulks.
+  - If it's a ghost, it gets a "TRY AGAIN!" sticky note.
+- **Highlight reel:**
+  - Every knock-off replay is also kept as a small clip (the last 3 per game).
+  - After the photo they play one after another in a HIGHLIGHTS box, like an old tape.
+- **Finish length:** it now lasts 2.6 s plus the reel, and A skips. The live replay box hides once the photo is up.
+- **Camera:** every game except Ruler Rush (which has its own race camera) already uses the follow camera. It keeps everyone on screen and moves and zooms with the action.

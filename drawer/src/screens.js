@@ -86,10 +86,11 @@ function runMinigame(id, seats, label) {
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
         update(dt) {
-          if (cd > 0) { cd -= dt; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) sfx('go'); return; }
+          if (cd > 0) { cd -= dt; if (!TEST) g.introT = 3 - cd; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) { sfx('go'); g.introT = 99; } return; }
           if (!g.done) { g.update(dt); return; }
           end += dt;
-          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
+          const endLen = TEST ? 0.2 : 2.6 + reelDuration(g);                 // the photo, then the highlight reel (A skips)
+          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
@@ -97,9 +98,13 @@ function runMinigame(id, seats, label) {
           else if (g.t < 0.6) txt('GO!', W / 2, H / 2 - 40, 140, '#ffe680', 'center', 14);
           if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, '#fff', 'center', 6);
           if (g.done) {
-            txt('FINISH!', W / 2, H / 2 - 40, 110, '#ffe680', 'center', 14);
-            const best = seats.filter(s => g.ranks[s] === 0);
-            txt(best.map(s => CASTI[SEATS[s].char].name).join(' & ') + (best.length > 1 ? ' win!' : ' wins!'), W / 2, H / 2 + 50, 34, '#fff', 'center', 6);
+            photoTake(g);                                                       // the final moment, frozen (show.js)
+            const best = seats.filter(s => g.ranks[s] === 0), who = best.map(s => CASTI[SEATS[s].char].name).join(' & ') + (best.length > 1 ? ' win!' : ' wins!');
+            const up = g.photo ? 1 : 0;
+            txt('FINISH!', W / 2, up ? 92 : H / 2 - 40, up ? 80 : 110, '#ffe680', 'center', 14);
+            if (!up) txt(who, W / 2, H / 2 + 50, 34, '#fff', 'center', 6);
+            photoDraw(g, who); reelDraw(g, end);
+            if (!TEST && end > 1.2) txt('A to continue', W - 20, H - 18, 16, '#e9dcc2', 'right', 4);
           }
         },
       };

@@ -26,7 +26,7 @@ No limits: rules can change if it makes a game more fun. The order is systems fi
 | v3.0 | Clobber: hold-X haymakers, floppy knockouts that can be carried and thrown, heavier hits, impact rings, camera punch-in | ✅ |
 | v3.1 | Ledges: hands on the real lip, stomp and ankle pulls, taller drops, bounces on the way down, edge teeter | ✅ |
 | v3.2 | Pickups: silly weapons, body power-ups, party gags (shared drop system) | ✅ |
-| v3.3 | Show: entrance drop-ins, photo finish, loser gags, highlight reel, camera that follows in every game | |
+| v3.3 | Show: entrance drop-ins, photo finish, loser gags, highlight reel, camera that follows in every game | ✅ |
 | v3.4 | CPU goofs: showing off, friendly fire, trips, bad timing | |
 | v3.5 | Audio: per-game music, crowd, meatier hits, announcer | |
 | v3.6 | Graphics: arena dressing, lighting per game, effects, HUD | |
