@@ -13581,6 +13581,7 @@ function render3d(dt) {
   if (!WORLD) { R3.setClearColor('#1a120c'); R3.clear(); return; }
   const w = WORLD;
   if (w.tick) w.tick(dt);
+  if (w.followG) followCam(w, w.followG);
   if (w.phys) physStep(w, dt);
   w.puffs.tick(dt);
   // camera ease + shake
@@ -14236,8 +14237,9 @@ function physDraw(rag) {
 // The simulation runs on a flat plane in "pixels" (x right, y toward the camera) and is shown in 3D.
 
 const S3 = 1 / 50;
+function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
-  return { seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  return { boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -14247,6 +14249,7 @@ function addToys(g, scale = 1.35) {
     u.ring = mk(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 32), mat(COLORS[u.seat], { r: 0.5, op: 0.85 }), 0, 0.02, 0, u.toy.root, false);
     g.world.scene.add(u.toy.root);
   }
+  g.world.followG = g;
 }
 function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
@@ -14309,10 +14312,10 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt), vmax = u.holding ? maxV * 0.5 : maxV;
+    const k = Math.min(1, grip * dt), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0));
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
-    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
     // soft auto-aim for people: a punch or grab turns you toward the toy you're roughly facing
     if ((c.punch || c.grab) && o.grab && !SEATS[u.seat].cpu && !u.holding) {
@@ -14367,6 +14370,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (u.z <= 0) { u.z = 0; if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
     }
   }
+  pushOutOfCover(g);
   if (o.noBump) return;
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const a = us[i], b = us[j];
@@ -14420,7 +14424,7 @@ function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
 function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
   if (g.hangOK && !u.heldBy && u.stun < 0.3 && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {
-    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7; u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
+    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3); u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
     popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
@@ -14439,6 +14443,61 @@ function aimTarget(us, u, range = 110, cone = 0.3) {
     if (score < bd) { bd = score; best = v; }
   }
   return best;
+}
+// ---- cover: solid props in the arena. Toys bump off them, balls bounce off them, they block the fan's wind ----
+function propMesh(kind, rpx) {
+  const r = rpx * S3, g = new THREE.Group();
+  if (kind === 'spool') { mk(new THREE.CylinderGeometry(r * 0.8, r * 0.8, 1.1, 28), mat('#d6524a', { r: 0.7, sheen: 0.6 }), 0, 0.6, 0, g); for (const y of [0.04, 1.16]) mk(roundCyl(r, 0.1, 0.03, 32), mat('#c99a62', { r: 0.5, cc: 0.4 }), 0, y, 0, g); }
+  if (kind === 'box') { mk(roundedBox(r * 1.7, 0.9, r * 1.2, 0.08), mat('#3d6fc0', { r: 0.6 }), 0, 0.45, 0, g); mk(roundedBox(r * 1.72, 0.12, r * 1.22, 0.04), mat('#f2c533', { r: 0.6 }), 0, 0.92, 0, g); }
+  if (kind === 'eraser') { mk(roundedBox(r * 1.7, 0.8, r * 1.1, 0.2), mat('#f29bb5', { r: 0.85, cc: 0 }), 0, 0.4, 0, g); mk(roundedBox(r * 0.7, 0.82, r * 1.12, 0.2), mat('#6fa8dc', { r: 0.7 }), r * 0.5, 0.41, 0, g); }
+  if (kind === 'cap') { mk(new THREE.CylinderGeometry(r, r * 1.03, 0.55, 40), mat('#3fb35a', { m: 0.5, r: 0.3, cc: 1 }), 0, 0.28, 0, g); }
+  if (kind === 'book') { mk(roundedBox(r * 1.9, 1.1, r * 1.3, 0.05), mat(pick(['#c8423a', '#3f9a55', '#8a62d6']), { r: 0.6, cc: 0.2 }), 0, 0.55, 0, g); mk(roundedBox(r * 1.8, 0.95, r * 1.25, 0.04), mat('#f4efe2', { r: 0.9 }), 0.05, 0.55, 0, g); }
+  if (kind === 'sharpener') { mk(roundedBox(r * 1.4, 0.8, r * 1.4, 0.1), mat('#c9ccd1', { m: 0.9, r: 0.3 }), 0, 0.4, 0, g); mk(new THREE.CylinderGeometry(r * 0.35, r * 0.35, 0.1, 20), mat('#222'), 0, 0.5, r * 0.7, g).rotation.x = Math.PI / 2; }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+function addCover(g, list, y = 0) {
+  g.obstacles = g.obstacles || [];
+  for (const [kind, x, yy, r] of list) {
+    const m = propMesh(kind, r); m.position.set((x - g.CX) * S3, y, (yy - g.CY) * S3); m.rotation.y = rand(-0.5, 0.5); g.world.scene.add(m);
+    g.obstacles.push({ x, y: yy, r });
+  }
+}
+function pushOutOfCover(g) {
+  if (!g.obstacles) return;
+  for (const u of g.us) {
+    if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.z > 50) continue;
+    for (const o of g.obstacles) {
+      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), min = o.r + u.r * 0.8;
+      if (d >= min || d < 0.001) continue;
+      const nx = dx / d, ny = dy / d; u.x = o.x + nx * min; u.y = o.y + ny * min;
+      const kn = u.kx * nx + u.ky * ny; if (kn < 0) { u.kx -= 1.6 * kn * nx; u.ky -= 1.6 * kn * ny; if (kn < -250) { u.stun = Math.max(u.stun, 0.4); u.knock = [nx, ny]; sfx('bump'); SHAKE = Math.max(SHAKE, 5); } }
+      const mn = u.mvx * nx + u.mvy * ny; if (mn < 0) { u.mvx -= mn * nx; u.mvy -= mn * ny; }
+    }
+  }
+}
+// 1 in open wind, 0.15 behind cover (something between the fan and you)
+function windCover(g, x, y) {
+  if (!g.obstacles || !g.fanPos) return 1;
+  const [fx, fy] = g.fanPos, vx = x - fx, vy = y - fy, L2 = vx * vx + vy * vy;
+  for (const o of g.obstacles) {
+    const t = ((o.x - fx) * vx + (o.y - fy) * vy) / L2; if (t <= 0 || t >= 1) continue;
+    const px = fx + vx * t, py = fy + vy * t; if (Math.hypot(o.x - px, o.y - py) < o.r * 1.15) return 0.15;
+  }
+  return 1;
+}
+// one camera for every arena: frames all the toys, closer when they bunch up, wider when they spread out
+function followCam(w, g) {
+  if (!w.baseOff) { w.baseOff = w.cam.pos.clone().sub(w.cam.look); w.baseLook = w.cam.look.clone(); }
+  const c = new THREE.Vector3(); let n = 0;
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || (u.out >= 0 && !u.falling) || u.falling > 0.4) continue; c.add(u.toy.root.position); n++; }
+  if (!n) return;
+  c.divideScalar(n); c.y = Math.max(0, Math.min(c.y, 3));
+  let spread = 0;
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || (u.out >= 0 && !u.falling) || u.falling > 0.4) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
+  const k = clamp(0.62 + spread / 13, 0.66, 1.3);
+  w.cam.look.set(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
+  w.cam.pos.copy(w.cam.look).addScaledVector(w.baseOff, k * 1.12);
 }
 function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
@@ -14514,11 +14573,11 @@ MINIS.fidget = {
   how: 'Stay on the fidget spinner. It spins faster and faster. Shove the others, or grab one and throw them off. Last one on wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 392, HUB = 140, L = 232, HW = 60, LOBE = 88;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 9, fog: [16, 34], sunPos: [5, 14, 7] });
+    const CX = 640, CY = 392, HUB = 200, L = 340, HW = 85, LOBE = 125;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 13, fog: [16, 34], sunPos: [5, 14, 7] });
     const g = { CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 92, CY + Math.sin(a) * 92)); });
+    seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 130, CY + Math.sin(a) * 130)); });
     g.us.forEach(u => u.dashCd = 2.5);
     world.scene.add(floorPlane(80, 80, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [6, 6]), -7));
     const spin = new THREE.Group(); world.scene.add(spin);
@@ -14576,7 +14635,7 @@ MINIS.fidget = {
         if (!u.alive || u.falling) continue;
         const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
-        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
+        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * 0.68 * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
       }
       stepRunners(g, dt, ai, { grab: true, noPunch: true });
       for (const u of g.us) {
@@ -14615,8 +14674,8 @@ MINIS.vacuum = {
   how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Grab someone and throw them in. Last one left wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const FX = 110, FY = 120, FW = 1060, FH = 560, CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 15, sunPos: [6, 18, 8] });
+    const FW = 1560, FH = 820, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 22, sunPos: [6, 18, 8] });
     const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], heads: [], warn: [], next: 1.6 };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + FH / 2)));
@@ -14653,7 +14712,7 @@ MINIS.vacuum = {
     };
     const red = mat('#e0483a', { r: 0.3, cc: 1 }), black = mat('#1d1d20', { r: 0.8 }), hose = mat('#3f4652', { r: 0.5, cc: 0.4 });
     const spawn = () => {
-      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1, span = Math.min(250, 110 + g.t * 4.5);
+      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1, span = Math.min(330, 140 + g.t * 5);
       const c = axis === 'x' ? rand(FY + span * 0.5, FY + FH - span * 0.5) : rand(FX + span * 0.5, FX + FW - span * 0.5);
       const plane = mk(new THREE.PlaneGeometry(axis === 'x' ? FW * S3 : span * 2 * S3, axis === 'x' ? span * 2 * S3 : FH * S3),
         new THREE.MeshBasicMaterial({ color: '#ff3b2a', transparent: true, opacity: 0.2, depthWrite: false }),
@@ -14674,7 +14733,7 @@ MINIS.vacuum = {
     g.update = dt => {
       if (g.done) return;
       g.t += dt; g.next -= dt;
-      if (g.next <= 0) { spawn(); if (g.t > 22 && Math.random() < 0.5) spawn(); g.next = Math.max(1.4, 3.3 - g.t * 0.055); }
+      if (g.next <= 0) { spawn(); if (g.t > 22 && Math.random() < 0.5) spawn(); g.next = Math.max(1.0, 2.5 - g.t * 0.05); }
       g.warn = g.warn.filter(w => {
         w.t -= dt; if (w.t > 0) return true;
         world.scene.remove(w.plane);
@@ -14728,16 +14787,16 @@ MINIS.soap = {
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
   controls: [['stick', 'Slide'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX0 = 330, HY0 = 150;
-    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 10, sunPos: [4, 16, 8] });
+    const CX = 640, CY = 400, HX0 = 480, HY0 = 230;
+    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 15, sunPos: [4, 16, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], hx: HX0, hy: HY0, tx: 0, ty: 0, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 50 : -50))));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 190, CY + (i % 2 ? 70 : -70))));
     g.us.forEach(u => u.dashCd = 2);
     const water = mk(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ color: '#7fc8dd', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85 }), 0, -0.55, 0, world.scene, false);
     water.rotation.x = -Math.PI / 2;
     world.scene.add(floorPlane(60, 60, null, -2.4, '#e9f1f3'));
-    const rim = mk(new THREE.TorusGeometry(13, 1.2, 16, 80), mat('#f7fbfc', { r: 0.15, cc: 1 }), 0, -0.4, 0, world.scene); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.62, 1);
+    const rim = mk(new THREE.TorusGeometry(18, 1.4, 16, 96), mat('#f7fbfc', { r: 0.15, cc: 1 }), 0, -0.4, 0, world.scene); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.62, 1);
     const bar = new THREE.Group(); world.scene.add(bar);
     const soap = mk(roundedBox(HX0 * 2 * S3, 0.9, HY0 * 2 * S3, 0.4, 4), mat('#f6c3d6', { r: 0.18, cc: 1, sheen: 0.4 }), 0, -0.45, 0, bar);
     const label = mk(new THREE.PlaneGeometry(3.2, 1.2), mat('#ffffff', { r: 0.4, op: 0.55, map: canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#f6c3d6'; x.fillRect(0, 0, w, h); x.fillStyle = '#e28bb0'; x.font = 'bold 64px sans-serif'; x.textAlign = 'center'; x.fillText('SUDS', w / 2, 70); }) }), 0, 0.005, 0, bar, false);
@@ -14807,11 +14866,11 @@ MINIS.dodge = {
   how: 'Grab a dust bunny by running over it, then throw it at the other side. Three hits and you are out. Knock out the whole other team to win.',
   controls: [['stick', 'Move'], ['A', 'Throw'], ['B', 'Dodge']],
   create(seats, teams) {
-    const FX = 140, FY = 150, FW = 1000, FH = 500, CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 15, 12.5], look: [0, 0, 0.8], shadowBox: 14 });
+    const FW = 1400, FH = 700, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 15, 12.5], look: [0, 0, 0.8], shadowBox: 21 });
     const g = { CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], balls: [], teams };
     teams.forEach((tm, ti) => tm.forEach((s, k) => {
-      const u = makeRunner(s, ti ? CX + 300 : CX - 300, tm.length === 1 ? CY : CY + (k ? 110 : -110));
+      const u = makeRunner(s, ti ? CX + 420 : CX - 420, tm.length === 1 ? CY : CY + (k ? 160 : -160));
       u.team = ti; u.hp = 3; u.inv = 0; u.ball = null; u.face = [ti ? -1 : 1, 0]; g.us.push(u);
     }));
     const court = canvasTex(1024, 512, (x, w, h) => {
@@ -14825,6 +14884,7 @@ MINIS.dodge = {
     mk(roundedBox(0.4, 0.14, FH * S3 + 0.6, 0.05), mat('#f2d34b', { r: 0.4, cc: 0.6 }), 0, 0.07, 0, world.scene);
     woodWalls(world, FW * S3, FH * S3, 0.8);
     addToys(g);
+    addCover(g, [['book', CX - 250, CY - 150, 55], ['book', CX - 250, CY + 150, 55], ['book', CX + 250, CY - 150, 55], ['book', CX + 250, CY + 150, 55]]);
     for (const u of g.us) u.ring.material = mat(u.team ? '#3d7be0' : '#e8473f', { r: 0.5, op: 0.85 });
     const fuzz = mat('#9a9188', { r: 1, cc: 0, sheen: 1, sheenColor: '#ffffff' });
     const makeBall = (x, y) => {
@@ -14834,7 +14894,7 @@ MINIS.dodge = {
       for (const sx of [-1, 1]) { mk(GEO.sphere, mat('#ffffff', { r: 0.2 }), sx * 0.09, 0.07, 0.25, grp, false).scale.setScalar(0.06); mk(GEO.sphere, mat('#111111'), sx * 0.09, 0.07, 0.3, grp, false).scale.setScalar(0.03); }
       return { x, y, vx: 0, vy: 0, z: 0.3, vz: 0, held: null, flying: false, team: -1, mesh: grp, spin: 0 };
     };
-    for (const y of [CY - 150, CY, CY + 150]) g.balls.push(makeBall(CX, y));
+    for (const y of [CY - 280, CY - 140, CY, CY + 140, CY + 280]) g.balls.push(makeBall(CX, y));
     const side = u => u.team ? [CX + u.r, FX + FW - u.r] : [FX + u.r, CX - u.r];
     const foes = u => g.us.filter(o => o.team !== u.team && o.out < 0);
     const throwBall = u => {
@@ -14900,6 +14960,7 @@ MINIS.dodge = {
           }
           if (b.z <= 0.3 && b.vz < 0) { b.flying = false; b.vx *= 0.5; b.vy *= 0.5; }
         }
+        for (const o of g.obstacles || []) { const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy); if (d < o.r + 18 && d > 0.01) { const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x = o.x + nx * (o.r + 18); if (vn < 0) { b.vx -= 1.7 * vn * nx; b.vy -= 1.7 * vn * ny; if (b.flying) { b.flying = false; sfx('bump'); } } } }
         if (!b.flying) { const f = Math.exp(-3 * dt); b.vx *= f; b.vy *= f; b.z = 0.3; }
         if (b.x < FX + 20) { b.x = FX + 20; b.vx = Math.abs(b.vx) * 0.5; b.flying = false; }
         if (b.x > FX + FW - 20) { b.x = FX + FW - 20; b.vx = -Math.abs(b.vx) * 0.5; b.flying = false; }
@@ -14946,11 +15007,11 @@ MINIS.avalanche = {
   how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const FX = 190, FY = 140, FW = 900, FH = 500, CX = 640, CY = 390;
-    const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 14, sunPos: [6, 18, 9] });
+    const FW = 1300, FH = 720, CX = 640, CY = 390, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 21, sunPos: [6, 18, 9] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], junk: [], warn: [], next: 1.2, tilt: 0.25, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 160)));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 220)));
     g.us.forEach(u => u.dashCd = 2);
     const arena = new THREE.Group(); world.scene.add(arena);
     const fl = floorPlane(FW * S3, FH * S3, linerTexA()); arena.add(fl);
@@ -15061,11 +15122,11 @@ MINIS.stapler = {
   how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX = 330, HY = 125;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 10, fog: [16, 36], sunPos: [5, 14, 8] });
+    const CX = 640, CY = 400, HX = 470, HY = 180;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 15, fog: [16, 36], sunPos: [5, 14, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], next: 6, warn: 0, snapT: 9, banner: null, snaps: 0 };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 30 : -30))));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 200, CY + (i % 2 ? 50 : -50))));
     g.us.forEach(u => u.dashCd = 2);
     world.scene.add(floorPlane(80, 80, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [6, 6]), -4.2));
     const L = HX * 2 * S3, Wd = HY * 2 * S3, hinge = -L / 2;
@@ -15143,11 +15204,11 @@ MINIS.sling = {
   controls: [['stick', 'Move / aim'], ['A', 'Hold to pull back, let go to fling']],
   create(seats) {
     const CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 15, 11], look: [0, 0, 0.6], shadowBox: 13, fog: [20, 44], sunPos: [6, 16, 8] });
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 15, 11], look: [0, 0, 0.6], shadowBox: 19, fog: [20, 44], sunPos: [6, 16, 8] });
     const g = { CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null, nextSink: 14 };
-    const spots = [[400, 260], [880, 260], [400, 560], [880, 560], [640, 410]];
+    const spots = [[400, 260], [880, 260], [400, 560], [880, 560], [640, 410]].map(([x, y]) => [CX + (x - CX) * 1.5, CY + (y - CY) * 1.5]);
     const cols = ['#f29bb5', '#8fd3f4', '#c2e59c', '#ffd27f', '#d7b8f3'];
-    g.isl = spots.map(([x, y], i) => ({ x, y, r: i === 4 ? 85 : 120, alive: true, sink: 0, mesh: null, col: cols[i] }));
+    g.isl = spots.map(([x, y], i) => ({ x, y, r: i === 4 ? 105 : 145, alive: true, sink: 0, mesh: null, col: cols[i] }));
     seats.forEach((s, i) => { const is = g.isl[i % 4]; const u = makeRunner(s, is.x, is.y); u.charge = 0; u.face = [CX - is.x, CY - is.y].map(v => v / Math.hypot(CX - is.x, CY - is.y)); g.us.push(u); });
     world.scene.add(floorPlane(90, 90, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [7, 7]), -5));
     for (const is of g.isl) {
@@ -15267,11 +15328,11 @@ MINIS.glue = {
   how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX = 300, HY = 185;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 12, fog: [18, 40], sunPos: [5, 15, 8] });
+    const CX = 640, CY = 400, HX = 440, HY = 270;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 18, fog: [18, 40], sunPos: [5, 15, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], pud: [], drips: [], next: 1.5, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 140, CY + Math.sin(a) * 90)); });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 210, CY + Math.sin(a) * 130)); });
     g.us.forEach(u => u.dashCd = 2);
     world.scene.add(floorPlane(90, 90, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [7, 7]), -4.5));
     const book = new THREE.Group(); world.scene.add(book);
@@ -15288,6 +15349,7 @@ MINIS.glue = {
     mk(new THREE.PlaneGeometry(0.7, 0.6), mat('#ffffff', { map: canvasTex(128, 110, (x, w, h) => { x.fillStyle = '#f08a24'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('GLUE', w / 2, 68); }) }), 0, 0.1, 0.46, bottle, false);
     bottle.position.set(0, 6, 0);
     addToys(g);
+    addCover(g, [['sharpener', CX - 220, CY + 60, 45], ['eraser', CX + 200, CY - 80, 50]]);
     const glueM = new THREE.MeshPhysicalMaterial({ color: '#fbfbf6', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.88 });
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY), x - (CX - HX + (g.close || 0)));
     const glueAt = (x, y) => g.pud.some(p => Math.hypot(x - p.x, y - p.y) < p.r);
@@ -15395,11 +15457,11 @@ MINIS.brawl = {
   how: 'A free-for-all in an open drawer. Punch people dizzy, grab them and toss them out the open front. Pens, rulers and big erasers lie around: walk over one to pick it up and hit harder. Last one in the drawer wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch / swing (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const FX = 210, FY = 150, FW = 860, FH = 470, CX = 640, CY = 385;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 14, sunPos: [5, 16, 9] });
+    const FW = 1260, FH = 690, CX = 640, CY = 385, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 21, sunPos: [5, 16, 9] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], items: [], nextItem: 6, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 170 + (i % 2) * 60)));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 230 + (i % 2) * 80)));
     g.us.forEach(u => u.dashCd = 1.5);
     const fl = floorPlane(FW * S3, FH * S3, linerTexA()); world.scene.add(fl);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
@@ -15409,6 +15471,7 @@ MINIS.brawl = {
     mk(roundedBox(FW * S3 + 1.2, 0.35, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -0.2, FH * S3 / 2 + 0.25, world.scene);
     mk(roundedBox(FW * S3 + 1.2, 4, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -2.4, FH * S3 / 2 + 0.25, world.scene);
     addToys(g);
+    addCover(g, [['spool', CX - 330, CY - 120, 55], ['box', CX + 320, CY + 60, 60], ['eraser', CX - 80, CY + 170, 55], ['cap', CX + 140, CY - 190, 50]]);
     const KINDS = {
       pen: { reach: 40, pow: 120, daze: 1.5, uses: 7, build: () => { const m = new THREE.Group(); mk(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 10), mat('#2a55d0', { cc: 1 }), 0, 0, 0, m); mk(new THREE.ConeGeometry(0.06, 0.2, 10), mat('#c9ccd1', { m: 1 }), 0, 0.75, 0, m); return m; } },
       ruler: { reach: 34, pow: 70, daze: 1, wide: true, uses: 7, build: () => { const m = new THREE.Group(); mk(roundedBox(0.22, 1.7, 0.04, 0.02), mat('#f2d34b', { cc: 0.6 }), 0, 0, 0, m); return m; } },
@@ -15419,7 +15482,7 @@ MINIS.brawl = {
       const mesh = KINDS[kind].build(); mesh.rotation.z = Math.PI / 2; world.scene.add(mesh);
       g.items.push({ kind, x, y, mesh });
     };
-    for (let k = 0; k < 3; k++) spawnItem();
+    for (let k = 0; k < 5; k++) spawnItem();
     const edge = (x, y) => [0, 1];
     const ai = u => {
       if (g.t > 3 && aiGrabLogic(g, u, edge, v => v.y > FY + FH - 120 || v.dizzy > 0)) return;
@@ -15434,7 +15497,7 @@ MINIS.brawl = {
     g.update = dt => {
       if (g.done) return;
       g.t += dt; g.nextItem -= dt;
-      if (g.nextItem <= 0 && g.items.length < 3) { spawnItem(); g.nextItem = 7; }
+      if (g.nextItem <= 0 && g.items.length < 5) { spawnItem(); g.nextItem = 5; }
       stepRunners(g, dt, ai, { grab: true, reach: 64 });
       for (const u of g.us) {
         if (u.weapon && u.weapon.uses <= 0) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; sfx('no'); }
@@ -15473,11 +15536,11 @@ MINIS.mug = {
   how: 'A coffee mug sits in the middle of a saucer floating in spilled coffee. Stand on top of the mug alone to score. Punch, grab and throw challengers into the coffee; you climb back out a moment later. Most points wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, R = 330, HILL = 95;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 11, sunPos: [5, 15, 8] });
+    const CX = 640, CY = 400, R = 480, HILL = 120;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
     const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], score: {}, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 240, CY + Math.sin(a) * 240); g.us.push(u); g.score[s] = 0; });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 350, CY + Math.sin(a) * 350); g.us.push(u); g.score[s] = 0; });
     const coffee = mk(new THREE.PlaneGeometry(70, 70), new THREE.MeshPhysicalMaterial({ color: '#4a2a14', roughness: 0.08, clearcoat: 1 }), 0, -0.45, 0, world.scene, false); coffee.rotation.x = -Math.PI / 2;
     mk(roundCyl(R * S3, 0.45, 0.2, 64), mat('#f3efe6', { r: 0.2, cc: 1 }), 0, -0.25, 0, world.scene);
     mk(new THREE.TorusGeometry(R * S3 * 0.82, 0.05, 8, 80), mat('#3d7be0', { r: 0.3 }), 0, 0.0, 0, world.scene).rotation.x = Math.PI / 2;
@@ -15541,15 +15604,16 @@ MINIS.joust = {
   how: 'Everyone rides a rolling tape roll on a round table. Steer, build up speed, and boost into the others. In a crash, whoever hits harder stays on; the other gets knocked off their roll. Last rider wins.',
   controls: [['stick', 'Steer'], ['A', 'Boost']],
   create(seats) {
-    const CX = 640, CY = 400, R = 340;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 12, sunPos: [6, 16, 8] });
+    const CX = 640, CY = 400, R = 500;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 18, sunPos: [6, 16, 8] });
     const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 220, CY + Math.sin(a) * 220); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 320, CY + Math.sin(a) * 320); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(90, 90, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [9, 9]), -4));
     mk(planarUV(roundCyl(R * S3, 0.5, 0.18, 72), R * S3 * 2), mat('#c58a50', { r: 0.4, cc: 0.6, map: woodTex('#c58a50', 'rgba(80,40,15,0.3)', [1, 1]) }), 0, -0.25, 0, world.scene);
     addToys(g, 1.15);
+    addCover(g, [['spool', CX - 170, CY, 60], ['spool', CX + 170, CY, 60]]);
     const rolls = g.us.map(u => { const grp = new THREE.Group(); const wheel = new THREE.Group(); grp.add(wheel); mk(new THREE.TorusGeometry(0.48, 0.2, 14, 32), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, wheel); mk(new THREE.TorusGeometry(0.3, 0.05, 8, 24), mat(COLORS[u.seat], { r: 0.4 }), 0, 0, 0.1, wheel); world.scene.add(grp); return { grp, wheel, spin: 0 }; });
     const ai = u => {
       const dx = CX - u.x, dy = CY - u.y, dc = Math.hypot(dx, dy);
@@ -15620,11 +15684,11 @@ MINIS.fan = {
   how: 'A giant desk fan sweeps back and forth across the desk and blows everyone toward the edges, with big gusts now and then. Stay out of the wind, or use it: punch, grab and throw the others downwind. Last one on the desk wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 690, CY = 400, HX = 340, HY = 205, FANX = CX - HX - 150, FANY = CY;
-    const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 13, fog: [20, 44], sunPos: [5, 16, 8] });
+    const CX = 700, CY = 400, HX = 480, HY = 300, FANX = CX - HX - 180, FANY = CY;
+    const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 19, fog: [20, 44], sunPos: [5, 16, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], gust: 0, nextGust: 6, ang: 0, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 160, CY + Math.sin(a) * 100)); });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 230, CY + Math.sin(a) * 150)); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
     mk(roundedBox(HX * 2 * S3, 0.5, HY * 2 * S3, 0.12), mat('#b5793f', { r: 0.45, cc: 0.5, map: woodTex('#b5793f', 'rgba(80,40,15,0.35)', [3, 2]) }), 0, -0.25, 0, world.scene);
@@ -15636,14 +15700,15 @@ MINIS.fan = {
     const blades = new THREE.Group(); blades.position.x = 0.35; head.add(blades);
     for (let k = 0; k < 4; k++) { const b = mk(GEO.sphere, mat('#5fd3e0', { r: 0.3, cc: 1, op: 0.85 }), 0, 0, 0, blades); b.scale.set(0.05, 0.75, 0.28); b.position.y = 0; b.rotation.x = k * Math.PI / 2; b.translateY(0.55); }
     for (let k = 0; k < 3; k++) mk(new THREE.TorusGeometry(0.4 + k * 0.4, 0.025, 6, 40), mat('#c9ccd1', { m: 0.9, r: 0.25 }), 0.5, 0, 0, head).rotation.y = Math.PI / 2;
-    addToys(g);
+    addToys(g); g.fanPos = [FANX, FANY];
+    addCover(g, [['book', CX - 160, CY - 120, 60], ['box', CX + 60, CY + 140, 60], ['spool', CX + 230, CY - 60, 50]]);
     const streaks = [];
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY));
     const windAt = (x, y) => {
       const dx = x - FANX, dy = y - FANY, d = Math.hypot(dx, dy) || 1;
       const dir = [Math.cos(g.ang), Math.sin(g.ang)], cosA = (dx * dir[0] + dy * dir[1]) / d;
       if (cosA < 0.93) return [0, 0, 0];
-      const f = (g.gust > 0 ? 900 : 300) * (1 - Math.min(1, d / 1050)) * (cosA - 0.93) / 0.07;
+      const f = (g.gust > 0 ? 900 : 300) * (1 - Math.min(1, d / 1500)) * (cosA - 0.93) / 0.07 * windCover(g, x, y);
       return [dx / d * f, dy / d * f, f];
     };
     const ai = u => {
@@ -15694,16 +15759,16 @@ MINIS.shelf = {
   controls: [['stick', 'Move'], ['A', 'Jump (climb up)'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 13, fog: [20, 46], sunPos: [5, 16, 10] });
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 19, fog: [20, 46], sunPos: [5, 16, 10] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null };
     const SH = [
       { x0: 230, x1: 1050, y0: 425, y1: 650, h: 0, col: '#b5793f' },
       { x0: 320, x1: 960, y0: 265, y1: 445, h: 62, col: '#a86c35' },
       { x0: 470, x1: 810, y0: 140, y1: 285, h: 124, col: '#9a612f' },
-    ];
+    ].map(sh => ({ ...sh, x0: CX + (sh.x0 - CX) * 1.45, x1: CX + (sh.x1 - CX) * 1.45, y0: CY + (sh.y0 - CY) * 1.45, y1: CY + (sh.y1 - CY) * 1.45 }));
     const shelfAt = (x, y) => { let best = null; for (const sh of SH) if (x >= sh.x0 && x <= sh.x1 && y >= sh.y0 && y <= sh.y1 && (!best || sh.h > best.h)) best = sh; return best; };
     const n = seats.length;
-    seats.forEach((s, i) => { const u = makeRunner(s, 320 + i * 210, 540); u.gh = 0; g.us.push(u); });
+    seats.forEach((s, i) => { const u = makeRunner(s, CX + (i - 1.5) * 300, CY + 200); u.gh = 0; g.us.push(u); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -3));
     for (const sh of SH) {
@@ -15711,7 +15776,7 @@ MINIS.shelf = {
       mk(roundedBox(w, hgt, d, 0.08), mat(sh.col, { r: 0.5, cc: 0.4, map: woodTex(sh.col, 'rgba(60,30,10,0.35)', [2, 1]) }), ((sh.x0 + sh.x1) / 2 - CX) * S3, top - hgt / 2, ((sh.y0 + sh.y1) / 2 - CY) * S3, world.scene);
     }
     const bookCols = ['#e8473f', '#3d7be0', '#3fb35a', '#f2c230', '#9b7bff', '#ff7fae'];
-    for (let k = 0; k < 14; k++) { const hgt = rand(1.2, 1.9); mk(roundedBox(rand(0.25, 0.45), hgt, 1.1, 0.04), mat(pick(bookCols), { r: 0.6, cc: 0.3 }), ((470 + 20) - CX) * S3 + k * 0.48, 124 * S3 + hgt / 2, (150 - CY) * S3 - 0.6, world.scene); }
+    for (let k = 0; k < 14; k++) { const hgt = rand(1.2, 1.9); mk(roundedBox(rand(0.25, 0.45), hgt, 1.1, 0.04), mat(pick(bookCols), { r: 0.6, cc: 0.3 }), (SH[2].x0 + 20 - CX) * S3 + k * 0.7, 124 * S3 + hgt / 2, (SH[2].y0 + 10 - CY) * S3 - 0.6, world.scene); }
     addToys(g);
     const ai = u => {
       if (aiGrabLogic(g, u, (x, y) => { const sh = shelfAt(x, y); if (!sh) return [0, 1]; const ex = Math.min(x - sh.x0, sh.x1 - x), ey = sh.y1 - y; return ex < ey ? [x - sh.x0 < sh.x1 - x ? -1 : 1, 0] : [0, 1]; }, v => { const sh = shelfAt(v.x, v.y); return !sh || v.dizzy > 0 || Math.min(v.x - sh.x0, sh.x1 - v.x, sh.y1 - v.y) < 80; })) return;
@@ -15753,26 +15818,30 @@ const MINI_IDS = Object.keys(MINIS);
 // the exit path. Reach the drawer's opening and you are carried out: you win.
 
 const LOOP = [], EXIT = [];
-const GATES = [3, 15], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 3 is a crack in the floor that tunnels to the exit.
+const GATES = [4, 20], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 3 is a crack in the floor that tunnels to the exit.
 const isGate = i => GATES.includes(i);
 const HANG_POOL = [
-  ['Sock Lounge', 10, 4], ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
+  ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
 ];
 function buildBoard() {
   LOOP.length = 0; EXIT.length = 0;
-  const L = 130, R = 860, T0 = 150, B = 660, n = 6;
+  const L = 130, R = 860, T0 = 150, B = 660, n = 8;
   const pts = [];
-  for (let i = 0; i <= n; i++) pts.push([L, lerp(B, T0, i / n)]);                    // 0..6 up the left
-  for (let i = 1; i <= n; i++) pts.push([lerp(L, R, i / n), T0]);                   // 7..12 across the top
-  for (let i = 1; i <= n; i++) pts.push([R, lerp(T0, B, i / n)]);                   // 13..18 down the right
-  for (let i = 1; i < n; i++) pts.push([lerp(R, L, i / n), B]);                     // 19..23 back along the bottom
+  for (let i = 0; i <= n; i++) pts.push([L, lerp(B, T0, i / n)]);                    // 0..8 up the left
+  for (let i = 1; i <= n; i++) pts.push([lerp(L, R, i / n), T0]);                   // 9..16 across the top
+  for (let i = 1; i <= n; i++) pts.push([R, lerp(T0, B, i / n)]);                   // 17..24 down the right
+  for (let i = 1; i < n; i++) pts.push([lerp(R, L, i / n), B]);                     // 25..31 back along the bottom
   const layout = {
-    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['minus'], 5: ['shop'],
-    6: ['duel'], 7: ['plus'], 8: ['hang', 'Battery Bar', 10, 4], 9: ['fans'], 10: ['junk'], 11: ['hang', 'Tape Roll Arena', 12, 5],
-    12: ['crew'], 13: ['plus'], 14: ['minus'], 15: ['plus'], 16: ['hang', 'Button Bistro', 12, 5], 17: ['junk'],
-    18: ['duel'], 19: ['plus'], 20: ['hang', 'Rubber Band Gym', 14, 6], 21: ['fans'], 22: ['minus'], 23: ['hang', 'Thumbtack Tower', 14, 6],
+    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['plus'], 5: ['minus'], 6: ['shop'], 7: ['fans'],
+    8: ['duel'], 9: ['plus'], 10: ['hang', 'Battery Bar', 10, 4], 11: ['junk'], 12: ['plus'], 13: ['hang', 'Tape Roll Arena', 12, 5], 14: ['minus'], 15: ['fans'],
+    16: ['crew'], 17: ['plus'], 18: ['junk'], 19: ['minus'], 20: ['plus'], 21: ['hang', 'Button Bistro', 12, 5], 22: ['junk'], 23: ['shop'],
+    24: ['duel'], 25: ['plus'], 26: ['hang', 'Rubber Band Gym', 14, 6], 27: ['fans'], 28: ['minus'], 29: ['hang', 'Sock Lounge', 10, 4], 30: ['junk'], 31: ['hang', 'Thumbtack Tower', 14, 6],
   };
-  const HEIGHTS = [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0, 0, 0.45, 0.7, 0.45, 0];
+  const HEIGHTS = [];
+  for (let i = 0; i <= 8; i++) HEIGHTS.push(i * 0.225);                     // up the book ramp
+  for (let i = 9; i <= 16; i++) HEIGHTS.push(1.8);                          // along the bookshelf
+  for (let i = 17; i <= 24; i++) HEIGHTS.push(1.8 - (i - 16) * 0.225);      // down the ruler
+  HEIGHTS.push(0, 0.3, 0.55, 0.7, 0.55, 0.3, 0);                            // over the spools
   pts.forEach(([x, y], i) => {
     const [type, name, price, rent] = layout[i];
     LOOP.push({ i, x, y, h: HEIGHTS[i], type, name, price, rent, owner: null, pile: 0, flash: 0 });
@@ -15799,11 +15868,10 @@ function newGame(turns) {
 const pname = p => CASTI[p.char].name;
 const pcol = p => COLORS[p.seat];
 function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
-function goal(r = G.round) {               // the fan goal drops over the last three rounds, so someone always gets out
-  const left = G.turns - r;
-  const f = left >= 3 ? 1 : left === 2 ? 0.75 : left === 1 ? 0.5 : 0.25;
-  return Math.max(1, Math.round(baseGoal() * f));
-}
+function goal() { return baseGoal(); }        // fixed: nobody gets out without the fans
+// hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
+function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
+function rentOf(sp) { return sp.rent * hangLevel(sp); }
 function leader() {
   const ps = G.players, top = Math.max(...ps.map(p => p.fans));
   const tops = ps.filter(p => p.fans === top);
@@ -15815,9 +15883,19 @@ function exitTax() {                       // the closer the leader is to escapi
   if (onExitRun(l)) return 3;
   return Math.floor(3 * Math.min(1, l.fans / goal()));
 }
+// swap two players' spots; whoever lands on the way-out path without the fans is put back at the gate instead
+function swapSpots(a, b) {
+  [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; [a.gate, b.gate] = [b.gate, a.gate];
+  for (const p of [a, b]) {
+    if (p.fans >= goal()) continue;
+    if (p.lane === 'exit') { p.lane = 'loop'; p.pos = p.gate || GATES[1]; }
+    p.wantExit = false;
+  }
+  a.anim = b.anim = null;
+}
 function spacePos(p) { return p.lane === 'exit' ? EXIT[p.pos] : LOOP[p.pos]; }
 function hangCount(p) { return LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).length; }
-function payAmount(p) { return 4 + 2 * hangCount(p) + 2 * p.crew.length; }
+function payAmount(p) { return 4 + LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).reduce((n, s) => n + 1 + hangLevel(s), 0) + 2 * p.crew.length; }
 
 // ---- messages ----
 function say(text, dur = 1.1, col = '#fff4e0') {
@@ -15861,10 +15939,10 @@ function simMove(p, n, assumeExit = true) {
   const path = [];
   for (let s = 0; s < n; s++) {
     if (lane === 'loop') {
-      if (isGate(pos) && want) { lane = 'exit'; pos = 0; }
+      if (isGate(pos) && want && p.fans >= goal()) { lane = 'exit'; pos = 0; }
       else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal() && assumeExit) { want = true; gateOffer = true; } }
     } else {
-      if (pos + 1 >= EXIT_LEN - 1 && p.fans < goal()) { blocked = true; break; }
+      if (p.fans < goal()) { blocked = true; break; }
       pos++;
     }
     path.push([lane, pos]);
@@ -15873,7 +15951,7 @@ function simMove(p, n, assumeExit = true) {
   return { lane, pos, path, escape: false, passStart, gateOffer, blocked, want };
 }
 async function hopTo(p, lane, pos) {
-  const tunnel = p.lane === 'loop' && p.pos === 3 && lane === 'exit';
+  const tunnel = p.lane === 'loop' && p.pos === GATES[0] && lane === 'exit';
   const from = tunnel ? { x: EXIT[0].x, y: EXIT[0].y + 60 } : spacePos(p); p.lane = lane; p.pos = pos;
   p.anim = { fx: from.x, fy: from.y, fh: from.h || 0, t: 0, d: TEST ? 0.05 : 0.22 }; sfx('hop');
   await wait(p.anim.d);
@@ -15881,16 +15959,16 @@ async function hopTo(p, lane, pos) {
 async function moveSteps(p, n) {
   for (let s = 0; s < n; s++) {
     if (p.lane === 'loop') {
-      if (isGate(p.pos) && p.wantExit) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
+      if (isGate(p.pos) && p.wantExit && p.fans >= goal()) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
       else await hopTo(p, 'loop', (p.pos + 1) % LOOP.length);
     } else {
-      if (p.pos + 1 >= EXIT_LEN - 1 && p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to squeeze out!`, 1.3, '#ffb0c8'); return; }
+      if (p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
       await hopTo(p, 'exit', p.pos + 1);
     }
     if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
     if (p.lane === 'loop' && p.pos === 0) await payday(p);
     if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal()) {
-      const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === 3 ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
+      const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
       if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
     }
   }
@@ -15906,7 +15984,7 @@ function spaceValue(p, sp) {
   switch (sp.type) {
     case 'plus': return 3; case 'minus': return -3; case 'junk': return 1.2; case 'start': return 1;
     case 'duel': return p.coins >= 5 ? 1.5 : 0;
-    case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -sp.rent;
+    case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -rentOf(sp);
     case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
     case 'shop': return p.coins >= 7 && p.tricks.length < 2 ? 2.5 : 0;
     case 'crew': return p.coins >= 10 && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
@@ -15971,17 +16049,18 @@ async function landOn(p) {
 async function hangout(p, sp) {
   if (sp.owner == null) {
     if (p.coins < sp.price) { await say(`${sp.name} costs ${sp.price}. ${pname(p)} can't afford it.`, 1.1); return; }
-    const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent}, and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
+    const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent} (more as your fans grow), and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
     if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; await say(`${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
   if (sp.owner === p.seat) { addCoins(p, 2); await say(`Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
   const o = G.players[sp.owner];
-  const k = await choose(p, `${sp.name} belongs to ${pname(o)}. Pay ${sp.rent} coins, or duel them for it?`,
-    [{ label: `Pay ${sp.rent}` }, { label: 'Duel the owner', sub: `both put in ${sp.rent}, winner takes it` }],
-    () => (p.coins < sp.rent || Math.random() < 0.35) ? 1 : 0);
-  if (k === 0) { const paid = -addCoins(p, -sp.rent); o.coins += paid; await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
-  const a = Math.min(sp.rent, p.coins), b = Math.min(sp.rent, o.coins);
+  const rent = rentOf(sp), lv = hangLevel(sp);
+  const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
+    [{ label: `Pay ${rent}` }, { label: 'Duel the owner', sub: `both put in ${rent}, winner takes it` }],
+    () => (p.coins < rent || Math.random() < 0.35) ? 1 : 0);
+  if (k === 0) { const paid = -addCoins(p, -rent); o.coins += paid; await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
+  const a = Math.min(rent, p.coins), b = Math.min(rent, o.coins);
   p.coins -= a; o.coins -= b;
   const w = await duel(p, o, `Hangout duel at ${sp.name}`);
   w.coins += a + b; w.stats.won++;
@@ -16041,7 +16120,7 @@ const TRICKS = {
     cpuWants: p => G.players.some(o => o !== p && onExitRun(o)),
     async use(p) {
       const t = await pickTarget(p, 'Drag Back: who gets pulled back?', o => (onExitRun(o) ? 100 : 0) + o.fans);
-      if (onExitRun(t)) { await handGrab(t); t.pos = ((t.lane === 'exit' ? (t.gate || 15) : t.pos) - 3 + LOOP.length) % LOOP.length; t.lane = 'loop'; t.wantExit = false; t.anim = null; await say(`${pname(p)} drags ${pname(t)} away from the exit!`, 1.4, '#ff9b8a'); }
+      if (onExitRun(t)) { await handGrab(t); t.pos = ((t.lane === 'exit' ? (t.gate || GATES[1]) : t.pos) - 3 + LOOP.length) % LOOP.length; t.lane = 'loop'; t.wantExit = false; t.anim = null; await say(`${pname(p)} drags ${pname(t)} away from the exit!`, 1.4, '#ff9b8a'); }
       else { t.pos = (t.pos - 4 + LOOP.length) % LOOP.length; t.anim = null; await say(`${pname(p)} drags ${pname(t)} back 4 spaces!`, 1.2, '#ff9b8a'); }
       sfx('whoosh');
     },
@@ -16067,7 +16146,7 @@ const JUNK = [
   ['A free trick card was stuck to a sticky note!', p => { if (p.tricks.length < 2) p.tricks.push(pick(Object.keys(TRICKS))); else addCoins(p, 3); }],
   ['Static cling! You swap places with someone at random.', async p => {
     const o = pick(G.players.filter(x => x !== p));
-    [p.lane, o.lane] = [o.lane, p.lane]; [p.pos, o.pos] = [o.pos, p.pos]; [p.wantExit, o.wantExit] = [o.wantExit, p.wantExit]; p.anim = o.anim = null;
+    swapSpots(p, o);
     await say(`${pname(p)} and ${pname(o)} trade spots!`, 1.1);
   }],
   ['Everyone pays you 1 coin for the drawer gossip.', p => { for (const o of G.players) if (o !== p && o.coins > 0) { o.coins--; p.coins++; } pop(p, '+coins', '#ffd23f'); sfx('coin'); }],
@@ -16105,6 +16184,7 @@ const EVENTS = {
     const bfrom = spacePos(b);
     b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, fh: bfrom.h || 0, t: 0, d: TEST ? 0.05 : 0.9 };
     await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
+    for (const q of [a, b]) if (q.fans < goal()) { if (q.lane === 'exit') { q.lane = 'loop'; q.pos = q.gate || GATES[1]; q.anim = null; } q.wantExit = false; }
     await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
   slam: async () => {
@@ -16112,7 +16192,7 @@ const EVENTS = {
     if (BW) { BW.slamT = 0; }
     let spill = 0;
     for (const p of G.players) {
-      if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || 15; } }
+      if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || GATES[1]; } }
       else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
       if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
       p.anim = null; const n = Math.min(2, p.coins); p.coins -= n; spill += n;
@@ -16165,23 +16245,20 @@ async function playGame(turns) {
   newGame(turns); PAUSE_OK = true;
   setWorld(buildBoardWorld());
   scene = BOARD; playMusic('board');
-  await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
+  await say(`Collect ${goal()} fans, then head through the GATE or the CRACK to the way out. Fans also power you up in minigames and level up your hangouts.`, 3.2, '#ffe680');
   while (!G.winner) {
     G.current = -1;
-    await say(`Round ${G.round} of ${G.turns}`, 1.0, '#ffe680');
-    if (G.round === G.turns - 2) await say(`Three rounds left. The fan goal starts dropping: now ${goal()}!`, 1.6, '#ffb0c8');
+    await say(G.round > G.turns ? `Overtime round ${G.round - G.turns}` : `Round ${G.round} of ${G.turns}`, 1.0, '#ffe680');
+    if (G.round === G.turns + 1) await say(`OVERTIME! Nobody leaves until someone has ${goal()} fans and walks out the way out.`, 2.2, '#ffb0c8');
     await maybeEvent();
     for (const p of G.players) { await takeTurn(p); if (G.winner) break; }
     if (G.winner) break;
     await roundMinigame();
-    if (G.round >= G.turns) {
+    if (G.round >= 60) {                          // safety net: a game can't run forever
       G.finalPick = true;
-      const onExit = G.players.filter(p => p.lane === 'exit');
-      const w = onExit.length ? onExit.sort((a, b) => b.pos - a.pos || b.fans - a.fans)[0]
-        : G.players.slice().sort((a, b) => b.fans - a.fans || b.coins - a.coins)[0];
-      await say('Time is up! The Hand reaches in for the most-loved thing in the drawer...', 2.2, '#ffcf9e');
-      await handGrab(w);
-      G.winner = w; break;
+      const w = G.players.slice().sort((a, b) => b.fans - a.fans || b.coins - a.coins)[0];
+      await say('The Hand has seen enough. It picks the most-loved thing in the drawer...', 2.2, '#ffcf9e');
+      await handGrab(w); G.winner = w; break;
     }
     G.round++;
   }
@@ -16194,7 +16271,7 @@ const SPACE_STYLE = {
   start: ['#ffd84d', 'PAY'], plus: ['#4f9dff', '+3'], minus: ['#ff5a4d', '-3'], junk: ['#a87bff', '?'],
   duel: ['#ff9a2e', 'VS'], hang: ['#efe2c8', ''], fans: ['#ff7fab', '♥'], shop: ['#45cf98', 'TRICK'], crew: ['#3fc9d8', 'CREW'],
 };
-const BS = 1 / 46, BCX = 660, BCY = 412;
+const BS = 1 / 34, BCX = 660, BCY = 412, TS = 1 / 46;   // BS: drawer scale; TS: token and tile size
 const bw = (x, y, h = 0) => new THREE.Vector3((x - BCX) * BS, h, (y - BCY) * BS);
 let BW = null;
 function tokenTex(type) {
@@ -16229,7 +16306,7 @@ function linerTex() {
   }, [3, 1.6]);
 }
 function buildBoardWorld() {
-  const world = makeWorld({ bg: '#140c06', camPos: [0.6, 19.5, 15.2], look: [0.6, 0.3, 0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
+  const world = makeWorld({ bg: '#140c06', camPos: [0.2, 30.5, 22.5], look: [0.2, 0.3, 1.2], shadowBox: 25, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [46, 95], fov: 38 });
   const sc = world.scene;
   world.sun.target.position.set(-2, 0, 0);
   // the drawer: liner on the floor, tall walls, a thick front panel with a knob, and the gap of light
@@ -16256,7 +16333,7 @@ function buildBoardWorld() {
     const beam = mk(new THREE.PlaneGeometry(14, 3.8 - k * 0.6), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, opacity: 0.09 }), bw(900, 405).x, 0.6 + k * 0.6, bw(900, 405).z, sc, false);
     beam.rotation.set(-Math.PI / 2 + 0.15 * k, 0, 0);
   }
-  const lamp = new THREE.PointLight('#ffe3a0', 26, 14, 1.6); lamp.position.copy(bw(1170, 405, 1.6)); sc.add(lamp);
+  const lamp = new THREE.PointLight('#ffe3a0', 30, 19, 1.6); lamp.position.copy(bw(1170, 405, 1.6)); sc.add(lamp);
   const motes = []; for (let k = 0; k < 40; k++) { const m = mk(GEO.sphereLo, new THREE.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0.6 }), 0, 0, 0, sc, false); m.scale.setScalar(rand(0.02, 0.05)); m.userData = { x: rand(860, 1180), y: rand(330, 480), h: rand(0.3, 2.5), s: rand(0.2, 0.6), a: rand(0, 7) }; motes.push(m); }
   // junk around the edges and in the corners, not in the middle
   const J = new THREE.Group(); sc.add(J);
@@ -16282,16 +16359,16 @@ function buildBoardWorld() {
   const pts = LOOP.map(sp => bw(sp.x, sp.y, 0.06 + sp.h));
   const yarn = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.1);
   mk(new THREE.TubeGeometry(yarn, 400, 0.07, 8, true), mat('#c8323a', { r: 0.8, cc: 0, sheen: 1, sheenColor: '#ff9a9a' }), 0, 0, 0, sc, false).castShadow = true;
-  const ex = new THREE.CatmullRomCurve3([bw(LOOP[15].x, LOOP[15].y, 0.06 + LOOP[15].h), ...EXIT.map(e => bw(e.x, e.y, 0.06 + e.h))]);
+  const ex = new THREE.CatmullRomCurve3([bw(LOOP[GATES[1]].x, LOOP[GATES[1]].y, 0.06 + LOOP[GATES[1]].h), ...EXIT.map(e => bw(e.x, e.y, 0.06 + e.h))]);
   mk(new THREE.TubeGeometry(ex, 60, 0.07, 8), mat('#e7b52a', { r: 0.6, em: '#c98a10', ei: 0.3 }), 0, 0, 0, sc, false);
-  const tun = new THREE.CatmullRomCurve3([bw(LOOP[3].x, LOOP[3].y, 0.05), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
+  const tun = new THREE.CatmullRomCurve3([bw(LOOP[GATES[0]].x, LOOP[GATES[0]].y, 0.05 + LOOP[GATES[0]].h), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
   mk(new THREE.TubeGeometry(tun, 120, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false);
   const pool = new THREE.SpotLight('#ffe8c0', 220, 40, 0.75, 0.6, 1.4); pool.position.set(bw(495, 405).x, 18, bw(495, 405).z + 2); pool.target.position.copy(bw(495, 405)); sc.add(pool); sc.add(pool.target);
   // the path climbs: a book ramp up the left, a long row of books along the top, a ruler slide down the right, a pencil bridge at the bottom
   const slab = (x0, y0, h0, x1, y1, h1, w, m) => {
     const a = bw(x0, y0, h0), b = bw(x1, y1, h1), len = a.distanceTo(b);
     const s1 = mk(roundedBox(w, 0.22, len + 1.4, 0.08), m, (a.x + b.x) / 2, (a.y + b.y) / 2 - 0.12, (a.z + b.z) / 2, sc);
-    s1.rotation.x = Math.atan2(a.y - b.y, Math.hypot(b.x - a.x, b.z - a.z)) * (b.z < a.z ? 1 : -1); s1.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + (b.z < a.z ? Math.PI : 0);
+    s1.lookAt(b.x, b.y - 0.12, b.z);   // the slab's length runs along +z: point it from a to b
     return s1;
   };
   const bookTex = canvasTex(512, 64, (x, w, h) => { const cols = ['#c8423a', '#3d6fc0', '#3f9a55', '#d9a52a', '#8a5fc0', '#d8617f', '#2f8f8a']; let px = 0; while (px < w) { const bw2 = 18 + Math.random() * 26; x.fillStyle = cols[Math.floor(Math.random() * cols.length)]; x.fillRect(px, 0, bw2, h); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(px + 3, 10, bw2 - 6, 4); x.fillRect(px + 3, h - 14, bw2 - 6, 4); px += bw2 + 2; } }, [3, 1]);
@@ -16303,7 +16380,7 @@ function buildBoardWorld() {
   slab(860, 150, 1.75, 860, 690, -0.05, 1.9, mat('#ffffff', { map: rulerTex, r: 0.4, cc: 0.6 }));
   for (const [y, h] of [[280, 1.45], [420, 1.0], [560, 0.55]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(860, y, h / 2 - 0.2));
   const pencilB = new THREE.Group(); sc.add(pencilB);
-  for (const i of [20, 21, 22]) { const sp = LOOP[i]; mk(new THREE.CylinderGeometry(0.42, 0.5, sp.h, 20), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, sc).position.copy(bw(sp.x, sp.y, sp.h / 2 - 0.02)); }
+  for (const i of [26, 27, 28, 29, 30]) { const sp = LOOP[i]; mk(new THREE.CylinderGeometry(0.42, 0.5, sp.h, 20), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, sc).position.copy(bw(sp.x, sp.y, sp.h / 2 - 0.02)); }
   // living junk: a wind-up robot, a buzzing phone, a rolling pen
   const robot = new THREE.Group(); sc.add(robot);
   mk(roundedBox(0.7, 0.8, 0.55, 0.12), mat('#c9ccd1', { m: 0.8, r: 0.3 }), 0, 0.65, 0, robot);
@@ -16323,7 +16400,7 @@ function buildBoardWorld() {
     const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y, sp.h)); sc.add(g); sp.grp = g;
     if (sp.type === 'hang') buildHangout(sp);
     else {
-      const big = sp.type === 'start', r = (big ? 42 : 35) * BS;
+      const big = sp.type === 'start', r = (big ? 42 : 35) * TS;
       const col = SPACE_STYLE[sp.type][0];
       sp.tok = mk(capGeo(r, 0.34), [mat(col, { r: 0.25, m: 0.55, cc: 1 }), mat('#ffffff', { r: 0.3, cc: 1, map: tokenTex(sp.type) }), mat(col)], 0, 0.17, 0, g);
     }
@@ -16334,9 +16411,9 @@ function buildBoardWorld() {
     for (let k = 0; k < 5; k++) mk(roundCyl(0.2, 0.07, 0.025, 24), mat('#f2b632', { m: 0.8, r: 0.3 }), 0.45 + rand(-0.05, 0.05), 0.4 + k * 0.08, -0.4 + rand(-0.05, 0.05), pile);
   }
   const crack = mk(new THREE.PlaneGeometry(1.8, 0.6), new THREE.MeshBasicMaterial({ map: canvasTex(256, 80, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#120802'; x.lineWidth = 14; x.lineJoin = 'round'; x.beginPath(); x.moveTo(5, 40); x.lineTo(60, 25); x.lineTo(95, 55); x.lineTo(150, 22); x.lineTo(200, 48); x.lineTo(250, 35); x.stroke(); x.strokeStyle = 'rgba(255,225,140,0.95)'; x.lineWidth = 4; x.stroke(); }), transparent: true, depthWrite: false }), 0, 0.02, 0, sc, false);
-  crack.rotation.x = -Math.PI / 2; crack.position.copy(bw(212, LOOP[3].y, 0.02));
+  crack.rotation.x = -Math.PI / 2; crack.position.copy(bw(212, LOOP[GATES[0]].y, 0.02));
   EXIT.forEach((e, k) => {
-    const last = k === EXIT_LEN - 1, r = (last ? 46 : 30) * BS;
+    const last = k === EXIT_LEN - 1, r = (last ? 46 : 30) * TS;
     const m = mk(capGeo(r, 0.3), [mat('#d6a92a', { r: 0.25, m: 0.7, cc: 1 }), mat('#ffd04a', { r: 0.3, em: '#ffb020', ei: last ? 0.35 : 0.08, map: last ? canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#fff6c4'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a1d14'; x.font = `bold 52px ${FONT}`; x.textAlign = 'center'; x.fillText('WAY', 128, 118); x.fillText('OUT', 128, 172); }) : null }), mat('#d6a92a')], 0, 0.15, 0, sc);
     m.position.copy(bw(e.x, e.y, 0.15 + e.h)); e.mesh = m;
     if (e.h > 0) mk(roundedBox(1.3, e.h, 1.3, 0.1), mat('#c9a26a', { r: 0.6 }), 0, 0, 0, sc).position.copy(bw(e.x, e.y, e.h / 2 - 0.02));
@@ -16363,7 +16440,7 @@ function buildBoardWorld() {
 function buildHangout(sp) {
   const g0 = sp.grp;
   sp.base = mk(roundedBox(1.75, 0.36, 1.75, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
-  const g = new THREE.Group(); g0.add(g); g.scale.setScalar(1.6); g.position.y = -0.22;
+  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(1.15); g.position.set(0, -0.22, -0.42);
   const kinds = {
     'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
     'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
@@ -16382,8 +16459,8 @@ function boardTick(dt) {
   for (const p of G.players) {
     if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
     const s = spacePos(p), same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos), idx = same.indexOf(p);
-    const off = same.length > 1 ? [[-0.38, -0.25], [0.38, -0.25], [-0.38, 0.3], [0.38, 0.3]][idx] : [0, 0];
-    const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0]; target.z += off[1];
+    const off = same.length > 1 ? [[-0.48, -0.3], [0.48, -0.3], [-0.48, 0.38], [0.48, 0.38]][idx] : [0, 0];
+    const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0]; target.z += off[1] + (p.lane === 'loop' && LOOP[p.pos].type === 'hang' ? 0.5 : 0);
     const t = p.toy; let moving = false;
     if (p.anim) {
       const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34 + (p.anim.fh || 0));
@@ -16413,6 +16490,7 @@ function boardTick(dt) {
       sp.tok.userData.type = sp.type;
     }
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
+    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, 1.15 + (lv - 1) * 0.3, 0.1)); }
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
     const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
@@ -16468,8 +16546,8 @@ function boardTick(dt) {
     BW.world.cam.look.set(cp.x, cp.y, cp.z);
     BW.world.cam.pos.set(cp.x, cp.y + 10, cp.z + 7.5);
   } else {
-    BW.world.cam.look.set(0.6, 0.3, 0.2);
-    BW.world.cam.pos.set(0.6, 19.5, 15.2);
+    BW.world.cam.look.set(0.2, 0.3, 1.2);
+    BW.world.cam.pos.set(0.2, 30.5, 22.5);
   }
 }
 function boardOverlay() {
@@ -16478,9 +16556,18 @@ function boardOverlay() {
     if (sp.type !== 'hang') continue;
     const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h));
     const below = sp.y < 600;
-    txt(sp.name, x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
+    const lv = hangLevel(sp);
+    txt(sp.name + (lv > 1 ? '  ' + '★'.repeat(lv - 1) : ''), x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
   }
   
+  // when the player whose turn it is has the fans, big arrows over both gates
+  const cp = G.current >= 0 ? G.players[G.current] : null;
+  if (cp && cp.fans >= goal() && !onExitRun(cp)) for (const i of GATES) {
+    const [x, y] = toScreen(bw(LOOP[i].x, LOOP[i].y, LOOP[i].h + 1.6 + Math.abs(Math.sin(T * 4)) * 0.4));
+    ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(18, -26); ctx.lineTo(18, -6); ctx.lineTo(30, -6); ctx.lineTo(0, 22); ctx.lineTo(-30, -6); ctx.lineTo(-18, -6); ctx.closePath();
+    ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+    txt(i === GATES[0] ? 'CRACK: WAY OUT' : 'GATE: WAY OUT', x, y - 44, 16, '#ffe680', 'center', 5);
+  }
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
 }
 const BOARD = {
@@ -16517,7 +16604,7 @@ function drawHUD() {
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
     if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
-    else if (p.fans >= goal()) txt('EXIT OPEN', x + 255, y + 73, 14, '#1f8a3a', 'center');
+    else if (p.fans >= goal()) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
     else txt(`${goal() - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
   });
 }
@@ -16525,7 +16612,7 @@ function drawCenter() {
   const cx = 495;
   const cur = G.current >= 0 ? G.players[G.current] : null;
   panel(10, 612, 250, 100, 'rgba(255,244,224,0.95)', cur ? pcol(cur) : INK, 14, cur ? 5 : 3);
-  txt(`Round ${G.round} / ${G.turns}`, 135, 632, 18, INK);
+  txt(G.round > G.turns ? `Overtime ${G.round - G.turns}` : `Round ${G.round} / ${G.turns}`, 135, 632, 18, G.round > G.turns ? '#b03a5b' : INK);
   if (cur) txt(`${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} · ${pname(cur)}'s turn`, 135, 660, 18, COLD[cur.seat]);
   else txt('Everyone', 135, 660, 18, INK);
   txt(`Way out at ${goal()} fans`, 135, 690, 16, '#b03a5b');
@@ -16549,7 +16636,7 @@ function landingInfo(p, m) {
       start: 'Payday space', plus: '+3 coins', minus: '-3 coins', junk: 'Junk Pile: draw a surprise', duel: 'Duel: bet coins against someone',
       fans: 'Fan Booth: buy fans, 4 coins each', shop: 'Trick Shop: buy a trick card', crew: 'Lost & Found: recruit crew for 10 coins',
     };
-    if (sp.type === 'hang') bits.push(sp.owner == null ? `${sp.name}: buy it for ${sp.price} coins` : sp.owner === p.seat ? `${sp.name}: your place, +2 coins` : `${sp.name}: pay ${sp.rent} rent or duel ${pname(G.players[sp.owner])}`);
+    if (sp.type === 'hang') bits.push(sp.owner == null ? `${sp.name}: buy it for ${sp.price} coins` : sp.owner === p.seat ? `${sp.name}: your place, +2 coins` : `${sp.name}: pay ${rentOf(sp)} rent or duel ${pname(G.players[sp.owner])}`);
     else bits.push(T[sp.type] || '');
     if (sp.pile) bits.push(`+${sp.pile} spilled coins`);
   }
@@ -16667,6 +16754,7 @@ function runMinigame(id, seats, label) {
           glass(x - 105, 420, 210, 280, COLORS[s]);
           if (teams) txt(teams[0].includes(s) ? 'RED TEAM' : 'BLUE TEAM', x, 440, 15, teams[0].includes(s) ? '#ff7a70' : '#7fb0ff', 'center', 4);
           txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, 660, 20, COLORS[s], 'center', 5);
+          const cb = crowdBoost(s); if (cb > 0.005) txt(`crowd boost +${Math.round(cb * 100)}%`, x, 712 - 16, 14, '#ffe680', 'center', 4);
           txt(ready[s] ? 'READY!' : 'press A', x, 686, 18, ready[s] ? '#7dff8a' : '#fff', 'center', 5);
         });
       },

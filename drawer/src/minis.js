@@ -4,8 +4,9 @@
 // The simulation runs on a flat plane in "pixels" (x right, y toward the camera) and is shown in 3D.
 
 const S3 = 1 / 50;
+function crowdBoost(seat) { if (typeof G === 'undefined' || !G || !G.players || !G.players[seat] || G.winner) return 0; return clamp(G.players[seat].fans / goal(), 0, 1) * 0.12; }
 function makeRunner(seat, x, y) {
-  return { seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+  return { boost: crowdBoost(seat), seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
@@ -15,6 +16,7 @@ function addToys(g, scale = 1.35) {
     u.ring = mk(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 32), mat(COLORS[u.seat], { r: 0.5, op: 0.85 }), 0, 0.02, 0, u.toy.root, false);
     g.world.scene.add(u.toy.root);
   }
+  g.world.followG = g;
 }
 function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
@@ -77,10 +79,10 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt), vmax = u.holding ? maxV * 0.5 : maxV;
+    const k = Math.min(1, grip * dt), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0));
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
-    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP * (1 + (u.boost || 0)); u.ky += u.face[1] * dashP * (1 + (u.boost || 0)); u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
     // soft auto-aim for people: a punch or grab turns you toward the toy you're roughly facing
     if ((c.punch || c.grab) && o.grab && !SEATS[u.seat].cpu && !u.holding) {
@@ -135,6 +137,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (u.z <= 0) { u.z = 0; if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
     }
   }
+  pushOutOfCover(g);
   if (o.noBump) return;
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const a = us[i], b = us[j];
@@ -188,7 +191,7 @@ function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
 function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
   if (g.hangOK && !u.heldBy && u.stun < 0.3 && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {
-    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7; u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
+    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3); u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
     popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
@@ -207,6 +210,61 @@ function aimTarget(us, u, range = 110, cone = 0.3) {
     if (score < bd) { bd = score; best = v; }
   }
   return best;
+}
+// ---- cover: solid props in the arena. Toys bump off them, balls bounce off them, they block the fan's wind ----
+function propMesh(kind, rpx) {
+  const r = rpx * S3, g = new THREE.Group();
+  if (kind === 'spool') { mk(new THREE.CylinderGeometry(r * 0.8, r * 0.8, 1.1, 28), mat('#d6524a', { r: 0.7, sheen: 0.6 }), 0, 0.6, 0, g); for (const y of [0.04, 1.16]) mk(roundCyl(r, 0.1, 0.03, 32), mat('#c99a62', { r: 0.5, cc: 0.4 }), 0, y, 0, g); }
+  if (kind === 'box') { mk(roundedBox(r * 1.7, 0.9, r * 1.2, 0.08), mat('#3d6fc0', { r: 0.6 }), 0, 0.45, 0, g); mk(roundedBox(r * 1.72, 0.12, r * 1.22, 0.04), mat('#f2c533', { r: 0.6 }), 0, 0.92, 0, g); }
+  if (kind === 'eraser') { mk(roundedBox(r * 1.7, 0.8, r * 1.1, 0.2), mat('#f29bb5', { r: 0.85, cc: 0 }), 0, 0.4, 0, g); mk(roundedBox(r * 0.7, 0.82, r * 1.12, 0.2), mat('#6fa8dc', { r: 0.7 }), r * 0.5, 0.41, 0, g); }
+  if (kind === 'cap') { mk(new THREE.CylinderGeometry(r, r * 1.03, 0.55, 40), mat('#3fb35a', { m: 0.5, r: 0.3, cc: 1 }), 0, 0.28, 0, g); }
+  if (kind === 'book') { mk(roundedBox(r * 1.9, 1.1, r * 1.3, 0.05), mat(pick(['#c8423a', '#3f9a55', '#8a62d6']), { r: 0.6, cc: 0.2 }), 0, 0.55, 0, g); mk(roundedBox(r * 1.8, 0.95, r * 1.25, 0.04), mat('#f4efe2', { r: 0.9 }), 0.05, 0.55, 0, g); }
+  if (kind === 'sharpener') { mk(roundedBox(r * 1.4, 0.8, r * 1.4, 0.1), mat('#c9ccd1', { m: 0.9, r: 0.3 }), 0, 0.4, 0, g); mk(new THREE.CylinderGeometry(r * 0.35, r * 0.35, 0.1, 20), mat('#222'), 0, 0.5, r * 0.7, g).rotation.x = Math.PI / 2; }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+function addCover(g, list, y = 0) {
+  g.obstacles = g.obstacles || [];
+  for (const [kind, x, yy, r] of list) {
+    const m = propMesh(kind, r); m.position.set((x - g.CX) * S3, y, (yy - g.CY) * S3); m.rotation.y = rand(-0.5, 0.5); g.world.scene.add(m);
+    g.obstacles.push({ x, y: yy, r });
+  }
+}
+function pushOutOfCover(g) {
+  if (!g.obstacles) return;
+  for (const u of g.us) {
+    if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.z > 50) continue;
+    for (const o of g.obstacles) {
+      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), min = o.r + u.r * 0.8;
+      if (d >= min || d < 0.001) continue;
+      const nx = dx / d, ny = dy / d; u.x = o.x + nx * min; u.y = o.y + ny * min;
+      const kn = u.kx * nx + u.ky * ny; if (kn < 0) { u.kx -= 1.6 * kn * nx; u.ky -= 1.6 * kn * ny; if (kn < -250) { u.stun = Math.max(u.stun, 0.4); u.knock = [nx, ny]; sfx('bump'); SHAKE = Math.max(SHAKE, 5); } }
+      const mn = u.mvx * nx + u.mvy * ny; if (mn < 0) { u.mvx -= mn * nx; u.mvy -= mn * ny; }
+    }
+  }
+}
+// 1 in open wind, 0.15 behind cover (something between the fan and you)
+function windCover(g, x, y) {
+  if (!g.obstacles || !g.fanPos) return 1;
+  const [fx, fy] = g.fanPos, vx = x - fx, vy = y - fy, L2 = vx * vx + vy * vy;
+  for (const o of g.obstacles) {
+    const t = ((o.x - fx) * vx + (o.y - fy) * vy) / L2; if (t <= 0 || t >= 1) continue;
+    const px = fx + vx * t, py = fy + vy * t; if (Math.hypot(o.x - px, o.y - py) < o.r * 1.15) return 0.15;
+  }
+  return 1;
+}
+// one camera for every arena: frames all the toys, closer when they bunch up, wider when they spread out
+function followCam(w, g) {
+  if (!w.baseOff) { w.baseOff = w.cam.pos.clone().sub(w.cam.look); w.baseLook = w.cam.look.clone(); }
+  const c = new THREE.Vector3(); let n = 0;
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || (u.out >= 0 && !u.falling) || u.falling > 0.4) continue; c.add(u.toy.root.position); n++; }
+  if (!n) return;
+  c.divideScalar(n); c.y = Math.max(0, Math.min(c.y, 3));
+  let spread = 0;
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || (u.out >= 0 && !u.falling) || u.falling > 0.4) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
+  const k = clamp(0.62 + spread / 13, 0.66, 1.3);
+  w.cam.look.set(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
+  w.cam.pos.copy(w.cam.look).addScaledVector(w.baseOff, k * 1.12);
 }
 function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
@@ -282,11 +340,11 @@ MINIS.fidget = {
   how: 'Stay on the fidget spinner. It spins faster and faster. Shove the others, or grab one and throw them off. Last one on wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 392, HUB = 140, L = 232, HW = 60, LOBE = 88;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 9, fog: [16, 34], sunPos: [5, 14, 7] });
+    const CX = 640, CY = 392, HUB = 200, L = 340, HW = 85, LOBE = 125;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 13, fog: [16, 34], sunPos: [5, 14, 7] });
     const g = { CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 92, CY + Math.sin(a) * 92)); });
+    seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 130, CY + Math.sin(a) * 130)); });
     g.us.forEach(u => u.dashCd = 2.5);
     world.scene.add(floorPlane(80, 80, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [6, 6]), -7));
     const spin = new THREE.Group(); world.scene.add(spin);
@@ -344,7 +402,7 @@ MINIS.fidget = {
         if (!u.alive || u.falling) continue;
         const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
-        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
+        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * 0.68 * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
       }
       stepRunners(g, dt, ai, { grab: true, noPunch: true });
       for (const u of g.us) {
@@ -383,8 +441,8 @@ MINIS.vacuum = {
   how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Grab someone and throw them in. Last one left wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const FX = 110, FY = 120, FW = 1060, FH = 560, CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 15, sunPos: [6, 18, 8] });
+    const FW = 1560, FH = 820, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 22, sunPos: [6, 18, 8] });
     const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], heads: [], warn: [], next: 1.6 };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + FH / 2)));
@@ -421,7 +479,7 @@ MINIS.vacuum = {
     };
     const red = mat('#e0483a', { r: 0.3, cc: 1 }), black = mat('#1d1d20', { r: 0.8 }), hose = mat('#3f4652', { r: 0.5, cc: 0.4 });
     const spawn = () => {
-      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1, span = Math.min(250, 110 + g.t * 4.5);
+      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1, span = Math.min(330, 140 + g.t * 5);
       const c = axis === 'x' ? rand(FY + span * 0.5, FY + FH - span * 0.5) : rand(FX + span * 0.5, FX + FW - span * 0.5);
       const plane = mk(new THREE.PlaneGeometry(axis === 'x' ? FW * S3 : span * 2 * S3, axis === 'x' ? span * 2 * S3 : FH * S3),
         new THREE.MeshBasicMaterial({ color: '#ff3b2a', transparent: true, opacity: 0.2, depthWrite: false }),
@@ -442,7 +500,7 @@ MINIS.vacuum = {
     g.update = dt => {
       if (g.done) return;
       g.t += dt; g.next -= dt;
-      if (g.next <= 0) { spawn(); if (g.t > 22 && Math.random() < 0.5) spawn(); g.next = Math.max(1.4, 3.3 - g.t * 0.055); }
+      if (g.next <= 0) { spawn(); if (g.t > 22 && Math.random() < 0.5) spawn(); g.next = Math.max(1.0, 2.5 - g.t * 0.05); }
       g.warn = g.warn.filter(w => {
         w.t -= dt; if (w.t > 0) return true;
         world.scene.remove(w.plane);
@@ -496,16 +554,16 @@ MINIS.soap = {
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
   controls: [['stick', 'Slide'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX0 = 330, HY0 = 150;
-    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 10, sunPos: [4, 16, 8] });
+    const CX = 640, CY = 400, HX0 = 480, HY0 = 230;
+    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 15, sunPos: [4, 16, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], hx: HX0, hy: HY0, tx: 0, ty: 0, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 50 : -50))));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 190, CY + (i % 2 ? 70 : -70))));
     g.us.forEach(u => u.dashCd = 2);
     const water = mk(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ color: '#7fc8dd', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85 }), 0, -0.55, 0, world.scene, false);
     water.rotation.x = -Math.PI / 2;
     world.scene.add(floorPlane(60, 60, null, -2.4, '#e9f1f3'));
-    const rim = mk(new THREE.TorusGeometry(13, 1.2, 16, 80), mat('#f7fbfc', { r: 0.15, cc: 1 }), 0, -0.4, 0, world.scene); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.62, 1);
+    const rim = mk(new THREE.TorusGeometry(18, 1.4, 16, 96), mat('#f7fbfc', { r: 0.15, cc: 1 }), 0, -0.4, 0, world.scene); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.62, 1);
     const bar = new THREE.Group(); world.scene.add(bar);
     const soap = mk(roundedBox(HX0 * 2 * S3, 0.9, HY0 * 2 * S3, 0.4, 4), mat('#f6c3d6', { r: 0.18, cc: 1, sheen: 0.4 }), 0, -0.45, 0, bar);
     const label = mk(new THREE.PlaneGeometry(3.2, 1.2), mat('#ffffff', { r: 0.4, op: 0.55, map: canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#f6c3d6'; x.fillRect(0, 0, w, h); x.fillStyle = '#e28bb0'; x.font = 'bold 64px sans-serif'; x.textAlign = 'center'; x.fillText('SUDS', w / 2, 70); }) }), 0, 0.005, 0, bar, false);
@@ -575,11 +633,11 @@ MINIS.dodge = {
   how: 'Grab a dust bunny by running over it, then throw it at the other side. Three hits and you are out. Knock out the whole other team to win.',
   controls: [['stick', 'Move'], ['A', 'Throw'], ['B', 'Dodge']],
   create(seats, teams) {
-    const FX = 140, FY = 150, FW = 1000, FH = 500, CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 15, 12.5], look: [0, 0, 0.8], shadowBox: 14 });
+    const FW = 1400, FH = 700, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 15, 12.5], look: [0, 0, 0.8], shadowBox: 21 });
     const g = { CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], balls: [], teams };
     teams.forEach((tm, ti) => tm.forEach((s, k) => {
-      const u = makeRunner(s, ti ? CX + 300 : CX - 300, tm.length === 1 ? CY : CY + (k ? 110 : -110));
+      const u = makeRunner(s, ti ? CX + 420 : CX - 420, tm.length === 1 ? CY : CY + (k ? 160 : -160));
       u.team = ti; u.hp = 3; u.inv = 0; u.ball = null; u.face = [ti ? -1 : 1, 0]; g.us.push(u);
     }));
     const court = canvasTex(1024, 512, (x, w, h) => {
@@ -593,6 +651,7 @@ MINIS.dodge = {
     mk(roundedBox(0.4, 0.14, FH * S3 + 0.6, 0.05), mat('#f2d34b', { r: 0.4, cc: 0.6 }), 0, 0.07, 0, world.scene);
     woodWalls(world, FW * S3, FH * S3, 0.8);
     addToys(g);
+    addCover(g, [['book', CX - 250, CY - 150, 55], ['book', CX - 250, CY + 150, 55], ['book', CX + 250, CY - 150, 55], ['book', CX + 250, CY + 150, 55]]);
     for (const u of g.us) u.ring.material = mat(u.team ? '#3d7be0' : '#e8473f', { r: 0.5, op: 0.85 });
     const fuzz = mat('#9a9188', { r: 1, cc: 0, sheen: 1, sheenColor: '#ffffff' });
     const makeBall = (x, y) => {
@@ -602,7 +661,7 @@ MINIS.dodge = {
       for (const sx of [-1, 1]) { mk(GEO.sphere, mat('#ffffff', { r: 0.2 }), sx * 0.09, 0.07, 0.25, grp, false).scale.setScalar(0.06); mk(GEO.sphere, mat('#111111'), sx * 0.09, 0.07, 0.3, grp, false).scale.setScalar(0.03); }
       return { x, y, vx: 0, vy: 0, z: 0.3, vz: 0, held: null, flying: false, team: -1, mesh: grp, spin: 0 };
     };
-    for (const y of [CY - 150, CY, CY + 150]) g.balls.push(makeBall(CX, y));
+    for (const y of [CY - 280, CY - 140, CY, CY + 140, CY + 280]) g.balls.push(makeBall(CX, y));
     const side = u => u.team ? [CX + u.r, FX + FW - u.r] : [FX + u.r, CX - u.r];
     const foes = u => g.us.filter(o => o.team !== u.team && o.out < 0);
     const throwBall = u => {
@@ -668,6 +727,7 @@ MINIS.dodge = {
           }
           if (b.z <= 0.3 && b.vz < 0) { b.flying = false; b.vx *= 0.5; b.vy *= 0.5; }
         }
+        for (const o of g.obstacles || []) { const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy); if (d < o.r + 18 && d > 0.01) { const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x = o.x + nx * (o.r + 18); if (vn < 0) { b.vx -= 1.7 * vn * nx; b.vy -= 1.7 * vn * ny; if (b.flying) { b.flying = false; sfx('bump'); } } } }
         if (!b.flying) { const f = Math.exp(-3 * dt); b.vx *= f; b.vy *= f; b.z = 0.3; }
         if (b.x < FX + 20) { b.x = FX + 20; b.vx = Math.abs(b.vx) * 0.5; b.flying = false; }
         if (b.x > FX + FW - 20) { b.x = FX + FW - 20; b.vx = -Math.abs(b.vx) * 0.5; b.flying = false; }
@@ -714,11 +774,11 @@ MINIS.avalanche = {
   how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const FX = 190, FY = 140, FW = 900, FH = 500, CX = 640, CY = 390;
-    const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 14, sunPos: [6, 18, 9] });
+    const FW = 1300, FH = 720, CX = 640, CY = 390, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 21, sunPos: [6, 18, 9] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], junk: [], warn: [], next: 1.2, tilt: 0.25, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 160)));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 220)));
     g.us.forEach(u => u.dashCd = 2);
     const arena = new THREE.Group(); world.scene.add(arena);
     const fl = floorPlane(FW * S3, FH * S3, linerTexA()); arena.add(fl);
@@ -829,11 +889,11 @@ MINIS.stapler = {
   how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX = 330, HY = 125;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 10, fog: [16, 36], sunPos: [5, 14, 8] });
+    const CX = 640, CY = 400, HX = 470, HY = 180;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 15, fog: [16, 36], sunPos: [5, 14, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], next: 6, warn: 0, snapT: 9, banner: null, snaps: 0 };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 30 : -30))));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 200, CY + (i % 2 ? 50 : -50))));
     g.us.forEach(u => u.dashCd = 2);
     world.scene.add(floorPlane(80, 80, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [6, 6]), -4.2));
     const L = HX * 2 * S3, Wd = HY * 2 * S3, hinge = -L / 2;
@@ -911,11 +971,11 @@ MINIS.sling = {
   controls: [['stick', 'Move / aim'], ['A', 'Hold to pull back, let go to fling']],
   create(seats) {
     const CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 15, 11], look: [0, 0, 0.6], shadowBox: 13, fog: [20, 44], sunPos: [6, 16, 8] });
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 15, 11], look: [0, 0, 0.6], shadowBox: 19, fog: [20, 44], sunPos: [6, 16, 8] });
     const g = { CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null, nextSink: 14 };
-    const spots = [[400, 260], [880, 260], [400, 560], [880, 560], [640, 410]];
+    const spots = [[400, 260], [880, 260], [400, 560], [880, 560], [640, 410]].map(([x, y]) => [CX + (x - CX) * 1.5, CY + (y - CY) * 1.5]);
     const cols = ['#f29bb5', '#8fd3f4', '#c2e59c', '#ffd27f', '#d7b8f3'];
-    g.isl = spots.map(([x, y], i) => ({ x, y, r: i === 4 ? 85 : 120, alive: true, sink: 0, mesh: null, col: cols[i] }));
+    g.isl = spots.map(([x, y], i) => ({ x, y, r: i === 4 ? 105 : 145, alive: true, sink: 0, mesh: null, col: cols[i] }));
     seats.forEach((s, i) => { const is = g.isl[i % 4]; const u = makeRunner(s, is.x, is.y); u.charge = 0; u.face = [CX - is.x, CY - is.y].map(v => v / Math.hypot(CX - is.x, CY - is.y)); g.us.push(u); });
     world.scene.add(floorPlane(90, 90, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [7, 7]), -5));
     for (const is of g.isl) {
@@ -1035,11 +1095,11 @@ MINIS.glue = {
   how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX = 300, HY = 185;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 12, fog: [18, 40], sunPos: [5, 15, 8] });
+    const CX = 640, CY = 400, HX = 440, HY = 270;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 18, fog: [18, 40], sunPos: [5, 15, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], pud: [], drips: [], next: 1.5, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 140, CY + Math.sin(a) * 90)); });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 210, CY + Math.sin(a) * 130)); });
     g.us.forEach(u => u.dashCd = 2);
     world.scene.add(floorPlane(90, 90, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [7, 7]), -4.5));
     const book = new THREE.Group(); world.scene.add(book);
@@ -1056,6 +1116,7 @@ MINIS.glue = {
     mk(new THREE.PlaneGeometry(0.7, 0.6), mat('#ffffff', { map: canvasTex(128, 110, (x, w, h) => { x.fillStyle = '#f08a24'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('GLUE', w / 2, 68); }) }), 0, 0.1, 0.46, bottle, false);
     bottle.position.set(0, 6, 0);
     addToys(g);
+    addCover(g, [['sharpener', CX - 220, CY + 60, 45], ['eraser', CX + 200, CY - 80, 50]]);
     const glueM = new THREE.MeshPhysicalMaterial({ color: '#fbfbf6', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.88 });
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY), x - (CX - HX + (g.close || 0)));
     const glueAt = (x, y) => g.pud.some(p => Math.hypot(x - p.x, y - p.y) < p.r);
@@ -1163,11 +1224,11 @@ MINIS.brawl = {
   how: 'A free-for-all in an open drawer. Punch people dizzy, grab them and toss them out the open front. Pens, rulers and big erasers lie around: walk over one to pick it up and hit harder. Last one in the drawer wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch / swing (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const FX = 210, FY = 150, FW = 860, FH = 470, CX = 640, CY = 385;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 14, sunPos: [5, 16, 9] });
+    const FW = 1260, FH = 690, CX = 640, CY = 385, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 21, sunPos: [5, 16, 9] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], items: [], nextItem: 6, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 170 + (i % 2) * 60)));
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 230 + (i % 2) * 80)));
     g.us.forEach(u => u.dashCd = 1.5);
     const fl = floorPlane(FW * S3, FH * S3, linerTexA()); world.scene.add(fl);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
@@ -1177,6 +1238,7 @@ MINIS.brawl = {
     mk(roundedBox(FW * S3 + 1.2, 0.35, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -0.2, FH * S3 / 2 + 0.25, world.scene);
     mk(roundedBox(FW * S3 + 1.2, 4, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -2.4, FH * S3 / 2 + 0.25, world.scene);
     addToys(g);
+    addCover(g, [['spool', CX - 330, CY - 120, 55], ['box', CX + 320, CY + 60, 60], ['eraser', CX - 80, CY + 170, 55], ['cap', CX + 140, CY - 190, 50]]);
     const KINDS = {
       pen: { reach: 40, pow: 120, daze: 1.5, uses: 7, build: () => { const m = new THREE.Group(); mk(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 10), mat('#2a55d0', { cc: 1 }), 0, 0, 0, m); mk(new THREE.ConeGeometry(0.06, 0.2, 10), mat('#c9ccd1', { m: 1 }), 0, 0.75, 0, m); return m; } },
       ruler: { reach: 34, pow: 70, daze: 1, wide: true, uses: 7, build: () => { const m = new THREE.Group(); mk(roundedBox(0.22, 1.7, 0.04, 0.02), mat('#f2d34b', { cc: 0.6 }), 0, 0, 0, m); return m; } },
@@ -1187,7 +1249,7 @@ MINIS.brawl = {
       const mesh = KINDS[kind].build(); mesh.rotation.z = Math.PI / 2; world.scene.add(mesh);
       g.items.push({ kind, x, y, mesh });
     };
-    for (let k = 0; k < 3; k++) spawnItem();
+    for (let k = 0; k < 5; k++) spawnItem();
     const edge = (x, y) => [0, 1];
     const ai = u => {
       if (g.t > 3 && aiGrabLogic(g, u, edge, v => v.y > FY + FH - 120 || v.dizzy > 0)) return;
@@ -1202,7 +1264,7 @@ MINIS.brawl = {
     g.update = dt => {
       if (g.done) return;
       g.t += dt; g.nextItem -= dt;
-      if (g.nextItem <= 0 && g.items.length < 3) { spawnItem(); g.nextItem = 7; }
+      if (g.nextItem <= 0 && g.items.length < 5) { spawnItem(); g.nextItem = 5; }
       stepRunners(g, dt, ai, { grab: true, reach: 64 });
       for (const u of g.us) {
         if (u.weapon && u.weapon.uses <= 0) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; sfx('no'); }
@@ -1241,11 +1303,11 @@ MINIS.mug = {
   how: 'A coffee mug sits in the middle of a saucer floating in spilled coffee. Stand on top of the mug alone to score. Punch, grab and throw challengers into the coffee; you climb back out a moment later. Most points wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, R = 330, HILL = 95;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 11, sunPos: [5, 15, 8] });
+    const CX = 640, CY = 400, R = 480, HILL = 120;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
     const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], score: {}, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 240, CY + Math.sin(a) * 240); g.us.push(u); g.score[s] = 0; });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 350, CY + Math.sin(a) * 350); g.us.push(u); g.score[s] = 0; });
     const coffee = mk(new THREE.PlaneGeometry(70, 70), new THREE.MeshPhysicalMaterial({ color: '#4a2a14', roughness: 0.08, clearcoat: 1 }), 0, -0.45, 0, world.scene, false); coffee.rotation.x = -Math.PI / 2;
     mk(roundCyl(R * S3, 0.45, 0.2, 64), mat('#f3efe6', { r: 0.2, cc: 1 }), 0, -0.25, 0, world.scene);
     mk(new THREE.TorusGeometry(R * S3 * 0.82, 0.05, 8, 80), mat('#3d7be0', { r: 0.3 }), 0, 0.0, 0, world.scene).rotation.x = Math.PI / 2;
@@ -1309,15 +1371,16 @@ MINIS.joust = {
   how: 'Everyone rides a rolling tape roll on a round table. Steer, build up speed, and boost into the others. In a crash, whoever hits harder stays on; the other gets knocked off their roll. Last rider wins.',
   controls: [['stick', 'Steer'], ['A', 'Boost']],
   create(seats) {
-    const CX = 640, CY = 400, R = 340;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 12, sunPos: [6, 16, 8] });
+    const CX = 640, CY = 400, R = 500;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 18, sunPos: [6, 16, 8] });
     const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 220, CY + Math.sin(a) * 220); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 320, CY + Math.sin(a) * 320); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(90, 90, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [9, 9]), -4));
     mk(planarUV(roundCyl(R * S3, 0.5, 0.18, 72), R * S3 * 2), mat('#c58a50', { r: 0.4, cc: 0.6, map: woodTex('#c58a50', 'rgba(80,40,15,0.3)', [1, 1]) }), 0, -0.25, 0, world.scene);
     addToys(g, 1.15);
+    addCover(g, [['spool', CX - 170, CY, 60], ['spool', CX + 170, CY, 60]]);
     const rolls = g.us.map(u => { const grp = new THREE.Group(); const wheel = new THREE.Group(); grp.add(wheel); mk(new THREE.TorusGeometry(0.48, 0.2, 14, 32), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, wheel); mk(new THREE.TorusGeometry(0.3, 0.05, 8, 24), mat(COLORS[u.seat], { r: 0.4 }), 0, 0, 0.1, wheel); world.scene.add(grp); return { grp, wheel, spin: 0 }; });
     const ai = u => {
       const dx = CX - u.x, dy = CY - u.y, dc = Math.hypot(dx, dy);
@@ -1388,11 +1451,11 @@ MINIS.fan = {
   how: 'A giant desk fan sweeps back and forth across the desk and blows everyone toward the edges, with big gusts now and then. Stay out of the wind, or use it: punch, grab and throw the others downwind. Last one on the desk wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 690, CY = 400, HX = 340, HY = 205, FANX = CX - HX - 150, FANY = CY;
-    const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 13, fog: [20, 44], sunPos: [5, 16, 8] });
+    const CX = 700, CY = 400, HX = 480, HY = 300, FANX = CX - HX - 180, FANY = CY;
+    const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 19, fog: [20, 44], sunPos: [5, 16, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], gust: 0, nextGust: 6, ang: 0, banner: null };
     const n = seats.length;
-    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 160, CY + Math.sin(a) * 100)); });
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 230, CY + Math.sin(a) * 150)); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
     mk(roundedBox(HX * 2 * S3, 0.5, HY * 2 * S3, 0.12), mat('#b5793f', { r: 0.45, cc: 0.5, map: woodTex('#b5793f', 'rgba(80,40,15,0.35)', [3, 2]) }), 0, -0.25, 0, world.scene);
@@ -1404,14 +1467,15 @@ MINIS.fan = {
     const blades = new THREE.Group(); blades.position.x = 0.35; head.add(blades);
     for (let k = 0; k < 4; k++) { const b = mk(GEO.sphere, mat('#5fd3e0', { r: 0.3, cc: 1, op: 0.85 }), 0, 0, 0, blades); b.scale.set(0.05, 0.75, 0.28); b.position.y = 0; b.rotation.x = k * Math.PI / 2; b.translateY(0.55); }
     for (let k = 0; k < 3; k++) mk(new THREE.TorusGeometry(0.4 + k * 0.4, 0.025, 6, 40), mat('#c9ccd1', { m: 0.9, r: 0.25 }), 0.5, 0, 0, head).rotation.y = Math.PI / 2;
-    addToys(g);
+    addToys(g); g.fanPos = [FANX, FANY];
+    addCover(g, [['book', CX - 160, CY - 120, 60], ['box', CX + 60, CY + 140, 60], ['spool', CX + 230, CY - 60, 50]]);
     const streaks = [];
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY));
     const windAt = (x, y) => {
       const dx = x - FANX, dy = y - FANY, d = Math.hypot(dx, dy) || 1;
       const dir = [Math.cos(g.ang), Math.sin(g.ang)], cosA = (dx * dir[0] + dy * dir[1]) / d;
       if (cosA < 0.93) return [0, 0, 0];
-      const f = (g.gust > 0 ? 900 : 300) * (1 - Math.min(1, d / 1050)) * (cosA - 0.93) / 0.07;
+      const f = (g.gust > 0 ? 900 : 300) * (1 - Math.min(1, d / 1500)) * (cosA - 0.93) / 0.07 * windCover(g, x, y);
       return [dx / d * f, dy / d * f, f];
     };
     const ai = u => {
@@ -1462,16 +1526,16 @@ MINIS.shelf = {
   controls: [['stick', 'Move'], ['A', 'Jump (climb up)'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 13, fog: [20, 46], sunPos: [5, 16, 10] });
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 19, fog: [20, 46], sunPos: [5, 16, 10] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null };
     const SH = [
       { x0: 230, x1: 1050, y0: 425, y1: 650, h: 0, col: '#b5793f' },
       { x0: 320, x1: 960, y0: 265, y1: 445, h: 62, col: '#a86c35' },
       { x0: 470, x1: 810, y0: 140, y1: 285, h: 124, col: '#9a612f' },
-    ];
+    ].map(sh => ({ ...sh, x0: CX + (sh.x0 - CX) * 1.45, x1: CX + (sh.x1 - CX) * 1.45, y0: CY + (sh.y0 - CY) * 1.45, y1: CY + (sh.y1 - CY) * 1.45 }));
     const shelfAt = (x, y) => { let best = null; for (const sh of SH) if (x >= sh.x0 && x <= sh.x1 && y >= sh.y0 && y <= sh.y1 && (!best || sh.h > best.h)) best = sh; return best; };
     const n = seats.length;
-    seats.forEach((s, i) => { const u = makeRunner(s, 320 + i * 210, 540); u.gh = 0; g.us.push(u); });
+    seats.forEach((s, i) => { const u = makeRunner(s, CX + (i - 1.5) * 300, CY + 200); u.gh = 0; g.us.push(u); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -3));
     for (const sh of SH) {
@@ -1479,7 +1543,7 @@ MINIS.shelf = {
       mk(roundedBox(w, hgt, d, 0.08), mat(sh.col, { r: 0.5, cc: 0.4, map: woodTex(sh.col, 'rgba(60,30,10,0.35)', [2, 1]) }), ((sh.x0 + sh.x1) / 2 - CX) * S3, top - hgt / 2, ((sh.y0 + sh.y1) / 2 - CY) * S3, world.scene);
     }
     const bookCols = ['#e8473f', '#3d7be0', '#3fb35a', '#f2c230', '#9b7bff', '#ff7fae'];
-    for (let k = 0; k < 14; k++) { const hgt = rand(1.2, 1.9); mk(roundedBox(rand(0.25, 0.45), hgt, 1.1, 0.04), mat(pick(bookCols), { r: 0.6, cc: 0.3 }), ((470 + 20) - CX) * S3 + k * 0.48, 124 * S3 + hgt / 2, (150 - CY) * S3 - 0.6, world.scene); }
+    for (let k = 0; k < 14; k++) { const hgt = rand(1.2, 1.9); mk(roundedBox(rand(0.25, 0.45), hgt, 1.1, 0.04), mat(pick(bookCols), { r: 0.6, cc: 0.3 }), (SH[2].x0 + 20 - CX) * S3 + k * 0.7, 124 * S3 + hgt / 2, (SH[2].y0 + 10 - CY) * S3 - 0.6, world.scene); }
     addToys(g);
     const ai = u => {
       if (aiGrabLogic(g, u, (x, y) => { const sh = shelfAt(x, y); if (!sh) return [0, 1]; const ex = Math.min(x - sh.x0, sh.x1 - x), ey = sh.y1 - y; return ex < ey ? [x - sh.x0 < sh.x1 - x ? -1 : 1, 0] : [0, 1]; }, v => { const sh = shelfAt(v.x, v.y); return !sh || v.dizzy > 0 || Math.min(v.x - sh.x0, sh.x1 - v.x, sh.y1 - v.y) < 80; })) return;

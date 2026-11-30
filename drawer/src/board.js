@@ -3,26 +3,30 @@
 // the exit path. Reach the drawer's opening and you are carried out: you win.
 
 const LOOP = [], EXIT = [];
-const GATES = [3, 15], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 3 is a crack in the floor that tunnels to the exit.
+const GATES = [4, 20], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 3 is a crack in the floor that tunnels to the exit.
 const isGate = i => GATES.includes(i);
 const HANG_POOL = [
-  ['Sock Lounge', 10, 4], ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
+  ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
 ];
 function buildBoard() {
   LOOP.length = 0; EXIT.length = 0;
-  const L = 130, R = 860, T0 = 150, B = 660, n = 6;
+  const L = 130, R = 860, T0 = 150, B = 660, n = 8;
   const pts = [];
-  for (let i = 0; i <= n; i++) pts.push([L, lerp(B, T0, i / n)]);                    // 0..6 up the left
-  for (let i = 1; i <= n; i++) pts.push([lerp(L, R, i / n), T0]);                   // 7..12 across the top
-  for (let i = 1; i <= n; i++) pts.push([R, lerp(T0, B, i / n)]);                   // 13..18 down the right
-  for (let i = 1; i < n; i++) pts.push([lerp(R, L, i / n), B]);                     // 19..23 back along the bottom
+  for (let i = 0; i <= n; i++) pts.push([L, lerp(B, T0, i / n)]);                    // 0..8 up the left
+  for (let i = 1; i <= n; i++) pts.push([lerp(L, R, i / n), T0]);                   // 9..16 across the top
+  for (let i = 1; i <= n; i++) pts.push([R, lerp(T0, B, i / n)]);                   // 17..24 down the right
+  for (let i = 1; i < n; i++) pts.push([lerp(R, L, i / n), B]);                     // 25..31 back along the bottom
   const layout = {
-    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['minus'], 5: ['shop'],
-    6: ['duel'], 7: ['plus'], 8: ['hang', 'Battery Bar', 10, 4], 9: ['fans'], 10: ['junk'], 11: ['hang', 'Tape Roll Arena', 12, 5],
-    12: ['crew'], 13: ['plus'], 14: ['minus'], 15: ['plus'], 16: ['hang', 'Button Bistro', 12, 5], 17: ['junk'],
-    18: ['duel'], 19: ['plus'], 20: ['hang', 'Rubber Band Gym', 14, 6], 21: ['fans'], 22: ['minus'], 23: ['hang', 'Thumbtack Tower', 14, 6],
+    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['plus'], 5: ['minus'], 6: ['shop'], 7: ['fans'],
+    8: ['duel'], 9: ['plus'], 10: ['hang', 'Battery Bar', 10, 4], 11: ['junk'], 12: ['plus'], 13: ['hang', 'Tape Roll Arena', 12, 5], 14: ['minus'], 15: ['fans'],
+    16: ['crew'], 17: ['plus'], 18: ['junk'], 19: ['minus'], 20: ['plus'], 21: ['hang', 'Button Bistro', 12, 5], 22: ['junk'], 23: ['shop'],
+    24: ['duel'], 25: ['plus'], 26: ['hang', 'Rubber Band Gym', 14, 6], 27: ['fans'], 28: ['minus'], 29: ['hang', 'Sock Lounge', 10, 4], 30: ['junk'], 31: ['hang', 'Thumbtack Tower', 14, 6],
   };
-  const HEIGHTS = [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0, 0, 0.45, 0.7, 0.45, 0];
+  const HEIGHTS = [];
+  for (let i = 0; i <= 8; i++) HEIGHTS.push(i * 0.225);                     // up the book ramp
+  for (let i = 9; i <= 16; i++) HEIGHTS.push(1.8);                          // along the bookshelf
+  for (let i = 17; i <= 24; i++) HEIGHTS.push(1.8 - (i - 16) * 0.225);      // down the ruler
+  HEIGHTS.push(0, 0.3, 0.55, 0.7, 0.55, 0.3, 0);                            // over the spools
   pts.forEach(([x, y], i) => {
     const [type, name, price, rent] = layout[i];
     LOOP.push({ i, x, y, h: HEIGHTS[i], type, name, price, rent, owner: null, pile: 0, flash: 0 });
@@ -49,11 +53,10 @@ function newGame(turns) {
 const pname = p => CASTI[p.char].name;
 const pcol = p => COLORS[p.seat];
 function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
-function goal(r = G.round) {               // the fan goal drops over the last three rounds, so someone always gets out
-  const left = G.turns - r;
-  const f = left >= 3 ? 1 : left === 2 ? 0.75 : left === 1 ? 0.5 : 0.25;
-  return Math.max(1, Math.round(baseGoal() * f));
-}
+function goal() { return baseGoal(); }        // fixed: nobody gets out without the fans
+// hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
+function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
+function rentOf(sp) { return sp.rent * hangLevel(sp); }
 function leader() {
   const ps = G.players, top = Math.max(...ps.map(p => p.fans));
   const tops = ps.filter(p => p.fans === top);
@@ -65,9 +68,19 @@ function exitTax() {                       // the closer the leader is to escapi
   if (onExitRun(l)) return 3;
   return Math.floor(3 * Math.min(1, l.fans / goal()));
 }
+// swap two players' spots; whoever lands on the way-out path without the fans is put back at the gate instead
+function swapSpots(a, b) {
+  [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; [a.gate, b.gate] = [b.gate, a.gate];
+  for (const p of [a, b]) {
+    if (p.fans >= goal()) continue;
+    if (p.lane === 'exit') { p.lane = 'loop'; p.pos = p.gate || GATES[1]; }
+    p.wantExit = false;
+  }
+  a.anim = b.anim = null;
+}
 function spacePos(p) { return p.lane === 'exit' ? EXIT[p.pos] : LOOP[p.pos]; }
 function hangCount(p) { return LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).length; }
-function payAmount(p) { return 4 + 2 * hangCount(p) + 2 * p.crew.length; }
+function payAmount(p) { return 4 + LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).reduce((n, s) => n + 1 + hangLevel(s), 0) + 2 * p.crew.length; }
 
 // ---- messages ----
 function say(text, dur = 1.1, col = '#fff4e0') {
@@ -111,10 +124,10 @@ function simMove(p, n, assumeExit = true) {
   const path = [];
   for (let s = 0; s < n; s++) {
     if (lane === 'loop') {
-      if (isGate(pos) && want) { lane = 'exit'; pos = 0; }
+      if (isGate(pos) && want && p.fans >= goal()) { lane = 'exit'; pos = 0; }
       else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal() && assumeExit) { want = true; gateOffer = true; } }
     } else {
-      if (pos + 1 >= EXIT_LEN - 1 && p.fans < goal()) { blocked = true; break; }
+      if (p.fans < goal()) { blocked = true; break; }
       pos++;
     }
     path.push([lane, pos]);
@@ -123,7 +136,7 @@ function simMove(p, n, assumeExit = true) {
   return { lane, pos, path, escape: false, passStart, gateOffer, blocked, want };
 }
 async function hopTo(p, lane, pos) {
-  const tunnel = p.lane === 'loop' && p.pos === 3 && lane === 'exit';
+  const tunnel = p.lane === 'loop' && p.pos === GATES[0] && lane === 'exit';
   const from = tunnel ? { x: EXIT[0].x, y: EXIT[0].y + 60 } : spacePos(p); p.lane = lane; p.pos = pos;
   p.anim = { fx: from.x, fy: from.y, fh: from.h || 0, t: 0, d: TEST ? 0.05 : 0.22 }; sfx('hop');
   await wait(p.anim.d);
@@ -131,16 +144,16 @@ async function hopTo(p, lane, pos) {
 async function moveSteps(p, n) {
   for (let s = 0; s < n; s++) {
     if (p.lane === 'loop') {
-      if (isGate(p.pos) && p.wantExit) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
+      if (isGate(p.pos) && p.wantExit && p.fans >= goal()) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
       else await hopTo(p, 'loop', (p.pos + 1) % LOOP.length);
     } else {
-      if (p.pos + 1 >= EXIT_LEN - 1 && p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to squeeze out!`, 1.3, '#ffb0c8'); return; }
+      if (p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
       await hopTo(p, 'exit', p.pos + 1);
     }
     if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
     if (p.lane === 'loop' && p.pos === 0) await payday(p);
     if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal()) {
-      const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === 3 ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
+      const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
       if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
     }
   }
@@ -156,7 +169,7 @@ function spaceValue(p, sp) {
   switch (sp.type) {
     case 'plus': return 3; case 'minus': return -3; case 'junk': return 1.2; case 'start': return 1;
     case 'duel': return p.coins >= 5 ? 1.5 : 0;
-    case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -sp.rent;
+    case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -rentOf(sp);
     case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
     case 'shop': return p.coins >= 7 && p.tricks.length < 2 ? 2.5 : 0;
     case 'crew': return p.coins >= 10 && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
@@ -221,17 +234,18 @@ async function landOn(p) {
 async function hangout(p, sp) {
   if (sp.owner == null) {
     if (p.coins < sp.price) { await say(`${sp.name} costs ${sp.price}. ${pname(p)} can't afford it.`, 1.1); return; }
-    const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent}, and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
+    const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent} (more as your fans grow), and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
     if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; await say(`${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
   if (sp.owner === p.seat) { addCoins(p, 2); await say(`Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
   const o = G.players[sp.owner];
-  const k = await choose(p, `${sp.name} belongs to ${pname(o)}. Pay ${sp.rent} coins, or duel them for it?`,
-    [{ label: `Pay ${sp.rent}` }, { label: 'Duel the owner', sub: `both put in ${sp.rent}, winner takes it` }],
-    () => (p.coins < sp.rent || Math.random() < 0.35) ? 1 : 0);
-  if (k === 0) { const paid = -addCoins(p, -sp.rent); o.coins += paid; await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
-  const a = Math.min(sp.rent, p.coins), b = Math.min(sp.rent, o.coins);
+  const rent = rentOf(sp), lv = hangLevel(sp);
+  const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
+    [{ label: `Pay ${rent}` }, { label: 'Duel the owner', sub: `both put in ${rent}, winner takes it` }],
+    () => (p.coins < rent || Math.random() < 0.35) ? 1 : 0);
+  if (k === 0) { const paid = -addCoins(p, -rent); o.coins += paid; await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
+  const a = Math.min(rent, p.coins), b = Math.min(rent, o.coins);
   p.coins -= a; o.coins -= b;
   const w = await duel(p, o, `Hangout duel at ${sp.name}`);
   w.coins += a + b; w.stats.won++;
@@ -291,7 +305,7 @@ const TRICKS = {
     cpuWants: p => G.players.some(o => o !== p && onExitRun(o)),
     async use(p) {
       const t = await pickTarget(p, 'Drag Back: who gets pulled back?', o => (onExitRun(o) ? 100 : 0) + o.fans);
-      if (onExitRun(t)) { await handGrab(t); t.pos = ((t.lane === 'exit' ? (t.gate || 15) : t.pos) - 3 + LOOP.length) % LOOP.length; t.lane = 'loop'; t.wantExit = false; t.anim = null; await say(`${pname(p)} drags ${pname(t)} away from the exit!`, 1.4, '#ff9b8a'); }
+      if (onExitRun(t)) { await handGrab(t); t.pos = ((t.lane === 'exit' ? (t.gate || GATES[1]) : t.pos) - 3 + LOOP.length) % LOOP.length; t.lane = 'loop'; t.wantExit = false; t.anim = null; await say(`${pname(p)} drags ${pname(t)} away from the exit!`, 1.4, '#ff9b8a'); }
       else { t.pos = (t.pos - 4 + LOOP.length) % LOOP.length; t.anim = null; await say(`${pname(p)} drags ${pname(t)} back 4 spaces!`, 1.2, '#ff9b8a'); }
       sfx('whoosh');
     },
@@ -317,7 +331,7 @@ const JUNK = [
   ['A free trick card was stuck to a sticky note!', p => { if (p.tricks.length < 2) p.tricks.push(pick(Object.keys(TRICKS))); else addCoins(p, 3); }],
   ['Static cling! You swap places with someone at random.', async p => {
     const o = pick(G.players.filter(x => x !== p));
-    [p.lane, o.lane] = [o.lane, p.lane]; [p.pos, o.pos] = [o.pos, p.pos]; [p.wantExit, o.wantExit] = [o.wantExit, p.wantExit]; p.anim = o.anim = null;
+    swapSpots(p, o);
     await say(`${pname(p)} and ${pname(o)} trade spots!`, 1.1);
   }],
   ['Everyone pays you 1 coin for the drawer gossip.', p => { for (const o of G.players) if (o !== p && o.coins > 0) { o.coins--; p.coins++; } pop(p, '+coins', '#ffd23f'); sfx('coin'); }],
@@ -355,6 +369,7 @@ const EVENTS = {
     const bfrom = spacePos(b);
     b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, fh: bfrom.h || 0, t: 0, d: TEST ? 0.05 : 0.9 };
     await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
+    for (const q of [a, b]) if (q.fans < goal()) { if (q.lane === 'exit') { q.lane = 'loop'; q.pos = q.gate || GATES[1]; q.anim = null; } q.wantExit = false; }
     await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
   slam: async () => {
@@ -362,7 +377,7 @@ const EVENTS = {
     if (BW) { BW.slamT = 0; }
     let spill = 0;
     for (const p of G.players) {
-      if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || 15; } }
+      if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || GATES[1]; } }
       else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
       if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
       p.anim = null; const n = Math.min(2, p.coins); p.coins -= n; spill += n;
@@ -415,23 +430,20 @@ async function playGame(turns) {
   newGame(turns); PAUSE_OK = true;
   setWorld(buildBoardWorld());
   scene = BOARD; playMusic('board');
-  await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
+  await say(`Collect ${goal()} fans, then head through the GATE or the CRACK to the way out. Fans also power you up in minigames and level up your hangouts.`, 3.2, '#ffe680');
   while (!G.winner) {
     G.current = -1;
-    await say(`Round ${G.round} of ${G.turns}`, 1.0, '#ffe680');
-    if (G.round === G.turns - 2) await say(`Three rounds left. The fan goal starts dropping: now ${goal()}!`, 1.6, '#ffb0c8');
+    await say(G.round > G.turns ? `Overtime round ${G.round - G.turns}` : `Round ${G.round} of ${G.turns}`, 1.0, '#ffe680');
+    if (G.round === G.turns + 1) await say(`OVERTIME! Nobody leaves until someone has ${goal()} fans and walks out the way out.`, 2.2, '#ffb0c8');
     await maybeEvent();
     for (const p of G.players) { await takeTurn(p); if (G.winner) break; }
     if (G.winner) break;
     await roundMinigame();
-    if (G.round >= G.turns) {
+    if (G.round >= 60) {                          // safety net: a game can't run forever
       G.finalPick = true;
-      const onExit = G.players.filter(p => p.lane === 'exit');
-      const w = onExit.length ? onExit.sort((a, b) => b.pos - a.pos || b.fans - a.fans)[0]
-        : G.players.slice().sort((a, b) => b.fans - a.fans || b.coins - a.coins)[0];
-      await say('Time is up! The Hand reaches in for the most-loved thing in the drawer...', 2.2, '#ffcf9e');
-      await handGrab(w);
-      G.winner = w; break;
+      const w = G.players.slice().sort((a, b) => b.fans - a.fans || b.coins - a.coins)[0];
+      await say('The Hand has seen enough. It picks the most-loved thing in the drawer...', 2.2, '#ffcf9e');
+      await handGrab(w); G.winner = w; break;
     }
     G.round++;
   }
@@ -444,7 +456,7 @@ const SPACE_STYLE = {
   start: ['#ffd84d', 'PAY'], plus: ['#4f9dff', '+3'], minus: ['#ff5a4d', '-3'], junk: ['#a87bff', '?'],
   duel: ['#ff9a2e', 'VS'], hang: ['#efe2c8', ''], fans: ['#ff7fab', '♥'], shop: ['#45cf98', 'TRICK'], crew: ['#3fc9d8', 'CREW'],
 };
-const BS = 1 / 46, BCX = 660, BCY = 412;
+const BS = 1 / 34, BCX = 660, BCY = 412, TS = 1 / 46;   // BS: drawer scale; TS: token and tile size
 const bw = (x, y, h = 0) => new THREE.Vector3((x - BCX) * BS, h, (y - BCY) * BS);
 let BW = null;
 function tokenTex(type) {
@@ -479,7 +491,7 @@ function linerTex() {
   }, [3, 1.6]);
 }
 function buildBoardWorld() {
-  const world = makeWorld({ bg: '#140c06', camPos: [0.6, 19.5, 15.2], look: [0.6, 0.3, 0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
+  const world = makeWorld({ bg: '#140c06', camPos: [0.2, 30.5, 22.5], look: [0.2, 0.3, 1.2], shadowBox: 25, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [46, 95], fov: 38 });
   const sc = world.scene;
   world.sun.target.position.set(-2, 0, 0);
   // the drawer: liner on the floor, tall walls, a thick front panel with a knob, and the gap of light
@@ -506,7 +518,7 @@ function buildBoardWorld() {
     const beam = mk(new THREE.PlaneGeometry(14, 3.8 - k * 0.6), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, opacity: 0.09 }), bw(900, 405).x, 0.6 + k * 0.6, bw(900, 405).z, sc, false);
     beam.rotation.set(-Math.PI / 2 + 0.15 * k, 0, 0);
   }
-  const lamp = new THREE.PointLight('#ffe3a0', 26, 14, 1.6); lamp.position.copy(bw(1170, 405, 1.6)); sc.add(lamp);
+  const lamp = new THREE.PointLight('#ffe3a0', 30, 19, 1.6); lamp.position.copy(bw(1170, 405, 1.6)); sc.add(lamp);
   const motes = []; for (let k = 0; k < 40; k++) { const m = mk(GEO.sphereLo, new THREE.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0.6 }), 0, 0, 0, sc, false); m.scale.setScalar(rand(0.02, 0.05)); m.userData = { x: rand(860, 1180), y: rand(330, 480), h: rand(0.3, 2.5), s: rand(0.2, 0.6), a: rand(0, 7) }; motes.push(m); }
   // junk around the edges and in the corners, not in the middle
   const J = new THREE.Group(); sc.add(J);
@@ -532,16 +544,16 @@ function buildBoardWorld() {
   const pts = LOOP.map(sp => bw(sp.x, sp.y, 0.06 + sp.h));
   const yarn = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.1);
   mk(new THREE.TubeGeometry(yarn, 400, 0.07, 8, true), mat('#c8323a', { r: 0.8, cc: 0, sheen: 1, sheenColor: '#ff9a9a' }), 0, 0, 0, sc, false).castShadow = true;
-  const ex = new THREE.CatmullRomCurve3([bw(LOOP[15].x, LOOP[15].y, 0.06 + LOOP[15].h), ...EXIT.map(e => bw(e.x, e.y, 0.06 + e.h))]);
+  const ex = new THREE.CatmullRomCurve3([bw(LOOP[GATES[1]].x, LOOP[GATES[1]].y, 0.06 + LOOP[GATES[1]].h), ...EXIT.map(e => bw(e.x, e.y, 0.06 + e.h))]);
   mk(new THREE.TubeGeometry(ex, 60, 0.07, 8), mat('#e7b52a', { r: 0.6, em: '#c98a10', ei: 0.3 }), 0, 0, 0, sc, false);
-  const tun = new THREE.CatmullRomCurve3([bw(LOOP[3].x, LOOP[3].y, 0.05), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
+  const tun = new THREE.CatmullRomCurve3([bw(LOOP[GATES[0]].x, LOOP[GATES[0]].y, 0.05 + LOOP[GATES[0]].h), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
   mk(new THREE.TubeGeometry(tun, 120, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false);
   const pool = new THREE.SpotLight('#ffe8c0', 220, 40, 0.75, 0.6, 1.4); pool.position.set(bw(495, 405).x, 18, bw(495, 405).z + 2); pool.target.position.copy(bw(495, 405)); sc.add(pool); sc.add(pool.target);
   // the path climbs: a book ramp up the left, a long row of books along the top, a ruler slide down the right, a pencil bridge at the bottom
   const slab = (x0, y0, h0, x1, y1, h1, w, m) => {
     const a = bw(x0, y0, h0), b = bw(x1, y1, h1), len = a.distanceTo(b);
     const s1 = mk(roundedBox(w, 0.22, len + 1.4, 0.08), m, (a.x + b.x) / 2, (a.y + b.y) / 2 - 0.12, (a.z + b.z) / 2, sc);
-    s1.rotation.x = Math.atan2(a.y - b.y, Math.hypot(b.x - a.x, b.z - a.z)) * (b.z < a.z ? 1 : -1); s1.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + (b.z < a.z ? Math.PI : 0);
+    s1.lookAt(b.x, b.y - 0.12, b.z);   // the slab's length runs along +z: point it from a to b
     return s1;
   };
   const bookTex = canvasTex(512, 64, (x, w, h) => { const cols = ['#c8423a', '#3d6fc0', '#3f9a55', '#d9a52a', '#8a5fc0', '#d8617f', '#2f8f8a']; let px = 0; while (px < w) { const bw2 = 18 + Math.random() * 26; x.fillStyle = cols[Math.floor(Math.random() * cols.length)]; x.fillRect(px, 0, bw2, h); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(px + 3, 10, bw2 - 6, 4); x.fillRect(px + 3, h - 14, bw2 - 6, 4); px += bw2 + 2; } }, [3, 1]);
@@ -553,7 +565,7 @@ function buildBoardWorld() {
   slab(860, 150, 1.75, 860, 690, -0.05, 1.9, mat('#ffffff', { map: rulerTex, r: 0.4, cc: 0.6 }));
   for (const [y, h] of [[280, 1.45], [420, 1.0], [560, 0.55]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(860, y, h / 2 - 0.2));
   const pencilB = new THREE.Group(); sc.add(pencilB);
-  for (const i of [20, 21, 22]) { const sp = LOOP[i]; mk(new THREE.CylinderGeometry(0.42, 0.5, sp.h, 20), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, sc).position.copy(bw(sp.x, sp.y, sp.h / 2 - 0.02)); }
+  for (const i of [26, 27, 28, 29, 30]) { const sp = LOOP[i]; mk(new THREE.CylinderGeometry(0.42, 0.5, sp.h, 20), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, sc).position.copy(bw(sp.x, sp.y, sp.h / 2 - 0.02)); }
   // living junk: a wind-up robot, a buzzing phone, a rolling pen
   const robot = new THREE.Group(); sc.add(robot);
   mk(roundedBox(0.7, 0.8, 0.55, 0.12), mat('#c9ccd1', { m: 0.8, r: 0.3 }), 0, 0.65, 0, robot);
@@ -573,7 +585,7 @@ function buildBoardWorld() {
     const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y, sp.h)); sc.add(g); sp.grp = g;
     if (sp.type === 'hang') buildHangout(sp);
     else {
-      const big = sp.type === 'start', r = (big ? 42 : 35) * BS;
+      const big = sp.type === 'start', r = (big ? 42 : 35) * TS;
       const col = SPACE_STYLE[sp.type][0];
       sp.tok = mk(capGeo(r, 0.34), [mat(col, { r: 0.25, m: 0.55, cc: 1 }), mat('#ffffff', { r: 0.3, cc: 1, map: tokenTex(sp.type) }), mat(col)], 0, 0.17, 0, g);
     }
@@ -584,9 +596,9 @@ function buildBoardWorld() {
     for (let k = 0; k < 5; k++) mk(roundCyl(0.2, 0.07, 0.025, 24), mat('#f2b632', { m: 0.8, r: 0.3 }), 0.45 + rand(-0.05, 0.05), 0.4 + k * 0.08, -0.4 + rand(-0.05, 0.05), pile);
   }
   const crack = mk(new THREE.PlaneGeometry(1.8, 0.6), new THREE.MeshBasicMaterial({ map: canvasTex(256, 80, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#120802'; x.lineWidth = 14; x.lineJoin = 'round'; x.beginPath(); x.moveTo(5, 40); x.lineTo(60, 25); x.lineTo(95, 55); x.lineTo(150, 22); x.lineTo(200, 48); x.lineTo(250, 35); x.stroke(); x.strokeStyle = 'rgba(255,225,140,0.95)'; x.lineWidth = 4; x.stroke(); }), transparent: true, depthWrite: false }), 0, 0.02, 0, sc, false);
-  crack.rotation.x = -Math.PI / 2; crack.position.copy(bw(212, LOOP[3].y, 0.02));
+  crack.rotation.x = -Math.PI / 2; crack.position.copy(bw(212, LOOP[GATES[0]].y, 0.02));
   EXIT.forEach((e, k) => {
-    const last = k === EXIT_LEN - 1, r = (last ? 46 : 30) * BS;
+    const last = k === EXIT_LEN - 1, r = (last ? 46 : 30) * TS;
     const m = mk(capGeo(r, 0.3), [mat('#d6a92a', { r: 0.25, m: 0.7, cc: 1 }), mat('#ffd04a', { r: 0.3, em: '#ffb020', ei: last ? 0.35 : 0.08, map: last ? canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#fff6c4'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a1d14'; x.font = `bold 52px ${FONT}`; x.textAlign = 'center'; x.fillText('WAY', 128, 118); x.fillText('OUT', 128, 172); }) : null }), mat('#d6a92a')], 0, 0.15, 0, sc);
     m.position.copy(bw(e.x, e.y, 0.15 + e.h)); e.mesh = m;
     if (e.h > 0) mk(roundedBox(1.3, e.h, 1.3, 0.1), mat('#c9a26a', { r: 0.6 }), 0, 0, 0, sc).position.copy(bw(e.x, e.y, e.h / 2 - 0.02));
@@ -613,7 +625,7 @@ function buildBoardWorld() {
 function buildHangout(sp) {
   const g0 = sp.grp;
   sp.base = mk(roundedBox(1.75, 0.36, 1.75, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
-  const g = new THREE.Group(); g0.add(g); g.scale.setScalar(1.6); g.position.y = -0.22;
+  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(1.15); g.position.set(0, -0.22, -0.42);
   const kinds = {
     'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
     'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
@@ -632,8 +644,8 @@ function boardTick(dt) {
   for (const p of G.players) {
     if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
     const s = spacePos(p), same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos), idx = same.indexOf(p);
-    const off = same.length > 1 ? [[-0.38, -0.25], [0.38, -0.25], [-0.38, 0.3], [0.38, 0.3]][idx] : [0, 0];
-    const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0]; target.z += off[1];
+    const off = same.length > 1 ? [[-0.48, -0.3], [0.48, -0.3], [-0.48, 0.38], [0.48, 0.38]][idx] : [0, 0];
+    const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0]; target.z += off[1] + (p.lane === 'loop' && LOOP[p.pos].type === 'hang' ? 0.5 : 0);
     const t = p.toy; let moving = false;
     if (p.anim) {
       const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34 + (p.anim.fh || 0));
@@ -663,6 +675,7 @@ function boardTick(dt) {
       sp.tok.userData.type = sp.type;
     }
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
+    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, 1.15 + (lv - 1) * 0.3, 0.1)); }
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
     const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
@@ -718,8 +731,8 @@ function boardTick(dt) {
     BW.world.cam.look.set(cp.x, cp.y, cp.z);
     BW.world.cam.pos.set(cp.x, cp.y + 10, cp.z + 7.5);
   } else {
-    BW.world.cam.look.set(0.6, 0.3, 0.2);
-    BW.world.cam.pos.set(0.6, 19.5, 15.2);
+    BW.world.cam.look.set(0.2, 0.3, 1.2);
+    BW.world.cam.pos.set(0.2, 30.5, 22.5);
   }
 }
 function boardOverlay() {
@@ -728,9 +741,18 @@ function boardOverlay() {
     if (sp.type !== 'hang') continue;
     const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h));
     const below = sp.y < 600;
-    txt(sp.name, x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
+    const lv = hangLevel(sp);
+    txt(sp.name + (lv > 1 ? '  ' + '★'.repeat(lv - 1) : ''), x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
   }
   
+  // when the player whose turn it is has the fans, big arrows over both gates
+  const cp = G.current >= 0 ? G.players[G.current] : null;
+  if (cp && cp.fans >= goal() && !onExitRun(cp)) for (const i of GATES) {
+    const [x, y] = toScreen(bw(LOOP[i].x, LOOP[i].y, LOOP[i].h + 1.6 + Math.abs(Math.sin(T * 4)) * 0.4));
+    ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(18, -26); ctx.lineTo(18, -6); ctx.lineTo(30, -6); ctx.lineTo(0, 22); ctx.lineTo(-30, -6); ctx.lineTo(-18, -6); ctx.closePath();
+    ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+    txt(i === GATES[0] ? 'CRACK: WAY OUT' : 'GATE: WAY OUT', x, y - 44, 16, '#ffe680', 'center', 5);
+  }
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
 }
 const BOARD = {
@@ -767,7 +789,7 @@ function drawHUD() {
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
     if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
-    else if (p.fans >= goal()) txt('EXIT OPEN', x + 255, y + 73, 14, '#1f8a3a', 'center');
+    else if (p.fans >= goal()) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
     else txt(`${goal() - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
   });
 }
@@ -775,7 +797,7 @@ function drawCenter() {
   const cx = 495;
   const cur = G.current >= 0 ? G.players[G.current] : null;
   panel(10, 612, 250, 100, 'rgba(255,244,224,0.95)', cur ? pcol(cur) : INK, 14, cur ? 5 : 3);
-  txt(`Round ${G.round} / ${G.turns}`, 135, 632, 18, INK);
+  txt(G.round > G.turns ? `Overtime ${G.round - G.turns}` : `Round ${G.round} / ${G.turns}`, 135, 632, 18, G.round > G.turns ? '#b03a5b' : INK);
   if (cur) txt(`${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} · ${pname(cur)}'s turn`, 135, 660, 18, COLD[cur.seat]);
   else txt('Everyone', 135, 660, 18, INK);
   txt(`Way out at ${goal()} fans`, 135, 690, 16, '#b03a5b');
@@ -799,7 +821,7 @@ function landingInfo(p, m) {
       start: 'Payday space', plus: '+3 coins', minus: '-3 coins', junk: 'Junk Pile: draw a surprise', duel: 'Duel: bet coins against someone',
       fans: 'Fan Booth: buy fans, 4 coins each', shop: 'Trick Shop: buy a trick card', crew: 'Lost & Found: recruit crew for 10 coins',
     };
-    if (sp.type === 'hang') bits.push(sp.owner == null ? `${sp.name}: buy it for ${sp.price} coins` : sp.owner === p.seat ? `${sp.name}: your place, +2 coins` : `${sp.name}: pay ${sp.rent} rent or duel ${pname(G.players[sp.owner])}`);
+    if (sp.type === 'hang') bits.push(sp.owner == null ? `${sp.name}: buy it for ${sp.price} coins` : sp.owner === p.seat ? `${sp.name}: your place, +2 coins` : `${sp.name}: pay ${rentOf(sp)} rent or duel ${pname(G.players[sp.owner])}`);
     else bits.push(T[sp.type] || '');
     if (sp.pile) bits.push(`+${sp.pile} spilled coins`);
   }
