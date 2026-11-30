@@ -110,8 +110,8 @@
   function updateRideUI() {
     if (PM.on) return;
     const pick = !riding && !P.carry && nearestProp(1.4);
-    const itm = MOD.items && !riding && !P.carry && nearestItem(1.4);
-    const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : itm && (!pick || itm.d < pick.d) ? 'item' : pick ? 'prop' : '';
+    const itm = MOD.items && !riding && !P.carry && nearestItem(1.4), swc = !riding && nearestSwitch(1.6);
+    const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : swc ? 'switch' : itm && (!pick || itm.d < pick.d) ? 'item' : pick ? 'prop' : '';
     const shiba = ctrl === 'human' && P.form === 'shiba' && !MORPH.on;
     const ctx = shiba ? (TAIL.state === 'hook' ? 'hook' : TAIL.held ? 'held' : '') : ctrl !== 'human' || P.form !== 'human' || riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
     const key0 = st + (st === 'item' ? itm.it.type : '') + (MOD.items && ITEMS.hand ? ITEMS.hand.type : '') + ctx + device + ctrl + P.form + (shiba && TAIL.huge ? 'huge' : '') + (MORPH.on ? 'm' : '');
@@ -124,6 +124,7 @@
       near: device === 'touch' ? '' : key(k.ride) + ' Ride the ocelot',
       dog: device === 'touch' ? '' : key(k.ride) + ' Pet the dog',
       prop: device === 'touch' ? '' : key(k.ride) + ' Pick up',
+      switch: device === 'touch' ? '' : key(k.ride) + ' Pull the lever',
       item: device === 'touch' ? '' : key(k.ride) + ' Pick up ' + (itm ? itm.it.def.name.toLowerCase() : ''),
       carry: device === 'touch' ? '' : key(k.ride) + ' Put down · ' + key(device === 'pad' ? 'LT' : device === 'kbm' ? 'T' : 'Throw') + ' Throw',
       climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',

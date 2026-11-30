@@ -442,6 +442,8 @@
     if (!DOG.aboard && Math.hypot(DOG.pos.x - cx, DOG.pos.z - cz) < 1 && DOG.grounded) { DOG.vel.y = 4.5; bark(); }   // it hops out of the way
     for (const p of PEDS) if (!p.off && p.state !== 'down' && Math.hypot(p.pos.x - cx, p.pos.z - cz) < 0.75 && Math.abs(p.pos.y - P.pos.y) < 1) { knockPed(p, fx * 5, 3, fz * 5); hit = true; }
     for (const d of DRONES) if (d.alive && Math.hypot(d.pos.x - cx, d.pos.z - cz) < 0.9 && d.pos.y - P.pos.y < 2) { droneBreak(d); hit = true; }
+    for (const B of LK.breaks) if (!B.broken && Math.hypot(clamp(cx, B.solid.x0, B.solid.x1) - cx, clamp(cz, B.solid.z0, B.solid.z1) - cz) < 0.45 && B.solid.y0 < P.pos.y + 1) { damageBreakable(B, 6, P.pos); hit = true; }
+    for (const s of LK.switches) if (Math.hypot(s.x - cx, s.z - cz) < 0.8) { flipSwitch(s); hit = true; }
     sfx(hit ? 'kick' : 'whoosh', 0.8);
   }
 
@@ -717,6 +719,7 @@
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
           const soft = 1 + 0.8 * shiftK('legs') + (stretchOn() ? 1.8 : 0);   // cat legs (or stretching legs) soak up big drops
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
+          if (landOnBreakable(-P.vel.y)) { P.vel.y *= 0.5; P.pos.y += 0.05; return; }   // straight through it
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
           if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
             P.act = { type: 'roll', t: 0, dur: 0.6 };

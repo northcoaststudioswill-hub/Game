@@ -1843,6 +1843,8 @@
     if (!DOG.aboard && Math.hypot(DOG.pos.x - cx, DOG.pos.z - cz) < 1 && DOG.grounded) { DOG.vel.y = 4.5; bark(); }   // it hops out of the way
     for (const p of PEDS) if (!p.off && p.state !== 'down' && Math.hypot(p.pos.x - cx, p.pos.z - cz) < 0.75 && Math.abs(p.pos.y - P.pos.y) < 1) { knockPed(p, fx * 5, 3, fz * 5); hit = true; }
     for (const d of DRONES) if (d.alive && Math.hypot(d.pos.x - cx, d.pos.z - cz) < 0.9 && d.pos.y - P.pos.y < 2) { droneBreak(d); hit = true; }
+    for (const B of LK.breaks) if (!B.broken && Math.hypot(clamp(cx, B.solid.x0, B.solid.x1) - cx, clamp(cz, B.solid.z0, B.solid.z1) - cz) < 0.45 && B.solid.y0 < P.pos.y + 1) { damageBreakable(B, 6, P.pos); hit = true; }
+    for (const s of LK.switches) if (Math.hypot(s.x - cx, s.z - cz) < 0.8) { flipSwitch(s); hit = true; }
     sfx(hit ? 'kick' : 'whoosh', 0.8);
   }
 
@@ -2118,6 +2120,7 @@
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
           const soft = 1 + 0.8 * shiftK('legs') + (stretchOn() ? 1.8 : 0);   // cat legs (or stretching legs) soak up big drops
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
+          if (landOnBreakable(-P.vel.y)) { P.vel.y *= 0.5; P.pos.y += 0.05; return; }   // straight through it
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
           if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
             P.act = { type: 'roll', t: 0, dur: 0.6 };
@@ -7092,6 +7095,7 @@
   function stretchTargets() {
     const L = snareTargets();
     if (MOD.items) for (const it of ITEMS.world) if (!it.flying) L.push({ kind: 'item', o: it, pos: it.pos, r: 0.2, h: 0.15 });
+    L.push(...breakTargets(), ...LK.switches.map((s) => ({ kind: 'switch', o: s, pos: s.pos, r: 0.25, h: 1.2 })));
     return L;
   }
   function nearestGrab() {   // in front of her, 2.5 to 16 m
@@ -8264,8 +8268,8 @@
   function updateRideUI() {
     if (PM.on) return;
     const pick = !riding && !P.carry && nearestProp(1.4);
-    const itm = MOD.items && !riding && !P.carry && nearestItem(1.4);
-    const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : itm && (!pick || itm.d < pick.d) ? 'item' : pick ? 'prop' : '';
+    const itm = MOD.items && !riding && !P.carry && nearestItem(1.4), swc = !riding && nearestSwitch(1.6);
+    const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : swc ? 'switch' : itm && (!pick || itm.d < pick.d) ? 'item' : pick ? 'prop' : '';
     const shiba = ctrl === 'human' && P.form === 'shiba' && !MORPH.on;
     const ctx = shiba ? (TAIL.state === 'hook' ? 'hook' : TAIL.held ? 'held' : '') : ctrl !== 'human' || P.form !== 'human' || riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
     const key0 = st + (st === 'item' ? itm.it.type : '') + (MOD.items && ITEMS.hand ? ITEMS.hand.type : '') + ctx + device + ctrl + P.form + (shiba && TAIL.huge ? 'huge' : '') + (MORPH.on ? 'm' : '');
@@ -8278,6 +8282,7 @@
       near: device === 'touch' ? '' : key(k.ride) + ' Ride the ocelot',
       dog: device === 'touch' ? '' : key(k.ride) + ' Pet the dog',
       prop: device === 'touch' ? '' : key(k.ride) + ' Pick up',
+      switch: device === 'touch' ? '' : key(k.ride) + ' Pull the lever',
       item: device === 'touch' ? '' : key(k.ride) + ' Pick up ' + (itm ? itm.it.def.name.toLowerCase() : ''),
       carry: device === 'touch' ? '' : key(k.ride) + ' Put down · ' + key(device === 'pad' ? 'LT' : device === 'kbm' ? 'T' : 'Throw') + ' Throw',
       climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',
@@ -9088,6 +9093,7 @@
     settleItem(it);
     return it;
   }
+  ITEMS.useKey = true;
   const itemMaterial = (it) => it.def.material || (/bat|bow|slingshot|nunchucks/.test(it.type) ? 'wood' : 'metal');
   function itemLift(it) {   // the thickest joint, so it rests on the floor rather than in it
     let r = 0.01;
@@ -9118,6 +9124,7 @@
     const L = snareTargets();
     for (const tp of TOPPLE) if (tp.state === 'up') L.push({ kind: 'topple', o: tp, pos: tp.base, r: 0.2, h: tp.h || 1 });
     if (MOD.dog && !DOG.aboard) L.push({ kind: 'dog', o: DOG, pos: DOG.pos, r: 0.3, h: 0.55 });
+    L.push(...breakTargets(), ...LK.switches.map((s) => ({ kind: 'switch', o: s, pos: s.pos, r: 0.25, h: 1.2 })));
     return L;
   };
   function segPointDist(a, b, p) {
@@ -9144,6 +9151,8 @@
       o.grounded = false; if (o.state === 'wall') { o.state = 'land'; o.wall = null; }
     } else if (t.kind === 'topple') toppleStart(o, dir.x, dir.z, Math.min(6, force * 0.6));
     else if (t.kind === 'dog') { o.vel.y = 4; bark(); }
+    else if (t.kind === 'breakable') { damageBreakable(o, force, P.pos); return; }
+    else if (t.kind === 'switch') { flipSwitch(o); return; }
     else if (t.kind === 'car') { sfx('clang', 1); return; }
     sfx(opts.sound || 'thunk', clamp(force / 8, 0.3, 1), t.pos);
     impactSound(t.pos, force, t.kind === 'ped' ? 60 : 5, t.kind === 'ped' || t.kind === 'critter' || t.kind === 'dog' ? 'body' : t.kind === 'drone' || t.kind === 'car' ? 'metal' : 'wood');
@@ -9540,6 +9549,7 @@
     if (d.kind === 'rope') { if (ITEMS.grapple) return; throwHook(); it.cd = 0.6; return; }
     if (d.kind === 'light') { setLight(it, !it.light); for (const fn of ITEMS.useFns) fn({ item: it.type, action: it.light ? 'on' : 'off', hits: [] }); return; }
     if (d.kind === 'phone') { takePhoto(); it.cd = 0.4; }
+    if (d.kind === 'key') toast(it.keyName ? 'The ' + it.keyName + ' key' : 'A key');
   }
   function lashYank() {   // the cable whip, aimed: it wraps what she aims at and pulls it in
     const it = ITEMS.hand;
@@ -9864,6 +9874,203 @@
   }
   // The showcase yard gets a pole and two bars to try (an open corner at the south-west).
   if (MOD.yard && !CFG.noShowcaseGym) { kitPole(-16, -36, 6); kitBar(-24, 2.4, -36, 3, true); kitBar(-24, 3.4, -32, 3, true); }
+  /* ---------------------------------------------------------------- LEVEL KIT: DOORS, SWITCHES, BREAKABLES, WATER
+     kit.door(x, z, opts)        a door or gate: opens as she comes near, unless locked (a key name, or 'switch:<id>')
+     kit.key(name, x, y, z)      a key to pick up (a small skeleton item); carrying it opens doors locked with its name
+     kit.switch(x, y, z, opts)   a lever: E to pull it, or hit it; doors and lifts follow it; kit.on('switch', ...)
+     kit.lift(x, z, w, d, y0, y1, opts)   a platform that rises while its switch is on
+     kit.breakable(x, y, z, w, h, d, opts)  wood, glass or concrete that breaks from hits, kicks, throws, punches,
+                                 hard landings, sprinting into glass, or a heavy beast charging it
+     kit.water(x0, z0, x1, z1, depth, opts)  a pool or river cut into the floor; opts.current [vx, vz] pushes swimmers
+     kit.boat(x, z, w, d, opts)  a raft that floats on the water there, drifting with its current; she can ride it */
+  ITEM_TYPES.key = { name: 'Key', kind: 'key', hand: 'R', mass: 0.05, holster: 'pocket', thick: 0.005, tip: 'bit', aim: [0, 0, 1], up: [0, 1, 0],
+    joints: [['grip', null, [0, 0, 0], 0.006], ['ring', 'grip', [0, 0, -0.02], 0.012], ['shaft', 'grip', [0, 0, 0.05], 0.004], ['bit', 'shaft', [0, -0.012, 0.0], 0.006]] };
+  const LK = { doors: [], switches: [], lifts: [], breaks: [], debris: [], boats: [], lockedNoteT: 0 };
+  const LOCK_MAT = { locked: new T.MeshStandardMaterial({ color: 0xe24b3b, emissive: 0x4a0f0a }), open: new T.MeshStandardMaterial({ color: 0x3ccf6a, emissive: 0x0a3a18 }) };
+  const hasKey = (name) => MOD.items && ITEMS.carried.some((i) => i.type === 'key' && i.keyName === name);
+  function placeKey(name, x, y, z) { const it = placeItem('key', x, y, z); it.keyName = name; it.def = Object.assign({}, it.def, { name: 'Key: ' + name }); return it; }
+  // ---- doors and gates
+  function addDoor(x, z, opts) {
+    opts = opts || {};
+    const w = opts.w || 1.2, h = opts.h || 2.2, y0 = opts.y0 || 0, alongX = opts.alongX !== false, style = opts.style || 'slide';
+    const made = box(x, y0, z, alongX ? w : 0.15, h, alongX ? 0.15 : w, opts.color || (style === 'gate' ? 0x7b8189 : WARM));
+    const lamp = new T.Mesh(new T.SphereGeometry(0.06, 10, 8), opts.lock ? LOCK_MAT.locked : LOCK_MAT.open);
+    lamp.position.set(0, h * 0.05, alongX ? 0.1 : 0); made.mesh.add(lamp);
+    const d = { x, z, y0, w, h, alongX, style, lock: opts.lock || null, unlocked: !opts.lock, auto: opts.auto !== false, open: 0, ...made, lamp, base: { ...made.solid }, id: opts.id || 'door' + LK.doors.length };
+    LK.doors.push(d);
+    return d;
+  }
+  function doorWantsOpen(d) {
+    if (d.lock && d.lock.startsWith('switch:')) return !!(LK.switches.find((s) => s.id === d.lock.slice(7)) || {}).on;
+    const near = Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < 2.3 && Math.abs(P.pos.y - d.y0) < 2;
+    if (!d.unlocked && near) {
+      if (hasKey(d.lock)) { d.unlocked = true; d.lamp.material = LOCK_MAT.open; toast('Unlocked'); sfx('click', 1, d.mesh.position); EVT.emit('unlock', d.id); }
+      else if (LK.lockedNoteT <= 0) { toast('Locked' + (d.lock ? ': needs the ' + d.lock + ' key' : '')); sfx('clack', 0.8, d.mesh.position); LK.lockedNoteT = 3; }
+    }
+    return d.unlocked && (!d.auto || near);
+  }
+  function updateDoor(d, dt) {
+    const want = doorWantsOpen(d) ? 1 : 0, was = d.open;
+    d.open = damp(d.open, want, 5, dt);
+    if (Math.abs(d.open - was) < 1e-4) return;
+    const s = d.solid, b = d.base, k = d.open;
+    if (d.style === 'gate') { s.y0 = b.y0 + k * d.h; s.y1 = b.y1 + k * d.h; d.mesh.position.y = d.y0 + d.h / 2 + k * d.h; }   // bars rise
+    else {   // a slide door moves along its own line
+      const off = k * (d.w - 0.1);
+      if (d.alongX) { s.x0 = b.x0 + off; s.x1 = b.x1 + off; d.mesh.position.x = d.x + off; } else { s.z0 = b.z0 + off; s.z1 = b.z1 + off; d.mesh.position.z = d.z + off; }
+    }
+    if ((was < 0.05 && want) || (was > 0.95 && !want)) sfx(d.style === 'gate' ? 'creak' : 'whoosh', 0.6, d.mesh.position);
+  }
+  // ---- switches: a lever on a post, joints and a bone
+  function addSwitch(x, y, z, opts) {
+    opts = opts || {};
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = opts.yaw || 0;
+    const base = new T.Mesh(new T.BoxGeometry(0.3, 0.9, 0.2), new T.MeshStandardMaterial({ color: 0x7b8189 })); base.position.y = 0.45;
+    const pivot = new T.Group(); pivot.position.set(0, 0.9, 0.12);
+    const arm = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.45, 8), new T.MeshStandardMaterial({ color: 0xdfe3e6 })); arm.position.y = 0.22;
+    const knob = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), new T.MeshStandardMaterial({ color: 0x2ec4b6 })); knob.position.y = 0.46;
+    pivot.add(arm, knob); g.add(base, pivot); scene.add(g);
+    for (const m of [base, arm, knob]) m.castShadow = true;
+    const s = { id: opts.id || 'switch' + LK.switches.length, x, y, z, on: !!opts.on, toggle: opts.toggle !== false, onChange: opts.onChange, g, pivot, ang: 0, t: 0, pos: new T.Vector3(x, y, z) };
+    LK.switches.push(s);
+    return s;
+  }
+  function flipSwitch(s, on) {
+    s.on = on === undefined ? !s.on : on; s.t = 0;
+    sfx('clack', 1, s.pos); sfx('click', 0.6, s.pos);
+    toast((s.on ? 'On' : 'Off'));
+    if (s.onChange) s.onChange(s.on, KIT_REF());
+    EVT.emit('switch', s.id, s.on);
+    if (P.grounded && !P.act && Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < 2) P.act = { type: 'emote', name: 'point', t: 0 };
+  }
+  function nearestSwitch(r) {
+    let best = null, bd = r;
+    for (const s of LK.switches) { const d = Math.hypot(s.x - P.pos.x, s.z - P.pos.z); if (d < bd && Math.abs(s.y - P.pos.y) < 1.5) { bd = d; best = s; } }
+    return best ? { s: best, d: bd } : null;
+  }
+  // ---- lifts: a platform that rises while its switch is on (or rides up and down on its own without one)
+  function addLift(x, z, w, d, y0, y1, opts) {
+    opts = opts || {};
+    const L = { y: y0, y0, y1, speed: opts.speed || 2, sw: opts.switch || null, last: null };
+    mover(w, 0.3, d, opts.color || WARM, (t) => {
+      const dt = L.last === null ? 0 : Math.min(0.05, t - L.last); L.last = t;
+      const up = L.sw ? !!(LK.switches.find((s) => s.id === L.sw) || {}).on : (t % 12) < 6;
+      L.y += clamp((up ? y1 : y0) - L.y, -L.speed * dt, L.speed * dt);
+      return [x, L.y, z];
+    });
+    LK.lifts.push(L);
+    return L;
+  }
+  // ---- breakables
+  const BREAK_MAT = { wood: { color: 0xb8925f, strength: 7 }, glass: { color: 0x9fd3e6, strength: 2.5 }, concrete: { color: 0x9aa0a7, strength: 14 } };
+  function addBreakable(x, y, z, w, h, d, opts) {
+    opts = opts || {};
+    const mat = opts.material || 'wood', M = BREAK_MAT[mat] || BREAK_MAT.wood;
+    const made = box(x, y, z, w, h, d, M.color);
+    if (mat === 'glass') { made.mesh.material = made.mesh.material.clone(); made.mesh.material.transparent = true; made.mesh.material.opacity = 0.45; }
+    made.solid.surface = mat === 'glass' ? 'concrete' : mat; made.solid.breakable = true;
+    const B = { x, y, z, w, h, d, mat, strength: opts.strength || M.strength, damage: 0, broken: false, ...made, pos: new T.Vector3(x, y, z), id: opts.id || 'break' + LK.breaks.length };
+    made.solid.breakRef = B;
+    LK.breaks.push(B);
+    return B;
+  }
+  const breakTargets = () => LK.breaks.filter((b) => !b.broken).map((b) => ({ kind: 'breakable', o: b, pos: b.pos, r: Math.max(b.w, b.d) / 2, h: b.h }));
+  function damageBreakable(B, force, from) {
+    if (B.broken) return false;
+    B.damage += force;
+    if (B.damage < B.strength) { impactSound(B.pos, force * 1.5, 30, B.mat === 'glass' ? 'metal' : B.mat === 'wood' ? 'wood' : 'heavy'); cam.shake = Math.max(cam.shake, 0.05); return false; }
+    B.broken = true;
+    solids.splice(solids.indexOf(B.solid), 1);
+    B.mesh.visible = false; B.mesh.removeFromParent();
+    // debris: chunks of the material flying out from the hit
+    const n = Math.min(26, 6 + Math.round(B.w * B.h * B.d * 10)), src = from || P.pos, M = BREAK_MAT[B.mat];
+    const geo = new T.BoxGeometry(1, 1, 1), mat = new T.MeshStandardMaterial({ color: M.color, transparent: B.mat === 'glass', opacity: B.mat === 'glass' ? 0.6 : 1 });
+    for (let i = 0; i < n; i++) {
+      const m = new T.Mesh(geo, mat), s = (B.mat === 'glass' ? 0.06 : 0.12) * (0.5 + Math.random());
+      m.scale.set(s, s * (0.5 + Math.random()), s); m.castShadow = true;
+      const p = new T.Vector3(B.x + (Math.random() - 0.5) * B.w, B.y + Math.random() * B.h, B.z + (Math.random() - 0.5) * B.d);
+      const out = p.clone().sub(src).setY(0).normalize();
+      m.position.copy(p); scene.add(m);
+      LK.debris.push({ m, vel: new T.Vector3(out.x * (2 + Math.random() * 3), 2 + Math.random() * 3, out.z * (2 + Math.random() * 3)), spin: new T.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8), t: 0 });
+    }
+    sfx('crack', 1, B.pos); impactSound(B.pos, 10, 60, B.mat === 'glass' ? 'metal' : B.mat === 'wood' ? 'wood' : 'heavy');
+    if (B.mat === 'glass') sfx('pop', 1, B.pos);
+    cam.shake = Math.max(cam.shake, 0.2);
+    EVT.emit('break', B.id, B.mat);
+    return true;
+  }
+  function updateBreakDebris(dt) {
+    for (let i = LK.debris.length - 1; i >= 0; i--) {
+      const c = LK.debris[i];
+      c.t += dt; c.vel.y -= 14 * dt;
+      c.m.position.addScaledVector(c.vel, dt);
+      c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; c.m.rotation.z += c.spin.z * dt;
+      const g = groundBelow({ pos: c.m.position }, 0.02, 0.4);
+      if (c.m.position.y < g + 0.04) { c.m.position.y = g + 0.04; c.vel.y *= -0.3; c.vel.x *= 0.6; c.vel.z *= 0.6; c.spin.multiplyScalar(0.6); }
+      if (c.t > 6) { c.m.removeFromParent(); LK.debris.splice(i, 1); }
+    }
+  }
+  // ---- water and boats
+  function addWater(x0, z0, x1, z1, depth, opts) {
+    opts = opts || {};
+    const q = { x0, z0, x1, z1, bed: -(depth || 3), current: opts.current || null };
+    POOLS.push(q); pool(q);
+    const old = levelMeshes.find((m) => m.userData.floor);   // cut the floor round it
+    if (old) { scene.remove(old); levelMeshes.splice(levelMeshes.indexOf(old), 1); old.geometry.dispose(); }
+    buildFloor();
+    return q;
+  }
+  const poolAt = (x, z) => POOLS.find((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
+  function addBoat(x, z, w, d, opts) {
+    opts = opts || {};
+    const B = { x, z, vx: 0, vz: 0, w: w || 2.5, d: d || 3.5, last: null };
+    mover(B.w, 0.3, B.d, opts.color || WARM, (t) => {
+      const dt = B.last === null ? 0 : Math.min(0.05, t - B.last); B.last = t;
+      const q = poolAt(B.x, B.z), c = q && q.current;
+      if (c) { B.vx = damp(B.vx, c[0], 0.6, dt); B.vz = damp(B.vz, c[1], 0.6, dt); }
+      B.x += B.vx * dt; B.z += B.vz * dt;
+      if (q) {   // stay in the water: bump off the banks
+        if (B.x - B.w / 2 < q.x0) { B.x = q.x0 + B.w / 2; B.vx = Math.abs(B.vx) * 0.3; } if (B.x + B.w / 2 > q.x1) { B.x = q.x1 - B.w / 2; B.vx = -Math.abs(B.vx) * 0.3; }
+        if (B.z - B.d / 2 < q.z0) { B.z = q.z0 + B.d / 2; B.vz = Math.abs(B.vz) * 0.3; } if (B.z + B.d / 2 > q.z1) { B.z = q.z1 - B.d / 2; B.vz = -Math.abs(B.vz) * 0.3; }
+        if (c && opts.loop !== false && (B.x + B.w / 2 >= q.x1 - 0.01 || B.x - B.w / 2 <= q.x0 + 0.01 || B.z + B.d / 2 >= q.z1 - 0.01 || B.z - B.d / 2 <= q.z0 + 0.01) && Math.hypot(B.vx, B.vz) < 0.3) {
+          B.x = c[0] > 0 ? q.x0 + B.w / 2 + 0.1 : c[0] < 0 ? q.x1 - B.w / 2 - 0.1 : B.x; B.z = c[1] > 0 ? q.z0 + B.d / 2 + 0.1 : c[1] < 0 ? q.z1 - B.d / 2 - 0.1 : B.z;   // a river: back to the start
+        }
+      }
+      return [B.x, WATER_Y - 0.15 + 0.04 * Math.sin(t * 1.7), B.z];
+    });
+    LK.boats.push(B);
+    return B;
+  }
+  // ---- each frame: doors, switches, lifts' levers, breaking by force, currents, debris
+  function updateLevelKit(dt) {
+    LK.lockedNoteT -= dt;
+    for (const d of LK.doors) updateDoor(d, dt);
+    for (const s of LK.switches) { s.ang = damp(s.ang, s.on ? -0.7 : 0.7, 10, dt); s.pivot.rotation.x = s.ang; s.t += dt; if (!s.toggle && s.on && s.t > 1) { s.on = false; EVT.emit('switch', s.id, false); } }
+    updateBreakDebris(dt);
+    // sprinting into glass or thin wood goes straight through it; a heavy beast charging smashes it
+    const body = P.form !== 'human' && P.formCr ? P.formCr : P, mass = P.form !== 'human' && P.formCr ? (P.formCr.cfg.mass || 1) : 1;
+    const sp = Math.hypot(body.vel.x, body.vel.z);
+    if (sp > 5.5 && ctrl === 'human') for (const B of LK.breaks) {
+      if (B.broken) continue;
+      const nx = clamp(body.pos.x, B.solid.x0, B.solid.x1), nz = clamp(body.pos.z, B.solid.z0, B.solid.z1);
+      if (Math.hypot(body.pos.x - nx, body.pos.z - nz) > (body.cfg ? body.cfg.radius : TUNE.radius) + 0.25 || body.pos.y > B.solid.y1 - 0.2 || body.pos.y + 1 < B.solid.y0) continue;
+      const force = sp * (B.mat === 'glass' ? 1.2 : 0.6) * Math.max(1, mass * 0.6);
+      if (damageBreakable(B, force, body.pos) && body === P) { P.vel.multiplyScalar(0.85); }
+    }
+    // currents push whatever swims or floats
+    const q = poolAt(body.pos.x, body.pos.z);
+    if (q && q.current && (P.swim || (body.state === 'swim'))) { body.pos.x += q.current[0] * dt; body.pos.z += q.current[1] * dt; }
+    for (const p of PROPS) { const pq = !p.carried && poolAt(p.pos.x, p.pos.z); if (pq && pq.current && p.pos.y < WATER_Y + 0.2) { p.pos.x += pq.current[0] * dt; p.pos.z += pq.current[1] * dt; } }
+  }
+  // a hard landing on something breakable goes through it
+  function landOnBreakable(impact) {
+    if (impact < 6) return false;
+    for (const B of LK.breaks) {
+      if (B.broken || P.pos.x < B.solid.x0 || P.pos.x > B.solid.x1 || P.pos.z < B.solid.z0 || P.pos.z > B.solid.z1 || Math.abs(B.solid.y1 - P.pos.y) > 0.3) continue;
+      return damageBreakable(B, impact * heroWeight(), P.pos);
+    }
+    return false;
+  }
   /* ---------------------------------------------------------------- ASSETS
      The path from greybox to real art. Needs vendor/GLTFLoader.js (three.js's glTF loader, loaded by the page).
        kit.attachModel(target, src, { boneMap, scale, rotate, offset }): a rigged glTF / GLB character driven by a
@@ -10088,7 +10295,8 @@
       v: 1, time: Date.now(),
       pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, form: P.form,
       abilities: [...ABIL],
-      items: MOD.items ? { carried: ITEMS.carried.map((i) => i.type), hand: ITEMS.hand ? ITEMS.hand.type : null } : null,
+      items: MOD.items ? { carried: ITEMS.carried.map((i) => i.type + (i.keyName ? ':' + i.keyName : '')), hand: ITEMS.hand ? ITEMS.hand.type : null } : null,
+      level: { switches: LK.switches.map((s) => s.on), doors: LK.doors.map((d) => d.unlocked), broken: LK.breaks.map((b) => b.broken) },
       goals: { rings: RINGS.map((q) => q.got), flags: FLAGS.map((q) => q.got) },
       checkpoint: RESPAWN.at ? { at: RESPAWN.at.toArray(), yaw: RESPAWN.yaw, id: SAVE.cpId } : null,
       missions: Object.fromEntries(Object.entries(MISSIONS.all).map(([id, m]) => [id, { state: m.state, step: m.step }])),
@@ -10117,9 +10325,14 @@
       setHand(null);
       for (const it of [...ITEMS.carried]) { it.root.removeFromParent(); if (it.cg) it.cg.removeFromParent(); }
       ITEMS.carried.length = 0;
-      for (const type of s.items.carried) { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; }
+      for (const entry of s.items.carried) { const [type, keyName] = entry.split(':'); const it = makeItem(type); if (keyName) it.keyName = keyName; ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; }
       if (s.items.hand) setHand(ITEMS.carried.find((i) => i.type === s.items.hand) || null);
       refreshItemUI();
+    }
+    if (s.level) {
+      (s.level.switches || []).forEach((on, i) => { if (LK.switches[i]) LK.switches[i].on = on; });
+      (s.level.doors || []).forEach((u, i) => { const d = LK.doors[i]; if (d && u && !d.unlocked) { d.unlocked = true; d.lamp.material = LOCK_MAT.open; } });
+      (s.level.broken || []).forEach((b, i) => { if (b && LK.breaks[i] && !LK.breaks[i].broken) damageBreakable(LK.breaks[i], 1e9); });
     }
     if (s.goals) { s.goals.rings.forEach((g, i) => RINGS[i] && markGoal(RINGS[i], g)); s.goals.flags.forEach((g, i) => FLAGS[i] && markGoal(FLAGS[i], g)); }
     if (s.checkpoint) { RESPAWN.at = new T.Vector3(...s.checkpoint.at); RESPAWN.yaw = s.checkpoint.yaw; SAVE.cpId = s.checkpoint.id; for (const c of SAVE.checkpoints) setCheckpointLook(c, c.id === SAVE.cpId); }
@@ -10557,6 +10770,8 @@
             if (nearMount()) opts.push([Math.hypot(P.pos.x - M.pos.x, P.pos.z - M.pos.z) - 1.5, () => { if (P.carry) dropProp(false); mountUp(); }]);
             const pr = nearestProp(1.4);
             if (pr) opts.push([pr.d, () => pickUp(pr.p)]);
+            const sw = nearestSwitch(1.6);
+            if (sw) opts.push([sw.d - 0.1, () => flipSwitch(sw.s)]);
             const ni = MOD.items && nearestItem(1.4);
             if (ni) opts.push([ni.d - 0.05, () => pickUpItem(ni.it)]);
             opts.sort((a, b) => a[0] - b[0]);
@@ -10567,6 +10782,7 @@
         }
       }
       updateMovers(dt);
+      updateLevelKit(dt);
       updateProps(dt);
       if (!riding) {
         if (MORPH.on) updateMorph(dt);   // the hero keeps moving while changing shape
@@ -10708,6 +10924,10 @@
     missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
     activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
     on: (name, f) => EVT.on(name, f),
+    door: (x, z, opts) => addDoor(x, z, opts), key: (name, x, y, z) => placeKey(name, x, y, z), switch: (x, y, z, opts) => addSwitch(x, y, z, opts),
+    setSwitch: (id, on) => { const s = LK.switches.find((q) => q.id === id); if (s) flipSwitch(s, on); return !!s; },
+    lift: (x, z, w, d, y0, y1, opts) => addLift(x, z, w, d, y0, y1, opts), breakable: (x, y, z, w, h, d, opts) => addBreakable(x, y, z, w, h, d, opts),
+    water: (x0, z0, x1, z1, depth, opts) => addWater(x0, z0, x1, z1, depth, opts), boat: (x, z, w, d, opts) => addBoat(x, z, w, d, opts),
     item: (type, x, y, z, yaw) => placeItem(type, x, y, z, yaw),
     give: (type, draw) => { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; if (draw !== false && !ITEMS.hand) setHand(it); refreshItemUI(); return it; },
     take: (type) => { const it = ITEMS.carried.find((o) => o.type === type); if (!it) return false; if (ITEMS.hand === it) setHand(null); ITEMS.carried.splice(ITEMS.carried.indexOf(it), 1); it.root.removeFromParent(); if (it.cg) it.cg.removeFromParent(); refreshItemUI(); return true; },
@@ -10731,7 +10951,7 @@
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, level: LK, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one

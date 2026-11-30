@@ -70,6 +70,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `building(x0, z0, x1, z1, h, opts)` | A building on a 0.15 m kerb; `opts`: `color`, `parapet`, `pipes: [[face, offset]]` (climbable), `balconies: [faces]`, `roof: [[x, z, 'ac' \| 'vent' \| 'tank' \| 'antenna' \| 'access' \| 'helipad']]`, `door: [face, offset]`, `name` |
 | `fireEscape(x, z, face, floors)` | Switchback stairs up a wall from corner x, z on face `'n'`, `'s'`, `'e'` or `'w'` |
 | `zipline([x, y, z], [x, y, z])` | A cable to grab and ride from the first point to the second |
+| `door`, `key`, `switch`, `lift`, `breakable`, `water`, `boat` | See Level kit below |
 | `pole(x, z, height, y0)`, `bar(x, y, z, length, alongX, posts)`, `ladder(x, z, height, alongX, y0)` | A pole to climb and spin round, a bar to swing on, a ladder |
 | `mover(w, h, d, color, (t) => [x, y, z])` | A moving platform following a path in time |
 | `car(x, z, alongX, color, truck)`, `tree(x, z)`, `lamp(x, z)`, `bench(x, z, alongX)` | Street pieces (cars are parked and solid) |
@@ -118,6 +119,20 @@ Movement every game gets (no module to switch on):
   pumps the swing and shuffles along it, jump lets go and flies off with the swing's speed (crouch just drops).
 - **Ladders** (`kit.ladder(x, z, height, alongX, y0)`): climbable rails and rungs; walk into one to climb, up and over
   at the top. The showcase yard has a pole and two bars in its south-west corner.
+
+### Level kit: doors, switches, breakables, water
+
+| Call | Does |
+| --- | --- |
+| `door(x, z, { w, h, y0, alongX, style: 'slide' \| 'gate', lock, auto, id })` | A door (slides aside) or gate (bars rise) that opens as she comes near. `lock: 'red'` needs the red key; `lock: 'switch:gate1'` follows that switch instead. A lamp on it shows red (locked) or green |
+| `key(name, x, y, z)` | A key to pick up (a small skeleton item, in her pocket). Carrying it unlocks doors locked with its name for good |
+| `switch(x, y, z, { id, on, toggle, yaw, onChange })` | A lever: E pulls it, and so does a hit, a kick, a thrown item or a stretch punch. `toggle: false` springs back after a second. `setSwitch(id, on)` from code; `kit.on('switch', (id, on) => ...)` |
+| `lift(x, z, w, d, y0, y1, { switch, speed })` | A platform that rises while its switch is on (with no switch it goes up and down on its own) |
+| `breakable(x, y, z, w, h, d, { material: 'wood' \| 'glass' \| 'concrete', strength })` | Breaks into flying chunks from enough force: item swings, kicks, thrown items, arrows, stretch punches, a hard landing on top (she goes through), sprinting into glass, a heavy beast charging it. Concrete takes a lot; glass almost nothing. `kit.on('break', ...)` |
+| `water(x0, z0, x1, z1, depth, { current: [vx, vz] })` | A pool or river cut into the floor; a current pushes swimmers and floating props |
+| `boat(x, z, w, d, { loop })` | A raft on that water, drifting with its current (a river sends it back to the start at the far end); she can stand on it and ride |
+
+Saves keep levers, unlocked doors and broken walls. New events: `switch`, `unlock`, `break`.
 
 ### Save, checkpoints and missions
 
@@ -333,7 +348,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 71 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 78 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -780,6 +795,7 @@ them.
 | greybox-v14 | `2e1dfec` | Fighting moves: lock-on with strafing, dodge with a moment of immunity, lunge strike, breakfall |
 | greybox-v15 | `278c732` | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
 | greybox-v16 | `6a3e24e` | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
+| greybox-v17 | (this commit) | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

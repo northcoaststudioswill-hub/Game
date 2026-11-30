@@ -61,6 +61,7 @@
   function stretchTargets() {
     const L = snareTargets();
     if (MOD.items) for (const it of ITEMS.world) if (!it.flying) L.push({ kind: 'item', o: it, pos: it.pos, r: 0.2, h: 0.15 });
+    L.push(...breakTargets(), ...LK.switches.map((s) => ({ kind: 'switch', o: s, pos: s.pos, r: 0.25, h: 1.2 })));
     return L;
   }
   function nearestGrab() {   // in front of her, 2.5 to 16 m

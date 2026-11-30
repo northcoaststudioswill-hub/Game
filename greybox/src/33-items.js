@@ -269,6 +269,7 @@
     settleItem(it);
     return it;
   }
+  ITEMS.useKey = true;
   const itemMaterial = (it) => it.def.material || (/bat|bow|slingshot|nunchucks/.test(it.type) ? 'wood' : 'metal');
   function itemLift(it) {   // the thickest joint, so it rests on the floor rather than in it
     let r = 0.01;
@@ -299,6 +300,7 @@
     const L = snareTargets();
     for (const tp of TOPPLE) if (tp.state === 'up') L.push({ kind: 'topple', o: tp, pos: tp.base, r: 0.2, h: tp.h || 1 });
     if (MOD.dog && !DOG.aboard) L.push({ kind: 'dog', o: DOG, pos: DOG.pos, r: 0.3, h: 0.55 });
+    L.push(...breakTargets(), ...LK.switches.map((s) => ({ kind: 'switch', o: s, pos: s.pos, r: 0.25, h: 1.2 })));
     return L;
   };
   function segPointDist(a, b, p) {
@@ -325,6 +327,8 @@
       o.grounded = false; if (o.state === 'wall') { o.state = 'land'; o.wall = null; }
     } else if (t.kind === 'topple') toppleStart(o, dir.x, dir.z, Math.min(6, force * 0.6));
     else if (t.kind === 'dog') { o.vel.y = 4; bark(); }
+    else if (t.kind === 'breakable') { damageBreakable(o, force, P.pos); return; }
+    else if (t.kind === 'switch') { flipSwitch(o); return; }
     else if (t.kind === 'car') { sfx('clang', 1); return; }
     sfx(opts.sound || 'thunk', clamp(force / 8, 0.3, 1), t.pos);
     impactSound(t.pos, force, t.kind === 'ped' ? 60 : 5, t.kind === 'ped' || t.kind === 'critter' || t.kind === 'dog' ? 'body' : t.kind === 'drone' || t.kind === 'car' ? 'metal' : 'wood');
@@ -721,6 +725,7 @@
     if (d.kind === 'rope') { if (ITEMS.grapple) return; throwHook(); it.cd = 0.6; return; }
     if (d.kind === 'light') { setLight(it, !it.light); for (const fn of ITEMS.useFns) fn({ item: it.type, action: it.light ? 'on' : 'off', hits: [] }); return; }
     if (d.kind === 'phone') { takePhoto(); it.cd = 0.4; }
+    if (d.kind === 'key') toast(it.keyName ? 'The ' + it.keyName + ' key' : 'A key');
   }
   function lashYank() {   // the cable whip, aimed: it wraps what she aims at and pulls it in
     const it = ITEMS.hand;

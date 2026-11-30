@@ -13,7 +13,8 @@
       v: 1, time: Date.now(),
       pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, form: P.form,
       abilities: [...ABIL],
-      items: MOD.items ? { carried: ITEMS.carried.map((i) => i.type), hand: ITEMS.hand ? ITEMS.hand.type : null } : null,
+      items: MOD.items ? { carried: ITEMS.carried.map((i) => i.type + (i.keyName ? ':' + i.keyName : '')), hand: ITEMS.hand ? ITEMS.hand.type : null } : null,
+      level: { switches: LK.switches.map((s) => s.on), doors: LK.doors.map((d) => d.unlocked), broken: LK.breaks.map((b) => b.broken) },
       goals: { rings: RINGS.map((q) => q.got), flags: FLAGS.map((q) => q.got) },
       checkpoint: RESPAWN.at ? { at: RESPAWN.at.toArray(), yaw: RESPAWN.yaw, id: SAVE.cpId } : null,
       missions: Object.fromEntries(Object.entries(MISSIONS.all).map(([id, m]) => [id, { state: m.state, step: m.step }])),
@@ -42,9 +43,14 @@
       setHand(null);
       for (const it of [...ITEMS.carried]) { it.root.removeFromParent(); if (it.cg) it.cg.removeFromParent(); }
       ITEMS.carried.length = 0;
-      for (const type of s.items.carried) { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; }
+      for (const entry of s.items.carried) { const [type, keyName] = entry.split(':'); const it = makeItem(type); if (keyName) it.keyName = keyName; ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; }
       if (s.items.hand) setHand(ITEMS.carried.find((i) => i.type === s.items.hand) || null);
       refreshItemUI();
+    }
+    if (s.level) {
+      (s.level.switches || []).forEach((on, i) => { if (LK.switches[i]) LK.switches[i].on = on; });
+      (s.level.doors || []).forEach((u, i) => { const d = LK.doors[i]; if (d && u && !d.unlocked) { d.unlocked = true; d.lamp.material = LOCK_MAT.open; } });
+      (s.level.broken || []).forEach((b, i) => { if (b && LK.breaks[i] && !LK.breaks[i].broken) damageBreakable(LK.breaks[i], 1e9); });
     }
     if (s.goals) { s.goals.rings.forEach((g, i) => RINGS[i] && markGoal(RINGS[i], g)); s.goals.flags.forEach((g, i) => FLAGS[i] && markGoal(FLAGS[i], g)); }
     if (s.checkpoint) { RESPAWN.at = new T.Vector3(...s.checkpoint.at); RESPAWN.yaw = s.checkpoint.yaw; SAVE.cpId = s.checkpoint.id; for (const c of SAVE.checkpoints) setCheckpointLook(c, c.id === SAVE.cpId); }

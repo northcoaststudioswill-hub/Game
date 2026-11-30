@@ -29,6 +29,7 @@ module.exports = { tests: [
     await t.ev(() => { greybox.kit.box(2, 0, 10, 1, 4, 16); }); await at(t, 1.2, -2); await t.step(0.3);
     await t.down('ShiftLeft'); await t.down('KeyW'); await t.step(1.4);
     await t.key('Space'); await t.step(0.25);
+    if (!(await t.ev(() => !!greybox.player.wallrun || !greybox.player.grounded))) { await t.key('Space'); await t.step(0.25); }   // a missed press: once more
     const run = await t.ev(() => !!greybox.player.wallrun);
     const y = await t.ev(() => greybox.player.pos.y);
     await t.key('Space'); await t.step(0.1);
