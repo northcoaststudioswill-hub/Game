@@ -17,9 +17,9 @@
 
   // ---- the proportions of a face (the heroine: Wren and, later, the women)
   HD.PROTO = {
-    heroine: { w: 0.86, d: 0.95, lower: 0.3, jawW: 0.9, chinW: 0.2, chinY: -1.24, chinZ: 0.1, jawBackY: -0.72, flat: 0.82,
-      eyeX: 0.33, eyeY: -0.12, eyeR: 0.14, sock: 0.13, cheek: 0.035, brow: 0.035,
-      noseTip: 0.2, noseY: -0.43, noseW: 0.08, lipY: -0.655, lipU: 0.04, lipL: 0.05, mouthW: 0.135 },
+    heroine: { w: 0.86, d: 0.95, lower: 0.3, jawW: 0.92, chinW: 0.3, chinY: -1.22, chinZ: 0.1, jawBackY: -0.72, flat: 0.82,
+      eyeX: 0.335, eyeY: -0.12, eyeR: 0.152, sock: 0.14, cheek: 0.048, brow: 0.035,
+      noseTip: 0.21, noseY: -0.43, noseW: 0.08, lipY: -0.66, lipU: 0.05, lipL: 0.066, mouthW: 0.14, part: 0.022 },
   };
 
   // ---- the shape: a point on the unit sphere to a point on the head
@@ -27,7 +27,7 @@
     let x = d.x * P.w, y = d.y, z = d.z * P.d;
     if (y < 0) {   // the lower face: longer, and the jaw holding its width before it turns in to the chin
       const t = -y; y *= 1 + P.lower * t;
-      const s = sm((-y - 0.42) / 0.86), f = (1 - 0.08 * t) * (1 - (1 - P.chinW / P.jawW) * Math.pow(s, 1.25));
+      const s = sm((-y - 0.42) / 0.86), f = (1 - 0.08 * t) * (1 - (1 - P.chinW / P.jawW) * Math.pow(s, 1.25)) * (1 + 0.18 * G(-y - 1.2, 0.08));   // and the chin itself rounded, not a point
       x *= f * (z < 0 ? 1 + 0.12 * s * Math.min(1, -z * 2) : 1);            // the back of the jaw stays wider: it runs back to the neck
       const floor = P.jawBackY - (P.chinY - P.jawBackY) * -sm((z + 0.1) / 0.75);   // under the jaw: a slope from the chin back to the neck
       if (y < floor) y = floor + (y - floor) * 0.12;
@@ -38,7 +38,9 @@
     z += P.brow * G(y - 0.08, 0.07) * G(x, 0.42) * front;                       // the brow ridge
     z -= P.sock * G2(ax - P.eyeX, y - P.eyeY, 0.12) * front;                    // the eye sockets
     const ck = P.cheek * G2(ax - 0.52, y + 0.36, 0.13); z += ck * front; x += Math.sign(x) * ck * 0.6;   // cheekbones
-    z -= 0.018 * G2(ax - 0.42, y + 0.62, 0.12) * front;                         // the soft hollow under them
+    z -= 0.028 * G2(ax - 0.42, y + 0.64, 0.12) * front;                         // the soft hollow under them
+    x -= Math.sign(x) * 0.02 * G2(ax - 0.62, y + 0.62, 0.14);                   // which sharpens the jaw below the cheekbone
+    z += 0.03 * G2(x, y - (P.noseY + 0.01), 0.04) * front;                      // a round, slightly upturned tip
     // the nose: a bridge from between the eyes, rising to the tip, then tucking back under to the lip
     const ny = y, prof = ny > 0.02 ? 0 : ny > P.noseY ? 0.025 + (P.noseTip - 0.025) * Math.pow((0.02 - ny) / (0.02 - P.noseY), 1.6) : P.noseTip * sm(1 - (P.noseY - ny) / 0.08);
     const nw = 0.045 + (P.noseW - 0.045) * sm((0.02 - ny) / (0.02 - P.noseY));
@@ -90,7 +92,7 @@
     for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
     const rest = pos.slice();
     // colour on the skin: the lips, the inside of the mouth (the band between the lips, seen only when it opens)
-    const skin = new THREE.Color(L.skin), lip = new THREE.Color(L.lips || '#c4606a'), lipL = new THREE.Color(L.lipsL || '#d07078'), inside = new THREE.Color('#3a1218');
+    const skin = new THREE.Color(L.skin), lip = new THREE.Color(L.lips || '#bc5462'), lipL = new THREE.Color(L.lipsL || '#cc6672'), inside = new THREE.Color('#3a1218');
     for (let k = 0; k < n; k++) {
       const x = rest[k * 3], y = rest[k * 3 + 1], z = rest[k * 3 + 2], front = sm((z - 0.4) / 0.3); let c = [1, 1, 1];
       const ax = Math.abs(x), bow = 0.012 * G(ax, 0.03) - 0.006 * G(ax - 0.045, 0.02), ut = P.lipY + 0.042 - bow;   // the top edge of the upper lip dips at the middle, rises either side
@@ -108,6 +110,7 @@
     // ears, set into the side of the skull
     const earMat = new THREE.MeshToonMaterial({ color: L.skin, gradientMap: S.gfx.gmapSkin }); S.gfx.rimify(earMat, 0.35);
     for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 10, 8), earMat); e.scale.set(0.42, 1, 0.72); e.position.set(sd * r * P.w * 0.98, -r * 0.12, -r * 0.08); e.rotation.y = sd * 0.25; e.receiveShadow = false; root.add(e); }
+    if (L.earring) for (const sd of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.05, r * 0.008, 6, 16), new THREE.MeshToonMaterial({ color: '#d8dce8', gradientMap: S.gfx.gmap })); ring.position.set(sd * r * P.w * 1.0, -r * 0.3, -r * 0.05); ring.rotation.y = Math.PI / 2; root.add(ring); }   // small silver hoops
     // where on the surface a point of the face is (for the eyes and the brows)
     const surf = (x, y) => { let best = 0, bz = -9; for (let k = 0; k < n; k++) { const px = rest[k * 3] / r, py = rest[k * 3 + 1] / r, pz = rest[k * 3 + 2] / r; if (pz > 0 && Math.abs(px - x) < 0.03 && Math.abs(py - y) < 0.03 && pz > bz) { bz = pz; best = k; } } return bz > -9 ? bz : 0.8; };
     // ---- the face bones: each a region of skin with a weight per point
@@ -127,9 +130,9 @@
       const eg = new THREE.Group(); eg.position.copy(ctr); eg.rotation.z = sd * 0.1; root.add(eg);   // the whole eye tilts a little: outer corner up
       const ball = new THREE.Group(); eg.add(ball);
       ball.add(new THREE.Mesh(new THREE.SphereGeometry(er * r, 20, 14), new THREE.MeshToonMaterial({ color: '#fbf6ee', gradientMap: S.gfx.gmapSkin })));
-      const ig = new THREE.SphereGeometry(er * r * 1.004, 24, 10, 0, Math.PI * 2, 0, 0.72); ig.rotateX(Math.PI / 2);
-      { const p = ig.attributes.position, u = ig.attributes.uv, R0 = er * r * Math.sin(0.72); for (let i = 0; i < p.count; i++) u.setXY(i, 0.5 + p.getX(i) / (2 * R0), 0.5 + p.getY(i) / (2 * R0)); }
-      const iris = new THREE.Mesh(ig, new THREE.MeshBasicMaterial({ map: irisT })); iris.scale.y = 1.1; ball.add(iris);
+      const ig = new THREE.SphereGeometry(er * r * 1.004, 24, 10, 0, Math.PI * 2, 0, 0.66); ig.rotateX(Math.PI / 2);
+      { const p = ig.attributes.position, u = ig.attributes.uv, R0 = er * r * Math.sin(0.66); for (let i = 0; i < p.count; i++) u.setXY(i, 0.5 + p.getX(i) / (2 * R0), 0.5 + p.getY(i) / (2 * R0)); }
+      const iris = new THREE.Mesh(ig, new THREE.MeshBasicMaterial({ map: irisT })); iris.scale.y = 1.08; ball.add(iris);
       const lr = er * 1.07 * r;
       const up = new THREE.Group(), lo = new THREE.Group(); eg.add(up, lo);
       const ul = new THREE.Mesh(new THREE.SphereGeometry(lr, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), lidMat); ul.receiveShadow = false; up.add(ul);
@@ -138,12 +141,12 @@
       const lp = []; for (let i = 0; i <= 18; i++) { const a = -1.35 + i / 18 * 2.75; lp.push(V(Math.sin(a) * lr * 1.01, 0, Math.cos(a) * lr * 1.01)); }
       const outer = sd > 0 ? lp[lp.length - 1] : lp[0]; void outer;
       const pts = sd > 0 ? lp : lp.map(p => V(-p.x, p.y, p.z)).reverse();
-      const last = pts[pts.length - 1]; pts.push(V(last.x + sd * lr * 0.28, lr * 0.2, last.z - lr * 0.15));
-      const lash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r * 0.014, 6), lashMat); up.add(lash);
+      const last = pts[pts.length - 1]; pts.push(V(last.x + sd * lr * 0.22, lr * 0.12, last.z - lr * 0.1), V(last.x + sd * lr * 0.4, lr * 0.3, last.z - lr * 0.2));
+      const lash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r * 0.019, 6), lashMat); up.add(lash);
       const lpL = []; for (let i = 0; i <= 10; i++) { const a = (sd > 0 ? 0.2 : -1.45) + i / 10 * 1.25; lpL.push(V(Math.sin(a) * lr * 1.005, 0, Math.cos(a) * lr * 1.005)); }
-      lo.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lpL), 16, r * 0.005, 4), lashMat));
+      lo.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lpL), 16, r * 0.0075, 4), lashMat));
       // the brow: a strip on the brow bone, thick at the head, tapering to a fine tail; its pivot at the tail
-      const bp = [], N = 14; for (let i = 0; i <= N; i++) { const t = i / N, x = sd * (0.12 + t * 0.36), y = ey + 0.16 + 0.045 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.85) - t * 0.04; bp.push([x, y, surf(x, y) + 0.012, (0.032 - t * 0.026)]); }
+      const bp = [], N = 14; for (let i = 0; i <= N; i++) { const t = i / N, x = sd * (0.12 + t * 0.36), y = ey + 0.16 + 0.045 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.85) - t * 0.04; bp.push([x, y, surf(x, y) + 0.012, (0.042 - t * 0.032)]); }
       const bt = bp[N], bpos = [], bix = []; bp.forEach(([x, y, z, wd], i) => { bpos.push((x - bt[0]) * r, (y + wd / 2 - bt[1]) * r, (z - bt[2]) * r, (x - bt[0]) * r, (y - wd / 2 - bt[1]) * r, (z - bt[2]) * r); if (i) { const a = (i - 1) * 2; bix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bg.setIndex(bix);
       const brow = new THREE.Group(); brow.position.set(bt[0] * r, bt[1] * r, bt[2] * r); brow.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: S.shade(L.hairD || '#6a3020', 0.8), side: THREE.DoubleSide }))); root.add(brow);
@@ -155,7 +158,7 @@
     const rig = { root, head, eyes, P, r };
     rig.update = function (E, blink, mouth, lx, ly, dt) {
       E = E || {}; const k = Math.min(1, (dt || 0.016) * 14), tgt = {
-        jaw: (E.mouth === 'o' ? 0.16 : E.mouth === 'grin' && mouth > 0 ? 0.1 : 0) + (mouth > 0 ? 0.05 + mouth * 0.05 : 0) + (E.hurt ? 0.04 : 0),
+        jaw: (P.part || 0) + (E.mouth === 'o' ? 0.16 : E.mouth === 'grin' && mouth > 0 ? 0.1 : 0) + (mouth > 0 ? 0.05 + mouth * 0.05 : 0) + (E.hurt ? 0.04 : 0),
         cy: E.mouth === 'grin' ? 0.03 : E.mouth === 'frown' ? -0.022 : E.joy ? 0.035 : E.mouth === 'grit' ? -0.008 : E.down ? 0.008 : 0,
         cx: E.mouth === 'grin' || E.joy ? 0.014 : E.mouth === 'o' ? -0.02 : E.mouth === 'grit' ? 0.02 : 0,
         ky: E.mouth === 'grin' || E.joy ? 0.018 : 0,
@@ -167,7 +170,7 @@
       for (const e of eyes) {
         e.ball.rotation.set(-cur.ly * 0.22, cur.lx * 0.32 * 1, 0);
         const wk = e.sd > 0 ? cur.wink : 0;
-        e.up.rotation.x = -(0.6 + cur.lidU) * (1 - wk) + 0.32 * wk; e.lo.rotation.x = 0.66 - cur.lidL - 0.4 * wk;
+        e.up.rotation.x = -(0.7 + cur.lidU) * (1 - wk) + 0.32 * wk; e.lo.rotation.x = 0.74 - cur.lidL - 0.4 * wk;
         e.brow.position.set(e.rest.x, e.rest.y + (cur.bOut) * r, e.rest.z); e.brow.rotation.z = -e.sd * (cur.bIn - cur.bOut) * 1.6;
       }
       // the skin, only when the bones have moved enough to show

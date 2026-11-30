@@ -19,7 +19,7 @@
   // ---- who looks like what
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
-              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, earring: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -538,6 +538,11 @@
     const lock = o => { const l = new Lock(J, Object.assign({ col: hc }, o)); sims.push({ lock: l }); return l; };
     const at = (x, y, z) => V(x * r, r * 0.97 + y * r, z * r);
     if (style === 'wren') {   // a side-swept fringe, two locks framing her face, a fall of hair behind, and the braid
+      if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
+        [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
+          lock({ at: at(x, y, z), dir: V(sx, -0.85, 0.42), len: r * l, w0: r * 0.11, w1: r * 0.025, n: 5, stiff: 0.55, droop: 0.25, col: i % 2 ? hc : hl, weight: 0.3 }));   // falling from the parting, down and across, ending above her right brow
+        for (const sd of [-1, 1]) lock({ at: at(sd * 0.66, 0.42, 0.42), dir: V(sd * 0.12, -1, 0.22), len: r * 1.35, w0: r * 0.09, w1: r * 0.025, n: 7, stiff: 0.32, col: sd > 0 ? hl : hc, weight: 0.5 });
+      } else
       [[-0.45, 0.55, 0.78, -0.1, 0.55], [-0.1, 0.72, 0.8, 0.05, 0.62], [0.28, 0.7, 0.78, 0.25, 0.5], [0.58, 0.48, 0.72, 0.4, 0.42]].forEach(([x, y, z, dx, l], i) =>
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
       for (const sd of [-1, 1]) lock({ at: at(sd * 0.9, 0.3, 0.05), dir: V(sd * 0.25, -1, 0.05), len: r * 1.2, w0: r * 0.15, n: 6, stiff: 0.3, col: hc });   // two locks by her ears, clear of her cheeks
