@@ -77,10 +77,14 @@
     const lines = st.signed || st.bound ? [
       ['Again? Gods’ teeth, you die like you are being paid for it. That is another soul in the book. Gold ink. MY book.', 'Do not sulk at me. I make the rules. All of them. That is what being better than you is FOR.'],
       ['Up, you useless streak of piss. A ' + (G.RACES[h.race] || {}).name.toLowerCase() + ', cut down by THAT. You are an embarrassment to the only breed I can stomach.', sneer(h.race)],
-      ['Every time I drag you back it gets easier. You are wearing thin, pet. Like a rag. I can see daylight through you.', 'Now get up there and open somebody. I want blood on that sand, and I want it by supper.']
+      ['Every time I drag you back it gets easier. You are wearing thin, pet. Like a rag. I can see daylight through you.', 'Now get up there and open somebody. I want blood on that sand, and I want it by supper.'],
+      ['Back so soon? I had barely finished my tea. You owe me a cup now, on top of everything else.', 'I am keeping a list of what you owe me. It is longer than you are, and it is in your handwriting. Somehow.'],
+      ['I watched that, you know. Every second of it. Twice. Once at the speed it happened, and once slowly, for pleasure.', 'Next time, die more interestingly. I am an old man and I am easily bored.']
     ] : [
       ['Still not signed, and I am still mopping you up. Do you know what my time is worth? More than your whole bloodline, boiled down and sold by the jar.', 'The offer stands. So do I. You, notably, do not.'],
-      ['On your feet, meat. No charge. That is a lie. There is always a charge, and I always collect.', sneer(h.race)]
+      ['On your feet, meat. No charge. That is a lie. There is always a charge, and I always collect.', sneer(h.race)],
+      ['You again. Do you know how many people I have hauled back without a signature? One. You. I am starting to feel like a charity, and I loathe charity.', 'Sign the thing, or stop dying. Either would do. Both would be a miracle.'],
+      ['I could leave you down there, you know. On the sand, cooling. I think about it every time.', 'And then I think about the look on the crowns’ faces when you wear one of theirs, and I fetch you. Do not mistake it for fondness.']
     ];
     const piece = O.loreNext(st); if (piece) return G.playScene(scene(st, [S('npc', NAME, piece[0], 'npc')].concat(piece[1] ? [S('npc', NAME, piece[1], 'low')] : []), { done: fin }));
     const l = pick(lines);
@@ -94,7 +98,13 @@
       ['Eleven years the Kingdom of United Realms and Eireania butchered each other, and for eleven years my house turned the clocks back for both of the ungrateful bastards. Unmade their defeats. Sold them the same victory twice.', 'And when they were done, the two crowns signed one clause between them: the hourglass houses go. Out. In a week. Like dogs.'],
       [cap(ot[0]) + ' drew it up. ' + cap(ot[1]) + ' witnessed it. ' + cap(ot[2]) + ' carted my gold away, and ' + KIN[ot[3]] + ' held the gate and laughed. I have every name.', 'I am going to hang them from that gate by their own guts, and I am going to stand underneath and applaud.'],
       ['I tell the family it is a homeland for our people. And it will be. MINE. The throne, the treasury, the queen’s pretty wings nailed over my fireplace.', 'It is mine by right, because I am better than every living thing in this realm, and I am sick to my back teeth of pretending otherwise.'],
-      ['But a throne wants an arse the rabble will stomach, and they will not stomach mine. Not yet.', 'So: you. Nobody, from nowhere, too stupid to stay dead. My vessel. You wear the crown. I wear you.']]; };
+      ['But a throne wants an arse the rabble will stomach, and they will not stomach mine. Not yet.', 'So: you. Nobody, from nowhere, too stupid to stay dead. My vessel. You wear the crown. I wear you.'],
+      // what comes out later, one visit or one death at a time, once the first five are told
+      ['You keep looking at the clocks. Go on, count them. Every one of them is a debt. Every tick is a minute somebody up there owes me and does not know it yet.', 'When I stop one, somebody upstairs sits down very suddenly and cannot think why. I find that hilarious. You will too, eventually. Everyone does.'],
+      ['People think turning a clock back is free. It is not. The minute you get has to come out of somebody. Some baker, some soldier, some child asleep in Highmarch.', 'I have never once checked who. Why would I? It is never me.'],
+      ['The Pale Queen came to me, once. Seven years ago, before the brass hat. She wanted one afternoon back. She never said whose. I named my price.', 'She said no. Looked at me like I was something on her boot and said no. Nobody says no to me. I have hated her every day since, and I have never once been able to stop respecting it.'],
+      ['My father kept the clocks for kings. Forty years. Never late, never wrong, never thanked. He died owed, in a rented room, with his hands still ticking.', 'I keep clocks for nobody, and the whole realm owes me. That is called learning from your elders, pet.'],
+      ['I looked at your life before the debt. All of it, front to back. It took me an afternoon. It should have taken less.', 'Do not look so wounded. A short life is a light one. It travels well. It goes wherever I put it.']]; };
   O.loreNext = st => { const all = O.lore(st), i = st.davidLore || 0; if (i >= all.length) return null; st.davidLore = i + 1; G.save(); return all[i]; };
   // after: what happens when the card is dismissed (the road back to the market, level-ups included)
   function card(title, text, got, after) { show('<div class="card small letter event"><h2>' + title + '</h2><p>' + text + '</p>' + (got ? '<p class="got">' + got + '</p>' : '') + '<div class="row end"><button class="big" id="x">Carry on</button></div></div>'); on('#x', () => { ui.close(); if (after) after(); else ui.topbar(); }); }
