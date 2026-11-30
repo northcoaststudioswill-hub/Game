@@ -34,7 +34,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
 
   await run('title', async () => {
     await check('Title screen shows BEGIN and CHAPTERS; no CONTINUE on a fresh save', await ev(() => !document.getElementById('start').hidden && !document.getElementById('chapters-btn').hidden && document.getElementById('continue').hidden));
-    await page.click('#chapters-btn'); await page.waitForTimeout(250); await check('CHAPTERS lists five parts', await ev(() => document.querySelectorAll('#chapters button').length === 5));
+    await page.click('#chapters-btn'); await page.waitForTimeout(250); await check('CHAPTERS lists six parts, the Interlude last', await ev(() => document.querySelectorAll('#chapters button').length === 6 && /ASH YARD/.test(document.querySelector('#chapters button:last-child').textContent)));
     await page.click('#start');
     await until(() => SH.story.busy, 15000); await page.waitForTimeout(1500); await check('BEGIN starts the opening scene', await ev(() => SH.story.busy));
     await talkThrough(0, 90000); await check('The opening scene ends with Wren in control in Hollowmere', await ev(() => SH.story.ready && !SH.story.busy && SH.actors.player.control));
