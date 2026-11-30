@@ -643,7 +643,7 @@ them.
 | greybox-v5 | `0cc2f13` | Interiors: kit.interior, apartment, walk-up, shop, subway, furniture, indoor camera cutaway |
 | greybox-v6 | `9b48204` | Asset swap path: glTF models on any skeleton by bone-name map, models in place of props, pieces and interiors, model / skeleton view |
 | greybox-v7 | `b853745` | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
-| greybox-v8 | (this commit) | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
+| greybox-v8 | `3c52780` | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
