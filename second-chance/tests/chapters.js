@@ -20,7 +20,7 @@ const path = require('path');
       const c = SC.CHAPTERS[i], U = SC.ui; SC.manual = true; const ST = s => { for (let k = 0; k < Math.round(s * 30); k++) SC.tick(1 / 30); };
       U.menuFns.o(); ST(0.1); if (!document.querySelector('.card.chapters')) return { err: 'no chapters menu' };
       U.menuFns['c' + i](); ST(0.1); if (!U.menuFns.ember) return { err: 'no path choice' };
-      U.menuFns.ember(); await new Promise(r => setTimeout(r, 450)); ST(1);
+      U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1);
       let k = 0; while (k++ < 160 && (U.blocking() || SC.cine.active() || !SC.player.control)) { if (SC.cine.active()) SC.cine.skip(); else if (U.blocking()) U.tap(); ST(0.25); }
       return { ch: c.n + ' ' + c.title, act: SC.act, area: SC.world.areaId, night: SC.story.night ? SC.story.night() : '', control: SC.player.control, path: SC.player.path, obj: (document.getElementById('obj') || {}).textContent || '', bak: !!localStorage.getItem('second-chance-backup') };
     }, i);

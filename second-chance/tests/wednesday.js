@@ -43,7 +43,7 @@ const path = require('path');
     check(!r && (!want || want.test(s.obj)), id + ' -> ' + s.obj + (r ? ' (' + r + ')' : '') + ' w=' + s.w); return s; };
   await step('wgate', /NIGHT DESK/i);   // locked before the key: a line, nothing changes
   await step('waber', /OLD OFFICE/i, [1]);
-  s = await st(); check(s.goal && s.goal[1] > 4, 'the marker goes up the stairs to the office: ' + JSON.stringify(s.goal));
+  s = await st(); check(s.goal && (s.goal[1] > 4 || Math.abs(s.goal[0] - 9.4) < 0.1 && Math.abs(s.goal[2] + 1) < 0.1), 'the marker leads to the stair, and up it to the office: ' + JSON.stringify(s.goal));
   // walk up the stair for real: the ramp and the gallery hold him
   const climb = await page.evaluate(() => { const pl = SC.player; pl.pos.set(9.4, 0, -0.5); pl.yaw = Math.PI; pl.vel.set(0, 0, 0); T.ST(0.3); const I = SC.input; let top = 0;
     for (let k = 0; k < 150; k++) { I.virt && (I.virt.y = 1); pl.vel.x = 0; pl.vel.z = -4.2; T.ST(1 / 30); top = Math.max(top, pl.pos.y); if (pl.pos.z < -11.6) break; } return { y: +pl.pos.y.toFixed(2), z: +pl.pos.z.toFixed(2), top: +top.toFixed(2) }; });
