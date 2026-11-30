@@ -44,6 +44,10 @@
     for (const [kind, names] of Object.entries(all)) for (const n of (a[kind + 's'] || names)) ABIL.add(kind + ':' + n);
   })();
   const can = (kind, name) => ABIL.has(kind + ':' + name);
+  // Events a game can listen to (kit.on): knock, pickup, transform, goal, checkpoint, save, load, mission ...
+  const EVT = { fns: {}, on(name, f) { (this.fns[name] = this.fns[name] || []).push(f); return f; },
+    emit(name, ...a) { for (const f of this.fns[name] || []) { try { f(...a); } catch (err) { console.error(err); } } } };
+  const RESPAWN = { at: null, yaw: 0 };   // the last checkpoint (SAVE)
 
   /* ---------------------------------------------------------------- TUNING */
   const TUNE = {

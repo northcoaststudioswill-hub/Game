@@ -83,6 +83,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `sound(name, src, opts)`, `sfx(name, k, pos)`, `footstep(pos, weight, pace, paw)`, `impact(pos, speed, mass, material)`, `surface(boxOrArea, kind)`, `surfaceAt(x, y, z)`, `volume(v)` | Positional sound, surfaces and your own audio files: see Sound below |
 | `stretch(limb, k)` | Stretch a limb by hand: see Stretch below |
 | `quality(tier)`, `renderStats()` | Shadow quality (auto, high, medium, low) and draw-call numbers: see Performance below |
+| `save`, `load`, `checkpoint`, `mission`, `startMission`, `dialogue`, `on`, `data` ... | Saves, checkpoints, missions and events: see Save, checkpoints and missions below |
 | `item(type, x, y, z, yaw)`, `give(type, draw)`, `take(type)`, `draw(type)`, `held()`, `inventory()`, `itemTypes()`, `defineItem(name, def)`, `onItemUse(fn)` | Weapons and tools: see Items below |
 | `attachModel(target, url, opts)`, `swapPiece(target, url, opts)`, `loadModel(url)`, `modelView(v)`, `detachModel(r)`, `onModelDrop(fn)`, `boneMaps` | Real art over the greybox: see Assets below |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
@@ -117,6 +118,36 @@ Movement every game gets (no module to switch on):
   pumps the swing and shuffles along it, jump lets go and flies off with the swing's speed (crouch just drops).
 - **Ladders** (`kit.ladder(x, z, height, alongX, y0)`): climbable rails and rungs; walk into one to climb, up and over
   at the top. The showcase yard has a pole and two bars in its south-west corner.
+
+### Save, checkpoints and missions
+
+- **Save** (`kit.save(slot)`, `kit.load(slot)`, `kit.hasSave(slot)`, `kit.clearSave(slot)`; Menu > Save / Load use the
+  `manual` slot): where she is and which way she faces, her form, what she carries and holds, what she has unlocked,
+  rings and flags found, the last checkpoint, mission progress, and your game's own `kit.data` (any JSON). Kept on the
+  device under the game's title.
+- **Checkpoints** (`kit.checkpoint(x, y, z, { name, yaw, radius })`): a post with a joint on top that lights amber when
+  she touches it. It becomes where she comes back to (R, or falling out of the world) and saves to the `auto` slot
+  (`save: { auto: false }` in the config turns that off). `kit.respawn()` sends her back.
+- **Missions** (`kit.mission(spec)`, `kit.startMission(id)`, `kit.failMission(reason)`, `kit.missionState(id)`,
+  `kit.activeMission()`): steps one after another. An objective panel shows the step (with a count or the time left)
+  and a marker points the way to a place.
+
+      kit.mission({ id: 'heist', title: 'The heist', giver: [x, y, z],      // optional: a post that starts it
+        onComplete: (kit) => kit.unlock('power', 'stretch'),
+        steps: [
+          { text: 'Hear the plan', lines: [{ who: 'Radio', text: 'Ready?' }, { who: 'me', text: 'Ready.' }] },
+          { text: 'Get to the roof', goal: { reach: [x, y, z], radius: 3 }, time: 60 },   // fails if the time runs out
+          { text: 'Take the case', items: [['crowbar', x, y, z]], goal: { pickup: 'crowbar' } },
+          { text: 'Deal with security', goal: { knock: 2, tech: true } },               // knock down 2 (Techs only)
+          { text: 'Wait for the ride', goal: { wait: 5 } },
+          { text: 'Your own rule', goal: { check: (kit, m) => kit.heroPosition().y > 20 } }
+        ] });
+
+  Each step may also have `onStart` and `onDone`; the mission `onStart`, `onComplete` and `onFail`.
+  `kit.dialogue(lines)` plays lines on their own; `{ who: 'me' }` lines also show as her speech bubble.
+- **Events** (`kit.on(name, fn)`): `knock` (a person knocked down), `pickup`, `transform`, `goal`, `checkpoint`, `save`,
+  `load`, `missionStart`, `missionStep`, `missionDone`, `missionFail`.
+- The showcase has a demo mission: walk up to the blue post at the yard's west side.
 
 ### Fighting moves
 
@@ -302,7 +333,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 66 checks of movement, parkour, momentum, fighting moves, swimming and climbing, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 71 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -748,6 +779,7 @@ them.
 | greybox-v13 | `1c13524` | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
 | greybox-v14 | `2e1dfec` | Fighting moves: lock-on with strafing, dodge with a moment of immunity, lunge strike, breakfall |
 | greybox-v15 | `278c732` | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
+| greybox-v16 | (this commit) | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

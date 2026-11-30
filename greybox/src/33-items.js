@@ -238,6 +238,7 @@
     toast(it.def.name);
     sfx('grab');
     for (const f of ITEMS.useFns) f({ item: it.type, action: 'pickup', hits: [] });
+    EVT.emit('pickup', it.type);
   }
   function toWorld(it) {   // out of her hands into the level, keeping where it is
     it.root.updateMatrixWorld(true);

@@ -127,6 +127,7 @@
       updateTriggers();
       updateInteriors(dt);
       updateAssetRigs();   // models follow their skeletons (kit.attachModel)
+      updateMissions(dt);   // checkpoints, mission steps, dialogue
       for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
@@ -204,6 +205,14 @@
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
     loadModel, attachModel, swapPiece, boneMaps: BONE_MAPS,
     stretch: (limb, k) => { if (!LIMBS[limb]) throw new Error('kit.stretch: armL, armR, legL or legR'); STRETCH.manual[limb] = k && k !== 1 ? k : 0; },
+    save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
+    clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
+    get data() { return SAVE.data; }, set data(v) { SAVE.data = v || {}; },
+    checkpoint: (x, y, z, opts) => addCheckpoint(x, y, z, opts), respawn: () => spawn(),
+    mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
+    missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
+    activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
+    on: (name, f) => EVT.on(name, f),
     item: (type, x, y, z, yaw) => placeItem(type, x, y, z, yaw),
     give: (type, draw) => { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; if (draw !== false && !ITEMS.hand) setHand(it); refreshItemUI(); return it; },
     take: (type) => { const it = ITEMS.carried.find((o) => o.type === type); if (!it) return false; if (ITEMS.hand === it) setHand(null); ITEMS.carried.splice(ITEMS.carried.indexOf(it), 1); it.root.removeFromParent(); if (it.cg) it.cg.removeFromParent(); refreshItemUI(); return true; },
@@ -227,7 +236,7 @@
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, lock: LOCK, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one
@@ -240,5 +249,6 @@
   loadConfigAssets();
   for (const [name, src] of Object.entries(CFG.sounds || {})) loadSound(name, src.src || src, src.src ? src : null);   // a game's own sound files
   setupItems();
+  showcaseMission();
   requestAnimationFrame(frame);
 })();

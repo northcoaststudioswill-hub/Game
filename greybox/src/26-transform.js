@@ -77,6 +77,7 @@
   }
   function transformTo(form, t) {
     if (MORPH.on || PM.on || RD.on || form === P.form) return;
+    EVT.emit('transform', form);
     if (riding) getOff();
     if (P.carry) dropProp(false);
     tailReset(); formCmdReset();

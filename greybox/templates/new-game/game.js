@@ -5,6 +5,7 @@
      Things:     addProp, car, tree, lamp, bench
      Life:       pedestrians(route, count), securityTech(route), spawnCritter('spider' | 'snake' | 'eagle', x, y, z)
      Logic:      trigger(area, onEnter, onLeave, show), onUpdate((dt, t) => ...), heroPosition(), teleport(x, y, z)
+     Progress:   save(slot), load(slot), checkpoint(x, y, z), mission({ id, title, steps }), startMission(id), dialogue(lines), on(event, fn), data
      Items:      item(type, x, y, z), give(type), take(type), draw(type), held(), onItemUse(fn), defineItem(name, def)  (switch the items module on)
      Art:        attachModel('hero' | 'form:shiba' | 'dog' | 'mount', url, { boneMap }), swapPiece(prop | box | meshes | interior | name, url), modelView(v)
      Feedback:   toast(text), say(text), sfx(name, loudness, pos), sound(name, files) to use your own audio, surface(box, 'metal')
@@ -36,5 +37,11 @@
   kit.onUpdate((dt, t) => { goal.rotation.y = t; });
   // Real art (needs the folder served: python3 -m http.server). Try the test character over the skeleton (0 flips views):
   // kit.attachModel('hero', 'examples/test-person.glb', { boneMap: 'mixamo' });
+  // A checkpoint by the start, and a first mission to the shop.
+  kit.checkpoint(2, 0, -2, { name: 'Start' });
+  kit.mission({ id: 'first', title: 'First errand', giver: [-4, 0, -2], steps: [
+    { text: 'Walk to the shop', goal: { reach: [-24, 0, -31], radius: 3 }, time: 60 },
+    { text: 'Back to the platform', goal: { reach: [8, 1.5, 6], radius: 2 } }
+  ] });
   kit.toast('Welcome: climb onto the platform');
 })();

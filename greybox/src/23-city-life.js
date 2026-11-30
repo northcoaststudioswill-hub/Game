@@ -183,6 +183,7 @@
     const h = Math.hypot(vx, vz) || 1;
     p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
     sfx('bonk', 0.6, p.pos); impactSound(p.pos, Math.hypot(vx, vy, vz), 60, 'body');
+    EVT.emit('knock', p);
   }
   const nearestCorner = (p) => { let best = 0, bd = Infinity; LOOPS[p.loop].forEach((c, i) => { const d = Math.hypot(c[0] - p.pos.x, c[1] - p.pos.z); if (d < bd) { bd = d; best = i; } }); return best; };
   function pedThreat(p) {   // the closest beast within 8 m, if any

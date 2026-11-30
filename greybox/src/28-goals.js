@@ -55,7 +55,7 @@
     try { localStorage.setItem('greybox-goals', JSON.stringify({ rings: idx(RINGS), flags: idx(FLAGS) })); } catch (err) { /* storage blocked */ }
   }
   function goalFound() {
-    saveGoals();
+    saveGoals(); EVT.emit('goal');
     const total = RINGS.length + FLAGS.length, got = RINGS.filter((q) => q.got).length + FLAGS.filter((q) => q.got).length;
     if (got === total) {
       setTimeout(() => { toast('All ' + total + ' found!'); sfx('all'); }, 900);

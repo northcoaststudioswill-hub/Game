@@ -23,7 +23,8 @@
   const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0, shake: 0 };
 
   function spawn() {
-    P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
+    if (RESPAWN.at) { P.pos.copy(RESPAWN.at); P.yaw = RESPAWN.yaw; } else { P.pos.set(0, 0, 0); P.yaw = 0; }   // back at the last checkpoint
+    P.vel.set(0, 0, 0); P.visY = P.pos.y; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
     P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = P.pole = P.bar = null; P.air = 1; P.idleT = 0; P.sprintT = 0;
     if (typeof RD !== 'undefined') { RD.on = false; RD.from = null; }
     cam.yaw = Math.PI; cam.pitch = 0.32;
