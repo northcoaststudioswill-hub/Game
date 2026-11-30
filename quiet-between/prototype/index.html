@@ -225,6 +225,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .pcard{position:relative}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:30}#fade.on{opacity:1}
 #obj[data-wx]::after{content:" · " attr(data-wx);color:#9fd2ff}
+@media (max-width:520px){.cards{grid-template-columns:1fr}.gc button,.pbtn{min-height:44px;min-width:64px}.gc h4{font-size:15px}.stat{font-size:13px}#chopts .opt{padding:14px 12px;font-size:15px}.pcard{max-height:92vh}}
+.coarse .gc{min-height:44px}
 </style>
 </head>
 <body>
