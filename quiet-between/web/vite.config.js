@@ -21,14 +21,15 @@ function qbGame() {
     load(id) { if (id !== RESOLVED) return null; const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8')); for (const p of manifest) this.addWatchFile(path.join(SRC, p)); return stitch('vite').game; },
     // the page is the prototype's own index.html, with its script tag pointed at the Vite entry
     transformIndexHtml: { order: 'pre', handler() { return fs.readFileSync(path.join(PROTO, 'index.html'), 'utf8').replace('<script type="module" src="game.js"></script>', '<script type="module" src="/main.js"></script>'); } },
-    handleHotUpdate({ file, server }) { if (file.startsWith(SRC) || file.startsWith(LEVELS)) { server.ws.send({ type: 'full-reload' }); return []; } },
+    handleHotUpdate({ file, server }) { if (file.startsWith(SRC) || file.startsWith(LEVELS) || file.startsWith(path.resolve(__dirname, '../game'))) { server.ws.send({ type: 'full-reload' }); return []; } },
   };
 }
 
 export default defineConfig({
   base: './', // relative paths, so the built folder works on any static host or as a claude.ai artifact
   plugins: [qbGame()],
-  resolve: { alias: { three: path.join(PROTO, 'vendor/three.module.min.js') } },
+  resolve: { alias: [{ find: /^three$/, replacement: path.join(PROTO, 'vendor/three.module.min.js') }, { find: /^three\/addons\/(.*)$/, replacement: path.join(PROTO, 'vendor/addons/$1') }, { find: /^@pixiv\/three-vrm$/, replacement: path.join(PROTO, 'vendor/three-vrm.module.min.js') }] },
+  publicDir: path.join(PROTO, 'assets'), // models and other assets, copied as they are
   server: { port: 5173, fs: { allow: [path.resolve(__dirname, '..')] } },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 2000, target: 'es2022' },
 });

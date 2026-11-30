@@ -5181,7 +5181,8 @@ function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p =
   if (u > .2 && !SAVE.sawMeridian && !captionsBusy()) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
   if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
 // ---- the world tick
-function worldTick(dt) { pplTick(dt); airTick(dt); mlightTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
+const TICKS = []; // per-frame hooks from lifted system modules
+function worldTick(dt) { for (const f of TICKS) f(dt); pplTick(dt); airTick(dt); mlightTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
 
 // ---------------------------------------------------------------- graphics tick: fixtures, room light, Harbor air, impacts
 let shadowSweep = 0;
@@ -5496,7 +5497,13 @@ const QB_CTX = {
   get rnd() { return rnd; },
   get angDiff() { return angDiff; },
   get COARSE() { return COARSE; },
+  get TG() { return TG; },
   get SP() { return SP; },
+  get OR() { return OR; },
+  get DP() { return DP; },
+  get OX() { return OX; },
+  get HB() { return HB; },
+  get ST() { return ST; },
   get MD() { return MD; },
   get DOCKED() { return DOCKED; },
   get SAVE() { return SAVE; },
@@ -5622,11 +5629,18 @@ const QB_CTX = {
   get ORB() { return ORB; },
   get DPS() { return DPS; },
   get RECORD() { return RECORD; },
+  get TICKS() { return TICKS; },
   get frame() { return frame; },
   get openPanel() { return openPanel; },
   get wallet() { return wallet; },
   get buyCard() { return buyCard; },
+  get QB_ASSETS() { return QB_ASSETS; },
 };
+// Where assets live: the prototype serves them from assets/, the Vite build from its root (publicDir).
+const QB_ASSETS = "assets/";
+// Systems that live in their own files (game/systems/): all of them load, after the game, each starting when it arrives.
+const QB_SYSTEMS = {}; // the single file carries no assets, so no asset-driven systems
+for (const [k, f] of Object.entries(QB_SYSTEMS)) f().then(m => m.start(QB_CTX)).catch(e => console.error('system failed to load:', k, e));
 // Levels that live in their own files (game/levels/). Only the one the URL names is loaded; the start waits for it.
 const QB_LEVELS = {
   "berth": () => import("qb-level/berth.js"),
