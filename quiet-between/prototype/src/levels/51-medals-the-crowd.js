@@ -1,12 +1,6 @@
 // ================================================================ MEDALS: the crowd
 // Shoppers mill, run when the fighting starts, and come back to watch once it's over. Two kids follow her down the street.
-if (MED) {
-  MEDS.crowd = []; const cc = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x7a6a4a, 0x2a2420], [0x3a5a4a, 0x1a261e], [0x5a3a5a, 0x221a22]];
-  const add = (x, z, kid) => { const c = cc[MEDS.crowd.length % cc.length], h = humanoid({ suit: c[0], trim: c[1], visor: 0x2a1c10, kind: 'civ', scale: kid ? .62 : wr(.88, 1.02) }); h.root.position.set(x, 0, z);
-    MEDS.crowd.push({ h, x, z, hx: x, hz: z, tx: x, tz: z, yaw: rnd(0, 6), ph: rnd(0, 6), speed: 0, state: kid ? 'follow' : 'mill', kid, wait: rnd(0, 3), slot: MEDS.crowd.length }); };
-  for (let i = 0; i < (COARSE ? 8 : 14); i++) add(wr(-8, 8), wr(-240, -60), false);
-  add(-2, -2, true); add(2.4, -3, true);
-}
+// medals: lifted to game/levels/medals.js (loaded on demand)
 function crowdTick(dt) {
   if (!MED || !MEDS.crowd) return;
   const fight = G.enc && G.enc.started && !G.enc.done && enemies.some(e => e.alive), after_ = MEDS.step === 'chase2' || MEDS.step === 'case' || MEDS.step === 'choose';

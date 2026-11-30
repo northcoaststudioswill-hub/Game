@@ -41,7 +41,7 @@ How to lift a level:
 3. Leave any state the rest of the game reads (like `DPS`) where it is, and take it from the context.
 4. Rebuild both (`node build.js`, then `npm run build` in `../web`), and load the level in all three: the prototype, the single file, and Vite.
 
-Lifted so far: **the League depot** (`#depot`, 3.9 kB) and **Lowmarket by day** (`#lowmarket`, 5.5 kB).
+Lifted so far (12): the League depot, Lowmarket by day, Terraforming Station Six, the Landing, Struck, Midwatch, Medals, orbit, the Berth Hall, the Spine, the Port Gallery and the Vaults: each its own 4–13 kB chunk. `tools/lift-level.cjs <FLAG> <name> <parts…>` lifts every block of one level in source order. Still in the stitched game: the tug, the Harbor drops and contracts (shared by #run, #daily, #outworks), the Ox, and the Floor (#meridian, which Medals shares).
 
 The tool does the mechanical part: `node tools/lift.cjs <part> <first line> <last line> <name>` turns one `if (FLAG) { … }` block into a level module. It pulls the game names the block uses from the context, and sends every reference to a game `let` through the context, so a level never holds a stale copy. Then test the level in all three builds. Watch for code later in the stitched game that relies on the block having already run (for example, looking up a use-point the block created): a lifted block runs after the whole game module has loaded.
 
