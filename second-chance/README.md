@@ -172,6 +172,11 @@ and the loan still owed: Friday at 11:47, one week since Halloran Alley. Chapter
 |---|---|---|
 | ![Court](playtest/142-thu-court.jpg) | ![Cross](playtest/143-thu-cross.jpg) | ![Benches](playtest/144-thu-benches.jpg) |
 
+**Something to do everywhere (v0.58):** 24 matchbooks across every place (each with a line of the city inside),
+Kestrel rush jobs from green callboxes (three drops against Nell's clock), an ambush a night where the street is
+wide, and three more side cases (THE MUSIC BOX, THE LAMPLIGHTER, THE LAST SONG). All of it is in `src/extras.js`
+and `src/cases.js`, and on the notebook's CASES page.
+
 **Previously on, and the map (v0.56):** each night opens with a short PREVIOUSLY ON recap of the night before (and
 CONTINUE mid-night plays it too, then says where you'd got to); the pause map tags each place with the cases and
 leads waiting there tonight. RECAPS ON/OFF in the pause menu.
@@ -621,6 +626,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/extras.js [shotsDir]` | Every matchbook in every area reachable and picked up, each rush job run fast (bonus) and late (nothing), three ambushes triggered and seen off, the CASES page lists them |
 | `node tests/pad.js [shotsDir]` | A simulated Xbox pad: LB/RB/X/Y/B in court, LB/RB through the notebook's pages, a tapped B against a held one in a scene, rumble and trigger kicks at each strength, the controller map |
 | `node tests/finale.js [shotsDir]` | The finale from the end of Thursday: the whole night, a reload in the hearing and one in the fight, and each of the three endings to its end card (prints no story text) |
 | `node tests/thursday.js [shotsDir]` (`VW=740 VH=360` for a phone) | Thursday end to end from the end of Wednesday: Nell and the log, Josie and her copy, the court, all five cross-examinations (each with a PRESS, one wrong PRESENT and the right lead), a reload in the middle of the trial, the verdict, the end card |

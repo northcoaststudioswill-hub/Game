@@ -790,7 +790,8 @@
     noteMat = noteMat || new THREE.MeshBasicMaterial({ color: 0xf4f1e6, fog: false }); sealMat = sealMat || new THREE.MeshBasicMaterial({ color: 0xc22a2a, fog: false });
     goldMat = goldMat || new THREE.MeshBasicMaterial({ color: 0xffc23a, fog: false });
     let m;
-    if (o.kind === 'locket') { m = G.inked(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 14), goldMat, 0.03); m.rotation.x = Math.PI / 2; const gem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), sealMat); m.add(gem); }
+    if (o.kind === 'match') { m = G.inked(new THREE.BoxGeometry(0.26, 0.05, 0.38), new THREE.MeshBasicMaterial({ color: 0x8a1f24, fog: false }), 0.03); const st = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.052, 0.07), noteMat); st.position.z = -0.12; m.add(st); }
+    else if (o.kind === 'locket') { m = G.inked(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 14), goldMat, 0.03); m.rotation.x = Math.PI / 2; const gem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), sealMat); m.add(gem); }
     else { m = G.inked(new THREE.BoxGeometry(0.46, 0.04, 0.32), noteMat, 0.03); const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), sealMat); seal.position.set(0.1, 0.03, 0.06); m.add(seal); }
     const hold = new THREE.Group(); hold.add(m); hold.position.set(o.x, o.y + 0.75, o.z); (W.areaRoot || G.scene).add(hold);
     const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.burst, color: o.kind === 'locket' ? 0xffc23a : 0xffffff, transparent: true, depthWrite: false, fog: false }));
@@ -928,6 +929,7 @@
       if (SC.life) SC.life(id);   // the street going on around him: traffic, a cat, pigeons, rats (life.js)
       if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)
       if (SC.leads) SC.leads(id);   // the big case's leads in this place (leads.js)
+      if (SC.extras) SC.extras(id);   // matchbooks, rush jobs, ambushes (extras.js)
       if (SC.thoughts) SC.thoughts(id);   // places that matter to Dez: stand still and he thinks out loud (thoughts.js)
       if (SC.mouth) W.dyn.push((t, dt) => SC.mouth(dt));   // and his mouth, after a fight (thoughts.js)
     });

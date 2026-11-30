@@ -1,5 +1,26 @@
 # Second Chance: changelog
 
+## v0.58.0 (Nov 30 2026): something to do in every place, every night
+
+- **Matchbooks.** Twenty-four of them, one from every place that matters (the Lethe, Sal's bait, Kestrel, the Owl, the
+  wash & dry, Lock 4, Ida's pawn, Bell Lane, the chapel and its crypt, the Rise, the house, Dot's counter, the night
+  desk, the records room, and one from Dez's own old office). Each has a line of the city printed inside. Five scrip
+  apiece, and Ida pays for a full set. They glint where somebody dropped them, carry from Friday into the weekend, and
+  are kept on the notebook's CASES page.
+- **Kestrel rush jobs.** Green callboxes on Ferry Street (Friday and Tuesday), Canal Street (every canal night) and under
+  the arches (the weekend). Nell gives three drops and a clock; a beacon stands over each drop; on time pays twenty,
+  under par pays forty, and your best time is kept.
+- **Ambushes.** Once a night, once the night's story has moved far enough on, somebody is waiting where the street is
+  wide: THE WELCOMING COMMITTEE (Friday), LANTERN MEN, OFF THE CLOCK (Saturday), MERCY'S ORPHANS (Sunday), A SECOND
+  OPINION (Monday), LAST ORDERS, EARLY (Tuesday), THE SURETY'S ESCORT (Wednesday), WITNESS TAMPERING (Thursday).
+- **Three more side cases**, so every night from Friday to Thursday has at least two: THE MUSIC BOX (Saturday and
+  Sunday: a widow's music box, a junk man who never saw it, and the tune Dez's father whistled), THE LAMPLIGHTER
+  (Monday: who keeps putting out the last lamp on Canal Street, and why that one matters), THE LAST SONG (Tuesday: a
+  singer's last night at the Lethe, and her piano player still practising at the end of the ferry landing).
+- The map tags each place with matchbooks still to find and rush jobs not yet run under par.
+- New test: `tests/extras.js` (every matchbook reachable and collected, each rush job run fast and late, three
+  ambushes triggered and seen off); `tests/cases.js` plays the three new cases.
+
 ## v0.57.0 (Nov 30 2026): faces that talk, and places that sound like themselves
 
 - **Mouths move.** Whoever has the line opens and closes their mouth while it's on screen, over whatever expression they

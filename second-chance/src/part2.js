@@ -232,7 +232,8 @@
       if (seen) { const cs = SC.casesOn ? SC.casesOn().filter(c => c.areas.indexOf(k) >= 0) : [], ld = SC.bigCase && SC.bigCase.spots ? SC.bigCase.spots().filter(a => a === k).length : 0; let bx = r[0] + 36;
         const tag = (txt, fill, ink) => { g.font = '700 12px sans-serif'; const w = g.measureText(txt).width + 14; g.fillStyle = fill; g.fillRect(bx, r[1] + 8, w, 20); g.fillStyle = ink; g.textAlign = 'left'; g.fillText(txt, bx + 7, r[1] + 22); g.textAlign = 'center'; bx += w + 6; };
         cs.forEach(c => tag(c.state === 'new' ? '? ' + c.title : 'CASE: ' + c.title, c.state === 'new' ? '#efe9da' : '#c9a44a', '#15161a'));
-        if (ld) tag('LEAD' + (ld > 1 ? 'S ' + ld : ''), '#8a1f24', '#efe9da'); }
+        if (ld) tag('LEAD' + (ld > 1 ? 'S ' + ld : ''), '#8a1f24', '#efe9da');
+        if (SC.extras && SC.extras.tags) SC.extras.tags(k).forEach(x => tag(x, '#3a5a44', '#efe9da')); }
       if (k === gA) { g.save(); g.translate(r[0] + r[2] - 20, r[1] + 20); g.rotate(PI / 4); g.fillStyle = '#efe9da'; g.strokeStyle = '#15161a'; g.lineWidth = 3; g.fillRect(-9, -9, 18, 18); g.strokeRect(-9, -9, 18, 18); g.restore(); } });
     g.fillStyle = '#15161a'; g.font = '600 14px sans-serif'; g.textAlign = 'left'; g.fillText('N ↑', 14, 24);
   };
@@ -2791,7 +2792,7 @@
     // Part One, finished on this device, comes with you: the path, what Tally sold you, the scrip, how it went with Nell
     const one = read(ONE), done = one && one.flags && one.flags.boss;
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
-      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|m_|bc_)/.test(k)) F[k] = one.flags[k]; }); F.carried = 1; }
+      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|m_|bc_|mb_|rj_|am_)/.test(k)) F[k] = one.flags[k]; }); F.carried = 1; }
     // what the street said about Tally on Friday is still in Dez's head on Saturday, finished Friday or not
     if (one && one.flags) Object.keys(one.flags).forEach(k => { if (k.startsWith('rum_')) F[k] = 1; });
     pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';

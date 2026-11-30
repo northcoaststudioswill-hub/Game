@@ -22,7 +22,12 @@ const path = require('path');
     { name: 'partner', ch: 14, steps: [['cs_frank', [1]], ['cs_mickey', [1]], ['cs_mickey', [0]], ['cs_partlog', []], ['cs_frank', [0]]], done: 'cs_part_done' },
     { name: 'partner+teddy', ch: 14, teddy: 'mickey', steps: [['teddy', [0]], ['cs_frank', [0]], ['cs_mickey', [2]], ['cs_partlog', []], ['cs_frank', [1]]], done: 'cs_part_done' },
     { name: 'lease', ch: 15, steps: [['cs_agnes', [0, 1, 2]], ['cs_rentbook', []], ['cs_pocket', [1]], ['cs_pocket', [0]], ['cs_agnes', [0]]], done: 'cs_lease_done' },
-    { name: 'lease+teddy', ch: 15, teddy: 'pocket', steps: [['cs_agnes', [2]], ['cs_rentbook', []], ['cs_pocket', [2]], ['cs_agnes', [1]]], done: 'cs_lease_done' }
+    { name: 'lease+teddy', ch: 15, teddy: 'pocket', steps: [['cs_agnes', [2]], ['cs_rentbook', []], ['cs_pocket', [2]], ['cs_agnes', [1]]], done: 'cs_lease_done' },
+    // v0.58: the weekend's, Monday's and Tuesday's second cases
+    { name: 'box', ch: 7, steps: [['cs_ilse', [1]], ['cs_ticket', []], ['@market', []], ['cs_lev', [1]], ['cs_lev', [0]], ['@canal', []], ['cs_ilse', [0]]], done: 'cs_box_done' },
+    { name: 'box+teddy', ch: 7, teddy: 'lev', steps: [['teddy', [0]], ['cs_ilse', [0]], ['cs_ticket', []], ['@market', []], ['cs_lev', [2]], ['@canal', []], ['cs_ilse', [1]]], done: 'cs_box_done' },
+    { name: 'lamp', ch: 8, steps: [['cs_pim', [0]], ['cs_lamplook', []], ['cs_dutchlamp', [1]], ['cs_dutchlamp', [0]], ['cs_pim', [0]]], done: 'cs_lamp_done' },
+    { name: 'song', ch: 11, flags: { t_otis: 1 }, steps: [['cs_roz', [0]], ['cs_sheet', []], ['cs_sammy', [0]], ['cs_roz', [1]]], done: 'cs_song_done' }
   ];
   for (const R of RUNS.filter(r => !ONLY || ONLY.indexOf(r.name) >= 0)) { const teddy = !!R.teddy;
     const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
@@ -44,6 +49,7 @@ const path = require('path');
           ST(0.3); return out; }
       };
       if (R.go) await T.area(R.go[0], R.go[1]);
+      if (R.flags) Object.assign(SC.story.flags(), R.flags);
       let j = 0; while (j++ < 120 && (U.blocking() || SC.cine.active())) { if (SC.cine.active()) SC.cine.skip(); else U.tap(); ST(0.25); }
     }, R);
     const step = async (id, picks) => page.evaluate(([id, picks]) => { const e = T.go(id); return { e, said: T.talk(picks) }; }, [id, picks]);

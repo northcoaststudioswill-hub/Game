@@ -471,6 +471,7 @@
     CASES.forEach(c => { if (!has('cs_' + c.id + '_took')) return; let now = false;
       const li = c.steps.map(st => { const done = !!F()[st[0]], cur = !done && !now; if (cur) now = true; return '<li class="' + (done ? 'done' : cur ? 'now' : '') + '">' + st[1] + '</li>'; }).join('');
       h += '<div class="job"><h4>' + c.title + (has('cs_' + c.id + '_done') ? ' &middot; CLOSED' : '') + '</h4><small>' + c.who + '</small><ul>' + li + '</ul></div>'; });
+    if (SC.extras && SC.extras.page) h += SC.extras.page();
     if (tab()) h += '<div class="job"><h4>TEDDY ASHGROVE\'S TAB</h4><small>Owed, one way or another</small><ul><li class="now">' + tab() + (tab() === 1 ? ' favour.' : ' favours.') + ' He keeps count.</li></ul></div>';
     U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; CASES</h2><div class="cols">' + (h || '<p>No cases yet. People with a problem have a ? over them.</p>') + '</div><div class="foot"><div class="mbtn y s" data-go="x">BACK</div></div></div>',
       { x: () => { U.closeMenu(); back(); } });
@@ -537,6 +538,196 @@
               { who: 'sal', text: 'Then you\'ll want to buy it. And I don\'t sell to customers with no pulse. Bad for trade.' },
               { who: 'cap', text: 'Sal folds for a joke, or for Teddy. Not for the truth. He\'s allergic.' }]),
             ...teddyChoice('sal', got)] }]);
+      }
+    }
+  });
+
+  /* SATURDAY AND SUNDAY: THE MUSIC BOX. Ilse Varga's late husband made her a music box; her son pawned it for a stake
+     and lost the ticket in the gutter. Lev Orlov, the junk man at the Bell Lane end of the market, says he never saw
+     it. The tune it plays is the one Dez's father whistled on the third stool from the end. */
+  SPECS.ilse = civ('mags', { face: 'gen:e8c4a4:old:d8d8d8', h: 0.86, b: 0.92, apron: false }, { skin: 0xe8c4a4, top: 0x2a3a4a, trim: 0x1a2430, hair: 0xd8d8d8, wrap: 0x6a7a8a });
+  SPECS.lev = civ('otis', { face: 'gen:c48d68:beard:3a3a3a', h: 0.96, b: 1.14, apron: true, bowtie: false, hat: 'brim' }, { skin: 0xc48d68, top: 0x4a3a2a, trim: 0x2a2018, shirt: 0x8a7a5a, tie: 0x2a2018, hair: 0x3a3a3a, wrap: 0x5a4a3a });
+  SPECS.pim = civ('hero', { face: 'gen:d9a07a:old:e8e8e8', h: 0.94, b: 0.9, coat: true, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xd9a07a, top: 0x3a4a3a, trim: 0x22301e, shirt: 0xd9d2bf, tie: 0x22301e, pants: 0x2a2c33, hair: 0xe8e8e8, streak: 0xe8e8e8, glove: 0x2a2018, wrap: 0x3a4a3a });
+  SPECS.roz = civ('josie', { face: 'gen:d4a07a:woman:1a120c', h: 0.92, coat: true, hair: 'bob' }, { skin: 0xd4a07a, top: 0x5a1e3a, trim: 0x3a1024, shirt: 0xece6d6, tie: 0x5a1e3a, hair: 0x1a120c, wrap: 0x5a1e3a, streak: 0x1a120c });
+  SPECS.sammy = civ('hero', { face: 'gen:c99470:young:15151f', h: 0.98, b: 0.9, coat: false, scarf: false, glowHand: false }, { skin: 0xc99470, top: 0x2a2a3a, trim: 0x15151f, shirt: 0xece6d6, tie: 0x8a1f24, pants: 0x23242b, hair: 0x15151f, streak: 0x15151f, glove: 0x15151f, wrap: 0x2a2a3a });
+  Object.assign(U.SPEAK, { ilse: { name: 'ILSE VARGA', kind: 'ilse', bg: 0x1a2430, cls: '' }, lev: { name: 'LEV ORLOV, JUNK', kind: 'lev', bg: 0x2a2018, cls: '' },
+    pim: { name: 'PIM HOLLIS, LAMPLIGHTER', kind: 'pim', bg: 0x22301e, cls: '' }, roz: { name: 'ROZ KEENE', kind: 'roz', bg: 0x3a1024, cls: '' }, sammy: { name: 'SAMMY LUTE', kind: 'sammy', bg: 0x15151f, cls: 'pale' } });
+  U.CAST.push(['ilse', () => 'Ilse Varga. Forty years married to a watchmaker. Lost his music box to her son\'s luck.'],
+    ['lev', () => 'Lev Orlov. Junk at the Bell Lane end of the market. Never saw anything, ever, at any price.'],
+    ['pim', () => 'Pim Hollis. Lights the lamps on Canal Street. Has done since gas. Knows which ones matter.'],
+    ['roz', () => 'Roz Keene. Sings at the Lethe on Tuesdays. Her piano player hasn\'t shown in three nights.'],
+    ['sammy', () => 'Sammy Lute. Piano. Still turning up for the gig. Doesn\'t know why nobody looks at him.']);
+  CASES.push({
+    id: 'box', areas: ['canal', 'market'], title: 'THE MUSIC BOX', who: 'Ilse Varga, on Canal Street', night: ['sat', 'sun'],
+    steps: [['cs_box_took', 'Ilse Varga\'s late husband made her a silver music box. Her son pawned it for a stake and lost the ticket in the gutter by the el.'],
+      ['cs_box_ticket', 'Find the pawn ticket in the gutter on Canal Street.'],
+      ['cs_box_lev', 'L. ORLOV, BELL LANE END. Lev Orlov, the junk man, at the far end of the market. He\'ll say he never saw it.'],
+      ['cs_box_got', 'Get the music box out of Lev.'],
+      ['cs_box_done', 'Take it back to Ilse.']],
+    build(area) {
+      if (area === 'canal') {
+        const ilse = person('ilse', 15.0, 0, 13.4, PI, t => P.idle(t * 0.7));
+        addI({ id: 'cs_ilse', x: ilse.x, y: 0, z: ilse.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.0, when: () => !has('cs_box_took') || (has('cs_box_got') && !has('cs_box_done')), act: () => talkIlse() });
+        addI({ id: 'cs_ilse2', x: ilse.x, y: 0, z: ilse.z, r: 2.2, label: 'TALK', when: () => has('cs_box_took') && !(has('cs_box_got') && !has('cs_box_done')), act: () => talkIlse() });
+        addI({ id: 'cs_ticket', x: 9.6, y: 0, z: 9.2, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_box_took') && !has('cs_box_ticket'), act: () => {
+          set('cs_box_ticket'); SC.audio.sfx('clue');
+          say([{ who: 'cap', text: 'In the gutter under the el, pasted flat by the rain: a pawn ticket. *L. ORLOV · BELL LANE END · ONE MUSIC BOX, SILVER, GOOD ORDER. 3 DOLLARS.*' },
+            { who: 'hero', text: 'Three dollars for forty years. Somebody got a bargain. Somebody always does.' }]);
+        } });
+      }
+      if (area === 'market') {
+        const lev = person('lev', -4.0, 0, -52.0, PI / 2, t => P.idle(t * 0.6), { habit: 'clerk' });
+        addI({ id: 'cs_lev', x: lev.x, y: 0, z: lev.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_box_ticket') && !has('cs_box_got'), act: () => talkLev() });
+        addI({ id: 'cs_lev2', x: lev.x, y: 0, z: lev.z, r: 2.2, label: 'TALK', when: () => !has('cs_box_ticket') || has('cs_box_got'), act: () => say([{ who: 'lev', face: has('td_on_lev') ? 'hurt' : 'neutral', text: has('td_on_lev') ? 'I gave it back. I gave it back! Tell your friend in the cream suit.' : 'Junk, friend. Pots, keys, a clarinet with no reed. Everything a man could want, if he wants very little.' }]) });
+      }
+      function talkIlse() {
+        if (!has('cs_box_took')) {
+          say([{ who: 'ilse', text: 'You\'re the courier. Gyula, my husband, made me a music box the year we married. Silver. It sat on the mantel forty years.' },
+            { who: 'ilse', face: 'hurt', text: 'My son pawned it Friday for a stake at cards, and lost the cards, and lost the ticket. In the gutter under the el, he says. As if a gutter keeps anything.' },
+            { who: 'ilse', text: 'I don\'t want the silver. I want the tune. It\'s the only thing in the flat that still sounds like him.', choices: [
+              smart('"Gutters keep everything, Mrs. Varga. Ask anybody who\'s fallen in one."', [{ who: 'ilse', face: 'smirk', text: 'Then go and ask it. You look like a man who has.' }]),
+              straight('"I\'ll find it."', [{ who: 'ilse', text: 'Thank you. He\'d have liked you. He liked anyone who said what they meant.' }])] }],
+          () => { set('cs_box_took'); U.toast('NEW CASE: *THE MUSIC BOX*', 2.6); });
+          return;
+        }
+        if (has('cs_box_got') && !has('cs_box_done')) {
+          say([{ who: 'cap', text: 'She opened the lid. A small silver figure turned, and the tune came out, thin and sure, the way a tune does when it has been played every evening for forty years.' },
+            { who: 'hero', face: 'shock', text: '...I know that. My father used to whistle that. On the third stool from the end, at the Lethe. It was the only tune he knew all the way through.' },
+            { who: 'ilse', face: 'hurt', text: 'Ray Calloway. Of course. He used to stand at our window to hear it, nights, on his way to the Lethe. Gyula would wind it twice so he could stay.' },
+            { who: 'ilse', text: 'Your father had a good ear and a bad thirst. Gyula said the one was the price of the other.', choices: [
+              straight('"Keep winding it. Somebody should."', [{ who: 'ilse', text: 'Every evening. Twice, from now on. Here, for your trouble.' }, { who: 'cap', text: '+30 SCRIP.' }], () => { pl.scrip += 30; set('cs_box_kept'); }),
+              smart('"If I ever stand at your window, Mrs. Varga, wind it once for him."', [{ who: 'ilse', face: 'smirk', text: 'For you, dear, I\'ll wind it until the spring breaks.' }, { who: 'cap', text: '+20 SCRIP.' }], () => { pl.scrip += 20; set('cs_box_window'); })] }],
+          () => { set('cs_box_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE MUSIC BOX*', 2.6); });
+          return;
+        }
+        say([{ who: 'ilse', text: has('cs_box_done') ? 'Twice every evening. I hear him and I hear your father. The flat is quite crowded now. I like it.' : has('cs_box_ticket') ? 'Lev Orlov. The junk man at the Bell Lane end. He never gives anything back. Not even change.' : 'Under the el, he said. In the gutter. Go on, dear.' }]);
+      }
+      function talkLev() {
+        const got = () => set('cs_box_got');
+        say([{ who: 'lev', text: 'A music box? Silver? Never saw it. I deal in junk, friend. Silver isn\'t junk. Silver is a different department.' },
+          { who: 'hero', text: 'Your ticket, Lev. ONE MUSIC BOX, SILVER, GOOD ORDER. Three dollars.' },
+          { who: 'lev', face: 'angry', text: 'Tickets get forged. You\'d know, I hear.', choices: [
+            smart('"Lev, three dollars for forty years of a dead man\'s evenings. Even your conscience must have a price list."', [
+              { who: 'lev', face: 'hurt', text: '...My conscience is closed on Saturdays. But all right. All right.' },
+              { who: 'cap', text: 'He brought it out from under a pile of saucepans, wrapped in a shirt, the way you\'d wrap something you meant to keep.' },
+              { who: 'lev', text: 'I wound it once. Just once. Take it before I wind it again.' }], () => { got(); pl.scrip -= Math.min(pl.scrip, 3); }),
+            straight('"Give it back, Lev. It isn\'t yours."', [
+              { who: 'lev', text: 'Nothing here is mine. That\'s the beauty of junk. Good day.' },
+              { who: 'cap', text: 'Lev doesn\'t part with things for the truth. A good line might move him. So might Teddy.' }]),
+            ...teddyChoice('lev', got)] }]);
+      }
+    }
+  });
+
+  /* MONDAY: THE LAMPLIGHTER. Pim Hollis has lit the lamps on Canal Street since they burned gas. Every night the grey
+     men come, the lamp at the west wall goes dark. Somebody pays Dutch to say when Pim is off his ladder. The lamp is
+     the one the newly dead walk toward, to find the Lethe and Otis's drink, on the house. */
+  CASES.push({
+    id: 'lamp', areas: ['canal'], title: 'THE LAMPLIGHTER', who: 'Pim Hollis, lamps, Canal Street', night: ['mon'],
+    steps: [['cs_lamp_took', 'Pim Hollis\'s lamp at the west wall goes dark every night the grey men come. He wants to know who.'],
+      ['cs_lamp_look', 'Look at the dark lamp at the west end of the street.'],
+      ['cs_lamp_dutch', 'A betting slip under the lamp, stamped DUTCH, on the back: PIM OFF LADDER 7:40. Dutch is under the el.'],
+      ['cs_lamp_told', 'Get it out of Dutch.'],
+      ['cs_lamp_done', 'Tell Pim.']],
+    build(area) {
+      if (area !== 'canal') return;
+      const pim = person('pim', 14.0, 0, 12.4, PI * 0.9, t => P.idle(t * 0.6));
+      addI({ id: 'cs_pim', x: pim.x, y: 0, z: pim.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.0, when: () => !has('cs_lamp_took') || (has('cs_lamp_told') && !has('cs_lamp_done')), act: () => talkPim() });
+      addI({ id: 'cs_pim2', x: pim.x, y: 0, z: pim.z, r: 2.2, label: 'TALK', when: () => has('cs_lamp_took') && !(has('cs_lamp_told') && !has('cs_lamp_done')), act: () => talkPim() });
+      addI({ id: 'cs_lamplook', x: -36.0, y: 0, z: 12.6, r: 1.8, label: 'LOOK', marker: 'clue', mh: 1.6, when: () => has('cs_lamp_took') && !has('cs_lamp_look'), act: () => {
+        set('cs_lamp_look'); set('cs_lamp_dutch'); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'The last lamp before the west wall, dark, the glass still warm. Somebody turned the cock with a gloved hand: there\'s a smear of grey on the brass.' },
+          { who: 'cap', text: 'Under it, folded small: a betting slip stamped *DUTCH*. On the back, in pencil: *PIM OFF LADDER 7:40.*' },
+          { who: 'hero', text: 'Somebody\'s paying Dutch to watch an old man\'s ladder. That\'s a new low, even for Dutch.' }]);
+      } });
+      addI({ id: 'cs_dutchlamp', x: -21.4, y: 0, z: 12.8, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_lamp_dutch') && !has('cs_lamp_told'), act: () => talkDutchLamp() });
+      function talkPim() {
+        if (!has('cs_lamp_took')) {
+          say([{ who: 'pim', text: 'Evening, courier. Pim Hollis. I\'ve lit these lamps since they burned gas, and I\'ll light them till they burn me.' },
+            { who: 'pim', face: 'hurt', text: 'Every night the grey men come, the lamp at the west wall goes dark. I light it. It goes dark again. Nobody puts out a lamp by accident three times.' },
+            { who: 'pim', text: 'That one matters, you see. More than the others.', choices: [
+              smart('"Matters to who? The moths?"', [{ who: 'pim', face: 'smirk', text: 'To people who\'ve just lost their way, son. You\'d know. You were one, Friday.' }]),
+              straight('"Why that one?"', [{ who: 'pim', text: 'Find out who\'s putting it out, and I\'ll tell you. Fair\'s fair.' }])] }],
+          () => { set('cs_lamp_took'); U.toast('NEW CASE: *THE LAMPLIGHTER*', 2.6); });
+          return;
+        }
+        if (has('cs_lamp_told') && !has('cs_lamp_done')) {
+          say([{ who: 'hero', text: 'The grey men pay Dutch to tell them when you\'re off the ladder. Then one of them walks down and turns your lamp off.' },
+            { who: 'pim', face: 'hurt', text: 'Then they know what it\'s for.' },
+            { who: 'pim', text: 'The newly dead come up out of the river and the alleys with no idea where they are. They walk toward the last lamp on the street. From that lamp you can see the Lethe\'s sign.' },
+            { who: 'pim', text: 'Otis pours them one, on the house, and they go somewhere quieter than a book. Thirty years Otis and I have done that. He pours. I light.', choices: [
+              straight('"Light it again, Pim. I\'ll stand under it till midnight."', [{ who: 'pim', face: 'smirk', text: 'A dead man standing guard on a lamp for the dead. That\'s poetry, that is. Here: for the oil.' }, { who: 'cap', text: '+30 SCRIP.' }], () => { pl.scrip += 30; set('cs_lamp_lit'); }),
+              smart('"Get a longer ladder. And a dog."', [{ who: 'pim', face: 'smirk', text: 'I\'ll get a dog called Dutch, and I\'ll feed it last. Here.' }, { who: 'cap', text: '+20 SCRIP.' }], () => { pl.scrip += 20; set('cs_lamp_dog'); })] }],
+          () => { set('cs_lamp_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE LAMPLIGHTER*', 2.6); });
+          return;
+        }
+        say([{ who: 'pim', text: has('cs_lamp_done') ? 'Lit, and staying lit. You can see the Lethe from it, if you know where to look.' : has('cs_lamp_dutch') ? 'Dutch? Under the el, selling umbrellas nobody wants. He\'d sell his mother. He did, I heard, twice.' : 'The last lamp before the west wall. Go and look at it.' }]);
+      }
+      function talkDutchLamp() {
+        const told = () => set('cs_lamp_told');
+        say([{ who: 'dutch', text: 'Lamps? I don\'t do lamps. I do odds. The odds of you leaving me alone are getting longer by the minute.' },
+          { who: 'hero', text: 'PIM OFF LADDER 7:40. On the back of your slip, under his lamp.' },
+          { who: 'dutch', face: 'angry', text: 'Anybody can write on a slip.', choices: [
+            smart('"Dutch, a man who\'ll bet against an old lamplighter\'s ladder would bet against the sunrise."', [
+              { who: 'dutch', face: 'smirk', text: 'I have. Lost every time. All right, that\'s good.' },
+              { who: 'dutch', text: 'A grey hat pays me a dollar to say when Pim\'s down. That\'s all. Then one of them walks down the street and turns it off. Polite as a hearse. Never says why.' }], told),
+            straight('"You\'re helping them put out a light for the dead."', [
+              { who: 'dutch', face: 'angry', text: 'The dead don\'t bet. They\'re not my department.' },
+              { who: 'cap', text: 'Dutch never takes a sermon. A joke, maybe. Or Teddy.' }]),
+            ...teddyChoice('dutch', told)] }]);
+      }
+    }
+  });
+
+  /* TUESDAY: THE LAST SONG. Roz Keene sings at the Lethe on Tuesdays; tonight is her last. Her piano player, Sammy Lute,
+     hasn't shown in three nights. Sammy is on the ferry landing, still waiting for the last ferry, still turning up for
+     the gig, and has no idea why nobody looks at him. */
+  CASES.push({
+    id: 'song', areas: ['block'], title: 'THE LAST SONG', who: 'Roz Keene, outside the Lethe', night: ['tue'],
+    steps: [['cs_song_took', 'Roz Keene sings at the Lethe on Tuesdays, and tonight is her last. Her piano player, Sammy Lute, hasn\'t shown in three nights.'],
+      ['cs_song_sheet', 'Sammy said he\'d practise down at the ferry landing, where nobody complains. Look there.'],
+      ['cs_song_sammy', 'His sheet music, soaked, on the landing. And somebody playing an invisible piano at the end of it.'],
+      ['cs_song_done', 'Tell Roz.']],
+    build(area) {
+      if (area !== 'block') return;
+      const roz = person('roz', -18.6, 0, 14.6, 0.4, t => P.idle(t * 0.7));
+      let sammy = null; const showSammy = () => { if (!sammy) { sammy = person('sammy', 47.2, 0, 4.0, PI, t => P.seated ? P.seated(t) : P.idle(t)); if (sammy.m.setGhost) sammy.m.setGhost(0x9fd7ff, 0.45); } };
+      if (has('cs_song_sheet') && !has('cs_song_done')) showSammy();
+      addI({ id: 'cs_roz', x: roz.x, y: 0, z: roz.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.0, when: () => F().t_otis && (!has('cs_song_took') || (has('cs_song_sammy') && !has('cs_song_done'))), act: () => talkRoz() });
+      addI({ id: 'cs_roz2', x: roz.x, y: 0, z: roz.z, r: 2.2, label: 'TALK', when: () => has('cs_song_took') && !(has('cs_song_sammy') && !has('cs_song_done')), act: () => talkRoz() });
+      addI({ id: 'cs_sheet', x: 43.6, y: 0, z: 8.2, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_song_took') && !has('cs_song_sheet'), act: () => {
+        set('cs_song_sheet'); showSammy(); SC.audio.sfx('clue');
+        say([{ who: 'cap', text: 'On the boards, held down by a stone: sheet music gone soft as cloth. *LAST ORDERS (A BALLAD), for R.K., S.L.* And at the end of the landing, a man playing a piano that isn\'t there.' }]);
+      } });
+      addI({ id: 'cs_sammy', x: 47.2, y: 0, z: 5.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.0, when: () => has('cs_song_sheet') && !has('cs_song_sammy'), act: () => {
+        say([{ who: 'sammy', text: 'Hey. Hey, you can see me. Nobody looks at me lately. I figured I\'d finally gotten good.' },
+          { who: 'sammy', text: 'I\'m practising for Roz. Tuesday. Her last night. I\'ve been practising since, uh. Since. What day is it?' },
+          { who: 'hero', text: 'Tuesday, Sammy.' },
+          { who: 'sammy', face: 'hurt', text: 'That can\'t be right. I came down here Saturday to wait for the last ferry. It\'s quicker than the bridge. I stood right at the edge. The boards were wet.', choices: [
+            straight('"Sammy, the last ferry went in thirty-eight. You went in Saturday."', [{ who: 'sammy', face: 'hurt', text: '...Oh. Oh. The water was so cold. And then it wasn\'t.' }, { who: 'sammy', text: 'Will you tell her? Tell her I was practising. Tell her I had the middle eight down at last.' }]),
+            smart('"You\'re the best piano player nobody\'s looked at in three days, Sammy. There\'s a reason."', [{ who: 'sammy', face: 'shock', text: 'I\'m... oh. Oh, I see. That\'s why the gulls walk through me.' }, { who: 'sammy', text: 'Tell Roz I had the middle eight. She\'ll know what it means.' }])] }],
+        () => { set('cs_song_sammy'); });
+      } });
+      function talkRoz() {
+        if (!has('cs_song_took')) {
+          say([{ who: 'roz', text: 'You\'re the one they talk about. The courier who came back. Well, maybe you can find somebody who hasn\'t.' },
+            { who: 'roz', face: 'hurt', text: 'Sammy Lute plays for me. Three nights, no Sammy. Tonight\'s my last night at the Lethe, and I\'m not singing it to a jukebox.' },
+            { who: 'roz', text: 'He said he practised down at the ferry landing, where nobody complains about the middle eight.', choices: [
+              smart('"Everybody complains about the middle eight. That\'s what it\'s for."', [{ who: 'roz', face: 'smirk', text: 'Sammy says that. You two would get on.' }]),
+              straight('"I\'ll look for him."', [{ who: 'roz', text: 'Thank you. If he\'s drunk, bring him anyway. He plays better drunk.' }])] }],
+          () => { set('cs_song_took'); U.toast('NEW CASE: *THE LAST SONG*', 2.6); });
+          return;
+        }
+        if (has('cs_song_sammy') && !has('cs_song_done')) {
+          say([{ who: 'hero', text: 'Sammy went off the ferry landing on Saturday, Roz. He\'s been down there since, practising. He said to tell you he had the middle eight.' },
+            { who: 'roz', face: 'hurt', text: '...The middle eight. Three years he couldn\'t get it.' },
+            { who: 'roz', text: 'What do I do with a last night and no piano?', choices: [
+              straight('"Sing it anyway. The landing\'s not far. He\'ll hear."', [{ who: 'roz', face: 'hurt', text: 'Then I\'ll sing it loud. Loud enough for a man at the end of a landing.' }, { who: 'cap', text: 'Later, if you stand on the landing, you can hear her through the Lethe\'s door. And, under it, very faintly, a piano. +30 SCRIP.' }], () => { pl.scrip += 30; set('cs_song_sung'); }),
+              smart('"Sing it to the jukebox. Sammy would have hated that. He\'ll come back just to complain."', [{ who: 'roz', face: 'smirk', text: 'He would, too. All right. For Sammy, to annoy him.' }, { who: 'cap', text: '+20 SCRIP.' }], () => { pl.scrip += 20; set('cs_song_juke'); })] }],
+          () => { set('cs_song_done'); SC.audio.sfx('clue'); U.toast('CASE CLOSED: *THE LAST SONG*', 2.6); if (sammy) sammy.on = false; });
+          return;
+        }
+        say([{ who: 'roz', text: has('cs_song_done') ? 'Last night at the Lethe. I\'m going to make it a good one. For both of us.' : !F().t_otis ? 'Evening. I\'m on at eleven. Come in and hear it, if you like sad songs and cheap gin.' : 'The ferry landing, at the end. Sammy says the acoustics are wonderful. Sammy says a lot of things.' }]);
       }
     }
   });
