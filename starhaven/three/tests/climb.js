@@ -63,9 +63,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       else if (g && stage === 1 && p.air && gi >= 1 && p.vy < 0.5) { S.input.press('dodge'); stage = 2; }
       else if (g && stage === 2 && p.air && gi >= 2 && p.vy < 0.3) { S.input.press('bow'); stage = 3; }
       S.test.step(1);
-      if (stage > 0 && !p.air) { gi++; stage = 0; (window.__trace = window.__trace || []).push([gi, +(p.pos.z - S.umbra.UZ).toFixed(1), +p.pos.y.toFixed(1), S.story.step, !!S.umbra.dark.on]); }
+      if (stage > 0 && !p.air) { gi++; stage = 0; (window.__trace = window.__trace || []).push([gi, +(p.pos.z - S.umbra.UZ).toFixed(1), +p.pos.y.toFixed(1), S.story.step, !!(S.umbra.dark && S.umbra.dark.on)]); }
       if (f % 60 === 0) (window.__trace2 = window.__trace2 || []).push([+(p.pos.z - S.umbra.UZ).toFixed(1), +p.pos.y.toFixed(1), p.air, S.story.busy]);
-      if (S.umbra.dark.on) minLead = Math.min(minLead, p.pos.z - S.umbra.dark.z);
+      if (S.umbra.dark && S.umbra.dark.on) minLead = Math.min(minLead, p.pos.z - S.umbra.dark.z);
       if (S.story.busy) { caught = !S.flags.ranDark; break; }
     }
     S.input.script = null; S.test.frozen = false; S.test.render(); return { minLead: +minLead.toFixed(2), caught, ranDark: !!S.flags.ranDark, z: +(p.pos.z - S.umbra.UZ).toFixed(1) };

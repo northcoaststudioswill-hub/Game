@@ -79,7 +79,7 @@
     const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted', ox = p.pos.x, oz = p.pos.z;
     const top = p.state === 'bow' ? T.walk * 0.6 : (mag < 0.62 ? T.walk * (mag / 0.62) : T.walk + (T.run - T.walk) * ((mag - 0.62) / 0.38));
     const tvx = canMove ? (mag > 0 ? mx / mag * top : 0) : 0, tvz = canMove ? (mag > 0 ? mz / mag * top : 0) : 0;
-    p.vx = S.damp(p.vx, tvx, T.accel, dt); p.vz = S.damp(p.vz, tvz, T.accel, dt);
+    const acc = p.climb || p.air ? 14 : T.accel; p.vx = S.damp(p.vx, tvx, acc, dt); p.vz = S.damp(p.vz, tvz, acc, dt);   /* weight on the ground; quick and sure in the air and on the Climb */
     if (p.dashT > 0) { p.dashT -= dt; p.pos.x += p.dashV.x * dt; p.pos.z += p.dashV.z * dt; if (Math.random() < 0.8) S.fx.mote(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), '#a888ff', 0.22, 0.3); }
     else if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
