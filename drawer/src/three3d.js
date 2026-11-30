@@ -146,6 +146,7 @@ function render3d(dt) {
   if (!WORLD) { R3.setClearColor('#1a120c'); R3.clear(); return; }
   const w = WORLD;
   if (w.tick) w.tick(dt);
+  if (w.phys) physStep(w, dt);
   w.puffs.tick(dt);
   // camera ease + shake
   w.camera.position.lerp(w.cam.pos, Math.min(1, dt * 4));

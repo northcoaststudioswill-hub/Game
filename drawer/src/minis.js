@@ -29,6 +29,7 @@ function runnerInput(u, dt, aiFn, o) {
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
+  if (o.grab) g.grabGame = true;
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
@@ -81,6 +82,11 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
     if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
+    // soft auto-aim for people: a punch or grab turns you toward the toy you're roughly facing
+    if ((c.punch || c.grab) && o.grab && !SEATS[u.seat].cpu && !u.holding) {
+      const tg = aimTarget(us, u, (o.reach || 64) + 50, 0.25);
+      if (tg) { const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1; u.face = [dx / d, dy / d]; }
+    }
     // punch: X. Three quick hits make someone dizzy.
     u.punchCd = (u.punchCd || 0) - dt; u.punchT = (u.punchT || 0) - dt;
     if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.holding && u.punchCd <= 0) {
@@ -188,6 +194,20 @@ function ringOut(g, u, slow = 0.45) {
   knockOut(g, u); sfx('fall'); slowmo(slow);
 }
 function popText(g, u, text, col) { g.pops = g.pops || []; const near = g.pops.filter(p => Math.hypot(p.x - u.x, p.y - u.y) < 120).length; g.pops.push({ x: u.x, y: u.y, text, col, t: 0, ofs: near * 34 }); }
+// who you'd punch or grab right now: the nearest toy roughly in front of you
+function aimTarget(us, u, range = 110, cone = 0.3) {
+  let best = null, bd = 1e9;
+  for (const v of us) {
+    if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.z > 30) continue;
+    const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
+    if (d > range) continue;
+    const dot = (dx * u.face[0] + dy * u.face[1]) / d;
+    if (dot < cone) continue;
+    const score = d * (1.6 - dot);
+    if (score < bd) { bd = score; best = v; }
+  }
+  return best;
+}
 function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
   const ranks = {}, surv = us.filter(u => u.out < 0);
@@ -205,23 +225,35 @@ function placesFrom(us) {         // survivors share 1st; the rest by how long t
 // move a runner's toy to match the simulation
 function syncToy(g, u, dt, y = 0, o = {}) {
   const t = u.toy; if (!t) return;
+  if (!t.rag && window.CANNON && u.alive) { t.root.position.set((u.x - g.CX) * S3, y, (u.y - g.CY) * S3); toyTick(t, 1 / 60, {}); physToy(g.world, t, g.us.indexOf(u)); }
   if (!u.alive) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
   const lift = u.heldBy ? 1.15 : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
-  if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); u.knock = null; }
-  if (u.thrown) { knockDown(t, u.face[0], u.face[1], 1.0); t.spin = 0; u.thrown = false; }
-  if (u.z > 0) t.spin += dt * 10; else if (!u.falling) t.spin *= 0.8;
+  if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); if (t.rag) t.rag.knock = u.knock; u.knock = null; }
+  if (u.thrown) { knockDown(t, u.face[0], u.face[1], 1.0); if (t.rag) t.rag.knock = [u.face[0] * 1.6, u.face[1] * 1.6]; t.spin = 0; u.thrown = false; }
+  t.spin = 0;
   const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || u.stun > 0 ? 1 : 0;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.punchT > 0 || u.kickT > 0, limp });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks && g.ranks[u.seat] === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
+  ragState(t, { limp: !!u.falling || !!u.heldBy || u.stun > 0.05 || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
+    held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
 }
 function drawLabels(g) {
+  // a ring under whoever each person would hit or grab
+  if (g.grabGame) for (const u of g.us) {
+    if (SEATS[u.seat].cpu || !u.alive || u.out >= 0 || u.holding || u.heldBy || u.stun > 0) continue;
+    const tg = aimTarget(g.us, u, 120, 0.25); if (!tg || !tg.toy) continue;
+    const q = tg.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 0.05, q.z)), [, sy2] = toScreen(new THREE.Vector3(q.x, q.y + 0.05, q.z + 0.6));
+    const rx = 34 + Math.sin(T * 10) * 3, ry = Math.max(8, Math.abs(sy2 - sy) * 0.9);
+    ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = COLORS[u.seat]; ctx.setLineDash([12, 7]); ctx.lineDashOffset = -T * 40;
+    ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
+  }
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc, p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / 6), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
@@ -330,7 +362,6 @@ MINIS.fidget = {
       for (const u of g.us) {
         const f = u.falling;
         syncToy(g, u, dt, f ? -0.5 * 16 * f * f : 0);
-        if (f && u.toy) u.toy.spin += dt * 9;
         if (u.alive && !f) { cx += (u.x - CX) * S3; cz += (u.y - CY) * S3; n++; }
       }
       if (n) { cx /= n; cz /= n; }
@@ -451,7 +482,7 @@ MINIS.vacuum = {
       }
       for (const u of g.us) {
         syncToy(g, u, dt, u.falling ? u.falling * 0.6 : 0, { mood: u.falling || u.pulled > 400 ? 'shock' : null, flail: u.pulled > 400 });
-        if (u.falling && u.toy) { u.toy.root.scale.setScalar(1.35 * Math.max(0.05, 1 - u.falling / 0.6)); u.toy.spin += dt * 14; }
+        if (u.falling && u.toy) { u.toy.root.scale.setScalar(1.35 * Math.max(0.05, 1 - u.falling / 0.6)); }
       }
     };
     g.draw = () => drawLabels(g);

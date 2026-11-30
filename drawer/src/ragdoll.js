@@ -1,0 +1,177 @@
+// ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
+// Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
+//   pulled toward the animation pose by muscles, so they swing, lag and flop but can never come apart.
+// Knocked down, thrown, held or falling: the body goes fully physical (gravity, tumbling, landing on its own
+//   floor) while a soft spring keeps it near the gameplay position. When it recovers it blends back upright.
+// The gameplay rules (positions, ring-outs) stay in minis.js; physics drives how the toys look and move.
+
+const PH = { GRAV: 24, STEP: 1 / 90 };
+const _pv = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pm = new THREE.Matrix4(), _pm2 = new THREE.Matrix4(), _ps = new THREE.Vector3(1, 1, 1);
+const _up3 = new THREE.Vector3(0, 1, 0), _dv = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
+const cv3 = v => new CANNON.Vec3(v.x, v.y, v.z);
+
+function physWorld(world) {
+  if (world.phys) return world.phys;
+  const w = new CANNON.World({ gravity: new CANNON.Vec3(0, -PH.GRAV, 0) });
+  w.solver.iterations = 14; w.allowSleep = false;
+  w.defaultContactMaterial.friction = 0.55; w.defaultContactMaterial.restitution = 0.08;
+  world.phys = w; world.physToys = [];
+  return w;
+}
+
+// build a ragdoll for a toy that is already in the scene and posed
+function physToy(world, t, idx) {
+  const W = physWorld(world), sc = t.root.scale.x;
+  t.root.updateMatrixWorld(true);
+  const gToy = 1 << (idx * 2), gFloor = 1 << (idx * 2 + 1);
+  const torsoY = 0.72, torsoR = 0.36;
+  const torso = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, linearDamping: 0.05, angularDamping: 0.25,
+    collisionFilterGroup: gToy, collisionFilterMask: gFloor });
+  torso.addShape(new CANNON.Sphere(torsoR * sc));
+  torso.addShape(new CANNON.Sphere(torsoR * 0.8 * sc), new CANNON.Vec3(0, 0.4 * sc, 0));
+  W.addBody(torso);
+  const floor = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: gFloor, collisionFilterMask: gToy });
+  floor.addShape(new CANNON.Box(new CANNON.Vec3(4, 0.5, 4)));
+  W.addBody(floor);
+  const rag = { t, sc, torso, floor, torsoY, segs: [], limp: false, blend: 0, wasLimp: false, floorY: 0, lastTarget: null, lastQ: null };
+  // limbs: two segments each, ball-jointed to the body and to each other
+  const wob = t.wob; wob.updateMatrix();
+  for (const L of t.limbs) {
+    const A = L.A.clone().applyMatrix4(wob.matrix);                    // root-local
+    const mk1 = (len, r, mass) => { const b = new CANNON.Body({ mass, linearDamping: 0.35, angularDamping: 0.6, collisionFilterGroup: gToy, collisionFilterMask: gFloor });
+      b.addShape(new CANNON.Box(new CANNON.Vec3(r * sc, len * sc / 2, r * sc))); W.addBody(b); return b; };
+    const b1 = mk1(L.l1, L.r, 0.25), b2 = mk1(L.l2, L.r * 1.15, 0.2);
+    const place = (b, a, c) => {                                        // root-local a -> c
+      const wa = t.root.localToWorld(a.clone()), wc = t.root.localToWorld(c.clone());
+      b.position.set((wa.x + wc.x) / 2, (wa.y + wc.y) / 2, (wa.z + wc.z) / 2);
+      _dv.subVectors(wc, wa).normalize(); _pq.setFromUnitVectors(_up3, _dv.negate());
+      b.quaternion.set(_pq.x, _pq.y, _pq.z, _pq.w);
+    };
+    place(b1, A, L.p1); place(b2, L.p1, L.p2);
+    const torsoLocalPivot = new CANNON.Vec3(A.x * sc, (A.y - torsoY) * sc, A.z * sc);
+    const c1 = new CANNON.PointToPointConstraint(torso, torsoLocalPivot, b1, new CANNON.Vec3(0, L.l1 * sc / 2, 0));
+    const c2 = new CANNON.PointToPointConstraint(b1, new CANNON.Vec3(0, -L.l1 * sc / 2, 0), b2, new CANNON.Vec3(0, L.l2 * sc / 2, 0));
+    W.addConstraint(c1); W.addConstraint(c2);
+    rag.segs.push({ L, b1, b2, c1, c2 });
+  }
+  t.rag = rag; world.physToys.push(rag);
+  syncRagToToy(rag, true);
+  return rag;
+}
+
+// where the toy's animated body would be in the world (from toyTick's wob transform)
+function wobWorld(t, out, q) {
+  t.root.updateMatrixWorld(true); t.wob.updateMatrixWorld(true);
+  out.set(0, t.rag.torsoY, 0); t.wob.localToWorld(out);
+  t.wob.getWorldQuaternion(q);
+  return out;
+}
+const _tgt = new THREE.Vector3(), _tq = new THREE.Quaternion();
+function syncRagToToy(rag, snap) {
+  const tb = rag.torso; wobWorld(rag.t, _tgt, _tq);
+  tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
+  if (snap) { tb.velocity.set(0, 0, 0); tb.angularVelocity.set(0, 0, 0); }
+}
+
+// called by syncToy each frame: what state the gameplay says the toy is in
+function ragState(t, s) { if (t.rag) Object.assign(t.rag, s); }
+
+// one physics frame for every ragdoll in this world
+function physStep(world, dt) {
+  const W = world.phys; if (!W || dt <= 0) return;
+  for (const rag of world.physToys) {
+    const t = rag.t, tb = rag.torso, sc = rag.sc;
+    if (!t.root.visible) continue;
+    // its own floor under it, at the ground height the gameplay reports (none when falling)
+    if (rag.floorY == null) rag.floor.position.set(0, -500, 0);
+    else rag.floor.position.set(tb.position.x, rag.floorY - 0.5, tb.position.z);
+    wobWorld(t, _tgt, _tq);
+    if (!rag.limp) {
+      if (rag.wasLimp) { tb.type = CANNON.Body.KINEMATIC; tb.mass = 0; tb.updateMassProperties(); rag.wasLimp = false; rag.blend = 0.3; rag.fromP = tb.position.clone(); rag.fromQ = tb.quaternion.clone(); }
+      if (rag.blend > 0) {                                                  // stand back up smoothly
+        rag.blend = Math.max(0, rag.blend - dt); const k = 1 - rag.blend / 0.3, e = k * k * (3 - 2 * k);
+        _pv.set(lerp(rag.fromP.x, _tgt.x, e), lerp(rag.fromP.y, _tgt.y, e), lerp(rag.fromP.z, _tgt.z, e));
+        const fq = new THREE.Quaternion(rag.fromQ.x, rag.fromQ.y, rag.fromQ.z, rag.fromQ.w).slerp(_tq, e);
+        tb.velocity.set((_pv.x - tb.position.x) / dt, (_pv.y - tb.position.y) / dt, (_pv.z - tb.position.z) / dt);
+        tb.position.set(_pv.x, _pv.y, _pv.z); tb.quaternion.set(fq.x, fq.y, fq.z, fq.w);
+      } else {
+        tb.velocity.set((_tgt.x - tb.position.x) / dt, (_tgt.y - tb.position.y) / dt, (_tgt.z - tb.position.z) / dt);
+        tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
+      }
+    } else {
+      if (!rag.wasLimp) {                                                   // go floppy: keep the motion it had, add a tumble
+        const v = tb.velocity.clone();
+        tb.type = CANNON.Body.DYNAMIC; tb.mass = 4; tb.updateMassProperties();
+        tb.velocity.copy(v); const k = rag.knock || [rand(-1, 1), rand(-1, 1)];
+        tb.velocity.x += k[0] * 3; tb.velocity.z += k[1] * 3; tb.velocity.y += 2.5;
+        tb.angularVelocity.set(k[1] * 7 + rand(-2, 2), rand(-3, 3), -k[0] * 7 + rand(-2, 2));
+        rag.wasLimp = true; rag.knock = null;
+      }
+      // a soft leash to the gameplay position: always sideways, and up/down too while carried or flying
+      const kx = rag.held ? 220 : 60, ky = (rag.held || rag.air) ? 220 : 0, c = rag.held ? 22 : 9;
+      const m = tb.mass;
+      tb.force.x += (kx * (_tgt.x - tb.position.x) - c * tb.velocity.x * (kx > 100 ? 1 : 0.6)) * m;
+      tb.force.z += (kx * (_tgt.z - tb.position.z) - c * tb.velocity.z * (kx > 100 ? 1 : 0.6)) * m;
+      if (ky) tb.force.y += (ky * (_tgt.y - tb.position.y) - c * tb.velocity.y + PH.GRAV * 0.6) * m;
+    }
+    // muscles: pull each segment's far end toward the animated pose; weak when floppy
+    const mus = rag.limp ? 14 : 90, damp = rag.limp ? 2.2 : 7;
+    for (const S of rag.segs) {
+      const L = S.L;
+      for (const [b, len, target] of [[S.b1, L.l1, L.p1], [S.b2, L.l2, L.p2]]) {
+        _e1.copy(target); t.root.localToWorld(_e1);                         // where the end should be
+        const end = b.pointToWorldFrame(new CANNON.Vec3(0, -len * sc / 2, 0));
+        const vel = b.getVelocityAtWorldPoint(end, new CANNON.Vec3());
+        const f = new CANNON.Vec3((_e1.x - end.x) * mus - vel.x * damp, (_e1.y - end.y) * mus - vel.y * damp, (_e1.z - end.z) * mus - vel.z * damp);
+        f.scale(b.mass, f); b.applyForce(f, end);
+      }
+    }
+  }
+  let left = Math.min(dt, 1 / 20);
+  while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) holdJoints(rag); }
+  for (const rag of world.physToys) physDraw(rag);
+}
+
+// after each step: snap every joint shut (moves the child piece, keeps its angle), so nothing can come apart
+const _cpA = new CANNON.Vec3(), _cpB = new CANNON.Vec3();
+function holdJoints(rag) {
+  for (const S of rag.segs) {
+    for (const c of [S.c1, S.c2]) {
+      c.bodyA.pointToWorldFrame(c.pivotA, _cpA); c.bodyB.pointToWorldFrame(c.pivotB, _cpB);
+      const dx = _cpA.x - _cpB.x, dy = _cpA.y - _cpB.y, dz = _cpA.z - _cpB.z;
+      if (dx * dx + dy * dy + dz * dz < 1e-6) continue;
+      c.bodyB.position.x += dx; c.bodyB.position.y += dy; c.bodyB.position.z += dz;
+      // carry the parent's motion so the child doesn't keep flying off
+      const vA = c.bodyA.getVelocityAtWorldPoint(_cpA, new CANNON.Vec3());
+      c.bodyB.velocity.x = lerp(c.bodyB.velocity.x, vA.x, 0.5); c.bodyB.velocity.y = lerp(c.bodyB.velocity.y, vA.y, 0.5); c.bodyB.velocity.z = lerp(c.bodyB.velocity.z, vA.z, 0.5);
+    }
+  }
+}
+
+// copy physics onto the meshes
+const _rootInv = new THREE.Matrix4(), _rq = new THREE.Quaternion(), _bq = new THREE.Quaternion();
+function physDraw(rag) {
+  const t = rag.t, sc = rag.sc, tb = rag.torso;
+  if (!t.root.visible) return;
+  t.root.updateMatrixWorld(true);
+  _rootInv.copy(t.root.matrixWorld).invert();
+  t.root.getWorldQuaternion(_rq); _rq.invert();
+  if (rag.limp || rag.blend > 0) {
+    // body: world transform of the torso, back into the root's space, minus the torso's height
+    _pm.compose(new THREE.Vector3(tb.position.x, tb.position.y, tb.position.z), _bq.set(tb.quaternion.x, tb.quaternion.y, tb.quaternion.z, tb.quaternion.w), _ps.set(sc, sc, sc));
+    _pm.multiply(_pm2.makeTranslation(0, -rag.torsoY, 0));
+    _pm.premultiply(_rootInv);
+    _pm.decompose(t.wob.position, t.wob.quaternion, t.wob.scale);
+  }
+  for (const S of rag.segs) {
+    const L = S.L;
+    for (const [b, grp] of [[S.b1, L.s1.g], [S.b2, L.s2.g]]) {
+      _pv.set(b.position.x, b.position.y, b.position.z).applyMatrix4(_rootInv);
+      grp.position.copy(_pv);
+      grp.quaternion.copy(_rq).multiply(_bq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w));
+    }
+    const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0));
+    L.end.position.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
+    L.end.quaternion.identity();
+  }
+}
