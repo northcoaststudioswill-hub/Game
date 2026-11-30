@@ -332,6 +332,19 @@
     g.fillStyle = '#8a5a4a'; g.fillRect(52, 70, 30, 24); g.fillStyle = '#5a3a4a'; g.beginPath(); g.moveTo(48, 72); g.lineTo(67, 56); g.lineTo(86, 72); g.fill(); g.fillStyle = '#ffd27a'; g.fillRect(60, 78, 12, 8); g.fillStyle = '#3a2a3a'; g.fillRect(62, 80, 3, 5); g.fillRect(67, 80, 3, 5);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; St.shutterM.forEach((m, i) => { const tt = t.clone(); tt.needsUpdate = true; tt.repeat.set(0.5, 1); tt.offset.set(i * 0.5, 0); m.material = new THREE.MeshBasicMaterial({ map: tt }); });
   };
+  // the mural by the North Gate: half a city under a starless sky until she finishes it (the Five, Hollowmere, or the stars)
+  St.alleyMural = function (stage, pick) {
+    if (!St.alleyM) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); m.position.set(SX - 5.09, St.height(SX - 5.1, -37.2) + 1.4, -37.2); m.rotation.y = Math.PI / 2; S.gfx.scene.add(m); St.alleyM = m; }
+    const c = document.createElement('canvas'); c.width = 128; c.height = 160; const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 160); sky.addColorStop(0, '#1a1848'); sky.addColorStop(1, '#5a4a90'); g.fillStyle = sky; g.fillRect(0, 0, 128, 160);
+    g.fillStyle = '#2a2440'; for (let i = 0; i < 8; i++) { const h = 30 + (i * 37 % 40); g.fillRect(i * 16, 160 - h, 15, h); g.beginPath(); g.moveTo(i * 16, 160 - h); g.lineTo(i * 16 + 7.5, 150 - h); g.lineTo(i * 16 + 15, 160 - h); g.fill(); }
+    g.fillStyle = '#ffd27a'; for (let i = 0; i < 10; i++) g.fillRect(4 + (i * 13) % 120, 120 + (i * 7) % 30, 3, 4);
+    if (stage >= 2 && pick === 1) { for (let i = 0; i < 5; i++) { g.fillStyle = ['#c84a4a', '#1a1428', '#e8c070', '#3a3a5a', '#4a3a8a'][i]; g.fillRect(20 + i * 20, 60 - (i === 0 ? 8 : 0), 10, 18 + (i === 0 ? 8 : 0)); g.beginPath(); g.arc(25 + i * 20, 54 - (i === 0 ? 8 : 0), 5, 0, 6.3); g.fill(); } g.fillStyle = '#5a5a78'; g.fillRect(0, 78, 128, 6); }
+    if (stage >= 2 && pick === 2) { g.fillStyle = '#f4f4ff'; g.fillRect(14, 40, 100, 50); g.fillStyle = '#8a5a4a'; g.fillRect(48, 52, 32, 26); g.fillStyle = '#5a3a4a'; g.beginPath(); g.moveTo(44, 54); g.lineTo(64, 38); g.lineTo(84, 54); g.fill(); g.fillStyle = '#ffd27a'; g.fillRect(58, 60, 10, 8); }
+    if (stage >= 2 && pick === 3) { g.fillStyle = '#fff4dc'; for (let i = 0; i < 40; i++) { const x = (i * 37) % 124 + 2, y = (i * 23) % 90 + 4; g.fillRect(x, y, 2, 2); if (i % 3 === 0) { g.fillStyle = 'rgba(255,244,220,0.5)'; g.fillRect(x + 3, y + 1, 5, 1); g.fillStyle = '#fff4dc'; } } }
+    if (stage < 2) { g.fillStyle = 'rgba(30,26,50,0.55)'; g.fillRect(0, 0, 128, 100); }   // the top half never finished
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; St.alleyM.material.map = t; St.alleyM.material.needsUpdate = true; St.alleyM.visible = stage >= 1;
+  };
   St.door = function (d, marked) {
     St.doors = St.doors || {}; St.doorMarks = St.doorMarks || [];
     let g = St.doors[d.id];

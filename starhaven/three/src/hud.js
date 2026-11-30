@@ -38,7 +38,7 @@
     setBtn('lock', 'lock', 'LOCK', climb || !(S.actors.targets && S.actors.targets().length));
     { const can = !!S.flags.canPaint || (n && /^PAINT/.test(n.label)); if (can !== document.body.classList.contains('can-paint')) document.body.classList.toggle('can-paint', can);
       if (can) { const ink = p.ink || 0, bridge = n && /^PAINT/.test(n.label); setBtn('paint', 'paint', 'PAINT', !bridge && ink < 1); const b = document.querySelector('#touch .btn[data-act="paint"]');
-        let box = b.querySelector('.ink'); if (!box) { box = document.createElement('span'); box.className = 'ink'; box.innerHTML = '<i><b></b></i><i><b></b></i><i><b></b></i>'; b.appendChild(box); }
+        let box = b.querySelector('.ink'); if (!box || box.children.length !== S.T.inkMax) { if (box) box.remove(); box = document.createElement('span'); box.className = 'ink'; box.innerHTML = '<i><b></b></i>'.repeat(S.T.inkMax); b.appendChild(box); }
         box.querySelectorAll('b').forEach((e, i) => e.style.scale = S.clamp(ink - i, 0, 1)); } }
     // the goal: fades after a while of exploring, back when it changes (or the menu is open)
     const g = $('goal'), txt = g.textContent; if (txt !== H.lastGoal) { H.lastGoal = txt; H.goalT = performance.now(); g.classList.remove('quiet'); g.classList.add('new'); setTimeout(() => g.classList.remove('new'), 900); }

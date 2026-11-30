@@ -349,14 +349,14 @@
 
   // ---------------------------------------------------------------- her paint
   Ash.paintWard = function (p) {
-    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), c = V(p.pos.x + fx * 2.1, p.pos.y || 0, p.pos.z + fz * 2.1), half = 2.3;   /* on whatever floor she stands on: the yard, a gallery, a roof, the wall */
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), c = V(p.pos.x + fx * 2.1, p.pos.y || 0, p.pos.z + fz * 2.1), half = 2.3 * (S.T.wardScale || 1);   /* on whatever floor she stands on: the yard, a gallery, a roof, the wall */
     const g = new THREE.Group(); g.position.copy(c); g.rotation.y = p.yaw; S.gfx.scene.add(g);
     const mat = new THREE.MeshBasicMaterial({ map: wardTex(), color: '#ffe4a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 2.1), mat); wall.position.y = 1.05; g.add(wall);
     const inner = new THREE.Mesh(new THREE.PlaneGeometry(half * 1.8, 1.5), mat); inner.position.set(0, 0.75, 0.12); wall.add(inner); inner.position.y = -0.3;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 1.0), mat); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.04; g.add(floor);
     for (const sd of [-1, 1]) { const post = S.gfx.glowSprite('#fff0c0', 1.3, 0.9); post.position.set(sd * half, 0.9, 0); g.add(post); const tip = S.gfx.glowSprite('#ffd27a', 0.6, 1); tip.position.set(sd * half, 1.9, 0); g.add(tip); }
-    const ward = { id: 'k' + Math.random(), c, u: V(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), n: V(fx, 0, fz), half, g, mat, wall, t: 0, life: 6, side: {}, hit: {} };
+    const ward = { id: 'k' + Math.random(), c, u: V(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), n: V(fx, 0, fz), half, g, mat, wall, t: 0, life: 6 * (S.T.wardScale || 1), side: {}, hit: {} };
     Ash.wards.push(ward); if (Ash.wards.length > 2) killWard(Ash.wards[0]);
     S.audio.sfx('ward'); S.story.event && S.story.event('ward', ward); S.fx.burst(V(c.x, c.y + 0.6, c.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 20, 3, 0.25, { life: 0.6 });
     for (const w of A().wolves) if (!w.dead) ward.side[w.id] = Math.sign((w.pos.x - c.x) * fx + (w.pos.z - c.z) * fz) || 1;

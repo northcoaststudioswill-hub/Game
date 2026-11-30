@@ -74,7 +74,7 @@
   async function look(q) {
     for (const [who, text, ex] of q.lines) await S.ui.say(who, text, ex);
     const f = found(); if (!f[q.id]) { f[q.id] = 1; S.save.put('found', f); const m = Sd.marks[q.id]; if (m) { S.gfx.scene.remove(m); delete Sd.marks[q.id]; }
-      const c = Sd.count(); S.audio.sfx('chime'); S.ui.tip('Curiosity ' + c.found + ' of ' + c.total + ' found. The journal keeps them.', 3200); }
+      const c = Sd.count(); S.ui.tip('Curiosity ' + c.found + ' of ' + c.total + ' found. The journal keeps them.', 2600); setTimeout(() => S.story.spark && S.story.spark('cur:' + q.id), 1400); }
   }
   Sd.tick = function (dt) {
     const t = S.now || 0; for (const id in Sd.marks) { const g = Sd.marks[id]; g.position.y = g.userData.y0 + Math.sin(t * 2 + g.id) * 0.12; g.material.opacity = 0.55 + Math.sin(t * 3 + g.id) * 0.2;

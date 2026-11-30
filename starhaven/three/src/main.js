@@ -24,6 +24,7 @@
   }
   async function start() {
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
+    for (const k of ['sparks', 'errands', 'hubMet', 'found', 'bonds', 'cp', 'hub', 'choices', 'toldSpark', 'puzzles']) S.save.put(k, null);   // a new story: what she did last time is gone (the chapters she reached stay open)
     if (!S.ui.howtoSeen()) await S.ui.howto();   // the first time: how to play, for whatever she is being played with
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
     S.story.begin();
@@ -34,6 +35,8 @@
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
     S.story.ready = true;
+    S.story.applyGifts && S.story.applyGifts();   // what has woken in her, from the save
+    Object.assign(S.flags, S.save.get().choices || {});   // and what she chose, earlier in the story
     if (typeof S.story[jump] !== 'function') jump = 'jumpCh1' in S.story && jump !== 'begin' ? 'jumpCh1' : null;   // an old or broken save: somewhere safe
     if (!jump) { S.story.begin(); return; }
     try { await S.story[jump](); } catch (e) { S.logError && S.logError(e); document.getElementById('fade').classList.remove('on'); }

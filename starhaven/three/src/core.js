@@ -45,7 +45,10 @@ window.SH = window.SH || {};
     hearts: 5,
     camDist: 5.4, camDistCombat: 6.6, camPitch: 0.32, camFov: 56,
     attackReach: 1.7, attackArc: 1.35,                  // a dagger cut: how far, how wide (radians)
-    arrowSpeed: 34, bowDraw: 0.45,                      // seconds to a full draw
+    arrowSpeed: 38, bowDraw: 0.75, arrowGrav: 9.8, nock: 0.35, inkMax: 3, wardScale: 1, emberArrows: false,   // a real arrow: its speed at full draw, seconds to a full draw, its fall, and the moment to take the next from the quiver
   };
-  S.flags = {};   // the story's memory: what has happened
+  // the story's memory: what has happened. The choices she makes are kept in the save too, so a later part (after the
+  // page has started again) can remember what she said in the square, what she gave the Umbra, how she took the Tether
+  const CHOICE = new Set(['nessaEat', 'nessaHard', 'paintPromise', 'rowanHonest', 'rowanKnife', 'painted', 'gave', 'muralName', 'tether']);
+  S.flags = new Proxy({}, { set(o, k, v) { o[k] = v; if (CHOICE.has(k) && S.save) { const c = S.save.get().choices || {}; c[k] = v; S.save.put('choices', c); } return true; } });
 })(window.SH);

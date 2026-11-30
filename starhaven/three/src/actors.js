@@ -9,7 +9,7 @@
   // ---------------------------------------------------------------- Wren
   A.makePlayer = function (x, z, yaw) {
     const fig = S.rig.build('wren'); fig.isPlayer = true; S.gfx.scene.add(fig.group);
-    const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, ink: 3, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 };
+    const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, ink: S.T.inkMax, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 };
     return p;
   };
   // change what she wears: the figure is rebuilt in place, with the same position and heading
@@ -41,7 +41,7 @@
     } else if (p.state === 'free' && p.control) {
       if (I.take('attack')) startAttack(p);
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
-      else if ((I.held.bow || I.take('bow')) && p.fig.J.bowM) { p.state = 'bow'; p.draw = 0; p.creak = 0; S.audio.sfx('draw'); }   /* no bow on her (the gown), no aiming */
+      else if ((I.held.bow || I.take('bow')) && p.fig.J.bowM && !(p.nockT > 0)) { p.state = 'bow'; p.draw = 0; p.creak = 0; S.audio.sfx('draw'); }   /* no bow on her (the gown), no aiming */
       else if (I.take('paint')) startPaint(p);
       else if (I.take('interact')) S.story.interact();
     }
@@ -107,7 +107,7 @@
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' ? 'attack' : p.state === 'parry' ? 'parry' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
     a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.pivot = Math.max(0, (p.pivotT || 0) / 0.2); a.pivotDir = p.pivotDir; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; if (p.state === 'bow') a.lastPitch = a.aimPitch;
-    p.fullT = p.state === 'bow' && p.draw >= 1 ? (p.fullT || 0) + dt : 0; a.fullT = p.fullT; p.releaseT = Math.max(0, (p.releaseT || 0) - dt); a.release = p.releaseT / 0.38; a.speaking = p.speaking;
+    p.fullT = p.state === 'bow' && p.draw >= 1 ? (p.fullT || 0) + dt : 0; a.fullT = p.fullT; p.releaseT = Math.max(0, (p.releaseT || 0) - dt); p.nockT = Math.max(0, (p.nockT || 0) - dt); a.release = p.releaseT / 0.38; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
@@ -193,7 +193,7 @@
       if (d > reach + 0.6 * (w.size || 1)) continue; if (!round && d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
       const fin = p.combo === 2 || !!sp, ctr = p.counter > 0; let dmg = sp === 'star' ? 3 : fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
       p.hit[w.id] = 1; const landed = A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1), { fin: p.combo === 2, ctr, special: sp }); if (landed === false) continue;
-      p.ink = Math.min(3, (p.ink || 0) + 0.34); S.audio.sfx('hit');
+      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit');
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
       S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
       S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
@@ -216,12 +216,15 @@
     S.fx.burst(bowHand(p), p.draw >= 1 ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], p.draw >= 1 ? 10 : 5, 2, 0.08, { life: 0.25 });
     const tg = p.snap || S.cam.lock || S.cam.assist, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5); p.snap = null;
     let dir;
-    if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z); dir = to.sub(from).normalize(); }
+    const sp0 = S.T.arrowSpeed * (0.55 + p.draw * 0.45);
+    if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z), d = to.distanceTo(from), tf = d / sp0; to.y += 0.5 * S.T.arrowGrav * tf * tf; dir = to.sub(from).normalize(); }   // aimed over a locked target by just the drop at that range
     else {   // where the reticle sits: straight down the middle of the aiming camera
-      const c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = c.position.clone().addScaledVector(f, 40); to.y += 40 * 4 / (S.T.arrowSpeed * S.T.arrowSpeed) * 20;   // a touch high for the drop
+      const c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = c.position.clone().addScaledVector(f, 25); { const tf = 25 / sp0; to.y += 0.5 * S.T.arrowGrav * tf * tf * 0.8; }   // a touch high for the drop at an ordinary range: further off, it falls short, as an arrow does
       dir = to.sub(from).normalize();
     }
-    const sp = S.T.arrowSpeed * (0.55 + p.draw * 0.45), g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
+    p.nockT = S.T.nock;   // the next arrow from the quiver before she can draw again
+    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight, and aim a touch high for far off; it falls. She needs a moment to nock the next.', 6500), 900); }
+    const sp = sp0, g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
     A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
     if (p.draw >= 1 && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
   }
@@ -234,11 +237,11 @@
   }
   A.updateArrows = function (dt) {
     for (const a of A.arrows) {
-      if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
-      if (a.life < 2.46) S.fx.mote(a.pos, a.full ? '#ffd040' : '#b8c4ff', a.full ? 0.16 : 0.1, 0.22);   // a streak of light behind it
+      if (a.dead) continue; a.life -= dt; a.vel.y -= S.T.arrowGrav * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
+      if (a.full && S.flags.silver && a.life < 2.46) S.fx.mote(a.pos, '#e8f0ff', 0.08, 0.15); else if (a.full && S.T.emberArrows && Math.random() < 0.5) S.fx.mote(a.pos, '#ff9a48', 0.07, 0.2);   /* the Ember's gift: a full-draw arrow burns at the head */   // an arrow, not a beam: only a silver-headed one leaves a glint
       let hit = false;
       for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + (w.aimY != null ? w.aimY : 0.5 * s) - a.pos.y) < 0.9 * s) {
-        const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full }); hit = true;
+        const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : a.full && S.T.emberArrows ? 3 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full }); hit = true;
         if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); } else { stickIn(w, a); S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.07 : 0.03; S.fx.burst(a.pos.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35 }); } } }
       const kn = A.knot; if (kn && !kn.gone && a.pos.distanceTo(kn.pos) < 0.75) { hit = true; kn.gone = true; S.world.cutKnot(); }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
