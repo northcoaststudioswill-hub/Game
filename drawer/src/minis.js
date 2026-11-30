@@ -409,7 +409,7 @@ function followCam(w, g) {
   camSmooth(w, look, look.clone().addScaledVector(w.baseOff, k * 1.12));   // eased, so the camera never jerks
 }
 function knockOut(g, u) {
-  if (u.out >= 0) return; u.out = g.t; u.falling = 0.001;
+  if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; fallStart(g, u);
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
   const rl = h ? rivalLine(h.char, u.char) : null;
@@ -443,7 +443,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
   const lift = u.heldBy ? 1.15 : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
-  t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
+  t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3); fallFling(g, u, t);
   if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
   if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); if (t.rag) t.rag.knock = u.knock; u.knock = null; }
   if (u.thrown) { knockDown(t, u.face[0], u.face[1], 1.0); if (t.rag) t.rag.knock = [u.face[0] * 1.6, u.face[1] * 1.6]; t.spin = 0; u.thrown = false; }
@@ -484,6 +484,7 @@ function drawLabels(g) {
     ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = COLORS[u.seat]; ctx.setLineDash([12, 7]); ctx.lineDashOffset = -T * 40;
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
+  fallDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
@@ -556,6 +557,7 @@ MINIS.fidget = {
       }
       return m;
     };
+    g.edgeDist = u => margin(u.x, u.y);   // for the edge warning and the CPUs
     const ai = u => {
       if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }, v => margin(v.x, v.y) < 75)) return;
       const foes = g.us.filter(o => o !== u && o.alive && !o.falling);
@@ -759,6 +761,7 @@ MINIS.soap = {
     for (let i = 0; i < 26; i++) { const b = mk(GEO.sphere, bubbleM, 0, -0.5, 0, world.scene, false); b.userData = { a: rand(0, 7), r: rand(0.95, 1.15), s: rand(0.08, 0.22) }; bubbles.push(b); }
     addToys(g);
     const margin = (x, y) => Math.min(g.hx - Math.abs(x - CX), g.hy - Math.abs(y - CY));
+    g.edgeDist = u => margin(u.x, u.y);   // for the edge warning and the CPUs
     const ai = u => {
       if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const ex = g.hx - Math.abs(x - CX), ey = g.hy - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; }, v => margin(v.x, v.y) < 100)) return;
       const foes = g.us.filter(o => o !== u && o.alive && !o.falling && o.out < 0);
@@ -1095,6 +1098,7 @@ MINIS.stapler = {
     mk(new THREE.CylinderGeometry(0.28, 0.28, Wd + 0.2, 24), mat('#c9ccd1', { m: 1, r: 0.2 }), 0, -0.35, 0, arm).rotation.x = Math.PI / 2;
     addToys(g);
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY));
+    g.edgeDist = u => margin(u.x, u.y);   // for the edge warning and the CPUs
     const ai = u => {
       if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const ex = HX - Math.abs(x - CX), ey = HY - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; }, v => margin(v.x, v.y) < 55)) return;
       let best = [0, 0], bs = -1e9; const here = margin(u.x, u.y);
@@ -1306,6 +1310,7 @@ MINIS.glue = {
     addCover(g, [['sharpener', CX - 220, CY + 60, 45], ['eraser', CX + 200, CY - 80, 50]]);
     const glueM = new THREE.MeshPhysicalMaterial({ color: '#fbfbf6', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.88 });
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY), x - (CX - HX + (g.close || 0)));
+    g.edgeDist = u => margin(u.x, u.y);   // for the edge warning and the CPUs
     const glueAt = (x, y) => g.pud.some(p => Math.hypot(x - p.x, y - p.y) < p.r);
     const spawnDrip = () => {
       const x = CX + rand(-HX + 60, HX - 60), y = CY + rand(-HY + 50, HY - 50);

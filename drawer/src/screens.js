@@ -80,7 +80,7 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); window.__g = g; playMusic('mini'); IN_MINI = true;
+      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic('mini'); IN_MINI = true;
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;

@@ -77,3 +77,72 @@ function commentary(g) {
   const alive = g.us.filter(u => u.alive && u.out < 0 && !u.falling);
   if (alive.length === 2 && !g.last2) { g.last2 = true; alive.forEach((u, i) => setTimeout(() => { if (!g.done) { popText(g, u, LAST2[u.char], COLORS[u.seat], 0.75); babble(u.char, 4); } }, i * 700)); }
 }
+
+// ---- v2.8: falling off reads clearly ----
+// Before: a toy dropped straight down at the edge and vanished, with nothing saying what had happened.
+// Now: the toy tumbles outward over the edge, a ring and a big arrow mark the spot in its player's colour with "P2 OUT",
+// a dashed line follows it down, and a banner says who fell off and how many are left.
+// Toys near an edge also get a flashing warning ring, so the edge reads as the danger before anyone goes over.
+const FALL_OFF_GAMES = new Set(['fidget', 'soap', 'stapler', 'sling', 'glue', 'brawl', 'mug', 'joust', 'fan', 'shelf', 'rush', 'sumo', 'quake', 'fence']);
+function fallStart(g, u) {
+  const edge = FALL_OFF_GAMES.has(g.mid);
+  let ox = u.kx || 0, oy = u.ky || 0;
+  if (Math.hypot(ox, oy) < 60) { ox = u.x - g.CX; oy = u.y - g.CY; }
+  const m = Math.hypot(ox, oy) || 1;
+  u.fallDir = [ox / m, oy / m]; u.fallPt = [u.x, u.y]; u.fallEdge = edge;
+  if (edge) u.knock = [u.fallDir[0] * 1.6, u.fallDir[1] * 1.6];     // tumble head over heels away from the stage
+  g.outFx = g.outFx || []; g.outFx.push({ u, t: 0 });
+  if (g.teams) return;                                                // team games show their own score
+  const left = g.us.filter(v => v !== u && v.out < 0 && v.alive).length;
+  g.outBanner = { u, t: 0, left, edge };
+  if (g.world && g.world.puffs) g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: COLORS[u.seat], size: 0.12, spread: 2.2, up: 1.5 });
+}
+// the falling toy keeps moving outward so it clears the edge instead of sinking into it
+function fallFling(g, u, t) {
+  if (!u.falling || !u.fallEdge || !u.fallDir) return;
+  const o = Math.min(u.falling, 1.2) * 1.8;
+  t.root.position.x += u.fallDir[0] * o; t.root.position.z += u.fallDir[1] * o;
+}
+function fallDraw(g) {
+  const T60 = 1 / 60;
+  // warning ring under anyone close to the edge
+  for (const u of g.us) {
+    if (!u.toy || !u.alive || u.out >= 0 || u.falling || u.heldBy || !(u.danger > 0.35)) continue;
+    const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 0.03, q.z)), [, sy2] = toScreen(new THREE.Vector3(q.x, q.y + 0.03, q.z + 0.7));
+    const fl = 0.5 + 0.5 * Math.sin(T * (10 + u.danger * 10)), rx = 40, ry = Math.max(9, Math.abs(sy2 - sy) * 0.9);
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.55 * fl * u.danger; ctx.lineWidth = 5; ctx.strokeStyle = '#ff3b2f';
+    ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke();
+    if (u.danger > 0.7) txt('!', sx, sy - 118, 34, '#ff3b2f', 'center', 6);
+    ctx.restore();
+  }
+  // the spot each toy went over
+  g.outFx = (g.outFx || []).filter(f => (f.t += T60) < 2.2);
+  for (const f of g.outFx) {
+    const u = f.u, col = COLORS[u.seat], [px, py] = u.fallPt || [u.x, u.y];
+    const [sx, sy] = toScreen(new THREE.Vector3((px - g.CX) * S3, 0.05, (py - g.CY) * S3));
+    const k = Math.min(1, f.t / 0.45), a = 1 - Math.max(0, (f.t - 1.5) / 0.7);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.lineWidth = 7 * (1 - k * 0.5); ctx.strokeStyle = col; ctx.beginPath(); ctx.ellipse(sx, sy, 18 + 60 * k, (18 + 60 * k) * 0.42, 0, 0, 7); ctx.stroke();
+    if (u.toy && u.toy.root.visible) {
+      const q = u.toy.root.position, [tx, ty] = toScreen(new THREE.Vector3(q.x, q.y + 0.5, q.z));
+      ctx.lineWidth = 4; ctx.setLineDash([10, 9]); ctx.lineDashOffset = -T * 60; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // a big bouncing arrow pointing down over the edge, with the player's tag
+    const by = sy - 70 - Math.abs(Math.sin(f.t * 7)) * 14;
+    ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath();
+    ctx.moveTo(sx - 14, by - 30); ctx.lineTo(sx + 14, by - 30); ctx.lineTo(sx + 14, by - 6); ctx.lineTo(sx + 28, by - 6); ctx.lineTo(sx, by + 22); ctx.lineTo(sx - 28, by - 6); ctx.lineTo(sx - 14, by - 6); ctx.closePath(); ctx.stroke(); ctx.fill();
+    txt((SEATS[u.seat].cpu ? 'CPU' : 'P' + (u.seat + 1)) + ' OUT', sx, by - 50, 24, col, 'center', 7);
+    ctx.restore();
+  }
+  // the banner
+  const b = g.outBanner;
+  if (b && (b.t += T60) < 2.2 && !g.done) {
+    const u = b.u, col = COLORS[u.seat], slide = Math.min(1, b.t / 0.18), a = 1 - Math.max(0, (b.t - 1.8) / 0.4);
+    const who = (SEATS[u.seat].cpu ? '' : 'P' + (u.seat + 1) + ' · ') + (CAST.find(c => c.id === u.char) || { name: u.char }).name;
+    ctx.save(); ctx.globalAlpha = a; const y = H - 62 + (1 - slide) * 60, w = 520;
+    panel(W / 2 - w / 2, y - 34, w, 68, '#fff4e0', col, 16, 6);
+    txtFit(who + (b.edge ? ' FELL OFF!' : ' IS OUT!'), W / 2, y - 8, 28, col, w - 30, 'center', 0);
+    txt(b.left > 1 ? b.left + ' still standing' : b.left === 1 ? 'one left standing!' : '', W / 2, y + 20, 17, '#6b5a48');
+    ctx.restore();
+  } else if (b && b.t >= 2.2) g.outBanner = null;
+}

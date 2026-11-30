@@ -617,3 +617,18 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
   - Pinch zoom, scrolling and the long-press menu are turned off.
 - **Unchanged:** controllers and keyboards work as before; the touch device is off in tests and on desktops.
 - **Tests:** tests/phone.js (emulated iPhone 13, upright and sideways).
+
+## v2.8: falling off is clear (from Will's playtest: "the fall off the stage animations are not good, and it's unclear what falling off is")
+- **The fall:**
+  - The toy tumbles head over heels outward, away from the stage, and keeps moving out as it drops.
+  - Before, it sank straight down at the edge and vanished.
+  - This applies to every game you can fall out of (FALL_OFF_GAMES in src/refine.js).
+- **The spot:**
+  - Where the toy went over, a ring in its player's colour spreads out and a big bouncing arrow says "P2 OUT" (or "CPU OUT").
+  - A dashed line follows the toy down.
+  - A puff in the player's colour bursts at the edge.
+- **The banner:** at the bottom of the screen, "P2 · Coin FELL OFF!" (or "IS OUT!" in games without an edge), then how many are still standing.
+- **Before the fall:**
+  - A toy close to an edge gets a flashing red warning ring, and a "!" when it's very close, so the edge reads as the danger.
+  - Fidget, Soap, Stapler and Glue now report how close a toy is to the edge (edgeDist), so they get the warning and the in-character panic lines too.
+- **Earlier fixes for "too easy to knock off" (for the record):** bigger levels, the hang-on-and-mash-to-climb ledge, and more differences between the toys' weight and grip.
