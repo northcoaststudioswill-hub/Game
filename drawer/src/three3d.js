@@ -157,6 +157,7 @@ function render3d(dt) {
   w.camera.position.x += rand(-sh, sh); w.camera.position.y += rand(-sh, sh);
   w.camera.lookAt(w._look);
   R3.render(w.scene, w.camera);
+  if (typeof replayCapture === 'function') replayCapture();     // the instant-replay box keeps the last second
 }
 function setWorld(w, snap = true) { WORLD = w; if (w && snap) { w.camera.position.copy(w.cam.pos); w._look = w.cam.look.clone(); w.camera.lookAt(w._look); } }
 // 3D point -> overlay coordinates (1280x720)

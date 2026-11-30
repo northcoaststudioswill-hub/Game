@@ -399,11 +399,11 @@ function followCam(w, g) {
   if (!w.baseOff) { w.baseOff = w.cam.pos.clone().sub(w.cam.look); w.baseLook = w.cam.look.clone(); }
   if (finishFocus(w, g)) return;   // the finish: a slow-motion close-up on the winner
   const c = new THREE.Vector3(); let n = 0;
-  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || (u.out >= 0 && !u.falling) || u.falling > 0.4) continue; c.add(u.toy.root.position); n++; }
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; c.add(u.toy.root.position); n++; }
   if (!n) return;
   c.divideScalar(n); c.y = Math.max(0, Math.min(c.y, 3));
   let spread = 0;
-  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || (u.out >= 0 && !u.falling) || u.falling > 0.4) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
+  for (const u of g.us) { if (!u.toy || !u.toy.root.visible || ((u.out >= 0 && !u.falling) || u.falling > 0.4) && !(u.fs && !u.fs.done && !u.fs.landed)) continue; const p = u.toy.root.position; spread = Math.max(spread, Math.hypot(p.x - c.x, (p.z - c.z) * 1.3)); }
   const k = clamp(0.62 + spread / 13, 0.66, 1.3);
   const look = new THREE.Vector3(lerp(w.baseLook.x, c.x, 0.85), c.y * 0.5 + w.baseLook.y * 0.5, lerp(w.baseLook.z, c.z, 0.85));
   camSmooth(w, look, look.clone().addScaledVector(w.baseOff, k * 1.12));   // eased, so the camera never jerks
@@ -413,7 +413,9 @@ function knockOut(g, u) {
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
   const rl = h ? rivalLine(h.char, u.char) : null;
-  for (const v of g.us) { if (v === u || !v.toy || v.out >= 0 || !v.alive) continue; if (v === h) { emote(v.toy, 'cheer', 1.2); popText(g, v, rl ? rl[0] : pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[v.seat]); babble(v.char, 4); } else if (!v.toy.emote) emote(v.toy, 'gasp', 0.6); }
+  if (h && h.toy && h.out < 0 && h.alive) { popText(g, h, rl ? rl[0] : pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[h.seat]); babble(h.char, 4); }
+  if (u.fallEdge && !g.teams) fallShowStart(g, u);
+  crowdReact(g, u, h && h.out < 0 ? h : null); replayStart(g, u);
 }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
   const ranks = {}, surv = us.filter(u => u.out < 0);
@@ -439,11 +441,13 @@ function lookAtRival(g, u) {
 function syncToy(g, u, dt, y = 0, o = {}) {
   const t = u.toy; if (!t) return;
   if (!t.rag && window.CANNON && u.alive) { t.root.position.set((u.x - g.CX) * S3, y, (u.y - g.CY) * S3); toyTick(t, 1 / 60, {}); physToy(g.world, t, g.us.indexOf(u)); }
-  if (!u.alive) { t.root.visible = false; return; }
+  if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
   const lift = u.heldBy ? 1.15 : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
-  t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3); fallFling(g, u, t);
+  t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
+  if (!u.falling) u.lastY = y;
+  const fsOn = fallShowPre(g, u, t, dt);      // falling off: the party-game show takes over
   if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
   if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); if (t.rag) t.rag.knock = u.knock; u.knock = null; }
   if (u.thrown) { knockDown(t, u.face[0], u.face[1], 1.0); if (t.rag) t.rag.knock = [u.face[0] * 1.6, u.face[1] * 1.6]; t.spin = 0; u.thrown = false; }
@@ -462,7 +466,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   }
   u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22), carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
     punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
@@ -470,6 +474,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
     if (r === 0 && u.out < 0) setMood(t, 'big');
     if (!u.endLine && (r === 0 || (r === worst && worst > 0))) { u.endLine = true; popText(g, u, r === 0 ? WINLINE[u.char] : LOSELINE[u.char], r === 0 ? '#ffe680' : '#c8c0d8', 0.8); babble(u.char, r === 0 ? 6 : 3); }
   }
+  if (fsOn) { fallShowRag(u, t); u.ring.visible = false; return; }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
     held: !!u.heldBy, air: u.z > 0 || !!u.heldBy, floorY: (u.falling || u.hang > 0) ? null : y });
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
@@ -484,7 +489,7 @@ function drawLabels(g) {
     ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = COLORS[u.seat]; ctx.setLineDash([12, 7]); ctx.lineDashOffset = -T * 40;
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
-  fallDraw(g);
+  fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }

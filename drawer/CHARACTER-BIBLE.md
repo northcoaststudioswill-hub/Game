@@ -289,6 +289,22 @@ Every toy's arms, legs, hands and feet are built from what it is (`LIMBSTYLE` in
 | Coin | the most aggressive, rolls everywhere | I MEANT TO DO THIS. | NEVER IN DOUBT. | DOUBLE OR NOTHING, BRO. |
 | Paperclip | balanced, springs | HOLD ON! | BENT, NOT BROKEN! | LET'S WRAP THIS UP. |
 
+## How they fall off (v2.9) ✅
+| Toy | Sign during the pause | The fall | Landing |
+|---|---|---|---|
+| AA Battery | BZZT? | fast spin, spark trail | firework burst |
+| Charger | LOW BATTERY | heavy, plain | thud |
+| Remote | BRB | button-colour bits | click |
+| Earbud | MUTED | white trail | bass thump |
+| Doodle | OOPS | light, ink trail | scribble |
+| Crayon | HELP | wax trail | thud |
+| Receipt | NO REFUNDS | drifts like paper | paper rustle |
+| Bug | BYE | plain, legs flailing | thud |
+| Lint Moth | eep. | floats, flutters a lot | flap |
+| Sprouted Seed | I'LL REGROW | slow, leaves | leaf burst |
+| Coin | WORTH IT | spins hard, gold sparkle | ding |
+| Paperclip | HOLD ON— | boings off the rim once | boing |
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.

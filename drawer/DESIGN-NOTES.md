@@ -632,3 +632,34 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
   - A toy close to an edge gets a flashing red warning ring, and a "!" when it's very close, so the edge reads as the danger.
   - Fidget, Soap, Stapler and Glue now report how close a toy is to the edge (edgeDist), so they get the warning and the in-character panic lines too.
 - **Earlier fixes for "too easy to knock off" (for the record):** bigger levels, the hang-on-and-mash-to-climb ledge, and more differences between the toys' weight and grip.
+
+## v2.9: party-game falls (Will: "stage deaths should look funny and be more fun, like party animals")
+Card answers: all four exit styles, all four crowd reactions, the instant-replay box, ghost hecklers. Code in src/party.js.
+- **Cartoon pause (0.55 s):** the toy hovers just past the edge, turns to the camera and holds up its own sign on a stick, e.g. Receipt "NO REFUNDS", Coin "WORTH IT", Moth "eep.".
+- **The fall:**
+  - Every toy gets a big pop up into the air, then a floppy ragdoll fall in its own style (the FALLSTYLE table: weight, flutter, spin and trail colours).
+  - Battery fizzes with sparks and lands with a firework burst.
+  - Moth and Seed float down slowly, fluttering.
+  - Receipt drifts like paper.
+  - Coin spins hard and lands with a ding.
+  - Paperclip boings off the rim once.
+  - Off the far edge, where the landing can't be seen, the toy blasts off into the sky and disappears with a twinkle.
+- **Splat:**
+  - Side and front falls land below the stage with a dust burst, a small shake and the toy's own landing sound.
+  - The toy flops on the floor with dizzy stars, then poofs away.
+- **Crowd (quick):**
+  - The toy that did it taunts and says its line.
+  - Friends sulk ("NOOO!").
+  - Rivals cheer ("HA!").
+  - Everyone else gasps.
+  - CPUs within reach stop for half a second and turn to peek.
+- **Instant replay:**
+  - During minigames the 3D view is copied, small, into a one-second ring of frames.
+  - A knock-out plays the moment before plus the launch in slow motion, in a box at the top right (REPLAY with a blinking dot and old-TV scanlines, zoomed on the toy that went out).
+  - Off in tests unless ?replay.
+- **Ghost hecklers:**
+  - Out toys float back as little sheet ghosts with their face, near where they fell.
+  - People can drift the ghost with the stick; A throws confetti at the nearest toy and B or X shouts BOO (it makes them gasp).
+  - Both are harmless; CPU ghosts do it now and then.
+- **Banner:** a compact card at the top left ("Coin FELL OFF! · 3 still standing"), so front landings aren't covered.
+- **The camera** keeps a falling toy in the shot until it lands, in the games that use the follow camera.

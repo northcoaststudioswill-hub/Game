@@ -14,6 +14,7 @@ const CPUSTYLE = {
 };
 // applied to a CPU's input after its game's own brain has decided where to go
 function cpuStyle(g, u, c, o) {
+  if (peekTick(g, u, c)) return;      // turning to look at someone who just fell off
   const S = CPUSTYLE[u.char] || CPUSTYLE.remote; let near = null, nd = 1e9;
   for (const v of g.us) { if (v === u || !v.alive || v.out >= 0 || v.falling || (u.team != null && v.team === u.team)) continue; const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < nd) { nd = d; near = v; } }
   if (!near) return;
@@ -90,7 +91,6 @@ function fallStart(g, u) {
   if (Math.hypot(ox, oy) < 60) { ox = u.x - g.CX; oy = u.y - g.CY; }
   const m = Math.hypot(ox, oy) || 1;
   u.fallDir = [ox / m, oy / m]; u.fallPt = [u.x, u.y]; u.fallEdge = edge;
-  if (edge) u.knock = [u.fallDir[0] * 1.6, u.fallDir[1] * 1.6];     // tumble head over heels away from the stage
   g.outFx = g.outFx || []; g.outFx.push({ u, t: 0 });
   if (g.teams) return;                                                // team games show their own score
   const left = g.us.filter(v => v !== u && v.out < 0 && v.alive).length;
@@ -118,6 +118,7 @@ function fallDraw(g) {
   // the spot each toy went over
   g.outFx = (g.outFx || []).filter(f => (f.t += T60) < 2.2);
   for (const f of g.outFx) {
+    if (f.u.fs && f.u.fs.phase === 0) continue;      // the toy's own sign says it during the pause
     const u = f.u, col = COLORS[u.seat], [px, py] = u.fallPt || [u.x, u.y];
     const [sx, sy] = toScreen(new THREE.Vector3((px - g.CX) * S3, 0.05, (py - g.CY) * S3));
     const k = Math.min(1, f.t / 0.45), a = 1 - Math.max(0, (f.t - 1.5) / 0.7);
@@ -139,10 +140,10 @@ function fallDraw(g) {
   if (b && (b.t += T60) < 2.2 && !g.done) {
     const u = b.u, col = COLORS[u.seat], slide = Math.min(1, b.t / 0.18), a = 1 - Math.max(0, (b.t - 1.8) / 0.4);
     const who = (SEATS[u.seat].cpu ? '' : 'P' + (u.seat + 1) + ' · ') + (CAST.find(c => c.id === u.char) || { name: u.char }).name;
-    ctx.save(); ctx.globalAlpha = a; const y = H - 62 + (1 - slide) * 60, w = 520;
-    panel(W / 2 - w / 2, y - 34, w, 68, '#fff4e0', col, 16, 6);
-    txtFit(who + (b.edge ? ' FELL OFF!' : ' IS OUT!'), W / 2, y - 8, 28, col, w - 30, 'center', 0);
-    txt(b.left > 1 ? b.left + ' still standing' : b.left === 1 ? 'one left standing!' : '', W / 2, y + 20, 17, '#6b5a48');
+    ctx.save(); ctx.globalAlpha = a; const w = 400, x = 18 - (1 - slide) * 440, y = 150;   // top-left, clear of the action and the replay box
+    panel(x, y - 34, w, 68, '#fff4e0', col, 16, 6);
+    txtFit(who + (b.edge ? ' FELL OFF!' : ' IS OUT!'), x + w / 2, y - 8, 26, col, w - 26, 'center', 0);
+    txt(b.left > 1 ? b.left + ' still standing' : b.left === 1 ? 'one left standing!' : '', x + w / 2, y + 20, 16, '#6b5a48');
     ctx.restore();
   } else if (b && b.t >= 2.2) g.outBanner = null;
 }
