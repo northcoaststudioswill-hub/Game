@@ -11,7 +11,7 @@
      { type: 'river', area: [x0, z0, x1, z1], depth, current: [vx, vz] }   water whose current pushes swimmers and boats
      { type: 'boat', at: [x, z], size: [w, d] }                     a raft that floats and drifts with the current
    Events (kit.on): 'unlock' (doorId, character), 'switch' (id, on, character), 'break' (id, material), 'key' (name, character) */
-GB.module('levelkit', { needs: ['level', 'motion', 'character', 'sound', 'render', 'ui', 'interact', 'camera'], uses: ['props'] }, (gb) => {
+GB.module('levelkit', { needs: ['level', 'motion', 'character', 'sound', 'render', 'ui', 'interact', 'camera'], uses: ['props', 'items'] }, (gb) => {
   const L = gb.level, M = gb.motion, { scene } = gb.render, { sfx, impactSound } = gb.sound;
   const LK = { doors: [], keys: [], switches: [], lifts: [], breaks: [], debris: [], boats: [], rivers: [], noteT: 0 };
   const LOCK_MAT = { locked: new T.MeshStandardMaterial({ color: 0xe24b3b, emissive: 0x4a0f0a }), open: new T.MeshStandardMaterial({ color: 0x3ccf6a, emissive: 0x0a3a18 }) };
@@ -243,6 +243,10 @@ GB.module('levelkit', { needs: ['level', 'motion', 'character', 'sound', 'render
       if (pq && pq.current && p.pos.y < L.WATER_Y + 0.2) { p.pos.x += pq.current[0] * dt; p.pos.z += pq.current[1] * dt; }
     }
   });
+
+  // Items break breakables and flip levers.
+  if (gb.items) gb.items.target((by) => LK.breaks.filter((B) => !B.broken).map((B) => ({ kind: 'breakable', o: B, pos: B.pos, r: Math.max(B.w, B.d) / 2, h: B.h, silent: true,
+    hit: (dir, force) => damage(B, force, by ? by.state.pos : B.pos) })).concat(LK.switches.map((sw) => ({ kind: 'switch', o: sw, pos: sw.pos, r: 0.25, h: 1.2, silent: true, hit: () => flip(sw, undefined, by) }))));
 
   // ---- things
   const out = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); };

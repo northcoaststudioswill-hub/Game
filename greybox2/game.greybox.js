@@ -505,6 +505,51 @@ window.GREYBOX_GAME = {
    "lock": "red",
    "alongX": false,
    "id": "red-door"
+  },
+  {
+   "type": "item",
+   "item": "bat",
+   "at": [
+    1.5,
+    0,
+    -2
+   ]
+  },
+  {
+   "type": "item",
+   "item": "bow",
+   "at": [
+    -1.5,
+    0,
+    -2
+   ]
+  },
+  {
+   "type": "item",
+   "item": "rope",
+   "at": [
+    0,
+    0,
+    -3
+   ]
+  },
+  {
+   "type": "item",
+   "item": "shield",
+   "at": [
+    2.5,
+    0,
+    -3.5
+   ]
+  },
+  {
+   "type": "item",
+   "item": "nunchucks",
+   "at": [
+    -2.5,
+    0,
+    -3.5
+   ]
   }
  ],
  "missions": [],

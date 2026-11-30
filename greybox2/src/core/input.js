@@ -9,6 +9,8 @@
    touch    { label, slot }: a round button on the touch pad (slot jump | sprint | crouch | roll | extra | extra2),
             or { label, menu: true, pin } a button in the menu; { toggle: true } latches (sprint)
    when     () => bool: the binding only counts while true (one button can mean different things)
+   mouse    a mouse button (0 left, 2 right); with mouseLocked: true only while the pointer is locked (so a drag to look
+            is not a click)
    held     also report whether it is held (climbing while jump is down)
    players  'all' (default) or 'one' (only player one: menus, pose mode ...)
 
@@ -32,7 +34,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   const one = players[0];
 
   function action(name, opts) {
-    const a = Object.assign({ name, keys: [], pad: null, padHold: null, touch: null, when: null, held: false, players: 'all', hint: '', group: '' }, opts);
+    const a = Object.assign({ name, keys: [], pad: null, padHold: null, mouse: null, mouseLocked: false, touch: null, when: null, held: false, players: 'all', hint: '', group: '' }, opts);
     if (byName[name]) ACTIONS.splice(ACTIONS.indexOf(byName[name]), 1);
     ACTIONS.push(a); byName[name] = a;
     if (a.touch) makeTouch(a);
@@ -61,9 +63,12 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   const STICK_R = 56;
   const stickEl = $('stick'), knobEl = $('knob');
   const pointerLock = { want: true };
+  const mouseDown = new Set();
   canvas.addEventListener('pointerdown', (e) => {
     canvas.focus();
     if (e.pointerType === 'mouse') {
+      mouseDown.add(e.button);
+      for (const a of ACTIONS) if (a.mouse === e.button && (!a.mouseLocked || document.pointerLockElement === canvas) && live(a, one)) one._queue.add(a.name);
       setDevice('kbm');
       dragging = true; lastX = e.clientX; lastY = e.clientY;
       if (pointerLock.want && canvas.requestPointerLock && !document.pointerLockElement) {
@@ -104,6 +109,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   canvas.addEventListener('pointerup', pointerEnd);
   canvas.addEventListener('pointercancel', pointerEnd);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') mouseDown.delete(e.button); });
   canvas.addEventListener('wheel', (e) => { one.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
 
   // ---- touch buttons, made from the actions that ask for one
@@ -178,7 +184,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
         my += k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') - touch.y;
         for (const a of ACTIONS) {
           if (!a.held && !(a.touch && a.touch.toggle)) continue;
-          if ((a.keys.some((c) => keys.has(c)) || touchHeld.has(a.name) || touchLatch.has(a.name)) && live(a, p)) p._held.add(a.name);
+          if ((a.keys.some((c) => keys.has(c)) || touchHeld.has(a.name) || touchLatch.has(a.name) || (a.mouse !== null && mouseDown.has(a.mouse))) && live(a, p)) p._held.add(a.name);
         }
       }
       const len = Math.hypot(mx, my);
@@ -202,7 +208,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   const keyName = (c) => c.replace(/^Key|^Digit/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^Arrow/, '');
   // How to do an action on a device, e.g. 'Space', 'A', 'Hold LB', 'JUMP'; '' if it has no binding there.
   function bindingFor(a, dev) {
-    if (dev === 'kbm') return a.keys.length ? [...new Set(a.keys.map(keyName))].slice(0, 2).join(' / ') : '';
+    if (dev === 'kbm') return [...new Set(a.keys.map(keyName).concat(a.mouse === 0 ? ['click'] : a.mouse === 2 ? ['right mouse'] : []))].slice(0, 2).join(' / ');
     if (dev === 'pad') return a.padHold !== null ? 'Hold ' + padNames[a.padHold] : a.pad !== null ? padNames[a.pad] : '';
     if (dev === 'touch') return a.touch ? a.touch.label : '';
     return '';
@@ -229,6 +235,6 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
     get device() { return device; }, setDevice, showTouch, refreshHints: () => { hintsDirty = true; }, bindingFor: (n, dev) => byName[n] ? bindingFor(byName[n], dev || device) : '',
     join: (i, padIndex) => { const p = players[i]; p.active = true; if (padIndex !== undefined) p.padIndex = padIndex; return p; },
     leave: (i) => { if (i > 0) { players[i].active = false; players[i].padIndex = -1; } },
-    kit: { bind: (name, opts) => action(name, opts), pressed: (name, i) => players[i || 0].pressed(name), held: (name, i) => players[i || 0].held(name) }
+    kit: { bind: (name, opts) => action(name, opts), pressed: (name, i) => players[i || 0].pressed(name), actionHeld: (name, i) => players[i || 0].held(name) }
   };
 });

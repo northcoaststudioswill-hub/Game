@@ -5,7 +5,7 @@
 
    Things: { type: 'prop', kind: 'crate' | 'bigcrate' | 'beachball' | 'bowlingball', at: [x, y, z] }
            { type: 'pins', at: [x, z] }   ten-pin triangle, pointing +x        { type: 'dominoes', from: [x, z], count, curve } */
-GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'render', 'ui', 'interact', 'input', 'rig'] }, (gb) => {
+GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'render', 'ui', 'interact', 'input', 'rig'], uses: ['items'] }, (gb) => {
   const L = gb.level, M = gb.motion, { scene } = gb.render, { sfx, impactSound } = gb.sound, { SIDES } = gb.rig;
   const PROPS = [];
   const stripes = (function () {   // beach ball texture
@@ -430,6 +430,15 @@ GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'r
       M.hold(c, GRIP); gb.sound.sfx('grab', 0.6, c.state.pos);
     } });
   M.hook('reset', (c) => { if (c.grip) letGoGrip(c); });
+
+  // Items hit props (a push by force over mass) and knock pins over.
+  if (gb.items) gb.items.target(() => {
+    const out = [];
+    for (const p of PROPS) if (!p.carried) out.push({ kind: 'prop', o: p, pos: p.pos, r: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2, material: p.kind === 'bowlingball' ? 'heavy' : p.r ? 'ball' : 'wood',
+      hit: (dir, force) => { const v = force / Math.max(0.3, p.k.mass); p.vel.x += dir.x * v; p.vel.z += dir.z * v; p.vel.y += Math.min(4, v * 0.35); p.grounded = false; } });
+    for (const tp of TOPPLE) if (tp.state === 'up') out.push({ kind: 'topple', o: tp, pos: tp.base, r: 0.2, h: tp.h, hit: (dir, force) => toppleStart(tp, dir.x, dir.z, Math.min(6, force * 0.6)) });
+    return out;
+  });
 
   // ---- things
   const KINDS = Object.keys(PROP_KIND);

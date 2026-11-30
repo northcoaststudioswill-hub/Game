@@ -38,7 +38,7 @@
     teleport: (c, x, y, z) => as(c, () => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } C.attached = null; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }),
     groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),
     reachHand: (c, S, target, w) => as(c, () => reachHand(S, target, w)), curlFingers: (c, S, s, curl) => as(c, () => curlFingers(S, s, curl)),
-    bodyH: (c) => as(c, () => bodyH()), headroom: (ledge, x, z) => headroom(ledge, x, z), canStand: (c) => as(c, () => canStand()),
+    tryGrab: (c, dx, dz) => as(c, () => tryGrab(dx, dz)), bodyH: (c) => as(c, () => bodyH()), headroom: (ledge, x, z) => headroom(ledge, x, z), canStand: (c) => as(c, () => canStand()),
     EMOTES, SWIM_FLOAT, MOVES
   };
 });
