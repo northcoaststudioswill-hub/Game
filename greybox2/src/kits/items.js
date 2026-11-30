@@ -965,7 +965,22 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   }
   gb.on('character', (c) => { c.items = newItems(); for (const type of (c.bodyCfg && c.bodyCfg.items) || []) giveTo(c, type, false); });
   gb.on('characterGone', (c) => { if (c.items) as(c, () => { for (const o of [...c.items.carried]) dropItem(o, true); }); });
-  gb.on('rebuild', (c) => { if (c.items) as(c, () => { for (const o of c.items.carried) seat(o, o === c.items.hand && !c.items.stow ? 'hand' : o.slot || 'back1'); }); });
+  gb.on('rebuild', (c) => {
+    if (!c.items) return;
+    if (c.creature) {   // no hands now (a beast form): everything drops in a pile, picked up again when she is herself nearby
+      as(c, () => { if (ITEMS.carried.length) { ITEMS.pile = { pos: P.pos.clone(), items: [...ITEMS.carried] }; for (const o of [...ITEMS.carried]) dropItem(o, true); ITEMS.hand = null; } });
+      return;
+    }
+    as(c, () => {
+      for (const o of c.items.carried) seat(o, o === c.items.hand && !c.items.stow ? 'hand' : o.slot || 'back1');
+      if (ITEMS.pile && ITEMS.pile.pos.distanceTo(P.pos) < 6) {
+        const back = ITEMS.pile.items.filter((o) => IW.world.includes(o) && o.pos.distanceTo(P.pos) < 8);
+        for (const o of back) pickUpItem(o);
+        if (back.length) { setHand(back[0]); ptoast('Picked her things back up'); }
+      }
+      ITEMS.pile = null;
+    });
+  });
   gb.on('started', () => {
     const cfg = gb.config.items || {}, hero = gb.hero.hero;
     for (const type of cfg.start || []) giveTo(hero, type, false);
