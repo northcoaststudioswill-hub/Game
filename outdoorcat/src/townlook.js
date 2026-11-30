@@ -21,6 +21,14 @@
 const SHOPLOOK={grocery:['#dfe4cf','#3a8a4a','🛒'],corner:['#e8d8b8','#c83a2a','🥤'],dollar:['#e0d8c0','#2a6ac8','💲'],thrift:['#d8c8b0','#8a4a9a','👕'],
  pet:['#e8e4d4','#e88a20','🐾'],groom:['#f0e2e8','#d85a9a','✂'],salon:['#ece0e4','#b03a7a','✂'],office:['#d4d4cc','#3a5a7a','🏢'],food:['#ecdcbc','#d8382a','🍔'],
  bank:['#dcd8cc','#2a6a4a','🏦'],gas:['#ececE4','#d83a2a','⛽'],church:['#d8ccb4','#6a4a3a','⛪'],school:['#c8806a','#2a4a8a','🏫'],post:['#e4e4e4','#2a4a9a','✉']};
+/* the shops along the main road that OpenStreetMap does not name get a business each (invented) */
+Object.assign(SHOPLOOK,{laundry:['#dce4ec','#3a8ac8','🧺'],hardware:['#d8d0c0','#c86a1a','🔨'],diner:['#ece4d0','#c83a4a','☕'],games:['#d8d4e4','#6a3ac8','🎮'],
+ donut:['#f0e4e8','#e86aa8','🍩'],phone:['#dcdcdc','#2a8a8a','📱'],bike:['#e0e4d4','#3a9a3a','🚲'],flowers:['#f0e8e0','#d84a7a','🌷'],bakery:['#f0e4cc','#b8782a','🥐'],
+ books:['#e4dccc','#5a3a8a','📚'],toys:['#ece0d0','#e8b020','🧸'],tailor:['#e0dcd4','#4a4a6a','🧵']});
+const GENERIC=[['laundry','SUDSY LAUNDROMAT'],['hardware','NUTS & BOLTS HARDWARE'],['diner','THE BLUE PLATE DINER'],['games','PIXEL PALACE GAMES'],['donut','DOUGHNUT HOLE'],
+ ['phone','FIX-IT PHONES'],['bike','SPOKES BIKE SHOP'],['flowers','PETAL PUSHERS'],['bakery','RISE & SHINE BAKERY'],['books','DOG-EARED BOOKS'],['toys','TOY CHEST'],['tailor','NEEDLE & THREAD']];
+/* the big real places keep their own walls */
+const SHOPWALL={school:'#b0684e',church:'#cfc4ac',post:'#c8ccd4',bank:'#d8d2c2',grocery:'#d8dccb'};
 const RKCOL=[null,'#56565e','#4a4a52','#3a3a42','#42424a'];
 /* which way a building should face: the side with a street (or a parking lot) closest outside it */
 function frontOf(M,x,y,w,h){let best=0,bd=1e9;const S=[[x+w/2,y+h,0,1,0],[x+w/2,y,0,-1,1],[x+w,y+h/2,1,0,2],[x,y+h/2,-1,0,3]];
@@ -33,17 +41,21 @@ function shopFront(M,x,y,w,h,face,kind){const L=SHOPLOOK[kind]||SHOPLOOK.office,
   b.box(0,10,z,FW*.7,14,.8,'#2a3a4a','#8ac8e8');b.box(0,18,z+.2,FW*.72,1.4,1,'#f0f0ec');
   b.box(0,ht-6,z+.3,FW*.8,7,1.2,shade(acc,.8),acc);for(let i=0;i<5;i++)b.box(-FW*.3+i*FW*.15,ht-6,z+1,FW*.08,3,.4,'#fff8e8');
   b.xf(0,19,z+4,.45,0,0).box(0,0,0,FW*.76,1.2,9,shade(acc,.75),acc).rst();
+  b.box(0,ht+2.6,FD/2-4,FW+2,.4,8,acc);b.box(0,ht+7,FD/2-3,FW*.7,8,1.6,shade(acc,.8),acc);for(let i=0;i<5;i++)for(const zz of[-.9,.9])b.box(-FW*.26+i*FW*.13,ht+7.4,FD/2-3+zz,FW*.07,3.4,.3,'#fff8e8');
   if(kind==='church'){b.box(0,ht+10,-FD*.1,10,20,10,shade(wall,.85),wall);b.cyl(0,ht+20,-FD*.1,7.5,0,18,4,'#5a4a40','#6a5a50');b.box(0,ht+42,-FD*.1,1,8,1,'#e8d070');b.box(0,ht+43,-FD*.1,5,1,1,'#e8d070')}
   b.rst()})}
 /* a sign on the street side of a bigger building (the traced shop strips), and the extras some kinds of place have */
-function shopDress(M,B,kind,face,ht,strips){const L=SHOPLOOK[kind]||SHOPLOOK.office,acc=L[1],x=B.x,y=B.y,w=B.w,h=B.h,cx=x+w/2,cz=y+h/2,ry=[0,Math.PI,Math.PI/2,-Math.PI/2][face];
+function shopDress(M,B,kind,face,ht,strips){const L=SHOPLOOK[kind==='church0'?'church':kind]||SHOPLOOK.office,acc=L[1],x=B.x,y=B.y,w=B.w,h=B.h,cx=x+w/2,cz=y+h/2,ry=[0,Math.PI,Math.PI/2,-Math.PI/2][face];
  const FW=face<2?w:h,FD=face<2?h:w,wp=(lx,lz)=>[cx+Math.cos(ry)*lx+Math.sin(ry)*lz,cz-Math.sin(ry)*lx+Math.cos(ry)*lz];
  if(strips&&strips.length){/* the sign goes on the wall that really faces the street: the strip of the building furthest forward that side */
   const fr=s=>face===0?s.y+s.h:face===1?-s.y:face===2?s.x+s.w:-s.x,wide=s=>face<2?s.w:s.h,S=strips.filter(s=>wide(s)>=16).sort((a,b)=>fr(b)-fr(a))[0]||strips[0];
   const sx=S.x+S.w/2,sz=S.y+S.h/2,SW=Math.min(wide(S)*.7,70),SD=(face<2?S.h:S.w)/2+.6,sh=(S.ht||ht)+2;
   opAt(M,sx,sz,b=>{b.xf(sx,0,sz,0,ry,0);b.box(0,sh-7,SD,SW,8,1.4,shade(acc,.8),acc);for(let i=0;i<6;i++)b.box(-SW*.38+i*SW*.152,sh-7,SD+.8,SW*.09,3.4,.4,'#fff8e8');
-   b.box(0,9,SD,Math.min(wide(S)*.55,60),12,.8,'#2a3a4a','#8ac8e8');b.xf(0,17,SD+4,.45,0,0).box(0,0,0,Math.min(wide(S)*.6,64),1.2,8,shade(acc,.75),acc).rst();b.rst()})}
- if(kind==='church'&&strips){const S=strips.slice().sort((a,b)=>b.w*b.h-a.w*a.h)[0],tx=S.x+S.w/2,tz=S.y+S.h/2,th=(S.ht||ht)+2;
+   b.box(0,9,SD,Math.min(wide(S)*.55,60),12,.8,'#2a3a4a','#8ac8e8');b.xf(0,17,SD+4,.45,0,0).box(0,0,0,Math.min(wide(S)*.6,64),1.2,8,shade(acc,.75),acc).rst();
+   /* seen from above or from behind too: a stripe along the roof's front edge and a sign standing on the roof */
+   b.box(0,sh-1.4,SD-4,SW+8,.4,8,acc);b.box(0,sh+4,SD-3,SW*.8,9,1.6,shade(acc,.8),acc);for(let i=0;i<6;i++)for(const zz of[-.9,.9])b.box(-SW*.3+i*SW*.12,sh+4.4,SD-3+zz,SW*.07,3.6,.3,'#fff8e8');
+   for(const xx of[-SW*.3,SW*.3])b.box(xx,sh-.8,SD-3,1,2,1,'#606468');b.rst()})}
+ if(kind==='church0')kind='church';else if(kind==='church'&&strips){const S=strips.slice().sort((a,b)=>b.w*b.h-a.w*a.h)[0],tx=S.x+S.w/2,tz=S.y+S.h/2,th=(S.ht||ht)+2;
   opAt(M,tx,tz,b=>{b.box(tx,th+12,tz,12,24,12,'#d8ccb4','#e8dcc4');b.cyl(tx,th+24,tz,9,0,20,4,'#5a4a40','#6a5a50');b.box(tx,th+48,tz,1.2,10,1.2,'#e8d070');b.box(tx,th+50,tz,6,1.2,1.2,'#e8d070')})}
  /* out front: a flagpole for a school or the post office, a tall sign for food, a canopy and pumps for gas */
  const out=(d)=>wp(0,FD/2+d);
@@ -56,15 +68,43 @@ function shopDress(M,B,kind,face,ht,strips){const L=SHOPLOOK[kind]||SHOPLOOK.off
     b.box(0,27,0,76,3,46,'#f0f0ec','#f4f4f0');b.box(0,27,23.2,76,3,.6,acc);b.box(0,27,-23.2,76,3,.6,acc);
     for(const a of[-13,13]){b.box(a,1,0,9,2,7,'#a8a8a0');b.box(a,7,0,5,10,3.4,shade(acc,.85),acc);b.box(a,9,1.8,3,3,.3,'#203040')}b.rst()})}}}
 /* the shops from src/streets.js onto the map: a storefront or a sign, a name for the place, a mark for the map */
+/* the school: a canopy over the front doors, the sign out by the street, a yellow bus at the curb, a playground out back */
+function schoolDress(M,G,face,ht,rnd){const cx=G.x+G.w/2,cz=G.y+G.h/2,ry=[0,Math.PI,Math.PI/2,-Math.PI/2][face],FW=face<2?G.w:G.h,FD=face<2?G.h:G.w,cs=Math.cos(ry),sn=Math.sin(ry),wp=(lx,lz)=>[cx+cs*lx+sn*lz,cz-sn*lx+cs*lz],free=(p,r)=>M.cell(p[0],p[1])!==1&&!mapBlocked(M,p[0],p[1],r);
+ const door=wp(0,FD/2+8);opAt(M,door[0],door[1],b=>{b.xf(cx,0,cz,0,ry,0);const z=FD/2;b.box(0,16,z+8,40,2,18,'#e8e4dc','#f4f0e8');for(const a of[-18,18])b.box(a,8,z+15,2,16,2,'#e8e4dc');b.box(0,7,z+.5,20,14,1,'#3a2a20','#8ac8e8');
+  for(let i=0;i<Math.floor(FW/22);i++){const x=-FW/2+11+i*22;if(Math.abs(x)<24)continue;b.box(x,10,z+.4,12,8,.6,'#2a3a4a','#9ad0f0');b.box(x,26,z+.4,12,8,.6,'#2a3a4a','#9ad0f0')}b.rst()});
+ const sg=wp(FW*.32,FD/2+40);if(free(sg,10)){solid(M,sg[0]-12,sg[1]-4,24,8,true);opAt(M,sg[0],sg[1],b=>{b.xf(sg[0],0,sg[1],0,ry,0).box(0,3,0,28,6,6,'#8a4a3a','#a85a48').box(0,11,0,24,10,2.4,'#1e3a6a','#2a4a8a');for(let i=0;i<4;i++)b.box(-7.5+i*5,12,1.3,3.6,2,.4,'#ffffff');b.box(0,8,1.3,16,1,.4,'#ffd94d').rst()})}
+ for(const[lx,d]of[[-.2,70],[.2,70],[-.2,95],[.2,95],[0,120],[-.35,120],[.35,120]]){const bp=wp(FW*lx,FD/2+d);if(!free(bp,24))continue;const yaw=ry+Math.PI/2;solid(M,bp[0]-(face<2?36:11),bp[1]-(face<2?11:36),face<2?72:22,face<2?22:72);M.cars.push({x:bp[0]-20,y:bp[1]-10,w:40,h:20});
+  opAt(M,bp[0],bp[1],b=>{b.xf(bp[0],0,bp[1],0,yaw,0).box(0,12,0,20,18,68,'#d8a018','#f0b820').box(0,15,0,20.4,5,60,'#20242c').box(0,4,0,20.6,2,69,'#2a2a2a').box(0,12,34.4,16,8,.6,'#20242c','#8ac8e8');
+   for(const z of[-24,24])for(const x of[-10.4,10.4])b.box(x,3,z,1.4,6,6,'#18181c');b.box(0,22,0,6,2,20,'#e8e8e8').rst()});break}
+ for(const d of[60,90]){const pp=wp(FW*.25,-FD/2-d);if(free(pp,40)&&M.cell(pp[0],pp[1])!==4){playset(M,pp[0]-45,pp[1]-35,90,70,rnd);break}}}
+/* the church: the steeple over the front door, coloured windows, the sign board out by the street */
+function churchDress(M,G,face,strips){const cx=G.x+G.w/2,cz=G.y+G.h/2,ry=[0,Math.PI,Math.PI/2,-Math.PI/2][face],FW=face<2?G.w:G.h,FD=face<2?G.h:G.w,cs=Math.cos(ry),sn=Math.sin(ry),wp=(lx,lz)=>[cx+cs*lx+sn*lz,cz-sn*lx+cs*lz];
+ const fr=s=>face===0?s.y+s.h:face===1?-s.y:face===2?s.x+s.w:-s.x,S=strips.slice().sort((a,b)=>fr(b)-fr(a))[0]||G,sx=S.x+S.w/2,sz=S.y+S.h/2,SD=(face<2?S.h:S.w)/2,SW=face<2?S.w:S.h,th=(S.ht||30)+2;
+ opAt(M,sx,sz,b=>{b.xf(sx,0,sz,0,ry,0);b.box(0,th+14,SD-8,14,28,14,'#d8ccb4','#e8dcc4');b.box(0,th+20,SD-.8,6,9,.6,'#3a2a20');b.cyl(0,th+28,SD-8,10.5,0,26,4,'#4a3a34','#5a4a40');
+  b.box(0,th+60,SD-8,1.4,12,1.4,'#e8d070');b.box(0,th+63,SD-8,7,1.4,1.4,'#e8d070');b.box(0,9,SD+.5,10,18,1,'#5a3a24','#7a4a2a');
+  const G2=['#c83a3a','#3a6ac8','#e8b020','#3a9a5a'];for(let i=0;i<Math.floor(SW/18);i++){const x=-SW/2+9+i*18;if(Math.abs(x)<12)continue;b.box(x,14,SD+.4,6,14,.6,'#3a3030',G2[i%4]);b.box(x,14,SD+.8,6,1,.4,'#3a3030');b.box(x,14,SD+.8,1,14,.4,'#3a3030')}b.rst()});
+ const mq=wp(FW*.3,FD/2+36);if(M.cell(mq[0],mq[1])!==1&&!mapBlocked(M,mq[0],mq[1],10)){solid(M,mq[0]-13,mq[1]-3,26,6,true);opAt(M,mq[0],mq[1],b=>{b.xf(mq[0],0,mq[1],0,ry,0).box(0,2,0,30,4,6,'#a8a098').box(-13,10,0,2,16,2,'#4a3a34').box(13,10,0,2,16,2,'#4a3a34').box(0,13,0,24,12,1.6,'#f4f0e8','#ffffff');
+  for(let r=0;r<3;r++)b.box(-2+(r%2)*3,16-r*3.2,.9,14+(r%2)*4,1.6,.3,'#20242c');b.box(0,20.5,0,26,1.6,2.4,'#4a3a34').rst()})}}
 function townShops(M,H,BL,BG,rnd){if(typeof STREETMAP==='undefined')return;M.shops=[];const U=MU;
  for(const[name,kind,t,i,px,py]of STREETMAP.shops){let R,face;
   if(t==='h'){const h=H[i];if(!h||h.shop)continue;h.shop=kind;R=h}
   else{/* one shop to a strip of a building: a plaza of shops gets a sign each */
    const b=BL[i];if(!b||b.shop)continue;b.shop=kind;const G=BG.find(g=>b.x>=g.x-1&&b.y>=g.y-1&&b.x+b.w<=g.x+g.w+1&&b.y+b.h<=g.y+g.h+1)||b;face=frontOf(M,G.x,G.y,G.w,G.h);
    const strips=BL.filter(s=>s.x>=G.x-1&&s.y>=G.y-1&&s.x+s.w<=G.x+G.w+1&&s.y+s.h<=G.y+G.h+1),mine=strips.filter(s=>s===b||!s.shop&&Math.hypot(s.x+s.w/2-b.x-b.w/2,s.y+s.h/2-b.y-b.h/2)<Math.max(b.w,b.h));
-   R=b;shopDress(M,b,kind,face,(b.ht||30)+4,mine.length?mine:[b])}
+   R=b;if(kind==='school'||kind==='church'){if(G.shop)continue;G.shop=kind;R=G}
+   if(kind==='school')schoolDress(M,G,face,(b.ht||40)+4,rnd);if(kind==='church')churchDress(M,G,face,strips);
+   shopDress(M,b,kind==='church'?'church0':kind,face,(b.ht||30)+4,kind==='church'?[b]:mine.length?mine:[b])}
   if(t==='h')shopDress(M,R,kind,R.face,28,null);
-  PLACES.unshift([name,R.x/U-4,R.y/U-4,(R.x+R.w)/U+4,(R.y+R.h)/U+4,0]);M.shops.push({name,kind,x:R.x+R.w/2,y:R.y+R.h/2})}}
+  PLACES.unshift([name,R.x/U-4,R.y/U-4,(R.x+R.w)/U+4,(R.y+R.h)/U+4,0]);M.shops.push({name,kind,x:R.x+R.w/2,y:R.y+R.h/2})}
+ /* the rest of the shop buildings on the main road and the avenues get a business each: a sign, a window, an awning */
+ const onBig=(g)=>{for(let t=4;t<170;t+=10)for(const[px,py]of[[g.x+g.w/2,g.y+g.h+t],[g.x+g.w/2,g.y-t],[g.x+g.w+t,g.y+g.h/2],[g.x-t,g.y+g.h/2]]){const k=M.rk[((py/MCELL)|0)*M.cols+((px/MCELL)|0)];if(M.cell(px,py)===1&&k>=2&&k<=3)return true}return false};
+ let gi=0;for(const g of BG.slice().sort((a,b)=>a.y-b.y||a.x-b.x)){if(g.shop||g.w*g.h<1400||!onBig(g))continue;const strips=BL.filter(s=>s.x>=g.x-1&&s.y>=g.y-1&&s.x+s.w<=g.x+g.w+1&&s.y+s.h<=g.y+g.h+1);if(strips.some(s=>s.shop))continue;
+  const face=frontOf(M,g.x,g.y,g.w,g.h),fr=s=>face===0?s.y+s.h:face===1?-s.y:face===2?s.x+s.w:-s.x,wide=s=>face<2?s.w:s.h;
+  /* a long building is a row of shops: one business to each front strip wide enough */
+  const fronts=strips.filter(s=>wide(s)>=24&&fr(s)>=Math.max(...strips.map(fr))-30).slice(0,3);g.shop='row';
+  for(const s of fronts.length?fronts:[strips[0]]){const[kind,name]=GENERIC[(gi++)%GENERIC.length];s.shop=kind;shopDress(M,s,kind,face,(s.ht||30)+4,[s]);
+   PLACES.unshift([name,s.x/U-4,s.y/U-4,(s.x+s.w)/U+4,(s.y+s.h)/U+4,0]);M.shops.push({name,kind,x:s.x+s.w/2,y:s.y+s.h/2})}}
+ M.shopN=M.shops.length}
 /* the painted lines, by kind of street */
 function streetPaint(M,D,cell){const U=MU,deg={},big={};for(const e of D.edges){deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1;if((e[5]||1)>=2){big[e[0]]=1;big[e[1]]=1}}
  for(const e of D.edges){const k=e[5]||(e[2]>=6?3:1),hw=e[2]*U;if(k===4)continue;const p=[];for(let j=0;j<e[3].length;j+=2)p.push([e[3][j]*U,e[3][j+1]*U]);if(p.length<2)continue;

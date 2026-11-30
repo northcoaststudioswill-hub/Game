@@ -19,6 +19,20 @@ root = pathlib.Path(__file__).resolve().parent.parent
 def js(name):
     s = (root / 'src' / name).read_text(); i = s.index('{'); return json.JSONDecoder().raw_decode(s[i:])[0]
 D, E = js('mapdata.js'), js('mapext.js')
+# the town as the game builds it: the south strip added, then everything moved down for the north side of the main road
+NYV = 0
+if (root / 'src/mapnorth.js').exists():
+    NN = js('mapnorth.js'); NYV = NN['h']
+    def sh4(L):
+        for i in range(1, len(L), 4): L[i] += NYV
+    for k in ('road', 'walk', 'lot', 'park', 'houses', 'blocks'):
+        D[k] = D[k] + E[k]; sh4(D[k]); D[k] += NN.get(k, [])
+    D['faces'] = D['faces'] + E['faces'] + NN['faces']
+    D['nodes'] = [[n[0], n[1] + NYV] for n in D['nodes'] + E['nodes']] + NN['nodes']
+    D['edges'] = [e[:3] + [[v + (NYV if j % 2 else 0) for j, v in enumerate(e[3])]] + e[4:] for e in D['edges'] + E['edges']] + NN['edges']
+    D['h'] += E['h'] + NYV
+    E = {'h': 0, 'road': [], 'walk': [], 'lot': [], 'park': [], 'houses': [], 'blocks': [], 'faces': [], 'nodes': [], 'edges': [],
+         'streets': [[s_[0], s_[1], s_[2] + NYV, s_[3], s_[4] + NYV] for s_ in E['streets']]}
 F = json.load(open(sys.argv[3]))
 els = {}
 for f in sys.argv[1:3]:
@@ -26,7 +40,7 @@ for f in sys.argv[1:3]:
 N = {i: (e['lat'], e['lon']) for (t, i), e in els.items() if t == 'node' and 'lat' in e}
 def proj(lat, lon):
     u = (lon - F['lon0']) * F['sc']; v = (F['lat0'] - lat) * F['sc'] * F['K']; c, s_ = math.cos(F['rot']), math.sin(F['rot'])
-    return F['tx'] + c * u - s_ * v, F['ty'] + s_ * u + c * v
+    return F['tx'] + c * u - s_ * v, F['ty'] + s_ * u + c * v + NYV
 W, H = D['w'], D['h'] + E['h']
 def rects_mask(*Ls):
     m = np.zeros((H, W), bool)
@@ -173,7 +187,7 @@ print('houses', len(faces), 'turned to their street', changed)
 
 # ---------------- names: keep the invented names the town already has, invent the rest ----------------
 src = (root / 'src/world.js').read_text()
-m = re.search(r'const STREETS=(\[.*?\]\]);', src, re.S); OLD = json.loads(m.group(1).replace("'", '"')) + E['streets']
+m = re.search(r'const STREETS=(\[.*?\]\]);', src, re.S); OLD = [[o[0], o[1], o[2] + NYV, o[3], o[4] + NYV] for o in json.loads(m.group(1).replace("'", '"'))] + E['streets']
 def seg_d(px, py, s):
     vx, vy = s[3] - s[1], s[4] - s[2]; L = vx * vx + vy * vy or 1; t = max(0, min(1, ((px - s[1]) * vx + (py - s[2]) * vy) / L))
     return math.hypot(px - s[1] - vx * t, py - s[2] - vy * t)
@@ -239,7 +253,7 @@ def near_blds(x, y):
     return sorted(out)
 out_shops = []; taken = set()
 for nm, kd, x, y in shops:
-    if kd == 'food' and math.hypot(x - 46, y - 312) < 70: continue      # the game's own drive-thru stands for this one
+    if kd == 'food' and math.hypot(x - 46, y - 312 - NYV) < 70: continue      # the game's own drive-thru stands for this one
     if any(o[0] == nm for o in out_shops): continue
     c = next((c for c in near_blds(x, y) if (c[1], c[2]) not in taken), None)   # a shop already there: the next building over
     if not c: continue

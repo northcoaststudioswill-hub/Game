@@ -157,7 +157,7 @@ function nbRel(id,d,quiet){const s=nbS(id),lv0=Math.floor(s.rel);s.rel=clamp(s.r
 
 /* ---------------- where things are ---------------- */
 function nbWalkable(M,x,y){const G=M.wG,cw=M.wcw,ok=M.walk;if(!ok)return[x,y];for(let r=0;r<420;r+=G)for(let a=0;a<(r?16:1);a++){const X=x+Math.cos(a/16*6.283)*r,Y=y+Math.sin(a/16*6.283)*r,cx=(X/G)|0,cy=(Y/G)|0;if(cx>=0&&cy>=0&&cx<cw&&cy<M.wch&&ok[cy*cw+cx]&&!mapBlocked(M,X,Y,5))return[X,Y]}return[x,y]}
-function nbPlaces(M){if(M.nbP)return M.nbP;const W=(x,y)=>nbWalkable(M,x,y),pc=(px,py)=>W(px*MU,py*MU),S=M.spots,pond=M.cont.find(c=>c.kind==='pond');
+function nbPlaces(M){if(M.nbP)return M.nbP;const W=(x,y)=>nbWalkable(M,x,y),pc=(px,py)=>W(px*MU,(py+NY)*MU),S=M.spots,pond=M.cont.find(c=>c.kind==='pond');
  const pg=M.pg||[],nearPG=p=>pg.length?pg.reduce((a,b)=>Math.hypot(a[0]-p[0],a[1]-p[1])<Math.hypot(b[0]-p[0],b[1]-p[1])?a:b):p;
  const cul=M.ext.find(e=>e.n==='THE CULVERT')||{x:S.parkE[0],y:S.parkE[1]+200};let sh=S.parkE;if(typeof OSMDATA!=='undefined'&&OSMDATA.shelters[0]){const s=OSMDATA.shelters[0];sh=[(s[0]+s[2]/2)*MU,(s[1]+s[3]+12)*MU]}
  let up=pond?[pond.x,pond.y-200]:S.parkE;if(typeof OSMDATA!=='undefined'){let bd=0;for(const st of OSMDATA.streams)for(let i=0;i<st.length;i+=2){const x=st[i]*MU,y=st[i+1]*MU;if(x<0||y<0||x>M.w||y>M.h)continue;const d=Math.hypot(x-M.home.x,y-M.home.y);if(d>bd&&d<2600&&Math.abs(x-(pond?pond.x:x))<900){bd=d;up=[x,y]}}}

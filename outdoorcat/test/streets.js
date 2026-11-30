@@ -26,5 +26,14 @@ const {chromium}=require('playwright');const path=require('path');
  ok(b.leg,'the map key says which street is which, and marks the shops');
  const c=await ev(()=>{let on=0,n=0;for(const E of NETW.edges){if(E.link)continue;for(let s=0;s<=E.len;s+=20){const q=edgeAt(E,s);n++;if(CITY.cell(q[0],q[1])===1)on++}}return{n:NETW.edges.length,on:on/n}});
  ok(c.n>100&&c.on>.97,'the traffic network runs down the middle of the streets ('+Math.round(c.on*100)+'% of it on the road)');
+ const n=await ev(()=>{const M=CITY;if(!M.limY)return null;let roadPast=0,shops=0,fenced=0,tries=0;
+  for(let x=20;x<M.w;x+=40){const L=M.limY(x);for(let y=10;y<L-20;y+=30)if(M.cell(x,y)===1)roadPast++;
+   const step=[0,-1];let px=x,py=L+30;for(let t=0;t<90&&py>L-60;t++){if(mapBlocked(M,px,py-3,4))break;py-=3}tries++;if(py>L-40)fenced++}
+  /* the main road now runs right across the top of town, with its north side built */
+  let mainEast=0;for(let y=0;y<M.h;y+=6)if(M.cell(M.w-8,y)===1&&M.rk[((y/MCELL)|0)*M.cols+(((M.w-8)/MCELL)|0)]===3)mainEast++;
+  for(const s of M.shops||[])if(s.y<NY*MU)shops++;return{roadPast,fenced:fenced/tries,mainEast,shops,ny:NY}});
+ ok(n&&n.roadPast===0,'the town ends north of the shops on the main road: no street goes on past the town limit');
+ ok(n&&n.fenced>.95,'a fence runs all along the town limit ('+Math.round(n.fenced*100)+'% of it stops the cat)');
+ ok(n&&n.mainEast>0&&n.shops>=3,'the main road runs right across to the east edge, with '+n.shops+' shops on the new north side');
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
  console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

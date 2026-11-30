@@ -30,6 +30,11 @@ miniBuild=function(){const M=CITY,k=MAPW/M.w,W=MAPW,H=Math.ceil(M.h*k),c=documen
     let a=Math.atan2(by-ay,bx-ax);if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;x.save();x.translate(mx,my);x.rotate(a);x.lineWidth=2.4;x.strokeStyle='rgba(255,250,235,.9)';x.strokeText(nm,0,.5);x.fillStyle=kd===3?'#6a2a10':'#4a3a2a';x.fillText(nm,0,.5);x.restore()}}}
  if(M.shops){x.textAlign='center';x.textBaseline='middle';for(const s of M.shops){const L=SHOPLOOK[s.kind]||SHOPLOOK.office,px=s.x*k,py=s.y*k;x.fillStyle=L[1];x.beginPath();x.arc(px,py,5.2,0,6.283);x.fill();x.strokeStyle='#fff8e8';x.lineWidth=1.2;x.stroke();
   x.font='6px sans-serif';x.fillStyle='#fff';x.fillText(L[2],px,py+.4)}}
+ /* past the town limit (north of the shops on the north side of the main road): blank parchment, and a dashed line */
+ if(typeof MAPNORTH!=='undefined'&&M.limY){const lim=()=>{x.beginPath();x.moveTo(0,0);for(let px=0;px<=M.w;px+=24)x.lineTo(px*k,M.limY(px)*k);x.lineTo(W,0);x.closePath()};
+  x.fillStyle='#e8dcbc';lim();x.fill();x.save();lim();x.clip();x.strokeStyle='rgba(120,90,50,.16)';x.lineWidth=1;for(let i=-H;i<W;i+=9){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}x.restore();
+  x.strokeStyle='#7a5a38';x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();for(let px=0;px<=M.w;px+=24){const py=M.limY(px)*k;px?x.lineTo(px*k,py):x.moveTo(0,py)}x.stroke();x.setLineDash([]);
+  x.font='bold 13px serif';x.fillStyle='#7a5a38';x.textAlign='center';x.fillText('TOWN LIMIT',W*.3,M.limY(M.w*.3)*k-14)}
  const R=M.homeRect;x.strokeStyle='#30c8b0';x.lineWidth=2;x.strokeRect(R.x*k-2,R.y*k-2,R.w*k+4,R.h*k+4);
  /* a frame and a compass rose */x.strokeStyle='#5a4028';x.lineWidth=3;x.strokeRect(1.5,1.5,W-3,H-3);x.strokeStyle='#e8d8b0';x.lineWidth=1;x.strokeRect(5,5,W-10,H-10);
  {const cx=W-46,cy=46;x.fillStyle='rgba(250,240,210,.85)';x.beginPath();x.arc(cx,cy,30,0,6.283);x.fill();x.strokeStyle='#5a4028';x.lineWidth=1.5;x.stroke();
@@ -39,8 +44,8 @@ miniBuild=function(){const M=CITY,k=MAPW/M.w,W=MAPW,H=Math.ceil(M.h*k),c=documen
 /* ---------------- exploring: what you have seen ---------------- */
 const FOGS=80;let FOG=null,FOGC=null,FOGDIRTY=true;
 function fogInit(){if(FOG&&FOG.sv===SV)return;const gw=Math.ceil(CITY.w/FOGS),gh=Math.ceil(CITY.h/FOGS);FOG={gw,gh,a:new Uint8Array(gw*gh),sv:SV};FOGDIRTY=true;
- if(SV.fog){try{const b=atob(SV.fog);for(let i=0;i<FOG.a.length&&i<b.length*8;i++)FOG.a[i]=(b.charCodeAt(i>>3)>>(i&7))&1}catch(e){}}}
-function fogSave(){if(!FOG)return;let s='';for(let i=0;i<FOG.a.length;i+=8){let v=0;for(let j=0;j<8;j++)if(FOG.a[i+j])v|=1<<j;s+=String.fromCharCode(v)}SV.fog=btoa(s)}
+ if(SV.fog&&SV.fogN===gw*gh){try{const b=atob(SV.fog);for(let i=0;i<FOG.a.length&&i<b.length*8;i++)FOG.a[i]=(b.charCodeAt(i>>3)>>(i&7))&1}catch(e){}}}
+function fogSave(){if(!FOG)return;let s='';for(let i=0;i<FOG.a.length;i+=8){let v=0;for(let j=0;j<8;j++)if(FOG.a[i+j])v|=1<<j;s+=String.fromCharCode(v)}SV.fog=btoa(s);SV.fogN=FOG.a.length}
 function fogSee(x,y,r){fogInit();const g=FOG,c0=Math.max(0,((x-r)/FOGS)|0),c1=Math.min(g.gw-1,((x+r)/FOGS)|0),r0=Math.max(0,((y-r)/FOGS)|0),r1=Math.min(g.gh-1,((y+r)/FOGS)|0);
  for(let rr=r0;rr<=r1;rr++)for(let cc=c0;cc<=c1;cc++){const i=rr*g.gw+cc;if(!g.a[i]&&Math.hypot((cc+.5)*FOGS-x,(rr+.5)*FOGS-y)<r){g.a[i]=1;FOGDIRTY=true}}}
 function fogPct(){fogInit();let n=0;for(const v of FOG.a)n+=v;return Math.round(100*n/FOG.a.length)}
