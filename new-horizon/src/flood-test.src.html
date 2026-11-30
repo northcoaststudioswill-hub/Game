@@ -62,6 +62,9 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 #nameTag { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%, -100%); font-size: .74rem; font-family: var(--mono); color: var(--ink); background: rgba(7,13,24,.7); border: 1px solid var(--line); padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
 .bubble { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%, -100%); max-width: 220px; font-size: .8rem; line-height: 1.35; color: #14110C; background: rgba(241,234,217,.94); padding: 5px 9px; border-radius: 10px; text-align: center; }
 .bubble.panic { background: rgba(238,122,85,.95); color: #1A0A05; }
+#compass { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 14px; background: rgba(10,14,22,.55); border: 1px solid rgba(199,154,62,.45); color: #E8D7A8; font: 13px Georgia, serif; letter-spacing: .05em; z-index: 3; pointer-events: none; }
+#compass .arr { display: inline-block; color: #E8C060; transition: transform .2s; }
+body.cine #compass { opacity: 0; }
 #under { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(30,80,66,.28), rgba(3,20,18,.9)); }
 #fade { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #000; opacity: 0; transition: opacity .25s; }
 
@@ -123,6 +126,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 <div id="fade"></div>
 <div id="flash" style="position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0"></div>
 
+<div id="compass" hidden><span class="arr">▲</span><b></b></div>
 <div class="hud tl">
   <div class="clock" id="clock">3:00<small>after impact</small></div>
   <div id="deckName"></div>
@@ -523,7 +527,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     sh.uniforms.uT = SEA_T; sh.uniforms.uHole = SEA_HOLE;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vSea; varying float vH;\nfloat wv(vec2 p, vec2 d, float k, float sp, float a) { return a * sin(dot(p, d) * k + uT * sp); }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp0 = modelMatrix * vec4(position, 1.0); vec2 q = wp0.xz;\nfloat h = wv(q, normalize(vec2(1.0, 0.35)), 0.11, 1.1, 1.1) + wv(q, normalize(vec2(-0.4, 1.0)), 0.19, 1.7, 0.55) + wv(q, normalize(vec2(0.8, -0.7)), 0.37, 2.6, 0.22) + wv(q, normalize(vec2(-1.0, -0.2)), 0.73, 3.9, 0.08);\ntransformed.y += h; vH = h; vSea = wp0.xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSea; varying float vH;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSea; varying float vH; uniform float uHole;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uHole > 0.5 && vSea.x > -1.0 && vSea.x < 97.5 && vSea.z > -0.6 && vSea.z < 20.6 && vSea.y < 7.0) discard;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat foam = smoothstep(1.05, 1.6, vH) + smoothstep(0.55, 1.0, vH) * 0.25 * (0.5 + 0.5 * sin(vSea.x * 3.1 + vSea.z * 2.3));\ntotalEmissiveRadiance += vec3(0.55, 0.62, 0.66) * foam * 0.22;');
   };
@@ -941,6 +945,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         [-1, 1].forEach(function (sd) { var pl = new THREE.Mesh(new THREE.PlaneGeometry(L, hgt), new THREE.MeshBasicMaterial({ map: crackT, transparent: true, opacity: 0, depthWrite: false })); pl.position.set((b[0] + b[2]) / 2 + (along ? 0 : sd * (lx / 2 + 0.01)), 0.55 + hgt / 2, (b[1] + b[3]) / 2 + (along ? sd * (lz / 2 + 0.01) : 0)); pl.rotation.y = along ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2); D.group.add(pl); CRACK.push({ m: pl, dk: k, at: 6 + Math.random() * 12 }); }); });
     });
   })();
+  function chandTick(dk, t, dt) {
+    var H = FURN.hch; if (!H) return;
+    if (G.chandFall) { G.chandFall += dt; var y0 = DECKS.B.H - 0.55, k = G.chandFall; H.position.y = Math.max(0.3, y0 - 4.9 * k * k); H.rotation.z += dt * 2;
+      if (H.position.y <= 0.3 && H.visible) { H.visible = false; CHAND.visible = true; if (dk === 'B') { G.shake = Math.max(G.shake, 1.2); creakBig(); for (var i = 0; i < 6; i++) splash('B', 50 + (Math.random() - 0.5) * 2, 10 + (Math.random() - 0.5) * 2, 20, 1.4); } }
+      return; }
+    var lk = Math.min(1, listDeg(t) / 20); H.rotation.x = -pivot.rotation.x + Math.sin(t * 0.9) * 0.05 * lk + (G.lurch || 0) * 0.12; H.rotation.z = Math.sin(t * 0.7 + 1) * 0.04 * lk;
+  }
   function wreckTick(dk, t, dt) {
     var L = listDeg(t), lk = Math.max(0, Math.min(1, (L - 5) / 18)), lurch = G.lurch || 0;
     SLIDE.forEach(function (s2) { if (s2.dk !== dk) return; var want = s2.z0 + (s2.hi - s2.z0) * Math.min(1, lk * s2.w * 1.3); s2.cur = s2.cur == null ? s2.z0 : s2.cur; s2.cur += (want - s2.cur) * Math.min(1, dt * (0.6 + lurch * 4)); s2.g.position.z = s2.cur; s2.g.rotation.y = s2.r0 + (s2.cur - s2.z0) * 0.4; });
@@ -952,7 +963,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     (FURN.spill || []).forEach(function (sp) { sp.visible = !DECKS.C.powerOut; });
   }
   function furnTick(dk, t, dt) {
-    wreckTick(dk, t, dt);
+    wreckTick(dk, t, dt); pourTick(dk, t, dt); chandTick(dk, t, dt);
     var now = new Date(), hr = (21 + 47 / 60 + t / 3600) % 12, mn = (47 + t / 60) % 60;
     if (FURN.clock && dk === 'B') { FURN.clock.h.rotation.z = -hr / 12 * Math.PI * 2; FURN.clock.m.rotation.z = -mn / 60 * Math.PI * 2; }
     if (dk === 'E' && FURN.pistons) { var sp = DECKS.E.powerOut ? 0.4 : 6; FURN.pistons.forEach(function (p2) { var y = Math.sin(G.t * sp + p2.ph) * 0.22; p2.rod.position.y = 1.2 + y; p2.cap.position.y = 1.62 + y; }); FURN.wheels.forEach(function (w) { w.rotation.z += dt * sp * 0.5; }); }
@@ -1270,7 +1281,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (helper && alive(helper) && helper.deck === e.deck && dist(helper, e) < 1.1) { NH_PEOPLE.support(m, 1); NH_PEOPLE.support(helper.m, -1); }
     if (e.coughT > 0) { e.coughT -= 1 / 60; NH_PEOPLE.cough(m, Math.min(1, e.coughT), t); }
     if (swimming || e.carried) return;
-    if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor)) { NH_PEOPLE.hug(m); return; }
+    if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor || e === G.byId.ila)) { if (e === G.byId.ila) { e.x += (G.ezra.x - e.x) * 0.05; e.z += (G.ezra.z - e.z) * 0.05; } NH_PEOPLE.hug(m); return; }
     if (e.griefT > 0) { NH_PEOPLE.emote(m, 'grief', t); return; }
     var partner = null;
     if (e !== G.ezra) {
@@ -1306,6 +1317,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var G = null, flowT = 0;
   function attach(e) { DECKS[e.deck].group.add(e.m.root); }
   function newGame() {
+    NOOR_NOTES.forEach(function (nt) { if (nt.g.parent) nt.g.parent.remove(nt.g); }); NOOR_NOTES = []; if (FURN.hch) { FURN.hch.visible = true; FURN.hch.position.y = DECKS.B.H - 0.55; FURN.hch.rotation.set(0, 0, 0); }
     pivot.position.y = 0; SEA_HOLE.value = 1; (DEATH.funnels || []).forEach(function (g) { if (g.parent) g.parent.remove(g); }); DEATH = { funnels: [] };
     rollRun(); makeStairs(); buildStairMarkers(); makeBoats();
     if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
@@ -1523,9 +1535,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var noor = G.byId.noor, ila = G.byId.ila;
     if (noor.state === 'follow') return;
     noor.state = 'follow'; if (G.followers.indexOf(noor) < 0) G.followers.unshift(noor); if (alive(ila)) ila.state = 'tag'; G.foundFamily = true;
-    say('Noor', RUN.noorMode === 'search' ? 'I went looking for you! Ila, hold my hand. Don\'t let go.' : 'Ezra! Thank God. Ila, hold my hand. Don\'t let go.');
+    say('Noor', noorReunionLine()); setTimeout(function () { if (G && G.running) say('Noor', 'Ila, hold Daddy\'s hand. Don\'t let go. Not for anything.'); }, 3600);
     think('Thank you. Thank you thank you thank you.', true);
-    G.hugT = 1.9; G.ezra.m.fig.rotation.y = Math.atan2(noor.x - G.ezra.x, noor.z - G.ezra.z);
+    G.hugT = 3.2; G.reunion = { t: 0, dur: 3.4 }; document.body.classList.add('cine'); if (ila && alive(ila)) { ila.x += (G.ezra.x - ila.x) * 0.5; ila.z += (G.ezra.z - ila.z) * 0.5; } G.ezra.m.fig.rotation.y = Math.atan2(noor.x - G.ezra.x, noor.z - G.ezra.z);
     updateParty(); setObjective();
   }
   function changeDeck(s, dir) {
@@ -1798,7 +1810,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
     var dE = depthAt(E.deck, E.x, t), swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
-    var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
+    var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
     if (swim) spd = 1.5 * (0.6 + 0.4 * Math.min(1, G.warm * 2));
     var drift = listDeg(t) / 18 * 0.25; if (iz < 0) spd *= 1 - Math.min(0.4, Math.sin(pivot.rotation.x) * 1.6) * -iz;
     if (!G.vault) { E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
@@ -1936,7 +1948,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
     G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
-    if (!TUT) { surgeTick(dt); currentTick(dt); }
+    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
 
     ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) {
@@ -2061,8 +2073,89 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function surgeBump(dk, x) { var h = 0; for (var i = 0; i < SURGE.length; i++) { var S2 = SURGE[i]; if (S2.dk !== dk) continue; var b = (S2.x - x) * S2.dir; if (b > -6 && b < 0.4) h += (b > 0 ? 1 - b / 0.4 : 1 + b / 6) * 0.9 * S2.g.scale.y; } return h; }
   // currents: the water runs from deep to shallow while it spreads; it pulls hardest where the depth changes fastest
-  function currentAt(dk, x, t) { var d = depthAt(dk, x, t); if (d < 0.3) return 0; var gr = depthAt(dk, x + 0.8, t) - depthAt(dk, x - 0.8, t); return -Math.max(-1.3, Math.min(1.3, gr * 2.2)) * Math.min(1, (d - 0.3) / 0.6) * (t > BREAK && t < BREAK + 25 ? 1.8 : 1); }
+  function currentAt(dk, x, t) { var pourC = (dk === 'C' || dk === 'D') && pourOn(t) ? Math.sign(x - 46 || 1) * Math.max(0, 1 - Math.abs(x - 46) / 7) * 1.1 : 0; var d = depthAt(dk, x, t); if (d < 0.3) return pourC; var gr = depthAt(dk, x + 0.8, t) - depthAt(dk, x - 0.8, t); return pourC - Math.max(-1.3, Math.min(1.3, gr * 2.2)) * Math.min(1, (d - 0.3) / 0.6) * (t > BREAK && t < BREAK + 25 ? 1.8 : 1); }
   function currentTick(dt) { var E = G.ezra, t = G.t; [E].concat(G.ents).forEach(function (e) { if (e.deck !== E.deck || e.carried || e.m.rd || !alive(e) || e.state === 'escaped') return; var c = currentAt(e.deck, e.x, t); if (!c) return; e.x += c * dt * (e === E ? 1 : 0.7); if (e === E) collide(E); }); }
+
+  // ================= THE GRAND STAIRCASE FLOOD =================
+  // once the atrium floods, the sea comes down the grand staircase like a weir: a white wall of water at the foot of the
+  // stairs on C and D, a current shoving everyone away from it, and a crowd still trying to climb up into it
+  var POUR = (function () {
+    var tex = canvasTex(64, function (x, s2) { x.clearRect(0, 0, s2, s2); for (var i = 0; i < 46; i++) { x.fillStyle = 'rgba(' + (200 + Math.random() * 55 | 0) + ',240,240,' + (0.2 + Math.random() * 0.6) + ')'; x.fillRect(Math.random() * s2, Math.random() * s2, 1 + Math.random() * 3, 8 + Math.random() * 40); } });
+    tex.repeat.set(2, 1); var M = new THREE.MeshBasicMaterial({ map: tex, color: 0xCFEDEA, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    var foam = new THREE.MeshBasicMaterial({ color: 0xE8F6F4, transparent: true, opacity: 0, depthWrite: false }), decks = {};
+    ['C', 'D'].forEach(function (dk) { var D = DECKS[dk], g = new THREE.Group(); g.position.set(46, 0, 14.4); D.group.add(g); g.visible = false;
+      [0, Math.PI / 2].forEach(function (ry) { var w = new THREE.Mesh(new THREE.PlaneGeometry(1.9, D.H), M); w.position.y = D.H / 2; w.rotation.y = ry; g.add(w); });
+      var f = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), foam); f.rotation.x = -Math.PI / 2; f.position.y = 0.04; g.add(f); decks[dk] = g; });
+    return { M: M, foam: foam, tex: tex, decks: decks };
+  })();
+  function pourOn(t) { return !TUT && depthAt('B', 46, t) > 0.2; }
+  function pourTick(dk, t, dt) {
+    var on = pourOn(t), k = POUR.M.opacity + ((on ? 0.85 : 0) - POUR.M.opacity) * Math.min(1, dt * 1.5); POUR.M.opacity = k; POUR.foam.opacity = k * 0.8; POUR.tex.offset.y -= dt * 2.4;
+    Object.keys(POUR.decks).forEach(function (d2) { POUR.decks[d2].visible = k > 0.02 && d2 === dk; });
+    if (!on || !POUR.decks[dk]) return;
+    if (Math.random() < dt * 24) splash(dk, 46 + (Math.random() - 0.5) * 1.6, 14.4 + (Math.random() - 0.5) * 1.2, 8, 1.6);
+    if (RUN.ev.chandelier == null) RUN.ev.chandelier = t + 22;
+    if (!G.pourSaid) { G.pourSaid = 1; say('Grand staircase', 'The atrium is flooding. The sea is coming DOWN the grand staircase, and people are still trying to climb up into it.'); think('It\'s pouring down the stairs. Not that way. Not the grand stair.', true); }
+    G.ents.forEach(function (e) { if (e.pourBark || !alive(e) || e.deck !== dk || Math.hypot(e.x - 46, e.z - 14.4) > 6 || Math.random() > dt * 0.6) return; e.pourBark = 1; bark(e, ['UP! Keep going UP!', 'It\'s coming down the stairs!', 'Grab the rail! The RAIL!', 'Push! It\'s the only way up!'][Math.floor(Math.random() * 4)], true); e.talkT = 2; });
+  }
+
+  // ================= NOOR'S OWN NIGHT =================
+  // while you search, Noor is living her own version of the sinking; what she did comes out when you find her, in notes
+  // she leaves for you if she goes looking, and on the end screen
+  var NOOR_DID = {
+    wait: ['Kept Ila and the Amar girls together under a table when the lights went.', 'Talked a panicking man down off the rail.', 'Tore up a tablecloth to bind Eli\'s arm.', 'Sang the star song until the children stopped crying.'],
+    flee: ['Tried the grand staircase. It was a wall of people.', 'Got Samira and Nadia up a deck, then came back for you.', 'Pulled Ruby Quill out of the crush on the stairs.', 'Found the crew stair locked, and kicked it until Otto came.'],
+    search: ['Went down three decks looking for you.', 'Left you notes on the way.', 'Shouted your name down every corridor.', 'Carried Ila through water up to her waist.']
+  };
+  var NOOR_NOTES = [];
+  function noorRunTick(dt) {
+    var n = G.byId.noor; if (!n || TUT || G.foundFamily || !alive(n)) return;
+    G.noorT = (G.noorT == null ? 25 : G.noorT) - dt; if (G.noorT > 0) return; G.noorT = 30 + Math.random() * 20;
+    var pool = NOOR_DID[RUN.noorMode] || NOOR_DID.wait, did = G.noorLog || (G.noorLog = []), next = pool.filter(function (l) { return did.indexOf(l) < 0; })[0]; if (next) did.push(next);
+    if (RUN.noorMode === 'search' && n.deck) {
+      var D = DECKS[n.deck], g = new THREE.Group(); g.position.set(n.x, 0, n.z); D.group.add(g);
+      var paper = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.2), new THREE.MeshBasicMaterial({ color: 0xF2EAD6 })); paper.rotation.x = -Math.PI / 2; paper.rotation.z = Math.random(); paper.position.y = 0.02; g.add(paper);
+      var ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xD49BE8, transparent: true, opacity: 0.7 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+      var where = { E: 'down here', D: 'on the bunk deck', C: 'on the cabin deck', B: 'in the atrium', A: 'on the boat deck' }[n.deck];
+      NOOR_NOTES.push({ dk: n.deck, x: n.x, z: n.z, g: g, read: false, text: 'Torn from Ila\'s drawing pad, in Noor\'s hand: "E. We were ' + where + '. Ila is with me, she\'s okay. Going up. Find us. N."' });
+    }
+  }
+  function noorNotesTick() { var E = G.ezra; NOOR_NOTES.forEach(function (nt) { if (nt.read || nt.dk !== E.deck || Math.hypot(nt.x - E.x, nt.z - E.z) > 1.4) return; nt.read = true; nt.g.children[1].visible = false; say('Noor\'s note', nt.text); think('Her handwriting. She\'s alive. She\'s looking for me.', true); G.notesRead = (G.notesRead || 0) + 1; }); }
+  function noorReunionLine() {
+    var did = G.noorLog || [], m = RUN.noorMode, last = did[did.length - 1] || '';
+    if (m === 'search') return G.notesRead ? 'You found my notes. You found us. Don\'t you EVER do that to me again.' : 'I went looking for you. Three decks. I left you notes, didn\'t you see them?';
+    if (m === 'flee') return /grand staircase/.test(did.join(' ')) ? 'We tried the grand stair. It was a wall of people. We came back for you.' : 'We tried to get up. We couldn\'t leave without you.';
+    return did.length ? 'I stayed, like we said. ' + last.replace(/\.$/, '') + '. I knew you\'d come.' : 'I stayed, like we said. I knew you\'d come down for us.';
+  }
+
+  // ================= CROWD PRESSURE =================
+  // bodies slow you, shove you, grab at you; a follower can be lost in the crush
+  function crushTick(dt) {
+    var E = G.ezra, near = G.ents.filter(function (e) { return alive(e) && e.deck === E.deck && !e.carried && e.state !== 'escaped' && dist(e, E) < 1.0 && G.followers.indexOf(e) < 0; }), n = near.length;
+    G.crushK = n >= 3 ? (keys.shift ? 0.8 : 0.55) : n >= 2 ? (keys.shift ? 0.9 : 0.78) : 1;
+    G.crushT = (G.crushT || 0) - dt;
+    if (n >= 3 && G.crushT <= 0) { G.crushT = 0.6 + Math.random() * 0.9; E.x += (Math.random() - 0.5) * 0.35; E.z += (Math.random() - 0.5) * 0.35; collide(E); G.shake = Math.max(G.shake, 0.25);
+      var who = near[Math.floor(Math.random() * n)]; if (!bubbles.some(function (b) { return b.e === who; }) && Math.random() < 0.5) { bark(who, ['Let me through!', 'Move! MOVE!', 'Stop pushing!', 'Has anyone seen my boy?', 'Don\'t you push me!'][Math.floor(Math.random() * 5)], true); who.talkT = 1.6; }
+      if (Math.random() < 0.25 && !G.grabbedSaid) { G.grabbedSaid = 1; think('Somebody\'s got my coat. Let go. LET GO.', true); } }
+    G.followers.slice().forEach(function (f) {
+      if (f.family || f.child && f.leader) return; var crowd = G.ents.filter(function (e) { return alive(e) && e !== f && e.deck === f.deck && dist(e, f) < 1.0; }).length;
+      if (crowd >= 3 && dist(f, E) > 3.2 && Math.random() < dt * 0.2) { G.followers.splice(G.followers.indexOf(f), 1); f.state = 'idle'; f.lostInCrush = true; G.lostInCrush = (G.lostInCrush || 0) + 1; think('Where\'s ' + f.name.split(' ')[0] + '? I lost ' + f.name.split(' ')[0] + ' in the crush.', true); updateParty(); }
+    });
+  }
+
+  // ================= THE COMPASS =================
+  // one quiet line at the top: which way your family is (or what you were told), then which way is up and out
+  function compassTick() {
+    var E = G.ezra, el = $('compass'); if (!el || TUT) { if (el) el.hidden = true; return; }
+    var n = G.byId.noor, tgt = null, label = '';
+    if (!G.foundFamily) { if (G.seenFam && alive(n)) { tgt = { deck: n.deck, x: n.x, z: n.z }; label = 'Noor and Ila'; } else if (G.hint === RUN.fam[3]) { tgt = { deck: RUN.fam[1], x: RUN.fam[2][0], z: RUN.fam[2][1] }; label = 'Where Noor said'; } else label = 'Find Noor and Ila'; }
+    else if (E.deck !== 'A') { var st = stairsOn(E.deck).filter(function (s) { return stairGoesUp(s, E.deck) && !s.locked; }).sort(function (a, b) { return Math.hypot(a.at[E.deck][0] - E.x, a.at[E.deck][1] - E.z) - Math.hypot(b.at[E.deck][0] - E.x, b.at[E.deck][1] - E.z); })[0]; if (st) { tgt = { deck: E.deck, x: st.at[E.deck][0], z: st.at[E.deck][1] }; label = st.name + ' · up'; } }
+    else { var bt = BOATS.filter(function (b) { return G.t < b.time && b.seats > 0; })[0]; if (bt) { tgt = { deck: 'A', x: bt.x, z: bt.z }; label = bt.name; } else label = 'The rail'; }
+    var arr = el.querySelector('.arr'), txt = el.querySelector('b'); el.hidden = false;
+    if (!tgt) { arr.style.opacity = 0; txt.textContent = label; return; }
+    if (tgt.deck !== E.deck) { var up = ORDER.indexOf(tgt.deck) > ORDER.indexOf(E.deck); arr.style.opacity = 1; arr.style.transform = 'rotate(' + (up ? 0 : 180) + 'deg)'; txt.textContent = label + ' · ' + DECKS[tgt.deck].name.split(' · ')[0] + (up ? ' (up)' : ' (down)'); return; }
+    var rel = Math.atan2(tgt.x - E.x, tgt.z - E.z) - CAM.yaw; arr.style.opacity = 1; arr.style.transform = 'rotate(' + (-rel * 180 / Math.PI) + 'deg)'; txt.textContent = label + ' · ' + Math.round(Math.hypot(tgt.x - E.x, tgt.z - E.z)) + ' m';
+  }
 
   // ================= LOW BEAMS AND NARROW GAPS: crawl under, squeeze past =================
   var LOW_MESH = [];
@@ -2309,7 +2402,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     // atrium chandelier falls on B
     if (ev.chandelier != null && t >= ev.chandelier && !G.evDone.chand) {
-      G.evDone.chand = 1; CHAND.visible = true; var L = DECKS.B.lamps[8]; if (L && !L.dead) killLamp(L);
+      G.evDone.chand = 1; G.chandFall = 0.001; var L = DECKS.B.lamps[8]; if (L && !L.dead) killLamp(L);
       G.ents.forEach(function (e) { if (alive(e) && e.deck === 'B' && Math.hypot(e.x - 48, e.z - 10) < 1.4) { e.state = 'lost'; e.how = 'under the chandelier'; } });
       blockRect('B', 46.6, 8.6, 49.4, 11.4, 8);
       if (G.ezra.deck === 'B') { G.shake = 1.0; say('Atrium', 'The chandelier tears loose and explodes across the compass floor.'); if (Math.hypot(G.ezra.x - 48, G.ezra.z - 10) < 2) G.breath = Math.max(0.1, G.breath - 0.5); }
@@ -2508,11 +2601,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     dd2 = Math.max(0.25, dd2);
     var lift = Math.max(0, 1.4 - dd2) * 0.35, sh = G.shake > 0 ? G.shake * 0.08 * MOTION() : 0; G.shake = Math.max(0, G.shake - dt);
-    var mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
-    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh + hyy, E.z + bz * dd2 + oz);
+    var swimB = depthAt(E.deck, E.x, t) > 1.5 ? Math.sin(E.phase) * 0.06 * MOTION() : 0, mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
+    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh + hyy + swimB, E.z + bz * dd2 + oz);
     ship.localToWorld(camLocal); if (!CAM.prev || CAM.prev.distanceTo(camLocal) > 3 || G.changing) { CAM.prev = camLocal.clone(); } else CAM.prev.lerp(camLocal, Math.min(1, dt * 12)); camera.position.copy(CAM.prev);
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
     ship.localToWorld(lookV); camera.lookAt(lookV);
+    if (G.reunion) { var R2 = G.reunion, nn = G.byId.noor; R2.t += dt; var mx = (E.x + nn.x) / 2, mz = (E.z + nn.z) / 2, ax = nn.x - E.x, az = nn.z - E.z, al = Math.hypot(ax, az) || 1, orb = R2.t * 0.15;
+      camLocal.set(mx - az / al * 1.9 * Math.cos(orb) + ax / al * 0.4, D.y + 1.45, mz + ax / al * 1.9 * Math.cos(orb) + az / al * 0.4); ship.localToWorld(camLocal); camera.position.copy(camLocal);
+      lookV.set(mx, D.y + 1.25, mz); ship.localToWorld(lookV); camera.lookAt(lookV);
+      if (R2.t > R2.dur) { G.reunion = null; document.body.classList.remove('cine'); } }
     var wade = depthAt(E.deck, E.x, t), mv = Math.hypot(E.vx, E.vz);
     camera.rotateZ((Math.sin(t * 0.55) * 0.012 * (1 + listDeg(t) / 12) + (G.lurch || 0) * 0.05 * Math.sin(t * 9)) * MOTION());
     if (wade > 0.2 && wade < 1.5 && mv > 0.2) camera.position.y += Math.sin(t * 7) * 0.025 * Math.min(1, wade) * MOTION();
@@ -2549,6 +2646,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   var lastHud = 0;
   function hud(dt) {
+    if (G && G.running) compassTick();
     $('clock').innerHTML = fmt(G.t) + '<small>after impact</small>';
     $('breath').style.width = (G.breath * 100).toFixed(0) + '%';
     $('breathBox').style.borderColor = G.breath < 0.4 ? 'var(--danger)' : '';
@@ -2771,6 +2869,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     try { localStorage.setItem('nh.islandMemory', JSON.stringify({ at: Date.now(), letGoOfIla: G.letGo, people: memo })); } catch (err) {}
     var seenHelp = (G.helpLog || []).filter(function (hp) { return G.byId[hp[0]].sawHelp; });
     if (seenHelp.length) h += '<h3>Kindness you saw</h3><ul>' + seenHelp.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + ' by the hand.</li>'; }).join('') + '</ul>';
+    if (G.noorLog && G.noorLog.length) h += '<h3>Noor\'s night</h3><ul>' + G.noorLog.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+    if (G.lostInCrush) h += '<p class="note">' + G.lostInCrush + (G.lostInCrush > 1 ? ' people' : ' person') + ' you were leading lost in the crush.</p>';
     h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>The ship took about ' + Math.round(RUN.minutes + T_START / 60) + ' minutes to go down (' + Math.round(RUN.minutes) + ' minutes of play)</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + (RUN.breach2 ? '<li>A second breach opened aft at ' + fmt(RUN.breach2.t0) + '</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
     G.ents.forEach(function (e) { if (e.plea) endPlea(e, e.state === 'pinned' ? 'left' : 'ignored'); });
     var jr = journal(), jn = Object.keys(jr).length;
@@ -2787,7 +2887,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
 
   // ================= AUDIO =================
-  var muffle = null, NOISE = null, stepPh = 0, VOL = 0.5, crowd = null;
+  var muffle = null, NOISE = null, stepPh = 0, VOL = 0.5, crowd = null, rush = null, cryT = 8;
   function coughSnd() { if (!AC || muted || !NOISE) return; [0, 0.35, 0.8].forEach(function (d) { setTimeout(function () { var src = AC.createBufferSource(); src.buffer = NOISE; src.playbackRate.value = 0.55; var f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4; var g = AC.createGain(); g.gain.value = 0.5; src.connect(f); f.connect(g); g.connect(master); src.start(); }, d * 1000); }); }
   function step(wet, k) { if (!AC || muted || !NOISE) return; var src = AC.createBufferSource(); src.buffer = NOISE; src.playbackRate.value = wet ? 0.7 + Math.random() * 0.2 : 1.6 + Math.random() * 0.4; var f = AC.createBiquadFilter(); f.type = wet ? 'bandpass' : 'lowpass'; f.frequency.value = wet ? 700 + Math.random() * 400 : 900; f.Q.value = wet ? 0.8 : 0.5; var g = AC.createGain(); g.gain.value = (wet ? 0.35 : 0.12) * k; src.connect(f); f.connect(g); g.connect(master); src.start(); }
   var AC = null, master = null, rumble = null, slosh = null, muted = false, alarmT = 0, creakT = 6, heartT = 0;
@@ -2807,15 +2907,23 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.7;
         crowd = AC.createGain(); crowd.gain.value = 0; var cs = AC.createBufferSource(); cs.buffer = wbuf; cs.loop = true; [420, 900, 1700].forEach(function (fq, i) { var bpf = AC.createBiquadFilter(); bpf.type = 'bandpass'; bpf.frequency.value = fq; bpf.Q.value = 6; var lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 2.3 + i * 1.7; lg.gain.value = fq * 0.25; lfo.connect(lg); lg.connect(bpf.frequency); lfo.start(); cs.connect(bpf); bpf.connect(crowd); }); crowd.connect(master); cs.start();
         slosh = AC.createGain(); slosh.gain.value = 0; ws.connect(bp); bp.connect(slosh); slosh.connect(master); ws.start();
+        // rushing water: a broad roar that grows near surges, the staircase pour and the breaches
+        var rs = AC.createBufferSource(); rs.buffer = wbuf; rs.loop = true; var rbp = AC.createBiquadFilter(); rbp.type = 'bandpass'; rbp.frequency.value = 520; rbp.Q.value = 0.45; rush = AC.createGain(); rush.gain.value = 0; rs.connect(rbp); rbp.connect(rush); rush.connect(master); rs.start();
       }
       if (AC.state === 'suspended') AC.resume();
     } catch (e) { AC = null; }
   }
   function stopAudio() { if (AC && AC.state === 'running') AC.suspend(); }
   function beep(f, dur, vol) { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
-  function creak() { if (!AC || muted) return; var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), now = AC.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + Math.random() * 40, now); o.frequency.linearRampToValueAtTime(40 + Math.random() * 30, now + 1.6); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 1.9); }
+  function creak(base) { if (!AC || muted) return; base = base || 70; var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), now = AC.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(base + Math.random() * 40, now); o.frequency.linearRampToValueAtTime(40 + Math.random() * 30, now + 1.6); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 1.9); }
   function boom() { if (!AC || muted) return; var len = AC.sampleRate * 3, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 1.3; s.connect(f); f.connect(g); g.connect(master); s.start(); }
   function creakBig() { if (!AC || muted) return; creak(); setTimeout(creak, 180); var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(48, now); o.frequency.linearRampToValueAtTime(30, now + 1.2); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4); o.connect(g); g.connect(master); o.start(now); o.stop(now + 1.5); }
+  function cry() { if (!AC || muted) return; var now = AC.currentTime, o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), pan = AC.createStereoPanner ? AC.createStereoPanner() : null, f0 = 480 + Math.random() * 260;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, now); o.frequency.linearRampToValueAtTime(f0 * 1.35, now + 0.25); o.frequency.linearRampToValueAtTime(f0 * 0.8, now + 0.9);
+    f.type = 'bandpass'; f.frequency.value = 1100 + Math.random() * 600; f.Q.value = 3; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.022, now + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+    o.connect(f); f.connect(g); if (pan) { pan.pan.value = Math.random() * 2 - 1; g.connect(pan); pan.connect(master); } else g.connect(master); o.start(now); o.stop(now + 1.05); }
+  function gasp() { if (!AC || muted || !NOISE) return; var now = AC.currentTime, s2 = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s2.buffer = NOISE; f.type = 'bandpass'; f.frequency.setValueAtTime(900, now); f.frequency.linearRampToValueAtTime(2300, now + 0.28); f.Q.value = 1.4;
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.32, now + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32); s2.connect(f); f.connect(g); g.connect(master); s2.start(now); }
   function thump() { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(70, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.15); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.22); }
   var hymn = { next: 0, step: 0, gain: null };
   var HYMN = { beat: 0.72, bars: [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65], [40, 56, 59, 64], [45, 57, 60, 64]],
@@ -2844,7 +2952,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     alarmT -= dt; if (alarmT <= 0) { alarmT = 2.2; beep(740, 0.35, 0.05); setTimeout(function () { beep(587, 0.35, 0.05); }, 380); }
     var dE = depthAt(G.ezra.deck, G.ezra.x, G.t), mv = Math.hypot(G.ezra.vx, G.ezra.vz);
     slosh.gain.value = Math.min(0.4, dE * 0.12 + (dE > 0.05 ? mv * 0.05 : 0)) * (0.7 + 0.3 * Math.sin(G.t * 2.3));
-    creakT -= dt; if (creakT <= 0) { creakT = 5 + Math.random() * 7; creak(); }
+    // steel groans by deck: low and often in the engine room, higher and rarer up top; more as she goes
+    var dkBase = { A: 95, B: 84, C: 74, D: 62, E: 50 }[G.ezra.deck] || 70, late = Math.min(1, (G.t - T_START) / 280);
+    creakT -= dt; if (creakT <= 0) { creakT = (5 + Math.random() * 7) * (1 - late * 0.5) * ({ E: 0.6, D: 0.8 }[G.ezra.deck] || 1); creak(dkBase); }
+    if (rush) { var E2 = G.ezra, nearR = 0; SURGE.forEach(function (S2) { if (S2.dk === E2.deck) nearR = Math.max(nearR, 1 - Math.abs(S2.x - E2.x) / 18); }); if (pourOn(G.t) && (E2.deck === 'C' || E2.deck === 'D' || E2.deck === 'B')) nearR = Math.max(nearR, 1 - Math.hypot(E2.x - 46, E2.z - 14.4) / 16); var ed = waterEdge(E2.deck, G.t); if (ed) nearR = Math.max(nearR, (1 - Math.abs(ed.x - E2.x) / 14) * 0.5); rush.gain.value += (Math.max(0, nearR) * 0.38 - rush.gain.value) * Math.min(1, dt * 3); }
+    // far-off cries through the hull, fewer as the night goes on
+    cryT -= dt; if (cryT <= 0) { var living = G.ents.filter(alive).length; cryT = 6 + Math.random() * 10 + (60 - living) * 0.2; if (G.t < BREAK + 60 && Math.random() < living / 60) cry(); }
+    // the gasp when you break the surface after holding your breath
+    if (G.breath < 0.55) G.wasLow = true; if (G.wasLow && G.breath > 0.7) { G.wasLow = false; gasp(); if (Math.random() < 0.6) think(['*gasps* Air. AIR.', 'Breathe. Just breathe.', '*coughing* Okay. Okay.'][Math.floor(Math.random() * 3)], true); }
     if (crowd) { var np = 0; G.ents.forEach(function (e) { if (alive(e) && e.deck === G.ezra.deck && dist(e, G.ezra) < 14) np += e.state === 'panic' || e.plea ? 1 : (e.state === 'go' ? 0.3 : 0); }); crowd.gain.value += (Math.min(0.5, np * 0.06) - crowd.gain.value) * Math.min(1, dt * 2); }
     if (mv > 0.4 && dE < 1.5) { var ph = Math.sin(G.ezra.phase); if ((ph > 0) !== (stepPh > 0)) { step(dE > 0.08, Math.min(1, mv / 3)); if (dE > 0.08 && dE < 1.3) splash(G.ezra.deck, G.ezra.x, G.ezra.z, 6 + Math.round(mv * 2), 0.4 + Math.min(0.5, dE)); } stepPh = ph; }
     if (G.breath < 0.55) { heartT -= dt; if (heartT <= 0) { heartT = 0.45 + G.breath; thump(); setTimeout(thump, 160); } }
