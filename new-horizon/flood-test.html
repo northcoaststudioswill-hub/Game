@@ -73,12 +73,37 @@ body.subs-xl #toast, body.subs-xl #thought, body.subs-xl #cineLine, body.subs-xl
 #under { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(30,80,66,.28), rgba(3,20,18,.9)); }
 #fade { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #000; opacity: 0; transition: opacity .25s; }
 
-.touch { position: fixed; z-index: 4; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
-#stick { left: max(18px, env(safe-area-inset-left, 0px)); width: 130px; height: 130px; border-radius: 50%; border: 1px solid var(--line); background: rgba(12,19,32,.45); touch-action: none; }
-#nub { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(216,166,75,.55); }
-#pads { right: max(18px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: repeat(2, 64px); gap: 8px; }
-#pads button { height: 52px; border-radius: 10px; border: 1px solid var(--line); background: rgba(12,19,32,.7); color: var(--ink); font-family: var(--mono); font-size: .7rem; touch-action: none; }
-#pads button b { display: block; color: var(--gold); font-size: .95rem; }
+.touch { position: fixed; z-index: 4; }
+#stickZone { left: 0; top: 18vh; bottom: 0; width: 46vw; touch-action: none; }
+#stick { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 1px solid rgba(216,166,75,.35); background: rgba(12,19,32,.35); left: 96px; top: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); opacity: .55; transition: opacity .2s; pointer-events: none; }
+#stickZone.on #stick { opacity: 1; }
+#nub { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(216,166,75,.6); box-shadow: 0 0 18px rgba(216,166,75,.35); }
+#pads { right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); width: 210px; height: 210px; pointer-events: none; }
+#pads button { position: absolute; pointer-events: auto; border-radius: 50%; border: 1px solid var(--line); background: rgba(12,19,32,.72); color: var(--ink); font-family: var(--mono); font-size: .6rem; line-height: 1.1; touch-action: none; padding: 0 4px; overflow: hidden; transition: transform .08s, opacity .2s, border-color .2s; }
+#pads button b { display: block; color: var(--gold); font-size: 1rem; }
+#pads button.dim { opacity: .28; }
+#pads button.live { border-color: var(--gold); box-shadow: 0 0 14px rgba(216,166,75,.35); }
+#pads button:active, #pads button.down { transform: scale(.92); background: rgba(216,166,75,.25); }
+#pads .act { width: 96px; height: 96px; right: 0; bottom: 0; font-size: .64rem; }
+#pads .act b { font-size: 1.3rem; }
+#pads [data-k=q] { width: 62px; height: 62px; right: 104px; bottom: 6px; }
+#pads [data-k=f] { width: 62px; height: 62px; right: 96px; bottom: 74px; }
+#pads [data-k=" "] { width: 62px; height: 62px; right: 34px; bottom: 104px; }
+#pads [data-k=c] { width: 52px; height: 52px; right: 0; bottom: 172px; }
+#pads [data-k=shift] { width: 52px; height: 52px; right: 160px; bottom: 136px; }
+#pads [data-k=x] { width: 52px; height: 52px; right: 58px; bottom: 172px; }
+#tbar { top: max(10px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; gap: 6px; }
+#tbar button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: rgba(12,19,32,.7); color: var(--ink); font-family: var(--mono); font-size: .62rem; touch-action: none; }
+#tbar button.on { border-color: var(--gold); color: var(--gold); }
+body.touchui .hud.tr { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); }
+body.touchui #keys { display: none; }
+body.climbing #pads button:not(.act) { opacity: .2; }
+body.touchui #fast, body.touchui #mute { display: none; }
+body.touchui .hud.tl { transform: scale(.8); transform-origin: top left; max-width: 52vw; }
+body.touchui #toast { top: 24%; max-width: 46vw; font-size: .82rem; padding: 7px 12px; }
+body.touchui #thought { bottom: 30%; max-width: 50vw; font-size: .9rem; }
+@media (orientation: portrait) { body.touchui .hud.tl { max-width: 80vw; } body.touchui #toast { max-width: 76vw; top: 22%; } body.touchui #thought { max-width: 80vw; bottom: 34%; } }
+@media (orientation: portrait) { #pads { transform: scale(.86); transform-origin: bottom right; } #stickZone { top: 40vh; } }
 
 input[type=range] { accent-color: var(--gold); }
 .ctrlgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 12px 0; }
@@ -157,13 +182,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <button type="button" id="mute" aria-pressed="false">Sound on</button>
 </div>
 
-<div class="touch" id="stick" hidden><div id="nub"></div></div>
+<div class="touch" id="stickZone" hidden><div id="stick"><div id="nub"></div></div></div>
 <div class="touch" id="pads" hidden>
-  <button type="button" data-k="e"><b>E</b>Lead / Up</button>
-  <button type="button" data-k="q"><b>Q</b>Point / Down</button>
-  <button type="button" data-k="f"><b>F</b>Calm</button>
-  <button type="button" data-k="shift"><b>⇧</b>Push</button>
+  <button type="button" class="act" data-k="e"><b>E</b><span>Act</span></button>
+  <button type="button" data-k="q"><b>Q</b><span>Point</span></button>
+  <button type="button" data-k="f"><b>F</b><span>Calm</span></button>
+  <button type="button" data-k=" "><b>⤒</b><span>Vault</span></button>
+  <button type="button" data-k="c"><b>C</b><span>Carry</span></button>
+  <button type="button" data-k="shift"><b>⇧</b><span>Push</span></button>
+  <button type="button" data-k="x"><b>X</b><span>Axe</span></button>
 </div>
+<div class="touch" id="tbar" hidden><button type="button" data-k="l" aria-label="Flashlight">Light</button><button type="button" data-k="z" aria-label="Crouch">Duck</button><button type="button" data-k="m" aria-label="Map">Map</button><button type="button" data-k="p" aria-label="Pause">❚❚</button></div>
 
 <div class="overlay" id="intro">
   <div class="sheet">
@@ -3302,7 +3331,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var sparkV = new THREE.Vector3();
   function sparks(dk, x, z, n) { var D = DECKS[dk]; sparkV.set(x, D.H - 0.1, z); D.group.localToWorld(sparkV); for (var k = 0; k < n; k++) { var i = SPARK.i = (SPARK.i + 1) % SPARK.n; SPARK.pos.set([sparkV.x, sparkV.y, sparkV.z], i * 3); SPARK.vel.set([(Math.random() - 0.5) * 3, Math.random() * 1.5, (Math.random() - 0.5) * 3], i * 3); SPARK.life[i] = 0.6 + Math.random() * 0.8; } }
   function sparkTick(dt) { for (var i = 0; i < SPARK.n; i++) { if (SPARK.life[i] <= 0) { SPARK.pos[i * 3 + 1] = -99; continue; } SPARK.life[i] -= dt; SPARK.vel[i * 3 + 1] -= 9.8 * dt; SPARK.pos[i * 3] += SPARK.vel[i * 3] * dt; SPARK.pos[i * 3 + 1] += SPARK.vel[i * 3 + 1] * dt; SPARK.pos[i * 3 + 2] += SPARK.vel[i * 3 + 2] * dt; } SPARK.pts.geometry.attributes.position.needsUpdate = true; }
-  function hullBreakFx() {
+  function hullBreakFx() { buzz([300, 100, 500]);
     var E = G.ezra, D = DECKS[E.deck], ed = waterEdge(E.deck, G.t); if (ed) spawnSurge(E.deck, ed.x - ed.dir * 3, ed.dir, RUN.sink === 'break' ? 1.8 : 1.4); G.breakFx = { t: 0, dk: E.deck, wave: D.lamps.slice().sort(function (a, b) { return b.x - a.x; }) };
     crowdReact(true); G.wideT = 3;
     for (var b = 0; b < 6; b++) sparks(E.deck, E.x + (Math.random() - 0.5) * 8, E.z + (Math.random() - 0.5) * 4, 40);
@@ -3784,26 +3813,35 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   });
   window.addEventListener('pointermove', function (ev) {
     if (document.pointerLockElement === canvas) { look(ev.movementX, ev.movementY); return; }
-    if (dragging && ev.pointerId === dragging.id) { look(ev.clientX - dragging.x, ev.clientY - dragging.y); dragging.x = ev.clientX; dragging.y = ev.clientY; }
+    if (dragging && ev.pointerId === dragging.id) { var tk = ev.pointerType === 'touch' ? 1.5 : 1; look((ev.clientX - dragging.x) * tk, (ev.clientY - dragging.y) * tk); dragging.x = ev.clientX; dragging.y = ev.clientY; }
   });
   window.addEventListener('pointerup', function (ev) { if (dragging && ev.pointerId === dragging.id) dragging = null; });
   window.addEventListener('pointercancel', function () { dragging = null; });
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (coarse) { $('stick').hidden = false; $('pads').hidden = false; }
+  if (coarse || /[#&]touch/.test(location.hash)) { $('stickZone').hidden = false; $('pads').hidden = false; $('tbar').hidden = false; document.body.classList.add('touchui'); }
+  // phone controls: a floating stick wherever your left thumb lands, drag anywhere on the right to look,
+  // and an action cluster that lights up and relabels itself with whatever you can do right now
   (function () {
-    var el = $('stick'), nub = $('nub'), id = null;
-    function upd(ev) { var r = el.getBoundingClientRect(); var x = (ev.clientX - r.left - r.width / 2) / (r.width / 2), y = (ev.clientY - r.top - r.height / 2) / (r.height / 2); var l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; nub.style.transform = 'translate(' + x * 40 + 'px,' + y * 40 + 'px)'; }
-    el.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); id = ev.pointerId; el.setPointerCapture(id); upd(ev); });
-    el.addEventListener('pointermove', function (ev) { if (ev.pointerId === id) upd(ev); });
-    function end() { id = null; stick.x = stick.y = 0; nub.style.transform = ''; }
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) {
-      var k = b.getAttribute('data-k');
-      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); b.setPointerCapture(ev.pointerId); tap(k); keys[k] = true; });
-      var up = function () { keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-    });
+    var zone = $('stickZone'), el = $('stick'), nub = $('nub'), id = null, ox = 0, oy = 0;
+    function upd(ev) { var x = (ev.clientX - ox) / 58, y = (ev.clientY - oy) / 58, l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (l < 0.12) { x = y = 0; } stick.x = x; stick.y = y; nub.style.transform = 'translate(' + x * 44 + 'px,' + y * 44 + 'px)'; }
+    zone.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); if (id != null) return; id = ev.pointerId; zone.setPointerCapture(id); var r = zone.getBoundingClientRect(); ox = ev.clientX; oy = ev.clientY; el.style.left = (ox - r.left) + 'px'; el.style.top = (oy - r.top) + 'px'; zone.classList.add('on'); upd(ev); });
+    zone.addEventListener('pointermove', function (ev) { if (ev.pointerId === id) upd(ev); });
+    function end(ev) { if (ev && ev.pointerId !== id) return; id = null; stick.x = stick.y = 0; nub.style.transform = ''; zone.classList.remove('on'); el.style.left = ''; el.style.top = ''; }
+    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+    function press(b, k) {
+      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); try { b.setPointerCapture(ev.pointerId); } catch (e) {} b.classList.add('down'); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+        if (k === 'p') { if (G && G.paused) resumeGame(); else pauseGame(); return; } if (k === 'm') { if (G) G.showMap = !G.showMap; b.classList.toggle('on', !!(G && G.showMap)); return; }
+        if (!keys[k]) tap(k); keys[k] = true; if (k === 'l' || k === 'z') setTimeout(function () { keys[k] = false; b.classList.remove('down'); }, 120); });
+      var up = function () { b.classList.remove('down'); if (k !== 'l' && k !== 'z') keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('#pads button, #tbar button'), function (b) { press(b, b.getAttribute('data-k')); });
   })();
-
+  var TOUCH_KEYS = { E: 'e', Q: 'q', F: 'f', C: 'c', X: 'x', Space: ' ', '⇧': 'shift' }, touchLast = '';
+  function touchSync(ks) {
+    if ($('pads').hidden) return; var sig = ks.join(''); if (sig === touchLast) return; touchLast = sig; var live = {};
+    ks.forEach(function (h) { var m = /<b>([^<]*)<\/b>([^<]*)/.exec(h); if (m && TOUCH_KEYS[m[1]] != null) live[TOUCH_KEYS[m[1]]] = m[2].trim(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) { var k = b.getAttribute('data-k'), on = live[k] != null; b.classList.toggle('live', on); b.classList.toggle('dim', !on && k !== 'e'); if (on && live[k]) b.querySelector('span').textContent = live[k].replace(/^Hold to /, 'Hold: ').slice(0, 16); else if (k === 'e' && !on) b.querySelector('span').textContent = 'Act'; });
+  }
   // ================= INTERACTION =================
   var focus = null;
   function nearestPerson() { var best = null, bd = 1.6; G.ents.forEach(function (e) { if (!alive(e)) return; var d = dist(e, G.ezra); if (d < bd) { bd = d; best = e; } }); return best; }
@@ -4666,7 +4704,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.ents.forEach(function (c) { if (alive(c) && c.deck === E.deck && dist(c, E) < 20 && !c.carried && !c.m.rd && G.followers.indexOf(c) < 0) knockDown(c, (Math.random() - 0.5) * 2, 3 + Math.random() * 2, 3, 3); });
   }
   function capRollTick(dt) {
-    var R = G.capRoll; R.t += dt; G.shake = Math.max(G.shake, 1.2);
+    var R = G.capRoll; if (!R.bz) { R.bz = 1; buzz([200, 80, 300, 80, 400]); } R.t += dt; G.shake = Math.max(G.shake, 1.2);
     if (R.t > 2.2) $('capFade').style.opacity = 1; if (R.t > 2.6) { G.capRoll = null; capEnter(); }
   }
   function capEnter() {
@@ -4705,7 +4743,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // under the doors: the boost
     var atWall = Math.abs(E.cx - (C.W - 0.8)) < 0.9 && Math.abs(E.cz - 7) < 1.2, helper = P.group.filter(function (f) { return !f.child && P.made.indexOf(f) < 0; }).sort(function (a, b) { return (b.id === 'noor') - (a.id === 'noor'); })[0];
     var reach = C.SILL - P.level < 1.3; // swimming high enough to grab the sill yourself
-    if (P.phase === 'free') { $('hold').hidden = !(atWall && (helper || reach)); $('holdLabel').textContent = reach ? 'E: grab the sill' : (helper && helper.id === 'noor' ? 'E: boost Noor up' : 'E: boost them up'); $('holdBar').style.width = '0'; } else { $('holdBar').style.width = Math.min(100, P.boostT / 4 * 100) + '%'; }
+    if (P.phase === 'free') { $('hold').hidden = !(atWall && (helper || reach)); $('holdLabel').textContent = reach ? 'E: grab the sill' : (helper && helper.id === 'noor' ? 'E: boost Noor up' : 'E: boost them up'); $('holdBar').style.width = '0'; touchSync(atWall && (helper || reach) ? ['<b>E</b>' + (reach ? 'Grab the sill' : (helper && helper.id === 'noor' ? 'Boost Noor' : 'Boost them'))] : []); } else { $('holdBar').style.width = Math.min(100, P.boostT / 4 * 100) + '%'; }
     if (P.phase === 'free' && atWall && keys.e && (helper || reach)) { P.phase = helper && !reach ? 'boost' : 'climb'; P.boostT = 0; P.helper = helper; P.queue = P.group.filter(function (f) { return P.made.indexOf(f) < 0 && f !== helper; }); if (helper) { helper.boosting = true; if (helper.id === 'noor') say('Noor', ['Ready. Lift!', 'On three. One, two-'][Math.floor(Math.random() * 2)]); } }
     if (P.phase === 'boost') capBoostTick(dt);
     else if (P.phase === 'climb') capClimbTick(dt);
@@ -4764,7 +4802,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ---- slow motion for a near miss: a beat of slowed time, muffled sound, a tightened frame
   function nearMiss(line) {
     if (!G || (G.slowCd || 0) > 0 || TUT) return; G.slowT = 1.1; G.slowCd = 7; G.shake = Math.max(G.shake, 0.6);
-    document.body.classList.add('slowmo'); if (line) setTimeout(function () { if (G && G.running) think(line, true); }, 500);
+    document.body.classList.add('slowmo'); buzz([30, 40, 70]); if (line) setTimeout(function () { if (G && G.running) think(line, true); }, 500);
   }
 
   // ================= SET PIECE: THE TILTING DECK =================
@@ -5318,6 +5356,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   var lastHud = 0;
   function hud(dt) {
+    if (document.body.classList.contains('touchui')) { var cl = $('cineLine'); if (/[Hh]old [WE]\b/.test(cl.textContent)) cl.textContent = cl.textContent.replace(/Hold W/g, 'Push the stick up').replace(/hold W/g, 'push the stick up').replace(/Hold E/g, 'Hold the action button').replace(/hold E/g, 'hold the action button'); }
     if (G && G.running) compassTick();
     $('clock').innerHTML = fmt(G.t) + '<small>after impact</small>';
     $('breath').style.width = (G.breath * 100).toFixed(0) + '%';
@@ -5350,7 +5389,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var ncl = nearClue(); if (ncl && !who) { who = 'Something on the floor<span>It glints in the light.</span>'; ks.push('<span class="k"><b>E</b>Look</span>'); }
     var sdr = nearStuckDoor(); if (sdr && !who) { who = 'Watertight door<span>Shut under pressure. Water is leaning on the other side.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
     if (G.vaultNear && !who) { who = 'Wreckage<span>A table, luggage, a fallen beam. Blocking the corridor.</span>'; ks.push('<span class="k"><b>Space</b>Vault over</span>'); } else if (G.vaultNear) ks.push('<span class="k"><b>Space</b>Vault</span>');
-    $('who').innerHTML = who; $('keys').innerHTML = ks.join('');
+    $('who').innerHTML = who; $('keys').innerHTML = ks.join(''); touchSync(ks);
     var tag = $('nameTag');
     if (p && !(s && stairCloser(s))) { p.m.root.getWorldPosition(tmp); tmp.y += 1.5; tmp.project(camera); tag.hidden = false; tag.textContent = p.name; tag.style.left = ((tmp.x + 1) / 2 * window.innerWidth) + 'px'; tag.style.top = ((1 - tmp.y) / 2 * window.innerHeight) + 'px'; }
     else tag.hidden = true;
@@ -5659,6 +5698,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var prev = performance.now();
   // ---- adaptive resolution: hold ~50+ fps on slower machines
   var PERF = { acc: 0, n: 0, t0: performance.now(), pr: Math.min(window.devicePixelRatio || 1, 2), maxPr: Math.min(window.devicePixelRatio || 1, 2) };
+  // phones: start leaner (the oil-paint pass and the floor mirror are the costliest), then let the auto-quality climb
+  if (coarse && !/hq/.test(location.hash)) { PERF.pr = PERF.maxPr = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(PERF.pr); NH_POST.paint = 0; if (typeof MIRROR !== 'undefined') MIRROR.enabled = false; }
+  function buzz(p) { if (navigator.vibrate && document.body.classList.contains('touchui')) try { navigator.vibrate(p); } catch (e) {} }
   function perfTick(now) {
     PERF.n++; if (now - PERF.t0 < 2000 || /hq/.test(location.hash)) return; var fps = PERF.n * 1000 / (now - PERF.t0); PERF.n = 0; PERF.t0 = now;
     var np = PERF.pr; if (fps < 42 && PERF.pr > 0.6) np = Math.max(0.6, PERF.pr - 0.2); else if (fps > 57 && PERF.pr < PERF.maxPr) np = Math.min(PERF.maxPr, PERF.pr + 0.1);
