@@ -1198,6 +1198,26 @@ the crowd are out (people a game adds are always out) and how fast a body has to
 
 kit: `addPedestrian`, `knockPedestrian`, `pedestrians`
 
+## weather
+
+*kits · on · needs render, camera, sound · uses missions, enemies*
+
+```
+WEATHER: a sky that moves through the day, and rain, storms, fog and snow.
+Game file (either part on its own):
+"daynight": { "hour": 9, "dayMinutes": 12, "run": true }   the clock starts at 9:00 and a whole day takes 12 minutes
+"weather":  { "now": "clear", "change": true, "kinds": ["clear", "cloudy", "rain", "fog"], "every": [120, 300] }
+Day and night: the sky's colour, the sun's height, colour and strength, the soft light and the fog follow the hour;
+at night glows switch on ({ "type": "glow", "at": [x, y, z], "color": "#ffcf8a", "radius": 10 }, lamps, windows).
+Shops with "hours": [8, 20] close outside them; enemies with "time": "night" (or "day") only come out then.
+Weather: clear, cloudy (dimmer, greyer), rain (falling drops around the camera and its sound), storm (rain, dark,
+lightning and thunder), fog (the far fades out), snow (slow flakes). With "change" it moves between the kinds every
+few minutes, easing from one to the next. A trigger can do { "weather": "storm" } or { "hour": 21 }.
+kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind), kit.weather(). Events: 'night', 'day', 'weather' (kind).
+```
+
+kit: `hour`, `isNight`, `setHour`, `setWeather`, `timeSpeed`, `weather`
+
 ## city
 
 *content · off (content pack: switch on) · needs level, render, character, motion, sound, ui, camera, walkers, streets · uses props, physics, items, powers*

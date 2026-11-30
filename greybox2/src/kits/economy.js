@@ -166,6 +166,8 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
   });
   // ---- shops and workbenches: a booth to walk up to; interact opens its sheet
   const SHOPS = [], wood = new T.MeshStandardMaterial({ color: 0x9a7048, roughness: 0.8 });
+  // a shop with "hours": [8, 20] keeps them when the day and night kit runs the clock
+  const closed = (S) => { const h = S.spec.hours, now = gb.kit.hour ? gb.kit.hour() : null; if (!h || now === null) return false; return h[0] < h[1] ? now < h[0] || now >= h[1] : now < h[0] && now >= h[1]; };
   function booth(s, top) {
     const [x, y, z] = s.at || [0, 0, 0], g = new T.Group();
     const desk = new T.Mesh(new T.BoxGeometry(2, 1, 0.8), wood); desk.position.y = 0.5; g.add(desk);
@@ -179,7 +181,7 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
     const solid = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y0: y, y1: y + 1, ramp: null, climb: false };
     gb.level.solids.push(solid);
     const S = { spec: s, g, solid, name: s.name || (top ? 'Shop' : 'Workbench'), sells: s.sells || Object.keys(GOODS).filter((k) => k !== 'coin'), buys: s.buys !== false, prices: s.prices, craft: !top };
-    S.it = gb.interact.add({ name: S.name, pos: () => ({ x: x + fx * 0.9, y: y + 0.9, z: z + fz * 0.9 }), radius: 1.8, facing: false, prompt: () => (top ? 'Shop: ' + S.name : 'Craft'), use: (c) => { if (c.player === 0) open(S); } });
+    S.it = gb.interact.add({ name: S.name, pos: () => ({ x: x + fx * 0.9, y: y + 0.9, z: z + fz * 0.9 }), radius: 1.8, facing: false, prompt: () => (closed(S) ? S.name + ': closed (opens ' + S.spec.hours[0] + ':00)' : top ? 'Shop: ' + S.name : 'Craft'), use: (c) => { if (c.player !== 0) return; if (closed(S)) gb.ui.toast('Closed. Opens at ' + S.spec.hours[0] + ':00'); else open(S); } });
     SHOPS.push(S);
     return S;
   }
