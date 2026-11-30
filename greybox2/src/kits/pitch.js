@@ -1,0 +1,253 @@
+/* PITCH: a game from a few sentences. A pitch is read into a plan, and the plan is built with the kits, so every game
+   it makes is ordinary greybox data that the editors can change afterwards.
+
+     plan    { title, subtitle, genre: dungeon | town | course | arena | explore, extra: [a second area], hero (words about
+             the hero), foes: [{ kind: grunt | archer | brute | biter, name }], many: 0.5-2, difficulty: easy | normal | hard,
+             currency, shop, talkers: [{ name, role: elder | merchant | guard | friend | stranger, lines: [...] }],
+             quests: { main, second } (names), music, mood, weather, hour, dayCycle, size: small | medium | large }
+     build   the level generator lays out the area(s), the enemy kit fills them, the economy adds a shop and loot,
+             quests are made to fit the place (defeat, collect, buy, reach), talkers get dialogue that starts or helps
+             with them, the hero gets a look from the words about them, music, ambience, weather and the hour come
+             from the mood, and the menus, side panel and tips are switched on. The same pitch makes the same game
+             (a seed from the words); another seed makes another take on it.
+
+   kit.pitchPlan(text) -> plan (read on the device, no AI), kit.pitchBuild(plan, seed) -> { game, log, warnings },
+   kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
+   building is the same. */
+GB.module('pitch', { needs: ['level'], uses: ['levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
+  const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
+  const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
+  const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 99991 + 1; };
+  const cap = (s) => String(s || '').replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  const GENRES = {
+    dungeon: ['dungeon', 'dungeons', 'crawl', 'crawler', 'cave', 'caves', 'crypt', 'catacombs', 'tomb', 'roguelike', 'roguelite', 'underground', 'maze', 'labyrinth', 'mine', 'mines', 'sewer', 'sewers', 'ruins', 'deep'],
+    town: ['town', 'village', 'city', 'shop', 'shops', 'merchant', 'villagers', 'townsfolk', 'market', 'rpg', 'cozy', 'farm', 'neighbours', 'neighbors', 'quest giver', 'quests'],
+    course: ['platformer', 'platforming', 'parkour', 'obstacle', 'obstacles', 'climb', 'climbing', 'jump', 'jumping', 'course', 'tower', 'speedrun', 'climber'],
+    arena: ['arena', 'waves', 'wave', 'survive', 'survival', 'brawler', 'brawl', 'horde', 'colosseum', 'last stand', 'gauntlet'],
+    explore: ['explore', 'exploring', 'exploration', 'collect', 'collecting', 'treasure', 'hunt', 'scavenger', 'wander', 'open world', 'island']
+  };
+  const FOES = [
+    ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'beetle', 'beetles', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
+    ['archer', ['archer', 'archers', 'bandit', 'bandits', 'sniper', 'snipers', 'hunter', 'hunters', 'shooter', 'shooters', 'ranger', 'rangers']],
+    ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'boss', 'bosses', 'knight', 'knights', 'bear', 'bears']],
+    ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
+  ];
+  const ROLES = { elder: ['elder', 'mayor', 'chief', 'king', 'queen', 'grandma', 'grandpa'], merchant: ['merchant', 'shopkeeper', 'trader', 'baker', 'smith', 'blacksmith', 'vendor'],
+    guard: ['guard', 'captain', 'sheriff', 'knight'], friend: ['friend', 'buddy', 'sidekick', 'companion', 'dog'], stranger: ['stranger', 'wizard', 'witch', 'hermit', 'ghost', 'spirit', 'oracle'] };
+  const NAMES = { elder: ['Old Marta', 'Elder Bram', 'Granny Oak', 'Mayor Pell'], merchant: ['Tilly', 'Hob the Trader', 'Mags', 'Corin'], guard: ['Captain Vey', 'Sergeant Ruck', 'Ada'],
+    friend: ['Pip', 'Juno', 'Moss'], stranger: ['The Hermit', 'A Pale Stranger', 'Wren'] };
+  function planFromText(text) {
+    const t = String(text || '').trim(), lower = t.toLowerCase();
+    const P = { text: t, title: null, subtitle: '', genre: 'explore', extra: [], hero: '', foes: [], many: 1, difficulty: 'normal', currency: 'Coins', shop: false,
+      talkers: [], quests: {}, music: null, mood: 'bright', weather: 'clear', hour: 12, dayCycle: false, size: 'medium' };
+    // the title: "called X", "titled X", or something in quotes
+    let m = t.match(/\b(?:called|titled|named)\s+["“']?([^"”'.,!?;]{2,40})/i) || t.match(/["“]([^"”]{2,40})["”]/);
+    if (m) P.title = cap(m[1].trim().split(/\s+(?:where|who|with|in|that|and|on|at|for|about|full|which)\s+/i)[0].split(/\s+/).slice(0, 4).join(' '));
+    // what kind of place: the best scoring genre; a second one becomes a second area
+    const scores = Object.entries(GENRES).map((q) => [q[0], count(lower, q[1])]).sort((a, b) => b[1] - a[1]);
+    if (scores[0][1] > 0) P.genre = scores[0][0];
+    if (scores[1][1] > 0 && ['dungeon', 'town', 'arena', 'course'].includes(scores[1][0]) && scores[1][0] !== P.genre) P.extra = [scores[1][0]];
+    // the hero: "you play (as) a ...", "play as ...", "you are ..."
+    m = t.match(/\b(?:you play(?: as)?|play as|playing as|you are|you're|as a|as an)\s+((?:a|an|the)\s+)?([^.;!?]{3,80})/i);
+    if (m) P.hero = m[2].split(/,|\s+(?:who|that|and you|in a|in the|through|to|fighting|exploring|collecting|searching|looking|trying|on a|on the)\s+/i)[0].trim();
+    const scan = P.hero ? lower.replace(P.hero.toLowerCase(), ' ') : lower;   // the hero's own words are not foes, people or weather
+    // foes
+    for (const q of FOES) for (const w of q[1]) if (has(scan, [w])) { if (!P.foes.some((f) => f.kind === q[0])) P.foes.push({ kind: q[0], name: w.replace(/s$/, '') }); break; }
+    if (!P.foes.length && ['dungeon', 'arena'].includes(P.genre)) P.foes.push({ kind: 'grunt', name: 'monster' });
+    if (has(lower, ['peaceful', 'no enemies', 'no combat', 'no fighting', 'relaxing', 'cozy', 'calm'])) P.foes = P.foes.filter(() => has(lower, ['enemies', 'monsters', 'fight']));
+    if (has(lower, ['many', 'lots', 'hordes', 'horde', 'swarm', 'swarms', 'endless'])) P.many = 1.6;
+    if (has(lower, ['few', 'a couple', 'one or two'])) P.many = 0.6;
+    P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
+    // money and a shop
+    const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
+    if (cur) P.currency = cap(cur[1]);
+    P.shop = P.genre === 'town' || has(lower, ['shop', 'buy', 'merchant', 'store', 'upgrade', 'upgrades', 'trade', 'trader']);
+    // people to talk to
+    for (const [role, words] of Object.entries(ROLES)) if (has(scan, words)) P.talkers.push({ role });
+    if (P.genre === 'town' && !P.talkers.length) P.talkers.push({ role: 'elder' }, { role: 'merchant' });
+    if (P.genre === 'town' && P.talkers.length === 1) P.talkers.push({ role: P.talkers[0].role === 'merchant' ? 'elder' : 'merchant' });
+    // the mood: music, weather, the hour
+    P.mood = has(lower, ['spooky', 'creepy', 'haunted', 'dark', 'horror', 'eerie', 'grim', 'mysterious', 'mystery']) ? 'dark'
+      : has(lower, ['cozy', 'calm', 'peaceful', 'relaxing', 'gentle', 'chill', 'quiet']) ? 'calm'
+      : has(lower, ['epic', 'intense', 'action', 'fast', 'frantic', 'heroic']) ? 'epic' : 'bright';
+    P.music = { dark: P.genre === 'dungeon' ? 'cave' : 'mystery', calm: 'calm', epic: 'battle', bright: P.genre === 'dungeon' ? 'cave' : P.genre === 'course' ? 'lantern' : 'town' }[P.mood];
+    P.weather = has(scan, ['storm', 'stormy', 'thunder', 'lightning']) ? 'storm' : has(lower, ['rain', 'rainy', 'raining', 'wet']) ? 'rain' : has(lower, ['snow', 'snowy', 'winter', 'frozen', 'icy']) ? 'snow'
+      : has(lower, ['fog', 'foggy', 'mist', 'misty']) ? 'fog' : has(lower, ['cloudy', 'overcast']) ? 'cloudy' : 'clear';
+    P.hour = has(lower, ['midnight', 'night', 'nighttime', 'moonlit', 'moon']) ? 22 : has(lower, ['evening', 'sunset', 'dusk', 'twilight']) ? 19 : has(lower, ['dawn', 'sunrise', 'morning']) ? 7 : 12;
+    P.dayCycle = /day\s*(and|\/|-|&)\s*night|time of day|day cycle/.test(lower);
+    P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
+    if (!P.title) P.title = autoTitle(P, lower);
+    P.subtitle = ((t.match(/^[^.!?]*[.!?]?/) || [''])[0] || '').trim().slice(0, 90);   // the first sentence
+    return P;
+  }
+  function autoTitle(P, lower) {
+    const place = { dungeon: ['Depths', 'Deep', 'Catacombs', 'Hollow', 'Burrows'], town: ['Hollow', 'Crossing', 'Market', 'Vale', 'Harbour'], course: ['Climb', 'Ascent', 'Spire', 'Leap'],
+      arena: ['Pit', 'Arena', 'Ring', 'Gauntlet'], explore: ['Wilds', 'Isle', 'Reach', 'Fields'] }[P.genre];
+    const adj = { dark: ['Gloom', 'Ashen', 'Hollow', 'Whispering'], calm: ['Mossy', 'Quiet', 'Sunny', 'Honey'], epic: ['Iron', 'Thunder', 'Blazing', 'Crimson'], bright: ['Bright', 'Copper', 'Lantern', 'Clover'] }[P.mood];
+    const h = hashOf(lower || 'x');
+    const foe = P.foes[0] && P.foes[0].name && P.foes[0].name !== 'monster' ? cap(P.foes[0].name) + ' ' : '';
+    return (h % 3 === 0 && foe ? foe : adj[h % adj.length] + ' ') + place[(h >> 3) % place.length];
+  }
+  // ---- building: the plan into a game file, with the tools
+  const KIND = { dungeon: 'dungeon', town: 'town', course: 'course', arena: 'arena', explore: 'town' };
+  const SIZE = { small: 0.7, medium: 1, large: 1.4 };
+  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30 };
+  function build(plan, seed) {
+    const P = Object.assign(planFromText(''), plan || {});
+    seed = seed || hashOf(JSON.stringify([P.text || '', P.title, P.genre]));
+    const LG = gb.levelgen, log = [], warnings = [];
+    const add = (tool, did) => log.push({ tool, did });
+    if (!LG) throw new Error('pitch: the level generator is off');
+    let rnd = seed; const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    const pick = (a) => a[Math.floor(rand() * a.length)];
+    const things = [];
+    // a free spot on open ground: not inside a building, a block or a wall the generator made
+    const blocked = (x, z) => things.some((q) => {
+      if (q.type === 'building' && q.area) return x > q.area[0] - 1.2 && x < q.area[2] + 1.2 && z > q.area[1] - 1.2 && z < q.area[3] + 1.2;
+      if ((q.type === 'box' || q.type === 'shop' || q.type === 'workbench') && q.at) { const sz = q.size || [2.5, 1, 2.5]; return Math.abs(x - q.at[0]) < sz[0] / 2 + 1 && Math.abs(z - q.at[2]) < sz[2] / 2 + 1 && (q.at[1] || 0) < 1.5; }
+      return false;
+    });
+    const spotNear = (cx, cz, r) => { for (let i = 0; i < 60; i++) { const x = Math.round(cx + (rand() - 0.5) * 2 * r), z = Math.round(cz + (rand() - 0.5) * 2 * r); if (!blocked(x, z)) return [x, 0, z]; } return [Math.round(cx), 0, Math.round(cz)]; };
+    // the place: the main area, and a second one beside it
+    const areas = [];
+    const mk = (genre, at) => {
+      const kind = KIND[genre], size = Math.round(BASE[kind] * SIZE[P.size] * (genre === 'explore' ? 0.8 : 1));
+      const out = LG.levelSpecs(kind, { seed, at, size });
+      areas.push({ genre, out });
+      things.push(...out.specs.map((s) => { const c = Object.assign({}, s); delete c.gen; return c; }));
+      add('Level generator', (genre === 'explore' ? 'An open area' : (kind === 'arena' ? 'An ' : 'A ') + kind) + ' (seed ' + seed + ')' + (out.rooms ? ', ' + out.rooms + ' rooms' : out.blocks ? ', ' + out.blocks + ' blocks' : ''));
+      return out;
+    };
+    const main = mk(P.genre, [0, 0]);
+    if (P.extra[0]) { const x = (main.extent[2] - main.extent[0]) / 2 + BASE[KIND[P.extra[0]]] * SIZE[P.size] / 2 + 16; mk(P.extra[0], [x, 0]); }
+    // explore: treasure to find
+    if (P.genre === 'explore') {
+      for (let i = 0; i < 12; i++) { const a = rand() * 6.283, r = 6 + rand() * 22; things.push({ type: 'pickup', what: 'gem', at: spotNear(Math.cos(a) * r, Math.sin(a) * r, 2) }); }
+      add('Pickups', '12 gems hidden around');
+    }
+    // the foes: the right kinds, as many as the pitch asks
+    let foes = things.filter((s) => s.type === 'enemy');
+    const kinds = P.foes.length ? P.foes : [];
+    if (!kinds.length) { for (const f of foes) things.splice(things.indexOf(f), 1); foes = []; }
+    else {
+      foes.forEach((f, i) => { f.kind = kinds[i % kinds.length].kind; });
+      const want = Math.round(foes.length * P.many * { easy: 0.7, normal: 1, hard: 1.3 }[P.difficulty]);
+      while (foes.length > Math.max(1, want)) things.splice(things.indexOf(foes.pop()), 1);
+      for (let i = 0; foes.length < want && i < 30; i++) { const f = foes[i % foes.length], c = Object.assign({}, f, { at: [f.at[0] + 1.4, f.at[1], f.at[2] + 1.1] }); things.push(c); foes.push(c); }
+      if (!foes.length && P.genre !== 'course') {   // a town or course with foes asked for: a few at the edges
+        const ex = main.extent;
+        for (let i = 0; i < Math.round(4 * P.many); i++) { const s = { type: 'enemy', kind: kinds[i % kinds.length].kind, at: [Math.round(ex[0] + 4 + rand() * (ex[2] - ex[0] - 8)), 0, Math.round(ex[3] - 6)] }; things.push(s); foes.push(s); }
+      }
+      add('Enemies', foes.length + ' (' + kinds.map((k) => k.name + 's as ' + k.kind + 's').join(', ') + ')');
+    }
+    // money, a shop, loot
+    const economy = { currency: P.currency, start: { easy: 20, normal: 0, hard: 0 }[P.difficulty] };
+    let shop = things.find((s) => s.type === 'shop');
+    if (P.shop && !shop) { const st = main.start; shop = { type: 'shop', at: [st[0] + 6, st[1], st[2] + 2], yaw: -1.5708, name: 'Trader', sells: ['potion', 'bat'] }; things.push(shop); }
+    if (shop) { shop.sells = shop.sells || ['potion', 'bat', 'gem']; add('Economy', 'a shop (' + shop.sells.join(', ') + '), ' + P.currency.toLowerCase() + ' as money'); }
+    const coinsHere = () => things.filter((s) => s.type === 'pickup' && (s.what || 'coin') === 'coin').reduce((n, s) => n + (s.n || 1), 0);
+    // quests that fit the place
+    const quests = [], qn = P.quests || {};
+    const flag = things.find((s) => s.type === 'flag');
+    const mainId = 'main', second = areas[1];
+    if (P.genre === 'dungeon') {
+      const goals = [];
+      if (foes.length) goals.push({ defeat: 'any', n: Math.max(1, Math.min(foes.length, Math.round(foes.length * 0.6))) });
+      if (flag) goals.push({ reach: flag.at, radius: 2.5, text: 'Find the way out' });
+      quests.push({ id: mainId, title: qn.main || 'Into the deep', goals, reward: { money: 25 } });
+    } else if (P.genre === 'town' || P.genre === 'explore') {
+      if (P.genre === 'explore') quests.push({ id: mainId, title: qn.main || 'Treasure hunt', goals: [{ collect: 'gem', n: 8 }], reward: { money: 30 } });
+      else {
+        for (let i = 0; i < 6; i++) things.push({ type: 'pickup', what: 'coin', at: spotNear(main.start[0], main.start[2], 20), n: 3 });
+        quests.push({ id: mainId, title: qn.main || 'Settling in', goals: [{ collect: 'coin', n: 12 }].concat(shop ? [{ buy: 'potion' }] : []), reward: { money: 15 } });
+      }
+      if (foes.length) quests.push({ id: 'pests', title: qn.second || 'Trouble at the edge of town', after: mainId, goals: [{ defeat: 'any', n: Math.min(foes.length, 4) }], reward: { money: 30 } });
+    } else if (P.genre === 'course') {
+      quests.push({ id: mainId, title: qn.main || 'Reach the top', goals: [{ reach: flag ? flag.at : main.start, radius: 2.5 }], reward: { money: 20 } });
+      const c = coinsHere(); if (c >= 5) quests.push({ id: 'coins', title: 'Shiny things', goals: [{ collect: 'coin', n: Math.min(c, 10) }] });
+    } else if (P.genre === 'arena') {
+      quests.push({ id: mainId, title: qn.main || 'Last one standing', goals: [{ defeat: 'any', n: foes.length || 1 }], reward: { money: 40 } });
+    }
+    if (second) {
+      const tgt = second.out.start;
+      quests.push({ id: 'beyond', title: qn.second && !quests.some((q) => q.title === qn.second) ? qn.second : 'What lies beyond', after: mainId, goals: [{ reach: [tgt[0], tgt[1], tgt[2]], radius: 4, text: 'Go to the ' + (second.genre === 'dungeon' ? 'dungeon' : second.genre) }] });
+    }
+    // a side quest from the merchant: herbs to find
+    const talkers = (P.talkers || []).slice(0, 4);
+    if (talkers.some((q) => q.role === 'merchant')) {
+      for (let i = 0; i < 3; i++) things.push({ type: 'pickup', what: 'herb', at: spotNear(main.start[0], main.start[2], 18) });
+      quests.push({ id: 'herbs', title: 'Herbs for the merchant', auto: false, goals: [{ collect: 'herb', n: 3 }], reward: { money: 20, goods: { potion: 1 } } });
+    }
+    add('Quests', quests.map((q) => q.title).join(' · '));
+    // talkers: dialogue that fits their role and the quests
+    const dialogues = {}, cast = {};
+    const mainQ = quests[0];
+    talkers.forEach((tk, i) => {
+      const role = tk.role || 'stranger', id = role + (i + 1), name = tk.name || pick(NAMES[role] || NAMES.stranger);
+      const lines = (tk.lines && tk.lines.length ? tk.lines : null);
+      const nodes = {};
+      if (role === 'elder' || role === 'guard') {
+        nodes.hello = { text: lines ? lines[0] : (role === 'elder' ? 'Ah, a new face. ' + (P.subtitle || 'We could use the help.') : 'Keep your eyes open out there.'),
+          choices: [{ text: 'What needs doing?', goto: 'task' }, { text: 'Any advice?', goto: 'tip' }, { text: 'Goodbye.' }] };
+        nodes.task = { text: lines && lines[1] ? lines[1] : mainQ ? 'Start with this: ' + mainQ.title.toLowerCase() + '. Your journal keeps track.' : 'Look around. You will find your way.' };
+        nodes.tip = { text: lines && lines[2] ? lines[2] : foes.length ? 'Roll out of the way when they wind up. And find a checkpoint before you go far.' : 'Talk to everyone. People here know things.' };
+      } else if (role === 'merchant') {
+        nodes.hello = { text: lines ? lines[0] : 'Welcome, welcome! Looking for something?', choices: [
+          shop ? { text: 'Show me what you sell.', do: [{ openShop: shop.name }] } : { text: 'What do you sell?', goto: 'none' },
+          { text: 'Need any help?', goto: 'herbs', if: { quest: 'herbs', state: 'hidden' } },
+          { text: 'I found your herbs.', goto: 'thanks', if: { quest: 'herbs', state: 'done' } }, { text: 'Bye.' }] };
+        nodes.herbs = { text: lines && lines[1] ? lines[1] : 'Bring me three herbs and I will make it worth your while.', do: [{ startQuest: 'herbs' }] };
+        nodes.thanks = { text: 'Wonderful. Come back any time.' };
+        nodes.none = { text: 'A bit of everything, when the carts come in.' };
+      } else {
+        nodes.hello = { text: lines ? lines[0] : role === 'friend' ? 'There you are! I will tag along, if that is all right.' : 'You are not from here. Nobody comes this way by accident.', choices: [{ text: 'Who are you?', goto: 'who' }, { text: 'See you.' }] };
+        nodes.who = { text: lines && lines[1] ? lines[1] : 'Someone who has been here a long time. Ask me again when you have seen more.' };
+      }
+      dialogues[id] = { start: 'hello', nodes };
+      const look = { body: rand() < 0.5 ? 'man' : 'woman', build: 0.3 + rand() * 0.5, headsTall: 6.5 + rand(), hair: { style: pick(['short', 'bun', 'long', 'buzz', 'curly', 'bald']), color: pick(['#3b2a20', '#1d1d1f', '#a9acb0', '#b8562c', '#d8b25a']), beard: rand() < 0.3 ? 'full' : 'none' },
+        clothes: { top: pick(['shirt', 'tee', 'jacket', 'coat', 'dress']), bottom: 'pants', shoes: 'boots' },
+        colors: { skin: pick(['#f1d5c0', '#e2b893', '#c8956c', '#8a5a3c', '#5e3b28']), top: pick(['#3d6fb0', '#b33a35', '#3f8a4a', '#6c4a9c', '#d96d2b', '#22304d']), bottom: '#2f3540' } };
+      cast[id] = gb.kit.lookDesign ? Object.assign(gb.kit.lookDesign(look), { name }) : { name, body: look.body };
+      const st = main.start, a = (i / Math.max(1, talkers.length)) * 3.14 + 0.6;
+      things.push({ type: 'npc', name, design: id, dialogue: id, at: [Math.round((st[0] + Math.cos(a) * 4) * 10) / 10, st[1], Math.round((st[2] + Math.sin(a) * 4) * 10) / 10], color: cast[id].look ? cast[id].look.colors.top : '#5d6b7a' });
+    });
+    if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name).join(', ') + ')');
+    // the hero
+    let hero = { body: 'woman' };
+    if (P.hero && gb.kit.readBrief && gb.kit.lookDesign) {
+      const h = P.hero, look = gb.kit.readBrief({ name: cap(h.split(/\s+/).slice(-1)[0]), proportions: h, silhouette: h, masses: h, face: h, hair: /hair|bald|beard|mohawk|afro|ponytail|bun/i.test(h) ? h : '', clothing: h, colours: h, motion: h });
+      hero = gb.kit.lookDesign(look);
+      add('Character', 'the hero from "' + h + '"');
+    } else if (P.heroLook && gb.kit.lookDesign) { hero = gb.kit.lookDesign(P.heroLook); add('Character', 'the hero from the plan'); }
+    // the mood
+    const music = { play: P.music || 'town' };
+    if (foes.length && P.music !== 'battle') music.fight = 'battle';
+    const amb = [];
+    if (P.genre === 'dungeon' || areas.some((q) => q.genre === 'dungeon')) amb.push({ kind: 'cave', area: areas.find((q) => q.genre === 'dungeon').out.extent });
+    if (P.weather === 'rain' || P.weather === 'storm' || P.weather === 'snow') amb.push({ kind: 'wind', volume: 0.7 });
+    else if (P.genre === 'town' || P.genre === 'explore') amb.push({ kind: 'birds' }, { kind: 'wind', volume: 0.4 });
+    if (amb.length) music.ambience = amb;
+    add('Music', music.play + (music.fight ? ', battle in fights' : '') + (amb.length ? ', ambience: ' + amb.map((q) => q.kind).join(' and ') : ''));
+    const weather = { now: P.weather }, daynight = { hour: P.hour, run: !!P.dayCycle, dayMinutes: 16 };
+    if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
+    // the game file
+    const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
+    for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
+    if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
+    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
+    const game = {
+      format: 1, title: P.title, pitch: P.text || undefined, spawn: main.start, room, hero, cast, modules,
+      menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
+      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things,
+      achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
+      missions: [], triggers: []
+    };
+    add('Menus and HUD', 'title screen, side panel with the quest and buttons, control tips');
+    return { game, log, warnings, seed, plan: P };
+  }
+  return { planFromText, build, hashOf,
+    kit: {
+      pitchPlan: (text) => planFromText(text), pitchBuild: (plan, seed) => build(plan, seed),
+      pitchToGame: (text, seed) => build(planFromText(text), seed)
+    } };
+});

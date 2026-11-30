@@ -179,3 +179,38 @@ test that proves "verified". A failed experiment keeps its entry and a short not
 Suggested Labs layout: `labs/<experiment>/` holding `README.md` (the idea, what was tried, what happened), the code, and a
 `status` line. Promote a successful one to `src/kits/` or `src/content/` only when it has tests. Never edit
 a stable module from inside Labs.
+
+## In progress: the prompter (`kits/pitch.js`) and the Greybox main page
+
+The owner asked for a Greybox main page: a prompter that builds a game with the tools, every tool reachable from the
+page, and the freedom to add anything by hand.
+
+**Pitch to playable v1 (`src/kits/pitch.js`)** is built and committed but has no spec yet. It reads a pitch with
+keywords, on the device and with no AI, into a plan. It then builds the plan with the kits:
+- the level generator (one or two areas), enemies of the right kinds, a shop and money
+- quests fitted to the genre, talkers with dialogue, the hero's look from the words
+- music, ambience, weather and the hour, and menus, the side panel and tips
+
+The same pitch gives the same game. Calls: `kit.pitchPlan(text)`, `kit.pitchBuild(plan, seed)`, `kit.pitchToGame(text, seed)`.
+
+Five test pitches (goblin dungeon, cozy village, climb, arena, town plus dungeon) all passed the checker with 0
+problems. What the goal bot found:
+- Coins and herbs landed inside buildings in towns. **Fixed** (`spotNear` places pickups on open ground). The re-run
+  was interrupted, so it has **not been verified**.
+- The merchant's herb quest starts from dialogue, and the bot cannot talk yet. Teach `play_game.js` to talk to talkers.
+- The climbing course: the bot cannot plan jumps, so whether a person can finish it is **unverified**.
+- The dungeon and the arena were finished by the bot.
+- Fixed: words about the hero (an old knight, a grey beard) were read as an enemy, a talker and the weather. The arena
+  words no longer include "fight". Titles stop at "where", "who" and so on.
+
+Next:
+1. Re-run the five pitches through `check_game.js` and `play_game.js`.
+2. Write a spec.
+3. Build the main page: `kits/studio.js` and `studio.html`.
+   - The hub over the game: the prompter (on the device, or Claude writing the plan, with the cost estimate first).
+   - The build log and the checker result.
+   - Tool cards that open each sheet: editor, generate, story, dialogue, scenes, character, check game, play data,
+     performance, accessibility, panel style, journal.
+   - Kits to switch on (saved, then a reload). My games: save, open, download, copy.
+   - The current game kept in localStorage `greybox2-studio-current`; the page's inline config loads it.
+   - Ask the owner before publishing it as an artifact.

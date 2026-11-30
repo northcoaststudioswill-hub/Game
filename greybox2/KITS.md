@@ -857,6 +857,29 @@ Things: { type: 'seesaw', at: [x, y, z], length, width }        y = the pivot's 
 
 kit: `seesaw`, `wreckingBall`
 
+## pitch
+
+*kits · on · needs level · uses levelgen, brief, looks, economy*
+
+```
+PITCH: a game from a few sentences. A pitch is read into a plan, and the plan is built with the kits, so every game
+it makes is ordinary greybox data that the editors can change afterwards.
+plan    { title, subtitle, genre: dungeon | town | course | arena | explore, extra: [a second area], hero (words about
+the hero), foes: [{ kind: grunt | archer | brute | biter, name }], many: 0.5-2, difficulty: easy | normal | hard,
+currency, shop, talkers: [{ name, role: elder | merchant | guard | friend | stranger, lines: [...] }],
+quests: { main, second } (names), music, mood, weather, hour, dayCycle, size: small | medium | large }
+build   the level generator lays out the area(s), the enemy kit fills them, the economy adds a shop and loot,
+quests are made to fit the place (defeat, collect, buy, reach), talkers get dialogue that starts or helps
+with them, the hero gets a look from the words about them, music, ambience, weather and the hour come
+from the mood, and the menus, side panel and tips are switched on. The same pitch makes the same game
+(a seed from the words); another seed makes another take on it.
+kit.pitchPlan(text) -> plan (read on the device, no AI), kit.pitchBuild(plan, seed) -> { game, log, warnings },
+kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
+building is the same.
+```
+
+kit: `pitchBuild`, `pitchPlan`, `pitchToGame`
+
 ## playas
 
 *kits · on · needs character, input, ui, camera, hero, sound*
