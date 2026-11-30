@@ -25,9 +25,7 @@ function getStage() {
         ped.visible = true; ped.scale.set(0.55 * (s.scale || 1), h, 0.55 * (s.scale || 1)); ped.position.set(pos.x, h / 2, pos.z); pi++;
       }
       setMood(t, s.mood || 'happy');
-      toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail }, s.pose || {}));
-      if (s.dance) danceTick(t, DANCE[s.id]);
-      if (s.lose) loseTick(t);
+      toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail, dance: s.dance ? DANCE[s.id] : null, lose: !!s.lose }, s.pose || {}));
     }
     w.rays.rotation.z += dt * 0.15;
   };
@@ -204,9 +202,8 @@ function titleWorld() {
     w.toys.forEach((t, i) => {
       const dancing = (T * 0.6 + i * 0.83) % 6 < 1.4;
       setMood(t, dancing ? 'big' : i % 3 ? 'happy' : 'cat');
-      toyTick(t, dt, { face: Math.sin(T * 0.5 + i) * 0.25, cheer: dancing, look: [Math.sin(T * 0.7 + i) * 0.6, 0] });
       t.root.position.y = i >= 6 ? 2.12 : 0;
-      if (dancing) danceTick(t, DANCE[t.id]);
+      toyTick(t, dt, { face: Math.sin(T * 0.5 + i) * 0.25, cheer: dancing, look: [Math.sin(T * 0.7 + i) * 0.6, 0], dance: dancing ? DANCE[t.id] : null });
     });
   };
   return (TITLEW = w);

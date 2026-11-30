@@ -285,14 +285,18 @@ function toyTick(t, dt, s = {}) {
   if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
   if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
   s = Object.assign({}, s);
-  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
-  if (t.rolling) s.air = true;
-  if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
   t.phase += dt * (6 + 10 * sp) * (s.moving && !limp ? 1 : 0);
   const step = s.moving && !limp ? Math.abs(Math.sin(t.phase)) * 0.05 * sp : Math.sin(T * 2.2 + t.seed) * 0.012;
   const vy = t.vel ? t.vel.y / sc : 0, stretch = clamp(Math.abs(vy) * 0.035, 0, 0.28);
   const q = clamp(t.sq + step + stretch, 0.55, 1.55); t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
+  // every body move happens HERE, before the arms and legs are attached, so they can never lag behind the body
+  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
+  if (t.rolling) s.air = true;
+  actTick(t, dt); hitFxTick(t, dt);
+  if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
+  if (s.dance) danceTick(t, s.dance);
+  if (s.lose) loseTick(t);
   t.wob.updateMatrix();
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);
@@ -358,7 +362,6 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
-  actTick(t, dt); hitFxTick(t, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink

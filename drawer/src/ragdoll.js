@@ -48,7 +48,8 @@ function physToy(world, t, idx) {
       b.quaternion.set(_pq.x, _pq.y, _pq.z, _pq.w);
     };
     place(b1, A, L.p1); place(b2, L.p1, L.p2);
-    const torsoLocalPivot = new CANNON.Vec3(A.x * sc, (A.y - torsoY) * sc, A.z * sc);
+    // the shoulder/hip in the body's own frame (the body already turns with the toy, so don't turn it twice)
+    const torsoLocalPivot = new CANNON.Vec3(L.A.x * sc, (L.A.y - torsoY) * sc, L.A.z * sc);
     const c1 = new CANNON.PointToPointConstraint(torso, torsoLocalPivot, b1, new CANNON.Vec3(0, L.l1 * sc / 2, 0));
     const c2 = new CANNON.PointToPointConstraint(b1, new CANNON.Vec3(0, -L.l1 * sc / 2, 0), b2, new CANNON.Vec3(0, L.l2 * sc / 2, 0));
     W.addConstraint(c1); W.addConstraint(c2);
@@ -87,19 +88,22 @@ function physStep(world, dt) {
     else rag.floor.position.set(tb.position.x, rag.floorY - 0.5, tb.position.z);
     wobWorld(t, _tgt, _tq);
     if (!rag.limp) {
-      if (rag.wasLimp) { tb.type = CANNON.Body.KINEMATIC; tb.mass = 0; tb.updateMassProperties(); rag.wasLimp = false; rag.blend = 0.3; rag.fromP = tb.position.clone(); rag.fromQ = tb.quaternion.clone(); }
+      if (rag.wasLimp) { tb.type = CANNON.Body.KINEMATIC; tb.mass = 0; tb.updateMassProperties(); tb.angularVelocity.set(0, 0, 0); rag.wasLimp = false; rag.blend = 0.3; rag.fromP = tb.position.clone(); rag.fromQ = tb.quaternion.clone(); }
       if (rag.blend > 0) {                                                  // stand back up smoothly
         rag.blend = Math.max(0, rag.blend - dt); const k = 1 - rag.blend / 0.3, e = k * k * (3 - 2 * k);
         _pv.set(lerp(rag.fromP.x, _tgt.x, e), lerp(rag.fromP.y, _tgt.y, e), lerp(rag.fromP.z, _tgt.z, e));
         const fq = new THREE.Quaternion(rag.fromQ.x, rag.fromQ.y, rag.fromQ.z, rag.fromQ.w).slerp(_tq, e);
         tb.velocity.set((_pv.x - tb.position.x) / dt, (_pv.y - tb.position.y) / dt, (_pv.z - tb.position.z) / dt);
         tb.position.set(_pv.x, _pv.y, _pv.z); tb.quaternion.set(fq.x, fq.y, fq.z, fq.w);
+        rag.pin = { x: _pv.x, y: _pv.y, z: _pv.z, q: [fq.x, fq.y, fq.z, fq.w] }; tb.angularVelocity.set(0, 0, 0);
       } else {
         tb.velocity.set((_tgt.x - tb.position.x) / dt, (_tgt.y - tb.position.y) / dt, (_tgt.z - tb.position.z) / dt);
         clampVel(tb.velocity, 14);       // a teleport (blink, shortcut, a push out of a wall) must not become a huge speed
         tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
+        rag.pin = { x: _tgt.x, y: _tgt.y, z: _tgt.z, q: [_tq.x, _tq.y, _tq.z, _tq.w] }; tb.angularVelocity.set(0, 0, 0);   // after each physics step it is put back here (the velocity is only for pushing junk)
       }
     } else {
+      rag.pin = null;
       if (!rag.wasLimp) {                                                   // go floppy: keep the motion it had, add a tumble
         const v = tb.velocity.clone(); clampVel(v, 9);
         tb.type = CANNON.Body.DYNAMIC; tb.mass = 4; tb.updateMassProperties();
@@ -131,8 +135,13 @@ function physStep(world, dt) {
       }
     }
   }
+  // keep each shoulder/hip joint exactly where it is on the drawn body, even while the body squashes and stretches
+  for (const rag of world.physToys || []) {
+    const t = rag.t, sc = rag.sc, ws = (rag.limp || rag.blend > 0) ? null : t.wob.scale;
+    for (const S of rag.segs) { const A = S.L.A; S.c1.pivotA.set(A.x * (ws ? ws.x : 1) * sc, (A.y - rag.torsoY) * (ws ? ws.y : 1) * sc, A.z * (ws ? ws.z : 1) * sc); }
+  }
   let left = Math.min(dt, 1 / 20);
-  while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) holdJoints(rag); }
+  while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) { if (rag.pin) { rag.torso.position.set(rag.pin.x, rag.pin.y, rag.pin.z); rag.torso.quaternion.set(...rag.pin.q); } holdJoints(rag); } }
   for (const rag of world.physToys) physDraw(rag);
   propsStep(world, dt);
 }

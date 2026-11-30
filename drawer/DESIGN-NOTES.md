@@ -481,3 +481,18 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
 **Tests:** perks (14), exit rules (6), landmarks (8) all pass. Brawl and Hot Battery ran with no errors. A full CPU game ran with no errors: Bug escaped in round 8 with 20 fans.
 
 **Next:** a cosmetics shop for leftover coins. Roles, difficulty and mastery wait for Will.
+
+## v2.1: skeletons stay together (Nov 30)
+
+**Will:** "Make sure their arms and legs and body skeletons stay together."
+
+**Found and fixed:**
+1. **Menus, board and duel stages (no physics):** attack swings, dances, losing poses and flinches bent the body *after* the arms and legs had been placed that frame, so the limbs lagged by up to 1.4 toy-sizes (worst in the roll). Every body move now happens inside `toyTick` before the limbs are attached. Dances and losing poses are passed in as `dance` and `lose` instead of being applied afterwards.
+2. **Minigames (ragdolls):** the physics joints always held (gap 0.001), but the *drawn* shoulders could be up to 0.7 toy-sizes from where the arms joined, for three reasons:
+   - The shoulder joint points applied the body's tilt twice.
+   - Squash and stretch moved the drawn shoulders but not the joints. The joints now follow the body's scale every frame.
+   - The standing body was carried a step ahead by the velocity it uses to push junk, and it kept the spin from its last tumble. It's now pinned back onto the drawn body (position and rotation) after every physics step, and its spin is cleared when it gets up.
+
+**Tests:**
+- `tests/limbs.js` (new) checks every toy in every animation state: walk, idle routines, jump, punch, dash, hang, think, dance, lose, 10 attack swings, 6 emotes and hit flinches. All 12 toys measure a gap of 0.
+- `tests/ragdoll.js` now also measures the drawn gap. In all 18 physics minigames the worst joint gap and the worst drawn gap are 0.001 or less.

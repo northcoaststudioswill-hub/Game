@@ -446,14 +446,16 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   t.spin = 0;
   const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || (u.stun > 0 && !(u.dizzy > 0)) ? 1 : 0;
   if (u.frozen > 0) { ragState(t, { limp: false, floorY: y }); u.ring.visible = true; return; }
+  // the end of the minigame: winners dance, the last place sulks (passed into toyTick so the limbs follow the body)
+  const endWorst = g.done && g.ranks ? Math.max(...Object.values(g.ranks)) : 0, endR = g.done && g.ranks ? g.ranks[u.seat] : -1;
+  const endDance = endR === 0 && u.out < 0, endLose = endR === endWorst && endWorst > 0 && !u.falling;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
-    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u) });
+    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
-    if (r === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
-    else if (r === worst && worst > 0 && !u.falling) loseTick(t);
+    if (r === 0 && u.out < 0) setMood(t, 'big');
     if (!u.endLine && (r === 0 || (r === worst && worst > 0))) { u.endLine = true; popText(g, u, r === 0 ? WINLINE[u.char] : LOSELINE[u.char], r === 0 ? '#ffe680' : '#c8c0d8', 0.8); babble(u.char, r === 0 ? 6 : 3); }
   }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),

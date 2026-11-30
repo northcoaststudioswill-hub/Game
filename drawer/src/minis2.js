@@ -276,8 +276,7 @@ MINIS.homer = {
         if (L.state === 'pitch' || L.state === 'miss') { L.cap.position.set(L.lx, 0.7 + Math.sin(L.cx) * 0.05, -L.cx); L.cap.rotation.z += dt * 12; }
         if (L.state === 'fly' || L.state === 'done') { if (L.cap.visible) { L.cap.position.set(L.lx, L.fy, -L.fx); L.cap.rotation.x += dt * 15; } }
         L.zone.material.emissiveIntensity = L.state === 'pitch' && Math.abs(L.cx - ZX) < 0.9 ? 2 : 0.6;
-        L.toy.yaw = Math.PI; toyTick(L.toy, dt, { face: Math.PI, carry: L.swing > 0, cheer: g.done && g.ranks && g.ranks[L.seat] === 0 });
-        if (g.done && g.ranks && g.ranks[L.seat] === 0) danceTick(L.toy, DANCE[L.toy.id]);
+        L.toy.yaw = Math.PI; toyTick(L.toy, dt, { face: Math.PI, carry: L.swing > 0, cheer: g.done && g.ranks && g.ranks[L.seat] === 0, dance: g.done && g.ranks && g.ranks[L.seat] === 0 ? DANCE[L.toy.id] : null });
       }
     };
     g.draw = () => {

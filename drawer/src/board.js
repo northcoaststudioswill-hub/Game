@@ -325,7 +325,7 @@ async function hangout(p, sp) {
     if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; if (isFav(p, sp) && p.toy) emote(p.toy, 'cheer', 1.6); await say(isFav(p, sp) ? `${pname(p)} owns ${sp.name}, their favourite place! (+1 rent and payday)` : `${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
-  if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) danceTick(p.toy, DANCE[p.char]), emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
+  if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
   const o = G.players[sp.owner];
   const rent = rentOf(sp), lv = hangLevel(sp);
   const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
@@ -824,8 +824,7 @@ function boardTick(dt) {
     let face = moving ? t.yaw : 0, look = null;
     const mover = G.current >= 0 && G.current !== p.seat ? G.players[G.current] : null;
     if (!moving && mover && mover.toy) { const d = mover.toy.root.position.clone().sub(t.root.position), ang = Math.atan2(d.x, d.z); face = clamp(ang, -0.9, 0.9); look = [clamp(Math.sin(ang - face) * 2, -1, 1), 0.2]; }
-    toyTick(t, dt, { moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
-    if (p === G.winner) danceTick(t, DANCE[p.char]);
+    toyTick(t, dt, { moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0, dance: p === G.winner ? DANCE[p.char] : null });
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {

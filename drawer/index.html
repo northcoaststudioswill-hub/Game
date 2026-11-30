@@ -13964,14 +13964,18 @@ function toyTick(t, dt, s = {}) {
   if (s.dizzy) { t.wob.rotation.x += Math.cos(T * 7) * 0.22; t.wob.rotation.z += Math.sin(T * 7) * 0.22; }
   if (t.emote && ['wave', 'cheer'].includes(t.emote.kind)) s = Object.assign({}, s, { cheer: true });
   s = Object.assign({}, s);
-  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
-  if (t.rolling) s.air = true;
-  if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
   t.phase += dt * (6 + 10 * sp) * (s.moving && !limp ? 1 : 0);
   const step = s.moving && !limp ? Math.abs(Math.sin(t.phase)) * 0.05 * sp : Math.sin(T * 2.2 + t.seed) * 0.012;
   const vy = t.vel ? t.vel.y / sc : 0, stretch = clamp(Math.abs(vy) * 0.035, 0, 0.28);
   const q = clamp(t.sq + step + stretch, 0.55, 1.55); t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
+  // every body move happens HERE, before the arms and legs are attached, so they can never lag behind the body
+  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
+  if (t.rolling) s.air = true;
+  actTick(t, dt); hitFxTick(t, dt);
+  if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
+  if (s.dance) danceTick(t, s.dance);
+  if (s.lose) loseTick(t);
   t.wob.updateMatrix();
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);
@@ -14037,7 +14041,6 @@ function toyTick(t, dt, s = {}) {
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
   }
-  actTick(t, dt); hitFxTick(t, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));
   if (t.leaves) t.leaves.forEach((l, i) => l.rotation.z = (i ? 1 : -1) * 0.4 + Math.sin(T * 3 + i) * 0.15);
   // eyes: look and blink
@@ -14469,7 +14472,8 @@ function physToy(world, t, idx) {
       b.quaternion.set(_pq.x, _pq.y, _pq.z, _pq.w);
     };
     place(b1, A, L.p1); place(b2, L.p1, L.p2);
-    const torsoLocalPivot = new CANNON.Vec3(A.x * sc, (A.y - torsoY) * sc, A.z * sc);
+    // the shoulder/hip in the body's own frame (the body already turns with the toy, so don't turn it twice)
+    const torsoLocalPivot = new CANNON.Vec3(L.A.x * sc, (L.A.y - torsoY) * sc, L.A.z * sc);
     const c1 = new CANNON.PointToPointConstraint(torso, torsoLocalPivot, b1, new CANNON.Vec3(0, L.l1 * sc / 2, 0));
     const c2 = new CANNON.PointToPointConstraint(b1, new CANNON.Vec3(0, -L.l1 * sc / 2, 0), b2, new CANNON.Vec3(0, L.l2 * sc / 2, 0));
     W.addConstraint(c1); W.addConstraint(c2);
@@ -14508,19 +14512,22 @@ function physStep(world, dt) {
     else rag.floor.position.set(tb.position.x, rag.floorY - 0.5, tb.position.z);
     wobWorld(t, _tgt, _tq);
     if (!rag.limp) {
-      if (rag.wasLimp) { tb.type = CANNON.Body.KINEMATIC; tb.mass = 0; tb.updateMassProperties(); rag.wasLimp = false; rag.blend = 0.3; rag.fromP = tb.position.clone(); rag.fromQ = tb.quaternion.clone(); }
+      if (rag.wasLimp) { tb.type = CANNON.Body.KINEMATIC; tb.mass = 0; tb.updateMassProperties(); tb.angularVelocity.set(0, 0, 0); rag.wasLimp = false; rag.blend = 0.3; rag.fromP = tb.position.clone(); rag.fromQ = tb.quaternion.clone(); }
       if (rag.blend > 0) {                                                  // stand back up smoothly
         rag.blend = Math.max(0, rag.blend - dt); const k = 1 - rag.blend / 0.3, e = k * k * (3 - 2 * k);
         _pv.set(lerp(rag.fromP.x, _tgt.x, e), lerp(rag.fromP.y, _tgt.y, e), lerp(rag.fromP.z, _tgt.z, e));
         const fq = new THREE.Quaternion(rag.fromQ.x, rag.fromQ.y, rag.fromQ.z, rag.fromQ.w).slerp(_tq, e);
         tb.velocity.set((_pv.x - tb.position.x) / dt, (_pv.y - tb.position.y) / dt, (_pv.z - tb.position.z) / dt);
         tb.position.set(_pv.x, _pv.y, _pv.z); tb.quaternion.set(fq.x, fq.y, fq.z, fq.w);
+        rag.pin = { x: _pv.x, y: _pv.y, z: _pv.z, q: [fq.x, fq.y, fq.z, fq.w] }; tb.angularVelocity.set(0, 0, 0);
       } else {
         tb.velocity.set((_tgt.x - tb.position.x) / dt, (_tgt.y - tb.position.y) / dt, (_tgt.z - tb.position.z) / dt);
         clampVel(tb.velocity, 14);       // a teleport (blink, shortcut, a push out of a wall) must not become a huge speed
         tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
+        rag.pin = { x: _tgt.x, y: _tgt.y, z: _tgt.z, q: [_tq.x, _tq.y, _tq.z, _tq.w] }; tb.angularVelocity.set(0, 0, 0);   // after each physics step it is put back here (the velocity is only for pushing junk)
       }
     } else {
+      rag.pin = null;
       if (!rag.wasLimp) {                                                   // go floppy: keep the motion it had, add a tumble
         const v = tb.velocity.clone(); clampVel(v, 9);
         tb.type = CANNON.Body.DYNAMIC; tb.mass = 4; tb.updateMassProperties();
@@ -14552,8 +14559,13 @@ function physStep(world, dt) {
       }
     }
   }
+  // keep each shoulder/hip joint exactly where it is on the drawn body, even while the body squashes and stretches
+  for (const rag of world.physToys || []) {
+    const t = rag.t, sc = rag.sc, ws = (rag.limp || rag.blend > 0) ? null : t.wob.scale;
+    for (const S of rag.segs) { const A = S.L.A; S.c1.pivotA.set(A.x * (ws ? ws.x : 1) * sc, (A.y - rag.torsoY) * (ws ? ws.y : 1) * sc, A.z * (ws ? ws.z : 1) * sc); }
+  }
   let left = Math.min(dt, 1 / 20);
-  while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) holdJoints(rag); }
+  while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) { if (rag.pin) { rag.torso.position.set(rag.pin.x, rag.pin.y, rag.pin.z); rag.torso.quaternion.set(...rag.pin.q); } holdJoints(rag); } }
   for (const rag of world.physToys) physDraw(rag);
   propsStep(world, dt);
 }
@@ -15133,14 +15145,16 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   t.spin = 0;
   const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || (u.stun > 0 && !(u.dizzy > 0)) ? 1 : 0;
   if (u.frozen > 0) { ragState(t, { limp: false, floorY: y }); u.ring.visible = true; return; }
+  // the end of the minigame: winners dance, the last place sulks (passed into toyTick so the limbs follow the body)
+  const endWorst = g.done && g.ranks ? Math.max(...Object.values(g.ranks)) : 0, endR = g.done && g.ranks ? g.ranks[u.seat] : -1;
+  const endDance = endR === 0 && u.out < 0, endLose = endR === endWorst && endWorst > 0 && !u.falling;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
-    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u) });
+    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
-    if (r === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
-    else if (r === worst && worst > 0 && !u.falling) loseTick(t);
+    if (r === 0 && u.out < 0) setMood(t, 'big');
     if (!u.endLine && (r === 0 || (r === worst && worst > 0))) { u.endLine = true; popText(g, u, r === 0 ? WINLINE[u.char] : LOSELINE[u.char], r === 0 ? '#ffe680' : '#c8c0d8', 0.8); babble(u.char, r === 0 ? 6 : 3); }
   }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
@@ -16719,8 +16733,7 @@ MINIS.homer = {
         if (L.state === 'pitch' || L.state === 'miss') { L.cap.position.set(L.lx, 0.7 + Math.sin(L.cx) * 0.05, -L.cx); L.cap.rotation.z += dt * 12; }
         if (L.state === 'fly' || L.state === 'done') { if (L.cap.visible) { L.cap.position.set(L.lx, L.fy, -L.fx); L.cap.rotation.x += dt * 15; } }
         L.zone.material.emissiveIntensity = L.state === 'pitch' && Math.abs(L.cx - ZX) < 0.9 ? 2 : 0.6;
-        L.toy.yaw = Math.PI; toyTick(L.toy, dt, { face: Math.PI, carry: L.swing > 0, cheer: g.done && g.ranks && g.ranks[L.seat] === 0 });
-        if (g.done && g.ranks && g.ranks[L.seat] === 0) danceTick(L.toy, DANCE[L.toy.id]);
+        L.toy.yaw = Math.PI; toyTick(L.toy, dt, { face: Math.PI, carry: L.swing > 0, cheer: g.done && g.ranks && g.ranks[L.seat] === 0, dance: g.done && g.ranks && g.ranks[L.seat] === 0 ? DANCE[L.toy.id] : null });
       }
     };
     g.draw = () => {
@@ -17330,7 +17343,7 @@ async function hangout(p, sp) {
     if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; if (isFav(p, sp) && p.toy) emote(p.toy, 'cheer', 1.6); await say(isFav(p, sp) ? `${pname(p)} owns ${sp.name}, their favourite place! (+1 rent and payday)` : `${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
-  if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) danceTick(p.toy, DANCE[p.char]), emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
+  if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
   const o = G.players[sp.owner];
   const rent = rentOf(sp), lv = hangLevel(sp);
   const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
@@ -17829,8 +17842,7 @@ function boardTick(dt) {
     let face = moving ? t.yaw : 0, look = null;
     const mover = G.current >= 0 && G.current !== p.seat ? G.players[G.current] : null;
     if (!moving && mover && mover.toy) { const d = mover.toy.root.position.clone().sub(t.root.position), ang = Math.atan2(d.x, d.z); face = clamp(ang, -0.9, 0.9); look = [clamp(Math.sin(ang - face) * 2, -1, 1), 0.2]; }
-    toyTick(t, dt, { moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
-    if (p === G.winner) danceTick(t, DANCE[p.char]);
+    toyTick(t, dt, { moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0, dance: p === G.winner ? DANCE[p.char] : null });
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -18071,9 +18083,7 @@ function getStage() {
         ped.visible = true; ped.scale.set(0.55 * (s.scale || 1), h, 0.55 * (s.scale || 1)); ped.position.set(pos.x, h / 2, pos.z); pi++;
       }
       setMood(t, s.mood || 'happy');
-      toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail }, s.pose || {}));
-      if (s.dance) danceTick(t, DANCE[s.id]);
-      if (s.lose) loseTick(t);
+      toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail, dance: s.dance ? DANCE[s.id] : null, lose: !!s.lose }, s.pose || {}));
     }
     w.rays.rotation.z += dt * 0.15;
   };
@@ -18250,9 +18260,8 @@ function titleWorld() {
     w.toys.forEach((t, i) => {
       const dancing = (T * 0.6 + i * 0.83) % 6 < 1.4;
       setMood(t, dancing ? 'big' : i % 3 ? 'happy' : 'cat');
-      toyTick(t, dt, { face: Math.sin(T * 0.5 + i) * 0.25, cheer: dancing, look: [Math.sin(T * 0.7 + i) * 0.6, 0] });
       t.root.position.y = i >= 6 ? 2.12 : 0;
-      if (dancing) danceTick(t, DANCE[t.id]);
+      toyTick(t, dt, { face: Math.sin(T * 0.5 + i) * 0.25, cheer: dancing, look: [Math.sin(T * 0.7 + i) * 0.6, 0], dance: dancing ? DANCE[t.id] : null });
     });
   };
   return (TITLEW = w);
