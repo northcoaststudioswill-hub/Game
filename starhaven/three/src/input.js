@@ -16,6 +16,7 @@
   I.init = function () {
     const stage = document.getElementById('stage'), el = document.getElementById('stick'), nub = el.firstElementChild;
     window.addEventListener('keydown', e => {
+      if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;   // typing a note in the feedback box
       if (e.repeat) return; keys[e.code] = true; S.audio.unlock();
       if (HOLD[e.code]) I.held[HOLD[e.code]] = true;
       if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else S.ui.key('any');

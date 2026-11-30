@@ -69,6 +69,18 @@
       case 'thud': tone(70, 0.6, 'sine', 0.12, -40); hiss(0.5, 0.09, 400, 120); break;
       case 'howl': tone(300, 1.6, 'sawtooth', 0.04, 260); tone(302, 1.6, 'sine', 0.05, 250, 0.05); break;
       case 'stair': for (let i = 0; i < 12; i++) tone(262 * Math.pow(2, i / 12), 0.5, 'sine', 0.035, 0, i * 0.18); break;
+      // the ash that walks
+      case 'ashRise': hiss(0.7, 0.07, 200, 1400); tone(60, 0.7, 'sine', 0.08, 30); break;                                   // something getting up out of the ground
+      case 'emberCharge': hiss(0.7, 0.04, 600, 3200); tone(220, 0.7, 'triangle', 0.02, 440); break;                       // a wisp drawing breath
+      case 'spit': tone(900, 0.08, 'square', 0.035, -500); hiss(0.25, 0.07, 2600, 800); break;                              // and spitting
+      case 'deflect': tone(1320, 0.18, 'sine', 0.05, 900); tone(1980, 0.12, 'triangle', 0.02, 600, 0.03); hiss(0.06, 0.05, 6000); break;
+      case 'stomp': tone(55, 0.3, 'sine', 0.07, -15); hiss(0.18, 0.04, 300, 120); break;                                   // a brute's foot
+      case 'slam': tone(45, 0.9, 'sine', 0.16, -20); tone(90, 0.4, 'triangle', 0.06, -50); hiss(0.8, 0.12, 900, 90); break;
+      case 'clang': [523, 829, 1187].forEach((f, i) => tone(f, 0.45 - i * 0.08, 'square', 0.025, -40, i * 0.005)); hiss(0.08, 0.06, 5000); break;   // a cut on a burnt door
+      case 'crumble': hiss(1.0, 0.08, 1800, 160); for (let i = 0; i < 5; i++) tone(120 + i * 30, 0.15, 'triangle', 0.02, -60, i * 0.11); break;
+      case 'ward': [523.25, 659.25, 784, 1046.5].forEach((f, i) => tone(f, 1.4, 'sine', 0.035, 0, i * 0.04)); hiss(0.5, 0.03, 4000, 7000); break;   // paint, becoming light
+      case 'wardBurn': tone(330, 0.3, 'sawtooth', 0.03, -120); hiss(0.4, 0.08, 3000, 600); break;
+      case 'rumble': tone(40, 1.4, 'sine', 0.1, 10); hiss(1.2, 0.06, 250, 80); break;                                       // a wall of ash rising or falling
     }
   };
 
@@ -80,6 +92,8 @@
     wood:       { chords: [[-12, -9, -5], [-16, -12, -9], [-14, -11, -7], [-12, -8, -5]], mel: [0, 3, 7, null, 5, 3, null, -2], beat: 0.95, padV: 0.014, melV: 0.013, wave: 'sine' },
     dawnhold:   { chords: [[-5, -1, 2], [0, 4, 7], [-3, 0, 4], [-7, -3, 0]], mel: [7, 9, 11, 14, 12, 11, 9, 7, 4, 7], beat: 0.42, padV: 0.013, melV: 0.02, wave: 'triangle' },
     umbra:      { chords: [[-24, -18, -13], [-25, -19, -14]], mel: [11, null, 6, null, null, 13, null, 1], beat: 1.3, padV: 0.02, melV: 0.011, wave: 'sine' },
+    ashyard:    { chords: [[-21, -17, -14], [-22, -18, -14], [-24, -21, -17], [-19, -16, -12]], mel: [3, null, 2, null, -2, null, 0, null], beat: 1.0, padV: 0.017, melV: 0.009, wave: 'sine' },
+    warden:     { chords: [[-21, -17, -14], [-23, -19, -16], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 3, 7, 5, 3, 2, -2], beat: 0.36, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
     starhaven:  { chords: [[-9, -5, 0], [-12, -8, -5], [-14, -10, -5], [-11, -7, -4]], mel: [0, 3, 5, 3, 8, 7, 5, 3], beat: 0.8, padV: 0.014, melV: 0.0, wave: 'triangle' },
   };
   let cur = null, nextT = 0, step = 0, musGain = null;
@@ -98,6 +112,7 @@
     while (nextT < ac.currentTime + 0.5) {
       const bar = Math.floor(step / 8), ch = sc.chords[bar % sc.chords.length];
       if (step % 8 === 0) for (const s of ch) { note(N(s), sc.beat * 8.4, 'sine', sc.padV, nextT); note(N(s) * 1.003, sc.beat * 8.4, sc.wave, sc.padV * 0.6, nextT); }   // the pad, slightly detuned
+      if (sc.pulse) note(N(ch[0] - 12), sc.beat * 0.85, 'triangle', step % 4 === 0 ? sc.pulse * 1.5 : sc.pulse, nextT);   // a driving low pulse, for a fight
       const m = sc.mel[step % sc.mel.length]; if (m != null && sc.melV > 0 && (step % 2 === 0 || cur === 'dawnhold')) note(N(m), sc.beat * 2.2, 'triangle', sc.melV, nextT);
       step++; nextT += sc.beat;
     }

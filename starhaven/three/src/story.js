@@ -203,8 +203,8 @@
   St.tick = function (dt) {
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
-    S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id); S.audio.musicTick();   // each place its own music
-    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' ? 'stone' : 'snow';
+    S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
+    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
@@ -962,8 +962,9 @@
   // Dusk House means by painting: a bridge of light over a fall, then a ward of it between her and something with teeth.
   St.jumpAsh = () => run(ashBegin);
   const AX = () => S.ash.AX;
+  const ashSave = () => S.save.put('ash', { pits: S.ash.PITS.map(q => q.painted), zones: S.ash.ZONES.filter(z => z.done).map(z => z.id) });
   async function ashBegin() {
-    const a = A(), p = a.player; S.save.reach('jumpAsh'); S.ash.build(); const X = AX();
+    const a = A(), p = a.player; S.save.reach('jumpAsh'); S.ash.build(); const X = AX(), prog = S.save.get().ash;
     St.step = 'ash'; St.forceHour = null; St.hourSpeed = null; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
     p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
@@ -972,7 +973,9 @@
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
     let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', 0, 0, 0);
     Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkCaelumAsh }); cl.fig.anim.storyExpr = null;
+    if (!St.things.some(t => t.id === 'ashlore0')) S.ash.LORE.forEach((l, i) => St.things.push({ id: 'ashlore' + i, x: l.x, z: l.z, r: 2.2, label: ['LOOK at the chalked door', 'LOOK at the drawing', 'LOOK at the bell'][i], fn: t => ashLore(t, i) }));
     if (!St.things.some(t => t.id === 'ashspot0')) S.ash.SPOTS.forEach((sp, i) => St.things.push({ id: 'ashspot' + i, x: sp.x, z: sp.z, r: 2.6, label: 'PAINT the bridge', fn: t => paintBridge(t, i), hidden: true }));
+    if (prog && (prog.zones.length || prog.pits.some(Boolean))) { await ashResume(prog); return; }
     await S.ui.page('INTERLUDE · THE ASH YARD', null, 'Three nights before the Dawn reaches the walls. Caelum takes her down into the burned quarter, where nobody goes any more, to show her what the Dusk House means by painting.');
     p.pos.set(X, 0, -24); p.yaw = 0; cl.pos.set(X - 1.7, 0, -22.4); cl.yaw = 0.4; S.cam.snapBehind();
     S.gfx.setHour('ash'); St.hourNow = 'ash'; St.hourK = 1; St.seen.ashyard = 1;
@@ -985,6 +988,31 @@
     S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE ASH YARD', 'The burned quarter, where the ash gets up and walks');
     S.ui.goal('Walk into the Ash Yard'); S.ash.armed = true; S.ash.checkpoint = -24;
   }
+  // back into the Yard partway: what was painted stays painted, what was cleared stays quiet, and she starts by the
+  // last thing she finished
+  async function ashResume(prog) {
+    const a = A(), p = a.player, X = AX(), Z = S.ash.ZONES, P = S.ash.PITS;
+    for (const z of Z) if (prog.zones.includes(z.id)) z.done = true;
+    for (let i = 0; i < 2; i++) if (prog.pits[i]) { await S.ash.paintBridge(i, true); const t = St.things.find(q => q.id === 'ashspot' + i); t.done = true; }
+    if (Z[0].done) St.things.find(q => q.id === 'ashspot0').hidden = false; if (Z[1].done) St.things.find(q => q.id === 'ashspot1').hidden = false;
+    F.canPaint = P[0].painted ? 1 : 0;
+    let cz, goal;
+    if (P[1].painted) { cz = 42; goal = 'Go into the square'; moveCaelum(-8, 36, 0.4); }
+    else if (Z[1].done) { cz = 30; goal = 'Paint a way over the second fall'; moveCaelum(-7.5, 30.5, 0.6); }
+    else if (P[0].painted) { cz = 9.6; goal = 'Cross, and clear the yard beyond'; moveCaelum(-2.5, -1.6, 0.5); }
+    else if (Z[0].done) { cz = -2; goal = 'Paint the bridge over the fallen cellars'; moveCaelum(-2.5, -1.6, 0.5); }
+    else { cz = -24; goal = 'Walk into the Ash Yard'; moveCaelum(-1.7, -22.4, 0.4); }
+    p.pos.set(X, 0, cz); p.yaw = 0; S.cam.snapBehind(); S.ash.checkpoint = cz;
+    S.gfx.setHour('ash'); St.hourNow = 'ash'; St.hourK = 1; St.seen.ashyard = 1;
+    await S.ui.fade(false); S.ui.area('THE ASH YARD', 'Where she left off'); S.ui.goal(goal); S.ash.armed = true;
+  }
+  async function ashLore(t, i) {   // what the Ember Ward left behind it
+    t.done = true;
+    if (i === 0) await lines([['narr', 'A door, still standing in a house that isn\'t. Chalked all over it, names, dozens of them, in different hands. The last one stops halfway through a word.'],
+      ['wren', 'They wrote their names where somebody would find them. In case nobody else remembered.', 'sad']]);
+    else if (i === 1) await lines([['narr', 'Soot over chalk, low on the wall where a child could reach: a house, a cat, and the sky full of stars. Every star has a face.'], ['wren', 'Somebody painted here before me.', 'smile']]);
+    else await lines([['narr', 'The ward\'s bell, melted to a puddle of bronze and set hard. Half its motto is still legible round the lip: ...EVERY NAME A LIGHT.'], ['wren', 'Every name a light. That\'s what the lamps were for.', 'sad']]);
+  }
   async function talkCaelumAsh() {
     const pz = A().player.pos.z, P = S.ash.PITS;
     if (!P[0].painted) await lines([['caelum', 'Look at the fall the way you looked at the wall. The lines are still there.']]);
@@ -993,6 +1021,7 @@
   }
   function moveCaelum(x, z, yaw) { const cl = A().npcs.find(n => n.id === 'caelum'); if (cl) { cl.pos.set(AX() + x, 0, z); cl.yaw = yaw || 0; cl.hidden = false; } return cl; }
   async function ashEvent(name, w) {
+    if (name === 'ashClear') ashSave();
     if (name === 'ashClear' && w === 'a') {
       await run(async () => { const X = AX(); const cl = moveCaelum(-2.5, -1.6, 0.5); await wait(0.6);
         S.ui.cine(true); S.cam.move(v3(X + 3, 2.6, -3.5), v3(X, 0, 5), v3(X + 2.4, 2.4, -2.8), v3(X, 0, 5), 4, 44);
@@ -1016,7 +1045,7 @@
     t.done = true; const p = A().player, sp = S.ash.SPOTS[i], P = S.ash.PITS[i], X = AX();
     p.pos.set(sp.x, 0, sp.z - 0.6); p.yaw = 0; p.pose = 'cheer'; p.fig.anim.storyExpr = 'smile';
     S.ui.cine(true); S.cam.move(v3(X + 6, 3.2, P.z0 - 4), v3(X + (P.bx0 + P.bx1) / 2, 0, (P.z0 + P.z1) / 2), v3(X + 5, 3.4, P.z0 - 3), v3(X + (P.bx0 + P.bx1) / 2, 0.2, (P.z0 + P.z1) / 2), 3, 44);
-    await wait(0.5); await S.ash.paintBridge(i); p.pose = null; await wait(0.4);
+    await wait(0.5); await S.ash.paintBridge(i); ashSave(); p.pose = null; await wait(0.4);
     if (i === 0) {
       F.canPaint = 1; A().player.ink = 3;
       await lines([['wren', 'It holds. It actually holds.', 'surprise'], ['caelum', 'Paint is only light that has been told what to be. A bridge, today. Or a wall, between you and something with teeth.', 'smile'],
@@ -1028,6 +1057,7 @@
       S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Go into the square'); moveCaelum(-8, 36, 0.4);
     }
   }
+  St.toCheckpoint = () => { if (St.step === 'ash' && !St.busy) run(ashDown); };
   async function ashDown() {
     await S.ui.fade(true); const p = A().player, X = AX(), cz = S.ash.checkpoint;
     S.ash.resetZone(); p.pos.set(X, 0, cz); p.yaw = 0; p.hp = S.T.hearts; p.ink = 3; p.state = 'free'; S.ui.wings(); S.cam.snapBehind();
@@ -1049,6 +1079,7 @@
     await lines([['narr', 'Violet, over the gold. Not the sun any more. A star, the way she paints them: eight points, one of them a little longer than the rest.'],
       ['caelum', 'Three days, Wren.', 'smile'], ['wren', 'Then I\'ll need more paint.', 'smile']]);
     S.ui.cine(false); await S.ui.fade(true);
+    S.save.put('ash', null);   /* done: from the chapter list it starts fresh */
     await S.ui.page('END OF THE INTERLUDE · THE ASH YARD', null, 'She can paint a bridge, and a wall of light, and she has stood in front of something three times her size and not run. The Dawn is three days out. Next: Chapter 2, the Five. Thank you for playing.');
     location.reload();
   }

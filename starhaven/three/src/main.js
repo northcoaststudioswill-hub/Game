@@ -4,6 +4,8 @@
 (function (S) {
   let last = 0, t = 0, started = false;
   S.test = S.test || {};
+  S.errors = []; S.logError = e => { S.errors.push(String(e && (e.stack || e.message) || e).slice(0, 300)); if (S.errors.length > 8) S.errors.shift(); };
+  window.addEventListener('error', e => S.logError(e.error || e.message)); window.addEventListener('unhandledrejection', e => S.logError(e.reason));
   function boot() {
     S.gfx.init(); S.input.init(); S.world.build(); S.cam.init(); S.fx.init();
     S.story.setup();
@@ -16,6 +18,7 @@
     if (openCh) document.getElementById('chapters').hidden = false;
     if (auto) setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300);
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
+    if (new URLSearchParams(location.search).has('debug')) { const d = document.createElement('pre'); d.id = 'debug'; document.body.appendChild(d); S.debugEl = d; }
     requestAnimationFrame(loop);
   }
   async function start() {
@@ -28,7 +31,10 @@
   async function startAt(jump) {
     if (started) return; started = true; S.audio.unlock(); S.ui.title(false);
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
-    S.story.ready = true; S.story[jump]();
+    S.story.ready = true;
+    if (typeof S.story[jump] !== 'function') jump = 'jumpCh1' in S.story && jump !== 'begin' ? 'jumpCh1' : null;   // an old or broken save: somewhere safe
+    if (!jump) { S.story.begin(); return; }
+    try { await S.story[jump](); } catch (e) { S.logError && S.logError(e); document.getElementById('fade').classList.remove('on'); }
   }
   S.startAt = startAt;
   // ---- saving: the furthest part reached, and every part reached, kept in this browser
@@ -36,6 +42,7 @@
     ['jumpClimb', 'THE CLIMB', 'The broken stair, and the dark'], ['jumpCh1', 'CHAPTER 1 · ASHES', 'Starhaven, the lamps, the roof'], ['jumpAsh', 'INTERLUDE · THE ASH YARD', 'Paint, and the ash that walks']];
   S.save = {
     get() { try { return JSON.parse(localStorage.getItem('starhaven3d.save') || '{}'); } catch (e) { return {}; } },
+    put(k, v) { try { const s = S.save.get(); s[k] = v; localStorage.setItem('starhaven3d.save', JSON.stringify(s)); } catch (e) {} },   // progress within a part
     reach(id) { try { const s = S.save.get(); s.reached = s.reached || {}; s.reached[id] = 1; s.last = id; localStorage.setItem('starhaven3d.save', JSON.stringify(s)); } catch (e) {} },
   };
   function titleMenu() {
@@ -45,12 +52,20 @@
     document.getElementById('chapters-btn').onclick = () => { list.hidden = !list.hidden; };
   }
   let fpsN = 0, fpsT = 0;
+  // ?debug: a small overlay for playtesting: frame rate, draw calls, where she is, what the story thinks is happening
+  function debugTick(f) {
+    const p = S.actors.player, i = S.gfx.renderer.info.render, ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, foes = S.actors.wolves.filter(w => !w.dead && !w.gone).length;
+    S.debugEl.textContent = Math.round(f) + ' fps  ' + i.calls + ' draws  ' + Math.round(i.triangles / 1000) + 'k tris\n' + (ar ? ar.id : '') + '  ' + (S.story.step || '-') + (S.story.busy ? ' (busy)' : '') + '\n' + (p ? 'x ' + p.pos.x.toFixed(1) + ' z ' + p.pos.z.toFixed(1) + '  ' + p.state + '  hp ' + p.hp + '  ink ' + (p.ink || 0).toFixed(1) : '') + '\nfoes ' + foes + (S.errors.length ? '  errors ' + S.errors.length : '');
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     let dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
     if (!S.test.frozen && !S.paused) step(dt);
+    { const inf = S.gfx.renderer && S.gfx.renderer.info; if (inf) { inf.autoReset = false; inf.reset(); } }   /* count every pass of a frame, not only the last */
     S.gfx.render(); S.gfx.watch(dt);
-    fpsN++; fpsT += dt; if (fpsT > 0.5) { const el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
+    fpsN++; fpsT += dt; if (fpsT > 0.5) { const f = fpsN / fpsT, el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(f) + ' fps';
+      if (started) { S.fpsAvg = S.fpsAvg ? S.fpsAvg * 0.9 + f * 0.1 : f; S.fpsLow = Math.min(S.fpsLow || 999, f); }   // for the feedback report
+      if (S.debugEl) debugTick(f); fpsN = 0; fpsT = 0; }
   }
   function step(dt) {
     t += dt; S.now = t;

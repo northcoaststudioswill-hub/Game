@@ -21,8 +21,14 @@
     if (M.tab === 'game') {
       const ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, goal = ($('goal').textContent || '').replace(/^✦/, '') || '—';
       return `<div class="m-where"><b>${esc(CH[M.chapter()])}</b><span>${esc(ar ? ar.name : '')}</span><p>${esc(goal)}</p></div>
-        <button class="m-big" data-act="resume">Resume</button><button class="m-big" data-act="restart">Restart this chapter</button>
-        <button class="m-big" data-act="chapters">Chapters</button><button class="m-big ghost" data-act="over">Start over from the beginning</button>`;
+        <button class="m-big" data-act="resume">Resume</button>${St.step === 'ash' ? '<button class="m-big" data-act="checkpoint">Back to the last checkpoint</button>' : ''}<button class="m-big" data-act="restart">Restart this chapter</button>
+        <button class="m-big" data-act="chapters">Chapters</button><button class="m-big" data-act="feedback">Send feedback</button><button class="m-big ghost" data-act="over">Start over from the beginning</button>`;
+    }
+    if (M.tab === 'feedback') {
+      return `<div class="m-fb"><p>Write what happened, what felt wrong, or what you loved. Then copy the report and send it to whoever sent you the game.</p>
+        <textarea id="fb-note" rows="3" placeholder="What happened? (optional)">${esc(M.note || '')}</textarea>
+        <pre id="fb-report">${esc(M.report())}</pre>
+        <button class="m-big" data-act="copy">Copy report</button><button class="m-big ghost" data-act="back">Back</button><span id="fb-done"></span></div>`;
     }
     if (M.tab === 'journal') {
       const sec = (t, items) => `<h4>${t}</h4>` + (items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : '<p class="m-none">Nothing yet.</p>');
@@ -51,6 +57,19 @@
     return row('largeText', 'Larger text', onoff(s.largeText)) + row('contrast', 'High-contrast dialogue', onoff(s.contrast)) + row('calm', 'Calmer effects', onoff(s.calm), 'Much less screen shake, flashing and glow')
       + row('holdSkip', 'Hold to skip dialogue', onoff(s.holdSkip), 'Keep a finger (or the key) down to run through lines');
   }
+  // ---- the feedback report: where they are, how it runs on this device, what went wrong. Nothing leaves the
+  // device unless they copy it and send it themselves.
+  M.report = function () {
+    const p = S.actors.player, st = S.settings, r = S.gfx.renderer, info = r && r.info ? r.info.render : {}, ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null;
+    const L = ['STARHAVEN 3D feedback', 'build: ' + (window.SH_BUILD || '?'), 'where: ' + (CH[M.chapter()] || '?') + ' / ' + (ar ? ar.name : '?') + ' / step ' + (S.story.step || '-') + (p ? ' / at ' + Math.round(p.pos.x) + ',' + Math.round(p.pos.z) + ' hp ' + p.hp : ''),
+      'goal: ' + (($('goal').textContent || '').replace(/^✦/, '') || '-'),
+      'fps: ' + (S.fpsAvg ? Math.round(S.fpsAvg) : '?') + ' (low ' + (S.fpsLow ? Math.round(S.fpsLow) : '?') + ')   draws ' + (info.calls || '?') + '   tris ' + (info.triangles || '?'),
+      'screen: ' + innerWidth + 'x' + innerHeight + ' @' + (devicePixelRatio || 1) + (S.input.touch ? ' touch' : '') + '   picture ' + st.quality + (S.gfx.post && S.gfx.post.on ? ' +effects' : ''),
+      'device: ' + navigator.userAgent];
+    if (S.errors && S.errors.length) L.push('errors:', ...S.errors.slice(-5).map(e => '  ' + e.split('\n')[0]));
+    if (M.note) L.push('', 'note: ' + M.note);
+    return L.join('\n');
+  };
   M.render = function () { $('menu').querySelector('.card').innerHTML = '<h3>PAUSED</h3>' + tabs() + '<div class="m-body">' + body() + '</div>'; };
   const cyc = (v, list) => list[(list.indexOf(v) + 1) % list.length];
   M.apply = function () {   // make every setting true now
@@ -72,12 +91,19 @@
   function act(a) {
     const go = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} location.reload(); };
     if (a === 'resume') S.ui.menu(false);
-    else if (a === 'restart') go('starhaven3d.autostart', M.chapter());
+    else if (a === 'restart') { if (M.chapter() === 'jumpAsh') S.save.put('ash', null); go('starhaven3d.autostart', M.chapter()); }
     else if (a === 'chapters') go('starhaven3d.openChapters', '1');
     else if (a === 'over') go('starhaven3d.autostart', 'begin');
+    else if (a === 'checkpoint') { S.ui.menu(false); S.story.toCheckpoint && S.story.toCheckpoint(); }
+    else if (a === 'feedback') { M.tab = 'feedback'; M.render(); }
+    else if (a === 'back') { M.tab = 'game'; M.render(); }
+    else if (a === 'copy') { const txt = M.report(), done = $('fb-done');
+      const ok = () => { done.textContent = 'Copied. Paste it into a message.'; }, fail = () => { const pre = $('fb-report'), rg = document.createRange(); rg.selectNodeContents(pre); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); done.textContent = 'Selected: copy it with your device\'s Copy.'; };
+      try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (e) { fail(); } }
   }
   function wire() {
     const card = $('menu').querySelector('.card');
+    card.addEventListener('input', e => { if (e.target.id === 'fb-note') { M.note = e.target.value; const pre = $('fb-report'); if (pre) pre.textContent = M.report(); } });
     $('menu').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') S.ui.menu(false); return; }
       e.stopPropagation();

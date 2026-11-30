@@ -53,11 +53,24 @@ def lint():
         raise SystemExit("build stopped: these // comments look like they swallow code:\n" + "\n".join(bad))
 
 
+def syntax():
+    """Every source file must parse (node --check), or the whole page dies with nothing on screen."""
+    import shutil, subprocess
+    if not shutil.which('node'): return
+    for name in ORDER:
+        r = subprocess.run(['node', '--check', str(HERE / 'src' / name)], capture_output=True, text=True)
+        if r.returncode: raise SystemExit(f"build stopped: src/{name} does not parse:\n{r.stderr.strip()[:600]}")
+
+
 def build():
-    lint()
+    lint(); syntax()
     page = (HERE / 'index.src.html').read_text()
     three = (HERE / 'vendor' / 'three.min.js').read_text()
     src = '\n'.join(f'// ==== {name}\n' + (HERE / 'src' / name).read_text() for name in ORDER)
+    import datetime, subprocess
+    try: rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=HERE, capture_output=True, text=True).stdout.strip()
+    except Exception: rev = ''
+    src = f"window.SH_BUILD = '{datetime.date.today().isoformat()} {rev}';\n" + src   # shown in the feedback report
     out = page.replace('/*THREE*/', three).replace('/*GAME*/', src)
     dest = HERE / 'starhaven3d.html'
     dest.write_text(out)

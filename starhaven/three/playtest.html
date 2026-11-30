@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starhaven Playtest</title>
+<meta name="description" content="Play the Starhaven 3D playtest build, and how to send feedback.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0c0a1e; --card: #17142e; --ink: #05040e; --edge: #4a4680; --cream: #fff6d8; --soft: #d8d0f0; --gold: #ffd27a; --gold-2: #e8a840; --muted: #a8a0c8; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f4efe4; --card: #fffaf0; --ink: #2a2440; --edge: #c8b88a; --cream: #2a2440; --soft: #3a3458; --gold: #9a6a10; --gold-2: #b87a18; --muted: #6a6488; } }
+  :root[data-theme="dark"] { --bg: #0c0a1e; --card: #17142e; --ink: #05040e; --edge: #4a4680; --cream: #fff6d8; --soft: #d8d0f0; --gold: #ffd27a; --gold-2: #e8a840; --muted: #a8a0c8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--soft); font: 18px/1.55 'EB Garamond', Georgia, serif; }
+  body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% -10%, rgba(140,120,255,.18), transparent 60%), radial-gradient(ellipse at 80% 110%, rgba(255,160,80,.10), transparent 55%); }
+  main { position: relative; max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+  h1 { font: 800 clamp(34px, 9vw, 64px)/1 Cinzel, Georgia, serif; letter-spacing: .14em; margin: 0; text-align: center; background: linear-gradient(180deg, #fff3c8, var(--gold) 45%, var(--gold-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) h1 { background: none; color: var(--gold); } }
+  .tag { text-align: center; font-style: italic; color: var(--muted); margin: 10px 0 28px; }
+  .play { display: block; width: fit-content; margin: 0 auto 10px; padding: 14px 34px; border-radius: 10px; font: 800 16px Cinzel, Georgia, serif; letter-spacing: .18em; color: #2a1c08; text-decoration: none; background: linear-gradient(180deg, #ffe7a8, var(--gold) 50%, var(--gold-2)); box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px #8a6a28, 0 6px 24px rgba(255,190,90,.25); }
+  .play:hover { filter: brightness(1.06); }
+  .note { text-align: center; font-size: 15px; color: var(--muted); margin: 0 0 36px; }
+  section { background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 18px 20px; margin: 0 0 16px; }
+  h2 { font: 600 15px Cinzel, Georgia, serif; letter-spacing: .2em; color: var(--gold); margin: 0 0 10px; }
+  p { margin: 0 0 10px; } ul, ol { margin: 0; padding-left: 22px; } li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--edge) 55%, transparent); vertical-align: top; }
+  th { font: 600 12px Cinzel, Georgia, serif; letter-spacing: .14em; color: var(--muted); }
+  td:first-child { color: var(--cream); font-weight: 600; white-space: nowrap; }
+  kbd { font: 13px ui-monospace, Menlo, monospace; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--edge); background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--cream); }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 560px) { th:nth-child(4), td:nth-child(4) { display: none; } td:first-child { white-space: normal; } }
+  footer { text-align: center; font-size: 14px; color: var(--muted); margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>STARHAVEN</h1>
+  <p class="tag">Below the Horizon, a star's heart sells for a season of bread. A 3D playtest.</p>
+  <a class="play" href="starhaven3d.html">PLAY</a>
+  <p class="note">Runs in the browser, on a phone or a computer. Turn the phone sideways. Tap once for sound.</p>
+
+  <section>
+    <h2>WHAT TO PLAY</h2>
+    <p>Start with BEGIN for the whole story. CHAPTERS on the title screen jumps straight to any part:</p>
+    <ol>
+      <li><b>Prologue</b>: Hollowmere at dusk, the Winter Wood, the wolves, the low star.</li>
+      <li><b>The Dawnhold, the Umbra, the Climb</b>: the palace Above, the dark between the stars, the broken stair.</li>
+      <li><b>Chapter 1 · Ashes</b>: Starhaven with its lights out; catch the lost names, give them back, paint the wall.</li>
+      <li><b>Interlude · The Ash Yard</b>: the new fighting. Paint bridges and wards of light, and face the Ash Warden.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>CONTROLS</h2>
+    <div class="scroll"><table>
+      <tr><th></th><th>Phone</th><th>Keyboard</th><th>Gamepad</th></tr>
+      <tr><td>Move</td><td>Left thumb, anywhere on the left</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Left stick</td></tr>
+      <tr><td>Look</td><td>Drag on the right</td><td>Mouse drag, or arrows</td><td>Right stick</td></tr>
+      <tr><td>Strike</td><td>STRIKE</td><td><kbd>J</kbd> or click</td><td>X / Square</td></tr>
+      <tr><td>Dodge</td><td>ROLL</td><td><kbd>K</kbd> or <kbd>Space</kbd></td><td>B / Circle</td></tr>
+      <tr><td>Bow</td><td>Hold BOW, let go to shoot</td><td>Hold <kbd>B</kbd></td><td>Y / Triangle</td></tr>
+      <tr><td>Paint</td><td>PAINT</td><td><kbd>Q</kbd></td><td>Left bumper</td></tr>
+      <tr><td>Talk, look</td><td>TALK</td><td><kbd>E</kbd></td><td>A / Cross</td></tr>
+      <tr><td>Lock on</td><td>LOCK</td><td><kbd>Tab</kbd></td><td>Right bumper</td></tr>
+      <tr><td>Menu</td><td>MENU</td><td><kbd>Esc</kbd></td><td>Start</td></tr>
+    </table></div>
+    <p style="margin-top:10px">Try a strike straight out of a dodge. Each dodge style has its own.</p>
+  </section>
+
+  <section>
+    <h2>WHAT WE WANT TO KNOW</h2>
+    <ul>
+      <li>Does it run smoothly on your device? Where does it stutter?</li>
+      <li>Where were you confused about what to do or where to go?</li>
+      <li>Did any fight feel unfair, too easy, or too hard?</li>
+      <li>Anything broken: stuck, fell through the world, a scene that never ended?</li>
+      <li>The moment you liked most.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>SENDING FEEDBACK</h2>
+    <p>In the game, open <b>MENU → GAME → Send feedback</b>. Write a line about what happened, press <b>Copy report</b>, and paste it into a message to whoever sent you this page. The report says where you are in the game and how it is running on your device. Nothing is sent anywhere unless you send it.</p>
+    <p>If you got stuck in the Ash Yard, <b>MENU → Back to the last checkpoint</b> puts you back where the last fight began.</p>
+  </section>
+
+  <section>
+    <h2>KNOWN ISSUES</h2>
+    <ul>
+      <li>It has not been tested on many phones yet. If it runs slowly, set <b>MENU → SETTINGS → Picture</b> to Smooth.</li>
+      <li>The first load takes a few seconds; there is no loading bar yet.</li>
+      <li>Sound starts after your first tap or key press.</li>
+      <li>Progress is saved in this browser only. Private windows forget it.</li>
+    </ul>
+  </section>
+  <footer>North Coast Studios · Starhaven 3D playtest</footer>
+</main>
+</body>
+</html>

@@ -251,6 +251,11 @@ body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hi
     linear-gradient(#e8c070, #e8c070) right 8px bottom 0 / 18px 1.5px no-repeat, linear-gradient(#e8c070, #e8c070) right 0 bottom 8px / 1.5px 18px no-repeat; opacity: .7; }
 #dialog.narr::after { opacity: .35; filter: sepia(1) saturate(.5); }
 #menu .card { position: relative; }
+.m-fb p { font: italic 13px/1.4 Georgia, serif; color: var(--cream); margin: 0 0 8px; opacity: .85; }
+.m-fb textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 Georgia, serif; color: var(--cream); background: rgba(10,8,24,.6); border: 1px solid var(--edge); border-radius: 6px; padding: 8px; resize: vertical; }
+.m-fb pre { max-height: 22vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 10.5px/1.35 ui-monospace, Menlo, monospace; color: #d8d0f0; background: rgba(5,4,14,.55); border-radius: 6px; padding: 8px; margin: 8px 0; user-select: text; -webkit-user-select: text; }
+#fb-done { display: block; margin-top: 6px; font: 12px Georgia, serif; color: #ffe8a0; }
+#debug { position: fixed; left: 8px; bottom: 8px; z-index: 30; margin: 0; padding: 6px 8px; font: 11px/1.35 ui-monospace, Menlo, monospace; color: #d8ffd0; background: rgba(0,0,0,.55); border-radius: 6px; pointer-events: none; white-space: pre; }
 </style>
 </head>
 <body class="titling">
