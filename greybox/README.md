@@ -706,7 +706,7 @@ them.
 | greybox-v8 | `3c52780` | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
 | greybox-v9 | `79d2d26` | Sound: positional with wall and indoor muffling, footsteps and landings by surface and weight, impacts by material, swappable audio files |
 | greybox-v10 | `ced5a6d` | Test suite in the repo (stepped, 40 checks); stretch power: stretching arm and leg skeletons, swing, grab and yank, slingshot, spring jump |
-| greybox-v11 | (this commit) | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
+| greybox-v11 | `5226807` | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
