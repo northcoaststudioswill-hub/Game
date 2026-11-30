@@ -5,6 +5,8 @@ keyboard, Xbox controller and touch, shapeshifting and powers, greybox level and
 is grey blocks and joint-and-bone skeletons, so a game can be built and played before any art exists. The folder
 itself is a showcase with every module switched on: open `index.html` in a browser.
 
+> **Growing into a bigger suite:** the plan is in [ARCHITECTURE.md](ARCHITECTURE.md). A frozen copy of v22 is kept in `../greybox-classic/`.
+
 ## Start a new game
 
     python3 new_game.py my-game          # makes ../games/my-game/ (or --dest somewhere/else)
