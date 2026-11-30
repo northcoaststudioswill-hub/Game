@@ -714,3 +714,25 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
 - **Clipping fix:** a floppy toy whose physics body ended up under its own floor (after climbing back from a ledge) used to stay trapped there. It's now put back on top.
 - **Left over:** some toys' get-up moves still dip into the stage for a moment (Soap, Coaster Sumo, Fidget). Lifting only the physics body separated it from the limbs (drawn gap 0.47), so that fix was undone.
 - **Tests:** tests/ledge-fight.js (ankle pull and finger stomp). The clipping test now also checks hanging toys.
+
+## v3.2: pickups and party gags (minigame upgrade stage 3; src/pickups.js)
+- **Where:** in the fighting and ring-out games (Brawl, Mug, Joust, Fan, Coaster Sumo, Quake, Fencing, Soap, Stapler, Glue).
+  - An item drops in about every 6 to 9 s (at most 3 on the stage), away from edges and toys, with a sparkle and a chime.
+  - Walk over it to take it.
+  - CPUs go for nearby items too, though not all of them, all the time.
+- **Silly weapons** (they replace your punch until they break, with their own sound and words):
+  - Squeaky Hammer: heavy, SQUEAK!, 4 swings.
+  - Pool Noodle: long, wide, FWUMP!, 6 swings.
+  - Fly Swatter: quick, dizzying, SWAT!, 8 swings.
+  - Drawer Brawl keeps its own pen, ruler and eraser and only gets the power-ups and gags.
+- **Body power-ups** (7 s, with a glowing ring and a countdown):
+  - GIANT: bigger, heavier, hits harder, slower.
+  - TINY: small, fast, easy to knock flying.
+  - IRON: almost can't be pushed.
+  - SPRING: jumps 1.7× as high.
+  - The toy grows and shrinks smoothly.
+- **Party gags:**
+  - Slippy Puddle: three puddles splash out around you; anyone running through slides and spins ("WHOOPS!").
+  - Whoopee Cushion: left behind you; whoever steps on it gets PFFFT-launched while everyone laughs.
+  - Confetti Cannon: a burst that pushes everyone near you back ("SURPRISE!") and fills the screen with confetti for a moment.
+- **Known:** a giant toy's physics body keeps its normal size, so the drawn gap can reach 0.12 while it's giant.
