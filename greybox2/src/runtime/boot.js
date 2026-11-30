@@ -187,6 +187,7 @@
   KIT.replace = replace;
   KIT.placed = () => PLACED.map((r) => ({ spec: r.spec, handle: r.handle, saved: game.things.indexOf(r.spec) >= 0 }));
   KIT.thingDef = (type) => THINGS[type] || null;
+  KIT.onUpdate = (f) => phase('react', (dt, t) => f(dt, t, KIT));   // a game's own code, every frame, after everything has moved
   KIT.exportGame = exportGame;
   KIT.gameFile = () => 'window.GREYBOX_GAME = ' + JSON.stringify(exportGame(), null, 1) + ';\n';
   KIT.thingTypes = () => Object.keys(THINGS);

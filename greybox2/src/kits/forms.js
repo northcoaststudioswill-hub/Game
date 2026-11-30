@@ -56,7 +56,7 @@ GB.module('forms', { needs: ['character', 'creatures', 'motion', 'sound', 'rende
   const ballGeo = new T.SphereGeometry(1, 10, 8), boneGeo = new T.CylinderGeometry(1, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
   const allowed = (c) => {
     const game = gb.config.forms, mine = c.moves && c.moves.forms;
-    return ORDER.filter((f) => (!game || game.includes(f)) && (!mine || mine.includes(f)));
+    return ORDER.filter((f) => (!game || game.includes(f)) && (!mine || mine.includes(f)) && !(c.locked && c.locked.has('form:' + f)));   // locked: kits/abilities
   };
   const formOf = (c) => (c.creature ? c.creature.id : 'human');
   function transform(c, form) {

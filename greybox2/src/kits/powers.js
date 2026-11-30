@@ -25,6 +25,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   };
   const WOOD = chainMesh(0x9a7a4e, 0xe8e2d4, 6), SILK = chainMesh(0xf4f2ec, 0xf8f7f2, 5);
   const pw = (c) => c.powers || (c.powers = { snareCD: 0, launchCD: 0, wallCD: 0, vineCD: 0, formCD: 0, vine: null, carry: null, squeeze: 0, pounce: null });
+  const unlocked = (c, name) => !(c.locked && c.locked.has('power:' + name));   // kits/abilities locks and unlocks them
   const hasPowers = (c) => c.player >= 0 && !(c.moves && c.moves.powers === false) && !(c.formHome && c.formHome.moves && c.formHome.moves.powers === false);
   const insideSolid = (x, y, z) => L.solids.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < L.topAt(q, x, z));
   const viewYaw = (c) => c.player === 0 ? gb.camera.cam.yaw : c.state.yaw + Math.PI;
@@ -87,21 +88,25 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   function command(c) {
     const P = c.state, S = pw(c), I = c.intent;
     if (c.jammed) return note(c, 'Jammed!');
-    if (c.creature) return formCommand(c);
+    if (c.creature) return unlocked(c, 'form') ? formCommand(c) : note(c, 'Not unlocked yet');
     if (P.act && P.act.type === 'netted') { P.act = null; sfx('crack', 1, P.pos); sfx('snap', 1, P.pos); note(c, 'Roots tear free!'); ROOTS.push({ type: 'column', t: 0, life: 0.8, base: P.pos.clone(), seg: 6 }); return; }
     if (c.riding || c.rd.on || c.attached) return;
     if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.mantle) {
+      if (!unlocked(c, 'vine')) return note(c, 'Vine: not unlocked yet');
       if (S.vineCD > 0 || S.vine) return note(c, 'Vine: ' + S.vineCD.toFixed(1) + ' s');
       return vineCast(c);
     }
     if (I.sprint && P.grounded && !P.swim) {
+      if (!unlocked(c, 'wall')) return note(c, 'Root wall: not unlocked yet');
       if (S.wallCD > 0) return note(c, 'Root wall: ' + S.wallCD.toFixed(1) + ' s');
       gesture(c); return rootWall(c);
     }
     if ((P.crouch || I.down) && P.grounded && !P.swim) {
+      if (!unlocked(c, 'launch')) return note(c, 'Root launch: not unlocked yet');
       if (S.launchCD > 0) return note(c, 'Root launch: ' + S.launchCD.toFixed(1) + ' s');
       return rootLaunch(c);
     }
+    if (!unlocked(c, 'snare')) return note(c, 'Root snare: not unlocked yet');
     const t = aimFor(c, 14);
     if (!t) return note(c, 'Nothing to snare');
     if (S.snareCD > 0) return note(c, 'Root snare: ' + S.snareCD.toFixed(1) + ' s');

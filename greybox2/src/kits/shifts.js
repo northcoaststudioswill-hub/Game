@@ -15,7 +15,7 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   function bind(c) { const prev = C; C = c; P = c.state; nodes = c.nodes; rig = c.rig; jointList = c.jointList; solePoints = c.solePoints; anim = c.anim; input = c.intent; SHIFT = c.shift; RIG_SCALE = c.scale; return prev; }
   function as(c, fn) { const prev = bind(c); try { return fn(); } finally { if (prev) bind(prev); else C = null; } }
   const ptoast = (t) => { if (C.player >= 0) gb.ui.toast(t); };
-  const can = (n) => { const list = C.moves && C.moves.shifts; return !list || list.includes(n); };
+  const can = (n) => { const list = C.moves && C.moves.shifts; return (!list || list.includes(n)) && !(C.locked && C.locked.has('shift:' + n)); };   // locked: kits/abilities
 
   const SHIFTS = ['legs', 'wings', 'grip', 'tail'];
   const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip', tail: 'Balance tail' };

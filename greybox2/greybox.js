@@ -4695,6 +4695,58 @@ GB.module('hero', { needs: ['character', 'motion', 'input', 'camera', 'ui'] }, (
     } };
 });
 
+// ===== kits/abilities  (src/kits/abilities.js)
+GB.layer = 'kits';
+/* ABILITIES: what a player can do, locked and unlocked as the game goes (from greybox v22's kit.unlock / kit.lock):
+   rewards, story beats, a training level that teaches one thing at a time.
+     kit.unlock('shift', 'wings') · kit.lock('power', 'vine') · kit.abilities() -> ['shift:legs', 'form:shiba', ...]
+   Kinds and names: shift (legs, wings, grip, tail), form (shiba, spider, rat, snake, eagle, ocelot) and power (snare,
+   launch, wall, vine, form: a beast form's own command). The game file says what players start with; anything it
+   leaves out starts locked, and a kind it does not mention is all unlocked:
+     "abilities": { "shifts": ["legs"], "forms": ["shiba", "eagle"], "powers": ["snare"] }
+   A locked shift, form or power says "not unlocked yet" when tried. kit.unlock(kind, name, c) and kit.lock(...) take a
+   character (default: every player). */
+GB.module('abilities', { needs: ['character', 'ui'] }, (gb) => {
+  const ALL = { shift: ['legs', 'wings', 'grip', 'tail'], form: ['shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'], power: ['snare', 'launch', 'wall', 'vine', 'form'] };
+  const PLURAL = { shift: 'shifts', form: 'forms', power: 'powers' };
+  const start = gb.config.abilities || null;
+  const players = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.ghost);
+  function setUp(c) {   // what this player starts with, from the game file
+    if (c.locked || c.ghost) return;
+    c.locked = new Set();
+    if (!start) return;
+    for (const [kind, names] of Object.entries(ALL)) {
+      const have = start[PLURAL[kind]];
+      if (Array.isArray(have)) for (const n of names) if (!have.includes(n)) c.locked.add(kind + ':' + n);
+    }
+  }
+  const check = (kind, name) => { if (!ALL[kind]) throw new Error('kit.unlock: kind is shift, form or power'); if (!ALL[kind].includes(name)) throw new Error('kit.unlock: no ' + kind + ' called ' + name + ' (' + ALL[kind].join(', ') + ')'); };
+  function unlock(kind, name, c) {
+    check(kind, name);
+    for (const q of c ? [c] : players()) { setUp(q); q.locked.delete(kind + ':' + name); }
+    gb.emit('unlock', kind, name);
+  }
+  function lock(kind, name, c) {
+    check(kind, name);
+    for (const q of c ? [c] : players()) {
+      setUp(q); q.locked.add(kind + ':' + name);
+      if (kind === 'shift' && q.shift && q.shift.on && q.shift.on[name] && gb.kit.shift) gb.kit.shift(name, false, q);
+    }
+    gb.emit('lock', kind, name);
+  }
+  function abilities(c) {
+    c = c || players()[0]; if (!c) return [];
+    setUp(c);
+    const out = [];
+    for (const [kind, names] of Object.entries(ALL)) for (const n of names) if (!c.locked.has(kind + ':' + n)) out.push(kind + ':' + n);
+    return out;
+  }
+  gb.on('placed', () => { for (const c of players()) setUp(c); });
+  gb.on('character', (c) => { if (c.player >= 0) setUp(c); });
+  gb.phase('input', () => { for (const c of players()) if (!c.locked) setUp(c); });   // players who join later
+  return { kit: { unlock: (kind, name, c) => unlock(kind, name, c), lock: (kind, name, c) => lock(kind, name, c), abilities: (c) => abilities(c) } };
+});
+
 // ===== kits/cast  (src/kits/cast.js)
 GB.layer = 'kits';
 /* CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
@@ -7801,7 +7853,7 @@ GB.module('forms', { needs: ['character', 'creatures', 'motion', 'sound', 'rende
   const ballGeo = new T.SphereGeometry(1, 10, 8), boneGeo = new T.CylinderGeometry(1, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
   const allowed = (c) => {
     const game = gb.config.forms, mine = c.moves && c.moves.forms;
-    return ORDER.filter((f) => (!game || game.includes(f)) && (!mine || mine.includes(f)));
+    return ORDER.filter((f) => (!game || game.includes(f)) && (!mine || mine.includes(f)) && !(c.locked && c.locked.has('form:' + f)));   // locked: kits/abilities
   };
   const formOf = (c) => (c.creature ? c.creature.id : 'human');
   function transform(c, form) {
@@ -9630,6 +9682,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   };
   const WOOD = chainMesh(0x9a7a4e, 0xe8e2d4, 6), SILK = chainMesh(0xf4f2ec, 0xf8f7f2, 5);
   const pw = (c) => c.powers || (c.powers = { snareCD: 0, launchCD: 0, wallCD: 0, vineCD: 0, formCD: 0, vine: null, carry: null, squeeze: 0, pounce: null });
+  const unlocked = (c, name) => !(c.locked && c.locked.has('power:' + name));   // kits/abilities locks and unlocks them
   const hasPowers = (c) => c.player >= 0 && !(c.moves && c.moves.powers === false) && !(c.formHome && c.formHome.moves && c.formHome.moves.powers === false);
   const insideSolid = (x, y, z) => L.solids.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < L.topAt(q, x, z));
   const viewYaw = (c) => c.player === 0 ? gb.camera.cam.yaw : c.state.yaw + Math.PI;
@@ -9692,21 +9745,25 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   function command(c) {
     const P = c.state, S = pw(c), I = c.intent;
     if (c.jammed) return note(c, 'Jammed!');
-    if (c.creature) return formCommand(c);
+    if (c.creature) return unlocked(c, 'form') ? formCommand(c) : note(c, 'Not unlocked yet');
     if (P.act && P.act.type === 'netted') { P.act = null; sfx('crack', 1, P.pos); sfx('snap', 1, P.pos); note(c, 'Roots tear free!'); ROOTS.push({ type: 'column', t: 0, life: 0.8, base: P.pos.clone(), seg: 6 }); return; }
     if (c.riding || c.rd.on || c.attached) return;
     if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.mantle) {
+      if (!unlocked(c, 'vine')) return note(c, 'Vine: not unlocked yet');
       if (S.vineCD > 0 || S.vine) return note(c, 'Vine: ' + S.vineCD.toFixed(1) + ' s');
       return vineCast(c);
     }
     if (I.sprint && P.grounded && !P.swim) {
+      if (!unlocked(c, 'wall')) return note(c, 'Root wall: not unlocked yet');
       if (S.wallCD > 0) return note(c, 'Root wall: ' + S.wallCD.toFixed(1) + ' s');
       gesture(c); return rootWall(c);
     }
     if ((P.crouch || I.down) && P.grounded && !P.swim) {
+      if (!unlocked(c, 'launch')) return note(c, 'Root launch: not unlocked yet');
       if (S.launchCD > 0) return note(c, 'Root launch: ' + S.launchCD.toFixed(1) + ' s');
       return rootLaunch(c);
     }
+    if (!unlocked(c, 'snare')) return note(c, 'Root snare: not unlocked yet');
     const t = aimFor(c, 14);
     if (!t) return note(c, 'Nothing to snare');
     if (S.snareCD > 0) return note(c, 'Root snare: ' + S.snareCD.toFixed(1) + ' s');
@@ -10528,7 +10585,7 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   function bind(c) { const prev = C; C = c; P = c.state; nodes = c.nodes; rig = c.rig; jointList = c.jointList; solePoints = c.solePoints; anim = c.anim; input = c.intent; SHIFT = c.shift; RIG_SCALE = c.scale; return prev; }
   function as(c, fn) { const prev = bind(c); try { return fn(); } finally { if (prev) bind(prev); else C = null; } }
   const ptoast = (t) => { if (C.player >= 0) gb.ui.toast(t); };
-  const can = (n) => { const list = C.moves && C.moves.shifts; return !list || list.includes(n); };
+  const can = (n) => { const list = C.moves && C.moves.shifts; return (!list || list.includes(n)) && !(C.locked && C.locked.has('shift:' + n)); };   // locked: kits/abilities
 
   const SHIFTS = ['legs', 'wings', 'grip', 'tail'];
   const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip', tail: 'Balance tail' };
@@ -13094,6 +13151,7 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   KIT.replace = replace;
   KIT.placed = () => PLACED.map((r) => ({ spec: r.spec, handle: r.handle, saved: game.things.indexOf(r.spec) >= 0 }));
   KIT.thingDef = (type) => THINGS[type] || null;
+  KIT.onUpdate = (f) => phase('react', (dt, t) => f(dt, t, KIT));   // a game's own code, every frame, after everything has moved
   KIT.exportGame = exportGame;
   KIT.gameFile = () => 'window.GREYBOX_GAME = ' + JSON.stringify(exportGame(), null, 1) + ';\n';
   KIT.thingTypes = () => Object.keys(THINGS);
