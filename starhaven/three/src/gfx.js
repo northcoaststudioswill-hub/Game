@@ -130,7 +130,7 @@
   }
   G.ink = function (mesh, w, col) {
     if (!mesh.geometry || !G.q.ink) return mesh;
-    const o = new THREE.Mesh(mesh.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840'))); o.userData.isInk = true; o.raycast = () => {};
+    const o = new THREE.Mesh(mesh.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840'))); o.userData.isInk = true; o.userData.inkW = w || 1; o.userData.inkCol = col; o.raycast = () => {};
     mesh.add(o); return mesh;
   };
   // the same for many copies of one shape drawn in one call (the pines): the outline shares their placements
@@ -224,6 +224,8 @@
     if (avg > 1 / 40) {
       if (G.q.dpr > 1.01) { G.q.dpr = Math.max(1, G.q.dpr - 0.5); G.resize(); }
       else if (G.q.shadows) { G.q.shadows = false; G.renderer.shadowMap.enabled = false; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); document.body.classList.add('lofi'); }
+      else if (G.post && G.post.on) { G.post.on = false; }                                     // then the effects (bloom, grade)
+      else if (G.q.dpr > 0.76) { G.q.dpr = 0.75; G.resize(); }                                   // and last, a little under one pixel per pixel
     }
   };
 

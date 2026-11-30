@@ -81,7 +81,7 @@
   HD.build = function (J, L, r, style) {
     const P = HD.PROTO[style] || HD.PROTO.heroine, root = new THREE.Group(); root.position.y = r * 0.95; J.head.add(root);
     // the skin: a dense grid, denser where the face is
-    const NU = 160, NV = 150, n = (NU + 1) * (NV + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), idx = [];
+    const NU = 116, NV = 112, n = (NU + 1) * (NV + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), idx = [];
     const d = V(), o = V();
     const thetaOf = (() => { const M = 2000, cdf = [0]; for (let m = 1; m <= M; m++) { const th = m / M * Math.PI; cdf.push(cdf[m - 1] + 1 + 2.6 * Math.exp(-Math.pow((th - 2.05) / 0.55, 2))); }   // three times denser from the brow to the chin
       return t => { const v = t * cdf[M]; let lo = 0, hi = M; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cdf[mid] < v) lo = mid; else hi = mid; } return hi / M * Math.PI; }; })();
@@ -107,7 +107,7 @@
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
     geo.scale(r, r, r); for (let k = 0; k < rest.length; k++) rest[k] *= r; geo.computeVertexNormals();
     const mat = new THREE.MeshToonMaterial({ color: L.skin, map: skinTex(L), vertexColors: true, gradientMap: S.gfx.gmapSkin }); S.gfx.rimify(mat, 0.35);
-    const head = new THREE.Mesh(geo, mat); head.receiveShadow = false; head.castShadow = true; S.gfx.ink(head, 0.6); root.add(head);
+    const head = new THREE.Mesh(geo, mat); head.receiveShadow = false; head.castShadow = true; head.userData.dyn = true; S.gfx.ink(head, 0.6); root.add(head);
     // ears, set into the side of the skull
     const earMat = new THREE.MeshToonMaterial({ color: L.skin, gradientMap: S.gfx.gmapSkin }); S.gfx.rimify(earMat, 0.35);
     for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 10, 8), earMat); e.scale.set(0.42, 1, 0.72); e.position.set(sd * r * P.w * 0.98, -r * 0.12, -r * 0.08); e.rotation.y = sd * 0.25; e.receiveShadow = false; root.add(e); }

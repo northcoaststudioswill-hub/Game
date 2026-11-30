@@ -286,6 +286,7 @@
     const fig = { id, group: root, J, L, H, sims, st: { ph: 0, t: Math.random() * 10, spr: {}, blinkT: 2 + Math.random() * 3, look: [0, 0], lookT: 0, prev: null, vel: V(), yawPrev: null, bank: 0, leanA: 0 }, anim: { speed: 0, mode: 'idle', k: 0 } };
     fig.update = (dt, a) => animate(fig, dt, a || fig.anim);
     paintFace(fig, 0, 0, 0, 0);
+    compact(root);
     return fig;
   };
 
@@ -494,9 +495,65 @@
     const tip = n * rad; for (let k = 0; k < rad; k++) { const a = (n - 1) * rad + k, b = (n - 1) * rad + (k + 1) % rad; idx.push(a, tip, b); }
     { const uv = new Float32Array(N * 2); for (let i = 0; i < n; i++) for (let k = 0; k < rad; k++) { uv[(i * rad + k) * 2] = k / rad; uv[(i * rad + k) * 2 + 1] = i / (n - 1); } uv[tip * 2] = 0.5; uv[tip * 2 + 1] = 1; geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     geo.setIndex(idx); this.geo = geo;
-    this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8, mat: hairMat(o.col) }); this.mesh.frustumCulled = false; J.head.add(this.mesh);
+    this.mesh = S.gfx.mesh(geo, o.col, { inkW: o.inkW || 0.8, mat: hairMat(o.col) }); this.mesh.frustumCulled = false; this.mesh.userData.dyn = true; J.head.add(this.mesh);
+    if (o.plait) {   // a real plait: three strands crossing over and under along the lock, instead of one tube
+      this.mesh.visible = false; const M = (n - 1) * 6 + 1, R = 6, NP = 3 * (M * (R + 1)); this.pm = M;
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3));
+      const puv = new Float32Array(NP * 2), pix = [];
+      for (let s = 0; s < 3; s++) { const off = s * M * (R + 1); for (let i = 0; i < M; i++) for (let k = 0; k <= R; k++) { puv[(off + i * (R + 1) + k) * 2] = k / R; puv[(off + i * (R + 1) + k) * 2 + 1] = (i / (M - 1) * 6) % 1; }
+        for (let i = 0; i < M - 1; i++) for (let k = 0; k < R; k++) { const a = off + i * (R + 1) + k, b = a + 1, c = a + R + 1, e = c + 1; pix.push(a, c, b, b, c, e); } }
+      pg.setAttribute('uv', new THREE.BufferAttribute(puv, 2)); pg.setIndex(pix); this.pgeo = pg;
+      const mats = [hairMat(o.col), hairMat(S.shade(o.col, 0.86)), hairMat(S.shade(o.col, 1.1))];
+      this.pmesh = new THREE.Mesh(pg, mats[0]); this.pmesh.frustumCulled = false; this.pmesh.userData.dyn = true; S.gfx.ink(this.pmesh, 0.6); J.head.add(this.pmesh);
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(o.w0 * 0.75, o.w0 * 0.22, 6, 14), S.gfx.mat('#3a2a2e', {})); tie.rotation.x = Math.PI / 2; J.head.add(tie); this.tie = tie;   // the band at the top of the plait
+    }
     this.reset = true;
   }
+  // ---- one figure, fewer draws: under each joint, the solid pieces that never change shape and share a material
+  // are merged into one mesh (and one outline). Anything that is simulated, see-through or swapped about is left be.
+  function compact(root) {
+    const nodes = []; root.traverse(o => { if (!o.isMesh) nodes.push(o); });
+    for (const node of nodes) {
+      const groups = new Map();
+      for (const c of node.children) {
+        if (!c.isMesh || c.userData.isInk || c.userData.dyn || !c.visible || c.isSkinnedMesh) continue;
+        const m = c.material; if (Array.isArray(m) || m.transparent || c.children.some(k => !k.userData.isInk) || !c.geometry.attributes.normal) continue;
+        const ink = c.children.find(k => k.userData.isInk), key = m.uuid + '|' + (ink ? ink.userData.inkW + '|' + (ink.userData.inkCol || '') : 'x') + '|' + c.castShadow + c.receiveShadow;
+        if (!groups.has(key)) groups.set(key, { m, ink, list: [] }); groups.get(key).list.push(c);
+      }
+      for (const g of groups.values()) {
+        if (g.list.length < 2) continue;
+        const parts = g.list.map(c => { c.updateMatrix(); let geo = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); geo.applyMatrix4(c.matrix); return geo; });
+        let n = 0; for (const q of parts) n += q.attributes.position.count;
+        const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), hasC = parts.some(q => q.attributes.color), col = hasC ? new Float32Array(n * 3).fill(1) : null; let k = 0;
+        for (const q of parts) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); if (q.attributes.uv) uv.set(q.attributes.uv.array, k * 2); if (col && q.attributes.color) col.set(q.attributes.color.array, k * 3); k += q.attributes.position.count; q.dispose(); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere();
+        const mesh = new THREE.Mesh(geo, g.m); mesh.castShadow = g.list[0].castShadow; mesh.receiveShadow = g.list[0].receiveShadow;
+        if (g.ink) S.gfx.ink(mesh, g.ink.userData.inkW, g.ink.userData.inkCol);
+        for (const c of g.list) node.remove(c); node.add(mesh);
+      }
+    }
+  }
+  R.compact = compact;
+  // the plait, written each frame along the simulated lock: three strands a third of a turn apart, swelling where
+  // each crosses over the others
+  const _pa = V(), _pb = V(), _pc = V(), _pt = V(), _pn = V(), _pB = V();
+  Lock.prototype.writePlait = function (w0, w1) {
+    const o = this.o, n = this.n, M = this.pm, R = 6, pos = this.pgeo.attributes.position, cross = o.plait;
+    const at = (t, out) => { const f = t * (n - 1), i = Math.min(n - 2, Math.floor(f)), u = f - i; _pa.copy(this.p[i]).applyMatrix4(_mi); _pb.copy(this.p[i + 1]).applyMatrix4(_mi); return out.copy(_pa).lerp(_pb, u); };
+    for (let i = 0; i < M; i++) {
+      const t = i / (M - 1), c = at(t, _pc); at(Math.min(1, t + 0.01), _pt); at(Math.max(0, t - 0.01), _pn); _pt.sub(_pn).normalize();
+      _pn.copy(c).sub(this.J.hc).normalize(); _pB.crossVectors(_pt, _pn).normalize(); _pn.crossVectors(_pB, _pt).normalize();
+      const w = (w0 + (w1 - w0) * Math.pow(t, o.taper || 1.3)) * (t < 0.04 ? 0.7 : 1);
+      for (let s = 0; s < 3; s++) {
+        const ph = t * cross * Math.PI * 2 + s * Math.PI * 2 / 3, sx = Math.sin(ph) * w * 0.42, sz = Math.cos(ph) * w * 0.26, rr = w * 0.38 * (1 + 0.16 * Math.cos(ph)), off = s * M * (R + 1) + i * (R + 1);
+        for (let k = 0; k <= R; k++) { const a = k / R * Math.PI * 2, ca = Math.cos(a) * rr, sa = Math.sin(a) * rr * 0.75;
+          pos.setXYZ(off + k, c.x + _pB.x * (sx + ca) + _pn.x * (sz + sa), c.y + _pB.y * (sx + ca) + _pn.y * (sz + sa), c.z + _pB.z * (sx + ca) + _pn.z * (sz + sa)); }
+      }
+    }
+    pos.needsUpdate = true; this.pgeo.computeVertexNormals();
+    if (this.tie) { at(0.03, _pc); this.tie.position.copy(_pc); at(0.08, _pt); this.tie.lookAt(_pt.applyMatrix4(this.J.head.matrixWorld)); }
+  };
   Lock.prototype.step = function (dt, hcW, hr, body) {
     const o = this.o, n = this.n, M4 = this.J.head.matrixWorld;
     const root = _c.copy(this.rest[0]).applyMatrix4(M4);
@@ -529,6 +586,7 @@
     }
     _c.copy(this.p[n - 1]).applyMatrix4(_mi); _t.subVectors(this.p[n - 1], this.p[n - 2]).transformDirection(_mi).multiplyScalar(w1 * 2); pos.setXYZ(n * rad, _c.x + _t.x, _c.y + _t.y, _c.z + _t.z);
     pos.needsUpdate = true; this.geo.computeVertexNormals();
+    if (o.plait) this.writePlait(w0, w1);
   };
 
   function hair(J, L, r, H, sims) {
@@ -564,7 +622,7 @@
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
       if (!L.sculpt) for (const sd of [-1, 1]) lock({ at: at(sd * 0.9, 0.3, 0.05), dir: V(sd * 0.25, -1, 0.05), len: r * 1.2, w0: r * 0.15, n: 6, stiff: 0.3, col: hc });   // two locks by her ears, clear of her cheeks
       if (!L.sculpt) for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; lock({ at: at(Math.sin(a) * 0.85, 0.15, -Math.cos(a) * 0.85), dir: V(Math.sin(a) * 0.3, -1, -0.35), len: r * 0.95, w0: r * 0.24, n: 5, stiff: 0.28, col: i % 2 ? hc : hd }); }
-      lock({ at: at(0, -0.15, -0.95), dir: V(0, -1, -0.4), len: r * 3.6, w0: r * 0.22, w1: r * 0.1, n: 10, stiff: 0.14, stiffFall: 2, braid: 9, col: hc, weight: 0.8, damp: 0.92, flat: 0.8, taper: 0.6 });
+      lock({ at: at(0, -0.15, -0.95), dir: V(0, -1, -0.4), len: r * 3.6, w0: r * 0.26, w1: r * 0.12, n: 10, stiff: 0.14, stiffFall: 2, braid: 9, plait: L.sculpt ? 5.5 : 0, col: hc, weight: 0.8, damp: 0.92, flat: 0.8, taper: 0.6 });
       const rib = new THREE.Group(); J.head.add(rib); J.ribbon = rib;
       rib.add(M(new THREE.TorusGeometry(r * 0.16, r * 0.05, 5, 10), '#ffd27a', { ink: false }));
       const fth = M(new THREE.ConeGeometry(r * 0.09, r * 0.75, 6), '#e8eef8', { inkW: 0.6 }); fth.scale.z = 0.3; fth.position.set(r * 0.12, -r * 0.3, 0); fth.rotation.z = 0.35; rib.add(fth);   // a white hawk feather, a hunter's
@@ -632,8 +690,8 @@
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
     geo.setIndex(idx);
     { const uv = new Float32Array(rows * cc * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-    const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null)); mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
-    if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; root.add(lin); }   // the inside of the cloak, its own colour
+    const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true; root.add(mesh);
+    if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; lin.userData.dyn = true; root.add(lin); }   // the inside of the cloak, its own colour
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
     return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null };
@@ -726,6 +784,8 @@
   }
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
+    { const cam = S.gfx.camera, far = cam ? cam.position.distanceTo(fig.group.position) : 0, lod = far > 18 ? 1 : 0; fig.far = far;   // further than this, no outlines: half the draws, and nobody can see them
+      if (lod !== fig.lod) { fig.lod = lod; fig.group.traverse(o => { if (o.userData.isInk) o.visible = lod === 0; }); } }
     const T = {}, set = (n, x, y, z) => { T[n] = [x || 0, y || 0, z || 0]; };
     // how the figure is really moving in the world: for the lean into speed, the bank into turns
     const gp = fig.group.position, yaw = fig.group.rotation.y;
@@ -887,7 +947,7 @@
     if (fig.isPlayer) a.expr = m === 'hurt' ? 'hurt' : m === 'bow' ? 'aim' : (m === 'attack' || a.armed) ? 'fierce' : (a.storyExpr || 'calm');   // in a fight, her face fights too
     else a.expr = a.storyExpr || 'calm';
     paintFace(fig, bl, mo, Math.round(S.clamp(st.look[0] * -2.5, -1, 1)), Math.round(S.clamp(st.look[1] * 2.5, -1, 1)));
-    if (J.headRig) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
+    if (J.headRig && (fig.far || 0) < 9) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   /* the face bones only near the camera */   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
       const open = sp ? S.clamp(0.55 + Math.sin(st.t * 13.1) * 0.45 + Math.sin(st.t * 5.3 + 1.7) * 0.3, 0, 1) * (0.6 + 0.4 * Math.abs(Math.sin(st.t * 1.9))) : 0;
       J.headRig.update(ex, bl, open, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, Math.sin(st.t * 4.1), sp || a.listening); }
     // ---- the daggers, the bow
