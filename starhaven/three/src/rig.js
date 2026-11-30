@@ -180,7 +180,7 @@
       if (!SK) { const heel = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); heel.scale.set(1.0, 0.62, 1.25); heel.position.set(0, -legR * 0.2, legR * 0.35); ank.add(heel); }
       const toe = joint(ank, 0, -legR * 0.25, legR * 0.95, 'toe' + n);   // the ball of the foot: it bends as she pushes off
       if (!SK) { const tm = M(new THREE.SphereGeometry(legR * 0.92, 14, 10), L.boots); tm.scale.set(1.0, 0.6, 1.35); tm.position.set(0, 0.0, legR * 0.45); toe.add(tm); }
-      { const t = M(new THREE.TorusGeometry(legR * 1.03, legR * 0.12, 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = shin * 0.42; ank.add(t); }
+      { const t = M(new THREE.TorusGeometry(legR * (SK ? 0.8 : 1.03), legR * (SK ? 0.09 : 0.12), 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = shin * 0.42; ank.add(t); }   /* a strap round the boot: on the skinned leg, snug to it rather than floating round it */
     }
     // ---- arms: shoulder > elbow > wrist, a hand with a thumb
     const upper = H * 0.165, fore = H * 0.15;
@@ -787,6 +787,7 @@
     const B = J.back, H = B.H; _sp.copy(J.spine.matrixWorld); _spi.copy(_sp).invert();
     for (let i = from; i < pts.length; i++) {
       _l.copy(pts[i]).applyMatrix4(_spi); let z = _l.z; const x = _l.x, y = _l.y;
+      if (kind === 'cloth' && Math.abs(x) < B.shW * 1.05 && y > -B.legLen * 0.3 && y < B.torsoLen * 1.1 && z > -H * 0.078) { _l.z = -H * 0.078; pts[i].copy(_l.applyMatrix4(_sp)); continue; }   // over her body the cloak is always behind her back, however it swings in a roll
       if (kind === 'cloth' && y < B.torsoLen * 0.75 && y > -B.legLen * 1.1) {   // below the shoulders the cloak narrows to her back: its edges never come round her sides, so no lining shows from the front and nothing flaps round her hips
         const lim = B.shW * (0.55 + 0.45 * S.clamp((y - B.torsoLen * 0.1) / (B.torsoLen * 0.65), 0, 1)), zmax = -H * (0.06 + 0.03 * S.clamp(-y / B.legLen, 0, 1));
         let ch = false; if (Math.abs(x) > lim) { _l.x = Math.sign(x) * lim; ch = true; } if (z > zmax) { _l.z = zmax; ch = true; } if (ch) { pts[i].copy(_l.applyMatrix4(_sp)); continue; } }
@@ -811,7 +812,8 @@
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
-      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) + (fig.J.acro || 0) * 0.32);   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
+      { const ac2 = fig.J.acro || 0, rr = sim.rest[i], sq = ring ? 1 - 0.5 * ac2 * Math.floor(i / cols) / rows : 1; _t.set(rr.x * sq, rr.y, rr.z * sq).applyMatrix4(Mw); }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
+      p.lerp(_t, Math.min(0.95, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) + (fig.J.acro || 0) * (o.back ? 0.6 : ring ? 0.55 : 0.32)));   /* in a roll or a flip the cloak keeps to her back */   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, a = sim.p[i - cols], b = sim.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, sim.dy / d);
@@ -954,7 +956,7 @@
       if (a.pivot > 0) { const k = a.pivot; set('hipL', -0.4 * k); set('kneeL', 0.6 * k); set('hipR', 0.3 * k); set('kneeR', 0.35 * k); set('spine', 0, 0.45 * k * (a.pivotDir || 1), 0); set('shR', -0.3 * k, 0, -0.6 * k); set('shL', 0.2 * k, 0, 0.5 * k); lean -= 0.1 * k; bob -= 0.035 * H * k; }   // a sharp reversal: a planted foot, the body turning over it
       if (a.land > 0.01) { const k = a.land; set('hipR', -0.7 * k); set('kneeR', 1.2 * k); set('hipL', -0.6 * k); set('kneeL', 1.1 * k); set('ankR', -0.5 * k); set('ankL', -0.5 * k); set('shR', -0.4 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.5 * k); bob -= 0.12 * H * k; }   // a soft knee-bend landing
       if (a.armed && !moving && (a.mode === 'idle' || !a.mode)) { const b2 = Math.sin(st.t * 3) * 0.02; set('hipR', -0.35); set('kneeR', 0.6); set('hipL', 0.15); set('kneeL', 0.55); set('ankR', -0.25); set('ankL', -0.4);
-        set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -0.6, -0.3, 0.45); set('elL', -1.7); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out
+        set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -1.0, -0.1, 0.6); set('elL', -1.2); set('wrL', 0.3, 0, 0); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out: the left blade held forward in guard, clear of her body
       if (a.recover > 0) { const k = a.recover; set('hipR', -0.9 * k); set('kneeR', 1.4 * k); set('hipL', -0.3 * k); set('kneeL', 1.2 * k); set('spine', 0.35 * k); set('shR', -0.6 * k, 0, -0.6 * k); set('shL', -0.3 * k, 0, 0.7 * k); bob -= 0.15 * H * k; }   // she comes up out of the roll
       if (a.mode === 'air' && a.dash) { set('shR', -0.2, 0, -1.3); set('shL', -0.2, 0, 1.3); set('elR', -0.1); set('elL', -0.1); set('spine', 0.35); set('hipR', 0.4); set('kneeR', 0.4); set('hipL', -0.3); set('kneeL', 0.9); lean += 0.3; }   // the dash: flung forward, arms wide
       if (a.mode === 'air' && a.rising) { set('hipR', -0.4); set('kneeR', 0.6); set('hipL', 0.1); set('kneeL', 0.25); set('shR', 0.3, 0, -0.4); set('shL', -1.6, 0, 0.3); set('elL', -0.3); }   // reaching up as she rises
@@ -1019,7 +1021,7 @@
       const g = Math.sin(st.t * 2.6) * 0.5 + 0.5;
       set('shR', -0.45 - g * 0.35, 0.2, -0.25); set('elR', -1.1 - g * 0.3); set('wrR', 0, 0.4, 0); set('head', Math.sin(st.t * 3.7) * 0.06, 0, Math.sin(st.t * 1.3) * 0.06);
     } else if (m === 'parry') {   // the deflect: both blades up and crossed, her weight back, the shock of it in her arms
-      const q = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2); set('shR', -1.7 * q, 0.6, -0.3); set('elR', -1.6); set('wrR', 0.4, 0, 0); set('shL', -1.5 * q, -0.6, 0.3); set('elL', -1.7); set('wrL', 0.4, 0, 0);
+      const q = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2); set('shR', -1.25 * q, 0.5, -0.15); set('elR', -1.25); set('wrR', 0.2, 0, 0); set('shL', -1.15 * q, -0.5, 0.15); set('elL', -1.35); set('wrL', 0.2, 0, 0);   /* at chest height, the blades crossed out in front, clear of her face */
       set('spine', -0.12, 0.2, 0); set('hipR', -0.3); set('kneeR', 0.5); set('hipL', 0.25); set('kneeL', 0.45); lean = -0.12; bob = -0.04 * H;
     } else if (m === 'hurt') { set('spine', -0.35); set('neck', -0.3); set('shR', -0.6, 0, -0.6); set('shL', -0.6, 0, 0.6); lean = -0.15; }
     else if (m === 'kneel') { set('hipR', -1.4); set('kneeR', 1.5); set('hipL', -0.2); set('kneeL', 2.4); set('ankL', 0.9); set('spine', 0.25); set('neck', 0.3); bob = -H * 0.24; }
@@ -1109,7 +1111,7 @@
       if (!col) {   // what cloth bumps against: the thighs, the shins, the hips and the back
         const wp = j => V().setFromMatrixPosition(j.matrixWorld), lr = H * 0.045;
         col = [{ a: wp(J.hipR), b: wp(J.kneeR), r: lr }, { a: wp(J.hipL), b: wp(J.kneeL), r: lr }, { a: wp(J.kneeR), b: wp(J.ankR), r: lr * 0.85 }, { a: wp(J.kneeL), b: wp(J.ankL), r: lr * 0.85 },
-          { c: wp(J.hips), r: H * 0.1 }, { c: V(0, H * 0.1, -H * 0.05).applyMatrix4(J.chest.matrixWorld), r: H * 0.11 }];
+          { c: wp(J.hips), r: H * 0.1 }, { c: V(0, H * 0.1, -H * 0.05).applyMatrix4(J.chest.matrixWorld), r: H * 0.11 }, { a: wp(J.hips), b: wp(J.neck), r: H * 0.08 }];   // and the whole torso as a capsule, hips to neck, however she bends
       }
       stepCloth(sim, fig, cdt, col);
     }
