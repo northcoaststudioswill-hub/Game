@@ -1133,7 +1133,7 @@
     if (edge(15)) { if (MOD.items && ITEMS.carried.length) pressed.itemNext = true; else pressed.emote = 1; }   // d-pad right: next item, if she has any
     if (edge(13)) pressed.emote = 2;
     if (edge(14)) pressed.emote = 3;
-    if (edge(11)) pressed.emoteNext = true;              // right stick click: next emote
+    if (edge(11)) { if (MOD.stretch && stretchOn()) pressed.stilts = true; else pressed.emoteNext = true; }   // right stick click: stilts (stretch) or the next emote
     if (out.mx || out.my || out.lx || out.ly || gp.buttons.some((x) => x.pressed)) setDevice('pad');
     return out;
   }
@@ -1494,8 +1494,9 @@
       const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
-      if ((s.climb || (gripOn() && !s.prop)) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
-        P.climb = { s, nx, nz, phase: 0 };
+      const crawl = !s.climb && !s.prop && !P.grounded && stretchOn() && handsFree() && !gripOn();   // stretch: jump at any wall to crawl it
+      if ((s.climb || (gripOn() && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+        P.climb = { s, nx, nz, phase: 0, stretchy: crawl };
         sfx('grab');
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
         return true;
@@ -1532,7 +1533,7 @@
   function updateClimb(dt) {
     const c = P.climb, s = c.s, R = TUNE.radius;
     const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
-    const up = input.my * TUNE.climbUp, side = input.mx * TUNE.climbSide;
+    const fast = c.stretchy ? 1.7 : 1, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
     P.pos.y += up * dt;
     P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
     if (c.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.2, s.z1 - 0.2); P.pos.x = (c.nx > 0 ? s.x1 : s.x0) + c.nx * R; }
@@ -1743,7 +1744,7 @@
       : input.sprint ? lerp(TUNE.sprint, TUNE.sprintMax, clamp((P.sprintT - 1) / 1.5, 0, 1))
       : P.walkMode ? TUNE.walk : TUNE.jog;
     top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
-    if (!P.swim && !P.crouch) top *= 1 + 0.22 * shiftK('legs');   // cat legs run faster
+    if (!P.swim && !P.crouch) top *= (1 + 0.22 * shiftK('legs')) * STRETCH.stride;   // cat legs run faster; so do stilts
     if (P.glide) top = TUNE.glideSpeed * 0.9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
 
@@ -1906,7 +1907,7 @@
       if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
         if (wasGrounded && P.pos.y - g > 0.12 && Math.hypot(P.vel.x, P.vel.z) > 6.2 && !P.act && Math.random() < TUNE.tripChance) P.tripNow = true;   // sprinting down steps
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
-          const soft = 1 + 0.8 * shiftK('legs');   // cat legs soak up big drops
+          const soft = 1 + 0.8 * shiftK('legs') + (stretchOn() ? 1.8 : 0);   // cat legs (or stretching legs) soak up big drops
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
           if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
@@ -6715,17 +6716,31 @@
        F / left click / X / USE in the air    shoot an arm to a high point and swing on it; F again or jump lets go
        aim (right mouse / LT / AIM) + F       grab what the crosshair is on and yank it to her (still aiming when it
                                                arrives: fling it where she aims); aimed at a wall or ledge: swing from it
-       F on the ground                        grab the nearest thing 2.5-16 m in front and yank it (close up: a kick)
+       F on the ground                        stretch punch: the nearest person or thing 2.5-16 m ahead gets knocked away
+                                               (an item is yanked into her hand instead; close up it stays a kick)
+       keep F held as a punch lands           wrap and bind: the arm coils round them and holds them (F again yanks them in)
        crouch + F                             slingshot: both hands plant ahead, she pulls back, then launches
        crouch, then jump                      spring legs: a much higher jump
+       jump at any wall                       wall-crawl: stretching hands reach for holds, so any wall can be climbed
+       ` / right stick click / Stilts         stilts: long legs, a long stride, stepping up onto cars and walls
+       falling hard                           her legs reach for the ground and soak up the landing
      kit.stretch('armL' | 'armR' | 'legL' | 'legR', k) sets a stretch by hand (k = 1 is rest). */
-  const STRETCH = { arms: { L: null, R: null }, swing: null, yank: null, sling: null, spring: 0, aim: 0, aiming: false, manual: {}, cd: 0 };
+  const STRETCH = { arms: { L: null, R: null }, swing: null, yank: null, sling: null, binds: [], spring: 0, stilts: false, stiltK: 1, catchK: 1, stride: 1, aim: 0, aiming: false, manual: {}, cd: 0, held: { mouse: false, touch: false } };
   const MAX_REACH = 22;
   for (const S of ['L', 'R']) STRETCH.arms[S] = { S, state: 'idle', tip: new T.Vector3(), goal: null, k: 1, t: 0, onArrive: null };
   const LIMBS = { armL: ['elbowL', 'forearmL', 'wristL'], armR: ['elbowR', 'forearmR', 'wristR'], legL: ['kneeL', 'ankleL'], legR: ['kneeR', 'ankleR'] };
   const stretchUnlocked = () => MOD.stretch && can('power', 'stretch');
   function stretchOn() { return stretchUnlocked() && P.form === 'human' && ctrl === 'human' && !MORPH.on; }
   const handsFree = () => !(MOD.items && ITEMS.hand && !ITEMS.stow);
+  // Is the use button still held? (for wrap and bind)
+  function useHeld() {
+    if (STRETCH.held.mouse || STRETCH.held.touch || (typeof keys !== 'undefined' && keys.has('KeyF'))) return true;
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const g of list) if (g && g.connected && g.buttons[2] && g.buttons[2].pressed) return true;
+    return false;
+  }
+  window.addEventListener('pointerdown', (e) => { if (e.button === 0 && e.pointerType === 'mouse') STRETCH.held.mouse = true; }, true);
+  window.addEventListener('pointerup', (e) => { if (e.button === 0) STRETCH.held.mouse = false; }, true);
   // Stretch a limb: k times its rest length, every bone in the chain.
   function setLimb(limb, k) {
     for (const n of LIMBS[limb]) {
@@ -6855,6 +6870,39 @@
     else if (o.vel) { if (fling) o.vel.copy(dir).multiplyScalar(14 / Math.sqrt(Math.max(0.3, (o.k && o.k.mass) || (o.cfg && o.cfg.mass) || 1))); else o.vel.set(0, 1, 0); if ('grounded' in o) o.grounded = false; }
     sfx(fling ? 'throw' : 'thunk', 1, p);
   }
+  function startPunch(t) {   // a fist at range: knock it away, or (use still held) wrap round it and hold it
+    if (t.kind === 'item') return startYank(t);
+    const S = t.pos.clone().sub(P.pos).cross(UPV).y > 0 ? 'L' : 'R';
+    shoot(S, t, () => {
+      const dir = t.pos.clone().sub(P.pos).setY(0).normalize();
+      if (useHeld() && t.kind !== 'car' && t.kind !== 'drone') {
+        STRETCH.binds.push({ t, S, time: 4 });
+        if (t.kind === 'ped') { t.o.state = 'snared'; t.o.snare = 4; t.o.t = 0; t.o.cross = null; t.o.vel.set(0, 0, 0); }
+        else if (t.o.vel) { t.o.vel.set(0, 0, 0); t.o.snare = 4; }
+        sfx('stretch', 0.8, t.pos); sfx('grab', 1, t.pos);
+        return;
+      }
+      if (t.kind === 'car') sfx('clang', 1, t.pos); else itemHit(t, dir, 9, { sound: 'crack', daze: 2 });
+      cam.shake = Math.max(cam.shake, 0.12);
+      armBack(S);
+    });
+    sfx('whoosh', 1, P.pos);
+  }
+  function updateBinds(dt) {
+    for (let i = STRETCH.binds.length - 1; i >= 0; i--) {
+      const B = STRETCH.binds[i];
+      B.time -= dt;
+      const far = B.t.pos.distanceTo(P.pos) > MAX_REACH;
+      if (B.t.kind === 'ped') { B.t.o.snare = Math.max(B.t.o.snare || 0, 0.2); if (B.t.o.state !== 'snared') B.time = 0; }
+      else if (B.t.o.vel) { B.t.o.vel.set(0, Math.min(0, B.t.o.vel.y), 0); B.t.o.snare = Math.max(B.t.o.snare || 0, 0.2); }
+      if (B.time <= 0 || far || !stretchOn()) { STRETCH.binds.splice(i, 1); armBack(B.S); if (B.t.kind === 'ped') B.t.o.snare = 0.01; }
+    }
+  }
+  function bindCoil(B) {   // the arm wound round what it holds
+    const c = new T.Vector3(B.t.pos.x, B.t.pos.y, B.t.pos.z), r = (B.t.r || 0.3) + 0.06, h = (B.t.h || 1) * 0.9, out = [];
+    for (let i = 0; i <= 40; i++) { const f = i / 40, a = f * Math.PI * 2 * 3.5 + performance.now() / 400; out.push(new T.Vector3(c.x + Math.cos(a) * r, c.y + h * (0.15 + 0.7 * f), c.z + Math.sin(a) * r)); }
+    return out;
+  }
   function startSling() {
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), from = shoulderPos('R', new T.Vector3()), anchors = [];
     for (const side of [-1, 1]) {
@@ -6885,6 +6933,7 @@
     if (!stretchOn() || !handsFree()) return false;
     if (STRETCH.swing) { releaseSwing(false); return true; }
     if (STRETCH.sling) { launchSling(); return true; }
+    if (STRETCH.binds.length) { const B = STRETCH.binds.pop(); if (B.t.kind === 'ped') B.t.o.snare = 0.01; STRETCH.arms[B.S].state = 'idle'; startYank(B.t); return true; }   // F again: reel the bound one in
     if (STRETCH.yank || STRETCH.cd > 0) return true;
     if (P.climb || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
     STRETCH.cd = 0.25;
@@ -6898,7 +6947,7 @@
     }
     if (!P.grounded) { const a = findSwingAnchor(); if (a) startSwing(a); else shoot('R', bodyPoint(0.2, 8, 6, new T.Vector3()), () => armBack('R')); return true; }
     const g = nearestGrab();
-    if (g) { startYank(g); return true; }
+    if (g) { startPunch(g); return true; }
     return false;   // nothing at range: it stays a kick
   }
   function stretchInput() {
@@ -6907,8 +6956,41 @@
     if (STRETCH.swing && input.jump) { input.jump = false; releaseSwing(true); return; }
     if ((input.kick || input.use) && stretchAction()) { input.kick = false; input.use = false; }
   }
+  const BASE = { on: false, step: 0, standH: 0 };
+  (function stiltsButton() {
+    const tools = $('tools');
+    if (!tools) return;
+    const b = document.createElement('button'); b.id = 'bStilts'; b.type = 'button'; b.textContent = 'Stilts';
+    b.style.display = MOD.stretch && stretchUnlocked() ? '' : 'none';
+    tools.insertBefore(b, $('bTrail') || null);
+    tap('bStilts', () => { pressed.stilts = true; });
+  })();
+  function toggleStilts() {
+    if (!stretchOn()) return;
+    STRETCH.stilts = !STRETCH.stilts;
+    sfx('stretch', 1, P.pos);
+    toast(STRETCH.stilts ? 'Stilts' : 'Stilts off');
+  }
+  window.addEventListener('keydown', (e) => { if (e.code === 'Backquote' && !e.repeat && !PM.on) pressed.stilts = true; });
   function updateStretch(dt) {
     STRETCH.cd = Math.max(0, STRETCH.cd - dt);
+    if (input.stilts) toggleStilts();
+    if (STRETCH.stilts && (!stretchOn() || P.swim || P.climb || riding || RD.on || P.crouch)) { STRETCH.stilts = false; }
+    STRETCH.stiltK = damp(STRETCH.stiltK, STRETCH.stilts ? 3 : 1, 6, dt);
+    const lift = limbRest('legL') * (STRETCH.stiltK - 1);
+    if (lift > 0.002) {   // long legs step up onto cars and low walls
+      if (!BASE.on) { BASE.on = true; BASE.step = TUNE.step; BASE.standH = TUNE.standH; }
+      TUNE.step = BASE.step + lift; TUNE.standH = BASE.standH + lift;
+    } else if (BASE.on) { BASE.on = false; TUNE.step = BASE.step; TUNE.standH = BASE.standH; }
+    STRETCH.stride = 1 + 0.35 * (STRETCH.stiltK - 1);
+    // falling hard: the legs reach down for the ground
+    let catchK = 1;
+    if (stretchOn() && !P.grounded && P.vel.y < -7 && !P.climb && !STRETCH.swing) {
+      const h = P.pos.y - groundBelow(P, TUNE.radius, 0.1), L = limbRest('legL');
+      if (h < 2.6) catchK = clamp((h + L) / L, 1, 2.8);
+    }
+    STRETCH.catchK = catchK > STRETCH.catchK ? catchK : damp(STRETCH.catchK, 1, 8, dt);
+    updateBinds(dt);
     STRETCH.aim = damp(STRETCH.aim, STRETCH.aiming && stretchOn() ? 1 : 0, 12, dt);
     if (STRETCH.aiming && stretchOn()) { updateAimRay(); P.yaw = Math.atan2(aimRay.d.x, aimRay.d.z); }
     const on = stretchOn();
@@ -6965,16 +7047,26 @@
   }
   function poseStretch(dt) {
     const chains = { L: [], R: [] };
-    let legK = 1 + 0.45 * Math.sin(Math.PI * clamp(1 - STRETCH.spring, 0, 1)) * (STRETCH.spring > 0 ? 1 : 0);
+    const springK = 1 + 0.45 * Math.sin(Math.PI * clamp(1 - STRETCH.spring, 0, 1)) * (STRETCH.spring > 0 ? 1 : 0);
+    const reachK = Math.max(springK, STRETCH.catchK);   // legs reaching down (spring, catch): the feet go down, not the body up
+    let legK = Math.max(reachK, STRETCH.stiltK);
+    const crawl = P.climb && P.climb.stretchy;
     for (const S of ['L', 'R']) {
       const A = STRETCH.arms[S], manual = STRETCH.manual['arm' + S];
-      if (A.state !== 'idle') {
+      if (crawl && A.state === 'idle') {   // wall-crawl: each hand stretches up the wall for the next hold
+        const c = P.climb, s = S === 'L' ? 1 : -1, ph = c.phase + (S === 'L' ? 0 : Math.PI);
+        const rx = c.nz, rz = -c.nx, up = 1.9 + 0.5 * Math.sin(ph);
+        rig.updateMatrixWorld(true);
+        A.k = aimArmAt(S, sV.set(P.pos.x - c.nx * 0.05 + rx * s * 0.35, P.pos.y + up * HERO_K, P.pos.z - c.nz * 0.05 + rz * s * 0.35).clone());
+        curlFingers(S, s, 0.9);
+      } else if (A.state !== 'idle') {
         rig.updateMatrixWorld(true);
         A.k = aimArmAt(S, A.tip);
         curlFingers(S, S === 'L' ? 1 : -1, A.state === 'hold' ? 1.2 : 0.2);
       } else { A.k = damp(A.k, 1, 14, dt); setLimb('arm' + S, manual || A.k); }
       setLimb('leg' + S, STRETCH.manual['leg' + S] || legK);
     }
+    if (reachK > STRETCH.stiltK) nodes.pelvis.position.y -= (reachK - Math.max(1, STRETCH.stiltK)) * LIMBS.legL.reduce((a, n) => a + nodes[n].userData.restP.length(), 0);
     if (STRETCH.swing) {   // legs trail, the free arm reaches out
       const O = STRETCH.swing.S === 'R' ? 'L' : 'R';
       nodes['shoulder' + O].rotation.set(-0.6, 0, (O === 'L' ? 1 : -1) * 1.1);
@@ -6986,8 +7078,9 @@
     rig.updateMatrixWorld(true);
     for (const S of ['L', 'R']) {
       const A = STRETCH.arms[S];
-      if (A.k > 1.5) chains[S].push(['shoulder', 'elbow', 'forearm', 'wrist'].map((n) => nodes[n + S].getWorldPosition(new T.Vector3())));
+      if (A.k > 1.4) chains[S].push(['shoulder', 'elbow', 'forearm', 'wrist'].map((n) => nodes[n + S].getWorldPosition(new T.Vector3())));
       if (legK > 1.3 || STRETCH.manual['leg' + S] > 1.3) chains[S].push(['hip', 'knee', 'ankle'].map((n) => nodes[n + S].getWorldPosition(new T.Vector3())));
+      for (const B of STRETCH.binds) if (B.S === S) chains[S].push(bindCoil(B));
       threadJoints(S, chains[S]);
     }
   }
@@ -7896,10 +7989,13 @@
     ],
     'Stretch (power, hands empty)': [
       ['Swing: shoot an arm to a high point (F again or jump to let go, jump keeps the speed)', 'F or left click in the air', 'X in the air', 'USE in the air'],
-      ['Grab and yank the nearest thing 2.5-16 m ahead (close up it is still a kick)', 'F', 'X', 'USE'],
-      ['Aim the stretch: grab what the crosshair is on, or swing from that wall; still aiming when it arrives: fling it', 'Hold right mouse, then F', 'Hold LT, then X', 'Hold AIM, then USE'],
+      ['Stretch punch: knock the nearest thing 2.5-16 m ahead away (an item comes to her hand; close up it is still a kick)', 'F', 'X', 'USE'],
+      ['Wrap and bind: keep it held as the punch lands (press again to reel them in)', 'Hold F', 'Hold X', 'Hold USE'],
+      ['Aim the stretch: grab and yank what the crosshair is on, or swing from that wall; still aiming when it arrives: fling it', 'Hold right mouse, then F', 'Hold LT, then X', 'Hold AIM, then USE'],
       ['Slingshot: both hands plant ahead, pull back, launch (F again to fire early)', 'C + F', 'B + X', 'CROUCH + USE'],
-      ['Spring jump on stretching legs', 'C, then Space', 'B, then A', 'CROUCH, then JUMP']
+      ['Spring jump on stretching legs', 'C, then Space', 'B, then A', 'CROUCH, then JUMP'],
+      ['Wall-crawl: jump at any wall', 'Space into a wall', 'A into a wall', 'JUMP into a wall'],
+      ['Stilts on or off', '`', 'Right stick click', 'Stilts (menu)']
     ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],
@@ -9142,6 +9238,8 @@
     };
     if (pad) {
       tap('bUse', () => { pressed.use = true; });
+      $('bUse').addEventListener('pointerdown', () => { STRETCH.held.touch = true; });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bUse').addEventListener(ev, () => { STRETCH.held.touch = false; });
       tap('bItem', () => { pressed.itemNext = true; });
       const a = $('bAim');
       a.addEventListener('pointerdown', (e) => { e.preventDefault(); AIMIN.touch = true; });
@@ -9182,9 +9280,9 @@
     const it = ITEMS.hand;
     if (ctrl !== 'human' || P.form !== 'human') return [];
     if ((!MOD.items || !it) && MOD.stretch && stretchUnlocked()) {
-      if (device === 'pad') return [['X', 'stretch: swing in the air, grab at range'], ['LT', 'aim it'], ['B + X', 'slingshot']];
+      if (device === 'pad') return [['X', 'stretch: swing in the air, punch at range (hold: bind)'], ['LT + X', 'yank'], ['B + X', 'slingshot'], ['R3', 'stilts']];
       if (device === 'touch') return [];
-      return [['F', 'stretch: swing in the air, grab at range'], ['right mouse', 'aim it'], ['C + F', 'slingshot'], ['C then Space', 'spring jump']];
+      return [['F', 'stretch: swing in the air, punch at range (hold: bind)'], ['right mouse + F', 'yank'], ['C + F', 'slingshot'], ['`', 'stilts']];
     }
     if (!MOD.items || !it) return [];
     const aimWord = /melee|shield|chain/.test(it.def.kind) ? 'guard' : it.def.kind === 'phone' ? 'frame' : 'aim';
@@ -9828,6 +9926,7 @@
   spawn();
   // Hide the buttons for modules this game switched off, and use its title.
   function refreshKitButtons() {
+    if ($('bStilts')) $('bStilts').style.display = MOD.stretch && stretchUnlocked() ? '' : 'none';
     const forms = FORM_ORDER.some((f) => f !== 'human' && can('form', f)), shifts = MOD.shifts && SHIFTS.some((n) => can('shift', n));
     for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
                              ['bMorph', !forms], ['bShift', !shifts], ['bPlayAs', CHARS.length < 2]]) if ($(id)) $(id).style.display = off ? 'none' : '';
@@ -9848,7 +9947,7 @@
     pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head),
     onUpdate: (f) => { HOOKS.push(f); return f; },
     hero: HERO,
-    unlock: (kind, name) => { ABIL.add(kind + ':' + name); refreshKitButtons(); },   // kind: 'shift' | 'form' | 'power'
+    unlock: (kind, name) => { ABIL.add(kind + ':' + name); refreshKitButtons(); refreshItemUI(); },   // kind: 'shift' | 'form' | 'power'
     lock: (kind, name) => { ABIL.delete(kind + ':' + name); if (kind === 'shift') setShift(name, false); refreshKitButtons(); },
     abilities: () => [...ABIL],
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
@@ -9877,7 +9976,7 @@
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one

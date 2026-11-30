@@ -885,6 +885,8 @@
     };
     if (pad) {
       tap('bUse', () => { pressed.use = true; });
+      $('bUse').addEventListener('pointerdown', () => { STRETCH.held.touch = true; });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bUse').addEventListener(ev, () => { STRETCH.held.touch = false; });
       tap('bItem', () => { pressed.itemNext = true; });
       const a = $('bAim');
       a.addEventListener('pointerdown', (e) => { e.preventDefault(); AIMIN.touch = true; });
@@ -925,9 +927,9 @@
     const it = ITEMS.hand;
     if (ctrl !== 'human' || P.form !== 'human') return [];
     if ((!MOD.items || !it) && MOD.stretch && stretchUnlocked()) {
-      if (device === 'pad') return [['X', 'stretch: swing in the air, grab at range'], ['LT', 'aim it'], ['B + X', 'slingshot']];
+      if (device === 'pad') return [['X', 'stretch: swing in the air, punch at range (hold: bind)'], ['LT + X', 'yank'], ['B + X', 'slingshot'], ['R3', 'stilts']];
       if (device === 'touch') return [];
-      return [['F', 'stretch: swing in the air, grab at range'], ['right mouse', 'aim it'], ['C + F', 'slingshot'], ['C then Space', 'spring jump']];
+      return [['F', 'stretch: swing in the air, punch at range (hold: bind)'], ['right mouse + F', 'yank'], ['C + F', 'slingshot'], ['`', 'stilts']];
     }
     if (!MOD.items || !it) return [];
     const aimWord = /melee|shield|chain/.test(it.def.kind) ? 'guard' : it.def.kind === 'phone' ? 'frame' : 'aim';

@@ -99,10 +99,14 @@ with empty hands (an item in hand keeps its own controls).
 | Move | Keyboard | Controller | Touch |
 | --- | --- | --- | --- |
 | Swing: an arm shoots to a high point ahead; F again lets go, jump lets go with a boost | F / left click in the air | X in the air | USE |
-| Grab and yank the nearest thing 2.5-16 m ahead (people, props, creatures, items, drones; a car pulls her instead) | F | X | USE |
-| Aimed: grab what the crosshair is on, or swing from the wall it is on; still aiming when it arrives: fling it | hold right mouse + F | hold LT + X | hold AIM + USE |
+| Stretch punch: the nearest person or thing 2.5-16 m ahead is knocked away (an item is yanked into her hand instead; close up it stays a kick) | F | X | USE |
+| Wrap and bind: keep F held as the punch lands; the arm coils round them and holds them 4 s (F again reels them in) | hold F | hold X | hold USE |
+| Aimed: grab and yank what the crosshair is on, or swing from the wall it is on; still aiming when it arrives: fling it | hold right mouse + F | hold LT + X | hold AIM + USE |
 | Slingshot: both hands plant ahead, she pulls back, then launches (F again fires early) | C + F | B + X | CROUCH + USE |
 | Spring legs: a much higher crouch jump | C, then Space | B, then A | CROUCH, then JUMP |
+| Wall-crawl: jump at any wall; stretching hands reach up it for holds (faster than climbing) | Space into a wall | A into a wall | JUMP into a wall |
+| Stilts: legs three times as long, a longer stride, stepping up onto cars and walls up to about 1.9 m | ` (toggle) | right stick click | Stilts (menu) |
+| Stretchy catch: falling hard, her legs reach down for the ground and soak up the landing | (automatic) | | |
 
 Launches and swing releases keep their speed: steering in the air is gentle for a moment afterwards. In a new game:
 `modules: { stretch: true }`, then `kit.unlock('power', 'stretch')` when she earns it (or list it in `hero.abilities`).
@@ -261,7 +265,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 40 checks of movement, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 45 checks of movement, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -702,6 +706,7 @@ them.
 | greybox-v8 | `3c52780` | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
 | greybox-v9 | `79d2d26` | Sound: positional with wall and indoor muffling, footsteps and landings by surface and weight, impacts by material, swappable audio files |
 | greybox-v10 | `ced5a6d` | Test suite in the repo (stepped, 40 checks); stretch power: stretching arm and leg skeletons, swing, grab and yank, slingshot, spring jump |
+| greybox-v11 | (this commit) | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

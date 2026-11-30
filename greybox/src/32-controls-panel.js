@@ -40,10 +40,13 @@
     ],
     'Stretch (power, hands empty)': [
       ['Swing: shoot an arm to a high point (F again or jump to let go, jump keeps the speed)', 'F or left click in the air', 'X in the air', 'USE in the air'],
-      ['Grab and yank the nearest thing 2.5-16 m ahead (close up it is still a kick)', 'F', 'X', 'USE'],
-      ['Aim the stretch: grab what the crosshair is on, or swing from that wall; still aiming when it arrives: fling it', 'Hold right mouse, then F', 'Hold LT, then X', 'Hold AIM, then USE'],
+      ['Stretch punch: knock the nearest thing 2.5-16 m ahead away (an item comes to her hand; close up it is still a kick)', 'F', 'X', 'USE'],
+      ['Wrap and bind: keep it held as the punch lands (press again to reel them in)', 'Hold F', 'Hold X', 'Hold USE'],
+      ['Aim the stretch: grab and yank what the crosshair is on, or swing from that wall; still aiming when it arrives: fling it', 'Hold right mouse, then F', 'Hold LT, then X', 'Hold AIM, then USE'],
       ['Slingshot: both hands plant ahead, pull back, launch (F again to fire early)', 'C + F', 'B + X', 'CROUCH + USE'],
-      ['Spring jump on stretching legs', 'C, then Space', 'B, then A', 'CROUCH, then JUMP']
+      ['Spring jump on stretching legs', 'C, then Space', 'B, then A', 'CROUCH, then JUMP'],
+      ['Wall-crawl: jump at any wall', 'Space into a wall', 'A into a wall', 'JUMP into a wall'],
+      ['Stilts on or off', '`', 'Right stick click', 'Stilts (menu)']
     ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],

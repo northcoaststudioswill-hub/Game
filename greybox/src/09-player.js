@@ -98,8 +98,9 @@
       const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
-      if ((s.climb || (gripOn() && !s.prop)) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
-        P.climb = { s, nx, nz, phase: 0 };
+      const crawl = !s.climb && !s.prop && !P.grounded && stretchOn() && handsFree() && !gripOn();   // stretch: jump at any wall to crawl it
+      if ((s.climb || (gripOn() && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+        P.climb = { s, nx, nz, phase: 0, stretchy: crawl };
         sfx('grab');
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
         return true;
@@ -136,7 +137,7 @@
   function updateClimb(dt) {
     const c = P.climb, s = c.s, R = TUNE.radius;
     const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
-    const up = input.my * TUNE.climbUp, side = input.mx * TUNE.climbSide;
+    const fast = c.stretchy ? 1.7 : 1, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
     P.pos.y += up * dt;
     P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
     if (c.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.2, s.z1 - 0.2); P.pos.x = (c.nx > 0 ? s.x1 : s.x0) + c.nx * R; }
@@ -347,7 +348,7 @@
       : input.sprint ? lerp(TUNE.sprint, TUNE.sprintMax, clamp((P.sprintT - 1) / 1.5, 0, 1))
       : P.walkMode ? TUNE.walk : TUNE.jog;
     top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
-    if (!P.swim && !P.crouch) top *= 1 + 0.22 * shiftK('legs');   // cat legs run faster
+    if (!P.swim && !P.crouch) top *= (1 + 0.22 * shiftK('legs')) * STRETCH.stride;   // cat legs run faster; so do stilts
     if (P.glide) top = TUNE.glideSpeed * 0.9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
 
@@ -510,7 +511,7 @@
       if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
         if (wasGrounded && P.pos.y - g > 0.12 && Math.hypot(P.vel.x, P.vel.z) > 6.2 && !P.act && Math.random() < TUNE.tripChance) P.tripNow = true;   // sprinting down steps
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
-          const soft = 1 + 0.8 * shiftK('legs');   // cat legs soak up big drops
+          const soft = 1 + 0.8 * shiftK('legs') + (stretchOn() ? 1.8 : 0);   // cat legs (or stretching legs) soak up big drops
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
           if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll

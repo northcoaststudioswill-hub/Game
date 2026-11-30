@@ -297,7 +297,7 @@
     if (edge(15)) { if (MOD.items && ITEMS.carried.length) pressed.itemNext = true; else pressed.emote = 1; }   // d-pad right: next item, if she has any
     if (edge(13)) pressed.emote = 2;
     if (edge(14)) pressed.emote = 3;
-    if (edge(11)) pressed.emoteNext = true;              // right stick click: next emote
+    if (edge(11)) { if (MOD.stretch && stretchOn()) pressed.stilts = true; else pressed.emoteNext = true; }   // right stick click: stilts (stretch) or the next emote
     if (out.mx || out.my || out.lx || out.ly || gp.buttons.some((x) => x.pressed)) setDevice('pad');
     return out;
   }
