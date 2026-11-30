@@ -11,10 +11,10 @@ module.exports = { tests: [
   } },
   { name: 'transforming does not stop her running', run: async (t) => {
     await t.ev(() => { greybox.kit.teleport(-20, 0, -30); greybox.player.yaw = 0; greybox.camera.yaw = Math.PI; });
-    await t.page.keyboard.down('KeyW'); await t.step(1);
+    await t.down('KeyW'); await t.step(1);
     await t.key('KeyN'); await t.step(0.3);
     const v = await t.ev(() => greybox.morph.on ? Math.hypot(greybox.player.vel.x, greybox.player.vel.z) : -1);
-    await t.page.keyboard.up('KeyW');
+    await t.up('KeyW');
     t.ok(v > 1, 'still moving mid-morph (' + v.toFixed(2) + ' m/s)');
   } }
 ] };

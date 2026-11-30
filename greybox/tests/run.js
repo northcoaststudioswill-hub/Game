@@ -33,8 +33,11 @@ function makeT(page, errors) {
     ev: (f, a) => page.evaluate(f, a),
     step: (seconds) => page.evaluate((s) => greybox.test.seconds(s), seconds),
     frames: (n) => page.evaluate((k) => greybox.test.step(k), n),
-    key: async (code, seconds) => { await page.keyboard.down(code); await t.step(seconds || 1 / 30); await page.keyboard.up(code); await t.frames(1); },
-    hold: async (codes, seconds) => { codes = [].concat(codes); for (const c of codes) await page.keyboard.down(c); await t.step(seconds); for (const c of codes) await page.keyboard.up(c); },
+    // Keys go straight into the page as events, so each press lands on a known frame.
+    down: (code) => page.evaluate((c) => window.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c, bubbles: true })), code),
+    up: (code) => page.evaluate((c) => window.dispatchEvent(new KeyboardEvent('keyup', { code: c, key: c, bubbles: true })), code),
+    key: async (code, seconds) => { await t.down(code); await t.step(seconds || 1 / 30); await t.up(code); await t.frames(1); },
+    hold: async (codes, seconds) => { codes = [].concat(codes); for (const c of codes) await t.down(c); await t.step(seconds); for (const c of codes) await t.up(c); },
     ok: (cond, msg) => { t.checks++; if (!cond) t.failed.push(msg); },
     near: (a, b, tol, msg) => t.ok(Math.abs(a - b) <= tol, msg + ' (got ' + (+a).toFixed(3) + ', want ' + b + ' ± ' + tol + ')'),
     shot: async (name) => { await page.evaluate(() => greybox.test.step(1, { render: true })); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); }

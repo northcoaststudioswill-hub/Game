@@ -1420,7 +1420,7 @@
 
   function spawn() {
     P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
-    P.climb = P.mantle = P.act = P.zip = P.vault = null; P.idleT = 0; P.sprintT = 0;
+    P.climb = P.mantle = P.act = P.zip = P.vault = P.hang = P.wallrun = null; P.idleT = 0; P.sprintT = 0;
     if (typeof RD !== 'undefined') { RD.on = false; RD.from = null; }
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
@@ -1501,13 +1501,107 @@
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
         return true;
       }
-      const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach;
-      if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3) && headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) {
+      const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach + 0.35 * HERO_K;   // in the air, arms up: fingertips reach further
+      if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3)) {
+        if (!P.grounded && !P.swim && !s.prop && rise > 1.35 * HERO_K && s.y1 - s.y0 > 0.5) { startHang(s, nx, nz); return true; }   // a high ledge: catch it and hang
+        if (!headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) continue;
         startMantle(nx0 - nx * 0.35, s.y1, nz0 - nz * 0.35, Math.atan2(-nx, -nz));
         return true;
       }
     }
     return false;
+  }
+  /* Parkour. Ledge hang: hanging by the fingertips from a ledge she jumped for (or lowered onto by crouch-walking off an
+     edge). Stick sideways shimmies, up or jump pulls up, crouch drops, back + jump kicks away from the wall.
+     Wall-run: jumping at speed alongside a wall she runs along it for a moment; jump kicks off it. */
+  const HANG_DROP = () => 1.95 * HERO_K;   // ledge top to her feet while hanging
+  function startHang(s, nx, nz) {
+    P.hang = { s, nx, nz, t: 0, phase: 0 };
+    P.vel.set(0, 0, 0); P.act = null; P.crouch = P.wantCrouch = false; P.glide = false;
+    P.yaw = Math.atan2(-nx, -nz);
+    placeOnFace(P.hang);
+    P.pos.y = s.y1 - HANG_DROP(); P.visY = P.pos.y;
+    sfx('grab', 1, P.pos); cam.shake = Math.max(cam.shake, 0.05);
+  }
+  function placeOnFace(h) {
+    const s = h.s, R = TUNE.radius;
+    if (h.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.25, s.z1 - 0.25); P.pos.x = (h.nx > 0 ? s.x1 : s.x0) + h.nx * R; }
+    else { P.pos.x = clamp(P.pos.x, s.x0 + 0.25, s.x1 - 0.25); P.pos.z = (h.nz > 0 ? s.z1 : s.z0) + h.nz * R; }
+  }
+  function updateHang(dt) {
+    const h = P.hang, s = h.s;
+    h.t += dt;
+    const fx = -h.nx, fz = -h.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = her right
+    const side = input.mx * 1.2;
+    P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    placeOnFace(h);
+    h.phase += Math.abs(side) * dt * 4;
+    P.pos.y = s.y1 - HANG_DROP(); P.visY = P.pos.y;
+    P.vel.set(rx * side, 0, rz * side); P.grounded = false; P.airT = 0;
+    if (Math.abs(input.my) < 0.3) h.ready = true;   // the stick must come back once before it pulls up (she may have walked off holding it)
+    if (h.t < 0.2) return;
+    if (input.jump && input.my < -0.5) {   // kick away from the wall
+      P.hang = null; P.vel.set(h.nx * 5, 6.5, h.nz * 5); P.yaw = Math.atan2(h.nx, h.nz); P.climbCool = 0.5; P.airJumps = 1; sfx('jump', 1, P.pos);
+    } else if ((input.jump || (h.ready && input.my > 0.5)) && headroom(s, P.pos.x - h.nx * 0.65, P.pos.z - h.nz * 0.65)) {   // pull up
+      P.hang = null; startMantle(P.pos.x - h.nx * (TUNE.radius + 0.35), s.y1, P.pos.z - h.nz * (TUNE.radius + 0.35), P.yaw);
+    } else if (input.crouch || input.down) {   // let go
+      P.hang = null; P.vel.set(h.nx * 0.5, 0, h.nz * 0.5); P.climbCool = 0.5;
+    }
+  }
+  // Crouch-walking off an edge she stands on: turn and lower into a hang on it.
+  function tryDropHang(dx, dz) {
+    const R = TUNE.radius;
+    for (const s of solids) {
+      if (s.ramp || s.prop || P.pos.x < s.x0 || P.pos.x > s.x1 || P.pos.z < s.z0 || P.pos.z > s.z1 || Math.abs(s.y1 - P.pos.y) > 0.06) continue;
+      const nx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, nz = nx ? 0 : Math.sign(dz);
+      const edge = nx ? (nx > 0 ? s.x1 - P.pos.x : P.pos.x - s.x0) : (nz > 0 ? s.z1 - P.pos.z : P.pos.z - s.z0);
+      if (edge > R + 0.1) continue;
+      probe.pos.set(P.pos.x + nx * (R + 0.4), P.pos.y, P.pos.z + nz * (R + 0.4));
+      if (groundBelow(probe, 0.05, 0.05) > P.pos.y - 1.6) continue;   // not much of a drop: just step down
+      P.pos.x += nx * edge; P.pos.z += nz * edge;
+      startHang(s, nx, nz);
+      return true;
+    }
+    return false;
+  }
+  function tryWallRun() {
+    const R = TUNE.radius, sp = Math.hypot(P.vel.x, P.vel.z);
+    if (sp < 5 || P.vel.y < -4 || P.wallRunCool > 0 || P.glide) return false;
+    const vx = P.vel.x / sp, vz = P.vel.z / sp;
+    for (const s of solids) {
+      if (s.ramp || s.prop || s.climb || s.edge) continue;
+      if (s.y1 < P.pos.y + 1.8 || s.y0 > P.pos.y + 0.4) continue;   // a wall taller than her
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.25 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (Math.abs(vx * nx + vz * nz) > 0.45) continue;   // running along it, not at it
+      const tx = nx ? 0 : Math.sign(vx), tz = nx ? Math.sign(vz) : 0;
+      P.wallrun = { s, nx, nz, tx, tz, t: 0, speed: Math.max(sp, 6.5), side: (tx * nz - tz * nx) > 0 ? 1 : -1 };
+      P.act = null; P.vel.y = Math.max(P.vel.y, 3.2);
+      sfx('step', 1, P.pos);
+      return true;
+    }
+    return false;
+  }
+  function updateWallRun(dt) {
+    const w = P.wallrun, s = w.s, R = TUNE.radius;
+    w.t += dt;
+    P.vel.x = w.tx * w.speed; P.vel.z = w.tz * w.speed;
+    P.vel.y -= 9 * dt;   // a long, flat arc
+    P.pos.addScaledVector(P.vel, dt);
+    if (w.nx) P.pos.x = (w.nx > 0 ? s.x1 : s.x0) + w.nx * R; else P.pos.z = (w.nz > 0 ? s.z1 : s.z0) + w.nz * R;
+    P.visY = P.pos.y; P.grounded = false; P.yaw = Math.atan2(w.tx, w.tz);
+    const off = w.nx ? (P.pos.z < s.z0 || P.pos.z > s.z1) : (P.pos.x < s.x0 || P.pos.x > s.x1);
+    const g = groundBelow(P, R, 0.05);
+    if (input.jump) {   // kick off the wall, up and out
+      P.wallrun = null; P.wallRunCool = 0.4;
+      P.vel.set(w.tx * w.speed * 0.85 + w.nx * 5, 7, w.tz * w.speed * 0.85 + w.nz * 5); P.airJumps = 1; P.flingT = 0.6;
+      P.yaw = Math.atan2(P.vel.x, P.vel.z); sfx('jump', 1, P.pos);
+      return;
+    }
+    if (w.t > 1.1 || off || P.pos.y <= g || input.crouch) { P.wallrun = null; P.wallRunCool = 0.6; P.flingT = 0.4; if (P.pos.y <= g) { P.pos.y = g; P.grounded = true; } }
+    if (Math.floor(w.t * 9) !== Math.floor((w.t - dt) * 9)) sfx('step', 0.8, P.pos);
   }
   // Nothing sitting on top of the ledge where you would stand up.
   function headroom(ledge, x, z) {
@@ -1639,9 +1733,10 @@
       const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
       if (dx * nx + dz * nz > -0.6) continue;
       const rise = s.y1 - P.pos.y, depth = nx ? s.x1 - s.x0 : s.z1 - s.z0;
-      if (rise < 0.35 || rise > 1.25 || depth > 1.6) continue;
+      const kong = depth > 1.6;   // deep cover: a kong vault, diving over it on both hands (sprinting only)
+      if (rise < 0.35 || rise > 1.25 || depth > (sp > 5.5 ? 3.2 : 1.6)) continue;
       const lx = nx0 - nx * (depth + R + 0.35), lz = nz0 - nz * (depth + R + 0.35);
-      if (Math.abs(lx) > 39.5 || Math.abs(lz) > 39.5) continue;
+      if (lx !== inWorldX(lx, R) || lz !== inWorldZ(lz, R)) continue;
       probe.pos.set(lx, s.y1 + 0.05, lz);
       const gl = groundBelow(probe, R, 0.05);
       let blocked = false;   // something standing where you would land?
@@ -1650,8 +1745,8 @@
         if (lx > o.x0 - R && lx < o.x1 + R && lz > o.z0 - R && lz < o.z1 + R && o.y0 < gl + 1.8 && o.y1 > gl + 0.35) { blocked = true; break; }
       }
       if (blocked) continue;
-      const dur = clamp((depth + 1.2) / sp, 0.35, 0.6);
-      P.vault = { fx: P.pos.x, fy: P.pos.y, fz: P.pos.z, tx: lx, ty: gl, tz: lz, top: s.y1, speed: sp, dx: -nx, dz: -nz, t: 0, dur };
+      const dur = clamp((depth + 1.2) / sp, 0.35, kong ? 0.75 : 0.6);
+      P.vault = { fx: P.pos.x, fy: P.pos.y, fz: P.pos.z, tx: lx, ty: gl, tz: lz, top: s.y1 + (kong ? 0.25 : 0), speed: sp, dx: -nx, dz: -nz, t: 0, dur, kong };
       P.act = { type: 'vault', t: 0, dur };
       P.yaw = Math.atan2(-nx, -nz);
       sfx('whoosh');
@@ -1696,6 +1791,9 @@
     if (!P.grounded && !P.swim && P.zipCool === 0 && tryZip()) return;
     if (P.mantle) return updateMantle(dt);
     if (P.climb) return updateClimb(dt);
+    if (P.hang) return updateHang(dt);
+    if (P.wallrun) return updateWallRun(dt);
+    P.wallRunCool = Math.max(0, (P.wallRunCool || 0) - dt);
     if (P.vault) return updateVault(dt);
     if (RD.on) return updateRagdoll(dt);
     if (P.tailHang) return updateTailHang(dt);
@@ -1726,7 +1824,7 @@
     if (input.crouch && !P.swim && !knocked) {
       const sp = Math.hypot(P.vel.x, P.vel.z);
       if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct()) {
-        P.act = { type: 'slide', t: 0, dur: 0.85 };
+        P.act = { type: 'slide', t: 0, dur: 0.85, v0: sp };
         sfx('whoosh');
         P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
       } else P.wantCrouch = !P.wantCrouch;
@@ -1780,6 +1878,11 @@
       if (P.act.type === 'netted') netStruggle(dt);
       if (P.act && (P.act.t >= d || cancel)) {
         if (P.act.type === 'skid') P.yaw = Math.atan2(P.act.wx, P.act.wz);
+        if (P.act.type === 'slide' && mag > 0.5 && P.grounded) {   // slide to stand: up and running, speed kept
+          const sp1 = Math.max(Math.hypot(P.vel.x, P.vel.z), P.act.v0 * 0.85);
+          P.vel.x = wx / mag * sp1; P.vel.z = wz / mag * sp1; if (input.sprint) P.sprintT = Math.max(P.sprintT, 1.5);
+          P.wantCrouch = false; anim.land = 0;
+        }
         const dazed = P.act.type === 'bonk' && P.act.dazed;
         P.act = dazed ? { type: 'dazed', t: 0, dur: 1.5 } : null;   // a big hit: a moment to shake it off
         if (dazed) say('Ugh...', nodes.head);
@@ -1874,6 +1977,8 @@
     P.climbCool = Math.max(0, P.climbCool - dt);
     if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
     if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
+    if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && tryDropHang(wx / mag, wz / mag)) return;
+    if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && tryWallRun()) return;
     // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
     const blocked = preSp > 0.5 && moved < preSp * 0.35;
     if (blocked && P.grounded && !locked && preSp > TUNE.bonk && !P.swim) knock(-P.vel.x, -P.vel.z, preSp > TUNE.knockdown);   // in the air you wall-jump instead
@@ -2162,6 +2267,8 @@
     if (RD.on) return poseRagdoll();
     if (P.zip) return poseZip(dt, t);
     if (P.climb) return poseClimb(dt, t);
+    if (P.hang) return poseHang(dt, t);
+    if (P.wallrun && !anim.inWallRun) return poseWallRun(dt, t);
     if (P.mantle) return poseMantle(dt, t);
     if (P.swim) return poseSwim(dt, t);
     if (P.act && (P.act.type === 'roll' || P.act.type === 'flip')) return poseRoll(dt, t);
@@ -2441,9 +2548,60 @@
     blendFromRagdoll(dt);
   }
   // Speed vault: a hand on the top, legs tucked and swung to the side.
+  // Hanging from a ledge by the fingertips: arms up, hands on the edge, legs hanging (and swinging a little as she shimmies).
+  function poseHang(dt, t) {
+    const N = nodes, h = P.hang, sh = Math.sin(h.phase * 2);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 1.0;
+    N.pelvis.rotation.set(-0.08, 0, 0.05 * sh);
+    N.neck.rotation.x = -0.25; N.head.rotation.x = -0.3;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(0.15 + 0.2 * Math.sin(t * 1.3 + s), 0, s * 0.05 * sh);
+      N['knee' + S].rotation.x = 0.25 + 0.15 * Math.sin(t * 1.3 + s + 1);
+      N['ankle' + S].rotation.x = 0.4;
+      N['shoulder' + S].rotation.set(-2.9, 0, s * 0.18);
+      N['elbow' + S].rotation.x = -0.15;
+    }
+    rig.updateMatrixWorld(true);
+    const rx = h.nz, rz = -h.nx;   // along the face (her left)
+    for (const [S, s] of SIDES) {   // hands onto the edge, hand over hand while shimmying
+      const lat = s * (0.22 + 0.06 * Math.sin(h.phase * 2 + (s > 0 ? 0 : Math.PI)));
+      const tgt = new T.Vector3(P.pos.x - h.nx * (TUNE.radius - 0.02) + rx * lat, h.s.y1 + 0.02, P.pos.z - h.nz * (TUNE.radius - 0.02) + rz * lat);
+      reachHand(S, tgt, 1);
+      N['wrist' + S].rotation.x = 0.6;
+      curlFingers(S, s, 1.3);
+    }
+  }
+  // Running along a wall: the normal run, leaning off the wall, the inside arm out for balance.
+  function poseWallRun(dt, t) {
+    const w = P.wallrun, g = P.grounded;
+    anim.inWallRun = true; P.grounded = true;
+    try { pose(dt, t); } finally { P.grounded = g; anim.inWallRun = false; }
+    rig.rotation.z = 0;
+    nodes.pelvis.rotation.z += -w.side * 0.45;
+    nodes.spine3.rotation.z += -w.side * 0.12;
+    const S = w.side > 0 ? 'L' : 'R', s = S === 'L' ? 1 : -1;
+    nodes['shoulder' + S].rotation.set(-0.4, 0, s * 1.3);
+  }
   function poseVault(dt, t) {
     const N = nodes, k = clamp(P.vault.t / P.vault.dur, 0, 1), w = Math.sin(k * Math.PI);
     for (const j of jointList) j.rotation.set(0, 0, 0);
+    if (P.vault.kong) {   // kong: dive forward onto both hands, legs tucked through, push off
+      const plant = clamp(k / 0.45, 0, 1), push = clamp((k - 0.45) / 0.55, 0, 1);
+      N.pelvis.rotation.set(1.1 * w, 0, 0);
+      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * w;
+      N.neck.rotation.x = -0.6 * w; N.head.rotation.x = -0.5 * w;
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(lerp(-2.2, -0.9, push) * w - 0.3 * (1 - w), 0, s * 0.2);
+        N['elbow' + S].rotation.x = -0.1; N['wrist' + S].rotation.x = 1.1 * plant * (1 - push);
+        N['hip' + S].rotation.set(-1.9 * w, 0, -s * 0.15); N['knee' + S].rotation.x = 2.1 * w;
+        curlFingers(S, s, 0.1);
+      }
+      rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+      N.pelvis.position.y = lerp(1.0, 0.75, w);
+      return;
+    }
     N.pelvis.rotation.set(0.35 * w, 0.4 * w, -0.3 * w);
     for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.05 * w;
     for (const [S, s] of SIDES) {
@@ -6935,7 +7093,7 @@
     if (STRETCH.sling) { launchSling(); return true; }
     if (STRETCH.binds.length) { const B = STRETCH.binds.pop(); if (B.t.kind === 'ped') B.t.o.snare = 0.01; STRETCH.arms[B.S].state = 'idle'; startYank(B.t); return true; }   // F again: reel the bound one in
     if (STRETCH.yank || STRETCH.cd > 0) return true;
-    if (P.climb || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
+    if (P.climb || P.hang || P.wallrun || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || (P.act && /netted|bonk|dazed/.test(P.act.type))) return false;
     STRETCH.cd = 0.25;
     if ((P.crouch || input.down) && P.grounded) { startSling(); return true; }
     if (STRETCH.aiming) {
@@ -7959,6 +8117,11 @@
       ['Double jump', 'Space again in the air', 'A again', 'JUMP again'],
       ['High jump', 'Crouch, then jump', 'B, then A', 'CROUCH, then JUMP'],
       ['Vault a low wall', 'Run at it', 'Run at it', 'Run at it'],
+      ['Kong vault over deeper cover', 'Sprint at it', 'Sprint at it', 'Sprint at it'],
+      ['Catch a high ledge and hang (shimmy with the stick, up to climb, crouch to drop, back + jump to kick away)', 'Jump at it', 'A at it', 'JUMP at it'],
+      ['Lower into a hang off an edge', 'Crouch-walk off it', 'B, then walk off', 'CROUCH, then walk off'],
+      ['Wall-run (jump again to kick off)', 'Jump at speed beside a wall', 'A at speed beside a wall', 'JUMP at speed beside a wall'],
+      ['Slide straight back into a run', 'Hold W through the slide', 'Hold the stick forward', 'Hold forward'],
       ['Kick', 'F (or Q standing still)', 'RB standing still', 'ROLL standing still'],
       ['Go limp (ragdoll); jump to get up sooner', 'X', 'Click the left stick', 'Flop'],
       ['Transform into the next beast', 'N', 'Hold LB', 'Transform'],
@@ -8768,7 +8931,7 @@
     const g = smooth((f - 0.6) / 0.4); return K(lerp3(keys[1].hand, keys[2].hand, g), lerp3(keys[1].dir, keys[2].dir, g), lerp(keys[1].twist, keys[2].twist, g));
   }
   const mirror = (k) => K([-k.hand[0], k.hand[1], k.hand[2]], [-k.dir[0], k.dir[1], k.dir[2]], -k.twist, k.up);
-  const busyBody = () => P.climb || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || P.tailHang ||
+  const busyBody = () => P.climb || P.hang || P.swim || P.zip || P.mantle || riding || RD.on || P.carry || P.tailHang ||
     (P.act && /^(roll|flip|slide|bonk|netted|wallcatch|stumble|dazed|vault)$/.test(P.act.type));
   function holdPose() {   // where the hand and item should be this frame, or null to leave the arm alone
     const it = ITEMS.hand, d = it.def, a = ITEMS.act, g = ITEMS.guard;

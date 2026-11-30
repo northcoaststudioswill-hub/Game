@@ -9,6 +9,8 @@
     if (RD.on) return poseRagdoll();
     if (P.zip) return poseZip(dt, t);
     if (P.climb) return poseClimb(dt, t);
+    if (P.hang) return poseHang(dt, t);
+    if (P.wallrun && !anim.inWallRun) return poseWallRun(dt, t);
     if (P.mantle) return poseMantle(dt, t);
     if (P.swim) return poseSwim(dt, t);
     if (P.act && (P.act.type === 'roll' || P.act.type === 'flip')) return poseRoll(dt, t);
@@ -288,9 +290,60 @@
     blendFromRagdoll(dt);
   }
   // Speed vault: a hand on the top, legs tucked and swung to the side.
+  // Hanging from a ledge by the fingertips: arms up, hands on the edge, legs hanging (and swinging a little as she shimmies).
+  function poseHang(dt, t) {
+    const N = nodes, h = P.hang, sh = Math.sin(h.phase * 2);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 1.0;
+    N.pelvis.rotation.set(-0.08, 0, 0.05 * sh);
+    N.neck.rotation.x = -0.25; N.head.rotation.x = -0.3;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(0.15 + 0.2 * Math.sin(t * 1.3 + s), 0, s * 0.05 * sh);
+      N['knee' + S].rotation.x = 0.25 + 0.15 * Math.sin(t * 1.3 + s + 1);
+      N['ankle' + S].rotation.x = 0.4;
+      N['shoulder' + S].rotation.set(-2.9, 0, s * 0.18);
+      N['elbow' + S].rotation.x = -0.15;
+    }
+    rig.updateMatrixWorld(true);
+    const rx = h.nz, rz = -h.nx;   // along the face (her left)
+    for (const [S, s] of SIDES) {   // hands onto the edge, hand over hand while shimmying
+      const lat = s * (0.22 + 0.06 * Math.sin(h.phase * 2 + (s > 0 ? 0 : Math.PI)));
+      const tgt = new T.Vector3(P.pos.x - h.nx * (TUNE.radius - 0.02) + rx * lat, h.s.y1 + 0.02, P.pos.z - h.nz * (TUNE.radius - 0.02) + rz * lat);
+      reachHand(S, tgt, 1);
+      N['wrist' + S].rotation.x = 0.6;
+      curlFingers(S, s, 1.3);
+    }
+  }
+  // Running along a wall: the normal run, leaning off the wall, the inside arm out for balance.
+  function poseWallRun(dt, t) {
+    const w = P.wallrun, g = P.grounded;
+    anim.inWallRun = true; P.grounded = true;
+    try { pose(dt, t); } finally { P.grounded = g; anim.inWallRun = false; }
+    rig.rotation.z = 0;
+    nodes.pelvis.rotation.z += -w.side * 0.45;
+    nodes.spine3.rotation.z += -w.side * 0.12;
+    const S = w.side > 0 ? 'L' : 'R', s = S === 'L' ? 1 : -1;
+    nodes['shoulder' + S].rotation.set(-0.4, 0, s * 1.3);
+  }
   function poseVault(dt, t) {
     const N = nodes, k = clamp(P.vault.t / P.vault.dur, 0, 1), w = Math.sin(k * Math.PI);
     for (const j of jointList) j.rotation.set(0, 0, 0);
+    if (P.vault.kong) {   // kong: dive forward onto both hands, legs tucked through, push off
+      const plant = clamp(k / 0.45, 0, 1), push = clamp((k - 0.45) / 0.55, 0, 1);
+      N.pelvis.rotation.set(1.1 * w, 0, 0);
+      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * w;
+      N.neck.rotation.x = -0.6 * w; N.head.rotation.x = -0.5 * w;
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(lerp(-2.2, -0.9, push) * w - 0.3 * (1 - w), 0, s * 0.2);
+        N['elbow' + S].rotation.x = -0.1; N['wrist' + S].rotation.x = 1.1 * plant * (1 - push);
+        N['hip' + S].rotation.set(-1.9 * w, 0, -s * 0.15); N['knee' + S].rotation.x = 2.1 * w;
+        curlFingers(S, s, 0.1);
+      }
+      rig.position.set(P.pos.x, P.visY, P.pos.z); rig.rotation.y = P.yaw;
+      N.pelvis.position.y = lerp(1.0, 0.75, w);
+      return;
+    }
     N.pelvis.rotation.set(0.35 * w, 0.4 * w, -0.3 * w);
     for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.05 * w;
     for (const [S, s] of SIDES) {

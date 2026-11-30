@@ -29,7 +29,7 @@ module.exports = { tests: [
   { name: 'holding F as the punch lands wraps and binds a person', run: async (t) => {
     await t.ev(() => { greybox.kit.teleport(60, 0.15, 20); greybox.player.yaw = 0; const p = greybox.peds.find((q) => !q.role && !q.off); window.PD = p; });
     for (let i = 0; i < 10; i++) { await t.ev(() => PD.pos.set(60, 0.15, 27)); await t.frames(1); }
-    await t.page.keyboard.down('KeyF'); for (let i = 0; i < 20; i++) { await t.ev(() => { if (PD.state !== 'snared') PD.pos.set(60, 0.15, 27); }); await t.frames(1); } await t.page.keyboard.up('KeyF');
+    await t.down('KeyF'); for (let i = 0; i < 20; i++) { await t.ev(() => { if (PD.state !== 'snared') PD.pos.set(60, 0.15, 27); }); await t.frames(1); } await t.up('KeyF');
     t.ok(await t.ev(() => PD.state) === 'snared' && await t.ev(() => greybox.stretch.binds.length) === 1, 'bound: ' + await t.ev(() => PD.state));
     await t.step(1.5);
     t.ok(await t.ev(() => PD.state) === 'snared', 'still held after 1.5 s');
@@ -38,9 +38,9 @@ module.exports = { tests: [
     const b = await t.ev(() => { const s = greybox.solids.filter((q) => !q.climb && !q.ramp && !q.prop && q.y1 > 8 && q.y0 < 0.3 && q.x1 - q.x0 > 6 && q.z1 - q.z0 > 6).sort((a, c) => c.y1 - a.y1)[0]; return [s.x0, s.x1, s.z0, s.z1, s.y1]; });
     await t.ev((b) => { greybox.kit.teleport((b[0] + b[1]) / 2, 0.15, b[2] - 1); greybox.player.yaw = 0; greybox.camera.yaw = Math.PI; }, b);
     await t.step(0.3);
-    await t.page.keyboard.down('KeyW'); await t.key('Space'); await t.step(0.5);
+    await t.down('KeyW'); await t.key('Space'); await t.step(0.5);
     const climbing = await t.ev(() => !!greybox.player.climb && greybox.player.climb.stretchy);
-    await t.step(1.5); await t.page.keyboard.up('KeyW');
+    await t.step(1.5); await t.up('KeyW');
     t.ok(climbing, 'crawling the wall');
     t.ok(await t.ev(() => greybox.player.pos.y) > 3, 'climbed to ' + (await t.ev(() => greybox.player.pos.y)).toFixed(2) + ' m');
   } },
@@ -65,14 +65,14 @@ module.exports = { tests: [
   { name: 'crouch + F slingshots her forward and up', run: async (t) => {
     await t.ev(() => { greybox.kit.teleport(-20, 0, -30); greybox.player.yaw = 0; }); await top(t); await t.step(0.3);
     const z0 = await t.ev(() => greybox.player.pos.z);
-    await t.page.keyboard.down('KeyC'); await t.step(0.2); await t.key('KeyF'); await t.page.keyboard.up('KeyC');
+    await t.down('KeyC'); await t.step(0.2); await t.key('KeyF'); await t.up('KeyC');
     await t.step(1.6);
     t.ok(await t.ev(() => __top) > 3, 'launched to ' + (await t.ev(() => __top)).toFixed(2) + ' m');
     t.ok(await t.ev((z0) => greybox.player.pos.z - z0, z0) > 4, 'and forward');
   } },
   { name: 'spring legs: a crouch jump goes far higher', run: async (t) => {
     await t.ev(() => greybox.kit.teleport(-20, 0, -30)); await top(t); await t.step(0.3);
-    await t.page.keyboard.down('KeyC'); await t.step(0.3); await t.page.keyboard.up('KeyC'); await t.key('Space'); await t.step(0.15);
+    await t.down('KeyC'); await t.step(0.3); await t.up('KeyC'); await t.key('Space'); await t.step(0.15);
     const legs = await t.ev(() => greybox.nodes.kneeL.position.length() / greybox.nodes.kneeL.userData.restP.length());
     await t.step(2);
     t.ok(await t.ev(() => __top) > 2.2, 'spring jump to ' + (await t.ev(() => __top)).toFixed(2) + ' m');
@@ -83,7 +83,7 @@ module.exports = { tests: [
     await t.key('KeyF'); await t.step(0.5);
     t.ok(await t.ev(() => greybox.stretch.arms.R.state === 'idle' && greybox.stretch.arms.L.state === 'idle'), 'locked: no stretch');
     await t.ev(() => greybox.kit.unlock('power', 'stretch')); await t.step(0.6);
-    await t.page.keyboard.down('KeyF'); await t.frames(3); await t.page.keyboard.up('KeyF');
+    await t.down('KeyF'); await t.frames(3); await t.up('KeyF');
     t.ok(await t.ev(() => greybox.stretch.arms.R.state !== 'idle' || greybox.stretch.arms.L.state !== 'idle'), 'unlocked: an arm shoots out');
   } }
 ] };

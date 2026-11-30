@@ -90,6 +90,19 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `toast(text)`, `say(text)` | A message, a speech bubble |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
 
+### Parkour
+
+Movement every game gets (no module to switch on):
+- **Ledge hang**: a jump at a ledge above her shoulders catches it by the fingertips (lower ledges she still pulls
+  straight up onto). Stick sideways shimmies hand over hand; up or jump pulls up; crouch lets go; back + jump kicks
+  away from the wall.
+- **Drop-hang**: crouch-walk off an edge with a real drop below and she turns and lowers into a hang on it.
+- **Wall-run**: jump at speed alongside a wall taller than her and she runs along it in a long arc for about a second;
+  jump kicks off up and away (and keeps the speed); crouch drops off.
+- **Kong vault**: sprinting at low cover up to 3.2 m deep she dives over it on both hands (shallower cover is still the
+  speed vault). Vaults now work everywhere, not only in the yard.
+- **Slide to stand**: hold forward through the end of a slide and she pops up already running, speed kept.
+
 ### Stretch (module `stretch`, ability `power:stretch`)
 
 Her arms and legs stretch like a rubber superhero's. The skeleton itself stretches: each joint's offset and its bone
@@ -265,7 +278,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 45 checks of movement, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 51 checks of movement, parkour, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -707,6 +720,7 @@ them.
 | greybox-v9 | `79d2d26` | Sound: positional with wall and indoor muffling, footsteps and landings by surface and weight, impacts by material, swappable audio files |
 | greybox-v10 | `ced5a6d` | Test suite in the repo (stepped, 40 checks); stretch power: stretching arm and leg skeletons, swing, grab and yank, slingshot, spring jump |
 | greybox-v11 | `5226807` | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
+| greybox-v12 | (this commit) | Parkour: ledge hang and shimmy, drop-hang, wall-run, kong vault, slide to stand; vaults in the city; steadier test keys |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
