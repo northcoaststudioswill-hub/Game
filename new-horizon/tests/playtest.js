@@ -197,6 +197,35 @@ const CHECKS = [
     if (dk[0] !== 'C' || dk[1]) return 'L-H1: ended on ' + dk;
     return p.errs.length ? p.errs[0] : true;
   }],
+  ['water: rising room, held cabin door, corridor wave, atrium flood', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': 'risingRoom,corWave,atrFlood' } }); await FLOOD.start(p);
+    // the rising room: walk in, the door slams, the room fills, pull the door once it's full
+    const rr = await p.evaluate(() => { const R = window.__api.rr(); return R && { rect: R.rect, door: R.door.dr }; }); if (!rr) return 'no rising room tonight';
+    await p.evaluate(() => { window.__G().t = 230; });
+    await FLOOD.tp(p, (rr.rect[0] + rr.rect[2]) / 2, (rr.rect[1] + rr.rect[3]) / 2, 'C'); await p.waitForFunction(() => window.__api.rr().phase === 'fill', null, { timeout: 20000 }).catch(() => {});
+    if ((await p.evaluate(() => window.__api.rr().phase)) !== 'fill') return 'rising room did not shut';
+    const l0 = await p.evaluate(() => window.__api.rr().pool.lvl); await wait(p, 3000); const l1 = await p.evaluate(() => window.__api.rr().pool.lvl); if (!(l1 > l0)) return 'rising room not filling';
+    await p.evaluate(() => { window.__api.rr().pool.lvl = 3.49; }); await p.waitForFunction(() => window.__api.rr().full, null, { timeout: 15000 }).catch(() => {});
+    await FLOOD.tp(p, rr.door.x, rr.door.z + rr.door.inward * 0.5, 'C'); await wait(p, 300); await p.keyboard.down('e');
+    await p.waitForFunction(() => window.__api.rr().phase === 'done', null, { timeout: 40000 }).catch(() => {}); await p.keyboard.up('e');
+    if ((await p.evaluate(() => window.__api.rr().phase)) !== 'done') return 'could not pull the rising-room door';
+    // a held cabin: dry inside while the corridor floods; opening it lets the sea in
+    const cd = await p.evaluate(() => { const d = window.__api.WX().doors[0]; return d && { rect: d.rect, door: d.dr }; }); if (!cd) return 'no held cabin';
+    await p.evaluate(() => { window.__G().t = 400; }); await wait(p, 400);
+    const dry = await p.evaluate((c) => window.__api.depthAt('C', (c.rect[0] + c.rect[2]) / 2, window.__G().t, (c.rect[1] + c.rect[3]) / 2), cd);
+    if (dry > 0.01) return 'held cabin is wet inside (' + dry + ')';
+    await FLOOD.tp(p, cd.door.x, cd.door.z - cd.door.inward * 0.8, 'C'); await wait(p, 300); await p.keyboard.down('e');
+    await p.waitForFunction(() => window.__api.WX().doors[0].open, null, { timeout: 40000 }).catch(() => {}); await p.keyboard.up('e');
+    if (!(await p.evaluate(() => window.__api.WX().doors[0].open))) return 'held cabin door did not open';
+    // the corridor wave starts when you're in a long corridor
+    await p.evaluate(() => { window.__api.RUN().cwT = 0; window.__G().cwDone = 0; }); await FLOOD.tp(p, 26, 10, 'C');
+    await p.waitForFunction(() => { const W = window.__api.WX(); return W.cw && W.cw.phase === 'wave'; }, null, { timeout: 40000 }).catch(() => {});
+    if (!(await p.evaluate(() => { const W = window.__api.WX(); return W.cw && W.cw.phase === 'wave'; }))) return 'no corridor wave';
+    // the atrium fills once the sea comes down the grand stair
+    await p.evaluate(() => window.__api.pour()); await p.waitForFunction(() => window.__api.WX().atrL > 0.05, null, { timeout: 30000 }).catch(() => {});
+    if (!(await p.evaluate(() => window.__api.WX().atrL > 0.05))) return 'atrium not filling';
+    return p.errs.length ? p.errs[0] : true;
+  }],
   ['vault, clue journal, power failure and flashlight', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     const v = await p.evaluate(() => { const v = window.__G().vaults[0]; return [v.dk, v.x0, (v.z0 + v.z1) / 2]; });

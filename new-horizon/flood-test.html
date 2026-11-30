@@ -2940,12 +2940,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       ['E-CREW', 'Crew quarters', 62, 3, 10, 6, 0x4A4236], ['E-STORE', 'Ship\'s stores', 62, 11, 10, 6, 0x4A4236], ['E-CARGO', 'Colony cargo hold', 72, 3, 18, 14, 0x3A3A28]],
     cors: [[62, 9, 10, 2]], extra: [['E-BUNK-P', 'E-SHAFT'], ['E-BUNK-S', 'E-SHAFT'], ['E-BOIL2', 'E-BOIL1'], ['E-ENG', 'E-BOIL2']] };
   var ORDER = ['E', 'D', 'C', 'B', 'A'];
-  function depthAt(dk, x, t) {
+  var WX = { pools: [], flows: [], doors: [], floaters: [], said: {} };
+  function depthAt(dk, x, t, z) {
     if (TUT) return dk === 'D' && x > 4.3 && x < 11.7 ? 1.9 : 0;
     var D = DECKS[dk], sx = RUN.sink === 'stern' ? x : RUN.sink === 'roll' ? 30 + (100 - x) * 0.45 : RUN.sink === 'break' ? Math.min(100, Math.abs(x - 46) * 1.7) : (100 - x), f = Math.min(D.start + sx / 100 * D.spread, D.cap);
     var b2 = RUN.breach2; if (b2 && dk !== 'A') f = Math.min(f, Math.max(b2.t0, D.start * 0.75 + b2.t0 * 0.4) + Math.abs(x - b2.x) / 100 * D.spread * 0.8);
     var d = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2;
     if (t > BREAK) d += Math.min(1.6, (t - BREAK) / 30 * 1.2);
+    if (z != null && WX.pools.length) d = poolDepth(dk, x, z, d);
     return d;
   }
 
@@ -3067,7 +3069,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var nx = w.xn, fx = w.dir > 0 ? A.x1 : A.x0, nb = w.dir > 0 ? nx - T2 : nx, fb = w.dir > 0 ? fx : fx - T2;
       rails.push([A.x0, A.z0 - T2, A.x1, A.z0], [A.x0, A.z1, A.x1, A.z1 + T2], [fb, A.z0, fb + T2, A.z1]);
       if (w.z0 - A.z0 > 0.1) rails.push([nb, A.z0, nb + T2, w.z0]); if (A.z1 - w.z1 > 0.1) rails.push([nb, w.z1, nb + T2, A.z1]); // near side, open where the stairs come up
-      rails.forEach(function (b) { D.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }); });
+      A.coll = A.coll || {}; A.coll[k] = rails.map(function (b) { return { x0: b[0], z0: b[1], x1: b[2], z1: b[3] }; }); A.coll[k].forEach(function (c) { D.coll.push(c); });
       A.rails = A.rails || {}; A.rails[k] = rails;
       for (var gx = Math.floor(A.x0 / CS); gx <= Math.floor(A.x1 / CS); gx++) for (var gz = Math.floor(A.z0 / CS); gz <= Math.floor(A.z1 / CS); gz++) if (gx >= 0 && gx < GW && gz >= 0 && gz < GH) D.lab[gx + gz * GW] = 0;
     });
@@ -3190,6 +3192,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!on('breach2')) RUN.breach2 = null; else if (!RUN.breach2) RUN.breach2 = { x: 14 + Math.random() * 30, t0: 150 + Math.random() * 110 };
     if (!on('dome')) RUN.domeT = null;
     RUN.corRun = on('corRun'); RUN.noorHurt = on('noorHurt');
+    // tonight's water: three of the four, never the same three twice running
+    var WP = ['waterfall', 'corWave', 'risingRoom', 'atrFlood'], lastWP = []; try { lastWP = JSON.parse(localStorage.getItem('nh.lastWater') || '[]'); } catch (e) {}
+    var wf = WP.filter(function (k) { return lastWP.indexOf(k) < 0; }).sort(function () { return Math.random() - 0.5; }), wo = WP.filter(function (k) { return lastWP.indexOf(k) >= 0; }).sort(function () { return Math.random() - 0.5; });
+    RUN.wp = TUT ? [] : wf.concat(wo).slice(0, 3); var fw = null; try { fw = localStorage.getItem('nh.testWater'); } catch (e) {} if (fw != null && !TUT) RUN.wp = fw ? fw.split(',') : [];
+    if (!TUT) try { localStorage.setItem('nh.lastWater', JSON.stringify(RUN.wp)); } catch (e) {}
+    RUN.cwT = T_START + 45 + Math.random() * 110; RUN.pourT = TUT || !(RUN.wp.indexOf('waterfall') >= 0 || RUN.wp.indexOf('atrFlood') >= 0) ? null : T_START + 120 + Math.random() * 70;
     if (!forced && !TUT) RUN.ilaScare = ['surge', 'freeze', 'hide', 'hide'][Math.floor(Math.random() * 4)];
     if (!TUT) try { localStorage.setItem('nh.lastPieces', JSON.stringify(RUN.pieces)); } catch (e) {}
     // the night itself: weather, which deck loses power first, and a stair choked with debris from the start
@@ -3284,7 +3292,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function has(e, t) { return e.traits.indexOf(t) >= 0; }
   function speedF(e) { return speedBase(e) * (e.vary ? e.vary.spd : 1); }
   function speedBase(e) { if (has(e, 'injured')) return 0.5; if (has(e, 'slow')) return 0.65; if (has(e, 'elderly')) return 0.55; if (has(e, 'child')) return 0.75; if (has(e, 'strong')) return 1.05; return 1; }
-  function limitOf(e) {
+  function limitOf(e) { return limitBase(e) + (e.rescued ? 0.6 : 0); }
+  function limitBase(e) {
     var carried = (e.state === 'follow' || e.state === 'tag');
     if (has(e, 'swimmer')) return 2.4; if (has(e, 'child')) return carried ? 1.5 : 0.9;
     if (has(e, 'elderly')) return 1.2; if (has(e, 'slow')) return 1.3; if (has(e, 'injured')) return carried ? 1.4 : 1.1; if (has(e, 'strong')) return 1.7; return 1.5;
@@ -3441,6 +3450,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying float vD; uniform float uT;').replace('#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\nfloat cs = sin(vWp.x * 2.3 + uT * 1.7) * sin(vWp.z * 2.9 - uT * 1.3) + sin((vWp.x + vWp.z) * 4.1 + uT * 2.2) * 0.5;\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.42) * smoothstep(1.0, 1.45, cs) * 0.07 + vec3(0.18, 0.4, 0.34) * smoothstep(0.3, 1.2, cs) * 0.03;\nfloat fn = sin(vWp.x * 6.3 - uT * 3.1 + sin(vWp.z * 2.7 + uT * 0.4) * 2.2) * sin(vWp.z * 8.1 + vWp.x * 1.3 - uT * 0.9);\nfloat edge = smoothstep(0.13, 0.0, vD), streak = smoothstep(0.6, 0.97, fn) * smoothstep(0.0, 0.2, vD) * (1.0 - smoothstep(0.6, 1.2, vD));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.38, 0.32), smoothstep(0.4, 0.0, vD) * 0.55) * mix(1.0, 0.6, smoothstep(0.5, 1.4, vD));\ndiffuseColor.a = mix(diffuseColor.a, 0.62, smoothstep(0.25, 0.0, vD));\ntotalEmissiveRadiance += vec3(0.78, 0.84, 0.8) * (edge * (0.28 + 0.12 * sin(vWp.x * 9.0 + uT * 5.0)) + streak * 0.1);');
     };
+    var hU = D.holdU = { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, base0 = wMat.onBeforeCompile;
+    wMat.onBeforeCompile = function (sh) { base0(sh); sh.uniforms.uHold = hU;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position.xz + vec2(0.0, 10.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL; uniform vec4 uHold[4];').replace('void main() {', 'void main() {\nfor (int hi = 0; hi < 4; hi++) { vec4 hr = uHold[hi]; if (vL.x > hr.x && vL.x < hr.z && vL.y > hr.y && vL.y < hr.w) discard; }'); };
     var baseWater = wMat.onBeforeCompile;
     wMat.onBeforeCompile = function (sh) {
       baseWater(sh); sh.uniforms.rTex = { value: MIRROR.texture }; sh.uniforms.rTm = { value: MIRROR.matrix }; sh.uniforms.rK = MIRROR_K;
@@ -3698,7 +3711,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var pts = new THREE.Points(g, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xD8F0FF, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false })); pts.frustumCulled = false; scene.add(pts); return { pts: pts, pos: pos, vel: vel, life: life, n: n, i: 0 }; })();
   var splV = new THREE.Vector3();
   function splash(dk, x, z, n, power) {
-    var d = depthAt(dk, x, G.t); splV.set(x, d * VIS + 0.02, z); DECKS[dk].group.localToWorld(splV);
+    var d = depthAt(dk, x, G.t, z); splV.set(x, d * VIS + 0.02, z); DECKS[dk].group.localToWorld(splV);
     for (var k = 0; k < n; k++) { var i = SPL.i = (SPL.i + 1) % SPL.n, a = Math.random() * 6.28, r = (0.3 + Math.random()) * power; SPL.pos.set([splV.x, splV.y, splV.z], i * 3); SPL.vel.set([Math.cos(a) * r, (1.2 + Math.random() * 2.2) * power, Math.sin(a) * r], i * 3); SPL.life[i] = 0.5 + Math.random() * 0.6; }
   }
   function splashTick(dt) {
@@ -4143,7 +4156,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.lurch = 0; G.lurchT = null; G.helpLog = [];
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
-    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
+    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
     if (TUT) setupDrill();
     else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -4151,6 +4164,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function showDeck(dk) { ORDER.forEach(function (k) { DECKS[k].group.visible = k === dk; }); $('deckName').textContent = DECKS[dk].name; }
   function recomputeFlows() {
+    G.dryFlows = G.dryFlows || {};
     ORDER.forEach(function (dk) {
       var src = [];
       if (dk === 'A') {
@@ -4159,6 +4173,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       }
       stairsOn(dk).forEach(function (s) { if (s.locked || !stairGoesUp(s, dk)) return; var p = s.at[dk]; if (depthAt(dk, p[0], G.t) > 1.1) return; src.push(cellOf(p[0], p[1])); });
       G.flows[dk] = src.length ? bfs(DECKS[dk], src) : null;
+      // the sensible route: the same exits, staying out of water deeper than the waist, and not up a stair the sea is pouring down
+      if (!TUT && src.length) { var D2 = DECKS[dk], keep = D2.blocked, bl = new Uint8Array(keep), dsrc = src;
+        if (WX.pour) { var sg = (STAIRS.filter(function (s2) { return s2.id === 'S-G'; })[0] || { at: {} }).at[dk]; if (sg) { var sgc = cellOf(sg[0], sg[1]); dsrc = src.filter(function (c) { return c !== sgc; }); } }
+        for (var cz = 0; cz < GH; cz += 1) { var zz = (cz + 0.5) * CS; for (var cx = 0; cx < GW; cx += 1) { var ci = cx + cz * GW; if (D2.lab[ci] !== 0 && depthAt(dk, (cx + 0.5) * CS, G.t, zz) > 1.3) bl[ci] = 1; } }
+        D2.blocked = bl; G.dryFlows[dk] = dsrc.length ? bfs(D2, dsrc) : null; D2.blocked = keep; }
     });
     var n = G.byId.noor;
     if (n.state === 'search') { var gs = STAIRS[2].at[n.deck] || (stairsOn(n.deck)[0] || { at: {} }).at[n.deck] || [n.x, n.z + 2.5]; G.flows.search = bfs(DECKS[n.deck], [cellOf(gs[0], gs[1] - 2.5)]); }
@@ -4302,7 +4321,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nb = nearBoat(G.ezra);
     if (nb && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
     if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || ours(p) || dist(p, G.ezra) > 1.0)) { jump(); return; }
-    if (s && stairCloser(s) && (k === 'e' || k === 'q') && !/^S-/.test(s.id)) {
+    if (s && stairCloser(s) && (k === 'e' || k === 'q') && !/^S-/.test(s.id) && !(k === 'e' && (wxDoorNear() || rrDoorNear()))) {
       if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
       if (s.jammedOn && s.jammedOn[G.ezra.deck]) { say('Ezra', 'The ' + s.name.toLowerCase() + ' is choked with wreckage from here. Ceiling panels, a bulkhead door, somebody\'s piano. Another way.'); think('Of course. Of course it is. Think. Where else goes up?', true); return; }
       if (k === 'e') { if (s.cutUp === G.ezra.deck) { say('Ezra', 'The aft stair has collapsed above you. Find another way up.'); return; } if (s.blockedOn && s.blockedOn[G.ezra.deck]) { say('Ezra', 'Fire. You can\'t get through the galley.'); return; } if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
@@ -4314,6 +4333,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (p.state === 'trapped') { say(p.name, 'The door won\'t open! Please!'); return; }
       if (p.state === 'pinned') return;
       if (p.state === 'panic') { say(p.name, 'Get off me! We\'re all going to drown!'); return; }
+      if (p.state === 'hiding' && p.shelter) { say(p.name, ['We\'re staying. It\'s dry in here. Look at it- it\'s DRY.', 'Shut the door behind you. Please. You\'ll let it in.'][Math.floor(Math.random() * 2)]); think('Talk them out of it (hold F). Or leave them.', true); return; }
+      if (p.state === 'hiding' && p.rrCaller && WX.rr && WX.rr.phase !== 'done') { say(p.name, WX.rr.phase === 'fill' ? 'The door! It only opens when the room\'s full- I read it on the plate!' : 'In here! Please!'); return; }
+      if (p.state === 'errand') { say(p.name, 'Let GO of me! It\'s everything we own!'); think('Talk ' + p.name.split(' ')[0] + ' out of it (hold F).', true); return; }
       if (p.id === 'ila' && G.byId.noor.state === 'follow' && p.state !== 'follow') { if (p.state === 'wander') bark(p, 'Papa!', false); p.state = 'follow'; if (G.followers.indexOf(p) < 0) G.followers.push(p); say('Ila', 'Holds your hand with both of hers.'); updateParty(); return; }
       if (p.family) { joinFamily(); return; }
       if (p.id === 'amos' && p.state !== 'follow') { p.state = 'follow'; G.followers.push(p); G.led[p.id] = 1; say('Amos', 'Bro. I got you. You lead, I\'ll carry whatever needs carrying.'); G.ents.forEach(function (c) { if (c.leader === p.id && alive(c)) c.state = 'tag'; }); updateParty(); return; }
@@ -4322,6 +4344,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (p.state === 'follow') { p.state = 'go'; G.followers.splice(G.followers.indexOf(p), 1); say(p.name, 'Okay. I\'ll go ahead.'); updateParty(); return; }
       if (has(p, 'proud')) { say(p.name, 'I don\'t need a settler to walk me out.'); return; }
       if (has(p, 'stays') && depthAt(p.deck, p.x, G.t) < 0.5) { say(p.name, 'Not while others are still below. Take the frightened ones.'); return; }
+      if (!TUT && repOf(p) < 0) { say(p.name, ['After you shoved me? No.', 'I saw what you did back there. I\'ll manage.'][Math.floor(Math.random() * 2)]); return; }
+      if (!TUT && p.side === 'doubt' && repOf(p) <= 0 && !p.askedOnce) { p.askedOnce = true; say(p.name, ['Follow a Charter man? Last time we did that, we ended up on this ship.', 'Why would I trust you? ...Ask me again. Maybe.'][Math.floor(Math.random() * 2)]); return; }
       if (followerCount() >= 3) { say('Ezra', 'I can\'t lead more than three. Point them the way (Q).'); return; }
       p.state = 'follow'; G.followers.push(p); G.led[p.id] = 1;
       say(p.name, p.child ? 'Takes your hand without a word.' : 'Right behind you.');
@@ -4723,11 +4747,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (vaultTick(dt)) { up = 0; right = 0; }
     if (E.gettingUp) { up = 0; right = 0; E.fallT -= dt; }
     if (E.m.rd) { up = 0; right = 0; E.fallT -= dt; } // thrown by a surge: on the floor until it passes
+    G.brace = !TUT && !!keys.e && braceOK(); if (G.brace) { up = 0; right = 0; }
     doorsTick(dt, G.t);
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
-    var dE = depthAt(E.deck, E.x, t) - (E.sy || 0) / VIS, swim = dE > 1.5, slow = 1;
+    var dE = depthAt(E.deck, E.x, t, E.z) - (E.sy || 0) / VIS, swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
     var spd = 3.3 * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (E.hang ? 0.3 : (E.onHold ? 0.45 : 1)) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E) * (1 - 0.15 * (E.tired || 0)) * (E.m.limpOn ? 0.85 : 1); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
     if (swim) spd = 1.5 * (0.6 + 0.4 * Math.min(1, G.warm * 2));
@@ -4735,7 +4760,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!G.vault) { E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
     collide(E); pushTrail(E); }
     stairStep(E);
-    if (swim) G.breath -= dt / DIFF.breathSecs * (G.towing ? 1.45 : 1); else G.breath = Math.min(1, G.breath + dt * 0.3);
+    if (swim && !airPocket()) G.breath -= dt / DIFF.breathSecs * (G.towing ? 1.45 : 1); else G.breath = Math.min(1, G.breath + dt * (swim ? 0.12 : 0.3));
     // cold: time in the water drains warmth; cold legs are slow legs
     var wasW = G.warm; G.warm = Math.max(0, Math.min(1, G.warm - dt * (EASY() ? 0.5 : 1) * (swim ? 0.02 : (dE > 0.5 ? 0.008 : 0)) + (dE < 0.1 ? dt * 0.004 : 0)));
     if (wasW >= 0.5 && G.warm < 0.5) think('Can\'t feel my feet. Keep moving. Keep moving.', true);
@@ -4749,7 +4774,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     E.tired = Math.max(0, Math.min(1, Math.max(0, G.t - T_START) / 300 * 0.45 + (1 - G.warm) * 0.4 + (1 - G.breath) * 0.35 + (E.carrying || G.towing ? 0.25 : 0)));
     if ((G.tiredT = (G.tiredT || 0) - dt) <= 0) { G.tiredT = 1; G.ents.forEach(function (e) { if (!alive(e)) return; e.tired = Math.min(0.8, Math.max(0, G.t - T_START) / 300 * 0.4 + (has(e, 'injured') ? 0.25 : 0) + (has(e, 'elderly') ? 0.15 : 0)); if (FIRE.group.visible && e.deck === 'B' && Math.hypot(e.x - 71, e.z - 7) < 9) e.soot = Math.min(1, (e.soot || 0) + 0.05); }); }
     // currents: water runs from deep to shallow along the deck and shoves anyone wading in it
-    var cur = currentAt(E.deck, E.x, t); if (cur && !G.vault) { E.x += cur * dt; collide(E); if (Math.abs(cur) > 0.9 && !G.curSaid) { G.curSaid = 1; think('The water\'s pulling. It\'s actually pulling me.', true); } }
+    if (!TUT) waterPush(E, dt); else { var cur = currentAt(E.deck, E.x, t); if (cur && !G.vault) { E.x += cur * dt; collide(E); } }
     if (t >= 470) { G.over = true; G.running = false; showResult('ashore'); return; }
     if (G.breath <= 0) { blackout(); return; }
     if (swim) G.wasUnder = Math.max(G.wasUnder || 0, 1 - G.breath); else if (G.wasUnder > 0.45) { E.coughT = 2.8; coughSnd(); think(['*cough* ...air. Air.', 'Okay. Okay. Breathe.', 'Spat up half the ocean.'][Math.floor(Math.random() * 3)], true); G.wasUnder = 0; } else G.wasUnder = 0;
@@ -4758,15 +4783,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!alive(e)) return;
       if (npcStairTick(e, dt)) return;
       if (G.hugT > 0 && e.id === 'noor') { var hf = E.m.fig.rotation.y; e.x = E.x + Math.sin(hf) * 0.34; e.z = E.z + Math.cos(hf) * 0.34; e.vx = e.vz = 0; e.m.fig.rotation.y = hf + Math.PI; pushTrail(e); return; }
-      var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
+      var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t, e.z) - (e.sy || 0) / VIS, spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
       if (e.tutHold && e.state !== 'follow' && e.state !== 'go' && e.state !== 'towed') { e.vx = e.vz = 0; pushTrail(e); return; }
       if (e.shoulder && e.carried) { e.x = e.carried.x; e.z = e.carried.z; e.vx = e.carried.vx; e.vz = e.carried.vz; e.deepT = 0; pushTrail(e); return; }
       if (e.state === 'towed') { towTick(e, dt); return; }
       if (e.state !== 'pocket' && !e.pocketed && !e.family && !e.child && e.deck === E.deck && dist(e, E) < 22 && d > limitOf(e) && e.deepT > DIFF.drownSecs * 0.6 && (e.state === 'idle' || e.state === 'go' || e.state === 'panic')) { e.state = 'pocket'; e.pocketed = true; e.deepT = 0; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); e.plea = { kind: 'pocket', t: EASY() ? 42 : 26, cd: 0, heard: true }; pleaMarks(e, true); think('Someone\'s under there. There\'s air in that room. Hold your breath and go.', true); }
       if (e.state === 'pocket' || e.state === 'hiding') { e.vx = e.vz = 0; pushTrail(e); return; }
-      if (e.id !== 'rafael' && d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) { var nm0 = e.name.split(' ')[0]; think(e.family ? 'No. No no no. NO.' : [nm0 + '... I was right there.', 'I didn\'t even know ' + (e.id.length % 2 ? 'him' : 'her') + '. I knew the name. That\'s all.', 'Don\'t look. Keep moving. Don\'t look.'][Math.floor(Math.random() * 3)], true); } if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
+      if (e.id !== 'rafael' && d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.lostFrom = e.state + (e.m.rd ? '+down' : '') + (e.leader ? '+tag' : '') + (e.moral ? '+' + e.moral : ''); mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) { var nm0 = e.name.split(' ')[0]; think(e.family ? 'No. No no no. NO.' : [nm0 + '... I was right there.', 'I didn\'t even know ' + (e.id.length % 2 ? 'him' : 'her') + '. I knew the name. That\'s all.', 'Don\'t look. Keep moving. Don\'t look.'][Math.floor(Math.random() * 3)], true); } if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
       else { if (e.deepT > 1.2) { e.coughT = 2.5; } e.deepT = Math.max(0, e.deepT - dt); }
-      if (!e.carried && e.state !== 'pinned' && e.state !== 'trapped') { var cN = currentAt(e.deck, e.x, t); if (cN) { e.x += cN * dt * (e.child ? 1 : 0.7); collide(e); } }
+      if (!e.carried && e.state !== 'pinned' && e.state !== 'trapped' && e.state !== 'hiding' && !TUT) waterPush(e, dt);
       if (e.director && !e.directDone && e.state === 'go') { var nst = null; stairsOn(e.deck).forEach(function (st2) { if (!st2.locked && stairGoesUp(st2, e.deck) && Math.hypot(st2.at[e.deck][0] - e.x, st2.at[e.deck][1] - e.z) < 2.4) nst = st2; }); if (nst) { e.state = 'direct'; e.dirStair = nst; e.vx = e.vz = 0; } }
       if (e.state === 'direct') {
         var dsp = e.dirStair.at[e.deck]; e.vx = e.vz = 0;
@@ -4780,6 +4805,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var th = ((e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3)) + (e.vary ? e.vary.react : 0);
         if (d > th) { if (e.leader) e.state = 'tag'; else e.state = (has(e, 'calm') || e.family) ? 'go' : 'panic'; }
       }
+      if (!e.family && !TUT && brainState(e, dt, d, spdN)) { collide(e); pushTrail(e); return; }
       var carryBy = e.state === 'follow' ? E : (e.state === 'tag' ? leaderOf(e) : null);
       if (carryBy && e.child && alive(carryBy) && carryBy.deck === e.deck && depthAt(e.deck, e.x, t) > 0.6 && !carryBy.carrying || (carryBy && carryBy.carrying === e && depthAt(e.deck, e.x, t) > 0.45)) {
         e.carried = carryBy; carryBy.carrying = e; var ca = carryBy.m.fig.rotation.y;
@@ -4801,14 +4827,18 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         else { var lyaw = L.m.fig.rotation.y, sx2 = L.x + Math.cos(lyaw) * 0.5 - Math.sin(lyaw) * 0.15, sz2 = L.z - Math.sin(lyaw) * 0.5 - Math.cos(lyaw) * 0.15, lsp = Math.hypot(L.vx || 0, L.vz || 0); if (Math.hypot(sx2 - e.x, sz2 - e.z) > 0.18) moveToward(e, sx2, sz2, Math.max(spdN, lsp * 1.15, 1.2), dt); else { e.vx = L.vx; e.vz = L.vz; } }
       } else if (e.state === 'go' || e.state === 'panic') {
         if (e.state === 'panic' && Math.random() < dt * 0.3) e.wander = Math.random() < 0.35;
-        var F = G.flows[e.deck], tgt;
-        if (e.state === 'panic' && e.wander) tgt = flowTarget(D, F, e.x, e.z, 0.95);
+        var F = TUT ? G.flows[e.deck] : flowFor(e), tgt;
+        if ((e.state === 'panic' || e.wanderT > 0) && e.wander) tgt = flowTarget(D, F, e.x, e.z, 0.95);
         else tgt = flowTarget(D, F, e.x, e.z, e.state === 'panic' ? 0.35 : 0);
         var jam = 0, nearSt = stairsOn(e.deck).some(function (st3) { return Math.hypot(st3.at[e.deck][0] - e.x, st3.at[e.deck][1] - e.z) < 3.2; });
         if (nearSt) { G.ents.forEach(function (c) { if (c !== e && c.deck === e.deck && (c.state === 'go' || c.state === 'panic') && Math.abs(c.x - e.x) < 1.3 && Math.abs(c.z - e.z) < 1.3) jam++; }); }
         var jamK = jam >= 3 ? Math.max(0.3, 1 - (jam - 2) * 0.18) : 1;
         if (jam >= 4 && (e.state === 'panic' || has(e, 'elderly') || e.child) && Math.random() < dt * 0.05) { knockDown(e, (e.vx || 0) * 0.6, (e.vz || 0) * 0.6, 2.5, 2.2 + Math.random()); if (dist(e, E) < 10) bark(e, ['I\'m down! Don\'t step on me!', 'Stop pushing!'][Math.floor(Math.random() * 2)], true); }
+        if (nearSt && !TUT) jamK *= queueK(e, tgt, jam);
         if (tgt) moveToward(e, tgt[0], tgt[1], spdN * (e.state === 'panic' ? 1.15 : 1) * jamK, dt); else { e.vx = e.vz = 0; }
+        // stuck against something: try a different way for a moment
+        if (tgt && jamK > 0.5) { var mv = Math.hypot(e.x - (e.lpx || e.x), e.z - (e.lpz || e.z)); e.stuckT = mv < dt * 0.25 ? (e.stuckT || 0) + dt : 0; if (e.stuckT > 2.2) { e.stuckT = 0; e.wander = true; e.wanderT = 2.5; } }
+        e.lpx = e.x; e.lpz = e.z; if (e.wanderT > 0) { e.wanderT -= dt; if (e.wanderT <= 0 && e.state === 'go') e.wander = false; }
         if (e.deck === 'A' && alive(e)) {
           BOATS.forEach(function (b) { if (alive(e) && boatLoading(b) && Math.hypot(b.x - e.x, b.z - e.z) < 1.0) { b.seats--; e.state = 'escaped'; e.how = e.pointed ? 'you pointed the way; ' + b.name : 'got a seat in ' + b.name; G.ents.forEach(function (c) { if (c.leader === e.id && c.state === 'tag' && dist(c, e) < 3 && b.seats > 0) { b.seats--; c.state = 'escaped'; c.how = 'in ' + b.name + ' with ' + e.name.split(' ')[0]; } }); } });
           if (alive(e) && !BOATS.some(boatLoading) && (e.z < 2.0 || e.z > 18.0) && Math.random() < dt * 0.5) { e.state = 'escaped'; e.how = 'jumped from the rail'; }
@@ -4838,7 +4868,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) {
       var a = all[i], b = all[j];
       if (a.deck !== b.deck) continue;
-      if ((a === E && (b.state === 'follow' || b.state === 'tag')) || (b === E && (a.state === 'follow' || a.state === 'tag'))) continue;
+      if ((a === E && (b.state === 'follow' || b.state === 'tag' || b.state === 'shadow')) || (b === E && (a.state === 'follow' || a.state === 'tag' || a.state === 'shadow'))) continue;
       if (a.carried === b || b.carried === a || a.carried || b.carried) continue;
       var dx = b.x - a.x, dz = b.z - a.z, dd2 = dx * dx + dz * dz, rr = a.r + b.r;
       if (dd2 < rr * rr && dd2 > 1e-6) {
@@ -4872,12 +4902,26 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (G.holdT >= 1) { G.holdT = 0; freePinned(focus); }
     } else if (keys.f && focus && (focus.state === 'panic' || focus.state === 'frozen')) {
       G.calmT += dt / 1.3; holding = true; $('holdLabel').textContent = 'Calming ' + focus.name.split(' ')[0];
-      if (G.calmT >= 1 && focus.state === 'frozen') { focus.state = 'tag'; G.calmT = 0; say('Ila', 'Okay... okay, Daddy. Hold my hand. Don\'t let go.'); think('That\'s my girl. That\'s my brave girl.', true); }
+      if (G.calmT >= 1 && focus.state === 'frozen' && focus.id !== 'ila') { focus.state = 'go'; focus.frozeT = 0; G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. I can move. I can move.'); }
+      else if (G.calmT >= 1 && focus.state === 'frozen') { focus.state = 'tag'; G.calmT = 0; say('Ila', 'Okay... okay, Daddy. Hold my hand. Don\'t let go.'); think('That\'s my girl. That\'s my brave girl.', true); }
       else if (G.calmT >= 1) { focus.state = 'idle'; focus.traits = focus.traits.filter(function (x) { return x !== 'panic'; }).concat(['calm']); G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. Tell me where to go.'); }
+    } else if (keys.e && rrDoorNear()) {
+      var R0 = rrDoorNear(); if (!R0.full) { if (!R0.toldWait) { R0.toldWait = 1; say(R0.name, 'The door won\'t budge. The sea outside is leaning on it. When the room is full the pressure evens out.'); } G.holdT = 0; }
+      else { G.holdT += dt / 1.3; holding = true; G.holdKind = 'pull'; G.holdAt = [R0.door.dr.x, R0.door.dr.z]; $('holdLabel').textContent = 'Pulling the door'; if (G.holdT >= 1) { G.holdT = 0; rrOpen(); } }
+    } else if (keys.e && wxDoorNear()) {
+      var cd0 = wxDoorNear(); G.holdT += dt / 0.7; holding = true; G.holdKind = 'cabin'; G.holdAt = [cd0.dr.x, cd0.dr.z]; $('holdLabel').textContent = 'Opening the door'; if (G.holdT >= 1) { G.holdT = 0; burstCabin(cd0, true); }
+    } else if (G.brace) {
+      holding = true; G.holdT = 1; G.holdKind = 'brace'; G.holdAt = [E.x, E.z]; $('holdLabel').textContent = E.sw ? 'Holding the stair rail' : 'Bracing against the wall';
+    } else if (keys.f && focus && dist(focus, E) < 1.8 && (focus.state === 'errand' || (focus.state === 'hiding' && focus.shelter) || focus.state === 'argue')) {
+      G.calmT += dt / 1.2; holding = true; $('holdLabel').textContent = focus.state === 'errand' ? 'Talking ' + focus.name.split(' ')[0] + ' out of it' : 'Talking to ' + focus.name.split(' ')[0];
+      if (G.calmT >= 1) { G.calmT = 0; G.calmed[focus.id] = 1;
+        if (focus.state === 'errand') { focus.state = 'go'; focus.luggage = false; focus.errF = null; say(focus.name, ['...You\'re right. It\'s just things. It\'s just things.', 'Okay. Okay. Leave it. Leave it all.'][Math.floor(Math.random() * 2)]); }
+        else if (focus.state === 'argue') { focus.state = 'go'; say(focus.name, 'Fine. FINE. Not now.'); }
+        else { var sh0 = focus.shelter; focus.persuaded = true; focus.state = 'go'; focus.shelter = null; G.ents.forEach(function (c) { if (c.leader === focus.id && c.state === 'hiding') { c.state = 'tag'; c.shelter = null; } }); say(focus.name, ['You really think it won\'t hold? ...Okay. We come with you.', 'If you open that door, it all comes in. ...I know. I know. Okay.'][Math.floor(Math.random() * 2)]); } }
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
     G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
-    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); ilaHideTick(dt); noorHurtTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); }
+    if (!TUT) { surgeTick(dt); wxTick(dt); brainTick(dt); chatterTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); ilaHideTick(dt); noorHurtTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); }
     G.wideT = Math.max(0, (G.wideT || 0) - dt);
     if (G.toggled) { if (!holding) { G.togIdle = (G.togIdle || 0) + dt; if (G.togIdle > 0.3) { keys[G.toggled] = false; G.toggled = null; } } else G.togIdle = 0; }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
@@ -4889,6 +4933,429 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!G.seenFam && dist(G.byId.noor, E) < 9) G.seenFam = true;
     G.carry.forEach(function (it) { var o = G.byId[it.owner]; if (o && alive(o) && dist(o, E) < 2.2 && !G.itemsSaved[it.id + 'seen']) { G.itemsSaved[it.id + 'seen'] = 1; say(o.name, it.thanks); } });
   }
+  // ================= WATER ENGINE: room pools, currents in two directions, floating debris =================
+  // A pool is a rectangle of a deck whose water level is its own: a cabin behind a shut door stays dry ('hold') while
+  // the corridor floods, a sealed room fills to the ceiling ('fill'), the atrium rises deck by deck. Flows are local
+  // currents: a jet through a burst door, the sea coming down the grand staircase, a wave's wash.
+  function poolDepth(dk, x, z, d) {
+    for (var i = 0; i < WX.pools.length; i++) { var p = WX.pools[i]; if (p.dk !== dk || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue; d = p.mode === 'hold' ? Math.min(d, p.lvl) : Math.max(d, p.lvl); }
+    return d;
+  }
+  function airPocket() { var E = G.ezra, p = poolAt(E.deck, E.x, E.z); if (!p || p.mode === 'hold') return false;
+    if (p.kind === 'atr' && E.x > ATRIUM.x0 && E.x < ATRIUM.x1 && E.z > ATRIUM.z0 && E.z < ATRIUM.z1) return true; // open well: air above
+    return p.lvl * VIS < DECKS[E.deck].H - 0.12; }
+  function poolAt(dk, x, z, kind) { for (var i = 0; i < WX.pools.length; i++) { var p = WX.pools[i]; if (p.dk === dk && x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && (!kind || p.kind === kind)) return p; } return null; }
+  function addPool(o) { o.lvl = o.lvl || 0; WX.pools.push(o);
+    if (o.mode !== 'hold') { var D = DECKS[o.dk], geo = new THREE.PlaneGeometry(o.x1 - o.x0, o.z1 - o.z0, 8, 8); geo.rotateX(-Math.PI / 2); geo.translate(0, 0.3, 0);
+      o.mesh = new THREE.Mesh(geo, D.water.material); o.mesh.position.set((o.x0 + o.x1) / 2, -1, (o.z0 + o.z1) / 2); o.mesh.visible = false; D.group.add(o.mesh); }
+    return o; }
+  function dropPool(o) { var i = WX.pools.indexOf(o); if (i >= 0) WX.pools.splice(i, 1); if (o.mesh && o.mesh.parent) o.mesh.parent.remove(o.mesh); }
+  function curVec(dk, x, z, t) {
+    var cx = currentAt(dk, x, t), cz = 0;
+    for (var i = 0; i < WX.flows.length; i++) { var f = WX.flows[i]; if (f.dk !== dk) continue; var dx = x - f.x, dz = z - f.z, r = Math.hypot(dx, dz); if (r > f.r) continue; var k = (1 - r / f.r) * (f.life != null ? Math.min(1, f.life) : 1);
+      if (f.radial) { if (r > 0.05) { cx += dx / r * f.radial * k; cz += dz / r * f.radial * k; } } else { cx += f.vx * k; cz += f.vz * k; } }
+    return [cx, cz];
+  }
+  // the grand staircase as a weir: which way is downhill on each part of the flight
+  function stairDownhill(e) { var w = e.sw && e.sw.w; if (!w || w.id !== 'S-G' || !WX.pour) return 0; var u = (e.x - w.xn) * w.dir; if (u > w.run) return 0; return e.z < w.zc ? -w.dir : w.dir; }
+  function waterPush(e, dt) {
+    if (e.carried || e.m.rd || e.gettingUp || (e === G.ezra && G.vault)) return;
+    var E = G.ezra, t = G.t, d = depthAt(e.deck, e.x, t, e.z) - (e.sy || 0) / VIS, c = curVec(e.deck, e.x, e.z, t), sd = stairDownhill(e);
+    if (sd) { var sk = RUN.wp.indexOf('waterfall') >= 0 ? 1.6 : 0.8; c[0] += sd * sk; }
+    var k = e === E ? (G.brace ? 0.12 : 1) : (e.child ? 1 : 0.7), m = Math.hypot(c[0], c[1]);
+    if (m < 0.02) { e.curT = 0; return; }
+    e.x += c[0] * dt * k; e.z += c[1] * dt * k; collide(e);
+    if (e === E && m > 0.9 && !G.curSaid) { G.curSaid = 1; think('The water\'s pulling. It\'s actually pulling me.', true); }
+    // fast water at the waist takes your legs; on the grand stair it can carry you down a whole flight
+    var deepish = (d > 0.45 && d < 1.6) || sd;
+    if (m > 1.45 && deepish && !(e === E && G.brace)) {
+      e.curT = (e.curT || 0) + dt * (m - 1.2) * (e === E ? 1 + (E.tired || 0) : 1);
+      var lim = e === E ? 1.5 : (has(e, 'strong') ? 2.8 : (e.child || has(e, 'elderly') ? 1.2 : 1.8));
+      if (e.curT > lim) { e.curT = 0; var nx = c[0] / m, nz = c[1] / m;
+        if (sd && e.sw) { var w = e.sw.w; e.x = e.z < w.zc ? w.xn - w.dir * 0.35 : w.xn + w.dir * (w.run + 0.3); }
+        knockDown(e, nx * 3.2, nz * 3.2, 2.5, 1.8);
+        if (e === E) { G.breath = Math.max(0.1, G.breath - 0.15); G.shake = Math.max(G.shake, 0.9); think(sd ? ['It took my legs. Down the whole flight. Again. AGAIN.', 'The stairs are a river. Hold the rail this time.'][Math.floor(Math.random() * 2)] : ['It took my feet right out from under me.', 'Can\'t stand in this. Grab something.'][Math.floor(Math.random() * 2)], true); }
+        else if (dist(e, E) < 10) bark(e, ['It\'s got me-', 'My feet! I can\'t-', 'Help-'][Math.floor(Math.random() * 3)], true); }
+    } else e.curT = Math.max(0, (e.curT || 0) - dt);
+  }
+  // hold E against a wall or rail while the water hits: you don't go down
+  function braceOK() {
+    var E = G.ezra; if (G.climb || G.vault || E.m.rd || nearStuckDoor() || nearJam() || (focus && (focus.state === 'pinned' || focus.state === 'pocket') && dist(focus, E) < 1.5) || wxDoorNear()) return false;
+    var threat = SURGE.some(function (S2) { return S2.dk === E.deck && Math.abs(S2.x - E.x) < 16; }) || stairDownhill(E) || Math.hypot.apply(null, curVec(E.deck, E.x, E.z, G.t)) > 0.8 || (WX.cw && WX.cw.phase === 'warn');
+    if (!threat) return false;
+    if (E.sw) return true; // the stair rails
+    var list = DECKS[E.deck].coll; for (var i = 0; i < list.length; i++) { var b = list[i], cx = Math.max(b.x0, Math.min(E.x, b.x1)), cz = Math.max(b.z0, Math.min(E.z, b.z1)); if (Math.hypot(E.x - cx, E.z - cz) < 0.75) return true; }
+    return false;
+  }
+  // floating things move with the water: currents, the list, waves; they pile against walls and hit people
+  function debrisPhys(dt, t) {
+    var E = G.ezra, ppl = [E].concat(G.ents.filter(function (e) { return alive(e) && e.deck === E.deck && !e.carried; })), probe = { x: 0, z: 0, r: 0.3, deck: E.deck };
+    DEBRIS.forEach(function (db) {
+      if (db.dk !== E.deck) return;
+      var dd = depthAt(db.dk, db.x, t, db.z); db.m.visible = dd > 0.25; if (!db.m.visible) { db.vx = db.vz = 0; return; }
+      db.vx = db.vx || 0; db.vz = db.vz || 0;
+      var c = curVec(db.dk, db.x, db.z, t), a = Math.min(1, dt * 0.9);
+      db.vx += (c[0] * 1.15 - db.vx) * a + G.slosh * Math.sin(db.x * 0.45 - t * 4.2) * dt * 0.6 + Math.sin(t * 0.3 + db.ph) * dt * 0.05;
+      db.vz += (c[1] * 1.15 + listDeg(t) / 18 * 0.3 - db.vz) * a;
+      SURGE.forEach(function (S2) { if (S2.dk === db.dk && Math.abs(S2.x - db.x) < 0.9 && (!S2.band || (db.z > S2.band[0] && db.z < S2.band[1]))) db.vx += S2.dir * dt * 16 * S2.g.scale.y; });
+      db.x += db.vx * dt; db.z += db.vz * dt;
+      probe.x = db.x; probe.z = db.z; probe.deck = db.dk; collide(probe);
+      if (Math.abs(probe.x - db.x) > 1e-4) db.vx *= -0.3; if (Math.abs(probe.z - db.z) > 1e-4) db.vz *= -0.3; db.x = probe.x; db.z = probe.z;
+      db.hitT = Math.max(0, (db.hitT || 0) - dt);
+      ppl.forEach(function (p) {
+        var dx = db.x - p.x, dz = db.z - p.z, r = Math.hypot(dx, dz); if (r > 0.62 || r < 0.01) return;
+        var sp = Math.hypot(db.vx, db.vz);
+        if (sp > 1.4 && !db.hitT) { db.hitT = 1.5;
+          if (p === E) { G.breath = Math.max(0.1, G.breath - 0.06); G.shake = Math.max(G.shake, 0.55); E.x -= dx / r * 0.25; E.z -= dz / r * 0.25; collide(E); if (sp > 2.3 && !G.brace) knockDown(E, db.vx * 0.6, db.vz * 0.6, 2, 1.4); think(['Something hit me. A chair. A CHAIR.', 'Watch the- ow. Everything\'s floating.', 'The furniture\'s coming with the water.'][Math.floor(Math.random() * 3)]); }
+          else { if (Math.random() < 0.45) knockDown(p, db.vx * 0.7, db.vz * 0.7, 2, 1.8); if (dist(p, E) < 10) bark(p, ['Watch out!', 'Ow- something hit me!'][Math.floor(Math.random() * 2)], true); } }
+        var push = 0.62 - r; db.x += dx / r * push * 0.7; db.z += dz / r * push * 0.7; db.vx += dx / r * push * 2.2; db.vz += dz / r * push * 2.2;
+      });
+      var spin = Math.hypot(db.vx, db.vz);
+      db.m.position.set(db.x, dd * VIS - 0.08 + Math.sin(t * 1.7 + db.ph) * 0.04, db.z); db.rot += dt * spin * 0.6;
+      db.m.rotation.set(Math.sin(t + db.ph) * 0.12, db.rot + t * 0.05, Math.cos(t * 1.3 + db.ph) * 0.1);
+    });
+  }
+
+  // ---- cabin doors: a shut door holds the sea back. Open it and the corridor comes in with you.
+  function roomRect(dk, id) { var r = DECKS[dk].rooms.filter(function (q) { return q[0] === id; })[0]; return r ? [r[2], r[3], r[2] + r[4], r[3] + r[5]] : null; }
+  function roomDoor(dk, id) {
+    var D = DECKS[dk], k = D.rooms.findIndex(function (r) { return r[0] === id; }) + 1, out = null; if (!k) return null;
+    D.doorRuns.forEach(function (dr) { var r = dr.r; if (out || !r.h || !((r.a === k && r.b === -1) || (r.b === k && r.a === -1))) return;
+      var cells = Object.keys(dr.open).map(Number); if (!cells.length) return; var x0 = Math.min.apply(null, cells) * CS, x1 = (Math.max.apply(null, cells) + 1) * CS, z = (r.line + 1) * CS, rr = roomRect(dk, id);
+      out = { x0: x0, x1: x1, z: z, x: (x0 + x1) / 2, inward: (rr[1] + rr[3]) / 2 > z ? 1 : -1, cells: cells, line: r.line }; });
+    return out;
+  }
+  var WXD_M = new THREE.MeshLambertMaterial({ color: 0x5A3A26 }), WXD_KNOB = new THREE.MeshLambertMaterial({ color: 0xC79A3E });
+  function makeCabinDoor(dk, id, tag) {
+    var dr = roomDoor(dk, id); if (!dr) return null; var D = DECKS[dk], g = new THREE.Group();
+    var slab = new THREE.Mesh(BOX, WXD_M); slab.scale.set(dr.x1 - dr.x0, D.H - 0.08, 0.06); slab.position.set(dr.x, (D.H - 0.08) / 2, dr.z); g.add(slab);
+    var kn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), WXD_KNOB); kn.position.set(dr.x1 - 0.12, 0.95, dr.z - dr.inward * 0.05); g.add(kn);
+    D.group.add(g); var c = blockRect(dk, dr.x0, dr.z - 0.06, dr.x1, dr.z + 0.06, tag);
+    return { dk: dk, id: id, tag: tag, dr: dr, g: g, coll: c, open: false, rect: roomRect(dk, id), name: D.rooms.filter(function (q) { return q[0] === id; })[0][1] };
+  }
+  function openCabinDoor(cd) { cd.open = true; unblock(cd.dk, cd.tag); if (cd.g.parent) cd.g.parent.remove(cd.g); recomputeFlows(); }
+  function wxDoorNear() { var E = G.ezra, r = null; WX.doors.forEach(function (cd) { if (!cd.open && cd.dk === E.deck && Math.abs(E.x - cd.dr.x) < (cd.dr.x1 - cd.dr.x0) / 2 + 0.3 && Math.abs(E.z - cd.dr.z) < 1.0) r = cd; }); return r; }
+  function burstCabin(cd, byEzra) {
+    var t = G.t, E = G.ezra, outD = depthAt(cd.dk, cd.dr.x, t, cd.dr.z - cd.dr.inward * 0.8), pool = cd.pool;
+    openCabinDoor(cd);
+    if (pool && outD - pool.lvl > 0.45) {
+      pool.mode = 'fill'; pool.kind = 'burst'; pool.target = outD; if (!pool.mesh) { dropPool(pool); pool = cd.pool = addPool({ dk: cd.dk, x0: cd.rect[0], z0: cd.rect[1], x1: cd.rect[2], z1: cd.rect[3], mode: 'fill', lvl: 0, kind: 'burst', target: outD }); }
+      WX.flows.push({ dk: cd.dk, x: cd.dr.x, z: cd.dr.z, vx: 0, vz: cd.dr.inward * 3.2, r: 3.2, life: 3.5 });
+      for (var i = 0; i < 6; i++) splash(cd.dk, cd.dr.x + (Math.random() - 0.5) * 0.8, cd.dr.z + cd.dr.inward * 0.3, 40, 1.7);
+      if (cd.dk === E.deck && Math.hypot(E.x - cd.dr.x, E.z - cd.dr.z) < 2.2) { E.z += cd.dr.inward * 1.1; collide(E); G.breath = Math.max(0.15, G.breath - 0.25); G.shake = 1.2; creakBig(); if (!G.brace) knockDown(E, 0, cd.dr.inward * 4, 3, 1.6); }
+      if (cd.dk === E.deck) { say(cd.name, byEzra ? 'The handle turns and the door slams in. The corridor comes with it.' : 'The door gives. The sea pours into ' + cd.name + '.'); if (byEzra) think(['Stupid. I just let the sea in.', 'It was dry. It was DRY in there.'][Math.floor(Math.random() * 2)], true); }
+      G.ents.forEach(function (e) { if (e.shelter === cd && alive(e)) { e.shelter = null; e.state = 'panic'; e.traits = e.traits.concat(['panic']); bark(e, ['It\'s coming in! It\'s coming IN!', 'You said- you said it would hold-'][Math.floor(Math.random() * 2)], true); } });
+    } else { if (pool) dropPool(pool); cd.pool = null; if (cd.dk === E.deck && byEzra) say(cd.name, 'The door swings open.'); G.ents.forEach(function (e) { if (e.shelter === cd) { e.shelter = null; if (e.state === 'hiding') e.state = 'go'; } }); }
+  }
+
+  // ---- set pieces
+  function wxReset() {
+    (WX.pools || []).slice().forEach(dropPool); (WX.doors || []).forEach(function (cd) { if (cd.g.parent) cd.g.parent.remove(cd.g); }); (WX.floaters || []).forEach(function (f) { if (f.g.parent) f.g.parent.remove(f.g); });
+    WX.pools = []; WX.flows = []; WX.doors = []; WX.floaters = []; WX.cw = null; WX.rr = null; WX.pour = false; WX.pourAt = null; WX.atrL = 0; WX.chand = 0; WX.said = {};
+    ORDER.forEach(function (k) { var D = DECKS[k]; if (D.holdU) D.holdU.value.forEach(function (v) { v.set(0, 0, 0, 0); }); });
+    if (ATRIUM.chandelier) { var top = DECKS[ATRIUM.decks[ATRIUM.decks.length - 1]]; if (ATRIUM.chandelier.parent !== top.group) top.group.add(ATRIUM.chandelier); ATRIUM.chandelier.position.set((ATRIUM.x0 + ATRIUM.x1) / 2, top.H - 0.05, (ATRIUM.z0 + ATRIUM.z1) / 2); ATRIUM.chandelier.rotation.set(0, 0, 0); ATRIUM.chandelier.visible = true; }
+    atrRails(true);
+    if (TUT) return;
+    var cab = DECKS.C.rooms.filter(function (r) { var dr = /^C\d+$/.test(r[0]) && r[0] !== 'C16' && r[0] !== 'C18' && roomDoor('C', r[0]); return dr && !stairsOn('C').some(function (st) { return Math.hypot(st.at.C[0] - dr.x, st.at.C[1] - dr.z) < 3; }); }).map(function (r) { return r[0]; }).sort(function () { return Math.random() - 0.5; });
+    // the rising room: someone shut in a cabin, calling. Go in for them and the door slams behind you.
+    if (RUN.wp.indexOf('risingRoom') >= 0 && cab.length) {
+      var rid = cab.shift(), cd = makeCabinDoor('C', rid, 70), rr = cd.rect;
+      var who = G.ents.filter(function (e) { return e.deck === 'C' && !e.family && !e.child && !e.leader && !G.ents.some(function (c) { return c.leader === e.id; }) && e.state === 'idle' && !(RUN.cast || {})[e.id]; }).sort(function () { return Math.random() - 0.5; })[0];
+      openCabinDoor(cd); // open until you're inside
+      WX.rr = { dk: 'C', id: rid, rect: rr, door: cd, who: who, phase: 'wait', name: cd.name };
+      if (who) { who.x = (rr[0] + rr[2]) / 2 + (Math.random() - 0.5); who.z = (rr[1] + rr[3]) / 2; who.state = 'hiding'; who.rrCaller = true; who.trail.length = 0; }
+    }
+    // doors hold water: two or three cabins are shut tight. Dry inside while the corridor floods. Some people are sure
+    // that's the safest place on the ship.
+    cab.slice(0, 2 + Math.floor(Math.random() * 2)).forEach(function (id, i) {
+      var cd = makeCabinDoor('C', id, 71 + i); if (!cd) return; cd.pool = addPool({ dk: 'C', x0: cd.rect[0], z0: cd.rect[1], x1: cd.rect[2], z1: cd.rect[3], mode: 'hold', lvl: 0, kind: 'held' }); cd.held = true; WX.doors.push(cd);
+      if (i === 0 && Math.random() < 0.75) { var sh = G.ents.filter(function (e) { return e.deck === 'C' && !e.family && !e.child && !e.leader && e.state === 'idle' && !e.rrCaller && !(RUN.cast || {})[e.id]; }).sort(function () { return Math.random() - 0.5; })[0];
+        if (sh) { sh.x = (cd.rect[0] + cd.rect[2]) / 2 + (Math.random() - 0.5); sh.z = (cd.rect[1] + cd.rect[3]) / 2 + (Math.random() - 0.5) * 0.6; sh.state = 'hiding'; sh.shelter = cd; sh.trail.length = 0; G.ents.forEach(function (c) { if (c.leader === sh.id) { c.x = sh.x + 0.5; c.z = sh.z; c.state = 'hiding'; c.shelter = cd; } }); } }
+    });
+    // the atrium fills from the bottom up: a few things that will float up with it
+    if (RUN.wp.indexOf('atrFlood') >= 0) {
+      var L = roomRect('D', 'D-LAND');
+      [[0x6A2A2A, [0.9, 0.4, 0.45]], [0x5A3A22, [0.5, 0.5, 0.5]], [0x3A4A3A, [0.45, 0.45, 0.45]], [0x6B4A2E, [1.6, 0.35, 0.6]], [0x7A2A2A, [0.6, 0.25, 0.4]], [0x4A3A2A, [0.8, 0.12, 0.8]]].forEach(function (s, i) {
+        var g = new THREE.Group(), b = new THREE.Mesh(BOX, mat(s[0])); b.scale.set(s[1][0], s[1][1], s[1][2]); b.position.y = s[1][1] / 2 - 0.1; g.add(b);
+        var f = { g: g, x: L[0] + 1 + Math.random() * (L[2] - L[0] - 2), z: (i % 2 ? 9.5 : 12) + Math.random() * 3.5, vx: 0, vz: 0, ph: Math.random() * 6, k: 'D' };
+        DECKS.D.group.add(g); g.position.set(f.x, 0, f.z); WX.floaters.push(f); });
+    }
+  }
+  function atrRails(on) { ATRIUM.decks.forEach(function (k) { var cl = (ATRIUM.coll || {})[k]; if (!cl) return; var D = DECKS[k]; cl.forEach(function (c) { var i = D.coll.indexOf(c); if (on && i < 0) D.coll.push(c); if (!on && i >= 0) D.coll.splice(i, 1); }); }); }
+  function pourStart() { if (WX.pour) return; WX.pour = true; WX.pourAt = G.t;
+    var w = STAIRWELLS.filter(function (x) { return x.id === 'S-G'; })[0];
+    ['C', 'D'].forEach(function (dk) { WX.flows.push({ dk: dk, x: w.xn - w.dir * 0.4, z: (w.z0 + w.zc) / 2, vx: -w.dir * 0.65, vz: 0, r: 3.4, pour: true }); });
+  }
+  function wxTick(dt) {
+    var E = G.ezra, t = G.t;
+    for (var i = WX.flows.length - 1; i >= 0; i--) { var f = WX.flows[i]; if (f.life != null) { f.life -= dt; if (f.life <= 0) WX.flows.splice(i, 1); } }
+    if (!WX.pour && pourOn(t)) pourStart();
+    // pools: bursts equalise, wave wash drains away
+    WX.pools.slice().forEach(function (p) {
+      if (p.kind === 'burst') { p.lvl += (p.target - p.lvl) * Math.min(1, dt * 1.3); p.target = Math.max(p.target, depthAt(p.dk, (p.x0 + p.x1) / 2, t)); if (Math.abs(p.target - p.lvl) < 0.05) dropPool(p); }
+      if (p.kind === 'wash') { p.lvl -= dt * 0.035; if (p.lvl <= 0.02) dropPool(p); }
+      if (p.kind === 'drain') { var base = depthAt(p.dk, (p.x0 + p.x1) / 2, t); p.lvl += (base - p.lvl) * Math.min(1, dt * 0.6); if (p.lvl - base < 0.06) dropPool(p); }
+      if (p.mesh) { var D = DECKS[p.dk], y = p.lvl * VIS; p.mesh.visible = p.lvl > 0.04 && y < D.H + 0.2; p.mesh.position.y = Math.min(y, D.H - 0.02) - 0.3; }
+    });
+    // held cabins: dry while shut. Too much sea outside and the door fails on its own.
+    var hi = {}; WX.doors.forEach(function (cd) {
+      if (cd.open || !cd.pool) return; var outD = depthAt(cd.dk, cd.dr.x, t), U = DECKS[cd.dk].holdU, n = hi[cd.dk] = (hi[cd.dk] || 0);
+      if (U && n < 4) { U.value[n].set(cd.rect[0], cd.rect[1] - 10, cd.rect[2], cd.rect[3] - 10); hi[cd.dk] = n + 1; }
+      if (outD > 0.9 && cd.dk === E.deck && Math.hypot(E.x - cd.dr.x, E.z - cd.dr.z) < 7 && (cd.groanT = (cd.groanT || 0) - dt) <= 0) { cd.groanT = 6 + Math.random() * 5; creakBig(); splash(cd.dk, cd.dr.x, cd.dr.z - cd.dr.inward * 0.2, 6, 0.9); if (!cd.said) { cd.said = 1; think('That door\'s holding the whole corridor back. Listen to it.', true); } }
+      if (outD > 1.9 && Math.random() < dt * 0.05) burstCabin(cd, false);
+    });
+    ORDER.forEach(function (k) { var U = DECKS[k].holdU; if (!U) return; for (var j = hi[k] || 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); });
+    rrTick(dt); cwTick(dt); atrTick(dt);
+  }
+  // ---- the rising room
+  function rrTick(dt) {
+    var R = WX.rr; if (!R) return; var E = G.ezra, rr = R.rect, D = DECKS[R.dk], inside = E.deck === R.dk && E.x > rr[0] + 0.2 && E.x < rr[2] - 0.2 && E.z > rr[1] + 0.2 && E.z < rr[3] - 0.2;
+    if (R.phase === 'wait') {
+      if (R.who && alive(R.who) && R.who.deck === E.deck && dist(R.who, E) < 11 && (R.callT = (R.callT || 0) - dt) <= 0) { R.callT = 5 + Math.random() * 3; bark(R.who, ['In here! Please! In ' + R.name + '!', 'Is someone there? I can hear the water!', 'Help! The door keeps swinging shut!'][Math.floor(Math.random() * 3)], true); R.who.talkT = 2; if (!R.heard) { R.heard = 1; think('Someone\'s in ' + R.name + '. Calling.', true); } }
+      if (inside && G.t > T_START + 25) {
+        R.phase = 'fill'; R.t = 0; var cd = makeCabinDoor(R.dk, R.id, 70); R.door = cd; R.pool = addPool({ dk: R.dk, x0: rr[0], z0: rr[1], x1: rr[2], z1: rr[3], mode: 'fill', lvl: depthAt(R.dk, (rr[0] + rr[2]) / 2, G.t, (rr[1] + rr[3]) / 2), kind: 'rr' });
+        R.vent = [rr[0] + 0.5 + Math.random() * (rr[2] - rr[0] - 1), cd.dr.inward > 0 ? rr[3] - 0.15 : rr[1] + 0.15];
+        WX.flows.push(R.flow = { dk: R.dk, x: R.vent[0], z: R.vent[1], radial: 0.9, r: 2.5 });
+        G.shake = 1; creakBig(); say(R.name, 'The door slams behind you. The frame buckles. It won\'t open. Water is spraying through the porthole seal.');
+        think('No. No no no. The door.', true); if (R.who && alive(R.who)) bark(R.who, 'It does that! It slams! The pressure-', true);
+      }
+      return;
+    }
+    if (R.phase === 'fill') {
+      R.t += dt; var ceil = D.H / VIS, rate = EASY() ? 0.075 : 0.1; R.pool.lvl = Math.min(ceil, R.pool.lvl + dt * rate * (R.pool.lvl < 1 ? 1.6 : 1));
+      if (E.deck === R.dk && Math.random() < dt * 20) splash(R.dk, R.vent[0] + (Math.random() - 0.5) * 0.3, R.vent[1], 6, 1.4);
+      if (R.who && alive(R.who) && R.who.state === 'hiding') R.who.deepT = 0;
+      var full = R.pool.lvl >= ceil - 0.06;
+      if (R.pool.lvl * VIS > D.H - 0.5 && !R.said2) { R.said2 = 1; think('Head against the ceiling. Last of the air. When it\'s full the door will open. It has to.', true); }
+      if (full && !R.full) { R.full = 1; say(R.name, 'The room is full. The pressure is even now: the door could move.'); think('Now. The door. PULL.', true); }
+      if (!inside && E.deck === R.dk && !R.door.open) { /* got out some other way */ }
+    }
+  }
+  function rrDoorNear() { var R = WX.rr; if (!R || R.phase !== 'fill' || R.door.open) return null; var E = G.ezra, dr = R.door.dr; return E.deck === R.dk && Math.abs(E.x - dr.x) < (dr.x1 - dr.x0) / 2 + 0.4 && Math.abs(E.z - dr.z) < 1.2 ? R : null; }
+  function rrOpen() {
+    var R = WX.rr; openCabinDoor(R.door); R.phase = 'done'; R.pool.kind = 'drain'; if (R.flow) { var i = WX.flows.indexOf(R.flow); if (i >= 0) WX.flows.splice(i, 1); }
+    WX.flows.push({ dk: R.dk, x: R.door.dr.x, z: R.door.dr.z, vx: 0, vz: -R.door.dr.inward * 2.2, r: 3.5, life: 3 });
+    say(R.name, 'The door swings out and the room empties into the corridor with you in it.');
+    var w = R.who; if (w && alive(w)) { w.state = 'follow'; w.rescued = true; w.deepT = -4; if (G.followers.indexOf(w) < 0) G.followers.push(w); G.led[w.id] = 1; G.rrSaved = w.id; setTimeout(function () { if (G && alive(w)) bark(w, ['*coughing* You came in. You came IN for me.', 'I thought- I thought that was the end of me.'][Math.floor(Math.random() * 2)], false); }, 1400); updateParty(); }
+    G.breath = Math.max(G.breath, 0.25);
+  }
+  // ---- the corridor wave: a bulkhead at the end of a long corridor gives
+  function cwTick(dt) {
+    var E = G.ezra, C = WX.cw;
+    if (!C) {
+      if (RUN.wp.indexOf('corWave') < 0 || G.cwDone || G.t < RUN.cwT || ['B', 'C', 'D'].indexOf(E.deck) < 0 || E.sw || G.climb) return;
+      var c = DECKS[E.deck].cors.filter(function (q) { return q[2] >= 20 && inR(E.x, E.z, q); })[0]; if (!c) return;
+      var xa = c[0] + 0.8, xb = c[0] + c[2] - 0.8; if (Math.min(E.x - xa, xb - E.x) < 7) return;
+      var from = depthAt(E.deck, xa, G.t) > depthAt(E.deck, xb, G.t) ? xa : (depthAt(E.deck, xb, G.t) > depthAt(E.deck, xa, G.t) ? xb : (E.x - xa > xb - E.x ? xa : xb));
+      WX.cw = C = { dk: E.deck, c: c, x: from, dir: from === xa ? 1 : -1, phase: 'warn', t: 0 }; G.cwDone = 1;
+      creakBig(); G.shake = Math.max(G.shake, 0.6); think(['That bulkhead. It\'s bowing. It\'s going to-', 'The end of the corridor is... bending. Get OUT of the corridor.'][Math.floor(Math.random() * 2)], true);
+      say('Corridor', 'Steel groans at the end of the corridor. Water sprays from every seam. Get into a cabin, or hold E on the rail.');
+      return;
+    }
+    C.t += dt;
+    if (C.phase === 'warn') { if (C.dk === E.deck && Math.random() < dt * 25) splash(C.dk, C.x, C.c[1] + Math.random() * C.c[3], 8, 1.8); if (C.t > (EASY() ? 3.2 : 2.4)) { C.phase = 'wave'; spawnSurge(C.dk, C.x, C.dir, 1.35, [C.c[1], C.c[1] + C.c[3]]); addPool({ dk: C.dk, x0: C.c[0], z0: C.c[1], x1: C.c[0] + C.c[2], z1: C.c[1] + C.c[3], mode: 'fill', lvl: 1.2, kind: 'wash' }); G.ents.forEach(function (e) { if (e.deck === C.dk && alive(e) && inR(e.x, e.z, C.c) && dist(e, E) < 16) bark(e, ['RUN!', 'Get in a cabin! GET IN!', 'Hold on to something!'][Math.floor(Math.random() * 3)], true); }); } }
+    else if (C.t > 12) WX.cw = null;
+  }
+  // ---- the atrium flood: the sea comes in at the top, down the grand stair, and fills the well from the bottom up
+  function atrTick(dt) {
+    var E = G.ezra, t = G.t; WX.pourK = WX.pour ? Math.min(1, (WX.pourK || 0) + dt * 0.5) : 0;
+    if (!WX.pour || RUN.wp.indexOf('atrFlood') < 0) return;
+    var top = DECKS.B.y + 0.5; WX.atrL = Math.min(top, WX.atrL + dt * (EASY() ? 0.03 : 0.042));
+    ['D', 'C', 'B'].forEach(function (k) { var D = DECKS[k], id = { D: 'D-LAND', C: 'C-LAND', B: 'B-ATR' }[k], p = poolAt(k, 46, 10, 'atr') || (WX.atrL > D.y && addPool(Object.assign({ dk: k, mode: 'fill', kind: 'atr' }, (function (r) { return { x0: r[0], z0: r[1], x1: r[2], z1: r[3] }; })(roomRect(k, id))))); if (p) p.lvl = Math.max(0, (WX.atrL - D.y) / VIS); });
+    if (WX.atrL > 0.5 && !WX.said.a1 && (E.deck === 'D' || E.deck === 'C')) { WX.said.a1 = 1; say('The grand atrium', 'The well of the grand staircase is filling. Deck by deck, from the bottom up.'); }
+    // the open rails stop mattering once you can swim over them
+    var swimC = WX.atrL - DECKS.C.y > 0.8; if (swimC !== WX.railsOff) { WX.railsOff = swimC; atrRails(!swimC); }
+    // anyone afloat in the open well rises with the water to the deck above
+    [E].concat(G.ents).forEach(function (e) { if (!alive(e) || e.carried || e.state === 'stairs') return; var k = e.deck, i = ['D', 'C'].indexOf(k); if (i < 0) return; var up = ['C', 'B'][i];
+      if (e.x > ATRIUM.x0 && e.x < ATRIUM.x1 && e.z > ATRIUM.z0 && e.z < ATRIUM.z1 && !e.sw && WX.atrL > DECKS[up].y + 0.25) { moveToDeck(e, up); e.sy = 0; if (e === E) think('Up. The water carried me up through the well.', true); } });
+    // floating furniture rides the level
+    WX.floaters.forEach(function (f) { var k = WX.atrL > DECKS.C.y + 0.2 ? (WX.atrL > DECKS.B.y + 0.2 ? 'B' : 'C') : 'D', D = DECKS[k];
+      if (f.k !== k) { f.k = k; D.group.add(f.g); f.x = Math.max(ATRIUM.x0 + 0.5, Math.min(ATRIUM.x1 - 0.5, f.x)); f.z = Math.max(ATRIUM.z0 + 0.4, Math.min(ATRIUM.z1 - 0.4, f.z)); }
+      var y = WX.atrL - D.y; if (y < 0.15) { f.g.position.set(f.x, 0, f.z); return; }
+      var c = curVec(k, f.x, f.z, t); f.vx += (c[0] - f.vx) * dt * 0.8; f.vz += (c[1] + Math.sin(t * 0.4 + f.ph) * 0.2 - f.vz) * dt * 0.8; f.x += f.vx * dt; f.z += f.vz * dt;
+      var r = k === 'D' ? roomRect('D', 'D-LAND') : [ATRIUM.x0, ATRIUM.z0, ATRIUM.x1, ATRIUM.z1]; f.x = Math.max(r[0] + 0.4, Math.min(r[2] - 0.4, f.x)); f.z = Math.max(r[1] + 0.4, Math.min(r[3] - 0.4, f.z));
+      f.g.position.set(f.x, y - 0.05 + Math.sin(t * 1.5 + f.ph) * 0.03, f.z); f.g.rotation.set(Math.sin(t + f.ph) * 0.1, f.ph + t * 0.06, Math.cos(t * 1.2 + f.ph) * 0.08); });
+    // the chandelier comes down into the water
+    var ch = ATRIUM.chandelier; if (ch && !WX.chand && WX.atrL > DECKS.C.y + 0.5) { WX.chand = 1; WX.chandV = 0; creakBig(); if (E.deck === 'C' || E.deck === 'B') { G.shake = Math.max(G.shake, 0.8); think('The chandelier. It\'s tearing out of the ceiling-', true); } }
+    if (ch && WX.chand === 1) { WX.chandV += dt * 9.8; ch.position.y -= WX.chandV * dt; ch.rotation.z += dt * 0.6; var wy = WX.atrL - DECKS.B.y + 1.0;
+      if (ch.position.y < wy) { WX.chand = 2; var cx = ch.position.x, cz = ch.position.z; for (var s = 0; s < 8; s++) splash('C', cx + (Math.random() - 0.5) * 2, cz + (Math.random() - 0.5) * 2, 40, 2.2);
+        WX.flows.push({ dk: 'C', x: cx, z: cz, radial: 3.2, r: 6, life: 2.2 }); if (E.deck === 'C') { G.shake = 1.4; G.wideT = 2; if (Math.hypot(E.x - cx, E.z - cz) < 5 && !G.brace) knockDown(E, (E.x - cx) * 0.8, (E.z - cz) * 0.8, 3, 1.6); say('The grand atrium', 'The chandelier hits the water in the well. A wave goes out across the balcony.'); } } }
+    if (ch && WX.chand === 2) { ch.position.y = Math.max(-3, ch.position.y - dt * 0.15); ch.rotation.x = Math.min(0.7, ch.rotation.x + dt * 0.05); }
+  }
+
+  // ================= THE PASSENGERS' MINDS =================
+  // Everyone aboard reads the water, the crowd and Ezra. They pick routes that keep them out of the deep, queue or shove
+  // at the stairs, wait for and go back for their own people, remember what Ezra did to them, and tell him what they've
+  // seen. Some are brave, some are cowards, some make choices that will kill them. And the old argument about the light
+  // and the Basin is still running on every deck.
+  var BR = { said: {} };
+  function sideOf(e) { return e.side || 'charter'; }
+  function repOf(e) { var id = e.id; return (G.led[id] ? 1 : 0) + (G.freed[id] ? 1.5 : 0) + (G.calmed[id] ? 1 : 0) + (G.dove[id] ? 1.5 : 0) + (G.lifted[id] ? 1 : 0) + (G.pointedAt[id] ? 0.5 : 0) + (G.rrSaved === id ? 2 : 0) - (G.shoved[id] ? 1.5 : 0) + (e.repX || 0); }
+  function roomName(dk, x, z) { var D = DECKS[dk], L = D.lab[cellOf(x, z)]; return L > 0 ? D.rooms[L - 1][1] : (L === -1 ? 'the corridor' : 'the stairs'); }
+  function deckWord(dk) { return { A: 'the boat deck', B: 'the atrium deck', C: 'the cabin deck', D: 'the bunk deck', E: 'the engine deck' }[dk]; }
+  function membersOf(L) { return G.ents.filter(function (c) { return c.leader === L.id && alive(c) && c.state !== 'escaped'; }); }
+  function brainReset() {
+    BR = { said: {}, chatT: 4, tickT: 0, argT: 20 + Math.random() * 20, tension: 0 };
+    if (TUT) return;
+    var adults = G.ents.filter(function (e) { return !e.family && !e.child && !(RUN.cast || {})[e.id]; });
+    adults.forEach(function (e) {
+      var r = window.NH_ROSTER.people.filter(function (q) { return q.id === e.id; })[0] || {};
+      // the old argument: Charter people, and the ones who never trusted what it told them about the Basin
+      e.side = r.group === 'refugee' || e.id === 'talia' || e.id === 'bao' ? 'doubt' : (r.group === 'worker' ? (Math.random() < 0.35 ? 'doubt' : 'charter') : 'charter');
+      e.room = r.room;
+    });
+    var pick = function (list, n) { return list.sort(function () { return Math.random() - 0.5; }).slice(0, n); };
+    pick(adults.filter(function (e) { return (has(e, 'strong') || has(e, 'calm')) && !has(e, 'proud') && !has(e, 'stays'); }), 3).forEach(function (e) { e.moral = 'hero'; });
+    adults.filter(function (e) { return has(e, 'proud'); }).forEach(function (e) { e.moral = 'coward'; });
+    pick(adults.filter(function (e) { return !e.moral && !membersOf(e).length && !has(e, 'stays'); }), 2).forEach(function (e) { e.moral = 'coward'; });
+    // tonight's bad choices: someone will go back for their luggage
+    pick(adults.filter(function (e) { return !e.moral && e.room && (e.deck === 'C' || e.deck === 'D') && roomRect(e.deck, (DECKS[e.deck].rooms.filter(function (q) { return q[1] === e.room; })[0] || [])[0]) && e.state === 'idle'; }), 1 + Math.floor(Math.random() * 2)).forEach(function (e) { e.luggage = true; });
+  }
+  function flowFor(e) {
+    var dry = G.dryFlows && G.dryFlows[e.deck], c = cellOf(e.x, e.z);
+    if (dry && dry[c] >= 0 && e.state !== 'panic' && !has(e, 'swimmer')) return dry;
+    return G.flows[e.deck];
+  }
+  // the crowd at the stairs: polite people queue, panicked people and cowards shove
+  function queueK(e, tgt, jam) {
+    if (!tgt || jam < 2) return 1;
+    var dx = tgt[0] - e.x, dz = tgt[1] - e.z, dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    var ahead = null; G.ents.forEach(function (c) { if (ahead || c === e || c.deck !== e.deck || !alive(c) || c.carried) return; var ox = c.x - e.x, oz = c.z - e.z, od = Math.hypot(ox, oz); if (od < 0.95 && od > 0.01 && (ox * dx + oz * dz) / od > 0.6) ahead = c; });
+    if (!ahead) return 1;
+    var pusher = e.state === 'panic' || e.moral === 'coward' || has(e, 'proud') || depthAt(e.deck, e.x, G.t, e.z) > 0.8;
+    if (pusher) {
+      if ((e.shoveT = (e.shoveT || 0) - 0.016) <= 0) { e.shoveT = 1.2 + Math.random(); ahead.x += dx * 0.25; ahead.z += dz * 0.25;
+        if ((ahead.child || has(ahead, 'elderly')) && Math.random() < 0.35) { knockDown(ahead, dx * 2, dz * 2, 2, 2); if (dist(e, G.ezra) < 10) bark(ahead, ['Stop! You\'re crushing me-', 'My hip- don\'t-'][Math.floor(Math.random() * 2)], true); }
+        else if (Math.random() < 0.3 && dist(e, G.ezra) < 10) bark(e, ['Move! MOVE!', 'Get out of the way!', 'Out of my way. OUT of my way.'][Math.floor(Math.random() * 3)], true); }
+      return 1;
+    }
+    if (Math.random() < 0.004 && dist(e, G.ezra) < 9) bark(e, ['One at a time. One at a time!', 'Wait your turn- there\'s room, there\'s room.', 'Let the children up first.'][Math.floor(Math.random() * 3)], false);
+    return 0.12;
+  }
+  // new states. Returns true when it moved the person itself.
+  function brainState(e, dt, d, spdN) {
+    var E = G.ezra, D = DECKS[e.deck];
+    if (e.state === 'frozen') { e.vx = e.vz = 0; e.frozeT = (e.frozeT || 6) - dt * (d > 0.7 ? 4 : 1); if (e.frozeT <= 0) { e.state = 'panic'; e.frozeT = 0; } if (Math.random() < dt * 0.3 && dist(e, E) < 10) bark(e, ['I can\'t- I can\'t move-', 'I can\'t. I CAN\'T.'][Math.floor(Math.random() * 2)], true); return true; }
+    if (e.state === 'shadow') {
+      if (e.deck !== E.deck || dist(e, E) > 13 || e.deck === 'A') { e.state = 'go'; return false; }
+      var n = G.followers.length + G.ents.filter(function (c) { return c.state === 'shadow' && c.id < e.id; }).length, tr = G.trail, tp = tr[Math.max(0, tr.length - 1 - (n + 2) * 3)] || [E.x, E.z];
+      if (Math.hypot(tp[0] - e.x, tp[1] - e.z) > 0.4) moveToward(e, tp[0], tp[1], Math.max(spdN, 2.6), dt); else e.vx = e.vz = 0; return true;
+    }
+    if (e.state === 'waitfor') {
+      e.vx = e.vz = 0; e.waitT -= dt * (d > 0.8 ? 3 : 1); var m = G.byId[e.waitFor];
+      if (!m || !alive(m) || m.state === 'escaped' || (m.deck === e.deck && dist(m, e) < 2.5)) { e.state = 'go'; if (m && alive(m) && dist(e, E) < 12) bark(e, ['There you are. Hold on to me.', 'Don\'t you EVER let go of me again.'][Math.floor(Math.random() * 2)], false); return true; }
+      if ((e.callT = (e.callT || 0) - dt) <= 0) { e.callT = 2.2 + Math.random(); if (dist(e, E) < 14) { bark(e, m.name.split(' ')[0] + '! ' + m.name.split(' ')[0] + ', over here!', true); e.talkT = 1.5; } }
+      if (e.waitT <= 0) { if (m.deck === e.deck) { e.state = 'goback'; e.backF = bfs(D, [cellOf(m.x, m.z)]); e.backT = 2; } else { e.state = 'go'; if (dist(e, E) < 12) bark(e, 'They must have gone up. GO- go, we\'ll find them up there.', true); } }
+      return true;
+    }
+    if (e.state === 'goback') {
+      var mm = G.byId[e.waitFor]; if (!mm || !alive(mm) || mm.deck !== e.deck) { e.state = 'go'; return false; }
+      if (dist(mm, e) < 1.2) { e.state = 'go'; if (mm.state !== 'tag' && mm.state !== 'follow') mm.state = 'tag'; mm.leader = e.id; if (dist(e, E) < 12) bark(e, 'Got you. I\'ve got you. Come on.', false); return true; }
+      e.backT -= dt; if (e.backT <= 0) { e.backT = 2; e.backF = bfs(D, [cellOf(mm.x, mm.z)]); }
+      var tg = flowTarget(D, e.backF, e.x, e.z, 0); if (tg) moveToward(e, tg[0], tg[1], spdN * 1.1, dt); else moveToward(e, mm.x, mm.z, spdN, dt); return true;
+    }
+    if (e.state === 'rescue') {
+      var v = G.byId[e.rescueOf]; if (!v || !alive(v) || v.deck !== e.deck || v.carried || v.state === 'follow' || (v.leader && v.leader !== e.id)) { e.state = 'go'; return false; }
+      if (dist(v, e) < 0.8) { v.leader = e.id; v.state = 'tag'; v.deepT = 0; v.rescued = true; e.state = 'go'; G.heroLog = G.heroLog || []; G.heroLog.push([e.id, v.id]); if (dist(e, E) < 12) { bark(e, ['I\'ve got you! Breathe- just breathe!', 'Grab my arm. GRAB it.'][Math.floor(Math.random() * 2)], true); if (!BR.said['hero' + e.id]) { BR.said['hero' + e.id] = 1; think(e.name.split(' ')[0] + ' went straight in after them. Didn\'t even think.', true); } } return true; }
+      moveToward(e, v.x, v.z, spdN * 1.15, dt); return true;
+    }
+    if (e.state === 'errand') {
+      if (d > 1.0) { e.state = 'go'; e.luggage = false; e.errF = null; if (dist(e, E) < 12) bark(e, 'Forget it- forget it, it\'s gone-', true); return false; }
+      if (!e.errF) { var rid = (D.rooms.filter(function (q) { return q[1] === e.room; })[0] || [])[0], rr = rid && roomRect(e.deck, rid); if (!rr) { e.state = 'go'; return false; } e.errAt = [(rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2]; e.errF = bfs(D, [cellOf(e.errAt[0], e.errAt[1])]); }
+      if (Math.hypot(e.errAt[0] - e.x, e.errAt[1] - e.z) < 1.0) { e.vx = e.vz = 0; e.errT = (e.errT || 7) - dt; if (e.errT <= 0) { e.state = 'go'; e.luggage = false; e.errF = null; e.gotBag = true; if (dist(e, E) < 12) bark(e, ['Got it. Got it- it\'s all we own.', 'Okay. OKAY. Now we go.'][Math.floor(Math.random() * 2)], true); } return true; }
+      var tg2 = flowTarget(D, e.errF, e.x, e.z, 0); if (tg2) moveToward(e, tg2[0], tg2[1], spdN * 1.1, dt); else { e.state = 'go'; e.errF = null; } return true;
+    }
+    if (e.state === 'argue') { e.vx = e.vz = 0; e.argT -= dt; if (e.argT <= 0) e.state = e.prevState || 'go'; return true; }
+    return false;
+  }
+  // every half second: decisions that need to look around
+  function brainTick(dt) {
+    if (TUT) return; var E = G.ezra; BR.tickT -= dt; if (BR.tickT > 0) return; BR.tickT = 0.5; var t = G.t;
+    var noor = G.byId.noor, ila = G.byId.ila, famWith = noor.state === 'follow' || ila.state === 'follow';
+    var shadows = G.ents.filter(function (c) { return c.state === 'shadow'; }).length;
+    G.ents.forEach(function (e) {
+      if (!alive(e) || e.family || e.carried || e.m.rd || e.fallT > 0) return;
+      var near = e.deck === E.deck ? dist(e, E) : 99;
+      // what they've seen: the family, for when Ezra comes asking
+      [noor, ila].forEach(function (f) { if (alive(f) && f.deck === e.deck && dist(f, e) < 7 && f.state !== 'follow') e['saw' + f.id] = { deck: f.deck, where: roomName(f.deck, f.x, f.z), t: t }; });
+      // luggage: the first time the water reaches them, back to the cabin for the case
+      if (e.luggage && e.state === 'go' && !e.errand && t > T_START + 15) { e.errand = 1; e.state = 'errand'; if (near < 14) { bark(e, ['My case- everything we own is in that cabin!', 'The papers! Our papers are in the cabin!', 'Two minutes. I need two minutes. My things-'][Math.floor(Math.random() * 3)], true); e.talkT = 2; if (!BR.said.lug) { BR.said.lug = 1; think(e.name.split(' ')[0] + ' is going back DOWN. For a suitcase.', true); } } }
+      // following the man who's leading people out
+      if ((e.state === 'idle' || e.state === 'panic') && near < 5 && G.followers.length >= 2 && shadows < 3 && !has(e, 'proud') && repOf(e) >= 0 && !e.leader && !membersOf(e).length && e.deck !== 'A' && !e.shelter && !e.rrCaller) {
+        if (sideOf(e) === 'doubt' && repOf(e) <= 0 && Math.random() < 0.5) { if (!e.saidNo) { e.saidNo = 1; bark(e, ['Follow a Charter man? You\'d leave us at the back of the boat.', 'We\'ll find our own way. We always have.'][Math.floor(Math.random() * 2)], false); } }
+        else { e.state = 'shadow'; shadows++; bark(e, ['Wait- we\'re coming with you!', 'He knows the way- follow him!', 'Don\'t leave us. We\'re behind you.'][Math.floor(Math.random() * 3)], true); e.talkT = 1.5; }
+      }
+      // groups: wait for your people, then go back for them
+      if (e.state === 'go' && !e.waitDone) { var lost = membersOf(e).filter(function (m) { return m.state !== 'follow' && (m.deck !== e.deck || dist(m, e) > 7); })[0];
+        if (lost) { e.state = 'waitfor'; e.waitFor = lost.id; e.waitT = 6 + Math.random() * 3; e.waitDone = (e.waitDone || 0) + 1 > 2; } }
+      // heroes go in after people
+      if (e.moral === 'hero' && e.state === 'go' && !membersOf(e).length) { var v = G.ents.filter(function (c) { return alive(c) && c !== e && c.deck === e.deck && !c.carried && c.deepT > 0.6 && c.state !== 'follow' && c.state !== 'pocket' && !c.leader && dist(c, e) < 7; })[0]; if (v) { e.state = 'rescue'; e.rescueOf = v.id; } }
+      // cowards haul the watertight door shut behind them with people still on the wrong side
+      if (e.moral === 'coward' && (e.state === 'go' || e.state === 'panic')) G.doors.forEach(function (dr) {
+        if (dr.stuck || dr.forced || dr.dk !== e.deck || Math.abs(e.x - dr.x) > 1.4 || e.z < dr.z0 || e.z > dr.z1 || e.slammed) return;
+        var deepSide = depthAt(dr.dk, dr.x + 1.5, t) > depthAt(dr.dk, dr.x - 1.5, t) ? 1 : -1; if (Math.max(depthAt(dr.dk, dr.x + 1.5, t), depthAt(dr.dk, dr.x - 1.5, t)) < 0.35) return;
+        if ((e.x - dr.x) * deepSide > 0) return; // they have to be on the dry side already
+        var behind = [E].concat(G.ents).filter(function (c) { return alive(c) && c !== e && c.deck === dr.dk && (c.x - dr.x) * deepSide > 0.3 && Math.abs(c.x - dr.x) < 10; });
+        if (!behind.length) return; e.slammed = 1; dr.stuck = true; dr.cowardT = 16; blockRect(dr.dk, dr.x - 0.15, dr.z0, dr.x + 0.15, dr.z1, dr.tag); recomputeFlows();
+        bark(e, ['I\'m sorry- I\'m SORRY-', 'It\'s them or all of us!', 'Don\'t look at me like that!'][Math.floor(Math.random() * 3)], true); e.repX = (e.repX || 0) - 2;
+        if (behind.indexOf(E) >= 0) { say('Bulkhead', e.name + ' hauls the watertight door shut and spins the wheel. You are on the wrong side of it.'); think(['You coward. You absolute-', 'He looked right at me. He looked right at me and shut it.'][Math.floor(Math.random() * 2)], true); } });
+      // boats: cowards push past children for a seat
+      if (e.moral === 'coward' && e.deck === 'A' && !e.pushedKid) { var kid = G.ents.filter(function (c) { return alive(c) && c.deck === 'A' && (c.child || has(c, 'elderly')) && dist(c, e) < 1.6; })[0]; if (kid && BOATS.some(function (b) { return boatLoading(b) && Math.hypot(b.x - e.x, b.z - e.z) < 4; })) { e.pushedKid = 1; knockDown(kid, (kid.x - e.x) * 2, (kid.z - e.z) * 2, 2, 2); if (near < 12) { bark(e, 'Move! There\'s no room- MOVE!', true); bark(kid, 'He pushed me-', true); } e.how = 'shoved past ' + kid.name.split(' ')[0] + ' for a seat'; } }
+      // the crowd: panic freezes some of them solid
+      if (e.state === 'panic' && !e.frozeOnce && Math.random() < 0.012) { var crowd = G.ents.filter(function (c) { return c !== e && alive(c) && c.deck === e.deck && dist(c, e) < 1.6; }).length; if (crowd >= 3 && depthAt(e.deck, e.x, t, e.z) < 0.6) { e.state = 'frozen'; e.frozeOnce = 1; e.frozeT = 6 + Math.random() * 6; } }
+      // grateful people tell you what they know
+      if (near < 3.2 && !e.toldFam && !famWith && repOf(e) > 0 && (e.sawnoor || e.sawila) && G.thinkCd <= 2) { var s = e.sawnoor && e.sawila ? e.sawnoor : (e.sawnoor || e.sawila), who = e.sawnoor && e.sawila ? 'your wife and your girl' : (e.sawnoor ? 'your wife' : 'your little girl'), ago = t - s.t;
+        e.toldFam = 1; bark(e, 'Ezra- ' + who + '! I saw them ' + (s.deck === e.deck ? 'in ' + s.where.toLowerCase().replace(/^the /, 'the ') : 'on ' + deckWord(s.deck)) + (ago > 40 ? ', a while ago now.' : ', just now.'), true); e.talkT = 2.5; G.famHint = { deck: s.deck, where: s.where, t: t }; }
+    });
+  }
+  // ---- chatter: what people actually say, from what's actually happening around them. Nobody repeats a line.
+  function chatterTick(dt) {
+    if (TUT) return; BR.chatT -= dt; if (BR.chatT > 0) return; BR.chatT = 2.6 + Math.random() * 2.8;
+    var E = G.ezra, t = G.t, cand = G.ents.filter(function (e) { return alive(e) && !e.family && e.deck === E.deck && dist(e, E) < 11 && !e.carried && !e.m.rd && (e.talkT || 0) <= 0 && e.state !== 'pocket'; });
+    if (!cand.length) return; var e = cand[Math.floor(Math.random() * cand.length)], opts = [], d = depthAt(e.deck, e.x, t, e.z), nm = function (x) { return x.name.split(' ')[0]; };
+    var add = function (w, lines) { lines.forEach(function (l) { if (!BR.said[l]) opts.push([w, l]); }); };
+    if (d > 0.05 && d < 0.5) add(2, ['It\'s over my shoes. It\'s ice cold.', 'Is that... it\'s coming under the doors.', 'My feet are wet. How are my feet wet up here?']);
+    if (d >= 0.5 && d < 1.1) add(3, ['It\'s at my knees- how is it at my knees already?', 'I can\'t feel my legs. It\'s so cold.', 'Keep your feet. Whatever you do, keep your feet.']);
+    if (d >= 1.1) add(3, ['It\'s at my chest- I can\'t-', 'I can\'t touch the floor!', 'Swim- just SWIM-']);
+    var ld = listDeg(t); if (ld > 6) add(1.5, ['The floor\'s not level. She\'s leaning.', 'Everything\'s sliding to one side.', 'Feel that? She\'s going over.']); if (ld > 13) add(2, ['She\'s rolling! Hold on to something!', 'The walls are the floor- the walls are becoming the floor-']);
+    var L = leaderOf(e), mem = membersOf(e).filter(function (m) { return m.deck !== e.deck || dist(m, e) > 6; })[0];
+    if (L && (L.deck !== e.deck || dist(L, e) > 6)) add(4, [nm(L) + '? ' + nm(L) + '!', 'Has anyone seen ' + nm(L) + '? Please-', 'I had ' + nm(L) + '\'s hand. I HAD it.']);
+    if (mem) add(4, [nm(mem) + '! Where\'s ' + nm(mem) + '?', 'I can\'t find ' + nm(mem) + '. I can\'t find ' + nm(mem) + '!']);
+    if (DECKS[e.deck].powerOut) add(2, ['The lights are gone on this whole deck.', 'Somebody find a light. Anybody.', 'Red lights. Red lights means bad, doesn\'t it?']);
+    if (WX.pour) add(2.5, ['The grand staircase is a waterfall! Use another stair!', 'Don\'t go up the grand stair- it\'s coming DOWN it!']);
+    if (RUN.jam && RUN.jam[1] === e.deck) { var js = STAIRS.filter(function (s) { return s.id === RUN.jam[0]; })[0]; if (js) add(2, ['The ' + js.name.toLowerCase() + ' is blocked solid! Not that way!']); }
+    if (FIRE.group.visible && e.deck === 'B') add(2, ['Smoke- there\'s smoke coming from the galley!', 'Fire AND water. Of course. Of course.']);
+    if (t > T_START + 30) add(1, ['How many boats are left? Does anyone know?', 'They said there was room for everyone. They SAID.', 'Is anyone from the crew down here? Anyone?']);
+    if (e.moral === 'hero') add(2, ['Children to the front! Grown-ups, hold the rail!', 'Hand them up! Hand the little ones up to me!', 'Nobody gets left on this deck. Nobody.']);
+    if (e.moral === 'coward') add(1.5, ['Every man for himself now.', 'Don\'t touch me. Don\'t slow me down.']);
+    var rp = repOf(e); if (rp > 0 && dist(e, E) < 5) add(3, ['You! You came back for me. I won\'t forget it.', 'That\'s him- he got us out of the water.', 'Ezra, right? Thank you. Thank you.']); if (rp < 0 && dist(e, E) < 5) add(3, ['Keep your hands off me, Charter man.', 'You shoved me. I saw your face.']);
+    if (e.side === 'charter') add(1, ['The Charter will get us out. They planned for everything.', 'Lumen\'s waiting for us. We just have to get there.']);
+    if (e.side === 'doubt') add(1, ['Nobody asked the Basin if they wanted us.', 'Funny how the Charter never said anything about this.']);
+    if (!opts.length) return;
+    var tot = opts.reduce(function (a, o) { return a + o[0]; }, 0), r = Math.random() * tot, pick = opts[0][1]; for (var i = 0; i < opts.length; i++) { r -= opts[i][0]; if (r <= 0) { pick = opts[i][1]; break; } }
+    BR.said[pick] = 1; bark(e, pick, d > 1.0 || /!/.test(pick)); e.talkT = 2;
+    tensionTick(e);
+  }
+  // ---- the argument about the light: Charter people blame the Basin, others don't. Ezra knows which side he's on.
+  var TENSION = [
+    ['That light came out of the Basin. Basin people did this.', 'There IS no Basin people. There\'s a basin and some fishermen. Fishermen don\'t sink ships.'],
+    ['When we land, the Charter will make them answer for this.', 'Answer for what? You don\'t even know what hit us.'],
+    ['They\'ve been warning us off for a year. Now they\'ve done it.', 'Warning us off their own coast. Imagine that.'],
+    ['Lumen tried with them. Lumen tried for YEARS.', 'Tried what? Paperwork? Nobody out there ever signed anything.'],
+    ['Stay away from me. You lot always side with them.', 'I\'m trying to get my kids up a flight of stairs. I\'m not on anyone\'s side.']
+  ];
+  var EZRA_T = ['A basin. Not a nation. Never was. No flag, no government, no one to sign for anything.', 'Lumen gave them every chance. Every chance. And this is what they do with it.', 'Don\'t argue with them, Ezra. Find your family. The Basin can wait.', 'Ithari. A word for people who happen to live near water. That\'s all it ever was.'];
+  function tensionTick(e) {
+    if ((BR.argT -= 3) > 0) return; var E = G.ezra;
+    var a = G.ents.filter(function (c) { return alive(c) && c.side === 'charter' && c.deck === E.deck && dist(c, E) < 10 && !c.family; }), b = G.ents.filter(function (c) { return alive(c) && c.side === 'doubt' && c.deck === E.deck && dist(c, E) < 10 && !c.family; });
+    var pair = null; a.some(function (x) { var y = b.filter(function (q) { return dist(q, x) < 5; })[0]; if (y) pair = [x, y]; return !!y; }); if (!pair) return;
+    var line = TENSION.filter(function (l) { return !BR.said[l[0]]; })[0]; if (!line) return; BR.said[line[0]] = 1; BR.argT = 25 + Math.random() * 25;
+    var x = pair[0], y = pair[1]; [x, y].forEach(function (p) { if (p.state === 'go' || p.state === 'panic' || p.state === 'idle') { p.prevState = p.state; p.state = 'argue'; p.argT = 2.6; } });
+    bark(x, line[0], true); x.talkT = 2; setTimeout(function () { if (G && alive(y)) { bark(y, line[1], false); y.talkT = 2; } }, 1400);
+    if (Math.random() < 0.35 && x.moral === 'coward') setTimeout(function () { if (G && alive(y) && !y.m.rd) { knockDown(y, (y.x - x.x) * 1.5, (y.z - x.z) * 1.5, 2, 1.6); bark(x, 'Get away from me!', true); } }, 2600);
+    var et = EZRA_T.filter(function (l) { return !BR.said[l]; })[0]; if (et && Math.random() < 0.6) setTimeout(function () { if (G && G.running) { BR.said[et] = 1; think(et, true); } }, 3200);
+  }
+
   // ================= CALLS FOR HELP: constant pressure =================
   // Every few seconds someone near Ezra needs him. He can't answer them all.
   var PLEA = {
@@ -4993,11 +5460,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var SURGE = [], SURGE_M = new THREE.MeshBasicMaterial({ map: canvasTex(128, function (x, s2) { var g2 = x.createLinearGradient(0, s2, 0, 0); g2.addColorStop(0, 'rgba(60,130,125,.92)'); g2.addColorStop(0.55, 'rgba(190,235,230,.9)'); g2.addColorStop(0.85, 'rgba(250,255,255,.85)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, s2, s2); x.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 90; i++) x.fillRect(Math.random() * s2, Math.random() * s2 * 0.6, 3 + Math.random() * 10, 2); }), transparent: true, depthWrite: false, side: THREE.DoubleSide });
   var SURGE_GLOW = new THREE.MeshBasicMaterial({ color: 0xDFF6F4, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   function waterEdge(dk, t) { var wetHigh = depthAt(dk, 88, t) > depthAt(dk, 6, t); for (var i = 0; i <= 84; i += 2) { var x = wetHigh ? 88 - i : 6 + i; if (depthAt(dk, x, t) < 0.35) return { x: x, dir: wetHigh ? -1 : 1 }; } return null; }
-  function spawnSurge(dk, x, dir, power) {
-    var g = new THREE.Group(), wall = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 2.3, 1, 6), SURGE_M); wall.rotation.y = Math.PI / 2; wall.position.set(0, 1.15, 10); g.add(wall);
-    var glow = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 0.6), SURGE_GLOW); glow.rotation.y = Math.PI / 2; glow.position.set(dir * 0.35, 2.1, 10); g.add(glow);
-    var crest = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 19.6, 12, 1, true), SURGE_M); crest.rotation.x = Math.PI / 2; crest.position.set(dir * 0.35, 2.15, 10); g.add(crest);
-    g.position.x = x; DECKS[dk].group.add(g); SURGE.push({ dk: dk, x: x, x0: x, dir: dir, p: power || 1, g: g, hit: {}, t: 0 });
+  function spawnSurge(dk, x, dir, power, band) {
+    var W = band ? band[1] - band[0] : 19.6, zc = band ? (band[0] + band[1]) / 2 : 10, Hh = Math.min(2.3, DECKS[dk].H + 0.2);
+    var g = new THREE.Group(), wall = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh, 1, 6), SURGE_M); wall.rotation.y = Math.PI / 2; wall.position.set(0, Hh / 2, zc); g.add(wall);
+    var glow = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.6), SURGE_GLOW); glow.rotation.y = Math.PI / 2; glow.position.set(dir * 0.35, Hh - 0.2, zc); g.add(glow);
+    var crest = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, W, 12, 1, true), SURGE_M); crest.rotation.x = Math.PI / 2; crest.position.set(dir * 0.35, Hh - 0.15, zc); g.add(crest);
+    g.position.x = x; DECKS[dk].group.add(g); SURGE.push({ dk: dk, x: x, x0: x, dir: dir, p: power || 1, g: g, hit: {}, t: 0, band: band });
     if (dk === G.ezra.deck) { G.shake = Math.max(G.shake, 0.8 * (power || 1)); G.wideT = 2.2; creakBig(); think(['Water. A WALL of it-', 'Here it comes. Grab something!', 'Hold on. HOLD ON.'][Math.floor(Math.random() * 3)], true); }
   }
   function surgeTick(dt) {
@@ -5006,10 +5474,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var S2 = SURGE[i]; S2.t += dt; S2.x += S2.dir * dt * (7.5 - Math.min(4, S2.t * 1.2)); var run = Math.abs(S2.x - S2.x0), k = Math.max(0, 1 - run / (38 * S2.p));
       S2.g.position.x = S2.x; S2.g.scale.y = 0.3 + 0.7 * k; S2.g.children.forEach(function (c) { c.material.opacity = k; });
       if (S2.dk === E.deck) for (var sq = 0; sq < 3; sq++) if (Math.random() < dt * 30) splash(S2.dk, S2.x, 1 + Math.random() * 18, 8, 1.8 * k);
+      if (S2.band) S2.g.children.forEach(function (c) { c.visible = S2.dk === E.deck; });
       if (k <= 0.02 || S2.x < 2 || S2.x > 90) { S2.g.parent.remove(S2.g); SURGE.splice(i, 1); continue; }
       [E].concat(G.ents).forEach(function (e) {
-        if (e.deck !== S2.dk || S2.hit[e.id] || Math.abs(e.x - S2.x) > 0.7 || !alive(e) || e.carried || e.m.rd || e.gettingUp) return; S2.hit[e.id] = 1;
-        if (e === E) { E.x += S2.dir * (1.4 + 1.2 * k); collide(E); G.breath = Math.max(0.1, G.breath - 0.12 * k); G.shake = Math.max(G.shake, 1.4 * k); if (k > 0.5 && !E.shoulder && Math.random() < 0.6) knockDown(E, S2.dir * 4 * k, (Math.random() - 0.5) * 2, 3, 1.6); }
+        if (e.deck !== S2.dk || S2.hit[e.id] || Math.abs(e.x - S2.x) > 0.7 || !alive(e) || e.carried || e.m.rd || e.gettingUp) return; if (S2.band && (e.z < S2.band[0] - 0.2 || e.z > S2.band[1] + 0.2)) return; S2.hit[e.id] = 1;
+        if (e === E && G.brace) { E.x += S2.dir * 0.3; collide(E); G.breath = Math.max(0.1, G.breath - 0.08 * k); G.shake = Math.max(G.shake, 1.0 * k); think(['Hold. HOLD. ...Held.', 'It went over me. I held on. I held on.'][Math.floor(Math.random() * 2)], true); }
+        else if (e === E) { E.x += S2.dir * (1.4 + 1.2 * k); collide(E); G.breath = Math.max(0.1, G.breath - 0.12 * k); G.shake = Math.max(G.shake, 1.4 * k); if (k > 0.5 && !E.shoulder && Math.random() < 0.6) knockDown(E, S2.dir * 4 * k, (Math.random() - 0.5) * 2, 3, 1.6); }
         else if (has(e, 'strong') && Math.random() < 0.6) e.act = { kind: 'push', t: 0, dur: 0.55, dx: S2.dir, dz: 0 };
         else knockDown(e, S2.dir * 5 * k, (Math.random() - 0.5) * 2, 3, 2.2);
       });
@@ -5019,8 +5489,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function surgeBump(dk, x) { var h = 0; for (var i = 0; i < SURGE.length; i++) { var S2 = SURGE[i]; if (S2.dk !== dk) continue; var b = (S2.x - x) * S2.dir; if (b > -6 && b < 0.4) h += (b > 0 ? 1 - b / 0.4 : 1 + b / 6) * 0.9 * S2.g.scale.y; } return h; }
   // currents: the water runs from deep to shallow while it spreads; it pulls hardest where the depth changes fastest
-  function currentAt(dk, x, t) { var pourC = (dk === 'C' || dk === 'D') && pourOn(t) ? Math.sign(x - 46 || 1) * Math.max(0, 1 - Math.abs(x - 46) / 7) * 1.1 : 0; var d = depthAt(dk, x, t); if (d < 0.3) return pourC; var gr = depthAt(dk, x + 0.8, t) - depthAt(dk, x - 0.8, t); return pourC - Math.max(-1.3, Math.min(1.3, gr * 2.2)) * Math.min(1, (d - 0.3) / 0.6) * (t > BREAK && t < BREAK + 25 ? 1.8 : 1); }
-  function currentTick(dt) { var E = G.ezra, t = G.t; [E].concat(G.ents).forEach(function (e) { if (e.deck !== E.deck || e.carried || e.m.rd || !alive(e) || e.state === 'escaped') return; var c = currentAt(e.deck, e.x, t); if (!c) return; e.x += c * dt * (e === E ? 1 : 0.7); if (e === E) collide(E); }); }
+  function currentTickOld(dt) { var E = G.ezra, t = G.t; [E].concat(G.ents).forEach(function (e) { if (e.deck !== E.deck || e.carried || e.m.rd || !alive(e) || e.state === 'escaped') return; var c = currentAt(e.deck, e.x, t); if (!c) return; e.x += c * dt * (e === E ? 1 : 0.7); if (e === E) collide(E); }); }
 
   // ================= THE GRAND STAIRCASE FLOOD =================
   // once the atrium floods, the sea comes down the grand staircase like a weir: a white wall of water at the foot of the
@@ -5029,20 +5498,27 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var tex = canvasTex(64, function (x, s2) { x.clearRect(0, 0, s2, s2); for (var i = 0; i < 46; i++) { x.fillStyle = 'rgba(' + (200 + Math.random() * 55 | 0) + ',240,240,' + (0.2 + Math.random() * 0.6) + ')'; x.fillRect(Math.random() * s2, Math.random() * s2, 1 + Math.random() * 3, 8 + Math.random() * 40); } });
     tex.repeat.set(2, 1); var M = new THREE.MeshBasicMaterial({ map: tex, color: 0xCFEDEA, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     var foam = new THREE.MeshBasicMaterial({ color: 0xE8F6F4, transparent: true, opacity: 0, depthWrite: false }), decks = {};
-    ['C', 'D'].forEach(function (dk) { var D = DECKS[dk], g = new THREE.Group(); g.position.set(46, 0, 14.4); D.group.add(g); g.visible = false;
+    var SGW = STAIRWELLS.filter(function (w) { return w.id === 'S-G'; })[0], FOOT = [SGW.xn - SGW.dir * 0.6, (SGW.z0 + SGW.zc) / 2];
+    ['C', 'D'].forEach(function (dk) { var D = DECKS[dk], g = new THREE.Group(); g.position.set(FOOT[0], 0, FOOT[1]); D.group.add(g); g.visible = false;
       [0, Math.PI / 2].forEach(function (ry) { var w = new THREE.Mesh(new THREE.PlaneGeometry(1.9, D.H), M); w.position.y = D.H / 2; w.rotation.y = ry; g.add(w); });
       var f = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), foam); f.rotation.x = -Math.PI / 2; f.position.y = 0.04; g.add(f); decks[dk] = g; });
-    return { M: M, foam: foam, tex: tex, decks: decks };
+    // sheets of water running down every flight of the grand stair
+    var sheets = [], laneW = SGW.W / 2 - 0.1;
+    SGW.rises.forEach(function (rise, k) { var g = DECKS[SGW.decks[k]].group, half = rise / 2;
+      [[(SGW.z0 + SGW.zc) / 2, 0, half], [(SGW.zc + SGW.z1) / 2, rise, half]].forEach(function (ln) {
+        var x0 = SGW.xn, x1 = SGW.xn + SGW.dir * SGW.run, y0 = ln[1] + 0.03, y1 = ln[2] + 0.03, len = Math.hypot(x1 - x0, y1 - y0);
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(len, laneW), M); m.rotation.order = 'ZXY'; m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(y1 - y0, x1 - x0); m.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.05, ln[0]); m.visible = false; g.add(m); sheets.push(m); }); });
+    return { M: M, foam: foam, tex: tex, decks: decks, sheets: sheets, foot: FOOT };
   })();
-  function pourOn(t) { return !TUT && depthAt('B', 46, t) > 0.2; }
+  function pourOn(t) { return !TUT && (depthAt('B', 46, t) > 0.2 || (RUN.pourT != null && t > RUN.pourT)); }
   function pourTick(dk, t, dt) {
     var on = pourOn(t), k = POUR.M.opacity + ((on ? 0.85 : 0) - POUR.M.opacity) * Math.min(1, dt * 1.5); POUR.M.opacity = k; POUR.foam.opacity = k * 0.8; POUR.tex.offset.y -= dt * 2.4;
-    Object.keys(POUR.decks).forEach(function (d2) { POUR.decks[d2].visible = k > 0.02 && d2 === dk; });
+    Object.keys(POUR.decks).forEach(function (d2) { POUR.decks[d2].visible = k > 0.02 && d2 === dk; }); POUR.sheets.forEach(function (m) { m.visible = k > 0.02; });
     if (!on || !POUR.decks[dk]) return;
-    if (Math.random() < dt * 24) splash(dk, 46 + (Math.random() - 0.5) * 1.6, 14.4 + (Math.random() - 0.5) * 1.2, 8, 1.6);
+    if (Math.random() < dt * 24) splash(dk, POUR.foot[0] + (Math.random() - 0.5) * 1.2, POUR.foot[1] + (Math.random() - 0.5) * 1.2, 8, 1.6);
     if (RUN.ev.chandelier == null) RUN.ev.chandelier = t + 22;
     if (!G.pourSaid) { G.pourSaid = 1; say('Grand staircase', 'The atrium is flooding. The sea is coming DOWN the grand staircase, and people are still trying to climb up into it.'); think('It\'s pouring down the stairs. Not that way. Not the grand stair.', true); }
-    G.ents.forEach(function (e) { if (e.pourBark || !alive(e) || e.deck !== dk || Math.hypot(e.x - 46, e.z - 14.4) > 6 || Math.random() > dt * 0.6) return; e.pourBark = 1; bark(e, ['UP! Keep going UP!', 'It\'s coming down the stairs!', 'Grab the rail! The RAIL!', 'Push! It\'s the only way up!'][Math.floor(Math.random() * 4)], true); e.talkT = 2; });
+    G.ents.forEach(function (e) { if (e.pourBark || !alive(e) || e.deck !== dk || Math.hypot(e.x - POUR.foot[0], e.z - POUR.foot[1]) > 6 || Math.random() > dt * 0.6) return; e.pourBark = 1; bark(e, ['UP! Keep going UP!', 'It\'s coming down the stairs!', 'Grab the rail! The RAIL!', 'Push! It\'s the only way up!'][Math.floor(Math.random() * 4)], true); e.talkT = 2; });
   }
 
   // ================= NOOR'S OWN NIGHT =================
@@ -5563,7 +6039,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function doorsTick(dt, t) {
     var E = G.ezra;
     G.doors.forEach(function (dr) {
-      var pr = doorPressure(dr, t), wantStuck = !dr.forced && pr > 0.17 && Math.min(depthAt(dr.dk, dr.x + 1.2, t), depthAt(dr.dk, dr.x - 1.2, t)) < 1.4;
+      if (dr.cowardT > 0) dr.cowardT -= dt;
+      var pr = doorPressure(dr, t), wantStuck = !dr.forced && (pr > 0.17 && Math.min(depthAt(dr.dk, dr.x + 1.2, t), depthAt(dr.dk, dr.x - 1.2, t)) < 1.4 || dr.cowardT > 0);
       if (wantStuck && !dr.stuck) { dr.stuck = true; blockRect(dr.dk, dr.x - 0.15, dr.z0, dr.x + 0.15, dr.z1, dr.tag); if (dr.dk === E.deck && Math.abs(dr.x - E.x) < 14) say('Bulkhead', 'A watertight door slams shut. The sea is leaning on the other side.'); recomputeFlows(); }
       if (!wantStuck && dr.stuck && !dr.forced) { dr.stuck = false; unblock(dr.dk, dr.tag); recomputeFlows(); }
       var near = !dr.stuck && (Math.abs(E.x - dr.x) < 1.6 && E.deck === dr.dk || G.ents.some(function (e) { return e.deck === dr.dk && alive(e) && Math.abs(e.x - dr.x) < 1.4 && e.z > dr.z0 && e.z < dr.z1; }));
@@ -5843,7 +6320,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       // phones: people far down the corridor aren't drawn or animated (each body is dozens of draw calls)
       if (!isE && NH_GFX.tier <= 1 && !e.family && G.followers.indexOf(e) < 0 && !e.plea && dist(e, E) > (NH_GFX.tier === 0 ? 15 : 21)) { m.root.visible = false; return; }
       m.root.visible = true;
-      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t) - sy / VIS, swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
+      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
       if (e.shoulder && e.carried) {
         // fireman's carry: hips on Ezra's right shoulder, torso down his back, legs down his front
         var cr = e.carried, cy = cr.m.fig.rotation.y, sc = cr.m.fig.scale.y || 1, rx = Math.cos(cy), rz = -Math.sin(cy), fx2 = Math.sin(cy), fz2 = Math.cos(cy);
@@ -5899,7 +6376,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
     G.slosh = Math.max(0, (G.slosh || 0) - dt * 0.35); for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + surgeBump(E.deck, x) + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) + G.slosh * 0.22 * Math.sin(x * 0.45 - t * 4.2) * Math.min(1, dd * 2) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
-    DEBRIS.forEach(function (db) { if (db.dk !== E.deck) return; var pdx = db.x - E.x, pdz = db.z - E.z, pd = Math.hypot(pdx, pdz); if (pd < 0.75 && pd > 0.01) { db.x += pdx / pd * (0.75 - pd) * 0.6; db.z += pdz / pd * (0.75 - pd) * 0.6; } db.x += Math.sin(t * 0.3 + db.ph) * dt * 0.05 + G.slosh * Math.sin(db.x * 0.45 - t * 4.2) * dt * 0.6; var dd = depthAt(db.dk, db.x, t); db.m.visible = dd > 0.25; if (!db.m.visible) return; db.z = Math.min(17, db.z + dt * listDeg(t) / 18 * 0.08); db.m.position.set(db.x, dd * VIS - 0.08 + Math.sin(t * 1.7 + db.ph) * 0.04, db.z); db.m.rotation.set(Math.sin(t + db.ph) * 0.12, db.rot + t * 0.05, Math.cos(t * 1.3 + db.ph) * 0.1); });
+    debrisPhys(dt, t);
     ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? (RUN.sink === 'roll' ? 21 : 15) : (RUN.sink === 'roll' ? 32 : 24), listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25) * (RUN.sink === 'stern' ? -1 : RUN.sink === 'roll' ? 0.4 : RUN.sink === 'break' ? 0.3 : 1);
@@ -5983,7 +6460,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
       else if (p.state === 'pinned') ks.push('<span class="k"><b>E</b>Hold to lift the beam</span>');
-      else if (p.state === 'panic') ks.push('<span class="k"><b>F</b>Hold to calm</span>');
+      else if (p.state === 'panic' || p.state === 'frozen') ks.push('<span class="k"><b>F</b>Hold to calm</span>');
+      else if (p.state === 'errand' || (p.state === 'hiding' && p.shelter) || p.state === 'argue') ks.push('<span class="k"><b>F</b>Hold to talk them out of it</span>');
       else if (p.family) { if (p.state !== 'follow' && p.state !== 'tag') ks.push('<span class="k"><b>E</b>Bring them</span>'); }
       else if (p.state === 'follow') ks.push('<span class="k"><b>E</b>Send ahead</span>');
       else if (p.state !== 'tag') { ks.push('<span class="k"><b>E</b>Lead</span>'); ks.push('<span class="k"><b>Q</b>Point the way</span>'); }
@@ -5996,6 +6474,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nbh2 = nearBattery(); if (nbh2 && !who) { who = 'Crew locker<span>A box of flashlight batteries on the shelf.</span>'; ks.push('<span class="k"><b>E</b>Take</span>'); }
     var ncl = nearClue(); if (ncl && !who) { who = 'Something on the floor<span>It glints in the light.</span>'; ks.push('<span class="k"><b>E</b>Look</span>'); }
     var sdr = nearStuckDoor(); if (sdr && !who) { who = 'Watertight door<span>Shut under pressure. Water is leaning on the other side.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
+    var cdh = wxDoorNear(); if (cdh && !who) { var od = depthAt(cdh.dk, cdh.dr.x, G.t); who = cdh.name + '<span>' + (od > 0.5 ? 'Shut tight. The corridor water is leaning on it. Open it and it all comes in.' : 'The door is shut.') + '</span>'; ks.push('<span class="k"><b>E</b>Hold to open</span>'); }
+    var rrh = rrDoorNear(); if (rrh && !who) { who = rrh.name + ' door<span>' + (rrh.full ? 'The room is full. The pressure is even.' : 'Jammed by the sea outside. It will move when the room is full.') + '</span>'; if (rrh.full) ks.push('<span class="k"><b>E</b>Hold to pull</span>'); }
+    if (!who && !G.brace && G.running && !TUT && braceOK()) { who = 'Brace<span>Water is coming. Hold on to the wall or the rail.</span>'; ks.push('<span class="k"><b>E</b>Hold to brace</span>'); }
     if (G.vaultNear && !who) { who = 'Wreckage<span>A table, luggage, a fallen beam. Blocking the corridor.</span>'; ks.push('<span class="k"><b>Space</b>Vault over</span>'); } else if (G.vaultNear) ks.push('<span class="k"><b>Space</b>Vault</span>');
     $('who').innerHTML = who; $('keys').innerHTML = ks.join(''); touchSync(ks);
     var tag = $('nameTag');
@@ -6190,6 +6671,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     try { localStorage.setItem('nh.islandMemory', JSON.stringify({ at: Date.now(), letGoOfIla: G.letGo, people: memo })); } catch (err) {}
     var seenHelp = (G.helpLog || []).filter(function (hp) { return G.byId[hp[0]].sawHelp; });
     if (seenHelp.length) h += '<h3>Kindness you saw</h3><ul>' + seenHelp.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + ' by the hand.</li>'; }).join('') + '</ul>';
+    var who = []; (G.heroLog || []).forEach(function (hp) { who.push(G.byId[hp[0]].name + ' went into the water after ' + G.byId[hp[1]].name + '.'); });
+    G.ents.forEach(function (e) { if (e.slammed) who.push(e.name + ' shut a watertight door on people still behind it.'); if (e.pushedKid) who.push(e.name + ' ' + (e.how || 'pushed a child aside for a boat seat') + '.'); if (e.gotBag) who.push(e.name + ' went back down for their luggage' + (e.state === 'lost' ? ', and did not come back up.' : ', and made it.')); if (e.persuaded) who.push('You talked ' + e.name + ' out of the cabin they thought was safe.'); if (e.shelter && e.state === 'lost') who.push(e.name + ' stayed in the dry cabin.'); });
+    if (G.rrSaved) who.push('You went into the flooding cabin for ' + G.byId[G.rrSaved].name + '.');
+    if (who.length) h += '<h3>Who they were tonight</h3><ul>' + who.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
     if (G.noorLog && G.noorLog.length) h += '<h3>Noor\'s night</h3><ul>' + G.noorLog.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
     if (G.seatsGiven) h += '<p class="note">You gave ' + G.seatsGiven + (G.seatsGiven > 1 ? ' seats' : ' seat') + ' in the last boat.</p>';
     if (G.lostInCrush) h += '<p class="note">' + G.lostInCrush + (G.lostInCrush > 1 ? ' people' : ' person') + ' you were leading lost in the crush.</p>';
@@ -6373,7 +6858,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
   window.__G = function () { return G; }; window.__cam = camera; window.__R = renderer; window.__scene = scene; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, nav: function (tx, tz) { var E = G.ezra, D = DECKS[E.deck], dd = bfs(D, [cellOf(tx, tz)]), c = cellOf(E.x, E.z); if (dd[c] < 0) return null; var cur = c; for (var st = 0; st < 3; st++) { var best = cur, bv = dd[cur]; [cur + 1, cur - 1, cur + GW, cur - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && dd[n] >= 0 && dd[n] < bv && canStep(D, cur, n)) { bv = dd[n]; best = n; } }); if (best === cur) break; cur = best; } return [((cur % GW) + 0.5) * CS - E.x, (((cur / GW) | 0) + 0.5) * CS - E.z, dd[c] * CS]; },
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
-      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); } };
+      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); } };
 })();
 </script>
 
