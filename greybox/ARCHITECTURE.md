@@ -134,6 +134,53 @@ The city, city life, dog, mount, creatures, drones and props become **content pa
 config. The showcase you play today becomes a game in its own right, built from those packs. Where the showcase
 lives is the one decision still open (see the end).
 
+## Growing into an app that makes and updates games
+
+The goal after the rework: an app (on the iPhone and the desktop) where you make a new game, or open one you
+already made, change it and play it straight away, without writing code for the common things.
+
+### What the plan already gives an app
+
+| An app needs | The plan gives it |
+|---|---|
+| A list of everything it can add to a game | The **module registry**: every kit and content pack is one `GB.module(...)` with a name and its needs |
+| To add and remove parts without breaking the rest | **Walls and hooks**: a pack that is left out costs nothing and nothing else names it |
+| Characters it can place and drive the same way | The **character type**: a skeleton, moves and a brain, the same for every body |
+| To play the game being edited without harming the editor | The **separate instance** from v22: imports already boot as their own game in a window; the app does the same with the game being made |
+| To bring in worlds made elsewhere | The importer (pictures, canvases, `greyboxWorld()`) |
+
+### What the plan was missing (added as stages below)
+
+1. **A game file: games as data, not code.** Today a game is `greybox.config.js` plus `game.js` (code) plus
+   sometimes `world.js`. An app can't safely rewrite code. So a game becomes one data file, `game.greybox.json`,
+   holding everything an app edits:
+   - the settings (title, hero body and colours, modules and packs switched on, quality, sounds, assets)
+   - the world: tiles or pieces, doors, keys, switches, water, breakables, checkpoints
+   - what is placed in it: items, crew (Scouts and Techs with their patrols), creatures, props, spawn points
+   - missions and their steps, and simple triggers ("when the switch is pulled, open door 2")
+
+   `game.js` stays for the parts that really need code, and runs after the game file is loaded. Games made today
+   keep working: their config is read as a game file.
+2. **Settings each module describes itself.** Each module lists its settings with a type, a range and a short label
+   (`{ jumpHeight: { type: 'number', min: 0.5, max: 3, label: 'Jump height' } }`). The app builds its panels from
+   those, so a new kit shows up in the app with no app changes. The Tune panel becomes the first user of it.
+3. **A version in every game file, with upgrades.** Each game file records the engine version it was made with. When
+   the engine changes, the loader upgrades older files step by step (v1 → v2 → …), so opening an old game in a newer
+   app updates it instead of breaking it. The frozen `greybox-classic` and the version table stay as the fallback.
+4. **Edits as steps.** Every change the app makes (place, move, delete, change a setting) is one recorded step on the
+   game file, which gives undo and redo, and later lets two people edit the same game.
+
+### The app itself
+
+- **An installable web app (PWA)**: added to the iPhone home screen, works offline, no App Store needed. It is built
+  on the same one-file engine, so it keeps opening from disk on the desktop too.
+- **Three views:** *Build* (place pieces, items, crew and checkpoints on the grid, with a top-down and a 3D view),
+  *Tune* (the self-describing settings), and *Play* (boots the game as its own instance; Close returns to Build where
+  you left off).
+- **Games are saved on the device** (browser storage), and are exported as a folder or a single `.html` file to share,
+  upload or open on another device. Opening a game file or a folder brings it back into the app to update it.
+- **New game** starts from the template or from an import (a picture or an HTML/JS game).
+
 ## The stages
 
 Each stage is one version, pushed with all tests green and a bot run. Nothing changes for players until stage 6.
@@ -147,21 +194,24 @@ Each stage is one version, pushed with all tests green and a bot run. Nothing ch
 | 4 | v26–v27 | **Walls.** Files become `GB.module(...)`, one layer at a time: core, body, kits, content. The build check becomes strict. | medium: big but mechanical; the clash report from stage 1 shows every link to cut |
 | 5 | v28–v29 | **Character type.** Her state moves into a character; player two becomes a second character; then crew and walkers. Up to 4 players. | high: the heart of the engine, done behind the existing movement tests and bot runs |
 | 6 | v30 | **Content packs and the showcase game.** The engine file ships without the demo; the showcase loads the packs. | low once 1–5 are done |
+| 7 | v31 | **The game file.** `game.greybox.json` with a version and upgrades; today's configs load as game files; `new_game.py` and `import_game.js` write it. | medium |
+| 8 | v32 | **Self-describing settings and edit steps.** Modules list their settings; the Tune panel is built from them; undo and redo on the game file. | low |
+| 9 | v33+ | **The maker app.** Build, Tune and Play views, saving on the device, export and open; installable on the iPhone. | medium: a lot of new screens, little engine risk |
 
 After stage 6, a new kit or content pack is one file with one `GB.module(...)` and needs no edits anywhere else.
 That is what lets the suite keep growing: other people's kits, more players, network play, and an editor.
 
 ## What it costs
 
-- **Time:** about seven to nine working sessions. Stages 1–3 are quick; 4 and 5 are the long ones.
+- **Time:** about seven to nine working sessions for stages 1–6. The game file and settings (7–8) about two more. The app
+  itself grows in versions after that, starting small (Play and Tune first, then Build).
 - **Speed:** no change in frame rate expected; module walls are plain functions. The test suite's frame timings and
   `renderStats` are checked at each stage.
 - **Size:** `greybox.js` gets a little bigger in stages 1–5, then much smaller for games that leave the content out.
 - **Features:** new features pause while stages 4 and 5 run, so the two don't fight over the same files.
 
-## Decisions still open
+## Decisions
 
-1. **Where the showcase lives** (stage 6): its own game folder (recommended), optional content packs only, or kept in
-   the engine.
-2. **Start now, or after the next feature?** Stage 1 is safe to start right away.
-3. **How many players** the character type should plan for: 2, 4 (recommended), or more for network play later.
+- **Showcase:** its own game folder, built from the content packs (decided).
+- **Players:** the character type plans for up to 4 players on one screen (decided).
+- **Still open:** when to start stage 1; whether the game file (stage 7) should come earlier, before the walls.
