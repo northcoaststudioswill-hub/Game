@@ -3,9 +3,12 @@
 // buttons on the right act. Keyboard (WASD, arrows or mouse drag to look, J strike, K or Space roll, B bow, E talk,
 // Tab lock, Q paint) and a gamepad drive the same state. Adapted from Second Chance's input.
 (function (S) {
-  const I = S.input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, touch: false, held: {} };
+  const I = S.input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, touch: false, held: {}, device: 'keys' };
+  // which device she is being played with, last: the prompts, hints and control cards follow it
+  I.use = function (d) { if (I.device === d) return; I.device = d; const b = document.body.classList; b.toggle('dev-pad', d === 'pad'); b.toggle('dev-keys', d === 'keys'); b.toggle('dev-touch', d === 'touch'); if (S.hud && S.hud.deviceChanged) S.hud.deviceChanged(); };
+  const NAVKEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Backspace: 'back', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
-  let lookX = 0, lookY = 0, padPrev = [];
+  let lookX = 0, lookY = 0, padPrev = []; const stickNav = { dir: null, next: 0 };
   const now = () => performance.now() / 1000;
   I.press = n => { press[n] = now(); };
   I.take = n => { if (press[n] !== undefined && now() - press[n] <= 0.25) { delete press[n]; return true; } return false; };
@@ -17,7 +20,8 @@
     const stage = document.getElementById('stage'), el = document.getElementById('stick'), nub = el.firstElementChild;
     window.addEventListener('keydown', e => {
       if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;   // typing a note in the feedback box
-      if (e.repeat) return; keys[e.code] = true; S.audio.unlock();
+      if (e.repeat && !(S.ui.navActive && S.ui.navActive() && /^Arrow/.test(e.code))) return; keys[e.code] = true; S.audio.unlock(); I.use('keys');
+      if (S.ui.navActive && S.ui.navActive() && NAVKEY[e.code]) { e.preventDefault(); S.ui.key(NAVKEY[e.code]); return; }   // menus, choices and the title: arrows (or WASD) move, Enter picks, Backspace goes back
       if (HOLD[e.code]) I.held[HOLD[e.code]] = true;
       if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else S.ui.key('any');
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
@@ -26,10 +30,10 @@
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; I.held = {}; });
     document.querySelectorAll('.btn').forEach(b => {
       const act = b.dataset.act;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.audio.unlock(); setTouch(); b.classList.add('dn'); I.held[act] = true; if (S.ui.key(act)) return; I.press(act); });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.audio.unlock(); setTouch(); I.use('touch'); b.classList.add('dn'); I.held[act] = true; if (S.ui.key(act)) return; I.press(act); });
       const up = () => { b.classList.remove('dn'); I.held[act] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     });
-    function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } }
+    function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } I.use('touch'); }
     I.setTouch = setTouch;
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) setTouch();
     stage.addEventListener('pointerdown', e => {
@@ -71,8 +75,15 @@
       if (!gp || !gp.connected) continue;
       const dz = v => Math.abs(v) < 0.18 ? 0 : v;
       mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); lx += dz(gp.axes[2] || 0) * 2.8 * rdt; ly += dz(gp.axes[3] || 0) * 1.6 * rdt;
-      const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 7: 'attack', 6: 'bow' };
-      gp.buttons.forEach((b, i) => { const a = map[i]; if (a === 'bow') I.held.bow = b.pressed || (keys.KeyB || false); if (b.pressed && !padPrev[i] && a) { S.audio.unlock(); if (!S.ui.key(a)) I.press(a); } padPrev[i] = b.pressed; });
+      const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: 'pause', 7: 'attack', 6: 'bow', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+      // in a menu, a choice or the title the pad navigates: A picks, B goes back, LB and RB change tabs
+      const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+      const bowHeld = !!((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.3));   // Y or the left trigger, either one held
+      I.held.bow = !nav && (bowHeld || !!keys.KeyB);
+      gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav && !/^(up|down|left|right)$/.test(a)) I.press(a); } } padPrev[i] = b.pressed; });
+      { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5 || Math.abs(gp.axes[2] || 0) > 0.5 || Math.abs(gp.axes[3] || 0) > 0.5) I.use('pad');
+        if (nav) { const dir = Math.abs(ay) > 0.55 ? (ay < 0 ? 'up' : 'down') : Math.abs(ax) > 0.55 ? (ax < 0 ? 'left' : 'right') : null, t = now();   // the stick as a d-pad, with repeat
+          if (dir && (dir !== stickNav.dir || t > stickNav.next)) { S.ui.key(dir); stickNav.next = t + (dir === stickNav.dir ? 0.16 : 0.38); } stickNav.dir = dir; } }
       break;
     }
     if (I.script) { mx = I.script.x; my = I.script.y; }

@@ -41,7 +41,7 @@
     } else if (p.state === 'free' && p.control) {
       if (I.take('attack')) startAttack(p);
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
-      else if (I.held.bow || I.take('bow')) { p.state = 'bow'; p.draw = 0; S.audio.sfx('draw'); }
+      else if ((I.held.bow || I.take('bow')) && p.fig.J.bowM) { p.state = 'bow'; p.draw = 0; p.creak = 0; S.audio.sfx('draw'); }   /* no bow on her (the gown), no aiming */
       else if (I.take('paint')) startPaint(p);
       else if (I.take('interact')) S.story.interact();
     }
@@ -61,7 +61,7 @@
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
       if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; p.lastDodge = { style: p.rollStyle, t: p.t }; }
     } else if (p.state === 'bow') {
-      const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
+      const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw); if (was < 0.5 && p.draw >= 0.5) S.audio.sfx('creak');   /* the limbs taking the strain */
       if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
       if (p.draw >= 1 && Math.random() < 0.3) S.fx.mote(bowHand(p), '#ffe066', 0.05, 0.3);
       // she faces where she will shoot: the locked target, or the way the camera looks
@@ -181,7 +181,8 @@
   }
   function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {
-    S.audio.sfx('loose');
+    S.audio.sfx('loose'); S.audio.sfx('twang'); S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
+    S.fx.burst(bowHand(p), p.draw >= 1 ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], p.draw >= 1 ? 10 : 5, 2, 0.08, { life: 0.25 });
     const tg = S.cam.lock, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
     let dir;
     if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z); dir = to.sub(from).normalize(); }
@@ -198,10 +199,13 @@
       if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
       if (a.life < 2.46) S.fx.mote(a.pos, a.full ? '#ffd040' : '#b8c4ff', a.full ? 0.16 : 0.1, 0.22);   // a streak of light behind it
       let hit = false;
-      for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + 0.5 * s - a.pos.y) < 0.8 * s) { A.hurtWolf(w, a.full && S.flags.silver ? 5 : 2, a.vel.x / 30, a.vel.z / 30); hit = true; } }
+      for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + (w.aimY != null ? w.aimY : 0.5 * s) - a.pos.y) < 0.9 * s) {
+        const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full }); hit = true;
+        if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); } else { S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.07 : 0.03; S.fx.burst(a.pos.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35 }); } } }
       const kn = A.knot; if (kn && !kn.gone && a.pos.distanceTo(kn.pos) < 0.75) { hit = true; kn.gone = true; S.world.cutKnot(); }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
-      if (hit || a.life < 0 || a.pos.y < S.world.height(a.pos.x, a.pos.z)) { a.dead = true; if (hit || a.life < 0) S.gfx.scene.remove(a.g); }
+      if (hit || a.life < 0 || a.pos.y < S.world.height(a.pos.x, a.pos.z)) { a.dead = true; if (hit || a.life < 0) S.gfx.scene.remove(a.g);
+        else { S.fx.burst(v3(a.pos.x, S.world.height(a.pos.x, a.pos.z) + 0.05, a.pos.z), S.world.inStar(a.pos.x) ? ['#8a8494', '#c8c0d0'] : ['#ffffff', '#e8ecff'], 6, 1.5, 0.12, { up: 1.2, life: 0.4, grav: 4 }); S.audio.sfx('step'); } }   // a miss: it sticks where it lands, with a puff
     }
     A.arrows = A.arrows.filter(a => !a.dead || a.g.parent); if (A.arrows.length > 12) { const o = A.arrows.shift(); S.gfx.scene.remove(o.g); }
   };

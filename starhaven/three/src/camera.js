@@ -5,6 +5,7 @@
 // locked target in frame. It leaves her back only for the story's staged shots.
 (function (S) {
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  let aimEl = null; window.addEventListener('DOMContentLoaded', () => { aimEl = document.getElementById('aim'); });
   const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, aimK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
   const _d = v3(), _p = v3(), _l = v3(), _r = v3(), _q = new THREE.Quaternion();
   let reticle;
@@ -74,7 +75,7 @@
       setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
-    { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }
+    { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); if (on) (aimEl = aimEl || document.getElementById('aim')).style.setProperty('--draw', (p.draw || 0).toFixed(2)); }
     if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar || e.isMark ? 0 : 1.1 * (e.size || 1)), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
     else reticle.visible = false;
     // the key light and its shadows follow her round the world

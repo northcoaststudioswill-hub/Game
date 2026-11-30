@@ -23,6 +23,7 @@
   }
   async function start() {
     if (started) return; started = true; S.audio.unlock(); S.ui.title(false);
+    if (!S.ui.howtoSeen()) await S.ui.howto();   // the first time: how to play, for whatever she is being played with
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
     S.story.begin();
   }
@@ -61,6 +62,7 @@
     requestAnimationFrame(loop);
     let dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
     if (!S.test.frozen && !S.paused) step(dt);
+    else if (S.paused) S.input.frame(dt);   // the game waits, but the controller is still read: it is what works the menu
     { const inf = S.gfx.renderer && S.gfx.renderer.info; if (inf) { inf.autoReset = false; inf.reset(); } }   /* count every pass of a frame, not only the last */
     S.gfx.render(); S.gfx.watch(dt);
     fpsN++; fpsT += dt; if (fpsT > 0.5) { const f = fpsN / fpsT, el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(f) + ' fps';

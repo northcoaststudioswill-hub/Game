@@ -12,8 +12,9 @@
     if (st === 'ash') return 'jumpAsh'; if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
     if (st === 'dawnhold' || st === 'eclipse') return 'jumpDawn'; return 'begin';
   };
+  const TABS = [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['access', 'ACCESS']];
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  function tabs() { return '<div class="m-tabs">' + [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['settings', 'SETTINGS'], ['access', 'ACCESS']].map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
+  function tabs() { return '<div class="m-tabs">' + TABS.map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
   const row = (key, label, val, hint) => `<button class="m-row" data-set="${key}"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><b>${val}</b></button>`;
   const onoff = v => v ? 'On' : 'Off';
   function body() {
@@ -47,6 +48,7 @@
       if (F.tether) choices.push('On the roof, told of the Tether, she ' + ({ angry: 'was angry, and he let her be', undo: 'asked if it could be undone', hand: 'took his hand' })[F.tether] + '.');
       return sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);
     }
+    if (M.tab === 'controls') return '<div class="m-ctrl">' + S.ui.controlsHTML(M.dev || S.input.device || 'keys') + '</div>';
     if (M.tab === 'log') { const L = S.ui.log || []; return L.length ? '<div class="m-log">' + L.slice(-30).map(l => `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('') + '</div>' : '<p class="m-none">Nobody has said anything yet.</p>'; }
     if (M.tab === 'settings') {
       return row('quality', 'Picture', { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }[s.quality], 'Smooth draws fewer pixels, no shadows or effects') + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
@@ -70,7 +72,23 @@
     if (M.note) L.push('', 'note: ' + M.note);
     return L.join('\n');
   };
-  M.render = function () { $('menu').querySelector('.card').innerHTML = '<h3>PAUSED</h3>' + tabs() + '<div class="m-body">' + body() + '</div>'; };
+  M.render = function () { $('menu').querySelector('.card').innerHTML = '<h3>PAUSED</h3>' + tabs() + '<div class="m-body">' + body() + '</div>'; if (M.padOn) paint(); };
+  // ---- by pad or keys: up and down through what is on the page, left and right (or LB, RB) through the tabs,
+  // A or Enter picks, B or Esc goes back (out of the feedback page, then out of the menu)
+  M.navI = 0;
+  const items = () => [...$('menu').querySelectorAll('.m-body button, .m-body [data-dev]')];
+  function paint() { const L = items(); if (M.navI >= L.length) M.navI = L.length - 1; if (M.navI < 0) M.navI = 0; S.ui.focus(L, M.navI); }
+  M.key = function (act) {
+    M.padOn = true; const L = items();
+    if (act === 'up' || act === 'down') { if (L.length) { M.navI = (M.navI + (act === 'up' ? -1 : 1) + L.length) % L.length; S.audio.sfx('talk'); } paint(); return; }
+    if (act === 'left' || act === 'right' || act === 'tabL' || act === 'tabR') {
+      const b = L[M.navI];
+      if (b && b.dataset.dev && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.dev) { M.navI = i; L[i].click(); } return; }   // the device row in CONTROLS
+      if (b && b.dataset.set && (act === 'left' || act === 'right')) { b.click(); return; }   // a setting: left and right change it too
+      if (M.tab === 'feedback') return; const ids = TABS.map(t => t[0]), i = ids.indexOf(M.tab); M.tab = ids[(i + (act === 'left' || act === 'tabL' ? -1 : 1) + ids.length) % ids.length]; M.navI = 0; S.audio.sfx('ui'); M.render(); return; }
+    if (act === 'interact' || act === 'attack' || act === 'dodge') { const b = L[M.navI]; if (b) b.click(); return; }
+    if (act === 'back') { if (M.tab === 'feedback') { M.tab = 'game'; M.navI = 0; M.render(); } else S.ui.menu(false); return; }
+  };
   const cyc = (v, list) => list[(list.indexOf(v) + 1) % list.length];
   M.apply = function () {   // make every setting true now
     const s = S.settings, b = document.body.classList;
@@ -107,7 +125,8 @@
     $('menu').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') S.ui.menu(false); return; }
       e.stopPropagation();
-      if (b.dataset.tab) { M.tab = b.dataset.tab; S.audio.sfx('ui'); M.render(); }
+      if (b.dataset.tab) { M.tab = b.dataset.tab; M.navI = 0; S.audio.sfx('ui'); M.render(); }
+      else if (b.dataset.dev) { M.dev = b.dataset.dev; S.audio.sfx('talk'); M.render(); }
       else if (b.dataset.set) set(b.dataset.set);
       else if (b.dataset.act) act(b.dataset.act);
     }, true);

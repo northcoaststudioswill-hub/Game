@@ -52,6 +52,14 @@ body.fulldraw #aim { width: 28px; height: 28px; }
 #aim i:nth-child(1) { top: 0; } #aim i:nth-child(2) { bottom: 0; }
 #aim i:nth-child(3), #aim i:nth-child(4) { height: 3px; width: 10px; top: calc(50% - 1.5px); }
 #aim i:nth-child(3) { left: 0; } #aim i:nth-child(4) { right: 0; }
+#aim::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--draw, 0) * 360deg), rgba(255,246,216,.18) 0); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%, #000 72%, transparent 74%); mask: radial-gradient(circle, transparent 62%, #000 64%, #000 72%, transparent 74%); }   /* the draw, filling round the reticle */
+body.fulldraw #aim::before { background: #fff8e0; box-shadow: 0 0 12px #ffe066; inset: -16px; }
+#hitmark { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; translate: -50% -50%; opacity: 0; pointer-events: none; z-index: 3; }
+#hitmark::before, #hitmark::after { content: ''; position: absolute; left: 50%; top: 0; width: 3px; height: 100%; translate: -50% 0; background: #fff; box-shadow: 0 0 0 1px var(--ink); -webkit-mask: linear-gradient(#000 35%, transparent 35% 65%, #000 65%); mask: linear-gradient(#000 35%, transparent 35% 65%, #000 65%); }
+#hitmark::before { rotate: 45deg; } #hitmark::after { rotate: -45deg; }
+#hitmark.on { opacity: 1; animation: hm .22s ease-out; } #hitmark.crit { width: 42px; height: 42px; } #hitmark.crit::before, #hitmark.crit::after { background: var(--gold); }
+#hitmark.block::before, #hitmark.block::after { background: #8a8494; }
+@keyframes hm { from { scale: 1.6; } to { scale: 1; } }
 #aim b { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; translate: -50% -50%; border-radius: 50%; background: #fff8e0; box-shadow: 0 0 0 1px var(--ink); }
 body.fulldraw #aim i { background: #ffffff; box-shadow: 0 0 0 1px var(--ink), 0 0 8px #fff2b0; }
 /* the lost names found so far: five marks, filled as each stone is read */
@@ -256,6 +264,27 @@ body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hi
 .m-fb pre { max-height: 22vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 10.5px/1.35 ui-monospace, Menlo, monospace; color: #d8d0f0; background: rgba(5,4,14,.55); border-radius: 6px; padding: 8px; margin: 8px 0; user-select: text; -webkit-user-select: text; }
 #fb-done { display: block; margin-top: 6px; font: 12px Georgia, serif; color: #ffe8a0; }
 #debug { position: fixed; left: 8px; bottom: 8px; z-index: 30; margin: 0; padding: 6px 8px; font: 11px/1.35 ui-monospace, Menlo, monospace; color: #d8ffd0; background: rgba(0,0,0,.55); border-radius: 6px; pointer-events: none; white-space: pre; }
+/* the controller: a gold ring round whatever the pad (or the arrow keys) is on */
+.navf { outline: 3px solid var(--gold) !important; outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink), 0 0 18px rgba(255,210,122,.55) !important; }
+#choices .choice.sel { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* button glyphs, in prompts, hints and the controls card */
+k { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin: 0 2px; border-radius: 5px; font: 800 11px/1 var(--display, Georgia); color: #1a1430; background: #fff6d8; box-shadow: 0 0 0 1px var(--ink), 0 2px 0 rgba(5,4,14,.5); vertical-align: middle; }
+k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #fff; } k.pa { background: #3a9a4a; } k.pb { background: #c8443a; } k.px { background: #3a6ad8; } k.py { background: #d8a82a; color: #1a1430; }
+#prompt k { margin-right: 6px; }
+/* how to play */
+#howto { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: rgba(6,4,20,.78); padding: 16px; }
+#howto.show { display: grid; }
+#howto .h-card { width: min(560px, 100%); max-height: 92vh; overflow: auto; background: var(--plate, #17142e); border-radius: 12px; box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--edge), 0 12px 40px rgba(0,0,0,.5); padding: 16px 18px; color: var(--cream); }
+#howto h3 { margin: 0 0 10px; font: 800 15px Cinzel, Georgia, serif; letter-spacing: .24em; color: var(--gold); text-align: center; }
+#howto .h-go { display: block; margin: 12px auto 0; text-align: center; font: italic 13px Georgia, serif; opacity: .85; }
+.c-devs { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+.c-devs button { font: 700 11px Cinzel, Georgia, serif; letter-spacing: .14em; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--edge); background: transparent; color: var(--cream); opacity: .7; cursor: pointer; }
+.c-devs button.on { opacity: 1; background: rgba(255,210,122,.16); border-color: var(--gold); }
+.c-tab { width: 100%; border-collapse: collapse; font: 14px Georgia, serif; }
+.c-tab td { padding: 5px 6px; border-bottom: 1px solid rgba(255,246,216,.12); } .c-tab td:first-child { color: #d8d0f0; width: 44%; }
+.c-tip { font: italic 12.5px/1.45 Georgia, serif; opacity: .85; margin: 10px 0 0; }
+.m-ctrl { padding-top: 4px; }
+#title-pad { display: none; margin-top: 8px; font: italic 13px Georgia, serif; color: #e8dcc0; } body.dev-pad #title-pad { display: block; }
 </style>
 </head>
 <body class="titling">
@@ -268,7 +297,7 @@ body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hi
   <div id="area"><h2></h2><p></p></div>
   <div id="prompt"></div>
   <div id="toast"></div>
-  <div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitmark"></div><div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="names"></div>
   <div id="boss"><b></b><span><i></i></span></div>
   <div id="marker"><i></i><b></b></div>
@@ -290,7 +319,9 @@ body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hi
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
 <div id="title"><div><h1 class="logo"><span class="star">&#10022;</span>STARHAVEN<span class="star">&#10022;</span></h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
   <div id="chapters" hidden></div>
+  <p id="title-pad"><k class="pa">A</k> choose &middot; stick or d-pad to move &middot; <k class="pb">B</k> back</p>
   <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
+<div id="howto"><div class="h-card"><h3>HOW TO PLAY</h3><div class="h-body"></div><span class="h-go">Press <k class="pa">A</k>, <k>Enter</k> or tap to start. Your controls are always under MENU, CONTROLS.</span></div></div>
 <div id="fade"></div>
 <script>/*THREE*/</script>
 <script>

@@ -83,11 +83,15 @@
   const KEYS = { move: 'W A S D', look: 'drag the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B', lock: 'Tab', jump: 'K / Space, twice', dash: 'B', paint: 'Q' };
   const TOUCH = { move: 'Left thumb, anywhere on the left', look: 'Drag on the right', interact: 'the TALK button', attack: 'STRIKE', dodge: 'ROLL', bow: 'hold BOW, release to loose', lock: 'LOCK', jump: 'JUMP, then JUMP again in the air', dash: 'DASH', paint: 'PAINT' };
   const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap', paint: 'Paint a ward of light across your path' };
+  const PAD = { move: 'Left stick', look: 'Right stick', interact: '<k class="pa">A</k>', attack: '<k class="px">X</k>', dodge: '<k class="pb">B</k>', bow: 'hold <k class="py">Y</k> (or LT), let go to loose', lock: '<k>RB</k>', jump: '<k class="pb">B</k>, then again in the air', dash: '<k class="py">Y</k>', paint: '<k>LB</k>' };
   let cur = null, shownAt = 0;
+  H.deviceChanged = function () { if (cur) { const k = cur; cur = null; show(k); } if (!document.getElementById('title').hidden) S.ui.titleFocus(); };
   function show(k) { if (cur === k || done[k] || !S.settings.hints) return; cur = k; shownAt = performance.now(); const el = $('hint'), t = S.input.touch;
-    el.innerHTML = `<span class="hi">${ICON[{ move: 'dash', look: 'look', interact: 'talk' }[k] || k] || ''}</span><span><b>${TEXT[k]}</b><small>${t ? TOUCH[k] : KEYS[k]}</small></span>`; el.classList.add('on'); }
+    const d = S.input.device; el.innerHTML = `<span class="hi">${ICON[{ move: 'dash', look: 'look', interact: 'talk' }[k] || k] || ''}</span><span><b>${TEXT[k]}</b><small>${d === 'pad' ? PAD[k] : d === 'touch' || t ? TOUCH[k] : KEYS[k]}</small></span>`; el.classList.add('on'); }
   function clear(k) { if (!done[k]) { done[k] = 1; save(); } if (cur === k) { cur = null; $('hint').classList.remove('on'); } }
   H.did = k => clear(k);
+  // the hit marker: a quick cross on the reticle when an arrow lands (gold and bigger at full draw, grey if a door turned it)
+  let hmT = 0; H.hitMark = function (kind) { const el = $('hitmark'); if (!el) return; el.className = 'on ' + kind; clearTimeout(hmT); hmT = setTimeout(() => el.className = '', kind === 'crit' ? 320 : 220); };
   function hints(p, n, climb, fight, busy) {
     if (busy || document.body.classList.contains('titling') || document.body.classList.contains('talking')) { if (cur) $('hint').classList.remove('on'); return; }
     if (cur && !$('hint').classList.contains('on')) $('hint').classList.add('on');

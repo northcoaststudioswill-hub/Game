@@ -8,9 +8,10 @@
   const $ = id => document.getElementById(id);
   U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
   const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
-  let pending = null, typing = null, choosing = null, pageDone = null;
+  let pending = null, typing = null, choosing = null, pageDone = null, howDone = null;
 
-  U.blocking = () => !!(pending || choosing || pageDone || !$('title').hidden);
+  U.blocking = () => !!(pending || choosing || pageDone || howDone || !$('title').hidden);
+  U.navActive = () => $('menu').classList.contains('show') || !$('title').hidden || !!choosing || !!howDone;   // the pad and the arrows navigate, rather than play
   U.tap = function () {
     if (!$('title').hidden) return;
     if (pageDone) { const f = pageDone; pageDone = null; $('page').classList.remove('show'); S.audio.sfx('ui'); f(); return; }
@@ -19,14 +20,59 @@
     if (pending) { const f = pending; pending = null; $('dialog').classList.remove('show'); S.audio.sfx('ui'); f(); }
     U.syncTalk();
   };
+  // ---- the title and the chapter list by pad or keys: a gold ring round the one you are on
+  let titleI = 1;
+  U.focus = function (list, i) { document.querySelectorAll('.navf').forEach(e => e.classList.remove('navf')); const b = list[i]; if (b) { b.classList.add('navf'); try { b.focus({ preventScroll: true }); } catch (e) {} b.scrollIntoView({ block: 'nearest' }); } };
+  function titleList() { const ch = $('chapters'); return !ch.hidden ? [...ch.querySelectorAll('button')] : [...$('title-btns').querySelectorAll('button')].filter(b => !b.hidden); }
+  function titleKey(act) {
+    const L = titleList(); if (!L.length) return; if (titleI >= L.length) titleI = 0;
+    if (!document.querySelector('#title .navf')) { titleI = Math.max(0, L.findIndex(b => b.id === 'continue' && !b.hidden)); if (titleI < 0) titleI = 0; }
+    if (MOVE[act]) { titleI = (titleI + MOVE[act] + L.length) % L.length; S.audio.sfx('talk'); }
+    else if (PICK[act]) { const b = L[titleI]; S.audio.sfx('ui'); const wasCh = b && b.id === 'chapters-btn'; b && b.click(); if (wasCh) titleI = 0; }
+    else if (act === 'back' && !$('chapters').hidden) { $('chapters').hidden = true; titleI = titleList().findIndex(b => b.id === 'chapters-btn'); S.audio.sfx('ui'); }
+    U.focus(titleList(), titleI);
+  }
+  U.titleFocus = () => { if (S.input.device === 'pad') { titleI = Math.max(0, titleList().findIndex(b => b.id === 'continue' && !b.hidden)); U.focus(titleList(), titleI); } };
+  // ---- how to play: the controls for whatever she is being played with, before the story starts (and in the menu)
+  const CTRL = {
+    pad: [['Move', 'Left stick'], ['Look', 'Right stick'], ['Talk, look, give', '<k class="pa">A</k>'], ['Strike', '<k class="px">X</k>'], ['Roll out of the way', '<k class="pb">B</k>'],
+      ['Draw the bow', 'hold <k class="py">Y</k> or <k>LT</k>, let go to loose'], ['Paint a ward', '<k>LB</k>'], ['Lock on', '<k>RB</k>'], ['Menu', '<k>START</k>']],
+    keys: [['Move', '<k>W</k><k>A</k><k>S</k><k>D</k>'], ['Look', 'drag the mouse, or the arrow keys'], ['Talk, look, give', '<k>E</k>'], ['Strike', '<k>J</k> or click'], ['Roll out of the way', '<k>K</k> or <k>Space</k>'],
+      ['Draw the bow', 'hold <k>B</k>, let go to loose'], ['Paint a ward', '<k>Q</k>'], ['Lock on', '<k>Tab</k>'], ['Menu', '<k>Esc</k>']],
+    touch: [['Move', 'left thumb, anywhere on the left'], ['Look', 'drag on the right'], ['Talk, look, give', 'TALK'], ['Strike', 'STRIKE'], ['Roll out of the way', 'ROLL'],
+      ['Draw the bow', 'hold BOW, let go to loose'], ['Paint a ward', 'PAINT'], ['Lock on', 'LOCK'], ['Menu', 'MENU']],
+  };
+  const DEVN = { pad: 'CONTROLLER', keys: 'KEYBOARD', touch: 'TOUCH' }, DEVS = ['pad', 'keys', 'touch'];
+  U.controlsHTML = function (dev) {
+    return '<div class="c-devs">' + DEVS.map(d => `<button data-dev="${d}" class="${d === dev ? 'on' : ''}">${DEVN[d]}</button>`).join('') + '</div><table class="c-tab">' + CTRL[dev].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('') + '</table>'
+      + '<p class="c-tip">Strike straight out of a dodge for a move of its own. In menus: ' + (dev === 'pad' ? 'the stick or d-pad moves, <k class="pa">A</k> picks, <k class="pb">B</k> goes back, <k>LB</k> <k>RB</k> change tabs.' : dev === 'keys' ? 'arrows move, <k>Enter</k> picks, <k>Esc</k> closes.' : 'tap.') + '</p>';
+  };
+  let howDev = 'keys';
+  function howtoTab(d) { howDev = DEVS[(DEVS.indexOf(howDev) + d + 3) % 3]; $('howto').querySelector('.h-body').innerHTML = U.controlsHTML(howDev); S.audio.sfx('talk'); }
+  U.howto = function () {
+    howDev = S.input.device || 'keys'; const el = $('howto'); el.querySelector('.h-body').innerHTML = U.controlsHTML(howDev); el.classList.add('show'); document.body.classList.add('talking');
+    el.onclick = e => { const d = e.target.closest('[data-dev]'); if (d) { howDev = d.dataset.dev; el.querySelector('.h-body').innerHTML = U.controlsHTML(howDev); return; } U.howtoClose(); };
+    return new Promise(res => { howDone = res; if (S.test && S.test.auto) setTimeout(U.howtoClose, 40); });
+  };
+  U.howtoClose = function () { if (!howDone) return; const f = howDone; howDone = null; $('howto').classList.remove('show'); S.audio.sfx('ui'); try { localStorage.setItem('starhaven3d.howto', '1'); } catch (e) {} U.syncTalk(); f(); };
+  U.howtoSeen = () => { try { return !!localStorage.getItem('starhaven3d.howto'); } catch (e) { return true; } };
+  // the button for a prompt, on whatever she is being played with
+  U.glyph = act => { const d = S.input.device; if (d === 'touch') return ''; const P = { interact: '<k class="pa">A</k>', attack: '<k class="px">X</k>', dodge: '<k class="pb">B</k>', bow: '<k class="py">Y</k>', paint: '<k>LB</k>', lock: '<k>RB</k>' }, K = { interact: '<k>E</k>', attack: '<k>J</k>', dodge: '<k>K</k>', bow: '<k>B</k>', paint: '<k>Q</k>', lock: '<k>Tab</k>' }; return (d === 'pad' ? P : K)[act] || ''; };
   // while anyone is talking (or the story has the camera), the action buttons step aside
   U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy)));
+  const PICK = { interact: 1, attack: 1, dodge: 1 }, MOVE = { up: -1, left: -1, down: 1, right: 1 };
   U.key = function (act) {
-    if (act === 'pause') { if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
-    if ($('menu').classList.contains('show')) return true;
+    if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
+    if ($('menu').classList.contains('show')) { if (S.menu && S.menu.key) S.menu.key(act); return true; }
+    if (howDone) { if (PICK[act] || act === 'back' || act === 'any') U.howtoClose(); else if (act === 'tabL' || act === 'tabR' || MOVE[act]) howtoTab(MOVE[act] || (act === 'tabL' ? -1 : 1)); return true; }
+    if (!$('title').hidden) { titleKey(act); return true; }
     if (!U.blocking()) return false;
-    if (choosing) { if (act === 'interact' || act === 'attack') { const b = choosing.btns[choosing.sel]; if (b) b.click(); } return true; }
-    if (act === 'interact' || act === 'attack' || act === 'any' || act === 'dodge') U.tap();
+    if (choosing) {
+      if (MOVE[act]) { choosing.sel = (choosing.sel + MOVE[act] + choosing.btns.length) % choosing.btns.length; choosing.btns.forEach((b, i) => b.classList.toggle('sel', i === choosing.sel)); S.audio.sfx('talk'); }
+      else if (PICK[act]) { const b = choosing.btns[choosing.sel]; if (b) b.click(); }
+      return true;
+    }
+    if (PICK[act] || act === 'any' || act === 'back') U.tap();
     return true;
   };
 
@@ -108,7 +154,7 @@
     el.classList.add('on'); el.querySelector('b').textContent = w.name || ''; el.querySelector('i').style.width = Math.max(0, w.hp / w.maxHp * 100) + '%';
   };
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
-  U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
+  U.prompt = function (text) { const p = $('prompt'); if (text) { const h = U.glyph('interact') + '<span>' + String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</span>'; if (p.dataset.h !== h) { p.innerHTML = h; p.dataset.h = h; } p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
   let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
   let areaT = 0; U.area = function (name, sub) { $('toast').classList.remove('show');   /* a new place clears any old hint */ const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
   U.fade = function (on) { $('fade').classList.toggle('on', on); return new Promise(r => setTimeout(r, 650)); };
@@ -124,9 +170,9 @@
   // ---- the menu: pause, how the picture is drawn, sound, the frame rate, start again
   const QN = { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }; let qi = 'auto';
   U.menu = function (open) {
-    if (open && S.menu) S.menu.render();
+    if (open && S.menu) { S.menu.padOn = S.input.device === 'pad'; S.menu.navI = 0; S.menu.render(); }
     $('menu').classList.toggle('show', open); S.paused = open; S.audio.sfx('ui');
-    if (open) setTimeout(() => $('menu').querySelector('button').focus(), 0);
+    if (open && !(S.menu && S.menu.padOn)) setTimeout(() => { const b = $('menu').querySelector('.m-body button'); if (b) b.focus(); }, 0);
   };
   function wire() {
     // (the pause menu's buttons are handled in src/menu.js)

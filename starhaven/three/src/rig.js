@@ -115,6 +115,7 @@
     joint(J.spine, 0, torsoLen * 0.5, 0, 'chest');
     joint(J.chest, 0, torsoLen * 0.48, 0, 'neck');
     joint(J.neck, 0, H * 0.036, 0, 'head');
+    J.back = { segs: [], cz: L.cloak ? -H * 0.072 : null, shW, torsoLen, legLen, H };   // what lies on her back, layer by layer: cloak, then bow and quiver, then hair over all of it
 
     // ---- the torso: hips, a waist, the ribcage, rounded shoulders; flattened front to back
     const tor = loft([[0, -0.03], [hipW * 0.9, -0.015], [hipW * 1.06, torsoLen * 0.08], [waist, torsoLen * 0.42], [shW * (fem ? 0.74 : 0.82), torsoLen * 0.74], [shW * 0.9, torsoLen * 0.9], [shW * 0.55, torsoLen * 1.0], [H * 0.03, torsoLen * 1.04]], L.top, { radial: 20 });
@@ -125,7 +126,7 @@
       kn.add(M(new THREE.SphereGeometry(H * 0.012, 8, 6), L.scarf, { ink: false }));
       for (const [rz, l] of [[0.35, 0.075], [-0.15, 0.06]]) { const t = M(new THREE.ConeGeometry(H * 0.014, H * l, 6), L.scarf, { inkW: 0.5 }); t.scale.z = 0.4; t.rotation.set(0.25, 0, Math.PI + rz); t.position.set(Math.sin(rz) * H * l * 0.5, -H * l * 0.5, H * 0.004); kn.add(t); } }
     if (L.quiver) {   // a quiver on her back, slanted, three grey-goose fletchings showing over her shoulder
-      const q = new THREE.Group(); q.position.set(H * 0.045, torsoLen * 0.6, -H * 0.07); q.rotation.set(-0.12, 0, -0.42); J.spine.add(q);
+      const qz = -H * (L.cloak ? 0.12 : 0.07), q = new THREE.Group(); q.position.set(H * 0.045, torsoLen * 0.6, qz); q.rotation.set(-0.12, 0, -0.42); J.spine.add(q); J.back.segs.push({ ax: H * 0.045 - 0.41 * H * 0.13, ay: torsoLen * 0.6 - 0.91 * H * 0.13, bx: H * 0.045 + 0.41 * H * 0.2, by: torsoLen * 0.6 + 0.91 * H * 0.2, z: qz, w: H * 0.032 });
       q.add(M(new THREE.CylinderGeometry(H * 0.026, H * 0.02, H * 0.27, 10), L.quiver, { inkW: 0.7 }));
       const qb = M(new THREE.TorusGeometry(H * 0.026, H * 0.005, 4, 12), L.trim, { ink: false }); qb.rotation.x = Math.PI / 2; qb.position.y = H * 0.12; q.add(qb);
       for (let i = 0; i < 3; i++) { const f = M(new THREE.ConeGeometry(H * 0.012, H * 0.06, 4), i === 1 ? '#e8eef8' : '#b8c0d0', { ink: false }); f.scale.z = 0.3; f.position.set((i - 1) * H * 0.012, H * 0.17, 0); f.rotation.z = (i - 1) * 0.15; q.add(f); } }
@@ -231,7 +232,9 @@
 
     // ---- what they carry
     if (L.daggers) { J.daggers = []; for (const n of ['R', 'L']) { const d = dagger(H); J.daggers.push(d); J['grip' + n].add(d); } }
-    if (L.bow) { J.bowM = bow(H); J.bowBack = joint(J.spine, 0, torsoLen * 0.62, -H * 0.075); J.bowBack.add(J.bowM); }
+    if (L.bow) { J.bowM = bow(H); const rz = 0.95, zb = -H * (L.cloak ? 0.13 : 0.085), sc = 0.62; J.bowBack = joint(J.spine, 0, torsoLen * 0.58, zb); J.bowBack.rotation.z = rz; J.bowBack.add(J.bowM);
+      const gx = H * 0.42 * 0.04 * sc; J.bowM.position.set(gx, 0, 0); J.bowM.scale.setScalar(sc); J.bowRest = { pos: J.bowM.position.clone(), sc };   /* the grip at the middle of her back, the limbs from right shoulder to left hip */
+      const dx = -Math.sin(rz) * H * 0.24, dy = Math.cos(rz) * H * 0.24; J.back.segs.push({ ax: dx, ay: torsoLen * 0.58 + dy, bx: -dx, by: torsoLen * 0.58 - dy, z: zb, w: H * 0.045 }); }
     if (L.pole) { const pl = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 1.5, 5), '#4a3a2a', { inkW: 0.5 }); pl.position.y = H * 0.2; pl.rotation.z = 0.15; J.gripR.add(pl);
       const hk = M(new THREE.TorusGeometry(H * 0.025, H * 0.004, 4, 10, Math.PI * 1.4), '#c8a050', { ink: false }); hk.position.y = H * 0.95; pl.add(hk); }
     if (L.broom) { const br = M(new THREE.CylinderGeometry(H * 0.009, H * 0.009, H * 0.75, 5), '#8a6440', { inkW: 0.5 }); br.position.y = -H * 0.2; br.rotation.x = 0.4; J.gripR.add(br);
@@ -246,7 +249,7 @@
     if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: 14, rows: 5, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * 1.08, flare: L.skirt ? 1.55 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.train) sims.push(cloth(root, { ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
-    if (L.cloak) sims.push(cloth(root, { ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
+    if (L.cloak) sims.push(cloth(root, { back: true, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
     if (L.glowCol) { const gl = S.gfx.glowSprite(L.glowCol, H * 2.2, 0.26); gl.position.y = H * 0.55; root.add(gl); }
@@ -271,6 +274,27 @@
     const s0 = pts[0].clone(), s1 = pts[16].clone();
     const str = new THREE.Line(new THREE.BufferGeometry().setFromPoints([s0, V(s0.x, 0, 0), s1]), new THREE.LineBasicMaterial({ color: '#e8e0c8' })); g.add(str); g.userData = { str, s0 };
     return g;
+  }
+  // the bow in her hand: upright (canted a little), its belly toward the target, the grip in her left fist; the string
+  // comes back to her right hand as she draws, and an arrow lies on it from the nock to past the grip
+  const _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _bx = V(), _by = V(), _bz = V(), _bp = V(), _gq = new THREE.Quaternion();
+  function holdBow(fig, k, pitch) {
+    const J = fig.J, b = J.bowM, H = fig.H, r = H * 0.42, yaw = fig.group.rotation.y;
+    _bx.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));   // where she aims
+    _by.set(0, 1, 0).addScaledVector(_bz.set(Math.cos(yaw), 0, -Math.sin(yaw)), -0.18); _bz.crossVectors(_bx, _by).normalize(); _by.crossVectors(_bz, _bx).normalize();
+    _bm.makeBasis(_bx, _by, _bz); _bq.setFromRotationMatrix(_bm);
+    J.gripL.updateWorldMatrix(true, false); J.gripL.getWorldQuaternion(_gq); _bp.setFromMatrixPosition(J.gripL.matrixWorld);
+    _bp.addScaledVector(_bx, -r * 0.22);   // the grip (not the bow's centre) in her fist
+    b.quaternion.copy(_gq.invert().multiply(_bq)); b.position.copy(J.gripL.worldToLocal(_bp.clone())); b.updateMatrixWorld(true);
+    // the string to her right hand, as far as she has drawn
+    const u = b.userData, ps = u.str.geometry.attributes.position, hand = V().setFromMatrixPosition(J.gripR.matrixWorld), loc = b.worldToLocal(hand);
+    const nx = S.lerp(u.s0.x, Math.min(u.s0.x, loc.x), k), ny = S.lerp(0, S.clamp(loc.y, -r * 0.2, r * 0.2), k), nz = S.lerp(0, S.clamp(loc.z, -r * 0.15, r * 0.15), k);
+    ps.setXYZ(1, nx, ny, nz); ps.needsUpdate = true;
+    if (!J.nocked) { const g = new THREE.Group(), L = H * 0.48; const sh = M(new THREE.CylinderGeometry(H * 0.004, H * 0.004, L, 5), '#c8a070', { ink: false }); sh.rotation.z = -Math.PI / 2; sh.position.x = L / 2; g.add(sh);
+      const hd = M(new THREE.ConeGeometry(H * 0.009, H * 0.03, 4), '#d8e0ec', { inkW: 0.5 }); hd.rotation.z = -Math.PI / 2; hd.position.x = L + H * 0.012; g.add(hd);
+      for (const a of [0, 2.1, 4.2]) { const f = M(new THREE.PlaneGeometry(H * 0.05, H * 0.014), '#f0f0f8', { ink: false, side: THREE.DoubleSide }); f.position.set(H * 0.03, Math.sin(a) * H * 0.007, Math.cos(a) * H * 0.007); f.rotation.x = a; g.add(f); }
+      J.nocked = g; b.add(g); }
+    J.nocked.visible = k > 0.04; J.nocked.position.set(nx, ny, nz); J.nocked.rotation.set(0, 0, Math.atan2(-ny, r * 0.22 - nx));   /* from the nock, across the grip */
   }
   R.setBowDraw = function (fig, k) { const b = fig.J.bowM; if (!b) return; const u = b.userData, p = u.str.geometry.attributes.position; p.setX(1, u.s0.x - k * fig.H * 0.32); p.needsUpdate = true; };
 
@@ -438,6 +462,7 @@
       const a = this.p[i - 1], b = this.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, this.seg / d);
       _v.subVectors(b, hcW); const dd = _v.length(); if (dd < hr) b.copy(hcW).addScaledVector(_v, hr / (dd || 1));
     }
+    if (this.J.back && n > 3) backLayer(this.J, this.p, 2, 'hair');
     // the tube, written in the head's own space
     _mi.copy(M4).invert(); const pos = this.geo.attributes.position, rad = o.radial || 6, w0 = o.w0, w1 = o.w1 == null ? o.w0 * 0.15 : o.w1, flat = o.flat || 0.45;
     for (let i = 0; i < n; i++) {
@@ -536,7 +561,7 @@
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
       if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
-      else { const x = (c / (cols - 1) - 0.5) * o.w * (1 + k * 0.35); rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 - Math.abs(x) * 0.25)); }
+      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * 0.35), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.55) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap)); }   /* a cloak curls forward round the shoulders */
     }
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
@@ -546,6 +571,21 @@
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
     return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null };
+  }
+  // ---- layers on her back. In the spine's own space (x across, y up, z forward, the back at z < 0): the cloak may
+  // not come further out than a strap that lies over it (the bow, the quiver); hair may not come further in than the
+  // cloak, and over a strap it lies on top of it. Nothing on her back passes through anything else.
+  const _sp = new THREE.Matrix4(), _spi = new THREE.Matrix4(), _l = V();
+  function segDist(x, y, s) { const vx = s.bx - s.ax, vy = s.by - s.ay, t = S.clamp(((x - s.ax) * vx + (y - s.ay) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(x - s.ax - vx * t, y - s.ay - vy * t); }
+  function backLayer(J, pts, from, kind) {
+    const B = J.back, H = B.H; _sp.copy(J.spine.matrixWorld); _spi.copy(_sp).invert();
+    for (let i = from; i < pts.length; i++) {
+      _l.copy(pts[i]).applyMatrix4(_spi); let z = _l.z; const x = _l.x, y = _l.y;
+      if (z > -H * 0.01 || Math.abs(x) > B.shW * 1.25 || y > B.torsoLen * 1.25 || y < -B.legLen * 0.9) continue;   // only what is behind her back
+      if (kind === 'cloth') { z = Math.min(z, y < B.torsoLen * 0.35 ? -H * 0.105 : -H * 0.062); for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.03) z = Math.max(z, sg.z + H * 0.022); }   // outside her tunic, under the strap
+      else { let lim = B.cz != null && y < B.torsoLen * 1.02 ? B.cz - H * 0.022 : -H * 0.04; for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.035) lim = Math.min(lim, sg.z - H * 0.03); z = Math.min(z, lim); }   // over everything
+      if (z !== _l.z) { _l.z = z; pts[i].copy(_l.applyMatrix4(_sp)); }
+    }
   }
   function stepCloth(sim, fig, dt, colliders) {
     const o = sim.o, Mw = o.at.matrixWorld, cols = sim.cols, rows = sim.rows, ring = sim.ring, wrap = sim.wrap;
@@ -574,6 +614,7 @@
         const dd = cl.length(); if (dd < C.r) b.addScaledVector(cl, (C.r - dd) / (dd || 1));
       }
     }
+    if (o.back && fig.J.back && fig.J.back.segs.length) backLayer(fig.J, sim.p, cols, 'cloth');
     _mi.copy(fig.group.matrixWorld).invert(); const pos = sim.geo.attributes.position, cc = wrap ? cols + 1 : cols;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { _c.copy(sim.p[r * cols + (c % cols)]).applyMatrix4(_mi); pos.setXYZ(r * cc + c, _c.x, _c.y, _c.z); }
     pos.needsUpdate = true; sim.geo.computeVertexNormals();
@@ -773,12 +814,13 @@
     if (J.daggers) { const out = m === 'attack' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
     if (J.bowM) {
       const inHand = m === 'bow';
-      if (inHand && J.bowM.parent !== J.gripL) { J.gripL.add(J.bowM); J.bowM.position.set(0, 0, 0); J.bowM.rotation.set(Math.PI / 2, 0, -Math.PI / 2); }
-      if (!inHand && J.bowM.parent !== J.bowBack) { J.bowBack.add(J.bowM); J.bowM.position.set(0, 0, 0); J.bowM.rotation.set(0, Math.PI / 2, 0.5); }
-      R.setBowDraw(fig, inHand ? S.clamp(k, 0, 1) : 0);
+      if (inHand && J.bowM.parent !== J.gripL) { J.gripL.add(J.bowM); J.bowM.scale.setScalar(1); }
+      if (!inHand && J.bowM.parent !== J.bowBack) { J.bowBack.add(J.bowM); J.bowM.rotation.set(0, 0, 0); J.bowM.position.copy(J.bowRest.pos); J.bowM.scale.setScalar(J.bowRest.sc); R.setBowDraw(fig, 0); if (J.nocked) J.nocked.visible = false; }
+      J.bowHeld = inHand ? S.clamp(k, 0, 1) : -1;
     }
     // ---- the simulated things: hair and cloth, after the body has been posed this frame
     fig.group.updateMatrixWorld(true);
+    if (J.bowM && J.bowHeld >= 0) holdBow(fig, J.bowHeld, a.aimPitch || 0);
     const hcW = J.hc.clone().applyMatrix4(J.head.matrixWorld), hr = fig.J.headR * 1.12;
     const near = !S.gfx.camera || S.gfx.camera.position.distanceToSquared(gp) < 900;   // far away, hair and cloth hold still
     const cdt = Math.min(dt, 1 / 30);

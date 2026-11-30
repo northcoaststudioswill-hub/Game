@@ -69,6 +69,9 @@
       case 'thud': tone(70, 0.6, 'sine', 0.12, -40); hiss(0.5, 0.09, 400, 120); break;
       case 'howl': tone(300, 1.6, 'sawtooth', 0.04, 260); tone(302, 1.6, 'sine', 0.05, 250, 0.05); break;
       case 'stair': for (let i = 0; i < 12; i++) tone(262 * Math.pow(2, i / 12), 0.5, 'sine', 0.035, 0, i * 0.18); break;
+      case 'creak': tone(140, 0.35, 'sawtooth', 0.012, 60); hiss(0.25, 0.02, 600, 900); break;                           // a bow at half draw
+      case 'twang': tone(196, 0.4, 'triangle', 0.06, -60); tone(392, 0.2, 'sine', 0.025, -120); break;                      // the string, let go
+      case 'thunk': tone(110, 0.14, 'square', 0.06, -50); hiss(0.07, 0.07, 1600); tone(660, 0.06, 'triangle', 0.025, 0, 0.01); break;   // an arrow, landing in something
       // the ash that walks
       case 'ashRise': hiss(0.7, 0.07, 200, 1400); tone(60, 0.7, 'sine', 0.08, 30); break;                                   // something getting up out of the ground
       case 'emberCharge': hiss(0.7, 0.04, 600, 3200); tone(220, 0.7, 'triangle', 0.02, 440); break;                       // a wisp drawing breath
