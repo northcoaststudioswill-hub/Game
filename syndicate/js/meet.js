@@ -11,7 +11,7 @@
     const el = document.createElement('div'); el.id = 'talk';
     el.innerHTML = '<div class="c-bar top"></div><div class="tk-box"><b class="tk-name"></b><p class="tk-text"></p><span class="tk-hint"></span><div class="tk-choices"></div></div><button class="c-skip mini">Skip</button>';
     $('ui').appendChild(el); $('ui').classList.add('talking');
-    D = G.talk = { o: opts, i: -1, t: 0, shown: 0, el, actors: [], you: null, npcC: null };
+    D = G.talk = { openAt: performance.now(), o: opts, i: -1, t: 0, shown: 0, el, actors: [], you: null, npcC: null };
     const w = W.walker;
     if (opts.place === 'arena') {
       if (!G.fight.active && G.fight.exStop) G.fight.exStop();                  // sweep the pit: no limbs or blood left over from the last bout
@@ -25,7 +25,8 @@
     } else { const ex = opts.you[0] - opts.npc[0], ez = opts.you[1] - opts.npc[1], ed = Math.hypot(ex, ez) || 1; if (ed < 2.3) opts.you = [opts.npc[0] + ex / ed * 2.3, opts.npc[1] + ez / ed * 2.3];       // never film two people standing on each other's toes
       { const hb = W.get('hub'); if (hb.blocked && hb.blocked(opts.you[0], opts.you[1])) { let best = null; for (let rr = 0.3; rr <= 3.6 && !best; rr += 0.3) for (let k = 0; k < 12 && !best; k++) { const fx = opts.you[0] + Math.cos(k * 0.5236) * rr, fz = opts.you[1] + Math.sin(k * 0.5236) * rr; if (!hb.blocked(fx, fz) && Math.hypot(fx - opts.npc[0], fz - opts.npc[1]) > 1.6) best = [fx, fz]; } if (best) opts.you = best; } }       // never stand the player inside a stall or the lamp
       w.x = opts.you[0]; w.z = opts.you[1]; w.target = null; w.path = null; w.emote = null; w.face = Math.atan2(opts.npc[0] - w.x, opts.npc[1] - w.z); }
-    el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; G.audioInit(); advance(); });
+    el.addEventListener('pointerdown', e => { if (e.target.closest('button') || performance.now() - D.openAt < 450) return;       // a tap meant for something else as the conversation opens does not also skip its first line
+ G.audioInit(); advance(); });
     el.querySelector('.c-skip').onclick = () => finish(true);
     advance(); talk.update(0, lastNow); if (gfx.veil) gfx.veil(0.4);
   }
