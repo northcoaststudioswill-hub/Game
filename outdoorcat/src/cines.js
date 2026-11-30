@@ -41,13 +41,13 @@ function blendTo(c0,c1,u){const e=ease2(u);return[mix(c0[0],c1[0],e),mix(c0[1],c
  rtext(touchSeen?'TAP TO SKIP':'ANY BUTTON: SKIP',VW-10,bar*.3,1,'#8d94a8',null)}})();
 /* ---------------- the scenes ---------------- */
 function cineWild(P,name,sub,id){const R=P.R||150,a0=Math.atan2(C.y-P.y,C.x-P.x),start=catEye();
- const orbit=u=>{const a=a0+u*1.5,rr=R*.72-u*10;return[[P.x+Math.cos(a)*rr,95-u*25,P.y+Math.sin(a)*rr],[P.x-Math.cos(a)*rr*.25,4,P.y-Math.sin(a)*rr*.25],.85]};
+ const orbit=u=>{const a=a0+u*1.3,rr=R*.95+40;return[[P.x+Math.cos(a)*rr,150-u*30,P.y+Math.sin(a)*rr],[P.x,4,P.y],.8]};
  return cinePlay(id||('wild:'+P.id),[{d:1.2,cam:u=>blendTo(start,orbit(0),u)},{d:4.2,cam:orbit,cap:name,sub},{d:1.1,cam:u=>blendTo(orbit(1),catEye(),u)}],0,true)}
-function cineTreasure(it){const start=catEye(),orb=u=>{const a=u*2.4+.6;return[[C.x+Math.cos(a)*42,20-u*6,C.y+Math.sin(a)*42],[C.x,6,C.y],.62]};
+function cineTreasure(it){const start=catEye(),orb=u=>{const a=u*1.6+.9;return[[C.x+Math.cos(a)*70,34-u*6,C.y+Math.sin(a)*70],[C.x,7,C.y],.7]};
  return cinePlay('treasure:'+it,[{d:.8,cam:u=>blendTo(start,orb(0),u)},{d:3,cam:orb,cap:'A TREASURE!',sub:ITEMS[it].n+'. GET IT HOME.',on:u=>{if(Math.random()<.4)RUN.parts.push({x:C.x+R(-8,8),y:C.y+R(-8,8),z:4,vx:R(-12,12),vy:R(-12,12),vz:R(20,40),life:.8,c:'#ffd94d'})}},{d:.8,cam:u=>blendTo(orb(1),catEye(),u)}],0,true)}
 function cineNight(){const fx=C.ax||0,fy=C.ay||1,start=catEye(),up=u=>[[C.x-fx*60,60+u*240,C.y-fy*60+40],[C.x+fx*300,0,C.y+fy*300-200],.9];
  return cinePlay('night',[{d:3.4,cam:u=>blendTo(start,up(1),u),cap:'NIGHT FALLS ON FAIRLOOK GROVE.',sub:pickOne(['THE OWLS ARE AWAKE.','THE STREETLIGHTS BUZZ ON, ONE BY ONE.','SOMEWHERE, A RACCOON STRETCHES.','THE COYOTES COME OUT TO THE PARKS.','THE PORCH LIGHTS MEAN SOMEBODY IS HOME.'])},{d:1.8,cam:u=>blendTo(up(1),catEye(),u)}],.4)}
-function cineVan(v){const start=catEye(),track=u=>{const tx=v.tx||0,ty=v.ty||1;return[[v.x-ty*80+tx*20,40,v.y+tx*80+ty*20],[v.x,6,v.y],.75]};
+function cineVan(v){const start=catEye(),track=u=>{const tx=v.tx||0,ty=v.ty||1;const sd=((C.x-v.x)*-ty+(C.y-v.y)*tx)>0?-1:1;return[[v.x-ty*110*sd+tx*30,62,v.y+tx*110*sd+ty*30],[v.x,6,v.y],.75]};
  return cinePlay('van',[{d:.8,cam:u=>blendTo(start,track(0),u)},{d:2.6,cam:track,cap:'ANIMAL CONTROL.',sub:pickOne(['THEY HAVE A NET. YOU HAVE LEGS.','HIDE. UNDER A CAR, IN A BUSH. NOW.','NOT TODAY, VAN.','THE WHOLE STREET HEARS THAT ENGINE.'])},{d:.9,cam:u=>blendTo(track(1),catEye(),u)}],.6)}
 function cineStorm(){const start=catEye(),hi=u=>[[C.x+80-u*40,180+u*60,C.y+220],[C.x,0,C.y-120],.95];
  return cinePlay('storm',[{d:3.6,cam:u=>blendTo(start,hi(u),Math.min(1,u*2)),cap:'A STORM IS ROLLING IN.',sub:pickOne(['STAY OUT OF THE PUDDLES.','WATCH FOR FALLING BRANCHES.','THE PORCHES ARE DRY. THE NEIGHBORS ARE NICE.','THE GUTTERS ARE ALREADY SINGING.']),on:u=>{if(u>.35&&u<.4)RUN.flash=1}},{d:1.4,cam:u=>blendTo(hi(1),catEye(),u)}],.7)}
