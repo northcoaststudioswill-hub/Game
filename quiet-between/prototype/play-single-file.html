@@ -3309,7 +3309,7 @@ function lineTick(dt) {
   if (!L_.over) return; L_.t += dt; const wait = 3 + Math.max(0, stand('council'));
   L_.dot.visible = true; L_.dot.position.set(p.x, 1.3, p.z); L_.dot.scale.setScalar(.25 + Math.sin(G.t * 20) * .05);
   if (!L_.warned) { L_.warned = true; SFX.warn(true); say(L('WARDEN~', 'Convict. You are over the Concession line. Lethal force in three.'), 'There\'s a red dot on my chest from somewhere I can\'t see.'); if (!L_.firstTime) { L_.firstTime = true; standAdd('council', -1, 'over the Landing line'); } }
-  L_.shotT = (L_.shotT ?? wait) - dt; if (L_.t > wait && L_.shotT <= 0) { L_.shotT = 1.6; const fake = { x: L_.x - 40, z: p.z - 30, yaw: Math.atan2(p.x - (L_.x - 40), p.z - (p.z - 30)), T: { scale: 1 } }; fireBolt(fake, p.x, 1.1, p.z); }
+  L_.shotT = (L_.shotT ?? wait) - dt; if (L_.t > wait && L_.shotT <= 0) { L_.shotT = 1.6; const fz = clamp(p.z - 5, -43, -9), fx = Math.max(-39, p.x - 12), fake = { x: fx, z: fz, yaw: Math.atan2(p.x - fx, p.z - fz), T: { scale: 1 } }; fireBolt(fake, p.x, 1.1, p.z); const bt = bolts[bolts.length - 1]; if (bt) bt.life = 3; }
   if (L_.t > wait + 6 && !L_.patrol && (!G.enc || G.enc.done)) { L_.patrol = true; for (let i = 0; i < 3; i++) { const e = spawnEnemy(i === 1 ? 'wardenGun' : 'warden', L_.x - 14 - i * 2, p.z - 6 + i * 3); e.wake = .5 + i * .4; } say(L('WARDEN!', 'Concession wardens. Hands where we can see them, convict.')); }
 }
 // ---- a supply pod from the voyage, its orbit finally decayed: a streak, an impact, and acid eating the prize
@@ -5926,7 +5926,7 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { scene, MER, MEDS, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { scene, MER, MEDS, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 
