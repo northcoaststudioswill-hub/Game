@@ -24,6 +24,7 @@
     if (P.act && P.act.type === 'netted') return poseNetted(dt, t);
     if (P.vault) return poseVault(dt, t);
     if (P.act && P.act.type === 'kick') return poseKick(dt, t);
+    if (P.act && P.act.type === 'heroland') return poseHeroLand(dt, t);
     if (P.act && P.act.type === 'skid') return poseSkid(dt, t);
     const sp = Math.hypot(P.vel.x, P.vel.z);
     anim.gait = damp(anim.gait, P.grounded ? clamp(sp / 1.2, 0, 1) : 0, 10, dt);
@@ -356,6 +357,19 @@
     rig.position.set(P.pos.x, P.visY, P.pos.z);
     rig.rotation.y = P.yaw;
     N.pelvis.position.y = lerp(1.0, 0.85, w);
+  }
+  // Hero landing: down on the left knee, right foot planted, right fist on the ground, then up.
+  function poseHeroLand(dt, t) {
+    const N = nodes, k = clamp(P.act.t / P.act.dur, 0, 1), d = k < 0.7 ? 1 : 1 - smooth((k - 0.7) / 0.3);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(0.55 * d, 0.15 * d, 0);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * d;
+    N.neck.rotation.x = lerp(0.3, -0.5, smooth(clamp((k - 0.35) / 0.3, 0, 1))) * d; N.head.rotation.x = -0.2 * d;
+    N.hipL.rotation.set(-0.2 * d, 0, 0.1 * d); N.kneeL.rotation.x = 2.2 * d; N.ankleL.rotation.x = 0.6 * d; N.footL.rotation.x = 0.6 * d;   // knee down
+    N.hipR.rotation.set(-1.6 * d, 0, -0.15 * d); N.kneeR.rotation.x = 1.9 * d; N.ankleR.rotation.x = -0.2 * d;   // foot planted
+    N.shoulderR.rotation.set(-0.9 * d, 0, -0.25 * d); N.elbowR.rotation.x = -0.2 * d; curlFingers('R', -1, 1.4);   // fist down
+    N.shoulderL.rotation.set(0.7 * d, 0, 0.55 * d); N.elbowL.rotation.x = -0.5 * d; curlFingers('L', 1, 0.3);   // arm back
+    plantFeet(dt);
   }
   // Front kick with the right leg.
   function poseKick(dt, t) {

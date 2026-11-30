@@ -1845,6 +1845,18 @@
     if (!P.swim && !P.crouch) top *= (1 + 0.22 * shiftK('legs')) * STRETCH.stride;   // cat legs run faster; so do stilts
     if (P.glide) top = TUNE.glideSpeed * 0.9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
+    // Slopes: running downhill speeds her up, uphill slows her, and a steep slope pulls her down it.
+    P.slope = 0;
+    if (P.grounded && !P.swim && !P.climb) {
+      const e = 0.3, gAt = (x, z) => { probe.pos.set(x, P.pos.y + 0.4, z); return groundBelow(probe, 0.01, 0.8); };
+      const gx = (gAt(P.pos.x + e, P.pos.z) - gAt(P.pos.x - e, P.pos.z)) / (2 * e), gz = (gAt(P.pos.x, P.pos.z + e) - gAt(P.pos.x, P.pos.z - e)) / (2 * e);
+      if (Math.abs(gx) + Math.abs(gz) > 0.05 && Math.abs(gx) < 1.5 && Math.abs(gz) < 1.5) {
+        const along = sp0 > 0.5 ? (P.vel.x * gx + P.vel.z * gz) / sp0 : 0;   // + uphill, - downhill
+        P.slope = along;
+        top *= clamp(1 - 1.2 * along, 0.55, 1.6);
+        if (!lowAct()) { P.vel.x -= gx * 2.2 * dt; P.vel.z -= gz * 2.2 * dt; }
+      }
+    }
 
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
     const kickNow = input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded);
@@ -1854,7 +1866,8 @@
       if (P.grounded && !P.crouch) {
         P.act = { type: 'roll', t: 0, dur: 0.6 };
         sfx('whoosh');
-        P.vel.x = Math.sin(P.yaw) * 7.5; P.vel.z = Math.cos(P.yaw) * 7.5;
+        const rs = Math.max(7.5, sp0 * 1.05);   // rolling out of a sprint keeps the sprint
+        P.vel.x = Math.sin(P.yaw) * rs; P.vel.z = Math.cos(P.yaw) * rs;
       } else if (!P.grounded) P.act = { type: 'flip', t: 0, dur: 0.55 };
     }
     // Reversing at full speed: skid to a stop first, then turn round.
@@ -1890,15 +1903,26 @@
     }
     // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
     const T0 = P.act && P.act.type;
-    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted';
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 1.0, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20 }[T0]) * dt);
+      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
       const steer = P.flingT > 0 ? rate * 0.06 : rate;   // flung (a slingshot, a swing let go): steer gently, keep the speed
-      P.vel.x = damp(P.vel.x, wx * top, steer, dt);
-      P.vel.z = damp(P.vel.z, wz * top, steer, dt);
+      const sp = Math.hypot(P.vel.x, P.vel.z);
+      if (P.grounded && sp > 4.5 && mag > 0.3 && !P.crouch && !P.carry) {   // at speed she carves: the turn is limited, the speed carries
+        const cur = Math.atan2(P.vel.x, P.vel.z), d = Math.atan2(Math.sin(Math.atan2(wx, wz) - cur), Math.cos(Math.atan2(wx, wz) - cur));
+        const turn = (2.4 + 20 / sp) * dt, ang = cur + clamp(d, -turn, turn), nsp = damp(sp, top * mag, 3, dt);
+        P.vel.x = Math.sin(ang) * nsp; P.vel.z = Math.cos(ang) * nsp;
+      } else if (!P.grounded && !P.swim) {   // in the air: steer, but don't brake below the speed she already has
+        const keep = Math.max(top, sp * 0.995);
+        if (mag > 0.05) { P.vel.x = damp(P.vel.x, wx * keep, steer, dt); P.vel.z = damp(P.vel.z, wz * keep, steer, dt); }
+        else { P.vel.x *= Math.exp(-0.4 * dt); P.vel.z *= Math.exp(-0.4 * dt); }
+      } else {
+        P.vel.x = damp(P.vel.x, wx * top, steer, dt);
+        P.vel.z = damp(P.vel.z, wz * top, steer, dt);
+      }
       if (mag > 0.05) {
         const want = Math.atan2(wx, wz);
         let d = want - P.yaw;
@@ -2026,6 +2050,9 @@
           } else {
             anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
             if (impact > 3) landSound(P.pos, impact, heroWeight());
+            if (impact > 9.5 && sp < 2.5 && !P.act && !P.carry) {   // a big drop standing still: the hero landing, one knee and a fist down
+              P.act = { type: 'heroland', t: 0, dur: 0.85 }; cam.shake = Math.max(cam.shake, 0.3); sfx('thunk', 1, P.pos);
+            }
             P.edgeLand = true;   // check the footing once she is down
           }
         }
@@ -2282,6 +2309,7 @@
     if (P.act && P.act.type === 'netted') return poseNetted(dt, t);
     if (P.vault) return poseVault(dt, t);
     if (P.act && P.act.type === 'kick') return poseKick(dt, t);
+    if (P.act && P.act.type === 'heroland') return poseHeroLand(dt, t);
     if (P.act && P.act.type === 'skid') return poseSkid(dt, t);
     const sp = Math.hypot(P.vel.x, P.vel.z);
     anim.gait = damp(anim.gait, P.grounded ? clamp(sp / 1.2, 0, 1) : 0, 10, dt);
@@ -2614,6 +2642,19 @@
     rig.position.set(P.pos.x, P.visY, P.pos.z);
     rig.rotation.y = P.yaw;
     N.pelvis.position.y = lerp(1.0, 0.85, w);
+  }
+  // Hero landing: down on the left knee, right foot planted, right fist on the ground, then up.
+  function poseHeroLand(dt, t) {
+    const N = nodes, k = clamp(P.act.t / P.act.dur, 0, 1), d = k < 0.7 ? 1 : 1 - smooth((k - 0.7) / 0.3);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(0.55 * d, 0.15 * d, 0);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.12 * d;
+    N.neck.rotation.x = lerp(0.3, -0.5, smooth(clamp((k - 0.35) / 0.3, 0, 1))) * d; N.head.rotation.x = -0.2 * d;
+    N.hipL.rotation.set(-0.2 * d, 0, 0.1 * d); N.kneeL.rotation.x = 2.2 * d; N.ankleL.rotation.x = 0.6 * d; N.footL.rotation.x = 0.6 * d;   // knee down
+    N.hipR.rotation.set(-1.6 * d, 0, -0.15 * d); N.kneeR.rotation.x = 1.9 * d; N.ankleR.rotation.x = -0.2 * d;   // foot planted
+    N.shoulderR.rotation.set(-0.9 * d, 0, -0.25 * d); N.elbowR.rotation.x = -0.2 * d; curlFingers('R', -1, 1.4);   // fist down
+    N.shoulderL.rotation.set(0.7 * d, 0, 0.55 * d); N.elbowL.rotation.x = -0.5 * d; curlFingers('L', 1, 0.3);   // arm back
+    plantFeet(dt);
   }
   // Front kick with the right leg.
   function poseKick(dt, t) {
@@ -9131,7 +9172,11 @@
     if (target) goal = new T.Vector3(target.pos.x, target.pos.y + target.h * 0.5, target.pos.z);
     if (!goal) goal = bodyPoint(0, 4, 9, new T.Vector3());
     if (goal.distanceTo(from) > it.def.range) goal.sub(from).setLength(it.def.range).add(from);
-    ITEMS.grapple = { state: 'out', tip: from.clone(), goal, target, item: it, t: 0, anchored: !target && insideSolid(goal.x + 0.0, goal.y, goal.z) || !target && !!vineSurface(goal) };
+    if (!target && vineSurface(goal)) {   // on a wall: the hook flies on up and catches its top edge, if that is within 4 m
+      const p = goal.clone().add(new T.Vector3(goal.x - from.x, 0, goal.z - from.z).setLength(0.15));
+      for (let up = 0; up < 4; up += 0.1) if (!insideSolid(p.x, p.y + up, p.z)) { if (up > 0) { goal.set(p.x, p.y + up - 0.15, p.z); var edge = true; } break; }
+    }
+    ITEMS.grapple = { state: 'out', tip: from.clone(), goal, target, item: it, t: 0, anchored: (typeof edge !== 'undefined' && edge) || !target && insideSolid(goal.x + 0.0, goal.y, goal.z) || !target && !!vineSurface(goal) };
     sfx('whoosh', 0.8); sfx('stretch', 0.5);
   }
   function vineSurface(p) { for (const [dx, dy, dz] of [[0, -0.2, 0], [0.2, 0, 0], [-0.2, 0, 0], [0, 0, 0.2], [0, 0, -0.2]]) if (insideSolid(p.x + dx, p.y + dy, p.z + dz)) return true; return false; }
@@ -9159,7 +9204,17 @@
       }
     } else if (G.state === 'pull') {
       const to = new T.Vector3().subVectors(G.goal, P.pos).add(vK.set(0, -1.2, 0)), d = to.length();
-      if (d < 1.1 || G.t > 1.8 || (P.grounded && G.t > 0.35)) { G.state = 'back'; P.vel.multiplyScalar(0.35); P.vel.y = Math.max(P.vel.y, 3.5); }
+      if (d < 1.1 || G.t > 1.8 || (P.grounded && G.t > 0.35)) {
+        G.state = 'back';
+        const hx = G.goal.x - P.pos.x, hz = G.goal.z - P.pos.z, hl = Math.hypot(hx, hz) || 1;
+        if (!P.grounded && G.anchored && hl < 1.6) {   // at the wall: in against it and catch the ledge (or climb on)
+          const bx = P.pos.x, bz = P.pos.z;
+          P.pos.x = G.goal.x - hx / hl * (TUNE.radius + 0.17); P.pos.z = G.goal.z - hz / hl * (TUNE.radius + 0.17);
+          if (tryGrab(hx / hl, hz / hl)) return;
+          P.pos.x = bx; P.pos.z = bz;
+        }
+        P.vel.multiplyScalar(0.35); P.vel.y = Math.max(P.vel.y, 3.5);
+      }
       else { P.vel.copy(to.multiplyScalar(13 / d)); P.grounded = false; P.act = null; P.glide = false; }
     } else if (G.state === 'back') { if (move(hand, 30)) ITEMS.grapple = null; }
   }

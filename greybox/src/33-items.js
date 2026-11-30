@@ -615,7 +615,11 @@
     if (target) goal = new T.Vector3(target.pos.x, target.pos.y + target.h * 0.5, target.pos.z);
     if (!goal) goal = bodyPoint(0, 4, 9, new T.Vector3());
     if (goal.distanceTo(from) > it.def.range) goal.sub(from).setLength(it.def.range).add(from);
-    ITEMS.grapple = { state: 'out', tip: from.clone(), goal, target, item: it, t: 0, anchored: !target && insideSolid(goal.x + 0.0, goal.y, goal.z) || !target && !!vineSurface(goal) };
+    if (!target && vineSurface(goal)) {   // on a wall: the hook flies on up and catches its top edge, if that is within 4 m
+      const p = goal.clone().add(new T.Vector3(goal.x - from.x, 0, goal.z - from.z).setLength(0.15));
+      for (let up = 0; up < 4; up += 0.1) if (!insideSolid(p.x, p.y + up, p.z)) { if (up > 0) { goal.set(p.x, p.y + up - 0.15, p.z); var edge = true; } break; }
+    }
+    ITEMS.grapple = { state: 'out', tip: from.clone(), goal, target, item: it, t: 0, anchored: (typeof edge !== 'undefined' && edge) || !target && insideSolid(goal.x + 0.0, goal.y, goal.z) || !target && !!vineSurface(goal) };
     sfx('whoosh', 0.8); sfx('stretch', 0.5);
   }
   function vineSurface(p) { for (const [dx, dy, dz] of [[0, -0.2, 0], [0.2, 0, 0], [-0.2, 0, 0], [0, 0, 0.2], [0, 0, -0.2]]) if (insideSolid(p.x + dx, p.y + dy, p.z + dz)) return true; return false; }
@@ -643,7 +647,17 @@
       }
     } else if (G.state === 'pull') {
       const to = new T.Vector3().subVectors(G.goal, P.pos).add(vK.set(0, -1.2, 0)), d = to.length();
-      if (d < 1.1 || G.t > 1.8 || (P.grounded && G.t > 0.35)) { G.state = 'back'; P.vel.multiplyScalar(0.35); P.vel.y = Math.max(P.vel.y, 3.5); }
+      if (d < 1.1 || G.t > 1.8 || (P.grounded && G.t > 0.35)) {
+        G.state = 'back';
+        const hx = G.goal.x - P.pos.x, hz = G.goal.z - P.pos.z, hl = Math.hypot(hx, hz) || 1;
+        if (!P.grounded && G.anchored && hl < 1.6) {   // at the wall: in against it and catch the ledge (or climb on)
+          const bx = P.pos.x, bz = P.pos.z;
+          P.pos.x = G.goal.x - hx / hl * (TUNE.radius + 0.17); P.pos.z = G.goal.z - hz / hl * (TUNE.radius + 0.17);
+          if (tryGrab(hx / hl, hz / hl)) return;
+          P.pos.x = bx; P.pos.z = bz;
+        }
+        P.vel.multiplyScalar(0.35); P.vel.y = Math.max(P.vel.y, 3.5);
+      }
       else { P.vel.copy(to.multiplyScalar(13 / d)); P.grounded = false; P.act = null; P.glide = false; }
     } else if (G.state === 'back') { if (move(hand, 30)) ITEMS.grapple = null; }
   }

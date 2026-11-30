@@ -102,6 +102,12 @@ Movement every game gets (no module to switch on):
 - **Kong vault**: sprinting at low cover up to 3.2 m deep she dives over it on both hands (shallower cover is still the
   speed vault). Vaults now work everywhere, not only in the yard.
 - **Slide to stand**: hold forward through the end of a slide and she pops up already running, speed kept.
+- **Momentum**: at speed she carves turns (a limited turn rate, the speed carries) instead of snapping round; a hard
+  reverse still skids. Downhill is faster and uphill slower, and a steep slope pulls her down it. A roll out of a sprint
+  keeps the sprint. In the air the stick steers without braking her below the speed she has, so long jumps, launches
+  and wall kicks carry.
+- **Landings**: a big drop standing still ends in a hero landing, one knee and a fist down; moving, she rolls out of it.
+- **Rope hook**: thrown at a wall, it catches the top edge if that is within 4 m, and the pull ends in a ledge hang.
 
 ### Stretch (module `stretch`, ability `power:stretch`)
 
@@ -278,7 +284,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 51 checks of movement, parkour, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 56 checks of movement, parkour, momentum, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -721,6 +727,7 @@ them.
 | greybox-v10 | `ced5a6d` | Test suite in the repo (stepped, 40 checks); stretch power: stretching arm and leg skeletons, swing, grab and yank, slingshot, spring jump |
 | greybox-v11 | `5226807` | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
 | greybox-v12 | `018cb91` | Parkour: ledge hang and shimmy, drop-hang, wall-run, kong vault, slide to stand; vaults in the city; steadier test keys |
+| greybox-v13 | (this commit) | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
