@@ -33,7 +33,8 @@
     // the trunk
     ell(V(hp.x, hp.y - H * 0.012, hp.z - H * 0.004), V(hipW * 1.28, H * 0.068, hipW * 0.95), ['hips', 'spine'], 'pelvis');
     for (const sd of [-1, 1]) ell(V(hp.x + sd * hipW * 0.48, hp.y - H * 0.03, hp.z - hipW * 0.42), V(hipW * 0.66, hipW * 0.72, hipW * 0.6), ['hips'], 'pelvis');   // glutes
-    ell(V(sp.x, sp.y + torsoLen * 0.4, sp.z), V(waist * 1.08, torsoLen * 0.24, waist * 0.82), ['spine', 'hips'], 'trunk');
+    ell(V(sp.x, sp.y + torsoLen * 0.4, sp.z), V(waist * 1.1, torsoLen * 0.3, waist * 0.8), ['spine', 'hips'], 'trunk');   // a human waist, the ribs and hips flowing into it
+    ell(V(sp.x, sp.y + torsoLen * 0.12, sp.z - H * 0.004), V((waist * 1.1 + hipW * 1.28) / 2, torsoLen * 0.18, hipW * 0.85), ['hips', 'spine'], 'trunk');   // the belly and the top of the hips
     ell(V(sp.x, sp.y + torsoLen * 0.72, sp.z - H * 0.004), V(shW * 0.8, torsoLen * 0.3, shW * 0.56), ['chest', 'spine'], 'trunk');
     if (soft) for (const sd of [-1, 1]) ell(V(sp.x + sd * shW * 0.3, sp.y + torsoLen * 0.66, sp.z + shW * 0.38), V(H * 0.03, H * 0.027, H * 0.024), ['chest'], 'trunk');   // a soft bust
     // the neck, and the slope from it to each shoulder

@@ -111,7 +111,7 @@
     const root = new THREE.Group(), J = {}, sims = [];
     const style = L.face || (young ? 'cute' : fem ? 'heroine' : 'pretty'), P = STY[style], cute = style === 'cute';
     const headR = H * (young ? 0.098 : style === 'heroine' ? 0.077 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.45 : fem ? 0.505 : 0.495), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;
-    const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? (L.sculpt ? 0.043 : 0.048) : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
+    const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? (L.sculpt ? 0.055 : 0.048) : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
     const legR = H * (0.03 + B * 0.01), armR = H * (fem ? 0.0205 : 0.025 + B * 0.008);
     const SK = !!L.skinned, Grp = () => SK ? new THREE.Bone() : new THREE.Group();   // a skinned figure's joints are bones
     const joint = (parent, x, y, z, name) => { const j = Grp(); j.position.set(x, y, z); parent.add(j); if (name) J[name] = j; return j; };
@@ -188,18 +188,18 @@
         const bt = M(new THREE.TorusGeometry(armR * 2.25, armR * 0.18, 5, 14), L.trim, { ink: false }); bt.rotation.x = Math.PI / 2; bt.position.y = -fore * 0.83; el.add(bt); }
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
-      if (L.sculpt) {   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
-        const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -armR * 0.9; if (!SK) { wr.add(palm); S.gfx.ink(palm, 0.5); }
-        const wb = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.22, 8, 6), hm); wb.position.set(-sd * armR * 0.18, armR * 0.1, -armR * 0.52); if (!SK) wr.add(wb);   // the knob of the wrist
+      if (L.sculpt) { const hR = armR * (SK ? 1.2 : 1);   /* the skinned bodies' hands a fifth larger */   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
+        const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(hR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -hR * 0.9; if (!SK) { wr.add(palm); S.gfx.ink(palm, 0.5); }
+        const wb = new THREE.Mesh(new THREE.SphereGeometry(hR * 0.22, 8, 6), hm); wb.position.set(-sd * hR * 0.18, hR * 0.1, -hR * 0.52); if (!SK) wr.add(wb);   // the knob of the wrist
         J['fingers' + n] = [];
-        for (let f = 0; f < 4; f++) { const fz = armR * (0.52 - f * 0.345), fl = armR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = armR * (0.135 - f * 0.01);   /* slimmer, with a little air between them */
-          const base = Grp(); base.position.set(0, -armR * 1.72, fz); base.rotation.set((1.5 - f) * 0.07, 0, sd * 0.06); wr.add(base);   /* fanned a touch */
+        for (let f = 0; f < 4; f++) { const fz = hR * (0.52 - f * 0.345), fl = hR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = hR * (0.135 - f * 0.01);   /* slimmer, with a little air between them */
+          const base = Grp(); base.position.set(0, -hR * 1.72, fz); base.rotation.set((1.5 - f) * 0.07, 0, sd * 0.06); wr.add(base);   /* fanned a touch */
           const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 3, 6), hm); s1.position.y = -fl * 0.55; if (!SK) base.add(s1);
           const mid = Grp(); mid.position.y = -fl * 1.08; base.add(mid); const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 0.9, fl * 0.8, 3, 6), hm); s2.position.y = -fl * 0.45; if (!SK) mid.add(s2);
           J['fingers' + n].push({ base, mid }); }
-        const tb = Grp(); tb.position.set(sd * armR * 0.12, -armR * 0.75, armR * 0.62); tb.rotation.set(0.7, 0, sd * 0.35); wr.add(tb);
-        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.2, armR * 0.45, 3, 6), hm); t1.position.y = -armR * 0.3; if (!SK) tb.add(t1);
-        const tm = Grp(); tm.position.y = -armR * 0.62; tb.add(tm); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.18, armR * 0.38, 3, 6), hm); t2.position.y = -armR * 0.25; if (!SK) tm.add(t2);
+        const tb = Grp(); tb.position.set(sd * hR * 0.12, -hR * 0.75, hR * 0.62); tb.rotation.set(0.7, 0, sd * 0.35); wr.add(tb);
+        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(hR * 0.2, hR * 0.45, 3, 6), hm); t1.position.y = -hR * 0.3; if (!SK) tb.add(t1);
+        const tm = Grp(); tm.position.y = -hR * 0.62; tb.add(tm); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(hR * 0.18, hR * 0.38, 3, 6), hm); t2.position.y = -hR * 0.25; if (!SK) tm.add(t2);
         J['thumb' + n] = { base: tb, mid: tm };
       } else {
       const hand = M(new THREE.SphereGeometry(armR * 0.98, 12, 10), L.skin, { skin: true }); hand.scale.set(0.72, 1.0, 1.08); hand.position.y = -armR * 0.95; wr.add(hand);   // the palm, then four fingers, gently curled
@@ -289,7 +289,7 @@
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
-    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: L.pattern ? 20 : 14, rows: L.pattern ? 7 : 5, pat: L.pattern, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.16 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.6 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: L.pattern ? 20 : 14, rows: L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern ? [5, 14] : null, slitRow: 2, hold: L.pattern ? 0.3 : null, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
     if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
@@ -300,7 +300,8 @@
     const fig = { id, group: root, J, L, H, sims, st: { ph: 0, t: Math.random() * 10, spr: {}, blinkT: 2 + Math.random() * 3, look: [0, 0], lookT: 0, prev: null, vel: V(), yawPrev: null, bank: 0, leanA: 0 }, anim: { speed: 0, mode: 'idle', k: 0 } };
     fig.update = (dt, a) => animate(fig, dt, a || fig.anim);
     paintFace(fig, 0, 0, 0, 0);
-    if (SK) { J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)
+    if (SK) { const sv = [J.shR.rotation.z, J.shL.rotation.z]; J.shR.rotation.z = sv[0] - 0.62; J.shL.rotation.z = sv[1] + 0.62; root.updateMatrixWorld(true);   /* built in an A-pose: arms held out from her sides, so arm and hip never fuse into one skin that stretches when she lifts the bow */
+      J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); J.shR.rotation.z = sv[0]; J.shL.rotation.z = sv[1]; root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)
     compact(root);
     return fig;
   };
@@ -756,17 +757,18 @@
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
       if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
-      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.back ? 0.12 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap)); }   /* a cloak curls forward round the shoulders */
+      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.back ? -0.25 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap)); }   /* a cloak curls forward round the shoulders */
     }
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
-    const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
+    const slit = (r, c) => o.slits && r >= o.slitRow && o.slits.includes(c);   // a tunic split at the sides below the hips: the panels part as she strides
+    const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { if (slit(r + 1, c)) continue; const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
     geo.setIndex(idx);
     { const uv = new Float32Array(rows * cc * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null, o.pat)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true; root.add(mesh);
     if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; lin.userData.dyn = true; root.add(lin); }   // the inside of the cloak, its own colour
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
-    return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null };
+    return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null, slit };
   }
   // ---- layers on her back. In the spine's own space (x across, y up, z forward, the back at z < 0): the cloak may
   // not come further out than a strap that lies over it (the bow, the quiver); hair may not come further in than the
@@ -777,7 +779,9 @@
     const B = J.back, H = B.H; _sp.copy(J.spine.matrixWorld); _spi.copy(_sp).invert();
     for (let i = from; i < pts.length; i++) {
       _l.copy(pts[i]).applyMatrix4(_spi); let z = _l.z; const x = _l.x, y = _l.y;
-      if (kind === 'cloth' && y < B.torsoLen * 0.7 && y > -B.legLen * 0.9 && Math.abs(x) > B.shW * 0.7 && z > -H * 0.035) { _l.z = -H * 0.035; pts[i].copy(_l.applyMatrix4(_sp)); continue; }   // the cloak's edges stay behind her: no lining showing at her waist from the front
+      if (kind === 'cloth' && y < B.torsoLen * 0.75 && y > -B.legLen * 1.1) {   // below the shoulders the cloak narrows to her back: its edges never come round her sides, so no lining shows from the front and nothing flaps round her hips
+        const lim = B.shW * (0.55 + 0.45 * S.clamp((y - B.torsoLen * 0.1) / (B.torsoLen * 0.65), 0, 1)), zmax = -H * (0.06 + 0.03 * S.clamp(-y / B.legLen, 0, 1));
+        let ch = false; if (Math.abs(x) > lim) { _l.x = Math.sign(x) * lim; ch = true; } if (z > zmax) { _l.z = zmax; ch = true; } if (ch) { pts[i].copy(_l.applyMatrix4(_sp)); continue; } }
       if (z > -H * 0.01 || Math.abs(x) > B.shW * 1.25 || y > B.torsoLen * 1.25 || y < -B.legLen * 0.9) continue;   // only what is behind her back
       if (kind === 'under') { if (B.cz != null && y > -B.H * 0.26) z = Math.max(z, y < 0 ? -H * 0.112 : -H * 0.092); }   // a train: under the cloak
       else if (kind === 'cloth') { z = Math.min(z, y < 0 ? -H * 0.126 : y < B.torsoLen * 0.35 ? -H * 0.105 : -H * 0.062); for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.03) z = Math.max(z, sg.z + H * 0.022); }   // outside her tunic, under the strap
@@ -799,11 +803,11 @@
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
-      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, (ring ? 0.11 : 0.08) + (fig.J.acro || 0) * 0.32);   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
+      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, (o.hold != null ? o.hold : ring ? 0.11 : 0.08) + (fig.J.acro || 0) * 0.32);   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, a = sim.p[i - cols], b = sim.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, sim.dy / d);
-      const j = wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
+      const j = sim.slit(r, c) ? -1 : wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
       if (j >= 0) { const e = sim.p[j]; _v.subVectors(e, b); const dd = _v.length() || 1e-4, diff = (dd - sim.dx[i]) / dd * 0.5; e.addScaledVector(_v, -diff); b.addScaledVector(_v, diff); }
       for (const C of colliders) {
         let cl;
@@ -886,7 +890,7 @@
       set('shR', as * (0.35 + run * 0.55) * sw * gs, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw * gs, 0, 0.08 + run * 0.1);
       if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
       set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
-      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.55 * k + as * 0.2, 0.15, -0.35 * k); set('shL', 0.55 * k - as * 0.2, -0.15, 0.35 * k); set('elR', -0.35); set('elL', -0.35); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
+      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.45 * k + as * 0.2, 0.1, -0.1 * k); set('shL', 0.45 * k - as * 0.2, -0.1, 0.1 * k); set('elR', -0.5); set('elL', -0.5); set('wrR', 0, 0, -0.3 * k); set('wrL', 0, 0, 0.3 * k); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
       lean = 0.03 + run * 0.08;
       if (fig.isPlayer && Math.sign(s) !== Math.sign(st.lastS || 0)) S.audio.sfx('step'); st.lastS = s;

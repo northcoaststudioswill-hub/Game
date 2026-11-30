@@ -13,7 +13,7 @@
   function stage() { const p = S.actors.player; base = p.pos.clone(); p.fig.group.visible = false; for (const n of S.actors.npcs) if (n.pos.distanceTo(base) < 6) n.fig.group.visible = false; }
   function rebuild() {
     if (fig) { S.gfx.scene.remove(fig.group); }
-    fig = S.rig.build(id, over); fig.group.position.copy(base); S.gfx.scene.add(fig.group); fig.isPlayer = id === 'wren'; path = 0; k = 0;
+    fig = B.fig = S.rig.build(id, over); fig.group.position.copy(base); S.gfx.scene.add(fig.group); fig.isPlayer = id === 'wren'; path = 0; k = 0;
     panel();
   }
   // ---- the panel
