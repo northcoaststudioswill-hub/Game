@@ -1,0 +1,15 @@
+{
+  "name": "quiet-between",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Quiet Between: the Vite build. Step one builds the prototype's src/ parts unchanged.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}

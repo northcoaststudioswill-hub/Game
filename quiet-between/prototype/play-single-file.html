@@ -3594,7 +3594,7 @@ if (RN) MH.intro = () => {
     say(L('SEALER~', 'The Outworks. Karaca\'s people, League colours, no vote and no concession. They think this coast is theirs because nobody else wanted it.'),
       L('NOOR~', 'They boarded the Ox, Commander. Some of them will remember your face. Under the helmet.'),
       'Outworkers. Rigger suits, cut-down bars, and every reason to hate the person Lindqvist sent.'); hint('Knock them into the acid · hold STRIKE for a heavy blow'.replace('STRIKE', KEY.atk), 7); return; }
-  objective(`${C.short} · ${C.name.split(' · ').slice(-3, -1).join(' · ')} · tier ${C.tier}`);
+  objective(`${C.short} · ${C.name.split(' · ').slice(-3, -1).join(' · ')} · grade ${C.tier}`);
   say(L('SEALER~', `${C.daily ? 'Today\'s contract' : 'Contract ' + (C.n + 1)}. The concession calls it routine. Captain Sealer calls it grade ${C.tier}, which is the polite word for dangerous.`),
     C.weather === 'storm' ? L('NOOR~', 'Storm front on top of you. Filters go faster in it. Don\'t dawdle.') : C.weather === 'clear' ? L('NOOR~', 'Clear for once. You can see them coming. They can see you.') : L('NOOR~', 'Acid rain. Normal Tuesday.'),
     'Salvage out here, the core in the bunker at the back, then the pad. Same as always. Never the same.');
