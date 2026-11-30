@@ -2,8 +2,11 @@
   const statsEl = $('stats');
   let last = performance.now(), statTimer = 0;
   const HOOKS = [];
+  // Test mode (greybox.test): hold the real-time loop, then step frames at a fixed rate, drawing only when asked.
+  const TEST = { hold: false, stepping: false, dt: 1 / 60, render: false };
   function frame(now) {
-    const dt = clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
+    if (TEST.hold && !TEST.stepping) { requestAnimationFrame(frame); return; }
+    const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
     last = now;
     readInput();
     if (input.joints) {
@@ -125,7 +128,7 @@
     updateListener();   // the ears follow the camera (SOUND)
     batchFrame(dt);   // instanced and merged draws (BATCHING)
     qualityTick(dt);
-    renderer.render(scene, camera);
+    if (!TEST.stepping || TEST.render) renderer.render(scene, camera);
     if (showLabels) updateLabels();
     statTimer -= dt;
     if (statTimer <= 0) {
@@ -163,7 +166,7 @@
       $('goals').textContent = 'Rings ' + RINGS.filter((q) => q.got).length + ' / ' + RINGS.length +
         ' · Flags ' + FLAGS.filter((q) => q.got).length + ' / ' + FLAGS.length;
     }
-    requestAnimationFrame(frame);
+    if (!TEST.stepping) requestAnimationFrame(frame);
   }
   spawn();
   // Hide the buttons for modules this game switched off, and use its title.
@@ -217,6 +220,15 @@
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; }, assets: ASSET, items: ITEMS, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+  window.greybox.test = {   // for automated tests: deterministic steps instead of real time
+    hold: (on) => { TEST.hold = on !== false; },
+    step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one
+      opts = opts || {}; TEST.stepping = true; TEST.dt = opts.dt || 1 / 60;
+      try { for (let i = 0; i < n; i++) { TEST.render = !!opts.render && i === n - 1; frame(last + TEST.dt * 1000); } }
+      finally { TEST.stepping = false; TEST.render = false; }
+    },
+    seconds: (s, opts) => window.greybox.test.step(Math.round(s / ((opts && opts.dt) || 1 / 60)), opts)
+  };
   loadConfigAssets();
   for (const [name, src] of Object.entries(CFG.sounds || {})) loadSound(name, src.src || src, src.src ? src : null);   // a game's own sound files
   setupItems();

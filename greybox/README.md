@@ -239,6 +239,20 @@ closure, so files later in the order can use anything defined earlier, and funct
 | `33-interiors.js` | Interiors: walls with openings, stairs, slabs, doors, furniture, the cutaway, floor pits and the presets |
 | `33-kit-blocks.js`, `34-loop.js` | The kit's placeable building blocks; the main loop and the kit API |
 
+### Tests
+
+`tests/` runs the kit in a headless browser: 34 checks of movement, forms, powers, security, the template game and its
+four bodies, interiors, model swapping, items, batching and sound. The game is stepped at a fixed 60 fps without drawing
+(`greybox.test.step`), so the results don't depend on the machine.
+
+    cd tests && npm install && npx playwright install chromium   # once
+    node tests/run.js                                             # everything (about 2 minutes)
+    node tests/run.js items sound                                 # only specs whose file name contains a word
+
+Add a spec as `tests/specs/NN-name.js` exporting `{ tests: [{ name, game, config, run: async (t) => ... }] }`:
+`game: true` runs it in a fresh template game, `config` is merged into `greybox.config.js`, and `t` has `ev`, `step(seconds)`,
+`frames(n)`, `key(code)`, `hold(codes, seconds)`, `ok(cond, msg)`, `near(a, b, tol, msg)` and `shot(name)`. In a page,
+`greybox.test.hold()` stops the real-time loop and `greybox.test.step(n, { dt, render })` advances it.
 ## The showcase
 
 Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full list in the game.
