@@ -10,6 +10,7 @@ const path = require('path');
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  if (process.env.BOTTRACE) await page.addInitScript(() => { window.BOTTRACE = 1; });
   await page.addInitScript(() => {
     const pad = window.PAD = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), hold: {}, vibrationActuator: { playEffect: () => Promise.resolve('complete') } };
@@ -21,13 +22,17 @@ const path = require('path');
   const report = await page.evaluate(async (mins) => {
     const U = SC.ui, pl = SC.player, W = SC.world, pad = window.PAD;
     const BTN = { A: 0, B: 1, X: 2, Y: 3, RB: 5, VIEW: 8, MENU: 9, up: 12, down: 13, left: 14, right: 15 };
-    const press = (b, n) => { const k = BTN[b]; pad.buttons[k].pressed = true; pad.buttons[k].value = 1; pad.hold[k] = n || 2; };
-    const tick = () => { SC.tick(1 / 30); for (const k in pad.hold) { if (--pad.hold[k] <= 0) { pad.buttons[k].pressed = false; pad.buttons[k].value = 0; delete pad.hold[k]; } } };
+    // the game keeps a press for a quarter of a second of real time; the bot runs faster than real time, so it lets
+    // its own presses go after the same quarter second of game time, or a press made at the foot of a ladder is
+    // still there at the top
+    const NAME = { A: 'interact', B: 'dodge', X: 'attack', Y: 'power' }, pressedAt = {};
+    const press = (b, n) => { const k = BTN[b]; pad.buttons[k].pressed = true; pad.buttons[k].value = 1; pad.hold[k] = n || 2; if (NAME[b]) pressedAt[NAME[b]] = t; };
+    const tick = () => { SC.tick(1 / 30); for (const nm in pressedAt) if (t - pressedAt[nm] > 8) { SC.input.clear(nm); delete pressedAt[nm]; } for (const k in pad.hold) { if (--pad.hold[k] <= 0) { pad.buttons[k].pressed = false; pad.buttons[k].value = 0; delete pad.hold[k]; } } };
     const run = n => { for (let i = 0; i < n; i++) tick(); };
-    SC.manual = true;
+    SC.manual = true; let t = 0;
     const out = { steps: [], stuck: [], notes: [], replies: { smart: 0, straight: 0 } };
     const T = () => +(SC.story && SC.story.time !== undefined ? 0 : 0);
-    let t = 0; const now = () => (t / 30 / 60).toFixed(2) + ' min';
+    const now = () => (t / 30 / 60).toFixed(2) + ' min';
     const note = s => { out.notes.push(now() + '  ' + s); };
     // the title: A on NEW GAME, then A on the go button, through the d-pad cursor
     const focusGo = key => { let n = 0; const el = () => document.querySelector('#menu [data-go="' + key + '"]'); while (U.menuOpen && U.focEl !== el() && n++ < 40) { const a = U.focEl ? U.focEl.getBoundingClientRect() : null, b = el() ? el().getBoundingClientRect() : null; if (!b) break; if (!a) { press('down'); run(4); continue; } press(Math.abs(b.top - a.top) > Math.abs(b.left - a.left) ? (b.top > a.top ? 'down' : 'up') : (b.left > a.left ? 'right' : 'left')); run(4); } press('A'); run(6); };
@@ -85,6 +90,7 @@ const path = require('path');
       else if (g) steer(g.x, g.z, 1); else { pad.axes[0] = 0; pad.axes[1] = -0.6; }
       if (pl.state === 'climb') { pad.axes[0] = 0; pad.axes[1] = -1; }
       tick();
+      if (window.BOTTRACE && PR && PR.step === 'roof' && t % 15 === 0) out.notes.push(now() + ' trace ' + pl.state + ' ' + [pl.pos.x, pl.pos.y, pl.pos.z].map(v => v.toFixed(1)).join(',') + ' goal ' + (g ? [g.x, g.y, g.z].join(',') : '-') + ' ax ' + pad.axes.slice(0, 2).map(v => v.toFixed(2)).join(','));
       // stuck: not much movement for 30 s while in control and not talking
       if (t % 30 === 0) { const mv = pl.pos.distanceTo(lastPos); lastPos.copy(pl.pos); stillT = mv < 0.6 ? stillT + 1 : 0;
         if (stillT === 30) out.stuck.push(now() + '  ' + step + ' at ' + [pl.pos.x, pl.pos.y, pl.pos.z].map(v => v.toFixed(1)).join(',') + ' goal ' + (g ? [g.x, g.z].map(v => v.toFixed(1)).join(',') : 'none') + ' obj "' + objTxt + '"'); }
