@@ -98,6 +98,7 @@
     ashyard:    { chords: [[-21, -17, -14], [-22, -18, -14], [-24, -21, -17], [-19, -16, -12]], mel: [3, null, 2, null, -2, null, 0, null], beat: 1.0, padV: 0.017, melV: 0.009, wave: 'sine' },
     warden:     { chords: [[-21, -17, -14], [-23, -19, -16], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 3, 7, 5, 3, 2, -2], beat: 0.36, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
     library:    { chords: [[-14, -10, -7], [-12, -9, -5], [-17, -14, -10], [-15, -12, -8]], mel: [7, null, 5, 3, null, 2, 3, null], beat: 1.1, padV: 0.015, melV: 0.011, wave: 'sine' },
+    wall:       { chords: [[-21, -17, -14], [-19, -15, -12], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 0, 3, 7, 5, 3, 2], beat: 0.38, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
     roofs:      { chords: [[-16, -12, -9], [-18, -14, -11], [-13, -9, -6], [-17, -13, -10]], mel: [0, 2, 3, null, 7, 5, 3, null], beat: 0.62, padV: 0.013, melV: 0.012, wave: 'triangle', pulse: 0.015 },
     ring:       { chords: [[-9, -5, -2], [-12, -9, -5], [-7, -4, 0], [-10, -7, -3]], mel: [0, 3, 7, 3, 5, 3, 0, -2], beat: 0.5, padV: 0.013, melV: 0.015, wave: 'triangle', pulse: 0.02 },
     starhaven:  { chords: [[-9, -5, 0], [-12, -8, -5], [-14, -10, -5], [-11, -7, -4]], mel: [0, 3, 5, 3, 8, 7, 5, 3], beat: 0.8, padV: 0.014, melV: 0.0, wave: 'triangle' },

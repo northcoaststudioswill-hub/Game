@@ -198,6 +198,7 @@
     if (St.step === 'lib') { await libEvent(name, w); return; }
     if (St.step === 'tether') { await tetherEvent(name, w); return; }
     if (St.step === 'roofs') { await roofsEvent(name, w); return; }
+    if (St.step === 'wall') { await wallEvent(name, w); return; }
     if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
@@ -208,7 +209,7 @@
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
-    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' ? 'stone' : 'snow';
+    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' || ar.id === 'wall' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
@@ -217,7 +218,8 @@
     if (below && !St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
     if (St.step === 'ch1') ch1Tick(p);
-    if (St.step === 'roofs' && F.roofsWon && !F.roofsEnded && !St.busy) { F.roofsEnded = 1; run(roofsEnd); }   // the fight won: the ending, as soon as nothing else is being said
+    if (St.step === 'roofs' && F.roofsWon && !F.roofsEnded && !St.busy) { F.roofsEnded = 1; run(roofsEnd); }
+    if (St.step === 'wall' && F.wallWon && !F.wallEnded && !St.busy) { F.wallEnded = 1; run(wallEnd); }   // the fight won: the ending, as soon as nothing else is being said
     if (St.step === 'ring' && !St.busy && S.ring.built) {   // into the sand: the first lesson; onto the pit's ledge: the run
       const lx = p.pos.x - RXp();
       if (S.ring.phase === 0 && S.ring.armed && Math.hypot(lx, p.pos.z) < 8.5) run(() => ringLesson(1));
@@ -1394,7 +1396,71 @@
     await lines([['vesper', 'Four. On the roof of the Five, in the middle of the city. He is testing the walls.', 'worry'], ['wren', 'Then the walls had better be ready.', 'fierce'],
       ['vesper', 'The north wall first; it always is. I\'ll tell Caelum. You tell Garrick he owes me four silver.', 'smile']]);
     S.ui.cine(false); await S.ui.fade(true); Rf.active = false;
-    await S.ui.page('THE ROOFTOPS', null, 'She can keep up with a shadow, and she knows what glass that walks is afraid of. The Iron King is testing the walls. Next in Chapter 2: night on the north wall. Thank you for playing this far.');
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpWall'); } catch (e) {}
+    await S.ui.page('THE ROOFTOPS', null, 'She can keep up with a shadow, and she knows what glass that walks is afraid of. The Iron King is testing the walls. Next: night on the north wall.');
+    location.reload();
+  }
+
+  // ---------------------------------------------------------------- Chapter 2 · night on the north wall
+  // Two nights later. The glass comes up the north face, as Vesper said it would. The Five hold the wall beside her,
+  // each in their own way; and after the glasslings, the thing that was sent to find her.
+  St.jumpWall = () => run(wallBegin);
+  const WXp = () => S.wall.WX;
+  async function wallBegin() {
+    const a = A(), p = a.player, Wl = S.wall; S.save.reach('jumpWall'); Wl.build(); const X = WXp(), Y = Wl.Y;
+    St.step = 'wall'; St.forceHour = 'night'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; F.wallWon = 0; F.wallEnded = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = 3; setButtons(false); S.ui.wings();
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(DUSK()); A().wristRing(); S.lib.clearLanterns(); Wl.foes = []; Wl.wave = 0; Wl.active = false; Wl.hound = null;
+    const place = (id, look, x, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: Y }); n.pos.set(X + x, Y, z); n.yaw = yaw; return n; };
+    const AL = Wl.ALLY; place('garrick', 'garrick', AL.garrick.x, 0.6, 0); place('iris', 'iris', AL.iris.x, 0.6, 0); place('thane', 'thane', AL.thane.x, AL.thane.z, 0); place('vesper', 'vesper', AL.vesper.x, AL.vesper.z, 0);
+    const cl = place('caelum', 'caelum', 17.5, -1.8, -Math.PI / 2);
+    await S.ui.page('CHAPTER 2 · THE NORTH WALL', null, 'Two nights later. The glass comes up the north face, as Vesper said it would. Every brazier on the wall is lit, and the Five are on it.');
+    p.pos.set(X, Y, -0.6); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.wall = 1;
+    S.ui.cine(true); S.cam.move(v3(X - 6, Y + 3, -6), v3(X, Y + 1.4, 0), v3(X - 4, Y + 2.4, -5), v3(X + 4, Y + 1.4, 0), 7, 46);
+    await S.ui.fade(false);
+    await lines([['iris', 'So you\'re Wren! Thane says you\'re a walking contradiction. From Thane that\'s a proposal.', 'smile'], ['wren', 'You must be Iris.', 'smile'],
+      ['iris', 'I see where things are going to be, a breath before they get there. Watch for the gold: that\'s where they\'ll climb.'],
+      ['garrick', 'Shields up, Five and a half. Here they come.', 'fierce'], ['caelum', 'Hold the wall. Light every piece of glass that falls. Nothing gets into the city tonight.', 'fierce']]);
+    S.ui.cine(false); S.cam.endCine(0.6); S.ui.area('THE NORTH WALL', 'Night, and the glass coming up the north face');
+    Wl.active = true; S.ui.goal('Hold the wall: the first wave'); Wl.startWave(1);
+    S.ui.tip('Cut them down, {paint} a lantern by the shards. {dodge} into a strike to parry.', 6000);
+  }
+  async function wallEvent(name, w) {
+    const Wl = S.wall, p = A().player;
+    if (name === 'irisCall' && !F.toldIris) { F.toldIris = 1; S.ui.toast('Iris: "There! Where the gold is!"'); return; }
+    if (name === 'allyGarrick' && !F.toldGarrick) { F.toldGarrick = 1; S.ui.toast('Garrick\'s shield knocks one flat'); return; }
+    if (name === 'allyThane' && !F.toldThane) { F.toldThane = 1; S.ui.toast('Thane sets down a lantern where the glass is thickest'); return; }
+    if (name === 'vesperBind' && !F.toldBindW) { F.toldBindW = 1; S.ui.toast('Vesper\'s shadows hold one fast'); return; }
+    if (name === 'glassShatter' && !F.toldShatterW) { F.toldShatterW = 1; S.ui.tip('Light the shards with {paint} before they crawl back together.'); return; }
+    if (name === 'houndHard' && !F.toldHound) { F.toldHound = 1; S.ui.tip('Out of the light its glass is too hard to cut. {paint} a lantern and lure it in.', 6000); return; }
+    if (name === 'houndParry' && !F.toldHoundP) { F.toldHoundP = 1; S.ui.toast('Turned aside! It reels: cut it while it\'s in the light'); return; }
+    if (name === 'waveDone') { await run(async () => {
+        if (w === 1) { await lines([['garrick', 'Ha! That\'s one. Here\'s more.', 'fierce'], ['iris', 'All four ladders this time. East and west!', 'worry']]); S.ui.goal('Hold the wall: the second wave'); Wl.startWave(2); }
+        else { await houndComes(); } }); return; }
+    if (name === 'houndDown') { F.wallWon = 1; return; }
+    if (name === 'down') { await run(async () => { await S.ui.fade(true); p.hp = S.T.hearts; p.state = 'free'; S.ui.wings(); p.pos.set(WXp(), Wl.Y, -1.5); S.cam.snapBehind(); await S.ui.fade(false);
+        await lines([['garrick', 'Up! On your feet! I\'ve got this side!', 'fierce']]); }); return; }
+  }
+  async function houndComes() {
+    const Wl = S.wall, X = WXp(), Y = Wl.Y; S.ui.cine(true);
+    S.cam.move(v3(X + 6, Y + 2.5, -4), v3(X + Wl.LADDERS[3], Y + 1, 3), v3(X + 8, Y + 2.2, -3), v3(X + Wl.LADDERS[3], Y + 2, 3), 4, 44);
+    await lines([['vesper', 'Something bigger. On the east ladder.', 'worry'], ['narr', 'Up over the parapet comes a dog the size of a cart, made of black glass, with a light in its chest that is looking for something.'],
+      ['thane', 'The Glasswright\'s Hound. He\'s sent it to find the brightest thing on the wall. Light it, Wren. It only softens in light.', 'worry']]);
+    const h = Wl.spawnHound(); await wait(1.4); S.ui.cine(false); S.cam.endCine(0.6); S.ui.goal('Lure the Hound into your lanterns, and cut');
+  }
+  async function wallEnd() {
+    const Wl = S.wall, p = A().player, X = WXp(), Y = Wl.Y; await wait(1.2); Wl.active = false;
+    const cl = A().npcs.find(n => n.id === 'caelum'), ir = A().npcs.find(n => n.id === 'iris'); cl.pos.set(p.pos.x + 2, Y, p.pos.z - 1); ir.pos.set(p.pos.x - 2, Y, p.pos.z - 0.8);
+    const mid = v3(p.pos.x, Y + 1.5, p.pos.z - 0.5); S.ui.cine(true); S.cam.move(v3(mid.x + 2, mid.y + 0.8, mid.z - 4.5), mid, v3(mid.x + 1.6, mid.y + 0.6, mid.z - 4), mid, 6, 42);
+    await lines([['narr', 'The light in its chest goes out last. The north face is quiet; the ladders are melting down into the dark.'],
+      ['caelum', 'Nothing got into the city.', 'smile'], ['garrick', 'Nothing got into the city! Somebody tell the plum man.', 'smile'],
+      ['narr', 'Iris has gone very still. Her eyes are open and looking at nothing in particular, the way they do when she is looking at something a long way off.'],
+      ['iris', 'Iron. Reaching south. To a village below the Horizon... a cottage with a broken shutter, and two girls...', 'worry'],
+      ['wren', 'Nessa and Lissa.', 'worry']]);
+    S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('THE NORTH WALL', null, 'The wall held. The Hound is glass on the stones. And the Iron King\'s iron is reaching south, toward a village Below, and two sisters. Next in Chapter 2: Iris\'s vision. Thank you for playing this far.');
     location.reload();
   }
 })(window.SH);

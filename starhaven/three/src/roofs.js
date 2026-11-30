@@ -83,16 +83,19 @@
     const legs = [-1, 1].map(sd => { const l = M(new THREE.ConeGeometry(0.1, 0.8, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); l.rotation.x = Math.PI; l.position.set(sd * 0.2, 0.4, 0); body.add(l); return l; });
     g.userData = { body, arms, legs, core }; return g;
   }
-  Rf.spawn = function (lx, z) {
-    const r = Rf.ROOFS[6], g = glassModel(); S.gfx.scene.add(g);
-    const w = { id: 'w' + A().wolves.length, kind: 'glassling', mod: Rf, g, pos: V(OX + lx, r[4], z), yaw: 0, hp: 2, maxHp: 2, state: 'climb', t: 0, st: 0, aggro: true, aimY: 1, h: 1.7, size: 0.9, shards: null };
-    A().wolves.push(w); Rf.foes.push(w); return w;
+  // an arena: where glasslings fight (the last roof, or the north wall): its floor, how it holds them, who is counted
+  Rf.ROOF_ARENA = { y: () => Rf.ROOFS[6][4], clamp: (x, z) => Rf.clamp(x, z), foes: () => Rf.foes };
+  Rf.spawn = function (lx, z, arena, ox) {
+    arena = arena || Rf.ROOF_ARENA; const g = glassModel(); S.gfx.scene.add(g);
+    const w = { id: 'w' + A().wolves.length, kind: 'glassling', mod: Rf, arena, g, pos: V((ox == null ? OX : ox) + lx, arena.y(), z), yaw: 0, hp: 2, maxHp: 2, state: 'climb', t: 0, st: 0, aggro: true, aimY: 1, h: 1.7, size: 0.9, shards: null };
+    A().wolves.push(w); arena.foes().push(w); return w;
   };
+  Rf.glassModel = glassModel;
   Rf.updateFoe = function (w, dt) {
-    const p = A().player, g = w.g, U = g.userData, r = Rf.ROOFS[6]; w.t += dt; const el = w.t - w.st;
+    const p = A().player, g = w.g, U = g.userData, ar = w.arena || Rf.ROOF_ARENA, fy = ar.y(); w.t += dt; const el = w.t - w.st;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz); w.parryWin = false;
     const wind = 0.7 * S.diff().windup;
-    if (w.state === 'climb') { g.position.y = r[4] - 1.8 + Math.min(1, el / 0.9) * 1.8; if (el > 0.9) { w.state = 'stalk'; w.st = w.t; } }
+    if (w.state === 'climb') { g.position.y = fy - 1.8 + Math.min(1, el / 0.9) * 1.8; if (el > 0.9) { w.state = 'stalk'; w.st = w.t; } }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 7, dt); if (d > 1.9) { const sp = 3.0; w.pos.x += dx / d * sp * dt; w.pos.z += dz / d * sp * dt; }
       if (d < 2.6 && el > 1.0 + (parseInt(w.id.slice(1)) % 3) * 0.35 && !A().wolves.some(q => q !== w && q.kind === 'glassling' && (q.state === 'windup' || q.state === 'strike'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); } }   // one at a time
     else if (w.state === 'windup') { w.yaw = S.dampAng(w.yaw, face, 10, dt); U.arms.forEach((a, i) => { a.rotation.x = -0.6 - Math.min(1, el / wind) * 1.6; }); if (el > wind - 0.3) w.parryWin = true;
@@ -104,13 +107,13 @@
       if (el > (w.state === 'bound' ? 2.2 : w.state === 'stagger' ? 1.1 : 0.3)) { w.state = 'stalk'; w.st = w.t; U.body.rotation.z = 0; if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; } } }
     else if (w.state === 'shattered') {   // the shards crawl back together, unless the light gets them
       const k = S.clamp((el - 2.4) / 1.2, 0, 1);
-      w.shards.forEach(s => { s.m.position.lerpVectors(s.out, w.pos.clone().setY(r[4] + 0.2), k * k); s.m.rotation.y += dt * 4; });
+      w.shards.forEach(s => { s.m.position.lerpVectors(s.out, w.pos.clone().setY(fy + 0.2), k * k); s.m.rotation.y += dt * 4; });
       const lit = S.lib.lanterns.some(ln => Math.hypot(ln.pos.x - w.pos.x, ln.pos.z - w.pos.z) < 3.6);
       if (lit) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }
-      else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, r[4] + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
+      else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
     else if (w.state === 'dead') { if (!w.gone && el > 0.3) { w.gone = true; S.gfx.scene.remove(g); } return; }
     // stay on the roof
-    const c = Rf.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1]; w.pos.y = r[4];
+    const c = ar.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1]; w.pos.y = fy;
     if (w.state !== 'climb') g.position.set(w.pos.x, w.pos.y, w.pos.z); else { g.position.x = w.pos.x; g.position.z = w.pos.z; }
     g.rotation.y = w.yaw; U.core.material.color.set(w.state === 'windup' ? '#ffffff' : '#c8a8ff');
     U.legs.forEach((l, i) => { l.rotation.z = (w.state === 'stalk' && d > 1.9) ? Math.sin(w.t * 14 + i * Math.PI) * 0.4 : 0; });
@@ -121,19 +124,21 @@
     w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, w.pos.y + 1.1, w.pos.z), ['#c8a8ff', '#ffffff'], 8, 3, 0.12, { life: 0.3 });
     if (w.hp > 0) { w.state = 'hurt'; w.st = w.t; w.kx = nx * 3; w.kz = nz * 3; return true; }
     // shattered: the body flies into shards on the roof
-    const r = Rf.ROOFS[6]; w.state = 'shattered'; w.st = w.t; w.g.visible = false; w.noTarget = true; S.fx.unwarn(w); if (S.cam.lock === w) S.cam.lock = null; S.audio.sfx('crumble');
+    const ar = w.arena || Rf.ROOF_ARENA, fy = ar.y(); w.state = 'shattered'; w.st = w.t; w.g.visible = false; w.noTarget = true; S.fx.unwarn(w); if (S.cam.lock === w) S.cam.lock = null; S.audio.sfx('crumble');
     if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; }
-    w.shards = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + Math.random(), m = M(new THREE.ConeGeometry(0.12, 0.45, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); m.position.set(w.pos.x, r[4] + 0.6, w.pos.z); S.gfx.scene.add(m);
-      const out = V(w.pos.x + Math.sin(a) * (0.7 + Math.random() * 0.6), r[4] + 0.2, w.pos.z + Math.cos(a) * (0.7 + Math.random() * 0.6)); const cl = Rf.clamp(out.x, out.z); out.x = cl[0]; out.z = cl[1]; m.position.copy(out); return { m, out }; });
-    S.fx.burst(V(w.pos.x, r[4] + 1, w.pos.z), ['#c8a8ff', '#1a1230', '#ffffff'], 24, 4, 0.2, { life: 0.6 }); S.story.event('glassShatter', w); return true;
+    w.shards = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + Math.random(), m = M(new THREE.ConeGeometry(0.12, 0.45, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); m.position.set(w.pos.x, fy + 0.6, w.pos.z); S.gfx.scene.add(m);
+      const out = V(w.pos.x + Math.sin(a) * (0.7 + Math.random() * 0.6), fy + 0.2, w.pos.z + Math.cos(a) * (0.7 + Math.random() * 0.6)); const cl = ar.clamp(out.x, out.z); out.x = cl[0]; out.z = cl[1]; m.position.copy(out); return { m, out }; });
+    S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#c8a8ff', '#1a1230', '#ffffff'], 24, 4, 0.2, { life: 0.6 }); S.story.event('glassShatter', w); return true;
   };
   // Vesper's shadows: every few seconds they pin one glassling where it stands
   Rf.fightTick = function (dt) {
-    if (!Rf.fight) return; Rf.bindT = (Rf.bindT || 4) - dt; if (Rf.bindT > 0) return; Rf.bindT = 6 + Math.random() * 2;
-    const p = A().player, live = Rf.foes.filter(w => !w.dead && (w.state === 'stalk' || w.state === 'windup')).sort((a, b) => Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) - Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z));
+    if (!Rf.fight) return; Rf.bindT = (Rf.bindT || 4) - dt; if (Rf.bindT > 0) return; Rf.bindT = 6 + Math.random() * 2; Rf.bindOne(Rf.foes);
+  };
+  Rf.bindOne = function (foes) {
+    const p = A().player, live = foes.filter(w => !w.dead && (w.state === 'stalk' || w.state === 'windup')).sort((a, b) => Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) - Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z));
     const w = live[0]; if (!w) return; S.fx.unwarn(w); w.state = 'bound'; w.st = w.t; w.kx = w.kz = 0;
     const b = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 20), new THREE.MeshBasicMaterial({ color: '#0e0818', transparent: true, opacity: 0.85 })); b.rotation.x = Math.PI / 2; b.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); S.gfx.scene.add(b); w.bind = b;
     S.fx.burst(b.position, ['#0e0818', '#4a3a7a'], 14, 2, 0.25, { life: 0.6 }); S.audio.sfx('thud'); S.story.event('vesperBind', w);
   };
-  Rf.tick = function (dt) { if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); for (const w of Rf.foes) if (w.bind) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); };
+  Rf.tick = function (dt) { for (const w of A().wolves) if (w.bind && !w.dead) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); };
 })(window.SH);

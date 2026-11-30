@@ -1,0 +1,144 @@
+'use strict';
+// Starhaven (3D): Chapter 2, night on the north wall (built far off, at x around WX). A long wall-walk high over the
+// dark, crenellations on the north side, the lit city behind. The Iron King's glass comes up the north face on
+// ladders it grows as it climbs: glasslings, in waves, and then the Glasswright's Hound, sent to find her.
+// The Five fight beside her, each with one thing they do: Iris calls where the next ladder will be (a gold beam a
+// moment early); Garrick bashes the nearest with his shield; Thane sets lanterns down where the glass is thickest;
+// Vesper's shadows pin one in place.
+// The Hound: a great dog of black glass. Its glass only softens in light: lure it into a lantern's glow and it can be
+// cut; out of the light every cut rings off it. Its pounce can be parried.
+(function (S) {
+  const WX = 2100, Y = 6, HALF = 19;
+  const W = S.wall = { WX, Y, built: false, active: false, foes: [], wave: 0 };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+  const A = () => S.actors;
+  W.LADDERS = [-14, -5, 5, 14];   // where the glass climbs, in local x
+  W.inside = (x, z) => Math.abs(x - WX) < HALF + 1 && Math.abs(z) < 3.2;
+  W.height = (x, z) => W.inside(x, z) ? Y : -20;
+  W.clamp = (x, z) => [S.clamp(x, WX - HALF + 0.4, WX + HALF - 0.4), S.clamp(z, -2.4, 2.4)];
+  W.ARENA = { y: () => Y, clamp: (x, z) => W.clamp(x, z), foes: () => W.foes };
+
+  // ---------------------------------------------------------------- the place
+  W.build = function () {
+    if (W.built) return; W.built = true; const scene = W.scene = new THREE.Group(); S.gfx.scene.add(scene);
+    const put = (o, lx, z, y, r) => { o.position.set(WX + lx, y || 0, z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    const stone = S.gfx.texMat('#6a6078', 'stone', 10, 2), dark = S.gfx.texMat('#4a4258', 'stone', 10, 3);
+    { const body = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 4, Y + 14, 6.4), dark); body.receiveShadow = true; S.gfx.ink(body, 1.2); put(body, 0, 0, (Y - 14) / 2);
+      const walk = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 4, 6.4), S.gfx.texMat('#8a8098', 'paving', 14, 2)); walk.rotation.x = -Math.PI / 2; walk.receiveShadow = true; put(walk, 0, 0, Y + 0.01); }
+    // crenellations on the north side, a low rail on the city side
+    for (let x = -HALF - 1; x <= HALF + 1; x += 1.6) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.5), stone); m.castShadow = true; S.gfx.ink(m, 0.6); put(m, x, 3.05, Y + 0.65); }
+    { const rail = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 4, 0.7, 0.3), stone); S.gfx.ink(rail, 0.6); put(rail, 0, -3.05, Y + 0.35); }
+    // braziers along the walk (the defenders' light), and towers at each end
+    for (const x of [-16, -8, 0, 8, 16]) { const br = M(new THREE.CylinderGeometry(0.35, 0.22, 0.5, 8), '#3a2c24', { inkW: 0.5 }); put(br, x, -2.2, Y + 0.8); const st = M(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 5), '#2a2020', { ink: false }); put(st, x, -2.2, Y + 0.3);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), S.gfx.glow('#ffb860')); put(fl, x, -2.2, Y + 1.15); if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ff9a48', 2.6, 0.6), x, -2.2, Y + 1.2); }
+    for (const sd of [-1, 1]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, Y + 22, 10), S.gfx.texMat('#5a5070', 'stone', 3, 6)); S.gfx.ink(tw, 1.2); put(tw, sd * (HALF + 4), 0, (Y + 22) / 2 - 12);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 10), S.gfx.texMat('#2a2048', 'shingle', 3, 2)); S.gfx.ink(cap, 1); put(cap, sd * (HALF + 4), 0, Y + 12.5); }
+    // the city behind, lit; the dark north in front, and far off a cold glitter where the glass is waking
+    for (let i = 0; i < 22; i++) { const x = -40 + i * 3.8, h = 5 + (i * 37 % 9), z = -12 - (i * 13 % 5) * 3, b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), S.gfx.texMat('#3a3050', 'plaster', 2, 2)); S.gfx.ink(b, 0.9); put(b, x, z, h / 2 - 2);
+      for (let k = 0; k < 2; k++) { const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#ffd27a')); put(wl, x - 0.6 + k * 1.2, z + 1.62, h - 4 - k); } }
+    for (let i = 0; i < 30; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.4 + (i % 4) * 0.3, 0), S.gfx.glow('#9a8aff', 0.7)); put(s, -60 + i * 4, 60 + (i * 17 % 30), 2 + (i % 5)); }
+    // the glass ladders up the north face: thin and bright, growing when a wave comes
+    W.ladderMeshes = W.LADDERS.map(x => { const g = new THREE.Group(); put(g, x, 3.6, 0);
+      for (const sx of [-0.4, 0.4]) { const r = M(new THREE.BoxGeometry(0.08, Y + 6, 0.08), '#2a1a48', { mat: S.gfx.mat('#2a1a48', { emissive: '#5a3aa8', ei: 0.8 }), inkCol: '#b89aff', inkW: 0.8 }); r.position.set(sx, (Y + 6) / 2 - 6, 0); g.add(r); }
+      for (let y = -5; y < Y; y += 0.7) { const rung = M(new THREE.BoxGeometry(0.8, 0.06, 0.06), '#2a1a48', { mat: S.gfx.mat('#2a1a48', { emissive: '#5a3aa8', ei: 0.8 }), ink: false }); rung.position.y = y; g.add(rung); }
+      g.scale.y = 0.01; g.visible = false; return g; });
+    // Iris's call: a gold beam where the next one climbs
+    W.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); S.gfx.scene.add(W.beam);
+  };
+  W.growLadder = function (i, on) { const g = W.ladderMeshes[i]; g.visible = true; g.userData.on = on; };
+
+  // ---------------------------------------------------------------- the Five, each with their move
+  W.ALLY = { garrick: { x: -9 }, iris: { x: 9 }, thane: { x: 2, z: -1.6 }, vesper: { x: -2, z: -1.6 } };
+  const ally = id => A().npcs.find(n => n.id === id);
+  W.allyTick = function (dt) {
+    const p = A().player, live = W.foes.filter(w => !w.dead && w.state !== 'shattered' && w.state !== 'climb');
+    // Garrick: every few seconds, a shield-bash into the nearest one to him
+    const g = ally('garrick'); W.gT = (W.gT == null ? 4 : W.gT) - dt;
+    if (g && !g.hidden) { const home = V(WX + W.ALLY.garrick.x, Y, 0.6);
+      if (W.gHit) { const t = W.gHit; t.k += dt / 0.35; g.pos.lerpVectors(t.from, t.to, Math.min(1, t.k)); g.fig.anim.mode = 'attack'; g.fig.anim.k = Math.min(1, t.k); if (t.k >= 1) { const w = t.w; if (!w.dead && w.state !== 'shattered') { (w.mod || S.roofs).hurt(w, w.kind === 'hound' ? 0 : 1, Math.sin(g.yaw), Math.cos(g.yaw), { bash: true }); if (w.kind === 'hound') { w.state = 'stagger'; w.st = w.t; } }
+          S.fx.burst(V(w.pos.x, Y + 1, w.pos.z), ['#ffd890', '#ffffff'], 14, 3, 0.2, { life: 0.4 }); S.audio.sfx('thud'); S.cam.shake(0.25); W.gHit = null; S.story.event('allyGarrick'); } }
+      else { const t = live.filter(w => w.kind !== 'hound' || w.state === 'prowl').sort((a, b) => a.pos.distanceTo(g.pos) - b.pos.distanceTo(g.pos))[0];
+        if (W.gT < 0 && t && t.pos.distanceTo(g.pos) < 9) { W.gT = 5 + Math.random() * 2; g.yaw = Math.atan2(t.pos.x - g.pos.x, t.pos.z - g.pos.z); W.gHit = { w: t, k: 0, from: g.pos.clone(), to: t.pos.clone().addScaledVector(V(Math.sin(g.yaw), 0, Math.cos(g.yaw)), -1.1) }; }
+        else { g.pos.lerp(home, Math.min(1, dt * 1.5)); g.fig.anim.mode = 'idle'; if (t) g.yaw = S.dampAng(g.yaw, Math.atan2(t.pos.x - g.pos.x, t.pos.z - g.pos.z), 4, dt); } }
+      g.fig.anim.armed = true; g.yFix = Y; }
+    // Thane: a lantern of his own where the glass is thickest (the shards first)
+    W.tT = (W.tT == null ? 6 : W.tT) - dt; const th = ally('thane');
+    if (th && !th.hidden && W.tT < 0) { const sh = W.foes.filter(w => !w.dead && w.state === 'shattered'), hd = W.foes.find(w => w.kind === 'hound' && !w.dead), t = sh[0] || hd || live[0];
+      if (t) { W.tT = 8 + Math.random() * 2; const fake = { pos: V(t.pos.x, Y, t.pos.z - 0.9), yaw: 0 }; S.lib.paintLantern(fake); th.pose = 'cheer'; setTimeout(() => { th.pose = null; }, 600); S.story.event('allyThane'); } }
+    // Vesper: his shadows pin one
+    W.vT = (W.vT == null ? 5 : W.vT) - dt; const ve = ally('vesper');
+    if (ve && !ve.hidden && W.vT < 0) { W.vT = 7 + Math.random() * 2; const hd = W.foes.find(w => w.kind === 'hound' && !w.dead && w.state === 'prowl');
+      if (hd) { hd.state = 'bound'; hd.st = hd.t; S.fx.burst(V(hd.pos.x, Y + 1, hd.pos.z), ['#0e0818', '#4a3a7a'], 20, 3, 0.3, { life: 0.6 }); S.audio.sfx('thud'); S.story.event('vesperBind', hd); } else S.roofs.bindOne(W.foes); }
+    for (const id of ['iris', 'thane', 'vesper']) { const n = ally(id); if (n && !n.hidden) { n.yFix = Y; const t = live[0]; if (t) n.yaw = S.dampAng(n.yaw, Math.atan2(t.pos.x - n.pos.x, t.pos.z - n.pos.z), 3, dt); n.fig.anim.armed = id !== 'thane'; } }
+  };
+  // Iris calls the next ladder: a gold beam there for a moment before they come
+  W.call = function (i) { const x = WX + W.LADDERS[i]; W.beam.position.set(x, Y + 5, 2.6); W.beam.material.opacity = 0.55; W.beamT = 1.8; S.audio.sfx('chime'); S.story.event('irisCall', i); };
+  // a wave: Iris calls, the ladders grow, and they come over the parapet
+  W.startWave = function (n) {
+    W.wave = n; W.waveDone = false; const lad = n === 1 ? [1, 2] : [0, 1, 2, 3], per = n === 1 ? 2 : [2, 1, 2, 1]; W.pending = lad.reduce((s, li, k) => s + (Array.isArray(per) ? per[k] : per), 0);
+    lad.forEach((li, k) => setTimeout(() => { if (!W.active) return; W.call(li); W.growLadder(li, true);
+      const cnt = Array.isArray(per) ? per[k] : per; for (let c = 0; c < cnt; c++) setTimeout(() => { if (!W.active) return; const w = S.roofs.spawn(W.LADDERS[li] + (c - 0.5) * 1.4, 2.2, W.ARENA, WX); w.yaw = Math.PI; W.pending--; if (c === cnt - 1) setTimeout(() => W.growLadder(li, false), 1500); }, 1600 + c * 900); }, k * 2200));
+  };
+
+  // ---------------------------------------------------------------- the Glasswright's Hound
+  function houndModel() {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const gm = S.gfx.mat('#160e2a', { emissive: '#2a1450', ei: 0.7 });
+    const torso = M(new THREE.IcosahedronGeometry(0.9, 0), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 1.4 }); torso.scale.set(0.8, 0.75, 1.6); torso.position.y = 1.4; body.add(torso);
+    const head = M(new THREE.OctahedronGeometry(0.5, 0), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 1.2 }); head.scale.set(0.8, 0.8, 1.4); head.position.set(0, 1.9, 1.5); body.add(head);
+    for (const sd of [-1, 1]) { const ear = M(new THREE.ConeGeometry(0.16, 0.5, 4), '#160e2a', { mat: gm, inkCol: '#c8a8ff' }); ear.position.set(sd * 0.25, 2.35, 1.3); body.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), S.gfx.glow('#ffffff')); eye.position.set(sd * 0.2, 2.0, 1.95); body.add(eye); }
+    const legs = []; for (const [x, z] of [[-0.45, 0.9], [0.45, 0.9], [-0.45, -0.9], [0.45, -0.9]]) { const l = M(new THREE.ConeGeometry(0.18, 1.2, 4), '#160e2a', { mat: gm, inkCol: '#c8a8ff' }); l.rotation.x = Math.PI; l.position.set(x, 0.6, z); body.add(l); legs.push(l); }
+    for (let i = 0; i < 6; i++) { const sp = M(new THREE.ConeGeometry(0.12, 0.7, 4), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 0.8 }); sp.position.set(0, 2.0, 0.8 - i * 0.35); sp.rotation.x = -0.4; body.add(sp); }   // the spines along its back
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), S.gfx.glow('#c8a8ff')); core.position.set(0, 1.45, 0.6); body.add(core);
+    const soft = new THREE.Mesh(new THREE.SphereGeometry(1.9, 16, 10), new THREE.MeshBasicMaterial({ color: '#ffe8a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); soft.position.y = 1.4; g.add(soft);   // the glow when the light has softened it
+    g.userData = { body, legs, core, soft }; return g;
+  }
+  W.spawnHound = function () {
+    const g = houndModel(); S.gfx.scene.add(g); W.growLadder(3, true); W.call(3);
+    const w = { id: 'w' + A().wolves.length, kind: 'hound', mod: W, g, pos: V(WX + W.LADDERS[3], Y, 2), yaw: Math.PI, hp: 26, maxHp: 26, state: 'climb', t: 0, st: 0, aggro: true, aimY: 1.4, h: 2.4, size: 2, boss: true, name: 'THE GLASSWRIGHT\'S HOUND', soft: 0 };
+    A().wolves.push(w); W.foes.push(w); W.hound = w; return w;
+  };
+  const litNear = (w, r) => S.lib.lanterns.some(ln => Math.hypot(ln.pos.x - w.pos.x, ln.pos.z - w.pos.z) < r);
+  W.updateFoe = function (w, dt) {
+    const p = A().player, g = w.g, U = g.userData; w.t += dt; const el = w.t - w.st; w.parryWin = false;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), wind = 0.9 * S.diff().windup;
+    w.soft = S.damp(w.soft, litNear(w, 4.2) ? 1 : 0, 5, dt); U.soft.material.opacity = w.soft * 0.28; U.core.material.color.set(w.soft > 0.5 ? '#ffe8a0' : '#c8a8ff');
+    if (w.state === 'climb') { g.position.y = Y - 3 + Math.min(1, el / 1.4) * 3; if (el > 1.4) { w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.6); S.ui.boss(w); } }
+    else if (w.state === 'roar') { if (el > 1.2) { w.state = 'prowl'; w.st = w.t; } }
+    else if (w.state === 'prowl') {   // along the wall toward her, then a crouch to pounce
+      w.yaw = S.dampAng(w.yaw, face, 5, dt); if (d > 4.5) { w.pos.x += dx / d * 4.2 * dt; w.pos.z += dz / d * 4.2 * dt; }
+      if (el > 1.6 && d < 8) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('growl'); } }
+    else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 8, dt); U.body.position.y = -0.3 * Math.min(1, el / wind); if (el > wind - 0.3) w.parryWin = true;
+      if (el > wind) { w.state = 'pounce'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; w.hitDone = false; S.fx.unwarn(w); U.body.position.y = 0; S.audio.sfx('swing'); } }
+    else if (w.state === 'pounce') { if (el < 0.12) w.parryWin = true; const sp = 13; w.pos.x += w.ldx * sp * dt; w.pos.z += w.ldz * sp * dt; U.body.position.y = Math.sin(Math.min(1, el / 0.45) * Math.PI) * 1.2;
+      if (!w.hitDone && Math.hypot(p.pos.x - w.pos.x, p.pos.z - w.pos.z) < 1.9 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') { w.hitDone = true; A().hurtPlayer(w.ldx, w.ldz); }
+      if (el > 0.45) { w.state = 'land'; w.st = w.t; U.body.position.y = 0; S.cam.shake(0.4); S.audio.sfx('slam'); } }
+    else if (w.state === 'land') { if (el > 1.0) { w.state = 'prowl'; w.st = w.t; } }   // a moment after landing: open
+    else if (w.state === 'stagger' || w.state === 'bound') { U.body.rotation.z = Math.sin(w.t * 25) * 0.08; if (el > (w.state === 'bound' ? 2.0 : 1.5)) { w.state = 'prowl'; w.st = w.t; U.body.rotation.z = 0; } }
+    else if (w.state === 'dead') { const k = Math.min(1, el / 1.2); g.scale.setScalar(1 - k * 0.9); if (el > 1.2 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
+    const c = W.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1];
+    if (w.state !== 'climb') g.position.set(w.pos.x, Y, w.pos.z); else { g.position.x = w.pos.x; g.position.z = w.pos.z; }
+    g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.z = w.state === 'prowl' && d > 4.5 ? Math.sin(w.t * 12 + i * 1.6) * 0.35 : 0; });
+  };
+  W.onParry = function (w, p) { if (w.kind !== 'hound') return S.roofs.onParry(w, p); w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); w.parried = (w.parried || 0) + 1; S.story.event('houndParry'); };
+  W.hurt = function (w, dmg, nx, nz, o) {
+    if (w.kind !== 'hound') return S.roofs.hurt(w, dmg, nx, nz, o);
+    o = o || {}; if (w.dead || w.state === 'climb') return false;
+    if (w.soft < 0.5) {   // out of the light, every cut rings off it
+      const p = A().player, at = V((w.pos.x + p.pos.x) / 2, Y + 1.3, (w.pos.z + p.pos.z) / 2); S.fx.burst(at, ['#ffffff', '#c8a8ff'], 12, 3, 0.18, { life: 0.3 }); S.audio.sfx('clang'); A().hitstop = 0.04; S.story.event('houndHard'); return false; }
+    w.hp -= dmg * (w.state === 'stagger' || w.state === 'land' || w.state === 'bound' ? 1.5 : 1); S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.ui.boss(w);
+    S.fx.burst(V(w.pos.x, Y + 1.4, w.pos.z), ['#ffe8a0', '#c8a8ff', '#ffffff'], 12, 3, 0.2, { life: 0.4 });
+    if (w.hp <= 0) { w.hp = 0; w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.ui.boss(null); S.fx.slow(0.25, 1); S.cam.shake(1.2); S.audio.sfx('crumble'); S.audio.sfx('howl');
+      S.fx.burst(V(w.pos.x, Y + 1.4, w.pos.z), ['#c8a8ff', '#ffe8a0', '#1a1230', '#ffffff'], 80, 7, 0.35, { life: 1.2 }); S.story.event('houndDown', w); }
+    return true;
+  };
+  W.tick = function (dt) {
+    if (!W.built) return;
+    if (W.beamT > 0) { W.beamT -= dt; W.beam.material.opacity = Math.max(0, Math.min(0.55, W.beamT * 0.5)); }
+    for (const g of W.ladderMeshes || []) { if (!g.visible) continue; g.scale.y = S.damp(g.scale.y, g.userData.on ? 1 : 0.01, 2.5, dt); if (!g.userData.on && g.scale.y < 0.05) g.visible = false; }
+    if (!W.active || S.story.busy) return; W.allyTick(dt);
+    const left = W.foes.filter(w => !w.dead).length;
+    if (W.wave > 0 && !W.waveDone && left === 0 && W.pending === 0) { W.waveDone = true; S.story.event('waveDone', W.wave); }
+  };
+})(window.SH);

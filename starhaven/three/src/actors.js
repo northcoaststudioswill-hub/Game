@@ -74,7 +74,7 @@
       else if (!held) p.state = 'free';
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
     } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
-      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; if (S.world.inLib(p.pos.x) || S.world.inRoofs(p.pos.x)) S.lib.paintLantern(p); else S.ash.paintWard(p); }   /* in the Library her paint is a lantern */
+      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; if (S.world.inLib(p.pos.x) || S.world.inRoofs(p.pos.x) || S.world.inWall(p.pos.x)) S.lib.paintLantern(p); else S.ash.paintWard(p); }   /* in the Library her paint is a lantern */
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
