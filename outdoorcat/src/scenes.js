@@ -111,7 +111,9 @@ function bldsNear(M,x0,x1,z0,z1){if(!M.bldG){M.bldG=new Map();for(const B of M.b
   M.bgPad=M.blds.reduce((a,B)=>Math.max(a,B.w,B.h),0)/2}
  const out=[],p=M.bgPad,a=Math.floor((x0-p)/MAPCH),b=Math.floor((x1+p)/MAPCH),c=Math.floor((z0-p)/MAPCH),d=Math.floor((z1+p)/MAPCH);
  for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bldG.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
-function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
+/* houses far behind the camera give back their memory, and are built again on the way back */
+let BLDGC=0;function bldGC(M){if(++BLDGC%90)return;let n=0;for(const B of M.blds){if(!B.mesh||Math.abs(B.x-CAM.x)<1600&&Math.abs(B.y-CAM.z)<1600)continue;gl.deleteBuffer(B.mesh.buf);B.mesh=null;if(++n>60)break}}
+function drawBlds(M){if(!window.__cam&&M.gen)bldGC(M);for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
   if(!B.mesh&&!window.__cam&&!buildOK(Math.abs(B.x+B.w/2-CAM.x)<110&&Math.abs(B.y+B.h/2-CAM.z)<110))continue;const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();

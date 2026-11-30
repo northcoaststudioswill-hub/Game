@@ -10,6 +10,8 @@
    CROW, THE DUMPSTER KING, SUNBEAM AVE (the street home is on).
    ===================================================================== */
 'use strict';
+/* phones and tablets: draw less town at once, so the 3D memory stays small enough for mobile browsers */
+const LITE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 /* ---------------- loot ---------------- */
 /* v = worth (XP when you get it home). r = rarity tier 0 common, 1 uncommon, 2 rare. */
 const ITEMS={

@@ -335,6 +335,10 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   ended does not reopen. Neighbors stand still when you are close, and you can meow from further. A cat stuck
   against something wriggles free. Cutscenes skip on a tap anywhere on a phone, and town pieces build a few at a
   time so a camera jump never stalls.
+- **Lighter on phones.** The looks pass had nearly doubled the 3D data the intro builds (about 100 MB of vertex data
+  against 44 MB before), enough to stall a phone's browser. Sidewalk joints and curbs are gone, lawn patches, trees
+  and house fronts are lighter, houses far behind the camera give their memory back, and on phones and tablets the
+  intro and cutscenes draw less of the town at once (about 52 MB in the intro now).
 - **Little cutscenes.** A few seconds, letterboxed, with the camera somewhere it never goes in play, and a line or
   two; play waits, and any button (or a tap) skips. They come at key moments, some always and some now and then:
   finding a wild place (a slow circle round it) or a night spot, digging up a treasure, night falling (the first time

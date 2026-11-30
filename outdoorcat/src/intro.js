@@ -64,14 +64,14 @@ function introStart(from){const M=CITY,H=M.home,P=nbPlaces(M),Hs=nbHomes(M);
   nb:{MAMA:door('MAMA'),MARCUS:W?{d:[W.x-WWR-14,W.y-12],cx:W.x,cy:W.y}:door('MARCUS'),PIP:door('PIP'),RANGER:P.parkE?{d:P.parkE,cx:P.parkE[0]+40,cy:P.parkE[1]}:door('RANGER')},ready:false,cars:[],hold:0,views:{}};
  const parkOpen=iOpen(INT.park[0]+60,INT.park[1]+40);INT.parkSpot=parkOpen;
  /* the places it shows: build their part of town while the title card is up */
- const S=[[H.x,H.y,1300],[q[0],q[1],900],[can.x,can.y,500],[INT.dump.x,INT.dump.y,1100],[INT.park[0],INT.park[1],1000],[car.x,car.y,500]];for(const k in INT.nb){const n=INT.nb[k];if(n)S.push([n.d[0],n.d[1],500])}
+ const S=[[H.x,H.y,1300],[q[0],q[1],900],[can.x,can.y,500],[INT.dump.x,INT.dump.y,1100],[INT.park[0],INT.park[1],1000],[car.x,car.y,500]];for(const k in INT.nb){const n=INT.nb[k];if(n)S.push([n.d[0],n.d[1],500])}if(LITE)for(const s of S)s[2]=Math.min(s[2],600);
  INT.todoT=CITY.tiles.filter(t=>!t.built&&S.some(s=>Math.abs(t.x-s[0])<s[2]+350&&Math.abs(t.y-s[1])<s[2]+350));INT.todoB=[];const seenB=new Set();for(const s of S)for(const B of bldsNear(CITY,s[0]-s[2],s[0]+s[2],s[1]-s[2],s[1]+s[2]))if(!B.mesh&&!seenB.has(B)){seenB.add(B);INT.todoB.push(B)}
  /* cameras with a clear view, worked out once */
  for(const k in INT.nb){const n=INT.nb[k];if(!n)continue;const[fx,fz]=iFace(n);INT.views[k]=iView(n.d[0],n.d[1],60,Math.atan2(fz,fx))}
  INT.views.can=iView(can.x,can.y,55,Math.atan2(q[1]-can.y,q[0]-can.x));INT.views.park=iView(parkOpen[0],parkOpen[1],55,.6);INT.views.car=iView(car.x+car.w/2,car.y+car.h/2,70,1.57);INT.views.dump=iView(INT.dump.x,INT.dump.y+20,90,1.2);
  /* a few cars to drive about in the street shots */
  const E=NETW.edges.filter(e=>!e.fast&&Math.hypot(e.p[0][0]-H.x,e.p[0][1]-H.y)<1400);for(let k=0;k<12&&E.length;k++){const e=k<3&&INT.edge?INT.edge:E[(Math.random()*E.length)|0];INT.cars.push({e,s:R(0,e.len),sp:R(40,70),dir:Math.random()<.5?1:-1,col:['#c84a3a','#3a6ac0','#e8e8e0','#2a2a30','#58a858','#e8c040'][k%6]})}
- state='intro';CAM.init=false;RN.far=2600;introTune()}
+ state='intro';CAM.init=false;RN.far=LITE?1500:2600;introTune()}
 function introEnd(){const K=INT.keep;Object.assign(C,{x:K.x,y:K.y,ax:K.ax,ay:K.ay,up:K.up,z:K.z});state=INT.from==='menu'?'menu':'title';SV.introSeen=1;svSave();INT=null;CAM.init=false;RN.far=0;itSec=null}
 /* a tap: on to the next caption card (or the next shot) */
 function introNext(){const S=ISHOTS[INT.shot],n=S.cap.length,k=Math.min(n-1,Math.floor(INT.st/S.d*n));if(k<n-1){INT.st=(k+1)/n*S.d+.01}else{INT.st=0;INT.shot++;if(INT.shot>=ISHOTS.length){introEnd();return}introCue(INT.shot)}snd(660,.03,0,'triangle',.02)}
@@ -94,7 +94,7 @@ const ease=u=>u*u*(3-2*u);
 function icam(eye,tgt,fov){CAM.x=tgt[0];CAM.z=tgt[2];CAM.init=true;setCam(eye,tgt,fov||.72)}
 function iLight(k){if(k==='night'){setLight([.3,.8,.5],[.25,.28,.45],[.2,.2,.32]);setFog('#0c1020',600,2300)}else if(k==='dusk'){setLight([.6,.5,.3],[.95,.62,.42],[.44,.38,.46]);setFog('#e8a080',700,2300)}else if(k==='sniff'){setLight([.35,.8,.48],[.33,.31,.35],[.24,.2,.32]);setFog('#1a0e2a',500,1600)}else if(k==='storm'){setLight([.3,.8,.5],[.3,.32,.4],[.24,.25,.32]);setFog('#1e2430',400,1400)}else{setLight([.35,.8,.48],[.82,.78,.7],[.48,.48,.54]);setFog('#9cc8ec',800,2400)}}
 /* the town around a point, all of it out to Rr: ground, trees, houses, a few cars */
-function iTown(x,z,Rr){for(const t of CITY.tiles){if(!t.all&&(Math.abs(t.x-x)>Rr+350||Math.abs(t.y-z)>Rr+350))continue;if(!t.built)tileBuild(CITY,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}
+function iTown(x,z,Rr){if(LITE)Rr=Math.min(Rr,600);for(const t of CITY.tiles){if(!t.all&&(Math.abs(t.x-x)>Rr+350||Math.abs(t.y-z)>Rr+350))continue;if(!t.built)tileBuild(CITY,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}
  for(const B of bldsNear(CITY,x-Rr,x+Rr,z-Rr,z+Rr))draw(bldMesh(B));
  for(const c of INT.cars){const q=edgeAt(c.e,c.s);if(Math.abs(q[0]-x)>Rr||Math.abs(q[1]-z)>Rr)continue;const tx=q[2]*c.dir,ty=q[3]*c.dir,o=Math.min(17,c.e.hw*.5);iCar(q[0]-ty*o,q[1]+tx*o,Math.atan2(tx,ty),c.col)}}
 function iLit(x,z,Rr,a){for(const B of bldsNear(CITY,x-Rr,x+Rr,z-Rr,z+Rr)){if(!B.win||((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,hex('#ffa040'),.95*a,true);sprite(w[0],w[1],w[2]+2,26,hex('#ffa040'),.35*a,true)}}

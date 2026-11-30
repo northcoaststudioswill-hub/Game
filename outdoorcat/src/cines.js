@@ -22,7 +22,7 @@ const pickOne=L=>L[(Math.random()*L.length)|0];
 /* id: the kind (first time always plays); chance after that; beats: [{d, cam(u)->[eye,tgt,fov], cap, sub, on(u)}] */
 function cinePlay(id,beats,chance,always){if(CINE||!cineOK())return false;const S=SV.cineSeen||(SV.cineSeen={});
  if(!always&&S[id]&&Math.random()>=(chance||0))return false;if(!always&&S[id]&&RUN&&RUN.cineCd>RUN.t)return false;
- S[id]=(S[id]||0)+1;if(RUN)RUN.cineCd=(RUN.t||0)+45;CINE={id,beats,i:0,t:0,lb:0,end:0};RN.far=2200;snd(330,.18,0,'sine',.03);setTimeout(()=>snd(494,.24,0,'sine',.03),160);return true}
+ S[id]=(S[id]||0)+1;if(RUN)RUN.cineCd=(RUN.t||0)+45;CINE={id,beats,i:0,t:0,lb:0,end:0};RN.far=LITE?1400:2200;snd(330,.18,0,'sine',.03);setTimeout(()=>snd(494,.24,0,'sine',.03),160);return true}
 function cineUpdate(dt){const Q=CINE;IN=IN||readIn();if(Q.end){Q.lb-=dt*3;if(Q.lb<=0){CINE=null;RN.far=0}return}Q.lb=Math.min(1,Q.lb+dt*3);
  if(Q.t>.35&&(IN.pa||IN.pb||IN.pstart)){Q.end=1;return}
  Q.t+=dt;const B=Q.beats[Q.i];const u=Math.min(1,Q.t/B.d);if(B.on)B.on(u);Q.cam=B.cam(u);if(Q.t>=B.d){Q.i++;Q.t=0;if(Q.i>=Q.beats.length){Q.i--;Q.t=B.d;Q.end=1}}}
