@@ -40,6 +40,7 @@ module.exports = { query: '?', config: CFG, tests: [
     t.ok(n >= 1, n + ' coin pieces on the ground');
     const at = await t.ev(() => greybox.kit.enemies()[0].c.state.pos.toArray());
     await t.ev((a) => greybox.kit.teleport(a[0], 0, a[2]), at); await t.step(1.5);
+    for (const p of await t.ev(() => greybox.kit.pickups().filter((q) => q.what === 'coin').map((q) => q.at))) { await t.ev((a) => greybox.kit.teleport(a[0], a[1], a[2]), p); await t.step(0.6); }
     t.ok(await t.ev(() => greybox.kit.money()) >= before + 6, 'picked up the loot');
   } },
   { name: 'the save keeps the wallet and the pouch', run: async (t) => {
