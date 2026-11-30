@@ -333,12 +333,14 @@ const MISSIONS = {
   spine: { kicker: 'Meridian · The axis', sub: 'The Spine', blurb: 'Up Spoke Seven to the zero-g axis: the Cordon\'s docks, the foundries, and the lightline close enough to warm your face.', go: 'Ride up', label: 'Meridian · The Spine' },
   hull: { kicker: 'Meridian · The hull', sub: 'The Port Gallery', blurb: 'Ports in the floor, space wheeling past under your feet every two minutes. Harbor comes round. So does the Litter.', go: 'Walk in', label: 'Meridian · The Port Gallery' },
   vaults: { kicker: 'Meridian · The forward cap', sub: 'Structure and the Vaults', blurb: 'The drawing offices of the old Constancy section, the records, and the preservation halls where the Roll is kept.', go: 'Walk in', label: 'Meridian · Structure and the Vaults' },
+  lowmarket: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Lowmarket by day', blurb: 'The market district by the Number Four air plant, forty thousand people over Section Nine. Stalls open, the fans turning, Sami with a joke, and a yard floor that hums when the haulers go over.', go: 'Walk in', label: 'Meridian · Lowmarket by day' },
   meridian: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Meridian · The Floor', blurb: 'Six hundred thousand people on the inside of a drum twenty kilometres long that turns once every two minutes. A day off, if the Cordon\'s favourite soldier is allowed one. Walk the Floor.', go: 'Walk', label: 'Meridian · The Floor' },
+  outworks: { kicker: 'The Drop · Harbor', sub: 'The Outworks', blurb: 'An Outwork League salvage camp on a dead shore: Karaca\'s people, rigs and grounded ships, picking what the Council forgot. No vote, no concession, and no love for anyone on a Lindqvist chain.', go: 'Drop', label: 'The Drop · The Outworks' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
-const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY;
-const SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MF = MISSION === 'meridian', OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
+const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MF = MISSION === 'meridian', OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 addEventListener('hashchange', () => location.reload());
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
@@ -477,7 +479,7 @@ if (HB) { POST.grade.setRGB(1.04, .98, .8); POST.sat = .97; POST.grain = .055; P
 else if (OX) { POST.grade.setRGB(1.02, .99, .97); POST.sat = 1.05; }
 else if (TG) { POST.grade.setRGB(1.04, .99, .93); POST.sat = .95; }
 else if (MW) { POST.grade.setRGB(1.03, .97, .95); POST.sat = 1.08; POST.vig = .5; }
-else if (MF) { POST.grade.setRGB(1.03, 1.0, .95); POST.sat = 1.02; POST.vig = .4; }
+else if (MF || LM) { POST.grade.setRGB(1.03, 1.0, .95); POST.sat = 1.02; POST.vig = .4; }
 else if (SP) { POST.grade.setRGB(.98, 1.0, 1.04); POST.sat = 1.0; POST.vig = .42; }
 else if (HU) { POST.grade.setRGB(1.0, .99, .98); POST.sat = .98; POST.vig = .5; }
 else if (VA) { POST.grade.setRGB(.95, 1.0, 1.06); POST.sat = .85; POST.vig = .5; }
@@ -800,6 +802,11 @@ const ROOMS = OX ? {
 } : MF ? {
   // the promenade: a street that runs along the drum's length, so it stays flat while the Floor curves away either side
   prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble' },
+} : LM ? {
+  // Lowmarket by day: the same streets, the yard floor whole
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
 } : MW ? {
   // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Nine at z = -14
   square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
@@ -1361,7 +1368,7 @@ function rdFacingUp(h) { const R = h.rd.R; const x = _rv.subVectors(R.lSh.p, R.r
 
 // ---------------------------------------------------------------- game state
 const G = {
-  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW || ST || MF || HU || VA ? 8.8 : SP ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
+  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW || ST || MF || HU || VA || LM ? 8.8 : SP ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
   zeroG: false, burn: false, fuel: 1, quillDown: false, cut: false, input: true, started: 0,
 };
 const player = {
@@ -1460,7 +1467,7 @@ for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU',
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return; const dx = e.clientX - look.lx, dy = e.clientY - look.ly; look.lx = e.clientX; look.ly = e.clientY;
-  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + dy * .004 * SET.sens, MF ? -.75 : SP ? -.6 : .02, .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
+  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + dy * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : .02, .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
 });
 const endLook = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
@@ -1531,6 +1538,13 @@ const ENEMY_TYPES = {
   boss: { hp: 190, speed: 2.4, reach: 2.4, windup: .85, dmg: 22, poise: 1, suit: 0x3c4636, trim: 0x1e231a, visor: 0xd8ff40, weapon: 'maul', scale: 1.3 },
   heavy: { hp: 140, speed: 2.2, reach: 2.3, windup: .9, dmg: 22, poise: 1, suit: 0x5a3220, trim: 0x2a2420, visor: 0xff2a10, weapon: 'maul', scale: 1.28 },
 };
+Object.assign(ENEMY_TYPES, {
+  outworker: { hp: 40, speed: 3.3, reach: 1.7, windup: .5, dmg: 11, poise: 0, suit: 0x7a4a24, trim: 0x2e261c, visor: 0xffb030, weapon: 'bar', scale: 1 },
+  outworkerGun: { hp: 32, speed: 2.7, reach: 1.5, windup: .5, dmg: 9, poise: 0, suit: 0x6a5228, trim: 0x2a2418, visor: 0xff7030, weapon: 'gun', scale: 1, ranged: true },
+  foreman: { hp: 185, speed: 2.6, reach: 2.3, windup: .8, dmg: 20, poise: 1, suit: 0x5a3a1e, trim: 0x22180e, visor: 0xffc040, weapon: 'maul', scale: 1.32, charger: true },
+});
+// zero g: a blow only lands on someone at about your own height
+const yGap = e => SP ? Math.abs((e.y || 0) - (player.fy || 0)) : 0;
 function spawnEnemy(type, x, z, yaw = 0) {
   const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
@@ -1625,7 +1639,7 @@ function resolveHit(name) {
     return;
   }
   for (const e of enemies) {
-    if (!e.alive) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
+    if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
     const air = G.zeroG ? 2.5 : 1;
     damageEnemy(e, A.dmg, f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
@@ -1791,7 +1805,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
-$('chapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
+$('chapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'outworks', 'run', 'daily'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Nine keel fails, the yard floor tears open to space, Tender gets who she can
@@ -2902,7 +2916,7 @@ function makeDaily() {
 }
 const RNS = { beats: {} };
 if (RN) {
-  const C = RNS.c = DY ? makeDaily() : makeContract(SAVE.runs || 0), r = C.r, rr = (a, b) => a + r() * (b - a);
+  const C = RNS.c = OW ? { n: 0, r: mulberry(70719), site: 'camp', opp: 'outwork', weather: 'rain', tier: 2, event: null, short: 'The Outworks', label: 'The Outworks', name: 'The Outworks · Karaca\'s camp · Outwork League · acid rain · tier 2' } : DY ? makeDaily() : makeContract(SAVE.runs || 0), r = C.r, rr = (a, b) => a + r() * (b - a);
   HBS.drainMul = C.weather === 'storm' ? 1.35 : 1;
   if (C.weather === 'storm') { scene.fog.near = 10; scene.fog.far = 70; }
   if (C.weather === 'clear') { HBS.rainMesh.visible = false; HBS.noRain = true; scene.fog.far = 170; }
@@ -2910,7 +2924,7 @@ if (RN) {
   MD.sub = C.name.split(' · ').slice(0, 2).join(' · '); $('tsub').textContent = MD.sub; $('tblurb').textContent = C.name.split(' · ').slice(1).join(' · ') + '.';
   // props by site type: cover to fight around
   if (C.site === 'ruin') { const dm = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a7a80, wireframe: true })); dm.position.set(rr(-30, 30), -10, -110); scene.add(dm); }
-  const mats = { wreck: mat(TEX.hull, 0x9a968c, .75, .55), station: mat(TEX.hull, 0xa09a8a, .7, .6), outpost: mat(TEX.hull, 0xb8b4a4, .8, .3), ruin: mat(TEX.hull, 0xc8d0d4, .35, .6) }, pm = mats[C.site];
+  const mats = { camp: mat(TEX.hull, 0x8a7a5a, .8, .35), wreck: mat(TEX.hull, 0x9a968c, .75, .55), station: mat(TEX.hull, 0xa09a8a, .7, .6), outpost: mat(TEX.hull, 0xb8b4a4, .8, .3), ruin: mat(TEX.hull, 0xc8d0d4, .35, .6) }, pm = mats[C.site];
   const free = (x, z, rad) => Math.abs(x) > 2.4 || z < -40 ? blockers.every(b => x < b.x0 - rad || x > b.x1 + rad || z < b.z0 - rad || z > b.z1 + rad) : false;
   let placed = 0;
   for (let i = 0; i < 60 && placed < 11; i++) {
@@ -2922,6 +2936,22 @@ if (RN) {
   }
   if (C.site === 'station') { const t = new THREE.Mesh(new THREE.CylinderGeometry(14, 18, 110, 24), mat(null, 0x3d3b35, .8, .5)); t.position.set(rr(-60, 60), 53, -120); scene.add(t); }
   if (C.site === 'wreck') { const hull = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 22, 20, 1, true), pm); hull.rotation.set(Math.PI / 2, 0, .4); hull.position.set(rr(-30, 30), 2, -75); scene.add(hull); }
+  if (C.site === 'camp') {
+    const canvas = new THREE.MeshStandardMaterial({ color: 0x8a7650, roughness: .95, side: THREE.DoubleSide }), canvas2 = new THREE.MeshStandardMaterial({ color: 0x5a6a5a, roughness: .95, side: THREE.DoubleSide });
+    const mark = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2a2a24'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9a21b'; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, h / 2, 80, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w / 2, 30); g.lineTo(w / 2, h - 30); g.moveTo(30, h / 2); g.lineTo(w - 30, h / 2); g.stroke(); }, false); // the League's mark: a ring, quartered
+    for (let i = 0, k = 0; i < 60 && k < 5; i++) { const x = rr(-15, 15), z = rr(-40, -16); if (!free(x, z, 2.2)) continue; k++; // tents: half-cylinders of patched canvas on poles
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 3.4, 14, 1, true, 0, Math.PI), k % 2 ? canvas : canvas2); t.rotation.set(0, rr(0, 3), Math.PI / 2); t.rotation.order = 'YXZ'; t.rotation.x = Math.PI / 2; t.position.set(x, 0, z); scene.add(t);
+      blockers.push({ x0: x - 1.7, x1: x + 1.7, z0: z - 1.7, z1: z + 1.7 }); }
+    for (const [x, z] of [[-22, -22], [23, -30]]) { const hab = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), pm); hab.position.set(x, 0, z); scene.add(hab); box(1.6, 2.2, .3, M.dark, x + (x < 0 ? 4.8 : -4.8), 1.1, z, scene); }
+    { const rig = new THREE.Group(); rig.position.set(-9, 0, -58); scene.add(rig); // the salvage rig: a truss tower with a crane arm and a hook
+      for (const [lx, lz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { const leg = box(.35, 22, .35, M.beam, lx, 11, lz, rig); leg.rotation.z = lx * .015; }
+      for (let y = 3; y < 22; y += 3.5) { box(4.2, .2, .2, M.beam, 0, y, -2, rig); box(4.2, .2, .2, M.beam, 0, y, 2, rig); box(.2, .2, 4.2, M.beam, -2, y, 0, rig); box(.2, .2, 4.2, M.beam, 2, y, 0, rig); }
+      const arm = box(16, .5, .5, M.beam, 8, 22, 0, rig); box(.06, 9, .06, M.beam, 15, 17.5, 0, rig); box(1.2, .8, .8, M.hazard, 15, 12.8, 0, rig, .6);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1, .4) })); lamp.position.set(0, 22.6, 0); rig.add(lamp); RNS.rigLamp = lamp; }
+    for (const [x, z, ry] of [[30, -8, .6], [-32, -44, -.4]]) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); // League ships, grounded on their skids
+      box(5, 3, 14, pm, 0, 2.4, 0, g); box(9, .5, 4, pm, 0, 2.2, -2, g); box(2.4, 1.4, 3, M.dark, 0, 4.4, 4.5, g); for (const sx of [-1.8, 1.8]) box(.3, 1, 10, M.beam, sx, .5, 0, g); }
+    for (const [x, z] of [[-14.6, -18], [14.6, -34]]) { const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2), new THREE.MeshBasicMaterial({ map: mark, side: THREE.DoubleSide })); ban.position.set(x, 3, z); ban.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(ban); box(.12, 4.2, .12, M.beam, x, 2.1, z - .8, scene); }
+  }
   // the bunker at the back: the objective lives inside
   const sign = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#20262c'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9a21b'; g.font = 'bold 28px monospace'; g.fillText(C.daily ? 'DAILY' : `SITE ${String(C.n + 1).padStart(3, '0')}`, 30, 42); }, false);
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(3, .75), new THREE.MeshBasicMaterial({ map: sign })); sg.position.set(0, 3.5, -43.7); scene.add(sg);
@@ -2951,6 +2981,7 @@ if (RN) {
   const T = {
     rival: { a: 'rival', g: 'rivalGun', boss: 'boss', who: 'CREW BOSS!', bossLine: ['This coast\'s spoken for, convict.', 'Somebody bought this site from Sealer before you did.'] },
     machines: { a: 'loader', g: 'sentry', boss: 'colony', who: '', bossLine: [] },
+    outwork: { a: 'outworker', g: 'outworkerGun', boss: 'foreman', who: 'FOREMAN!', bossLine: ['That core is League salvage, convict. Karaca\'s word on it.', 'You took the Ox from us once, Commander. You don\'t get to take this.'] },
     poachers: { a: 'poacher', g: 'poacherGun', boss: 'chief', who: 'POACHER CHIEF!', bossLine: ['Concession convict. Lindqvist\'s dog, on a chain.', 'We take what the Council forgot. Tonight that\'s you.'] },
   }[C.opp];
   Object.assign(ENEMY_TYPES, {
@@ -2997,6 +3028,10 @@ function chargeAI(B, dt) {
 }
 if (RN) MH.intro = () => {
   const C = RNS.c;
+  if (OW) { objective('The Outworks · salvage, the core in the bunker, back to the pad');
+    say(L('SEALER~', 'The Outworks. Karaca\'s people, League colours, no vote and no concession. They think this coast is theirs because nobody else wanted it.'),
+      L('NOOR~', 'They boarded the Ox, Commander. Some of them will remember your face. Under the helmet.'),
+      'Outworkers. Rigger suits, cut-down bars, and every reason to hate the person Lindqvist sent.'); hint('Knock them into the acid · hold STRIKE for a heavy blow'.replace('STRIKE', KEY.atk), 7); return; }
   objective(`${C.short} · ${C.name.split(' · ').slice(-3, -1).join(' · ')} · tier ${C.tier}`);
   say(L('SEALER~', `${C.daily ? 'Today\'s contract' : 'Contract ' + (C.n + 1)}. The concession calls it routine. Captain Sealer calls it tier ${C.tier}, which is the polite word for dangerous.`),
     C.weather === 'storm' ? L('NOOR~', 'Storm front on top of you. Filters go faster in it. Don\'t dawdle.') : C.weather === 'clear' ? L('NOOR~', 'Clear for once. You can see them coming. They can see you.') : L('NOOR~', 'Acid rain. Normal Tuesday.'),
@@ -3011,7 +3046,7 @@ if (RN) MH.update = dt => {
   if (S.extract && !S.done && ((p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) || atRing2) && (!G.enc || G.enc.done)) {
     S.done = true; G.input = false; SFX.rumble(2.5); if (atRing2) HBS.skiff.position.set(-1.8, 0, -38);
     const C = RNS.c, time = Math.round(G.t - (HBS.landT || 0)); // game time from touchdown, fair on slow phones
-    if (!C.daily) SAVE.runs = (SAVE.runs || 0) + 1; const { tug, con, mine } = hbPayout(C.daily ? 'daily' : 'run');
+    if (!C.daily && !C.label) SAVE.runs = (SAVE.runs || 0) + 1; const { tug, con, mine } = hbPayout(C.daily ? 'daily' : 'run');
     const next = makeContract(SAVE.runs || 0);
     // records and history, on this device
     let rec = '';
@@ -3020,8 +3055,8 @@ if (RN) MH.update = dt => {
       rec = ` · Today's best: ${Math.floor(d.time / 60)}m ${d.time % 60}s, ${d.haul} h${bt || bh ? ' (new record)' : ''}`; }
     SAVE.bestHaul = Math.max(SAVE.bestHaul || 0, S.hours);
     SAVE.history = [{ name: C.name, hours: S.hours, mine, time }, ...(SAVE.history || [])].slice(0, 8); saveGame();
-    say(`${C.daily ? 'Today\'s contract' : 'Contract ' + (C.n + 1)} closed in ${Math.floor(time / 60)}m ${time % 60}s. ${S.hours} hours hauled, ${mine} of them mine.`, L('SEALER~', `Captain Sealer has another one for you. ${next.name.split(' · ').slice(1).join(', ')}.`),
-      { fn: () => after(() => endMission(`${C.daily ? 'Daily contract' : 'Contract ' + (C.n + 1)} closed.`, `${C.name} · Time: ${Math.floor(time / 60)}m ${time % 60}s · Hauled: ${S.hours} h · Yours: ${mine} h (tug ${tug}, concession ${con})${rec} · Your hours: ${SAVE.hours} h · Best haul ever: ${SAVE.bestHaul} h`), 800) });
+    say(`${C.label || (C.daily ? 'Today\'s contract' : 'Contract ' + (C.n + 1))} closed in ${Math.floor(time / 60)}m ${time % 60}s. ${S.hours} hours hauled, ${mine} of them mine.`, L('SEALER~', `Captain Sealer has another one for you. ${next.name.split(' · ').slice(1).join(', ')}.`),
+      { fn: () => after(() => endMission(`${C.label || (C.daily ? 'Daily contract' : 'Contract ' + (C.n + 1))} closed.`, `${C.name} · Time: ${Math.floor(time / 60)}m ${time % 60}s · Hauled: ${S.hours} h · Yours: ${mine} h (tug ${tug}, concession ${con})${rec} · Your hours: ${SAVE.hours} h · Best haul ever: ${SAVE.bestHaul} h`), 800) });
   }
   if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
 };
@@ -3369,7 +3404,7 @@ function updateEnemy(e, dt) {
   else if (e.state === 'stagger') { if (e.st > .4) { e.state = 'idle'; e.cd = Math.max(e.cd, .4); } }
   else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (e.st > T.windup) { e.state = 'strike'; e.st = 0; e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; SFX.swing(); } }
   else if (e.state === 'strike') {
-    if (!e.struck && e.st > .08) { e.struck = true; if (d < T.reach + .3 && Math.abs(angDiff(e.yaw, toP)) < 1) hurtPlayer(T.dmg, dx / (d || 1), dz / (d || 1)); }
+    if (!e.struck && e.st > .08) { e.struck = true; if (d < T.reach + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) hurtPlayer(T.dmg, dx / (d || 1), dz / (d || 1)); }
     if (e.st > .35) { e.state = 'idle'; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
   }
   else if (e.state === 'aim') {
@@ -3567,7 +3602,7 @@ function updateCamera(dt) {
   for (let i = 1; i <= steps; i++) { const t = i / steps, x = lerp(ax, want.x, t), z = lerp(az, want.z, t), y = lerp(ty, want.y, t); if (!camOk(x, z, y)) break; lastOk = t; }
   CAMF.k = lastOk < CAMF.k ? damp(CAMF.k, lastOk, 22, dt) : damp(CAMF.k, lastOk, 3.2, dt);
   want.set(lerp(ax, want.x, CAMF.k), lerp(ty, want.y, CAMF.k), lerp(az, want.z, CAMF.k));
-  if (MF) want.y = Math.max(.45, want.y);
+  if (MF || LM) want.y = Math.max(.45, want.y);
   camPos.lerp(want, 1 - Math.exp(-12 * dt));
   camLook.set(ax, ty + .05 - CAMF.cut * .1 + (MF && camPitch < 0 ? -camPitch * 6 : 0), az);
   camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt);
@@ -3696,7 +3731,7 @@ function bunting(x0, z0, x1, z1, y, cols, lanterns) {
   if (lg.length) { const m = new THREE.Mesh(mergeGeos(lg), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb060).multiplyScalar(1.6) })); level.add(m); return m; }
 }
 const STEAM = [];
-if (MW) {
+if (MW || LM) {
   // the blocks of Lowmarket rising behind the shopfronts, windows lit for the festival
   const fm = [1, 2, 3, 4].map(i => facadeTex(i * 97 + 13, .2));
   for (const s of [-1, 1]) {
@@ -3834,7 +3869,7 @@ function interiorTick(dt) {
   screensTick(dt);
   for (const v of VENTS) { v.t -= dt; if (v.t <= 0 && Math.abs(v.z - player.z) < 14) { v.t = wr(.6, 1.6); puff(v.x, v.y, v.z, 0xa8a49a, 1, 1.1, 2.6, -.1); const p = PUFFS[PUFFS.length - 1]; if (p) { p.vx = v.dir * .5; p.vz = 0; p.o0 = .07; } } }
   for (const s of STEAM) { s.t -= dt; if (s.t <= 0) { s.t = wr(.25, .5); puff(s.x, s.y + 1.2, s.z, 0xe8e8e4, 1, .5, 2.4, .7); const p = PUFFS[PUFFS.length - 1]; if (p) p.o0 = .28; } }
-  if (IDUST) { const inside = !HB || player.z < (HBS.insideZ ?? -1e9); IDUST.m.visible = inside && !(MW || MF);
+  if (IDUST) { const inside = !HB || player.z < (HBS.insideZ ?? -1e9); IDUST.m.visible = inside && !(MW || MF || LM);
     if (IDUST.m.visible) { const p = IDUST.p, cx = camera.position.x, cz = camera.position.z; for (let i = 0; i < p.length; i += 3) { let x = p[i] + Math.sin(G.t * .3 + i) * dt * .08, y = p[i + 1] + dt * .03 * Math.sin(G.t * .2 + i * .7), z = p[i + 2] + dt * .05;
       if (x - cx > 9) x -= 18; if (x - cx < -9) x += 18; if (z - cz > 9) z -= 18; if (z - cz < -9) z += 18; if (y > 4.2) y = .2; p[i] = x; p[i + 1] = y; p[i + 2] = z; } IDUST.m.geometry.attributes.position.needsUpdate = true; } }
 }
@@ -4059,8 +4094,8 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
 // both sides and closes overhead six kilometres up. 20 km long, 6 km across, a turn every 116 seconds, 0.9 g.
 // The lightline down the axis goes amber every evening. Twelve spokes. The forward cap behind you, the aft cap
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
-const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55 };
-if (MF || SP) {
+const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55, capLampPts: [] };
+if (MF || SP || LM) {
   MER.W = new THREE.Group(); scene.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
@@ -4136,15 +4171,48 @@ if (MF || SP) {
   MER.near = new THREE.Mesh(ng, drumMat(NU)); MER.near.rotation.x = Math.PI / 2; MER.near.position.set(0, R - .3, (NZ0 + NZ1) / 2); MER.near.renderOrder = -2; MER.W.add(MER.near); MER.NU = NU;
   // ---- buildings standing on the curve, near enough to have shape
   const onFloor = (x, z) => { const th = x / R; return [R * Math.sin(th), R - R * Math.cos(th), z, th]; };
-  const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 520 : 1100, per = Math.ceil(cnt / 3); MER.facades = [...fms];
-  MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(boxGeo(1, 1, 1, 'fit', .02), m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
-  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (let t = 0; t < cnt * 4; t++) { const x = R_(-1250, 1250), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 34 && z > -520) continue; if (Math.abs(x) < 120 && rr() < .5) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue;
-      const im = MER.inst[(rr() * 3) | 0]; if (im.count >= per) continue; const [px, py, pz, th] = onFloor(x, z), w = R_(10, 26), d = R_(10, 30), h = R_(7, 34) * (Math.abs(x) < 200 ? .7 : 1);
-      v.set(px - Math.sin(th) * h / 2, py + Math.cos(th) * h / 2, pz); q4.setFromEuler(e.set(0, 0, th)); m4.compose(v, q4, sc.set(w, h, d)); im.setMatrixAt(im.count++, m4); } }
+  const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 2400 : 5200, per = Math.ceil(cnt / 3); MER.facades = [...fms];
+  // buildings on the curve, laid out on streets: blocks of four between 12 m streets, so you can look down a street and see it climb
+  const bgeo = new THREE.BoxGeometry(1, 1, 1); MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(bgeo, m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
+  const keepOut = (x, z) => (Math.abs(x) < 34 && z > -520) || (x > 0 && x < 440 && z > -345 && z < -160) || (x < -30 && x > -60 && z > -190 && z < -110) || (x > 34 && x < 54);
+  const roofs = [], lampsAt = [];
+  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), lim = COARSE ? 560 : 760;
+    for (let gx = -lim; gx <= lim; gx += 44) for (let gz = NZ1 + 60; gz <= NZ0 - 60; gz += 58) {
+      lampsAt.push([gx + 22, gz + 29]);
+      for (const [ox, oz] of [[-8.5, -12], [8.5, -12], [-8.5, 12], [8.5, 12]]) { const x = gx + ox + R_(-1.5, 1.5), z = gz + oz + R_(-1.5, 1.5); if (keepOut(x, z) || rr() < .1) continue;
+        const im = MER.inst[(rr() * 3) | 0]; if (im.count >= per) continue; const [px, py, pz, th] = onFloor(x, z), w = R_(12, 15.5), d = R_(16, 21), h = R_(8, 30) * (Math.abs(x) < 150 ? .75 : 1);
+        v.set(px - Math.sin(th) * h / 2, py + Math.cos(th) * h / 2, pz); q4.setFromEuler(e.set(0, 0, th)); m4.compose(v, q4, sc.set(w, h, d)); im.setMatrixAt(im.count++, m4);
+        if (rr() < .4) roofs.push([x, z, h, rr() < .5]); } } }
+  // rooftops: water tanks on legs, and roof gardens
+  { const tg = new THREE.CylinderGeometry(1.6, 1.6, 3, 12), gg = new THREE.BoxGeometry(1, .4, 1), tanks = roofs.filter(r => r[3]), gardens = roofs.filter(r => !r[3]);
+    const ti = new THREE.InstancedMesh(tg, mat(TEX.hull, 0x8a7a68, .7, .4), tanks.length), gi = new THREE.InstancedMesh(gg, new THREE.MeshStandardMaterial({ color: 0x4f6a3a, roughness: 1 }), gardens.length), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    tanks.forEach(([x, z, h], k) => { const [px, py, pz, th] = onFloor(x + 2, z - 3), up = h + 2.2; m4.compose(v.set(px - Math.sin(th) * up, py + Math.cos(th) * up, pz), q4.setFromEuler(e.set(0, 0, th)), sc.set(1, 1, 1)); ti.setMatrixAt(k, m4); });
+    gardens.forEach(([x, z, h], k) => { const [px, py, pz, th] = onFloor(x, z), up = h + .2; m4.compose(v.set(px - Math.sin(th) * up, py + Math.cos(th) * up, pz), q4.setFromEuler(e.set(0, 0, th)), sc.set(9, 1, 12)); gi.setMatrixAt(k, m4); });
+    MER.W.add(ti, gi); }
+  // street lamps at the crossings: nothing by day, a grid of light climbing the curve at night
+  { const pts = []; for (const [x, z] of lampsAt) { if (keepOut(x, z)) continue; const [px, py, pz, th] = onFloor(x, z); pts.push(px - Math.sin(th) * 6, py + Math.cos(th) * 6, pz); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    MER.streetLamps = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.4, 1.8, 1.1), size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.streetLamps); }
+  // an elevated tram line beside the promenade, over the rooftops, and trams on it
+  { const TX = 44, TY = 17, z0 = NZ0 - 80, z1 = NZ1 + 80, segs = [];
+    for (let z = z0; z > z1; z -= 32) { segs.push(bakeGeo(new THREE.BoxGeometry(1.6, TY, 1.6), TX, TY / 2, z)); segs.push(bakeGeo(new THREE.BoxGeometry(5, 1.2, 1.6), TX, TY - .6, z)); }
+    segs.push(bakeGeo(new THREE.BoxGeometry(6, .7, z0 - z1), TX, TY, (z0 + z1) / 2)); for (const ox of [-1.4, 1.4]) segs.push(bakeGeo(new THREE.BoxGeometry(.25, .25, z0 - z1), TX + ox, TY + .5, (z0 + z1) / 2));
+    MER.W.add(new THREE.Mesh(mergeGeos(segs), mat(null, 0x4a4e52, .6, .6)));
+    const carM = mat(TEX.hull, 0xb8c0c4, .45, .55), winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 1) });
+    MER.trams = []; for (const [dir, ph] of [[1, 0], [-1, .5]]) { const g = new THREE.Group(); for (let c = 0; c < 3; c++) { box(3, 3.2, 14, carM, 0, 0, c * 14.6, g, 'fit'); box(3.06, .9, 12.6, winM, 0, .5, c * 14.6, g); } g.position.set(TX + dir * 1.4, TY + 2.2, 0); MER.W.add(g); MER.trams.push({ g, dir, ph, z0, z1 }); }
+    // and far trams, running the length of the drum on the curve
+    for (let k = 0; k < 10; k++) { const th = (k / 10) * Math.PI * 2 + .2, g = new THREE.Group(); for (let c = 0; c < 3; c++) box(4, 4, 18, carM, 0, 0, c * 19, g, 'fit'); box(4.1, 1.4, 54, winM, 0, .4, 19, g); g.rotation.z = th; MER.W.add(g); MER.trams.push({ g, far: true, th, dir: k % 2 ? 1 : -1, ph: k * .13, z0: MER.Z0 - 300, z1: MER.Z1 + 300 }); } }
+  // a footbridge arching over Number Six reservoir, following the curve, lamps along it
+  { const segs = [], bulbs = []; for (let x = 24; x < 420; x += 8) { const [px, py, pz, th] = onFloor(x, -250), up = 6 + Math.sin((x - 24) / 396 * Math.PI) * 4;
+      segs.push(bakeGeo(new THREE.BoxGeometry(8.6, .35, 3.2), px - Math.sin(th) * up, py + Math.cos(th) * up, pz, 0, 0, th));
+      for (const oz of [-1.5, 1.5]) segs.push(bakeGeo(new THREE.BoxGeometry(8.6, .12, .12), px - Math.sin(th) * (up + 1.1), py + Math.cos(th) * (up + 1.1), pz + oz, 0, 0, th));
+      if ((x - 24) % 40 === 0) { segs.push(bakeGeo(new THREE.BoxGeometry(1.2, up, 1.2), px - Math.sin(th) * up / 2, py + Math.cos(th) * up / 2, pz, 0, 0, th)); bulbs.push(px - Math.sin(th) * (up + 2.2), py + Math.cos(th) * (up + 2.2), pz); } }
+    MER.W.add(new THREE.Mesh(mergeGeos(segs), mat(null, 0x8a8478, .7, .3)));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3));
+    MER.bridgeLamps = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.6, 2, 1.2), size: 6, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.bridgeLamps); }
   // trees in the parks and along the near streets
   { const tg = lumpGeo(2, .25, 3), im = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: 0x4a6a34, roughness: .9 }), COARSE ? 300 : 700), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(); let k = 0;
-    while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
+    while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue; if (x > 34 && x < 54) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
       v.set(px + Math.sin(-th) * s, py + Math.cos(th) * s, pz); m4.compose(v, q4.setFromEuler(e.set(0, rr() * 6, th)), sc.set(s, s * 1.2, s)); im.setMatrixAt(k++, m4); } im.castShadow = true; MER.W.add(im); }
   // ---- the axis: the Spine as an open truss, the lightline glowing down its middle
   const lineShader = (k, add) => new THREE.ShaderMaterial({ uniforms: { dayT: MER.U.dayT, lag: MER.U.lag, k: { value: k } }, fog: false, transparent: add, depthWrite: !add, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: add ? THREE.DoubleSide : THREE.FrontSide,
@@ -4163,6 +4231,29 @@ if (MF || SP) {
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4; sp.push(bakeGeo(new THREE.CylinderGeometry(4, 4, L, 6), Math.cos(a) * 55, R + Math.sin(a) * 55, ZC, Math.PI / 2)); }
   for (let z = MER.Z1 + 500; z < MER.Z0; z += 900) sp.push(bakeGeo(new THREE.TorusGeometry(58, 5, 6, 24), 0, R, z));
   MER.W.add(new THREE.Mesh(mergeGeos(sp), spineM));
+  // ---- the forward cap, grand: terraces stepping down the cap wall like an amphitheatre, gardens on the shelves and windows
+  // in the risers; the old Patience's bridge set into the cap near the axis, its window band the Berth Hall's; a grand stair up
+  { const Z0 = MER.Z0, tiers = [[2700, 300], [2420, 250], [2150, 205], [1880, 165], [1620, 130], [1380, 100], [1160, 75]];
+    const garden = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const q = c.getContext('2d'), e = document.createElement('canvas'); e.width = 1024; e.height = 128; const qe = e.getContext('2d'); qe.fillStyle = '#000'; qe.fillRect(0, 0, 1024, 128);
+      q.fillStyle = '#4c6a3a'; q.fillRect(0, 0, 1024, 128); for (let i = 0; i < 500; i++) { q.fillStyle = ['#3a5a2c', '#6a8a4a', '#8a8070', '#c8c0a8'][(rr() * 4) | 0]; q.fillRect(R_(0, 1024), R_(0, 128), R_(4, 30), R_(3, 18)); }
+      for (let i = 0; i < 700; i++) { const x = R_(0, 1024), y = R_(0, 128); qe.fillStyle = `rgba(255,${R_(200, 235) | 0},${R_(140, 180) | 0},${R_(.4, 1)})`; qe.fillRect(x, y, 2, 2); }
+      const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(e); t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; t.wrapS = te.wrapS = THREE.RepeatWrapping; t.repeat.set(24, 1); te.repeat.set(24, 1); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: te, emissive: 0xffffff, emissiveIntensity: .2, roughness: .95, side: THREE.BackSide }); })();
+    const riserM = facadeTex(991, .3); riserM.side = THREE.DoubleSide; riserM.map.repeat.set(60, 2); riserM.emissiveMap.repeat.set(60, 2); MER.facades.push(garden, riserM);
+    let rOut = R; for (const [rIn, depth] of tiers) {
+      const shelf = new THREE.Mesh(new THREE.CylinderGeometry(rIn, rIn, depth, 160, 1, true), garden); shelf.rotation.x = Math.PI / 2; shelf.position.set(0, R, Z0 - depth / 2); MER.W.add(shelf);
+      const riser = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 160, 1), riserM); riser.position.set(0, R, Z0 - depth); riser.rotation.y = Math.PI; MER.W.add(riser);
+      // the stair: a flight up this riser, from the shelf below to the shelf above, lamps both sides
+      const yA = R - rOut, yB = R - rIn, run = 90, zA = Z0 - depth - run, zB = Z0 - depth; const len = Math.hypot(yB - yA, run), fl = new THREE.Mesh(new THREE.BoxGeometry(34, 3, len), mat(TEX.cobble, 0xd8d0c0, .9, .05));
+      fl.position.set(0, (yA + yB) / 2, (zA + zB) / 2); fl.rotation.x = -Math.atan2(yB - yA, run); MER.W.add(fl);
+      for (let k = 0; k <= 8; k++) for (const sx of [-18, 18]) MER.capLampPts.push(sx, lerp(yA, yB, k / 8) + 3, lerp(zA, zB, k / 8));
+      rOut = rIn; }
+    // the old bridge of the Patience, set into the cap above the axis; its window band is the Berth Hall's
+    const br = new THREE.Group(); br.position.set(0, R + 650, Z0 - 60); MER.W.add(br);
+    br.add(new THREE.Mesh(boxGeo(420, 150, 140, 40, 20), mat(TEX.hull, 0xb8b0a0, .6, .5)));
+    const band = new THREE.Mesh(new THREE.BoxGeometry(380, 26, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.3) })); band.position.set(0, 18, -71); br.add(band);
+    for (const sx of [-180, 180]) { const strut = new THREE.Mesh(new THREE.BoxGeometry(24, 520, 24), mat(null, 0x6a6e72, .6, .5)); strut.position.set(sx, -300, 0); br.add(strut); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(MER.capLampPts, 3));
+    MER.capLamps = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.6, 2.1, 1.3), size: 3, sizeAttenuation: false, transparent: true, opacity: .2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.capLamps); }
   // ---- clouds: the drum makes its own weather a kilometre up, between you and the far side
   MER.cloudM = [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xffffff, transparent: true, opacity: .45, depthWrite: false, fog: true }));
   for (let i = 0; i < (COARSE ? 40 : 70); i++) { const th = R_(0, 6.28), r = R - R_(650, 1500), z = R_(MER.Z1 + 1200, MER.Z0 - 400), cl = new THREE.Group(); cl.position.set(Math.sin(th) * r, R - Math.cos(th) * r, z);
@@ -4230,7 +4321,7 @@ if (MF || SP) {
 }
 const _cA = new THREE.Color();
 function meridianTick(dt) {
-  if (!MF && !SP) return;
+  if (!MF && !SP && !LM) return;
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
   MER.day = (MER.day + dt / 240 * (keys.KeyT || MER.fast ? 14 : 1)) % 1; MER.U.dayT.value = MER.day;
   const sP = clamp((MER.Z0 - (player.z + (SP ? 900 : 0))) / (MER.Z0 - MER.Z1), 0, 1), d = ((MER.day - sP * MER.U.lag.value) % 1 + 1) % 1;
@@ -4245,6 +4336,9 @@ function meridianTick(dt) {
   if (MER.facades) for (const m of MER.facades) m.emissiveIntensity = .12 + lit * 1.25;
   if (MER.lanterns) for (const m of MER.lanterns) m.material.color.setRGB(.25 + lit * 2.6, .2 + lit * 1.6, .12 + lit * .7);
   if (MER.work) { MER.work.material.opacity = .15 + night * .85; MER.work.material.size = 2.2 + night * 1.6; }
+  if (MER.streetLamps) MER.streetLamps.material.opacity = lit * .95; if (MER.bridgeLamps) MER.bridgeLamps.material.opacity = lit; if (MER.capLamps) MER.capLamps.material.opacity = .2 + lit * .8;
+  if (MER.trams) for (const t of MER.trams) { const span = t.z0 - t.z1, u = ((G.t * (t.far ? 22 : 16) / span + t.ph) % 1 + 1) % 1, z = t.dir > 0 ? t.z1 + u * span : t.z0 - u * span;
+    if (t.far) { const r = MER.R - 2; t.g.position.set(Math.sin(t.th) * r, MER.R - Math.cos(t.th) * r, z); } else t.g.position.z = z; }
   if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
   hemi.intensity = 1.5 * dayK + .25; hemi.color.set(0xfff2dc).lerp(new THREE.Color(0xffb070), amber); keyLight.intensity = 1.25 * dayK; keyLight.color.copy(hemi.color);
   if (MF) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
@@ -4325,6 +4419,14 @@ if (SP) {
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(wr(.25, .8), 16, 12), moltM); level.add(m); XS.melt.push({ m, r: wr(1.5, 5.5), a: wr(0, 6), b: wr(0, 6), sp: wr(.2, .6) }); }
   XS.forge = new THREE.PointLight(0xff7a30, 30, 30, 1.4); XS.forge.position.set(0, 9, -113); scene.add(XS.forge);
   // dockhands floating at their work
+  XS.dv = new THREE.Vector3();
+  // cutter thieves in the Cordon docks: Outworkers, in the air with her
+  E({ id: 'docks', trigger: () => XS.seen.docks && G.zeroG, cp: { x: 0, z: -44 },
+    spawn() { for (const [x, z] of [[-6, -60], [6, -66], [-3, -74], [8, -80]]) { const e = spawnEnemy('outworker', x, z, 0); e.y = Math.max(.5, (player.fy || 6) + rnd(-2, 3)); e.vy = 0; } },
+    start() { G.musicForce = 'fight'; objective('The Cordon docks · stop the cutter thieves');
+      say(L('OUTWORKER!', 'Cordon! Up here with us, are you?'), 'Outworkers, cutting one of our cutters out of its cradle.', 'Zero g. Everything I hit keeps going. So do I.');
+      hint(`${KEY.sh} throws them into the bulkheads · ${KEY.dg} next to a wall pushes off it`, 8); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'Floating, they all go the same way. Slowly, and surprised.'); } });
   XS.floaters = []; for (const [x, y, z, k] of [[-3, 6, -50, 'cordon'], [4, 9, -66, 'cordon'], [-9, 12, -78, 'work'], [5, 5, -104, 'work'], [-5, 11, -118, 'work'], [7, 14, -20, 'cordon']]) {
     const h = humanoid(k === 'cordon' ? { suit: 0x2e4c78, trim: 0x18243a, visor: 0xbfe6ff, stripe: 0xd8e4f0, kind: 'cordon' } : { suit: 0x6a5a3a, trim: 0x2a2418, visor: 0xffd38a, kind: 'work' }); h.shadow.visible = false;
     XS.floaters.push({ h, x, y, z, ph: wr(0, 6) }); }
@@ -4341,6 +4443,18 @@ function spineTick(dt) {
     p.fvy = damp(p.fvy, want, 2.2, dt); p.fy = clamp(p.fy + p.fvy * dt, .4, ceilingAt(p.x, p.z) - 2.2);
     p.h.root.position.y = p.fy; p.h.tilt.rotation.x = damp(p.h.tilt.rotation.x, clamp(spd * .12 - p.fvy * .1, -.5, .5), 4, dt); if (spd < .3) p.h.pose(floatPose(G.t, 0), 3, dt);
     playerLight.position.set(p.x, p.fy + 2.6, p.z); }
+  // ---- zero-g fighting: push off a wall with a dodge, drift on the push; enemies swim to your height
+  if (G.zeroG) {
+    if (p.state === 'dodge' && !p.pushed) { p.pushed = true; let nx = 0, nz = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!inWalk(p.x + dx * 1.4, p.z + dz * 1.4, .3)) { nx -= dx; nz -= dz; }
+      const ceil = ceilingAt(p.x, p.z), nearCeil = p.fy > ceil - 3.4, nearFloor = p.fy < 1;
+      if (nx || nz || nearCeil || nearFloor) { const L = Math.hypot(nx, nz) || 1; XS.dv.set(nx / L * 9, 0, nz / L * 9); p.fvy = nearFloor ? 6 : nearCeil ? -6 : p.fvy; SFX.clang(); puff(p.x, p.fy + 1, p.z, 0x9aa0a6, 2, .6, .6, 0);
+        if (!XS.seen.push) { XS.seen.push = 1; say('Push off the wall. In here a wall is just a floor you haven\'t used yet.'); } } }
+    if (p.state !== 'dodge') p.pushed = false;
+    if (XS.dv.lengthSq() > .02) { const nx = p.x + XS.dv.x * dt, nz = p.z + XS.dv.z * dt; if (inWalk(nx, p.z, .4)) p.x = nx; else XS.dv.x *= -.3; if (inWalk(p.x, nz, .4)) p.z = nz; else XS.dv.z *= -.3; XS.dv.multiplyScalar(Math.pow(.4, dt)); }
+    for (const e of enemies) { if (!e.alive) continue;
+      if (!['stagger', 'float', 'down'].includes(e.state)) e.vy = damp(e.vy || 0, clamp((p.fy - (e.y || 0)) * 1.4, -3, 3), 3, dt);
+      if ((e.y || 0) > .4 && (e.state === 'idle' || e.state === 'run')) e.h.pose(floatPose(G.t, e.phase || 0), 3, dt); }
+  }
   // the world in the windows turns with the Spine: nothing to do, it's all co-rotating. The cargo drifts; the metal floats.
   for (const c of XS.cargo) { c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.position.y = c.y0 + Math.sin(G.t * .3 + c.ph) * .4; }
   for (const m of XS.melt) { m.a += dt * m.sp; m.b += dt * m.sp * .7; m.m.position.set(Math.cos(m.a) * m.r, 9 + Math.sin(m.b) * m.r * .6, -113 + Math.sin(m.a) * m.r * .5); m.m.scale.setScalar(1 + Math.sin(G.t * 3 + m.r) * .06); }
@@ -4350,7 +4464,7 @@ function spineTick(dt) {
     if (!XS.seen.window && p.z < -6 && p.x < -6) { XS.seen.window = 1; say('From the axis the Floor is everywhere. Fields over my head, reservoirs under my feet, the lightline close enough to warm my face.', 'Six hundred thousand people, all of them standing on the outside of the same circle, all of them looking in at me.'); }
     if (!XS.seen.docks && p.z < -46) { XS.seen.docks = 1; say('The Cordon docks. Our cutters, nose-in to the axis like piglets on a sow.', 'I learned to fly here. I learned to stop here, which is the harder part.'); }
     if (!XS.seen.foundry && p.z < -98) { XS.seen.foundry = 1; say('The foundry. No floor for the melt to sit on, so they hold it in the air with fields and let it be round.', 'Every beam in the drum was a ball of light in here once.'); }
-    xsObjective([['window', 'The hub window'], ['docks', 'The Cordon docks'], ['foundry', 'The foundry']], 'The Spine is yours · float back to Spoke Seven when you like');
+    if (!G.enc || G.enc.done) xsObjective([['window', 'The hub window'], ['docks', 'The Cordon docks'], ['foundry', 'The foundry']], 'The Spine is yours · float back to Spoke Seven when you like');
   }
 }
 // ---------------------------------------------------------------- THE PORT GALLERY
@@ -4504,6 +4618,57 @@ if (SP) { travelPoint('go-floor', 0, 0, 2.6, 'ride Spoke Seven down to the Floor
 if (HU) travelPoint('go-floor', 0, -1.5, 2.2, 'take the stair up to the Floor', () => travel('meridian', 'stair', 'Up the stair. The floor stops having windows in it.'), 'STAIR · THE FLOOR', { p: [0, 3, -.18], ry: 0 });
 if (VA) travelPoint('go-floor', 0, -1.5, 2.2, 'take the tram back to the Floor', () => travel('meridian', 'cap', 'The tram home. It gets less rich every stop.'), 'TRAM · THE FLOOR', { p: [0, 3, -.18], ry: 0 });
 
+// ================================================================ LOWMARKET BY DAY (#lowmarket)
+const LMS = { seen: {} };
+if (LM) {
+  player.x = 0; player.z = -1.5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 }; MER.day = .32;
+  const cloth = [0x9a3b2a, 0x2f6a7a, 0xb08a2a, 0x5a3a6a, 0x3a7a4a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .9, side: THREE.DoubleSide }));
+  for (const [x, z, rot] of [[-8, -3, Math.PI / 2], [-8, -10, Math.PI / 2], [8, -4, -Math.PI / 2], [8, -11, -Math.PI / 2], [-4.5, -1.2, 0], [4.5, -1.2, 0]]) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; level.add(g); box(1.8, .9, .8, M.crate, 0, .45, 0, g, 1);
+    const aw = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.2), cloth[(WRNG() * cloth.length) | 0]); aw.position.set(0, 2.2, .1); aw.rotation.x = -1.1; g.add(aw);
+    box(.06, 2.2, .06, M.beam, -1, 1.1, -.35, g); box(.06, 2.2, .06, M.beam, 1, 1.1, -.35, g);
+    for (let k = 0; k < 5; k++) box(wr(.15, .3), wr(.1, .25), wr(.15, .3), cloth[k % 5], wr(-.7, .7), .98, wr(-.25, .25), g); // goods on the counter
+    const c = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot)); blockers.push({ x0: x - (c * .9 + sn * .4), x1: x + (c * .9 + sn * .4), z0: z - (sn * .9 + c * .4), z1: z + (sn * .9 + c * .4), y1: .9 }); }
+  // Bulkhead Nine, open as it has been for three hundred years, its number high on the frame
+  box(.9, 8, 1, M.beam, -4, 4, -14, level); box(.9, 8, 1, M.beam, 4, 4, -14, level); box(9, 1.3, 1, M.beam, 0, 8, -14, level); box(8.9, .25, 1.02, M.hazard, 0, 7.3, -14, level, .5);
+  blockers.push({ x0: -4.45, x1: -3.55, z0: -14.5, z1: -13.5 }, { x0: 3.55, x1: 4.45, z0: -14.5, z1: -13.5 });
+  { const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('9', 34, 100); }, false);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: nine })); m.position.set(0, 8, -13.48); level.add(m); }
+  // Number Four air plant at the back of the yard: three fans turning behind grilles
+  LMS.fans = []; for (const fx_ of [-5.5, 0, 5.5]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, .22, 8, 32), M.beam); ring.position.set(fx_, 4.6, -45.6); level.add(ring);
+    const fan = new THREE.Group(); fan.position.set(fx_, 4.6, -45.7); level.add(fan); LMS.fans.push(fan);
+    for (let b = 0; b < 5; b++) { const pv = new THREE.Group(); pv.rotation.z = b / 5 * Math.PI * 2; fan.add(pv); box(.35, 1.7, .05, M.dark, 0, .85, 0, pv); } }
+  { const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: signTex('AIR PLANT No.4', '#20262c', '#e7d9b0', 512, 96, 44) })); sg.position.set(0, 7.6, -45.65); level.add(sg); }
+  // the yard floor over Section Nine: hairline cracks, and Structure's survey paint ringing them
+  const crack = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(15,12,10,.85)'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) { let x = wr(40, w - 40), y = wr(40, h - 40); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { x += wr(-30, 30); y += wr(-12, 12); g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(200,60,40,.85)'; g.lineWidth = 5; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(wr(60, w - 60), wr(60, h - 60), wr(18, 40), 0, 7); g.stroke(); } }, false);
+  const cr = new THREE.Mesh(new THREE.PlaneGeometry(17, 15), new THREE.MeshBasicMaterial({ map: crack, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); cr.rotation.x = -Math.PI / 2; cr.position.set(0, .01, -38); level.add(cr);
+  for (const [x, z] of [[-4, -37], [3.5, -40]]) { const h = humanoid({ suit: 0x4a4a52, trim: 0x22222a, visor: 0x9fd2ff, kind: 'work' }); h.root.position.set(x, 0, z); const P = ZERO(); P.spine[0] = .9; P.head[0] = .5; P.lKnee[0] = 1.6; P.rKnee[0] = 1.4; P.lLeg[0] = -1.2; P.rLeg[0] = -1; P.crouch = .45; P.rArm = [-1, 0, -.2]; P.rFore[0] = -.8; h.pose(P, 99, 1); LOOKERS.push({ h, x, z, yaw: 0 }); }
+  // Sami Coldwright at the tea stall, between shifts; Idris on the bulkhead, Cordon blue
+  LMS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); LMS.sami.root.position.set(6.6, 0, -5.2); LMS.sami.root.rotation.y = -Math.PI / 2; LOOKERS.push({ h: LMS.sami, x: 6.6, z: -5.2, yaw: -Math.PI / 2 });
+  LMS.idris = humanoid({ suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon' }); LMS.idris.root.position.set(2.6, 0, -12.6); LMS.idris.root.rotation.y = Math.PI; LOOKERS.push({ h: LMS.idris, x: 2.6, z: -12.6, yaw: Math.PI });
+  blockers.push({ x0: 6.2, x1: 7, z0: -5.6, z1: -4.8 }, { x0: 2.2, x1: 3, z0: -13, z1: -12.2 });
+  USES.push({ id: 'talk-sami', x: 6.6, z: -5.2, r: 1.8, label: () => `${KEY.use}: talk to Sami`, can: () => !LMS.seen.sami, use: () => { LMS.seen.sami = 1; LMS.talk = G.t + 6;
+    say(L('SAMI', 'Commander! I\'m off shift, so I\'m allowed to tell you this one.'), L('SAMI', 'Why don\'t they ever fix the drum\'s spin?'), L('SAMI', 'Because it keeps coming round.'), 'It\'s terrible. He knows it\'s terrible. That\'s the joke.', L('SAMI', 'I\'ve got a better one for Midwatch. Saving it.')); } });
+  USES.push({ id: 'talk-idris', x: 2.6, z: -12.6, r: 1.8, label: () => `${KEY.use}: talk to Idris`, can: () => !LMS.seen.idris, use: () => { LMS.seen.idris = 1;
+    say(L('IDRIS', 'Did he do the spin one? He\'s been doing the spin one for a week.'), L('IDRIS', 'Number Four\'s running hot again. Sami says the yard floor hums when the haulers go over.'), L('TENDER', 'Structure says it\'s fine.'), L('IDRIS', 'Structure has drawings that say it\'s fine.')); } });
+  // the day's people, busy
+  const cc = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x7a6a4a, 0x2a2420], [0x3a5a4a, 0x1a261e]];
+  for (let i = 0; i < (COARSE ? 6 : 10); i++) { const c = cc[i % cc.length], x = wr(-2.6, 2.6); walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [[x, -2, wr(0, 2)], [x * .5, -16], [x, -28, wr(1, 3)], [x * .3, -36, wr(1, 3)], [x, -18]], {}); }
+  travelPoint('go-floor', 0, -1, 2.2, 'take the tram back to the promenade', () => travel('meridian', 'lowmarket', 'The tram out of Lowmarket. It smells of tea and fan oil.'), 'TRAM · THE PROMENADE', { p: [0, 3.4, 1.2], ry: Math.PI });
+  MH.intro = () => { objective('Sami at the tea stall · Idris on the bulkhead · the yard floor');
+    say('Lowmarket by day. Forty thousand people, the Number Four air plant, and stalls that sell everything twice.', 'Forty days to Midwatch. Nobody here is counting yet.'); };
+  MH.update = dt => { for (const f of LMS.fans) f.rotation.z += dt * 2.4;
+    if (!LMS.seen.yard && player.z < -33) { LMS.seen.yard = 1; say('The yard floor over Section Nine. You can feel it in your boots when a hauler goes over.', 'Somebody from Structure has painted red rings round the cracks. Rings are what you draw when you\'ve decided to watch instead of fix.'); }
+    const k = ['sami', 'idris', 'yard'].filter(x => LMS.seen[x]).length; objective(k >= 3 ? 'Lowmarket is yours · the tram home is at the square' : `${LMS.seen.sami ? '✓ ' : ''}Sami at the tea stall · ${LMS.seen.idris ? '✓ ' : ''}Idris on the bulkhead · ${LMS.seen.yard ? '✓ ' : ''}the yard floor`);
+    if (LMS.talk > G.t) LMS.sami.pose(poseFor({ state: 'talk', t: G.t, phase: 0, speed: 0 }), 6, dt); };
+}
+if (MF) { // a second tram stop at the street's head, for Lowmarket
+  { const g = new THREE.Group(); g.position.set(8, 0, 22); level.add(g); box(4.2, .15, 2.2, M.beam, 0, 2.9, 0, g); for (const x of [-1.9, 1.9]) box(.12, 2.9, .12, M.beam, x, 1.45, -.9, g); box(3.4, .45, .5, LEDGE, 0, .25, -.8, g); }
+  travelPoint('go-lowmarket', 8, 23, 2.4, 'take the tram to Lowmarket', () => travel('lowmarket', 'lm', 'The Lowmarket tram. Down-spin, past the reservoirs, toward the air plant.'), 'LOWMARKET TRAM · AIR PLANT No.4', { p: [8, 3.3, 21.95], ry: 0 });
+  if (ARRIVE === 'lowmarket') { player.x = 8; player.z = 20.5; player.yaw = Math.PI; camYaw = 0; }
+}
 // ---- the world tick
 function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
 
@@ -4587,7 +4752,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
-$('pzChapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
+$('pzChapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.']]],

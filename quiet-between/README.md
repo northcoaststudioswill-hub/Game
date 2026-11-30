@@ -70,6 +70,18 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - In the archive, the founding Charter and its fourth article: the descendants of those who kept the watch hold an equal share in the founding. And the truth of the Drowning: the leadership sealed the upper domes with the Tender work crews below.
 - The Warden-Captain storms in; Miriam is shot and dies. Get the Charter out to the skiff through the storm.
 
+### Meridian · Lowmarket by day (`#lowmarket`)
+- **The district:** the market by the Number Four air plant, forty days before Midwatch, under the drum's daylight. It's reached by its own tram from the promenade.
+- **The streets:** stalls with goods on their counters, busy crowds, and Bulkhead Nine standing open. Number Four's three fans turn behind their grilles.
+- **The yard floor over Section Nine:** hairline cracks, and Structure's survey crew painting red rings round them ("rings are what you draw when you've decided to watch instead of fix").
+- **Sami:** at the tea stall between shifts, with a terrible joke and a better one saved for Midwatch.
+- **Idris:** on the bulkhead, wondering whether Sami did the spin joke.
+
+### The Drop · The Outworks (`#outworks`)
+- **The camp:** an Outwork League salvage camp on a dead shore, run as a fixed contract, with the same skiff drop, filter, haul, salvage, bunker core and extraction as other contracts.
+- **The place:** patched canvas tents, hab domes, a salvage rig with its crane arm and lamp, League ships grounded on their skids, and the League's mark (a ring, quartered) on banners.
+- **The people:** an Outworker crew in rigger suits, and their foreman as the boss, who charges.
+
 ### Meridian · The Spine (`#spine`)
 - **The ride up:** you start in Spoke Seven's lift car. The shaft slides past the window, gravity bleeds away over the ride, and the doors open at the axis.
 - **Zero g:** Tender floats. Look up or down and move to rise or sink, hold SPRINT to thrust, and suit jets slow her drift. She hangs loose when she's still.
@@ -77,6 +89,11 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - **The Cordon docks:** cutters in their cradles, cargo drifting on tethers, and dockhands floating at their work.
 - **The foundry:** molten metal held in a field ring, drifting in spheres that never touch a wall.
 - **Three places to find:** the hub window, the docks and the foundry.
+- **Zero-g fighting:**
+  - Outworkers are cutting a cutter out of its cradle on the docks.
+  - A blow only lands on someone at about your own height, and enemies swim up or down to meet you.
+  - A shove or a throw sends them drifting until they slam into a bulkhead.
+  - Dodge next to a wall, floor or ceiling to push off it and drift.
 
 ### Meridian · The Port Gallery (`#hull`)
 - **Ports in the floor:** a public gallery in the hull, with round ports in the floor that you can stand on.
@@ -119,6 +136,16 @@ A walkable prototype of the drum, built to the bible: 20 km long and 6 km across
   - Paper lanterns come on along the street's bunting, along with the lamps and the facade windows.
   - The Spine's work lights show as a line down the axis.
   - Hold T to run the day fast.
+- **The forward cap, grand:**
+  - Seven terraces step down the cap wall like an amphitheatre, with gardens on the shelves and windows in the risers.
+  - The old Patience's bridge is set into the cap above the axis, its window band the Berth Hall's.
+  - A grand stair climbs the cap from the Floor, lamps on both sides. At night the terraces and the stair light up.
+- **The Floor up close:**
+  - Buildings on the curve are laid out on a street grid, so streets climb away from you.
+  - Rooftops carry water tanks and roof gardens.
+  - A grid of street lamps comes on at night.
+  - An elevated tram line runs on pylons beside the promenade above the rooftops, with trams on it, and more trams run the drum's length on the curve.
+  - A footbridge arches over Number Six reservoir, following the curve, with lamps along it.
 - **Connected:** Spoke Seven's foot, the hull stair off the promenade and the forward-cap tram take you to the Spine, the Port Gallery and Structure and the Vaults, and back. Each trip fades to black and you arrive at the matching spot.
 
 ### Contracts (`#run`): the repeatable core loop
