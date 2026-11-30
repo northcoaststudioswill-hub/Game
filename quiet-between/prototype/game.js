@@ -952,6 +952,7 @@ function poseDetail(p, s) {
 // ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
 const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
 const FACE_MATS = {}, HAIR_MATS = {}, FACES = [], FING_GEO = {};
+const POSTURE = { berthed: [-.07, -.16], rowed: [-.03, -.06], shift: [.05, .02], escort: [-.02, 0], convict: [.06, .1], outworker: [.03, 0] }; // chest lean, chin (negative is up)
 // drawn white so the skin colour tints it. An atlas of eight faces, 4 x 2: open, glance left, glance right, blink, talk, talk (half), wince, open.
 const FACE_TEX = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
   const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip();
@@ -1067,6 +1068,11 @@ function humanoid(o) {
     pack.visible = false;
     const coat = new THREE.Mesh(new THREE.CylinderGeometry(.19, .27, .42, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.suit, map: suitTex('civ').map, roughness: .95, side: THREE.DoubleSide })); coat.position.y = -.13; coat.scale.z = .8; spine.add(coat);
   }
+  // class you can see: the Berthed in long dark coats with gold at the hem and collar; the Rowed in neat jackets
+  if (o.cls === 'berthed' || o.cls === 'rowed') { const B = o.cls === 'berthed', gold = new THREE.MeshStandardMaterial({ color: B ? 0xc9a24f : 0x9aa0a6, roughness: .35, metalness: .8 });
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(.2, B ? .3 : .25, B ? .78 : .36, 20, 1, true), new THREE.MeshStandardMaterial({ color: o.suit, roughness: .6, metalness: .1, side: THREE.DoubleSide })); coat.position.y = B ? -.3 : -.08; coat.scale.z = .82; spine.add(coat);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(B ? .3 : .25, .012, 4, 28), gold); hem.rotation.x = Math.PI / 2; hem.scale.y = .82; hem.position.y = B ? -.69 : -.26; spine.add(hem);
+    const col = new THREE.Mesh(new THREE.TorusGeometry(.14, .028, 6, 20), gold); col.rotation.x = Math.PI / 2; col.position.y = .64; spine.add(col); pack.visible = false; }
   const wm = new THREE.MeshStandardMaterial({ color: 0x2b2f34, roughness: .5, metalness: .7, emissive: 0xff3a10, emissiveIntensity: 0 });
   if (o.weapon === 'bar') { const w = new THREE.Mesh(boxGeo(.04, .04, .75, 1), wm); w.position.z = .25; w.rotation.x = .3; hand.add(w); }
   if (o.weapon === 'gun') { const w = new THREE.Mesh(boxGeo(.08, .12, .42, 1), wm); w.position.set(0, -.02, .16); hand.add(w); const tip = box(.05, .05, .05, M.stripRed, 0, 0, .38, w); tip.scale.set(1, 1, 1); }
@@ -1114,9 +1120,10 @@ function humanoid(o) {
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lWrist, rWrist, lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] };
   const cur = ZERO();
   const H_ = {
-    bare, faceMat: faceM, hairMat: bare ? hairMat : null,
+    bare, cls: o.cls, faceMat: faceM, hairMat: bare ? hairMat : null,
     reg, visGeo, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
     pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch;
+      if (POSTURE[o.cls]) { const [c, hd] = POSTURE[o.cls]; parts.chest.rotation.x += c; parts.head.rotation.x += hd; }
       for (const [key, sd] of [['l', 1], ['r', -1]]) { const gq = cur[key + 'Grip'], ch = fing[key];
         ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));
         const [t1, t2] = thumb[key]; t1.rotation.x = .3 + gq[2] * .7; t2.rotation.x = gq[2] * .9; } },
@@ -1643,6 +1650,7 @@ function bridgeScene() {
   });
 }
 function endMission(quote, stats) {
+  SAVE.countLog = [...(SAVE.countLog || []), { m: MD.sub, n: G.count }].slice(-40); saveGame();
   G.phase = 'end'; $('end').hidden = false; document.querySelector('#end h2').textContent = MD.sub;
   $('endq').textContent = quote; $('endstats').textContent = stats;
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
@@ -2663,7 +2671,7 @@ if (BH) {
   BHS.feedTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#0c1014'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d9b0'; g.font = 'bold 30px monospace'; g.fillText('MERIDIAN NEWS', 24, 50); }, false);
   BHS.feed = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: BHS.feedTex })); BHS.feed.position.set(-10.8, 2.6, -12); BHS.feed.rotation.y = Math.PI / 2; level.add(BHS.feed);
   // the guests: the Berthed in their colours, and a few who work for a living
-  const guest = (name, o, x, z, yaw) => { const h = humanoid({ ...o, name }); const g = { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); BHS.npcs[name] = g; return g; };
+  const guest = (name, o, x, z, yaw) => { const h = humanoid({ ...o, name, cls: name === 'GAUGE' ? 'shift' : name === 'IDRIS' ? 'escort' : 'berthed' }); const g = { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); BHS.npcs[name] = g; return g; };
   guest('MARGUERITE', { suit: 0x6a5a8a, trim: 0x2a2236, visor: 0xd8d0ff, stripe: 0xc9a24f, scale: .93 }, -2.6, -6, Math.PI * .7);
   guest('TOBIAS', { suit: 0x2c2c34, trim: 0x141418, visor: 0xffe0a0, stripe: 0xc9a24f, scale: 1 }, 1.4, -21, Math.PI);
   guest('STEWARD', { suit: 0x1e3a6a, trim: 0x101c34, visor: 0xbfd8ff, stripe: 0xe8e4d8, scale: .96 }, -1.8, -20.6, Math.PI);
@@ -3952,6 +3960,7 @@ function walkersTick(dt) {
     let vx = dx / d * sp, vz = dz / d * sp;
     if (pd < 1.2 && !fleeing) { const ax = (w.x - player.x) / (pd || 1), az = (w.z - player.z) / (pd || 1); vx = vx * .3 + ax * 1.2; vz = vz * .3 + az * 1.2; } // make room for her
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
+    if (w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !fleeing) for (const o of WALKERS) if (o.h.cls === 'berthed' && !o.gone) { const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz); if (od < 2.4 && od > .01) { vx += ox / od * 1.6 * (1 - od / 2.4); vz += oz / od * 1.6 * (1 - od / 2.4); } } // everyone makes room for the Berthed
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
@@ -4998,7 +5007,7 @@ if (MED) {
   Object.assign(MER.seen, { statue: 1, ball: 1, spoke: 1, res: 1, evening: 1 }); MER.day = .3;
   for (let i = USES.length - 1; i >= 0; i--) if (USES[i].id.startsWith('go-')) USES.splice(i, 1); // no trams today: the Council has her afternoon
   const npc = (o, x, z, yaw) => { const h = humanoid(o); h.root.position.set(x, 0, z); h.root.rotation.y = yaw; LOOKERS.push({ h, x, z, yaw }); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); return h; };
-  MEDS.npcs.MARGUERITE = npc({ name: 'MARGUERITE', suit: 0x5a2a3a, trim: 0x2a1018, visor: 0xffe0b0, stripe: 0xe8d090 }, -18.5, -146, -Math.PI / 2);
+  MEDS.npcs.MARGUERITE = npc({ name: 'MARGUERITE', cls: 'berthed', suit: 0x5a2a3a, trim: 0x2a1018, visor: 0xffe0b0, stripe: 0xe8d090 }, -18.5, -146, -Math.PI / 2);
   MEDS.npcs.FEEDS = npc({ suit: 0x3a3a40, trim: 0x18181c, visor: 0x9fd2ff }, -14.5, -151, -Math.PI / 2);
   box(.3, .22, .2, M.dark, -14.5 + .0, 1.45, -151.35, level); // the feeds camera, held up
   MEDS.idris = spawnAlly('IDRIS', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon', weapon: 'bar', follow: [1.2, 1.7] }, 1.2, 4.6);
@@ -5371,6 +5380,47 @@ function depotPanel() { openPanel('The League quartermaster', body => { const ow
   const b = body.querySelector('#dbuy'); for (const g of GEAR) { const cost = Math.round(g.cost * (ow >= 1 ? .8 : 1) * (ow < 0 ? 1.2 : 1)); b.appendChild(buyCard({ ...g, cost, desc: g.desc + (ow >= 1 ? ', at a friend\'s price' : '') }, !!SAVE[g.id], () => { SAVE[g.id] = 1; })); }
 }); }
 if (DP) MH.intro = () => { objective('The League depot · trade · back aboard'); say('An Outworks depot, bolted to a rock out past the Litter. No vote, no Council, no welcome mat.', L('LEAGUE~', 'Karaca\'s word: convict tug can trade. Trade, then leave.'), 'Yusuf Karaca and I have history. I broke his blockade. He hasn\'t forgotten, and he hasn\'t said so, which is worse.'); };
+// ================================================================ PEOPLE: class you can see, the hour in daily life, the Tenders' heritage
+// From the Lore Bible: the Berthed hold seats, the Rowed are comfortable, the Shift works, Outworkers have no vote,
+// convicts have nothing. Money is the hour, from the Tenders' watch-hours. The Tenders kept rows of about forty sleepers each.
+const PPL = {};
+// ---- the Floor: a few Berthed walking the promenade with a Cordon escort, some Rowed, everyone else making room
+if (MF) {
+  const route = (x, z0, z1) => [[x, z0, 2], [x * .8, (z0 + z1) / 2], [x, z1, 3], [x * .6, (z0 + z1) / 2]];
+  for (const [x, z0, z1, c] of [[-2.5, -20, -140, 0x2a1e30], [3, -180, -300, 0x1e2a34]]) {
+    walker({ suit: c, trim: 0x0c0a10, visor: 0x2a1c10, cls: 'berthed', scale: 1 }, route(x, z0, z1), { sp: .8 });
+    walker({ suit: c + 0x0a0a0a, trim: 0x0c0a10, visor: 0x2a1c10, cls: 'berthed', scale: .94 }, route(x + .9, z0 - .6, z1 - .6), { sp: .8 });
+    walker({ suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, kind: 'cordon', stripe: 0xd8e4f0, cls: 'escort' }, route(x - 1.2, z0 + 1.5, z1 + 1.5), { sp: .8 }); }
+  for (let i = 0; i < (COARSE ? 3 : 6); i++) { const x = wr(-8, 8), z0 = wr(-400, 0); walker({ suit: [0x4a5a6a, 0x5a4a3a, 0x3a5a5a][i % 3], trim: 0x1a1a1e, visor: 0x2a1c10, cls: 'rowed' }, route(x, z0, z0 - wr(60, 160)), { sp: 1 }); }
+  // family plates on the street doors: voyage trade surnames and the sleeper rows they kept, three hundred years on
+  if (MER.fronts) { const fam = [['COLDWRIGHT', 9], ['GAUGE', 44], ['FERRIER', 71], ['QUILL', 23], ['LAMPKEEPER', 112], ['LEDGER', 37], ['SEALER', 88], ['TENDER', 58], ['GAUGE', 145], ['COLDWRIGHT', 61], ['QUILL', 130], ['FERRIER', 19]];
+    const plateT = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#1a1814'; g.fillRect(0, 0, w, h); fam.forEach(([n, r], i) => { const x = (i % 4) * 256, y = ((i / 4) | 0) * 85; g.fillStyle = '#2a2620'; g.fillRect(x + 4, y + 4, 248, 77); g.strokeStyle = '#b89a60'; g.lineWidth = 3; g.strokeRect(x + 10, y + 10, 236, 65);
+      g.fillStyle = '#d8c290'; g.font = 'bold 26px monospace'; g.textAlign = 'center'; g.fillText(n, x + 128, y + 42); g.font = '18px monospace'; g.fillText(`ROW ${r}`, x + 128, y + 66); }); }, false);
+    MER.fronts.forEach(([s, zc, w], i) => { if (i % 2) return; const k = (i / 2 | 0) % fam.length, m = new THREE.Mesh(new THREE.PlaneGeometry(.5, .17), new THREE.MeshStandardMaterial({ map: plateT, roughness: .5, metalness: .4 }));
+      const uv = m.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, ((k % 4) + uv.getX(j)) / 4, 1 - (((k / 4) | 0) + 1 - uv.getY(j)) / 3); m.position.set(s * 13.93, 1.75, zc + (w / 2 - 2.2)); m.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; level.add(m);
+      if (fam[k][0] === 'TENDER') USES.push({ id: 'lore-tenderdoor', x: s * 12.6, z: zc + (w / 2 - 2.2), r: 1.4, label: () => `${KEY.use}: look · TENDER · ROW ${fam[k][1]}`, use: () => { flushStale(0); say('TENDER · ROW 58. Not my family. There are four thousand of us; the plate just means somebody\'s great-great-grandmother turned forty sleepers in row fifty-eight and never heard one of them speak.', 'People keep the row number like a coat of arms. My mother knows ours by heart. I\'ve never asked her to tell me.'); learn('tenders'); } }); }); }
+  // the watch-hours board at Spoke Seven: the day's pay, counting up
+  { PPL.wt = canvasTex(512, 128, () => {}, false); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .8), new THREE.MeshBasicMaterial({ map: PPL.wt })); m.position.set(0, 4.4, -437.8); level.add(m); PPL.hours = 1200000 + ((Date.now() / 1000) % 86400) * 14; }
+}
+// stallholders: the hour, haggled over in minutes
+function pplTick(dt) {
+  if (PPL.wt && G.phase === 'play') { PPL.hours += dt * 14; PPL.wtT = (PPL.wtT || 0) - dt; if (PPL.wtT <= 0) { PPL.wtT = .5; const c = PPL.wt.image.getContext('2d'); c.fillStyle = '#10161a'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#d9a21b'; c.font = 'bold 24px monospace'; c.fillText('WATCH-HOURS PAID TODAY', 22, 42); c.fillStyle = '#e8e0c8'; c.font = 'bold 44px monospace'; c.fillText(Math.floor(PPL.hours).toLocaleString('en-GB') + ' h', 22, 100); PPL.wt.needsUpdate = true; } }
+  if (!(LM || (MF && !MED)) || G.cut || G.choosing) return; PPL.bark = (PPL.bark ?? 6) - dt; if (PPL.bark > 0 || captionsBusy()) return;
+  const stalls = LM ? [[-8, -3], [-8, -10], [8, -4], [8, -11], [-4.5, -1.2], [4.5, -1.2]] : [[-7, -34], [6.5, -96], [-6.8, -228], [7, -300], [-6.5, -362]];
+  if (!stalls.some(([x, z]) => Math.hypot(player.x - x, player.z - z) < 4)) return; PPL.bark = rnd(14, 26);
+  const B = [['STALLHOLDER', 'Tea, six minutes. Six. I don\'t care what it was last Midwatch.'], ['CUSTOMER', 'Four minutes for that? It\'s mostly steam.'], ['STALLHOLDER', 'Filters, Structure-grade, an hour each. Two for an hour forty if you don\'t ask where from.'],
+    ['CUSTOMER', 'I\'ll give you twelve minutes and my honest opinion.'], ['STALLHOLDER', 'Soup, fifteen minutes, and the bowl back or it\'s twenty.'], ['CUSTOMER', 'My whole watch, eight hours, and I\'m spending it on your kite string.']];
+  const b = B[(PPL.bi = ((PPL.bi ?? (Math.random() * B.length) | 0) + 1) % B.length)]; say(L(b[0], b[1])); learn('hour', true);
+}
+// on the tug: last drop's pay slip, and the count book she keeps the way her family kept watch logs
+if (TG) {
+  USES.push({ id: 'lore-payslip', x: 1.6, z: -12.2, r: 1.3, label: () => `${KEY.use}: look · the last pay slip`, use: () => { const d = SAVE.lastDrop; flushStale(0);
+    if (!d) { say('A blank Concession pay slip, waiting for its first drop. HOURS · MINUTES · DEDUCTIONS. The deductions column is wider than the others.'); return; }
+    const tugS = Math.round(d.hours * .3), con = Math.round(d.hours * MKT.cut), mine = d.hours - tugS - con; say(`The last slip: ${d.hours} h hauled. Tug, ${tugS} h. Concession, ${con} h. Tender, about ${mine} h 0 m.`, 'Somebody at the Concession signs every one of these by hand. I\'ve never met them. I think about them more than they think about me.'); learn('hour'); } });
+  USES.push({ id: 'lore-countbook', x: 3.4, z: 3.6, r: 1.2, label: () => `${KEY.use}: look · Tender's count book`, use: () => { const C_ = SAVE.countLog || []; flushStale(0);
+    say(C_.length ? `My count book. ${C_.slice(-6).map(c => `${c.m}: ${c.n}`).join('. ')}.` : 'My count book. Empty, still. It won\'t stay that way.', 'Tenders kept watch logs for eight generations: who they turned, who they fed, who stopped breathing. I don\'t keep a log. I keep a count. It\'s the same habit with fewer names.'); learn('tenders'); } });
+  box(.18, .03, .24, mat(null, 0x5a3a2a, .8, .1), 3.4, .93, 3.3, level);
+}
 // ================================================================ THE RECORD: everything Tender knows, in her words, unlocked as she finds it
 // All of it from the Lore Bible. Nothing here invents canon the bible doesn't hold; where Tender guesses, she says so.
 const RECORD = {
@@ -5478,7 +5528,7 @@ function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p =
   if (u > .2 && !SAVE.sawMeridian && !captionsBusy()) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
   if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
 // ---- the world tick
-function worldTick(dt) { airTick(dt); mlightTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
+function worldTick(dt) { pplTick(dt); airTick(dt); mlightTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
 
 // ---------------------------------------------------------------- graphics tick: fixtures, room light, Harbor air, impacts
 let shadowSweep = 0;

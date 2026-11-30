@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
 const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
 const FACE_MATS = {}, HAIR_MATS = {}, FACES = [], FING_GEO = {};
+const POSTURE = { berthed: [-.07, -.16], rowed: [-.03, -.06], shift: [.05, .02], escort: [-.02, 0], convict: [.06, .1], outworker: [.03, 0] }; // chest lean, chin (negative is up)
 // drawn white so the skin colour tints it. An atlas of eight faces, 4 x 2: open, glance left, glance right, blink, talk, talk (half), wince, open.
 const FACE_TEX = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
   const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip();
@@ -116,6 +117,11 @@ function humanoid(o) {
     pack.visible = false;
     const coat = new THREE.Mesh(new THREE.CylinderGeometry(.19, .27, .42, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.suit, map: suitTex('civ').map, roughness: .95, side: THREE.DoubleSide })); coat.position.y = -.13; coat.scale.z = .8; spine.add(coat);
   }
+  // class you can see: the Berthed in long dark coats with gold at the hem and collar; the Rowed in neat jackets
+  if (o.cls === 'berthed' || o.cls === 'rowed') { const B = o.cls === 'berthed', gold = new THREE.MeshStandardMaterial({ color: B ? 0xc9a24f : 0x9aa0a6, roughness: .35, metalness: .8 });
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(.2, B ? .3 : .25, B ? .78 : .36, 20, 1, true), new THREE.MeshStandardMaterial({ color: o.suit, roughness: .6, metalness: .1, side: THREE.DoubleSide })); coat.position.y = B ? -.3 : -.08; coat.scale.z = .82; spine.add(coat);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(B ? .3 : .25, .012, 4, 28), gold); hem.rotation.x = Math.PI / 2; hem.scale.y = .82; hem.position.y = B ? -.69 : -.26; spine.add(hem);
+    const col = new THREE.Mesh(new THREE.TorusGeometry(.14, .028, 6, 20), gold); col.rotation.x = Math.PI / 2; col.position.y = .64; spine.add(col); pack.visible = false; }
   const wm = new THREE.MeshStandardMaterial({ color: 0x2b2f34, roughness: .5, metalness: .7, emissive: 0xff3a10, emissiveIntensity: 0 });
   if (o.weapon === 'bar') { const w = new THREE.Mesh(boxGeo(.04, .04, .75, 1), wm); w.position.z = .25; w.rotation.x = .3; hand.add(w); }
   if (o.weapon === 'gun') { const w = new THREE.Mesh(boxGeo(.08, .12, .42, 1), wm); w.position.set(0, -.02, .16); hand.add(w); const tip = box(.05, .05, .05, M.stripRed, 0, 0, .38, w); tip.scale.set(1, 1, 1); }
@@ -163,9 +169,10 @@ function humanoid(o) {
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lWrist, rWrist, lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] };
   const cur = ZERO();
   const H_ = {
-    bare, faceMat: faceM, hairMat: bare ? hairMat : null,
+    bare, cls: o.cls, faceMat: faceM, hairMat: bare ? hairMat : null,
     reg, visGeo, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
     pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch;
+      if (POSTURE[o.cls]) { const [c, hd] = POSTURE[o.cls]; parts.chest.rotation.x += c; parts.head.rotation.x += hd; }
       for (const [key, sd] of [['l', 1], ['r', -1]]) { const gq = cur[key + 'Grip'], ch = fing[key];
         ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));
         const [t1, t2] = thumb[key]; t1.rotation.x = .3 + gq[2] * .7; t2.rotation.x = gq[2] * .9; } },
