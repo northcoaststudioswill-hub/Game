@@ -780,6 +780,28 @@ Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone,
 
 kit: `activeMission`, `checkpoint`, `clearSave`, `dialogue`, `failMission`, `hasSave`, `load`, `mission`, `missionState`, `reloadStory`, `save`, `startMission`
 
+## music
+
+*kits · on · needs sound, hero · uses enemies, missions*
+
+```
+MUSIC: background music written as text and played by oscillators (no audio files), area ambience, and music that
+changes in a fight. The music engine comes from the North Coast Kit's music.js (the Sprouts TV 2 cutscene composer).
+A theme: { bpm, sw (swing, in 16ths), ch: [[rootMidi, minor?], ...] one per bar, lead: ['e5:4 g5:4 c6:6 -:2', ...] one
+per bar ("note:length in 16ths", "-" rests), lv: lead wave (triangle | square | sine | sawtooth), and parts to switch
+on: arp, pad, drone, bell, skank, reggae, bounce, march, tuba, stomp, drop, beat, stac }. One bar is 16 steps.
+Built in: lantern, mystery, town, calm, cave, battle, victory.
+Game file:
+"music": { "play": "town", "fight": "battle", "volume": 0.5, "themes": { "mine": { ... } },
+"areas": [ { "area": [x0, z0, x1, z1], "theme": "cave" } ],
+"ambience": [ { "kind": "wind" | "city" | "cave" | "water" | "birds" | "fire", "area": [x0, z0, x1, z1], "volume": 1 } ] }
+With no "music" section nothing plays. Areas change the theme when player one walks in; "fight" takes over while an
+enemy is chasing or attacking and fades back after. Quiet with the sound off. A trigger can do { "music": "victory" }.
+kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.musicState().
+```
+
+kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
+
 ## physics
 
 *kits · on · needs level, motion, character, sound, render, camera · uses props*
