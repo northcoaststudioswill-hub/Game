@@ -68,6 +68,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 #compass { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 14px; background: rgba(10,14,22,.55); border: 1px solid rgba(199,154,62,.45); color: #E8D7A8; font: 13px Georgia, serif; letter-spacing: .05em; z-index: 3; pointer-events: none; }
 #compass .arr { display: inline-block; color: #E8C060; transition: transform .2s; }
 body.cine #compass { opacity: 0; }
+body.subs-l #toast, body.subs-l #thought, body.subs-l #cineLine, body.subs-l .bubble { font-size: 1.25em; }
+body.subs-xl #toast, body.subs-xl #thought, body.subs-xl #cineLine, body.subs-xl .bubble { font-size: 1.55em; }
 #under { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(30,80,66,.28), rgba(3,20,18,.9)); }
 #fade { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #000; opacity: 0; transition: opacity .25s; }
 
@@ -204,6 +206,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <label style="display:grid;gap:6px;margin-top:10px;font-size:.85rem;color:var(--muted)">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5"></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.9rem"><input type="checkbox" id="pMotion"> Less motion <span style="color:var(--muted);font-size:.8rem">(no shake, sway or blur)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pEasy"> Easier mode <span style="color:var(--muted);font-size:.8rem">(next run: slower water, longer breath)</span></label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pCb"> Colour-blind safe markers</label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pHold"> Press once instead of holding <span style="color:var(--muted);font-size:.8rem">(lift, force, turn, calm)</span></label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.9rem">Subtitles <select id="pSubs"><option value="m">Normal</option><option value="l">Large</option><option value="xl">Extra large</option></select></label>
   <p class="note" style="color:var(--muted);margin-top:14px">WASD move · mouse look · E act · Q point / go down · F calm · Shift push · Space vault · L flashlight · Tab goal · M map · Esc or P pause</p>
   <p class="note" style="color:var(--muted);margin-top:6px"><b style="color:var(--gold)">Xbox controller:</b> left stick move · right stick look · A act (hold to lift, force, turn) · B point / let go · X calm (hold) · Y carry · RB vault · LB axe · RT run / push · L3 crouch · D-pad ↑ flashlight · D-pad ↓ map · View goal · Menu pause</p>
 </div></div>
@@ -2723,6 +2728,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var forced = null; try { forced = localStorage.getItem('nh.testSink'); } catch (e) {}
     RUN.sink = TUT ? 'bow' : (forced || ['bow', 'stern', 'roll', 'break'][Math.floor(Math.random() * 4)]);
     RUN.surges = TUT || forced ? [] : [0, 1, 2].slice(0, 2 + Math.floor(Math.random() * 2)).map(function (i) { return T_START + 35 + i * 70 + Math.random() * 50; });
+    RUN.domeT = TUT ? null : BREAK - 45 + Math.random() * 35;
+    RUN.ilaScare = TUT || forced ? null : ['surge', 'freeze'][Math.floor(Math.random() * 2)];
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
     RUN.minutes = 8 + Math.random() * 6; RUN.pace = (470 - T_START) / (RUN.minutes * 60) * (EASY() ? 0.8 : 1);
@@ -3277,7 +3284,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     (FURN.spill || []).forEach(function (sp) { sp.visible = !DECKS.C.powerOut; });
   }
   function furnTick(dk, t, dt) {
-    wreckTick(dk, t, dt); pourTick(dk, t, dt); chandTick(dk, t, dt);
+    wreckTick(dk, t, dt); pourTick(dk, t, dt); chandTick(dk, t, dt); glassTick(dt);
     var now = new Date(), hr = (21 + 47 / 60 + t / 3600) % 12, mn = (47 + t / 60) % 60;
     if (FURN.clock && dk === 'B') { FURN.clock.h.rotation.z = -hr / 12 * Math.PI * 2; FURN.clock.m.rotation.z = -mn / 60 * Math.PI * 2; }
     if (dk === 'E' && FURN.pistons) { var sp = DECKS.E.powerOut ? 0.4 : 6; FURN.pistons.forEach(function (p2) { var y = Math.sin(G.t * sp + p2.ph) * 0.22; p2.rod.position.y = 1.2 + y; p2.cap.position.y = 1.62 + y; }); FURN.wheels.forEach(function (w) { w.rotation.z += dt * sp * 0.5; }); }
@@ -3290,7 +3297,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function sparkTick(dt) { for (var i = 0; i < SPARK.n; i++) { if (SPARK.life[i] <= 0) { SPARK.pos[i * 3 + 1] = -99; continue; } SPARK.life[i] -= dt; SPARK.vel[i * 3 + 1] -= 9.8 * dt; SPARK.pos[i * 3] += SPARK.vel[i * 3] * dt; SPARK.pos[i * 3 + 1] += SPARK.vel[i * 3 + 1] * dt; SPARK.pos[i * 3 + 2] += SPARK.vel[i * 3 + 2] * dt; } SPARK.pts.geometry.attributes.position.needsUpdate = true; }
   function hullBreakFx() {
     var E = G.ezra, D = DECKS[E.deck], ed = waterEdge(E.deck, G.t); if (ed) spawnSurge(E.deck, ed.x - ed.dir * 3, ed.dir, RUN.sink === 'break' ? 1.8 : 1.4); G.breakFx = { t: 0, dk: E.deck, wave: D.lamps.slice().sort(function (a, b) { return b.x - a.x; }) };
-    crowdReact(true);
+    crowdReact(true); G.wideT = 3;
     for (var b = 0; b < 6; b++) sparks(E.deck, E.x + (Math.random() - 0.5) * 8, E.z + (Math.random() - 0.5) * 4, 40);
     if (AC && !muted) { [0, 0.5, 1.3, 2.1].forEach(function (d) { setTimeout(function () { creakBig(); }, d * 1000); }); }
   }
@@ -3550,7 +3557,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var flagTex = (function () { var c = document.createElement('canvas'); c.width = 64; c.height = 128; var x = c.getContext('2d'); x.fillStyle = '#16223A'; x.fillRect(0, 0, 64, 128); x.strokeStyle = '#C79A3E'; x.lineWidth = 3; x.strokeRect(4, 4, 56, 120); x.beginPath(); x.arc(32, 56, 16, 0, 6.3); x.stroke(); x.beginPath(); x.moveTo(16, 56); x.lineTo(48, 56); x.moveTo(32, 40); x.lineTo(32, 72); x.stroke(); x.font = 'bold 9px serif'; x.fillStyle = '#C79A3E'; x.textAlign = 'center'; x.fillText('CHARTER', 32, 98); var t2 = new THREE.CanvasTexture(c); t2.encoding = THREE.sRGBEncoding; return t2; })();
     [[34, 7], [34, 13], [59, 7], [59, 13]].forEach(function (fp) { var fl3 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.4, 1, 8), new THREE.MeshLambertMaterial({ map: flagTex, side: THREE.DoubleSide })); fl3.position.set(fp[0] + (fp[0] < 40 ? 2.55 : -0.05), 4.6, fp[1]); fl3.rotation.y = Math.PI / 2; A.add(fl3); FURN.flags = (FURN.flags || []).concat([fl3]); });
     var domeGeo = new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-    var dome = new THREE.Mesh(domeGeo, new THREE.MeshPhongMaterial({ color: 0xC8D8E0, emissive: 0x3A2810, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, specular: 0xFFE8C0, shininess: 120 })); dome.scale.set(9, 3.2, 7); dome.position.set(49, DECKS.A.wallH, 10); A.add(dome);
+    var dome = new THREE.Mesh(domeGeo, new THREE.MeshPhongMaterial({ color: 0xC8D8E0, emissive: 0x3A2810, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, specular: 0xFFE8C0, shininess: 120 })); dome.scale.set(9, 3.2, 7); dome.position.set(49, DECKS.A.wallH, 10); A.add(dome); FURN.dome = dome;
     for (var rb = 0; rb < 12; rb++) { var rib = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 4, 24, Math.PI), mat(0xC79A3E)); rib.rotation.y = rb / 12 * Math.PI; rib.scale.set(9 * Math.abs(Math.cos(rb / 12 * Math.PI)) + 7 * Math.abs(Math.sin(rb / 12 * Math.PI)), 3.2, 1); rib.position.set(49, DECKS.A.wallH, 10); A.add(rib); }
     [0.35, 0.7].forEach(function (h) { var hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.01, 4, 40), mat(0xC79A3E)); hoop.rotation.x = Math.PI / 2; var k2 = Math.sqrt(1 - h * h); hoop.scale.set(9 * k2, 7 * k2, 1); hoop.position.set(49, DECKS.A.wallH + 3.2 * h, 10); A.add(hoop); });
     glowPtsA(A, [45, 3.6, 8, 53, 3.6, 8, 49, 4.1, 12.5, 45, 3.6, 12.5, 53, 3.6, 12.5], 3.2);
@@ -3632,6 +3639,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function attach(e) { DECKS[e.deck].group.add(e.m.root); }
   function newGame() {
     NOOR_NOTES.forEach(function (nt) { if (nt.g.parent) nt.g.parent.remove(nt.g); }); NOOR_NOTES = []; if (FURN.hch) { FURN.hch.visible = true; FURN.hch.position.y = DECKS.B.H - 0.55; FURN.hch.rotation.set(0, 0, 0); }
+    if (FURN.dome) { FURN.dome.visible = true; } GLASS.pts.visible = false;
     pivot.position.y = 0; SEA_HOLE.value = 1; (DEATH.funnels || []).forEach(function (g) { if (g.parent) g.parent.remove(g); }); DEATH = { funnels: [] };
     rollRun(); makeStairs(); buildStairMarkers(); makeBoats();
     if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
@@ -3721,12 +3729,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var k = ev.key.toLowerCase(); k = KEYMAP[k] || k;
     if ((k === 'escape' || k === 'p') && !ev.repeat) { if (G && G.paused) resumeGame(); else pauseGame(); return; }
     if (G && G.paused) return;
+    if (OPTS.holdToggle && G && G.toggled === k && !ev.repeat) { keys[k] = false; G.toggled = null; return; }
     if (['w', 'a', 's', 'd', 'e', 'q', 'f', 'shift', ' ', 'tab', 'l', 'c', 'x'].indexOf(k) >= 0) ev.preventDefault();
     if (k === 'm' && !ev.repeat && G) G.showMap = !G.showMap;
     if (!keys[k] && !ev.repeat) tap(k);
     keys[k] = true;
   });
-  window.addEventListener('keyup', function (ev) { var k = ev.key.toLowerCase(); k = KEYMAP[k] || k; keys[k] = false; });
+  window.addEventListener('keyup', function (ev) { var k = ev.key.toLowerCase(); k = KEYMAP[k] || k; if (OPTS.holdToggle && (k === 'e' || k === 'f') && G && (G.holdKind || G.calmT > 0)) { G.toggled = k; G.togIdle = 0; return; } keys[k] = false; });
   window.addEventListener('blur', function () { keys = {}; });
   canvas.addEventListener('wheel', function (ev) { ev.preventDefault(); CAM.dist = Math.max(1.6, Math.min(6, CAM.dist + Math.sign(ev.deltaY) * 0.3)); }, { passive: false });
   var dragging = null;
@@ -3756,6 +3765,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   $('pMotion').checked = !!OPTS.lessMotion; $('pEasy').checked = !!OPTS.easy;
   $('pMotion').addEventListener('change', function () { OPTS.lessMotion = this.checked; saveOpts(); });
   $('pEasy').addEventListener('change', function () { OPTS.easy = this.checked; saveOpts(); applyDiff(); });
+  function applyA11y() { document.body.classList.toggle('subs-l', OPTS.subs === 'l'); document.body.classList.toggle('subs-xl', OPTS.subs === 'xl'); }
+  $('pSubs').value = OPTS.subs || 'm'; $('pCb').checked = !!OPTS.cb; $('pHold').checked = !!OPTS.holdToggle; applyA11y();
+  $('pSubs').addEventListener('change', function () { OPTS.subs = this.value; saveOpts(); applyA11y(); });
+  $('pCb').addEventListener('change', function () { OPTS.cb = this.checked; saveOpts(); });
+  $('pHold').addEventListener('change', function () { OPTS.holdToggle = this.checked; saveOpts(); });
   $('vol').addEventListener('input', function () { VOL = +this.value; if (master && !muted) master.gain.value = VOL; });
   canvas.addEventListener('pointerdown', function (ev) {
     if (ev.pointerType === 'mouse' && G && G.running && document.pointerLockElement !== canvas) { try { var pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
@@ -3795,6 +3809,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var it = nearItem();
     var nc = nearClue(); if (nc && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); readClue(nc); return; }
     if (k === 'e' && p && p.state === 'pocket' && dist(p, G.ezra) < 1.5) { p.state = 'towed'; G.towing = p; G.pullT = 1.2; endPlea(p, 'saved'); say(p.name, 'Grabs your collar with both hands.'); return; }
+    if (k === 'e' && G.lastChaos && p && giveSeat(p)) return;
     var nax = nearAxe(); if (nax && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); nax.taken = true; nax.g.visible = false; giveAxe(); say('Ezra', 'A fire axe. Heavy. Good.'); return; }
     if (k === 'c') { carryToggle(p); return; }
     if (k === 'x') { swingAxe(); return; }
@@ -4256,13 +4271,16 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var strong2 = G.followers.some(function (f) { return has(f, 'strong') && dist(f, E) < 3; });
       G.holdT += dt / (strong2 ? 0.9 : 2.2); holding = true; G.holdKind = 'lift'; G.holdAt = [focus.x, focus.z]; $('holdLabel').textContent = strong2 ? 'Lifting the beam together' : 'Lifting the beam';
       if (G.holdT >= 1) { G.holdT = 0; freePinned(focus); }
-    } else if (keys.f && focus && focus.state === 'panic') {
+    } else if (keys.f && focus && (focus.state === 'panic' || focus.state === 'frozen')) {
       G.calmT += dt / 1.3; holding = true; $('holdLabel').textContent = 'Calming ' + focus.name.split(' ')[0];
-      if (G.calmT >= 1) { focus.state = 'idle'; focus.traits = focus.traits.filter(function (x) { return x !== 'panic'; }).concat(['calm']); G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. Tell me where to go.'); }
+      if (G.calmT >= 1 && focus.state === 'frozen') { focus.state = 'tag'; G.calmT = 0; say('Ila', 'Okay... okay, Daddy. Hold my hand. Don\'t let go.'); think('That\'s my girl. That\'s my brave girl.', true); }
+      else if (G.calmT >= 1) { focus.state = 'idle'; focus.traits = focus.traits.filter(function (x) { return x !== 'panic'; }).concat(['calm']); G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. Tell me where to go.'); }
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
     G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt);
-    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); }
+    if (!TUT) { surgeTick(dt); currentTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); }
+    G.wideT = Math.max(0, (G.wideT || 0) - dt);
+    if (G.toggled) { if (!holding) { G.togIdle = (G.togIdle || 0) + dt; if (G.togIdle > 0.3) { keys[G.toggled] = false; G.toggled = null; } } else G.togIdle = 0; }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
 
     ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) {
@@ -4366,7 +4384,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var glow = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 0.6), SURGE_GLOW); glow.rotation.y = Math.PI / 2; glow.position.set(dir * 0.35, 2.1, 10); g.add(glow);
     var crest = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 19.6, 12, 1, true), SURGE_M); crest.rotation.x = Math.PI / 2; crest.position.set(dir * 0.35, 2.15, 10); g.add(crest);
     g.position.x = x; DECKS[dk].group.add(g); SURGE.push({ dk: dk, x: x, x0: x, dir: dir, p: power || 1, g: g, hit: {}, t: 0 });
-    if (dk === G.ezra.deck) { G.shake = Math.max(G.shake, 0.8 * (power || 1)); creakBig(); think(['Water. A WALL of it-', 'Here it comes. Grab something!', 'Hold on. HOLD ON.'][Math.floor(Math.random() * 3)], true); }
+    if (dk === G.ezra.deck) { G.shake = Math.max(G.shake, 0.8 * (power || 1)); G.wideT = 2.2; creakBig(); think(['Water. A WALL of it-', 'Here it comes. Grab something!', 'Hold on. HOLD ON.'][Math.floor(Math.random() * 3)], true); }
   }
   function surgeTick(dt) {
     var E = G.ezra;
@@ -4455,6 +4473,63 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (f.family || f.child && f.leader) return; var crowd = G.ents.filter(function (e) { return alive(e) && e !== f && e.deck === f.deck && dist(e, f) < 1.0; }).length;
       if (crowd >= 3 && dist(f, E) > 3.2 && Math.random() < dt * 0.2) { G.followers.splice(G.followers.indexOf(f), 1); f.state = 'idle'; f.lostInCrush = true; G.lostInCrush = (G.lostInCrush || 0) + 1; think('Where\'s ' + f.name.split(' ')[0] + '? I lost ' + f.name.split(' ')[0] + ' in the crush.', true); updateParty(); }
     });
+  }
+
+  // ================= THE DOME BREAKS (real time) =================
+  // the list and the twisting hull are too much for the glass over the ballroom: it crazes, groans, then comes down in
+  // sheets onto the dance floor, whoever is underneath
+  var GLASS = (function () { var n = 360, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); var pts = new THREE.Points(g, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xDDF2FF, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; pts.visible = false; return { pts: pts, pos: pos, vel: vel, n: n }; })();
+  function domeTick(dt) {
+    var t = G.t, E = G.ezra, A = DECKS.A; if (RUN.domeT == null || t < RUN.domeT || G.domeDone) return;
+    if (!G.domeT0) { G.domeT0 = t; creakBig(); if (E.deck === 'A') { think('The dome. Listen to the glass. Get out from under it.', true); G.wideT = 2.5; } }
+    var k = t - G.domeT0; if (FURN.dome) FURN.dome.material.opacity = 0.14 + Math.abs(Math.sin(k * 23)) * 0.06;
+    if (k < 3.2) return;
+    G.domeDone = true; if (FURN.dome) FURN.dome.visible = false; if (!GLASS.pts.parent) A.group.add(GLASS.pts); GLASS.pts.visible = true; G.glassT = 0;
+    for (var i = 0; i < GLASS.n; i++) { GLASS.pos.set([40.5 + Math.random() * 17, 3.2 + Math.random() * 3, 3.5 + Math.random() * 13], i * 3); GLASS.vel.set([(Math.random() - 0.5) * 1.5, -Math.random() * 2, (Math.random() - 0.5) * 1.5], i * 3); }
+    glassSound(); setTimeout(glassSound, 350); setTimeout(glassSound, 800);
+    if (E.deck === 'A') { G.shake = Math.max(G.shake, 1.3); G.wideT = 3; say('The ballroom', 'The glass dome gives way. It comes down in sheets on the dance floor.'); var inside = E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17; if (inside) { G.breath = Math.max(0.2, G.breath - 0.15); think('GET DOWN! Cover your head-', true); NH_ANIM.play(E.m, 'cover'); } }
+    else if (E.deck === 'B') say('Above you', 'Something enormous shatters overhead. It sounds like the sky breaking.');
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== 'A' || e.x < 40 || e.x > 58 || e.z < 3 || e.z > 17 || e.carried) return; if (Math.random() < 0.45) { knockDown(e, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 3, 2.5); if (!has(e, 'injured')) e.traits = e.traits.concat(['injured']); } else NH_ANIM.play(e.m, 'cover'); });
+  }
+  function glassTick(dt) { if (!GLASS.pts.visible) return; G.glassT += dt; var a = GLASS.pos; for (var i = 0; i < GLASS.n; i++) { if (a[i * 3 + 1] <= 0.02) continue; GLASS.vel[i * 3 + 1] -= 9.8 * dt; a[i * 3] += GLASS.vel[i * 3] * dt; a[i * 3 + 1] = Math.max(0.02, a[i * 3 + 1] + GLASS.vel[i * 3 + 1] * dt); a[i * 3 + 2] += GLASS.vel[i * 3 + 2] * dt; } GLASS.pts.geometry.attributes.position.needsUpdate = true; GLASS.pts.material.opacity = 0.9 * (0.6 + 0.4 * Math.abs(Math.sin(G.glassT * 7))); }
+  function glassSound() { if (!AC || muted || !NOISE) return; for (var j = 0; j < 5; j++) { var now = AC.currentTime + j * 0.05 + Math.random() * 0.1, s2 = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s2.buffer = NOISE; f.type = 'highpass'; f.frequency.value = 2500 + Math.random() * 3000; g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3); s2.connect(f); f.connect(g); g.connect(master); s2.start(now); } }
+
+  // ================= THE LAST BOAT (real time) =================
+  // the final boat that will float: a crush at the davits, the forward fall jamming, people jumping for it as it goes,
+  // and you standing at the gunwale deciding who gets the seats that are left
+  function lastBoat() { var bs = BOATS.filter(function (b) { return !b.failed && !(b.name === 'Lifeboat 6' && RUN.ev.davit); }); return bs[bs.length - 1]; }
+  function lastBoatTick(dt) {
+    var b = lastBoat(), E = G.ezra, t = G.t; if (!b || TUT) return; var w0 = b.time - 25; G.lastChaos = t > w0 && t < b.time && E.deck === 'A' ? b : null;
+    if (t > w0 && t < b.time + 6) {
+      b.mesh.rotation.z = Math.sin(t * 2.2) * 0.05 + (t > b.time - 9 ? 0.14 * Math.min(1, (t - b.time + 9) / 0.6) : 0);
+      if (t > b.time - 9 && !b.jammed) { b.jammed = 1; creakBig(); if (E.deck === 'A') { say(b.name, 'The forward fall jams. The boat hangs nose-down over the water, swinging. Somebody is hacking at the rope.'); G.wideT = 2.5; } }
+      if (E.deck === 'A') G.ents.forEach(function (e) { if (!alive(e) || e.deck !== 'A' || e.carried || e.m.rd || G.followers.indexOf(e) >= 0 || (e.state !== 'go' && e.state !== 'panic')) return; var dx = b.x - e.x, dz = b.z - e.z, d = Math.hypot(dx, dz); if (d < 14 && d > 1.2) { e.x += dx / d * dt * 1.1; e.z += dz / d * dt * 1.1; } if (!e.boatBark && d < 4 && Math.random() < dt * 0.5) { e.boatBark = 1; bark(e, ['My children! Let my children on!', 'There\'s room! There\'s room at the back!', 'Women and children- PLEASE!', 'I paid for a seat! I PAID!'][Math.floor(Math.random() * 4)], true); e.talkT = 2; } });
+      if (t > w0 && !b.chaosSaid && E.deck === 'A') { b.chaosSaid = 1; say(b.name, 'The last boat that will float. Too few seats, too many people. Stand by the boat and press E on someone to give them a seat.'); }
+    }
+    if (t > b.time + 2 && !b.jumpers) { b.jumpers = 1; var jumpers = G.ents.filter(function (e) { return alive(e) && e.deck === 'A' && e.state === 'panic' && Math.hypot(e.x - b.x, e.z - b.z) < 7; }).slice(0, 2); jumpers.forEach(function (e, i) { e.state = i === 0 && Math.random() < 0.5 ? 'escaped' : 'lost'; e.how = e.state === 'escaped' ? 'jumped for the last boat and caught its side' : 'jumped for the last boat as it lowered'; }); if (jumpers.length && E.deck === 'A') think('Someone jumped for it. Oh God, someone jumped.', true); }
+  }
+  function giveSeat(p) {
+    var b = G.lastChaos, E = G.ezra; if (!b || !p || p.family || G.followers.indexOf(p) >= 0 || p.state === 'escaped' || !alive(p) || dist(p, E) > 1.6 || Math.hypot(E.x - b.x, E.z - b.z) > 5) return false;
+    if (b.seats <= 1) { say(b.name, 'No seats left. Only yours.'); return true; }
+    b.seats--; p.state = 'escaped'; p.how = 'a seat you gave them in ' + b.name; G.seatsGiven = (G.seatsGiven || 0) + 1;
+    say(p.name, p.child ? 'Climbs in, still holding your sleeve.' : 'Thank you. Thank you. I won\'t forget it.'); think(b.seats - 1 + ' seats left.', true); return true;
+  }
+
+  // ================= ILA IN DANGER =================
+  // once per run, after you find them: a surge tears her away, or she freezes in the water and will not move
+  function ilaScareTick(dt) {
+    var ila = G.byId.ila, E = G.ezra; if (!RUN.ilaScare || G.ilaScared || !G.foundFamily || !ila || !alive(ila) || ila.carried || ila.deck !== E.deck) return;
+    G.ilaWait = (G.ilaWait == null ? 35 + Math.random() * 35 : G.ilaWait) - dt; if (G.ilaWait > 0 || depthAt(ila.deck, ila.x, G.t) < 0.25) return;
+    G.ilaScared = true; var n = G.byId.noor;
+    if (RUN.ilaScare === 'surge') {
+      var dir = ila.x > E.x ? 1 : -1; spawnSurge(ila.deck, ila.x - dir * 6, dir, 1.3); ila.state = 'wander'; ila.x += dir * 5; collide(ila); var fi = G.followers.indexOf(ila); if (fi >= 0) G.followers.splice(fi, 1);
+      bark(ila, 'DADDY!', true); if (n && alive(n)) { bark(n, 'ILA! The water took her- EZRA!', true); } think('ILA. No no no no. Get to her. GET TO HER.', true); updateParty();
+    } else {
+      ila.state = 'frozen'; ila.vx = ila.vz = 0; bark(ila, 'I can\'t! I can\'t, the water\'s too big!', true);
+      if (n && alive(n)) bark(n, 'She\'s frozen. Ezra, hold her, talk to her. I can\'t get her to move.', false);
+      think('She won\'t move. Get down to her. Talk her through it.', true); say('Ila', 'Frozen with fear in the water. Stand by her and hold F to talk her through it.');
+    }
+    G.wideT = 2;
   }
 
   // ================= THE COMPASS =================
@@ -4812,6 +4887,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var A = NH_ANIM, E = G.ezra;
     if (swimming) { if (isE && G.pullT > 0) { G.pullT -= dt; A.hold(m, 'pull', Math.min(1, G.pullT * 2), t, 0); } A.clips(m, dt, t); return; }
     if (!e.carried && !e.shoulder) A.upright(m, 0.75);
+    if (e.state === 'frozen') { A.crouch(m, 0.8, 0, false); m.armL.rotation.set(-2.4, 0, 0.5); m.armR.rotation.set(-2.4, 0, -0.5); m.elbowL.rotation.x = m.elbowR.rotation.x = -2.0; }
     var lo = lowAt(e); e.lowK = (e.lowK || 0) + ((lo ? 1 : 0) - (e.lowK || 0)) * Math.min(1, dt * 5); if (lo) e.lowKind = lo.kind;
     if (isE) G.crouchK = (G.crouchK || 0) + ((G.crouch ? 1 : 0) - (G.crouchK || 0)) * Math.min(1, dt * 6);
     if (e.lowK > 0.02 && !e.carried) {
@@ -4837,7 +4913,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function dripTick(dt) { for (var i = 0; i < DRIP.n; i++) { if (DRIP.life[i] <= 0) { DRIP.pos[i * 3 + 1] = -99; continue; } DRIP.life[i] -= dt; DRIP.vel[i] -= 9.8 * dt; DRIP.pos[i * 3 + 1] += DRIP.vel[i] * dt; } DRIP.pts.geometry.attributes.position.needsUpdate = true; }
 
   // ================= RENDER =================
-  var tmp = new THREE.Vector3(), camLocal = new THREE.Vector3(), lookV = new THREE.Vector3();
+  var tmp = new THREE.Vector3(), camLocal = new THREE.Vector3(), lookV = new THREE.Vector3(), CAMFRAME = null, CAMF = { x: 0, z: 0 };
   function syncMeshes(dt) {
     var t = G.t, E = G.ezra;
     function sync(e, isE) {
@@ -4890,8 +4966,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       e.exKind = ex; if (e.griefT > 0) ex = 'grief'; if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor || e === G.byId.ila)) ex = 'love';
       if (dist(e, E) < 10) { express(m, ex, dt); NH_ANIM.talk(m, t, e.talkT > 0); NH_ANIM.eyes(m, dt, ex === 'fear'); }
       if (!isE) {
-        var col = { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 }[e.state] || 0xffffff;
-        if (e.family) col = e.state === 'follow' || e.state === 'tag' ? 0xD8A64B : 0xD49BE8;
+        var col = (OPTS.cb ? { follow: 0xF0E442, tag: 0xF0E442, go: 0x56B4E9, panic: 0xD55E00, trapped: 0xD55E00, frozen: 0xD55E00, idle: 0xBBBBBB, search: 0xCC79A7 } : { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, frozen: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 })[e.state] || 0xffffff;
+        if (e.family) col = e.state === 'follow' || e.state === 'tag' ? (OPTS.cb ? 0xF0E442 : 0xD8A64B) : (OPTS.cb ? 0xCC79A7 : 0xD49BE8);
         m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
       }
     }
@@ -4905,8 +4981,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? (RUN.sink === 'roll' ? 21 : 15) : (RUN.sink === 'roll' ? 32 : 24), listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25) * (RUN.sink === 'stern' ? -1 : RUN.sink === 'roll' ? 0.4 : RUN.sink === 'break' ? 0.3 : 1);
+    CAMFRAME = (G.holdKind || G.calmT > 0 || (focus && (focus.state === 'pinned' || focus.state === 'frozen') && dist(focus, E) < 2.2)) && focus && focus.deck === E.deck ? focus : null;
     var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
-    var shoulder = 0.38, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = depthAt(E.deck, E.x, t) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist;
+    var shoulder = 0.38, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (depthAt(E.deck, E.x, t) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
     for (; dd2 < wantD; dd2 += 0.08) {
       var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + sp2 * dd2, hit = false;
       if (py > H - 0.18) { dd2 -= 0.08; break; }
@@ -4919,6 +4996,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh + hyy + swimB, E.z + bz * dd2 + oz);
     ship.localToWorld(camLocal); if (!CAM.prev || CAM.prev.distanceTo(camLocal) > 3 || G.changing) { CAM.prev = camLocal.clone(); } else CAM.prev.lerp(camLocal, Math.min(1, dt * 12)); camera.position.copy(CAM.prev);
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
+    if (CAMFRAME) { CAMF.x += (CAMFRAME.x - CAMF.x) * Math.min(1, dt * 4); CAMF.z += (CAMFRAME.z - CAMF.z) * Math.min(1, dt * 4); lookV.x += (CAMF.x - E.x) * 0.45; lookV.z += (CAMF.z - E.z) * 0.45; lookV.y -= 0.25; } else { CAMF.x = E.x; CAMF.z = E.z; }
     ship.localToWorld(lookV); camera.lookAt(lookV);
     if (G.reunion) { var R2 = G.reunion, nn = G.byId.noor; R2.t += dt; var mx = (E.x + nn.x) / 2, mz = (E.z + nn.z) / 2, ax = nn.x - E.x, az = nn.z - E.z, al = Math.hypot(ax, az) || 1, orb = R2.t * 0.15;
       camLocal.set(mx - az / al * 1.9 * Math.cos(orb) + ax / al * 0.4, D.y + 1.45, mz + ax / al * 1.9 * Math.cos(orb) + az / al * 0.4); ship.localToWorld(camLocal); camera.position.copy(camLocal);
@@ -5184,6 +5262,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var seenHelp = (G.helpLog || []).filter(function (hp) { return G.byId[hp[0]].sawHelp; });
     if (seenHelp.length) h += '<h3>Kindness you saw</h3><ul>' + seenHelp.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + ' by the hand.</li>'; }).join('') + '</ul>';
     if (G.noorLog && G.noorLog.length) h += '<h3>Noor\'s night</h3><ul>' + G.noorLog.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+    if (G.seatsGiven) h += '<p class="note">You gave ' + G.seatsGiven + (G.seatsGiven > 1 ? ' seats' : ' seat') + ' in the last boat.</p>';
     if (G.lostInCrush) h += '<p class="note">' + G.lostInCrush + (G.lostInCrush > 1 ? ' people' : ' person') + ' you were leading lost in the crush.</p>';
     h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>The ship took about ' + Math.round(RUN.minutes + T_START / 60) + ' minutes to go down (' + Math.round(RUN.minutes) + ' minutes of play)</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + (RUN.breach2 ? '<li>A second breach opened aft at ' + fmt(RUN.breach2.t0) + '</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
     G.ents.forEach(function (e) { if (e.plea) endPlea(e, e.state === 'pinned' ? 'left' : 'ignored'); });
@@ -5347,7 +5426,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   if (TUT) { start(); }
   if (FROM_OPENING) { start(); var wake = function () { try { if (AC && AC.state === 'suspended') AC.resume(); else if (!AC) startAudio(); } catch (e) {} }; ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, wake, { once: true }); }); }
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
-  window.__G = function () { return G; }; window.__cam = camera; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; } };
+  window.__G = function () { return G; }; window.__cam = camera; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; } };
 })();
 </script>
 
@@ -5367,7 +5446,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var GLYPH = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', VIEW: 'View', MENU: 'Menu', LS: 'L3', RS: 'R3', UP: 'D-pad ↑', DOWN: 'D-pad ↓', LEFT: 'D-pad ←', RIGHT: 'D-pad →' };
   var prev = [], active = false, focusEl = null, repeatT = 0, lastDir = null, sent = {}, hintsOn = false;
   var DEAD = 0.22;
-  function cfg() { return window.NH_PADCFG || {}; }
+  // remapped buttons (menu > Options > Controller buttons): { key: buttonName }, applied over the page's own map
+  var KEYLABEL = { e: 'E', q: 'Q', f: 'F', c: 'C', ' ': 'Space', x: 'X', shift: 'Shift', z: 'Z', l: 'L', m: 'M' }, remapped = null;
+  function cfg() {
+    var c = window.NH_PADCFG || {}; if (remapped === c || !c.map) return c; remapped = c;
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem('nh.padmap') || '{}'); } catch (e) {}
+    Object.keys(saved).forEach(function (k) { var btn = saved[k]; if (!B.hasOwnProperty(btn)) return; Object.keys(c.map).forEach(function (b2) { if (c.map[b2] === k) delete c.map[b2]; }); c.map[btn] = k; if (c.labels && KEYLABEL[k]) c.labels[KEYLABEL[k]] = btn === 'LS' ? 'L3' : btn === 'RS' ? 'R3' : btn === 'UP' ? 'D-pad ↑' : btn === 'DOWN' ? 'D-pad ↓' : btn === 'LEFT' ? 'D-pad ←' : btn === 'RIGHT' ? 'D-pad →' : btn === 'VIEW' ? 'View' : btn === 'MENU' ? 'Menu' : btn; });
+    return c;
+  }
   function dz(v) { return Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD); }
   function visible(el) { if (!el || el.hidden) return false; var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; var cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; for (var p = el.parentElement; p; p = p.parentElement) { if (p.hidden) return false; var c = getComputedStyle(p); if (c.display === 'none' || +c.opacity === 0) return false; } return true; }
   // ---- keys: a held button holds its key

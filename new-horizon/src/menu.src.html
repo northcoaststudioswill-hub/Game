@@ -66,6 +66,10 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
 .foot { color: var(--muted); font-size: .8rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .chap .lore { display: block; margin-top: 6px; font-family: var(--display, serif); font-style: italic; font-size: .82rem; color: rgba(214, 178, 106, .85); }
+.padmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
+.padmap .pm { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .85rem; }
+.padmap select, #optSubs { background: rgba(10,14,22,.8); color: inherit; border: 1px solid rgba(199,154,62,.5); padding: 3px 6px; font: inherit; }
+#pmReset { margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -111,6 +115,11 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
       <div class="opt"><label for="optMotion">Less motion</label><span class="switch"><input type="checkbox" id="optMotion"><span></span></span><span class="hint">No camera shake, sway, blur or lens breathing. The ship still tilts and the water still moves.</span></div>
       <div class="opt"><label for="optEasy">Easier mode</label><span class="switch"><input type="checkbox" id="optEasy"><span></span></span><span class="hint">Slower water, longer breath, less cold, more time for each call for help.</span></div>
       <div class="opt"><label for="optSens">Mouse look speed</label><input type="range" id="optSens" min="0.4" max="2" step="0.1" value="1"><span class="hint">Also in the pause menu (Esc or P) while playing.</span></div>
+      <div class="opt"><label for="optSubs">Subtitles</label><select id="optSubs"><option value="m">Normal</option><option value="l">Large</option><option value="xl">Extra large</option></select><span class="hint">Captions, thoughts and speech bubbles.</span></div>
+      <div class="opt"><label for="optCb">Colour-blind safe markers</label><span class="switch"><input type="checkbox" id="optCb"><span></span></span><span class="hint">Rings under people use colours that stay distinct with any colour vision.</span></div>
+      <div class="opt"><label for="optHold">Press once instead of holding</label><span class="switch"><input type="checkbox" id="optHold"><span></span></span><span class="hint">Lifting, forcing doors, turning wheels and calming start with one press and stop with another.</span></div>
+      <h3 style="margin:18px 0 6px;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#C79A3E)">Controller buttons</h3>
+      <div id="padMap" class="padmap"></div>
       <p class="foot">Options are saved in this browser.</p>
     </section>
   </div>
@@ -143,6 +152,19 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
   // options
   var o = load('nh.opts', {});
   $('optMotion').checked = !!o.lessMotion; $('optEasy').checked = !!o.easy;
+  $('optSubs').value = o.subs || 'm'; $('optCb').checked = !!o.cb; $('optHold').checked = !!o.holdToggle;
+  $('optSubs').addEventListener('change', function () { o.subs = this.value; save('nh.opts', o); });
+  $('optCb').addEventListener('change', function () { o.cb = this.checked; save('nh.opts', o); });
+  $('optHold').addEventListener('change', function () { o.holdToggle = this.checked; save('nh.opts', o); });
+  // controller remapping: each action picks a button; saved as { key: button } for src/pad.js
+  (function () {
+    var ACTS = [['e', 'Act, lift, open', 'A'], ['q', 'Point the way, let go', 'B'], ['f', 'Calm someone', 'X'], ['c', 'Carry', 'Y'], [' ', 'Vault', 'RB'], ['x', 'Fire axe', 'LB'], ['shift', 'Run, push through', 'RT'], ['z', 'Crouch', 'LS'], ['l', 'Flashlight', 'UP'], ['m', 'Deck map', 'DOWN']];
+    var BTN = [['A', 'A'], ['B', 'B'], ['X', 'X'], ['Y', 'Y'], ['LB', 'LB'], ['RB', 'RB'], ['LT', 'LT'], ['RT', 'RT'], ['LS', 'L3 (left stick click)'], ['RS', 'R3 (right stick click)'], ['UP', 'D-pad up'], ['DOWN', 'D-pad down'], ['LEFT', 'D-pad left'], ['RIGHT', 'D-pad right']];
+    var pm = {}; try { pm = JSON.parse(localStorage.getItem('nh.padmap') || '{}'); } catch (e) {}
+    var box = $('padMap'); box.innerHTML = ACTS.map(function (a, i) { return '<label class="pm"><span>' + a[1] + '</span><select data-k="' + i + '">' + BTN.map(function (b) { return '<option value="' + b[0] + '"' + ((pm[a[0]] || a[2]) === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select></label>'; }).join('') + '<button type="button" class="btn ghost" id="pmReset">Reset to default</button>';
+    box.addEventListener('change', function (ev) { var sel = ev.target.closest('select'); if (!sel) return; var a = ACTS[+sel.dataset.k]; if (sel.value === a[2]) delete pm[a[0]]; else pm[a[0]] = sel.value; try { localStorage.setItem('nh.padmap', JSON.stringify(pm)); } catch (e) {} });
+    $('pmReset').addEventListener('click', function () { pm = {}; try { localStorage.removeItem('nh.padmap'); } catch (e) {} box.querySelectorAll('select').forEach(function (s, i) { s.value = ACTS[i][2]; }); });
+  })();
   var sens = 1; try { sens = +(localStorage.getItem('nh.sens') || 1); } catch (e) {} $('optSens').value = sens;
   $('optMotion').addEventListener('change', function () { o.lessMotion = this.checked; save('nh.opts', o); });
   $('optEasy').addEventListener('change', function () { o.easy = this.checked; save('nh.opts', o); });

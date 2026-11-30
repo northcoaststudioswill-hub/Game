@@ -3193,7 +3193,14 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   var GLYPH = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', VIEW: 'View', MENU: 'Menu', LS: 'L3', RS: 'R3', UP: 'D-pad ↑', DOWN: 'D-pad ↓', LEFT: 'D-pad ←', RIGHT: 'D-pad →' };
   var prev = [], active = false, focusEl = null, repeatT = 0, lastDir = null, sent = {}, hintsOn = false;
   var DEAD = 0.22;
-  function cfg() { return window.NH_PADCFG || {}; }
+  // remapped buttons (menu > Options > Controller buttons): { key: buttonName }, applied over the page's own map
+  var KEYLABEL = { e: 'E', q: 'Q', f: 'F', c: 'C', ' ': 'Space', x: 'X', shift: 'Shift', z: 'Z', l: 'L', m: 'M' }, remapped = null;
+  function cfg() {
+    var c = window.NH_PADCFG || {}; if (remapped === c || !c.map) return c; remapped = c;
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem('nh.padmap') || '{}'); } catch (e) {}
+    Object.keys(saved).forEach(function (k) { var btn = saved[k]; if (!B.hasOwnProperty(btn)) return; Object.keys(c.map).forEach(function (b2) { if (c.map[b2] === k) delete c.map[b2]; }); c.map[btn] = k; if (c.labels && KEYLABEL[k]) c.labels[KEYLABEL[k]] = btn === 'LS' ? 'L3' : btn === 'RS' ? 'R3' : btn === 'UP' ? 'D-pad ↑' : btn === 'DOWN' ? 'D-pad ↓' : btn === 'LEFT' ? 'D-pad ←' : btn === 'RIGHT' ? 'D-pad →' : btn === 'VIEW' ? 'View' : btn === 'MENU' ? 'Menu' : btn; });
+    return c;
+  }
   function dz(v) { return Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD); }
   function visible(el) { if (!el || el.hidden) return false; var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; var cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; for (var p = el.parentElement; p; p = p.parentElement) { if (p.hidden) return false; var c = getComputedStyle(p); if (c.display === 'none' || +c.opacity === 0) return false; } return true; }
   // ---- keys: a held button holds its key
