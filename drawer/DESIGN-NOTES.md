@@ -269,3 +269,26 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 - **Turns setting:** the setting wrapped around (Down from 10 jumped to 25), which explains the earlier "picked 10, got 15" result. It now stops at 10 and 25. A test that holds Down for 6 seconds lands on 10.
 - **Tests:** `tests/pause.js` covers the splash, the turns setting, pause, help and resume. `playthrough.js` and `pad.js` were updated for the splash screen.
 - The play sheet was updated with the click-to-start step and the START pause button.
+
+## v1.4: Will's playtest notes, physics, bigger maps (Nov 30)
+
+**What Will saw in the playtest:** "We went around the whole board with the most fans, and a guy with no fans came to the end and won. We were waiting for more fans, not knowing we could leave. The skeletons were coming apart. The maps need to be bigger."
+
+**Why the rules broke:**
+1. The Junk Pile "static cling" card and the Hand could swap a player with no fans onto the exit path.
+2. The fan check only applied on the very last exit step.
+3. When the turns ran out, the exit path beat fans.
+4. The fan goal dropped to 25% in the last round.
+5. Nothing on the board told you the gate was open for you.
+
+**Will's answers in the cards:** keep the current exit, and you can't finish until you have the fans. Fans give a crowd boost in minigames and level up hangouts. Use a real physics engine, tighter controls, 2–3× bigger arenas with cover, and a bigger board. He also mentioned "clipping in the board". Physics first.
+
+- **Physics:** cannon-es 0.20.0 (MIT) is embedded as `vendor/cannon-es.js`, with one line patched for browsers. `src/ragdoll.js` makes each toy in a minigame an active ragdoll: a physical body plus 8 jointed limb pieces with ball joints. A hard joint correction after every physics step keeps every joint shut. The test (`tests/ragdoll.js`) measures the worst joint gap over 45 s of Brawl, Stapler, Fidget and Joust at 0.001 units, down from up to 2 units before the fix. Standing toys follow the gameplay and their limbs are pulled by muscles. Knocked down, thrown, held or falling, the whole body goes physical, lands on its own floor and tumbles, then blends back upright. The board, menus and title still use the lighter limb animation.
+- **Tighter controls:** soft auto-aim turns your punch or grab toward the toy you're roughly facing, and a dashed ring in your colour marks that target. Both are for people only.
+- **Bigger arenas:** every arena is about 1.5× bigger in each direction, and Dodgeball has 5 bunnies and Brawl up to 5 weapons. A shared follow camera frames everyone, zooming in when they bunch up and out when they spread.
+- **Cover:** solid props in Brawl, Fan, Dodgeball, Glue and Joust. Toys bump off them, hard slams into them stun, dodgeballs bounce off, and in Fan Gale they block the wind behind them.
+- **Bigger board:** 32 spaces instead of 24, two hangouts more (Sock Lounge is new on the bottom row), and the drawer is 35% bigger relative to the toys. The Crack is space 4 and the Gate is space 20. The ramp was tilted the wrong way and covered the first spaces; it's fixed.
+- **Board clipping:** hangout props sit at the back of their tile and toys stand at the front. Toys sharing a space are spread wider.
+- **Fan rules:** the goal never drops. Every exit step needs the fans. Swaps (Static cling, the Hand) put anyone without the fans back at the gate. When the turns run out it's OVERTIME until someone with the fans walks out; a safety stop at round 60 picks the most fans. On your turn with enough fans, big arrows point at both gates and your panel says GO TO A GATE!
+- **Crowd boost:** up to +12% speed and dash, and a longer edge-hang, scaled by fans / goal. It shows on the minigame intro.
+- **Hangout levels:** at 10 fans the owner's hangouts are level 2 and at 20 fans level 3. Rent multiplies by the level, payday gives 1 plus the level per hangout, the prop grows, and stars show next to the name.

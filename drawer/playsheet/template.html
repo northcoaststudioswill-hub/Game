@@ -200,10 +200,10 @@
   <div class="grid g2" style="margin-top:22px">
     <div class="cols" style="columns:1">
       <p class="drop">Everyone starts with 10 coins and zero fans. <strong>Coins</strong> buy things: hangouts, fans, tricks and crew. <strong>Fans</strong> are your score, and they're the only thing that gets you out of the drawer.</p>
-      <p>The bottom-left panel shows how many fans opens <strong>the way out</strong>. It's twice the number of turns, so 30 fans in a 15-turn game. Your corner of the score bar counts down how many more you need, and switches to <strong>EXIT OPEN</strong> once you're there.</p>
+      <p>The bottom-left panel shows how many fans opens <strong>the way out</strong>: twice the number of turns, so 30 fans in a 15-turn game. Your corner of the score bar counts down how many more you need, then says <strong>GO TO A GATE!</strong> and big arrows point at both gates on your turn.</p>
       <p>With enough fans, two spots let you leave the loop: the <strong>Gate</strong> on the right, and the <strong>Crack</strong> in the floor on the left, which tunnels straight to the exit path. Hop along the golden caps to the glowing <strong>WAY OUT</strong> and you've won.</p>
-      <div class="pull">Over the last three rounds the fan goal drops to 75%, then 50%, then 25%. Someone always gets out.</div>
-      <p>If the turns run out first, the Hand reaches in and picks whoever is furthest along the exit path, or, failing that, whoever has the most fans.</p>
+      <div class="pull">Nobody wins without the fans. You need them at every step of the exit path, and no swap can put you on it without them.</div>
+      <p>If the turns run out first, the game goes to <strong>overtime</strong>: rounds keep coming until someone with the fans walks out.</p>
       <p><strong>Exit tax.</strong> The closer the leader is to escaping, the more everyone else earns: beat the leader in a minigame and you get up to +3 bonus fans.</p>
     </div>
     <figure><img class="shot" src="{{img:docs/board-v11.png}}" alt="The 3D drawer board: bottle-cap spaces on a book ramp, a shelf of books and a ruler slide, with the golden exit path on the right."><figcaption>The board. Up the book ramp, across the bookshelf, down the ruler. The golden path on the right leads to the WAY OUT.</figcaption></figure>
@@ -233,9 +233,9 @@
 <section class="page" id="spaces"><div class="inner">
   <span class="kicker">5 · Every space</span>
   <h2>A field guide to bottle caps</h2>
-  <p class="dek">The board is a loop of 24 bottle caps joined by red yarn. This is what each kind does when you land on it.</p>
+  <p class="dek">The board is a loop of 32 bottle caps joined by red yarn: up a book ramp, along the bookshelf, down a giant ruler and over the spools. This is what each kind does when you land on it.</p>
   <div class="grid g3" style="margin-top:24px">
-    <div class="space"><div class="cap" style="--c:#ffd84d">PAY</div><div><h4>Payday</h4><p>The start. Pass it or land on it and collect 4 coins, +2 for every hangout you own and +2 for every crew member.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#ffd84d">PAY</div><div><h4>Payday</h4><p>The start. Pass it or land on it and collect 4 coins, plus 2 for each hangout you own (more as it levels up) and 2 for every crew member.</p></div></div>
     <div class="space"><div class="cap" style="--c:#4f9dff">+3</div><div><h4>Coins</h4><p>+3 coins. Nice and simple.</p></div></div>
     <div class="space"><div class="cap" style="--c:#ff5a4d">-3</div><div><h4>Ouch</h4><p>−3 coins.</p></div></div>
     <div class="space"><div class="cap" style="--c:#a87bff">?</div><div><h4>Junk Pile</h4><p>Draw a surprise: loose change, fan mail, a free trick, or static cling that swaps you with someone.</p></div></div>
@@ -255,7 +255,9 @@
         <tr><td>Button Bistro</td><td class="num">12</td><td class="num">5</td><td>A stack of three buttons</td></tr>
         <tr><td>Rubber Band Gym</td><td class="num">14</td><td class="num">6</td><td>Three tangled rubber bands</td></tr>
         <tr><td>Thumbtack Tower</td><td class="num">14</td><td class="num">6</td><td>Point side down, thankfully</td></tr>
-        <tr><td>Sock Lounge, Rubber Duck Spa, Bottle Cap Club</td><td class="num">10 to 12</td><td class="num">4 to 5</td><td>Only appear when New Junk drops in</td></tr>
+        <tr><td>Sock Lounge</td><td class="num">10</td><td class="num">4</td><td>On the bottom row, over the spools</td></tr>
+        <tr><td>Rubber Duck Spa, Bottle Cap Club</td><td class="num">12</td><td class="num">5</td><td>Only appear when New Junk drops in</td></tr>
+        <tr><td colspan="4"><strong>Fans level up your hangouts:</strong> at 10 fans your places grow to level 2 (double rent), at 20 fans level 3 (triple rent). Stars next to the name show the level.</td></tr>
       </tbody>
     </table>
   </div>
@@ -320,6 +322,8 @@
       <p><strong>Grab</strong> with <span class="btn bB">B</span> to lift whoever's in front of you, then press B again to <strong>throw</strong>. If you're the one being carried, mash any button to wriggle free.</p>
       <p><strong>Jump</strong> with <span class="btn bA">A</span>, then punch in mid-air for a <strong>dropkick</strong>. It launches whoever you hit across the arena, but you land flat on your back. High risk, very high reward.</p>
       <p><strong>Dash</strong> with <span class="btn bY">Y</span> to shove someone, or to escape.</p>
+      <p><strong>Aiming:</strong> a dashed ring in your colour sits under whoever you would hit or grab. Punch or grab and you turn to face them.</p>
+      <p><strong>Crowd boost:</strong> the more fans you have on the board, the stronger you are in minigames, up to 12% faster, with stronger dashes and a longer edge-hang. It shows on the minigame intro.</p>
       <div class="pull">Fall off an edge and you grab it and hang on. Mash to climb back up before the bar runs out.</div>
       <p>Anyone can punch or dropkick a hanging player off ("BYE!"). You can't catch the edge if you were thrown or knocked dizzy.</p>
     </div>
@@ -369,7 +373,7 @@
       <li><div><strong>Don't dropkick near an edge.</strong> You land flat on your back. Make sure that's not over a cliff.</div></li>
       <li><div><strong>Dizzy means grab.</strong> Three punches, then pick them up and walk them to the edge.</div></li>
       <li><div><strong>Mash, don't panic.</strong> Hanging off an edge or being carried? Hammer any button. Six presses and you're back.</div></li>
-      <li><div><strong>Watch the late game.</strong> The fan goal drops fast in the last three rounds. A low-fan player near the gate can steal it.</div></li>
+      <li><div><strong>Use the cover.</strong> The arenas are big now, with props in them. Hide behind a book from dodgeballs or the fan's wind, and throw people into the spools.</div></li>
     </ol>
   </div>
   <p class="note" style="margin-top:30px">Drawerbound is a work in progress, built on the couch with an AI collaborator. Everything in this play sheet matches the current build on the <code>claude/magical-clarke-nulh3l</code> branch.</p>
