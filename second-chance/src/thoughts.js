@@ -63,4 +63,28 @@
       if (still > 2.2) { F()[key] = 1; if (ST().saveNow) ST().saveNow(); still = 0; U.bark(line, Math.min(7, 2.4 + line.length * 0.045), null, 'dez'); }
     });
   };
+
+  /* ---------- his mouth: a line after a fight he wins, and one when it goes badly. Not every time; a man needs breath ---------- */
+  const WON = ['I used to settle things with a motion to dismiss. This is faster. Less paperwork.',
+    'They\'ll feel that in the morning. I won\'t. Perks of the condition.',
+    'Somewhere my old law professor is weeping into his casebook.',
+    'I\'d say they had it coming. I\'m a recovering lawyer: I\'d also bill for saying it.',
+    'That\'s the trouble with hired help. Nobody reads the fine print on the job.',
+    'Objection sustained.',
+    'Eleven years carrying envelopes. Turns out I was carrying something else, too.',
+    'Nell would say I enjoyed that. Nell would be right, and I\'d deny it.'];
+  const HURT = ['Note to self: dead isn\'t the same as unbreakable.',
+    'I\'ve had worse. I\'ve been cross-examined by Judge Pell.',
+    'Ow. Professionally speaking: ow.',
+    'That\'s going to leave a mark. On somebody. Hopefully them.'];
+  let was = false, hurtSaid = false, lastWon = -999, clock = 0, wonBag = [], hurtBag = [];
+  const draw = (bag, src) => { if (!bag.length) bag.push(...src.map((x, i) => i).sort(() => Math.random() - 0.5)); return src[bag.pop()]; };
+  SC.mouth = function (dt) {
+    clock += dt; const fight = !!(SC.combat && SC.combat.active);
+    if (fight && !was) hurtSaid = false;
+    if (fight && !hurtSaid && pl.hp < pl.maxHp() * 0.35 && pl.state !== 'dead') { hurtSaid = true; if (Math.random() < 0.7) U.bark(draw(hurtBag, HURT), 3.2, null, 'dez'); }
+    if (!fight && was && pl.state !== 'dead' && clock - lastWon > 75 && !U.blocking()) { lastWon = clock; SC.after ? SC.after(0.9, () => { if (!U.blocking()) U.bark(draw(wonBag, WON), 3.6, null, 'dez'); }) : null; }
+    was = fight;
+  };
+  if (SC.on) SC.on('init', () => {});
 })();

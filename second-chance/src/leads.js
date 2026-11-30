@@ -128,4 +128,26 @@
       c.know.map(d => '<li class="now"><b>' + d.title + '.</b> ' + d.text + '</li>').join('') +
       (c.found.length < c.total ? '<li class="note">' + (c.total - c.found.length) + ' more to find, over the week. Ask people who knew her; read what people keep.</li>' : '') + '</ul></div>';
   };
+
+  /* ---------- each night ends on a turn in the case, the way a chapter does ---------- */
+  const hook = lines => () => ({ same: true, pad: 1.2, lines });
+  if (SC.cineAppend) {
+    SC.cineAppend('fri.end', hook([
+      ['vo', 'The card said Josie\'s account fell due at midnight. It was a quarter past one.'],
+      ['vo', 'Nobody had told me what happens to an account after it falls due. I had a feeling I was about to find out the expensive way.'],
+      ['vo', 'There was a clipping with my name on it pinned behind her photographs. She\'d kept it eleven years. I\'d spent eleven years trying to forget it.', () => has('bc_clip')]]));
+    SC.cineAppend('sat.end', hook([
+      ['vo', 'Sixty-one names on that list. The last one in Josie\'s own handwriting.'],
+      ['vo', 'People don\'t write their own name on a list like that. Not unless they want somebody to find it.'],
+      ['vo', 'And eleven years ago, at 11:47, she called dispatch looking for me. I died at 11:47. I don\'t believe in coincidences. I believe in clocks.', () => has('bc_log')]]));
+    SC.cineAppend('sun.end', hook([
+      ['vo', 'Josie walked away into the mist like she\'d been doing it all her life. She had. She\'d been doing it all of mine.'],
+      ['vo', 'Abernethy said the judge retired to a house nobody could find the road to. On Monday, somebody sent me the road.', () => has('bc_abernethy')]]));
+    SC.cineAppend('mon.end', hook([
+      ['vo', 'On the way out I passed the visitors\' book. My sister\'s name, signed. Under it, mine, in a hand that wasn\'t mine. See page nine.', () => has('bc_visitors')],
+      ['vo', 'I didn\'t turn the page. Some books you don\'t read. You wait for them to read you.']]));
+    SC.cineAppend('tue.end', hook([
+      ['vo', 'Tomorrow, the second name. I asked her whose. She said I\'d know it when I saw it.'],
+      ['vo', 'In this city, that\'s never good news. In my experience, it\'s never anybody else\'s.']]));
+  }
 })();

@@ -929,6 +929,7 @@
       if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)
       if (SC.leads) SC.leads(id);   // the big case's leads in this place (leads.js)
       if (SC.thoughts) SC.thoughts(id);   // places that matter to Dez: stand still and he thinks out loud (thoughts.js)
+      if (SC.mouth) W.dyn.push((t, dt) => SC.mouth(dt));   // and his mouth, after a fight (thoughts.js)
     });
     return def;
   };

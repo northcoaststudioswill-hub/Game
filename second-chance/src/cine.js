@@ -9,6 +9,8 @@
   const U = SC.ui, A = SC.audio, cam = SC.cam, v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const LIB = {}, $ = id => document.getElementById(id);
   SC.cineDef = (id, make) => { LIB[id] = make; };
+  // more shots for a scene from elsewhere (the big case's hooks at the end of each night): added when it is built
+  const APPEND = {}; SC.cineAppend = (id, make) => { (APPEND[id] = APPEND[id] || []).push(make); };
 
   /* ---------- recorded voices: voices/manifest.json maps a line ID to a file beside it. Nothing there, nothing changes ---------- */
   const VO = SC.vo = { files: {}, bufs: {}, base: 'voices/' };
@@ -31,6 +33,9 @@
     const make = LIB[id]; if (!make) return null;
     const spec = make(); let n = 0;
     spec.id = id;
+    (APPEND[id] || []).forEach(f => { const sh = f(); if (sh) spec.shots.push(sh); });
+    // a shot marked same: true holds the camera where the shot before it ended
+    spec.shots.forEach((s, i) => { if (s.same && i) { const b = spec.shots[i - 1]; if (b.orbit) s.orbit = b.orbit; else { s.at = b.to || b.at; s.look = b.lookTo || b.look; } s.fov = b.fov; } });
     spec.shots.forEach(s => { s.lines = (s.lines || []).map(l => { const o = Array.isArray(l) ? { who: l[0], text: l[1], when: l[2] } : l; n++; o.id = id + '.' + (n < 10 ? '0' : '') + n; return o; }); });
     return spec;
   }

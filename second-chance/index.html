@@ -3573,6 +3573,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)
       if (SC.leads) SC.leads(id);   // the big case's leads in this place (leads.js)
       if (SC.thoughts) SC.thoughts(id);   // places that matter to Dez: stand still and he thinks out loud (thoughts.js)
+      if (SC.mouth) W.dyn.push((t, dt) => SC.mouth(dt));   // and his mouth, after a fight (thoughts.js)
     });
     return def;
   };
@@ -6664,6 +6665,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const U = SC.ui, A = SC.audio, cam = SC.cam, v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const LIB = {}, $ = id => document.getElementById(id);
   SC.cineDef = (id, make) => { LIB[id] = make; };
+  // more shots for a scene from elsewhere (the big case's hooks at the end of each night): added when it is built
+  const APPEND = {}; SC.cineAppend = (id, make) => { (APPEND[id] = APPEND[id] || []).push(make); };
 
   /* ---------- recorded voices: voices/manifest.json maps a line ID to a file beside it. Nothing there, nothing changes ---------- */
   const VO = SC.vo = { files: {}, bufs: {}, base: 'voices/' };
@@ -6686,6 +6689,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const make = LIB[id]; if (!make) return null;
     const spec = make(); let n = 0;
     spec.id = id;
+    (APPEND[id] || []).forEach(f => { const sh = f(); if (sh) spec.shots.push(sh); });
+    // a shot marked same: true holds the camera where the shot before it ended
+    spec.shots.forEach((s, i) => { if (s.same && i) { const b = spec.shots[i - 1]; if (b.orbit) s.orbit = b.orbit; else { s.at = b.to || b.at; s.look = b.lookTo || b.look; } s.fov = b.fov; } });
     spec.shots.forEach(s => { s.lines = (s.lines || []).map(l => { const o = Array.isArray(l) ? { who: l[0], text: l[1], when: l[2] } : l; n++; o.id = id + '.' + (n < 10 ? '0' : '') + n; return o; }); });
     return spec;
   }
@@ -11028,6 +11034,30 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (still > 2.2) { F()[key] = 1; if (ST().saveNow) ST().saveNow(); still = 0; U.bark(line, Math.min(7, 2.4 + line.length * 0.045), null, 'dez'); }
     });
   };
+
+  /* ---------- his mouth: a line after a fight he wins, and one when it goes badly. Not every time; a man needs breath ---------- */
+  const WON = ['I used to settle things with a motion to dismiss. This is faster. Less paperwork.',
+    'They\'ll feel that in the morning. I won\'t. Perks of the condition.',
+    'Somewhere my old law professor is weeping into his casebook.',
+    'I\'d say they had it coming. I\'m a recovering lawyer: I\'d also bill for saying it.',
+    'That\'s the trouble with hired help. Nobody reads the fine print on the job.',
+    'Objection sustained.',
+    'Eleven years carrying envelopes. Turns out I was carrying something else, too.',
+    'Nell would say I enjoyed that. Nell would be right, and I\'d deny it.'];
+  const HURT = ['Note to self: dead isn\'t the same as unbreakable.',
+    'I\'ve had worse. I\'ve been cross-examined by Judge Pell.',
+    'Ow. Professionally speaking: ow.',
+    'That\'s going to leave a mark. On somebody. Hopefully them.'];
+  let was = false, hurtSaid = false, lastWon = -999, clock = 0, wonBag = [], hurtBag = [];
+  const draw = (bag, src) => { if (!bag.length) bag.push(...src.map((x, i) => i).sort(() => Math.random() - 0.5)); return src[bag.pop()]; };
+  SC.mouth = function (dt) {
+    clock += dt; const fight = !!(SC.combat && SC.combat.active);
+    if (fight && !was) hurtSaid = false;
+    if (fight && !hurtSaid && pl.hp < pl.maxHp() * 0.35 && pl.state !== 'dead') { hurtSaid = true; if (Math.random() < 0.7) U.bark(draw(hurtBag, HURT), 3.2, null, 'dez'); }
+    if (!fight && was && pl.state !== 'dead' && clock - lastWon > 75 && !U.blocking()) { lastWon = clock; SC.after ? SC.after(0.9, () => { if (!U.blocking()) U.bark(draw(wonBag, WON), 3.6, null, 'dez'); }) : null; }
+    was = fight;
+  };
+  if (SC.on) SC.on('init', () => {});
 })();
 'use strict';
 /* SECOND CHANCE - the big case: CALLOWAY, J. One case runs under the whole week: who is stealing souls in this city,
@@ -11159,6 +11189,28 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       c.know.map(d => '<li class="now"><b>' + d.title + '.</b> ' + d.text + '</li>').join('') +
       (c.found.length < c.total ? '<li class="note">' + (c.total - c.found.length) + ' more to find, over the week. Ask people who knew her; read what people keep.</li>' : '') + '</ul></div>';
   };
+
+  /* ---------- each night ends on a turn in the case, the way a chapter does ---------- */
+  const hook = lines => () => ({ same: true, pad: 1.2, lines });
+  if (SC.cineAppend) {
+    SC.cineAppend('fri.end', hook([
+      ['vo', 'The card said Josie\'s account fell due at midnight. It was a quarter past one.'],
+      ['vo', 'Nobody had told me what happens to an account after it falls due. I had a feeling I was about to find out the expensive way.'],
+      ['vo', 'There was a clipping with my name on it pinned behind her photographs. She\'d kept it eleven years. I\'d spent eleven years trying to forget it.', () => has('bc_clip')]]));
+    SC.cineAppend('sat.end', hook([
+      ['vo', 'Sixty-one names on that list. The last one in Josie\'s own handwriting.'],
+      ['vo', 'People don\'t write their own name on a list like that. Not unless they want somebody to find it.'],
+      ['vo', 'And eleven years ago, at 11:47, she called dispatch looking for me. I died at 11:47. I don\'t believe in coincidences. I believe in clocks.', () => has('bc_log')]]));
+    SC.cineAppend('sun.end', hook([
+      ['vo', 'Josie walked away into the mist like she\'d been doing it all her life. She had. She\'d been doing it all of mine.'],
+      ['vo', 'Abernethy said the judge retired to a house nobody could find the road to. On Monday, somebody sent me the road.', () => has('bc_abernethy')]]));
+    SC.cineAppend('mon.end', hook([
+      ['vo', 'On the way out I passed the visitors\' book. My sister\'s name, signed. Under it, mine, in a hand that wasn\'t mine. See page nine.', () => has('bc_visitors')],
+      ['vo', 'I didn\'t turn the page. Some books you don\'t read. You wait for them to read you.']]));
+    SC.cineAppend('tue.end', hook([
+      ['vo', 'Tomorrow, the second name. I asked her whose. She said I\'d know it when I saw it.'],
+      ['vo', 'In this city, that\'s never good news. In my experience, it\'s never anybody else\'s.']]));
+  }
 })();
 'use strict';
 /* SECOND CHANCE - main: boot and the frame loop. */

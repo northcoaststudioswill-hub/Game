@@ -20,6 +20,12 @@ mean.
 - **Teddy knew the judge.** Once Abernethy has named him, ask Teddy: he sat at Judge Pell's retirement dinner, where the
   judge toasted "the House, that keeps its books, and keeps its friends"; Teddy asked which house, and a grey hat
   walked him to his car. Conclusion: THE JUDGE WAS THE HOUSE'S FRIEND.
+- **Every night ends on a turn in the case**, the way a Coben chapter does: Friday on what happens to an account after it
+  falls due, Saturday on the name Josie wrote in herself (and, if Dez read Nell's log, "I don't believe in
+  coincidences. I believe in clocks"), Sunday on the road to the house, Monday on the page he didn't turn, Tuesday on
+  the second name. (A night's ending can now take an extra shot from elsewhere: `SC.cineAppend`.)
+- **Dez's mouth.** A wry line after a fight he wins (not every time) and one the first time a fight goes badly: the
+  ex-prosecutor's version of Myron muttering. "Objection sustained."
 - New test: `tests/leads.js` (Friday in full, and each later night's lead in its place).
 
 ## v0.48.0 (Nov 30 2026): SEVEN HOURS EARLIER, its own sound and movement, and two more cases
