@@ -29,5 +29,5 @@ No limits: rules can change if it makes a game more fun. The order is systems fi
 | v3.3 | Show: entrance drop-ins, photo finish, loser gags, highlight reel, camera that follows in every game | ✅ |
 | v3.4 | CPU goofs: showing off, friendly fire, trips, bad timing | ✅ (with v3.5) |
 | v3.5 | Audio: per-game music, crowd, meatier hits, announcer | ✅ (shipped as v3.4) |
-| v3.6 | Graphics: arena dressing, lighting per game, effects, HUD | |
+| v3.6 | Graphics: arena dressing, lighting per game, effects, HUD | ✅ (shipped as v3.5) |
 | v3.7+ | Game by game: signature hazards, bigger arenas, variety, goal pictures, per-game reactions | |

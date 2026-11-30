@@ -33,7 +33,7 @@ function runnerInput(u, dt, aiFn, o) {
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
-  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt);
+  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt);
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
@@ -496,7 +496,7 @@ function drawLabels(g) {
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   introDraw(g); if (g.done) { loserGag(g); loserTick(g); }
-  pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
+  fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
@@ -509,7 +509,7 @@ function drawLabels(g) {
   for (const u of g.us) {
     if (!u.alive || u.falling || !u.toy || u.out >= 0) continue;
     const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
-    txt('P' + (u.seat + 1), sx, sy, 17, COLORS[u.seat], 'center', 5);
+    tagDraw(u, sx, sy);
     if (!SEATS[u.seat].cpu && u.spCd != null && !g.noSpecial) {       // the special meter: fills up, then says RB
       const cd = SPECIALS[u.char].cd, k = clamp(1 - u.spCd / cd, 0, 1), [mx, my] = toScreen(new THREE.Vector3(p.x, p.y - 0.05, p.z + 0.85));
       ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(mx, my, 11, 0, 7); ctx.stroke();

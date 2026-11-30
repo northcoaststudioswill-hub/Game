@@ -766,3 +766,17 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
   - It's throttled so it doesn't talk over itself, and it's silent when the music is muted (M).
 - **Crowd:** a tiny synth audience. It goes "ooh" when someone grabs a ledge or a big haymaker lands, cheers knock-outs, and laughs at goofs and whoopee cushions.
 - **Meatier hits:** every hit gets a low thump under it, bigger for harder hits.
+
+## v3.5: minigame graphics (minigame upgrade stage 7; src/dress.js)
+- **Arena dressing:**
+  - About 34 bits of drawer junk are scattered on the floor around each arena: pencils, crumbs, sticky notes, paperclips, bottle caps, tape rolls, coins, rubber bands.
+  - They go only on the floor below, never on the stage, and falling toys can bounce off them.
+- **Lighting and mood:**
+  - Every arena gets a warm desk-lamp glow off to one side that flickers gently.
+  - In the final ten seconds a red light pulses over the arena.
+- **Effects:**
+  - Running toys kick up little dust puffs (more when faster).
+  - Dashing or flying toys get white speed lines behind them.
+- **Tidier tags:**
+  - Player tags are now coloured pills with a pointer ("P1").
+  - CPUs get a smaller, quieter "CPU" pill.
