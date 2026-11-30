@@ -20,15 +20,86 @@ function roundCyl(r, h, b = 0.08, seg = 40) {
 }
 
 // ---- limbs: a 2-segment verlet chain hanging from a point on the body ----
+// Every toy's arms and legs are built in its own style (LIMBSTYLE): what the segments are made of, and its hands and feet.
+// Hands are built pointing along +y (they turn to follow the forearm); feet point along +z (forward).
+const LIMBSTYLE = {
+  battery: { seg: 'rubber', band: '#c9a23a', hand: 'glove', foot: 'sneaker', footCol: '#e8473f' },   // classic cartoon gloves, red kicks
+  charger: { seg: 'cable', hand: 'plug', foot: 'pad' },                                                // power-cord arms, plug-prong hands
+  remote: { seg: 'capsule', hand: 'button', foot: 'block', handCol: '#e8473f' },                         // rubber-button hands, boxy feet
+  earbud: { seg: 'wire', hand: 'bud', foot: 'tip' },                                                     // thin white wires, earbud-tip hands and feet
+  doodle: { seg: 'ink', hand: 'scribble', foot: 'scribble' },                                            // pen-line limbs, scribbled loops
+  crayon: { seg: 'wax', band: '#2a1d14', hand: 'mitten', foot: 'stub' },                                  // chunky wax with a paper band
+  receipt: { seg: 'strip', hand: 'curl', foot: 'flat' },                                                 // flat paper strips, rolled-up hands
+  bug: { seg: 'insect', hand: 'pincer', foot: 'claw', extraLegs: true },                                  // jointed insect legs, pincers, plus a middle pair
+  moth: { seg: 'fuzzy', hand: 'paw', foot: 'paw' },                                                      // fuzzy, soft paws
+  seed: { seg: 'twig', hand: 'leaf', foot: 'roots' },                                                    // twiggy limbs, leaf hands, root toes
+  coin: { seg: 'metal', hand: 'mitten', foot: 'sneaker', footCol: '#ffffff' },                            // shiny copper, very new white shoes
+  clip: { seg: 'wireMetal', hand: 'loop', foot: 'hook' },                                                // bent wire, loop hands, hooked feet
+};
+function limbSeg(st, len, r, m, t) {
+  const g = new THREE.Group(); t.root.add(g);
+  switch (st.seg) {
+    case 'cable': mk(new THREE.CapsuleGeometry(r * 0.55, len, 6, 10), m, 0, 0, 0, g); for (const y of [-len / 2 + 0.02, len / 2 - 0.02]) mk(new THREE.CylinderGeometry(r * 0.85, r * 0.85, 0.05, 12), m, 0, y, 0, g); break;
+    case 'wire': mk(new THREE.CapsuleGeometry(r * 0.38, len, 4, 8), m, 0, 0, 0, g); break;
+    case 'wireMetal': mk(new THREE.CapsuleGeometry(r * 0.42, len, 4, 10), mat('#c9ced6', { m: 0.95, r: 0.2 }), 0, 0, 0, g); break;
+    case 'metal': mk(new THREE.CapsuleGeometry(r, len, 6, 12), mat('#c87a3c', { m: 0.85, r: 0.28 }), 0, 0, 0, g); break;
+    case 'wax': mk(new THREE.CapsuleGeometry(r * 1.2, len, 6, 12), m, 0, 0, 0, g); mk(new THREE.CylinderGeometry(r * 1.25, r * 1.25, len * 0.35, 14), mat(st.band || '#2a1d14', { r: 0.8 }), 0, 0, 0, g); break;
+    case 'strip': mk(roundedBox(r * 2.6, len + r, r * 0.45, r * 0.2), m, 0, 0, 0, g); mk(new THREE.BoxGeometry(r * 2.65, 0.012, r * 0.5), mat('#a89f88'), 0, 0, 0, g); break;
+    case 'insect': mk(new THREE.CapsuleGeometry(r * 0.55, len, 4, 8), m, 0, 0, 0, g); mk(GEO.sphere, m, 0, len / 2, 0, g).scale.setScalar(r * 1.1); break;
+    case 'fuzzy': mk(new THREE.CapsuleGeometry(r * 1.05, len, 6, 10), m, 0, 0, 0, g); for (let k = 0; k < 5; k++) { const a = k * 2.1; mk(GEO.sphereLo, m, Math.cos(a) * r, -len / 2 + k / 4 * len, Math.sin(a) * r, g).scale.setScalar(r * 0.55); } break;
+    case 'twig': mk(new THREE.CylinderGeometry(r * 0.55, r * 1.05, len + r, 8), m, 0, 0, 0, g); mk(GEO.sphereLo, m, r * 0.5, len * 0.1, 0, g).scale.setScalar(r * 0.5); break;
+    case 'ink': mk(new THREE.CapsuleGeometry(r, len, 4, 8), m, 0, 0, 0, g); break;
+    case 'rubber': mk(new THREE.CapsuleGeometry(r, len, 6, 12), m, 0, 0, 0, g); break;
+    default: mk(new THREE.CapsuleGeometry(r, len, 6, 12), m, 0, 0, 0, g);
+  }
+  return { g };
+}
+function limbEnd(kind, isLeg, st, r, m, t, o) {
+  const e = new THREE.Group(); t.root.add(e);
+  const w = mat('#ffffff', { r: 0.4, cc: 0.6 }), k = r * (o.mitten || 1.55);
+  switch (isLeg ? st.foot : st.hand) {
+    case 'glove': { const pal = mk(GEO.sphere, w, 0, k * 0.4, 0, e); pal.scale.set(k * 1.25, k * 1.1, k * 0.95); mk(GEO.sphere, w, k * 0.75, k * 0.3, 0.02, e).scale.set(k * 0.42, k * 0.6, k * 0.42); mk(new THREE.TorusGeometry(k * 0.75, k * 0.22, 6, 16), w, 0, -k * 0.2, 0, e).rotation.x = Math.PI / 2; break; }
+    case 'plug': { mk(roundedBox(k * 1.6, k * 1.2, k * 1.1, k * 0.25), m, 0, k * 0.4, 0, e); for (const x of [-0.4, 0.4]) mk(new THREE.BoxGeometry(k * 0.22, k * 1.1, k * 0.12), mat('#c9ccd1', { m: 0.9, r: 0.3 }), x * k, k * 1.3, 0, e); break; }
+    case 'button': { const b = mk(new THREE.CylinderGeometry(k * 0.95, k * 0.95, k * 0.6, 18), mat(st.handCol || '#e8473f', { r: 0.6, cc: 0.4 }), 0, k * 0.3, 0, e); break; }
+    case 'bud': { mk(GEO.sphere, m, 0, k * 0.4, 0, e).scale.set(k * 0.9, k * 1.1, k * 0.9); mk(new THREE.CylinderGeometry(k * 0.55, k * 0.55, 0.02, 16), mat('#8a8f98', { m: 0.6, r: 0.5 }), 0, k * 1.35, 0, e); break; }
+    case 'scribble': { const s = mk(new THREE.TorusGeometry(k * 0.75, r * 0.45, 6, 18), m, 0, k * 0.5, 0, e); if (isLeg) { s.rotation.x = Math.PI / 2; s.position.set(0, 0, 0.03); } break; }
+    case 'curl': { mk(new THREE.CylinderGeometry(k * 0.7, k * 0.7, k * 1.4, 14, 1, true), mat('#f4efe0', { r: 0.8, double: true }), 0, k * 0.5, 0, e).rotation.z = Math.PI / 2; break; }
+    case 'pincer': { for (const sx of [-1, 1]) { const c = mk(new THREE.ConeGeometry(k * 0.35, k * 1.5, 8), m, sx * k * 0.3, k * 0.75, 0, e); c.rotation.z = -sx * 0.35; } break; }
+    case 'paw': { mk(GEO.sphere, m, 0, isLeg ? 0 : k * 0.3, isLeg ? 0.02 : 0, e).scale.set(k * 1.2, k * (isLeg ? 0.8 : 1.1), k * (isLeg ? 1.5 : 1.1)); for (let j = 0; j < 4; j++) mk(GEO.sphereLo, m, Math.cos(j * 1.6) * k, (isLeg ? 0 : k * 0.3) + Math.sin(j * 2.2) * k * 0.6, Math.sin(j * 1.6) * k * 0.6, e).scale.setScalar(k * 0.45); break; }
+    case 'leaf': { const l = mk(GEO.sphere, mat('#6fd157', { r: 0.6, cc: 0.3 }), 0, k * 0.9, 0, e); l.scale.set(k * 0.75, k * 1.5, k * 0.25); break; }
+    case 'loop': { mk(new THREE.TorusGeometry(k * 0.7, r * 0.42, 6, 18), mat('#c9ced6', { m: 0.95, r: 0.2 }), 0, k * 0.7, 0, e); break; }
+    case 'sneaker': { const c = mat(st.footCol || '#ffffff', { r: 0.5, cc: 0.5 }); mk(roundedBox(k * 1.5, k * 0.9, k * 2.6, k * 0.4), c, 0, 0, 0.05, e); mk(roundedBox(k * 1.6, k * 0.32, k * 2.7, k * 0.15), mat('#f4f1e8', { r: 0.7 }), 0, -k * 0.42, 0.05, e); break; }
+    case 'pad': { mk(GEO.sphere, m, 0, 0, 0.03, e).scale.set(k * 1.35, k * 0.7, k * 1.8); break; }
+    case 'block': { mk(roundedBox(k * 1.6, k * 1.0, k * 2.3, k * 0.3), m, 0, 0, 0.04, e); break; }
+    case 'tip': { mk(new THREE.SphereGeometry(k * 1.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#d9d9d4', { r: 0.6 }), 0, -k * 0.5, 0.02, e); break; }
+    case 'stub': { mk(new THREE.CylinderGeometry(k * 1.05, k * 1.15, k * 1.0, 14), m, 0, -k * 0.1, 0.02, e); break; }
+    case 'flat': { mk(roundedBox(k * 1.6, k * 0.3, k * 2.4, k * 0.12), m, 0, -k * 0.3, 0.05, e); break; }
+    case 'claw': { for (const sx of [-1, 0, 1]) { const c = mk(new THREE.ConeGeometry(k * 0.25, k * 1.6, 6), m, sx * k * 0.45, -k * 0.3, k * 0.6, e); c.rotation.x = Math.PI / 2 + 0.3; } break; }
+    case 'roots': { for (const a of [-0.7, 0, 0.7]) { const c = mk(new THREE.ConeGeometry(k * 0.3, k * 1.8, 6), m, Math.sin(a) * k * 0.8, -k * 0.4, Math.cos(a) * k * 0.8, e); c.rotation.set(Math.PI / 2 * Math.cos(a), 0, -Math.PI / 2 * Math.sin(a)); } mk(GEO.sphere, m, 0, 0, 0, e).scale.setScalar(k * 0.9); break; }
+    case 'hook': { const h = mk(new THREE.TorusGeometry(k * 0.7, r * 0.42, 6, 14, Math.PI * 1.3), mat('#c9ced6', { m: 0.95, r: 0.2 }), 0, -k * 0.2, 0.04, e); h.rotation.y = Math.PI / 2; break; }
+    case 'mitten': default: { const s = mk(GEO.sphere, st.seg === 'metal' ? mat('#c87a3c', { m: 0.85, r: 0.28 }) : m, 0, isLeg ? 0 : k * 0.2, isLeg ? 0.03 : 0, e); if (isLeg) s.scale.set(r * 1.65, r * 1.15, r * 2.1); else s.scale.setScalar(k); }
+  }
+  return e;
+}
 function addLimb(t, kind, side, ax, ay, az, l1, l2, o = {}) {
   const col = o.col || t.limbCol || '#3b2a20', m = mat(col, { r: 0.35, cc: 0.7 }), r = o.r || 0.085;
-  const seg = len => { const g = new THREE.Group(); const c = mk(new THREE.CapsuleGeometry(r, len, 6, 12), m, 0, 0, 0, g); t.root.add(g); return { g, c }; };
-  const s1 = seg(l1), s2 = seg(l2);
-  const end = mk(GEO.sphere, m, 0, 0, 0, t.root);
-  if (kind === 'leg') end.scale.set(r * 1.65, r * 1.15, r * 2.1); else end.scale.setScalar(r * (o.mitten || 1.55));
+  const st = LIMBSTYLE[t.id] || {};
+  const s1 = limbSeg(st, l1, r, m, t), s2 = limbSeg(st, l2, r, m, t);
+  const end = limbEnd(kind, kind === 'leg', st, r, m, t, o);
   const A = new THREE.Vector3(ax, ay, az);
   const p1 = new THREE.Vector3(ax + side * 0.05, ay - l1, az), p2 = new THREE.Vector3(ax + side * 0.05, ay - l1 - l2, az + 0.03);
   t.limbs.push({ kind, side, A, l1, l2, r, p1, p2, o1: p1.clone(), o2: p2.clone(), s1, s2, end, Aw: new THREE.Vector3() });
+}
+// the bug's middle pair of legs: little jointed legs on its sides that scuttle with its walk
+function addExtraLegs(t, y, half) {
+  t.extraLegs = [];
+  const m = mat(t.limbCol || '#1f4a26', { r: 0.35, cc: 0.7 });
+  for (const sd of [-1, 1]) {
+    const g = new THREE.Group(); g.position.set(sd * half, y, 0.02); t.wob.add(g);
+    const a = mk(new THREE.CapsuleGeometry(0.03, 0.16, 4, 8), m, sd * 0.08, -0.02, 0, g); a.rotation.z = sd * 1.1;
+    const b = mk(new THREE.CapsuleGeometry(0.025, 0.14, 4, 8), m, sd * 0.17, -0.12, 0, g); b.rotation.z = sd * 0.2;
+    t.extraLegs.push({ g, sd });
+  }
 }
 const addLegs = (t, hipY, spread, len = 0.26, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'leg', sd, sd * spread, hipY, 0, len * 0.5, len * 0.5, o); };
 const addArms = (t, y, half, len = 0.34, o = {}) => { for (const sd of [-1, 1]) addLimb(t, 'arm', sd, sd * half, y, 0.02, len * 0.5, len * 0.5, o); };
@@ -158,7 +229,7 @@ const BUILD = {
   },
   bug(t) {
     addLegs(t, 0.3, 0.17, 0.28, {}); addArms(t, 0.62, 0.36, 0.3, {});
-    for (const sx of [-1, 1]) { const l = mk(GEO.capsule(0.04, 0.2), mat(LIMBCOL.bug), sx * 0.44, 0.4, -0.12, t.body); l.rotation.z = sx * 1.0; }
+    addExtraLegs(t, 0.42, 0.4);
     for (const sx of [-1, 1]) { const sh2 = mk(GEO.sphere, mat('#9be08a', { r: 0.1, cc: 1, op: 0.45 }), sx * 0.2, 0.8, 0.05, t.body, false); sh2.scale.set(0.05, 0.2, 0.18); sh2.rotation.z = -sx * 0.3; }
     const shell = mk(GEO.sphere, mat('#3aa64a', { r: 0.12, cc: 1, m: 0.1 }), 0, 0.62, -0.08, t.body); shell.scale.set(0.48, 0.44, 0.5);
     mk(new THREE.BoxGeometry(0.014, 0.5, 0.62), mat('#1f5a28', { r: 0.4 }), 0, 0.74, -0.12, t.body).rotation.x = -0.25;
@@ -297,6 +368,7 @@ function toyTick(t, dt, s = {}) {
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);
   if (s.lose) loseTick(t);
+  if (t.extraLegs) for (const X of t.extraLegs) X.g.rotation.x = s.moving && !limp ? Math.sin(t.phase * 2 + X.sd) * 0.6 : Math.sin(T * 2 + X.sd) * 0.08;
   if (t.aura && t.aura.sleepy && !limp) { t.wob.rotation.x += 0.18 + Math.sin(T * 1.5) * 0.04; t.wob.position.y -= 0.03; }   // nodding off
   t.wob.updateMatrix();
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
@@ -361,7 +433,7 @@ function toyTick(t, dt, s = {}) {
     const seg = (S, a, b) => { _d.subVectors(b, a); S.g.position.copy(a).add(b).multiplyScalar(0.5); _q.setFromUnitVectors(_up, _d.normalize()); S.g.quaternion.copy(_q); };
     seg(L.s1, A, L.p1); seg(L.s2, L.p1, L.p2);
     L.end.position.copy(L.p2);
-    if (L.kind === 'leg') { L.end.rotation.y = 0; L.end.position.z += 0.03; }
+    if (L.kind === 'leg') { L.end.rotation.set(0, 0, 0); L.end.position.z += 0.03; } else L.end.quaternion.copy(L.s2.g.quaternion);   // hands turn with the forearm
   }
   auraTick(t, s, dt);
   if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(T * (s.moving ? 22 : 5) + t.seed) * (s.moving ? 0.6 : 0.2)));

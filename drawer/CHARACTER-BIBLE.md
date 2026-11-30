@@ -255,6 +255,24 @@ Every toy has one movement trick that trades something away, so it's different, 
 - **Friendships:** Seed and Moth, Doodle and Crayon, Charger and Battery, Paperclip and Charger, Bug and Moth, Paperclip and Receipt. Friends high-five when one gets back up near the other in a fight, and chat on the board when they're close.
 - **Victory party:** on the winner screen everyone reacts in character, each with a speech bubble. Friends of the winner dance, rivals sulk with a jab, the Remote says "TWO STARS.", and everyone else claps.
 
+## Limbs (v2.4) ✅
+Every toy's arms, legs, hands and feet are built from what it is (`LIMBSTYLE` in `src/toys.js`). Hands turn to follow the forearm.
+
+| Toy | Arms and legs | Hands | Feet |
+|---|---|---|---|
+| AA Battery | black rubber | white cartoon gloves | red sneakers |
+| Dead Charger | power cord, with strain-relief collars | plug prongs | rubber pads |
+| Old Remote | dark plastic | red rubber buttons | boxy blocks |
+| Lone Earbud | thin white wire | earbud tips with grille | silicone tips |
+| Doodle | pen lines | scribbled loops | scribbled loops |
+| Crayon Stub | chunky wax with a paper band | waxy mittens | flat-bottomed stubs |
+| Receipt | flat paper strips with a fold | rolled-up paper | flat paper |
+| Bug | jointed insect legs, plus a middle pair that scuttle | pincers | three-toed claws |
+| Lint Moth | fuzzy | soft paws | soft paws |
+| Sprouted Seed | knobbly twigs | leaves | root toes |
+| Coin | shiny copper | copper mittens | very new white sneakers |
+| Paperclip | bent silver wire | wire loops | hooks |
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.

@@ -196,6 +196,6 @@ function physDraw(rag) {
     }
     const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0));
     L.end.position.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
-    L.end.quaternion.identity();
+    if (L.kind === 'leg') L.end.quaternion.identity(); else L.end.quaternion.copy(S.L.s2.g.quaternion);   // hands turn with the forearm
   }
 }

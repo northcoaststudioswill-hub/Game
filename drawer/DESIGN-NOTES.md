@@ -538,3 +538,11 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
   - Ragdoll: 0.001. Perks and exit rules pass.
   - A full CPU game ran with no errors: Crayon escaped in round 8 with 22 fans, the most.
 - Not published (saved to GitHub only, per the standing rule).
+
+## v2.4: personal limbs (Nov 30)
+- **Will:** "All their limbs need personalization."
+- `LIMBSTYLE` in `src/toys.js` gives every toy its own arm and leg segments: rubber, cable, wire, pen line, wax with a paper band, paper strip, jointed insect, fuzzy, twig, copper or bent wire. Each toy also has its own hands (gloves, plug prongs, buttons, earbud tips, scribbles, rolled paper, pincers, paws, leaves, wire loops) and feet (sneakers, pads, blocks, tips, stubs, flat paper, claws, roots, hooks). The table is in `CHARACTER-BIBLE.md`.
+- Hands now turn to follow the forearm, in both the animation and the physics drawing.
+- Bug's middle pair of legs now scuttle with its walk.
+- Tints still recolour the limbs while gloves, shoes and plugs keep their own colours.
+- **Tests:** limbs (all states, gap 0) and ragdoll (Brawl, Mug, Hot Battery, 0.001) pass.
