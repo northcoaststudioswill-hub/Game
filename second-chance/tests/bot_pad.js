@@ -38,6 +38,7 @@ const path = require('path');
     const focusGo = key => { let n = 0; const el = () => document.querySelector('#menu [data-go="' + key + '"]'); while (U.menuOpen && U.focEl !== el() && n++ < 40) { const a = U.focEl ? U.focEl.getBoundingClientRect() : null, b = el() ? el().getBoundingClientRect() : null; if (!b) break; if (!a) { press('down'); run(4); continue; } press(Math.abs(b.top - a.top) > Math.abs(b.left - a.left) ? (b.top > a.top ? 'down' : 'up') : (b.left > a.left ? 'right' : 'left')); run(4); } press('A'); run(6); };
     run(10); focusGo('n'); run(10); if (U.menuOpen) focusGo('g'); run(20);
     note('title passed: ' + (SC.prologue && SC.prologue.on ? 'the prologue is on' : 'NO PROLOGUE'));
+    const used = {};
     let prevGD = null, prevP = pl.pos.clone(), detourT = 0, side = 1, detours = 0;
     let lastStep = null, lastPos = pl.pos.clone(), stillT = 0, replyN = 0, lastObj = '', dodgeT = 0, atkT = 0, boardTry = 0;
     const end = mins * 60 * 30;
@@ -80,8 +81,9 @@ const path = require('path');
       const gl = SC.story && SC.story.goal;
       const want = near.filter(i => { if (!/^l[ud]_/.test(i.id)) return true; if (!gl) return false; const dy = (gl.y || 0) - pl.pos.y;
         return i.id[1] === 'u' ? (dy > 3 || (SC.dist2(gl.x, gl.z, i.x, i.z) < 2.5 && Math.abs(dy) < 1)) : (dy < -3 || (SC.dist2(gl.x, gl.z, i.x, i.z) < 2.5 && Math.abs(dy) < 1)); });
-      near.length = 0; want.forEach(i => near.push(i));
-      if (near.length && t % 15 === 0) { press('A'); note('A on ' + near[0].id + ' (' + (near[0].label || '') + ')'); run(4); continue; }
+      // a player uses what is marked (a ? or a climb) or what the objective points at, and doesn't chat to the same person twice for nothing
+      near.length = 0; want.filter(i => /^l[ud]_/.test(i.id) || ((i.marker || (gl && SC.dist2(gl.x, gl.z, i.x, i.z) < 3)) && !(used[i.id] > 2 && !i.marker))).forEach(i => near.push(i));
+      if (near.length && t % 15 === 0) { used[near[0].id] = (used[near[0].id] || 0) + 1; press('A'); note('A on ' + near[0].id + ' (' + (near[0].label || '') + ')'); run(4); continue; }
       // the case board, when the objective says so
       if (/case board/i.test(objTxt) && t % 90 === 0) { press('VIEW'); note('VIEW for the case board'); run(6); continue; }
       const g = SC.story && SC.story.goal;
