@@ -17,7 +17,7 @@
 
   // ---- the proportions of a face (the heroine: Wren and, later, the women)
   HD.PROTO = {
-    heroine: { w: 0.86, d: 0.95, lower: 0.3, jawW: 0.92, chinW: 0.3, chinY: -1.22, chinZ: 0.1, jawBackY: -0.72, flat: 0.82,
+    heroine: { w: 0.83, d: 0.95, lower: 0.22, jawW: 0.92, chinW: 0.34, chinY: -1.16, chinZ: 0.1, jawBackY: -0.72, flat: 0.82,
       eyeX: 0.335, eyeY: -0.12, eyeR: 0.152, sock: 0.14, cheek: 0.048, brow: 0.035,
       noseTip: 0.21, noseY: -0.43, noseW: 0.08, lipY: -0.66, lipU: 0.05, lipL: 0.066, mouthW: 0.14, part: 0.022 },
   };
@@ -27,7 +27,8 @@
     let x = d.x * P.w, y = d.y, z = d.z * P.d;
     if (y < 0) {   // the lower face: longer, and the jaw holding its width before it turns in to the chin
       const t = -y; y *= 1 + P.lower * t;
-      const s = sm((-y - 0.42) / 0.86), f = (1 - 0.08 * t) * (1 - (1 - P.chinW / P.jawW) * Math.pow(s, 1.25)) * (1 + 0.18 * G(-y - 1.2, 0.08));   // and the chin itself rounded, not a point
+      const u = Math.max(0, Math.min(1, (-y - 0.4) / (-P.chinY - 0.4))), s = sm(u), cw = P.chinW / P.jawW;
+      const f = (1 - 0.06 * Math.min(1, t)) * (cw + (1 - cw) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 2.4))));   // a U, not a V: the jaw keeps its width past the mouth, then curves round into a small, rounded chin
       x *= f * (z < 0 ? 1 + 0.12 * s * Math.min(1, -z * 2) : 1);            // the back of the jaw stays wider: it runs back to the neck
       const floor = P.jawBackY - (P.chinY - P.jawBackY) * -sm((z + 0.1) / 0.75);   // under the jaw: a slope from the chin back to the neck
       if (y < floor) y = floor + (y - floor) * 0.12;
@@ -156,14 +157,18 @@
     const cur = { jaw: 0, cy: 0, cx: 0, cz: 0, cyR: 0, cyL: 0, ky: 0, bIn: 0, bOut: 0, lidU: 0, lidL: 0, wink: 0, happy: 0, lx: 0, ly: 0 };
     let lastKey = '';
     const rig = { root, head, eyes, P, r };
-    rig.update = function (E, blink, mouth, lx, ly, dt) {
-      E = E || {}; const k = Math.min(1, (dt || 0.016) * 14), tgt = {
-        jaw: (P.part || 0) + (E.mouth === 'o' ? 0.16 : E.mouth === 'grin' && mouth > 0 ? 0.1 : 0) + (mouth > 0 ? 0.05 + mouth * 0.05 : 0) + (E.hurt ? 0.04 : 0),
+    let dartT = 0, dx = 0, dy = 0;
+    rig.update = function (E, blink, mouth, lx, ly, dt, vis, talking) {
+      E = E || {}; const k = Math.min(1, (dt || 0.016) * 14);
+      dartT -= dt || 0.016; if (dartT < 0) { dartT = talking ? 0.35 + Math.random() * 0.6 : 0.9 + Math.random() * 1.8; dx = (Math.random() - 0.5) * (talking ? 0.22 : 0.12); dy = (Math.random() - 0.5) * 0.08; }   // small darts of the eyes, quicker in conversation
+      lx = (lx || 0) + dx; ly = (ly || 0) + dy; vis = vis || 0;
+      const tgt = {
+        jaw: (P.part || 0) + (E.mouth === 'o' ? 0.16 : E.mouth === 'grin' && mouth > 0 ? 0.1 : 0) + mouth * 0.11 + (E.hurt ? 0.04 : 0),   /* speech: how open, syllable by syllable */
         cy: E.mouth === 'grin' ? 0.03 : E.mouth === 'frown' ? -0.022 : E.joy ? 0.035 : E.mouth === 'grit' ? -0.008 : E.down ? 0.008 : 0,
-        cx: E.mouth === 'grin' || E.joy ? 0.014 : E.mouth === 'o' ? -0.02 : E.mouth === 'grit' ? 0.02 : 0,
+        cx: (E.mouth === 'grin' || E.joy ? 0.014 : E.mouth === 'o' ? -0.02 : E.mouth === 'grit' ? 0.02 : 0) + vis * 0.014 * Math.min(1, mouth * 3),   /* and the lips round (oo) or widen (ee) as she talks */
         ky: E.mouth === 'grin' || E.joy ? 0.018 : 0,
         bIn: (E.browUp || 0) * 0.07 + (E.browIn || 0) * 0.06, bOut: (E.browUp || 0) * 0.05 - (E.browIn || 0) * 0.015,
-        lidU: E.joy ? -0.42 : E.hurt ? -0.55 : blink > 0.5 ? -0.85 : (1 - (E.open || 1)) * -1.1 + (E.down ? -0.25 : 0), lidL: E.joy ? 0.5 : E.hurt ? 0.4 : blink > 0.5 ? 0.45 : (E.mouth === 'grin' ? 0.1 : 0),
+        lidU: E.joy ? -0.42 : E.hurt ? -0.55 : Math.min((1 - (E.open || 1)) * -1.1 + (E.down ? -0.25 : 0) - Math.max(0, -ly) * 0.18, -0.85 * blink), lidL: E.joy ? 0.5 : E.hurt ? 0.4 : Math.max(0.45 * blink, E.mouth === 'grin' ? 0.1 : 0),   /* a blink, and the upper lid follows a downward glance */
         wink: E.wink ? 1 : 0, lx: S.clamp(lx || 0, -1, 1), ly: S.clamp(ly || 0, -1, 1) };
       for (const q in tgt) cur[q] += (tgt[q] - cur[q]) * (q === 'lidU' || q === 'lidL' ? Math.min(1, k * 2.2) : k);
       // the eyes: glance, lids (her left eye shuts for a wink, sighting down an arrow)
@@ -191,6 +196,51 @@
     return rig;
   };
 
+  // ---- the hair, for a sculpted head: a scalp that follows the skull, with a soft, curving hairline (no hard
+  // edge: the clumps start at it and lie over it), and layered clumps of strands combed from the hairline and the
+  // crown back to where her braid is tied at the nape. Each clump is tapered and a little flattened, carries the
+  // strand texture and its band of shine along its length, and is shaded a touch lighter or darker than the next.
+  // All of it is one mesh (one draw, one outline). The fringe, the strands by her face and the braid stay simulated.
+  HD.surf = (d, style) => sculpt(d, HD.PROTO[style] || HD.PROTO.heroine, V());
+  HD.hair = function (J, L, r, style, mat, colA, colB, colC) {
+    const P = HD.PROTO[style] || HD.PROTO.heroine, root = new THREE.Group(); root.position.y = r * 0.95; J.head.add(root);
+    const out = (d, lift) => { const p = sculpt(d.clone().normalize(), P, V()); return p.addScaledVector(p.clone().normalize(), lift).multiplyScalar(r); };
+    const hairline = (d) => { const x = d.x; return d.z > 0 ? 0.36 + 0.06 * Math.cos(x * 3) - 0.16 * x * x : -2; };   // high in the middle, dipping at the temples
+    // the scalp: everything above the hairline (and the whole back), lifted a little off the skull
+    const sg = new THREE.SphereGeometry(1, 40, 30), sp = sg.attributes.position, d = V();
+    for (let i = 0; i < sp.count; i++) { d.fromBufferAttribute(sp, i); let lift = 0.045; if (d.z > 0.1 && d.y < hairline(d)) lift = -0.25; else if (d.y < -0.15 && d.z > -0.2) lift = -0.25; else if (d.y < -0.6 + 0.25 * Math.abs(d.x)) lift = -0.25;   /* the nape hairline, low at the back */   // tucked inside where there is no hair
+      const p = out(d, Math.max(0, lift)); if (lift < 0) p.multiplyScalar(0.8); sp.setXYZ(i, p.x, p.y, p.z); }
+    sg.computeVertexNormals();
+    const scalp = new THREE.Mesh(sg, mat(colA)); root.add(scalp);
+    // the clumps
+    const root2 = V(0, -0.2, -0.95).normalize(), parts = [], cols = [];
+    const add = (a, k, w0, lift, cs) => {   // a clump from scalp direction a toward the braid's tie, k of the way
+      const n = 14, ring = 6, pts = [];
+      for (let i = 0; i <= n; i++) { const t = i / n * k, dd = a.clone().lerp(root2, t).normalize(); pts.push(out(dd, lift * (1 + 0.5 * Math.sin(t / k * Math.PI)))); }
+      const base = parts.length ? parts.reduce((m, q) => m + q.length / 3, 0) : 0; void base;
+      const pos = [], uv = [], ix = [];
+      for (let i = 0; i <= n; i++) {
+        const p = pts[i], T = (i < n ? pts[i + 1].clone().sub(p) : p.clone().sub(pts[i - 1])).normalize(), N = p.clone().normalize(), B = T.clone().cross(N).normalize(), Nn = B.clone().cross(T).normalize();
+        const tt = i / n, w = w0 * r * (1 - 0.75 * Math.pow(tt, 1.6)) * (tt < 0.08 ? 0.6 + tt * 5 : 1), th = w * 0.38;
+        for (let j = 0; j <= ring; j++) { const a2 = j / ring * Math.PI * 2; pos.push(p.x + B.x * Math.cos(a2) * w + Nn.x * Math.sin(a2) * th, p.y + B.y * Math.cos(a2) * w + Nn.y * Math.sin(a2) * th, p.z + B.z * Math.cos(a2) * w + Nn.z * Math.sin(a2) * th); uv.push(j / ring, 1 - tt); }
+      }
+      for (let i = 0; i < n; i++) for (let j = 0; j < ring; j++) { const a0 = i * (ring + 1) + j, b0 = a0 + 1, c0 = a0 + ring + 1, e0 = c0 + 1; ix.push(a0, c0, b0, b0, c0, e0); }
+      parts.push({ pos, uv, ix }); cols.push(cs);
+    };
+    // along the hairline, from the side parting, combed up and back; then the crown in rows; then the sides over the ears
+    const part = -0.18;
+    for (let i = 0; i <= 12; i++) { const x = -0.78 + i / 12 * 1.56; if (Math.abs(x - part) < 0.05) continue; const z = Math.sqrt(Math.max(0.05, 1 - x * x - 0.16)); const a = V(x, hairline(V(x, 0, z)) + 0.04, z * 0.95); add(a, 0.98, 0.15, 0.06, i % 3 === 0 ? 'b' : i % 3 === 1 ? 'a' : 'c'); }
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const th = 0.35 + row * 0.32, ph = -1.2 + i / 8 * 2.4, a = V(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)); if (a.z < 0.1 && row === 0) continue; add(a, 0.92, 0.17, 0.075 + row * 0.01, (i + row) % 3 === 0 ? 'b' : (i + row) % 3 === 1 ? 'a' : 'c'); }
+    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const a = V(sd * 0.95, 0.3 - i * 0.16, 0.3 - i * 0.12); add(a, 0.95, 0.15, 0.06, i % 2 ? 'a' : 'b'); }
+    for (let i = 0; i < 9; i++) { const ph = Math.PI + (-1.1 + i / 8 * 2.2), a = V(Math.sin(ph) * 0.85, -0.52 + 0.18 * Math.abs(Math.sin(ph)), Math.cos(ph) * 0.85); add(a, 0.95, 0.15, 0.05, i % 3 === 0 ? 'b' : 'a'); }   // the nape, gathered up to the tie
+    // merge into one mesh, each clump shaded
+    const CA = new THREE.Color(colA), CB = CA.clone().lerp(new THREE.Color(colB), 0.35), CC = CA.clone().lerp(new THREE.Color(colC), 0.3);   /* close shades of one colour: depth, not stripes */ let total = 0; for (const q of parts) total += q.pos.length / 3;
+    const P3 = new Float32Array(total * 3), U2 = new Float32Array(total * 2), C3 = new Float32Array(total * 3), IX = []; let off = 0;
+    parts.forEach((q, k) => { const c = cols[k] === 'a' ? CA : cols[k] === 'b' ? CB : CC; P3.set(q.pos, off * 3); U2.set(q.uv, off * 2); for (let i = 0; i < q.pos.length / 3; i++) C3.set([c.r / CA.r, c.g / CA.g, c.b / CA.b], (off + i) * 3); for (const i of q.ix) IX.push(i + off); off += q.pos.length / 3; });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); g.setAttribute('color', new THREE.BufferAttribute(C3, 3)); g.setIndex(IX); g.computeVertexNormals();
+    const m = mat(colA).clone(); m.vertexColors = true; const clumps = new THREE.Mesh(g, m); S.gfx.ink(clumps, 0.3); root.add(clumps);
+    return { scalp, clumps, tie: root2.clone().multiplyScalar(r * 1.0).add(V(0, r * 0.95, 0)) };
+  };
   // ---- the neck: a real one, longer and slimmer, wider where it meets the shoulders, a soft throat in front and the
   // two long muscles from behind the ears down to the notch between the collarbones; it rises into the head under the jaw
   HD.neck = function (J, L, H, len) {

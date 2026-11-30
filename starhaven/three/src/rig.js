@@ -109,7 +109,7 @@
     const root = new THREE.Group(), J = {}, sims = [];
     const style = L.face || (young ? 'cute' : fem ? 'heroine' : 'pretty'), P = STY[style], cute = style === 'cute';
     const headR = H * (young ? 0.098 : style === 'heroine' ? 0.077 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.45 : fem ? 0.505 : 0.495), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;
-    const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? 0.048 : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
+    const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? (L.sculpt ? 0.043 : 0.048) : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
     const legR = H * (0.03 + B * 0.01), armR = H * (fem ? 0.0205 : 0.025 + B * 0.008);
     const joint = (parent, x, y, z, name) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); if (name) J[name] = j; return j; };
     joint(root, 0, 0, 0, 'body');
@@ -123,6 +123,7 @@
     // ---- the torso: hips, a waist, the ribcage, rounded shoulders; flattened front to back
     const tor = loft([[0, -0.03], [hipW * 0.9, -0.015], [hipW * 1.06, torsoLen * 0.08], [waist, torsoLen * 0.42], [shW * (fem ? 0.74 : 0.82), torsoLen * 0.74], [shW * 0.9, torsoLen * 0.9], [shW * 0.55, torsoLen * 1.0], [H * 0.03, torsoLen * 1.04]], L.top, { radial: 20 });
     tor.scale.z = 0.7; J.spine.add(tor);
+    if (L.sculpt && fem) { const pel = M(new THREE.SphereGeometry(hipW * 1.22, 16, 10), L.legs, { inkW: 0.6 }); pel.scale.set(1.08, 0.62, 0.78); pel.position.y = -H * 0.018; J.hips.add(pel); }   // the pelvis: her hips, below the tunic
     if (L.scarf) {   // a red scarf round her neck, knotted at the back; its tails fly out behind her (simulated, like her hair)
       const sc = M(new THREE.TorusGeometry(H * 0.036, H * 0.015, 8, 18), L.scarf, { inkW: 0.7 }); sc.rotation.x = Math.PI / 2 + 0.15; sc.scale.set(1, 0.8, 1); sc.position.y = torsoLen * 1.02; J.spine.add(sc);
       const kn = new THREE.Group(); kn.position.set(-shW * 0.3, torsoLen * 0.97, H * 0.032); J.spine.add(kn);   // knotted at the side of her throat, two short tails
@@ -173,10 +174,25 @@
         const bt = M(new THREE.TorusGeometry(armR * 2.25, armR * 0.18, 5, 14), L.trim, { ink: false }); bt.rotation.x = Math.PI / 2; bt.position.y = -fore * 0.83; el.add(bt); }
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
+      if (L.sculpt) {   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
+        const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -armR * 0.9; wr.add(palm); S.gfx.ink(palm, 0.5);
+        const wb = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.22, 8, 6), hm); wb.position.set(-sd * armR * 0.18, armR * 0.1, -armR * 0.52); wr.add(wb);   // the knob of the wrist
+        J['fingers' + n] = [];
+        for (let f = 0; f < 4; f++) { const fz = armR * (0.5 - f * 0.33), fl = armR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = armR * (0.17 - f * 0.012);
+          const base = new THREE.Group(); base.position.set(0, -armR * 1.72, fz); base.rotation.z = sd * 0.06; wr.add(base);
+          const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 3, 6), hm); s1.position.y = -fl * 0.55; base.add(s1);
+          const mid = new THREE.Group(); mid.position.y = -fl * 1.08; base.add(mid); const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 0.9, fl * 0.8, 3, 6), hm); s2.position.y = -fl * 0.45; mid.add(s2);
+          J['fingers' + n].push({ base, mid }); }
+        const tb = new THREE.Group(); tb.position.set(sd * armR * 0.12, -armR * 0.75, armR * 0.62); tb.rotation.set(0.7, 0, sd * 0.35); wr.add(tb);
+        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.2, armR * 0.45, 3, 6), hm); t1.position.y = -armR * 0.3; tb.add(t1);
+        const tm = new THREE.Group(); tm.position.y = -armR * 0.62; tb.add(tm); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(armR * 0.18, armR * 0.38, 3, 6), hm); t2.position.y = -armR * 0.25; tm.add(t2);
+        J['thumb' + n] = { base: tb, mid: tm };
+      } else {
       const hand = M(new THREE.SphereGeometry(armR * 0.98, 12, 10), L.skin, { skin: true }); hand.scale.set(0.72, 1.0, 1.08); hand.position.y = -armR * 0.95; wr.add(hand);   // the palm, then four fingers, gently curled
       for (let f = 0; f < 4; f++) { const fz = armR * (0.48 - f * 0.32), fl = armR * (f === 1 ? 0.95 : f === 3 ? 0.7 : 0.85), fg = M(new THREE.CapsuleGeometry(armR * 0.19, fl, 3, 6), L.skin, { ink: false, skin: true });
         fg.position.set(0, -armR * 1.7 - fl * 0.4, fz); fg.rotation.x = -0.18 - f * 0.05; fg.rotation.z = sd * 0.12; wr.add(fg); }
       const th = M(new THREE.CapsuleGeometry(armR * 0.32, armR * 0.6, 3, 6), L.skin, { ink: false }); th.position.set(0, -armR * 0.6, armR * 0.75); th.rotation.x = 0.6; wr.add(th);
+      }
       joint(wr, 0, -armR * 1.5, armR * 0.25, 'grip' + n);
     }
 
@@ -517,7 +533,8 @@
 
   function hair(J, L, r, H, sims) {
     const style = L.hairStyle, hc = L.hair, hd = L.hairD, hl = L.hairL || L.hair;
-    if (style !== 'bald') {   // the crown: a cap a little larger than the skull, cut to a hairline at the front and the nape behind
+    if (L.sculpt) S.head.hair(J, L, r, 'heroine', hairMat, hc, hd, hl);   // the sculpted heads: a scalp that follows the skull, layered clumps combed back to the braid
+    else if (style !== 'bald') {   // the crown: a cap a little larger than the skull, cut to a hairline at the front and the nape behind
       const geo = new THREE.SphereGeometry(r * 1.08, 28, 20), p = geo.attributes.position, v = V();
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i); const nx = v.x / r, ny = v.y / r, nz = v.z / r;
@@ -540,13 +557,13 @@
     if (style === 'wren') {   // a side-swept fringe, two locks framing her face, a fall of hair behind, and the braid
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
         [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
-          lock({ at: at(x, y, z), dir: V(sx, -0.85, 0.42), len: r * l, w0: r * 0.11, w1: r * 0.025, n: 5, stiff: 0.55, droop: 0.25, col: i % 2 ? hc : hl, weight: 0.3 }));   // falling from the parting, down and across, ending above her right brow
+          lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7 }));   // falling from the parting, down and across, ending above her right brow
         for (const sd of [-1, 1]) lock({ at: at(sd * 0.66, 0.42, 0.42), dir: V(sd * 0.12, -1, 0.22), len: r * 1.35, w0: r * 0.09, w1: r * 0.025, n: 7, stiff: 0.32, col: sd > 0 ? hl : hc, weight: 0.5 });
       } else
       [[-0.45, 0.55, 0.78, -0.1, 0.55], [-0.1, 0.72, 0.8, 0.05, 0.62], [0.28, 0.7, 0.78, 0.25, 0.5], [0.58, 0.48, 0.72, 0.4, 0.42]].forEach(([x, y, z, dx, l], i) =>
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
-      for (const sd of [-1, 1]) lock({ at: at(sd * 0.9, 0.3, 0.05), dir: V(sd * 0.25, -1, 0.05), len: r * 1.2, w0: r * 0.15, n: 6, stiff: 0.3, col: hc });   // two locks by her ears, clear of her cheeks
-      for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; lock({ at: at(Math.sin(a) * 0.85, 0.15, -Math.cos(a) * 0.85), dir: V(Math.sin(a) * 0.3, -1, -0.35), len: r * 0.95, w0: r * 0.24, n: 5, stiff: 0.28, col: i % 2 ? hc : hd }); }
+      if (!L.sculpt) for (const sd of [-1, 1]) lock({ at: at(sd * 0.9, 0.3, 0.05), dir: V(sd * 0.25, -1, 0.05), len: r * 1.2, w0: r * 0.15, n: 6, stiff: 0.3, col: hc });   // two locks by her ears, clear of her cheeks
+      if (!L.sculpt) for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; lock({ at: at(Math.sin(a) * 0.85, 0.15, -Math.cos(a) * 0.85), dir: V(Math.sin(a) * 0.3, -1, -0.35), len: r * 0.95, w0: r * 0.24, n: 5, stiff: 0.28, col: i % 2 ? hc : hd }); }
       lock({ at: at(0, -0.15, -0.95), dir: V(0, -1, -0.4), len: r * 3.6, w0: r * 0.22, w1: r * 0.1, n: 10, stiff: 0.14, stiffFall: 2, braid: 9, col: hc, weight: 0.8, damp: 0.92, flat: 0.8, taper: 0.6 });
       const rib = new THREE.Group(); J.head.add(rib); J.ribbon = rib;
       rib.add(M(new THREE.TorusGeometry(r * 0.16, r * 0.05, 5, 10), '#ffd27a', { ink: false }));
@@ -747,7 +764,7 @@
       set('hipR', -0.02, 0, -0.05 - (w - 0.5) * 0.06); set('hipL', 0.03, 0, 0.05 - (w - 0.5) * 0.06); set('kneeR', 0.05 + (1 - w) * 0.12); set('kneeL', 0.05 + w * 0.12);
       set('ankR', -0.03 - (1 - w) * 0.06); set('ankL', -0.03 - w * 0.06);
       set('shR', 0.04 + b * 0.015, 0, -0.1); set('shL', 0.03 - b * 0.015, 0, 0.1); set('elR', -0.18); set('elL', -0.15); set('wrR', 0, 0, -0.15); set('wrL', 0, 0, 0.15);
-      st.lookT -= dt; if (st.lookT < 0) { st.lookT = 1.6 + Math.random() * 3; st.look = [(Math.random() - 0.5) * 0.9 * (a.glance == null ? 1 : a.glance), (Math.random() - 0.5) * 0.25];
+      st.lookT -= dt; if (st.lookT < 0) { st.lookT = 1.6 + Math.random() * 3; if (Math.random() < 0.4) st.blinkT = Math.min(st.blinkT, 0.12);   /* a blink as the gaze moves */ st.look = [(Math.random() - 0.5) * 0.9 * (a.glance == null ? 1 : a.glance), (Math.random() - 0.5) * 0.25];
         const pl = S.actors.player; if (!fig.isPlayer && pl && Math.random() < 0.35 && gp.distanceTo(pl.pos) < 9) { const d = S.angDiff(yaw, Math.atan2(pl.pos.x - gp.x, pl.pos.z - gp.z)); st.look = [S.clamp(d, -0.9, 0.9) * 1.1, 0.05]; st.lookT = 1.2 + Math.random(); } }   // now and then, a glance at her
       set('neck', st.look[1] * 0.5, st.look[0] * 0.5, 0); set('head', st.look[1] * 0.5, st.look[0] * 0.5, -st.look[0] * 0.08);
       bob = b * 0.003 * H;
@@ -834,6 +851,13 @@
 
     // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
     for (const n of ['R', 'L']) { const t = T['sh' + n] || ZERO, up = S.clamp(-t[0] - 0.6, 0, 2) * 0.12 + Math.abs(t[2]) * 0.1 + (m === 'idle' || !m ? Math.max(0, Math.sin(st.t * 1.7)) * 0.02 : 0); T['clav' + n] = [0, n === 'R' ? 0.04 : -0.04, n === 'R' ? -up : up]; }
+    // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
+    if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
+      const holdD = (m === 'attack' || a.armed) && J.daggers, c = m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.45;
+      st['curl' + n] = S.damp(st['curl' + n] == null ? 0.45 : st['curl' + n], c, 12, dt); const cv = st['curl' + n];
+      J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
+      J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
+    }
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
     const w = m === 'attack' || m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {
@@ -858,12 +882,14 @@
       J.acro = S.damp(J.acro || 0, 0, 6, dt);
     }
     // ---- the face: blinks, looking about, a mouth that talks
-    st.blinkT -= dt; let bl = 0; if (st.blinkT < 0.12) bl = st.blinkT > 0.06 ? 0.6 : st.blinkT > 0 ? 1 : 0.6; if (st.blinkT < -0.06) st.blinkT = 2 + Math.random() * 3.5;
+    st.blinkT -= dt; let bl = 0; if (st.blinkT < 0.12) bl = st.blinkT > 0.06 ? 0.6 : st.blinkT > 0 ? 1 : 0.6; if (st.blinkT < -0.06) st.blinkT = Math.random() < 0.15 ? 0.22 : 2 + Math.random() * 3.5;   /* now and then a double blink */
     const mo = a.speaking ? Math.floor(st.t * 9) % 3 : 0;
     if (fig.isPlayer) a.expr = m === 'hurt' ? 'hurt' : m === 'bow' ? 'aim' : (m === 'attack' || a.armed) ? 'fierce' : (a.storyExpr || 'calm');   // in a fight, her face fights too
     else a.expr = a.storyExpr || 'calm';
     paintFace(fig, bl, mo, Math.round(S.clamp(st.look[0] * -2.5, -1, 1)), Math.round(S.clamp(st.look[1] * 2.5, -1, 1)));
-    if (J.headRig) { const ex = EXPR[a.expr] || EXPR.calm; J.headRig.update(ex, bl, mo, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt); }
+    if (J.headRig) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
+      const open = sp ? S.clamp(0.55 + Math.sin(st.t * 13.1) * 0.45 + Math.sin(st.t * 5.3 + 1.7) * 0.3, 0, 1) * (0.6 + 0.4 * Math.abs(Math.sin(st.t * 1.9))) : 0;
+      J.headRig.update(ex, bl, open, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, Math.sin(st.t * 4.1), sp || a.listening); }
     // ---- the daggers, the bow
     if (J.daggers) { const out = m === 'attack' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
     if (J.bowM) {
