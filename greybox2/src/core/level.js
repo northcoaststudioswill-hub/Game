@@ -232,7 +232,7 @@ GB.module('level', { needs: ['render'] }, (gb) => {
   return {
     solids, levelMeshes, room, inRoomX, inRoomZ, setRoom, WATER_Y, POOLS, PITS, inPit, inWater, flags, mat, colors: C, build,
     withSurface: (surface, fn) => { const was = build.surface; build.surface = surface; try { return fn(); } finally { build.surface = was; } },
-    addMesh, topAt, box, climbBox, ramp, removePiece, pool, pit, mover, shuttle, MOVERS, moverUnder, groundAt, lineClear, probeDown,
+    addMesh, topAt, box, climbBox, ramp, removePiece, pool, removePool, pit, mover, shuttle, MOVERS, moverUnder, groundAt, lineClear, probeDown,
     rebuildFloor: () => { floorDirty = true; },
     kit: {
       solids, box: (x, y, z, w, h, d, col, climb) => box(x, y, z, w, h, d, col, climb), climbBox, ramp: (x, y, z, w, h, run, dir, col) => ramp(x, y, z, w, h, run, dir, col),

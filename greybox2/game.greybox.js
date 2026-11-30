@@ -434,6 +434,77 @@ window.GREYBOX_GAME = {
     2.5,
     3
    ]
+  },
+  {
+   "type": "breakable",
+   "at": [
+    30,
+    0,
+    -27
+   ],
+   "size": [
+    2,
+    2.2,
+    0.2
+   ],
+   "material": "glass"
+  },
+  {
+   "type": "breakable",
+   "at": [
+    34,
+    0,
+    -27
+   ],
+   "size": [
+    2,
+    1,
+    0.3
+   ],
+   "material": "wood"
+  },
+  {
+   "type": "switch",
+   "at": [
+    29,
+    0,
+    -33
+   ],
+   "yaw": 1.5708,
+   "id": "lift1"
+  },
+  {
+   "type": "lift",
+   "at": [
+    33,
+    -33
+   ],
+   "size": [
+    3,
+    3
+   ],
+   "from": 0,
+   "to": 4,
+   "switch": "lift1"
+  },
+  {
+   "type": "key",
+   "name": "red",
+   "at": [
+    37,
+    0,
+    -37
+   ]
+  },
+  {
+   "type": "door",
+   "at": [
+    26,
+    -36
+   ],
+   "lock": "red",
+   "alongX": false,
+   "id": "red-door"
   }
  ],
  "missions": [],
