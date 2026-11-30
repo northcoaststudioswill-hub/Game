@@ -190,7 +190,7 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
   }
 
   // ---- triggers: when something happens, do things (data in the game file)
-  const TRIG = [];
+  const TRIG = [], ACTIONS = {};
   function trigger(spec) { const t = Object.assign({ once: true, fired: false, inside: false }, spec); TRIG.push(t); return t; }
   function run(t, why) {
     if (t.once && t.fired) return;
@@ -208,6 +208,7 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
         if (a.place) gb.place(a.place);
         if (a.sound) sfx(a.sound, 1);
         if (a.emit) gb.emit(a.emit, t);
+        for (const [k, fn] of Object.entries(ACTIONS)) if (a[k] !== undefined) fn(a, t);   // actions other kits add (scenes ...)
       } catch (err) { console.error('greybox trigger', err); }
     }
     gb.emit('trigger', t, why);
@@ -284,8 +285,19 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     for (const t of game.triggers || []) trigger(t);
     for (const t of whenIs('start')) run(t, 'start');
   });
+  // The game file's missions and triggers again, after an editor changed them (progress starts over).
+  function reload() {
+    if (MISSIONS.active) failMission('', true);
+    for (const g of MISSIONS.giver) gb.render.dispose(g.g);
+    MISSIONS.giver.length = 0;
+    for (const k of Object.keys(MISSIONS.all)) delete MISSIONS.all[k];
+    TRIG.length = 0; DLG.lines = []; showLine();
+    for (const m of game.missions || []) defineMission(JSON.parse(JSON.stringify(m)));
+    for (const t of game.triggers || []) trigger(JSON.parse(JSON.stringify(t)));
+    renderMission();
+  }
 
-  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger,
+  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger, reload, runTrigger: (t, why) => run(t, why), action: (name, fn) => { ACTIONS[name] = fn; },
     kit: {
       save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
       clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
@@ -294,6 +306,6 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
       mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
       missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
       activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
-      trigger: (spec) => trigger(spec)
+      trigger: (spec) => trigger(spec), reloadStory: () => reload()
     } };
 });

@@ -4796,6 +4796,306 @@ GB.module('blocks', { needs: ['level', 'motion', 'character', 'sound', 'render']
       ladder: (x, z, height, alongX, y0) => ladder(x, z, height, alongX, y0), trampoline: (x, y, z, w, h, d, bounce) => trampoline(x, y, z, w, h, d, bounce) } };
 });
 
+// ===== kits/editor  (src/kits/editor.js)
+GB.layer = 'kits';
+/* EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
+   card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
+     move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
+     tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
+     changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
+     Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
+   Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
+   the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
+   or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
+   so they can be edited too. */
+GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render, I = gb.input;
+  const EXTRAS = [];   // other kits add rows to the panel for what is picked: { html(spec, rec), act(action, spec, rec, ED) -> new spec }
+  const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
+  // ---- the cursor and the selection box
+  const cursor = new T.Group();
+  const ring = new T.Mesh(new T.RingGeometry(0.32, 0.4, 32), new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, depthTest: false, transparent: true }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10;
+  const stem = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1, 6), new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }));
+  stem.position.y = 0.5; stem.renderOrder = 10;
+  cursor.add(ring, stem); cursor.visible = false;
+  cursor.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
+  scene.add(cursor);
+  const selBox = new T.Box3Helper(new T.Box3(), 0xffb020); selBox.visible = false; selBox.userData.noBatch = true; selBox.userData.editorUI = true; scene.add(selBox);
+  // ---- what a placed thing is made of (whatever its module returned for it)
+  function objectsOf(h) {
+    const out = [];
+    const add = (v) => { if (v && v.isObject3D && !out.includes(v)) out.push(v); };
+    if (!h) return out;
+    add(h);
+    for (const v of Object.values(h)) {
+      add(v);
+      if (Array.isArray(v)) for (const e of v) { add(e); if (e && typeof e === 'object') { add(e.mesh); add(e.m); add(e.g); add(e.root); } }
+    }
+    return out;
+  }
+  function boxOf(h) {
+    const b = new T.Box3();
+    for (const o of objectsOf(h)) if (o.parent) b.expandByObject(o);
+    if (b.isEmpty() && h && h.state && h.state.pos) b.setFromCenterAndSize(h.state.pos.clone().setY(h.state.pos.y + 0.8), new T.Vector3(0.6, 1.7, 0.6));
+    if (b.isEmpty() && h && h.pos && h.pos.isVector3) b.setFromCenterAndSize(h.pos.clone(), new T.Vector3(0.5, 0.5, 0.5));
+    return b;
+  }
+  const records = () => gb.kit.placed();
+  function pickAt(x, y) {
+    const ray = new T.Raycaster(), ndc = new T.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, gb.render.camera);
+    const owner = new Map();
+    for (const r of records()) for (const o of objectsOf(r.handle)) owner.set(o, r);
+    const hits = ray.intersectObjects(scene.children, true);
+    for (const hit of hits) {
+      if (hit.object.userData.editorUI || !hit.object.visible) continue;
+      for (let o = hit.object; o; o = o.parent) if (owner.has(o)) return owner.get(o);
+    }
+    return null;
+  }
+  // ---- changing a spec
+  const snap = (v) => Math.round(v / ED.grid) * ED.grid;
+  function moveSpec(s, dx, dy, dz) {
+    const n = JSON.parse(JSON.stringify(s));
+    const shift = (a) => { if (!Array.isArray(a) || typeof a[0] !== 'number') return; if (a.length >= 3) { a[0] += dx; a[1] += dy; a[2] += dz; } else if (a.length === 2) { a[0] += dx; a[1] += dz; } };
+    for (const k of ['at', 'from', 'to']) shift(n[k]);
+    if (Array.isArray(n.area)) { n.area[0] += dx; n.area[2] += dx; n.area[1] += dz; n.area[3] += dz; }
+    if (Array.isArray(n.route)) n.route.forEach((p) => { p[0] += dx; p[1] += dz; });
+    if (typeof n.x0 === 'number') { n.x0 += dx; n.x1 += dx; n.z0 += dz; n.z1 += dz; if (typeof n.y === 'number') n.y += dy; }
+    if (Array.isArray(n.stairs)) { n.stairs[0] += dx; n.stairs[2] += dx; n.stairs[1] += dz; n.stairs[3] += dz; }
+    if (Array.isArray(n.walls)) n.walls.forEach((w) => { w[0] += dx; w[2] += dx; w[1] += dz; w[3] += dz; });
+    if (Array.isArray(n.furniture)) n.furniture.forEach((f) => { f[1] += dx; f[2] += dz; });
+    return n;
+  }
+  const DIRS = ['+z', '+x', '-z', '-x'];
+  function turnSpec(s) {
+    const n = JSON.parse(JSON.stringify(s));
+    if (n.dir) n.dir = DIRS[(DIRS.indexOf(n.dir) + 1) % 4];
+    else if ('alongX' in n || ['bar', 'ladder', 'door', 'zipline'].includes(n.type)) n.alongX = !n.alongX;
+    else n.yaw = Math.round((((n.yaw || 0) + Math.PI / 4) % (Math.PI * 2)) * 1e4) / 1e4;
+    if (Array.isArray(n.size) && !n.dir && n.type !== 'mover' && n.size.length === 3 && n.type === 'box') { const w = n.size[0]; n.size[0] = n.size[2]; n.size[2] = w; delete n.yaw; }   // a box turns by swapping its sides
+    return n;
+  }
+  function sizeSpec(s, axis, d) {
+    const n = JSON.parse(JSON.stringify(s));
+    const i = { w: 0, h: 1, d: 2 }[axis];
+    if (Array.isArray(n.size)) n.size[i] = Math.max(0.1, Math.round((n.size[i] + d) * 100) / 100);
+    else if (axis === 'h' && typeof n.height === 'number') n.height = Math.max(0.5, n.height + d);
+    else if (axis === 'h' && typeof n.length === 'number') n.length = Math.max(0.5, n.length + d);
+    else if (typeof n.r === 'number') n.r = Math.max(0.3, n.r + d * 0.5);
+    else if (Array.isArray(n.area)) { if (axis === 'w') n.area[2] += d; if (axis === 'd') n.area[3] += d; if (axis === 'h') n.depth = Math.max(1, (n.depth || 3) + d); }
+    else if (typeof n.size === 'number' || n.type === 'character' || n.type === 'dog' || n.type === 'mount') n.size = Math.max(0.3, Math.round(((n.size || 1) + d * 0.2) * 100) / 100);
+    else return null;
+    return n;
+  }
+  function apply(oldSpec, newSpec, note) {
+    if (!newSpec) { gb.ui.toast('That does not change'); return; }
+    const h = gb.kit.replace(oldSpec, newSpec);
+    ED.undo.push({ kind: 'replace', from: oldSpec, to: newSpec });
+    select(records().find((r) => r.spec === newSpec) || null);
+    if (note) gb.ui.toast(note);
+    return h;
+  }
+  function select(r) {
+    ED.sel = r;
+    selBox.visible = !!r;
+    if (r) { selBox.box.copy(boxOf(r.handle)); const c = selBox.box.getCenter(new T.Vector3()); ED.cursor.set(c.x, selBox.box.min.y, c.z); }
+    render();
+  }
+  // ---- adding: a sensible first spec for each type, at the cursor
+  function defaultSpec(type, at) {
+    const [x, y, z] = [snap(at.x), Math.max(0, Math.round(at.y * 2) / 2), snap(at.z)];
+    const D = {
+      box: { at: [x, y, z], size: [2, 1, 2] }, ramp: { at: [x, y, z], size: [2, 1, 3], dir: '+z' }, pool: { area: [x - 3, z - 3, x + 3, z + 3], depth: 3 },
+      mover: { size: [3, 0.3, 3], from: [x, y, z], to: [x, y + 4, z], period: 8, wait: 1 }, zipline: { from: [x, y + 5, z], to: [x + 10, y + 2, z] },
+      pole: { at: [x, y, z], height: 4 }, bar: { at: [x, y + 2.4, z], length: 3, alongX: true }, ladder: { at: [x, y, z], height: 4, alongX: true },
+      trampoline: { at: [x, y, z], size: [3, 0.4, 3] }, rope: { at: [x, y + 6, z], length: 5 }, seat: { kind: 'bench', at: [x, y, z], yaw: 0 },
+      prop: { kind: 'crate', at: [x, y, z] }, pins: { at: [x, z] }, dominoes: { from: [x, z], count: 16 }, seesaw: { at: [x, y + 1, z] }, wreckingball: { at: [x, y + 9, z] },
+      character: { design: { name: 'Person', body: 'woman' }, at: [x, y, z], brain: 'wander' }, item: { item: 'bat', at: [x, y, z] },
+      door: { at: [x, z], alongX: true }, key: { name: 'red', at: [x, y, z] }, switch: { at: [x, y, z], id: 'switch' + Math.floor(Math.random() * 1000) },
+      lift: { at: [x, z], size: [3, 3], from: 0, to: 4 }, breakable: { at: [x, y, z], size: [2, 2, 0.2], material: 'glass' }, checkpoint: { at: [x, y, z], name: 'Checkpoint' },
+      crew: { role: 'scout', at: [x, y, z], route: [[x, z], [x + 6, z]] }, interior: { preset: 'shop', at: [x, z] }, ring: { at: [x, y + 3, z], r: 2 }, flag: { at: [x, y, z] },
+      dog: { at: [x, y, z] }, mount: { species: 'ocelot', at: [x, y, z] }
+    };
+    return Object.assign({ type }, D[type] || { at: [x, y, z] });
+  }
+  function add(type) {
+    const s = defaultSpec(type, ED.cursor);
+    const h = gb.kit.place(s);
+    if (!h) { gb.ui.toast('Could not place a ' + type); return; }
+    ED.undo.push({ kind: 'add', spec: s });
+    select(records().find((r) => r.spec === s) || null);
+    gb.ui.toast('Added ' + ((gb.kit.thingDef(type) || {}).label || type));
+  }
+  function remove() {
+    const r = ED.sel; if (!r) return;
+    const i = gb.game.things.indexOf(r.spec);
+    gb.kit.unplace(r.spec);
+    ED.undo.push({ kind: 'remove', spec: r.spec, index: i });
+    select(null); gb.ui.toast('Deleted');
+  }
+  function duplicate() {
+    const r = ED.sel; if (!r) return;
+    const s = moveSpec(r.spec, 1, 0, 1);
+    gb.kit.place(s); ED.undo.push({ kind: 'add', spec: s });
+    select(records().find((q) => q.spec === s) || null); gb.ui.toast('Copied');
+  }
+  function undo() {
+    const u = ED.undo.pop();
+    if (!u) { gb.ui.toast('Nothing to undo'); return; }
+    if (u.kind === 'add') gb.kit.unplace(u.spec);
+    if (u.kind === 'remove') { gb.kit.place(u.spec); const g = gb.game.things, j = g.indexOf(u.spec); if (j >= 0 && u.index >= 0) { g.splice(j, 1); g.splice(u.index, 0, u.spec); } }
+    if (u.kind === 'replace') gb.kit.replace(u.to, u.from);
+    select(null); gb.ui.toast('Undone');
+  }
+  function cycleField(field) {
+    const r = ED.sel; if (!r) return;
+    const def = gb.kit.thingDef(r.spec.type), opts = def && def.fields && def.fields[field];
+    if (!opts) return;
+    const n = JSON.parse(JSON.stringify(r.spec));
+    n[field] = opts[(opts.indexOf(n[field]) + 1) % opts.length];
+    apply(r.spec, n, field + ': ' + n[field]);
+  }
+  // ---- saving
+  function fileText() { return gb.kit.gameFile(); }
+  function download() {
+    const blob = new Blob([fileText()], { type: 'text/javascript' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'game.greybox.js'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    gb.ui.toast('Saved game.greybox.js');
+  }
+  function copy() {
+    const text = fileText();
+    try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Game file copied'), () => gb.ui.toast('Could not copy')); } catch (err) { gb.ui.toast('Could not copy'); }
+  }
+  function keep() {
+    try { localStorage.setItem('greybox-draft', JSON.stringify(gb.kit.exportGame())); gb.ui.toast('Kept on this device (open with ?boot=draft)'); } catch (err) { gb.ui.toast('Could not keep it'); }
+  }
+  function copyPacks() {   // content packs' things into the game file, and the packs switched off, so they can be edited
+    let n = 0;
+    for (const r of records()) if (!r.saved) { gb.game.things.push(r.spec); n++; }
+    for (const name of Object.keys(gb.modules)) if (gb.layer(name) === 'content' && gb.modules[name] && name !== 'dog' && name !== 'mount' && gb[name] && gb[name].THINGS) gb.game.modules[name] = false;
+    gb.ui.toast(n + ' things now in the game file');
+  }
+  // ---- the panel
+  const panel = gb.ui.sheet('editor', 'Edit level', null, { top: true });
+  panel.el.querySelector('header button').textContent = 'Play';
+  function render() {
+    const r = ED.sel, b = [];
+    const btn = (a, label, extra) => '<button type="button" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
+    if (r) {
+      const def = gb.kit.thingDef(r.spec.type) || {};
+      b.push('<p><b>' + (def.label || r.spec.type) + '</b>' + (r.saved ? '' : ' (from a pack or code: not in the game file)') + '</p>');
+      b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
+      b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
+      if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
+      for (const x of EXTRAS) { const html = x.html(r.spec, r); if (html) b.push(html); }
+      b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
+      b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
+    } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
+    b.push('<h2>Add at the cursor</h2><div class="row">' + gb.kit.thingTypes().filter((t) => t !== 'world').map((t) => btn('add:' + t, ((gb.kit.thingDef(t) || {}).label || t))).join('') + '</div>');
+    b.push('<h2>File</h2><div class="row">' + btn('undo', 'Undo') + btn('save', 'Save file') + btn('copy', 'Copy') + btn('keep', 'Keep on device') + btn('packs', 'Copy pack into file') + '</div>');
+    panel.body.innerHTML = b.join('');
+  }
+  gb.ui.tap(panel.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, r = ED.sel;
+    if (a.startsWith('x:')) {   // a panel extra (kits/brains ...): it gives back the changed spec
+      for (const x of EXTRAS) { const n = r && x.act(a.slice(2), r.spec, r, ED); if (n) return apply(r.spec, n); }
+      return;
+    }
+    if (a.startsWith('add:')) return add(a.slice(4));
+    if (a.startsWith('field:')) return cycleField(a.slice(6));
+    if (a === 'undo') return undo();
+    if (a === 'save') return download();
+    if (a === 'copy') return copy();
+    if (a === 'keep') return keep();
+    if (a === 'packs') return copyPacks();
+    if (a === 'cup') { ED.cursor.y += ED.grid; return; }
+    if (a === 'cdown') { ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid); return; }
+    if (!r) return;
+    if (a === 'up') return apply(r.spec, moveSpec(r.spec, 0, ED.grid, 0));
+    if (a === 'down') return apply(r.spec, moveSpec(r.spec, 0, -ED.grid, 0));
+    if (a === 'turn') return apply(r.spec, turnSpec(r.spec));
+    if (/^[whd][+-]$/.test(a)) return apply(r.spec, sizeSpec(r.spec, a[0], a[1] === '+' ? ED.grid : -ED.grid));
+    if (a === 'dup') return duplicate();
+    if (a === 'del') return remove();
+    if (a === 'none') return select(null);
+  });
+  // ---- on and off
+  function toggle(on) {
+    on = on === undefined ? !ED.on : !!on;
+    if (on === ED.on) return ED.on;
+    ED.on = on;
+    gb.freeze('edit', on);
+    cursor.visible = on;
+    if (on) {
+      const h = gb.hero.hero.state.pos; ED.cursor.set(snap(h.x), Math.max(0, Math.round(h.y * 2) / 2), snap(h.z + 2));
+      ED.view = { dist: gb.camera.cam.dist, pitch: gb.camera.cam.pitch };
+      gb.camera.cam.dist = Math.max(gb.camera.cam.dist, 9); gb.camera.cam.pitch = 0.6;
+      select(null); panel.open();
+    } else { select(null); panel.close(); if (ED.view) { gb.camera.cam.dist = ED.view.dist; gb.camera.cam.pitch = ED.view.pitch; } }
+    document.body.classList.toggle('editing', on);
+    gb.emit('editing', on);
+    return ED.on;
+  }
+  gb.on('sheet', (id, open) => { if (id === 'editor' && !open && ED.on) toggle(false); });
+  I.action('edit', { keys: ['F2'], hint: 'edit the level', players: 'one', touch: { label: 'Edit', menu: true } });
+  I.action('editUp', { keys: ['Space'], players: 'one', when: () => ED.on });
+  I.action('editDown', { keys: ['KeyC'], players: 'one', when: () => ED.on });
+  I.action('editDelete', { keys: ['Delete', 'Backspace'], players: 'one', when: () => ED.on });
+  I.action('editUndo', { keys: ['KeyZ'], players: 'one', when: () => ED.on });
+  let down = null;
+  gb.on('pointerdown', (e) => { if (ED.on) down = { x: e.clientX, y: e.clientY }; });
+  gb.on('pointerup', (e) => {
+    if (!ED.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
+    down = null;
+    select(pickAt(e.clientX, e.clientY));
+  });
+  gb.phase('ui', (dt) => {
+    const p = I.one;
+    if (p.pressed('edit')) toggle();
+    if (!ED.on) return;
+    if (p.pressed('editDelete')) remove();
+    if (p.pressed('editUndo')) undo();
+    // the stick moves the cursor, or what is picked (in grid steps)
+    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
+    const mx = p.mx, my = -p.my, sp = 6 * dt;
+    const dx = (fx * my + rx * mx) * sp, dz = (fz * my + rz * mx) * sp;
+    if (ED.sel) {
+      ED.acc.x += dx; ED.acc.z += dz;
+      if (p.pressed('editUp')) ED.acc.y += ED.grid;
+      if (p.pressed('editDown')) ED.acc.y -= ED.grid;
+      const sx = Math.trunc(ED.acc.x / ED.grid) * ED.grid, sy = Math.trunc(ED.acc.y / ED.grid) * ED.grid, sz = Math.trunc(ED.acc.z / ED.grid) * ED.grid;
+      ED.moveT -= dt;
+      if ((sx || sy || sz) && ED.moveT <= 0) {
+        ED.acc.x -= sx; ED.acc.y -= sy; ED.acc.z -= sz; ED.moveT = 0.08;
+        const r = ED.sel, n = moveSpec(r.spec, sx, sy, sz), prev = ED.undo[ED.undo.length - 1];
+        gb.kit.replace(r.spec, n);
+        if (prev && prev.kind === 'replace' && prev.to === r.spec && prev.moving) prev.to = n; else ED.undo.push({ kind: 'replace', from: r.spec, to: n, moving: true });
+        select(records().find((q) => q.spec === n) || null);
+      }
+    } else {
+      ED.cursor.x += dx; ED.cursor.z += dz;
+      if (p.pressed('editUp')) ED.cursor.y += ED.grid;
+      if (p.pressed('editDown')) ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid);
+      ED.cursor.x = L.inRoomX(ED.cursor.x, 0.2); ED.cursor.z = L.inRoomZ(ED.cursor.z, 0.2);
+    }
+    cursor.position.set(snap(ED.cursor.x), ED.cursor.y + 0.02, snap(ED.cursor.z));
+    if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
+  });
+  gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
+  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec, extra: (x) => { EXTRAS.push(x); return x; }, refresh: () => render(),
+    kit: {
+      edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
+      editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
+      editMove: (dx, dy, dz) => ED.sel && apply(ED.sel.spec, moveSpec(ED.sel.spec, dx, dy, dz)), editTurn: () => ED.sel && apply(ED.sel.spec, turnSpec(ED.sel.spec)),
+      editSize: (axis, d) => ED.sel && apply(ED.sel.spec, sizeSpec(ED.sel.spec, axis, d)), editDelete: () => remove(), editUndo: () => undo(), editDuplicate: () => duplicate(),
+      editKeep: () => keep()
+    } };
+});
+
 // ===== kits/cast  (src/kits/cast.js)
 GB.layer = 'kits';
 /* CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
@@ -4933,6 +5233,81 @@ GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
       spawnCharacter: (spec) => spawn(spec),
       brain: (name, maker) => { BRAINS[name] = maker; return name; }
     } };
+});
+
+// ===== kits/brains  (src/kits/brains.js)
+GB.layer = 'kits';
+/* BRAINS: give characters their behaviour in the level editor (the "Brain and path editor" card). Pick a character
+   (or a crew member, a dog) in Edit and the panel shows:
+     Brain: idle, wander, patrol, follow, skittish, soar, coil, or a game's own (kit.brain) - tap to change it
+     Route: Add point puts the next patrol point at the cursor; Clear route starts again (patrol brains and crew walk it)
+     Area: Area here makes its wander area round the cursor (8 x 8 m; Bigger / Smaller)
+     Speed: Slower / Faster; Pause: how long it waits at each route point
+   In Edit, every character's route is drawn on the ground (orange line, a ball at each point) and wander areas as
+   boxes, so you can see who goes where. Play to watch them do it. */
+GB.module('brains', { needs: ['render', 'editor', 'cast', 'level'] }, (gb) => {
+  const { scene } = gb.render, L = gb.level;
+  const BRAINFUL = ['character', 'crew'];   // things whose brain is set by the spec (crew have their own; routes only)
+  const brainNames = () => Object.keys(gb.cast.BRAINS);
+  const r2 = (v) => Math.round(v * 2) / 2;
+  gb.editor.extra({
+    html(spec) {
+      if (!BRAINFUL.includes(spec.type)) return '';
+      const b = (a, label) => '<button type="button" data-a="x:' + a + '">' + label + '</button>';
+      const h = [];
+      if (spec.type === 'character') h.push('<div class="row">' + b('brain', 'Brain: ' + (spec.brain || 'idle')) + b('slower', 'Slower') + b('faster', 'Faster') + (spec.speed ? ' <span class="note">speed ' + spec.speed + '</span>' : '') + '</div>');
+      h.push('<div class="row">' + b('point', 'Add point') + b('clear', 'Clear route') + ' <span class="note">' + (spec.route ? spec.route.length + ' points' : 'no route') + '</span>' + b('pause', 'Pause: ' + (spec.pause || 0) + ' s') + '</div>');
+      if (spec.type === 'character') h.push('<div class="row">' + b('area', 'Area here') + b('bigger', 'Bigger') + b('smaller', 'Smaller') + (spec.area ? ' <span class="note">' + (spec.area[2] - spec.area[0]) + ' x ' + (spec.area[3] - spec.area[1]) + ' m</span>' : '') + '</div>');
+      return h.join('');
+    },
+    act(a, spec, rec, ED) {
+      if (!BRAINFUL.includes(spec.type)) return null;
+      const n = JSON.parse(JSON.stringify(spec)), cx = r2(ED.cursor.x), cz = r2(ED.cursor.z);
+      if (a === 'brain') { const list = brainNames(); n.brain = list[(list.indexOf(n.brain || 'idle') + 1) % list.length]; if (n.brain === 'patrol' && !n.route) n.route = [[r2(spec.at[0]), r2(spec.at[2])]]; }
+      else if (a === 'point') { n.route = (n.route || []).concat([[cx, cz]]); if (n.type === 'character' && n.brain !== 'patrol') n.brain = 'patrol'; }
+      else if (a === 'clear') delete n.route;
+      else if (a === 'pause') n.pause = ((n.pause || 0) + 1) % 6;
+      else if (a === 'slower') n.speed = Math.max(0.1, Math.round(((n.speed || 0.45) - 0.1) * 100) / 100);
+      else if (a === 'faster') n.speed = Math.min(1, Math.round(((n.speed || 0.45) + 0.1) * 100) / 100);
+      else if (a === 'area') { n.area = [cx - 4, cz - 4, cx + 4, cz + 4]; n.brain = n.brain === 'skittish' || n.brain === 'coil' ? n.brain : 'wander'; }
+      else if (a === 'bigger' || a === 'smaller') { if (!n.area) return null; const d = a === 'bigger' ? 2 : -2; if (n.area[2] - n.area[0] + 2 * d < 2) return null; n.area = [n.area[0] - d, n.area[1] - d, n.area[2] + d, n.area[3] + d]; }
+      else return null;
+      return n;
+    }
+  });
+  // ---- routes and areas drawn on the ground while editing
+  const group = new T.Group(); group.visible = false; scene.add(group);
+  const lineMat = new T.LineBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }), areaMat = new T.LineBasicMaterial({ color: 0x3d95ff, depthTest: false, transparent: true });
+  const dotGeo = new T.SphereGeometry(0.14, 10, 8), dotMat = new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true });
+  let sig = '';
+  function rebuild() {
+    for (const o of group.children.slice()) { group.remove(o); if (o.geometry && o.geometry !== dotGeo) o.geometry.dispose(); }
+    for (const r of gb.kit.placed()) {
+      const s = r.spec;
+      if (!BRAINFUL.includes(s.type)) continue;
+      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100) + 0.08;
+      if (s.route && s.route.length) {
+        const pts = s.route.map((p) => new T.Vector3(p[0], y(p), p[1]));
+        if (s.route.length > 1) pts.push(pts[0].clone());   // a loop
+        const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), lineMat); ln.renderOrder = 9; group.add(ln);
+        for (const p of pts.slice(0, s.route.length)) { const d = new T.Mesh(dotGeo, dotMat); d.position.copy(p); d.renderOrder = 9; group.add(d); }
+      }
+      if (s.area) {
+        const [x0, z0, x1, z1] = s.area, yy = y([(x0 + x1) / 2, (z0 + z1) / 2]);
+        const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]].map((q) => new T.Vector3(q[0], yy, q[1]));
+        const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), areaMat); ln.renderOrder = 9; group.add(ln);
+      }
+    }
+    group.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
+  }
+  gb.phase('ui', () => {
+    const on = gb.kit.editing();
+    group.visible = on;
+    if (!on) return;
+    const s = JSON.stringify(gb.kit.placed().filter((r) => BRAINFUL.includes(r.spec.type)).map((r) => [r.spec.route, r.spec.area]));
+    if (s !== sig) { sig = s; rebuild(); }
+  });
+  return { kit: { brainNames: () => brainNames(), routeLines: () => group.children.length } };
 });
 
 // ===== kits/builder  (src/kits/builder.js)
@@ -6640,300 +7015,6 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       drones: () => DRONES.filter((d) => d.alive).length,
       jammed: (c) => !!(c || gb.hero.hero).jammed,
       suspicious: (c) => suspicious(c || gb.hero.hero)
-    } };
-});
-
-// ===== kits/editor  (src/kits/editor.js)
-GB.layer = 'kits';
-/* EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
-   card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
-     move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
-     tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
-     changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
-     Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
-   Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
-   the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
-   or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
-   so they can be edited too. */
-GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
-  const L = gb.level, { scene } = gb.render, I = gb.input;
-  const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
-  // ---- the cursor and the selection box
-  const cursor = new T.Group();
-  const ring = new T.Mesh(new T.RingGeometry(0.32, 0.4, 32), new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, depthTest: false, transparent: true }));
-  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10;
-  const stem = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1, 6), new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }));
-  stem.position.y = 0.5; stem.renderOrder = 10;
-  cursor.add(ring, stem); cursor.visible = false;
-  cursor.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
-  scene.add(cursor);
-  const selBox = new T.Box3Helper(new T.Box3(), 0xffb020); selBox.visible = false; selBox.userData.noBatch = true; selBox.userData.editorUI = true; scene.add(selBox);
-  // ---- what a placed thing is made of (whatever its module returned for it)
-  function objectsOf(h) {
-    const out = [];
-    const add = (v) => { if (v && v.isObject3D && !out.includes(v)) out.push(v); };
-    if (!h) return out;
-    add(h);
-    for (const v of Object.values(h)) {
-      add(v);
-      if (Array.isArray(v)) for (const e of v) { add(e); if (e && typeof e === 'object') { add(e.mesh); add(e.m); add(e.g); add(e.root); } }
-    }
-    return out;
-  }
-  function boxOf(h) {
-    const b = new T.Box3();
-    for (const o of objectsOf(h)) if (o.parent) b.expandByObject(o);
-    if (b.isEmpty() && h && h.state && h.state.pos) b.setFromCenterAndSize(h.state.pos.clone().setY(h.state.pos.y + 0.8), new T.Vector3(0.6, 1.7, 0.6));
-    if (b.isEmpty() && h && h.pos && h.pos.isVector3) b.setFromCenterAndSize(h.pos.clone(), new T.Vector3(0.5, 0.5, 0.5));
-    return b;
-  }
-  const records = () => gb.kit.placed();
-  function pickAt(x, y) {
-    const ray = new T.Raycaster(), ndc = new T.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-    ray.setFromCamera(ndc, gb.render.camera);
-    const owner = new Map();
-    for (const r of records()) for (const o of objectsOf(r.handle)) owner.set(o, r);
-    const hits = ray.intersectObjects(scene.children, true);
-    for (const hit of hits) {
-      if (hit.object.userData.editorUI || !hit.object.visible) continue;
-      for (let o = hit.object; o; o = o.parent) if (owner.has(o)) return owner.get(o);
-    }
-    return null;
-  }
-  // ---- changing a spec
-  const snap = (v) => Math.round(v / ED.grid) * ED.grid;
-  function moveSpec(s, dx, dy, dz) {
-    const n = JSON.parse(JSON.stringify(s));
-    const shift = (a) => { if (!Array.isArray(a) || typeof a[0] !== 'number') return; if (a.length >= 3) { a[0] += dx; a[1] += dy; a[2] += dz; } else if (a.length === 2) { a[0] += dx; a[1] += dz; } };
-    for (const k of ['at', 'from', 'to']) shift(n[k]);
-    if (Array.isArray(n.area)) { n.area[0] += dx; n.area[2] += dx; n.area[1] += dz; n.area[3] += dz; }
-    if (Array.isArray(n.route)) n.route.forEach((p) => { p[0] += dx; p[1] += dz; });
-    if (typeof n.x0 === 'number') { n.x0 += dx; n.x1 += dx; n.z0 += dz; n.z1 += dz; if (typeof n.y === 'number') n.y += dy; }
-    if (Array.isArray(n.stairs)) { n.stairs[0] += dx; n.stairs[2] += dx; n.stairs[1] += dz; n.stairs[3] += dz; }
-    if (Array.isArray(n.walls)) n.walls.forEach((w) => { w[0] += dx; w[2] += dx; w[1] += dz; w[3] += dz; });
-    if (Array.isArray(n.furniture)) n.furniture.forEach((f) => { f[1] += dx; f[2] += dz; });
-    return n;
-  }
-  const DIRS = ['+z', '+x', '-z', '-x'];
-  function turnSpec(s) {
-    const n = JSON.parse(JSON.stringify(s));
-    if (n.dir) n.dir = DIRS[(DIRS.indexOf(n.dir) + 1) % 4];
-    else if ('alongX' in n || ['bar', 'ladder', 'door', 'zipline'].includes(n.type)) n.alongX = !n.alongX;
-    else n.yaw = Math.round((((n.yaw || 0) + Math.PI / 4) % (Math.PI * 2)) * 1e4) / 1e4;
-    if (Array.isArray(n.size) && !n.dir && n.type !== 'mover' && n.size.length === 3 && n.type === 'box') { const w = n.size[0]; n.size[0] = n.size[2]; n.size[2] = w; delete n.yaw; }   // a box turns by swapping its sides
-    return n;
-  }
-  function sizeSpec(s, axis, d) {
-    const n = JSON.parse(JSON.stringify(s));
-    const i = { w: 0, h: 1, d: 2 }[axis];
-    if (Array.isArray(n.size)) n.size[i] = Math.max(0.1, Math.round((n.size[i] + d) * 100) / 100);
-    else if (axis === 'h' && typeof n.height === 'number') n.height = Math.max(0.5, n.height + d);
-    else if (axis === 'h' && typeof n.length === 'number') n.length = Math.max(0.5, n.length + d);
-    else if (typeof n.r === 'number') n.r = Math.max(0.3, n.r + d * 0.5);
-    else if (Array.isArray(n.area)) { if (axis === 'w') n.area[2] += d; if (axis === 'd') n.area[3] += d; if (axis === 'h') n.depth = Math.max(1, (n.depth || 3) + d); }
-    else if (typeof n.size === 'number' || n.type === 'character' || n.type === 'dog' || n.type === 'mount') n.size = Math.max(0.3, Math.round(((n.size || 1) + d * 0.2) * 100) / 100);
-    else return null;
-    return n;
-  }
-  function apply(oldSpec, newSpec, note) {
-    if (!newSpec) { gb.ui.toast('That does not change'); return; }
-    const h = gb.kit.replace(oldSpec, newSpec);
-    ED.undo.push({ kind: 'replace', from: oldSpec, to: newSpec });
-    select(records().find((r) => r.spec === newSpec) || null);
-    if (note) gb.ui.toast(note);
-    return h;
-  }
-  function select(r) {
-    ED.sel = r;
-    selBox.visible = !!r;
-    if (r) { selBox.box.copy(boxOf(r.handle)); const c = selBox.box.getCenter(new T.Vector3()); ED.cursor.set(c.x, selBox.box.min.y, c.z); }
-    render();
-  }
-  // ---- adding: a sensible first spec for each type, at the cursor
-  function defaultSpec(type, at) {
-    const [x, y, z] = [snap(at.x), Math.max(0, Math.round(at.y * 2) / 2), snap(at.z)];
-    const D = {
-      box: { at: [x, y, z], size: [2, 1, 2] }, ramp: { at: [x, y, z], size: [2, 1, 3], dir: '+z' }, pool: { area: [x - 3, z - 3, x + 3, z + 3], depth: 3 },
-      mover: { size: [3, 0.3, 3], from: [x, y, z], to: [x, y + 4, z], period: 8, wait: 1 }, zipline: { from: [x, y + 5, z], to: [x + 10, y + 2, z] },
-      pole: { at: [x, y, z], height: 4 }, bar: { at: [x, y + 2.4, z], length: 3, alongX: true }, ladder: { at: [x, y, z], height: 4, alongX: true },
-      trampoline: { at: [x, y, z], size: [3, 0.4, 3] }, rope: { at: [x, y + 6, z], length: 5 }, seat: { kind: 'bench', at: [x, y, z], yaw: 0 },
-      prop: { kind: 'crate', at: [x, y, z] }, pins: { at: [x, z] }, dominoes: { from: [x, z], count: 16 }, seesaw: { at: [x, y + 1, z] }, wreckingball: { at: [x, y + 9, z] },
-      character: { design: { name: 'Person', body: 'woman' }, at: [x, y, z], brain: 'wander' }, item: { item: 'bat', at: [x, y, z] },
-      door: { at: [x, z], alongX: true }, key: { name: 'red', at: [x, y, z] }, switch: { at: [x, y, z], id: 'switch' + Math.floor(Math.random() * 1000) },
-      lift: { at: [x, z], size: [3, 3], from: 0, to: 4 }, breakable: { at: [x, y, z], size: [2, 2, 0.2], material: 'glass' }, checkpoint: { at: [x, y, z], name: 'Checkpoint' },
-      crew: { role: 'scout', at: [x, y, z], route: [[x, z], [x + 6, z]] }, interior: { preset: 'shop', at: [x, z] }, ring: { at: [x, y + 3, z], r: 2 }, flag: { at: [x, y, z] },
-      dog: { at: [x, y, z] }, mount: { species: 'ocelot', at: [x, y, z] }
-    };
-    return Object.assign({ type }, D[type] || { at: [x, y, z] });
-  }
-  function add(type) {
-    const s = defaultSpec(type, ED.cursor);
-    const h = gb.kit.place(s);
-    if (!h) { gb.ui.toast('Could not place a ' + type); return; }
-    ED.undo.push({ kind: 'add', spec: s });
-    select(records().find((r) => r.spec === s) || null);
-    gb.ui.toast('Added ' + ((gb.kit.thingDef(type) || {}).label || type));
-  }
-  function remove() {
-    const r = ED.sel; if (!r) return;
-    const i = gb.game.things.indexOf(r.spec);
-    gb.kit.unplace(r.spec);
-    ED.undo.push({ kind: 'remove', spec: r.spec, index: i });
-    select(null); gb.ui.toast('Deleted');
-  }
-  function duplicate() {
-    const r = ED.sel; if (!r) return;
-    const s = moveSpec(r.spec, 1, 0, 1);
-    gb.kit.place(s); ED.undo.push({ kind: 'add', spec: s });
-    select(records().find((q) => q.spec === s) || null); gb.ui.toast('Copied');
-  }
-  function undo() {
-    const u = ED.undo.pop();
-    if (!u) { gb.ui.toast('Nothing to undo'); return; }
-    if (u.kind === 'add') gb.kit.unplace(u.spec);
-    if (u.kind === 'remove') { gb.kit.place(u.spec); const g = gb.game.things, j = g.indexOf(u.spec); if (j >= 0 && u.index >= 0) { g.splice(j, 1); g.splice(u.index, 0, u.spec); } }
-    if (u.kind === 'replace') gb.kit.replace(u.to, u.from);
-    select(null); gb.ui.toast('Undone');
-  }
-  function cycleField(field) {
-    const r = ED.sel; if (!r) return;
-    const def = gb.kit.thingDef(r.spec.type), opts = def && def.fields && def.fields[field];
-    if (!opts) return;
-    const n = JSON.parse(JSON.stringify(r.spec));
-    n[field] = opts[(opts.indexOf(n[field]) + 1) % opts.length];
-    apply(r.spec, n, field + ': ' + n[field]);
-  }
-  // ---- saving
-  function fileText() { return gb.kit.gameFile(); }
-  function download() {
-    const blob = new Blob([fileText()], { type: 'text/javascript' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'game.greybox.js'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    gb.ui.toast('Saved game.greybox.js');
-  }
-  function copy() {
-    const text = fileText();
-    try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Game file copied'), () => gb.ui.toast('Could not copy')); } catch (err) { gb.ui.toast('Could not copy'); }
-  }
-  function keep() {
-    try { localStorage.setItem('greybox-draft', JSON.stringify(gb.kit.exportGame())); gb.ui.toast('Kept on this device (open with ?boot=draft)'); } catch (err) { gb.ui.toast('Could not keep it'); }
-  }
-  function copyPacks() {   // content packs' things into the game file, and the packs switched off, so they can be edited
-    let n = 0;
-    for (const r of records()) if (!r.saved) { gb.game.things.push(r.spec); n++; }
-    for (const name of Object.keys(gb.modules)) if (gb.layer(name) === 'content' && gb.modules[name] && name !== 'dog' && name !== 'mount' && gb[name] && gb[name].THINGS) gb.game.modules[name] = false;
-    gb.ui.toast(n + ' things now in the game file');
-  }
-  // ---- the panel
-  const panel = gb.ui.sheet('editor', 'Edit level', null, { top: true });
-  panel.el.querySelector('header button').textContent = 'Play';
-  function render() {
-    const r = ED.sel, b = [];
-    const btn = (a, label, extra) => '<button type="button" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
-    if (r) {
-      const def = gb.kit.thingDef(r.spec.type) || {};
-      b.push('<p><b>' + (def.label || r.spec.type) + '</b>' + (r.saved ? '' : ' (from a pack or code: not in the game file)') + '</p>');
-      b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
-      b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
-      if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
-      b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
-      b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
-    } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
-    b.push('<h2>Add at the cursor</h2><div class="row">' + gb.kit.thingTypes().filter((t) => t !== 'world').map((t) => btn('add:' + t, ((gb.kit.thingDef(t) || {}).label || t))).join('') + '</div>');
-    b.push('<h2>File</h2><div class="row">' + btn('undo', 'Undo') + btn('save', 'Save file') + btn('copy', 'Copy') + btn('keep', 'Keep on device') + btn('packs', 'Copy pack into file') + '</div>');
-    panel.body.innerHTML = b.join('');
-  }
-  gb.ui.tap(panel.body, (e) => {
-    const el = e.target.closest('[data-a]'); if (!el) return;
-    const a = el.dataset.a, r = ED.sel;
-    if (a.startsWith('add:')) return add(a.slice(4));
-    if (a.startsWith('field:')) return cycleField(a.slice(6));
-    if (a === 'undo') return undo();
-    if (a === 'save') return download();
-    if (a === 'copy') return copy();
-    if (a === 'keep') return keep();
-    if (a === 'packs') return copyPacks();
-    if (a === 'cup') { ED.cursor.y += ED.grid; return; }
-    if (a === 'cdown') { ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid); return; }
-    if (!r) return;
-    if (a === 'up') return apply(r.spec, moveSpec(r.spec, 0, ED.grid, 0));
-    if (a === 'down') return apply(r.spec, moveSpec(r.spec, 0, -ED.grid, 0));
-    if (a === 'turn') return apply(r.spec, turnSpec(r.spec));
-    if (/^[whd][+-]$/.test(a)) return apply(r.spec, sizeSpec(r.spec, a[0], a[1] === '+' ? ED.grid : -ED.grid));
-    if (a === 'dup') return duplicate();
-    if (a === 'del') return remove();
-    if (a === 'none') return select(null);
-  });
-  // ---- on and off
-  function toggle(on) {
-    on = on === undefined ? !ED.on : !!on;
-    if (on === ED.on) return ED.on;
-    ED.on = on;
-    gb.freeze('edit', on);
-    cursor.visible = on;
-    if (on) {
-      const h = gb.hero.hero.state.pos; ED.cursor.set(snap(h.x), Math.max(0, Math.round(h.y * 2) / 2), snap(h.z + 2));
-      ED.view = { dist: gb.camera.cam.dist, pitch: gb.camera.cam.pitch };
-      gb.camera.cam.dist = Math.max(gb.camera.cam.dist, 9); gb.camera.cam.pitch = 0.6;
-      select(null); panel.open();
-    } else { select(null); panel.close(); if (ED.view) { gb.camera.cam.dist = ED.view.dist; gb.camera.cam.pitch = ED.view.pitch; } }
-    document.body.classList.toggle('editing', on);
-    gb.emit('editing', on);
-    return ED.on;
-  }
-  gb.on('sheet', (id, open) => { if (id === 'editor' && !open && ED.on) toggle(false); });
-  I.action('edit', { keys: ['F2'], hint: 'edit the level', players: 'one', touch: { label: 'Edit', menu: true } });
-  I.action('editUp', { keys: ['Space'], players: 'one', when: () => ED.on });
-  I.action('editDown', { keys: ['KeyC'], players: 'one', when: () => ED.on });
-  I.action('editDelete', { keys: ['Delete', 'Backspace'], players: 'one', when: () => ED.on });
-  I.action('editUndo', { keys: ['KeyZ'], players: 'one', when: () => ED.on });
-  let down = null;
-  gb.on('pointerdown', (e) => { if (ED.on) down = { x: e.clientX, y: e.clientY }; });
-  gb.on('pointerup', (e) => {
-    if (!ED.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
-    down = null;
-    select(pickAt(e.clientX, e.clientY));
-  });
-  gb.phase('ui', (dt) => {
-    const p = I.one;
-    if (p.pressed('edit')) toggle();
-    if (!ED.on) return;
-    if (p.pressed('editDelete')) remove();
-    if (p.pressed('editUndo')) undo();
-    // the stick moves the cursor, or what is picked (in grid steps)
-    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
-    const mx = p.mx, my = -p.my, sp = 6 * dt;
-    const dx = (fx * my + rx * mx) * sp, dz = (fz * my + rz * mx) * sp;
-    if (ED.sel) {
-      ED.acc.x += dx; ED.acc.z += dz;
-      if (p.pressed('editUp')) ED.acc.y += ED.grid;
-      if (p.pressed('editDown')) ED.acc.y -= ED.grid;
-      const sx = Math.trunc(ED.acc.x / ED.grid) * ED.grid, sy = Math.trunc(ED.acc.y / ED.grid) * ED.grid, sz = Math.trunc(ED.acc.z / ED.grid) * ED.grid;
-      ED.moveT -= dt;
-      if ((sx || sy || sz) && ED.moveT <= 0) {
-        ED.acc.x -= sx; ED.acc.y -= sy; ED.acc.z -= sz; ED.moveT = 0.08;
-        const r = ED.sel, n = moveSpec(r.spec, sx, sy, sz), prev = ED.undo[ED.undo.length - 1];
-        gb.kit.replace(r.spec, n);
-        if (prev && prev.kind === 'replace' && prev.to === r.spec && prev.moving) prev.to = n; else ED.undo.push({ kind: 'replace', from: r.spec, to: n, moving: true });
-        select(records().find((q) => q.spec === n) || null);
-      }
-    } else {
-      ED.cursor.x += dx; ED.cursor.z += dz;
-      if (p.pressed('editUp')) ED.cursor.y += ED.grid;
-      if (p.pressed('editDown')) ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid);
-      ED.cursor.x = L.inRoomX(ED.cursor.x, 0.2); ED.cursor.z = L.inRoomZ(ED.cursor.z, 0.2);
-    }
-    cursor.position.set(snap(ED.cursor.x), ED.cursor.y + 0.02, snap(ED.cursor.z));
-    if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
-  });
-  gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
-  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec,
-    kit: {
-      edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
-      editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
-      editMove: (dx, dy, dz) => ED.sel && apply(ED.sel.spec, moveSpec(ED.sel.spec, dx, dy, dz)), editTurn: () => ED.sel && apply(ED.sel.spec, turnSpec(ED.sel.spec)),
-      editSize: (axis, d) => ED.sel && apply(ED.sel.spec, sizeSpec(ED.sel.spec, axis, d)), editDelete: () => remove(), editUndo: () => undo(), editDuplicate: () => duplicate(),
-      editKeep: () => keep()
     } };
 });
 
@@ -8658,7 +8739,7 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
   }
 
   // ---- triggers: when something happens, do things (data in the game file)
-  const TRIG = [];
+  const TRIG = [], ACTIONS = {};
   function trigger(spec) { const t = Object.assign({ once: true, fired: false, inside: false }, spec); TRIG.push(t); return t; }
   function run(t, why) {
     if (t.once && t.fired) return;
@@ -8676,6 +8757,7 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
         if (a.place) gb.place(a.place);
         if (a.sound) sfx(a.sound, 1);
         if (a.emit) gb.emit(a.emit, t);
+        for (const [k, fn] of Object.entries(ACTIONS)) if (a[k] !== undefined) fn(a, t);   // actions other kits add (scenes ...)
       } catch (err) { console.error('greybox trigger', err); }
     }
     gb.emit('trigger', t, why);
@@ -8752,8 +8834,19 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     for (const t of game.triggers || []) trigger(t);
     for (const t of whenIs('start')) run(t, 'start');
   });
+  // The game file's missions and triggers again, after an editor changed them (progress starts over).
+  function reload() {
+    if (MISSIONS.active) failMission('', true);
+    for (const g of MISSIONS.giver) gb.render.dispose(g.g);
+    MISSIONS.giver.length = 0;
+    for (const k of Object.keys(MISSIONS.all)) delete MISSIONS.all[k];
+    TRIG.length = 0; DLG.lines = []; showLine();
+    for (const m of game.missions || []) defineMission(JSON.parse(JSON.stringify(m)));
+    for (const t of game.triggers || []) trigger(JSON.parse(JSON.stringify(t)));
+    renderMission();
+  }
 
-  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger,
+  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger, reload, runTrigger: (t, why) => run(t, why), action: (name, fn) => { ACTIONS[name] = fn; },
     kit: {
       save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
       clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
@@ -8762,7 +8855,7 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
       mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
       missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
       activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
-      trigger: (spec) => trigger(spec)
+      trigger: (spec) => trigger(spec), reloadStory: () => reload()
     } };
 });
 
@@ -9616,6 +9709,123 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     } };
 });
 
+// ===== kits/replay  (src/kits/replay.js)
+GB.layer = 'kits';
+/* REPLAY: record a run and play it back as a ghost (the "Replay and playtest" card).
+     Record (the menu, or F6) starts and stops recording player one: where the body is and how every joint is turned,
+       30 times a second (up to 3 minutes). A recording stops by itself if her body changes (a transformation).
+     Ghost (F7) plays the last recording as a see-through copy running beside you: race yourself, or compare two
+       ways up a wall. It loops until you press Ghost again.
+     Watch (F8) is for playtesting: the world holds still and the camera follows the recording from the start, so you
+       can see what a player did; the stick scrubs back and forth; Watch again (or Escape) stops.
+   Recordings are kept on this device by name (kit.saveRecording / kit.loadRecording); a game can ship one in its game
+   file's "ghosts" (kit.recordingData() gives it as data) and play it with kit.ghost(name). */
+GB.module('replay', { needs: ['render', 'ui', 'input', 'camera', 'character', 'hero'] }, (gb) => {
+  const { scene } = gb.render, game = gb.game;
+  const HZ = 30, MAX = HZ * 180;
+  const RP = { rec: null, last: null, ghost: null, watch: null };
+  const player = () => gb.character.ALL.find((c) => c.player === 0 && !c.off);
+  const bodyKey = (c) => (c.creature ? c.creature.id : 'human') + ':' + c.jointList.length;
+  // ---- recording: per frame the rig's place and turn, then each joint's quaternion (and the pelvis height)
+  function start() {
+    const c = player(); if (!c || c.morph) return false;
+    RP.rec = { c, key: bodyKey(c), body: JSON.parse(JSON.stringify(c.bodyCfg || {})), colors: c.bodyCfg && c.bodyCfg.colors, names: c.jointList.map((j) => j.name), frames: [], t: 0, acc: 0 };
+    gb.ui.toast('Recording'); gb.ui.lit('b-record', true);
+    return true;
+  }
+  function stop(why) {
+    const r = RP.rec; if (!r) return null;
+    RP.rec = null; gb.ui.lit('b-record', false);
+    if (r.frames.length < 3) { gb.ui.toast('Too short to keep'); return null; }
+    RP.last = { key: r.key, body: r.body, names: r.names, hz: HZ, frames: r.frames };
+    gb.ui.toast('Recorded ' + (r.frames.length / HZ).toFixed(1) + ' s' + (why ? ' (' + why + ')' : ''));
+    gb.emit('recorded', RP.last);
+    return RP.last;
+  }
+  function capture(c) {
+    const rig = c.rig, f = [rig.position.x, rig.position.y, rig.position.z, rig.quaternion.x, rig.quaternion.y, rig.quaternion.z, rig.quaternion.w];
+    const pel = c.nodes.pelvis || c.nodes.spine1; f.push(pel ? pel.position.y : 0);
+    for (const j of c.jointList) f.push(j.quaternion.x, j.quaternion.y, j.quaternion.z, j.quaternion.w);
+    return f.map((v) => Math.round(v * 1e4) / 1e4);
+  }
+  gb.phase('ui', (dt) => {
+    const r = RP.rec; if (!r) return;
+    if (r.c.off || bodyKey(r.c) !== r.key || r.c.morph) { stop('her body changed'); return; }
+    r.acc += dt;
+    while (r.acc >= 1 / HZ) { r.acc -= 1 / HZ; r.frames.push(capture(r.c)); }
+    if (r.frames.length >= MAX) stop('3 minutes');
+  });
+  // ---- a ghost: a see-through skeleton built from the recording's body, posed frame by frame
+  function makeGhostRig(rec) {
+    const c = gb.character.make({ name: 'ghost', body: rec.body, colors: rec.body.colors, at: [0, -50, 0], brain: null });
+    c.ghost = true; c.off = true;   // not in the world: nothing collides with it, nothing moves it
+    c.rig.visible = true;
+    c.rig.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.material.depthWrite = false; } o.userData.noBatch = true; o.castShadow = false; });
+    return c;
+  }
+  function applyFrame(c, rec, fi) {
+    const fr = rec.frames[clamp(Math.floor(fi), 0, rec.frames.length - 1)], fr2 = rec.frames[clamp(Math.floor(fi) + 1, 0, rec.frames.length - 1)], k = fi - Math.floor(fi);
+    const v = (i) => fr[i] + (fr2[i] - fr[i]) * k;
+    c.rig.position.set(v(0), v(1), v(2)); c.rig.quaternion.set(v(3), v(4), v(5), v(6)).normalize();
+    const pel = c.nodes.pelvis || c.nodes.spine1; if (pel) pel.position.y = v(7);
+    c.jointList.forEach((j, n) => { const b = 8 + n * 4; j.quaternion.set(v(b), v(b + 1), v(b + 2), v(b + 3)).normalize(); });
+    return [v(0), v(1), v(2)];
+  }
+  function ghost(rec) {
+    if (RP.ghost) { gb.character.remove(RP.ghost.c); RP.ghost = null; gb.ui.toast('Ghost gone'); return false; }
+    rec = typeof rec === 'string' ? load(rec) || (game.ghosts || {})[rec] : rec || RP.last;
+    if (!rec) { gb.ui.toast('Record a run first (Record)'); return false; }
+    RP.ghost = { c: makeGhostRig(rec), rec, t: 0 };
+    gb.ui.toast('Ghost: ' + (rec.frames.length / HZ).toFixed(1) + ' s run');
+    return true;
+  }
+  // Watch: the world holds still; the camera follows the recording; the stick scrubs.
+  function watch(on) {
+    on = on === undefined ? !RP.watch : !!on;
+    if (!on) { if (RP.watch) { gb.character.remove(RP.watch.c); RP.watch = null; gb.freeze('watch', false); } return false; }
+    const rec = RP.last; if (!rec) { gb.ui.toast('Record a run first (Record)'); return false; }
+    RP.watch = { c: makeGhostRig(rec), rec, t: 0, speed: 1 };
+    RP.watch.c.rig.traverse((o) => { if (o.material) o.material.opacity = 0.9; });
+    gb.freeze('watch', true); gb.ui.toast('Watching the recording: the stick scrubs, Watch again stops');
+    return true;
+  }
+  const wpos = new T.Vector3();
+  gb.phase('pose', (dt) => {   // after everyone else is posed
+    if (RP.ghost) { const g = RP.ghost; g.t = (g.t + dt * HZ) % g.rec.frames.length; applyFrame(g.c, g.rec, g.t); }
+  });
+  gb.phase('camera', (dt) => {   // watching runs while the world is frozen (camera runs then)
+    const w = RP.watch; if (!w) return;
+    const p = gb.input.one, scrub = p.mx;
+    w.t = clamp(w.t + dt * HZ * (Math.abs(scrub) > 0.2 ? scrub * 4 : w.speed), 0, w.rec.frames.length - 1);
+    const at = applyFrame(w.c, w.rec, w.t); wpos.set(at[0], at[1], at[2]);
+    gb.ui.status('Watching: ' + (w.t / HZ).toFixed(1) + ' / ' + (w.rec.frames.length / HZ).toFixed(1) + ' s');
+  });
+  gb.camera.focus('watch', () => (RP.watch ? { x: wpos.x, y: wpos.y + 1.2, z: wpos.z } : null), 70);
+  // ---- keeping recordings
+  const KEY = (name) => 'greybox-rec:' + (game.title || 'game') + ':' + name;
+  function save(name) { if (!RP.last) return false; try { localStorage.setItem(KEY(name || 'last'), JSON.stringify(RP.last)); return true; } catch (err) { gb.ui.toast('Too big to keep on this device'); return false; } }
+  function load(name) { try { const r = JSON.parse(localStorage.getItem(KEY(name || 'last')) || 'null'); if (r) RP.last = r; return r; } catch (err) { return null; } }
+  // ---- controls
+  const I = gb.input;
+  I.action('record', { keys: ['F6'], hint: 'record a run', players: 'one', touch: { label: 'Record', menu: true } });
+  I.action('ghost', { keys: ['F7'], hint: 'race your ghost', players: 'one', touch: { label: 'Ghost', menu: true } });
+  I.action('watch', { keys: ['F8'], hint: 'watch the recording', players: 'one', touch: { label: 'Watch', menu: true } });
+  I.action('watchStop', { keys: ['Escape'], pad: 1, players: 'one', when: () => !!RP.watch });
+  gb.phase('input', () => {
+    const p = I.one;
+    if (p.pressed('record')) { if (RP.rec) { stop(); save('last'); } else start(); }
+    if (p.pressed('ghost')) ghost();
+    if (p.pressed('watch') || (RP.watch && p.pressed('watchStop'))) watch();
+  });
+  return { RP,
+    kit: {
+      record: (on) => (on === false ? stop() : start()), recording: () => !!RP.rec, recorded: () => (RP.last ? { seconds: RP.last.frames.length / HZ, frames: RP.last.frames.length } : null),
+      ghost: (rec) => ghost(rec), ghostOn: () => !!RP.ghost, ghostAt: () => (RP.ghost ? RP.ghost.c.rig.position.clone() : null),
+      watch: (on) => watch(on), watching: () => (RP.watch ? RP.watch.t / HZ : null),
+      saveRecording: (name) => save(name), loadRecording: (name) => !!load(name), recordingData: () => (RP.last ? JSON.parse(JSON.stringify(RP.last)) : null)
+    } };
+});
+
 // ===== kits/ropes  (src/kits/ropes.js)
 GB.layer = 'kits';
 /* ROPES: hanging ropes with real physics (a chain of points that sways and settles). Jump at one to catch it, and the
@@ -9793,6 +10003,149 @@ GB.module('ropes', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   gb.thing('rope', { label: 'Rope', place: (s) => { const [x, y, z] = s.at || [0, 6, 0]; return rope(x, y, z, s.length); },
     remove: (R) => { ROPES.splice(ROPES.indexOf(R), 1); for (const m of R.meshes) m.removeFromParent(); gb.render.dispose(R.hook); if (R.holderChar) letGo(R.holderChar, false); } });
   return { ROPES, rope, kit: { rope: (x, y, z, length) => rope(x, y, z, length) } };
+});
+
+// ===== kits/scenes  (src/kits/scenes.js)
+GB.layer = 'kits';
+/* SCENES: camera shots and character moves played as short cutscenes, for intros and story beats (the "Camera and
+   cutscenes" card). A scene is data in the game file:
+
+     "scenes": { "intro": { "shots": [
+       { "cam": [x, y, z], "look": [x, y, z], "time": 3, "lines": [{ "who": "Radio", "text": "..." }],
+         "moves": [{ "who": "Guard", "to": [x, z], "run": false }], "emote": { "who": "me", "name": "wave" } } ] } }
+
+   Each shot holds its camera for `time` seconds, easing from the last one; its lines play as dialogue, its moves send
+   characters (by name, or "me") walking, and its emote plays. While a scene plays, players' controls wait and black
+   bars frame the picture; Skip (or Escape) ends it. kit.playScene('intro'); a trigger can do { "scene": "intro" } and
+   wait for { "sceneDone": "intro" }.
+   Making one: Scenes (the menu button, or F4) opens the scene sheet: New scene, then for each shot stand the camera
+   where you want it (in Edit it orbits the cursor) and press Add shot here; add lines, and Move: pick who and
+   it walks to the cursor. Play tries it from the start. */
+GB.module('scenes', { needs: ['render', 'ui', 'input', 'camera', 'character', 'hero'], uses: ['missions', 'editor'] }, (gb) => {
+  const game = gb.game, { camera } = gb.render;
+  game.scenes = game.scenes || {};
+  const SC = { on: null, shot: 0, t: 0, from: null, moving: [], saved: [] };
+  // ---- the letterbox
+  const bars = ['top', 'bottom'].map((side) => {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:0;right:0;' + side + ':0;height:0;background:#000;z-index:15;transition:height .4s;pointer-events:none';
+    document.body.appendChild(el); return el;
+  });
+  const skip = document.createElement('button');
+  skip.type = 'button'; skip.textContent = 'Skip'; skip.hidden = true;
+  skip.style.cssText = 'position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:16';
+  document.body.appendChild(skip); gb.ui.tap(skip, () => stop(true));
+  const named = (who) => who === 'me' || who === 'hero' ? gb.hero.hero : gb.character.ALL.find((c) => c.name === who);
+  function play(name) {
+    const s = game.scenes[name];
+    if (!s || !s.shots || !s.shots.length) { gb.ui.toast('No scene ' + name); return false; }
+    if (SC.on) stop(true);
+    SC.on = name; SC.shot = -1; SC.t = 0;
+    SC.from = { pos: camera.position.clone(), look: gb.camera.cam.target.clone() };
+    for (const c of gb.character.ALL) if (c.player >= 0) { SC.saved.push([c, c.brain]); c.brain = (q) => { q.intent.world = true; q.intent.wx = q.intent.wz = 0; q.intent.jump = false; }; }
+    bars.forEach((b) => { b.style.height = '11vh'; }); skip.hidden = false;
+    document.body.classList.add('scene');
+    nextShot();
+    gb.emit('sceneStart', name);
+    return true;
+  }
+  function nextShot() {
+    const s = game.scenes[SC.on];
+    if (SC.shot >= 0) { const cur = s.shots[SC.shot]; SC.from = { pos: new T.Vector3(...cur.cam), look: new T.Vector3(...cur.look) }; }
+    SC.shot++; SC.t = 0;
+    if (SC.shot >= s.shots.length) return stop(false);
+    const sh = s.shots[SC.shot];
+    if (sh.lines && gb.missions) gb.missions.playDialogue(sh.lines);
+    for (const m of sh.moves || []) {
+      const c = named(m.who); if (!c) continue;
+      const own = SC.moving.find((q) => q[0] === c);
+      if (!own) SC.moving.push([c, c.brain]);
+      const [tx, tz] = m.to, run = !!m.run;
+      c.brain = (q) => { const P = q.state, dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz); q.intent.world = true; q.intent.jump = false; if (d < 0.35) { q.intent.wx = q.intent.wz = 0; return; } const k = Math.min(1, d) * (run ? 1 : 0.4) / d; q.intent.wx = dx * k; q.intent.wz = dz * k; q.intent.sprint = run && d > 3; };
+    }
+    if (sh.emote) { const c = named(sh.emote.who || 'me'); if (c && c.state && !c.creature) c.state.act = { type: 'emote', name: sh.emote.name, t: 0 }; }
+  }
+  function stop(skipped) {
+    const name = SC.on; if (!name) return;
+    SC.on = null;
+    for (const [c, b] of SC.saved) c.brain = b;
+    for (const [c, b] of SC.moving) c.brain = b;
+    SC.saved = []; SC.moving = [];
+    bars.forEach((b) => { b.style.height = '0'; }); skip.hidden = true;
+    document.body.classList.remove('scene');
+    if (skipped && gb.missions) gb.missions.playDialogue([]);
+    gb.emit('sceneDone', name, skipped);
+  }
+  const ease = (k) => k * k * (3 - 2 * k);
+  const camPos = new T.Vector3(), camLook = new T.Vector3();
+  gb.phase('think', (dt) => {
+    if (!SC.on) return;
+    const sh = game.scenes[SC.on].shots[SC.shot];
+    SC.t += dt;
+    if (SC.t >= (sh.time || 3)) nextShot();
+  });
+  // The camera: after the orbit camera has placed itself, a scene takes over.
+  gb.render.beforeDraw(() => {
+    if (!SC.on) return;
+    const sh = game.scenes[SC.on].shots[SC.shot]; if (!sh) return;
+    const k = ease(clamp(SC.t / Math.min(1.2, (sh.time || 3) * 0.6), 0, 1));
+    camPos.copy(SC.from.pos).lerp(camLook.set(...sh.cam), k);
+    const look = SC.from.look.clone().lerp(new T.Vector3(...sh.look), k);
+    camera.position.copy(camPos); camera.lookAt(look); camera.updateMatrixWorld();
+  });
+  gb.input.action('sceneSkip', { keys: ['Escape'], pad: 1, players: 'one', when: () => !!SC.on });
+  gb.phase('input', () => { if (SC.on && gb.input.one.pressed('sceneSkip')) stop(true); });
+  if (gb.missions) {   // triggers: do { scene: 'name' }, and when { sceneDone: 'name' }
+    gb.on('sceneDone', (name) => { for (const t of gb.missions.TRIG) if (t.when && t.when.sceneDone === name && !(t.once && t.fired)) gb.missions.runTrigger(t); });
+    gb.missions.action('scene', (a) => play(a.scene));
+  }
+
+  // ---- the scene sheet
+  const panel = gb.ui.sheet('scenesheet', 'Scenes', () => render(), { top: true });
+  let cur = null;
+  const esc = (v) => String(v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const where = () => (gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos);
+  const r1 = (v) => Math.round(v * 10) / 10;
+  function render() {
+    const names = Object.keys(game.scenes), h = [];
+    if (!cur || !game.scenes[cur]) cur = names[0] || null;
+    h.push('<div class="row">' + names.map((n) => '<button type="button" data-a="pick" data-n="' + esc(n) + '" class="' + (n === cur ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '<button type="button" data-a="new">New scene</button></div>');
+    if (cur) {
+      const s = game.scenes[cur];
+      s.shots.forEach((sh, i) => {
+        h.push('<div class="row">Shot ' + (i + 1) + ' <input type="text" data-i="' + i + '" data-f="time" value="' + esc(sh.time || 3) + '" style="width:44px"> s');
+        h.push('<button type="button" data-a="view" data-i="' + i + '">View</button><button type="button" data-a="retake" data-i="' + i + '">Retake</button><button type="button" data-a="move" data-i="' + i + '">Move ' + esc((sh.moves || []).length) + '</button><button type="button" data-a="del" data-i="' + i + '">✕</button></div>');
+        h.push('<textarea data-i="' + i + '" data-f="lines" placeholder="Lines in this shot: Radio: Here they come" style="height:36px">' + esc((sh.lines || []).map((l) => (l.who ? l.who + ': ' : '') + l.text).join('\n')) + '</textarea>');
+      });
+      h.push('<div class="row"><button type="button" data-a="shot">Add shot here</button><select data-f="who">' + gb.character.ALL.filter((c) => !c.off).map((c) => '<option>' + esc(c === gb.hero.hero ? 'me' : c.name) + '</option>').join('') + '</select><button type="button" data-a="play">Play</button><button type="button" data-a="delScene">Delete scene</button></div>');
+      h.push('<p class="note">Add shot here keeps the camera as it is now. Move sends the chosen character to ' + (gb.kit.editing && gb.kit.editing() ? 'the cursor' : 'where you stand') + ' in that shot.</p>');
+    }
+    panel.body.innerHTML = h.join('');
+  }
+  panel.body.addEventListener('change', (e) => {
+    const el = e.target, i = +el.dataset.i, s = cur && game.scenes[cur]; if (!s || isNaN(i)) return;
+    if (el.dataset.f === 'time') s.shots[i].time = Math.max(0.5, +el.value || 3);
+    if (el.dataset.f === 'lines') { const l = el.value.split('\n').map((q) => q.trim()).filter(Boolean).map((q) => { const m = q.match(/^([^:]{1,24}):\s*(.+)$/); return m ? { who: m[1].trim(), text: m[2] } : { who: '', text: q }; }); if (l.length) s.shots[i].lines = l; else delete s.shots[i].lines; }
+  });
+  const shotHere = () => { camera.updateMatrixWorld(); const t = gb.camera.cam.target; return { cam: camera.position.toArray().map(r1), look: [r1(t.x), r1(t.y), r1(t.z)], time: 3 }; };
+  gb.ui.tap(panel.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, i = +el.dataset.i, s = cur && game.scenes[cur];
+    if (a === 'new') { let n = 1; while (game.scenes['scene' + n]) n++; cur = 'scene' + n; game.scenes[cur] = { shots: [] }; }
+    if (a === 'pick') cur = el.dataset.n;
+    if (a === 'shot' && s) s.shots.push(shotHere());
+    if (a === 'retake' && s) Object.assign(s.shots[i], shotHere(), { time: s.shots[i].time });
+    if (a === 'view' && s) { const sh = s.shots[i]; camera.position.set(...sh.cam); camera.lookAt(new T.Vector3(...sh.look)); }
+    if (a === 'del' && s) s.shots.splice(i, 1);
+    if (a === 'move' && s) { const who = panel.body.querySelector('[data-f=who]').value, p = where(); s.shots[i].moves = (s.shots[i].moves || []).filter((m) => m.who !== who).concat([{ who, to: [r1(p.x), r1(p.z)] }]); gb.ui.toast(who + ' walks there in shot ' + (i + 1)); }
+    if (a === 'play' && s) { if (gb.kit.editing && gb.kit.editing()) gb.kit.edit(false); panel.close(); play(cur); return; }
+    if (a === 'delScene' && s) { delete game.scenes[cur]; cur = null; }
+    render();
+  });
+  gb.input.action('scenes', { keys: ['F4'], hint: 'scene maker', players: 'one', touch: { label: 'Scenes', menu: true } });
+  gb.phase('ui', () => { if (gb.input.one.pressed('scenes')) panel.toggle(); });
+  return { SC, play, stop,
+    kit: { playScene: (name) => play(name), stopScene: () => stop(true), scenePlaying: () => SC.on, sceneShot: () => (SC.on ? SC.shot : -1), scenes: (open) => { if (open === false) panel.close(); else panel.open(); } } };
 });
 
 // ===== kits/seats  (src/kits/seats.js)
@@ -10177,6 +10530,156 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   M.afterPose((c, dt) => { if (c.shift) as(c, () => { poseShift(dt); poseBalanceTail(); }); });
   return { SHIFTS, setShift: (c, n, on) => as(c, () => setShift(n, on)),
     kit: { shift: (n, on, c) => as(c || gb.character.ALL[0], () => setShift(n, on === undefined ? !C.shift.on[n] : on)), shifts: (c) => Object.assign({}, (c || gb.character.ALL[0]).shift.on) } };
+});
+
+// ===== kits/story  (src/kits/story.js)
+GB.layer = 'kits';
+/* STORY: make missions, dialogue and triggers from menus in the game (the "Mission and trigger editor" card), instead
+   of typing them into the game file. Story (the menu button, or F3) opens it:
+     Missions: a title, where its giver stands (Here = where you are), and steps: what the step says, its goal (reach a
+       place, pick up an item, get a key, pull a switch, break something, knock people down, wait, or talk), a time
+       limit, and lines of dialogue ("Radio: Get to the roof", one a line; "me:" is said over your head). Test starts it.
+     Triggers: when something happens (you enter an area, a switch is pulled, a mission starts or ends, something
+       breaks, a key is picked up, a checkpoint is reached, or the game starts), do things: a message, a line over your
+       head, dialogue, start a mission, set a switch, give an item, teleport, a sound, unlock a door.
+   Everything is the game file's `missions` and `triggers`, so the editor's Save file (or Copy) keeps it. */
+GB.module('story', { needs: ['ui', 'input', 'hero', 'missions'], uses: ['editor'] }, (gb) => {
+  const game = gb.game;
+  game.missions = game.missions || []; game.triggers = game.triggers || [];
+  const GOALS = { reach: 'Reach a place', pickup: 'Pick up an item', key: 'Get a key', switch: 'Pull a switch', break: 'Break something', knock: 'Knock people down', wait: 'Wait', talk: 'Talk (the lines end)' };
+  const WHEN = { enter: 'Enter an area', switch: 'A switch is pulled', missionStart: 'A mission starts', missionDone: 'A mission is done', break: 'Something breaks', key: 'A key is picked up', checkpoint: 'A checkpoint is reached', start: 'The game starts' };
+  const DO = { toast: 'Message', say: 'Say (over your head)', dialogue: 'Dialogue', startMission: 'Start a mission', setSwitch: 'Set a switch', give: 'Give an item', teleport: 'Teleport', sound: 'Sound', unlock: 'Unlock a door' };
+  const here = () => { const ed = gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos; return [Math.round(ed.x * 2) / 2, Math.round(ed.y * 2) / 2, Math.round(ed.z * 2) / 2]; };
+  const esc = (v) => String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const linesText = (lines) => (lines || []).map((l) => (typeof l === 'string' ? l : (l.who ? l.who + ': ' : '') + l.text)).join('\n');
+  const parseLines = (text) => text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => { const m = s.match(/^([^:]{1,24}):\s*(.+)$/); return m ? { who: m[1].trim(), text: m[2] } : { who: '', text: s }; });
+  // A goal or action's value as text in a box, and back.
+  function goalValue(g) {
+    const k = Object.keys(GOALS).find((q) => g && g[q] !== undefined) || 'reach';
+    const v = g ? g[k] : undefined;
+    return { kind: k, text: Array.isArray(v) ? v.join(', ') : v === true || v === undefined ? '' : String(v) };
+  }
+  const nums = (text) => text.split(/[,\s]+/).filter(Boolean).map(Number);
+  function makeGoal(kind, text, old) {
+    if (kind === 'reach') { const p = nums(text); return { reach: p.length >= 3 ? p.slice(0, 3) : here(), radius: (old && old.radius) || 2 }; }
+    if (kind === 'knock' || kind === 'wait') return { [kind]: Math.max(1, +text || (kind === 'wait' ? 5 : 3)) };
+    if (kind === 'talk') return { talk: true };
+    return { [kind]: text.trim() || (kind === 'pickup' ? 'bat' : kind === 'key' ? 'red' : 'id') };
+  }
+  function whenValue(w) {
+    const k = Object.keys(WHEN).find((q) => w && w[q] !== undefined) || 'enter';
+    const v = w ? w[k] : undefined;
+    return { kind: k, text: Array.isArray(v) ? v.join(', ') : v === true || v === undefined ? '' : String(v) };
+  }
+  function makeWhen(kind, text) {
+    if (kind === 'enter') { const p = nums(text); if (p.length >= 4) return { enter: p.slice(0, 4) }; const h = here(); return { enter: [h[0] - 3, h[2] - 3, h[0] + 3, h[2] + 3] }; }
+    if (kind === 'start') return { start: true };
+    return { [kind]: text.trim() || 'id' };
+  }
+  function doValue(a) {
+    const k = Object.keys(DO).find((q) => a && a[q] !== undefined) || 'toast';
+    const v = a ? a[k] : undefined;
+    return { kind: k, text: k === 'dialogue' ? linesText(v) : Array.isArray(v) ? v.join(', ') : v === undefined ? '' : String(v) };
+  }
+  function makeDo(kind, text) {
+    if (kind === 'teleport') { const p = nums(text); return { teleport: p.length >= 3 ? p.slice(0, 3) : here() }; }
+    if (kind === 'setSwitch') { const [id, on] = text.split(/[,\s]+/); return { setSwitch: [id || 'id', on !== 'false' && on !== 'off'] }; }
+    if (kind === 'dialogue') return { dialogue: parseLines(text) };
+    return { [kind]: text || (kind === 'sound' ? 'ring' : kind === 'toast' ? 'Hello' : '') };
+  }
+  const opts = (map, sel) => Object.entries(map).map(([k, v]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + v + '</option>').join('');
+  // ---- the sheet
+  const panel = gb.ui.sheet('story', 'Story: missions and triggers', () => render());
+  function render() {
+    const h = [];
+    h.push('<h2>Missions</h2>');
+    game.missions.forEach((m, mi) => {
+      h.push('<div class="note" style="border-top:1px solid #333;padding-top:6px">');
+      h.push('<div class="row"><input type="text" data-m="' + mi + '" data-f="title" value="' + esc(m.title) + '" placeholder="Title" style="flex:1">');
+      h.push('<button type="button" data-a="giver" data-m="' + mi + '">' + (m.giver ? 'Giver: moved here' : 'Giver here') + '</button><button type="button" data-a="test" data-m="' + mi + '">Test</button><button type="button" data-a="delM" data-m="' + mi + '">Delete</button></div>');
+      m.steps.forEach((s, si) => {
+        const g = goalValue(s.goal || (s.lines && !s.goal ? { talk: true } : null));
+        h.push('<div class="row">' + (si + 1) + '. <input type="text" data-m="' + mi + '" data-s="' + si + '" data-f="text" value="' + esc(s.text) + '" placeholder="What the step says" style="flex:1">');
+        h.push('<select data-m="' + mi + '" data-s="' + si + '" data-f="goal">' + opts(GOALS, g.kind) + '</select>');
+        h.push('<input type="text" data-m="' + mi + '" data-s="' + si + '" data-f="goalv" value="' + esc(g.text) + '" placeholder="' + (g.kind === 'reach' ? 'x, y, z (blank: here)' : 'value') + '" style="width:120px">');
+        h.push('<input type="text" data-m="' + mi + '" data-s="' + si + '" data-f="time" value="' + esc(s.time || '') + '" placeholder="time (s)" style="width:64px">');
+        h.push('<button type="button" data-a="delS" data-m="' + mi + '" data-s="' + si + '">✕</button></div>');
+        h.push('<textarea data-m="' + mi + '" data-s="' + si + '" data-f="lines" placeholder="Dialogue, one line each: Radio: Get to the roof" style="height:44px">' + esc(linesText(s.lines)) + '</textarea>');
+      });
+      h.push('<div class="row"><button type="button" data-a="addS" data-m="' + mi + '">Add step</button></div></div>');
+    });
+    h.push('<div class="row"><button type="button" data-a="addM">New mission</button></div>');
+    h.push('<h2>Triggers</h2>');
+    game.triggers.forEach((t, ti) => {
+      const w = whenValue(t.when);
+      h.push('<div class="note" style="border-top:1px solid #333;padding-top:6px"><div class="row">When <select data-t="' + ti + '" data-f="when">' + opts(WHEN, w.kind) + '</select>');
+      h.push('<input type="text" data-t="' + ti + '" data-f="whenv" value="' + esc(w.text) + '" placeholder="' + (w.kind === 'enter' ? 'x0, z0, x1, z1 (blank: round here)' : 'id') + '" style="width:150px">');
+      h.push('<label><input type="checkbox" data-t="' + ti + '" data-f="once"' + (t.once === false ? '' : ' checked') + '> once</label><button type="button" data-a="delT" data-t="' + ti + '">Delete</button></div>');
+      [].concat(t.do || []).forEach((a, ai) => {
+        const d = doValue(a);
+        h.push('<div class="row">do <select data-t="' + ti + '" data-d="' + ai + '" data-f="do">' + opts(DO, d.kind) + '</select>');
+        h.push(d.kind === 'dialogue' ? '<textarea data-t="' + ti + '" data-d="' + ai + '" data-f="dov" style="height:44px;flex:1">' + esc(d.text) + '</textarea>'
+          : '<input type="text" data-t="' + ti + '" data-d="' + ai + '" data-f="dov" value="' + esc(d.text) + '" placeholder="' + (d.kind === 'teleport' ? 'x, y, z (blank: here)' : d.kind === 'setSwitch' ? 'id, on' : 'value') + '" style="flex:1">');
+        h.push('<button type="button" data-a="delD" data-t="' + ti + '" data-d="' + ai + '">✕</button></div>');
+      });
+      h.push('<div class="row"><button type="button" data-a="addD" data-t="' + ti + '">Add an action</button></div></div>');
+    });
+    h.push('<div class="row"><button type="button" data-a="addT">New trigger</button></div>');
+    h.push('<p class="note">Changes take effect at once (missions start over). Save the game file from the level editor (Edit) to keep them.</p>');
+    panel.body.innerHTML = h.join('');
+  }
+  const changed = () => { gb.missions.reload(); gb.emit('storyChanged'); };
+  panel.body.addEventListener('change', (e) => {
+    const el = e.target, f = el.dataset.f; if (!f) return;
+    if (el.dataset.m !== undefined) {
+      const m = game.missions[+el.dataset.m];
+      if (el.dataset.s === undefined) { if (f === 'title') m.title = el.value; }
+      else {
+        const s = m.steps[+el.dataset.s];
+        if (f === 'text') s.text = el.value;
+        if (f === 'time') { const v = +el.value; if (v > 0) s.time = v; else delete s.time; }
+        if (f === 'lines') { const l = parseLines(el.value); if (l.length) s.lines = l; else delete s.lines; }
+        if (f === 'goal' || f === 'goalv') {
+          const row = el.closest('.row'), kind = row.querySelector('[data-f=goal]').value, text = f === 'goal' ? '' : row.querySelector('[data-f=goalv]').value;
+          s.goal = makeGoal(kind, text, s.goal);
+          if (f === 'goal') render();
+        }
+      }
+    }
+    if (el.dataset.t !== undefined) {
+      const t = game.triggers[+el.dataset.t];
+      if (f === 'once') t.once = el.checked;
+      if (f === 'when' || f === 'whenv') {
+        const row = el.closest('.row'), kind = row.querySelector('[data-f=when]').value, text = f === 'when' ? '' : row.querySelector('[data-f=whenv]').value;
+        t.when = makeWhen(kind, text);
+        if (f === 'when') render();
+      }
+      if (f === 'do' || f === 'dov') {
+        const row = el.closest('.row'), kind = row.querySelector('[data-f=do]').value, text = f === 'do' ? '' : row.querySelector('[data-f=dov]').value;
+        t.do = [].concat(t.do || []); t.do[+el.dataset.d] = makeDo(kind, text);
+        if (f === 'do') render();
+      }
+    }
+    changed();
+  });
+  gb.ui.tap(panel.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, mi = +el.dataset.m, ti = +el.dataset.t;
+    if (a === 'addM') game.missions.push({ id: 'mission' + (game.missions.length + 1) + '-' + Math.floor(Math.random() * 1000), title: 'New mission', steps: [{ text: 'Go here', goal: { reach: here(), radius: 2 } }] });
+    if (a === 'delM') game.missions.splice(mi, 1);
+    if (a === 'addS') game.missions[mi].steps.push({ text: 'Go here', goal: { reach: here(), radius: 2 } });
+    if (a === 'delS') { const st = game.missions[mi].steps; st.splice(+el.dataset.s, 1); if (!st.length) st.push({ text: 'Wait', goal: { wait: 3 } }); }
+    if (a === 'giver') game.missions[mi].giver = here();
+    if (a === 'test') { changed(); panel.close(); gb.missions.startMission(game.missions[mi].id); return; }
+    if (a === 'addT') { const h = here(); game.triggers.push({ when: { enter: [h[0] - 3, h[2] - 3, h[0] + 3, h[2] + 3] }, do: [{ toast: 'Something happens' }], once: true }); }
+    if (a === 'delT') game.triggers.splice(ti, 1);
+    if (a === 'addD') { const t = game.triggers[ti]; t.do = [].concat(t.do || []); t.do.push({ toast: 'Hello' }); }
+    if (a === 'delD') { const t = game.triggers[ti]; t.do = [].concat(t.do || []); t.do.splice(+el.dataset.d, 1); }
+    changed(); render();
+  });
+  gb.input.action('story', { keys: ['F3'], hint: 'story editor', players: 'one', touch: { label: 'Story', menu: true } });
+  gb.phase('ui', () => { if (gb.input.one.pressed('story')) panel.toggle(); });
+  return { render, kit: { story: (open) => { if (open === false) panel.close(); else panel.open(); return panel.isOpen; }, storyHere: () => here() } };
 });
 
 // ===== kits/stretch  (src/kits/stretch.js)

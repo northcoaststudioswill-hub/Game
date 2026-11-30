@@ -10,6 +10,7 @@
    so they can be edited too. */
 GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
   const L = gb.level, { scene } = gb.render, I = gb.input;
+  const EXTRAS = [];   // other kits add rows to the panel for what is picked: { html(spec, rec), act(action, spec, rec, ED) -> new spec }
   const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
   // ---- the cursor and the selection box
   const cursor = new T.Group();
@@ -189,6 +190,7 @@ GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'chara
       b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
       b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
       if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
+      for (const x of EXTRAS) { const html = x.html(r.spec, r); if (html) b.push(html); }
       b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
       b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
     } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
@@ -199,6 +201,10 @@ GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'chara
   gb.ui.tap(panel.body, (e) => {
     const el = e.target.closest('[data-a]'); if (!el) return;
     const a = el.dataset.a, r = ED.sel;
+    if (a.startsWith('x:')) {   // a panel extra (kits/brains ...): it gives back the changed spec
+      for (const x of EXTRAS) { const n = r && x.act(a.slice(2), r.spec, r, ED); if (n) return apply(r.spec, n); }
+      return;
+    }
     if (a.startsWith('add:')) return add(a.slice(4));
     if (a.startsWith('field:')) return cycleField(a.slice(6));
     if (a === 'undo') return undo();
@@ -280,7 +286,7 @@ GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'chara
     if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
   });
   gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
-  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec,
+  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec, extra: (x) => { EXTRAS.push(x); return x; }, refresh: () => render(),
     kit: {
       edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
       editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
