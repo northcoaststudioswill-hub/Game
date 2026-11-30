@@ -303,7 +303,7 @@
     if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
-    if (L.glowCol) { const gl = S.gfx.glowSprite(L.glowCol, H * 2.2, 0.26); gl.position.y = H * 0.55; root.add(gl); }
+    if (L.glowCol) { const gl = S.gfx.auraSprite(L.glowCol, H * 1.5, 0.22); gl.position.y = H * 0.55; root.add(gl); }
 
     const fig = { id, group: root, J, L, H, sims, st: { ph: 0, t: Math.random() * 10, spr: {}, blinkT: 2 + Math.random() * 3, look: [0, 0], lookT: 0, prev: null, vel: V(), yawPrev: null, bank: 0, leanA: 0 }, anim: { speed: 0, mode: 'idle', k: 0 } };
     fig.update = (dt, a) => animate(fig, dt, a || fig.anim);
