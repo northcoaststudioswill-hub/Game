@@ -36,6 +36,8 @@
   const satDone = Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1 });
   const sunEnd = Object.assign({}, satDone, { sunday: 1, josie_note: 1, josie_done: 1, hask_ok: 1, key: 1, hask_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1 });
   const mon = Object.assign({}, sunEnd, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, tip_grey: 1 });
+  const tue = Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, ch_m7: 1, ch_m12: 1, tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'saved' });
+  const wedOut = { wednesday: 1, w_aber: 1, w_office: 1, w_gate: 1, w_file: 1, w_docket: 1, w_fight: 1, w_out: 1, bc_plea: 1, bc_docket: 1 };
   const CH = SC.CHAPTERS = [
     { n: 1, night: 'FRIDAY', title: 'ELEVEN FORTY-SEVEN', where: 'Halloran Alley, just after 11:48', act: 'friday', cp: 'alley', flags: fri },
     { n: 2, night: 'FRIDAY', title: 'NO SERVICE', where: 'The ferry landing', act: 'friday', cp: 'landing', flags: friMid },
@@ -48,7 +50,10 @@
     { n: 10, night: 'MONDAY', title: 'THE ACCOUNT', where: 'Dusk at Nell\'s stall', act: 'weekend', cp: { area: 'canal', at: 'cross' }, flags: sunEnd, then: () => SC.story.startMonday() },
     { n: 11, night: 'MONDAY', title: 'THE RISE', where: 'Midnight, and the stair in the west wall', act: 'weekend', cp: { area: 'canal', at: 'start' }, flags: Object.assign({}, mon, { midnight: 1 }) },
     { n: 12, night: 'MONDAY', title: 'THE PEN', where: 'Inside the house at the top', act: 'weekend', cp: { area: 'house', at: 'hall' }, flags: Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1 }) },
-    { n: 13, night: 'TUESDAY', title: 'ON THE HOUSE', where: 'Ferry Street, and the Lethe', act: 'weekend', cp: { area: 'house', at: 'study' }, flags: Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1 }), then: () => SC.story.startTuesday() }];
+    { n: 13, night: 'TUESDAY', title: 'ON THE HOUSE', where: 'Ferry Street, and the Lethe', act: 'weekend', cp: { area: 'house', at: 'study' }, flags: Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1 }), then: () => SC.story.startTuesday() },
+    { n: 14, night: 'WEDNESDAY', title: 'THE RECORDS ROOM', where: 'The Hall of Justice, after hours', act: 'weekend', cp: { area: 'block', at: 'ferry' }, flags: tue, then: () => SC.story.startWednesday() },
+    { n: 15, night: 'WEDNESDAY', title: 'THE TERMS', where: 'The foot of the Rise, the file under his coat', act: 'weekend', cp: { area: 'hill', at: 'stair' }, flags: Object.assign({}, tue, wedOut) },
+    { n: 16, night: 'WEDNESDAY', title: 'THE TRUTH', where: 'Canal Street, and the lift bridge', act: 'weekend', cp: { area: 'canal', at: 'rise' }, flags: Object.assign({}, tue, wedOut, { w_terms: 1, bc_terms: 1, w_nell: 1 }) }];
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   function backup() { if (ls.get(BAK)) return; const b = {}; KEYS.forEach(k => { b[k] = ls.get(k); }); ls.set(BAK, JSON.stringify(b)); }
   SC.restoreOwnGame = function () { const raw = ls.get(BAK); if (!raw) return; const b = JSON.parse(raw); KEYS.forEach(k => ls.set(k, b[k] === undefined ? null : b[k])); ls.set(BAK, null); SC.toTitle(); };

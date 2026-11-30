@@ -117,6 +117,14 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `fri.end.03` | DEZ (NARRATING) | Dawn was a long way off. I had a name, a debt, and nowhere to be. In this city, that's practically a vacation. |  |
 | `fri.end.04` | DEZ (NARRATING) | Somewhere out there, my sister was paying for a second chance of her own. | `F.tally_josie` |
 
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.end.05` | DEZ (NARRATING) | The card said Josie's account fell due at midnight. It was a quarter past one. |  |
+| `fri.end.06` | DEZ (NARRATING) | Nobody had told me what happens to an account after it falls due. I had a feeling I was about to find out the expensive way. |  |
+| `fri.end.07` | DEZ (NARRATING) | There was a clipping with my name on it pinned behind her photographs. She'd kept it eleven years. I'd spent eleven years trying to forget it. | `has('bc_clip')` |
+
 ## Saturday: the cold open (`sat.open`)
 
 *Shot 1: SATURDAY · 6:12 AM · THE MERIDIAN ROOF*
@@ -397,6 +405,14 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 |---|---|---|---|
 | `sat.end.03` | DEZ (NARRATING) | Mother Mercy was counting on Sunday. So was I. The difference was, she'd done this before. |  |
 
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.end.04` | DEZ (NARRATING) | Sixty-one names on that list. The last one in Josie's own handwriting. |  |
+| `sat.end.05` | DEZ (NARRATING) | People don't write their own name on a list like that. Not unless they want somebody to find it. |  |
+| `sat.end.06` | DEZ (NARRATING) | And eleven years ago, at 11:47, she called dispatch looking for me. I died at 11:47. I don't believe in coincidences. I believe in clocks. | `has('bc_log')` |
+
 ## Sunday: the end of the night (`sun.end`)
 
 *Shot 1: SUNDAY · 11:58 PM · LOCK 4*
@@ -415,6 +431,13 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `sun.end.05` | DEZ (NARRATING) | Josie says Mr. Tally works for somebody who collects. Not just books. |  |
 | `sun.end.06` | DEZ (NARRATING) | I had a feeling Monday was going to introduce us. |  |
 
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.end.07` | DEZ (NARRATING) | Josie walked away into the mist like she'd been doing it all her life. She had. She'd been doing it all of mine. |  |
+| `sun.end.08` | DEZ (NARRATING) | Abernethy said the judge retired to a house nobody could find the road to. On Monday, somebody sent me the road. | `has('bc_abernethy')` |
+
 ## Monday: the end of the night (`mon.end`)
 
 *Shot 1: MONDAY · 1:30 AM · THE HOUSE ON THE RISE*
@@ -430,6 +453,13 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 |---|---|---|---|
 | `mon.end.03` | DEZ (NARRATING) | The first name in her book was Otis Greer. I'd known him thirty years. |  |
 | `mon.end.04` | DEZ (NARRATING) | In thirty years he never once let me pay for a drink. I was starting to understand why. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `mon.end.05` | DEZ (NARRATING) | On the way out I passed the visitors' book. My sister's name, signed. Under it, mine, in a hand that wasn't mine. See page nine. | `has('bc_visitors')` |
+| `mon.end.06` | DEZ (NARRATING) | I didn't turn the page. Some books you don't read. You wait for them to read you. |  |
 
 ## Tuesday: the end of the night (`tue.end`)
 
@@ -449,6 +479,13 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `tue.end.05` | DEZ (NARRATING) | Mrs. Calder would have another name for me tomorrow night. |  |
 | `tue.end.06` | DEZ (NARRATING) | I already didn't want to know whose. |  |
 
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.end.07` | DEZ (NARRATING) | Tomorrow, the second name. I asked her whose. She said I'd know it when I saw it. |  |
+| `tue.end.08` | DEZ (NARRATING) | In this city, that's never good news. In my experience, it's never anybody else's. |  |
+
 ## Monday: Mrs. Calder (`mon.holloway`)
 
 *Shot 1*
@@ -463,6 +500,76 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 |---|---|---|---|
 | `mon.holloway.02` | DEZ (NARRATING) | She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent. |  |
 | `mon.holloway.03` | DEZ (NARRATING) | I've met men who frightened me. This was the first time I'd met a ledger that could look back. |  |
+
+## Wednesday: the cold open (`wed.open`)
+
+*Shot 1: WEDNESDAY · 11:10 PM · THE HALL OF JUSTICE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.open.01` | DEZ (NARRATING) | Wednesday. The second name in her book, and she wouldn't tell me whose. In my experience, when somebody won't tell you, you already know. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.open.02` | DEZ (NARRATING) | The Hall of Justice. I used to walk in here every morning at eight with a briefcase and a theory. |  |
+| `wed.open.03` | DEZ (NARRATING) | Eleven years, and the clock on the back wall still says eleven forty-seven. They told me it stopped the night I was suspended. I never checked. I wasn't coming back. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.open.04` | DEZ (NARRATING) | Mr. Abernethy still keeps the night desk. Forty years of stamping things. He stamped my first file and my last. |  |
+| `wed.open.05` | DEZ (NARRATING) | On Sunday he told me the signature on the deal that ended me was better than mine. Tonight I'd come to look at it. | `F.bc_abernethy` |
+| `wed.open.06` | DEZ (NARRATING) | If anybody in this city knew where my file had gone to die, it was him. | `!F.bc_abernethy` |
+
+## Wednesday: page nine (`wed.calder`)
+
+*Shot 1: WEDNESDAY · 12:40 AM · THE HOUSE ON THE RISE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.calder.01` | DEZ (NARRATING) | She was at her desk with the book open, writing, the way she had been on Monday. I had the feeling she'd been writing since Monday. Possibly since the city was founded. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.calder.02` | MRS. CALDER | Mr. Calloway. You have been to the courthouse. You have the look of a man who has read his own file. |  |
+
+## Wednesday: the lift bridge (`wed.josie`)
+
+*Shot 1: WEDNESDAY · 1:30 AM · THE LIFT BRIDGE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.josie.01` | DEZ (NARRATING) | Josie was out on the lift bridge in the fog, with her elbows on the rail. Dad used to stand just there to read his loan papers by the streetlamp. |  |
+| `wed.josie.02` | DEZ (NARRATING) | He taught me to read a contract on this bridge when I was fourteen. The trouble is always on page nine. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.josie.03` | JOSIE | You've been up the hill. |  |
+| `wed.josie.04` | DEZ | Page nine, Jo. |  |
+| `wed.josie.05` | JOSIE | ...Page nine. |  |
+
+## Wednesday: the end of the night (`wed.end`)
+
+*Shot 1: WEDNESDAY · THE SMALL HOURS*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.end.01` | DEZ (NARRATING) | Tally walked off into the fog with his ledger under his arm, like a man going home after a long day at the office. I suppose he was. |  |
+| `wed.end.02` | DEZ (NARRATING) | Josie stayed on the bridge. So did I. We didn't say much. We'd saved up eleven years of it, and it turned out most of it didn't need saying. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `wed.end.03` | DEZ (NARRATING) | Tomorrow at midnight, Mrs. Calder's court would sit. Her clerk taking the minutes, her adjusters in the gallery, and the defendant already dead. |  |
+| `wed.end.04` | DEZ (NARRATING) | I used to be good at this. Thursday, I'd find out if I still was. |  |
 
 ## Prologue: the cold open (`pro.cold`)
 
@@ -521,4 +628,4 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `pro.josie.07` | DEZ (NARRATING) | I looked for eleven years. Then I stopped. Mostly. |  |
 
 
-119 lines in 19 scenes.
+148 lines in 23 scenes.

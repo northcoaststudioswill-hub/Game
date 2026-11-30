@@ -583,6 +583,95 @@
       G.addLamp(0, 2.6, -3, 0xd8d0c0, 0.45, 8);
     }
   };
+  /* ---------- Wednesday: the Hall of Justice, after hours ----------
+     Where Dez Calloway was somebody. A marble lobby with the night desk, a clock over the back wall that stopped at
+     eleven forty-seven, the records room behind a cage door, and up the stair, along the gallery, his old office and the
+     judge's chambers. Built like the house on the Rise: a box the camera stays inside. */
+  W.AREAS.court = {
+    name: 'THE HALL OF JUSTICE', limits: [-11.4, -19.4, 11.4, 9.4],
+    spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
+    exits: [{ to: 'canal', at: 'start', box: [-1.2, 9.0, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
+    underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : 'conc'),
+    build(K) {
+      const { B, D, cyl, solid, ramp, sign } = K, WALL = 0x6a665e, WALL2 = 0x58544c, DARK = 0x15121a, WOOD = 0x4a2e1e, PAPER = 0xe8dcc0, STONE = 0xb8b0a0;
+      // marble: big squares, pale and grey, worn down the middle where sixty years of people walked to the desk
+      D('concrete', 0, -0.05, -5, 23.6, 0.1, 29.6, 0x7a766c, { outline: 0 });
+      for (let x = -10.4; x < 11; x += 2) for (let z = -18.4; z < 9; z += 2) if ((Math.round((x + 10.4) / 2) + Math.round((z + 18.4) / 2)) % 2) D('flat', x, 0.004, z, 2, 0.01, 2, 0x9a958a, { outline: 0 });
+      D('flat', 0, 0.012, 1.6, 2.4, 0.02, 15, 0x3a1e22, { outline: 0 });   // the runner, from the door to the back
+      // walls, the front with its door, the ceiling
+      B('brick', -12, -20, -11.4, 10, 0, 9, WALL, { outline: 0 }); B('brick', 11.4, -20, 12, 10, 0, 9, WALL, { outline: 0 }); B('brick', -12, -20, 12, -19.4, 0, 9, WALL, { outline: 0 });
+      B('brick', -12, 9.4, -1.4, 10, 0, 9, WALL, { outline: 0 }); B('brick', 1.4, 9.4, 12, 10, 0, 9, WALL, { outline: 0 }); B('brick', -1.4, 9.4, 1.4, 10, 3.4, 9, WALL, { outline: 0 });
+      [-0.66, 0.66].forEach(x => D('wood', x, 1.7, 9.55, 1.26, 3.4, 0.12, 0x2a1810, { outline: 0.03 })); D('glow', 0, 2.9, 9.5, 2.2, 0.5, 0.04, 0x24303e, { outline: 0 }); solid(-1.4, 9.4, 1.4, 10, 0, 3.4);
+      B('flat', -12, -20, 12, 10, 9, 9.3, DARK, { outline: 0 });
+      // skirting, and a dado of dark wood all round the lobby
+      [[-11.36, 1], [11.36, -1]].forEach(q => { D('wood', q[0], 0.6, -5, 0.08, 1.2, 28.8, 0x3a2418, { outline: 0 }); D('wood', q[0], 1.22, -5, 0.12, 0.06, 28.8, 0x5a3a24, { outline: 0 }); });
+      // tall windows down both sides, the night in them
+      [[-11.36, 6], [-11.36, 0.2], [11.36, 6], [11.36, 0.2], [11.36, -5.6]].forEach(w => { const o = w[0] < 0 ? 0.03 : -0.03;
+        D('glow', w[0], 5.0, w[1], 0.04, 4.6, 1.7, 0x1c2838, { outline: 0 }); D('flat', w[0] + o, 5.0, w[1], 0.05, 4.6, 0.08, 0x101114, { outline: 0 });
+        for (let y = 3.2; y < 7.6; y += 1.15) D('flat', w[0] + o, y, w[1], 0.05, 0.06, 1.7, 0x101114, { outline: 0 });
+        G.addLamp(w[0] + (w[0] < 0 ? 1.6 : -1.6), 4.4, w[1], 0x8aa0c8, 0.45, 7); });
+      // the columns, three each side
+      [-4.6, 4.6].forEach(x => [5.6, 0.6, -4.4].forEach(z => { cyl('concrete', x, 4.5, z, 0.42, 0.46, 9, STONE, { seg: 14, outline: 0.03 });
+        D('concrete', x, 0.2, z, 1.2, 0.4, 1.2, 0x9a9488, { outline: 0.03 }); D('concrete', x, 8.8, z, 1.2, 0.4, 1.2, 0x9a9488, { outline: 0.03 }); solid(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0, 9, { cam: false }); }));
+      // the night desk: a counter, a green lamp, a register, pigeonholes behind
+      B('wood', -9.6, 0.6, -7.8, 4.4, 0, 1.1, 0x3a2418, { outline: 0.04 }); D('flat', -8.7, 1.13, 2.5, 1.95, 0.05, 3.95, 0x2a3a2e, { outline: 0 });
+      D('flat', -8.5, 1.18, 1.6, 0.7, 0.06, 0.5, PAPER, { outline: 0.01 }); D('flat', -8.5, 1.21, 1.6, 0.04, 0.03, 0.5, 0x5a1e22, { outline: 0 });
+      cyl('metal', -8.9, 1.35, 3.4, 0.04, 0.07, 0.4, 0x8a7a4a, { seg: 8, outline: 0 }); cyl('glow', -8.9, 1.6, 3.4, 0.16, 0.22, 0.16, 0x5a9070, { seg: 10 }); G.addLamp(-8.4, 1.8, 3.0, 0xffd9a0, 1.1, 6);
+      D('wood', -11.25, 2.2, 2.5, 0.2, 1.8, 3.4, 0x3a2418, { outline: 0.02 });
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { D('flat', -11.12, 1.5 + r * 0.42, 1.0 + c * 0.6, 0.04, 0.34, 0.5, 0x15121a, { outline: 0 }); if ((r * 6 + c) % 3 === 0) D('flat', -11.08, 1.42 + r * 0.42, 1.0 + c * 0.6, 0.04, 0.16, 0.36, PAPER, { outline: 0 }); }
+      // benches for people waiting to be called, east side
+      [3.2, -1.8].forEach(z => { B('wood', 6.8, z - 0.3, 10.6, z + 0.3, 0, 0.48, 0x4a2e1e, { outline: 0.03 }); D('wood', 8.7, 0.95, z + 0.28, 3.8, 0.7, 0.08, 0x4a2e1e, { outline: 0.02 }); });
+      // the back wall: EQUAL JUSTICE UNDER LAW, and the clock that stopped at eleven forty-seven
+      sign('EQUAL JUSTICE UNDER LAW', 0, 6.4, -19.32, 0, 9.4, 0.62, '#d8c89a', '#15121a');
+      cyl('glow', 0, 7.9, -19.3, 0.78, 0.78, 0.06, PAPER, { seg: 28, rx: PI / 2 }); cyl('wood', 0, 7.9, -19.34, 0.88, 0.88, 0.04, 0x3a2418, { seg: 28, rx: PI / 2, outline: 0.02 });
+      { const hand = (ang, len, w) => D('flat', Math.sin(ang) * len / 2, 7.9 + Math.cos(ang) * len / 2, -19.24, w, len, 0.02, DARK, { outline: 0, rz: -ang });
+        hand(-PI * 2 * (13 / 720), 0.42, 0.07); hand(-PI * 2 * (13 / 60), 0.66, 0.04); }
+      // the records room: a cage door in a low wall, and behind it the cabinets
+      B('brick', -11.4, -9.4, -6.0, -9.0, 0, 3.6, WALL2, { outline: 0.03 }); B('brick', -4.6, -9.4, -1.5, -9.0, 0, 3.6, WALL2, { outline: 0.03 }); B('brick', -6.0, -9.4, -4.6, -9.0, 2.6, 3.6, WALL2, { outline: 0.03 });
+      sign('RECORDS', -3.1, 2.9, -8.96, 0, 2.2, 0.42, '#d8c89a', '#15121a');
+      { const gsol = solid(-6.0, -9.35, -4.6, -9.05, 0, 2.6), gate = new THREE.Group(), IRON = 0x34363c, mt = new THREE.MeshLambertMaterial({ color: IRON }); gate.position.set(-6.0, 0, -9.2);
+        for (let k = 0.1; k <= 1.35; k += 0.16) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.5, 0.035), mt); m.position.set(k, 1.27, 0); gate.add(m); }
+        for (let y = 0.1; y <= 2.5; y += 0.3) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.025, 0.025), mt); m.position.set(0.7, y, 0); gate.add(m); }
+        G.scene.add(gate); W.courtGate = { sol: gsol, g: gate, k: 0, open: false };
+        W.dyn.push((t, dt) => { const H = W.courtGate; if (!H || !H.open || H.k >= 1) return; H.k = Math.min(1, H.k + (dt || 0.016) * 1.2); H.g.rotation.y = SC.smooth(H.k) * 1.6; }); }
+      B('metal', -11.4, -18.6, -10.6, -10.2, 0, 2.4, 0x4a4e48, { outline: 0.03 }); B('metal', -10.6, -19.4, -2.2, -18.6, 0, 2.4, 0x4a4e48, { outline: 0.03 });
+      B('metal', -8.8, -14.6, -4.6, -13.8, 0, 2.0, 0x4a4e48, { outline: 0.03 });
+      for (let x = -10.2; x < -2.4; x += 0.84) for (let y = 0.35; y < 2.3; y += 0.5) D('flat', x, y, -18.56, 0.7, 0.36, 0.04, 0x5a5e58, { outline: 0 });
+      for (let z = -18.2; z < -10.4; z += 0.84) for (let y = 0.35; y < 2.3; y += 0.5) D('flat', -10.56, y, z, 0.04, 0.36, 0.7, 0x5a5e58, { outline: 0 });
+      B('wood', -4.2, -12.2, -2.2, -11.0, 0, 0.9, 0x3a2418, { outline: 0.04 }); D('flat', -3.3, 0.94, -11.6, 0.9, 0.08, 0.62, 0x3a1e1a, { outline: 0.01 }); D('flat', -3.1, 0.99, -11.6, 0.5, 0.02, 0.5, PAPER, { outline: 0 });
+      [[-9.6, -12.4], [-7.4, -16.6], [-2.8, -16.2]].forEach((q, i) => { for (let k = 0; k < 3 + i; k++) D('flat', q[0] + (k % 2 ? 0.04 : -0.03), 0.1 + k * 0.2, q[1], 0.6, 0.18, 0.44, [0xb8ac8a, 0x9a8e70, 0xc8bc9a][k % 3], { outline: 0.01, ry: k % 2 ? 0.1 : -0.06 }); });
+      cyl('flat', -6.4, 3.3, -14.2, 0.01, 0.01, 1.2, DARK, { seg: 4, outline: 0 }); cyl('glow', -6.4, 2.66, -14.2, 0.12, 0.12, 0.16, 0xffe8c0, { seg: 8 }); G.addLamp(-6.4, 2.4, -14.2, 0xffe0b0, 1.1, 8);
+      // the upper floor at the back: a gallery over the lobby, the judge's chambers, and his old office at the east end
+      B('wood', -1.5, -19.4, 11.4, -10, 0, 4.2, 0x2a1c14, { outline: 0.05 }); D('flat', 4.95, 4.212, -14.7, 12.9, 0.02, 9.4, 0x3a2a20, { outline: 0 });
+      ramp('wood', 7.4, -10, 11.4, -2, 0, 4.2, 0, 'z', 0x4a3020, { steps: true });
+      ramp('wood', 7.1, -10, 7.4, -2, 0, 5.2, 1.0, 'z', WOOD);
+      solid(-1.5, -10.12, 7.1, -9.9, 4.2, 5.35, { cam: false }); D('wood', 2.8, 5.3, -10, 8.6, 0.08, 0.12, WOOD, { outline: 0 }); for (let x = -1.3; x < 7.1; x += 0.45) D('wood', x, 4.75, -10, 0.05, 1.1, 0.05, WOOD, { outline: 0 });
+      solid(-1.8, -19.4, -1.5, -10, 4.2, 5.35, { cam: false }); D('wood', -1.6, 5.3, -14.7, 0.12, 0.08, 9.4, WOOD, { outline: 0 });
+      // his office: a partition with a door in it, his name on the glass under fresh paint
+      B('brick', 3.4, -13.8, 8.4, -13.4, 4.2, 7.4, WALL2, { outline: 0.03 }); B('brick', 9.8, -13.8, 11.4, -13.4, 4.2, 7.4, WALL2, { outline: 0.03 }); B('brick', 8.4, -13.8, 9.8, -13.4, 6.6, 7.4, WALL2, { outline: 0.03 });
+      B('brick', 3.2, -19.4, 3.6, -13.8, 4.2, 7.4, WALL2, { outline: 0.03 });
+      D('glow', 6.0, 5.8, -13.36, 2.6, 0.9, 0.03, 0x8a8678, { outline: 0 }); sign('ASST. DISTRICT ATTORNEY', 6.0, 5.8, -13.33, 0, 2.4, 0.3, '#3a3a40', '#a8a496');
+      D('flat', 6.0, 6.12, -13.32, 2.0, 0.22, 0.02, 0xa8a496, { outline: 0 });   // the name above it, painted out
+      B('wood', 6.4, -18.0, 9.4, -16.8, 4.2, 5.0, 0x3a2418, { outline: 0.04 }); D('flat', 7.9, 5.02, -17.4, 2.9, 0.03, 1.1, 0x2a3a2e, { outline: 0 });
+      D('flat', 7.4, 5.06, -17.2, 0.6, 0.05, 0.42, PAPER, { outline: 0.01 }); cyl('metal', 8.9, 5.2, -17.6, 0.04, 0.06, 0.32, 0x8a7a4a, { seg: 8, outline: 0 }); cyl('glow', 8.9, 5.42, -17.6, 0.14, 0.18, 0.14, 0x5a9070, { seg: 10 }); G.addLamp(8.6, 5.6, -16.6, 0xffd9a0, 1.0, 6);
+      B('wood', 7.6, -18.9, 8.2, -18.3, 4.2, 5.1, 0x3a1e1a, { outline: 0.03 });   // his chair, pushed in
+      // the briefcase with brass corners, on the floor by the desk where somebody put it eleven years ago
+      D('flat', 9.9, 4.42, -17.0, 0.7, 0.42, 0.16, 0x3a2216, { outline: 0.02 }); [-0.32, 0.32].forEach(o => D('metal', 9.9 + o, 4.42, -17.0, 0.06, 0.44, 0.18, 0xb89a4a, { outline: 0 }));
+      B('metal', 10.4, -19.3, 11.3, -18.3, 4.2, 5.8, 0x4a4e48, { outline: 0.03 }); [4.6, 5.1, 5.6].forEach(y => D('flat', 10.85, y, -18.26, 0.6, 0.3, 0.04, 0x5a5e58, { outline: 0 }));
+      [[4.4, -18.6], [4.8, -18.2], [5.4, -18.8]].forEach((q, i) => B('wood', q[0] - 0.3, q[1] - 0.25, q[0] + 0.3, q[1] + 0.25, 4.2 + i * 0, 4.6 + (i === 1 ? 0.4 : 0), 0x8a7458, { outline: 0.02 }));
+      cyl('wood', 10.9, 5.15, -14.4, 0.04, 0.05, 1.9, WOOD, { seg: 6, outline: 0.02 }); cyl('flat', 10.9, 6.12, -14.4, 0.2, 0.22, 0.14, 0x2a2a30, { seg: 12, outline: 0.02 }); cyl('flat', 10.9, 6.06, -14.4, 0.3, 0.3, 0.02, 0x2a2a30, { seg: 12, outline: 0 }); solid(10.7, -14.6, 11.1, -14.2, 4.2, 6.1, { cam: false });
+      // his window, full of the city; the same city, eleven years older
+      const city = G.canvasTex(256, 128, (g, w, h) => { const rnd = SC.seeded(311); g.fillStyle = '#0c0e16'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,' + (170 + (rnd() * 60 | 0)) + ',90,' + (0.3 + rnd() * 0.6) + ')'; g.fillRect(rnd() * w, h * 0.4 + rnd() * h * 0.6, 1.5, 1.5); } }, true);
+      { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.8), new THREE.MeshBasicMaterial({ map: city })); m.position.set(7.4, 6.2, -19.34); G.scene.add(m); D('wood', 7.4, 6.2, -19.3, 0.08, 1.9, 0.06, WOOD, { outline: 0 }); D('wood', 7.4, 6.2, -19.3, 2.7, 0.08, 0.06, WOOD, { outline: 0 }); }
+      // the judge's chambers, along the gallery: a door, a name painted over
+      D('wood', 0.8, 5.5, -19.32, 1.4, 2.6, 0.08, 0x2a1810, { outline: 0.03 }); cyl('metal', 1.32, 5.4, -19.25, 0.05, 0.05, 0.06, 0xb89a4a, { seg: 8, rx: PI / 2, outline: 0 });
+      sign('CHAMBERS', 0.8, 7.2, -19.3, 0, 1.6, 0.3, '#d8c89a', '#15121a');
+      B('wood', -0.8, -19.2, 2.6, -18.8, 4.2, 4.7, 0x4a2e1e, { outline: 0.02 }); D('wood', 1.0, 4.95, -18.95, 3.4, 0.5, 0.06, 0x4a2e1e, { outline: 0 });   // a bench outside, for whoever was waiting on him
+      // light: chandeliers over the lobby, low and warm; most of it is off at this hour
+      [[0, 4], [0, -3]].forEach((q, i) => { cyl('metal', q[0], 8.2, q[1], 0.02, 0.02, 1.6, 0x23262c, { seg: 4, outline: 0 }); cyl('glow', q[0], 7.3, q[1], 0.7, 0.4, 0.4, 0xffd9a0, { seg: 12 }); G.addLamp(q[0], 6.8, q[1], 0xffcf90, i ? 1.2 : 1.6, 14); });
+      G.addLamp(5.4, 7.4, -15, 0xffcf90, 0.8, 11); G.addLamp(-6, 6.6, -14, 0xffcf90, 0.5, 10);
+    }
+  };
   /* dawn on the Meridian roof uses Part One's block, with a place to stand */
   W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2], ferry: [-6, 0, 13.5, 0], landing: [45.6, 0, 9.2, PI / 2] };
   W.AREAS.block.name = 'THE MERIDIAN ROOF';

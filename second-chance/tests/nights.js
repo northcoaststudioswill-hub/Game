@@ -15,6 +15,10 @@ const SC_isWeekend = k => k !== 'friday';
     ['the house', { area: 'house', at: 'hall' }, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1 }, 'house'],
     ['tuesday', { area: 'block', at: 'ferry' }, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, tuesday: 1 }, 'block'],
     ['tuesday, Otis taken', { area: 'block', at: 'ferry' }, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_met: 1, m_deal: 1, deal: 'refused', c_first: 1, tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'taken' }, 'block']];
+  const tueDone = { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, ch_m7: 1, tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'saved', wednesday: 1 };
+  points.push(['wednesday, the Hall of Justice', { area: 'court', at: 'door' }, tueDone, 'court'],
+    ['wednesday, the records cage', { area: 'court', at: 'records' }, Object.assign({}, tueDone, { w_aber: 1, w_office: 1, w_gate: 1 }), 'court'],
+    ['wednesday, the bridge', { area: 'canal', at: 'bridge' }, Object.assign({}, tueDone, { w_aber: 1, w_office: 1, w_gate: 1, w_file: 1, w_docket: 1, w_fight: 1, w_out: 1, w_terms: 1 }), 'canal']);
   const fri = { intro: 1, co_intro: 1, co_fight: 1, tip_scrip: 1, tip_climb: 1, tip_board: 1, e_alley: 1, clue_casings: 1, clue_otis: 1, e_street: 1, clue_runner: 1, clue_bike: 1, ch_1: 1, ch_2: 1 };
   points.unshift(
     ['friday, the alley', 'alley', { path: 'ember', intro: 1, co_intro: 1, co_fight: 1 }, 'block', 'friday'],

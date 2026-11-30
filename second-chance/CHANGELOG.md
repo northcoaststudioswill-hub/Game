@@ -1,5 +1,39 @@
 # Second Chance: changelog
 
+## v0.50.0 (Nov 30 2026): Wednesday, page nine
+
+The second name in Mrs. Calder's book, the reveal the week has been building to, told in three places in order: the
+courthouse for the evidence, Mrs. Calder for the terms, Josie for the truth. Tuesday's end card now goes ON TO
+WEDNESDAY.
+- **The Hall of Justice, after hours** (a new area): a marble lobby with the night desk, a clock on the back wall
+  stopped at 11:47, benches for witnesses, a records room behind a cage door, and up the stair a gallery with Judge
+  Pell's chambers and Dez's old office (ASST. DISTRICT ATTORNEY on the glass, his name painted out).
+- **Chapter 14, THE RECORDS ROOM.** Mr. Abernethy keeps the night desk and never collected Dez's keys. In the office:
+  the briefcase with brass corners Mags remembered, his last notes on the Long Night ("A HOUSE. NO ADDRESS. NO ROAD"),
+  and the records key. In the cage: the plea deal, with his name in a copperplate he never wrote and RECEIVED BY HAND.
+  THE HOUSE on the back, and the docket, where his forgery charges were withdrawn with no motion and no judge: SETTLED.
+  SEE ACCOUNT OF CALLOWAY, J. Then the grey men come for the file, two waves and THE PROCESS SERVER ("You have been
+  served, Mr. Calloway." "I've been dead. It's worse."). If Dez has met Teddy, Teddy is at the kerb and drives him to
+  the foot of the Rise (on the tab, if you like).
+- **Chapter 15, THE TERMS.** Mrs. Calder turns her book round: page nine, CALLOWAY, J. in a girl's hand, and under it
+  CALLOWAY, D. SURETY. Her account fell due on Friday at midnight; the surety was collected thirteen minutes early, at
+  11:47. The second name is his. And the hand that wrote it, on the plea deal and on page nine, is Mr. Tally's. Dez
+  answers like the prosecutor he was: a contract with a forged name on it is evidence. "Then bring your evidence to my
+  court, counsellor. Thursday, at midnight."
+- **Chapter 16, THE TRUTH.** Josie on the lift bridge, under the streetlamp their father read his loans by: why she
+  signed at sixteen, the 11:47 call, the term that made her leave ("if you ever found out, it all fell due"), and the
+  list on Saturday with her own name last. Then Tally at the end of the bridge: "I write everybody's name, Mr.
+  Calloway. For what it is worth, I wrote yours very carefully." The end card: to be continued, Thursday, her court.
+- **The big case** gains five leads (the plea deal, the docket, the judge's door, page nine, Tally's hand) and four
+  conclusions: THE POISON AND THE CURE, SHE PAID AND I STOOD BEHIND HER, THE CLERK WROTE IT, THE JUDGE WAS PAID IN
+  COMPLIMENTS. The burned-book ending of Sunday changes what Mrs. Calder and Josie say.
+- Also: Nell's hints for every Wednesday step; Nell at the stall with Wednesday's talk; thoughts in the courthouse, on
+  the bridge and at the stall; Teddy's Wednesday line; WHO'S WHO notes for Tally, Josie and Mrs. Calder; the map
+  shows the Hall of Justice; a notebook entry, PAGE NINE; a night grade (marble and brass) and Wednesday's music (a
+  slow two-note piano and a knock now and then); three Wednesday chapters in CHAPTERS.
+- New test: `tests/wednesday.js`. `tests/nights.js` gains three Wednesday checkpoints and `tests/cine.js` the four
+  Wednesday scenes.
+
 ## v0.49.0 (Nov 30 2026): the big case, CALLOWAY, J., and every night ends on a hook
 
 One case runs under the whole week: who is stealing souls in this city, and what Josie signed eleven years ago. Each

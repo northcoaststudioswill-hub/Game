@@ -35,16 +35,26 @@
     ['canal', 'stall', -14.2, 8.6, 2.4, {
       sat: 'Nell\'s coffee has put more men in the ground than the river. I\'d drink it out of a boot.',
       sun: 'Nell was the only one who came to the hearing. Sat at the back with a thermos. She didn\'t say a word. She didn\'t have to.',
-      mon: 'She asked me once why I never went back to the law. I told her I liked the hours. She let me have that. She always lets me have that.' }],
+      mon: 'She asked me once why I never went back to the law. I told her I liked the hours. She let me have that. She always lets me have that.',
+      wed: 'Tonight I went back to the law. The law hadn\'t missed me. Nell had kept my coffee warm for eleven years anyway.' }],
     ['canal', 'steps', -1.2, -13.2, 2.6, {
       sat: 'I put a Long Night deacon on the stand once. He smiled the whole way through, like a man who knew how it ends. Two weeks later I was the one under oath.',
       sun: 'They signed my name to a deal I never saw. Page nine, bottom right. My handwriting, better than I write it. That\'s how you know it\'s a professional.' }],
     ['canal', 'bridge', -26.0, 9.0, 2.6, {
       sat: 'I learned to read a contract on this bridge. Dad\'s loan papers, by streetlamp, when I was fourteen. The trouble\'s always on page nine.',
-      mon: 'Every contract has a page nine. The one where they tell you what you\'ve already lost.' }],
+      mon: 'Every contract has a page nine. The one where they tell you what you\'ve already lost.',
+      wed: 'Dad read his loans on this bridge. Tonight my sister\'s waiting on it. Nothing good has ever been said on this bridge. Maybe tonight\'s the night.' }],
     ['canal', 'owl', -31.0, 13.6, 2.4, {
       sat: 'I ate here the night I passed the bar. Dot gave me pie on the house. Said lawyers need fattening up before the world eats them.',
       sun: 'Dot still calls me counsellor. Nobody else does. Nobody else is allowed to.' }],
+    ['court', 'clock', 0, -6.6, 2.6, {
+      wed: 'Abernethy says the clock stopped on a Friday night eleven years ago, and the county never found the money to fix it. I know which Friday. I know which minute.' }],
+    ['court', 'benches', 8.6, 0.6, 2.4, {
+      wed: 'I used to tell witnesses on these benches that the truth was simple. It is. It\'s just never cheap, and somebody else always pays for it.' }],
+    ['court', 'cage', -6.6, -12.0, 2.4, {
+      wed: 'My first year, they kept me in this cage, indexing. I thought it was a punishment. It was the best education I ever had: everything in a city ends up in a drawer.' }],
+    ['court', 'door', 0, 6.4, 2.2, {
+      wed: 'The last time I walked out of that door, two reporters followed me to the corner and asked if I had anything to say. I didn\'t. I\'ve had eleven years to think of something. Still nothing.' }],
     ['canal', 'westwall', -37.4, 12.4, 2.6, {
       mon: 'There was never anything here but brick. I know. I used to walk Josie home this way, the year I was somebody.' }]
   ];

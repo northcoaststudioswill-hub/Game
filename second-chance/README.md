@@ -6,7 +6,8 @@ colours kept (a scarf, a red coat, a neon sign).
 
 You are Dez Calloway, a courier shot dead in Halloran Alley at 11:47 PM. At 11:48 a man with a ledger offers you
 your life back until dawn, on terms: find out who is stealing souls in this city. Friday night is the block around
-the Lethe and the wharf; Saturday and Sunday are Canal Street. The nights run straight on from one to the next, one
+the Lethe and the wharf; Saturday and Sunday are Canal Street; Monday climbs the Rise; Tuesday is the Lethe; Wednesday
+is the Hall of Justice and page nine. The nights run straight on from one to the next, one
 save, Dez carrying everything he has learned and bought. More nights are planned: the game is meant to grow to seven
 hours or more.
 
@@ -141,6 +142,21 @@ a recorded voice: see [voices/README.md](voices/README.md) and [voices/SCRIPT.md
 
 **Tuesday (v0.29):** on the house. The first name is Otis Greer, and what he owes is thirty years of free drinks to
 the newly dead. At closing time, her men come to the Lethe's door: stand aside, or stand in it.
+
+**Wednesday (v0.50):** page nine. The second name in Mrs. Calder's book, in three places, in order. The **Hall of
+Justice** after hours, a new area: Mr. Abernethy at the night desk, Dez's old office up the stair (his briefcase, and
+his own key to the records room), the records cage, the plea deal that ended him (his name in a copperplate he never
+wrote, RECEIVED BY HAND. THE HOUSE) and the docket (charges withdrawn: SETTLED. SEE ACCOUNT OF CALLOWAY, J.), the
+judge's painted-over door, and the grey men who come for the file, with THE PROCESS SERVER. Teddy is at the kerb if
+Dez knows him. Then **Mrs. Calder** turns her book round: CALLOWAY, J., and under it, CALLOWAY, D. SURETY. Her
+account fell due on Friday at midnight; the surety was collected at 11:47. Then **Josie**, on the lift bridge where
+their father read his loans, tells him the truth, and **Mr. Tally**, who wrote the name both times, comes to say that
+her court sits on Thursday. Three chapters (14 THE RECORDS ROOM, 15 THE TERMS, 16 THE TRUTH), new leads and
+conclusions for the big case, Nell's hints for every step, a night grade (marble and brass) and its own music.
+
+| The Hall of Justice | They came for the file | Page nine | The lift bridge |
+|---|---|---|---|
+| ![Hall](playtest/138-wed-hall.jpg) | ![Fight](playtest/139-wed-lobby-fight.jpg) | ![Page nine](playtest/140-wed-page-nine.jpg) | ![Bridge](playtest/141-wed-bridge.jpg) |
 
 On the side, Monday and Tuesday (v0.33): people on Canal Street at dusk until the grey men come; three final notices
 pinned to doors on Canal Street, to take down before anybody reads them; the man at the end of the Lethe's bar, who
@@ -563,6 +579,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/wednesday.js [shotsDir]` | Wednesday end to end from a save at the end of Tuesday: the courthouse (the stair to the office, the cage, the plea deal and the docket, the fight, a reload after it, Teddy's ride), page nine, Josie, Tally and the end card; checks the objective and the big case at every step |
 | `node tests/leads.js` | The big case on Friday: the new questions for Tally and Mags, the three places, all seven leads and four conclusions, and the CASES page |
 | `node tests/bot_pad.js [shotsDir] [minutes]` | A bot plays from NEW GAME on a simulated Xbox controller (sticks and buttons only, no teleporting) for 15 minutes of game time and reports every step reached, when, and anywhere it got stuck (`BOTTRACE=1` logs its position) |
 | `node tests/prologue.js [shotsDir]` | SEVEN HOURS EARLIER from NEW GAME: the cold open, every step of the afternoon, the fight, the board, and on into Friday's 11:31 opening; nothing saved before it ends. Other tests skip the prologue (`window.SC_NOPROLOGUE`, or `#noprologue`; `PROLOGUE=1` keeps it in `tests/shot.js`) |
@@ -607,7 +624,9 @@ arcade update from the arcade's own records, so only this game changes there.
 
 ## Planned
 
-- **Who Dez was, and the second name.** Eleven years ago Dez Calloway was the sharpest young prosecutor in the DA's
+- **Thursday: her court.** Dez argues his own case in Mrs. Calder's court at midnight: a contract with a forged name on it
+  is evidence, not a contract. Tally is the clerk of it.
+- **Who Dez was, and the second name** (played on Wednesday, v0.50). Eleven years ago Dez Calloway was the sharpest young prosecutor in the DA's
   office, building a case against the people who trade in signatures (the Long Night among them). A deal turned up
   with his forged signature on it; he was disbarred and facing prison, and the same week their father drank himself to
   death on the Lethe's stool. Josie, sixteen, went to Mrs. Calder's house and signed her own name against her
@@ -620,7 +639,15 @@ arcade update from the arcade's own records, so only this game changes there.
   case each so far. Next: Monday's and Tuesday's, then more for every night, and the places widened where they need
   room. Teddy's tab is meant to be collected later.
 
-## What was and was not tested (Nov 30 2026, v0.48)
+## What was and was not tested (Nov 30 2026, v0.50)
+
+- Pass: `tests/wednesday.js` (new), `chapters.js` (all fifteen, the three new Wednesday chapters among them, and the
+  save restored), `nights.js` (with three Wednesday checkpoints added), `cine.js` for the four Wednesday scenes,
+  `leads.js`, `cases.js`, `prologue.js` and `v46.js`. Each Wednesday scene was looked at frame by frame; two cameras
+  were moved (one was behind the lift bridge's counterweight frame). Not checked: Wednesday played by hand on a phone or
+  a controller, and the controller bot has not been run on Wednesday.
+
+## Earlier: what was tested for v0.48
 
 - Pass: `tests/prologue.js`, `cases.js` (eight runs), `v46.js`, `nights.js`, `athletics.js`, `edges.js`,
   `phone_ui.js`, `chapters.js` (all twelve and the save restored), `cine.js` (all seventeen, with the prologue

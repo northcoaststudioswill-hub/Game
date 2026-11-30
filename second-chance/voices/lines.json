@@ -234,6 +234,33 @@
   "note": ""
  },
  {
+  "scene": "fri.end",
+  "id": "fri.end.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The card said Josie's account fell due at midnight. It was a quarter past one.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.end",
+  "id": "fri.end.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Nobody had told me what happens to an account after it falls due. I had a feeling I was about to find out the expensive way.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.end",
+  "id": "fri.end.07",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "There was a clipping with my name on it pinned behind her photographs. She'd kept it eleven years. I'd spent eleven years trying to forget it.",
+  "when": "has('bc_clip')",
+  "note": ""
+ },
+ {
   "scene": "sat.open",
   "id": "sat.open.01",
   "who": "vo",
@@ -792,6 +819,33 @@
   "note": ""
  },
  {
+  "scene": "sat.end",
+  "id": "sat.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Sixty-one names on that list. The last one in Josie's own handwriting.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.end",
+  "id": "sat.end.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "People don't write their own name on a list like that. Not unless they want somebody to find it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.end",
+  "id": "sat.end.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "And eleven years ago, at 11:47, she called dispatch looking for me. I died at 11:47. I don't believe in coincidences. I believe in clocks.",
+  "when": "has('bc_log')",
+  "note": ""
+ },
+ {
   "scene": "sun.end",
   "id": "sun.end.01",
   "who": "vo",
@@ -846,6 +900,24 @@
   "note": ""
  },
  {
+  "scene": "sun.end",
+  "id": "sun.end.07",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie walked away into the mist like she'd been doing it all her life. She had. She'd been doing it all of mine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.08",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Abernethy said the judge retired to a house nobody could find the road to. On Monday, somebody sent me the road.",
+  "when": "has('bc_abernethy')",
+  "note": ""
+ },
+ {
   "scene": "mon.end",
   "id": "mon.end.01",
   "who": "vo",
@@ -878,6 +950,24 @@
   "who": "vo",
   "name": "DEZ (NARRATING)",
   "text": "In thirty years he never once let me pay for a drink. I was starting to understand why.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "mon.end",
+  "id": "mon.end.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "On the way out I passed the visitors' book. My sister's name, signed. Under it, mine, in a hand that wasn't mine. See page nine.",
+  "when": "has('bc_visitors')",
+  "note": ""
+ },
+ {
+  "scene": "mon.end",
+  "id": "mon.end.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I didn't turn the page. Some books you don't read. You wait for them to read you.",
   "when": "",
   "note": ""
  },
@@ -936,6 +1026,24 @@
   "note": ""
  },
  {
+  "scene": "tue.end",
+  "id": "tue.end.07",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Tomorrow, the second name. I asked her whose. She said I'd know it when I saw it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.08",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In this city, that's never good news. In my experience, it's never anybody else's.",
+  "when": "",
+  "note": ""
+ },
+ {
   "scene": "mon.holloway",
   "id": "mon.holloway.01",
   "who": "vo",
@@ -959,6 +1067,159 @@
   "who": "vo",
   "name": "DEZ (NARRATING)",
   "text": "I've met men who frightened me. This was the first time I'd met a ledger that could look back.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.open",
+  "id": "wed.open.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Wednesday. The second name in her book, and she wouldn't tell me whose. In my experience, when somebody won't tell you, you already know.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.open",
+  "id": "wed.open.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The Hall of Justice. I used to walk in here every morning at eight with a briefcase and a theory.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.open",
+  "id": "wed.open.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Eleven years, and the clock on the back wall still says eleven forty-seven. They told me it stopped the night I was suspended. I never checked. I wasn't coming back.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.open",
+  "id": "wed.open.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Mr. Abernethy still keeps the night desk. Forty years of stamping things. He stamped my first file and my last.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.open",
+  "id": "wed.open.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "On Sunday he told me the signature on the deal that ended me was better than mine. Tonight I'd come to look at it.",
+  "when": "F.bc_abernethy",
+  "note": ""
+ },
+ {
+  "scene": "wed.open",
+  "id": "wed.open.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "If anybody in this city knew where my file had gone to die, it was him.",
+  "when": "!F.bc_abernethy",
+  "note": ""
+ },
+ {
+  "scene": "wed.calder",
+  "id": "wed.calder.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "She was at her desk with the book open, writing, the way she had been on Monday. I had the feeling she'd been writing since Monday. Possibly since the city was founded.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.calder",
+  "id": "wed.calder.02",
+  "who": "holloway",
+  "name": "MRS. CALDER",
+  "text": "Mr. Calloway. You have been to the courthouse. You have the look of a man who has read his own file.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.josie",
+  "id": "wed.josie.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie was out on the lift bridge in the fog, with her elbows on the rail. Dad used to stand just there to read his loan papers by the streetlamp.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.josie",
+  "id": "wed.josie.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "He taught me to read a contract on this bridge when I was fourteen. The trouble is always on page nine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.josie",
+  "id": "wed.josie.03",
+  "who": "josie",
+  "name": "JOSIE",
+  "text": "You've been up the hill.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.josie",
+  "id": "wed.josie.04",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Page nine, Jo.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.josie",
+  "id": "wed.josie.05",
+  "who": "josie",
+  "name": "JOSIE",
+  "text": "...Page nine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.end",
+  "id": "wed.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Tally walked off into the fog with his ledger under his arm, like a man going home after a long day at the office. I suppose he was.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.end",
+  "id": "wed.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie stayed on the bridge. So did I. We didn't say much. We'd saved up eleven years of it, and it turned out most of it didn't need saying.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.end",
+  "id": "wed.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Tomorrow at midnight, Mrs. Calder's court would sit. Her clerk taking the minutes, her adjusters in the gallery, and the defendant already dead.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "wed.end",
+  "id": "wed.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I used to be good at this. Thursday, I'd find out if I still was.",
   "when": "",
   "note": ""
  },

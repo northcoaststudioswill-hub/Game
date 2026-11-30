@@ -26,7 +26,12 @@
     { id: 'abernethy', night: 'sun', title: 'MR. ABERNETHY, CLERK OF THE COURT', text: 'The plea deal with my name on it came by hand: a man in a grey hat. "Your signature, counsellor. Better than yours." The judge retired that year to a house nobody could find.' },
     { id: 'visitors', night: 'mon', title: 'THE VISITORS\' BOOK', text: 'In the hall of the house on the Rise: CALLOWAY, J. SIGNED. And under it, in the same hand that writes everything here: CALLOWAY, D. SEE PAGE NINE.' },
     { id: 'dinner', night: 'sun', title: 'TEDDY: THE JUDGE\'S DINNER', text: 'Judge Pell retired the year I was ruined, and at his dinner he toasted "the House, that keeps its books, and keeps its friends". Teddy asked which house. A grey hat walked him to his car.' },
-    { id: 'glass', night: 'tue', title: 'DAD\'S GLASS', text: 'On the Lethe\'s back shelf, the glass Otis kept. Folded inside it, eleven years old: "Paid. Both of them. Don\'t tell him. J."' }
+    { id: 'glass', night: 'tue', title: 'DAD\'S GLASS', text: 'On the Lethe\'s back shelf, the glass Otis kept. Folded inside it, eleven years old: "Paid. Both of them. Don\'t tell him. J."' },
+    { id: 'plea', night: 'wed', title: 'THE PLEA DEAL', text: 'Nine pages stapled to the Long Night file. My name on the last, in a copperplate I never wrote. On the back, in violet ink: RECEIVED BY HAND. THE HOUSE.' },
+    { id: 'docket', night: 'wed', title: 'THE DOCKET', text: 'People v. Calloway, D.: forgery. Withdrawn three weeks later, no motion, no judge. In the margin, in violet: SETTLED. SEE ACCOUNT OF CALLOWAY, J.' },
+    { id: 'pell', night: 'wed', title: 'THE JUDGE\'S DOOR', text: 'HON. A. PELL, under thin paint. Under the door, a card eleven years old: WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.' },
+    { id: 'terms', night: 'wed', title: 'PAGE NINE', text: 'In Mrs. Calder\'s book: CALLOWAY, J., in a girl\'s hand, pressing too hard. Under it, in copperplate: CALLOWAY, D. SURETY. The second name is mine.' },
+    { id: 'hand', night: 'wed', title: 'MR. TALLY\'S HAND', text: '"I write everybody\'s name, Mr. Calloway. It is the only thing I was ever good at. For what it is worth, I wrote yours very carefully."' }
   ];
   const DEDUCE = [
     { id: 'signed', a: 'mags', b: 'stool', title: 'SHE PAID DAD\'S TAB WITH HER NAME', text: 'Josie signed something on the Lethe\'s bar, the night before she left, and Dad\'s tab was paid in full. Sixteen years old.' },
@@ -38,6 +43,10 @@
     { id: 'framed', a: 'abernethy', b: 'clip', title: 'THE HOUSE FORGED MY NAME', text: 'The deal that ended me was carried by a man in a grey hat. The same hats that came for Josie\'s account.' },
     { id: 'nine', a: 'visitors', b: 'abernethy', title: 'PAGE NINE', text: 'My forged name wasn\'t only on a plea deal. It\'s in her book. There is always a page nine.' },
     { id: 'judge', a: 'dinner', b: 'abernethy', title: 'THE JUDGE WAS THE HOUSE\'S FRIEND', text: 'The judge who threw out my case toasted the House the night he retired, and then went to live where nobody could find him.' },
+    { id: 'cure', a: 'docket', b: 'plea', title: 'THE POISON AND THE CURE', text: 'The House forged the deal that ruined me, then sold my sister the cure. Not two problems. One invoice.' },
+    { id: 'surety', a: 'terms', b: 'glass', title: 'SHE PAID, AND I STOOD BEHIND HER', text: 'Josie paid for Dad and for me. They wrote me in as her surety, so when her account fell due and she hadn\'t paid, they collected me. At 11:47.' },
+    { id: 'clerk', a: 'hand', b: 'tally', title: 'THE CLERK WROTE IT', text: 'Tally keeps my account because Tally wrote it. The plea deal, page nine, the docket. One hand, the finest in the city.' },
+    { id: 'flowers', a: 'pell', b: 'dinner', title: 'THE JUDGE WAS PAID IN COMPLIMENTS', text: 'The House toasted Judge Pell at his dinner and left its card at his door. He let my case die; they let him retire.' },
     { id: 'both', a: 'glass', b: 'stool', title: 'SHE PAID FOR BOTH OF US', text: 'Dad\'s tab and my charges. Sixteen years old, and she paid for both, and told Otis never to tell me.' }
   ];
   SC.bigCase = function () {
