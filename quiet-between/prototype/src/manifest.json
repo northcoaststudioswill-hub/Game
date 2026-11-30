@@ -39,6 +39,7 @@
  "systems/34-standing-lore-bible-faction-standing-w.js",
  "systems/35-the-drop-loop-events-crew-tug-refits.js",
  "systems/35b-relics.js",
+ "systems/35c-her-bunk.js",
  "engine/36-flow.js",
  "engine/37-update-player.js",
  "engine/38-update-enemies-allies-crates-bolts.js",
