@@ -619,7 +619,11 @@ arcade update from the arcade's own records, so only this game changes there.
 
 ## What was and was not tested (Nov 30 2026, v0.48)
 
-- See the commit for the full run. `tests/bot_pad.js` (a controller bot, 15 minutes from NEW GAME) found and drove the
+- Pass: `tests/prologue.js`, `cases.js` (eight runs), `v46.js`, `nights.js`, `athletics.js`, `edges.js`,
+  `phone_ui.js`, `chapters.js` (all twelve and the save restored), `cine.js` (all seventeen, with the prologue
+  skipped), and, run by the animation work, `steps_rig`, `steps_fx` and `P2=1 playthrough.js ember`. In 15 minutes
+  of game time the controller bot plays from NEW GAME through the prologue and Friday to the skylight over Voss's
+  office. Not checked: the new movement and sounds on a real phone and a real controller, by a person. `tests/bot_pad.js` (a controller bot, 15 minutes from NEW GAME) found and drove the
   fixes to the prologue's ladder and roof marker, Friday's Lethe, quay, plank and alley markers, and the parked car
   on the lookout's route.
 
