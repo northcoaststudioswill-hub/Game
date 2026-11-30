@@ -5403,6 +5403,7 @@ const QB_CTX = {
   get facingVec() { return facingVec; },
   get spark() { return spark; },
   get PUFF_TEX() { return PUFF_TEX; },
+  get puff() { return puff; },
   get debris() { return debris; },
   get shake() { return shake; },
   get ENEMY_TYPES() { return ENEMY_TYPES; },
