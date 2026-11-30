@@ -8,8 +8,8 @@ const {chromium}=require('playwright');const path=require('path');
   window.KB=__oc.KEYS;window.tap=(k,n)=>{KB[k]=true;__oc.step(1/60,1);KB[k]=false;__oc.step(1/60,n||1)}});
  /* houses: the buildings by the camera are found and drawn */
  const h=await ev(()=>new Promise(res=>{__oc.OCF.home();__oc.OCF.go();window.__hold=false;let n=0;const o=gl.drawArrays.bind(gl);const bufs=new Set();
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__hold=true;const near=bldsNear(CITY,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180);res({near:near.length,meshes:near.filter(b=>b.mesh).length})}))}));
- ok(h.near>=5&&h.meshes>=5,'out on the street the houses are there ('+h.near+' near the camera, '+h.meshes+' built)');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__hold=true;const V=viewBox(),near=CITY.blds.filter(B=>!(B.x>V[1]||B.x+B.w<V[0]||B.y>V[3]||B.y+B.h<V[2]));res({near:near.length,meshes:near.filter(b=>b.mesh).length})}))}));
+ ok(h.near>=3&&h.meshes===h.near,'out on the street every house in view is there at once ('+h.meshes+' of '+h.near+' built)');
  /* the camera: no flying across town when the scene changes */
  const c=await ev(()=>new Promise(res=>{__oc.OCF.home();window.__hold=false;const L=[];const f=()=>{L.push([state,CAM.x,CAM.z]);if(L.length<90)requestAnimationFrame(f);else{window.__hold=true;let mx=0;for(let i=1;i<L.length;i++)if(L[i][0]===L[i-1][0])mx=Math.max(mx,Math.hypot(L[i][1]-L[i-1][1],L[i][2]-L[i-1][2]));res({mx:Math.round(mx),seen:[...new Set(L.map(x=>x[0]))].join('>')})}};
   requestAnimationFrame(f);setTimeout(()=>{state='deploy';uiSel=0;KB.KeyZ=true;setTimeout(()=>KB.KeyZ=false,80)},300)}));
