@@ -11,7 +11,7 @@
 
    Every piece is a group named "kind:name" in kit.cityPieces(), so a block can be swapped for real art later without
    touching its collision. kit.district() names where player one is. */
-GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera'], uses: ['props', 'physics'] }, (gb, me) => {
+GB.module('city', { needs: ['level', 'render', 'character', 'motion', 'sound', 'ui', 'camera'], uses: ['props', 'physics', 'items', 'powers'] }, (gb, me) => {
   const L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
   const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);

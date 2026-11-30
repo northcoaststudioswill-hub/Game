@@ -41,6 +41,14 @@ module.exports = { query: '?', config: { modules: { city: true }, things: [], mi
     }
     t.ok(hit, 'knocked into a ragdoll by the car');
   } },
+  { name: 'roots snare a pedestrian, who runs when they let go', run: async (t) => {
+    await t.ev(() => { const p = greybox.kit.pedestrians()[5]; greybox.gb.camera.cam.yaw = 0; greybox.kit.teleport(p.pos.x, p.pos.y, p.pos.z + 3); });
+    await t.ev(() => greybox.kit.power()); await t.step(0.2);
+    const s = await t.ev(() => greybox.kit.pedestrians().filter((p) => p.state === 'snared').length);
+    t.ok(s === 1, 'one snared');
+    await t.step(4.2);
+    t.ok(await t.ev(() => greybox.kit.pedestrians().filter((p) => p.state === 'snared').length) === 0, 'free again');
+  } },
   { name: 'a beast sends people running', run: async (t) => {
     const p = await t.ev(() => { const p = greybox.kit.pedestrians()[3]; return p.pos.toArray(); });
     await t.ev((p) => greybox.kit.place({ type: 'character', design: { species: 'spider' }, at: [p[0] + 2, 0.15, p[2]], brain: 'idle' }), p);

@@ -59,6 +59,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     if (off.length) keep.can = Object.fromEntries(off.map((k) => [k, false]));
     if (mv.climbAnywhere) keep.climbAnywhere = true;
     if (mv.stretch) keep.stretch = true;
+    if (mv.powers === false) keep.powers = false;
     if (Object.keys(keep).length) out.moves = keep;
     return out;
   }
@@ -93,7 +94,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
       const v = mv[k] === undefined ? 1 : mv[k];
       h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
     }
-    if (!cfg.species) h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button><button type="button" data-stretchy class="' + (mv.stretch ? 'on' : '') + '">stretchy limbs</button></div>';
+    if (!cfg.species) h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button><button type="button" data-stretchy class="' + (mv.stretch ? 'on' : '') + '">stretchy limbs</button><button type="button" data-powers class="' + (mv.powers === false ? '' : 'on') + '">druid powers</button></div>';
     if (!cfg.species) h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
     h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
     h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
@@ -131,6 +132,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
       el.classList.toggle('on', mv.can[el.dataset.can] !== false); apply();
     }
     if (el.hasAttribute('data-stretchy')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.stretch = !mv.stretch; el.classList.toggle('on', mv.stretch); apply(); }
+    if (el.hasAttribute('data-powers')) { const mv = st.cfg.moves = st.cfg.moves || {}; if (mv.powers === false) delete mv.powers; else mv.powers = false; el.classList.toggle('on', mv.powers !== false); apply(); }
     if (el.hasAttribute('data-anywhere')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.climbAnywhere = !mv.climbAnywhere; el.classList.toggle('on', mv.climbAnywhere); apply(); }
     if (el.dataset.act === 'save') save();
     if (el.dataset.act === 'reset') { st.cfg = full(st.cfg.species ? { species: st.cfg.species } : { body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }

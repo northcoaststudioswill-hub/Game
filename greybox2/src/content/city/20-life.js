@@ -97,6 +97,7 @@
       car.maxV = car.kind === 'bus' ? TUNE.carSpeed * 0.8 : TUNE.carSpeed + car.jit;
       const ln = car.lane, dir = ln.dir, front = car.s + dir * car.L / 2;
       car.honkT -= dt; car.grow += dt * 2.5;
+      if (car.snare > 0) { car.snare -= dt; car.v = 0; if (Math.random() < dt * 0.6) honk(car); syncCar(car); continue; }   // held by roots
       let target = car.maxV, emergency = false;
       for (const o of CARS) {   // queue behind the car ahead in the same lane
         if (o === car || o.lane !== ln || o.off) continue;
@@ -110,6 +111,8 @@
         if (amber && d < car.v * car.v / 12) continue;
         target = Math.min(target, Math.max(0, d - 0.5) * 1.2);
       }
+      const wa = wallAhead(car, front, dir);   // a root wall across the lane
+      if (wa < 30) target = Math.min(target, Math.max(0, wa - 1) * 1.2);
       const [cx, cz] = carPos(car), fx = ln.axis === 'x' ? dir : 0, fz = ln.axis === 'z' ? dir : 0;
       let seen = false;
       for (const u of users) {   // people and animals in the lane ahead: the driver reacts a beat late
@@ -132,6 +135,20 @@
       }
       syncCar(car);
     }
+  }
+  function wallAhead(car, front, dir) {   // the nearest root wall (kits/powers) across this car's lane
+    let best = Infinity;
+    if (!gb.powers) return best;
+    const ln = car.lane;
+    for (const w of gb.powers.WALLS) {
+      const s = w.solid;
+      if (s.y1 - s.y0 < 0.3) continue;
+      const lo = ln.axis === 'z' ? s.x0 : s.z0, hi = ln.axis === 'z' ? s.x1 : s.z1;
+      if (ln.c < lo - car.W / 2 || ln.c > hi + car.W / 2) continue;
+      const near = ln.axis === 'z' ? (dir > 0 ? s.z0 : s.z1) : (dir > 0 ? s.x0 : s.x1), d = (near - front) * dir;
+      if (d > -1 && d < best) best = d;
+    }
+    return best;
   }
   function hitByCar(car, u, fx, fz) {
     const v = car.v, b = u.b, side = (b.pos.x - car.g.position.x) * fz - (b.pos.z - car.g.position.z) * fx > 0 ? 1 : -1;
@@ -185,7 +202,7 @@
   for (let i = 0; i < 40; i++) makePed(i % 3);
   function knockPed(p, vx, vy, vz) {
     if (p.state === 'down') return;
-    p.state = 'down'; p.t = 0; p.cross = null;
+    p.state = 'down'; p.t = 0; p.cross = null; p.snare = 0;
     p.vel.set(vx, vy, vz);
     const h = Math.hypot(vx, vz) || 1;
     p.tiltAxis.set(vz / h, 0, -vx / h);   // fall the way you were pushed
@@ -232,6 +249,9 @@
         p.pos.x = inRoomX(p.pos.x, 0.3); p.pos.z = inRoomZ(p.pos.z, 0.3);
         p.tilt = damp(p.tilt, 1.45, 9, dt);
         if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+      } else if (p.state === 'snared') {   // held by roots; when they let go, run
+        p.snare -= dt; p.vel.set(0, 0, 0);
+        if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = p.snaredBy ? p.snaredBy.state.pos.clone() : p.pos.clone().add(new T.Vector3(1, 0, 0)); }
       } else if (p.state === 'up') {
         p.tilt = damp(p.tilt, 0, 5, dt);
         if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
@@ -266,7 +286,7 @@
           } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
         }
       }
-      if (p.state !== 'down' && p.state !== 'up') {
+      if (p.state !== 'down' && p.state !== 'up' && p.state !== 'snared') {
         p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
         const ox = p.pos.x, oz = p.pos.z;
         p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
@@ -282,7 +302,7 @@
       }
       p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
       p.point = damp(p.point, p.state === 'watch' ? 1 : 0, 6, dt);
-      if (p.state === 'down') continue;
+      if (p.state === 'down' || p.state === 'snared') continue;
       // Knocked flat by anyone at a sprint (or a beast at speed); otherwise they make room, and a walker bumping into
       // a player shoves her a little.
       for (const m of them) {
@@ -375,6 +395,16 @@
     pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
   }
 
+  // People and cars are targets for items, lock-on and powers: they can be hit, knocked and snared.
+  if (gb.items) gb.items.target(() => {
+    const out = [];
+    for (const p of PEDS) if (!p.off && p.state !== 'down') out.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale,
+      hit: (dir, force) => knockPed(p, dir.x * force * 0.6, 2.5, dir.z * force * 0.6),
+      snare: (secs, by) => { p.state = 'snared'; p.snare = secs; p.snaredBy = by; p.t = 0; p.cross = null; p.vel.set(0, 0, 0); } });
+    for (const car of CARS) if (!car.off && car.grow >= 1) out.push({ kind: 'car', o: car, pos: car.g.position, r: car.kind === 'bus' ? 1.6 : 1.2, h: car.H,
+      hit: () => honk(car), snare: (secs) => { car.snare = secs; car.v = 0; honk(car); } });
+    return out;
+  });
   // Name the district player one walks into (the first match wins, so the streets come last).
   let districtNow = null, districtT = 0;
   function updateDistrict(dt) {
