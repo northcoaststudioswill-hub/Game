@@ -118,7 +118,7 @@
     it.lens = [];
     for (let i = 0; i < n - 1; i++) it.lens.push(d.stick && i >= n - 3 ? (i === n - 2 ? d.stick : d.linkLen) : d.linkLen);
     if (d.stick) it.lens[n - 2] = d.stick;   // the last segment is the second nunchuck stick
-    it.cg = new T.Group(); scene.add(it.cg);
+    it.cg = new T.Group(); it.cg.userData.dynamic = true; scene.add(it.cg);
     it.cBalls = it.pts.map((p, i) => { const m = new T.Mesh(IGEO.ball, ITEM_MAT.joint); m.scale.setScalar(i === n - 1 ? (d.stick ? 0.017 : d.linkR * 1.6) : d.linkR); m.castShadow = true; it.cg.add(m); return m; });
     it.cBones = it.lens.map((l, i) => { const m = new T.Mesh(IGEO.bone, ITEM_MAT.bone); m.castShadow = true; it.cg.add(m); return m; });
     it.settled = false;
@@ -730,7 +730,11 @@
   }
   function updateWorldItems(dt) {
     for (const it of ITEMS.world) {
-      if (it.grounded && !it.flying) { if (it.pts) stepChain(it, dt); continue; }
+      if (it.grounded && !it.flying) {   // lying still: its chain settles, then sleeps until something moves it
+        if (it.pts && (it.sleepT || 0) < 1.5) { const before = it.pts[it.pts.length - 1].clone(); stepChain(it, dt); it.sleepT = before.distanceTo(it.pts[it.pts.length - 1]) < 1e-3 ? (it.sleepT || 0) + dt : 0; }
+        continue;
+      }
+      it.sleepT = 0;
       it.vel.y -= 14 * dt;
       it.pos.addScaledVector(it.vel, dt);
       it.rot.x += it.spin.x * dt; it.rot.y += it.spin.y * dt; it.rot.z += it.spin.z * dt;

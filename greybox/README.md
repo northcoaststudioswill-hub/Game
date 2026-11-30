@@ -78,6 +78,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `interior(spec)` | An enterable building: outside walls with doors (they swing open as she comes near) and windows (with ledges outside), storeys with switchback stairs up to the roof, partition walls with doorways, furniture. See the spec list below |
 | `apartment(x, z)`, `walkUp(x, z, floors)`, `shop(x, z)`, `subway(x, z, length)` | Ready-made interiors: a lobby and a flat with a fire escape; a walk-up with a stairwell, corridor and rooms on each storey and roof access; a shop with aisles and a back room; street stairs down to a platform with a track trench (it cuts a hole in the floor) |
 | `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90); returns its meshes |
+| `quality(tier)`, `renderStats()` | Shadow quality (auto, high, medium, low) and draw-call numbers: see Performance below |
 | `item(type, x, y, z, yaw)`, `give(type, draw)`, `take(type)`, `draw(type)`, `held()`, `inventory()`, `itemTypes()`, `defineItem(name, def)`, `onItemUse(fn)` | Weapons and tools: see Items below |
 | `attachModel(target, url, opts)`, `swapPiece(target, url, opts)`, `loadModel(url)`, `modelView(v)`, `detachModel(r)`, `onModelDrop(fn)`, `boneMaps` | Real art over the greybox: see Assets below |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
@@ -123,6 +124,27 @@ item is held, swung and aimed by her own rig. Art goes on later by joint names, 
   Joints are `[name, parent, [x, y, z], radius]` in the hand's frame with the grip at the origin: +z runs out of the
   thumb side of her fist, +y back toward her elbow. `aim` and `up` name the axes that point at the target and stay
   upright; `grip2` is a joint for the other hand; `holster` is back, hip or pocket.
+
+### Performance and quality
+
+The kit draws the scene in a few hundred draw calls instead of thousands, without changing the picture:
+- **Instancing**: meshes sharing a geometry and material (every joint ball and bone of every skeleton, lamp posts,
+  wheels) are drawn as one instanced batch per pair.
+- **Static merging**: meshes near the top of the scene that stay still for a second (blocks, buildings, street pieces)
+  are merged into one mesh per material per 48 m cell. If one later moves, changes material or hides, it leaves its
+  cell for good and the cell is rebuilt.
+- The originals stay in the scene on a layer the camera doesn't draw, so game code keeps moving, hiding, swapping and
+  raycasting them as usual. Transparent, skinned and multi-material meshes are drawn normally. Mark a mesh
+  `userData.noBatch = true` to keep it out, or `userData.dynamic = true` (on it or its parent) to instance it but
+  never merge it.
+- Hidden top-level objects (parked creatures, unused forms) skip matrix updates; asking for a world position still
+  gives a fresh one.
+
+**Quality** (Menu > Quality, `quality` in `greybox.config.js`, or `kit.quality('medium')`): `auto`, `high`, `medium`,
+`low`. Only shadows change: map size (2048 / 1024 / 512), softness and reach. `auto` picks from the device (phones get
+medium or low) and steps down a tier if the frame rate stays under 50 for four seconds. The choice is saved on the
+device. `kit.renderStats()` reports draw calls, triangles, batches and merged meshes. `batching: false` in the config
+turns batching off, for comparing.
 
 ### Assets: real art over the greybox
 
@@ -621,6 +643,7 @@ them.
 | greybox-v5 | `0cc2f13` | Interiors: kit.interior, apartment, walk-up, shop, subway, furniture, indoor camera cutaway |
 | greybox-v6 | `9b48204` | Asset swap path: glTF models on any skeleton by bone-name map, models in place of props, pieces and interiors, model / skeleton view |
 | greybox-v7 | `b853745` | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
+| greybox-v8 | (this commit) | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

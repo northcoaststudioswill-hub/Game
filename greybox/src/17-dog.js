@@ -442,8 +442,8 @@
   }
   function placeBall() {
     if (ball.state === 'hand' || ball.state === 'dog') {
-      scene.updateMatrixWorld();
       const n = ball.state === 'hand' ? nodes.handR : DN.chin;
+      n.updateWorldMatrix(true, false);   // just this joint's chain, not the whole scene
       ball.pos.setFromMatrixPosition(n.matrixWorld);
       ball.pos.y -= BALL_R * (ball.state === 'hand' ? 1.6 : 1.0);
       ball.vel.set(0, 0, 0);

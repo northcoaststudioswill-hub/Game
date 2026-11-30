@@ -1,6 +1,6 @@
   /* ---------------------------------------------------------------- CAMERA */
   const ray = new T.Raycaster();
-  const camDir = new T.Vector3();
+  const camDir = new T.Vector3(), camMeshes = { n: -1, list: [] };
   const fogAir = scene.fog, fogWater = new T.Fog(0x235f78, 0.5, 22);
   const skyColor = scene.background.clone(), waterColor = new T.Color(0x235f78);
   function updateCamera(dt) {
@@ -32,8 +32,10 @@
     let d = INSIDE ? Math.min(cam.dist, 4.2) : cam.dist;   // indoors the camera comes in close
     if (aimK > 0.01) d = lerp(d, Math.min(d, 2.6), aimK);
     ray.set(cam.target, camDir); ray.far = cam.dist + 0.3;
-    const hit = ray.intersectObjects(levelMeshes, false).find((q) => !q.object.userData.cut && q.object.visible);   // cut-away walls don't block it
-    if (hit) d = Math.max(0.5, hit.distance - 0.3);
+    if (camMeshes.n !== levelMeshes.length) { camMeshes.list = levelMeshes.filter((m) => !m.userData.floor); camMeshes.n = levelMeshes.length; }
+    if (camDir.y < -0.01 && !inLake(cam.target.x, cam.target.z) && !inPit(cam.target.x, cam.target.z)) d = Math.min(d, Math.max(0.5, cam.target.y / -camDir.y - 0.3));   // the floor, without testing its thousands of triangles
+    const hit = ray.intersectObjects(camMeshes.list, false).find((q) => !q.object.userData.cut && q.object.visible);   // cut-away walls don't block it
+    if (hit) d = Math.min(d, Math.max(0.5, hit.distance - 0.3));
     camera.position.copy(cam.target).addScaledVector(camDir, d);
     camera.lookAt(cam.target);
     if (cam.shake > 0.005) {   // after a knock

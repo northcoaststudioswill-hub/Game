@@ -42,5 +42,6 @@ window.GREYBOX_CONFIG = {
     // dog: { url: 'models/dog.glb', boneMap: { ... } },  mount: { ... },
     // pieces: [ { target: 'building:Office tower', url: 'models/office.glb' } ]   // a model in place of a grey piece
   },
+  quality: 'auto',       // shadows: 'auto' (from the device, steps down below 50 fps) | 'high' | 'medium' | 'low'
   tune: {}              // starting values for anything in TUNE (greybox.js, TUNING section)
 };
