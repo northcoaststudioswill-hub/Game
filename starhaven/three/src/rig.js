@@ -287,7 +287,7 @@
     const fig = { id, group: root, J, L, H, sims, st: { ph: 0, t: Math.random() * 10, spr: {}, blinkT: 2 + Math.random() * 3, look: [0, 0], lookT: 0, prev: null, vel: V(), yawPrev: null, bank: 0, leanA: 0 }, anim: { speed: 0, mode: 'idle', k: 0 } };
     fig.update = (dt, a) => animate(fig, dt, a || fig.anim);
     paintFace(fig, 0, 0, 0, 0);
-    if (SK) J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem });   // one seamless skin over the bones (src/body.js)
+    if (SK) { J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)
     compact(root);
     return fig;
   };
@@ -510,6 +510,55 @@
       const tie = new THREE.Mesh(new THREE.TorusGeometry(o.w0 * 0.75, o.w0 * 0.22, 6, 14), S.gfx.mat('#3a2a2e', {})); tie.rotation.x = Math.PI / 2; J.head.add(tie); this.tie = tie;   // the band at the top of the plait
     }
     this.reset = true;
+  }
+  // ---- planted feet. Each foot is planted in the world through its stance and swings in an arc to where the next
+  // step will land (predicted from her velocity); standing, a foot that has drifted too far takes a small step.
+  // Two-bone IK then sets hip and knee (the knee pointing the way she faces) and keeps the foot flat; the pelvis
+  // drops if a foot has to reach lower ground. Blended in and out, so a roll or a jump hands over cleanly.
+  const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _ax = V(), _ay = V(), _az = V();
+  function legIK(fig, dt, a, m) {
+    const J = fig.J, st = fig.st, H = fig.H, g = fig.group, on = a.mode !== 'roll' && a.mode !== 'air' && a.mode !== 'down' && !a.noIK && (J.acro || 0) < 0.05;
+    st.ikK = S.damp(st.ikK || 0, on ? 1 : 0, on ? 8 : 20, dt); if (st.ikK < 0.02) { st.feet = null; return; }
+    g.updateMatrixWorld(true);
+    const yaw = g.rotation.y, fw = V(Math.sin(yaw), 0, Math.cos(yaw)), rt = V(Math.cos(yaw), 0, -Math.sin(yaw)), vel = V(st.vel.x, 0, st.vel.z), sp = vel.length();
+    const run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), stride = H * (0.3 + 0.36 * run), stepT = stride / Math.max(sp, 0.4), lift = H * (0.045 + 0.07 * run);
+    const base = V().setFromMatrixPosition(g.matrixWorld), rest = sd => base.clone().addScaledVector(rt, sd * fig.hipX * 1.05);
+    const ground = p => (S.world && S.world.height ? Math.max(S.world.height(p.x, p.z), base.y - H * 0.3) : base.y);
+    if (!st.feet) st.feet = ['R', 'L'].map(n => { const sd = n === 'R' ? -1 : 1, r = rest(sd); return { n, sd, plant: r.clone(), pos: r.clone(), from: r.clone(), swing: false, idle: -1 }; });
+    const moving = sp > 0.3;
+    st.feet.forEach((f, i) => {
+      const r = rest(f.sd);
+      if (moving) {
+        const sf = 0.5 - 0.18 * run, cyc = stepT * 2;   // the share of a stride a foot is down: half at a walk, less at a run (both feet off the ground between steps)
+        const u = (((st.ph / Math.PI / 2) + (f.sd < 0 ? 0 : 0.5)) % 1 + 1) % 1, sw = u >= sf;
+        if (sw && !f.swing) { f.swing = true; f.from.copy(f.pos); } if (!sw && f.swing) { f.swing = false; f.plant.copy(f.pos); }
+        if (sw) { const s = (u - sf) / (1 - sf), land = r.clone().addScaledVector(vel, (1 - s) * (1 - sf) * cyc + sf * cyc * 0.5); f.pos.copy(f.from).lerp(land, S.smooth(s)); f.pos.y = ground(f.pos) + Math.sin(s * Math.PI) * lift; f.lifted = Math.sin(s * Math.PI); }
+        else { const off = f.plant.clone().sub(r); off.y = 0; const lim = stride * 0.7; if (off.length() > lim) { off.setLength(lim); f.plant.copy(r).add(off); }   /* never left too far behind (a start, a hard turn) */ f.pos.copy(f.plant); f.pos.y = ground(f.pos); f.lifted = 0; }
+        f.idle = -1;
+      } else {
+        const other = st.feet[1 - i]; if (f.idle < 0 && other.idle < 0 && f.plant.distanceTo(r) > H * 0.12) { f.idle = 0; f.from.copy(f.plant); }   // a small step to catch up (turning on the spot)
+        if (f.idle >= 0) { f.idle += dt / 0.24; const s = Math.min(1, f.idle); f.pos.copy(f.from).lerp(r, S.smooth(s)); f.pos.y = ground(f.pos) + Math.sin(s * Math.PI) * H * 0.035; if (s >= 1) { f.idle = -1; f.plant.copy(r); } }
+        else { f.pos.copy(f.plant); f.pos.y = ground(f.pos); }
+        f.swing = false; f.lifted = 0;
+      }
+    });
+    // the pelvis drops if a foot has to reach further than the leg is long
+    const l1 = J.kneeR.position.length(), l2 = J.ankR.position.length(); let drop = 0;
+    for (const f of st.feet) { const hp = V().setFromMatrixPosition(J['hip' + f.n].matrixWorld), t = f.pos.clone(); t.y += fig.ankH; const d = hp.distanceTo(t); if (d > (l1 + l2) * 0.985) drop = Math.max(drop, d - (l1 + l2) * 0.985); }
+    st.ikDrop = S.damp(st.ikDrop || 0, Math.min(drop, H * 0.05), 12, dt); J.body.position.y -= st.ikDrop * st.ikK; g.updateMatrixWorld(true);
+    for (const f of st.feet) {
+      const hip = J['hip' + f.n], knee = J['knee' + f.n], ank = J['ank' + f.n], w = st.ikK;
+      const Hw = V().setFromMatrixPosition(hip.matrixWorld), T = f.pos.clone(); T.y += fig.ankH;
+      let D = T.clone().sub(Hw), d = D.length(); const mx = (l1 + l2) * 0.999; if (d > mx) { D.multiplyScalar(mx / d); d = mx; }
+      const dir = D.clone().normalize(), bend = fw.clone().addScaledVector(dir, -fw.dot(dir)).normalize();
+      const a1 = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a1 * a1)), K = Hw.clone().addScaledVector(dir, a1).addScaledVector(bend, hh);
+      _ay.subVectors(Hw, K).normalize(); _az.copy(bend).addScaledVector(_ay, -bend.dot(_ay)).normalize(); _ax.crossVectors(_ay, _az).normalize();
+      _m4.makeBasis(_ax, _ay, _az); _q1.setFromRotationMatrix(_m4); hip.parent.getWorldQuaternion(_q2); _q1.premultiply(_q2.invert());
+      hip.quaternion.slerp(_q1, w); hip.updateMatrixWorld(true);
+      const kneeAng = Math.PI - Math.acos(S.clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+      _q1.setFromAxisAngle(V(1, 0, 0), kneeAng); knee.quaternion.slerp(_q1, w); knee.updateMatrixWorld(true);
+      _q1.setFromAxisAngle(V(0, 1, 0), yaw); if (f.lifted) _q1.multiply(_q2.setFromAxisAngle(V(1, 0, 0), 0.25 * f.lifted)); ank.parent.getWorldQuaternion(_q2); _q1.premultiply(_q2.invert()); ank.quaternion.slerp(_q1, w * 0.85); ank.updateMatrixWorld(true);   // flat on the ground; toes down a touch in the air
+    }
   }
   // ---- one figure, fewer draws: under each joint, the solid pieces that never change shape and share a material
   // are merged into one mesh (and one outline). Anything that is simulated, see-through or swapped about is left be.
@@ -795,7 +844,7 @@
     st.prev = (st.prev || V()).copy(gp);
     const yr = st.yawPrev == null ? 0 : S.angDiff(st.yawPrev, yaw) / Math.max(dt, 1e-3); st.yawPrev = yaw;
     const sp = a.speed || 0, run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), moving = sp > 0.12, sw = Math.min(1, sp / S.T.walk);
-    if (moving) st.ph += dt * sp / (H * (0.68 + run * 0.32)) * Math.PI;
+    if (moving) st.ph += dt * sp / (H * (fig.ankH ? 0.3 + 0.36 * run : 0.68 + run * 0.32)) * Math.PI;   // half a cycle a step; with planted feet, steps as long as the speed asks
     const ph = st.ph, s = Math.sin(ph), c = Math.cos(ph);
     let bob = 0, lean = 0, lift = 0, acro = null;
     if (moving) {
@@ -953,6 +1002,7 @@
       J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : S.damp(J.body.rotation.z, st.bank, 14, dt);
       J.acro = S.damp(J.acro || 0, 0, 6, dt);
     }
+    if (fig.ankH) legIK(fig, dt, a, m);   // planted feet (two-bone IK), after the pose and before anything reads the joints
     // ---- the face: blinks, looking about, a mouth that talks
     st.blinkT -= dt; let bl = 0; if (st.blinkT < 0.12) bl = st.blinkT > 0.06 ? 0.6 : st.blinkT > 0 ? 1 : 0.6; if (st.blinkT < -0.06) st.blinkT = Math.random() < 0.15 ? 0.22 : 2 + Math.random() * 3.5;   /* now and then a double blink */
     const mo = a.speaking ? Math.floor(st.t * 9) % 3 : 0;
