@@ -46,6 +46,7 @@ const path = require('path');
       const PR = SC.prologue, step = PR && PR.on ? 'prologue:' + PR.step : (SC.story && SC.story.pro ? 'friday-opening:' + SC.story.pro.step : 'friday');
       if (step !== lastStep) { out.steps.push(now() + '  ' + step + '  (' + ((document.getElementById('obj') || {}).textContent || '') + ')'); lastStep = step; stillT = 0; }
       if (SC.cine.active()) { if (t % 50 === 0) press('A'); pad.axes[0] = pad.axes[1] = 0; tick(); continue; }   // let a scene play, A now and then like an impatient player
+      if (U.pg) { pad.axes[0] = pad.axes[1] = 0; if (t % 24 === 0) press('A'); tick(); continue; }   // a story page: A turns it
       if (U.menuOpen) {
         // the case board: pin the two cards that are there, then close it
         if (document.querySelector('.board')) {
