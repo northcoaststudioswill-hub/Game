@@ -47,6 +47,7 @@ const RNS = { beats: {} };
 const C_daily = () => RNS.c && (RNS.c.daily || RNS.c.label);
 if (RN) {
   const C = RNS.c = OW ? { n: 0, r: mulberry(70719), site: 'camp', opp: 'outwork', weather: 'rain', tier: 2, event: null, short: 'The Outworks', label: 'The Outworks', name: 'The Outworks · Karaca\'s camp · Outwork League · acid rain · grade 2' } : DY ? makeDaily() : SAVE.pick ? boardContract(SAVE.pick) : makeContract(SAVE.runs || 0), r = C.r, rr = (a, b) => a + r() * (b - a);
+  if (C.opp === 'rival' && typeof rivalSetup === 'function') rivalSetup(C); // which tug, and what they remember
   HBS.drainMul = C.weather === 'storm' ? 1.35 : 1; if (SAVE.calm || SAVE.fed) { HBS.drainMul *= (SAVE.calm ? .95 : 1) * (SAVE.fed ? .9 : 1); SAVE.calm = SAVE.fed = 0; saveGame(); }
   if (C.weather === 'storm') { scene.fog.near = 10; scene.fog.far = 70; }
   if (C.weather === 'clear') { HBS.rainMesh.visible = false; HBS.noRain = true; scene.fog.far = 170; }
@@ -214,7 +215,7 @@ if (RN) {
     start() { G.musicForce = 'fight'; objective('The lower level · the core'); say('Something down here heard the lift.'); },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('The core · then the lift up'); } });
   E({ id: 'site', trigger: () => player.z < -14, cp: { x: 0, z: -9 },
-    spawn() { const n = 2 + C.tier; for (let i = 0; i < n; i++) { const [x, z] = edge(); spawnScaled(i % 3 === 2 ? T.g : T.a, x, z); } },
+    spawn() { const n = Math.max(1, 2 + C.tier + (C.rivalExtra || 0) - (C.truce ? 2 : 0)); for (let i = 0; i < n; i++) { const [x, z] = edge(); spawnScaled(i % 3 === 2 ? T.g : T.a, x, z); } },
     start() { G.musicForce = 'fight'; objective(`${C.short} · clear the ${C.opp === 'machines' ? 'machines' : 'crew'}`);
       if (C.opp === 'machines') say('The site\'s own machines, still guarding it from nobody.'); },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('The bunker · the lift down to the core'); } });
@@ -263,6 +264,7 @@ if (RN) MH.update = dt => {
   if (RNS.c.night) { hemi.intensity = .28; keyLight.intensity = .12; scene.fog.color.setRGB(.02, .025, .03); scene.background && scene.background.setRGB(.01, .012, .016);
     if (!RNS.lamp) { if (ATMO.sky) ATMO.sky.visible = false; if (HBS.stormMat) HBS.stormMat.opacity = (HBS.stormMat.opacity || 1) * .3; RNS.lamp = new THREE.PointLight(0xffe0b0, 26, 16, 1.4); scene.add(RNS.lamp); for (const q of POOLS) { q.m.material.color.setRGB(.3, 1.6, .4); q.m.material.opacity = .75; } }
     RNS.lamp.position.set(p.x + Math.sin(p.yaw) * 1.2, 2.2, p.z + Math.cos(p.yaw) * 1.2); }
+  rivalTick(dt);
   if (RNS.boss && RNS.boss.alive && RNS.bossDef && !RNS.bossHalf && RNS.boss.hp < RNS.boss.T.hp * .5) { RNS.bossHalf = true; const BB = RNS.bossDef; say(BB.who ? L(BB.who, BB.half) : BB.half); for (let i = 0; i < 2; i++) RNS.spawn && RNS.spawn(i); }
   if (RNS.secret && !RNS.secret.open) { const d = Math.hypot(p.x - RNS.secret.x, p.z - RNS.secret.z); RNS.secret.glint.material.opacity = SAVE.scanner || d < 6 || (hasCrew('NOOR') && crewLvl('NOOR') >= 2) || (hasCrew('MIRIAM') && crewLvl('MIRIAM') >= 2) ? .5 + .4 * Math.sin(G.t * 5) : 0; } else if (RNS.secret) RNS.secret.glint.material.opacity = 0;
   if (S.extract && !S.done && !RNS.pushAsked && !C_daily() && WXF.state !== 'here' && WXF.state !== 'gone' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) { RNS.pushAsked = true; G.input = false;

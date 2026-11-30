@@ -3412,6 +3412,56 @@ function oneMoreRoom() {
   objective('One more room · the deep store in the bunker · then the pad again'); say('One more room. There is always one more room. That\'s how they get you.', L('NOOR~', 'Your filter\'s draining faster down there. I\'m watching it. I\'m not happy.'));
   if (!G.enc || G.enc.done) { G.enc = null; }
 }
+// ---------------------------------------------------------------- rival crews: the other tugs remember you
+// Lore Bible: "Rival convict crews: other concession tugs, paid by the haul; contest wrecks, rob rivals." Three of them
+// work this coast. Each keeps a grudge: beating their captain, robbing their banked salvage, or letting them go all
+// count, and the next time they're on a site with you they say so. A grudge brings more of them and worse manners; a
+// truce means they split the site with you and pass on a warning. Between drops the band carries news of them.
+const RIVALS = {
+  gannet: { ship: 'Gannet', cap: 'FLETCHER', title: 'Captain Fletcher of the Gannet',
+    first: ['That\'s Gannet salvage, convict. We were here first.', 'We\'re always here first.'],
+    grudge: ['You again. You cost me a captain\'s share and a tooth.', 'I kept the tooth. I\'m going to give it back to you.'],
+    truce: ['Commander. East half\'s ours, west half\'s yours. Nobody has to bleed for it.', 'And a word: wardens were on the shelf this morning. Watch your back.'],
+    half: 'Gannet! All of you, off the skiff!', news: 'The Gannet came in light from the Gull Shelf. Fletcher\'s telling the band it was the weather. It wasn\'t the weather.' },
+  fair: { ship: 'Fair Weather', cap: 'WAINWRIGHT', title: 'Captain Wainwright of the Fair Weather',
+    first: ['Lindqvist pays me a bonus for every convict tug that comes home light, Commander.', 'Nothing personal. You\'re a line in somebody\'s budget. So am I.'],
+    grudge: ['My crew drew lots for who gets to hit you first. I rigged it.', 'Then I rigged it again.'],
+    truce: ['I\'m not here for you today. Concession\'s paying double for wardens\' sightings, and you\'re not one.', 'Take the bunker. I\'ll take the rest. Don\'t make me regret this.'],
+    half: 'Fair Weather! Earn your bonus!', news: 'The Fair Weather is running two men short since the last storm. Wainwright\'s hiring, she says. Nobody\'s applying.' },
+  kind: { ship: 'Kind Regards', cap: 'TOLLIVER', title: 'Captain Tolliver of the Kind Regards',
+    first: ['Good afternoon. We\'ll be taking that, with kind regards.', 'It\'s the name of the tug. It\'s also how we rob people.'],
+    grudge: ['You took our cache, Commander. We took it personally.', 'Kind regards. Unkindly meant.'],
+    truce: ['Commander, a pleasure. Shall we not do this today?', 'The bunker\'s yours. We\'ll pick the edges. Wardens are inbound later, by the way. Kindly.'],
+    half: 'Regards! All hands, please!', news: 'The Kind Regards is selling a dead satellite to the depot, polite as anything. Tolliver sends his regards. To you. By name.' },
+};
+function rivalMem(k) { SAVE.rivals = SAVE.rivals || {}; return SAVE.rivals[k] = SAVE.rivals[k] || { met: 0, beat: 0, spared: 0, robbed: 0, grudge: 0 }; }
+// called when a contract's opposition is a rival crew: which tug, what they remember, and what that changes
+function rivalSetup(C) {
+  const keys = Object.keys(RIVALS), k = keys[(C.n || 0) % keys.length], R = RIVALS[k], m = rivalMem(k);
+  C.rival = k; C.truce = m.grudge <= -1; C.rivalExtra = m.grudge >= 3 ? 2 : m.grudge >= 1 ? 1 : 0;
+  const plan = m.met === 0 ? R.first : C.truce ? R.truce : m.grudge > 0 ? R.grudge : R.first;
+  BOSSES.rival = { name: R.cap, who: R.cap + '!', title: R.title, plan, half: R.half };
+  m.met++; SAVE.lastRival = k; saveGame();
+  // their banked salvage, sitting by where their skiff came down: take it and they'll know who did
+  RNS.rivalCache = item('rv-cache', `The ${R.ship}'s banked salvage`, 90 + C.tier * 20, 13, -37, 'cable');
+  after(() => say(L(R.cap + '~', m.met === 1 ? `This is the ${R.ship}. We see your skiff, convict.` : C.truce ? `${R.ship} here. We remember you. In a good way, for once.` : `${R.ship} here. We remember you.`),
+    m.met > 1 ? (m.robbed ? `The ${R.ship}. I robbed them last time. They\'ll have counted.` : m.spared ? `The ${R.ship}. I let their captain walk last time. We\'ll see what that bought.` : m.beat ? `The ${R.ship}. I put their captain on the grit last time.` : `The ${R.ship} again.`) : `The ${R.ship}. Another convict tug, paid by the haul, same as us.`), 7000);
+}
+function rivalTick(dt) {
+  const C = RNS.c; if (!C || C.opp !== 'rival' || !C.rival) return; const R = RIVALS[C.rival], m = rivalMem(C.rival), B = RNS.boss;
+  if (RNS.rivalCache && RNS.rivalCache.taken && !RNS.rivalRobbed) { RNS.rivalRobbed = true; m.robbed++; m.grudge += 2; saveGame();
+    say(`The ${R.ship}'s cache. Their week's work, in one bundle, and now it's mine.`, 'That\'s what the Drop is. I don\'t have to like that I\'m good at it.'); }
+  // their captain, down on one knee: let them limp home, or finish it
+  if (B && B.alive && !RNS.rivalAsked && B.hp < B.T.hp * .2) { RNS.rivalAsked = true;
+    choose(`${R.title} is down on one knee in the grit.`, [
+      { text: 'Let them limp back to their skiff. (They\'ll remember it.)', fn: () => { m.spared++; m.grudge -= 1; saveGame(); B.alive = false; B.fled = true; B.h.root.visible = false; if (B.bar) B.bar.g.visible = false;
+        say(L(R.cap, '...Why?'), L('TENDER', 'Because somebody\'s counting, and it isn\'t going to be me.'), `The ${R.ship}'s skiff lifts without its salvage. It lifts with its captain.`); } },
+      { text: 'Finish it.', fn: () => { say('I don\'t let people walk away from me with a debt. Not today.'); } }]); }
+  if (B && !B.alive && !B.fled && !RNS.rivalBeat) { RNS.rivalBeat = true; m.beat++; m.grudge += 1; saveGame(); }
+}
+// between drops: news of them on the band
+if (TG && SAVE.lastRival && SAVE.rivalNews !== (SAVE.lastDrop && SAVE.lastDrop.id)) { SAVE.rivalNews = SAVE.lastDrop && SAVE.lastDrop.id; saveGame();
+  after(() => say(L('TUG BAND~', RIVALS[SAVE.lastRival].news)), 16000); }
 // ---------------------------------------------------------------- crew: two can come down, they can get hurt, and each has something personal
 const hasCrew = n => SAVE.companion === n || SAVE.companion2 === n;
 const crewOn = () => [SAVE.companion, SAVE.companion2].filter(n => n && COMPANIONS[n] && !(n === 'MIRIAM' && SAVE.landing));
@@ -3501,6 +3551,7 @@ const RNS = { beats: {} };
 const C_daily = () => RNS.c && (RNS.c.daily || RNS.c.label);
 if (RN) {
   const C = RNS.c = OW ? { n: 0, r: mulberry(70719), site: 'camp', opp: 'outwork', weather: 'rain', tier: 2, event: null, short: 'The Outworks', label: 'The Outworks', name: 'The Outworks · Karaca\'s camp · Outwork League · acid rain · grade 2' } : DY ? makeDaily() : SAVE.pick ? boardContract(SAVE.pick) : makeContract(SAVE.runs || 0), r = C.r, rr = (a, b) => a + r() * (b - a);
+  if (C.opp === 'rival' && typeof rivalSetup === 'function') rivalSetup(C); // which tug, and what they remember
   HBS.drainMul = C.weather === 'storm' ? 1.35 : 1; if (SAVE.calm || SAVE.fed) { HBS.drainMul *= (SAVE.calm ? .95 : 1) * (SAVE.fed ? .9 : 1); SAVE.calm = SAVE.fed = 0; saveGame(); }
   if (C.weather === 'storm') { scene.fog.near = 10; scene.fog.far = 70; }
   if (C.weather === 'clear') { HBS.rainMesh.visible = false; HBS.noRain = true; scene.fog.far = 170; }
@@ -3668,7 +3719,7 @@ if (RN) {
     start() { G.musicForce = 'fight'; objective('The lower level · the core'); say('Something down here heard the lift.'); },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('The core · then the lift up'); } });
   E({ id: 'site', trigger: () => player.z < -14, cp: { x: 0, z: -9 },
-    spawn() { const n = 2 + C.tier; for (let i = 0; i < n; i++) { const [x, z] = edge(); spawnScaled(i % 3 === 2 ? T.g : T.a, x, z); } },
+    spawn() { const n = Math.max(1, 2 + C.tier + (C.rivalExtra || 0) - (C.truce ? 2 : 0)); for (let i = 0; i < n; i++) { const [x, z] = edge(); spawnScaled(i % 3 === 2 ? T.g : T.a, x, z); } },
     start() { G.musicForce = 'fight'; objective(`${C.short} · clear the ${C.opp === 'machines' ? 'machines' : 'crew'}`);
       if (C.opp === 'machines') say('The site\'s own machines, still guarding it from nobody.'); },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('The bunker · the lift down to the core'); } });
@@ -3717,6 +3768,7 @@ if (RN) MH.update = dt => {
   if (RNS.c.night) { hemi.intensity = .28; keyLight.intensity = .12; scene.fog.color.setRGB(.02, .025, .03); scene.background && scene.background.setRGB(.01, .012, .016);
     if (!RNS.lamp) { if (ATMO.sky) ATMO.sky.visible = false; if (HBS.stormMat) HBS.stormMat.opacity = (HBS.stormMat.opacity || 1) * .3; RNS.lamp = new THREE.PointLight(0xffe0b0, 26, 16, 1.4); scene.add(RNS.lamp); for (const q of POOLS) { q.m.material.color.setRGB(.3, 1.6, .4); q.m.material.opacity = .75; } }
     RNS.lamp.position.set(p.x + Math.sin(p.yaw) * 1.2, 2.2, p.z + Math.cos(p.yaw) * 1.2); }
+  rivalTick(dt);
   if (RNS.boss && RNS.boss.alive && RNS.bossDef && !RNS.bossHalf && RNS.boss.hp < RNS.boss.T.hp * .5) { RNS.bossHalf = true; const BB = RNS.bossDef; say(BB.who ? L(BB.who, BB.half) : BB.half); for (let i = 0; i < 2; i++) RNS.spawn && RNS.spawn(i); }
   if (RNS.secret && !RNS.secret.open) { const d = Math.hypot(p.x - RNS.secret.x, p.z - RNS.secret.z); RNS.secret.glint.material.opacity = SAVE.scanner || d < 6 || (hasCrew('NOOR') && crewLvl('NOOR') >= 2) || (hasCrew('MIRIAM') && crewLvl('MIRIAM') >= 2) ? .5 + .4 * Math.sin(G.t * 5) : 0; } else if (RNS.secret) RNS.secret.glint.material.opacity = 0;
   if (S.extract && !S.done && !RNS.pushAsked && !C_daily() && WXF.state !== 'here' && WXF.state !== 'gone' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) { RNS.pushAsked = true; G.input = false;
@@ -6129,7 +6181,7 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); // for scripted checks
+Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 // ---------------------------------------------------------------- controllers

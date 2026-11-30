@@ -10,7 +10,7 @@ Picked by Will in four rounds of cards (story, gameplay, quality and platforms, 
 
 ## Gameplay and systems
 5. **Enemy variety** (done 30 Nov): each family fights its own way (wardens hold a line with shields, rival convicts grab salvage and run, colony machines don't flinch).
-6. **Rival crew stories**: the other tugs get names, captains and grudges, and remember what you did to them.
+6. **Rival crew stories** (done 30 Nov): the other tugs get names, captains and grudges, and remember what you did to them.
 7. **Tender's skills**: earned at story beats, not by grinding.
 8. **Her bunk** (done 30 Nov): Tender's own corner on the tug (the harness bell, the Roll notice, the relics).
 

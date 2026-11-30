@@ -410,3 +410,12 @@ Drops are the main activity of the game once they open (after Struck), with the 
 - **Day 63** (`#ff2`), between The Roll and Medals. Thirteen days into the Drop. Teaches spare filters, acid pools, the carry limit (the plates and the chamber won't both fit: make trips), thieves who drop what they took when hit. Then "Back to before".
 - Flash-forwards are cooler and washed out, darker at the edges, with a card saying when we are; diamonds on the chapter map. Chapter order: cold open, A Loud Knock, The Roll, Day 63, Medals, Midwatch, Struck.
 - To add one: a MISSIONS entry, the FF flag, a FLASH entry, a link in the NEXT chain.
+
+### Rival crews (30 Nov)
+Three convict tugs work this coast and remember you (`prototype/src/systems/32b-rival-crews.js`): the **Gannet** (Captain Fletcher), the **Fair Weather** (Captain Wainwright) and the **Kind Regards** (Captain Tolliver, who robs people politely). On a rival-crew contract one of them is on the site:
+- They hail you on the band by your history: first meeting, a grudge, or a truce.
+- Their banked salvage sits by their skiff: take it and the grudge goes up by two.
+- When their captain is down on one knee: let them limp home (grudge down; you'll hear about it) or finish it (grudge up).
+- A grudge brings one or two more of them and worse manners; a truce (grudge below zero) means two fewer, a split site, and a warning about wardens.
+- Between drops, the tug band carries news of whoever you last met.
+Names checked against the Sootborn branch.
