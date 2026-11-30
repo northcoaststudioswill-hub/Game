@@ -91,7 +91,7 @@
       if (it.jump && atTop) {
         if (c.flier) { cr.state = 'fly'; cr.vel.y = 6; } else { cr.state = 'land'; cr.vel.y = c.jumpV || 5; }
         cr.grounded = false;
-      } else cr.vel.y = damp(cr.vel.y, clamp((floatY - cr.pos.y) * 3, -2, 2), 5, dt);
+      } else cr.vel.y = damp(cr.vel.y, it.down ? -Math.max(2.5, c.swim * 0.8) : clamp((floatY - cr.pos.y) * 3, -2, 2), 5, dt);   // hold crouch: dive under
       if (cr.stuckT > 0.4) { cr.vel.y = 6.5; cr.state = 'land'; cr.stuckT = 0; }   // scramble out at the edge
     }
     const R = c.radius, ox = cr.pos.x, oz = cr.pos.z;
@@ -147,7 +147,14 @@
     if (kind === 'eagle') { cr.act = { name: 'screech', t: 0, dur: 0.8 }; sfx('screech', 1, cr.pos); }
     if (kind === 'shiba') { cr.act = { name: 'bark', t: 0, dur: 0.6 }; sfx('bark', 1, cr.pos); gb.character.say(cr.char, 'Woof!'); }
     if (kind === 'rat') { cr.act = { name: 'bark', t: 0, dur: 0.5 }; sfx('squeak', 1, cr.pos); gb.character.say(cr.char, 'Squeak!'); }
-    if (kind === 'ocelot') { cr.act = { name: 'roar', t: 0, dur: 1.4 }; sfx('roar', 1, cr.pos); }
+    if (kind === 'ocelot') {   // the dash: a pounce on land, a barrel roll in the air, a burst of speed in the water
+      if ((cr.dashCool || 0) > 0) return;
+      const fx = Math.sin(cr.yaw), fz = Math.cos(cr.yaw);
+      if (cr.state === 'land' && cr.grounded) { cr.vel.x += fx * 9; cr.vel.z += fz * 9; cr.vel.y = 7; cr.grounded = false; }
+      else if (cr.state === 'fly') { cr.spin = 1e-4; cr.vel.x += fx * 10; cr.vel.z += fz * 10; }
+      else if (cr.state === 'swim') { cr.vel.x += fx * 7; cr.vel.z += fz * 7; }
+      cr.dashCool = 0.9; cr.act = null; sfx('whoosh', 1, cr.pos);
+    }
     if (kind === 'snake') {
       cr.act = { name: 'strike', t: 0, dur: 0.5 };
       cr.vel.x += Math.sin(cr.yaw) * 5; cr.vel.z += Math.cos(cr.yaw) * 5; sfx('hiss', 1, cr.pos);

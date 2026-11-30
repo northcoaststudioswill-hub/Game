@@ -1,14 +1,15 @@
 /* DOG: a companion (from greybox v22: the Shiba Inu). It follows its owner (and runs beside the mount when she
    rides), swims, sits when she stops, barks now and then, fetches a ball she throws, does tricks on command
-   (V, or Dog trick: sit, beg, speak, spin) and can be petted (interact next to it).
+   (V, or Dog trick: sit, down, paw, beg, roll over, play dead, spin, speak) and can be petted (interact next to it).
 
      { "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
 
    owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies). */
 GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interact', 'input', 'sound', 'ui'], uses: ['props', 'mount'] }, (gb) => {
   const DOGS = [];
-  const TRICKS = ['sit', 'beg', 'speak', 'spin'];
-  const TRICK_LABEL = { sit: 'Sit', beg: 'Beg', speak: 'Speak', spin: 'Spin' };
+  const TRICKS = ['sit', 'lie', 'paw', 'beg', 'rollover', 'dead', 'spin', 'speak'];
+  const TRICK_LABEL = { sit: 'Sit', lie: 'Down', paw: 'Paw', beg: 'Beg', rollover: 'Roll over', dead: 'Play dead', spin: 'Spin', speak: 'Speak' };
+  const TRICK_DUR = { paw: 2.5, beg: 3, rollover: 1.4, dead: 4, spin: 1.4, speak: 1.2 };   // sit and down hold until she walks away
   const rnd = (a, b) => a + Math.random() * (b - a);
   const ownerOf = (c) => gb.character.ALL.find((o) => o.player === c.dog.owner && !o.creature) || gb.character.ALL.find((o) => o.player === c.dog.owner);
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -21,15 +22,17 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
     I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined;
     if (!cr) return;
     const o = ownerOf(c);
-    if (!o || !o.state) return;
+    if (!o || !o.state || D.aboard) return;   // riding behind her on the mount: content/mount holds it there
     const op = (o.riding && o.riding.creature) ? o.riding.creature.pos : o.state.pos, me = cr.pos;
     D.barkT -= dt;
+    if (cr.state === 'swim') D.wet = true;
+    else if (D.wet && cr.grounded) { D.wet = false; if (!D.trick) act(cr, 'shake', 1.2, true); gb.sound.sfx('splash', 0.4, cr.pos); }   // shake off the water
     // left far behind (or fell out of the world): it catches up
     if (flat(op, me) > 45 || me.y < -15) { gb.motion.teleport(c, op.x - Math.sin(o.state.yaw) * 1.5, Math.max(op.y, 0), op.z - Math.cos(o.state.yaw) * 1.5); D.mode = 'follow'; return; }
     if (D.trick) {   // a trick plays out, then it is back to following
       D.trick.t += dt;
       if (D.trick.name === 'spin') cr.yaw += dt * 9;
-      if (D.trick.t > D.trick.dur || (D.trick.name === 'sit' && flat(op, me) > 4)) { D.trick = null; if (cr.act && cr.act.name !== 'bark') cr.act = null; }
+      if (D.trick.t > D.trick.dur || ((D.trick.name === 'sit' || D.trick.name === 'lie') && flat(op, me) > 4)) { D.trick = null; if (cr.act && cr.act.name !== 'bark') cr.act = null; }
       return;
     }
     if (D.mode === 'fetch') {
@@ -57,13 +60,16 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
     // following: trot to keep up, run when far, rest when she is still
     const d = flat(op, me), near = D.near;
     if (d > near) {
-      if (cr.act && cr.act.name === 'sit') cr.act = null;
+      if (cr.act && (cr.act.name === 'sit' || cr.act.name === 'lie' || cr.act.name === 'bow')) cr.act = null;
       toward(c, op.x, op.z, d > 4 ? 1 : 0.6); I.sprint = d > 3.5;
       I.jump = op.y > me.y + 0.5 && cr.grounded && Math.random() < 0.05;   // hop up after her
       D.restT = 0;
     } else {
       D.restT += dt;
-      if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
+      const dancing = o.state && o.state.act && o.state.act.type === 'emote' && o.state.act.name === 'dance';
+      if (dancing && cr.state === 'land' && (!cr.act || cr.act.name !== 'bow')) act(cr, 'bow', 1.5);   // she dances: it wants to play
+      else if (D.restT > 10 && cr.state === 'land' && (!cr.act || cr.act.name === 'sit')) act(cr, 'lie', Infinity);
+      else if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
       if (D.barkT < 0 && cr.state === 'land') { act(cr, 'bark', 0.6, false); gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
     }
   }
@@ -104,11 +110,12 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   function trick(c, name) {
     const cr = c.creature; if (!cr || c.dog.mode !== 'follow') return false;
     name = name || TRICKS[c.dog.nextTrick++ % TRICKS.length];
-    c.dog.trick = { name, t: 0, dur: name === 'sit' ? Infinity : name === 'beg' ? 2.4 : name === 'speak' ? 1.2 : 1.3 };
-    if (name === 'sit') act(cr, 'sit', Infinity);
-    else if (name === 'beg') act(cr, 'rear', 2.4);
-    else if (name === 'speak') { act(cr, 'bark', 1.2); gb.sound.sfx('bark', 1, cr.pos); }
-    else cr.act = null;
+    if (!TRICKS.includes(name)) return false;
+    const dur = TRICK_DUR[name] || Infinity;
+    c.dog.trick = { name, t: 0, dur };
+    if (name === 'speak') { act(cr, 'bark', dur); gb.sound.sfx('bark', 1, cr.pos); }
+    else if (name === 'spin') cr.act = null;
+    else act(cr, name, dur);
     gb.ui.toast(c.dog.label + ': ' + TRICK_LABEL[name]);
     return true;
   }
@@ -124,7 +131,7 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
     pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
     prompt: (c) => 'Pet the ' + dogNear(c, 2.4).dog.label,
-    use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'bark', 1.0); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
+    use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'pet', 1.6); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
 
   function makeDog(s) {
     const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });

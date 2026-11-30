@@ -4260,7 +4260,7 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
       if (it.jump && atTop) {
         if (c.flier) { cr.state = 'fly'; cr.vel.y = 6; } else { cr.state = 'land'; cr.vel.y = c.jumpV || 5; }
         cr.grounded = false;
-      } else cr.vel.y = damp(cr.vel.y, clamp((floatY - cr.pos.y) * 3, -2, 2), 5, dt);
+      } else cr.vel.y = damp(cr.vel.y, it.down ? -Math.max(2.5, c.swim * 0.8) : clamp((floatY - cr.pos.y) * 3, -2, 2), 5, dt);   // hold crouch: dive under
       if (cr.stuckT > 0.4) { cr.vel.y = 6.5; cr.state = 'land'; cr.stuckT = 0; }   // scramble out at the edge
     }
     const R = c.radius, ox = cr.pos.x, oz = cr.pos.z;
@@ -4316,7 +4316,14 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     if (kind === 'eagle') { cr.act = { name: 'screech', t: 0, dur: 0.8 }; sfx('screech', 1, cr.pos); }
     if (kind === 'shiba') { cr.act = { name: 'bark', t: 0, dur: 0.6 }; sfx('bark', 1, cr.pos); gb.character.say(cr.char, 'Woof!'); }
     if (kind === 'rat') { cr.act = { name: 'bark', t: 0, dur: 0.5 }; sfx('squeak', 1, cr.pos); gb.character.say(cr.char, 'Squeak!'); }
-    if (kind === 'ocelot') { cr.act = { name: 'roar', t: 0, dur: 1.4 }; sfx('roar', 1, cr.pos); }
+    if (kind === 'ocelot') {   // the dash: a pounce on land, a barrel roll in the air, a burst of speed in the water
+      if ((cr.dashCool || 0) > 0) return;
+      const fx = Math.sin(cr.yaw), fz = Math.cos(cr.yaw);
+      if (cr.state === 'land' && cr.grounded) { cr.vel.x += fx * 9; cr.vel.z += fz * 9; cr.vel.y = 7; cr.grounded = false; }
+      else if (cr.state === 'fly') { cr.spin = 1e-4; cr.vel.x += fx * 10; cr.vel.z += fz * 10; }
+      else if (cr.state === 'swim') { cr.vel.x += fx * 7; cr.vel.z += fz * 7; }
+      cr.dashCool = 0.9; cr.act = null; sfx('whoosh', 1, cr.pos);
+    }
     if (kind === 'snake') {
       cr.act = { name: 'strike', t: 0, dur: 0.5 };
       cr.vel.x += Math.sin(cr.yaw) * 5; cr.vel.z += Math.cos(cr.yaw) * 5; sfx('hiss', 1, cr.pos);
@@ -4367,10 +4374,11 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     }
     plantCritter(cr, dt, -0.35 * A.w);
   }
-  function plantCritter(cr, dt, extraPitch) {
+  const EPITCH = { sit: -0.45, pet: -0.45, paw: -0.45, groom: -0.42, beg: -1.15, rear: -0.8, roar: -0.12, bow: 0.3, stretch: 0.3 };
+  function plantCritter(cr, dt, extraPitch, rollZ) {
     const A = cr.A, c = cr.cfg;
     cr.root.position.set(cr.pos.x, cr.visY + c.pivot, cr.pos.z);
-    cr.root.rotation.set(cr.pitch + extraPitch, cr.yaw, cr.roll);
+    cr.root.rotation.set(cr.pitch + extraPitch, cr.yaw, cr.roll + (rollZ || 0));
     cr.body.position.y = -c.pivot;
     if (cr.grounded && cr.plant.length) {
       cr.root.updateMatrixWorld(true);
@@ -4473,7 +4481,10 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     const ea = cr.act, name = ea ? ea.name : '';
     A.w = damp(A.w, ea ? 1 : 0, 7, dt);
     A.wag = damp(A.wag, hs > 0.5 || name === 'bark' ? 1 : 0.4, 3, dt);
-    A.ePitch = damp(A.ePitch, name === 'sit' ? -0.45 : name === 'roar' ? -0.12 : 0, 5, dt);
+    A.ePitch = damp(A.ePitch, ea ? (EPITCH[name] || 0) : 0, 5, dt);
+    // Roll over turns a full circle along the body; play dead lies on its side (the feet find the ground again).
+    const rollK = name === 'rollover' ? clamp(ea.t / ea.dur, 0, 1) : 0;
+    A.rollZ = cr.spin > 0 ? -Math.PI * 2 * smooth(cr.spin) : name === 'rollover' ? Math.PI * 2 * smooth(rollK) : damp((A.rollZ || 0) % (Math.PI * 2), name === 'dead' ? Math.PI / 2 : 0, 6, dt);
     const ph = A.phase;
     for (const j of cr.joints) j.rotation.set(0, 0, 0);
     for (let i = 1; N['spine' + i]; i++) {
@@ -4520,24 +4531,67 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
       A.flap += dt * Math.PI * 2 * (climbing ? 2.4 : 1.7);
       if (Math.floor(A.flap / (Math.PI * 2)) !== before && A.flapAmp > 0.3) sfx('flap', A.flapAmp, cr.pos);
     }
-    // Emotes and specials, blended in.
-    if (A.w > 0.01 && name) {
-      const w = A.w;
-      const L2 = (node, x, y, z) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
-      if (name === 'sit') {
+    // Emotes, tricks and specials, blended in (from greybox v22's dog and mount).
+    if (A.w > 0.01) {
+      const w = A.w, nm = name || A.lastE || '', tt = ea ? ea.t : 99, dur = ea ? ea.dur : 1, sp = cr.id;
+      if (name) A.lastE = name;
+      const L2 = (node, x, y, z) => { if (!node) return; node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
+      const env = () => Math.sin(Math.min(1, tt / (isFinite(dur) ? dur : 1)) * Math.PI);
+      let tails = 0; while (N['tail' + (tails + 1)]) tails++;
+      const sitBase = () => {
         for (const [S, s] of SIDES) {
-          L2(N['hip' + S], -0.75, 0, s * 0.1); L2(N['knee' + S], 1.9, 0, 0); L2(N['hock' + S], -1.55, 0, 0);
+          L2(N['hip' + S], -0.75, 0, s * 0.1); L2(N['knee' + S], 1.9, 0, 0); L2(N['hock' + S], -1.55, 0, 0); L2(N['hindPaw' + S], 0.4, 0, 0);
           L2(N['shoulder' + S], 0.45, 0, 0); L2(N['elbow' + S], 0, 0, 0); L2(N['wrist' + S], 0, 0, 0);
         }
         L2(N.neck1, 0.3, 0, 0); L2(N.head, 0.2, 0, 0);
-      }
-      if (name === 'bark' || name === 'roar') {
-        const o = Math.sin(Math.min(1, ea.t / ea.dur) * Math.PI);
-        L2(N.neck1, -0.4 * o, 0, 0); L2(N.head, -0.2 * o, 0, 0); L2(N.jaw, 0.7 * o, 0, 0);
+      };
+      if (['sit', 'pet', 'paw', 'beg', 'groom'].includes(nm)) {
+        sitBase();
+        if (sp !== 'shiba') { L2(N.tail1, 0.6, 0, 0); for (let i = 2; i <= tails; i++) L2(N['tail' + i], 0.05, 0.22, 0); }   // the tail wraps round the feet
+        if (nm === 'pet') { L2(N.neck1, -0.1, 0, 0); L2(N.head, -0.25, 0, 0.15 * Math.sin(t * 3)); for (const [S] of SIDES) L2(N['ear1' + S], -0.5, 0, 0); }
+        if (nm === 'paw') { L2(N.shoulderR, -1.2 + 0.15 * Math.sin(t * 5), 0, 0); L2(N.elbowR, -0.4, 0, 0); L2(N.wristR, 0.4, 0, 0); L2(N.head, 0.15, 0, 0.25); }   // a front paw offered, head tilted
+        if (nm === 'beg') { for (const [S] of SIDES) { L2(N['shoulder' + S], 0.3, 0, 0); L2(N['elbow' + S], -1.7, 0, 0); L2(N['wrist' + S], 1.2, 0, 0); } L2(N.neck1, 0.65, 0, 0); L2(N.head, 0.35, 0, 0.1 * Math.sin(t * 2)); }   // up tall, paws curled
+        if (nm === 'groom') { const lick = Math.sin(t * 7); L2(N.shoulderL, -1.25, 0, 0); L2(N.elbowL, -1.4, 0, 0); L2(N.wristL, 1.0, 0, 0); L2(N.neck1, 0.55, 0, 0); L2(N.neck2, 0.3, 0.2, 0); L2(N.head, 0.45 + 0.12 * lick, 0.15, 0); L2(N.jaw, 0.15 + 0.1 * lick, 0, 0); }
+      } else if (nm === 'bark' || nm === 'roar') {
+        const o = env();
+        L2(N.neck1, -0.4 * o, 0, 0); L2(N.neck2, -0.15 * o, 0, 0); L2(N.head, -0.2 * o, 0, 0); L2(N.jaw, 0.7 * o, 0, 0);
+        if (nm === 'roar') { for (const [S] of SIDES) L2(N['ear1' + S], -0.7 * o, 0, 0); for (let i = 2; i <= tails; i++) L2(N['tail' + i], -0.05, 0.35 * Math.sin(t * 9 - i * 0.7) * o, 0); }
+      } else if (nm === 'rear') {   // front paws bat the air, hind legs under the body
+        for (const [S, s] of SIDES) {
+          L2(N['shoulder' + S], -1.2 + 0.55 * Math.sin(t * 6 + s * 1.5), 0, 0); L2(N['elbow' + S], -0.6 + 0.4 * Math.sin(t * 6 + s * 1.5 + 1), 0, 0); L2(N['wrist' + S], 0.9, 0, 0);
+          L2(N['hip' + S], 0.55, 0, 0); L2(N['knee' + S], 0.35, 0, 0); L2(N['hock' + S], -0.2, 0, 0);
+        }
+        L2(N.neck1, 0.45, 0, 0); L2(N.head, 0.2, 0, 0); L2(N.jaw, 0.5 * (0.5 + 0.5 * Math.sin(t * 3)), 0, 0); L2(N.tail1, 0.7, 0, 0);
+      } else if (nm === 'lie') {   // the sphinx: front legs forward on the ground, hind legs folded, chin down
+        for (const [S, s] of SIDES) {
+          L2(N['shoulder' + S], 0.9, 0, 0); L2(N['elbow' + S], -2.4, 0, 0); L2(N['wrist' + S], 0.5, 0, 0);
+          L2(N['hip' + S], -1.25, 0, s * 0.22); L2(N['knee' + S], 2.1, 0, 0); L2(N['hock' + S], -1.7, 0, 0); L2(N['hindPaw' + S], 0.4, 0, 0);
+        }
+        L2(N.neck1, sp === 'shiba' ? 0.25 : -0.1, 0, 0); L2(N.head, sp === 'shiba' ? 0.35 : 0.1, sp === 'shiba' ? 0.3 : 0, 0);
+        for (let i = 2; i <= tails; i++) L2(N['tail' + i], 0, 0.2, 0);
+      } else if (nm === 'stretch' || nm === 'bow') {   // the play bow: chest down, rear up (a big yawn when it stretches)
+        for (const [S] of SIDES) { L2(N['shoulder' + S], -1.15, 0, 0); L2(N['elbow' + S], -0.25, 0, 0); L2(N['wrist' + S], 0.5, 0, 0); L2(N['hip' + S], -0.3, 0, 0); L2(N['knee' + S], 0.05, 0, 0); }
+        for (let i = 1; N['spine' + i]; i++) L2(N['spine' + i], -0.07, 0, 0);
+        L2(N.neck1, -0.35, 0, 0); L2(N.head, -0.1, 0, 0); L2(N.jaw, nm === 'stretch' ? 0.7 * env() : 0.25 + 0.2 * Math.sin(t * 9), 0, 0);
+      } else if (nm === 'shake') {   // wet-dog shake from nose to tail
+        const k = Math.max(0, 1 - tt / (isFinite(dur) ? dur : 1.2)), f = t * 30;
+        for (let i = 1; N['spine' + i]; i++) L2(N['spine' + i], 0, 0.3 * k * Math.sin(f - i * 0.8), 0.12 * k * Math.sin(f - i * 0.8));
+        L2(N.neck1, 0, 0.4 * k * Math.sin(f + 1), 0); L2(N.head, 0, 0.5 * k * Math.sin(f + 2), 0);
+        for (const [S, s] of SIDES) L2(N['ear1' + S], 0, 0, s * 0.5 * k * Math.sin(f + s));
+        for (let i = 1; i <= tails; i++) L2(N['tail' + i], 0, 0.4 * k * Math.sin(f - i), 0);
+      } else if (nm === 'rollover') {   // legs tucked while it rolls
+        for (const [S] of SIDES) { L2(N['shoulder' + S], 0.8, 0, 0); L2(N['elbow' + S], -1.6, 0, 0); L2(N['wrist' + S], 1.2, 0, 0); L2(N['hip' + S], -0.9, 0, 0); L2(N['knee' + S], 1.6, 0, 0); L2(N['hock' + S], -1.2, 0, 0); }
+        L2(N.neck1, 0.2, 0, 0);
+      } else if (nm === 'dead') {   // on its side, legs stiff, tongue out, tail limp
+        for (const [S] of SIDES) { L2(N['shoulder' + S], -0.25, 0, 0); L2(N['hip' + S], 0.25, 0, 0); }
+        L2(N.neck1, 0.2, 0, 0); L2(N.head, 0.15, 0, 0); L2(N.jaw, 0.3, 0, 0);
+        for (let i = 1; i <= Math.min(5, tails); i++) L2(N['tail' + i], 0.3, 0, 0);
+      } else if (nm === 'mine') {   // a pose saved in pose mode for this species
+        for (const [n, r] of Object.entries((gb.character.SAVED && gb.character.SAVED[sp]) || {})) if (N[n]) L2(N[n], r[0], r[1], r[2]);
       }
     }
     gallopFlex(N, A.phase, A.run, A.gait);
-    plantCritter(cr, dt, A.ePitch);
+    plantCritter(cr, dt, A.ePitch, A.rollZ || 0);
     if (cr.membrane) updateFormMembrane(cr);
   }
   // A wing membrane for a form with the ocelot's wings, rebuilt from its joints every frame.
@@ -4620,6 +4674,9 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
   gb.on('rebuild', (c) => { if (c.bodyCfg && c.bodyCfg.species) { if (c.creature && c.creature.membrane) gb.render.dispose(c.creature.membrane); becomeCreature(c); } });
   gb.on('characterGone', (c) => { if (c.creature && c.creature.membrane) gb.render.dispose(c.creature.membrane); });
 
+  // A four-legged creature's emotes (v22's ocelot list; the small ones bark instead of roaring). Sit and lie hold until it moves.
+  const CRITTER_EMOTES = (cr) => [cr.cfg.mass >= 4 ? 'roar' : 'bark', 'rear', 'sit', 'lie', 'stretch', 'shake', 'mine'];
+  const EMOTE_DUR = { roar: 1.8, bark: 0.6, rear: 2.2, stretch: 2.4, shake: 1.4 };
   // Each frame: the brain's intent moves it, its special (roll / Q / RB) does its thing, and it is posed.
   gb.phase('move', (dt) => {
     for (const ch of gb.character.ALL) {
@@ -4629,11 +4686,24 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
       const it = { wx: w.wx, wz: w.wz, mag: w.mag, run: !!I.sprint, jump: !!I.jump, up: !!I.up, down: !!I.down };
       if (I.vy !== undefined) it.vy = I.vy;
       if (I.roll) critterSpecial(cr);
+      cr.dashCool = Math.max(0, (cr.dashCool || 0) - dt);
+      if (cr.spin > 0) { cr.spin += dt / 0.7; if (cr.spin >= 1) cr.spin = 0; }   // a barrel roll
+      // Emotes for a creature someone plays (or rides): the number keys pick one, the emote button steps through them.
+      if (cr.cfg.pose === 'quad' && (typeof I.emote === 'number' || I.emoteNext)) {
+        const list = CRITTER_EMOTES(cr), cur = cr.act ? list.indexOf(cr.act.name) : -1;
+        let n = typeof I.emote === 'number' ? list[I.emote] : list[(cur + 1) % list.length];
+        if (n === 'mine' && !(gb.character.SAVED && gb.character.SAVED[cr.id])) { if (ch.player === 0 || ch.mount) gb.ui.toast('Save a ' + cr.id + ' pose in pose mode first (P)'); n = null; }
+        if (n && (n === 'roar' || n === 'bark' || (cr.state === 'land' && cr.grounded))) {
+          cr.act = { name: n, t: 0, dur: EMOTE_DUR[n] || Infinity };
+          if (n === 'roar' || n === 'bark') sfx(n, 1, cr.pos);
+          gb.emit('creatureEmote', ch, n);
+        }
+      }
       if (cr.id === 'snake' && I.crouch) cr.act = cr.act && cr.act.name === 'coil' ? null : { name: 'coil', t: 0, dur: Infinity, lock: true };
       if (I.reset || cr.pos.y < -20) { const h = ch.home || { x: 0, y: 0, z: 0 }; cr.pos.set(h.x, h.y, h.z); cr.vel.set(0, 0, 0); cr.state = 'land'; cr.wall = null; }
       if (cr.act) {
         cr.act.t += dt;
-        if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && it.mag > 0.3 && ch.player >= 0)) cr.act = null;
+        if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && it.mag > 0.3 && (ch.player >= 0 || (ch.mount && ch.mount.rider)))) cr.act = null;
         else if (cr.act.lock) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
       }
       stepCritter(cr, it, dt);
@@ -10078,7 +10148,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     }
     if (!unlocked(c, 'snare')) return note(c, 'Root snare: not unlocked yet');
     const t = aimFor(c, 14);
-    if (!t) return note(c, 'Nothing to snare');
+    if (!t) { if (gb.kit.callMount && gb.kit.callMount(c)) return; return note(c, 'Nothing to snare'); }   // nothing to snare: call the mount (content/mount)
     if (S.snareCD > 0) return note(c, 'Root snare: ' + S.snareCD.toFixed(1) + ' s');
     gesture(c);
     S.snareCD = SNARE_CD;
@@ -12710,7 +12780,7 @@ GB.layer = 'content';
      { "type": "mount", "species": "ocelot", "at": [x, y, z], "yaw": 0, "name": "Ocelot", "size": 1, "brain": "idle" }
 
    Any species can be a mount (a shiba at size 4 makes a pony). The rider sits on its back and moves with it. */
-GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'camera', 'sound', 'rig', 'hero'], uses: ['cast'] }, (gb) => {
+GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'camera', 'sound', 'rig', 'hero', 'ui', 'input'], uses: ['cast'] }, (gb) => {
   const M = gb.motion, { SIDES } = gb.rig;
   const MOUNTS = [];
   const tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3();
@@ -12790,6 +12860,8 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
     M.hold(c, RIDE);
     m.brain = gb.character.playerBrain(c.player >= 0 ? c.player : 0);   // it goes where the rider steers
     gb.sound.sfx('grab', 1, P.pos);
+    const dog = dogFor(c);
+    if (dog) { m.mount.dog = dog; dog.dog.aboard = m; if (c.player === 0) gb.ui.toast('The ' + dog.dog.label + ' hops on behind you'); }
     gb.emit('mounted', c, m);
   }
   function getOff(c) {
@@ -12802,9 +12874,49 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
       M.teleport(c, cr.pos.x + sx * off, Math.max(cr.pos.y, 0), cr.pos.z + sz * off);
       P.yaw = cr.yaw;
       if (cr.state === 'fly') P.vel.copy(cr.vel);
+      const dog = m.mount.dog;
+      if (dog) { m.mount.dog = null; dog.dog.aboard = null; dog.creature.act = null; gb.motion.teleport(dog, cr.pos.x - sx * off, Math.max(cr.pos.y, 0), cr.pos.z - sz * off); }   // the dog hops off the other side
       gb.emit('dismounted', c, m);
     }
   }
+  // ---- calling it: it comes to you (flying if it is far and can), lands beside you and waits
+  function call(c, m) {
+    m = m || MOUNTS.filter((q) => !q.off && !q.mount.rider && q.creature).sort((a, b) => a.creature.pos.distanceTo(c.state.pos) - b.creature.pos.distanceTo(c.state.pos))[0];
+    if (!m || c.riding) return false;
+    const P = c.state;
+    if (!c.creature && P.grounded && !P.act && !P.carry && !P.swim) P.act = { type: 'emote', name: 'command', t: 0 };   // the calling gesture
+    gb.sound.sfx('whistle', 1, P.pos);
+    if (c.player === 0) gb.ui.toast('Calling the ' + m.mount.label.toLowerCase());
+    m.mount.caller = c; m.creature.act = null;
+    m.brain = (q, dt) => {
+      const I = q.intent, cr = q.creature, who = q.mount.caller, tp = who && who.state.pos;
+      I.world = true; I.wx = I.wz = 0; I.jump = false; I.sprint = false; I.vy = undefined;
+      if (!tp || q.mount.rider) { q.brain = q.mount.brain; q.mount.caller = null; return; }
+      const dx = tp.x - cr.pos.x, dz = tp.z - cr.pos.z, d = Math.hypot(dx, dz), near = cr.cfg.radius + 2;
+      if (d < near && cr.state !== 'fly') { q.brain = q.mount.brain; q.mount.caller = null; cr.yaw = Math.atan2(dx, dz); cr.act = { name: 'sit', t: 0, dur: 3 }; return; }
+      const ease = cr.state === 'fly' ? clamp(d / 15, 0.2, 1) : 1;   // slow down as it gets close, so it can turn in and land
+      I.wx = dx / d * ease; I.wz = dz / d * ease; I.sprint = d > 6;
+      if (cr.cfg.flier) {
+        if (d > 25 && cr.state === 'land') I.jump = cr.grounded || Math.random() < 0.5;   // far: take off (jump, then again in the air)
+        if (cr.state === 'fly') I.vy = d < 10 ? -5 : clamp((tp.y + 6 - cr.pos.y) * 1.2, -7, 7);   // cruise above, then come down beside you
+      }
+    };
+    return true;
+  }
+  gb.input.action('callMount', { touch: { label: 'Call mount', menu: true }, players: 'one', hint: '', when: () => MOUNTS.length > 0 });
+  gb.phase('input', () => { if (gb.input.one.pressed('callMount')) { const c = gb.character.ALL.find((q) => q.player === 0); if (c) call(c); } });
+  // ---- the dog hops on behind when you ride off (if it is close and on dry land), and off again with you
+  function dogFor(c) { return gb.kit.dogs ? gb.kit.dogs().find((d) => d.dog.owner === c.player && !d.off && d.creature && d.creature.state === 'land' && d.creature.pos.distanceTo(c.state.pos) < 8) : null; }
+  gb.phase('physics', () => {
+    for (const m of MOUNTS) {
+      const d = m.mount.dog; if (!d) continue;
+      if (d.off || !m.creature || !m.mount.rider) { m.mount.dog = null; continue; }
+      const cr = m.creature, n = cr.N.spine4 || cr.N.spine3 || cr.body, dc = d.creature, v = new T.Vector3();
+      cr.root.updateMatrixWorld(true); n.getWorldPosition(v);
+      dc.pos.set(v.x, v.y + 0.05, v.z); dc.vel.copy(cr.vel); dc.yaw = cr.yaw; dc.visY = dc.pos.y; dc.grounded = true; dc.state = 'land';
+      if (!dc.act || dc.act.name !== 'sit') dc.act = { name: 'sit', t: 0, dur: Infinity, lock: true };
+    }
+  });
   gb.interact.add({ name: 'ride', radius: 99, facing: false, priority: 2,
     pos: (c) => nearMount(c) ? c.state.pos : null,
     prompt: (c) => { const m = nearMount(c); return 'Ride the ' + (m ? m.mount.label : 'mount'); },
@@ -12825,6 +12937,7 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
       mounts: () => MOUNTS.slice(),
       ride: (c, m) => { c = c || gb.hero.hero; m = m || nearMount(c) || MOUNTS[0]; if (m && !c.riding) getOn(c, m); return !!c.riding; },
       dismount: (c) => { c = c || gb.hero.hero; if (c.riding) getOff(c); },
+      callMount: (c, m) => call(c || gb.hero.hero, m),
       riding: (c) => { const r = (c || gb.hero.hero).riding; return r ? r.mount.label : null; }
     } };
 });
@@ -12833,15 +12946,16 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
 GB.layer = 'content';
 /* DOG: a companion (from greybox v22: the Shiba Inu). It follows its owner (and runs beside the mount when she
    rides), swims, sits when she stops, barks now and then, fetches a ball she throws, does tricks on command
-   (V, or Dog trick: sit, beg, speak, spin) and can be petted (interact next to it).
+   (V, or Dog trick: sit, down, paw, beg, roll over, play dead, spin, speak) and can be petted (interact next to it).
 
      { "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
 
    owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies). */
 GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interact', 'input', 'sound', 'ui'], uses: ['props', 'mount'] }, (gb) => {
   const DOGS = [];
-  const TRICKS = ['sit', 'beg', 'speak', 'spin'];
-  const TRICK_LABEL = { sit: 'Sit', beg: 'Beg', speak: 'Speak', spin: 'Spin' };
+  const TRICKS = ['sit', 'lie', 'paw', 'beg', 'rollover', 'dead', 'spin', 'speak'];
+  const TRICK_LABEL = { sit: 'Sit', lie: 'Down', paw: 'Paw', beg: 'Beg', rollover: 'Roll over', dead: 'Play dead', spin: 'Spin', speak: 'Speak' };
+  const TRICK_DUR = { paw: 2.5, beg: 3, rollover: 1.4, dead: 4, spin: 1.4, speak: 1.2 };   // sit and down hold until she walks away
   const rnd = (a, b) => a + Math.random() * (b - a);
   const ownerOf = (c) => gb.character.ALL.find((o) => o.player === c.dog.owner && !o.creature) || gb.character.ALL.find((o) => o.player === c.dog.owner);
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -12854,15 +12968,17 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
     I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined;
     if (!cr) return;
     const o = ownerOf(c);
-    if (!o || !o.state) return;
+    if (!o || !o.state || D.aboard) return;   // riding behind her on the mount: content/mount holds it there
     const op = (o.riding && o.riding.creature) ? o.riding.creature.pos : o.state.pos, me = cr.pos;
     D.barkT -= dt;
+    if (cr.state === 'swim') D.wet = true;
+    else if (D.wet && cr.grounded) { D.wet = false; if (!D.trick) act(cr, 'shake', 1.2, true); gb.sound.sfx('splash', 0.4, cr.pos); }   // shake off the water
     // left far behind (or fell out of the world): it catches up
     if (flat(op, me) > 45 || me.y < -15) { gb.motion.teleport(c, op.x - Math.sin(o.state.yaw) * 1.5, Math.max(op.y, 0), op.z - Math.cos(o.state.yaw) * 1.5); D.mode = 'follow'; return; }
     if (D.trick) {   // a trick plays out, then it is back to following
       D.trick.t += dt;
       if (D.trick.name === 'spin') cr.yaw += dt * 9;
-      if (D.trick.t > D.trick.dur || (D.trick.name === 'sit' && flat(op, me) > 4)) { D.trick = null; if (cr.act && cr.act.name !== 'bark') cr.act = null; }
+      if (D.trick.t > D.trick.dur || ((D.trick.name === 'sit' || D.trick.name === 'lie') && flat(op, me) > 4)) { D.trick = null; if (cr.act && cr.act.name !== 'bark') cr.act = null; }
       return;
     }
     if (D.mode === 'fetch') {
@@ -12890,13 +13006,16 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
     // following: trot to keep up, run when far, rest when she is still
     const d = flat(op, me), near = D.near;
     if (d > near) {
-      if (cr.act && cr.act.name === 'sit') cr.act = null;
+      if (cr.act && (cr.act.name === 'sit' || cr.act.name === 'lie' || cr.act.name === 'bow')) cr.act = null;
       toward(c, op.x, op.z, d > 4 ? 1 : 0.6); I.sprint = d > 3.5;
       I.jump = op.y > me.y + 0.5 && cr.grounded && Math.random() < 0.05;   // hop up after her
       D.restT = 0;
     } else {
       D.restT += dt;
-      if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
+      const dancing = o.state && o.state.act && o.state.act.type === 'emote' && o.state.act.name === 'dance';
+      if (dancing && cr.state === 'land' && (!cr.act || cr.act.name !== 'bow')) act(cr, 'bow', 1.5);   // she dances: it wants to play
+      else if (D.restT > 10 && cr.state === 'land' && (!cr.act || cr.act.name === 'sit')) act(cr, 'lie', Infinity);
+      else if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
       if (D.barkT < 0 && cr.state === 'land') { act(cr, 'bark', 0.6, false); gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
     }
   }
@@ -12937,11 +13056,12 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   function trick(c, name) {
     const cr = c.creature; if (!cr || c.dog.mode !== 'follow') return false;
     name = name || TRICKS[c.dog.nextTrick++ % TRICKS.length];
-    c.dog.trick = { name, t: 0, dur: name === 'sit' ? Infinity : name === 'beg' ? 2.4 : name === 'speak' ? 1.2 : 1.3 };
-    if (name === 'sit') act(cr, 'sit', Infinity);
-    else if (name === 'beg') act(cr, 'rear', 2.4);
-    else if (name === 'speak') { act(cr, 'bark', 1.2); gb.sound.sfx('bark', 1, cr.pos); }
-    else cr.act = null;
+    if (!TRICKS.includes(name)) return false;
+    const dur = TRICK_DUR[name] || Infinity;
+    c.dog.trick = { name, t: 0, dur };
+    if (name === 'speak') { act(cr, 'bark', dur); gb.sound.sfx('bark', 1, cr.pos); }
+    else if (name === 'spin') cr.act = null;
+    else act(cr, name, dur);
     gb.ui.toast(c.dog.label + ': ' + TRICK_LABEL[name]);
     return true;
   }
@@ -12957,7 +13077,7 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
     pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
     prompt: (c) => 'Pet the ' + dogNear(c, 2.4).dog.label,
-    use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'bark', 1.0); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
+    use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'pet', 1.6); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
 
   function makeDog(s) {
     const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });

@@ -108,7 +108,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
     }
     if (!unlocked(c, 'snare')) return note(c, 'Root snare: not unlocked yet');
     const t = aimFor(c, 14);
-    if (!t) return note(c, 'Nothing to snare');
+    if (!t) { if (gb.kit.callMount && gb.kit.callMount(c)) return; return note(c, 'Nothing to snare'); }   // nothing to snare: call the mount (content/mount)
     if (S.snareCD > 0) return note(c, 'Root snare: ' + S.snareCD.toFixed(1) + ' s');
     gesture(c);
     S.snareCD = SNARE_CD;

@@ -54,6 +54,9 @@
   gb.on('rebuild', (c) => { if (c.bodyCfg && c.bodyCfg.species) { if (c.creature && c.creature.membrane) gb.render.dispose(c.creature.membrane); becomeCreature(c); } });
   gb.on('characterGone', (c) => { if (c.creature && c.creature.membrane) gb.render.dispose(c.creature.membrane); });
 
+  // A four-legged creature's emotes (v22's ocelot list; the small ones bark instead of roaring). Sit and lie hold until it moves.
+  const CRITTER_EMOTES = (cr) => [cr.cfg.mass >= 4 ? 'roar' : 'bark', 'rear', 'sit', 'lie', 'stretch', 'shake', 'mine'];
+  const EMOTE_DUR = { roar: 1.8, bark: 0.6, rear: 2.2, stretch: 2.4, shake: 1.4 };
   // Each frame: the brain's intent moves it, its special (roll / Q / RB) does its thing, and it is posed.
   gb.phase('move', (dt) => {
     for (const ch of gb.character.ALL) {
@@ -63,11 +66,24 @@
       const it = { wx: w.wx, wz: w.wz, mag: w.mag, run: !!I.sprint, jump: !!I.jump, up: !!I.up, down: !!I.down };
       if (I.vy !== undefined) it.vy = I.vy;
       if (I.roll) critterSpecial(cr);
+      cr.dashCool = Math.max(0, (cr.dashCool || 0) - dt);
+      if (cr.spin > 0) { cr.spin += dt / 0.7; if (cr.spin >= 1) cr.spin = 0; }   // a barrel roll
+      // Emotes for a creature someone plays (or rides): the number keys pick one, the emote button steps through them.
+      if (cr.cfg.pose === 'quad' && (typeof I.emote === 'number' || I.emoteNext)) {
+        const list = CRITTER_EMOTES(cr), cur = cr.act ? list.indexOf(cr.act.name) : -1;
+        let n = typeof I.emote === 'number' ? list[I.emote] : list[(cur + 1) % list.length];
+        if (n === 'mine' && !(gb.character.SAVED && gb.character.SAVED[cr.id])) { if (ch.player === 0 || ch.mount) gb.ui.toast('Save a ' + cr.id + ' pose in pose mode first (P)'); n = null; }
+        if (n && (n === 'roar' || n === 'bark' || (cr.state === 'land' && cr.grounded))) {
+          cr.act = { name: n, t: 0, dur: EMOTE_DUR[n] || Infinity };
+          if (n === 'roar' || n === 'bark') sfx(n, 1, cr.pos);
+          gb.emit('creatureEmote', ch, n);
+        }
+      }
       if (cr.id === 'snake' && I.crouch) cr.act = cr.act && cr.act.name === 'coil' ? null : { name: 'coil', t: 0, dur: Infinity, lock: true };
       if (I.reset || cr.pos.y < -20) { const h = ch.home || { x: 0, y: 0, z: 0 }; cr.pos.set(h.x, h.y, h.z); cr.vel.set(0, 0, 0); cr.state = 'land'; cr.wall = null; }
       if (cr.act) {
         cr.act.t += dt;
-        if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && it.mag > 0.3 && ch.player >= 0)) cr.act = null;
+        if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && it.mag > 0.3 && (ch.player >= 0 || (ch.mount && ch.mount.rider)))) cr.act = null;
         else if (cr.act.lock) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
       }
       stepCritter(cr, it, dt);

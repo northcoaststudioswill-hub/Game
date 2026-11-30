@@ -43,10 +43,11 @@
     }
     plantCritter(cr, dt, -0.35 * A.w);
   }
-  function plantCritter(cr, dt, extraPitch) {
+  const EPITCH = { sit: -0.45, pet: -0.45, paw: -0.45, groom: -0.42, beg: -1.15, rear: -0.8, roar: -0.12, bow: 0.3, stretch: 0.3 };
+  function plantCritter(cr, dt, extraPitch, rollZ) {
     const A = cr.A, c = cr.cfg;
     cr.root.position.set(cr.pos.x, cr.visY + c.pivot, cr.pos.z);
-    cr.root.rotation.set(cr.pitch + extraPitch, cr.yaw, cr.roll);
+    cr.root.rotation.set(cr.pitch + extraPitch, cr.yaw, cr.roll + (rollZ || 0));
     cr.body.position.y = -c.pivot;
     if (cr.grounded && cr.plant.length) {
       cr.root.updateMatrixWorld(true);
@@ -149,7 +150,10 @@
     const ea = cr.act, name = ea ? ea.name : '';
     A.w = damp(A.w, ea ? 1 : 0, 7, dt);
     A.wag = damp(A.wag, hs > 0.5 || name === 'bark' ? 1 : 0.4, 3, dt);
-    A.ePitch = damp(A.ePitch, name === 'sit' ? -0.45 : name === 'roar' ? -0.12 : 0, 5, dt);
+    A.ePitch = damp(A.ePitch, ea ? (EPITCH[name] || 0) : 0, 5, dt);
+    // Roll over turns a full circle along the body; play dead lies on its side (the feet find the ground again).
+    const rollK = name === 'rollover' ? clamp(ea.t / ea.dur, 0, 1) : 0;
+    A.rollZ = cr.spin > 0 ? -Math.PI * 2 * smooth(cr.spin) : name === 'rollover' ? Math.PI * 2 * smooth(rollK) : damp((A.rollZ || 0) % (Math.PI * 2), name === 'dead' ? Math.PI / 2 : 0, 6, dt);
     const ph = A.phase;
     for (const j of cr.joints) j.rotation.set(0, 0, 0);
     for (let i = 1; N['spine' + i]; i++) {
@@ -196,24 +200,67 @@
       A.flap += dt * Math.PI * 2 * (climbing ? 2.4 : 1.7);
       if (Math.floor(A.flap / (Math.PI * 2)) !== before && A.flapAmp > 0.3) sfx('flap', A.flapAmp, cr.pos);
     }
-    // Emotes and specials, blended in.
-    if (A.w > 0.01 && name) {
-      const w = A.w;
-      const L2 = (node, x, y, z) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
-      if (name === 'sit') {
+    // Emotes, tricks and specials, blended in (from greybox v22's dog and mount).
+    if (A.w > 0.01) {
+      const w = A.w, nm = name || A.lastE || '', tt = ea ? ea.t : 99, dur = ea ? ea.dur : 1, sp = cr.id;
+      if (name) A.lastE = name;
+      const L2 = (node, x, y, z) => { if (!node) return; node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
+      const env = () => Math.sin(Math.min(1, tt / (isFinite(dur) ? dur : 1)) * Math.PI);
+      let tails = 0; while (N['tail' + (tails + 1)]) tails++;
+      const sitBase = () => {
         for (const [S, s] of SIDES) {
-          L2(N['hip' + S], -0.75, 0, s * 0.1); L2(N['knee' + S], 1.9, 0, 0); L2(N['hock' + S], -1.55, 0, 0);
+          L2(N['hip' + S], -0.75, 0, s * 0.1); L2(N['knee' + S], 1.9, 0, 0); L2(N['hock' + S], -1.55, 0, 0); L2(N['hindPaw' + S], 0.4, 0, 0);
           L2(N['shoulder' + S], 0.45, 0, 0); L2(N['elbow' + S], 0, 0, 0); L2(N['wrist' + S], 0, 0, 0);
         }
         L2(N.neck1, 0.3, 0, 0); L2(N.head, 0.2, 0, 0);
-      }
-      if (name === 'bark' || name === 'roar') {
-        const o = Math.sin(Math.min(1, ea.t / ea.dur) * Math.PI);
-        L2(N.neck1, -0.4 * o, 0, 0); L2(N.head, -0.2 * o, 0, 0); L2(N.jaw, 0.7 * o, 0, 0);
+      };
+      if (['sit', 'pet', 'paw', 'beg', 'groom'].includes(nm)) {
+        sitBase();
+        if (sp !== 'shiba') { L2(N.tail1, 0.6, 0, 0); for (let i = 2; i <= tails; i++) L2(N['tail' + i], 0.05, 0.22, 0); }   // the tail wraps round the feet
+        if (nm === 'pet') { L2(N.neck1, -0.1, 0, 0); L2(N.head, -0.25, 0, 0.15 * Math.sin(t * 3)); for (const [S] of SIDES) L2(N['ear1' + S], -0.5, 0, 0); }
+        if (nm === 'paw') { L2(N.shoulderR, -1.2 + 0.15 * Math.sin(t * 5), 0, 0); L2(N.elbowR, -0.4, 0, 0); L2(N.wristR, 0.4, 0, 0); L2(N.head, 0.15, 0, 0.25); }   // a front paw offered, head tilted
+        if (nm === 'beg') { for (const [S] of SIDES) { L2(N['shoulder' + S], 0.3, 0, 0); L2(N['elbow' + S], -1.7, 0, 0); L2(N['wrist' + S], 1.2, 0, 0); } L2(N.neck1, 0.65, 0, 0); L2(N.head, 0.35, 0, 0.1 * Math.sin(t * 2)); }   // up tall, paws curled
+        if (nm === 'groom') { const lick = Math.sin(t * 7); L2(N.shoulderL, -1.25, 0, 0); L2(N.elbowL, -1.4, 0, 0); L2(N.wristL, 1.0, 0, 0); L2(N.neck1, 0.55, 0, 0); L2(N.neck2, 0.3, 0.2, 0); L2(N.head, 0.45 + 0.12 * lick, 0.15, 0); L2(N.jaw, 0.15 + 0.1 * lick, 0, 0); }
+      } else if (nm === 'bark' || nm === 'roar') {
+        const o = env();
+        L2(N.neck1, -0.4 * o, 0, 0); L2(N.neck2, -0.15 * o, 0, 0); L2(N.head, -0.2 * o, 0, 0); L2(N.jaw, 0.7 * o, 0, 0);
+        if (nm === 'roar') { for (const [S] of SIDES) L2(N['ear1' + S], -0.7 * o, 0, 0); for (let i = 2; i <= tails; i++) L2(N['tail' + i], -0.05, 0.35 * Math.sin(t * 9 - i * 0.7) * o, 0); }
+      } else if (nm === 'rear') {   // front paws bat the air, hind legs under the body
+        for (const [S, s] of SIDES) {
+          L2(N['shoulder' + S], -1.2 + 0.55 * Math.sin(t * 6 + s * 1.5), 0, 0); L2(N['elbow' + S], -0.6 + 0.4 * Math.sin(t * 6 + s * 1.5 + 1), 0, 0); L2(N['wrist' + S], 0.9, 0, 0);
+          L2(N['hip' + S], 0.55, 0, 0); L2(N['knee' + S], 0.35, 0, 0); L2(N['hock' + S], -0.2, 0, 0);
+        }
+        L2(N.neck1, 0.45, 0, 0); L2(N.head, 0.2, 0, 0); L2(N.jaw, 0.5 * (0.5 + 0.5 * Math.sin(t * 3)), 0, 0); L2(N.tail1, 0.7, 0, 0);
+      } else if (nm === 'lie') {   // the sphinx: front legs forward on the ground, hind legs folded, chin down
+        for (const [S, s] of SIDES) {
+          L2(N['shoulder' + S], 0.9, 0, 0); L2(N['elbow' + S], -2.4, 0, 0); L2(N['wrist' + S], 0.5, 0, 0);
+          L2(N['hip' + S], -1.25, 0, s * 0.22); L2(N['knee' + S], 2.1, 0, 0); L2(N['hock' + S], -1.7, 0, 0); L2(N['hindPaw' + S], 0.4, 0, 0);
+        }
+        L2(N.neck1, sp === 'shiba' ? 0.25 : -0.1, 0, 0); L2(N.head, sp === 'shiba' ? 0.35 : 0.1, sp === 'shiba' ? 0.3 : 0, 0);
+        for (let i = 2; i <= tails; i++) L2(N['tail' + i], 0, 0.2, 0);
+      } else if (nm === 'stretch' || nm === 'bow') {   // the play bow: chest down, rear up (a big yawn when it stretches)
+        for (const [S] of SIDES) { L2(N['shoulder' + S], -1.15, 0, 0); L2(N['elbow' + S], -0.25, 0, 0); L2(N['wrist' + S], 0.5, 0, 0); L2(N['hip' + S], -0.3, 0, 0); L2(N['knee' + S], 0.05, 0, 0); }
+        for (let i = 1; N['spine' + i]; i++) L2(N['spine' + i], -0.07, 0, 0);
+        L2(N.neck1, -0.35, 0, 0); L2(N.head, -0.1, 0, 0); L2(N.jaw, nm === 'stretch' ? 0.7 * env() : 0.25 + 0.2 * Math.sin(t * 9), 0, 0);
+      } else if (nm === 'shake') {   // wet-dog shake from nose to tail
+        const k = Math.max(0, 1 - tt / (isFinite(dur) ? dur : 1.2)), f = t * 30;
+        for (let i = 1; N['spine' + i]; i++) L2(N['spine' + i], 0, 0.3 * k * Math.sin(f - i * 0.8), 0.12 * k * Math.sin(f - i * 0.8));
+        L2(N.neck1, 0, 0.4 * k * Math.sin(f + 1), 0); L2(N.head, 0, 0.5 * k * Math.sin(f + 2), 0);
+        for (const [S, s] of SIDES) L2(N['ear1' + S], 0, 0, s * 0.5 * k * Math.sin(f + s));
+        for (let i = 1; i <= tails; i++) L2(N['tail' + i], 0, 0.4 * k * Math.sin(f - i), 0);
+      } else if (nm === 'rollover') {   // legs tucked while it rolls
+        for (const [S] of SIDES) { L2(N['shoulder' + S], 0.8, 0, 0); L2(N['elbow' + S], -1.6, 0, 0); L2(N['wrist' + S], 1.2, 0, 0); L2(N['hip' + S], -0.9, 0, 0); L2(N['knee' + S], 1.6, 0, 0); L2(N['hock' + S], -1.2, 0, 0); }
+        L2(N.neck1, 0.2, 0, 0);
+      } else if (nm === 'dead') {   // on its side, legs stiff, tongue out, tail limp
+        for (const [S] of SIDES) { L2(N['shoulder' + S], -0.25, 0, 0); L2(N['hip' + S], 0.25, 0, 0); }
+        L2(N.neck1, 0.2, 0, 0); L2(N.head, 0.15, 0, 0); L2(N.jaw, 0.3, 0, 0);
+        for (let i = 1; i <= Math.min(5, tails); i++) L2(N['tail' + i], 0.3, 0, 0);
+      } else if (nm === 'mine') {   // a pose saved in pose mode for this species
+        for (const [n, r] of Object.entries((gb.character.SAVED && gb.character.SAVED[sp]) || {})) if (N[n]) L2(N[n], r[0], r[1], r[2]);
       }
     }
     gallopFlex(N, A.phase, A.run, A.gait);
-    plantCritter(cr, dt, A.ePitch);
+    plantCritter(cr, dt, A.ePitch, A.rollZ || 0);
     if (cr.membrane) updateFormMembrane(cr);
   }
   // A wing membrane for a form with the ocelot's wings, rebuilt from its joints every frame.

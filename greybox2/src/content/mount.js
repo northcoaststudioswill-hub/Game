@@ -5,7 +5,7 @@
      { "type": "mount", "species": "ocelot", "at": [x, y, z], "yaw": 0, "name": "Ocelot", "size": 1, "brain": "idle" }
 
    Any species can be a mount (a shiba at size 4 makes a pony). The rider sits on its back and moves with it. */
-GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'camera', 'sound', 'rig', 'hero'], uses: ['cast'] }, (gb) => {
+GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'camera', 'sound', 'rig', 'hero', 'ui', 'input'], uses: ['cast'] }, (gb) => {
   const M = gb.motion, { SIDES } = gb.rig;
   const MOUNTS = [];
   const tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3();
@@ -85,6 +85,8 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
     M.hold(c, RIDE);
     m.brain = gb.character.playerBrain(c.player >= 0 ? c.player : 0);   // it goes where the rider steers
     gb.sound.sfx('grab', 1, P.pos);
+    const dog = dogFor(c);
+    if (dog) { m.mount.dog = dog; dog.dog.aboard = m; if (c.player === 0) gb.ui.toast('The ' + dog.dog.label + ' hops on behind you'); }
     gb.emit('mounted', c, m);
   }
   function getOff(c) {
@@ -97,9 +99,49 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
       M.teleport(c, cr.pos.x + sx * off, Math.max(cr.pos.y, 0), cr.pos.z + sz * off);
       P.yaw = cr.yaw;
       if (cr.state === 'fly') P.vel.copy(cr.vel);
+      const dog = m.mount.dog;
+      if (dog) { m.mount.dog = null; dog.dog.aboard = null; dog.creature.act = null; gb.motion.teleport(dog, cr.pos.x - sx * off, Math.max(cr.pos.y, 0), cr.pos.z - sz * off); }   // the dog hops off the other side
       gb.emit('dismounted', c, m);
     }
   }
+  // ---- calling it: it comes to you (flying if it is far and can), lands beside you and waits
+  function call(c, m) {
+    m = m || MOUNTS.filter((q) => !q.off && !q.mount.rider && q.creature).sort((a, b) => a.creature.pos.distanceTo(c.state.pos) - b.creature.pos.distanceTo(c.state.pos))[0];
+    if (!m || c.riding) return false;
+    const P = c.state;
+    if (!c.creature && P.grounded && !P.act && !P.carry && !P.swim) P.act = { type: 'emote', name: 'command', t: 0 };   // the calling gesture
+    gb.sound.sfx('whistle', 1, P.pos);
+    if (c.player === 0) gb.ui.toast('Calling the ' + m.mount.label.toLowerCase());
+    m.mount.caller = c; m.creature.act = null;
+    m.brain = (q, dt) => {
+      const I = q.intent, cr = q.creature, who = q.mount.caller, tp = who && who.state.pos;
+      I.world = true; I.wx = I.wz = 0; I.jump = false; I.sprint = false; I.vy = undefined;
+      if (!tp || q.mount.rider) { q.brain = q.mount.brain; q.mount.caller = null; return; }
+      const dx = tp.x - cr.pos.x, dz = tp.z - cr.pos.z, d = Math.hypot(dx, dz), near = cr.cfg.radius + 2;
+      if (d < near && cr.state !== 'fly') { q.brain = q.mount.brain; q.mount.caller = null; cr.yaw = Math.atan2(dx, dz); cr.act = { name: 'sit', t: 0, dur: 3 }; return; }
+      const ease = cr.state === 'fly' ? clamp(d / 15, 0.2, 1) : 1;   // slow down as it gets close, so it can turn in and land
+      I.wx = dx / d * ease; I.wz = dz / d * ease; I.sprint = d > 6;
+      if (cr.cfg.flier) {
+        if (d > 25 && cr.state === 'land') I.jump = cr.grounded || Math.random() < 0.5;   // far: take off (jump, then again in the air)
+        if (cr.state === 'fly') I.vy = d < 10 ? -5 : clamp((tp.y + 6 - cr.pos.y) * 1.2, -7, 7);   // cruise above, then come down beside you
+      }
+    };
+    return true;
+  }
+  gb.input.action('callMount', { touch: { label: 'Call mount', menu: true }, players: 'one', hint: '', when: () => MOUNTS.length > 0 });
+  gb.phase('input', () => { if (gb.input.one.pressed('callMount')) { const c = gb.character.ALL.find((q) => q.player === 0); if (c) call(c); } });
+  // ---- the dog hops on behind when you ride off (if it is close and on dry land), and off again with you
+  function dogFor(c) { return gb.kit.dogs ? gb.kit.dogs().find((d) => d.dog.owner === c.player && !d.off && d.creature && d.creature.state === 'land' && d.creature.pos.distanceTo(c.state.pos) < 8) : null; }
+  gb.phase('physics', () => {
+    for (const m of MOUNTS) {
+      const d = m.mount.dog; if (!d) continue;
+      if (d.off || !m.creature || !m.mount.rider) { m.mount.dog = null; continue; }
+      const cr = m.creature, n = cr.N.spine4 || cr.N.spine3 || cr.body, dc = d.creature, v = new T.Vector3();
+      cr.root.updateMatrixWorld(true); n.getWorldPosition(v);
+      dc.pos.set(v.x, v.y + 0.05, v.z); dc.vel.copy(cr.vel); dc.yaw = cr.yaw; dc.visY = dc.pos.y; dc.grounded = true; dc.state = 'land';
+      if (!dc.act || dc.act.name !== 'sit') dc.act = { name: 'sit', t: 0, dur: Infinity, lock: true };
+    }
+  });
   gb.interact.add({ name: 'ride', radius: 99, facing: false, priority: 2,
     pos: (c) => nearMount(c) ? c.state.pos : null,
     prompt: (c) => { const m = nearMount(c); return 'Ride the ' + (m ? m.mount.label : 'mount'); },
@@ -120,6 +162,7 @@ GB.module('mount', { needs: ['character', 'creatures', 'motion', 'interact', 'ca
       mounts: () => MOUNTS.slice(),
       ride: (c, m) => { c = c || gb.hero.hero; m = m || nearMount(c) || MOUNTS[0]; if (m && !c.riding) getOn(c, m); return !!c.riding; },
       dismount: (c) => { c = c || gb.hero.hero; if (c.riding) getOff(c); },
+      callMount: (c, m) => call(c || gb.hero.hero, m),
       riding: (c) => { const r = (c || gb.hero.hero).riding; return r ? r.mount.label : null; }
     } };
 });

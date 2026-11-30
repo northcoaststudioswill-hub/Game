@@ -13,11 +13,25 @@ module.exports = { query: '?', config, tests: [
     await t.step(5);
     t.ok(await t.ev(() => { const a = greybox.kit.dogs()[0].creature.act; return a && a.name === 'sit'; }), 'sitting while she stands still');
   } },
-  { name: 'tricks on V: sit, beg, speak, spin', run: async (t) => {
+  { name: 'tricks on V: sit, down, paw, beg, roll over, play dead, spin, speak; each with its pose', run: async (t) => {
     await t.step(0.5);
     const seen = [];
-    for (let i = 0; i < 4; i++) { await t.key('KeyV'); await t.step(0.2); seen.push(await t.ev(() => greybox.kit.dogMode())); await t.ev(() => { const d = greybox.kit.dogs()[0]; d.dog.trick = null; d.creature.act = null; }); }
-    t.ok(seen.join(',') === 'sit,beg,speak,spin', 'tricks: ' + seen.join(','));
+    for (let i = 0; i < 8; i++) {
+      await t.key('KeyV'); await t.step(0.3);
+      seen.push(await t.ev(() => { const d = greybox.kit.dogs()[0], a = d.creature.act; return greybox.kit.dogMode() + (a ? ':' + a.name : ''); }));
+      await t.ev(() => { const d = greybox.kit.dogs()[0]; d.dog.trick = null; d.creature.act = null; });
+    }
+    t.ok(seen.join(',') === 'sit:sit,lie:lie,paw:paw,beg:beg,rollover:rollover,dead:dead,spin,speak:bark', 'tricks: ' + seen.join(','));
+    await t.ev(() => greybox.kit.dogTrick('dead')); await t.step(1);
+    t.ok(await t.ev(() => Math.abs(greybox.kit.dogs()[0].creature.A.rollZ - Math.PI / 2) < 0.2), 'playing dead: on its side');
+  } },
+  { name: 'left alone it sits, then lies down; she dances and it play-bows', run: async (t) => {
+    await t.step(4);
+    t.ok(await t.ev(() => greybox.kit.dogs()[0].creature.act && greybox.kit.dogs()[0].creature.act.name) === 'sit', 'sits');
+    await t.step(8);
+    t.ok(await t.ev(() => greybox.kit.dogs()[0].creature.act && greybox.kit.dogs()[0].creature.act.name) === 'lie', 'lies down');
+    await t.ev(() => { greybox.kit.hero.state.act = { type: 'emote', name: 'dance', t: 0 }; }); await t.step(0.3);
+    t.ok(await t.ev(() => greybox.kit.dogs()[0].creature.act && greybox.kit.dogs()[0].creature.act.name) === 'bow', 'play bow');
   } },
   { name: 'it fetches a thrown ball and brings it back', run: async (t) => {
     await t.step(0.3);
@@ -36,6 +50,29 @@ module.exports = { query: '?', config, tests: [
     await t.ev(() => greybox.kit.teleport(2, 0, 4.2)); await t.step(0.5);
     await t.key('KeyE'); await t.step(0.1);
     t.ok(await t.ev(() => greybox.kit.dogs()[0].dog.pets) === 1, 'petted');
+  } },
+  { name: 'G with nothing to snare calls the ocelot: it comes to her', run: async (t) => {
+    await t.ev(() => { greybox.gb.camera.cam.yaw = Math.PI; greybox.kit.teleport(-12, 0, -12); }); await t.step(0.2);
+    await t.key('KeyG');
+    for (let i = 0; i < 20; i++) await t.step(0.5);
+    const d = await t.ev(() => greybox.kit.mounts()[0].creature.pos.distanceTo(greybox.kit.hero.state.pos));
+    t.ok(d < 4, 'it came: ' + d.toFixed(1) + ' m away');
+  } },
+  { name: 'riding: number keys for its emotes, Q dashes, the dog hops on behind', run: async (t) => {
+    await t.ev(() => greybox.kit.teleport(10.5, 0, 10)); await t.ev(() => { const d = greybox.kit.dogs()[0]; greybox.gb.motion.teleport(d, 9, 0, 12); }); await t.step(0.3);
+    await t.key('KeyE'); await t.step(0.3);
+    t.ok(await t.ev(() => !!greybox.kit.mounts()[0].mount.dog), 'the dog is aboard');
+    await t.key('Digit3'); await t.step(0.3);
+    t.ok(await t.ev(() => greybox.kit.mounts()[0].creature.act && greybox.kit.mounts()[0].creature.act.name) === 'sit', 'emote 3: sit');
+    await t.hold('KeyW', 0.3);
+    t.ok(await t.ev(() => !greybox.kit.mounts()[0].creature.act), 'moving ends the sit');
+    await t.key('KeyQ'); await t.step(0.15);
+    t.ok(await t.ev(() => greybox.kit.mounts()[0].creature.vel.y) > 3, 'a pounce');
+    await t.step(1.5);
+    const dp = await t.ev(() => { const m = greybox.kit.mounts()[0].creature.pos, d = greybox.kit.dogs()[0].creature.pos; return Math.hypot(m.x - d.x, m.z - d.z); });
+    t.ok(dp < 2, 'the dog rides along: ' + dp.toFixed(2));
+    await t.key('KeyE'); await t.step(0.5);
+    t.ok(await t.ev(() => !greybox.kit.dogs()[0].dog.aboard), 'and hops off with her');
   } },
   { name: 'ride the ocelot: on with E, it goes where she steers, it flies, off with E', run: async (t) => {
     await t.ev(() => greybox.kit.teleport(10.5, 0, 10)); await t.step(0.3);
