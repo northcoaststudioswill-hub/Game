@@ -72,7 +72,7 @@
       : { v: 1, cp: 'roof', flags: { intro: 1, boss: 1, path }, path, rank: 1, echoes: 12, time: 1800, scrip: 60, up: {} }));
     ls.set(KEYS[1], c.act === 'weekend' && !c.fresh ? JSON.stringify({ v: 1, cp: c.cp, flags: c.flags, path, rank, echoes: 6 + c.n, time: 300 * c.n, scrip, up }) : null);
     SC.ui.closeMenu();
-    if (c.act === 'friday') { SC.setAct('friday'); SC.story.load(); return; }
+    if (c.act === 'friday') { SC.setAct('friday'); SC.story.load(); setTimeout(() => { SC.chapterReady = true; }, 600); return; }
     SC.toAct('weekend', c.fresh ? 'new' : 'load');
     // the chapter's own start (a night's cold open) only once the save it stands on has finished loading: a fixed delay
     // raced the load on a slow device, and the load won
