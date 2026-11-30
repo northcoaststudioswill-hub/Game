@@ -876,7 +876,7 @@ const ENV = { hide: [], rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { 
 ENV.cam = new THREE.CubeCamera(.15, 60, ENV.rt);
 function envTick() {
   if (SET.refl === false) return;
-  if (++ENV.tick % (COARSE ? 3 : 2)) return;
+  if (++ENV.tick % ((MF || LM || SP || HU ? 3 : 1) * (COARSE ? 3 : 2))) return; // open spaces are mostly sky: refresh less
   const c = ENV.cam; if (c.coordinateSystem !== renderer.coordinateSystem) { c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); }
   c.position.set(player.x, (player.y || 0) + 1.6, player.z); c.updateMatrixWorld();
   const vis = player.root.visible; player.root.visible = false; for (const o of ENV.hide) o.visible = false; // the sun and flares would turn every reflection into a lamp
@@ -3873,7 +3873,7 @@ if (MF || SP || LM) {
   const bgeo = new THREE.BoxGeometry(1, 1, 1); MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(bgeo, m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
   const keepOut = (x, z) => (Math.abs(x) < 34 && z > -520) || (x > 0 && x < 440 && z > -345 && z < -160) || (x < -30 && x > -60 && z > -190 && z < -110) || (x > 34 && x < 54);
   const roofs = [], lampsAt = [];
-  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), lim = COARSE ? 560 : 760;
+  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), lim = COARSE ? 480 : 600;
     for (let gx = -lim; gx <= lim; gx += 44) for (let gz = NZ1 + 60; gz <= NZ0 - 60; gz += 58) {
       lampsAt.push([gx + 22, gz + 29]);
       for (const [ox, oz] of [[-8.5, -12], [8.5, -12], [-8.5, 12], [8.5, 12]]) { const x = gx + ox + R_(-1.5, 1.5), z = gz + oz + R_(-1.5, 1.5); if (keepOut(x, z) || rr() < .1) continue;
@@ -4611,6 +4611,6 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { MER, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { scene, MER, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
