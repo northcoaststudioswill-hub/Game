@@ -134,6 +134,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   // Which controller each player has: player one takes the first one not given to another player.
   function assignPads(list) {
     const taken = new Set(players.slice(1).filter((p) => p.active && p.padIndex >= 0).map((p) => p.padIndex));
+    if (one.padIndex === -2) return;   // player one gave her controller to another player and stays on the keyboard
     if (one.padIndex < 0 || taken.has(one.padIndex) || !list[one.padIndex] || !list[one.padIndex].connected) {
       one.padIndex = -1;
       for (const g of list) if (g && g.connected && !taken.has(g.index)) { one.padIndex = g.index; if (g.mapping === 'standard') break; }
@@ -164,7 +165,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
 
   // ---- each frame
   gb.phase('input', () => {
-    const list = gamepads(), now = performance.now();
+    const list = gamepads(), now = gb.time.t * 1000;   // game time, so holds work the same when stepped or paused
     assignPads(list);
     for (const p of players) {
       if (!p.active) continue;

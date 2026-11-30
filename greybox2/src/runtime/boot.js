@@ -95,6 +95,7 @@
     settings: SETTINGS, booted: BOOT, engine: ENGINE
   };
   const KIT = {};   // greybox.kit: each module's `kit` export, merged
+  const KIT_CLASHES = [];   // kit names two modules both give (a test keeps this empty)
   for (const d of GB.defs) {
     if (!ON[d.name]) { gb[d.name] = null; continue; }
     const me = { name: d.name, settings: (schema) => moduleSettings(d.name, schema) };
@@ -103,7 +104,7 @@
     catch (err) { console.error('greybox: module ' + d.name + ' failed to start', err); throw err; }
     gb[d.name] = out;
     if (out.kit) for (const [k, v] of Object.entries(out.kit)) {
-      if (k in KIT) console.warn('greybox: kit.' + k + ' is given by two modules; ' + d.name + ' wins');
+      if (k in KIT) { console.warn('greybox: kit.' + k + ' is given by two modules; ' + d.name + ' wins'); KIT_CLASHES.push(k + ' (' + d.name + ')'); }
       Object.defineProperty(KIT, k, Object.getOwnPropertyDescriptor(out.kit, k));
     }
   }
@@ -171,5 +172,5 @@
   KIT.modules = ON;
   KIT.config = game;
 
-  window.greybox = { kit: KIT, gb, test, engine: ENGINE, format: FORMAT, booted: BOOT, upgrade };
+  window.greybox = { kit: KIT, gb, test, engine: ENGINE, format: FORMAT, booted: BOOT, upgrade, kitClashes: KIT_CLASHES };
 })();

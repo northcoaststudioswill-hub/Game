@@ -45,5 +45,5 @@ GB.module('render', { needs: [] }, (gb) => {
     obj.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
   }
   return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY,
-    kit: { THREE: T, scene, camera, renderStats: () => Object.assign({}, stats) } };
+    kit: { THREE: T, scene, camera3d: camera, renderStats: () => Object.assign({}, stats) } };
 });

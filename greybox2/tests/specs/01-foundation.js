@@ -11,6 +11,8 @@ module.exports = { tests: [
     t.ok(r.things === 39, 'game file things: ' + r.things);
     t.ok(r.pools === 1 && r.movers === 1, 'a pool and a mover: ' + r.pools + ', ' + r.movers);
     t.ok(r.solids >= 4 + 8 + 5 + 1, 'walls, pieces, pool rims and the mover are solid: ' + r.solids);
+    const clashes = await t.ev(() => greybox.kitClashes);
+    t.ok(!clashes.length, 'no two modules give the same kit name: ' + clashes.join(', '));
     const f0 = r.frame; await t.step(1);
     t.ok(await t.ev(() => greybox.gb.time.frame) - f0 === 60, 'one second is 60 frames');
   } },
