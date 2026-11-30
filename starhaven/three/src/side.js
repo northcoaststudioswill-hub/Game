@@ -33,6 +33,22 @@
     { id: 'wallName', place: 'wall', ox: () => S.wall.WX || 2100, x: 16, z: -1.4, y: 6, label: 'LOOK at the carving in the parapet', lines: [
       ['narr', 'Letters cut into the stone, old and worn smooth: five names, and under them, newer, a sixth line left empty.'],
       ['wren', 'They left room.', 'shy']] },
+    // Starhaven itself, between the parts
+    { id: 'cityBoard', place: 'starhaven', ox: () => S.star.SX, x: -4.4, z: 5.2, y: 0, label: 'READ the notice board', lines: [
+      ['narr', 'Notices, pinned over notices. LOST: ONE NAME, ANSWERS TO MARGIT, REWARD. FOUND: ONE NAME, NOT MARGIT. And, newer, in the Dusk House\'s violet ink: GLASS SEEN ON THE NORTH ROAD. DO NOT TOUCH IT. DO NOT LISTEN TO IT.'],
+      ['wren', 'Listen to it?', 'worry']] },
+    { id: 'cityMural', place: 'starhaven', ox: () => S.star.SX, x: 0, z: 48, y: 0, label: 'LOOK at the mural', lines: [
+      ['narr', 'Her mural, on the wall at the top of the square: the first thing she painted in this city, the night the lamps came back. Someone has put flowers at the foot of it.'],
+      ['narr', 'Someone else has added, very small, in the corner, a cat. It is not a good cat. It is clearly a loving one.']] },
+    { id: 'cityBanner', place: 'starhaven', ox: () => S.star.SX, x: 4.4, z: 11.9, y: 0, label: 'LOOK at the banner', lines: [
+      ['narr', 'The Dusk House\'s banner, violet and silver: a crescent, and round it the stars of the Houses. The stars were grey the night she came. They are silver again, all but one, which is a little brighter than the others.'],
+      ['wren', '...That one\'s new.', 'surprise']] },
+    { id: 'cityShrine', place: 'starhaven', ox: () => S.star.SX, x: -4.4, z: -14.9, y: 0, label: 'LOOK at the little shrine', lines: [
+      ['narr', 'A niche in a house front, full of stubs of candle and slips of paper. On each slip, a name, written by its owner the morning after they got it back.'],
+      ['narr', 'She does not add hers. She is not sure, yet, which one it would be.']] },
+    { id: 'cityPalace', place: 'starhaven', ox: () => S.star.SX, x: 8, z: 49, y: 0, label: 'LOOK up at the palace', lines: [
+      ['narr', 'The Dusk House\'s palace, on its crag above the city, every window lit. Caelum\'s, mostly, though he hardly sleeps there. He says it is too big to be anyone\'s home.'],
+      ['wren', 'The Five\'s house is better.', 'smile']] },
     // the Five's house
     { id: 'houseFire', place: 'house', ox: () => S.house.HX, x: -4.3, z: -4.6, label: 'WARM your hands at the fire', lines: [
       ['narr', 'The fire has been built properly, the way Father built them before his hands went. She holds her hands to it until they ache, and then a little longer.']] },
@@ -50,7 +66,7 @@
   Sd.offer = function (place) {
     const qs = LIST.filter(q => q.place === place); if (!qs.length || S.story.things.some(t => t.id === 'side-' + qs[0].id)) return; Sd.offered[place] = 1; const f = found();   // a part started again puts them back
     for (const q of qs) {
-      const x = q.ox() + q.x, z = q.z, y = q.lvl != null ? S.lib.LVY[q.lvl] : q.y || 0;
+      const x = q.ox() + q.x, z = q.z, y = q.lvl != null ? S.lib.LVY[q.lvl] : q.place === 'starhaven' ? S.world.height(x, z) : q.y || 0;
       S.story.things.push({ id: 'side-' + q.id, x, z, r: 1.8, weak: true, lvl: q.lvl, label: q.label, fn: () => look(q) });
       if (!f[q.id] && !Sd.marks[q.id] && S.gfx.glowSprite) { const g = S.gfx.glowSprite('#ffd890', 0.7, 0.75); g.position.set(x, y + 1.5, z); g.userData.y0 = y + 1.5; g.userData.lvl = q.lvl; S.gfx.scene.add(g); Sd.marks[q.id] = g; }
     }

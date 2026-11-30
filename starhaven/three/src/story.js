@@ -210,7 +210,7 @@
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
-    S.audio.bedTick(ar.id === 'road' ? 'hollowmere' : ar.id, dt); if (!St.busy && S.side && ({ ring: S.ring.built, library: S.lib.built, roofs: S.roofs.built, wall: S.wall.built, house: S.house.built })[ar.id]) S.side.offer(ar.id); { const near = A().wolves.some(w => !w.dead && !w.noTarget && w.state !== 'shattered' && w.state !== 'idle' && w.pos.distanceTo(p.pos) < 16); S.audio.combat = S.clamp(S.audio.combat + (near ? dt * 2 : -dt * 0.4), 0, 1); }
+    S.audio.bedTick(ar.id === 'road' ? 'hollowmere' : ar.id, dt); if (!St.busy && S.side && ({ ring: S.ring.built, library: S.lib.built, roofs: S.roofs.built, wall: S.wall.built, house: S.house.built, starhaven: St.step === 'hub' })[ar.id]) S.side.offer(ar.id); { const near = A().wolves.some(w => !w.dead && !w.noTarget && w.state !== 'shattered' && w.state !== 'idle' && w.pos.distanceTo(p.pos) < 16); S.audio.combat = S.clamp(S.audio.combat + (near ? dt * 2 : -dt * 0.4), 0, 1); }
     S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' || ar.id === 'wall' || ar.id === 'house' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
@@ -1174,8 +1174,9 @@
     for (const d of DOORS) { const x = X + d.lx, z = d.z, k = ORDER2.indexOf(d.part), state = d.part === hb.next ? 'next' : k >= 0 && k < idx ? 'done' : d.id === 'ash' ? 'done' : 'later';
       S.star.door && S.star.door(d, state === 'next');
       St.things.push({ id: 'door-' + d.id, x: x + Math.sin(d.face) * 0.9, z: z + Math.cos(d.face) * 0.9, r: 2.2, door: d, state, label: state === 'next' ? d.label : 'LOOK at ' + d.name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' '), fn: () => hubDoor(d, state) }); }
-    // townsfolk about their day; a few at their doors
-    hubFolk(H.hour);
+    // townsfolk about their day; a few at their doors; one of the Five, somewhere in the street; the cats, who were always there
+    hubFolk(H.hour); hubFive(hb.next); hubErrands(); hubBeats(hb.next);
+    S.star.cats.forEach((c, i) => St.things.push({ id: 'cat' + i, x: c.x, z: c.z, r: 1.5, label: 'PET the cat', fn: () => (i === 0 && hubQ().soot === 1 ? sootFound() : petCat(i)) }));
     const from = DOORS.find(d => d.id === hb.from) || DOORS[1]; p.pos.set(X + from.lx + Math.sin(from.face) * 2.2, 0, from.z + Math.cos(from.face) * 2.2); p.pos.y = S.world.height(p.pos.x, p.pos.z);
     { const nd = DOORS.find(d => d.part === hb.next) || from, dz = nd.z - p.pos.z; p.yaw = Math.abs(dz) < 3 ? (p.pos.z > 30 ? Math.PI : 0) : (dz > 0 ? 0 : Math.PI); }   // facing along the road, toward where she is wanted: the camera behind her in the street, not in a wall
     S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.01); S.cam.snapBehind();   // out of the title's slow turn round Hollowmere, onto her
@@ -1191,8 +1192,9 @@
   function hubFolk(hour) {
     const X = S.star.SX, night = hour === 'starhaven', a = A();
     const FOLK = [['hf1', 'folk1', { top: '#6a5a9a' }, -2.2, -30, [[-2.2, -30], [-2.2, -12]]], ['hf2', 'folk2', { top: '#8a6a9a', shawl: '#c8a8e8' }, 2.4, -6, [[2.4, -6], [2.4, 14]]],
-      ['hf3', 'folk4', { top: '#d8803a' }, -1.6, 22, [[-1.6, 22], [-1.6, 36]]], ['hf4', 'folk3', { top: '#4a6a8a' }, 4, 40, [[4, 40], [-3, 47]]], ['hf5', 'folk1', { top: '#7a4a5a', apron: '#e8dcc8' }, -3.4, 8, null], ['hf6', 'folk2', { top: '#3a5a6a' }, 3.4, 30, null]];
-    for (const [id, look, over, lx, z, route] of FOLK.slice(0, night ? 3 : 6)) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + lx, z, 0, { over, talk: null });
+      ['hf3', 'folk4', { top: '#d8803a' }, -1.6, 22, [[-1.6, 22], [-1.6, 36]]], ['hf4', 'folk3', { top: '#4a6a8a' }, 4, 40, [[4, 40], [-3, 47]]], ['hf5', 'folk1', { top: '#7a4a5a', apron: '#e8dcc8' }, -3.4, 8, null], ['hf6', 'folk2', { top: '#3a5a6a', shawl: '#e8a8c8' }, -3.6, 31.6, null]];
+    // at night: Nell after her cat, the lamplighter, Sabine at her door
+    for (const [id, look, over, lx, z, route] of FOLK.filter(f => !night || ['hf1', 'hf4', 'hf6'].includes(f[0]))) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + lx, z, 0, { over, talk: null });
       Object.assign(n, { hidden: false, fixed: false, talk: hubTalk }); n.pos.set(X + lx, 0, z); n.home = route ? 0 : (lx < 0 ? Math.PI / 2 : -Math.PI / 2); n.patrol = route ? route.map(([x, zz]) => [X + x, zz]) : null; n.talkR = 2.2; }
   }
   const HUBTALK = { jumpRing: ['They say the Lord of Dusk brought a mortal girl home. Is it you? You look like you hit things.', 'The lamps came back on and nobody knows who did it. My grandmother says a painter.'],
@@ -1201,7 +1203,98 @@
     jumpRoofs: ['Don\'t look up at night. The spymaster doesn\'t like being looked at.', 'Every pigeon in this city is his. I\'ve stopped feeding them; they report me.'],
     jumpWall: ['They\'re doubling the watch on the north wall. Something about glass.', 'My son\'s on the wall tonight. You\'ll be there? Good. Good.'],
     jumpEvening: ['You were on the wall! Everyone\'s saying. You and the Five.', 'Go home and sleep, painter. The city\'s still here because of you.'] };
-  async function hubTalk(n) { const list = HUBTALK[(St.hub || {}).next] || HUBTALK.jumpRing, i = (+n.id.slice(2) || 0) % list.length; await lines([[n.id, list[i], 'smile']]); }
+  async function hubTalk(n) {
+    const q = hubQ();
+    if (n.id === 'hf1' && q.soot !== 2) return sootTalk();
+    if (n.id === 'hf4' && q.lamp !== 2) return lampTalk();
+    const list = HUBTALK[(St.hub || {}).next] || HUBTALK.jumpRing, i = (+n.id.slice(2) || 0) % list.length; await lines([[n.id, list[i], 'smile']]); }
+  // ---- errands in the city: small things people ask of her, kept in the journal
+  const hubQ = () => S.save.get().errands || {}; const hubQPut = (k, v) => { const q = hubQ(); q[k] = v; S.save.put('errands', q); };
+  St.errands = () => { const q = hubQ(); return [['Soot, Nell\'s cat', q.soot], ['The lamplighter\'s fourth lamp', q.lamp], ['Sabine\'s shutters', q.sabine], ['Rowan\'s letter: ' + ['', 'kept', 'given back', 'burned'][q.letter || 0], q.letter ? 2 : 0]].filter(e => e[1]); };
+  async function sootTalk() { const q = hubQ();
+    if (!q.soot) { await lines([['hf1', 'You. You\'re the painter. You see things, don\'t you? Have you seen a cat? Black, rude, answers to Soot when he feels like it.', 'worry'],
+        ['wren', 'What does he answer to when he doesn\'t feel like it?'], ['hf1', 'Nothing. That\'s the problem. He went off down the road toward the gate when the lamps came on and he hasn\'t come back.', 'worry']]);
+      hubQPut('soot', 1); S.ui.tip('Errand: find Soot, somewhere down the Lamp Road toward the North Gate.', 4500); return; }
+    await lines([['hf1', 'No sign? He likes doorsteps. Low ones. Ones that aren\'t his.', 'worry']]); }
+  async function sootFound() { const c = S.star.cats[0], n = A().npcs.find(q => q.id === 'hf1');
+    await lines([['narr', 'A black cat on a doorstep that is not his, washing a paw with great dignity.'], ['wren', 'Soot. Nell wants you home.'], ['narr', 'Soot considers this. Then, as if it was his idea all along, he trots off up the road.']]);
+    if (n) { c.g.position.set(n.pos.x + 0.8, n.pos.y + 0.2, n.pos.z + 0.6); c.x = c.g.position.x; c.z = c.g.position.z; } S.fx.burst(c.g.position.clone(), ['#ffd27a', '#ffffff'], 8, 0.9, 0.12, { up: 1, life: 0.6 });
+    await lines([['hf1', 'SOOT. You wretched, beautiful... thank you, painter. Thank you. He\'ll be gone again by morning, but thank you.', 'smile']]); hubQPut('soot', 2); S.audio.sfx('chime'); S.ui.tip('Errand done: Soot is home. The journal keeps it.', 3500); }
+  async function lampTalk() { const q = hubQ();
+    if (!q.lamp) { await lines([['hf4', 'The fourth lamp, at the top of the road. It came back with the others, but it keeps going dim. Like it\'s forgotten something.', 'worry'],
+        ['hf4', 'They say it was a painter woke them. If it was you... would you look at it?']]); hubQPut('lamp', 1);
+      St.things.push({ id: 'hublamp', x: S.star.SX + 3.4, z: 32 - 1.2, r: 2, label: 'PAINT a little light into the lamp', fn: lampPaint }); S.ui.tip('Errand: the fourth lamp, at the top of the Lamp Road.', 4000); return; }
+    if (q.lamp === 1) { await lines([['hf4', 'The one at the top. It\'s guttering again, look.', 'worry']]); return; }
+    await lines([['hf4', 'Bright as the first night. Thank you.', 'smile']]); }
+  async function lampPaint() { const L = S.star.lamps[3]; if (!L) return; S.audio.sfx('ward'); S.fx.burst(v3(L.x, L.g.position.y + 3.9, L.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 22, 2.5, 0.25, { life: 0.9 }); S.fx.shockwave(v3(L.x, L.g.position.y + 3.9, L.z), '#ffd890', 3, 0.7, true);
+    await lines([['narr', 'She paints a small sun on the glass with one finger, the way she used to paint them on frosted windows Below. It takes. The lamp steadies, and stays.']]);
+    hubQPut('lamp', 2); St.things = St.things.filter(t => t.id !== 'hublamp'); await lines([['hf4', 'Oh. Oh, look at that. Thank you, painter.', 'smile']]); S.ui.tip('Errand done: the fourth lamp burns steady. The journal keeps it.', 3500); }
+  function hubErrands() { St.things = St.things.filter(t => t.id !== 'hublamp'); if (hubQ().lamp === 1) St.things.push({ id: 'hublamp', x: S.star.SX + 3.4, z: 32 - 1.2, r: 2, label: 'PAINT a little light into the lamp', fn: lampPaint });
+    if (hubQ().soot === 2) { const c = S.star.cats[0], n = A().npcs.find(q => q.id === 'hf1'); if (n) { c.g.position.set(S.star.SX - 4.6, 0.2, -24); c.x = c.g.position.x; c.z = c.g.position.z; } } }
+  // ---- the Dawn's reach: a herald at the North Gate, with a letter from Rowan (the tether stretch); and Sabine's shutters,
+  // the first thing she paints for no one but herself since the Umbra (from the rooftops on)
+  function hubBeats(next) {
+    const X = S.star.SX, a = A(), q = hubQ(), k = ORDER2.indexOf(next);
+    St.things = St.things.filter(t => t.id !== 'sabine-shutter');
+    if (next === 'jumpTether' && !q.letter) { let h = a.npcs.find(n => n.id === 'herald'); if (!h) h = a.addNpc('herald', 'guard', X + 1.6, -38, 0, { talk: null });
+      Object.assign(h, { hidden: false, fixed: true, talk: heraldTalk }); h.pos.set(X + 1.6, 0, -38.5); h.yaw = 0; h.talkR = 2.4; S.ui.goal(HUB.jumpTether.goal); St.heraldUp = true; }
+    if (k >= 3 && q.sabine !== 2) { const n = a.npcs.find(m => m.id === 'hf6'); if (n) { n.patrol = null; n.talk = sabineTalk; }
+      if (q.sabine === 1) St.things.push({ id: 'sabine-shutter', x: X - 4.6, z: 30.5, r: 1.8, label: 'PAINT Sabine\'s shutters', fn: sabinePaint }); }
+  }
+  async function heraldTalk() { const q = hubQ(); if (q.letter) { await lines([['herald', 'My lady.']]); return; }
+    await lines([['narr', 'A herald in the Dawn House\'s white and gold, at the North Gate, as if he has been told to wait as long as it takes. He bows.'],
+      ['herald', 'Lady Aurelle. From the Lord of the Dawn, into your own hand.'], ['narr', 'Rowan\'s writing. She knows it from a hundred notes left on her pillow in the Dawnhold, each one kind, each one closing a door.'],
+      ['narr', '"Come home. Whatever he has told you, whatever he has done to you, come home, and we will forget it. The Dawnhold is your home. I am your home. - R."']]);
+    const c = await S.ui.choose(['Keep the letter', 'Give it back to the herald', 'Burn it in a lamp']); hubQPut('letter', c + 1);
+    if (c === 0) await lines([['narr', 'She folds it very small and puts it in her coat. She is not sure why. To remember, maybe, what home sounded like when it was a cage.']]);
+    else if (c === 1) await lines([['wren', 'Tell him I got it. Tell him I am home.'], ['herald', '...My lady.']]);
+    else await lines([['narr', 'She holds it in the nearest lamp until it catches, and lets it go. It goes up the Lamp Road in a little rising curl of light, which is the most beautiful thing Rowan has ever written.']]);
+    const h = A().npcs.find(n => n.id === 'herald'); if (h) h.hidden = true; S.ui.tip('The journal keeps what she did with the letter.', 3000); }
+  async function sabineTalk() { const q = hubQ();
+    if (!q.sabine) { await lines([['hf6', 'You\'re her. The mural. I\'m Sabine; I paint too, badly, on anything that holds still.', 'smile'], ['hf6', 'My shutters have been grey since the Eclipse. I can\'t make them come right. Would you? Anything you like. Not for the city. For you.'],
+        ['wren', 'I don\'t... I haven\'t painted anything for me. Not since before.', 'worry'], ['hf6', 'Then start with my shutters. They won\'t judge. They\'re shutters.', 'smile']]);
+      hubQPut('sabine', 1); St.things.push({ id: 'sabine-shutter', x: S.star.SX - 4.6, z: 30.5, r: 1.8, label: 'PAINT Sabine\'s shutters', fn: sabinePaint }); S.ui.tip('Errand: Sabine\'s shutters, beside her door.', 3500); return; }
+    if (q.sabine === 1) { await lines([['hf6', 'Go on. Anything you like.', 'smile']]); return; }
+    await lines([['hf6', 'I stand and look at them every morning. Don\'t tell anyone.', 'smile']]); }
+  async function sabinePaint() { const X = S.star.SX; S.audio.sfx('ward'); S.fx.burst(v3(X - 5.0, 1.8, 30.5), ['#ff9ab8', '#ffd27a', '#a8e0ff', '#c8a8ff'], 26, 2.2, 0.2, { life: 1.0 });
+    await lines([['narr', 'She means to paint something sensible. What comes is the Winter Wood: the creek frozen silver, the birches, and a small house with smoke from the chimney and two figures in the window.'],
+      ['narr', 'She stands back. Her hands are shaking, and it is not the cold.'], ['hf6', '...Oh. Who are they?'], ['wren', 'My sisters.', 'shy']]);
+    hubQPut('sabine', 2); S.star.shutters && S.star.shutters(true); St.things = St.things.filter(t => t.id !== 'sabine-shutter'); S.ui.tip('Errand done: the first thing she has painted for herself since the Umbra.', 4000); }
+  // ---- one of the Five, in the street, at each stretch of the story: a few words, once, if she stops for them
+  const FIVE = {
+    jumpRing: { id: 'iris', lx: 2.5, z: 41, yaw: Math.PI, lines: [['iris', 'So you\'re the painter. Caelum said you were taller.', 'smile'], ['wren', 'Caelum said you were nicer.', 'fierce'],
+      ['iris', 'Ha! I like you. That ring on your wrist. Do you know what it is?'], ['wren', 'What I owe him. For the Umbra.', 'worry'],
+      ['iris', 'A week of every month, in the Dusk House. That\'s the bargain you made down there, dying. He will never call it in unless you want him to.'],
+      ['iris', 'I\'m telling you because he won\'t. He\'d rather you thought the worst of him than felt you owed him anything. He\'s an idiot like that.', 'smile'],
+      ['iris', 'Garrick\'s at the Ring. Go and be thrown about.']] },
+    jumpLib: { id: 'garrick', lx: -3, z: 42, yaw: Math.PI / 2, lines: [['garrick', 'You did well this morning. Don\'t tell anyone I said so; it\'ll ruin me.', 'smile'], ['wren', 'Where did you learn to fight like that?'],
+      ['garrick', 'The war camps, up in the mountains. Vesper and I were the camp bastards: nobody\'s sons, so everybody\'s to hit. We learned fast or we didn\'t learn.', 'worry'],
+      ['garrick', 'Caelum was a boy too, sent up there to toughen. He looked at the two of us and decided we were his. Nobody had ever decided that before.'],
+      ['garrick', 'So. Thane\'s next. Be polite to him. He\'s older than this road.', 'smile']] },
+    jumpTether: { id: 'thane', lx: -3.4, z: 16.6, yaw: Math.PI / 2, lines: [['thane', 'Ah. The painter, out in the air. Good. Too much Library makes people strange.', 'smile'], ['wren', 'Garrick says you\'re older than the road.'],
+      ['thane', 'Garrick flatters me. I am older than the city. I was not always this shape, either; I was something that fell, a long time ago, and the stars still remember what.', 'smile'],
+      ['thane', 'I made myself small to stay. You, I think, are doing the opposite. Mind you don\'t make yourself small to fit anyone, painter. Not even him.'],
+      ['thane', 'He\'s on his terrace. Go.']] },
+    jumpRoofs: { id: 'iris', lx: 3.2, z: 8, yaw: -Math.PI / 2, lines: [['iris', 'You\'re going up with Vesper tonight. He\'ll pretend he doesn\'t want you there. He does.', 'smile'],
+      ['wren', 'Iris. Where are you from?'], ['iris', '...Under the mountain. My family keeps a court down there, in the dark. Very old, very proud, very cruel.', 'worry'],
+      ['iris', 'At sixteen they sold me to a marriage to buy a seat at a table. I ran. Caelum caught me at the bottom of the stairs and said: come and live in the light. So I did.'],
+      ['iris', 'I don\'t go back. Ever. Go on, Vesper\'s waiting, and he hates waiting nearly as much as he hates being looked at.', 'smile']] },
+    jumpWall: { id: 'vesper', lx: 4.2, z: -16, yaw: -Math.PI / 2, lines: [['narr', 'Something in the shadow between two houses is watching the road. It turns out to be Vesper.'], ['vesper', 'The glass is moving. Tonight.'],
+      ['wren', 'Your hands. The scars.'], ['vesper', '...My brothers held them in the fire, when I was small, to see if a bastard would burn. Then they found out the shadows came when I called. They stopped.'],
+      ['vesper', 'Stay close to Garrick on the wall. I\'ll be where you don\'t see me.']] },
+    jumpEvening: { id: 'caelum', lx: -4.4, z: 45.5, yaw: Math.PI / 2, lines: [['caelum', 'There you are. The others are inside, arguing over who gets to tell the story of the wall.', 'smile'],
+      ['wren', 'Caelum. I don\'t sleep. Not really. I keep waking up in the Umbra.', 'worry'], ['caelum', 'I know. I hear it, down the Tether, when your wall comes down in your sleep. I don\'t listen. But I know.'],
+      ['caelum', 'When it happens, come up to the roof. I\'m usually there. I keep waking up in the Umbra too.', 'worry'],
+      ['wren', 'I want to write to my sisters. Tell them I\'m alive. Tell them to bar the door.'], ['caelum', 'Write it tonight. Vesper\'s pigeons fly south at first light. It will be there before the iron is.']] } };
+  function hubFive(next) {
+    const f = FIVE[next], X = S.star.SX, a = A(); if (!f) return; const met = S.save.get().hubMet || {};
+    let n = a.npcs.find(q => q.id === f.id); if (!n) n = a.addNpc(f.id, f.id, X + f.lx, f.z, f.yaw);
+    Object.assign(n, { hidden: false, fixed: true, walkTo: null, pose: f.id === 'vesper' ? 'cross' : null, talk: () => fiveTalk(next) }); n.pos.set(X + f.lx, 0, f.z); n.yaw = f.yaw; n.home = f.yaw; n.talkR = 2.4;
+    if (!met[next]) S.star.door && 0;   // (a glint is not needed: they are someone, and she can see them)
+  }
+  async function fiveTalk(next) { const f = FIVE[next], met = S.save.get().hubMet || {}; await lines(met[next] ? [[f.id, f.id === 'vesper' ? '...Go on. I\'m working.' : 'Go on, they\'re waiting for you.', 'smile']] : f.lines);
+    if (!met[next]) { met[next] = 1; S.save.put('hubMet', met); S.audio.sfx('chime'); } }
+  St.hubMet = () => Object.keys(S.save.get().hubMet || {}).length;
   St.hubTarget = () => { const t = St.things.find(q => q.state === 'next' && /^door-/.test(q.id)); return t && { x: t.x, z: t.z, y: S.world.height(t.x, t.z) + 2.6 }; };
   St.jumpRing = () => run(ringBegin);
   const RXp = () => S.ring.RX;

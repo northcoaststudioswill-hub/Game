@@ -307,6 +307,31 @@
     g.fillStyle = '#f4e4c0'; g.font = '700 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
+  // Chapter 2's city, lived in again: a notice board, a shrine of names in a house front
+  St.hubDressing = function () {
+    if (St.dressed) return; St.dressed = true; const scene = S.gfx.scene, H = St.height; St.shutters();
+    { const g = new THREE.Group(); g.position.set(SX - 5.1, H(SX - 5.1, 5.2), 5.2); g.rotation.y = Math.PI / 2; scene.add(g);
+      const bd = M(new THREE.BoxGeometry(1.6, 1.1, 0.08), '#5a3a26', { inkW: 0.6 }); bd.position.y = 1.55; g.add(bd);
+      for (let i = 0; i < 7; i++) { const n = M(new THREE.PlaneGeometry(0.32 + (i % 3) * 0.06, 0.38), ['#f4ecdc', '#e8dcc0', '#d8c8e8'][i % 3], { ink: false }); n.position.set(-0.6 + (i % 4) * 0.4, 1.75 - Math.floor(i / 4) * 0.45, 0.05); n.rotation.z = (i % 2 ? 0.08 : -0.06); g.add(n); } }
+    { const g = new THREE.Group(); g.position.set(SX - 5.15, H(SX - 5.15, -14.9), -14.9); g.rotation.y = Math.PI / 2; scene.add(g);
+      const ni = M(new THREE.BoxGeometry(1.0, 1.2, 0.3), '#2a2440', { ink: false }); ni.position.set(0, 1.3, -0.08); g.add(ni);
+      const fr = M(new THREE.BoxGeometry(1.2, 0.1, 0.4), '#8a8aa8', { inkW: 0.5 }); fr.position.set(0, 0.72, 0.05); g.add(fr);
+      for (let i = 0; i < 5; i++) { const c = M(new THREE.CylinderGeometry(0.03, 0.03, 0.12 + (i % 3) * 0.05, 6), '#f4ecdc', { ink: false }); c.position.set(-0.36 + i * 0.18, 0.84, 0.05); g.add(c);
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), S.gfx.glow('#ffc060')); f.position.set(-0.36 + i * 0.18, 0.95 + (i % 3) * 0.05, 0.05); g.add(f); }
+      for (let i = 0; i < 6; i++) { const sl = M(new THREE.PlaneGeometry(0.14, 0.2), '#f4ecdc', { ink: false }); sl.position.set(-0.35 + i * 0.14, 1.35 + (i % 2) * 0.22, 0.08); sl.rotation.z = (i % 2 ? 0.1 : -0.1); g.add(sl); } }
+  };
+  // Sabine's shutters, grey since the Eclipse, beside her door; painted, the Winter Wood and a cottage with two in the window
+  St.shutters = function (painted) {
+    if (!St.shutterM) { const g = new THREE.Group(); g.position.set(SX - 5.12, St.height(SX - 5.12, 30.5), 30.5); g.rotation.y = Math.PI / 2; S.gfx.scene.add(g); St.shutterM = [];
+      for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.1), new THREE.MeshBasicMaterial({ color: '#7a7a88' })); m.position.set(sd * 0.3, 2.2, 0.06); g.add(m); St.shutterM.push(m); } }
+    if (painted === false) return; if (painted == null && !(S.save.get().errands || {}).sabine) return; if ((S.save.get().errands || {}).sabine !== 2 && painted !== true) return;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 128); sky.addColorStop(0, '#6a7ad8'); sky.addColorStop(1, '#f0c8d8'); g.fillStyle = sky; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#f4f4ff'; g.fillRect(0, 92, 128, 36); g.fillStyle = '#c8d8f0'; g.fillRect(0, 104, 128, 6);
+    for (let i = 0; i < 7; i++) { g.fillStyle = '#e8e8f0'; g.fillRect(8 + i * 18, 30 + (i % 3) * 8, 3, 64); g.fillStyle = '#3a3a4a'; g.fillRect(8 + i * 18, 50 + (i % 2) * 14, 3, 2); }
+    g.fillStyle = '#8a5a4a'; g.fillRect(52, 70, 30, 24); g.fillStyle = '#5a3a4a'; g.beginPath(); g.moveTo(48, 72); g.lineTo(67, 56); g.lineTo(86, 72); g.fill(); g.fillStyle = '#ffd27a'; g.fillRect(60, 78, 12, 8); g.fillStyle = '#3a2a3a'; g.fillRect(62, 80, 3, 5); g.fillRect(67, 80, 3, 5);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; St.shutterM.forEach((m, i) => { const tt = t.clone(); tt.needsUpdate = true; tt.repeat.set(0.5, 1); tt.offset.set(i * 0.5, 0); m.material = new THREE.MeshBasicMaterial({ map: tt }); });
+  };
   St.door = function (d, marked) {
     St.doors = St.doors || {}; St.doorMarks = St.doorMarks || [];
     let g = St.doors[d.id];

@@ -73,12 +73,16 @@
       if (S.world.inHouse && S.world.inHouse(p.pos.x)) want = Math.min(want, 2.6);   // indoors, the camera stays inside the room
       if (!fight && !cam.lock && cam.sinceLook > 6 && p.speed < 0.1 && S.story && !S.story.busy) cam.yaw += dt * 0.05;   /* standing still, the view drifts slowly round */
       let lift = 0, best = -1;
-      for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
+      const indoor = S.world.inHouse(p.pos.x) || S.world.inLib(p.pos.x);   // under a ceiling, rising over a wall only looks down on her head
+      for (let i = 0; i < (indoor ? 2 : 5); i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
+      // backed against a wall: rather than tip up over her head, swing round along the wall toward open space (unless she is steering the camera)
+      if (best < 2.2 && cam.sinceLook > 0.8 && !cam.lock) { let by = 0, bc = best; for (const dy of [0.5, -0.5, 1.0, -1.0, 1.5, -1.5]) { const cl = clearance(cam.pitch, cam.yaw + dy, want); if (cl > bc + 0.6) { bc = cl; by = dy; } }
+        if (by) { cam.yaw += S.clamp(by, -1, 1) * dt * 3.2; lift *= 0.5; } }
       cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
       const pitch = Math.min(1.3, cam.pitch + cam.lift + S.smooth(Math.min(1, (cam.revealK || 0) * 1.6)) * 0.22), cp = Math.cos(pitch);
       _d.set(-Math.sin(cam.yaw) * cp, Math.sin(pitch), -Math.cos(cam.yaw) * cp);
       let d = S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4;
-      d = S.clamp(d, 1.3, want); cam.dist = d < cam.dist ? d : S.damp(cam.dist, d, 3.5, dt);
+      d = S.clamp(d, 0.7, want); cam.dist = d < cam.dist ? d : S.damp(cam.dist, d, 3.5, dt);   // in close if a wall is that close: never through it
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
       const gy = S.world.height(_p.x, _p.z) + 0.5; if (_p.y < gy) _p.y = gy;
       _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2 * (1 - cam.aimK);

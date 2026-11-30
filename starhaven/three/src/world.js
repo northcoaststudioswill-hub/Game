@@ -99,11 +99,20 @@
     return [x, z];
   };
   // how far a ray from (x, y, z) along (dx, dy, dz) travels before it meets the ground or something tall
+  // the walls the camera must stay inside that are not colliders: rooms, the Library's drum and its floors, the burned
+  // quarter's ruins; a point in them stops the camera's ray, so it comes in close instead of going through
+  W.camWall = function (x, y, z) {
+    if (W.inHouse(x)) { const lx = x - S.house.HX; return Math.abs(lx) > 7.6 || Math.abs(z) > 5.6 || y > 4.7; }
+    if (W.inLib(x)) { const L = S.lib, lx = x - L.LX, r = Math.hypot(lx, z); if (r > 10.2) return true; const above = L.LVY[L.lvl + 1]; return above != null && r > 7.1 && y > above - 0.35; }
+    if (W.inAsh(x) && S.ash.blocked) return y < 5 && S.ash.blocked(x, z);
+    return false;
+  };
   W.ray = function (x, y, z, dx, dy, dz, max) {
     const list = W.nearList || W.colliders;
     for (let t = 0.3; t < max; t += 0.25) {
       const px = x + dx * t, py = y + dy * t, pz = z + dz * t;
       if (py < W.height(px, pz) + 0.25) return t;
+      if (W.camWall(px, py, pz)) return t;
       for (const c of list) {
         if (c.off || c.noCam) continue;
         if (c.box) { if (py > c.h) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), lx = (px - c.x) * cs - (pz - c.z) * sn, lz = (px - c.x) * sn + (pz - c.z) * cs; if (Math.abs(lx) < c.hw && Math.abs(lz) < c.hd) return t; continue; }

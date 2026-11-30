@@ -25,7 +25,8 @@ const { chromium } = require('playwright'); const path = require('path');
   }
   await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.click('[data-tab="journal"]').catch(() => {}); await page.waitForTimeout(200);
   const c = await ev(() => SH.side.count());
-  check('The journal counts them, across parts', c.found === c.total && await ev(t => document.querySelector('#menu .m-body').textContent.includes('Curiosities found: ' + t + ' of ' + t), c.total), c);
+  const parts = await ev(() => SH.side.LIST.filter(q => q.place !== 'starhaven').length);
+  check('The journal counts them, across parts', c.found === parts && await ev(([f, t]) => document.querySelector('#menu .m-body').textContent.includes('Curiosities found: ' + f + ' of ' + t), [c.found, c.total]), c);
   check('No script errors', errs.length === 0, errs.slice(0, 3));
   console.log(results.filter(Boolean).length + ' of ' + results.length + ' passed'); await b.close();
 })();

@@ -188,8 +188,10 @@
       const n = sd < 0 ? 'R' : 'L';
       const clav = joint(J.chest, sd * shW * 0.22, torsoLen * 0.4, 0, 'clav' + n);   // the collarbone: lets a shoulder lift and roll
       const sh = joint(clav, sd * shW * 0.64, -torsoLen * 0.02, 0, 'sh' + n); if (!SK) limb(sh, upper, armR * (fem ? 1.45 : 1.2), armR * 1.12, armR * 0.9, L.top);
-      if (L.pauldron) { const pd = M(new THREE.SphereGeometry(armR * 1.65, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), L.pauldron, { emissive: '#6a4a10', ei: 0.25, inkW: 0.8 }); pd.position.y = armR * 0.4; pd.rotation.z = sd * -0.35; sh.add(pd);
-        const rim = M(new THREE.TorusGeometry(armR * 1.34, armR * 0.16, 5, 16), '#fff0c0', { ink: false }); rim.rotation.x = Math.PI / 2; rim.position.y = armR * 0.42; rim.rotation.y = sd * -0.35; sh.add(rim); }
+      if (L.pauldron) {   // two overlapping plates over the shoulder, flat and close (not a ball), a fine light edge on each
+        for (let k = 0; k < 2; k++) { const r = armR * (1.42 - k * 0.14), pd = M(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.38), L.pauldron, { emissive: '#6a4a10', ei: 0.2, inkW: 0.6 });
+          pd.scale.set(1.12, 0.5, 0.95); pd.position.y = armR * (0.25 - k * 0.42); pd.rotation.z = sd * -(0.3 + k * 0.12); sh.add(pd);
+          const rim = M(new THREE.TorusGeometry(r * Math.sin(Math.PI * 0.38) * 1.0, armR * 0.07, 4, 18), '#fff0c0', { ink: false }); rim.rotation.x = Math.PI / 2; rim.scale.set(1.12, 0.95, 1); rim.position.y = pd.position.y + r * Math.cos(Math.PI * 0.38) * 0.5; rim.rotation.y = sd * -(0.3 + k * 0.12); sh.add(rim); } }
       const el = joint(sh, 0, -upper, 0, 'el' + n); if (!SK) limb(el, fore, armR * 0.95, armR * 1.0, armR * 0.72, L.bracer || L.top);
       if (L.sleeve === 'bell') {   // a wide sleeve, flaring from the elbow, edged in the trim
         const bs = M(new THREE.CylinderGeometry(armR * 1.15, armR * 2.3, fore * 0.62, 12, 1, true), L.top, { side: THREE.DoubleSide, inkW: 0.7 }); bs.position.y = -fore * 0.52; el.add(bs);
@@ -509,7 +511,7 @@
       const sh = g.createLinearGradient(0, 30, 0, 52); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.75)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 30, 64, 22);
       strandTex = new THREE.CanvasTexture(c); strandTex.wrapS = THREE.RepeatWrapping; strandTex.colorSpace = THREE.SRGBColorSpace; }
     const m = new THREE.MeshToonMaterial({ color: col, map: strandTex, gradientMap: S.gfx.gmap }); S.gfx.rimify(m, 0.55);
-    { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float hb = smoothstep(0.26, 0.34, normal.y) * (1.0 - smoothstep(0.48, 0.58, normal.y)) * (0.7 + 0.3 * diffuseColor.g);\noutgoingLight += diffuseColor.rgb * hb * 0.5;\n#include <opaque_fragment>'); }; }   // a crisp band of shine across the hair, where it faces up toward the light and the eye
+    { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float hb = smoothstep(0.18, 0.36, normal.y) * (1.0 - smoothstep(0.46, 0.7, normal.y)) * (0.7 + 0.3 * diffuseColor.g);\noutgoingLight += diffuseColor.rgb * hb * 0.22;\n#include <opaque_fragment>'); }; }   // a crisp band of shine across the hair, where it faces up toward the light and the eye
     return (hairMats[col] = m);
   }
   function Lock(J, o) {
@@ -686,10 +688,10 @@
       }
       geo.computeVertexNormals();
       const capM = M(geo, hc, { mat: hairMat(hc) }); capM.position.y = r * 0.97; J.head.add(capM);
-      const sheen = M(new THREE.TorusGeometry(r * 0.72, r * 0.08, 4, 20, Math.PI * 0.9), hl, { ink: false }); sheen.rotation.set(-0.35, 0, Math.PI * 0.05); sheen.position.set(0, r * 1.55, r * 0.02); sheen.scale.set(1, 1, 0.6); J.head.add(sheen);
+      const sheen = M(new THREE.TorusGeometry(r * 0.72, r * 0.05, 4, 20, Math.PI * 0.9), S.shade(hl, 0.92), { ink: false }); sheen.rotation.set(-0.35, 0, Math.PI * 0.05); sheen.position.set(0, r * 1.55, r * 0.02); sheen.scale.set(1, 1, 0.6); J.head.add(sheen);
       // the angel ring: a bright, broken band of light across the crown, the way anime draws shine on hair
-      const ringC = S.shade(hl, 1.35);
-      for (const [a0, len] of [[0.2, 0.55], [0.9, 0.5], [1.55, 0.6], [2.3, 0.45]]) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, r * 0.035, 3, 8, len), new THREE.MeshBasicMaterial({ color: ringC, transparent: true, opacity: 0.75 }));
+      const ringC = S.shade(hl, 1.15);   // faint: bright, it read as a headband
+      for (const [a0, len] of [[0.2, 0.55], [0.9, 0.5], [1.55, 0.6], [2.3, 0.45]]) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, r * 0.022, 3, 8, len), new THREE.MeshBasicMaterial({ color: ringC, transparent: true, opacity: 0.3, depthWrite: false }));
         seg.rotation.set(Math.PI / 2 - 0.42, 0, a0 + Math.PI * 0.1); seg.position.set(0, r * 1.5, r * 0.08); seg.scale.set(1, 0.92, 1); J.head.add(seg); }
     }
     J.hc = V(0, r * 0.97, 0);
