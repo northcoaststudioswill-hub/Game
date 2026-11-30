@@ -350,3 +350,19 @@ Draft dialogue is in `game.js` (search `say(`); every line is a placeholder for 
 - **The spin.** On the Floor, Lowmarket, Medals and Midwatch, thrown fighters and ragdolls feel the drum turning (Coriolis, three times real strength so you can feel it): throw someone spinward and they come down hard and short; antispinward and they float and carry. Tender says so the first time. A SPINWARD plate under the health bar points down the spin.
 - **Survey Station Fourteen (`#outpost`).** A Structure survey outpost on Harbor's coast shelf that is on no chart (Lore Bible: "survey outposts, some officially never built"). Three half-buried modules: bunks (a mug with tea dried in it), survey (logs: sea-wall footings measured, last entry two years old), core (a fresh Structure lock). Taking the core lights a beacon that calls the concession wardens; then Warden-Sergeant Ashcombe, who charges down a red lane and calls two more off the skiff at half strength. On the tug's drop board as "C · Station 14 · not charted". Council standing −1.
 - **iPhone pass.** Phones redraw every canvas texture at 512 px or less before it reaches the GPU (`game/systems/phone-budget.js`): Meridian's textures go from 95 MB to 46 MB, Midwatch's from 78 to 38. `?fulltex` keeps full size.
+
+### The Exile: story first, contracts as side work (30 Nov)
+Following the Lore Bible's Act Two (Ch. 5-13): the drop loop is the Exile's texture, not its plot. `prototype/src/systems/02c-the-exile.js` holds the story drops in the Bible's order:
+1. **First Salvage** (`#harbor`): the crashed lander, Derya flying the rival lander.
+2. **Station Six** (`#terra`): Derya's race, Miriam's history lesson in the logs.
+3. **Not on the Chart** (`#outpost`): Survey Station Fourteen (every site contested).
+4. **Anand's Crate** (on the tug): arrives with the supply run after Fourteen; why her father died.
+5. **The Landing** (`#landing`): Miriam dies; the Charter.
+6. **Reported Killed**: the fortune, the tug, Yusuf's ships, a storm. Not built yet.
+
+- The tug's drop board shows each story site as WORKED / NEXT / NO CLEARANCE; a story drop opens when the one before it is done. Sealer turns you away from the rest.
+- Contracts, the daily and the Outworks stay open the whole time: hours, gear, crew trust. Nothing in the story needs a grind.
+- After each story drop the crew have a beat on the tug (Noor's anger, Miriam's question, Sealer and the crate): the Bible's "story beats between drops".
+- The title map has an Exile line (done stops filled, the next one lit, the unbuilt one dashed) and a Side work line.
+- Working titles only: the Bible doesn't number or name the Exile's chapters.
+- Safe mode now only follows a real crash: leaving a page on purpose (a chapter pick, travel) clears the flag.

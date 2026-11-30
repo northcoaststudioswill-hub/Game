@@ -28,17 +28,17 @@ function askLoyalty(name) {
 if (TG) {
   // talking: first the question (once), then the usual lines
   for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
-  // Anand's crate: arrives after the first drop
-  if (Object.keys(SAVE.drops).length && !SAVE.crateRead) {
+  // Anand's crate: arrives with the supply run after Station Fourteen (the Exile's order)
+  if (exileOpen('crate') && !SAVE.crateRead) {
     const cr = box(1.2, .9, .9, M.crate, -3.6, .45, -12.6, level, 1); blockers.push({ x0: -4.2, x1: -3, z0: -13.05, z1: -12.15 });
     const tag = box(.6, .02, .3, M.stripAmber, -3.6, .92, -12.6, level);
     USES.push({ id: 'crate', x: -3.6, z: -11.6, r: 1.6, label: () => `${KEY.use}: a supply crate with your name on it`, can: () => !SAVE.crateRead, use: () => { tag.visible = false; tgCrate(); } });
   }
   // the Landing is on the board once she knows why it matters
   if (SAVE.crateRead) {
-    box(.5, 1, .6, M.dark, 5, .5, -16, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -16.3, z1: -15.7 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -16, level);
-    USES.push({ id: 'drop-landing', x: 4.3, z: -16, r: 1, label: () => `${KEY.use}: drop on the Landing (forbidden)`, can: () => true,
-      use: () => { G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
+    box(.5, 1, .6, M.dark, 5, .5, -17.6, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -17.9, z1: -17.3 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -17.6, level);
+    USES.push({ id: 'drop-landing', x: 4.3, z: -17.6, r: 1, label: () => exileOpen('landing') ? `${KEY.use}: drop on the Landing (forbidden)` : 'The Landing · Station Fourteen first', can: () => true,
+      use: () => { if (!exileOpen('landing')) { say(L('SEALER', 'Not before Fourteen. Captain Sealer has one forbidden site per week in him.')); return; } G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
   }
 }
 function tgCrate() {

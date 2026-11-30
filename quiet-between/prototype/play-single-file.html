@@ -274,12 +274,12 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #chapters .tname i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--lc);box-shadow:inset 0 0 0 2px #00000055,0 0 0 2px #e9dfc6aa;font:700 12px/22px var(--sign);font-style:normal;text-align:center;color:#fff}
 #chapters .tname small{display:block;font-weight:500;font-size:11px;letter-spacing:.14em;color:var(--cream2)}
 #chapters .stops{display:flex;flex-wrap:wrap;row-gap:12px}
-#chapters a.ch{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:22px 14px 0 0;min-width:96px;max-width:150px;color:var(--cream2)}
-#chapters a.ch::before{content:"";position:absolute;left:0;right:0;top:7px;height:5px;background:var(--lc);opacity:.9}
-#chapters a.ch:last-child::before{right:auto;width:14px}
-#chapters a.ch::after{content:"";position:absolute;left:1px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px var(--lc)}
-#chapters a.ch b{font-family:var(--sign);font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.04em;color:var(--cream)}
-#chapters a.ch span{font-family:var(--sign);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#chapters .ch{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:22px 14px 0 0;min-width:96px;max-width:150px;color:var(--cream2)}
+#chapters a.ch::before,#chapters span.ch::before{content:"";position:absolute;left:0;right:0;top:7px;height:5px;background:var(--lc);opacity:.9}
+#chapters a.ch:last-child::before,#chapters span.ch:last-child::before{right:auto;width:14px}
+#chapters a.ch::after,#chapters span.ch::after{content:"";position:absolute;left:1px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px var(--lc)}
+#chapters a.ch b,#chapters span.ch b{font-family:var(--sign);font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.04em;color:var(--cream)}
+#chapters a.ch span,#chapters span.ch span{font-family:var(--sign);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 #chapters a.ch:hover b,#chapters a.ch:focus-visible b{color:var(--lantern)}
 #chapters a.ch:focus-visible{outline:2px solid var(--lantern);outline-offset:3px}
 #chapters a.ch.on::after{width:13px;height:13px;left:-1px;top:1px;background:var(--lantern);box-shadow:0 0 0 2px var(--cream),0 0 12px var(--lantern)}
@@ -300,6 +300,14 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 #spinw i::before{content:"";position:absolute;left:50%;top:2px;transform:translateX(-50%);border:5px solid transparent;border-bottom:8px solid var(--lantern);border-top:0}
 #spinw i::after{content:"";position:absolute;left:50%;top:9px;width:2px;height:6px;transform:translateX(-50%);background:var(--lantern)}
 .coarse #spinw{top:calc(max(14px,env(safe-area-inset-top)) + 56px);font-size:10px;padding:4px 8px 4px 5px}
+/* the Exile line: done stops filled with the line colour, the next one lit, the unbuilt one dashed */
+#chapters .ch.done::after{background:var(--lc)}
+#chapters .ch.next::after{width:13px;height:13px;left:-1px;top:1px;background:var(--lantern);box-shadow:0 0 0 2px var(--cream),0 0 14px var(--lantern);animation:nextp 1.6s ease-in-out infinite}
+#chapters .ch.next span{color:var(--lantern)}
+@keyframes nextp{50%{box-shadow:0 0 0 2px var(--cream),0 0 4px var(--lantern)}}
+#chapters span.ch.planned{cursor:default;opacity:.55}#chapters span.ch.planned::before{background:repeating-linear-gradient(90deg,var(--lc) 0 6px,transparent 6px 11px)}
+#chapters span.ch.planned::after{background:transparent;box-shadow:0 0 0 2px var(--lc)}
+@media (prefers-reduced-motion:reduce){#chapters .ch.next::after{animation:none}}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}
@@ -405,10 +413,13 @@ const QS = new URLSearchParams(location.search);
 // so this one comes up in safe mode: low graphics, no anime model. ?safe forces it.
 const QB_SAFE = (() => { let s = QS.has('safe'); try { if (sessionStorage.getItem('qb-boot') === '1') s = true; sessionStorage.setItem('qb-boot', '1'); } catch (e) { } return s; })();
 setTimeout(() => { try { sessionStorage.removeItem('qb-boot'); } catch (e) { } }, 20000);
+// leaving on purpose (a chapter pick, a reload, travel) isn't a crash: a page the phone kills never gets pagehide
+addEventListener('pagehide', () => { if (!QB_FORCE_SAFE) try { sessionStorage.removeItem('qb-boot'); } catch (e) { } });
+let QB_FORCE_SAFE = false;
 // Any script error shows on screen instead of a silent freeze, with a way back in safe mode.
 { let shown = 0; const report = (msg) => { if (shown++ > 2) return; let b = $('qbErr'); if (!b) { b = document.createElement('div'); b.id = 'qbErr'; b.setAttribute('role', 'alert');
     b.innerHTML = '<b>Something broke.</b><p></p><button type="button">Reload in safe mode</button>'; document.body.appendChild(b);
-    b.querySelector('button').onclick = () => { try { sessionStorage.setItem('qb-boot', '1'); } catch (e) { } location.reload(); }; }
+    b.querySelector('button').onclick = () => { QB_FORCE_SAFE = true; try { sessionStorage.setItem('qb-boot', '1'); } catch (e) { } location.reload(); }; }
     b.querySelector('p').textContent = String(msg).slice(0, 300); };
   addEventListener('error', e => report(e.message || 'error'));
   addEventListener('unhandledrejection', e => report((e.reason && (e.reason.message || e.reason)) || 'error'));
@@ -424,18 +435,18 @@ const MISSIONS = {
   orbit: { kicker: 'The Drop · In orbit', sub: 'The helm', blurb: 'Fly the Second Opinion: line up a drop window through the Litter, cut a dead satellite free on an EVA, or dock at Meridian\'s Spine to sell in person.', go: 'Take the helm', label: 'The Drop · Fly the tug' },
   depot: { kicker: 'The Drop · Beyond the hull', sub: 'The League depot', blurb: 'An Outworks depot bolted to a rock past the Litter: Karaca\'s people, League prices, and long memories.', go: 'Dock', label: 'The Drop · The Outworks depot' },
   tug: { kicker: 'The Drop · In orbit', sub: 'The Second Opinion', blurb: 'A convict salvage tug over the poisoned planet. Talk to the crew, spend your hours on gear, and pick the next drop.', go: 'Come aboard', label: 'The Second Opinion · Home' },
-  terra: { kicker: 'The Drop · Harbor', sub: 'Salvage · Terraforming Station Six', blurb: 'Abandoned two hundred years ago, still standing, still guarded by its own machines. Derya Karaca\'s crew is dropping on it too.', go: 'Drop', label: 'The Drop · Terraforming Station' },
-  outpost: { kicker: 'The Drop · Harbor', sub: 'Salvage · Survey Station Fourteen', blurb: 'A Structure survey outpost on the coast shelf. It is not on any chart. Officially, nobody has built anything on Harbor in two hundred years.', go: 'Drop', label: 'The Drop · Station Fourteen' },
+  terra: { kicker: 'The Drop · Harbor', sub: 'Salvage · Terraforming Station Six', blurb: 'Abandoned two hundred years ago, still standing, still guarded by its own machines. Derya Karaca\'s crew is dropping on it too.', go: 'Drop', label: 'The Exile · Station Six' },
+  outpost: { kicker: 'The Drop · Harbor', sub: 'Salvage · Survey Station Fourteen', blurb: 'A Structure survey outpost on the coast shelf. It is not on any chart. Officially, nobody has built anything on Harbor in two hundred years.', go: 'Drop', label: 'The Exile · Not on the Chart' },
   daily: { kicker: 'The Drop · Today', sub: 'Daily contract', blurb: 'One contract, the same for everyone, all day. Your best time and best haul on it are kept on this device.', go: 'Drop', label: 'The Drop · Daily contract' },
   run: { kicker: 'The Drop · Contract work', sub: 'Contract', blurb: 'A concession contract on a site nobody has picked clean yet. Every one is different. The more you close, the harder and better paid they get.', go: 'Drop', label: 'The Drop · Contract (new every time)' },
-  landing: { kicker: 'The Drop · Forbidden', sub: 'The Landing', blurb: 'The drowned first colony. Forbidden even to the Drop. Miriam Achterberg has been trying to get back into its archive for nine years.', go: 'Drop', label: 'The Drop · The Landing' },
+  landing: { kicker: 'The Drop · Forbidden', sub: 'The Landing', blurb: 'The drowned first colony. Forbidden even to the Drop. Miriam Achterberg has been trying to get back into its archive for nine years.', go: 'Drop', label: 'The Exile · The Landing' },
   spine: { kicker: 'Meridian · The axis', sub: 'The Spine', blurb: 'Up Spoke Seven to the zero-g axis: the Cordon\'s docks, the foundries, and the lightline close enough to warm your face.', go: 'Ride up', label: 'Meridian · The Spine' },
   hull: { kicker: 'Meridian · The hull', sub: 'The Port Gallery', blurb: 'Ports in the floor, space wheeling past under your feet every two minutes. Harbor comes round. So does the Litter.', go: 'Walk in', label: 'Meridian · The Port Gallery' },
   vaults: { kicker: 'Meridian · The forward cap', sub: 'Structure and the Vaults', blurb: 'The drawing offices of the old Constancy section, the records, and the preservation halls where the Roll is kept.', go: 'Walk in', label: 'Meridian · Structure and the Vaults' },
   lowmarket: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Lowmarket by day', blurb: 'The market district by the Number Four air plant, forty thousand people over Section Eight. Stalls open, the fans turning, Sami with a joke, and a yard floor that hums when the haulers go over.', go: 'Walk in', label: 'Meridian · Lowmarket by day' },
   meridian: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Meridian · The Floor', blurb: 'Six hundred thousand people on the inside of a drum twenty kilometres long that turns once every two minutes. A day off, if the Cordon\'s favourite soldier is allowed one. Walk the Floor.', go: 'Walk', label: 'Meridian · The Floor' },
   outworks: { kicker: 'The Drop · Harbor', sub: 'The Outworks', blurb: 'An Outwork League salvage camp on a dead shore: Karaca\'s people, rigs and grounded ships, picking what the Council forgot. No vote, no concession, and no love for anyone on a Lindqvist chain.', go: 'Drop', label: 'The Drop · The Outworks' },
-  harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
+  harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Exile · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
@@ -470,6 +481,42 @@ const keyLight = new THREE.DirectionalLight(0xffe2c0, 1.1); keyLight.position.se
 const playerLight = new THREE.PointLight(0xffd3a0, 6, 8, 1.6); scene.add(playerLight);
 const alarmLight = new THREE.PointLight(0xff3020, 0, 16, 1.4); scene.add(alarmLight);
 
+// ---------------------------------------------------------------- the Exile: the story spine of Act Two
+// Lore Bible, II. The Exile (Ch. 5-13): the tug and Harbor's surface. Working stiff, bad at it. Noor hates her. Every
+// site contested; Derya her rival on every job. Early sites: a crashed lander and a terraforming station. Miriam
+// teaches the buried history. Anand's hidden survey arrives in a supply crate. The Landing expedition: Miriam dies,
+// the Charter. Then a fortune, the tug, Yusuf's ships, and she is reported killed in a storm (not built yet).
+// The story drops unlock in this order. Contracts stay open the whole time as side work: hours, gear, crew trust.
+// Names here are working titles; the Bible doesn't number the Exile's chapters, so neither does the game.
+const EXILE = [
+  { k: 'harbor', name: 'First Salvage', board: 'COAST LANDER' },
+  { k: 'terra', name: 'Station Six', board: 'STATION SIX' },
+  { k: 'outpost', name: 'Not on the Chart', board: 'STATION 14' },
+  { k: 'crate', name: 'Anand\'s Crate', tug: true },
+  { k: 'landing', name: 'The Landing', board: 'THE LANDING' },
+  { k: 'escape', name: 'Reported Killed', planned: true },
+];
+const exileDone = k => k === 'crate' ? !!SAVE.crateRead : !!(SAVE.drops || {})[k];
+const exileNext = () => EXILE.find(c => !c.planned && !exileDone(c.k)) || null;
+const exileOpen = k => { const i = EXILE.findIndex(c => c.k === k); return i <= 0 || EXILE.slice(0, i).every(c => c.planned || exileDone(c.k)); };
+const exilePrev = k => { const i = EXILE.findIndex(c => c.k === k); return i > 0 ? EXILE[i - 1] : null; };
+// a beat aboard the tug after each story drop: the "story beats between drops" of the Bible's game loop
+const EXILE_BEATS = {
+  harbor: () => [L('NOOR', 'You sealed the door on my cousin\'s street. Don\'t talk to me on the band unless the band is on fire.'),
+    'Noor Lampkeeper, nineteen, Sealer\'s niece. She has every right. I\'d hate me too. I mostly do.',
+    L('SEALER', 'Station Six is on the board. Derya Karaca\'s crew has it marked too. Captain Sealer suggests winning.')],
+  terra: () => [L('MIRIAM', 'Station Six didn\'t fail. Somebody voted it off. Now ask yourself why there\'s a salvage concession on a planet they\'ve given up on.'),
+    L('TENDER', 'Because what\'s down here is worth more than what\'s up there.'), L('MIRIAM', 'Good. Keep asking. Quietly.'),
+    L('SEALER', 'And there\'s a site on the scope that isn\'t on any chart. Captain Sealer has never heard of it.')],
+  outpost: () => [L('SEALER', 'The supply run came up while you were down. There\'s a crate in the bay with your name on it.'),
+    L('SEALER', 'Nobody sends convicts crates. Captain Sealer is suspicious on your behalf.'), 'My name, stencilled. Somebody up there remembers where I am.'],
+};
+function exileBeat() {
+  const done = EXILE.filter(c => !c.planned && exileDone(c.k)).map(c => c.k), last = done[done.length - 1];
+  SAVE.exileBeats = SAVE.exileBeats || {}; if (!last || SAVE.exileBeats[last] || !EXILE_BEATS[last]) return false;
+  SAVE.exileBeats[last] = 1; saveGame(); say(...EXILE_BEATS[last]()); return true;
+}
+function exileObjective() { const n = exileNext(); return n ? (n.tug ? `The Exile · ${n.name} · in the bay` : `The Exile · next drop: ${n.name} · contracts at the terminal`) : 'The Second Opinion · in orbit over Harbor'; }
 // ---------------------------------------------------------------- toon: the whole game in cel shading
 // Every lit surface shades in bands instead of a smooth falloff (a patch to Three's physical lighting, so every
 // material in the game turns toon without being swapped, and anything that animates a material keeps working).
@@ -2173,11 +2220,13 @@ document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'Y
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
-$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'],
-  ['D', 'The Drop', 'Harbor and the tug', '#d9a441', 'tug orbit depot harbor terra outpost landing outworks run daily']].map(([b, name, sub, c, ks]) =>
+$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'],
+  ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'], ['S', 'Side work', 'The tug and contracts', '#7d8a8f', 'tug orbit depot run daily outworks']].map(([b, name, sub, c, ks]) =>
   `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
-  ks.split(' ').map(k => { const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label];
-    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}"><b>${nm}</b><span>${/^(The Drop|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
+  ks.split(' ').map(k => { if (k === 'escape') return `<span class="ch planned"><b>Reported Killed</b><span>not built yet</span></span>`;
+    const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label], nx = exileNext(), ex = EXILE.some(c => c.k === k);
+    const tag = ex ? (exileDone(k) ? 'done' : nx && nx.k === k ? 'next' : '') : '';
+    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}${tag ? ' ' + tag : ''}"><b>${nm}</b><span>${tag === 'next' ? 'next in the story' : tag === 'done' ? 'done' : /^(The Drop|The Exile|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Eight keel fails, the yard floor tears open to space, Tender gets who she can
@@ -2641,11 +2690,14 @@ if (TG) {
   box(3.2, 1.4, 4.4, mat(TEX.hull, 0xb0aa8c, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
   blockers.push({ x0: -1.7, x1: 1.7, z0: -18.8, z1: -14.2 });
   const board = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#10161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3fd28a'; g.font = 'bold 28px monospace'; g.fillText('CONCESSION SITES', 24, 44);
-    g.font = '20px monospace'; g.fillText('A  COAST LANDER .... WORKED', 24, 104); g.fillText('B  STATION SIX ..... OPEN', 24, 144); g.fillStyle = '#ffd27a'; g.fillText('C  STATION 14 ...... NOT CHARTED', 24, 174); g.fillStyle = '#ff6a4a'; g.fillText('X  THE LANDING ..... FORBIDDEN', 24, 204); }, false);
+    g.font = '20px monospace'; const nx = exileNext(); let y = 92;
+    for (const [c, tag] of [[EXILE[0], 'A'], [EXILE[1], 'B'], [EXILE[2], 'C'], [EXILE[4], 'X']]) { const st = exileDone(c.k) ? 'WORKED' : nx && nx.k === c.k ? 'NEXT' : exileOpen(c.k) ? 'OPEN' : c.k === 'landing' ? 'FORBIDDEN' : 'NO CLEARANCE';
+      g.fillStyle = st === 'NEXT' ? '#ffd27a' : st === 'WORKED' ? '#3fd28a' : '#ff6a4a'; g.fillText(`${tag}  ${c.board.padEnd(13, '.')} ${st}`, 24, y); y += 34; }
+    g.fillStyle = '#7fa8a0'; g.font = '16px monospace'; g.fillText('CONTRACTS: TERMINAL BY THE SKIFF', 24, 238); }, false);
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: board })); bm.position.set(5.2, 2.2, -13); bm.rotation.y = -Math.PI / 2; level.add(bm);
   for (const [id, z, hash, name] of [['drop-lander', -12.2, 'harbor', 'the coast lander'], ['drop-terra', -14, 'terra', 'Terraforming Station Six'], ['drop-outpost', -15.8, 'outpost', 'Survey Station Fourteen']]) {
     box(.5, 1, .6, M.dark, 5, .5, z, level); blockers.push({ x0: 4.7, x1: 5.5, z0: z - .3, z1: z + .3 });
-    USES.push({ id, x: 4.3, z, r: 1, label: () => `${KEY.use}: drop on ${name}`, can: () => true, use: () => { G.input = false; say(L('SEALER', 'Skiff\'s warm. Captain Sealer will be right here, at a safe distance.')); SFX.rumble(1.5); after(() => { location.hash = hash; }, 1800); } });
+    USES.push({ id, x: 4.3, z, r: 1, label: () => exileOpen(hash) ? `${KEY.use}: drop on ${name}${exileNext() && exileNext().k === hash ? ' · the story' : ''}` : `No clearance yet · ${exilePrev(hash).name} first`, can: () => true, use: () => { if (!exileOpen(hash)) { say(L('SEALER', `Captain Sealer doesn't have clearance for that one yet. ${exilePrev(hash).name} first.`)); return; } G.input = false; say(L('SEALER', 'Skiff\'s warm. Captain Sealer will be right here, at a safe distance.')); SFX.rumble(1.5); after(() => { location.hash = hash; }, 1800); } });
   }
   // the crew
   for (const [name, c] of Object.entries(CREW)) {
@@ -2783,6 +2835,7 @@ if (TG) MH.intro = () => {
   say(dropsDone ? 'Back aboard. The tug smells like old filters and older arguments.' : 'The Second Opinion: a salvage tug held together by debt and tape. Home, now.',
     `I have ${SAVE.hours} hours to my name. On Meridian that\'s a month\'s room. Down here it\'s a better filter, if Sealer\'s feeling generous.`);
   hint('Walk up to the crew, the gear bench (left) or the drop board (in the bay)', 7);
+  objective(exileObjective()); after(() => exileBeat(), 6500);
 };
 if (TG) MH.update = dt => {
   const t = useTarget(), u = t && USES.find(x => x.id === t);
@@ -2916,17 +2969,17 @@ function askLoyalty(name) {
 if (TG) {
   // talking: first the question (once), then the usual lines
   for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
-  // Anand's crate: arrives after the first drop
-  if (Object.keys(SAVE.drops).length && !SAVE.crateRead) {
+  // Anand's crate: arrives with the supply run after Station Fourteen (the Exile's order)
+  if (exileOpen('crate') && !SAVE.crateRead) {
     const cr = box(1.2, .9, .9, M.crate, -3.6, .45, -12.6, level, 1); blockers.push({ x0: -4.2, x1: -3, z0: -13.05, z1: -12.15 });
     const tag = box(.6, .02, .3, M.stripAmber, -3.6, .92, -12.6, level);
     USES.push({ id: 'crate', x: -3.6, z: -11.6, r: 1.6, label: () => `${KEY.use}: a supply crate with your name on it`, can: () => !SAVE.crateRead, use: () => { tag.visible = false; tgCrate(); } });
   }
   // the Landing is on the board once she knows why it matters
   if (SAVE.crateRead) {
-    box(.5, 1, .6, M.dark, 5, .5, -16, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -16.3, z1: -15.7 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -16, level);
-    USES.push({ id: 'drop-landing', x: 4.3, z: -16, r: 1, label: () => `${KEY.use}: drop on the Landing (forbidden)`, can: () => true,
-      use: () => { G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
+    box(.5, 1, .6, M.dark, 5, .5, -17.6, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -17.9, z1: -17.3 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -17.6, level);
+    USES.push({ id: 'drop-landing', x: 4.3, z: -17.6, r: 1, label: () => exileOpen('landing') ? `${KEY.use}: drop on the Landing (forbidden)` : 'The Landing · Station Fourteen first', can: () => true,
+      use: () => { if (!exileOpen('landing')) { say(L('SEALER', 'Not before Fourteen. Captain Sealer has one forbidden site per week in him.')); return; } G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
   }
 }
 function tgCrate() {

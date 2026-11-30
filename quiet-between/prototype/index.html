@@ -274,12 +274,12 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #chapters .tname i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--lc);box-shadow:inset 0 0 0 2px #00000055,0 0 0 2px #e9dfc6aa;font:700 12px/22px var(--sign);font-style:normal;text-align:center;color:#fff}
 #chapters .tname small{display:block;font-weight:500;font-size:11px;letter-spacing:.14em;color:var(--cream2)}
 #chapters .stops{display:flex;flex-wrap:wrap;row-gap:12px}
-#chapters a.ch{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:22px 14px 0 0;min-width:96px;max-width:150px;color:var(--cream2)}
-#chapters a.ch::before{content:"";position:absolute;left:0;right:0;top:7px;height:5px;background:var(--lc);opacity:.9}
-#chapters a.ch:last-child::before{right:auto;width:14px}
-#chapters a.ch::after{content:"";position:absolute;left:1px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px var(--lc)}
-#chapters a.ch b{font-family:var(--sign);font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.04em;color:var(--cream)}
-#chapters a.ch span{font-family:var(--sign);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#chapters .ch{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:22px 14px 0 0;min-width:96px;max-width:150px;color:var(--cream2)}
+#chapters a.ch::before,#chapters span.ch::before{content:"";position:absolute;left:0;right:0;top:7px;height:5px;background:var(--lc);opacity:.9}
+#chapters a.ch:last-child::before,#chapters span.ch:last-child::before{right:auto;width:14px}
+#chapters a.ch::after,#chapters span.ch::after{content:"";position:absolute;left:1px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px var(--lc)}
+#chapters a.ch b,#chapters span.ch b{font-family:var(--sign);font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.04em;color:var(--cream)}
+#chapters a.ch span,#chapters span.ch span{font-family:var(--sign);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 #chapters a.ch:hover b,#chapters a.ch:focus-visible b{color:var(--lantern)}
 #chapters a.ch:focus-visible{outline:2px solid var(--lantern);outline-offset:3px}
 #chapters a.ch.on::after{width:13px;height:13px;left:-1px;top:1px;background:var(--lantern);box-shadow:0 0 0 2px var(--cream),0 0 12px var(--lantern)}
@@ -300,6 +300,14 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 #spinw i::before{content:"";position:absolute;left:50%;top:2px;transform:translateX(-50%);border:5px solid transparent;border-bottom:8px solid var(--lantern);border-top:0}
 #spinw i::after{content:"";position:absolute;left:50%;top:9px;width:2px;height:6px;transform:translateX(-50%);background:var(--lantern)}
 .coarse #spinw{top:calc(max(14px,env(safe-area-inset-top)) + 56px);font-size:10px;padding:4px 8px 4px 5px}
+/* the Exile line: done stops filled with the line colour, the next one lit, the unbuilt one dashed */
+#chapters .ch.done::after{background:var(--lc)}
+#chapters .ch.next::after{width:13px;height:13px;left:-1px;top:1px;background:var(--lantern);box-shadow:0 0 0 2px var(--cream),0 0 14px var(--lantern);animation:nextp 1.6s ease-in-out infinite}
+#chapters .ch.next span{color:var(--lantern)}
+@keyframes nextp{50%{box-shadow:0 0 0 2px var(--cream),0 0 4px var(--lantern)}}
+#chapters span.ch.planned{cursor:default;opacity:.55}#chapters span.ch.planned::before{background:repeating-linear-gradient(90deg,var(--lc) 0 6px,transparent 6px 11px)}
+#chapters span.ch.planned::after{background:transparent;box-shadow:0 0 0 2px var(--lc)}
+@media (prefers-reduced-motion:reduce){#chapters .ch.next::after{animation:none}}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}

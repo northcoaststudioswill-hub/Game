@@ -83,6 +83,7 @@ if (TG) MH.intro = () => {
   say(dropsDone ? 'Back aboard. The tug smells like old filters and older arguments.' : 'The Second Opinion: a salvage tug held together by debt and tape. Home, now.',
     `I have ${SAVE.hours} hours to my name. On Meridian that\'s a month\'s room. Down here it\'s a better filter, if Sealer\'s feeling generous.`);
   hint('Walk up to the crew, the gear bench (left) or the drop board (in the bay)', 7);
+  objective(exileObjective()); after(() => exileBeat(), 6500);
 };
 if (TG) MH.update = dt => {
   const t = useTarget(), u = t && USES.find(x => x.id === t);

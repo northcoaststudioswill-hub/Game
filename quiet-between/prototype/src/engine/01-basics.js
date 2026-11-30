@@ -14,10 +14,13 @@ const QS = new URLSearchParams(location.search);
 // so this one comes up in safe mode: low graphics, no anime model. ?safe forces it.
 const QB_SAFE = (() => { let s = QS.has('safe'); try { if (sessionStorage.getItem('qb-boot') === '1') s = true; sessionStorage.setItem('qb-boot', '1'); } catch (e) { } return s; })();
 setTimeout(() => { try { sessionStorage.removeItem('qb-boot'); } catch (e) { } }, 20000);
+// leaving on purpose (a chapter pick, a reload, travel) isn't a crash: a page the phone kills never gets pagehide
+addEventListener('pagehide', () => { if (!QB_FORCE_SAFE) try { sessionStorage.removeItem('qb-boot'); } catch (e) { } });
+let QB_FORCE_SAFE = false;
 // Any script error shows on screen instead of a silent freeze, with a way back in safe mode.
 { let shown = 0; const report = (msg) => { if (shown++ > 2) return; let b = $('qbErr'); if (!b) { b = document.createElement('div'); b.id = 'qbErr'; b.setAttribute('role', 'alert');
     b.innerHTML = '<b>Something broke.</b><p></p><button type="button">Reload in safe mode</button>'; document.body.appendChild(b);
-    b.querySelector('button').onclick = () => { try { sessionStorage.setItem('qb-boot', '1'); } catch (e) { } location.reload(); }; }
+    b.querySelector('button').onclick = () => { QB_FORCE_SAFE = true; try { sessionStorage.setItem('qb-boot', '1'); } catch (e) { } location.reload(); }; }
     b.querySelector('p').textContent = String(msg).slice(0, 300); };
   addEventListener('error', e => report(e.message || 'error'));
   addEventListener('unhandledrejection', e => report((e.reason && (e.reason.message || e.reason)) || 'error'));
