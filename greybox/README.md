@@ -795,7 +795,7 @@ them.
 | greybox-v14 | `2e1dfec` | Fighting moves: lock-on with strafing, dodge with a moment of immunity, lunge strike, breakfall |
 | greybox-v15 | `278c732` | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
 | greybox-v16 | `6a3e24e` | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
-| greybox-v17 | (this commit) | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
+| greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
