@@ -823,6 +823,26 @@ kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.m
 
 kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
 
+## perf
+
+*kits · on · needs render, character, ui, input, level, camera, hero · uses batch, looks, weather, enemies*
+
+```
+PERF: the phone performance check. It measures the game as it is and estimates how it runs on a phone, then points
+at what is slow, each with a fix you can apply with one tap.
+measured   time spent in each part of a frame (thinking, moving, physics, posing, drawing ...), draw calls,
+triangles, lights, shadow casters, characters, smooth-skinned characters, pieces, particles
+estimate   a rough phone frame rate: the work measured here, scaled for a phone's slower processor and graphics
+findings   too many draw calls (fix: batch the level), heavy shadows (fix: lower picture quality), many night
+lights (fix: only the 4 nearest light up), many skinned characters (fix: outlines only near the
+camera), a sharp screen on a phone (fix: render at 1.5x), many thinking characters far away
+(fix: far characters think less often)
+Menu > Performance shows it with a live frame rate; tests/perf_check.js <game> runs it on a phone-sized screen and
+prints the report. kit.perfCheck() -> { phoneFps, frameMs, parts, counts, findings }, kit.perfFix(id).
+```
+
+kit: `perfCheck`, `perfFix`, `perfFixes`
+
 ## physics
 
 *kits · on · needs level, motion, character, sound, render, camera · uses props*

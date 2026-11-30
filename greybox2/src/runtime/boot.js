@@ -146,6 +146,7 @@
     for (const p of PHASES) {
       if (p === 'render' && !draw) continue;
       if (frozen && !LIVE_WHEN_FROZEN.has(p)) continue;
+      if (TIME.prof) { const t0 = performance.now(); for (const f of RUN[p]) f(dt, TIME.t); TIME.prof[p] = (TIME.prof[p] || 0) + performance.now() - t0; continue; }   // kits/perf measures each phase
       for (const f of RUN[p]) f(dt, TIME.t);
     }
   }
