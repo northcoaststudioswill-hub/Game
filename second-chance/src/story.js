@@ -1002,7 +1002,7 @@
       { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); objective(); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
-      const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : () => F.intro;
+      const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : id === 'streetE' ? () => F.intro || !!(SC.prologue && SC.prologue.on) : () => F.intro;   // the prologue's pigeon roof
       W.addInteract({ id: 'lu_' + id, x: L.x, y: L.y0, z: L.z, r: 1.6, label: 'CLIMB', marker: 'climb', mh: 2.4, when: ok, act: () => { pl.startClimb(L, false); if (!F.tip_climb) SC.after(1.5, () => S.bark('climb')); S.tip('climb'); } });
       W.addInteract({ id: 'ld_' + id, x: L.ex, y: L.y1, z: L.ez, r: 1.5, label: 'CLIMB DOWN', when: ok, act: () => pl.startClimb(L, true) });
     });

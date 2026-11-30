@@ -7709,7 +7709,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); objective(); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
-      const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : () => F.intro;
+      const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : id === 'streetE' ? () => F.intro || !!(SC.prologue && SC.prologue.on) : () => F.intro;   // the prologue's pigeon roof
       W.addInteract({ id: 'lu_' + id, x: L.x, y: L.y0, z: L.z, r: 1.6, label: 'CLIMB', marker: 'climb', mh: 2.4, when: ok, act: () => { pl.startClimb(L, false); if (!F.tip_climb) SC.after(1.5, () => S.bark('climb')); S.tip('climb'); } });
       W.addInteract({ id: 'ld_' + id, x: L.ex, y: L.y1, z: L.ez, r: 1.5, label: 'CLIMB DOWN', when: ok, act: () => pl.startClimb(L, true) });
     });
@@ -10793,6 +10793,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (!pl.control || U.blocking()) return;
     // the afternoon is Ferry Street, the roof across from the alley and the landing; Halloran Alley is for later
     if (pl.pos.z > 19.2 && pl.pos.y < 1 && Math.abs(pl.pos.x) < 4) { pl.pos.z = 19.2; if (PR.step !== 'card') U.toast('NOT TONIGHT. NOT YET.', 1.4); }
+    // up on the roof the marker points at Pruss, and once he's done with Dez, back to the top of the ladder
+    if (PR.step === 'roof') { const up = pl.pos.y > 5; if (up !== PR.upRoof) { PR.upRoof = up; PR.goal = up ? { x: pruss.x, y: pruss.y, z: pruss.z } : { x: 6.6, y: 0, z: 18.0 }; } }
+    if (PR.step === 'landing') { const up = pl.pos.y > 5; if (up !== PR.upLand) { PR.upLand = up; PR.goal = up ? { x: 6.6, y: 9, z: 19.6 } : { x: 34.6, y: 0, z: 11.6 }; } }
     if (PR.step === 'landing' && pl.pos.x > 33 && pl.pos.y < 1) { mugging(); return; }
     if (PR.step === 'fight' && thugs.length) fightTick();
   };
