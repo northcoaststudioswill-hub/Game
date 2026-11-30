@@ -7,7 +7,7 @@ const path = require('path');
 (async () => {
   const dir = process.argv[2] || null;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: +process.env.VW || 560, height: +process.env.VH || 280 } });
+  const page = await browser.newPage({ viewport: { width: +process.env.VW || 560, height: +process.env.VH || 280 } }); await page.addInitScript(() => { window.SC_NOPROLOGUE = true; });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(900);
   await page.evaluate(() => localStorage.clear()); await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(1300);

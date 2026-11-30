@@ -400,7 +400,7 @@
   "id": "tue.open.04",
   "who": "vo",
   "name": "DEZ (NARRATING)",
-  "text": "Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday.",
+  "text": "Mrs. Calder calls it collecting. I was trying very hard to think of it as Tuesday.",
   "when": "",
   "note": ""
  },
@@ -634,7 +634,7 @@
   "id": "tue.otis.05",
   "who": "hero",
   "name": "DEZ",
-  "text": "Mrs. Holloway sent me.",
+  "text": "Mrs. Calder sent me.",
   "when": "",
   "note": ""
  },
@@ -922,7 +922,7 @@
   "id": "tue.end.05",
   "who": "vo",
   "name": "DEZ (NARRATING)",
-  "text": "Mrs. Holloway would have another name for me tomorrow night.",
+  "text": "Mrs. Calder would have another name for me tomorrow night.",
   "when": "",
   "note": ""
  },
@@ -959,6 +959,114 @@
   "who": "vo",
   "name": "DEZ (NARRATING)",
   "text": "I've met men who frightened me. This was the first time I'd met a ledger that could look back.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.cold",
+  "id": "pro.cold.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The night I died, I was on time for once.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.cold",
+  "id": "pro.cold.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Three shots. I counted. It's the kind of thing you count, when they're yours.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.cold",
+  "id": "pro.cold.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "My name is Dez Calloway. I carry things for a living. I don't open them. That turned out to be the problem.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.cold",
+  "id": "pro.cold.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "At the end of the alley, a red coat in the rain. Watching. Then not.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.cold",
+  "id": "pro.cold.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Seven hours earlier I was alive, and late, and nobody on Ferry Street wanted to kill me. That I knew of.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Our father drank on the same stool at the Lethe every Friday for twenty years. One Friday he didn't come home.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.02",
+  "who": "josie",
+  "name": "JOSIE",
+  "text": "He's not coming back, is he, Dez.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.03",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "I'll look after you. I said I would. I meant it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.04",
+  "who": "josie",
+  "name": "JOSIE",
+  "text": "Somebody came to the door tonight. A man with a book. He said Dad owed, and now we owe.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.05",
+  "who": "josie",
+  "name": "JOSIE",
+  "text": "I fixed it. Don't ask me how. Promise you won't ask.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In the morning she was gone. A note on the kitchen table. Don't look for me.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "pro.josie",
+  "id": "pro.josie.07",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I looked for eleven years. Then I stopped. Mostly.",
   "when": "",
   "note": ""
  }

@@ -6,7 +6,7 @@ const path = require('path');
 (async () => {
   const pathId = process.argv[2] || 'ember', shots = process.argv[3] || null;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 640 } }); await page.addInitScript(() => { window.SC_NOPROLOGUE = true; });
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));

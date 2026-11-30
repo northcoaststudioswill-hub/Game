@@ -1,6 +1,21 @@
 # Second Chance: changelog
 
-## v0.48.0 (Nov 30 2026): its own sound, its own movement, and two more cases
+## v0.48.0 (Nov 30 2026): SEVEN HOURS EARLIER, its own sound and movement, and two more cases
+
+- **A new prologue, SEVEN HOURS EARLIER**, told like a Harlan Coben episode. NEW GAME opens cold on Dez's body in
+  Halloran Alley at 11:47 ("The night I died, I was on time for once"), a red coat at the end of the alley, the title,
+  and then FRIDAY, 4:12 PM. The afternoon is Dez alive, on his rounds, with Nell on the radio, and it teaches the game
+  as it goes:
+  - an envelope for Viv Castellano on Ferry Street: walking, looking, talking, and **SMART or STRAIGHT** answers;
+  - a man in a grey bowler who says one sentence about Josie, the sister Dez hasn't seen in eleven years, and walks
+    into Halloran Alley and is gone, leaving a card: THE ACCOUNT OF J. CALLOWAY. FALLS DUE FRIDAY, MIDNIGHT;
+  - a flashback: eleven years ago, the night their father didn't come home, Josie on the Lethe's step. "I fixed it.
+    Don't ask me how.";
+  - corn for Old Man Pruss's pigeons, up the ladder by the hydrant: climbing, and the chapel's soup wagon;
+  - three men in flat hats at the ferry landing: a fight before Dez has any powers (combo, dodge, a late dodge);
+  - a soup ticket with J. CALLOWAY on the back, and the case board: SOMEBODY IS COLLECTING JOSIE;
+  - Sal at the bait shack, and Nell with a cash job at three times the rate, asked for by name: the Parish Drop.
+  Then Friday's own opening at 11:31, as before. Nothing is saved until it's over.
 
 Sootborn's 3D chapters were built from an early copy of Second Chance, and carried its sounds and its animation with
 them. Second Chance now has its own of both, so the two games no longer sound or move alike.

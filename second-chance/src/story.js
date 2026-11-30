@@ -34,7 +34,7 @@
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
   S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
   S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
-  function save() { if (S.pro) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
+  function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
   const TIPS = {
@@ -168,7 +168,7 @@
     const n = DEDS.filter(x => !x.bonus && F['ded_' + x.id]).length;
     return { ok: true, text: '*' + d.title + '.* +10 SCRIP' + (n === 4 && !d.bonus ? '. THAT\'S THE WHOLE SHAPE OF IT.' : '') };
   };
-  S.boardReady = () => CARDS.filter(c => F[c.flag]).length >= 2;
+  S.boardReady = () => (SC.prologue && SC.prologue.on ? SC.prologue.boardReady() : CARDS.filter(c => F[c.flag]).length >= 2);
   S.openBoard = function () {
     pl.vel.set(0, 0, 0);
     U.board({
@@ -212,6 +212,7 @@
 
   /* ---------- objectives ---------- */
   function objective() {
+    if (SC.prologue && SC.prologue.on) { const o = SC.prologue.objective(); if (o.t !== S.lastObj) { S.lastObj = o.t; S.objT = 0; } U.objective(o.t); S.goal = o.g; return; }
     let t = '', g = null;
     if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
     else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.nopow ? ' · no power' : ''); }
@@ -604,6 +605,8 @@
         SC.audio.sfx('slam'); SC.audio.sfx('glass'); cam.shake(0.7); SC.emit('flash', '#ffffff'); }, lines: [
       ['vo', 'I stopped anyway. Not my idea. Something took the front wheel clean out from under me.']] }],
     end: () => { ot.group.position.copy(op); ot.group.rotation.y = oy; ot.group.visible = false; } }; });
+  S.intro = () => intro();
+  S.noPrologue = !!window.SC_NOPROLOGUE || /noprologue/.test(location.hash);   // tests of Friday's own opening skip the afternoon
   function intro() {
     proClear(); SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.scriptRate = 999; pl.faceOverride = null; clerk.group.visible = false;
     S.pro = { step: 'page', t: 0, hollows: [] }; pl.model.setSatchel(true); pl.model.expr = null;
@@ -1262,7 +1265,8 @@
     S.wipe(); W.reset(); W.setVan(false); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     S.wager = null; F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
-    pl.model.setGlow(0xf6f2e6, '#f6f2e6'); SC.state = 'play'; U.showHud(false); SC.cine('fri.open', intro, { keep: true });
+    pl.model.setGlow(0xf6f2e6, '#f6f2e6'); SC.state = 'play'; U.showHud(false);
+    if (SC.prologue && !S.noPrologue) SC.prologue.start(); else SC.cine('fri.open', intro, { keep: true });   // the afternoon first (prologue.js), then 11:31
   };
   S.load = function () {
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
@@ -1287,6 +1291,7 @@
     SC.echo.update(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
+    if (SC.prologue && SC.prologue.on) { SC.prologue.update(dt, rdt); hints(rdt); return; }   // the afternoon before: its own rules
     if (pl.control) S.time += rdt;
     proUpdate(dt); coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
     S.vt = (S.vt || 0) + rdt;

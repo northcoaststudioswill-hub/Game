@@ -503,6 +503,8 @@ tails and hair in two links. Limbs and trunk are single skins that bend at the j
   area when it is built (`W.loadArea` calls `SC.cases`), steps kept as `cs_` flags in the night's save, and `td_` for
   Teddy. A case is one `CASES.push({...})` with its steps and a `build(area)`; a choice marked `tone: 'smart'` or
   `'straight'` shows its tag and is counted.
+  `prologue.js` SEVEN HOURS EARLIER: the cold open, the afternoon and its teaching, on the Friday block; the Friday
+  script hands its update and objective to it while `SC.prologue.on`, and calls it from `S.newGame`.
 - Everything visible is made in code: no image, model or sound files.
 - With six enemies on screen the frame is about 110 draw calls and 36,000 triangles (a character is about 1,700
   triangles; it was about 600 before v0.8). Since v0.10 the frame is drawn to a buffer and graded: four small extra
@@ -559,6 +561,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/prologue.js [shotsDir]` | SEVEN HOURS EARLIER from NEW GAME: the cold open, every step of the afternoon, the fight, the board, and on into Friday's 11:31 opening; nothing saved before it ends. Other tests skip the prologue (`window.SC_NOPROLOGUE`, or `#noprologue`; `PROLOGUE=1` keeps it in `tests/shot.js`) |
 | `node tests/cases.js [shotsDir]` | THE HORN (Friday) and THE CHOIR GIRL (Saturday) played through by talking, each once straight and once with Teddy Ashgrove; checks every step opens the next, the case closes and the tab |
 | `node tests/v46.js [shotsDir]` | Nell's radio nudges at three and five minutes on Friday and on Monday, and WHO'S WHO from the notebook |
 | `node tests/chapters.js [shotsDir]` | CHAPTERS: every chapter from the title menu is playable, and the player's own save comes back exactly |

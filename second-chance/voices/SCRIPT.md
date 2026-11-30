@@ -197,7 +197,7 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 |---|---|---|---|
 | `tue.open.02` | DEZ (NARRATING) | The Lethe's sign was on. It always was. Thirty years of walking past it, and I had never once seen it off. |  |
 | `tue.open.03` | DEZ (NARRATING) | I had a name in my pocket, a job I never applied for, and a friend behind that bar. |  |
-| `tue.open.04` | DEZ (NARRATING) | Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday. |  |
+| `tue.open.04` | DEZ (NARRATING) | Mrs. Calder calls it collecting. I was trying very hard to think of it as Tuesday. |  |
 
 ## Saturday: Nell at the coffee stall (`sat.nell`)
 
@@ -314,7 +314,7 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 
 | ID | Who | Line | When |
 |---|---|---|---|
-| `tue.otis.05` | DEZ | Mrs. Holloway sent me. |  |
+| `tue.otis.05` | DEZ | Mrs. Calder sent me. |  |
 
 *Shot 6*
 
@@ -446,10 +446,10 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 
 | ID | Who | Line | When |
 |---|---|---|---|
-| `tue.end.05` | DEZ (NARRATING) | Mrs. Holloway would have another name for me tomorrow night. |  |
+| `tue.end.05` | DEZ (NARRATING) | Mrs. Calder would have another name for me tomorrow night. |  |
 | `tue.end.06` | DEZ (NARRATING) | I already didn't want to know whose. |  |
 
-## Monday: Mrs. Holloway (`mon.holloway`)
+## Monday: Mrs. Calder (`mon.holloway`)
 
 *Shot 1*
 
@@ -464,5 +464,61 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `mon.holloway.02` | DEZ (NARRATING) | She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent. |  |
 | `mon.holloway.03` | DEZ (NARRATING) | I've met men who frightened me. This was the first time I'd met a ledger that could look back. |  |
 
+## Prologue: the cold open (`pro.cold`)
 
-107 lines in 17 scenes.
+*Shot 1: HALLORAN ALLEY · 11:47 PM*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.cold.01` | DEZ (NARRATING) | The night I died, I was on time for once. |  |
+| `pro.cold.02` | DEZ (NARRATING) | Three shots. I counted. It's the kind of thing you count, when they're yours. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.cold.03` | DEZ (NARRATING) | My name is Dez Calloway. I carry things for a living. I don't open them. That turned out to be the problem. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.cold.04` | DEZ (NARRATING) | At the end of the alley, a red coat in the rain. Watching. Then not. |  |
+
+*Shot 4: SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+
+*Shot 5: FRIDAY · 4:12 PM · SEVEN HOURS EARLIER*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.cold.05` | DEZ (NARRATING) | Seven hours earlier I was alive, and late, and nobody on Ferry Street wanted to kill me. That I knew of. |  |
+
+## Prologue: eleven years ago (`pro.josie`)
+
+*Shot 1: ELEVEN YEARS AGO*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.josie.01` | DEZ (NARRATING) | Our father drank on the same stool at the Lethe every Friday for twenty years. One Friday he didn't come home. |  |
+| `pro.josie.02` | JOSIE | He's not coming back, is he, Dez. |  |
+| `pro.josie.03` | DEZ | I'll look after you. I said I would. I meant it. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.josie.04` | JOSIE | Somebody came to the door tonight. A man with a book. He said Dad owed, and now we owe. |  |
+| `pro.josie.05` | JOSIE | I fixed it. Don't ask me how. Promise you won't ask. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `pro.josie.06` | DEZ (NARRATING) | In the morning she was gone. A note on the kitchen table. Don't look for me. |  |
+| `pro.josie.07` | DEZ (NARRATING) | I looked for eleven years. Then I stopped. Mostly. |  |
+
+
+119 lines in 19 scenes.

@@ -29,7 +29,7 @@ const path = require('path');
     ['tue.end', 'weekend', [{ area: 'block', at: 'ferry' }, Object.assign({}, tue, { tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'taken' })], "SC.cine('tue.end', () => {})"]].filter(s => !only.length || only.includes(s[0]));
   let ok = true;
   for (const [id, act, save, how] of scenes) {
-    const page = await browser.newPage({ viewport: { width: +process.env.VW || 1280, height: +process.env.VH || 640 } });
+    const page = await browser.newPage({ viewport: { width: +process.env.VW || 1280, height: +process.env.VH || 640 } }); await page.addInitScript(() => { window.SC_NOPROLOGUE = true; });
     const errs = []; page.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
     await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(900);
     await page.evaluate(([act, save]) => { localStorage.clear(); localStorage.setItem('second-chance-act', act);

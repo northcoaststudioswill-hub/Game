@@ -60,7 +60,7 @@
     m.group.position.set(x, y, z); m.group.rotation.y = yaw; m.anim.apply(p.pose(0), 999, 0.016); m.face('neutral');
     p.sol = W.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 1.8, { cam: false });
     W.dyn.push((t, dt) => {
-      m.group.visible = p.on; if (p.sol) p.sol.on = p.on; if (!p.on) return;
+      const vis = p.on && !pro(); m.group.visible = vis; if (p.sol) p.sol.on = vis; if (!vis) return;
       if (G.camera.position.distanceToSquared(m.group.position) > 1700) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
@@ -69,6 +69,9 @@
     });
     return p;
   }
+  // nothing of the cases shows during the prologue (the afternoon before Friday night)
+  const pro = () => !!(SC.prologue && SC.prologue.on);
+  const addI = o => W.addInteract(Object.assign({}, o, { when: () => !pro() && (!o.when || o.when()) }));
   const smart = (label, lines, fn) => ({ label, tone: 'smart', lines, fn });
   const straight = (label, lines, fn) => ({ label, tone: 'straight', lines, fn });
   const pay = n => { if (pl.scrip < n) return false; pl.scrip -= n; return true; };
@@ -134,18 +137,18 @@
       let benny = null;
       const showBenny = () => { if (!benny) benny = person('benny', 47.8, 0, 7.4, -2.4); };
       if (has('cs_horn_found') && !has('cs_horn_done')) showBenny();
-      W.addInteract({ id: 'cs_viv', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => !has('cs_horn_took') || (has('cs_horn_found') && !has('cs_horn_done')), act: () => talkViv() });
-      W.addInteract({ id: 'cs_viv2', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', when: () => has('cs_horn_took') && (!has('cs_horn_found') || has('cs_horn_done')), act: () => talkViv() });
-      W.addInteract({ id: 'cs_lou', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_took') && !has('cs_horn_lou'), act: () => talkLou() });
-      W.addInteract({ id: 'cs_lou2', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_took') || has('cs_horn_lou'), act: () => talkLou() });
-      W.addInteract({ id: 'cs_piece', x: 46.8, y: 0, z: 8.6, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
+      addI({ id: 'cs_viv', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => !has('cs_horn_took') || (has('cs_horn_found') && !has('cs_horn_done')), act: () => talkViv() });
+      addI({ id: 'cs_viv2', x: viv.x, y: 0, z: viv.z, r: 2.2, label: 'TALK', when: () => has('cs_horn_took') && (!has('cs_horn_found') || has('cs_horn_done')), act: () => talkViv() });
+      addI({ id: 'cs_lou', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_took') && !has('cs_horn_lou'), act: () => talkLou() });
+      addI({ id: 'cs_lou2', x: lou.x, y: 0, z: lou.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_took') || has('cs_horn_lou'), act: () => talkLou() });
+      addI({ id: 'cs_piece', x: 46.8, y: 0, z: 8.6, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_horn_lou') && !has('cs_horn_piece'), act: () => {
         set('cs_horn_piece'); SC.audio.sfx('clue');
         U.say([{ who: 'cap', text: 'In the gap between the boards, by the bait shack door: a trumpet mouthpiece, silver gone brown. Scratched on the cup, small: *B.C.*' },
           { who: 'hero', text: 'Benny Castellano. And a bait shack with a man in it who looks like he\'s been expecting company.' }]);
       } });
-      W.addInteract({ id: 'cs_sal', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_piece') && !has('cs_horn_found'), act: () => talkSal() });
-      W.addInteract({ id: 'cs_sal2', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_piece') || has('cs_horn_found'), act: () => talkSal() });
-      W.addInteract({ id: 'cs_benny', x: 47.8, y: 0, z: 7.4, r: 2.2, label: 'TALK', when: () => has('cs_horn_found') && !has('cs_horn_done') && !!benny, act: () => {
+      addI({ id: 'cs_sal', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_horn_piece') && !has('cs_horn_found'), act: () => talkSal() });
+      addI({ id: 'cs_sal2', x: sal.x, y: 0, z: sal.z, r: 2.2, label: 'TALK', when: () => !has('cs_horn_piece') || has('cs_horn_found'), act: () => talkSal() });
+      addI({ id: 'cs_benny', x: 47.8, y: 0, z: 7.4, r: 2.2, label: 'TALK', when: () => has('cs_horn_found') && !has('cs_horn_done') && !!benny, act: () => {
         U.say([{ who: 'benny', face: 'hurt', text: 'You\'re the courier. Sal says you\'re all right. Sal says that about everybody who doesn\'t hit him.' },
           { who: 'benny', text: 'I signed their book at the chapel door. Soup and five dollars. Then the men in white coats came round with the book open at my page.' },
           { who: 'benny', face: 'hurt', text: 'Don\'t tell Viv where I am. If she knows, they\'ll get it out of her. Tell her I\'m fine. Tell her anything.' }]);
@@ -225,18 +228,18 @@
       let june = null; const showJune = () => { if (!june) june = person('june', 6.2, 0, -69.6, PI); };
       if (has('cs_choir_found') && !has('cs_choir_done')) showJune();
       const ask = (id, p, first, then, act) => {
-        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
-        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+        addI({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        addI({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
       };
       ask('cs_hettie', het, () => !has('cs_choir_took') || (has('cs_choir_found') && !has('cs_choir_done')), null, () => talkHettie());
       ask('cs_amos', amos, () => (has('cs_choir_took') && !has('cs_choir_amos')) || (has('cs_choir_earl') && !has('cs_choir_found')), null, () => talkAmos());
       ask('cs_earl', earl, () => has('cs_choir_ribbon') && !has('cs_choir_earl'), null, () => talkEarl());
-      W.addInteract({ id: 'cs_ribbon', x: 5.4, y: 0, z: -69.0, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_choir_amos') && !has('cs_choir_ribbon'), act: () => {
+      addI({ id: 'cs_ribbon', x: 5.4, y: 0, z: -69.0, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => has('cs_choir_amos') && !has('cs_choir_ribbon'), act: () => {
         set('cs_choir_ribbon'); SC.audio.sfx('clue');
         say([{ who: 'cap', text: 'On the iron grate over the coal chute, knotted twice: a blue satin ribbon, the kind the choir wear on their sleeves. Dry. It hasn\'t been out in the rain long.' },
           { who: 'hero', text: 'Tied on tonight. Not Thursday. Somebody marks this chute for somebody else.' }]);
       } });
-      W.addInteract({ id: 'cs_june', x: 6.2, y: 0, z: -69.6, r: 2.2, label: 'TALK', when: () => has('cs_choir_found') && !has('cs_choir_done') && !!june, act: () => {
+      addI({ id: 'cs_june', x: 6.2, y: 0, z: -69.6, r: 2.2, label: 'TALK', when: () => has('cs_choir_found') && !has('cs_choir_done') && !!june, act: () => {
         say([{ who: 'june', text: 'You\'re the one in the scarf. J. said you\'d come looking, sooner or later. She said you always do.' },
           { who: 'june', text: 'I joined the choir to get in. At night I take a lantern down the chute and bring up whoever can still walk. Eleven so far.' },
           { who: 'june', face: 'hurt', text: 'Don\'t tell my mother. She\'d come and drag me home by the ear, and then nobody brings them up.', choices: [
@@ -316,17 +319,17 @@
       let nico = null; const showNico = () => { if (!nico) nico = person('nico', -33.8, 0, 13.4, -PI / 2); };
       if (has('cs_son_found') && !has('cs_son_done')) showNico();
       const ask = (id, p, first, act) => {
-        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
-        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+        addI({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        addI({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
       };
       ask('cs_gloria', glo, () => !has('cs_son_took') || (has('cs_son_nico') && !has('cs_son_done')), () => talkGloria());
       ask('cs_dutch', dutch, () => has('cs_son_slip') && !has('cs_son_found'), () => talkDutch());
-      W.addInteract({ id: 'cs_slip', x: 3.6, y: 0, z: 13.9, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_son_took') && !has('cs_son_slip'), act: () => {
+      addI({ id: 'cs_slip', x: 3.6, y: 0, z: 13.9, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_son_took') && !has('cs_son_slip'), act: () => {
         set('cs_son_slip'); SC.audio.sfx('clue');
         say([{ who: 'cap', text: 'In the gutter by the laundry step, flattened by a week of rain: a betting slip. *N.P.  $40  SHEPHERD TO SAIL SUN.* A rubber stamp in the corner: *DUTCH*.' },
           { who: 'hero', text: 'Forty dollars that a barge full of people leaves on time. Nice boy.' }]);
       } });
-      W.addInteract({ id: 'cs_nico', x: -33.8, y: 0, z: 13.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_son_found') && !has('cs_son_nico') && !!nico, act: () => talkNico() });
+      addI({ id: 'cs_nico', x: -33.8, y: 0, z: 13.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: () => has('cs_son_found') && !has('cs_son_nico') && !!nico, act: () => talkNico() });
 
       function talkGloria() {
         if (!has('cs_son_took')) {
@@ -394,12 +397,12 @@
       if (area !== 'block') return;
       const lou = person('lou', -36.6, 0, 14.2, PI / 2), viv = person('viv', -26.2, 0, 13.4, 0.2);
       const ask = (id, p, first, act) => {
-        W.addInteract({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
-        W.addInteract({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
+        addI({ id, x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.1, when: first, act });
+        addI({ id: id + '2', x: p.x, y: 0, z: p.z, r: 2.2, label: 'TALK', when: () => !first(), act });
       };
       ask('cs_lou', lou, () => !has('cs_env_took') || (has('cs_env_teddy') && !has('cs_env_done')), () => talkLou());
       ask('cs_viv', viv, () => has('cs_env_took') && !has('cs_env_viv'), () => talkViv());
-      W.addInteract({ id: 'cs_envelope', x: -28.6, y: 0, z: 15.4, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_env_viv') && !has('cs_env_card'), act: () => {
+      addI({ id: 'cs_envelope', x: -28.6, y: 0, z: 15.4, r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.8, when: () => has('cs_env_viv') && !has('cs_env_card'), act: () => {
         set('cs_env_card'); SC.audio.sfx('clue');
         say([{ who: 'cap', text: 'On the step of R. Okafor, Alterations, under the flowers: a cream envelope. Twenty dollars, and a card in a good hand. *With compliments. T.A.*' },
           { who: 'hero', text: 'T.A. Bay rum, and a long black car. I know exactly one man who tips this badly and gives money away this well.' }]);
@@ -468,8 +471,8 @@
     const at = TEDDY_AT[area];
     if (at && (area !== 'block' || n === 'fri' || n === 'tue')) {
       const t = person('teddy', at[0], at[1], at[2], at[3], tt => P.idle(tt), { habit: 'clerk' });
-      W.addInteract({ id: 'teddy', x: t.x, y: 0, z: t.z, r: 2.3, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !has('td_met'), act: teddyTalk });
-      W.addInteract({ id: 'teddy2', x: t.x, y: 0, z: t.z, r: 2.3, label: 'TALK', when: () => has('td_met'), act: teddyTalk });
+      addI({ id: 'teddy', x: t.x, y: 0, z: t.z, r: 2.3, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !has('td_met'), act: teddyTalk });
+      addI({ id: 'teddy2', x: t.x, y: 0, z: t.z, r: 2.3, label: 'TALK', when: () => has('td_met'), act: teddyTalk });
     }
   };
 })();
