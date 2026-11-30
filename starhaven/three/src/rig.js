@@ -20,13 +20,13 @@
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
               belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
-    garrick: { h: 1.92, build: 0.95, skin: '#b8805c', hair: '#241812', hairD: '#120a06', hairL: '#4a3424', eye: '#6a4a2a', top: '#6a2a2e', topD: '#4a1a1e', trim: '#c8a060', legs: '#2a2430', boots: '#3a2618',
+    garrick: { gait: { stride: 1.1, swing: 1.5, bob: 1.4, sway: 0.7, lean: 0.05, roll: 0.08 }, idle: 'cross',  h: 1.92, build: 0.95, skin: '#b8805c', hair: '#241812', hairD: '#120a06', hairL: '#4a3424', eye: '#6a4a2a', top: '#6a2a2e', topD: '#4a1a1e', trim: '#c8a060', legs: '#2a2430', boots: '#3a2618',
               belt: '#4a2a1a', hairStyle: 'short', beard: '#241812', tunic: 0.42, pauldron: '#7a7a8a', bracer: '#3a2618', collar: '#c8a060' },
-    iris:   { h: 1.72, fem: 1, skin: '#f2d6c0', hair: '#e8c060', hairD: '#b88a30', hairL: '#fff0a8', eye: '#5a8ab0', top: '#8a2a3a', topD: '#5a1a28', trim: '#e8c070', legs: '#2a2030', boots: '#3a2a20',
+    iris:   { gait: { stride: 1.05, swing: 1.3, bob: 1.6, sway: 1.5 }, idle: 'hip',  h: 1.72, fem: 1, skin: '#f2d6c0', hair: '#e8c060', hairD: '#b88a30', hairL: '#fff0a8', eye: '#5a8ab0', top: '#8a2a3a', topD: '#5a1a28', trim: '#e8c070', legs: '#2a2030', boots: '#3a2a20',
               belt: '#e8c070', hairStyle: 'long', tunic: 0.4, collar: '#e8c070', bracer: '#3a2a20', daggers: true },
-    vesper: { h: 1.86, build: 0.45, skin: '#a87a5e', hair: '#0e0a12', hairD: '#040206', hairL: '#2a2034', eye: '#d8b85a', top: '#1a1622', topD: '#0e0c14', trim: '#4a4a6a', legs: '#141018', boots: '#0e0a10',
+    vesper: { gait: { stride: 1.0, swing: 0.45, bob: 0.3, sway: 0.4, lean: 0.04 }, idle: 'cross',  h: 1.86, build: 0.45, skin: '#a87a5e', hair: '#0e0a12', hairD: '#040206', hairL: '#2a2034', eye: '#d8b85a', top: '#1a1622', topD: '#0e0c14', trim: '#4a4a6a', legs: '#141018', boots: '#0e0a10',
               belt: '#2a2436', hairStyle: 'swept', cloak: '#0a0810', lining: '#2a1a3a', tunic: 0.45, collar: '#3a3a5a', bracer: '#1a1622', glowCol: '#5a4a8a' },
-    thane:  { h: 1.6, build: 0, skin: '#ecdccc', hair: '#141018', hairD: '#06040a', hairL: '#2a2430', eye: '#c8c8e0', top: '#3a3a4a', topD: '#26262e', trim: '#c8c8d8', legs: '#26262e', boots: '#1a1a20',
+    thane:  { gait: { stride: 0.7, swing: 0.35, bob: 0.5, sway: 0.5, lean: -0.03 }, idle: 'clasp',  h: 1.6, build: 0, skin: '#ecdccc', hair: '#141018', hairD: '#06040a', hairL: '#2a2430', eye: '#c8c8e0', top: '#3a3a4a', topD: '#26262e', trim: '#c8c8d8', legs: '#26262e', boots: '#1a1a20',
               belt: '#c8c8d8', hairStyle: 'short', skirt: 0.95, sleeve: 'bell', collar: '#c8c8d8' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
@@ -45,7 +45,7 @@
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
               belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
     // Caelum, Lord of the Dusk House: night-dark hair, violet eyes, black and silver, a long dusk cloak
-    caelum: { h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
+    caelum: { gait: { stride: 1.0, swing: 0.9, bob: 0.8, sway: 0.9, lean: -0.02 },  h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
               belt: '#d0d4f0', hairStyle: 'swept', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
     // Vael, the Eclipse: tall, black glass and night, eyes of white fire, a black sun behind her head
     vael:   { h: 2.08, fem: 1, skin: '#e4d8f0', hair: '#0a0814', hairD: '#000000', hairL: '#3a2a5a', eye: '#f4f0ff', top: '#0c0818', topD: '#04020a', trim: '#c8b8ff', legs: '#0c0818', boots: '#000000',
@@ -691,13 +691,13 @@
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
         if (L.bangs === false) [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
           lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7, inkW: 0.25 }));   /* a fine line only: they are strands, not straps */   // falling from the parting, down and across, ending above her right brow
-        for (const sd of [-1, 1]) for (const [dx, dz, l, w] of [[0, 0, 1.35, 0.15], [0.1, -0.16, 1.15, 0.13]]) lock({ at: at(sd * (0.7 + dx), 0.4, 0.38 + dz), dir: V(sd * 0.1, -1, 0.18), len: r * l, w0: r * w, w1: r * 0.03, n: 7, stiff: 0.32, col: dx ? S.shade(hc, 0.92) : hc, weight: 0.5, inkW: 0.4 });   /* side locks framing her face: full, rounded clumps in the hair's own colour, swinging on their own */
+        for (const sd of [-1, 1]) for (const [dx, dz, l, w] of [[0, 0, 1.35, 0.15], [0.1, -0.16, 1.15, 0.13]]) lock({ at: at(sd * (0.7 + dx), 0.4, 0.38 + dz), dir: V(sd * 0.1, -1, 0.18), len: r * l, w0: r * w, w1: r * 0.03, n: 7, stiff: 0.24, col: dx ? S.shade(hc, 0.92) : hc, weight: 0.5, inkW: 0.4 });   /* side locks framing her face: full, rounded clumps in the hair's own colour, swinging on their own */
       } else
       [[-0.45, 0.55, 0.78, -0.1, 0.55], [-0.1, 0.72, 0.8, 0.05, 0.62], [0.28, 0.7, 0.78, 0.25, 0.5], [0.58, 0.48, 0.72, 0.4, 0.42]].forEach(([x, y, z, dx, l], i) =>
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
       if (!L.sculpt) for (const sd of [-1, 1]) lock({ at: at(sd * 0.9, 0.3, 0.05), dir: V(sd * 0.25, -1, 0.05), len: r * 1.2, w0: r * 0.15, n: 6, stiff: 0.3, col: hc });   // two locks by her ears, clear of her cheeks
       if (!L.sculpt) for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; lock({ at: at(Math.sin(a) * 0.85, 0.15, -Math.cos(a) * 0.85), dir: V(Math.sin(a) * 0.3, -1, -0.35), len: r * 0.95, w0: r * 0.24, n: 5, stiff: 0.28, col: i % 2 ? hc : hd }); }
-      lock({ at: at(0, -0.15, -0.95), dir: V(0, -1, -0.4), len: r * 3.6, w0: r * 0.26, w1: r * 0.12, n: 10, stiff: 0.14, stiffFall: 2, braid: 9, plait: L.sculpt ? 5.5 : 0, col: hc, weight: 0.8, damp: 0.92, flat: 0.8, taper: 0.6 });
+      lock({ at: at(0, -0.15, -0.95), dir: V(0, -1, -0.4), len: r * 3.6, w0: r * 0.26, w1: r * 0.12, n: 10, stiff: 0.1, stiffFall: 2, braid: 9, plait: L.sculpt ? 5.5 : 0, col: hc, weight: 0.8, damp: 0.95, flat: 0.8, taper: 0.6 });   /* the braid: freer, so it swings and follows through */
       const rib = new THREE.Group(); J.head.add(rib); J.ribbon = rib;
       rib.add(M(new THREE.TorusGeometry(r * 0.16, r * 0.05, 5, 10), '#ffd27a', { ink: false }));
       const fth = M(new THREE.ConeGeometry(r * 0.09, r * 0.75, 6), '#e8eef8', { inkW: 0.6 }); fth.scale.z = 0.3; fth.position.set(r * 0.12, -r * 0.3, 0); fth.rotation.z = 0.35; rib.add(fth);   // a white hawk feather, a hunter's
@@ -811,7 +811,7 @@
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
-      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, (o.hold != null ? o.hold : ring ? 0.11 : 0.08) + (fig.J.acro || 0) * 0.32);   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
+      _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) + (fig.J.acro || 0) * 0.32);   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, a = sim.p[i - cols], b = sim.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, sim.dy / d);
@@ -883,24 +883,24 @@
     let bob = 0, lean = 0, lift = 0, acro = null, shiftX = 0;
     if (moving) {
       // legs: the thigh swings, the knee folds as the leg comes through, the foot stays flat and pushes off
-      const A = 0.38 + run * (fig.isPlayer ? 0.66 : 0.52);   /* a longer, lighter stride for her */
+      const G = fig.L.gait || {}, A = (0.38 + run * (fig.isPlayer ? 0.66 : 0.52)) * (G.stride || 1);   /* a longer, lighter stride for her; each of the others their own walk */
       const leg = (n, s1, c1) => { const th = -A * s1 * sw; const kn = 0.12 + Math.max(0, c1) * (0.55 + run * 0.95) * sw + run * 0.12; set('hip' + n, th - run * 0.1); set('knee' + n, kn); set('ank' + n, -(th + kn) * 0.55 + Math.max(0, s1) * 0.35 * sw); set('toe' + n, -Math.max(0, -s1) * (0.45 + run * 0.4) * sw); };
       leg('R', s, c); leg('L', -s, -c);
       // the hips rise over the standing leg and drop between steps, and twist with the leading leg; the chest
       // counters them, and the head stays level
-      const hipY = 0.13 * s * sw, hipZ = 0.045 * c * sw * (1 - run * 0.5);
-      bob = (0.018 + run * 0.035) * H * Math.cos(2 * ph) * sw - run * 0.03 * H;
+      const hipY = 0.13 * s * sw * (G.sway || 1), hipZ = 0.045 * c * sw * (1 - run * 0.5) * (G.sway || 1);
+      bob = ((0.018 + run * 0.035) * H * Math.cos(2 * ph) * sw - run * 0.03 * H) * (G.bob || 1);
       set('hips', 0, hipY, hipZ); set('spine', 0.05 + run * 0.08, -hipY * 1.5, -hipZ * 0.8); set('chest', run * 0.05, -hipY * 0.3, 0);
       set('neck', -(0.05 + run * 0.12), hipY * 0.6, hipZ * 0.4); set('head', 0, hipY * 0.2, 0);
       // arms swing against the legs, a beat behind them, elbows bending more as she runs
       const as = Math.sin(ph - 0.35);
-      const gs = fig.isPlayer ? 1 : 0.6;   // the villagers walk softer than a hunter: a smaller swing, more sway
+      const gs = (fig.isPlayer ? 1 : 0.6) * (G.swing || 1);   // the villagers walk softer than a hunter: a smaller swing, more sway
       set('shR', as * (0.35 + run * 0.55) * sw * gs, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw * gs, 0, 0.08 + run * 0.1);
       if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
       set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
       if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.45 * k + as * 0.2, 0.1, -0.1 * k); set('shL', 0.45 * k - as * 0.2, -0.1, 0.1 * k); set('elR', -0.5); set('elL', -0.5); set('wrR', 0, 0, -0.3 * k); set('wrL', 0, 0, 0.3 * k); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
-      lean = 0.03 + run * 0.08;
+      lean = 0.03 + run * 0.08 + (G.lean || 0); if (G.roll) set('chest', run * 0.05, -hipY * 0.3 - s * G.roll, 0);   /* a heavy walker's shoulders roll with each step */
       if (fig.isPlayer && Math.sign(s) !== Math.sign(st.lastS || 0)) S.audio.sfx('step'); st.lastS = s;
     } else {
       // at rest: breathing, the weight settling onto one hip, a glance now and then
@@ -1003,11 +1003,14 @@
     } else if (m === 'bow') {   // an archer's draw, in phases: an arrow from the quiver; the bow comes up to the mark as her hand finds the string; the pull back to an anchor at her jaw, elbow high, side-on; a hold (a tremble if she holds too long)
       const p = a.aimPitch || 0, d = S.clamp(k, 0, 1), reach = S.clamp(1 - d / 0.2, 0, 1), raise = S.smooth(S.clamp((d - 0.08) / 0.32, 0, 1)), pull = S.smooth(S.clamp((d - 0.28) / 0.72, 0, 1));
       const hold = a.fullT || 0, tr = hold > 1.4 ? Math.min(1, (hold - 1.4) / 2.5) : 0, tw = (Math.sin(st.t * 23) * 0.012 + Math.sin(st.t * 7.3) * 0.01) * tr;
-      set('shL', -0.7 - (0.85 + p) * raise + tw, 0, 0.05 + 0.12 * (1 - raise)); set('elL', -0.55 * (1 - raise)); set('wrL', 0, 0, 0.12 * raise);
-      if (reach > 0) { set('shR', -2.7 * reach - 1.45 * (1 - reach) - p, 0, -0.3); set('elR', -1.9 * reach - 0.3 * (1 - reach)); set('wrR', 0.3 * reach); }
-      else { set('shR', -1.45 - p * raise + tw * 0.5, 0.12, -0.25 - 1.02 * pull); set('elR', -0.6 - 1.95 * pull); set('wrR', 0, 0, 0.15 * pull); }
-      const side = 0.15 + 0.4 * raise;   // turning side-on to the mark, her head turned back along the arrow
-      set('chest', -p * 0.25, 0, 0); set('spine', 0, -side, 0); set('hips', 0, -side * 0.6, 0); set('neck', p * 0.45, side * 0.85, 0); set('head', p * 0.2, side * 0.25, -0.05 * raise);
+      // side-on, the way an archer stands: the bow shoulder toward the mark, the bow arm straight along the arrow, the
+      // draw hand from the quiver over her shoulder, to the string in front, back to an anchor at her jaw, elbow up and
+      // behind; her head turned back to look down the arrow. (The angles were found by measuring where the hands land.)
+      const L = (a0, a1) => a0 + (a1 - a0) * raise, nock = S.clamp(1 - reach, 0, 1) * (1 - pull);
+      set('shL', L(-0.7, -1.1 - p * 0.9) + tw, 0, L(0.15, 1.5)); set('elL', L(-0.5, -0.05)); set('wrL', 0, 0, L(0, 0.15));
+      if (reach > 0) { set('shR', -2.85 * reach - 1.3 * (1 - reach), -0.4 * reach, -0.25 * reach); set('elR', -2.3 * reach - 0.5 * (1 - reach)); set('wrR', 0.5 * reach); }   // up and back over her shoulder to the quiver, fingers finding a fletching
+      else { set('shR', -1.3 * nock - 1.88 * pull - p * 0.6 + tw * 0.5, 0.75 * pull, 0.55 * nock + 0.35 * pull); set('elR', -0.5 * nock - 2.4 * pull); set('wrR', 0, 0, 0.15 * pull); }   // the string in front, then back to her jaw
+      set('chest', -p * 0.2, 0, 0); set('spine', 0, -1.2 * raise, 0); set('hips', 0, -0.3 * raise, 0); set('neck', p * 0.4, 1.15 * raise, 0); set('head', p * 0.2, 0.3 * raise, -0.06 * raise);
       if (!moving) { set('hipR', -0.22); set('hipL', 0.28); set('kneeL', 0.12); set('kneeR', 0.05); set('ankR', 0.1); }   // feet apart; walking, her legs keep walking
       else { const fx = Math.sin(yaw), fz = Math.cos(yaw), lat = st.vel.x * fz - st.vel.z * fx, fwd = st.vel.x * fx + st.vel.z * fz;
         if (Math.abs(lat) > Math.abs(fwd) * 1.1) { const sw2 = Math.sin(ph), dir = Math.sign(lat);   // stepping sideways while she aims: one foot out, the other gathering to it
@@ -1028,8 +1031,10 @@
     // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
     for (const n of ['R', 'L']) { const t = T['sh' + n] || ZERO, up = S.clamp(-t[0] - 0.6, 0, 2) * 0.12 + Math.abs(t[2]) * 0.1 + (m === 'idle' || !m ? Math.max(0, Math.sin(st.t * 1.7)) * 0.02 : 0); T['clav' + n] = [0, n === 'R' ? 0.04 : -0.04, n === 'R' ? -up : up]; }
     // ---- the follow-through of a shot: the string hand flies back past her ear, the bow arm stays on the mark a moment
-    if ((a.release || 0) > 0 && m !== 'bow') { const r = a.release, p = a.lastPitch || 0; set('shL', -1.5 - p * 0.8, 0, 0.1); set('elL', -0.05); set('shR', -1.3 - p * 0.5, 0.2, -1.55 + 0.35 * (1 - r)); set('elR', -1.3 - 0.35 * r); set('wrR', 0, 0, -0.3 * r);
-      set('spine', -0.04 * r, -0.5, 0); set('chest', -p * 0.2, 0, 0); set('neck', p * 0.4, 0.45, 0); }
+    if ((a.release || 0) > 0 && m !== 'bow') { const r = S.smooth(Math.min(1, a.release * 1.4)), p = a.lastPitch || 0;   // the loose: she holds the line, the bow still on the mark, the string hand springing back past her ear, open; then eases out of it
+      set('shL', (-1.1 - p * 0.9) * r - 0.1 * (1 - r), 0, 1.5 * r + 0.1 * (1 - r)); set('elL', -0.05 - 0.2 * (1 - r));
+      set('shR', (-1.75 - p * 0.6) * r - 0.1 * (1 - r), 0.9 * r, 0.05 * r - 0.15 * (1 - r)); set('elR', -1.45 * r - 0.2 * (1 - r)); set('wrR', 0, 0, -0.35 * r);
+      set('spine', -0.04 * r, -1.2 * r, 0); set('hips', 0, -0.3 * r, 0); set('chest', -p * 0.2 * r, 0, 0); set('neck', p * 0.4 * r, 1.15 * r, 0); set('head', 0, 0.3 * r, 0); }
     // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
     if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
       const holdD = (m === 'attack' || m === 'parry' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.32;
