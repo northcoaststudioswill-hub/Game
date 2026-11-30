@@ -59,7 +59,7 @@
       return gfxRow(s) + row('difficulty', 'Difficulty', { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.difficulty || 'normal'], { easy: 'Half damage, slower wind-ups, your cuts hit harder', normal: 'As it was made', hard: 'Quicker wind-ups, tougher foes, shorter grace after a hit' }[s.difficulty || 'normal'])
         + row('aimAssist', 'Aim assist', onoff(s.aimAssist), 'With a controller or touch: the bow eases onto a target')
  + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
-        + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
+        + row('rumble', 'Controller rumble', onoff(s.rumble), 'A buzz when she is hit, parries, or lands a heavy cut') + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
         + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
         + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps));
     }

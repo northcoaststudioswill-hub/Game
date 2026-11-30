@@ -85,7 +85,7 @@
   const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap', paint: 'Paint a ward of light across your path' };
   const PAD = { move: 'Left stick', look: 'Right stick', interact: '<k class="pa">A</k>', attack: '<k class="px">X</k>', dodge: '<k class="pb">B</k>', bow: 'hold <k class="py">Y</k> (or LT), let go to loose', lock: '<k>RB</k>', jump: '<k class="pb">B</k>, then again in the air', dash: '<k class="py">Y</k>', paint: '<k>LB</k>' };
   let cur = null, shownAt = 0;
-  H.deviceChanged = function () { if (cur) { const k = cur; cur = null; show(k); } if (!document.getElementById('title').hidden) S.ui.titleFocus(); };
+  H.deviceChanged = function () { S.ui.tipRefresh && S.ui.tipRefresh(); if (cur) { const k = cur; cur = null; show(k); } if (!document.getElementById('title').hidden) S.ui.titleFocus(); };
   function show(k) { if (cur === k || done[k] || !S.settings.hints) return; cur = k; shownAt = performance.now(); const el = $('hint'), t = S.input.touch;
     const d = S.input.device; el.innerHTML = `<span class="hi">${ICON[{ move: 'dash', look: 'look', interact: 'talk' }[k] || k] || ''}</span><span><b>${TEXT[k]}</b><small>${d === 'pad' ? PAD[k] : d === 'touch' || t ? TOUCH[k] : KEYS[k]}</small></span>`; el.classList.add('on'); }
   function clear(k) { if (!done[k]) { done[k] = 1; save(); } if (cur === k) { cur = null; $('hint').classList.remove('on'); } }

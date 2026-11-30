@@ -16,6 +16,11 @@
   const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyB: 'bow', KeyE: 'interact', KeyF: 'interact', Enter: 'interact', Tab: 'lock', KeyR: 'lock', KeyQ: 'paint', Escape: 'pause' };
   const HOLD = { KeyB: 'bow' };
 
+  // a short rumble on the controller, if it has one and the setting is on
+  I.rumble = function (strong, ms) { if (!S.settings.rumble || I.device !== 'pad' || !I.pad) return; const v = I.pad.vibrationActuator; if (!v || !v.playEffect) return; try { v.playEffect('dual-rumble', { duration: ms || 120, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, strong * 0.7) }); } catch (e) {} };
+  // the controller drops out mid-play: pause, and say so
+  window.addEventListener('gamepaddisconnected', () => { if (I.device !== 'pad') return; I.pad = null; if (S.ui && document.getElementById('title').hidden && !document.getElementById('menu').classList.contains('show')) { S.ui.menu(true); S.ui.toast('Controller disconnected. The game is paused.'); } });
+  window.addEventListener('gamepadconnected', () => { if (S.ui && S.ui.toast && document.getElementById('title').hidden) S.ui.toast('Controller connected'); });
   I.init = function () {
     const stage = document.getElementById('stage'), el = document.getElementById('stick'), nub = el.firstElementChild;
     window.addEventListener('keydown', e => {
@@ -75,12 +80,12 @@
       if (!gp || !gp.connected) continue;
       const dz = v => Math.abs(v) < 0.18 ? 0 : v;
       mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); const cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7); lx += cv(dz(gp.axes[2] || 0)) * 2.9 * rdt; ly += cv(dz(gp.axes[3] || 0)) * 1.6 * rdt;   /* a curve: fine aim near the middle of the stick */
-      const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: 'pause', 7: 'attack', 6: 'bow', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+      I.pad = gp; const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: 'pause', 7: 'attack', 6: 'bow', 11: 'lock', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };   /* R3 locks on too */
       // in a menu, a choice or the title the pad navigates: A picks, B goes back, LB and RB change tabs
       const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
       const bowHeld = !!((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.3));   // Y or the left trigger, either one held
       I.held.bow = !nav && (bowHeld || !!keys.KeyB);
-      gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav && !/^(up|down|left|right)$/.test(a)) I.press(a); } } padPrev[i] = b.pressed; });
+      gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav) { if (!/^(up|down|left|right)$/.test(a)) I.press(a); else if (a === 'up') S.ui.tipAgain(); else if ((a === 'left' || a === 'right') && S.cam.lock) S.cam.switchLock(a === 'left' ? -1 : 1); } } }   /* in play the d-pad: up repeats the last tip, left and right move the lock */ padPrev[i] = b.pressed; });
       { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5 || Math.abs(gp.axes[2] || 0) > 0.5 || Math.abs(gp.axes[3] || 0) > 0.5) I.use('pad');
         if (nav) { const dir = Math.abs(ay) > 0.55 ? (ay < 0 ? 'up' : 'down') : Math.abs(ax) > 0.55 ? (ax < 0 ? 'left' : 'right') : null, t = now();   // the stick as a d-pad, with repeat
           if (dir && (dir !== stickNav.dir || t > stickNav.next)) { S.ui.key(dir); stickNav.next = t + (dir === stickNav.dir ? 0.16 : 0.38); } stickNav.dir = dir; } }

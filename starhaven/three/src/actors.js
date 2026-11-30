@@ -177,7 +177,7 @@
     p.state = 'parry'; p.st = p.t; p.k = 0; p.counter = 1.8; p.inv = Math.max(p.inv, 0.6); p.yaw = Math.atan2(w.pos.x - p.pos.x, w.pos.z - p.pos.z); p.vx = p.vz = 0; p.cool = 0;
     const at = v3((w.pos.x + p.pos.x) / 2, p.pos.y + 1.2, (w.pos.z + p.pos.z) / 2);
     S.fx.burst(at, ['#ffffff', '#ffe8a0', '#9fe8ff'], 26, 6, 0.3, { life: 0.4 }); S.fx.burst(at, '#ffffff', 1, 0, 2.2, { life: 0.14 });
-    S.audio.sfx('clang'); S.audio.sfx('chime'); S.cam.shake(0.6); A.hitstop = 0.12; S.fx.slow(0.25, 0.4); S.cam.punch = 1;
+    S.audio.sfx('clang'); S.audio.sfx('chime'); S.cam.shake(0.6); A.hitstop = 0.12; S.input.rumble(0.9, 140); S.fx.slow(0.25, 0.4); S.cam.punch = 1;
     if (w.mod && w.mod.onParry) w.mod.onParry(w, p);
     else if (w.kind) S.ash.onParry(w, p);
     else { const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; S.fx.unwarn(w); w.warned = false;   // a wolf thrown back off the blades; the alpha, winded
@@ -197,7 +197,7 @@
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
       S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
       S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
-      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); S.cam.punch = 1; } else { S.cam.shake(0.35); A.hitstop = 0.06; S.cam.punch = 0.5; }
+      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); S.cam.punch = 1; S.input.rumble(0.6, 110); } else { S.cam.shake(0.35); A.hitstop = 0.06; S.cam.punch = 0.5; S.input.rumble(0.25, 60); }
     }
   }
   // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep
@@ -392,7 +392,7 @@
   };
   A.hurtPlayer = function (nx, nz) {
     const p = A.player; if (p.inv > 0 || p.state === 'roll' || S.flags.invulnerable) return;
-    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
+    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.input.rumble(0.7, 200); S.ui.wings();
     if (p.hp <= 0) S.story.event('down');
   };
 

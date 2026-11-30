@@ -43,7 +43,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await shot('menu-controls');
   await press('RB'); const sp0 = await ev(() => SH.settings.textSpeed);
   // find Text speed and change it with RIGHT
-  for (let i = 0; i < 10 && !(await ev(() => { const f = document.querySelector('#menu .navf'); return f && f.dataset.set === 'textSpeed'; })); i++) await press('DOWN');
+  for (let i = 0; i < 24 && !(await ev(() => { const f = document.querySelector('#menu .navf'); return f && f.dataset.set === 'textSpeed'; })); i++) await press('DOWN');
   await press('RIGHT');
   check('In SETTINGS, RIGHT on Text speed changes it', await ev(s => SH.settings.textSpeed !== s, sp0), await ev(() => SH.settings.textSpeed));
   await shot('menu-settings');

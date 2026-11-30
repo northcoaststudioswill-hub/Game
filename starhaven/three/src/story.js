@@ -70,7 +70,7 @@
     });
     S.ui.area('HOLLOWMERE', 'The last village Below'); St.seen.hollowmere = 1; St.ready = true;
     S.ui.goal('Check the three snares in the Winter Wood, east past the Accord stone');
-    setTimeout(() => S.ui.toast(S.input.touch ? 'Left thumb to walk. Drag on the right to look round.' : 'WASD to walk, drag the mouse or the arrow keys to look round. E to talk.'), 3600);
+    setTimeout(() => S.ui.tip('Walk with {move}; look round with {look}. {interact} to talk.'), 3600);
   };
 
   async function talkNessa(n) {
@@ -161,7 +161,7 @@
   async function wolves() {
     F.wolvesAwake = 1; F.armed = 1; St.step = 'wolves';
     S.ui.goal('Survive the wolves');
-    S.ui.toast(S.input.touch ? 'STRIKE to cut, ROLL to dodge a lunge, LOCK to hold one in your eye.' : 'J to cut, K or Space to roll out of a lunge, Tab to lock on.');
+    S.ui.tip('{attack} to cut, {dodge} to roll out of a lunge, {lock} to lock on.');
     for (const w of A().wolves.filter(q => !q.boss)) { w.home.set(A().player.pos.x + 6, 0, A().player.pos.z + 4); w.pos.set(A().player.pos.x + 10 + Math.random() * 3, 0, A().player.pos.z + (Math.random() - 0.5) * 10); }
     await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.', 'fierce');
   }
@@ -179,7 +179,7 @@
     if (name === 'thinIce' && !F.bridge && !St.busy) {
       if (!F.sawIce) { F.sawIce = 1; await run(async () => { await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.'],
         ['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']]); });
-        St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.toast(S.input.touch ? 'Hold BOW to aim over her shoulder, release to loose. LOCK can hold the knot.' : 'Hold B to aim, release to loose. Tab locks onto the knot.'); }
+        St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.tip('{bow} to aim, let go to loose. {lock} locks onto the knot.'); }
       else S.ui.toast('The ice is too thin. Bring the pine down.');
     }
     if (name === 'bridge') {
@@ -219,7 +219,7 @@
     if (St.step === 'ring' && !St.busy && S.ring.built) {   // into the sand: the first lesson; onto the pit's ledge: the run
       const lx = p.pos.x - RXp();
       if (S.ring.phase === 0 && S.ring.armed && Math.hypot(lx, p.pos.z) < 8.5) run(() => ringLesson(1));
-      else if (S.ring.pitOpen && !S.ring.run && p.pos.z > 15.6 && p.pos.z < 18.6) { S.ring.startRun(); setButtons(true); S.ui.toast(S.input.touch ? 'JUMP, JUMP again in the air, DASH: across to the bell' : 'Jump (K/Space), jump again in the air, dash (B): across to the bell'); }
+      else if (S.ring.pitOpen && !S.ring.run && p.pos.z > 15.6 && p.pos.z < 18.6) { S.ring.startRun(); setButtons(true); S.ui.tip('{jump} to jump, {jump} again in the air, {dash} to dash: across to the bell'); }
     }
     if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
       const lz = p.pos.z - UZ();
@@ -242,7 +242,7 @@
       S.cam.endCine(0.8); S.ui.cine(false);
     });
     S.ui.goal('Shoot the low star with your father\'s bow');
-    S.ui.toast(S.input.touch ? 'Hold BOW to draw, release to loose. LOCK first to aim true.' : 'Hold B to draw, release to loose. Tab locks on to it.');
+    S.ui.tip('{bow} to draw, let go to loose. {lock} first to aim true.');
   }
   St.starHit = async function () {
     const st = A().star; if (st.fallen) return; st.fallen = true; F.shot = 1; St.step = 'fallen'; S.cam.lock = null;
@@ -580,7 +580,7 @@
         ['caelum', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.8);
       p.climb = true; p.air = false; p.vy = 0; F.lent = 1; S.save.reach('jumpClimb'); St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
-      S.ui.toast(S.input.touch ? 'JUMP, and JUMP again in the air. DASH to throw yourself across a gap.' : 'Space or K to jump, again in the air to jump off nothing. B to dash.');
+      S.ui.tip('{jump} to jump, and again in the air to jump off nothing. {dash} to throw yourself across a gap.');
       S.ui.goal('The Climb: up the broken stair');
     });
   }
@@ -836,6 +836,7 @@
   // ---- the mural, painted on the wall itself: the faint marks glow; touch one and she climbs her ladder to it and
   // paints it gold; the lines join in the air of the wall; when the last is on, the whole constellation lifts off the
   // plaster and rises into the real sky over Starhaven, and stays there
+  St.muralTest = () => muralInWorld();   // (tests: the wall alone)
   function muralInWorld() {
     return new Promise(res => {
       const X = S.star.SX, H = S.star.height, W = S.star.WALL, base = H(X, W.z), fz = W.z - 0.46, p = A().player, scene = S.gfx.scene;
@@ -849,7 +850,7 @@
       const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9 })); scene.add(line);
       const done = [], starObjs = []; St.muralDone = done;   // (tests read how many are painted)
       S.cam.cine(v3(X, base + 3.4, fz - 9.5), v3(X, base + 3.0, fz), 50);
-      S.ui.toast(S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one.');
+      S.ui.tip(S.input.device === 'pad' ? 'Choose a faint mark with {aim}, and {pick} to paint it. One by one.' : S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one (or {aim} to choose, {interact} to paint).', 6000);
       let busy = false;
       const paint = async i => {
         if (done.includes(i)) return; done.push(i); const pp = pos[i];   /* every tap counts, however quick */
@@ -861,7 +862,7 @@
         if (done.length === CONST.length) finish();
       };
       const finish = async () => {
-        window.removeEventListener('pointerdown', onTap, true); S.audio.sfx('chime'); await wait(0.6);
+        window.removeEventListener('pointerdown', onTap, true); S.ui.padHook = null; scene.remove(selRing); S.audio.sfx('chime'); await wait(0.6);
         // it lifts off the wall and climbs into the sky
         p.pos.set(X - 1.6, base, fz - 2.5); S.cam.move(v3(X, base + 2, fz - 14), v3(X, base + 4, fz), v3(X, base + 1.4, fz - 16), v3(X, base + 22, fz + 30), 4.2, 56);
         const sky = new THREE.Group(); scene.add(sky); const all = [...starObjs, ...marks, line]; all.forEach(o => { scene.remove(o); sky.add(o); });
@@ -873,8 +874,15 @@
       const onTap = e => { if (!S.story.busy) return; const r = S.gfx.renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rc.setFromCamera(ndc, S.gfx.camera);
         let best = -1, bd = 0.9; pos.forEach((pp, i) => { if (done.includes(i)) return; const d = rc.ray.distanceToPoint(pp); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { e.stopPropagation(); e.preventDefault(); paint(best); } };
       window.addEventListener('pointerdown', onTap, true);
+      // with a controller or the keys: a gold ring on one mark; left and right move it (left to right across the wall), A or E paints it
+      const order = () => pos.map((_, i) => i).filter(i => !done.includes(i)).sort((a, b) => CONST[a][0] - CONST[b][0]);
+      let sel = order()[0]; const selRing = S.gfx.glowSprite('#ffe8a0', 1.7, 0.95); scene.add(selRing);
+      const move = dir => { const o = order(); if (!o.length) return; let k = o.indexOf(sel); k = k < 0 ? 0 : (k + dir + o.length) % o.length; sel = o[k]; S.audio.sfx('talk'); };
+      S.ui.padHook = act => { if (act === 'left' || act === 'up') { move(-1); return true; } if (act === 'right' || act === 'down') { move(1); return true; }
+        if (act === 'interact' || act === 'attack') { if (sel != null && !done.includes(sel)) { const was = sel; move(1); paint(was); } return true; } return false; };
       if (S.test && S.test.auto) CONST.forEach((_, i) => setTimeout(() => paint(i), 400 + i * 500));
-      const pulse = setInterval(() => { if (!marks[0].parent) return clearInterval(pulse); marks.forEach((m, i) => { if (!done.includes(i)) m.material.opacity = 0.35 + Math.sin(performance.now() * 0.004 + i) * 0.2; }); }, 60);
+      const pulse = setInterval(() => { if (!marks[0].parent) return clearInterval(pulse); marks.forEach((m, i) => { if (!done.includes(i)) m.material.opacity = 0.35 + Math.sin(performance.now() * 0.004 + i) * 0.2; });
+        if (sel != null && !done.includes(sel)) { selRing.visible = S.input.device !== 'touch'; selRing.position.copy(pos[sel]).add(v3(0, 0, -0.1)); selRing.scale.setScalar(1.7 + Math.sin(performance.now() * 0.008) * 0.15); } else selRing.visible = false; }, 60);
     });
   }
   function muralUI() {
@@ -1037,7 +1045,7 @@
           ['wren', 'Faint lines. Like the marks of the old stars.', 'surprise'], ['caelum', 'You painted a sky onto a wall, and it went up into the real one. Try something smaller.', 'smile']]);
         S.ui.cine(false); S.cam.endCine(0.8); });
       St.things.find(t => t.id === 'ashspot0').hidden = false; S.ui.goal('Paint the bridge over the fallen cellars');
-      S.ui.toast(S.input.touch ? 'Stand by the faint lines and press PAINT.' : 'Stand by the faint lines and press Q (or E).');
+      S.ui.tip('Stand by the faint lines and press {paint} (or {interact}).');
     }
     if (name === 'ashClear' && w === 'b') {
       await run(async () => { const X = AX(); moveCaelum(-7.5, 30.5, 0.6); S.ash.checkpoint = 30;
@@ -1059,7 +1067,7 @@
       await lines([['wren', 'It holds. It actually holds.', 'surprise'], ['caelum', 'Paint is only light that has been told what to be. A bridge, today. Or a wall, between you and something with teeth.', 'smile'],
         ['caelum', 'Lay one down in front of you and anything made of ash that walks through it will burn. Embers die on it. And anything that charges through it stops.']]);
       S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Cross, and clear the yard beyond');
-      S.ui.toast(S.input.touch ? 'PAINT lays a ward of light in front of you. Each costs a drop of paint; your cuts fill it back up.' : 'Q lays a ward of light in front of you. Each costs a drop of paint; your cuts fill it back up.');
+      S.ui.tip('{paint} lays a ward of light in front of you. Each costs a drop of paint; your cuts fill it back up.', 5500);
     } else {
       await lines([['caelum', 'You\'re getting quick at that.', 'smile'], ['wren', 'It\'s only a bridge. Bridges I can do.']]);
       S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Go into the square'); moveCaelum(-8, 36, 0.4);
@@ -1134,12 +1142,12 @@
       await lines([['garrick', 'Rule one. When something swings at you, you don\'t run away from it. You go INTO it.', 'fierce'],
         ['garrick', 'Watch the blade. When it glints, I\'m coming. Roll at me, right as it comes, and you\'ll turn it aside. A parry.'],
         ['garrick', 'Three of them. I\'ll go slow. Ish.', 'smile']]);
-      S.ui.toast(S.input.touch ? 'When his blade glints, ROLL toward him just as he swings: a parry' : 'When his blade glints, roll (K or Space) toward him just as he swings: a parry');
+      S.ui.tip('When his blade glints, {dodge} toward him just as he swings: a parry', 5500);
       S.ui.goal('Parry Garrick three times · 0 of 3'); S.ring.spar(0);
     } else if (n === 2) {
       await lines([['garrick', 'Good! Feel that? I\'m wide open after. That\'s your moment, and it\'s short.', 'smile'],
         ['garrick', 'Parry, then cut me straight away. That\'s a counter. It\'s the only cut of yours that gets through my guard. Two of them.']]);
-      S.ui.toast(S.input.touch ? 'Parry, then STRIKE straight away: a counter' : 'Parry, then strike (J) straight away: a counter'); S.ui.goal('Parry, then counter · 0 of 2'); S.ring.spar(1);
+      S.ui.tip('Parry, then {attack} straight away: a counter', 5000); S.ui.goal('Parry, then counter · 0 of 2'); S.ring.spar(1);
     } else if (n === 3) {
       await lines([['garrick', 'Now for real. I won\'t go easy and I won\'t go slow. Put me on my back.', 'fierce'], ['caelum', 'Don\'t break him, Wren. We need him for the war.', 'smile'], ['garrick', 'Oh, very funny.']]);
       S.ui.goal('Spar with Garrick'); const w = S.ring.spar(2); w.st = w.t - 1;
@@ -1154,8 +1162,8 @@
     if (name === 'counter') {
       if (R.phase === 2) { S.ui.goal('Parry, then counter · ' + Math.min(2, R.counters) + ' of 2'); if (R.counters >= 2 && !F2.ringC) { F2.ringC = 1; R.hold = true; await run(async () => { await wait(0.8); R.endSpar(); R.hold = false; await ringLesson(3); }); } }
       return; }
-    if (name === 'sparHit' && !F2.toldInto) { F2.toldInto = 1; S.ui.toast('Too early or too late: roll toward him just as the blade comes'); return; }
-    if (name === 'sparBlock' && !F2.toldBlock) { F2.toldBlock = 1; S.ui.toast('He blocks a plain cut. Parry first, then cut while he is open.'); return; }
+    if (name === 'sparHit' && !F2.toldInto) { F2.toldInto = 1; S.ui.tip('Too early or too late: {dodge} toward him just as the blade comes'); return; }
+    if (name === 'sparBlock' && !F2.toldBlock) { F2.toldBlock = 1; S.ui.tip('He blocks a plain cut. Parry first ({dodge} into his swing), then {attack} while he is open.'); return; }
     if (name === 'sparDone') { await run(ringSparDone); return; }
     if (name === 'pitFall') { await run(pitReset); return; }
     if (name === 'pitTime') { await run(async () => { await lines([['garrick', 'Time! Again. The glass doesn\'t care how hard you tried.']]); await pitReset(true); }); return; }
@@ -1225,7 +1233,7 @@
       ['caelum', 'You\'ve painted a bridge, and a wall. Paint me a light, Wren. One that stays where you leave it.']]);
     S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE LIBRARY', 'Three storeys of books round an open well');
     F.canPaint = 1; S.lib.armed = true; S.ui.goal('Paint a lantern by the glass on the ladder');
-    S.ui.toast(S.input.touch ? 'PAINT leaves a lantern where you stand. It stays, lights the dark, and melts black glass near it.' : 'Q leaves a lantern where you stand. It stays, lights the dark, and melts black glass near it.');
+    S.ui.tip('{paint} leaves a lantern where you stand. It stays, lights the dark, and melts black glass near it.', 5500);
   }
   async function ladder(to, ld) {
     const p = A().player, X = LXp(), L2 = S.lib; await S.ui.fade(true);
@@ -1292,7 +1300,7 @@
   async function tetherRound(n) {
     const T = S.tether, p = A().player; St.tRound = n; p.control = false; p.vx = p.vz = 0;
     S.ui.goal(n === 1 ? 'Shield your mind: raise the wall as each spark reaches you' : 'Hold the wall: he isn\'t going easy');
-    S.ui.toast(S.input.touch ? 'Tap PAINT (or STRIKE) just as a spark reaches the ring round you' : 'Press Q (or J) just as a spark reaches the ring round you');
+    S.ui.tip('{paint} (or {attack}) just as a spark reaches the ring round you', 5500);
     if (n === 1) T.start(4, 2.4, 2.2); else T.start(8, 3.2, 1.1);
   }
   async function tetherEvent(name, w) {

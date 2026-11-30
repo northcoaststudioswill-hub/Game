@@ -11,7 +11,7 @@
   let pending = null, typing = null, choosing = null, pageDone = null, howDone = null;
 
   U.blocking = () => !!(pending || choosing || pageDone || howDone || !$('title').hidden);
-  U.navActive = () => $('menu').classList.contains('show') || !$('title').hidden || !!choosing || !!howDone;   // the pad and the arrows navigate, rather than play
+  U.navActive = () => $('menu').classList.contains('show') || !$('title').hidden || !!choosing || !!howDone || !!U.padHook;   // (padHook: a scene that wants the pad's directions and A, like the mural)   // the pad and the arrows navigate, rather than play
   U.tap = function () {
     if (!$('title').hidden) return;
     if (pageDone) { const f = pageDone; pageDone = null; $('page').classList.remove('show'); S.audio.sfx('ui'); f(); return; }
@@ -36,11 +36,12 @@
   // ---- how to play: the controls for whatever she is being played with, before the story starts (and in the menu)
   const CTRL = {
     pad: [['Move', 'Left stick'], ['Look', 'Right stick'], ['Talk, look, give', '<k class="pa">A</k>'], ['Strike', '<k class="px">X</k>'], ['Roll out of the way', '<k class="pb">B</k>'],
-      ['Draw the bow', 'hold <k class="py">Y</k> or <k>LT</k>, let go to loose'], ['Paint a ward', '<k>LB</k>'], ['Lock on', '<k>RB</k>'], ['Menu', '<k>START</k>']],
+      ['Draw the bow', 'hold <k class="py">Y</k> or <k>LT</k>, let go to loose'], ['Strike (also)', '<k>RT</k>'], ['Paint (a ward, a lantern)', '<k>LB</k>'], ['Lock on', '<k>RB</k> or click <k>R3</k>'],
+      ['Parry', 'roll with <k class="pb">B</k> INTO an attack, as it comes'], ['Next target', 'd-pad left / right while locked'], ['Show the last tip again', 'd-pad up'], ['Menu', '<k>START</k> (<k>☰</k>)']],
     keys: [['Move', '<k>W</k><k>A</k><k>S</k><k>D</k>'], ['Look', 'drag the mouse, or the arrow keys'], ['Talk, look, give', '<k>E</k>'], ['Strike', '<k>J</k> or click'], ['Roll out of the way', '<k>K</k> or <k>Space</k>'],
-      ['Draw the bow', 'hold <k>B</k>, let go to loose'], ['Paint a ward', '<k>Q</k>'], ['Lock on', '<k>Tab</k>'], ['Menu', '<k>Esc</k>']],
+      ['Draw the bow', 'hold <k>B</k>, let go to loose'], ['Paint (a ward, a lantern)', '<k>Q</k>'], ['Lock on', '<k>Tab</k>'], ['Parry', 'roll INTO an attack, as it comes'], ['Menu', '<k>Esc</k>']],
     touch: [['Move', 'left thumb, anywhere on the left'], ['Look', 'drag on the right'], ['Talk, look, give', 'TALK'], ['Strike', 'STRIKE'], ['Roll out of the way', 'ROLL'],
-      ['Draw the bow', 'hold BOW, let go to loose'], ['Paint a ward', 'PAINT'], ['Lock on', 'LOCK'], ['Menu', 'MENU']],
+      ['Draw the bow', 'hold BOW, let go to loose'], ['Paint (a ward, a lantern)', 'PAINT'], ['Lock on', 'LOCK'], ['Parry', 'ROLL into an attack, as it comes'], ['Menu', 'MENU']],
   };
   const DEVN = { pad: 'CONTROLLER', keys: 'KEYBOARD', touch: 'TOUCH' }, DEVS = ['pad', 'keys', 'touch'];
   U.controlsHTML = function (dev) {
@@ -64,6 +65,7 @@
   U.key = function (act) {
     if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
     if ($('menu').classList.contains('show')) { if (S.menu && S.menu.key) S.menu.key(act); return true; }
+    if (U.padHook && U.padHook(act)) return true;
     if (howDone) { if (PICK[act] || act === 'back' || act === 'any') U.howtoClose(); else if (act === 'tabL' || act === 'tabR' || MOVE[act]) howtoTab(MOVE[act] || (act === 'tabL' ? -1 : 1)); return true; }
     if (!$('title').hidden) { titleKey(act); return true; }
     if (!U.blocking()) return false;
@@ -155,7 +157,20 @@
   };
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { const h = U.glyph('interact') + '<span>' + String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</span>'; if (p.dataset.h !== h) { p.innerHTML = h; p.dataset.h = h; } p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
-  let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
+  let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); U.lastTip = null; clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
+  // a tip that names buttons: {attack}, {dodge}, {jump}, {dash}, {bow}, {paint}, {lock}, {interact}, {move}, {look},
+  // {menu} are drawn for whatever she is being played with (the Xbox buttons, the keys, or the touch buttons), and
+  // redrawn if that changes while the tip is up. D-pad up shows the last one again.
+  const BTN = {
+    attack: ['<k class="px">X</k>', '<k>J</k>', 'STRIKE'], dodge: ['<k class="pb">B</k>', '<k>K</k>/<k>Space</k>', 'ROLL'], jump: ['<k class="pb">B</k>', '<k>K</k>/<k>Space</k>', 'JUMP'],
+    dash: ['<k class="py">Y</k>', '<k>B</k>', 'DASH'], bow: ['hold <k class="py">Y</k> or <k>LT</k>', 'hold <k>B</k>', 'hold BOW'], paint: ['<k>LB</k>', '<k>Q</k>', 'PAINT'], lock: ['<k>RB</k>', '<k>Tab</k>', 'LOCK'],
+    interact: ['<k class="pa">A</k>', '<k>E</k>', 'TALK'], move: ['the left stick', '<k>W</k><k>A</k><k>S</k><k>D</k>', 'your left thumb'], look: ['the right stick', 'the mouse (or the arrows)', 'a drag on the right'],
+    menu: ['<k>☰</k>', '<k>Esc</k>', 'MENU'], pick: ['<k class="pa">A</k>', 'a click (or <k>E</k>)', 'a tap'], aim: ['the d-pad (or the left stick)', '<k>A</k>/<k>D</k> (or the arrows)', 'a tap'] };
+  U.btn = act => { const d = S.input.device, b = BTN[act]; if (!b) return act; return d === 'pad' ? b[0] : d === 'touch' || S.input.touch ? b[2] : b[1]; };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  U.tip = function (tpl, ms) { const t = $('toast'); U.lastTip = tpl; U.tipRefresh(); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 4200); };
+  U.tipRefresh = function () { if (!U.lastTip) return; $('toast').innerHTML = esc(U.lastTip).replace(/\{(\w+)\}/g, (m, k) => BTN[k] ? U.btn(k) : m); };
+  U.tipAgain = function () { if (U.lastTip) U.tip(U.lastTip); const g = $('goal'); if (g) { g.classList.remove('pulse'); void g.offsetWidth; g.classList.add('pulse'); } };
   let areaT = 0; U.area = function (name, sub) { $('toast').classList.remove('show');   /* a new place clears any old hint */ const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
   U.fade = function (on) { $('fade').classList.toggle('on', on); return new Promise(r => setTimeout(r, 650)); };
   U.cine = function (on) { document.body.classList.toggle('cine', on); };
