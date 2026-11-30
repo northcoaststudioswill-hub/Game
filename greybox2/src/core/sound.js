@@ -93,6 +93,7 @@ GB.module('sound', { needs: ['render', 'level', 'ui', 'input'] }, (gb) => {
   }
   const fileFor = (...names) => { for (const n of names) { const e = n && SFX.files[n]; if (e && e.buffers.length) return e; } return null; };
   function sfx(name, k, pos) {
+    gb.emit('sound', name, k, pos);   // captions (kits/access) hear it even with the sound off
     if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     k = k === undefined ? 1 : k;
     const bus = spatial(pos);

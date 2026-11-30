@@ -76,6 +76,7 @@ GB.module('menus', { needs: ['ui', 'input', 'sound', 'camera', 'hero', 'motion']
       h.push(row('look', 'Look speed', SET.look.toFixed(1) + '×'));
       if (st) h.push(row('dist', 'Camera', st.values.dist.toFixed(1) + ' m'));
       if (gb.kit.setQuality) h.push(B('quality', 'Picture: ' + gb.kit.quality().want));
+      if (gb.kit.accessSheet) h.push(B('access', 'Accessibility'));
       h.push(B('back', 'Back', 'main'));
     } else if (screen === 'credits') {
       h.push('<h2>Credits</h2><div class="credits">' + CFG.credits.map((l) => '<p>' + esc(l) + '</p>').join('') + '<p>Made with Greybox</p></div>' + B('back', 'Back', 'main'));
@@ -110,6 +111,7 @@ GB.module('menus', { needs: ['ui', 'input', 'sound', 'camera', 'hero', 'motion']
     else if (a === 'journal') { close(); gb.kit.journal(true); }
     else if (a === 'checkpoint') { close(); if (gb.health && gb.health.hp(h).dead) gb.health.revive(h); else gb.motion.spawn(h); }
     else if (a === 'quit') { close(); location.reload(); }
+    else if (a === 'access') { close(); gb.kit.accessSheet(true); }
     else if (a === 'sound') { gb.sound.toggleSound(); render(); }
     else if (a === 'quality') { const Q = ['auto', 'high', 'medium', 'low']; gb.kit.setQuality(Q[(Q.indexOf(gb.kit.quality().want) + 1) % Q.length]); render(); }
     else if (/^(volume|look|dist):/.test(a)) {

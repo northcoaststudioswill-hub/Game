@@ -46,7 +46,9 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
 
   // ---- keyboard
   const keys = new Set();
+  const TOGGLES = new Set(), CAPTURE = { fn: null };   // tap-to-hold actions; a waiting re-map (kits/access)
   window.addEventListener('keydown', (e) => {
+    if (CAPTURE.fn && !e.repeat) { const f = CAPTURE.fn; CAPTURE.fn = null; e.preventDefault(); e.stopPropagation(); f({ key: e.code }); return; }
     if (e.metaKey || e.altKey) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
@@ -161,6 +163,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
       const holds = ACTIONS.filter((a) => a.padHold === i && live(a, p));
       let taps = ACTIONS.filter((a) => a.pad === i && live(a, p) && (!a.padWhen || a.padWhen(p)));
       if (taps.length > 1) { const top = Math.max(...taps.map((a) => a.priority || 0)); taps = taps.filter((a) => (a.priority || 0) === top); }   // a shared button: the most important live action wins
+      if (down && !was && CAPTURE.fn && p === one) { const f = CAPTURE.fn; CAPTURE.fn = null; f({ pad: i }); continue; }
       if (down && !was) { st.holdStart[i] = now; st.holdFired[i] = false; if (!holds.length) for (const a of taps) p._queue.add(a.name); }
       if (down && holds.length && !st.holdFired[i] && now - st.holdStart[i] > S.holdTime * 1000) { st.holdFired[i] = true; for (const a of holds) p._queue.add(a.name); }
       if (!down && was && holds.length && !st.holdFired[i]) for (const a of taps) p._queue.add(a.name);
@@ -192,6 +195,11 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
       const len = Math.hypot(mx, my);
       if (len > 1) { mx /= len; my /= len; }
       p.mx = mx; p.my = my; p.lookX = pad.lx; p.lookY = pad.ly;
+      for (const n of TOGGLES) {   // tap-to-hold (accessibility): a tap latches a held action, the next tap lets go
+        const t = p._tog || (p._tog = {});
+        if (p._queue.has(n)) t[n] = !t[n];
+        if (t[n] && byName[n] && live(byName[n], p)) p._held.add(n);
+      }
       p._pressed = p._queue; p._queue = new Set();
     }
     if (hintsDirty) renderHints();
@@ -235,6 +243,12 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   return {
     look: S, action, actions: () => ACTIONS.map((a) => a.name), player: (i) => players[i || 0], players, one, gamepads, pointerLock,
     get device() { return device; }, setDevice, showTouch, refreshHints: () => { hintsDirty = true; }, bindingFor: (n, dev) => byName[n] ? bindingFor(byName[n], dev || device) : '',
+    // re-mapping and tap-to-hold (kits/access)
+    rebind: (n, b) => { const a = byName[n]; if (!a) return false; if (b.keys) a.keys = b.keys.slice(); if (b.pad !== undefined) a.pad = b.pad; if (b.padHold !== undefined) a.padHold = b.padHold; hintsDirty = true; return true; },
+    bindings: () => ACTIONS.filter((a) => a.hint || a.touch).map((a) => ({ name: a.name, hint: a.hint, keys: a.keys.slice(), pad: a.pad, padHold: a.padHold, held: a.held })),
+    padName: (i) => padNames[i] || 'button ' + i, keyName: (c) => keyName(c),
+    tapToHold: (n, on) => { if (on) TOGGLES.add(n); else { TOGGLES.delete(n); for (const p of players) if (p._tog) p._tog[n] = false; } return [...TOGGLES]; },
+    captureNext: (fn) => { CAPTURE.fn = fn; },
     actionInfo: (n) => { const a = byName[n]; return a ? { hint: a.hint, live: live(a, one), touch: a.touch } : null; },
     join: (i, padIndex) => { const p = players[i]; p.active = true; if (padIndex !== undefined) p.padIndex = padIndex; return p; },
     leave: (i) => { if (i > 0) { players[i].active = false; players[i].padIndex = -1; } },

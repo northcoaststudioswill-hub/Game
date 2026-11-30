@@ -233,6 +233,27 @@ character (default: every player).
 
 kit: `abilities`, `lock`, `unlock`
 
+## access
+
+*kits · on · needs ui, input, camera, hero · uses health, weather, menus*
+
+```
+ACCESS: accessibility options, for every greybox game, kept on the device for all of them.
+Text size        everything on screen (HUD, side panel, talk box, tips, menus) from 80% to 180%
+Colours          colour-blind assistance (red-green weak or blind, blue-yellow) by shifting colours so they stay
+apart, or high contrast (solid dark panels, white text, a crisper picture)
+Captions         sounds written on screen with where they come from: "[thud] ←", "[thunder]"
+Easy mode        half the harm, longer safe moments after a hit
+Tap to hold      sprint, crouch and aim stay on with one tap and off with the next; a longer hold time on
+buttons that are held
+Less motion      no camera shake, no flashes, calmer menus and notes
+Buttons          change any key or controller button: tap Change, then press the new one
+Menu > Accessibility (and Settings in the pause menu). A game can set its own starting values:
+"access": { "textScale": 1.2, "captions": true }. kit.access() -> the options, kit.setAccess(name, value).
+```
+
+kit: `access`, `accessSheet`, `resetAccess`, `setAccess`
+
 ## assets
 
 *kits · on · needs render, character, hero, ui, input · uses cast*

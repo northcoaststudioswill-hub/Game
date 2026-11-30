@@ -646,7 +646,9 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
 
   // ---- keyboard
   const keys = new Set();
+  const TOGGLES = new Set(), CAPTURE = { fn: null };   // tap-to-hold actions; a waiting re-map (kits/access)
   window.addEventListener('keydown', (e) => {
+    if (CAPTURE.fn && !e.repeat) { const f = CAPTURE.fn; CAPTURE.fn = null; e.preventDefault(); e.stopPropagation(); f({ key: e.code }); return; }
     if (e.metaKey || e.altKey) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
@@ -761,6 +763,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
       const holds = ACTIONS.filter((a) => a.padHold === i && live(a, p));
       let taps = ACTIONS.filter((a) => a.pad === i && live(a, p) && (!a.padWhen || a.padWhen(p)));
       if (taps.length > 1) { const top = Math.max(...taps.map((a) => a.priority || 0)); taps = taps.filter((a) => (a.priority || 0) === top); }   // a shared button: the most important live action wins
+      if (down && !was && CAPTURE.fn && p === one) { const f = CAPTURE.fn; CAPTURE.fn = null; f({ pad: i }); continue; }
       if (down && !was) { st.holdStart[i] = now; st.holdFired[i] = false; if (!holds.length) for (const a of taps) p._queue.add(a.name); }
       if (down && holds.length && !st.holdFired[i] && now - st.holdStart[i] > S.holdTime * 1000) { st.holdFired[i] = true; for (const a of holds) p._queue.add(a.name); }
       if (!down && was && holds.length && !st.holdFired[i]) for (const a of taps) p._queue.add(a.name);
@@ -792,6 +795,11 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
       const len = Math.hypot(mx, my);
       if (len > 1) { mx /= len; my /= len; }
       p.mx = mx; p.my = my; p.lookX = pad.lx; p.lookY = pad.ly;
+      for (const n of TOGGLES) {   // tap-to-hold (accessibility): a tap latches a held action, the next tap lets go
+        const t = p._tog || (p._tog = {});
+        if (p._queue.has(n)) t[n] = !t[n];
+        if (t[n] && byName[n] && live(byName[n], p)) p._held.add(n);
+      }
       p._pressed = p._queue; p._queue = new Set();
     }
     if (hintsDirty) renderHints();
@@ -835,6 +843,12 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   return {
     look: S, action, actions: () => ACTIONS.map((a) => a.name), player: (i) => players[i || 0], players, one, gamepads, pointerLock,
     get device() { return device; }, setDevice, showTouch, refreshHints: () => { hintsDirty = true; }, bindingFor: (n, dev) => byName[n] ? bindingFor(byName[n], dev || device) : '',
+    // re-mapping and tap-to-hold (kits/access)
+    rebind: (n, b) => { const a = byName[n]; if (!a) return false; if (b.keys) a.keys = b.keys.slice(); if (b.pad !== undefined) a.pad = b.pad; if (b.padHold !== undefined) a.padHold = b.padHold; hintsDirty = true; return true; },
+    bindings: () => ACTIONS.filter((a) => a.hint || a.touch).map((a) => ({ name: a.name, hint: a.hint, keys: a.keys.slice(), pad: a.pad, padHold: a.padHold, held: a.held })),
+    padName: (i) => padNames[i] || 'button ' + i, keyName: (c) => keyName(c),
+    tapToHold: (n, on) => { if (on) TOGGLES.add(n); else { TOGGLES.delete(n); for (const p of players) if (p._tog) p._tog[n] = false; } return [...TOGGLES]; },
+    captureNext: (fn) => { CAPTURE.fn = fn; },
     actionInfo: (n) => { const a = byName[n]; return a ? { hint: a.hint, live: live(a, one), touch: a.touch } : null; },
     join: (i, padIndex) => { const p = players[i]; p.active = true; if (padIndex !== undefined) p.padIndex = padIndex; return p; },
     leave: (i) => { if (i > 0) { players[i].active = false; players[i].padIndex = -1; } },
@@ -1006,6 +1020,7 @@ GB.module('sound', { needs: ['render', 'level', 'ui', 'input'] }, (gb) => {
   }
   const fileFor = (...names) => { for (const n of names) { const e = n && SFX.files[n]; if (e && e.buffers.length) return e; } return null; };
   function sfx(name, k, pos) {
+    gb.emit('sound', name, k, pos);   // captions (kits/access) hear it even with the sound off
     if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     k = k === undefined ? 1 : k;
     const bus = spatial(pos);
@@ -4822,1662 +4837,141 @@ GB.module('abilities', { needs: ['character', 'ui'] }, (gb) => {
   return { kit: { unlock: (kind, name, c) => unlock(kind, name, c), lock: (kind, name, c) => lock(kind, name, c), abilities: (c) => abilities(c) } };
 });
 
-// ===== kits/cast  (src/kits/cast.js)
+// ===== kits/health  (src/kits/health.js)
 GB.layer = 'kits';
-/* CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
-   hand), and characters are things placed from them, each with a simple brain:
+/* HEALTH: hit points, damage, death and coming back, for every character. A game switches it on with
+   "modules": { "health": true } and can tune it in the game file:
 
-     "cast": { "guard": { "name": "Guard", "body": "man", "height": 1.9, "build": 0.8, "colors": { ... }, "movement": "heavy" } }
-     { "type": "character", "design": "guard", "at": [x, y, z], "yaw": 0, "brain": "patrol", "route": [[x, z], ...] }
+     "health": { "players": 100, "others": 50, "falls": true, "respawn": 2.5, "invincible": 1, "drop": "heart" }
 
-   Brains: 'idle' (stands, fidgets), 'skittish' / 'soar' / 'coil' (the spider, eagle and snake behaviours), 'wander' (strolls round its spot, or `area` [x0, z0, x1, z1]), 'patrol' (walks
-   `route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
-   kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
-   placed thing (so a brain can read its own fields). */
-GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
-  const game = gb.game;
-  game.cast = game.cast || {};
-  const BRAINS = {};
-  const go = (c, tx, tz, speed) => {   // walk (speed ~0.4), jog (~1) towards a point; true when there
-    const I = c.intent, P = c.state, dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
-    I.world = true;
-    if (d < 0.4) { I.wx = I.wz = 0; return true; }
-    const k = Math.min(1, d) * speed / d;
-    I.wx = dx * k; I.wz = dz * k;
-    return false;
-  };
-  BRAINS.idle = () => (c) => { const I = c.intent; I.world = true; I.wx = I.wz = 0; };
-  BRAINS.wander = (opts) => {
-    const st = { t: 0, tx: 0, tz: 0 };
-    return (c, dt) => {
-      const home = c.home || { x: 0, z: 0 }, a = opts.area || [home.x - 5, home.z - 5, home.x + 5, home.z + 5];
-      if ((st.t -= dt) <= 0) { st.tx = lerp(a[0], a[2], Math.random()); st.tz = lerp(a[1], a[3], Math.random()); st.t = 4 + Math.random() * 6; }
-      go(c, st.tx, st.tz, opts.speed || 0.4);
-    };
-  };
-  BRAINS.patrol = (opts) => {
-    const route = opts.route || [], st = { i: 0, wait: 0 };
-    return (c, dt) => {
-      if (!route.length) return BRAINS.idle()(c);
-      if (st.wait > 0) { st.wait -= dt; c.intent.world = true; c.intent.wx = c.intent.wz = 0; return; }
-      const [x, z] = route[st.i];
-      if (go(c, x, z, opts.speed || 0.45)) { st.i = (st.i + 1) % route.length; st.wait = opts.pause || 0; }
-    };
-  };
-  BRAINS.follow = (opts) => (c) => {
-    const h = gb.hero.hero.state.pos, P = c.state, d = Math.hypot(h.x - P.pos.x, h.z - P.pos.z), near = opts.distance || 2;
-    const I = c.intent;
-    I.sprint = d > 8;
-    if (d < near) { I.world = true; I.wx = I.wz = 0; return; }
-    go(c, h.x, h.z, d > 5 || opts.run ? 1 : 0.5);
-    I.jump = h.y > P.pos.y + 0.6 && P.grounded && Math.random() < 0.05;   // hop up after her
-  };
-  // Creature behaviours (from greybox v22): the spider rears up and flees when someone comes close, the eagle soars
-  // in circles and drops onto perches, the snake coils up, hisses and slithers off.
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const toward = (c, x, z, mag) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.world = true; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d; };
-  const still = (c) => { c.intent.world = true; c.intent.wx = c.intent.wz = 0; c.intent.jump = c.intent.sprint = false; c.intent.vy = undefined; };
-  const someoneNear = (c, r) => gb.character.ALL.some((o) => o !== c && !o.off && o.state && Math.hypot(o.state.pos.x - c.state.pos.x, o.state.pos.z - c.state.pos.z) < r && Math.abs(o.state.pos.y - c.state.pos.y) < 2.5 && !o.creature);
-  const nearest = (c) => { let b = null, bd = Infinity; for (const o of gb.character.ALL) { if (o === c || o.creature || !o.state) continue; const d = o.state.pos.distanceTo(c.state.pos); if (d < bd) { bd = d; b = o; } } return b; };
-  BRAINS.skittish = (opts) => {
-    const ai = { mode: 'wander', t: 0, target: null };
-    return (c, dt) => {
-      const cr = c.creature, h = c.home || { x: 0, z: 0 }, home = opts.area || [h.x - 8, h.z - 8, h.x + 8, h.z + 8];
-      still(c); ai.t += dt;
-      if (!cr) return;
-      if ((ai.mode === 'wander' || ai.mode === 'rest') && cr.state === 'land' && someoneNear(c, 4.5)) { ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; gb.sound.sfx('hiss', 1, cr.pos); }
-      if (ai.mode === 'wander') {
-        if (!ai.target || ai.t > 9 || cr.stuckT > 2) { ai.target = [rnd(home[0], home[2]), rnd(home[1], home[3])]; ai.t = 0; }
-        if (toward(c, ai.target[0], ai.target[1], 0.55) < 1) { ai.mode = 'rest'; ai.t = 0; ai.dur = rnd(2, 4); }
-      } else if (ai.mode === 'rest') { if (ai.t > ai.dur) { ai.mode = 'wander'; ai.target = null; } }
-      else if (ai.mode === 'threat') { const o = nearest(c); if (o) toward(c, o.state.pos.x, o.state.pos.z, 0.06); if (ai.t > 1.3) { ai.mode = 'flee'; ai.t = 0; } }
-      else if (ai.mode === 'flee') { const o = nearest(c); if (o) toward(c, cr.pos.x * 2 - o.state.pos.x, cr.pos.z * 2 - o.state.pos.z, 1); c.intent.sprint = true; if (ai.t > 3) { ai.mode = 'wander'; ai.target = null; } }
-    };
-  };
-  BRAINS.soar = (opts) => {
-    const ai = { mode: 'perched', t: 0, dur: rnd(4, 8), perch: 0 };
-    return (c, dt) => {
-      const cr = c.creature, I = c.intent;
-      still(c); ai.t += dt;
-      if (!cr) return;
-      const h = c.home || { x: 0, y: 0, z: 0 }, ci = opts.circle || { x: h.x, z: h.z, r: 18, y: h.y + 16 }, perches = opts.perches || [[h.x, h.y, h.z]];
-      if (ai.mode === 'soar') {
-        if (cr.state !== 'fly') I.jump = true;
-        const a = Math.atan2(cr.pos.z - ci.z, cr.pos.x - ci.x) + 0.55;
-        toward(c, ci.x + Math.cos(a) * ci.r, ci.z + Math.sin(a) * ci.r, 0.8);
-        I.vy = clamp((ci.y - cr.pos.y) * 0.6, -4, 5);
-        if (ai.t > ai.dur && perches.length) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % perches.length; ai.t = 0; }
-      } else if (ai.mode === 'approach') {
-        const p = perches[ai.perch];
-        if (cr.state !== 'fly') { ai.mode = 'perched'; ai.t = 0; ai.dur = rnd(10, 18); }
-        else {
-          const d = toward(c, p[0], p[2], 1);
-          if (d > 3) { const m = clamp(d / 15, 0.25, 1); I.wx *= m; I.wz *= m; I.vy = clamp((p[1] + 5 - cr.pos.y) * 0.8, -6, 6); } else { I.wx *= 0.15; I.wz *= 0.15; I.vy = -3.5; }
-          if (ai.t > 40) { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); }
-        }
-      } else if (ai.mode === 'perched') {
-        if (cr.state === 'land' && ai.t > 3 && !cr.act && Math.random() < dt * 0.15) { cr.act = { name: Math.random() < 0.5 ? 'preen' : 'screech', t: 0, dur: 1.5 }; if (cr.act.name === 'screech') gb.sound.sfx('screech', 1, cr.pos); }
-        if (ai.t > ai.dur || someoneNear(c, 5)) { ai.mode = 'takeoff'; ai.t = 0; cr.act = null; }
-      } else if (ai.mode === 'takeoff') { I.jump = true; if (cr.state === 'fly') { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); } }
-    };
-  };
-  BRAINS.coil = (opts) => {
-    const ai = { mode: 'start', t: 0, target: null };
-    return (c, dt) => {
-      const cr = c.creature, h = c.home || { x: 0, z: 0 }, home = opts.area || [h.x - 6, h.z - 6, h.x + 6, h.z + 6];
-      still(c); ai.t += dt;
-      if (!cr) return;
-      if (ai.mode === 'start') { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(4, 8); cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
-      if (ai.mode !== 'threat' && ai.mode !== 'flee' && someoneNear(c, 3.5)) { ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'threat', t: 0, dur: 1.6, lock: true }; gb.sound.sfx('hiss', 1, cr.pos); }
-      if (ai.mode === 'wander') {
-        if (!ai.target) ai.target = [rnd(home[0], home[2]), rnd(home[1], home[3])];
-        if (toward(c, ai.target[0], ai.target[1], 0.6) < 1.2 || ai.t > 25 || cr.stuckT > 3) { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(6, 10); ai.target = null; if (cr.state === 'land') cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
-      } else if (ai.mode === 'coil') { if (ai.t > ai.dur) { ai.mode = 'wander'; ai.t = 0; cr.act = null; } }
-      else if (ai.mode === 'threat') { if (ai.t > 1.6) { ai.mode = 'flee'; ai.t = 0; } }
-      else if (ai.mode === 'flee') { const o = nearest(c); if (o) toward(c, cr.pos.x * 2 - o.state.pos.x, cr.pos.z * 2 - o.state.pos.z, 1); c.intent.sprint = true; if (ai.t > 2.5) { ai.mode = 'wander'; ai.t = 0; ai.target = null; } }
-    };
-  };
-  const brain = (name, opts) => { const B = BRAINS[name || 'idle'] || BRAINS.idle; return B(opts || {}); };
-
-  // A design: its body, colours and movement, from the game file's cast (or given inline).
-  const designOf = (spec) => Object.assign({}, typeof spec.design === 'string' ? game.cast[spec.design] || {} : spec.design || {},
-    ...['body', 'species', 'size', 'height', 'build', 'colors', 'movement', 'name'].filter((k) => spec[k] !== undefined).map((k) => ({ [k]: spec[k] })));
-  function spawn(spec) {
-    const d = designOf(spec), at = spec.at || [0, 0, 0];
-    const c = gb.character.make({ name: spec.name || d.name || spec.design || 'character', body: d, colors: d.colors, at, yaw: spec.yaw || 0,
-      brain: brain(spec.brain, spec) });
-    if (d.movement) c.spec.body.movement = d.movement;
-    c.design = typeof spec.design === 'string' ? spec.design : null;
-    return c;
+   What hurts: anything that knocks, staggers or flings a character (a hit, a kick, a thrown crate, a car, the wrecking
+   ball, a crew strike: lighter knocks hurt less), hard landings (a roll out of it halves it), hazard areas, and falling
+   out of the world. After a hit there is a moment of invincibility (the body flickers). At 0 a character dies: it goes
+   limp; a player comes back at the last checkpoint after a moment with full health (and a game can say otherwise); others
+   stay down (and may drop a heart, with the inventory kit). A design can set its own "health" (cast or builder).
+     { "type": "hazard", "area": [x0, z0, x1, z1], "y": 0, "dps": 25, "kind": "fire" | "spikes" | "acid" }   hurts while inside
+     { "type": "heart", "at": [x, y, z], "amount": 25 }                                                    walk over it to heal
+   kit.damage(c, amount, from), kit.heal(c, amount), kit.health(c) -> { hp, max, dead }, kit.setMaxHealth(c, max),
+   kit.kill(c), kit.revive(c). Events: 'hurt' (c, amount, from), 'healed' (c, amount), 'died' (c, from), 'revived' (c). */
+GB.module('health', { needs: ['character', 'motion', 'level', 'render', 'sound', 'ui', 'camera', 'hero'], on: false }, (gb) => {
+  const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
+  const CFG = Object.assign({ players: 100, others: 50, falls: true, respawn: 2.5, invincible: 1, drop: null }, gb.config.health || {});
+  const HAZARDS = [], HEARTS = [];
+  const isPlayer = (c) => c.player >= 0;
+  function hp(c) {   // a character's health, set up the first time it is asked for
+    if (!c.hp) {
+      const own = (c.bodyCfg && c.bodyCfg.health) || (c.crewMember ? 30 * c.crewMember.hp : 0);
+      const max = own || (isPlayer(c) ? CFG.players : c.creature ? Math.round(CFG.others * Math.max(0.3, Math.min(3, c.creature.cfg.mass))) : CFG.others);
+      c.hp = { hp: max, max, dead: false, inv: 0, deadT: 0, last: null };
+    }
+    return c.hp;
   }
-  gb.thing('character', { label: 'Character', place: (s) => spawn(s), remove: (c) => gb.character.remove(c) });
-
-  return { BRAINS, brain, spawn, designOf,
+  const MOD = { taken: 1 };   // how much harm players take (kits/access: easy mode)
+  function damage(c, amount, from) {
+    if (!c || c.off || c.ghost || !(amount > 0)) return 0;
+    if (isPlayer(c)) amount *= MOD.taken;
+    const H = hp(c);
+    if (H.dead || H.inv > 0) return 0;
+    H.hp = Math.max(0, H.hp - amount); H.last = from || null;
+    H.inv = isPlayer(c) ? CFG.invincible : 0.25;
+    gb.emit('hurt', c, amount, from);
+    if (isPlayer(c) && c.player === 0) gb.camera.cam.shake = Math.max(gb.camera.cam.shake, Math.min(0.5, amount / 60));
+    if (H.hp <= 0) die(c, from);
+    return amount;
+  }
+  function heal(c, amount) {
+    const H = hp(c);
+    if (H.dead) return 0;
+    const got = Math.min(H.max - H.hp, amount === undefined ? H.max : amount);
+    H.hp += got;
+    if (got > 0) gb.emit('healed', c, got);
+    return got;
+  }
+  function die(c, from) {
+    const H = hp(c);
+    if (H.dead) return;
+    H.dead = true; H.deadT = 0;
+    const P = c.state;
+    if (c.riding && gb.kit.dismount) gb.kit.dismount(c);
+    c.out = true;   // stays down (the ragdoll does not get up by itself)
+    if (!c.creature) { if (!c.rd.on) M.ragdoll(c, P.vel.x * 0.5, 1, P.vel.z * 0.5, 2); }
+    else { c.creature.act = { name: 'dead', t: 0, dur: Infinity, lock: true }; }
+    c.deadBrain = c.brain; c.brain = (q) => { q.intent.world = true; q.intent.wx = q.intent.wz = 0; q.intent.jump = false; };
+    sfx('bonk', 1, P.pos);
+    if (c.player === 0) gb.ui.toast(isPlayer(c) ? 'Down!' : '');
+    gb.emit('died', c, from);
+    if (!isPlayer(c) && CFG.drop && gb.kit.dropLoot) gb.kit.dropLoot(CFG.drop, P.pos);
+  }
+  function revive(c, keepPlace) {
+    const H = hp(c);
+    H.dead = false; H.hp = H.max; H.inv = CFG.invincible * 1.5; c.out = false;
+    if (c.deadBrain) { c.brain = c.deadBrain; c.deadBrain = null; }
+    if (c.creature) c.creature.act = null;
+    else if (c.rd.on) M.endRagdoll(c);
+    if (!keepPlace) {   // back at the last checkpoint (or where it started)
+      if (c.creature) { const at = c.respawn || c.home || { x: 0, y: 0, z: 0 }; M.teleport(c, at.x, at.y, at.z); } else M.spawn(c);
+    }
+    gb.emit('revived', c);
+  }
+  // ---- what hurts
+  const STRUCK = { 1: 8, 2: 20 };   // a stagger or knock; a heavy knock, a fling or a hit into the ragdoll
+  gb.on('struck', (c, level) => damage(c, STRUCK[level] || 8, 'hit'));
+  gb.on('landed', (c, impact, rolled) => { if (CFG.falls && impact > 12) damage(c, (impact - 12) * (rolled ? 2.5 : 5), 'fall'); });
+  const hazardMat = { fire: 0xe2603b, spikes: 0x5d646c, acid: 0x7fc23b };
+  function hazard(s) {
+    const [x0, z0, x1, z1] = s.area || [-1, -1, 1, 1], y = s.y || 0, kind = s.kind || 'fire';
+    const m = new T.Mesh(new T.BoxGeometry(x1 - x0, 0.06, z1 - z0), new T.MeshStandardMaterial({ color: hazardMat[kind] || 0xe2603b, emissive: kind === 'fire' ? 0x5a1a00 : 0x000000, roughness: 0.6 }));
+    m.position.set((x0 + x1) / 2, y + 0.03, (z0 + z1) / 2); m.userData.noBatch = true; scene.add(m);
+    const H = { x0, z0, x1, z1, y, dps: s.dps || 25, kind, mesh: m };
+    HAZARDS.push(H);
+    return H;
+  }
+  function heart(s) {
+    const g = new T.Group(), mat = new T.MeshStandardMaterial({ color: 0xff5a7a, emissive: 0x4a0010, roughness: 0.4 });
+    for (const sx of [-1, 1]) { const b = new T.Mesh(new T.SphereGeometry(0.13, 12, 10), mat); b.position.set(sx * 0.1, 0.08, 0); g.add(b); }
+    const tip = new T.Mesh(new T.ConeGeometry(0.19, 0.26, 12), mat); tip.rotation.z = Math.PI; tip.position.y = -0.1; g.add(tip);
+    const [x, y, z] = s.at || [0, 0, 0];
+    g.position.set(x, y + 0.6, z); g.traverse((o) => { o.castShadow = true; o.userData.noBatch = true; o.userData.dynamic = true; }); scene.add(g);
+    const Hh = { g, x, y, z, amount: s.amount || 25, taken: false, respawn: s.respawn || 0, t: 0 };
+    HEARTS.push(Hh);
+    return Hh;
+  }
+  // ---- each frame
+  gb.phase('react', (dt, t) => {
+    for (const c of gb.character.ALL) {
+      if (c.off || c.ghost || !c.state) continue;
+      const H = hp(c), P = c.state, b = c.riding ? c.riding.creature : P;
+      if (H.inv > 0) { H.inv -= dt; if (c.rig) c.rig.visible = H.inv <= 0 || Math.floor(H.inv * 12) % 2 === 0 || !!c.morph; if (H.inv <= 0 && c.rig) c.rig.visible = !c.morph; }
+      if (H.dead) {
+        H.deadT += dt;
+        if (isPlayer(c) && CFG.respawn !== false && H.deadT > CFG.respawn) revive(c);
+        continue;
+      }
+      if (b.pos.y < -30) { damage(c, H.max, 'fell'); hp(c).inv = 0; continue; }   // out of the world
+      for (const z of HAZARDS) if (b.pos.x > z.x0 && b.pos.x < z.x1 && b.pos.z > z.z0 && b.pos.z < z.z1 && b.pos.y < z.y + 1 && b.pos.y > z.y - 0.5) {
+        H.inv = 0; damage(c, z.dps * dt, z.kind); H.inv = 0;   // steady harm: no invincibility in between
+        if (Math.random() < dt * 3) sfx(z.kind === 'fire' ? 'hiss' : 'thunk', 0.4, b.pos);
+      }
+      if (H.hp < H.max) for (const h of HEARTS) {
+        if (h.taken) continue;
+        if (Math.hypot(b.pos.x - h.x, b.pos.z - h.z) < 0.8 && Math.abs(b.pos.y - h.y) < 1.5) { heal(c, h.amount); h.taken = true; h.g.visible = false; sfx('ring', 0.8, b.pos); if (c.player === 0) gb.ui.toast('+' + h.amount); }
+      }
+    }
+    for (const h of HEARTS) {
+      if (!h.taken) { h.g.rotation.y = t * 2; h.g.position.y = h.y + 0.6 + 0.08 * Math.sin(t * 3); }
+      else if (h.respawn && (h.t += dt) > h.respawn) { h.taken = false; h.t = 0; h.g.visible = true; }
+    }
+  });
+  const out = (list, o, obj) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); gb.render.dispose(obj); };
+  gb.thing('hazard', { label: 'Hazard', fields: { kind: ['fire', 'spikes', 'acid'] }, place: (s) => hazard(s), remove: (h) => out(HAZARDS, h, h.mesh) });
+  gb.thing('heart', { label: 'Heart', place: (s) => heart(s), remove: (h) => out(HEARTS, h, h.g) });
+  return { MOD, damage, heal, hp, die, revive, heart, HAZARDS, HEARTS,
     kit: {
-      design: (id, cfg) => { if (cfg) game.cast[id] = cfg; return game.cast[id]; },
-      designs: () => Object.assign({}, game.cast),
-      spawnCharacter: (spec) => spawn(spec),
-      // v22's kit.spawnCritter: a creature with its own behaviour (opts: area / circle / perches / any thing field)
-      spawnCritter: (kind, x, y, z, opts) => gb.kit.place(Object.assign({ type: 'character', design: { species: kind }, at: [x, y || 0, z],
-        brain: { spider: 'skittish', eagle: 'soar', snake: 'coil' }[kind] || 'wander' }, opts || {})),
-      brain: (name, maker) => { BRAINS[name] = maker; return name; }
+      damage: (c, amount, from) => damage(c || gb.hero.hero, amount, from), heal: (c, amount) => heal(c || gb.hero.hero, amount),
+      health: (c) => { const H = hp(c || gb.hero.hero); return { hp: Math.round(H.hp * 10) / 10, max: H.max, dead: H.dead }; },
+      setMaxHealth: (c, max) => { const H = hp(c || gb.hero.hero); H.max = max; H.hp = Math.min(H.hp, max); },
+      kill: (c) => { const H = hp(c || gb.hero.hero); H.inv = 0; damage(c || gb.hero.hero, H.hp, 'kill'); }, revive: (c) => revive(c || gb.hero.hero)
     } };
-});
-
-// ===== kits/assets  (src/kits/assets.js)
-GB.layer = 'kits';
-/* ASSETS: the path from greybox to real art (from greybox v22's 33-assets.js), for any character. Needs
-   vendor/GLTFLoader.js (the page loads it).
-     kit.attachModel(target, src, { boneMap, scale, rotate, offset, form }): a rigged glTF / GLB model driven by a
-       greybox skeleton, so every move, emote, ragdoll and transformation still works. target: 'hero', a character,
-       a character's name, 'design:<cast id>' (every character of that design), 'dog' or 'mount' (the first of
-       each). form: the body the model is for (default: the body it has now); a character that changes form shows
-       the model made for the form it is in. boneMap: { modelBoneName: 'greyboxJoint', ... } or 'mixamo';
-       unmapped model bones keep their bind pose.
-     kit.swapPiece(target, src, { fit, stretch, rotate, scale }): a model in place of a grey piece, keeping its
-       collision. target: a city piece name like 'building:Office tower', a placed thing's spec, a prop, an
-       interior, a box (what kit.box returns), a mesh or a list of meshes.
-     kit.loadModel(src): the raw glTF (src: a URL, a File / Blob or an ArrayBuffer).
-     0 or the View button: model / skeleton / both, to check a match.
-   The game file's "assets" load at start: { "hero": { "url", "boneMap" }, "forms": { "shiba": { "url" } },
-   "designs": { "guard": { "url", "boneMap" } }, "dog": {...}, "mount": {...}, "pieces": [{ "target", "url" }] }.
-   A .glb dropped onto the page goes on player one (Mixamo names unless the game file says otherwise), or to
-   kit.onModelDrop if the game set one. A page opened from disk cannot load files by URL: serve the folder or drop it in. */
-GB.module('assets', { needs: ['render', 'character', 'hero', 'ui', 'input'], uses: ['cast'] }, (gb) => {
-  const { scene } = gb.render, game = gb.game;
-  const ASSET = { loader: null, rigs: [], view: 'model', dropFn: null };
-  function loadModel(src) {
-    return new Promise((resolve, reject) => {
-      if (!T.GLTFLoader) return reject(new Error('vendor/GLTFLoader.js is not loaded'));
-      const Ld = ASSET.loader || (ASSET.loader = new T.GLTFLoader());
-      if (src instanceof ArrayBuffer) return Ld.parse(src, '', resolve, reject);
-      if (typeof src === 'object' && src && src.asset) return Ld.parse(JSON.stringify(src), '', resolve, reject);   // a glTF as data
-      if (typeof Blob !== 'undefined' && src instanceof Blob) return src.arrayBuffer().then((buf) => Ld.parse(buf, '', resolve, reject), reject);
-      Ld.load(src, resolve, undefined, () => reject(new Error('Could not load ' + src + (location.protocol === 'file:' ? ' (a page opened from disk cannot load files: serve the folder, e.g. python3 -m http.server, or drop the file onto the page)' : ''))));
-    });
-  }
-  const formOf = (c) => (c.creature ? c.creature.id : 'human');
-  function characterOf(name) {
-    if (!name || name === 'hero') return [gb.hero.hero];
-    if (name.isObject3D === undefined && name.state && name.rig) return [name];   // a character
-    if (typeof name === 'string' && name.startsWith('design:')) return gb.character.ALL.filter((c) => c.design === name.slice(7));
-    if (name === 'dog') { const d = gb.character.ALL.find((c) => c.dog); return d ? [d] : []; }
-    if (name === 'mount') { const m = gb.character.ALL.find((c) => c.mount); return m ? [m] : []; }
-    return gb.character.ALL.filter((c) => c.name === name);
-  }
-  // The character's own grey meshes (not the shift bones grown onto it), so model view can hide just these.
-  function greyMeshes(c) {
-    const out = [];
-    (function collect(o) { if (o.userData.shift) return; if (o.isMesh) out.push(o); for (const k of o.children) collect(k); })(c.creature ? c.creature.body : c.rig);
-    if (c.creature && c.creature.membrane) out.push(c.creature.membrane);
-    return out;
-  }
-  const heightOf = (c) => (c.creature ? c.creature.cfg.height : (c.bodyCfg && c.bodyCfg.height) || 1.68 * (c.K || 1));
-  // Ready-made name maps. Mixamo's names (also the usual names from Blender's Rigify export and many store models).
-  const BONE_MAPS = {
-    mixamo: { Hips: 'pelvis', Spine: 'spine1', Spine1: 'spine2', Spine2: 'spine4', Neck: 'neck', Head: 'head',
-      LeftShoulder: 'clavicleL', LeftArm: 'shoulderL', LeftForeArm: 'elbowL', LeftHand: 'wristL',
-      RightShoulder: 'clavicleR', RightArm: 'shoulderR', RightForeArm: 'elbowR', RightHand: 'wristR',
-      LeftUpLeg: 'hipL', LeftLeg: 'kneeL', LeftFoot: 'ankleL', LeftToeBase: 'footL',
-      RightUpLeg: 'hipR', RightLeg: 'kneeR', RightFoot: 'ankleR', RightToeBase: 'footR' }
-  };
-  for (const S of ['Left', 'Right']) for (const [f, g] of [['Thumb', 'thumb'], ['Index', 'index'], ['Middle', 'middle'], ['Ring', 'ring'], ['Pinky', 'pinky']])
-    for (let i = 1; i <= 3; i++) BONE_MAPS.mixamo[S + 'Hand' + f + i] = g + i + S[0];
-  // A model bone by name: exact, or ignoring case, punctuation and a prefix ('mixamorig:Hips' loads as 'mixamorigHips').
-  const normName = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
-  function findBone(model, name) {
-    const exact = model.getObjectByName(name);
-    if (exact) return exact;
-    const want = normName(name);
-    let hit = null, tail = null;
-    model.traverse((o) => { if (hit || !o.name) return; const n = normName(o.name); if (n === want) hit = o; else if (!tail && n.endsWith(want)) tail = o; });
-    return hit || tail;
-  }
-  const qA = new T.Quaternion(), qB = new T.Quaternion(), qC = new T.Quaternion(), vA = new T.Vector3(), vB = new T.Vector3();
-  const childDir = (o, out) => {   // the way a joint or bone points: toward its first child with an offset
-    const k = o.children.find((q) => !q.isMesh && q.position.lengthSq() > 1e-8);
-    return k ? out.copy(k.position).normalize() : null;
-  };
-  // Pair each model bone with its joint, at rest. Done again whenever the character's skeleton is rebuilt.
-  function bind(R) {
-    const c = R.c, N = c.nodes, root = c.rig, model = R.model, map = R.map;
-    R.rig = root; R.grey = greyMeshes(c); R.pairs = []; R.missing = [];
-    model.position.set(0, 0, 0); model.quaternion.identity();
-    model.updateMatrixWorld(true);
-    if (!R.sized) {   // size: the model's height to the body's, unless a scale is given
-      const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
-      model.scale.setScalar(R.opts.scale || (size.y > 1e-4 ? heightOf(c) / size.y : 1));
-      R.sized = true; model.updateMatrixWorld(true);
-    }
-    // Rest poses: the greybox rig with every joint at zero, the model in its bind pose, both in their roots' space.
-    for (const b of R.restBones) b.o.quaternion.copy(b.q);
-    model.updateMatrixWorld(true);
-    const saved = new Map();
-    for (const j of Object.values(N)) { saved.set(j, j.quaternion.clone()); j.quaternion.identity(); }
-    root.updateMatrixWorld(true);
-    const rootInv = root.getWorldQuaternion(new T.Quaternion()).invert(), modelInv = model.getWorldQuaternion(new T.Quaternion()).invert();
-    for (const [boneName, jointName] of Object.entries(map)) {
-      const bone = findBone(model, boneName), joint = N[jointName];
-      if (!bone || !joint) { if (joint && R.named && /Hand(Thumb|Index|Middle|Ring|Pinky)/.test(boneName)) continue;   // a ready-made map's fingers: fine if the model has none
-        R.missing.push(!bone ? 'model bone ' + boneName : 'joint ' + jointName); continue; }
-      const qj0 = rootInv.clone().multiply(joint.getWorldQuaternion(new T.Quaternion()));
-      const qb0 = modelInv.clone().multiply(bone.getWorldQuaternion(new T.Quaternion()));
-      const gd = childDir(joint, vA), md = childDir(bone, vB);   // line the bone up with the joint at rest, so only motion is copied
-      let align = new T.Quaternion();
-      if (gd && md) align = new T.Quaternion().setFromUnitVectors(md.applyQuaternion(qb0).normalize(), gd.applyQuaternion(qj0).normalize());
-      let depth = 0; for (let o = bone; o && o !== model; o = o.parent) depth++;
-      R.pairs.push({ bone, joint, qj0inv: qj0.clone().invert(), qb0: align.multiply(qb0), depth, hips: jointName === 'pelvis' || (jointName === 'spine1' && !map.pelvis) });
-    }
-    for (const [j, q] of saved) j.quaternion.copy(q);
-    R.pairs.sort((a, b) => a.depth - b.depth);
-  }
-  async function attachModel(target, src, opts) {
-    opts = opts || {};
-    const list = characterOf(target);
-    if (!list.length) throw new Error('kit.attachModel: no character ' + target);
-    const map = typeof opts.boneMap === 'string' ? BONE_MAPS[opts.boneMap] : opts.boneMap || (list[0].creature ? {} : BONE_MAPS.mixamo);
-    if (!map) throw new Error('kit.attachModel: no bone map called ' + opts.boneMap + ' (' + Object.keys(BONE_MAPS).join(', ') + ')');
-    const out = [];
-    for (const c of list) {
-      const gltf = await loadModel(src), model = gltf.scene;
-      model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } o.userData.noBatch = true; });
-      scene.add(model);
-      const restBones = []; model.traverse((o) => restBones.push({ o, q: o.quaternion.clone() }));
-      const R = { c, form: opts.form || formOf(c), model, map, named: typeof opts.boneMap === 'string' || !opts.boneMap, opts, restBones,
-        rotate: (opts.rotate || 0) * Math.PI / 180, offset: new T.Vector3(...(opts.offset || [0, 0, 0])) };
-      ASSET.rigs = ASSET.rigs.filter((q) => { if (q.c === c && q.form === R.form) { gb.render.dispose(q.model); return false; } return true; });   // one model per character and form
-      ASSET.rigs.push(R);
-      if (formOf(c) === R.form) bind(R);
-      out.push(R);
-      if (R.missing && R.missing.length) console.warn('greybox kit.attachModel: not found:', R.missing.join(', '));
-    }
-    gb.ui.show('bView', true);
-    const miss = out[0].missing ? out[0].missing.length : 0;
-    gb.ui.toast('Model attached to ' + (typeof target === 'string' ? target : target.name || 'hero') + (miss ? ' (' + miss + ' names not found: see console)' : ''));
-    return out.length === 1 ? out[0] : out;
-  }
-  function detachModel(R) {
-    const i = ASSET.rigs.indexOf(R); if (i < 0) return false;
-    ASSET.rigs.splice(i, 1); gb.render.dispose(R.model); if (R.grey) for (const m of R.grey) m.visible = true;
-    return true;
-  }
-  gb.on('rebuild', (c) => { for (const R of ASSET.rigs) if (R.c === c) { R.pairs = null; if (formOf(c) === R.form) bind(R); } });
-  gb.on('characterGone', (c) => { for (const R of ASSET.rigs.slice()) if (R.c === c) detachModel(R); });
-  // Every frame, after the skeletons are posed: copy each joint's motion onto its bone.
-  gb.phase('pose', () => {
-    for (const R of ASSET.rigs) {
-      const c = R.c, on = !c.off && !c.morph && formOf(c) === R.form && c.rig.visible;
-      if (on && (!R.pairs || R.rig !== c.rig)) bind(R);
-      R.model.visible = on && ASSET.view !== 'skeleton';
-      if (R.grey) { const showGrey = ASSET.view !== 'model' || !on; for (const m of R.grey) if (formOf(c) === R.form) m.visible = showGrey; }
-      if (!on) continue;
-      const root = c.rig;
-      root.updateMatrixWorld(true);
-      const rootQ = root.getWorldQuaternion(qC);
-      R.model.position.copy(root.getWorldPosition(vA)).add(R.offset);
-      R.model.quaternion.copy(rootQ).multiply(qA.setFromAxisAngle(vB.set(0, 1, 0), R.rotate));
-      R.model.updateMatrixWorld(true);
-      const rootInv = rootQ.clone().invert(), modelQ = R.model.quaternion.clone();
-      for (const p of R.pairs) {   // the joint's turn from rest, in the rig's own space, applied to the bone's (aligned) rest
-        const qj = rootInv.clone().multiply(p.joint.getWorldQuaternion(qA));
-        const want = modelQ.clone().multiply(qj.multiply(p.qj0inv).multiply(p.qb0));
-        const parentQ = p.bone.parent.getWorldQuaternion(qB);
-        p.bone.quaternion.copy(parentQ.invert().multiply(want));
-        if (p.hips) p.bone.position.copy(p.bone.parent.worldToLocal(p.joint.getWorldPosition(vA)));   // the hips go where the pelvis goes
-        p.bone.updateMatrixWorld(true);
-      }
-    }
-  });
-  function toggleView(v) {
-    if (!ASSET.rigs.length) { gb.ui.toast('No model attached yet'); return ASSET.view; }
-    ASSET.view = v || { model: 'skeleton', skeleton: 'both', both: 'model' }[ASSET.view];
-    const b = document.getElementById('bView'); if (b) b.textContent = 'View: ' + ASSET.view;
-    gb.ui.toast('View: ' + ASSET.view);
-    return ASSET.view;
-  }
-  gb.ui.button('bView', 'View: model', () => toggleView()); gb.ui.show('bView', false);
-  gb.input.action('modelView', { keys: ['Digit0'], hint: 'model / skeleton view', players: 'one', when: () => ASSET.rigs.length > 0 });
-  gb.phase('input', () => { if (gb.input.one.pressed('modelView')) toggleView(); });
-  // ---- a model in place of a grey piece: the grey meshes hide; their collision stays
-  function meshesOf(target) {
-    let meshes = [], interior = null, prop = null;
-    const collect = (o) => o.traverse((q) => { if (q.isMesh) meshes.push(q); });
-    if (typeof target === 'string') {
-      const g = gb.kit.cityPieces ? gb.kit.cityPieces().find((q) => q.name === target) : null;
-      if (!g) throw new Error('kit.swapPiece: no city piece called ' + target + ' (kit.cityPieces() lists them)');
-      collect(g);
-    } else if (Array.isArray(target)) meshes = target.map((m) => m.mesh || m);
-    else if (target && target.type && gb.kit.placed) {   // a placed thing's spec
-      const r = gb.kit.placed().find((q) => q.spec === target);
-      if (!r) throw new Error('kit.swapPiece: that thing is not placed');
-      return meshesOf(r.handle);
-    } else if (target && target.k && target.mesh) { prop = target; meshes = [target.mesh]; }
-    else if (target && target.meshes && target.x0 !== undefined) { interior = target; meshes = target.meshes.map((e) => e.m); }
-    else if (target && target.mesh) meshes = [target.mesh];
-    else if (target && target.isObject3D) collect(target);
-    return { meshes, interior, prop };
-  }
-  async function swapPiece(target, src, opts) {
-    opts = opts || {};
-    const { meshes, interior, prop } = meshesOf(target);
-    if (!meshes.length) throw new Error('kit.swapPiece: nothing to replace');
-    const gltf = await loadModel(src), model = gltf.scene;
-    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const box3 = new T.Box3();   // fit the model into the grey piece's box, standing on its base
-    for (const m of meshes) { m.updateMatrixWorld(true); box3.expandByObject(m); }
-    const want = box3.getSize(new T.Vector3()), bottom = new T.Vector3((box3.min.x + box3.max.x) / 2, box3.min.y, (box3.min.z + box3.max.z) / 2);
-    model.rotation.y = (opts.rotate || 0) * Math.PI / 180;
-    model.updateMatrixWorld(true);
-    const hs = new T.Box3().setFromObject(model).getSize(new T.Vector3());
-    if (opts.scale) model.scale.setScalar(opts.scale);
-    else if (opts.fit !== false) {
-      const k = [want.x / Math.max(hs.x, 1e-4), want.y / Math.max(hs.y, 1e-4), want.z / Math.max(hs.z, 1e-4)];
-      if (opts.stretch) model.scale.set(k[0], k[1], k[2]); else model.scale.setScalar(Math.min(...k));
-    }
-    model.updateMatrixWorld(true);
-    const fitted = new T.Box3().setFromObject(model), fc = new T.Vector3((fitted.min.x + fitted.max.x) / 2, fitted.min.y, (fitted.min.z + fitted.max.z) / 2);
-    model.position.add(bottom.sub(fc));
-    if (meshes.length === 1 && !interior) {   // one mesh (a prop, a box): the model rides on it, so it moves, rolls and hides with it
-      const m = meshes[0];
-      m.material = m.material.clone(); m.material.visible = false;
-      m.attach(model);
-    } else {
-      scene.add(model);
-      for (const m of meshes) { m.visible = false; m.userData.swapped = true; m.userData.swapModel = model; }
-      if (interior) interior.model = model;
-    }
-    model.userData.swapFor = prop || interior || target;
-    gb.emit('swapPiece', target, model);
-    return model;
-  }
-  // ---- a .glb / .gltf dropped onto the page
-  window.addEventListener('dragover', (e) => e.preventDefault());
-  window.addEventListener('drop', (e) => {
-    const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((q) => /\.(glb|gltf)$/i.test(q.name));
-    if (!f) return;
-    e.preventDefault();
-    if (ASSET.dropFn) ASSET.dropFn(f);
-    else { const c = gb.character.ALL.find((q) => q.player === 0) || gb.hero.hero; const A = game.assets || {}; attachModel(c, f, (c === gb.hero.hero && A.hero) || { boneMap: c.creature ? {} : 'mixamo' }).catch((err) => gb.ui.toast(String(err.message || err))); }
-  });
-  // ---- the game file's models, at start
-  gb.on('placed', () => {
-    const A = game.assets; if (!A) return;
-    const fail = (what) => (err) => { gb.ui.toast(what + ': ' + (err.message || err)); console.warn(err); };
-    if (A.hero && A.hero.url) attachModel('hero', A.hero.url, A.hero).catch(fail('hero model'));
-    for (const [form, a] of Object.entries(A.forms || {})) if (a.url) attachModel('hero', a.url, Object.assign({ form }, a)).catch(fail(form + ' model'));
-    for (const [id, a] of Object.entries(A.designs || {})) if (a.url) attachModel('design:' + id, a.url, a).catch(fail(id + ' model'));
-    if (A.dog && A.dog.url) attachModel('dog', A.dog.url, A.dog).catch(fail('dog model'));
-    if (A.mount && A.mount.url) attachModel('mount', A.mount.url, A.mount).catch(fail('mount model'));
-    for (const p of A.pieces || []) swapPiece(p.target, p.url, p).catch(fail(p.target));
-  });
-  return { ASSET, BONE_MAPS, bind,
-    kit: {
-      loadModel: (src) => loadModel(src), attachModel: (target, src, opts) => attachModel(target, src, opts), detachModel: (R) => detachModel(R),
-      swapPiece: (target, src, opts) => swapPiece(target, src, opts), boneMaps: BONE_MAPS, modelView: (v) => (v ? toggleView(v) : ASSET.view),
-      onModelDrop: (f) => { ASSET.dropFn = f; }, models: () => ASSET.rigs.map((R) => ({ character: R.c.name, form: R.form, bones: R.pairs ? R.pairs.length : 0, visible: R.model.visible }))
-    } };
-});
-
-// ===== kits/blocks  (src/kits/blocks.js)
-GB.layer = 'kits';
-/* BLOCKS: movement pieces for any level. The moves themselves live in body/motion (every character can use them);
-   this kit builds the pieces and tells the motion code where they are.
-
-   Things (game file or kit.place):
-     { type: 'zipline',    from: [x, y, z], to: [x, y, z] }              jump up and grab it; it carries you down
-     { type: 'pole',       at: [x, y0, z], height }                       climb it and spin round it
-     { type: 'bar',        at: [x, y, z], length, alongX, posts }         swing on it, let go to fly
-     { type: 'ladder',     at: [x, y0, z], height, alongX }               climb it
-     { type: 'trampoline', at: [x, y, z], size: [w, h, d], bounce }       land on it and it throws you up */
-GB.module('blocks', { needs: ['level', 'motion', 'character', 'sound', 'render'] }, (gb) => {
-  const L = gb.level, M = gb.motion, { scene } = gb.render;
-  const METAL = 0x7b8189;
-  function zipline(a, b) {
-    const A = new T.Vector3(...a), B = new T.Vector3(...b);
-    const dir = B.clone().sub(A), len = dir.length();
-    dir.normalize();
-    const cable = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, len, 6), new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.4 }));
-    cable.position.copy(A).add(B).multiplyScalar(0.5);
-    cable.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
-    scene.add(cable);
-    const posts = [];
-    for (const end of [A, B]) {   // a post at each end
-      const post = new T.Mesh(new T.BoxGeometry(0.12, 2.6, 0.12), L.mat(L.colors.DARK));
-      post.position.set(end.x, end.y - 1.1, end.z); post.castShadow = true;
-      scene.add(post); posts.push(post);
-    }
-    const z = { A, B, dir, len, meshes: [cable, ...posts] };
-    M.ZIPS.push(z);
-    return z;
-  }
-  function pole(x, z, height, y0) {
-    y0 = y0 || 0;
-    const m = L.addMesh(new T.CylinderGeometry(0.05, 0.05, height, 10), METAL);
-    m.position.set(x, y0 + height / 2, z);
-    const p = { x, z, y0, y1: y0 + height, mesh: m, meshes: [m] };
-    M.POLES.push(p);
-    return p;
-  }
-  function bar(x, y, z, length, alongX, posts) {
-    const m = L.addMesh(new T.CylinderGeometry(0.035, 0.035, length, 10), METAL);
-    m.position.set(x, y, z); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0);
-    const pieces = [];
-    if (posts !== false) for (const e of [-1, 1]) {   // uprights at both ends (solid: something to run into)
-      const px = alongX ? x + e * length / 2 : x, pz = alongX ? z : z + e * length / 2;
-      pieces.push(L.box(px, 0, pz, 0.12, y + 0.06, 0.12, METAL));
-    }
-    const b = { x, y, z, len: length, alongX: !!alongX, mesh: m, meshes: [m], pieces };
-    M.BARS.push(b);
-    return b;
-  }
-  function ladder(x, z, height, alongX, y0) {
-    y0 = y0 || 0;
-    const w = 0.55, made = L.box(x, y0, z, alongX ? w : 0.1, height, alongX ? 0.1 : w, L.colors.CLIMB, true);
-    made.mesh.visible = false;   // the solid is what she climbs; rails and rungs are what you see
-    made.solid.ladder = true; made.solid.surface = 'metal';
-    const col = 0x8a6f4d, meshes = [];
-    for (const e of [-1, 1]) { const r = L.addMesh(new T.BoxGeometry(0.05, height, 0.05), col); r.position.set(x + (alongX ? e * w / 2 : 0), y0 + height / 2, z + (alongX ? 0 : e * w / 2)); meshes.push(r); }
-    for (let y = 0.3; y < height; y += 0.3) { const r = L.addMesh(new T.BoxGeometry(alongX ? w : 0.04, 0.04, alongX ? 0.04 : w), col); r.position.set(x, y0 + y, z); meshes.push(r); }
-    made.meshes = meshes;
-    return made;
-  }
-  const BOUNCERS = [];
-  function trampoline(x, y, z, w, h, d, bounce) {
-    const b = L.box(x, y, z, w, h || 0.4, d, L.colors.COOL);
-    b.solid.bounce = bounce || 13;
-    BOUNCERS.push(b.solid);
-    return b;
-  }
-  // Anyone landing on a trampoline goes back up (after the move, so the landing has happened).
-  function bounceOn(s0) {
-    for (const s of BOUNCERS) {
-      if (s0.pos.x > s.x0 && s0.pos.x < s.x1 && s0.pos.z > s.z0 && s0.pos.z < s.z1 && Math.abs(s0.pos.y - s.y1) < 0.08 && s0.vel.y <= 0.01) {
-        s0.vel.y = s.bounce; s0.grounded = false; s0.pos.y = s.y1 + 0.01; s0.coyote = 0;
-        gb.sound.sfx('boing', 1, s0.pos);
-        return true;
-      }
-    }
-    return false;
-  }
-  gb.phase('physics', () => {
-    if (!BOUNCERS.length) return;
-    for (const c of gb.character.ALL) if (!c.off && c.state && c.state.grounded && !c.riding) bounceOn(c.state);
-  });
-
-  // Taking a piece out again (an editor removing it).
-  const dropMeshes = (o) => { for (const m of o.meshes || []) { L.levelMeshes.splice(L.levelMeshes.indexOf(m), 1); gb.render.dispose(m); } };
-  const out = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); };
-  gb.thing('zipline', { label: 'Zipline', place: (s) => zipline(s.from, s.to), remove: (z) => { out(M.ZIPS, z); for (const m of z.meshes) gb.render.dispose(m); } });
-  gb.thing('pole', { label: 'Pole', place: (s) => pole(s.at[0], s.at[2], s.height || 4, s.at[1]), remove: (p) => { out(M.POLES, p); dropMeshes(p); } });
-  gb.thing('bar', { label: 'Swing bar', place: (s) => bar(s.at[0], s.at[1], s.at[2], s.length || 3, s.alongX, s.posts), remove: (b) => { out(M.BARS, b); dropMeshes(b); for (const p of b.pieces) L.removePiece(p); } });
-  gb.thing('ladder', { label: 'Ladder', place: (s) => ladder(s.at[0], s.at[2], s.height || 3, s.alongX, s.at[1]), remove: (l) => { dropMeshes(l); L.removePiece(l); } });
-  gb.thing('trampoline', { label: 'Trampoline', place: (s) => { const [w, h, d] = s.size || [3, 0.4, 3]; return trampoline(s.at[0], s.at[1], s.at[2], w, h, d, s.bounce); },
-    remove: (b) => { out(BOUNCERS, b.solid); L.removePiece(b); } });
-
-  return { zipline, pole, bar, ladder, trampoline, BOUNCERS,
-    kit: { zipline: (a, b) => zipline(a, b), pole: (x, z, height, y0) => pole(x, z, height, y0), bar: (x, y, z, length, alongX, posts) => bar(x, y, z, length, alongX, posts),
-      ladder: (x, z, height, alongX, y0) => ladder(x, z, height, alongX, y0), trampoline: (x, y, z, w, h, d, bounce) => trampoline(x, y, z, w, h, d, bounce) } };
-});
-
-// ===== kits/editor  (src/kits/editor.js)
-GB.layer = 'kits';
-/* EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
-   card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
-     move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
-     tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
-     changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
-     Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
-   Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
-   the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
-   or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
-   so they can be edited too. */
-GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
-  const L = gb.level, { scene } = gb.render, I = gb.input;
-  const EXTRAS = [];   // other kits add rows to the panel for what is picked: { html(spec, rec), act(action, spec, rec, ED) -> new spec }
-  const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
-  // ---- the cursor and the selection box
-  const cursor = new T.Group();
-  const ring = new T.Mesh(new T.RingGeometry(0.32, 0.4, 32), new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, depthTest: false, transparent: true }));
-  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10;
-  const stem = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1, 6), new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }));
-  stem.position.y = 0.5; stem.renderOrder = 10;
-  cursor.add(ring, stem); cursor.visible = false;
-  cursor.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
-  scene.add(cursor);
-  const selBox = new T.Box3Helper(new T.Box3(), 0xffb020); selBox.visible = false; selBox.userData.noBatch = true; selBox.userData.editorUI = true; scene.add(selBox);
-  // ---- what a placed thing is made of (whatever its module returned for it)
-  function objectsOf(h) {
-    const out = [];
-    const add = (v) => { if (v && v.isObject3D && !out.includes(v)) out.push(v); };
-    if (!h) return out;
-    add(h);
-    for (const v of Object.values(h)) {
-      add(v);
-      if (Array.isArray(v)) for (const e of v) { add(e); if (e && typeof e === 'object') { add(e.mesh); add(e.m); add(e.g); add(e.root); } }
-    }
-    return out;
-  }
-  function boxOf(h) {
-    const b = new T.Box3();
-    for (const o of objectsOf(h)) if (o.parent) b.expandByObject(o);
-    if (b.isEmpty() && h && h.state && h.state.pos) b.setFromCenterAndSize(h.state.pos.clone().setY(h.state.pos.y + 0.8), new T.Vector3(0.6, 1.7, 0.6));
-    if (b.isEmpty() && h && h.pos && h.pos.isVector3) b.setFromCenterAndSize(h.pos.clone(), new T.Vector3(0.5, 0.5, 0.5));
-    return b;
-  }
-  const records = () => gb.kit.placed();
-  function pickAt(x, y) {
-    const ray = new T.Raycaster(), ndc = new T.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-    ray.setFromCamera(ndc, gb.render.camera);
-    const owner = new Map();
-    for (const r of records()) for (const o of objectsOf(r.handle)) owner.set(o, r);
-    const hits = ray.intersectObjects(scene.children, true);
-    for (const hit of hits) {
-      if (hit.object.userData.editorUI || !hit.object.visible) continue;
-      for (let o = hit.object; o; o = o.parent) if (owner.has(o)) return owner.get(o);
-    }
-    return null;
-  }
-  // ---- changing a spec
-  const snap = (v) => Math.round(v / ED.grid) * ED.grid;
-  function moveSpec(s, dx, dy, dz) {
-    const n = JSON.parse(JSON.stringify(s));
-    const shift = (a) => { if (!Array.isArray(a) || typeof a[0] !== 'number') return; if (a.length >= 3) { a[0] += dx; a[1] += dy; a[2] += dz; } else if (a.length === 2) { a[0] += dx; a[1] += dz; } };
-    for (const k of ['at', 'from', 'to']) shift(n[k]);
-    if (Array.isArray(n.area)) { n.area[0] += dx; n.area[2] += dx; n.area[1] += dz; n.area[3] += dz; }
-    if (Array.isArray(n.route)) n.route.forEach((p) => { p[0] += dx; p[1] += dz; });
-    if (typeof n.x0 === 'number') { n.x0 += dx; n.x1 += dx; n.z0 += dz; n.z1 += dz; if (typeof n.y === 'number') n.y += dy; }
-    if (Array.isArray(n.stairs)) { n.stairs[0] += dx; n.stairs[2] += dx; n.stairs[1] += dz; n.stairs[3] += dz; }
-    if (Array.isArray(n.walls)) n.walls.forEach((w) => { w[0] += dx; w[2] += dx; w[1] += dz; w[3] += dz; });
-    if (Array.isArray(n.furniture)) n.furniture.forEach((f) => { f[1] += dx; f[2] += dz; });
-    return n;
-  }
-  const DIRS = ['+z', '+x', '-z', '-x'];
-  function turnSpec(s) {
-    const n = JSON.parse(JSON.stringify(s));
-    if (n.dir) n.dir = DIRS[(DIRS.indexOf(n.dir) + 1) % 4];
-    else if ('alongX' in n || ['bar', 'ladder', 'door', 'zipline'].includes(n.type)) n.alongX = !n.alongX;
-    else n.yaw = Math.round((((n.yaw || 0) + Math.PI / 4) % (Math.PI * 2)) * 1e4) / 1e4;
-    if (Array.isArray(n.size) && !n.dir && n.type !== 'mover' && n.size.length === 3 && n.type === 'box') { const w = n.size[0]; n.size[0] = n.size[2]; n.size[2] = w; delete n.yaw; }   // a box turns by swapping its sides
-    return n;
-  }
-  function sizeSpec(s, axis, d) {
-    const n = JSON.parse(JSON.stringify(s));
-    const i = { w: 0, h: 1, d: 2 }[axis];
-    if (Array.isArray(n.size)) n.size[i] = Math.max(0.1, Math.round((n.size[i] + d) * 100) / 100);
-    else if (axis === 'h' && typeof n.height === 'number') n.height = Math.max(0.5, n.height + d);
-    else if (axis === 'h' && typeof n.length === 'number') n.length = Math.max(0.5, n.length + d);
-    else if (typeof n.r === 'number') n.r = Math.max(0.3, n.r + d * 0.5);
-    else if (Array.isArray(n.area)) { if (axis === 'w') n.area[2] += d; if (axis === 'd') n.area[3] += d; if (axis === 'h') n.depth = Math.max(1, (n.depth || 3) + d); }
-    else if (typeof n.size === 'number' || n.type === 'character' || n.type === 'dog' || n.type === 'mount') n.size = Math.max(0.3, Math.round(((n.size || 1) + d * 0.2) * 100) / 100);
-    else return null;
-    return n;
-  }
-  function apply(oldSpec, newSpec, note) {
-    if (!newSpec) { gb.ui.toast('That does not change'); return; }
-    const h = gb.kit.replace(oldSpec, newSpec);
-    ED.undo.push({ kind: 'replace', from: oldSpec, to: newSpec });
-    select(records().find((r) => r.spec === newSpec) || null);
-    if (note) gb.ui.toast(note);
-    return h;
-  }
-  function select(r) {
-    ED.sel = r;
-    selBox.visible = !!r;
-    if (r) { selBox.box.copy(boxOf(r.handle)); const c = selBox.box.getCenter(new T.Vector3()); ED.cursor.set(c.x, selBox.box.min.y, c.z); }
-    render();
-  }
-  // ---- adding: a sensible first spec for each type, at the cursor
-  function defaultSpec(type, at) {
-    const [x, y, z] = [snap(at.x), Math.max(0, Math.round(at.y * 2) / 2), snap(at.z)];
-    const D = {
-      box: { at: [x, y, z], size: [2, 1, 2] }, ramp: { at: [x, y, z], size: [2, 1, 3], dir: '+z' }, pool: { area: [x - 3, z - 3, x + 3, z + 3], depth: 3 },
-      mover: { size: [3, 0.3, 3], from: [x, y, z], to: [x, y + 4, z], period: 8, wait: 1 }, zipline: { from: [x, y + 5, z], to: [x + 10, y + 2, z] },
-      pole: { at: [x, y, z], height: 4 }, bar: { at: [x, y + 2.4, z], length: 3, alongX: true }, ladder: { at: [x, y, z], height: 4, alongX: true },
-      trampoline: { at: [x, y, z], size: [3, 0.4, 3] }, rope: { at: [x, y + 6, z], length: 5 }, seat: { kind: 'bench', at: [x, y, z], yaw: 0 },
-      prop: { kind: 'crate', at: [x, y, z] }, pins: { at: [x, z] }, dominoes: { from: [x, z], count: 16 }, seesaw: { at: [x, y + 1, z] }, wreckingball: { at: [x, y + 9, z] },
-      character: { design: { name: 'Person', body: 'woman' }, at: [x, y, z], brain: 'wander' }, item: { item: 'bat', at: [x, y, z] },
-      door: { at: [x, z], alongX: true }, key: { name: 'red', at: [x, y, z] }, switch: { at: [x, y, z], id: 'switch' + Math.floor(Math.random() * 1000) },
-      lift: { at: [x, z], size: [3, 3], from: 0, to: 4 }, breakable: { at: [x, y, z], size: [2, 2, 0.2], material: 'glass' }, checkpoint: { at: [x, y, z], name: 'Checkpoint' },
-      crew: { role: 'scout', at: [x, y, z], route: [[x, z], [x + 6, z]] }, interior: { preset: 'shop', at: [x, z] }, ring: { at: [x, y + 3, z], r: 2 }, flag: { at: [x, y, z] },
-      dog: { at: [x, y, z] }, mount: { species: 'ocelot', at: [x, y, z] }
-    };
-    return Object.assign({ type }, D[type] || { at: [x, y, z] });
-  }
-  function add(type) {
-    const s = defaultSpec(type, ED.cursor);
-    const h = gb.kit.place(s);
-    if (!h) { gb.ui.toast('Could not place a ' + type); return; }
-    ED.undo.push({ kind: 'add', spec: s });
-    select(records().find((r) => r.spec === s) || null);
-    gb.ui.toast('Added ' + ((gb.kit.thingDef(type) || {}).label || type));
-  }
-  function remove() {
-    const r = ED.sel; if (!r) return;
-    const i = gb.game.things.indexOf(r.spec);
-    gb.kit.unplace(r.spec);
-    ED.undo.push({ kind: 'remove', spec: r.spec, index: i });
-    select(null); gb.ui.toast('Deleted');
-  }
-  function duplicate() {
-    const r = ED.sel; if (!r) return;
-    const s = moveSpec(r.spec, 1, 0, 1);
-    gb.kit.place(s); ED.undo.push({ kind: 'add', spec: s });
-    select(records().find((q) => q.spec === s) || null); gb.ui.toast('Copied');
-  }
-  function undo() {
-    const u = ED.undo.pop();
-    if (!u) { gb.ui.toast('Nothing to undo'); return; }
-    if (u.kind === 'add') gb.kit.unplace(u.spec);
-    if (u.kind === 'remove') { gb.kit.place(u.spec); const g = gb.game.things, j = g.indexOf(u.spec); if (j >= 0 && u.index >= 0) { g.splice(j, 1); g.splice(u.index, 0, u.spec); } }
-    if (u.kind === 'replace') gb.kit.replace(u.to, u.from);
-    select(null); gb.ui.toast('Undone');
-  }
-  function cycleField(field) {
-    const r = ED.sel; if (!r) return;
-    const def = gb.kit.thingDef(r.spec.type), opts = def && def.fields && def.fields[field];
-    if (!opts) return;
-    const n = JSON.parse(JSON.stringify(r.spec));
-    n[field] = opts[(opts.indexOf(n[field]) + 1) % opts.length];
-    apply(r.spec, n, field + ': ' + n[field]);
-  }
-  // ---- saving
-  function fileText() { return gb.kit.gameFile(); }
-  function download() {
-    const blob = new Blob([fileText()], { type: 'text/javascript' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'game.greybox.js'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    gb.ui.toast('Saved game.greybox.js');
-  }
-  function copy() {
-    const text = fileText();
-    try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Game file copied'), () => gb.ui.toast('Could not copy')); } catch (err) { gb.ui.toast('Could not copy'); }
-  }
-  function keep() {
-    try { localStorage.setItem('greybox-draft', JSON.stringify(gb.kit.exportGame())); gb.ui.toast('Kept on this device (open with ?boot=draft)'); } catch (err) { gb.ui.toast('Could not keep it'); }
-  }
-  function copyPacks() {   // content packs' things into the game file, and the packs switched off, so they can be edited
-    let n = 0;
-    for (const r of records()) if (!r.saved) { gb.game.things.push(r.spec); n++; }
-    for (const name of Object.keys(gb.modules)) if (gb.layer(name) === 'content' && gb.modules[name] && name !== 'dog' && name !== 'mount' && gb[name] && gb[name].THINGS) gb.game.modules[name] = false;
-    gb.ui.toast(n + ' things now in the game file');
-  }
-  // ---- the panel
-  const panel = gb.ui.sheet('editor', 'Edit level', null, { top: true });
-  panel.el.querySelector('header button').textContent = 'Play';
-  function render() {
-    const r = ED.sel, b = [];
-    const btn = (a, label, extra) => '<button type="button" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
-    if (r) {
-      const def = gb.kit.thingDef(r.spec.type) || {};
-      b.push('<p><b>' + (def.label || r.spec.type) + '</b>' + (r.saved ? '' : ' (from a pack or code: not in the game file)') + '</p>');
-      b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
-      b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
-      if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
-      for (const x of EXTRAS) { const html = x.html(r.spec, r); if (html) b.push(html); }
-      b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
-      b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
-    } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
-    b.push('<h2>Add at the cursor</h2><div class="row">' + gb.kit.thingTypes().filter((t) => t !== 'world').map((t) => btn('add:' + t, ((gb.kit.thingDef(t) || {}).label || t))).join('') + '</div>');
-    b.push('<h2>File</h2><div class="row">' + btn('undo', 'Undo') + btn('save', 'Save file') + btn('copy', 'Copy') + btn('keep', 'Keep on device') + btn('packs', 'Copy pack into file') + '</div>');
-    panel.body.innerHTML = b.join('');
-  }
-  gb.ui.tap(panel.body, (e) => {
-    const el = e.target.closest('[data-a]'); if (!el) return;
-    const a = el.dataset.a, r = ED.sel;
-    if (a.startsWith('x:')) {   // a panel extra (kits/brains ...): it gives back the changed spec
-      for (const x of EXTRAS) { const n = r && x.act(a.slice(2), r.spec, r, ED); if (n) return apply(r.spec, n); }
-      return;
-    }
-    if (a.startsWith('add:')) return add(a.slice(4));
-    if (a.startsWith('field:')) return cycleField(a.slice(6));
-    if (a === 'undo') return undo();
-    if (a === 'save') return download();
-    if (a === 'copy') return copy();
-    if (a === 'keep') return keep();
-    if (a === 'packs') return copyPacks();
-    if (a === 'cup') { ED.cursor.y += ED.grid; return; }
-    if (a === 'cdown') { ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid); return; }
-    if (!r) return;
-    if (a === 'up') return apply(r.spec, moveSpec(r.spec, 0, ED.grid, 0));
-    if (a === 'down') return apply(r.spec, moveSpec(r.spec, 0, -ED.grid, 0));
-    if (a === 'turn') return apply(r.spec, turnSpec(r.spec));
-    if (/^[whd][+-]$/.test(a)) return apply(r.spec, sizeSpec(r.spec, a[0], a[1] === '+' ? ED.grid : -ED.grid));
-    if (a === 'dup') return duplicate();
-    if (a === 'del') return remove();
-    if (a === 'none') return select(null);
-  });
-  // ---- on and off
-  function toggle(on) {
-    on = on === undefined ? !ED.on : !!on;
-    if (on === ED.on) return ED.on;
-    ED.on = on;
-    gb.freeze('edit', on);
-    cursor.visible = on;
-    if (on) {
-      const h = gb.hero.hero.state.pos; ED.cursor.set(snap(h.x), Math.max(0, Math.round(h.y * 2) / 2), snap(h.z + 2));
-      ED.view = { dist: gb.camera.cam.dist, pitch: gb.camera.cam.pitch };
-      gb.camera.cam.dist = Math.max(gb.camera.cam.dist, 9); gb.camera.cam.pitch = 0.6;
-      select(null); panel.open();
-    } else { select(null); panel.close(); if (ED.view) { gb.camera.cam.dist = ED.view.dist; gb.camera.cam.pitch = ED.view.pitch; } }
-    document.body.classList.toggle('editing', on);
-    gb.emit('editing', on);
-    return ED.on;
-  }
-  gb.on('sheet', (id, open) => { if (id === 'editor' && !open && ED.on) toggle(false); });
-  I.action('edit', { keys: ['F2'], hint: 'edit the level', players: 'one', touch: { label: 'Edit', menu: true } });
-  I.action('editUp', { keys: ['Space'], players: 'one', when: () => ED.on });
-  I.action('editDown', { keys: ['KeyC'], players: 'one', when: () => ED.on });
-  I.action('editDelete', { keys: ['Delete', 'Backspace'], players: 'one', when: () => ED.on });
-  I.action('editUndo', { keys: ['KeyZ'], players: 'one', when: () => ED.on });
-  let down = null;
-  gb.on('pointerdown', (e) => { if (ED.on) down = { x: e.clientX, y: e.clientY }; });
-  gb.on('pointerup', (e) => {
-    if (!ED.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
-    down = null;
-    select(pickAt(e.clientX, e.clientY));
-  });
-  gb.phase('ui', (dt) => {
-    const p = I.one;
-    if (p.pressed('edit')) toggle();
-    if (!ED.on) return;
-    if (p.pressed('editDelete')) remove();
-    if (p.pressed('editUndo')) undo();
-    // the stick moves the cursor, or what is picked (in grid steps)
-    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
-    const mx = p.mx, my = -p.my, sp = 6 * dt;
-    const dx = (fx * my + rx * mx) * sp, dz = (fz * my + rz * mx) * sp;
-    if (ED.sel) {
-      ED.acc.x += dx; ED.acc.z += dz;
-      if (p.pressed('editUp')) ED.acc.y += ED.grid;
-      if (p.pressed('editDown')) ED.acc.y -= ED.grid;
-      const sx = Math.trunc(ED.acc.x / ED.grid) * ED.grid, sy = Math.trunc(ED.acc.y / ED.grid) * ED.grid, sz = Math.trunc(ED.acc.z / ED.grid) * ED.grid;
-      ED.moveT -= dt;
-      if ((sx || sy || sz) && ED.moveT <= 0) {
-        ED.acc.x -= sx; ED.acc.y -= sy; ED.acc.z -= sz; ED.moveT = 0.08;
-        const r = ED.sel, n = moveSpec(r.spec, sx, sy, sz), prev = ED.undo[ED.undo.length - 1];
-        gb.kit.replace(r.spec, n);
-        if (prev && prev.kind === 'replace' && prev.to === r.spec && prev.moving) prev.to = n; else ED.undo.push({ kind: 'replace', from: r.spec, to: n, moving: true });
-        select(records().find((q) => q.spec === n) || null);
-      }
-    } else {
-      ED.cursor.x += dx; ED.cursor.z += dz;
-      if (p.pressed('editUp')) ED.cursor.y += ED.grid;
-      if (p.pressed('editDown')) ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid);
-      ED.cursor.x = L.inRoomX(ED.cursor.x, 0.2); ED.cursor.z = L.inRoomZ(ED.cursor.z, 0.2);
-    }
-    cursor.position.set(snap(ED.cursor.x), ED.cursor.y + 0.02, snap(ED.cursor.z));
-    if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
-  });
-  gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
-  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec, extra: (x) => { EXTRAS.push(x); return x; }, refresh: () => render(),
-    kit: {
-      edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
-      editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
-      editMove: (dx, dy, dz) => ED.sel && apply(ED.sel.spec, moveSpec(ED.sel.spec, dx, dy, dz)), editTurn: () => ED.sel && apply(ED.sel.spec, turnSpec(ED.sel.spec)),
-      editSize: (axis, d) => ED.sel && apply(ED.sel.spec, sizeSpec(ED.sel.spec, axis, d)), editDelete: () => remove(), editUndo: () => undo(), editDuplicate: () => duplicate(),
-      editKeep: () => keep()
-    } };
-});
-
-// ===== kits/brains  (src/kits/brains.js)
-GB.layer = 'kits';
-/* BRAINS: give characters their behaviour in the level editor (the "Brain and path editor" card). Pick a character
-   (or a crew member, a dog) in Edit and the panel shows:
-     Brain: idle, wander, patrol, follow, skittish, soar, coil, or a game's own (kit.brain) - tap to change it
-     Route: Add point puts the next patrol point at the cursor; Clear route starts again (patrol brains and crew walk it)
-     Area: Area here makes its wander area round the cursor (8 x 8 m; Bigger / Smaller)
-     Speed: Slower / Faster; Pause: how long it waits at each route point
-   In Edit, every character's route is drawn on the ground (orange line, a ball at each point) and wander areas as
-   boxes, so you can see who goes where. Play to watch them do it. */
-GB.module('brains', { needs: ['render', 'editor', 'cast', 'level'] }, (gb) => {
-  const { scene } = gb.render, L = gb.level;
-  const BRAINFUL = ['character', 'crew'];   // things whose brain is set by the spec (crew have their own; routes only)
-  const brainNames = () => Object.keys(gb.cast.BRAINS);
-  const r2 = (v) => Math.round(v * 2) / 2;
-  gb.editor.extra({
-    html(spec) {
-      if (!BRAINFUL.includes(spec.type)) return '';
-      const b = (a, label) => '<button type="button" data-a="x:' + a + '">' + label + '</button>';
-      const h = [];
-      if (spec.type === 'character') h.push('<div class="row">' + b('brain', 'Brain: ' + (spec.brain || 'idle')) + b('slower', 'Slower') + b('faster', 'Faster') + (spec.speed ? ' <span class="note">speed ' + spec.speed + '</span>' : '') + '</div>');
-      h.push('<div class="row">' + b('point', 'Add point') + b('clear', 'Clear route') + ' <span class="note">' + (spec.route ? spec.route.length + ' points' : 'no route') + '</span>' + b('pause', 'Pause: ' + (spec.pause || 0) + ' s') + '</div>');
-      if (spec.type === 'character') h.push('<div class="row">' + b('area', 'Area here') + b('bigger', 'Bigger') + b('smaller', 'Smaller') + (spec.area ? ' <span class="note">' + (spec.area[2] - spec.area[0]) + ' x ' + (spec.area[3] - spec.area[1]) + ' m</span>' : '') + '</div>');
-      return h.join('');
-    },
-    act(a, spec, rec, ED) {
-      if (!BRAINFUL.includes(spec.type)) return null;
-      const n = JSON.parse(JSON.stringify(spec)), cx = r2(ED.cursor.x), cz = r2(ED.cursor.z);
-      if (a === 'brain') { const list = brainNames(); n.brain = list[(list.indexOf(n.brain || 'idle') + 1) % list.length]; if (n.brain === 'patrol' && !n.route) n.route = [[r2(spec.at[0]), r2(spec.at[2])]]; }
-      else if (a === 'point') { n.route = (n.route || []).concat([[cx, cz]]); if (n.type === 'character' && n.brain !== 'patrol') n.brain = 'patrol'; }
-      else if (a === 'clear') delete n.route;
-      else if (a === 'pause') n.pause = ((n.pause || 0) + 1) % 6;
-      else if (a === 'slower') n.speed = Math.max(0.1, Math.round(((n.speed || 0.45) - 0.1) * 100) / 100);
-      else if (a === 'faster') n.speed = Math.min(1, Math.round(((n.speed || 0.45) + 0.1) * 100) / 100);
-      else if (a === 'area') { n.area = [cx - 4, cz - 4, cx + 4, cz + 4]; n.brain = n.brain === 'skittish' || n.brain === 'coil' ? n.brain : 'wander'; }
-      else if (a === 'bigger' || a === 'smaller') { if (!n.area) return null; const d = a === 'bigger' ? 2 : -2; if (n.area[2] - n.area[0] + 2 * d < 2) return null; n.area = [n.area[0] - d, n.area[1] - d, n.area[2] + d, n.area[3] + d]; }
-      else return null;
-      return n;
-    }
-  });
-  // ---- routes and areas drawn on the ground while editing
-  const group = new T.Group(); group.visible = false; scene.add(group);
-  const lineMat = new T.LineBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }), areaMat = new T.LineBasicMaterial({ color: 0x3d95ff, depthTest: false, transparent: true });
-  const dotGeo = new T.SphereGeometry(0.14, 10, 8), dotMat = new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true });
-  let sig = '';
-  function rebuild() {
-    for (const o of group.children.slice()) { group.remove(o); if (o.geometry && o.geometry !== dotGeo) o.geometry.dispose(); }
-    for (const r of gb.kit.placed()) {
-      const s = r.spec;
-      if (!BRAINFUL.includes(s.type)) continue;
-      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100).y + 0.08;
-      if (s.route && s.route.length) {
-        const pts = s.route.map((p) => new T.Vector3(p[0], y(p), p[1]));
-        if (s.route.length > 1) pts.push(pts[0].clone());   // a loop
-        const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), lineMat); ln.renderOrder = 9; group.add(ln);
-        for (const p of pts.slice(0, s.route.length)) { const d = new T.Mesh(dotGeo, dotMat); d.position.copy(p); d.renderOrder = 9; group.add(d); }
-      }
-      if (s.area) {
-        const [x0, z0, x1, z1] = s.area, yy = y([(x0 + x1) / 2, (z0 + z1) / 2]);
-        const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]].map((q) => new T.Vector3(q[0], yy, q[1]));
-        const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), areaMat); ln.renderOrder = 9; group.add(ln);
-      }
-    }
-    group.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
-  }
-  gb.phase('ui', () => {
-    const on = gb.kit.editing();
-    group.visible = on;
-    if (!on) return;
-    const s = JSON.stringify(gb.kit.placed().filter((r) => BRAINFUL.includes(r.spec.type)).map((r) => [r.spec.route, r.spec.area]));
-    if (s !== sig) { sig = s; rebuild(); }
-  });
-  return { kit: { brainNames: () => brainNames(), routeLines: () => group.children.length } };
-});
-
-// ===== kits/looks  (src/kits/looks.js)
-GB.layer = 'kits';
-/* LOOKS: a smooth body made from a few numbers, worn over a greybox skeleton. Every joint still drives it, so all the
-   moves, emotes, ragdolls and stretches work as before. A look is plain data, so it lives in the game file and travels
-   between games:
-
-     "hero": { "body": "man", ..., "look": { ... } }   ·   "cast": { "docker": { ..., "look": { ... } } }
-
-   A look has layers, as a character artist works: the skeleton's proportions (body, height, headsTall, legs, arms,
-   shoulders, hips), the masses (build, muscle, fat, shape: round | square | triangle, and parts: neck, chest, belly,
-   waist, thighs, calves, upperArms, forearms, hands, feet), the face (jaw, chin, cheeks, brow, eyes, eyeSpacing, nose,
-   noseWidth, mouth, lips, ears, eyeColor, expression), hair (style, color, beard), clothes (top, bottom, shoes, sleeves),
-   colours (skin, top, under, bottom, shoes) and style (shading: toon | smooth, outline). Missing values take defaults.
-   kit.applyLook(c, look) puts one on (and reshapes the skeleton to match), kit.look(c), kit.defaultLook(),
-   kit.lookDesign(look) -> a cast design, kit.skinView('skin' | 'skeleton' | 'both') (also the minus key). The brief reader and the
-   library are below the body. */
-GB.module('looks', { needs: ['render', 'character', 'rig', 'hero', 'ui', 'input'], uses: ['cast'] }, (gb) => {
-  const { scene } = gb.render, V = (x, y, z) => new T.Vector3(x, y, z);
-  const DEFAULT = {
-    v: 1, name: 'Character', body: 'woman', height: 1.7, headsTall: 7.5, legs: 1, arms: 1, shoulders: 1, hips: 1,
-    build: 0.5, muscle: 0.35, fat: 0.3, shape: 'round',
-    parts: { neck: 1, chest: 1, belly: 1, waist: 1, thighs: 1, calves: 1, upperArms: 1, forearms: 1, hands: 1, feet: 1 },
-    face: { jaw: 1, chin: 1, cheeks: 1, brow: 1, eyes: 1, eyeSpacing: 1, nose: 1, noseWidth: 1, mouth: 1, lips: 1, ears: 1, eyeColor: '#4a3426', expression: 'calm' },
-    hair: { style: 'short', color: '#3b2a20', beard: 'none' },
-    clothes: { top: 'tee', bottom: 'pants', shoes: 'shoes', sleeves: 'short' },
-    colors: { skin: '#c8956c', top: '#3d6fb0', under: '#e9e4da', bottom: '#2f3540', shoes: '#2a211c' },
-    style: { shading: 'toon', outline: true }, motion: 'normal'
-  };
-  const HAIR = ['bald', 'buzz', 'short', 'long', 'bun', 'ponytail', 'spiky', 'curly', 'afro', 'mohawk'];
-  const BEARDS = ['none', 'stubble', 'goatee', 'mustache', 'full'];
-  const TOPS = ['none', 'tank', 'tee', 'shirt', 'hoodie', 'jacket', 'coat', 'dress'];
-  const BOTTOMS = ['none', 'shorts', 'pants', 'skirt'];
-  const SHOES = ['none', 'shoes', 'boots'];
-  const SLEEVES = ['none', 'short', 'rolled', 'long'];
-  const SHAPES = ['round', 'square', 'triangle'];
-  const clone = (o) => JSON.parse(JSON.stringify(o));
-  function full(look) {   // a complete look: the defaults with this one on top, one level deep
-    const L = Object.assign(clone(DEFAULT), look ? clone(look) : {});
-    for (const k of ['parts', 'face', 'hair', 'clothes', 'colors', 'style']) L[k] = Object.assign({}, DEFAULT[k], (look && look[k]) || {});
-    return L;
-  }
-  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
-
-  // ---- the skeleton for a look: its proportions; the head's size solved from heads tall
-  function rigCfg(look) {
-    const L = full(look), base = gb.rig.BODIES[L.body] ? L.body : 'woman', B = gb.rig.BODIES[base];
-    const cfg = { body: base, height: num(L.height, 0.6, 2.6), build: num(L.build, 0, 1), shoulder: B.shoulder * num(L.shoulders, 0.6, 1.6),
-      pelvisSide: B.pelvisSide * num(L.hips, 0.6, 1.6), hipX: B.hipX * num(L.hips, 0.6, 1.6), armK: B.armK * num(L.arms, 0.75, 1.3),
-      spineK: B.spineK / Math.pow(num(L.legs, 0.7, 1.4), 1.3), movement: L.motion || B.movement, headK: 1 };
-    const want = cfg.height / num(L.headsTall, 2.5, 10);
-    for (let i = 0; i < 5; i++) { const s = gb.rig.humanoid(cfg).scale; cfg.headK = num(want / (0.235 * s), 0.6, 2.2); }
-    return cfg;
-  }
-
-  // ---- building the mesh: tubes of rings along joint chains, each vertex weighted to the joints that move it
-  function Builder(rest) {
-    const B = { pos: [], col: [], si: [], sw: [], idx: [], ol: [], bones: [], boneIx: {} };
-    B.bone = (n) => (B.boneIx[n] !== undefined ? B.boneIx[n] : (B.bones.push(n), (B.boneIx[n] = B.bones.length - 1)));
-    B.vert = (p, color, weights, outline) => {
-      B.pos.push(p.x, p.y, p.z); B.col.push(color.r, color.g, color.b);
-      let ws = weights.filter((w) => w[1] > 0.001 && rest[w[0]]); if (!ws.length) ws = [[weights[0][0], 1]];
-      ws.sort((a, b) => b[1] - a[1]); ws = ws.slice(0, 4);
-      const tot = ws.reduce((t, w) => t + w[1], 0);
-      for (let i = 0; i < 4; i++) { B.si.push(ws[i] ? B.bone(ws[i][0]) : 0); B.sw.push(ws[i] ? ws[i][1] / tot : 0); }
-      B.ol.push(outline ? 1 : 0);
-      return B.pos.length / 3 - 1;
-    };
-    B.tri = (a, b, c) => B.idx.push(a, b, c);
-    return B;
-  }
-  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  // stations: [[k, rx, rzF, rzB, dz?, dx?], ...] keyed by position along the chain (segment index + t); smooth between
-  const pad6 = (q) => [q[0], q[1], q[2], q[3], q[4] || 0, q[5] || 0];
-  function station(S0, k) {
-    const S = S0.map(pad6);
-    if (k <= S[0][0]) return S[0];
-    for (let i = 0; i < S.length - 1; i++) {
-      const a = S[i], b = S[i + 1];
-      if (k <= b[0]) { const t = (k - a[0]) / (b[0] - a[0] || 1), u = (1 - Math.cos(t * Math.PI)) / 2; return a.map((v, j) => (j === 0 ? k : (v || 0) + ((b[j] || 0) - (v || 0)) * u)); }
-    }
-    return S[S.length - 1];
-  }
-  /* A tube along points P (rest, rig space) with segment i driven by joint nodes[i]. opts: stations, segs, front (the
-     cross-section's "front" direction), n (superellipse power), color(k, front, side, p) -> THREE.Color, caps
-     ('round' at either end), extra(k, p, w) to add weights, keep(k, f, s) to drop faces, inflate(k, f, s) -> radius
-     factor, ds (ring spacing), outline. Returns the rings for anyone placing things on the surface. */
-  function tube(Bd, P, nodes, o) {
-    const segs = o.segs || 16, front = o.front || V(0, 0, 1), n = o.n || 2.2;
-    const lens = []; let L = 0;
-    for (let i = 0; i < P.length - 1; i++) { const l = P[i].distanceTo(P[i + 1]); lens.push(l); L += l; }
-    const ds = o.ds || 0.012, rings = [];
-    const at = (s) => { let i = 0; while (i < lens.length - 1 && s > lens[i]) { s -= lens[i]; i++; } return { i, t: Math.min(1, s / (lens[i] || 1)) }; };
-    const weightsAt = (i, t) => {
-      const w = [[nodes[i], 1]];
-      if (t > 0.72 && nodes[i + 1]) { const k = (t - 0.72) / 0.28 * 0.5; w[0][1] = 1 - k; w.push([nodes[i + 1], k]); }
-      else if (t > 0.72 && o.endNode) { const k = (t - 0.72) / 0.28 * 0.5; w[0][1] = 1 - k; w.push([o.endNode, k]); }
-      if (t < 0.28 && i > 0) { const k = (0.28 - t) / 0.28 * 0.5; w[0][1] = 1 - k; w.push([nodes[i - 1], k]); }
-      return w;
-    };
-    const dirAt = (i, t) => {   // smoothed along the chain, so a ring turns gradually through a bent joint
-      const d = P[i + 1].clone().sub(P[i]).normalize();
-      if (t < 0.25 && i > 0) d.lerp(P[i].clone().sub(P[i - 1]).normalize(), (0.25 - t) / 0.5).normalize();
-      if (t > 0.75 && i < P.length - 2) d.lerp(P[i + 2].clone().sub(P[i + 1]).normalize(), (t - 0.75) / 0.5).normalize();
-      return d;
-    };
-    const ringAt = (s, scale, push) => {
-      const { i, t } = at(s), k = i + t, c = P[i].clone().lerp(P[i + 1], t), T0 = dirAt(i, t);
-      const F = front.clone().sub(T0.clone().multiplyScalar(front.dot(T0))).normalize(), Sd = new T.Vector3().crossVectors(T0, F).normalize();   // one handedness for every tube, so all face outward
-      const st = station(o.stations, k), w = weightsAt(i, t), out = [];
-      for (let j = 0; j < segs; j++) {
-        const a = j / segs * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-        const sx = Math.sign(ca) * Math.pow(Math.abs(ca), 2 / n), sz = Math.sign(sa) * Math.pow(Math.abs(sa), 2 / n);
-        const inf = o.inflate ? o.inflate(k, sa, ca) : 1;
-        const rx = st[1] * scale * inf, rz = (sa >= 0 ? st[2] : st[3]) * scale * inf;
-        const p = c.clone().addScaledVector(Sd, sx * rx + (st[5] || 0)).addScaledVector(F, sz * rz + (st[4] || 0)).addScaledVector(T0, push || 0);
-        const ww = w.map((q) => q.slice()); if (o.extra) o.extra(k, p, ww);
-        out.push(Bd.vert(p, o.color(k, sa, ca, p), ww, o.outline !== false));
-      }
-      return { k, ids: out, c, st };
-    };
-    const capRings = (s, sign) => { const r = []; for (let q = 1; q <= 4; q++) { const a = q / 5 * Math.PI / 2, st = station(o.stations, at(s).i + at(s).t); r.push(ringAt(s, Math.cos(a), sign * Math.sin(a) * Math.min(st[1], st[2]) * (o.capK || 0.9))); } return r; };
-    if (o.caps && o.caps[0] === 'round') rings.push(...capRings(0, -1).reverse());
-    const n0 = Math.max(2, Math.ceil(L / ds));
-    for (let q = 0; q <= n0; q++) rings.push(ringAt(q / n0 * L * 0.9999, 1, 0));
-    if (o.caps && o.caps[1] === 'round') rings.push(...capRings(L * 0.9999, 1));
-    for (let r = 0; r < rings.length - 1; r++) {
-      const A = rings[r].ids, Bq = rings[r + 1].ids;
-      for (let j = 0; j < segs; j++) {
-        const j2 = (j + 1) % segs;
-        if (o.keep) { const a = (j + 0.5) / segs * Math.PI * 2; if (!o.keep((rings[r].k + rings[r + 1].k) / 2, Math.sin(a), Math.cos(a))) continue; }
-        Bd.tri(A[j], Bq[j], A[j2]); Bd.tri(A[j2], Bq[j], Bq[j2]);
-      }
-    }
-    const close = (ring, pt, flip) => { const ids = ring.ids, c = Bd.vert(pt, o.color(ring.k, 0, 1, pt), [[nodes[Math.min(nodes.length - 1, Math.floor(ring.k))], 1]], o.outline !== false); for (let j = 0; j < segs; j++) { const j2 = (j + 1) % segs; if (flip) Bd.tri(ids[j], ids[j2], c); else Bd.tri(ids[j2], ids[j], c); } };
-    if (o.caps) {
-      const f = rings[0], l = rings[rings.length - 1];
-      if (o.caps[0]) close(f, f.c.clone().addScaledVector(dirAt(0, 0), o.caps[0] === 'round' ? -Math.min(f.st[1], f.st[2]) * 0.9 * 0.05 : 0), false);
-      if (o.caps[1]) close(l, l.c.clone(), true);
-    }
-    return rings;
-  }
-  // a small ellipsoid (eyes, nose, ears, brows, buns), all on one joint
-  function blob(Bd, c, r, color, node, opts) {
-    opts = opts || {};
-    const seg = opts.seg || 10, ring = opts.ring || 7, q = opts.q || new T.Quaternion(), ids = [];
-    for (let i = 0; i <= ring; i++) {
-      const th = i / ring * Math.PI, row = [];
-      for (let j = 0; j < seg; j++) {
-        const ph = j / seg * Math.PI * 2;
-        const p = V(Math.sin(th) * Math.cos(ph) * r[0], Math.cos(th) * r[1], Math.sin(th) * Math.sin(ph) * r[2]).applyQuaternion(q).add(c);
-        row.push(Bd.vert(p, color, typeof node === 'string' ? [[node, 1]] : node, !!opts.outline));
-      }
-      ids.push(row);
-    }
-    for (let i = 0; i < ring; i++) for (let j = 0; j < seg; j++) { const j2 = (j + 1) % seg; Bd.tri(ids[i][j], ids[i][j2], ids[i + 1][j]); Bd.tri(ids[i][j2], ids[i + 1][j2], ids[i + 1][j]); }
-  }
-
-  // ---- the body
-  const COL = (h) => new T.Color(h);
-  function bodyGeometry(c, look) {
-    const L = full(look), spec = c.spec, Hb = spec.body, W = spec.W, hK = spec.headK || 1, defs = spec.defs;
-    const rest = {}; for (const d of defs) rest[d.name] = V(...d.p).add(d.parent ? rest[d.parent] : V(0, 0, 0));
-    const Bd = Builder(rest), R = (n) => rest[n].clone();
-    const Pp = L.parts, F = L.face, Cl = L.clothes, Cc = L.colors, woman = Hb.body === 'woman' || (Hb.body === 'child' && L.body === 'woman');
-    const fat = num(L.fat, 0, 1), mus = num(L.muscle, 0, 1), girth = 0.86 + 0.28 * num(L.build, 0, 1);
-    const nPow = { round: 2.15, square: 3.1, triangle: 2.5 }[L.shape] || 2.2;
-    const tri = L.shape === 'triangle' ? 1 : 0, sq = L.shape === 'square' ? 1 : 0;
-    const skin = COL(Cc.skin), top = COL(Cc.top), under = COL(Cc.under), bottom = COL(Cc.bottom), shoes = COL(Cc.shoes), hairC = COL(L.hair.color);
-    const topOn = Cl.top !== 'none', open = ['jacket', 'coat', 'hoodie'].includes(Cl.top) && Cl.top !== 'hoodie' ? 1 : 0;
-    const sleeve = Cl.top === 'none' || Cl.top === 'tank' ? 'none' : (['jacket', 'coat', 'hoodie'].includes(Cl.top) && Cl.sleeves === 'short' ? 'long' : Cl.sleeves);
-    const dress = Cl.top === 'dress', bottomOn = Cl.bottom !== 'none' && !dress;
-    const waistY = rest.spine1.y - 0.02;
-    // torso: crotch to the base of the neck
-    const shX = rest.shoulderL.x, hipW = (Hb.pelvisSide + Hb.hipX) * W + 0.068 + 0.025 * fat;
-    const waistW = hipW * (woman ? 0.72 : 0.82) * (1 + 0.22 * fat - 0.08 * mus) * Pp.waist, chestW = (woman ? 0.142 : 0.158) * Math.sqrt(girth) * (1 + 0.08 * mus + 0.06 * fat) * (1 + 0.08 * tri) * Math.sqrt(Pp.chest), chestD = Math.pow(Pp.chest, 0.8) * Math.sqrt(girth);
-    const belly = 0.075 * girth * (1 + 0.6 * fat) * Pp.belly, bust = woman ? 0.022 : 0;
-    const tP = [R('pelvis').add(V(0, -0.1, -0.005)), R('pelvis'), R('spine1'), R('spine2'), R('spine3'), R('spine4'), R('neck')];
-    const tS = [
-      [0, hipW * 0.72, 0.07, 0.078], [1, hipW, 0.08, 0.1 * (1 + 0.3 * fat), 0, 0], [1.5, hipW * 0.97, 0.078 + 0.01 * fat, 0.088],
-      [2, waistW, belly, 0.074], [3, chestW * 0.95, (0.088 + 0.01 * mus + 0.012 * fat) * chestD, 0.082 * Math.sqrt(chestD)], [3.9, chestW, (0.097 + 0.012 * mus) * chestD + bust, 0.086 * Math.sqrt(chestD), bust * 0.4],
-      [4.6, Math.max(chestW, shX - 0.03), 0.085 + bust * 0.5, 0.085], [5.2, shX - 0.045 + 0.008 * mus, 0.066, 0.076], [5.5, shX - 0.08, 0.056, 0.066], [5.78, 0.1 + 0.02 * mus, 0.05, 0.06], [6, 0.052 * Pp.neck * (1 + 0.25 * mus), 0.045, 0.05]];
-    const torsoColor = (k, f, s, p) => {
-      const y = p.y, upper = y > waistY;
-      if (dress) return (f > 0.3 && Math.abs(p.x) < 0.05 && k > 5.2) ? skin : top;
-      if (upper && topOn) {
-        if (Cl.top === 'tank' && k > 4.7 && Math.abs(p.x) > 0.085) return skin;
-        if (k > 5.55 && Cl.top !== 'hoodie' && Cl.top !== 'coat' && f > 0.2 && Math.abs(p.x) < 0.045 + 0.02 * open) return open ? under : skin;
-        if (open && f > 0.25 && Math.abs(p.x) < 0.035 + 0.01 * (k - 2)) return under;
-        return top;
-      }
-      if (!upper && bottomOn) return bottom;
-      if (!upper && topOn && (Cl.top === 'coat')) return top;
-      return upper ? skin : (bottomOn ? bottom : skin);
-    };
-    const clothInflate = (on, k) => (on ? (k ? k : 1.035) : 1);
-    tube(Bd, tP, ['pelvis', 'pelvis', 'spine1', 'spine2', 'spine3', 'spine4'], {
-      stations: tS, segs: 30, n: nPow, caps: [true, false], color: torsoColor,
-      inflate: (k) => clothInflate((k > 2 && topOn) || (k <= 2 && (bottomOn || dress)), Cl.top === 'coat' || Cl.top === 'jacket' ? (k > 2 ? 1.06 : 1.03) : 1.03),
-      extra: (k, p, w) => {   // the top of the shoulders rides the collar bones
-        const side = p.x > 0 ? 'L' : 'R', f = sstep(0.06, shX, Math.abs(p.x)) * sstep(4.3, 5.2, k) * 0.75;
-        if (f > 0) { for (const q of w) q[1] *= 1 - f; w.push(['clavicle' + side, f * 0.6], ['scapula' + side, f * 0.4]); }
-      } });
-    // neck
-    tube(Bd, [R('neck').add(V(0, -0.05, -0.005)), R('neck'), R('head').add(V(0, 0.04 * hK, 0))], ['spine4', 'neck'], {
-      stations: [[0, 0.055 * Pp.neck * (1 + 0.3 * mus), 0.05, 0.055], [1, 0.047 * Pp.neck * (1 + 0.3 * mus), 0.045, 0.048], [2, 0.044 * Pp.neck, 0.045, 0.045]],
-      segs: 16, color: (k, f, s, p) => (Cl.top === 'hoodie' && k < 0.6 ? top : skin), endNode: 'head' });
-    // arms, hands and fingers
-    for (const [S, sgn] of [['L', 1], ['R', -1]]) {
-      const ua = Pp.upperArms * girth * (1 + 0.28 * mus + 0.18 * fat), fa = Pp.forearms * girth * (1 + 0.22 * mus + 0.08 * fat), delt = 0.9 + 0.3 * mus + 0.12 * tri + 0.08 * sq;
-      const aP = [R('shoulder' + S).add(V(-sgn * 0.06, -0.012, 0)), R('shoulder' + S), R('elbow' + S), R('forearm' + S), R('wrist' + S)];
-      const sleeveK = { none: -1, short: 1.45, rolled: 1.97, long: 3.9 }[sleeve];
-      tube(Bd, aP, ['scapula' + S, 'shoulder' + S, 'elbow' + S, 'forearm' + S], {
-        stations: [[0, 0.046 * delt, 0.05 * delt, 0.05 * delt], [1, 0.05 * delt, 0.052 * delt, 0.052 * delt], [1.35, 0.043 * ua, 0.046 * ua, 0.045 * ua], [1.88, 0.034, 0.034, 0.036],
-          [2.2, 0.036 * fa, 0.035 * fa, 0.034 * fa], [3, 0.028 * fa, 0.026 * fa, 0.026 * fa], [4, 0.018, 0.027, 0.025]],
-        segs: 14, n: 2.2, caps: [true, false], endNode: 'wrist' + S,
-        color: (k) => (k < sleeveK ? top : skin), inflate: (k) => clothInflate(k < sleeveK, ['jacket', 'coat'].includes(Cl.top) ? 1.08 : 1.04) });
-      const hk = Pp.hands;
-      const knuck = R('middle1' + S);
-      tube(Bd, [R('wrist' + S), R('hand' + S), knuck], ['wrist' + S, 'hand' + S], {
-        stations: [[0, 0.017 * hk, 0.026 * hk, 0.025 * hk], [1, 0.02 * hk, 0.041 * hk, 0.04 * hk], [2, 0.016 * hk, 0.044 * hk, 0.043 * hk]],
-        segs: 12, n: 2.6, caps: [false, 'round'], color: () => skin, endNode: 'middle1' + S });
-      for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
-        const th = f === 'thumb', r0 = (th ? 0.012 : 0.0095) * hk;
-        const fP = [R(f + '1' + S).add(th ? V(0, 0.008, -0.008) : V(0, 0.012, 0)), R(f + '2' + S), R(f + '3' + S), R(f + 'Tip' + S)];
-        tube(Bd, fP, [f + '1' + S, f + '2' + S, f + '3' + S], { stations: [[0, r0, r0, r0], [3, r0 * 0.78, r0 * 0.78, r0 * 0.78]], segs: 7, ds: 0.008, caps: [false, 'round'], color: () => skin, outline: false });
-      }
-      // legs and feet
-      const th = Pp.thighs * girth * (1 + 0.2 * mus + 0.3 * fat) * (woman ? 1.06 : 1), cf = Pp.calves * girth * (1 + 0.25 * mus + 0.12 * fat);
-      const lP = [R('hip' + S).add(V(-sgn * 0.012, 0.075, 0)), R('hip' + S), R('knee' + S), R('ankle' + S)];
-      const pantK = !bottomOn ? -1 : { shorts: 1.55, pants: 3.2, skirt: -1 }[Cl.bottom], bootK = Cl.shoes === 'boots' ? 2.5 : 9;
-      tube(Bd, lP, ['pelvis', 'hip' + S, 'knee' + S], {
-        stations: [[0, 0.082 * th, 0.085 * th, 0.09 * th], [1, 0.085 * th, 0.085 * th, 0.092 * th], [1.5, 0.068 * th, 0.07 * th, 0.072 * th], [1.92, 0.05, 0.052, 0.05],
-          [2, 0.047, 0.05, 0.047], [2.3, 0.05 * cf, 0.045 * cf, 0.062 * cf, -0.006], [2.82, 0.032, 0.033, 0.035], [3, 0.029, 0.031, 0.031]],
-        segs: 16, n: 2.15, caps: [false, 'round'], endNode: 'ankle' + S,
-        color: (k) => (k >= bootK ? shoes : k < pantK ? bottom : (k < 1.3 && (dress || Cl.bottom === 'skirt')) ? (dress ? top : bottom) : skin), inflate: (k) => (k >= bootK ? 1.12 : clothInflate(k < pantK, 1.04)),
-        extra: (k, p, w) => { if (k < 0.6) { const f = (0.6 - k) / 0.6 * 0.5; for (const q of w) q[1] *= 1 - f; w.push(['pelvis', f]); } } });
-      const fk = Pp.feet, shoeK = Cl.shoes === 'none' ? 1 : 1.12, footC = Cl.shoes === 'none' ? skin : shoes;
-      const fP = [R('heel' + S).add(V(0, 0.022, -0.012)), R('ankle' + S).add(V(0, -0.045, 0.03)), R('foot' + S).add(V(0, 0.003, 0)), R('foot' + S).add(V(0, -0.002, 0.07 * fk))];
-      tube(Bd, fP, ['ankle' + S, 'ankle' + S, 'foot' + S], {
-        stations: [[0, 0.03 * fk * shoeK, 0.032 * shoeK, 0.026], [1, 0.036 * fk * shoeK, 0.042 * shoeK, 0.028], [2, 0.043 * fk * shoeK, 0.024 * shoeK, 0.026], [3, 0.036 * fk * shoeK, 0.018 * shoeK, 0.024]],
-        segs: 14, n: 2.6, front: V(0, 1, 0), caps: ['round', 'round'], color: () => footC });
-    }
-    // skirts and coat tails: an open cone from the waist that follows the hips
-    if (Cl.bottom === 'skirt' || dress || Cl.top === 'coat') {
-      const len = Cl.top === 'coat' && !dress && Cl.bottom !== 'skirt' ? 0.33 : 0.42, col = Cl.bottom === 'skirt' && !dress ? bottom : top;
-      tube(Bd, [V(0, waistY, rest.pelvis.z), V(0, rest.pelvis.y - len, rest.pelvis.z - 0.01)], ['pelvis'], {
-        stations: [[0, waistW * 1.07, belly * 1.06, 0.08], [0.3, hipW * 1.12 + 0.01, 0.1, 0.12], [0.6, hipW * 1.18 + 0.03, 0.12, 0.14], [1, hipW * 1.28 + 0.05, 0.15, 0.16]], segs: 22, color: () => col,
-        keep: Cl.top === 'coat' && !dress ? (k, f, s) => !(f > 0.9 && k > 0.4) : null,
-        extra: (k, p, w) => { const side = p.x > 0 ? 'L' : 'R', f = sstep(0.2, 1, k) * sstep(0, 0.12, Math.abs(p.x)) * 0.6; if (f > 0) { w[0][1] = 1 - f; w.push(['hip' + side, f]); } } });
-    }
-    if (Cl.top === 'hoodie') blob(Bd, R('neck').add(V(0, 0.0, -0.075)), [0.085, 0.06, 0.045], top, [['spine4', 0.7], ['neck', 0.3]], { outline: true });
-    headGeometry(Bd, R, L, hK, { skin, hairC });
-    return Bd;
-  }
-  // ---- the head: an egg along the face, with features placed on its surface
-  function headGeometry(Bd, R, L, hK, C) {
-    const F = L.face, base = R('head'), len = 0.235 * hK, jaw = num(F.jaw, 0.6, 1.5), chin = num(F.chin, 0.6, 1.5), ch = num(F.cheeks, 0.6, 1.5);
-    const crown = base.clone().add(V(0, 0.2 * hK, -0.005)), chinP = base.clone().add(V(0, -0.035 * hK - 0.012 * (chin - 1), 0.03 * hK + 0.01 * (chin - 1)));
-    const S = [[0, 0.036 * jaw * hK, 0.03 * hK, 0.03 * hK, 0.004], [0.17, 0.06 * jaw * hK, 0.074 * hK, 0.052 * hK, 0.016 * hK], [0.38, 0.071 * ch * hK, 0.088 * hK, 0.08 * hK, 0.006 * hK],
-      [0.62, 0.075 * hK, 0.09 * hK, 0.1 * hK, -0.008 * hK], [0.82, 0.068 * hK, 0.074 * hK, 0.09 * hK, -0.012 * hK], [0.93, 0.052 * hK, 0.054 * hK, 0.068 * hK, -0.012 * hK], [1, 0.022 * hK, 0.022 * hK, 0.026 * hK, -0.01 * hK]];
-    const axis = crown.clone().sub(chinP), up = axis.clone().normalize();
-    const H = [chinP, crown], stubble = L.hair.beard === 'stubble' ? C.skin.clone().lerp(C.hairC, 0.35) : null;
-    tube(Bd, H, ['head'], { stations: S, segs: 24, n: 2.1, caps: ['round', 'round'], capK: 0.6,
-      color: (k, f, s) => (stubble && k < 0.3 && f > -0.2 ? stubble : L.hair.style === 'buzz' && hairCovers(k, f, 0.04) ? C.skin.clone().lerp(C.hairC, 0.75) : C.skin) });
-    const surf = (u, x, out) => {   // a point on the face at height u (0 chin, 1 crown), x across, pushed out by `out`
-      const st = station(S, u), c = chinP.clone().addScaledVector(axis, u);
-      const xr = Math.max(-0.98, Math.min(0.98, x / st[1])), z = st[2] * Math.sqrt(1 - xr * xr) + (st[4] || 0);
-      return c.add(V(x, 0, z + (out || 0)));
-    };
-    const eyes = num(F.eyes, 0.6, 1.6), sp = num(F.eyeSpacing, 0.7, 1.4), eyeU = 0.48, white = COL('#f4f1ea'), iris = COL(F.eyeColor || '#4a3426');
-    const browC = C.hairC.clone().lerp(COL('#000000'), 0.2), expr = F.expression || 'calm';
-    for (const s of [1, -1]) {
-      const ex = s * 0.032 * sp * hK, e = surf(eyeU, ex, -0.0075 * hK), r = 0.0135 * eyes * hK;
-      blob(Bd, e, [r, r * (expr === 'tired' ? 0.62 : 0.9), r * 0.85], white, 'head', { seg: 10, ring: 6 });
-      blob(Bd, e.clone().add(V(0, 0, r * 0.66)), [r * 0.55, r * 0.58, r * 0.32], iris, 'head', { seg: 8, ring: 5 });
-      const tilt = { angry: -0.35, sad: 0.35, worried: 0.3, happy: 0.1 }[expr] || 0;
-      const b = surf(eyeU + 0.085 + 0.02 * (num(F.brow, 0.5, 1.6) - 1), s * 0.033 * sp * hK, 0.002);
-      blob(Bd, b, [0.019 * hK, 0.0045 * hK * num(F.brow, 0.6, 1.8), 0.008 * hK], browC, 'head', { seg: 8, ring: 4, q: new T.Quaternion().setFromAxisAngle(V(0, 0, 1), s * tilt) });
-      const ear = surf(0.45, s * (station(S, 0.45)[1] - 0.003 * hK), 0);
-      ear.z = base.z - 0.005;
-      blob(Bd, ear, [0.008 * hK, 0.026 * num(F.ears, 0.6, 1.6) * hK, 0.017 * num(F.ears, 0.6, 1.6) * hK], C.skin.clone().multiplyScalar(0.94), 'head', { seg: 8, ring: 6, outline: true });
-    }
-    if (F.brow > 1.15) blob(Bd, surf(eyeU + 0.075, 0, -0.002), [0.055 * hK, 0.012 * hK, 0.014 * hK], C.skin, 'head', { seg: 10, ring: 5 });   // a heavy brow ridge
-    const nz = num(F.nose, 0.5, 1.8), nw = num(F.noseWidth, 0.5, 1.8);
-    blob(Bd, surf(0.4, 0, -0.004), [0.011 * nw * hK, 0.023 * nz * hK, 0.013 * nz * hK], C.skin.clone().multiplyScalar(0.96), 'head', { seg: 10, ring: 7, q: new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.2), outline: true });
-    for (const s of [1, -1]) blob(Bd, surf(0.335, s * 0.01 * nw * hK, -0.003), [0.008 * nw * hK, 0.007 * hK, 0.008 * hK], C.skin.clone().multiplyScalar(0.96), 'head', { seg: 8, ring: 5 });   // the nostrils' wings
-    const mw = num(F.mouth, 0.6, 1.6), lips = C.skin.clone().lerp(COL('#8e3a40'), 0.6), smile = { happy: 0.18, sad: -0.15, angry: -0.05 }[expr] || 0;
-    for (const s of [1, -1]) blob(Bd, surf(0.235 + smile * 0.04, s * 0.011 * mw * hK, -0.001), [0.015 * mw * hK, 0.0058 * num(F.lips, 0.5, 1.8) * hK, 0.0085 * hK], lips, 'head',
-      { seg: 8, ring: 4, q: new T.Quaternion().setFromAxisAngle(V(0, 0, 1), s * smile) });
-    hairGeometry(Bd, chinP, axis, S, L, hK, C.hairC, surf);
-  }
-  // where hair grows: down to the nape at the back, a hairline at the front, above the ears at the sides
-  const hairCovers = (u, f, lower) => u > 0.27 + 0.42 * Math.pow((f + 1) / 2, 1.3) - (lower || 0);
-  function hairGeometry(Bd, chinP, axis, S, L, hK, hairC, surf) {
-    const st = L.hair.style, BIG = { short: 1.07, long: 1.07, bun: 1.06, ponytail: 1.06, spiky: 1.07, curly: 1.22, afro: 1.42, mohawk: 1.0 }[st];
-    const node = 'head', crown = chinP.clone().add(axis);
-    if (BIG) {
-      const Sx = S.map((q) => [q[0], q[1] * BIG, q[2] * BIG, q[3] * BIG * (st === 'afro' ? 1.05 : 1), q[4]]);
-      const keep = st === 'mohawk' ? (k, f, s) => k > 0.35 && Math.abs(s) < 0.22 && f < 0.6
-        : st === 'afro' || st === 'curly' ? (k, f) => hairCovers(k, f, 0.05) : (k, f) => hairCovers(k, f, -0.01);
-      const mohawk = st === 'mohawk';
-      tube(Bd, [chinP.clone().addScaledVector(axis, 0.22), crown.clone().addScaledVector(axis, mohawk ? 0.04 : 0)], [node], {
-        stations: Sx.filter((q) => q[0] >= 0.17).map((q) => [(q[0] - 0.22) / 0.78, q[1] * (mohawk ? 1.1 : 1), q[2] * (mohawk ? 1.16 : 1), q[3] * (mohawk ? 1.18 : 1), q[4]]),
-        segs: 36, n: st === 'afro' ? 2 : 2.15, caps: [false, 'round'], capK: 0.6, color: () => hairC, keep: (k, f, s) => keep(0.22 + k * 0.78, f, s) });
-      if (st === 'short' || st === 'spiky') blob(Bd, surf(0.74, 0, 0.004), [0.06 * hK, 0.022 * hK, 0.02 * hK], hairC, node, { seg: 10, ring: 5, outline: true });   // a fringe
-    }
-    const back = (u, out) => { const c = chinP.clone().addScaledVector(axis, u), s2 = station(S, u); return c.add(V(0, 0, -(s2[3] - (s2[4] || 0)) - (out || 0))); };
-    if (st === 'bun') blob(Bd, back(0.82, 0.03 * hK), [0.04 * hK, 0.04 * hK, 0.04 * hK], hairC, node, { seg: 12, ring: 8, outline: true });
-    if (st === 'spiky') for (let i = 0; i < 9; i++) {
-      const a = i / 9 * Math.PI * 2, base = chinP.clone().addScaledVector(axis, 0.86).add(V(Math.cos(a) * 0.045 * hK, 0, Math.sin(a) * 0.05 * hK - 0.01));
-      const tip = base.clone().add(V(Math.cos(a) * 0.04, 0.05 * hK, Math.sin(a) * 0.04 - 0.01));
-      tube(Bd, [base, tip], [node], { stations: [[0, 0.022 * hK, 0.022 * hK, 0.022 * hK], [1, 0.003, 0.003, 0.003]], segs: 6, color: () => hairC, caps: [false, true] });
-    }
-    if (st === 'long' || st === 'ponytail') {
-      const tail = st === 'ponytail', top = back(tail ? 0.66 : 0.6, tail ? 0.025 : 0.0), end = top.clone().add(V(0, -(tail ? 0.26 : 0.3) * hK, tail ? -0.03 : -0.015));
-      tube(Bd, [top, top.clone().lerp(end, 0.5), end], [node, node], {
-        stations: tail ? [[0, 0.025 * hK, 0.025 * hK, 0.025 * hK], [1, 0.022 * hK, 0.02 * hK, 0.02 * hK], [2, 0.006, 0.006, 0.006]]
-          : [[0, 0.085 * hK, 0.035 * hK, 0.035 * hK], [1, 0.09 * hK, 0.028 * hK, 0.028 * hK], [2, 0.078 * hK, 0.014 * hK, 0.014 * hK]],
-        segs: 14, caps: [true, 'round'], color: () => hairC,
-        extra: (k, p, w) => { const f = sstep(0.3, 2, k) * 0.6; w[0][1] = 1 - f; w.push(['spine4', f]); } });
-    }
-    const bd = L.hair.beard;
-    if (bd === 'full' || bd === 'goatee') {
-      const wide = bd === 'full';
-      tube(Bd, [chinP.clone().addScaledVector(axis, -0.02), chinP.clone().addScaledVector(axis, wide ? 0.33 : 0.2)], [node], {
-        stations: S.filter((q) => q[0] <= 0.38).map((q) => [q[0] / 0.38, q[1] * 1.08, q[2] * 1.1, q[3] * 1.05, q[4]]), segs: 22, n: 2.1, caps: ['round', false], color: () => hairC,
-        keep: (k, f, s) => (wide ? f > -0.35 : f > 0.55 && Math.abs(s) < 0.3) && !(k > 0.55 && Math.abs(s) < 0.35 && f > 0.6 && k < 0.75) });
-    }
-    if (bd === 'mustache' || bd === 'full' || bd === 'goatee') blob(Bd, surf(0.29, 0, 0.003), [0.026 * hK, 0.007 * hK, 0.01 * hK], hairC, node, { seg: 10, ring: 5 });
-  }
-
-  // ---- putting it on a character
-  const toonRamp = (() => { const d = new Uint8Array([90, 170, 255]); const t = new T.DataTexture(d, 3, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
-  const SKINS = new Map();   // character -> { mesh, line, look }
-  const LK = { view: 'skin' };
-  function greyMeshes(c) {
-    const out = [];
-    (function collect(o) { if (o.userData.shift || o.userData.skinPart) return; if (o.isMesh) out.push(o); for (const k of o.children) collect(k); })(c.rig);
-    return out;
-  }
-  function makeSkin(c, look) {
-    dropSkin(c);
-    if (c.creature || !c.spec || !c.spec.defs) return null;
-    const L = full(look), Bd = bodyGeometry(c, L), geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(Bd.pos, 3));
-    geo.setAttribute('color', new T.Float32BufferAttribute(Bd.col, 3));
-    geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(Bd.si, 4));
-    geo.setAttribute('skinWeight', new T.Float32BufferAttribute(Bd.sw, 4));
-    geo.setIndex(Bd.idx); geo.computeVertexNormals();
-    const rest = {}; for (const d of c.spec.defs) rest[d.name] = V(...d.p).add(d.parent ? rest[d.parent] : V(0, 0, 0));
-    const bones = Bd.bones.map((n) => c.nodes[n]), inv = Bd.bones.map((n) => new T.Matrix4().makeTranslation(-rest[n].x, -rest[n].y, -rest[n].z));
-    // the rig holds its scale: rest positions are in the rig's own units, so bind against the rig's world at rest
-    const skel = new T.Skeleton(bones, inv);
-    const mat = L.style.shading === 'smooth' ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }) : new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp });
-    const mesh = new T.SkinnedMesh(geo, mat);
-    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.noBatch = mesh.userData.dynamic = true; mesh.name = 'skin:' + c.name;
-    mesh.bind(skel, new T.Matrix4());
-    scene.add(mesh);
-    let line = null;
-    if (L.style.outline !== false) {   // an ink outline: the same body pushed out along its normals, drawn inside out
-      const n = geo.getAttribute('normal'), p = geo.getAttribute('position'), op = new Float32Array(p.array.length), th = 0.0055;
-      for (let i = 0; i < p.count; i++) { const k = Bd.ol[i] ? th : 0; op[i * 3] = p.getX(i) + n.getX(i) * k; op[i * 3 + 1] = p.getY(i) + n.getY(i) * k; op[i * 3 + 2] = p.getZ(i) + n.getZ(i) * k; }
-      const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(op, 3));
-      lg.setAttribute('skinIndex', geo.getAttribute('skinIndex')); lg.setAttribute('skinWeight', geo.getAttribute('skinWeight'));
-      const keep = []; for (let i = 0; i < Bd.idx.length; i += 3) if (Bd.ol[Bd.idx[i]] && Bd.ol[Bd.idx[i + 1]] && Bd.ol[Bd.idx[i + 2]]) keep.push(Bd.idx[i], Bd.idx[i + 1], Bd.idx[i + 2]);
-      lg.setIndex(keep);
-      line = new T.SkinnedMesh(lg, new T.MeshBasicMaterial({ color: 0x17191c, side: T.BackSide }));
-      line.frustumCulled = false; line.userData.noBatch = line.userData.dynamic = true;
-      line.bind(skel, new T.Matrix4()); scene.add(line);
-    }
-    const S = { mesh, line, look: L, rig: c.rig, grey: greyMeshes(c), verts: Bd.pos.length / 3 };
-    SKINS.set(c, S);
-    return S;
-  }
-  function dropSkin(c) {
-    const S = SKINS.get(c); if (!S) return;
-    gb.render.dispose(S.mesh); if (S.line) gb.render.dispose(S.line);
-    for (const m of S.grey) m.visible = true;
-    SKINS.delete(c);
-  }
-  const lookOf = (c) => (c && c.bodyCfg && c.bodyCfg.look) || null;
-  gb.on('character', (c) => { if (lookOf(c)) makeSkin(c, lookOf(c)); });
-  gb.on('rebuild', (c) => { if (lookOf(c)) makeSkin(c, lookOf(c)); else dropSkin(c); });
-  gb.on('characterGone', (c) => dropSkin(c));
-  gb.phase('pose', () => {
-    for (const [c, S] of SKINS) {
-      if (S.rig !== c.rig) { makeSkin(c, S.look); continue; }
-      const on = !c.off && !c.morph && c.rig.visible && !c.creature;
-      S.mesh.visible = on && LK.view !== 'skeleton'; if (S.line) S.line.visible = S.mesh.visible;
-      const showGrey = LK.view !== 'skin' || !on;
-      for (const m of S.grey) if (!m.userData.swapped) m.visible = showGrey;
-    }
-  });
-  function applyLook(c, look) {
-    c = c || gb.hero.hero;
-    const L = full(look), cfg = Object.assign({}, c.bodyCfg, rigCfg(L), { look: L, colors: c.bodyCfg && c.bodyCfg.colors });
-    gb.character.rebuild(c, cfg, cfg.colors);
-    if (c === gb.hero.hero && gb.game.hero) gb.game.hero.look = L;
-    return c;
-  }
-  function setView(v) {
-    LK.view = v || { skin: 'skeleton', skeleton: 'both', both: 'skin' }[LK.view];
-    gb.ui.toast('View: ' + LK.view);
-    return LK.view;
-  }
-  gb.input.action('skinView', { keys: ['Minus'], hint: 'skin / skeleton view', players: 'one', when: () => SKINS.size > 0 });
-  gb.phase('input', () => { if (gb.input.one.pressed('skinView')) setView(); });
-  return { DEFAULT, full, rigCfg, makeSkin, dropSkin, applyLook, SKINS, LK, HAIR, BEARDS, TOPS, BOTTOMS, SHOES, SLEEVES, SHAPES,
-    kit: {
-      applyLook: (c, look) => applyLook(c, look), look: (c) => clone(lookOf(c || gb.hero.hero) || null), defaultLook: () => clone(DEFAULT),
-      lookDesign: (look) => { const L = full(look); return Object.assign(rigCfg(L), { name: L.name, look: L }); },
-      removeLook: (c) => { c = c || gb.hero.hero; const cfg = Object.assign({}, c.bodyCfg); delete cfg.look; gb.character.rebuild(c, cfg, cfg.colors); },
-      skinView: (v) => setView(v), skinStats: (c) => { const S = SKINS.get(c || gb.hero.hero); return S ? { verts: S.mesh.geometry.getAttribute('position').count, bones: S.mesh.skeleton.bones.length, outline: !!S.line } : null }
-    } };
-});
-
-// ===== kits/brief  (src/kits/brief.js)
-GB.layer = 'kits';
-/* BRIEF: a character written the way a character artist works, in layers, read into a look (kits/looks), and a look
-   written back out as a brief. No AI is needed: it reads the terms and numbers artists use.
-
-     proportions  "man, 1.85 m, 7 heads, shoulders 3 head-widths, short legs, long arms"
-     silhouette   "square, top-heavy"  (round · square · triangle; top-heavy, pear, lanky, stocky)
-     masses       "barrel chest, thick neck, big hands, thin forearms, muscular, a bit of a gut"
-     face         "wide jaw, small deep-set eyes, heavy brow, broken nose, thin lips, angry, green eyes"
-     hair         "short black hair, full beard"
-     clothing     "navy work jacket open over a white undershirt, sleeves rolled, jeans, boots"
-     colours      "skin deep brown; rust, navy, off-white"
-     motion       "heavy, slow to start"
-
-   Any number can also be given exactly as "<name> x<number>" (shoulders x1.12, jaw x1.3, fat x0.4), which is how a
-   look is written back. kit.readBrief(brief) -> look, kit.writeBrief(look) -> brief, kit.briefLayers().
-   The library keeps looks on this device and in files: kit.saveLook(look, name), kit.savedLooks(), kit.loadLook(name),
-   kit.deleteLook(name), kit.lookFile(look) -> file text, kit.readLookFile(text) -> look, kit.castLook(id, look). */
-GB.module('brief', { needs: ['looks', 'ui'] }, (gb) => {
-  const LAYERS = [
-    ['name', 'Name', 'Dock worker'],
-    ['proportions', 'Proportions', 'man, 1.8 m, 7.5 heads, broad shoulders, short legs'],
-    ['silhouette', 'Silhouette and shape', 'square, top-heavy'],
-    ['masses', 'Masses and forms', 'barrel chest, thick neck, big hands, muscular'],
-    ['face', 'Face', 'wide jaw, small deep-set eyes, heavy brow, broken nose, calm'],
-    ['hair', 'Hair', 'short dark brown hair, stubble'],
-    ['clothing', 'Clothing', 'navy jacket open over a white undershirt, sleeves rolled, jeans, boots'],
-    ['colours', 'Colours', 'skin tan'],
-    ['motion', 'Pose and motion', 'heavy']
-  ];
-  const COLORS = { black: '#1d1d1f', white: '#f2f0ea', 'off-white': '#e9e4da', cream: '#efe3c6', ivory: '#f3edda', grey: '#7d838a', gray: '#7d838a', silver: '#b9bec4',
-    charcoal: '#36393e', red: '#b33a35', crimson: '#9c1f2e', maroon: '#6b2230', burgundy: '#6e2233', pink: '#e48aa6', rose: '#c9667a', orange: '#d96d2b', rust: '#a4502b',
-    copper: '#b3673a', amber: '#d99a2b', yellow: '#e2c440', gold: '#c9a23a', mustard: '#c4a02e', olive: '#6f7436', green: '#3f8a4a', 'forest green': '#2f5a37', lime: '#8fc23e',
-    teal: '#2b8a86', turquoise: '#3cb5ad', cyan: '#3fb6cf', blue: '#3d6fb0', 'sky blue': '#76b0e0', navy: '#22304d', denim: '#4a6a93', indigo: '#3a3d82', purple: '#6c4a9c',
-    violet: '#7d5ab5', lavender: '#b3a2d6', brown: '#6e4a32', 'dark brown': '#3b2a20', tan: '#c49a6c', khaki: '#b5a77c', beige: '#d8c7a4', camel: '#b98c56', chocolate: '#4a2f22',
-    blonde: '#d8b25a', blond: '#d8b25a', ginger: '#b8562c', auburn: '#8a3b26', brunette: '#4a3022', 'jet black': '#0f0f12', 'platinum': '#e6dfc8', hazel: '#7a5a2e' };
-  const SKIN = { pale: '#f1d5c0', fair: '#ecc7a8', light: '#e2b893', medium: '#c8956c', olive: '#b5885d', tan: '#b07e55', brown: '#8a5a3c', 'deep brown': '#5e3b28', dark: '#4e3022', deep: '#45291c' };
-  const COLOR_RX = new RegExp('(#[0-9a-f]{6}|' + Object.keys(COLORS).sort((a, b) => b.length - a.length).map((q) => q.replace('-', '\\-')).join('|') + ')', 'g');
-  const BIG = ['thick', 'big', 'broad', 'wide', 'heavy', 'large', 'strong', 'full', 'muscular', 'bulging', 'long'], HUGE = ['huge', 'massive', 'barrel', 'enormous', 'giant'];
-  const SMALL = ['thin', 'small', 'skinny', 'narrow', 'slim', 'tiny', 'slender', 'lean', 'wiry', 'short', 'weak', 'little'];
-  const PARTS = { neck: 'neck', chest: 'chest', torso: 'chest', ribcage: 'chest', belly: 'belly', gut: 'belly', stomach: 'belly', paunch: 'belly', waist: 'waist',
-    thighs: 'thighs', thigh: 'thighs', calves: 'calves', calf: 'calves', biceps: 'upperArms', 'upper arms': 'upperArms', arms: 'upperArms', forearms: 'forearms', hands: 'hands', feet: 'feet' };
-  const NUMERIC = ['height', 'headsTall', 'legs', 'arms', 'shoulders', 'hips', 'build', 'muscle', 'fat'];
-  const PARTKEYS = ['neck', 'chest', 'belly', 'waist', 'thighs', 'calves', 'upperArms', 'forearms', 'hands', 'feet'];
-  const FACEKEYS = ['jaw', 'chin', 'cheeks', 'brow', 'eyes', 'eyeSpacing', 'nose', 'noseWidth', 'mouth', 'lips', 'ears'];
-  const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b').test(t));
-  const r2 = (v) => Math.round(v * 100) / 100;
-  function exact(t, L) {   // "<name> x1.2" for any number in the look
-    const rx = /([a-z]+)\s*[x×]\s*(\d+(?:\.\d+)?)/gi; let m;
-    while ((m = rx.exec(t))) {
-      const k = m[1].toLowerCase(), v = +m[2], key = NUMERIC.concat(PARTKEYS, FACEKEYS).find((q) => q.toLowerCase() === k);
-      if (!key) continue;
-      if (PARTKEYS.includes(key)) L.parts[key] = v; else if (FACEKEYS.includes(key)) L.face[key] = v; else L[key] = v;
-    }
-  }
-  const colorsIn = (t) => (t.match(COLOR_RX) || []).map((c) => (c[0] === '#' ? c : COLORS[c]));
-  function readBrief(brief) {
-    const B = {}; for (const k of Object.keys(brief || {})) B[k] = String(brief[k] || '').toLowerCase();
-    const L = gb.looks.full({}), all = Object.values(B).join(' . ');
-    if (brief && brief.name) L.name = String(brief.name).trim() || L.name;
-    // proportions
-    const p = B.proportions || '';
-    if (has(all, ['woman', 'female', 'lady', 'girl', 'she', 'her'])) L.body = 'woman';
-    if (has(all, ['man', 'male', 'guy', 'he', 'his', 'boy'])) L.body = 'man';
-    if (has(p, ['child', 'kid', 'boy', 'girl', 'young child'])) L.body = 'child';
-    if (has(p, ['old', 'elder', 'elderly', 'aged'])) L.body = 'elder';
-    L.height = { woman: 1.68, man: 1.8, child: 1.2, elder: 1.66 }[L.body];
-    L.headsTall = { child: 5 }[L.body] || 7.5;
-    let m;
-    if ((m = p.match(/(\d+(?:\.\d+)?)\s*heads?/))) L.headsTall = +m[1];
-    if ((m = p.match(/(\d(?:\.\d+)?)\s*m\b/))) L.height = +m[1];
-    else if ((m = p.match(/(\d{2,3})\s*cm/))) L.height = +m[1] / 100;
-    else if ((m = p.match(/(\d)\s*(?:ft|foot|feet|')\s*(\d{1,2})?/))) L.height = r2((+m[1] * 12 + (+m[2] || 0)) * 0.0254);
-    else if (has(p, ['very tall', 'giant'])) L.height += 0.2; else if (has(p, ['tall'])) L.height += 0.1; else if (has(p, ['very short', 'tiny'])) L.height -= 0.2; else if (has(p, ['short'])) L.height -= 0.1;
-    if ((m = p.match(/shoulders?\s*(\d(?:\.\d+)?)\s*head[- ]?widths?/))) L.shoulders = r2(+m[1] / 2.6);
-    else if (has(p + (B.silhouette || ''), ['broad shoulders', 'wide shoulders', 'big shoulders'])) L.shoulders = 1.15; else if (has(p, ['narrow shoulders', 'sloped shoulders'])) L.shoulders = 0.88;
-    if (has(p, ['short legs'])) L.legs = 0.86; else if (has(p, ['long legs', 'leggy'])) L.legs = 1.14;
-    if (has(p, ['long arms'])) L.arms = 1.1; else if (has(p, ['short arms'])) L.arms = 0.9;
-    if (has(p + (B.silhouette || ''), ['wide hips', 'broad hips', 'curvy'])) L.hips = 1.18; else if (has(p, ['narrow hips'])) L.hips = 0.88;
-    // silhouette and masses
-    const s = (B.silhouette || '') + ' . ' + (B.masses || '');
-    if (has(s, ['square', 'boxy', 'blocky', 'rectangular'])) L.shape = 'square';
-    if (has(s, ['triangle', 'v-shape', 'v-shaped', 'inverted triangle', 'top-heavy'])) { L.shape = 'triangle'; L.shoulders = Math.max(L.shoulders, 1.12); }
-    if (has(s, ['round', 'circle', 'soft', 'pear', 'bottom-heavy', 'curvy'])) L.shape = 'round';
-    if (has(s, ['pear', 'bottom-heavy'])) L.hips = Math.max(L.hips, 1.15);
-    if (has(s, ['lanky', 'skinny', 'gaunt', 'thin', 'wiry', 'slender'])) { L.build = 0.2; L.fat = 0.05; }
-    if (has(s, ['stocky', 'chunky', 'heavyset', 'heavy-set', 'burly', 'big'])) { L.build = 0.8; L.fat = Math.max(L.fat, 0.45); }
-    if (has(s, ['fat', 'overweight', 'chubby', 'plump', 'obese', 'round belly', 'gut', 'paunch'])) L.fat = has(s, ['obese', 'very fat']) ? 0.95 : 0.7;
-    if (has(s, ['muscular', 'ripped', 'buff', 'brawny', 'strong'])) { L.muscle = has(s, ['ripped', 'huge muscles', 'bodybuilder']) ? 0.95 : 0.8; L.build = Math.max(L.build, 0.65); }
-    if (has(s, ['athletic', 'fit', 'toned'])) { L.muscle = Math.max(L.muscle, 0.6); L.fat = Math.min(L.fat, 0.2); }
-    if (has(s, ['soft', 'flabby'])) { L.muscle = 0.15; L.fat = Math.max(L.fat, 0.5); }
-    for (const [word, part] of Object.entries(PARTS)) {
-      const rx = new RegExp('\\b(' + BIG.concat(HUGE, SMALL).join('|') + ')\\s+(?:\\w+\\s+)?' + word + '\\b');
-      const q = s.match(rx); if (!q) continue;
-      const a = q[1]; L.parts[part] = HUGE.includes(a) ? 1.4 : BIG.includes(a) ? 1.22 : 0.8;
-    }
-    if (has(s, ['beer belly', 'pot belly', 'potbelly'])) L.parts.belly = 1.4;
-    // face
-    const f = B.face || '', F = L.face;
-    const set = (rx, key, big, small) => { const q = f.match(rx); if (q) F[key] = (HUGE.concat(BIG).includes(q[1]) || ['square', 'strong', 'pointed', 'heavy', 'wide-set', 'flat', 'full', 'thick', 'bushy', 'prominent', 'jutting'].includes(q[1])) ? big : small; };
-    set(/\b(wide|square|strong|broad|heavy|big|narrow|soft|weak|small|delicate|slim|jutting)\s+jaw/, 'jaw', 1.3, 0.82);
-    set(/\b(pointed|strong|long|big|prominent|jutting|weak|small|receding|short)\s+chin/, 'chin', 1.3, 0.8);
-    set(/\b(heavy|thick|bushy|big|strong|prominent|thin|light|fine|small)\s+(?:brows?|eyebrows)/, 'brow', 1.45, 0.75);
-    set(/\b(big|large|wide|huge|round|small|narrow|beady|tiny)\s+(?:\w+\s+)?eyes/, 'eyes', 1.25, 0.78);
-    set(/\b(big|large|long|huge|prominent|small|button|tiny|short|thin)\s+(?:\w+\s+)?nose/, 'nose', 1.3, 0.78);
-    set(/\b(wide|flat|broad|big|thin|narrow|pointed)\s+nose/, 'noseWidth', 1.3, 0.8);
-    set(/\b(wide|big|large|small|tiny|narrow)\s+mouth/, 'mouth', 1.25, 0.8);
-    set(/\b(full|thick|big|plump|thin|small|narrow)\s+lips/, 'lips', 1.45, 0.7);
-    set(/\b(big|large|huge|prominent|small|tiny)\s+ears/, 'ears', 1.35, 0.8);
-    set(/\b(round|full|chubby|big|high|sharp|hollow|gaunt|thin)\s+cheeks/, 'cheeks', 1.2, 0.88);
-    if (has(f, ['deep-set', 'deep set', 'sunken'])) F.eyes = Math.min(F.eyes, 0.85);
-    if (has(f, ['wide-set', 'wide set', 'far apart'])) F.eyeSpacing = 1.15; else if (has(f, ['close-set', 'close set', 'close together'])) F.eyeSpacing = 0.88;
-    if (has(f, ['broken nose', 'crooked nose'])) F.noseWidth = Math.max(F.noseWidth, 1.15);
-    if ((m = f.match(COLOR_RX)) && /eyes/.test(f)) { const q = f.match(new RegExp(COLOR_RX.source + '\\s+eyes')); if (q) F.eyeColor = q[1][0] === '#' ? q[1] : COLORS[q[1]]; }
-    if (has(f, ['blue eyes'])) F.eyeColor = '#4b7bb5'; if (has(f, ['green eyes'])) F.eyeColor = '#4f8a4a'; if (has(f, ['grey eyes', 'gray eyes'])) F.eyeColor = '#7d8a96';
-    F.expression = has(f, ['happy', 'smiling', 'smile', 'cheerful', 'friendly']) ? 'happy' : has(f, ['angry', 'scowl', 'scowling', 'grumpy', 'stern', 'fierce', 'mean']) ? 'angry'
-      : has(f, ['sad', 'gloomy', 'melancholy']) ? 'sad' : has(f, ['tired', 'sleepy', 'weary', 'bored']) ? 'tired' : has(f, ['worried', 'nervous', 'anxious']) ? 'worried' : 'calm';
-    // hair
-    const h = B.hair || '', H = L.hair;
-    H.style = has(h, ['bald', 'shaved head', 'no hair']) ? 'bald' : has(h, ['buzz', 'buzzed', 'crew cut', 'shaved', 'cropped']) ? 'buzz' : has(h, ['afro']) ? 'afro'
-      : has(h, ['mohawk', 'mohican']) ? 'mohawk' : has(h, ['bun', 'topknot']) ? 'bun' : has(h, ['ponytail', 'pony tail']) ? 'ponytail' : has(h, ['curly', 'curls']) ? 'curly'
-      : has(h, ['long']) ? 'long' : has(h, ['spiky', 'spikes', 'spiked']) ? 'spiky' : h.trim() ? 'short' : H.style;
-    const hc = colorsIn(h.replace(/\b(beard|stubble|goatee|mustache|moustache)\b.*/, ''));
-    if (hc.length) H.color = hc[0];
-    if (has(h, ['grey', 'gray', 'silver', 'white']) && !hc.length) H.color = '#a9acb0';
-    H.beard = has(h, ['full beard', 'big beard', 'long beard', 'bushy beard']) ? 'full' : has(h, ['goatee']) ? 'goatee' : has(h, ['mustache', 'moustache']) ? 'mustache'
-      : has(h, ['stubble', 'scruff', 'five o\'clock', 'unshaven']) ? 'stubble' : has(h, ['beard', 'bearded']) ? 'full' : 'none';
-    // clothing, and the colours named with each piece
-    const c = B.clothing || '', Cl = L.clothes, Cc = L.colors;
-    Cl.top = has(c, ['dress', 'gown', 'sundress']) ? 'dress' : has(c, ['coat', 'trench', 'overcoat', 'greatcoat']) ? 'coat' : has(c, ['jacket', 'blazer', 'bomber', 'windbreaker']) ? 'jacket'
-      : has(c, ['hoodie', 'hooded']) ? 'hoodie' : has(c, ['button-up', 'button up', 'dress shirt', 'flannel', 'shirt']) && !has(c, ['t-shirt', 'tee', 'tshirt']) ? 'shirt'
-      : has(c, ['t-shirt', 'tee', 'tshirt']) ? 'tee' : has(c, ['tank', 'vest', 'sleeveless', 'singlet', 'undershirt']) ? 'tank' : has(c, ['shirtless', 'topless', 'bare chest', 'bare-chested']) ? 'none' : Cl.top;
-    Cl.bottom = has(c, ['shorts']) ? 'shorts' : has(c, ['skirt', 'kilt']) ? 'skirt' : has(c, ['pants', 'jeans', 'trousers', 'slacks', 'cargo', 'leggings', 'overalls']) ? 'pants' : Cl.bottom;
-    Cl.shoes = has(c, ['barefoot', 'bare feet', 'no shoes']) ? 'none' : has(c, ['boots', 'boot']) ? 'boots' : has(c, ['shoes', 'sneakers', 'trainers', 'sandals', 'loafers', 'heels']) ? 'shoes' : Cl.shoes;
-    Cl.sleeves = has(c, ['rolled', 'rolled up', 'sleeves rolled']) ? 'rolled' : has(c, ['long sleeve', 'long-sleeved', 'long sleeves']) ? 'long' : has(c, ['short sleeve', 'short-sleeved', 'short sleeves']) ? 'short'
-      : ['shirt', 'jacket', 'coat', 'hoodie'].includes(Cl.top) ? 'long' : 'short';
-    const garment = (words) => { const q = c.match(new RegExp(COLOR_RX.source + '\\s+(?:[a-z-]+\\s+){0,2}?(?:' + words.join('|') + ')')); return q ? (q[1][0] === '#' ? q[1] : COLORS[q[1]]) : null; };
-    const gTop = garment(['dress', 'coat', 'trench', 'jacket', 'blazer', 'hoodie', 'shirt', 't-shirt', 'tee', 'tank', 'vest', 'top', 'sweater', 'gown']);
-    const gUnder = garment(['undershirt', 'tee', 't-shirt', 'tank', 'shirt']), gBot = garment(['pants', 'jeans', 'trousers', 'shorts', 'skirt', 'slacks', 'leggings', 'cargo', 'overalls']), gShoe = garment(['boots', 'shoes', 'sneakers', 'trainers', 'sandals']);
-    if (gTop) Cc.top = gTop; if (gBot) Cc.bottom = gBot; if (gShoe) Cc.shoes = gShoe;
-    if (gUnder && gUnder !== gTop && /\b(over|under)\b/.test(c)) Cc.under = gUnder;
-    if (has(c, ['jeans', 'denim']) && !gBot) Cc.bottom = COLORS.denim;
-    // colours: a skin word, then a palette for anything not already named
-    const k = B.colours || B.colors || '';
-    const sk = k.match(/skin\s+(?:is\s+|tone\s+)?(deep brown|pale|fair|light|medium|olive|tan|brown|dark|deep|#[0-9a-f]{6})/) || k.match(/\b(pale|fair|light|medium|olive|tan|brown|dark|deep)\s+skin/) || all.match(/\b(pale|fair|olive|tan|dark|deep brown)[- ]skinned/);
-    if (sk) Cc.skin = sk[1][0] === '#' ? sk[1] : SKIN[sk[1]];
-    const pal = colorsIn(k.replace(/skin\s+(?:is\s+|tone\s+)?[a-z# 0-9]+?(;|,|$)/, ''));
-    const free = ['top', 'bottom', 'shoes', 'under'].filter((q) => !(q === 'top' && gTop) && !(q === 'bottom' && gBot) && !(q === 'shoes' && gShoe) && !(q === 'under' && gUnder));
-    pal.forEach((col, i) => { if (free[i]) Cc[free[i]] = col; });
-    // motion
-    const mo = B.motion || '';
-    L.motion = has(mo, ['heavy', 'slow', 'lumbering', 'plodding', 'trudging']) ? 'heavy' : has(mo, ['light', 'bouncy', 'quick', 'nimble', 'fast', 'agile', 'springy']) ? 'nimble' : 'normal';
-    // exact numbers win
-    for (const t of Object.values(B)) exact(t, L);
-    return L;
-  }
-  const word = (v, big, small, mid) => (v > 1.08 ? big : v < 0.93 ? small : mid || '');
-  const nameOf = (hex) => { const e = Object.entries(COLORS).find((q) => q[1].toLowerCase() === String(hex).toLowerCase()); return e ? e[0] : hex; };
-  function writeBrief(look) {
-    const L = gb.looks.full(look), P = L.parts, F = L.face, x = (n, v) => (Math.abs(v - 1) > 0.005 ? n + ' x' + r2(v) : '');
-    const list = (a) => a.filter(Boolean).join(', ');
-    return {
-      name: L.name || 'Character',
-      proportions: list([L.body, L.height.toFixed(2) + ' m', r2(L.headsTall) + ' heads', x('shoulders', L.shoulders), x('hips', L.hips), x('legs', L.legs), x('arms', L.arms)]),
-      silhouette: list([L.shape, 'build x' + r2(L.build)]),
-      masses: list(['muscle x' + r2(L.muscle), 'fat x' + r2(L.fat)].concat(PARTKEYS.map((k) => x(k, P[k])))),
-      face: list(FACEKEYS.map((k) => x(k, F[k])).concat([nameOf(F.eyeColor) + ' eyes', F.expression])),
-      hair: list([L.hair.style === 'bald' ? 'bald' : nameOf(L.hair.color) + ' ' + L.hair.style + ' hair', L.hair.beard === 'none' ? '' : L.hair.beard === 'full' ? 'full beard' : L.hair.beard]),
-      clothing: list([L.clothes.top === 'none' ? 'shirtless' : nameOf(L.colors.top) + ' ' + L.clothes.top, ['jacket', 'coat'].includes(L.clothes.top) ? 'open over a ' + nameOf(L.colors.under) + ' undershirt' : '',
-        L.clothes.top === 'none' || L.clothes.top === 'tank' ? '' : 'sleeves ' + L.clothes.sleeves, L.clothes.top === 'dress' || L.clothes.bottom === 'none' ? '' : nameOf(L.colors.bottom) + ' ' + L.clothes.bottom,
-        L.clothes.shoes === 'none' ? 'barefoot' : nameOf(L.colors.shoes) + ' ' + L.clothes.shoes]),
-      colours: 'skin ' + (Object.entries(SKIN).find((q) => q[1] === L.colors.skin) || [L.colors.skin])[0],
-      motion: L.motion
-    };
-  }
-  // ---- the library
-  const KEY = 'greybox2-looks';
-  const lib = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (err) { return {}; } };
-  const keep = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (err) { return false; } };
-  function lookFile(look) { const L = gb.looks.full(look); return JSON.stringify({ format: 'greybox-look', v: 1, name: L.name, brief: writeBrief(L), look: L }, null, 1); }
-  function readLookFile(text) {
-    const o = typeof text === 'string' ? JSON.parse(text) : text;
-    if (o && o.format === 'greybox-look') return gb.looks.full(o.look);
-    if (o && o.look) return gb.looks.full(o.look);   // a cast design or a hero with a look
-    if (o && (o.clothes || o.face || o.hair)) return gb.looks.full(o);
-    throw new Error('Not a greybox look file');
-  }
-  return { LAYERS, COLORS, SKIN, readBrief, writeBrief, lookFile, readLookFile,
-    kit: {
-      readBrief: (b) => readBrief(b), writeBrief: (look) => writeBrief(look), briefLayers: () => LAYERS.map((q) => ({ key: q[0], label: q[1], example: q[2] })),
-      saveLook: (look, name) => { const L = gb.looks.full(look); L.name = name || L.name; const o = lib(); o[L.name] = L; return keep(o) ? L.name : null; },
-      savedLooks: () => Object.keys(lib()), loadLook: (name) => { const L = lib()[name]; return L ? gb.looks.full(L) : null; },
-      deleteLook: (name) => { const o = lib(); delete o[name]; return keep(o); },
-      lookFile: (look) => lookFile(look), readLookFile: (text) => readLookFile(text),
-      castLook: (id, look) => { const d = gb.kit.lookDesign(look); gb.game.cast = gb.game.cast || {}; gb.game.cast[id] = d; return d; }
-    } };
-});
-
-// ===== kits/builder  (src/kits/builder.js)
-GB.layer = 'kits';
-/* BUILDER: the character builder. Menu > Character opens a panel down the side: pick the hero or a cast design,
-   shape the body (preset, height, build, shoulders, hips, head, arms, spine, posture, joints), its colours and how it
-   moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
-   of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
-   B opens it on the keyboard. */
-GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig', 'motion', 'creatures'] }, (gb) => {
-  const game = gb.game, hero = gb.hero.hero;
-  const FIELDS = [   // [key, label, min, max, step]
-    ['height', 'Height', 1.0, 2.3, 0.01, ' m'], ['build', 'Build (slim .. heavy)', 0, 1, 0.01, ''],
-    ['shoulder', 'Shoulder width', 0.11, 0.2, 0.002, ''], ['pelvisSide', 'Hip width', 0.04, 0.09, 0.001, ''],
-    ['headK', 'Head size', 0.8, 1.6, 0.01, ''], ['armK', 'Arm length', 0.8, 1.25, 0.01, ''], ['spineK', 'Spine length', 0.85, 1.25, 0.01, ''],
-    ['lumbar', 'Lower back curve', 0, 1.5, 0.05, ''], ['stoop', 'Stoop', 0, 1, 0.05, ''], ['jointK', 'Joint size', 0.7, 1.5, 0.01, '']
-  ];
-  const MOVE_FIELDS = [['speed', 'Speed', 0.6, 1.6], ['jump', 'Jump', 0.6, 1.6], ['climb', 'Climbing', 0.5, 2], ['strength', 'Strength (weight in a shove)', 0.5, 4]];
-  const MOVE_NAMES = { doubleJump: 'double jump', wallJump: 'wall jump', wallRun: 'wall-run', vault: 'vault', ledgeHang: 'ledge hang', climb: 'climb green walls', roll: 'roll', slide: 'slide', kick: 'kick' };
-  const COLOR_KEYS = [['spine', 'Spine and centre'], ['left', 'Left side'], ['right', 'Right side'], ['bone', 'Bones'], ['skull', 'Skull']];
-  const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
-  const st = { who: 'hero', cfg: null, preview: null };
-
-  // What is being edited: the hero's config, or a cast design (with a preview character standing in front of her).
-  const full = (cfg) => {
-    if (cfg.species) return { species: cfg.species, size: cfg.size || 1, name: cfg.name, colors: Object.assign({}, gb.rig.COLORS, { bone: gb.creatures.SPECIES[cfg.species].bone }, cfg.colors || {}), moves: JSON.parse(JSON.stringify(cfg.moves || {})) };
-    const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors), moves: JSON.parse(JSON.stringify(cfg.moves || {})) });
-  };
-  function load(who) {
-    st.who = who;
-    const src = who === 'hero' ? game.hero || {} : game.cast[who] || {};
-    st.cfg = full(src);
-    if (src.name) st.cfg.name = src.name;
-    if (src.movement) st.cfg.movement = src.movement;
-    if (st.preview) { gb.character.remove(st.preview); st.preview = null; }
-    if (who !== 'hero') {
-      const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
-      st.preview = gb.cast.spawn({ design: who, at: [P.pos.x + fx * 2.2, P.pos.y, P.pos.z + fz * 2.2], yaw: P.yaw + Math.PI, brain: 'idle' });
-    }
-    render();
-  }
-  const target = () => st.preview || hero;
-  // The parts of the config worth keeping: only what differs from the body preset, plus colours and movement.
-  function compact(cfg) {
-    if (cfg.species) {   // a creature: its species, size and colours
-      const o = { species: cfg.species }, base = Object.assign({}, gb.rig.COLORS, { bone: gb.creatures.SPECIES[cfg.species].bone }), colors = {};
-      if (cfg.size && Math.abs(cfg.size - 1) > 1e-3) o.size = +(+cfg.size).toFixed(2);
-      for (const [k] of COLOR_KEYS) if (cfg.colors[k] !== base[k]) colors[k] = cfg.colors[k];
-      if (Object.keys(colors).length) o.colors = colors;
-      if (cfg.name) o.name = cfg.name;
-      return o;
-    }
-    const base = gb.rig.BODIES[cfg.body] || gb.rig.BODIES.woman, out = { body: cfg.body };
-    for (const [k] of FIELDS) if (Math.abs((cfg[k] || 0) - (base[k] || 0)) > 1e-6) out[k] = +(+cfg[k]).toFixed(3);
-    const colors = {};
-    for (const [k] of COLOR_KEYS) if (cfg.colors[k] !== gb.rig.COLORS[k]) colors[k] = cfg.colors[k];
-    if (Object.keys(colors).length) out.colors = colors;
-    if (cfg.movement && cfg.movement !== base.movement) out.movement = cfg.movement;
-    if (cfg.name) out.name = cfg.name;
-    const mv = cfg.moves || {}, keep = {};
-    for (const [k] of MOVE_FIELDS) if (mv[k] !== undefined && Math.abs(mv[k] - 1) > 1e-6) keep[k] = +(+mv[k]).toFixed(2);
-    const off = Object.keys(mv.can || {}).filter((k) => mv.can[k] === false);
-    if (off.length) keep.can = Object.fromEntries(off.map((k) => [k, false]));
-    if (mv.climbAnywhere) keep.climbAnywhere = true;
-    if (mv.stretch) keep.stretch = true;
-    if (mv.powers === false) keep.powers = false;
-    if (Object.keys(keep).length) out.moves = keep;
-    return out;
-  }
-  function apply() {
-    const c = target(), cfg = compact(st.cfg);
-    gb.character.rebuild(c, cfg, st.cfg.colors);
-    if (!st.cfg.species) c.spec.body.movement = st.cfg.movement;
-  }
-  function save() {
-    const cfg = compact(st.cfg);
-    if (st.who === 'hero') game.hero = cfg; else game.cast[st.who] = cfg;
-    gb.emit('designSaved', st.who, cfg);
-    gb.ui.toast(st.who === 'hero' ? 'Hero saved to the game file' : (cfg.name || st.who) + ' saved to the game file');
-  }
-
-  const panel = gb.ui.sheet('builderSheet', 'Character', () => render(), { side: true });
-  function render() {
-    if (!st.cfg) st.cfg = full(game.hero || {});
-    const cfg = st.cfg, ids = Object.keys(game.cast);
-    let h = '<div class="row"><select data-who>' + ['hero'].concat(ids).map((id) => '<option value="' + id + '"' + (id === st.who ? ' selected' : '') + '>' +
-      (id === 'hero' ? 'Hero (player one)' : (game.cast[id].name || id)) + '</option>').join('') + '<option value="+">+ New design</option></select>';
-    if (st.who !== 'hero') h += '<input type="text" data-name value="' + (cfg.name || st.who).replace(/"/g, '&quot;') + '" aria-label="Name" size="12">';
-    h += '</div><h2>Body</h2><div class="row">' + Object.keys(gb.rig.BODIES).map((b) => '<button type="button" data-body="' + b + '" class="' + (!cfg.species && cfg.body === b ? 'on' : '') + '">' + b + '</button>').join('') + '</div>';
-    h += '<div class="row">' + Object.keys(gb.creatures.SPECIES).map((sp) => '<button type="button" data-species="' + sp + '" class="' + (cfg.species === sp ? 'on' : '') + '">' + sp + '</button>').join('') + '</div>';
-    if (cfg.species) h += '<label class="tslider"><span>Size</span><input type="range" min="0.4" max="3" step="0.05" data-size value="' + (cfg.size || 1) + '"><output>×' + (+(cfg.size || 1)).toFixed(2) + '</output></label>';
-    for (const [k, label, lo, hi, step, unit] of cfg.species ? [] : FIELDS) {
-      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" data-k="' + k + '" value="' + cfg[k] + '"><output>' + (+cfg[k]).toFixed(step < 0.01 ? 3 : 2) + unit + '</output></label>';
-    }
-    h += '<h2>Moves</h2><div class="row">' + ['nimble', 'normal', 'heavy'].map((m) => '<button type="button" data-move="' + m + '" class="' + (cfg.movement === m ? 'on' : '') + '">' + m + '</button>').join('') + '</div>';
-    const mv = cfg.moves || {};
-    for (const [k, label, lo, hi] of cfg.species ? [] : MOVE_FIELDS) {
-      const v = mv[k] === undefined ? 1 : mv[k];
-      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
-    }
-    if (!cfg.species) h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button><button type="button" data-stretchy class="' + (mv.stretch ? 'on' : '') + '">stretchy limbs</button><button type="button" data-powers class="' + (mv.powers === false ? '' : 'on') + '">druid powers</button></div>';
-    if (!cfg.species) h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
-    h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
-    h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
-      '<button type="button" data-act="file">Game file</button><button type="button" data-act="reset">Reset</button></div>';
-    h += '<p class="note">Saved designs and placed characters go into the game file; copy it into a new game\'s game.greybox.js to start from this cast.</p><textarea data-file hidden readonly aria-label="Game file"></textarea>';
-    panel.body.innerHTML = h;
-  }
-  let pending = 0;
-  const rebuildSoon = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; apply(); }); };
-  panel.body.addEventListener('input', (e) => {
-    const el = e.target;
-    if (el.dataset.k) { st.cfg[el.dataset.k] = +el.value; const f = FIELDS.find((q) => q[0] === el.dataset.k); el.nextElementSibling.textContent = (+el.value).toFixed(f[4] < 0.01 ? 3 : 2) + f[5]; rebuildSoon(); }
-    if (el.dataset.c) { st.cfg.colors[el.dataset.c] = parseInt(el.value.slice(1), 16); rebuildSoon(); }
-    if (el.hasAttribute('data-size')) { st.cfg.size = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
-    if (el.dataset.mv) { st.cfg.moves = st.cfg.moves || {}; st.cfg.moves[el.dataset.mv] = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
-    if (el.hasAttribute('data-name')) st.cfg.name = el.value;
-  });
-  panel.body.addEventListener('change', (e) => {
-    const el = e.target;
-    if (!el.hasAttribute('data-who')) return;
-    if (el.value === '+') {
-      let n = 1; while (game.cast['design' + n]) n++;
-      game.cast['design' + n] = { name: 'Design ' + n, body: 'man' };
-      load('design' + n);
-    } else load(el.value);
-  });
-  panel.body.addEventListener('click', (e) => {
-    const el = e.target.closest('button'); if (!el) return;
-    if (el.dataset.species) { const keep = st.cfg.name; st.cfg = full({ species: el.dataset.species }); if (keep) st.cfg.name = keep; apply(); render(); }
-    if (el.dataset.body) { const keep = { colors: st.cfg.colors, name: st.cfg.name }; st.cfg = Object.assign(full({ body: el.dataset.body }), { colors: keep.colors }); if (keep.name) st.cfg.name = keep.name; apply(); render(); }
-    if (el.dataset.move) { st.cfg.movement = el.dataset.move; target().spec.body.movement = el.dataset.move; render(); }
-    if (el.dataset.can) {
-      const mv = st.cfg.moves = st.cfg.moves || {}; mv.can = mv.can || {};
-      if (mv.can[el.dataset.can] === false) delete mv.can[el.dataset.can]; else mv.can[el.dataset.can] = false;
-      el.classList.toggle('on', mv.can[el.dataset.can] !== false); apply();
-    }
-    if (el.hasAttribute('data-stretchy')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.stretch = !mv.stretch; el.classList.toggle('on', mv.stretch); apply(); }
-    if (el.hasAttribute('data-powers')) { const mv = st.cfg.moves = st.cfg.moves || {}; if (mv.powers === false) delete mv.powers; else mv.powers = false; el.classList.toggle('on', mv.powers !== false); apply(); }
-    if (el.hasAttribute('data-anywhere')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.climbAnywhere = !mv.climbAnywhere; el.classList.toggle('on', mv.climbAnywhere); apply(); }
-    if (el.dataset.act === 'save') save();
-    if (el.dataset.act === 'reset') { st.cfg = full(st.cfg.species ? { species: st.cfg.species } : { body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
-    if (el.dataset.act === 'place') {
-      save();
-      const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
-      gb.place({ type: 'character', design: st.who, at: [+(P.pos.x + fx * 1.5).toFixed(2), +P.pos.y.toFixed(2), +(P.pos.z + fz * 1.5).toFixed(2)], yaw: +(P.yaw + Math.PI).toFixed(2), brain: 'wander' }, { record: true });
-      gb.ui.toast('Placed');
-    }
-    if (el.dataset.act === 'file') {
-      const ta = panel.body.querySelector('[data-file]'), txt = gb.kit.gameFile();
-      ta.hidden = false; ta.value = txt; ta.select();
-      try { navigator.clipboard.writeText(txt).then(() => gb.ui.toast('Game file copied')); } catch (err) { /* selected instead */ }
-    }
-  });
-  // The camera comes in on whoever is being built.
-  gb.camera.focus('builder', () => {
-    if (!panel.isOpen) return null;
-    const c = target(), P = c.state, yaw = gb.camera.cam.yaw, off = innerWidth > 700 ? 0.75 * c.K : 0;   // the panel covers the right: frame it left of centre
-    return { x: P.pos.x + Math.cos(yaw) * off, y: P.visY + 1.0 * c.K, z: P.pos.z - Math.sin(yaw) * off, dist: 2.8 + 0.6 * c.K };
-  }, 50);
-  const toggle = () => {
-    const open = panel.toggle();
-    gb.ui.lit('bBuilder', open);
-    if (open) { load('hero'); gb.input.pointerLock.want = false; if (document.exitPointerLock) document.exitPointerLock(); }
-    else { gb.input.pointerLock.want = true; if (st.preview) { gb.character.remove(st.preview); st.preview = null; } }
-  };
-  gb.ui.button('bBuilder', 'Character', toggle, { pin: true });
-  gb.input.action('builder', { keys: ['KeyB'], players: 'one', hint: 'character builder' });
-  gb.phase('think', () => { if (gb.input.one.pressed('builder')) toggle(); });
-  gb.on('sheet', (id, open) => { if (id === 'builderSheet' && !open && st.preview) { gb.character.remove(st.preview); st.preview = null; gb.ui.lit('bBuilder', false); gb.input.pointerLock.want = true; } });
-  return { open: () => { if (!panel.isOpen) toggle(); }, load, state: st, kit: { builder: (who) => { if (!panel.isOpen) toggle(); if (who) load(who); } } };
 });
 
 // ===== kits/interact  (src/kits/interact.js)
@@ -8311,6 +6805,148 @@ GB.module('levelkit', { needs: ['level', 'motion', 'character', 'sound', 'render
       giveKey: (name, c) => { const ch = c || gb.character.ALL[0]; (ch.keys = ch.keys || new Set()).add(name); keyLine(); } } };
 });
 
+// ===== kits/cast  (src/kits/cast.js)
+GB.layer = 'kits';
+/* CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
+   hand), and characters are things placed from them, each with a simple brain:
+
+     "cast": { "guard": { "name": "Guard", "body": "man", "height": 1.9, "build": 0.8, "colors": { ... }, "movement": "heavy" } }
+     { "type": "character", "design": "guard", "at": [x, y, z], "yaw": 0, "brain": "patrol", "route": [[x, z], ...] }
+
+   Brains: 'idle' (stands, fidgets), 'skittish' / 'soar' / 'coil' (the spider, eagle and snake behaviours), 'wander' (strolls round its spot, or `area` [x0, z0, x1, z1]), 'patrol' (walks
+   `route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
+   kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
+   placed thing (so a brain can read its own fields). */
+GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
+  const game = gb.game;
+  game.cast = game.cast || {};
+  const BRAINS = {};
+  const go = (c, tx, tz, speed) => {   // walk (speed ~0.4), jog (~1) towards a point; true when there
+    const I = c.intent, P = c.state, dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
+    I.world = true;
+    if (d < 0.4) { I.wx = I.wz = 0; return true; }
+    const k = Math.min(1, d) * speed / d;
+    I.wx = dx * k; I.wz = dz * k;
+    return false;
+  };
+  BRAINS.idle = () => (c) => { const I = c.intent; I.world = true; I.wx = I.wz = 0; };
+  BRAINS.wander = (opts) => {
+    const st = { t: 0, tx: 0, tz: 0 };
+    return (c, dt) => {
+      const home = c.home || { x: 0, z: 0 }, a = opts.area || [home.x - 5, home.z - 5, home.x + 5, home.z + 5];
+      if ((st.t -= dt) <= 0) { st.tx = lerp(a[0], a[2], Math.random()); st.tz = lerp(a[1], a[3], Math.random()); st.t = 4 + Math.random() * 6; }
+      go(c, st.tx, st.tz, opts.speed || 0.4);
+    };
+  };
+  BRAINS.patrol = (opts) => {
+    const route = opts.route || [], st = { i: 0, wait: 0 };
+    return (c, dt) => {
+      if (!route.length) return BRAINS.idle()(c);
+      if (st.wait > 0) { st.wait -= dt; c.intent.world = true; c.intent.wx = c.intent.wz = 0; return; }
+      const [x, z] = route[st.i];
+      if (go(c, x, z, opts.speed || 0.45)) { st.i = (st.i + 1) % route.length; st.wait = opts.pause || 0; }
+    };
+  };
+  BRAINS.follow = (opts) => (c) => {
+    const h = gb.hero.hero.state.pos, P = c.state, d = Math.hypot(h.x - P.pos.x, h.z - P.pos.z), near = opts.distance || 2;
+    const I = c.intent;
+    I.sprint = d > 8;
+    if (d < near) { I.world = true; I.wx = I.wz = 0; return; }
+    go(c, h.x, h.z, d > 5 || opts.run ? 1 : 0.5);
+    I.jump = h.y > P.pos.y + 0.6 && P.grounded && Math.random() < 0.05;   // hop up after her
+  };
+  // Creature behaviours (from greybox v22): the spider rears up and flees when someone comes close, the eagle soars
+  // in circles and drops onto perches, the snake coils up, hisses and slithers off.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const toward = (c, x, z, mag) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.world = true; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d; };
+  const still = (c) => { c.intent.world = true; c.intent.wx = c.intent.wz = 0; c.intent.jump = c.intent.sprint = false; c.intent.vy = undefined; };
+  const someoneNear = (c, r) => gb.character.ALL.some((o) => o !== c && !o.off && o.state && Math.hypot(o.state.pos.x - c.state.pos.x, o.state.pos.z - c.state.pos.z) < r && Math.abs(o.state.pos.y - c.state.pos.y) < 2.5 && !o.creature);
+  const nearest = (c) => { let b = null, bd = Infinity; for (const o of gb.character.ALL) { if (o === c || o.creature || !o.state) continue; const d = o.state.pos.distanceTo(c.state.pos); if (d < bd) { bd = d; b = o; } } return b; };
+  BRAINS.skittish = (opts) => {
+    const ai = { mode: 'wander', t: 0, target: null };
+    return (c, dt) => {
+      const cr = c.creature, h = c.home || { x: 0, z: 0 }, home = opts.area || [h.x - 8, h.z - 8, h.x + 8, h.z + 8];
+      still(c); ai.t += dt;
+      if (!cr) return;
+      if ((ai.mode === 'wander' || ai.mode === 'rest') && cr.state === 'land' && someoneNear(c, 4.5)) { ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; gb.sound.sfx('hiss', 1, cr.pos); }
+      if (ai.mode === 'wander') {
+        if (!ai.target || ai.t > 9 || cr.stuckT > 2) { ai.target = [rnd(home[0], home[2]), rnd(home[1], home[3])]; ai.t = 0; }
+        if (toward(c, ai.target[0], ai.target[1], 0.55) < 1) { ai.mode = 'rest'; ai.t = 0; ai.dur = rnd(2, 4); }
+      } else if (ai.mode === 'rest') { if (ai.t > ai.dur) { ai.mode = 'wander'; ai.target = null; } }
+      else if (ai.mode === 'threat') { const o = nearest(c); if (o) toward(c, o.state.pos.x, o.state.pos.z, 0.06); if (ai.t > 1.3) { ai.mode = 'flee'; ai.t = 0; } }
+      else if (ai.mode === 'flee') { const o = nearest(c); if (o) toward(c, cr.pos.x * 2 - o.state.pos.x, cr.pos.z * 2 - o.state.pos.z, 1); c.intent.sprint = true; if (ai.t > 3) { ai.mode = 'wander'; ai.target = null; } }
+    };
+  };
+  BRAINS.soar = (opts) => {
+    const ai = { mode: 'perched', t: 0, dur: rnd(4, 8), perch: 0 };
+    return (c, dt) => {
+      const cr = c.creature, I = c.intent;
+      still(c); ai.t += dt;
+      if (!cr) return;
+      const h = c.home || { x: 0, y: 0, z: 0 }, ci = opts.circle || { x: h.x, z: h.z, r: 18, y: h.y + 16 }, perches = opts.perches || [[h.x, h.y, h.z]];
+      if (ai.mode === 'soar') {
+        if (cr.state !== 'fly') I.jump = true;
+        const a = Math.atan2(cr.pos.z - ci.z, cr.pos.x - ci.x) + 0.55;
+        toward(c, ci.x + Math.cos(a) * ci.r, ci.z + Math.sin(a) * ci.r, 0.8);
+        I.vy = clamp((ci.y - cr.pos.y) * 0.6, -4, 5);
+        if (ai.t > ai.dur && perches.length) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % perches.length; ai.t = 0; }
+      } else if (ai.mode === 'approach') {
+        const p = perches[ai.perch];
+        if (cr.state !== 'fly') { ai.mode = 'perched'; ai.t = 0; ai.dur = rnd(10, 18); }
+        else {
+          const d = toward(c, p[0], p[2], 1);
+          if (d > 3) { const m = clamp(d / 15, 0.25, 1); I.wx *= m; I.wz *= m; I.vy = clamp((p[1] + 5 - cr.pos.y) * 0.8, -6, 6); } else { I.wx *= 0.15; I.wz *= 0.15; I.vy = -3.5; }
+          if (ai.t > 40) { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); }
+        }
+      } else if (ai.mode === 'perched') {
+        if (cr.state === 'land' && ai.t > 3 && !cr.act && Math.random() < dt * 0.15) { cr.act = { name: Math.random() < 0.5 ? 'preen' : 'screech', t: 0, dur: 1.5 }; if (cr.act.name === 'screech') gb.sound.sfx('screech', 1, cr.pos); }
+        if (ai.t > ai.dur || someoneNear(c, 5)) { ai.mode = 'takeoff'; ai.t = 0; cr.act = null; }
+      } else if (ai.mode === 'takeoff') { I.jump = true; if (cr.state === 'fly') { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); } }
+    };
+  };
+  BRAINS.coil = (opts) => {
+    const ai = { mode: 'start', t: 0, target: null };
+    return (c, dt) => {
+      const cr = c.creature, h = c.home || { x: 0, z: 0 }, home = opts.area || [h.x - 6, h.z - 6, h.x + 6, h.z + 6];
+      still(c); ai.t += dt;
+      if (!cr) return;
+      if (ai.mode === 'start') { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(4, 8); cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
+      if (ai.mode !== 'threat' && ai.mode !== 'flee' && someoneNear(c, 3.5)) { ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'threat', t: 0, dur: 1.6, lock: true }; gb.sound.sfx('hiss', 1, cr.pos); }
+      if (ai.mode === 'wander') {
+        if (!ai.target) ai.target = [rnd(home[0], home[2]), rnd(home[1], home[3])];
+        if (toward(c, ai.target[0], ai.target[1], 0.6) < 1.2 || ai.t > 25 || cr.stuckT > 3) { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(6, 10); ai.target = null; if (cr.state === 'land') cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
+      } else if (ai.mode === 'coil') { if (ai.t > ai.dur) { ai.mode = 'wander'; ai.t = 0; cr.act = null; } }
+      else if (ai.mode === 'threat') { if (ai.t > 1.6) { ai.mode = 'flee'; ai.t = 0; } }
+      else if (ai.mode === 'flee') { const o = nearest(c); if (o) toward(c, cr.pos.x * 2 - o.state.pos.x, cr.pos.z * 2 - o.state.pos.z, 1); c.intent.sprint = true; if (ai.t > 2.5) { ai.mode = 'wander'; ai.t = 0; ai.target = null; } }
+    };
+  };
+  const brain = (name, opts) => { const B = BRAINS[name || 'idle'] || BRAINS.idle; return B(opts || {}); };
+
+  // A design: its body, colours and movement, from the game file's cast (or given inline).
+  const designOf = (spec) => Object.assign({}, typeof spec.design === 'string' ? game.cast[spec.design] || {} : spec.design || {},
+    ...['body', 'species', 'size', 'height', 'build', 'colors', 'movement', 'name'].filter((k) => spec[k] !== undefined).map((k) => ({ [k]: spec[k] })));
+  function spawn(spec) {
+    const d = designOf(spec), at = spec.at || [0, 0, 0];
+    const c = gb.character.make({ name: spec.name || d.name || spec.design || 'character', body: d, colors: d.colors, at, yaw: spec.yaw || 0,
+      brain: brain(spec.brain, spec) });
+    if (d.movement) c.spec.body.movement = d.movement;
+    c.design = typeof spec.design === 'string' ? spec.design : null;
+    return c;
+  }
+  gb.thing('character', { label: 'Character', place: (s) => spawn(s), remove: (c) => gb.character.remove(c) });
+
+  return { BRAINS, brain, spawn, designOf,
+    kit: {
+      design: (id, cfg) => { if (cfg) game.cast[id] = cfg; return game.cast[id]; },
+      designs: () => Object.assign({}, game.cast),
+      spawnCharacter: (spec) => spawn(spec),
+      // v22's kit.spawnCritter: a creature with its own behaviour (opts: area / circle / perches / any thing field)
+      spawnCritter: (kind, x, y, z, opts) => gb.kit.place(Object.assign({ type: 'character', design: { species: kind }, at: [x, y || 0, z],
+        brain: { spider: 'skittish', eagle: 'soar', snake: 'coil' }[kind] || 'wander' }, opts || {})),
+      brain: (name, maker) => { BRAINS[name] = maker; return name; }
+    } };
+});
+
 // ===== kits/missions  (src/kits/missions.js)
 GB.layer = 'kits';
 /* MISSIONS: saving, checkpoints, missions, dialogue and triggers (from greybox v22's save and missions, plus triggers
@@ -8645,138 +7281,348 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     } };
 });
 
-// ===== kits/health  (src/kits/health.js)
+// ===== kits/enemies  (src/kits/enemies.js)
 GB.layer = 'kits';
-/* HEALTH: hit points, damage, death and coming back, for every character. A game switches it on with
-   "modules": { "health": true } and can tune it in the game file:
+/* ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enemies are things:
 
-     "health": { "players": 100, "others": 50, "falls": true, "respawn": 2.5, "invincible": 1, "drop": "heart" }
+     "enemies": { "grunt": { "body": "man", "colors": { "spine": "#c0503a" }, "sight": 18, "fov": 120, "hearing": 12,
+                             "attack": "melee" | "ranged" | "charge" | "bite", "damage": 12, "reach": 1.6, "windup": 0.45,
+                             "speed": 1, "health": 40, "flee": 0.25, "group": "camp", "item": "baton" } }
+     { "type": "enemy", "kind": "grunt", "at": [x, y, z], "route": [[x, z], ...], "area": [x0, z0, x1, z1], "post": true }
+       route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
+     A kind can be a creature: "species": "spider" (its bite lunges and knocks).
 
-   What hurts: anything that knocks, staggers or flings a character (a hit, a kick, a thrown crate, a car, the wrecking
-   ball, a crew strike: lighter knocks hurt less), hard landings (a roll out of it halves it), hazard areas, and falling
-   out of the world. After a hit there is a moment of invincibility (the body flickers). At 0 a character dies: it goes
-   limp; a player comes back at the last checkpoint after a moment with full health (and a game can say otherwise); others
-   stay down (and may drop a heart, with the inventory kit). A design can set its own "health" (cast or builder).
-     { "type": "hazard", "area": [x0, z0, x1, z1], "y": 0, "dps": 25, "kind": "fire" | "spikes" | "acid" }   hurts while inside
-     { "type": "heart", "at": [x, y, z], "amount": 25 }                                                    walk over it to heal
-   kit.damage(c, amount, from), kit.heal(c, amount), kit.health(c) -> { hp, max, dead }, kit.setMaxHealth(c, max),
-   kit.kill(c), kit.revive(c). Events: 'hurt' (c, amount, from), 'healed' (c, amount), 'died' (c, from), 'revived' (c). */
-GB.module('health', { needs: ['character', 'motion', 'level', 'render', 'sound', 'ui', 'camera', 'hero'], on: false }, (gb) => {
+   Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
+   being hit. Seen: it goes on alert (a "!") and raises the alarm in its group within 30 m. Lost: it searches where
+   you were last seen ("?"), then goes back. Fighting: at most two attack at once (per group); the rest circle at a
+   distance and wait their turn. melee: a telegraphed swing (wind-up, then the hit) · ranged: lobs a stone from range
+   and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
+   (with kits/health), it runs, then comes back. Events: 'enemyAlert' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
+GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
-  const CFG = Object.assign({ players: 100, others: 50, falls: true, respawn: 2.5, invincible: 1, drop: null }, gb.config.health || {});
-  const HAZARDS = [], HEARTS = [];
-  const isPlayer = (c) => c.player >= 0;
-  function hp(c) {   // a character's health, set up the first time it is asked for
-    if (!c.hp) {
-      const own = (c.bodyCfg && c.bodyCfg.health) || (c.crewMember ? 30 * c.crewMember.hp : 0);
-      const max = own || (isPlayer(c) ? CFG.players : c.creature ? Math.round(CFG.others * Math.max(0.3, Math.min(3, c.creature.cfg.mass))) : CFG.others);
-      c.hp = { hp: max, max, dead: false, inv: 0, deadT: 0, last: null };
-    }
-    return c.hp;
-  }
-  function damage(c, amount, from) {
-    if (!c || c.off || c.ghost || !(amount > 0)) return 0;
-    const H = hp(c);
-    if (H.dead || H.inv > 0) return 0;
-    H.hp = Math.max(0, H.hp - amount); H.last = from || null;
-    H.inv = isPlayer(c) ? CFG.invincible : 0.25;
-    gb.emit('hurt', c, amount, from);
-    if (isPlayer(c) && c.player === 0) gb.camera.cam.shake = Math.max(gb.camera.cam.shake, Math.min(0.5, amount / 60));
-    if (H.hp <= 0) die(c, from);
-    return amount;
-  }
-  function heal(c, amount) {
-    const H = hp(c);
-    if (H.dead) return 0;
-    const got = Math.min(H.max - H.hp, amount === undefined ? H.max : amount);
-    H.hp += got;
-    if (got > 0) gb.emit('healed', c, got);
-    return got;
-  }
-  function die(c, from) {
-    const H = hp(c);
-    if (H.dead) return;
-    H.dead = true; H.deadT = 0;
-    const P = c.state;
-    if (c.riding && gb.kit.dismount) gb.kit.dismount(c);
-    c.out = true;   // stays down (the ragdoll does not get up by itself)
-    if (!c.creature) { if (!c.rd.on) M.ragdoll(c, P.vel.x * 0.5, 1, P.vel.z * 0.5, 2); }
-    else { c.creature.act = { name: 'dead', t: 0, dur: Infinity, lock: true }; }
-    c.deadBrain = c.brain; c.brain = (q) => { q.intent.world = true; q.intent.wx = q.intent.wz = 0; q.intent.jump = false; };
-    sfx('bonk', 1, P.pos);
-    if (c.player === 0) gb.ui.toast(isPlayer(c) ? 'Down!' : '');
-    gb.emit('died', c, from);
-    if (!isPlayer(c) && CFG.drop && gb.kit.dropLoot) gb.kit.dropLoot(CFG.drop, P.pos);
-  }
-  function revive(c, keepPlace) {
-    const H = hp(c);
-    H.dead = false; H.hp = H.max; H.inv = CFG.invincible * 1.5; c.out = false;
-    if (c.deadBrain) { c.brain = c.deadBrain; c.deadBrain = null; }
-    if (c.creature) c.creature.act = null;
-    else if (c.rd.on) M.endRagdoll(c);
-    if (!keepPlace) {   // back at the last checkpoint (or where it started)
-      if (c.creature) { const at = c.respawn || c.home || { x: 0, y: 0, z: 0 }; M.teleport(c, at.x, at.y, at.z); } else M.spawn(c);
-    }
-    gb.emit('revived', c);
-  }
-  // ---- what hurts
-  const STRUCK = { 1: 8, 2: 20 };   // a stagger or knock; a heavy knock, a fling or a hit into the ragdoll
-  gb.on('struck', (c, level) => damage(c, STRUCK[level] || 8, 'hit'));
-  gb.on('landed', (c, impact, rolled) => { if (CFG.falls && impact > 12) damage(c, (impact - 12) * (rolled ? 2.5 : 5), 'fall'); });
-  const hazardMat = { fire: 0xe2603b, spikes: 0x5d646c, acid: 0x7fc23b };
-  function hazard(s) {
-    const [x0, z0, x1, z1] = s.area || [-1, -1, 1, 1], y = s.y || 0, kind = s.kind || 'fire';
-    const m = new T.Mesh(new T.BoxGeometry(x1 - x0, 0.06, z1 - z0), new T.MeshStandardMaterial({ color: hazardMat[kind] || 0xe2603b, emissive: kind === 'fire' ? 0x5a1a00 : 0x000000, roughness: 0.6 }));
-    m.position.set((x0 + x1) / 2, y + 0.03, (z0 + z1) / 2); m.userData.noBatch = true; scene.add(m);
-    const H = { x0, z0, x1, z1, y, dps: s.dps || 25, kind, mesh: m };
-    HAZARDS.push(H);
-    return H;
-  }
-  function heart(s) {
-    const g = new T.Group(), mat = new T.MeshStandardMaterial({ color: 0xff5a7a, emissive: 0x4a0010, roughness: 0.4 });
-    for (const sx of [-1, 1]) { const b = new T.Mesh(new T.SphereGeometry(0.13, 12, 10), mat); b.position.set(sx * 0.1, 0.08, 0); g.add(b); }
-    const tip = new T.Mesh(new T.ConeGeometry(0.19, 0.26, 12), mat); tip.rotation.z = Math.PI; tip.position.y = -0.1; g.add(tip);
-    const [x, y, z] = s.at || [0, 0, 0];
-    g.position.set(x, y + 0.6, z); g.traverse((o) => { o.castShadow = true; o.userData.noBatch = true; o.userData.dynamic = true; }); scene.add(g);
-    const Hh = { g, x, y, z, amount: s.amount || 25, taken: false, respawn: s.respawn || 0, t: 0 };
-    HEARTS.push(Hh);
-    return Hh;
-  }
-  // ---- each frame
-  gb.phase('react', (dt, t) => {
-    for (const c of gb.character.ALL) {
-      if (c.off || c.ghost || !c.state) continue;
-      const H = hp(c), P = c.state, b = c.riding ? c.riding.creature : P;
-      if (H.inv > 0) { H.inv -= dt; if (c.rig) c.rig.visible = H.inv <= 0 || Math.floor(H.inv * 12) % 2 === 0 || !!c.morph; if (H.inv <= 0 && c.rig) c.rig.visible = !c.morph; }
-      if (H.dead) {
-        H.deadT += dt;
-        if (isPlayer(c) && CFG.respawn !== false && H.deadT > CFG.respawn) revive(c);
-        continue;
-      }
-      if (b.pos.y < -30) { damage(c, H.max, 'fell'); hp(c).inv = 0; continue; }   // out of the world
-      for (const z of HAZARDS) if (b.pos.x > z.x0 && b.pos.x < z.x1 && b.pos.z > z.z0 && b.pos.z < z.z1 && b.pos.y < z.y + 1 && b.pos.y > z.y - 0.5) {
-        H.inv = 0; damage(c, z.dps * dt, z.kind); H.inv = 0;   // steady harm: no invincibility in between
-        if (Math.random() < dt * 3) sfx(z.kind === 'fire' ? 'hiss' : 'thunk', 0.4, b.pos);
-      }
-      if (H.hp < H.max) for (const h of HEARTS) {
-        if (h.taken) continue;
-        if (Math.hypot(b.pos.x - h.x, b.pos.z - h.z) < 0.8 && Math.abs(b.pos.y - h.y) < 1.5) { heal(c, h.amount); h.taken = true; h.g.visible = false; sfx('ring', 0.8, b.pos); if (c.player === 0) gb.ui.toast('+' + h.amount); }
+  const KINDS = Object.assign({
+    grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
+    archer: { body: 'woman', colors: { spine: 0x7a5ac0 }, sight: 24, fov: 110, hearing: 10, attack: 'ranged', damage: 10, reach: 14, windup: 0.6, speed: 0.9, health: 30, flee: 0.3 },
+    brute: { body: 'man', height: 2.1, build: 1.4, colors: { spine: 0x5d646c }, sight: 14, fov: 100, hearing: 10, attack: 'charge', damage: 25, reach: 2, windup: 0.7, speed: 0.8, health: 90, flee: 0 },
+    biter: { species: 'spider', sight: 12, fov: 200, hearing: 14, attack: 'bite', damage: 10, reach: 1.6, windup: 0.35, speed: 1, health: 25, flee: 0.4 }
+  }, gb.config.enemies || {});
+  const ENEMIES = [], STONES = [], NOISES = [];
+  const healthOn = () => !!(gb.modules.health && gb.health);
+  const targets = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off && c.state && !(healthOn() && gb.health.hp(c).dead));
+  const posOf = (c) => (c.riding ? c.riding.creature.pos : c.state.pos);
+  const mark = (c, text) => gb.character.say(c, text);
+  function noise(at, loud) { NOISES.push({ at: at.clone ? at.clone() : new T.Vector3(at[0], at[1], at[2]), loud: loud || 10, t: 0 }); }
+  // Players make noise: running, hard landings, fights.
+  gb.on('landed', (c, impact) => { if (c.player >= 0 && impact > 6) noise(c.state.pos, impact); });
+  gb.on('struck', (c) => { noise(c.state.pos, 12); if (c.enemy) hostile(c); });
+  gb.on('hurt', (c) => { if (c.enemy) hostile(c); });   // hurt any way at all: it turns on the nearest player
+  // ---- seeing and hearing
+  function sense(c, dt) {
+    const E = c.enemy, K = E.K, P = c.state;
+    E.losT -= dt;
+    if (E.losT <= 0) {
+      E.losT = 0.2; E.sees = null;
+      const eye = new T.Vector3(P.pos.x, P.pos.y + (c.creature ? c.creature.cfg.height : 1.6), P.pos.z);
+      let bd = K.sight;
+      for (const h of targets()) {
+        const hp = posOf(h), tp = new T.Vector3(hp.x, hp.y + 1, hp.z), d = eye.distanceTo(tp);
+        if (d > bd) continue;
+        const ang = Math.atan2(tp.x - eye.x, tp.z - eye.z) - P.yaw, cos = Math.cos(Math.atan2(Math.sin(ang), Math.cos(ang)));
+        const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
+        if (inCone && L.lineClear(eye, tp)) { bd = d; E.sees = h; }
       }
     }
-    for (const h of HEARTS) {
-      if (!h.taken) { h.g.rotation.y = t * 2; h.g.position.y = h.y + 0.6 + 0.08 * Math.sin(t * 3); }
-      else if (h.respawn && (h.t += dt) > h.respawn) { h.taken = false; h.t = 0; h.g.visible = true; }
+    if (E.sees) { E.target = E.sees; E.lastSeen.copy(posOf(E.sees)); E.unseen = 0; if (isCalm(E)) alert(c); return; }
+    // hearing
+    for (const n of NOISES) if (n.t < 0.1 && isCalm(E) && n.at.distanceTo(P.pos) < K.hearing * Math.min(2, n.loud / 10)) { E.lastSeen.copy(n.at); E.mode = 'search'; E.t = 0; mark(c, '?'); }
+    if (E.mode === 'chase') { E.unseen += dt; if (E.unseen > 4) { E.mode = 'search'; E.t = 0; mark(c, '?'); gb.emit('enemyLost', c); } }
+  }
+  const isCalm = (E) => E.mode === 'patrol' || E.mode === 'guard' || E.mode === 'wander' || E.mode === 'search';
+  function alert(c) {
+    const E = c.enemy; E.mode = 'alert'; E.t = 0; mark(c, '!'); sfx('whistle', 0.5, c.state.pos); gb.emit('enemyAlert', c);
+    for (const o of ENEMIES) {   // the alarm: its group, within 30 m
+      const F = o.enemy;
+      if (o === c || o.off || F.dead || F.group !== E.group || o.state.pos.distanceTo(c.state.pos) > 30) continue;
+      if (isCalm(F)) { F.mode = 'alert'; F.t = 0; F.target = E.target; F.lastSeen.copy(E.lastSeen); }
+    }
+  }
+  function hostile(c) {
+    const E = c.enemy; if (E.dead) return;
+    const near = targets().sort((a, b) => posOf(a).distanceTo(c.state.pos) - posOf(b).distanceTo(c.state.pos))[0];
+    if (near && isCalm(E)) { E.target = near; E.lastSeen.copy(posOf(near)); alert(c); }
+  }
+  // ---- the brain
+  const groupAttackers = (g) => ENEMIES.filter((o) => !o.off && o.enemy.group === g && o.enemy.atk).length;
+  function brain(c, dt) {
+    const E = c.enemy, K = E.K, I = c.intent, P = c.state, sp = K.speed || 1;
+    I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined;
+    if (E.dead || c.rd.on || (P.act && /bonk|stumble|dazed|netted/.test(P.act.type))) { E.atk = null; return; }
+    E.t += dt;
+    sense(c, dt);
+    const go = (x, z, s) => { const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) return d; I.wx = dx / d * s; I.wz = dz / d * s; return d; };
+    if (healthOn() && K.flee > 0 && E.mode !== 'flee' && E.target) { const H = gb.health.hp(c); if (H.hp < H.max * K.flee && !E.fled) { E.mode = 'flee'; E.t = 0; E.fled = true; E.atk = null; mark(c, '!!'); } }
+    switch (E.mode) {
+      case 'patrol': { if (!E.route.length) { E.mode = 'guard'; break; } const [x, z] = E.route[E.wp]; if (go(x, z, 0.35 * sp) < 0.5) { E.wp = (E.wp + 1) % E.route.length; } return; }
+      case 'wander': {
+        if (!E.goal || E.t > 8) { const a = E.area; E.goal = [lerp(a[0], a[2], Math.random()), lerp(a[1], a[3], Math.random())]; E.t = 0; }
+        if (go(E.goal[0], E.goal[1], 0.3 * sp) < 0.6) E.goal = null; return;
+      }
+      case 'guard': P.yaw = E.home.yaw + 0.6 * Math.sin(E.t * 0.4); return;   // stands its post, looking round
+      case 'alert': { const lp = E.lastSeen; P.yaw = Math.atan2(lp.x - P.pos.x, lp.z - P.pos.z); if (E.t > 0.5) { E.mode = E.target ? 'chase' : 'search'; E.t = 0; } return; }
+      case 'search': {
+        if (go(E.lastSeen.x, E.lastSeen.z, 0.6 * sp) > 1.2 && E.t < 10) return;
+        P.yaw += dt * 1.5;
+        if (E.t > 13) { E.mode = E.calm; E.t = 0; E.target = null; }   // back to what it was doing
+        return;
+      }
+      case 'flee': {
+        const h = E.target ? posOf(E.target) : E.lastSeen, dx = P.pos.x - h.x, dz = P.pos.z - h.z, d = Math.hypot(dx, dz) || 1;
+        I.wx = dx / d * sp; I.wz = dz / d * sp; I.sprint = true;
+        if (E.t > 5) { E.mode = 'chase'; E.t = 0; }
+        return;
+      }
+    }
+    // chase and fight
+    const h = E.target;
+    if (!h || h.off || (healthOn() && gb.health.hp(h).dead)) { E.mode = 'search'; E.t = 0; E.atk = null; return; }
+    const hp = posOf(h), dx = hp.x - P.pos.x, dz = hp.z - P.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (E.atk) return attack(c, dt, h, d, dx, dz);
+    E.cool -= dt;
+    const ranged = K.attack === 'ranged', want = ranged ? K.reach * 0.6 : K.reach * 0.8;
+    const myTurn = groupAttackers(E.group) < 2 && E.cool <= 0;
+    if (ranged) {
+      if (d < 4) { I.wx = -dx / d * sp; I.wz = -dz / d * sp; I.sprint = true; return; }   // too close: back off
+      if (d < K.reach && myTurn && E.sees) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
+      if (d > want) { I.wx = dx / d * sp * 0.8; I.wz = dz / d * sp * 0.8; }
+      return;
+    }
+    if (d < K.reach + (K.attack === 'charge' ? 5 : 0.2) && myTurn) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
+    if (!myTurn && d < 5) {   // not its turn: circle round at a distance
+      const tx = -dz / d * E.side, tz = dx / d * E.side, out = d < 3.2 ? -0.6 : d > 4.2 ? 0.6 : 0;
+      I.wx = (tx + dx / d * out) * 0.5 * sp; I.wz = (tz + dz / d * out) * 0.5 * sp; P.yaw = Math.atan2(dx, dz); return;
+    }
+    I.wx = dx / d * sp; I.wz = dz / d * sp; I.sprint = d > 5;
+    const moved = Math.hypot(P.vel.x, P.vel.z);
+    E.stuckT = moved < 0.4 ? (E.stuckT || 0) + dt : 0;
+    if (E.stuckT > 0.5 && P.grounded) { I.jump = true; E.stuckT = 0; }
+  }
+  // A telegraphed attack: the wind-up (you can see it coming), then it lands; then a moment before the next.
+  function attack(c, dt, h, d, dx, dz) {
+    const E = c.enemy, K = E.K, A = E.atk, P = c.state, cr = c.creature;
+    A.t += dt;
+    if (K.attack !== 'charge' || !A.done) P.yaw = Math.atan2(dx, dz);
+    const hit = (force, heavy) => {
+      if ((h.combat && h.combat.invuln > 0)) return;
+      if (healthOn()) gb.health.damage(h, K.damage, c);
+      if (h.creature) M.ragdoll(h, dx / d * force, heavy ? 4 : 2, dz / d * force); else if (heavy) M.ragdoll(h, dx / d * force, 4, dz / d * force, 3); else M.stumble(h, 'shove', dx / d, dz / d, 2);
+      if (healthOn() && h.hp) h.hp.inv = Math.max(h.hp.inv, 0.6);
+    };
+    if (A.t >= K.windup && !A.done) {
+      A.done = true; gb.emit('enemyAttack', c, K.attack);
+      if (K.attack === 'ranged') {
+        const from = new T.Vector3(P.pos.x, P.pos.y + 1.5, P.pos.z), to = posOf(h).clone().add(new T.Vector3(0, 1, 0));
+        const flight = Math.max(0.35, from.distanceTo(to) / 16), v = to.clone().sub(from).multiplyScalar(1 / flight); v.y += 9 * flight;
+        const m = new T.Mesh(new T.SphereGeometry(0.08, 8, 6), new T.MeshStandardMaterial({ color: 0x8a8f96 })); m.castShadow = true; m.userData.noBatch = true; scene.add(m);
+        STONES.push({ m, pos: from, vel: v, t: 0, by: c }); sfx('throw', 0.8, P.pos);
+      } else if (K.attack === 'charge') { A.charge = 0.6; sfx('whoosh', 1, P.pos); }
+      else if (K.attack === 'bite' && cr) { cr.vel.x += dx / d * 7; cr.vel.z += dz / d * 7; cr.vel.y = 3; cr.grounded = false; A.lunge = 0.5; sfx('hiss', 1, P.pos); }
+      else if (d < K.reach + 0.5) { hit(5, false); sfx('whoosh', 0.8, P.pos); } else sfx('whoosh', 0.5, P.pos);
+    }
+    if (A.charge > 0) {   // the ram: straight at where she was, flinging what it meets
+      A.charge -= dt; c.intent.world = true; c.intent.wx = Math.sin(P.yaw); c.intent.wz = Math.cos(P.yaw); c.intent.sprint = true;
+      if (d < 1.4 && !A.landed) { A.landed = true; hit(10, true); sfx('thunk', 1, P.pos); }
+    }
+    if (A.lunge > 0) { A.lunge -= dt; if (d < 1.2 && !A.landed) { A.landed = true; hit(4, false); } }
+    if (A.t > K.windup + 0.8) { E.atk = null; E.cool = 0.6 + Math.random() * 0.8; }
+  }
+  // ---- stones, noises, the dead
+  gb.phase('react', (dt) => {
+    for (let i = NOISES.length - 1; i >= 0; i--) if ((NOISES[i].t += dt) > 0.2) NOISES.splice(i, 1);
+    for (const c of targets()) { const P = c.state; if (!c.creature && Math.hypot(P.vel.x, P.vel.z) > 6 && P.grounded && Math.random() < dt * 4) noise(P.pos, 6); }   // running is heard
+    for (let i = STONES.length - 1; i >= 0; i--) {
+      const s = STONES[i];
+      s.t += dt; s.vel.y -= 18 * dt; s.pos.addScaledVector(s.vel, dt); s.m.position.copy(s.pos);
+      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3).y;
+      for (const h of targets()) {
+        const p = posOf(h);
+        if (done || Math.hypot(p.x - s.pos.x, p.z - s.pos.z) > 0.5 || s.pos.y < p.y || s.pos.y > p.y + 1.9) continue;
+        if (h.combat && h.combat.invuln > 0) { done = true; continue; }
+        const l = Math.hypot(s.vel.x, s.vel.z) || 1;
+        if (healthOn()) gb.health.damage(h, s.by.enemy.K.damage, s.by);
+        M.stumble(h, 'shove', s.vel.x / l, s.vel.z / l, 1.5); sfx('bonk', 0.8, p); done = true;
+      }
+      if (done) { gb.render.dispose(s.m); STONES.splice(i, 1); }
     }
   });
-  const out = (list, o, obj) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); gb.render.dispose(obj); };
-  gb.thing('hazard', { label: 'Hazard', fields: { kind: ['fire', 'spikes', 'acid'] }, place: (s) => hazard(s), remove: (h) => out(HAZARDS, h, h.mesh) });
-  gb.thing('heart', { label: 'Heart', place: (s) => heart(s), remove: (h) => out(HEARTS, h, h.g) });
-  return { damage, heal, hp, die, revive, heart, HAZARDS, HEARTS,
+  gb.on('died', (c) => { if (c.enemy) { c.enemy.dead = true; c.enemy.atk = null; } });
+  gb.on('revived', (c) => { if (c.enemy) { c.enemy.dead = false; c.enemy.mode = c.enemy.calm; } });
+  // ---- making one
+  function makeEnemy(s) {
+    const K = Object.assign({}, KINDS[s.kind] || KINDS.grunt, s.override || {}), at = s.at || [0, 0, 0];
+    const body = K.species ? { species: K.species, size: K.size || 1, health: K.health } : { body: K.body || 'man', colors: K.colors, health: K.health };
+    if (!K.species) { if (K.height) body.height = K.height; if (K.build) body.build = K.build; }
+    const c = gb.character.make({ name: s.name || (s.kind || 'grunt'), body, colors: K.colors, at, yaw: s.yaw || 0, brain });
+    const calm = s.route && s.route.length > 1 ? 'patrol' : s.area ? 'wander' : 'guard';
+    c.enemy = { time: s.time || null, kind: s.kind || 'grunt', K, mode: calm, calm, t: 0, route: s.route || [], wp: 0, area: s.area || [at[0] - 6, at[2] - 6, at[0] + 6, at[2] + 6], home: { yaw: s.yaw || 0 },
+      group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
+    if (K.item && gb.items) gb.kit.give(K.item, true, c);
+    ENEMIES.push(c);
+    return c;
+  }
+  gb.on('characterGone', (c) => { const i = ENEMIES.indexOf(c); if (i >= 0) ENEMIES.splice(i, 1); });
+  gb.thing('enemy', { label: 'Enemy', fields: { kind: Object.keys(KINDS) }, place: (s) => makeEnemy(s), remove: (c) => gb.character.remove(c) });
+  // Enemies' wind-up: the arm drawn back (people) before the swing or throw.
+  M.afterPose((c) => {
+    const E = c.enemy; if (!E || !E.atk || E.atk.done || c.creature) return;
+    const k = clamp(E.atk.t / E.K.windup, 0, 1), N = c.nodes;
+    N.shoulderR.rotation.set(-2.4 * k, 0, -0.3 * k); N.elbowR.rotation.x = -0.4 * k;
+    if (E.K.attack === 'charge') { N.pelvis.rotation.x += 0.4 * k; N.spine2.rotation.x += 0.3 * k; }
+  });
+  return { ENEMIES, KINDS, noise,
     kit: {
-      damage: (c, amount, from) => damage(c || gb.hero.hero, amount, from), heal: (c, amount) => heal(c || gb.hero.hero, amount),
-      health: (c) => { const H = hp(c || gb.hero.hero); return { hp: Math.round(H.hp * 10) / 10, max: H.max, dead: H.dead }; },
-      setMaxHealth: (c, max) => { const H = hp(c || gb.hero.hero); H.max = max; H.hp = Math.min(H.hp, max); },
-      kill: (c) => { const H = hp(c || gb.hero.hero); H.inv = 0; damage(c || gb.hero.hero, H.hp, 'kill'); }, revive: (c) => revive(c || gb.hero.hero)
+      enemy: (kind, x, z, opts) => gb.kit.place(Object.assign({ type: 'enemy', kind, at: [x, 0, z] }, opts || {})),
+      enemies: () => ENEMIES.filter((c) => !c.off).map((c) => ({ name: c.name, kind: c.enemy.kind, mode: c.enemy.mode, attacking: !!c.enemy.atk, dead: c.enemy.dead, c })),
+      enemyKind: (name, def) => { if (def) KINDS[name] = Object.assign({}, KINDS.grunt, def); return KINDS[name]; },
+      noise: (at, loud) => noise(Array.isArray(at) ? new T.Vector3(...at) : at, loud)
+    } };
+});
+
+// ===== kits/weather  (src/kits/weather.js)
+GB.layer = 'kits';
+/* WEATHER: a sky that moves through the day, and rain, storms, fog and snow.
+
+   Game file (either part on its own):
+     "daynight": { "hour": 9, "dayMinutes": 12, "run": true }   the clock starts at 9:00 and a whole day takes 12 minutes
+     "weather":  { "now": "clear", "change": true, "kinds": ["clear", "cloudy", "rain", "fog"], "every": [120, 300] }
+   Day and night: the sky's colour, the sun's height, colour and strength, the soft light and the fog follow the hour;
+   at night glows switch on ({ "type": "glow", "at": [x, y, z], "color": "#ffcf8a", "radius": 10 }, lamps, windows).
+   Shops with "hours": [8, 20] close outside them; enemies with "time": "night" (or "day") only come out then.
+   Weather: clear, cloudy (dimmer, greyer), rain (falling drops around the camera and its sound), storm (rain, dark,
+   lightning and thunder), fog (the far fades out), snow (slow flakes). With "change" it moves between the kinds every
+   few minutes, easing from one to the next. A trigger can do { "weather": "storm" } or { "hour": 21 }.
+   kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind), kit.weather(). Events: 'night', 'day', 'weather' (kind). */
+GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 'enemies'] }, (gb) => {
+  const { scene, sun, hemi, sky, camera } = gb.render, SFX = gb.sound.SFX;
+  const DN = gb.config.daynight || null, WC = gb.config.weather || null;
+  const W = { hour: DN ? (DN.hour !== undefined ? DN.hour : 9) : 12, run: !!DN && DN.run !== false, perDay: ((DN && DN.dayMinutes) || 12) * 60, speed: 1,
+    kind: (WC && WC.now) || 'clear', mix: 1, from: null, next: 0, night: null, flash: 0, thunderT: 0 };
+  const C = (h) => new T.Color(h);
+  // the sky through the day: hour -> sky colour, sun strength and colour, soft light
+  const KEYS = [[0, '#0d1424', 0.08, '#6f86c8', 0.28], [5, '#1b2236', 0.12, '#7d8fc4', 0.32], [6.5, '#d39a7c', 0.7, '#ffb27a', 0.7], [8, '#a9b7c6', 1.4, '#fff1dc', 1.0],
+    [12, '#aab4be', 1.7, '#ffffff', 1.1], [17, '#adb2b5', 1.45, '#fff0d8', 1.0], [19, '#c97f62', 0.75, '#ff9a5e', 0.7], [20.5, '#2a2a44', 0.2, '#8c86c8', 0.38], [24, '#0d1424', 0.08, '#6f86c8', 0.28]];
+  function atHour(h) {
+    let a = KEYS[0], b = KEYS[KEYS.length - 1];
+    for (let i = 0; i < KEYS.length - 1; i++) if (h >= KEYS[i][0] && h <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
+    const t = (h - a[0]) / ((b[0] - a[0]) || 1);
+    return { sky: C(a[1]).lerp(C(b[1]), t), sun: a[2] + (b[2] - a[2]) * t, sunCol: C(a[3]).lerp(C(b[3]), t), hemi: a[4] + (b[4] - a[4]) * t };
+  }
+  // what each weather does to the light, the fog and the falling things
+  const KIND = {
+    clear: { light: 1, grey: 0, fogNear: 40, fogFar: 150, rain: 0, snow: 0 },
+    cloudy: { light: 0.65, grey: 0.45, fogNear: 34, fogFar: 120, rain: 0, snow: 0 },
+    rain: { light: 0.5, grey: 0.6, fogNear: 22, fogFar: 90, rain: 1, snow: 0 },
+    storm: { light: 0.32, grey: 0.75, fogNear: 16, fogFar: 70, rain: 1.6, snow: 0, lightning: true },
+    fog: { light: 0.7, grey: 0.7, fogNear: 4, fogFar: 32, rain: 0, snow: 0 },
+    snow: { light: 0.8, grey: 0.55, fogNear: 20, fogFar: 85, rain: 0, snow: 1 }
+  };
+  const blend = () => { const to = KIND[W.kind] || KIND.clear, fr = KIND[W.from] || to, k = W.mix, o = {}; for (const key of Object.keys(to)) o[key] = typeof to[key] === 'number' ? fr[key] + (to[key] - fr[key]) * k : to[key]; return o; };
+  // ---- falling things: drops and flakes around the camera
+  const N = 1400, rainGeo = new T.BufferGeometry(), rainPos = new Float32Array(N * 6);
+  rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
+  const rain = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: 0xc8d4e2, transparent: true, opacity: 0.5 }));
+  const snowGeo = new T.BufferGeometry(), snowPos = new Float32Array(N * 3);
+  snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
+  const snow = new T.Points(snowGeo, new T.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.9 }));
+  for (const o of [rain, snow]) { o.frustumCulled = false; o.visible = false; o.userData.noBatch = o.userData.dynamic = true; scene.add(o); }
+  const drops = []; for (let i = 0; i < N; i++) drops.push({ x: (Math.random() - 0.5) * 40, y: Math.random() * 20, z: (Math.random() - 0.5) * 40, s: 0.6 + Math.random() * 0.4 });
+  // rain sound: a noise bed
+  let rainSound = null;
+  function rainBed(level) {
+    if (!SFX.ctx || SFX.ctx.state !== 'running' || !SFX.noise) return;
+    if (!rainSound) { const src = SFX.ctx.createBufferSource(), f = SFX.ctx.createBiquadFilter(), g = SFX.ctx.createGain(); src.buffer = SFX.noise; src.loop = true; f.type = 'highpass'; f.frequency.value = 1400; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(SFX.master); src.start(); rainSound = g; }
+    rainSound.gain.value = SFX.on ? Math.min(0.09, level * 0.06) : 0;
+  }
+  // ---- glows: lights that come on at night
+  const GLOWS = [];
+  function glow(s) {
+    const [x, y, z] = s.at || [0, 3, 0], col = C(s.color || '#ffcf8a');
+    const light = new T.PointLight(col, 0, s.radius || 10, 1.6); light.position.set(x, y, z);
+    const bulb = new T.Mesh(new T.SphereGeometry(s.size || 0.18, 10, 8), new T.MeshBasicMaterial({ color: col }));
+    bulb.position.copy(light.position); bulb.userData.noBatch = true;
+    scene.add(light, bulb);
+    const G = { light, bulb, power: s.power || 1.6, spec: s };
+    GLOWS.push(G);
+    return G;
+  }
+  gb.thing('glow', { label: 'Night light', place: (s) => glow(s), remove: (G) => { const i = GLOWS.indexOf(G); if (i >= 0) GLOWS.splice(i, 1); gb.render.dispose(G.light); gb.render.dispose(G.bulb); } });
+  // the sun moves with the hour: low in the east in the morning, high at noon, low in the west in the evening
+  const baseSunAt = gb.render.sunAt;
+  if (DN) gb.render.sunAt = (x, y, z) => {
+    const a = (W.hour - 6) / 12 * Math.PI, up = Math.max(0.25, Math.sin(a)), side = Math.cos(a);
+    if (W.hour < 6 || W.hour > 18) { baseSunAt(x, y, z); sun.position.set(x - 6, y + 14, z + 8); return; }   // the moon, from the other side
+    sun.position.set(x + side * 16, y + 4 + up * 14, z - 7); sun.target.position.set(x, y - 1, z);
+  };
+  const setWeather = (k) => { if (!KIND[k] || k === W.kind) return; W.from = W.kind; W.kind = k; W.mix = 0; gb.emit('weather', k); };
+  const nightNow = () => W.hour < 6 || W.hour >= 20;
+  gb.phase('ui', (dt) => {
+    if (!DN && !WC) return;
+    if (W.run && !gb.frozen) W.hour = (W.hour + dt * 24 / W.perDay * W.speed) % 24;
+    const n = nightNow();
+    if (n !== W.night) { const first = W.night === null; W.night = n; if (!first) gb.emit(n ? 'night' : 'day'); }
+    // weather changes by itself
+    if (WC && WC.change) {
+      if (W.next <= 0) { const ev = WC.every || [120, 300]; W.next = ev[0] + Math.random() * (ev[1] - ev[0]); }
+      if ((W.next -= dt) <= 0) { const kinds = (WC.kinds || ['clear', 'cloudy', 'rain', 'fog']).filter((q) => q !== W.kind); setWeather(kinds[Math.floor(Math.random() * kinds.length)]); }
+    }
+    W.mix = Math.min(1, W.mix + dt / 8);
+    const D = DN ? atHour(W.hour) : { sky: C(gb.render.SKY), sun: 1.7, sunCol: C('#ffffff'), hemi: 1.1 }, K = blend();
+    const grey = C('#8d949b');
+    const skyCol = D.sky.clone().lerp(grey.clone().multiplyScalar(Math.max(0.15, D.sun / 1.7)), K.grey);
+    if (W.flash > 0) { W.flash -= dt; skyCol.lerp(C('#e8eeff'), Math.max(0, W.flash) * 2); }
+    sky.air.copy(skyCol); sky.fog.color.copy(skyCol); sky.fog.near = K.fogNear; sky.fog.far = K.fogFar;
+    sun.intensity = D.sun * K.light * (W.flash > 0 ? 2.5 : 1); sun.color.copy(D.sunCol);
+    hemi.intensity = D.hemi * (0.55 + 0.45 * K.light) + (W.flash > 0 ? 1.5 : 0);
+    // lightning and thunder
+    if (K.lightning && W.mix > 0.5 && (W.thunderT -= dt) <= 0) { W.thunderT = 6 + Math.random() * 12; W.flash = 0.35; setTimeout(() => gb.sound.sfx('thunk', 1.4), 600 + Math.random() * 1500); }
+    // glows at night (and in a dark storm)
+    const dark = Math.max(0, Math.min(1, (0.9 - D.sun * K.light) / 0.6));
+    for (const G of GLOWS) { G.light.intensity = G.power * dark; G.bulb.visible = dark > 0.1; }
+    // night and day creatures
+    if (gb.enemies) for (const c of gb.enemies.ENEMIES) {
+      const t = c.enemy && c.enemy.time; if (!t || c.enemy.dead) continue;
+      const out = (t === 'night') === n;
+      if (out === !!c.off) { c.off = !out; if (c.rig) c.rig.visible = out; }
+    }
+    // falling things
+    const cp = camera.position, r = K.rain * (W.kind === 'rain' || W.kind === 'storm' ? W.mix : 1 - W.mix), s = K.snow;
+    rain.visible = r > 0.05; snow.visible = s > 0.05;
+    if (rain.visible) {
+      rain.material.opacity = Math.min(0.6, 0.25 + r * 0.25);
+      const fall = 18 * dt, count = Math.floor(N * Math.min(1, r));
+      for (let i = 0; i < N; i++) {
+        const d = drops[i]; d.y -= fall * d.s * 1.4;
+        if (d.y < -2) { d.y = 16 + Math.random() * 4; d.x = (Math.random() - 0.5) * 40; d.z = (Math.random() - 0.5) * 40; }
+        const x = cp.x + d.x, y = cp.y - 6 + d.y, z = cp.z + d.z, j = i * 6, on = i < count ? 1 : 0;
+        rainPos[j] = x; rainPos[j + 1] = y * on - 999 * (1 - on); rainPos[j + 2] = z; rainPos[j + 3] = x + 0.05; rainPos[j + 4] = (y + 0.55) * on - 999 * (1 - on); rainPos[j + 5] = z;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+    if (snow.visible) {
+      for (let i = 0; i < N; i++) {
+        const d = drops[i]; d.y -= dt * 1.4 * d.s; d.x += Math.sin(W.hour * 40 + i) * dt * 0.3;
+        if (d.y < -2) { d.y = 16; d.x = (Math.random() - 0.5) * 40; d.z = (Math.random() - 0.5) * 40; }
+        snowPos[i * 3] = cp.x + d.x; snowPos[i * 3 + 1] = cp.y - 6 + d.y; snowPos[i * 3 + 2] = cp.z + d.z;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+    }
+    rainBed(rain.visible ? r : 0);
+  });
+  if (gb.missions) { gb.missions.action('weather', (a) => setWeather(a.weather)); gb.missions.action('hour', (a) => { W.hour = ((+a.hour % 24) + 24) % 24; }); }
+  return { W, KIND, GLOWS, atHour,
+    kit: {
+      hour: () => Math.round(W.hour * 100) / 100, setHour: (h) => { W.hour = ((+h % 24) + 24) % 24; return W.hour; }, isNight: () => nightNow(),
+      timeSpeed: (k) => { if (k !== undefined) W.speed = Math.max(0, k); return W.speed; },
+      setWeather: (k, now) => { setWeather(k); if (now) W.mix = 1; return W.kind; }, weather: () => ({ kind: W.kind, settled: W.mix >= 1, hour: Math.round(W.hour * 10) / 10, night: nightNow() })
     } };
 });
 
@@ -9161,212 +8007,6 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
     } };
 });
 
-// ===== kits/enemies  (src/kits/enemies.js)
-GB.layer = 'kits';
-/* ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enemies are things:
-
-     "enemies": { "grunt": { "body": "man", "colors": { "spine": "#c0503a" }, "sight": 18, "fov": 120, "hearing": 12,
-                             "attack": "melee" | "ranged" | "charge" | "bite", "damage": 12, "reach": 1.6, "windup": 0.45,
-                             "speed": 1, "health": 40, "flee": 0.25, "group": "camp", "item": "baton" } }
-     { "type": "enemy", "kind": "grunt", "at": [x, y, z], "route": [[x, z], ...], "area": [x0, z0, x1, z1], "post": true }
-       route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
-     A kind can be a creature: "species": "spider" (its bite lunges and knocks).
-
-   Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
-   being hit. Seen: it goes on alert (a "!") and raises the alarm in its group within 30 m. Lost: it searches where
-   you were last seen ("?"), then goes back. Fighting: at most two attack at once (per group); the rest circle at a
-   distance and wait their turn. melee: a telegraphed swing (wind-up, then the hit) · ranged: lobs a stone from range
-   and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
-   (with kits/health), it runs, then comes back. Events: 'enemyAlert' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
-GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast'] }, (gb) => {
-  const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
-  const KINDS = Object.assign({
-    grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
-    archer: { body: 'woman', colors: { spine: 0x7a5ac0 }, sight: 24, fov: 110, hearing: 10, attack: 'ranged', damage: 10, reach: 14, windup: 0.6, speed: 0.9, health: 30, flee: 0.3 },
-    brute: { body: 'man', height: 2.1, build: 1.4, colors: { spine: 0x5d646c }, sight: 14, fov: 100, hearing: 10, attack: 'charge', damage: 25, reach: 2, windup: 0.7, speed: 0.8, health: 90, flee: 0 },
-    biter: { species: 'spider', sight: 12, fov: 200, hearing: 14, attack: 'bite', damage: 10, reach: 1.6, windup: 0.35, speed: 1, health: 25, flee: 0.4 }
-  }, gb.config.enemies || {});
-  const ENEMIES = [], STONES = [], NOISES = [];
-  const healthOn = () => !!(gb.modules.health && gb.health);
-  const targets = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off && c.state && !(healthOn() && gb.health.hp(c).dead));
-  const posOf = (c) => (c.riding ? c.riding.creature.pos : c.state.pos);
-  const mark = (c, text) => gb.character.say(c, text);
-  function noise(at, loud) { NOISES.push({ at: at.clone ? at.clone() : new T.Vector3(at[0], at[1], at[2]), loud: loud || 10, t: 0 }); }
-  // Players make noise: running, hard landings, fights.
-  gb.on('landed', (c, impact) => { if (c.player >= 0 && impact > 6) noise(c.state.pos, impact); });
-  gb.on('struck', (c) => { noise(c.state.pos, 12); if (c.enemy) hostile(c); });
-  gb.on('hurt', (c) => { if (c.enemy) hostile(c); });   // hurt any way at all: it turns on the nearest player
-  // ---- seeing and hearing
-  function sense(c, dt) {
-    const E = c.enemy, K = E.K, P = c.state;
-    E.losT -= dt;
-    if (E.losT <= 0) {
-      E.losT = 0.2; E.sees = null;
-      const eye = new T.Vector3(P.pos.x, P.pos.y + (c.creature ? c.creature.cfg.height : 1.6), P.pos.z);
-      let bd = K.sight;
-      for (const h of targets()) {
-        const hp = posOf(h), tp = new T.Vector3(hp.x, hp.y + 1, hp.z), d = eye.distanceTo(tp);
-        if (d > bd) continue;
-        const ang = Math.atan2(tp.x - eye.x, tp.z - eye.z) - P.yaw, cos = Math.cos(Math.atan2(Math.sin(ang), Math.cos(ang)));
-        const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
-        if (inCone && L.lineClear(eye, tp)) { bd = d; E.sees = h; }
-      }
-    }
-    if (E.sees) { E.target = E.sees; E.lastSeen.copy(posOf(E.sees)); E.unseen = 0; if (isCalm(E)) alert(c); return; }
-    // hearing
-    for (const n of NOISES) if (n.t < 0.1 && isCalm(E) && n.at.distanceTo(P.pos) < K.hearing * Math.min(2, n.loud / 10)) { E.lastSeen.copy(n.at); E.mode = 'search'; E.t = 0; mark(c, '?'); }
-    if (E.mode === 'chase') { E.unseen += dt; if (E.unseen > 4) { E.mode = 'search'; E.t = 0; mark(c, '?'); gb.emit('enemyLost', c); } }
-  }
-  const isCalm = (E) => E.mode === 'patrol' || E.mode === 'guard' || E.mode === 'wander' || E.mode === 'search';
-  function alert(c) {
-    const E = c.enemy; E.mode = 'alert'; E.t = 0; mark(c, '!'); sfx('whistle', 0.5, c.state.pos); gb.emit('enemyAlert', c);
-    for (const o of ENEMIES) {   // the alarm: its group, within 30 m
-      const F = o.enemy;
-      if (o === c || o.off || F.dead || F.group !== E.group || o.state.pos.distanceTo(c.state.pos) > 30) continue;
-      if (isCalm(F)) { F.mode = 'alert'; F.t = 0; F.target = E.target; F.lastSeen.copy(E.lastSeen); }
-    }
-  }
-  function hostile(c) {
-    const E = c.enemy; if (E.dead) return;
-    const near = targets().sort((a, b) => posOf(a).distanceTo(c.state.pos) - posOf(b).distanceTo(c.state.pos))[0];
-    if (near && isCalm(E)) { E.target = near; E.lastSeen.copy(posOf(near)); alert(c); }
-  }
-  // ---- the brain
-  const groupAttackers = (g) => ENEMIES.filter((o) => !o.off && o.enemy.group === g && o.enemy.atk).length;
-  function brain(c, dt) {
-    const E = c.enemy, K = E.K, I = c.intent, P = c.state, sp = K.speed || 1;
-    I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false; I.vy = undefined;
-    if (E.dead || c.rd.on || (P.act && /bonk|stumble|dazed|netted/.test(P.act.type))) { E.atk = null; return; }
-    E.t += dt;
-    sense(c, dt);
-    const go = (x, z, s) => { const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) return d; I.wx = dx / d * s; I.wz = dz / d * s; return d; };
-    if (healthOn() && K.flee > 0 && E.mode !== 'flee' && E.target) { const H = gb.health.hp(c); if (H.hp < H.max * K.flee && !E.fled) { E.mode = 'flee'; E.t = 0; E.fled = true; E.atk = null; mark(c, '!!'); } }
-    switch (E.mode) {
-      case 'patrol': { if (!E.route.length) { E.mode = 'guard'; break; } const [x, z] = E.route[E.wp]; if (go(x, z, 0.35 * sp) < 0.5) { E.wp = (E.wp + 1) % E.route.length; } return; }
-      case 'wander': {
-        if (!E.goal || E.t > 8) { const a = E.area; E.goal = [lerp(a[0], a[2], Math.random()), lerp(a[1], a[3], Math.random())]; E.t = 0; }
-        if (go(E.goal[0], E.goal[1], 0.3 * sp) < 0.6) E.goal = null; return;
-      }
-      case 'guard': P.yaw = E.home.yaw + 0.6 * Math.sin(E.t * 0.4); return;   // stands its post, looking round
-      case 'alert': { const lp = E.lastSeen; P.yaw = Math.atan2(lp.x - P.pos.x, lp.z - P.pos.z); if (E.t > 0.5) { E.mode = E.target ? 'chase' : 'search'; E.t = 0; } return; }
-      case 'search': {
-        if (go(E.lastSeen.x, E.lastSeen.z, 0.6 * sp) > 1.2 && E.t < 10) return;
-        P.yaw += dt * 1.5;
-        if (E.t > 13) { E.mode = E.calm; E.t = 0; E.target = null; }   // back to what it was doing
-        return;
-      }
-      case 'flee': {
-        const h = E.target ? posOf(E.target) : E.lastSeen, dx = P.pos.x - h.x, dz = P.pos.z - h.z, d = Math.hypot(dx, dz) || 1;
-        I.wx = dx / d * sp; I.wz = dz / d * sp; I.sprint = true;
-        if (E.t > 5) { E.mode = 'chase'; E.t = 0; }
-        return;
-      }
-    }
-    // chase and fight
-    const h = E.target;
-    if (!h || h.off || (healthOn() && gb.health.hp(h).dead)) { E.mode = 'search'; E.t = 0; E.atk = null; return; }
-    const hp = posOf(h), dx = hp.x - P.pos.x, dz = hp.z - P.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (E.atk) return attack(c, dt, h, d, dx, dz);
-    E.cool -= dt;
-    const ranged = K.attack === 'ranged', want = ranged ? K.reach * 0.6 : K.reach * 0.8;
-    const myTurn = groupAttackers(E.group) < 2 && E.cool <= 0;
-    if (ranged) {
-      if (d < 4) { I.wx = -dx / d * sp; I.wz = -dz / d * sp; I.sprint = true; return; }   // too close: back off
-      if (d < K.reach && myTurn && E.sees) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
-      if (d > want) { I.wx = dx / d * sp * 0.8; I.wz = dz / d * sp * 0.8; }
-      return;
-    }
-    if (d < K.reach + (K.attack === 'charge' ? 5 : 0.2) && myTurn) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
-    if (!myTurn && d < 5) {   // not its turn: circle round at a distance
-      const tx = -dz / d * E.side, tz = dx / d * E.side, out = d < 3.2 ? -0.6 : d > 4.2 ? 0.6 : 0;
-      I.wx = (tx + dx / d * out) * 0.5 * sp; I.wz = (tz + dz / d * out) * 0.5 * sp; P.yaw = Math.atan2(dx, dz); return;
-    }
-    I.wx = dx / d * sp; I.wz = dz / d * sp; I.sprint = d > 5;
-    const moved = Math.hypot(P.vel.x, P.vel.z);
-    E.stuckT = moved < 0.4 ? (E.stuckT || 0) + dt : 0;
-    if (E.stuckT > 0.5 && P.grounded) { I.jump = true; E.stuckT = 0; }
-  }
-  // A telegraphed attack: the wind-up (you can see it coming), then it lands; then a moment before the next.
-  function attack(c, dt, h, d, dx, dz) {
-    const E = c.enemy, K = E.K, A = E.atk, P = c.state, cr = c.creature;
-    A.t += dt;
-    if (K.attack !== 'charge' || !A.done) P.yaw = Math.atan2(dx, dz);
-    const hit = (force, heavy) => {
-      if ((h.combat && h.combat.invuln > 0)) return;
-      if (healthOn()) gb.health.damage(h, K.damage, c);
-      if (h.creature) M.ragdoll(h, dx / d * force, heavy ? 4 : 2, dz / d * force); else if (heavy) M.ragdoll(h, dx / d * force, 4, dz / d * force, 3); else M.stumble(h, 'shove', dx / d, dz / d, 2);
-      if (healthOn() && h.hp) h.hp.inv = Math.max(h.hp.inv, 0.6);
-    };
-    if (A.t >= K.windup && !A.done) {
-      A.done = true; gb.emit('enemyAttack', c, K.attack);
-      if (K.attack === 'ranged') {
-        const from = new T.Vector3(P.pos.x, P.pos.y + 1.5, P.pos.z), to = posOf(h).clone().add(new T.Vector3(0, 1, 0));
-        const flight = Math.max(0.35, from.distanceTo(to) / 16), v = to.clone().sub(from).multiplyScalar(1 / flight); v.y += 9 * flight;
-        const m = new T.Mesh(new T.SphereGeometry(0.08, 8, 6), new T.MeshStandardMaterial({ color: 0x8a8f96 })); m.castShadow = true; m.userData.noBatch = true; scene.add(m);
-        STONES.push({ m, pos: from, vel: v, t: 0, by: c }); sfx('throw', 0.8, P.pos);
-      } else if (K.attack === 'charge') { A.charge = 0.6; sfx('whoosh', 1, P.pos); }
-      else if (K.attack === 'bite' && cr) { cr.vel.x += dx / d * 7; cr.vel.z += dz / d * 7; cr.vel.y = 3; cr.grounded = false; A.lunge = 0.5; sfx('hiss', 1, P.pos); }
-      else if (d < K.reach + 0.5) { hit(5, false); sfx('whoosh', 0.8, P.pos); } else sfx('whoosh', 0.5, P.pos);
-    }
-    if (A.charge > 0) {   // the ram: straight at where she was, flinging what it meets
-      A.charge -= dt; c.intent.world = true; c.intent.wx = Math.sin(P.yaw); c.intent.wz = Math.cos(P.yaw); c.intent.sprint = true;
-      if (d < 1.4 && !A.landed) { A.landed = true; hit(10, true); sfx('thunk', 1, P.pos); }
-    }
-    if (A.lunge > 0) { A.lunge -= dt; if (d < 1.2 && !A.landed) { A.landed = true; hit(4, false); } }
-    if (A.t > K.windup + 0.8) { E.atk = null; E.cool = 0.6 + Math.random() * 0.8; }
-  }
-  // ---- stones, noises, the dead
-  gb.phase('react', (dt) => {
-    for (let i = NOISES.length - 1; i >= 0; i--) if ((NOISES[i].t += dt) > 0.2) NOISES.splice(i, 1);
-    for (const c of targets()) { const P = c.state; if (!c.creature && Math.hypot(P.vel.x, P.vel.z) > 6 && P.grounded && Math.random() < dt * 4) noise(P.pos, 6); }   // running is heard
-    for (let i = STONES.length - 1; i >= 0; i--) {
-      const s = STONES[i];
-      s.t += dt; s.vel.y -= 18 * dt; s.pos.addScaledVector(s.vel, dt); s.m.position.copy(s.pos);
-      let done = s.t > 3 || s.pos.y < L.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.3, 0.05, 0.3).y;
-      for (const h of targets()) {
-        const p = posOf(h);
-        if (done || Math.hypot(p.x - s.pos.x, p.z - s.pos.z) > 0.5 || s.pos.y < p.y || s.pos.y > p.y + 1.9) continue;
-        if (h.combat && h.combat.invuln > 0) { done = true; continue; }
-        const l = Math.hypot(s.vel.x, s.vel.z) || 1;
-        if (healthOn()) gb.health.damage(h, s.by.enemy.K.damage, s.by);
-        M.stumble(h, 'shove', s.vel.x / l, s.vel.z / l, 1.5); sfx('bonk', 0.8, p); done = true;
-      }
-      if (done) { gb.render.dispose(s.m); STONES.splice(i, 1); }
-    }
-  });
-  gb.on('died', (c) => { if (c.enemy) { c.enemy.dead = true; c.enemy.atk = null; } });
-  gb.on('revived', (c) => { if (c.enemy) { c.enemy.dead = false; c.enemy.mode = c.enemy.calm; } });
-  // ---- making one
-  function makeEnemy(s) {
-    const K = Object.assign({}, KINDS[s.kind] || KINDS.grunt, s.override || {}), at = s.at || [0, 0, 0];
-    const body = K.species ? { species: K.species, size: K.size || 1, health: K.health } : { body: K.body || 'man', colors: K.colors, health: K.health };
-    if (!K.species) { if (K.height) body.height = K.height; if (K.build) body.build = K.build; }
-    const c = gb.character.make({ name: s.name || (s.kind || 'grunt'), body, colors: K.colors, at, yaw: s.yaw || 0, brain });
-    const calm = s.route && s.route.length > 1 ? 'patrol' : s.area ? 'wander' : 'guard';
-    c.enemy = { time: s.time || null, kind: s.kind || 'grunt', K, mode: calm, calm, t: 0, route: s.route || [], wp: 0, area: s.area || [at[0] - 6, at[2] - 6, at[0] + 6, at[2] + 6], home: { yaw: s.yaw || 0 },
-      group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
-    if (K.item && gb.items) gb.kit.give(K.item, true, c);
-    ENEMIES.push(c);
-    return c;
-  }
-  gb.on('characterGone', (c) => { const i = ENEMIES.indexOf(c); if (i >= 0) ENEMIES.splice(i, 1); });
-  gb.thing('enemy', { label: 'Enemy', fields: { kind: Object.keys(KINDS) }, place: (s) => makeEnemy(s), remove: (c) => gb.character.remove(c) });
-  // Enemies' wind-up: the arm drawn back (people) before the swing or throw.
-  M.afterPose((c) => {
-    const E = c.enemy; if (!E || !E.atk || E.atk.done || c.creature) return;
-    const k = clamp(E.atk.t / E.K.windup, 0, 1), N = c.nodes;
-    N.shoulderR.rotation.set(-2.4 * k, 0, -0.3 * k); N.elbowR.rotation.x = -0.4 * k;
-    if (E.K.attack === 'charge') { N.pelvis.rotation.x += 0.4 * k; N.spine2.rotation.x += 0.3 * k; }
-  });
-  return { ENEMIES, KINDS, noise,
-    kit: {
-      enemy: (kind, x, z, opts) => gb.kit.place(Object.assign({ type: 'enemy', kind, at: [x, 0, z] }, opts || {})),
-      enemies: () => ENEMIES.filter((c) => !c.off).map((c) => ({ name: c.name, kind: c.enemy.kind, mode: c.enemy.mode, attacking: !!c.enemy.atk, dead: c.enemy.dead, c })),
-      enemyKind: (name, def) => { if (def) KINDS[name] = Object.assign({}, KINDS.grunt, def); return KINDS[name]; },
-      noise: (at, loud) => noise(Array.isArray(at) ? new T.Vector3(...at) : at, loud)
-    } };
-});
-
 // ===== kits/quests  (src/kits/quests.js)
 GB.layer = 'kits';
 /* QUESTS: a quest log, on-screen objectives, achievements and progress that lasts across saves.
@@ -9592,6 +8232,1827 @@ GB.module('quests', { needs: ['character', 'ui', 'hero', 'input', 'sound'], uses
       unlockForever: (kind, name) => unlockForever(kind, name), forever: () => PROG.unlocks.slice(),
       resetProgress: () => { PROG = blank(); keep(); }, journal: (open) => (open === false ? sheet.close() : sheet.open())
     } };
+});
+
+// ===== kits/menus  (src/kits/menus.js)
+GB.layer = 'kits';
+/* MENUS: a title screen, a pause menu, settings, save slots and credits. A game switches them on with
+   "modules": { "menus": true } and can say more in the game file:
+
+     "menus": { "title": true, "subtitle": "A short game", "slots": 3, "pause": true, "credits": ["Made by ...", "Music: ..."] }
+
+   Title: Continue (the newest save), New game, Load, Settings, Credits. The world holds still behind it.
+   Pause (Escape / P, controller Start, the Pause button): Resume, Save, Load, Journal (with the quest kit), Back to the
+   checkpoint, Settings, Quit to title. Settings: sound, volume, look speed, camera distance, picture quality; kept on the
+   device. kit.openMenu('title' | 'pause' | 'settings' | 'save' | 'load' | 'credits'), kit.closeMenu(), kit.menu() -> the
+   screen showing or null, kit.menuSettings(). Events: 'menu' (screen | null), 'newGame'. */
+GB.module('menus', { needs: ['ui', 'input', 'sound', 'camera', 'hero', 'motion'], uses: ['missions', 'quests', 'batch', 'health'], on: false }, (gb) => {
+  const I = gb.input, SFX = gb.sound.SFX, game = gb.game;
+  const CFG = Object.assign({ title: true, subtitle: '', slots: 3, pause: true, credits: [] }, gb.config.menus || {});
+  const KEY = 'greybox2-menus:' + (game.title || 'greybox');
+  const SET = { volume: 0.6, look: 1 };
+  try { Object.assign(SET, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (err) { /* storage blocked */ }
+  const keepSet = () => { try { localStorage.setItem(KEY, JSON.stringify(SET)); } catch (err) { /* storage blocked */ } };
+  const LOOKS = ['mouseLook', 'touchLook', 'padLook'];
+  function applySettings() {
+    SFX.volume = SET.volume; if (SFX.master) SFX.master.gain.value = SET.volume;
+    const s = gb.settings.input; if (s) for (const k of LOOKS) s.values[k] = s.schema[k].value * SET.look;
+  }
+  gb.on('started', applySettings);
+  const css = document.createElement('style');
+  css.textContent = `#gbmenu { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(ellipse at center, rgba(16,20,26,.55), rgba(8,10,13,.88)); color: #fff; font: 600 14px system-ui, sans-serif; text-align: center;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; overflow: auto; }
+  #gbmenu h1 { font-size: clamp(30px, 9vw, 64px); margin: 0; letter-spacing: .02em; text-shadow: 0 3px 12px #000; }
+  #gbmenu h2 { font-size: 20px; margin: 0 0 6px; } #gbmenu .sub { opacity: .75; margin: 0 0 14px; }
+  #gbmenu button { min-width: 220px; min-height: 46px; font: 700 16px system-ui, sans-serif; color: #fff; background: rgba(40,46,54,.9); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 10px; padding: 8px 18px; cursor: pointer; } #gbmenu button:focus, #gbmenu button:hover { border-color: var(--accent, #ffb020); outline: none; }
+  #gbmenu button.main { background: var(--accent, #ffb020); color: #14181d; } #gbmenu button[disabled] { opacity: .4; }
+  #gbmenu .set { display: flex; align-items: center; gap: 8px; } #gbmenu .set button { min-width: 46px; } #gbmenu .set span { min-width: 150px; }
+  #gbmenu .credits p { margin: 4px 0; opacity: .85; }
+  body.menu-up #touch, body.menu-up #hud, body.menu-up #questtrack, body.menu-up #prompt { display: none !important; }`;
+  document.head.appendChild(css);
+  const el = document.createElement('div'); el.id = 'gbmenu'; el.hidden = true; document.body.appendChild(el);
+  let screen = null, back = null, sel = 0;
+  const esc = (v) => String(v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const slotName = (i) => (i === 'auto' ? 'auto' : 'slot' + i);
+  const read = (slot) => (gb.missions ? gb.missions.readSave(slot) : null);
+  const when = (s) => (s ? new Date(s.time).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+  function newest() {
+    let best = null;
+    for (const k of ['auto', ...Array.from({ length: CFG.slots }, (_, i) => slotName(i + 1))]) { const s = read(k); if (s && (!best || s.time > best.s.time)) best = { k, s }; }
+    return best;
+  }
+  const B = (a, label, cls, off) => '<button type="button" data-a="' + a + '" class="' + (cls || '') + '"' + (off ? ' disabled' : '') + '>' + esc(label) + '</button>';
+  function render() {
+    const h = [];
+    if (screen === 'title') {
+      h.push('<h1>' + esc(game.title || 'Greybox') + '</h1>' + (CFG.subtitle ? '<p class="sub">' + esc(CFG.subtitle) + '</p>' : '<p class="sub"></p>'));
+      const n = newest();
+      if (n) h.push(B('continue', 'Continue', 'main'));
+      h.push(B('new', 'New game', n ? '' : 'main'));
+      if (gb.missions) h.push(B('load', 'Load'));
+      h.push(B('settings', 'Settings'));
+      if (CFG.credits.length) h.push(B('credits', 'Credits'));
+    } else if (screen === 'pause') {
+      h.push('<h2>Paused</h2>' + B('resume', 'Resume', 'main'));
+      if (gb.missions) h.push(B('save', 'Save') + B('load', 'Load'));
+      if (gb.kit.journal) h.push(B('journal', 'Journal'));
+      h.push(B('checkpoint', 'Back to the checkpoint'));
+      h.push(B('settings', 'Settings'));
+      if (CFG.title) h.push(B('quit', 'Quit to title'));
+    } else if (screen === 'save' || screen === 'load') {
+      h.push('<h2>' + (screen === 'save' ? 'Save to' : 'Load') + '</h2>');
+      const slots = (screen === 'load' ? ['auto'] : []).concat(Array.from({ length: CFG.slots }, (_, i) => i + 1));
+      for (const i of slots) { const s = read(slotName(i)); h.push(B('slot:' + i, (i === 'auto' ? 'Autosave' : 'Slot ' + i) + ' · ' + (s ? when(s) : 'empty'), '', screen === 'load' && !s)); }
+      h.push(B('back', 'Back'));
+    } else if (screen === 'settings') {
+      const st = gb.settings.camera;
+      h.push('<h2>Settings</h2>' + B('sound', 'Sound: ' + (SFX.on ? 'on' : 'off')));
+      const row = (k, label, v) => '<div class="set">' + B(k + ':-', '−') + '<span>' + label + ' ' + v + '</span>' + B(k + ':+', '+') + '</div>';
+      h.push(row('volume', 'Volume', Math.round(SET.volume * 100) + '%'));
+      h.push(row('look', 'Look speed', SET.look.toFixed(1) + '×'));
+      if (st) h.push(row('dist', 'Camera', st.values.dist.toFixed(1) + ' m'));
+      if (gb.kit.setQuality) h.push(B('quality', 'Picture: ' + gb.kit.quality().want));
+      if (gb.kit.accessSheet) h.push(B('access', 'Accessibility'));
+      h.push(B('back', 'Back', 'main'));
+    } else if (screen === 'credits') {
+      h.push('<h2>Credits</h2><div class="credits">' + CFG.credits.map((l) => '<p>' + esc(l) + '</p>').join('') + '<p>Made with Greybox</p></div>' + B('back', 'Back', 'main'));
+    }
+    el.innerHTML = h.join('');
+    const bs = el.querySelectorAll('button:not([disabled])'); sel = Math.min(sel, bs.length - 1);
+    if (bs[sel] && !document.body.classList.contains('touch')) bs[sel].focus({ preventScroll: true });
+  }
+  function open(s, from) {
+    if (s !== 'title' && s !== 'pause' && !screen) back = null; else if (from) back = from;
+    screen = s; sel = 0; el.hidden = false; document.body.classList.add('menu-up');
+    gb.freeze('menu', true); if (document.pointerLockElement) document.exitPointerLock();
+    render(); gb.emit('menu', s);
+  }
+  function close() {
+    screen = null; back = null; el.hidden = true; document.body.classList.remove('menu-up');
+    gb.freeze('menu', false); gb.emit('menu', null);
+  }
+  const up = () => (back ? open(back) : close());
+  function act(a) {
+    const h = gb.hero.hero;
+    if (a === 'continue') { const n = newest(); if (n) gb.kit.load(n.k); close(); }
+    else if (a === 'new') { close(); gb.emit('newGame'); }
+    else if (a === 'resume') close();
+    else if (a === 'save' || a === 'load' || a === 'settings' || a === 'credits') open(a, screen);
+    else if (a === 'back') up();
+    else if (a.startsWith('slot:')) {
+      const k = slotName(a.slice(5) === 'auto' ? 'auto' : +a.slice(5));
+      if (screen === 'save') { if (gb.kit.save(k)) gb.ui.toast('Saved'); render(); }
+      else if (gb.kit.load(k)) { close(); gb.ui.toast('Loaded'); }
+    }
+    else if (a === 'journal') { close(); gb.kit.journal(true); }
+    else if (a === 'checkpoint') { close(); if (gb.health && gb.health.hp(h).dead) gb.health.revive(h); else gb.motion.spawn(h); }
+    else if (a === 'quit') { close(); location.reload(); }
+    else if (a === 'access') { close(); gb.kit.accessSheet(true); }
+    else if (a === 'sound') { gb.sound.toggleSound(); render(); }
+    else if (a === 'quality') { const Q = ['auto', 'high', 'medium', 'low']; gb.kit.setQuality(Q[(Q.indexOf(gb.kit.quality().want) + 1) % Q.length]); render(); }
+    else if (/^(volume|look|dist):/.test(a)) {
+      const [k, d] = a.split(':'), s = d === '+' ? 1 : -1;
+      if (k === 'volume') SET.volume = Math.max(0, Math.min(1, Math.round((SET.volume + s * 0.1) * 10) / 10));
+      if (k === 'look') SET.look = Math.max(0.4, Math.min(2.5, Math.round((SET.look + s * 0.1) * 10) / 10));
+      if (k === 'dist') { const c = gb.settings.camera; c.values.dist = Math.max(c.schema.dist.min, Math.min(c.schema.dist.max, c.values.dist + s * 0.5)); }
+      keepSet(); applySettings(); render();
+    }
+  }
+  gb.ui.tap(el, (e) => { const b = e.target.closest('button[data-a]'); if (b && !b.disabled) { gb.sound.audioUnlock(); act(b.dataset.a); } });
+  // the controller and keys work the menu too: up and down to choose, A / Enter to press, B / Escape to go back
+  const openSheet = () => !!document.querySelector('.sheet:not([hidden])');
+  I.action('pause', { keys: ['Escape', 'KeyP'], pad: 9, players: 'one', hint: 'pause', priority: 3, touch: { label: 'Pause', menu: true, pin: true },
+    when: () => CFG.pause && !screen && !openSheet() && !document.body.classList.contains('scene') && !document.body.classList.contains('editing') && !(gb.kit.watching && gb.kit.watching() !== null) });
+  const pads = { 12: -1, 13: 1, 0: 'ok', 1: 'back', 9: 'back' }, prevPad = {};
+  gb.phase('input', () => {
+    if (!screen) { if (I.one.pressed('pause')) open('pause'); return; }
+    for (const gp of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+      if (!gp) continue;
+      for (const [i, what] of Object.entries(pads)) {
+        const down = gp.buttons[i] && gp.buttons[i].pressed, k = gp.index + ':' + i;
+        if (down && !prevPad[k]) nav(what);
+        prevPad[k] = down;
+      }
+    }
+  });
+  function nav(what) {
+    const bs = [...el.querySelectorAll('button:not([disabled])')];
+    if (what === 'ok') { if (bs[sel]) act(bs[sel].dataset.a); return; }
+    if (what === 'back') { if (screen === 'title') return; if (screen === 'pause') close(); else up(); return; }
+    sel = (sel + what + bs.length) % bs.length; if (bs[sel]) bs[sel].focus({ preventScroll: true });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (!screen) return;
+    if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); nav('back'); }
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); nav(1); } else if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); nav(-1); }
+    else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); nav('ok'); }
+  }, true);
+  if (CFG.title && !/[?&](boot|notitle)=/.test(location.search)) open('title');
+  return { open, close,
+    kit: {
+      openMenu: (s) => open(s || 'pause'), closeMenu: () => close(), menu: () => screen,
+      menuSettings: () => Object.assign({ sound: SFX.on, quality: gb.kit.quality ? gb.kit.quality().want : null }, SET)
+    } };
+});
+
+// ===== kits/access  (src/kits/access.js)
+GB.layer = 'kits';
+/* ACCESS: accessibility options, for every greybox game, kept on the device for all of them.
+
+     Text size        everything on screen (HUD, side panel, talk box, tips, menus) from 80% to 180%
+     Colours          colour-blind assistance (red-green weak or blind, blue-yellow) by shifting colours so they stay
+                      apart, or high contrast (solid dark panels, white text, a crisper picture)
+     Captions         sounds written on screen with where they come from: "[thud] ←", "[thunder]"
+     Easy mode        half the harm, longer safe moments after a hit
+     Tap to hold      sprint, crouch and aim stay on with one tap and off with the next; a longer hold time on
+                      buttons that are held
+     Less motion      no camera shake, no flashes, calmer menus and notes
+     Buttons          change any key or controller button: tap Change, then press the new one
+
+   Menu > Accessibility (and Settings in the pause menu). A game can set its own starting values:
+     "access": { "textScale": 1.2, "captions": true }. kit.access() -> the options, kit.setAccess(name, value). */
+GB.module('access', { needs: ['ui', 'input', 'camera', 'hero'], uses: ['health', 'weather', 'menus'] }, (gb) => {
+  const I = gb.input, KEY = 'greybox2-access';
+  const DEF = { textScale: 1, colors: 'none', captions: false, easy: false, tapToHold: false, holdTime: 0.5, lessMotion: false, remap: {} };
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (err) { saved = {}; }
+  const A = Object.assign({}, DEF, gb.config.access || {}, saved);
+  const keep = () => { const o = {}; for (const k of Object.keys(DEF)) if (JSON.stringify(A[k]) !== JSON.stringify(DEF[k])) o[k] = A[k]; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (err) { /* storage blocked */ } };
+  // ---- colour assistance: daltonize matrices (simulated colour-blind view, then the lost difference moved to colours that stay apart)
+  const SIM = { protan: [[0.567, 0.433, 0], [0.558, 0.442, 0], [0, 0.242, 0.758]], deutan: [[0.625, 0.375, 0], [0.7, 0.3, 0], [0, 0.3, 0.7]], tritan: [[0.95, 0.05, 0], [0, 0.433, 0.567], [0, 0.475, 0.525]] };
+  const SHIFT = [[0, 0, 0], [0.7, 1, 0], [0.7, 0, 1]];
+  function daltonize(S) {   // C = I + SHIFT * (I - S)
+    const D = [0, 1, 2].map((r) => [0, 1, 2].map((c) => (r === c ? 1 : 0) - S[r][c]));
+    const M = [0, 1, 2].map((r) => [0, 1, 2].map((c) => (r === c ? 1 : 0) + [0, 1, 2].reduce((s, k) => s + SHIFT[r][k] * D[k][c], 0)));
+    return M.map((row) => row.map((v) => v.toFixed(3)).join(' ') + ' 0 0').join(' ') + ' 0 0 0 1 0';
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+  svg.innerHTML = Object.keys(SIM).map((k) => '<filter id="gbcb-' + k + '" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="' + daltonize(SIM[k]) + '"/></filter>').join('');
+  document.body.appendChild(svg);
+  const css = document.createElement('style');
+  css.textContent = `
+  body.cb-protan #view, body.cb-protan #hud, body.cb-protan #side { filter: url(#gbcb-protan); }
+  body.cb-deutan #view, body.cb-deutan #hud, body.cb-deutan #side { filter: url(#gbcb-deutan); }
+  body.cb-tritan #view, body.cb-tritan #hud, body.cb-tritan #side { filter: url(#gbcb-tritan); }
+  body.hicontrast #view { filter: contrast(1.18) saturate(1.15); }
+  body.hicontrast #side .sq, body.hicontrast #side .n, body.hicontrast #info, body.hicontrast #hud .counter, body.hicontrast #talk, body.hicontrast #tip, body.hicontrast #prompt { background: #000 !important; color: #fff !important; border-color: #fff !important; }
+  body.lessmotion *, body.lessmotion *::before, body.lessmotion *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+  #captions { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+  #captions div { background: rgba(0,0,0,.78); color: #fff; font: 700 15px system-ui, sans-serif; padding: 4px 12px; border-radius: 6px; transition: opacity .4s; }
+  body.touch #captions { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+  #accessSheet .tslider select, #accessSheet .tslider input[type=checkbox] { justify-self: start; }
+  #accessSheet .map { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 8px; align-items: center; font-size: 12.5px; }
+  #accessSheet .map button { min-width: 74px; }`;
+  document.head.appendChild(css);
+  const ZOOM = ['#hud', '#side', '#talk', '#tip', '#info', '#toast', '#prompt', '#captions', '#gbmenu', '.sheet .card', '#questtrack', '#maker'];
+  const zoomCss = document.createElement('style'); document.head.appendChild(zoomCss);
+  function apply() {
+    const b = document.body.classList;
+    for (const k of Object.keys(SIM)) b.toggle('cb-' + k, A.colors === k);
+    b.toggle('hicontrast', A.colors === 'contrast'); b.toggle('lessmotion', !!A.lessMotion);
+    zoomCss.textContent = A.textScale !== 1 ? ZOOM.join(', ') + ' { zoom: ' + A.textScale + '; }' : '';
+    if (gb.health) { gb.health.MOD.taken = A.easy ? 0.5 : 1; }
+    for (const n of ['sprint', 'crouch', 'aim', 'guard']) if (I.actionInfo(n)) I.tapToHold(n, !!A.tapToHold);
+    if (gb.settings.input) gb.settings.input.values.holdTime = A.holdTime;
+    for (const [n, b2] of Object.entries(A.remap || {})) I.rebind(n, b2);
+    capEl.hidden = !A.captions;
+  }
+  // ---- captions
+  const capEl = document.createElement('div'); capEl.id = 'captions'; document.body.appendChild(capEl);
+  const WORD = { bonk: 'thud', thunk: 'thump', ring: 'chime', hiss: 'hiss', screech: 'screech', kick: 'kick', clack: 'clack', flag: 'fanfare', all: 'cheering', splash: 'splash', thud: 'thud', whoosh: 'whoosh', crash: 'crash', snap: 'snap', boom: 'boom', zap: 'zap', bark: 'barking', growl: 'growl' };
+  const CAPS = [];
+  gb.on('sound', (name, k, pos) => {
+    if (!A.captions) return;
+    const w = WORD[name] || (/step|click|tick/.test(name) ? null : name.replace(/[:_-]/g, ' '));
+    if (!w) return;
+    let dir = '';
+    const h = gb.hero.hero;
+    if (pos && h && h.state) {
+      const dx = pos.x - h.state.pos.x, dz = pos.z - h.state.pos.z, d = Math.hypot(dx, dz);
+      if (d > 30) return;
+      if (d > 2) {
+        const yaw = gb.camera.cam.yaw + Math.PI, a = Math.atan2(dx, dz) - yaw, r = Math.atan2(Math.sin(a), Math.cos(a));
+        dir = Math.abs(r) < 0.6 ? ' ↑' : Math.abs(r) > 2.5 ? ' ↓' : r > 0 ? ' ←' : ' →';
+      }
+    }
+    const text = '[' + w + ']' + dir, now = performance.now(), same = CAPS.find((c) => c.base === text && now - c.t < 1500);
+    if (same) { same.n++; same.t = now; same.el.textContent = text.replace(']', ' ×' + same.n + ']'); return; }
+    const el = document.createElement('div'); el.textContent = text; capEl.appendChild(el);
+    CAPS.push({ base: text, el, t: now, n: 1 });
+    while (CAPS.length > 3) CAPS.shift().el.remove();
+  });
+  gb.on('weather', (k) => { if (A.captions && k === 'storm') { const el = document.createElement('div'); el.textContent = '[storm coming]'; capEl.appendChild(el); CAPS.push({ base: '', el, t: performance.now(), n: 1 }); } });
+  gb.phase('ui', () => {
+    const now = performance.now();
+    for (let i = CAPS.length - 1; i >= 0; i--) { const c = CAPS[i]; if (now - c.t > 2600) { c.el.remove(); CAPS.splice(i, 1); } else if (now - c.t > 2100) c.el.style.opacity = '0'; }
+    if (A.lessMotion) { gb.camera.cam.shake = 0; if (gb.weather) gb.weather.W.flash = 0; }
+  });
+  // ---- the sheet
+  const sheet = gb.ui.sheet('accessSheet', 'Accessibility', () => render(), { side: true });
+  let waiting = null;
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function render() {
+    const row = (label, input) => '<div class="tslider"><span>' + label + '</span>' + input + '<output></output></div>';
+    const check = (k) => '<input type="checkbox" data-k="' + k + '"' + (A[k] ? ' checked' : '') + '>';
+    const h = ['<h2>Seeing</h2>',
+      row('Text size', '<input type="range" data-k="textScale" min="0.8" max="1.8" step="0.1" value="' + A.textScale + '">').replace('<output></output>', '<output>' + Math.round(A.textScale * 100) + '%</output>'),
+      row('Colours', '<select data-k="colors">' + [['none', 'As made'], ['deutan', 'Green-weak / blind'], ['protan', 'Red-weak / blind'], ['tritan', 'Blue-yellow'], ['contrast', 'High contrast']].map((q) => '<option value="' + q[0] + '"' + (A.colors === q[0] ? ' selected' : '') + '>' + q[1] + '</option>').join('') + '</select>'),
+      row('Less motion', check('lessMotion')),
+      '<h2>Hearing</h2>', row('Captions for sounds', check('captions')),
+      '<h2>Playing</h2>', row('Easy mode (half harm)', check('easy')), row('Tap to hold (sprint, crouch, aim)', check('tapToHold')),
+      row('Hold time', '<input type="range" data-k="holdTime" min="0.25" max="1.5" step="0.05" value="' + A.holdTime + '">').replace('<output></output>', '<output>' + A.holdTime.toFixed(2) + ' s</output>'),
+      '<h2>Buttons</h2>', waiting ? '<p class="note"><b>Press the new ' + (waiting.kind === 'key' ? 'key' : 'controller button') + ' for "' + esc(waiting.hint) + '"…</b></p>' : '<p class="note">Tap Change, then press the new key or controller button.</p>',
+      '<div class="map">' + I.bindings().filter((b) => b.hint).map((b) => '<span>' + esc(b.hint) + '</span><button type="button" data-a="key" data-n="' + b.name + '">' + esc(b.keys.length ? I.keyName(b.keys[0]) : '–') + '</button><button type="button" data-a="pad" data-n="' + b.name + '">' + esc(b.pad !== null ? I.padName(b.pad) : b.padHold !== null ? 'Hold ' + I.padName(b.padHold) : '–') + '</button>').join('') + '</div>',
+      '<div class="row"><button type="button" data-a="reset">Reset everything</button></div>'];
+    sheet.body.innerHTML = h.join('');
+  }
+  sheet.body.addEventListener('input', (e) => {
+    const k = e.target.dataset.k; if (!k) return;
+    A[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
+    apply(); keep();
+    const o = e.target.parentNode.querySelector('output'); if (o && k === 'textScale') o.textContent = Math.round(A.textScale * 100) + '%'; if (o && k === 'holdTime') o.textContent = A.holdTime.toFixed(2) + ' s';
+  });
+  sheet.body.addEventListener('change', (e) => { const k = e.target.dataset.k; if (k && e.target.type !== 'range') { A[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; apply(); keep(); } });
+  gb.ui.tap(sheet.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    if (el.dataset.a === 'reset') { const was = A.remap; Object.assign(A, DEF, { remap: {} }); try { localStorage.removeItem(KEY); } catch (err) { /* blocked */ } apply(); if (Object.keys(was || {}).length) gb.ui.toast('Buttons go back to normal when the game is opened again'); render(); return; }
+    const n = el.dataset.n, b = I.bindings().find((q) => q.name === n); if (!b) return;
+    waiting = { kind: el.dataset.a, name: n, hint: b.hint }; render();
+    I.captureNext((got) => {
+      const r = Object.assign({}, A.remap[n] || {});
+      if (got.key && waiting.kind === 'key') r.keys = [got.key];
+      else if (got.pad !== undefined && waiting.kind === 'pad') { if (b.padHold !== null && b.pad === null) r.padHold = got.pad; else r.pad = got.pad; }
+      else { const msg = waiting.kind === 'key' ? 'That was not a key' : 'Press a button on the controller'; waiting = null; render(); gb.ui.toast(msg); return; }
+      A.remap = Object.assign({}, A.remap, { [n]: r }); waiting = null; apply(); keep(); render();
+    });
+  });
+  I.action('accessibility', { keys: [], hint: '', players: 'one', touch: { label: 'Accessibility', menu: true } });
+  gb.phase('input', () => { if (I.one.pressed('accessibility')) sheet.toggle(); });
+  gb.on('started', apply);
+  apply();
+  return { A, apply,
+    kit: {
+      access: () => JSON.parse(JSON.stringify(A)), setAccess: (k, v) => { if (!(k in DEF)) return false; A[k] = v; apply(); keep(); return true; },
+      accessSheet: (open) => (open === false ? sheet.close() : sheet.open()), resetAccess: () => { Object.assign(A, DEF, { remap: {} }); try { localStorage.removeItem(KEY); } catch (err) { /* blocked */ } apply(); }
+    } };
+});
+
+// ===== kits/assets  (src/kits/assets.js)
+GB.layer = 'kits';
+/* ASSETS: the path from greybox to real art (from greybox v22's 33-assets.js), for any character. Needs
+   vendor/GLTFLoader.js (the page loads it).
+     kit.attachModel(target, src, { boneMap, scale, rotate, offset, form }): a rigged glTF / GLB model driven by a
+       greybox skeleton, so every move, emote, ragdoll and transformation still works. target: 'hero', a character,
+       a character's name, 'design:<cast id>' (every character of that design), 'dog' or 'mount' (the first of
+       each). form: the body the model is for (default: the body it has now); a character that changes form shows
+       the model made for the form it is in. boneMap: { modelBoneName: 'greyboxJoint', ... } or 'mixamo';
+       unmapped model bones keep their bind pose.
+     kit.swapPiece(target, src, { fit, stretch, rotate, scale }): a model in place of a grey piece, keeping its
+       collision. target: a city piece name like 'building:Office tower', a placed thing's spec, a prop, an
+       interior, a box (what kit.box returns), a mesh or a list of meshes.
+     kit.loadModel(src): the raw glTF (src: a URL, a File / Blob or an ArrayBuffer).
+     0 or the View button: model / skeleton / both, to check a match.
+   The game file's "assets" load at start: { "hero": { "url", "boneMap" }, "forms": { "shiba": { "url" } },
+   "designs": { "guard": { "url", "boneMap" } }, "dog": {...}, "mount": {...}, "pieces": [{ "target", "url" }] }.
+   A .glb dropped onto the page goes on player one (Mixamo names unless the game file says otherwise), or to
+   kit.onModelDrop if the game set one. A page opened from disk cannot load files by URL: serve the folder or drop it in. */
+GB.module('assets', { needs: ['render', 'character', 'hero', 'ui', 'input'], uses: ['cast'] }, (gb) => {
+  const { scene } = gb.render, game = gb.game;
+  const ASSET = { loader: null, rigs: [], view: 'model', dropFn: null };
+  function loadModel(src) {
+    return new Promise((resolve, reject) => {
+      if (!T.GLTFLoader) return reject(new Error('vendor/GLTFLoader.js is not loaded'));
+      const Ld = ASSET.loader || (ASSET.loader = new T.GLTFLoader());
+      if (src instanceof ArrayBuffer) return Ld.parse(src, '', resolve, reject);
+      if (typeof src === 'object' && src && src.asset) return Ld.parse(JSON.stringify(src), '', resolve, reject);   // a glTF as data
+      if (typeof Blob !== 'undefined' && src instanceof Blob) return src.arrayBuffer().then((buf) => Ld.parse(buf, '', resolve, reject), reject);
+      Ld.load(src, resolve, undefined, () => reject(new Error('Could not load ' + src + (location.protocol === 'file:' ? ' (a page opened from disk cannot load files: serve the folder, e.g. python3 -m http.server, or drop the file onto the page)' : ''))));
+    });
+  }
+  const formOf = (c) => (c.creature ? c.creature.id : 'human');
+  function characterOf(name) {
+    if (!name || name === 'hero') return [gb.hero.hero];
+    if (name.isObject3D === undefined && name.state && name.rig) return [name];   // a character
+    if (typeof name === 'string' && name.startsWith('design:')) return gb.character.ALL.filter((c) => c.design === name.slice(7));
+    if (name === 'dog') { const d = gb.character.ALL.find((c) => c.dog); return d ? [d] : []; }
+    if (name === 'mount') { const m = gb.character.ALL.find((c) => c.mount); return m ? [m] : []; }
+    return gb.character.ALL.filter((c) => c.name === name);
+  }
+  // The character's own grey meshes (not the shift bones grown onto it), so model view can hide just these.
+  function greyMeshes(c) {
+    const out = [];
+    (function collect(o) { if (o.userData.shift) return; if (o.isMesh) out.push(o); for (const k of o.children) collect(k); })(c.creature ? c.creature.body : c.rig);
+    if (c.creature && c.creature.membrane) out.push(c.creature.membrane);
+    return out;
+  }
+  const heightOf = (c) => (c.creature ? c.creature.cfg.height : (c.bodyCfg && c.bodyCfg.height) || 1.68 * (c.K || 1));
+  // Ready-made name maps. Mixamo's names (also the usual names from Blender's Rigify export and many store models).
+  const BONE_MAPS = {
+    mixamo: { Hips: 'pelvis', Spine: 'spine1', Spine1: 'spine2', Spine2: 'spine4', Neck: 'neck', Head: 'head',
+      LeftShoulder: 'clavicleL', LeftArm: 'shoulderL', LeftForeArm: 'elbowL', LeftHand: 'wristL',
+      RightShoulder: 'clavicleR', RightArm: 'shoulderR', RightForeArm: 'elbowR', RightHand: 'wristR',
+      LeftUpLeg: 'hipL', LeftLeg: 'kneeL', LeftFoot: 'ankleL', LeftToeBase: 'footL',
+      RightUpLeg: 'hipR', RightLeg: 'kneeR', RightFoot: 'ankleR', RightToeBase: 'footR' }
+  };
+  for (const S of ['Left', 'Right']) for (const [f, g] of [['Thumb', 'thumb'], ['Index', 'index'], ['Middle', 'middle'], ['Ring', 'ring'], ['Pinky', 'pinky']])
+    for (let i = 1; i <= 3; i++) BONE_MAPS.mixamo[S + 'Hand' + f + i] = g + i + S[0];
+  // A model bone by name: exact, or ignoring case, punctuation and a prefix ('mixamorig:Hips' loads as 'mixamorigHips').
+  const normName = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+  function findBone(model, name) {
+    const exact = model.getObjectByName(name);
+    if (exact) return exact;
+    const want = normName(name);
+    let hit = null, tail = null;
+    model.traverse((o) => { if (hit || !o.name) return; const n = normName(o.name); if (n === want) hit = o; else if (!tail && n.endsWith(want)) tail = o; });
+    return hit || tail;
+  }
+  const qA = new T.Quaternion(), qB = new T.Quaternion(), qC = new T.Quaternion(), vA = new T.Vector3(), vB = new T.Vector3();
+  const childDir = (o, out) => {   // the way a joint or bone points: toward its first child with an offset
+    const k = o.children.find((q) => !q.isMesh && q.position.lengthSq() > 1e-8);
+    return k ? out.copy(k.position).normalize() : null;
+  };
+  // Pair each model bone with its joint, at rest. Done again whenever the character's skeleton is rebuilt.
+  function bind(R) {
+    const c = R.c, N = c.nodes, root = c.rig, model = R.model, map = R.map;
+    R.rig = root; R.grey = greyMeshes(c); R.pairs = []; R.missing = [];
+    model.position.set(0, 0, 0); model.quaternion.identity();
+    model.updateMatrixWorld(true);
+    if (!R.sized) {   // size: the model's height to the body's, unless a scale is given
+      const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
+      model.scale.setScalar(R.opts.scale || (size.y > 1e-4 ? heightOf(c) / size.y : 1));
+      R.sized = true; model.updateMatrixWorld(true);
+    }
+    // Rest poses: the greybox rig with every joint at zero, the model in its bind pose, both in their roots' space.
+    for (const b of R.restBones) b.o.quaternion.copy(b.q);
+    model.updateMatrixWorld(true);
+    const saved = new Map();
+    for (const j of Object.values(N)) { saved.set(j, j.quaternion.clone()); j.quaternion.identity(); }
+    root.updateMatrixWorld(true);
+    const rootInv = root.getWorldQuaternion(new T.Quaternion()).invert(), modelInv = model.getWorldQuaternion(new T.Quaternion()).invert();
+    for (const [boneName, jointName] of Object.entries(map)) {
+      const bone = findBone(model, boneName), joint = N[jointName];
+      if (!bone || !joint) { if (joint && R.named && /Hand(Thumb|Index|Middle|Ring|Pinky)/.test(boneName)) continue;   // a ready-made map's fingers: fine if the model has none
+        R.missing.push(!bone ? 'model bone ' + boneName : 'joint ' + jointName); continue; }
+      const qj0 = rootInv.clone().multiply(joint.getWorldQuaternion(new T.Quaternion()));
+      const qb0 = modelInv.clone().multiply(bone.getWorldQuaternion(new T.Quaternion()));
+      const gd = childDir(joint, vA), md = childDir(bone, vB);   // line the bone up with the joint at rest, so only motion is copied
+      let align = new T.Quaternion();
+      if (gd && md) align = new T.Quaternion().setFromUnitVectors(md.applyQuaternion(qb0).normalize(), gd.applyQuaternion(qj0).normalize());
+      let depth = 0; for (let o = bone; o && o !== model; o = o.parent) depth++;
+      R.pairs.push({ bone, joint, qj0inv: qj0.clone().invert(), qb0: align.multiply(qb0), depth, hips: jointName === 'pelvis' || (jointName === 'spine1' && !map.pelvis) });
+    }
+    for (const [j, q] of saved) j.quaternion.copy(q);
+    R.pairs.sort((a, b) => a.depth - b.depth);
+  }
+  async function attachModel(target, src, opts) {
+    opts = opts || {};
+    const list = characterOf(target);
+    if (!list.length) throw new Error('kit.attachModel: no character ' + target);
+    const map = typeof opts.boneMap === 'string' ? BONE_MAPS[opts.boneMap] : opts.boneMap || (list[0].creature ? {} : BONE_MAPS.mixamo);
+    if (!map) throw new Error('kit.attachModel: no bone map called ' + opts.boneMap + ' (' + Object.keys(BONE_MAPS).join(', ') + ')');
+    const out = [];
+    for (const c of list) {
+      const gltf = await loadModel(src), model = gltf.scene;
+      model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } o.userData.noBatch = true; });
+      scene.add(model);
+      const restBones = []; model.traverse((o) => restBones.push({ o, q: o.quaternion.clone() }));
+      const R = { c, form: opts.form || formOf(c), model, map, named: typeof opts.boneMap === 'string' || !opts.boneMap, opts, restBones,
+        rotate: (opts.rotate || 0) * Math.PI / 180, offset: new T.Vector3(...(opts.offset || [0, 0, 0])) };
+      ASSET.rigs = ASSET.rigs.filter((q) => { if (q.c === c && q.form === R.form) { gb.render.dispose(q.model); return false; } return true; });   // one model per character and form
+      ASSET.rigs.push(R);
+      if (formOf(c) === R.form) bind(R);
+      out.push(R);
+      if (R.missing && R.missing.length) console.warn('greybox kit.attachModel: not found:', R.missing.join(', '));
+    }
+    gb.ui.show('bView', true);
+    const miss = out[0].missing ? out[0].missing.length : 0;
+    gb.ui.toast('Model attached to ' + (typeof target === 'string' ? target : target.name || 'hero') + (miss ? ' (' + miss + ' names not found: see console)' : ''));
+    return out.length === 1 ? out[0] : out;
+  }
+  function detachModel(R) {
+    const i = ASSET.rigs.indexOf(R); if (i < 0) return false;
+    ASSET.rigs.splice(i, 1); gb.render.dispose(R.model); if (R.grey) for (const m of R.grey) m.visible = true;
+    return true;
+  }
+  gb.on('rebuild', (c) => { for (const R of ASSET.rigs) if (R.c === c) { R.pairs = null; if (formOf(c) === R.form) bind(R); } });
+  gb.on('characterGone', (c) => { for (const R of ASSET.rigs.slice()) if (R.c === c) detachModel(R); });
+  // Every frame, after the skeletons are posed: copy each joint's motion onto its bone.
+  gb.phase('pose', () => {
+    for (const R of ASSET.rigs) {
+      const c = R.c, on = !c.off && !c.morph && formOf(c) === R.form && c.rig.visible;
+      if (on && (!R.pairs || R.rig !== c.rig)) bind(R);
+      R.model.visible = on && ASSET.view !== 'skeleton';
+      if (R.grey) { const showGrey = ASSET.view !== 'model' || !on; for (const m of R.grey) if (formOf(c) === R.form) m.visible = showGrey; }
+      if (!on) continue;
+      const root = c.rig;
+      root.updateMatrixWorld(true);
+      const rootQ = root.getWorldQuaternion(qC);
+      R.model.position.copy(root.getWorldPosition(vA)).add(R.offset);
+      R.model.quaternion.copy(rootQ).multiply(qA.setFromAxisAngle(vB.set(0, 1, 0), R.rotate));
+      R.model.updateMatrixWorld(true);
+      const rootInv = rootQ.clone().invert(), modelQ = R.model.quaternion.clone();
+      for (const p of R.pairs) {   // the joint's turn from rest, in the rig's own space, applied to the bone's (aligned) rest
+        const qj = rootInv.clone().multiply(p.joint.getWorldQuaternion(qA));
+        const want = modelQ.clone().multiply(qj.multiply(p.qj0inv).multiply(p.qb0));
+        const parentQ = p.bone.parent.getWorldQuaternion(qB);
+        p.bone.quaternion.copy(parentQ.invert().multiply(want));
+        if (p.hips) p.bone.position.copy(p.bone.parent.worldToLocal(p.joint.getWorldPosition(vA)));   // the hips go where the pelvis goes
+        p.bone.updateMatrixWorld(true);
+      }
+    }
+  });
+  function toggleView(v) {
+    if (!ASSET.rigs.length) { gb.ui.toast('No model attached yet'); return ASSET.view; }
+    ASSET.view = v || { model: 'skeleton', skeleton: 'both', both: 'model' }[ASSET.view];
+    const b = document.getElementById('bView'); if (b) b.textContent = 'View: ' + ASSET.view;
+    gb.ui.toast('View: ' + ASSET.view);
+    return ASSET.view;
+  }
+  gb.ui.button('bView', 'View: model', () => toggleView()); gb.ui.show('bView', false);
+  gb.input.action('modelView', { keys: ['Digit0'], hint: 'model / skeleton view', players: 'one', when: () => ASSET.rigs.length > 0 });
+  gb.phase('input', () => { if (gb.input.one.pressed('modelView')) toggleView(); });
+  // ---- a model in place of a grey piece: the grey meshes hide; their collision stays
+  function meshesOf(target) {
+    let meshes = [], interior = null, prop = null;
+    const collect = (o) => o.traverse((q) => { if (q.isMesh) meshes.push(q); });
+    if (typeof target === 'string') {
+      const g = gb.kit.cityPieces ? gb.kit.cityPieces().find((q) => q.name === target) : null;
+      if (!g) throw new Error('kit.swapPiece: no city piece called ' + target + ' (kit.cityPieces() lists them)');
+      collect(g);
+    } else if (Array.isArray(target)) meshes = target.map((m) => m.mesh || m);
+    else if (target && target.type && gb.kit.placed) {   // a placed thing's spec
+      const r = gb.kit.placed().find((q) => q.spec === target);
+      if (!r) throw new Error('kit.swapPiece: that thing is not placed');
+      return meshesOf(r.handle);
+    } else if (target && target.k && target.mesh) { prop = target; meshes = [target.mesh]; }
+    else if (target && target.meshes && target.x0 !== undefined) { interior = target; meshes = target.meshes.map((e) => e.m); }
+    else if (target && target.mesh) meshes = [target.mesh];
+    else if (target && target.isObject3D) collect(target);
+    return { meshes, interior, prop };
+  }
+  async function swapPiece(target, src, opts) {
+    opts = opts || {};
+    const { meshes, interior, prop } = meshesOf(target);
+    if (!meshes.length) throw new Error('kit.swapPiece: nothing to replace');
+    const gltf = await loadModel(src), model = gltf.scene;
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const box3 = new T.Box3();   // fit the model into the grey piece's box, standing on its base
+    for (const m of meshes) { m.updateMatrixWorld(true); box3.expandByObject(m); }
+    const want = box3.getSize(new T.Vector3()), bottom = new T.Vector3((box3.min.x + box3.max.x) / 2, box3.min.y, (box3.min.z + box3.max.z) / 2);
+    model.rotation.y = (opts.rotate || 0) * Math.PI / 180;
+    model.updateMatrixWorld(true);
+    const hs = new T.Box3().setFromObject(model).getSize(new T.Vector3());
+    if (opts.scale) model.scale.setScalar(opts.scale);
+    else if (opts.fit !== false) {
+      const k = [want.x / Math.max(hs.x, 1e-4), want.y / Math.max(hs.y, 1e-4), want.z / Math.max(hs.z, 1e-4)];
+      if (opts.stretch) model.scale.set(k[0], k[1], k[2]); else model.scale.setScalar(Math.min(...k));
+    }
+    model.updateMatrixWorld(true);
+    const fitted = new T.Box3().setFromObject(model), fc = new T.Vector3((fitted.min.x + fitted.max.x) / 2, fitted.min.y, (fitted.min.z + fitted.max.z) / 2);
+    model.position.add(bottom.sub(fc));
+    if (meshes.length === 1 && !interior) {   // one mesh (a prop, a box): the model rides on it, so it moves, rolls and hides with it
+      const m = meshes[0];
+      m.material = m.material.clone(); m.material.visible = false;
+      m.attach(model);
+    } else {
+      scene.add(model);
+      for (const m of meshes) { m.visible = false; m.userData.swapped = true; m.userData.swapModel = model; }
+      if (interior) interior.model = model;
+    }
+    model.userData.swapFor = prop || interior || target;
+    gb.emit('swapPiece', target, model);
+    return model;
+  }
+  // ---- a .glb / .gltf dropped onto the page
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((q) => /\.(glb|gltf)$/i.test(q.name));
+    if (!f) return;
+    e.preventDefault();
+    if (ASSET.dropFn) ASSET.dropFn(f);
+    else { const c = gb.character.ALL.find((q) => q.player === 0) || gb.hero.hero; const A = game.assets || {}; attachModel(c, f, (c === gb.hero.hero && A.hero) || { boneMap: c.creature ? {} : 'mixamo' }).catch((err) => gb.ui.toast(String(err.message || err))); }
+  });
+  // ---- the game file's models, at start
+  gb.on('placed', () => {
+    const A = game.assets; if (!A) return;
+    const fail = (what) => (err) => { gb.ui.toast(what + ': ' + (err.message || err)); console.warn(err); };
+    if (A.hero && A.hero.url) attachModel('hero', A.hero.url, A.hero).catch(fail('hero model'));
+    for (const [form, a] of Object.entries(A.forms || {})) if (a.url) attachModel('hero', a.url, Object.assign({ form }, a)).catch(fail(form + ' model'));
+    for (const [id, a] of Object.entries(A.designs || {})) if (a.url) attachModel('design:' + id, a.url, a).catch(fail(id + ' model'));
+    if (A.dog && A.dog.url) attachModel('dog', A.dog.url, A.dog).catch(fail('dog model'));
+    if (A.mount && A.mount.url) attachModel('mount', A.mount.url, A.mount).catch(fail('mount model'));
+    for (const p of A.pieces || []) swapPiece(p.target, p.url, p).catch(fail(p.target));
+  });
+  return { ASSET, BONE_MAPS, bind,
+    kit: {
+      loadModel: (src) => loadModel(src), attachModel: (target, src, opts) => attachModel(target, src, opts), detachModel: (R) => detachModel(R),
+      swapPiece: (target, src, opts) => swapPiece(target, src, opts), boneMaps: BONE_MAPS, modelView: (v) => (v ? toggleView(v) : ASSET.view),
+      onModelDrop: (f) => { ASSET.dropFn = f; }, models: () => ASSET.rigs.map((R) => ({ character: R.c.name, form: R.form, bones: R.pairs ? R.pairs.length : 0, visible: R.model.visible }))
+    } };
+});
+
+// ===== kits/blocks  (src/kits/blocks.js)
+GB.layer = 'kits';
+/* BLOCKS: movement pieces for any level. The moves themselves live in body/motion (every character can use them);
+   this kit builds the pieces and tells the motion code where they are.
+
+   Things (game file or kit.place):
+     { type: 'zipline',    from: [x, y, z], to: [x, y, z] }              jump up and grab it; it carries you down
+     { type: 'pole',       at: [x, y0, z], height }                       climb it and spin round it
+     { type: 'bar',        at: [x, y, z], length, alongX, posts }         swing on it, let go to fly
+     { type: 'ladder',     at: [x, y0, z], height, alongX }               climb it
+     { type: 'trampoline', at: [x, y, z], size: [w, h, d], bounce }       land on it and it throws you up */
+GB.module('blocks', { needs: ['level', 'motion', 'character', 'sound', 'render'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { scene } = gb.render;
+  const METAL = 0x7b8189;
+  function zipline(a, b) {
+    const A = new T.Vector3(...a), B = new T.Vector3(...b);
+    const dir = B.clone().sub(A), len = dir.length();
+    dir.normalize();
+    const cable = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, len, 6), new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.4 }));
+    cable.position.copy(A).add(B).multiplyScalar(0.5);
+    cable.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+    scene.add(cable);
+    const posts = [];
+    for (const end of [A, B]) {   // a post at each end
+      const post = new T.Mesh(new T.BoxGeometry(0.12, 2.6, 0.12), L.mat(L.colors.DARK));
+      post.position.set(end.x, end.y - 1.1, end.z); post.castShadow = true;
+      scene.add(post); posts.push(post);
+    }
+    const z = { A, B, dir, len, meshes: [cable, ...posts] };
+    M.ZIPS.push(z);
+    return z;
+  }
+  function pole(x, z, height, y0) {
+    y0 = y0 || 0;
+    const m = L.addMesh(new T.CylinderGeometry(0.05, 0.05, height, 10), METAL);
+    m.position.set(x, y0 + height / 2, z);
+    const p = { x, z, y0, y1: y0 + height, mesh: m, meshes: [m] };
+    M.POLES.push(p);
+    return p;
+  }
+  function bar(x, y, z, length, alongX, posts) {
+    const m = L.addMesh(new T.CylinderGeometry(0.035, 0.035, length, 10), METAL);
+    m.position.set(x, y, z); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0);
+    const pieces = [];
+    if (posts !== false) for (const e of [-1, 1]) {   // uprights at both ends (solid: something to run into)
+      const px = alongX ? x + e * length / 2 : x, pz = alongX ? z : z + e * length / 2;
+      pieces.push(L.box(px, 0, pz, 0.12, y + 0.06, 0.12, METAL));
+    }
+    const b = { x, y, z, len: length, alongX: !!alongX, mesh: m, meshes: [m], pieces };
+    M.BARS.push(b);
+    return b;
+  }
+  function ladder(x, z, height, alongX, y0) {
+    y0 = y0 || 0;
+    const w = 0.55, made = L.box(x, y0, z, alongX ? w : 0.1, height, alongX ? 0.1 : w, L.colors.CLIMB, true);
+    made.mesh.visible = false;   // the solid is what she climbs; rails and rungs are what you see
+    made.solid.ladder = true; made.solid.surface = 'metal';
+    const col = 0x8a6f4d, meshes = [];
+    for (const e of [-1, 1]) { const r = L.addMesh(new T.BoxGeometry(0.05, height, 0.05), col); r.position.set(x + (alongX ? e * w / 2 : 0), y0 + height / 2, z + (alongX ? 0 : e * w / 2)); meshes.push(r); }
+    for (let y = 0.3; y < height; y += 0.3) { const r = L.addMesh(new T.BoxGeometry(alongX ? w : 0.04, 0.04, alongX ? 0.04 : w), col); r.position.set(x, y0 + y, z); meshes.push(r); }
+    made.meshes = meshes;
+    return made;
+  }
+  const BOUNCERS = [];
+  function trampoline(x, y, z, w, h, d, bounce) {
+    const b = L.box(x, y, z, w, h || 0.4, d, L.colors.COOL);
+    b.solid.bounce = bounce || 13;
+    BOUNCERS.push(b.solid);
+    return b;
+  }
+  // Anyone landing on a trampoline goes back up (after the move, so the landing has happened).
+  function bounceOn(s0) {
+    for (const s of BOUNCERS) {
+      if (s0.pos.x > s.x0 && s0.pos.x < s.x1 && s0.pos.z > s.z0 && s0.pos.z < s.z1 && Math.abs(s0.pos.y - s.y1) < 0.08 && s0.vel.y <= 0.01) {
+        s0.vel.y = s.bounce; s0.grounded = false; s0.pos.y = s.y1 + 0.01; s0.coyote = 0;
+        gb.sound.sfx('boing', 1, s0.pos);
+        return true;
+      }
+    }
+    return false;
+  }
+  gb.phase('physics', () => {
+    if (!BOUNCERS.length) return;
+    for (const c of gb.character.ALL) if (!c.off && c.state && c.state.grounded && !c.riding) bounceOn(c.state);
+  });
+
+  // Taking a piece out again (an editor removing it).
+  const dropMeshes = (o) => { for (const m of o.meshes || []) { L.levelMeshes.splice(L.levelMeshes.indexOf(m), 1); gb.render.dispose(m); } };
+  const out = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); };
+  gb.thing('zipline', { label: 'Zipline', place: (s) => zipline(s.from, s.to), remove: (z) => { out(M.ZIPS, z); for (const m of z.meshes) gb.render.dispose(m); } });
+  gb.thing('pole', { label: 'Pole', place: (s) => pole(s.at[0], s.at[2], s.height || 4, s.at[1]), remove: (p) => { out(M.POLES, p); dropMeshes(p); } });
+  gb.thing('bar', { label: 'Swing bar', place: (s) => bar(s.at[0], s.at[1], s.at[2], s.length || 3, s.alongX, s.posts), remove: (b) => { out(M.BARS, b); dropMeshes(b); for (const p of b.pieces) L.removePiece(p); } });
+  gb.thing('ladder', { label: 'Ladder', place: (s) => ladder(s.at[0], s.at[2], s.height || 3, s.alongX, s.at[1]), remove: (l) => { dropMeshes(l); L.removePiece(l); } });
+  gb.thing('trampoline', { label: 'Trampoline', place: (s) => { const [w, h, d] = s.size || [3, 0.4, 3]; return trampoline(s.at[0], s.at[1], s.at[2], w, h, d, s.bounce); },
+    remove: (b) => { out(BOUNCERS, b.solid); L.removePiece(b); } });
+
+  return { zipline, pole, bar, ladder, trampoline, BOUNCERS,
+    kit: { zipline: (a, b) => zipline(a, b), pole: (x, z, height, y0) => pole(x, z, height, y0), bar: (x, y, z, length, alongX, posts) => bar(x, y, z, length, alongX, posts),
+      ladder: (x, z, height, alongX, y0) => ladder(x, z, height, alongX, y0), trampoline: (x, y, z, w, h, d, bounce) => trampoline(x, y, z, w, h, d, bounce) } };
+});
+
+// ===== kits/editor  (src/kits/editor.js)
+GB.layer = 'kits';
+/* EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
+   card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
+     move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
+     tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
+     changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
+     Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
+   Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
+   the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
+   or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
+   so they can be edited too. */
+GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render, I = gb.input;
+  const EXTRAS = [];   // other kits add rows to the panel for what is picked: { html(spec, rec), act(action, spec, rec, ED) -> new spec }
+  const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
+  // ---- the cursor and the selection box
+  const cursor = new T.Group();
+  const ring = new T.Mesh(new T.RingGeometry(0.32, 0.4, 32), new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, depthTest: false, transparent: true }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10;
+  const stem = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1, 6), new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }));
+  stem.position.y = 0.5; stem.renderOrder = 10;
+  cursor.add(ring, stem); cursor.visible = false;
+  cursor.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
+  scene.add(cursor);
+  const selBox = new T.Box3Helper(new T.Box3(), 0xffb020); selBox.visible = false; selBox.userData.noBatch = true; selBox.userData.editorUI = true; scene.add(selBox);
+  // ---- what a placed thing is made of (whatever its module returned for it)
+  function objectsOf(h) {
+    const out = [];
+    const add = (v) => { if (v && v.isObject3D && !out.includes(v)) out.push(v); };
+    if (!h) return out;
+    add(h);
+    for (const v of Object.values(h)) {
+      add(v);
+      if (Array.isArray(v)) for (const e of v) { add(e); if (e && typeof e === 'object') { add(e.mesh); add(e.m); add(e.g); add(e.root); } }
+    }
+    return out;
+  }
+  function boxOf(h) {
+    const b = new T.Box3();
+    for (const o of objectsOf(h)) if (o.parent) b.expandByObject(o);
+    if (b.isEmpty() && h && h.state && h.state.pos) b.setFromCenterAndSize(h.state.pos.clone().setY(h.state.pos.y + 0.8), new T.Vector3(0.6, 1.7, 0.6));
+    if (b.isEmpty() && h && h.pos && h.pos.isVector3) b.setFromCenterAndSize(h.pos.clone(), new T.Vector3(0.5, 0.5, 0.5));
+    return b;
+  }
+  const records = () => gb.kit.placed();
+  function pickAt(x, y) {
+    const ray = new T.Raycaster(), ndc = new T.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, gb.render.camera);
+    const owner = new Map();
+    for (const r of records()) for (const o of objectsOf(r.handle)) owner.set(o, r);
+    const hits = ray.intersectObjects(scene.children, true);
+    for (const hit of hits) {
+      if (hit.object.userData.editorUI || !hit.object.visible) continue;
+      for (let o = hit.object; o; o = o.parent) if (owner.has(o)) return owner.get(o);
+    }
+    return null;
+  }
+  // ---- changing a spec
+  const snap = (v) => Math.round(v / ED.grid) * ED.grid;
+  function moveSpec(s, dx, dy, dz) {
+    const n = JSON.parse(JSON.stringify(s));
+    const shift = (a) => { if (!Array.isArray(a) || typeof a[0] !== 'number') return; if (a.length >= 3) { a[0] += dx; a[1] += dy; a[2] += dz; } else if (a.length === 2) { a[0] += dx; a[1] += dz; } };
+    for (const k of ['at', 'from', 'to']) shift(n[k]);
+    if (Array.isArray(n.area)) { n.area[0] += dx; n.area[2] += dx; n.area[1] += dz; n.area[3] += dz; }
+    if (Array.isArray(n.route)) n.route.forEach((p) => { p[0] += dx; p[1] += dz; });
+    if (typeof n.x0 === 'number') { n.x0 += dx; n.x1 += dx; n.z0 += dz; n.z1 += dz; if (typeof n.y === 'number') n.y += dy; }
+    if (Array.isArray(n.stairs)) { n.stairs[0] += dx; n.stairs[2] += dx; n.stairs[1] += dz; n.stairs[3] += dz; }
+    if (Array.isArray(n.walls)) n.walls.forEach((w) => { w[0] += dx; w[2] += dx; w[1] += dz; w[3] += dz; });
+    if (Array.isArray(n.furniture)) n.furniture.forEach((f) => { f[1] += dx; f[2] += dz; });
+    return n;
+  }
+  const DIRS = ['+z', '+x', '-z', '-x'];
+  function turnSpec(s) {
+    const n = JSON.parse(JSON.stringify(s));
+    if (n.dir) n.dir = DIRS[(DIRS.indexOf(n.dir) + 1) % 4];
+    else if ('alongX' in n || ['bar', 'ladder', 'door', 'zipline'].includes(n.type)) n.alongX = !n.alongX;
+    else n.yaw = Math.round((((n.yaw || 0) + Math.PI / 4) % (Math.PI * 2)) * 1e4) / 1e4;
+    if (Array.isArray(n.size) && !n.dir && n.type !== 'mover' && n.size.length === 3 && n.type === 'box') { const w = n.size[0]; n.size[0] = n.size[2]; n.size[2] = w; delete n.yaw; }   // a box turns by swapping its sides
+    return n;
+  }
+  function sizeSpec(s, axis, d) {
+    const n = JSON.parse(JSON.stringify(s));
+    const i = { w: 0, h: 1, d: 2 }[axis];
+    if (Array.isArray(n.size)) n.size[i] = Math.max(0.1, Math.round((n.size[i] + d) * 100) / 100);
+    else if (axis === 'h' && typeof n.height === 'number') n.height = Math.max(0.5, n.height + d);
+    else if (axis === 'h' && typeof n.length === 'number') n.length = Math.max(0.5, n.length + d);
+    else if (typeof n.r === 'number') n.r = Math.max(0.3, n.r + d * 0.5);
+    else if (Array.isArray(n.area)) { if (axis === 'w') n.area[2] += d; if (axis === 'd') n.area[3] += d; if (axis === 'h') n.depth = Math.max(1, (n.depth || 3) + d); }
+    else if (typeof n.size === 'number' || n.type === 'character' || n.type === 'dog' || n.type === 'mount') n.size = Math.max(0.3, Math.round(((n.size || 1) + d * 0.2) * 100) / 100);
+    else return null;
+    return n;
+  }
+  function apply(oldSpec, newSpec, note) {
+    if (!newSpec) { gb.ui.toast('That does not change'); return; }
+    const h = gb.kit.replace(oldSpec, newSpec);
+    ED.undo.push({ kind: 'replace', from: oldSpec, to: newSpec });
+    select(records().find((r) => r.spec === newSpec) || null);
+    if (note) gb.ui.toast(note);
+    return h;
+  }
+  function select(r) {
+    ED.sel = r;
+    selBox.visible = !!r;
+    if (r) { selBox.box.copy(boxOf(r.handle)); const c = selBox.box.getCenter(new T.Vector3()); ED.cursor.set(c.x, selBox.box.min.y, c.z); }
+    render();
+  }
+  // ---- adding: a sensible first spec for each type, at the cursor
+  function defaultSpec(type, at) {
+    const [x, y, z] = [snap(at.x), Math.max(0, Math.round(at.y * 2) / 2), snap(at.z)];
+    const D = {
+      box: { at: [x, y, z], size: [2, 1, 2] }, ramp: { at: [x, y, z], size: [2, 1, 3], dir: '+z' }, pool: { area: [x - 3, z - 3, x + 3, z + 3], depth: 3 },
+      mover: { size: [3, 0.3, 3], from: [x, y, z], to: [x, y + 4, z], period: 8, wait: 1 }, zipline: { from: [x, y + 5, z], to: [x + 10, y + 2, z] },
+      pole: { at: [x, y, z], height: 4 }, bar: { at: [x, y + 2.4, z], length: 3, alongX: true }, ladder: { at: [x, y, z], height: 4, alongX: true },
+      trampoline: { at: [x, y, z], size: [3, 0.4, 3] }, rope: { at: [x, y + 6, z], length: 5 }, seat: { kind: 'bench', at: [x, y, z], yaw: 0 },
+      prop: { kind: 'crate', at: [x, y, z] }, pins: { at: [x, z] }, dominoes: { from: [x, z], count: 16 }, seesaw: { at: [x, y + 1, z] }, wreckingball: { at: [x, y + 9, z] },
+      character: { design: { name: 'Person', body: 'woman' }, at: [x, y, z], brain: 'wander' }, item: { item: 'bat', at: [x, y, z] },
+      door: { at: [x, z], alongX: true }, key: { name: 'red', at: [x, y, z] }, switch: { at: [x, y, z], id: 'switch' + Math.floor(Math.random() * 1000) },
+      lift: { at: [x, z], size: [3, 3], from: 0, to: 4 }, breakable: { at: [x, y, z], size: [2, 2, 0.2], material: 'glass' }, checkpoint: { at: [x, y, z], name: 'Checkpoint' },
+      crew: { role: 'scout', at: [x, y, z], route: [[x, z], [x + 6, z]] }, interior: { preset: 'shop', at: [x, z] }, ring: { at: [x, y + 3, z], r: 2 }, flag: { at: [x, y, z] },
+      dog: { at: [x, y, z] }, mount: { species: 'ocelot', at: [x, y, z] }
+    };
+    return Object.assign({ type }, D[type] || { at: [x, y, z] });
+  }
+  function add(type) {
+    const s = defaultSpec(type, ED.cursor);
+    const h = gb.kit.place(s);
+    if (!h) { gb.ui.toast('Could not place a ' + type); return; }
+    ED.undo.push({ kind: 'add', spec: s });
+    select(records().find((r) => r.spec === s) || null);
+    gb.ui.toast('Added ' + ((gb.kit.thingDef(type) || {}).label || type));
+  }
+  function remove() {
+    const r = ED.sel; if (!r) return;
+    const i = gb.game.things.indexOf(r.spec);
+    gb.kit.unplace(r.spec);
+    ED.undo.push({ kind: 'remove', spec: r.spec, index: i });
+    select(null); gb.ui.toast('Deleted');
+  }
+  function duplicate() {
+    const r = ED.sel; if (!r) return;
+    const s = moveSpec(r.spec, 1, 0, 1);
+    gb.kit.place(s); ED.undo.push({ kind: 'add', spec: s });
+    select(records().find((q) => q.spec === s) || null); gb.ui.toast('Copied');
+  }
+  function undo() {
+    const u = ED.undo.pop();
+    if (!u) { gb.ui.toast('Nothing to undo'); return; }
+    if (u.kind === 'add') gb.kit.unplace(u.spec);
+    if (u.kind === 'remove') { gb.kit.place(u.spec); const g = gb.game.things, j = g.indexOf(u.spec); if (j >= 0 && u.index >= 0) { g.splice(j, 1); g.splice(u.index, 0, u.spec); } }
+    if (u.kind === 'replace') gb.kit.replace(u.to, u.from);
+    select(null); gb.ui.toast('Undone');
+  }
+  function cycleField(field) {
+    const r = ED.sel; if (!r) return;
+    const def = gb.kit.thingDef(r.spec.type), opts = def && def.fields && def.fields[field];
+    if (!opts) return;
+    const n = JSON.parse(JSON.stringify(r.spec));
+    n[field] = opts[(opts.indexOf(n[field]) + 1) % opts.length];
+    apply(r.spec, n, field + ': ' + n[field]);
+  }
+  // ---- saving
+  function fileText() { return gb.kit.gameFile(); }
+  function download() {
+    const blob = new Blob([fileText()], { type: 'text/javascript' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'game.greybox.js'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    gb.ui.toast('Saved game.greybox.js');
+  }
+  function copy() {
+    const text = fileText();
+    try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Game file copied'), () => gb.ui.toast('Could not copy')); } catch (err) { gb.ui.toast('Could not copy'); }
+  }
+  function keep() {
+    try { localStorage.setItem('greybox-draft', JSON.stringify(gb.kit.exportGame())); gb.ui.toast('Kept on this device (open with ?boot=draft)'); } catch (err) { gb.ui.toast('Could not keep it'); }
+  }
+  function copyPacks() {   // content packs' things into the game file, and the packs switched off, so they can be edited
+    let n = 0;
+    for (const r of records()) if (!r.saved) { gb.game.things.push(r.spec); n++; }
+    for (const name of Object.keys(gb.modules)) if (gb.layer(name) === 'content' && gb.modules[name] && name !== 'dog' && name !== 'mount' && gb[name] && gb[name].THINGS) gb.game.modules[name] = false;
+    gb.ui.toast(n + ' things now in the game file');
+  }
+  // ---- the panel
+  const panel = gb.ui.sheet('editor', 'Edit level', null, { top: true });
+  panel.el.querySelector('header button').textContent = 'Play';
+  function render() {
+    const r = ED.sel, b = [];
+    const btn = (a, label, extra) => '<button type="button" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
+    if (r) {
+      const def = gb.kit.thingDef(r.spec.type) || {};
+      b.push('<p><b>' + (def.label || r.spec.type) + '</b>' + (r.saved ? '' : ' (from a pack or code: not in the game file)') + '</p>');
+      b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
+      b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
+      if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
+      for (const x of EXTRAS) { const html = x.html(r.spec, r); if (html) b.push(html); }
+      b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
+      b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
+    } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
+    b.push('<h2>Add at the cursor</h2><div class="row">' + gb.kit.thingTypes().filter((t) => t !== 'world').map((t) => btn('add:' + t, ((gb.kit.thingDef(t) || {}).label || t))).join('') + '</div>');
+    b.push('<h2>File</h2><div class="row">' + btn('undo', 'Undo') + btn('save', 'Save file') + btn('copy', 'Copy') + btn('keep', 'Keep on device') + btn('packs', 'Copy pack into file') + '</div>');
+    panel.body.innerHTML = b.join('');
+  }
+  gb.ui.tap(panel.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, r = ED.sel;
+    if (a.startsWith('x:')) {   // a panel extra (kits/brains ...): it gives back the changed spec
+      for (const x of EXTRAS) { const n = r && x.act(a.slice(2), r.spec, r, ED); if (n) return apply(r.spec, n); }
+      return;
+    }
+    if (a.startsWith('add:')) return add(a.slice(4));
+    if (a.startsWith('field:')) return cycleField(a.slice(6));
+    if (a === 'undo') return undo();
+    if (a === 'save') return download();
+    if (a === 'copy') return copy();
+    if (a === 'keep') return keep();
+    if (a === 'packs') return copyPacks();
+    if (a === 'cup') { ED.cursor.y += ED.grid; return; }
+    if (a === 'cdown') { ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid); return; }
+    if (!r) return;
+    if (a === 'up') return apply(r.spec, moveSpec(r.spec, 0, ED.grid, 0));
+    if (a === 'down') return apply(r.spec, moveSpec(r.spec, 0, -ED.grid, 0));
+    if (a === 'turn') return apply(r.spec, turnSpec(r.spec));
+    if (/^[whd][+-]$/.test(a)) return apply(r.spec, sizeSpec(r.spec, a[0], a[1] === '+' ? ED.grid : -ED.grid));
+    if (a === 'dup') return duplicate();
+    if (a === 'del') return remove();
+    if (a === 'none') return select(null);
+  });
+  // ---- on and off
+  function toggle(on) {
+    on = on === undefined ? !ED.on : !!on;
+    if (on === ED.on) return ED.on;
+    ED.on = on;
+    gb.freeze('edit', on);
+    cursor.visible = on;
+    if (on) {
+      const h = gb.hero.hero.state.pos; ED.cursor.set(snap(h.x), Math.max(0, Math.round(h.y * 2) / 2), snap(h.z + 2));
+      ED.view = { dist: gb.camera.cam.dist, pitch: gb.camera.cam.pitch };
+      gb.camera.cam.dist = Math.max(gb.camera.cam.dist, 9); gb.camera.cam.pitch = 0.6;
+      select(null); panel.open();
+    } else { select(null); panel.close(); if (ED.view) { gb.camera.cam.dist = ED.view.dist; gb.camera.cam.pitch = ED.view.pitch; } }
+    document.body.classList.toggle('editing', on);
+    gb.emit('editing', on);
+    return ED.on;
+  }
+  gb.on('sheet', (id, open) => { if (id === 'editor' && !open && ED.on) toggle(false); });
+  I.action('edit', { keys: ['F2'], hint: 'edit the level', players: 'one', touch: { label: 'Edit', menu: true } });
+  I.action('editUp', { keys: ['Space'], players: 'one', when: () => ED.on });
+  I.action('editDown', { keys: ['KeyC'], players: 'one', when: () => ED.on });
+  I.action('editDelete', { keys: ['Delete', 'Backspace'], players: 'one', when: () => ED.on });
+  I.action('editUndo', { keys: ['KeyZ'], players: 'one', when: () => ED.on });
+  let down = null;
+  gb.on('pointerdown', (e) => { if (ED.on) down = { x: e.clientX, y: e.clientY }; });
+  gb.on('pointerup', (e) => {
+    if (!ED.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
+    down = null;
+    select(pickAt(e.clientX, e.clientY));
+  });
+  gb.phase('ui', (dt) => {
+    const p = I.one;
+    if (p.pressed('edit')) toggle();
+    if (!ED.on) return;
+    if (p.pressed('editDelete')) remove();
+    if (p.pressed('editUndo')) undo();
+    // the stick moves the cursor, or what is picked (in grid steps)
+    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
+    const mx = p.mx, my = -p.my, sp = 6 * dt;
+    const dx = (fx * my + rx * mx) * sp, dz = (fz * my + rz * mx) * sp;
+    if (ED.sel) {
+      ED.acc.x += dx; ED.acc.z += dz;
+      if (p.pressed('editUp')) ED.acc.y += ED.grid;
+      if (p.pressed('editDown')) ED.acc.y -= ED.grid;
+      const sx = Math.trunc(ED.acc.x / ED.grid) * ED.grid, sy = Math.trunc(ED.acc.y / ED.grid) * ED.grid, sz = Math.trunc(ED.acc.z / ED.grid) * ED.grid;
+      ED.moveT -= dt;
+      if ((sx || sy || sz) && ED.moveT <= 0) {
+        ED.acc.x -= sx; ED.acc.y -= sy; ED.acc.z -= sz; ED.moveT = 0.08;
+        const r = ED.sel, n = moveSpec(r.spec, sx, sy, sz), prev = ED.undo[ED.undo.length - 1];
+        gb.kit.replace(r.spec, n);
+        if (prev && prev.kind === 'replace' && prev.to === r.spec && prev.moving) prev.to = n; else ED.undo.push({ kind: 'replace', from: r.spec, to: n, moving: true });
+        select(records().find((q) => q.spec === n) || null);
+      }
+    } else {
+      ED.cursor.x += dx; ED.cursor.z += dz;
+      if (p.pressed('editUp')) ED.cursor.y += ED.grid;
+      if (p.pressed('editDown')) ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid);
+      ED.cursor.x = L.inRoomX(ED.cursor.x, 0.2); ED.cursor.z = L.inRoomZ(ED.cursor.z, 0.2);
+    }
+    cursor.position.set(snap(ED.cursor.x), ED.cursor.y + 0.02, snap(ED.cursor.z));
+    if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
+  });
+  gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
+  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec, extra: (x) => { EXTRAS.push(x); return x; }, refresh: () => render(),
+    kit: {
+      edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
+      editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
+      editMove: (dx, dy, dz) => ED.sel && apply(ED.sel.spec, moveSpec(ED.sel.spec, dx, dy, dz)), editTurn: () => ED.sel && apply(ED.sel.spec, turnSpec(ED.sel.spec)),
+      editSize: (axis, d) => ED.sel && apply(ED.sel.spec, sizeSpec(ED.sel.spec, axis, d)), editDelete: () => remove(), editUndo: () => undo(), editDuplicate: () => duplicate(),
+      editKeep: () => keep()
+    } };
+});
+
+// ===== kits/brains  (src/kits/brains.js)
+GB.layer = 'kits';
+/* BRAINS: give characters their behaviour in the level editor (the "Brain and path editor" card). Pick a character
+   (or a crew member, a dog) in Edit and the panel shows:
+     Brain: idle, wander, patrol, follow, skittish, soar, coil, or a game's own (kit.brain) - tap to change it
+     Route: Add point puts the next patrol point at the cursor; Clear route starts again (patrol brains and crew walk it)
+     Area: Area here makes its wander area round the cursor (8 x 8 m; Bigger / Smaller)
+     Speed: Slower / Faster; Pause: how long it waits at each route point
+   In Edit, every character's route is drawn on the ground (orange line, a ball at each point) and wander areas as
+   boxes, so you can see who goes where. Play to watch them do it. */
+GB.module('brains', { needs: ['render', 'editor', 'cast', 'level'] }, (gb) => {
+  const { scene } = gb.render, L = gb.level;
+  const BRAINFUL = ['character', 'crew'];   // things whose brain is set by the spec (crew have their own; routes only)
+  const brainNames = () => Object.keys(gb.cast.BRAINS);
+  const r2 = (v) => Math.round(v * 2) / 2;
+  gb.editor.extra({
+    html(spec) {
+      if (!BRAINFUL.includes(spec.type)) return '';
+      const b = (a, label) => '<button type="button" data-a="x:' + a + '">' + label + '</button>';
+      const h = [];
+      if (spec.type === 'character') h.push('<div class="row">' + b('brain', 'Brain: ' + (spec.brain || 'idle')) + b('slower', 'Slower') + b('faster', 'Faster') + (spec.speed ? ' <span class="note">speed ' + spec.speed + '</span>' : '') + '</div>');
+      h.push('<div class="row">' + b('point', 'Add point') + b('clear', 'Clear route') + ' <span class="note">' + (spec.route ? spec.route.length + ' points' : 'no route') + '</span>' + b('pause', 'Pause: ' + (spec.pause || 0) + ' s') + '</div>');
+      if (spec.type === 'character') h.push('<div class="row">' + b('area', 'Area here') + b('bigger', 'Bigger') + b('smaller', 'Smaller') + (spec.area ? ' <span class="note">' + (spec.area[2] - spec.area[0]) + ' x ' + (spec.area[3] - spec.area[1]) + ' m</span>' : '') + '</div>');
+      return h.join('');
+    },
+    act(a, spec, rec, ED) {
+      if (!BRAINFUL.includes(spec.type)) return null;
+      const n = JSON.parse(JSON.stringify(spec)), cx = r2(ED.cursor.x), cz = r2(ED.cursor.z);
+      if (a === 'brain') { const list = brainNames(); n.brain = list[(list.indexOf(n.brain || 'idle') + 1) % list.length]; if (n.brain === 'patrol' && !n.route) n.route = [[r2(spec.at[0]), r2(spec.at[2])]]; }
+      else if (a === 'point') { n.route = (n.route || []).concat([[cx, cz]]); if (n.type === 'character' && n.brain !== 'patrol') n.brain = 'patrol'; }
+      else if (a === 'clear') delete n.route;
+      else if (a === 'pause') n.pause = ((n.pause || 0) + 1) % 6;
+      else if (a === 'slower') n.speed = Math.max(0.1, Math.round(((n.speed || 0.45) - 0.1) * 100) / 100);
+      else if (a === 'faster') n.speed = Math.min(1, Math.round(((n.speed || 0.45) + 0.1) * 100) / 100);
+      else if (a === 'area') { n.area = [cx - 4, cz - 4, cx + 4, cz + 4]; n.brain = n.brain === 'skittish' || n.brain === 'coil' ? n.brain : 'wander'; }
+      else if (a === 'bigger' || a === 'smaller') { if (!n.area) return null; const d = a === 'bigger' ? 2 : -2; if (n.area[2] - n.area[0] + 2 * d < 2) return null; n.area = [n.area[0] - d, n.area[1] - d, n.area[2] + d, n.area[3] + d]; }
+      else return null;
+      return n;
+    }
+  });
+  // ---- routes and areas drawn on the ground while editing
+  const group = new T.Group(); group.visible = false; scene.add(group);
+  const lineMat = new T.LineBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }), areaMat = new T.LineBasicMaterial({ color: 0x3d95ff, depthTest: false, transparent: true });
+  const dotGeo = new T.SphereGeometry(0.14, 10, 8), dotMat = new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true });
+  let sig = '';
+  function rebuild() {
+    for (const o of group.children.slice()) { group.remove(o); if (o.geometry && o.geometry !== dotGeo) o.geometry.dispose(); }
+    for (const r of gb.kit.placed()) {
+      const s = r.spec;
+      if (!BRAINFUL.includes(s.type)) continue;
+      const y = (p) => L.groundAt(p[0], p[1], 50, 0.1, 100).y + 0.08;
+      if (s.route && s.route.length) {
+        const pts = s.route.map((p) => new T.Vector3(p[0], y(p), p[1]));
+        if (s.route.length > 1) pts.push(pts[0].clone());   // a loop
+        const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), lineMat); ln.renderOrder = 9; group.add(ln);
+        for (const p of pts.slice(0, s.route.length)) { const d = new T.Mesh(dotGeo, dotMat); d.position.copy(p); d.renderOrder = 9; group.add(d); }
+      }
+      if (s.area) {
+        const [x0, z0, x1, z1] = s.area, yy = y([(x0 + x1) / 2, (z0 + z1) / 2]);
+        const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]].map((q) => new T.Vector3(q[0], yy, q[1]));
+        const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), areaMat); ln.renderOrder = 9; group.add(ln);
+      }
+    }
+    group.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
+  }
+  gb.phase('ui', () => {
+    const on = gb.kit.editing();
+    group.visible = on;
+    if (!on) return;
+    const s = JSON.stringify(gb.kit.placed().filter((r) => BRAINFUL.includes(r.spec.type)).map((r) => [r.spec.route, r.spec.area]));
+    if (s !== sig) { sig = s; rebuild(); }
+  });
+  return { kit: { brainNames: () => brainNames(), routeLines: () => group.children.length } };
+});
+
+// ===== kits/looks  (src/kits/looks.js)
+GB.layer = 'kits';
+/* LOOKS: a smooth body made from a few numbers, worn over a greybox skeleton. Every joint still drives it, so all the
+   moves, emotes, ragdolls and stretches work as before. A look is plain data, so it lives in the game file and travels
+   between games:
+
+     "hero": { "body": "man", ..., "look": { ... } }   ·   "cast": { "docker": { ..., "look": { ... } } }
+
+   A look has layers, as a character artist works: the skeleton's proportions (body, height, headsTall, legs, arms,
+   shoulders, hips), the masses (build, muscle, fat, shape: round | square | triangle, and parts: neck, chest, belly,
+   waist, thighs, calves, upperArms, forearms, hands, feet), the face (jaw, chin, cheeks, brow, eyes, eyeSpacing, nose,
+   noseWidth, mouth, lips, ears, eyeColor, expression), hair (style, color, beard), clothes (top, bottom, shoes, sleeves),
+   colours (skin, top, under, bottom, shoes) and style (shading: toon | smooth, outline). Missing values take defaults.
+   kit.applyLook(c, look) puts one on (and reshapes the skeleton to match), kit.look(c), kit.defaultLook(),
+   kit.lookDesign(look) -> a cast design, kit.skinView('skin' | 'skeleton' | 'both') (also the minus key). The brief reader and the
+   library are below the body. */
+GB.module('looks', { needs: ['render', 'character', 'rig', 'hero', 'ui', 'input'], uses: ['cast'] }, (gb) => {
+  const { scene } = gb.render, V = (x, y, z) => new T.Vector3(x, y, z);
+  const DEFAULT = {
+    v: 1, name: 'Character', body: 'woman', height: 1.7, headsTall: 7.5, legs: 1, arms: 1, shoulders: 1, hips: 1,
+    build: 0.5, muscle: 0.35, fat: 0.3, shape: 'round',
+    parts: { neck: 1, chest: 1, belly: 1, waist: 1, thighs: 1, calves: 1, upperArms: 1, forearms: 1, hands: 1, feet: 1 },
+    face: { jaw: 1, chin: 1, cheeks: 1, brow: 1, eyes: 1, eyeSpacing: 1, nose: 1, noseWidth: 1, mouth: 1, lips: 1, ears: 1, eyeColor: '#4a3426', expression: 'calm' },
+    hair: { style: 'short', color: '#3b2a20', beard: 'none' },
+    clothes: { top: 'tee', bottom: 'pants', shoes: 'shoes', sleeves: 'short' },
+    colors: { skin: '#c8956c', top: '#3d6fb0', under: '#e9e4da', bottom: '#2f3540', shoes: '#2a211c' },
+    style: { shading: 'toon', outline: true }, motion: 'normal'
+  };
+  const HAIR = ['bald', 'buzz', 'short', 'long', 'bun', 'ponytail', 'spiky', 'curly', 'afro', 'mohawk'];
+  const BEARDS = ['none', 'stubble', 'goatee', 'mustache', 'full'];
+  const TOPS = ['none', 'tank', 'tee', 'shirt', 'hoodie', 'jacket', 'coat', 'dress'];
+  const BOTTOMS = ['none', 'shorts', 'pants', 'skirt'];
+  const SHOES = ['none', 'shoes', 'boots'];
+  const SLEEVES = ['none', 'short', 'rolled', 'long'];
+  const SHAPES = ['round', 'square', 'triangle'];
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function full(look) {   // a complete look: the defaults with this one on top, one level deep
+    const L = Object.assign(clone(DEFAULT), look ? clone(look) : {});
+    for (const k of ['parts', 'face', 'hair', 'clothes', 'colors', 'style']) L[k] = Object.assign({}, DEFAULT[k], (look && look[k]) || {});
+    return L;
+  }
+  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
+
+  // ---- the skeleton for a look: its proportions; the head's size solved from heads tall
+  function rigCfg(look) {
+    const L = full(look), base = gb.rig.BODIES[L.body] ? L.body : 'woman', B = gb.rig.BODIES[base];
+    const cfg = { body: base, height: num(L.height, 0.6, 2.6), build: num(L.build, 0, 1), shoulder: B.shoulder * num(L.shoulders, 0.6, 1.6),
+      pelvisSide: B.pelvisSide * num(L.hips, 0.6, 1.6), hipX: B.hipX * num(L.hips, 0.6, 1.6), armK: B.armK * num(L.arms, 0.75, 1.3),
+      spineK: B.spineK / Math.pow(num(L.legs, 0.7, 1.4), 1.3), movement: L.motion || B.movement, headK: 1 };
+    const want = cfg.height / num(L.headsTall, 2.5, 10);
+    for (let i = 0; i < 5; i++) { const s = gb.rig.humanoid(cfg).scale; cfg.headK = num(want / (0.235 * s), 0.6, 2.2); }
+    return cfg;
+  }
+
+  // ---- building the mesh: tubes of rings along joint chains, each vertex weighted to the joints that move it
+  function Builder(rest) {
+    const B = { pos: [], col: [], si: [], sw: [], idx: [], ol: [], bones: [], boneIx: {} };
+    B.bone = (n) => (B.boneIx[n] !== undefined ? B.boneIx[n] : (B.bones.push(n), (B.boneIx[n] = B.bones.length - 1)));
+    B.vert = (p, color, weights, outline) => {
+      B.pos.push(p.x, p.y, p.z); B.col.push(color.r, color.g, color.b);
+      let ws = weights.filter((w) => w[1] > 0.001 && rest[w[0]]); if (!ws.length) ws = [[weights[0][0], 1]];
+      ws.sort((a, b) => b[1] - a[1]); ws = ws.slice(0, 4);
+      const tot = ws.reduce((t, w) => t + w[1], 0);
+      for (let i = 0; i < 4; i++) { B.si.push(ws[i] ? B.bone(ws[i][0]) : 0); B.sw.push(ws[i] ? ws[i][1] / tot : 0); }
+      B.ol.push(outline ? 1 : 0);
+      return B.pos.length / 3 - 1;
+    };
+    B.tri = (a, b, c) => B.idx.push(a, b, c);
+    return B;
+  }
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // stations: [[k, rx, rzF, rzB, dz?, dx?], ...] keyed by position along the chain (segment index + t); smooth between
+  const pad6 = (q) => [q[0], q[1], q[2], q[3], q[4] || 0, q[5] || 0];
+  function station(S0, k) {
+    const S = S0.map(pad6);
+    if (k <= S[0][0]) return S[0];
+    for (let i = 0; i < S.length - 1; i++) {
+      const a = S[i], b = S[i + 1];
+      if (k <= b[0]) { const t = (k - a[0]) / (b[0] - a[0] || 1), u = (1 - Math.cos(t * Math.PI)) / 2; return a.map((v, j) => (j === 0 ? k : (v || 0) + ((b[j] || 0) - (v || 0)) * u)); }
+    }
+    return S[S.length - 1];
+  }
+  /* A tube along points P (rest, rig space) with segment i driven by joint nodes[i]. opts: stations, segs, front (the
+     cross-section's "front" direction), n (superellipse power), color(k, front, side, p) -> THREE.Color, caps
+     ('round' at either end), extra(k, p, w) to add weights, keep(k, f, s) to drop faces, inflate(k, f, s) -> radius
+     factor, ds (ring spacing), outline. Returns the rings for anyone placing things on the surface. */
+  function tube(Bd, P, nodes, o) {
+    const segs = o.segs || 16, front = o.front || V(0, 0, 1), n = o.n || 2.2;
+    const lens = []; let L = 0;
+    for (let i = 0; i < P.length - 1; i++) { const l = P[i].distanceTo(P[i + 1]); lens.push(l); L += l; }
+    const ds = o.ds || 0.012, rings = [];
+    const at = (s) => { let i = 0; while (i < lens.length - 1 && s > lens[i]) { s -= lens[i]; i++; } return { i, t: Math.min(1, s / (lens[i] || 1)) }; };
+    const weightsAt = (i, t) => {
+      const w = [[nodes[i], 1]];
+      if (t > 0.72 && nodes[i + 1]) { const k = (t - 0.72) / 0.28 * 0.5; w[0][1] = 1 - k; w.push([nodes[i + 1], k]); }
+      else if (t > 0.72 && o.endNode) { const k = (t - 0.72) / 0.28 * 0.5; w[0][1] = 1 - k; w.push([o.endNode, k]); }
+      if (t < 0.28 && i > 0) { const k = (0.28 - t) / 0.28 * 0.5; w[0][1] = 1 - k; w.push([nodes[i - 1], k]); }
+      return w;
+    };
+    const dirAt = (i, t) => {   // smoothed along the chain, so a ring turns gradually through a bent joint
+      const d = P[i + 1].clone().sub(P[i]).normalize();
+      if (t < 0.25 && i > 0) d.lerp(P[i].clone().sub(P[i - 1]).normalize(), (0.25 - t) / 0.5).normalize();
+      if (t > 0.75 && i < P.length - 2) d.lerp(P[i + 2].clone().sub(P[i + 1]).normalize(), (t - 0.75) / 0.5).normalize();
+      return d;
+    };
+    const ringAt = (s, scale, push) => {
+      const { i, t } = at(s), k = i + t, c = P[i].clone().lerp(P[i + 1], t), T0 = dirAt(i, t);
+      const F = front.clone().sub(T0.clone().multiplyScalar(front.dot(T0))).normalize(), Sd = new T.Vector3().crossVectors(T0, F).normalize();   // one handedness for every tube, so all face outward
+      const st = station(o.stations, k), w = weightsAt(i, t), out = [];
+      for (let j = 0; j < segs; j++) {
+        const a = j / segs * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const sx = Math.sign(ca) * Math.pow(Math.abs(ca), 2 / n), sz = Math.sign(sa) * Math.pow(Math.abs(sa), 2 / n);
+        const inf = o.inflate ? o.inflate(k, sa, ca) : 1;
+        const rx = st[1] * scale * inf, rz = (sa >= 0 ? st[2] : st[3]) * scale * inf;
+        const p = c.clone().addScaledVector(Sd, sx * rx + (st[5] || 0)).addScaledVector(F, sz * rz + (st[4] || 0)).addScaledVector(T0, push || 0);
+        const ww = w.map((q) => q.slice()); if (o.extra) o.extra(k, p, ww);
+        out.push(Bd.vert(p, o.color(k, sa, ca, p), ww, o.outline !== false));
+      }
+      return { k, ids: out, c, st };
+    };
+    const capRings = (s, sign) => { const r = []; for (let q = 1; q <= 4; q++) { const a = q / 5 * Math.PI / 2, st = station(o.stations, at(s).i + at(s).t); r.push(ringAt(s, Math.cos(a), sign * Math.sin(a) * Math.min(st[1], st[2]) * (o.capK || 0.9))); } return r; };
+    if (o.caps && o.caps[0] === 'round') rings.push(...capRings(0, -1).reverse());
+    const n0 = Math.max(2, Math.ceil(L / ds));
+    for (let q = 0; q <= n0; q++) rings.push(ringAt(q / n0 * L * 0.9999, 1, 0));
+    if (o.caps && o.caps[1] === 'round') rings.push(...capRings(L * 0.9999, 1));
+    for (let r = 0; r < rings.length - 1; r++) {
+      const A = rings[r].ids, Bq = rings[r + 1].ids;
+      for (let j = 0; j < segs; j++) {
+        const j2 = (j + 1) % segs;
+        if (o.keep) { const a = (j + 0.5) / segs * Math.PI * 2; if (!o.keep((rings[r].k + rings[r + 1].k) / 2, Math.sin(a), Math.cos(a))) continue; }
+        Bd.tri(A[j], Bq[j], A[j2]); Bd.tri(A[j2], Bq[j], Bq[j2]);
+      }
+    }
+    const close = (ring, pt, flip) => { const ids = ring.ids, c = Bd.vert(pt, o.color(ring.k, 0, 1, pt), [[nodes[Math.min(nodes.length - 1, Math.floor(ring.k))], 1]], o.outline !== false); for (let j = 0; j < segs; j++) { const j2 = (j + 1) % segs; if (flip) Bd.tri(ids[j], ids[j2], c); else Bd.tri(ids[j2], ids[j], c); } };
+    if (o.caps) {
+      const f = rings[0], l = rings[rings.length - 1];
+      if (o.caps[0]) close(f, f.c.clone().addScaledVector(dirAt(0, 0), o.caps[0] === 'round' ? -Math.min(f.st[1], f.st[2]) * 0.9 * 0.05 : 0), false);
+      if (o.caps[1]) close(l, l.c.clone(), true);
+    }
+    return rings;
+  }
+  // a small ellipsoid (eyes, nose, ears, brows, buns), all on one joint
+  function blob(Bd, c, r, color, node, opts) {
+    opts = opts || {};
+    const seg = opts.seg || 10, ring = opts.ring || 7, q = opts.q || new T.Quaternion(), ids = [];
+    for (let i = 0; i <= ring; i++) {
+      const th = i / ring * Math.PI, row = [];
+      for (let j = 0; j < seg; j++) {
+        const ph = j / seg * Math.PI * 2;
+        const p = V(Math.sin(th) * Math.cos(ph) * r[0], Math.cos(th) * r[1], Math.sin(th) * Math.sin(ph) * r[2]).applyQuaternion(q).add(c);
+        row.push(Bd.vert(p, color, typeof node === 'string' ? [[node, 1]] : node, !!opts.outline));
+      }
+      ids.push(row);
+    }
+    for (let i = 0; i < ring; i++) for (let j = 0; j < seg; j++) { const j2 = (j + 1) % seg; Bd.tri(ids[i][j], ids[i][j2], ids[i + 1][j]); Bd.tri(ids[i][j2], ids[i + 1][j2], ids[i + 1][j]); }
+  }
+
+  // ---- the body
+  const COL = (h) => new T.Color(h);
+  function bodyGeometry(c, look) {
+    const L = full(look), spec = c.spec, Hb = spec.body, W = spec.W, hK = spec.headK || 1, defs = spec.defs;
+    const rest = {}; for (const d of defs) rest[d.name] = V(...d.p).add(d.parent ? rest[d.parent] : V(0, 0, 0));
+    const Bd = Builder(rest), R = (n) => rest[n].clone();
+    const Pp = L.parts, F = L.face, Cl = L.clothes, Cc = L.colors, woman = Hb.body === 'woman' || (Hb.body === 'child' && L.body === 'woman');
+    const fat = num(L.fat, 0, 1), mus = num(L.muscle, 0, 1), girth = 0.86 + 0.28 * num(L.build, 0, 1);
+    const nPow = { round: 2.15, square: 3.1, triangle: 2.5 }[L.shape] || 2.2;
+    const tri = L.shape === 'triangle' ? 1 : 0, sq = L.shape === 'square' ? 1 : 0;
+    const skin = COL(Cc.skin), top = COL(Cc.top), under = COL(Cc.under), bottom = COL(Cc.bottom), shoes = COL(Cc.shoes), hairC = COL(L.hair.color);
+    const topOn = Cl.top !== 'none', open = ['jacket', 'coat', 'hoodie'].includes(Cl.top) && Cl.top !== 'hoodie' ? 1 : 0;
+    const sleeve = Cl.top === 'none' || Cl.top === 'tank' ? 'none' : (['jacket', 'coat', 'hoodie'].includes(Cl.top) && Cl.sleeves === 'short' ? 'long' : Cl.sleeves);
+    const dress = Cl.top === 'dress', bottomOn = Cl.bottom !== 'none' && !dress;
+    const waistY = rest.spine1.y - 0.02;
+    // torso: crotch to the base of the neck
+    const shX = rest.shoulderL.x, hipW = (Hb.pelvisSide + Hb.hipX) * W + 0.068 + 0.025 * fat;
+    const waistW = hipW * (woman ? 0.72 : 0.82) * (1 + 0.22 * fat - 0.08 * mus) * Pp.waist, chestW = (woman ? 0.142 : 0.158) * Math.sqrt(girth) * (1 + 0.08 * mus + 0.06 * fat) * (1 + 0.08 * tri) * Math.sqrt(Pp.chest), chestD = Math.pow(Pp.chest, 0.8) * Math.sqrt(girth);
+    const belly = 0.075 * girth * (1 + 0.6 * fat) * Pp.belly, bust = woman ? 0.022 : 0;
+    const tP = [R('pelvis').add(V(0, -0.1, -0.005)), R('pelvis'), R('spine1'), R('spine2'), R('spine3'), R('spine4'), R('neck')];
+    const tS = [
+      [0, hipW * 0.72, 0.07, 0.078], [1, hipW, 0.08, 0.1 * (1 + 0.3 * fat), 0, 0], [1.5, hipW * 0.97, 0.078 + 0.01 * fat, 0.088],
+      [2, waistW, belly, 0.074], [3, chestW * 0.95, (0.088 + 0.01 * mus + 0.012 * fat) * chestD, 0.082 * Math.sqrt(chestD)], [3.9, chestW, (0.097 + 0.012 * mus) * chestD + bust, 0.086 * Math.sqrt(chestD), bust * 0.4],
+      [4.6, Math.max(chestW, shX - 0.03), 0.085 + bust * 0.5, 0.085], [5.2, shX - 0.045 + 0.008 * mus, 0.066, 0.076], [5.5, shX - 0.08, 0.056, 0.066], [5.78, 0.1 + 0.02 * mus, 0.05, 0.06], [6, 0.052 * Pp.neck * (1 + 0.25 * mus), 0.045, 0.05]];
+    const torsoColor = (k, f, s, p) => {
+      const y = p.y, upper = y > waistY;
+      if (dress) return (f > 0.3 && Math.abs(p.x) < 0.05 && k > 5.2) ? skin : top;
+      if (upper && topOn) {
+        if (Cl.top === 'tank' && k > 4.7 && Math.abs(p.x) > 0.085) return skin;
+        if (k > 5.55 && Cl.top !== 'hoodie' && Cl.top !== 'coat' && f > 0.2 && Math.abs(p.x) < 0.045 + 0.02 * open) return open ? under : skin;
+        if (open && f > 0.25 && Math.abs(p.x) < 0.035 + 0.01 * (k - 2)) return under;
+        return top;
+      }
+      if (!upper && bottomOn) return bottom;
+      if (!upper && topOn && (Cl.top === 'coat')) return top;
+      return upper ? skin : (bottomOn ? bottom : skin);
+    };
+    const clothInflate = (on, k) => (on ? (k ? k : 1.035) : 1);
+    tube(Bd, tP, ['pelvis', 'pelvis', 'spine1', 'spine2', 'spine3', 'spine4'], {
+      stations: tS, segs: 30, n: nPow, caps: [true, false], color: torsoColor,
+      inflate: (k) => clothInflate((k > 2 && topOn) || (k <= 2 && (bottomOn || dress)), Cl.top === 'coat' || Cl.top === 'jacket' ? (k > 2 ? 1.06 : 1.03) : 1.03),
+      extra: (k, p, w) => {   // the top of the shoulders rides the collar bones
+        const side = p.x > 0 ? 'L' : 'R', f = sstep(0.06, shX, Math.abs(p.x)) * sstep(4.3, 5.2, k) * 0.75;
+        if (f > 0) { for (const q of w) q[1] *= 1 - f; w.push(['clavicle' + side, f * 0.6], ['scapula' + side, f * 0.4]); }
+      } });
+    // neck
+    tube(Bd, [R('neck').add(V(0, -0.05, -0.005)), R('neck'), R('head').add(V(0, 0.04 * hK, 0))], ['spine4', 'neck'], {
+      stations: [[0, 0.055 * Pp.neck * (1 + 0.3 * mus), 0.05, 0.055], [1, 0.047 * Pp.neck * (1 + 0.3 * mus), 0.045, 0.048], [2, 0.044 * Pp.neck, 0.045, 0.045]],
+      segs: 16, color: (k, f, s, p) => (Cl.top === 'hoodie' && k < 0.6 ? top : skin), endNode: 'head' });
+    // arms, hands and fingers
+    for (const [S, sgn] of [['L', 1], ['R', -1]]) {
+      const ua = Pp.upperArms * girth * (1 + 0.28 * mus + 0.18 * fat), fa = Pp.forearms * girth * (1 + 0.22 * mus + 0.08 * fat), delt = 0.9 + 0.3 * mus + 0.12 * tri + 0.08 * sq;
+      const aP = [R('shoulder' + S).add(V(-sgn * 0.06, -0.012, 0)), R('shoulder' + S), R('elbow' + S), R('forearm' + S), R('wrist' + S)];
+      const sleeveK = { none: -1, short: 1.45, rolled: 1.97, long: 3.9 }[sleeve];
+      tube(Bd, aP, ['scapula' + S, 'shoulder' + S, 'elbow' + S, 'forearm' + S], {
+        stations: [[0, 0.046 * delt, 0.05 * delt, 0.05 * delt], [1, 0.05 * delt, 0.052 * delt, 0.052 * delt], [1.35, 0.043 * ua, 0.046 * ua, 0.045 * ua], [1.88, 0.034, 0.034, 0.036],
+          [2.2, 0.036 * fa, 0.035 * fa, 0.034 * fa], [3, 0.028 * fa, 0.026 * fa, 0.026 * fa], [4, 0.018, 0.027, 0.025]],
+        segs: 14, n: 2.2, caps: [true, false], endNode: 'wrist' + S,
+        color: (k) => (k < sleeveK ? top : skin), inflate: (k) => clothInflate(k < sleeveK, ['jacket', 'coat'].includes(Cl.top) ? 1.08 : 1.04) });
+      const hk = Pp.hands;
+      const knuck = R('middle1' + S);
+      tube(Bd, [R('wrist' + S), R('hand' + S), knuck], ['wrist' + S, 'hand' + S], {
+        stations: [[0, 0.017 * hk, 0.026 * hk, 0.025 * hk], [1, 0.02 * hk, 0.041 * hk, 0.04 * hk], [2, 0.016 * hk, 0.044 * hk, 0.043 * hk]],
+        segs: 12, n: 2.6, caps: [false, 'round'], color: () => skin, endNode: 'middle1' + S });
+      for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
+        const th = f === 'thumb', r0 = (th ? 0.012 : 0.0095) * hk;
+        const fP = [R(f + '1' + S).add(th ? V(0, 0.008, -0.008) : V(0, 0.012, 0)), R(f + '2' + S), R(f + '3' + S), R(f + 'Tip' + S)];
+        tube(Bd, fP, [f + '1' + S, f + '2' + S, f + '3' + S], { stations: [[0, r0, r0, r0], [3, r0 * 0.78, r0 * 0.78, r0 * 0.78]], segs: 7, ds: 0.008, caps: [false, 'round'], color: () => skin, outline: false });
+      }
+      // legs and feet
+      const th = Pp.thighs * girth * (1 + 0.2 * mus + 0.3 * fat) * (woman ? 1.06 : 1), cf = Pp.calves * girth * (1 + 0.25 * mus + 0.12 * fat);
+      const lP = [R('hip' + S).add(V(-sgn * 0.012, 0.075, 0)), R('hip' + S), R('knee' + S), R('ankle' + S)];
+      const pantK = !bottomOn ? -1 : { shorts: 1.55, pants: 3.2, skirt: -1 }[Cl.bottom], bootK = Cl.shoes === 'boots' ? 2.5 : 9;
+      tube(Bd, lP, ['pelvis', 'hip' + S, 'knee' + S], {
+        stations: [[0, 0.082 * th, 0.085 * th, 0.09 * th], [1, 0.085 * th, 0.085 * th, 0.092 * th], [1.5, 0.068 * th, 0.07 * th, 0.072 * th], [1.92, 0.05, 0.052, 0.05],
+          [2, 0.047, 0.05, 0.047], [2.3, 0.05 * cf, 0.045 * cf, 0.062 * cf, -0.006], [2.82, 0.032, 0.033, 0.035], [3, 0.029, 0.031, 0.031]],
+        segs: 16, n: 2.15, caps: [false, 'round'], endNode: 'ankle' + S,
+        color: (k) => (k >= bootK ? shoes : k < pantK ? bottom : (k < 1.3 && (dress || Cl.bottom === 'skirt')) ? (dress ? top : bottom) : skin), inflate: (k) => (k >= bootK ? 1.12 : clothInflate(k < pantK, 1.04)),
+        extra: (k, p, w) => { if (k < 0.6) { const f = (0.6 - k) / 0.6 * 0.5; for (const q of w) q[1] *= 1 - f; w.push(['pelvis', f]); } } });
+      const fk = Pp.feet, shoeK = Cl.shoes === 'none' ? 1 : 1.12, footC = Cl.shoes === 'none' ? skin : shoes;
+      const fP = [R('heel' + S).add(V(0, 0.022, -0.012)), R('ankle' + S).add(V(0, -0.045, 0.03)), R('foot' + S).add(V(0, 0.003, 0)), R('foot' + S).add(V(0, -0.002, 0.07 * fk))];
+      tube(Bd, fP, ['ankle' + S, 'ankle' + S, 'foot' + S], {
+        stations: [[0, 0.03 * fk * shoeK, 0.032 * shoeK, 0.026], [1, 0.036 * fk * shoeK, 0.042 * shoeK, 0.028], [2, 0.043 * fk * shoeK, 0.024 * shoeK, 0.026], [3, 0.036 * fk * shoeK, 0.018 * shoeK, 0.024]],
+        segs: 14, n: 2.6, front: V(0, 1, 0), caps: ['round', 'round'], color: () => footC });
+    }
+    // skirts and coat tails: an open cone from the waist that follows the hips
+    if (Cl.bottom === 'skirt' || dress || Cl.top === 'coat') {
+      const len = Cl.top === 'coat' && !dress && Cl.bottom !== 'skirt' ? 0.33 : 0.42, col = Cl.bottom === 'skirt' && !dress ? bottom : top;
+      tube(Bd, [V(0, waistY, rest.pelvis.z), V(0, rest.pelvis.y - len, rest.pelvis.z - 0.01)], ['pelvis'], {
+        stations: [[0, waistW * 1.07, belly * 1.06, 0.08], [0.3, hipW * 1.12 + 0.01, 0.1, 0.12], [0.6, hipW * 1.18 + 0.03, 0.12, 0.14], [1, hipW * 1.28 + 0.05, 0.15, 0.16]], segs: 22, color: () => col,
+        keep: Cl.top === 'coat' && !dress ? (k, f, s) => !(f > 0.9 && k > 0.4) : null,
+        extra: (k, p, w) => { const side = p.x > 0 ? 'L' : 'R', f = sstep(0.2, 1, k) * sstep(0, 0.12, Math.abs(p.x)) * 0.6; if (f > 0) { w[0][1] = 1 - f; w.push(['hip' + side, f]); } } });
+    }
+    if (Cl.top === 'hoodie') blob(Bd, R('neck').add(V(0, 0.0, -0.075)), [0.085, 0.06, 0.045], top, [['spine4', 0.7], ['neck', 0.3]], { outline: true });
+    headGeometry(Bd, R, L, hK, { skin, hairC });
+    return Bd;
+  }
+  // ---- the head: an egg along the face, with features placed on its surface
+  function headGeometry(Bd, R, L, hK, C) {
+    const F = L.face, base = R('head'), len = 0.235 * hK, jaw = num(F.jaw, 0.6, 1.5), chin = num(F.chin, 0.6, 1.5), ch = num(F.cheeks, 0.6, 1.5);
+    const crown = base.clone().add(V(0, 0.2 * hK, -0.005)), chinP = base.clone().add(V(0, -0.035 * hK - 0.012 * (chin - 1), 0.03 * hK + 0.01 * (chin - 1)));
+    const S = [[0, 0.036 * jaw * hK, 0.03 * hK, 0.03 * hK, 0.004], [0.17, 0.06 * jaw * hK, 0.074 * hK, 0.052 * hK, 0.016 * hK], [0.38, 0.071 * ch * hK, 0.088 * hK, 0.08 * hK, 0.006 * hK],
+      [0.62, 0.075 * hK, 0.09 * hK, 0.1 * hK, -0.008 * hK], [0.82, 0.068 * hK, 0.074 * hK, 0.09 * hK, -0.012 * hK], [0.93, 0.052 * hK, 0.054 * hK, 0.068 * hK, -0.012 * hK], [1, 0.022 * hK, 0.022 * hK, 0.026 * hK, -0.01 * hK]];
+    const axis = crown.clone().sub(chinP), up = axis.clone().normalize();
+    const H = [chinP, crown], stubble = L.hair.beard === 'stubble' ? C.skin.clone().lerp(C.hairC, 0.35) : null;
+    tube(Bd, H, ['head'], { stations: S, segs: 24, n: 2.1, caps: ['round', 'round'], capK: 0.6,
+      color: (k, f, s) => (stubble && k < 0.3 && f > -0.2 ? stubble : L.hair.style === 'buzz' && hairCovers(k, f, 0.04) ? C.skin.clone().lerp(C.hairC, 0.75) : C.skin) });
+    const surf = (u, x, out) => {   // a point on the face at height u (0 chin, 1 crown), x across, pushed out by `out`
+      const st = station(S, u), c = chinP.clone().addScaledVector(axis, u);
+      const xr = Math.max(-0.98, Math.min(0.98, x / st[1])), z = st[2] * Math.sqrt(1 - xr * xr) + (st[4] || 0);
+      return c.add(V(x, 0, z + (out || 0)));
+    };
+    const eyes = num(F.eyes, 0.6, 1.6), sp = num(F.eyeSpacing, 0.7, 1.4), eyeU = 0.48, white = COL('#f4f1ea'), iris = COL(F.eyeColor || '#4a3426');
+    const browC = C.hairC.clone().lerp(COL('#000000'), 0.2), expr = F.expression || 'calm';
+    for (const s of [1, -1]) {
+      const ex = s * 0.032 * sp * hK, e = surf(eyeU, ex, -0.0075 * hK), r = 0.0135 * eyes * hK;
+      blob(Bd, e, [r, r * (expr === 'tired' ? 0.62 : 0.9), r * 0.85], white, 'head', { seg: 10, ring: 6 });
+      blob(Bd, e.clone().add(V(0, 0, r * 0.66)), [r * 0.55, r * 0.58, r * 0.32], iris, 'head', { seg: 8, ring: 5 });
+      const tilt = { angry: -0.35, sad: 0.35, worried: 0.3, happy: 0.1 }[expr] || 0;
+      const b = surf(eyeU + 0.085 + 0.02 * (num(F.brow, 0.5, 1.6) - 1), s * 0.033 * sp * hK, 0.002);
+      blob(Bd, b, [0.019 * hK, 0.0045 * hK * num(F.brow, 0.6, 1.8), 0.008 * hK], browC, 'head', { seg: 8, ring: 4, q: new T.Quaternion().setFromAxisAngle(V(0, 0, 1), s * tilt) });
+      const ear = surf(0.45, s * (station(S, 0.45)[1] - 0.003 * hK), 0);
+      ear.z = base.z - 0.005;
+      blob(Bd, ear, [0.008 * hK, 0.026 * num(F.ears, 0.6, 1.6) * hK, 0.017 * num(F.ears, 0.6, 1.6) * hK], C.skin.clone().multiplyScalar(0.94), 'head', { seg: 8, ring: 6, outline: true });
+    }
+    if (F.brow > 1.15) blob(Bd, surf(eyeU + 0.075, 0, -0.002), [0.055 * hK, 0.012 * hK, 0.014 * hK], C.skin, 'head', { seg: 10, ring: 5 });   // a heavy brow ridge
+    const nz = num(F.nose, 0.5, 1.8), nw = num(F.noseWidth, 0.5, 1.8);
+    blob(Bd, surf(0.4, 0, -0.004), [0.011 * nw * hK, 0.023 * nz * hK, 0.013 * nz * hK], C.skin.clone().multiplyScalar(0.96), 'head', { seg: 10, ring: 7, q: new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.2), outline: true });
+    for (const s of [1, -1]) blob(Bd, surf(0.335, s * 0.01 * nw * hK, -0.003), [0.008 * nw * hK, 0.007 * hK, 0.008 * hK], C.skin.clone().multiplyScalar(0.96), 'head', { seg: 8, ring: 5 });   // the nostrils' wings
+    const mw = num(F.mouth, 0.6, 1.6), lips = C.skin.clone().lerp(COL('#8e3a40'), 0.6), smile = { happy: 0.18, sad: -0.15, angry: -0.05 }[expr] || 0;
+    for (const s of [1, -1]) blob(Bd, surf(0.235 + smile * 0.04, s * 0.011 * mw * hK, -0.001), [0.015 * mw * hK, 0.0058 * num(F.lips, 0.5, 1.8) * hK, 0.0085 * hK], lips, 'head',
+      { seg: 8, ring: 4, q: new T.Quaternion().setFromAxisAngle(V(0, 0, 1), s * smile) });
+    hairGeometry(Bd, chinP, axis, S, L, hK, C.hairC, surf);
+  }
+  // where hair grows: down to the nape at the back, a hairline at the front, above the ears at the sides
+  const hairCovers = (u, f, lower) => u > 0.27 + 0.42 * Math.pow((f + 1) / 2, 1.3) - (lower || 0);
+  function hairGeometry(Bd, chinP, axis, S, L, hK, hairC, surf) {
+    const st = L.hair.style, BIG = { short: 1.07, long: 1.07, bun: 1.06, ponytail: 1.06, spiky: 1.07, curly: 1.22, afro: 1.42, mohawk: 1.0 }[st];
+    const node = 'head', crown = chinP.clone().add(axis);
+    if (BIG) {
+      const Sx = S.map((q) => [q[0], q[1] * BIG, q[2] * BIG, q[3] * BIG * (st === 'afro' ? 1.05 : 1), q[4]]);
+      const keep = st === 'mohawk' ? (k, f, s) => k > 0.35 && Math.abs(s) < 0.22 && f < 0.6
+        : st === 'afro' || st === 'curly' ? (k, f) => hairCovers(k, f, 0.05) : (k, f) => hairCovers(k, f, -0.01);
+      const mohawk = st === 'mohawk';
+      tube(Bd, [chinP.clone().addScaledVector(axis, 0.22), crown.clone().addScaledVector(axis, mohawk ? 0.04 : 0)], [node], {
+        stations: Sx.filter((q) => q[0] >= 0.17).map((q) => [(q[0] - 0.22) / 0.78, q[1] * (mohawk ? 1.1 : 1), q[2] * (mohawk ? 1.16 : 1), q[3] * (mohawk ? 1.18 : 1), q[4]]),
+        segs: 36, n: st === 'afro' ? 2 : 2.15, caps: [false, 'round'], capK: 0.6, color: () => hairC, keep: (k, f, s) => keep(0.22 + k * 0.78, f, s) });
+      if (st === 'short' || st === 'spiky') blob(Bd, surf(0.74, 0, 0.004), [0.06 * hK, 0.022 * hK, 0.02 * hK], hairC, node, { seg: 10, ring: 5, outline: true });   // a fringe
+    }
+    const back = (u, out) => { const c = chinP.clone().addScaledVector(axis, u), s2 = station(S, u); return c.add(V(0, 0, -(s2[3] - (s2[4] || 0)) - (out || 0))); };
+    if (st === 'bun') blob(Bd, back(0.82, 0.03 * hK), [0.04 * hK, 0.04 * hK, 0.04 * hK], hairC, node, { seg: 12, ring: 8, outline: true });
+    if (st === 'spiky') for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2, base = chinP.clone().addScaledVector(axis, 0.86).add(V(Math.cos(a) * 0.045 * hK, 0, Math.sin(a) * 0.05 * hK - 0.01));
+      const tip = base.clone().add(V(Math.cos(a) * 0.04, 0.05 * hK, Math.sin(a) * 0.04 - 0.01));
+      tube(Bd, [base, tip], [node], { stations: [[0, 0.022 * hK, 0.022 * hK, 0.022 * hK], [1, 0.003, 0.003, 0.003]], segs: 6, color: () => hairC, caps: [false, true] });
+    }
+    if (st === 'long' || st === 'ponytail') {
+      const tail = st === 'ponytail', top = back(tail ? 0.66 : 0.6, tail ? 0.025 : 0.0), end = top.clone().add(V(0, -(tail ? 0.26 : 0.3) * hK, tail ? -0.03 : -0.015));
+      tube(Bd, [top, top.clone().lerp(end, 0.5), end], [node, node], {
+        stations: tail ? [[0, 0.025 * hK, 0.025 * hK, 0.025 * hK], [1, 0.022 * hK, 0.02 * hK, 0.02 * hK], [2, 0.006, 0.006, 0.006]]
+          : [[0, 0.085 * hK, 0.035 * hK, 0.035 * hK], [1, 0.09 * hK, 0.028 * hK, 0.028 * hK], [2, 0.078 * hK, 0.014 * hK, 0.014 * hK]],
+        segs: 14, caps: [true, 'round'], color: () => hairC,
+        extra: (k, p, w) => { const f = sstep(0.3, 2, k) * 0.6; w[0][1] = 1 - f; w.push(['spine4', f]); } });
+    }
+    const bd = L.hair.beard;
+    if (bd === 'full' || bd === 'goatee') {
+      const wide = bd === 'full';
+      tube(Bd, [chinP.clone().addScaledVector(axis, -0.02), chinP.clone().addScaledVector(axis, wide ? 0.33 : 0.2)], [node], {
+        stations: S.filter((q) => q[0] <= 0.38).map((q) => [q[0] / 0.38, q[1] * 1.08, q[2] * 1.1, q[3] * 1.05, q[4]]), segs: 22, n: 2.1, caps: ['round', false], color: () => hairC,
+        keep: (k, f, s) => (wide ? f > -0.35 : f > 0.55 && Math.abs(s) < 0.3) && !(k > 0.55 && Math.abs(s) < 0.35 && f > 0.6 && k < 0.75) });
+    }
+    if (bd === 'mustache' || bd === 'full' || bd === 'goatee') blob(Bd, surf(0.29, 0, 0.003), [0.026 * hK, 0.007 * hK, 0.01 * hK], hairC, node, { seg: 10, ring: 5 });
+  }
+
+  // ---- putting it on a character
+  const toonRamp = (() => { const d = new Uint8Array([90, 170, 255]); const t = new T.DataTexture(d, 3, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
+  const SKINS = new Map();   // character -> { mesh, line, look }
+  const LK = { view: 'skin' };
+  function greyMeshes(c) {
+    const out = [];
+    (function collect(o) { if (o.userData.shift || o.userData.skinPart) return; if (o.isMesh) out.push(o); for (const k of o.children) collect(k); })(c.rig);
+    return out;
+  }
+  function makeSkin(c, look) {
+    dropSkin(c);
+    if (c.creature || !c.spec || !c.spec.defs) return null;
+    const L = full(look), Bd = bodyGeometry(c, L), geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(Bd.pos, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(Bd.col, 3));
+    geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(Bd.si, 4));
+    geo.setAttribute('skinWeight', new T.Float32BufferAttribute(Bd.sw, 4));
+    geo.setIndex(Bd.idx); geo.computeVertexNormals();
+    const rest = {}; for (const d of c.spec.defs) rest[d.name] = V(...d.p).add(d.parent ? rest[d.parent] : V(0, 0, 0));
+    const bones = Bd.bones.map((n) => c.nodes[n]), inv = Bd.bones.map((n) => new T.Matrix4().makeTranslation(-rest[n].x, -rest[n].y, -rest[n].z));
+    // the rig holds its scale: rest positions are in the rig's own units, so bind against the rig's world at rest
+    const skel = new T.Skeleton(bones, inv);
+    const mat = L.style.shading === 'smooth' ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }) : new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp });
+    const mesh = new T.SkinnedMesh(geo, mat);
+    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.noBatch = mesh.userData.dynamic = true; mesh.name = 'skin:' + c.name;
+    mesh.bind(skel, new T.Matrix4());
+    scene.add(mesh);
+    let line = null;
+    if (L.style.outline !== false) {   // an ink outline: the same body pushed out along its normals, drawn inside out
+      const n = geo.getAttribute('normal'), p = geo.getAttribute('position'), op = new Float32Array(p.array.length), th = 0.0055;
+      for (let i = 0; i < p.count; i++) { const k = Bd.ol[i] ? th : 0; op[i * 3] = p.getX(i) + n.getX(i) * k; op[i * 3 + 1] = p.getY(i) + n.getY(i) * k; op[i * 3 + 2] = p.getZ(i) + n.getZ(i) * k; }
+      const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(op, 3));
+      lg.setAttribute('skinIndex', geo.getAttribute('skinIndex')); lg.setAttribute('skinWeight', geo.getAttribute('skinWeight'));
+      const keep = []; for (let i = 0; i < Bd.idx.length; i += 3) if (Bd.ol[Bd.idx[i]] && Bd.ol[Bd.idx[i + 1]] && Bd.ol[Bd.idx[i + 2]]) keep.push(Bd.idx[i], Bd.idx[i + 1], Bd.idx[i + 2]);
+      lg.setIndex(keep);
+      line = new T.SkinnedMesh(lg, new T.MeshBasicMaterial({ color: 0x17191c, side: T.BackSide }));
+      line.frustumCulled = false; line.userData.noBatch = line.userData.dynamic = true;
+      line.bind(skel, new T.Matrix4()); scene.add(line);
+    }
+    const S = { mesh, line, look: L, rig: c.rig, grey: greyMeshes(c), verts: Bd.pos.length / 3 };
+    SKINS.set(c, S);
+    return S;
+  }
+  function dropSkin(c) {
+    const S = SKINS.get(c); if (!S) return;
+    gb.render.dispose(S.mesh); if (S.line) gb.render.dispose(S.line);
+    for (const m of S.grey) m.visible = true;
+    SKINS.delete(c);
+  }
+  const lookOf = (c) => (c && c.bodyCfg && c.bodyCfg.look) || null;
+  gb.on('character', (c) => { if (lookOf(c)) makeSkin(c, lookOf(c)); });
+  gb.on('rebuild', (c) => { if (lookOf(c)) makeSkin(c, lookOf(c)); else dropSkin(c); });
+  gb.on('characterGone', (c) => dropSkin(c));
+  gb.phase('pose', () => {
+    for (const [c, S] of SKINS) {
+      if (S.rig !== c.rig) { makeSkin(c, S.look); continue; }
+      const on = !c.off && !c.morph && c.rig.visible && !c.creature;
+      S.mesh.visible = on && LK.view !== 'skeleton'; if (S.line) S.line.visible = S.mesh.visible;
+      const showGrey = LK.view !== 'skin' || !on;
+      for (const m of S.grey) if (!m.userData.swapped) m.visible = showGrey;
+    }
+  });
+  function applyLook(c, look) {
+    c = c || gb.hero.hero;
+    const L = full(look), cfg = Object.assign({}, c.bodyCfg, rigCfg(L), { look: L, colors: c.bodyCfg && c.bodyCfg.colors });
+    gb.character.rebuild(c, cfg, cfg.colors);
+    if (c === gb.hero.hero && gb.game.hero) gb.game.hero.look = L;
+    return c;
+  }
+  function setView(v) {
+    LK.view = v || { skin: 'skeleton', skeleton: 'both', both: 'skin' }[LK.view];
+    gb.ui.toast('View: ' + LK.view);
+    return LK.view;
+  }
+  gb.input.action('skinView', { keys: ['Minus'], hint: 'skin / skeleton view', players: 'one', when: () => SKINS.size > 0 });
+  gb.phase('input', () => { if (gb.input.one.pressed('skinView')) setView(); });
+  return { DEFAULT, full, rigCfg, makeSkin, dropSkin, applyLook, SKINS, LK, HAIR, BEARDS, TOPS, BOTTOMS, SHOES, SLEEVES, SHAPES,
+    kit: {
+      applyLook: (c, look) => applyLook(c, look), look: (c) => clone(lookOf(c || gb.hero.hero) || null), defaultLook: () => clone(DEFAULT),
+      lookDesign: (look) => { const L = full(look); return Object.assign(rigCfg(L), { name: L.name, look: L }); },
+      removeLook: (c) => { c = c || gb.hero.hero; const cfg = Object.assign({}, c.bodyCfg); delete cfg.look; gb.character.rebuild(c, cfg, cfg.colors); },
+      skinView: (v) => setView(v), skinStats: (c) => { const S = SKINS.get(c || gb.hero.hero); return S ? { verts: S.mesh.geometry.getAttribute('position').count, bones: S.mesh.skeleton.bones.length, outline: !!S.line } : null }
+    } };
+});
+
+// ===== kits/brief  (src/kits/brief.js)
+GB.layer = 'kits';
+/* BRIEF: a character written the way a character artist works, in layers, read into a look (kits/looks), and a look
+   written back out as a brief. No AI is needed: it reads the terms and numbers artists use.
+
+     proportions  "man, 1.85 m, 7 heads, shoulders 3 head-widths, short legs, long arms"
+     silhouette   "square, top-heavy"  (round · square · triangle; top-heavy, pear, lanky, stocky)
+     masses       "barrel chest, thick neck, big hands, thin forearms, muscular, a bit of a gut"
+     face         "wide jaw, small deep-set eyes, heavy brow, broken nose, thin lips, angry, green eyes"
+     hair         "short black hair, full beard"
+     clothing     "navy work jacket open over a white undershirt, sleeves rolled, jeans, boots"
+     colours      "skin deep brown; rust, navy, off-white"
+     motion       "heavy, slow to start"
+
+   Any number can also be given exactly as "<name> x<number>" (shoulders x1.12, jaw x1.3, fat x0.4), which is how a
+   look is written back. kit.readBrief(brief) -> look, kit.writeBrief(look) -> brief, kit.briefLayers().
+   The library keeps looks on this device and in files: kit.saveLook(look, name), kit.savedLooks(), kit.loadLook(name),
+   kit.deleteLook(name), kit.lookFile(look) -> file text, kit.readLookFile(text) -> look, kit.castLook(id, look). */
+GB.module('brief', { needs: ['looks', 'ui'] }, (gb) => {
+  const LAYERS = [
+    ['name', 'Name', 'Dock worker'],
+    ['proportions', 'Proportions', 'man, 1.8 m, 7.5 heads, broad shoulders, short legs'],
+    ['silhouette', 'Silhouette and shape', 'square, top-heavy'],
+    ['masses', 'Masses and forms', 'barrel chest, thick neck, big hands, muscular'],
+    ['face', 'Face', 'wide jaw, small deep-set eyes, heavy brow, broken nose, calm'],
+    ['hair', 'Hair', 'short dark brown hair, stubble'],
+    ['clothing', 'Clothing', 'navy jacket open over a white undershirt, sleeves rolled, jeans, boots'],
+    ['colours', 'Colours', 'skin tan'],
+    ['motion', 'Pose and motion', 'heavy']
+  ];
+  const COLORS = { black: '#1d1d1f', white: '#f2f0ea', 'off-white': '#e9e4da', cream: '#efe3c6', ivory: '#f3edda', grey: '#7d838a', gray: '#7d838a', silver: '#b9bec4',
+    charcoal: '#36393e', red: '#b33a35', crimson: '#9c1f2e', maroon: '#6b2230', burgundy: '#6e2233', pink: '#e48aa6', rose: '#c9667a', orange: '#d96d2b', rust: '#a4502b',
+    copper: '#b3673a', amber: '#d99a2b', yellow: '#e2c440', gold: '#c9a23a', mustard: '#c4a02e', olive: '#6f7436', green: '#3f8a4a', 'forest green': '#2f5a37', lime: '#8fc23e',
+    teal: '#2b8a86', turquoise: '#3cb5ad', cyan: '#3fb6cf', blue: '#3d6fb0', 'sky blue': '#76b0e0', navy: '#22304d', denim: '#4a6a93', indigo: '#3a3d82', purple: '#6c4a9c',
+    violet: '#7d5ab5', lavender: '#b3a2d6', brown: '#6e4a32', 'dark brown': '#3b2a20', tan: '#c49a6c', khaki: '#b5a77c', beige: '#d8c7a4', camel: '#b98c56', chocolate: '#4a2f22',
+    blonde: '#d8b25a', blond: '#d8b25a', ginger: '#b8562c', auburn: '#8a3b26', brunette: '#4a3022', 'jet black': '#0f0f12', 'platinum': '#e6dfc8', hazel: '#7a5a2e' };
+  const SKIN = { pale: '#f1d5c0', fair: '#ecc7a8', light: '#e2b893', medium: '#c8956c', olive: '#b5885d', tan: '#b07e55', brown: '#8a5a3c', 'deep brown': '#5e3b28', dark: '#4e3022', deep: '#45291c' };
+  const COLOR_RX = new RegExp('(#[0-9a-f]{6}|' + Object.keys(COLORS).sort((a, b) => b.length - a.length).map((q) => q.replace('-', '\\-')).join('|') + ')', 'g');
+  const BIG = ['thick', 'big', 'broad', 'wide', 'heavy', 'large', 'strong', 'full', 'muscular', 'bulging', 'long'], HUGE = ['huge', 'massive', 'barrel', 'enormous', 'giant'];
+  const SMALL = ['thin', 'small', 'skinny', 'narrow', 'slim', 'tiny', 'slender', 'lean', 'wiry', 'short', 'weak', 'little'];
+  const PARTS = { neck: 'neck', chest: 'chest', torso: 'chest', ribcage: 'chest', belly: 'belly', gut: 'belly', stomach: 'belly', paunch: 'belly', waist: 'waist',
+    thighs: 'thighs', thigh: 'thighs', calves: 'calves', calf: 'calves', biceps: 'upperArms', 'upper arms': 'upperArms', arms: 'upperArms', forearms: 'forearms', hands: 'hands', feet: 'feet' };
+  const NUMERIC = ['height', 'headsTall', 'legs', 'arms', 'shoulders', 'hips', 'build', 'muscle', 'fat'];
+  const PARTKEYS = ['neck', 'chest', 'belly', 'waist', 'thighs', 'calves', 'upperArms', 'forearms', 'hands', 'feet'];
+  const FACEKEYS = ['jaw', 'chin', 'cheeks', 'brow', 'eyes', 'eyeSpacing', 'nose', 'noseWidth', 'mouth', 'lips', 'ears'];
+  const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b').test(t));
+  const r2 = (v) => Math.round(v * 100) / 100;
+  function exact(t, L) {   // "<name> x1.2" for any number in the look
+    const rx = /([a-z]+)\s*[x×]\s*(\d+(?:\.\d+)?)/gi; let m;
+    while ((m = rx.exec(t))) {
+      const k = m[1].toLowerCase(), v = +m[2], key = NUMERIC.concat(PARTKEYS, FACEKEYS).find((q) => q.toLowerCase() === k);
+      if (!key) continue;
+      if (PARTKEYS.includes(key)) L.parts[key] = v; else if (FACEKEYS.includes(key)) L.face[key] = v; else L[key] = v;
+    }
+  }
+  const colorsIn = (t) => (t.match(COLOR_RX) || []).map((c) => (c[0] === '#' ? c : COLORS[c]));
+  function readBrief(brief) {
+    const B = {}; for (const k of Object.keys(brief || {})) B[k] = String(brief[k] || '').toLowerCase();
+    const L = gb.looks.full({}), all = Object.values(B).join(' . ');
+    if (brief && brief.name) L.name = String(brief.name).trim() || L.name;
+    // proportions
+    const p = B.proportions || '';
+    if (has(all, ['woman', 'female', 'lady', 'girl', 'she', 'her'])) L.body = 'woman';
+    if (has(all, ['man', 'male', 'guy', 'he', 'his', 'boy'])) L.body = 'man';
+    if (has(p, ['child', 'kid', 'boy', 'girl', 'young child'])) L.body = 'child';
+    if (has(p, ['old', 'elder', 'elderly', 'aged'])) L.body = 'elder';
+    L.height = { woman: 1.68, man: 1.8, child: 1.2, elder: 1.66 }[L.body];
+    L.headsTall = { child: 5 }[L.body] || 7.5;
+    let m;
+    if ((m = p.match(/(\d+(?:\.\d+)?)\s*heads?/))) L.headsTall = +m[1];
+    if ((m = p.match(/(\d(?:\.\d+)?)\s*m\b/))) L.height = +m[1];
+    else if ((m = p.match(/(\d{2,3})\s*cm/))) L.height = +m[1] / 100;
+    else if ((m = p.match(/(\d)\s*(?:ft|foot|feet|')\s*(\d{1,2})?/))) L.height = r2((+m[1] * 12 + (+m[2] || 0)) * 0.0254);
+    else if (has(p, ['very tall', 'giant'])) L.height += 0.2; else if (has(p, ['tall'])) L.height += 0.1; else if (has(p, ['very short', 'tiny'])) L.height -= 0.2; else if (has(p, ['short'])) L.height -= 0.1;
+    if ((m = p.match(/shoulders?\s*(\d(?:\.\d+)?)\s*head[- ]?widths?/))) L.shoulders = r2(+m[1] / 2.6);
+    else if (has(p + (B.silhouette || ''), ['broad shoulders', 'wide shoulders', 'big shoulders'])) L.shoulders = 1.15; else if (has(p, ['narrow shoulders', 'sloped shoulders'])) L.shoulders = 0.88;
+    if (has(p, ['short legs'])) L.legs = 0.86; else if (has(p, ['long legs', 'leggy'])) L.legs = 1.14;
+    if (has(p, ['long arms'])) L.arms = 1.1; else if (has(p, ['short arms'])) L.arms = 0.9;
+    if (has(p + (B.silhouette || ''), ['wide hips', 'broad hips', 'curvy'])) L.hips = 1.18; else if (has(p, ['narrow hips'])) L.hips = 0.88;
+    // silhouette and masses
+    const s = (B.silhouette || '') + ' . ' + (B.masses || '');
+    if (has(s, ['square', 'boxy', 'blocky', 'rectangular'])) L.shape = 'square';
+    if (has(s, ['triangle', 'v-shape', 'v-shaped', 'inverted triangle', 'top-heavy'])) { L.shape = 'triangle'; L.shoulders = Math.max(L.shoulders, 1.12); }
+    if (has(s, ['round', 'circle', 'soft', 'pear', 'bottom-heavy', 'curvy'])) L.shape = 'round';
+    if (has(s, ['pear', 'bottom-heavy'])) L.hips = Math.max(L.hips, 1.15);
+    if (has(s, ['lanky', 'skinny', 'gaunt', 'thin', 'wiry', 'slender'])) { L.build = 0.2; L.fat = 0.05; }
+    if (has(s, ['stocky', 'chunky', 'heavyset', 'heavy-set', 'burly', 'big'])) { L.build = 0.8; L.fat = Math.max(L.fat, 0.45); }
+    if (has(s, ['fat', 'overweight', 'chubby', 'plump', 'obese', 'round belly', 'gut', 'paunch'])) L.fat = has(s, ['obese', 'very fat']) ? 0.95 : 0.7;
+    if (has(s, ['muscular', 'ripped', 'buff', 'brawny', 'strong'])) { L.muscle = has(s, ['ripped', 'huge muscles', 'bodybuilder']) ? 0.95 : 0.8; L.build = Math.max(L.build, 0.65); }
+    if (has(s, ['athletic', 'fit', 'toned'])) { L.muscle = Math.max(L.muscle, 0.6); L.fat = Math.min(L.fat, 0.2); }
+    if (has(s, ['soft', 'flabby'])) { L.muscle = 0.15; L.fat = Math.max(L.fat, 0.5); }
+    for (const [word, part] of Object.entries(PARTS)) {
+      const rx = new RegExp('\\b(' + BIG.concat(HUGE, SMALL).join('|') + ')\\s+(?:\\w+\\s+)?' + word + '\\b');
+      const q = s.match(rx); if (!q) continue;
+      const a = q[1]; L.parts[part] = HUGE.includes(a) ? 1.4 : BIG.includes(a) ? 1.22 : 0.8;
+    }
+    if (has(s, ['beer belly', 'pot belly', 'potbelly'])) L.parts.belly = 1.4;
+    // face
+    const f = B.face || '', F = L.face;
+    const set = (rx, key, big, small) => { const q = f.match(rx); if (q) F[key] = (HUGE.concat(BIG).includes(q[1]) || ['square', 'strong', 'pointed', 'heavy', 'wide-set', 'flat', 'full', 'thick', 'bushy', 'prominent', 'jutting'].includes(q[1])) ? big : small; };
+    set(/\b(wide|square|strong|broad|heavy|big|narrow|soft|weak|small|delicate|slim|jutting)\s+jaw/, 'jaw', 1.3, 0.82);
+    set(/\b(pointed|strong|long|big|prominent|jutting|weak|small|receding|short)\s+chin/, 'chin', 1.3, 0.8);
+    set(/\b(heavy|thick|bushy|big|strong|prominent|thin|light|fine|small)\s+(?:brows?|eyebrows)/, 'brow', 1.45, 0.75);
+    set(/\b(big|large|wide|huge|round|small|narrow|beady|tiny)\s+(?:\w+\s+)?eyes/, 'eyes', 1.25, 0.78);
+    set(/\b(big|large|long|huge|prominent|small|button|tiny|short|thin)\s+(?:\w+\s+)?nose/, 'nose', 1.3, 0.78);
+    set(/\b(wide|flat|broad|big|thin|narrow|pointed)\s+nose/, 'noseWidth', 1.3, 0.8);
+    set(/\b(wide|big|large|small|tiny|narrow)\s+mouth/, 'mouth', 1.25, 0.8);
+    set(/\b(full|thick|big|plump|thin|small|narrow)\s+lips/, 'lips', 1.45, 0.7);
+    set(/\b(big|large|huge|prominent|small|tiny)\s+ears/, 'ears', 1.35, 0.8);
+    set(/\b(round|full|chubby|big|high|sharp|hollow|gaunt|thin)\s+cheeks/, 'cheeks', 1.2, 0.88);
+    if (has(f, ['deep-set', 'deep set', 'sunken'])) F.eyes = Math.min(F.eyes, 0.85);
+    if (has(f, ['wide-set', 'wide set', 'far apart'])) F.eyeSpacing = 1.15; else if (has(f, ['close-set', 'close set', 'close together'])) F.eyeSpacing = 0.88;
+    if (has(f, ['broken nose', 'crooked nose'])) F.noseWidth = Math.max(F.noseWidth, 1.15);
+    if ((m = f.match(COLOR_RX)) && /eyes/.test(f)) { const q = f.match(new RegExp(COLOR_RX.source + '\\s+eyes')); if (q) F.eyeColor = q[1][0] === '#' ? q[1] : COLORS[q[1]]; }
+    if (has(f, ['blue eyes'])) F.eyeColor = '#4b7bb5'; if (has(f, ['green eyes'])) F.eyeColor = '#4f8a4a'; if (has(f, ['grey eyes', 'gray eyes'])) F.eyeColor = '#7d8a96';
+    F.expression = has(f, ['happy', 'smiling', 'smile', 'cheerful', 'friendly']) ? 'happy' : has(f, ['angry', 'scowl', 'scowling', 'grumpy', 'stern', 'fierce', 'mean']) ? 'angry'
+      : has(f, ['sad', 'gloomy', 'melancholy']) ? 'sad' : has(f, ['tired', 'sleepy', 'weary', 'bored']) ? 'tired' : has(f, ['worried', 'nervous', 'anxious']) ? 'worried' : 'calm';
+    // hair
+    const h = B.hair || '', H = L.hair;
+    H.style = has(h, ['bald', 'shaved head', 'no hair']) ? 'bald' : has(h, ['buzz', 'buzzed', 'crew cut', 'shaved', 'cropped']) ? 'buzz' : has(h, ['afro']) ? 'afro'
+      : has(h, ['mohawk', 'mohican']) ? 'mohawk' : has(h, ['bun', 'topknot']) ? 'bun' : has(h, ['ponytail', 'pony tail']) ? 'ponytail' : has(h, ['curly', 'curls']) ? 'curly'
+      : has(h, ['long']) ? 'long' : has(h, ['spiky', 'spikes', 'spiked']) ? 'spiky' : h.trim() ? 'short' : H.style;
+    const hc = colorsIn(h.replace(/\b(beard|stubble|goatee|mustache|moustache)\b.*/, ''));
+    if (hc.length) H.color = hc[0];
+    if (has(h, ['grey', 'gray', 'silver', 'white']) && !hc.length) H.color = '#a9acb0';
+    H.beard = has(h, ['full beard', 'big beard', 'long beard', 'bushy beard']) ? 'full' : has(h, ['goatee']) ? 'goatee' : has(h, ['mustache', 'moustache']) ? 'mustache'
+      : has(h, ['stubble', 'scruff', 'five o\'clock', 'unshaven']) ? 'stubble' : has(h, ['beard', 'bearded']) ? 'full' : 'none';
+    // clothing, and the colours named with each piece
+    const c = B.clothing || '', Cl = L.clothes, Cc = L.colors;
+    Cl.top = has(c, ['dress', 'gown', 'sundress']) ? 'dress' : has(c, ['coat', 'trench', 'overcoat', 'greatcoat']) ? 'coat' : has(c, ['jacket', 'blazer', 'bomber', 'windbreaker']) ? 'jacket'
+      : has(c, ['hoodie', 'hooded']) ? 'hoodie' : has(c, ['button-up', 'button up', 'dress shirt', 'flannel', 'shirt']) && !has(c, ['t-shirt', 'tee', 'tshirt']) ? 'shirt'
+      : has(c, ['t-shirt', 'tee', 'tshirt']) ? 'tee' : has(c, ['tank', 'vest', 'sleeveless', 'singlet', 'undershirt']) ? 'tank' : has(c, ['shirtless', 'topless', 'bare chest', 'bare-chested']) ? 'none' : Cl.top;
+    Cl.bottom = has(c, ['shorts']) ? 'shorts' : has(c, ['skirt', 'kilt']) ? 'skirt' : has(c, ['pants', 'jeans', 'trousers', 'slacks', 'cargo', 'leggings', 'overalls']) ? 'pants' : Cl.bottom;
+    Cl.shoes = has(c, ['barefoot', 'bare feet', 'no shoes']) ? 'none' : has(c, ['boots', 'boot']) ? 'boots' : has(c, ['shoes', 'sneakers', 'trainers', 'sandals', 'loafers', 'heels']) ? 'shoes' : Cl.shoes;
+    Cl.sleeves = has(c, ['rolled', 'rolled up', 'sleeves rolled']) ? 'rolled' : has(c, ['long sleeve', 'long-sleeved', 'long sleeves']) ? 'long' : has(c, ['short sleeve', 'short-sleeved', 'short sleeves']) ? 'short'
+      : ['shirt', 'jacket', 'coat', 'hoodie'].includes(Cl.top) ? 'long' : 'short';
+    const garment = (words) => { const q = c.match(new RegExp(COLOR_RX.source + '\\s+(?:[a-z-]+\\s+){0,2}?(?:' + words.join('|') + ')')); return q ? (q[1][0] === '#' ? q[1] : COLORS[q[1]]) : null; };
+    const gTop = garment(['dress', 'coat', 'trench', 'jacket', 'blazer', 'hoodie', 'shirt', 't-shirt', 'tee', 'tank', 'vest', 'top', 'sweater', 'gown']);
+    const gUnder = garment(['undershirt', 'tee', 't-shirt', 'tank', 'shirt']), gBot = garment(['pants', 'jeans', 'trousers', 'shorts', 'skirt', 'slacks', 'leggings', 'cargo', 'overalls']), gShoe = garment(['boots', 'shoes', 'sneakers', 'trainers', 'sandals']);
+    if (gTop) Cc.top = gTop; if (gBot) Cc.bottom = gBot; if (gShoe) Cc.shoes = gShoe;
+    if (gUnder && gUnder !== gTop && /\b(over|under)\b/.test(c)) Cc.under = gUnder;
+    if (has(c, ['jeans', 'denim']) && !gBot) Cc.bottom = COLORS.denim;
+    // colours: a skin word, then a palette for anything not already named
+    const k = B.colours || B.colors || '';
+    const sk = k.match(/skin\s+(?:is\s+|tone\s+)?(deep brown|pale|fair|light|medium|olive|tan|brown|dark|deep|#[0-9a-f]{6})/) || k.match(/\b(pale|fair|light|medium|olive|tan|brown|dark|deep)\s+skin/) || all.match(/\b(pale|fair|olive|tan|dark|deep brown)[- ]skinned/);
+    if (sk) Cc.skin = sk[1][0] === '#' ? sk[1] : SKIN[sk[1]];
+    const pal = colorsIn(k.replace(/skin\s+(?:is\s+|tone\s+)?[a-z# 0-9]+?(;|,|$)/, ''));
+    const free = ['top', 'bottom', 'shoes', 'under'].filter((q) => !(q === 'top' && gTop) && !(q === 'bottom' && gBot) && !(q === 'shoes' && gShoe) && !(q === 'under' && gUnder));
+    pal.forEach((col, i) => { if (free[i]) Cc[free[i]] = col; });
+    // motion
+    const mo = B.motion || '';
+    L.motion = has(mo, ['heavy', 'slow', 'lumbering', 'plodding', 'trudging']) ? 'heavy' : has(mo, ['light', 'bouncy', 'quick', 'nimble', 'fast', 'agile', 'springy']) ? 'nimble' : 'normal';
+    // exact numbers win
+    for (const t of Object.values(B)) exact(t, L);
+    return L;
+  }
+  const word = (v, big, small, mid) => (v > 1.08 ? big : v < 0.93 ? small : mid || '');
+  const nameOf = (hex) => { const e = Object.entries(COLORS).find((q) => q[1].toLowerCase() === String(hex).toLowerCase()); return e ? e[0] : hex; };
+  function writeBrief(look) {
+    const L = gb.looks.full(look), P = L.parts, F = L.face, x = (n, v) => (Math.abs(v - 1) > 0.005 ? n + ' x' + r2(v) : '');
+    const list = (a) => a.filter(Boolean).join(', ');
+    return {
+      name: L.name || 'Character',
+      proportions: list([L.body, L.height.toFixed(2) + ' m', r2(L.headsTall) + ' heads', x('shoulders', L.shoulders), x('hips', L.hips), x('legs', L.legs), x('arms', L.arms)]),
+      silhouette: list([L.shape, 'build x' + r2(L.build)]),
+      masses: list(['muscle x' + r2(L.muscle), 'fat x' + r2(L.fat)].concat(PARTKEYS.map((k) => x(k, P[k])))),
+      face: list(FACEKEYS.map((k) => x(k, F[k])).concat([nameOf(F.eyeColor) + ' eyes', F.expression])),
+      hair: list([L.hair.style === 'bald' ? 'bald' : nameOf(L.hair.color) + ' ' + L.hair.style + ' hair', L.hair.beard === 'none' ? '' : L.hair.beard === 'full' ? 'full beard' : L.hair.beard]),
+      clothing: list([L.clothes.top === 'none' ? 'shirtless' : nameOf(L.colors.top) + ' ' + L.clothes.top, ['jacket', 'coat'].includes(L.clothes.top) ? 'open over a ' + nameOf(L.colors.under) + ' undershirt' : '',
+        L.clothes.top === 'none' || L.clothes.top === 'tank' ? '' : 'sleeves ' + L.clothes.sleeves, L.clothes.top === 'dress' || L.clothes.bottom === 'none' ? '' : nameOf(L.colors.bottom) + ' ' + L.clothes.bottom,
+        L.clothes.shoes === 'none' ? 'barefoot' : nameOf(L.colors.shoes) + ' ' + L.clothes.shoes]),
+      colours: 'skin ' + (Object.entries(SKIN).find((q) => q[1] === L.colors.skin) || [L.colors.skin])[0],
+      motion: L.motion
+    };
+  }
+  // ---- the library
+  const KEY = 'greybox2-looks';
+  const lib = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (err) { return {}; } };
+  const keep = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (err) { return false; } };
+  function lookFile(look) { const L = gb.looks.full(look); return JSON.stringify({ format: 'greybox-look', v: 1, name: L.name, brief: writeBrief(L), look: L }, null, 1); }
+  function readLookFile(text) {
+    const o = typeof text === 'string' ? JSON.parse(text) : text;
+    if (o && o.format === 'greybox-look') return gb.looks.full(o.look);
+    if (o && o.look) return gb.looks.full(o.look);   // a cast design or a hero with a look
+    if (o && (o.clothes || o.face || o.hair)) return gb.looks.full(o);
+    throw new Error('Not a greybox look file');
+  }
+  return { LAYERS, COLORS, SKIN, readBrief, writeBrief, lookFile, readLookFile,
+    kit: {
+      readBrief: (b) => readBrief(b), writeBrief: (look) => writeBrief(look), briefLayers: () => LAYERS.map((q) => ({ key: q[0], label: q[1], example: q[2] })),
+      saveLook: (look, name) => { const L = gb.looks.full(look); L.name = name || L.name; const o = lib(); o[L.name] = L; return keep(o) ? L.name : null; },
+      savedLooks: () => Object.keys(lib()), loadLook: (name) => { const L = lib()[name]; return L ? gb.looks.full(L) : null; },
+      deleteLook: (name) => { const o = lib(); delete o[name]; return keep(o); },
+      lookFile: (look) => lookFile(look), readLookFile: (text) => readLookFile(text),
+      castLook: (id, look) => { const d = gb.kit.lookDesign(look); gb.game.cast = gb.game.cast || {}; gb.game.cast[id] = d; return d; }
+    } };
+});
+
+// ===== kits/builder  (src/kits/builder.js)
+GB.layer = 'kits';
+/* BUILDER: the character builder. Menu > Character opens a panel down the side: pick the hero or a cast design,
+   shape the body (preset, height, build, shoulders, hips, head, arms, spine, posture, joints), its colours and how it
+   moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
+   of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
+   B opens it on the keyboard. */
+GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig', 'motion', 'creatures'] }, (gb) => {
+  const game = gb.game, hero = gb.hero.hero;
+  const FIELDS = [   // [key, label, min, max, step]
+    ['height', 'Height', 1.0, 2.3, 0.01, ' m'], ['build', 'Build (slim .. heavy)', 0, 1, 0.01, ''],
+    ['shoulder', 'Shoulder width', 0.11, 0.2, 0.002, ''], ['pelvisSide', 'Hip width', 0.04, 0.09, 0.001, ''],
+    ['headK', 'Head size', 0.8, 1.6, 0.01, ''], ['armK', 'Arm length', 0.8, 1.25, 0.01, ''], ['spineK', 'Spine length', 0.85, 1.25, 0.01, ''],
+    ['lumbar', 'Lower back curve', 0, 1.5, 0.05, ''], ['stoop', 'Stoop', 0, 1, 0.05, ''], ['jointK', 'Joint size', 0.7, 1.5, 0.01, '']
+  ];
+  const MOVE_FIELDS = [['speed', 'Speed', 0.6, 1.6], ['jump', 'Jump', 0.6, 1.6], ['climb', 'Climbing', 0.5, 2], ['strength', 'Strength (weight in a shove)', 0.5, 4]];
+  const MOVE_NAMES = { doubleJump: 'double jump', wallJump: 'wall jump', wallRun: 'wall-run', vault: 'vault', ledgeHang: 'ledge hang', climb: 'climb green walls', roll: 'roll', slide: 'slide', kick: 'kick' };
+  const COLOR_KEYS = [['spine', 'Spine and centre'], ['left', 'Left side'], ['right', 'Right side'], ['bone', 'Bones'], ['skull', 'Skull']];
+  const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  const st = { who: 'hero', cfg: null, preview: null };
+
+  // What is being edited: the hero's config, or a cast design (with a preview character standing in front of her).
+  const full = (cfg) => {
+    if (cfg.species) return { species: cfg.species, size: cfg.size || 1, name: cfg.name, colors: Object.assign({}, gb.rig.COLORS, { bone: gb.creatures.SPECIES[cfg.species].bone }, cfg.colors || {}), moves: JSON.parse(JSON.stringify(cfg.moves || {})) };
+    const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors), moves: JSON.parse(JSON.stringify(cfg.moves || {})) });
+  };
+  function load(who) {
+    st.who = who;
+    const src = who === 'hero' ? game.hero || {} : game.cast[who] || {};
+    st.cfg = full(src);
+    if (src.name) st.cfg.name = src.name;
+    if (src.movement) st.cfg.movement = src.movement;
+    if (st.preview) { gb.character.remove(st.preview); st.preview = null; }
+    if (who !== 'hero') {
+      const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+      st.preview = gb.cast.spawn({ design: who, at: [P.pos.x + fx * 2.2, P.pos.y, P.pos.z + fz * 2.2], yaw: P.yaw + Math.PI, brain: 'idle' });
+    }
+    render();
+  }
+  const target = () => st.preview || hero;
+  // The parts of the config worth keeping: only what differs from the body preset, plus colours and movement.
+  function compact(cfg) {
+    if (cfg.species) {   // a creature: its species, size and colours
+      const o = { species: cfg.species }, base = Object.assign({}, gb.rig.COLORS, { bone: gb.creatures.SPECIES[cfg.species].bone }), colors = {};
+      if (cfg.size && Math.abs(cfg.size - 1) > 1e-3) o.size = +(+cfg.size).toFixed(2);
+      for (const [k] of COLOR_KEYS) if (cfg.colors[k] !== base[k]) colors[k] = cfg.colors[k];
+      if (Object.keys(colors).length) o.colors = colors;
+      if (cfg.name) o.name = cfg.name;
+      return o;
+    }
+    const base = gb.rig.BODIES[cfg.body] || gb.rig.BODIES.woman, out = { body: cfg.body };
+    for (const [k] of FIELDS) if (Math.abs((cfg[k] || 0) - (base[k] || 0)) > 1e-6) out[k] = +(+cfg[k]).toFixed(3);
+    const colors = {};
+    for (const [k] of COLOR_KEYS) if (cfg.colors[k] !== gb.rig.COLORS[k]) colors[k] = cfg.colors[k];
+    if (Object.keys(colors).length) out.colors = colors;
+    if (cfg.movement && cfg.movement !== base.movement) out.movement = cfg.movement;
+    if (cfg.name) out.name = cfg.name;
+    const mv = cfg.moves || {}, keep = {};
+    for (const [k] of MOVE_FIELDS) if (mv[k] !== undefined && Math.abs(mv[k] - 1) > 1e-6) keep[k] = +(+mv[k]).toFixed(2);
+    const off = Object.keys(mv.can || {}).filter((k) => mv.can[k] === false);
+    if (off.length) keep.can = Object.fromEntries(off.map((k) => [k, false]));
+    if (mv.climbAnywhere) keep.climbAnywhere = true;
+    if (mv.stretch) keep.stretch = true;
+    if (mv.powers === false) keep.powers = false;
+    if (Object.keys(keep).length) out.moves = keep;
+    return out;
+  }
+  function apply() {
+    const c = target(), cfg = compact(st.cfg);
+    gb.character.rebuild(c, cfg, st.cfg.colors);
+    if (!st.cfg.species) c.spec.body.movement = st.cfg.movement;
+  }
+  function save() {
+    const cfg = compact(st.cfg);
+    if (st.who === 'hero') game.hero = cfg; else game.cast[st.who] = cfg;
+    gb.emit('designSaved', st.who, cfg);
+    gb.ui.toast(st.who === 'hero' ? 'Hero saved to the game file' : (cfg.name || st.who) + ' saved to the game file');
+  }
+
+  const panel = gb.ui.sheet('builderSheet', 'Character', () => render(), { side: true });
+  function render() {
+    if (!st.cfg) st.cfg = full(game.hero || {});
+    const cfg = st.cfg, ids = Object.keys(game.cast);
+    let h = '<div class="row"><select data-who>' + ['hero'].concat(ids).map((id) => '<option value="' + id + '"' + (id === st.who ? ' selected' : '') + '>' +
+      (id === 'hero' ? 'Hero (player one)' : (game.cast[id].name || id)) + '</option>').join('') + '<option value="+">+ New design</option></select>';
+    if (st.who !== 'hero') h += '<input type="text" data-name value="' + (cfg.name || st.who).replace(/"/g, '&quot;') + '" aria-label="Name" size="12">';
+    h += '</div><h2>Body</h2><div class="row">' + Object.keys(gb.rig.BODIES).map((b) => '<button type="button" data-body="' + b + '" class="' + (!cfg.species && cfg.body === b ? 'on' : '') + '">' + b + '</button>').join('') + '</div>';
+    h += '<div class="row">' + Object.keys(gb.creatures.SPECIES).map((sp) => '<button type="button" data-species="' + sp + '" class="' + (cfg.species === sp ? 'on' : '') + '">' + sp + '</button>').join('') + '</div>';
+    if (cfg.species) h += '<label class="tslider"><span>Size</span><input type="range" min="0.4" max="3" step="0.05" data-size value="' + (cfg.size || 1) + '"><output>×' + (+(cfg.size || 1)).toFixed(2) + '</output></label>';
+    for (const [k, label, lo, hi, step, unit] of cfg.species ? [] : FIELDS) {
+      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" data-k="' + k + '" value="' + cfg[k] + '"><output>' + (+cfg[k]).toFixed(step < 0.01 ? 3 : 2) + unit + '</output></label>';
+    }
+    h += '<h2>Moves</h2><div class="row">' + ['nimble', 'normal', 'heavy'].map((m) => '<button type="button" data-move="' + m + '" class="' + (cfg.movement === m ? 'on' : '') + '">' + m + '</button>').join('') + '</div>';
+    const mv = cfg.moves || {};
+    for (const [k, label, lo, hi] of cfg.species ? [] : MOVE_FIELDS) {
+      const v = mv[k] === undefined ? 1 : mv[k];
+      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
+    }
+    if (!cfg.species) h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button><button type="button" data-stretchy class="' + (mv.stretch ? 'on' : '') + '">stretchy limbs</button><button type="button" data-powers class="' + (mv.powers === false ? '' : 'on') + '">druid powers</button></div>';
+    if (!cfg.species) h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
+    h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
+    h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
+      '<button type="button" data-act="file">Game file</button><button type="button" data-act="reset">Reset</button></div>';
+    h += '<p class="note">Saved designs and placed characters go into the game file; copy it into a new game\'s game.greybox.js to start from this cast.</p><textarea data-file hidden readonly aria-label="Game file"></textarea>';
+    panel.body.innerHTML = h;
+  }
+  let pending = 0;
+  const rebuildSoon = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; apply(); }); };
+  panel.body.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset.k) { st.cfg[el.dataset.k] = +el.value; const f = FIELDS.find((q) => q[0] === el.dataset.k); el.nextElementSibling.textContent = (+el.value).toFixed(f[4] < 0.01 ? 3 : 2) + f[5]; rebuildSoon(); }
+    if (el.dataset.c) { st.cfg.colors[el.dataset.c] = parseInt(el.value.slice(1), 16); rebuildSoon(); }
+    if (el.hasAttribute('data-size')) { st.cfg.size = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
+    if (el.dataset.mv) { st.cfg.moves = st.cfg.moves || {}; st.cfg.moves[el.dataset.mv] = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
+    if (el.hasAttribute('data-name')) st.cfg.name = el.value;
+  });
+  panel.body.addEventListener('change', (e) => {
+    const el = e.target;
+    if (!el.hasAttribute('data-who')) return;
+    if (el.value === '+') {
+      let n = 1; while (game.cast['design' + n]) n++;
+      game.cast['design' + n] = { name: 'Design ' + n, body: 'man' };
+      load('design' + n);
+    } else load(el.value);
+  });
+  panel.body.addEventListener('click', (e) => {
+    const el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.species) { const keep = st.cfg.name; st.cfg = full({ species: el.dataset.species }); if (keep) st.cfg.name = keep; apply(); render(); }
+    if (el.dataset.body) { const keep = { colors: st.cfg.colors, name: st.cfg.name }; st.cfg = Object.assign(full({ body: el.dataset.body }), { colors: keep.colors }); if (keep.name) st.cfg.name = keep.name; apply(); render(); }
+    if (el.dataset.move) { st.cfg.movement = el.dataset.move; target().spec.body.movement = el.dataset.move; render(); }
+    if (el.dataset.can) {
+      const mv = st.cfg.moves = st.cfg.moves || {}; mv.can = mv.can || {};
+      if (mv.can[el.dataset.can] === false) delete mv.can[el.dataset.can]; else mv.can[el.dataset.can] = false;
+      el.classList.toggle('on', mv.can[el.dataset.can] !== false); apply();
+    }
+    if (el.hasAttribute('data-stretchy')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.stretch = !mv.stretch; el.classList.toggle('on', mv.stretch); apply(); }
+    if (el.hasAttribute('data-powers')) { const mv = st.cfg.moves = st.cfg.moves || {}; if (mv.powers === false) delete mv.powers; else mv.powers = false; el.classList.toggle('on', mv.powers !== false); apply(); }
+    if (el.hasAttribute('data-anywhere')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.climbAnywhere = !mv.climbAnywhere; el.classList.toggle('on', mv.climbAnywhere); apply(); }
+    if (el.dataset.act === 'save') save();
+    if (el.dataset.act === 'reset') { st.cfg = full(st.cfg.species ? { species: st.cfg.species } : { body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
+    if (el.dataset.act === 'place') {
+      save();
+      const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+      gb.place({ type: 'character', design: st.who, at: [+(P.pos.x + fx * 1.5).toFixed(2), +P.pos.y.toFixed(2), +(P.pos.z + fz * 1.5).toFixed(2)], yaw: +(P.yaw + Math.PI).toFixed(2), brain: 'wander' }, { record: true });
+      gb.ui.toast('Placed');
+    }
+    if (el.dataset.act === 'file') {
+      const ta = panel.body.querySelector('[data-file]'), txt = gb.kit.gameFile();
+      ta.hidden = false; ta.value = txt; ta.select();
+      try { navigator.clipboard.writeText(txt).then(() => gb.ui.toast('Game file copied')); } catch (err) { /* selected instead */ }
+    }
+  });
+  // The camera comes in on whoever is being built.
+  gb.camera.focus('builder', () => {
+    if (!panel.isOpen) return null;
+    const c = target(), P = c.state, yaw = gb.camera.cam.yaw, off = innerWidth > 700 ? 0.75 * c.K : 0;   // the panel covers the right: frame it left of centre
+    return { x: P.pos.x + Math.cos(yaw) * off, y: P.visY + 1.0 * c.K, z: P.pos.z - Math.sin(yaw) * off, dist: 2.8 + 0.6 * c.K };
+  }, 50);
+  const toggle = () => {
+    const open = panel.toggle();
+    gb.ui.lit('bBuilder', open);
+    if (open) { load('hero'); gb.input.pointerLock.want = false; if (document.exitPointerLock) document.exitPointerLock(); }
+    else { gb.input.pointerLock.want = true; if (st.preview) { gb.character.remove(st.preview); st.preview = null; } }
+  };
+  gb.ui.button('bBuilder', 'Character', toggle, { pin: true });
+  gb.input.action('builder', { keys: ['KeyB'], players: 'one', hint: 'character builder' });
+  gb.phase('think', () => { if (gb.input.one.pressed('builder')) toggle(); });
+  gb.on('sheet', (id, open) => { if (id === 'builderSheet' && !open && st.preview) { gb.character.remove(st.preview); st.preview = null; gb.ui.lit('bBuilder', false); gb.input.pointerLock.want = true; } });
+  return { open: () => { if (!panel.isOpen) toggle(); }, load, state: st, kit: { builder: (who) => { if (!panel.isOpen) toggle(); if (who) load(who); } } };
 });
 
 // ===== kits/checker  (src/kits/checker.js)
@@ -12166,167 +12627,6 @@ GB.module('maker', { needs: ['looks', 'brief', 'render', 'character', 'hero', 'c
       makerLook: () => JSON.parse(JSON.stringify(M.look)), makerSet: (L) => { setLook(clean(L, LKS.DEFAULT), true); M.brief = gb.kit.writeBrief(M.look); render(); },
       makerTab: (t) => { M.tab = t; if (t === 'claude') connect(); render(); return M.tab; }, makerEstimate: (kind, tier) => { if (tier) M.tier = tier; return estimate(kind || 'brief'); },
       makerPose: (p) => { M.pose = p; renderView(); }
-    } };
-});
-
-// ===== kits/menus  (src/kits/menus.js)
-GB.layer = 'kits';
-/* MENUS: a title screen, a pause menu, settings, save slots and credits. A game switches them on with
-   "modules": { "menus": true } and can say more in the game file:
-
-     "menus": { "title": true, "subtitle": "A short game", "slots": 3, "pause": true, "credits": ["Made by ...", "Music: ..."] }
-
-   Title: Continue (the newest save), New game, Load, Settings, Credits. The world holds still behind it.
-   Pause (Escape / P, controller Start, the Pause button): Resume, Save, Load, Journal (with the quest kit), Back to the
-   checkpoint, Settings, Quit to title. Settings: sound, volume, look speed, camera distance, picture quality; kept on the
-   device. kit.openMenu('title' | 'pause' | 'settings' | 'save' | 'load' | 'credits'), kit.closeMenu(), kit.menu() -> the
-   screen showing or null, kit.menuSettings(). Events: 'menu' (screen | null), 'newGame'. */
-GB.module('menus', { needs: ['ui', 'input', 'sound', 'camera', 'hero', 'motion'], uses: ['missions', 'quests', 'batch', 'health'], on: false }, (gb) => {
-  const I = gb.input, SFX = gb.sound.SFX, game = gb.game;
-  const CFG = Object.assign({ title: true, subtitle: '', slots: 3, pause: true, credits: [] }, gb.config.menus || {});
-  const KEY = 'greybox2-menus:' + (game.title || 'greybox');
-  const SET = { volume: 0.6, look: 1 };
-  try { Object.assign(SET, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (err) { /* storage blocked */ }
-  const keepSet = () => { try { localStorage.setItem(KEY, JSON.stringify(SET)); } catch (err) { /* storage blocked */ } };
-  const LOOKS = ['mouseLook', 'touchLook', 'padLook'];
-  function applySettings() {
-    SFX.volume = SET.volume; if (SFX.master) SFX.master.gain.value = SET.volume;
-    const s = gb.settings.input; if (s) for (const k of LOOKS) s.values[k] = s.schema[k].value * SET.look;
-  }
-  gb.on('started', applySettings);
-  const css = document.createElement('style');
-  css.textContent = `#gbmenu { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-    background: radial-gradient(ellipse at center, rgba(16,20,26,.55), rgba(8,10,13,.88)); color: #fff; font: 600 14px system-ui, sans-serif; text-align: center;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; overflow: auto; }
-  #gbmenu h1 { font-size: clamp(30px, 9vw, 64px); margin: 0; letter-spacing: .02em; text-shadow: 0 3px 12px #000; }
-  #gbmenu h2 { font-size: 20px; margin: 0 0 6px; } #gbmenu .sub { opacity: .75; margin: 0 0 14px; }
-  #gbmenu button { min-width: 220px; min-height: 46px; font: 700 16px system-ui, sans-serif; color: #fff; background: rgba(40,46,54,.9); border: 1px solid rgba(255,255,255,.18);
-    border-radius: 10px; padding: 8px 18px; cursor: pointer; } #gbmenu button:focus, #gbmenu button:hover { border-color: var(--accent, #ffb020); outline: none; }
-  #gbmenu button.main { background: var(--accent, #ffb020); color: #14181d; } #gbmenu button[disabled] { opacity: .4; }
-  #gbmenu .set { display: flex; align-items: center; gap: 8px; } #gbmenu .set button { min-width: 46px; } #gbmenu .set span { min-width: 150px; }
-  #gbmenu .credits p { margin: 4px 0; opacity: .85; }
-  body.menu-up #touch, body.menu-up #hud, body.menu-up #questtrack, body.menu-up #prompt { display: none !important; }`;
-  document.head.appendChild(css);
-  const el = document.createElement('div'); el.id = 'gbmenu'; el.hidden = true; document.body.appendChild(el);
-  let screen = null, back = null, sel = 0;
-  const esc = (v) => String(v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const slotName = (i) => (i === 'auto' ? 'auto' : 'slot' + i);
-  const read = (slot) => (gb.missions ? gb.missions.readSave(slot) : null);
-  const when = (s) => (s ? new Date(s.time).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
-  function newest() {
-    let best = null;
-    for (const k of ['auto', ...Array.from({ length: CFG.slots }, (_, i) => slotName(i + 1))]) { const s = read(k); if (s && (!best || s.time > best.s.time)) best = { k, s }; }
-    return best;
-  }
-  const B = (a, label, cls, off) => '<button type="button" data-a="' + a + '" class="' + (cls || '') + '"' + (off ? ' disabled' : '') + '>' + esc(label) + '</button>';
-  function render() {
-    const h = [];
-    if (screen === 'title') {
-      h.push('<h1>' + esc(game.title || 'Greybox') + '</h1>' + (CFG.subtitle ? '<p class="sub">' + esc(CFG.subtitle) + '</p>' : '<p class="sub"></p>'));
-      const n = newest();
-      if (n) h.push(B('continue', 'Continue', 'main'));
-      h.push(B('new', 'New game', n ? '' : 'main'));
-      if (gb.missions) h.push(B('load', 'Load'));
-      h.push(B('settings', 'Settings'));
-      if (CFG.credits.length) h.push(B('credits', 'Credits'));
-    } else if (screen === 'pause') {
-      h.push('<h2>Paused</h2>' + B('resume', 'Resume', 'main'));
-      if (gb.missions) h.push(B('save', 'Save') + B('load', 'Load'));
-      if (gb.kit.journal) h.push(B('journal', 'Journal'));
-      h.push(B('checkpoint', 'Back to the checkpoint'));
-      h.push(B('settings', 'Settings'));
-      if (CFG.title) h.push(B('quit', 'Quit to title'));
-    } else if (screen === 'save' || screen === 'load') {
-      h.push('<h2>' + (screen === 'save' ? 'Save to' : 'Load') + '</h2>');
-      const slots = (screen === 'load' ? ['auto'] : []).concat(Array.from({ length: CFG.slots }, (_, i) => i + 1));
-      for (const i of slots) { const s = read(slotName(i)); h.push(B('slot:' + i, (i === 'auto' ? 'Autosave' : 'Slot ' + i) + ' · ' + (s ? when(s) : 'empty'), '', screen === 'load' && !s)); }
-      h.push(B('back', 'Back'));
-    } else if (screen === 'settings') {
-      const st = gb.settings.camera;
-      h.push('<h2>Settings</h2>' + B('sound', 'Sound: ' + (SFX.on ? 'on' : 'off')));
-      const row = (k, label, v) => '<div class="set">' + B(k + ':-', '−') + '<span>' + label + ' ' + v + '</span>' + B(k + ':+', '+') + '</div>';
-      h.push(row('volume', 'Volume', Math.round(SET.volume * 100) + '%'));
-      h.push(row('look', 'Look speed', SET.look.toFixed(1) + '×'));
-      if (st) h.push(row('dist', 'Camera', st.values.dist.toFixed(1) + ' m'));
-      if (gb.kit.setQuality) h.push(B('quality', 'Picture: ' + gb.kit.quality().want));
-      h.push(B('back', 'Back', 'main'));
-    } else if (screen === 'credits') {
-      h.push('<h2>Credits</h2><div class="credits">' + CFG.credits.map((l) => '<p>' + esc(l) + '</p>').join('') + '<p>Made with Greybox</p></div>' + B('back', 'Back', 'main'));
-    }
-    el.innerHTML = h.join('');
-    const bs = el.querySelectorAll('button:not([disabled])'); sel = Math.min(sel, bs.length - 1);
-    if (bs[sel] && !document.body.classList.contains('touch')) bs[sel].focus({ preventScroll: true });
-  }
-  function open(s, from) {
-    if (s !== 'title' && s !== 'pause' && !screen) back = null; else if (from) back = from;
-    screen = s; sel = 0; el.hidden = false; document.body.classList.add('menu-up');
-    gb.freeze('menu', true); if (document.pointerLockElement) document.exitPointerLock();
-    render(); gb.emit('menu', s);
-  }
-  function close() {
-    screen = null; back = null; el.hidden = true; document.body.classList.remove('menu-up');
-    gb.freeze('menu', false); gb.emit('menu', null);
-  }
-  const up = () => (back ? open(back) : close());
-  function act(a) {
-    const h = gb.hero.hero;
-    if (a === 'continue') { const n = newest(); if (n) gb.kit.load(n.k); close(); }
-    else if (a === 'new') { close(); gb.emit('newGame'); }
-    else if (a === 'resume') close();
-    else if (a === 'save' || a === 'load' || a === 'settings' || a === 'credits') open(a, screen);
-    else if (a === 'back') up();
-    else if (a.startsWith('slot:')) {
-      const k = slotName(a.slice(5) === 'auto' ? 'auto' : +a.slice(5));
-      if (screen === 'save') { if (gb.kit.save(k)) gb.ui.toast('Saved'); render(); }
-      else if (gb.kit.load(k)) { close(); gb.ui.toast('Loaded'); }
-    }
-    else if (a === 'journal') { close(); gb.kit.journal(true); }
-    else if (a === 'checkpoint') { close(); if (gb.health && gb.health.hp(h).dead) gb.health.revive(h); else gb.motion.spawn(h); }
-    else if (a === 'quit') { close(); location.reload(); }
-    else if (a === 'sound') { gb.sound.toggleSound(); render(); }
-    else if (a === 'quality') { const Q = ['auto', 'high', 'medium', 'low']; gb.kit.setQuality(Q[(Q.indexOf(gb.kit.quality().want) + 1) % Q.length]); render(); }
-    else if (/^(volume|look|dist):/.test(a)) {
-      const [k, d] = a.split(':'), s = d === '+' ? 1 : -1;
-      if (k === 'volume') SET.volume = Math.max(0, Math.min(1, Math.round((SET.volume + s * 0.1) * 10) / 10));
-      if (k === 'look') SET.look = Math.max(0.4, Math.min(2.5, Math.round((SET.look + s * 0.1) * 10) / 10));
-      if (k === 'dist') { const c = gb.settings.camera; c.values.dist = Math.max(c.schema.dist.min, Math.min(c.schema.dist.max, c.values.dist + s * 0.5)); }
-      keepSet(); applySettings(); render();
-    }
-  }
-  gb.ui.tap(el, (e) => { const b = e.target.closest('button[data-a]'); if (b && !b.disabled) { gb.sound.audioUnlock(); act(b.dataset.a); } });
-  // the controller and keys work the menu too: up and down to choose, A / Enter to press, B / Escape to go back
-  const openSheet = () => !!document.querySelector('.sheet:not([hidden])');
-  I.action('pause', { keys: ['Escape', 'KeyP'], pad: 9, players: 'one', hint: 'pause', priority: 3, touch: { label: 'Pause', menu: true, pin: true },
-    when: () => CFG.pause && !screen && !openSheet() && !document.body.classList.contains('scene') && !document.body.classList.contains('editing') && !(gb.kit.watching && gb.kit.watching() !== null) });
-  const pads = { 12: -1, 13: 1, 0: 'ok', 1: 'back', 9: 'back' }, prevPad = {};
-  gb.phase('input', () => {
-    if (!screen) { if (I.one.pressed('pause')) open('pause'); return; }
-    for (const gp of (navigator.getGamepads ? navigator.getGamepads() : [])) {
-      if (!gp) continue;
-      for (const [i, what] of Object.entries(pads)) {
-        const down = gp.buttons[i] && gp.buttons[i].pressed, k = gp.index + ':' + i;
-        if (down && !prevPad[k]) nav(what);
-        prevPad[k] = down;
-      }
-    }
-  });
-  function nav(what) {
-    const bs = [...el.querySelectorAll('button:not([disabled])')];
-    if (what === 'ok') { if (bs[sel]) act(bs[sel].dataset.a); return; }
-    if (what === 'back') { if (screen === 'title') return; if (screen === 'pause') close(); else up(); return; }
-    sel = (sel + what + bs.length) % bs.length; if (bs[sel]) bs[sel].focus({ preventScroll: true });
-  }
-  window.addEventListener('keydown', (e) => {
-    if (!screen) return;
-    if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); nav('back'); }
-    else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); nav(1); } else if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); nav(-1); }
-    else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); nav('ok'); }
-  }, true);
-  if (CFG.title && !/[?&](boot|notitle)=/.test(location.search)) open('title');
-  return { open, close,
-    kit: {
-      openMenu: (s) => open(s || 'pause'), closeMenu: () => close(), menu: () => screen,
-      menuSettings: () => Object.assign({ sound: SFX.on, quality: gb.kit.quality ? gb.kit.quality().want : null }, SET)
     } };
 });
 
@@ -15954,145 +16254,6 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       pedestrians: (route, count, opts) => (route ? pedestrians(route, count, opts) : PEDS.filter((p) => !p.off)),
       addPedestrian: (x, z, opts) => addPedestrian(x, z, opts),
       knockPedestrian: (p, vx, vy, vz) => knockPed(p, vx || 0, vy === undefined ? 3 : vy, vz || 0)
-    } };
-});
-
-// ===== kits/weather  (src/kits/weather.js)
-GB.layer = 'kits';
-/* WEATHER: a sky that moves through the day, and rain, storms, fog and snow.
-
-   Game file (either part on its own):
-     "daynight": { "hour": 9, "dayMinutes": 12, "run": true }   the clock starts at 9:00 and a whole day takes 12 minutes
-     "weather":  { "now": "clear", "change": true, "kinds": ["clear", "cloudy", "rain", "fog"], "every": [120, 300] }
-   Day and night: the sky's colour, the sun's height, colour and strength, the soft light and the fog follow the hour;
-   at night glows switch on ({ "type": "glow", "at": [x, y, z], "color": "#ffcf8a", "radius": 10 }, lamps, windows).
-   Shops with "hours": [8, 20] close outside them; enemies with "time": "night" (or "day") only come out then.
-   Weather: clear, cloudy (dimmer, greyer), rain (falling drops around the camera and its sound), storm (rain, dark,
-   lightning and thunder), fog (the far fades out), snow (slow flakes). With "change" it moves between the kinds every
-   few minutes, easing from one to the next. A trigger can do { "weather": "storm" } or { "hour": 21 }.
-   kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind), kit.weather(). Events: 'night', 'day', 'weather' (kind). */
-GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 'enemies'] }, (gb) => {
-  const { scene, sun, hemi, sky, camera } = gb.render, SFX = gb.sound.SFX;
-  const DN = gb.config.daynight || null, WC = gb.config.weather || null;
-  const W = { hour: DN ? (DN.hour !== undefined ? DN.hour : 9) : 12, run: !!DN && DN.run !== false, perDay: ((DN && DN.dayMinutes) || 12) * 60, speed: 1,
-    kind: (WC && WC.now) || 'clear', mix: 1, from: null, next: 0, night: null, flash: 0, thunderT: 0 };
-  const C = (h) => new T.Color(h);
-  // the sky through the day: hour -> sky colour, sun strength and colour, soft light
-  const KEYS = [[0, '#0d1424', 0.08, '#6f86c8', 0.28], [5, '#1b2236', 0.12, '#7d8fc4', 0.32], [6.5, '#d39a7c', 0.7, '#ffb27a', 0.7], [8, '#a9b7c6', 1.4, '#fff1dc', 1.0],
-    [12, '#aab4be', 1.7, '#ffffff', 1.1], [17, '#adb2b5', 1.45, '#fff0d8', 1.0], [19, '#c97f62', 0.75, '#ff9a5e', 0.7], [20.5, '#2a2a44', 0.2, '#8c86c8', 0.38], [24, '#0d1424', 0.08, '#6f86c8', 0.28]];
-  function atHour(h) {
-    let a = KEYS[0], b = KEYS[KEYS.length - 1];
-    for (let i = 0; i < KEYS.length - 1; i++) if (h >= KEYS[i][0] && h <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
-    const t = (h - a[0]) / ((b[0] - a[0]) || 1);
-    return { sky: C(a[1]).lerp(C(b[1]), t), sun: a[2] + (b[2] - a[2]) * t, sunCol: C(a[3]).lerp(C(b[3]), t), hemi: a[4] + (b[4] - a[4]) * t };
-  }
-  // what each weather does to the light, the fog and the falling things
-  const KIND = {
-    clear: { light: 1, grey: 0, fogNear: 40, fogFar: 150, rain: 0, snow: 0 },
-    cloudy: { light: 0.65, grey: 0.45, fogNear: 34, fogFar: 120, rain: 0, snow: 0 },
-    rain: { light: 0.5, grey: 0.6, fogNear: 22, fogFar: 90, rain: 1, snow: 0 },
-    storm: { light: 0.32, grey: 0.75, fogNear: 16, fogFar: 70, rain: 1.6, snow: 0, lightning: true },
-    fog: { light: 0.7, grey: 0.7, fogNear: 4, fogFar: 32, rain: 0, snow: 0 },
-    snow: { light: 0.8, grey: 0.55, fogNear: 20, fogFar: 85, rain: 0, snow: 1 }
-  };
-  const blend = () => { const to = KIND[W.kind] || KIND.clear, fr = KIND[W.from] || to, k = W.mix, o = {}; for (const key of Object.keys(to)) o[key] = typeof to[key] === 'number' ? fr[key] + (to[key] - fr[key]) * k : to[key]; return o; };
-  // ---- falling things: drops and flakes around the camera
-  const N = 1400, rainGeo = new T.BufferGeometry(), rainPos = new Float32Array(N * 6);
-  rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
-  const rain = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: 0xc8d4e2, transparent: true, opacity: 0.5 }));
-  const snowGeo = new T.BufferGeometry(), snowPos = new Float32Array(N * 3);
-  snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
-  const snow = new T.Points(snowGeo, new T.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.9 }));
-  for (const o of [rain, snow]) { o.frustumCulled = false; o.visible = false; o.userData.noBatch = o.userData.dynamic = true; scene.add(o); }
-  const drops = []; for (let i = 0; i < N; i++) drops.push({ x: (Math.random() - 0.5) * 40, y: Math.random() * 20, z: (Math.random() - 0.5) * 40, s: 0.6 + Math.random() * 0.4 });
-  // rain sound: a noise bed
-  let rainSound = null;
-  function rainBed(level) {
-    if (!SFX.ctx || SFX.ctx.state !== 'running' || !SFX.noise) return;
-    if (!rainSound) { const src = SFX.ctx.createBufferSource(), f = SFX.ctx.createBiquadFilter(), g = SFX.ctx.createGain(); src.buffer = SFX.noise; src.loop = true; f.type = 'highpass'; f.frequency.value = 1400; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(SFX.master); src.start(); rainSound = g; }
-    rainSound.gain.value = SFX.on ? Math.min(0.09, level * 0.06) : 0;
-  }
-  // ---- glows: lights that come on at night
-  const GLOWS = [];
-  function glow(s) {
-    const [x, y, z] = s.at || [0, 3, 0], col = C(s.color || '#ffcf8a');
-    const light = new T.PointLight(col, 0, s.radius || 10, 1.6); light.position.set(x, y, z);
-    const bulb = new T.Mesh(new T.SphereGeometry(s.size || 0.18, 10, 8), new T.MeshBasicMaterial({ color: col }));
-    bulb.position.copy(light.position); bulb.userData.noBatch = true;
-    scene.add(light, bulb);
-    const G = { light, bulb, power: s.power || 1.6, spec: s };
-    GLOWS.push(G);
-    return G;
-  }
-  gb.thing('glow', { label: 'Night light', place: (s) => glow(s), remove: (G) => { const i = GLOWS.indexOf(G); if (i >= 0) GLOWS.splice(i, 1); gb.render.dispose(G.light); gb.render.dispose(G.bulb); } });
-  // the sun moves with the hour: low in the east in the morning, high at noon, low in the west in the evening
-  const baseSunAt = gb.render.sunAt;
-  if (DN) gb.render.sunAt = (x, y, z) => {
-    const a = (W.hour - 6) / 12 * Math.PI, up = Math.max(0.25, Math.sin(a)), side = Math.cos(a);
-    if (W.hour < 6 || W.hour > 18) { baseSunAt(x, y, z); sun.position.set(x - 6, y + 14, z + 8); return; }   // the moon, from the other side
-    sun.position.set(x + side * 16, y + 4 + up * 14, z - 7); sun.target.position.set(x, y - 1, z);
-  };
-  const setWeather = (k) => { if (!KIND[k] || k === W.kind) return; W.from = W.kind; W.kind = k; W.mix = 0; gb.emit('weather', k); };
-  const nightNow = () => W.hour < 6 || W.hour >= 20;
-  gb.phase('ui', (dt) => {
-    if (!DN && !WC) return;
-    if (W.run && !gb.frozen) W.hour = (W.hour + dt * 24 / W.perDay * W.speed) % 24;
-    const n = nightNow();
-    if (n !== W.night) { const first = W.night === null; W.night = n; if (!first) gb.emit(n ? 'night' : 'day'); }
-    // weather changes by itself
-    if (WC && WC.change) {
-      if (W.next <= 0) { const ev = WC.every || [120, 300]; W.next = ev[0] + Math.random() * (ev[1] - ev[0]); }
-      if ((W.next -= dt) <= 0) { const kinds = (WC.kinds || ['clear', 'cloudy', 'rain', 'fog']).filter((q) => q !== W.kind); setWeather(kinds[Math.floor(Math.random() * kinds.length)]); }
-    }
-    W.mix = Math.min(1, W.mix + dt / 8);
-    const D = DN ? atHour(W.hour) : { sky: C(gb.render.SKY), sun: 1.7, sunCol: C('#ffffff'), hemi: 1.1 }, K = blend();
-    const grey = C('#8d949b');
-    const skyCol = D.sky.clone().lerp(grey.clone().multiplyScalar(Math.max(0.15, D.sun / 1.7)), K.grey);
-    if (W.flash > 0) { W.flash -= dt; skyCol.lerp(C('#e8eeff'), Math.max(0, W.flash) * 2); }
-    sky.air.copy(skyCol); sky.fog.color.copy(skyCol); sky.fog.near = K.fogNear; sky.fog.far = K.fogFar;
-    sun.intensity = D.sun * K.light * (W.flash > 0 ? 2.5 : 1); sun.color.copy(D.sunCol);
-    hemi.intensity = D.hemi * (0.55 + 0.45 * K.light) + (W.flash > 0 ? 1.5 : 0);
-    // lightning and thunder
-    if (K.lightning && W.mix > 0.5 && (W.thunderT -= dt) <= 0) { W.thunderT = 6 + Math.random() * 12; W.flash = 0.35; setTimeout(() => gb.sound.sfx('thunk', 1.4), 600 + Math.random() * 1500); }
-    // glows at night (and in a dark storm)
-    const dark = Math.max(0, Math.min(1, (0.9 - D.sun * K.light) / 0.6));
-    for (const G of GLOWS) { G.light.intensity = G.power * dark; G.bulb.visible = dark > 0.1; }
-    // night and day creatures
-    if (gb.enemies) for (const c of gb.enemies.ENEMIES) {
-      const t = c.enemy && c.enemy.time; if (!t || c.enemy.dead) continue;
-      const out = (t === 'night') === n;
-      if (out === !!c.off) { c.off = !out; if (c.rig) c.rig.visible = out; }
-    }
-    // falling things
-    const cp = camera.position, r = K.rain * (W.kind === 'rain' || W.kind === 'storm' ? W.mix : 1 - W.mix), s = K.snow;
-    rain.visible = r > 0.05; snow.visible = s > 0.05;
-    if (rain.visible) {
-      rain.material.opacity = Math.min(0.6, 0.25 + r * 0.25);
-      const fall = 18 * dt, count = Math.floor(N * Math.min(1, r));
-      for (let i = 0; i < N; i++) {
-        const d = drops[i]; d.y -= fall * d.s * 1.4;
-        if (d.y < -2) { d.y = 16 + Math.random() * 4; d.x = (Math.random() - 0.5) * 40; d.z = (Math.random() - 0.5) * 40; }
-        const x = cp.x + d.x, y = cp.y - 6 + d.y, z = cp.z + d.z, j = i * 6, on = i < count ? 1 : 0;
-        rainPos[j] = x; rainPos[j + 1] = y * on - 999 * (1 - on); rainPos[j + 2] = z; rainPos[j + 3] = x + 0.05; rainPos[j + 4] = (y + 0.55) * on - 999 * (1 - on); rainPos[j + 5] = z;
-      }
-      rainGeo.attributes.position.needsUpdate = true;
-    }
-    if (snow.visible) {
-      for (let i = 0; i < N; i++) {
-        const d = drops[i]; d.y -= dt * 1.4 * d.s; d.x += Math.sin(W.hour * 40 + i) * dt * 0.3;
-        if (d.y < -2) { d.y = 16; d.x = (Math.random() - 0.5) * 40; d.z = (Math.random() - 0.5) * 40; }
-        snowPos[i * 3] = cp.x + d.x; snowPos[i * 3 + 1] = cp.y - 6 + d.y; snowPos[i * 3 + 2] = cp.z + d.z;
-      }
-      snowGeo.attributes.position.needsUpdate = true;
-    }
-    rainBed(rain.visible ? r : 0);
-  });
-  if (gb.missions) { gb.missions.action('weather', (a) => setWeather(a.weather)); gb.missions.action('hour', (a) => { W.hour = ((+a.hour % 24) + 24) % 24; }); }
-  return { W, KIND, GLOWS, atHour,
-    kit: {
-      hour: () => Math.round(W.hour * 100) / 100, setHour: (h) => { W.hour = ((+h % 24) + 24) % 24; return W.hour; }, isNight: () => nightNow(),
-      timeSpeed: (k) => { if (k !== undefined) W.speed = Math.max(0, k); return W.speed; },
-      setWeather: (k, now) => { setWeather(k); if (now) W.mix = 1; return W.kind; }, weather: () => ({ kind: W.kind, settled: W.mix >= 1, hour: Math.round(W.hour * 10) / 10, night: nightNow() })
     } };
 });
 
