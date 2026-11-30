@@ -19,7 +19,7 @@
   // ---- who looks like what
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
-              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -866,7 +866,7 @@
     const sp = a.speed || 0, run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), moving = sp > 0.12, sw = Math.min(1, sp / S.T.walk);
     if (moving) st.ph += dt * sp / (H * (fig.ankH ? 0.3 + 0.36 * run : 0.68 + run * 0.32)) * Math.PI;   // half a cycle a step; with planted feet, steps as long as the speed asks
     const ph = st.ph, s = Math.sin(ph), c = Math.cos(ph);
-    let bob = 0, lean = 0, lift = 0, acro = null;
+    let bob = 0, lean = 0, lift = 0, acro = null, shiftX = 0;
     if (moving) {
       // legs: the thigh swings, the knee folds as the leg comes through, the foot stays flat and pushes off
       const A = 0.38 + run * (fig.isPlayer ? 0.66 : 0.52);   /* a longer, lighter stride for her */
@@ -909,6 +909,22 @@
       else if (ip === 'sweep') { const s = Math.sin(st.t * 2.6); set('shR', -0.55, 0.3, 0.25 + s * 0.25); set('shL', -0.7, -0.3, -0.05 + s * 0.25); set('elR', -0.6); set('elL', -0.9); set('spine', 0.22, s * 0.25, 0); set('hips', 0, s * 0.12, 0); set('neck', 0.2, -s * 0.15, 0); }   // sweeping the snow off the step
       else if (ip === 'snowball') { const k = (st.t % 3.2) / 3.2, wind = S.smooth(S.clamp((k - 0.55) / 0.25, 0, 1)), fling = S.smooth(S.clamp((k - 0.8) / 0.08, 0, 1));
         set('shR', -0.4 - wind * 1.6 + fling * 2.6, 0, -0.3); set('elR', -1.4 + fling * 1.1); set('shL', -0.3 + fling * 0.4, 0, 0.3); set('spine', -0.05 + fling * 0.2, -wind * 0.4 + fling * 0.6, 0); if (k < 0.5) { set('hipR', -0.9); set('kneeR', 1.6); set('hipL', -0.7); set('kneeL', 1.5); set('spine', 0.6); set('shR', -1.0, 0, -0.2); set('shL', -1.0, 0, 0.2); set('elR', -0.6); set('elL', -0.6); bob = -H * 0.18; } }   // scoop, pack, wind up, throw
+      else if (ip === 'wren') {   // contrapposto: her weight on one leg, the hips over it and tipped, the shoulders tipped the other way, a hand on her hip; every few seconds, something of her own
+        if (st.wt == null) { st.wt = 1; st.wtS = 0; st.fidT = 4 + Math.random() * 4; st.fid = null; }
+        st.wtS = S.damp(st.wtS, st.wt, 2.2, dt); const ws = st.wtS, hand = ws > 0 ? 'L' : 'R', sg = ws > 0 ? 1 : -1, hk = S.smooth(Math.abs(ws));
+        shiftX = ws * H * 0.024;
+        set('hips', 0, -ws * 0.08 + 0.04 * sway, -ws * 0.09); set('spine', 0.02 + b * 0.012, ws * 0.06, ws * 0.06); set('chest', b * 0.02, 0.03 * sway, ws * 0.04);
+        set('sh' + hand, 0.7 * hk, -sg * 0.5 * hk, sg * 0.45 * hk); set('el' + hand, -1.45 * hk - 0.15); set('wr' + hand, 0, 0, sg * 0.35 * hk);   // the hand on her hip, on the side she stands on
+        const fr = hand === 'L' ? 'R' : 'L'; set('sh' + fr, 0.05 + b * 0.015, 0, -sg * 0.12); set('el' + fr, -0.22); set('wr' + fr, 0, 0, -sg * 0.15);
+        set('neck', st.look[1] * 0.5, st.look[0] * 0.5, -ws * 0.05); set('head', st.look[1] * 0.5, st.look[0] * 0.5, -st.look[0] * 0.08 - ws * 0.06);   // her head tips back toward the standing hip
+        st.fidT -= dt; if (st.fidT < 0 && !st.fid) { const kinds = ['shift', 'braid', 'look', 'stretch', 'shift']; st.fid = { k: kinds[Math.floor(Math.random() * kinds.length)], t: 0 }; st.fidT = 6 + Math.random() * 6; }
+        if (st.fid) { const f = st.fid, d = f.k === 'stretch' ? 2.6 : f.k === 'shift' ? 0.6 : 2.2; f.t += dt; const e = S.smooth(S.clamp(f.t / 0.45, 0, 1)) * S.smooth(S.clamp((d - f.t) / 0.5, 0, 1));
+          if (f.k === 'shift') { if (f.t > 0.1 && !f.done) { st.wt = -st.wt; f.done = true; } }   // she shifts her weight to the other leg
+          else if (f.k === 'braid') { set('sh' + fr, -1.9 * e, 0, -sg * 0.55 * e); set('el' + fr, -0.22 - 2.0 * e); set('wr' + fr, 0.2 * e, 0, 0); set('neck', 0.05 * e, sg * 0.2 * e, -sg * 0.12 * e); }   // a strand tucked back behind her ear
+          else if (f.k === 'look') { const q = Math.sin(f.t * 1.4) > 0 ? 1 : -1; set('neck', 0.02, q * 0.65 * e, 0); set('head', 0, q * 0.25 * e, 0); set('spine', 0.02, ws * 0.06 + q * 0.18 * e, ws * 0.06); }   // a look round, over one shoulder and the other
+          else { set('shR', -2.7 * e, 0, -0.45 * e); set('shL', -2.7 * e, 0, 0.45 * e); set('elR', -0.22 - 0.5 * e); set('elL', -0.2 - 0.5 * e); set('spine', -0.15 * e, 0, 0); set('chest', -0.12 * e, 0, 0); set('neck', -0.25 * e, 0, 0); bob += 0.012 * H * e; }   // a stretch, arms up and back, up on her toes
+          if (f.t > d) st.fid = null; }
+      }
       else if (ip === 'bounce') { const j = Math.abs(Math.sin(st.t * 3.2)); set('shR', 0.2, 0, -0.35 - j * 0.1); set('shL', 0.2, 0, 0.35 + j * 0.1); set('elR', -0.5); set('elL', -0.5); bob = j * 0.012 * H; }   // a child who cannot stand still
     }
     if (fig.L.carry && (a.mode === 'idle' || !a.mode)) { set('shR', -0.75, 0.35, 0.1); set('shL', -0.75, -0.35, -0.1); set('elR', -1.35); set('elL', -1.35); set('wrR', 0, 0, 0.4); set('wrL', 0, 0, -0.4); }   // arms full of firewood, walking or not
@@ -1017,7 +1033,7 @@
       J.body.rotation.set(acro.rx, acro.ry, acro.rz, 'YXZ'); J.body.position.set(-_c.x, acro.ty - _c.y, -_c.z);
       J.acro = S.damp(J.acro || 0, 1, 20, dt);
     } else {
-      J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt); J.body.position.x = S.damp(J.body.position.x, 0, 18, dt); J.body.position.z = S.damp(J.body.position.z, 0, 18, dt);
+      J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt); J.body.position.x = S.damp(J.body.position.x, shiftX, 6, dt); J.body.position.z = S.damp(J.body.position.z, 0, 18, dt);
       J.body.rotation.x = S.damp(J.body.rotation.x, lean + st.leanA, 9, dt); J.body.rotation.y = S.dampAng(J.body.rotation.y, 0, 14, dt);
       J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : S.damp(J.body.rotation.z, st.bank, 14, dt);
       J.acro = S.damp(J.acro || 0, 0, 6, dt);

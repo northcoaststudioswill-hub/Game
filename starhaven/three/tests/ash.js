@@ -33,7 +33,8 @@ const { chromium } = require('playwright'); const path = require('path');
   const fired = await until(() => SH.ash.bolts.length > 0, 6000);
   if (fired) { await until(() => { const p = SH.actors.player, b = SH.ash.bolts[0]; return !b || Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) < 2.6; }, 4000);
     await ev(() => { const p = SH.actors.player, b = SH.ash.bolts[0]; if (b) p.yaw = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z); p.inv = 2; SH.input.press('attack'); }); }
-  check('A cut sends an ember back at the wisp', fired && await until(() => SH.ash.bolts.some(b => b.friendly) || SH.actors.wolves.some(w => w.kind === 'wisp' && w.hp < w.maxHp), 1500));
+  // sent back, it flies at the wisp: seen in the air, or a wisp hurt, or one gone (a returned ember can kill it outright)
+  check('A cut sends an ember back at the wisp', fired && await until(() => SH.ash.bolts.some(b => b.friendly) || SH.actors.wolves.some(w => w.kind === 'wisp' && (w.hp < w.maxHp || w.dead)) || SH.actors.wolves.filter(w => w.kind === 'wisp' && !w.dead).length < 2, 1500));
   await ev(() => { for (const w of SH.actors.wolves) if (w.kind === 'wisp' && !w.dead) SH.actors.hurtWolf(w, 9, 0, 1, { special: 'rise' }); });
   await advance(() => SH.story.things.find(t => t.id === 'ashspot0') && !SH.story.things.find(t => t.id === 'ashspot0').hidden && !SH.story.busy, 60000);
   check('The yard quiet, Caelum shows her the lines of the old bridge', await ev(() => !SH.story.things.find(t => t.id === 'ashspot0').hidden));
