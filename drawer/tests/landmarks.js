@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const p = G.players[0]; window.cpuTakesShortcut = () => true;
     out.spaces = LOOP.length;
     p.pos = 4; p.coins = 10; await moveSteps(p, 2); out.zipline = p.pos === 14 && p.coins === 8;
-    await landOn(p); out.pageSlide = p.pos === 6 && p.coins === 6;
+    await landOn(p); out.pageSlide = p.pos === BOOK_FOOT && p.coins === 6;
     p.pos = 17; p.coins = 10; await moveSteps(p, 1); out.canTunnel = p.pos === 25 && p.coins === 7;
     p.pos = 32; p.coins = 10; await moveSteps(p, 1); out.ashHop = p.pos === 45 && p.coins === 8;
     p.pos = 20; p.coins = 10; await landOn(p); out.canRoll = p.coins === 7 && LOOP[22].pile === 3;

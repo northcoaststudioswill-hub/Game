@@ -203,6 +203,7 @@ MINIS.potato = {
     seats.forEach((s, i) => { g.wins[s] = 0; g.us.push(makeRunner(s, CX + (i ? 1 : -1) * 250, CY)); });
     addToys(g);
     addCover(g, [['spool', CX - 150, CY - 110, 42], ['box', CX + 160, CY + 100, 44]]);
+    addPhysProps(g, { kinds: ['marble', 'button'], n: 7, y: 0, ...rectProps(CX, CY, FW / 2, FH / 2) });
     const bat = new THREE.Group(); world.scene.add(bat);
     mk(roundedBox(0.55, 0.8, 0.35, 0.06), mat('#1c1c22', { cc: 1, r: 0.25 }), 0, 0, 0, bat); mk(roundedBox(0.56, 0.3, 0.36, 0.05), mat('#e0a12a', { cc: 1, r: 0.25 }), 0, 0.2, 0, bat);
     for (const x of [-0.13, 0.13]) mk(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 12), mat('#c9ccd1', { m: 1 }), x, 0.46, 0, bat);

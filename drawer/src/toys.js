@@ -268,7 +268,8 @@ function toyTick(t, dt, s = {}) {
   // body: a pendulum held up by muscles; when down, gravity tips it over
   t.down = Math.max(0, t.down - dt);
   const limp = Math.max(s.limp || 0, t.down > 0 ? 1 : 0);
-  const lean = s.moving && !limp ? 0.16 * sp : 0, k = limp ? 0 : 90, damp = limp ? 2.5 : 8;
+  let lean = s.moving && !limp ? 0.16 * sp : 0; const k = limp ? 0 : 90, damp = limp ? 2.5 : 8;
+  if (!limp) { if (s.dash) lean = 0.45; else if (s.brace) lean = -0.28; else if (s.air) lean = 0.12; else if (s.punch) lean = 0.22; }
   const G = 14;
   for (const ax of ['x', 'z']) {
     const v = ax + '', vv = 'v' + ax, target = ax === 'x' ? lean : 0;
@@ -296,7 +297,26 @@ function toyTick(t, dt, s = {}) {
   for (const L of t.limbs) {
     L.Aw.copy(L.A).applyMatrix4(t.wob.matrix);
     const A = L.Aw, sd = L.side, ph = t.phase + (sd > 0 ? Math.PI : 0), sw = Math.sin(ph) * sp * (s.moving ? 1 : 0);
-    if (L.kind === 'leg') {
+    const arm = L.kind !== 'leg';
+    if (!arm && s.air && !limp) {                       // in the air: knees tucked up
+      _tg1.set(A.x + sd * 0.05, A.y - L.l1 * 0.55, A.z + L.l1 * 0.7); _tg2.set(A.x + sd * 0.05, A.y - L.l1 * 0.6 - L.l2 * 0.55, A.z + 0.08);
+    } else if (!arm && s.hang) {                         // hanging off a ledge: legs kick
+      const kk = Math.sin(T * 14 + sd * 2) * 0.12;
+      _tg1.set(A.x + sd * 0.04, A.y - L.l1, A.z + kk); _tg2.set(A.x + sd * 0.05, A.y - L.l1 - L.l2, A.z - kk * 1.5);
+    } else if (arm && s.punch && !limp && sd === (t.punchSide || 1)) {   // the jabbing arm shoots forward
+      _tg1.set(A.x + sd * 0.02, A.y + 0.06, A.z + L.l1); _tg2.set(A.x - sd * 0.04, A.y + 0.1, A.z + L.l1 + L.l2);
+    } else if (arm && s.punch && !limp) {                // the other arm guards the face
+      _tg1.set(A.x + sd * 0.1, A.y - 0.04, A.z + 0.08); _tg2.set(A.x + sd * 0.02, A.y + 0.16, A.z + 0.22);
+    } else if (arm && s.dash && !limp) {                 // dashing: arms swept back
+      _tg1.set(A.x + sd * 0.1, A.y - 0.04, A.z - L.l1 * 0.8); _tg2.set(A.x + sd * 0.16, A.y + 0.06, A.z - L.l1 - L.l2 * 0.9);
+    } else if (arm && s.air && !limp && !s.carry) {      // jumping: arms thrown up and out
+      _tg1.set(A.x + sd * L.l1 * 0.7, A.y + L.l1 * 0.6, A.z); _tg2.set(A.x + sd * (L.l1 * 0.7 + L.l2 * 0.5), A.y + L.l1 * 0.6 + L.l2 * 0.7, A.z + 0.05);
+    } else if (arm && s.think && !s.moving && sd === 1) {   // thinking: one hand scratching the head
+      const sc2 = Math.sin(T * 9) * 0.03;
+      _tg1.set(A.x + sd * 0.18, A.y + 0.05, A.z + 0.1); _tg2.set(A.x - sd * 0.05 + sc2, A.y + 0.38, A.z + 0.12);
+    } else if (arm && s.brace && !limp) {                // bracing against wind or a tilt: arms forward, gripping
+      _tg1.set(A.x + sd * 0.06, A.y - 0.1, A.z + L.l1 * 0.85); _tg2.set(A.x + sd * 0.02, A.y - 0.05, A.z + L.l1 + L.l2 * 0.9);
+    } else if (L.kind === 'leg') {
       _tg1.set(A.x + sd * 0.02, A.y - L.l1, A.z + sw * 0.12);
       _tg2.set(A.x + sd * 0.03, Math.max(0.02, A.y - L.l1 - L.l2) + Math.max(0, Math.cos(ph)) * 0.09 * sp * (s.moving ? 1 : 0), A.z + sw * 0.22 + 0.04);
     } else if (s.cheer) {
@@ -337,7 +357,8 @@ function toyTick(t, dt, s = {}) {
   // eyes: look and blink
   t.blink -= dt; const closed = t.blink < 0.1;
   if (t.blink < 0) t.blink = rand(1.5, 4.5);
-  const lk = s.look || [0, 0];
+  if (!s.look && !s.moving) { t.glanceT = (t.glanceT || 0) - dt; if (t.glanceT <= 0) { t.glanceT = rand(1.2, 3.5); t.glance = Math.random() < 0.55 ? [0, 0] : [rand(-1, 1), rand(-0.4, 0.5)]; } }
+  const lk = s.look || (s.moving ? [0, 0] : t.glance || [0, 0]);
   for (const e of t.eyes) {
     if (!e.ball.visible) continue;
     e.ball.scale.y = e.er * 1.12 * (closed ? 0.1 : 1); e.pupil.visible = !closed;

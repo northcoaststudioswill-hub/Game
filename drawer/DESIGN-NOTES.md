@@ -381,3 +381,40 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 - The minigame intro can now show an RB button icon. `?mini=` practice runs a duel game with 2 players.
 - `PLAYTEST-CHECKLIST.md` lists what to try in the next couch session.
 - Tests: all 12 perks and all landmark checks pass. A full all-CPU 10-turn game with Rival Showdowns ran with no errors: Paperclip escaped in round 9 with 21 fans.
+
+## v1.8: physics props, more poses, no board clipping, signature attacks (Nov 30)
+
+**Will asked:** study Party Animals and physics-based levels, add more animations for the cast, make sure nothing clips into the board, and give the characters animations while playing. Then: "the attacks and hits per character need to be defined and full of character per unique guy", and have a game expert review the board game.
+
+**What the research said:** Party Animals is built on physics-driven characters (active ragdolls whose joints are pushed toward animation poses every frame, which is what produces the wobble). Its maps each have their own hazards and gimmicks that get stronger as a match goes on (for example a black hole that pulls harder over time, where you hold on to things). Race maps have slippery turns and hidden shortcuts. Arenas are full of objects that react to players. Sources: GamesRadar review (gamesradar.com/party-animals-review), Gaming Trend review, PC Gamer ("It's no Gang Beasts killer..."), Wikipedia, and the Game Developer article "8 tips for animating active ragdolls".
+
+- **Physics props** (`src/props.js`): loose junk with real physics in Brawl, Fan Gale, Drawer Quake, Coaster Sumo, Ruler Rush and Hot Battery. That's dice, marbles, buttons, crumbs, sugar cubes and bottle caps. Toys shove them around, the fan's wind and the quake's tilt push them, they fall off open edges, they bounce off cover, and one flying faster than 7 units/s knocks over whoever it hits ("BONK!"). Physics costs about 2.5 ms a frame with props (measured).
+- **New poses** in `toyTick`:
+  - Jump: knees tucked, arms up.
+  - Attacks: the striking arm jabs and alternates sides while the other arm guards.
+  - Dash: lean in, arms swept back.
+  - Bracing against wind or a quake tilt: lean back, arms forward.
+  - Hanging: arms up, legs kicking.
+  - Thinking: a hand scratches the head while choosing on the board.
+  - Eyes: they track the nearest rival, and glance around when idle.
+- **Board:** waiting toys turn to watch whoever is moving.
+- **Board clipping:** `tests/board-clip.js` checks every space against the book, the can and the ashtray rim, and checks that spaces and hangouts don't overlap. It found 8 problems: tiles in the book's sides, two touching the can, four crossing the ashtray rim, and two pairs at corners that overlapped. The route was re-laid. The book is now 100–500 × 128–300 and the ramp ends at its front edge. The can moved. The ashtray is smaller (radius 138), with two notches in the rim where the path crosses, so it no longer pokes through the drawer's front wall. The test now reports no clipping.
+- **Signature attacks** (`ATTACKS` in `src/traits.js`): every toy's X attack has its own name, reach, speed, power, daze, hit cone, swing animation, spark colours, hit words and sound. Every toy also has its own hurt squeak and voice pitch. There was no punch sound before (the code called a sound that didn't exist); now there are 12 hit sounds plus punch, kick, thud and swing.
+
+| Toy | Attack | Character |
+|---|---|---|
+| AA Battery | Jolt Jab | quick; one hit in four zaps the target still for 0.25 s |
+| Dead Charger | Cord Whip | +40 reach, wide |
+| Old Remote | Button Mash | 0.2 s between swings, weak |
+| Lone Earbud | Bass Drop | headbutt, ×1.2 |
+| Doodle | Scribble Slap | hits a half circle |
+| Crayon Stub | Wax Poke | +26 reach, narrow, ×1.2 |
+| Receipt | Paper Cut | fast and weak, 1.5 daze per hit |
+| Bug | Shell Bash | short, ×1.4 |
+| Lint Moth | Dust Flap | very wide and light, with a dust cloud |
+| Sprouted Seed | Sprout Whip | +30 reach |
+| Coin | Coin Chop | slowest (0.55 s), ×1.5 |
+| Paperclip | Spring Jab | +44 reach, recoils you back |
+
+- No more than 3 hit words stack in one spot. The join screen shows each toy's X attack next to its RB special.
+- Tests: board-clip reports no clipping, landmarks and perks all pass, and the ragdoll worst joint gap is 0.001. A full all-CPU 10-turn game ran with no errors and went to overtime: Bug escaped in round 11, while Coin sat on 26 fans without heading out. That last part is worth the expert review looking at.

@@ -46,6 +46,7 @@ MINIS.rush = {
     }
     addCover(g, [['spool', 1000, CY + 90, 40], ['box', 1520, CY - 100, 42], ['book', 2200, CY + 60, 40], ['cap', 2900, CY - 70, 40], ['eraser', 3550, CY + 80, 42], ['spool', 4100, CY - 60, 40]]);
     addToys(g);
+    addPhysProps(g, { kinds: ['marble'], n: 12, y: 0, size: 0.2, inside: (x, y) => x > X0 - 200 && x < XF + 200 && Math.abs(y - CY) < HW, spawn: () => [rand(400, XF - 200), CY + rand(-HW + 30, HW - 30)] });
     const ai = u => {
       let dx = 1, dy = 0;
       for (const s of g.sweep) { const ahead = s.x - u.x; if (ahead > 0 && ahead < 170 && Math.abs(s.y - u.y) < 120) { if (ahead < 70 && Math.random() < 0.5) u.ai.jump = true; else dy = Math.sign(u.y - s.y || 1) * 0.7; } }
@@ -120,6 +121,7 @@ MINIS.sumo = {
     const cork = mk(roundCyl(1, 0.55, 0.12, 64), mat('#ffffff', { map: corkTex, r: 0.9, cc: 0 }), 0, -0.28, 0, world.scene);
     const ring = mk(new THREE.TorusGeometry(1, 0.03, 8, 80), mat('#e8473f', { em: '#e8473f', ei: 0.4 }), 0, 0.01, 0, world.scene, false); ring.rotation.x = Math.PI / 2;
     addToys(g);
+    addPhysProps(g, { kinds: ['cap'], n: 7, y: 0, size: 0.26, ...circProps(CX, CY, () => g.R) });
     const ai = u => {
       const dc = Math.hypot(u.x - CX, u.y - CY);
       if (dc > g.R - 110) { const dx = CX - u.x, dy = CY - u.y; u.ai.dx = dx / dc; u.ai.dy = dy / dc; return; }
@@ -167,6 +169,7 @@ MINIS.quake = {
     mk(roundedBox(FW * S3, 0.5, FH * S3, 0.08), mat('#7c4a27', { r: 0.5, cc: 0.4 }), 0, -0.26, 0, tray);
     addCover(g, [['spool', CX - 260, CY - 80, 45], ['eraser', CX + 240, CY + 90, 45]]);
     addToys(g);
+    addPhysProps(g, { kinds: ['dice', 'button', 'cap', 'crumb', 'marble'], n: 14, y: 0, ...rectProps(CX, CY, FW / 2, FH / 2) }); g.propForce = () => g.quake > 0 ? [g.dir[0] * 700, g.dir[1] * 700] : null;
     const arrow = mk(new THREE.ConeGeometry(0.6, 1.4, 4), mat('#ffcf3a', { em: '#ffb020', ei: 0.8 }), 0, 3, 0, world.scene, false); arrow.visible = false;
     const edge = (x, y) => { const ex = FW / 2 - Math.abs(x - CX), ey = FH / 2 - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; };
     const nearEdge = v => Math.abs(v.x - CX) > FW / 2 - 120 || Math.abs(v.y - CY) > FH / 2 - 110;

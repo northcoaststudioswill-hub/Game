@@ -104,7 +104,35 @@ const SFX = {
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.07, 0, i * 0.12)),
   suck: () => tone(900, 0.6, 'sawtooth', 0.03, -820),
   whoosh: () => tone(200, 0.35, 'sine', 0.06, 500),
+  punch: () => { noise(0.06, 0.08, 900); tone(160, 0.08, 'square', 0.05, -80); },
+  kick: () => { noise(0.12, 0.12, 700); tone(120, 0.18, 'square', 0.07, -70); },
+  thud: () => { noise(0.1, 0.1, 300); tone(90, 0.15, 'sine', 0.08, -40); },
+  swing: () => noise(0.09, 0.03, 2400),
+  // each toy's attack has its own hit sound
+  hit_zap: () => { tone(1400, 0.05, 'sawtooth', 0.04, -900); tone(900, 0.07, 'square', 0.03, 600, 0.03); noise(0.05, 0.05, 4000); },
+  hit_whip: () => { noise(0.07, 0.07, 3500); tone(1800, 0.05, 'triangle', 0.04, -1500); },
+  hit_click: () => { tone(2200, 0.02, 'square', 0.04); tone(1600, 0.02, 'square', 0.03, 0, 0.03); },
+  hit_bass: () => { tone(70, 0.25, 'sine', 0.12, -20); tone(140, 0.12, 'square', 0.04, -60); },
+  hit_scritch: () => { noise(0.12, 0.06, 5000); tone(600, 0.06, 'sawtooth', 0.03, 400); },
+  hit_poke: () => { tone(500, 0.06, 'triangle', 0.06, 300); noise(0.04, 0.05, 1500); },
+  hit_paper: () => { noise(0.08, 0.06, 6000); noise(0.05, 0.04, 3000); },
+  hit_bonk: () => { tone(180, 0.12, 'square', 0.07, -90); noise(0.06, 0.1, 500); },
+  hit_flap: () => { noise(0.15, 0.05, 1200); tone(300, 0.1, 'sine', 0.03, 200); },
+  hit_leaf: () => { noise(0.1, 0.06, 2800); tone(700, 0.08, 'triangle', 0.03, -300); },
+  hit_clang: () => { tone(1250, 0.4, 'triangle', 0.06, -50); tone(1880, 0.3, 'sine', 0.04, -80); noise(0.04, 0.08, 2000); },
+  hit_boing: () => { tone(220, 0.3, 'sine', 0.07, 500); tone(330, 0.2, 'triangle', 0.03, 400, 0.05); },
 };
+function hurtSfx(id) { const f = HURT_PITCH[id] || 600; tone(f, 0.12, 'triangle', 0.035, -f * 0.4, 0.04); }
+// a short burst of filtered noise (thwacks, swishes, crunches)
+let _noiseBuf = null;
+function noise(d, v = 0.05, freq = 1500, delay = 0) {
+  if (!AC) return;
+  if (!_noiseBuf) { _noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate); const ch = _noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+  const t = AC.currentTime + delay, src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = _noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  src.connect(f).connect(g).connect(AC.destination); src.start(t); src.stop(t + d + 0.02);
+}
 function sfx(n) { try { SFX[n] && SFX[n](); } catch (e) { } }
 
 // ---- timers and waiting (the game flow is written as async functions) ----

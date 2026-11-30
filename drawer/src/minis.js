@@ -33,7 +33,7 @@ function runnerInput(u, dt, aiFn, o) {
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
-  scribTick(g, dt);
+  scribTick(g, dt); propBonks(g);
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
@@ -99,28 +99,35 @@ function stepRunners(g, dt, aiFn, o = {}) {
     // punch: X. Three quick hits make someone dizzy.
     u.punchCd = (u.punchCd || 0) - dt; u.punchT = (u.punchT || 0) - dt;
     if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.holding && u.punchCd <= 0) {
-      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 66 && Math.random() < 0.018) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
+      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 50 + (ATTACKS[u.char] || { reach: 0 }).reach + v.r && Math.random() < 0.018) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
     }
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
-      u.punchCd = 0.33; u.punchT = 0.16; toyAct(u.toy, 'punch'); const reach = (o.reach || 64) + (u.weapon ? u.weapon.reach : 0), pow = ((o.punchPow || 210) + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1);
+      // every toy swings its own way (see ATTACKS in traits.js); a picked-up weapon adds to it
+      const AT = ATTACKS[u.char] || ATTACKS.remote;
+      u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim);
+      const reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1);
+      const cone = u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone;
+      if (AT.recoil) { u.kx -= u.face[0] * AT.recoil; u.ky -= u.face[1] * AT.recoil; }
+      if (AT.dust) fx3(g, u.x + u.face[0] * 50, u.y + u.face[1] * 50, 0.8, { n: 8, col: AT.col, size: 0.16, spread: 2, up: 0.6, life: 0.9 });
       let hitAny = false;
       for (const v of us) {
         if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling) continue;
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
-        if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > (u.weapon && u.weapon.wide ? 0 : 0.45)) {
+        if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
           if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
-          popText(g, v, pick(['POW!', 'BAM!', 'BOP!', 'WHAM!']), '#fff2b0'); slowmo(0.07);
+          popText(g, v, pick(AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07); hurtSfx(v.char);
+          if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 1.1];
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
-          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : 1); v.dazeT = T;
+          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
           if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); slowmo(0.3); popText(g, v, 'DIZZY!', '#ffd23f'); }
           if (v.holding) releaseHeld(v, v.holding, 60);
           hitAny = true;
-          g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 6, col: '#fff2b0', glow: '#ffd04a', size: 0.08, spread: 2, up: 1.5 });
+          g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 9, col: AT.col, glow: AT.glow, size: 0.09, spread: 2.2, up: 1.6 });
         }
       }
       if (u.weapon) { u.weapon.uses--; if (hitAny && o.onWeaponHit) o.onWeaponHit(u); }
-      sfx(hitAny ? 'punch' : 'dash'); if (hitAny) SHAKE = Math.max(SHAKE, 6);
+      sfx(hitAny ? (u.weapon ? 'punch' : AT.snd) : 'swing'); if (hitAny) SHAKE = Math.max(SHAKE, 4 + AT.pow * 3);
     }
     if (u.dizzy) u.dizzy = Math.max(0, u.dizzy - dt);
     // RB: this toy's special move
@@ -321,7 +328,13 @@ function ringOut(g, u, slow = 0.45) {
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
 }
-function popText(g, u, text, col) { g.pops = g.pops || []; const near = g.pops.filter(p => Math.hypot(p.x - u.x, p.y - u.y) < 120).length; g.pops.push({ x: u.x, y: u.y, text, col, t: 0, ofs: near * 34 }); }
+function popText(g, u, text, col, size = 1) {
+  g.pops = g.pops || [];
+  let near = g.pops.filter(p => Math.hypot(p.x - u.x, p.y - u.y) < 120);
+  while (near.length >= 3) { g.pops.splice(g.pops.indexOf(near[0]), 1); near = near.slice(1); }   // at most 3 words stacked in one spot
+  near.forEach((p, k) => p.ofs = k * 30);
+  g.pops.push({ x: u.x, y: u.y, text, col, t: 0, ofs: near.length * 30, size });
+}
 // who you'd punch or grab right now: the nearest toy roughly in front of you
 function aimTarget(us, u, range = 110, cone = 0.3) {
   let best = null, bd = 1e9;
@@ -411,6 +424,13 @@ function placesFrom(us) {         // survivors share 1st; the rest by how long t
   return ranks;
 }
 // move a runner's toy to match the simulation
+// where this toy's eyes go: toward the nearest rival, in the toy's own left/right
+function lookAtRival(g, u) {
+  let best = null, bd = 400; for (const v of g.us) { if (v === u || !v.alive || v.out >= 0) continue; const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < bd) { bd = d; best = v; } }
+  if (!best || !u.toy) return null;
+  const a = Math.atan2(best.x - u.x, best.y - u.y) - u.toy.yaw;
+  return [clamp(Math.sin(a), -1, 1), 0.1];
+}
 function syncToy(g, u, dt, y = 0, o = {}) {
   const t = u.toy; if (!t) return;
   if (!t.rag && window.CANNON && u.alive) { t.root.position.set((u.x - g.CX) * S3, y, (u.y - g.CY) * S3); toyTick(t, 1 / 60, {}); physToy(g.world, t, g.us.indexOf(u)); }
@@ -426,7 +446,8 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || (u.stun > 0 && !(u.dizzy > 0)) ? 1 : 0;
   if (u.frozen > 0) { ragState(t, { limp: false, floorY: y }); u.ring.visible = true; return; }
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.punchT > 0 || u.kickT > 0, limp, dizzy: u.dizzy > 0 });
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
+    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u) });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks && g.ranks[u.seat] === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
   ragState(t, { limp: !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping) || (u.out >= 0 && !u.falling && g.teams != null),
@@ -444,7 +465,7 @@ function drawLabels(g) {
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
-  for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc, p.col, 'center', 7); }
+  for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
   for (const c of (g.cords || [])) {
     c.t -= 1 / 60; if (!c.a.toy || !c.b.toy) continue;
@@ -1384,6 +1405,7 @@ MINIS.brawl = {
     mk(roundedBox(FW * S3 + 1.2, 4, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -2.4, FH * S3 / 2 + 0.25, world.scene);
     addToys(g);
     addCover(g, [['spool', CX - 330, CY - 120, 55], ['box', CX + 320, CY + 60, 60], ['eraser', CX - 80, CY + 170, 55], ['cap', CX + 140, CY - 190, 50]]);
+    addPhysProps(g, { kinds: ['dice', 'marble', 'button', 'crumb'], n: 10, y: 0, ...rectProps(CX, CY, FW / 2, FH / 2) });
     const KINDS = {
       pen: { reach: 40, pow: 120, daze: 1.5, uses: 7, build: () => { const m = new THREE.Group(); mk(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 10), mat('#2a55d0', { cc: 1 }), 0, 0, 0, m); mk(new THREE.ConeGeometry(0.06, 0.2, 10), mat('#c9ccd1', { m: 1 }), 0, 0.75, 0, m); return m; } },
       ruler: { reach: 34, pow: 70, daze: 1, wide: true, uses: 7, build: () => { const m = new THREE.Group(); mk(roundedBox(0.22, 1.7, 0.04, 0.02), mat('#f2d34b', { cc: 0.6 }), 0, 0, 0, m); return m; } },
@@ -1612,7 +1634,8 @@ MINIS.fan = {
     const blades = new THREE.Group(); blades.position.x = 0.35; head.add(blades);
     for (let k = 0; k < 4; k++) { const b = mk(GEO.sphere, mat('#5fd3e0', { r: 0.3, cc: 1, op: 0.85 }), 0, 0, 0, blades); b.scale.set(0.05, 0.75, 0.28); b.position.y = 0; b.rotation.x = k * Math.PI / 2; b.translateY(0.55); }
     for (let k = 0; k < 3; k++) mk(new THREE.TorusGeometry(0.4 + k * 0.4, 0.025, 6, 40), mat('#c9ccd1', { m: 0.9, r: 0.25 }), 0.5, 0, 0, head).rotation.y = Math.PI / 2;
-    addToys(g); g.fanPos = [FANX, FANY];
+    addToys(g);
+    addPhysProps(g, { kinds: ['crumb', 'cube', 'button'], n: 12, y: 0, size: 0.18, ...rectProps(CX, CY, HX, HY) }); g.propForce = (x, y) => { const w = windAt(x, y); return [w[0] * 0.7, w[1] * 0.7]; }; g.fanPos = [FANX, FANY];
     addCover(g, [['book', CX - 160, CY - 120, 60], ['box', CX + 60, CY + 140, 60], ['spool', CX + 230, CY - 60, 50]]);
     const streaks = [];
     const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY));

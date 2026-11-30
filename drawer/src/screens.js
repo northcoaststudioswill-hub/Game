@@ -25,7 +25,7 @@ function getStage() {
         ped.visible = true; ped.scale.set(0.55 * (s.scale || 1), h, 0.55 * (s.scale || 1)); ped.position.set(pos.x, h / 2, pos.z); pi++;
       }
       setMood(t, s.mood || 'happy');
-      toyTick(t, dt, { moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail });
+      toyTick(t, dt, Object.assign({ moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail }, s.pose || {}));
       if (s.dance) danceTick(t, DANCE[s.id]);
     }
     w.rays.rotation.z += dt * 0.15;
@@ -236,7 +236,7 @@ function traitCard(id, x, y) {
     txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
     for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
   });
-  txt('RB: ' + SPECIALS[id].name, x, y + 84, 14, '#ffe680', 'center', 3); txt(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 'center', 3);
+  txt('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 'center', 3); txt(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 'center', 3);
   txt('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 'center', 3); txt(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 'center', 3);
 }
 function joinScreen() {

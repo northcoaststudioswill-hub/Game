@@ -26,7 +26,7 @@ function physToy(world, t, idx) {
   const gToy = 1 << (idx * 2), gFloor = 1 << (idx * 2 + 1);
   const torsoY = 0.72, torsoR = 0.36;
   const torso = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, linearDamping: 0.05, angularDamping: 0.25,
-    collisionFilterGroup: gToy, collisionFilterMask: gFloor });
+    collisionFilterGroup: gToy, collisionFilterMask: gFloor | PROP_GROUP });
   torso.addShape(new CANNON.Sphere(torsoR * sc));
   torso.addShape(new CANNON.Sphere(torsoR * 0.8 * sc), new CANNON.Vec3(0, 0.4 * sc, 0));
   W.addBody(torso);
@@ -38,7 +38,7 @@ function physToy(world, t, idx) {
   const wob = t.wob; wob.updateMatrix();
   for (const L of t.limbs) {
     const A = L.A.clone().applyMatrix4(wob.matrix);                    // root-local
-    const mk1 = (len, r, mass) => { const b = new CANNON.Body({ mass, linearDamping: 0.35, angularDamping: 0.6, collisionFilterGroup: gToy, collisionFilterMask: gFloor });
+    const mk1 = (len, r, mass) => { const b = new CANNON.Body({ mass, linearDamping: 0.35, angularDamping: 0.6, collisionFilterGroup: gToy, collisionFilterMask: gFloor | PROP_GROUP });
       b.addShape(new CANNON.Box(new CANNON.Vec3(r * sc, len * sc / 2, r * sc))); W.addBody(b); return b; };
     const b1 = mk1(L.l1, L.r, 0.25), b2 = mk1(L.l2, L.r * 1.15, 0.2);
     const place = (b, a, c) => {                                        // root-local a -> c
@@ -79,7 +79,7 @@ function ragState(t, s) { if (t.rag) Object.assign(t.rag, s); }
 // one physics frame for every ragdoll in this world
 function physStep(world, dt) {
   const W = world.phys; if (!W || dt <= 0) return;
-  for (const rag of world.physToys) {
+  for (const rag of world.physToys || []) {
     const t = rag.t, tb = rag.torso, sc = rag.sc;
     if (!t.root.visible) continue;
     // its own floor under it, at the ground height the gameplay reports (none when falling)
@@ -134,6 +134,7 @@ function physStep(world, dt) {
   let left = Math.min(dt, 1 / 20);
   while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) holdJoints(rag); }
   for (const rag of world.physToys) physDraw(rag);
+  propsStep(world, dt);
 }
 
 function clampVel(v, max) { const l = Math.hypot(v.x, v.y, v.z); if (l > max || !isFinite(l)) { const k = isFinite(l) ? max / l : 0; v.x *= k; v.y *= k; v.z *= k; } }

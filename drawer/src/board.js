@@ -16,10 +16,12 @@ const SHORTCUTS = {
 };
 const HAZARDS = { 14: 'book', 20: 'can', 39: 'ash' };
 // the route as waypoints [x, y, height]: up the left, over the book, across the top, down the right, around the ashtray
+const ASH = { x: 500, y: 572, r: 138, path: 106 }, BOOK = [100, 128, 500, 300], CAN = [[735, 268], [818, 345]], BOOK_FOOT = 4;
 function routeWaypoints() {
-  const WP = [[120, 670, 0], [120, 350, 0], [125, 215, 1.25], [470, 195, 1.25], [560, 195, 0], [885, 195, 0], [885, 665, 0], [680, 665, 0]];
-  for (let k = 0; k <= 12; k++) { const a = -k / 12 * Math.PI; WP.push([500 + Math.cos(a) * 125, 560 + Math.sin(a) * 125, 0.3]); }
-  WP.push([330, 665, 0]);
+  // checked so no space sits inside the book, the can or the ashtray's rim (see tests/board-clip.js)
+  const WP = [[120, 670, 0], [120, 425, 0], [120, 322, 1.25], [122, 238, 1.25], [152, 203, 1.25], [470, 195, 1.25], [505, 195, 1.25], [590, 195, 0], [885, 195, 0], [885, 645, 0], [865, 665, 0], [700, 665, 0], [640, 615, 0.3]];
+  for (let k = 0; k <= 12; k++) { const a = -k / 12 * Math.PI; WP.push([ASH.x + Math.cos(a) * ASH.path, ASH.y + Math.sin(a) * ASH.path, 0.3]); }
+  WP.push([360, 615, 0.3], [312, 665, 0]);
   return WP;
 }
 function buildBoard() {
@@ -276,7 +278,7 @@ async function hazard(p, sp) {
   SHAKE = 10; sfx('fall');
   if (sp.hazard === 'book') {
     await say('PAGE SLIDE! The cover slips and you slide back down the book, dropping 2 coins.', 1.6, '#ffb0a0');
-    addCoins(p, -2); await hopTo(p, 'loop', 6, 0.7, 0.4);
+    addCoins(p, -2); await hopTo(p, 'loop', BOOK_FOOT, 0.7, 0.4);
   } else if (sp.hazard === 'can') {
     if (BW) BW.canShake = 1;
     await say('THE CAN ROLLS! It bowls you over and 3 coins go flying.', 1.5, '#ffb0a0');
@@ -648,10 +650,10 @@ function buildBoardWorld() {
   });
   const pagesTex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#f3ead6'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(120,100,70,0.35)'; for (let i = 3; i < h; i += 3) x.fillRect(0, i, w, 1); });
   const bookM = mat('#ffffff', { map: coverTex, r: 0.55, cc: 0.4 }), pageM = mat('#ffffff', { map: pagesTex, r: 0.8 }), spineM = mat('#a02c26', { r: 0.5, cc: 0.4 });
-  { const a = bw(108, 128), b = bw(505, 262), bk = mk(roundedBox(b.x - a.x, 1.2, b.z - a.z, 0.1), [pageM, spineM, bookM, mat('#8e2620'), pageM, pageM], (a.x + b.x) / 2, 0.6 - 0.02, (a.z + b.z) / 2, sc); BW_tmp.book = bk; }
-  slab(121, 355, -0.05, 124, 222, 1.2, 1.7, mat('#3d6fc0', { r: 0.55, cc: 0.3 }));          // a ruler leaned up the spine
-  for (const [y, h] of [[330, 0.35], [290, 0.7]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(121, y, h / 2 - 0.2));
-  slab(470, 195, 1.2, 575, 195, -0.05, 1.7, pageM);                                          // pages fanned out as a slide
+  { const a = bw(BOOK[0], BOOK[1]), b = bw(BOOK[2], BOOK[3]), bk = mk(roundedBox(b.x - a.x, 1.2, b.z - a.z, 0.1), [pageM, spineM, bookM, mat('#8e2620'), pageM, pageM], (a.x + b.x) / 2, 0.6 - 0.02, (a.z + b.z) / 2, sc); BW_tmp.book = bk; }
+  slab(120, 430, -0.05, 120, BOOK[3] + 4, 1.2, 1.7, mat('#3d6fc0', { r: 0.55, cc: 0.3 }));          // a ruler leaned up the spine
+  for (const [y, h] of [[395, 0.35], [355, 0.75]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(120, y, h / 2 - 0.2));
+  slab(BOOK[2] - 2, 195, 1.2, 592, 195, -0.05, 1.7, pageM);                                          // pages fanned out as a slide
   // the bookmark zipline: a ribbon strung from a pencil post by space 5 to the book cover by space 13
   { const A = bw(LOOP[5].x - 30, LOOP[5].y, 2.6), B = bw(LOOP[13].x, LOOP[13].y - 30, 3.3);
     for (const [P0, hh] of [[A, 2.7], [B, 2.1]]) { const post = mk(new THREE.CylinderGeometry(0.12, 0.12, hh, 6), mat('#f2c533', { r: 0.4, cc: 0.6 }), 0, 0, 0, sc); post.position.set(P0.x, P0.y - hh / 2, P0.z); }
@@ -659,7 +661,7 @@ function buildBoardWorld() {
     mk(new THREE.TubeGeometry(zc, 40, 0.06, 6), mat('#e8473f', { r: 0.6, sheen: 1 }), 0, 0, 0, sc, false); }
   // THE CAN: an old soup can on its side, a tunnel from the top row straight to the Gate
   { const soupTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#d33a2c'; x.fillRect(0, 0, w, h * 0.55); x.fillStyle = '#f4efe2'; x.fillRect(0, h * 0.55, w, h * 0.45); x.fillStyle = '#c9a23a'; x.fillRect(0, h * 0.52, w, 8); x.fillStyle = '#fff4e0'; x.font = `bold 64px ${FONT}`; x.textAlign = 'center'; x.fillText('SOUP', w / 2, 100); x.fillStyle = '#d33a2c'; x.font = `bold 34px ${FONT}`; x.fillText('CONDENSED', w / 2, 200); x.fillStyle = 'rgba(80,40,10,0.35)'; for (let i = 0; i < 40; i++) x.fillRect(Math.random() * w, Math.random() * h, rand(4, 30), rand(2, 6)); });
-    const a = bw(712, 250, 1.25), b = bw(822, 350, 1.25), len = a.distanceTo(b), can = new THREE.Group(); sc.add(can);
+    const a = bw(CAN[0][0], CAN[0][1], 1.25), b = bw(CAN[1][0], CAN[1][1], 1.25), len = a.distanceTo(b), can = new THREE.Group(); sc.add(can);
     can.position.copy(a).lerp(b, 0.5); can.lookAt(b); BW_tmp.can = can;
     const body = mk(new THREE.CylinderGeometry(1.25, 1.25, len, 40, 1, true), [mat('#ffffff', { map: soupTex, r: 0.4, m: 0.2, cc: 0.6, double: true })], 0, 0, 0, can); body.rotation.x = Math.PI / 2;
     mk(new THREE.CylinderGeometry(1.2, 1.2, len - 0.05, 32, 1, true), mat('#9aa0a8', { m: 0.9, r: 0.35, double: true }), 0, 0, 0, can).rotation.x = Math.PI / 2;
@@ -667,9 +669,16 @@ function buildBoardWorld() {
     const lid = mk(new THREE.CylinderGeometry(1.2, 1.2, 0.05, 32), mat('#c9ccd1', { m: 1, r: 0.3 }), 0.9, 0.3, len / 2 + 0.6, can); lid.rotation.set(Math.PI / 2 + 0.9, 0.4, 0);
   }
   // THE ASHTRAY: a heavy glass dish; the path loops around inside it. Ash in the middle, a burnt match and a coin or two.
-  { const c = bw(500, 560, 0), glass = mat('#bfe4e8', { r: 0.05, cc: 1, op: 0.38, m: 0 });
-    mk(new THREE.CylinderGeometry(160 * BS, 166 * BS, 0.28, 48), glass, c.x, 0.14, c.z, sc).receiveShadow = true;
-    mk(new THREE.TorusGeometry(160 * BS, 0.22, 12, 64), mat('#d6f0f2', { r: 0.05, cc: 1, op: 0.55 }), c.x, 0.34, c.z, sc).rotation.x = Math.PI / 2;
+  { const c = bw(ASH.x, ASH.y, 0), glass = mat('#bfe4e8', { r: 0.05, cc: 1, op: 0.38, m: 0 });
+    mk(new THREE.CylinderGeometry(ASH.r * BS, (ASH.r + 6) * BS, 0.28, 48), glass, c.x, 0.14, c.z, sc).receiveShadow = true;
+    // the rim has two notches (like an ashtray's rests) exactly where the path crosses it
+    const notch = [33, 34, 35, 36, 43, 44].map(i => LOOP[i]).filter(t => Math.abs(Math.hypot(t.x - ASH.x, t.y - ASH.y) - ASH.r) < 30).map(t => Math.atan2(t.y - ASH.y, t.x - ASH.x));
+    const gaps = notch.map(a => [a - 0.24, a + 0.24]).sort((u, v) => u[0] - v[0]);
+    for (let k = 0; k < gaps.length; k++) {
+      const from = gaps[k][1], to = (k + 1 < gaps.length ? gaps[k + 1][0] : gaps[0][0] + Math.PI * 2);
+      const rim = mk(new THREE.TorusGeometry(ASH.r * BS, 0.22, 12, 48, to - from), mat('#d6f0f2', { r: 0.05, cc: 1, op: 0.55 }), c.x, 0.34, c.z, sc); rim.rotation.set(Math.PI / 2, 0, from);
+    }
+    if (!gaps.length) mk(new THREE.TorusGeometry(ASH.r * BS, 0.22, 12, 64), mat('#d6f0f2', { r: 0.05, cc: 1, op: 0.55 }), c.x, 0.34, c.z, sc).rotation.x = Math.PI / 2;
     const ash = mk(new THREE.SphereGeometry(1.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat('#8d8a86', { r: 1, cc: 0 }), c.x, 0.26, c.z + 0.6, sc); ash.scale.set(1, 0.35, 0.8);
     for (let k = 0; k < 14; k++) mk(GEO.sphereLo, mat(pick(['#6f6c68', '#a8a5a0', '#4a4744']), { r: 1, cc: 0 }), c.x + rand(-1.6, 1.6), 0.3, c.z + 0.6 + rand(-1, 1), sc).scale.set(0.12, 0.05, 0.12);
     const match = new THREE.Group(); match.position.set(c.x + 0.6, 0.36, c.z + 1.3); match.rotation.y = 0.7; sc.add(match);
@@ -769,7 +778,11 @@ function boardTick(dt) {
     t.root.scale.setScalar(lerp(t.root.scale.x, cur ? 1.0 : 0.85, 0.15));
     p.cheerT = Math.max(0, (p.cheerT || 0) - dt);
     setMood(t, p === G.winner || p.wantExit || p.cheerT > 0 ? 'big' : 'happy');
-    toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
+    // waiting toys turn to watch whoever is moving; the player choosing scratches their head
+    let face = moving ? t.yaw : 0, look = null;
+    const mover = G.current >= 0 && G.current !== p.seat ? G.players[G.current] : null;
+    if (!moving && mover && mover.toy) { const d = mover.toy.root.position.clone().sub(t.root.position), ang = Math.atan2(d.x, d.z); face = clamp(ang, -0.9, 0.9); look = [clamp(Math.sin(ang - face) * 2, -1, 1), 0.2]; }
+    toyTick(t, dt, { moving, speed: 1, face, look, think: !!(G.ui && G.ui.p === p && !p.cpu), cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
     if (p === G.winner) danceTick(t, DANCE[p.char]);
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
@@ -793,7 +806,7 @@ function boardTick(dt) {
     const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
   }
   BW.lamp.intensity = 24 + Math.sin(T * 2) * 4;
-  { const a = T * 0.25, rx = 420 + Math.cos(a) * 170, ry = 318 + Math.sin(a) * 45; BW.robot.position.copy(bw(rx, ry, 0)); BW.robot.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(T * 12) * 0.12; BW.robot.position.y = Math.abs(Math.sin(T * 12)) * 0.06; BW.key.rotation.z += dt * 6; }
+  { const a = T * 0.25, rx = 300 + Math.cos(a) * 120, ry = 385 + Math.sin(a) * 25; BW.robot.position.copy(bw(rx, ry, 0)); BW.robot.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(T * 12) * 0.12; BW.robot.position.y = Math.abs(Math.sin(T * 12)) * 0.06; BW.key.rotation.z += dt * 6; }
   { const ph = T % 7, buzz = ph < 0.8; BW.phone.position.x = bw(1080, 330).x + (buzz ? Math.sin(T * 90) * 0.04 : 0); BW.phone.rotation.y = buzz ? Math.sin(T * 70) * 0.05 : 0; BW.screen.material.color.set(buzz ? (Math.sin(T * 20) > 0 ? '#7ad0ff' : '#3a8acc') : '#1c2a3a'); }
   { const k = Math.sin(T * 0.4), px = 1040 + k * 90; BW.pen.position.copy(bw(px, 560, 0.13)); BW.pen.rotation.x = -k * 4; }
   if (BW.tape) BW.tape.rotation.z += dt * 0.6;
