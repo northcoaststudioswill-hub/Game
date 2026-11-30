@@ -9365,6 +9365,7 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
   }
   // ---- the objective arrow (a place a game points at), and the minimap
   let objective = null;
+  const KEEPOUT = { right: 0, top: 0, bottom: 0 };
   const arrow = document.createElement('div'); arrow.id = 'hudarrow'; arrow.innerHTML = '<span></span><b></b>'; document.body.appendChild(arrow);
   function updateArrow() {
     const h = gb.character.ALL.find((c) => c.player === 0);
@@ -9374,7 +9375,8 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
     let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; }
     const k = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.85, 1); x /= k; y /= k;
     arrow.style.display = 'block';
-    arrow.style.left = ((x + 1) / 2 * innerWidth).toFixed(0) + 'px'; arrow.style.top = ((1 - y) / 2 * innerHeight).toFixed(0) + 'px';
+    const px = (x + 1) / 2 * innerWidth, py = (1 - y) / 2 * innerHeight, K = KEEPOUT;   // clear of a panel on the screen's edge (kits/sidepanel)
+    arrow.style.left = (!on && K.right && py > K.top && py < K.bottom ? Math.max(px, K.right + 30) : px).toFixed(0) + 'px'; arrow.style.top = ((1 - y) / 2 * innerHeight).toFixed(0) + 'px';
     arrow.firstChild.style.transform = on ? 'rotate(180deg)' : 'rotate(' + (Math.atan2(x, y) * 180 / Math.PI).toFixed(0) + 'deg)';
     const p = h.state.pos;
     arrow.lastChild.textContent = (objective.label ? objective.label + ' · ' : '') + Math.round(Math.hypot(p.x - objective.at[0], p.z - objective.at[2])) + ' m';
@@ -9410,7 +9412,7 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(S / 2, S / 2 - 9); g.lineTo(S / 2 - 6, S / 2 + 6); g.lineTo(S / 2 + 6, S / 2 + 6); g.closePath(); g.fill();   // you, facing up
   }
   gb.phase('ui', (dt) => { place(); updateBars(); updateFloaters(dt); updateArrow(); updateMinimap(); });
-  return { counter, number,
+  return { KEEPOUT, counter, number,
     kit: {
       hudCounter: (id, label, value) => counter(id, label, value), hudObjective: (at, label) => { objective = at ? { at, label } : null; },
       hudMinimap: (on, range) => { map.on = on === undefined ? !map.on : !!on; if (range) map.range = range; return map.on; }, hudNumber: (c, text) => number(c || gb.hero.hero, text)
@@ -13544,38 +13546,52 @@ GB.layer = 'kits';
    A game switches it on with "modules": { "sidepanel": true } (new games start with it on) and can say more:
      "sidepanel": { "quest": true, "feed": true, "buttons": ["jump", "sprint", "crouch", "roll"], "toasts": true, "labels": { "roll": "dodge" } }
    kit.notify(text, { icon, kind: 'good' | 'warn' | 'gold' | 'info', time }), kit.sideButtons([actions]), kit.sideLabel(action, label),
-   kit.sidePanel(false | true). */
-GB.module('sidepanel', { needs: ['ui', 'input', 'character', 'hero'], uses: ['quests', 'missions', 'interact'], on: false }, (gb) => {
+   kit.sidePanel(false | true).
+   Its look: Menu > Panel style (or kit.sideStyleSheet()) has sliders and pickers for text size, opacity, shadow and font,
+   panel opacity, width, roundness, spacing, stripe and size on phones, the colours (accent, text, panel, good, warning,
+   info) and how long notifications stay and how many show. Kept on the device; "Copy for the game file" makes it the
+   game's own: "sidepanel": { "style": { "size": 14, "accent": "#5ad1ff", "opacity": 0.5, ... } }. kit.sideStyle({ ... }). */
+GB.module('sidepanel', { needs: ['ui', 'input', 'character', 'hero'], uses: ['quests', 'missions', 'interact', 'hud'], on: false }, (gb) => {
   const I = gb.input;
   const CFG = Object.assign({ quest: true, feed: true, buttons: ['jump', 'sprint', 'crouch', 'roll'], toasts: true, labels: {} }, gb.config.sidepanel || {});
+  // ---- the look, all in CSS variables so every slider shows at once
+  const STYLE0 = { size: 12.5, width: 232, opacity: 0.75, textOpacity: 1, radius: 8, gap: 10, stripe: 3, shadow: 0.6, font: 'system', bold: true,
+    accent: '#ffb020', text: '#f2f4f6', panel: '#101317', good: '#6fe08a', warn: '#ff6a5a', info: '#7fb8ff', feedTime: 4, feedMax: 5, phoneScale: 0.88 };
+  const FONTS = { system: 'system-ui, -apple-system, "Segoe UI", sans-serif', rounded: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif',
+    serif: 'ui-serif, Georgia, "Times New Roman", serif', mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', condensed: '"Arial Narrow", "Roboto Condensed", system-ui, sans-serif' };
+  const SKEY = 'greybox2-sidestyle:' + (gb.game.title || 'greybox');
+  let stored = {}; try { stored = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (err) { /* storage blocked */ }
+  const ST = Object.assign({}, STYLE0, CFG.style || {}, stored);
   const css = document.createElement('style');
   css.textContent = `
-  #side { position: fixed; z-index: 6; left: max(12px, env(safe-area-inset-left, 0px)); top: 30vh; width: 232px; display: flex; flex-direction: column; gap: 10px;
-    font: 600 12.5px/1.35 system-ui, -apple-system, sans-serif; color: #f2f4f6; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-  #side .sq { background: linear-gradient(90deg, rgba(16,19,23,.78), rgba(16,19,23,.35)); border-left: 3px solid #ffb020; border-radius: 0 8px 8px 0; padding: 7px 10px; pointer-events: auto; cursor: pointer; }
-  #side .sq b { display: block; color: #ffb020; font-size: 13px; margin-bottom: 3px; }
-  #side .sq .g { display: grid; grid-template-columns: 14px 1fr auto; gap: 5px; align-items: center; margin: 2px 0; font-weight: 500; }
+  #side { --sp-k: 1; position: fixed; z-index: 6; left: max(12px, env(safe-area-inset-left, 0px)); top: 30vh; width: calc(var(--sp-width) * var(--sp-k) * 1px);
+    display: flex; flex-direction: column; gap: calc(var(--sp-gap) * var(--sp-k) * 1px); overflow: hidden;
+    font: var(--sp-weight) calc(var(--sp-size) * var(--sp-k) * 1px)/1.35 var(--sp-font); color: rgb(var(--sp-text-rgb) / var(--sp-text-alpha)); pointer-events: none; text-shadow: 0 1px 2px rgb(0 0 0 / var(--sp-shadow)); }
+  #side .sq { background: linear-gradient(90deg, rgb(var(--sp-panel) / var(--sp-alpha)), rgb(var(--sp-panel) / calc(var(--sp-alpha) * .45))); border-left: calc(var(--sp-stripe) * 1px) solid var(--sp-accent);
+    border-radius: 0 calc(var(--sp-radius) * 1px) calc(var(--sp-radius) * 1px) 0; padding: .55em .8em; pointer-events: auto; cursor: pointer; }
+  #side .sq b { display: block; color: var(--sp-accent); font-size: 1.05em; margin-bottom: 3px; }
+  #side .sq .g { display: grid; grid-template-columns: 1.1em 1fr auto; gap: 5px; align-items: center; margin: 2px 0; font-weight: 500; }
   #side .sq .g.done { opacity: .55; } #side .sq .g.done span { text-decoration: line-through; }
-  #side .sq .g i { width: 10px; height: 10px; border: 1.5px solid #f2f4f6; border-radius: 3px; display: inline-block; }
-  #side .sq .g.done i { background: #6fe08a; border-color: #6fe08a; }
-  #side .sq .g em { font-style: normal; font-variant-numeric: tabular-nums; color: #cfd5db; }
-  #side .sq .bar { grid-column: 2 / 4; height: 3px; background: rgba(255,255,255,.18); border-radius: 2px; overflow: hidden; }
-  #side .sq .bar u { display: block; height: 100%; background: #ffb020; }
+  #side .sq .g i { width: .8em; height: .8em; border: 1.5px solid var(--sp-text); border-radius: 3px; display: inline-block; }
+  #side .sq .g.done i { background: var(--sp-good); border-color: var(--sp-good); }
+  #side .sq .g em { font-style: normal; font-variant-numeric: tabular-nums; opacity: .85; }
+  #side .sq .bar { grid-column: 2 / 4; height: 3px; background: rgb(255 255 255 / .18); border-radius: 2px; overflow: hidden; }
+  #side .sq .bar u { display: block; height: 100%; background: var(--sp-accent); }
   #side .sn { display: flex; flex-direction: column; gap: 4px; }
-  #side .n { display: flex; gap: 8px; align-items: center; background: rgba(16,19,23,.72); border-left: 3px solid #7fb8ff; border-radius: 0 7px 7px 0; padding: 5px 9px;
-    animation: sideIn .22s ease-out; transition: opacity .4s, transform .4s; }
+  #side .n { display: flex; gap: .6em; align-items: center; background: rgb(var(--sp-panel) / var(--sp-alpha)); border-left: calc(var(--sp-stripe) * 1px) solid var(--sp-info);
+    border-radius: 0 calc(var(--sp-radius) * .9px) calc(var(--sp-radius) * .9px) 0; padding: .4em .7em; animation: sideIn .22s ease-out; transition: opacity .4s, transform .4s; }
   #side .n.out { opacity: 0; transform: translateX(-16px); }
-  #side .n s { text-decoration: none; width: 16px; text-align: center; flex: none; }
-  #side .n.good { border-color: #6fe08a; } #side .n.warn { border-color: #ff6a5a; } #side .n.gold { border-color: #ffb020; } #side .n.gold s { color: #ffb020; }
+  #side .n s { text-decoration: none; width: 1.2em; text-align: center; flex: none; }
+  #side .n.good { border-color: var(--sp-good); } #side .n.warn { border-color: var(--sp-warn); } #side .n.gold { border-color: var(--sp-accent); } #side .n.gold s { color: var(--sp-accent); }
   #side .sb { display: flex; flex-direction: column; gap: 4px; }
-  #side .b { display: flex; gap: 8px; align-items: center; font-weight: 500; }
-  #side .b.use { font-weight: 700; color: #fff; }
-  #side kbd { min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; flex: none;
-    font: 700 11px system-ui, sans-serif; color: #16191d; background: #eef1f4; border-radius: 5px; box-shadow: 0 2px 0 #9aa3ad; text-shadow: none; }
-  #side kbd.pad { border-radius: 50%; width: 22px; padding: 0; color: #fff; box-shadow: none; }
+  #side .b { display: flex; gap: .6em; align-items: center; font-weight: 500; }
+  #side .b.use { font-weight: 700; }
+  #side kbd { min-width: 1.75em; height: 1.75em; box-sizing: border-box; padding: 0 .45em; display: inline-flex; align-items: center; justify-content: center; flex: none;
+    font: 700 .88em system-ui, sans-serif; color: #16191d; background: #eef1f4; border-radius: calc(var(--sp-radius) * .6px); box-shadow: 0 2px 0 #9aa3ad; text-shadow: none; }
+  #side kbd.pad { border-radius: 50%; width: 1.75em; padding: 0; color: #fff; box-shadow: none; }
   #side kbd.pA { background: #3fae4a; } #side kbd.pB { background: #d8453b; } #side kbd.pX { background: #3a7bd5; } #side kbd.pY { background: #e2b62e; color: #16191d; }
-  #side kbd.pill { border-radius: 11px; width: auto; padding: 0 7px; background: #4a525c; color: #fff; }
-  #side kbd.touch { background: rgba(255,255,255,.16); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.7); border-radius: 11px; }
+  #side kbd.pill { border-radius: 1em; width: auto; padding: 0 .55em; background: #4a525c; color: #fff; }
+  #side kbd.touch { background: rgb(255 255 255 / .16); color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); border-radius: 1em; }
   @keyframes sideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #side .n { animation: none; transition: none; } }
   body.sidepanel.sidequest #questtrack { display: none !important; }
@@ -13583,14 +13599,21 @@ GB.module('sidepanel', { needs: ['ui', 'input', 'character', 'hero'], uses: ['qu
   body.sidepanel.sideprompt #prompt { display: none !important; }
   body.editing #side, body.scene #side, body.menu-up #side, body.maker #side { display: none; }
   body.sidepanel.sideprompt #hints { display: none; }
-  @media (max-height: 500px), (max-width: 700px) { body.sidepanel.touch #info { display: none !important; } }
-  #side { overflow: hidden; }
-  @media (max-width: 700px), (max-height: 500px) { #side { width: 176px; font-size: 11px; gap: 6px; } #side .sq { padding: 5px 8px; } #side .n { padding: 3px 7px; }
-    #side kbd { min-width: 19px; height: 19px; font-size: 10px; } #side kbd.pad { width: 19px; } }`;
+  @media (max-height: 500px), (max-width: 700px) { body.sidepanel.touch #info { display: none !important; } #side { --sp-k: var(--sp-phone); } }
+  #sideStyle .tslider input[type=color] { width: 100%; height: 28px; border: 1px solid var(--panel-line); border-radius: 6px; background: #11151a; padding: 1px; }
+  #sideStyle .tslider select { width: 100%; }`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'side';
   root.innerHTML = '<div class="sq" hidden></div><div class="sb"></div><div class="sn"></div>';
   document.body.appendChild(root);
+  const hexRgb = (h) => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return ((n >> 16) & 255) + ' ' + ((n >> 8) & 255) + ' ' + (n & 255); };
+  function applyStyle() {
+    const r = root.style, v = (k, x) => r.setProperty('--sp-' + k, String(x));
+    v('size', ST.size); v('width', ST.width); v('alpha', ST.opacity); v('text-alpha', ST.textOpacity); v('radius', ST.radius); v('gap', ST.gap); v('stripe', ST.stripe);
+    v('shadow', ST.shadow); v('font', FONTS[ST.font] || FONTS.system); v('weight', ST.bold ? 600 : 400); v('phone', ST.phoneScale);
+    v('accent', ST.accent); v('text', ST.text); v('text-rgb', hexRgb(ST.text)); v('panel', hexRgb(ST.panel)); v('good', ST.good); v('warn', ST.warn); v('info', ST.info);
+  }
+  applyStyle();
   const qEl = root.querySelector('.sq'), nEl = root.querySelector('.sn'), bEl = root.querySelector('.sb');
   const S = { on: true, buttons: CFG.buttons.slice(), labels: Object.assign({}, CFG.labels), feed: [], lastQ: '', lastB: '' };
   const classes = () => {
@@ -13619,16 +13642,16 @@ GB.module('sidepanel', { needs: ['ui', 'input', 'character', 'hero'], uses: ['qu
     text = String(text);
     const now = performance.now();
     const same = S.feed.find((f) => f.text === text && now - f.born < 1200);
-    if (same) { same.until = now + (opts.time || 4) * 1000; return same; }
+    if (same) { same.until = now + (opts.time || ST.feedTime) * 1000; return same; }
     let kind = opts.kind;
     if (!kind) kind = /^★/.test(text) ? 'gold' : /^(✓|Quest done|.*complete!)/.test(text) ? 'good' : /^New quest|^\+/.test(text) ? 'gold' : /failed|Down!|Not enough|Could not/.test(text) ? 'warn' : 'info';
     const el = document.createElement('div'); el.className = 'n ' + kind;
     const icon = opts.icon || (/^[★✓+]/.test(text) ? '' : ICON[kind]);
     el.innerHTML = (icon ? '<s>' + esc(icon) + '</s>' : '') + '<span>' + esc(text) + '</span>';
     nEl.prepend(el);
-    const f = { el, text, born: now, until: now + (opts.time || 4) * 1000, key: opts.key || null, count: opts.count || 0 };
+    const f = { el, text, born: now, until: now + (opts.time || ST.feedTime) * 1000, key: opts.key || null, count: opts.count || 0 };
     S.feed.unshift(f);
-    while (S.feed.length > 5) drop(S.feed[S.feed.length - 1]);
+    while (S.feed.length > ST.feedMax) drop(S.feed[S.feed.length - 1]);
     return f;
   }
   function drop(f) { const i = S.feed.indexOf(f); if (i >= 0) S.feed.splice(i, 1); f.el.classList.add('out'); setTimeout(() => f.el.remove(), 420); }
@@ -13683,6 +13706,7 @@ GB.module('sidepanel', { needs: ['ui', 'input', 'character', 'hero'], uses: ['qu
     if (stick && !document.getElementById('touch').hidden) { const r = stick.getBoundingClientRect(); if (r.height) bottom = Math.min(bottom, r.top - 8); }
     top = Math.min(top, Math.max(12, bottom - 120));
     root.style.top = top + 'px'; root.style.maxHeight = Math.max(80, bottom - top) + 'px';
+    if (gb.hud) { const r = root.getBoundingClientRect(); Object.assign(gb.hud.KEEPOUT, S.on ? { right: r.right, top: r.top - 20, bottom: r.bottom + 20 } : { right: 0 }); }
     const small = bottom - top < 260;
     if (small !== S.compact) { S.compact = small; S.lastQ = ''; }
     const used = (qEl.hidden ? 0 : qEl.offsetHeight + 8) + (bEl.offsetHeight ? bEl.offsetHeight + 8 : 0);
@@ -13698,11 +13722,67 @@ GB.module('sidepanel', { needs: ['ui', 'input', 'character', 'hero'], uses: ['qu
     if (CFG.quest) { const q = questHtml(); if (q !== S.lastQ) { S.lastQ = q; qEl.innerHTML = q; qEl.hidden = !q; } }
     if (CFG.buttons) { const b = buttonsHtml(); if (b !== S.lastB) { S.lastB = b; bEl.innerHTML = b; } }
   });
+  // ---- the style sheet: sliders, colours and choices, live; kept on this device, copied into the game file
+  const ROWS = [['Text', [['size', 'Text size', 9, 20, 0.5, 'px'], ['textOpacity', 'Text opacity', 0.3, 1, 0.05], ['shadow', 'Text shadow', 0, 1, 0.05], ['font', 'Font', Object.keys(FONTS)], ['bold', 'Bold', ['on', 'off']]]],
+    ['Panels', [['opacity', 'Panel opacity', 0, 1, 0.05], ['width', 'Width', 150, 360, 2, 'px'], ['radius', 'Corner roundness', 0, 18, 1, 'px'], ['gap', 'Spacing', 2, 24, 1, 'px'], ['stripe', 'Side stripe', 0, 8, 1, 'px'], ['phoneScale', 'Size on phones', 0.6, 1.2, 0.02, 'x']]],
+    ['Colours', [['accent', 'Accent'], ['text', 'Text'], ['panel', 'Panel'], ['good', 'Done / good'], ['warn', 'Warning'], ['info', 'Info']]],
+    ['Notifications', [['feedTime', 'Stay on screen', 1, 12, 0.5, ' s'], ['feedMax', 'Most at once', 1, 8, 1, '']]]];
+  const sheet = gb.ui.sheet('sideStyle', 'Side panel style', () => renderStyle(), { side: true });
+  const fmt = (v, step, unit) => (+v).toFixed(step < 1 ? (step < 0.1 ? 2 : 1) : 0) + (unit || '');
+  function renderStyle() {
+    const h = [];
+    for (const [title, rows] of ROWS) {
+      h.push('<h2>' + title + '</h2>');
+      for (const r of rows) {
+        const [k, label] = r, val = ST[k];
+        let input;
+        if (Array.isArray(r[2])) input = '<select data-k="' + k + '">' + r[2].map((o) => '<option' + ((k === 'bold' ? (val ? 'on' : 'off') : val) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>';
+        else if (r.length === 2) input = '<input type="color" data-k="' + k + '" value="' + esc(val) + '">';
+        else input = '<input type="range" data-k="' + k + '" min="' + r[2] + '" max="' + r[3] + '" step="' + r[4] + '" value="' + val + '">';
+        h.push('<div class="tslider"><span>' + label + '</span>' + input + '<output>' + (r.length > 3 ? fmt(val, r[4], r[5]) : '') + '</output></div>');
+      }
+    }
+    h.push('<div class="row"><button type="button" data-a="preview">Show a preview</button><button type="button" data-a="reset">Reset</button><button type="button" data-a="copy">Copy for the game file</button></div>');
+    h.push('<p class="note">Changes show at once and are kept on this device. Copy puts them in the game file as "sidepanel": { "style": ... }, so every player sees them.</p>');
+    sheet.body.innerHTML = h.join('');
+  }
+  function setStyle(k, v) {
+    const row = ROWS.flatMap((q) => q[1]).find((r) => r[0] === k); if (!row) return;
+    if (Array.isArray(row[2])) { if (k === 'bold') v = v === true || v === 'on'; else if (!row[2].includes(v)) return; }
+    else if (row.length === 2) { if (!/^#[0-9a-f]{6}$/i.test(v)) return; }
+    else v = Math.max(row[2], Math.min(row[3], +v));
+    ST[k] = v; applyStyle();
+    const diff = {}; for (const key of Object.keys(STYLE0)) if (ST[key] !== Object.assign({}, STYLE0, CFG.style || {})[key]) diff[key] = ST[key];
+    try { localStorage.setItem(SKEY, JSON.stringify(diff)); } catch (err) { /* storage blocked */ }
+  }
+  sheet.body.addEventListener('input', (e) => {
+    const el = e.target, k = el.dataset.k; if (!k) return;
+    setStyle(k, el.type === 'range' ? +el.value : el.value);
+    const row = ROWS.flatMap((q) => q[1]).find((r) => r[0] === k), o = el.parentNode.querySelector('output');
+    if (o && row.length > 3) o.textContent = fmt(ST[k], row[4], row[5]);
+  });
+  sheet.body.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') setStyle(e.target.dataset.k, e.target.value); });
+  const preview = () => { notify('★ Achievement: Looking good'); notify('+12 ' + ((gb.config.economy && gb.config.economy.currency) || 'Coins'), { kind: 'gold' }); notify('Checkpoint'); notify('Watch out!', { kind: 'warn' }); };
+  gb.ui.tap(sheet.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    if (el.dataset.a === 'preview') preview();
+    if (el.dataset.a === 'reset') { Object.assign(ST, STYLE0, CFG.style || {}); try { localStorage.removeItem(SKEY); } catch (err) { /* storage blocked */ } applyStyle(); renderStyle(); }
+    if (el.dataset.a === 'copy') {
+      const style = {}; for (const key of Object.keys(STYLE0)) if (ST[key] !== STYLE0[key]) style[key] = ST[key];
+      gb.config.sidepanel = Object.assign({}, gb.config.sidepanel || {}, { style });
+      const text = JSON.stringify({ sidepanel: gb.config.sidepanel });
+      try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Copied (and set in this game file)'), () => gb.ui.toast('Set in this game file')); } catch (err) { gb.ui.toast('Set in this game file'); }
+    }
+  });
+  I.action('sideStyle', { keys: [], hint: '', players: 'one', touch: { label: 'Panel style', menu: true } });
+  gb.phase('input', () => { if (I.one.pressed('sideStyle')) sheet.toggle(); });
+
   return { S, notify, glyph,
     kit: {
       notify: (text, opts) => !!notify(text, opts), sideButtons: (list) => { if (list) S.buttons = list.slice(); return S.buttons.slice(); },
       sideLabel: (name, label) => { if (label === null) delete S.labels[name]; else S.labels[name] = label; },
       sidePanel: (on) => { if (on !== undefined) { S.on = !!on; classes(); } return S.on; },
+      sideStyle: (obj) => { if (obj) for (const [k, v] of Object.entries(obj)) setStyle(k, v); return Object.assign({}, ST); }, sideStyleSheet: (open) => (open === false ? sheet.close() : sheet.open()),
       sideFeed: () => S.feed.map((f) => f.text)
     } };
 });

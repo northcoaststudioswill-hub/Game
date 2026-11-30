@@ -36,5 +36,26 @@ module.exports = { query: '?', config: CFG, tests: [
       return { html, feed, hidden: document.getElementById('side').hidden, toastBack: getComputedStyle(document.getElementById('toast')).display !== 'none' || document.getElementById('toast').hidden };
     });
     t.ok(/dodge/.test(r.html) && !/jump/.test(r.html) && r.feed === 'Boss incoming' && r.hidden, JSON.stringify(r));
+  } },
+  { name: 'its look: sliders, colours and choices change it at once, stay on the device, and copy into the game file', run: async (t) => {
+    const r = await t.ev(() => {
+      const k = greybox.kit; k.sideStyleSheet(true);
+      const size = document.querySelector('#sideStyle input[data-k=size]'); size.value = '16'; size.dispatchEvent(new Event('input', { bubbles: true }));
+      const acc = document.querySelector('#sideStyle input[data-k=accent]'); acc.value = '#5ad1ff'; acc.dispatchEvent(new Event('input', { bubbles: true }));
+      const op = document.querySelector('#sideStyle input[data-k=opacity]'); op.value = '0.3'; op.dispatchEvent(new Event('input', { bubbles: true }));
+      const f = document.querySelector('#sideStyle select[data-k=font]'); f.value = 'mono'; f.dispatchEvent(new Event('change', { bubbles: true }));
+      k.sideStyle({ feedMax: 2, width: 9999 });
+      k.notify('a'); k.notify('b'); k.notify('c');
+      const side = document.getElementById('side'), cs0 = getComputedStyle(side), cs = { fontSize: cs0.fontSize, fontFamily: cs0.fontFamily, width: cs0.width };
+      const stored = JSON.parse(localStorage.getItem('greybox2-sidestyle:' + (greybox.gb.game.title || 'greybox')));
+      document.querySelector('#sideStyle [data-a=copy]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      const file = greybox.gb.config.sidepanel.style;
+      document.querySelector('#sideStyle [data-a=reset]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      return { font: cs.fontSize, family: cs.fontFamily, width: cs.width, feed: k.sideFeed().length, stored, file, after: k.sideStyle().size };
+    });
+    t.ok(parseFloat(r.font) >= 14 && /mono/i.test(r.family) && parseFloat(r.width) >= 316, 'live: ' + JSON.stringify([r.font, r.family, r.width]));
+    t.ok(r.feed === 2 && r.stored.accent === '#5ad1ff' && r.stored.opacity === 0.3, 'kept: ' + JSON.stringify(r.stored));
+    t.ok(r.file.size === 16 && r.file.font === 'mono' && r.after === 12.5, 'copied into the game file, then reset: ' + JSON.stringify(r.file));
+    await t.ev(() => { localStorage.removeItem('greybox2-sidestyle:' + (greybox.gb.game.title || 'greybox')); });
   } }
 ] };

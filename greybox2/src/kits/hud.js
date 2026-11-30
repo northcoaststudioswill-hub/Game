@@ -88,6 +88,7 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
   }
   // ---- the objective arrow (a place a game points at), and the minimap
   let objective = null;
+  const KEEPOUT = { right: 0, top: 0, bottom: 0 };
   const arrow = document.createElement('div'); arrow.id = 'hudarrow'; arrow.innerHTML = '<span></span><b></b>'; document.body.appendChild(arrow);
   function updateArrow() {
     const h = gb.character.ALL.find((c) => c.player === 0);
@@ -97,7 +98,8 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
     let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; }
     const k = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.85, 1); x /= k; y /= k;
     arrow.style.display = 'block';
-    arrow.style.left = ((x + 1) / 2 * innerWidth).toFixed(0) + 'px'; arrow.style.top = ((1 - y) / 2 * innerHeight).toFixed(0) + 'px';
+    const px = (x + 1) / 2 * innerWidth, py = (1 - y) / 2 * innerHeight, K = KEEPOUT;   // clear of a panel on the screen's edge (kits/sidepanel)
+    arrow.style.left = (!on && K.right && py > K.top && py < K.bottom ? Math.max(px, K.right + 30) : px).toFixed(0) + 'px'; arrow.style.top = ((1 - y) / 2 * innerHeight).toFixed(0) + 'px';
     arrow.firstChild.style.transform = on ? 'rotate(180deg)' : 'rotate(' + (Math.atan2(x, y) * 180 / Math.PI).toFixed(0) + 'deg)';
     const p = h.state.pos;
     arrow.lastChild.textContent = (objective.label ? objective.label + ' · ' : '') + Math.round(Math.hypot(p.x - objective.at[0], p.z - objective.at[2])) + ' m';
@@ -133,7 +135,7 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(S / 2, S / 2 - 9); g.lineTo(S / 2 - 6, S / 2 + 6); g.lineTo(S / 2 + 6, S / 2 + 6); g.closePath(); g.fill();   // you, facing up
   }
   gb.phase('ui', (dt) => { place(); updateBars(); updateFloaters(dt); updateArrow(); updateMinimap(); });
-  return { counter, number,
+  return { KEEPOUT, counter, number,
     kit: {
       hudCounter: (id, label, value) => counter(id, label, value), hudObjective: (at, label) => { objective = at ? { at, label } : null; },
       hudMinimap: (on, range) => { map.on = on === undefined ? !map.on : !!on; if (range) map.range = range; return map.on; }, hudNumber: (c, text) => number(c || gb.hero.hero, text)
