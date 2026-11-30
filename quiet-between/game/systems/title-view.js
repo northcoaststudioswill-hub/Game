@@ -55,7 +55,8 @@ export function start(ctx) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020306);
   const cam = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 1, 40000);
   const sun = new THREE.DirectionalLight(0xfff2dc, 3.2); sun.position.set(-300, 220, 260); scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0x5a7fa8, 0x1a1410, .35)); // Harbor's blue light from below
+  scene.add(new THREE.HemisphereLight(0x5a7fa8, 0x1a1410, .35));
+  const shine = new THREE.DirectionalLight(0x6f95c8, .9); shine.position.set(60, -400, 120); scene.add(shine); // Harbor's blue light from below
 
   // stars
   { const n = COARSE ? 1400 : 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
@@ -83,8 +84,14 @@ export function start(ctx) {
   // end caps: the forward cap holds the Berth Hall's great window (the still view of Harbor, for the rich)
   const capTex = canvas(512, 512, (x, W) => { x.fillStyle = '#5d5a53'; x.fillRect(0, 0, W, W); for (let i = 0; i < 24; i++) { x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.beginPath(); x.arc(W / 2, W / 2, 30 + i * 10, 0, 7); x.stroke(); }
     for (let k = 0; k < 12; k++) { x.save(); x.translate(W / 2, W / 2); x.rotate(k * Math.PI / 6); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(-4, 40, 8, 210); x.restore(); } });
-  for (const side of [-1, 1]) { const cap = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshStandardMaterial({ map: capTex, roughness: .8, metalness: .4 })); cap.rotation.y = side * Math.PI / 2; cap.position.x = side * LEN / 2; drum.add(cap); }
-  const win = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.5, .8) })); win.rotation.y = Math.PI / 2; win.position.set(LEN / 2 + .05, 11, 0); drum.add(win);
+  for (const side of [-1, 1]) { const cap = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshStandardMaterial({ map: capTex, emissiveMap: capTex, emissive: new THREE.Color(.16, .15, .14), roughness: .8, metalness: .4 })); /* a little light off the planet, so the plates read in shadow */ cap.rotation.y = side * Math.PI / 2; cap.position.x = side * LEN / 2; drum.add(cap); }
+  // the window: warm light behind old glass, held by a ring and twelve mullions (the Council's still view of Harbor)
+  const winTex = canvas(512, 512, (x, W) => { const g = x.createRadialGradient(W / 2, W * .58, 10, W / 2, W / 2, W / 2); g.addColorStop(0, '#fff1cf'); g.addColorStop(.55, '#f2b866'); g.addColorStop(1, '#9a5a2a');
+    x.fillStyle = g; x.fillRect(0, 0, W, W); x.strokeStyle = '#2a2420'; x.lineWidth = 10; x.beginPath(); x.arc(W / 2, W / 2, W * .3, 0, 7); x.stroke();
+    for (let k = 0; k < 12; k++) { x.save(); x.translate(W / 2, W / 2); x.rotate(k * Math.PI / 6); x.fillStyle = '#2a2420'; x.fillRect(-4, W * .1, 8, W * .42); x.restore(); }
+    x.fillStyle = '#2a2420'; x.beginPath(); x.arc(W / 2, W / 2, W * .1, 0, 7); x.fill();
+    for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(40,28,20,.55)'; x.fillRect(W * (.32 + i * .04), W * .74, 5, 12 + (i % 3) * 3); } }); // a few people at the glass
+  const win = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshBasicMaterial({ map: winTex })); win.rotation.y = Math.PI / 2; win.position.set(LEN / 2 + .05, 11, 0); drum.add(win);
   const winRim = new THREE.Mesh(new THREE.TorusGeometry(7.2, .6, 8, 64), ringM); winRim.rotation.y = Math.PI / 2; winRim.position.copy(win.position); drum.add(winRim);
   // the Spine: the zero-g axis, out through both caps. It doesn't turn with the drum on the outside (docks hold still)
   const spineM = new THREE.MeshStandardMaterial({ color: 0x8a857a, roughness: .5, metalness: .7 });
@@ -101,6 +108,34 @@ export function start(ctx) {
   { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([-LEN / 2 - 40 - rand() * 400, (rand() - .5) * 60 * (1 + rand()), (rand() - .5) * 90], i * 3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); M.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.2, sizeAttenuation: false, color: 0x8c8678 }))); }
 
+  // ---- the opening: a short flight round Meridian before the title shows (once a session; any button, key or tap skips).
+  // Three shots: along the turning hull; round to the forward cap and the Berth Hall's window; back and up until Harbor
+  // fills the bottom of the frame, settling into the title's own drift. Positions are in Meridian's frame (x along the drum).
+  const CINE = window.QB_CINE = { on: false, t: 0, len: 17 };
+  const SHOTS = [
+    { t0: 0, t1: 6.2, p0: [40, 41, 27], p1: [-8, 38, 31], q0: [-22, 20, -4], q1: [-62, 16, -6] },
+    { t0: 6.2, t1: 11.4, p0: [112, 40, 62], p1: [96, 30, 44], q0: [44, 0, 0], q1: [48, 3, 0] },
+    { t0: 11.4, t1: 17, p0: [74, 34, 74], p1: null, q0: [22, 0, 0], q1: null }];
+  const LINES = [[.8, 5.7, 'Meridian. Six voyage ships, welded end to end.'],
+    [6.6, 11, 'Twenty kilometres of patched hull, turning once every two minutes. Six hundred thousand people live on the inside of it.'],
+    [11.8, 16.4, 'And below her, Harbor: the world they crossed ten light-years to settle, and gave up on nearly three hundred years ago.']];
+  const ease = k => k * k * (3 - 2 * k), V = (a) => M.localToWorld(new THREE.Vector3(...a)), _p = new THREE.Vector3(), _q = new THREE.Vector3();
+  let capEl = null, barsEl = null, skipEl = null, fadeEl = null;
+  function cineEnd() { if (!CINE.on) return; CINE.on = false; document.documentElement.classList.remove('cine');
+    for (const el of [capEl, barsEl, skipEl]) el && el.remove(); if (fadeEl) { fadeEl.style.opacity = 0; setTimeout(() => fadeEl && fadeEl.remove(), 900); } }
+  CINE.skip = cineEnd;
+  const q = new URLSearchParams(location.search); let seen = false; try { seen = !!sessionStorage.getItem('qb-cine'); } catch (e) { }
+  if (!seen && !q.has('nocine') && G.phase === 'title') {
+    CINE.on = true; try { sessionStorage.setItem('qb-cine', '1'); } catch (e) { }
+    document.documentElement.classList.add('cine');
+    const mk = (id, html) => { const el = document.createElement('div'); el.id = id; el.innerHTML = html; document.body.appendChild(el); return el; };
+    barsEl = mk('cineBars', '<i></i><i></i>'); capEl = mk('cineCap', ''); skipEl = mk('cineSkip', 'Any button · skip'); fadeEl = mk('cineFade', '');
+    // any key, click or tap skips; it doesn't also press whatever the title has focused
+    const eat = e => { if (!CINE.on) return; e.preventDefault(); e.stopImmediatePropagation(); cineEnd(); };
+    addEventListener('keydown', eat, { capture: true }); addEventListener('pointerdown', eat, { capture: true });
+    addEventListener('gamepadconnected', () => CINE.on && cineEnd());
+  } else document.documentElement.classList.remove('cine');
+
   // the drawing: while the title is up, this scene replaces the level's
   let t = 0, last = performance.now();
   ctx.TITLE_VIEW = () => {
@@ -110,7 +145,20 @@ export function start(ctx) {
     // a slow drift around her, never quite still
     const a = .12 + Math.sin(t * .03) * .1, wide = innerWidth / innerHeight < 1 ? 1.75 : 1;
     cam.position.set(Math.sin(a) * 260 * wide, 95 + Math.sin(t * .05) * 6, Math.cos(a) * 260 * wide);
-    cam.lookAt(0, -10 * wide, 0); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+    cam.lookAt(0, -10 * wide, 0);
+    if (CINE.on) { // the opening flight, ending exactly where the drift above begins
+      CINE.t += dt; const ct = CINE.t, S = SHOTS.find(s => ct < s.t1) || SHOTS[2], k = ease(Math.min(1, Math.max(0, (ct - S.t0) / (S.t1 - S.t0))));
+      if (S.p1) { _p.copy(V(S.p0)).lerp(V(S.p1), k); _q.copy(V(S.q0)).lerp(V(S.q1), k); }
+      else { _p.copy(V(S.p0)).lerp(cam.position, k); _q.copy(V(S.q0)).lerp(new THREE.Vector3(0, -10 * wide, 0), k); }
+      if (wide > 1) _p.sub(_q).multiplyScalar(wide).add(_q); // a phone held upright sees less side to side: stand further off
+      cam.position.copy(_p); cam.lookAt(_q);
+      // a quick dip to black at each cut
+      const cut = SHOTS.slice(1).reduce((m, s) => Math.min(m, Math.abs(ct - s.t0)), 9); fadeEl.style.opacity = cut < .35 ? 1 - cut / .35 : ct < .6 ? 1 - ct / .6 : 0;
+      const line = LINES.find(([a0, a1]) => ct > a0 && ct < a1); capEl.textContent = line ? line[2] : ''; capEl.classList.toggle('on', !!line);
+      skipEl.classList.toggle('on', ct > 1.2);
+      if (ct >= CINE.len) cineEnd();
+    }
+    cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     renderer.setRenderTarget(null); renderer.render(scene, cam);
     return true;
   };

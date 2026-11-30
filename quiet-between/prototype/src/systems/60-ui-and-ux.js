@@ -195,7 +195,7 @@ function tipTick(dt) {
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   tip.gap -= dt;
-  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
+  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
     if (SAVE.tips[id]) continue; let ok = false; try { ok = cond(); } catch (e) { }
     if (!ok) continue;
@@ -277,6 +277,6 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK }); // for scripted checks
+Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

@@ -74,6 +74,8 @@ function padTick(now) {
   const dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8, ax = i => dz(R.axes[i] || 0);
   // the press that woke the controller up (browsers only report one after a button) isn't also a press of whatever's focused
   if (GP.fresh) { GP.fresh = false; GP.prev = Array.from({ length: 17 }, (_, i) => b(i)); return; }
+  // the opening flight over Meridian: any button skips it, and that press is spent (it doesn't also press the title)
+  if (window.QB_CINE && QB_CINE.on) { if (Array.from({ length: 17 }, (_, i) => down(i)).some(Boolean)) QB_CINE.skip(); GP.prev = Array.from({ length: 17 }, (_, i) => b(i)); return; }
   const dt = Math.min(.05, (now - (GP.t || now)) / 1000); GP.t = now;
   const layer = activeLayer();
   if (layer) {

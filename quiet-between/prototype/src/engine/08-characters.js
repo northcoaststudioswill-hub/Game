@@ -143,7 +143,9 @@ function suitTex(kind, trim) {
 
 // ---- reflections: a small cube of the room around Tender's head, rendered one face at a time over a few frames and
 // shared by every visor and hard plate in the scene, so a visor shows the strip lights and the fire you're standing near
-const ENV = { hide: [], rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
+// 8-bit, not half-float: a half-float capture can pick up an invalid value (NaN/inf) from something bright in the scene, and
+// every suit, visor and puddle that reflects it then renders solid black (seen on Harbor). 8-bit can't store one. Also lighter on phones.
+const ENV = { hide: [], rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
 ENV.cam = new THREE.CubeCamera(.15, 60, ENV.rt);
 function envTick() {
   if (SET.refl === false) return;

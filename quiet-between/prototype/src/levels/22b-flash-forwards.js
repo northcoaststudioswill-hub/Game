@@ -46,13 +46,13 @@ if (FF) {
   window.onboardRender = onboardRender;
   const STEPS = () => [['move', 'Move'], ['look', 'Look around'], ['filt', `Take the yellow spare filter (${KEY.use})`], ['core', 'Take the data core'], ['strike', `Strike (${KEY.atk})`], ['dodge', `Dodge (${KEY.dg})`], ['bank', 'Bank the core at the skiff']];
   const step = { on: MISSION === 'coldopen' && !SAVE.tutDone, done: {}, sx: null, yaw: null };
-  function stepsTick() { if (!step.on || G.phase !== 'play' || $('onboard')) return; const p = player, D = step.done;
+  function stepsTick() { G.firstSteps = step.on; if (!step.on || G.phase !== 'play' || $('onboard') || !HBS.landed) return; const p = player, D = step.done;
     if (step.sx === null) { step.sx = p.x; step.sz = p.z; step.yaw = camYaw; }
     if (Math.hypot(p.x - step.sx, p.z - step.sz) > 3) D.move = 1; if (Math.abs(camYaw - step.yaw) > .8) D.look = 1;
     const it = id => HBS.items.find(i => i.id === id); if (it('co-filt') && it('co-filt').taken) D.filt = 1; if (it('co-core') && it('co-core').taken) D.core = 1;
     if (['jab', 'cross', 'knee', 'heavy', 'charging', 'takedown'].includes(p.state)) D.strike = 1; if (p.state === 'dodge' || p.state === 'counter') D.dodge = 1; if (FS.done) D.bank = 1;
     const el = $('tut'); el.hidden = false; el.innerHTML = '<b>FIRST STEPS</b>' + STEPS().map(([k, l]) => `<div class="${D[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
-    if (STEPS().every(([k]) => D[k])) { step.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); } }
+    if (STEPS().every(([k]) => D[k])) { step.on = false; G.firstSteps = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); } }
   function startIntro() {
     const c = document.createElement('div'); c.id = 'ffCard'; c.textContent = F.card; document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
     objective(F.want === 'co-core' ? 'Get the data core to the skiff' : 'Get the chamber to the skiff');

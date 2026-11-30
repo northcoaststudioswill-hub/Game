@@ -1061,7 +1061,9 @@ function suitTex(kind, trim) {
 
 // ---- reflections: a small cube of the room around Tender's head, rendered one face at a time over a few frames and
 // shared by every visor and hard plate in the scene, so a visor shows the strip lights and the fire you're standing near
-const ENV = { hide: [], rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
+// 8-bit, not half-float: a half-float capture can pick up an invalid value (NaN/inf) from something bright in the scene, and
+// every suit, visor and puddle that reflects it then renders solid black (seen on Harbor). 8-bit can't store one. Also lighter on phones.
+const ENV = { hide: [], rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
 ENV.cam = new THREE.CubeCamera(.15, 60, ENV.rt);
 function envTick() {
   if (SET.refl === false) return;
@@ -2483,13 +2485,13 @@ if (FF) {
   window.onboardRender = onboardRender;
   const STEPS = () => [['move', 'Move'], ['look', 'Look around'], ['filt', `Take the yellow spare filter (${KEY.use})`], ['core', 'Take the data core'], ['strike', `Strike (${KEY.atk})`], ['dodge', `Dodge (${KEY.dg})`], ['bank', 'Bank the core at the skiff']];
   const step = { on: MISSION === 'coldopen' && !SAVE.tutDone, done: {}, sx: null, yaw: null };
-  function stepsTick() { if (!step.on || G.phase !== 'play' || $('onboard')) return; const p = player, D = step.done;
+  function stepsTick() { G.firstSteps = step.on; if (!step.on || G.phase !== 'play' || $('onboard') || !HBS.landed) return; const p = player, D = step.done;
     if (step.sx === null) { step.sx = p.x; step.sz = p.z; step.yaw = camYaw; }
     if (Math.hypot(p.x - step.sx, p.z - step.sz) > 3) D.move = 1; if (Math.abs(camYaw - step.yaw) > .8) D.look = 1;
     const it = id => HBS.items.find(i => i.id === id); if (it('co-filt') && it('co-filt').taken) D.filt = 1; if (it('co-core') && it('co-core').taken) D.core = 1;
     if (['jab', 'cross', 'knee', 'heavy', 'charging', 'takedown'].includes(p.state)) D.strike = 1; if (p.state === 'dodge' || p.state === 'counter') D.dodge = 1; if (FS.done) D.bank = 1;
     const el = $('tut'); el.hidden = false; el.innerHTML = '<b>FIRST STEPS</b>' + STEPS().map(([k, l]) => `<div class="${D[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
-    if (STEPS().every(([k]) => D[k])) { step.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); } }
+    if (STEPS().every(([k]) => D[k])) { step.on = false; G.firstSteps = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); } }
   function startIntro() {
     const c = document.createElement('div'); c.id = 'ffCard'; c.textContent = F.card; document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
     objective(F.want === 'co-core' ? 'Get the data core to the skiff' : 'Get the chamber to the skiff');
@@ -5739,7 +5741,7 @@ function tipTick(dt) {
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   tip.gap -= dt;
-  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
+  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
     if (SAVE.tips[id]) continue; let ok = false; try { ok = cond(); } catch (e) { }
     if (!ok) continue;
@@ -5821,7 +5823,7 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK }); // for scripted checks
+Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 // ---------------------------------------------------------------- controllers
@@ -5900,6 +5902,8 @@ function padTick(now) {
   const dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8, ax = i => dz(R.axes[i] || 0);
   // the press that woke the controller up (browsers only report one after a button) isn't also a press of whatever's focused
   if (GP.fresh) { GP.fresh = false; GP.prev = Array.from({ length: 17 }, (_, i) => b(i)); return; }
+  // the opening flight over Meridian: any button skips it, and that press is spent (it doesn't also press the title)
+  if (window.QB_CINE && QB_CINE.on) { if (Array.from({ length: 17 }, (_, i) => down(i)).some(Boolean)) QB_CINE.skip(); GP.prev = Array.from({ length: 17 }, (_, i) => b(i)); return; }
   const dt = Math.min(.05, (now - (GP.t || now)) / 1000); GP.t = now;
   const layer = activeLayer();
   if (layer) {
@@ -6014,6 +6018,7 @@ const QB_CTX = {
   get NUM() { return NUM; },
   get cap1() { return cap1; },
   get countLine() { return countLine; },
+  get capEl() { return capEl; },
   get say() { return say; },
   get flushStale() { return flushStale; },
   get L() { return L; },
@@ -6068,6 +6073,7 @@ const QB_CTX = {
   get LDS() { return LDS; },
   get ldCharter() { return ldCharter; },
   get MKT() { return MKT; },
+  get mk() { return mk; },
   get lightning() { return lightning; },
   get stand() { return stand; },
   get standAdd() { return standAdd; },
