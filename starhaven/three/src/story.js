@@ -194,6 +194,7 @@
       await run(async () => { await wait(1.2); await lines([['narr', 'The alpha lies down in the snow it came out of, and does not get up.'], ['wren', 'Something by the mouth of the den. Leather. A buckle.'], ['wren', '... Father\'s satchel.', 'surprise']]); });
     }
     if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
+    if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
@@ -204,7 +205,7 @@
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
-    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' ? 'stone' : 'snow';
+    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
@@ -213,6 +214,11 @@
     if (below && !St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
     if (St.step === 'ch1') ch1Tick(p);
+    if (St.step === 'ring' && !St.busy && S.ring.built) {   // into the sand: the first lesson; onto the pit's ledge: the run
+      const lx = p.pos.x - RXp();
+      if (S.ring.phase === 0 && S.ring.armed && Math.hypot(lx, p.pos.z) < 8.5) run(() => ringLesson(1));
+      else if (S.ring.pitOpen && !S.ring.run && p.pos.z > 15.6 && p.pos.z < 18.6) { S.ring.startRun(); setButtons(true); S.ui.toast(S.input.touch ? 'JUMP, JUMP again in the air, DASH: across to the bell' : 'Jump (K/Space), jump again in the air, dash (B): across to the bell'); }
+    }
     if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
@@ -1057,7 +1063,7 @@
       S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Go into the square'); moveCaelum(-8, 36, 0.4);
     }
   }
-  St.toCheckpoint = () => { if (St.step === 'ash' && !St.busy) run(ashDown); };
+  St.toCheckpoint = () => { if (St.step === 'ash' && !St.busy) run(ashDown); if (St.step === 'ring' && !St.busy) run(ringDown); };
   async function ashDown() {
     await S.ui.fade(true); const p = A().player, X = AX(), cz = S.ash.checkpoint;
     S.ash.resetZone(); p.pos.set(X, 0, cz); p.yaw = 0; p.hp = S.T.hearts; p.ink = 3; p.state = 'free'; S.ui.wings(); S.cam.snapBehind();
@@ -1080,7 +1086,105 @@
       ['caelum', 'Three days, Wren.', 'smile'], ['wren', 'Then I\'ll need more paint.', 'smile']]);
     S.ui.cine(false); await S.ui.fade(true);
     S.save.put('ash', null);   /* done: from the chapter list it starts fresh */
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpRing'); } catch (e) {}
     await S.ui.page('END OF THE INTERLUDE · THE ASH YARD', null, 'She can paint a bridge, and a wall of light, and she has stood in front of something three times her size and not run. The Dawn is three days out. Next: Chapter 2, the Five. Thank you for playing.');
+    location.reload();
+  }
+
+  // ---------------------------------------------------------------- Chapter 2 · The Five: the Training Ring
+  // The morning after the Ash Yard. Behind the Five's house, Garrick (the general, the brawler, the big brother) teaches
+  // her to fight like someone who means to live: the parry, the way she already moves (roll INTO the swing at the last
+  // moment); the counter; a spar for real; then his glass pit, against the clock.
+  St.jumpRing = () => run(ringBegin);
+  const RXp = () => S.ring.RX;
+  const garrick = () => { const a = A(); let g = a.npcs.find(n => n.id === 'garrick'); if (!g) g = a.addNpc('garrick', 'garrick', RXp() + 2, 3, Math.PI); return g; };
+  async function ringBegin() {
+    const a = A(), p = a.player; S.save.reach('jumpRing'); S.ring.build(); const X = RXp();
+    St.step = 'ring'; St.forceHour = null; St.hourSpeed = null; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); }
+    if (a.star) a.star.g.visible = false;
+    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    const g = garrick(); Object.assign(g, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkGarrick }); g.fig.anim.storyExpr = null;
+    const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: 'cross', walkTo: null, talk: null });
+    cl.pos.set(X - 13.2, 1.0, -2); cl.yaw = Math.PI / 2;   // up in the stands, watching
+    S.ring.phase = 0; S.ring.parries = 0; S.ring.counters = 0;
+    await S.ui.page('CHAPTER 2 · THE FIVE', null, 'The morning after the Ash Yard. Caelum\'s sworn circle keeps a house at the top of the city, and behind it a ring of raked sand where the biggest of them waits with two practice blades and a grin.');
+    p.pos.set(X, 0, -12); p.yaw = 0; g.pos.set(X, 0, -1); g.yaw = Math.PI; S.cam.snapBehind();
+    S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.ring = 1;
+    S.ui.cine(true); S.cam.move(v3(X + 4, 1.9, -9), v3(X, 1.5, -2), v3(X + 3, 1.8, -8), v3(X, 1.5, -2), 5, 40);
+    await S.ui.fade(false);
+    await lines([['garrick', 'So this is the one who made the Ash Warden lie down. You\'re shorter than the story.', 'smile'],
+      ['wren', 'You\'re exactly as big as the story.', 'fierce'],
+      ['garrick', 'Ha! Garrick. I keep the Ring, and I keep this lot alive when they forget to duck. Caelum says you fight like a hunter.'],
+      ['garrick', 'A hunter waits and runs. In a war you can\'t always run. So I\'m going to teach you to stand your ground. The way you already move.']]);
+    S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE TRAINING RING', 'Behind the Five\'s house, where Garrick teaches');
+    S.ui.goal('Step into the Ring'); S.ring.armed = true;
+  }
+  async function talkGarrick() {
+    await lines([['garrick', S.ring.phase >= 4 ? 'Go on, the bell won\'t ring itself. Well. It might. It\'s that kind of city.' : 'Into the sand, little hunter.', 'smile']]);
+  }
+  // the lessons, one after another, each starting when the last is done
+  async function ringLesson(n) {
+    const g = garrick(), p = A().player, X = RXp(); S.ring.phase = n;
+    if (n === 1) {
+      await lines([['garrick', 'Rule one. When something swings at you, you don\'t run away from it. You go INTO it.', 'fierce'],
+        ['garrick', 'Watch the blade. When it glints, I\'m coming. Roll at me, right as it comes, and you\'ll turn it aside. A parry.'],
+        ['garrick', 'Three of them. I\'ll go slow. Ish.', 'smile']]);
+      S.ui.toast(S.input.touch ? 'When his blade glints, ROLL toward him just as he swings: a parry' : 'When his blade glints, roll (K or Space) toward him just as he swings: a parry');
+      S.ui.goal('Parry Garrick three times · 0 of 3'); S.ring.spar(0);
+    } else if (n === 2) {
+      await lines([['garrick', 'Good! Feel that? I\'m wide open after. That\'s your moment, and it\'s short.', 'smile'],
+        ['garrick', 'Parry, then cut me straight away. That\'s a counter. It\'s the only cut of yours that gets through my guard. Two of them.']]);
+      S.ui.toast(S.input.touch ? 'Parry, then STRIKE straight away: a counter' : 'Parry, then strike (J) straight away: a counter'); S.ui.goal('Parry, then counter · 0 of 2'); S.ring.spar(1);
+    } else if (n === 3) {
+      await lines([['garrick', 'Now for real. I won\'t go easy and I won\'t go slow. Put me on my back.', 'fierce'], ['caelum', 'Don\'t break him, Wren. We need him for the war.', 'smile'], ['garrick', 'Oh, very funny.']]);
+      S.ui.goal('Spar with Garrick'); const w = S.ring.spar(2); w.st = w.t - 1;
+    }
+  }
+  async function ringEvent(name, w) {
+    const R = S.ring, F2 = F;
+    if (name === 'down') { await run(ringDown); return; }
+    if (name === 'parry') {
+      if (R.phase === 1) { S.ui.goal('Parry Garrick three times · ' + Math.min(3, R.parries) + ' of 3'); if (R.parries >= 3 && !F2.ringP) { F2.ringP = 1; R.hold = true; await run(async () => { await wait(0.8); R.endSpar(); R.hold = false; await ringLesson(2); }); } }
+      return; }
+    if (name === 'counter') {
+      if (R.phase === 2) { S.ui.goal('Parry, then counter · ' + Math.min(2, R.counters) + ' of 2'); if (R.counters >= 2 && !F2.ringC) { F2.ringC = 1; R.hold = true; await run(async () => { await wait(0.8); R.endSpar(); R.hold = false; await ringLesson(3); }); } }
+      return; }
+    if (name === 'sparHit' && !F2.toldInto) { F2.toldInto = 1; S.ui.toast('Too early or too late: roll toward him just as the blade comes'); return; }
+    if (name === 'sparBlock' && !F2.toldBlock) { F2.toldBlock = 1; S.ui.toast('He blocks a plain cut. Parry first, then cut while he is open.'); return; }
+    if (name === 'sparDone') { await run(ringSparDone); return; }
+    if (name === 'pitFall') { await run(pitReset); return; }
+    if (name === 'pitTime') { await run(async () => { await lines([['garrick', 'Time! Again. The glass doesn\'t care how hard you tried.']]); await pitReset(true); }); return; }
+    if (name === 'pitDone') { await run(ringEnd); return; }
+  }
+  async function ringSparDone() {
+    const R = S.ring, g = garrick(), p = A().player; await wait(1.2); R.endSpar(); R.phase = 4;
+    S.ui.cine(true); const mid = v3((g.pos.x + p.pos.x) / 2, 1.4, (g.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 3.5, 1.8, mid.z - 2.5), mid, v3(mid.x + 3, 1.7, mid.z - 2), mid, 4, 40);
+    g.pose = 'cheer'; await lines([['garrick', 'Ha! HA! All right. All right, I yield. You\'re a menace. Caelum, she\'s a menace.', 'smile'], ['caelum', 'I did say.', 'smile'],
+      ['garrick', 'One more thing before breakfast. The glass pit. The Iron King\'s things move fast and they come from above. So: across the glass, ring the bell, before the sand runs out.'],
+      ['garrick', 'Jump, jump again off nothing, dash. You know how. You did it falling out of the sky.']]); g.pose = null;
+    S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Go down to the glass pit'); R.pitOpen = true;
+  }
+  async function pitReset(timeUp) {
+    const R = S.ring, p = A().player, X = RXp(); await S.ui.fade(true); R.endRun(); p.pos.set(X, 0, 16.4); p.yaw = 0; p.vx = p.vz = 0; S.cam.snapBehind(); R.falling = false;
+    await S.ui.fade(false); if (!timeUp && !F.toldPit) { F.toldPit = 1; await lines([['garrick', 'Down you go! Up you get. From the start, the clock with it.']]); } R.startRun(); setButtons(true);
+  }
+  async function ringDown() {
+    await S.ui.fade(true); const p = A().player, R = S.ring, X = RXp(), lvl = R.foe ? R.foe.lvl : null; R.endSpar(); R.endRun(); setButtons(false);
+    p.pos.set(X, 0, -8); p.yaw = 0; p.hp = S.T.hearts; p.ink = 3; p.state = 'free'; S.ui.wings(); S.cam.snapBehind(); if (S.cam.lock) S.cam.lock = null; await S.ui.fade(false);
+    await lines([['garrick', 'Up! You\'re not hurt, you\'re surprised. Again.', 'smile']]); if (lvl != null) R.spar(lvl);
+  }
+  async function ringEnd() {
+    const R = S.ring, p = A().player, X = RXp(); R.endRun(); setButtons(false); await wait(0.8);
+    const g = garrick(); g.pos.set(X - 2, 0, R.BELL.z - 1); g.yaw = 0.6; g.hidden = false;
+    S.ui.cine(true); S.cam.move(v3(X + 4, 2.4, R.BELL.z - 5), v3(X, 1.6, R.BELL.z), v3(X + 3, 2.2, R.BELL.z - 4), v3(X, 1.6, R.BELL.z), 5, 42);
+    await lines([['narr', 'The bell rings out over the whole top of the city, and somewhere a window opens and someone shouts something rude.'],
+      ['garrick', 'With time to spare. Do you know how long it took Iris the first time? Don\'t tell her I told you. Four goes.', 'smile'],
+      ['wren', 'Is there breakfast? You said breakfast.', 'smile'], ['garrick', 'There is breakfast. And then there\'s Thane, and his Library, and you\'ll wish you were back here with me.']]);
+    S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('THE TRAINING RING', null, 'She can turn a blade aside by going into it, and cut back while it is still recovering, and cross the glass with the clock running. Next in Chapter 2: the Library, and what her paint really is. Thank you for playing this far.');
     location.reload();
   }
 })(window.SH);

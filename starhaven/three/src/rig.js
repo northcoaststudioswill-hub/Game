@@ -20,6 +20,8 @@
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
               belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+    garrick: { h: 1.92, build: 0.95, skin: '#b8805c', hair: '#241812', hairD: '#120a06', hairL: '#4a3424', eye: '#6a4a2a', top: '#6a2a2e', topD: '#4a1a1e', trim: '#c8a060', legs: '#2a2430', boots: '#3a2618',
+              belt: '#4a2a1a', hairStyle: 'short', beard: '#241812', tunic: 0.42, pauldron: '#7a7a8a', bracer: '#3a2618', collar: '#c8a060' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -1007,6 +1009,9 @@
     } else if (m === 'talk') {   // a hand that comes up as they speak, a tilt of the head
       const g = Math.sin(st.t * 2.6) * 0.5 + 0.5;
       set('shR', -0.45 - g * 0.35, 0.2, -0.25); set('elR', -1.1 - g * 0.3); set('wrR', 0, 0.4, 0); set('head', Math.sin(st.t * 3.7) * 0.06, 0, Math.sin(st.t * 1.3) * 0.06);
+    } else if (m === 'parry') {   // the deflect: both blades up and crossed, her weight back, the shock of it in her arms
+      const q = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2); set('shR', -1.7 * q, 0.6, -0.3); set('elR', -1.6); set('wrR', 0.4, 0, 0); set('shL', -1.5 * q, -0.6, 0.3); set('elL', -1.7); set('wrL', 0.4, 0, 0);
+      set('spine', -0.12, 0.2, 0); set('hipR', -0.3); set('kneeR', 0.5); set('hipL', 0.25); set('kneeL', 0.45); lean = -0.12; bob = -0.04 * H;
     } else if (m === 'hurt') { set('spine', -0.35); set('neck', -0.3); set('shR', -0.6, 0, -0.6); set('shL', -0.6, 0, 0.6); lean = -0.15; }
     else if (m === 'kneel') { set('hipR', -1.4); set('kneeR', 1.5); set('hipL', -0.2); set('kneeL', 2.4); set('ankL', 0.9); set('spine', 0.25); set('neck', 0.3); bob = -H * 0.24; }
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
@@ -1021,7 +1026,7 @@
       set('spine', -0.04 * r, -0.5, 0); set('chest', -p * 0.2, 0, 0); set('neck', p * 0.4, 0.45, 0); }
     // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
     if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
-      const holdD = (m === 'attack' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.32;
+      const holdD = (m === 'attack' || m === 'parry' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.32;
       st['curl' + n] = S.damp(st['curl' + n] == null ? 0.45 : st['curl' + n], c, 12, dt); const cv = st['curl' + n];
       J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
       J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
@@ -1070,7 +1075,7 @@
       if (st.nod > 0) J.neck.rotation.x += Math.sin((1 - st.nod) * Math.PI) * 0.12; if (st.tilt > 0) J.head.rotation.z += Math.sin(Math.min(1, (1 - st.tilt) * 3) * Math.PI / 2) * 0.12 * Math.min(1, st.tilt * 4);
       J.headRig.update(ex, bl, st.mo, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, st.mv, sp || a.listening || !!a.say); }
     // ---- the daggers, the bow
-    if (J.daggers) { const out = m === 'attack' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
+    if (J.daggers) { const out = m === 'attack' || m === 'parry' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
     if (J.bowM) {
       const inHand = m === 'bow' || (a.release || 0) > 0;
       if (inHand && J.bowM.parent !== J.gripL) { J.gripL.add(J.bowM); J.bowM.scale.setScalar(1); }

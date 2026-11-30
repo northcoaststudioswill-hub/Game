@@ -6,8 +6,8 @@
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
-  const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
+  U.NAMES = { garrick: 'Garrick', wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
+  const FACE = { garrick: 'bram', wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null, howDone = null;
 
   U.blocking = () => !!(pending || choosing || pageDone || howDone || !$('title').hidden);

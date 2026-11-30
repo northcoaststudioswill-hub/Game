@@ -41,7 +41,7 @@
   S.startAt = startAt;
   // ---- saving: the furthest part reached, and every part reached, kept in this browser
   const CHAPTERS = [['begin', 'PROLOGUE', 'Hollowmere at dusk'], ['jumpDawn', 'THE DAWNHOLD', 'Above the Horizon'], ['jumpUmbra', 'THE UMBRA', 'The cell, the debt, the Weighing'],
-    ['jumpClimb', 'THE CLIMB', 'The broken stair, and the dark'], ['jumpCh1', 'CHAPTER 1 · ASHES', 'Starhaven, the lamps, the roof'], ['jumpAsh', 'INTERLUDE · THE ASH YARD', 'Paint, and the ash that walks']];
+    ['jumpClimb', 'THE CLIMB', 'The broken stair, and the dark'], ['jumpCh1', 'CHAPTER 1 · ASHES', 'Starhaven, the lamps, the roof'], ['jumpAsh', 'INTERLUDE · THE ASH YARD', 'Paint, and the ash that walks'], ['jumpRing', 'CHAPTER 2 · THE FIVE', 'The Training Ring, the parry, the glass pit']];
   S.save = {
     get() { try { return JSON.parse(localStorage.getItem('starhaven3d.save') || '{}'); } catch (e) { return {}; } },
     put(k, v) { try { const s = S.save.get(); s[k] = v; localStorage.setItem('starhaven3d.save', JSON.stringify(s)); } catch (e) {} },   // progress within a part
@@ -76,7 +76,7 @@
     S.input.frame(dt);
     S.fx.tick(dt); let gdt = dt * S.fx.scale; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {
-      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt);
+      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); S.ring.tick(gdt);
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
     S.world.tick(dt, t);

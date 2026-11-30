@@ -55,6 +55,8 @@
         if (p.k < 0.45) { p.pos.x += Math.sin(p.yaw) * dt * 2.4; p.pos.z += Math.cos(p.yaw) * dt * 2.4; }
         if (p.k >= 1) { if (p.queued && p.combo < 2) { p.combo++; startAttack(p, true); } else { p.state = 'free'; p.combo = 0; } }
       }
+    } else if (p.state === 'parry') {
+      p.k = (p.t - p.st) / 0.34; if (I.take('attack')) { startAttack(p); } else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'roll') {
       p.k = (p.t - p.st) / T.rollTime; const sp = T.rollSpeed * (1 - p.k * 0.5);
       if (I.take('bow') && p.fig.J.bowM) p.quickShot = true;   /* asked for mid-roll: a snap shot as she comes up */
@@ -102,7 +104,7 @@
     p.squash = S.damp(p.squash || 0, 0, 12, dt); f.group.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);   // a little squash when she lands hard
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;
-    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
+    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' ? 'attack' : p.state === 'parry' ? 'parry' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
     a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.pivot = Math.max(0, (p.pivotT || 0) / 0.2); a.pivotDir = p.pivotDir; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; if (p.state === 'bow') a.lastPitch = a.aimPitch;
     p.fullT = p.state === 'bow' && p.draw >= 1 ? (p.fullT || 0) + dt : 0; a.fullT = p.fullT; p.releaseT = Math.max(0, (p.releaseT || 0) - dt); a.release = p.releaseT / 0.38; a.speaking = p.speaking;
@@ -121,13 +123,14 @@
     if (p.air) p.vy = Math.max(p.vy, 0.6); S.audio.sfx('roll'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#a888ff', '#ffffff'], 10, 3, 0.25, { life: 0.4 });
   }
   function climbFall(p, dt) {
-    const U = S.umbra; p.vy = (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : 1); p.pos.y += p.vy * dt;
+    const U = p.plat || S.umbra; p.vy = (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : 1); p.pos.y += p.vy * dt;
     U.pushOut(p.pos);
     const g = U.groundAt(p.pos.x, p.pos.z, p.pos.y);
     if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) { S.audio.sfx('step'); p.squash = Math.min(0.16, -p.vy * 0.015); } p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
     else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
     if (p.coyote > 0) p.coyote -= dt;
-    if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
+    if (p.plat && p.plat.onFall) { if (p.pos.y < p.plat.fallY) p.plat.onFall(p); }
+    else if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
   }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
@@ -144,7 +147,11 @@
     const tg = S.cam.lock || nearestFoe(p, 9); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
   }
   function startRoll(p, mx, mz, mag) {
-    if (p.cool > 0) return; const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
+    if (p.cool > 0) return;
+    { const fdx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), fdz = mag > 0.2 ? mz / mag : Math.cos(p.yaw);   // a roll INTO a swing as it comes: a parry
+      const par = A.wolves.find(w => !w.dead && !w.gone && w.parryWin && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 3.4 && ((w.pos.x - p.pos.x) * fdx + (w.pos.z - p.pos.z) * fdz) / (Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) || 1) > 0.35);
+      if (par) { parry(p, par); return; } }
+    const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
     const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
     if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
@@ -159,6 +166,14 @@
     S.fx.burst(v3(p.pos.x, p.pos.y + 0.15, p.pos.z), S.world.inUmbra(p.pos.z) ? ['#a888ff', '#ffffff'] : ['#ffffff', '#e8ecff'], 8, 2.2, 0.2, { up: 1.2, life: 0.5, grav: 4 });   // a spray as she goes down
   }
   function nearestFoe(p, r) { let b = null, bd = r; for (const w of A.wolves) { if (w.dead || w.gone) continue; const d = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z); if (d < bd) { bd = d; b = w; } } return b; }
+  function parry(p, w) {
+    p.state = 'parry'; p.st = p.t; p.k = 0; p.counter = 1.8; p.inv = Math.max(p.inv, 0.6); p.yaw = Math.atan2(w.pos.x - p.pos.x, w.pos.z - p.pos.z); p.vx = p.vz = 0; p.cool = 0;
+    const at = v3((w.pos.x + p.pos.x) / 2, p.pos.y + 1.2, (w.pos.z + p.pos.z) / 2);
+    S.fx.burst(at, ['#ffffff', '#ffe8a0', '#9fe8ff'], 26, 6, 0.3, { life: 0.4 }); S.fx.burst(at, '#ffffff', 1, 0, 2.2, { life: 0.14 });
+    S.audio.sfx('clang'); S.audio.sfx('chime'); S.cam.shake(0.6); A.hitstop = 0.12; S.fx.slow(0.25, 0.4); S.cam.punch = 1;
+    if (w.mod && w.mod.onParry) w.mod.onParry(w, p); A.parries = (A.parries || 0) + 1;
+    if (!S.flags.toldParry) { S.flags.toldParry = true; S.ui.toast('Parried! Strike now to counter'); }
+  }
   function hitFront(p) {
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     for (const w of A.wolves) {
@@ -287,7 +302,7 @@
   };
   A.hurtWolf = function (w, dmg, nx, nz, o) {
     dmg *= S.diff().out;   // how much a cut takes off, by difficulty
-    if (w.kind) return S.ash.hurt(w, dmg, nx, nz, o);   // the ash that walks has its own rules
+    if (w.kind) return (w.mod || S.ash).hurt(w, dmg, nx, nz, o);   // the ash that walks has its own rules
     if (w.dead) return;
     if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
       if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w);
@@ -307,7 +322,7 @@
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
-      if (w.gone) continue; if (w.kind) { S.ash.updateFoe(w, dt); continue; }
+      if (w.gone) continue; if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }
       w.t += dt; const g = w.g, U = g.userData;
       const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz);
       let sp = 0;
