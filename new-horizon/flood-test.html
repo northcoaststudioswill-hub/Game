@@ -3036,15 +3036,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var STAIRWELLS = [
     { id: 'S-A', decks: ['D', 'C', 'B', 'A'], x0: 6, x1: 9, z0: 12, z1: 14.2, dir: 1 },
     { id: 'S-3', decks: ['D', 'C', 'B'], x0: 23, x1: 26, z0: 13, z1: 15.2, dir: 1 },
-    { id: 'S-G', decks: ['D', 'C', 'B'], x0: 44, x1: 47, z0: 13.4, z1: 15.6, dir: 1 },
+    { id: 'S-G', decks: ['D', 'C', 'B'], x0: 43, x1: 48.2, z0: 4.6, z1: 7.8, dir: -1, run: 2.8, open: true },
     { id: 'S-F', decks: ['E', 'D', 'C', 'B', 'A'], x0: 66, x1: 69, z0: 12.6, z1: 14.8, dir: -1 }
   ];
-  var SW_RUN = 1.8, SW_T = 0.08; // half-flight run (m), wall thickness
+  var SW_RUN = 1.8, SW_T = 0.08; // default half-flight run (m), wall thickness
+  // the grand atrium: an open void from deck D up through C and B around the grand staircase, ringed by balustrades
+  var ATRIUM = { decks: ['D', 'C', 'B'], x0: 43, x1: 48.2, z0: 4.05, z1: 8.4, stair: 'S-G' };
   STAIRWELLS.forEach(function (w) {
-    w.W = w.z1 - w.z0; w.len = w.x1 - w.x0; w.xn = w.dir > 0 ? w.x0 : w.x1; w.zc = (w.z0 + w.z1) / 2;
+    w.W = w.z1 - w.z0; w.len = w.x1 - w.x0; w.xn = w.dir > 0 ? w.x0 : w.x1; w.zc = (w.z0 + w.z1) / 2; w.run = w.run || SW_RUN;
     w.rises = w.decks.slice(0, -1).map(function (k, i) { return DECKS[w.decks[i + 1]].y - DECKS[k].y; });
     w.decks.forEach(function (k, i) {
-      var D = DECKS[k], xf = w.dir > 0 ? w.x1 : w.x0, xd = w.xn + w.dir * SW_RUN, add = [];
+      var D = DECKS[k], xf = w.dir > 0 ? w.x1 : w.x0, xd = w.xn + w.dir * w.run, add = [];
       add.push([w.x0, w.z0 - SW_T, w.x1, w.z0], [w.x0, w.z1, w.x1, w.z1 + SW_T]); // long sides
       add.push(w.dir > 0 ? [xf, w.z0 - SW_T, xf + SW_T, w.z1 + SW_T] : [xf - SW_T, w.z0 - SW_T, xf, w.z1 + SW_T]); // far end
       add.push([Math.min(w.xn, xd), w.zc - SW_T / 2, Math.max(w.xn, xd), w.zc + SW_T / 2]); // divider between the flights
@@ -3052,13 +3054,26 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var gx = w.dir > 0 ? [w.xn - SW_T, w.xn] : [w.xn, w.xn + SW_T];
       if (i === w.decks.length - 1) add.push([gx[0], w.z0, gx[1], w.zc]);
       if (i === 0) add.push([gx[0], w.zc, gx[1], w.z1]);
-      add.forEach(function (b) { D.walls.push(b); D.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }); });
+      add.forEach(function (b) { if (!w.open) D.walls.push(b); D.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }); });
+      if (w.open) { w.rails = w.rails || {}; w.rails[k] = add; }
       // the grid (people's pathfinding) treats the shaft as solid; people climb it on their own path
       for (var gx2 = Math.floor(w.x0 / CS); gx2 <= Math.floor(w.x1 / CS); gx2++) for (var gz = Math.floor(w.z0 / CS); gz <= Math.floor(w.z1 / CS); gz++) if (gx2 >= 0 && gx2 < GW && gz >= 0 && gz < GH) D.lab[gx2 + gz * GW] = 0;
     });
   });
+  (function () {
+    var A = ATRIUM, w = STAIRWELLS.filter(function (x) { return x.id === A.stair; })[0];
+    A.decks.forEach(function (k, i) {
+      if (i === 0) return; var D = DECKS[k], T2 = 0.06, rails = [];
+      var nx = w.xn, fx = w.dir > 0 ? A.x1 : A.x0, nb = w.dir > 0 ? nx - T2 : nx, fb = w.dir > 0 ? fx : fx - T2;
+      rails.push([A.x0, A.z0 - T2, A.x1, A.z0], [A.x0, A.z1, A.x1, A.z1 + T2], [fb, A.z0, fb + T2, A.z1]);
+      if (w.z0 - A.z0 > 0.1) rails.push([nb, A.z0, nb + T2, w.z0]); if (A.z1 - w.z1 > 0.1) rails.push([nb, w.z1, nb + T2, A.z1]); // near side, open where the stairs come up
+      rails.forEach(function (b) { D.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }); });
+      A.rails = A.rails || {}; A.rails[k] = rails;
+      for (var gx = Math.floor(A.x0 / CS); gx <= Math.floor(A.x1 / CS); gx++) for (var gz = Math.floor(A.z0 / CS); gz <= Math.floor(A.z1 / CS); gz++) if (gx >= 0 && gx < GW && gz >= 0 && gz < GH) D.lab[gx + gz * GW] = 0;
+    });
+  })();
   // where floors and ceilings are open over a shaft
-  function holesFor(k, kind) { return STAIRWELLS.filter(function (w) { var i = w.decks.indexOf(k); return i >= 0 && (kind === 'floor' ? i > 0 : i < w.decks.length - 1); }).map(function (w) { return [w.x0, w.z0, w.x1, w.z1]; }); }
+  function holesFor(k, kind) { var out = STAIRWELLS.filter(function (w) { var i = w.decks.indexOf(k); return i >= 0 && (kind === 'floor' ? i > 0 : i < w.decks.length - 1); }).map(function (w) { return [w.x0, w.z0, w.x1, w.z1]; }); var ai = ATRIUM.decks.indexOf(k); if (ai >= 0 && (kind === 'floor' ? ai > 0 : ai < ATRIUM.decks.length - 1)) out.push([ATRIUM.x0, ATRIUM.z0, ATRIUM.x1, ATRIUM.z1]); return out; }
   // a rectangle minus holes, as a list of rectangles
   function rectMinus(r, holes) {
     var out = [r];
@@ -3115,6 +3130,18 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ];
     STAIRS.forEach(function (st) { var w = STAIRWELLS.filter(function (x) { return x.id === st.id; })[0]; if (!w) return; st.at = {}; w.decks.forEach(function (k) { st.at[k] = [w.xn - w.dir * 0.5, w.zc]; }); });
     if (RUN.jam) STAIRS.forEach(function (st) { if (st.id === RUN.jam[0]) { st.jammedOn = {}; st.jammedOn[RUN.jam[1]] = true; } });
+    jamWells();
+  }
+  // a jammed stairwell is physically choked on that deck: a heap of wreckage across the mouth of the shaft
+  var JAMS = [];
+  function jamWells() {
+    JAMS.forEach(function (j) { var c = DECKS[j.k].coll, i = c.indexOf(j.c); if (i >= 0) c.splice(i, 1); if (j.g.parent) j.g.parent.remove(j.g); }); JAMS = [];
+    if (!RUN.jam) return; var w = STAIRWELLS.filter(function (x) { return x.id === RUN.jam[0]; })[0], k = RUN.jam[1]; if (!w || w.decks.indexOf(k) < 0) return;
+    var x0 = w.xn + w.dir * 0.05, x1 = w.xn + w.dir * 0.75, c = { x0: Math.min(x0, x1), z0: w.z0, x1: Math.max(x0, x1), z1: w.z1 }; DECKS[k].coll.push(c);
+    var g = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: 0x4A3424 }), steel = new THREE.MeshLambertMaterial({ color: 0x5A5E62 });
+    for (var i = 0; i < 9; i++) { var b = new THREE.Mesh(BOX, i % 3 ? wood : steel), L = 0.8 + Math.random() * 1.6; b.scale.set(0.12 + Math.random() * 0.25, 0.06 + Math.random() * 0.12, L);
+      b.position.set((c.x0 + c.x1) / 2 + (Math.random() - 0.5) * 0.6, 0.1 + i * 0.13, w.z0 + Math.random() * w.W); b.rotation.set((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.7); g.add(b); }
+    DECKS[k].group.add(g); JAMS.push({ k: k, c: c, g: g });
   }
   function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
   function downFrom(dk) { var i = ORDER.indexOf(dk); return i > 0 ? ORDER[i - 1] : null; }
@@ -4350,7 +4377,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var stepM = new THREE.MeshLambertMaterial({ color: 0x4A3424 }), noseM = new THREE.MeshLambertMaterial({ color: 0xB08A3A }), runM = new THREE.MeshLambertMaterial({ color: 0x6A2228 }), railM = new THREE.MeshLambertMaterial({ color: 0xC79A3E });
     STAIRWELLS.forEach(function (w) {
       w.rises.forEach(function (rise, k) {
-        var g = DECKS[w.decks[k]].group, half = rise / 2, n = Math.max(5, Math.round(half / 0.18)), run = SW_RUN / n, laneW = w.W / 2 - SW_T;
+        var g = DECKS[w.decks[k]].group, half = rise / 2, n = Math.max(5, Math.round(half / 0.18)), run = w.run / n, laneW = w.W / 2 - SW_T;
         var zA = (w.z0 + w.zc) / 2, zB = (w.zc + w.z1) / 2;
         for (var i = 0; i < n; i++) {
           // lane A: solid steps from the floor of this deck up to the landing
@@ -4364,16 +4391,37 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
           var rb = new THREE.Mesh(BOX, runM); rb.scale.set(run * 0.98, 0.012, laneW * 0.7); rb.position.set(xb, hB + 0.006, zB); g.add(rb);
         }
         // the landing at the far end, across both lanes
-        var lx0 = w.xn + w.dir * SW_RUN, lx1 = w.dir > 0 ? w.x1 : w.x0, ll = Math.abs(lx1 - lx0);
+        var lx0 = w.xn + w.dir * w.run, lx1 = w.dir > 0 ? w.x1 : w.x0, ll = Math.abs(lx1 - lx0);
         var land = new THREE.Mesh(BOX, stepM); land.scale.set(ll, half, w.W); land.position.set((lx0 + lx1) / 2, half / 2, w.zc); g.add(land);
         var lr = new THREE.Mesh(BOX, runM); lr.scale.set(ll * 0.9, 0.012, w.W * 0.8); lr.position.set((lx0 + lx1) / 2, half + 0.006, w.zc); g.add(lr);
         // brass handrail along the divider, following each flight
         [[zA + laneW / 2 - 0.02, 0, half], [zB - laneW / 2 + 0.02, rise, half]].forEach(function (hr) {
-          var x0 = w.xn, x1 = w.xn + w.dir * SW_RUN, y0 = hr[1] + 0.9, y1 = hr[2] + 0.9, len = Math.hypot(x1 - x0, y1 - y0);
+          var x0 = w.xn, x1 = w.xn + w.dir * w.run, y0 = hr[1] + 0.9, y1 = hr[2] + 0.9, len = Math.hypot(x1 - x0, y1 - y0);
           var r = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 8), railM); r.position.set((x0 + x1) / 2, (y0 + y1) / 2, hr[0]); r.rotation.z = Math.atan2(x1 - x0, y1 - y0) * -1 + 0; r.rotation.z = -Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2; g.add(r);
         });
       });
     });
+    // open balustrades: the grand stair's outer edges and the ring around the atrium void (rail, posts, a glass panel)
+    var postG = new THREE.CylinderGeometry(0.03, 0.03, 1, 6), glassM = new THREE.MeshLambertMaterial({ color: 0xA8C4CC, transparent: true, opacity: 0.18, depthWrite: false });
+    function balustrade(g, b, y0) {
+      var cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, lx = b[2] - b[0], lz = b[3] - b[1], L = Math.max(lx, lz), along = lx >= lz;
+      var top = new THREE.Mesh(BOX, railM); top.scale.set(along ? L : 0.06, 0.05, along ? 0.06 : L); top.position.set(cx, y0 + 1.0, cz); g.add(top);
+      var gl = new THREE.Mesh(BOX, glassM); gl.scale.set(along ? L : 0.02, 0.85, along ? 0.02 : L); gl.position.set(cx, y0 + 0.5, cz); g.add(gl);
+      for (var t = 0; t <= L + 0.01; t += 1.0) { var po = new THREE.Mesh(postG, railM); po.scale.y = 1.0; po.position.set(along ? b[0] + t : cx, y0 + 0.5, along ? cz : b[1] + t); g.add(po); }
+    }
+    // open stairs: sloped brass handrails on the outer edges of both flights
+    STAIRWELLS.forEach(function (w) { if (!w.open) return; w.rises.forEach(function (rise, k) { var g = DECKS[w.decks[k]].group, half = rise / 2;
+      [[w.z0 + 0.04, 0, half], [w.z1 - 0.04, rise, half]].forEach(function (hr) { var x0 = w.xn, x1 = w.xn + w.dir * w.run, y0 = hr[1] + 0.9, y1 = hr[2] + 0.9, len = Math.hypot(x1 - x0, y1 - y0);
+        var r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 8), railM); r.position.set((x0 + x1) / 2, (y0 + y1) / 2, hr[0]); r.rotation.z = -Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2; g.add(r); });
+      var lx0 = w.xn + w.dir * w.run, lx1 = w.dir > 0 ? w.x1 : w.x0; balustrade(g, [Math.min(lx0, lx1), w.z0, Math.max(lx0, lx1), w.z0 + 0.04], half); balustrade(g, [Math.min(lx0, lx1), w.z1 - 0.04, Math.max(lx0, lx1), w.z1], half); balustrade(g, [lx1 - 0.04, w.z0, lx1, w.z1], half); }); });
+    if (ATRIUM.rails) Object.keys(ATRIUM.rails).forEach(function (k) { ATRIUM.rails[k].forEach(function (b) { balustrade(DECKS[k].group, b, 0); }); });
+    // a chandelier hanging down the void from the top deck's ceiling
+    (function () { var top = DECKS[ATRIUM.decks[ATRIUM.decks.length - 1]], cx = (ATRIUM.x0 + ATRIUM.x1) / 2, cz = (ATRIUM.z0 + ATRIUM.z1) / 2;
+      var ch = new THREE.Group(), lampM = new THREE.MeshBasicMaterial({ color: 0xFFE0A0 });
+      var cord = new THREE.Mesh(postG, railM); cord.scale.set(0.4, 1.1, 0.4); cord.position.y = -0.55; ch.add(cord);
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.04, 6, 24), railM); ring.rotation.x = Math.PI / 2; ring.position.y = -1.1; ch.add(ring);
+      for (var a = 0; a < 8; a++) { var bl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), lampM); bl.position.set(Math.cos(a * Math.PI / 4) * 0.9, -2.3, Math.sin(a * Math.PI / 4) * 0.9); ch.add(bl); }
+      ch.position.set(cx, (top.H || 2.8) - 0.05, cz); top.group.add(ch); ATRIUM.chandelier = ch; })();
   })();
   // ---- walking the stairwells: every person who steps into a shaft follows the steps; they belong to the deck
   // above once past the landing
@@ -4391,7 +4439,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var di = w.decks.indexOf(e.deck); if (di < 0) return;
       if (lane === 'A') { if (di >= w.decks.length - 1) return; e.sw = { w: w, k: di }; } else { if (di <= 0) return; e.sw = { w: w, k: di - 1 }; }
     }
-    var k = e.sw.k, rise = w.rises[k], half = rise / 2, h = u <= SW_RUN ? (lane === 'A' ? u / SW_RUN * half : half + (1 - u / SW_RUN) * half) : half;
+    var k = e.sw.k, rise = w.rises[k], half = rise / 2, h = u <= w.run ? (lane === 'A' ? u / w.run * half : half + (1 - u / w.run) * half) : half;
     var lo = w.decks[k], hi = w.decks[k + 1];
     if (h > half + 0.05 && e.deck !== hi) moveToDeck(e, hi); else if (h < half - 0.05 && e.deck !== lo) moveToDeck(e, lo);
     e.sw.h = h; e.sy = h - (e.deck === hi ? rise : 0);
@@ -4418,8 +4466,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function npcTakeStairs(e, s, done) {
     var w = STAIRWELLS.filter(function (x) { return x.id === s.id; })[0]; if (!w) return false;
-    var zA = (w.z0 + w.zc) / 2, zB = (w.zc + w.z1) / 2, xl = w.xn + w.dir * (SW_RUN + 0.5), xo = w.xn - w.dir * 0.7;
-    e.stairGo = { i: 0, wp: [[w.xn - w.dir * 0.15, zA], [w.xn + w.dir * SW_RUN, zA], [xl, zA], [xl, zB], [w.xn + w.dir * SW_RUN, zB], [w.xn - w.dir * 0.15, zB], [xo, zB]], done: done };
+    var zA = (w.z0 + w.zc) / 2, zB = (w.zc + w.z1) / 2, xl = w.xn + w.dir * (w.run + 0.5), xo = w.xn - w.dir * 0.7;
+    e.stairGo = { i: 0, wp: [[w.xn - w.dir * 0.15, zA], [w.xn + w.dir * w.run, zA], [xl, zA], [xl, zB], [w.xn + w.dir * w.run, zB], [w.xn - w.dir * 0.15, zB], [xo, zB]], done: done };
     return true;
   }
   var STAIRW = (function () {
@@ -6325,7 +6373,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
   window.__G = function () { return G; }; window.__cam = camera; window.__R = renderer; window.__scene = scene; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, nav: function (tx, tz) { var E = G.ezra, D = DECKS[E.deck], dd = bfs(D, [cellOf(tx, tz)]), c = cellOf(E.x, E.z); if (dd[c] < 0) return null; var cur = c; for (var st = 0; st < 3; st++) { var best = cur, bv = dd[cur]; [cur + 1, cur - 1, cur + GW, cur - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && dd[n] >= 0 && dd[n] < bv && canStep(D, cur, n)) { bv = dd[n]; best = n; } }); if (best === cur) break; cur = best; } return [((cur % GW) + 0.5) * CS - E.x, (((cur / GW) | 0) + 0.5) * CS - E.z, dd[c] * CS]; },
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
-      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); } };
+      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); } };
 })();
 </script>
 
