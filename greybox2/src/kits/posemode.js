@@ -95,7 +95,7 @@ GB.module('posemode', { needs: ['character', 'input', 'ui', 'camera', 'render'] 
   const on = () => PM.on;
   for (const [n, k, pad] of [['posePrev', 'BracketLeft', 14], ['poseNext', 'BracketRight', 15], ['poseChar', 'Tab', 12], ['poseReset', 'Backspace', 0], ['poseDone', 'Escape', 1]]) I.action(n, { keys: [k], pad, players: 'one', when: on });
   I.action('poseZp', { keys: ['KeyE'], pad: 5, held: true, players: 'one', when: on });
-  I.action('poseZm', { keys: ['KeyQ'], pad: 4, held: true, players: 'one', when: on });
+  I.action('poseZm', { keys: ['KeyQ'], pad: 4, priority: 2, held: true, players: 'one', when: on });
   I.action('poseFine', { keys: ['ShiftLeft', 'ShiftRight'], held: true, players: 'one', when: on });
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   gb.phase('ui', (dt) => {

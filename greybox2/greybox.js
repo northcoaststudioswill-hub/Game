@@ -605,6 +605,7 @@ GB.layer = 'core';
      gb.input.action('transform', { keys: ['KeyN'], padHold: 4, hint: 'transform', when: () => canTransform() })
 
    keys     keyboard codes             pad      controller button (fires on press; on release if the same button
+   priority on a button several actions share, the most important live one wins (padWhen: live on the controller only when)
    padHold  button held ~0.5 s                  also has a padHold action)
    touch    { label, slot }: a round button on the touch pad (slot jump | sprint | crouch | roll | extra | extra2),
             or { label, menu: true, pin } a button in the menu; { toggle: true } latches (sprint)
@@ -634,7 +635,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   const one = players[0];
 
   function action(name, opts) {
-    const a = Object.assign({ name, keys: [], pad: null, padHold: null, mouse: null, mouseLocked: false, touch: null, when: null, held: false, players: 'all', hint: '', group: '' }, opts);
+    const a = Object.assign({ name, keys: [], pad: null, padHold: null, mouse: null, mouseLocked: false, touch: null, when: null, padWhen: null, priority: 0, held: false, players: 'all', hint: '', group: '' }, opts);
     if (byName[name]) ACTIONS.splice(ACTIONS.indexOf(byName[name]), 1);
     ACTIONS.push(a); byName[name] = a;
     if (a.touch) makeTouch(a);
@@ -758,7 +759,8 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
       const down = b(i), was = !!st.prev[i];
       st.prev[i] = down;
       const holds = ACTIONS.filter((a) => a.padHold === i && live(a, p));
-      const taps = ACTIONS.filter((a) => a.pad === i && live(a, p));
+      let taps = ACTIONS.filter((a) => a.pad === i && live(a, p) && (!a.padWhen || a.padWhen(p)));
+      if (taps.length > 1) { const top = Math.max(...taps.map((a) => a.priority || 0)); taps = taps.filter((a) => (a.priority || 0) === top); }   // a shared button: the most important live action wins
       if (down && !was) { st.holdStart[i] = now; st.holdFired[i] = false; if (!holds.length) for (const a of taps) p._queue.add(a.name); }
       if (down && holds.length && !st.holdFired[i] && now - st.holdStart[i] > S.holdTime * 1000) { st.holdFired[i] = true; for (const a of holds) p._queue.add(a.name); }
       if (!down && was && holds.length && !st.holdFired[i]) for (const a of taps) p._queue.add(a.name);
@@ -6845,7 +6847,7 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   I.action('use', { keys: [], mouse: 0, mouseLocked: true, hint: 'use the item', when: hasHand, touch: { label: 'USE', slot: 'use2' } });
   I.action('aim', { mouse: 2, pad: 6, held: true, hint: 'aim / guard (hold)', touch: { label: 'AIM', slot: 'aim' } });   // with empty hands too (stretch aims)
   I.action('itemThrow', { keys: ['KeyT'], hint: 'throw the item', when: hasHand });
-  I.action('itemNext', { keys: ['Tab'], pad: 15, hint: 'next item', when: hasAny, touch: { label: 'ITEM', slot: 'item' } });
+  I.action('itemNext', { keys: ['Tab'], pad: 15, priority: 1, hint: 'next item', when: hasAny, touch: { label: 'ITEM', slot: 'item' } });
   function refreshUI() {
     const h = gb.character.ALL.find((c) => c.player === 0), it = h && h.items;
     I.showTouch('use', !!(it && it.hand)); I.showTouch('aim', !!(it && it.hand)); I.showTouch('itemNext', !!(it && it.carried.length));
@@ -6994,7 +6996,9 @@ GB.module('combat', { needs: ['character', 'motion', 'input', 'camera', 'render'
   }
   const lockValid = (c) => { const t = st(c).target; if (!t) return false; const o = t.o; return !(o.off || o.alive === false || o.state === 'down' || (o.rd && o.rd.on) || t.pos.distanceTo(c.state.pos) > 22); };
 
-  gb.input.action('lock', { keys: ['CapsLock'], pad: 12, hint: 'lock on', touch: { label: 'LOCK', slot: 'lock' }, group: 'Fighting' });
+  // D-pad up locks on when someone is in reach (or to let go), else it is the first emote (as in v22).
+  gb.input.action('lock', { keys: ['CapsLock'], pad: 12, priority: 1, hint: 'lock on', touch: { label: 'LOCK', slot: 'lock' }, group: 'Fighting',
+    padWhen: (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && humanoid(c) && ((c.combat && c.combat.target) || pickLock(c))); } });
   // Before movement: lock-on, breakfalls, dodges and lunges read the intent and turn it into moves.
   gb.phase('think', () => {
     for (const c of gb.character.ALL) {
@@ -10043,7 +10047,7 @@ GB.module('posemode', { needs: ['character', 'input', 'ui', 'camera', 'render'] 
   const on = () => PM.on;
   for (const [n, k, pad] of [['posePrev', 'BracketLeft', 14], ['poseNext', 'BracketRight', 15], ['poseChar', 'Tab', 12], ['poseReset', 'Backspace', 0], ['poseDone', 'Escape', 1]]) I.action(n, { keys: [k], pad, players: 'one', when: on });
   I.action('poseZp', { keys: ['KeyE'], pad: 5, held: true, players: 'one', when: on });
-  I.action('poseZm', { keys: ['KeyQ'], pad: 4, held: true, players: 'one', when: on });
+  I.action('poseZm', { keys: ['KeyQ'], pad: 4, priority: 2, held: true, players: 'one', when: on });
   I.action('poseFine', { keys: ['ShiftLeft', 'ShiftRight'], held: true, players: 'one', when: on });
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   gb.phase('ui', (dt) => {
@@ -10363,7 +10367,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   }
 
   // ---- the frame
-  gb.input.action('power', { keys: ['KeyG'], pad: 13, hint: 'power (in the air: vine, sprinting: wall, crouched: launch, aimed: snare)', touch: { label: 'POWER', slot: 'power' }, group: 'Powers',
+  gb.input.action('power', { keys: ['KeyG'], pad: 4, hint: 'power (in the air: vine, sprinting: wall, crouched: launch, aimed: snare)', touch: { label: 'POWER', slot: 'power' }, group: 'Powers',
     when: (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && hasPowers(c)); } });
   gb.phase('think', (dt) => {
     for (const c of gb.character.ALL) {
@@ -12207,7 +12211,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
   function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
     if (PEDS.length >= PED_CAP) return null;
     const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
-    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : L.groundAt(lerp(a[0], b[0], f), lerp(a[1], b[1], f), 50, 0.2, 100).y, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
+    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : L.groundAt(lerp(a[0], b[0], f), lerp(a[1], b[1], f), 0, 0, 1.2).y, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
       wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
       point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
     const idx = PEDS.length;
@@ -12435,7 +12439,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
     let loop = 0, bd = Infinity;
     LOOPS.forEach((l, i) => l.forEach((c) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; loop = i; } }));
     const p = makePed(loop, Object.assign({ kit: true }, opts || {}));
-    if (p) { p.pos.set(x, L.groundAt(x, z, 50, 0.2, 100).y, z); p.wp = nearestCorner(p); }
+    if (p) { p.pos.set(x, L.groundAt(x, z, 0, 0, 1.2).y, z); p.wp = nearestCorner(p); }
     return p;
   }
   gb.thing('walkers', { label: 'Walkers', place: (s) => pedestrians(s.route || [[0, 0], [6, 0], [6, 6], [0, 6]], s.count || 4, s.opts),

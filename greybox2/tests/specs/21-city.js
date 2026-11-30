@@ -22,6 +22,7 @@ module.exports = { query: '?', config: { modules: { city: true }, things: [], mi
     const b = await t.ev(() => greybox.kit.pedestrians().map((p) => [p.pos.toArray(), p.state]));
     const walked = a.filter((p, i) => Math.hypot(p[0] - b[i][0][0], p[2] - b[i][0][2]) > 1).length;
     t.ok(a.length === 20 && walked >= 12, walked + ' of ' + a.length + ' walked');
+    t.ok(b.every((q) => q[0][1] < 1), 'everyone walks at street level: ' + Math.max(...b.map((q) => q[0][1])).toFixed(2));
     await t.ev(() => greybox.kit.knockPedestrian(greybox.kit.pedestrians()[0], 3, 3, 0));
     await t.step(1);
     t.ok(await t.ev(() => greybox.kit.pedestrians()[0].state) === 'down', 'knocked flat');

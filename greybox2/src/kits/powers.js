@@ -278,7 +278,7 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
   }
 
   // ---- the frame
-  gb.input.action('power', { keys: ['KeyG'], pad: 13, hint: 'power (in the air: vine, sprinting: wall, crouched: launch, aimed: snare)', touch: { label: 'POWER', slot: 'power' }, group: 'Powers',
+  gb.input.action('power', { keys: ['KeyG'], pad: 4, hint: 'power (in the air: vine, sprinting: wall, crouched: launch, aimed: snare)', touch: { label: 'POWER', slot: 'power' }, group: 'Powers',
     when: (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && hasPowers(c)); } });
   gb.phase('think', (dt) => {
     for (const c of gb.character.ALL) {

@@ -38,7 +38,9 @@ GB.module('combat', { needs: ['character', 'motion', 'input', 'camera', 'render'
   }
   const lockValid = (c) => { const t = st(c).target; if (!t) return false; const o = t.o; return !(o.off || o.alive === false || o.state === 'down' || (o.rd && o.rd.on) || t.pos.distanceTo(c.state.pos) > 22); };
 
-  gb.input.action('lock', { keys: ['CapsLock'], pad: 12, hint: 'lock on', touch: { label: 'LOCK', slot: 'lock' }, group: 'Fighting' });
+  // D-pad up locks on when someone is in reach (or to let go), else it is the first emote (as in v22).
+  gb.input.action('lock', { keys: ['CapsLock'], pad: 12, priority: 1, hint: 'lock on', touch: { label: 'LOCK', slot: 'lock' }, group: 'Fighting',
+    padWhen: (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && humanoid(c) && ((c.combat && c.combat.target) || pickLock(c))); } });
   // Before movement: lock-on, breakfalls, dodges and lunges read the intent and turn it into moves.
   gb.phase('think', () => {
     for (const c of gb.character.ALL) {

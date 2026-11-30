@@ -64,7 +64,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
   function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
     if (PEDS.length >= PED_CAP) return null;
     const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
-    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : L.groundAt(lerp(a[0], b[0], f), lerp(a[1], b[1], f), 50, 0.2, 100).y, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
+    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : L.groundAt(lerp(a[0], b[0], f), lerp(a[1], b[1], f), 0, 0, 1.2).y, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, isPed: true,
       wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
       point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
     const idx = PEDS.length;
@@ -292,7 +292,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
     let loop = 0, bd = Infinity;
     LOOPS.forEach((l, i) => l.forEach((c) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; loop = i; } }));
     const p = makePed(loop, Object.assign({ kit: true }, opts || {}));
-    if (p) { p.pos.set(x, L.groundAt(x, z, 50, 0.2, 100).y, z); p.wp = nearestCorner(p); }
+    if (p) { p.pos.set(x, L.groundAt(x, z, 0, 0, 1.2).y, z); p.wp = nearestCorner(p); }
     return p;
   }
   gb.thing('walkers', { label: 'Walkers', place: (s) => pedestrians(s.route || [[0, 0], [6, 0], [6, 6], [0, 6]], s.count || 4, s.opts),

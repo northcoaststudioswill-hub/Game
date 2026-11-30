@@ -57,7 +57,10 @@ anything that still points at code that is not there yet.
 | 17-dog.js | 464 | content/dog (a companion on any species: follows, fetches, tricks, petting; `dog` things) | done |
 | 19-creatures.js, creatures.js | 938 | body/creatures (the six species as characters; their AI as cast brains) | done |
 | tests (95) | | tests/specs, rewritten against the new kit as each part lands; v22's parkour, climbing and swimming tests run unchanged | 108, + build checks |
-| new_game.py, import_game.js, templates | | the same tools, writing game files | new_game.py and the template done (`--from` starts from another game's file); import_game.js done (writes the world into the new game's file) |
+| new_game.py, import_game.js, templates | | the same tools, writing game files | done (import_game.js tested on v22's two test games) |
+| tests/bot.js | 141 | tests/bot.js (plays v22's world on a virtual controller, with greybox 2's scenes added) | done |
+| sheet.html, sheet.js | 306 | sheet.html (rig sheets from the engine itself, now with the human) | done |
+| examples/*.glb, tests/fixtures | | examples/test-person.glb, test-crate.glb; tests/fixtures (the importer's test games) | done |
 
 ## New in greybox 2 (not in v22)
 

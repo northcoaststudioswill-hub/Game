@@ -903,7 +903,7 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
   I.action('use', { keys: [], mouse: 0, mouseLocked: true, hint: 'use the item', when: hasHand, touch: { label: 'USE', slot: 'use2' } });
   I.action('aim', { mouse: 2, pad: 6, held: true, hint: 'aim / guard (hold)', touch: { label: 'AIM', slot: 'aim' } });   // with empty hands too (stretch aims)
   I.action('itemThrow', { keys: ['KeyT'], hint: 'throw the item', when: hasHand });
-  I.action('itemNext', { keys: ['Tab'], pad: 15, hint: 'next item', when: hasAny, touch: { label: 'ITEM', slot: 'item' } });
+  I.action('itemNext', { keys: ['Tab'], pad: 15, priority: 1, hint: 'next item', when: hasAny, touch: { label: 'ITEM', slot: 'item' } });
   function refreshUI() {
     const h = gb.character.ALL.find((c) => c.player === 0), it = h && h.items;
     I.showTouch('use', !!(it && it.hand)); I.showTouch('aim', !!(it && it.hand)); I.showTouch('itemNext', !!(it && it.carried.length));

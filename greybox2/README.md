@@ -137,3 +137,16 @@ window.GREYBOX_GAME = {
 ## Tests
 
 `node tests/run.js` (Playwright with Chromium) and `python3 tests/build_checks.py`.
+
+`node tests/bot.js [minutes] [seed]` plays v22's whole world on a virtual Xbox controller (parkour, swimming, items,
+every form and shift, powers, a crew fight, riding the ocelot, the dog, the tail, a mission, save and load, playing as
+others, free play) and reports page errors, impossible positions, falling out of the world, getting stuck and slow
+frames, with screenshots and `tests/shots/bot_report.json`.
+
+`sheet.html` draws every skeleton (the human and the six creatures) with its joints by body part: the names to use
+when mapping a model's bones. `examples/test-person.glb` and `test-crate.glb` are sample models to try:
+`kit.attachModel('hero', 'examples/test-person.glb', { boneMap: 'mixamo' })`.
+
+On a controller, buttons that do two things pick by the moment, as in v22: d-pad up locks on when someone is in
+reach (else an emote), d-pad right is the next item when she carries any (else an emote), LB tapped is the power and
+held transforms.

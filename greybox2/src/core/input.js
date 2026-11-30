@@ -5,6 +5,7 @@
      gb.input.action('transform', { keys: ['KeyN'], padHold: 4, hint: 'transform', when: () => canTransform() })
 
    keys     keyboard codes             pad      controller button (fires on press; on release if the same button
+   priority on a button several actions share, the most important live one wins (padWhen: live on the controller only when)
    padHold  button held ~0.5 s                  also has a padHold action)
    touch    { label, slot }: a round button on the touch pad (slot jump | sprint | crouch | roll | extra | extra2),
             or { label, menu: true, pin } a button in the menu; { toggle: true } latches (sprint)
@@ -34,7 +35,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   const one = players[0];
 
   function action(name, opts) {
-    const a = Object.assign({ name, keys: [], pad: null, padHold: null, mouse: null, mouseLocked: false, touch: null, when: null, held: false, players: 'all', hint: '', group: '' }, opts);
+    const a = Object.assign({ name, keys: [], pad: null, padHold: null, mouse: null, mouseLocked: false, touch: null, when: null, padWhen: null, priority: 0, held: false, players: 'all', hint: '', group: '' }, opts);
     if (byName[name]) ACTIONS.splice(ACTIONS.indexOf(byName[name]), 1);
     ACTIONS.push(a); byName[name] = a;
     if (a.touch) makeTouch(a);
@@ -158,7 +159,8 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
       const down = b(i), was = !!st.prev[i];
       st.prev[i] = down;
       const holds = ACTIONS.filter((a) => a.padHold === i && live(a, p));
-      const taps = ACTIONS.filter((a) => a.pad === i && live(a, p));
+      let taps = ACTIONS.filter((a) => a.pad === i && live(a, p) && (!a.padWhen || a.padWhen(p)));
+      if (taps.length > 1) { const top = Math.max(...taps.map((a) => a.priority || 0)); taps = taps.filter((a) => (a.priority || 0) === top); }   // a shared button: the most important live action wins
       if (down && !was) { st.holdStart[i] = now; st.holdFired[i] = false; if (!holds.length) for (const a of taps) p._queue.add(a.name); }
       if (down && holds.length && !st.holdFired[i] && now - st.holdStart[i] > S.holdTime * 1000) { st.holdFired[i] = true; for (const a of holds) p._queue.add(a.name); }
       if (!down && was && holds.length && !st.holdFired[i]) for (const a of taps) p._queue.add(a.name);
