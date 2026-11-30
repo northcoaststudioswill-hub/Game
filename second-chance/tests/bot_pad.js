@@ -91,7 +91,7 @@ const path = require('path');
       else if (g) steer(g.x, g.z, 1); else { pad.axes[0] = 0; pad.axes[1] = -0.6; }
       if (pl.state === 'climb') { pad.axes[0] = 0; pad.axes[1] = -1; }
       tick();
-      if (window.BOTTRACE && PR && PR.step === 'roof' && t % 15 === 0) out.notes.push(now() + ' trace ' + pl.state + ' ' + [pl.pos.x, pl.pos.y, pl.pos.z].map(v => v.toFixed(1)).join(',') + ' goal ' + (g ? [g.x, g.y, g.z].join(',') : '-') + ' ax ' + pad.axes.slice(0, 2).map(v => v.toFixed(2)).join(','));
+      if (window.BOTTRACE && (!PR || !PR.on) && t % 60 === 0) out.notes.push(now() + ' trace ' + pl.state + ' ' + [pl.pos.x, pl.pos.y, pl.pos.z].map(v => v.toFixed(1)).join(',') + ' goal ' + (g ? [g.x, g.y, g.z].join(',') : '-') + ' ax ' + pad.axes.slice(0, 2).map(v => v.toFixed(2)).join(','));
       // stuck: not much movement for 30 s while in control and not talking
       if (t % 30 === 0) { const mv = pl.pos.distanceTo(lastPos); lastPos.copy(pl.pos); stillT = mv < 0.6 ? stillT + 1 : 0;
         if (stillT === 30) out.stuck.push(now() + '  ' + step + ' at ' + [pl.pos.x, pl.pos.y, pl.pos.z].map(v => v.toFixed(1)).join(',') + ' goal ' + (g ? [g.x, g.z].map(v => v.toFixed(1)).join(',') : 'none') + ' obj "' + objTxt + '"'); }
@@ -101,7 +101,7 @@ const path = require('path');
       const fw = (dx * fx + dz * fz) / d, rt = (dx * -fz + dz * fx) / d, k = d < 0.8 ? 0 : s;
       pad.axes[0] = SC.clamp(rt, -1, 1) * k; pad.axes[1] = -SC.clamp(fw, -1, 1) * k;
     }
-    out.end = { detours, step: lastStep, minutes: (t / 30 / 60).toFixed(1), pos: [pl.pos.x, pl.pos.y, pl.pos.z].map(v => +v.toFixed(1)), hp: Math.round(pl.hp), saved: !!localStorage.getItem('second-chance-save-v2'), device: SC.input.device };
+    out.end = { goal: SC.story.goal, obj: (document.getElementById('obj') || {}).textContent, flags: Object.keys(SC.flags || {}).join(' '), path: pl.path, pstate: pl.state, ctl: pl.control, menu: U.menuOpen, cine: SC.cine.active(), detours, step: lastStep, minutes: (t / 30 / 60).toFixed(1), pos: [pl.pos.x, pl.pos.y, pl.pos.z].map(v => +v.toFixed(1)), hp: Math.round(pl.hp), saved: !!localStorage.getItem('second-chance-save-v2'), device: SC.input.device };
     return out;
   }, mins);
   console.log('STEPS\n  ' + report.steps.join('\n  '));

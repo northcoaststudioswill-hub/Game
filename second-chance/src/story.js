@@ -220,7 +220,7 @@
     else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE LANDING' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
-    else if (!F.e_street) { if (!F.clue_otis) { t = 'THE VAN HAS THE ALLEY SHUT. OTIS IS AT THE SIDE DOOR.'; g = { x: -2, y: 0, z: 27.6 }; } else { t = 'OUT THROUGH THE LETHE TO FERRY STREET'; g = { x: -6, y: 0, z: 17 }; } }
+    else if (!F.e_street) { if (!F.clue_otis) { t = 'THE VAN HAS THE ALLEY SHUT. OTIS IS AT THE SIDE DOOR.'; g = { x: -2, y: 0, z: 27.6 }; } else { t = 'OUT THROUGH THE LETHE TO FERRY STREET'; g = letheGoal(); } }
     else if (F.chase && S.runner) { t = 'CATCH THE LOOKOUT BEFORE HE REACHES THE ROOFS'; g = S.runner.pos; }
     else if (!F.e_pier) { if (!F.clue_bike) { t = 'MY BIKE. SEE WHAT THEY LEFT OF IT.'; g = { x: 9.2, y: 0, z: 13.7 }; } else { t = 'THE FERRY LANDING, AT THE RIVER END OF THE STREET'; g = { x: 58, y: 0, z: 12 }; } }
     else if (!F.clue_manifest) { t = 'THE STRONGBOX AT THE END OF THE PIER'; g = { x: 64.3, y: 0, z: 9.3 }; }
@@ -237,6 +237,8 @@
     U.objective(t); S.goal = g;
   }
   S.objective = objective;
+  // out through the Lethe: the marker leads in at the side door, across the bar and out the front, not through the wall
+  function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -2.6, y: 0, z: 26 }; }
   function quayGoal() { return pl.pos.x > 46.4 && pl.pos.z > -5.6 ? { x: 48, y: 0, z: -8.5 } : { x: 29.5, y: 0, z: -8.5 }; }
   function setFlag(k) { F[k] = 1; save(); objective(); }
 
@@ -1298,7 +1300,7 @@
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name);
         if (d.id === 'landing' && F.e_street) S.chapter(2, 0.8); if (d.id === 'hideout') S.chapter(3, 0.8); objective(); }
-      if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
+      if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); if (F.clue_otis && !F.e_street && !S.enc) S.goal = letheGoal(); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
     updateEnc(dt); wagerTick(rdt); S.stt = (S.stt || 0) + rdt; if (S.stt > 0.25) { S.stt = 0; streetTick(); } collTick();
     if (!pl.control || S.enc || pl.state === 'dead') return;
     const x = pl.pos.x, y = pl.pos.y, z = pl.pos.z;
