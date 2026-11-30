@@ -727,7 +727,7 @@ them.
 | greybox-v10 | `ced5a6d` | Test suite in the repo (stepped, 40 checks); stretch power: stretching arm and leg skeletons, swing, grab and yank, slingshot, spring jump |
 | greybox-v11 | `5226807` | More stretch: punch at range, wrap and bind, wall-crawl on any wall, stilts, stretchy catch on hard falls |
 | greybox-v12 | `018cb91` | Parkour: ledge hang and shimmy, drop-hang, wall-run, kong vault, slide to stand; vaults in the city; steadier test keys |
-| greybox-v13 | (this commit) | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
+| greybox-v13 | `1c13524` | Momentum: carving turns, slopes, rolls and air that keep speed, hero landing; the rope hook catches ledges |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
