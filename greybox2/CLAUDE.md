@@ -40,6 +40,7 @@ reading `greybox.js` (about 1 MB) or many source files.
   picture and prints what happened in the last 20 seconds.
 - `python3 new_game.py my-game` starts a game in `../games/my-game/` with its own copy of the engine.
 - `python3 tools/make_maker.py [--artifact OUT]` makes maker.html (and the artifact page).
+- `python3 tools/make_studio.py [--artifact OUT]` makes studio.html: the prompt box (describe a game, Build, Preview, Get the HTML).
 
 ## How a module is written
 

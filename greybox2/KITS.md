@@ -1192,6 +1192,20 @@ kit.stretch('armL' | 'armR' | 'legL' | 'legR', k) sets a stretch by hand.
 
 kit: `stilts`, `stretch`
 
+## studio
+
+*kits · off (switch on) · needs ui, input · uses pitch, checker, menus*
+
+```
+STUDIO: the Greybox main page, first version. A prompt box: describe a game, Build makes it with the kits
+(kits/pitch), Preview plays it right here, and "Get the HTML" saves it as one file that opens anywhere (the engine,
+three.js and the game inside). The Home button (Menu) comes back here. studio.html switches it on.
+The game being made is kept on this device (localStorage "greybox2-studio-current"); studio.html loads it at start.
+kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log }, kit.studioHtml() -> the game as one HTML page.
+```
+
+kit: `studioBuild`, `studioHome`, `studioHtml`
+
 ## tail
 
 *kits · on · needs character, creatures, motion, input, camera, render, sound, level, ui, hero · uses props*

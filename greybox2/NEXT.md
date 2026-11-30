@@ -214,3 +214,9 @@ Next:
    - Kits to switch on (saved, then a reload). My games: save, open, download, copy.
    - The current game kept in localStorage `greybox2-studio-current`; the page's inline config loads it.
    - Ask the owner before publishing it as an artifact.
+
+## Studio v1 shipped (2026-11-30)
+studio.html (tools/make_studio.py, kits/studio.js, spec 57): describe a game, Build (kits/pitch), Preview reloads into
+the game, Get the HTML saves one self-contained file (checked: opens from file:// with no errors). The town coin fix
+works (bot finishes "Settling in"); the herb quest still needs the bot to talk to NPCs. Next: tool cards, kit
+toggles and My games on the studio page.
