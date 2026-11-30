@@ -820,7 +820,7 @@ them.
 | greybox-v15 | `278c732` | Swimming and climbing: 3D underwater swimming, breath, a dash stroke; poles, bars and ladders as kit blocks |
 | greybox-v16 | `6a3e24e` | Save and load, checkpoints and respawn, missions with steps, timers, dialogue, waypoints, and kit events |
 | greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
-| greybox-v18 | (this commit) | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
+| greybox-v18 | `7bab9ac` | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
