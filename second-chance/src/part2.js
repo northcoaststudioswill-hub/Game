@@ -282,7 +282,7 @@
       if (G.camera.position.distanceToSquared(m.group.position) > 1700 && !p.always) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (p.look && d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving, p.kind), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -1997,10 +1997,10 @@
   SC.cineDef('thu.court', () => ({ title: 'Thursday: her court', music: 'still', shots: [
     { card: 'THURSDAY  ·  MIDNIGHT  ·  THE HALL OF JUSTICE', at: [0.4, 2.0, 8.4], look: [1.2, 3.2, -8], to: [0.6, 2.4, 6.4], fov: 46, setup: stage, lines: [
       ['vo', 'The Hall of Justice at midnight. The desk, the benches, the gallery. Everything where I\'d left it eleven years ago, except the judge.']] },
-    { at: [4.6, 4.6, -5.2], look: [2.8, 5.7, -10.7], to: [4.2, 4.8, -5.8], fov: 32, lines: [
+    { at: [4.6, 4.6, -5.2], look: [2.8, 5.7, -10.7], to: [4.2, 4.8, -5.8], fov: 32, setup: () => SC.audio.sfx('gavel', 3), lines: [
       ['holloway', 'This court is in session. Mr. Tally will give evidence and take the minutes, which saves on clerks. Mr. Calloway will be brief.'],
       ['vo', 'She sat up on the gallery rail where the judge\'s bench should have been, as if she\'d been sitting there since the building was a field.']] },
-    { at: [4.4, 2.2, -6.2], look: [8.8, 0.9, 0.8], to: [4.8, 2.3, -5.6], fov: 40, lines: [
+    { at: [5.0, 3.0, -4.0], look: [9.0, 0.7, 1.4], to: [5.3, 3.1, -3.6], fov: 42, lines: [
       ['vo', 'Her adjusters filled the public benches with their hats on their knees. At the back, Nell, with a thermos.'],
       ['vo', 'And Teddy Ashgrove beside her, in a grey hat, as a joke. Nobody laughed. Teddy laughed.', () => F.td_met]] },
     { at: [0.8, 1.65, -6.3], look: [3.8, 1.5, -5.0], to: [1.0, 1.65, -6.0], fov: 34, lines: [
@@ -2097,20 +2097,20 @@
   function present(id) {
     const T = TRIAL[tr.i], s = T.st[tr.k]; U.closeMenu();
     if (s.contra === id) {
-      SC.audio.sfx('clue'); look('dez'); pl.script = () => P.present;
+      SC.audio.sfx('clue'); after(1.6, () => SC.audio.sfx('gallery')); look('dez'); pl.script = () => P.present;
       U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win), () => {
         pl.script = t => P.idle(t); F[T.id] = 1; pl.stats.objections = (pl.stats.objections || 0) + 1; save();
         tr.i = TRIAL.findIndex(X => !F[X.id]); if (tr.i < 0) { verdict(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
       return;
     }
-    tr.cred--; tr.miss++; SC.audio.sfx('deny'); pl.stats.overruled = (pl.stats.overruled || 0) + 1;
+    tr.cred--; tr.miss++; SC.audio.sfx('deny'); after(0.3, () => SC.audio.sfx('gavel', 1)); pl.stats.overruled = (pl.stats.overruled || 0) + 1;
     const lines = [{ who: 'holloway', face: 'smirk', text: OVERRULED[(tr.miss + tr.i) % OVERRULED.length] }];
     if (tr.cred <= 0) { lines.push({ who: 'holloway', text: 'Enough. The witness will begin again, and you, counsellor, will do better.' }); tr.cred = CRED; tr.k = 0; }
     else if (tr.miss === 2 || (tr.miss > 2 && SC.tipsOn && SC.tipsOn())) lines.push({ who: 'nell', text: '(from the back, not quietly) ' + T.hint });
     look('bench'); U.say(lines, () => { look(T.at); card(); });
   }
   function verdict() {
-    look('bench'); hideClerkQuiet(); if (court.calder) court.calder.pose = t => P.write ? P.write(t) : P.talk(t);
+    look('bench'); hideClerkQuiet(); SC.audio.sfx('gavel', 1); if (court.calder) court.calder.pose = t => P.write ? P.write(t) : P.talk(t);
     U.say([{ who: 'holloway', text: 'The court has heard enough.' },
       { who: 'holloway', text: 'A name I did not see signed is not a name in my book. It is a forgery. And a forgery in my book, Mr. Tally, is a theft from me.' },
       { who: 'holloway', text: 'CALLOWAY, D., surety, page nine: struck.' },
@@ -2124,7 +2124,7 @@
       { who: 'holloway', text: 'As for you, counsellor. You have won your case. You have not paid your loan.' },
       { who: 'holloway', text: 'On Friday night, at eleven forty-seven, it will be one week since Halloran Alley. We shall settle then. Without a clerk, I shall have to keep your account myself. I shall keep it very carefully.' },
       { who: 'holloway', face: 'smirk', text: 'Court is adjourned. It was a pleasure, Mr. Calloway. Nobody has argued with me so well in three hundred years.' }], () => {
-      F.u_verdict = 1; S.cp = { area: 'canal', at: 'bridge' }; save(); if (SC.bigCase) SC.bigCase.learn('struck');
+      SC.audio.sfx('gavel', 3); after(0.9, () => SC.audio.sfx('gallery')); F.u_verdict = 1; S.cp = { area: 'canal', at: 'bridge' }; save(); if (SC.bigCase) SC.bigCase.learn('struck');
       fade(true); after(1.2, () => { tr.on = false; hideClerk(); closing('thu.end', endThursday); });
     });
   }
@@ -2532,7 +2532,7 @@
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
     SC.echo.update(dt); updateEnc(dt); exits(); coachUpdate(rdt); hints(rdt);
-    if (clerk && clerk.group.visible && !S.scene) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
+    if (clerk && clerk.group.visible && (!S.scene || SC.speaks('clerk'))) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
@@ -2540,6 +2540,8 @@
     // her pen, when you're near the desk and she's at it
     if (W.areaId === 'house' && !S.scene && hollo && SC.dist2(pl.pos.x, pl.pos.z, 0, -17.6) < 5 && (S.penT = (S.penT || 0) - rdt) < 0) { S.penT = SC.rand(0.7, 1.8); SC.audio.sfx('scratch', 0, v3(0, 4.5, -17.4)); }
     SC.audio.inside = W.areaId === 'block' && F.tuesday ? W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) : false;
+    // rooms: the rain shut outside, and each room with its own ring: the marble hall longest, the house a library hush
+    SC.audio.walls = W.areaId === 'court' || W.areaId === 'house' || W.areaId === 'diner'; SC.audio.room = W.areaId === 'court' ? 0.46 : W.areaId === 'house' ? 0.3 : W.areaId === 'chapel' ? 0.34 : W.areaId === 'diner' ? 0.08 : 0;
     if (S.enc && S.enc.id === 'grey1') { const g = SC.enemies.filter(e => e.kind === 'grey' && e.state !== 'dead' && !e.gone); if (g.length === 1) S.lastGrey = [g[0].pos.x, g[0].pos.z]; }
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
     S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); callouts(); }

@@ -122,7 +122,7 @@
       { who: 'hero', face: 'hurt', text: 'Both of them. Dad\'s tab, and me.' }] });
   // a person to talk to, standing (or sitting) where the lead is
   function spotPerson(s) { const m = SC.makeHumanoid(s.person[0]); W.areaRoot.add(m.group); m.group.position.set(s.x, s.y, s.z); m.group.rotation.y = s.person[1];
-    W.dyn.push((t, dt) => { const on = !(SC.prologue && SC.prologue.on) && s.when(); m.group.visible = on; if (!on) return; m.anim.apply(SC.pose.seated ? SC.pose.seated(t) : SC.pose.idle(t), 6, Math.max(dt, 0.0001)); }); }
+    W.dyn.push((t, dt) => { const on = !(SC.prologue && SC.prologue.on) && s.when(); m.group.visible = on; if (!on) return; m.anim.apply(SC.habit(s.person[0], SC.pose.seated ? SC.pose.seated(t) : SC.pose.idle(t), t, false), 6, Math.max(dt, 0.0001)); }); }
   SC.leads = function (area) {
     if (!ST() || !ST().flags) return; addQuestions();
     SPOTS.filter(s => s.area === area).forEach(s => {

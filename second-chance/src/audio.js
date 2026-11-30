@@ -74,6 +74,9 @@
 
   /* ---------- the effects ---------- */
   const S = {
+    // her court: a gavel (one knock, or three), and the public benches stirring
+    gavel: n => { for (let i = 0; i < (n || 1); i++) { const t = now() + i * 0.32; tone(196, 0.09, { type: 'triangle', to: 120, gain: 0.5, at: t, rev: 0.7 }); noise(0.05, { type: 'lowpass', f: 1500, to: 400, gain: 0.7, at: t, rev: 0.7 }); tone(392, 0.04, { type: 'sine', gain: 0.12, at: t }); } },
+    gallery: () => { for (let k = 0; k < 7; k++) { const sv = pan; pan = R(0.15, 0.8); vol = R(0.35, 0.7); try { murmur('x'.repeat(Math.round(R(8, 26))), R(0.9, 1.8), 'g' + k); } catch (e) { /* */ } pan = sv; vol = 1; } noise(1.6, { type: 'lowpass', f: 500, gain: 0.05, att: 0.4, rev: 0.6 }); },
     scratch: () => { for (let k = 0; k < 3; k++) noise(R(0.03, 0.07), { f: R(5200, 7800), type: 'highpass', q: 0.7, gain: R(0.02, 0.035), at: now() + k * R(0.05, 0.11), rev: 0.05 }); },
     voice: () => murmur('They say Deacon Voss is dead. Somebody put him through a cold store floor.', 2.6, 'civ2'),
     whoosh: v => { noise(0.11, { type: 'lowpass', f: v ? 1400 : 2200, to: v ? 500 : 700, q: 0.6, gain: 0.2, att: 0.02, rev: 0.05 }); noise(0.07, { f: v ? 380 : 540, q: 2.6, gain: 0.08, at: now() + 0.05, rev: 0.05 }); },   // a coat flapping, not air
@@ -98,6 +101,7 @@
       if (s === 'wood') { tone((a ? 118 : 104) * d, 0.05, { type: 'triangle', to: 70, gain: 0.18, rev: 0.1 }); noise(0.025, { f: 1300 * d, q: 2.5, gain: 0.22 }); }
       else if (s === 'metal') { tone((a ? 812 : 744) * d, 0.12, { type: 'sine', gain: 0.06, rev: 0.35 }); tone(1210 * d, 0.05, { type: 'triangle', gain: 0.03 }); noise(0.02, { f: 3400, q: 3, gain: 0.18 }); }
       else if (s === 'gravel') { noise(0.06, { type: 'highpass', f: 2300 * d, q: 0.5, gain: 0.14 }); noise(0.04, { f: 1100, q: 1, gain: 0.14, at: now() + 0.015 }); }
+      else if (s === 'marble') { tone((a ? 1650 : 1480) * d, 0.035, { type: 'triangle', gain: 0.05, rev: 0.5 }); noise(0.03, { f: (a ? 2600 : 2300) * d, q: 4, gain: 0.32, rev: 0.6 }); noise(0.05, { type: 'lowpass', f: 420 * d, gain: 0.16 }); }
       else if (s === 'conc') { noise(0.05, { f: (a ? 440 : 380) * d, q: 3, gain: 0.5, rev: 0.35 }); }
       else { noise(0.035, { type: 'lowpass', f: (a ? 900 : 780) * d, gain: 0.4 }); noise(0.08, { type: 'highpass', f: 4200 * d, gain: 0.07, att: 0.01 }); } },   // heel and sole, and the wet
     crate: () => { noise(0.16, { type: 'lowpass', f: 1200, to: 260, gain: 0.5 }); tone(140, 0.12, { type: 'triangle', to: 60, gain: 0.2 }); for (let i = 0; i < 3; i++) noise(0.03, { type: 'highpass', f: R(2600, 4200), gain: 0.1, at: now() + 0.03 + i * 0.06 }); },   // pine splitting
@@ -240,7 +244,12 @@
       // a clock somewhere, and two low notes a semitone apart that never settle: the account
       if (i % 8 === 0) noise(0.03, { f: i ? 1650 : 2150, q: 9, gain: 0.05 * q, at: t, out: mus, rev: 0.3 });
       if (i === 0 && bar % 4 === 0) { tone(hz(38), stepT * 44, { type: 'sine', gain: 0.08 * q, att: 2, at: t, out: mus, rev: 0.5 }); tone(hz(39), stepT * 40, { type: 'sine', gain: 0.045 * q, att: 2.6, at: t + stepT * 4, out: mus, rev: 0.5 }); }
-    } else if (night === 'wed' || night === 'thu') {
+    } else if (night === 'thu') {
+      // the trial: a clock that will not stop, a low pulse like a held breath, and now and then two notes of the piano from Wednesday
+      if (i % 4 === 0) noise(0.025, { f: i % 8 ? 1500 : 1900, q: 10, gain: 0.04 * q, at: t, out: mus, rev: 0.4 });
+      if ((i === 0 || i === 6) && bar % 1 === 0) tone(hz(ch[0] - 24), stepT * 2.2, { type: 'sine', gain: (i ? 0.05 : 0.08) * q, att: 0.01, at: t, out: mus, rev: 0.2 });
+      if (i === 8 && bar % 4 === 3) tone(hz(ch[2] + 12), stepT * 8, { type: 'triangle', gain: 0.035 * q, att: 0.006, at: t, out: mus, rev: 0.6, lp: 1600 });
+    } else if (night === 'wed') {
       // the courthouse: a slow piano, two notes and a rest, like somebody reading the charges; a knock now and then
       if ((i === 0 || i === 3) && bar % 2 === 0) tone(hz(ch[i ? 2 : 1] + 12), stepT * 9, { type: 'triangle', gain: 0.04 * q, att: 0.006, at: t, out: mus, rev: 0.55, lp: 1800 });
       if (i === 0 && bar % 8 === 4) noise(0.05, { f: 420, q: 3, gain: 0.06 * q, at: t, out: mus, rev: 0.4 });
@@ -276,15 +285,16 @@
     if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
     const area = SC.world && SC.world.areaId; if (area !== lastArea) { if (lastArea) A.lift(0.6); lastArea = area; }
     // weather and the city follow him indoors and out
-    const indoors = A.inside || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
+    room = A.room || 0.16; const walled = A.inside || A.walls;
+    const indoors = walled || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
     const G = SC.gfx, dry = !!(G && G.tod && (G.tod.id === 'sunday' || G.tod.id === 'monday')), dtA = Math.min(0.1, Math.max(0, t0 - lastT)); lastT = t0;
     if (mode === 'street') A.swell = Math.max(0, A.swell - dtA / 32);
-    const canopy = !A.inside && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
-    rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (A.inside ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(A.inside ? 900 : canopy ? 2600 : 6500, t0, 0.5);
+    const canopy = !walled && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
+    rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (walled ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(walled ? 900 : canopy ? 2600 : 6500, t0, 0.5);
     // the rain landing on things: single drops near by, and a drum on whatever is overhead
-    if (!dry && SC.state === 'play' && !A.inside) { const rate = canopy ? 26 : 9; let n = dtA * rate; while (n > 0) { if (Math.random() < n) noise(canopy ? R(0.03, 0.06) : 0.022, { f: canopy ? R(700, 1500) : R(2800, 6500), q: canopy ? 2.2 : 1.6, gain: canopy ? R(0.025, 0.05) : R(0.008, 0.02), pan: R(-0.8, 0.8), out: amb, rev: canopy ? 0.05 : 0.15 }); n -= 1; } }
+    if (!dry && SC.state === 'play' && !walled) { const rate = canopy ? 26 : 9; let n = dtA * rate; while (n > 0) { if (Math.random() < n) noise(canopy ? R(0.03, 0.06) : 0.022, { f: canopy ? R(700, 1500) : R(2800, 6500), q: canopy ? 2.2 : 1.6, gain: canopy ? R(0.025, 0.05) : R(0.008, 0.02), pan: R(-0.8, 0.8), out: amb, rev: canopy ? 0.05 : 0.15 }); n -= 1; } }
     // no rain on Sunday: a wind instead, that comes and goes
-    if ((windT -= dtA) < 0) { windT = R(2.5, 6); windG.gain.setTargetAtTime(dry && SC.state === 'play' ? R(0.006, 0.03) * (A.inside ? 0.3 : 1) : 0.0001, t0, 1.4); windF.frequency.setTargetAtTime(R(280, 620), t0, 2); }
+    if ((windT -= dtA) < 0) { windT = R(2.5, 6); windG.gain.setTargetAtTime(dry && SC.state === 'play' ? R(0.006, 0.03) * (walled ? 0.3 : 1) : 0.0001, t0, 1.4); windF.frequency.setTargetAtTime(R(280, 620), t0, 2); }
     // music through a wall: the loudest door near Dez, while the score is only walking the street
     let best = null, bk = 0; if (SC.state === 'play' && SC.player && (mode === 'street' || mode === 'hymn')) { const p = SC.player.pos;
       for (const e of A.emit) { if (e.when && !e.when()) continue; const d = Math.hypot(p.x - e.x, (p.y - (e.y || 0)) * 0.6, p.z - e.z), k = Math.pow(SC.clamp(1 - d / (e.r || 14), 0, 1), 1.4); if (k > bk) { bk = k; best = e; } } }

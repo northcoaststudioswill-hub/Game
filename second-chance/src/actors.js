@@ -675,6 +675,8 @@
       else if (pl.lookPt) m.anim.lookAt(pl.lookPt.x, pl.lookPt.y, pl.lookPt.z, 1);
       else if (can) { const it = W.lookable(pl.pos); if (it) m.anim.lookAt(it.x, it.y + (it.lookY !== undefined ? it.lookY : (it.mh || 1.7) - 0.45), it.z, 0.85); }
     }
+    // Dez talks with his hands too, when the line is his and he is standing still for it
+    if ((pl.state === 'idle' || pl.state === 'scripted') && pl.speed < 0.3 && SC.speaks('hero') && pl.pose !== P.present) pl.pose = SC.habit('hero', pl.pose, pl.st, false, 'hero');
     m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;

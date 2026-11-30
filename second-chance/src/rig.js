@@ -960,7 +960,12 @@
     pruitt: { every: 9, len: 1.6, pose: t => ({ head: [0, 0.75, 0], neck: [0, 0.2, 0] }) },                                                                            // a look at the door
     mags: { every: 9, len: 2, pose: t => ({ head: [0.1, Math.sin(t * 7) * 0.25, 0] }) }                                                                              // a shake of the head at the world
   };
-  SC.habit = function (kind, pose, t, far) {
+  /* whoever has the line in the dialogue box talks with their hands: the upper body from the talk pose over whatever
+     they were doing (seated, at a bar, at a desk), so every conversation in every night moves without a script for it */
+  const TALK_KEYS = ['chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'hdL', 'shR', 'elR', 'wrR', 'hdR'];
+  SC.speaks = who => { const U = SC.ui, d = U && U.dlg, l = d && d.lines && d.lines[d.i]; return !!(l && who && l.who === who && !d.choosing); };
+  SC.habit = function (kind, pose, t, far, who) {
+    if (SC.speaks(who || kind)) { const tk = P.talk(t * 1.15), o = Object.assign({}, pose); TALK_KEYS.forEach(k => { if (tk[k]) o[k] = tk[k]; }); return o; }
     const h = HABIT[kind]; if (!h || !far) return pose;
     const k = (t % h.every) - (h.every - h.len); if (k <= 0) return pose;
     const w = SC.smooth(Math.min(1, k / 0.5, (h.len - k) / 0.5)); if (w <= 0) return pose;

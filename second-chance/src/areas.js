@@ -591,7 +591,7 @@
     name: 'THE HALL OF JUSTICE', limits: [-11.4, -19.4, 11.4, 9.4],
     spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
     exits: [{ to: 'canal', at: 'start', box: [-1.2, 9.0, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
-    underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : 'conc'),
+    underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : (x < -1.5 && z < -9.2) ? 'conc' : 'marble'),
     build(K) {
       const { B, D, cyl, solid, ramp, sign } = K, WALL = 0x6a665e, WALL2 = 0x58544c, DARK = 0x15121a, WOOD = 0x4a2e1e, PAPER = 0xe8dcc0, STONE = 0xb8b0a0;
       // marble: big squares, pale and grey, worn down the middle where sixty years of people walked to the desk
@@ -607,9 +607,16 @@
       [[-11.36, 1], [11.36, -1]].forEach(q => { D('wood', q[0], 0.6, -5, 0.08, 1.2, 28.8, 0x3a2418, { outline: 0 }); D('wood', q[0], 1.22, -5, 0.12, 0.06, 28.8, 0x5a3a24, { outline: 0 }); });
       // tall windows down both sides, the night in them
       [[-11.36, 6], [-11.36, 0.2], [11.36, 6], [11.36, 0.2], [11.36, -5.6]].forEach(w => { const o = w[0] < 0 ? 0.03 : -0.03;
-        D('glow', w[0], 5.0, w[1], 0.04, 4.6, 1.7, 0x1c2838, { outline: 0 }); D('flat', w[0] + o, 5.0, w[1], 0.05, 4.6, 0.08, 0x101114, { outline: 0 });
+        D('glow', w[0], 5.0, w[1], 0.04, 4.6, 1.7, 0x2e3e58, { outline: 0 }); D('flat', w[0] + o, 5.0, w[1], 0.05, 4.6, 0.08, 0x101114, { outline: 0 });
         for (let y = 3.2; y < 7.6; y += 1.15) D('flat', w[0] + o, y, w[1], 0.05, 0.06, 1.7, 0x101114, { outline: 0 });
         G.addLamp(w[0] + (w[0] < 0 ? 1.6 : -1.6), 4.4, w[1], 0x8aa0c8, 0.45, 7); });
+      // moonlight through the west and east windows: a long pale shaft each, and where it lands, a pale square on the marble
+      [[-11.3, 6], [-11.3, 0.2], [11.3, 6], [11.3, 0.2]].forEach((w, i) => { const sd = w[0] < 0 ? 1 : -1;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 6.8), new THREE.MeshBasicMaterial({ map: G.tex.shaft, color: 0x9ab4e0, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+        m.position.set(w[0] + sd * 2.2, 2.6, w[1]); m.rotation.z = sd * 0.7; m.renderOrder = 6; G.scene.add(m);
+        W.dyn.push(t => { m.material.opacity = 0.14 + 0.03 * Math.sin(t * 0.21 + i * 1.7); });
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.4), new THREE.MeshBasicMaterial({ color: 0x8aa0c8, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        f.rotation.x = -PI / 2; f.position.set(w[0] + sd * 4.6, 0.03, w[1]); f.renderOrder = 3; G.scene.add(f); });
       // the columns, three each side
       [-4.6, 4.6].forEach(x => [5.6, 0.6, -4.4].forEach(z => { cyl('concrete', x, 4.5, z, 0.42, 0.46, 9, STONE, { seg: 14, outline: 0.03 });
         D('concrete', x, 0.2, z, 1.2, 0.4, 1.2, 0x9a9488, { outline: 0.03 }); D('concrete', x, 8.8, z, 1.2, 0.4, 1.2, 0x9a9488, { outline: 0.03 }); solid(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0, 9, { cam: false }); }));

@@ -64,7 +64,7 @@
       if (G.camera.position.distanceToSquared(m.group.position) > 1700) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5), 6, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5, kind), 6, Math.max(dt, 0.0001)); m.face(p.face);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;

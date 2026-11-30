@@ -638,7 +638,7 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.51.0' };
+const SC = window.SC = { V: '0.52.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -2502,7 +2502,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     pruitt: { every: 9, len: 1.6, pose: t => ({ head: [0, 0.75, 0], neck: [0, 0.2, 0] }) },                                                                            // a look at the door
     mags: { every: 9, len: 2, pose: t => ({ head: [0.1, Math.sin(t * 7) * 0.25, 0] }) }                                                                              // a shake of the head at the world
   };
-  SC.habit = function (kind, pose, t, far) {
+  /* whoever has the line in the dialogue box talks with their hands: the upper body from the talk pose over whatever
+     they were doing (seated, at a bar, at a desk), so every conversation in every night moves without a script for it */
+  const TALK_KEYS = ['chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'hdL', 'shR', 'elR', 'wrR', 'hdR'];
+  SC.speaks = who => { const U = SC.ui, d = U && U.dlg, l = d && d.lines && d.lines[d.i]; return !!(l && who && l.who === who && !d.choosing); };
+  SC.habit = function (kind, pose, t, far, who) {
+    if (SC.speaks(who || kind)) { const tk = P.talk(t * 1.15), o = Object.assign({}, pose); TALK_KEYS.forEach(k => { if (tk[k]) o[k] = tk[k]; }); return o; }
     const h = HABIT[kind]; if (!h || !far) return pose;
     const k = (t % h.every) - (h.every - h.len); if (k <= 0) return pose;
     const w = SC.smooth(Math.min(1, k / 0.5, (h.len - k) / 0.5)); if (w <= 0) return pose;
@@ -4182,7 +4187,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     name: 'THE HALL OF JUSTICE', limits: [-11.4, -19.4, 11.4, 9.4],
     spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
     exits: [{ to: 'canal', at: 'start', box: [-1.2, 9.0, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
-    underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : 'conc'),
+    underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : (x < -1.5 && z < -9.2) ? 'conc' : 'marble'),
     build(K) {
       const { B, D, cyl, solid, ramp, sign } = K, WALL = 0x6a665e, WALL2 = 0x58544c, DARK = 0x15121a, WOOD = 0x4a2e1e, PAPER = 0xe8dcc0, STONE = 0xb8b0a0;
       // marble: big squares, pale and grey, worn down the middle where sixty years of people walked to the desk
@@ -4198,9 +4203,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       [[-11.36, 1], [11.36, -1]].forEach(q => { D('wood', q[0], 0.6, -5, 0.08, 1.2, 28.8, 0x3a2418, { outline: 0 }); D('wood', q[0], 1.22, -5, 0.12, 0.06, 28.8, 0x5a3a24, { outline: 0 }); });
       // tall windows down both sides, the night in them
       [[-11.36, 6], [-11.36, 0.2], [11.36, 6], [11.36, 0.2], [11.36, -5.6]].forEach(w => { const o = w[0] < 0 ? 0.03 : -0.03;
-        D('glow', w[0], 5.0, w[1], 0.04, 4.6, 1.7, 0x1c2838, { outline: 0 }); D('flat', w[0] + o, 5.0, w[1], 0.05, 4.6, 0.08, 0x101114, { outline: 0 });
+        D('glow', w[0], 5.0, w[1], 0.04, 4.6, 1.7, 0x2e3e58, { outline: 0 }); D('flat', w[0] + o, 5.0, w[1], 0.05, 4.6, 0.08, 0x101114, { outline: 0 });
         for (let y = 3.2; y < 7.6; y += 1.15) D('flat', w[0] + o, y, w[1], 0.05, 0.06, 1.7, 0x101114, { outline: 0 });
         G.addLamp(w[0] + (w[0] < 0 ? 1.6 : -1.6), 4.4, w[1], 0x8aa0c8, 0.45, 7); });
+      // moonlight through the west and east windows: a long pale shaft each, and where it lands, a pale square on the marble
+      [[-11.3, 6], [-11.3, 0.2], [11.3, 6], [11.3, 0.2]].forEach((w, i) => { const sd = w[0] < 0 ? 1 : -1;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 6.8), new THREE.MeshBasicMaterial({ map: G.tex.shaft, color: 0x9ab4e0, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+        m.position.set(w[0] + sd * 2.2, 2.6, w[1]); m.rotation.z = sd * 0.7; m.renderOrder = 6; G.scene.add(m);
+        W.dyn.push(t => { m.material.opacity = 0.14 + 0.03 * Math.sin(t * 0.21 + i * 1.7); });
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.4), new THREE.MeshBasicMaterial({ color: 0x8aa0c8, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        f.rotation.x = -PI / 2; f.position.set(w[0] + sd * 4.6, 0.03, w[1]); f.renderOrder = 3; G.scene.add(f); });
       // the columns, three each side
       [-4.6, 4.6].forEach(x => [5.6, 0.6, -4.4].forEach(z => { cyl('concrete', x, 4.5, z, 0.42, 0.46, 9, STONE, { seg: 14, outline: 0.03 });
         D('concrete', x, 0.2, z, 1.2, 0.4, 1.2, 0x9a9488, { outline: 0.03 }); D('concrete', x, 8.8, z, 1.2, 0.4, 1.2, 0x9a9488, { outline: 0.03 }); solid(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0, 9, { cam: false }); }));
@@ -4473,6 +4485,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
 
   /* ---------- the effects ---------- */
   const S = {
+    // her court: a gavel (one knock, or three), and the public benches stirring
+    gavel: n => { for (let i = 0; i < (n || 1); i++) { const t = now() + i * 0.32; tone(196, 0.09, { type: 'triangle', to: 120, gain: 0.5, at: t, rev: 0.7 }); noise(0.05, { type: 'lowpass', f: 1500, to: 400, gain: 0.7, at: t, rev: 0.7 }); tone(392, 0.04, { type: 'sine', gain: 0.12, at: t }); } },
+    gallery: () => { for (let k = 0; k < 7; k++) { const sv = pan; pan = R(0.15, 0.8); vol = R(0.35, 0.7); try { murmur('x'.repeat(Math.round(R(8, 26))), R(0.9, 1.8), 'g' + k); } catch (e) { /* */ } pan = sv; vol = 1; } noise(1.6, { type: 'lowpass', f: 500, gain: 0.05, att: 0.4, rev: 0.6 }); },
     scratch: () => { for (let k = 0; k < 3; k++) noise(R(0.03, 0.07), { f: R(5200, 7800), type: 'highpass', q: 0.7, gain: R(0.02, 0.035), at: now() + k * R(0.05, 0.11), rev: 0.05 }); },
     voice: () => murmur('They say Deacon Voss is dead. Somebody put him through a cold store floor.', 2.6, 'civ2'),
     whoosh: v => { noise(0.11, { type: 'lowpass', f: v ? 1400 : 2200, to: v ? 500 : 700, q: 0.6, gain: 0.2, att: 0.02, rev: 0.05 }); noise(0.07, { f: v ? 380 : 540, q: 2.6, gain: 0.08, at: now() + 0.05, rev: 0.05 }); },   // a coat flapping, not air
@@ -4497,6 +4512,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (s === 'wood') { tone((a ? 118 : 104) * d, 0.05, { type: 'triangle', to: 70, gain: 0.18, rev: 0.1 }); noise(0.025, { f: 1300 * d, q: 2.5, gain: 0.22 }); }
       else if (s === 'metal') { tone((a ? 812 : 744) * d, 0.12, { type: 'sine', gain: 0.06, rev: 0.35 }); tone(1210 * d, 0.05, { type: 'triangle', gain: 0.03 }); noise(0.02, { f: 3400, q: 3, gain: 0.18 }); }
       else if (s === 'gravel') { noise(0.06, { type: 'highpass', f: 2300 * d, q: 0.5, gain: 0.14 }); noise(0.04, { f: 1100, q: 1, gain: 0.14, at: now() + 0.015 }); }
+      else if (s === 'marble') { tone((a ? 1650 : 1480) * d, 0.035, { type: 'triangle', gain: 0.05, rev: 0.5 }); noise(0.03, { f: (a ? 2600 : 2300) * d, q: 4, gain: 0.32, rev: 0.6 }); noise(0.05, { type: 'lowpass', f: 420 * d, gain: 0.16 }); }
       else if (s === 'conc') { noise(0.05, { f: (a ? 440 : 380) * d, q: 3, gain: 0.5, rev: 0.35 }); }
       else { noise(0.035, { type: 'lowpass', f: (a ? 900 : 780) * d, gain: 0.4 }); noise(0.08, { type: 'highpass', f: 4200 * d, gain: 0.07, att: 0.01 }); } },   // heel and sole, and the wet
     crate: () => { noise(0.16, { type: 'lowpass', f: 1200, to: 260, gain: 0.5 }); tone(140, 0.12, { type: 'triangle', to: 60, gain: 0.2 }); for (let i = 0; i < 3; i++) noise(0.03, { type: 'highpass', f: R(2600, 4200), gain: 0.1, at: now() + 0.03 + i * 0.06 }); },   // pine splitting
@@ -4639,7 +4655,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       // a clock somewhere, and two low notes a semitone apart that never settle: the account
       if (i % 8 === 0) noise(0.03, { f: i ? 1650 : 2150, q: 9, gain: 0.05 * q, at: t, out: mus, rev: 0.3 });
       if (i === 0 && bar % 4 === 0) { tone(hz(38), stepT * 44, { type: 'sine', gain: 0.08 * q, att: 2, at: t, out: mus, rev: 0.5 }); tone(hz(39), stepT * 40, { type: 'sine', gain: 0.045 * q, att: 2.6, at: t + stepT * 4, out: mus, rev: 0.5 }); }
-    } else if (night === 'wed' || night === 'thu') {
+    } else if (night === 'thu') {
+      // the trial: a clock that will not stop, a low pulse like a held breath, and now and then two notes of the piano from Wednesday
+      if (i % 4 === 0) noise(0.025, { f: i % 8 ? 1500 : 1900, q: 10, gain: 0.04 * q, at: t, out: mus, rev: 0.4 });
+      if ((i === 0 || i === 6) && bar % 1 === 0) tone(hz(ch[0] - 24), stepT * 2.2, { type: 'sine', gain: (i ? 0.05 : 0.08) * q, att: 0.01, at: t, out: mus, rev: 0.2 });
+      if (i === 8 && bar % 4 === 3) tone(hz(ch[2] + 12), stepT * 8, { type: 'triangle', gain: 0.035 * q, att: 0.006, at: t, out: mus, rev: 0.6, lp: 1600 });
+    } else if (night === 'wed') {
       // the courthouse: a slow piano, two notes and a rest, like somebody reading the charges; a knock now and then
       if ((i === 0 || i === 3) && bar % 2 === 0) tone(hz(ch[i ? 2 : 1] + 12), stepT * 9, { type: 'triangle', gain: 0.04 * q, att: 0.006, at: t, out: mus, rev: 0.55, lp: 1800 });
       if (i === 0 && bar % 8 === 4) noise(0.05, { f: 420, q: 3, gain: 0.06 * q, at: t, out: mus, rev: 0.4 });
@@ -4675,15 +4696,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
     const area = SC.world && SC.world.areaId; if (area !== lastArea) { if (lastArea) A.lift(0.6); lastArea = area; }
     // weather and the city follow him indoors and out
-    const indoors = A.inside || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
+    room = A.room || 0.16; const walled = A.inside || A.walls;
+    const indoors = walled || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
     const G = SC.gfx, dry = !!(G && G.tod && (G.tod.id === 'sunday' || G.tod.id === 'monday')), dtA = Math.min(0.1, Math.max(0, t0 - lastT)); lastT = t0;
     if (mode === 'street') A.swell = Math.max(0, A.swell - dtA / 32);
-    const canopy = !A.inside && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
-    rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (A.inside ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(A.inside ? 900 : canopy ? 2600 : 6500, t0, 0.5);
+    const canopy = !walled && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
+    rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (walled ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(walled ? 900 : canopy ? 2600 : 6500, t0, 0.5);
     // the rain landing on things: single drops near by, and a drum on whatever is overhead
-    if (!dry && SC.state === 'play' && !A.inside) { const rate = canopy ? 26 : 9; let n = dtA * rate; while (n > 0) { if (Math.random() < n) noise(canopy ? R(0.03, 0.06) : 0.022, { f: canopy ? R(700, 1500) : R(2800, 6500), q: canopy ? 2.2 : 1.6, gain: canopy ? R(0.025, 0.05) : R(0.008, 0.02), pan: R(-0.8, 0.8), out: amb, rev: canopy ? 0.05 : 0.15 }); n -= 1; } }
+    if (!dry && SC.state === 'play' && !walled) { const rate = canopy ? 26 : 9; let n = dtA * rate; while (n > 0) { if (Math.random() < n) noise(canopy ? R(0.03, 0.06) : 0.022, { f: canopy ? R(700, 1500) : R(2800, 6500), q: canopy ? 2.2 : 1.6, gain: canopy ? R(0.025, 0.05) : R(0.008, 0.02), pan: R(-0.8, 0.8), out: amb, rev: canopy ? 0.05 : 0.15 }); n -= 1; } }
     // no rain on Sunday: a wind instead, that comes and goes
-    if ((windT -= dtA) < 0) { windT = R(2.5, 6); windG.gain.setTargetAtTime(dry && SC.state === 'play' ? R(0.006, 0.03) * (A.inside ? 0.3 : 1) : 0.0001, t0, 1.4); windF.frequency.setTargetAtTime(R(280, 620), t0, 2); }
+    if ((windT -= dtA) < 0) { windT = R(2.5, 6); windG.gain.setTargetAtTime(dry && SC.state === 'play' ? R(0.006, 0.03) * (walled ? 0.3 : 1) : 0.0001, t0, 1.4); windF.frequency.setTargetAtTime(R(280, 620), t0, 2); }
     // music through a wall: the loudest door near Dez, while the score is only walking the street
     let best = null, bk = 0; if (SC.state === 'play' && SC.player && (mode === 'street' || mode === 'hymn')) { const p = SC.player.pos;
       for (const e of A.emit) { if (e.when && !e.when()) continue; const d = Math.hypot(p.x - e.x, (p.y - (e.y || 0)) * 0.6, p.z - e.z), k = Math.pow(SC.clamp(1 - d / (e.r || 14), 0, 1), 1.4); if (k > bk) { bk = k; best = e; } } }
@@ -5814,6 +5836,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       else if (pl.lookPt) m.anim.lookAt(pl.lookPt.x, pl.lookPt.y, pl.lookPt.z, 1);
       else if (can) { const it = W.lookable(pl.pos); if (it) m.anim.lookAt(it.x, it.y + (it.lookY !== undefined ? it.lookY : (it.mh || 1.7) - 0.45), it.z, 0.85); }
     }
+    // Dez talks with his hands too, when the line is his and he is standing still for it
+    if ((pl.state === 'idle' || pl.state === 'scripted') && pl.speed < 0.3 && SC.speaks('hero') && pl.pose !== P.present) pl.pose = SC.habit('hero', pl.pose, pl.st, false, 'hero');
     m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;
@@ -8564,7 +8588,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (G.camera.position.distanceToSquared(m.group.position) > 1700 && !p.always) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (p.look && d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving, p.kind), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -10279,10 +10303,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   SC.cineDef('thu.court', () => ({ title: 'Thursday: her court', music: 'still', shots: [
     { card: 'THURSDAY  ·  MIDNIGHT  ·  THE HALL OF JUSTICE', at: [0.4, 2.0, 8.4], look: [1.2, 3.2, -8], to: [0.6, 2.4, 6.4], fov: 46, setup: stage, lines: [
       ['vo', 'The Hall of Justice at midnight. The desk, the benches, the gallery. Everything where I\'d left it eleven years ago, except the judge.']] },
-    { at: [4.6, 4.6, -5.2], look: [2.8, 5.7, -10.7], to: [4.2, 4.8, -5.8], fov: 32, lines: [
+    { at: [4.6, 4.6, -5.2], look: [2.8, 5.7, -10.7], to: [4.2, 4.8, -5.8], fov: 32, setup: () => SC.audio.sfx('gavel', 3), lines: [
       ['holloway', 'This court is in session. Mr. Tally will give evidence and take the minutes, which saves on clerks. Mr. Calloway will be brief.'],
       ['vo', 'She sat up on the gallery rail where the judge\'s bench should have been, as if she\'d been sitting there since the building was a field.']] },
-    { at: [4.4, 2.2, -6.2], look: [8.8, 0.9, 0.8], to: [4.8, 2.3, -5.6], fov: 40, lines: [
+    { at: [5.0, 3.0, -4.0], look: [9.0, 0.7, 1.4], to: [5.3, 3.1, -3.6], fov: 42, lines: [
       ['vo', 'Her adjusters filled the public benches with their hats on their knees. At the back, Nell, with a thermos.'],
       ['vo', 'And Teddy Ashgrove beside her, in a grey hat, as a joke. Nobody laughed. Teddy laughed.', () => F.td_met]] },
     { at: [0.8, 1.65, -6.3], look: [3.8, 1.5, -5.0], to: [1.0, 1.65, -6.0], fov: 34, lines: [
@@ -10379,20 +10403,20 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function present(id) {
     const T = TRIAL[tr.i], s = T.st[tr.k]; U.closeMenu();
     if (s.contra === id) {
-      SC.audio.sfx('clue'); look('dez'); pl.script = () => P.present;
+      SC.audio.sfx('clue'); after(1.6, () => SC.audio.sfx('gallery')); look('dez'); pl.script = () => P.present;
       U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win), () => {
         pl.script = t => P.idle(t); F[T.id] = 1; pl.stats.objections = (pl.stats.objections || 0) + 1; save();
         tr.i = TRIAL.findIndex(X => !F[X.id]); if (tr.i < 0) { verdict(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
       return;
     }
-    tr.cred--; tr.miss++; SC.audio.sfx('deny'); pl.stats.overruled = (pl.stats.overruled || 0) + 1;
+    tr.cred--; tr.miss++; SC.audio.sfx('deny'); after(0.3, () => SC.audio.sfx('gavel', 1)); pl.stats.overruled = (pl.stats.overruled || 0) + 1;
     const lines = [{ who: 'holloway', face: 'smirk', text: OVERRULED[(tr.miss + tr.i) % OVERRULED.length] }];
     if (tr.cred <= 0) { lines.push({ who: 'holloway', text: 'Enough. The witness will begin again, and you, counsellor, will do better.' }); tr.cred = CRED; tr.k = 0; }
     else if (tr.miss === 2 || (tr.miss > 2 && SC.tipsOn && SC.tipsOn())) lines.push({ who: 'nell', text: '(from the back, not quietly) ' + T.hint });
     look('bench'); U.say(lines, () => { look(T.at); card(); });
   }
   function verdict() {
-    look('bench'); hideClerkQuiet(); if (court.calder) court.calder.pose = t => P.write ? P.write(t) : P.talk(t);
+    look('bench'); hideClerkQuiet(); SC.audio.sfx('gavel', 1); if (court.calder) court.calder.pose = t => P.write ? P.write(t) : P.talk(t);
     U.say([{ who: 'holloway', text: 'The court has heard enough.' },
       { who: 'holloway', text: 'A name I did not see signed is not a name in my book. It is a forgery. And a forgery in my book, Mr. Tally, is a theft from me.' },
       { who: 'holloway', text: 'CALLOWAY, D., surety, page nine: struck.' },
@@ -10406,7 +10430,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'holloway', text: 'As for you, counsellor. You have won your case. You have not paid your loan.' },
       { who: 'holloway', text: 'On Friday night, at eleven forty-seven, it will be one week since Halloran Alley. We shall settle then. Without a clerk, I shall have to keep your account myself. I shall keep it very carefully.' },
       { who: 'holloway', face: 'smirk', text: 'Court is adjourned. It was a pleasure, Mr. Calloway. Nobody has argued with me so well in three hundred years.' }], () => {
-      F.u_verdict = 1; S.cp = { area: 'canal', at: 'bridge' }; save(); if (SC.bigCase) SC.bigCase.learn('struck');
+      SC.audio.sfx('gavel', 3); after(0.9, () => SC.audio.sfx('gallery')); F.u_verdict = 1; S.cp = { area: 'canal', at: 'bridge' }; save(); if (SC.bigCase) SC.bigCase.learn('struck');
       fade(true); after(1.2, () => { tr.on = false; hideClerk(); closing('thu.end', endThursday); });
     });
   }
@@ -10814,7 +10838,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
     SC.echo.update(dt); updateEnc(dt); exits(); coachUpdate(rdt); hints(rdt);
-    if (clerk && clerk.group.visible && !S.scene) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
+    if (clerk && clerk.group.visible && (!S.scene || SC.speaks('clerk'))) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
@@ -10822,6 +10846,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     // her pen, when you're near the desk and she's at it
     if (W.areaId === 'house' && !S.scene && hollo && SC.dist2(pl.pos.x, pl.pos.z, 0, -17.6) < 5 && (S.penT = (S.penT || 0) - rdt) < 0) { S.penT = SC.rand(0.7, 1.8); SC.audio.sfx('scratch', 0, v3(0, 4.5, -17.4)); }
     SC.audio.inside = W.areaId === 'block' && F.tuesday ? W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) : false;
+    // rooms: the rain shut outside, and each room with its own ring: the marble hall longest, the house a library hush
+    SC.audio.walls = W.areaId === 'court' || W.areaId === 'house' || W.areaId === 'diner'; SC.audio.room = W.areaId === 'court' ? 0.46 : W.areaId === 'house' ? 0.3 : W.areaId === 'chapel' ? 0.34 : W.areaId === 'diner' ? 0.08 : 0;
     if (S.enc && S.enc.id === 'grey1') { const g = SC.enemies.filter(e => e.kind === 'grey' && e.state !== 'dead' && !e.gone); if (g.length === 1) S.lastGrey = [g[0].pos.x, g[0].pos.z]; }
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
     S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); callouts(); }
@@ -10893,7 +10919,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (G.camera.position.distanceToSquared(m.group.position) > 1700) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5), 6, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5, kind), 6, Math.max(dt, 0.0001)); m.face(p.face);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -11828,7 +11854,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'hero', face: 'hurt', text: 'Both of them. Dad\'s tab, and me.' }] });
   // a person to talk to, standing (or sitting) where the lead is
   function spotPerson(s) { const m = SC.makeHumanoid(s.person[0]); W.areaRoot.add(m.group); m.group.position.set(s.x, s.y, s.z); m.group.rotation.y = s.person[1];
-    W.dyn.push((t, dt) => { const on = !(SC.prologue && SC.prologue.on) && s.when(); m.group.visible = on; if (!on) return; m.anim.apply(SC.pose.seated ? SC.pose.seated(t) : SC.pose.idle(t), 6, Math.max(dt, 0.0001)); }); }
+    W.dyn.push((t, dt) => { const on = !(SC.prologue && SC.prologue.on) && s.when(); m.group.visible = on; if (!on) return; m.anim.apply(SC.habit(s.person[0], SC.pose.seated ? SC.pose.seated(t) : SC.pose.idle(t), t, false), 6, Math.max(dt, 0.0001)); }); }
   SC.leads = function (area) {
     if (!ST() || !ST().flags) return; addQuestions();
     SPOTS.filter(s => s.area === area).forEach(s => {

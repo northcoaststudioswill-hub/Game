@@ -1,5 +1,23 @@
 # Second Chance: changelog
 
+## v0.52.0 (Nov 30 2026): polish, look and sound
+
+- **People talk with their hands.** Whoever has the line in the dialogue box gestures while it is on screen: the upper
+  body from the talk pose over whatever they were doing, so it works seated, behind a bar or at a desk, on every
+  night, for everyone (Nell, Otis, Mags, Josie, Teddy, Abernethy, Mrs. Calder, Mr. Tally), and for Dez when he stands
+  still to talk. No script needed per scene.
+- **Rooms sound like rooms.** Indoors, the rain is shut outside (the courthouse, the house on the Rise, the Owl Diner)
+  instead of drumming on a canopy, and each room has its own ring: the marble hall the longest, the house a library
+  hush, the diner close and dry.
+- **Marble.** Footsteps on the courthouse floor are heel clicks with a tail; the records room is concrete, the gallery
+  boards.
+- **Her court sounds like a court.** A gavel (three knocks when the court sits, one when a lead is wrong, one before
+  the verdict, three to adjourn), and the public benches stir after a sustained objection and after the verdict.
+- **Thursday's own music**: a clock that won't stop, a low pulse like a held breath, and now and then two notes of
+  Wednesday's piano.
+- **Moonlight in the Hall of Justice**: pale shafts through the tall windows onto the marble, slowly breathing, and the
+  windows themselves lighter. The public benches shot was moved so the stair no longer cuts across it.
+
 ## v0.51.0 (Nov 30 2026): Thursday, her court
 
 The trial. Wednesday's end card now goes ON TO THURSDAY.
