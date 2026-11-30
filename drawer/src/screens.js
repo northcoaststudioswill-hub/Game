@@ -80,23 +80,29 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic('mini'); IN_MINI = true;
+      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
         update(dt) {
-          if (cd > 0) { cd -= dt; if (!TEST) g.introT = 3 - cd; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) { sfx('go'); g.introT = 99; } return; }
-          if (!g.done) { g.update(dt); return; }
+          if (cd > 0) { cd -= dt; if (!TEST) g.introT = 3 - cd; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) { sfx('go'); g.introT = 99; announce('Go!', true); } return; }
+          if (!g.done) {
+            g.update(dt);
+            if (!g.final10 && g.limit > 15 && g.limit - g.t <= 10 && !g.done) { g.final10 = 1.6; MUS.rate = 1.2; announce('Final ten!', true); sfx('event'); }   // the last ten seconds
+            if (g.done) announce('Finish!', true);
+            return;
+          }
           end += dt;
           const endLen = TEST ? 0.2 : 2.6 + reelDuration(g);                 // the photo, then the highlight reel (A skips)
-          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
+          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; MUS.rate = 1; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
           if (cd > 0) txt(String(Math.ceil(cd)), W / 2, H / 2 - 40, 140, '#fff', 'center', 14);
           else if (g.t < 0.6) txt('GO!', W / 2, H / 2 - 40, 140, '#ffe680', 'center', 14);
-          if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, '#fff', 'center', 6);
+          if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, g.final10 ? (Math.floor(T * 4) % 2 ? '#ff5d5d' : '#fff') : '#fff', 'center', 6);
+          if (g.final10 > 0 && !g.done) { g.final10 = Math.max(0.001, g.final10 - 1 / 60); if (g.final10 > 0.01) { const k = Math.min(1, (1.6 - g.final10) * 5); ctx.save(); ctx.globalAlpha = Math.min(1, g.final10 * 2); txt('FINAL 10!', W / 2, H / 2 - 80, 60 + 40 * (1 - k), '#ff5d5d', 'center', 10); ctx.restore(); } }
           if (g.done) {
             photoTake(g);                                                       // the final moment, frozen (show.js)
             const best = seats.filter(s => g.ranks[s] === 0), who = best.map(s => CASTI[SEATS[s].char].name).join(' & ') + (best.length > 1 ? ' win!' : ' wins!');

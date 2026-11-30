@@ -60,16 +60,17 @@ function musicTick() {
   if (MUS.want !== MUS.cur) { MUS.cur = MUS.want; MUS.step = 0; MUS.next = AC.currentTime + 0.05; MUS.loop = 0; }
   const S = SONGS[MUS.cur]; if (!S) return;
   MUS.gain.gain.value = MUS.muted ? 0 : 0.55;
-  const dt = 60 / S.bpm / 2;
+  const dt = 60 / S.bpm / 2 / (MUS.rate || 1);       // MUS.rate: the final ten seconds speed the band up
   while (MUS.next < AC.currentTime + 0.15) {
     const i = MUS.step % 32, bar = Math.floor(i / 8), k = i % 8, t = MUS.next, G = MUS.gain;
     const mel = (S.mel2 && MUS.loop % 2 === 1) ? S.mel2 : S.mel;
-    if (mel[i]) INST.box(mtof(mel[i]), t, 0.13, G, MUS.cur === 'mini' ? 0.35 : 0.8);
-    if (S.bass[k] === 'x') INST.bass(mtof(S.chords[bar] - 12 + (k === 4 || k === 6 && MUS.cur === 'mini' ? 7 : 0)), t, 0.2, G, MUS.cur === 'mini' ? 0.16 : 0.3);
+    const mini = MUS.cur.startsWith('mini');
+    if (mel[i]) INST.box(mtof(mel[i]), t, 0.13, G, mini ? 0.35 : 0.8);
+    if (S.bass[k] === 'x') INST.bass(mtof(S.chords[bar] - 12 + (k === 4 || k === 6 && mini ? 7 : 0)), t, 0.2, G, mini ? 0.16 : 0.3);
     if (S.kick[k] === 'x') INST.kick(t, 0.28, G);
     if (S.wood[k] === 'x') INST.wood(t, 0.09, G, k === 6 ? 1300 : 1050);
     if (S.shake[k] === 'x') INST.shake(t, 0.035, G);
-    if (k === 0 && MUS.cur !== 'mini') INST.box(mtof(S.chords[bar] + 12), t, 0.05, G, 1.2);
+    if (k === 0 && !mini) INST.box(mtof(S.chords[bar] + 12), t, 0.05, G, 1.2);
     MUS.next += dt; MUS.step++; if (MUS.step % 32 === 0) MUS.loop++;
   }
 }

@@ -40,7 +40,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     const c = runnerInput(u, dt, aiFn, o);
     if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
     dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
-    if (SEATS[u.seat].cpu) { pickupCpu(g, u, c); cpuClobber(g, u, c); }
+    if (SEATS[u.seat].cpu) { pickupCpu(g, u, c); cpuClobber(g, u, c); goofTick(g, u, c, o, dt); }
     u.spCd -= dt;
     if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
     u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt * (u.hid ? u.hid.recover : 1));
@@ -122,7 +122,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
           popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
           if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
-          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7);
+          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
           if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
@@ -330,7 +330,7 @@ function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
   if (g.hangOK && !u.heldBy && u.stun < 0.8 && !(u.ko > 0) && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {   // a normal bump still lets you grab the edge; throws, haymakers and knock-outs don't
     window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; ledgePlace(g, u); u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
-    popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
+    popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); crowd('ooh'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
 }
@@ -414,6 +414,7 @@ function followCam(w, g) {
 }
 function knockOut(g, u) {
   if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; fallStart(g, u);
+  crowd('cheer'); announce(u.fallEdge ? pick(['Ring out!', 'See ya!', 'Overboard!']) : pick(['Knockout!', 'Gone!', 'Out!']));
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
   const rl = h ? rivalLine(h.char, u.char) : null;

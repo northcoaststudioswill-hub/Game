@@ -41,7 +41,7 @@ function hayHit(g, u, v, nx, ny) {
   popText(g, v, k > 0.9 ? pick(['WHAM!!', 'KA-BLAM!', 'BONK!!']) : pick(['WHAM!', 'POW!']), '#ffcf3a', 1 + 0.5 * k);
   impactRing(g, v.x, v.y, '#fff2b0', 1 + k);
   g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 0.8, (v.y - g.CY) * S3), { n: 14 + 10 * k, col: '#fff2b0', glow: '#ffb020', size: 0.12, spread: 3 + 3 * k, up: 2.5 });
-  if (k > 0.6) g.punchIn = { x: v.x, y: v.y, t: 0.5 };
+  if (k > 0.6) { g.punchIn = { x: v.x, y: v.y, t: 0.5 }; crowd('ooh'); }
   if (k > 0.9 || v.dizzy > 0) floppy(g, v);
 }
 

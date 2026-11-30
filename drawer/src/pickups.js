@@ -88,7 +88,7 @@ function pickupTick(g, dt) {
         popText(g, u, pick(['WHOOPS!', 'WHOA!', 'SLIIIP!']), '#9fd8ff', 0.8); sfx('whoosh'); babble(u.char, 2);
       }
       if (gg.kind === 'whoopee' && !gg.used) {
-        gg.used = true; gg.t = 0.4; sfx('pffft'); popText(g, u, 'PFFFFT!', '#ff7ab0', 1.2); u.z = 2; u.vz = 520; u.stun = Math.max(u.stun, 0.4);
+        gg.used = true; gg.t = 0.4; sfx('pffft'); crowd('laugh'); popText(g, u, 'PFFFFT!', '#ff7ab0', 1.2); u.z = 2; u.vz = 520; u.stun = Math.max(u.stun, 0.4);
         for (const v of g.us) if (v !== u && v.toy && v.alive && v.out < 0) { emote(v.toy, 'cheer', 0.9); if (Math.random() < 0.4) popText(g, v, pick(['HAHA!', 'EWW!', 'WHO DID THAT?']), COLORS[v.seat], 0.6); }
       }
     }

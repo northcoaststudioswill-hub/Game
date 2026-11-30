@@ -750,3 +750,19 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
   - After the photo they play one after another in a HIGHLIGHTS box, like an old tape.
 - **Finish length:** it now lasts 2.6 s plus the reel, and A skips. The live replay box hides once the photo is up.
 - **Camera:** every game except Ruler Rush (which has its own race camera) already uses the follow camera. It keeps everyone on screen and moves and zooms with the action.
+
+## v3.4: CPU goofs and minigame audio (minigame upgrade stages 5 and 6; src/audio2.js)
+- **CPU goofs:** about every 10 to 20 s each CPU messes up once, in a way that fits the moment:
+  - Showing off at an edge: it taunts the crowd ("WATCH THIS!") and almost half the time slips toward the edge ("UH OH.").
+  - Tripping while running: it face-plants ("OOF!").
+  - Whiffing: it spins around punching nothing ("WHIFF!").
+  - Wasting its special: "WRONG BUTTON!".
+  - The crowd laughs at each one.
+- **Music:**
+  - Five minigame themes instead of one: ring-out (bouncy), brawl (punchy, minor), survive (tense), race (fast), duel (sparse, standoff).
+  - In the final ten seconds the band speeds up 20%, a big red FINAL 10! flashes, and the timer blinks red.
+- **Announcer:**
+  - A synth voice (the browser's speech voice where there is one, plus a two-note blip) calls "Ready?", "Go!", ring-outs and knockouts ("Ring out!", "Overboard!", "Knockout!"), "Final ten!" and "Finish!".
+  - It's throttled so it doesn't talk over itself, and it's silent when the music is muted (M).
+- **Crowd:** a tiny synth audience. It goes "ooh" when someone grabs a ledge or a big haymaker lands, cheers knock-outs, and laughs at goofs and whoopee cushions.
+- **Meatier hits:** every hit gets a low thump under it, bigger for harder hits.

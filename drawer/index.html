@@ -13555,16 +13555,17 @@ function musicTick() {
   if (MUS.want !== MUS.cur) { MUS.cur = MUS.want; MUS.step = 0; MUS.next = AC.currentTime + 0.05; MUS.loop = 0; }
   const S = SONGS[MUS.cur]; if (!S) return;
   MUS.gain.gain.value = MUS.muted ? 0 : 0.55;
-  const dt = 60 / S.bpm / 2;
+  const dt = 60 / S.bpm / 2 / (MUS.rate || 1);       // MUS.rate: the final ten seconds speed the band up
   while (MUS.next < AC.currentTime + 0.15) {
     const i = MUS.step % 32, bar = Math.floor(i / 8), k = i % 8, t = MUS.next, G = MUS.gain;
     const mel = (S.mel2 && MUS.loop % 2 === 1) ? S.mel2 : S.mel;
-    if (mel[i]) INST.box(mtof(mel[i]), t, 0.13, G, MUS.cur === 'mini' ? 0.35 : 0.8);
-    if (S.bass[k] === 'x') INST.bass(mtof(S.chords[bar] - 12 + (k === 4 || k === 6 && MUS.cur === 'mini' ? 7 : 0)), t, 0.2, G, MUS.cur === 'mini' ? 0.16 : 0.3);
+    const mini = MUS.cur.startsWith('mini');
+    if (mel[i]) INST.box(mtof(mel[i]), t, 0.13, G, mini ? 0.35 : 0.8);
+    if (S.bass[k] === 'x') INST.bass(mtof(S.chords[bar] - 12 + (k === 4 || k === 6 && mini ? 7 : 0)), t, 0.2, G, mini ? 0.16 : 0.3);
     if (S.kick[k] === 'x') INST.kick(t, 0.28, G);
     if (S.wood[k] === 'x') INST.wood(t, 0.09, G, k === 6 ? 1300 : 1050);
     if (S.shake[k] === 'x') INST.shake(t, 0.035, G);
-    if (k === 0 && MUS.cur !== 'mini') INST.box(mtof(S.chords[bar] + 12), t, 0.05, G, 1.2);
+    if (k === 0 && !mini) INST.box(mtof(S.chords[bar] + 12), t, 0.05, G, 1.2);
     MUS.next += dt; MUS.step++; if (MUS.step % 32 === 0) MUS.loop++;
   }
 }
@@ -15430,7 +15431,7 @@ function hayHit(g, u, v, nx, ny) {
   popText(g, v, k > 0.9 ? pick(['WHAM!!', 'KA-BLAM!', 'BONK!!']) : pick(['WHAM!', 'POW!']), '#ffcf3a', 1 + 0.5 * k);
   impactRing(g, v.x, v.y, '#fff2b0', 1 + k);
   g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 0.8, (v.y - g.CY) * S3), { n: 14 + 10 * k, col: '#fff2b0', glow: '#ffb020', size: 0.12, spread: 3 + 3 * k, up: 2.5 });
-  if (k > 0.6) g.punchIn = { x: v.x, y: v.y, t: 0.5 };
+  if (k > 0.6) { g.punchIn = { x: v.x, y: v.y, t: 0.5 }; crowd('ooh'); }
   if (k > 0.9 || v.dizzy > 0) floppy(g, v);
 }
 
@@ -15633,7 +15634,7 @@ function pickupTick(g, dt) {
         popText(g, u, pick(['WHOOPS!', 'WHOA!', 'SLIIIP!']), '#9fd8ff', 0.8); sfx('whoosh'); babble(u.char, 2);
       }
       if (gg.kind === 'whoopee' && !gg.used) {
-        gg.used = true; gg.t = 0.4; sfx('pffft'); popText(g, u, 'PFFFFT!', '#ff7ab0', 1.2); u.z = 2; u.vz = 520; u.stun = Math.max(u.stun, 0.4);
+        gg.used = true; gg.t = 0.4; sfx('pffft'); crowd('laugh'); popText(g, u, 'PFFFFT!', '#ff7ab0', 1.2); u.z = 2; u.vz = 520; u.stun = Math.max(u.stun, 0.4);
         for (const v of g.us) if (v !== u && v.toy && v.alive && v.out < 0) { emote(v.toy, 'cheer', 0.9); if (Math.random() < 0.4) popText(g, v, pick(['HAHA!', 'EWW!', 'WHO DID THAT?']), COLORS[v.seat], 0.6); }
       }
     }
@@ -15807,6 +15808,82 @@ function reelDraw(g, since) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(fr.c, cx, cy, zw, zh, bx, by, bw, bh);
   ctx.fillStyle = 'rgba(0,0,0,0.14)'; for (let y = by; y < by + bh; y += 5) ctx.fillRect(bx, y, bw, 2);
   if ((T * 2) % 2 < 1.2) { ctx.beginPath(); ctx.arc(bx + bw - 22, by + 20, 8, 0, 7); ctx.fillStyle = '#ff3b2f'; ctx.fill(); }
+}
+// ---- v3.4: minigame audio (own music per game group, a little crowd, meatier hits, an announcer) and CPU goofs ----
+
+// --- music: five minigame themes, and the band speeds up for the final ten seconds
+Object.assign(SONGS, {
+  mini_ring: { bpm: 150, chords: [48, 45, 41, 43], mel: [76, 0, 79, 76, 72, 0, 74, 76, 77, 0, 76, 74, 72, 0, 69, 0, 72, 0, 76, 72, 69, 0, 72, 74, 74, 72, 71, 72, 74, 0, 79, 0],
+    kick: 'x...x...', wood: '..x...x.', shake: 'x.x.x.x.', bass: 'x.xxx.x.' },
+  mini_brawl: { bpm: 140, chords: [45, 45, 41, 43], mel: [69, 0, 69, 72, 0, 69, 76, 0, 74, 0, 72, 0, 69, 0, 67, 0, 69, 0, 69, 72, 0, 69, 79, 0, 77, 76, 74, 72, 74, 0, 0, 0],
+    kick: 'x..xx...', wood: '....x...', shake: 'xxxxxxxx', bass: 'x.x.x.xx' },
+  mini_survive: { bpm: 132, chords: [45, 41, 43, 40], mel: [81, 0, 0, 80, 81, 0, 76, 0, 77, 0, 0, 76, 74, 0, 72, 0, 76, 0, 0, 74, 72, 0, 71, 0, 69, 0, 71, 72, 74, 0, 68, 0],
+    kick: 'x...x...', wood: '.x...x..', shake: '..x...x.', bass: 'xx..xx..' },
+  mini_race: { bpm: 168, chords: [48, 43, 45, 41], mel: [72, 74, 76, 79, 76, 74, 72, 0, 74, 76, 79, 81, 79, 76, 74, 0, 72, 74, 76, 79, 81, 84, 81, 79, 77, 76, 74, 72, 74, 0, 72, 0],
+    kick: 'x.x.x.x.', wood: '..x...x.', shake: 'xxxxxxxx', bass: 'xxxxxxxx' },
+  mini_duel: { bpm: 120, chords: [45, 45, 43, 40], mel: [69, 0, 0, 76, 0, 0, 74, 72, 74, 0, 0, 0, 69, 0, 0, 0, 72, 0, 0, 74, 0, 0, 72, 71, 69, 0, 0, 0, 64, 0, 0, 0],
+    kick: 'x.......', wood: '..x..x..', shake: '....x...', bass: 'x..x..x.' },
+});
+const MINI_SONG = { fidget: 'mini_ring', soap: 'mini_ring', stapler: 'mini_ring', sling: 'mini_ring', glue: 'mini_ring',
+  brawl: 'mini_brawl', mug: 'mini_brawl', joust: 'mini_brawl', fan: 'mini_brawl', shelf: 'mini_brawl',
+  vacuum: 'mini_survive', avalanche: 'mini_survive', quake: 'mini_survive', homer: 'mini_survive',
+  rush: 'mini_race', sumo: 'mini_race', dodge: 'mini_race', draw: 'mini_duel', tug: 'mini_duel', fence: 'mini_duel', potato: 'mini_duel' };
+function miniSong(id) { MUS.rate = 1; return MINI_SONG[id] || 'mini'; }
+
+// --- the announcer: a real voice where the browser has one, plus a little blip
+let _annT = 0;
+function announce(text, prio = false) {
+  if (TEST) return;
+  const now = performance.now(); if (!prio && now - _annT < 1400) return; _annT = now;
+  try { if (AC) { const t = AC.currentTime; INST.box(mtof(84), t, 0.06, null, 0.25); INST.box(mtof(91), t + 0.05, 0.08, null, 0.25); } } catch (e) { }
+  if (MUS.muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  try { const u = new SpeechSynthesisUtterance(text); u.rate = 1.15; u.pitch = 1.35; u.volume = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { }
+}
+
+// --- the crowd: a tiny audience of drawer junk
+function crowd(kind) {
+  if (TEST || !AC || MUS.muted) return;
+  const t = AC.currentTime;
+  try {
+    if (kind === 'ooh') { for (let i = 0; i < 4; i++) tone(rand(260, 360), 0.55, 'sine', 0.018, rand(-120, -60), i * 0.03); noise(0.5, 0.025, 700); }
+    else if (kind === 'cheer') { noise(0.7, 0.05, 2200); noise(0.5, 0.03, 900, 0.05); for (let i = 0; i < 3; i++) tone(rand(1400, 2200), 0.18, 'sine', 0.015, 600, rand(0, 0.3)); }
+    else if (kind === 'laugh') { for (let i = 0; i < 5; i++) { tone(rand(380, 460) - i * 12, 0.08, 'triangle', 0.025, -40, i * 0.11); noise(0.07, 0.015, 1200, i * 0.11); } }
+    else if (kind === 'gasp') { noise(0.25, 0.04, 1800); tone(500, 0.2, 'sine', 0.015, 300); }
+  } catch (e) { }
+}
+// --- meatier hits: a low thump under every hit, bigger for harder hits
+function meatHit(p) {
+  if (TEST || !AC) return; const k = clamp(p, 0.3, 3);
+  try { INST.kick(AC.currentTime, 0.25 + 0.2 * k); noise(0.08 + 0.03 * k, 0.04 + 0.03 * k, 260); } catch (e) { }
+}
+
+// --- CPU goofs: now and then a CPU messes up in a funny way
+// showing off near an edge (and slipping), whiffing at nothing, tripping while running, wasting its special
+function goofTick(g, u, c, o, dt) {
+  if (g.done || u.holding || u.heldBy || u.hang > 0 || u.z > 0 || u.stun > 0 || u.ko > 0 || !u.toy) return;
+  u.goofT = (u.goofT == null ? rand(6, 14) : u.goofT) - dt;
+  if (u.goofT > 0) return;
+  u.goofT = rand(10, 20);
+  const near = g.edgeDist ? g.edgeDist(u) : 999, moving = Math.hypot(u.mvx, u.mvy) > 180;
+  const opts = [];
+  if (near < 110 && near > 30) opts.push('showoff');
+  if (moving) opts.push('trip');
+  if (o.grab && !o.noPunch) opts.push('whiff');
+  if (!o.noSpecial && u.spCd <= 0) opts.push('waste');
+  if (!opts.length) return;
+  const k = pick(opts); window.__goofs = (window.__goofs || 0) + 1;
+  if (k === 'showoff') {
+    // turns to the crowd for a taunt right at the edge... and sometimes slips
+    emote(u.toy, 'taunt', 1.2); popText(g, u, pick(['WATCH THIS!', 'TOO EASY!', 'LOOK AT ME!']), COLORS[u.seat], 0.7);
+    if (Math.random() < 0.45) { const d = outwardDir(g, u.x, u.y); if (d) { u.slipT = 0.9; u.kx += d[0] * 320; u.ky += d[1] * 320; setTimeout(() => { if (!g.done && u.out < 0) { popText(g, u, 'UH OH.', '#ffb0a0', 0.8); crowd('laugh'); } }, 350); } }
+  } else if (k === 'trip') {
+    u.stun = 0.7; u.knock = [u.face[0], u.face[1]]; u.kx += u.face[0] * 160; u.ky += u.face[1] * 160;
+    popText(g, u, pick(['OOF!', 'WHOOPS!', 'MY FEET!']), '#ffd0d0', 0.7); sfx('thud'); crowd('laugh');
+  } else if (k === 'whiff') {
+    toyAct(u.toy, 'spin'); u.punchCd = 0.6; popText(g, u, 'WHIFF!', '#e9e4ff', 0.7); sfx('swing'); u.stun = 0.3; crowd('laugh');
+  } else if (k === 'waste') {
+    u.spCd = SPECIALS[u.char].cd * 0.6; popText(g, u, pick(['OOPS.', 'WRONG BUTTON!', 'WAS THAT IT?']), '#e9e4ff', 0.7); emote(u.toy, 'gasp', 0.6); sfx('no'); crowd('laugh');
+  }
 }
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
@@ -16138,7 +16215,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     const c = runnerInput(u, dt, aiFn, o);
     if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
     dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
-    if (SEATS[u.seat].cpu) { pickupCpu(g, u, c); cpuClobber(g, u, c); }
+    if (SEATS[u.seat].cpu) { pickupCpu(g, u, c); cpuClobber(g, u, c); goofTick(g, u, c, o, dt); }
     u.spCd -= dt;
     if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
     u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt * (u.hid ? u.hid.recover : 1));
@@ -16220,7 +16297,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
           popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
           if (AT.jolt && Math.random() < 0.25 && kbOf(v) > 0) { v.frozen = AT.jolt; }
-          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7);
+          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
           if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
@@ -16428,7 +16505,7 @@ function ringOut(g, u, slow = 0.45) {
   if (u.hang > 0) return;
   if (g.hangOK && !u.heldBy && u.stun < 0.8 && !(u.ko > 0) && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {   // a normal bump still lets you grab the edge; throws, haymakers and knock-outs don't
     window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7 * (1 + (u.boost || 0) * 3) * (u.hangM || 1); u.climb = 0; u.hangPos = [u.x, u.y]; ledgePlace(g, u); u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
-    popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
+    popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); crowd('ooh'); return;
   }
   knockOut(g, u); sfx('fall'); slowmo(slow);
 }
@@ -16512,6 +16589,7 @@ function followCam(w, g) {
 }
 function knockOut(g, u) {
   if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; fallStart(g, u);
+  crowd('cheer'); announce(u.fallEdge ? pick(['Ring out!', 'See ya!', 'Overboard!']) : pick(['Knockout!', 'Gone!', 'Out!']));
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
   const rl = h ? rivalLine(h.char, u.char) : null;
@@ -19610,23 +19688,29 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic('mini'); IN_MINI = true;
+      const g = M.create(seats, teams); g.mid = id; window.__g = g; playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
         update(dt) {
-          if (cd > 0) { cd -= dt; if (!TEST) g.introT = 3 - cd; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) { sfx('go'); g.introT = 99; } return; }
-          if (!g.done) { g.update(dt); return; }
+          if (cd > 0) { cd -= dt; if (!TEST) g.introT = 3 - cd; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) { sfx('go'); g.introT = 99; announce('Go!', true); } return; }
+          if (!g.done) {
+            g.update(dt);
+            if (!g.final10 && g.limit > 15 && g.limit - g.t <= 10 && !g.done) { g.final10 = 1.6; MUS.rate = 1.2; announce('Final ten!', true); sfx('event'); }   // the last ten seconds
+            if (g.done) announce('Finish!', true);
+            return;
+          }
           end += dt;
           const endLen = TEST ? 0.2 : 2.6 + reelDuration(g);                 // the photo, then the highlight reel (A skips)
-          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
+          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; MUS.rate = 1; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
           if (cd > 0) txt(String(Math.ceil(cd)), W / 2, H / 2 - 40, 140, '#fff', 'center', 14);
           else if (g.t < 0.6) txt('GO!', W / 2, H / 2 - 40, 140, '#ffe680', 'center', 14);
-          if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, '#fff', 'center', 6);
+          if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, g.final10 ? (Math.floor(T * 4) % 2 ? '#ff5d5d' : '#fff') : '#fff', 'center', 6);
+          if (g.final10 > 0 && !g.done) { g.final10 = Math.max(0.001, g.final10 - 1 / 60); if (g.final10 > 0.01) { const k = Math.min(1, (1.6 - g.final10) * 5); ctx.save(); ctx.globalAlpha = Math.min(1, g.final10 * 2); txt('FINAL 10!', W / 2, H / 2 - 80, 60 + 40 * (1 - k), '#ff5d5d', 'center', 10); ctx.restore(); } }
           if (g.done) {
             photoTake(g);                                                       // the final moment, frozen (show.js)
             const best = seats.filter(s => g.ranks[s] === 0), who = best.map(s => CASTI[SEATS[s].char].name).join(' & ') + (best.length > 1 ? ' win!' : ' wins!');
