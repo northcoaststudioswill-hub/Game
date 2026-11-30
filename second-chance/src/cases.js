@@ -64,7 +64,7 @@
       if (G.camera.position.distanceToSquared(m.group.position) > 1700) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5, kind), 6, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5, kind), 6, Math.max(dt, 0.0001)); m.face(p.face); if (m.setTalk) m.setTalk(SC.speaks(kind) && Math.sin(p.t * 13) > -0.25);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -135,7 +135,7 @@
   /* FRIDAY: THE HORN. Viv's brother Benny hasn't been seen since Thursday. He signed the chapel's book at the door for
      a bowl of soup and a loan, and when the men in white coats came to collect, the bait shack hid him on ice. */
   CASES.push({
-    id: 'horn', title: 'THE HORN', who: 'Viv Castellano, Ferry Street', night: ['fri'],
+    id: 'horn', areas: ['block'], title: 'THE HORN', who: 'Viv Castellano, Ferry Street', night: ['fri'],
     steps: [['cs_horn_took', 'Viv\'s brother Benny, a trumpet player, hasn\'t been home since Thursday.'],
       ['cs_horn_lou', 'Ask on the street. Lou sits in his cab at the closed end of Ferry Street and watches everything.'],
       ['cs_horn_piece', 'Lou saw Benny run for the ferry landing. Look round the landing.'],
@@ -226,7 +226,7 @@
      June isn't held anywhere. She joined the choir to get inside, and at night she brings people up the coal chute for
      "J." (Josie). The ushers know somebody is doing it. They don't yet know who. */
   CASES.push({
-    id: 'choir', title: 'THE CHOIR GIRL', who: 'Hettie Bloom, flowers, under the arches', night: ['sat', 'sun'],
+    id: 'choir', areas: ['market', 'chapel'], title: 'THE CHOIR GIRL', who: 'Hettie Bloom, flowers, under the arches', night: ['sat', 'sun'],
     steps: [['cs_choir_took', 'Hettie\'s daughter June sings in the chapel choir and hasn\'t been home since Thursday\'s hymn.'],
       ['cs_choir_amos', 'An usher takes his smoke in Bell Lane. Ask him about the choir.'],
       ['cs_choir_ribbon', 'Brother Amos says June went home Thursday. Look round Bell Lane.'],
@@ -317,7 +317,7 @@
   /* MONDAY: THE GOOD SON. The grey men pinned a final notice to the laundry door. Gloria never borrowed a cent. Her son
      Nico owed a bookie four hundred dollars, and a lady on a hill lends against names. He used his mother's. */
   CASES.push({
-    id: 'son', title: 'THE GOOD SON', who: 'Gloria Petrakis, the WASH & DRY, Canal Street', night: ['mon'],
+    id: 'son', areas: ['canal'], title: 'THE GOOD SON', who: 'Gloria Petrakis, the WASH & DRY, Canal Street', night: ['mon'],
     steps: [['cs_son_took', 'A FINAL NOTICE on the laundry door. Gloria Petrakis has never borrowed a cent, and her son Nico hasn\'t been home since Saturday.'],
       ['cs_son_slip', 'Nico had money troubles, Gloria thinks. Look round the laundry for anything of his.'],
       ['cs_son_dutch', 'A betting slip in the gutter: N.P., forty on the SHEPHERD to sail Sunday. Stamped DUTCH. Dutch takes bets under the el.'],
@@ -398,7 +398,7 @@
      somebody dead or taken behind it. The cards say "with compliments". The cologne is bay rum, and the car is long and
      black. Teddy Ashgrove has been buying the street's paper from the lady on the hill. He tears most of it up. */
   CASES.push({
-    id: 'env', title: 'THE ENVELOPES', who: 'Lou, in his cab at the closed end of Ferry Street', night: ['tue'],
+    id: 'env', areas: ['block'], title: 'THE ENVELOPES', who: 'Lou, in his cab at the closed end of Ferry Street', night: ['tue'],
     steps: [['cs_env_took', 'Somebody is leaving money under the doors on Ferry Street. Every door with somebody dead or taken behind it. Lou wants to know who.'],
       ['cs_env_viv', 'Viv Castellano got one. Ask her.'],
       ['cs_env_card', 'A card in Viv\'s envelope smelled of bay rum. There\'s another envelope on the step of Ruth Okafor\'s old shop.'],
@@ -463,6 +463,9 @@
   }
 
   /* ---------- the notebook: CASES ---------- */
+  /* for the map: cases still open tonight, by area: 'open' if taken and not closed, 'new' if nobody has asked yet */
+  SC.casesOn = function () { const n = night(), key = c => 'cs_' + (c.id === 'partner' ? 'part' : c.id);
+    return CASES.filter(c => c.night.indexOf(n) >= 0 && !has(key(c) + '_done')).map(c => ({ id: c.id, title: c.title, areas: c.areas || [], state: has(key(c) + '_took') ? 'open' : 'new' })); };
   U.casesPage = function (back) {
     let h = SC.bigCase ? SC.bigCase.page() : '';
     CASES.forEach(c => { if (!has('cs_' + c.id + '_took')) return; let now = false;
@@ -482,7 +485,7 @@
   U.SPEAK.iggy = { name: 'IGGY MARSH', kind: 'iggy', bg: 0x34342a, cls: '' };
   U.CAST.push(['iggy', () => 'Iggy Marsh. Shoots the rain on Ferry Street with a flash that wakes the dead. Got the alley at 11:46.']);
   CASES.push({
-    id: 'photo', title: 'THE PHOTOGRAPH', who: 'Iggy Marsh, with a camera, on Ferry Street', night: ['fri'],
+    id: 'photo', areas: ['block'], title: 'THE PHOTOGRAPH', who: 'Iggy Marsh, with a camera, on Ferry Street', night: ['fri'],
     steps: [['cs_photo_took', 'Iggy Marsh photographed Halloran Alley at 11:46, a minute before the shots. He ran, and dropped his plate holder in the alley.'],
       ['cs_photo_plate', 'Find the plate holder in Halloran Alley.'],
       ['cs_photo_sal', 'The plate is gone. In the mud by the holder: a ticket from Sal\'s bait shack. Sal has it.'],
@@ -553,7 +556,7 @@
     ['agnes', () => 'Agnes Hale. Tobacco and papers on Canal Street. Paid her rent on time for twenty years, and the rent keeps going up.'],
     ['pocket', () => 'Mr. Pocket. Collects rent for the House, and something extra for himself.']);
   CASES.push({
-    id: 'partner', title: 'THE PARTNER', who: 'Frank Dolan, retired, on the canal wall', night: ['wed'],
+    id: 'partner', areas: ['canal'], title: 'THE PARTNER', who: 'Frank Dolan, retired, on the canal wall', night: ['wed'],
     steps: [['cs_part_took', 'Frank Dolan\'s partner, Harry Vance, followed a long black car over the lift bridge eleven years ago and never came back. Frank wants to know if he\'s dead.'],
       ['cs_part_log', 'The bridge keeper keeps a log of every crossing. Mickey Shea says the book got wet that night.'],
       ['cs_part_read', 'Mickey will let Dez see the log. It\'s in the window of the bridge cabin.'],
@@ -623,7 +626,7 @@
      trouble is never where they tell you: the clause that matters is who the rent is paid to. Mr. Pocket, the House's
      collector, has been stamping her book with his own initials and keeping the names for a little book of his own. */
   CASES.push({
-    id: 'lease', title: 'THE LEASE', who: 'Agnes Hale, tobacco and papers, Canal Street', night: ['thu'],
+    id: 'lease', areas: ['canal'], title: 'THE LEASE', who: 'Agnes Hale, tobacco and papers, Canal Street', night: ['thu'],
     steps: [['cs_lease_took', 'Agnes Hale\'s rent goes up one name a year: hers, her sister\'s, her lodger\'s. She wants a lawyer to read her lease. Page nine.'],
       ['cs_lease_read', 'Find the clause that matters on page nine.'],
       ['cs_lease_book', 'Payable to the collector, in person. Look at her rent book: who has been signing for it?'],

@@ -1,5 +1,44 @@
 # Second Chance: changelog
 
+## v0.57.0 (Nov 30 2026): faces that talk, and places that sound like themselves
+
+- **Mouths move.** Whoever has the line opens and closes their mouth while it's on screen, over whatever expression they
+  are wearing, in conversations and in the cinematic scenes, and Dez too. With v0.52's hands, every scene in every
+  night now moves when people speak.
+- **Each place has its own colour under the night's music**: the house on the Rise ticks like the clock in its hall
+  and, now and then, a music box nobody wound plays the theme; chimes in the wind on the Rise; a squeezebox somewhere
+  in the market.
+- **Crowds**: voices from all round, never words, in the market under the arches and in a full Lethe.
+- **The last night has its own music**: the whole theme at last, slow, on a piano in an empty room, over a low held
+  note.
+
+## v0.56.0 (Nov 30 2026): previously on, and what's waiting on the map
+
+- **"Previously on Second Chance."** Every night from Saturday to the last opens with the night before, in a few lines of
+  Dez's, under a PREVIOUSLY ON card, shot from that night's own opening camera, before its cold open. The lines follow
+  what you did (the book burned or given, her terms taken or refused, Otis taken or kept, the leads you found).
+  Coming back to a night already under way with CONTINUE plays the same recap circling Dez where he stands, then tells
+  you where you'd got to. RECAPS ON/OFF in the pause menu.
+- **The map shows what's waiting.** On the pause map each place carries tags: gold for a case you're on, pale with a ?
+  for somebody with a problem you haven't heard yet, red for something the big case still has to find there tonight.
+
+## v0.55.0 (Nov 30 2026): the Xbox controller suite
+
+- **The controller, drawn.** CONTROLLER in the pause menu shows a pad with every button labelled with what it does, in
+  the pad's own names (Xbox, PlayStation or Nintendo), plus what the buttons do in menus, in scenes and in court.
+- **Shoulders and face buttons in menus.** LB/RB turn the notebook's pages (JOBS, WHAT I KNOW, WHO'S WHO, CASES) round
+  and back; on Friday's board they open WHO'S WHO and CASES and come back. In court, LB/RB step through the
+  testimony, X presses, Y presents, B closes the case: the cursor can stay put. The buttons show their pictures on a
+  controller, and the hint line at the bottom says LB/RB PAGES where it applies.
+- **Hold B to skip a scene.** A tapped B no longer throws away a whole scene (a thumb mashing through dialogue used to);
+  held for a moment, it skips, and the SKIP label fills as you hold. Keys and touch are unchanged.
+- **Rumble that follows the sound**: the gavel, gunshots, slams and finishers, doors, clues, the second chance, a
+  splash, and the far-off thunder on rain nights. On an Xbox pad the **impulse triggers** kick too (the gavel under the
+  right trigger, a gunshot under both), where the browser can reach them. A sustained objection lands with both.
+- **Rumble strength**: OFF, SOFT or FULL in the pause menu (it used to be on or off).
+- New test: `tests/pad.js` (a simulated Xbox pad through court, the notebook, a scene, the rumble settings and the
+  controller map).
+
 ## v0.54.0 (Nov 30 2026): the finale, Friday, one week
 
 The last night of the week. This entry is kept spoiler-free on purpose.

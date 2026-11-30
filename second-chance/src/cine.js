@@ -48,9 +48,18 @@
   function blink() { const f = $('fade'); if (!f) return; f.classList.remove('blink'); void f.offsetWidth; f.classList.add('blink'); }
   /* ---------- playing one ---------- */
   let C = null;
+  /* "Previously on": before a night's cold open, the night before in a few lines of Dez's, shot from the open's own first
+     camera (or, when a player comes back mid-night, circling him where he stands). Settings: RECAPS ON/OFF. */
+  const RECAP = { 'sat.open': 'sat', 'sun.open': 'sun', 'mon.open': 'mon', 'tue.open': 'tue', 'wed.open': 'wed', 'thu.open': 'thu', 'fin.open': 'fin' };
+  SC.recapOn = () => SC.settings.recaps !== false;
   SC.cine = function (id, done, opts) {
-    const spec = build(id); if (!spec) { if (done) done(); return; }
     opts = opts || {};
+    if (RECAP[id] && LIB['prev.' + RECAP[id]] && SC.recapOn() && !opts.noRecap) {
+      const open = build(id), cam0 = open && open.shots[0];
+      return SC.cine('prev.' + RECAP[id], () => SC.cine(id, done, Object.assign({}, opts, { noRecap: true })), { keep: true, cam: cam0 });
+    }
+    const spec = build(id); if (!spec) { if (done) done(); return; }
+    if (opts.cam) spec.shots.forEach(s => { if (!s.at && !s.orbit) { const c = opts.cam; Object.assign(s, { at: c.at, look: c.look, to: c.to, lookTo: c.lookTo, fov: c.fov, orbit: c.orbit }); if (!s.setup) s.setup = c.setup; } });
     const pl = SC.player, st = SC.story;
     C = { spec, done, opts, shot: -1, line: -1, lineT: 0, shotT: 0, shotDur: 0, scene0: st.scene, ctl: pl.control };
     st.scene = true; pl.control = false; pl.vel.set(0, 0, 0); U.showHud(false); SC.emit('letterbox', true); U.cineOn = true; document.body.classList.add('incine');
@@ -63,6 +72,7 @@
     if (!C.wait) nextShot();
   };
   SC.cine.active = () => !!C;
+  SC.cine.speaker = () => { const c = C, l = c && c.lines && c.lines[c.line]; return l && c.lineT > 0 && c.lineT !== Infinity ? l.who : null; };
   SC.cine.state = () => C ? { id: C.spec.id, shot: C.shot, line: C.line, shots: C.spec.shots.length, text: (document.getElementById('cineSub') || {}).textContent || '' } : null;
   function shotLines(s) { return s.lines.filter(live); }
   function nextShot() {

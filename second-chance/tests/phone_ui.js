@@ -26,7 +26,7 @@ const path = require('path');
       document.querySelectorAll('#menu .card').forEach(c => { if (c.offsetParent && c.scrollHeight > c.clientHeight + 2) bad.push('the card scrolls: ' + c.scrollHeight + ' > ' + c.clientHeight); });
       return bad; });
     const ev = (f, a) => page.evaluate(f, a); const r = res[w + 'x' + h] = {};
-    await ev(() => { SC.manual = true; window.ST = s => { for (let i = 0; i < Math.round(s * 30); i++) SC.tick(1 / 30); };
+    await ev(() => { SC.manual = true; SC.settings.recaps = false; window.ST = s => { for (let i = 0; i < Math.round(s * 30); i++) SC.tick(1 / 30); };
       const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, debrief: 1, e_crypt: 1, list: 1, sunday: 1, josie_note: 1, v_canal: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, tip_usher: 1, wager_seen: 1, wager_1: 1, wager_2: 1, gang_seen: 1, pick_seen: 1, rosa_met: 1, hat: 1, rosa_done: 1 };
       ['names', 'bank', 'judge', 'captain', 'devil', 'woman', 'nobody'].forEach(k => { fl['rum_' + k] = 1; });
       localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: 'ember', rank: 2, echoes: 9, time: 2500, scrip: 50, up: {} }));

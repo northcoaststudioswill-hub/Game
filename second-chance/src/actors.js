@@ -677,6 +677,7 @@
     }
     // Dez talks with his hands too, when the line is his and he is standing still for it
     if ((pl.state === 'idle' || pl.state === 'scripted') && pl.speed < 0.3 && SC.speaks('hero') && pl.pose !== P.present) pl.pose = SC.habit('hero', pl.pose, pl.st, false, 'hero');
+    if (m.setTalk) m.setTalk(SC.speaks('hero') && Math.sin(performance.now() / 1000 * 13) > -0.25);
     m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;

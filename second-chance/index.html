@@ -487,6 +487,17 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 #cineSub span b{display:inline;font:inherit;letter-spacing:0;opacity:1;margin:0;color:#fff;font-weight:700}
 #cineSkip{position:absolute;right:calc(18px + var(--sr));bottom:calc(3.4vh + var(--sb));font:600 clamp(8px,2vh,11px) var(--ui);letter-spacing:.34em;color:var(--paper);opacity:.55;padding:6px 8px}
 #cineSkip:hover{opacity:.9}
+#cineSkip.holding{opacity:1;background:linear-gradient(90deg,rgba(232,226,210,.28) calc(var(--hold,0)*100%),transparent 0)}
+#cineSkip kbd.gp{font-size:.95em;margin:0 .3em}
+#menu .card.padcard{max-width:min(96vw,860px);padding:10px 16px 14px}
+.padmap{width:100%;max-height:62vh;display:block;margin:4px auto 0}
+.padmap .pbody{fill:#2a2b33;stroke:#0a0b0d;stroke-width:3}.padmap .pshoulder{fill:#3a3b44;stroke:#0a0b0d;stroke-width:2}
+.padmap .pstick{fill:#15161a;stroke:#5a5b66;stroke-width:3}.padmap .pdpad{fill:#15161a;stroke:#5a5b66;stroke-width:2}.padmap .psmall{fill:#15161a;stroke:#5a5b66;stroke-width:1.5}
+.padmap .pk{stroke:rgba(232,226,210,.45);stroke-width:1.5;fill:none}
+.padmap .pl{fill:#e8e2d2;font:700 15px var(--ui);letter-spacing:.12em}.padmap .ps{fill:rgba(232,226,210,.7);font:600 11px var(--ui);letter-spacing:.1em}
+.padmap .pb{fill:#07070d;font:900 13px var(--ui)}
+#menu .mbtn kbd.gp.xbox.gp-a{background:#3aa655;color:#fff}#menu .mbtn kbd.gp.xbox.gp-b{background:#d83b3b;color:#fff}#menu .mbtn kbd.gp.xbox.gp-x{background:#2f6fd8;color:#fff}#menu .mbtn kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}#menu .mbtn kbd.gp{margin:0 .35em}
+#menu .padcard .sub{font-size:clamp(9px,2.3vh,12px);margin:6px 0 4px}
 body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
 #cineName{position:absolute;left:calc(7vw + var(--sl));top:50%;color:var(--paper);opacity:0;text-shadow:0 2px 22px #000,0 0 4px #000;pointer-events:none}
 #cineName span{display:block;font:400 clamp(26px,9vh,54px)/1 var(--sfx);letter-spacing:.06em}
@@ -638,7 +649,7 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.54.0' };
+const SC = window.SC = { V: '0.57.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -2020,11 +2031,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const faceMat = G.toon({ rim: 1 });
     const model = { kind, spec: sp, group, inner, bones, mesh, ol, bodyMat, faceMat, mats: [bodyMat, faceMat], glow: '#ff5a1f', extra: [] };
     const showFace = function () {
-      const key = model.expr + (model.blink ? '~' : '');
+      const key = model.expr + (model.blink ? '~' : '') + (model.talk ? '^' : '');
       let t = faces[key];
       if (!t) {
         const c = faceCv[key] = document.createElement('canvas'); c.width = c.height = 256;   // twice the old size: faces hold up in a close-up
-        drawFace(c.getContext('2d'), sp.face, model.expr, model.glow, model.blink);
+        const g2 = c.getContext('2d'); drawFace(g2, sp.face, model.expr, model.glow, model.blink);
+        // talking: the mouth open, over whatever the expression has drawn there
+        if (model.talk) { const k = c.width / 128; g2.setTransform(k, 0, 0, k, 0, 0); g2.fillStyle = '#07070d'; g2.beginPath(); g2.ellipse(64, 104, 7, 4.6, 0, 0, 7); g2.fill(); g2.fillStyle = '#6a1f22'; g2.beginPath(); g2.ellipse(64, 105.6, 4.4, 2, 0, 0, 7); g2.fill(); }
         t = faces[key] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
       }
       if (faceMat.map !== t) { const first = !faceMat.map; faceMat.map = t; if (first) faceMat.needsUpdate = true; }
@@ -2032,6 +2045,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     model.face = function (expr) { if (model.expr === expr) return; model.expr = expr; showFace(); };
     model.blinks = !!BLINKS[sp.face] || sp.face.slice(0, 4) === 'gen:'; model.blink = false;
     model.setBlink = function (on) { if (model.blink === on) return; model.blink = on; showFace(); };
+    model.talks = model.blinks && !/^(grey|hollow|usher|knifer|bruiser|caller|thug|mercy)$/.test(kind); model.talk = false;
+    model.setTalk = function (on) { on = !!on && model.talks; if (model.talk === on) return; model.talk = on; showFace(); };
     const hd = G.inked(headGeo(0.118, 0.142, 0.125), faceMat, 0.02);
     hd.position.set(0, 0.14, 0.012); bones.head.add(hd); model.head = hd;
     model.face('neutral');
@@ -2505,7 +2520,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* whoever has the line in the dialogue box talks with their hands: the upper body from the talk pose over whatever
      they were doing (seated, at a bar, at a desk), so every conversation in every night moves without a script for it */
   const TALK_KEYS = ['chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'hdL', 'shR', 'elR', 'wrR', 'hdR'];
-  SC.speaks = who => { const U = SC.ui, d = U && U.dlg, l = d && d.lines && d.lines[d.i]; return !!(l && who && l.who === who && !d.choosing); };
+  SC.speaks = who => { const U = SC.ui, d = U && U.dlg, l = d && d.lines && d.lines[d.i]; if (l) return !!(who && l.who === who && !d.choosing); return !!(who && SC.cine && SC.cine.speaker && SC.cine.speaker() === who); };
   SC.habit = function (kind, pose, t, far, who) {
     if (SC.speaks(who || kind)) { const tk = P.talk(t * 1.15), o = Object.assign({}, pose); TALK_KEYS.forEach(k => { if (tk[k]) o[k] = tk[k]; }); return o; }
     const h = HABIT[kind]; if (!h || !far) return pose;
@@ -4607,6 +4622,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   A.cityPick = cityPick;
   /* play one. pos (a world position) puts it left or right of the camera and makes it quieter with distance */
   A.sfx = function (name, v, pos) {
+    if (SC.input && SC.input.feel) SC.input.feel(name);
     if (name === 'clue') A.lift(0.75);
     if (!ctx || !A.on || !S[name]) return;
     pan = 0; vol = 1;
@@ -4665,8 +4681,27 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   A.lift = function (v) { A.swell = Math.max(A.swell, v); };
   A.night = () => (SC.story && SC.story.night ? SC.story.night() : 'fri');
   let wasFight = false, lastArea = null;
+  /* each place's own colour under the night's: the house's clock and a music box nobody wound; chimes on the Rise; a
+     squeezebox somewhere in the market. Quiet: under the night, not over it */
+  function placeVoice(a, i, bar, ch, t, stepT, q) {
+    if (q < 0.05 || SC.state !== 'play') return;
+    if (a === 'house') {
+      if (i % 4 === 0) noise(0.02, { f: i % 8 ? 2600 : 3300, q: 12, gain: 0.05 * q, at: t, out: mus, rev: 0.5 });
+      if (bar % 4 === 1 && i % 2 === 0 && i < 14) { const n = MOTIF[(i >> 1) % 8]; if (n) tone(hz(n + 12), stepT * 3, { type: 'sine', gain: 0.03 * q, att: 0.003, at: t, out: mus, rev: 0.8 }); }
+    } else if (a === 'hill') {
+      if (Math.random() < 0.06) tone(hz(ch[(i + bar) % 4] + 24 + (Math.random() < 0.5 ? 7 : 0)), stepT * 14, { type: 'sine', gain: 0.02 * q, att: 0.002, at: t, out: mus, rev: 0.9 });
+    } else if (a === 'market' && SC.player && SC.player.pos.z > -58.4) {
+      if (i === 0 && bar % 4 === 0) ch.forEach((n, k) => tone(hz(n + 12), stepT * 15, { type: 'sawtooth', gain: 0.012 * q, att: 0.6, at: t + k * 0.03, out: mus, lp: 900, vib: 5.5, vibAmt: 0.004, rev: 0.4 }));
+    }
+  }
   function nightVoice(night, i, bar, ch, t, stepT, q) {
     if (q < 0.05) return;
+    if (night === 'fin') {
+      // the last night: the whole theme at last, slow, on a piano in an empty room, over a low held note
+      if (i === 0 && bar % 4 === 0) tone(hz(ch[0] - 12), stepT * 60, { type: 'sine', gain: 0.07 * q, att: 2.4, at: t, out: mus, rev: 0.5 });
+      if (bar % 4 < 2 && i % 4 === 0) { const n = MOTIF[((bar % 4) * 4 + (i >> 2)) % 8]; if (n) tone(hz(n), stepT * 7, { type: 'triangle', gain: 0.05 * q, att: 0.005, at: t, out: mus, rev: 0.65, lp: 2200 }); }
+      return;
+    }
     if (night === 'mon') {
       // a clock somewhere, and two low notes a semitone apart that never settle: the account
       if (i % 8 === 0) noise(0.03, { f: i ? 1650 : 2150, q: 9, gain: 0.05 * q, at: t, out: mus, rev: 0.3 });
@@ -4731,6 +4766,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (best && leakP) { const c = G.camera, e = c.matrixWorld.elements, dx = best.x - c.position.x, dz = best.z - c.position.z, d = Math.hypot(dx, dz); leakP.pan.setTargetAtTime(SC.clamp((dx * e[0] + dz * e[2]) / Math.max(3, d), -0.85, 0.85), t0, 0.3); }
     leakF.frequency.setTargetAtTime(400 + bk * 700, t0, 0.4);
     humG.gain.setTargetAtTime(indoors ? 0.006 : 0.014, t0, 1);
+    // a crowd: voices, never words, from all round, in the market under the arches and in a full Lethe
+    const P = SC.player && SC.player.pos, crowd = SC.state === 'play' && !fight && P && ((area === 'market' && P.z > -58.4) || (A.inside && !(SC.flags && SC.flags.otis === 'taken')));
+    if (crowd && (A.crowdT = (A.crowdT || 0) - dtA) < 0) { A.crowdT = R(0.9, 2.2); const sp = pan, sv = vol; pan = R(-0.85, 0.85); vol = R(0.2, 0.42); try { murmur('x'.repeat(Math.round(R(8, 26))), R(0.8, 1.8), 'c' + Math.floor(R(0, 9))); } catch (e) { /* */ } pan = sp; vol = sv; }
     if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
       const k = cityPick(indoors, p); if (k && S[k]) S[k](); }
     const bpm = mode === 'boss' ? 114 : mode === 'fight' ? 108 : mode === 'chase' ? 140 : mode === 'bar' ? 76 : 86, stepT = 60 / bpm / 4;
@@ -4769,6 +4807,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
             if (bar % 8 >= 6 && i % 2 === 0) { const n = MOTIF[((bar % 2) * 8 + (i >> 1)) % 8]; if (n) tone(hz(n - 12), stepT * 2.6, { type: 'square', gain: 0.04 * q, att: 0.03, at: t, out: mus, lp: 1300, vib: 5, vibAmt: 0.006, rev: 0.4 }); }
           }
           nightVoice(night, i, bar, ch, t, stepT, (1 - k) * (1 - sv * 0.6));
+          placeVoice(SC.world && SC.world.areaId, i, bar, ch, t, stepT, (1 - k) * (1 - sv * 0.5));
         }
         // the grey men's fights: a march under it, a snare that never stops, the two low notes of the account
         if (greys) {
@@ -4831,13 +4870,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
 
   /* ---------- which device is in the player's hands, and what its buttons are called ---------- */
   const PADNAMES = {
-    xbox: { interact: 'A', dodge: 'B', attack: 'X', power: 'Y', lock: 'RB', pause: 'MENU', board: 'VIEW', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'A', back: 'B' },
-    ps: { interact: '\u2715', dodge: '\u25cb', attack: '\u25a1', power: '\u25b3', lock: 'R1', pause: 'OPTIONS', board: 'SHARE', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: '\u2715', back: '\u25cb' },
-    nin: { interact: 'B', dodge: 'A', attack: 'Y', power: 'X', lock: 'R', pause: '+', board: '\u2212', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'B', back: 'A' }
+    xbox: { lb: 'LB', rb: 'RB', padX: 'X', padY: 'Y', interact: 'A', dodge: 'B', attack: 'X', power: 'Y', lock: 'RB', pause: 'MENU', board: 'VIEW', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'A', back: 'B' },
+    ps: { lb: 'L1', rb: 'R1', padX: '\u25a1', padY: '\u25b3', interact: '\u2715', dodge: '\u25cb', attack: '\u25a1', power: '\u25b3', lock: 'R1', pause: 'OPTIONS', board: 'SHARE', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: '\u2715', back: '\u25cb' },
+    nin: { lb: 'L', rb: 'R', padX: 'Y', padY: 'X', interact: 'B', dodge: 'A', attack: 'Y', power: 'X', lock: 'R', pause: '+', board: '\u2212', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'B', back: 'A' }
   };
   const KEYNAMES = { interact: 'E', dodge: 'SPACE', attack: 'J', power: 'L', lock: 'TAB', pause: 'ESC', board: 'C', map: 'M', move: 'W A S D', look: 'MOUSE', confirm: 'ENTER', back: 'ESC' };
   const TOUCHNAMES = { interact: 'LOOK', dodge: 'DODGE', attack: 'ATTACK', power: 'POWER', lock: 'LOCK', pause: 'II', board: 'CASE', map: 'II', move: 'LEFT THUMB', look: 'DRAG RIGHT SIDE', confirm: 'TAP', back: 'TAP' };
-  const SLOT = { interact: 'a', dodge: 'b', attack: 'x', power: 'y', confirm: 'a', back: 'b' };
+  const SLOT = { interact: 'a', dodge: 'b', attack: 'x', power: 'y', confirm: 'a', back: 'b', padX: 'x', padY: 'y' };
   I.name = act => (I.device === 'pad' ? PADNAMES[I.padKind] : I.device === 'touch' ? TOUCHNAMES : KEYNAMES)[act] || '';
   /* the button as a little picture, for prompts; nothing on a touch screen, where the button itself is on the glass */
   I.glyph = act => I.device === 'touch' ? '' : I.device === 'pad' ? '<kbd class="gp ' + I.padKind + (SLOT[act] ? ' gp-' + SLOT[act] : ' gp-w') + '">' + I.name(act) + '</kbd>' : '<kbd>' + I.name(act) + '</kbd>';
@@ -4849,14 +4888,27 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   I.setDevice = setDevice;
   // by maker's number first, then by name. A PlayStation pad often calls itself just "Wireless Controller"; so does an Xbox one, with "Xbox" in front
   const padKind = id => /045e|xbox|xinput/i.test(id) ? 'xbox' : /054c|sony|dualshock|dualsense|playstation|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|switch|joy-con|pro controller/i.test(id) ? 'nin' : 'xbox';
+  /* rumble strength: OFF, SOFT or FULL (settings.rumble false, 0.5 or true) */
+  const rk = () => SC.settings.rumble === false ? 0 : typeof SC.settings.rumble === 'number' ? SC.settings.rumble : 1;
   I.rumble = function (strong, weak, ms) {
-    if (I.device !== 'pad' || SC.settings.rumble === false) return;
+    if (I.device !== 'pad' || !rk()) return; strong *= rk(); weak *= rk();
     const t = performance.now(); if (t < (I._rT || 0) && strong < (I._rS || 0)) return; I._rT = t + (ms || 80); I._rS = strong;   // a small buzz never cuts a big one short
     const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[I.padIndex], a = gp && gp.vibrationActuator;
     try { if (a && a.playEffect) { const r = a.playEffect('dual-rumble', { startDelay: 0, duration: ms || 80, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }); if (r && r.catch) r.catch(() => {}); }
       else if (gp && gp.hapticActuators && gp.hapticActuators[0]) gp.hapticActuators[0].pulse(Math.min(1, strong), ms || 80); } catch (e) { /* no motors */ }
     I.lastRumble = [strong, weak, ms];
   };
+  /* the Xbox pad's impulse triggers, where the browser can reach them: a kick under the finger */
+  I.triggers = function (left, right, ms) {
+    if (I.device !== 'pad' || !rk() || I.padKind !== 'xbox') return;
+    const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[I.padIndex], a = gp && gp.vibrationActuator;
+    try { if (a && a.playEffect && (!a.effects || a.effects.indexOf('trigger-rumble') >= 0)) { const r = a.playEffect('trigger-rumble', { startDelay: 0, duration: ms || 90, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: Math.min(1, left * rk()), rightTrigger: Math.min(1, right * rk()) }); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* no trigger motors */ }
+    I.lastTriggers = [left, right, ms];
+  };
+  /* the world's loud moments, felt as well as heard: the sound decides the rumble */
+  const FEEL = { gavel: [0.55, 0.3, 110, 0, 0.5], gunshot: [1, 1, 220, 1, 1], door: [0.18, 0.12, 80], clue: [0.12, 0.3, 90], slam: [0.8, 0.6, 260, 0.6, 0.6], boom: [1, 0.8, 380, 0.7, 0.7],
+    finish: [0.9, 0.9, 320, 0, 1], perfect: [0.2, 0.6, 90, 0.6, 0], thunder: [0.35, 0.1, 900], shade: [0.25, 0.4, 140], ember: [0.6, 0.4, 220, 0, 0.6], revive: [0.7, 0.9, 400], splash: [0.4, 0.3, 200], plunge: [0.6, 0.4, 300] };
+  I.feel = function (name) { const f = FEEL[name]; if (!f) return; I.rumble(f[0], f[1], f[2]); if (f[3] || f[4]) I.triggers(f[3] || 0, f[4] || 0, Math.min(200, f[2])); };
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
   let lookX = 0, lookY = 0, padPrev = {}, navX = 0, navY = 0, navT = 0, flick = 0, navArm = false;
   const now = () => performance.now() / 1000;
@@ -4954,7 +5006,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
           const dpx = (down(15) ? 1 : 0) - (down(14) ? 1 : 0), dpy = (down(13) ? 1 : 0) - (down(12) ? 1 : 0), useStick = navArm && !dpx && !dpy;
           const nx = dpx || (useStick && Math.abs(sxv) > 0.6 && Math.abs(sxv) >= Math.abs(syv) ? Math.sign(sxv) : 0), ny = dpy || (useStick && Math.abs(syv) > 0.6 && Math.abs(syv) > Math.abs(sxv) ? Math.sign(syv) : 0);
           if (nx || ny) { if (nx !== navX || ny !== navY) { SC.ui.nav(nx, ny); navT = 0.34; } else if ((navT -= rdt) <= 0) { SC.ui.nav(nx, ny); navT = 0.13; } } navX = nx; navY = ny;
-          if (edge(0)) SC.ui.confirm(); else if (edge(1)) SC.ui.back(); else if (edge(2) || edge(3)) SC.ui.key('any');
+          const F = SC.ui.menuOpen && SC.ui.menuFns, hot = k => F && F[k] ? (SC.audio.sfx('ui'), F[k](), true) : false;
+          // a scene with nobody talking: B held for a moment skips it; tapped, nothing, so a thumb mashing through talk can't lose a scene
+          const sceneOnly = SC.ui.cineOn && !SC.ui.dlg && !SC.ui.pg && !SC.ui.menuOpen;
+          if (sceneOnly && down(1)) { I.skipHold = (I.skipHold || 0) + rdt; SC.ui.skipHold(I.skipHold / 0.7); if (I.skipHold >= 0.7) { I.skipHold = 0; SC.ui.skipHold(0); SC.cine.skip(); } }
+          else if (I.skipHold) { I.skipHold = 0; SC.ui.skipHold(0); }
+          if (edge(0)) SC.ui.confirm(); else if (edge(1)) { if (!sceneOnly) SC.ui.back(); }
+          else if (edge(2)) { if (!hot('padX')) SC.ui.key('any'); } else if (edge(3)) { if (!hot('padY')) SC.ui.key('any'); }
+          else if (edge(4)) { if (!hot('padLB')) SC.ui.tab(-1); } else if (edge(5)) { if (!hot('padRB')) SC.ui.tab(1); }
           if (edge(9)) { if (SC.ui.paused) SC.ui.key('pause'); else SC.ui.back(); }
           if (edge(8)) SC.ui.back();
         } else {
@@ -5854,6 +5913,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     }
     // Dez talks with his hands too, when the line is his and he is standing still for it
     if ((pl.state === 'idle' || pl.state === 'scripted') && pl.speed < 0.3 && SC.speaks('hero') && pl.pose !== P.present) pl.pose = SC.habit('hero', pl.pose, pl.st, false, 'hero');
+    if (m.setTalk) m.setTalk(SC.speaks('hero') && Math.sin(performance.now() / 1000 * 13) > -0.25);
     m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;
@@ -6412,6 +6472,48 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
   };
+  /* the shoulder buttons in a page with tabs (the notebook): the next tab along, or the one before */
+  U.tab = function (d) {
+    const M = $('menu'), h2 = M.querySelector('.card.nb h2'), page = M.querySelector('.castpg') ? 'cast' : M.querySelector('.board') ? 'clues' : h2 && /CASES/.test(h2.textContent) ? 'cases' : h2 ? 'jobs' : null;
+    // Friday's board: the shoulders open its WHO'S WHO and CASES pages, and bring you back to the board from them
+    if (page && SC.story && !SC.story.nbGo && U.menuFns) { const k = page === 'clues' ? (d > 0 ? 'cast' : 'cases') : 'x'; if (U.menuFns[k]) { SC.audio.sfx('page'); U.menuFns[k](); return true; } }
+    if (page && SC.story && SC.story.nbGo) { const R = ['jobs', 'clues', 'cast'].concat(U.casesPage ? ['cases'] : []), i = R.indexOf(page); SC.audio.sfx('page'); SC.story.nbGo(R[(i + d + R.length) % R.length]); return true; }
+    const T = Array.from(document.querySelectorAll('#menu:not(.hide) .tabs [data-go]')); if (!T.length || !U.menuFns) return false;
+    const cur = T.findIndex(e => e.classList.contains('on')), nx = T[((cur < 0 ? 0 : cur) + d + T.length) % T.length], fn = U.menuFns[nx.dataset.go];
+    if (fn) { SC.audio.sfx('page'); fn(nx); } return true;
+  };
+  /* holding B through a scene: the SKIP label fills */
+  U.skipHold = function (k) { const el = $('cineSkip'); if (!el) return; el.style.setProperty('--hold', Math.max(0, Math.min(1, k))); el.classList.toggle('holding', k > 0);
+    if (SC.input.device === 'pad') el.innerHTML = 'HOLD ' + SC.input.glyph('back') + ' TO SKIP'; };
+  /* a button's picture by its name in the pad's own language, for menus that offer shortcuts */
+  U.gp = name => SC.input.device === 'pad' ? ' <kbd class="gp ' + SC.input.padKind + ({ padX: ' gp-x', padY: ' gp-y', back: ' gp-b', confirm: ' gp-a' }[name] || ' gp-w') + '">' + SC.input.name(name) + '</kbd>' : '';
+  /* the controller, drawn, with what every button does: from the pause menu, in the pad's own names */
+  U.padMap = function (back) {
+    const I = SC.input, k = I.padKind || 'xbox', N = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU'], ps: ['\u2715', '\u25cb', '\u25a1', '\u25b3', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS'], nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '\u2212', '+'] }[k];
+    const C = { xbox: ['#3aa655', '#d83b3b', '#2f6fd8', '#e6b422'], ps: ['#8fb8ff', '#ff8a8a', '#f0a6e0', '#7fe0c0'], nin: ['#9a9aa4', '#9a9aa4', '#9a9aa4', '#9a9aa4'] }[k];
+    const lab = (x, y, anchor, t, sub) => '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" class="pl">' + t + '</text>' + (sub ? '<text x="' + x + '" y="' + (y + 15) + '" text-anchor="' + anchor + '" class="ps">' + sub + '</text>' : '');
+    const line = (x1, y1, x2, y2) => '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" class="pk"/>';
+    const btn = (x, y, i) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="' + C[i] + '" stroke="#07070d" stroke-width="2"/><text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" class="pb">' + N[i] + '</text>';
+    const svg = '<svg viewBox="-150 0 1080 380" class="padmap" role="img" aria-label="Controller layout">' +
+      '<path d="M250 120 C230 120 200 130 185 170 C165 225 150 290 170 318 C188 342 222 330 250 290 C268 266 290 252 330 252 L430 252 C470 252 492 266 510 290 C538 330 572 342 590 318 C610 290 595 225 575 170 C560 130 530 120 510 120 C470 112 420 116 380 116 C340 116 290 112 250 120 Z" class="pbody"/>' +
+      '<rect x="222" y="96" width="74" height="18" rx="8" class="pshoulder"/><rect x="464" y="96" width="74" height="18" rx="8" class="pshoulder"/>' +
+      '<rect x="230" y="70" width="58" height="22" rx="9" class="pshoulder"/><rect x="472" y="70" width="58" height="22" rx="9" class="pshoulder"/>' +
+      '<circle cx="262" cy="172" r="24" class="pstick"/><circle cx="430" cy="228" r="24" class="pstick"/>' +
+      '<path d="M320 214 h14 v-14 h14 v14 h14 v14 h-14 v14 h-14 v-14 h-14 z" class="pdpad"/>' +
+      '<rect x="350" y="160" width="20" height="12" rx="5" class="psmall"/><rect x="392" y="160" width="20" height="12" rx="5" class="psmall"/>' +
+      btn(510, 196, 0) + btn(536, 170, 1) + btn(484, 170, 2) + btn(510, 144, 3) +
+      line(230, 81, 120, 40) + lab(112, 36, 'end', N[6], 'DODGE') + line(222, 105, 120, 92) + lab(112, 88, 'end', N[4], 'POWER') +
+      line(530, 81, 640, 34) + lab(648, 30, 'start', N[7], 'ATTACK') + line(538, 105, 640, 74) + lab(648, 70, 'start', N[5], 'LOCK ON') +
+      line(240, 172, 120, 160) + lab(112, 156, 'end', 'LEFT STICK', 'MOVE \u00b7 CLICK: CAMERA BEHIND') +
+      line(320, 221, 120, 232) + lab(112, 222, 'end', 'D-PAD', '\u25b2 MAP \u00b7 \u25c0\u25b6 NEXT TARGET') +
+      line(360, 160, 300, 300) + lab(300, 318, 'middle', N[8], 'NOTEBOOK') + line(402, 160, 460, 300) + lab(460, 318, 'middle', N[9], 'PAUSE') +
+      line(430, 252, 380, 352) + lab(380, 362, 'middle', 'RIGHT STICK', 'CAMERA \u00b7 CLICK: LOCK ON') +
+      line(524, 196, 640, 234) + lab(648, 230, 'start', N[0], 'LOOK \u00b7 TALK \u00b7 CLIMB \u00b7 FINISH') + line(550, 170, 640, 194) + lab(648, 190, 'start', N[1], 'DODGE') +
+      line(472, 170, 640, 154) + lab(648, 150, 'start', N[2], 'ATTACK') + line(522, 140, 640, 114) + lab(648, 110, 'start', N[3], 'POWER') + '</svg>';
+    const extra = '<p class="sub">IN MENUS: ' + N[0] + ' CHOOSE \u00b7 ' + N[1] + ' BACK \u00b7 ' + N[4] + '/' + N[5] + ' TABS. IN A SCENE: HOLD ' + N[1] + ' TO SKIP. IN COURT: ' + N[4] + '/' + N[5] + ' STEP, ' + N[2] + ' PRESS, ' + N[3] + ' PRESENT.<br>' + N[3] + ' IS ALSO POWER. RUMBLE AND TRIGGER KICKS: PAUSE, RUMBLE.</p>';
+    openMenu('<div class="card padcard"><h2>CONTROLLER</h2>' + svg + extra + '<div class="mbtn y" data-go="b">BACK</div></div>', { b: () => { closeMenu(); back(); } });
+    U.freeze = true;
+  };
   U.key = function (a) {
     if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
@@ -6609,7 +6711,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
 
   /* ---------- menus ---------- */
-  const padHint = back => { const I = SC.input; return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : ''); };
+  const padHint = back => { const I = SC.input, M = $('menu'), pages = I.device === 'pad' && M && M.querySelector('.card.nb, .board, .castpg, .tabs');
+    return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : '') + (pages ? ' &nbsp; ' + U.gp('lb') + U.gp('rb') + ' PAGES' : ''); };
   function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('chapter').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'), was = m.classList.contains('hide'); m.innerHTML = html; m.classList.remove('hide'); if (was) { m.classList.add('fresh'); clearTimeout(U._mf); U._mf = setTimeout(() => m.classList.remove('fresh'), 320); } m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
     const I = SC.input, hasBack = ['x', 'b', 'r'].some(q => fns && fns[q] && m.querySelector('[data-go="' + q + '"]'));
     m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
@@ -6695,14 +6798,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble !== false ? 'ON' : 'OFF') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
-      iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false; keep(); if (SC.settings.rumble !== false) SC.input.rumble(0.6, 0.8, 180); },
+      iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false ? 0.5 : SC.settings.rumble === 0.5 ? true : false; keep(); if (SC.settings.rumble !== false) { SC.input.rumble(0.6, 0.8, 180); SC.input.triggers(0.5, 0.5, 120); } },
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); }, fg: () => { SC.settings.film = SC.settings.film === false; keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { if (S.openMap) S.openMap(() => { draw(); U.freeze = true; }); else U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       h: () => U.howto(() => { draw(); U.freeze = true; }),
+      pc: () => U.padMap(() => { draw(); U.freeze = true; }),
+      rc: () => { SC.settings.recaps = SC.settings.recaps === false; keep(); },
       tp: () => { SC.settings.tips = SC.settings.tips === false; if (SC.settings.tips === false) U.coach(null); keep(); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
       v: () => { SC.input.sens = SC.input.sens === 1 ? 1.5 : SC.input.sens > 1 ? 0.65 : 1; keep(); }, c: () => { closeMenu(); U.paused = false; SC.story.load(); }
@@ -6849,9 +6954,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function blink() { const f = $('fade'); if (!f) return; f.classList.remove('blink'); void f.offsetWidth; f.classList.add('blink'); }
   /* ---------- playing one ---------- */
   let C = null;
+  /* "Previously on": before a night's cold open, the night before in a few lines of Dez's, shot from the open's own first
+     camera (or, when a player comes back mid-night, circling him where he stands). Settings: RECAPS ON/OFF. */
+  const RECAP = { 'sat.open': 'sat', 'sun.open': 'sun', 'mon.open': 'mon', 'tue.open': 'tue', 'wed.open': 'wed', 'thu.open': 'thu', 'fin.open': 'fin' };
+  SC.recapOn = () => SC.settings.recaps !== false;
   SC.cine = function (id, done, opts) {
-    const spec = build(id); if (!spec) { if (done) done(); return; }
     opts = opts || {};
+    if (RECAP[id] && LIB['prev.' + RECAP[id]] && SC.recapOn() && !opts.noRecap) {
+      const open = build(id), cam0 = open && open.shots[0];
+      return SC.cine('prev.' + RECAP[id], () => SC.cine(id, done, Object.assign({}, opts, { noRecap: true })), { keep: true, cam: cam0 });
+    }
+    const spec = build(id); if (!spec) { if (done) done(); return; }
+    if (opts.cam) spec.shots.forEach(s => { if (!s.at && !s.orbit) { const c = opts.cam; Object.assign(s, { at: c.at, look: c.look, to: c.to, lookTo: c.lookTo, fov: c.fov, orbit: c.orbit }); if (!s.setup) s.setup = c.setup; } });
     const pl = SC.player, st = SC.story;
     C = { spec, done, opts, shot: -1, line: -1, lineT: 0, shotT: 0, shotDur: 0, scene0: st.scene, ctl: pl.control };
     st.scene = true; pl.control = false; pl.vel.set(0, 0, 0); U.showHud(false); SC.emit('letterbox', true); U.cineOn = true; document.body.classList.add('incine');
@@ -6864,6 +6978,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (!C.wait) nextShot();
   };
   SC.cine.active = () => !!C;
+  SC.cine.speaker = () => { const c = C, l = c && c.lines && c.lines[c.line]; return l && c.lineT > 0 && c.lineT !== Infinity ? l.who : null; };
   SC.cine.state = () => C ? { id: C.spec.id, shot: C.shot, line: C.line, shots: C.spec.shots.length, text: (document.getElementById('cineSub') || {}).textContent || '' } : null;
   function shotLines(s) { return s.lines.filter(live); }
   function nextShot() {
@@ -8431,6 +8546,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   ];
   S.boardReady = () => !!F.notebook;
   S.openBoard = function (tab, back) {
+    S.nbBack = back;
     pl.vel.set(0, 0, 0); tab = tab || S.nbTab || 'jobs'; S.nbTab = tab;
     let body = '';
     if (tab === 'jobs') {
@@ -8517,7 +8633,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       deds: DEDS.map(d => ({ a: d.a, b: d.b, title: d.title, text: d.text, bonus: d.bonus, done: () => !!F['ded_' + d.id] })),
       tryPair: S.deduce, close() { S.openBoard('jobs', back); } });
   }
-  S.openCase = openCase; S.endCards = () => ({ sat: endCard, sun: endPartTwo });
+  S.openCase = openCase;
+  // the notebook's four pages in a ring, for a controller's shoulder buttons: jobs, what I know, who's who, cases
+  S.nbGo = function (name) { const back = S.nbBack; U.closeMenu();
+    if (name === 'jobs') S.openBoard('jobs', back); else if (name === 'clues') openCase(back);
+    else if (name === 'cast') U.cast(() => S.openBoard('jobs', back)); else if (U.casesPage) U.casesPage(() => S.openBoard('jobs', back)); }; S.endCards = () => ({ sat: endCard, sun: endPartTwo });
   function boardTip() {
     if (F.tip_board || !F.notebook) return;
     if (DEDS.some(d => !d.bonus && F['c_' + d.a] && F['c_' + d.b] && !F['ded_' + d.id])) { F.tip_board = 1; after(3.2, () => U.toast('TWO THINGS IN THE NOTEBOOK BELONG TOGETHER. *NOTES, WHAT I KNOW*: PIN THEM.', 4.5)); }
@@ -8530,7 +8650,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   S.openMap = function (back) {
     const here = W.areaId === 'market' && pl.pos.z < -58.4 ? 'lane' : W.areaId === 'house' ? 'hill' : W.areaId, gA = S.goalArea === 'house' ? 'hill' : S.goalArea;
     MAPA.block[4] = F.tuesday ? 'FERRY STREET' : 'THE MERIDIAN'; MAPA.block[5] = F.tuesday ? 'THE LETHE · FRIDAY\'S BLOCK' : 'ACROSS THE RIVER';
-    U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
+    U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING. GOLD: A CASE YOU\'RE ON. PALE: SOMEBODY WITH A PROBLEM. RED: SOMETHING FOR THE BIG CASE.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
     U.freeze = true;
     const c = document.getElementById('amapCv'), g = c.getContext('2d');
     g.fillStyle = '#e4ddca'; g.fillRect(0, 0, c.width, c.height);
@@ -8545,6 +8665,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       const ious = S.IOUS.filter(q => (q[0] === k || (k === 'lane' && q[0] === 'market' && q[3] < -58.4)) && !(k === 'market' && q[3] < -58.4)), got = ious.filter(q => F['iou_' + S.IOUS.indexOf(q)]).length;
       if (ious.length && seen) { g.font = '600 13px sans-serif'; g.fillText('IOUS ' + got + '/' + ious.length, r[0] + r[2] / 2, r[1] + r[3] - 10); }
       if (k === here) { g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(r[0] + 18, r[1] + 18, 8, 0, 7); g.fill(); }
+      // what's waiting here tonight: a case (open, or somebody with a problem) and the big case's leads
+      if (seen) { const cs = SC.casesOn ? SC.casesOn().filter(c => c.areas.indexOf(k) >= 0) : [], ld = SC.bigCase && SC.bigCase.spots ? SC.bigCase.spots().filter(a => a === k).length : 0; let bx = r[0] + 36;
+        const tag = (txt, fill, ink) => { g.font = '700 12px sans-serif'; const w = g.measureText(txt).width + 14; g.fillStyle = fill; g.fillRect(bx, r[1] + 8, w, 20); g.fillStyle = ink; g.textAlign = 'left'; g.fillText(txt, bx + 7, r[1] + 22); g.textAlign = 'center'; bx += w + 6; };
+        cs.forEach(c => tag(c.state === 'new' ? '? ' + c.title : 'CASE: ' + c.title, c.state === 'new' ? '#efe9da' : '#c9a44a', '#15161a'));
+        if (ld) tag('LEAD' + (ld > 1 ? 'S ' + ld : ''), '#8a1f24', '#efe9da'); }
       if (k === gA) { g.save(); g.translate(r[0] + r[2] - 20, r[1] + 20); g.rotate(PI / 4); g.fillStyle = '#efe9da'; g.strokeStyle = '#15161a'; g.lineWidth = 3; g.fillRect(-9, -9, 18, 18); g.strokeRect(-9, -9, 18, 18); g.restore(); } });
     g.fillStyle = '#15161a'; g.font = '600 14px sans-serif'; g.textAlign = 'left'; g.fillText('N ↑', 14, 24);
   };
@@ -8606,7 +8731,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (G.camera.position.distanceToSquared(m.group.position) > 1700 && !p.always) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (p.look && d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving, p.kind), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving, p.kind), p.rate, Math.max(dt, 0.0001)); m.face(p.face); if (m.setTalk) m.setTalk(SC.speaks(p.kind) && Math.sin(p.t * 13) > -0.25);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -10426,22 +10551,24 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function hideClerkQuiet() { clerk.group.visible = true; clerk.group.position.set(-10.0, 0, 4.6); clerk.group.rotation.y = PI / 2; }   // at the desk, taking the minutes
   function card() {
     const T = tr.set[tr.i], s = T.st[tr.k];
-    U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '●'.repeat(tr.cred) + '</b>' + '○'.repeat(CRED - tr.cred) + '</span></div>' +
-      '<div class="topic">TESTIMONY: ' + T.topic + ' · ' + (tr.k + 1) + ' / ' + T.st.length + '</div><div class="stmt">“' + s.t + '”</div>' +
-      '<div class="row"><div class="mbtn s" data-go="p">◀</div><div class="mbtn s" data-go="q">PRESS</div><div class="mbtn y" data-go="e">PRESENT</div><div class="mbtn s" data-go="n">▶</div></div></div>',
-      { p: () => { tr.k = (tr.k + T.st.length - 1) % T.st.length; SC.audio.sfx('ui'); card(); }, n: () => { tr.k = (tr.k + 1) % T.st.length; SC.audio.sfx('ui'); card(); },
-        q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record() }, true);
+    const fns = { p: () => { tr.k = (tr.k + T.st.length - 1) % T.st.length; SC.audio.sfx('ui'); card(); }, n: () => { tr.k = (tr.k + 1) % T.st.length; SC.audio.sfx('ui'); card(); },
+      q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record() };
+    // on a controller the shoulders step through the testimony, X presses, Y presents: the cursor can stay where it is
+    Object.assign(fns, { padLB: fns.p, padRB: fns.n, padX: fns.q, padY: fns.e });
+    U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '\u25cf'.repeat(tr.cred) + '</b>' + '\u25cb'.repeat(CRED - tr.cred) + '</span></div>' +
+      '<div class="topic">TESTIMONY: ' + T.topic + ' \u00b7 ' + (tr.k + 1) + ' / ' + T.st.length + '</div><div class="stmt">\u201c' + s.t + '\u201d</div>' +
+      '<div class="row"><div class="mbtn s" data-go="p">' + U.gp('lb') + ' \u25c0</div><div class="mbtn s" data-go="q">PRESS' + U.gp('padX') + '</div><div class="mbtn y" data-go="e">PRESENT' + U.gp('padY') + '</div><div class="mbtn s" data-go="n">\u25b6 ' + U.gp('rb') + '</div></div></div>', fns, true);
   }
   function record() {
-    const T = tr.set[tr.i], s = T.st[tr.k], list = SC.LEADS.filter(l => F['bc_' + l.id]), fns = { b: card };
+    const T = tr.set[tr.i], s = T.st[tr.k], list = SC.LEADS.filter(l => F['bc_' + l.id]), fns = { b: card, padLB: () => U.nav(0, -1), padRB: () => U.nav(0, 1) };
     list.forEach((l, i) => { fns['x' + i] = () => present(l.id); });
-    U.openMenu('<div class="card trial ev"><div class="who"><span>THE CASE: PRESENT AGAINST</span><span>“' + s.t.slice(0, 60) + (s.t.length > 60 ? '…' : '') + '”</span></div><div class="evs">' +
-      list.map((l, i) => '<div class="mbtn s" data-go="x' + i + '"><b>' + l.title + '</b><small>' + l.text + '</small></div>').join('') + '</div><div class="row"><div class="mbtn s" data-go="b">BACK</div></div></div>', fns, true);
+    U.openMenu('<div class="card trial ev"><div class="who"><span>THE CASE: PRESENT AGAINST</span><span>\u201c' + s.t.slice(0, 60) + (s.t.length > 60 ? '\u2026' : '') + '\u201d</span></div><div class="evs">' +
+      list.map((l, i) => '<div class="mbtn s" data-go="x' + i + '"><b>' + l.title + '</b><small>' + l.text + '</small></div>').join('') + '</div><div class="row"><div class="mbtn s" data-go="b">BACK' + U.gp('back') + '</div></div></div>', fns, true);
   }
   function present(id) {
     const T = tr.set[tr.i], s = T.st[tr.k]; U.closeMenu();
     if (s.contra === id) {
-      SC.audio.sfx('clue'); after(1.6, () => SC.audio.sfx('gallery')); tr.look('dez'); pl.script = () => P.present;
+      SC.audio.sfx('clue'); SC.input.rumble(0.9, 0.7, 240); SC.input.triggers(0.8, 0.8, 160); after(1.6, () => SC.audio.sfx('gallery')); tr.look('dez'); pl.script = () => P.present;
       U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win.filter(l => !l.when || l.when())), () => {
         pl.script = t => P.idle(t); F[T.id] = 1; pl.stats.objections = (pl.stats.objections || 0) + 1; save();
         tr.i = tr.set.findIndex(X => !F[X.id]); if (tr.i < 0) { tr.done(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
@@ -10697,6 +10824,51 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.freeze = true;
   }
 
+
+  /* ---------- previously on: each night opens with the one before, in Dez's words (cine.js plays them) ---------- */
+  const prev = (title, lines) => () => ({ title: 'Previously: ' + title, music: 'still', shots: [{ card: 'PREVIOUSLY ON SECOND CHANCE', pad: 0.8, lines }] });
+  SC.cineDef('prev.sat', prev('Friday', [
+    ['vo', 'Friday night, at eleven forty-seven, somebody shot me dead in Halloran Alley. At eleven forty-eight a clerk with a ledger offered me my life back, until dawn.'],
+    ['vo', 'I spent the night finding out who. My sister Josie turned up after eleven years, in a red coat, in trouble to her neck.'],
+    ['vo', 'At dawn the clerk wanted his ledger. That\'s where we are.']]));
+  SC.cineDef('prev.sun', prev('Saturday', [
+    ['vo', 'Saturday I carried a parcel into the Long Night Chapel for Mother Mercy, who feeds the hungry and keeps their names.'],
+    ['vo', 'In her crypt there was a list. Sixty-one names. The last one in Josie\'s own hand.'],
+    ['vo', 'I died at 11:47. Eleven years ago, at 11:47, Josie called dispatch looking for me.', () => F.bc_log]]));
+  SC.cineDef('prev.mon', prev('Sunday', [
+    ['vo', 'Sunday, at Lock 4, Mother Mercy came for her book, and I put her down in the mud.'],
+    ['vo', 'I burned the book. Every name in it went free, and some debt went somewhere. I didn\'t ask where.', () => F.burned],
+    ['vo', 'I gave the book to Tally. My account stayed in good standing. For now.', () => !F.burned],
+    ['vo', 'Josie walked off into the mist. Tally says he works for somebody who collects. Not just books.']]));
+  SC.cineDef('prev.tue', prev('Monday', [
+    ['vo', 'Monday the men in grey came for my account. One of them dropped a card, and at midnight a stair came out of a wall that had always been brick.'],
+    ['vo', 'At the top of the Rise, a house that isn\'t there, and Mrs. Calder, who holds the pen. Everybody in this city is in her book.'],
+    ['vo', 'I took her terms: one name a night, collected.', () => F.deal === 'took'],
+    ['vo', 'I refused her terms. She wrote that down too.', () => F.deal !== 'took'],
+    ['vo', 'The first name in her book was Otis Greer.']]));
+  SC.cineDef('prev.wed', prev('Tuesday', [
+    ['vo', 'Tuesday I went to collect Otis Greer, who has poured the newly dead one last drink, on the house, for thirty years.'],
+    ['vo', 'At closing time her men came. I stood aside, and Otis went out into the rain without his coat.', () => F.otis === 'taken'],
+    ['vo', 'At closing time her men came. I stood in the door. Thirty years of drinks went on my account.', () => F.otis !== 'taken'],
+    ['vo', 'On the Lethe\'s back shelf, in Dad\'s old glass: "Paid. Both of them. Don\'t tell him. J."', () => F.bc_glass],
+    ['vo', 'Mrs. Calder has a second name in her book. She says I\'ll know it when I see it.']]));
+  SC.cineDef('prev.thu', prev('Wednesday', [
+    ['vo', 'Wednesday I went back to the Hall of Justice. The plea deal that ended me had my name on it, in a hand better than mine.'],
+    ['vo', 'Page nine of her book: CALLOWAY, J. And under it, CALLOWAY, D. Surety. The second name was mine.'],
+    ['vo', 'Josie told me why she signed at sixteen. Tally told me who wrote my name.'],
+    ['vo', 'Her court sits at midnight. I used to be good at this.']]));
+  SC.cineDef('prev.fin', prev('Thursday', [
+    ['vo', 'Thursday night, in her court, I argued my own case with Nell\'s log and Josie\'s copy and Tally\'s own words.'],
+    ['vo', 'She struck my name from page nine. Tally laid his pen on the rail.'],
+    ['vo', 'Josie\'s account stands settled. Mine doesn\'t. One week since Halloran Alley, at eleven forty-seven, she settles.']]));
+  // coming back to a night already under way: the night before, circling Dez where he stands, then where he'd got to
+  S.recapNow = function () {
+    if (!SC.recapOn() || S.recapped || SC.cine.active() || U.blocking()) return; S.recapped = true;
+    const n = S.night(), id = 'prev.' + ({ sun: 'sun', mon: 'mon', tue: 'tue', wed: 'wed', thu: 'thu', fin: 'fin' }[n] || '');
+    if (n === 'sat' || id === 'prev.') return;
+    const o = [pl.pos.x, pl.pos.y + 1.5, pl.pos.z, 4.2, 0.9, 0.05, pl.yaw + PI];
+    SC.cine(id, () => { if (S.lastObj) U.toast('WHERE I\'D GOT TO: *' + S.lastObj + '*', 3.4); }, { cam: { orbit: o, fov: 42 } });
+  };
   function endMondayOne() {
     fade(false);
     const st = pl.stats;
@@ -11079,6 +11251,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     else if (!F.ending) after(0.8, () => chapterCard(!F.sunday ? (F.inside ? 2 : 1) : F.josie_done ? 4 : 3)); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective(); if (S.resumeTrial) S.resumeTrial();
+    if (!(F.thursday && F.u_court && !F.u_verdict) && !(F.finale && F.f_hearing && !F.f_fight)) after(1.4, () => S.recapNow());
   };
 
   /* ---------- every frame ---------- */
@@ -11087,7 +11260,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
     SC.echo.update(dt); updateEnc(dt); exits(); coachUpdate(rdt); hints(rdt);
-    if (clerk && clerk.group.visible && (!S.scene || SC.speaks('clerk'))) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
+    if (clerk && clerk.group.visible && (!S.scene || SC.speaks('clerk'))) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); if (clerk.setTalk) clerk.setTalk(SC.speaks('clerk') && Math.sin(ct * 13) > -0.25); }
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
@@ -11168,7 +11341,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (G.camera.position.distanceToSquared(m.group.position) > 1700) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5, kind), 6, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(o.habit || kind, p.pose(p.t), p.t, d > 3.5, kind), 6, Math.max(dt, 0.0001)); m.face(p.face); if (m.setTalk) m.setTalk(SC.speaks(kind) && Math.sin(p.t * 13) > -0.25);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -11239,7 +11412,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* FRIDAY: THE HORN. Viv's brother Benny hasn't been seen since Thursday. He signed the chapel's book at the door for
      a bowl of soup and a loan, and when the men in white coats came to collect, the bait shack hid him on ice. */
   CASES.push({
-    id: 'horn', title: 'THE HORN', who: 'Viv Castellano, Ferry Street', night: ['fri'],
+    id: 'horn', areas: ['block'], title: 'THE HORN', who: 'Viv Castellano, Ferry Street', night: ['fri'],
     steps: [['cs_horn_took', 'Viv\'s brother Benny, a trumpet player, hasn\'t been home since Thursday.'],
       ['cs_horn_lou', 'Ask on the street. Lou sits in his cab at the closed end of Ferry Street and watches everything.'],
       ['cs_horn_piece', 'Lou saw Benny run for the ferry landing. Look round the landing.'],
@@ -11330,7 +11503,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
      June isn't held anywhere. She joined the choir to get inside, and at night she brings people up the coal chute for
      "J." (Josie). The ushers know somebody is doing it. They don't yet know who. */
   CASES.push({
-    id: 'choir', title: 'THE CHOIR GIRL', who: 'Hettie Bloom, flowers, under the arches', night: ['sat', 'sun'],
+    id: 'choir', areas: ['market', 'chapel'], title: 'THE CHOIR GIRL', who: 'Hettie Bloom, flowers, under the arches', night: ['sat', 'sun'],
     steps: [['cs_choir_took', 'Hettie\'s daughter June sings in the chapel choir and hasn\'t been home since Thursday\'s hymn.'],
       ['cs_choir_amos', 'An usher takes his smoke in Bell Lane. Ask him about the choir.'],
       ['cs_choir_ribbon', 'Brother Amos says June went home Thursday. Look round Bell Lane.'],
@@ -11421,7 +11594,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* MONDAY: THE GOOD SON. The grey men pinned a final notice to the laundry door. Gloria never borrowed a cent. Her son
      Nico owed a bookie four hundred dollars, and a lady on a hill lends against names. He used his mother's. */
   CASES.push({
-    id: 'son', title: 'THE GOOD SON', who: 'Gloria Petrakis, the WASH & DRY, Canal Street', night: ['mon'],
+    id: 'son', areas: ['canal'], title: 'THE GOOD SON', who: 'Gloria Petrakis, the WASH & DRY, Canal Street', night: ['mon'],
     steps: [['cs_son_took', 'A FINAL NOTICE on the laundry door. Gloria Petrakis has never borrowed a cent, and her son Nico hasn\'t been home since Saturday.'],
       ['cs_son_slip', 'Nico had money troubles, Gloria thinks. Look round the laundry for anything of his.'],
       ['cs_son_dutch', 'A betting slip in the gutter: N.P., forty on the SHEPHERD to sail Sunday. Stamped DUTCH. Dutch takes bets under the el.'],
@@ -11502,7 +11675,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
      somebody dead or taken behind it. The cards say "with compliments". The cologne is bay rum, and the car is long and
      black. Teddy Ashgrove has been buying the street's paper from the lady on the hill. He tears most of it up. */
   CASES.push({
-    id: 'env', title: 'THE ENVELOPES', who: 'Lou, in his cab at the closed end of Ferry Street', night: ['tue'],
+    id: 'env', areas: ['block'], title: 'THE ENVELOPES', who: 'Lou, in his cab at the closed end of Ferry Street', night: ['tue'],
     steps: [['cs_env_took', 'Somebody is leaving money under the doors on Ferry Street. Every door with somebody dead or taken behind it. Lou wants to know who.'],
       ['cs_env_viv', 'Viv Castellano got one. Ask her.'],
       ['cs_env_card', 'A card in Viv\'s envelope smelled of bay rum. There\'s another envelope on the step of Ruth Okafor\'s old shop.'],
@@ -11567,6 +11740,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
 
   /* ---------- the notebook: CASES ---------- */
+  /* for the map: cases still open tonight, by area: 'open' if taken and not closed, 'new' if nobody has asked yet */
+  SC.casesOn = function () { const n = night(), key = c => 'cs_' + (c.id === 'partner' ? 'part' : c.id);
+    return CASES.filter(c => c.night.indexOf(n) >= 0 && !has(key(c) + '_done')).map(c => ({ id: c.id, title: c.title, areas: c.areas || [], state: has(key(c) + '_took') ? 'open' : 'new' })); };
   U.casesPage = function (back) {
     let h = SC.bigCase ? SC.bigCase.page() : '';
     CASES.forEach(c => { if (!has('cs_' + c.id + '_took')) return; let now = false;
@@ -11586,7 +11762,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.SPEAK.iggy = { name: 'IGGY MARSH', kind: 'iggy', bg: 0x34342a, cls: '' };
   U.CAST.push(['iggy', () => 'Iggy Marsh. Shoots the rain on Ferry Street with a flash that wakes the dead. Got the alley at 11:46.']);
   CASES.push({
-    id: 'photo', title: 'THE PHOTOGRAPH', who: 'Iggy Marsh, with a camera, on Ferry Street', night: ['fri'],
+    id: 'photo', areas: ['block'], title: 'THE PHOTOGRAPH', who: 'Iggy Marsh, with a camera, on Ferry Street', night: ['fri'],
     steps: [['cs_photo_took', 'Iggy Marsh photographed Halloran Alley at 11:46, a minute before the shots. He ran, and dropped his plate holder in the alley.'],
       ['cs_photo_plate', 'Find the plate holder in Halloran Alley.'],
       ['cs_photo_sal', 'The plate is gone. In the mud by the holder: a ticket from Sal\'s bait shack. Sal has it.'],
@@ -11657,7 +11833,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     ['agnes', () => 'Agnes Hale. Tobacco and papers on Canal Street. Paid her rent on time for twenty years, and the rent keeps going up.'],
     ['pocket', () => 'Mr. Pocket. Collects rent for the House, and something extra for himself.']);
   CASES.push({
-    id: 'partner', title: 'THE PARTNER', who: 'Frank Dolan, retired, on the canal wall', night: ['wed'],
+    id: 'partner', areas: ['canal'], title: 'THE PARTNER', who: 'Frank Dolan, retired, on the canal wall', night: ['wed'],
     steps: [['cs_part_took', 'Frank Dolan\'s partner, Harry Vance, followed a long black car over the lift bridge eleven years ago and never came back. Frank wants to know if he\'s dead.'],
       ['cs_part_log', 'The bridge keeper keeps a log of every crossing. Mickey Shea says the book got wet that night.'],
       ['cs_part_read', 'Mickey will let Dez see the log. It\'s in the window of the bridge cabin.'],
@@ -11727,7 +11903,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
      trouble is never where they tell you: the clause that matters is who the rent is paid to. Mr. Pocket, the House's
      collector, has been stamping her book with his own initials and keeping the names for a little book of his own. */
   CASES.push({
-    id: 'lease', title: 'THE LEASE', who: 'Agnes Hale, tobacco and papers, Canal Street', night: ['thu'],
+    id: 'lease', areas: ['canal'], title: 'THE LEASE', who: 'Agnes Hale, tobacco and papers, Canal Street', night: ['thu'],
     steps: [['cs_lease_took', 'Agnes Hale\'s rent goes up one name a year: hers, her sister\'s, her lodger\'s. She wants a lawyer to read her lease. Page nine.'],
       ['cs_lease_read', 'Find the clause that matters on page nine.'],
       ['cs_lease_book', 'Payable to the collector, in person. Look at her rent book: who has been signing for it?'],
@@ -12281,6 +12457,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
 
   SC.bigCase.addQuestions = addQuestions;
+  // where the case still has something waiting to be found tonight: one entry per lead, by area (for the map)
+  SC.bigCase.spots = () => SPOTS.filter(sp => !has('bc_' + sp.id) && !(SC.prologue && SC.prologue.on) && sp.when()).map(sp => sp.area);
 
   /* ---------- the things to find, in places that are already there ---------- */
   const SPOTS = [

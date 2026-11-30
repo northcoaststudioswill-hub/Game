@@ -109,6 +109,7 @@
   ];
   S.boardReady = () => !!F.notebook;
   S.openBoard = function (tab, back) {
+    S.nbBack = back;
     pl.vel.set(0, 0, 0); tab = tab || S.nbTab || 'jobs'; S.nbTab = tab;
     let body = '';
     if (tab === 'jobs') {
@@ -195,7 +196,11 @@
       deds: DEDS.map(d => ({ a: d.a, b: d.b, title: d.title, text: d.text, bonus: d.bonus, done: () => !!F['ded_' + d.id] })),
       tryPair: S.deduce, close() { S.openBoard('jobs', back); } });
   }
-  S.openCase = openCase; S.endCards = () => ({ sat: endCard, sun: endPartTwo });
+  S.openCase = openCase;
+  // the notebook's four pages in a ring, for a controller's shoulder buttons: jobs, what I know, who's who, cases
+  S.nbGo = function (name) { const back = S.nbBack; U.closeMenu();
+    if (name === 'jobs') S.openBoard('jobs', back); else if (name === 'clues') openCase(back);
+    else if (name === 'cast') U.cast(() => S.openBoard('jobs', back)); else if (U.casesPage) U.casesPage(() => S.openBoard('jobs', back)); }; S.endCards = () => ({ sat: endCard, sun: endPartTwo });
   function boardTip() {
     if (F.tip_board || !F.notebook) return;
     if (DEDS.some(d => !d.bonus && F['c_' + d.a] && F['c_' + d.b] && !F['ded_' + d.id])) { F.tip_board = 1; after(3.2, () => U.toast('TWO THINGS IN THE NOTEBOOK BELONG TOGETHER. *NOTES, WHAT I KNOW*: PIN THEM.', 4.5)); }
@@ -208,7 +213,7 @@
   S.openMap = function (back) {
     const here = W.areaId === 'market' && pl.pos.z < -58.4 ? 'lane' : W.areaId === 'house' ? 'hill' : W.areaId, gA = S.goalArea === 'house' ? 'hill' : S.goalArea;
     MAPA.block[4] = F.tuesday ? 'FERRY STREET' : 'THE MERIDIAN'; MAPA.block[5] = F.tuesday ? 'THE LETHE · FRIDAY\'S BLOCK' : 'ACROSS THE RIVER';
-    U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
+    U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING. GOLD: A CASE YOU\'RE ON. PALE: SOMEBODY WITH A PROBLEM. RED: SOMETHING FOR THE BIG CASE.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
     U.freeze = true;
     const c = document.getElementById('amapCv'), g = c.getContext('2d');
     g.fillStyle = '#e4ddca'; g.fillRect(0, 0, c.width, c.height);
@@ -223,6 +228,11 @@
       const ious = S.IOUS.filter(q => (q[0] === k || (k === 'lane' && q[0] === 'market' && q[3] < -58.4)) && !(k === 'market' && q[3] < -58.4)), got = ious.filter(q => F['iou_' + S.IOUS.indexOf(q)]).length;
       if (ious.length && seen) { g.font = '600 13px sans-serif'; g.fillText('IOUS ' + got + '/' + ious.length, r[0] + r[2] / 2, r[1] + r[3] - 10); }
       if (k === here) { g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(r[0] + 18, r[1] + 18, 8, 0, 7); g.fill(); }
+      // what's waiting here tonight: a case (open, or somebody with a problem) and the big case's leads
+      if (seen) { const cs = SC.casesOn ? SC.casesOn().filter(c => c.areas.indexOf(k) >= 0) : [], ld = SC.bigCase && SC.bigCase.spots ? SC.bigCase.spots().filter(a => a === k).length : 0; let bx = r[0] + 36;
+        const tag = (txt, fill, ink) => { g.font = '700 12px sans-serif'; const w = g.measureText(txt).width + 14; g.fillStyle = fill; g.fillRect(bx, r[1] + 8, w, 20); g.fillStyle = ink; g.textAlign = 'left'; g.fillText(txt, bx + 7, r[1] + 22); g.textAlign = 'center'; bx += w + 6; };
+        cs.forEach(c => tag(c.state === 'new' ? '? ' + c.title : 'CASE: ' + c.title, c.state === 'new' ? '#efe9da' : '#c9a44a', '#15161a'));
+        if (ld) tag('LEAD' + (ld > 1 ? 'S ' + ld : ''), '#8a1f24', '#efe9da'); }
       if (k === gA) { g.save(); g.translate(r[0] + r[2] - 20, r[1] + 20); g.rotate(PI / 4); g.fillStyle = '#efe9da'; g.strokeStyle = '#15161a'; g.lineWidth = 3; g.fillRect(-9, -9, 18, 18); g.strokeRect(-9, -9, 18, 18); g.restore(); } });
     g.fillStyle = '#15161a'; g.font = '600 14px sans-serif'; g.textAlign = 'left'; g.fillText('N ↑', 14, 24);
   };
@@ -284,7 +294,7 @@
       if (G.camera.position.distanceToSquared(m.group.position) > 1700 && !p.always) return;
       p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
       if (p.look && d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
-      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving, p.kind), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
+      m.anim.apply(SC.habit(p.habit || p.kind, p.pose(p.t), p.t, d > 3.5 && !S.scene && !p.moving, p.kind), p.rate, Math.max(dt, 0.0001)); m.face(p.face); if (m.setTalk) m.setTalk(SC.speaks(p.kind) && Math.sin(p.t * 13) > -0.25);
       if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
     });
     return p;
@@ -2104,22 +2114,24 @@
   function hideClerkQuiet() { clerk.group.visible = true; clerk.group.position.set(-10.0, 0, 4.6); clerk.group.rotation.y = PI / 2; }   // at the desk, taking the minutes
   function card() {
     const T = tr.set[tr.i], s = T.st[tr.k];
-    U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '●'.repeat(tr.cred) + '</b>' + '○'.repeat(CRED - tr.cred) + '</span></div>' +
-      '<div class="topic">TESTIMONY: ' + T.topic + ' · ' + (tr.k + 1) + ' / ' + T.st.length + '</div><div class="stmt">“' + s.t + '”</div>' +
-      '<div class="row"><div class="mbtn s" data-go="p">◀</div><div class="mbtn s" data-go="q">PRESS</div><div class="mbtn y" data-go="e">PRESENT</div><div class="mbtn s" data-go="n">▶</div></div></div>',
-      { p: () => { tr.k = (tr.k + T.st.length - 1) % T.st.length; SC.audio.sfx('ui'); card(); }, n: () => { tr.k = (tr.k + 1) % T.st.length; SC.audio.sfx('ui'); card(); },
-        q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record() }, true);
+    const fns = { p: () => { tr.k = (tr.k + T.st.length - 1) % T.st.length; SC.audio.sfx('ui'); card(); }, n: () => { tr.k = (tr.k + 1) % T.st.length; SC.audio.sfx('ui'); card(); },
+      q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record() };
+    // on a controller the shoulders step through the testimony, X presses, Y presents: the cursor can stay where it is
+    Object.assign(fns, { padLB: fns.p, padRB: fns.n, padX: fns.q, padY: fns.e });
+    U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '\u25cf'.repeat(tr.cred) + '</b>' + '\u25cb'.repeat(CRED - tr.cred) + '</span></div>' +
+      '<div class="topic">TESTIMONY: ' + T.topic + ' \u00b7 ' + (tr.k + 1) + ' / ' + T.st.length + '</div><div class="stmt">\u201c' + s.t + '\u201d</div>' +
+      '<div class="row"><div class="mbtn s" data-go="p">' + U.gp('lb') + ' \u25c0</div><div class="mbtn s" data-go="q">PRESS' + U.gp('padX') + '</div><div class="mbtn y" data-go="e">PRESENT' + U.gp('padY') + '</div><div class="mbtn s" data-go="n">\u25b6 ' + U.gp('rb') + '</div></div></div>', fns, true);
   }
   function record() {
-    const T = tr.set[tr.i], s = T.st[tr.k], list = SC.LEADS.filter(l => F['bc_' + l.id]), fns = { b: card };
+    const T = tr.set[tr.i], s = T.st[tr.k], list = SC.LEADS.filter(l => F['bc_' + l.id]), fns = { b: card, padLB: () => U.nav(0, -1), padRB: () => U.nav(0, 1) };
     list.forEach((l, i) => { fns['x' + i] = () => present(l.id); });
-    U.openMenu('<div class="card trial ev"><div class="who"><span>THE CASE: PRESENT AGAINST</span><span>“' + s.t.slice(0, 60) + (s.t.length > 60 ? '…' : '') + '”</span></div><div class="evs">' +
-      list.map((l, i) => '<div class="mbtn s" data-go="x' + i + '"><b>' + l.title + '</b><small>' + l.text + '</small></div>').join('') + '</div><div class="row"><div class="mbtn s" data-go="b">BACK</div></div></div>', fns, true);
+    U.openMenu('<div class="card trial ev"><div class="who"><span>THE CASE: PRESENT AGAINST</span><span>\u201c' + s.t.slice(0, 60) + (s.t.length > 60 ? '\u2026' : '') + '\u201d</span></div><div class="evs">' +
+      list.map((l, i) => '<div class="mbtn s" data-go="x' + i + '"><b>' + l.title + '</b><small>' + l.text + '</small></div>').join('') + '</div><div class="row"><div class="mbtn s" data-go="b">BACK' + U.gp('back') + '</div></div></div>', fns, true);
   }
   function present(id) {
     const T = tr.set[tr.i], s = T.st[tr.k]; U.closeMenu();
     if (s.contra === id) {
-      SC.audio.sfx('clue'); after(1.6, () => SC.audio.sfx('gallery')); tr.look('dez'); pl.script = () => P.present;
+      SC.audio.sfx('clue'); SC.input.rumble(0.9, 0.7, 240); SC.input.triggers(0.8, 0.8, 160); after(1.6, () => SC.audio.sfx('gallery')); tr.look('dez'); pl.script = () => P.present;
       U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win.filter(l => !l.when || l.when())), () => {
         pl.script = t => P.idle(t); F[T.id] = 1; pl.stats.objections = (pl.stats.objections || 0) + 1; save();
         tr.i = tr.set.findIndex(X => !F[X.id]); if (tr.i < 0) { tr.done(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
@@ -2375,6 +2387,51 @@
     U.freeze = true;
   }
 
+
+  /* ---------- previously on: each night opens with the one before, in Dez's words (cine.js plays them) ---------- */
+  const prev = (title, lines) => () => ({ title: 'Previously: ' + title, music: 'still', shots: [{ card: 'PREVIOUSLY ON SECOND CHANCE', pad: 0.8, lines }] });
+  SC.cineDef('prev.sat', prev('Friday', [
+    ['vo', 'Friday night, at eleven forty-seven, somebody shot me dead in Halloran Alley. At eleven forty-eight a clerk with a ledger offered me my life back, until dawn.'],
+    ['vo', 'I spent the night finding out who. My sister Josie turned up after eleven years, in a red coat, in trouble to her neck.'],
+    ['vo', 'At dawn the clerk wanted his ledger. That\'s where we are.']]));
+  SC.cineDef('prev.sun', prev('Saturday', [
+    ['vo', 'Saturday I carried a parcel into the Long Night Chapel for Mother Mercy, who feeds the hungry and keeps their names.'],
+    ['vo', 'In her crypt there was a list. Sixty-one names. The last one in Josie\'s own hand.'],
+    ['vo', 'I died at 11:47. Eleven years ago, at 11:47, Josie called dispatch looking for me.', () => F.bc_log]]));
+  SC.cineDef('prev.mon', prev('Sunday', [
+    ['vo', 'Sunday, at Lock 4, Mother Mercy came for her book, and I put her down in the mud.'],
+    ['vo', 'I burned the book. Every name in it went free, and some debt went somewhere. I didn\'t ask where.', () => F.burned],
+    ['vo', 'I gave the book to Tally. My account stayed in good standing. For now.', () => !F.burned],
+    ['vo', 'Josie walked off into the mist. Tally says he works for somebody who collects. Not just books.']]));
+  SC.cineDef('prev.tue', prev('Monday', [
+    ['vo', 'Monday the men in grey came for my account. One of them dropped a card, and at midnight a stair came out of a wall that had always been brick.'],
+    ['vo', 'At the top of the Rise, a house that isn\'t there, and Mrs. Calder, who holds the pen. Everybody in this city is in her book.'],
+    ['vo', 'I took her terms: one name a night, collected.', () => F.deal === 'took'],
+    ['vo', 'I refused her terms. She wrote that down too.', () => F.deal !== 'took'],
+    ['vo', 'The first name in her book was Otis Greer.']]));
+  SC.cineDef('prev.wed', prev('Tuesday', [
+    ['vo', 'Tuesday I went to collect Otis Greer, who has poured the newly dead one last drink, on the house, for thirty years.'],
+    ['vo', 'At closing time her men came. I stood aside, and Otis went out into the rain without his coat.', () => F.otis === 'taken'],
+    ['vo', 'At closing time her men came. I stood in the door. Thirty years of drinks went on my account.', () => F.otis !== 'taken'],
+    ['vo', 'On the Lethe\'s back shelf, in Dad\'s old glass: "Paid. Both of them. Don\'t tell him. J."', () => F.bc_glass],
+    ['vo', 'Mrs. Calder has a second name in her book. She says I\'ll know it when I see it.']]));
+  SC.cineDef('prev.thu', prev('Wednesday', [
+    ['vo', 'Wednesday I went back to the Hall of Justice. The plea deal that ended me had my name on it, in a hand better than mine.'],
+    ['vo', 'Page nine of her book: CALLOWAY, J. And under it, CALLOWAY, D. Surety. The second name was mine.'],
+    ['vo', 'Josie told me why she signed at sixteen. Tally told me who wrote my name.'],
+    ['vo', 'Her court sits at midnight. I used to be good at this.']]));
+  SC.cineDef('prev.fin', prev('Thursday', [
+    ['vo', 'Thursday night, in her court, I argued my own case with Nell\'s log and Josie\'s copy and Tally\'s own words.'],
+    ['vo', 'She struck my name from page nine. Tally laid his pen on the rail.'],
+    ['vo', 'Josie\'s account stands settled. Mine doesn\'t. One week since Halloran Alley, at eleven forty-seven, she settles.']]));
+  // coming back to a night already under way: the night before, circling Dez where he stands, then where he'd got to
+  S.recapNow = function () {
+    if (!SC.recapOn() || S.recapped || SC.cine.active() || U.blocking()) return; S.recapped = true;
+    const n = S.night(), id = 'prev.' + ({ sun: 'sun', mon: 'mon', tue: 'tue', wed: 'wed', thu: 'thu', fin: 'fin' }[n] || '');
+    if (n === 'sat' || id === 'prev.') return;
+    const o = [pl.pos.x, pl.pos.y + 1.5, pl.pos.z, 4.2, 0.9, 0.05, pl.yaw + PI];
+    SC.cine(id, () => { if (S.lastObj) U.toast('WHERE I\'D GOT TO: *' + S.lastObj + '*', 3.4); }, { cam: { orbit: o, fov: 42 } });
+  };
   function endMondayOne() {
     fade(false);
     const st = pl.stats;
@@ -2757,6 +2814,7 @@
     else if (!F.ending) after(0.8, () => chapterCard(!F.sunday ? (F.inside ? 2 : 1) : F.josie_done ? 4 : 3)); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective(); if (S.resumeTrial) S.resumeTrial();
+    if (!(F.thursday && F.u_court && !F.u_verdict) && !(F.finale && F.f_hearing && !F.f_fight)) after(1.4, () => S.recapNow());
   };
 
   /* ---------- every frame ---------- */
@@ -2765,7 +2823,7 @@
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
     SC.echo.update(dt); updateEnc(dt); exits(); coachUpdate(rdt); hints(rdt);
-    if (clerk && clerk.group.visible && (!S.scene || SC.speaks('clerk'))) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); }
+    if (clerk && clerk.group.visible && (!S.scene || SC.speaks('clerk'))) { const ct = performance.now() / 1000; clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(SC.habit('clerk', P.clerk(ct), ct, SC.dist2(pl.pos.x, pl.pos.z, clerk.group.position.x, clerk.group.position.z) > 3.5), 6, Math.max(dt, 0.0001)); if (clerk.setTalk) clerk.setTalk(SC.speaks('clerk') && Math.sin(ct * 13) > -0.25); }
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);

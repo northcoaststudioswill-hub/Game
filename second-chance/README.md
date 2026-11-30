@@ -172,6 +172,22 @@ and the loan still owed: Friday at 11:47, one week since Halloran Alley. Chapter
 |---|---|---|
 | ![Court](playtest/142-thu-court.jpg) | ![Cross](playtest/143-thu-cross.jpg) | ![Benches](playtest/144-thu-benches.jpg) |
 
+**Previously on, and the map (v0.56):** each night opens with a short PREVIOUSLY ON recap of the night before (and
+CONTINUE mid-night plays it too, then says where you'd got to); the pause map tags each place with the cases and
+leads waiting there tonight. RECAPS ON/OFF in the pause menu.
+
+| The map, tagged |
+|---|
+| ![Map](playtest/147-map-cases.jpg) |
+
+**On a controller (v0.55):** CONTROLLER in the pause menu draws the pad with every button labelled; LB/RB turn the
+notebook's pages and step through testimony in court (X presses, Y presents); hold B to skip a scene; rumble follows
+the sound, with the Xbox pad's impulse triggers; rumble OFF, SOFT or FULL.
+
+| The controller map |
+|---|
+| ![Controller](playtest/146-controller-map.jpg) |
+
 **Friday, one week (v0.54):** the finale. No spoilers here: a last case, the biggest fight in the game, and three
 endings that the week has been weighting. `tests/finale.js` plays all three without printing the story.
 
@@ -605,6 +621,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/pad.js [shotsDir]` | A simulated Xbox pad: LB/RB/X/Y/B in court, LB/RB through the notebook's pages, a tapped B against a held one in a scene, rumble and trigger kicks at each strength, the controller map |
 | `node tests/finale.js [shotsDir]` | The finale from the end of Thursday: the whole night, a reload in the hearing and one in the fight, and each of the three endings to its end card (prints no story text) |
 | `node tests/thursday.js [shotsDir]` (`VW=740 VH=360` for a phone) | Thursday end to end from the end of Wednesday: Nell and the log, Josie and her copy, the court, all five cross-examinations (each with a PRESS, one wrong PRESENT and the right lead), a reload in the middle of the trial, the verdict, the end card |
 | `node tests/wednesday.js [shotsDir]` | Wednesday end to end from a save at the end of Tuesday: the courthouse (the stair to the office, the cage, the plea deal and the docket, the fight, a reload after it, Teddy's ride), page nine, Josie, Tally and the end card; checks the objective and the big case at every step |

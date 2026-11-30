@@ -133,6 +133,48 @@
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
   };
+  /* the shoulder buttons in a page with tabs (the notebook): the next tab along, or the one before */
+  U.tab = function (d) {
+    const M = $('menu'), h2 = M.querySelector('.card.nb h2'), page = M.querySelector('.castpg') ? 'cast' : M.querySelector('.board') ? 'clues' : h2 && /CASES/.test(h2.textContent) ? 'cases' : h2 ? 'jobs' : null;
+    // Friday's board: the shoulders open its WHO'S WHO and CASES pages, and bring you back to the board from them
+    if (page && SC.story && !SC.story.nbGo && U.menuFns) { const k = page === 'clues' ? (d > 0 ? 'cast' : 'cases') : 'x'; if (U.menuFns[k]) { SC.audio.sfx('page'); U.menuFns[k](); return true; } }
+    if (page && SC.story && SC.story.nbGo) { const R = ['jobs', 'clues', 'cast'].concat(U.casesPage ? ['cases'] : []), i = R.indexOf(page); SC.audio.sfx('page'); SC.story.nbGo(R[(i + d + R.length) % R.length]); return true; }
+    const T = Array.from(document.querySelectorAll('#menu:not(.hide) .tabs [data-go]')); if (!T.length || !U.menuFns) return false;
+    const cur = T.findIndex(e => e.classList.contains('on')), nx = T[((cur < 0 ? 0 : cur) + d + T.length) % T.length], fn = U.menuFns[nx.dataset.go];
+    if (fn) { SC.audio.sfx('page'); fn(nx); } return true;
+  };
+  /* holding B through a scene: the SKIP label fills */
+  U.skipHold = function (k) { const el = $('cineSkip'); if (!el) return; el.style.setProperty('--hold', Math.max(0, Math.min(1, k))); el.classList.toggle('holding', k > 0);
+    if (SC.input.device === 'pad') el.innerHTML = 'HOLD ' + SC.input.glyph('back') + ' TO SKIP'; };
+  /* a button's picture by its name in the pad's own language, for menus that offer shortcuts */
+  U.gp = name => SC.input.device === 'pad' ? ' <kbd class="gp ' + SC.input.padKind + ({ padX: ' gp-x', padY: ' gp-y', back: ' gp-b', confirm: ' gp-a' }[name] || ' gp-w') + '">' + SC.input.name(name) + '</kbd>' : '';
+  /* the controller, drawn, with what every button does: from the pause menu, in the pad's own names */
+  U.padMap = function (back) {
+    const I = SC.input, k = I.padKind || 'xbox', N = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU'], ps: ['\u2715', '\u25cb', '\u25a1', '\u25b3', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS'], nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '\u2212', '+'] }[k];
+    const C = { xbox: ['#3aa655', '#d83b3b', '#2f6fd8', '#e6b422'], ps: ['#8fb8ff', '#ff8a8a', '#f0a6e0', '#7fe0c0'], nin: ['#9a9aa4', '#9a9aa4', '#9a9aa4', '#9a9aa4'] }[k];
+    const lab = (x, y, anchor, t, sub) => '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" class="pl">' + t + '</text>' + (sub ? '<text x="' + x + '" y="' + (y + 15) + '" text-anchor="' + anchor + '" class="ps">' + sub + '</text>' : '');
+    const line = (x1, y1, x2, y2) => '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" class="pk"/>';
+    const btn = (x, y, i) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="' + C[i] + '" stroke="#07070d" stroke-width="2"/><text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" class="pb">' + N[i] + '</text>';
+    const svg = '<svg viewBox="-150 0 1080 380" class="padmap" role="img" aria-label="Controller layout">' +
+      '<path d="M250 120 C230 120 200 130 185 170 C165 225 150 290 170 318 C188 342 222 330 250 290 C268 266 290 252 330 252 L430 252 C470 252 492 266 510 290 C538 330 572 342 590 318 C610 290 595 225 575 170 C560 130 530 120 510 120 C470 112 420 116 380 116 C340 116 290 112 250 120 Z" class="pbody"/>' +
+      '<rect x="222" y="96" width="74" height="18" rx="8" class="pshoulder"/><rect x="464" y="96" width="74" height="18" rx="8" class="pshoulder"/>' +
+      '<rect x="230" y="70" width="58" height="22" rx="9" class="pshoulder"/><rect x="472" y="70" width="58" height="22" rx="9" class="pshoulder"/>' +
+      '<circle cx="262" cy="172" r="24" class="pstick"/><circle cx="430" cy="228" r="24" class="pstick"/>' +
+      '<path d="M320 214 h14 v-14 h14 v14 h14 v14 h-14 v14 h-14 v-14 h-14 z" class="pdpad"/>' +
+      '<rect x="350" y="160" width="20" height="12" rx="5" class="psmall"/><rect x="392" y="160" width="20" height="12" rx="5" class="psmall"/>' +
+      btn(510, 196, 0) + btn(536, 170, 1) + btn(484, 170, 2) + btn(510, 144, 3) +
+      line(230, 81, 120, 40) + lab(112, 36, 'end', N[6], 'DODGE') + line(222, 105, 120, 92) + lab(112, 88, 'end', N[4], 'POWER') +
+      line(530, 81, 640, 34) + lab(648, 30, 'start', N[7], 'ATTACK') + line(538, 105, 640, 74) + lab(648, 70, 'start', N[5], 'LOCK ON') +
+      line(240, 172, 120, 160) + lab(112, 156, 'end', 'LEFT STICK', 'MOVE \u00b7 CLICK: CAMERA BEHIND') +
+      line(320, 221, 120, 232) + lab(112, 222, 'end', 'D-PAD', '\u25b2 MAP \u00b7 \u25c0\u25b6 NEXT TARGET') +
+      line(360, 160, 300, 300) + lab(300, 318, 'middle', N[8], 'NOTEBOOK') + line(402, 160, 460, 300) + lab(460, 318, 'middle', N[9], 'PAUSE') +
+      line(430, 252, 380, 352) + lab(380, 362, 'middle', 'RIGHT STICK', 'CAMERA \u00b7 CLICK: LOCK ON') +
+      line(524, 196, 640, 234) + lab(648, 230, 'start', N[0], 'LOOK \u00b7 TALK \u00b7 CLIMB \u00b7 FINISH') + line(550, 170, 640, 194) + lab(648, 190, 'start', N[1], 'DODGE') +
+      line(472, 170, 640, 154) + lab(648, 150, 'start', N[2], 'ATTACK') + line(522, 140, 640, 114) + lab(648, 110, 'start', N[3], 'POWER') + '</svg>';
+    const extra = '<p class="sub">IN MENUS: ' + N[0] + ' CHOOSE \u00b7 ' + N[1] + ' BACK \u00b7 ' + N[4] + '/' + N[5] + ' TABS. IN A SCENE: HOLD ' + N[1] + ' TO SKIP. IN COURT: ' + N[4] + '/' + N[5] + ' STEP, ' + N[2] + ' PRESS, ' + N[3] + ' PRESENT.<br>' + N[3] + ' IS ALSO POWER. RUMBLE AND TRIGGER KICKS: PAUSE, RUMBLE.</p>';
+    openMenu('<div class="card padcard"><h2>CONTROLLER</h2>' + svg + extra + '<div class="mbtn y" data-go="b">BACK</div></div>', { b: () => { closeMenu(); back(); } });
+    U.freeze = true;
+  };
   U.key = function (a) {
     if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
@@ -330,7 +372,8 @@
   }
 
   /* ---------- menus ---------- */
-  const padHint = back => { const I = SC.input; return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : ''); };
+  const padHint = back => { const I = SC.input, M = $('menu'), pages = I.device === 'pad' && M && M.querySelector('.card.nb, .board, .castpg, .tabs');
+    return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : '') + (pages ? ' &nbsp; ' + U.gp('lb') + U.gp('rb') + ' PAGES' : ''); };
   function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('chapter').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'), was = m.classList.contains('hide'); m.innerHTML = html; m.classList.remove('hide'); if (was) { m.classList.add('fresh'); clearTimeout(U._mf); U._mf = setTimeout(() => m.classList.remove('fresh'), 320); } m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
     const I = SC.input, hasBack = ['x', 'b', 'r'].some(q => fns && fns[q] && m.querySelector('[data-go="' + q + '"]'));
     m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
@@ -416,14 +459,16 @@
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble !== false ? 'ON' : 'OFF') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
-      iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false; keep(); if (SC.settings.rumble !== false) SC.input.rumble(0.6, 0.8, 180); },
+      iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false ? 0.5 : SC.settings.rumble === 0.5 ? true : false; keep(); if (SC.settings.rumble !== false) { SC.input.rumble(0.6, 0.8, 180); SC.input.triggers(0.5, 0.5, 120); } },
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); }, fg: () => { SC.settings.film = SC.settings.film === false; keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { if (S.openMap) S.openMap(() => { draw(); U.freeze = true; }); else U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       h: () => U.howto(() => { draw(); U.freeze = true; }),
+      pc: () => U.padMap(() => { draw(); U.freeze = true; }),
+      rc: () => { SC.settings.recaps = SC.settings.recaps === false; keep(); },
       tp: () => { SC.settings.tips = SC.settings.tips === false; if (SC.settings.tips === false) U.coach(null); keep(); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
       v: () => { SC.input.sens = SC.input.sens === 1 ? 1.5 : SC.input.sens > 1 ? 0.65 : 1; keep(); }, c: () => { closeMenu(); U.paused = false; SC.story.load(); }

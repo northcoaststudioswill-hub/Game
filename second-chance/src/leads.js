@@ -82,6 +82,8 @@
   }
 
   SC.bigCase.addQuestions = addQuestions;
+  // where the case still has something waiting to be found tonight: one entry per lead, by area (for the map)
+  SC.bigCase.spots = () => SPOTS.filter(sp => !has('bc_' + sp.id) && !(SC.prologue && SC.prologue.on) && sp.when()).map(sp => sp.area);
 
   /* ---------- the things to find, in places that are already there ---------- */
   const SPOTS = [

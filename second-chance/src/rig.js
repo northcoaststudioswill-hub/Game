@@ -478,11 +478,13 @@
     const faceMat = G.toon({ rim: 1 });
     const model = { kind, spec: sp, group, inner, bones, mesh, ol, bodyMat, faceMat, mats: [bodyMat, faceMat], glow: '#ff5a1f', extra: [] };
     const showFace = function () {
-      const key = model.expr + (model.blink ? '~' : '');
+      const key = model.expr + (model.blink ? '~' : '') + (model.talk ? '^' : '');
       let t = faces[key];
       if (!t) {
         const c = faceCv[key] = document.createElement('canvas'); c.width = c.height = 256;   // twice the old size: faces hold up in a close-up
-        drawFace(c.getContext('2d'), sp.face, model.expr, model.glow, model.blink);
+        const g2 = c.getContext('2d'); drawFace(g2, sp.face, model.expr, model.glow, model.blink);
+        // talking: the mouth open, over whatever the expression has drawn there
+        if (model.talk) { const k = c.width / 128; g2.setTransform(k, 0, 0, k, 0, 0); g2.fillStyle = '#07070d'; g2.beginPath(); g2.ellipse(64, 104, 7, 4.6, 0, 0, 7); g2.fill(); g2.fillStyle = '#6a1f22'; g2.beginPath(); g2.ellipse(64, 105.6, 4.4, 2, 0, 0, 7); g2.fill(); }
         t = faces[key] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
       }
       if (faceMat.map !== t) { const first = !faceMat.map; faceMat.map = t; if (first) faceMat.needsUpdate = true; }
@@ -490,6 +492,8 @@
     model.face = function (expr) { if (model.expr === expr) return; model.expr = expr; showFace(); };
     model.blinks = !!BLINKS[sp.face] || sp.face.slice(0, 4) === 'gen:'; model.blink = false;
     model.setBlink = function (on) { if (model.blink === on) return; model.blink = on; showFace(); };
+    model.talks = model.blinks && !/^(grey|hollow|usher|knifer|bruiser|caller|thug|mercy)$/.test(kind); model.talk = false;
+    model.setTalk = function (on) { on = !!on && model.talks; if (model.talk === on) return; model.talk = on; showFace(); };
     const hd = G.inked(headGeo(0.118, 0.142, 0.125), faceMat, 0.02);
     hd.position.set(0, 0.14, 0.012); bones.head.add(hd); model.head = hd;
     model.face('neutral');
@@ -963,7 +967,7 @@
   /* whoever has the line in the dialogue box talks with their hands: the upper body from the talk pose over whatever
      they were doing (seated, at a bar, at a desk), so every conversation in every night moves without a script for it */
   const TALK_KEYS = ['chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'hdL', 'shR', 'elR', 'wrR', 'hdR'];
-  SC.speaks = who => { const U = SC.ui, d = U && U.dlg, l = d && d.lines && d.lines[d.i]; return !!(l && who && l.who === who && !d.choosing); };
+  SC.speaks = who => { const U = SC.ui, d = U && U.dlg, l = d && d.lines && d.lines[d.i]; if (l) return !!(who && l.who === who && !d.choosing); return !!(who && SC.cine && SC.cine.speaker && SC.cine.speaker() === who); };
   SC.habit = function (kind, pose, t, far, who) {
     if (SC.speaks(who || kind)) { const tk = P.talk(t * 1.15), o = Object.assign({}, pose); TALK_KEYS.forEach(k => { if (tk[k]) o[k] = tk[k]; }); return o; }
     const h = HABIT[kind]; if (!h || !far) return pose;

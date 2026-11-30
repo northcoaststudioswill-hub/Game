@@ -6,13 +6,13 @@
 
   /* ---------- which device is in the player's hands, and what its buttons are called ---------- */
   const PADNAMES = {
-    xbox: { interact: 'A', dodge: 'B', attack: 'X', power: 'Y', lock: 'RB', pause: 'MENU', board: 'VIEW', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'A', back: 'B' },
-    ps: { interact: '\u2715', dodge: '\u25cb', attack: '\u25a1', power: '\u25b3', lock: 'R1', pause: 'OPTIONS', board: 'SHARE', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: '\u2715', back: '\u25cb' },
-    nin: { interact: 'B', dodge: 'A', attack: 'Y', power: 'X', lock: 'R', pause: '+', board: '\u2212', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'B', back: 'A' }
+    xbox: { lb: 'LB', rb: 'RB', padX: 'X', padY: 'Y', interact: 'A', dodge: 'B', attack: 'X', power: 'Y', lock: 'RB', pause: 'MENU', board: 'VIEW', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'A', back: 'B' },
+    ps: { lb: 'L1', rb: 'R1', padX: '\u25a1', padY: '\u25b3', interact: '\u2715', dodge: '\u25cb', attack: '\u25a1', power: '\u25b3', lock: 'R1', pause: 'OPTIONS', board: 'SHARE', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: '\u2715', back: '\u25cb' },
+    nin: { lb: 'L', rb: 'R', padX: 'Y', padY: 'X', interact: 'B', dodge: 'A', attack: 'Y', power: 'X', lock: 'R', pause: '+', board: '\u2212', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'B', back: 'A' }
   };
   const KEYNAMES = { interact: 'E', dodge: 'SPACE', attack: 'J', power: 'L', lock: 'TAB', pause: 'ESC', board: 'C', map: 'M', move: 'W A S D', look: 'MOUSE', confirm: 'ENTER', back: 'ESC' };
   const TOUCHNAMES = { interact: 'LOOK', dodge: 'DODGE', attack: 'ATTACK', power: 'POWER', lock: 'LOCK', pause: 'II', board: 'CASE', map: 'II', move: 'LEFT THUMB', look: 'DRAG RIGHT SIDE', confirm: 'TAP', back: 'TAP' };
-  const SLOT = { interact: 'a', dodge: 'b', attack: 'x', power: 'y', confirm: 'a', back: 'b' };
+  const SLOT = { interact: 'a', dodge: 'b', attack: 'x', power: 'y', confirm: 'a', back: 'b', padX: 'x', padY: 'y' };
   I.name = act => (I.device === 'pad' ? PADNAMES[I.padKind] : I.device === 'touch' ? TOUCHNAMES : KEYNAMES)[act] || '';
   /* the button as a little picture, for prompts; nothing on a touch screen, where the button itself is on the glass */
   I.glyph = act => I.device === 'touch' ? '' : I.device === 'pad' ? '<kbd class="gp ' + I.padKind + (SLOT[act] ? ' gp-' + SLOT[act] : ' gp-w') + '">' + I.name(act) + '</kbd>' : '<kbd>' + I.name(act) + '</kbd>';
@@ -24,14 +24,27 @@
   I.setDevice = setDevice;
   // by maker's number first, then by name. A PlayStation pad often calls itself just "Wireless Controller"; so does an Xbox one, with "Xbox" in front
   const padKind = id => /045e|xbox|xinput/i.test(id) ? 'xbox' : /054c|sony|dualshock|dualsense|playstation|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|switch|joy-con|pro controller/i.test(id) ? 'nin' : 'xbox';
+  /* rumble strength: OFF, SOFT or FULL (settings.rumble false, 0.5 or true) */
+  const rk = () => SC.settings.rumble === false ? 0 : typeof SC.settings.rumble === 'number' ? SC.settings.rumble : 1;
   I.rumble = function (strong, weak, ms) {
-    if (I.device !== 'pad' || SC.settings.rumble === false) return;
+    if (I.device !== 'pad' || !rk()) return; strong *= rk(); weak *= rk();
     const t = performance.now(); if (t < (I._rT || 0) && strong < (I._rS || 0)) return; I._rT = t + (ms || 80); I._rS = strong;   // a small buzz never cuts a big one short
     const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[I.padIndex], a = gp && gp.vibrationActuator;
     try { if (a && a.playEffect) { const r = a.playEffect('dual-rumble', { startDelay: 0, duration: ms || 80, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }); if (r && r.catch) r.catch(() => {}); }
       else if (gp && gp.hapticActuators && gp.hapticActuators[0]) gp.hapticActuators[0].pulse(Math.min(1, strong), ms || 80); } catch (e) { /* no motors */ }
     I.lastRumble = [strong, weak, ms];
   };
+  /* the Xbox pad's impulse triggers, where the browser can reach them: a kick under the finger */
+  I.triggers = function (left, right, ms) {
+    if (I.device !== 'pad' || !rk() || I.padKind !== 'xbox') return;
+    const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[I.padIndex], a = gp && gp.vibrationActuator;
+    try { if (a && a.playEffect && (!a.effects || a.effects.indexOf('trigger-rumble') >= 0)) { const r = a.playEffect('trigger-rumble', { startDelay: 0, duration: ms || 90, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: Math.min(1, left * rk()), rightTrigger: Math.min(1, right * rk()) }); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* no trigger motors */ }
+    I.lastTriggers = [left, right, ms];
+  };
+  /* the world's loud moments, felt as well as heard: the sound decides the rumble */
+  const FEEL = { gavel: [0.55, 0.3, 110, 0, 0.5], gunshot: [1, 1, 220, 1, 1], door: [0.18, 0.12, 80], clue: [0.12, 0.3, 90], slam: [0.8, 0.6, 260, 0.6, 0.6], boom: [1, 0.8, 380, 0.7, 0.7],
+    finish: [0.9, 0.9, 320, 0, 1], perfect: [0.2, 0.6, 90, 0.6, 0], thunder: [0.35, 0.1, 900], shade: [0.25, 0.4, 140], ember: [0.6, 0.4, 220, 0, 0.6], revive: [0.7, 0.9, 400], splash: [0.4, 0.3, 200], plunge: [0.6, 0.4, 300] };
+  I.feel = function (name) { const f = FEEL[name]; if (!f) return; I.rumble(f[0], f[1], f[2]); if (f[3] || f[4]) I.triggers(f[3] || 0, f[4] || 0, Math.min(200, f[2])); };
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
   let lookX = 0, lookY = 0, padPrev = {}, navX = 0, navY = 0, navT = 0, flick = 0, navArm = false;
   const now = () => performance.now() / 1000;
@@ -129,7 +142,14 @@
           const dpx = (down(15) ? 1 : 0) - (down(14) ? 1 : 0), dpy = (down(13) ? 1 : 0) - (down(12) ? 1 : 0), useStick = navArm && !dpx && !dpy;
           const nx = dpx || (useStick && Math.abs(sxv) > 0.6 && Math.abs(sxv) >= Math.abs(syv) ? Math.sign(sxv) : 0), ny = dpy || (useStick && Math.abs(syv) > 0.6 && Math.abs(syv) > Math.abs(sxv) ? Math.sign(syv) : 0);
           if (nx || ny) { if (nx !== navX || ny !== navY) { SC.ui.nav(nx, ny); navT = 0.34; } else if ((navT -= rdt) <= 0) { SC.ui.nav(nx, ny); navT = 0.13; } } navX = nx; navY = ny;
-          if (edge(0)) SC.ui.confirm(); else if (edge(1)) SC.ui.back(); else if (edge(2) || edge(3)) SC.ui.key('any');
+          const F = SC.ui.menuOpen && SC.ui.menuFns, hot = k => F && F[k] ? (SC.audio.sfx('ui'), F[k](), true) : false;
+          // a scene with nobody talking: B held for a moment skips it; tapped, nothing, so a thumb mashing through talk can't lose a scene
+          const sceneOnly = SC.ui.cineOn && !SC.ui.dlg && !SC.ui.pg && !SC.ui.menuOpen;
+          if (sceneOnly && down(1)) { I.skipHold = (I.skipHold || 0) + rdt; SC.ui.skipHold(I.skipHold / 0.7); if (I.skipHold >= 0.7) { I.skipHold = 0; SC.ui.skipHold(0); SC.cine.skip(); } }
+          else if (I.skipHold) { I.skipHold = 0; SC.ui.skipHold(0); }
+          if (edge(0)) SC.ui.confirm(); else if (edge(1)) { if (!sceneOnly) SC.ui.back(); }
+          else if (edge(2)) { if (!hot('padX')) SC.ui.key('any'); } else if (edge(3)) { if (!hot('padY')) SC.ui.key('any'); }
+          else if (edge(4)) { if (!hot('padLB')) SC.ui.tab(-1); } else if (edge(5)) { if (!hot('padRB')) SC.ui.tab(1); }
           if (edge(9)) { if (SC.ui.paused) SC.ui.key('pause'); else SC.ui.back(); }
           if (edge(8)) SC.ui.back();
         } else {

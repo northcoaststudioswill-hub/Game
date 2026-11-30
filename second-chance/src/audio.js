@@ -180,6 +180,7 @@
   A.cityPick = cityPick;
   /* play one. pos (a world position) puts it left or right of the camera and makes it quieter with distance */
   A.sfx = function (name, v, pos) {
+    if (SC.input && SC.input.feel) SC.input.feel(name);
     if (name === 'clue') A.lift(0.75);
     if (!ctx || !A.on || !S[name]) return;
     pan = 0; vol = 1;
@@ -238,8 +239,27 @@
   A.lift = function (v) { A.swell = Math.max(A.swell, v); };
   A.night = () => (SC.story && SC.story.night ? SC.story.night() : 'fri');
   let wasFight = false, lastArea = null;
+  /* each place's own colour under the night's: the house's clock and a music box nobody wound; chimes on the Rise; a
+     squeezebox somewhere in the market. Quiet: under the night, not over it */
+  function placeVoice(a, i, bar, ch, t, stepT, q) {
+    if (q < 0.05 || SC.state !== 'play') return;
+    if (a === 'house') {
+      if (i % 4 === 0) noise(0.02, { f: i % 8 ? 2600 : 3300, q: 12, gain: 0.05 * q, at: t, out: mus, rev: 0.5 });
+      if (bar % 4 === 1 && i % 2 === 0 && i < 14) { const n = MOTIF[(i >> 1) % 8]; if (n) tone(hz(n + 12), stepT * 3, { type: 'sine', gain: 0.03 * q, att: 0.003, at: t, out: mus, rev: 0.8 }); }
+    } else if (a === 'hill') {
+      if (Math.random() < 0.06) tone(hz(ch[(i + bar) % 4] + 24 + (Math.random() < 0.5 ? 7 : 0)), stepT * 14, { type: 'sine', gain: 0.02 * q, att: 0.002, at: t, out: mus, rev: 0.9 });
+    } else if (a === 'market' && SC.player && SC.player.pos.z > -58.4) {
+      if (i === 0 && bar % 4 === 0) ch.forEach((n, k) => tone(hz(n + 12), stepT * 15, { type: 'sawtooth', gain: 0.012 * q, att: 0.6, at: t + k * 0.03, out: mus, lp: 900, vib: 5.5, vibAmt: 0.004, rev: 0.4 }));
+    }
+  }
   function nightVoice(night, i, bar, ch, t, stepT, q) {
     if (q < 0.05) return;
+    if (night === 'fin') {
+      // the last night: the whole theme at last, slow, on a piano in an empty room, over a low held note
+      if (i === 0 && bar % 4 === 0) tone(hz(ch[0] - 12), stepT * 60, { type: 'sine', gain: 0.07 * q, att: 2.4, at: t, out: mus, rev: 0.5 });
+      if (bar % 4 < 2 && i % 4 === 0) { const n = MOTIF[((bar % 4) * 4 + (i >> 2)) % 8]; if (n) tone(hz(n), stepT * 7, { type: 'triangle', gain: 0.05 * q, att: 0.005, at: t, out: mus, rev: 0.65, lp: 2200 }); }
+      return;
+    }
     if (night === 'mon') {
       // a clock somewhere, and two low notes a semitone apart that never settle: the account
       if (i % 8 === 0) noise(0.03, { f: i ? 1650 : 2150, q: 9, gain: 0.05 * q, at: t, out: mus, rev: 0.3 });
@@ -304,6 +324,9 @@
     if (best && leakP) { const c = G.camera, e = c.matrixWorld.elements, dx = best.x - c.position.x, dz = best.z - c.position.z, d = Math.hypot(dx, dz); leakP.pan.setTargetAtTime(SC.clamp((dx * e[0] + dz * e[2]) / Math.max(3, d), -0.85, 0.85), t0, 0.3); }
     leakF.frequency.setTargetAtTime(400 + bk * 700, t0, 0.4);
     humG.gain.setTargetAtTime(indoors ? 0.006 : 0.014, t0, 1);
+    // a crowd: voices, never words, from all round, in the market under the arches and in a full Lethe
+    const P = SC.player && SC.player.pos, crowd = SC.state === 'play' && !fight && P && ((area === 'market' && P.z > -58.4) || (A.inside && !(SC.flags && SC.flags.otis === 'taken')));
+    if (crowd && (A.crowdT = (A.crowdT || 0) - dtA) < 0) { A.crowdT = R(0.9, 2.2); const sp = pan, sv = vol; pan = R(-0.85, 0.85); vol = R(0.2, 0.42); try { murmur('x'.repeat(Math.round(R(8, 26))), R(0.8, 1.8), 'c' + Math.floor(R(0, 9))); } catch (e) { /* */ } pan = sp; vol = sv; }
     if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
       const k = cityPick(indoors, p); if (k && S[k]) S[k](); }
     const bpm = mode === 'boss' ? 114 : mode === 'fight' ? 108 : mode === 'chase' ? 140 : mode === 'bar' ? 76 : 86, stepT = 60 / bpm / 4;
@@ -342,6 +365,7 @@
             if (bar % 8 >= 6 && i % 2 === 0) { const n = MOTIF[((bar % 2) * 8 + (i >> 1)) % 8]; if (n) tone(hz(n - 12), stepT * 2.6, { type: 'square', gain: 0.04 * q, att: 0.03, at: t, out: mus, lp: 1300, vib: 5, vibAmt: 0.006, rev: 0.4 }); }
           }
           nightVoice(night, i, bar, ch, t, stepT, (1 - k) * (1 - sv * 0.6));
+          placeVoice(SC.world && SC.world.areaId, i, bar, ch, t, stepT, (1 - k) * (1 - sv * 0.5));
         }
         // the grey men's fights: a march under it, a snare that never stops, the two low notes of the account
         if (greys) {
