@@ -17,6 +17,7 @@ const ROOMS = OX ? {
 } : BH ? {
   // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
   hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'cold', name: 'The Berth Hall', window: { side: 'z0', a0: -7, a1: 7, y0: 1.2, y1: 9 } },
+  roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults · the Roll' },
 } : LD ? {
   // the Landing: a rock shelf, the old causeway over the drowned port, the dome forecourt, the archive
   shelf: { x0: -6, x1: 6, z0: -6, z1: 4, h: 40, open: true, link: true, floor: 'ground' },

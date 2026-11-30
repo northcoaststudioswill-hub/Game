@@ -549,6 +549,7 @@ const ROOMS = OX ? {
 } : BH ? {
   // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
   hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'cold', name: 'The Berth Hall', window: { side: 'z0', a0: -7, a1: 7, y0: 1.2, y1: 9 } },
+  roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults · the Roll' },
 } : LD ? {
   // the Landing: a rock shelf, the old causeway over the drowned port, the dome forecourt, the archive
   shelf: { x0: -6, x1: 6, z0: -6, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
@@ -2588,7 +2589,7 @@ function tfLogs() {
 // Quill read onto the Roll in the morning; at night the reception, with Harbor held still in the great window.
 // Tender is the mascot. Marguerite wants a statement, Tobias proposes her for Steward, she asks about Lowmarket,
 // and he handles her beautifully. No fists in this one: the weapons are answers.
-const BHS = { step: 'marguerite', flags: {}, npcs: {} };
+const BHS = { step: 'roll', flags: {}, npcs: {} };
 // berth: lifted to game/levels/berth.js (loaded on demand)
 function bhMarguerite() {
   BHS.step = 'wait'; BHS.npcs.MARGUERITE.talk = G.t + 9; flushStale(0);
@@ -2598,6 +2599,19 @@ function bhMarguerite() {
       { text: '"Duty is the hour you keep for someone who\'ll never know you kept it."', fn: () => { BHS.flags.gracious = 1; say(L('MARGUERITE', 'Lovely. Shorter.'), 'She means well. She means it the way you mean well toward a chair.'); bhNext('tobias'); } },
       { text: '"Tell them I boarded a hauler with two men and came back with one."', fn: () => { BHS.flags.clever = 1; say(L('MARGUERITE', '...We\'ll write something for you, dear.'), 'I could have been gracious. I was clever instead. It is the one thing I am reliably.'); bhNext('tobias'); } },
       { text: 'Say nothing. Let her write it.', fn: () => { say(L('MARGUERITE', 'Good. You\'re learning.'), 'I don\'t want to know what I\'m learning.'); bhNext('tobias'); } } ]) });
+}
+// the Roll: her mother reads Quill onto it; then the long walk to a party
+function bhRoll() {
+  G.input = false; G.cut = true; flushStale(0); const R = BHS.roll; R[0].talk = G.t + 14;
+  say(L('RUTH', 'Quill. Trooper of the Cordon. Nineteen years. His first boarding.'), L('RUTH', 'He stood his watch.'),
+    'My mother has a voice for the Roll. She has never once used it on me.',
+    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); } },
+    'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
+    { fn: () => { R[0].talk = G.t + 8; } },
+    L('RUTH', 'You counted him, Commander?'), L('TENDER', 'I count all of them.'), L('RUTH', 'Your father counted too. ...Go to your party. They\'ll want you smiling.'),
+    'Commander, she calls me, in public. In private she doesn\'t call me anything.',
+    { fn: () => { $('fade').classList.add('on'); after(() => { player.x = 0; player.z = -2; player.yaw = Math.PI; G.cut = false; $('fade').classList.remove('on'); BHS.step = 'marguerite'; G.input = true;
+      say('Evening. The Berth Hall. Harbor in the window, gold on the sideboards, and me, the Council\'s favourite ornament.'); objective('Find Marguerite Lindqvist'); hint('Walk to Marguerite (lilac, near the door) · talk with ' + KEY.use, 7); }, 1300); } });
 }
 function bhNext(step) {
   after(() => { BHS.step = step;
@@ -5407,7 +5421,7 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind });
+Object.assign(window.QB, { specialMove, wallBehind, BHS });
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 
@@ -5531,6 +5545,7 @@ const QB_CTX = {
   get tfLogs() { return tfLogs; },
   get BHS() { return BHS; },
   get bhMarguerite() { return bhMarguerite; },
+  get bhRoll() { return bhRoll; },
   get bhSteward() { return bhSteward; },
   get bhAsk() { return bhAsk; },
   get LDS() { return LDS; },
@@ -5570,6 +5585,7 @@ const QB_CTX = {
   get TICKS() { return TICKS; },
   get last() { return last; }, set last(v) { last = v; },
   get frame() { return frame; },
+  get buzz() { return buzz; },
   get tip() { return tip; },
   get openPanel() { return openPanel; },
   get wallet() { return wallet; },
