@@ -5170,7 +5170,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var ev = RUN.ev, sF = STAIRS.find(function (x) { return x.id === 'S-F'; }), sA = STAIRS.find(function (x) { return x.id === 'S-A'; });
     if (RUN.breach2 && t >= RUN.breach2.t0 && !G.evDone.b2) { G.evDone.b2 = 1; say('Aft', 'A second boom, far aft. The boiler. Water is coming in back there too.'); G.shake = 1; creakBig(); crowdReact(true); think('Both ends now. Both ends.', true); }
     // galley fire on B, until the water reaches it
-    if (ev.fire != null && t >= ev.fire && !G.evDone.fire) {
+    // the galley fire never seals you in: not in your first 40 seconds, and not while you're in the galley or the rooms behind it
+    var inGalley = G.ezra.deck === 'B' && G.ezra.x > 65.5 && G.ezra.x < 76.5 && G.ezra.z > 3.5 && G.ezra.z < 16.5;
+    if (ev.fire != null && t >= Math.max(ev.fire, T_START + 40) && !G.evDone.fire && !inGalley) {
       G.evDone.fire = 1; FIRE.group.visible = true; sF.blockedOn = { B: true }; blockRect('B', 66.5, 4.5, 75.5, 9.5, 7);
       if (G.ezra.deck === 'B') { say('Galley', 'A gas line catches. The galley is on fire. The forward crew stair is behind it.'); G.shake = 0.6; }
     }
