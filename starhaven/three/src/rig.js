@@ -1051,8 +1051,18 @@
     else a.expr = a.storyExpr || 'calm';
     paintFace(fig, bl, mo, Math.round(S.clamp(st.look[0] * -2.5, -1, 1)), Math.round(S.clamp(st.look[1] * 2.5, -1, 1)));
     if (J.headRig && (fig.far || 0) < 9) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   /* the face bones only near the camera */   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
-      const open = sp ? S.clamp(0.55 + Math.sin(st.t * 13.1) * 0.45 + Math.sin(st.t * 5.3 + 1.7) * 0.3, 0, 1) * (0.6 + 0.4 * Math.abs(Math.sin(st.t * 1.9))) : 0;
-      J.headRig.update(ex, bl, open, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, Math.sin(st.t * 4.1), sp || a.listening); }
+      // lip sync from the line itself, at a speaking pace: each letter a mouth shape (open on the vowels, rounded on o
+      // and u, wide on e and i, closed on m, b and p, a pause at a comma or a stop); a nod on '!', a tilt on '?'
+      let tgO = 0, tgV = 0;
+      if (a.say) { const sy = a.say; sy.t += dt * 15; const i = Math.floor(sy.t), ch = (sy.text[i] || '').toLowerCase();
+        if (i >= sy.text.length) a.say = null;
+        else { if (/[aá]/.test(ch)) { tgO = 1; tgV = 0.2; } else if (/[eéiíy]/.test(ch)) { tgO = 0.55; tgV = 1; } else if (/[oóuúw]/.test(ch)) { tgO = 0.75; tgV = -1; } else if (/[mbp]/.test(ch)) tgO = 0; else if (/[fv]/.test(ch)) { tgO = 0.15; tgV = 0.4; } else if (/[a-z]/.test(ch)) tgO = 0.35; else if (/[,.;:]/.test(ch)) { tgO = 0; sy.t += dt * 6; }
+          if (ch === '!' && st.lastCh !== i) { st.nod = 1; st.lastCh = i; } if (ch === '?' && st.lastCh !== i) { st.tilt = 1; st.lastCh = i; } } }
+      else if (sp) { tgO = S.clamp(0.55 + Math.sin(st.t * 13.1) * 0.45, 0, 1) * 0.7; }
+      st.mo = S.damp(st.mo || 0, tgO, 24, dt); st.mv = S.damp(st.mv || 0, tgV, 16, dt);
+      st.nod = Math.max(0, (st.nod || 0) - dt * 2.5); st.tilt = Math.max(0, (st.tilt || 0) - dt * 1.2);
+      if (st.nod > 0) J.neck.rotation.x += Math.sin((1 - st.nod) * Math.PI) * 0.12; if (st.tilt > 0) J.head.rotation.z += Math.sin(Math.min(1, (1 - st.tilt) * 3) * Math.PI / 2) * 0.12 * Math.min(1, st.tilt * 4);
+      J.headRig.update(ex, bl, st.mo, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, st.mv, sp || a.listening || !!a.say); }
     // ---- the daggers, the bow
     if (J.daggers) { const out = m === 'attack' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
     if (J.bowM) {

@@ -117,7 +117,7 @@
     const el = $('d-text'); el.textContent = '';
     const speaker = S.actors.npcs.find(n => n.id === who) || (who === 'wren' ? S.actors.player : null);
     (U.log = U.log || []).push({ who: narr ? '' : (U.NAMES[who] || who), text }); if (U.log.length > 60) U.log.shift();   // the dialogue log, for the menu
-    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text);
+    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text); speaker.fig.anim.say = { text, t: 0 };   /* the line itself, for the mouth to shape */
       // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
       const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
       for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
