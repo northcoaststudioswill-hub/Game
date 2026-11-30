@@ -54,6 +54,10 @@ const MISSIONS = {
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+// The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
+// the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
+// you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
+const SPINC = (MF || LM || MW) ? 2 * (Math.PI * 2 / 116) * 3 : 0;
 const DOCKED = MISSION === 'spine' && (() => { try { return sessionStorage.getItem('qb-arrive') === 'dock'; } catch (e) { return false; } })(); // a convict tug at the Spine docks
 addEventListener('hashchange', () => location.reload());
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
@@ -1262,7 +1266,7 @@ function rdStep(h, dt) {
   const rd = h.rd, H = 1 / 120, steps = Math.min(6, Math.max(1, Math.round(dt / H))), g = G.gravity * 1.6;
   rd.t += dt; let fastest = 0;
   for (let k = 0; k < steps; k++) {
-    for (const q of rd.list) { const vx = (q.p.x - q.o.x) * .996, vy = (q.p.y - q.o.y) * .996, vz = (q.p.z - q.o.z) * .996; q.o.copy(q.p); q.p.x += vx; q.p.y += vy - g * H * H; q.p.z += vz; }
+    for (const q of rd.list) { const vx = (q.p.x - q.o.x) * .996, vy = (q.p.y - q.o.y) * .996, vz = (q.p.z - q.o.z) * .996; q.o.copy(q.p); q.p.x += vx + SPINC * vy * H; q.p.y += vy - g * H * H - SPINC * vx * H; q.p.z += vz; }
     for (let it = 0; it < 6; it++) {
       for (const c of rd.cons) { _rv.subVectors(c.b.p, c.a.p); const d = _rv.length() || 1e-6, diff = (d - c.L) / d * .5 * c.k; c.a.p.addScaledVector(_rv, diff); c.b.p.addScaledVector(_rv, -diff); }
       if (it % 2 === 1) for (const q of rd.list) rdCollide(q);
@@ -3324,6 +3328,8 @@ function updateEnemy(e, dt) {
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
   const grounded = e.y <= 0 && e.vy <= 0;
+  if (SPINC && (!grounded || e.thrown)) { const ax = SPINC * e.vy, ay = -SPINC * e.vx; e.vx += ax * dt; if (!grounded) e.vy += ay * dt; // the spin: see SPINC
+    if (e.thrown && !G.spinSaid && Math.abs(e.vx) > 7 && !grounded) { G.spinSaid = true; say(e.vx > 0 ? 'Spinward. The faster he goes that way, the more he weighs. The floor comes up to meet him.' : 'Antispinward, and he floats. Throw against the spin and the drum lets go of you a little.', 'Kids learn it with a ball. I learned it with people.'); } }
   if (!grounded || G.zeroG) { e.vy -= G.gravity * dt; e.y += e.vy * dt; if (G.zeroG) { e.vx *= Math.pow(.6, dt); e.vz *= Math.pow(.6, dt); } }
   if (e.y > ceilingAt(e.x, e.z) - 1.9 * (T.scale || 1)) { e.y = ceilingAt(e.x, e.z) - 1.9 * (T.scale || 1); e.vy = -Math.abs(e.vy) * .3; }
   if (e.y < 0) {
@@ -5221,6 +5227,7 @@ const QB_CTX = {
   get HB() { return HB; },
   get ST() { return ST; },
   get MD() { return MD; },
+  get SPINC() { return SPINC; },
   get DOCKED() { return DOCKED; },
   get SAVE() { return SAVE; },
   get loyal() { return loyal; },
@@ -5362,6 +5369,7 @@ const QB_CTX = {
 const QB_ASSETS = "assets/";
 // Systems that live in their own files (game/systems/): all of them load, after the game, each starting when it arrives.
 const QB_SYSTEMS = {
+  "spinward": () => import("qb-sys/spinward.js"),
   "title-view": () => import("qb-sys/title-view.js"),
   "vrm": () => import("qb-sys/vrm.js"),
 };

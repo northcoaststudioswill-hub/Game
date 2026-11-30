@@ -293,6 +293,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .title-space #title::before{display:none}
 html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibility:hidden}
 .title-space #title #tkick,.title-space #title #tsub,.title-space #title #tblurb,.title-space #chapters,.title-space #title #ctl{text-shadow:0 1px 2px #000,0 0 10px #000,0 0 22px #000c}
+/* the spinward sign: where the drum turns, an enamel plate under the health bar */
+#spinw{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 64px);display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:3px;
+  background:linear-gradient(180deg,var(--enamel),var(--enamel2));box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #e9dfc644;font:700 11px var(--sign);letter-spacing:.22em;color:var(--cream)}
+#spinw i{width:18px;height:18px;border-radius:50%;background:#0006;box-shadow:inset 0 0 0 1px #e9dfc655;position:relative;transition:transform .12s linear}
+#spinw i::before{content:"";position:absolute;left:50%;top:2px;transform:translateX(-50%);border:5px solid transparent;border-bottom:8px solid var(--lantern);border-top:0}
+#spinw i::after{content:"";position:absolute;left:50%;top:9px;width:2px;height:6px;transform:translateX(-50%);background:var(--lantern)}
+.coarse #spinw{top:calc(max(14px,env(safe-area-inset-top)) + 56px);font-size:10px;padding:4px 8px 4px 5px}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}

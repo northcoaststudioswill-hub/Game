@@ -293,6 +293,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .title-space #title::before{display:none}
 html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibility:hidden}
 .title-space #title #tkick,.title-space #title #tsub,.title-space #title #tblurb,.title-space #chapters,.title-space #title #ctl{text-shadow:0 1px 2px #000,0 0 10px #000,0 0 22px #000c}
+/* the spinward sign: where the drum turns, an enamel plate under the health bar */
+#spinw{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 64px);display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:3px;
+  background:linear-gradient(180deg,var(--enamel),var(--enamel2));box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #e9dfc644;font:700 11px var(--sign);letter-spacing:.22em;color:var(--cream)}
+#spinw i{width:18px;height:18px;border-radius:50%;background:#0006;box-shadow:inset 0 0 0 1px #e9dfc655;position:relative;transition:transform .12s linear}
+#spinw i::before{content:"";position:absolute;left:50%;top:2px;transform:translateX(-50%);border:5px solid transparent;border-bottom:8px solid var(--lantern);border-top:0}
+#spinw i::after{content:"";position:absolute;left:50%;top:9px;width:2px;height:6px;transform:translateX(-50%);background:var(--lantern)}
+.coarse #spinw{top:calc(max(14px,env(safe-area-inset-top)) + 56px);font-size:10px;padding:4px 8px 4px 5px}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}
@@ -432,6 +439,10 @@ const MISSIONS = {
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+// The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
+// the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
+// you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
+const SPINC = (MF || LM || MW) ? 2 * (Math.PI * 2 / 116) * 3 : 0;
 const DOCKED = MISSION === 'spine' && (() => { try { return sessionStorage.getItem('qb-arrive') === 'dock'; } catch (e) { return false; } })(); // a convict tug at the Spine docks
 addEventListener('hashchange', () => location.reload());
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
@@ -1640,7 +1651,7 @@ function rdStep(h, dt) {
   const rd = h.rd, H = 1 / 120, steps = Math.min(6, Math.max(1, Math.round(dt / H))), g = G.gravity * 1.6;
   rd.t += dt; let fastest = 0;
   for (let k = 0; k < steps; k++) {
-    for (const q of rd.list) { const vx = (q.p.x - q.o.x) * .996, vy = (q.p.y - q.o.y) * .996, vz = (q.p.z - q.o.z) * .996; q.o.copy(q.p); q.p.x += vx; q.p.y += vy - g * H * H; q.p.z += vz; }
+    for (const q of rd.list) { const vx = (q.p.x - q.o.x) * .996, vy = (q.p.y - q.o.y) * .996, vz = (q.p.z - q.o.z) * .996; q.o.copy(q.p); q.p.x += vx + SPINC * vy * H; q.p.y += vy - g * H * H - SPINC * vx * H; q.p.z += vz; }
     for (let it = 0; it < 6; it++) {
       for (const c of rd.cons) { _rv.subVectors(c.b.p, c.a.p); const d = _rv.length() || 1e-6, diff = (d - c.L) / d * .5 * c.k; c.a.p.addScaledVector(_rv, diff); c.b.p.addScaledVector(_rv, -diff); }
       if (it % 2 === 1) for (const q of rd.list) rdCollide(q);
@@ -3702,6 +3713,8 @@ function updateEnemy(e, dt) {
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
   const grounded = e.y <= 0 && e.vy <= 0;
+  if (SPINC && (!grounded || e.thrown)) { const ax = SPINC * e.vy, ay = -SPINC * e.vx; e.vx += ax * dt; if (!grounded) e.vy += ay * dt; // the spin: see SPINC
+    if (e.thrown && !G.spinSaid && Math.abs(e.vx) > 7 && !grounded) { G.spinSaid = true; say(e.vx > 0 ? 'Spinward. The faster he goes that way, the more he weighs. The floor comes up to meet him.' : 'Antispinward, and he floats. Throw against the spin and the drum lets go of you a little.', 'Kids learn it with a ball. I learned it with people.'); } }
   if (!grounded || G.zeroG) { e.vy -= G.gravity * dt; e.y += e.vy * dt; if (G.zeroG) { e.vx *= Math.pow(.6, dt); e.vz *= Math.pow(.6, dt); } }
   if (e.y > ceilingAt(e.x, e.z) - 1.9 * (T.scale || 1)) { e.y = ceilingAt(e.x, e.z) - 1.9 * (T.scale || 1); e.vy = -Math.abs(e.vy) * .3; }
   if (e.y < 0) {
@@ -5599,6 +5612,7 @@ const QB_CTX = {
   get HB() { return HB; },
   get ST() { return ST; },
   get MD() { return MD; },
+  get SPINC() { return SPINC; },
   get DOCKED() { return DOCKED; },
   get SAVE() { return SAVE; },
   get loyal() { return loyal; },
