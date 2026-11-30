@@ -119,7 +119,11 @@ body.tutorial .hud.tl, body.tutorial #pleas { display: none; }
 #dof { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .6s; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); -webkit-mask-image: radial-gradient(ellipse 34% 40% at 50% 52%, transparent 45%, #000 100%); mask-image: radial-gradient(ellipse 34% 40% at 50% 52%, transparent 45%, #000 100%); }
 body.close #dof { opacity: 0; }
 /* phones and Low/Medium graphics: no CSS blur or filters over the 3D canvas (Safari composites them very slowly) */
-body.lowgfx #dof { display: none; } body.lowgfx.slowmo canvas { filter: none !important; }
+body.lowgfx #dof { display: none; }
+/* phones: the call-for-help list sits small at the top centre, never over the action buttons; touch buttons show words, not keyboard letters */
+body.touchui #pleas { position: fixed; top: max(8px, env(safe-area-inset-top, 0px)); left: 50%; right: auto; bottom: auto; transform: translateX(-50%) scale(.85); transform-origin: top center; min-width: 0; max-width: 40vw; z-index: 3; }
+body.touchui #pads button:not([data-k=" "]):not([data-k=shift]) b { display: none; }
+body.touchui #pads button span { font-size: .72rem; } body.touchui #pads .act span { font-size: .82rem; font-weight: 600; } body.lowgfx.slowmo canvas { filter: none !important; }
 #capFade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 6; }
 body.slowmo canvas { filter: saturate(.55) contrast(1.15) !important; } body.slowmo::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 18vmin rgba(0,0,0,.75); z-index: 5; }
 #cineBars { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .8s; }
@@ -1541,7 +1545,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   window.addEventListener('pointerup', function (ev) { if (dragging && ev.pointerId === dragging.id) dragging = null; });
   window.addEventListener('pointercancel', function () { dragging = null; });
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (coarse || /[#&]touch/.test(location.hash)) { $('stickZone').hidden = false; $('pads').hidden = false; $('tbar').hidden = false; document.body.classList.add('touchui'); }
+  var TOUCHUI = coarse || /[#&]touch/.test(location.hash);
+  if (TOUCHUI) { $('stickZone').hidden = false; $('pads').hidden = false; $('tbar').hidden = false; document.body.classList.add('touchui'); }
   // phone controls: a floating stick wherever your left thumb lands, drag anywhere on the right to look,
   // and an action cluster that lights up and relabels itself with whatever you can do right now
   (function () {
@@ -3118,7 +3123,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else o.innerHTML = G.ezra.deck === 'A' ? 'Get your family into a <b>lifeboat</b>. They load along both rails.' : 'Get your family to the <b>boat deck</b>: aft stair or forward crew stair, from the Atrium Deck.';
   }
   function updateParty() {
-    var h = '<div class="h">With you · ' + followerCount() + '/3 led</div>';
+    var fam = G.followers.filter(function (f) { return f.family; }).length, h = '<div class="h">With you' + (fam ? ' · family' : '') + ' · ' + followerCount() + ' of 3 others</div>';
     if (!G.followers.length) h += '<div style="color:var(--muted)">No one yet</div>';
     G.followers.forEach(function (f) { h += '<div class="' + (f.family ? 'f' : 'g') + '">' + f.name + '</div>'; G.ents.forEach(function (c) { if (c.leader === f.id && c.state === 'tag') h += '<div class="' + (c.family ? 'f' : 'g') + '">&nbsp;&nbsp;+ ' + c.name + '</div>'; }); });
     $('party').innerHTML = h;
@@ -3139,6 +3144,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   var lastHud = 0;
   function hud(dt) {
+    if (document.body.classList.contains('padui')) { var cp = $('cineLine'); if (/[Hh]old [WE]\b/.test(cp.textContent)) cp.textContent = cp.textContent.replace(/Hold W/g, 'Hold the left stick up').replace(/hold W/g, 'hold the left stick up').replace(/Hold E/g, 'Hold A').replace(/hold E/g, 'hold A'); }
     if (document.body.classList.contains('touchui')) { var cl = $('cineLine'); if (/[Hh]old [WE]\b/.test(cl.textContent)) cl.textContent = cl.textContent.replace(/Hold W/g, 'Push the stick up').replace(/hold W/g, 'push the stick up').replace(/Hold E/g, 'Hold the action button').replace(/hold E/g, 'hold the action button'); }
     if (G && G.running) compassTick();
     $('clock').innerHTML = fmt(G.t) + '<small>after impact</small>';
@@ -3269,7 +3275,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       b.e.m.root.getWorldPosition(tmp); tmp.y += 1.75; tmp.project(camera);
       var vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
       b.el.style.opacity = vis ? (b.life < 0.4 ? b.life / 0.4 : 1) : 0;
-      b.el.style.left = ((tmp.x + 1) / 2 * window.innerWidth) + 'px'; b.el.style.top = ((1 - tmp.y) / 2 * window.innerHeight) + 'px';
+      var bx = (tmp.x + 1) / 2 * window.innerWidth, by = (1 - tmp.y) / 2 * window.innerHeight, tw = TOUCHUI ? 0.5 : 1; bx = Math.max(90, Math.min(window.innerWidth * (TOUCHUI ? 0.68 : 1) - 90, bx)); by = Math.max(TOUCHUI ? 70 : 40, Math.min(window.innerHeight - (TOUCHUI ? 120 : 60), by));
+      b.el.style.left = bx + 'px'; b.el.style.top = by + 'px';
       return true;
     });
   }

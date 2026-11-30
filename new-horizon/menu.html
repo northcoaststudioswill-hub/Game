@@ -262,11 +262,11 @@ input[type=range] { accent-color: var(--gold); width: 160px; }
     requestAnimationFrame(tick); var dt = Math.min(0.05, (now - last) / 1000); last = now;
     var pads = navigator.getGamepads ? navigator.getGamepads() : [], gp = null;
     for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { gp = pads[i]; break; }
-    if (!gp) { if (active) { active = false; releaseAll(); var c0 = cfg(); if (c0.stick) { c0.stick.x = c0.stick.y = 0; } } return; }
+    if (!gp) { if (active) { active = false; document.body.classList.remove('padui'); releaseAll(); var c0 = cfg(); if (c0.stick) { c0.stick.x = c0.stick.y = 0; } } return; }
     var btn = function (b) { var x = gp.buttons[b]; return !!x && (x.pressed || x.value > 0.5); }, down = function (b) { return btn(b) && !prev[b]; };
     var lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0), any = lx || ly || rx || ry;
     for (var b = 0; b < 16; b++) if (btn(b)) any = true;
-    if (any && !active) active = true;
+    if (any && !active) { active = true; document.body.classList.add('padui'); }
     if (any) hints(true);
     var c = cfg(), root = scope();
     if (root) {
