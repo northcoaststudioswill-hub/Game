@@ -4837,14 +4837,14 @@ function animLayers40(p, P, o, an, dt, fwdA, asp) {
   const M_ = MT, add = (k, i, v) => { const a = P[k], b = a ? [a[0], a[1], a[2]] : [0, 0, 0]; b[i] += v; P[k] = b; }, ex = r => 1 - Math.exp(-r * dt), free = p.st === 'free' && p.y < 0.01;
   // the first step from a stand: a lean into it, a little lower
   const go = free && asp < 3.2 && fwdA > 5; p.startW = lerp(p.startW || 0, go ? clamp((fwdA - 5) / 9, 0, 1) : 0, ex(go ? 16 : 6));
-  if (p.startW > 0.03) { const w = p.startW; add('spine', 0, 0.22 * w); add('chest', 0, 0.08 * w); add('neck', 0, -0.15 * w); P.y = (P.y || 0) - 0.04 * w; }
+  if (p.startW > 0.03) { const w = p.startW; add('spine', 0, 0.22 * w); add('chest', 0, 0.08 * w); add('neck', 0, -0.15 * w); }      /* (0.42) no dip: lowering the body while a foot was planted made it slide */
   // a hard stop: sit back on the heels, the lead leg out to brake, arms out a touch
   const stop = free && fwdA < -7 && asp > 1.2 && !(p.plantT > 0); p.stopW = lerp(p.stopW || 0, stop ? clamp((-fwdA - 7) / 10, 0, 1) : 0, ex(stop ? 18 : 5));
-  if (p.stopW > 0.03) { const w = p.stopW, L = p.stopLeg || (p.stopLeg = Math.random() < 0.5 ? 'R' : 'L'), T = L === 'R' ? 'L' : 'R'; add('spine', 0, -0.22 * w); add('hips', 0, -0.1 * w); add('hp' + L, 0, -0.45 * w); add('kn' + L, 0, -0.25 * w); add('hp' + T, 0, -0.15 * w); add('kn' + T, 0, 0.45 * w); P.y = (P.y || 0) - 0.07 * w; add('shR', 2, -0.25 * w); add('shL', 2, 0.25 * w); }
+  if (p.stopW > 0.03) { const w = p.stopW, L = p.stopLeg || (p.stopLeg = Math.random() < 0.5 ? 'R' : 'L'), T = L === 'R' ? 'L' : 'R'; add('spine', 0, -0.22 * w); add('hips', 0, -0.1 * w); add('chest', 0, -0.06 * w); add('shR', 2, -0.25 * w); add('shL', 2, 0.25 * w); void L; void T; }      /* (0.42) upper body and hips only: bending the legs here fought the planted feet (they slid, p90 0.8 → 2.4 m/s) */
   else p.stopLeg = null;
   // turning: the head goes first, then the chest, the hips last
   let dF = p.face - (p.faceL === undefined ? p.face : p.faceL); dF = Math.atan2(Math.sin(dF), Math.cos(dF)); p.faceL = p.face; p.turnV = lerp(p.turnV || 0, clamp(dF / Math.max(dt, 1e-3), -8, 8), ex(10));
-  if (Math.abs(p.turnV) > 0.8 && (p.st === 'free' || p.st === 'move')) { const k = clamp(p.turnV * 0.035, -0.3, 0.3); add('neck', 1, k * 1.4); add('chest', 1, k * 0.8); add('hips', 1, -k * 0.5); }
+  if (Math.abs(p.turnV) > 0.8 && (p.st === 'free' || p.st === 'move')) { const k = clamp(p.turnV * 0.035, -0.3, 0.3); add('neck', 1, k * 1.4); add('chest', 1, k * 0.8); }      /* (0.42) not the hips: turning them swung the planted feet */
   // a dribble move: the body drops and shifts through the cross
   if (an === 'move' && o.u !== undefined) { const s = Math.sin(Math.PI * o.u), sd = o.side > 0 ? 1 : -1; P.y = (P.y || 0) - 0.06 * s; add('spine', 0, 0.1 * s); add('hips', 2, sd * 0.12 * s); add('chest', 2, -sd * 0.08 * s); }
   // a stumble after a bump: lurch to the side, an arm out, a catch step
