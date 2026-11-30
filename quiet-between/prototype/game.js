@@ -1654,10 +1654,33 @@ function startAction(name, forced) {
   if (forced) { player.vx *= .2; player.vz *= .2; return; }
   const f = facingVec(player.yaw); player.vx += f[0] * 2.2; player.vz += f[1] * 2.2;
 }
+// is there a wall (or a crate, or a wreck) right behind this one, from where she's standing?
+function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  return !inWalk(e.x + ux * .9, e.z + uz * .9, .3) || !inWalk(e.x + ux * 1.4, e.z + uz * 1.4, .3); }
+function specialMove(sp, t, f) {
+  if (sp === 'wallslam') { // she drives them back into the wall: the wall does the work
+    damageEnemy(t, 26, f[0] * 2, f[1] * 2, .4, 'heavy'); if (t.alive) { t.state = 'stagger'; t.st = -1.1; } SFX.clang(); shake(.4); debris(t.x + f[0] * .5, 1.2, t.z + f[1] * .5, 8, 0x8a8a8a, 4); puff(t.x + f[0] * .6, 1.3, t.z + f[1] * .6, DUST, 5, .8, .9, .5);
+    if (!G.slamQuip) { G.slamQuip = true; say('Walls are just very patient people who agree with me.'); } return true; }
+  if (sp === 'disarm') { // inside the swing, a twist of the wrist, and his bar is hers
+    damageEnemy(t, 10, f[0] * 4, f[1] * 4, .6, 'counter'); t.disarmed = true; t.T = { ...t.T, weapon: 'none', dmg: Math.round(t.T.dmg * .55), ranged: false, reach: 1.4 };
+    if (t.h.hand) t.h.hand.children.forEach(c => { if (c.isMesh) c.visible = false; }); if (t.alive) { t.state = 'stagger'; t.st = -.7; } SFX.clang(); hitstop(.12);
+    armPlayer(); if (!G.disarmQuip) { G.disarmQuip = true; say('Thank you. I\'ll look after it.', 'I won\'t.'); } return true; }
+  if (sp === 'reversal') { // he charges, she steps off the line and helps: he keeps going, faster, into whatever's there
+    const k = Math.hypot(t.vx, t.vz) || 1; t.vx = t.vx / k * 18; t.vz = t.vz / k * 18; damageEnemy(t, 12, 0, 0, .3, 'throw'); t.thrown = true; hitstop(.1); shake(.3);
+    if (!G.revQuip) { G.revQuip = true; say('He wanted to go somewhere fast. I just agreed with him.'); } return true; }
+  return false;
+}
+// a taken bar: her strikes hit harder for a while, until she's hit hard or it's been long enough
+function armPlayer() {
+  const P = player; P.armedT = 14; if (P.bar) return;
+  const hand = P.h.vrm ? P.h.vrm.humanoid.getRawBoneNode('rightHand') : P.h.hand; if (!hand) return;
+  P.bar = new THREE.Mesh(new THREE.BoxGeometry(.045, .045, .8), new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: .5, metalness: .8 })); P.bar.position.set(0, -.05, P.h.vrm ? -.25 : .28); hand.add(P.bar);
+}
 function resolveHit(name) {
   const A = ACTIONS[name], f = facingVec(player.yaw); let any = false; swingArc(name);
   // special moves act on the one opponent she chose
-  const t = player.target;
+  const t = player.target, sp = player.special; player.special = null;
+  if (sp && t && t.alive && specialMove(sp, t, f)) return;
   if (name === 'throw') {
     if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 17, f[1] * 17, 2.6, 'throw'); t.thrown = true; t.state = 'stagger'; t.st = -.4; hitstop(.08); shake(.25);
       if (!G.throwQuip) { G.throwQuip = true; say('Momentum is just a promise somebody else has to keep.'); } }
@@ -1683,7 +1706,7 @@ function resolveHit(name) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
     const air = G.zeroG ? 2.5 : 1;
-    damageEnemy(e, A.dmg, f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
   }
   if (name === 'shove') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
@@ -3353,6 +3376,7 @@ function updatePlayer(dt) {
   if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
     if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
   if (!G.atkHeld) G.atkHoldT = 0;
+  if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
@@ -3360,7 +3384,13 @@ function updatePlayer(dt) {
     const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
     const throwT = pressed.has('shove') && !busy ? near(1.7, e => e.y < .3 && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
     const finishT = pressed.has('atk') && !busy ? near(2.1, e => e.state === 'stagger' && e.hp <= 16) : null;
-    if (counterT) { p.target = counterT; startAction('counter', counterT); p.inv = .45; }
+    // three moves that ride on the same buttons, picked by what's in front of her (close, fast, never fair):
+    // a charging boss + DODGE = reversal; a shove at someone with a wall behind them = wall slam; a counter on an armed one = disarm
+    const revT = pressed.has('dodge') && !busy ? near(3.2, e => e.charging) : null;
+    const wallT = !revT && pressed.has('shove') && !busy ? near(1.9, e => e.y < .3 && (!e.T.poise || e.state === 'stagger') && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .9 && wallBehind(e)) : null;
+    if (revT) { p.target = revT; p.special = 'reversal'; startAction('counter', revT); p.inv = .6; }
+    else if (counterT) { p.target = counterT; if (['bar', 'gun'].includes(counterT.T.weapon) && !counterT.disarmed) p.special = 'disarm'; startAction('counter', counterT); p.inv = .45; }
+    else if (wallT) { p.target = wallT; p.special = 'wallslam'; startAction('throw', wallT); }
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
@@ -5135,7 +5165,7 @@ $('pzReset').onclick = () => { const b = $('pzReset');
 $('pzChapters').innerHTML = ['ox', 'berth', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
-    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.']]],
+    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[COARSE ? 'SPRINT' : 'Shift', 'Sprint. Too long and she has to stop for breath.'], [COARSE ? 'SPRINT at cover' : 'Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
   ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
@@ -5350,6 +5380,7 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+Object.assign(window.QB, { specialMove, wallBehind });
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 

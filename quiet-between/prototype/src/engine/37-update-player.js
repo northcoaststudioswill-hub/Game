@@ -58,6 +58,7 @@ function updatePlayer(dt) {
   if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
     if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
   if (!G.atkHeld) G.atkHoldT = 0;
+  if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
@@ -65,7 +66,13 @@ function updatePlayer(dt) {
     const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
     const throwT = pressed.has('shove') && !busy ? near(1.7, e => e.y < .3 && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
     const finishT = pressed.has('atk') && !busy ? near(2.1, e => e.state === 'stagger' && e.hp <= 16) : null;
-    if (counterT) { p.target = counterT; startAction('counter', counterT); p.inv = .45; }
+    // three moves that ride on the same buttons, picked by what's in front of her (close, fast, never fair):
+    // a charging boss + DODGE = reversal; a shove at someone with a wall behind them = wall slam; a counter on an armed one = disarm
+    const revT = pressed.has('dodge') && !busy ? near(3.2, e => e.charging) : null;
+    const wallT = !revT && pressed.has('shove') && !busy ? near(1.9, e => e.y < .3 && (!e.T.poise || e.state === 'stagger') && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .9 && wallBehind(e)) : null;
+    if (revT) { p.target = revT; p.special = 'reversal'; startAction('counter', revT); p.inv = .6; }
+    else if (counterT) { p.target = counterT; if (['bar', 'gun'].includes(counterT.T.weapon) && !counterT.disarmed) p.special = 'disarm'; startAction('counter', counterT); p.inv = .45; }
+    else if (wallT) { p.target = wallT; p.special = 'wallslam'; startAction('throw', wallT); }
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
