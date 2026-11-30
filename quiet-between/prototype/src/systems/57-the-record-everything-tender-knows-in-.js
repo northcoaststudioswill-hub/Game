@@ -75,7 +75,7 @@ const AIRWAVES = {
   HB: [['TUG BAND~', 'This is the Kittiwake, anyone on the band: storm wall moving east off the north coast. Don\'t say nobody told you.'], ['TUG BAND~', '...lost a man on the Gull Shelf this morning. Filter seal. Read him onto your own roll, whoever\'s keeping one.'], ['TUG BAND~', 'Wardens on the coast road again, heading for the line. If you\'re near the Landing, you aren\'t.'], ['TUG BAND~', 'Concession tally\'s down this week. Lindqvist\'s people say work harder. Lindqvist\'s people say a lot of things.']],
   TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
 };
-function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
+function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,

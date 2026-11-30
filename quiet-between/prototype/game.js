@@ -40,6 +40,7 @@ const MISSIONS = {
   depot: { kicker: 'The Drop · Beyond the hull', sub: 'The League depot', blurb: 'An Outworks depot bolted to a rock past the Litter: Karaca\'s people, League prices, and long memories.', go: 'Dock', label: 'The Drop · The Outworks depot' },
   tug: { kicker: 'The Drop · In orbit', sub: 'The Second Opinion', blurb: 'A convict salvage tug over the poisoned planet. Talk to the crew, spend your hours on gear, and pick the next drop.', go: 'Come aboard', label: 'The Second Opinion · Home' },
   terra: { kicker: 'The Drop · Harbor', sub: 'Salvage · Terraforming Station Six', blurb: 'Abandoned two hundred years ago, still standing, still guarded by its own machines. Derya Karaca\'s crew is dropping on it too.', go: 'Drop', label: 'The Drop · Terraforming Station' },
+  outpost: { kicker: 'The Drop · Harbor', sub: 'Salvage · Survey Station Fourteen', blurb: 'A Structure survey outpost on the coast shelf. It is not on any chart. Officially, nobody has built anything on Harbor in two hundred years.', go: 'Drop', label: 'The Drop · Station Fourteen' },
   daily: { kicker: 'The Drop · Today', sub: 'Daily contract', blurb: 'One contract, the same for everyone, all day. Your best time and best haul on it are kept on this device.', go: 'Drop', label: 'The Drop · Daily contract' },
   run: { kicker: 'The Drop · Contract work', sub: 'Contract', blurb: 'A concession contract on a site nobody has picked clean yet. Every one is different. The more you close, the harder and better paid they get.', go: 'Drop', label: 'The Drop · Contract (new every time)' },
   landing: { kicker: 'The Drop · Forbidden', sub: 'The Landing', blurb: 'The drowned first colony. Forbidden even to the Drop. Miriam Achterberg has been trying to get back into its archive for nine years.', go: 'Drop', label: 'The Drop · The Landing' },
@@ -52,8 +53,8 @@ const MISSIONS = {
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
-const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
-const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
+const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -537,6 +538,13 @@ const ROOMS = OX ? {
   fwd2: { x0: -1.1, x1: 1.1, z0: 10, z1: 12, h: 2.6, corr: true },
   cockpit: { x0: -3.2, x1: 3.2, z0: 12, z1: 17.2, h: 2.9, strip: 'cold', name: 'Cockpit', window: { side: 'z1', a0: -2.8, a1: 2.8, y0: 1.2, y1: 2.6 } },
   hold: { x0: -14, x1: -5.5, z0: -20, z1: -10, h: 4.5, strip: 'amber', name: 'Hold', holes: { x1: [{ a0: -11.8, a1: -10.2, y1: 2.4 }] } },
+} : OP ? {
+  // Survey Station Fourteen: a ridge pad, the yard, and three half-buried Structure modules
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  yard: { x0: -16, x1: 16, z0: -30, z1: -8, h: 40, open: true, floor: 'ground' },
+  dorm: { x0: -13, x1: -5, z0: -40, z1: -30, h: 3, link: true, strip: 'amber', name: 'Bunk module', holes: { z1: [{ a0: -10, a1: -8, y1: 2.4 }] } },
+  lab: { x0: -4, x1: 4, z0: -42, z1: -30, h: 3.2, link: true, strip: 'cold', name: 'Survey module', holes: { z1: [{ a0: -1, a1: 1, y1: 2.4 }] } },
+  core: { x0: 5, x1: 13, z0: -40, z1: -30, h: 3, link: true, strip: 'red', name: 'Core module', holes: { z1: [{ a0: 8, a1: 10, y1: 2.4 }] } },
 } : TF ? {
   // Terraforming Station Six: landing pad, machine yard, and the processor hall
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
@@ -1781,7 +1789,7 @@ if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
 $('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'],
-  ['D', 'The Drop', 'Harbor and the tug', '#d9a441', 'tug orbit depot harbor terra landing outworks run daily']].map(([b, name, sub, c, ks]) =>
+  ['D', 'The Drop', 'Harbor and the tug', '#d9a441', 'tug orbit depot harbor terra outpost landing outworks run daily']].map(([b, name, sub, c, ks]) =>
   `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
   ks.split(' ').map(k => { const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label];
     return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}"><b>${nm}</b><span>${/^(The Drop|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
@@ -1904,7 +1912,7 @@ if (HB) {
   blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
-  HBS.insideZ = TF ? -28 : LD ? -50 : RN ? -44 : -34;
+  HBS.insideZ = TF ? -28 : OP ? -30 : LD ? -50 : RN ? -44 : -34;
   if (SAVE.spare || loyal('noor') >= 2) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
 }
 // ---- Harbor's air: a sky that is blue and white from up high and yellow from the ground, a hazed sun, mist
@@ -2248,9 +2256,9 @@ if (TG) {
   box(3.2, 1.4, 4.4, mat(TEX.hull, 0xb0aa8c, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
   blockers.push({ x0: -1.7, x1: 1.7, z0: -18.8, z1: -14.2 });
   const board = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#10161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3fd28a'; g.font = 'bold 28px monospace'; g.fillText('CONCESSION SITES', 24, 44);
-    g.font = '20px monospace'; g.fillText('A  COAST LANDER .... WORKED', 24, 104); g.fillText('B  STATION SIX ..... OPEN', 24, 144); g.fillStyle = '#ff6a4a'; g.fillText('X  THE LANDING ..... FORBIDDEN', 24, 204); }, false);
+    g.font = '20px monospace'; g.fillText('A  COAST LANDER .... WORKED', 24, 104); g.fillText('B  STATION SIX ..... OPEN', 24, 144); g.fillStyle = '#ffd27a'; g.fillText('C  STATION 14 ...... NOT CHARTED', 24, 174); g.fillStyle = '#ff6a4a'; g.fillText('X  THE LANDING ..... FORBIDDEN', 24, 204); }, false);
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: board })); bm.position.set(5.2, 2.2, -13); bm.rotation.y = -Math.PI / 2; level.add(bm);
-  for (const [id, z, hash, name] of [['drop-lander', -12.2, 'harbor', 'the coast lander'], ['drop-terra', -14, 'terra', 'Terraforming Station Six']]) {
+  for (const [id, z, hash, name] of [['drop-lander', -12.2, 'harbor', 'the coast lander'], ['drop-terra', -14, 'terra', 'Terraforming Station Six'], ['drop-outpost', -15.8, 'outpost', 'Survey Station Fourteen']]) {
     box(.5, 1, .6, M.dark, 5, .5, z, level); blockers.push({ x0: 4.7, x1: 5.5, z0: z - .3, z1: z + .3 });
     USES.push({ id, x: 4.3, z, r: 1, label: () => `${KEY.use}: drop on ${name}`, can: () => true, use: () => { G.input = false; say(L('SEALER', 'Skiff\'s warm. Captain Sealer will be right here, at a safe distance.')); SFX.rumble(1.5); after(() => { location.hash = hash; }, 1800); } });
   }
@@ -4872,7 +4880,7 @@ const AIRWAVES = {
   HB: [['TUG BAND~', 'This is the Kittiwake, anyone on the band: storm wall moving east off the north coast. Don\'t say nobody told you.'], ['TUG BAND~', '...lost a man on the Gull Shelf this morning. Filter seal. Read him onto your own roll, whoever\'s keeping one.'], ['TUG BAND~', 'Wardens on the coast road again, heading for the line. If you\'re near the Landing, you aren\'t.'], ['TUG BAND~', 'Concession tally\'s down this week. Lindqvist\'s people say work harder. Lindqvist\'s people say a lot of things.']],
   TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
 };
-function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
+function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
@@ -4987,7 +4995,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
-$('pzChapters').innerHTML = ['ox', 'berth', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'landing', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
+$('pzChapters').innerHTML = ['ox', 'berth', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.']]],
@@ -5271,6 +5279,7 @@ const QB_CTX = {
   get G() { return G; },
   get player() { return player; },
   get enemies() { return enemies; },
+  get acidPool() { return acidPool; },
   get MH() { return MH; },
   get USES() { return USES; },
   get after() { return after; },
@@ -5369,6 +5378,7 @@ const QB_CTX = {
 const QB_ASSETS = "assets/";
 // Systems that live in their own files (game/systems/): all of them load, after the game, each starting when it arrives.
 const QB_SYSTEMS = {
+  "phone-budget": () => import("qb-sys/phone-budget.js"),
   "spinward": () => import("qb-sys/spinward.js"),
   "title-view": () => import("qb-sys/title-view.js"),
   "vrm": () => import("qb-sys/vrm.js"),
@@ -5384,6 +5394,7 @@ const QB_LEVELS = {
   "medals": () => import("qb-level/medals.js"),
   "midwatch": () => import("qb-level/midwatch.js"),
   "orbit": () => import("qb-level/orbit.js"),
+  "outpost": () => import("qb-level/outpost.js"),
   "spine": () => import("qb-level/spine.js"),
   "struck": () => import("qb-level/struck.js"),
   "terra": () => import("qb-level/terra.js"),

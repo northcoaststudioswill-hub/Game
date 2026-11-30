@@ -18,7 +18,7 @@ if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
 $('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'],
-  ['D', 'The Drop', 'Harbor and the tug', '#d9a441', 'tug orbit depot harbor terra landing outworks run daily']].map(([b, name, sub, c, ks]) =>
+  ['D', 'The Drop', 'Harbor and the tug', '#d9a441', 'tug orbit depot harbor terra outpost landing outworks run daily']].map(([b, name, sub, c, ks]) =>
   `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
   ks.split(' ').map(k => { const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label];
     return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}"><b>${nm}</b><span>${/^(The Drop|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
