@@ -631,6 +631,91 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `thu.end.04` | DEZ (NARRATING) | One week since Halloran Alley, tomorrow at eleven forty-seven. I'd been dead seven days, and I'd finally won a case. |  |
 | `thu.end.05` | DEZ (NARRATING) | In my experience, that's exactly when they come for you. |  |
 
+## Friday, one week: the cold open (`fin.open`)
+
+*Shot 1: FRIDAY · ONE WEEK LATER · 11:20 PM*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.open.01` | DEZ (NARRATING) | Friday. A week to the night. It rained, the way it had the first time, as if the city wanted to be sure I recognised it. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.open.02` | DEZ (NARRATING) | Halloran Alley. Every courier in this city knows you don't take it at night. I took it anyway. I always take it anyway. |  |
+| `fin.open.03` | DEZ (NARRATING) | Thirty minutes to eleven forty-seven. In my experience, the last half hour is when you find out who your friends are. Mine were all in the Lethe. |  |
+
+## Friday, one week: the lender (`fin.calder`)
+
+*Shot 1: FRIDAY · 11:46 PM · HALLORAN ALLEY*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.calder.01` | DEZ (NARRATING) | She was waiting in the mouth of the alley, under an umbrella somebody else was holding. For the first time in three hundred years, Mrs. Calder had come down the hill. |  |
+| `fin.calder.02` | DEZ (NARRATING) | Tally stood a pace behind her with his hands empty. A clerk without a pen looks like a man who has forgotten what his hands are for. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.calder.03` | MRS. CALDER | Good evening, Mr. Calloway. One week. You have used it well. Shall we settle? |  |
+
+## Friday, one week: the morning (`fin.end.live`)
+
+*Shot 1: SATURDAY · 6:12 AM · THE MERIDIAN ROOF*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.end.live.01` | DEZ (NARRATING) | The sun came up over the river like it had a bill to pay. I watched it from the Meridian roof, where a week ago a clerk had offered me until dawn. |  |
+| `fin.end.live.02` | DEZ (NARRATING) | It was cold. My breath came out of me in a cloud, the way it does for the living. I stood there and breathed for a long time, just to watch it. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.end.live.03` | DEZ (NARRATING) | Josie came up the fire escape with two coffees from Nell's. She'd drunk half of one on the way. Eleven years, and she still did that. |  |
+| `fin.end.live.04` | DEZ (NARRATING) | Teddy sent his bill. Itemised, every call. At the bottom, in his own hand: PAID. T.A. Everybody pays their tab eventually. Even him. | `F.td_met && (F.td_tab \|\| 0) > 0` |
+| `fin.end.live.05` | DEZ (NARRATING) | Somewhere up the hill, in a book I'll never see, there's a name in the finest hand in the city. I hope somebody reads it now and then. I think he'd like that. |  |
+| `fin.end.live.06` | DEZ (NARRATING) | A second chance, it turns out, is just a first chance that cost someone else. I intend to be worth it. In my experience, that's the hard part. |  |
+
+## Friday, one week: last orders (`fin.end.others`)
+
+*Shot 1: SATURDAY · 5:50 AM · THE LETHE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.end.others.01` | DEZ (NARRATING) | Otis poured me one. On the house. He didn't say anything. Thirty-one years of pouring for the dead, he knew there wasn't anything to say. |  |
+| `fin.end.others.02` | DEZ (NARRATING) | Up the hill, all night, the names had been coming out of her book. The sixty-one. Nico's mother. Agnes Hale. Walter Ames's forty passengers, and people I'd never meet, who'd wake up owing nobody. | `F.burned` |
+| `fin.end.others.03` | DEZ (NARRATING) | Up the hill, all night, the names had been coming out of her book. Everybody she'd ever taken early. People I'd never meet, who'd wake up owing nobody. | `!F.burned` |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.end.others.04` | DEZ (NARRATING) | Nell walked me to the ferry landing at dawn. She didn't bring the thermos. She held my hand instead, which was worse, and better. |  |
+| `fin.end.others.05` | DEZ (NARRATING) | Teddy's car was parked at the end of the street. He didn't get out. He flashed the lights twice, which from Teddy is a eulogy. | `F.td_met` |
+| `fin.end.others.06` | DEZ (NARRATING) | There's no ferry any more. There hasn't been since thirty-eight. But there was one this morning, and the man at the wheel wore a coat that had been wet a long time, and he said, "Evening. You're new. Well. Newish." |  |
+| `fin.end.others.07` | DEZ (NARRATING) | I paid my fare. For once in my life, I didn't argue about the price. |  |
+
+## Friday, one week: the pen (`fin.end.pen`)
+
+*Shot 1: SATURDAY · 1:30 AM · THE HOUSE ON THE RISE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.end.pen.01` | DEZ (NARRATING) | There's a desk at the top of the house on the Rise, under a window full of the city. That's where I work now. Nights. |  |
+| `fin.end.pen.02` | DEZ (NARRATING) | She keeps the book. I keep the account. Mine, and everybody's. I check every sum. I find a great many mistakes. Thirteen minutes here, a forged hand there. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fin.end.pen.03` | DEZ (NARRATING) | Josie thinks I've sold my soul. Nell knows better: I've rented it out, at a very poor rate, to the only firm in town that needed a good lawyer. |  |
+| `fin.end.pen.04` | DEZ (NARRATING) | Teddy sends a bottle every Friday, with a card. YOUR TAB IS OPEN. MINE TOO. T.A. | `F.td_met` |
+| `fin.end.pen.05` | DEZ (NARRATING) | Tally comes by sometimes, to watch me write. He says my hand is improving. He says it as if it's a warning. |  |
+| `fin.end.pen.06` | DEZ (NARRATING) | I died in Halloran Alley at eleven forty-seven. A week later I found out I was still owed. In this city, that makes me the most dangerous man alive. I intend to collect. |  |
+
 ## Prologue: the cold open (`pro.cold`)
 
 *Shot 1: HALLORAN ALLEY · 11:47 PM*
@@ -688,4 +773,4 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `pro.josie.07` | DEZ (NARRATING) | I looked for eleven years. Then I stopped. Mostly. |  |
 
 
-162 lines in 26 scenes.
+187 lines in 31 scenes.

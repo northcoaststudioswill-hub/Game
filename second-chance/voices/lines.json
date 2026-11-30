@@ -1350,6 +1350,231 @@
   "note": ""
  },
  {
+  "scene": "fin.open",
+  "id": "fin.open.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Friday. A week to the night. It rained, the way it had the first time, as if the city wanted to be sure I recognised it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.open",
+  "id": "fin.open.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Halloran Alley. Every courier in this city knows you don't take it at night. I took it anyway. I always take it anyway.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.open",
+  "id": "fin.open.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Thirty minutes to eleven forty-seven. In my experience, the last half hour is when you find out who your friends are. Mine were all in the Lethe.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.calder",
+  "id": "fin.calder.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "She was waiting in the mouth of the alley, under an umbrella somebody else was holding. For the first time in three hundred years, Mrs. Calder had come down the hill.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.calder",
+  "id": "fin.calder.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Tally stood a pace behind her with his hands empty. A clerk without a pen looks like a man who has forgotten what his hands are for.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.calder",
+  "id": "fin.calder.03",
+  "who": "holloway",
+  "name": "MRS. CALDER",
+  "text": "Good evening, Mr. Calloway. One week. You have used it well. Shall we settle?",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.live",
+  "id": "fin.end.live.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The sun came up over the river like it had a bill to pay. I watched it from the Meridian roof, where a week ago a clerk had offered me until dawn.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.live",
+  "id": "fin.end.live.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "It was cold. My breath came out of me in a cloud, the way it does for the living. I stood there and breathed for a long time, just to watch it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.live",
+  "id": "fin.end.live.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie came up the fire escape with two coffees from Nell's. She'd drunk half of one on the way. Eleven years, and she still did that.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.live",
+  "id": "fin.end.live.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Teddy sent his bill. Itemised, every call. At the bottom, in his own hand: PAID. T.A. Everybody pays their tab eventually. Even him.",
+  "when": "F.td_met && (F.td_tab || 0) > 0",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.live",
+  "id": "fin.end.live.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Somewhere up the hill, in a book I'll never see, there's a name in the finest hand in the city. I hope somebody reads it now and then. I think he'd like that.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.live",
+  "id": "fin.end.live.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "A second chance, it turns out, is just a first chance that cost someone else. I intend to be worth it. In my experience, that's the hard part.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Otis poured me one. On the house. He didn't say anything. Thirty-one years of pouring for the dead, he knew there wasn't anything to say.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Up the hill, all night, the names had been coming out of her book. The sixty-one. Nico's mother. Agnes Hale. Walter Ames's forty passengers, and people I'd never meet, who'd wake up owing nobody.",
+  "when": "F.burned",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Up the hill, all night, the names had been coming out of her book. Everybody she'd ever taken early. People I'd never meet, who'd wake up owing nobody.",
+  "when": "!F.burned",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Nell walked me to the ferry landing at dawn. She didn't bring the thermos. She held my hand instead, which was worse, and better.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Teddy's car was parked at the end of the street. He didn't get out. He flashed the lights twice, which from Teddy is a eulogy.",
+  "when": "F.td_met",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "There's no ferry any more. There hasn't been since thirty-eight. But there was one this morning, and the man at the wheel wore a coat that had been wet a long time, and he said, \"Evening. You're new. Well. Newish.\"",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.others",
+  "id": "fin.end.others.07",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I paid my fare. For once in my life, I didn't argue about the price.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.pen",
+  "id": "fin.end.pen.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "There's a desk at the top of the house on the Rise, under a window full of the city. That's where I work now. Nights.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.pen",
+  "id": "fin.end.pen.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "She keeps the book. I keep the account. Mine, and everybody's. I check every sum. I find a great many mistakes. Thirteen minutes here, a forged hand there.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.pen",
+  "id": "fin.end.pen.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie thinks I've sold my soul. Nell knows better: I've rented it out, at a very poor rate, to the only firm in town that needed a good lawyer.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.pen",
+  "id": "fin.end.pen.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Teddy sends a bottle every Friday, with a card. YOUR TAB IS OPEN. MINE TOO. T.A.",
+  "when": "F.td_met",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.pen",
+  "id": "fin.end.pen.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Tally comes by sometimes, to watch me write. He says my hand is improving. He says it as if it's a warning.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fin.end.pen",
+  "id": "fin.end.pen.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I died in Halloran Alley at eleven forty-seven. A week later I found out I was still owed. In this city, that makes me the most dangerous man alive. I intend to collect.",
+  "when": "",
+  "note": ""
+ },
+ {
   "scene": "pro.cold",
   "id": "pro.cold.01",
   "who": "vo",

@@ -37,7 +37,13 @@ const path = require('path');
     // Thursday: dusk, the court sitting, the end
     ['thu.open', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, bc_hand: 1 })], 'SC.story.startThursday()'],
     ['thu.court', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_nell: 1, u_josie: 1, bc_log: 1, bc_copy: 1 })], "SC.world.interacts.find(i => i.id === 'ugo').act()"],
-    ['thu.end', 'weekend', [{ area: 'court', at: 'door' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_nell: 1, u_josie: 1, u_court: 1, u_verdict: 1 })], "SC.cine('thu.end', () => {})"]].filter(s => !only.length || only.includes(s[0]));
+    ['thu.end', 'weekend', [{ area: 'court', at: 'door' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_nell: 1, u_josie: 1, u_court: 1, u_verdict: 1 })], "SC.cine('thu.end', () => {})"],
+    // the finale's scenes (the test prints line counts, not the lines)
+    ['fin.open', 'weekend', [{ area: 'canal', at: 'bridge' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_verdict: 1, bc_card: 1, bc_struck: 1 })], 'SC.story.startFinale()'],
+    ['fin.calder', 'weekend', [{ area: 'block', at: 'ferry' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_verdict: 1, finale: 1, f_lethe: 1, bc_card: 1, bc_struck: 1 })], "SC.world.interacts.find(i => i.id === 'falley').act()"],
+    ['fin.end.live', 'weekend', [{ area: 'block', at: 'ferry' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_verdict: 1, finale: 1, f_lethe: 1, f_hearing: 1, f_ruled: 1, f_fight: 1 })], "SC.story.playEnding('live')"],
+    ['fin.end.others', 'weekend', [{ area: 'block', at: 'ferry' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_verdict: 1, finale: 1, f_lethe: 1, f_hearing: 1, f_ruled: 1, f_fight: 1 })], "SC.story.playEnding('others')"],
+    ['fin.end.pen', 'weekend', [{ area: 'block', at: 'ferry' }, Object.assign({}, wedTue, wedOut, { w_terms: 1, w_josie: 1, thursday: 1, u_verdict: 1, finale: 1, f_lethe: 1, f_hearing: 1, f_ruled: 1, f_fight: 1 })], "SC.story.playEnding('pen')"]].filter(s => !only.length || only.includes(s[0]));
   let ok = true;
   for (const [id, act, save, how] of scenes) {
     const page = await browser.newPage({ viewport: { width: +process.env.VW || 1280, height: +process.env.VH || 640 } }); await page.addInitScript(() => { window.SC_NOPROLOGUE = true; });

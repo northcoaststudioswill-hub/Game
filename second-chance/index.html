@@ -638,7 +638,7 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.53.0' };
+const SC = window.SC = { V: '0.54.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -6303,7 +6303,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.blocking = () => !!(U.dlg || U.pg || U.menuOpen || U.cineOn);
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
-  const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
+  const NAMES = ['Halloran Alley', 'Halloran', 'Hall of Justice', 'Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
     'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
   const voice = U.voice = t => {
     if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
@@ -8421,6 +8421,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'house', main: true, title: 'ON THE HOUSE', who: 'Tuesday', start: () => F.tuesday, steps: [['t_otis', 'The Lethe. Otis is behind the bar.'], ['c_ghost', 'The man at the end of the bar.'], ['c_tab', 'Whatever Otis keeps under the counter.'], ['t_confess', 'Put it to Otis.'], ['t_close', 'Closing time.']] },
     { id: 'page9', main: true, title: 'PAGE NINE', who: 'Wednesday', start: () => F.wednesday, steps: [['w_aber', 'The night desk: Mr. Abernethy.'], ['w_office', 'My old office, up the stairs.'], ['w_gate', 'The records room.'], ['w_file', 'The plea deal with my name on it.'], ['w_docket', 'The docket.'], ['w_fight', 'They came for the file.'], ['w_terms', 'Mrs. Calder: page nine.'], ['w_josie', 'Josie, on the lift bridge.']] },
     { id: 'hercourt', main: true, title: 'HER COURT', who: 'Thursday', start: () => F.thursday, steps: [['u_nell', 'Nell, and the dispatch log.'], ['u_josie', 'Josie, and what she kept.'], ['u_court', 'Midnight: the Hall of Justice.'], ['u_t1', 'The plea deal.'], ['u_t2', 'The charges.'], ['u_t3', 'The night she signed.'], ['u_t4', 'Her copy.'], ['u_t5', 'The hand.'], ['u_verdict', 'The verdict.']] },
+    { id: 'oneweek', main: true, title: 'ONE WEEK', who: 'Friday', start: () => F.finale, steps: [['f_lethe', 'The Lethe.'], ['f_hearing', 'Halloran Alley, 11:47.'], ['f_ruled', 'The settlement.'], ['f_fight', 'The arithmetic.'], ['f_end', 'Settle.']] },
     { id: 'account', main: true, title: 'THE ACCOUNT', who: 'Monday', start: () => F.monday, steps: [['m_nell', 'Nell\'s stall, at dusk.'], ['m_grey', 'The men in grey.'], ['c_card', 'The card one of them dropped.'], ['midnight', 'Wait for midnight.'],
       ['v_hill', 'The Rise: the west end of Canal Street, where there was only brick.'], ['m_patrol', 'The gate on the second landing.'], ['m_door', 'The house at the top.'], ['m_met', 'Up the stairs: whoever holds the pen.'], ['m_deal', 'Her terms.']] },
     { id: 'employer', title: 'WHO DOES TALLY WORK FOR?', who: 'What the street says', start: () => SC.rumoursKnown(F).length > 0,
@@ -8564,10 +8565,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.clean ? ' · don\'t get hit' : ''); }
     else if (S.enc && S.enc.id === 'gang') t = 'THE BELL LANE GANG';
     else if (S.chase && S.chase.kind === 'pickpocket') { t = 'CATCH THE KID WITH YOUR SCRIP'; g = S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }; }
-    else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : 'PUT THEM DOWN';
+    else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : S.enc.id === 'fin' ? 'THE ARITHMETIC' : 'PUT THEM DOWN';
     else if (S.enc && S.enc.id === 'patrol') t = 'THE GREY MEN ON THE LANDING';
     else if (S.enc && S.enc.id === 'grey1') t = 'THE MEN IN GREY. GET ROUND THEM.';
     else if (S.enc && S.enc.id === 'lethe') t = 'THE GREY MEN, IN THE LETHE';
+    else if (F.finale) { const o = finaleGoal(); t = o[0]; g = o[1]; }
     else if (F.thursday) { const o = thursdayGoal(); t = o[0]; g = o[1]; }
     else if (F.wednesday) { const o = wednesdayGoal(); t = o[0]; g = o[1]; }
     else if (F.tuesday) { const o = tuesdayGoal(); t = o[0]; g = o[1]; }
@@ -8712,6 +8714,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
     if (e.wave > 0) { U.toast(e.id === 'lock' ? 'MORE OF THEM, OUT OF THE MIST.' : 'MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
     if (e.id === 'lethe' && e.wave === 1) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 2.2); U.boss(b, 'THE ADJUSTER'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'YOU DELAYED ME, MR. CALLOWAY. I HAVE ADDED IT TO YOUR BILL.', who: b, dur: 2.8 }]); }); } }
+    if (e.id === 'fin') finWave(e, made);
     if (e.id === 'court' && e.wave === 1) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 2.2); U.boss(b, 'THE PROCESS SERVER'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'YOU HAVE BEEN SERVED, MR. CALLOWAY.', who: b, dur: 2.6 }, { text: 'I\'VE BEEN DEAD. IT\'S WORSE.', dur: 2.2 }]); }); } }
     if (e.id === 'patrol' && e.wave === 1) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 2.2); U.boss(b, 'THE ADJUSTER'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'YOU ARE IN ARREARS, MR. CALLOWAY. I AM HERE TO ADJUST THAT.', who: b, dur: 2.8 }]); }); } }
     if (e.id === 'gang' && e.wave === 1) { const b = made.find(m => m.kind === 'bruiser'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 1.8); U.boss(b, 'BIG SAUL'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'MY LANE, MY RULES, MY KNUCKLES.', who: b, dur: 2.4 }]); }); } }
@@ -8730,6 +8733,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (id === 'mercy') return;      // her fight ends with the finisher, not with an empty street
     if (id === 'wager') { wagerOver(true); return; }
     if (id === 'lethe') { U.boss(null); after(1.0, afterLetheFight); return; }
+    if (id === 'fin') { finFought(); return; }
     if (id === 'court') { U.boss(null); flag('w_fight'); S.cp = { area: 'court', at: 'door' }; save(); after(1.0, () => U.toast('THE FILE\'S STILL UNDER YOUR COAT. *MR. ABERNETHY, AT THE DESK.*', 3.4)); return; }
     if (id === 'grey1') { flag('m_grey'); S.cardAt = S.lastGrey || [-14, 11.6]; dropCard(); after(1.0, () => U.toast('THE LAST OF THEM WENT INTO THE FOG. *SOMETHING ON THE STONES WHERE HE WAS.*', 3.6)); objective(); return; }
     if (id === 'patrol') { U.boss(null); flag('m_patrol'); S.cp = { area: 'hill', at: 'landB' }; save(); if (W.hillGate) { W.hillGate.open = true; W.hillGate.sol.on = false; } SC.audio.sfx('door');
@@ -8852,10 +8856,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     IOUS.forEach((q, j) => { if (q[0] !== id) return; W.addCollectible({ id: 'iou' + j, kind: 'iou', x: q[1], y: q[2], z: q[3], avail: () => !F['iou_' + j], take() {
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
-    if (F.thursday && (id === 'canal' || id === 'court')) { if (id === 'canal') popCanalThu(); else popCourtThu(); }
+    if (F.finale && (id === 'block' || id === 'house')) { if (id === 'block') popBlockFin(); }
+    else if (F.thursday && (id === 'canal' || id === 'court')) { if (id === 'canal') popCanalThu(); else popCourtThu(); }
     else if (F.wednesday && (id === 'canal' || id === 'house' || id === 'court')) { if (id === 'canal') popCanalWed(); else if (id === 'house') popHouseWed(); else popCourt(); }
     else if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'house') popHouse(); else if (id === 'block' && F.tuesday) popLethe(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
-    U.dropCivBarks(); if (F.arrived && !S.dawn && (!F.monday || (F.tuesday && id === 'block') || (F.wednesday && id === 'canal') || (id === 'canal' && !F.tuesday && !F.m_nell))) popTalk(); else talkers = [];   // Monday: out at dusk, indoors once the grey men come; by Tuesday out again
+    U.dropCivBarks(); if (F.arrived && !S.dawn && (!F.monday || (F.tuesday && id === 'block' && !F.finale) || (F.wednesday && id === 'canal') || (id === 'canal' && !F.tuesday && !F.m_nell))) popTalk(); else talkers = [];   // Monday: out at dusk, indoors once the grey men come; by Tuesday out again
     if (F.monday && id !== 'hill' && G.tod.id === 'monday') G.scene.fog.density = 0.024;
     // music through the walls: the Owl Diner's radio, and the hymn on Saturday before the crypt
     const sat = () => !F.sunday && !F.e_crypt;
@@ -10406,21 +10411,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const CRED = 5, OVERRULED = ['That is a receipt for nothing, counsellor.', 'The court fails to see the relevance. The court is not alone.', 'You are wasting my evening, Mr. Calloway. I have so few left that are interesting.', 'Objection noted, and ignored.'];
   const tr = S.trial = { i: 0, k: 0, cred: CRED, miss: 0, on: false }; S.TRIAL = TRIAL;
   function startTrial() {
-    if (tr.on) return; tr.on = true; stage(); scene(true); tr.i = TRIAL.findIndex(T => !F[T.id]); if (tr.i < 0) { verdict(); return; }
+    if (tr.on) return; tr.on = true; if (!tr.set || tr.set === TRIAL) Object.assign(tr, { set: TRIAL, look, stage, done: verdict, court: true }); tr.stage(); scene(true); tr.i = tr.set.findIndex(T => !F[T.id]); if (tr.i < 0) { tr.done(); return; }
     tr.k = 0; tr.cred = CRED; tr.miss = 0;
     const first = !F.u_tut; F.u_tut = 1; save();
     const go = () => testimony();
-    if (first) { look('dez'); U.say([{ who: 'cap', text: '*CROSS-EXAMINATION.* Step through the testimony with ◀ and ▶. *PRESS* a statement to push the witness on it. When a statement is a lie, *PRESENT* the lead from the case that proves it.' },
+    if (first) { tr.look('dez'); U.say([{ who: 'cap', text: '*CROSS-EXAMINATION.* Step through the testimony with ◀ and ▶. *PRESS* a statement to push the witness on it. When a statement is a lie, *PRESENT* the lead from the case that proves it.' },
       { who: 'cap', text: 'Present the wrong thing and the court thinks less of you. Lose all five marks of *CREDIBILITY* and you begin that testimony again.' }], go); } else go();
   }
   function testimony() {
-    const T = TRIAL[tr.i]; tr.k = 0; tr.miss = 0; look(T.at); if (T.at === 'bench') hideClerkQuiet(); else showClerkAt();
+    const T = tr.set[tr.i]; tr.k = 0; tr.miss = 0; tr.look(T.at); if (tr.court) { if (T.at === 'bench') hideClerkQuiet(); else showClerkAt(); }
     U.say(T.intro, () => card());
   }
   function showClerkAt() { if (!clerk.group.visible) showClerk(SPOT.witness[0], 0, SPOT.witness[2], SPOT.witness[3]); }
   function hideClerkQuiet() { clerk.group.visible = true; clerk.group.position.set(-10.0, 0, 4.6); clerk.group.rotation.y = PI / 2; }   // at the desk, taking the minutes
   function card() {
-    const T = TRIAL[tr.i], s = T.st[tr.k];
+    const T = tr.set[tr.i], s = T.st[tr.k];
     U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '●'.repeat(tr.cred) + '</b>' + '○'.repeat(CRED - tr.cred) + '</span></div>' +
       '<div class="topic">TESTIMONY: ' + T.topic + ' · ' + (tr.k + 1) + ' / ' + T.st.length + '</div><div class="stmt">“' + s.t + '”</div>' +
       '<div class="row"><div class="mbtn s" data-go="p">◀</div><div class="mbtn s" data-go="q">PRESS</div><div class="mbtn y" data-go="e">PRESENT</div><div class="mbtn s" data-go="n">▶</div></div></div>',
@@ -10428,25 +10433,25 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record() }, true);
   }
   function record() {
-    const T = TRIAL[tr.i], s = T.st[tr.k], list = SC.LEADS.filter(l => F['bc_' + l.id]), fns = { b: card };
+    const T = tr.set[tr.i], s = T.st[tr.k], list = SC.LEADS.filter(l => F['bc_' + l.id]), fns = { b: card };
     list.forEach((l, i) => { fns['x' + i] = () => present(l.id); });
     U.openMenu('<div class="card trial ev"><div class="who"><span>THE CASE: PRESENT AGAINST</span><span>“' + s.t.slice(0, 60) + (s.t.length > 60 ? '…' : '') + '”</span></div><div class="evs">' +
       list.map((l, i) => '<div class="mbtn s" data-go="x' + i + '"><b>' + l.title + '</b><small>' + l.text + '</small></div>').join('') + '</div><div class="row"><div class="mbtn s" data-go="b">BACK</div></div></div>', fns, true);
   }
   function present(id) {
-    const T = TRIAL[tr.i], s = T.st[tr.k]; U.closeMenu();
+    const T = tr.set[tr.i], s = T.st[tr.k]; U.closeMenu();
     if (s.contra === id) {
-      SC.audio.sfx('clue'); after(1.6, () => SC.audio.sfx('gallery')); look('dez'); pl.script = () => P.present;
-      U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win), () => {
+      SC.audio.sfx('clue'); after(1.6, () => SC.audio.sfx('gallery')); tr.look('dez'); pl.script = () => P.present;
+      U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win.filter(l => !l.when || l.when())), () => {
         pl.script = t => P.idle(t); F[T.id] = 1; pl.stats.objections = (pl.stats.objections || 0) + 1; save();
-        tr.i = TRIAL.findIndex(X => !F[X.id]); if (tr.i < 0) { verdict(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
+        tr.i = tr.set.findIndex(X => !F[X.id]); if (tr.i < 0) { tr.done(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
       return;
     }
     tr.cred--; tr.miss++; SC.audio.sfx('deny'); after(0.3, () => SC.audio.sfx('gavel', 1)); pl.stats.overruled = (pl.stats.overruled || 0) + 1;
     const lines = [{ who: 'holloway', face: 'smirk', text: OVERRULED[(tr.miss + tr.i) % OVERRULED.length] }];
     if (tr.cred <= 0) { lines.push({ who: 'holloway', text: 'Enough. The witness will begin again, and you, counsellor, will do better.' }); tr.cred = CRED; tr.k = 0; }
     else if (tr.miss === 2 || (tr.miss > 2 && SC.tipsOn && SC.tipsOn())) lines.push({ who: 'nell', text: '(from the back, not quietly) ' + T.hint });
-    look('bench'); U.say(lines, () => { look(T.at); card(); });
+    tr.look('bench'); U.say(lines, () => { tr.look(T.at); card(); });
   }
   function verdict() {
     look('bench'); hideClerkQuiet(); SC.audio.sfx('gavel', 1); if (court.calder) court.calder.pose = t => P.write ? P.write(t) : P.talk(t);
@@ -10482,12 +10487,216 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.openMenu('<div class="card"><div class="tag">THURSDAY NIGHT</div><h2 style="margin-top:8px">END OF THURSDAY</h2><p>Mrs. Calder\'s court struck <b>CALLOWAY, D.</b> from page nine. Mr. Tally confessed to the hand, and laid down his pen. Josie\'s account stands settled. Dez\'s does not: on Friday at 11:47, one week since Halloran Alley, the lender settles.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>OBJECTIONS SUSTAINED</td><td>' + (st.objections || 0) + '</td></tr><tr><td>OVERRULED</td><td>' + (st.overruled || 0) + '</td></tr><tr><td>THE VERDICT</td><td>Struck</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
-      '<p class="sub">To be continued: Friday. One week.</p>' +
-      '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
-      { k: () => { U.closeMenu(); scene(false); fade(true); after(0.6, () => { enter('canal', 'bridge'); fade(false); pl.control = true; U.showHud(true); objective(); }); }, t: () => { U.closeMenu(); SC.toTitle(); } });
+      '<p class="sub">Next: Friday. One week.</p>' +
+      '<div class="row"><div class="mbtn y" data-go="f">ON TO FRIDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
+      { f: () => S.startFinale(), k: () => { U.closeMenu(); scene(false); fade(true); after(0.6, () => { enter('canal', 'bridge'); fade(false); pl.control = true; U.showHud(true); objective(); }); }, t: () => { U.closeMenu(); SC.toTitle(); } });
     U.freeze = true;
   }
-  S.resumeTrial = () => { if (F.thursday && F.u_court && !F.u_verdict && W.areaId === 'court') after(1.0, startTrial); };
+  S.resumeTrial = () => {
+    if (F.finale && W.areaId === 'block') { if (F.f_hearing && !F.f_ruled) after(1.0, startHearing); else if (F.f_ruled && !F.f_fight) after(1.5, () => { if (!S.enc) startEnc('fin'); }); return; }
+    if (F.thursday && F.u_court && !F.u_verdict && W.areaId === 'court') after(1.0, startTrial); };
+  /* ======================= FRIDAY, ONE WEEK: the settlement =======================
+     (Story notes for the finale are kept short on purpose: the owner wants to play it fresh.)
+     A week to the minute since Halloran Alley. Ferry Street, the Lethe, everybody who came, and at 11:47 the lender in
+     the alley mouth. A last hearing (the trial engine, two testimonies), a fight the arithmetic insists on, and a choice
+     that the week has been weighting: three endings, each told at dawn, each with a price. */
+  let fin = {};
+  S.startFinale = function () {
+    U.closeMenu(); scene(false); timers.length = 0; SC.clearEnemies(); S.enc = null; S.wager = null; tr.on = false; tr.set = null;
+    F.finale = 1; G.setTime('night'); S.cp = { area: 'block', at: 'ferry' }; pl.hp = pl.maxHp(); pl.chance = 1;
+    enter('block', 'ferry'); scene(true); fade(false); save();
+    SC.cine('fin.open', () => { scene(false); after(0.4, () => U.chapter(19, 'ONE WEEK', 'FRIDAY')); objective(); });
+  };
+  function finaleGoal() {
+    if (!F.f_lethe) return ['THE LETHE. EVERYBODY CAME.', aim('block', -9.0, 0, 17.6)];
+    if (!F.f_hearing) return ['HALLORAN ALLEY. ELEVEN FORTY-SEVEN.', aim('block', 0.4, 0, 17.2)];
+    if (!F.f_ruled) return ['THE SETTLEMENT', null];
+    if (!F.f_fight) return ['THE BOOK MUST BALANCE', null];
+    if (!F.f_end) return ['MRS. CALDER, IN THE ALLEY', aim('block', 0.4, 0, 17.2)];
+    return ['THE END', null];
+  }
+  SC.cineDef('fin.open', () => ({ title: 'Friday, one week: the cold open', music: 'still', shots: [
+    { card: 'FRIDAY  ·  ONE WEEK LATER  ·  11:20 PM', at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [6, 1.8, 9.8], fov: 44,
+      setup: () => { pl.place(-6, 0, 13.5, 0); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'Friday. A week to the night. It rained, the way it had the first time, as if the city wanted to be sure I recognised it.']] },
+    { at: [3.2, 1.6, 14.0], look: [0.4, 1.8, 24], to: [2.6, 1.7, 14.6], fov: 38, lines: [
+      ['vo', 'Halloran Alley. Every courier in this city knows you don\'t take it at night. I took it anyway. I always take it anyway.'],
+      ['vo', 'Thirty minutes to eleven forty-seven. In my experience, the last half hour is when you find out who your friends are. Mine were all in the Lethe.']] }] }));
+  function popBlockFin() {
+    fin = { p: {} };
+    if (!F.f_hearing) {
+      fin.p.josie = person('josie', -8.2, 0, 17.4, 0.3, t => P.idle(t * 0.6), { face: 'neutral' });
+      fin.p.nell = person('nell', -10.0, 0, 16.9, 0.5, t => P.idle(t), { face: 'neutral' });
+      fin.p.bar = F.otis === 'taken' ? person('mags', -11.6, 0, 17.2, 0.7, t => P.idle(t), { face: 'hurt' }) : person('otis', -11.6, 0, 17.2, 0.7, t => P.barkeep(t), { face: 'smirk' });
+      if (F.td_met) fin.p.teddy = person('teddy', -6.6, 0, 16.6, -0.2, t => P.idle(t), { face: 'smirk' });
+      if (F.cs_part_done) fin.p.frank = person('frank', -13.4, 0, 16.0, 0.9, t => P.idle(t * 0.8), { face: 'neutral' });
+    }
+    W.addInteract({ id: 'flethe', x: -8.6, y: 0, z: 16.2, fx: -8.2, fz: 17.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.f_lethe, act: letheGoodbyes });
+    W.addInteract({ id: 'falley', x: 0.4, y: 0, z: 17.2, r: 1.8, label: '11:47', marker: 'clue', mh: 2.0, when: () => F.f_lethe && !F.f_hearing, act: theHearing });
+    W.addInteract({ id: 'fchoice', x: 0.4, y: 0, z: 17.2, r: 1.8, label: 'SETTLE', marker: 'clue', mh: 2.0, when: () => F.f_fight && !F.f_end, act: theChoice });
+    SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
+  }
+  function letheGoodbyes() {
+    flag('f_lethe'); pl.control = false; const j = fin.p.josie; if (j) { face(j, pl.pos.x, pl.pos.z); }
+    const bar = F.otis === 'taken' ? 'mags' : 'otis';
+    U.say([{ who: 'cap', text: 'They were all outside the Lethe in the rain, as if somebody had sent out invitations. Nobody had. In this city nobody ever has to.' },
+      { who: bar, face: bar === 'otis' ? 'smirk' : 'hurt', text: bar === 'otis' ? 'I kept your father\'s stool. And your tab. Both still open. Don\'t make me close either of them tonight.' : 'The sign\'s still off. I come and stand under it anyway. Habit. Like you.' },
+      { who: 'nell', text: 'I brought a thermos. I don\'t know why. I think I thought it might help. It never helps. I keep bringing it.' },
+      F.td_met ? { who: 'teddy', face: 'smirk', text: 'I\'ve brought nothing but my tab, which stands at ' + (F.td_tab || 0) + '. I thought tonight might be a good night to discuss terms.' } : { who: 'cap', text: 'A long black car idled at the far end of Ferry Street with its lights off. Nobody got out.' },
+      F.cs_part_done ? { who: 'frank', text: 'Thirty years a cop. I know what a stakeout looks like. This is one. I\'ll stand at the back, if it\'s all the same.' } : null,
+      { who: 'josie', text: 'Eleven forty-seven, Dez.', choices: [
+        { label: '"I\'ve been dead a week, Jo. I\'ve gotten good at it."', tone: 'smart', lines: [{ who: 'josie', face: 'smirk', text: 'You were always good at everything except staying.' }] },
+        { label: '"Whatever happens, it isn\'t on you. It never was."', tone: 'straight', lines: [{ who: 'josie', face: 'hurt', text: 'It was always on me. I just let you carry it for a week.' }] }] },
+      { who: 'josie', text: 'Go on. We\'ll be right here. We\'re always right here. That\'s what we\'re for.' }].filter(Boolean), () => {
+      if (j) j.pose = t => P.idle(t * 0.6); pl.control = true; S.cp = { area: 'block', at: 'ferry' }; save(); objective(); });
+  }
+  /* ---------- 11:47: the lender in the alley, and a last hearing ---------- */
+  const FSPOT = { calder: [0.4, 0, 21.6, PI], dez: [0.4, 0, 16.4, 0] };
+  function finLook(k) {
+    if (k === 'bench' || k === 'witness') cam.orbit(v3(0.4, 1.7, 21.6), 3.6, 0.1, 0.03, PI + 0.4, 36);
+    else if (k === 'josie') cam.orbit(v3(-8.2, 1.55, 17.4), 3.4, 0.1, 0.04, 0.6, 38);
+    else cam.orbit(v3(0.4, 1.6, 16.4), 3.6, 0.15, 0.04, 0.45, 38);
+  }
+  function finStage() {
+    pl.place(FSPOT.dez[0], 0, FSPOT.dez[2], FSPOT.dez[3]); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); pl.vel.set(0, 0, 0);
+    if (!fin.calder || !fin.calder.on) fin.calder = person('holloway', FSPOT.calder[0], 0, FSPOT.calder[2], FSPOT.calder[3], t => P.idle(t * 0.5), { look: false, face: 'neutral' });
+    clerk.group.visible = true; clerk.group.position.set(2.2, 0, 20.4); clerk.group.rotation.y = PI + 0.5; clerk.anim.apply(P.clerk(0), 999, 0.016);
+  }
+  SC.cineDef('fin.calder', () => ({ title: 'Friday, one week: the lender', music: 'still', shots: [
+    { card: 'FRIDAY  ·  11:46 PM  ·  HALLORAN ALLEY', at: [1.6, 1.5, 14.2], look: [0.4, 1.7, 21.6], to: [1.2, 1.6, 15.0], fov: 40, setup: finStage, lines: [
+      ['vo', 'She was waiting in the mouth of the alley, under an umbrella somebody else was holding. For the first time in three hundred years, Mrs. Calder had come down the hill.'],
+      ['vo', 'Tally stood a pace behind her with his hands empty. A clerk without a pen looks like a man who has forgotten what his hands are for.']] },
+    { at: [-0.6, 1.75, 18.4], look: [0.4, 1.75, 21.6], to: [-0.3, 1.75, 18.8], fov: 32, lines: [
+      ['holloway', 'Good evening, Mr. Calloway. One week. You have used it well. Shall we settle?']] }] }));
+  const FIN = [
+    { id: 'f_t1', who: 'holloway', at: 'bench', title: 'MRS. CALDER, FOR THE HOUSE', topic: 'THE COLLECTION',
+      intro: [say2('holloway', 'Allow me to state the account, as I would in any house that keeps books.')],
+      st: [{ t: 'A week ago tonight, at eleven forty-seven, the surety on page nine was collected here, in this alley.', press: [say2('hero', 'Collected. You mean shot.'), say2('holloway', 'I mean collected. The method was Deacon Voss\'s. I do not choose the method. I only keep the minute.')] },
+        { t: 'My adjusters were punctual. They always are.', press: [say2('hero', 'Punctual to what?'), say2('holloway', 'To the account, counsellor. What else is there to be punctual to?')] },
+        { t: 'Miss Calloway\'s account fell due, and was collected at the proper time.', contra: 'card', press: [say2('hero', 'The proper time.'), say2('holloway', 'Eleven years to the week. Very proper.')] },
+        { t: 'Everything was done in good order. Ask my clerk.', press: [say2('clerk', 'I have no pen, madam. I am not certain I am still anybody\'s clerk.'), say2('holloway', 'Then you are certainly not a witness.')] }],
+      hint: 'Dez. The card. The first thing they ever gave you. What time did it say?',
+      win: [say2('cap', 'He took out the card the grey man gave him in the rain a week and seven hours ago, soft at the corners now.'),
+        say2('hero', 'THE ACCOUNT OF J. CALLOWAY. FALLS DUE FRIDAY, MIDNIGHT. WITH THE HOUSE\'S COMPLIMENTS.'),
+        say2('hero', 'Midnight. You collected me at eleven forty-seven. Thirteen minutes before anything was owed. An account taken before it falls due isn\'t collected, Mrs. Calder. It\'s taken.', 'angry'),
+        { who: 'hero', text: 'And you knew the minute. Your man stood across the street from this alley at 11:46 with his watch out. Iggy Marsh has the picture.', when: () => F.bc_iggy },
+        say2('holloway', 'Thirteen minutes. I did speak to them about it.')] },
+    { id: 'f_t2', who: 'holloway', at: 'bench', title: 'MRS. CALDER, FOR THE HOUSE', topic: 'THE LOAN',
+      intro: [say2('holloway', 'Very well. Early. Let me put it another way.')],
+      st: [{ t: 'The collection was early. That is a question of manners, not of law.', press: [say2('hero', 'In my courts, early is late\'s ugly brother.'), say2('holloway', 'This is not one of your courts.')] },
+        { t: 'You were collected as the surety on page nine. That was the debt.', contra: 'struck', press: [say2('hero', 'The surety on page nine.'), say2('holloway', 'There is only one page nine that matters to you, Mr. Calloway.')] },
+        { t: 'I advanced you a little life against that death. An advance must be repaid.', press: [say2('hero', 'What if there was nothing to advance against?'), say2('holloway', 'There is always something. That is the whole of my profession.')] },
+        { t: 'At eleven forty-seven tonight the advance falls due. I have come to collect it myself.', press: [say2('josie', '(from the street) No.', 'angry'), say2('holloway', 'Yes, dear. Somebody always says no. It never changes the sum.')] }],
+      hint: 'Last night, Dez. In her court. What did she do to page nine?',
+      win: [say2('hero', 'Collected as the surety on page nine. On a line your own court struck last night as a forgery.', 'angry'),
+        say2('hero', 'There was no surety. There was no debt. There was a man walking into an alley, and your adjusters timed him with a watch.'),
+        say2('hero', 'You didn\'t advance me anything, Mrs. Calder. You took a death you weren\'t owed, gave a little of it back, and called it a loan.'),
+        say2('cap', 'It was very quiet in Halloran Alley. Somewhere a drain was running. Mrs. Calder looked, for the first time in three hundred years, like a woman doing a sum she did not like.'),
+        say2('holloway', '...Then the House is in arrears. To you.')] }];
+  function theHearing() {
+    flag('f_hearing'); S.cp = { area: 'block', at: 'ferry' }; save(); pl.control = false; scene(true);
+    SC.cine('fin.calder', () => { after(0.2, () => U.chapter(20, 'ELEVEN FORTY-SEVEN', 'FRIDAY')); after(0.8, startHearing); }, { keep: true });
+  }
+  function startHearing() { tr.on = false; Object.assign(tr, { set: FIN, look: finLook, stage: finStage, done: ruled, court: false }); startTrial(); }
+  function ruled() {
+    tr.on = false; finLook('bench');
+    U.say([{ who: 'holloway', text: 'I concede the sum. I would like it understood that I have never said those words before, and that I dislike the taste of them.' },
+      { who: 'holloway', text: 'But I am not the House, Mr. Calloway. I only hold the pen. The book must balance. It always has.' },
+      { who: 'cap', text: 'All down Ferry Street, in doorways and under awnings, men in grey hats stepped out into the rain. More than Dez had ever seen at once. More than he could count, and he counted.' },
+      { who: 'holloway', text: 'They are not mine to call off. They are the arithmetic. I suggest you survive them. Then we shall talk about how you would like to be paid.' }], () => {
+      flag('f_ruled'); S.cp = { area: 'block', at: 'ferry' }; save(); if (fin.calder) fin.calder.on = false; clerk.group.visible = false;
+      scene(false); pl.setState('idle'); after(0.3, () => U.chapter(21, 'THE ARITHMETIC', 'FRIDAY')); after(1.6, () => startEnc('fin'));
+    });
+  }
+  // the fight on Ferry Street: three waves, the Process Server, and the Auditor; friends where the week put them
+  ENC.fin = { id: 'fin', late: true, arena: [-16, 8.8, 16, 17.4], floor: 0, waves: [
+    [['grey', -14, 12], ['grey', 14, 12.5], ['grey', -13, 15.5], ['grey', 13.5, 9.6]],
+    [['grey', -14.5, 10.4], ['grey', 14.5, 15.8], ['knifer', -12.6, 16.6], ['grey', 12.4, 11.0], ['bruiser', 0, 9.2]],
+    [['grey', -14, 14], ['grey', 14, 14], ['grey', -6, 9.2], ['grey', 6, 9.2], ['caller', 13.8, 16.4], ['grey', -13.8, 9.4]]] };
+  function finWave(e, made) {
+    if (e.wave === 0) after(1.2, () => U.barks([{ text: 'MR. CALLOWAY. YOUR ACCOUNT IS IN ERROR.', who: made[0], dur: 2.6 }, { text: 'IT\'S IN DISPUTE.', dur: 2 }]));
+    if (e.wave === 0 && F.otis !== 'taken') after(5.5, () => { if (S.enc) U.barks([{ text: 'LAST ORDERS, GENTLEMEN. ON THE HOUSE. THE OTHER HOUSE.', dur: 2.8 }]); });
+    if (e.wave === 1) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * (F.cs_part_done ? 1.4 : 2.4)); U.boss(b, 'THE PROCESS SERVER');
+      after(1.4, () => { if (b.gone) return; U.barks(F.cs_part_done ? [{ text: 'HARRY! HARRY VANCE! IT\'S FRANK!', dur: 2.4 }, { text: '...FRANK?', who: b, dur: 2.2 }] : [{ text: 'YOU HAVE BEEN SERVED, MR. CALLOWAY. AGAIN.', who: b, dur: 2.6 }]); }); } }
+    if (e.wave === 2) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 3.2); U.boss(b, 'THE AUDITOR'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'EVERY SUM IS CHECKED, MR. CALLOWAY. EVERY ONE.', who: b, dur: 2.6 }]); }); }
+      if (F.td_met) after(4.0, () => { if (!S.enc) return; SC.audio.sfx('car'); U.barks([{ text: 'A LONG BLACK CAR MOUNTED THE KERB.', dur: 2.4 }, { text: 'YOU RANG.', dur: 1.8 }]);
+        SC.enemies.filter(x => x.enc === e && x !== b && x.state !== 'dead').slice(0, 2).forEach(x => { FX.ink(x.pos, 5, 1.1); x.remove(); }); F.td_tab = (F.td_tab || 0) + 1; save(); }); }
+  }
+  function finFought() {
+    U.boss(null); flag('f_fight'); S.cp = { area: 'block', at: 'ferry' }; save();
+    after(1.2, () => U.say([{ who: 'cap', text: 'Then the street was empty except for the rain and a great many grey hats, lying in the gutter, filling with water.' },
+      { who: 'hero', text: 'The arithmetic. I was never any good at it. I was good at arguing with it.' }], () => { U.toast('MRS. CALDER IS WAITING IN THE ALLEY. *SETTLE.*', 3.2); objective(); }));
+  }
+  /* ---------- the choice ---------- */
+  function theChoice() {
+    pl.control = false; scene(true); finStage(); finLook('bench');
+    const live = { label: '"Give me back my life."', fn: () => { F.f_end = 'live'; } },
+      others = { label: F.burned ? '"Spend it on the sixty-one, and everyone else she took early."' : '"Spend it on the others. Everyone she ever took early."', fn: () => { F.f_end = 'others'; } },
+      pen = { label: F.deal === 'took' ? '"Keep it owing. I\'ll take the pen."' : '"Keep it owing. Give me the clerk\'s pen."', fn: () => { F.f_end = 'pen'; } };
+    U.say([{ who: 'holloway', text: 'You are still standing. I find I am not surprised. The House owes you a death, Mr. Calloway, and I have always settled my debts.' },
+      { who: 'holloway', text: 'Tell me how you would like to be paid.', choices: [live, others, pen] }], () => {
+      const end = F.f_end; save();
+      const price = end === 'live' ? [{ who: 'holloway', text: 'A life back is a life out of the book. The book must still balance. Somebody\'s name must go where yours was.' },
+          { who: 'clerk', text: 'Mine, madam.' }, { who: 'cap', text: 'Tally took off his bowler. Without a pen, he wrote it with his finger, in the rain, on the page she held out to him. It was still the finest hand in the city.' },
+          { who: 'clerk', text: 'I have written everybody\'s name, Mr. Calloway. I should like, just once, to be written. Look after your account. I kept it very carefully.' }]
+        : end === 'others' ? [{ who: 'holloway', text: 'Everyone I ever took early. That is a long column, counsellor. Your death will cover it. Only just.' },
+          { who: 'hero', text: 'Then I\'ll stay dead. I\'ve had the practice.' },
+          { who: 'holloway', text: 'You will go where the others go, in the end. Not to my book. Somewhere I cannot follow. I am told it is quieter.' }]
+        : [{ who: 'holloway', text: 'Keep it owing. Oh, that is clever. A creditor of the House, inside the House, holding the pen. You will be the first.' },
+          { who: 'cap', text: 'Tally took a pen from his waistcoat, his spare, the one nobody knew about, and held it out. His hand was shaking. Dez\'s wasn\'t.' },
+          { who: 'clerk', text: 'Write carefully, Mr. Calloway. They all look up at you when you do it.' }];
+      U.say(price, () => { save(); fade(true); after(1.4, () => { if (fin.calder) fin.calder.on = false; clerk.group.visible = false; scene(false); playEnding(end); }); });
+    });
+  }
+  S.playEnding = end => playEnding(end);
+  function playEnding(end) {
+    if (end === 'live') { G.setTime('dawn'); enter('block', 'roof'); }
+    else if (end === 'pen') { enter('house', 'study'); }
+    scene(true); fade(false); SC.cine('fin.end.' + end, () => { F.f_done = 1; save(); theEndCard(end); });
+  }
+  SC.cineDef('fin.end.live', () => ({ title: 'Friday, one week: the morning', music: 'still', shots: [
+    { card: 'SATURDAY  ·  6:12 AM  ·  THE MERIDIAN ROOF', at: [14.6, 12.7, -38.2], look: [23.2, 12.1, -30.4], to: [15.8, 12.9, -36.9], fov: 44,
+      setup: () => { pl.place(23.4, 11, -31, PI / 2); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'The sun came up over the river like it had a bill to pay. I watched it from the Meridian roof, where a week ago a clerk had offered me until dawn.'],
+      ['vo', 'It was cold. My breath came out of me in a cloud, the way it does for the living. I stood there and breathed for a long time, just to watch it.']] },
+    { at: [17.6, 12.3, -35.4], look: [24.0, 11.9, -30.8], to: [18.2, 12.4, -34.8], fov: 36, setup: () => { if (!fin.jo) fin.jo = person('josie', 24.4, 11, -29.6, PI * 0.8, t => P.idle(t * 0.6), { look: true, face: 'smirk' }); }, lines: [
+      ['vo', 'Josie came up the fire escape with two coffees from Nell\'s. She\'d drunk half of one on the way. Eleven years, and she still did that.'],
+      ['vo', 'Teddy sent his bill. Itemised, every call. At the bottom, in his own hand: PAID. T.A. Everybody pays their tab eventually. Even him.', () => F.td_met && (F.td_tab || 0) > 0],
+      ['vo', 'Somewhere up the hill, in a book I\'ll never see, there\'s a name in the finest hand in the city. I hope somebody reads it now and then. I think he\'d like that.'],
+      ['vo', 'A second chance, it turns out, is just a first chance that cost someone else. I intend to be worth it. In my experience, that\'s the hard part.']] }] }));
+  SC.cineDef('fin.end.others', () => ({ title: 'Friday, one week: last orders', music: 'bar', shots: [
+    { card: 'SATURDAY  ·  5:50 AM  ·  THE LETHE', at: [-6.2, 2.0, 25.6], look: [-11, 1.4, 29.6], to: [-6.8, 2.0, 26.4], fov: 40,
+      setup: () => { pl.place(-11, 0, 28.6, 0); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); fin.bar = person(F.otis === 'taken' ? 'josie' : 'otis', -11, 0, 30.8, PI, t => P.barkeep(t), { look: true, face: 'smirk' }); }, lines: [
+      ['vo', F.otis === 'taken' ? 'The Lethe was dark, but Josie had found the key under the mat where Otis always left it, and she poured. One drink. On the house.' : 'Otis poured me one. On the house. He didn\'t say anything. Thirty-one years of pouring for the dead, he knew there wasn\'t anything to say.'],
+      ['vo', 'Up the hill, all night, the names had been coming out of her book. The sixty-one. Nico\'s mother. Agnes Hale. Walter Ames\'s forty passengers, and people I\'d never meet, who\'d wake up owing nobody.', () => F.burned],
+      ['vo', 'Up the hill, all night, the names had been coming out of her book. Everybody she\'d ever taken early. People I\'d never meet, who\'d wake up owing nobody.', () => !F.burned]] },
+    { at: [44.2, 1.6, 6.4], look: [60, 1.2, 12], to: [45.0, 1.7, 6.8], fov: 42, setup: () => { G.setTime('dawn'); pl.place(46.6, 0, 9.2, PI / 2); }, lines: [
+      ['vo', 'Nell walked me to the ferry landing at dawn. She didn\'t bring the thermos. She held my hand instead, which was worse, and better.'],
+      ['vo', 'Teddy\'s car was parked at the end of the street. He didn\'t get out. He flashed the lights twice, which from Teddy is a eulogy.', () => F.td_met],
+      ['vo', 'There\'s no ferry any more. There hasn\'t been since thirty-eight. But there was one this morning, and the man at the wheel wore a coat that had been wet a long time, and he said, "Evening. You\'re new. Well. Newish."'],
+      ['vo', 'I paid my fare. For once in my life, I didn\'t argue about the price.']] }] }));
+  SC.cineDef('fin.end.pen', () => ({ title: 'Friday, one week: the pen', music: 'still', shots: [
+    { card: 'SATURDAY  ·  1:30 AM  ·  THE HOUSE ON THE RISE', at: [-5.2, 6.6, -10.8], look: [0, 4.4, -17.4], to: [-4.6, 6.4, -11.4], fov: 40,
+      setup: () => { pl.place(0, 3.6, -18.2, 0); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.write(t); }, lines: [
+      ['vo', 'There\'s a desk at the top of the house on the Rise, under a window full of the city. That\'s where I work now. Nights.'],
+      ['vo', 'She keeps the book. I keep the account. Mine, and everybody\'s. I check every sum. I find a great many mistakes. Thirteen minutes here, a forged hand there.']] },
+    { at: [-1.0, 5.0, -15.4], look: [0, 4.6, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
+      ['vo', 'Josie thinks I\'ve sold my soul. Nell knows better: I\'ve rented it out, at a very poor rate, to the only firm in town that needed a good lawyer.'],
+      ['vo', 'Teddy sends a bottle every Friday, with a card. YOUR TAB IS OPEN. MINE TOO. T.A.', () => F.td_met],
+      ['vo', 'Tally comes by sometimes, to watch me write. He says my hand is improving. He says it as if it\'s a warning.'],
+      ['vo', 'I died in Halloran Alley at eleven forty-seven. A week later I found out I was still owed. In this city, that makes me the most dangerous man alive. I intend to collect.']] }] }));
+  function theEndCard(end) {
+    const st = pl.stats, closed = (SC.CASES || []).filter(c => F['cs_' + (c.id === 'partner' ? 'part' : c.id) + '_done']).length;
+    const name = { live: 'THE MORNING', others: 'LAST ORDERS', pen: 'THE PEN' }[end] || '';
+    U.openMenu('<div class="card"><div class="tag">ONE WEEK</div><h2 style="margin-top:8px">THE END</h2><p class="sub" style="letter-spacing:.2em">' + name + '</p>' +
+      stats('<tr><td>THE CASE: CALLOWAY, J.</td><td>' + (SC.bigCase ? SC.bigCase().found.length + ' leads, ' + SC.bigCase().know.length + ' conclusions' : '') + '</td></tr>' +
+      '<tr><td>SIDE CASES CLOSED</td><td>' + closed + ' of ' + (SC.CASES ? SC.CASES.length : 0) + '</td></tr><tr><td>TEDDY\'S TAB</td><td>' + (F.td_tab || 0) + '</td></tr>' +
+      '<tr><td>OBJECTIONS SUSTAINED</td><td>' + (st.objections || 0) + '</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
+      '<p class="sub">There are three ways this week can end. Thank you for playing.</p>' +
+      '<div class="row"><div class="mbtn y" data-go="t">TITLE</div></div></div>', { t: () => { U.closeMenu(); SC.toTitle(); } });
+    U.freeze = true;
+  }
+
   function endMondayOne() {
     fade(false);
     const st = pl.stats;
@@ -10757,6 +10966,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     'NELL. A LAWYER NEEDS A WITNESS.': [{ who: 'nell', text: 'I\'m at the stall, Dez. Where else would I be? Come and ask me properly.' }],
     'JOSIE. ASK HER EXACTLY WHAT HAPPENED.': [{ who: 'nell', text: 'She\'s on the lift bridge again, under the lamp. Ask her about that night. All of it.' }],
     'MIDNIGHT. WALK HER TO THE COURTHOUSE.': [{ who: 'nell', text: 'It\'s nearly time. Go and get Josie off that bridge and walk her there. I\'ll be at the back.' }],
+    'THE LETHE. EVERYBODY CAME.': [{ who: 'nell', text: 'We\'re outside the Lethe, Dez. All of us. Come and say something, before.' }],
+    'HALLORAN ALLEY. ELEVEN FORTY-SEVEN.': [{ who: 'nell', text: 'The alley\'s just east of here, off Ferry Street. You know where. Everybody knows where.' }],
+    'MRS. CALDER, IN THE ALLEY': [{ who: 'nell', text: 'She\'s still in the mouth of the alley, under that umbrella. Go and finish it, Dez.' }],
     'PUT IT TO OTIS': [{ who: 'nell', text: 'You know enough now. Go and put it to Otis. Gently, Dez. He\'s been good to you.' }]
   };
   function hints(rdt) {
@@ -10814,7 +11026,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.on('finisherEnd', e => { if (!e.K.boss) bark('finish', 0.5); });
     SC.on('kill', e => { if (e.kind === 'grey') pl.stats.greys = (pl.stats.greys || 0) + 1; });
     SC.on('overboard', () => { F.tip_rail = 1; });
-    S.night = () => F.thursday ? 'thu' : F.wednesday ? 'wed' : F.tuesday ? 'tue' : F.monday ? 'mon' : F.sunday ? 'sun' : 'sat';
+    S.night = () => F.finale ? 'fin' : F.thursday ? 'thu' : F.wednesday ? 'wed' : F.tuesday ? 'tue' : F.monday ? 'mon' : F.sunday ? 'sun' : 'sat';
     SC.on('kill', e => { if (e.K.usher && !e.wasFinished) after(0.4, () => bark('lantern', 0.6)); });
     // Sunday: the Almoner with the book, and Mother Mercy
     SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); if (r.kind === 'pickpocket' && S.chase === r) pickCaught(r); });
@@ -10856,10 +11068,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
-    G.setTime(F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
+    G.setTime(F.f_end ? 'dawn' : F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
-    if (F.thursday) after(0.8, () => U.chapter(F.u_court ? 18 : 17, F.u_court ? 'HER COURT' : 'THE WITNESSES', 'THURSDAY'));
+    if (F.finale) after(0.8, () => U.chapter(F.f_fight || F.f_ruled ? 21 : F.f_hearing ? 20 : 19, F.f_fight || F.f_ruled ? 'THE ARITHMETIC' : F.f_hearing ? 'ELEVEN FORTY-SEVEN' : 'ONE WEEK', 'FRIDAY'));
+    else if (F.thursday) after(0.8, () => U.chapter(F.u_court ? 18 : 17, F.u_court ? 'HER COURT' : 'THE WITNESSES', 'THURSDAY'));
     else if (F.wednesday) after(0.8, () => U.chapter(F.w_terms ? 16 : F.w_out ? 15 : 14, F.w_terms ? 'THE TRUTH' : F.w_out ? 'THE TERMS' : 'THE RECORDS ROOM', 'WEDNESDAY'));
     else if (F.tuesday) after(0.8, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY'));
     else if (F.monday) after(0.8, () => U.chapter(F.m_door ? 12 : F.v_hill ? 11 : 10, F.m_door ? 'THE PEN' : F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
@@ -12193,6 +12406,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const mon = Object.assign({}, sunEnd, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, tip_grey: 1 });
   const tue = Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, ch_m7: 1, ch_m12: 1, tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'saved' });
   const wedDone = { w_terms: 1, bc_terms: 1, w_nell: 1, w_josie: 1, bc_hand: 1, td_met: 1 };
+  const thuDone = { thursday: 1, u_nell: 1, u_josie: 1, u_court: 1, u_t1: 1, u_t2: 1, u_t3: 1, u_t4: 1, u_t5: 1, u_verdict: 1, u_tut: 1, bc_log: 1, bc_copy: 1, bc_struck: 1, bc_card: 1, bc_ticket: 1 };
   const wedOut = { wednesday: 1, w_aber: 1, w_office: 1, w_gate: 1, w_file: 1, w_docket: 1, w_fight: 1, w_out: 1, bc_plea: 1, bc_docket: 1 };
   const CH = SC.CHAPTERS = [
     { n: 1, night: 'FRIDAY', title: 'ELEVEN FORTY-SEVEN', where: 'Halloran Alley, just after 11:48', act: 'friday', cp: 'alley', flags: fri },
@@ -12211,7 +12425,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { n: 15, night: 'WEDNESDAY', title: 'THE TERMS', where: 'The foot of the Rise, the file under his coat', act: 'weekend', cp: { area: 'hill', at: 'stair' }, flags: Object.assign({}, tue, wedOut) },
     { n: 16, night: 'WEDNESDAY', title: 'THE TRUTH', where: 'Canal Street, and the lift bridge', act: 'weekend', cp: { area: 'canal', at: 'rise' }, flags: Object.assign({}, tue, wedOut, { w_terms: 1, bc_terms: 1, w_nell: 1 }) },
     { n: 17, night: 'THURSDAY', title: 'THE WITNESSES', where: 'Canal Street at dusk, Nell, and Josie on the bridge', act: 'weekend', cp: { area: 'canal', at: 'bridge' }, flags: Object.assign({}, tue, wedOut, wedDone), then: () => SC.story.startThursday() },
-    { n: 18, night: 'THURSDAY', title: 'HER COURT', where: 'The Hall of Justice at midnight', act: 'weekend', cp: { area: 'court', at: 'door' }, flags: Object.assign({}, tue, wedOut, wedDone, { thursday: 1, u_nell: 1, u_josie: 1, u_court: 1, bc_log: 1, bc_copy: 1 }) }];
+    { n: 18, night: 'THURSDAY', title: 'HER COURT', where: 'The Hall of Justice at midnight', act: 'weekend', cp: { area: 'court', at: 'door' }, flags: Object.assign({}, tue, wedOut, wedDone, { thursday: 1, u_nell: 1, u_josie: 1, u_court: 1, bc_log: 1, bc_copy: 1 }) },
+    { n: 19, night: 'FRIDAY, ONE WEEK', title: 'ONE WEEK', where: 'Ferry Street, a week later', act: 'weekend', cp: { area: 'canal', at: 'bridge' }, flags: Object.assign({}, tue, wedOut, wedDone, thuDone), then: () => SC.story.startFinale() },
+    { n: 20, night: 'FRIDAY, ONE WEEK', title: 'ELEVEN FORTY-SEVEN', where: 'Halloran Alley', act: 'weekend', cp: { area: 'block', at: 'ferry' }, flags: Object.assign({}, tue, wedOut, wedDone, thuDone, { finale: 1, f_lethe: 1 }) }];
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   function backup() { if (ls.get(BAK)) return; const b = {}; KEYS.forEach(k => { b[k] = ls.get(k); }); ls.set(BAK, JSON.stringify(b)); }
   SC.restoreOwnGame = function () { const raw = ls.get(BAK); if (!raw) return; const b = JSON.parse(raw); KEYS.forEach(k => ls.set(k, b[k] === undefined ? null : b[k])); ls.set(BAK, null); SC.toTitle(); };

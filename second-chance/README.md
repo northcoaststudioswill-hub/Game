@@ -7,7 +7,7 @@ colours kept (a scarf, a red coat, a neon sign).
 You are Dez Calloway, a courier shot dead in Halloran Alley at 11:47 PM. At 11:48 a man with a ledger offers you
 your life back until dawn, on terms: find out who is stealing souls in this city. Friday night is the block around
 the Lethe and the wharf; Saturday and Sunday are Canal Street; Monday climbs the Rise; Tuesday is the Lethe; Wednesday
-is the Hall of Justice and page nine; Thursday is her court. The nights run straight on from one to the next, one
+is the Hall of Justice and page nine; Thursday is her court; and the week ends a week later, on Friday. The nights run straight on from one to the next, one
 save, Dez carrying everything he has learned and bought. More nights are planned: the game is meant to grow to seven
 hours or more.
 
@@ -171,6 +171,9 @@ and the loan still owed: Friday at 11:47, one week since Halloran Alley. Chapter
 | Her court | Cross-examination | The public benches |
 |---|---|---|
 | ![Court](playtest/142-thu-court.jpg) | ![Cross](playtest/143-thu-cross.jpg) | ![Benches](playtest/144-thu-benches.jpg) |
+
+**Friday, one week (v0.54):** the finale. No spoilers here: a last case, the biggest fight in the game, and three
+endings that the week has been weighting. `tests/finale.js` plays all three without printing the story.
 
 On the side, Friday, Wednesday and Thursday (v0.53): THE PHOTOGRAPH (Iggy Marsh's plate of Halloran Alley at
 11:46), THE PARTNER (Frank Dolan's missing partner, and the bridge keeper's log), the judge's chambers off the
@@ -602,6 +605,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/finale.js [shotsDir]` | The finale from the end of Thursday: the whole night, a reload in the hearing and one in the fight, and each of the three endings to its end card (prints no story text) |
 | `node tests/thursday.js [shotsDir]` (`VW=740 VH=360` for a phone) | Thursday end to end from the end of Wednesday: Nell and the log, Josie and her copy, the court, all five cross-examinations (each with a PRESS, one wrong PRESENT and the right lead), a reload in the middle of the trial, the verdict, the end card |
 | `node tests/wednesday.js [shotsDir]` | Wednesday end to end from a save at the end of Tuesday: the courthouse (the stair to the office, the cage, the plea deal and the docket, the fight, a reload after it, Teddy's ride), page nine, Josie, Tally and the end card; checks the objective and the big case at every step |
 | `node tests/leads.js` | The big case on Friday: the new questions for Tally and Mags, the three places, all seven leads and four conclusions, and the CASES page |
@@ -648,8 +652,6 @@ arcade update from the arcade's own records, so only this game changes there.
 
 ## Planned
 
-- **Friday, one week: the settlement.** At 11:47, one week since Halloran Alley, Mrs. Calder settles Dez's loan herself,
-  with no clerk to keep the account. Tally without his pen; Teddy's tab; what Dez is, now that his name is off page nine.
 - **Who Dez was, and the second name** (played on Wednesday, v0.50). Eleven years ago Dez Calloway was the sharpest young prosecutor in the DA's
   office, building a case against the people who trade in signatures (the Long Night among them). A deal turned up
   with his forged signature on it; he was disbarred and facing prison, and the same week their father drank himself to

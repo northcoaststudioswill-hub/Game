@@ -1,5 +1,17 @@
 # Second Chance: changelog
 
+## v0.54.0 (Nov 30 2026): the finale, Friday, one week
+
+The last night of the week. This entry is kept spoiler-free on purpose.
+- Thursday's end card now goes ON TO FRIDAY. Three chapters (19 to 21), a night of its own on Friday's block.
+- A last case, played with the cross-examination from Thursday (two testimonies, the week's leads as evidence), and
+  the biggest fight in the game, with bosses and help that depend on how the week went.
+- Three endings. What Dez did across the week colours each of them; one choice at the end decides which. Each is told
+  at dawn, with its own end card and the week's numbers.
+- The trial engine is now shared, so a hearing can be held anywhere.
+- New test: `tests/finale.js` (the whole night, reloads in the hearing and in the fight, and all three endings to their
+  end cards; it prints no story text). `tests/cine.js` gains the finale's five scenes.
+
 ## v0.53.0 (Nov 30 2026): more to do on Friday, Wednesday and Thursday
 
 Three new side cases (Coben-sized: somebody with a problem, a thing to find, a liar, and a turn at the end, each with
