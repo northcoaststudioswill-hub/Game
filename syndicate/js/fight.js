@@ -287,7 +287,7 @@
   function sever(tgt, part, att, dir, dry) { G.sfx('sever'); if (!F.ex && !(G.garden && G.garden.run)) G.sfx('roar');
     const limb = tgt.vis.c.sever(part); if (!limb) return; tgt.lost = tgt.lost || {}; tgt.lost[part] = 1;
     sc.attach(limb); const a = dir + rand(-0.6, 0.6), v = rand(3, 5.5);
-    gibs.push({ m: limb, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(5.5, 8.5), rx: rand(-10, 10), rz: rand(-10, 10) });
+    gibs.push({ m: limb, part, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(5.5, 8.5), rx: rand(-10, 10), rz: rand(-10, 10) });
     if (dry) spark(tgt.x, tgt.y, 30, dry, 16, 220); else { blood(tgt.x, tgt.y, 70, dir); blood(tgt.x, tgt.y, 40); } if (!dry && gore()) for (let i = 0; i < 5; i++) gfx.splat(tgt.x / S + rand(-1.2, 1.2), tgt.y / S + rand(-1.2, 1.2), rand(0.5, 1.2));
     const lk = part === 'head' ? 'head' : (/^(hand|fore|arm)/.test(part) ? 'arm' : 'leg') + part.slice(-1); tgt.limbsTaken = tgt.limbsTaken || {}; const newLimb = !tgt.limbsTaken[lk]; tgt.limbsTaken[lk] = 1;
     if (att && att.isPlayer && counted() && newLimb) G.deeds.bump('sever'); if (att && att.isPlayer) addHype(15);
@@ -312,7 +312,7 @@
   const PARRY = { fighter: [0.30, 'SHIELD BLOCK'], rogue: [0.20, 'RIPOSTE'], sorcerer: [0.27, 'SHIELD'], cleric: [0.26, 'WARDING FLARE'], druid: [0.26, 'WARDING FLARE'], warlock: [0.27, 'SHIELD'] };
   function parryWindow(e) { return PARRY[e.cls][0] + (e.d.parry || 0) + Math.max(0, G.mod(e.stats.dex)) * 0.008; }
   // Each class answers a parried blow its own way.
-  function parried(att, tgt, ab, o) {
+  function parried(att, tgt, ab, o) { wear(att, 16);
     poiseHit(att, 40, tgt); tgt.ripT = time + 1.3;       // the opening a parry buys: the next blow is a riposte
     const cls = tgt.cls, resist = att.boss ? 0.6 : 1, pa = Math.atan2(att.y - tgt.y, att.x - tgt.x), near = Math.hypot(att.x - tgt.x, att.y - tgt.y) < 170;
     text(tgt, PARRY[cls][1] + '!', '#ffe9a0', true); G.sfx('clang'); G.sfx('perfect'); hitstop = Math.max(hitstop, 0.13); shake = Math.max(shake, 7);
@@ -438,6 +438,23 @@
     const cap = o => { const m = Math.hypot(o.x, o.z); if (m > 0.6) { o.x *= 0.6 / m; o.z *= 0.6 / m; } };
     pv.x += ux; pv.z += uz; ev.x -= ux; ev.z -= uz; cap(pv); cap(ev);
     P.vis.g.position.x += ux; P.vis.g.position.z += uz; E.vis.g.position.x -= ux; E.vis.g.position.z -= uz; }
+  // ---- weapons wear: clashes, blocks, parries and heavy blows crack them, and a cracked one can shatter. Then you fight on with less,
+  // until you grab something off the sand: a blade the crowd throws, or a limb you took off them
+  const meleeArm = e => { const ab = A[e.basic]; return ab && ab.type === 'melee' && !ab.spell; };
+  function wear(e, n) { if (!e || !meleeArm(e) || e.broken || F.ex || opp.spar && opp.drill) return; const w0 = e.wear || 0; e.wear = w0 + n;
+    if (w0 < 60 && e.wear >= 60) text(e, 'BLADE CRACKED', '#cfd8e0'); if (e.wear >= 100) shatter(e); }
+  function weaponMeshes(e) { const c = e.vis && e.vis.c, h = c && c.wHand; if (!h) return []; const out = []; h.children.forEach(o => { if (o.userData.improv) return; const bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()); if (Math.max(sz.x, sz.y, sz.z) > 0.2) out.push(o); }); return out; }
+  function shatter(e) { e.broken = 1; e.improv = 0; e.wear = 100; e.hidW = weaponMeshes(e); e.hidW.forEach(o => { o.visible = false; });
+    text(e, 'WEAPON SHATTERS', '#ffe9a0', true); G.sfx('break'); G.sfx('clang'); shake = Math.max(shake, 10); hitstop = Math.max(hitstop, 0.12);
+    { const c = e.vis.c, v = new T.Vector3(); c.root.updateMatrixWorld(true); c.wHand.getWorldPosition(v); for (let i = 0; i < 14; i++) { const a = rand(0, 6.28); gfx.emit(v.x, v.y + 0.2, v.z, Math.cos(a) * rand(2, 4), rand(1, 4), Math.sin(a) * rand(2, 4), 0.7, i % 2 ? '#cfd8e0' : '#8a929c', 1); } }
+    if (e.isPlayer) { G.ui.toast && G.ui.toast('Your weapon is gone. Fists hit soft: grab something off the sand. The crowd may throw you a blade.'); setTimeout(() => { if (F.active && phase === 'fight' && P.broken && Math.random() < 0.7) gift(); }, 2500); } else addHype(8); }
+  function rearm(e, improv, mesh) { e.broken = improv ? 1 : 0; e.improv = improv ? 1 : 0; e.wear = improv ? 70 : 30; if (!improv) (e.hidW || []).forEach(o => { o.visible = true; });
+    if (mesh) { const h = e.vis.c.wHand; (h.children.filter(o => o.userData.improv)).forEach(o => h.remove(o)); mesh.userData.improv = 1; mesh.position.set(0, 0, 0.18); mesh.rotation.set(Math.PI / 2, 0, 0); h.add(mesh); }
+    if (!improv && e.vis) e.vis.c.wHand.children.filter(o => o.userData.improv).forEach(o => e.vis.c.wHand.remove(o)); }
+  // a broken-handed fighter who walks over a severed arm or leg picks it up and fights with it
+  function scavenge() { if (!P || !P.broken || P.improv || P.state === 'ko') return; for (let i = 0; i < gibs.length; i++) { const g = gibs[i]; if (!g.part || !g.rest || !/^(arm|leg|fore|shin)/.test(g.part)) continue; const gx = g.m.position.x * S, gy = g.m.position.z * S; if (Math.hypot(P.x - gx, P.y - gy) > ER + 16) continue;
+    gibs.splice(i, 1); if (g.m.parent) g.m.parent.remove(g.m); rearm(P, true, g.m); text(P, /^leg|^shin/.test(g.part) ? 'IMPROVISED: A LEG' : 'IMPROVISED: AN ARM', '#ff8a6a', true); G.sfx('slice'); addHype(14); return; } }
+  F.wearOf = e => e.wear || 0; F.shatter = e => shatter(e); F.limbsOnSand = () => gibs.filter(g => g.part && g.rest).map(g => ({ x: g.m.position.x * S, y: g.m.position.z * S, part: g.part }));
   const gpos = new T.Vector3();
   function glint(e) { const c = e.vis && e.vis.c, h = c && (c.wHand || (c.limbs && c.limbs.handR)); if (!h) return; c.root.updateMatrixWorld(true); h.getWorldPosition(gpos);
     gfx.emit(gpos.x, gpos.y + 0.25, gpos.z, 0, 0.6, 0, 0.35, '#ffffff', 0); for (let i = 0; i < 6; i++) { const a = i * 1.047; gfx.emit(gpos.x, gpos.y + 0.25, gpos.z, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0, 0.22, '#fff6d8', 0); }
@@ -895,6 +912,7 @@
     if (tgt.state === 'parry' && tgt.parryT > 0 && ab.type !== 'aura' && !o.noCounter && !o.dot) { parried(att, tgt, ab, o); return false; }
     if (ab.type === 'melee' && !ab.spell && !o.noCounter && !o.dot && tgt.state === 'wind' && tgt.act && tgt.t < 0.1 && tgt.act.ab.type === 'melee' && !tgt.act.ab.spell && !!tgt.act.ab.heavy === !!ab.heavy && !tgt.act.ab.leap && angDiff(tgt.act.aim, Math.atan2(att.y - tgt.y, att.x - tgt.x)) < 0.9 && Math.hypot(att.x - tgt.x, att.y - tgt.y) < 150) {
       const ca = Math.atan2(tgt.y - att.y, tgt.x - att.x), mx = (att.x + tgt.x) / 2, my = (att.y + tgt.y) / 2, kv = ab.heavy ? 260 : 170;
+      wear(att, ab.heavy ? 34 : 18); wear(tgt, ab.heavy ? 34 : 18);       // steel on steel costs both blades
       text({ x: mx, y: my }, 'CLASH', '#ffe9a0', true); G.sfx('clang'); G.sfx('perfect'); spark(mx, my, 44, '#ffe9a0', ab.heavy ? 30 : 18, 300); flashLight(mx, my, '#ffe9a0', 70); fx.push({ k: 'ring', x: mx, y: my, r: 110, col: '#ffe9a0', t: 0, life: 0.35 });
       hitstop = Math.max(hitstop, ab.heavy ? 0.2 : 0.12); shake = Math.max(shake, ab.heavy ? 14 : 8); if (ab.heavy) slowT = Math.max(slowT, 0.2);
       interrupt(tgt); tgt.state = 'recover'; tgt.t = 0.28; tgt.act = { ab: tgt.C ? A[tgt.basic] : ab, step: 0, missed: 0, aim: tgt.aim }; tgt.kx = Math.cos(ca) * kv; tgt.ky = Math.sin(ca) * kv; att.kx = -Math.cos(ca) * kv; att.ky = -Math.sin(ca) * kv; att.clashed = 1;
@@ -903,7 +921,7 @@
     }
     if (tgt.guard > 0 && ab.type !== 'aura' && !o.noCounter && !o.dot) {
       if (ab.basic) {
-        tgt.guardHits = (tgt.guardHits || 0) + 1; text(tgt, 'BLOCKED', '#cfd8e0'); G.sfx('clang'); spark(tgt.x, tgt.y, 36, '#ffe9a0', 7, 150); tgt.flash = 0.04; if (att.isPlayer) addHype(-4);
+        tgt.guardHits = (tgt.guardHits || 0) + 1; wear(tgt, 9); text(tgt, 'BLOCKED', '#cfd8e0'); G.sfx('clang'); spark(tgt.x, tgt.y, 36, '#ffe9a0', 7, 150); tgt.flash = 0.04; if (att.isPlayer) addHype(-4);
         poiseHit(tgt, o.proj ? 0 : 9, att);                  // a bolt on the shield costs little; a blade on it costs more
         if (tgt.isPlayer) { tgt.res = Math.max(0, tgt.res - (o.proj ? 3 : 9)); if (counted()) G.deeds.bump('block'); if (tgt.res <= 0) { tgt.guard = 0; tgt.st.stun = { t: 0.6 }; text(tgt, 'GUARD CRUSHED', '#ff7a6a', true); G.sfx('stun'); return false; } }
         if (tgt.guardHits >= (tgt.isPlayer ? 3 : 2)) {
@@ -920,7 +938,8 @@
     if (att.d.radiantMelee && ab.type === 'melee') dmg += G.roll([1, 6]);
     let crit = Math.random() < att.d.crit + (ab.keen || 0), sneak = false;
     if (att.buffs.sneak) { crit = true; sneak = true; dmg += G.roll([att.d.sneakDice, 6]); delete att.buffs.sneak; delete att.buffs.stealth; }
-    let mul = att.d.dmgMul * (1 + (att.buffs.dmg ? att.buffs.dmg.amt : 0)) * (o.power || 1) * (ab.pow || 1) * (att.mast && (ab.basic || ab.heavy) ? 1 + att.mast * 0.03 : 1) * (tgt.st.broken ? 1.35 : 1) * (tgt.st.winded ? 1.15 : 1);
+    if (ab.type === 'melee' && !ab.spell && (ab.basic || ab.heavy)) { if (ab.heavy) { wear(att, 6); if (o.brk) wear(tgt, 26); } }
+    let mul = (att.broken && ab.type === 'melee' && !ab.spell && (ab.basic || ab.heavy) ? (att.improv ? 0.85 : 0.6) : 1) * att.d.dmgMul * (1 + (att.buffs.dmg ? att.buffs.dmg.amt : 0)) * (o.power || 1) * (ab.pow || 1) * (att.mast && (ab.basic || ab.heavy) ? 1 + att.mast * 0.03 : 1) * (tgt.st.broken ? 1.35 : 1) * (tgt.st.winded ? 1.15 : 1);
     if (ab.execute && tgt.hp / tgt.maxHp < 0.4) mul *= 2;
     if (ab.exe && tgt.hp / tgt.maxHp < 0.35) mul *= 1 + ab.exe; if (ab.opener && tgt.hp / tgt.maxHp > 0.85) mul *= 1 + ab.opener; if (ab.vsReel && (tgt.st.slow || tgt.st.stun || tgt.st.broken)) mul *= 1 + ab.vsReel;       // what the weapon in your hand is good at
     const edg = G.edge && ab.type !== 'aura' && !o.dot ? G.edge.pre(att, tgt, ab) : null; if (edg) { mul *= edg.mul || 1; if (edg.crit) crit = true; } att._lastCrit = crit; if (crit && G.ARM_TRAIT && G.ARM_TRAIT[att.basic] && G.ARM_TRAIT[att.basic].crit && (ab.basic || ab.heavy)) mul *= G.ARM_TRAIT[att.basic].crit;
@@ -1445,7 +1464,7 @@
     if (h.k === 'gift') {
       if (h.t >= h.delay && !h.g.visible) { h.g.visible = true; G.sfx('clang'); spark(h.x, h.y, 10, '#ffd36b', 8, 120); text(P, 'A BLADE FROM THE STANDS', '#ffd36b'); }
       if (h.g.visible) { h.g.position.y = 0.06 + Math.abs(Math.sin(h.t * 4)) * 0.05; if (Math.random() < dt * 6) gfx.emit(h.x / S, 0.2, h.y / S, 0, rand(0.5, 1.2), 0, 0.5, '#ffd36b', 0);
-        if (P.state !== 'ko' && Math.hypot(P.x - h.x, P.y - h.y) < ER + 18) { setBuff(P, 'dmg', 7, 0.4); text(P, 'ARMED BY THE CROWD', '#ffd36b', true); G.sfx('buff'); addHype(8); sc.remove(h.g); haz.splice(i, 1); return true; } }
+        if (P.state !== 'ko' && Math.hypot(P.x - h.x, P.y - h.y) < ER + 18) { if (P.broken) rearm(P, false); setBuff(P, 'dmg', 7, 0.4); text(P, 'ARMED BY THE CROWD', '#ffd36b', true); G.sfx('buff'); addHype(8); sc.remove(h.g); haz.splice(i, 1); return true; } }
       if (h.t > h.life) { sc.remove(h.g); haz.splice(i, 1); } return true; }
     if (h.k === 'floor') {
       if (h.t < h.delay) { if (Math.floor((h.t - dt) / 0.35) !== Math.floor(h.t / 0.35)) { fx.push({ k: 'ring', x: h.x, y: h.y, r: h.r, col: '#c8b088', t: 0, life: 0.35 }); mark(h.x + rand(-20, 20), h.y + rand(-20, 20), 0.6 + h.t * 0.5, 'crack'); shake = Math.max(shake, 2); } return true; }
@@ -1515,7 +1534,7 @@
       if (projs[i] !== p) break;                 // the list was cleared mid-loop (a killing blow)
       if (dead) { if (p.m) sc.remove(p.m); projs.splice(i, 1); }
     }
-    hazards(dt);
+    hazards(dt); if (phase === 'fight') scavenge();
     for (let i = zones.length - 1; i >= 0; i--) {
       const z = zones[i]; if (!z) break;
       if (z.ab.trap && !z.sprung) {                          // a trap waits for a foot
