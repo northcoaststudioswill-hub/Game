@@ -16,6 +16,7 @@ ORDER = [
     'post.js',       # bloom, depth of field in staged shots, the anime grade, vignette and grain
     'audio.js',      # synthesized sound and the wind
     'input.js',      # left thumb moves, right thumb looks, buttons act; keyboard and gamepad
+    'head.js',       # the sculpted head: skull, jaw, cheekbones, nose, lips; real eyes and lids; the face bones; the neck
     'rig.js',        # the cast: one walking figure, built and dressed per person, animated in code
     'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
