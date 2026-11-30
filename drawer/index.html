@@ -14246,7 +14246,7 @@ function toyTick(t, dt, s = {}) {
       if (L.p2.y < floor) L.p2.y = floor; if (L.p1.y < floor) L.p1.y = floor;
     }
     // place the meshes
-    const seg = (S, a, b) => { _d.subVectors(b, a); S.g.position.copy(a).add(b).multiplyScalar(0.5); _q.setFromUnitVectors(_up, _d.normalize()); S.g.quaternion.copy(_q); };
+    const seg = (S, a, b) => { _d.subVectors(b, a); S.g.position.copy(a).add(b).multiplyScalar(0.5); _q.setFromUnitVectors(_up, _d.normalize()); S.g.quaternion.copy(_q); S.g.scale.y = 1; };
     seg(L.s1, A, L.p1); seg(L.s2, L.p1, L.p2);
     L.end.position.copy(L.p2);
     if (L.kind === 'leg') { L.end.rotation.set(0, 0, 0); L.end.position.z += 0.03; } else L.end.quaternion.copy(L.s2.g.quaternion);   // hands turn with the forearm
@@ -15346,7 +15346,7 @@ function vacShowPre(g, u, t, dt) {
     const k = f.t / 0.42, jit = 0.05;
     t.root.position.set(mxw + dx * (0.75 - k * 0.2) + rand(-jit, jit), 0.3 + k * 0.15, mzw + dz * (0.75 - k * 0.2) + rand(-jit, jit));
     u.face = [dx, dz]; t.yaw = yaw;
-    t.root.scale.set(f.s0 * (1 - 0.25 * k), f.s0 * (1 + 0.1 * k), f.s0 * (1 + 0.9 * k));
+    t.stretch = [1 - 0.25 * k, 1 + 0.1 * k, 1 + 0.9 * k];        // stretched like a noodle (on the body, so the joints follow)
     t.root.rotation.x = -0.5 * k;
     return true;
   }
@@ -15357,12 +15357,12 @@ function vacShowPre(g, u, t, dt) {
     t.root.position.set(mxw + dx * 0.55 * (1 - e) - dx * 0.2 * e, 0.45, mzw + dz * 0.55 * (1 - e) - dz * 0.2 * e);
     t.yaw = yaw + e * 9;
     const w = Math.max(0.03, 1 - e);
-    t.root.scale.set(f.s0 * 0.75 * w, f.s0 * 1.1 * w, f.s0 * (1.9 + 1.5 * e) * w);
+    t.stretch = [0.75 * w, 1.1 * w, (1.9 + 1.5 * e) * w];
     return true;
   }
   if (!f.gulped) {
     // gulp: the toy is gone, the vacuum head bulges, and a lump sets off down the hose
-    f.gulped = true; t.root.visible = false; t.root.scale.setScalar(f.s0); t.root.rotation.x = 0;
+    f.gulped = true; t.root.visible = false; t.stretch = null; t.root.rotation.x = 0;
     tone(160, 0.35, 'sine', 0.09, -90); noise(0.2, 0.08, 400); SHAKE = Math.max(SHAKE, 5);
     if (g.world && g.world.puffs) g.world.puffs.add(new THREE.Vector3(mxw + dx * 0.6, 0.4, mzw + dz * 0.6), { n: 10, col: '#e9dcc8', size: 0.13, spread: 2.2, up: 1.2 });
     if (f.h.mesh) {
@@ -15499,6 +15499,7 @@ function clobberDraw(g) {
 }
 // the wind-up pose: leans back and twists away, trembling at full power (called from actTick)
 function windupPose(t) {
+  if (t.stretch) t.wob.scale.set(t.wob.scale.x * t.stretch[0], t.wob.scale.y * t.stretch[1], t.wob.scale.z * t.stretch[2]);   // the vacuum's noodle stretch
   const k = t.windup || 0; if (k <= 0) return;
   t.wob.rotation.x -= 0.35 * k; t.root.rotation.y -= 0.6 * k;
   if (k >= 1) t.wob.position.x += Math.sin(T * 60) * 0.02;
@@ -16036,7 +16037,8 @@ function sweepDraw(g) {
 
 // --- per-game reactions, passed into the toy's pose: shivering in the wind, struggling in glue
 function reactFlags(g, u) {
-  return { shiver: u.windy > 60 && !(u.stun > 0), struggle: u.stuck > 0 || (u.glueT > 0.3 && Math.hypot(u.mvx, u.mvy) < 60) };
+  const f = { shiver: u.windy > 60 && !(u.stun > 0), struggle: u.stuck > 0 || (u.glueT > 0.3 && Math.hypot(u.mvx, u.mvy) < 60) };
+  return window.__forceFlags ? Object.assign(f, window.__forceFlags) : f;     // the body stress test forces poses through here
 }
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
@@ -16103,6 +16105,15 @@ function physToy(world, t, idx) {
   return rag;
 }
 
+// a toy that changed size (GIANT, TINY, a twist): its physics skeleton was built for the old size, so take it apart;
+// syncToy builds a new one at the new size on the next frame (so arms and legs always match the body)
+function ragDrop(world, rag) {
+  const W = world.phys; if (!W) return;
+  for (const S of rag.segs) { W.removeConstraint(S.c1); W.removeConstraint(S.c2); W.removeBody(S.b1); W.removeBody(S.b2); }
+  W.removeBody(rag.torso); W.removeBody(rag.floor);
+  const i = world.physToys.indexOf(rag); if (i >= 0) world.physToys.splice(i, 1);
+  if (rag.t.rag === rag) rag.t.rag = null;
+}
 // where the toy's animated body would be in the world (from toyTick's wob transform)
 function wobWorld(t, out, q) {
   t.root.updateMatrixWorld(true); t.wob.updateMatrixWorld(true);
@@ -16131,8 +16142,9 @@ function ragState(t, s) { if (t.rag) Object.assign(t.rag, s); }
 // one physics frame for every ragdoll in this world
 function physStep(world, dt) {
   const W = world.phys; if (!W || dt <= 0) return;
-  for (const rag of world.physToys || []) {
+  for (const rag of (world.physToys || []).slice()) {
     const t = rag.t, tb = rag.torso, sc = rag.sc;
+    { const s = t.root.scale.x, prev = rag.prevS ?? s; rag.prevS = s; if (Math.abs(s - sc) / sc > 0.04 && Math.abs(s - prev) < 0.003 && !rag.limp) { ragDrop(world, rag); continue; } }   // resized and settled: rebuild
     if (!t.root.visible) continue;
     // its own floor under it, at the ground height the gameplay reports (none when falling)
     if (rag.floorY == null) rag.floor.position.set(0, -500, 0);
@@ -16226,6 +16238,24 @@ function holdJoints(rag) {
 }
 
 // copy physics onto the meshes
+const _sh = new THREE.Vector3(), _el = new THREE.Vector3(), _hd = new THREE.Vector3(), _sd = new THREE.Vector3(), _up0 = new THREE.Vector3(0, 1, 0);
+// move a limb's physics pieces onto the animated pose (toyTick's elbow L.p1 and hand L.p2, both in root space)
+const _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3(), _w0 = new THREE.Vector3(), _wq = new THREE.Quaternion();
+function reposeLimb(t, S, sc) {
+  const L = S.L; _w0.copy(L.A).applyMatrix4(t.wob.matrix); t.root.localToWorld(_w0); _w1.copy(L.p1); t.root.localToWorld(_w1); _w2.copy(L.p2); t.root.localToWorld(_w2);
+  for (const [b, a, c] of [[S.b1, _w0, _w1], [S.b2, _w1, _w2]]) {
+    b.position.set((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+    _sd.subVectors(a, c).normalize(); _wq.setFromUnitVectors(_up0, _sd); b.quaternion.set(_wq.x, _wq.y, _wq.z, _wq.w);
+    b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0);
+  }
+}
+// put a limb segment between a and b (root space), stretched or squashed along its length to fit
+function stretchSeg(grp, a, b, len) {
+  _sd.subVectors(b, a); const d = _sd.length() || 1e-4;
+  grp.position.copy(a).add(b).multiplyScalar(0.5);
+  grp.quaternion.setFromUnitVectors(_up0, _sd.multiplyScalar(-1 / d));
+  grp.scale.set(1, clamp(d / len, 0.5, 3), 1);
+}
 const _rootInv = new THREE.Matrix4(), _rq = new THREE.Quaternion(), _bq = new THREE.Quaternion();
 function physDraw(rag) {
   const t = rag.t, sc = rag.sc, tb = rag.torso;
@@ -16240,15 +16270,18 @@ function physDraw(rag) {
     _pm.premultiply(_rootInv);
     _pm.decompose(t.wob.position, t.wob.quaternion, t.wob.scale);
   }
+  // rubbery limbs: the physics swings the elbows/knees and hands/feet, and each drawn segment stretches to reach between them,
+  // starting exactly at the shoulder or hip on the drawn body, so an arm or leg can stretch but never come apart
+  t.wob.updateMatrix();
   for (const S of rag.segs) {
     const L = S.L;
-    for (const [b, grp] of [[S.b1, L.s1.g], [S.b2, L.s2.g]]) {
-      _pv.set(b.position.x, b.position.y, b.position.z).applyMatrix4(_rootInv);
-      grp.position.copy(_pv);
-      grp.quaternion.copy(_rq).multiply(_bq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w));
-    }
-    const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0));
-    L.end.position.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
+    _sh.copy(L.A).applyMatrix4(t.wob.matrix);                                        // the shoulder/hip, on the body as drawn
+    const el = S.b1.pointToWorldFrame(new CANNON.Vec3(0, -L.l1 * sc / 2, 0)); _el.set(el.x, el.y, el.z).applyMatrix4(_rootInv);
+    const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0)); _hd.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
+    // a standing toy whose limb got dragged too far (a flip, a spin, a size change): snap the limb back to its animated pose
+    if (!rag.limp && !(rag.blend > 0) && (_el.distanceTo(_sh) > L.l1 * 1.45 || _hd.distanceTo(_el) > L.l2 * 1.45)) { reposeLimb(t, S, sc); _el.copy(L.p1); _hd.copy(L.p2); }
+    stretchSeg(L.s1.g, _sh, _el, L.l1); stretchSeg(L.s2.g, _el, _hd, L.l2);
+    L.end.position.copy(_hd); L.stretch = Math.max(_el.distanceTo(_sh) / L.l1, _hd.distanceTo(_el) / L.l2);
     if (L.kind === 'leg') L.end.quaternion.identity(); else L.end.quaternion.copy(S.L.s2.g.quaternion);   // hands turn with the forearm
   }
 }
@@ -20113,7 +20146,7 @@ async function main() {
   if (!TEST && !Q.get('mini') && !Q.has('toys')) await soundSplash();
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
-    const ids = shuffle(CAST.map(c => c.id));
+    const ids = Q.get('cast') ? Q.get('cast').split(',').concat(shuffle(CAST.map(c => c.id))) : shuffle(CAST.map(c => c.id));   // ?cast=coin,moth,... picks the toys (tests)
     SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : [TOUCHUI ? 'touch' : 'kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } }; PAUSE_OK = true;
     while (true) await runMinigame(practice, MINIS[practice].duel ? [0, 1] : [0, 1, 2, 3], 'Practice');

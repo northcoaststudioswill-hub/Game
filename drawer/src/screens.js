@@ -352,7 +352,7 @@ async function main() {
   if (!TEST && !Q.get('mini') && !Q.has('toys')) await soundSplash();
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
-    const ids = shuffle(CAST.map(c => c.id));
+    const ids = Q.get('cast') ? Q.get('cast').split(',').concat(shuffle(CAST.map(c => c.id))) : shuffle(CAST.map(c => c.id));   // ?cast=coin,moth,... picks the toys (tests)
     SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : [TOUCHUI ? 'touch' : 'kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } }; PAUSE_OK = true;
     while (true) await runMinigame(practice, MINIS[practice].duel ? [0, 1] : [0, 1, 2, 3], 'Practice');

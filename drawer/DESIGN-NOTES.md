@@ -795,3 +795,21 @@ Card answers: all four exit styles, all four crowd reactions, the instant-replay
   - Then a giant ruler sweeps across at chest height and shoves everyone it passes ("SWEPT!").
 - **Per-game reactions:** toys shiver in the Desk Fan's wind and tug side to side when their feet are stuck in Glue Trap. Dizzy toys already wobble.
 - **Still to do:** see MINIGAME-PLAN.md.
+
+## v3.7: bodies that hold together through every animation
+Will: "Make sure their bodies can handle the unique animations and don't get disjointed", then "what if limbs could have some stretch".
+- **Rubbery limbs:**
+  - In the minigames, the physics still swings each elbow, knee, hand and foot.
+  - Each drawn arm or leg segment now stretches between them, always starting exactly at its shoulder or hip on the body as drawn.
+  - So a limb can stretch a little in a fast move, but can never visibly come apart (stretchSeg in ragdoll.js).
+- **No over-stretching:** if a standing toy's limb gets dragged past 1.45× its length (Bug flipping over, a spin, a size change), it snaps back to its animated pose (reposeLimb). Knocked-out, floppy toys keep their physics.
+- **Size changes:**
+  - GIANT, TINY and the Everyone Tiny twist used to leave the physics skeleton at the old size.
+  - Once the toy settles at its new size, its skeleton is taken apart and rebuilt at that size (ragDrop).
+- **Vacuum noodle stretch:** it now stretches the body itself, which the shoulder and hip joints already follow, instead of stretching the whole toy unevenly.
+- **New test tests/stress.js:**
+  - Forces 17 states onto all 12 toys with physics running: walk, haymaker wind-up, shiver, struggle, teeter, dizzy, hanging pose, knocked out, carried overhead, GIANT, TINY, get-up, taunt, dance, vacuum stretch, ledge hang, drop-in.
+  - It measures the drawn chain: shoulder → upper limb → lower limb → hand.
+  - Result: all 12 toys under 0.04 in every state (worst 0.038, Receipt as GIANT), and limbs stretch at most about 1.5×.
+- **tests/ragdoll.js** now also measures the drawn chain. It reads 0 in Coaster Sumo, Desk Fan Gale and Stapler Sumo.
+- **Testing aid:** `?mini=<game>&cast=coin,moth,...` picks which toys play in practice mode.

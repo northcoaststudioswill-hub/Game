@@ -63,6 +63,15 @@ function physToy(world, t, idx) {
   return rag;
 }
 
+// a toy that changed size (GIANT, TINY, a twist): its physics skeleton was built for the old size, so take it apart;
+// syncToy builds a new one at the new size on the next frame (so arms and legs always match the body)
+function ragDrop(world, rag) {
+  const W = world.phys; if (!W) return;
+  for (const S of rag.segs) { W.removeConstraint(S.c1); W.removeConstraint(S.c2); W.removeBody(S.b1); W.removeBody(S.b2); }
+  W.removeBody(rag.torso); W.removeBody(rag.floor);
+  const i = world.physToys.indexOf(rag); if (i >= 0) world.physToys.splice(i, 1);
+  if (rag.t.rag === rag) rag.t.rag = null;
+}
 // where the toy's animated body would be in the world (from toyTick's wob transform)
 function wobWorld(t, out, q) {
   t.root.updateMatrixWorld(true); t.wob.updateMatrixWorld(true);
@@ -91,8 +100,9 @@ function ragState(t, s) { if (t.rag) Object.assign(t.rag, s); }
 // one physics frame for every ragdoll in this world
 function physStep(world, dt) {
   const W = world.phys; if (!W || dt <= 0) return;
-  for (const rag of world.physToys || []) {
+  for (const rag of (world.physToys || []).slice()) {
     const t = rag.t, tb = rag.torso, sc = rag.sc;
+    { const s = t.root.scale.x, prev = rag.prevS ?? s; rag.prevS = s; if (Math.abs(s - sc) / sc > 0.04 && Math.abs(s - prev) < 0.003 && !rag.limp) { ragDrop(world, rag); continue; } }   // resized and settled: rebuild
     if (!t.root.visible) continue;
     // its own floor under it, at the ground height the gameplay reports (none when falling)
     if (rag.floorY == null) rag.floor.position.set(0, -500, 0);
@@ -186,6 +196,24 @@ function holdJoints(rag) {
 }
 
 // copy physics onto the meshes
+const _sh = new THREE.Vector3(), _el = new THREE.Vector3(), _hd = new THREE.Vector3(), _sd = new THREE.Vector3(), _up0 = new THREE.Vector3(0, 1, 0);
+// move a limb's physics pieces onto the animated pose (toyTick's elbow L.p1 and hand L.p2, both in root space)
+const _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3(), _w0 = new THREE.Vector3(), _wq = new THREE.Quaternion();
+function reposeLimb(t, S, sc) {
+  const L = S.L; _w0.copy(L.A).applyMatrix4(t.wob.matrix); t.root.localToWorld(_w0); _w1.copy(L.p1); t.root.localToWorld(_w1); _w2.copy(L.p2); t.root.localToWorld(_w2);
+  for (const [b, a, c] of [[S.b1, _w0, _w1], [S.b2, _w1, _w2]]) {
+    b.position.set((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+    _sd.subVectors(a, c).normalize(); _wq.setFromUnitVectors(_up0, _sd); b.quaternion.set(_wq.x, _wq.y, _wq.z, _wq.w);
+    b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0);
+  }
+}
+// put a limb segment between a and b (root space), stretched or squashed along its length to fit
+function stretchSeg(grp, a, b, len) {
+  _sd.subVectors(b, a); const d = _sd.length() || 1e-4;
+  grp.position.copy(a).add(b).multiplyScalar(0.5);
+  grp.quaternion.setFromUnitVectors(_up0, _sd.multiplyScalar(-1 / d));
+  grp.scale.set(1, clamp(d / len, 0.5, 3), 1);
+}
 const _rootInv = new THREE.Matrix4(), _rq = new THREE.Quaternion(), _bq = new THREE.Quaternion();
 function physDraw(rag) {
   const t = rag.t, sc = rag.sc, tb = rag.torso;
@@ -200,15 +228,18 @@ function physDraw(rag) {
     _pm.premultiply(_rootInv);
     _pm.decompose(t.wob.position, t.wob.quaternion, t.wob.scale);
   }
+  // rubbery limbs: the physics swings the elbows/knees and hands/feet, and each drawn segment stretches to reach between them,
+  // starting exactly at the shoulder or hip on the drawn body, so an arm or leg can stretch but never come apart
+  t.wob.updateMatrix();
   for (const S of rag.segs) {
     const L = S.L;
-    for (const [b, grp] of [[S.b1, L.s1.g], [S.b2, L.s2.g]]) {
-      _pv.set(b.position.x, b.position.y, b.position.z).applyMatrix4(_rootInv);
-      grp.position.copy(_pv);
-      grp.quaternion.copy(_rq).multiply(_bq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w));
-    }
-    const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0));
-    L.end.position.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
+    _sh.copy(L.A).applyMatrix4(t.wob.matrix);                                        // the shoulder/hip, on the body as drawn
+    const el = S.b1.pointToWorldFrame(new CANNON.Vec3(0, -L.l1 * sc / 2, 0)); _el.set(el.x, el.y, el.z).applyMatrix4(_rootInv);
+    const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0)); _hd.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
+    // a standing toy whose limb got dragged too far (a flip, a spin, a size change): snap the limb back to its animated pose
+    if (!rag.limp && !(rag.blend > 0) && (_el.distanceTo(_sh) > L.l1 * 1.45 || _hd.distanceTo(_el) > L.l2 * 1.45)) { reposeLimb(t, S, sc); _el.copy(L.p1); _hd.copy(L.p2); }
+    stretchSeg(L.s1.g, _sh, _el, L.l1); stretchSeg(L.s2.g, _el, _hd, L.l2);
+    L.end.position.copy(_hd); L.stretch = Math.max(_el.distanceTo(_sh) / L.l1, _hd.distanceTo(_el) / L.l2);
     if (L.kind === 'leg') L.end.quaternion.identity(); else L.end.quaternion.copy(S.L.s2.g.quaternion);   // hands turn with the forearm
   }
 }

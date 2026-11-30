@@ -107,6 +107,7 @@ function clobberDraw(g) {
 }
 // the wind-up pose: leans back and twists away, trembling at full power (called from actTick)
 function windupPose(t) {
+  if (t.stretch) t.wob.scale.set(t.wob.scale.x * t.stretch[0], t.wob.scale.y * t.stretch[1], t.wob.scale.z * t.stretch[2]);   // the vacuum's noodle stretch
   const k = t.windup || 0; if (k <= 0) return;
   t.wob.rotation.x -= 0.35 * k; t.root.rotation.y -= 0.6 * k;
   if (k >= 1) t.wob.position.x += Math.sin(T * 60) * 0.02;

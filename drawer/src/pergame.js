@@ -80,5 +80,6 @@ function sweepDraw(g) {
 
 // --- per-game reactions, passed into the toy's pose: shivering in the wind, struggling in glue
 function reactFlags(g, u) {
-  return { shiver: u.windy > 60 && !(u.stun > 0), struggle: u.stuck > 0 || (u.glueT > 0.3 && Math.hypot(u.mvx, u.mvy) < 60) };
+  const f = { shiver: u.windy > 60 && !(u.stun > 0), struggle: u.stuck > 0 || (u.glueT > 0.3 && Math.hypot(u.mvx, u.mvy) < 60) };
+  return window.__forceFlags ? Object.assign(f, window.__forceFlags) : f;     // the body stress test forces poses through here
 }

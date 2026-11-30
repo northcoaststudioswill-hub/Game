@@ -260,7 +260,7 @@ function vacShowPre(g, u, t, dt) {
     const k = f.t / 0.42, jit = 0.05;
     t.root.position.set(mxw + dx * (0.75 - k * 0.2) + rand(-jit, jit), 0.3 + k * 0.15, mzw + dz * (0.75 - k * 0.2) + rand(-jit, jit));
     u.face = [dx, dz]; t.yaw = yaw;
-    t.root.scale.set(f.s0 * (1 - 0.25 * k), f.s0 * (1 + 0.1 * k), f.s0 * (1 + 0.9 * k));
+    t.stretch = [1 - 0.25 * k, 1 + 0.1 * k, 1 + 0.9 * k];        // stretched like a noodle (on the body, so the joints follow)
     t.root.rotation.x = -0.5 * k;
     return true;
   }
@@ -271,12 +271,12 @@ function vacShowPre(g, u, t, dt) {
     t.root.position.set(mxw + dx * 0.55 * (1 - e) - dx * 0.2 * e, 0.45, mzw + dz * 0.55 * (1 - e) - dz * 0.2 * e);
     t.yaw = yaw + e * 9;
     const w = Math.max(0.03, 1 - e);
-    t.root.scale.set(f.s0 * 0.75 * w, f.s0 * 1.1 * w, f.s0 * (1.9 + 1.5 * e) * w);
+    t.stretch = [0.75 * w, 1.1 * w, (1.9 + 1.5 * e) * w];
     return true;
   }
   if (!f.gulped) {
     // gulp: the toy is gone, the vacuum head bulges, and a lump sets off down the hose
-    f.gulped = true; t.root.visible = false; t.root.scale.setScalar(f.s0); t.root.rotation.x = 0;
+    f.gulped = true; t.root.visible = false; t.stretch = null; t.root.rotation.x = 0;
     tone(160, 0.35, 'sine', 0.09, -90); noise(0.2, 0.08, 400); SHAKE = Math.max(SHAKE, 5);
     if (g.world && g.world.puffs) g.world.puffs.add(new THREE.Vector3(mxw + dx * 0.6, 0.4, mzw + dz * 0.6), { n: 10, col: '#e9dcc8', size: 0.13, spread: 2.2, up: 1.2 });
     if (f.h.mesh) {
