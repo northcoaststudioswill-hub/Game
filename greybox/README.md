@@ -165,10 +165,17 @@ a grid you can edit by hand), which opens straight from disk:
   dark is nothing. It reads top-down views best; `--canvas screen`, `--crop x,y,w,h` and `--cells N` aim it. Side-on
   screens (title cards, stories) come out as odd fields.
 
-In a running game: `kit.worldFromGrid(world)` builds a grid like the one above (kinds: floor, grass, path, sand, wall,
+**Booting an import as its own game**: dropping a PNG or JPG onto the page, `kit.bootImport(world)` or
+`kit.bootImportImage(picture)` boots the imported world as a separate new game in a cartridge window over the current one
+(the same engine opened as `index.html?boot=import`: every module off, nothing from the running game, the world sent
+over by message, which works from disk too). The running game and the engine are left exactly as they were; it waits
+underneath and carries on when you Close the cartridge (or press Escape). A game's own `game.js` stays out of a booted
+import (`if (window.greybox.booted) return;` at its top, as in the template).
+
+Inside a game's own code: `kit.worldFromGrid(world)` builds a grid like the one above (kinds: floor, grass, path, sand, wall,
 building, water, tree, bush, rock, object, void; `heights`, `climbable`, `waterDepth` options), `kit.worldFromImage(src)`
-reads a picture (a URL, a File or a canvas), and dropping a PNG or JPG onto the page builds it there and then. Each
-import replaces the last; the ground keeps the game's own colours. Event: `import`.
+reads a picture (a URL, a File or a canvas). Each
+call replaces the last; the ground keeps the game's own colours. Event: `import`.
 
 ### Save, checkpoints and missions
 
@@ -407,7 +414,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 94 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, the crew, importing, two players, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 95 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, the crew, importing, two players, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -866,6 +873,7 @@ them.
 | greybox-v19 | `aa4965d` | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
 | greybox-v20 | `2d7d570c` | Importing other games' worlds: grid or picture to a 3D level, the import_game.js tool, window.greyboxWorld() for exact tiles |
 | greybox-v21 | `5c1451d5` | Two players: a second hero on a second controller with her moves, a shared camera framing both |
+| greybox-v22 | (this commit) | Imports boot as their own new game in a cartridge window; the running game and engine stay untouched |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

@@ -253,10 +253,12 @@
   const padLB = { down: false, start: 0, fired: false };
   const padY = { down: false, start: 0, fired: false };
   const dz = (v) => { const a = Math.abs(v); return a < TUNE.deadzone ? 0 : Math.sign(v) * (a - TUNE.deadzone) / (1 - TUNE.deadzone); };
+  // Controllers, if the browser lets this page have them (a frame without permission, or none plugged in: none).
+  function gamepads() { try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (err) { return []; } }
   function readPad() {
     const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false, lb: false, rb: false };
     const nowMs = performance.now();
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const list = gamepads();
     let gp = null;
     for (const g of list) if (g && g.connected && !(TWO.on && g.index === TWO.padIndex)) { gp = g; if (g.mapping === 'standard') break; }   // not player two's
     if (!gp) return out;

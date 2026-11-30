@@ -15,6 +15,7 @@
   }
   function frameBody(now) {
     if (TEST.hold && !TEST.stepping) return;
+    if (BOOTED.frame && !TEST.stepping) { last = now; return; }   // an imported world is booted on top: this game waits
     const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
     last = now;
     readInput();
@@ -230,6 +231,7 @@
     on: (name, f) => EVT.on(name, f),
     crew: (role, x, z, opts) => makeCrew(role, x, z, opts), crewList: () => PEDS.filter((p) => isCrew(p) && !p.off).map((p) => ({ role: p.crew ? p.crew.role : 'tech', hp: p.hp, out: !!p.out, mode: p.crew ? p.crew.mode : p.tech.state, pos: p.pos.clone() })),
     worldFromGrid: (w, opts) => worldFromGrid(w, opts), worldFromImage: (src, opts) => worldFromImage(src, opts), clearImport: () => clearImport(),
+    bootImport: (w, opts) => bootImport(w, opts), bootImportImage: (src, opts) => bootImportImage(src, opts), closeImport: () => closeImport(), get booted() { return !!BOOTED.frame; },
     twoPlayer: (on) => twoPlayer(on), get player2() { return TWO.ctx ? TWO.ctx.P : null; },
     door: (x, z, opts) => addDoor(x, z, opts), key: (name, x, y, z) => placeKey(name, x, y, z), switch: (x, y, z, opts) => addSwitch(x, y, z, opts),
     setSwitch: (id, on) => { const s = LK.switches.find((q) => q.id === id); if (s) flipSwitch(s, on); return !!s; },
@@ -257,7 +259,7 @@
     quality: (v) => { if (v) setQuality(v); return QL.want === 'auto' ? 'auto (' + QL.tier + ')' : QL.tier; }, renderStats: () => batchStats(),
     teleport: (x, y, z) => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
-  window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { kit: KIT, booted: BOOT === 'import', get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; }, assets: ASSET, two: TWO, imported: IMPORT, level: LK, crew: CREW, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },

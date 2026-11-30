@@ -11,6 +11,7 @@
      Feedback:   toast(text), say(text), sfx(name, loudness, pos), sound(name, files) to use your own audio, surface(box, 'metal')
      Everything: THREE, scene, camera, player, tune, modules, config, solids, nodes */
 (function () {
+  if (window.greybox.booted) return;   // booted as an imported world (a separate game): this game's own level stays out
   const kit = window.greybox.kit;
   // A first playground: a ramp to a platform, a climbing wall, a crate.
   kit.ramp(4, 0, 6, 3, 1.5, 4, '+x', 0xbcc1c7);

@@ -5,10 +5,12 @@
                                   Kinds: floor, grass, path, sand, wall, building, water, tree, bush, rock, void.
        kit.worldFromImage(src, opts)  a picture of a world (a screenshot or map: URL, File, Blob or <canvas>), read by
                                   colour into such a grid: blue water, greens grass and trees, browns paths, greys walls
-       Drop a PNG or JPG onto the page and the world is built there and then.
+       kit.bootImport(world) / kit.bootImportImage(src)  boot it as a NEW game in a cartridge window over this one: the
+                                  engine and the running game are left untouched (dropping a PNG or JPG does this)
      The import tool (node import_game.js your-game.html) opens any HTML game, plays a few keys to reach its world,
      captures it (or asks the game's window.greyboxWorld() for exact tiles) and writes a greybox game with it baked in.
-     Another import replaces the last one (walls, ground, trees; water stays). */
+     Inside a game's own code, worldFromGrid builds into that game (a booted import uses it to build itself); another
+     call replaces the last one (walls, ground, trees; water stays). */
   const IMPORT = { solids: [], meshes: [], pieces: [], last: null };
   const KIND = { floor: 1, grass: 1, path: 1, sand: 1, wall: 1, building: 1, water: 1, tree: 1, bush: 1, rock: 1, void: 1, object: 1 };
   const KIND_H = { wall: 3, building: 4.5, rock: 0.9, bush: 0.7, object: 1 };
@@ -138,9 +140,57 @@
     const W = gridFromPixels(data, c.width, c.height, opts);
     return worldFromGrid(W, opts);
   }
-  window.addEventListener('drop', (e) => {   // a picture dropped on the page: build its world
+  /* Booting an import: a new instance of the engine in a cartridge window over this one (index.html?boot=import), so
+     the running game and the engine are left exactly as they were. This game pauses underneath; Close (or Escape)
+     comes back to it. The world goes over by message, which works from disk too. */
+  const BOOTED = { frame: null, world: null };
+  function bootImport(world, opts) {
+    if (BOOTED.frame) closeImport();
+    const W = Object.assign({}, world, opts || {});
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0c0f12';
+    const f = document.createElement('iframe');
+    f.allow = 'gamepad; autoplay; fullscreen';   // before it loads, so its controller works
+    f.title = 'Imported world';
+    f.style.cssText = 'width:100%;height:100%;border:0;display:block';
+    f.src = location.pathname + '?boot=import';
+    const close = document.createElement('button');
+    close.type = 'button'; close.textContent = 'Close'; close.style.cssText = 'position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:61;padding:8px 14px';
+    close.addEventListener('click', closeImport);
+    wrap.append(f, close); document.body.appendChild(wrap);
+    BOOTED.frame = wrap; BOOTED.iframe = f; BOOTED.world = W;
+    f.addEventListener('load', () => { try { f.contentWindow.focus(); } catch (err) { /* cross-origin from disk: focus by clicking */ } });
+    toast('Booting the imported world');
+    return f;
+  }
+  function closeImport() {
+    if (!BOOTED.frame) return;
+    BOOTED.frame.remove(); BOOTED.frame = BOOTED.iframe = null;
+    last = performance.now();   // no giant first frame after the pause
+    toast('Back');
+  }
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'greybox-ready' && BOOTED.iframe && e.source === BOOTED.iframe.contentWindow) e.source.postMessage({ type: 'greybox-world', world: BOOTED.world }, '*');
+    else if (d.type === 'greybox-close' && BOOTED.iframe && e.source === BOOTED.iframe.contentWindow) closeImport();
+    else if (d.type === 'greybox-world' && BOOT === 'import' && !IMPORT.last) {   // we are the booted instance: build what we were sent
+      const r = worldFromGrid(d.world);
+      toast('Imported: ' + r.cols + ' x ' + r.rows + ' tiles');
+    }
+  });
+  if (BOOT === 'import') {   // tell whoever booted us that we are ready for the world; Escape asks to close
+    setTimeout(() => { try { window.parent.postMessage({ type: 'greybox-ready' }, '*'); } catch (err) { /* not in a frame */ } }, 0);
+    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('help').hidden) window.parent.postMessage({ type: 'greybox-close' }, '*'); });
+  }
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && BOOTED.frame) closeImport(); });
+  async function bootImportImage(src, opts) {
+    const c = await imageToCanvas(src);
+    const W = gridFromPixels(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height, opts);
+    return bootImport(W, opts);
+  }
+  window.addEventListener('drop', (e) => {   // a picture dropped on the page: boot its world as a new game (here, if this is one)
     const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((q) => /\.(png|jpe?g|webp|gif)$/i.test(q.name));
     if (!f) return;
     e.preventDefault();
-    worldFromImage(f).then((r) => toast('Imported a ' + r.cols + ' x ' + r.rows + ' world')).catch((err) => toast(String(err.message || err)));
+    (BOOT === 'import' ? worldFromImage(f) : bootImportImage(f)).catch((err) => toast(String(err.message || err)));
   });

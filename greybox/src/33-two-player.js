@@ -10,7 +10,7 @@
     on = on === undefined ? !TWO.on : !!on;
     if (on === TWO.on) return TWO.on;
     if (on) {
-      const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
+      const pads = [...gamepads()].filter((g) => g && g.connected);
       const p2pad = pads.length >= 2 ? pads[1] : pads.length === 1 && device !== 'pad' ? pads[0] : pads[1] || null;
       TWO.padIndex = p2pad ? p2pad.index : -1;
       if (!TWO.ctx) {   // build player two the first time: a skeleton, a body state, an animation state
@@ -56,7 +56,7 @@
     const I = TWO.input;
     for (const k in I) if (typeof I[k] === 'boolean') I[k] = false;
     I.mx = I.my = 0; I.emote = false;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pads = gamepads();
     const gp = pads && TWO.padIndex >= 0 ? pads[TWO.padIndex] : null;
     if (!gp || !gp.connected) {   // grab the first controller that isn't hers once one appears
       for (const g of pads || []) if (g && g.connected && g.buttons.some((b) => b.pressed) && (device !== 'pad' || g.index !== padInUse())) TWO.padIndex = g.index;
@@ -72,7 +72,7 @@
     I.jump = edge(0); I.crouch = edge(1); I.roll = edge(5); I.kick = edge(2);
     if (edge(12)) I.emote = 0; if (edge(15)) I.emote = 1; if (edge(13)) I.emote = 2; if (edge(14)) I.emote = 3;
   }
-  const padInUse = () => { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of pads || []) if (g && g.connected && g.index !== TWO.padIndex) return g.index; return -1; };
+  const padInUse = () => { const pads = gamepads(); for (const g of pads || []) if (g && g.connected && g.index !== TWO.padIndex) return g.index; return -1; };
   function updateP2(dt) {
     if (!TWO.on) return;
     readP2();

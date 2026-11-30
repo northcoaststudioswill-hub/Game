@@ -38,5 +38,21 @@ module.exports = { tests: [
     await t.page.waitForFunction(() => window.greybox && window.greybox.imported && window.greybox.imported.last, null, { timeout: 20000 });
     t.ok(await t.page.evaluate(() => greybox.imported.last.cols === 10), 'the new game built the 10-wide world');
     fs.rmSync(dest, { recursive: true, force: true });
+  } },
+  { name: 'booting an import opens it as its own new game; the running one waits untouched', run: async (t) => {
+    const before = await t.ev(() => ({ solids: greybox.solids.length, pos: greybox.player.pos.toArray() }));
+    await t.ev(() => greybox.test.hold(false));   // let real time run, as in play
+    await t.ev(() => greybox.kit.bootImport({ grid: ['##########', '#........#', '#..~~~...#', '#..~~~.T.#', '#........#', '##########'], legend: { '#': 'wall', '.': 'grass', '~': 'water', T: 'tree' }, cell: 2 }));
+    let child = null;
+    for (let i = 0; i < 60 && !child; i++) { await t.page.waitForTimeout(250); child = t.page.frames().find((f) => /boot=import/.test(f.url())); }
+    t.ok(!!child, 'a new instance booted');
+    await child.waitForFunction(() => window.greybox && window.greybox.imported && window.greybox.imported.last, null, { timeout: 20000 });
+    const c = await child.evaluate(() => ({ cols: greybox.imported.last.cols, booted: greybox.booted, city: greybox.kit.modules.city, yard: greybox.kit.modules.yard }));
+    t.ok(c.cols === 10 && c.booted && !c.city && !c.yard, 'it built the world on a clean engine: ' + JSON.stringify(c));
+    const during = await t.ev(() => ({ solids: greybox.solids.length, booted: greybox.kit.booted }));
+    t.ok(during.solids === before.solids && during.booted, 'the running game is untouched and paused');
+    await t.ev(() => greybox.kit.closeImport());
+    t.ok(await t.ev(() => !greybox.kit.booted && !document.querySelector('iframe')), 'closed, back to the game');
+    await t.ev(() => greybox.test.hold(true));
   } }
 ] };

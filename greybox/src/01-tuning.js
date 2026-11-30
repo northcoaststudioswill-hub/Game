@@ -8,7 +8,12 @@
        tune:    starting values for anything in TUNE below
      Modules that are off are never built (yard, city, city life, security, props, goals) or are hidden, parked well
      below the world and never updated (mount, dog, creatures, physics toys), so nothing that refers to them breaks. */
-  const CFG = window.GREYBOX_CONFIG || {};
+  // Booted as an import (index.html?boot=import, see IMPORT): a clean new game, every module off, the world arrives by message.
+  const BOOT = (() => { try { return new URLSearchParams(location.search).get('boot'); } catch (err) { return null; } })();
+  const CFG = BOOT === 'import'
+    ? { title: 'Imported world', forms: [], hero: (window.GREYBOX_CONFIG || {}).hero, noShowcaseCrew: true, noShowcaseMission: true, noShowcaseGym: true,
+        modules: Object.fromEntries(['yard', 'city', 'cityLife', 'security', 'mount', 'dog', 'critters', 'props', 'physicsToys', 'goals', 'shapeshift', 'shifts', 'powers', 'shibaTail', 'items', 'stretch'].map((k) => [k, false])) }
+    : window.GREYBOX_CONFIG || {};
   const MOD = Object.assign({ yard: true, city: true, cityLife: true, security: true, mount: true, dog: true, critters: true, props: true,
     physicsToys: true, goals: true, shapeshift: true, shifts: true, powers: true, shibaTail: true, items: true, stretch: true }, CFG.modules || {});
   MOD.cityLife = MOD.cityLife && MOD.city;           // traffic and people need the city

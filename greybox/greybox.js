@@ -24,7 +24,12 @@
        tune:    starting values for anything in TUNE below
      Modules that are off are never built (yard, city, city life, security, props, goals) or are hidden, parked well
      below the world and never updated (mount, dog, creatures, physics toys), so nothing that refers to them breaks. */
-  const CFG = window.GREYBOX_CONFIG || {};
+  // Booted as an import (index.html?boot=import, see IMPORT): a clean new game, every module off, the world arrives by message.
+  const BOOT = (() => { try { return new URLSearchParams(location.search).get('boot'); } catch (err) { return null; } })();
+  const CFG = BOOT === 'import'
+    ? { title: 'Imported world', forms: [], hero: (window.GREYBOX_CONFIG || {}).hero, noShowcaseCrew: true, noShowcaseMission: true, noShowcaseGym: true,
+        modules: Object.fromEntries(['yard', 'city', 'cityLife', 'security', 'mount', 'dog', 'critters', 'props', 'physicsToys', 'goals', 'shapeshift', 'shifts', 'powers', 'shibaTail', 'items', 'stretch'].map((k) => [k, false])) }
+    : window.GREYBOX_CONFIG || {};
   const MOD = Object.assign({ yard: true, city: true, cityLife: true, security: true, mount: true, dog: true, critters: true, props: true,
     physicsToys: true, goals: true, shapeshift: true, shifts: true, powers: true, shibaTail: true, items: true, stretch: true }, CFG.modules || {});
   MOD.cityLife = MOD.cityLife && MOD.city;           // traffic and people need the city
@@ -1100,10 +1105,12 @@
   const padLB = { down: false, start: 0, fired: false };
   const padY = { down: false, start: 0, fired: false };
   const dz = (v) => { const a = Math.abs(v); return a < TUNE.deadzone ? 0 : Math.sign(v) * (a - TUNE.deadzone) / (1 - TUNE.deadzone); };
+  // Controllers, if the browser lets this page have them (a frame without permission, or none plugged in: none).
+  function gamepads() { try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (err) { return []; } }
   function readPad() {
     const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false, lb: false, rb: false };
     const nowMs = performance.now();
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const list = gamepads();
     let gp = null;
     for (const g of list) if (g && g.connected && !(TWO.on && g.index === TWO.padIndex)) { gp = g; if (g.mapping === 'standard') break; }   // not player two's
     if (!gp) return out;
@@ -7081,7 +7088,7 @@
   // Is the use button still held? (for wrap and bind)
   function useHeld() {
     if (STRETCH.held.mouse || STRETCH.held.touch || (typeof keys !== 'undefined' && keys.has('KeyF'))) return true;
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const list = gamepads();
     for (const g of list) if (g && g.connected && g.buttons[2] && g.buttons[2].pressed) return true;
     return false;
   }
@@ -9950,7 +9957,7 @@
   const aimHeld = () => AIMIN.mouse || AIMIN.touch || padLT();
   const AIMIN = { mouse: false, touch: false };
   function padLT() {
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const list = gamepads();
     for (const g of list) if (g && g.connected && g.buttons[6] && (g.buttons[6].pressed || g.buttons[6].value > 0.5)) return true;
     return false;
   }
@@ -10323,10 +10330,12 @@
                                   Kinds: floor, grass, path, sand, wall, building, water, tree, bush, rock, void.
        kit.worldFromImage(src, opts)  a picture of a world (a screenshot or map: URL, File, Blob or <canvas>), read by
                                   colour into such a grid: blue water, greens grass and trees, browns paths, greys walls
-       Drop a PNG or JPG onto the page and the world is built there and then.
+       kit.bootImport(world) / kit.bootImportImage(src)  boot it as a NEW game in a cartridge window over this one: the
+                                  engine and the running game are left untouched (dropping a PNG or JPG does this)
      The import tool (node import_game.js your-game.html) opens any HTML game, plays a few keys to reach its world,
      captures it (or asks the game's window.greyboxWorld() for exact tiles) and writes a greybox game with it baked in.
-     Another import replaces the last one (walls, ground, trees; water stays). */
+     Inside a game's own code, worldFromGrid builds into that game (a booted import uses it to build itself); another
+     call replaces the last one (walls, ground, trees; water stays). */
   const IMPORT = { solids: [], meshes: [], pieces: [], last: null };
   const KIND = { floor: 1, grass: 1, path: 1, sand: 1, wall: 1, building: 1, water: 1, tree: 1, bush: 1, rock: 1, void: 1, object: 1 };
   const KIND_H = { wall: 3, building: 4.5, rock: 0.9, bush: 0.7, object: 1 };
@@ -10456,11 +10465,59 @@
     const W = gridFromPixels(data, c.width, c.height, opts);
     return worldFromGrid(W, opts);
   }
-  window.addEventListener('drop', (e) => {   // a picture dropped on the page: build its world
+  /* Booting an import: a new instance of the engine in a cartridge window over this one (index.html?boot=import), so
+     the running game and the engine are left exactly as they were. This game pauses underneath; Close (or Escape)
+     comes back to it. The world goes over by message, which works from disk too. */
+  const BOOTED = { frame: null, world: null };
+  function bootImport(world, opts) {
+    if (BOOTED.frame) closeImport();
+    const W = Object.assign({}, world, opts || {});
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0c0f12';
+    const f = document.createElement('iframe');
+    f.allow = 'gamepad; autoplay; fullscreen';   // before it loads, so its controller works
+    f.title = 'Imported world';
+    f.style.cssText = 'width:100%;height:100%;border:0;display:block';
+    f.src = location.pathname + '?boot=import';
+    const close = document.createElement('button');
+    close.type = 'button'; close.textContent = 'Close'; close.style.cssText = 'position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:61;padding:8px 14px';
+    close.addEventListener('click', closeImport);
+    wrap.append(f, close); document.body.appendChild(wrap);
+    BOOTED.frame = wrap; BOOTED.iframe = f; BOOTED.world = W;
+    f.addEventListener('load', () => { try { f.contentWindow.focus(); } catch (err) { /* cross-origin from disk: focus by clicking */ } });
+    toast('Booting the imported world');
+    return f;
+  }
+  function closeImport() {
+    if (!BOOTED.frame) return;
+    BOOTED.frame.remove(); BOOTED.frame = BOOTED.iframe = null;
+    last = performance.now();   // no giant first frame after the pause
+    toast('Back');
+  }
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'greybox-ready' && BOOTED.iframe && e.source === BOOTED.iframe.contentWindow) e.source.postMessage({ type: 'greybox-world', world: BOOTED.world }, '*');
+    else if (d.type === 'greybox-close' && BOOTED.iframe && e.source === BOOTED.iframe.contentWindow) closeImport();
+    else if (d.type === 'greybox-world' && BOOT === 'import' && !IMPORT.last) {   // we are the booted instance: build what we were sent
+      const r = worldFromGrid(d.world);
+      toast('Imported: ' + r.cols + ' x ' + r.rows + ' tiles');
+    }
+  });
+  if (BOOT === 'import') {   // tell whoever booted us that we are ready for the world; Escape asks to close
+    setTimeout(() => { try { window.parent.postMessage({ type: 'greybox-ready' }, '*'); } catch (err) { /* not in a frame */ } }, 0);
+    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('help').hidden) window.parent.postMessage({ type: 'greybox-close' }, '*'); });
+  }
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && BOOTED.frame) closeImport(); });
+  async function bootImportImage(src, opts) {
+    const c = await imageToCanvas(src);
+    const W = gridFromPixels(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height, opts);
+    return bootImport(W, opts);
+  }
+  window.addEventListener('drop', (e) => {   // a picture dropped on the page: boot its world as a new game (here, if this is one)
     const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((q) => /\.(png|jpe?g|webp|gif)$/i.test(q.name));
     if (!f) return;
     e.preventDefault();
-    worldFromImage(f).then((r) => toast('Imported a ' + r.cols + ' x ' + r.rows + ' world')).catch((err) => toast(String(err.message || err)));
+    (BOOT === 'import' ? worldFromImage(f) : bootImportImage(f)).catch((err) => toast(String(err.message || err)));
   });
   /* ---------------------------------------------------------------- ASSETS
      The path from greybox to real art. Needs vendor/GLTFLoader.js (three.js's glTF loader, loaded by the page).
@@ -10920,7 +10977,7 @@
     on = on === undefined ? !TWO.on : !!on;
     if (on === TWO.on) return TWO.on;
     if (on) {
-      const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
+      const pads = [...gamepads()].filter((g) => g && g.connected);
       const p2pad = pads.length >= 2 ? pads[1] : pads.length === 1 && device !== 'pad' ? pads[0] : pads[1] || null;
       TWO.padIndex = p2pad ? p2pad.index : -1;
       if (!TWO.ctx) {   // build player two the first time: a skeleton, a body state, an animation state
@@ -10966,7 +11023,7 @@
     const I = TWO.input;
     for (const k in I) if (typeof I[k] === 'boolean') I[k] = false;
     I.mx = I.my = 0; I.emote = false;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pads = gamepads();
     const gp = pads && TWO.padIndex >= 0 ? pads[TWO.padIndex] : null;
     if (!gp || !gp.connected) {   // grab the first controller that isn't hers once one appears
       for (const g of pads || []) if (g && g.connected && g.buttons.some((b) => b.pressed) && (device !== 'pad' || g.index !== padInUse())) TWO.padIndex = g.index;
@@ -10982,7 +11039,7 @@
     I.jump = edge(0); I.crouch = edge(1); I.roll = edge(5); I.kick = edge(2);
     if (edge(12)) I.emote = 0; if (edge(15)) I.emote = 1; if (edge(13)) I.emote = 2; if (edge(14)) I.emote = 3;
   }
-  const padInUse = () => { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of pads || []) if (g && g.connected && g.index !== TWO.padIndex) return g.index; return -1; };
+  const padInUse = () => { const pads = gamepads(); for (const g of pads || []) if (g && g.connected && g.index !== TWO.padIndex) return g.index; return -1; };
   function updateP2(dt) {
     if (!TWO.on) return;
     readP2();
@@ -11224,6 +11281,7 @@
   }
   function frameBody(now) {
     if (TEST.hold && !TEST.stepping) return;
+    if (BOOTED.frame && !TEST.stepping) { last = now; return; }   // an imported world is booted on top: this game waits
     const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
     last = now;
     readInput();
@@ -11439,6 +11497,7 @@
     on: (name, f) => EVT.on(name, f),
     crew: (role, x, z, opts) => makeCrew(role, x, z, opts), crewList: () => PEDS.filter((p) => isCrew(p) && !p.off).map((p) => ({ role: p.crew ? p.crew.role : 'tech', hp: p.hp, out: !!p.out, mode: p.crew ? p.crew.mode : p.tech.state, pos: p.pos.clone() })),
     worldFromGrid: (w, opts) => worldFromGrid(w, opts), worldFromImage: (src, opts) => worldFromImage(src, opts), clearImport: () => clearImport(),
+    bootImport: (w, opts) => bootImport(w, opts), bootImportImage: (src, opts) => bootImportImage(src, opts), closeImport: () => closeImport(), get booted() { return !!BOOTED.frame; },
     twoPlayer: (on) => twoPlayer(on), get player2() { return TWO.ctx ? TWO.ctx.P : null; },
     door: (x, z, opts) => addDoor(x, z, opts), key: (name, x, y, z) => placeKey(name, x, y, z), switch: (x, y, z, opts) => addSwitch(x, y, z, opts),
     setSwitch: (id, on) => { const s = LK.switches.find((q) => q.id === id); if (s) flipSwitch(s, on); return !!s; },
@@ -11466,7 +11525,7 @@
     quality: (v) => { if (v) setQuality(v); return QL.want === 'auto' ? 'auto (' + QL.tier + ')' : QL.tier; }, renderStats: () => batchStats(),
     teleport: (x, y, z) => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
-  window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { kit: KIT, booted: BOOT === 'import', get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; }, assets: ASSET, two: TWO, imported: IMPORT, level: LK, crew: CREW, items: ITEMS, stretch: STRETCH, lock: LOCK, missions: MISSIONS, saves: SAVE, respawnAt: RESPAWN, aimInput: AIMIN, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },

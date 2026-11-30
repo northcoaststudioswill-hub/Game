@@ -26,7 +26,7 @@ module.exports = { tests: [
     t.ok(!!h && h.nz === 1, 'hanging on the far edge: ' + JSON.stringify(h));
   } }, G),
   Object.assign({ name: 'jumping at speed beside a wall she runs along it, then kicks off', run: async (t) => {
-    await t.ev(() => { greybox.kit.box(2, 0, 10, 1, 4, 16); }); await at(t, 1.2, -2); await t.step(0.3);
+    await t.ev(() => { greybox.kit.box(22, 0, 10, 1, 4, 16); }); await at(t, 21.2, -2); await t.step(0.3);   // clear of the template's walkers
     await t.down('ShiftLeft'); await t.down('KeyW'); await t.step(1.4);
     await t.key('Space'); await t.step(0.25);
     if (!(await t.ev(() => !!greybox.player.wallrun || !greybox.player.grounded))) { await t.key('Space'); await t.step(0.25); }   // a missed press: once more

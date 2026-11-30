@@ -80,7 +80,7 @@ const READER = [grab(/function classify\([\s\S]*?\n  }\n/), grab(/function gridF
   const out = path.join(dest, name), picture = world.picture; delete world.picture;
   if (picture) fs.writeFileSync(path.join(out, 'world.png'), Buffer.from(picture.split(',')[1], 'base64'));
   fs.writeFileSync(path.join(out, 'world.js'), '/* The world imported from ' + path.basename(file) + ' (' + world.how + ') by import_game.js.\n   Edit freely: each string is a row of tiles; legend says what each letter is, colors its colour. */\nwindow.GREYBOX_WORLD = ' + JSON.stringify(world, null, 1).replace(/\n\s+"/g, ' "') + ';\n');
-  fs.writeFileSync(path.join(out, 'game.js'), "/* An imported world (world.js). Your own game code goes here, after it is built. */\n(function () {\n  const kit = window.greybox.kit;\n  const w = kit.worldFromGrid(window.GREYBOX_WORLD);\n  kit.toast('Imported: ' + w.cols + ' x ' + w.rows + ' tiles');\n})();\n");
+  fs.writeFileSync(path.join(out, 'game.js'), "/* An imported world (world.js). Your own game code goes here, after it is built. */\n(function () {\n  if (window.greybox.booted) return;\n  const kit = window.greybox.kit;\n  const w = kit.worldFromGrid(window.GREYBOX_WORLD);\n  kit.toast('Imported: ' + w.cols + ' x ' + w.rows + ' tiles');\n})();\n");
   let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   html = html.replace('<script src="game.js"></script>', '<script src="world.js"></script>\n<script src="game.js"></script>');
   fs.writeFileSync(path.join(out, 'index.html'), html);

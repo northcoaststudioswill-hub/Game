@@ -883,7 +883,7 @@
   const aimHeld = () => AIMIN.mouse || AIMIN.touch || padLT();
   const AIMIN = { mouse: false, touch: false };
   function padLT() {
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const list = gamepads();
     for (const g of list) if (g && g.connected && g.buttons[6] && (g.buttons[6].pressed || g.buttons[6].value > 0.5)) return true;
     return false;
   }

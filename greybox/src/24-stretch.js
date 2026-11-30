@@ -24,7 +24,7 @@
   // Is the use button still held? (for wrap and bind)
   function useHeld() {
     if (STRETCH.held.mouse || STRETCH.held.touch || (typeof keys !== 'undefined' && keys.has('KeyF'))) return true;
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const list = gamepads();
     for (const g of list) if (g && g.connected && g.buttons[2] && g.buttons[2].pressed) return true;
     return false;
   }
