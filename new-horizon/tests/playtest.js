@@ -193,9 +193,10 @@ const CHECKS = [
     const c = await p.evaluate(() => { const rc = window.__api.RUN().clues[0]; return [rc.at[0], rc.at[1], rc.at[2], rc.c.id]; });
     await FLOOD.tp(p, c[1] + 0.5, c[2], c[0]); await wait(p, 600); await p.keyboard.press('e'); await wait(p, 600);
     const j = await p.evaluate((id) => { const j = JSON.parse(localStorage.getItem('nh.journal') || '{}'); return j[id] && j[id].title; }, c[3]);
+    const jdiag = await p.evaluate((c) => { const G = window.__G(), E = G.ezra; return JSON.stringify({ at: c, ez: [E.deck, +E.x.toFixed(2), +E.z.toFixed(2)], run: G.running, over: G.over, climb: !!G.climb, rd: !!E.m.rd, vault: !!G.vault, toast: G.toast && G.toast.name }); }, c);
     await FLOOD.tp(p, 30, 10, 'C'); await p.evaluate(() => { window.__G().t = 380; }); await wait(p, 4000);
     const pw = await p.evaluate(() => [window.__DECKS.C.powerOut, window.__G().torchOn]);
-    const fails = []; if (!over) fails.push('vault'); if (!j) fails.push('journal entry'); if (!pw[0] || !pw[1]) fails.push('power out / flashlight ' + pw);
+    const fails = []; if (!over) fails.push('vault'); if (!j) fails.push('journal entry ' + jdiag); if (!pw[0] || !pw[1]) fails.push('power out / flashlight ' + pw);
     if (fails.length) return fails.join(', ');
     return p.errs.length ? p.errs[0] : true;
   }],
