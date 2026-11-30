@@ -58,7 +58,7 @@ let talkCool=null;
 (()=>{const ts=talkStart;talkStart=function(who){const r0=ts.apply(this,arguments);talkCool={who,x:C.x,y:C.y};return r0}})();
 /* ---------------- out there ---------------- */
 (()=>{const nu=nbUpdate;nbUpdate=function(dt){const keep=(RUN.npcs||[]).filter(n=>!n.hidden&&Math.hypot(n.x-C.x,n.y-C.y)<70).map(n=>[n,n.x,n.y]);nu(dt);for(const[n,x,y]of keep){if(Math.hypot(n.x-C.x,n.y-C.y)<70){n.x=x;n.y=y;n.yaw=Math.atan2(C.x-n.x,C.y-n.y)}}}})();
-(()=>{const nn=nbNear;nbNear=function(){const r0=nn();if(r0)return r0;let b=null,bd=42;for(const n of RUN.npcs||[]){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d<bd){bd=d;b=n}}if(!b)return null;
+(()=>{const nt=nearThing;nearThing=function(){const r0=nt.apply(this,arguments);if(r0||!RUN||RUN.inside)return r0;let b=null,bd=42;for(const n of RUN.npcs||[]){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d<bd){bd=d;b=n}}if(!b)return null;
  const s=nbS(b.id),q=nbQ(b.id);return{k:'npc',nb:b,n:(q&&s.given&&nbReady(b.id)?'GIVE TO ':'MEOW AT ')+b.B.n}}})();
 function unstick(dt){if(coop()||C.down||RUN.search||RUN.inside)return;const push=Math.abs(IN.mx||0)+Math.abs(IN.my||0)>.5;const u=RUN.stk||(RUN.stk={x:C.x,y:C.y,t:0});
  if(!push){u.t=0;u.x=C.x;u.y=C.y;return}if(Math.hypot(C.x-u.x,C.y-u.y)>3){u.t=0;u.x=C.x;u.y=C.y;return}u.t+=dt;
