@@ -16,7 +16,7 @@
     for (const c of gb.character.ALL) {
       if (c.off || !c.state || c.posedBy) continue;   // posedBy: a kit draws it some other way (a beast form)
       as(c, () => {
-        pose(dt, t); poseFlinch(); shoulderRhythm();
+        pose(dt, t); poseFlinch(); shoulderRhythm(); plantOnGround(dt);
         for (const f of AFTER) f(c, dt, t);
       });
     }
