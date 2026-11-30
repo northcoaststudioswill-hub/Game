@@ -2038,6 +2038,7 @@ function atmoTick(dt) {
   ATMO.motes.geometry.attributes.position.needsUpdate = true;
 }
 const _silA = new THREE.Color();
+let blockersFreed = false;
 if (HL) {
   acidPool(-2.5, -20.5, 1.5); acidPool(3.2, -16.5, 1.2);
   // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
@@ -2070,12 +2071,19 @@ if (HL) {
         'He\'s right. That\'s the first thing anyone down here has said to me that I can\'t argue with.');
       G.musicForce = null;
     },
-    clear() { say(countLine(this.c0, G.count), L('DERYA~', 'Well. Fletcher\'s going to be in a mood.'), L('NOOR~', 'Skiff\'s warm. Get back to the pad before your filter quits.'));
-      objective('Back to the pad'); HBS.extract = true; } });
+    clear() { say(countLine(this.c0, G.count), L('DERYA~', 'Well. Fletcher\'s going to be in a mood.'), L('DERYA~', 'I\'m taking the Gannet home before he wakes up and blames the pilot. He always blames the pilot.'),
+        L('NOOR~', 'Skiff\'s warm. Get back to the pad before your filter quits.'), L('NOOR~', '...That counter was clean. Don\'t let it go to your head. Your head\'s already full.'));
+      objective('Back to the pad'); HBS.extract = true; HBS.gannetLift = 0; SFX.rumble(3); } });
 }
 function hbTake(it) {
   if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
     if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
+  // Bible: "working stiff, bad at it". The first plate she grabs by the face, not the seam, and it goes back in the grit.
+  if (HL && it.kind === 'plate' && !HBS.beats.fumble) { HBS.beats.fumble = 1; SFX.clang(); shake(.15); puff(it.g.position.x, .1, it.g.position.z, DUST, 6, .8, 1, .5);
+    say('I get my hands under it like a door I\'m holding for someone. It folds the wrong way, slides, and goes back in the grit.',
+      L('NOOR~', 'Seam side. Grab it by the seam. Cordon really doesn\'t teach you anything useful, does it.'),
+      'Twenty-one years in the Cordon. Beaten by a sheet of metal on my first morning.');
+    hint(`${KEY.use} again · by the seam this time`, 4); return; }
   it.taken = true; it.g.visible = false; SFX.ui();
   if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + .45); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
@@ -2113,6 +2121,8 @@ function hbFilter(dt) {
     p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!S.beats.choke) { S.beats.choke = 1; say('The filter\'s gone. The air tastes like a battery and burns like an argument.'); hint('Filter empty · find a yellow canister or get to the pad', 5); }
   }
+  if (HL && S.filter < .62 && !S.beats.gauge) { S.beats.gauge = 1; say('Filter at sixty. Plenty. In the Cordon sixty on a boarding pack meant lunch and a second boarding.',
+      L('NOOR~', 'That\'s not a fuel gauge. Below half it fouls twice as fast. Sixty means you\'ve got about a third of what you think.'), 'Wonderful. Arithmetic, but hostile.'); }
   if (S.filter < .25 && !S.beats.low) { S.beats.low = 1; say(L('NOOR~', 'Your filter\'s under a quarter. That\'s not a suggestion.')); }
 }
 function hbPayout(site) {
@@ -2126,10 +2136,19 @@ if (HL) MH.update = dt => {
   hbFilter(dt);
   // the Gannet comes down
   if (S.gannetCalled && !S.gannetLanded) {
-    S.gannetT += dt; const s = S.gannetShip, k = clamp(S.gannetT / 5, 0, 1);
-    s.position.y = lerp(40, .2, 1 - (1 - k) * (1 - k)); S.flame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.05);
-    if (k >= 1) { S.gannetLanded = true; S.flame.visible = false; SFX.clang(); shake(.5); blockers.push({ x0: 11, x1: 15, z0: -17.8, z1: -12.2 }); }
+    S.gannetT += dt; const s = S.gannetShip; S.flame.scale.setScalar(1 + Math.sin(G.t * 40) * .2);
+    // Derya circles the site once, low, looking it over (she's the best pilot on Harbor and she wants you to know), then sets down
+    if (S.gannetT < 4.5) { const a = S.gannetT / 4.5 * Math.PI * 2 - Math.PI / 2; s.position.set(Math.cos(a) * 20, 26 - S.gannetT * 1.5, -22 + Math.sin(a) * 16); s.rotation.y = -a; s.rotation.z = .35; shake(.02);
+      if (!S.beats.flyby && S.gannetT > 1.2) { S.beats.flyby = 1; say(L('DERYA~', 'Nice wreck. I\'ll take the nose, you take the rest. That\'s what you do now, isn\'t it? The rest.')); } }
+    else { const k = clamp((S.gannetT - 4.5) / 4, 0, 1); s.rotation.y = damp(s.rotation.y, 0, 3, dt); s.rotation.z = damp(s.rotation.z, 0, 3, dt);
+      s.position.set(lerp(20, 13, k), lerp(19.2, .2, 1 - (1 - k) * (1 - k)), lerp(-22, -15, k)); shake(.05);
+      if (k >= 1) { S.gannetLanded = true; S.flame.visible = false; SFX.clang(); shake(.5); puff(13, .2, -15, DUST, 18, 2.5, 2.5, .8); blockers.push({ x0: 11, x1: 15, z0: -17.8, z1: -12.2 }); } }
   }
+  // and after the fight, Derya lifts the Gannet out without its crew
+  if (S.gannetLift !== undefined && S.gannetShip.visible) { S.gannetLift += dt; const s = S.gannetShip, k = S.gannetLift; S.flame.visible = true; S.flame.scale.setScalar(1.2 + Math.sin(G.t * 40) * .2);
+    s.position.y = .2 + k * k * 2.2; s.position.z = -15 - k * k * 3; s.rotation.x = -Math.min(.4, k * .1);
+    if (k < .6) shake(.05); if (k > 1.5 && !blockersFreed) { blockersFreed = true; const i = blockers.findIndex(b => b.x0 === 11 && b.z0 === -17.8); if (i >= 0) blockers.splice(i, 1); }
+    if (s.position.y > 60) s.visible = false; }
   // extraction
   if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
     S.done = true; G.input = false; SFX.rumble(2.5);
@@ -2220,6 +2239,12 @@ if (HL) MH.boss = dt => {
     say(L('FLETCHER!', 'Gannet! Off the lander, all of you! She\'s one convict!'), 'He\'s right. I\'m one convict. I am also extremely annoyed.');
     spawnEnemy('rival', 13.5, -12.5).wake = .3; spawnEnemy('rival', 12, -17.8).wake = .6;
   }
+  // stage three: a quarter left, he tears a strut off the wreck and swings that instead; and he stops waiting between charges
+  if (HBS.p2 && !HBS.p3 && B.hp < B.T.hp * .25) {
+    HBS.p3 = true; B.T = { ...B.T, reach: 2.9, dmg: 26, windup: .8, speed: 2.6 }; SFX.clang(); shake(.35); debris(B.x, 1.4, B.z, 10, 0x9a968c, 4);
+    if (B.h.parts && B.h.parts.rFore) { const strut = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, 2.2), M.beam); strut.position.set(0, -.3, .9); B.h.parts.rFore.add(strut); }
+    say(L('FLETCHER!', 'You think the wreck\'s yours? Have some.'), 'He rips a strut off the lander one-handed. One point one g, and he does it one-handed.', 'Longer reach, slower swing. He\'ll come twice now. Don\'t be where he\'s looking.');
+    HBS.chT = 1.2; }
   // the charge: a lane lights up on the ground, then he comes down it
   HBS.chT = (HBS.chT === undefined ? 5 : HBS.chT) - dt;
   const d = Math.hypot(p.x - B.x, p.z - B.z);
@@ -2227,7 +2252,7 @@ if (HL) MH.boss = dt => {
     const a = Math.atan2(p.x - B.x, p.z - B.z), len = Math.min(d + 2, 14);
     const lane = new THREE.Mesh(new THREE.BoxGeometry(1.1, .03, len), new THREE.MeshBasicMaterial({ color: 0xff3a14, transparent: true, opacity: .5, depthWrite: false }));
     lane.position.set(B.x + Math.sin(a) * len / 2, .04, B.z + Math.cos(a) * len / 2); lane.rotation.y = a; scene.add(lane);
-    HBS.chg = { t: 0, a, lane, hit: false }; B.wake = 2; B.yaw = a; B.charging = false; B.chargeWall = false; SFX.warn(true);
+    HBS.chg = { t: 0, a, lane, hit: false, second: !!HBS.second }; HBS.second = false; B.wake = 2; B.yaw = a; B.charging = false; B.chargeWall = false; SFX.warn(true);
     if (!HBS.beats.charge) { HBS.beats.charge = 1; hint(`Red lane: he's about to charge · ${KEY.dg} out of it`, 4); }
   }
   const c = HBS.chg;
@@ -2238,7 +2263,7 @@ if (HL) MH.boss = dt => {
       B.charging = true; B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
       if (!c.hit && Math.hypot(p.x - B.x, p.z - B.z) < 1.35) { c.hit = true; if (hurtPlayer(20, Math.sin(c.a) * 2, Math.cos(c.a) * 2)) { if (!SAVE.boots) playerKnockdown(Math.sin(c.a) * 7, Math.cos(c.a) * 7); else SFX.big(); } }
     } else { scene.remove(c.lane); HBS.chg = null; B.wake = 0; B.charging = false; B.vx *= .2; B.vz *= .2;
-      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); smoke(B.x, 1.4, B.z, 4, .5, 1.4, 4); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
+      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); smoke(B.x, 1.4, B.z, 4, .5, 1.4, 4); } HBS.chT = HBS.p3 && !c.second ? .45 : HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8); HBS.second = HBS.p3 && !c.second;
       if (!c.hit && !HBS.beats.missed) { HBS.beats.missed = 1; say('He hits the wreck behind me instead. It doesn\'t move. Neither, for a second, does he.'); B.state = 'stagger'; B.st = -.6; } }
   }
 };
