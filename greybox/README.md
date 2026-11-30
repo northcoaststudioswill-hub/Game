@@ -70,6 +70,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `building(x0, z0, x1, z1, h, opts)` | A building on a 0.15 m kerb; `opts`: `color`, `parapet`, `pipes: [[face, offset]]` (climbable), `balconies: [faces]`, `roof: [[x, z, 'ac' \| 'vent' \| 'tank' \| 'antenna' \| 'access' \| 'helipad']]`, `door: [face, offset]`, `name` |
 | `fireEscape(x, z, face, floors)` | Switchback stairs up a wall from corner x, z on face `'n'`, `'s'`, `'e'` or `'w'` |
 | `zipline([x, y, z], [x, y, z])` | A cable to grab and ride from the first point to the second |
+| `worldFromGrid(world)`, `worldFromImage(src)`, `clearImport()` | Other games' worlds as 3D levels: see Importing below |
 | `crew(role, x, z, opts)`, `crewList()` | Scouts and Techs that fight back: see Crew below |
 | `door`, `key`, `switch`, `lift`, `breakable`, `water`, `boat` | See Level kit below |
 | `pole(x, z, height, y0)`, `bar(x, y, z, length, alongX, posts)`, `ladder(x, z, height, alongX, y0)` | A pole to climb and spin round, a bar to swing on, a ladder |
@@ -134,6 +135,30 @@ Movement every game gets (no module to switch on):
 | `boat(x, z, w, d, { loop })` | A raft on that water, drifting with its current (a river sends it back to the start at the far end); she can stand on it and ride |
 
 Saves keep levers, unlocked doors and broken walls. New events: `switch`, `unlock`, `break`.
+
+### Importing other games' worlds
+
+Bring a world built in another HTML/JS game (like the Pocket Lantern cartridges) into greybox as a 3D level.
+
+    node import_game.js path/to/game.html --keys "ArrowRight,z,wait:1500,z*4" --name my-world
+
+It opens the game in a headless browser, presses the keys you give it to get to the world (`key*N` repeats,
+`wait:ms` pauses), then takes the world in one of two ways and makes a new greybox game with it baked in (`world.js`,
+a grid you can edit by hand), which opens straight from disk:
+- **Exact**: if the game defines `window.greyboxWorld()`, it returns the tiles itself:
+
+      window.greyboxWorld = () => ({ grid: ['#####', '#..~#', '#.T.#'], legend: { '#': 'wall', '.': 'grass', '~': 'water', T: 'tree' },
+                                    colors: { '#': '#7b8189' }, cell: 2, spawn: [1, 1] });
+
+- **From the picture**: otherwise it reads the largest canvas the game has made (off-screen ones too, like a baked
+  map) by colour: blue is water, greens are grass and (dark) trees, browns are paths and sand, greys are walls, very
+  dark is nothing. It reads top-down views best; `--canvas screen`, `--crop x,y,w,h` and `--cells N` aim it. Side-on
+  screens (title cards, stories) come out as odd fields.
+
+In a running game: `kit.worldFromGrid(world)` builds a grid like the one above (kinds: floor, grass, path, sand, wall,
+building, water, tree, bush, rock, object, void; `heights`, `climbable`, `waterDepth` options), `kit.worldFromImage(src)`
+reads a picture (a URL, a File or a canvas), and dropping a PNG or JPG onto the page builds it there and then. Each
+import replaces the last; the ground keeps the game's own colours. Event: `import`.
 
 ### Save, checkpoints and missions
 
@@ -372,7 +397,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 87 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, the crew, forms, powers, security, the template game and its
+`tests/` runs the kit in a headless browser: 90 checks of movement, parkour, momentum, fighting moves, swimming and climbing, saves and missions, the level kit, the crew, importing, forms, powers, security, the template game and its
 four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
@@ -829,6 +854,7 @@ them.
 | greybox-v17 | `d7a1dd0` | Level kit: doors, gates, keys, lever switches, lifts, breakable wood / glass / concrete with debris, placeable water with currents, boats |
 | greybox-v18 | `7bab9ac` | Crew kit: Scouts and an upgraded Tech that fight readably, radio, search, use doors and levers, and can be disarmed |
 | greybox-v19 | `aa4965d` | Bot playtest on a virtual Xbox controller; fixes: a freeze on controller-only play, ragdoll speed after load or teleport; the loop survives errors |
+| greybox-v20 | (this commit) | Importing other games' worlds: grid or picture to a 3D level, the import_game.js tool, window.greyboxWorld() for exact tiles |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
