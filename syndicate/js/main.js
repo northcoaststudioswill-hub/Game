@@ -151,8 +151,8 @@
   G._pad = { nav: (x, y) => navigate(x, y), back: padBack, list: () => menuButtons() };
   function pollPad(dt) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let gp = null; for (const p of pads) if (p && p.connected && p.mapping === 'standard') { gp = p; break; }
-    if (!gp) for (const p of pads) if (p && p.connected) { gp = p; break; }
+    let gp = null; for (const p of pads) if (p && p.connected && p.mapping === 'standard' && p.index !== G.padReserved) { gp = p; break; }       // a pad lent to player two on the couch is not read for player one
+    if (!gp) for (const p of pads) if (p && p.connected && p.index !== G.padReserved) { gp = p; break; }
     if (!gp) { In.pad = null; return; }
     In.gp = gp.index;
     const dz = v => Math.abs(v) < 0.22 ? 0 : v, ax = i => dz(gp.axes[i] || 0);

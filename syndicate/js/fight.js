@@ -1505,12 +1505,12 @@
     if (phase === 'fight' && F.ex) { exThink(P); exThink(E); }
     else if (phase === 'fight') {
       if (G.debugAuto) { if (!P.ai) P.ai = { react: 0.3, aggro: 0.7, dodge: 0.3, parry: 0.15 }; think(P, dt); } else playerIntent(rdt);
-      think(E, dt);
+      if (F.p2) F.p2(E, dt); else think(E, dt);       // a second player on the couch drives the other fighter
       hype = Math.max(0, hype - dt * (P.buffs.frenzy ? 0 : 1.2));
       // a roaring crowd throws coin, and the stands show it
       if (hype >= 80 && Math.random() < dt * (P.buffs.frenzy ? 2.4 : 0.9)) { const a = rand(0, 6.28), R0 = 9.5, x = Math.cos(a) * R0, z = Math.sin(a) * R0; for (let i = 0; i < 3; i++) gfx.emit(x, 2.6 + rand(0, 0.6), z, -Math.cos(a) * rand(4, 6), rand(2, 4), -Math.sin(a) * rand(4, 6), 1.1, i ? '#ffd36b' : '#fff0c0', 1); tossed += P.buffs.frenzy ? 2 : 1; if (Math.random() < 0.35) G.sfx('coin'); }
       if (P.buffs.frenzy && Math.random() < 0.6) gfx.emit(P.x / S + rand(-0.5, 0.5), rand(0.2, 2), P.y / S + rand(-0.5, 0.5), 0, rand(1.5, 3), 0, 0.5, '#ffd36b', 0);
-      if (!G.debugAuto && E.state === 'idle' && !E.st.stun && E.hp > E.maxHp * 0.5 && (P.st.broken || (Math.hypot(P.x - E.x, P.y - E.y) > 300 && Math.random() < dt * 0.04))) taunt(E);
+      if (!G.debugAuto && !F.p2 && E.state === 'idle' && !E.st.stun && E.hp > E.maxHp * 0.5 && (P.st.broken || (Math.hypot(P.x - E.x, P.y - E.y) > 300 && Math.random() < dt * 0.04))) taunt(E);
     } else { P.intent.mx = P.intent.my = E.intent.mx = E.intent.my = 0; P.intent.attack = E.intent.attack = false; P.intent.queue.length = E.intent.queue.length = 0; }
     updateEntity(P, dt); updateEntity(E, dt);
     if (phase === 'mortal') { mortalStep(dt); if (M) spaceBodies(M); }
@@ -1657,7 +1657,7 @@
   F.hitTest = (a2, t2, ab2, o2) => hit(a2, t2, ab2, o2 || {});
   F.eggApi = { hit, text, spark, blood, mark, sever, S, fx: o => fx.push(o), shake: v => { shake = Math.max(shake, v); }, stop: v => { hitstop = Math.max(hitstop, v); }, alive: e => e && e.hp > 0 && phase === 'fight' };
   F.edgeApi = { text, heal, setBuff: (e, k, t, a) => setBuff(e, k, t, a), knockdown: (e, t) => knockdown(e, t), spark, S, fx: o => fx.push(o) };
-  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'floor') floorGives(tg); else if (k === 'hound') hound(tg); else if (k === 'oil') oil(tg); else if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
+  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.tauntOf = e => taunt(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'floor') floorGives(tg); else if (k === 'hound') hound(tg); else if (k === 'oil') oil(tg); else if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
   // a save that comes back with a bout still open means the fighter walked out of the pit mid-fight: the same as Forfeit
   function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won && b.pay && b.id) {       // a bout won before the page closed is paid as it would have been on the results card
       const q = b.pay, rank0 = G.rankOf(st.respect); st.wins = st.wins || {}; st.wins[b.id] = (st.wins[b.id] || 0) + 1; st.coin = (st.coin || 0) + (q.coin || 0); st.respect = (st.respect || 0) + (q.respect || 0); st.hero.xp = (st.hero.xp || 0) + (q.xp || 0);
