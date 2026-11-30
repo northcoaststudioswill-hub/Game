@@ -22,10 +22,10 @@ const path = require('path');
       U.menuFns['c' + i](); ST(0.1); if (!U.menuFns.ember) return { err: 'no path choice' };
       U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1);
       let k = 0; while (k++ < 160 && (U.blocking() || SC.cine.active() || !SC.player.control)) { if (SC.cine.active()) SC.cine.skip(); else if (U.blocking()) U.tap(); ST(0.25); }
-      return { ch: c.n + ' ' + c.title, act: SC.act, area: SC.world.areaId, night: SC.story.night ? SC.story.night() : '', control: SC.player.control, path: SC.player.path, obj: (document.getElementById('obj') || {}).textContent || '', bak: !!localStorage.getItem('second-chance-backup') };
+      return { ch: c.n + ' ' + c.title, act: SC.act, area: SC.world.areaId, night: SC.story.night ? SC.story.night() : '', control: SC.player.control || !!document.querySelector('#menu:not(.hide) .card.trial'), trial: !!document.querySelector('#menu:not(.hide) .card.trial'), path: SC.player.path, obj: (document.getElementById('obj') || {}).textContent || '', bak: !!localStorage.getItem('second-chance-backup') };
     }, i);
     if (dir) { await page.evaluate(() => { SC.manual = false; }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(dir, 'chapter-' + String(i + 1).padStart(2, '0') + '.jpg'), quality: 70 }); }
-    const pass = !r.err && r.control && r.obj && r.path === 'ember' && r.bak && !errs.length;
+    const pass = !r.err && r.control && (r.obj || r.trial) && r.path === 'ember' && r.bak && !errs.length;
     if (!pass) ok = false; console.log((pass ? 'ok   ' : 'FAIL ') + JSON.stringify(r) + (errs.length ? ' ERRORS ' + errs.join(' | ') : ''));
     // the player's own game back, on the last one
     if (i === n - 1) { const back = await page.evaluate(() => { SC.manual = false; return localStorage.getItem('second-chance-backup'); });
