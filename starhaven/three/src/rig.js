@@ -104,8 +104,10 @@
     geo.computeVertexNormals(); return geo;
   }
 
+  // looks changed in the character builder and saved to the game, kept in this browser
+  R.saved = id => { try { return (JSON.parse(localStorage.getItem('starhaven3d.looks') || '{}'))[id] || {}; } catch (e) { return {}; } };
   R.build = function (id, over) {
-    const L = Object.assign({}, R.LOOKS[id], over || {}), H = L.h, B = L.build || 0, fem = !!L.fem, young = !!L.young;
+    const L = Object.assign({}, R.LOOKS[id], R.saved(id), over || {}), H = L.h, B = L.build || 0, fem = !!L.fem, young = !!L.young;
     const root = new THREE.Group(), J = {}, sims = [];
     const style = L.face || (young ? 'cute' : fem ? 'heroine' : 'pretty'), P = STY[style], cute = style === 'cute';
     const headR = H * (young ? 0.098 : style === 'heroine' ? 0.077 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.45 : fem ? 0.505 : 0.495), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;

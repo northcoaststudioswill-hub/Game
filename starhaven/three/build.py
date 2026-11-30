@@ -34,6 +34,7 @@ ORDER = [
     'menu.js',       # the tabbed pause menu: where you are, journal, log, settings, accessibility
     'hud.js',        # context buttons with icons, the resting goal, the way-marker, first-time hints
     'story.js',      # the prologue: what happens, in order, and what sets it off
+    'builder.js',    # the character builder: one of the cast on a turntable, their moves, their look, saved to the game
     'main.js',       # the loop
 ]
 
@@ -77,6 +78,7 @@ def build():
     dest = HERE / 'starhaven3d.html'
     dest.write_text(out)
     print(f'wrote {dest} ({len(out) // 1024} KB)')
+    (HERE / 'builder.html').write_text(out.replace('/*BUILDER*/', 'window.SH_BUILDER = true;', 1) if '/*BUILDER*/' in out else out.replace('<script>', '<script>window.SH_BUILDER = true;</script><script>', 1))   # the same page, opened as the builder: always in step with the game
 
 
 if __name__ == '__main__':
