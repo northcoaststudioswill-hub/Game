@@ -285,7 +285,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function applyDiff() { DIFF.breathSecs = EASY() ? 16 : 10; DIFF.drownSecs = EASY() ? 5 : 3; DIFF.wadeSlow = EASY() ? 0.35 : 0.5; }
   applyDiff();
   function fmt(s) { s = Math.max(0, Math.floor(T_START + (s - T_START) / (RUN.pace || 1))); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function listDeg(t) { var k = RUN && RUN.sink === 'roll' ? 1.45 : RUN && RUN.sink === 'break' ? 0.8 : 1; return (t < BREAK ? 18 * Math.pow(t / BREAK, 1.3) : 18 + (t - BREAK) / 90 * 10) * k; }
+  function listDeg(t) { var k = (RUN && RUN.sink === 'roll' ? 1.45 : RUN && RUN.sink === 'break' ? 0.8 : 1) * ((RUN && RUN.listK) || 1); return (t < BREAK ? 18 * Math.pow(t / BREAK, 1.3) : 18 + (t - BREAK) / 90 * 10) * k; }
   function trimDeg(t) { return t < BREAK ? 6 * (t / BREAK) : 6 + (t - BREAK) / 90 * 30; }
 
   // ================= DECKS =================
@@ -323,7 +323,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var WX = { pools: [], flows: [], doors: [], floaters: [], said: {} }, LIST_TAN = 0;
   function depthAt(dk, x, t, z) {
     if (TUT) return dk === 'D' && x > 4.3 && x < 11.7 ? 1.9 : 0;
-    var D = DECKS[dk], sx = RUN.sink === 'stern' ? x : RUN.sink === 'roll' ? 30 + (100 - x) * 0.45 : RUN.sink === 'break' ? Math.min(100, Math.abs(x - 46) * 1.7) : (100 - x), f = Math.min(D.start + sx / 100 * D.spread, D.cap);
+    var D = DECKS[dk], sx = RUN.sink === 'stern' ? x : RUN.sink === 'roll' ? 30 + (100 - x) * 0.45 : RUN.sink === 'break' ? Math.min(100, Math.abs(x - 46) * 1.7) : (100 - x), f = Math.min(D.start + sx / 100 * D.spread, D.cap); f = T_START + (f - T_START) * (RUN.floodK || 1);
     var b2 = RUN.breach2; if (b2 && dk !== 'A') f = Math.min(f, Math.max(b2.t0, D.start * 0.75 + b2.t0 * 0.4) + Math.abs(x - b2.x) / 100 * D.spread * 0.8);
     var d = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2;
     if (t > BREAK) d += Math.min(1.6, (t - BREAK) / 30 * 1.2);
@@ -544,6 +544,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (TUT) { RUN.start = ['D', 15, 10, 'the morning lifeboat drill']; RUN.fam = ['C-SCHOOL', 'C', [38.5, 6.2], '', 0]; }
     if (FROM_OPENING) { RUN.start = ['D', 67.2, 6.4, 'the washroom on the bunk deck, where the blast threw you']; RUN.fam = ['C-SCHOOL', 'C', [38.5, 6.2], 'Noor will have run straight for Ila. Movie night was in the schoolroom on the cabin deck.', 0]; }
     var forced = null; try { forced = localStorage.getItem('nh.testSink'); } catch (e) {}
+    // how this particular night goes: the bombs did more or less damage, so she floods faster or slower, lists harder or
+    // less, and breaks sooner or later. Test runs (a forced sink) keep the standard night so checks stay comparable.
+    var calm = TUT || !!forced; RUN.forced = calm;
+    RUN.floodK = calm ? 1 : 0.86 + Math.random() * 0.28; RUN.listK = calm ? 1 : 0.8 + Math.random() * 0.45;
+    BREAK = calm ? 390 : Math.round(362 + Math.random() * 48);
+    RUN.chaos = calm ? 1 : 0.55 + Math.random() * 0.9; // how much the ship throws at you tonight
     var last = null; try { last = JSON.parse(localStorage.getItem('nh.lastNight') || 'null'); } catch (e) {}
     var sinks = ['bow', 'stern', 'roll', 'break'].filter(function (k) { return !last || k !== last.sink; });
     RUN.sink = TUT ? 'bow' : (forced || sinks[Math.floor(Math.random() * sinks.length)]);
@@ -554,7 +560,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     RUN.ilaScare = TUT || forced ? null : ['surge', 'freeze'][Math.floor(Math.random() * 2)];
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
-    RUN.minutes = 8 + Math.random() * 6; RUN.pace = (470 - T_START) / (RUN.minutes * 60) * (EASY() ? 0.8 : 1);
+    RUN.minutes = 8 + Math.random() * 7; RUN.pace = (470 - T_START) / (RUN.minutes * 60) * (EASY() ? 0.8 : 1);
     RUN.ev = {
       fire: Math.random() < 0.5 ? 150 + Math.random() * 90 : null,
       collapse: Math.random() < 0.4 ? 240 + Math.random() * 90 : null,
@@ -2100,7 +2106,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var BOATS = [];
   function makeBoats() {
     BOATS.forEach(function (b) { if (b.mesh && b.mesh.parent) b.mesh.parent.remove(b.mesh); });
-    BOATS = [['Lifeboat 1', 210, 64, 'S'], ['Lifeboat 2', 240, 64, 'P'], ['Lifeboat 3', 285, 46, 'S'], ['Lifeboat 4', 315, 46, 'P'], ['Lifeboat 5', 345, 28, 'S'], ['Lifeboat 6', 375, 28, 'P']].map(function (b) {
+    var bt = [210, 240, 285, 315, 345, 375].map(function (t0, i) { return RUN.forced ? t0 : Math.round(t0 + (Math.random() - 0.5) * 22); });
+    for (var bi = 1; bi < bt.length; bi++) bt[bi] = Math.max(bt[bi], bt[bi - 1] + 14); if (!RUN.forced) bt[5] = Math.min(bt[5], BREAK - 6);
+    BOATS = [['Lifeboat 1', bt[0], 64, 'S'], ['Lifeboat 2', bt[1], 64, 'P'], ['Lifeboat 3', bt[2], 46, 'S'], ['Lifeboat 4', bt[3], 46, 'P'], ['Lifeboat 5', bt[4], 28, 'S'], ['Lifeboat 6', bt[5], 28, 'P']].map(function (b) {
       var z = b[3] === 'P' ? 1.8 : 18.2, mz = b[3] === 'P' ? -0.4 : 20.4, g = new THREE.Group();
       box(g, -1.9, -0.45, 1.9, 0.45, 0, 0.55, 0xF2EDE2, true); box(g, -1.95, -0.48, 1.95, -0.42, 0.5, 0.07, 0x7A5232); box(g, -1.95, 0.42, 1.95, 0.48, 0.5, 0.07, 0x7A5232); var cov = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.4, 12, 1, false, 0, Math.PI), mat(0xD8CCB0)); cov.rotation.set(0, 0, Math.PI / 2); cov.rotation.y = Math.PI / 2; cov.scale.set(1, 1, 0.45); cov.position.y = 0.6; cov.rotation.order = 'YXZ'; g.add(cov); box(g, -1.7, -0.38, 1.7, 0.38, 0.5, 0.06, 0xD87A3A); box(g, -1.95, -0.47, 1.95, 0.47, 0.42, 0.06, 0xC79A3E);
       box(g, -2.1, -0.05, -1.95, 0.05, 0.4, 2.2, 0x2A2A2A); box(g, 1.95, -0.05, 2.1, 0.05, 0.4, 2.2, 0x2A2A2A);
@@ -2214,9 +2222,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= UPDATE =================
   function update(dt) {
     var t = G.t, E = G.ezra;
-    [[210, 'Somewhere above', 'Lifeboat 1 is away. You hear the winches through the hull.'], [240, 'Somewhere above', 'Lifeboat 2 is away.'], [270, 'Below', 'Shouting from the stairwells. Everyone is rushing the grand staircase.'],
-     [330, 'The ship lurches', 'The list passes 15°. Everything slides to starboard.'], [375, 'Somewhere above', 'The last lifeboat is lowering.'], [BREAK, 'A roar', 'The hull is breaking. The water surges.']].forEach(function (b) {
-      if (t >= b[0] && !G.beatsShown[b[0]]) { G.beatsShown[b[0]] = 1; say(b[1], b[2]); G.shake = b[0] === BREAK ? 1.4 : 0.5; if (b[0] === BREAK) { hullBreakFx(); G.ents.forEach(function (c) { if (alive(c) && c.deck === E.deck && dist(c, E) < 18 && !c.carried && Math.random() < 0.55) knockDown(c, (Math.random() - 0.5) * 2, 2.5 + Math.random() * 2, 3, 2 + Math.random() * 1.5); }); } if (b[0] === BREAK) think('That\'s the keel. She\'s breaking in half.', true); else if (b[0] === 210) think('That\'s a boat leaving. How many are left?', true); }
+    if (G.listT == null) { G.listT = Infinity; for (var lt = T_START; lt < 470; lt += 1) if (listDeg(lt) >= 15) { G.listT = lt; break; } }
+    [[BOATS[0].time, 'Somewhere above', 'Lifeboat 1 is away. You hear the winches through the hull.'], [BOATS[1].time, 'Somewhere above', 'Lifeboat 2 is away.'], [BOATS[1].time + 30, 'Below', 'Shouting from the stairwells. Everyone is rushing the grand staircase.'],
+     [G.listT, 'The ship lurches', 'The list passes 15°. Everything slides to starboard.'], [BOATS[5].time, 'Somewhere above', 'The last lifeboat is lowering.'], [BREAK, 'A roar', 'The hull is breaking. The water surges.']].forEach(function (b) {
+      if (t >= b[0] && !G.beatsShown[b[0]]) { G.beatsShown[b[0]] = 1; say(b[1], b[2]); G.shake = b[0] === BREAK ? 1.4 : 0.5; if (b[0] === BREAK) { hullBreakFx(); G.ents.forEach(function (c) { if (alive(c) && c.deck === E.deck && dist(c, E) < 18 && !c.carried && Math.random() < 0.55) knockDown(c, (Math.random() - 0.5) * 2, 2.5 + Math.random() * 2, 3, 2 + Math.random() * 1.5); }); } if (b[0] === BREAK) think('That\'s the keel. She\'s breaking in half.', true); else if (b[0] === BOATS[0].time) think('That\'s a boat leaving. How many are left?', true); }
     });
     runEvents(t, dt);
     // the ship lurches now and then; everyone stumbles to starboard
@@ -3005,12 +3014,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   ];
   var DIR = { act: -1, calm: 0, k: 0, cd: 0 };
   function actAt(t) { var a = 0; for (var i = 0; i < ACTS.length; i++) if (t >= ACTS[i].t) a = i; return a; }
-  function directorReset() { DIR = { act: -1, calm: 0, k: 0, cd: 25, quietFor: 0, used: {} }; $('actCard').classList.remove('on'); }
+  function directorReset() { ACTS[2].t = BREAK - 75; ACTS[3].t = BREAK; ACTS[4].t = Math.max(BREAK + 20, 445); DIR = { act: -1, calm: 0, k: 0, cd: 25, quietFor: 0, used: {} }; $('actCard').classList.remove('on'); }
   // anything big near Ezra resets the quiet clock
   function bigMoment(power) { DIR.quietFor = 0; DIR.k = Math.min(1, DIR.k + (power || 0.3)); }
   function directorTick(dt) {
     if (TUT || G.over) return; var E = G.ezra, t = G.t, a = actAt(t);
-    if (a !== DIR.act) { var first = DIR.act < 0; DIR.act = a; if (!first || a > 0) actCard(ACTS[a]); if (a >= 3) G.lurchT = Math.min(G.lurchT || 99, 4); }
+    if (a !== DIR.act) { DIR.act = a; if (a >= 3) G.lurchT = Math.min(G.lurchT || 99, 4); }
     // intensity: the act's floor, plus what's happening right here
     var local = Math.min(1, (G.shake || 0) * 0.5 + (SURGE.some(function (S2) { return S2.dk === E.deck && Math.abs(S2.x - E.x) < 14; }) ? 0.4 : 0) + (1 - G.breath) * 0.5 + (WX.cw ? 0.3 : 0) + (depthAt(E.deck, E.x, t, E.z) > 1.2 ? 0.2 : 0));
     var target = Math.max(ACTS[a].k, Math.min(1, ACTS[a].k * 0.7 + local)); DIR.k += (target - DIR.k) * Math.min(1, dt * (target > DIR.k ? 2 : 0.25));
@@ -3019,7 +3028,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.lurchT > 12 + (4 - a) * 6) G.lurchT = 12 + (4 - a) * 6;
     // nothing big for a while near you: the ship provides
     DIR.cd -= dt; var quietLimit = [70, 45, 32, 22, 14][a];
-    if (DIR.cd <= 0 && DIR.quietFor > quietLimit && !G.climb && !G.changing && !G.cine && !E.sw && E.deck !== 'A') { DIR.cd = 18; DIR.quietFor = 0; spectacle(a); }
+    if (DIR.cd <= 0 && DIR.quietFor > quietLimit && !G.climb && !G.changing && !G.cine && !E.sw && E.deck !== 'A') {
+      DIR.cd = 18; DIR.quietFor = 0; var chance = [0.12, 0.25, 0.38, 0.5, 0.6][a] * (RUN.chaos || 1);
+      if (Math.random() < chance) spectacle(a); }
     if (t >= 470 && !G.cine) { plunge(); }
   }
   function actCard(A) {

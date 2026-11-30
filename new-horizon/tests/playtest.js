@@ -249,9 +249,9 @@ const CHECKS = [
     if (!(await p.evaluate(() => window.__api.PROPS().find((q) => q.kind === 'beam').cleared))) return 'could not lift the wreckage together';
     return p.errs.length ? p.errs[0] : true;
   }],
-  ['the night in acts: act cards, director set pieces, the plunge', async (b) => {
+  ['the night escalates: no title cards, director set pieces, the plunge', async (b) => {
     const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p);
-    await p.evaluate(() => { window.__G().t = 232; }); await p.waitForFunction(() => window.__api.DIR().act === 1 && document.getElementById('actCard').classList.contains('on'), null, { timeout: 30000 }).catch(() => {});
+    await p.evaluate(() => { window.__G().t = 232; }); await p.waitForFunction(() => window.__api.DIR().act === 1 && !document.getElementById('actCard').classList.contains('on'), null, { timeout: 30000 }).catch(() => {});
     if (!(await p.evaluate(() => window.__api.DIR().act === 1))) return 'act II did not start';
     await FLOOD.tp(p, 30, 10, 'C'); await p.evaluate(() => window.__api.spectacle('pipe')); await wait(p, 600);
     if (!(await p.evaluate(() => window.__api.WX().flows.some((f) => f.radial === 1.6)))) return 'pipe burst did not start';
