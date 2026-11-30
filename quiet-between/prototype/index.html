@@ -317,6 +317,11 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 .capBox #cap{background:#0b0f0fe6;padding:10px 16px 12px;border-radius:4px;box-shadow:inset 0 0 0 1px #e9dfc644;text-shadow:none}
 .easyFont #cap,.easyFont #cap .who,.easyFont #hint,.easyFont #obj,.easyFont .ov p,.easyFont .ov label,.easyFont #tblurb,.easyFont #chopts .opt,.easyFont #chq,.easyFont .pcard,.easyFont #tip,.easyFont #tut{font-family:"Atkinson Hyperlegible",Verdana,Tahoma,sans-serif!important;font-style:normal!important;letter-spacing:.01em}
 .easyFont #cap{line-height:1.5}
+/* flash-forwards: a card saying when we are, and a diamond on the chapter map */
+#ffCard{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:25;font:700 clamp(18px,3.4vw,30px) var(--sign);letter-spacing:.3em;color:var(--cream);text-shadow:0 2px 12px #000;padding:10px 24px;border-top:2px solid var(--lantern);border-bottom:2px solid var(--lantern);background:#0b0f0fb0;pointer-events:none;animation:ffc 5.2s ease both;white-space:nowrap}
+@keyframes ffc{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#chapters .ch.flash::after{border-radius:1px;transform:rotate(45deg)}
+#chapters .ch.flash b{font-style:italic}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}

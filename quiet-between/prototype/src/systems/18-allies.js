@@ -15,13 +15,13 @@ $('start').disabled = false; $('start').textContent = MD.go;
 // title: this mission's card, plus the chapter select
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
-$('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
+$('tkick').textContent = (() => { try { const f = sessionStorage.getItem('qb-from-flash'); if (f) { sessionStorage.removeItem('qb-from-flash'); return (f === 'coldopen' ? 'Fifty days earlier · ' : 'Back to before · ') + MD.kicker; } } catch (e) { } return MD.kicker; })(); $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
-$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'],
+$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'coldopen ox berth ff2 medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'],
   ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'], ['S', 'Side work', 'The tug and contracts', '#7d8a8f', 'tug orbit depot run daily outworks']].map(([b, name, sub, c, ks]) =>
   `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
   ks.split(' ').map(k => {
     const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label], nx = exileNext(), ex = EXILE.some(c => c.k === k);
     const tag = ex ? (exileDone(k) ? 'done' : nx && nx.k === k ? 'next' : '') : '';
-    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}${tag ? ' ' + tag : ''}"><b>${nm}</b><span>${tag === 'next' ? 'next in the story' : tag === 'done' ? 'done' : /^(The Drop|The Exile|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
+    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}${tag ? ' ' + tag : ''}${/^(coldopen|ff\d)$/.test(k) ? ' flash' : ''}"><b>${nm}</b><span>${tag === 'next' ? 'next in the story' : tag === 'done' ? 'done' : /^(The Drop|The Exile|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
 

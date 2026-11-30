@@ -17,7 +17,7 @@ function begin() {
 $('start').onclick = begin;
 $('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
 $('again').onclick = () => location.reload();
-{ const NEXT = { ox: ['berth', 'Chapter Two'], berth: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'] }[MISSION];
+{ const NEXT = { coldopen: ['ox', 'Fifty days earlier'], ox: ['berth', 'Chapter Two'], berth: ['ff2', 'Harbor · Day 63'], ff2: ['medals', 'Interlude · Medals'], medals: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'] }[MISSION];
   if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; } }
 if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 

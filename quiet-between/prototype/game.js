@@ -34,6 +34,8 @@ let QB_FORCE_SAFE = false;
 
 // ---------------------------------------------------------------- missions (chosen by #hash: #ox, #midwatch, #harbor)
 const MISSIONS = {
+  coldopen: { kicker: 'Harbor · fifty days from now', sub: 'Cold open', blurb: 'Convict grey, a filter at half, and a data core forty metres from the skiff. This is where she ends up.', go: 'Begin', label: 'Cold open · Fifty days from now' },
+  ff2: { kicker: 'Harbor · day sixty-three', sub: 'Flash forward', blurb: 'Thirteen days into the Drop. The air wants her suit, the acid wants anyone, and the other crews want whatever is on her back.', go: 'Drop', label: 'Flash forward · Day 63' },
   ox: { kicker: 'Waking Year 318 · Day 0', sub: 'Chapter One · A Loud Knock', blurb: 'A hijacked ore hauler is burning for Meridian. The Cordon\'s most famous Commander is going aboard.', go: 'Board the Ox', label: 'Chapter One · A Loud Knock' },
   berth: { kicker: 'Waking Year 318 · Day 1', sub: 'Chapter Two · The Roll', blurb: 'Quill is read onto the Roll in the morning. In the evening the Council throws a reception, and its favourite soldier is the centrepiece.', go: 'Go to the reception', label: 'Chapter Two · The Roll' },
   medals: { kicker: 'Waking Year 318 · Day 19', sub: 'Interlude · Medals', blurb: 'Twenty-two days to Midwatch. The Council wants a photograph of its favourite soldier beside her own statue. Somebody else wants a sealed Structure case, and they came down Spoke Seven to get it.', go: 'Go to the Gardens', label: 'Interlude · Medals' },
@@ -56,9 +58,10 @@ const MISSIONS = {
   outworks: { kicker: 'The Drop · Harbor', sub: 'The Outworks', blurb: 'An Outwork League salvage camp on a dead shore: Karaca\'s people, rigs and grounded ships, picking what the Council forgot. No vote, no concession, and no love for anyone on a Lindqvist chain.', go: 'Drop', label: 'The Drop · The Outworks' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Exile · First Salvage' },
 };
-const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
-const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
-const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+// a new player starts with the cold open (Harbor, fifty days on), then the Ox; anyone who's seen it starts at the Ox
+const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() => { try { return JSON.parse(localStorage.getItem('qb-save') || '{}').coldOpen ? 'ox' : 'coldopen'; } catch (e) { return 'ox'; } })();
+const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', FF = MISSION === 'coldopen' || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
+const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -627,6 +630,10 @@ const ROOMS = OX ? {
   fwd2: { x0: -1.1, x1: 1.1, z0: 10, z1: 12, h: 2.6, corr: true },
   cockpit: { x0: -3.2, x1: 3.2, z0: 12, z1: 17.2, h: 2.9, strip: 'cold', name: 'Cockpit', window: { side: 'z1', a0: -2.8, a1: 2.8, y0: 1.2, y1: 2.6 } },
   hold: { x0: -14, x1: -5.5, z0: -20, z1: -10, h: 4.5, strip: 'amber', name: 'Hold', holes: { x1: [{ a0: -11.8, a1: -10.2, y1: 2.4 }] } },
+} : FF ? {
+  // a flash-forward site: a shelf for the skiff and open ground beyond it
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  yard: { x0: -15, x1: 15, z0: -38, z1: -8, h: 40, open: true, floor: 'ground' },
 } : ES ? {
   // the coast in a storm: a shelf for the skiff, the beach, and the old lander wreck where the transponder goes
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
@@ -1959,15 +1966,15 @@ $('start').disabled = false; $('start').textContent = MD.go;
 // title: this mission's card, plus the chapter select
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
-$('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
+$('tkick').textContent = (() => { try { const f = sessionStorage.getItem('qb-from-flash'); if (f) { sessionStorage.removeItem('qb-from-flash'); return (f === 'coldopen' ? 'Fifty days earlier · ' : 'Back to before · ') + MD.kicker; } } catch (e) { } return MD.kicker; })(); $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
-$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'],
+$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'coldopen ox berth ff2 medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'],
   ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'], ['S', 'Side work', 'The tug and contracts', '#7d8a8f', 'tug orbit depot run daily outworks']].map(([b, name, sub, c, ks]) =>
   `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
   ks.split(' ').map(k => {
     const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label], nx = exileNext(), ex = EXILE.some(c => c.k === k);
     const tag = ex ? (exileDone(k) ? 'done' : nx && nx.k === k ? 'next' : '') : '';
-    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}${tag ? ' ' + tag : ''}"><b>${nm}</b><span>${tag === 'next' ? 'next in the story' : tag === 'done' ? 'done' : /^(The Drop|The Exile|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
+    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}${tag ? ' ' + tag : ''}${/^(coldopen|ff\d)$/.test(k) ? ' flash' : ''}"><b>${nm}</b><span>${tag === 'next' ? 'next in the story' : tag === 'done' ? 'done' : /^(The Drop|The Exile|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Eight keel fails, the yard floor tears open to space, Tender gets who she can
@@ -2090,7 +2097,7 @@ if (HB) {
   blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
-  HBS.insideZ = TF ? -28 : OP ? -30 : ES ? -999 : LD ? -50 : RN ? -44 : -34;
+  HBS.insideZ = TF ? -28 : OP ? -30 : ES || FF ? -999 : LD ? -50 : RN ? -44 : -34;
   if (SAVE.spare || loyal('noor') >= 2) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
 }
 // ---- Harbor's air: a sky that is blue and white from up high and yellow from the ground, a hazed sun, mist
@@ -2406,6 +2413,59 @@ if (HL) MH.boss = dt => {
   }
 };
 
+// ================================================================ FLASH-FORWARDS (Act One)
+// The game opens on Harbor, fifty days on, then cuts back to the Ox; between Act One's chapters it jumps forward again.
+// Each one is a short drop that teaches one piece of how drops work, inside a story moment, so when the Drop opens
+// after Struck the player already knows it. No tutorial screens: Noor and Sealer say it on the band, the way real drops do.
+//   coldopen  the suit filter, carrying salvage on her back, banking it at the skiff, a rival crew
+//   ff2       spare filters, acid pools (knock them in), a thief who takes what's on her back, banking in trips
+// To add one: a MISSIONS entry, a FF flag test, a FLASH entry here, and a link in the NEXT chain (engine/36-flow.js).
+const FLASH = {
+  coldopen: { card: 'HARBOR · FIFTY DAYS FROM NOW', filter: .55, next: 'ox',
+    items: [['co-core', 'Lander data core', 220, 1.5, -30, 'core'], ['co-plate', 'Voyage alloy plate', 35, -8, -22, 'plate'], ['co-filt', 'Spare filter', 0, -6, -14, 'filter']],
+    want: 'co-core', foes: [['rival', 8, -26], ['rival', -9, -30], ['rivalGun', 10, -34]],
+    intro: () => ['Harbor. The air wants to eat my suit, my filter\'s at half, and there\'s a data core forty metres from my skiff.',
+      L('NOOR~', 'Filter\'s at fifty. Below half it fouls twice as fast. There\'s a yellow canister on your left. Don\'t argue with me about arithmetic.'),
+      'Everyone calls me Tender. Fifty days ago that name was on posters.'],
+    took: () => [L('SEALER~', 'Captain Sealer reminds you that the core is worth more than you are. Legally. Carry it to the skiff.'), L('CREW!', 'That\'s ours, convict!'), 'Of course it is.'],
+    end: () => ['The skiff lifts. Below me a rival crew is picking itself up off the grit, counting its teeth.',
+      'Fifty days ago I was the most famous soldier in the sky. A Commander. A statue in the Floor Gardens with the chin wrong. A name the Council liked to say out loud.',
+      'Let me tell you how that went.'] },
+  ff2: { card: 'HARBOR · DAY SIXTY-THREE', filter: .7, next: 'medals',
+    items: [['f2-pod', 'Preservation chamber, empty', 140, -7, -30, 'pod'], ['f2-plate1', 'Voyage alloy plate', 35, 8, -20, 'plate'], ['f2-plate2', 'Voyage alloy plate', 35, 5, -32, 'plate'], ['f2-filt', 'Spare filter', 0, -11, -18, 'filter']],
+    want: 'f2-pod', pools: [[2, -24, 1.6], [-3, -17, 1.2]], foes: [['rival', 10, -14], ['rival', -11, -24], ['rival', 9, -32]],
+    intro: () => ['Day sixty-three. Thirteen days on Harbor, and I\'ve learned three things.', 'The air wants my suit. The acid doesn\'t take sides. And other convicts will take the plate off your back if you let them.',
+      L('NOOR~', 'Two acid pools by the wreck. Knock them in, not yourself. And you can\'t carry the chamber with the plates on you. Make trips.'), 'Noor hasn\'t said a word to me in thirteen days that wasn\'t about filters.'],
+    took: () => [L('CREW!', 'She\'s got the chamber. Take it off her!'), L('NOOR~', 'They grab and run. Hit them and they drop it.')],
+    end: () => ['The skiff lifts. The chamber\'s strapped down behind me, empty, the way it\'s been for three hundred years.', 'Thirteen days. Before this there were medals. Let\'s go back to the medals.'] },
+};
+if (FF) {
+  const F = FLASH[MISSION], FS = { done: false, beats: {} };
+  // the look of a flash-forward: cooler, washed out, darker at the edges; and a card saying when we are
+  POST.sat = .6; POST.vig = .64; POST.grade.setRGB(.93, .99, 1.08);
+  HBS.filter = F.filter; HBS.hours = 0;
+  for (const a of F.items) item(...a);
+  for (const [x, z, r] of F.pools || []) acidPool(x, z, r);
+  E({ id: 'flash-rivals', trigger: () => HBS.items.some(i => i.id === F.want && i.taken), cp: { x: 0, z: -12 },
+    spawn() { for (const [t, x, z] of F.foes) spawnEnemy(t, x, z).wake = rnd(.2, .9); },
+    start() { G.musicForce = 'fight'; objective('A rival crew · get to the skiff'); say(...F.took()); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('Bank it at the skiff'); } });
+  MH.intro = () => {
+    const c = document.createElement('div'); c.id = 'ffCard'; c.textContent = F.card; document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
+    objective(F.want === 'co-core' ? 'Get the data core to the skiff' : 'Get the chamber to the skiff');
+    say(...F.intro());
+  };
+  MH.update = dt => {
+    const p = player, S = HBS; hbFilter(dt);
+    const want = S.items.find(i => i.id === F.want), banked = want && want.taken && !S.carried.includes(want) && !(enemies.some(e => e.loot === want));
+    if (banked && !FS.done && (!G.enc || G.enc.done) && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8) {
+      FS.done = true; G.input = false; SFX.rumble(2.5);
+      if (MISSION === 'coldopen') { SAVE.coldOpen = 1; saveGame(); }
+      try { sessionStorage.setItem('qb-from-flash', MISSION); } catch (e) { }
+      say(...F.end(), { fn: () => { $('fade').classList.add('on'); after(() => { location.hash = F.next; }, 1600); } });
+    }
+  };
+}
 // ================================================================ THE SECOND OPINION (hub, in orbit over Harbor)
 // Talk to the crew, spend your hours on gear (saved on this device), pick the next drop.
 const TGS = { near: null, talk: {} };
@@ -3489,7 +3549,7 @@ function begin() {
 $('start').onclick = begin;
 $('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
 $('again').onclick = () => location.reload();
-{ const NEXT = { ox: ['berth', 'Chapter Two'], berth: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'] }[MISSION];
+{ const NEXT = { coldopen: ['ox', 'Fifty days earlier'], ox: ['berth', 'Chapter Two'], berth: ['ff2', 'Harbor · Day 63'], ff2: ['medals', 'Interlude · Medals'], medals: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'] }[MISSION];
   if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; } }
 if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 
@@ -5319,7 +5379,7 @@ const AIRWAVES = {
   HB: [['TUG BAND~', 'This is the Kittiwake, anyone on the band: storm wall moving east off the north coast. Don\'t say nobody told you.'], ['TUG BAND~', '...lost a man on the Gull Shelf this morning. Filter seal. Read him onto your own roll, whoever\'s keeping one.'], ['TUG BAND~', 'Wardens on the coast road again, heading for the line. If you\'re near the Landing, you aren\'t.'], ['TUG BAND~', 'Concession tally\'s down this week. Lindqvist\'s people say work harder. Lindqvist\'s people say a lot of things.']],
   TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
 };
-function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
+function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || FF ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
@@ -5440,7 +5500,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
-$('pzChapters').innerHTML = ['ox', 'berth', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
+$('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],

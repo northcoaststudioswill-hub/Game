@@ -64,7 +64,7 @@ if (HB) {
   blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
-  HBS.insideZ = TF ? -28 : OP ? -30 : ES ? -999 : LD ? -50 : RN ? -44 : -34;
+  HBS.insideZ = TF ? -28 : OP ? -30 : ES || FF ? -999 : LD ? -50 : RN ? -44 : -34;
   if (SAVE.spare || loyal('noor') >= 2) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
 }
 // ---- Harbor's air: a sky that is blue and white from up high and yellow from the ground, a hazed sun, mist
