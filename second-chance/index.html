@@ -2221,19 +2221,37 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   SC.mixPose = mix; SC.clip = clip;
 
   const P = SC.pose = {};
-  P.idle = t => { const br = Math.sin(t * 1.7) * 0.02; return {
-    spine: [0.03 + br, 0, 0], chest: [0.03 + br, 0, 0], head: [-0.03 - br, Math.sin(t * 0.5) * 0.08, 0],
-    shL: [0.06, 0, 0.13], elL: [-0.28, 0, 0], shR: [0.06, 0, -0.13], elR: [-0.28, 0, 0],
-    thL: [-0.05, 0, 0.06], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.06], shnR: [0.06, 0, 0],
-    tailL: [0.03, 0, 0.05], tailR: [0.03, 0, -0.05], tailB: [0.05 + br, 0, 0],
-    sc1: [-1.15 + br * 2, 0, 0], sc2: [-0.25, 0, 0], sc3: [-0.1, Math.sin(t * 1.3) * 0.1, 0], y: -0.012 + br * 0.3 }; };
-  P.guard = t => { const br = Math.sin(t * 3) * 0.02; return {
-    hips: [0, -0.4, 0], spine: [0.14 + br, 0.12, 0], chest: [0.1, 0.14, 0], neck: [0, 0.14, 0], head: [0.02, 0.1, 0],
-    shL: [-0.95, 0, 0.25], elL: [-1.75 + br, 0, 0], shR: [-0.45, 0, -0.35], elR: [-2.05 - br, 0, 0],
-    thL: [-0.42, 0, 0.1], shnL: [0.55, 0, 0], thR: [0.3, 0, -0.14], shnR: [0.42, 0, 0], ftR: [-0.2, 0, 0],
-    tailL: [0.1, 0, 0.1], tailR: [0.1, 0, -0.1], tailB: [0.2, 0, 0],
-    sc1: [-1.0, 0, 0], sc2: [-0.3, 0, 0], sc3: [-0.1, Math.sin(t * 2) * 0.15, 0], y: -0.09 + br * 0.3 }; };
-  P.run = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s, 0.25, 1.15); return {
+  /* standing easy: the weight settled into the right hip, the left hand hooked in a coat pocket, the breath in the shoulders */
+  P.idle = t => { const br = Math.sin(t * 1.35) * 0.018, sw = Math.sin(t * 0.43) + Math.sin(t * 0.23) * 0.6; return {
+    hips: [0, 0.05, 0.02], spine: [0.015 + br * 0.6, -0.04, 0.02], chest: [0.05 + br, -0.03, 0], neck: [0.06, 0.02, 0], head: [0.07 - br * 0.5, 0.05 * sw, -0.03],
+    shL: [0.16, 0.25, 0.2], elL: [-0.62, 0, 0], shR: [0.02, -0.1, -0.09], elR: [-0.36 - br, 0, 0],
+    thL: [-0.08, 0, 0.09], shnL: [0.16, 0, 0], ftL: [-0.06, 0, 0], thR: [0.03, 0, -0.03], shnR: [0.03, 0, 0],
+    tailL: [0.02, 0, 0.07], tailR: [0.04, 0, -0.04], tailB: [0.03 + br, 0, 0],
+    sc1: [-1.18 + br * 1.5, 0, 0.02], sc2: [-0.22, 0, 0], sc3: [-0.12, Math.sin(t * 0.9) * 0.08, 0], y: -0.01 + br * 0.25, ftR: [-0.06, 0, 0]}; };
+  /* the guard: bladed and upright, the lead hand pawing at chin height, the right glove parked on the jaw, the chin down;
+     the weight rocks from hip to hip and the shoulders roll with it. GU is where the gloves sit, for anything that blends to it. */
+  const GU = { shL: [-1.05, 0.18, 0.1], elL: [-1.6, 0, 0], shR: [-0.8, -0.15, -0.1], elR: [-2.3, 0, 0] };
+  P.guard = t => { const w = Math.sin(t * 2.1), b = Math.sin(t * 4.2), p = Math.sin(t * 2.1 + 1.2); return {
+    hips: [0.02, -0.55 + 0.05 * w, 0.04 * w], spine: [0.05, 0.18 - 0.03 * w, -0.035 * w], chest: [0.06, 0.2 - 0.03 * w, -0.02 * w], neck: [0.07, 0.1, 0], head: [0.1, 0.07, 0.03 * w],
+    shL: [GU.shL[0] + 0.06 * p, GU.shL[1], GU.shL[2]], elL: [GU.elL[0] - 0.08 * p, 0, 0], haL: [0.12, 0, 0], shR: GU.shR.slice(), elR: [GU.elR[0] + 0.03 * w, 0, 0], haR: [0.2, 0, 0],
+    thL: [-0.42, 0, 0.05], shnL: [0.52, 0, 0], ftL: [-0.12, 0, 0], thR: [0.3, 0, -0.07], shnR: [0.22, 0, 0], ftR: [-0.25, 0, 0],
+    tailL: [0.05, 0, 0.08 + 0.03 * w], tailR: [0.08, 0, -0.08 + 0.03 * w], tailB: [0.1, 0, 0.04 * w],
+    sc1: [-1.05, 0, 0.05 * w], sc2: [-0.28, 0, 0], sc3: [-0.12, Math.sin(t * 1.7) * 0.12, 0], y: -0.036 + 0.006 * b }; };
+  /* the run: a fighter's roadwork. Upright, fists carried high and pumping short, the shoulders rolling over a hip that
+     drops from side to side, the knee snapping through under the body. */
+  const runLegs = (o, p, f, cf, sf) => { const a = Math.sin(p), c = Math.cos(p), kL = Math.pow(0.5 + 0.5 * Math.cos(p + 0.35), 1.6), kR = Math.pow(0.5 - 0.5 * Math.cos(p + 0.35), 1.6);
+    o.thL = [(-0.82 * a * cf - 0.1 - 0.08 * c) * f, 0, 0.04 + 0.5 * a * sf * f]; o.shnL = [(0.26 + 1.1 * kL) * f, 0, 0]; o.ftL = [(0.32 * Math.max(0, -Math.sin(p - 0.4)) - 0.14 * Math.max(0, a)) * f, 0, 0];
+    o.thR = [(0.82 * a * cf - 0.1 + 0.08 * c) * f, 0, -0.04 - 0.5 * a * sf * f]; o.shnR = [(0.26 + 1.1 * kR) * f, 0, 0]; o.ftR = [(0.32 * Math.max(0, Math.sin(p - 0.4)) - 0.14 * Math.max(0, -a)) * f, 0, 0];
+    return o; };
+  P.run = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s, 0.25, 1.15); return runLegs({
+    hips: [0.03 * f, -0.09 * a * f, 0.06 * c * f], spine: [0.1 * f, 0.03 * a * f, -0.04 * c * f], chest: [0.05 * f, 0.17 * a * f, 0.05 * a * f], neck: [0.04, -0.12 * a * f, 0], head: [0.06 - 0.1 * f, -0.05 * a * f, 0],
+    clL: [0, -0.06 + 0.12 * a * f, 0.05 + 0.03 * c], clR: [0, 0.06 + 0.12 * a * f, -0.05 + 0.03 * c],
+    shL: [-0.5 + 0.4 * a * f, 0.15, 0.1], elL: [-1.75 - 0.25 * a * f, 0, 0], shR: [-0.5 - 0.4 * a * f, -0.15, -0.1], elR: [-1.75 + 0.25 * a * f, 0, 0],
+    tailL: [0.6 * f + 0.14 * Math.sin(ph * 2 + 0.8), 0, 0.22 * f + 0.06 * a], tailR: [0.6 * f - 0.14 * Math.sin(ph * 2 + 0.8), 0, -0.22 * f + 0.06 * a], tailB: [0.8 * f + 0.1 * Math.sin(ph * 2 + 1.6), 0, 0.08 * c],
+    sc1: [-0.3 + 0.12 * Math.sin(ph * 2 + 0.6), 0.1 * c, 0], sc2: [0.06 * a, 0.18 * a, 0], sc3: [0.1 * c, -0.22 * c, 0],
+    gripL: 0.85, gripR: 0.85, y: (-0.03 + 0.035 * Math.cos(ph * 2 - 0.5)) * f }, ph, f, 1, 0); };
+  /* the enemies keep the gait they always had: a loose, arm-swinging run under the shamble and the Bruiser's charge */
+  const run0 = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s, 0.25, 1.15); return {
     hips: [0, -0.14 * a * f, 0], spine: [0.2 * f, 0, 0], chest: [0.1 * f, 0.26 * a * f, 0], neck: [0, -0.1 * a * f, 0], head: [-0.2 * f, 0, 0],
     shL: [0.85 * a * f, 0, 0.12], elL: [-1.25 - 0.35 * a, 0, 0], shR: [-0.85 * a * f, 0, -0.12], elR: [-1.25 + 0.35 * a, 0, 0],
     thL: [(-0.95 * a - 0.12) * f, 0, 0.03], shnL: [(0.22 + 1.15 * Math.max(0, c)) * f, 0, 0], ftL: [0.25 * Math.max(0, -a), 0, 0],
@@ -2242,17 +2260,30 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     sc1: [-0.12 + 0.1 * Math.sin(ph * 2), 0.12 * a, 0], sc2: [0.08 * c, 0.2 * c, 0], sc3: [0.12 * a, -0.25 * a, 0],
     y: -0.05 * f + 0.045 * Math.cos(ph * 2) * f }; };
   /* enemies shamble rather than run */
-  P.shamble = (ph, s, t, fx, sx) => { const o = fx === undefined ? P.run(ph, s * 0.6) : P.move(ph, s * 0.6, fx, sx, 0); o.spine = [0.38, o.spine[1], Math.sin(ph) * 0.08]; o.head = [0.05, Math.sin(t * 0.9) * 0.25, 0.18];
+  P.shamble = (ph, s, t, fx, sx) => { const o = fx === undefined ? run0(ph, s * 0.6) : move0(ph, s * 0.6, fx, sx, 0); o.spine = [0.38, o.spine[1], Math.sin(ph) * 0.08]; o.head = [0.05, Math.sin(t * 0.9) * 0.25, 0.18];
     o.shL = [-0.35 + 0.3 * Math.sin(ph), 0, 0.12]; o.elL = [-0.55, 0, 0]; o.shR = [-0.35 - 0.3 * Math.sin(ph), 0, -0.12]; o.elR = [-0.55, 0, 0]; return o; };
   P.lurk = t => ({ spine: [0.36 + Math.sin(t * 1.3) * 0.03, 0, Math.sin(t * 0.7) * 0.05], chest: [0.1, 0, 0], head: [0.1, Math.sin(t * 0.9) * 0.3, 0.2],
     shL: [-0.2, 0, 0.1], elL: [-0.5, 0, 0], shR: [-0.2, 0, -0.1], elR: [-0.5, 0, 0], thL: [-0.12, 0, 0.08], shnL: [0.25, 0, 0], thR: [0.1, 0, -0.08], shnR: [0.2, 0, 0], y: -0.05 });
 
-  const A1w = { hips: [0, -0.55, 0], spine: [0.1, -0.2, 0], chest: [0.05, -0.3, 0], head: [0, 0.75, 0], shL: [-1.0, 0, 0.2], elL: [-1.6, 0, 0], shR: [0.5, 0, -0.35], elR: [-2.1, 0, 0], thL: [-0.45, 0, 0.1], shnL: [0.6, 0, 0], thR: [0.35, 0, -0.1], shnR: [0.5, 0, 0], tailB: [0.3, 0, 0], sc1: [-0.9, 0, 0], y: -0.12 };
-  const A1s = { hips: [0, 0.45, 0], spine: [0.22, 0.2, 0], chest: [0.1, 0.3, 0], head: [-0.1, -0.85, 0], shL: [0.5, 0, 0.3], elL: [-2.0, 0, 0], shR: [-1.5, 0, 0.15], elR: [-0.06, 0, 0], thL: [-0.75, 0, 0.05], shnL: [0.85, 0, 0], thR: [0.6, 0, -0.1], shnR: [0.25, 0, 0], ftR: [-0.5, 0, 0], tailB: [0.6, 0, 0], sc1: [-0.4, 0, 0], y: -0.16 };
-  const A2w = { hips: [0, 0.6, 0], spine: [0.1, 0.25, 0], chest: [0.05, 0.4, 0], head: [0, -0.9, 0], shL: [0.3, 0, 1.1], elL: [-1.5, 0, 0], shR: [-0.9, 0, -0.2], elR: [-1.9, 0, 0], thL: [0.2, 0, 0.12], shnL: [0.45, 0, 0], thR: [-0.4, 0, -0.1], shnR: [0.55, 0, 0], sc1: [-0.9, 0, 0], y: -0.12 };
-  const A2s = { hips: [0, -0.75, 0], spine: [0.2, -0.3, 0], chest: [0.12, -0.5, 0], head: [-0.05, 1.2, 0], shL: [-1.45, -0.7, 0.35], elL: [-0.85, 0, 0], shR: [0.3, 0, -0.4], elR: [-2.0, 0, 0], thL: [-0.6, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.5, 0, -0.14], shnR: [0.3, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.5, 0, 0], sc1: [-0.4, 0.5, 0], y: -0.15 };
-  const A3w = { hips: [0, -0.5, 0], spine: [0.35, 0, 0], chest: [0.1, -0.2, 0], head: [-0.2, 0.6, 0], shL: [-0.6, 0, 0.5], elL: [-1.6, 0, 0], shR: [-0.6, 0, -0.5], elR: [-1.6, 0, 0], thL: [-0.5, 0, 0.1], shnL: [0.9, 0, 0], thR: [-0.9, 0, -0.1], shnR: [1.7, 0, 0], y: -0.22 };
-  const A3s = { hips: [-0.25, 1.35, 0.1], spine: [0.1, -0.3, -0.2], chest: [0, -0.4, 0], neck: [0, -0.3, 0], head: [0, -0.35, 0], shL: [0.4, 0, 0.9], elL: [-0.6, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.9, 0, 0], thL: [0.1, 0, 0.12], shnL: [0.22, 0, 0], thR: [-0.25, 0, -1.5], shnR: [0.06, 0, 0], ftR: [0.5, 0, 0], tailB: [0.6, 0, 0.5], sc1: [-0.5, -0.6, 0], y: -0.04 };
+  /* the string: a snapped left jab off the lead, a straight right behind it with the hips turned through, and a boot to the
+     belly to finish, thrown off a chambered knee with the body leaning back from it. The chin stays down behind a shoulder. */
+  const A1w = { hips: [0.02, -0.66, 0.03], spine: [0.1, 0.16, -0.04], chest: [0.06, 0.14, 0], neck: [0.08, 0.14, 0], head: [0.12, 0.12, 0], clL: [0, -0.1, 0.1],
+    shL: [-0.95, 0.2, 0.15], elL: [-1.95, 0, 0], shR: [-0.82, -0.15, -0.1], elR: [-2.35, 0, 0], thL: [-0.48, 0, 0.05], shnL: [0.62, 0, 0], ftL: [-0.16, 0, 0], thR: [0.32, 0, -0.07], shnR: [0.3, 0, 0], ftR: [-0.3, 0, 0], tailB: [0.15, 0, 0], sc1: [-0.95, 0, 0], y: -0.055 };
+  const A1s = { hips: [0.04, -0.72, 0.02], spine: [0.1, 0.07, 0.05], chest: [0.08, 0.05, 0.04], neck: [0.1, 0.28, 0], head: [0.15, 0.3, 0.05], clL: [0, -0.32, 0.22],
+    shL: [-1.6, 0.05, 0.55], elL: [-0.06, 0, 0], haL: [0.18, 0, 0], shR: [-0.85, -0.2, -0.08], elR: [-2.4, 0, 0], haR: [0.2, 0, 0],
+    thL: [-0.62, 0, 0.06], shnL: [0.6, 0, 0], ftL: [-0.02, 0, 0], thR: [0.45, 0, -0.08], shnR: [0.12, 0, 0], ftR: [-0.3, 0, 0], tailL: [-0.1, 0, 0.1], tailR: [0.25, 0, -0.1], tailB: [0.35, 0, 0], sc1: [-0.6, 0.3, 0], y: -0.072 };
+  const A2w = { hips: [0.02, -0.78, 0.04], spine: [0.1, 0.12, 0.06], chest: [0.06, 0.08, 0.04], neck: [0.08, 0.2, 0], head: [0.14, 0.22, -0.04], clR: [0, 0.05, -0.08],
+    shL: [-1.2, 0.2, 0.3], elL: [-1.35, 0, 0], shR: [-0.6, -0.25, -0.18], elR: [-2.45, 0, 0], haR: [-0.25, 0, 0],
+    thL: [-0.36, 0, 0.06], shnL: [0.4, 0, 0], thR: [0.26, 0, -0.08], shnR: [0.5, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.15, 0, 0.1], sc1: [-1.0, 0.2, 0], y: -0.03, ftL: [-0.06, 0, 0]};
+  const A2s = { hips: [0.05, 0.3, -0.04], spine: [0.12, 0.15, -0.06], chest: [0.1, 0.2, -0.04], neck: [0.1, -0.25, 0], head: [0.12, -0.35, -0.05], clR: [0, 0.32, -0.22],
+    shR: [-1.62, -0.05, -0.62], elR: [-0.05, 0, 0], haR: [0.2, 0, 0], shL: [-0.85, 0.25, 0.15], elL: [-2.35, 0, 0], haL: [0.2, 0, 0],
+    thL: [-0.62, 0, 0.06], shnL: [0.68, 0, 0], ftL: [-0.11, 0, 0], thR: [0.5, 0, -0.08], shnR: [0.22, 0, 0], ftR: [-0.2, 0, 0], tailL: [0.2, 0, 0.2], tailB: [0.35, 0, -0.2], tailR: [-0.1, 0, -0.2], sc1: [-0.5, -0.4, 0], y: -0.072 };
+  const A3w = { hips: [-0.08, -0.25, 0], spine: [-0.05, 0.1, 0], chest: [0.04, 0.12, 0], neck: [0.06, 0.05, 0], head: [0.16, 0.05, 0],
+    shL: [-1.1, 0.2, 0.1], elL: [-1.9, 0, 0], shR: [-0.85, -0.15, -0.1], elR: [-2.35, 0, 0],
+    thL: [0.06, 0, 0.05], shnL: [0.32, 0, 0], ftL: [-0.3, 0, 0], thR: [-1.6, 0, -0.05], shnR: [2.1, 0, 0], ftR: [0.4, 0, 0], tailB: [0.1, 0, 0], tailR: [-0.5, 0, -0.3], sc1: [-0.9, 0, 0], y: -0.022 };
+  const A3s = { hips: [-0.2, -0.15, 0], spine: [-0.16, 0.05, 0], chest: [-0.05, 0.08, 0], neck: [0.15, 0, 0], head: [0.25, 0.05, 0],
+    shL: [-0.7, 0.1, 0.45], elL: [-1.3, 0, 0], shR: [-0.85, -0.15, -0.12], elR: [-2.3, 0, 0],
+    thL: [0.22, 0, 0.05], shnL: [0.2, 0, 0], ftL: [-0.22, 0, 0], thR: [-1.45, 0, -0.03], shnR: [0.08, 0, 0], ftR: [-0.35, 0, 0], tailR: [-1.0, 0, -0.4], tailB: [0.4, 0, 0], tailL: [0.15, 0, 0.2], sc1: [-0.3, 0.3, 0], y: -0.01 };
   // the hook: a left to the body, thrown from the hips
   const A4w = { hips: [0, 0.75, 0], spine: [0.22, 0.3, 0.06], chest: [0.12, 0.45, 0], head: [-0.05, -1.05, 0], shL: [0.55, 0, 0.75], elL: [-1.6, 0, 0], shR: [-0.95, 0, -0.2], elR: [-1.95, 0, 0], thL: [0.15, 0, 0.12], shnL: [0.5, 0, 0], thR: [-0.5, 0, -0.12], shnR: [0.7, 0, 0], tailB: [0.3, 0, 0.3], sc1: [-0.9, -0.3, 0], y: -0.2 };
   const A4s = { hips: [0, -0.85, 0], spine: [0.26, -0.35, -0.08], chest: [0.14, -0.6, 0], head: [-0.05, 1.3, 0], shL: [-0.85, -0.95, 0.75], elL: [-1.55, 0, 0], haL: [0, 0, -0.3], shR: [0.35, 0, -0.45], elR: [-2.1, 0, 0], thL: [-0.55, 0, 0.16], shnL: [0.75, 0, 0], thR: [0.5, 0, -0.14], shnR: [0.35, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.5, 0, -0.4], sc1: [-0.5, 0.6, 0], y: -0.2 };
@@ -2269,9 +2300,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* 0 jab, 1 cross, 2 the kick that ends the string, 3 the PAST DUE leap, 4 hook, 5 running knee, 6 riser out of a dodge */
   P.attack = (i, t) => {
     const g = P.guard(0);
-    if (i === 0) return clip([[0, g], [0.06, A1w], [0.13, A1s], [0.24, A1s], [0.42, g]], t);
-    if (i === 1) return clip([[0, g], [0.07, A2w], [0.15, A2s], [0.27, A2s], [0.46, g]], t);
-    if (i === 2) return clip([[0, g], [0.12, A3w], [0.22, A3s], [0.38, A3s], [0.62, g]], t);
+    if (i === 0) return clip([[0, g], [0.05, A1w], [0.1, A1s], [0.18, A1s], [0.33, g]], t);
+    if (i === 1) return clip([[0, g], [0.08, A2w], [0.16, A2s], [0.25, A2s], [0.5, g]], t);
+    if (i === 2) return clip([[0, g], [0.1, A3w], [0.19, A3s], [0.34, A3s], [0.6, g]], t);
     if (i === 4) return clip([[0, g], [0.07, A4w], [0.14, A4s], [0.26, A4s], [0.44, g]], t);
     if (i === 5) return clip([[0, A5w], [0.08, A5w], [0.15, A5s], [0.3, A5s], [0.5, g]], t);
     if (i === 6) return clip([[0, A6w], [0.07, A6w], [0.15, A6s], [0.34, A6s], [0.55, g]], t);
@@ -2290,18 +2321,46 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   P.slide = t => ({ hips: [-0.85, 0, 0.1], spine: [0.7, 0, 0], chest: [0.2, 0, 0], head: [0.15, Math.sin(t * 20) * 0.03, 0], shL: [0.4, 0, 0.9], elL: [-0.4, 0, 0], shR: [-1.4, 0, -0.3], elR: [-0.6, 0, 0],
     thL: [-0.65, 0, 0.12], shnL: [0.15, 0, 0], ftL: [-0.3, 0, 0], thR: [0.15, 0, -0.15], shnR: [1.7, 0, 0], tailB: [-0.9, 0, 0], tailL: [-0.6, 0, 0.4], tailR: [-0.6, 0, -0.4], sc1: [0.8, 0.2, 0], y: -0.74 });
   P.sprint = (ph, s) => { const o = P.run(ph, 1.15), lean = 0.18 * SC.clamp(s - 1, 0, 0.4) / 0.4; o.spine = [(o.spine ? o.spine[0] : 0) + lean, o.spine ? o.spine[1] : 0, o.spine ? o.spine[2] : 0]; o.head = [(o.head ? o.head[0] : 0) - lean * 0.8, o.head ? o.head[1] : 0, 0]; return o; };
-  P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 },
+  P.ATTACK = [{ dur: 0.34, hit: 0.1, chain: 0.17 }, { dur: 0.5, hit: 0.16, chain: 0.25 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 },
     { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }, { dur: 0.5, hit: 0.2, chain: 0.34 }];
-  P.roll = k => { const tuck = { hips: [k * Math.PI * 2, 0, 0], spine: [0.95, 0, 0], chest: [0.5, 0, 0], head: [0.5, 0, 0], shL: [-1.1, 0, 0.2], elL: [-2.0, 0, 0], shR: [-1.1, 0, -0.2], elR: [-2.0, 0, 0], thL: [-2.0, 0, 0.1], shnL: [2.2, 0, 0], thR: [-1.9, 0, -0.1], shnR: [2.2, 0, 0], tailB: [1.3, 0, 0], tailL: [1, 0, 0.5], tailR: [1, 0, -0.5], sc1: [-0.2, 0, 0], y: -0.52 }; return tuck; };
+  /* the landing roll: over the right shoulder on a slant, and up out of it already running */
+  /* how high the hips ride through the roll: down onto the shoulder, up over it, down along the back, up onto the feet */
+  const ROLLY = [-0.42, -0.39, -0.36, -0.37, -0.39, -0.22, -0.14, -0.28, -0.53, -0.7, -0.78, -0.78, -0.69, -0.53, -0.37, -0.25, -0.16, -0.11, -0.1, -0.1, -0.085];
+  P.roll = k => { const r = SC.clamp(k / 0.78, 0, 1), ri = SC.clamp(k, 0, 1) * 20, r0 = Math.min(19, ri | 0), e = SC.smooth(r), u = SC.smooth(SC.clamp((k - 0.62) / 0.38, 0, 1)), s = Math.sin(r * Math.PI), q = 1 - u, cb = Math.max(0, Math.sin(Math.PI * SC.clamp((k - 0.3) / 0.38, 0, 1))); return {
+    hips: [e * Math.PI * 2, 0.25 * s, 0.5 * s], spine: [0.85 * q + 0.2 * u, 0, -0.25 * s], chest: [0.45 * q + 0.1 * u, 0.2 * s, 0], neck: [0.2 * q, 0, 0], head: [0.5 * q - 0.15 * u, -0.3 * s, 0],
+    shL: [-1.3 * q - 0.6 * u, 0, 0.35 * q + 0.1 * u], elL: [-1.3 * q - 1.6 * u, 0, 0], shR: [-0.5 * q - 0.6 * u, 0.5 * s, -0.55 * q - 0.1 * u], elR: [-1.9 * q - 1.7 * u, 0, 0],
+    thL: [-2.1 * q - 0.7 * u, 0, 0.15], shnL: [2.3 * q + 1.0 * u, 0, 0], thR: [-1.5 * q + 0.35 * u, 0, -0.2 * q], shnR: [2.3 * q + 0.7 * u, 0, 0], ftR: [0.3 * q - 0.3 * u, 0, 0],
+    tailB: [1.3 * q + 0.6 * u - 2.2 * cb, 0, 0], tailL: [1.0 * q + 0.4 * u - 1.8 * cb, 0, 0.5], tailR: [1.0 * q + 0.4 * u - 1.8 * cb, 0, -0.5], sc1: [-0.2 * q - 0.3 * u, 0.4 * s, 0], gripL: 0.9, gripR: 0.9, y: SC.lerp(ROLLY[r0], ROLLY[r0 + 1], ri - r0) }; };
+  /* the dodge: a slip and a duck. Dip off the line to the right, weave under whatever was coming, come up on the left
+     with the gloves never leaving the face, the feet shuffling in behind. k runs 0..1 over the dodge */
+  const SL1 = { hips: [0.05, -0.5, -0.06], spine: [0.3, 0.1, 0.28], chest: [0.1, 0.1, 0.1], neck: [0.05, 0, -0.12], head: [-0.1, 0.05, -0.22],
+    shL: [-1.15, 0.25, 0.05], elL: [-2.1, 0, 0], shR: [-0.95, -0.2, -0.05], elR: [-2.35, 0, 0],
+    thL: [-0.95, 0, 0.1], shnL: [1.35, 0, 0], ftL: [-0.45, 0, 0], thR: [0.25, 0, -0.12], shnR: [1.15, 0, 0], ftR: [-0.75, 0, 0], tailB: [0.4, 0, -0.3], tailL: [0.3, 0, 0.4], tailR: [0.2, 0, -0.2], sc1: [-0.4, 0.4, 0], y: -0.2 };
+  const SL2 = { hips: [0.1, -0.3, 0], spine: [0.55, 0, 0.02], chest: [0.18, 0, 0], neck: [-0.1, 0, 0], head: [-0.35, 0, 0],
+    shL: [-1.55, 0.3, 0.12], elL: [-2.05, 0, 0], shR: [-1.45, -0.3, -0.12], elR: [-2.2, 0, 0],
+    thL: [-1.15, 0, 0.1], shnL: [1.7, 0, 0], ftL: [-0.65, 0, 0], thR: [0.2, 0, -0.1], shnR: [1.55, 0, 0], ftR: [-0.95, 0, 0], tailB: [0.9, 0, 0], tailL: [0.6, 0, 0.5], tailR: [0.6, 0, -0.5], sc1: [-0.1, 0, 0], y: -0.305 };
+  const SL3 = { hips: [0.04, -0.45, 0.06], spine: [0.25, 0.12, -0.24], chest: [0.08, 0.12, -0.08], neck: [0.05, 0.05, 0.1], head: [0, 0.05, 0.2],
+    shL: [-1.2, 0.2, 0.12], elL: [-1.9, 0, 0], shR: [-0.9, -0.2, -0.1], elR: [-2.35, 0, 0],
+    thL: [-0.6, 0, 0.06], shnL: [0.85, 0, 0], ftL: [-0.29, 0, 0], thR: [0.1, 0, -0.06], shnR: [0.75, 0, 0], ftR: [-0.5, 0, 0], tailB: [0.4, 0, 0.3], tailL: [0.2, 0, 0.2], tailR: [0.3, 0, -0.4], sc1: [-0.6, -0.4, 0], y: -0.09 };
+  P.slip = k => { const g = P.guard(0); return clip([[0, g], [0.24, SL1], [0.52, SL2], [0.78, SL3], [1, g]], k); };
+  /* the backstep: a pull, the head drawn back out of range over the rear foot, the gloves still up */
+  const PB = { hips: [-0.1, -0.55, 0], spine: [-0.2, 0.18, 0], chest: [-0.1, 0.2, 0], neck: [0.15, 0.1, 0], head: [0.3, 0.07, 0],
+    shL: [-1.2, 0.2, 0.12], elL: [-1.85, 0, 0], shR: [-0.9, -0.15, -0.1], elR: [-2.35, 0, 0],
+    thL: [-0.25, 0, 0.06], shnL: [0.15, 0, 0], ftL: [-0.2, 0, 0], thR: [0.2, 0, -0.08], shnR: [0.6, 0, 0], ftR: [-0.5, 0, 0], tailB: [-0.2, 0, 0], tailL: [-0.1, 0, 0.3], tailR: [-0.1, 0, -0.3], sc1: [-1.3, 0, 0], y: -0.024 };
+  P.pull = k => { const g = P.guard(0); return clip([[0, g], [0.3, PB], [0.7, PB], [1, g]], k); };
+
   P.dash = () => ({ spine: [0.75, 0, 0], chest: [0.2, 0, 0], head: [-0.75, 0, 0], shL: [1.1, 0, 0.35], elL: [-0.3, 0, 0], shR: [1.1, 0, -0.35], elR: [-0.3, 0, 0], thL: [-1.15, 0, 0], shnL: [1.2, 0, 0], thR: [0.75, 0, 0], shnR: [0.5, 0, 0], tailB: [1.4, 0, 0], tailL: [1.2, 0, 0.4], tailR: [1.2, 0, -0.4], sc1: [0.1, 0, 0], y: -0.3 });
-  P.hurt = s => ({ spine: [-0.4, 0.3 * s, 0], chest: [-0.2, 0.3 * s, 0], head: [-0.45, 0, 0.2 * s], shL: [-0.5, 0, 1.0], elL: [-0.8, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.8, 0, 0], thL: [-0.35, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.5, 0, 0], sc1: [-0.6, 0, 0], y: -0.14 });
-  P.down = () => ({ hips: [-1.5, 0, 0], spine: [0.05, 0, 0], head: [0.1, 0.5, 0], shL: [0.1, 0, 1.2], elL: [-0.5, 0, 0], shR: [-0.2, 0, -0.9], elR: [-0.9, 0, 0], thL: [-0.1, 0, 0.25], shnL: [0.1, 0, 0], thR: [-0.5, 0, -0.2], shnR: [0.9, 0, 0], tailB: [-0.2, 0, 0], sc1: [-0.2, 0.6, 0], y: -0.8 });
+  P.hurt = s => ({ spine: [-0.25, 0.25 * s, 0.1 * s], chest: [-0.15, 0.2 * s, 0], neck: [-0.1, 0, 0], head: [-0.5, 0.35 * s, -0.15 * s], shL: [-0.7, 0.2, 0.55], elL: [-1.5, 0, 0], shR: [-0.35, 0, -0.6], elR: [-1.1, 0, 0],
+    thL: [-0.4, 0, 0.12], shnL: [0.85, 0, 0], thR: [0.15, 0, -0.1], shnR: [0.9, 0, 0], ftR: [-0.65, 0, 0], sc1: [-0.3, 0.4, 0], gripL: 0.3, gripR: 0.3, y: -0.02 });
+  /* out cold: on his back and half turned, one arm thrown up past his head, the other across his chest, a knee fallen open */
+  P.down = () => ({ hips: [-1.48, 0.12, 0], spine: [0.08, 0.1, 0.05], chest: [0.05, 0.1, 0], neck: [0, -0.2, 0], head: [-0.1, -0.55, 0.15], shL: [-2.5, 0, 0.55], elL: [-0.9, 0, 0], shR: [-0.95, 0.5, -0.15], elR: [-1.9, 0, 0],
+    thL: [-0.4, 0, 0.4], shnL: [0.65, 0, 0], thR: [-0.05, 0, -0.08], shnR: [0.15, 0, 0], ftR: [0.5, 0, 0], tailB: [-0.3, 0, 0], tailL: [-0.2, 0, 0.6], sc1: [-0.1, -0.7, 0], gripL: 0.2, gripR: 0.4, y: -0.8 });
   P.sit = () => ({ hips: [-0.5, 0, 0], spine: [0.5, 0, 0], chest: [0.3, 0, 0], head: [0.3, 0, 0], shL: [0.5, 0, 0.3], elL: [-0.4, 0, 0], shR: [-0.6, 0, -0.2], elR: [-1.2, 0, 0], thL: [-1.1, 0, 0.2], shnL: [1.5, 0, 0], thR: [-0.9, 0, -0.2], shnR: [1.0, 0, 0], sc1: [-1.2, 0, 0], y: -0.72 });
   P.kneel = () => ({ spine: [0.42, 0, 0], chest: [0.15, 0, 0], head: [0.3, 0, 0], shL: [-1.15, 0, 0.1], elL: [-0.45, 0, 0], shR: [-0.2, 0, -0.2], elR: [-1.3, 0, 0], thL: [-1.5, 0, 0.1], shnL: [1.6, 0, 0], thR: [0.15, 0, -0.1], shnR: [1.6, 0, 0], ftR: [0.6, 0, 0], tailB: [0.9, 0, 0], tailL: [0.3, 0, 0.5], tailR: [0.7, 0, -0.3], sc1: [-1.2, 0, 0], y: -0.46 });
   P.stunned = t => ({ spine: [0.3 + Math.sin(t * 3) * 0.12, 0, Math.sin(t * 2.2) * 0.2], chest: [0.15, 0, 0], head: [0.4, Math.sin(t * 2.6) * 0.5, Math.sin(t * 3.1) * 0.3], shL: [0.05, 0, 0.2], elL: [-0.15, 0, 0], shR: [0.05, 0, -0.2], elR: [-0.15, 0, 0], thL: [-0.3, 0, 0.15], shnL: [0.7, 0, 0], thR: [-0.2, 0, -0.15], shnR: [0.6, 0, 0], y: -0.2 });
   P.bound = t => ({ spine: [-0.15 + Math.sin(t * 17) * 0.05, Math.sin(t * 13) * 0.08, 0], head: [-0.4, Math.sin(t * 9) * 0.3, 0], shL: [0.15, 0, -0.05], elL: [-0.1, 0, 0], shR: [0.15, 0, 0.05], elR: [-0.1, 0, 0], thL: [0, 0, 0.02], shnL: [0.1, 0, 0], thR: [0, 0, -0.02], shnR: [0.1, 0, 0], y: 0.06 + Math.sin(t * 15) * 0.01 });
   // enemy strikes
-  const Sw = { hips: [0, -0.4, 0], spine: [-0.1, -0.3, 0], chest: [-0.1, -0.4, 0], head: [0.1, 0.6, 0], shR: [-2.7, 0, -0.4], elR: [-1.0, 0, 0], shL: [-0.9, 0, 0.3], elL: [-1.0, 0, 0], thL: [-0.4, 0, 0.1], shnL: [0.5, 0, 0], thR: [0.3, 0, -0.1], shnR: [0.4, 0, 0], y: -0.08 };
+  const Sw = { hips: [0, -0.4, 0], spine: [-0.1, -0.3, 0], chest: [-0.1, -0.4, 0], head: [0.1, 0.6, 0], shR: [-2.7, 0, -0.4], elR: [-1.0, 0, 0], shL: [-0.9, 0, 0.3], elL: [-1.0, 0, 0], thL: [-0.4, 0, 0.1], shnL: [0.5, 0, 0], thR: [0.3, 0, -0.1], shnR: [0.4, 0, 0], y: -0.08, ftL: [-0.45, 0, 0]};
   const Ss = { hips: [0, 0.5, 0], spine: [0.55, 0.3, 0], chest: [0.2, 0.4, 0], head: [-0.4, -0.7, 0], shR: [-0.75, 0, 0.35], elR: [-0.15, 0, 0], shL: [0.5, 0, 0.4], elL: [-0.8, 0, 0], thL: [-0.8, 0, 0.1], shnL: [0.9, 0, 0], thR: [0.5, 0, -0.1], shnR: [0.3, 0, 0], y: -0.2 };
   P.swing = k => k < 0 ? mix(P.lurk(0), Sw, SC.smooth(SC.clamp(1 + k, 0, 1))) : mix(Sw, Ss, SC.smooth(SC.clamp(k * 5, 0, 1)));
   const Lw = { spine: [0.6, -0.3, 0], chest: [0.2, -0.3, 0], head: [-0.5, 0.5, 0], shR: [0.6, 0, -0.3], elR: [-1.6, 0, 0], shL: [-0.8, 0, 0.3], elL: [-1.0, 0, 0], thL: [-0.9, 0, 0.1], shnL: [1.3, 0, 0], thR: [-0.3, 0, -0.1], shnR: [1.2, 0, 0], y: -0.38 };
@@ -2311,15 +2370,76 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const Os = { spine: [0.85, 0, 0], chest: [0.3, 0, 0], head: [-0.6, 0, 0], shR: [-0.9, 0, 0.1], elR: [-0.1, 0, 0], shL: [-0.9, 0, -0.1], elL: [-0.1, 0, 0], thL: [-0.9, 0, 0.2], shnL: [1.1, 0, 0], thR: [-0.2, 0, -0.2], shnR: [0.9, 0, 0], y: -0.34 };
   P.slam = k => k < 0 ? mix(P.lurk(0), Ow, SC.smooth(SC.clamp(1 + k, 0, 1))) : mix(Ow, Os, SC.smooth(SC.clamp(k * 6, 0, 1)));
   // powers
-  P.leap = { spine: [-0.2, 0, 0], chest: [-0.2, 0, 0], head: [0.2, 0, 0], shL: [-2.9, 0, 0.3], elL: [-0.5, 0, 0], shR: [-2.8, 0, -0.3], elR: [-0.7, 0, 0], thL: [-1.0, 0, 0.15], shnL: [1.6, 0, 0], thR: [-0.2, 0, -0.1], shnR: [1.3, 0, 0], tailB: [-0.4, 0, 0], tailL: [-0.2, 0, 0.5], tailR: [-0.2, 0, -0.5], sc1: [0.6, 0, 0], y: 0.1 };
-  P.slamDown = { spine: [0.8, 0, 0], chest: [0.3, 0, 0], head: [-0.3, 0, 0], shL: [-0.7, 0, 0.1], elL: [-0.15, 0, 0], shR: [0.6, 0, -0.7], elR: [-0.6, 0, 0], thL: [-1.5, 0, 0.2], shnL: [1.7, 0, 0], thR: [0.1, 0, -0.15], shnR: [1.6, 0, 0], ftR: [0.6, 0, 0], tailB: [1.1, 0, 0], tailL: [0.6, 0, 0.7], tailR: [0.6, 0, -0.7], sc1: [0.3, 0, 0], y: -0.5 };
-  P.cloak = { spine: [0.5, 0, 0], chest: [0.25, 0.3, 0], head: [0.4, 0, 0], shL: [-0.9, 0, -0.7], elL: [-1.7, 0, 0], shR: [-0.9, 0, 0.7], elR: [-1.7, 0, 0], thL: [-0.7, 0, 0.1], shnL: [1.2, 0, 0], thR: [-0.5, 0, -0.1], shnR: [1.1, 0, 0], y: -0.4 };
-  P.riseSlash = { hips: [0, -0.6, 0], spine: [-0.1, -0.3, 0], chest: [-0.1, -0.4, 0], head: [0.1, 1.0, 0], shL: [-2.7, -0.4, 0.5], elL: [-0.15, 0, 0], shR: [0.5, 0, -0.5], elR: [-1.2, 0, 0], thL: [-0.6, 0, 0.1], shnL: [0.6, 0, 0], thR: [0.5, 0, -0.1], shnR: [0.3, 0, 0], tailB: [0.4, 0, 0], sc1: [-0.3, 0.5, 0], y: -0.08 };
-  P.castWind = { hips: [0, 0.7, 0], spine: [0.05, 0.3, 0], chest: [0, 0.4, 0], head: [0, -1.0, 0], shL: [0.7, 0, 0.5], elL: [-1.5, 0, 0], shR: [-1.2, 0, 0.2], elR: [-0.6, 0, 0], thL: [0.3, 0, 0.15], shnL: [0.4, 0, 0], thR: [-0.5, 0, -0.15], shnR: [0.6, 0, 0], y: -0.14 };
-  P.castThrow = { hips: [0, -0.5, 0], spine: [0.25, -0.2, 0], chest: [0.1, -0.3, 0], head: [-0.1, 0.8, 0], shL: [-1.55, -0.35, 0.1], elL: [-0.05, 0, 0], shR: [-1.1, 0, 0.55], elR: [-1.1, 0, 0], thL: [-0.7, 0, 0.15], shnL: [0.8, 0, 0], thR: [0.55, 0, -0.15], shnR: [0.3, 0, 0], tailB: [0.6, 0, 0], sc1: [-0.4, 0, 0], y: -0.18 };
-  P.castYank = { hips: [0, 0.4, 0], spine: [-0.25, 0.2, 0], chest: [-0.1, 0.2, 0], head: [0.2, -0.5, 0], shL: [0.5, 0, 0.5], elL: [-2.2, 0, 0], shR: [0.2, 0, -0.5], elR: [-1.8, 0, 0], thL: [0.4, 0, 0.15], shnL: [0.3, 0, 0], thR: [-0.6, 0, -0.15], shnR: [0.9, 0, 0], sc1: [-1.0, 0, 0], y: -0.16 };
-  P.uppercutW = { hips: [0, 0.5, 0], spine: [0.6, 0.2, 0], chest: [0.2, 0.3, 0], head: [-0.4, -0.7, 0], shL: [0.9, 0, 0.3], elL: [-1.6, 0, 0], shR: [-0.6, 0, -0.3], elR: [-1.8, 0, 0], thL: [-0.9, 0, 0.15], shnL: [1.4, 0, 0], thR: [-0.4, 0, -0.15], shnR: [1.3, 0, 0], y: -0.42 };
-  P.uppercut = { hips: [0, -0.5, 0], spine: [-0.3, -0.2, 0], chest: [-0.2, -0.3, 0], head: [0.4, 0.7, 0], shL: [-2.95, 0, 0.1], elL: [-0.25, 0, 0], shR: [0.6, 0, -0.5], elR: [-1.4, 0, 0], thL: [-0.2, 0, 0.1], shnL: [0.15, 0, 0], thR: [-0.9, 0, -0.1], shnR: [1.5, 0, 0], tailB: [-0.3, 0, 0], sc1: [0.5, 0, 0], y: 0.12 };
+  /* ember: up off both feet with the right cocked behind the ear and the left out to aim it, then down behind it, an
+     overhand driven into the pavement from a split stance */
+  P.leap = { hips: [-0.1, -0.35, 0], spine: [-0.12, -0.2, 0.05], chest: [-0.1, -0.3, 0], neck: [0.1, 0.3, 0], head: [0.35, 0.3, 0],
+    clR: [0, -0.2, -0.3], shR: [-2.5, -0.3, -0.55], elR: [-2.0, 0, 0], haR: [-0.4, 0, 0], shL: [-1.25, 0.2, 0.3], elL: [-0.5, 0, 0],
+    thL: [-1.45, 0, 0.12], shnL: [2.0, 0, 0], ftL: [0.3, 0, 0], thR: [-0.4, 0, -0.1], shnR: [1.4, 0, 0], ftR: [0.5, 0, 0],
+    tailB: [-0.5, 0, 0], tailL: [-0.3, 0, 0.6], tailR: [-0.3, 0, -0.6], sc1: [0.4, 0.3, 0], y: 0.06 };
+  P.slamDown = { hips: [0.15, 0.35, 0], spine: [0.55, 0.2, -0.1], chest: [0.25, 0.3, 0], neck: [0.05, -0.2, 0], head: [-0.25, -0.3, 0],
+    clR: [0, 0.3, -0.15], shR: [-0.95, 0.1, -0.35], elR: [-0.12, 0, 0], haR: [0.4, 0, 0], shL: [0.5, 0, 0.45], elL: [-1.7, 0, 0],
+    thL: [-1.25, 0, 0.18], shnL: [1.5, 0, 0], ftL: [-0.4, 0, 0], thR: [0.55, 0, -0.15], shnR: [1.25, 0, 0], ftR: [-1.3, 0, 0],
+    tailB: [1.0, 0, 0], tailL: [0.55, 0, 0.6], tailR: [0.7, 0, -0.5], sc1: [-1.6, -0.3, 0], y: -0.285 };
+  /* shade: the collar comes up, a forearm across the face and the coat flung out behind, and he is gone; he comes back
+     out of the dark behind them on his toes, a right elbow rising through the jaw */
+  P.cloak = { hips: [0, -0.45, 0], spine: [0.22, -0.15, 0.05], chest: [0.1, -0.3, 0], neck: [0.2, 0.3, 0], head: [0.35, 0.35, 0.1],
+    clR: [0, 0.3, -0.25], shR: [-1.45, 0.6, 0.15], elR: [-2.2, 0, 0], haR: [0.3, 0, 0], shL: [0.45, 0, 0.55], elL: [-0.3, 0, 0],
+    thL: [-0.7, 0, 0.1], shnL: [1.15, 0, 0], thR: [0.25, 0, -0.1], shnR: [1.0, 0, 0], ftR: [-0.8, 0, 0],
+    tailL: [0.7, 0, 1.2], tailB: [0.6, 0, 0.4], tailR: [0.3, 0, -0.5], sc1: [0.2, 0.6, 0], y: -0.147, ftL: [-0.45, 0, 0]};
+  P.riseSlash = { hips: [0, 0.6, 0], spine: [0.05, 0.25, -0.08], chest: [-0.02, 0.3, -0.05], neck: [0.05, -0.4, 0], head: [0.1, -0.45, -0.05],
+    clR: [0, 0.3, -0.35], shR: [-2.1, -0.4, -0.35], elR: [-2.55, 0, 0], haR: [0.2, 0, 0], shL: [-0.85, 0.25, 0.12], elL: [-2.3, 0, 0],
+    thL: [-0.45, 0, 0.08], shnL: [0.4, 0, 0], thR: [0.35, 0, -0.08], shnR: [0.15, 0, 0], ftR: [-0.05, 0, 0],
+    tailB: [0.3, 0, -0.3], tailR: [0.2, 0, -0.4], sc1: [-0.4, -0.5, 0], y: -0.02 };
+  /* tether: the left hand cocked across to the right shoulder, flung out backhand with the palm open, then the line hauled
+     in hand over hand with the lead heel dug in */
+  P.castWind = { hips: [0, -0.5, 0], spine: [0.12, -0.2, 0.06], chest: [0.06, -0.35, 0], neck: [0.05, 0.4, 0], head: [0.1, 0.5, 0],
+    clL: [0, -0.3, 0.1], shL: [-1.0, -0.5, -0.45], elL: [-2.1, 0, 0], haL: [-0.5, 0, 0], shR: [-0.55, 0, -0.25], elR: [-1.5, 0, 0],
+    thL: [-0.25, 0, 0.12], shnL: [0.55, 0, 0], thR: [0.35, 0, -0.12], shnR: [0.6, 0, 0], ftR: [-0.6, 0, 0], tailB: [0.2, 0, 0.2], sc1: [-0.8, 0.3, 0], y: -0.035, ftL: [-0.3, 0, 0]};
+  P.castThrow = { hips: [0, 0.2, 0], spine: [0.15, 0.05, -0.05], chest: [0.08, 0.1, 0], neck: [0.05, -0.15, 0], head: [0.05, -0.2, 0],
+    clL: [0, -0.25, 0.15], shL: [-1.5, 0.3, 0.25], elL: [-0.06, 0, 0], haL: [0.35, 0, -0.3], fiL: [0, 0, 0.25], thuL: [-0.8, 0, 0.2], shR: [0.3, 0, -0.3], elR: [-1.3, 0, 0],
+    thL: [-0.65, 0, 0.12], shnL: [0.6, 0, 0], thR: [0.45, 0, -0.12], shnR: [0.25, 0, 0], ftR: [-0.4, 0, 0], tailL: [0.4, 0, 0.5], tailB: [0.5, 0, 0], sc1: [-0.3, -0.4, 0], y: -0.09 };
+  P.castYank = { hips: [-0.08, -0.3, 0], spine: [-0.22, -0.1, 0], chest: [-0.12, -0.15, 0], neck: [0.15, 0.2, 0], head: [0.2, 0.25, 0],
+    shL: [0.35, 0, 0.2], elL: [-1.7, 0, 0], shR: [-1.15, 0.1, -0.05], elR: [-0.5, 0, 0],
+    thL: [-0.65, 0, 0.12], shnL: [0.12, 0, 0], ftL: [-0.3, 0, 0], thR: [0.15, 0, -0.12], shnR: [0.75, 0, 0], ftR: [-0.5, 0, 0],
+    tailB: [-0.1, 0, 0], tailL: [0.2, 0, 0.3], sc1: [-0.6, 0, 0], y: -0.097 };
+  /* the uppercut: the right shoulder dropped toward the rear hip, then the fist brought up the middle with the elbow in,
+     feet planted and the rear heel turning */
+  P.uppercutW = { hips: [0.05, -0.65, 0], spine: [0.32, 0.05, 0.22], chest: [0.15, 0.1, 0.1], neck: [0, 0.2, 0], head: [-0.15, 0.25, -0.2],
+    shL: [-1.1, 0.2, 0.15], elL: [-1.9, 0, 0], shR: [0.25, 0, -0.15], elR: [-1.6, 0, 0],
+    thL: [-0.7, 0, 0.08], shnL: [1.0, 0, 0], thR: [0.3, 0, -0.1], shnR: [0.9, 0, 0], ftR: [-0.85, 0, 0], tailB: [0.5, 0, 0], sc1: [-0.6, 0.3, 0], y: -0.115, ftL: [-0.35, 0, 0]};
+  P.uppercut = { hips: [-0.02, 0.45, 0], spine: [-0.05, 0.2, -0.12], chest: [-0.08, 0.25, -0.06], neck: [0.05, -0.3, 0], head: [0.05, -0.35, 0.05],
+    clR: [0, 0.25, -0.3], shR: [-1.0, -0.2, -0.12], elR: [-1.5, 0, 0], haR: [-0.2, 0, 0], shL: [-0.85, 0.2, 0.15], elL: [-2.3, 0, 0],
+    thL: [-0.35, 0, 0.06], shnL: [0.2, 0, 0], thR: [0.3, 0, -0.08], shnR: [0.1, 0, 0], ftR: [-0.05, 0, 0], tailB: [-0.2, 0, 0], tailR: [-0.2, 0, -0.3], sc1: [0.3, -0.3, 0], y: 0.03 };
+  /* the finisher: a fistful of collar, the dip, the uppercut, a look down at what is left, and the tie put straight */
+  const FGRAB = { hips: [0.02, -0.45, 0], spine: [0.15, 0.1, 0], chest: [0.1, 0.12, 0], neck: [0.05, 0.15, 0], head: [0.12, 0.1, 0], clL: [0, -0.3, 0.12],
+    shL: [-1.45, 0.1, 0.15], elL: [-0.55, 0, 0], haL: [0.3, 0, 0], shR: [0.15, 0, -0.25], elR: [-1.95, 0, 0],
+    thL: [-0.55, 0, 0.06], shnL: [0.6, 0, 0], thR: [0.3, 0, -0.08], shnR: [0.3, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.2, 0, 0], sc1: [-0.9, 0, 0], gripL: 1, gripR: 1, y: -0.062, ftL: [-0.07, 0, 0]};
+  const FDIP = Object.assign({}, P.uppercutW, { clL: [0, -0.3, 0.12], shL: [-1.35, 0.1, 0.2], elL: [-0.75, 0, 0], haL: [0.3, 0, 0], gripL: 1, gripR: 1 });
+  const FLOOK = { hips: [0, 0.2, 0], spine: [0.12, 0.05, 0], chest: [0.06, 0.1, 0], neck: [0.15, -0.1, 0], head: [0.3, -0.1, 0],
+    shR: [-0.4, 0, -0.15], elR: [-0.9, 0, 0], shL: [-0.3, 0, 0.15], elL: [-0.8, 0, 0],
+    thL: [-0.25, 0, 0.06], shnL: [0.25, 0, 0], thR: [0.15, 0, -0.08], shnR: [0.2, 0, 0], sc1: [-1.1, 0, 0], gripL: 0.5, gripR: 0.9, y: -0.03, ftR: [-0.35, 0, 0]};
+  const FTIDY = { hips: [0, 0.1, 0.03], spine: [0.04, 0, -0.02], chest: [0.02, 0.04, 0], neck: [0.12, -0.05, 0], head: [0.2, -0.1, 0.06], clR: [0, 0.15, -0.1],
+    shR: [-0.75, -0.45, -0.1], elR: [-2.15, 0, 0], haR: [0.4, 0, 0.2], shL: [-0.35, 0.4, 0.2], elL: [-1.8, 0, 0], haL: [0.2, 0, -0.4],
+    thL: [-0.12, 0, 0.08], shnL: [0.15, 0, 0], thR: [0.06, 0, -0.05], shnR: [0.05, 0, 0], sc1: [-1.15, 0, 0], gripL: 0.15, gripR: 0.8, y: -0.012, ftR: [-0.11, 0, 0]};
+  P.finish = t => clip([[0, P.guard(0)], [0.14, FGRAB], [0.36, FDIP], [0.44, P.uppercut], [0.78, P.uppercut], [1.02, FLOOK], [1.3, FTIDY]], t);
+  /* back off the canvas: rolled onto an elbow (or pushed up off the face), up on one knee, and up into the guard.
+     P.beatCount is the second chance instead: a fist hammered into the ground from one knee, then up with the gloves */
+  const KUP1 = { hips: [-1.0, -1.15, 0], spine: [0.15, 0, -0.35], chest: [0.1, 0, 0], neck: [0, 0, -0.2], head: [0.1, 0.2, -0.3],
+    shR: [-0.6, 0, -0.9], elR: [-1.7, 0, 0], shL: [-0.9, 0, 0.4], elL: [-0.9, 0, 0],
+    thL: [-1.2, 0, 0.15], shnL: [1.6, 0, 0], thR: [-1.2, 0, -0.1], shnR: [0.6, 0, 0], tailB: [-0.3, 0, 0], sc1: [0.2, 0.4, 0], gripL: 0.3, gripR: 0.5, y: -0.66 };
+  const KUPF = { hips: [0.95, 0, 0], spine: [-0.15, 0, 0], chest: [-0.1, 0, 0], neck: [-0.2, 0, 0], head: [-0.4, 0, 0],
+    shL: [-0.85, 0, 0.25], elL: [-0.25, 0, 0], shR: [-0.85, 0, -0.25], elR: [-0.25, 0, 0],
+    thL: [-0.7, 0, 0.1], shnL: [1.7, 0, 0], ftL: [0.6, 0, 0], thR: [-0.4, 0, -0.1], shnR: [1.75, 0, 0], ftR: [0.6, 0, 0], tailB: [0.8, 0, 0], sc1: [-0.4, 0, 0], gripL: 0, gripR: 0, y: -0.47 };
+  const KUP2 = { hips: [0.05, -0.2, 0], spine: [0.4, 0, 0.05], chest: [0.2, 0, 0], neck: [0, 0, 0], head: [-0.2, 0, 0],
+    shL: [-0.75, 0.3, 0.15], elL: [-0.75, 0, 0], shR: [-0.35, 0, -0.2], elR: [-1.3, 0, 0],
+    thL: [-1.45, 0, 0.12], shnL: [1.55, 0, 0], ftL: [-0.15, 0, 0], thR: [0.25, 0, -0.08], shnR: [1.75, 0, 0], ftR: [0.6, 0, 0], toR: [-0.9, 0, 0],
+    tailB: [0.8, 0, 0], tailL: [0.3, 0, 0.4], tailR: [0.6, 0, -0.3], sc1: [-1.1, 0, 0], gripL: 0.4, gripR: 0.7, y: -0.372 };
+  const KUP3 = { hips: [0.05, -0.4, 0], spine: [0.25, 0.1, 0], chest: [0.12, 0.12, 0], neck: [0.05, 0.1, 0], head: [0.02, 0.1, 0],
+    shL: [-1.0, 0.18, 0.12], elL: [-1.8, 0, 0], shR: [-0.8, -0.15, -0.1], elR: [-2.3, 0, 0],
+    thL: [-0.7, 0, 0.06], shnL: [0.95, 0, 0], thR: [0.35, 0, -0.08], shnR: [0.8, 0, 0], ftR: [-0.65, 0, 0], tailB: [0.4, 0, 0], sc1: [-0.9, 0, 0], gripL: 1, gripR: 1, y: -0.11, ftL: [-0.3, 0, 0]};
+  const KCOUNT = Object.assign({}, KUP2, { spine: [0.85, -0.1, 0.12], chest: [0.3, -0.1, 0], neck: [-0.2, 0, 0], head: [-0.55, 0.1, 0], clR: [0, 0.2, -0.3], shR: [-1.15, 0, -0.1], elR: [-0.1, 0, 0], haR: [0.3, 0, 0], shL: [-0.6, 0.3, 0.25], elL: [-1.5, 0, 0], gripR: 1, y: -0.372 });
+  P.kip = (k, face) => face ? clip([[0, P.downFace()], [0.35, KUPF], [0.65, KUP2], [1, KUP3]], k) : clip([[0, P.down()], [0.35, KUP1], [0.65, KUP2], [1, KUP3]], k);
+  P.beatCount = k => clip([[0, P.down()], [0.22, KCOUNT], [0.45, KCOUNT], [0.75, KUP3], [1, P.guard(0)]], k);
   P.present = { spine: [-0.05, 0, 0], chest: [-0.05, 0, 0], head: [0.15, 0.2, 0], shL: [-1.35, 0, 0.3], elL: [-1.2, 0, 0], shR: [0.1, 0, -0.2], elR: [-0.3, 0, 0], thL: [-0.05, 0, 0.1], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.1], shnR: [0.06, 0, 0], sc1: [-1.1, 0, 0], sc2: [-0.2, 0, 0], y: 0 };
   P.climb = ph => { const a = Math.sin(ph), c = Math.cos(ph); return {
     spine: [0.12, 0, 0], chest: [0.05, 0, 0], head: [-0.35, 0, 0],
@@ -2388,6 +2508,22 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (Math.abs(th) < 0.04 && g < 0.02) return s < 0.62 ? (s < 0.42 ? P.walk(ph, s) : mix(P.walk(ph, s), P.run(ph, s), (s - 0.42) / 0.2)) : P.run(ph, s);
     const back = Math.abs(th) > 1.75, rel = back ? th - Math.sign(th) * Math.PI : th, tw = SC.clamp(rel, -1.1, 1.1) * 0.6, r = rel - tw;
     const f = SC.clamp(s, 0.25, 1.15) * (back ? 0.8 : 1), p = back ? -ph : ph, a = Math.sin(p), c = Math.cos(p), cf = Math.cos(r), sf = Math.sin(r);
+    const lean = (back ? -0.05 : 0.1 * cf) * f, side = Math.sin(th), fw = back ? -0.35 : cf, sw = 1 - g * 0.65;
+    return runLegs({
+      hips: [0.03 * f * Math.max(0, fw), tw - 0.09 * a * f, 0.06 * c * f], spine: [lean, -tw * 0.4 + 0.03 * a * f, -0.1 * side * f - 0.04 * c * f], chest: [0.05 * f * (back ? 0 : 1), -tw * 0.6 + 0.17 * a * f * sw, 0.05 * a * f * sw],
+      neck: [0.04, -0.12 * a * f * (1 - g), 0], head: [0.06 + 0.04 * g - lean, -0.05 * a * f * (1 - g), 0.06 * side * f],
+      clL: [0, -0.06 + 0.12 * a * f * sw, 0.05 + 0.03 * c], clR: [0, 0.06 + 0.12 * a * f * sw, -0.05 + 0.03 * c],
+      shL: L3([-0.5 + 0.4 * a * f, 0.15, 0.1], GU.shL, g), elL: L3([-1.75 - 0.25 * a * f, 0, 0], GU.elL, g), shR: L3([-0.5 - 0.4 * a * f, -0.15, -0.1], GU.shR, g), elR: L3([-1.75 + 0.25 * a * f, 0, 0], GU.elR, g),
+      tailL: [0.6 * f * fw + 0.14 * Math.sin(p * 2 + 0.8), 0, 0.22 * f + 0.06 * a], tailR: [0.6 * f * fw - 0.14 * Math.sin(p * 2 + 0.8), 0, -0.22 * f + 0.06 * a], tailB: [0.8 * f * fw + 0.1 * Math.sin(p * 2 + 1.6), 0, 0.08 * c],
+      sc1: [SC.lerp(-1.0, -0.3, Math.max(0, fw) * Math.min(1, f)) + 0.12 * Math.sin(p * 2 + 0.6), 0.1 * c, 0], sc2: [0.06 * a, 0.18 * a, 0], sc3: [0.1 * c, -0.22 * c, 0],
+      gripL: 0.85 + 0.15 * g, gripR: 0.85 + 0.15 * g, y: (-0.03 + 0.035 * Math.cos(p * 2 - 0.5)) * f - 0.04 * g }, p, f, cf, sf);
+  };
+  /* the old directional run and walk, kept for the shamble underneath the Hollows */
+  const move0 = (ph, s, fx, sx, guard) => {
+    const th = Math.atan2(sx, fx), g = guard || 0;
+    if (Math.abs(th) < 0.04 && g < 0.02) return s < 0.62 ? (s < 0.42 ? walk0(ph, s) : mix(walk0(ph, s), run0(ph, s), (s - 0.42) / 0.2)) : run0(ph, s);
+    const back = Math.abs(th) > 1.75, rel = back ? th - Math.sign(th) * Math.PI : th, tw = SC.clamp(rel, -1.1, 1.1) * 0.6, r = rel - tw;
+    const f = SC.clamp(s, 0.25, 1.15) * (back ? 0.8 : 1), p = back ? -ph : ph, a = Math.sin(p), c = Math.cos(p), cf = Math.cos(r), sf = Math.sin(r);
     const lean = (back ? -0.08 : 0.2 * cf) * f, side = Math.sin(th), fw = back ? -0.35 : cf;
     return {
       hips: [0, tw - 0.14 * a * f, 0], spine: [lean, -tw * 0.4, -0.1 * side * f], chest: [0.1 * f * (back ? 0 : 1), -tw * 0.6 + 0.26 * a * f * (1 - g * 0.7), 0], neck: [0, -0.1 * a * f * (1 - g), 0], head: [-lean, 0, 0.06 * side * f],
@@ -2434,8 +2570,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   P.study = t => ({ hips: [0, 0, 0.04], spine: [0.08, 0, -0.03], chest: [0.06, -0.08, 0], neck: [0.05, 0, 0], head: [-0.12 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45) * 0.14, 0.06],
     clR: [0, 0.1, -0.1], shR: [-0.75, 0.25, -0.1], elR: [-2.25, 0, 0], haR: [0.2, 0, 0.3], gripR: 0.55, shL: [-0.35, -0.55, 0.12], elL: [-1.55, 0, 0], haL: [0, 0, -0.2], gripL: 0.4,
     thL: [-0.06, 0, 0.1], shnL: [0.06, 0, 0], thR: [0.08, 0, -0.04], shnR: [0.12, 0, 0], sc1: [-1.15, 0, 0], y: -0.014 });
-  /* a walk, for a stick pushed gently: upright, hands low, heel to toe */
-  P.walk = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s * 2.2, 0.4, 1); return {
+  /* a walk, for a stick pushed gently: a courier's stroll. The hip drops over each step, the shoulders roll against it,
+     the heel goes down first and the hands hang loose and close. */
+  P.walk = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s * 2.2, 0.4, 1);
+    const kL = Math.pow(Math.max(0, Math.cos(ph + 0.25)), 1.4), kR = Math.pow(Math.max(0, -Math.cos(ph + 0.25)), 1.4); return {
+    hips: [0.02, -0.05 * a * f, 0.05 * c * f], spine: [0.03, 0.02 * a, -0.03 * c * f], chest: [0.04, 0.09 * a * f, 0.025 * a * f], neck: [0.03, -0.05 * a, 0], head: [0.03, -0.02 * a, -0.01 * c],
+    clL: [0, 0.07 * a * f, 0.03 - 0.02 * c], clR: [0, 0.07 * a * f, -0.03 - 0.02 * c],
+    shL: [0.06 + 0.26 * a * f, 0.1, 0.09], elL: [-0.42 - 0.12 * Math.max(0, -a) * f, 0, 0], shR: [0.06 - 0.26 * a * f, -0.1, -0.09], elR: [-0.42 - 0.12 * Math.max(0, a) * f, 0, 0],
+    thL: [(-0.46 * a - 0.04 * c - 0.02) * f, 0, 0.03], shnL: [(0.07 + 0.58 * kL) * f, 0, 0], ftL: [(-0.06 * Math.max(0, Math.sin(ph - 0.35)) + 0.3 * Math.max(0, -Math.sin(ph + 0.5))) * f, 0, 0],
+    thR: [(0.46 * a + 0.04 * c - 0.02) * f, 0, -0.03], shnR: [(0.07 + 0.58 * kR) * f, 0, 0], ftR: [(-0.06 * Math.max(0, -Math.sin(ph - 0.35)) + 0.3 * Math.max(0, Math.sin(ph + 0.5))) * f, 0, 0],
+    tailL: [0.12 * f + 0.07 * Math.sin(ph + 0.6), 0, 0.07], tailR: [0.12 * f - 0.07 * Math.sin(ph + 0.6), 0, -0.07], tailB: [0.16 * f + 0.05 * Math.sin(ph * 2 + 0.9), 0, 0.03 * c],
+    sc1: [-1.1 + 0.05 * Math.sin(ph * 2 + 0.5), 0.04 * c, 0], sc2: [-0.2, 0.07 * a, 0], sc3: [-0.12, -0.09 * c, 0], gripL: 0.25, gripR: 0.3, y: (-0.03 + 0.03 * Math.cos(ph * 2 + 0.2)) * f }; };
+  const walk0 = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s * 2.2, 0.4, 1); return {
     hips: [0, -0.07 * a, 0.03 * a], spine: [0.05, 0, -0.02 * a], chest: [0.03, 0.12 * a, 0], neck: [0, -0.05 * a, 0], head: [-0.05, 0, 0],
     shL: [0.38 * a * f, 0, 0.1], elL: [-0.32 - 0.14 * Math.max(0, a), 0, 0], shR: [-0.38 * a * f, 0, -0.1], elR: [-0.32 - 0.14 * Math.max(0, -a), 0, 0],
     thL: [(-0.5 * a - 0.03) * f, 0, 0.03], shnL: [(0.1 + 0.62 * Math.max(0, c)) * f, 0, 0], ftL: [-0.22 * Math.max(0, a) + 0.2 * Math.max(0, -a), 0, 0],
@@ -2447,9 +2593,6 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     shL: [-0.5, -0.7, 0.2], elL: [-1.7, 0, 0], shR: [-0.5, 0.7, -0.2], elR: [-1.7, 0, 0], thL: [-0.55, 0, 0.14], shnL: [0.9, 0, 0], thR: [-0.3, 0, -0.14], shnR: [0.8, 0, 0], gripL: 0.2, gripR: 0.2, sc1: [-0.9, 0, 0], y: -0.24 });
   /* down, the other way up: for when it came from behind */
   P.downFace = () => ({ hips: [1.5, 0, 0], spine: [-0.1, 0, 0], head: [-0.35, 0.7, 0], shL: [-2.4, 0, 0.8], elL: [-0.8, 0, 0], shR: [-0.4, 0, -0.9], elR: [-1.2, 0, 0], thL: [0.1, 0, 0.3], shnL: [0.3, 0, 0], thR: [0.25, 0, -0.15], shnR: [0.9, 0, 0], ftL: [0.7, 0, 0], ftR: [0.7, 0, 0], gripL: 0, gripR: 0, y: -0.82 });
-  /* back onto his feet: knees to chest, then a kick up */
-  P.kip = k => mix({ hips: [-1.2, 0, 0], spine: [0.5, 0, 0], chest: [0.3, 0, 0], head: [0.4, 0, 0], shL: [-2.6, 0, 0.3], elL: [-1.9, 0, 0], shR: [-2.6, 0, -0.3], elR: [-1.9, 0, 0], thL: [-2.0, 0, 0.1], shnL: [1.7, 0, 0], thR: [-2.0, 0, -0.1], shnR: [1.7, 0, 0], y: -0.6 },
-    { spine: [0.5, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0], shL: [0.6, 0, 0.5], elL: [-0.6, 0, 0], shR: [0.6, 0, -0.5], elR: [-0.6, 0, 0], thL: [-1.2, 0, 0.15], shnL: [1.7, 0, 0], thR: [-1.0, 0, -0.15], shnR: [1.6, 0, 0], y: -0.4 }, SC.smooth(SC.clamp(k, 0, 1)));
   /* what they do while they wait their turn: 0 claws at the air, 1 turns the blade over, 2 the pipe into the palm */
   P.menace = (kind, t, k) => { const e = Math.sin(Math.min(1, k * 3) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 3) * Math.PI / 2), base = P.lurk(t);
     const to = kind === 2 ? { spine: [0.2, 0, 0], head: [0.05, 0, -0.15], shR: [-0.75, 0.2, -0.2], elR: [-1.5, 0, 0], haR: [-0.5 + Math.sin(k * 19) * 0.5, 0, 0], shL: [-0.7, 0.5, 0.15], elL: [-1.4, 0, 0], haL: [0, 1.2, 0], gripL: 0 }
@@ -2458,7 +2601,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     return mix(base, Object.assign({}, base, to), e); };
   /* the Bruiser's charge: shoulder first, and nothing clever about it */
   const Cw = { hips: [0, 0.5, 0], spine: [0.5, 0.2, 0], chest: [0.2, 0.3, 0], head: [-0.4, -0.7, 0], shL: [-0.6, 0, 0.5], elL: [-1.7, 0, 0], shR: [0.5, 0, -0.4], elR: [-1.2, 0, 0], thL: [-0.9, 0, 0.15], shnL: [1.4, 0, 0], thR: [0.2, 0, -0.15], shnR: [0.9, 0, 0], toR: [-0.6, 0, 0], gripL: 1, gripR: 1, y: -0.4 };
-  P.charge = (k, ph) => { if (k < 0) return mix(P.lurk(0), Cw, SC.smooth(SC.clamp(1 + k, 0, 1))); const o = P.run(ph || 0, 1.1); o.hips = [0, 0.55, 0]; o.spine = [0.75, 0.2, 0]; o.chest = [0.25, 0.3, 0]; o.head = [-0.7, -0.7, 0];
+  P.charge = (k, ph) => { if (k < 0) return mix(P.lurk(0), Cw, SC.smooth(SC.clamp(1 + k, 0, 1))); const o = run0(ph || 0, 1.1); o.hips = [0, 0.55, 0]; o.spine = [0.75, 0.2, 0]; o.chest = [0.25, 0.3, 0]; o.head = [-0.7, -0.7, 0];
     o.clL = [0, -0.45, 0.3]; o.shL = [-0.5, -0.4, 0.3]; o.elL = [-1.9, 0, 0]; o.shR = [0.7, 0, -0.5]; o.elR = [-0.9, 0, 0]; o.gripL = 1; o.gripR = 1; return o; };
   /* two fingers to the brim: Voss, when he has something to say */
   P.hatTip = t => ({ hips: [0, -0.2, 0], spine: [0.04, 0.1, 0], chest: [0, 0.1, 0], head: [0.18, 0.15, -0.06], clL: [0, 0, 0.3], shL: [-1.5, 0.5, 0.55], elL: [-2.15 + Math.sin(t * 3) * 0.03, 0, 0], haL: [0.4, 0, -0.3], gripL: 0.75,
@@ -2466,17 +2609,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   // hands for the poses that were drawn before anyone had fingers: fists where there is hitting, open where there is not
   const grip = (list, l, r) => list.forEach(p => { p.gripL = l; p.gripR = r; });
   grip([A1w, A1s, A2w, A2s, A3w, A3s, P.uppercutW, P.uppercut, P.slamDown, P.leap, P.cloak, P.castWind, P.castYank, P.lift, Sw, Ss, Lw, Ls, Ow, Os], 1, 1);
-  grip([P.castThrow], 0, 1); grip([P.riseSlash], 0.15, 1); grip([P.hurl, P.present, P.mercyTouch], 0, 0); grip([P.mantle], 0.7, 0.7);
+  grip([P.castThrow], 0, 1); grip([P.riseSlash, SL1, SL2, SL3, PB], 1, 1); grip([P.hurl, P.present, P.mercyTouch], 0, 0); grip([P.mantle], 0.7, 0.7);
   // a wrist cocks and snaps through; the collar bones wind up with it
   Sw.haR = [-0.55, 0, 0]; Ss.haR = [0.45, 0, 0]; Ow.haR = [-0.6, 0, 0]; Ow.haL = [-0.6, 0, 0]; Os.haR = [0.5, 0, 0]; Os.haL = [0.5, 0, 0]; Lw.haR = [-0.3, 0, 0]; Ls.haR = [0.25, 0, 0];
-  A1s.haR = [0.2, 0, 0]; A2s.haL = [0.2, 0, 0]; P.uppercut.haL = [-0.3, 0, 0]; P.castThrow.haL = [0.3, 0, 0]; P.castThrow.fiL = [0, 0, 0.25]; P.castThrow.thuL = [-0.8, 0, 0.2];
-  A3s.toR = [0.5, 0, 0]; A3s.ftR = [0.5, 0, 0]; P.slamDown.haL = [0.5, 0, 0];
+  A3s.toR = [-0.45, 0, 0]; A3w.toR = [0.4, 0, 0];
   { const g0 = P.guard, r0 = P.lurk, i0 = P.idle, k0 = P.kneel, c0 = P.climb, st0 = P.stunned, sh0 = P.shamble;
-    P.guard = t => { const o = g0(t); o.gripL = 1; o.gripR = 1; o.clL = [0, -0.18, 0.12 + Math.sin(t * 3) * 0.03]; o.clR = [0, 0.1, -0.1 - Math.sin(t * 3) * 0.03]; o.toR = [-0.25, 0, 0]; return o; };
+    P.guard = t => { const o = g0(t); o.gripL = 1; o.gripR = 1; o.clL = [0, -0.18, 0.12 + Math.sin(t * 2.1) * 0.03]; o.clR = [0, 0.1, -0.1 - Math.sin(t * 2.1) * 0.03]; o.toR = [-0.25, 0, 0]; return o; };
     P.lurk = t => { const o = r0(t), tw = Math.max(0, Math.sin(t * 2.3 + 1) - 0.86) * 5; o.gripL = 0.45; o.gripR = 0.45; o.clL = [0, 0, 0.22 + tw * 0.3]; o.clR = [0, 0, -0.22]; o.haL = [0.3 + tw, 0, -0.2]; o.haR = [0.3, 0, 0.2]; o.neck = [0.1, 0, tw * 0.35]; return o; };
     P.shamble = (ph, s, t, fx, sx) => { const o = sh0(ph, s, t, fx, sx); o.gripL = 0.45; o.gripR = 0.45; o.clL = [0, 0, 0.22]; o.clR = [0, 0, -0.22]; o.haL = [0.4, 0, -0.2]; o.haR = [0.4, 0, 0.2]; return o; };
-    P.idle = t => { const o = i0(t), br = Math.sin(t * 1.7), sh = Math.sin(t * 0.31) * 0.5 + Math.sin(t * 0.17) * 0.5;
-      o.hips = [0, 0, 0.035 * sh]; o.spine[2] = -0.03 * sh; o.thL[2] = 0.06 - 0.035 * sh; o.thR[2] = -0.06 - 0.035 * sh; o.shnL[0] = 0.08 + 0.1 * Math.max(0, -sh); o.shnR[0] = 0.06 + 0.1 * Math.max(0, sh);
+    P.idle = t => { const o = i0(t), br = Math.sin(t * 1.35), sh = Math.sin(t * 0.31) * 0.5 + Math.sin(t * 0.17) * 0.5;
+      o.hips = [o.hips[0], o.hips[1], o.hips[2] + 0.035 * sh]; o.spine[2] -= 0.03 * sh; o.thL[2] -= 0.035 * sh; o.thR[2] -= 0.035 * sh; o.shnL[0] += 0.1 * Math.max(0, -sh); o.shnR[0] += 0.1 * Math.max(0, sh);
       o.clL = [0, 0, 0.03 + 0.025 * br]; o.clR = [0, 0, -0.03 - 0.025 * br]; o.haL = [0, 0, -0.08]; o.haR = [0, 0, 0.08]; o.gripL = 0.12 + 0.06 * Math.sin(t * 0.9); o.gripR = 0.15; return o; };
     P.kneel = () => { const o = k0(); o.toR = [-0.9, 0, 0]; o.gripL = 0.3; o.gripR = 0.5; return o; };
     P.climb = ph => { const o = c0(ph), a = Math.sin(ph); o.gripL = 1; o.gripR = 1; o.clL = [0, 0, 0.3 + 0.15 * a]; o.clR = [0, 0, -0.3 + 0.15 * a]; o.toL = [-0.5, 0, 0]; o.toR = [-0.5, 0, 0]; o.ftL = [-0.3, 0, 0]; o.ftR = [-0.3, 0, 0]; return o; };
@@ -5323,17 +5465,17 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function updatePower(dt) {
     const pw = pl.pw, st = pl.st, path = SC.PATHS[pw.id]; pl.vel.set(0, 0, 0);
     if (pw.id === 'ember') {
-      const up = 0.4;
+      const up = 0.36;
       if (st < up) { const k = st / up; pl.lift = Math.sin(k * Math.PI * 0.62) * 2.1; fwd(pl.yaw, _a);
         _b.copy(pl.pos); sweep(pl, pw.from.x + _a.x * pw.dist * k, pw.from.z + _a.z * pw.dist * k); pl.pose = P.leap; pl.poseRate = 22; }
       else { if (pw.step === 0) { pw.step = 1; pl.lift = 0; emberImpact(); } pl.pose = P.slamDown; pl.poseRate = 45; }
-      if (st > 0.95) pl.setState('idle');
+      if (st > 0.9) pl.setState('idle');
     } else if (pw.id === 'shade') {
       const t = pw.target;
       if (pw.step === 0) { pl.pose = P.cloak; pl.poseRate = 30;
-        if (st > 0.14) { pw.step = 1; pw.t0 = st; _a.copy(pl.pos); FX.ink(_a, 4, 0.9); pl.model.group.visible = false; } }
+        if (st > 0.16) { pw.step = 1; pw.t0 = st; _a.copy(pl.pos); FX.ink(_a, 4, 0.9); pl.model.group.visible = false; } }
       else if (pw.step === 1) {
-        if (st - pw.t0 > 0.13) {
+        if (st - pw.t0 > 0.12) {
           if (alive(t)) { const d = shadeDest(t); pl.pos.copy(d); face(t.pos.x, t.pos.z); }
           else { fwd(pl.yaw, _a); for (let i = 0; i < 12; i++) { pl.pos.x += _a.x * 0.5; pl.pos.z += _a.z * 0.5; W.collide(pl.pos, pl.r, pl.pos.y, pl.h); } }
           pl.pos.y = W.ground(pl.pos.x, pl.pos.z, pl.pos.y + 0.6); pl.visY = pl.pos.y;
@@ -5342,19 +5484,19 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         }
       } else {
         pl.pose = P.riseSlash; pl.poseRate = 40;
-        if (st - pw.t0 > 0.24 && pl.rank > 1 && pw.hops < 1) {
+        if (st - pw.t0 > 0.22 && pl.rank > 1 && pw.hops < 1) {
           const n = pickTarget(11, -1, 0, 0, t);
           if (n && n !== t) { pw.hops++; pw.target = n; pw.step = 0; pl.st = 0.1; face(n.pos.x, n.pos.z); SC.audio.sfx('shade'); return; }
           pw.hops = 9;
         }
-        if (st - pw.t0 > 0.42) pl.setState('idle');
+        if (st - pw.t0 > 0.38) pl.setState('idle');
       }
     } else {
-      if (st < 0.18) { pl.pose = P.castWind; pl.poseRate = 30; }
-      else if (st < 0.52) { if (pw.step === 0) { pw.step = 1; tetherCast(); } pl.pose = P.castThrow; pl.poseRate = 40; }
+      if (st < 0.2) { pl.pose = P.castWind; pl.poseRate = 26; }
+      else if (st < 0.47) { if (pw.step === 0) { pw.step = 1; tetherCast(); } pl.pose = P.castThrow; pl.poseRate = 40; }
       else { if (pw.step === 1) { pw.step = 2; tetherYank(); } pl.pose = P.castYank; pl.poseRate = 35;
-        if (st > 0.8) pl.chains.forEach(c => { c.target = null; });
-        if (st > 1.0) pl.setState('idle'); }
+        if (st > 0.75) pl.chains.forEach(c => { c.target = null; });
+        if (st > 0.92) pl.setState('idle'); }
     }
   }
 
@@ -5406,8 +5548,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
   function updateFinisher(dt) {
     const f = pl.fin, e = f.e, st = pl.st, path = SC.PATHS[pl.path || 'ember']; pl.vel.set(0, 0, 0);
-    if (st < 0.42) { pl.pose = P.uppercutW; pl.poseRate = 20; }
-    else {
+    pl.pose = P.finish(st); pl.poseRate = st < 0.42 ? 24 : st < 0.8 ? 50 : 14;
+    if (st >= 0.42) {
       if (f.step === 0) {
         f.step = 1; pl.stats.finishers++;
         _a.copy(e.pos); _a.y += 1.5; FX.burst(_a, path.color, 3); FX.burst(_a, 0xffffff, 2);
@@ -5418,7 +5560,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         if (pl.path === 'tether') pl.heal(12);
         if (SC.up.word) { pl.heal(15 * SC.up.word); _a.copy(pl.pos); _a.y += 2.3; FX.word('+' + 15 * SC.up.word, _a, '#ff3b6b', 1.1); }
       }
-      pl.pose = P.uppercut; pl.poseRate = 50; pl.lift = Math.max(0, Math.sin((st - 0.42) * 5) * 0.5) * (st < 1.05 ? 1 : 0);
+      pl.lift = st < 0.9 ? Math.max(0, Math.sin((st - 0.42) * 6.5)) * 0.1 : 0;   // a heave up onto the toes, not a jump
     }
     if (st > 1.35) { pl.lift = 0; combat.freeze = null; pl.setState('idle'); SC.cam.endCine(0.45); SC.emit('letterbox', false); SC.emit('finisherEnd', e); }
   }
@@ -5501,13 +5643,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       case 'dodge': {
         const k = pl.st / T.dodgeTime, sp = T.dodgeSpeed * (pl.path === 'shade' ? 1.28 : 1) * (1 - 0.72 * k);
         pl.vel.set(pl.ddx * sp, 0, pl.ddz * sp);
-        if (pl.dodgeBack) { pl.pose = P.hurt(0); pl.pose = SC.mixPose(P.guard(0), P.leap, 0.35); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.45; pl.poseRate = 30; }
-        else { pl.pose = P.roll(Math.min(1, k)); pl.poseRate = 60; }
+        if (pl.dodgeBack) { pl.pose = P.pull(Math.min(1, k)); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.3; pl.poseRate = 34; }
+        else { pl.pose = P.slip(Math.min(1, k)); pl.poseRate = 40; }
         if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; pl.model.anim.land(pl.dodgeBack ? 3 : 2); pl.sinceDodge = 0; }
         break; }
       case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurtDir(pl.hurtF || 0, pl.hurtS || 0); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
       case 'down': pl.vel.multiplyScalar(Math.exp(-6 * dt));
-        pl.pose = pl.st < 0.6 ? (pl.hurtF > 0.3 ? P.downFace() : P.down()) : pl.st < 0.95 && !(pl.hurtF > 0.3) ? P.kip((pl.st - 0.6) / 0.3) : P.kneel(); pl.poseRate = pl.st < 0.6 ? 16 : 14; if (pl.st > 1.15) pl.setState('idle'); break;
+        pl.pose = pl.st < 0.5 ? (pl.hurtF > 0.3 ? P.downFace() : P.down()) : P.kip(Math.min(1, (pl.st - 0.5) / 0.6), pl.hurtF > 0.3); pl.poseRate = pl.st < 0.5 ? 16 : 20; if (pl.st > 1.15) pl.setState('idle'); break;
       case 'power': updatePower(dt); break;
       case 'finish': updateFinisher(dt); break;
       case 'counter': updateCounter(dt); break;
@@ -5531,7 +5673,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
             _a.copy(pl.pos); _a.y += 2.6; FX.word('NOT YET!', _a, '#ffffff', 2.6); SC.cam.shake(1); SC.audio.sfx('revive'); SC.emit('flash', '#ffffff');
             for (const e of E) { if (!e.hittable()) continue; const ex = e.pos.x - pl.pos.x, ez = e.pos.z - pl.pos.z, d = Math.hypot(ex, ez) || 0.01; if (d < 6.5) e.hit(12, ex / d, ez / d, { heavy: true, power: true }); }
           }
-          pl.pose = P.uppercut; pl.poseRate = 14;
+          pl.pose = P.beatCount(Math.min(1, (pl.st - 0.9) / 0.6)); pl.poseRate = pl.st < 1.05 ? 30 : 16;
           if (pl.st > 1.5) { pl.revived = false; pl.inv = 1.5; pl.setState('idle'); }
         }
         break; }
@@ -6948,7 +7090,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   // out through the Lethe: the marker leads in at the side door, across the bar and out the front, not through the wall
   function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -5.4, y: 0, z: 26 }; }   // just inside the side door, so following it takes you through
   function quayGoal() { if (pl.pos.z > 6.4 && pl.pos.x > 51) return { x: 49.4, y: 0, z: 9.6 };   // out on the pier: back along it first
-    if (pl.pos.z > 6.4 && pl.pos.x > 34) return { x: 47.6, y: 0, z: 4.6 };   // then the gap in the fence, by the bait shack
+    if (pl.pos.z > 5.2 && pl.pos.y < 2) return { x: 47.6, y: 0, z: 4.6 };   // from the street or the landing: the gap in the fence, by the bait shack
     return pl.pos.x > 46.4 && pl.pos.z > -5.6 ? { x: 48, y: 0, z: -8.5 } : { x: 29.5, y: 0, z: -8.5 }; }
   function setFlag(k) { F[k] = 1; save(); objective(); }
 

@@ -433,17 +433,17 @@
   function updatePower(dt) {
     const pw = pl.pw, st = pl.st, path = SC.PATHS[pw.id]; pl.vel.set(0, 0, 0);
     if (pw.id === 'ember') {
-      const up = 0.4;
+      const up = 0.36;
       if (st < up) { const k = st / up; pl.lift = Math.sin(k * Math.PI * 0.62) * 2.1; fwd(pl.yaw, _a);
         _b.copy(pl.pos); sweep(pl, pw.from.x + _a.x * pw.dist * k, pw.from.z + _a.z * pw.dist * k); pl.pose = P.leap; pl.poseRate = 22; }
       else { if (pw.step === 0) { pw.step = 1; pl.lift = 0; emberImpact(); } pl.pose = P.slamDown; pl.poseRate = 45; }
-      if (st > 0.95) pl.setState('idle');
+      if (st > 0.9) pl.setState('idle');
     } else if (pw.id === 'shade') {
       const t = pw.target;
       if (pw.step === 0) { pl.pose = P.cloak; pl.poseRate = 30;
-        if (st > 0.14) { pw.step = 1; pw.t0 = st; _a.copy(pl.pos); FX.ink(_a, 4, 0.9); pl.model.group.visible = false; } }
+        if (st > 0.16) { pw.step = 1; pw.t0 = st; _a.copy(pl.pos); FX.ink(_a, 4, 0.9); pl.model.group.visible = false; } }
       else if (pw.step === 1) {
-        if (st - pw.t0 > 0.13) {
+        if (st - pw.t0 > 0.12) {
           if (alive(t)) { const d = shadeDest(t); pl.pos.copy(d); face(t.pos.x, t.pos.z); }
           else { fwd(pl.yaw, _a); for (let i = 0; i < 12; i++) { pl.pos.x += _a.x * 0.5; pl.pos.z += _a.z * 0.5; W.collide(pl.pos, pl.r, pl.pos.y, pl.h); } }
           pl.pos.y = W.ground(pl.pos.x, pl.pos.z, pl.pos.y + 0.6); pl.visY = pl.pos.y;
@@ -452,19 +452,19 @@
         }
       } else {
         pl.pose = P.riseSlash; pl.poseRate = 40;
-        if (st - pw.t0 > 0.24 && pl.rank > 1 && pw.hops < 1) {
+        if (st - pw.t0 > 0.22 && pl.rank > 1 && pw.hops < 1) {
           const n = pickTarget(11, -1, 0, 0, t);
           if (n && n !== t) { pw.hops++; pw.target = n; pw.step = 0; pl.st = 0.1; face(n.pos.x, n.pos.z); SC.audio.sfx('shade'); return; }
           pw.hops = 9;
         }
-        if (st - pw.t0 > 0.42) pl.setState('idle');
+        if (st - pw.t0 > 0.38) pl.setState('idle');
       }
     } else {
-      if (st < 0.18) { pl.pose = P.castWind; pl.poseRate = 30; }
-      else if (st < 0.52) { if (pw.step === 0) { pw.step = 1; tetherCast(); } pl.pose = P.castThrow; pl.poseRate = 40; }
+      if (st < 0.2) { pl.pose = P.castWind; pl.poseRate = 26; }
+      else if (st < 0.47) { if (pw.step === 0) { pw.step = 1; tetherCast(); } pl.pose = P.castThrow; pl.poseRate = 40; }
       else { if (pw.step === 1) { pw.step = 2; tetherYank(); } pl.pose = P.castYank; pl.poseRate = 35;
-        if (st > 0.8) pl.chains.forEach(c => { c.target = null; });
-        if (st > 1.0) pl.setState('idle'); }
+        if (st > 0.75) pl.chains.forEach(c => { c.target = null; });
+        if (st > 0.92) pl.setState('idle'); }
     }
   }
 
@@ -516,8 +516,8 @@
   }
   function updateFinisher(dt) {
     const f = pl.fin, e = f.e, st = pl.st, path = SC.PATHS[pl.path || 'ember']; pl.vel.set(0, 0, 0);
-    if (st < 0.42) { pl.pose = P.uppercutW; pl.poseRate = 20; }
-    else {
+    pl.pose = P.finish(st); pl.poseRate = st < 0.42 ? 24 : st < 0.8 ? 50 : 14;
+    if (st >= 0.42) {
       if (f.step === 0) {
         f.step = 1; pl.stats.finishers++;
         _a.copy(e.pos); _a.y += 1.5; FX.burst(_a, path.color, 3); FX.burst(_a, 0xffffff, 2);
@@ -528,7 +528,7 @@
         if (pl.path === 'tether') pl.heal(12);
         if (SC.up.word) { pl.heal(15 * SC.up.word); _a.copy(pl.pos); _a.y += 2.3; FX.word('+' + 15 * SC.up.word, _a, '#ff3b6b', 1.1); }
       }
-      pl.pose = P.uppercut; pl.poseRate = 50; pl.lift = Math.max(0, Math.sin((st - 0.42) * 5) * 0.5) * (st < 1.05 ? 1 : 0);
+      pl.lift = st < 0.9 ? Math.max(0, Math.sin((st - 0.42) * 6.5)) * 0.1 : 0;   // a heave up onto the toes, not a jump
     }
     if (st > 1.35) { pl.lift = 0; combat.freeze = null; pl.setState('idle'); SC.cam.endCine(0.45); SC.emit('letterbox', false); SC.emit('finisherEnd', e); }
   }
@@ -611,13 +611,13 @@
       case 'dodge': {
         const k = pl.st / T.dodgeTime, sp = T.dodgeSpeed * (pl.path === 'shade' ? 1.28 : 1) * (1 - 0.72 * k);
         pl.vel.set(pl.ddx * sp, 0, pl.ddz * sp);
-        if (pl.dodgeBack) { pl.pose = P.hurt(0); pl.pose = SC.mixPose(P.guard(0), P.leap, 0.35); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.45; pl.poseRate = 30; }
-        else { pl.pose = P.roll(Math.min(1, k)); pl.poseRate = 60; }
+        if (pl.dodgeBack) { pl.pose = P.pull(Math.min(1, k)); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.3; pl.poseRate = 34; }
+        else { pl.pose = P.slip(Math.min(1, k)); pl.poseRate = 40; }
         if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; pl.model.anim.land(pl.dodgeBack ? 3 : 2); pl.sinceDodge = 0; }
         break; }
       case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurtDir(pl.hurtF || 0, pl.hurtS || 0); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
       case 'down': pl.vel.multiplyScalar(Math.exp(-6 * dt));
-        pl.pose = pl.st < 0.6 ? (pl.hurtF > 0.3 ? P.downFace() : P.down()) : pl.st < 0.95 && !(pl.hurtF > 0.3) ? P.kip((pl.st - 0.6) / 0.3) : P.kneel(); pl.poseRate = pl.st < 0.6 ? 16 : 14; if (pl.st > 1.15) pl.setState('idle'); break;
+        pl.pose = pl.st < 0.5 ? (pl.hurtF > 0.3 ? P.downFace() : P.down()) : P.kip(Math.min(1, (pl.st - 0.5) / 0.6), pl.hurtF > 0.3); pl.poseRate = pl.st < 0.5 ? 16 : 20; if (pl.st > 1.15) pl.setState('idle'); break;
       case 'power': updatePower(dt); break;
       case 'finish': updateFinisher(dt); break;
       case 'counter': updateCounter(dt); break;
@@ -641,7 +641,7 @@
             _a.copy(pl.pos); _a.y += 2.6; FX.word('NOT YET!', _a, '#ffffff', 2.6); SC.cam.shake(1); SC.audio.sfx('revive'); SC.emit('flash', '#ffffff');
             for (const e of E) { if (!e.hittable()) continue; const ex = e.pos.x - pl.pos.x, ez = e.pos.z - pl.pos.z, d = Math.hypot(ex, ez) || 0.01; if (d < 6.5) e.hit(12, ex / d, ez / d, { heavy: true, power: true }); }
           }
-          pl.pose = P.uppercut; pl.poseRate = 14;
+          pl.pose = P.beatCount(Math.min(1, (pl.st - 0.9) / 0.6)); pl.poseRate = pl.st < 1.05 ? 30 : 16;
           if (pl.st > 1.5) { pl.revived = false; pl.inv = 1.5; pl.setState('idle'); }
         }
         break; }

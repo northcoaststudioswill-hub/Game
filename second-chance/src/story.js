@@ -240,7 +240,7 @@
   // out through the Lethe: the marker leads in at the side door, across the bar and out the front, not through the wall
   function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -5.4, y: 0, z: 26 }; }   // just inside the side door, so following it takes you through
   function quayGoal() { if (pl.pos.z > 6.4 && pl.pos.x > 51) return { x: 49.4, y: 0, z: 9.6 };   // out on the pier: back along it first
-    if (pl.pos.z > 6.4 && pl.pos.x > 34) return { x: 47.6, y: 0, z: 4.6 };   // then the gap in the fence, by the bait shack
+    if (pl.pos.z > 5.2 && pl.pos.y < 2) return { x: 47.6, y: 0, z: 4.6 };   // from the street or the landing: the gap in the fence, by the bait shack
     return pl.pos.x > 46.4 && pl.pos.z > -5.6 ? { x: 48, y: 0, z: -8.5 } : { x: 29.5, y: 0, z: -8.5 }; }
   function setFlag(k) { F[k] = 1; save(); objective(); }
 
