@@ -3527,10 +3527,10 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     hold: (c, a) => { c.attached = a; c.state.act = null; c.state.vel.set(0, 0, 0); handsOff(c); }, release: (c) => { c.attached = null; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
     // Things kits do to a character (each binds it first).
     spawn: (c) => c.creature ? shove(c, 0, 0, 0) : as(c, () => spawn()),
-    knock: (c, dx, dz, heavy) => c.creature ? shove(c, dx * (heavy ? 5 : 2.5), heavy ? 3 : 1.5, dz * (heavy ? 5 : 2.5)) : as(c, () => knock(dx, dz, heavy)),
+    knock: (c, dx, dz, heavy) => (heavy && gb.emit('knocked', c), c.creature) ? shove(c, dx * (heavy ? 5 : 2.5), heavy ? 3 : 1.5, dz * (heavy ? 5 : 2.5)) : as(c, () => knock(dx, dz, heavy)),
     stumble: (c, kind, dx, dz, push) => c.creature ? shove(c, dx * (push || 1), 0.5, dz * (push || 1)) : as(c, () => stumble(kind, dx, dz, push)),
     ragdoll: (c, vx, vy, vz, spin) => c.creature ? shove(c, vx, vy, vz) : as(c, () => startRagdoll(vx, vy, vz, spin === undefined ? 2 : spin)),
-    hitRagdoll: (c, vx, vy, vz, spin) => c.creature ? shove(c, vx, vy, vz) : as(c, () => hitRagdoll(vx, vy, vz, spin)),
+    hitRagdoll: (c, vx, vy, vz, spin) => (gb.emit('knocked', c), c.creature) ? shove(c, vx, vy, vz) : as(c, () => hitRagdoll(vx, vy, vz, spin)),
     endRagdoll: (c) => as(c, () => { if (c.rd.on) endRagdoll(true); }),
     teleport: (c, x, y, z) => c.creature ? (c.state.pos.set(x, y, z), c.state.vel.set(0, 0, 0), c.state.visY = y, c.state.state = 'land', c.state.wall = null) : as(c, () => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } C.attached = null; P.climb = P.hang = P.mantle = P.zip = P.pole = P.bar = P.wallrun = P.vault = null; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }),
     groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),
@@ -6706,6 +6706,308 @@ GB.module('levelkit', { needs: ['level', 'motion', 'character', 'sound', 'render
       giveKey: (name, c) => { const ch = c || gb.character.ALL[0]; (ch.keys = ch.keys || new Set()).add(name); keyLine(); } } };
 });
 
+// ===== kits/missions  (src/kits/missions.js)
+GB.layer = 'kits';
+/* MISSIONS: saving, checkpoints, missions, dialogue and triggers (from greybox v22's save and missions, plus triggers
+   as data so a game file can say what happens without code).
+
+   Save (kit.save / kit.load / Menu > Save, Load): where the hero is, her body and what she carries, her keys, the
+   level kit's state, the last checkpoint, mission progress and the game's own kit.data. Kept on the device by slot.
+
+   Things:     { type: 'checkpoint', at: [x, y, z], name, id, yaw }    touch it: it's where players come back to; autosaves
+   Game file:  "missions": [{ id, title, giver: [x, y, z], steps: [{ text, goal, time, lines, items }] }]
+                 goals: { reach: [x, y, z], radius } · { pickup: 'bat' } · { key: 'red' } · { switch: 'id' } (on) ·
+                        { break: 'id' } · { knock: 3 } (people knocked down) · { wait: 5 } · { talk: true } (its lines end)
+                 lines: [{ who: 'Radio', text: '...' }] (who 'me' speaks over the hero's head) · items: [['bat', x, y, z]]
+               "triggers": [{ when: { ... }, do: [ ... ], once: true }]
+                 when: { switch: 'id', on: true } · { enter: [x0, z0, x1, z1] } · { missionDone: 'id' } · { missionStart: 'id' } ·
+                       { break: 'id' } · { key: 'red' } · { checkpoint: 'id' } · { start: true }
+                 do:   { toast } · { say } · { dialogue: [...] } · { startMission } · { setSwitch: ['id', true] } · { give: 'bat' } ·
+                       { teleport: [x, y, z] } · { place: { type, ... } } · { sound: 'ring' } · { unlock: 'doorId' } · { emit: 'name' }
+   Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger */
+GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'render', 'camera', 'input'], uses: ['items', 'levelkit', 'cast'] }, (gb) => {
+  const game = gb.game, { scene, camera } = gb.render, { sfx } = gb.sound;
+  const hero = () => gb.hero.hero;
+  const players = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off);
+  const SAVE = { data: {}, checkpoints: [], cpId: null, respawn: null, key: (slot) => 'greybox2-save:' + (game.title || 'greybox') + ':' + (slot || 'auto') };
+
+  // ---- save and load
+  function snapshot() {
+    const h = hero(), P = h.state, lk = gb.levelkit && gb.levelkit.LK;
+    return {
+      v: 2, time: Date.now(), pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, body: h.bodyCfg || null,
+      items: h.items ? { carried: h.items.carried.map((i) => i.type), hand: h.items.hand ? h.items.hand.type : null } : null,
+      keys: h.keys ? [...h.keys] : [],
+      level: lk ? { switches: lk.switches.map((s) => s.on), doors: lk.doors.map((d) => d.unlocked), broken: lk.breaks.map((b) => b.broken), keys: lk.keys.map((k) => !!k.taken) } : null,
+      checkpoint: SAVE.respawn ? { at: SAVE.respawn, id: SAVE.cpId } : null,
+      missions: Object.fromEntries(Object.entries(MISSIONS.all).map(([id, m]) => [id, { state: m.state, step: m.step }])),
+      active: MISSIONS.active ? MISSIONS.active.id : null, fired: TRIG.map((t) => !!t.fired),
+      data: JSON.parse(JSON.stringify(SAVE.data))
+    };
+  }
+  function saveGame(slot) {
+    const s = snapshot();
+    try { localStorage.setItem(SAVE.key(slot), JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
+    gb.emit('save', slot || 'auto', s);
+    return s;
+  }
+  function readSave(slot) { try { return JSON.parse(localStorage.getItem(SAVE.key(slot)) || 'null'); } catch (err) { return null; } }
+  function loadGame(slot) {
+    const s = typeof slot === 'object' && slot ? slot : readSave(slot);
+    if (!s) return false;
+    const h = hero();
+    if (s.body && JSON.stringify(s.body) !== JSON.stringify(h.bodyCfg)) gb.character.rebuild(h, s.body, s.body.colors);
+    gb.motion.teleport(h, s.pos[0], s.pos[1], s.pos[2]); h.state.yaw = s.yaw;
+    if (s.items && gb.items) {
+      gb.kit.draw(null, h);
+      for (const t of gb.kit.inventory(h)) gb.kit.take(t, h);
+      for (const t of s.items.carried) gb.items.giveTo(h, t, false);
+      if (s.items.hand) gb.kit.draw(s.items.hand, h);
+    }
+    h.keys = new Set(s.keys || []);
+    const lk = gb.levelkit && gb.levelkit.LK;
+    if (s.level && lk) {
+      (s.level.switches || []).forEach((on, i) => { if (lk.switches[i]) lk.switches[i].on = on; });
+      (s.level.doors || []).forEach((u, i) => { const d = lk.doors[i]; if (d && u) d.unlocked = true; });
+      (s.level.broken || []).forEach((b, i) => { if (b && lk.breaks[i] && !lk.breaks[i].broken) gb.levelkit.damage(lk.breaks[i], 1e9); });
+      (s.level.keys || []).forEach((taken, i) => { const K = lk.keys[i]; if (K && taken) { K.taken = h; K.g.visible = false; } });
+    }
+    if (s.checkpoint) { setRespawn(s.checkpoint.at, s.checkpoint.id); }
+    for (const [id, st] of Object.entries(s.missions || {})) { const m = MISSIONS.all[id]; if (m) { m.state = st.state; m.step = st.step; } }
+    MISSIONS.active = null;
+    if (s.active && MISSIONS.all[s.active]) { const m = MISSIONS.all[s.active]; MISSIONS.active = m; m.state = 'active'; enterStep(m); }
+    (s.fired || []).forEach((f, i) => { if (TRIG[i]) TRIG[i].fired = f; });
+    SAVE.data = s.data || {};
+    gb.camera.cam.yaw = s.yaw + Math.PI;
+    gb.emit('load', s);
+    return true;
+  }
+
+  // ---- checkpoints: a post with a joint on top, lit amber once it is the one
+  const CP_MAT = { off: new T.MeshStandardMaterial({ color: 0x9aa0a7, roughness: 0.5 }), on: new T.MeshStandardMaterial({ color: 0xffb020, emissive: 0x5a3a00, roughness: 0.4 }) };
+  function setRespawn(at, id) {
+    SAVE.respawn = at; SAVE.cpId = id;
+    for (const c of players()) c.respawn = { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 };
+    for (const o of SAVE.checkpoints) o.ball.material = o.id === id ? CP_MAT.on : CP_MAT.off;
+  }
+  gb.on('playerJoined', (slot, c) => { if (SAVE.respawn) c.respawn = { x: SAVE.respawn[0], y: SAVE.respawn[1], z: SAVE.respawn[2], yaw: SAVE.respawn[3] || 0 }; });
+  function checkpoint(x, y, z, opts) {
+    opts = opts || {};
+    const g = new T.Group();
+    const post = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 1.4, 8), CP_MAT.off); post.position.y = 0.7;
+    const ball = new T.Mesh(new T.SphereGeometry(0.12, 14, 10), CP_MAT.off); ball.position.y = 1.5;
+    post.castShadow = ball.castShadow = true;
+    g.add(post, ball); g.position.set(x, y, z); scene.add(g);
+    const c = { id: opts.id || 'cp' + SAVE.checkpoints.length, x, y, z, r: opts.radius || 1.5, yaw: opts.yaw || 0, ball, g, name: opts.name || '' };
+    SAVE.checkpoints.push(c);
+    return c;
+  }
+  function touchCheckpoint(c) {
+    setRespawn([c.x, c.y, c.z, c.yaw], c.id);
+    gb.ui.toast('Checkpoint' + (c.name ? ': ' + c.name : '')); sfx('ring', 0.6, c.g.position);
+    if (!game.save || game.save.auto !== false) saveGame('auto');
+    gb.emit('checkpoint', c.id);
+  }
+
+  // ---- missions
+  const MISSIONS = { all: {}, active: null, giver: [] };
+  function defineMission(spec) {
+    if (!spec || !spec.id || !Array.isArray(spec.steps)) throw new Error('kit.mission: { id, title, steps: [...] }');
+    const m = Object.assign({ title: spec.id }, spec, { state: 'ready', step: 0, t: 0, count: 0, timeLeft: null });
+    MISSIONS.all[m.id] = m;
+    if (spec.giver) {   // a blue post that starts it when a player walks up to it
+      const [x, y, z] = spec.giver;
+      const c = checkpoint(x, y, z, { id: 'giver:' + m.id }); c.giverFor = m.id; c.ball.material = new T.MeshStandardMaterial({ color: 0x3d95ff, emissive: 0x0a2a5a });
+      SAVE.checkpoints.pop(); MISSIONS.giver.push(c);
+    }
+    return m;
+  }
+  function startMission(id) {
+    const m = MISSIONS.all[id];
+    if (!m) throw new Error('kit.startMission: no mission ' + id);
+    if (MISSIONS.active && MISSIONS.active !== m) failMission('Replaced by ' + m.title, true);
+    m.state = 'active'; m.step = 0; MISSIONS.active = m;
+    gb.ui.toast(m.title); sfx('flag', 1);
+    gb.emit('missionStart', m.id);
+    if (m.onStart) m.onStart(gb.kit);
+    enterStep(m);
+  }
+  const stepOf = (m) => m.steps[m.step];
+  function enterStep(m) {
+    const s = stepOf(m);
+    m.t = 0; m.count = 0; m.timeLeft = s.time || null;
+    if (s.items && gb.items) for (const [type, x, y, z] of s.items) gb.items.placeItem(type, x, y, z);
+    if (s.lines) playDialogue(s.lines);
+    if (s.onStart) s.onStart(gb.kit);
+    gb.emit('missionStep', m.id, m.step);
+    renderMission();
+  }
+  function stepDone(m) {
+    const s = stepOf(m);
+    if (s.onDone) s.onDone(gb.kit);
+    sfx('ring', 0.8);
+    m.step++;
+    if (m.step >= m.steps.length) {
+      m.state = 'done'; MISSIONS.active = null;
+      gb.ui.toast(m.title + ': complete!'); sfx('all');
+      const P = hero().state; if (P.grounded && !P.act && !hero().creature) P.act = { type: 'emote', name: 'cheer', t: 0 };
+      gb.emit('missionDone', m.id);
+      if (m.onComplete) m.onComplete(gb.kit);
+      renderMission();
+      return;
+    }
+    enterStep(m);
+  }
+  function failMission(reason, quiet) {
+    const m = MISSIONS.active;
+    if (!m) return;
+    m.state = 'failed'; MISSIONS.active = null;
+    if (!quiet) { gb.ui.toast(m.title + ' failed' + (reason ? ': ' + reason : '')); sfx('bonk', 0.6); }
+    gb.emit('missionFail', m.id, reason);
+    if (m.onFail) m.onFail(gb.kit, reason);
+    renderMission();
+  }
+  const anyPlayer = (fn) => players().some(fn);
+  function goalMet(m) {
+    const s = stepOf(m), g = s.goal || (s.lines ? { talk: true } : {});
+    if (g.reach) { const [x, y, z] = g.reach, r = g.radius || 2; return anyPlayer((c) => Math.hypot(c.state.pos.x - x, c.state.pos.z - z) < r && Math.abs(c.state.pos.y - (y || 0)) < Math.max(2.5, r)); }
+    if (g.pickup) return anyPlayer((c) => !!(c.items && c.items.carried.some((i) => i.type === g.pickup)));
+    if (g.key) return anyPlayer((c) => !!(c.keys && c.keys.has(g.key)));
+    if (g.switch) { const sw = gb.levelkit && gb.levelkit.LK.switches.find((q) => q.id === g.switch); return !!(sw && sw.on === (g.on !== false)); }
+    if (g.break) { const B = gb.levelkit && gb.levelkit.LK.breaks.find((q) => q.id === g.break); return !!(B && B.broken); }
+    if (g.knock) return m.count >= g.knock;
+    if (g.talk) return !DLG.lines.length;
+    if (g.check) return !!g.check(gb.kit, m);
+    if (g.wait) return m.t >= g.wait;
+    return false;
+  }
+  gb.on('knocked', (c) => { const m = MISSIONS.active; if (m && c.player < 0 && stepOf(m).goal && stepOf(m).goal.knock) m.count++; });
+
+  // ---- dialogue: lines one after another in a subtitle box; 'me' / 'hero' lines also over her head
+  const DLG = { lines: [], t: 0 };
+  function playDialogue(lines) { DLG.lines = lines.map((l) => (typeof l === 'string' ? { who: '', text: l } : l)); DLG.t = 0; showLine(); }
+  function showLine() {
+    const l = DLG.lines[0];
+    if (!l) { ui.dlg.hidden = true; return; }
+    ui.dlg.hidden = false; ui.dlg.innerHTML = (l.who ? '<b>' + l.who + ':</b> ' : '') + l.text;
+    if (l.who === 'me' || l.who === 'hero') gb.character.say(hero(), l.text, Math.max(2, l.text.length * 0.06));
+  }
+  function updateDialogue(dt) {
+    if (!DLG.lines.length) return;
+    DLG.t += dt;
+    const l = DLG.lines[0], dur = l.time || Math.max(2, l.text.length * 0.06);
+    if (DLG.t >= dur) { DLG.lines.shift(); DLG.t = 0; showLine(); }
+  }
+
+  // ---- triggers: when something happens, do things (data in the game file)
+  const TRIG = [];
+  function trigger(spec) { const t = Object.assign({ once: true, fired: false, inside: false }, spec); TRIG.push(t); return t; }
+  function run(t, why) {
+    if (t.once && t.fired) return;
+    t.fired = true;
+    for (const a of [].concat(t.do || [])) {
+      try {
+        if (a.toast) gb.ui.toast(a.toast);
+        if (a.say) gb.character.say(hero(), a.say);
+        if (a.dialogue) playDialogue(a.dialogue);
+        if (a.startMission) startMission(a.startMission);
+        if (a.setSwitch && gb.kit.setSwitch) gb.kit.setSwitch(a.setSwitch[0], a.setSwitch[1]);
+        if (a.unlock && gb.levelkit) { const d = gb.levelkit.LK.doors.find((q) => q.id === a.unlock); if (d) { d.unlocked = true; d.lock = null; } }
+        if (a.give && gb.items) gb.items.giveTo(hero(), a.give);
+        if (a.teleport) gb.motion.teleport(hero(), a.teleport[0], a.teleport[1], a.teleport[2]);
+        if (a.place) gb.place(a.place);
+        if (a.sound) sfx(a.sound, 1);
+        if (a.emit) gb.emit(a.emit, t);
+      } catch (err) { console.error('greybox trigger', err); }
+    }
+    gb.emit('trigger', t, why);
+  }
+  const whenIs = (key) => TRIG.filter((t) => t.when && t.when[key] !== undefined);
+  gb.on('switch', (id, on) => { for (const t of whenIs('switch')) if (t.when.switch === id && (t.when.on === undefined || t.when.on === on)) run(t); });
+  gb.on('missionDone', (id) => { for (const t of whenIs('missionDone')) if (t.when.missionDone === id) run(t); });
+  gb.on('missionStart', (id) => { for (const t of whenIs('missionStart')) if (t.when.missionStart === id) run(t); });
+  gb.on('break', (id) => { for (const t of whenIs('break')) if (t.when.break === id) run(t); });
+  gb.on('key', (name) => { for (const t of whenIs('key')) if (t.when.key === name) run(t); });
+  gb.on('checkpoint', (id) => { for (const t of whenIs('checkpoint')) if (t.when.checkpoint === id) run(t); });
+
+  // ---- each frame
+  gb.phase('react', (dt) => {
+    for (const c of players()) {
+      const P = c.state;
+      for (const cp of SAVE.checkpoints) if (cp.id !== SAVE.cpId && Math.hypot(P.pos.x - cp.x, P.pos.z - cp.z) < cp.r && Math.abs(P.pos.y - cp.y) < 2) touchCheckpoint(cp);
+      for (const g of MISSIONS.giver) {
+        const m = MISSIONS.all[g.giverFor];
+        g.g.visible = m.state !== 'active' && m.state !== 'done';
+        if (g.g.visible && Math.hypot(P.pos.x - g.x, P.pos.z - g.z) < 1.4 && Math.abs(P.pos.y - g.y) < 2 && !MISSIONS.active) startMission(m.id);
+      }
+    }
+    for (const t of whenIs('enter')) {
+      const [x0, z0, x1, z1] = t.when.enter, inside = anyPlayer((c) => c.state.pos.x >= x0 && c.state.pos.x <= x1 && c.state.pos.z >= z0 && c.state.pos.z <= z1);
+      if (inside && !t.inside) run(t, 'enter');
+      t.inside = inside;
+    }
+    updateDialogue(dt);
+    const m = MISSIONS.active;
+    if (!m) { ui.panel.hidden = true; ui.mark.style.display = 'none'; return; }
+    m.t += dt;
+    if (m.timeLeft !== null) { m.timeLeft -= dt; if (m.timeLeft <= 0) { failMission('out of time'); return; } }
+    if (goalMet(m)) { stepDone(m); return; }
+    renderMission();
+    const g = stepOf(m).goal || {}, at = g.reach || g.at;   // the waypoint, pinned to the screen edge when off screen
+    if (!at) { ui.mark.style.display = 'none'; return; }
+    const v = new T.Vector3(at[0], (at[1] || 0) + 2, at[2]).project(camera);
+    let x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+    if (v.z > 1) { x = 1 - x; y = 0.92; }
+    x = clamp(x, 0.04, 0.96); y = clamp(y, 0.1, 0.96);
+    ui.mark.style.display = 'block'; ui.mark.style.left = (x * innerWidth).toFixed(0) + 'px'; ui.mark.style.top = (y * innerHeight).toFixed(0) + 'px';
+    const h = hero().state.pos;
+    ui.mark.textContent = Math.round(Math.hypot(h.x - at[0], h.z - at[2])) + ' m';
+  });
+  function renderMission() {
+    const m = MISSIONS.active;
+    if (!m) { ui.panel.hidden = true; return; }
+    const s = stepOf(m), g = s.goal || {};
+    ui.panel.hidden = false;
+    const extra = g.knock ? ' (' + m.count + ' / ' + g.knock + ')' : '', time = m.timeLeft !== null ? ' · ' + Math.max(0, m.timeLeft).toFixed(0) + ' s' : '';
+    ui.panel.innerHTML = '<b>' + m.title + '</b><br>' + (s.text || '') + extra + time;
+  }
+  const ui = (() => {
+    const panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(20,24,29,.78);color:#eef1f4;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px 12px;font-size:13px;line-height:1.35;text-align:center;max-width:min(420px,70vw);z-index:6;pointer-events:none';
+    panel.hidden = true; document.body.appendChild(panel);
+    const mark = document.createElement('div');
+    mark.style.cssText = 'position:fixed;left:0;top:0;transform:translate(-50%,-50%);background:#3d95ff;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 6px;border-radius:6px;box-shadow:0 0 3px #000;pointer-events:none;display:none;z-index:6';
+    document.body.appendChild(mark);
+    const dlg = document.createElement('div');
+    dlg.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,24,29,.85);color:#eef1f4;border-radius:8px;padding:8px 14px;font-size:14px;max-width:min(560px,80vw);z-index:6;pointer-events:none';
+    dlg.hidden = true; document.body.appendChild(dlg);
+    return { panel, mark, dlg };
+  })();
+  gb.ui.button('bSave', 'Save', () => { if (saveGame('manual')) gb.ui.toast('Saved'); });
+  gb.ui.button('bLoad', 'Load', () => { gb.ui.toast(loadGame('manual') ? 'Loaded' : 'No save yet'); });
+
+  // ---- from the game file
+  gb.thing('checkpoint', { label: 'Checkpoint', place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return checkpoint(x, y, z, s); },
+    remove: (c) => { SAVE.checkpoints.splice(SAVE.checkpoints.indexOf(c), 1); gb.render.dispose(c.g); } });
+  gb.on('placed', () => {
+    for (const m of game.missions || []) defineMission(m);
+    for (const t of game.triggers || []) trigger(t);
+    for (const t of whenIs('start')) run(t, 'start');
+  });
+
+  return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger,
+    kit: {
+      save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
+      clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
+      get data() { return SAVE.data; }, set data(v) { SAVE.data = v || {}; },
+      checkpoint: (x, y, z, opts) => checkpoint(x, y, z, opts),
+      mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
+      missionState: (id) => { const m = MISSIONS.all[id]; return m ? { state: m.state, step: m.step, title: m.title } : null; },
+      activeMission: () => MISSIONS.active ? MISSIONS.active.id : null, dialogue: (lines) => playDialogue(lines),
+      trigger: (spec) => trigger(spec)
+    } };
+});
+
 // ===== kits/physics  (src/kits/physics.js)
 GB.layer = 'kits';
 /* PHYSICS: bodies bump into each other by weight (from greybox v22): characters shove each other aside, someone much
@@ -7010,6 +7312,143 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   });
   return { slots, join, leave, count, addPlayer,
     kit: { players: () => count(), addPlayer: (padIndex) => { const s = freeSlot(); return s > 0 ? join(s, padIndex === undefined ? -1 : padIndex) : null; }, removePlayer: (n) => leave(n - 1), playerChar: (n) => n === 1 ? gb.hero.hero : slots[n - 1] } };
+});
+
+// ===== kits/posemode  (src/kits/posemode.js)
+GB.layer = 'kits';
+/* POSE MODE (from greybox v22): P (or hold View) freezes the world. Pick any joint of any character, people and
+   creatures alike (tap or click it, or step through), and turn it on X, Y and Z. Save keeps it: a person's pose plays
+   as emote 9 ("My pose") and goes into the game file's poses; Copy gives the JSON. J shows the hero's joint names.
+     Keys: [ ] joint · Tab next character · WASD turn X / Y · Q E turn Z (Shift: fine) · Backspace reset joint · P / Esc done
+     Controller: d-pad left / right joint · d-pad up next character · stick turns X / Y · LB RB turn Z · A reset · B done */
+GB.module('posemode', { needs: ['character', 'input', 'ui', 'camera', 'render'] }, (gb) => {
+  const I = gb.input, PM = { on: false, ci: 0, idx: 0, held: { x: 0, y: 0, z: 0 } };
+  const chars = () => gb.character.ALL.filter((c) => !c.off && c.jointList && c.jointList.length);
+  const sel = () => { const cs = chars(), c = cs[PM.ci % cs.length]; return c ? { c, j: c.jointList[PM.idx % c.jointList.length] } : null; };
+  const selMat = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55 });
+  let selBall = null;
+  function highlight(on) {
+    if (selBall) { selBall.material = selBall.userData.mat; selBall.scale.setScalar(selBall.userData.r); selBall = null; }
+    const s = on && sel(); if (!s) return;
+    const b = s.j.children.find((o) => o.isMesh);
+    if (!b) return;
+    b.userData.mat = b.material; b.userData.r = b.scale.x; b.material = selMat; b.scale.setScalar(b.userData.r * 1.9); selBall = b;
+  }
+  function select(ci, idx) {
+    const cs = chars(); if (!cs.length) return;
+    PM.ci = ((ci % cs.length) + cs.length) % cs.length;
+    const n = cs[PM.ci].jointList.length;
+    PM.idx = ((idx % n) + n) % n;
+    highlight(true); render();
+  }
+  const panel = gb.ui.sheet('poseSheet', 'Pose mode', () => render(), { side: true });
+  const deg = (v) => Math.round(v * 180 / Math.PI) + '°';
+  function render() {
+    const s = sel(); if (!s) return;
+    const r = s.j.rotation, who = s.c === gb.character.ALL[0] ? 'Hero' : s.c.name;
+    panel.body.innerHTML = '<div class="row"><button type="button" data-a="char">' + who + '</button><button type="button" data-a="prev">‹</button><b style="flex:1;text-align:center;color:var(--accent);font-family:var(--mono)">' + s.j.name + '</b><button type="button" data-a="next">›</button></div>' +
+      ['x', 'y', 'z'].map((ax) => '<div class="row"><b style="width:16px">' + ax.toUpperCase() + '</b><button type="button" data-axis="' + ax + '" data-dir="-1">−</button><output style="flex:1;text-align:center">' + deg(r[ax]) + '</output><button type="button" data-axis="' + ax + '" data-dir="1">+</button></div>').join('') +
+      '<div class="row"><button type="button" data-a="resetJ">Reset joint</button><button type="button" data-a="resetAll">Reset all</button><button type="button" data-a="mirror">Mirror L→R</button></div>' +
+      '<div class="row"><button type="button" data-a="save">Save as my pose</button><button type="button" data-a="copy">Copy JSON</button></div><textarea data-json hidden readonly aria-label="Pose JSON"></textarea>' +
+      '<p class="note">Tap a joint to pick it. WASD / stick turn it, Q E / LB RB on Z, [ ] / d-pad step through.</p>';
+  }
+  function toggle(on) {
+    PM.on = on === undefined ? !PM.on : on;
+    gb.freeze('pose', PM.on);
+    gb.ui.lit('bPose', PM.on);
+    if (PM.on) { panel.open(); I.pointerLock.want = false; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); select(PM.ci, PM.idx); }
+    else { panel.close(); highlight(false); I.pointerLock.want = true; }
+  }
+  gb.on('sheet', (id, open) => { if (id === 'poseSheet' && !open && PM.on) toggle(false); });
+  function poseData(c) {
+    const data = {};
+    for (const j of c.jointList) { const r = j.rotation; if (Math.abs(r.x) + Math.abs(r.y) + Math.abs(r.z) > 1e-4) data[j.name] = [r.x, r.y, r.z].map((v) => +v.toFixed(4)); }
+    return data;
+  }
+  panel.body.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = sel(); if (!s) return;
+    const a = b.dataset.a;
+    if (a === 'prev') select(PM.ci, PM.idx - 1);
+    if (a === 'next') select(PM.ci, PM.idx + 1);
+    if (a === 'char') select(PM.ci + 1, 0);
+    if (a === 'resetJ') { s.j.rotation.set(0, 0, 0); render(); }
+    if (a === 'resetAll') { for (const j of s.c.jointList) j.rotation.set(0, 0, 0); render(); }
+    if (a === 'mirror') {   // every left joint onto its right twin, mirrored
+      const by = {}; for (const j of s.c.jointList) by[j.name] = j;
+      for (const j of s.c.jointList) { const tw = /L$/.test(j.name) && by[j.name.slice(0, -1) + 'R']; if (tw) tw.rotation.set(j.rotation.x, -j.rotation.y, -j.rotation.z); }
+      gb.ui.toast('Mirrored left to right');
+    }
+    if (a === 'save') {
+      const data = poseData(s.c), key = s.c.creature ? s.c.creature.id : 'human';
+      gb.character.SAVED[key] = data;
+      try { localStorage.setItem('greybox-pose-' + key, JSON.stringify(data)); } catch (err) { /* this visit only */ }
+      (gb.game.poses = gb.game.poses || {})[key] = data;
+      gb.ui.toast(key === 'human' ? 'Saved: press 9 to strike it' : 'Saved');
+    }
+    if (a === 'copy') {
+      const json = JSON.stringify({ character: s.c.creature ? s.c.creature.id : 'human', rotations: poseData(s.c) }), ta = panel.body.querySelector('[data-json]');
+      ta.hidden = false; ta.value = json; ta.select();
+      try { navigator.clipboard.writeText(json).then(() => gb.ui.toast('Pose JSON copied')); } catch (err) { /* selected */ }
+    }
+  });
+  panel.body.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-axis]'); if (b) { e.preventDefault(); PM.held[b.dataset.axis] = +b.dataset.dir; } });
+  window.addEventListener('pointerup', () => { PM.held.x = PM.held.y = PM.held.z = 0; });
+  // Tap or click a joint to pick it.
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  let down = null;
+  gb.on('pointerdown', (e) => { if (PM.on) down = { x: e.clientX, y: e.clientY }; });
+  gb.on('pointerup', (e) => {
+    if (!PM.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, gb.render.camera);
+    let best = null;
+    chars().forEach((c, ci) => c.jointList.forEach((j, idx) => { const m = j.children.find((o) => o.isMesh); const h = m && ray.intersectObject(m, false)[0]; if (h && (!best || h.distance < best.d)) best = { d: h.distance, ci, idx }; }));
+    if (best) select(best.ci, best.idx);
+  });
+  // Controls while posing (player one only).
+  I.action('pose', { keys: ['KeyP'], padHold: 8, players: 'one', hint: 'pose mode' });
+  gb.on('started', () => { for (const [k, v] of Object.entries(gb.game.poses || {})) gb.character.SAVED[k] = v; });   // poses saved in the game file
+  const on = () => PM.on;
+  for (const [n, k, pad] of [['posePrev', 'BracketLeft', 14], ['poseNext', 'BracketRight', 15], ['poseChar', 'Tab', 12], ['poseReset', 'Backspace', 0], ['poseDone', 'Escape', 1]]) I.action(n, { keys: [k], pad, players: 'one', when: on });
+  I.action('poseZp', { keys: ['KeyE'], pad: 5, held: true, players: 'one', when: on });
+  I.action('poseZm', { keys: ['KeyQ'], pad: 4, held: true, players: 'one', when: on });
+  I.action('poseFine', { keys: ['ShiftLeft', 'ShiftRight'], held: true, players: 'one', when: on });
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  gb.phase('ui', (dt) => {
+    const p = I.one;
+    if (p.pressed('pose')) toggle();
+    if (!PM.on) return;
+    if (p.pressed('posePrev')) select(PM.ci, PM.idx - 1);
+    if (p.pressed('poseNext')) select(PM.ci, PM.idx + 1);
+    if (p.pressed('poseChar')) select(PM.ci + 1, 0);
+    if (p.pressed('poseDone')) { toggle(false); return; }
+    const s = sel(); if (!s) return;
+    if (p.pressed('poseReset')) s.j.rotation.set(0, 0, 0);
+    const rate = (p.held('poseFine') ? 0.35 : 1.4) * dt, r = s.j.rotation;
+    const dx = p.my + PM.held.x, dy = p.mx + PM.held.y, dzz = (p.held('poseZp') ? 1 : 0) - (p.held('poseZm') ? 1 : 0) + PM.held.z;
+    if (dx || dy || dzz) {
+      r.x = wrap(r.x + rate * dx); r.y = wrap(r.y + rate * dy); r.z = wrap(r.z + rate * dzz);
+      const outs = panel.body.querySelectorAll('output'); if (outs.length === 3) ['x', 'y', 'z'].forEach((ax, i) => { outs[i].textContent = deg(r[ax]); });
+    }
+  });
+  // The camera orbits the picked joint.
+  const jp = new T.Vector3();
+  gb.camera.focus('pose', () => { if (!PM.on) return null; const s = sel(); if (!s) return null; s.j.getWorldPosition(jp); return { x: jp.x, y: jp.y, z: jp.z, dist: 1.4 + 1.6 * (s.c.K || 1), follow: 20, followY: 20 }; }, 80);
+
+  // Joint names over the hero (J).
+  let labels = null;
+  I.action('jointNames', { keys: ['KeyJ'], players: 'one', hint: 'joint names', touch: { label: 'Joint names', menu: true } });
+  gb.phase('ui', () => {
+    if (I.one.pressed('jointNames')) {
+      if (labels) { for (const l of labels) l.label.remove(); labels = null; gb.ui.lit('b-jointNames', false); }
+      else { const h = gb.character.ALL[0]; labels = h.jointList.filter((j) => !/^(index|middle|ring|pinky|thumb|toe)/.test(j.name)).map((j) => ({ j, label: gb.ui.label(j.name) })); gb.ui.lit('b-jointNames', true); }
+    }
+    if (labels) for (const l of labels) l.label.at(l.j.getWorldPosition(jp), gb.render.camera);
+  });
+  gb.ui.button('bPose', 'Pose mode', () => toggle());
+  return { PM, toggle, select, poseData, kit: { poseMode: (v) => toggle(v), posing: () => PM.on } };
 });
 
 // ===== kits/ropes  (src/kits/ropes.js)
@@ -7389,13 +7828,17 @@ GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 
 
   const TIME = { t: 0, frame: 0 };
   const HOLDS = new Set();   // reasons the loop is paused (gb.hold('import', true))
+  const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
+  const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
     config: game, game, modules: ON, on, off, emit, phase, thing, place, unplace, time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
+    freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE
   };
   const KIT = {};   // greybox.kit: each module's `kit` export, merged
   const KIT_CLASHES = [];   // kit names two modules both give (a test keeps this empty)
+  gb.kit = KIT;   // modules can call the kit too (filled as they start)
   for (const d of GB.defs) {
     if (!ON[d.name]) { gb[d.name] = null; continue; }
     const me = { name: d.name, settings: (schema) => moduleSettings(d.name, schema) };
@@ -7422,10 +7865,13 @@ GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 
     if (HOLDS.size && !TEST.stepping) { last = now; return; }
     const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);
     last = now;
-    TIME.t += dt; TIME.frame++;
+    const frozen = FROZEN.size > 0;
+    if (!frozen) TIME.t += dt;
+    TIME.frame++;
     const draw = !TEST.stepping || TEST.render;
     for (const p of PHASES) {
       if (p === 'render' && !draw) continue;
+      if (frozen && !LIVE_WHEN_FROZEN.has(p)) continue;
       for (const f of RUN[p]) f(dt, TIME.t);
     }
   }

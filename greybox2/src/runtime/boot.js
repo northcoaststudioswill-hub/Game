@@ -89,13 +89,17 @@
 
   const TIME = { t: 0, frame: 0 };
   const HOLDS = new Set();   // reasons the loop is paused (gb.hold('import', true))
+  const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
+  const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
     config: game, game, modules: ON, on, off, emit, phase, thing, place, unplace, time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
+    freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE
   };
   const KIT = {};   // greybox.kit: each module's `kit` export, merged
   const KIT_CLASHES = [];   // kit names two modules both give (a test keeps this empty)
+  gb.kit = KIT;   // modules can call the kit too (filled as they start)
   for (const d of GB.defs) {
     if (!ON[d.name]) { gb[d.name] = null; continue; }
     const me = { name: d.name, settings: (schema) => moduleSettings(d.name, schema) };
@@ -122,10 +126,13 @@
     if (HOLDS.size && !TEST.stepping) { last = now; return; }
     const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);
     last = now;
-    TIME.t += dt; TIME.frame++;
+    const frozen = FROZEN.size > 0;
+    if (!frozen) TIME.t += dt;
+    TIME.frame++;
     const draw = !TEST.stepping || TEST.render;
     for (const p of PHASES) {
       if (p === 'render' && !draw) continue;
+      if (frozen && !LIVE_WHEN_FROZEN.has(p)) continue;
       for (const f of RUN[p]) f(dt, TIME.t);
     }
   }

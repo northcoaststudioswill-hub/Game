@@ -616,8 +616,93 @@ window.GREYBOX_GAME = {
     6
    ],
    "brain": "coil"
+  },
+  {
+   "type": "checkpoint",
+   "at": [
+    2,
+    0,
+    -1
+   ],
+   "name": "Start",
+   "id": "start"
   }
  ],
- "missions": [],
- "triggers": []
+ "missions": [
+  {
+   "id": "errand",
+   "title": "First errand",
+   "giver": [
+    -4,
+    0,
+    -1
+   ],
+   "steps": [
+    {
+     "text": "Hear the briefing",
+     "lines": [
+      {
+       "who": "Radio",
+       "text": "There's a red key in the far corner. Bring it back."
+      },
+      {
+       "who": "me",
+       "text": "On it."
+      }
+     ]
+    },
+    {
+     "text": "Find the red key",
+     "goal": {
+      "key": "red"
+     }
+    },
+    {
+     "text": "Open the red door",
+     "goal": {
+      "reach": [
+       26,
+       0,
+       -36
+      ],
+      "radius": 2.5
+     }
+    },
+    {
+     "text": "Pull the lift lever",
+     "goal": {
+      "switch": "lift1"
+     }
+    }
+   ]
+  }
+ ],
+ "triggers": [
+  {
+   "when": {
+    "switch": "lift1",
+    "on": true
+   },
+   "do": [
+    {
+     "toast": "The lift is going up"
+    }
+   ]
+  },
+  {
+   "when": {
+    "missionDone": "errand"
+   },
+   "do": [
+    {
+     "dialogue": [
+      {
+       "who": "Radio",
+       "text": "Nice work."
+      }
+     ]
+    }
+   ]
+  }
+ ]
 };
