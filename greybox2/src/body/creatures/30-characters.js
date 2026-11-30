@@ -98,6 +98,6 @@
     return { x: cr.pos.x, y: cr.visY + cr.cfg.camH, z: cr.pos.z, dist: Math.max(gb.camera.cam.dist, cr.cfg.camDist), behind: flying && Math.hypot(cr.vel.x, cr.vel.z) > 4 ? cr.yaw : undefined, pitch: flying ? 0.22 - cr.pitch * 0.5 : undefined };
   }, 5);
 
-  return { SPECIES, RIGS, RIG_BY_ID, sized, buildRig,
+  return { SPECIES, RIGS, RIG_BY_ID, sized, buildRig, addCreatureShapes,
     kit: { species: () => Object.keys(SPECIES) } };
 });
