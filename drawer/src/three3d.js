@@ -4,7 +4,7 @@ const R3 = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreferen
 R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
 R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 0.92;
 function size3d() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = maxDpr();
   R3.setPixelRatio(dpr);
   const w = W * SC / dpr, h = H * SC / dpr;
   R3.setSize(w, h, false);

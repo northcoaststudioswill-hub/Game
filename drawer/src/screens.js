@@ -231,8 +231,8 @@ function titleScreen() {
       },
       draw() {
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
-        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
-        txt(AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
+        if ((T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap A to start' : 'Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
+        txt(TOUCHUI ? 'The ❚❚ button pauses during a game' : AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
   });
@@ -245,8 +245,8 @@ function traitCard(id, x, y) {
     txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
     for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
   });
-  txt('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 'center', 3); txt(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 'center', 3);
-  txt('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 'center', 3); txt(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 'center', 3);
+  txtFit('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 256, 'center', 3); txtFit(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 256, 'center', 3);
+  txtFit('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 256, 'center', 3); txtFit(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 256, 'center', 3);
 }
 function joinScreen() {
   return new Promise(res => {
@@ -299,7 +299,7 @@ function joinScreen() {
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
         panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);
         txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 643, 21, INK);
-        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 694, 26, '#ffe680', 'center', 6);
+        if (allReady && (T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap ❚❚ to play!' : 'Press START (or Enter) to play!', W / 2, 694, 26, '#ffe680', 'center', 6);
       },
     };
     function finish() {
@@ -327,7 +327,7 @@ function soundSplash() {
         ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H);
         txt('DRAWERBOUND', W / 2, 260, 96, '#ffd24a', 'center', 14);
         panel(W / 2 - 380, 360, 760, 150, '#fff4e0', INK, 18, 4);
-        txt('Click anywhere or press any key to start', W / 2, 410, 30, INK);
+        txt(TOUCHUI ? 'Tap anywhere to start' : 'Click anywhere or press any key to start', W / 2, 410, 30, INK);
         txt('Your browser only turns on sound after a click or a key press.', W / 2, 452, 18, '#6b5a48');
         txt('(Pressing A on a controller also starts, but without sound.)', W / 2, 482, 16, '#6b5a48');
       },
@@ -340,7 +340,7 @@ async function main() {
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
     const ids = shuffle(CAST.map(c => c.id));
-    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
+    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : [TOUCHUI ? 'touch' : 'kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } }; PAUSE_OK = true;
     while (true) await runMinigame(practice, MINIS[practice].duel ? [0, 1] : [0, 1, 2, 3], 'Practice');
   }

@@ -273,7 +273,7 @@ const QUIRKS2 = {
 
 // ---- speech bubbles: a toy says a line, with its babble voice ----
 function bubbleDraw(x, y, text, col) {
-  ctx.font = `bold 15px ${FONT}`; const w = Math.min(320, ctx.measureText(text).width + 22), h = 30;
+  ctx.font = `bold ${fsz(15)}px ${FONT}`; const w = Math.min(UPRIGHT ? 420 : 320, ctx.measureText(text).width + 22), h = UPRIGHT ? 38 : 30;
   ctx.save(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.strokeStyle = col || '#2a1d14'; ctx.lineWidth = 3;
   rr(x - w / 2, y - h, w, h, 12); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x, y + 10); ctx.lineTo(x + 7, y - 1); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fill();

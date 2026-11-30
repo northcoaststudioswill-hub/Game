@@ -13115,11 +13115,23 @@ const Q = new URLSearchParams(location.search);
 const TEST = Q.has('test');                 // all CPU, fast, used by the test rig
 const SPEED = +(Q.get('speed') || (TEST ? 6 : 1));
 let SC = 1, OX = 0, OY = 0;
+// phones and tablets: an on-screen controller (src/touch.js). Held upright, the game sits at the top and the controller below it.
+const TOUCHUI = !TEST && (Q.has('touch') || (window.matchMedia && matchMedia('(pointer: coarse)').matches));
+let UPRIGHT = false;
+function maxDpr() { return Math.min(TOUCHUI ? 1.5 : 2, window.devicePixelRatio || 1); }
 function resize() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = maxDpr();
   cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
-  SC = Math.min(cv.width / W, cv.height / H);
-  OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
+  UPRIGHT = TOUCHUI && innerHeight > innerWidth * 1.1;
+  if (UPRIGHT) {
+    // full width, near the top (leaving room for a notch); the controller fills the space below
+    SC = Math.min(cv.width / W, cv.height * 0.5 / H);
+    OX = (cv.width - W * SC) / 2; OY = Math.round(Math.min(cv.height * 0.12, 54 * dpr));
+  } else {
+    SC = Math.min(cv.width / W, cv.height / H);
+    OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
+  }
+  if (typeof layoutPad === 'function') layoutPad();
 }
 addEventListener('resize', resize); resize();
 
@@ -13129,18 +13141,20 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---- input ----
-const KB = {}, KBTAP = new Set();   // KBTAP keeps taps that start and end between two frames
+const KB = {}, KBTAP = new Set();
+const TOUCH = { x: 0, y: 0, b: {}, emo: '' }, TTAP = new Set();   // filled by the on-screen controller   // KBTAP keeps taps that start and end between two frames
 addEventListener('keydown', e => { KB[e.code] = true; KBTAP.add(e.code); unlockAudio(); if (/Arrow|Space|Backspace/.test(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => { KB[e.code] = false; });
 addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
-const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
-const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
+const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2', 'touch'];
+const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)', touch: 'Touch screen' };
 function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, yb: false, start: false, ap: false, bp: false, xp: false, yp: false, sp: false, rb: false, rbp: false, emo: '', _emo: '', l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
 const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
 const NOIN = blankIn();
 function k(c) { return !!(KB[c] || KBTAP.has(c)); }
 function rawDev(d) {
   if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), yb: k('KeyF') || k('ShiftLeft'), start: k('Enter'), rb: k('KeyC'), emo: k('Digit1') ? 'u' : k('Digit2') ? 'r' : k('Digit3') ? 'dn' : k('Digit4') ? 'l' : '' };
+  if (d === 'touch') { if (!TOUCHUI) return { conn: false, x: 0, y: 0, a: false, b: false, start: false }; const t = TOUCH, bt = n => !!(t.b[n] || TTAP.has(n)); return { conn: true, x: t.x, y: t.y, a: bt('a'), b: bt('b'), xb: bt('x'), yb: bt('y'), start: bt('start'), rb: bt('rb'), emo: t.emo }; }
   if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), yb: k('Semicolon') || k('KeyK'), start: k('Backspace'), rb: k('KeyP'), emo: k('Digit7') ? 'u' : k('Digit8') ? 'r' : k('Digit9') ? 'dn' : k('Digit0') ? 'l' : '' };
   const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
   const p = pads && pads[+d.slice(3)];
@@ -13173,7 +13187,7 @@ function pollInput(dt) {
     }
     s._dir = dir;
   }
-  KBTAP.clear();
+  KBTAP.clear(); TTAP.clear();
 }
 
 // ---- seats: 4 players, each a device or a CPU ----
@@ -13258,9 +13272,19 @@ function tickFlow(dt) {
 // ---- drawing helpers ----
 const FONT = '"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif';
 const INK = '#2a1d14';
+// on an upright phone the whole game is drawn small, so small text is drawn bigger (up to 1.4x)
+function fsz(size) { return UPRIGHT && size < 30 ? Math.min(30, size * (1 + 0.4 * Math.min(1, (30 - size) / 14))) : size; }
 function txt(s, x, y, size = 24, col = '#fff', align = 'center', ow = 0, out = INK) {
-  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  size = fsz(size); ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (ow) { ctx.lineJoin = 'round'; ctx.lineWidth = ow; ctx.strokeStyle = out; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+// like txt, but shrinks the text until it fits in maxW (used where upright-phone text would spill out)
+function txtFit(s, x, y, size, col, maxW, align = 'center', ow = 0) {
+  let f = fsz(size); ctx.font = `bold ${f}px ${FONT}`; const w = ctx.measureText(s).width;
+  if (w > maxW) f = Math.max(8, f * maxW / w);
+  ctx.font = `bold ${f}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (ow) { ctx.lineJoin = 'round'; ctx.lineWidth = ow; ctx.strokeStyle = INK; ctx.strokeText(s, x, y); }
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
@@ -13276,7 +13300,7 @@ function panel(x, y, w, h, fill = '#fff4e0', stroke = INK, r = 14, lw = 4) {
   ctx.restore();
 }
 function wrapText(s, maxW, size) {
-  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.font = `bold ${fsz(size)}px ${FONT}`;
   const words = s.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
@@ -13371,6 +13395,104 @@ function frame(now) {
 }
 addEventListener('error', e => { window.__err = String(e.message); });
 addEventListener('unhandledrejection', e => { window.__err = String(e.reason && e.reason.stack || e.reason); console.error(e.reason); });
+// ---- on-screen controller for phones and tablets ----
+// One more player device ('touch'), so a phone joins like a controller: tap A on the join screen.
+// Held upright: the game sits at the top and a handheld-style controller fills the space below.
+// Held sideways: the controls float over the corners of the game.
+var PAD = null;   // var: core.js resize() can call layoutPad() before this file runs
+function makePad() {
+  if (!TOUCHUI || PAD) return;
+  const css = document.createElement('style');
+  css.textContent = `
+    html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+    #pad { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; font-family: system-ui, sans-serif; }
+    #pad .zone { position: absolute; pointer-events: auto; }
+    #pad .base { position: absolute; border-radius: 50%; border: 3px solid rgba(255,244,224,0.55); background: rgba(0,0,0,0.25); transform: translate(-50%,-50%); pointer-events: none; }
+    #pad .knob { position: absolute; border-radius: 50%; background: rgba(255,244,224,0.85); border: 3px solid #2b1d12; transform: translate(-50%,-50%); pointer-events: none; }
+    #pad .btn { position: absolute; border-radius: 50%; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; border: 3px solid #2b1d12; box-shadow: 0 4px 0 #2b1d12; text-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+    #pad .btn.down { transform: translateY(3px); box-shadow: 0 1px 0 #2b1d12; filter: brightness(1.25); }
+    #pad .btn small { display: block; font-size: 10px; font-weight: 700; opacity: 0.9; margin-top: -2px; }
+    #pad .pill { border-radius: 14px; }
+    #pad.side .btn, #pad.side .knob { opacity: 0.72; }
+    #pad .deck { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#3a2618, #24170e); border-top: 4px solid #2b1d12; pointer-events: none; }
+    #pad .deck:before { content: 'DRAWERBOUND'; position: absolute; left: 0; right: 0; top: 8px; text-align: center; color: #ffd24a; opacity: 0.35; font: 900 13px system-ui; letter-spacing: 4px; }
+  `;
+  document.head.appendChild(css);
+  const vp = document.querySelector('meta[name=viewport]'); if (vp) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  const root = document.createElement('div'); root.id = 'pad'; document.body.appendChild(root);
+  const el = (cls, parent = root) => { const e = document.createElement('div'); e.className = cls; parent.appendChild(e); return e; };
+  const deck = el('deck'), zone = el('zone'), base = el('base'), knob = el('knob');
+  PAD = { root, deck, zone, base, knob, btns: {}, stick: null };
+  // the stick floats: it appears wherever your thumb lands in the left zone
+  const R = () => PAD.r;
+  const move = e => {
+    const s = PAD.stick; if (!s || e.pointerId !== s.id) return;
+    let dx = e.clientX - s.cx, dy = e.clientY - s.cy; const d = Math.hypot(dx, dy), r = R();
+    if (d > r) { dx *= r / d; dy *= r / d; }
+    knob.style.left = s.cx + dx + 'px'; knob.style.top = s.cy + dy + 'px';
+    const m = Math.hypot(dx, dy) / r; TOUCH.x = m < 0.2 ? 0 : dx / r; TOUCH.y = m < 0.2 ? 0 : dy / r;
+  };
+  const end = e => { const s = PAD.stick; if (!s || e.pointerId !== s.id) return; PAD.stick = null; TOUCH.x = TOUCH.y = 0; restStick(); };
+  zone.addEventListener('pointerdown', e => { e.preventDefault(); zone.setPointerCapture(e.pointerId); PAD.stick = { id: e.pointerId, cx: e.clientX, cy: e.clientY }; base.style.left = knob.style.left = e.clientX + 'px'; base.style.top = knob.style.top = e.clientY + 'px'; base.style.opacity = 1; });
+  zone.addEventListener('pointermove', move); zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+  // face buttons, laid out like a controller: Y top, X left, B right, A bottom
+  const defs = [['a', 'A', BTN.A, 'jump'], ['b', 'B', BTN.B, 'grab'], ['x', 'X', BTN.X, 'hit'], ['y', 'Y', BTN.Y, 'dash'], ['rb', 'RB', BTN.RB, 'special'], ['start', '❚❚', '#6b5a48', ''], ['emo', '☺', '#b03a5b', '']];
+  for (const [id, label, col, hint] of defs) {
+    const b = el('btn'); b.style.background = col; b.innerHTML = label + (hint ? `<small>${hint}</small>` : '');
+    if (id === 'rb' || id === 'start') b.classList.add('pill');
+    const down = e => {
+      e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down');
+      if (id === 'emo') TOUCH.emo = pick(['u', 'r', 'dn', 'l']); else { TOUCH.b[id] = true; TTAP.add(id); }
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) { }
+    };
+    const up = () => { b.classList.remove('down'); if (id === 'emo') TOUCH.emo = ''; else TOUCH.b[id] = false; };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    PAD.btns[id] = b;
+  }
+  addEventListener('contextmenu', e => e.preventDefault());
+  // no pinch zoom or double-tap zoom on iPhone
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  layoutPad();
+}
+function restStick() {
+  const P = PAD; if (!P || P.stick) return;
+  P.base.style.left = P.knob.style.left = P.rest[0] + 'px'; P.base.style.top = P.knob.style.top = P.rest[1] + 'px'; P.base.style.opacity = 0.7;
+}
+function layoutPad() {
+  const P = PAD; if (!P) return;
+  const vw = innerWidth, vh = innerHeight, dpr = maxDpr();
+  const place = (e, x, y, w, h) => { e.style.left = x - w / 2 + 'px'; e.style.top = y - h / 2 + 'px'; e.style.width = w + 'px'; e.style.height = h + 'px'; };
+  P.root.classList.toggle('side', !UPRIGHT);
+  let top, bs, cx, cy, sx, sy;
+  if (UPRIGHT) {
+    // the controller deck fills everything under the game
+    top = (OY + H * SC) / dpr + 6;
+    const h = vh - top; P.deck.style.display = 'block'; P.deck.style.top = top + 'px';
+    bs = Math.max(50, Math.min(76, vw * 0.16, h * 0.17));
+    cx = vw - bs * 1.75; cy = top + h * 0.56; sx = vw * 0.27; sy = cy;
+    place(P.zone, vw * 0.27, top + h / 2, vw * 0.54, h);
+    place(P.btns.start, vw / 2, top + 30, 64, 30); place(P.btns.emo, vw / 2, vh - 34 - bs * 0.1, 40, 40);
+    place(P.btns.rb, cx, cy - bs * 2.05, bs * 1.5, bs * 0.62);
+  } else {
+    // sideways: controls float over the bottom corners
+    P.deck.style.display = 'none';
+    bs = Math.max(46, Math.min(66, vh * 0.15));
+    cx = vw - bs * 1.65 - 8; cy = vh - bs * 1.65 - 8; sx = bs * 1.9 + 10; sy = vh - bs * 1.9 - 4;
+    place(P.zone, vw * 0.2, vh * 0.6, vw * 0.4, vh * 0.8);
+    place(P.btns.start, 26, 22, 44, 28); place(P.btns.emo, vw - 24, 22, 32, 32);
+    place(P.btns.rb, cx, cy - bs * 1.95, bs * 1.4, bs * 0.56);
+  }
+  const g = bs * 1.02;
+  place(P.btns.y, cx, cy - g, bs, bs); place(P.btns.a, cx, cy + g, bs, bs);
+  place(P.btns.x, cx - g, cy, bs, bs); place(P.btns.b, cx + g, cy, bs, bs);
+  for (const k of ['a', 'b', 'x', 'y']) P.btns[k].style.fontSize = bs * 0.4 + 'px';
+  P.r = bs * 1.0;
+  place(P.base, 0, 0, P.r * 2, P.r * 2); place(P.knob, 0, 0, bs * 0.9, bs * 0.9);
+  P.rest = [sx, sy]; restStick();
+}
+makePad();
 // ---- music and sound: a little toy-box band made with Web Audio ----
 // Music box (sine + soft triangle), plucky bass, kick, woodblock and shaker. M mutes the music.
 let NOISE = null, MUS = { want: null, cur: null, step: 0, next: 0, gain: null, muted: false };
@@ -13476,7 +13598,7 @@ const R3 = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreferen
 R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
 R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 0.92;
 function size3d() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = maxDpr();
   R3.setPixelRatio(dpr);
   const w = W * SC / dpr, h = H * SC / dpr;
   R3.setSize(w, h, false);
@@ -14639,7 +14761,7 @@ const QUIRKS2 = {
 
 // ---- speech bubbles: a toy says a line, with its babble voice ----
 function bubbleDraw(x, y, text, col) {
-  ctx.font = `bold 15px ${FONT}`; const w = Math.min(320, ctx.measureText(text).width + 22), h = 30;
+  ctx.font = `bold ${fsz(15)}px ${FONT}`; const w = Math.min(UPRIGHT ? 420 : 320, ctx.measureText(text).width + 22), h = UPRIGHT ? 38 : 30;
   ctx.save(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.strokeStyle = col || '#2a1d14'; ctx.lineWidth = 3;
   rr(x - w / 2, y - h, w, h, 12); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x, y + 10); ctx.lineTo(x + 7, y - 1); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fill();
@@ -18443,9 +18565,9 @@ function boardOverlay() {
     if (sp.short) labels.push([sp, `${sp.short.name} (${sp.short.cost})`, '#ffe680']);
     if (sp.hazard) labels.push([sp, { book: 'PAGE SLIDE', can: 'CAN ROLL', ash: 'ASH PIT' }[sp.hazard], '#ff9a8a']);
   }
-  ctx.font = `bold 13px ${FONT}`;
+  ctx.font = `bold ${fsz(13)}px ${FONT}`;
   for (const [sp, text, col] of labels) {
-    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h)), w = ctx.measureText(text).width + 8, h = 16;
+    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h)), w = ctx.measureText(text).width + 8, h = UPRIGHT ? 22 : 16;
     const spots = [[x, y + 36], [x, y - 42], [x + w / 2 + 26, y - 4], [x - w / 2 - 26, y - 4], [x, y + 54], [x, y - 60]];
     let best = spots[0];
     for (const [cx, cy] of spots) { if (!placed.some(r => Math.abs(r[0] - cx) < (r[2] + w) / 2 && Math.abs(r[1] - cy) < h)) { best = [cx, cy]; break; } }
@@ -18497,9 +18619,9 @@ function drawHUD() {
       rr(cx, cy, 18, 18, 4); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.12)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.25)'; ctx.stroke();
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
-    if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
-    else if (p.fans >= goal(p)) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
-    else txt(`${goal(p) - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
+    if (onExitRun(p)) txtFit('ESCAPING!', x + 260, y + 73, 14, '#c0392b', 76);
+    else if (p.fans >= goal(p)) txtFit('GO TO A GATE!', x + 260, y + 73, 13, '#1f8a3a', 76);
+    else txtFit(`${goal(p) - p.fans} more fans`, x + 260, y + 73, 13, '#8a5a6a', 76);
   });
 }
 function drawCenter() {
@@ -18806,8 +18928,8 @@ function titleScreen() {
       },
       draw() {
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
-        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
-        txt(AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
+        if ((T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap A to start' : 'Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
+        txt(TOUCHUI ? 'The ❚❚ button pauses during a game' : AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
   });
@@ -18820,8 +18942,8 @@ function traitCard(id, x, y) {
     txt(n, x - 62, yy, 13, '#fff4e0', 'right', 3);
     for (let j = 0; j < 5; j++) { rr(x - 54 + j * 24, yy - 6, 20, 12, 4); ctx.fillStyle = j < tr[k] ? ['#ffd24a', '#ff7a5a', '#8ab4ff', '#7dde7a'][k] : 'rgba(0,0,0,0.35)'; ctx.fill(); }
   });
-  txt('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 'center', 3); txt(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 'center', 3);
-  txt('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 'center', 3); txt(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 'center', 3);
+  txtFit('X ' + ATTACKS[id].name + '   RB ' + SPECIALS[id].name, x, y + 84, 13, '#ffe680', 256, 'center', 3); txtFit(SPECIALS[id].desc, x, y + 100, 12, '#fff4e0', 256, 'center', 3);
+  txtFit('Board: ' + PERKS[id].name, x, y + 120, 14, '#9fd8ff', 256, 'center', 3); txtFit(PERKS[id].desc, x, y + 136, 12, '#fff4e0', 256, 'center', 3);
 }
 function joinScreen() {
   return new Promise(res => {
@@ -18874,7 +18996,7 @@ function joinScreen() {
         const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
         panel(W / 2 - 230, 622, 460, 42, '#fff4e0', INK, 12, 3);
         txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 643, 21, INK);
-        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 694, 26, '#ffe680', 'center', 6);
+        if (allReady && (T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap ❚❚ to play!' : 'Press START (or Enter) to play!', W / 2, 694, 26, '#ffe680', 'center', 6);
       },
     };
     function finish() {
@@ -18902,7 +19024,7 @@ function soundSplash() {
         ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H);
         txt('DRAWERBOUND', W / 2, 260, 96, '#ffd24a', 'center', 14);
         panel(W / 2 - 380, 360, 760, 150, '#fff4e0', INK, 18, 4);
-        txt('Click anywhere or press any key to start', W / 2, 410, 30, INK);
+        txt(TOUCHUI ? 'Tap anywhere to start' : 'Click anywhere or press any key to start', W / 2, 410, 30, INK);
         txt('Your browser only turns on sound after a click or a key press.', W / 2, 452, 18, '#6b5a48');
         txt('(Pressing A on a controller also starts, but without sound.)', W / 2, 482, 16, '#6b5a48');
       },
@@ -18915,7 +19037,7 @@ async function main() {
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
     const ids = shuffle(CAST.map(c => c.id));
-    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
+    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : [TOUCHUI ? 'touch' : 'kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } }; PAUSE_OK = true;
     while (true) await runMinigame(practice, MINIS[practice].duel ? [0, 1] : [0, 1, 2, 3], 'Practice');
   }

@@ -935,9 +935,9 @@ function boardOverlay() {
     if (sp.short) labels.push([sp, `${sp.short.name} (${sp.short.cost})`, '#ffe680']);
     if (sp.hazard) labels.push([sp, { book: 'PAGE SLIDE', can: 'CAN ROLL', ash: 'ASH PIT' }[sp.hazard], '#ff9a8a']);
   }
-  ctx.font = `bold 13px ${FONT}`;
+  ctx.font = `bold ${fsz(13)}px ${FONT}`;
   for (const [sp, text, col] of labels) {
-    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h)), w = ctx.measureText(text).width + 8, h = 16;
+    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h)), w = ctx.measureText(text).width + 8, h = UPRIGHT ? 22 : 16;
     const spots = [[x, y + 36], [x, y - 42], [x + w / 2 + 26, y - 4], [x - w / 2 - 26, y - 4], [x, y + 54], [x, y - 60]];
     let best = spots[0];
     for (const [cx, cy] of spots) { if (!placed.some(r => Math.abs(r[0] - cx) < (r[2] + w) / 2 && Math.abs(r[1] - cy) < h)) { best = [cx, cy]; break; } }
@@ -989,9 +989,9 @@ function drawHUD() {
       rr(cx, cy, 18, 18, 4); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.12)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.25)'; ctx.stroke();
       txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
     }
-    if (onExitRun(p)) txt('ESCAPING!', x + 255, y + 73, 14, '#c0392b', 'center');
-    else if (p.fans >= goal(p)) txt('GO TO A GATE!', x + 255, y + 73, 13, '#1f8a3a', 'center');
-    else txt(`${goal(p) - p.fans} more fans`, x + 255, y + 73, 13, '#8a5a6a', 'center');
+    if (onExitRun(p)) txtFit('ESCAPING!', x + 260, y + 73, 14, '#c0392b', 76);
+    else if (p.fans >= goal(p)) txtFit('GO TO A GATE!', x + 260, y + 73, 13, '#1f8a3a', 76);
+    else txtFit(`${goal(p) - p.fans} more fans`, x + 260, y + 73, 13, '#8a5a6a', 76);
   });
 }
 function drawCenter() {

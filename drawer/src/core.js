@@ -6,11 +6,23 @@ const Q = new URLSearchParams(location.search);
 const TEST = Q.has('test');                 // all CPU, fast, used by the test rig
 const SPEED = +(Q.get('speed') || (TEST ? 6 : 1));
 let SC = 1, OX = 0, OY = 0;
+// phones and tablets: an on-screen controller (src/touch.js). Held upright, the game sits at the top and the controller below it.
+const TOUCHUI = !TEST && (Q.has('touch') || (window.matchMedia && matchMedia('(pointer: coarse)').matches));
+let UPRIGHT = false;
+function maxDpr() { return Math.min(TOUCHUI ? 1.5 : 2, window.devicePixelRatio || 1); }
 function resize() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = maxDpr();
   cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
-  SC = Math.min(cv.width / W, cv.height / H);
-  OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
+  UPRIGHT = TOUCHUI && innerHeight > innerWidth * 1.1;
+  if (UPRIGHT) {
+    // full width, near the top (leaving room for a notch); the controller fills the space below
+    SC = Math.min(cv.width / W, cv.height * 0.5 / H);
+    OX = (cv.width - W * SC) / 2; OY = Math.round(Math.min(cv.height * 0.12, 54 * dpr));
+  } else {
+    SC = Math.min(cv.width / W, cv.height / H);
+    OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
+  }
+  if (typeof layoutPad === 'function') layoutPad();
 }
 addEventListener('resize', resize); resize();
 
@@ -20,18 +32,20 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---- input ----
-const KB = {}, KBTAP = new Set();   // KBTAP keeps taps that start and end between two frames
+const KB = {}, KBTAP = new Set();
+const TOUCH = { x: 0, y: 0, b: {}, emo: '' }, TTAP = new Set();   // filled by the on-screen controller   // KBTAP keeps taps that start and end between two frames
 addEventListener('keydown', e => { KB[e.code] = true; KBTAP.add(e.code); unlockAudio(); if (/Arrow|Space|Backspace/.test(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => { KB[e.code] = false; });
 addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
-const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
-const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
+const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2', 'touch'];
+const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)', touch: 'Touch screen' };
 function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, yb: false, start: false, ap: false, bp: false, xp: false, yp: false, sp: false, rb: false, rbp: false, emo: '', _emo: '', l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
 const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
 const NOIN = blankIn();
 function k(c) { return !!(KB[c] || KBTAP.has(c)); }
 function rawDev(d) {
   if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), yb: k('KeyF') || k('ShiftLeft'), start: k('Enter'), rb: k('KeyC'), emo: k('Digit1') ? 'u' : k('Digit2') ? 'r' : k('Digit3') ? 'dn' : k('Digit4') ? 'l' : '' };
+  if (d === 'touch') { if (!TOUCHUI) return { conn: false, x: 0, y: 0, a: false, b: false, start: false }; const t = TOUCH, bt = n => !!(t.b[n] || TTAP.has(n)); return { conn: true, x: t.x, y: t.y, a: bt('a'), b: bt('b'), xb: bt('x'), yb: bt('y'), start: bt('start'), rb: bt('rb'), emo: t.emo }; }
   if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), yb: k('Semicolon') || k('KeyK'), start: k('Backspace'), rb: k('KeyP'), emo: k('Digit7') ? 'u' : k('Digit8') ? 'r' : k('Digit9') ? 'dn' : k('Digit0') ? 'l' : '' };
   const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
   const p = pads && pads[+d.slice(3)];
@@ -64,7 +78,7 @@ function pollInput(dt) {
     }
     s._dir = dir;
   }
-  KBTAP.clear();
+  KBTAP.clear(); TTAP.clear();
 }
 
 // ---- seats: 4 players, each a device or a CPU ----
@@ -149,9 +163,19 @@ function tickFlow(dt) {
 // ---- drawing helpers ----
 const FONT = '"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif';
 const INK = '#2a1d14';
+// on an upright phone the whole game is drawn small, so small text is drawn bigger (up to 1.4x)
+function fsz(size) { return UPRIGHT && size < 30 ? Math.min(30, size * (1 + 0.4 * Math.min(1, (30 - size) / 14))) : size; }
 function txt(s, x, y, size = 24, col = '#fff', align = 'center', ow = 0, out = INK) {
-  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  size = fsz(size); ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (ow) { ctx.lineJoin = 'round'; ctx.lineWidth = ow; ctx.strokeStyle = out; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+// like txt, but shrinks the text until it fits in maxW (used where upright-phone text would spill out)
+function txtFit(s, x, y, size, col, maxW, align = 'center', ow = 0) {
+  let f = fsz(size); ctx.font = `bold ${f}px ${FONT}`; const w = ctx.measureText(s).width;
+  if (w > maxW) f = Math.max(8, f * maxW / w);
+  ctx.font = `bold ${f}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (ow) { ctx.lineJoin = 'round'; ctx.lineWidth = ow; ctx.strokeStyle = INK; ctx.strokeText(s, x, y); }
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
@@ -167,7 +191,7 @@ function panel(x, y, w, h, fill = '#fff4e0', stroke = INK, r = 14, lw = 4) {
   ctx.restore();
 }
 function wrapText(s, maxW, size) {
-  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.font = `bold ${fsz(size)}px ${FONT}`;
   const words = s.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;

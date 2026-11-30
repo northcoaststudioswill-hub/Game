@@ -599,3 +599,21 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
 - **Tests:**
   - tests/syntax.js checks that every built script parses.
   - All suites pass: limbs, perks, exit-rules, ragdoll (brawl, fan, sumo, quake, fence) and two full CPU games.
+
+## v2.7: playable on a phone, upright or sideways
+- **On-screen controller (src/touch.js):**
+  - Shows on touch-screen devices, or anywhere with ?touch.
+  - It's one more player device ("Touch screen"), so a phone joins like a controller by tapping A.
+  - A floating stick (it appears where your thumb lands), plus A jump, B grab, X hit, Y dash, RB special, ❚❚ pause/start and ☺ emote.
+  - Quick taps between frames still count, like keyboard taps.
+  - The phone gives a light buzz on each press where vibration is supported.
+- **Upright:**
+  - The game sits full-width near the top and a handheld-style controller fills the space below.
+  - Small text is drawn up to 1.4× bigger (fsz), because the whole game is drawn small.
+  - txtFit shrinks a line back down where that would spill out (the join cards and the fans-to-go label).
+- **Sideways:** the game fills the screen and the controls float, see-through, over the corners.
+- **On phones:**
+  - Rendering is capped at 1.5× pixel density to keep it smooth.
+  - Pinch zoom, scrolling and the long-press menu are turned off.
+- **Unchanged:** controllers and keyboards work as before; the touch device is off in tests and on desktops.
+- **Tests:** tests/phone.js (emulated iPhone 13, upright and sideways).
