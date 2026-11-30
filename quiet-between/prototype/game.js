@@ -910,19 +910,25 @@ function suitWeather(dt) {
 const _grimeCol = new THREE.Color(0x5c4a26);
 // ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
 const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
-const FACE_MATS = {}, HAIR_MATS = {};
-// drawn white so the skin colour tints it: eyes, brows, a nose shadow, a mouth. Planar-mapped onto the front of the head
-const FACE_TEX = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
-  const sh = g.createRadialGradient(64, 62, 20, 64, 62, 64); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(60,30,20,.28)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
-  for (const x of [47, 81]) { g.fillStyle = 'rgba(70,40,30,.22)'; g.beginPath(); g.ellipse(x, 52, 11, 7, 0, 0, 7); g.fill(); // sockets
-    g.fillStyle = '#f4efe8'; g.beginPath(); g.ellipse(x, 52, 6.5, 3.4, 0, 0, 7); g.fill(); g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(x + (x < 64 ? 1 : -1), 52, 2.9, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(40,24,16,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 8, 42 + (x < 64 ? 1 : 0)); g.quadraticCurveTo(x, 38, x + 8, 42 + (x < 64 ? 0 : 1)); g.stroke(); }
-  g.fillStyle = 'rgba(80,40,30,.25)'; g.beginPath(); g.moveTo(64, 52); g.lineTo(58, 72); g.lineTo(68, 72); g.fill(); // nose
-  g.strokeStyle = 'rgba(110,50,45,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(53, 86); g.quadraticCurveTo(64, 89, 75, 86); g.stroke();
-  g.fillStyle = 'rgba(180,80,70,.12)'; for (const x of [40, 88]) { g.beginPath(); g.arc(x, 72, 9, 0, 7); g.fill(); } }, false);
+const FACE_MATS = {}, HAIR_MATS = {}, FACES = [];
+// drawn white so the skin colour tints it. An atlas of eight faces, 4 x 2: open, glance left, glance right, blink, talk, talk (half), wince, open.
+const FACE_TEX = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  const one = (ox, oy, f) => { g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, 128, 128); g.clip();
+    const sh = g.createRadialGradient(64, 62, 20, 64, 62, 64); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(60,30,20,.28)'); g.fillStyle = sh; g.fillRect(0, 0, 128, 128);
+    const look = f === 1 ? -3 : f === 2 ? 3 : 0, shut = f === 3, wince = f === 6;
+    for (const x of [47, 81]) { g.fillStyle = 'rgba(70,40,30,.22)'; g.beginPath(); g.ellipse(x, 52, 11, 7, 0, 0, 7); g.fill();
+      if (shut || wince) { g.strokeStyle = 'rgba(40,24,16,.9)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 7, 52 + (wince ? (x < 64 ? -1 : 1) : 0)); g.quadraticCurveTo(x, wince ? 49 : 55, x + 7, 52 + (wince ? (x < 64 ? 1 : -1) : 0)); g.stroke(); }
+      else { g.fillStyle = '#f4efe8'; g.beginPath(); g.ellipse(x, 52, 6.5, 3.4, 0, 0, 7); g.fill(); g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(x + (x < 64 ? 1 : -1) + look, 52, 2.9, 0, 7); g.fill(); }
+      g.strokeStyle = 'rgba(40,24,16,.85)'; g.lineWidth = 3; g.beginPath(); const bz = wince ? 4 : 0; g.moveTo(x - 8, 42 + (x < 64 ? 1 : 0) + (wince && x > 64 ? bz : 0)); g.quadraticCurveTo(x, 38 + bz, x + 8, 42 + (x < 64 ? 0 : 1) + (wince && x < 64 ? bz : 0)); g.stroke(); }
+    g.fillStyle = 'rgba(80,40,30,.25)'; g.beginPath(); g.moveTo(64, 52); g.lineTo(58, 72); g.lineTo(68, 72); g.fill();
+    if (f === 4 || f === 5) { g.fillStyle = 'rgba(60,20,20,.85)'; g.beginPath(); g.ellipse(64, 87, 9, f === 4 ? 5 : 2.6, 0, 0, 7); g.fill(); }
+    else if (wince) { g.strokeStyle = 'rgba(110,50,45,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(52, 88); g.lineTo(58, 85); g.lineTo(64, 88); g.lineTo(70, 85); g.lineTo(76, 88); g.stroke(); }
+    else { g.strokeStyle = 'rgba(110,50,45,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(53, 86); g.quadraticCurveTo(64, 89, 75, 86); g.stroke(); }
+    g.fillStyle = 'rgba(180,80,70,.12)'; for (const x of [40, 88]) { g.beginPath(); g.arc(x, 72, 9, 0, 7); g.fill(); } g.restore(); };
+  for (let f = 0; f < 8; f++) one((f % 4) * 128, (f < 4 ? 0 : 1) * 128, f === 7 ? 0 : f); }, false);
 // map the front of a head onto the face texture (u across, v up); the back of the head gets plain skin
 function faceUV(geo, span, frontOnly) { const P = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (frontOnly && z < .02) uv.setXY(i, .02, .98); else uv.setXY(i, .5 + x / span, .53 + y / span); } return geo; }
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (frontOnly && z < .02) uv.setXY(i, .02, .98); else uv.setXY(i, clamp(.5 + x / span, .02, .98), clamp(.53 + y / span, .02, .98)); } return geo; }
 const SEAM_MAT = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .6, metalness: .5 });
 const DECAL_GEO = new THREE.PlaneGeometry(.075, .075);
 const DECAL_MATS = [ // Cordon chevron, work-rig hazard stripes, convict stencil number
@@ -951,7 +957,9 @@ function humanoid(o) {
   const vis = new THREE.Mesh(visGeo(), visor); vis.position.set(0, .12, .035); vis.rotation.y = 0; neck.add(vis);
   // a face behind the glass: the visor goes half-clear, and there's a person in there. Civilians on the Floor go bareheaded.
   const bare = kind === 'civ' && !o.helmet, skinC = o.skin ?? SKIN[(Math.random() * SKIN.length) | 0];
-  const faceM = FACE_MATS[skinC] || (FACE_MATS[skinC] = new THREE.MeshStandardMaterial({ map: FACE_TEX, color: skinC, roughness: .65, emissive: skinC, emissiveMap: FACE_TEX, emissiveIntensity: .14 }));
+  const faceT = FACE_TEX.clone(); faceT.repeat.set(.25, .5); faceT.offset.set(0, .5); faceT.wrapS = faceT.wrapT = THREE.ClampToEdgeWrapping;
+  const faceM = new THREE.MeshStandardMaterial({ map: faceT, color: skinC, roughness: .65, emissive: skinC, emissiveMap: faceT, emissiveIntensity: .14 });
+  FACES.push({ h: null, tex: faceT, name: o.name || (o.player ? 'TENDER' : ''), nextBlink: Math.random() * 4, fr: 0 });
   if (bare) {
     helm.visible = vis.visible = false;
     const head = new THREE.Mesh(faceUV(new THREE.SphereGeometry(.118, 22, 16), .24, true), faceM); head.position.set(0, .1, .01); head.scale.set(.95, 1.08, 1); neck.add(head);
@@ -1042,11 +1050,12 @@ function humanoid(o) {
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: neck };
   const cur = ZERO();
-  return {
+  const H_ = {
     bare, faceMat: faceM, hairMat: bare ? hairMat : null,
     reg, visGeo, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
     pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch; },
   };
+  H_.face = FACES[FACES.length - 1]; H_.face.h = H_; return H_;
 }
 
 // ---------------------------------------------------------------- ragdolls (ported from Greybox)
@@ -1315,11 +1324,12 @@ const yGap = e => SP ? Math.abs((e.y || 0) - (player.fy || 0)) : 0;
 function spawnEnemy(type, x, z, yaw = 0) {
   const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
-  h.root.position.set(x, 0, z); enemies.push(e); return e;
+  h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); return e;
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
   if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 22);
+  dmg = shieldCheck(e, dmg, from); e.h.faceHurt = G.t + .5;
   e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, 8); e.h.reg.flash = 1; puff(e.x, 1.2 + e.y, e.z, 0xffd8a0, 1, .5 + dmg / 60, .12, 0, true);
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
@@ -1338,7 +1348,7 @@ function hpBar(e) {
 const tgtRing = new THREE.Mesh(new THREE.RingGeometry(.5, .6, 32), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: .5, depthWrite: false }));
 tgtRing.rotation.x = -Math.PI / 2; tgtRing.visible = false; scene.add(tgtRing);
 function knockOut(e) {
-  if (!e.alive) return; e.alive = false; e.down = true; e.state = 'down'; e.st = 0; e.hp = 0;
+  if (!e.alive) return; e.h.faceKO = true; e.alive = false; e.down = true; e.state = 'down'; e.st = 0; e.hp = 0;
   e.h.visorMat.emissiveIntensity = .05; hitstop(.09); shake(.25); SFX.big();
   G.count++; bigCount(G.count); buzz(25);
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
@@ -1351,6 +1361,7 @@ function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
   if (player.state === 'dodge') return false;
   if (HB && SAVE.plate) dmg = Math.round(dmg * .75);
+  player.h.faceHurt = G.t + .7;
   player.hp -= dmg; player.lastHurt = G.t; player.h.reg.flash = 1; hitFrom(fx_ || 0, fz || 0); buzz(dmg > 15 ? 60 : 30); SFX.hurt(); shake(.3); hitstop(.05);
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
@@ -1560,6 +1571,7 @@ function endChapter() {
 
 // ---------------------------------------------------------------- allies
 function spawnAlly(name, o, x, z) {
+  o.name = o.name || name;
   const h = humanoid(o); const a = { name, h, x, z, y: 0, yaw: Math.PI, state: 'idle', phase: 0, speed: 0, cd: rnd(0, 1), down: false, script: false, follow: o.follow };
   h.root.position.set(x, 0, z); allies.push(a); return a;
 }
@@ -2435,7 +2447,7 @@ if (BH) {
   BHS.feedTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#0c1014'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d9b0'; g.font = 'bold 30px monospace'; g.fillText('MERIDIAN NEWS', 24, 50); }, false);
   BHS.feed = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: BHS.feedTex })); BHS.feed.position.set(-10.8, 2.6, -12); BHS.feed.rotation.y = Math.PI / 2; level.add(BHS.feed);
   // the guests: the Berthed in their colours, and a few who work for a living
-  const guest = (name, o, x, z, yaw) => { const h = humanoid(o); const g = { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); BHS.npcs[name] = g; return g; };
+  const guest = (name, o, x, z, yaw) => { const h = humanoid({ ...o, name }); const g = { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); BHS.npcs[name] = g; return g; };
   guest('MARGUERITE', { suit: 0x6a5a8a, trim: 0x2a2236, visor: 0xd8d0ff, stripe: 0xc9a24f, scale: .93 }, -2.6, -6, Math.PI * .7);
   guest('TOBIAS', { suit: 0x2c2c34, trim: 0x141418, visor: 0xffe0a0, stripe: 0xc9a24f, scale: 1 }, 1.4, -21, Math.PI);
   guest('STEWARD', { suit: 0x1e3a6a, trim: 0x101c34, visor: 0xbfd8ff, stripe: 0xe8e4d8, scale: .96 }, -1.8, -20.6, Math.PI);
@@ -3183,8 +3195,9 @@ function updateEnemy(e, dt) {
     e.aimLine.visible = true; const pa = e.aimLine.geometry.attributes.position;
     pa.setXYZ(0, e.x + Math.sin(e.yaw) * .5, 1.35, e.z + Math.cos(e.yaw) * .5); pa.setXYZ(1, player.x, 1.1, player.z); pa.needsUpdate = true;
     e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20));
-    if (e.st > .8) { e.aimLine.visible = false; fireBolt(e, player.x + player.vx * .15, 1.15, player.z + player.vz * .15); e.state = 'idle'; e.cd = rnd(1.6, 2.4); }
+    if (e.st > .8) { e.aimLine.visible = false; if (T.net) fireNet(e); else fireBolt(e, player.x + player.vx * .15, 1.15, player.z + player.vz * .15); e.state = 'idle'; e.cd = rnd(1.6, 2.4); }
   }
+  else if (T.runner && e.hasCase && e.state === 'idle' && !G.cut) { const r = runnerAI(e); sp = r.sp; mvA = r.a; e.yaw += angDiff(e.yaw, r.a) * Math.min(1, dt * 8); }
   else if (player.state !== 'down' && !G.cut) {
     // idle / approach
     e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
@@ -3308,7 +3321,8 @@ function updateBolts(dt) {
     const b = bolts[i]; b.life -= dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
     const p = b.m.position; let dead = b.life <= 0 || !inWalk(p.x, p.z, 0) || p.y < 0;
     if (!b.scripted && Math.hypot(p.x - player.x, p.z - player.z) < .45 && p.y > .2 && p.y < 1.9) {
-      if (hurtPlayer(12, b.vx / 15, b.vz / 15)) { dead = true; b.hitP = true; } else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
+      if (b.net) { if (player.state !== 'dodge') { dead = true; b.hitP = true; hurtPlayer(4, b.vx / 30, b.vz / 30); player.netT = G.t + 2.4; if (!player.netM) { player.netM = new THREE.Mesh(new THREE.SphereGeometry(.7, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1, wireframe: true })); scene.add(player.netM); } if (!G.netQuip) { G.netQuip = true; say('A cargo net. It doesn\'t hurt. It\'s just humiliating.'); hint(`Netted: you're slow for a moment · ${KEY.dg} dodges the next one`, 4); } } }
+      else if (hurtPlayer(12, b.vx / 15, b.vz / 15)) { dead = true; b.hitP = true; } else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
     }
     if (b.scripted) { const q = b.target || allies.find(a => a.name === 'QUILL'); if (q && Math.hypot(p.x - q.x, p.z - q.z) < .5) { dead = true; spark(q.x, 1.3, q.z, 0xff6a4a, 12, 3); } }
     if (dead) { if (b.life > 0 && !b.hitP) { spark(p.x, Math.max(.05, p.y), p.z, 0xff6a4a, 4, 2); puff(p.x, Math.max(.05, p.y), p.z, 0xff8a5a, 1, .4, .15, 0, true); } scene.remove(b.m); bolts.splice(i, 1); }
@@ -3347,7 +3361,8 @@ function updateCamera(dt) {
     const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);
     camPos.lerp(tp, 1 - Math.exp(-4 * dt)); camLook.lerp(lk, 1 - Math.exp(-6 * dt)); camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt); return;
   }
-  if (G.photo) { camera.position.set(...G.photo.p); camera.lookAt(...G.photo.l); return; } // a fixed camera for close-ups and tests
+  if (G.photo) { camera.position.set(...G.photo.p); camera.lookAt(...G.photo.l); return; }
+  if (G.ride) { camera.position.set(...G.ride.p); camera.lookAt(...G.ride.l); return; } // riding something: the tram // a fixed camera for close-ups and tests
   if (G.cut && G.flyby) {
     // bridge: over Tender's shoulder, out the big window
     const tp = new THREE.Vector3(1.6, 2.2, -64.2), lk = new THREE.Vector3(-.4, 1.9, -78);
@@ -4466,8 +4481,8 @@ if (LM) {
   const cr = new THREE.Mesh(new THREE.PlaneGeometry(17, 15), new THREE.MeshBasicMaterial({ map: crack, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); cr.rotation.x = -Math.PI / 2; cr.position.set(0, .01, -38); level.add(cr);
   for (const [x, z] of [[-4, -37], [3.5, -40]]) { const h = humanoid({ suit: 0x4a4a52, trim: 0x22222a, visor: 0x9fd2ff, kind: 'work' }); h.root.position.set(x, 0, z); const P = ZERO(); P.spine[0] = .9; P.head[0] = .5; P.lKnee[0] = 1.6; P.rKnee[0] = 1.4; P.lLeg[0] = -1.2; P.rLeg[0] = -1; P.crouch = .45; P.rArm = [-1, 0, -.2]; P.rFore[0] = -.8; h.pose(P, 99, 1); LOOKERS.push({ h, x, z, yaw: 0 }); }
   // Sami Coldwright at the tea stall, between shifts; Idris on the bulkhead, Cordon blue
-  LMS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); LMS.sami.root.position.set(6.6, 0, -5.2); LMS.sami.root.rotation.y = -Math.PI / 2; LOOKERS.push({ h: LMS.sami, x: 6.6, z: -5.2, yaw: -Math.PI / 2 });
-  LMS.idris = humanoid({ suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon' }); LMS.idris.root.position.set(2.6, 0, -12.6); LMS.idris.root.rotation.y = Math.PI; LOOKERS.push({ h: LMS.idris, x: 2.6, z: -12.6, yaw: Math.PI });
+  LMS.sami = humanoid({ name: 'SAMI', suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); LMS.sami.root.position.set(6.6, 0, -5.2); LMS.sami.root.rotation.y = -Math.PI / 2; LOOKERS.push({ h: LMS.sami, x: 6.6, z: -5.2, yaw: -Math.PI / 2 });
+  LMS.idris = humanoid({ name: 'IDRIS', suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon' }); LMS.idris.root.position.set(2.6, 0, -12.6); LMS.idris.root.rotation.y = Math.PI; LOOKERS.push({ h: LMS.idris, x: 2.6, z: -12.6, yaw: Math.PI });
   blockers.push({ x0: 6.2, x1: 7, z0: -5.6, z1: -4.8 }, { x0: 2.2, x1: 3, z0: -13, z1: -12.2 });
   USES.push({ id: 'talk-sami', x: 6.6, z: -5.2, r: 1.8, label: () => `${KEY.use}: talk to Sami`, can: () => !LMS.seen.sami, use: () => { LMS.seen.sami = 1; LMS.talk = G.t + 6;
     say(L('SAMI', 'Commander! I\'m off shift, so I\'m allowed to tell you this one.'), L('SAMI', 'Why don\'t they ever fix the drum\'s spin?'), L('SAMI', 'Because it keeps coming round.'), 'It\'s terrible. He knows it\'s terrible. That\'s the joke.', L('SAMI', 'I\'ve got a better one for Midwatch. Saving it.')); } });
@@ -4498,12 +4513,12 @@ if (MED) {
   Object.assign(MER.seen, { statue: 1, ball: 1, spoke: 1, res: 1, evening: 1 }); MER.day = .3;
   for (let i = USES.length - 1; i >= 0; i--) if (USES[i].id.startsWith('go-')) USES.splice(i, 1); // no trams today: the Council has her afternoon
   const npc = (o, x, z, yaw) => { const h = humanoid(o); h.root.position.set(x, 0, z); h.root.rotation.y = yaw; LOOKERS.push({ h, x, z, yaw }); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); return h; };
-  MEDS.npcs.MARGUERITE = npc({ suit: 0x5a2a3a, trim: 0x2a1018, visor: 0xffe0b0, stripe: 0xe8d090 }, -18.5, -146, -Math.PI / 2);
+  MEDS.npcs.MARGUERITE = npc({ name: 'MARGUERITE', suit: 0x5a2a3a, trim: 0x2a1018, visor: 0xffe0b0, stripe: 0xe8d090 }, -18.5, -146, -Math.PI / 2);
   MEDS.npcs.FEEDS = npc({ suit: 0x3a3a40, trim: 0x18181c, visor: 0x9fd2ff }, -14.5, -151, -Math.PI / 2);
   box(.3, .22, .2, M.dark, -14.5 + .0, 1.45, -151.35, level); // the feeds camera, held up
   MEDS.idris = spawnAlly('IDRIS', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon', weapon: 'bar', follow: [1.2, 1.7] }, 1.2, 4.6);
   // the courier, down by the reservoir rail, his case gone
-  MEDS.courier = npc({ suit: 0x6a6e72, trim: 0x2e3236, visor: 0xc8d8e0, stripe: 0x9aa4ac }, 9, -196, -Math.PI / 2); MEDS.courier.root.visible = false;
+  MEDS.courier = npc({ name: 'COURIER', suit: 0x6a6e72, trim: 0x2e3236, visor: 0xc8d8e0, stripe: 0x9aa4ac }, 9, -196, -Math.PI / 2); MEDS.courier.root.visible = false;
   MEDS.caseM = box(.55, .38, .16, mat(null, 0x8a8e92, .35, .8), 0, -5, 0, level); box(.56, .06, .17, M.hazard, 0, .08, 0, MEDS.caseM); // grey Structure case, a yellow seal band
   USES.push({ id: 'talk-marguerite', x: -18.5, z: -146, r: 2.4, label: () => `${KEY.use}: talk to Marguerite Lindqvist`, can: () => MEDS.step === 'photo', use: () => medPhoto() });
   USES.push({ id: 'take-case', x: 0, z: 0, r: 1.6, label: () => `${KEY.use}: pick up the case`, can: () => MEDS.step === 'case', use: () => medCase() });
@@ -4512,7 +4527,7 @@ if (MED) {
       L('TENDER', 'Stay down. Idris, with me.'), 'Why would anyone want numbers. I don\'t ask. I run.'); } });
   // a League crew, down the spoke on borrowed passes: they want a thing read out on the feeds
   E({ id: 'promenade', trigger: () => MEDS.step === 'chase' && player.z < -186, cp: { x: 0, z: -184 },
-    spawn() { spawnEnemy('outworker', -3, -206, Math.PI).wake = 0; spawnEnemy('outworker', 3, -208, Math.PI).wake = .4; spawnEnemy('outworker', 0, -212, Math.PI).wake = .9; spawnEnemy('outworkerGun', 5, -216, Math.PI).wake = 1.4; },
+    spawn() { spawnEnemy('outworker', -3, -206, Math.PI).wake = 0; spawnEnemy('leagueShield', 2, -208, Math.PI).wake = .4; spawnEnemy('outworker', 0, -212, Math.PI).wake = .9; spawnEnemy('leagueNet', 5, -216, Math.PI).wake = 1.4; },
     start() { objective('Stop the League crew on the promenade'); MEDS.courier.root.visible = true; walkersScatter();
       say(L('LEAGUER!', 'It\'s her. It\'s the statue.'), L('LEAGUER!', 'Hold her here! The bosun\'s got the case!'),
         'Rigger coats over League colours. Four of them, a hundred people with their shopping, and a reservoir on my right I would rather nobody went into.');
@@ -4520,14 +4535,14 @@ if (MED) {
     clear() { MEDS.step = 'chase2'; say(countLine(this.c0, G.count), L('IDRIS', 'Courier\'s down by the rail. Breathing.'), L('IDRIS~', 'Spoke Seven control says a lift car\'s being held at the foot. Somebody\'s waiting on it.'));
       objective('The bosun has the case · Spoke Seven'); } });
   E({ id: 'spoke', trigger: () => MEDS.step === 'chase2' && player.z < -384, cp: { x: 0, z: -380 },
-    spawn() { MEDS.boss = spawnEnemy('foreman', 0, -418, Math.PI); MEDS.boss.wake = .2; spawnEnemy('outworker', -4, -412, Math.PI).wake = .6; spawnEnemy('outworker', 4, -413, Math.PI).wake = .9; spawnEnemy('outworkerGun', -2, -424, Math.PI).wake = 1.6; },
+    spawn() { MEDS.boss = spawnEnemy('foreman', 0, -418, Math.PI); MEDS.boss.wake = .2; MEDS.boss.h.face.name = 'BOSUN'; spawnEnemy('leagueShield', -4, -412, Math.PI).wake = .6; spawnEnemy('outworker', 4, -413, Math.PI).wake = .9; spawnEnemy('leagueNet', -2, -424, Math.PI).wake = 1.6; MEDS.runner = spawnEnemy('leagueRunner', 5, -426, Math.PI); MEDS.runner.wake = 1; },
     start() { objective('The League bosun · Spoke Seven');
       say(L('BOSUN!', 'Commander. You broke our blockade. You took the Ox. You put Derya on the Drop for asking a question.'),
         L('BOSUN!', 'So we\'ll ask it for her. On every feed on the Floor. What\'s in this case, and why does it come out of Structure sealed?'),
         L('TENDER', 'Put it down and nobody goes up that spoke on a stretcher.'), L('BOSUN!', 'You first, statue.'),
         'He\'s big, he\'s slow to start and murder once he\'s moving. Watch for him lining up.');
       hint('A red lane on the ground = he\'s charging · dodge sideways · if he hits a planter he\'s stunned', 7); },
-    clear() { MEDS.step = 'case'; const b = MEDS.boss; MEDS.caseM.position.set(b.x + .6, .12, b.z + .4); MEDS.caseM.rotation.y = .5; const u = USES.find(x => x.id === 'take-case'); u.x = b.x + .6; u.z = b.z + .4;
+    clear() { MEDS.step = 'case'; const b = MEDS.caseWith || MEDS.boss; MEDS.caseM.parent && MEDS.caseM.parent !== level && (MEDS.caseM.parent.remove(MEDS.caseM), level.add(MEDS.caseM)); MEDS.caseM.rotation.set(0, 0, 0); MEDS.caseM.scale.setScalar(1); MEDS.caseM.position.set(b.x + .6, .12, b.z + .4); MEDS.caseM.rotation.y = .5; const u = USES.find(x => x.id === 'take-case'); u.x = b.x + .6; u.z = b.z + .4;
       say(countLine(this.c0, G.count), 'The case is on the paving by the lift doors. Grey, Structure grey, a yellow seal band, the Lindqvist mark pressed into it.', L('IDRIS', 'That\'s the thing, then.'));
       objective('Pick up the case'); } });
   MH.intro = () => { objective('The Council\'s photograph · the Floor Gardens'); MEDS.step = 'walk';
@@ -4537,6 +4552,11 @@ if (MED) {
   MH.update = dt => {
     const I = MEDS.idris; if (I && Math.hypot(I.x - player.x, I.z - player.z) > 26) { I.x = player.x - Math.sin(player.yaw) * 2.5; I.z = player.z - Math.cos(player.yaw) * 2.5; }
     if (MEDS.boss) chargeAI(MEDS.boss, dt);
+    // hurt badly, the bosun throws the case to his runner, who makes for the lift
+    const B = MEDS.boss, Rn = MEDS.runner;
+    if (B && Rn && !MEDS.tossed && B.alive && Rn.alive && B.hp < B.T.hp * .55) { MEDS.tossed = true; Rn.hasCase = true; MEDS.caseWith = Rn; Rn.h.hand.add(MEDS.caseM); MEDS.caseM.position.set(0, -.05, .12); MEDS.caseM.rotation.set(0, 0, 0);
+      say(L('BOSUN!', 'Kemal! The lift! Go!'), 'He throws the case to the quick one, and the quick one runs.'); objective('Stop the runner before the lift · the bosun'); }
+    if (Rn && MEDS.tossed && !Rn.alive && Rn.hasCase) { Rn.hasCase = false; Rn.h.hand.remove(MEDS.caseM); level.add(MEDS.caseM); MEDS.caseM.position.set(Rn.x, -5, Rn.z); say('The runner goes down. The case skids along the paving and stops against a planter.'); }
     for (const e of enemies) if (e.alive && e.x > 14.3 && e.z < -165 && e.z > -340 && !e.wet) { e.wet = 1; damageEnemy(e, 999, 2, 0, 0); splash(e.x, e.z); say(e === MEDS.boss ? 'He goes in the reservoir. All of him.' : 'Into Number Six. Somebody drinks that, eventually. Not my problem today.'); }
     if (MEDS.step === 'walk' && player.z < -134 && player.x < -8) { MEDS.step = 'photo'; objective('Talk to Marguerite Lindqvist'); hint(`${KEY.use} on Marguerite`, 5);
       say(L('MARGUERITE', 'Commander! There you are. Stand by yourself, dear. The bronze one.')); }
@@ -4585,8 +4605,124 @@ function medEnd() {
   after(() => { objective(''); say('The lift car the bosun was holding goes back up the spoke empty.', 'Twenty-two days. I count them without meaning to, the way you count stairs in the dark.',
     { fn: () => after(() => endMission('Twenty-two days to Midwatch.', `Day 19 · The Floor Gardens · Line for the feeds: ${{ names: 'print their names', chin: 'the chin is wrong', smile: 'said nothing' }[SAVE.medalsLine] || 'none'} · Counted: ${G.count} · The Section Eight survey: ${{ structure: 'back to Structure, sealed', assembly: 'to Speaker Gauge\'s clerk', read: 'opened, and not understood' }[SAVE.medals]} · Next: Chapter Three · Midwatch`), 1400) }); }, 2600);
 }
+// ================================================================ THE PROMENADE TRAM (#meridian)
+// The elevated line beside the street: ride it from the street's head to Spoke Seven's stop, the Floor rising past the windows.
+const TRAM = { on: false };
+if (MF && !MED) {
+  const carM = mat(TEX.hull, 0xb8c0c4, .45, .55), winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1.1, .9) });
+  TRAM.car = new THREE.Group(); for (let c = 0; c < 2; c++) { box(3, 3.2, 14, carM, 0, 0, c * 14.6, TRAM.car, 'fit'); box(3.06, .9, 12.6, winM, 0, .5, c * 14.6, TRAM.car); } TRAM.car.visible = false; scene.add(TRAM.car);
+  for (const [z, to, label] of [[13, -398, 'ride the promenade tram to Spoke Seven'], [-398, 13, 'ride the promenade tram to the street\'s head']]) {
+    const g = new THREE.Group(); g.position.set(11.6, 0, z); level.add(g); box(1.6, .12, 2.6, M.beam, 0, 2.7, 0, g); box(.1, 2.7, .1, M.beam, .7, 1.35, -1.1, g); box(.1, 2.7, .1, M.beam, .7, 1.35, 1.1, g);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .35), new THREE.MeshBasicMaterial({ map: signTex('PROMENADE LINE', '#20262c', '#e7d9b0', 512, 96, 46) })); s.position.set(-.05, 2.35, 0); s.rotation.y = -Math.PI / 2; g.add(s);
+    USES.push({ id: 'go-tram' + (to < 0 ? 'S' : 'N'), x: 11, z, r: 2, label: () => `${KEY.use}: ${label}`, can: () => !TRAM.on && !G.cut, use: () => tramRide(z, to) }); }
+}
+function tramRide(from, to) {
+  TRAM.on = true; TRAM.t = 0; TRAM.dur = 26; TRAM.z0 = from + (to < from ? 40 : -40); TRAM.z1 = to + (to < from ? -10 : 10); TRAM.dir = to < from ? -1 : 1; TRAM.to = to;
+  G.cut = true; G.input = false; objective(''); $('fade').classList.add('on');
+  after(() => { player.h.root.visible = false; TRAM.car.visible = true; $('fade').classList.remove('on'); SFX.ui();
+    say(TRAM.dir < 0 ? 'The promenade line. Seventeen metres up, and the Floor climbs past the window like a tide coming in.' : 'Back toward the street\'s head. The far trams crawl along the curve overhead, upside down and on time.',
+      'Two thousand people ride this line every hour. Every one of them looks up at least once. Even the ones born here.',
+      L('TRAM', 'Next stop: Spoke Seven. Mind the spin when you stand.')); }, 600);
+}
+function tramTick(dt) {
+  if (!TRAM.on) return; TRAM.t += dt; const u = clamp(TRAM.t / TRAM.dur, 0, 1), k = u * u * (3 - 2 * u), z = lerp(TRAM.z0, TRAM.z1, k);
+  TRAM.car.position.set(42.6, 19.2, z - TRAM.dir * 7); TRAM.car.rotation.y = TRAM.dir > 0 ? Math.PI : 0;
+  const sway = Math.sin(G.t * 1.7) * .03; G.ride = { p: [42.1, 19.75 + sway, z], l: [lerp(-60, 30, .5 + .5 * Math.sin(u * Math.PI * 1.5)), 14 + 30 * Math.sin(u * Math.PI), z + TRAM.dir * 40] };
+  if (u >= 1 && !TRAM.end) { TRAM.end = true; $('fade').classList.add('on');
+    after(() => { TRAM.on = false; TRAM.end = false; G.ride = null; TRAM.car.visible = false; player.h.root.visible = true; player.x = 9.4; player.z = TRAM.to + (TRAM.to < 0 ? 2 : -2); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2;
+      G.cut = false; G.input = true; $('fade').classList.remove('on'); say(TRAM.to < 0 ? 'Spoke Seven\'s stop. The lift station fills the end of the street like a dropped moon.' : 'The street\'s head. Back where the trams turn.'); }, 600); }
+}
+
+// ================================================================ MEDALS: the crowd
+// Shoppers mill, run when the fighting starts, and come back to watch once it's over. Two kids follow her down the street.
+if (MED) {
+  MEDS.crowd = []; const cc = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x7a6a4a, 0x2a2420], [0x3a5a4a, 0x1a261e], [0x5a3a5a, 0x221a22]];
+  const add = (x, z, kid) => { const c = cc[MEDS.crowd.length % cc.length], h = humanoid({ suit: c[0], trim: c[1], visor: 0x2a1c10, kind: 'civ', scale: kid ? .62 : wr(.88, 1.02) }); h.root.position.set(x, 0, z);
+    MEDS.crowd.push({ h, x, z, hx: x, hz: z, tx: x, tz: z, yaw: rnd(0, 6), ph: rnd(0, 6), speed: 0, state: kid ? 'follow' : 'mill', kid, wait: rnd(0, 3), slot: MEDS.crowd.length }); };
+  for (let i = 0; i < (COARSE ? 8 : 14); i++) add(wr(-8, 8), wr(-240, -60), false);
+  add(-2, -2, true); add(2.4, -3, true);
+}
+function crowdTick(dt) {
+  if (!MED || !MEDS.crowd) return;
+  const fight = G.enc && G.enc.started && !G.enc.done && enemies.some(e => e.alive), after_ = MEDS.step === 'chase2' || MEDS.step === 'case' || MEDS.step === 'choose';
+  for (const c of MEDS.crowd) {
+    const pd = Math.hypot(c.x - player.x, c.z - player.z);
+    if (fight && pd < 26) c.state = 'flee'; else if (c.state === 'flee' && !fight) c.state = after_ ? 'watch' : c.kid ? 'follow' : 'mill';
+    if (c.state === 'follow' && (MEDS.step === 'chase' || after_)) c.state = 'watch';
+    let sp = 0;
+    if (c.state === 'mill') { c.wait -= dt; if (c.wait <= 0 && Math.hypot(c.tx - c.x, c.tz - c.z) < .4) { c.tx = clamp(c.hx + wr(-6, 6), -9, 9); c.tz = c.hz + wr(-10, 10); c.wait = wr(1, 4); } sp = 1.1; }
+    if (c.state === 'follow') { const a = player.yaw + Math.PI + (c.slot % 2 ? .5 : -.5); c.tx = player.x + Math.sin(a) * 3.4; c.tz = player.z + Math.cos(a) * 3.4; sp = clamp(Math.hypot(c.tx - c.x, c.tz - c.z) * 1.5, 0, 4.6); }
+    if (c.state === 'flee') { const ax = c.x - player.x, az = c.z - player.z, l = Math.hypot(ax, az) || 1; c.tx = clamp(c.x + ax / l * 8, -9.5, 9.5); c.tz = c.z + az / l * 8; sp = 3.8; }
+    if (c.state === 'watch') { if (pd > 40) { sp = 0; } else { const a = (c.slot / MEDS.crowd.length) * Math.PI * 1.6 - Math.PI * .8 + player.yaw + Math.PI, r = c.kid ? 3.6 : 6.5 + (c.slot % 3) * .9;
+        c.tx = clamp(player.x + Math.sin(a) * r, -9.5, 9.5); c.tz = player.z + Math.cos(a) * r; sp = clamp(Math.hypot(c.tx - c.x, c.tz - c.z) * 1.2, 0, 2.2);
+        if (!MEDS.seen.crowd && pd < 10 && MEDS.step === 'chase2') { MEDS.seen.crowd = 1; say(L('SHOPPER', 'It\'s her. It\'s the statue.'), L('SHOPPER', 'The chin\'s better in person.'), 'Everyone\'s a critic. Most of them are holding shopping.'); } } }
+    const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
+    if (d > .3 && sp > 0) { const m = Math.min(d, sp * dt); c.x += dx / d * m; c.z += dz / d * m; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7); }
+    else if (c.state === 'watch' || c.state === 'follow') c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * Math.min(1, dt * 4);
+    c.speed = damp(c.speed, d > .3 ? sp : 0, 6, dt); c.ph += dt * strideRate(c.speed); c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
+    c.h.pose(poseFor({ state: 'idle', t: G.t + c.slot, phase: c.ph, speed: c.speed, guard: c.state === 'flee' }), 8, dt);
+    if (c.state === 'watch' && c.speed < .3 && c.kid) { c.h.parts.rArm.rotation.x = -2.4 + Math.sin(G.t * 6 + c.slot) * .3; } // waving at the Commander
+  }
+}
+
+// ================================================================ THE LEAGUE ON MERIDIAN: new hands
+// A net thrower (a weighted cargo net: it slows you down, it doesn't hurt much), a shield bearer behind a hatch
+// door (blows from the front glance off; shove or a heavy knocks the door out of his hands), and a runner who goes for the case.
+Object.assign(ENEMY_TYPES, {
+  leagueNet: { hp: 30, speed: 2.8, reach: 1.5, windup: .5, dmg: 7, poise: 0, suit: 0x4e5a3a, trim: 0x262c1c, visor: 0x7affd0, weapon: null, scale: .98, ranged: true, net: true },
+  leagueShield: { hp: 55, speed: 2.4, reach: 1.7, windup: .65, dmg: 13, poise: 0, suit: 0x6a4424, trim: 0x2a2016, visor: 0xffd060, weapon: 'bar', scale: 1.1, shield: true },
+  leagueRunner: { hp: 26, speed: 4.6, reach: 1.5, windup: .45, dmg: 8, poise: 0, suit: 0x8a6a3a, trim: 0x302418, visor: 0xffe080, weapon: null, scale: .92, runner: true },
+});
+function leagueDress(e) {
+  if (e.T.shield) { e.shieldUp = true; e.shieldM = new THREE.Mesh(boxGeo(.75, 1.25, .08, 1, .03), mat(TEX.hull, 0x8a8e92, .5, .6)); e.shieldM.position.set(.05, -.05, .32); e.h.parts.spine.add(e.shieldM);
+    box(.74, .12, .09, M.hazard, 0, .5, 0, e.shieldM, .5); }
+  if (e.T.net) { const n = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshStandardMaterial({ color: 0x6a5a3a, roughness: 1, wireframe: true })); n.position.set(0, -.05, .1); e.h.hand.add(n); e.netM = n; }
+}
+// a blow from in front of a raised hatch door glances off; a shove or a heavy takes the door away
+function shieldCheck(e, dmg, from) {
+  if (!e.T.shield || !e.shieldUp) return dmg;
+  const front = Math.abs(angDiff(e.yaw, Math.atan2(player.x - e.x, player.z - e.z))) < 1.1;
+  if (!front || ['wall', 'crate', 'body', 'acid', 'slam'].includes(from)) return dmg;
+  if (['shove', 'heavy', 'takedown', 'throw', 'grapple'].includes(from)) { e.shieldUp = false; e.shieldM.parent.remove(e.shieldM); const s = e.shieldM; scene.add(s); s.position.set(e.x, 1, e.z); s.rotation.set(-1.2, e.yaw, .3);
+    const fr = { m: s, vx: Math.sin(e.yaw) * 4, vy: 3, vz: Math.cos(e.yaw) * 4, life: 6, bounce: true, spin: 6 }; fx.push(fr); SFX.clang(); spark(e.x, 1.1, e.z, 0xffffff, 12, 5);
+    if (!G.shieldQuip) { G.shieldQuip = true; say('A hatch door makes a fine shield. It makes a finer thing to take off someone.'); } return dmg; }
+  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(`Hatch door: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * .12);
+}
+function fireNet(e) { const sx = e.x + Math.sin(e.yaw) * .5, sz = e.z + Math.cos(e.yaw) * .5, tx = player.x + player.vx * .3, tz = player.z + player.vz * .3, d = Math.hypot(tx - sx, tz - sz) || 1, sp = 9;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1, wireframe: true })); m.position.set(sx, 1.4, sz); scene.add(m); SFX.swing();
+  bolts.push({ m, vx: (tx - sx) / d * sp, vy: .9, vz: (tz - sz) / d * sp, life: 1.6, net: true }); }
+function netTick(dt) {
+  const netted = player.netT > G.t; G.slow = netted ? .42 : ST && G.slow === .8 ? .8 : (G.slow === .42 ? 1 : G.slow);
+  if (netted && player.netM) { player.netM.position.set(player.x, 1, player.z); player.netM.rotation.y += dt; } else if (player.netM) { scene.remove(player.netM); player.netM = null; }
+}
+function runnerAI(e) { // with the case, he runs for the lift; at the doors he finds them locked
+  const tx = 0, tz = -433, d = Math.hypot(tx - e.x, tz - e.z);
+  if (d < 1.6) { if (!e.atLift) { e.atLift = true; say(L('RUNNER!', 'It\'s locked! Spoke control\'s locked the car!'), 'Spoke control has opinions about people running with Structure property.'); } return { sp: 0, a: Math.atan2(player.x - e.x, player.z - e.z) }; }
+  return { sp: e.T.speed, a: Math.atan2(tx - e.x, tz - e.z) };
+}
+
+// ================================================================ FACES THAT MOVE
+// Blinks, a glance toward the camera, a mouth that moves while they talk, a wince when they're hit, eyes shut when they're down.
+function faceTick(dt) {
+  const who = capCur && capCur.who ? capCur.who.replace(/[~!]$/, '') : '', radio = capCur && capCur.who && capCur.who.endsWith('~');
+  for (const f of FACES) {
+    const h = f.h; if (!h.root.visible && !(h.rd && h.rd.on)) continue;
+    const hp = h.root.position, dc = camera.position.distanceTo(hp); if (dc > 28) continue;
+    let fr = 0;
+    if (h.faceKO) fr = 3;
+    else if (h.faceHurt > G.t) fr = 6;
+    else {
+      if (G.t > f.nextBlink) { f.blinkTo = G.t + .13; f.nextBlink = G.t + rnd(2, 5.5); }
+      if (f.blinkTo > G.t) fr = 3;
+      else if (who && f.name === who && !radio) fr = [4, 5, 0, 4][((G.t * 9) | 0) % 4];
+      else { const toC = Math.atan2(camera.position.x - hp.x, camera.position.z - hp.z), facing = h.root.rotation.y + (h.parts.head.rotation.y || 0), a = angDiff(facing, toC);
+        fr = a > .35 && a < 1.4 ? 1 : a < -.35 && a > -1.4 ? 2 : 0; }
+    }
+    if (fr !== f.fr) { f.fr = fr; f.tex.offset.set((fr % 4) * .25, fr < 4 ? .5 : 0); }
+  }
+}
 // ---- the world tick
-function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
+function worldTick(dt) { tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
 
 // ---------------------------------------------------------------- graphics tick: fixtures, room light, Harbor air, impacts
 let shadowSweep = 0;
@@ -4832,6 +4968,6 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { scene, MER, MEDS, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { scene, MER, MEDS, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
