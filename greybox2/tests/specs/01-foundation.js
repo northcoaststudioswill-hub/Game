@@ -58,10 +58,11 @@ module.exports = { tests: [
     await t.key('KeyQ');
     await t.ev(() => { window.__canWave = true; });
     await t.key('KeyQ');
-    const r = await t.ev(() => ({ log: __log.join(','), hints: document.getElementById('hints').textContent, touch: !!document.getElementById('b-hop') }));
+    const r = await t.ev(() => { document.getElementById('bHelp').click(); const txt = document.getElementById('controlsSheet').textContent; document.getElementById('bHelp').click();
+      return { log: __log.join(','), hints: txt, touch: !!document.getElementById('b-hop') }; });
     t.ok(r.log.startsWith('hop,held,held,held') && r.log.split('hop').length === 2, 'pressed once, held while down: ' + r.log);
     t.ok(r.log.split('wave').length === 2, 'wave only once when allowed: ' + r.log);
-    t.ok(/Space hop/.test(r.hints), 'hints from bindings: ' + r.hints);
+    t.ok(/hopSpace/.test(r.hints.replace(/\s+/g, '')), 'the Controls list is made from the bindings');
     t.ok(r.touch, 'touch button made');
   } },
   { name: 'tune sheet lists every module setting', run: async (t) => {
