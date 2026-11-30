@@ -275,8 +275,8 @@
     // the afternoon is Ferry Street, the roof across from the alley and the landing; Halloran Alley is for later
     if (pl.pos.z > 19.2 && pl.pos.y < 1 && Math.abs(pl.pos.x) < 4) { pl.pos.z = 19.2; if (PR.step !== 'card') U.toast('NOT TONIGHT. NOT YET.', 1.4); }
     // up on the roof the marker points at Pruss, and once he's done with Dez, back to the top of the ladder
-    if (PR.step === 'roof') { const up = pl.pos.y > 5; if (up !== PR.upRoof) { PR.upRoof = up; PR.goal = up ? { x: pruss.x, y: pruss.y, z: pruss.z } : { x: 6.6, y: 0, z: 18.0 }; } }
-    if (PR.step === 'landing') { const up = pl.pos.y > 5; if (up !== PR.upLand) { PR.upLand = up; PR.goal = up ? { x: 6.6, y: 9, z: 19.6 } : { x: 34.6, y: 0, z: 11.6 }; } }
+    if (PR.step === 'roof') { const up = pl.pos.y > 5; if (up !== PR.upRoof) { PR.upRoof = up; objective(PR.obj, up ? { x: pruss.x, y: pruss.y, z: pruss.z } : { x: 6.6, y: 0, z: 18.0 }); } }
+    if (PR.step === 'landing') { const up = pl.pos.y > 5; if (up !== PR.upLand) { PR.upLand = up; objective(PR.obj, up ? { x: 6.6, y: 9, z: 19.6 } : { x: 34.6, y: 0, z: 11.6 }); } }
     if (PR.step === 'landing' && pl.pos.x > 33 && pl.pos.y < 1) { mugging(); return; }
     if (PR.step === 'fight' && thugs.length) fightTick();
   };
