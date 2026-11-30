@@ -90,7 +90,7 @@
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
       const crawl = !s.climb && !s.prop && !P.grounded && !any('grabAny') && any('crawl');   // stretch: jump at any wall to crawl it
-      if ((s.climb || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+      if (((s.climb && can('climb')) || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
         P.climb = { s, nx, nz, phase: 0, stretchy: crawl };
         sfx('grab');
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
@@ -98,7 +98,7 @@
       }
       const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach + 0.35 * HERO_K;   // in the air, arms up: fingertips reach further
       if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3)) {
-        if (!P.grounded && !P.swim && !s.prop && rise > 1.35 * HERO_K && s.y1 - s.y0 > 0.5) { startHang(s, nx, nz); return true; }   // a high ledge: catch it and hang
+        if (!P.grounded && !P.swim && !s.prop && rise > 1.35 * HERO_K && s.y1 - s.y0 > 0.5) { if (!can('ledgeHang')) continue; startHang(s, nx, nz); return true; }   // a high ledge: catch it and hang
         if (!headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) continue;
         startMantle(nx0 - nx * 0.35, s.y1, nz0 - nz * 0.35, Math.atan2(-nx, -nz));
         return true;
@@ -464,7 +464,7 @@
     // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
     if (input.crouch && !P.swim && !knocked) {
       const sp = Math.hypot(P.vel.x, P.vel.z);
-      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct()) {
+      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct() && can('slide')) {
         P.act = { type: 'slide', t: 0, dur: 0.85, v0: sp };
         sfx('whoosh');
         P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
@@ -498,9 +498,9 @@
     }
 
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
-    const kickNow = input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded);
+    const kickNow = can('kick') && (input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded));
     if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
-    else if (input.roll && !P.swim && !lowAct()) {
+    else if (input.roll && !P.swim && !lowAct() && can('roll')) {
       if (mag > 0.2) P.yaw = Math.atan2(wx, wz);
       if (P.grounded && !P.crouch) {
         P.act = { type: 'roll', t: 0, dur: 0.6 };
@@ -598,13 +598,13 @@
         if (P.act && (P.act.type === 'slide' || P.act.type === 'kick')) P.act = null;   // slide jump keeps the slide's speed
       }
     } else if (!noJump && P.jumpBuffer > 0 && !P.grounded) {
-      const n = wallContact();   // wall jump: kick off whatever wall you are touching
+      const n = can('wallJump') ? wallContact() : null;   // wall jump: kick off whatever wall you are touching
       if (n) {
         P.vel.set(n[0] * 5.5, 6.8, n[1] * 5.5);
         sfx('jump');
         P.yaw = Math.atan2(n[0], n[1]); P.jumpBuffer = 0; P.climbCool = 0.3;
         P.act = { type: 'walljump', t: 0, dur: 0.25 };
-      } else if (P.airJumps > 0 && !P.act) {   // double jump
+      } else if (P.airJumps > 0 && !P.act && can('doubleJump')) {   // double jump
         P.vel.y = TUNE.jumpV * 0.95 * (1 + 0.3 * shiftK('legs')); P.airJumps = 0; P.jumpBuffer = 0;
         if (mag > 0.2) { P.vel.x = wx * Math.max(top, 3); P.vel.z = wz * Math.max(top, 3); P.yaw = Math.atan2(wx, wz); }
         P.act = { type: 'djump', t: 0, dur: 0.5 };
@@ -629,11 +629,11 @@
     P.pos.x = L.inRoomX(P.pos.x, lim); P.pos.z = L.inRoomZ(P.pos.z, lim);
     const moved = dt > 0 ? Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt : preSp;
     P.climbCool = Math.max(0, P.climbCool - dt);
-    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
+    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && can('vault') && tryVault(wx / mag, wz / mag, preSp)) return;
     if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
-    if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && tryDropHang(wx / mag, wz / mag)) return;
+    if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && can('ledgeHang') && tryDropHang(wx / mag, wz / mag)) return;
     if (!P.swim && !locked && !P.carry && (POLES.length || BARS.length) && (!P.grounded || mag > 0.3) && tryPoleOrBar()) return;
-    if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && tryWallRun()) return;
+    if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && can('wallRun') && tryWallRun()) return;
     // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
     const blocked = preSp > 0.5 && moved < preSp * 0.35;
     if (blocked && P.grounded && !locked && preSp > TUNE.bonk && !P.swim) knock(-P.vel.x, -P.vel.z, preSp > TUNE.knockdown);   // in the air you wall-jump instead

@@ -1168,6 +1168,8 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
       weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {},
       bodyCfg: Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {})
     });
+    c.moves = c.bodyCfg.moves || null;   // the design's own moves (speed, jump, climb, strength, can)
+    if (c.moves && c.moves.strength) c.weight *= c.moves.strength;
     ALL.push(c);
     gb.emit('character', c, opts);   // body modules give it a state, an animation ...
     if (c.state && opts.at) { c.state.pos.set(opts.at[0], opts.at[1] || 0, opts.at[2]); c.state.visY = c.state.pos.y; }
@@ -1181,7 +1183,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
     const parts = gb.rig.build(spec, colors || cfg.colors);
     parts.rig.position.copy(c.rig.position); parts.rig.rotation.copy(c.rig.rotation); parts.rig.visible = c.rig.visible;
     gb.render.dispose(c.rig);
-    Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W, bodyCfg: cfg });
+    Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W * ((cfg.moves && cfg.moves.strength) || 1), bodyCfg: cfg, moves: cfg.moves || null });
     gb.emit('rebuild', c);
     return c;
   }
@@ -1304,6 +1306,10 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     t.standH = B.height; t.crouchH = B.height * 0.715;
     t.radius = 0.3 * (0.75 + 0.25 * K) * c.W;
     t.reach = S.reach * K; t.vault = S.vault * K; t.step = S.step * (0.7 + 0.3 * K);
+    const mv2 = c.moves || {};   // the design's own moves: speed, jump, climb (multipliers)
+    if (mv2.speed) for (const k of ['walk', 'jog', 'sprint', 'sprintMax', 'crouchSpeed']) t[k] *= mv2.speed;
+    if (mv2.jump) t.jumpV *= mv2.jump;
+    if (mv2.climb) { t.climbUp = S.climbUp * mv2.climb; t.climbSide = S.climbSide * mv2.climb; }
     if (c.tuneOverride) Object.assign(t, c.tuneOverride);
     return t;
   }
@@ -1323,6 +1329,9 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     try { return fn(); } finally { if (prev) bind(prev); else C = null; }
   }
   const say = (text) => gb.character.say(C, text);
+  // Moves a design can switch off (its `moves.can`): doubleJump, wallJump, wallRun, vault, ledgeHang, climb, roll, slide, kick.
+  const MOVES = ['doubleJump', 'wallJump', 'wallRun', 'vault', 'ledgeHang', 'climb', 'roll', 'slide', 'kick'];
+  const can = (m) => !(C.moves && C.moves.can && C.moves.can[m] === false);
   const shiftK = (n) => C.k[n] || 0;
   const heroWeight = () => C.weight;
 
@@ -1427,7 +1436,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
       const crawl = !s.climb && !s.prop && !P.grounded && !any('grabAny') && any('crawl');   // stretch: jump at any wall to crawl it
-      if ((s.climb || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+      if (((s.climb && can('climb')) || (any('grabAny') && !s.prop) || crawl) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
         P.climb = { s, nx, nz, phase: 0, stretchy: crawl };
         sfx('grab');
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
@@ -1435,7 +1444,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       }
       const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach + 0.35 * HERO_K;   // in the air, arms up: fingertips reach further
       if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3)) {
-        if (!P.grounded && !P.swim && !s.prop && rise > 1.35 * HERO_K && s.y1 - s.y0 > 0.5) { startHang(s, nx, nz); return true; }   // a high ledge: catch it and hang
+        if (!P.grounded && !P.swim && !s.prop && rise > 1.35 * HERO_K && s.y1 - s.y0 > 0.5) { if (!can('ledgeHang')) continue; startHang(s, nx, nz); return true; }   // a high ledge: catch it and hang
         if (!headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) continue;
         startMantle(nx0 - nx * 0.35, s.y1, nz0 - nz * 0.35, Math.atan2(-nx, -nz));
         return true;
@@ -1801,7 +1810,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
     if (input.crouch && !P.swim && !knocked) {
       const sp = Math.hypot(P.vel.x, P.vel.z);
-      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct()) {
+      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct() && can('slide')) {
         P.act = { type: 'slide', t: 0, dur: 0.85, v0: sp };
         sfx('whoosh');
         P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
@@ -1835,9 +1844,9 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     }
 
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
-    const kickNow = input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded);
+    const kickNow = can('kick') && (input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded));
     if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
-    else if (input.roll && !P.swim && !lowAct()) {
+    else if (input.roll && !P.swim && !lowAct() && can('roll')) {
       if (mag > 0.2) P.yaw = Math.atan2(wx, wz);
       if (P.grounded && !P.crouch) {
         P.act = { type: 'roll', t: 0, dur: 0.6 };
@@ -1935,13 +1944,13 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         if (P.act && (P.act.type === 'slide' || P.act.type === 'kick')) P.act = null;   // slide jump keeps the slide's speed
       }
     } else if (!noJump && P.jumpBuffer > 0 && !P.grounded) {
-      const n = wallContact();   // wall jump: kick off whatever wall you are touching
+      const n = can('wallJump') ? wallContact() : null;   // wall jump: kick off whatever wall you are touching
       if (n) {
         P.vel.set(n[0] * 5.5, 6.8, n[1] * 5.5);
         sfx('jump');
         P.yaw = Math.atan2(n[0], n[1]); P.jumpBuffer = 0; P.climbCool = 0.3;
         P.act = { type: 'walljump', t: 0, dur: 0.25 };
-      } else if (P.airJumps > 0 && !P.act) {   // double jump
+      } else if (P.airJumps > 0 && !P.act && can('doubleJump')) {   // double jump
         P.vel.y = TUNE.jumpV * 0.95 * (1 + 0.3 * shiftK('legs')); P.airJumps = 0; P.jumpBuffer = 0;
         if (mag > 0.2) { P.vel.x = wx * Math.max(top, 3); P.vel.z = wz * Math.max(top, 3); P.yaw = Math.atan2(wx, wz); }
         P.act = { type: 'djump', t: 0, dur: 0.5 };
@@ -1966,11 +1975,11 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     P.pos.x = L.inRoomX(P.pos.x, lim); P.pos.z = L.inRoomZ(P.pos.z, lim);
     const moved = dt > 0 ? Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt : preSp;
     P.climbCool = Math.max(0, P.climbCool - dt);
-    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
+    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && can('vault') && tryVault(wx / mag, wz / mag, preSp)) return;
     if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
-    if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && tryDropHang(wx / mag, wz / mag)) return;
+    if (mag > 0.3 && P.grounded && P.crouch && !locked && !P.carry && P.climbCool === 0 && can('ledgeHang') && tryDropHang(wx / mag, wz / mag)) return;
     if (!P.swim && !locked && !P.carry && (POLES.length || BARS.length) && (!P.grounded || mag > 0.3) && tryPoleOrBar()) return;
-    if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && tryWallRun()) return;
+    if (!P.grounded && !P.swim && !locked && !P.carry && P.airT > 0.05 && can('wallRun') && tryWallRun()) return;
     // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
     const blocked = preSp > 0.5 && moved < preSp * 0.35;
     if (blocked && P.grounded && !locked && preSp > TUNE.bonk && !P.swim) knock(-P.vel.x, -P.vel.z, preSp > TUNE.knockdown);   // in the air you wall-jump instead
@@ -3330,13 +3339,13 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
   gb.on('character', (c, opts) => {
     c.state = newPlayer(); c.anim = newAnim(); c.rd = newRagdoll(c.spec); c.react = newReact();
     c.home = opts && opts.at ? { x: opts.at[0], y: opts.at[1] || 0, z: opts.at[2], yaw: opts.yaw || 0 } : null;
-    c.moves = opts && opts.moves !== undefined ? opts.moves : true;   // false: someone else moves it (posed only)
+    c.selfMoving = opts && opts.selfMoving !== undefined ? opts.selfMoving : true;   // false: someone else moves it (posed only)
     as(c, () => spawn());
   });
   gb.on('rebuild', (c) => { c.rd = newRagdoll(c.spec); c.anim.pelvisH = 1.005; });   // a new body: its own bones to flop
   gb.on('characterGone', (c) => { if (c.rd) c.rd.on = false; });
   gb.phase('move', (dt) => {
-    for (const c of gb.character.ALL) if (!c.off && c.moves && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
+    for (const c of gb.character.ALL) if (!c.off && c.selfMoving && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
   });
   gb.phase('pose', (dt, t) => {
     for (const c of gb.character.ALL) {
@@ -3365,7 +3374,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),
     reachHand: (c, S, target, w) => as(c, () => reachHand(S, target, w)), curlFingers: (c, S, s, curl) => as(c, () => curlFingers(S, s, curl)),
     bodyH: (c) => as(c, () => bodyH()), headroom: (ledge, x, z) => headroom(ledge, x, z), canStand: (c) => as(c, () => canStand()),
-    EMOTES, SWIM_FLOAT
+    EMOTES, SWIM_FLOAT, MOVES
   };
 });
 
@@ -3594,7 +3603,7 @@ GB.layer = 'kits';
    moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
    of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
    B opens it on the keyboard. */
-GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig'] }, (gb) => {
+GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig', 'motion'] }, (gb) => {
   const game = gb.game, hero = gb.hero.hero;
   const FIELDS = [   // [key, label, min, max, step]
     ['height', 'Height', 1.0, 2.3, 0.01, ' m'], ['build', 'Build (slim .. heavy)', 0, 1, 0.01, ''],
@@ -3602,12 +3611,14 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     ['headK', 'Head size', 0.8, 1.6, 0.01, ''], ['armK', 'Arm length', 0.8, 1.25, 0.01, ''], ['spineK', 'Spine length', 0.85, 1.25, 0.01, ''],
     ['lumbar', 'Lower back curve', 0, 1.5, 0.05, ''], ['stoop', 'Stoop', 0, 1, 0.05, ''], ['jointK', 'Joint size', 0.7, 1.5, 0.01, '']
   ];
+  const MOVE_FIELDS = [['speed', 'Speed', 0.6, 1.6], ['jump', 'Jump', 0.6, 1.6], ['climb', 'Climbing', 0.5, 2], ['strength', 'Strength (weight in a shove)', 0.5, 4]];
+  const MOVE_NAMES = { doubleJump: 'double jump', wallJump: 'wall jump', wallRun: 'wall-run', vault: 'vault', ledgeHang: 'ledge hang', climb: 'climb green walls', roll: 'roll', slide: 'slide', kick: 'kick' };
   const COLOR_KEYS = [['spine', 'Spine and centre'], ['left', 'Left side'], ['right', 'Right side'], ['bone', 'Bones'], ['skull', 'Skull']];
   const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   const st = { who: 'hero', cfg: null, preview: null };
 
   // What is being edited: the hero's config, or a cast design (with a preview character standing in front of her).
-  const full = (cfg) => { const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors) }); };
+  const full = (cfg) => { const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors), moves: JSON.parse(JSON.stringify(cfg.moves || {})) }); };
   function load(who) {
     st.who = who;
     const src = who === 'hero' ? game.hero || {} : game.cast[who] || {};
@@ -3631,6 +3642,11 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     if (Object.keys(colors).length) out.colors = colors;
     if (cfg.movement && cfg.movement !== base.movement) out.movement = cfg.movement;
     if (cfg.name) out.name = cfg.name;
+    const mv = cfg.moves || {}, keep = {};
+    for (const [k] of MOVE_FIELDS) if (mv[k] !== undefined && Math.abs(mv[k] - 1) > 1e-6) keep[k] = +(+mv[k]).toFixed(2);
+    const off = Object.keys(mv.can || {}).filter((k) => mv.can[k] === false);
+    if (off.length) keep.can = Object.fromEntries(off.map((k) => [k, false]));
+    if (Object.keys(keep).length) out.moves = keep;
     return out;
   }
   function apply() {
@@ -3657,6 +3673,12 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
       h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" data-k="' + k + '" value="' + cfg[k] + '"><output>' + (+cfg[k]).toFixed(step < 0.01 ? 3 : 2) + unit + '</output></label>';
     }
     h += '<h2>Moves</h2><div class="row">' + ['nimble', 'normal', 'heavy'].map((m) => '<button type="button" data-move="' + m + '" class="' + (cfg.movement === m ? 'on' : '') + '">' + m + '</button>').join('') + '</div>';
+    const mv = cfg.moves || {};
+    for (const [k, label, lo, hi] of MOVE_FIELDS) {
+      const v = mv[k] === undefined ? 1 : mv[k];
+      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
+    }
+    h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
     h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
     h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
       '<button type="button" data-act="file">Game file</button><button type="button" data-act="reset">Reset</button></div>';
@@ -3669,6 +3691,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     const el = e.target;
     if (el.dataset.k) { st.cfg[el.dataset.k] = +el.value; const f = FIELDS.find((q) => q[0] === el.dataset.k); el.nextElementSibling.textContent = (+el.value).toFixed(f[4] < 0.01 ? 3 : 2) + f[5]; rebuildSoon(); }
     if (el.dataset.c) { st.cfg.colors[el.dataset.c] = parseInt(el.value.slice(1), 16); rebuildSoon(); }
+    if (el.dataset.mv) { st.cfg.moves = st.cfg.moves || {}; st.cfg.moves[el.dataset.mv] = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
     if (el.hasAttribute('data-name')) st.cfg.name = el.value;
   });
   panel.body.addEventListener('change', (e) => {
@@ -3684,6 +3707,11 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     const el = e.target.closest('button'); if (!el) return;
     if (el.dataset.body) { const keep = { colors: st.cfg.colors, name: st.cfg.name }; st.cfg = Object.assign(full({ body: el.dataset.body }), { colors: keep.colors }); if (keep.name) st.cfg.name = keep.name; apply(); render(); }
     if (el.dataset.move) { st.cfg.movement = el.dataset.move; target().spec.body.movement = el.dataset.move; render(); }
+    if (el.dataset.can) {
+      const mv = st.cfg.moves = st.cfg.moves || {}; mv.can = mv.can || {};
+      if (mv.can[el.dataset.can] === false) delete mv.can[el.dataset.can]; else mv.can[el.dataset.can] = false;
+      el.classList.toggle('on', mv.can[el.dataset.can] !== false); apply();
+    }
     if (el.dataset.act === 'save') save();
     if (el.dataset.act === 'reset') { st.cfg = full({ body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
     if (el.dataset.act === 'place') {

@@ -3,7 +3,7 @@
    moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
    of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
    B opens it on the keyboard. */
-GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig'] }, (gb) => {
+GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig', 'motion'] }, (gb) => {
   const game = gb.game, hero = gb.hero.hero;
   const FIELDS = [   // [key, label, min, max, step]
     ['height', 'Height', 1.0, 2.3, 0.01, ' m'], ['build', 'Build (slim .. heavy)', 0, 1, 0.01, ''],
@@ -11,12 +11,14 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     ['headK', 'Head size', 0.8, 1.6, 0.01, ''], ['armK', 'Arm length', 0.8, 1.25, 0.01, ''], ['spineK', 'Spine length', 0.85, 1.25, 0.01, ''],
     ['lumbar', 'Lower back curve', 0, 1.5, 0.05, ''], ['stoop', 'Stoop', 0, 1, 0.05, ''], ['jointK', 'Joint size', 0.7, 1.5, 0.01, '']
   ];
+  const MOVE_FIELDS = [['speed', 'Speed', 0.6, 1.6], ['jump', 'Jump', 0.6, 1.6], ['climb', 'Climbing', 0.5, 2], ['strength', 'Strength (weight in a shove)', 0.5, 4]];
+  const MOVE_NAMES = { doubleJump: 'double jump', wallJump: 'wall jump', wallRun: 'wall-run', vault: 'vault', ledgeHang: 'ledge hang', climb: 'climb green walls', roll: 'roll', slide: 'slide', kick: 'kick' };
   const COLOR_KEYS = [['spine', 'Spine and centre'], ['left', 'Left side'], ['right', 'Right side'], ['bone', 'Bones'], ['skull', 'Skull']];
   const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   const st = { who: 'hero', cfg: null, preview: null };
 
   // What is being edited: the hero's config, or a cast design (with a preview character standing in front of her).
-  const full = (cfg) => { const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors) }); };
+  const full = (cfg) => { const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors), moves: JSON.parse(JSON.stringify(cfg.moves || {})) }); };
   function load(who) {
     st.who = who;
     const src = who === 'hero' ? game.hero || {} : game.cast[who] || {};
@@ -40,6 +42,11 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     if (Object.keys(colors).length) out.colors = colors;
     if (cfg.movement && cfg.movement !== base.movement) out.movement = cfg.movement;
     if (cfg.name) out.name = cfg.name;
+    const mv = cfg.moves || {}, keep = {};
+    for (const [k] of MOVE_FIELDS) if (mv[k] !== undefined && Math.abs(mv[k] - 1) > 1e-6) keep[k] = +(+mv[k]).toFixed(2);
+    const off = Object.keys(mv.can || {}).filter((k) => mv.can[k] === false);
+    if (off.length) keep.can = Object.fromEntries(off.map((k) => [k, false]));
+    if (Object.keys(keep).length) out.moves = keep;
     return out;
   }
   function apply() {
@@ -66,6 +73,12 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
       h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" data-k="' + k + '" value="' + cfg[k] + '"><output>' + (+cfg[k]).toFixed(step < 0.01 ? 3 : 2) + unit + '</output></label>';
     }
     h += '<h2>Moves</h2><div class="row">' + ['nimble', 'normal', 'heavy'].map((m) => '<button type="button" data-move="' + m + '" class="' + (cfg.movement === m ? 'on' : '') + '">' + m + '</button>').join('') + '</div>';
+    const mv = cfg.moves || {};
+    for (const [k, label, lo, hi] of MOVE_FIELDS) {
+      const v = mv[k] === undefined ? 1 : mv[k];
+      h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
+    }
+    h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
     h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
     h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
       '<button type="button" data-act="file">Game file</button><button type="button" data-act="reset">Reset</button></div>';
@@ -78,6 +91,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     const el = e.target;
     if (el.dataset.k) { st.cfg[el.dataset.k] = +el.value; const f = FIELDS.find((q) => q[0] === el.dataset.k); el.nextElementSibling.textContent = (+el.value).toFixed(f[4] < 0.01 ? 3 : 2) + f[5]; rebuildSoon(); }
     if (el.dataset.c) { st.cfg.colors[el.dataset.c] = parseInt(el.value.slice(1), 16); rebuildSoon(); }
+    if (el.dataset.mv) { st.cfg.moves = st.cfg.moves || {}; st.cfg.moves[el.dataset.mv] = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
     if (el.hasAttribute('data-name')) st.cfg.name = el.value;
   });
   panel.body.addEventListener('change', (e) => {
@@ -93,6 +107,11 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     const el = e.target.closest('button'); if (!el) return;
     if (el.dataset.body) { const keep = { colors: st.cfg.colors, name: st.cfg.name }; st.cfg = Object.assign(full({ body: el.dataset.body }), { colors: keep.colors }); if (keep.name) st.cfg.name = keep.name; apply(); render(); }
     if (el.dataset.move) { st.cfg.movement = el.dataset.move; target().spec.body.movement = el.dataset.move; render(); }
+    if (el.dataset.can) {
+      const mv = st.cfg.moves = st.cfg.moves || {}; mv.can = mv.can || {};
+      if (mv.can[el.dataset.can] === false) delete mv.can[el.dataset.can]; else mv.can[el.dataset.can] = false;
+      el.classList.toggle('on', mv.can[el.dataset.can] !== false); apply();
+    }
     if (el.dataset.act === 'save') save();
     if (el.dataset.act === 'reset') { st.cfg = full({ body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
     if (el.dataset.act === 'place') {

@@ -4,13 +4,13 @@
   gb.on('character', (c, opts) => {
     c.state = newPlayer(); c.anim = newAnim(); c.rd = newRagdoll(c.spec); c.react = newReact();
     c.home = opts && opts.at ? { x: opts.at[0], y: opts.at[1] || 0, z: opts.at[2], yaw: opts.yaw || 0 } : null;
-    c.moves = opts && opts.moves !== undefined ? opts.moves : true;   // false: someone else moves it (posed only)
+    c.selfMoving = opts && opts.selfMoving !== undefined ? opts.selfMoving : true;   // false: someone else moves it (posed only)
     as(c, () => spawn());
   });
   gb.on('rebuild', (c) => { c.rd = newRagdoll(c.spec); c.anim.pelvisH = 1.005; });   // a new body: its own bones to flop
   gb.on('characterGone', (c) => { if (c.rd) c.rd.on = false; });
   gb.phase('move', (dt) => {
-    for (const c of gb.character.ALL) if (!c.off && c.moves && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
+    for (const c of gb.character.ALL) if (!c.off && c.selfMoving && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
   });
   gb.phase('pose', (dt, t) => {
     for (const c of gb.character.ALL) {
@@ -39,6 +39,6 @@
     groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),
     reachHand: (c, S, target, w) => as(c, () => reachHand(S, target, w)), curlFingers: (c, S, s, curl) => as(c, () => curlFingers(S, s, curl)),
     bodyH: (c) => as(c, () => bodyH()), headroom: (ledge, x, z) => headroom(ledge, x, z), canStand: (c) => as(c, () => canStand()),
-    EMOTES, SWIM_FLOAT
+    EMOTES, SWIM_FLOAT, MOVES
   };
 });

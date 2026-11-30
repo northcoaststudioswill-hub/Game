@@ -58,6 +58,10 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     t.standH = B.height; t.crouchH = B.height * 0.715;
     t.radius = 0.3 * (0.75 + 0.25 * K) * c.W;
     t.reach = S.reach * K; t.vault = S.vault * K; t.step = S.step * (0.7 + 0.3 * K);
+    const mv2 = c.moves || {};   // the design's own moves: speed, jump, climb (multipliers)
+    if (mv2.speed) for (const k of ['walk', 'jog', 'sprint', 'sprintMax', 'crouchSpeed']) t[k] *= mv2.speed;
+    if (mv2.jump) t.jumpV *= mv2.jump;
+    if (mv2.climb) { t.climbUp = S.climbUp * mv2.climb; t.climbSide = S.climbSide * mv2.climb; }
     if (c.tuneOverride) Object.assign(t, c.tuneOverride);
     return t;
   }
@@ -77,6 +81,9 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     try { return fn(); } finally { if (prev) bind(prev); else C = null; }
   }
   const say = (text) => gb.character.say(C, text);
+  // Moves a design can switch off (its `moves.can`): doubleJump, wallJump, wallRun, vault, ledgeHang, climb, roll, slide, kick.
+  const MOVES = ['doubleJump', 'wallJump', 'wallRun', 'vault', 'ledgeHang', 'climb', 'roll', 'slide', 'kick'];
+  const can = (m) => !(C.moves && C.moves.can && C.moves.can[m] === false);
   const shiftK = (n) => C.k[n] || 0;
   const heroWeight = () => C.weight;
 

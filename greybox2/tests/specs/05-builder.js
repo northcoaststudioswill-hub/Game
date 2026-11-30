@@ -52,7 +52,7 @@ module.exports = { query: B, tests: [
     t.ok(r.saved && r.saved.body === 'child' && r.saved.height === 1.3 && r.saved.colors.spine === 0x00ff88, 'saved: ' + JSON.stringify(r.saved));
     t.ok(r.joints === 81 && r.ragdollBones > 90, 'a whole new skeleton: ' + r.joints);
     await t.hold('KeyW', 0.6);
-    t.ok(await t.ev(() => greybox.kit.player.pos.length()) > 0.5, 'and she still runs');
+    t.ok(await t.ev(() => greybox.kit.player.pos.length()) > 0.5, 'and she still runs: ' + JSON.stringify(await t.ev(() => [greybox.kit.player.pos, greybox.kit.hero.moves, greybox.kit.hero.tune.jog, greybox.kit.player.act])));
     await t.key('KeyX'); await t.step(4);
     t.ok(await t.ev(() => !greybox.kit.hero.rd.on), 'and goes limp and gets up with her new bones');
   } },
@@ -66,5 +66,26 @@ module.exports = { query: B, tests: [
     const r = await t.ev(() => ({ n: greybox.kit.characters().length, f: greybox.kit.exportGame() }));
     t.ok(r.n === 2, 'preview gone, the placed one stays: ' + r.n);
     t.ok(r.f.cast.design1 && r.f.things.some((q) => q.type === 'character' && q.design === 'design1'), 'design and placement in the game file');
+  } }
+,
+  { name: 'moves per design: faster, higher, and a move switched off', run: async (t) => {
+    await t.ev(() => greybox.kit.teleport(-20, 0, -30));
+    const jog = async () => { const a = await t.ev(() => greybox.kit.player.pos.z); await t.hold('KeyW', 1); const b = await t.ev(() => greybox.kit.player.pos.z); await t.step(1); return b - a; };
+    const d0 = await jog();
+    await t.key('KeyB');
+    await t.ev(() => {
+      const s = document.getElementById('builderSheet');
+      const sp = s.querySelector('[data-mv="speed"]'); sp.value = 1.5; sp.dispatchEvent(new Event('input', { bubbles: true }));
+      s.querySelector('[data-can="doubleJump"]').click();
+    });
+    await new Promise((r) => setTimeout(r, 100)); await t.step(0.1);
+    await t.key('KeyB');
+    const d1 = await jog();
+    t.ok(d1 > d0 * 1.35, 'runs faster: ' + d0.toFixed(2) + ' -> ' + d1.toFixed(2));
+    await t.key('Space'); await t.step(0.3); await t.key('Space'); await t.step(0.05);
+    t.ok(!(await t.ev(() => { const a = greybox.kit.player.act; return a && a.type === 'djump'; })), 'no double jump');
+    await t.step(1.5);
+    const saved = await t.ev(() => { document.querySelector('#builderSheet [data-act="save"]'); greybox.gb.builder.state.cfg && 0; return greybox.kit.hero.moves; });
+    t.ok(saved && saved.speed === 1.5 && saved.can.doubleJump === false, 'the hero has the design\'s moves: ' + JSON.stringify(saved));
   } }
 ] };

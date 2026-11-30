@@ -24,6 +24,8 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
       weight: spec.K * spec.K * spec.K * spec.W, player: opts.player === undefined ? -1 : opts.player, off: false, data: {},
       bodyCfg: Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {})
     });
+    c.moves = c.bodyCfg.moves || null;   // the design's own moves (speed, jump, climb, strength, can)
+    if (c.moves && c.moves.strength) c.weight *= c.moves.strength;
     ALL.push(c);
     gb.emit('character', c, opts);   // body modules give it a state, an animation ...
     if (c.state && opts.at) { c.state.pos.set(opts.at[0], opts.at[1] || 0, opts.at[2]); c.state.visY = c.state.pos.y; }
@@ -37,7 +39,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
     const parts = gb.rig.build(spec, colors || cfg.colors);
     parts.rig.position.copy(c.rig.position); parts.rig.rotation.copy(c.rig.rotation); parts.rig.visible = c.rig.visible;
     gb.render.dispose(c.rig);
-    Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W, bodyCfg: cfg });
+    Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W * ((cfg.moves && cfg.moves.strength) || 1), bodyCfg: cfg, moves: cfg.moves || null });
     gb.emit('rebuild', c);
     return c;
   }
