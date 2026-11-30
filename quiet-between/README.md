@@ -317,7 +317,7 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - Fight visuals: an arc on every swing (bigger and orange on a heavy), a flash where a blow lands, the floor answering when somebody hits it (stone dust and grit on Meridian, sparks on deck plate, grit on Harbor), heavier ragdolls with a thud, and the last blow of a fight slowed so you see it land.
 
 ### The Record and the world's voices
-- The Record: a codex of 37 entries in Tender's voice (places, history, power, culture, the Drop), all from the Lore Bible. Each place teaches what she'd already know there; Landing logs and things you look at teach the rest. Read it from the pause menu or the terminal in the tug's quarters.
+- The Record: a codex of 35 entries in Tender's voice (places, history, power, culture, the Drop), all from the Lore Bible. Each place teaches what she'd already know there; Landing logs and things you look at teach the rest. Read it from the pause menu or the terminal in the tug's quarters.
 - Things to look at: a Long Stoppage plaque, her own recruiting poster, a Silence shrine with forty paper dishes (one torn), a tram map on Meridian; a price board in hours and Structure's survey paint in Lowmarket; Sealer's licence, Noor's Midwatch poster, the view and the crate stencils on the tug; the League mark and a notice board at the depot.
 - Voices: Floor notices on Meridian's public address, other convict tugs on the Harbor band, Meridian news on the tug between drops.
 
