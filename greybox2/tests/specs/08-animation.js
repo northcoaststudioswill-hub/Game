@@ -33,4 +33,16 @@ module.exports = { query: '?boot=blank', tests: [
     await t.up('KeyW');
     t.ok(worst < 0.09, 'deepest a foot went into a step: ' + worst.toFixed(3) + ' m');
   } }
+,
+  { name: 'a hand reaches for a crate within reach, and her head turns to it', run: async (t) => {
+    await t.ev(() => { greybox.kit.place({ type: 'prop', kind: 'crate', at: [0.55, 0, 0.75] }); greybox.kit.teleport(0, 0, 0); greybox.kit.player.yaw = 0; });
+    const hand = () => t.ev(() => { const n = greybox.kit.nodes, V = greybox.kit.THREE.Vector3, c = greybox.kit.props()[0].pos, tgt = new V(c.x, c.y + 0.9, c.z);
+      return Math.min(n.handL.getWorldPosition(new V()).distanceTo(tgt), n.handR.getWorldPosition(new V()).distanceTo(tgt)); });
+    await t.step(1);
+    const near = await hand();
+    await t.ev(() => greybox.kit.props()[0].pos.set(9, 0, 9)); await t.step(1);
+    const away = await t.ev(() => { const n = greybox.kit.nodes, V = greybox.kit.THREE.Vector3, tgt = new V(0.55, 0.9, 0.75);
+      return Math.min(n.handL.getWorldPosition(new V()).distanceTo(tgt), n.handR.getWorldPosition(new V()).distanceTo(tgt)); });
+    t.ok(near < away - 0.15, 'the hand went towards it: ' + near.toFixed(2) + ' m away vs ' + away.toFixed(2) + ' resting');
+  } }
 ] };

@@ -351,6 +351,7 @@ GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'r
   gb.interact.add({ name: 'put down', priority: 5, facing: false, radius: 99, pos: (c) => c.state.carry ? c.state.pos : null,
     prompt: (c) => 'Put down the ' + NAME[c.state.carry.kind], use: (c) => drop(c, false) });
   gb.interact.add({ name: 'pick up', radius: 99, facing: false, pos: (c) => { const p = !c.state.carry && c.state.grounded && nearestFor(c, 1.4); return p ? p.pos : null; },
+    reachAt: (c) => { const p = nearestFor(c, 1.4); return p ? { x: p.pos.x, y: p.pos.y + (p.hy || p.r) * 2, z: p.pos.z } : null; }, reachY: 0,
     prompt: (c) => 'Pick up the ' + NAME[nearestFor(c, 1.4).kind], use: (c) => { const p = nearestFor(c, 1.4); if (p) pickUp(c, p); } });
   gb.input.action('throw', { keys: ['KeyT'], pad: 6, hint: 'throw', when: (pl) => { const c = gb.character.ALL.find((q) => q.player === pl.index); return !!(c && c.state.carry); }, touch: { label: 'THROW', slot: 'extra2' } });
   gb.phase('think', () => {
@@ -421,6 +422,7 @@ GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'r
   };
   function letGoGrip(c) { const g = c.grip; if (!g) return; g.p.gripped = null; g.p.vel.set(0, 0, 0); M.release(c); c.grip = null; }
   gb.interact.add({ name: 'grip', radius: 99, facing: false, pos: (c) => !c.attached && !c.state.carry && c.state.grounded && nearBig(c) ? c.state.pos : null,
+    reachAt: (c) => { const p = nearBig(c); if (!p) return null; const s = p.solid, P = c.state; return { x: clamp(P.pos.x, s.x0, s.x1), y: s.y0 + 1.1 * c.K, z: clamp(P.pos.z, s.z0, s.z1) }; }, reachY: 0,
     prompt: 'Grip the big crate (push / pull)', use: (c) => {
       const p = nearBig(c); if (!p) return;
       const f = faceOf(c, p);
