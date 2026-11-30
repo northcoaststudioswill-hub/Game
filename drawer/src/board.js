@@ -3,37 +3,47 @@
 // the exit path. Reach the drawer's opening and you are carried out: you win.
 
 const LOOP = [], EXIT = [];
-const GATES = [4, 20], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 3 is a crack in the floor that tunnels to the exit.
+const GATES = [4, 25], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 4 is a crack in the floor that tunnels to the exit.
 const isGate = i => GATES.includes(i);
 const HANG_POOL = [
   ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
 ];
+// shortcuts: pass or land on the entrance and you can pay to jump ahead. Hazards: land on them and something goes wrong.
+const SHORTCUTS = {
+  5: { to: 13, cost: 2, name: 'Bookmark Zipline', lm: 'book' },
+  18: { to: 25, cost: 3, name: 'Can Tunnel', lm: 'can' },
+  33: { to: 45, cost: 2, name: 'Ashtray Hop', lm: 'ash' },
+};
+const HAZARDS = { 14: 'book', 20: 'can', 39: 'ash' };
+// the route as waypoints [x, y, height]: up the left, over the book, across the top, down the right, around the ashtray
+function routeWaypoints() {
+  const WP = [[120, 670, 0], [120, 350, 0], [125, 215, 1.25], [470, 195, 1.25], [560, 195, 0], [885, 195, 0], [885, 665, 0], [680, 665, 0]];
+  for (let k = 0; k <= 12; k++) { const a = -k / 12 * Math.PI; WP.push([500 + Math.cos(a) * 125, 560 + Math.sin(a) * 125, 0.3]); }
+  WP.push([330, 665, 0]);
+  return WP;
+}
 function buildBoard() {
   LOOP.length = 0; EXIT.length = 0;
-  const L = 130, R = 860, T0 = 150, B = 660, n = 8;
-  const pts = [];
-  for (let i = 0; i <= n; i++) pts.push([L, lerp(B, T0, i / n)]);                    // 0..8 up the left
-  for (let i = 1; i <= n; i++) pts.push([lerp(L, R, i / n), T0]);                   // 9..16 across the top
-  for (let i = 1; i <= n; i++) pts.push([R, lerp(T0, B, i / n)]);                   // 17..24 down the right
-  for (let i = 1; i < n; i++) pts.push([lerp(R, L, i / n), B]);                     // 25..31 back along the bottom
+  const N = 48, WP = routeWaypoints(), pts = WP.concat([WP[0]]), segs = [];
+  let tot = 0;
+  for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push(d); tot += d; }
   const layout = {
-    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['plus'], 5: ['minus'], 6: ['shop'], 7: ['fans'],
-    8: ['duel'], 9: ['plus'], 10: ['hang', 'Battery Bar', 10, 4], 11: ['junk'], 12: ['plus'], 13: ['hang', 'Tape Roll Arena', 12, 5], 14: ['minus'], 15: ['fans'],
-    16: ['crew'], 17: ['plus'], 18: ['junk'], 19: ['minus'], 20: ['plus'], 21: ['hang', 'Button Bistro', 12, 5], 22: ['junk'], 23: ['shop'],
-    24: ['duel'], 25: ['plus'], 26: ['hang', 'Rubber Band Gym', 14, 6], 27: ['fans'], 28: ['minus'], 29: ['hang', 'Sock Lounge', 10, 4], 30: ['junk'], 31: ['hang', 'Thumbtack Tower', 14, 6],
+    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['plus'], 5: ['plus'], 6: ['minus'], 7: ['duel'],
+    8: ['plus'], 9: ['fans'], 10: ['minus'], 11: ['hang', 'Bookworm Nook', 12, 5], 12: ['shop'], 13: ['plus'], 14: ['hazard'], 15: ['junk'],
+    16: ['plus'], 17: ['hang', 'Battery Bar', 10, 4], 18: ['plus'], 19: ['junk'], 20: ['hazard'], 21: ['fans'], 22: ['minus'], 23: ['hang', 'Button Bistro', 12, 5],
+    24: ['plus'], 25: ['plus'], 26: ['crew'], 27: ['duel'], 28: ['hang', 'Tape Roll Arena', 12, 5], 29: ['junk'], 30: ['shop'], 31: ['hang', 'Thumbtack Tower', 14, 6],
+    32: ['minus'], 33: ['plus'], 34: ['junk'], 35: ['fans'], 36: ['plus'], 37: ['hang', 'Glass Dish Diner', 12, 5], 38: ['minus'], 39: ['hazard'],
+    40: ['crew'], 41: ['duel'], 42: ['hang', 'Rubber Band Gym', 14, 6], 43: ['plus'], 44: ['fans'], 45: ['plus'], 46: ['junk'], 47: ['hang', 'Sock Lounge', 10, 4],
   };
-  const HEIGHTS = [];
-  for (let i = 0; i <= 8; i++) HEIGHTS.push(i * 0.225);                     // up the book ramp
-  for (let i = 9; i <= 16; i++) HEIGHTS.push(1.8);                          // along the bookshelf
-  for (let i = 17; i <= 24; i++) HEIGHTS.push(1.8 - (i - 16) * 0.225);      // down the ruler
-  HEIGHTS.push(0, 0.3, 0.55, 0.7, 0.55, 0.3, 0);                            // over the spools
-  pts.forEach(([x, y], i) => {
+  for (let i = 0; i < N; i++) {
+    let d = i / N * tot, k = 0; while (d > segs[k]) { d -= segs[k]; k++; }
+    const t = d / segs[k], a = pts[k], b = pts[k + 1];
     const [type, name, price, rent] = layout[i];
-    LOOP.push({ i, x, y, h: HEIGHTS[i], type, name, price, rent, owner: null, pile: 0, flash: 0 });
-  });
-  for (let k = 0; k < EXIT_LEN; k++) EXIT.push({ x: 950 + k * 88, y: 405 });
+    LOOP.push({ i, x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), h: lerp(a[2], b[2], t), type, name, price, rent, owner: null, pile: 0, flash: 0, short: SHORTCUTS[i] || null, hazard: HAZARDS[i] || null });
+  }
+  for (let k = 0; k < EXIT_LEN; k++) EXIT.push({ x: 960 + k * 85, y: 405 });
   EXIT[EXIT_LEN - 1].x = 1215;
-  [0.6, 0.3, 0, 0].forEach((h, k) => EXIT[k].h = h);
+  [0.3, 0.15, 0, 0].forEach((h, k) => EXIT[k].h = h);
 }
 
 let G = null;
@@ -135,11 +145,33 @@ function simMove(p, n, assumeExit = true) {
   }
   return { lane, pos, path, escape: false, passStart, gateOffer, blocked, want };
 }
-async function hopTo(p, lane, pos) {
+async function hopTo(p, lane, pos, d = 0.22, arc = 1.1) {
   const tunnel = p.lane === 'loop' && p.pos === GATES[0] && lane === 'exit';
   const from = tunnel ? { x: EXIT[0].x, y: EXIT[0].y + 60 } : spacePos(p); p.lane = lane; p.pos = pos;
-  p.anim = { fx: from.x, fy: from.y, fh: from.h || 0, t: 0, d: TEST ? 0.05 : 0.22 }; sfx('hop');
+  p.anim = { fx: from.x, fy: from.y, fh: from.h || 0, t: 0, d: TEST ? 0.05 : d, arc }; sfx('hop');
   await wait(p.anim.d);
+}
+// what happens every time a piece arrives on a space while moving
+async function arrive(p) {
+  if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
+  if (p.lane === 'loop' && p.pos === 0) await payday(p);
+  if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) {
+    const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
+    if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
+  }
+}
+function cpuTakesShortcut(p, sc) {
+  if (p.coins < sc.cost + 2) return false;
+  if (sc.lm === 'can') return p.fans >= goal(p) || Math.random() < 0.5;
+  return Math.random() < 0.65;
+}
+async function takeShortcut(p, sc) {
+  addCoins(p, -sc.cost);
+  await say(`${pname(p)} takes the ${sc.name}!`, 0.8, '#ffe680');
+  if (sc.lm === 'can' && BW) BW.canShake = 1;
+  await hopTo(p, 'loop', sc.to, sc.lm === 'book' ? 1.0 : 0.8, sc.lm === 'can' ? 0.3 : 2.4);
+  if (p.toy) toySquash(p.toy, 1.2);
+  await arrive(p);
 }
 async function moveSteps(p, n) {
   for (let s = 0; s < n; s++) {
@@ -150,11 +182,13 @@ async function moveSteps(p, n) {
       if (p.fans < goal(p)) { await say(`${pname(p)} needs ${goal(p)} fans to keep going toward the way out!`, 1.3, '#ffb0c8'); return; }
       await hopTo(p, 'exit', p.pos + 1);
     }
-    if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
-    if (p.lane === 'loop' && p.pos === 0) await payday(p);
-    if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) {
-      const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
-      if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
+    await arrive(p);
+    if (G.winner) return;
+    const sc = p.lane === 'loop' ? LOOP[p.pos].short : null;
+    if (sc && p.coins >= sc.cost) {
+      const left = n - s - 1;
+      const yes = await yesNo(p, `${sc.name}: pay ${sc.cost} coins to jump ahead to space ${sc.to}${sc.lm === 'can' ? ', right at the Gate' : ''}?${left ? ` You still move ${left} more after.` : ''}`, `Take it (${sc.cost})`, 'No thanks', cpuTakesShortcut(p, sc));
+      if (yes) { await takeShortcut(p, sc); if (G.winner) return; }
     }
   }
 }
@@ -168,7 +202,7 @@ async function payday(p) {
 // ---- CPU brain ----
 function spaceValue(p, sp) {
   switch (sp.type) {
-    case 'plus': return 3; case 'minus': return -3; case 'junk': return 1.2; case 'start': return 1;
+    case 'plus': return 3; case 'minus': return -3; case 'hazard': return -4; case 'junk': return 1.2; case 'start': return 1;
     case 'duel': return p.coins >= 5 ? 1.5 : 0;
     case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -rentOf(sp);
     case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
@@ -234,6 +268,24 @@ async function landOn(p) {
     case 'fans': await fanBooth(p); break;
     case 'shop': await trickShop(p); break;
     case 'crew': await lostAndFound(p); break;
+    case 'hazard': await hazard(p, sp); break;
+  }
+}
+async function hazard(p, sp) {
+  if (p.toy) knockDown(p.toy, 0, 1, 1.0);
+  SHAKE = 10; sfx('fall');
+  if (sp.hazard === 'book') {
+    await say('PAGE SLIDE! The cover slips and you slide back down the book, dropping 2 coins.', 1.6, '#ffb0a0');
+    addCoins(p, -2); await hopTo(p, 'loop', 6, 0.7, 0.4);
+  } else if (sp.hazard === 'can') {
+    if (BW) BW.canShake = 1;
+    await say('THE CAN ROLLS! It bowls you over and 3 coins go flying.', 1.5, '#ffb0a0');
+    const n = Math.min(3, p.coins); addCoins(p, -n); if (n) { const sp2 = LOOP[(p.pos + 2) % LOOP.length]; sp2.pile += n; sp2.flash = 1; }
+  } else {
+    if (p.coins < 4 && p.fans < 1) { await say('ASH PIT! You get covered in ash, but there was nothing to lose.', 1.4, '#c8c0b8'); return; }
+    const opts = [{ label: 'Lose 4 coins', off: p.coins < 4 }, { label: 'Lose 1 fan', off: p.fans < 1 }];
+    const k = await choose(p, 'ASH PIT! You fall in the ashtray. What do you lose?', opts, () => p.coins >= 4 ? 0 : 1);
+    if (k === 0) addCoins(p, -4); else addFans(p, -1);
   }
 }
 async function hangout(p, sp) {
@@ -468,10 +520,10 @@ async function playGame(turns) {
 
 // ---- the board in 3D: a wooden drawer with chunky tokens, junk hangouts and a crack of light ----
 const SPACE_STYLE = {
-  start: ['#ffd84d', 'PAY'], plus: ['#4f9dff', '+3'], minus: ['#ff5a4d', '-3'], junk: ['#a87bff', '?'],
+  start: ['#ffd84d', 'PAY'], hazard: ['#4a3b33', '!'], plus: ['#4f9dff', '+3'], minus: ['#ff5a4d', '-3'], junk: ['#a87bff', '?'],
   duel: ['#ff9a2e', 'VS'], hang: ['#efe2c8', ''], fans: ['#ff7fab', '♥'], shop: ['#45cf98', 'TRICK'], crew: ['#3fc9d8', 'CREW'],
 };
-const BS = 1 / 34, BCX = 660, BCY = 412, TS = 1 / 46;   // BS: drawer scale; TS: token and tile size
+const BS = 1 / 34, BCX = 660, BCY = 412, TS = 1 / 54;   // BS: drawer scale; TS: token and tile size
 const bw = (x, y, h = 0) => new THREE.Vector3((x - BCX) * BS, h, (y - BCY) * BS);
 let BW = null;
 function tokenTex(type) {
@@ -505,6 +557,7 @@ function linerTex() {
     for (let i = 0; i < 6; i++) { const gx = Math.random() * w, gy = Math.random() * h, r = 30 + Math.random() * 50; const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r); gr.addColorStop(0, 'rgba(120,80,30,0.14)'); gr.addColorStop(1, 'rgba(120,80,30,0)'); x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
   }, [3, 1.6]);
 }
+const BW_tmp = {};
 function buildBoardWorld() {
   const world = makeWorld({ bg: '#140c06', camPos: [0.2, 30.5, 22.5], look: [0.2, 0.3, 1.2], shadowBox: 25, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [46, 95], fov: 38 });
   const sc = world.scene;
@@ -543,7 +596,7 @@ function buildBoardWorld() {
   mk(new THREE.CylinderGeometry(0.02, 0.22, 0.7, 6), mat('#e8c49a', { r: 0.8 }), 0, 2.95, 0, pencil);
   mk(new THREE.CylinderGeometry(0.23, 0.23, 0.35, 12), mat('#c9ccd1', { m: 0.9, r: 0.3 }), 0, -2.75, 0, pencil);
   mk(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 12), mat('#f08aa0', { r: 0.7 }), 0, -3.1, 0, pencil);
-  put(pencil, 560, 682, 0.22, 0.02, 0, Math.PI / 2);
+  put(pencil, 1000, 150, 0.22, 0.4, 0, Math.PI / 2);
   put(mk(new THREE.TorusGeometry(0.8, 0.34, 16, 40), mat('#e9dcc0', { r: 0.3, cc: 0.8, op: 0.92 })), 1040, 205, 0.34, 0, Math.PI / 2);
   for (let k = 0; k < 2; k++) { const bt = new THREE.Group(); mk(roundCyl(0.3, 1.4, 0.08), mat('#1c1c22', { cc: 1, r: 0.25 }), 0, 0, 0, bt); mk(roundCyl(0.3, 0.5, 0.08), mat('#c43a3a', { cc: 1, r: 0.25 }), 0, 0.85, 0, bt); put(bt, 960 + k * 60, 610 + k * 18, 0.3, 0.3, 0, Math.PI / 2); }
   const key = new THREE.Group(); mk(new THREE.TorusGeometry(0.3, 0.1, 10, 24), mat('#c9a23a', { m: 1, r: 0.25 })).position.set(0, 0, 0); key.add(key.children[0] || new THREE.Group());
@@ -571,16 +624,44 @@ function buildBoardWorld() {
     s1.lookAt(b.x, b.y - 0.12, b.z);   // the slab's length runs along +z: point it from a to b
     return s1;
   };
-  const bookTex = canvasTex(512, 64, (x, w, h) => { const cols = ['#c8423a', '#3d6fc0', '#3f9a55', '#d9a52a', '#8a5fc0', '#d8617f', '#2f8f8a']; let px = 0; while (px < w) { const bw2 = 18 + Math.random() * 26; x.fillStyle = cols[Math.floor(Math.random() * cols.length)]; x.fillRect(px, 0, bw2, h); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(px + 3, 10, bw2 - 6, 4); x.fillRect(px + 3, h - 14, bw2 - 6, 4); px += bw2 + 2; } }, [3, 1]);
-  slab(130, 690, -0.05, 130, 150, 1.75, 1.9, mat('#3d6fc0', { r: 0.55, cc: 0.3 }));
-  for (const [y, h] of [[560, 0.55], [420, 1.0], [280, 1.45]]) mk(roundedBox(1.4, h, 1.2, 0.08), mat(pick(['#c8423a', '#3f9a55', '#d9a52a']), { r: 0.6, cc: 0.2 }), 0, 0, 0, sc).position.copy(bw(130, y, h / 2 - 0.2));
-  const shelf = mk(roundedBox((860 - 130) * BS + 2.2, 1.8, 2.0, 0.12), [mat('#ffffff', { map: bookTex, r: 0.6 }), mat('#ffffff', { map: bookTex, r: 0.6 }), mat('#f1e7d2', { r: 0.7 }), mat('#f1e7d2'), mat('#ffffff', { map: bookTex, r: 0.6 }), mat('#ffffff', { map: bookTex, r: 0.6 })], 0, 0, 0, sc);
-  shelf.position.copy(bw(495, 150, 0.9 - 0.02));
-  const rulerTex = canvasTex(64, 512, (x, w, h) => { x.fillStyle = '#f2d34b'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a4a10'; for (let i = 0; i < 60; i++) x.fillRect(0, i * 8.5, i % 5 ? 12 : 26, 2); });
-  slab(860, 150, 1.75, 860, 690, -0.05, 1.9, mat('#ffffff', { map: rulerTex, r: 0.4, cc: 0.6 }));
-  for (const [y, h] of [[280, 1.45], [420, 1.0], [560, 0.55]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(860, y, h / 2 - 0.2));
-  const pencilB = new THREE.Group(); sc.add(pencilB);
-  for (const i of [26, 27, 28, 29, 30]) { const sp = LOOP[i]; mk(new THREE.CylinderGeometry(0.42, 0.5, sp.h, 20), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, sc).position.copy(bw(sp.x, sp.y, sp.h / 2 - 0.02)); }
+  // THE BOOK: a fat closed hardback lying in the back-left corner. The path climbs its spine, runs over the cover and slides down the pages.
+  const coverTex = canvasTex(512, 256, (x, w, h) => {
+    x.fillStyle = '#b8362f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e2b54a'; x.lineWidth = 6; x.strokeRect(14, 14, w - 28, h - 28);
+    x.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 300; i++) x.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    x.fillStyle = '#e2b54a'; x.font = `bold 34px ${FONT}`; x.textAlign = 'center'; x.fillText('TALES FROM', w / 2, 70); x.fillText('THE DRAWER', w / 2, 210);
+  });
+  const pagesTex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#f3ead6'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(120,100,70,0.35)'; for (let i = 3; i < h; i += 3) x.fillRect(0, i, w, 1); });
+  const bookM = mat('#ffffff', { map: coverTex, r: 0.55, cc: 0.4 }), pageM = mat('#ffffff', { map: pagesTex, r: 0.8 }), spineM = mat('#a02c26', { r: 0.5, cc: 0.4 });
+  { const a = bw(108, 128), b = bw(505, 262), bk = mk(roundedBox(b.x - a.x, 1.2, b.z - a.z, 0.1), [pageM, spineM, bookM, mat('#8e2620'), pageM, pageM], (a.x + b.x) / 2, 0.6 - 0.02, (a.z + b.z) / 2, sc); BW_tmp.book = bk; }
+  slab(121, 355, -0.05, 124, 222, 1.2, 1.7, mat('#3d6fc0', { r: 0.55, cc: 0.3 }));          // a ruler leaned up the spine
+  for (const [y, h] of [[330, 0.35], [290, 0.7]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(121, y, h / 2 - 0.2));
+  slab(470, 195, 1.2, 575, 195, -0.05, 1.7, pageM);                                          // pages fanned out as a slide
+  // the bookmark zipline: a ribbon strung from a pencil post by space 5 to the book cover by space 13
+  { const A = bw(LOOP[5].x - 30, LOOP[5].y, 2.6), B = bw(LOOP[13].x, LOOP[13].y - 30, 3.3);
+    for (const [P0, hh] of [[A, 2.7], [B, 2.1]]) { const post = mk(new THREE.CylinderGeometry(0.12, 0.12, hh, 6), mat('#f2c533', { r: 0.4, cc: 0.6 }), 0, 0, 0, sc); post.position.set(P0.x, P0.y - hh / 2, P0.z); }
+    const zc = new THREE.QuadraticBezierCurve3(A, A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, -0.5, 0)), B);
+    mk(new THREE.TubeGeometry(zc, 40, 0.06, 6), mat('#e8473f', { r: 0.6, sheen: 1 }), 0, 0, 0, sc, false); }
+  // THE CAN: an old soup can on its side, a tunnel from the top row straight to the Gate
+  { const soupTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#d33a2c'; x.fillRect(0, 0, w, h * 0.55); x.fillStyle = '#f4efe2'; x.fillRect(0, h * 0.55, w, h * 0.45); x.fillStyle = '#c9a23a'; x.fillRect(0, h * 0.52, w, 8); x.fillStyle = '#fff4e0'; x.font = `bold 64px ${FONT}`; x.textAlign = 'center'; x.fillText('SOUP', w / 2, 100); x.fillStyle = '#d33a2c'; x.font = `bold 34px ${FONT}`; x.fillText('CONDENSED', w / 2, 200); x.fillStyle = 'rgba(80,40,10,0.35)'; for (let i = 0; i < 40; i++) x.fillRect(Math.random() * w, Math.random() * h, rand(4, 30), rand(2, 6)); });
+    const a = bw(712, 250, 1.25), b = bw(822, 350, 1.25), len = a.distanceTo(b), can = new THREE.Group(); sc.add(can);
+    can.position.copy(a).lerp(b, 0.5); can.lookAt(b); BW_tmp.can = can;
+    const body = mk(new THREE.CylinderGeometry(1.25, 1.25, len, 40, 1, true), [mat('#ffffff', { map: soupTex, r: 0.4, m: 0.2, cc: 0.6, double: true })], 0, 0, 0, can); body.rotation.x = Math.PI / 2;
+    mk(new THREE.CylinderGeometry(1.2, 1.2, len - 0.05, 32, 1, true), mat('#9aa0a8', { m: 0.9, r: 0.35, double: true }), 0, 0, 0, can).rotation.x = Math.PI / 2;
+    for (const z of [-len / 2, len / 2]) { const r = mk(new THREE.TorusGeometry(1.25, 0.09, 10, 40), mat('#c9ccd1', { m: 1, r: 0.25 }), 0, 0, z, can); }
+    const lid = mk(new THREE.CylinderGeometry(1.2, 1.2, 0.05, 32), mat('#c9ccd1', { m: 1, r: 0.3 }), 0.9, 0.3, len / 2 + 0.6, can); lid.rotation.set(Math.PI / 2 + 0.9, 0.4, 0);
+  }
+  // THE ASHTRAY: a heavy glass dish; the path loops around inside it. Ash in the middle, a burnt match and a coin or two.
+  { const c = bw(500, 560, 0), glass = mat('#bfe4e8', { r: 0.05, cc: 1, op: 0.38, m: 0 });
+    mk(new THREE.CylinderGeometry(160 * BS, 166 * BS, 0.28, 48), glass, c.x, 0.14, c.z, sc).receiveShadow = true;
+    mk(new THREE.TorusGeometry(160 * BS, 0.22, 12, 64), mat('#d6f0f2', { r: 0.05, cc: 1, op: 0.55 }), c.x, 0.34, c.z, sc).rotation.x = Math.PI / 2;
+    const ash = mk(new THREE.SphereGeometry(1.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat('#8d8a86', { r: 1, cc: 0 }), c.x, 0.26, c.z + 0.6, sc); ash.scale.set(1, 0.35, 0.8);
+    for (let k = 0; k < 14; k++) mk(GEO.sphereLo, mat(pick(['#6f6c68', '#a8a5a0', '#4a4744']), { r: 1, cc: 0 }), c.x + rand(-1.6, 1.6), 0.3, c.z + 0.6 + rand(-1, 1), sc).scale.set(0.12, 0.05, 0.12);
+    const match = new THREE.Group(); match.position.set(c.x + 0.6, 0.36, c.z + 1.3); match.rotation.y = 0.7; sc.add(match);
+    mk(roundedBox(1.6, 0.08, 0.08, 0.02), mat('#d9b27a', { r: 0.8 }), 0, 0, 0, match); mk(GEO.sphere, mat('#2a2220', { r: 0.9 }), 0.85, 0, 0, match).scale.set(0.12, 0.1, 0.1);
+    // the ashtray hop: a dotted arc straight across the dish from space 33 to 45
+    const A = bw(LOOP[33].x, LOOP[33].y, 0.4), B = bw(LOOP[45].x, LOOP[45].y, 0.4), hc = new THREE.QuadraticBezierCurve3(A, A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, 2.4, 0.4)), B);
+    for (let k = 1; k < 14; k++) { const d = mk(GEO.sphereLo, mat('#ffe680', { em: '#ffd04a', ei: 0.6 }), 0, 0, 0, sc, false); d.position.copy(hc.getPoint(k / 14)); d.scale.setScalar(0.09); }
+  }
   // living junk: a wind-up robot, a buzzing phone, a rolling pen
   const robot = new THREE.Group(); sc.add(robot);
   mk(roundedBox(0.7, 0.8, 0.55, 0.12), mat('#c9ccd1', { m: 0.8, r: 0.3 }), 0, 0.65, 0, robot);
@@ -633,14 +714,14 @@ function buildBoardWorld() {
   hand.rotation.x = 0.9;
   const markRing = mk(new THREE.TorusGeometry(0.95, 0.09, 10, 48), mat('#ffffff', { em: '#ffffff', ei: 0.6 }), 0, 0.42, 0, sc, false); markRing.rotation.x = Math.PI / 2; markRing.visible = false;
   const dots = []; for (let k = 0; k < 8; k++) { const d = mk(GEO.sphere, mat('#ffffff', { em: '#ffffff', ei: 0.5 }), 0, 0.45, 0, sc, false); d.scale.setScalar(0.13); d.visible = false; dots.push(d); }
-  BW = { world, hand, markRing, dots, lamp, glow, motes, robot, key: windKey, phone, screen, pen, tape: J.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && o.position.y > 0.3) };
+  BW = { world, book: BW_tmp.book, can: BW_tmp.can, canShake: 0, hand, markRing, dots, lamp, glow, motes, robot, key: windKey, phone, screen, pen, tape: J.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && o.position.y > 0.3) };
   world.tick = boardTick;
   return world;
 }
 function buildHangout(sp) {
   const g0 = sp.grp;
-  sp.base = mk(roundedBox(1.75, 0.36, 1.75, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
-  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(1.15); g.position.set(0, -0.22, -0.42);
+  sp.base = mk(roundedBox(1.5, 0.36, 1.5, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
+  const g = new THREE.Group(); g0.add(g); sp.prop = g; g.scale.setScalar(0.95); g.position.set(0, -0.22, -0.36);
   const kinds = {
     'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
     'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
@@ -664,7 +745,7 @@ function boardTick(dt) {
     const t = p.toy; let moving = false;
     if (p.anim) {
       const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34 + (p.anim.fh || 0));
-      t.root.position.lerpVectors(from, target, k); t.root.position.y += Math.sin(Math.PI * k) * 1.1;
+      t.root.position.lerpVectors(from, target, k); t.root.position.y += Math.sin(Math.PI * k) * (p.anim.arc ?? 1.1);
       t.yaw = Math.atan2(target.x - from.x, target.z - from.z); moving = true;
       if (k >= 1) { p.anim = null; toySquash(t, 1.9); p.lastHop = T; const lsp = p.lane === 'loop' ? LOOP[p.pos] : null; if (lsp) lsp.flash = 0.6; BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
     } else t.root.position.lerp(target, Math.min(1, dt * 10));
@@ -690,16 +771,17 @@ function boardTick(dt) {
       sp.tok.userData.type = sp.type;
     }
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
-    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, 1.15 + (lv - 1) * 0.3, 0.1)); }
+    if (sp.prop) { const lv = hangLevel(sp); sp.prop.scale.setScalar(lerp(sp.prop.scale.x, 0.95 + (lv - 1) * 0.25, 0.1)); }
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
     const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
   }
   BW.lamp.intensity = 24 + Math.sin(T * 2) * 4;
-  { const a = T * 0.25, rx = 495 + Math.cos(a) * 190, ry = 420 + Math.sin(a) * 110; BW.robot.position.copy(bw(rx, ry, 0)); BW.robot.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(T * 12) * 0.12; BW.robot.position.y = Math.abs(Math.sin(T * 12)) * 0.06; BW.key.rotation.z += dt * 6; }
+  { const a = T * 0.25, rx = 420 + Math.cos(a) * 170, ry = 318 + Math.sin(a) * 45; BW.robot.position.copy(bw(rx, ry, 0)); BW.robot.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(T * 12) * 0.12; BW.robot.position.y = Math.abs(Math.sin(T * 12)) * 0.06; BW.key.rotation.z += dt * 6; }
   { const ph = T % 7, buzz = ph < 0.8; BW.phone.position.x = bw(1080, 330).x + (buzz ? Math.sin(T * 90) * 0.04 : 0); BW.phone.rotation.y = buzz ? Math.sin(T * 70) * 0.05 : 0; BW.screen.material.color.set(buzz ? (Math.sin(T * 20) > 0 ? '#7ad0ff' : '#3a8acc') : '#1c2a3a'); }
   { const k = Math.sin(T * 0.4), px = 1040 + k * 90; BW.pen.position.copy(bw(px, 560, 0.13)); BW.pen.rotation.x = -k * 4; }
   if (BW.tape) BW.tape.rotation.z += dt * 0.6;
+  if (BW.can) { BW.canShake = Math.max(0, BW.canShake - dt * 0.8); BW.can.rotation.z = Math.sin(T * 30) * 0.08 * BW.canShake; }
   for (const m of BW.motes) { const u = m.userData; u.a += dt * u.s; m.position.copy(bw(u.x + Math.sin(u.a) * 30, u.y + Math.cos(u.a * 0.7) * 20, u.h + Math.sin(u.a * 1.3) * 0.2)); }
   // the Hand
   if (G.hand && G.hand.carry) {
@@ -751,15 +833,22 @@ function boardTick(dt) {
   }
 }
 function boardOverlay() {
-  // hangout names and prices
+  // names on the board: hangouts, shortcuts and hazards. Each label tries below, above, right, left and keeps the first spot that is free.
+  const placed = [], labels = [];
   for (const sp of LOOP) {
-    if (sp.type !== 'hang') continue;
-    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h));
-    const below = sp.y < 600;
-    const lv = hangLevel(sp);
-    txt(sp.name + (lv > 1 ? '  ' + '★'.repeat(lv - 1) : ''), x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
+    if (sp.type === 'hang') { const lv = hangLevel(sp); labels.push([sp, sp.name + (lv > 1 ? '  ' + '★'.repeat(lv - 1) : ''), sp.owner != null ? COLORS[sp.owner] : '#fff4e0']); }
+    if (sp.short) labels.push([sp, `${sp.short.name} (${sp.short.cost})`, '#ffe680']);
+    if (sp.hazard) labels.push([sp, { book: 'PAGE SLIDE', can: 'CAN ROLL', ash: 'ASH PIT' }[sp.hazard], '#ff9a8a']);
   }
-  
+  ctx.font = `bold 13px ${FONT}`;
+  for (const [sp, text, col] of labels) {
+    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h)), w = ctx.measureText(text).width + 8, h = 16;
+    const spots = [[x, y + 36], [x, y - 42], [x + w / 2 + 26, y - 4], [x - w / 2 - 26, y - 4], [x, y + 54], [x, y - 60]];
+    let best = spots[0];
+    for (const [cx, cy] of spots) { if (!placed.some(r => Math.abs(r[0] - cx) < (r[2] + w) / 2 && Math.abs(r[1] - cy) < h)) { best = [cx, cy]; break; } }
+    placed.push([best[0], best[1], w]);
+    txt(text, best[0], best[1], 13, col, 'center', 4);
+  }
   // when the player whose turn it is has the fans, big arrows over both gates
   const cp = G.current >= 0 ? G.players[G.current] : null;
   if (cp && cp.fans >= goal(cp) && !onExitRun(cp)) for (const i of GATES) {

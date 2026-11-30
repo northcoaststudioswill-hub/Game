@@ -96,17 +96,21 @@ function physStep(world, dt) {
         tb.position.set(_pv.x, _pv.y, _pv.z); tb.quaternion.set(fq.x, fq.y, fq.z, fq.w);
       } else {
         tb.velocity.set((_tgt.x - tb.position.x) / dt, (_tgt.y - tb.position.y) / dt, (_tgt.z - tb.position.z) / dt);
+        clampVel(tb.velocity, 14);       // a teleport (blink, shortcut, a push out of a wall) must not become a huge speed
         tb.position.set(_tgt.x, _tgt.y, _tgt.z); tb.quaternion.set(_tq.x, _tq.y, _tq.z, _tq.w);
       }
     } else {
       if (!rag.wasLimp) {                                                   // go floppy: keep the motion it had, add a tumble
-        const v = tb.velocity.clone();
+        const v = tb.velocity.clone(); clampVel(v, 9);
         tb.type = CANNON.Body.DYNAMIC; tb.mass = 4; tb.updateMassProperties();
         tb.velocity.copy(v); const k = rag.knock || [rand(-1, 1), rand(-1, 1)];
         tb.velocity.x += k[0] * 3; tb.velocity.z += k[1] * 3; tb.velocity.y += 2.5;
         tb.angularVelocity.set(k[1] * 7 + rand(-2, 2), rand(-3, 3), -k[0] * 7 + rand(-2, 2));
         rag.wasLimp = true; rag.knock = null;
       }
+      // strayed far from where the toy really is (a big teleport or a physics blow-up): put it back
+      const far = Math.hypot(_tgt.x - tb.position.x, _tgt.y - tb.position.y, _tgt.z - tb.position.z);
+      if (far > 4.5 || !isFinite(far)) snapRag(rag, _tgt);
       // a soft leash to the gameplay position: always sideways, and up/down too while carried or flying
       const kx = rag.held ? 220 : 60, ky = (rag.held || rag.air) ? 220 : 0, c = rag.held ? 22 : 9;
       const m = tb.mass;
@@ -132,6 +136,16 @@ function physStep(world, dt) {
   for (const rag of world.physToys) physDraw(rag);
 }
 
+function clampVel(v, max) { const l = Math.hypot(v.x, v.y, v.z); if (l > max || !isFinite(l)) { const k = isFinite(l) ? max / l : 0; v.x *= k; v.y *= k; v.z *= k; } }
+// move the whole ragdoll so its body sits at p, keeping its pose, and stop it moving
+function snapRag(rag, p) {
+  const tb = rag.torso, dx = p.x - tb.position.x, dy = p.y - tb.position.y, dz = p.z - tb.position.z;
+  const ok = isFinite(dx + dy + dz);
+  for (const b of [tb, ...rag.segs.flatMap(S => [S.b1, S.b2])]) {
+    if (ok) { b.position.x += dx; b.position.y += dy; b.position.z += dz; } else b.position.set(p.x, p.y, p.z);
+    b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0);
+  }
+}
 // after each step: snap every joint shut (moves the child piece, keeps its angle), so nothing can come apart
 const _cpA = new CANNON.Vec3(), _cpB = new CANNON.Vec3();
 function holdJoints(rag) {

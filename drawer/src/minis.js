@@ -47,7 +47,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (u.hang > 0) {
       u.hang -= dt; if (c.mash) u.climb++;
       u.x = u.hangPos[0]; u.y = u.hangPos[1]; u.mvx = u.mvy = u.kx = u.ky = 0;
-      if (u.climb >= 6) { const b = u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0.25; u.hangCd = 2.5; sfx('ok'); if (u.toy) toySquash(u.toy, -1); popText(g, u, 'CLIMB!', '#7dff8a'); window.__climbs = (window.__climbs || 0) + 1; }
+      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0.25; u.hangCd = 2.5; sfx('ok'); if (u.toy) toySquash(u.toy, -1); popText(g, u, 'CLIMB!', '#7dff8a'); window.__climbs = (window.__climbs || 0) + 1; }
       else if (u.hang <= 0) { u.hang = 0; knockOut(g, u); sfx('fall'); slowmo(0.4); }
       continue;
     }
@@ -445,7 +445,7 @@ function drawLabels(g) {
   }
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc, p.col, 'center', 7); }
-  for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / 6), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
+  for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
   for (const c of (g.cords || [])) {
     c.t -= 1 / 60; if (!c.a.toy || !c.b.toy) continue;
     const [ax, ay] = toScreen(c.a.toy.root.position.clone().setY(c.a.toy.root.position.y + 0.8)), [bx, by] = toScreen(c.b.toy.root.position.clone().setY(c.b.toy.root.position.y + 0.8));

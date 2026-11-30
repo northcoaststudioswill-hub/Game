@@ -325,3 +325,41 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 - `tests/perks.js` calls the board code directly and checks all 12 perks: all pass.
 - `tests/mini-stats.js` now also counts specials. Brawl, Fan, Soap, Dodgeball, Joust and Fidget ran with no errors and CPUs firing specials.
 - A full all-CPU 10-turn game ran with no errors: Doodle escaped in round 7 with 20 fans.
+
+## v1.6: a longer board over the junk, and four trait minigames (Nov 30)
+
+**Cards:** Will wanted a longer board running through the drawer over a book, an old can and an ashtray, plus more minigames. Specials stay as they are, emotes stay on the D-pad, and the build stays local. Second cards: 48 spaces. The landmarks are the book, the old can and the ashtray, each with a shortcut and a hazard. The minigames come first as trait showcases.
+
+- **Board:** 48 spaces instead of 32, laid out by distance along a route. Up a ruler onto a red hardback ("Tales from the Drawer"), across the cover, down the fanned pages, along the top past a soup can lying on its side, down the right side (the Gate, space 25), and around the inside of a glass ashtray. The Crack is space 4. The shelf, ruler slide and spools are gone. There are two new hangouts: Bookworm Nook (on the book) and Glass Dish Diner (in the ashtray).
+- **Shortcuts** (asked when you pass or land on the entrance; leftover steps continue from the far end):
+  - Bookmark Zipline, 5 → 13, costs 2.
+  - Can Tunnel, 18 → 25 (the Gate), costs 3.
+  - Ashtray Hop, 33 → 45, costs 2.
+- **Hazards:**
+  - Page Slide (14): back to space 6, -2 coins.
+  - Can Roll (20): -3 coins, which spill into a pile two spaces ahead.
+  - Ash Pit (39): pick between -4 coins and -1 fan.
+- Labels for hangouts, shortcuts and hazards place themselves so they don't overlap. Tiles are a little smaller to fit 48.
+- **Minigames** (17 now):
+  - Ruler Rush (Speed): a 4,600-wide race with sweeping erasers, boost pads and cover. The camera rides with the pack.
+  - Coaster Sumo (Weight): belly bumps only, on a coaster that shrinks after 15 s.
+  - Drawer Quake (Grip): warned tilts slide everyone toward an edge.
+  - Cap Crusher (Power): timing swings, 5 pitches, distance scales with Power.
+- **Grip** also lowers the mashes needed to climb back up from a ledge (6 at Grip 3, down to 4 at Grip 5).
+- **Physics fixes:**
+  - After a knockdown, the toy's body stayed offset from its ring. It now snaps back every frame; this was there before v1.5.
+  - Teleports (blink, shortcuts, pushes out of walls) could fling a ragdoll far away. Speed is now capped and a stray ragdoll is pulled back.
+
+### Tests
+- `tests/landmarks.js`: all three shortcuts and all three hazards pass.
+- `tests/perks.js`: all 12 pass.
+- `tests/ragdoll.js`: the worst joint gap is still 0.001.
+- `tests/mini-stats.js`:
+
+  | Game | Round lengths (s) |
+  |---|---|
+  | Ruler Rush | 23–29 |
+  | Coaster Sumo | 22–25 |
+  | Drawer Quake | 28–47 |
+  | Cap Crusher | about 20 |
+- A full all-CPU 10-turn game on the 48-space board ran with no errors: Bug escaped in round 9 with 21 fans.
