@@ -1464,7 +1464,7 @@ function acidPool(x, z, r) {
 const PLANKS = [], TRAV = { on: false };
 const onPlank = (x, z) => PLANKS.some(p => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.a), s = Math.sin(p.a), u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < p.L / 2 && Math.abs(v) < .45; });
 function trav(pts, dur, at) { TRAV.on = true; TRAV.pts = pts; TRAV.t = 0; TRAV.dur = dur; TRAV.at = at || pts.map((_, i) => i / (pts.length - 1)); G.input = false; player.state = 'idle'; }
-function liftTo(x, z, line) { G.input = false; TRAV.on = true; $('fade').classList.add('on'); SFX.rumble(1.6); shake(.3); if (line) say(line);
+function liftTo(x, z, line) { G.input = false; TRAV.on = true; TRAV.pts = null; $('fade').classList.add('on'); SFX.rumble(1.6); shake(.3); if (line) say(line);
   setTimeout(() => { player.x = x; player.z = z; player.vx = player.vz = 0; for (const a of allies) if (!a.down) { a.x = x + rnd(-1, 1); a.z = z - 1; } $('fade').classList.remove('on'); TRAV.on = false; G.input = true; }, 1100); }
 function holdTick(dt) { // things you hold Use on: the breaker, the shutter
   if (!RN || !RNS.lift) return; const t = useTarget();
@@ -1475,7 +1475,7 @@ function holdTick(dt) { // things you hold Use on: the breaker, the shutter
   else if (RNS.lamp && !RNS.c.night) RNS.lamp.visible = false;
 }
 function travTick(dt) {
-  if (!TRAV.on) return; TRAV.t += dt; const u = Math.min(1, TRAV.t / TRAV.dur), A = TRAV.at, P = TRAV.pts; let i = 0; while (i < A.length - 2 && u > A[i + 1]) i++;
+  if (!TRAV.on || !TRAV.pts) return; TRAV.t += dt; const u = Math.min(1, TRAV.t / TRAV.dur), A = TRAV.at, P = TRAV.pts; let i = 0; while (i < A.length - 2 && u > A[i + 1]) i++;
   const k = clamp((u - A[i]) / (A[i + 1] - A[i] || 1), 0, 1), a = P[i], b = P[i + 1];
   player.x = lerp(a[0], b[0], k); player.z = lerp(a[2], b[2], k); const y = lerp(a[1], b[1], k); player.h.root.position.set(player.x, y, player.z); player.yaw = Math.atan2(b[0] - a[0], b[2] - a[2]) || player.yaw;
   if (u >= 1) { TRAV.on = false; G.input = true; player.h.root.position.y = 0; puff(player.x, .05, player.z, 0x8a7a5a, 3, .6, .7, .4); }
