@@ -70,6 +70,7 @@
       want = S.lerp(want, (S.gfx.portrait ? 3.0 : 2.3) - (p.state === 'bow' ? 0.25 * S.smooth(S.clamp(p.draw, 0, 1)) : 0), cam.aimK);   /* in a touch closer as the string comes back */
       cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
       cam.revealK = Math.max(0, (cam.revealK || 0) - dt * 0.35); want += S.smooth(Math.min(1, cam.revealK * 1.6)) * 7;   /* a new place: the camera pulls back for a wider look */
+      if (S.world.inHouse && S.world.inHouse(p.pos.x)) want = Math.min(want, 2.6);   // indoors, the camera stays inside the room
       if (!fight && !cam.lock && cam.sinceLook > 6 && p.speed < 0.1 && S.story && !S.story.busy) cam.yaw += dt * 0.05;   /* standing still, the view drifts slowly round */
       let lift = 0, best = -1;
       for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
@@ -108,5 +109,5 @@
   cam.cine = function (pos, look, fov, fn) { cam.mode = 'cine'; cam.shot = { pos: pos.clone(), look: look.clone(), fov: fov || 42, t: 0, fn: fn || null }; S.gfx.camera.fov = cam.shot.fov; S.gfx.camera.updateProjectionMatrix(); };
   cam.move = function (p0, l0, p1, l1, dur, fov) { cam.cine(p0, l0, fov, (t, s) => { const k = S.smooth(S.clamp(t / dur, 0, 1)); s.pos.lerpVectors(p0, p1, k); s.look.lerpVectors(l0, l1, k); }); };
   cam.orbit = function (center, radius, height, speed, a0, fov) { cam.cine(center, center, fov || 40, (t, s) => { const a = a0 + t * speed; s.pos.set(center.x + Math.sin(a) * radius, center.y + height, center.z + Math.cos(a) * radius); s.look.copy(center); }); cam.shot.fn(0, cam.shot); };
-  cam.endCine = function (blend) { cam.revealK = 0;   /* a staged entrance stands in for the reveal of a new place */ if (cam.mode !== 'cine') return; cam.mode = 'follow'; cam.fromPos.copy(S.gfx.camera.position); cam.fromQ.copy(S.gfx.camera.quaternion); cam.blend = cam.blendT = blend || 0.6; cam.sinceLook = 0; };
+  cam.endCine = function (blend) { cam.revealK = 0; { const p = S.actors.player; if (p && cam.pivot.distanceTo(p.pos) > 8) cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); }   /* the follow point comes with her when the story has moved her */   /* a staged entrance stands in for the reveal of a new place */ if (cam.mode !== 'cine') return; cam.mode = 'follow'; cam.fromPos.copy(S.gfx.camera.position); cam.fromQ.copy(S.gfx.camera.quaternion); cam.blend = cam.blendT = blend || 0.6; cam.sinceLook = 0; };
 })(window.SH);

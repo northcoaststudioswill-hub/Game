@@ -218,6 +218,7 @@
     if (below && !St.busy && p.pos.x > 70 && !F.wolvesAwake && St.step !== 'ch1') wolves();
     if (below && !St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
+    if (!F.toldParryW && F.wolvesAwake && !St.busy && A().wolves.some(w => !w.dead && !w.kind && w.state === 'crouch')) { F.toldParryW = 1; S.ui.tip('It crouches to spring. {dodge} INTO it just as it comes, and you turn it aside: a parry. Then {attack}.', 6000); }   // the parry, taught where she first needs it
     if (St.step === 'ch1') ch1Tick(p);
     if (St.step === 'roofs' && F.roofsWon && !F.roofsEnded && !St.busy) { F.roofsEnded = 1; run(roofsEnd); }
     if (St.step === 'wall' && F.wallWon && !F.wallEnded && !St.busy) { F.wallEnded = 1; run(wallEnd); }   // the fight won: the ending, as soon as nothing else is being said
