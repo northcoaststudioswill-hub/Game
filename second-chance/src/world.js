@@ -927,6 +927,7 @@
       if (populate) populate(def);
       if (SC.life) SC.life(id);   // the street going on around him: traffic, a cat, pigeons, rats (life.js)
       if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)
+      if (SC.leads) SC.leads(id);   // the big case's leads in this place (leads.js)
       if (SC.thoughts) SC.thoughts(id);   // places that matter to Dez: stand still and he thinks out loud (thoughts.js)
     });
     return def;

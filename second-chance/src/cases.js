@@ -453,7 +453,7 @@
 
   /* ---------- the notebook: CASES ---------- */
   U.casesPage = function (back) {
-    let h = '';
+    let h = SC.bigCase ? SC.bigCase.page() : '';
     CASES.forEach(c => { if (!has('cs_' + c.id + '_took')) return; let now = false;
       const li = c.steps.map(st => { const done = !!F()[st[0]], cur = !done && !now; if (cur) now = true; return '<li class="' + (done ? 'done' : cur ? 'now' : '') + '">' + st[1] + '</li>'; }).join('');
       h += '<div class="job"><h4>' + c.title + (has('cs_' + c.id + '_done') ? ' &middot; CLOSED' : '') + '</h4><small>' + c.who + '</small><ul>' + li + '</ul></div>'; });

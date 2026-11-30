@@ -1,5 +1,18 @@
 # Second Chance: changelog
 
+## v0.49.0 (in progress): the big case, CALLOWAY, J.
+
+One case runs under the whole week: who is stealing souls in this city, and what Josie signed eleven years ago. Each
+night Dez works it beside the night's own story, with leads in the places and people that are already there, and it
+has its own entry at the top of the notebook's CASES page: every lead found, and what two leads that fit together
+mean.
+- **Friday**, after the afternoon's card and soup ticket: a new question for Mr. Tally (the man in the grey bowler
+  isn't his: "I am a clerk. He is a collector. Same house, different floors"), a new one for Mags (the night before
+  Josie left, she signed something on the Lethe's bar), Dad's tab tacked under the third stool (PAID IN FULL. J.C.),
+  a clipping behind Josie's photo wall (ASST. D.A. CALLOWAY SUSPENDED), and a carbon in Voss's desk (CALLOWAY, J.:
+  HELD BY THE HOUSE). Four conclusions, from SHE PAID DAD'S TAB WITH HER NAME to THE HOUSE HOLDS HER.
+- New test: `tests/leads.js`.
+
 ## v0.48.0 (Nov 30 2026): SEVEN HOURS EARLIER, its own sound and movement, and two more cases
 
 - **A new prologue, SEVEN HOURS EARLIER**, told like a Harlan Coben episode. NEW GAME opens cold on Dez's body in

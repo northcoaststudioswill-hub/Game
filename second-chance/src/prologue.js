@@ -262,6 +262,7 @@
     thugs.forEach(e => { if (!e.gone) e.remove(); }); thugs = []; people.forEach(p => { p.on = false; p.m.group.removeFromParent(); }); people.length = 0;
     const s = S(); s.openBoard = savedBoard || s.openBoard; G.setTime('night'); G.grade && G.grade('fri');
     pl.stats.prologue = 1; U.showHud(false); pl.control = false;
+    if (SC.flags) { SC.flags.bc_card = 1; SC.flags.bc_ticket = 1; }   // the afternoon's two leads open the big case
     SC.cine('fri.open', () => { if (s.intro) s.intro(); }, { keep: true });
   }
   PR.skip = function () { if (!PR.on) return; timers.length = 0; if (SC.cine.active()) SC.cine.skip(); U.dlg = null; endPrologue(); };

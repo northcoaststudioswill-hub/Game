@@ -939,8 +939,9 @@
         { who: 'mags', face: 'smirk', text: 'Your sister? Sharp kid, sharper tongue. She did her homework in this booth while your father did his drinking at the bar.' },
         { who: 'mags', text: 'I always thought she\'d be the one of you who got out. Maybe she did. Getting out isn\'t the same as getting away.' }] }
     ];
+    S.ask = { clerk: TALLY_Q, mags: MAGS_Q }; if (SC.bigCase) SC.bigCase.addQuestions();   // the big case adds its questions (leads.js)
     const magsMenu = () => {
-      const left = MAGS_Q.filter(q => !F['mq_' + q.id]);
+      const left = MAGS_Q.filter(q => !F['mq_' + q.id] && (!q.when || q.when()));
       const choices = left.map(q => ({ label: q.label, fn: () => { F['mq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([magsMenu()]) }));
       choices.push({ label: '"Look after yourself, Mags."', lines: [{ who: 'mags', face: 'smirk', text: 'At my age, sweetheart, that\'s the only thing I do.' }] });
       return { who: 'mags', text: left.length < MAGS_Q.length ? 'Something else on your mind?' : 'Dez Calloway. You look like your father did on a Friday. Sit down before you fall down.', choices };
