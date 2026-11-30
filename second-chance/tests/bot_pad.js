@@ -78,7 +78,7 @@ const path = require('path');
       // ladders only when the way on is up (or down) them, the way a player reads the marker
       const gl = SC.story && SC.story.goal;
       const want = near.filter(i => { if (!/^l[ud]_/.test(i.id)) return true; if (!gl) return false; const dy = (gl.y || 0) - pl.pos.y;
-        return i.id[1] === 'u' ? (dy > 3 || SC.dist2(gl.x, gl.z, i.x, i.z) < 2.5) : dy < -3; });
+        return i.id[1] === 'u' ? (dy > 3 || (SC.dist2(gl.x, gl.z, i.x, i.z) < 2.5 && Math.abs(dy) < 1)) : (dy < -3 || (SC.dist2(gl.x, gl.z, i.x, i.z) < 2.5 && Math.abs(dy) < 1)); });
       near.length = 0; want.forEach(i => near.push(i));
       if (near.length && t % 15 === 0) { press('A'); note('A on ' + near[0].id + ' (' + (near[0].label || '') + ')'); run(4); continue; }
       // the case board, when the objective says so

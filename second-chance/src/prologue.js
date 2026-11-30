@@ -258,7 +258,7 @@
   }
   /* to 11:31, and Friday's own cold open */
   function endPrologue() {
-    PR.on = false; PR.step = null; coach(null); U.coach(null); U.radioStop && U.radioStop();
+    PR.on = false; PR.step = null; PR.obj = ''; PR.goal = null; U.objective(''); coach(null); U.coach(null); U.radioStop && U.radioStop();
     thugs.forEach(e => { if (!e.gone) e.remove(); }); thugs = []; people.forEach(p => { p.on = false; p.m.group.removeFromParent(); }); people.length = 0;
     const s = S(); s.openBoard = savedBoard || s.openBoard; G.setTime('night'); G.grade && G.grade('fri');
     pl.stats.prologue = 1; U.showHud(false); pl.control = false;

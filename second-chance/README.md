@@ -603,8 +603,14 @@ arcade update from the arcade's own records, so only this game changes there.
 
 ## Planned
 
-- **The second name.** Tuesday ends with "the second name in the book". It is Dez's own: Calloway, D. The account
-  he has been working off all week comes due. Kept for Wednesday; nothing in the game says so yet.
+- **Who Dez was, and the second name.** Eleven years ago Dez Calloway was the sharpest young prosecutor in the DA's
+  office, building a case against the people who trade in signatures (the Long Night among them). A deal turned up
+  with his forged signature on it; he was disbarred and facing prison, and the same week their father drank himself to
+  death on the Lethe's stool. Josie, sixteen, went to Mrs. Calder's house and signed her own name against her
+  brother's freedom; his charges vanished, and she left so he would never ask. That is the account the man in the grey
+  bowler says "falls due tonight". The forged signature was written in Mrs. Calder's book: so the second name in her
+  book, on Wednesday, is Dez's own. The thoughts (`src/thoughts.js`) plant it a piece at a time; the reveal belongs to
+  the main case, not a side story.
 - **An hour a night.** Each night's places get enough to do that a player can spend an hour in them. Started in
   v0.47 with cases (`src/cases.js`), SMART or STRAIGHT answers and Teddy Ashgrove; Friday and the weekend have one
   case each so far. Next: Monday's and Tuesday's, then more for every night, and the places widened where they need

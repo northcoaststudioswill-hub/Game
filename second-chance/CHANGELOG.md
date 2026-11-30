@@ -16,6 +16,11 @@
   - a soup ticket with J. CALLOWAY on the back, and the case board: SOMEBODY IS COLLECTING JOSIE;
   - Sal at the bait shack, and Nell with a cash job at three times the rate, asked for by name: the Parish Drop.
   Then Friday's own opening at 11:31, as before. Nothing is saved until it's over.
+- **Thinking out loud.** Stand still somewhere that matters to Dez and he says something about it, once a night:
+  his father's stool at the Lethe, the suit Ruth Okafor hemmed for his first day in court, the last ferry and Josie's
+  hat, the bridge where he learned to read a contract at fourteen, the pie Dot gave him the night he passed the bar.
+  Put together, they tell who he was eleven years ago: the city's sharpest young prosecutor, with a file on the Long
+  Night, until a deal with his forged signature on it ended him. (Eleven places on the block and Canal Street.)
 
 Sootborn's 3D chapters were built from an early copy of Second Chance, and carried its sounds and its animation with
 them. Second Chance now has its own of both, so the two games no longer sound or move alike.

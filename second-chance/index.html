@@ -3429,6 +3429,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (populate) populate(def);
       if (SC.life) SC.life(id);   // the street going on around him: traffic, a cat, pigeons, rats (life.js)
       if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)
+      if (SC.thoughts) SC.thoughts(id);   // places that matter to Dez: stand still and he thinks out loud (thoughts.js)
     });
     return def;
   };
@@ -6921,7 +6922,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function objective() {
     if (SC.prologue && SC.prologue.on) { const o = SC.prologue.objective(); if (o.t !== S.lastObj) { S.lastObj = o.t; S.objT = 0; } U.objective(o.t); S.goal = o.g; return; }
     let t = '', g = null;
-    if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
+    if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 23 }; }   // past the mouth, where the alley starts
     else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.nopow ? ' · no power' : ''); }
     else if (S.enc && S.enc.id === 'coll') t = 'BROTHER CASK AND HIS COLLECTORS';
     else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE LANDING' : 'PUT THE HOLLOWS DOWN';
@@ -10777,7 +10778,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
   /* to 11:31, and Friday's own cold open */
   function endPrologue() {
-    PR.on = false; PR.step = null; coach(null); U.coach(null); U.radioStop && U.radioStop();
+    PR.on = false; PR.step = null; PR.obj = ''; PR.goal = null; U.objective(''); coach(null); U.coach(null); U.radioStop && U.radioStop();
     thugs.forEach(e => { if (!e.gone) e.remove(); }); thugs = []; people.forEach(p => { p.on = false; p.m.group.removeFromParent(); }); people.length = 0;
     const s = S(); s.openBoard = savedBoard || s.openBoard; G.setTime('night'); G.grade && G.grade('fri');
     pl.stats.prologue = 1; U.showHud(false); pl.control = false;
@@ -10801,6 +10802,72 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   PR.objective = () => ({ t: PR.obj, g: PR.goal });
   PR.boardReady = () => board.cardG && board.ticket;
+})();
+'use strict';
+/* SECOND CHANCE - thinking out loud. Stand still somewhere that matters to Dez and he says something about it, once a
+   night: wry, or not. The places are his life before: the Lethe, where his father drank; the alley; the ferry; the
+   people who knew him when he wore a suit. Read together, the lines tell what the case will later prove: eleven years
+   ago Dez Calloway was the sharpest young prosecutor in the city, building a case against the people who trade in
+   signatures, until a deal with his forged signature on it ended him. Built with each area (W.loadArea calls
+   SC.thoughts); each line is kept once per night in the night's own flags. */
+(function () {
+  const W = SC.world, U = SC.ui, pl = SC.player;
+  const ST = () => SC.story, F = () => (ST() && ST().flags ? ST().flags() : {});
+  const night = () => (SC.prologue && SC.prologue.on ? 'pro' : ST() && ST().night ? ST().night() : 'fri');
+  /* [area, id, x, z, radius, { night: line }] ('pro' is the afternoon before; 'any' for every night not listed) */
+  const SPOTS = [
+    ['block', 'lethe', -12.0, 16.6, 2.6, {
+      pro: 'The Lethe. Dad\'s stool is third from the end. Twenty years of Fridays. The leather still has the shape of him.',
+      fri: 'Third stool from the end. He used to say a man should drink where people know his name. Everybody here knew his name. Nobody here stopped him.',
+      tue: 'Otis kept Dad\'s glass on the shelf for a year after. Never said a word about it. I thought it was sentiment. Now I wonder what it was.' }],
+    ['block', 'okafor', -30.0, 15.2, 2.4, {
+      pro: 'Ruth Okafor hemmed my first court suit. Charged me a dollar and told me to stand up straight in front of the judge. I did. For a while.',
+      fri: 'Ruth hemmed my court suits. Every one of them. She never asked why I stopped needing them.',
+      tue: 'Somebody leaves flowers on Ruth\'s step. I hope she can see them. I hope she knows they\'re not from me, because I never think of it.' }],
+    ['block', 'alley', 0.4, 17.6, 2.4, {
+      pro: 'Halloran Alley. A dead end. Every courier in this city knows: you don\'t take it at night.',
+      tue: 'I still can\'t walk past it without counting. One. Two. Three.' }],
+    ['block', 'barrier', -37.0, 14.4, 2.6, {
+      pro: 'ROAD CLOSED. I used to know who to call to get a road opened in this city. I used to be who they called.',
+      any: 'Road closed. They closed it the year I stopped being somebody who could open it.' }],
+    ['block', 'ferry', 40.0, 12.0, 3.0, {
+      pro: 'The last ferry went out in thirty-eight. Dad took us on it the week before. Josie threw her hat in the river to see if it would float. It did. She cried anyway.',
+      fri: 'Josie\'s hat floated all the way to the bend. She said that meant it got away. I was twelve. I believed her.',
+      tue: 'Walter Ames took that last ferry out. I wonder if he ever saw a little girl\'s hat go by.' }],
+    ['block', 'wharf', 25.0, -3.0, 3.2, {
+      fri: 'Long Night Holdings. I knew that name once. It was on a file I wasn\'t allowed to finish.',
+      tue: 'I had a file on the Long Night, eleven years ago. Three hundred pages. Somebody else finished it. In a fire.' }],
+    ['canal', 'stall', -14.2, 8.6, 2.4, {
+      sat: 'Nell\'s coffee has put more men in the ground than the river. I\'d drink it out of a boot.',
+      sun: 'Nell was the only one who came to the hearing. Sat at the back with a thermos. She didn\'t say a word. She didn\'t have to.',
+      mon: 'She asked me once why I never went back to the law. I told her I liked the hours. She let me have that. She always lets me have that.' }],
+    ['canal', 'steps', -1.2, -13.2, 2.6, {
+      sat: 'I put a Long Night deacon on the stand once. He smiled the whole way through, like a man who knew how it ends. Two weeks later I was the one under oath.',
+      sun: 'They signed my name to a deal I never saw. Page nine, bottom right. My handwriting, better than I write it. That\'s how you know it\'s a professional.' }],
+    ['canal', 'bridge', -26.0, 9.0, 2.6, {
+      sat: 'I learned to read a contract on this bridge. Dad\'s loan papers, by streetlamp, when I was fourteen. The trouble\'s always on page nine.',
+      mon: 'Every contract has a page nine. The one where they tell you what you\'ve already lost.' }],
+    ['canal', 'owl', -31.0, 13.6, 2.4, {
+      sat: 'I ate here the night I passed the bar. Dot gave me pie on the house. Said lawyers need fattening up before the world eats them.',
+      sun: 'Dot still calls me counsellor. Nobody else does. Nobody else is allowed to.' }],
+    ['canal', 'westwall', -37.4, 12.4, 2.6, {
+      mon: 'There was never anything here but brick. I know. I used to walk Josie home this way, the year I was somebody.' }]
+  ];
+  SC.thoughts = function (area) {
+    if (!ST() || !ST().flags) return;
+    const here = SPOTS.filter(s => s[0] === area); if (!here.length) return;
+    let at = null, still = 0;
+    W.dyn.push((t, dt) => {
+      if (!pl.control || U.blocking() || (SC.combat && SC.combat.active) || SC.state !== 'play') { still = 0; return; }
+      const n = night(), s = here.find(q => SC.dist2(pl.pos.x, pl.pos.z, q[2], q[3]) < q[4] && pl.pos.y < 2);
+      if (!s) { at = null; still = 0; return; }
+      const line = s[5][n] || (n !== 'pro' ? s[5].any : null), key = 'th_' + s[1] + '_' + n;
+      if (!line || F()[key]) return;
+      if (at !== s) { at = s; still = 0; }
+      still = Math.hypot(pl.vel.x, pl.vel.z) < 0.6 ? still + dt : Math.max(0, still - dt);
+      if (still > 2.2) { F()[key] = 1; if (ST().saveNow) ST().saveNow(); still = 0; U.bark(line, Math.min(7, 2.4 + line.length * 0.045), null, 'dez'); }
+    });
+  };
 })();
 'use strict';
 /* SECOND CHANCE - main: boot and the frame loop. */
