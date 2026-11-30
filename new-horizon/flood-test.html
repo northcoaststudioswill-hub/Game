@@ -124,8 +124,9 @@ body.close #dof { opacity: 0; }
 /* phones and Low/Medium graphics: no CSS blur or filters over the 3D canvas (Safari composites them very slowly) */
 body.lowgfx #dof { display: none; }
 /* phones: the call-for-help list sits small at the top centre, never over the action buttons; touch buttons show words, not keyboard letters */
-body.touchui #pleas { position: fixed; top: max(8px, env(safe-area-inset-top, 0px)); left: 50%; right: auto; bottom: auto; transform: translateX(-50%) scale(.85); transform-origin: top center; min-width: 0; max-width: 40vw; z-index: 3; }
+body.touchui #pleas { position: fixed; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 150px); left: max(12px, env(safe-area-inset-left, 0px)); right: auto; bottom: auto; transform: scale(.8); transform-origin: top left; min-width: 0; max-width: 40vw; z-index: 3; }
 body.touchui #pads button:not([data-k=" "]):not([data-k=shift]) b { display: none; }
+body.touchui #party { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 96px); right: auto; transform: scale(.8); transform-origin: top left; max-width: 34vw; }
 body.touchui #pads button span { font-size: .72rem; } body.touchui #pads .act span { font-size: .82rem; font-weight: 600; } body.lowgfx.slowmo canvas { filter: none !important; }
 #capFade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 6; }
 body.slowmo canvas { filter: saturate(.55) contrast(1.15) !important; } body.slowmo::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 18vmin rgba(0,0,0,.75); z-index: 5; }
