@@ -101,7 +101,10 @@ function drawCont(c){if(c.kind==='dig'||c.kind==='tdig')return;const looted=RUN.
  else{const m=PROP[k]||PROP.crate;mPush();mT(c.x+sr,0,c.y);if(looted&&k!=='feeder'&&k!=='hoard'){mRZ(.5);mT(0,1,0)}draw(m,dim);mPop()}
  if(!looted){const tw=.5+.5*Math.sin(time*4+c.id);sprite(c.x,(k==='dump'?22:k==='feeder'?28:14)+tw*2,c.y,4+tw*2,[1,1,.75],.5+.4*tw,true)}}
 
-function drawMap(M){for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(!t.built)tileBuild(M,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
+/* building the town costs time: a frame builds what is nearest first and leaves the rest for the next frames, so a
+   camera that jumps somewhere new (a cutscene, a teleport) never stalls the game for a second or more */
+let BUILDT0=0;const buildOK=near=>near||!BUILDT0||performance.now()-BUILDT0<7;
+function drawMap(M){BUILDT0=performance.now();for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(!t.built){if(!buildOK(!M.gen||(Math.abs(t.x-CAM.x)<MAPCH*.55&&Math.abs(t.y-CAM.z)<MAPCH*.55)))continue;tileBuild(M,t)}if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
 /* buildings between the camera and the cat turn to glass */
 /* buildings by 700-unit tile, so a view only looks at the ones near it */
 function bldsNear(M,x0,x1,z0,z1){if(!M.bldG){M.bldG=new Map();for(const B of M.blds){const k=Math.floor((B.x+B.w/2)/MAPCH)+','+Math.floor((B.y+B.h/2)/MAPCH);let L=M.bldG.get(k);if(!L)M.bldG.set(k,L=[]);L.push(B)}
@@ -109,7 +112,7 @@ function bldsNear(M,x0,x1,z0,z1){if(!M.bldG){M.bldG=new Map();for(const B of M.b
  const out=[],p=M.bgPad,a=Math.floor((x0-p)/MAPCH),b=Math.floor((x1+p)/MAPCH),c=Math.floor((z0-p)/MAPCH),d=Math.floor((z1+p)/MAPCH);
  for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bldG.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
 function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
-  const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
+  if(!B.mesh&&!window.__cam&&!buildOK(Math.abs(B.x+B.w/2-CAM.x)<110&&Math.abs(B.y+B.h/2-CAM.z)<110))continue;const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();
  /* the look-ahead: less on a phone (less swing), far out through the collar cam */

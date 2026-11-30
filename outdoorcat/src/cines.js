@@ -70,3 +70,5 @@ function cineTick(){if(!RUN||RUN.inside||CINE||!cineOK())return;
 /* settings */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i<0?L.length-1:i,0,['cines','CUTSCENES',SV.nocine?'OFF':'ON']);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();if((pressed('a')||pressed('left')||pressed('right'))&&L[setSel]&&L[setSel][0]==='cines'){SV.nocine=!SV.nocine;svSave();snd(520,.05);return}su()}})();
+/* a tap or a click anywhere skips (on a phone, the screen itself, not just the buttons) */
+for(const ev of['touchstart','mousedown'])document.addEventListener(ev,e=>{if(CINE&&!CINE.end&&CINE.t+CINE.i>.35){CINE.end=1;e.preventDefault();e.stopPropagation()}},{capture:true,passive:false});

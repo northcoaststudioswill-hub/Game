@@ -17,11 +17,11 @@
  const blob=(b,x,z,r,y,col,k)=>{const n=7,P=[];for(let i=0;i<n;i++){const a=i/n*6.283+hh(x,z,k+i)*.5,rr=r*(.7+hh(z,x,k+i)*.5);P.push([x+Math.cos(a)*rr,y,z+Math.sin(a)*rr])}const c0=[x,y,z];for(let i=0;i<n;i++)tri(b,c0,P[i],P[(i+1)%n],col)};
  const G1=shade(GRASS,1.07),G2=shade(GRASS,.93),DI='#8a7450',CURB='#d4d0c6',JOINT=shade(WALK,.82),PATCH=shade(ROAD,1.12),CRACK=shade(ROAD,.7),LEAF=['#c8782a','#d89a3a','#a85a28','#e8b848'],WF=['#f8e070','#ffffff','#f070c8','#b090f0'];
  M.detailTile=(t,g,m)=>{const c0=Math.max(0,Math.floor(t.kx*MAPCH/S)),c1=Math.min(cols,Math.floor((t.kx+1)*MAPCH/S)),r0=Math.max(0,Math.floor(t.ky*MAPCH/S)),r1=Math.min(rows,Math.floor((t.ky+1)*MAPCH/S));
-  for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const k=cg[r*cols+c],x=c*S,z=r*S,h=hh(c,r);
+  for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const k=cg[r*cols+c];if(k!==0&&k!==1&&k!==2&&k!==3)continue;let q=(c*374761393+r*668265263)|0;q=Math.imul(q^(q>>>13),1274126177);const h=((q^(q>>>16))>>>0)/4294967296,x=c*S,z=r*S;
    if(k===0){
     if(h<.006)blob(g,x+3,z+3,8+hh(r,c)*10,.04,hh(c,r,2)<.5?G1:G2,c);
     else if(h<.0075)blob(g,x+3,z+3,5+hh(r,c)*6,.05,DI,c+3);
-    else{/* tufts along the sidewalk edge */const nb=at(c+1,r)===2||at(c-1,r)===2||at(c,r+1)===2||at(c,r-1)===2;if(nb&&h>.9){const tx=x+hh(r,c,4)*S,tz=z+hh(c,r,5)*S;for(let i=0;i<3;i++){const a=i*2.1+h*6;m.box(tx+Math.cos(a)*.8,1.2,tz+Math.sin(a)*.8,.5,2.4+i*.5,.5,'#4a8a30','#78c050')}}}}
+    else if(h>.9){/* tufts along the sidewalk edge */const nb=at(c+1,r)===2||at(c-1,r)===2||at(c,r+1)===2||at(c,r-1)===2;if(nb){const tx=x+hh(r,c,4)*S,tz=z+hh(c,r,5)*S;for(let i=0;i<3;i++){const a=i*2.1+h*6;m.box(tx+Math.cos(a)*.8,1.2,tz+Math.sin(a)*.8,.5,2.4+i*.5,.5,'#4a8a30','#78c050')}}}}
    else if(k===2){
     if(c%3===0&&at(c-1,r)===2)flat(g,x-.25,z,x+.25,z+S,.05,JOINT);
     if(r%3===0&&at(c,r-1)===2)flat(g,x,z-.25,x+S,z+.25,.05,JOINT);
