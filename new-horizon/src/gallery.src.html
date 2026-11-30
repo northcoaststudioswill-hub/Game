@@ -167,6 +167,7 @@ dl.facts dd { margin: 0; }
     if (act === 'stand') P.habit(m, m.habitKind, t, dt);
     P.clothTick(m, walk ? 2 : 0, s.phase, dt, act === 'swim' ? 1 : 0);
     P.express(m, state.expr, dt);
+    if (m.avatar) m.loco = { t: performance.now() / 1000, ok: act === 'walk' || act === 'stand', speed: act === 'walk' ? (state.speed || 1.2) : 0, scared: state.expr === 'fear', limp: !!state.limp };
     if (state.night) { P.tired(m, 0.8, t); P.wear(m, 0.55, 0.2); P.wet(m, 0.5, dt); }
     if (act === 'talk') m.face.m.scale.y = 0.15 + Math.abs(Math.sin(t * 13)) * 0.6;
   }

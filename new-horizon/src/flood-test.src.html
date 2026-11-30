@@ -3064,6 +3064,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.act && m.N && !swimming) { e.act.t += dt; NH_RIG.gbAct(m, e.act.kind === 'wall' ? 'wallcatch' : 'stumble', e.act, dt, t, sp, m.fig.rotation.y); if (e.act.kind === 'wall' && e.act.t > e.act.hitT) e.act.hit = true; if (e.act.t >= e.act.dur) e.act = null; }
       layers(e, m, isE, sp, swimming, d, t, dt);
       NH_PEOPLE.tired(m, e.tired || 0, t); NH_PEOPLE.wear(m, e.soot || 0, e.oil || 0);
+      if (m.avatar) m.loco = { t: performance.now() / 1000, ok: !swimming && !m.rd && !e.gettingUp && !e.act && !e.carried && !(isE && (G.vault || E.shoulder || E.carrying || G.towing || E.hang || E.onHold || (G.holdK || 0) > 0.1 || E.swingT > 0)), speed: sp, limp: !!m.limpOn || has(e, 'injured'), crouch: isE && !!G.crouch, scared: e.exKind === 'fear', tired: (e.tired || 0) > 0.5 };
       NH_PEOPLE.smooth(m, dt, sp > 1.5 ? 22 : 12); NH_ANIM.end(m);
       if (m.wetK > 0.4 && !swimming && d < 0.4 && dist(e, E) < 8 && Math.random() < dt * 9 * m.wetK) dripFrom(e);
       if (dist(e, E) < 7 && !swimming) { if (isE) { if (focus) NH_PEOPLE.look(m, focus.x, focus.z, 0.8); } else if (e.state !== 'panic') NH_PEOPLE.look(m, E.x, E.z, e.state === 'follow' || e === focus ? 1 : 0.5); }

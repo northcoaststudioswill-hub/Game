@@ -1,0 +1,24 @@
+<!doctype html><html><body><script type="importmap">{"imports":{"three":"/threepkg/package/build/three.module.js","three/addons/":"/threepkg/package/examples/jsm/"}}</script>
+<script type="module">
+// Rocketbox mocap clip (FBX) -> compact sampled clip: per-bone quaternions at 20 fps, plus the pelvis position
+import * as THREE from 'three'; import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+const P = new URLSearchParams(location.search), files = P.get('f').split(','), FPS = 20;
+// the body bones that carry locomotion (fingers and face stay with the rig / blend shapes)
+const KEEP = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Clavicle', 'L_UpperArm', 'L_Forearm', 'L_Hand', 'R_Clavicle', 'R_UpperArm', 'R_Forearm', 'R_Hand', 'L_Thigh', 'L_Calf', 'L_Foot', 'L_Toe0', 'R_Thigh', 'R_Calf', 'R_Foot', 'R_Toe0'];
+const out = {}; let left = files.length;
+function q4(n) { return Math.round(n * 10000) / 10000; }
+files.forEach(f => new FBXLoader().load('/conv/anim/' + f + '.fbx', (obj) => { try {
+  const clip = obj.animations[0]; const mixer = new THREE.AnimationMixer(obj); const act = mixer.clipAction(clip); act.play();
+  const bones = {}; obj.traverse(o => { if (o.isBone || o.type === 'Object3D' || o.isObject3D) { const n = (o.name || '').replace(/^Bip01_?/, ''); if (KEEP.indexOf(n) >= 0) bones[n] = o; if (o.name === 'Bip01') bones.Root = o; } });
+  const dur = Math.min(clip.duration, 6), n = Math.max(2, Math.round(dur * FPS)), Q = {}, pel = [];
+  KEEP.forEach(k => { if (bones[k]) Q[k] = []; });
+  for (let i = 0; i < n; i++) {
+    mixer.setTime(i / FPS); obj.updateMatrixWorld(true);
+    KEEP.forEach(k => { const b = bones[k]; if (b) Q[k].push(...b.quaternion.toArray().map(q4)); });
+    const pb = bones.Root || bones.Pelvis; pel.push(...pb.position.toArray().map(v => Math.round(v * 100) / 100));
+  }
+  // root motion left in the clip (cm per second), so the game can match stride to speed
+  const first = pel.slice(0, 3), last = pel.slice(-3), dist = Math.hypot(last[0] - first[0], last[2] - first[2], last[1] - first[1]);
+  out[f] = { fps: FPS, n, dur: dur, q: Q, pel, travel: dist, tracks: clip.tracks.length };
+} catch (e) { out[f] = { err: String(e) + e.stack }; } if (--left === 0) window.__res = out; }, undefined, e => { out[f] = { err: String(e) }; if (--left === 0) window.__res = out; }));
+</script></body></html>

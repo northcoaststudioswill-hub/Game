@@ -112,10 +112,10 @@
     var face1 = eyeMid().sub(wp(B.Head, new T.Vector3())).normalize();
     q1.setFromUnitVectors(face1, face0); var hw = wq(B.Head, q2), hwant = q1.multiply(hw), hpw = wq(B.Head.parent, q3).invert(); B.Head.quaternion.copy(hpw.multiply(hwant)); B.Head.updateWorldMatrix(false, true);
     pairs.forEach(function (p) { p.restD = wq(p.d, new T.Quaternion()).invert(); p.restB = wq(p.b, new T.Quaternion()); });
-    var pelvisOff = wp(B.Pelvis, new T.Vector3()).sub(wp(N.pelvis, new T.Vector3())); var pelvisLocal = new T.Vector3();
+    var pelvisOff = wp(B.Pelvis, new T.Vector3()).sub(wp(N.pelvis, new T.Vector3())); var pelvisRest = B.Pelvis.position.clone();
     // hide the procedural body (it keeps driving), keep its ring
     fig.traverse(function (o) { if (o.isMesh && o !== av.mesh && !isIn(o, cont)) { o.visible = false; o.userData.nhHidden = true; } });
-    var st = { pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, face: { cur: {} }, m: m };
+    var st = { pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
     var base = T.Object3D.prototype.updateMatrixWorld;
     cont.updateMatrixWorld = function (force) { drive(st); return base.call(this, force); };
     m.avatar = st;
@@ -134,7 +134,55 @@
       var dq = wq(p.d, q1).multiply(p.restD).multiply(p.restB); // desired world rotation
       var pq = wq(p.b.parent, q2).invert(); p.b.quaternion.copy(pq.multiply(dq)); p.b.updateWorldMatrix(false, false);
     }
+    loco(st);
     face(st);
+  }
+  // ---- locomotion from motion capture (Rocketbox clips on the same skeleton). The page sets m.loco = { ok, speed, limp,
+  // crouch, scared } each frame; while ok, the body plays real walks/runs/idles blended by speed, timed to the ground
+  // speed so the feet don't slide. Anything special (climbing, carrying, ragdoll...) falls back to the rig over 0.25 s.
+  var CLIPS = null, CSPEED = { m_walk_neutral_01: 0.98, m_walk_fast_01: 1.39, m_run_neutral_01: 2.75, m_run_fast_01: 5.4, m_walk_bruised: 0.71, m_run_injured: 3.1 };
+  function clips() {
+    if (CLIPS || !root.NH_AVATARS || !root.NH_AVATARS.anims) return CLIPS; CLIPS = {};
+    var A = root.NH_AVATARS.anims; Object.keys(A).forEach(function (k) { var c = A[k]; if (c.err) return; var q = {}; Object.keys(c.q).forEach(function (b) { q[b] = new Float32Array(c.q[b]); }); CLIPS[k] = { n: c.n, fps: c.fps, dur: c.dur, q: q, pel: new Float32Array(c.pel), speed: CSPEED[k] || 0 }; });
+    return CLIPS;
+  }
+  var tmpA = [0, 0, 0, 0], tmpB = [0, 0, 0, 0], qa = new T.Quaternion(), qb = new T.Quaternion();
+  function sample(c, ph, bone, out) { var arr = c.q[bone]; if (!arr) return false; var f = ph * c.n, i0 = Math.floor(f) % c.n, i1 = (i0 + 1) % c.n, a = f - Math.floor(f); T.Quaternion.slerpFlat(out, 0, arr, i0 * 4, arr, i1 * 4, a); return true; }
+  function sampleY(c, ph) { var f = ph * c.n, i0 = Math.floor(f) % c.n, i1 = (i0 + 1) % c.n, a = f - Math.floor(f); return c.pel[i0 * 3 + 1] * (1 - a) + c.pel[i1 * 3 + 1] * a; }
+  function pickClips(L) {
+    var sp = L.speed || 0;
+    if (L.crouch && sp < 0.3) return [['m_crouch_idle', 1]];
+    if (sp < 0.15) return [[L.scared ? 'm_idle_nervous_01' : (L.tired ? 'm_idle_breathe_01' : 'm_idle_neutral_01'), 1]];
+    if (L.limp) return sp < 1.6 ? [['m_walk_bruised', 1]] : [['m_run_injured', 1]];
+    var steps = [['m_walk_neutral_01', 0.98], ['m_walk_fast_01', 1.39], ['m_run_neutral_01', 2.75], ['m_run_fast_01', 5.4]];
+    if (sp <= steps[0][1]) return [[steps[0][0], 1]];
+    for (var i = 0; i < steps.length - 1; i++) if (sp <= steps[i + 1][1]) { var k = (sp - steps[i][1]) / (steps[i + 1][1] - steps[i][1]); return [[steps[i][0], 1 - k], [steps[i + 1][0], k]]; }
+    return [[steps[3][0], 1]];
+  }
+  function loco(st) {
+    var C = clips(), m = st.m, L = m.loco || {}; if (!C) return;
+    var now = performance.now() / 1000, dt = Math.min(0.05, Math.max(0, now - (st.lt || now))); st.lt = now;
+    var ok = L.ok && L.t && now - L.t < 0.75; // a page that stops saying 'plain movement' hands the body back to the rig
+    st.w = (st.w || 0) + ((ok ? 1 : 0) - (st.w || 0)) * Math.min(1, dt * 8); if (st.w < 0.01) return;
+    var picks = pickClips(L).filter(function (pk) { return C[pk[0]]; }); if (!picks.length) return;
+    // one shared phase: moving clips advance by ground speed / stride, idles by their own clock
+    var lead = C[picks[0][0]], moving = lead.speed > 0;
+    if (moving) { var cyc = picks.reduce(function (a, pk) { var c = C[pk[0]]; return a + pk[1] * c.dur * Math.max(0.6, Math.min(1.6, (L.speed || c.speed) / c.speed)); }, 0); st.ph = ((st.ph || 0) + dt / Math.max(0.2, picks.reduce(function (a, pk) { var c = C[pk[0]]; return a + pk[1] * c.dur; }, 0)) * Math.max(0.6, Math.min(1.6, (L.speed || lead.speed) / (picks.reduce(function (a, pk) { return a + pk[1] * C[pk[0]].speed; }, 0) || 1)))) % 1; }
+    else st.iph = ((st.iph || 0) + dt / lead.dur) % 1;
+    var ph = moving ? st.ph : st.iph, B = st.av.bones, w = st.w;
+    Object.keys(lead.q).forEach(function (bn) {
+      var bone = B[bn]; if (!bone) return;
+      var acc = null;
+      picks.forEach(function (pk) { if (!sample(C[pk[0]], ph, bn, tmpA)) return; qa.fromArray(tmpA); if (!acc) { acc = qb.copy(qa); acc.wt = pk[1]; } else { acc.slerp(qa, pk[1] / (acc.wt + pk[1])); acc.wt += pk[1]; } });
+      if (acc) bone.quaternion.slerp(acc, w);
+    });
+    // the body's bob comes from the clip's root height (the rig still places him; this only lifts or drops the hips)
+    var y = picks.reduce(function (a, pk) { return a + pk[1] * sampleY(C[pk[0]], ph); }, 0), bip = B.Pelvis.parent;
+    if (st.bipY0 == null) st.bipY0 = bip.position.y; bip.position.y = st.bipY0 + (y - st.bipY0) * w;
+    if (w > 0.5) B.Pelvis.position.lerp(st.pelvisRest, w);
+    // keep the head turning toward what Ezra looks at
+    if (B.Head && m._lookY) { var hw = wq(B.Head, q1); q3.setFromAxisAngle(v1.set(0, 1, 0), m._lookY * 0.8 * w); var want = q3.multiply(hw), pq2 = wq(B.Head.parent, q2).invert(); B.Head.quaternion.copy(pq2.multiply(want)); }
+    bip.updateWorldMatrix(false, true);
   }
   // the face: expression from people.js (m.exKind / last express kind), blinks, eyes and the mouth while talking
   function face(st) {
