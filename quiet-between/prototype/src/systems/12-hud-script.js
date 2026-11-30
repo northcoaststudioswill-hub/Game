@@ -11,12 +11,14 @@ function updateCaptions(dt) {
   if (capT < 0) { capT += dt; return; }
   let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
   if (n.fn) { n.fn(); return; }
-  capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35);
+  capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35) * ({ s: 1.6, n: 1, f: .72 }[(typeof SET !== 'undefined' && SET.capSpeed) || 'n'] || 1);
   const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
   capEl.className = 'on' + (n.who ? '' : ' narr');
-  capEl.innerHTML = (who ? `<span class="who ${radio ? 'radio' : hostile ? 'hostile' : ''}">${who}${radio ? ' · RADIO' : ''}</span>` : '') + n.text;
+  capEl.innerHTML = (who ? `<span class="who ${radio ? 'radio' : hostile ? 'hostile' : ''}" style="--sc:${speakerHue(who)}">${who}${radio ? ' · RADIO' : ''}</span>` : '') + n.text;
   if (radio) SFX.radio(); G.radioOn = radio;
 }
+// each speaker keeps one colour all game: the same name always hashes to the same hue (Tender's is lantern amber)
+function speakerHue(w) { if (w === 'TENDER') return '#f0a840'; let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},62%,72%)`; }
 const captionsBusy = () => !!capCur || queue.length > 0;
 let hintTimer = 0;
 function hint(text, t = 4) { hintEl.textContent = text; hintEl.classList.add('on'); hintTimer = t; }

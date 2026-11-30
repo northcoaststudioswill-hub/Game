@@ -1,12 +1,14 @@
 // ================================================================ UI and UX
 // Pause and settings, phone controls, tug panels, tutorial, objective marker, damage direction, warnings.
-const SET_DEF = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true, refl: true, tips: true };
+const SET_DEF = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true, refl: true, tips: true, capSpeed: 'n', capBox: false, capColor: true, font: 'game' };
 const SET = { ...SET_DEF };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('qb-settings') || '{}')); } catch (e) { }
 function saveSet() { try { localStorage.setItem('qb-settings', JSON.stringify(SET)); } catch (e) { } applySet(); }
 function applySet() {
   document.documentElement.classList.toggle('lefty', !!SET.lefty);
   document.documentElement.classList.toggle('capS', SET.cap === 's'); document.documentElement.classList.toggle('capL', SET.cap === 'l');
+  // reading: a box behind captions, one colour for every speaker or their own, and an easy-read font
+  document.documentElement.classList.toggle('capBox', !!SET.capBox); document.documentElement.classList.toggle('capPlain', SET.capColor === false); document.documentElement.classList.toggle('easyFont', SET.font === 'easy');
   if (AU.master) AU.master.gain.setTargetAtTime(MUTED ? 0 : SET.vol, AC.currentTime, .05);
 }
 const buzz = ms => { try { if (SET.buzz && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } if (SET.buzz !== false && typeof padRumble === 'function') padRumble(ms * 2, ms > 40 ? .8 : .45); };
@@ -20,7 +22,7 @@ function setPaused(on) {
   if (on) { $('pzh').textContent = fromTitle ? 'Settings' : 'Paused'; $('pzResume').textContent = fromTitle ? 'Back' : 'Resume'; $('pzRestart').hidden = fromTitle;
     $('pzWhere').textContent = fromTitle ? MD.label : `${MD.sub}${$('obj').textContent ? ' · ' + $('obj').textContent : ''}`; $('title').style.visibility = 'hidden'; } else $('title').style.visibility = '';
   if (AC) { if (on) AC.suspend(); else AC.resume(); }
-  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
+  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setCapSpeed').value = SET.capSpeed || 'n'; $('setCapBox').checked = !!SET.capBox; $('setCapColor').checked = SET.capColor !== false; $('setFont').value = SET.font || 'game'; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
@@ -30,6 +32,10 @@ if ($('pzRecord')) $('pzRecord').onclick = () => { setPaused(false); recordPanel
 $('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
 for (const [id, key, num] of [['setVol', 'vol', 1], ['setMus', 'music', 1], ['setSens', 'sens', 1]]) $(id).addEventListener('input', e => { SET[key] = parseFloat(e.target.value); saveSet(); });
 $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(); });
+$('setCapSpeed').addEventListener('change', e => { SET.capSpeed = e.target.value; saveSet(); });
+$('setCapBox').addEventListener('change', e => { SET.capBox = e.target.checked; saveSet(); });
+$('setCapColor').addEventListener('change', e => { SET.capColor = e.target.checked; saveSet(); });
+$('setFont').addEventListener('change', e => { SET.font = e.target.value; saveSet(); });
 $('setLefty').addEventListener('change', e => { SET.lefty = e.target.checked; saveSet(); });
 $('setBuzz').addEventListener('change', e => { SET.buzz = e.target.checked; saveSet(); buzz(30); });
 $('setRefl').addEventListener('change', e => { SET.refl = e.target.checked; saveSet(); });

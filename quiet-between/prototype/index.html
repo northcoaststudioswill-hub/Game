@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Quiet Between</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 :root{--ink:#eef0f2;--dim:#9aa3ab;--amber:#ffb347;--red:#ff5a4a;--cordon:#7fb4ff;--bg:#07090c}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#07090c}}
@@ -312,6 +312,11 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 .gpfocus{outline:2px solid var(--lantern)!important;outline-offset:3px;box-shadow:0 0 0 5px #f0a84033,0 0 18px #f0a84066!important}
 #chapters .ch.gpfocus b{color:var(--lantern)}
 .pad #touch{display:none!important}
+/* reading options: a box behind captions, speaker colours, an easy-read font */
+#cap .who,#cap .who.radio,#cap .who.hostile{color:var(--sc,var(--cordon))}.capPlain #cap .who{color:var(--cream)!important}
+.capBox #cap{background:#0b0f0fe6;padding:10px 16px 12px;border-radius:4px;box-shadow:inset 0 0 0 1px #e9dfc644;text-shadow:none}
+.easyFont #cap,.easyFont #cap .who,.easyFont #hint,.easyFont #obj,.easyFont .ov p,.easyFont .ov label,.easyFont #tblurb,.easyFont #chopts .opt,.easyFont #chq,.easyFont .pcard,.easyFont #tip,.easyFont #tut{font-family:"Atkinson Hyperlegible",Verdana,Tahoma,sans-serif!important;font-style:normal!important;letter-spacing:.01em}
+.easyFont #cap{line-height:1.5}
 /* crash report and safe-mode notice */
 #qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
   background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}
@@ -370,6 +375,10 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
     <label>Camera speed<input type="range" id="setSens" min="0.4" max="2" step="0.1"></label>
     <label>Graphics<select id="setGfx"><option value="high">High</option><option value="med">Medium</option><option value="low">Low (fastest)</option></select></label>
     <label>Captions<select id="setCap"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
+    <label>Caption speed<select id="setCapSpeed"><option value="s">Slow</option><option value="n">Normal</option><option value="f">Fast</option></select></label>
+    <label>Reading font<select id="setFont"><option value="game">The game's</option><option value="easy">Easy-read (Atkinson Hyperlegible)</option></select></label>
+    <label class="chk"><input type="checkbox" id="setCapBox"> Box behind captions</label>
+    <label class="chk"><input type="checkbox" id="setCapColor"> A colour for each speaker</label>
     <label class="chk"><input type="checkbox" id="setLefty"> Left-handed controls</label>
     <label class="chk"><input type="checkbox" id="setBuzz"> Vibrate on hits</label>
     <label class="chk"><input type="checkbox" id="setRefl"> Visor reflections</label>
