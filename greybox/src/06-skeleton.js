@@ -95,6 +95,7 @@
       }
       if (d.parent) {
         const v = new T.Vector3(d.p[0], d.p[1], d.p[2]), len = v.length();
+        g.userData.restP = v.clone();   // its rest offset, so a limb can stretch (STRETCH)
         const pr = defs.find((q) => q.name === d.parent).r * 0.72;
         const b = new T.Mesh(bone, boneMat);
         b.scale.set(pr, len, pr);
@@ -102,6 +103,7 @@
         b.quaternion.setFromUnitVectors(up, v.normalize());
         b.castShadow = true;
         parent.add(b);
+        g.userData.bone = b;
       }
     }
     // A block skull with a nose so facing direction reads at a glance.

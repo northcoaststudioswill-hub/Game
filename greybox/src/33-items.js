@@ -790,7 +790,7 @@
   // ---------- each frame
   let wasHuman = true;
   function updateItems(dt) {
-    if (!MOD.items) return;
+    if (!MOD.items) { if (ITEMS.cross) ITEMS.cross.style.display = MOD.stretch && STRETCH.aim > 0.5 ? 'block' : 'none'; return; }
     const it = ITEMS.hand, human = P.form === 'human' && !MORPH.on && ctrl === 'human';
     // changing shape: everything drops in a pile; back as herself nearby, she gathers it up
     if (!human && P.form !== 'human' && ITEMS.carried.length) {
@@ -847,7 +847,7 @@
     restHolstered(dt);
     for (let i = SPARKS.length - 1; i >= 0; i--) { SPARKS[i].t += dt; if (SPARKS[i].t > 0.25) SPARKS.splice(i, 1); }
     // crosshair
-    if (ITEMS.cross) ITEMS.cross.style.display = ITEMS.aim > 0.5 && it && !/melee|shield/.test(it.def.kind) ? 'block' : 'none';
+    if (ITEMS.cross) ITEMS.cross.style.display = (ITEMS.aim > 0.5 && it && !/melee|shield/.test(it.def.kind)) || (MOD.stretch && STRETCH.aim > 0.5) ? 'block' : 'none';
   }
   // Input from 07-input: use / aim / throw / next, and the E / X pick-up.
   function itemInput() {
@@ -867,12 +867,12 @@
     return false;
   }
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || !MOD.items) return;
+    if (e.pointerType !== 'mouse' || !(MOD.items || MOD.stretch)) return;
     if (e.button === 2) AIMIN.mouse = true;
-    if (e.button === 0 && document.pointerLockElement === canvas && ITEMS.hand) pressed.use = true;
+    if (e.button === 0 && document.pointerLockElement === canvas && (ITEMS.hand || (MOD.stretch && stretchOn()))) pressed.use = true;
   });
   window.addEventListener('pointerup', (e) => { if (e.button === 2) AIMIN.mouse = false; });
-  canvas.addEventListener('contextmenu', (e) => { if (MOD.items) e.preventDefault(); });
+  canvas.addEventListener('contextmenu', (e) => { if (MOD.items || MOD.stretch) e.preventDefault(); });
   window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && MOD.items && !PM.on) { e.preventDefault(); pressed.itemNext = true; } });
   // Touch: USE, AIM (hold) and ITEM buttons beside the pad, and a crosshair and photo flash for everyone.
   (function itemUI() {
@@ -898,8 +898,8 @@
     document.body.appendChild(flash); ITEMS.flashEl = flash;
   })();
   function refreshItemUI() {
-    const show = MOD.items && ITEMS.carried.length > 0;
-    for (const [k, b] of Object.entries(ITEMS.btn)) if (b) b.style.display = show && (k === 'item' || ITEMS.hand) ? '' : 'none';
+    const show = MOD.items && ITEMS.carried.length > 0, stretchy = MOD.stretch && stretchUnlocked();
+    for (const [k, b] of Object.entries(ITEMS.btn)) if (b) b.style.display = (show && (k === 'item' || ITEMS.hand)) || (stretchy && k !== 'item') ? '' : 'none';
     if ($('bThrow') && ITEMS.hand) $('bThrow').textContent = 'Throw item';
     else if ($('bThrow') && $('bThrow').textContent === 'Throw item') $('bThrow').textContent = 'Throw ball';
     if (typeof uiKey !== 'undefined') uiKey = '';
@@ -921,9 +921,15 @@
     for (const type of C.start || []) { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; }
     refreshItemUI();
   }
-  function itemHintList() {   // for the hints line while she holds something
+  function itemHintList() {   // for the hints line while she holds something (or stretch hints with empty hands)
     const it = ITEMS.hand;
-    if (!MOD.items || !it || ctrl !== 'human' || P.form !== 'human') return [];
+    if (ctrl !== 'human' || P.form !== 'human') return [];
+    if ((!MOD.items || !it) && MOD.stretch && stretchUnlocked()) {
+      if (device === 'pad') return [['X', 'stretch: swing in the air, grab at range'], ['LT', 'aim it'], ['B + X', 'slingshot']];
+      if (device === 'touch') return [];
+      return [['F', 'stretch: swing in the air, grab at range'], ['right mouse', 'aim it'], ['C + F', 'slingshot'], ['C then Space', 'spring jump']];
+    }
+    if (!MOD.items || !it) return [];
     const aimWord = /melee|shield|chain/.test(it.def.kind) ? 'guard' : it.def.kind === 'phone' ? 'frame' : 'aim';
     const useWord = { melee: 'swing', chain: 'swing', shield: 'bash', bow: 'shoot', gun: 'fire', rope: 'throw hook', light: 'light', phone: 'photo' }[it.def.kind];
     if (device === 'pad') return [['X', useWord], ['LT', aimWord], ['LT+RB', 'throw it'], ['→', 'next item']];

@@ -395,8 +395,10 @@
       const k = Math.exp(-({ slide: 1.6, roll: 1.0, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20 }[T0]) * dt);
       P.vel.x *= k; P.vel.z *= k;
     } else {
-      P.vel.x = damp(P.vel.x, wx * top, rate, dt);
-      P.vel.z = damp(P.vel.z, wz * top, rate, dt);
+      P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
+      const steer = P.flingT > 0 ? rate * 0.06 : rate;   // flung (a slingshot, a swing let go): steer gently, keep the speed
+      P.vel.x = damp(P.vel.x, wx * top, steer, dt);
+      P.vel.z = damp(P.vel.z, wz * top, steer, dt);
       if (mag > 0.05) {
         const want = Math.atan2(wx, wz);
         let d = want - P.yaw;
@@ -426,6 +428,7 @@
         P.jumpKind = crouchJump ? 'high' : sp > 5.8 ? 'long' : sp > 2.5 ? 'run' : 'stand';
         P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1) * (1 + TUNE.catJump * shiftK('legs'));   // cat legs spring higher
         if (P.jumpKind === 'long') { P.vel.x *= 1.08; P.vel.z *= 1.08; }
+        if (crouchJump && stretchOn()) { P.vel.y *= 1.45; STRETCH.spring = 1; sfx('stretch', 0.8, P.pos); }   // stretchy legs: a spring jump
         P.lead = Math.sin(anim.phase) > 0 ? 1 : -1;
         P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.airT = 0;
         sfx('jump');

@@ -37,6 +37,7 @@ again when a game wants an update.
 | shifts | Partial shifts: cat legs, glide wings, gecko grip, balance tail |
 | powers | Command powers: snare, vine, root launch, root wall, and each beast form's own |
 | shibaTail | The Shiba form's stretchy tail |
+| stretch | Stretchy arms and legs: swing, grab and yank, slingshot, spring jump (a power: `power:stretch`) |
 | items | Weapons and tools: melee, bow, slingshot, taser, riot shield, rope and hook, flashlight, phone, chain, nunchucks, cable whip |
 
 Always there: the hero rig (530 joints) with all its movement, reactions, ragdoll and emotes, the camera, input on
@@ -79,6 +80,7 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `apartment(x, z)`, `walkUp(x, z, floors)`, `shop(x, z)`, `subway(x, z, length)` | Ready-made interiors: a lobby and a flat with a fire escape; a walk-up with a stairwell, corridor and rooms on each storey and roof access; a shop with aisles and a back room; street stairs down to a platform with a track trench (it cuts a hole in the floor) |
 | `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90); returns its meshes |
 | `sound(name, src, opts)`, `sfx(name, k, pos)`, `footstep(pos, weight, pace, paw)`, `impact(pos, speed, mass, material)`, `surface(boxOrArea, kind)`, `surfaceAt(x, y, z)`, `volume(v)` | Positional sound, surfaces and your own audio files: see Sound below |
+| `stretch(limb, k)` | Stretch a limb by hand: see Stretch below |
 | `quality(tier)`, `renderStats()` | Shadow quality (auto, high, medium, low) and draw-call numbers: see Performance below |
 | `item(type, x, y, z, yaw)`, `give(type, draw)`, `take(type)`, `draw(type)`, `held()`, `inventory()`, `itemTypes()`, `defineItem(name, def)`, `onItemUse(fn)` | Weapons and tools: see Items below |
 | `attachModel(target, url, opts)`, `swapPiece(target, url, opts)`, `loadModel(url)`, `modelView(v)`, `detachModel(r)`, `onModelDrop(fn)`, `boneMaps` | Real art over the greybox: see Assets below |
@@ -87,6 +89,24 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
 | `toast(text)`, `say(text)` | A message, a speech bubble |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
+
+### Stretch (module `stretch`, ability `power:stretch`)
+
+Her arms and legs stretch like a rubber superhero's. The skeleton itself stretches: each joint's offset and its bone
+grow, and a long reach threads extra joints along the limb, so it stays a skeleton. Swings, grabs and the slingshot work
+with empty hands (an item in hand keeps its own controls).
+
+| Move | Keyboard | Controller | Touch |
+| --- | --- | --- | --- |
+| Swing: an arm shoots to a high point ahead; F again lets go, jump lets go with a boost | F / left click in the air | X in the air | USE |
+| Grab and yank the nearest thing 2.5-16 m ahead (people, props, creatures, items, drones; a car pulls her instead) | F | X | USE |
+| Aimed: grab what the crosshair is on, or swing from the wall it is on; still aiming when it arrives: fling it | hold right mouse + F | hold LT + X | hold AIM + USE |
+| Slingshot: both hands plant ahead, she pulls back, then launches (F again fires early) | C + F | B + X | CROUCH + USE |
+| Spring legs: a much higher crouch jump | C, then Space | B, then A | CROUCH, then JUMP |
+
+Launches and swing releases keep their speed: steering in the air is gentle for a moment afterwards. In a new game:
+`modules: { stretch: true }`, then `kit.unlock('power', 'stretch')` when she earns it (or list it in `hero.abilities`).
+`kit.stretch('armL' | 'armR' | 'legL' | 'legR', k)` stretches a limb by hand (`1` is rest), for cutscenes or your own moves.
 
 ### Items: weapons and tools (module `items`)
 
@@ -241,8 +261,8 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 ### Tests
 
-`tests/` runs the kit in a headless browser: 34 checks of movement, forms, powers, security, the template game and its
-four bodies, interiors, model swapping, items, batching and sound. The game is stepped at a fixed 60 fps without drawing
+`tests/` runs the kit in a headless browser: 40 checks of movement, forms, powers, security, the template game and its
+four bodies, interiors, model swapping, items, batching, sound and stretch. The game is stepped at a fixed 60 fps without drawing
 (`greybox.test.step`), so the results don't depend on the machine.
 
     cd tests && npm install && npx playwright install chromium   # once
@@ -681,6 +701,7 @@ them.
 | greybox-v7 | `b853745` | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
 | greybox-v8 | `3c52780` | Performance: instanced skeletons, merged static level, cheaper camera check, shadow quality tiers with auto step-down |
 | greybox-v9 | `79d2d26` | Sound: positional with wall and indoor muffling, footsteps and landings by surface and weight, impacts by material, swappable audio files |
+| greybox-v10 | (this commit) | Test suite in the repo (stepped, 40 checks); stretch power: stretching arm and leg skeletons, swing, grab and yank, slingshot, spring jump |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

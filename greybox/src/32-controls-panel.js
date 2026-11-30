@@ -38,6 +38,13 @@
       ['Throw the item in your hand', 'T', 'RB while holding LT', 'Throw item'],
       ['Next item (holsters on back and hips, then empty hands)', 'Tab', 'D-pad right', 'ITEM']
     ],
+    'Stretch (power, hands empty)': [
+      ['Swing: shoot an arm to a high point (F again or jump to let go, jump keeps the speed)', 'F or left click in the air', 'X in the air', 'USE in the air'],
+      ['Grab and yank the nearest thing 2.5-16 m ahead (close up it is still a kick)', 'F', 'X', 'USE'],
+      ['Aim the stretch: grab what the crosshair is on, or swing from that wall; still aiming when it arrives: fling it', 'Hold right mouse, then F', 'Hold LT, then X', 'Hold AIM, then USE'],
+      ['Slingshot: both hands plant ahead, pull back, launch (F again to fire early)', 'C + F', 'B + X', 'CROUCH + USE'],
+      ['Spring jump on stretching legs', 'C, then Space', 'B, then A', 'CROUCH, then JUMP']
+    ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],
       ['Gallop / boost', 'Shift', 'RT', 'SPRINT'],
@@ -103,6 +110,7 @@
     let html = '';
     for (const [title, rows] of Object.entries(CONTROLS)) {
       if (title.startsWith('Items') && !MOD.items) continue;
+      if (title.startsWith('Stretch') && !MOD.stretch) continue;
       html += '<h2>' + title + '</h2><div class="scroll"><table><thead><tr><th>Action</th><th>Keyboard</th><th>Xbox controller</th><th>Touch</th></tr></thead><tbody>';
       for (const r of rows) html += '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>';
       html += '</tbody></table></div>';

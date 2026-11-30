@@ -21,7 +21,7 @@
     if (ctrl !== 'human') { const f = ctrlFocus(); tx = f.x; ty = f.y; tz = f.z; }
     else if (P.form !== 'human') { const f = heroFocus(); tx = f.x; ty = f.y; tz = f.z; }
     if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }
-    const aimK = MOD.items && ctrl === 'human' && P.form === 'human' && !PM.on ? ITEMS.aim : 0;
+    const aimK = ctrl === 'human' && P.form === 'human' && !PM.on ? Math.max(MOD.items ? ITEMS.aim : 0, MOD.stretch ? STRETCH.aim : 0) : 0;
     if (aimK > 0.01) { tx += Math.cos(cam.yaw) * 0.55 * aimK; tz -= Math.sin(cam.yaw) * 0.55 * aimK; ty += 0.2 * aimK; }   // over her right shoulder   // orbit the selected joint
     const follow = riding || PM.on ? 20 : 14;
     cam.target.set(damp(cam.target.x, tx, follow, dt), damp(cam.target.y, ty, PM.on ? 20 : 10, dt), damp(cam.target.z, tz, follow, dt));

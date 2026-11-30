@@ -5,7 +5,7 @@ window.GREYBOX_CONFIG = {
   modules: {
     yard: false, city: false, cityLife: false, security: false,
     mount: false, dog: false, critters: false, props: false, physicsToys: false, goals: false,
-    shapeshift: false, shifts: false, powers: false, shibaTail: false, items: false
+    shapeshift: false, shifts: false, powers: false, shibaTail: false, items: false, stretch: false
   },
   forms: [],
   hero: {

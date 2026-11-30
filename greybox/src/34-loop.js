@@ -36,6 +36,7 @@
         if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
         rig.visible = true;
         if (P.carry) dropProp(false);
+        if (MOD.stretch) { STRETCH.swing = STRETCH.yank = STRETCH.sling = null; for (const S of ['L', 'R']) STRETCH.arms[S].state = 'idle'; }
         if (MOD.items) { ITEMS.act = null; ITEMS.grapple = null; for (const it of ITEMS.world) if (it.home) { it.pos.copy(it.home); it.rot.set(0, it.homeYaw, 0); settleItem(it); } }
         tailReset(); shiftReset();
         if (MOD.mount) resetMount();
@@ -46,6 +47,7 @@
       }
       if (ctrl === 'human' && P.form === 'human' && !MORPH.on) {
         itemInput();   // use, aim, throw, next item (before the kick and the ball claim those keys)
+        if (MOD.stretch) stretchInput();   // empty hands: swing, yank, slingshot
         if (input.call) druidCommand();
         if (!riding) shiftInput();
         if (input.throwBall) throwBall();
@@ -64,6 +66,7 @@
             opts.sort((a, b) => a[0] - b[0]);
             if (opts.length) opts[0][1]();
             else if (MOD.items && device === 'pad' && ITEMS.hand) useItem();   // X with nothing to pick up: use what she holds
+            else if (MOD.stretch && device === 'pad') stretchAction();
           }
         }
       }
@@ -84,6 +87,7 @@
           Object.assign(input, saved);
         }
       }
+      if (MOD.stretch) updateStretch(dt);
       if (MOD.mount) updateMount(dt);
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
       if (MOD.dog) updateDog(dt);
@@ -106,7 +110,7 @@
       updateTopplers(dt);
       updateShift(dt);
       updateReactions(dt);
-      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); if (MOD.items) poseItem(dt, now / 1000); }
+      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); if (MOD.items) poseItem(dt, now / 1000); if (MOD.stretch) poseStretch(dt); }
       if (MOD.mount) poseMount(dt, now / 1000);
       if (MOD.dog) poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
@@ -196,6 +200,7 @@
     abilities: () => [...ABIL],
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
     loadModel, attachModel, swapPiece, boneMaps: BONE_MAPS,
+    stretch: (limb, k) => { if (!LIMBS[limb]) throw new Error('kit.stretch: armL, armR, legL or legR'); STRETCH.manual[limb] = k && k !== 1 ? k : 0; },
     item: (type, x, y, z, yaw) => placeItem(type, x, y, z, yaw),
     give: (type, draw) => { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; if (draw !== false && !ITEMS.hand) setHand(it); refreshItemUI(); return it; },
     take: (type) => { const it = ITEMS.carried.find((o) => o.type === type); if (!it) return false; if (ITEMS.hand === it) setHand(null); ITEMS.carried.splice(ITEMS.carried.indexOf(it), 1); it.root.removeFromParent(); if (it.cg) it.cg.removeFromParent(); refreshItemUI(); return true; },
@@ -219,7 +224,7 @@
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET, items: ITEMS, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS, stretch: STRETCH, batch: BATCH, quality: QL, sound: SFX };   // for poking at from the console
   window.greybox.test = {   // for automated tests: deterministic steps instead of real time
     hold: (on) => { TEST.hold = on !== false; },
     step: (n, opts) => {   // run n frames of opts.dt (default 1/60 s); opts.render draws the last one

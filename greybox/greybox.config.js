@@ -17,7 +17,8 @@ window.GREYBOX_CONFIG = {
     shifts: true,       // partial shifts: cat legs, glide wings, gecko grip, balance tail
     powers: true,       // Command powers: snare, vine, root launch, root wall, and each beast's own
     shibaTail: true,    // the Shiba form's stretchy tail
-    items: true         // weapons and tools: melee, bow, taser, shield, rope, flashlight, phone, chains
+    items: true,        // weapons and tools: melee, bow, taser, shield, rope, flashlight, phone, chains
+    stretch: true       // stretchy arms and legs: swing, grab and yank, slingshot, spring jump
   },
   forms: ['shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'],
   hero: {
