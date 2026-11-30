@@ -8,13 +8,13 @@ King's plan.
 
 ## The Five (Caelum's sworn circle)
 - **Caelum**, Lord of Dusk, at their head (the Rhysand role).
-- **Bram**, the general and brawler; runs the Training Ring; the big brother (the Cassian role).
+- **Garrick**, the general and brawler; runs the Training Ring; the big brother (the Cassian role).
 - **Iris**, cheerful, fierce, reads truth and threads of fate (the Mor role).
 - **Thane**, keeper of the Library, far older than he looks, with a theory about everything (the Amren role).
-- **The spymaster** (name to choose), quiet, made of shadows and secrets (the Azriel role).
+- **Vesper**, the spymaster, quiet, made of shadows and secrets (the Azriel role).
 
 ## Beats
-1. **The Ring.** Bram teaches her to fight properly: **guard and parry** (hold to guard, tap just before a hit to
+1. **The Ring.** Garrick teaches her to fight properly: **guard and parry** (hold to guard, tap just before a hit to
    parry; a parry staggers and opens a counter), then his **glass pit**, a timed run of jumps and dashes.
 2. **The Library and reading the light.** Thane explains why her paint becomes real: when she died, every House's
    Lord gave her a little of their light, and it answers to what she imagines. New paint use: **the lantern**, a
@@ -22,17 +22,17 @@ King's plan.
    becomes learning to paint with intent.)
 3. **The Tether, spoken.** Caelum can speak in her mind along the Tether; she learns to **shield** it (a short
    sequence that becomes a defence against the Iron King's glass-whispers later).
-4. **The spymaster's report.** In shadow, on the roofs: the Iron King's glass is waking in the north, and he wants
+4. **Vesper's report.** In shadow, on the roofs: the Iron King's glass is waking in the north, and he wants
    two things the Dawn House keeps (the source's Book and Cauldron thread, in our names: the two halves of the
    Accord stone's oldest text).
 5. **Night: the north wall.** The first **glasslings** come over the wall: the Eclipse's glass with the Iron King's
    mark on it, splintering when cut and re-forming unless painted light touches the shards. The Five fight beside
-   her, each with one power the player can read (Bram's shield-bash, Iris calling where the next climbs, Thane's
-   lanterns, the spymaster's shadows).
+   her, each with one power the player can read (Garrick's shield-bash, Iris calling where the next climbs, Thane's
+   lanterns, Vesper's shadows).
 6. **The boss: the Glasswright's Hound**, sent to find her; its glass only melts in painted light.
 7. **Iris's vision.** Iron reaching south, toward a village Below. Wren knows which one: Nessa and Lissa. (Their
    fate belongs to the Iron King's arc, as the sisters' does in the source.)
-8. **The evening** (bonds): Bram, Iris, Thane, the spymaster or Caelum; a short scene and a heart each.
+8. **The evening** (bonds): Garrick, Iris, Thane, Vesper or Caelum; a short scene and a heart each.
 9. **The hook.** At first light, gold on the horizon: Rowan's herald at the gate under a flag of truce, asking for
    her by her Dawn name, Aurelle.
 
@@ -47,7 +47,7 @@ King's plan.
 The Training Ring and glass pit; the Library (vertical, galleries and ladders); the rooftops by night; the north
 wall and its wall-walk; the Five's house in the city. All in Starhaven, now readying for a siege.
 
-## To decide
-- The spymaster's name.
-- How close to follow the source's later turns (the Cauldron, the sisters, Wren returning to the Dawn as a spy) in
-  Chapters 3 to 5.
+## Decided
+- The spymaster is **Vesper**.
+- Chapters 3 to 5 follow the source's major turns, reworked into our world: a journey to another House's court, the
+  attack on the city, the Cauldron, the sisters changed, and Wren going back to the Dawn as a spy.

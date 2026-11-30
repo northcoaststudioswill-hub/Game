@@ -178,8 +178,8 @@
         const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -armR * 0.9; wr.add(palm); S.gfx.ink(palm, 0.5);
         const wb = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.22, 8, 6), hm); wb.position.set(-sd * armR * 0.18, armR * 0.1, -armR * 0.52); wr.add(wb);   // the knob of the wrist
         J['fingers' + n] = [];
-        for (let f = 0; f < 4; f++) { const fz = armR * (0.5 - f * 0.33), fl = armR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = armR * (0.17 - f * 0.012);
-          const base = new THREE.Group(); base.position.set(0, -armR * 1.72, fz); base.rotation.z = sd * 0.06; wr.add(base);
+        for (let f = 0; f < 4; f++) { const fz = armR * (0.52 - f * 0.345), fl = armR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = armR * (0.135 - f * 0.01);   /* slimmer, with a little air between them */
+          const base = new THREE.Group(); base.position.set(0, -armR * 1.72, fz); base.rotation.set((1.5 - f) * 0.07, 0, sd * 0.06); wr.add(base);   /* fanned a touch */
           const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 3, 6), hm); s1.position.y = -fl * 0.55; base.add(s1);
           const mid = new THREE.Group(); mid.position.y = -fl * 1.08; base.add(mid); const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 0.9, fl * 0.8, 3, 6), hm); s2.position.y = -fl * 0.45; mid.add(s2);
           J['fingers' + n].push({ base, mid }); }
@@ -615,8 +615,8 @@
     if (style === 'wren') {   // a side-swept fringe, two locks framing her face, a fall of hair behind, and the braid
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
         [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
-          lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7 }));   // falling from the parting, down and across, ending above her right brow
-        for (const sd of [-1, 1]) lock({ at: at(sd * 0.66, 0.42, 0.42), dir: V(sd * 0.12, -1, 0.22), len: r * 1.35, w0: r * 0.09, w1: r * 0.025, n: 7, stiff: 0.32, col: sd > 0 ? hl : hc, weight: 0.5 });
+          lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7, inkW: 0.25 }));   /* a fine line only: they are strands, not straps */   // falling from the parting, down and across, ending above her right brow
+        for (const sd of [-1, 1]) lock({ at: at(sd * 0.66, 0.42, 0.42), dir: V(sd * 0.12, -1, 0.22), len: r * 1.35, w0: r * 0.09, w1: r * 0.025, n: 7, stiff: 0.32, col: sd > 0 ? hl : S.shade(hc, 1.08), weight: 0.5, inkW: 0.25 });
       } else
       [[-0.45, 0.55, 0.78, -0.1, 0.55], [-0.1, 0.72, 0.8, 0.05, 0.62], [0.28, 0.7, 0.78, 0.25, 0.5], [0.58, 0.48, 0.72, 0.4, 0.42]].forEach(([x, y, z, dx, l], i) =>
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
@@ -923,7 +923,7 @@
       set('spine', -0.04 * r, -0.5, 0); set('chest', -p * 0.2, 0, 0); set('neck', p * 0.4, 0.45, 0); }
     // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
     if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
-      const holdD = (m === 'attack' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.45;
+      const holdD = (m === 'attack' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.32;
       st['curl' + n] = S.damp(st['curl' + n] == null ? 0.45 : st['curl' + n], c, 12, dt); const cv = st['curl' + n];
       J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
       J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;

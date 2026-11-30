@@ -284,8 +284,8 @@
     // soft round flakes in three sizes: near ones larger and blurrier, so the snow has depth
     const sz = new Float32Array(n); for (let i = 0; i < n; i++) sz[i] = [0.07, 0.11, 0.18][i % 3] * (0.8 + Math.random() * 0.4); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { op: { value: 0.9 } },
-      vertexShader: 'attribute float sz; varying float vB; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z; vB = clamp(1.0 - d / 6.0, 0.0, 1.0); gl_PointSize = sz * 520.0 / d * (1.0 + vB * 1.5); }',
-      fragmentShader: 'uniform float op; varying float vB; void main(){ float r = length(gl_PointCoord - 0.5); float a = 1.0 - smoothstep(mix(0.42, 0.12, vB), 0.5, r); if (a <= 0.0) discard; gl_FragColor = vec4(1.0, 1.0, 1.0, a * op * mix(1.0, 0.5, vB)); }' });
+      vertexShader: 'attribute float sz; varying float vB; varying float vN; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z; vB = clamp(1.0 - d / 6.0, 0.0, 1.0); vN = smoothstep(0.5, 1.6, d); gl_PointSize = min(sz * 520.0 / max(d, 0.3) * (1.0 + vB * 0.8), 34.0); }',   /* a flake right at the lens fades away rather than filling the view */
+      fragmentShader: 'uniform float op; varying float vB; varying float vN; void main(){ float r = length(gl_PointCoord - 0.5); float a = (1.0 - smoothstep(mix(0.42, 0.12, vB), 0.5, r)) * vN; if (a <= 0.01) discard; gl_FragColor = vec4(1.0, 1.0, 1.0, a * op * mix(1.0, 0.5, vB)); }' });
     const pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
   }
   W.tick = function (dt, t) {
