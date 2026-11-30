@@ -238,7 +238,7 @@
   }
   S.objective = objective;
   // out through the Lethe: the marker leads in at the side door, across the bar and out the front, not through the wall
-  function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -2.6, y: 0, z: 26 }; }
+  function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -5.4, y: 0, z: 26 }; }   // just inside the side door, so following it takes you through
   function quayGoal() { return pl.pos.x > 46.4 && pl.pos.z > -5.6 ? { x: 48, y: 0, z: -8.5 } : { x: 29.5, y: 0, z: -8.5 }; }
   function setFlag(k) { F[k] = 1; save(); objective(); }
 
