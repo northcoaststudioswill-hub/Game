@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await ev(() => { const L = [...document.querySelectorAll('#title-btns button')].filter(b => !b.hidden); });
   for (let i = 0; i < 6 && await ev(() => document.querySelector('#title .navf') && document.querySelector('#title .navf').id !== 'start'); i++) await press('DOWN');
   await press('A'); await page.waitForTimeout(400);
-  check('A on BEGIN opens How to play, showing the controller', await ev(() => document.getElementById('howto').classList.contains('show') && /LB/.test(document.querySelector('#howto .h-body').textContent)));
+  check('A on BEGIN opens How to play, showing the controller', await ev(() => document.getElementById('howto').classList.contains('show') && /Left stick/.test(document.querySelector('#howto .h-body').textContent)));
   await shot('howto');
   await press('A'); await page.waitForTimeout(300);
   check('A closes it and the story starts', await ev(() => !document.getElementById('howto').classList.contains('show') && SH.story.step != null || document.getElementById('dialog').classList.contains('show')));

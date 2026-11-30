@@ -50,9 +50,16 @@
   };
   let howDev = 'keys';
   function howtoTab(d) { howDev = DEVS[(DEVS.indexOf(howDev) + d + 3) % 3]; $('howto').querySelector('.h-body').innerHTML = U.controlsHTML(howDev); S.audio.sfx('talk'); }
+  // the first time: only what she needs in the first minute, big and clear, and a plain way on. The rest is taught
+  // when it matters, and all of it is in MENU, CONTROLS.
+  U.howtoHTML = function (dev) {
+    const five = CTRL[dev].filter(r => /^(Move|Look|Talk, look, give|Strike|Roll out of the way)$/.test(r[0]));
+    const go = dev === 'pad' ? '<k class="pa">A</k> Let\'s go' : dev === 'keys' ? '<k>E</k> or click: let\'s go' : 'Tap to begin';
+    return '<div class="c-devs">' + DEVS.map(d => `<button data-dev="${d}" class="${d === dev ? 'on' : ''}">${DEVN[d]}</button>`).join('') + '</div><table class="c-tab h-five">' + five.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('') + '</table>'
+      + '<p class="c-tip">The bow, the parry and painting are shown to you as you need them. Every control is in MENU, CONTROLS.</p><p class="h-go">' + go + '</p>'; };
   U.howto = function () {
-    howDev = S.input.device || 'keys'; const el = $('howto'); el.querySelector('.h-body').innerHTML = U.controlsHTML(howDev); el.classList.add('show'); document.body.classList.add('talking');
-    el.onclick = e => { const d = e.target.closest('[data-dev]'); if (d) { howDev = d.dataset.dev; el.querySelector('.h-body').innerHTML = U.controlsHTML(howDev); return; } U.howtoClose(); };
+    howDev = S.input.device || 'keys'; const el = $('howto'); el.querySelector('.h-body').innerHTML = U.howtoHTML(howDev); el.classList.add('show'); document.body.classList.add('talking');
+    el.onclick = e => { const d = e.target.closest('[data-dev]'); if (d) { howDev = d.dataset.dev; el.querySelector('.h-body').innerHTML = U.howtoHTML(howDev); return; } U.howtoClose(); };
     return new Promise(res => { howDone = res; if (S.test && S.test.auto) setTimeout(U.howtoClose, 40); });
   };
   U.howtoClose = function () { if (!howDone) return; const f = howDone; howDone = null; $('howto').classList.remove('show'); S.audio.sfx('ui'); try { localStorage.setItem('starhaven3d.howto', '1'); } catch (e) {} U.syncTalk(); f(); };
@@ -112,7 +119,11 @@
     if (/\?$/.test(text)) return 'ask';
     return 'calm';
   };
+  // 'go on' on whatever she is played with: the A button, E or a click, or a tap
+  U.contHTML = (what) => { const d = S.input.device; return d === 'pad' ? '<k class="pa">A</k> ' + (what || '') + ' &#9656;' : d === 'keys' && !S.input.touch ? '<k>E</k> / click ' + (what || '') + ' &#9656;' : 'TAP ' + (what || '') + ' &#9656;'; };
+  U.contRefresh = () => { const n = $('d-next'); if (n) n.innerHTML = U.contHTML(); const pg = $('page') && $('page').querySelector('small'); if (pg) pg.innerHTML = U.contHTML('to turn the page'); };
   U.say = function (who, text, expr) {
+    U.contRefresh();
     const d = $('dialog'), narr = who === 'narr'; document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
@@ -146,6 +157,7 @@
   };
   // a page of her journal: a drawing and a few words, for the moments that should be still
   U.page = function (title, draw, text) {
+    U.contRefresh();
     const pg = $('page'); pg.querySelector('h3').textContent = title; pg.querySelector('p').textContent = text || '';
     const c = pg.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (draw) draw(g, c.width, c.height); c.style.display = draw ? '' : 'none';
     document.body.classList.add('talking'); pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
