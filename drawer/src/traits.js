@@ -80,7 +80,7 @@ function gaitPose(t, moving, sp) {
 }
 
 // ---- one-off moves: attacks (wind-up then follow-through) and emotes ----
-const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3, whip: 0.42, headbutt: 0.36, chop: 0.48, clap: 0.34, stretch: 0.36, spinhalf: 0.28 };
+const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3, whip: 0.42, headbutt: 0.36, chop: 0.48, clap: 0.34, stretch: 0.36, spinhalf: 0.28, getup: 0.6 };
 function toyAct(t, kind) { if (!t) return; t.act = { kind, t: 0, d: ACT_LEN[kind] || 0.3 }; if (kind === 'punch' || kind === 'chop' || kind === 'lunge') t.punchSide = -(t.punchSide || 1); }
 const EMOTES = { u: 'wave', r: 'taunt', dn: 'sulk', l: 'dance' };
 const EMOTE_TEXT = { wave: 'HI!', taunt: 'HA-HA!', sulk: 'HMPH.', dance: '♪ ♪', cheer: 'YES!', gasp: '!!' };
@@ -102,6 +102,7 @@ function actTick(t, dt) {
     if (a.kind === 'chop') { t.wob.rotation.x += k < 0.45 ? -k / 0.45 * 0.5 : -0.5 + Math.min(1, (k - 0.45) / 0.2) * 1.2 - Math.max(0, k - 0.65) / 0.35 * 0.7; if (k > 0.55 && k < 0.7) { const q = 0.82; t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); } }
     if (a.kind === 'clap') { t.wob.rotation.x += Math.sin(k * Math.PI) * 0.3; t.wob.position.y += Math.sin(k * Math.PI) * 0.15; if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(k * Math.PI * 3) * 1.2)); }
     if (a.kind === 'stretch') { const q = 1 + Math.sin(k * Math.PI) * 0.35; t.wob.scale.set(1 / Math.sqrt(q), 1, q); t.wob.rotation.x += Math.sin(k * Math.PI) * 0.35; }
+    if (a.kind === 'getup') getupTick(t, k);
     if (a.kind === 'spinhalf') t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI;
     if (a.kind === 'roll') { t.wob.rotation.x += a.t * 16; t.wob.scale.multiplyScalar(0.85); }
     if (a.t >= a.d) t.act = null;

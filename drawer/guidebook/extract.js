@@ -8,6 +8,6 @@ const { chromium } = require('playwright'); const fs = require('fs');
       cast: CAST, traits: TRAITS, attacks: ATTACKS, specials: SPECIALS, perks: PERKS, hidden: HIDDEN, fav: FAV_HANGOUT, catchp: CATCH, win: WINLINE, lose: LOSELINE, taunt: TAUNT, hurt: HURT, dance: DANCE, eyes: EYEPERS,
       minis: Object.fromEntries(Object.entries(MINIS).map(([k, m]) => [k, { name: m.name, kind: m.kind, how: m.how, controls: m.controls, duel: !!m.duel, teams: !!m.teams }])),
       tricks: Object.fromEntries(Object.entries(TRICKS).map(([k, t]) => [k, { name: t.name, price: t.price, short: t.short }])), junk: JUNK.map(j => j[0]),
-      hangPool: HANG_POOL, rivals: RIVALS, placeFans: PLACE_FANS, placeCoins: PLACE_COINS, callHand: CALL_HAND,
+      tech: TECH, stance: STANCE, getup: GETUP_LINE, friends: FRIENDS, moods: MOOD_LINES, hangPool: HANG_POOL, rivals: RIVALS, placeFans: PLACE_FANS, placeCoins: PLACE_COINS, callHand: CALL_HAND,
     }; });
   fs.writeFileSync(process.argv[2], JSON.stringify(d)); console.log(Object.keys(d.minis).length, 'minis', d.loop.length, 'spaces'); await b.close(); })();

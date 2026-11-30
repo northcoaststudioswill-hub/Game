@@ -73,7 +73,7 @@ function runMinigame(id, seats, label) {
           glass(x - 105, 420, 210, 280, COLORS[s]);
           if (teams) txt(teams[0].includes(s) ? 'RED TEAM' : 'BLUE TEAM', x, 440, 15, teams[0].includes(s) ? '#ff7a70' : '#7fb0ff', 'center', 4);
           txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, 660, 20, COLORS[s], 'center', 5);
-          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); }
+          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); const tc = TECH[SEATS[s].char]; if (tc) txt('Tech: ' + tc.name, x, teams ? 504 : 488, 13, '#9fd8ff', 'center', 3); }
           const cb = crowdBoost(s); if (cb > 0.005) txt(`crowd boost +${Math.round(cb * 100)}%`, x, 712 - 16, 14, '#ffe680', 'center', 4);
           txt(ready[s] ? 'READY!' : 'press A', x, 686, 18, ready[s] ? '#7dff8a' : '#fff', 'center', 5);
         });
@@ -142,12 +142,22 @@ function winnerScreen(p) {
   return new Promise(res => {
     let t = 0;
     const standings = G.players.slice().sort((a, b) => (b === p) - (a === p) || b.fans - a.fans || b.coins - a.coins);
+    // the victory party: everyone reacts in character. Rivals sulk, friends celebrate, the Remote rates it.
+    const react = standings.map((q, i) => {
+      if (i === 0) return { kind: 'win', line: WINLINE[q.char] };
+      const fr = friendOf(q.char, p.char), rv = rivalLine(q.char, p.char);
+      if (fr) return { kind: 'friend', line: fr[0] };
+      if (rv) return { kind: 'rival', line: rv[0] };
+      if (q.char === 'remote') return { kind: 'clap', line: 'TWO STARS.' };
+      return { kind: 'clap', line: pick(['GOOD GAME!', 'NICE ONE!', 'YOU EARNED IT.', 'NEXT TIME, THOUGH.']) };
+    });
+    react.forEach((r, i) => setTimeout(() => babble(standings[i].char, 4), 600 + i * 700));
     scene = {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
         const want = [{ id: p.char, look: SEATS[p.seat].look, dance: true, p: new THREE.Vector3(0, 0, 0.5), scale: 2.1, cheer: true, mood: 'big', yaw: Math.sin(T) * 0.4 }];
-        standings.slice(1).forEach((q, i) => want.push({ id: q.char, look: SEATS[q.seat].look, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: 'sad', yaw: 0 }));
+        standings.slice(1).forEach((q, i) => { const r = react[i + 1]; want.push({ id: q.char, look: SEATS[q.seat].look, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: r.kind === 'rival' ? 'grit' : r.kind === 'friend' ? 'big' : 'happy', dance: r.kind === 'friend', cheer: r.kind === 'clap', lose: r.kind === 'rival', yaw: 0 }); });
         useStage(want, { rays: true, bg: '#f2b05e' });
         if (t > 2 && (anyHumanPressed('ap') || anyHumanPressed('sp'))) res();
         if (TEST && t > 0.5) { window.__done = { winner: p.char, escaped: !G.finalPick, round: G.round, fans: G.players.map(q => q.fans) }; res(); }
@@ -163,6 +173,7 @@ function winnerScreen(p) {
           heartIcon(x + 40, y + 6, 9); txt(String(q.fans), x + 54, y + 6, 18, INK, 'left');
           coinIcon(x + 40, y + 32, 9); txt(String(q.coins), x + 54, y + 32, 18, INK, 'left');
           txt(`${q.stats.won} wins`, x + 70, y + 58, 13, '#6b5a48');
+          if (t > 0.6 + i * 0.7) bubbleDraw(x, y - 84 - (i === 0 ? 40 : 0), react[i].line, COLORS[q.seat]);
         });
         if (t > 2) txt('press A to play again', W / 2, 706, 20, INK);
       },

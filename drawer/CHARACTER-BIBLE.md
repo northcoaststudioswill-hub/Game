@@ -229,6 +229,32 @@ This is the one place that tracks every toy: who it is, how it acts, how it move
   - **Join screen:** the toy says a line when you scroll to it, and its win line when you lock in.
 - **Shared by everyone:** sleepy lids open wide when surprised or happy, and nodding-off toys lean forward with drifting Zs. Every special is voiced in the toy's own babble.
 
+## Movement tech, stances and getting up (v2.3) ✅
+Every toy has one movement trick that trades something away, so it's different, not better (Will, Nov 30).
+
+| Toy | Movement tech | Fight stance | Gets up by... |
+|---|---|---|---|
+| AA Battery | **Overcharge**: dash again right after a dash, then a longer rest | buzzing on its toes, guard up | jolting upright ("BZZT!") |
+| Dead Charger | **Plug Brake**: stops dead when you let go, slower to start | cord drawn back, ready to whip | groaning and dragging itself up |
+| Old Remote | **Channel Flip**: reverses instantly, loses a bit of speed | aiming at you | rebooting with a shudder ("REBOOTING...") |
+| Lone Earbud | **On the Beat**: faster in time with its beat, slower off it | bouncing on the beat | bouncing back on the beat |
+| Doodle | **Go Flat**: hold dash to go paper-flat; attacks pass over, but it can't move | wobbly scribble guard | redrawing itself |
+| Crayon Stub | **Wax Skid**: dashes slide further, no steering mid-slide | leaning in, poke ready | dusting itself off |
+| Receipt | **Curl Roll**: dashes roll further, then a short wobble | arms up high | unfolding |
+| Bug | **Hunker Down**: standing still takes much less knockback, slow to start | hunkered low | flipping back over |
+| Lint Moth | **Glide**: hold jump to float down, drifts slower | hovering shyly | fluttering up |
+| Sprouted Seed | **Plant Feet**: hard to shove just after stopping, turns slower | wide, rooted stance | sprouting back up |
+| Coin | **Edge Roll**: hold dash to roll faster and faster, steers badly, wobbles when it stops | shadow-boxing | spinning back upright |
+| Paperclip | **Pogo**: hold jump to bounce higher and higher, can't attack while pogoing | bouncing like a boxer | springing up |
+
+- **Moods** come from the board and change how a toy carries itself in every scene. They show on the HUD and in its chatter.
+  - **Cocky** (leading by 3+ fans): chin up, struts.
+  - **Nervous** (last and 5+ behind): hunched, glancing around, fidgety.
+  - **Sulky** (last in 2 minigames in a row): slumped, sad face.
+  - **Beaming** (just won a minigame, for one round): bouncy, big smile.
+- **Friendships:** Seed and Moth, Doodle and Crayon, Charger and Battery, Paperclip and Charger, Bug and Moth, Paperclip and Receipt. Friends high-five when one gets back up near the other in a fight, and chat on the board when they're close.
+- **Victory party:** on the winner screen everyone reacts in character, each with a speech bubble. Friends of the winner dance, rivals sulk with a jab, the Remote says "TWO STARS.", and everyone else claps.
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.

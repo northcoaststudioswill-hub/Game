@@ -25,7 +25,7 @@ function moveStyle(t, s, sp, dt, limp) {
 // --- idle routines: every few seconds a standing toy does its own little bit
 const QUIRK_LEN = 2.2;
 function quirkTick(t, s, dt, limp) {
-  if (limp || s.moving || t.emote || t.act || s.cheer || s.carry) { t.quirkT = Math.max(t.quirkT || 0, 2); t.quirk = 0; return; }
+  if (limp || s.moving || t.emote || t.act || s.cheer || s.carry || s.fight) { t.quirkT = Math.max(t.quirkT || 0, 2); t.quirk = 0; return; }
   t.quirkT = (t.quirkT ?? rand(2, 6)) - dt;
   if (t.quirkT > 0 && !t.quirk) return;
   if (!t.quirk) { t.quirk = 0.0001; t.quirkPick = Math.floor(Math.random() * 3); }

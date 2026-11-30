@@ -523,3 +523,18 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
   - Guide book: https://claude.ai/artifact/6984fhZ1vRsdEebgwj6KAn
   - Game (v2.2): https://claude.ai/artifact/Q6H3necSCWEKtAQQhmNdDb
   - Arcade: Drawerbound v2.2, plus a new "Drawer Digest" entry at `games/drawerbound/docs/guidebook.html`
+
+## v2.3: movement tech, moods, stances, getting up, friends, victory party (Nov 30)
+**Cards:** every toy gets movement tech that isn't simply better (a trade-off, not an upgrade). Mood swings during the game. Personal fight stances and getting-up styles. Friendship moves and a victory party. All of it is in `src/acting2.js`, and the per-toy details are in `CHARACTER-BIBLE.md`.
+- **Movement tech** (`TECH`, `techTick`): Overcharge, Plug Brake, Channel Flip, On the Beat, Go Flat, Wax Skid, Curl Roll, Hunker Down, Glide, Plant Feet, Edge Roll, Pogo. Each one gives something and costs something. They use hold-dash or hold-jump where needed. The minigame intro shows each player's tech.
+- **Moods** come from the board: cocky, nervous, sulky or beaming. They set posture, bounce and expression in every scene, show on the HUD, and add lines to the board chatter.
+- **Fight stances** for all 12 toys, with new guard, high-guard, cord-back and shadow-box arm poses.
+- **Getting up:** 12 get-up styles, with a line sometimes.
+- **Friendships:** 6 friend pairs. They high-five when one gets back up nearby, and chat on the board.
+- **Victory party:** everyone on the winner screen reacts in character with a speech bubble.
+- The guide book data now includes tech, stances, get-up lines and friends (rebuilt locally, not published).
+- **Tests:**
+  - `tests/limbs.js` now also covers stances and the four moods: gap 0.
+  - Ragdoll: 0.001. Perks and exit rules pass.
+  - A full CPU game ran with no errors: Crayon escaped in round 8 with 22 fans, the most.
+- Not published (saved to GitHub only, per the standing rule).

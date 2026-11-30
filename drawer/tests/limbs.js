@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const gap = t => { t.wob.updateMatrix(); let worst = 0; for (const L of t.limbs) { a.copy(L.A).applyMatrix4(t.wob.matrix); const mid = L.s1.g.position, start = v.copy(mid).multiplyScalar(2).sub(L.p1); worst = Math.max(worst, start.distanceTo(a)); } return worst; };
     const states = {
       walk: { moving: true, speed: 1 }, idle: {}, jump: { air: true }, punch: { punch: true }, dash: { dash: true, moving: true, speed: 1 }, hang: { hang: true, cheer: true }, think: { think: true },
-      dance: { dance: true }, lose: { lose: true },
+      dance: { dance: true }, lose: { lose: true }, stance: { fight: true }, stanceWalk: { fight: true, moving: true, speed: 1 },
     };
     for (const c of CAST) {
       let worst = 0, where = '';
@@ -24,7 +24,8 @@ const { chromium } = require('playwright'); const path = require('path');
           const gp = gap(t); if (gp > worst) { worst = gp; where = name; }
         }
       }
-      for (const act of ['punch', 'whip', 'headbutt', 'chop', 'clap', 'stretch', 'spinhalf', 'slam', 'throw', 'roll']) {
+      for (const mood of ['cocky', 'nervous', 'sulky', 'beaming']) { const t = makeToy(c.id); t.persona = mood; for (let i = 0; i < 60; i++) { toyTick(t, 1 / 60, { moving: i % 40 < 20, speed: 1 }); const gp = gap(t); if (gp > worst) { worst = gp; where = 'mood ' + mood; } } }
+      for (const act of ['punch', 'whip', 'headbutt', 'chop', 'clap', 'stretch', 'spinhalf', 'slam', 'throw', 'roll', 'getup']) {
         const t = makeToy(c.id); toyAct(t, act);
         for (let i = 0; i < 40; i++) { toyTick(t, 1 / 60, {}); const gp = gap(t); if (gp > worst) { worst = gp; where = 'act ' + act; } }
       }

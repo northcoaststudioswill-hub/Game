@@ -13970,7 +13970,7 @@ function toyTick(t, dt, s = {}) {
   const vy = t.vel ? t.vel.y / sc : 0, stretch = clamp(Math.abs(vy) * 0.035, 0, 0.28);
   const q = clamp(t.sq + step + stretch, 0.55, 1.55); t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
   // every body move happens HERE, before the arms and legs are attached, so they can never lag behind the body
-  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
+  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp); moodPose(t, s, dt, limp); stanceTick(t, s, dt, limp);
   if (t.rolling) s.air = true;
   actTick(t, dt); hitFxTick(t, dt);
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
@@ -14005,10 +14005,10 @@ function toyTick(t, dt, s = {}) {
       _tg1.set(A.x + sd * 0.18, A.y + 0.05, A.z + 0.1); _tg2.set(A.x - sd * 0.05 + sc2, A.y + 0.38, A.z + 0.12);
     } else if (arm && s.brace && !limp) {                // bracing against wind or a tilt: arms forward, gripping
       _tg1.set(A.x + sd * 0.06, A.y - 0.1, A.z + L.l1 * 0.85); _tg2.set(A.x + sd * 0.02, A.y - 0.05, A.z + L.l1 + L.l2 * 0.9);
-    } else if (arm && s.quirkArm && !limp && quirkArm(s.quirkArm, L, A, sd, _tg1, _tg2)) {
+    } else if (arm && s.quirkArm && !limp && (quirkArm(s.quirkArm, L, A, sd, _tg1, _tg2) || stanceArm(s.quirkArm, L, A, sd, _tg1, _tg2))) {
       // an idle routine or taunt is posing this arm
     } else if (L.kind === 'leg') {
-      _tg1.set(A.x + sd * 0.02, A.y - L.l1, A.z + sw * 0.12);
+      _tg1.set(A.x + sd * (s.wideLegs ? 0.1 : 0.02), A.y - L.l1, A.z + sw * 0.12);
       _tg2.set(A.x + sd * 0.03, Math.max(0.02, A.y - L.l1 - L.l2) + Math.max(0, Math.cos(ph)) * 0.09 * sp * (s.moving ? 1 : 0), A.z + sw * 0.22 + 0.04);
     } else if (s.cheer) {
       const wv = Math.sin(T * 14 + sd) * 0.08;
@@ -14213,7 +14213,7 @@ function gaitPose(t, moving, sp) {
 }
 
 // ---- one-off moves: attacks (wind-up then follow-through) and emotes ----
-const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3, whip: 0.42, headbutt: 0.36, chop: 0.48, clap: 0.34, stretch: 0.36, spinhalf: 0.28 };
+const ACT_LEN = { punch: 0.3, throw: 0.4, spin: 0.45, slam: 0.35, roll: 1.0, lunge: 0.3, whip: 0.42, headbutt: 0.36, chop: 0.48, clap: 0.34, stretch: 0.36, spinhalf: 0.28, getup: 0.6 };
 function toyAct(t, kind) { if (!t) return; t.act = { kind, t: 0, d: ACT_LEN[kind] || 0.3 }; if (kind === 'punch' || kind === 'chop' || kind === 'lunge') t.punchSide = -(t.punchSide || 1); }
 const EMOTES = { u: 'wave', r: 'taunt', dn: 'sulk', l: 'dance' };
 const EMOTE_TEXT = { wave: 'HI!', taunt: 'HA-HA!', sulk: 'HMPH.', dance: '♪ ♪', cheer: 'YES!', gasp: '!!' };
@@ -14235,6 +14235,7 @@ function actTick(t, dt) {
     if (a.kind === 'chop') { t.wob.rotation.x += k < 0.45 ? -k / 0.45 * 0.5 : -0.5 + Math.min(1, (k - 0.45) / 0.2) * 1.2 - Math.max(0, k - 0.65) / 0.35 * 0.7; if (k > 0.55 && k < 0.7) { const q = 0.82; t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); } }
     if (a.kind === 'clap') { t.wob.rotation.x += Math.sin(k * Math.PI) * 0.3; t.wob.position.y += Math.sin(k * Math.PI) * 0.15; if (t.wings) t.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.3 + Math.sin(k * Math.PI * 3) * 1.2)); }
     if (a.kind === 'stretch') { const q = 1 + Math.sin(k * Math.PI) * 0.35; t.wob.scale.set(1 / Math.sqrt(q), 1, q); t.wob.rotation.x += Math.sin(k * Math.PI) * 0.35; }
+    if (a.kind === 'getup') getupTick(t, k);
     if (a.kind === 'spinhalf') t.root.rotation.y += Math.sin(k * Math.PI) * Math.PI;
     if (a.kind === 'roll') { t.wob.rotation.x += a.t * 16; t.wob.scale.multiplyScalar(0.85); }
     if (a.t >= a.d) t.act = null;
@@ -14307,7 +14308,7 @@ function moveStyle(t, s, sp, dt, limp) {
 // --- idle routines: every few seconds a standing toy does its own little bit
 const QUIRK_LEN = 2.2;
 function quirkTick(t, s, dt, limp) {
-  if (limp || s.moving || t.emote || t.act || s.cheer || s.carry) { t.quirkT = Math.max(t.quirkT || 0, 2); t.quirk = 0; return; }
+  if (limp || s.moving || t.emote || t.act || s.cheer || s.carry || s.fight) { t.quirkT = Math.max(t.quirkT || 0, 2); t.quirk = 0; return; }
   t.quirkT = (t.quirkT ?? rand(2, 6)) - dt;
   if (t.quirkT > 0 && !t.quirk) return;
   if (!t.quirk) { t.quirk = 0.0001; t.quirkPick = Math.floor(Math.random() * 3); }
@@ -14560,6 +14561,169 @@ function bubbleDraw(x, y, text, col) {
   rr(x - w / 2, y - h, w, h, 12); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x, y + 10); ctx.lineTo(x + 7, y - 1); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fill();
   ctx.restore(); txt(text, x, y - h / 2, 15, '#2a1d14', 'center', 0);
+}
+// ---- v2.3: movement tech, moods, fight stances, getting-up styles, friendships, the victory party ----
+// Movement tech: every toy has one, and every one trades something away, so nobody is simply better.
+
+// --- movement tech (minigames). Hook called from stepRunners each frame for a runner that can move.
+// Sets: u.techSpd (speed multiplier), u.techGrip (steering multiplier), u.techKb (knockback multiplier),
+// u.techFlat (can't be hit), and may change dash/jump behaviour. c = this frame's input (dashHold, jumpHold added).
+const TECH = {
+  battery: { name: 'Overcharge', how: 'Dash again right after a dash for a second burst. Then it needs a longer rest.' },
+  charger: { name: 'Plug Brake', how: 'Let go of the stick and it stops dead. It also gets going a little slower.' },
+  remote: { name: 'Channel Flip', how: 'Push the stick the opposite way and it flips around instantly, losing a bit of speed.' },
+  earbud: { name: 'On the Beat', how: 'Run in time with its beat for a speed boost. Off the beat it slows down a little.' },
+  doodle: { name: 'Go Flat', how: 'Hold dash to go paper-flat: punches pass right over it, but it can\'t move.' },
+  crayon: { name: 'Wax Skid', how: 'Dashes slide further, but it can\'t steer while sliding.' },
+  receipt: { name: 'Curl Roll', how: 'Dashes become a rolling tube that goes further, then it wobbles for a moment.' },
+  bug: { name: 'Hunker Down', how: 'Standing still, it hunkers down and takes much less knockback. Starting to move is slower.' },
+  moth: { name: 'Glide', how: 'Hold jump in the air to glide down slowly, but it drifts slower sideways.' },
+  seed: { name: 'Plant Feet', how: 'Right after it stops, it\'s planted and hard to shove. It turns more slowly.' },
+  coin: { name: 'Edge Roll', how: 'Hold dash to roll on its edge, faster and faster, but it steers badly and wobbles when it stops.' },
+  clip: { name: 'Pogo', how: 'Hold jump to keep bouncing higher and higher, but it can\'t attack while pogoing.' },
+};
+function techTick(g, u, c, dt) {
+  u.techSpd = 1; u.techGrip = 1; u.techKb = 1; u.techFlat = false;
+  const m = Math.hypot(c.x, c.y), moving = m > 0.15;
+  u.stillT = moving ? 0 : (u.stillT || 0) + dt; u.moveT = moving ? (u.moveT || 0) + dt : 0;
+  switch (u.char) {
+    case 'battery':
+      if (u.dashT > 0 && u.dashT < 0.2 && c.dash && !u.overUsed && !u.holding) { u.kx += u.face[0] * 300; u.ky += u.face[1] * 300; u.overUsed = true; u.dashCd = 1.6; sfx('dash'); popText(g, u, 'OVERCHARGE!', '#fff6a0', 0.7); c.dash = false; }
+      if (u.dashCd <= 0) u.overUsed = false;
+      break;
+    case 'charger': if (!moving) { u.mvx *= 0.6; u.mvy *= 0.6; } else if (u.moveT < 0.4) u.techSpd = 0.85; break;
+    case 'remote':
+      if (moving && (u.mvx * c.x + u.mvy * c.y) < -60 * m) { u.mvx = -u.mvx * 0.7; u.mvy = -u.mvy * 0.7; if (u.toy) u.toy.root.rotation.y += Math.PI; }
+      break;
+    case 'earbud': { const beat = Math.abs(Math.sin(T * 7.85)); if (moving) u.techSpd = beat > 0.6 ? 1.12 : 0.92; break; }
+    case 'doodle': if (c.dashHold && !u.holding && !(u.z > 0)) { u.techFlat = true; u.techSpd = 0; c.dash = false; } break;
+    case 'crayon': if (u.dashT > 0) { u.techGrip = 0.1; u.kx *= 1.004; u.ky *= 1.004; } break;
+    case 'receipt':
+      if (u.dashT > 0) { u.techGrip = 0.3; u.rolledT = 0.6; }
+      else if (u.rolledT > 0) { u.rolledT -= dt; if (u.rolledT < 0.35) u.techSpd = 0.55; }
+      break;
+    case 'bug': if (u.stillT > 0.4) u.techKb = 0.6; if (moving && u.moveT < 0.35) u.techSpd = 0.75; break;
+    case 'moth': if (u.z > 0 && c.jumpHold && u.vz < 0) { u.vz = Math.max(u.vz, -160); u.techSpd = 0.7; } break;
+    case 'seed': if (u.stillT > 0 && u.stillT < 0.8) u.techKb = 0.55; u.techGrip = 0.75; break;
+    case 'coin':
+      if (c.dashHold && moving && !u.holding) { u.edgeT = Math.min(1.2, (u.edgeT || 0) + dt); u.techSpd = 1 + u.edgeT * 0.35; u.techGrip = 0.35; c.dash = false; }
+      else if (u.edgeT > 0.3) { u.edgeT = 0; u.wobbleT = 0.45; popText(g, u, 'WOBBLE', '#ffd23f', 0.6); }
+      else u.edgeT = 0;
+      if (u.wobbleT > 0) { u.wobbleT -= dt; u.techSpd = 0.3; }
+      break;
+    case 'clip':
+      if (c.jumpHold && !(u.z > 0) && !u.holding && u.stun <= 0) { u.pogo = Math.min(3, (u.pogo || 0) + 1); u.z = 2; u.vz = 420 + u.pogo * 90; u.jumping = true; u.kicked = true; sfx('hop'); }
+      if (!c.jumpHold && !(u.z > 0)) u.pogo = 0;
+      if (u.pogo) c.punch = false;
+      break;
+  }
+}
+
+// --- moods: how a toy feels about the game so far, from its place on the board. Changes how it carries itself.
+const MOOD_LINES = { cocky: ['TOO EASY.', 'TRY TO KEEP UP.', 'YOU SEE THAT?'], nervous: ['IS IT WARM IN HERE?', 'OKAY. OKAY OKAY OKAY.', 'NOBODY PANIC.'], sulky: ['...', 'WHATEVER.', 'NOT FAIR.'], beaming: ['BEST. DAY. EVER.', 'DID EVERYONE SEE THAT?', 'WOOO!'] };
+const MOOD_NAME = { cocky: 'Cocky', nervous: 'Nervous', sulky: 'Sulky', beaming: 'Beaming' };
+function updateMoods() {
+  if (!G || !G.players) return;
+  const fans = G.players.map(p => p.fans), top = Math.max(...fans), low = Math.min(...fans);
+  for (const p of G.players) {
+    const second = Math.max(...G.players.filter(o => o !== p).map(o => o.fans));
+    let m = null;
+    if (p.beamRounds > 0) m = 'beaming';
+    else if ((p.lossStreak || 0) >= 2) m = 'sulky';
+    else if (p.fans === top && p.fans - second >= 3) m = 'cocky';
+    else if (p.fans === low && top - p.fans >= 5) m = 'nervous';
+    p.moodState = m;
+    if (p.toy) p.toy.persona = m;
+  }
+}
+// after each round minigame: winners beam for a round, last places build a losing streak
+function moodAfterMinigame(ranks) {
+  if (!G) return;
+  const worst = Math.max(...Object.values(ranks));
+  for (const p of G.players) {
+    const r = ranks[p.seat];
+    p.beamRounds = Math.max(0, (p.beamRounds || 0) - 1);
+    if (r === 0) { p.beamRounds = 1; p.lossStreak = 0; }
+    else if (r === worst) p.lossStreak = (p.lossStreak || 0) + 1;
+    else p.lossStreak = 0;
+  }
+  updateMoods();
+}
+// applied inside toyTick before the limbs (so the limbs follow): posture, bounce and expression for each mood
+function moodPose(t, s, dt, limp) {
+  const m = t.persona; if (!m || limp || t.emote || t.act) return;
+  if (m === 'cocky') { t.wob.rotation.x -= 0.09; if (s.moving) t.wob.position.y += Math.abs(Math.sin(t.phase)) * 0.05; if (!s.moving && Math.random() < dt * 0.3) t.glance = [0, 0.5]; }
+  if (m === 'nervous') { t.wob.rotation.x += 0.08; t.wob.rotation.z += (Math.random() - 0.5) * 0.03; if (Math.random() < dt * 1.5) t.glance = [rand(-1, 1), rand(-0.2, 0.3)]; }
+  if (m === 'sulky') { t.wob.rotation.x += 0.16; t.wob.scale.y *= 0.95; if (!s.moving && ['happy'].includes(t.mood)) setMood(t, 'sad'); }
+  if (m === 'beaming') { t.wob.position.y += Math.abs(Math.sin(T * 6 + t.seed)) * (s.moving ? 0.05 : 0.03); if (!s.moving && t.mood === 'happy') setMood(t, 'big'); }
+}
+
+// --- fight stances: in a fight, a standing toy holds its own ready pose (arms come from stanceArm)
+const STANCE = {
+  battery: 'buzz', charger: 'cordback', remote: 'aim', earbud: 'bounce', doodle: 'scribble', crayon: 'poke', receipt: 'guardup',
+  bug: 'hunker', moth: 'shyhover', seed: 'wide', coin: 'shadowbox', clip: 'boxer',
+};
+function stanceTick(t, s, dt, limp) {
+  if (!s.fight || limp || s.moving || t.act || t.emote || s.carry || s.punch) return;
+  const a = T * 8 + t.seed;
+  switch (STANCE[t.id]) {
+    case 'buzz': t.wob.position.y += Math.abs(Math.sin(a * 1.5)) * 0.04; s.quirkArm = 'guard'; break;
+    case 'cordback': t.wob.rotation.x += 0.08; s.quirkArm = 'cordback'; break;
+    case 'aim': s.quirkArm = 'point'; break;
+    case 'bounce': t.wob.position.y += Math.abs(Math.sin(T * 7.85)) * 0.08; s.quirkArm = 'guard'; break;
+    case 'scribble': t.wob.rotation.z += Math.sin(a) * 0.06; s.quirkArm = 'guard'; break;
+    case 'poke': t.wob.rotation.x += 0.15; s.quirkArm = 'point'; break;
+    case 'guardup': s.quirkArm = 'guardhigh'; break;
+    case 'hunker': t.wob.scale.y *= 0.88; t.wob.position.y -= 0.04; s.quirkArm = 'guard'; break;
+    case 'shyhover': t.wob.position.y += 0.12 + Math.sin(a * 0.4) * 0.05; t.wob.rotation.x += 0.12; s.quirkArm = 'guardhigh'; break;
+    case 'wide': t.wob.rotation.z += Math.sin(a * 0.3) * 0.04; s.quirkArm = 'guard'; s.wideLegs = true; break;
+    case 'shadowbox': s.quirkArm = Math.sin(a * 0.9) > 0 ? 'jabL' : 'jabR'; t.wob.position.y += Math.abs(Math.sin(a)) * 0.03; break;
+    case 'boxer': t.wob.position.y += Math.abs(Math.sin(a * 1.2)) * 0.07; s.quirkArm = 'guard'; break;
+  }
+}
+// extra arm poses for stances (returns true when it set the targets)
+function stanceArm(kind, L, A, sd, tg1, tg2) {
+  if (kind === 'guard') { tg1.set(A.x + sd * 0.12, A.y - 0.05, A.z + 0.12); tg2.set(A.x + sd * 0.02, A.y + 0.12, A.z + 0.28); return true; }
+  if (kind === 'guardhigh') { tg1.set(A.x + sd * 0.1, A.y + 0.05, A.z + 0.1); tg2.set(A.x + sd * 0.02, A.y + 0.28, A.z + 0.2); return true; }
+  if (kind === 'cordback') { if (sd === 1) { tg1.set(A.x + 0.1, A.y, A.z - L.l1 * 0.7); tg2.set(A.x + 0.15, A.y + 0.15, A.z - L.l1 - L.l2 * 0.5); } else { tg1.set(A.x - 0.1, A.y - 0.05, A.z + 0.15); tg2.set(A.x - 0.02, A.y + 0.1, A.z + 0.3); } return true; }
+  if (kind === 'jabL' || kind === 'jabR') { const out = (kind === 'jabL') === (sd === -1); if (out) { tg1.set(A.x, A.y + 0.05, A.z + L.l1 * 0.9); tg2.set(A.x - sd * 0.03, A.y + 0.08, A.z + L.l1 + L.l2 * 0.9); } else { tg1.set(A.x + sd * 0.1, A.y - 0.04, A.z + 0.1); tg2.set(A.x + sd * 0.02, A.y + 0.14, A.z + 0.25); } return true; }
+  return false;
+}
+
+// --- getting up: each toy recovers from a knockdown its own way (played as a short act)
+const GETUP_LINE = { battery: 'BZZT!', charger: 'ugh...', remote: 'REBOOTING...', earbud: '♪ back! ♪', doodle: 'REDRAWN!', crayon: 'STILL SHARP.', receipt: '(unfolds)', bug: 'SKRT!', moth: '...okay.', seed: 'BOUNCE BACK.', coin: 'MEANT THAT.', clip: 'BOING!' };
+function getupTick(t, k) {
+  const e = Math.sin(Math.min(1, k) * Math.PI);
+  switch (t.id) {
+    case 'battery': if (k < 0.3) t.wob.scale.y *= 0.8; else t.wob.position.y += e * 0.35; break;                         // jolts upright
+    case 'charger': t.wob.rotation.x += (1 - k) * 0.6; t.wob.scale.y *= 0.9 + k * 0.1; break;                             // groans, drags itself up
+    case 'remote': t.wob.rotation.z += Math.sin(k * 60) * 0.06 * (1 - k); break;                                         // reboot shudder
+    case 'earbud': t.wob.position.y += Math.abs(Math.sin(k * Math.PI * 3)) * 0.15 * (1 - k); break;                      // bounces back on the beat
+    case 'doodle': t.wob.scale.x *= 1 + Math.sin(k * 50) * 0.1 * (1 - k); break;                                         // redraws itself
+    case 'crayon': t.wob.rotation.z += Math.sin(k * 30) * 0.12 * (1 - k); break;                                         // dusts itself off
+    case 'receipt': t.wob.scale.y *= 0.4 + k * 0.6; break;                                                               // unfolds
+    case 'bug': t.wob.rotation.x += (1 - k) * Math.PI; break;                                                            // flips back over
+    case 'moth': t.wob.position.y += e * 0.4; break;                                                                     // flutters up
+    case 'seed': t.wob.scale.y *= 0.5 + k * 0.5; break;                                                                  // sprouts back up
+    case 'coin': t.root.rotation.y += (1 - k) * Math.PI * 3; break;                                                      // spins back upright
+    case 'clip': { const q = 1 + e * 0.4; t.wob.scale.y *= q; t.wob.position.y += e * 0.3; break; }                      // springs up
+  }
+}
+
+// --- friendships: pairs who look out for each other
+const FRIENDS = [
+  ['seed', 'moth', 'COME SIT BY THE LIGHT.', 'THANK YOU.'], ['doodle', 'crayon', 'WE MAKE A GREAT TEAM!', 'COLOURED IN!'],
+  ['charger', 'battery', 'GOT YOU, BUDDY.', 'BZZT! (Hug!)'], ['clip', 'charger', 'ALL UNTANGLED.', 'YOU\'RE A GOOD ONE.'],
+  ['bug', 'moth', 'STICK WITH ME.', '...okay.'], ['clip', 'receipt', 'FILED AND SAFE.', 'MUCH OBLIGED.'],
+];
+function friendOf(a, b) { for (const f of FRIENDS) { if (f[0] === a && f[1] === b) return [f[2], f[3]]; if (f[1] === a && f[0] === b) return [f[3], f[2]]; } return null; }
+// in a minigame: when a toy gets back up and a friend is close, they high-five
+function friendGetup(g, u) {
+  for (const v of g.us) {
+    if (v === u || !v.toy || !v.alive || v.out >= 0 || v.stun > 0) continue;
+    const fl = friendOf(v.char, u.char); if (!fl || Math.hypot(v.x - u.x, v.y - u.y) > 180) continue;
+    emote(v.toy, 'cheer', 0.9); emote(u.toy, 'cheer', 0.9); popText(g, v, fl[0], COLORS[v.seat], 0.75); babble(v.char, 3); sfx('ok'); return;
+  }
 }
 // ---- character physics: every toy in a minigame is an active ragdoll in a cannon-es world ----
 // Standing: the body follows the gameplay position (kinematic) and the arms and legs are real jointed bodies
@@ -14861,12 +15025,12 @@ function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.2, 0.34); if (Math.random() < 0.4) u.ai.dash = false; if (Math.random() < 0.4) u.ai.grab = false; }
-    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, jump: u.ai.jump, hold: !!u.ai.hold, mash: (u.heldBy || u.hang > 0) && Math.random() < 0.13, special: false, emote: '' };
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, jump: u.ai.jump, hold: !!u.ai.hold, mash: (u.heldBy || u.hang > 0) && Math.random() < 0.13, special: false, emote: '', dashHold: u.char === 'coin' && Math.random() < 0.3 && Math.hypot(u.ai.dx, u.ai.dy) > 0.5, jumpHold: (u.char === 'moth' || u.char === 'clip') && u.z > 0 };
     u.ai.dash = u.ai.act = u.ai.grab = u.ai.jump = false; return r;
   }
   const i = sin(u.seat);
   const brawl = o.grab && !o.noJump;
-  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '' };
+  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '', dashHold: brawl ? i.yb : o.dashBtn === 'b' ? i.b : i.a, jumpHold: brawl ? i.a : false };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -14898,6 +15062,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       continue;
     }
     if (u.frozen > 0) { u.frozen -= dt; u.mvx = u.mvy = u.kx = u.ky = 0; continue; }     // PAUSEd by a remote
+    techTick(g, u, c, dt);                                                              // this toy's movement tech (acting2.js)
     let m = Math.hypot(c.x, c.y); if (m > 1) { c.x /= m; c.y /= m; m = 1; }
     if (u.stun > 0 || (u.z > 0 && !u.jumping)) { c.x = c.y = 0; m = 0; c.dash = c.grab = c.jump = false; }
     else if (u.z > 0) { c.x *= 0.6; c.y *= 0.6; c.dash = c.grab = c.jump = false; }
@@ -14923,7 +15088,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       }
     }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1);
+    const k = Math.min(1, grip * dt * (u.slipT > 0 ? 0.12 : 1) * (u.hid ? u.hid.turn : 1) * (u.techGrip ?? 1)), vmax = (u.holding ? maxV * 0.5 : maxV) * (1 + (u.boost || 0)) * (u.spd || 1) * (u.techSpd ?? 1);
     u.slipT = (u.slipT || 0) - dt;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
@@ -14949,7 +15114,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (AT.dust) fx3(g, u.x + u.face[0] * 50, u.y + u.face[1] * 50, 0.8, { n: 8, col: AT.col, size: 0.16, spread: 2, up: 0.6, life: 0.9 });
       let hitAny = false;
       for (const v of us) {
-        if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling) continue;
+        if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling || v.techFlat) continue;
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
           if (v.hang > 0) { v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
@@ -15027,7 +15192,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
 }
 // ---- traits and specials ----
 // how much a shove moves this toy: weight, and nothing at all while rooted
-function kbOf(v) { return v.rootT > 0 ? 0 : v.rollT > 0 ? 0.15 : (v.kb || 1); }
+function kbOf(v) { return v.rootT > 0 ? 0 : v.rollT > 0 ? 0.15 : (v.kb || 1) * (v.techKb ?? 1); }
 function shove(v, x, y, by) { const k = kbOf(v); v.kx += x * k; v.ky += y * k; if (by) v.lastHit = { u: by, t: T }; }
 const isFoe = (u, v) => v !== u && (u.team == null || v.team !== u.team);
 function liveFoes(g, u, r) { return g.us.filter(v => isFoe(u, v) && v.alive && !v.falling && v.out < 0 && !v.heldBy && !(v.hang > 0) && Math.hypot(v.x - u.x, v.y - u.y) < r); }
@@ -15287,9 +15452,17 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   // the end of the minigame: winners dance, the last place sulks (passed into toyTick so the limbs follow the body)
   const endWorst = g.done && g.ranks ? Math.max(...Object.values(g.ranks)) : 0, endR = g.done && g.ranks ? g.ranks[u.seat] : -1;
   const endDance = endR === 0 && u.out < 0, endLose = endR === endWorst && endWorst > 0 && !u.falling;
+  t.persona = typeof G !== 'undefined' && G && G.players && G.players[u.seat] ? G.players[u.seat].moodState : null;
+  const downNow = !!u.falling || !!u.heldBy || (u.stun > 0.05 && !(u.dizzy > 0)) || (u.z > 0 && !u.jumping);
+  if (u.wasDown && !downNow && !u.falling && u.alive && u.out < 0) {     // just got back up: in its own style
+    toyAct(t, 'getup'); if (Math.random() < 0.4) popText(g, u, GETUP_LINE[u.char], '#e9e4ff', 0.65);
+    if (u.char === 'charger') babble('charger', 2);
+    friendGetup(g, u);
+  }
+  u.wasDown = downNow;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
-    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose });
+    punch: u.punchT > 0, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame });
   if (u.hang > 0) setMood(t, 'shock');
   if (g.done && g.ranks) {               // the end: winners dance and say their line, the last place does its own sulk
     const worst = Math.max(...Object.values(g.ranks)), r = g.ranks[u.seat];
@@ -17687,6 +17860,7 @@ async function roundMinigame() {
     p.fans += fans + bonus; p.coins += coins; if (place === 0) p.stats.won++;
     return { p, place, fans, coins, bonus };
   }).sort((a, b) => a.place - b.place);
+  moodAfterMinigame(ranks);
   await showResults(MINIS[id].name, rows, tax);
 }
 
@@ -17968,8 +18142,10 @@ function boardChatter(dt) {
   if (!idle.length) return;
   const p = pick(idle);
   const rival = G.players.find(o => o !== p && o.lane === p.lane && Math.abs(o.pos - p.pos) <= 2 && rivalLine(p.char, o.char));
-  const text = rival ? rivalLine(p.char, rival.char)[0] : pick(CATCH[p.char]);
+  const friend = !rival && G.players.find(o => o !== p && o.lane === p.lane && Math.abs(o.pos - p.pos) <= 2 && friendOf(p.char, o.char));
+  const text = rival ? rivalLine(p.char, rival.char)[0] : friend ? friendOf(p.char, friend.char)[0] : p.moodState && Math.random() < 0.5 ? pick(MOOD_LINES[p.moodState]) : pick(CATCH[p.char]);
   G.bubbles.push({ p, text, t: 0 }); babble(p.char, 4); emote(p.toy, rival ? 'taunt' : 'wave', 1.0);
+  if (friend) setTimeout(() => { if (G && G.bubbles) { G.bubbles.push({ p: friend, text: friendOf(p.char, friend.char)[1], t: 0 }); babble(friend.char, 4); if (friend.toy) emote(friend.toy, 'cheer', 0.9); } }, TEST ? 10 : 1100);
   if (rival) setTimeout(() => { if (G && G.bubbles) { G.bubbles.push({ p: rival, text: rivalLine(p.char, rival.char)[1], t: 0 }); babble(rival.char, 4); } }, TEST ? 10 : 1100);
 }
 function boardTick(dt) {
@@ -18128,6 +18304,7 @@ function drawHUD() {
     heartIcon(x + 92, y + 45, 10); txt(String(p.fans), x + 106, y + 45, 20, INK, 'left');
     coinIcon(x + 160, y + 45, 10); txt(String(p.coins), x + 174, y + 45, 20, INK, 'left');
     if (p.crew.length) { txt('crew ' + p.crew.length, x + 225, y + 45, 13, INK, 'left'); }
+    if (p.moodState) txt(MOOD_NAME[p.moodState].toUpperCase(), x + w - 10, y + 36, 11, { cocky: '#c0392b', nervous: '#8a6a1a', sulky: '#5a5a7a', beaming: '#1f8a3a' }[p.moodState], 'right');
     p.tricks.forEach((t, k) => { rr(x + 268, y + 24 + k * 20, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 33 + k * 20, 10, INK); });
     // countdown hand: everyone can read what everyone has left
     for (let k = 0; k < 6; k++) {
@@ -18286,7 +18463,7 @@ function runMinigame(id, seats, label) {
           glass(x - 105, 420, 210, 280, COLORS[s]);
           if (teams) txt(teams[0].includes(s) ? 'RED TEAM' : 'BLUE TEAM', x, 440, 15, teams[0].includes(s) ? '#ff7a70' : '#7fb0ff', 'center', 4);
           txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, 660, 20, COLORS[s], 'center', 5);
-          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); }
+          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); const tc = TECH[SEATS[s].char]; if (tc) txt('Tech: ' + tc.name, x, teams ? 504 : 488, 13, '#9fd8ff', 'center', 3); }
           const cb = crowdBoost(s); if (cb > 0.005) txt(`crowd boost +${Math.round(cb * 100)}%`, x, 712 - 16, 14, '#ffe680', 'center', 4);
           txt(ready[s] ? 'READY!' : 'press A', x, 686, 18, ready[s] ? '#7dff8a' : '#fff', 'center', 5);
         });
@@ -18355,12 +18532,22 @@ function winnerScreen(p) {
   return new Promise(res => {
     let t = 0;
     const standings = G.players.slice().sort((a, b) => (b === p) - (a === p) || b.fans - a.fans || b.coins - a.coins);
+    // the victory party: everyone reacts in character. Rivals sulk, friends celebrate, the Remote rates it.
+    const react = standings.map((q, i) => {
+      if (i === 0) return { kind: 'win', line: WINLINE[q.char] };
+      const fr = friendOf(q.char, p.char), rv = rivalLine(q.char, p.char);
+      if (fr) return { kind: 'friend', line: fr[0] };
+      if (rv) return { kind: 'rival', line: rv[0] };
+      if (q.char === 'remote') return { kind: 'clap', line: 'TWO STARS.' };
+      return { kind: 'clap', line: pick(['GOOD GAME!', 'NICE ONE!', 'YOU EARNED IT.', 'NEXT TIME, THOUGH.']) };
+    });
+    react.forEach((r, i) => setTimeout(() => babble(standings[i].char, 4), 600 + i * 700));
     scene = {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
         const want = [{ id: p.char, look: SEATS[p.seat].look, dance: true, p: new THREE.Vector3(0, 0, 0.5), scale: 2.1, cheer: true, mood: 'big', yaw: Math.sin(T) * 0.4 }];
-        standings.slice(1).forEach((q, i) => want.push({ id: q.char, look: SEATS[q.seat].look, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: 'sad', yaw: 0 }));
+        standings.slice(1).forEach((q, i) => { const r = react[i + 1]; want.push({ id: q.char, look: SEATS[q.seat].look, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: r.kind === 'rival' ? 'grit' : r.kind === 'friend' ? 'big' : 'happy', dance: r.kind === 'friend', cheer: r.kind === 'clap', lose: r.kind === 'rival', yaw: 0 }); });
         useStage(want, { rays: true, bg: '#f2b05e' });
         if (t > 2 && (anyHumanPressed('ap') || anyHumanPressed('sp'))) res();
         if (TEST && t > 0.5) { window.__done = { winner: p.char, escaped: !G.finalPick, round: G.round, fans: G.players.map(q => q.fans) }; res(); }
@@ -18376,6 +18563,7 @@ function winnerScreen(p) {
           heartIcon(x + 40, y + 6, 9); txt(String(q.fans), x + 54, y + 6, 18, INK, 'left');
           coinIcon(x + 40, y + 32, 9); txt(String(q.coins), x + 54, y + 32, 18, INK, 'left');
           txt(`${q.stats.won} wins`, x + 70, y + 58, 13, '#6b5a48');
+          if (t > 0.6 + i * 0.7) bubbleDraw(x, y - 84 - (i === 0 ? 40 : 0), react[i].line, COLORS[q.seat]);
         });
         if (t > 2) txt('press A to play again', W / 2, 706, 20, INK);
       },

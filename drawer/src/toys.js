@@ -291,7 +291,7 @@ function toyTick(t, dt, s = {}) {
   const vy = t.vel ? t.vel.y / sc : 0, stretch = clamp(Math.abs(vy) * 0.035, 0, 0.28);
   const q = clamp(t.sq + step + stretch, 0.55, 1.55); t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
   // every body move happens HERE, before the arms and legs are attached, so they can never lag behind the body
-  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp);
+  moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp); moodPose(t, s, dt, limp); stanceTick(t, s, dt, limp);
   if (t.rolling) s.air = true;
   actTick(t, dt); hitFxTick(t, dt);
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
@@ -326,10 +326,10 @@ function toyTick(t, dt, s = {}) {
       _tg1.set(A.x + sd * 0.18, A.y + 0.05, A.z + 0.1); _tg2.set(A.x - sd * 0.05 + sc2, A.y + 0.38, A.z + 0.12);
     } else if (arm && s.brace && !limp) {                // bracing against wind or a tilt: arms forward, gripping
       _tg1.set(A.x + sd * 0.06, A.y - 0.1, A.z + L.l1 * 0.85); _tg2.set(A.x + sd * 0.02, A.y - 0.05, A.z + L.l1 + L.l2 * 0.9);
-    } else if (arm && s.quirkArm && !limp && quirkArm(s.quirkArm, L, A, sd, _tg1, _tg2)) {
+    } else if (arm && s.quirkArm && !limp && (quirkArm(s.quirkArm, L, A, sd, _tg1, _tg2) || stanceArm(s.quirkArm, L, A, sd, _tg1, _tg2))) {
       // an idle routine or taunt is posing this arm
     } else if (L.kind === 'leg') {
-      _tg1.set(A.x + sd * 0.02, A.y - L.l1, A.z + sw * 0.12);
+      _tg1.set(A.x + sd * (s.wideLegs ? 0.1 : 0.02), A.y - L.l1, A.z + sw * 0.12);
       _tg2.set(A.x + sd * 0.03, Math.max(0.02, A.y - L.l1 - L.l2) + Math.max(0, Math.cos(ph)) * 0.09 * sp * (s.moving ? 1 : 0), A.z + sw * 0.22 + 0.04);
     } else if (s.cheer) {
       const wv = Math.sin(T * 14 + sd) * 0.08;

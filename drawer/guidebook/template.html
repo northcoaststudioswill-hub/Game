@@ -368,6 +368,9 @@ R.roster = () => {
       <dt>Gets hit</dt><dd>${md(b['Hit reaction'] || '')}</dd>
       <dt>Win / lose</dt><dd>${md(b['Win / lose'] || '')}</dd>
       <dt>Taunt</dt><dd>${md(b.Taunt || '')} <em>"${esc(D.taunt[id].text)}"</em></dd>
+      <dt>Movement tech</dt><dd>${D.tech ? `<strong>${esc(D.tech[id].name)}</strong>: ${esc(D.tech[id].how)}` : ''}</dd>
+      <dt>Fight stance</dt><dd>${D.stance ? esc(D.stance[id]) : ''}${D.getup ? ` · gets up saying <em>"${esc(D.getup[id])}"</em>` : ''}</dd>
+      <dt>Friends</dt><dd>${D.friends ? D.friends.filter(f => f[0] === id || f[1] === id).map(f => esc(NAME[f[0] === id ? f[1] : f[0]])).join(', ') || 'nobody yet' : ''}</dd>
       <dt>Favourite place</dt><dd>${esc(D.fav[id])} (owning it: +1 rent, +1 payday, a 3-coin tip)</dd>
     </dl>
     <div class="grid g2">

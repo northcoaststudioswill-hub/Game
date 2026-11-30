@@ -530,6 +530,7 @@ async function roundMinigame() {
     p.fans += fans + bonus; p.coins += coins; if (place === 0) p.stats.won++;
     return { p, place, fans, coins, bonus };
   }).sort((a, b) => a.place - b.place);
+  moodAfterMinigame(ranks);
   await showResults(MINIS[id].name, rows, tax);
 }
 
@@ -811,8 +812,10 @@ function boardChatter(dt) {
   if (!idle.length) return;
   const p = pick(idle);
   const rival = G.players.find(o => o !== p && o.lane === p.lane && Math.abs(o.pos - p.pos) <= 2 && rivalLine(p.char, o.char));
-  const text = rival ? rivalLine(p.char, rival.char)[0] : pick(CATCH[p.char]);
+  const friend = !rival && G.players.find(o => o !== p && o.lane === p.lane && Math.abs(o.pos - p.pos) <= 2 && friendOf(p.char, o.char));
+  const text = rival ? rivalLine(p.char, rival.char)[0] : friend ? friendOf(p.char, friend.char)[0] : p.moodState && Math.random() < 0.5 ? pick(MOOD_LINES[p.moodState]) : pick(CATCH[p.char]);
   G.bubbles.push({ p, text, t: 0 }); babble(p.char, 4); emote(p.toy, rival ? 'taunt' : 'wave', 1.0);
+  if (friend) setTimeout(() => { if (G && G.bubbles) { G.bubbles.push({ p: friend, text: friendOf(p.char, friend.char)[1], t: 0 }); babble(friend.char, 4); if (friend.toy) emote(friend.toy, 'cheer', 0.9); } }, TEST ? 10 : 1100);
   if (rival) setTimeout(() => { if (G && G.bubbles) { G.bubbles.push({ p: rival, text: rivalLine(p.char, rival.char)[1], t: 0 }); babble(rival.char, 4); } }, TEST ? 10 : 1100);
 }
 function boardTick(dt) {
@@ -971,6 +974,7 @@ function drawHUD() {
     heartIcon(x + 92, y + 45, 10); txt(String(p.fans), x + 106, y + 45, 20, INK, 'left');
     coinIcon(x + 160, y + 45, 10); txt(String(p.coins), x + 174, y + 45, 20, INK, 'left');
     if (p.crew.length) { txt('crew ' + p.crew.length, x + 225, y + 45, 13, INK, 'left'); }
+    if (p.moodState) txt(MOOD_NAME[p.moodState].toUpperCase(), x + w - 10, y + 36, 11, { cocky: '#c0392b', nervous: '#8a6a1a', sulky: '#5a5a7a', beaming: '#1f8a3a' }[p.moodState], 'right');
     p.tricks.forEach((t, k) => { rr(x + 268, y + 24 + k * 20, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 33 + k * 20, 10, INK); });
     // countdown hand: everyone can read what everyone has left
     for (let k = 0; k < 6; k++) {
