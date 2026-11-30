@@ -66,7 +66,7 @@ if (SP && DOCKED) {
     say(L('TROOPER', 'Commander—'), 'He starts the salute before he remembers. His hand stops halfway. He doesn\'t know what to do with it.', L('TROOPER', '...Prisoner. Stay inside the yellow line.'), 'I stay inside the yellow line. I used to paint them.'); } });
   USES.push({ id: 'undock', x: 0, z: -41, r: 2.4, label: () => `${KEY.use}: back aboard the tug`, can: () => true, use: () => travel('tug', 'dock', 'Clamps off. The Spine lets go of us like it\'s glad to.') });
   MH.intro = () => { objective('The Spine docks · sell to the broker · back aboard'); say('The Cordon\'s own docks. I came in here a hundred times with a Commander\'s flag. Today the flag says CONVICT, in yellow, for the cameras.'); };
-  const base = MH.update; MH.update = dt => { base(dt); for (const [h, ph] of [[XS.broker, 0], [XS.trooper, 2]]) { h.pose(floatPose(G.t, ph), 4, dt); h.root.position.y += Math.sin(G.t * .6 + ph) * dt * .2; } };
+  const base = MH.update; MH.update = dt => { base(dt); objective(XS.sold ? 'The Spine docks · back aboard the tug' : 'The Spine docks · sell to the broker · back aboard'); for (const [h, ph] of [[XS.broker, 0], [XS.trooper, 2]]) { h.pose(floatPose(G.t, ph), 4, dt); h.root.position.y += Math.sin(G.t * .6 + ph) * dt * .2; } };
 }
   }
 }
