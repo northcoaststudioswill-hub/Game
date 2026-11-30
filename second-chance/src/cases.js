@@ -96,6 +96,17 @@
   const say = (lines, done) => U.say(lines, () => { if (pending) { const q = pending; pending = null; callTeddy(q.who, q.then); } else if (done) done(); });
   function teddyTalk() {
     if (has('td_met') && has('cs_env_card') && !has('cs_env_teddy')) { envTeddy(); return; }
+    // the big case: once Abernethy has named the judge, Teddy was at the table the night he retired
+    if (has('td_met') && has('bc_abernethy') && !has('bc_dinner')) {
+      say([{ who: 'hero', text: 'Eleven years ago a judge retired to a house nobody could find. The same year somebody forged my name onto a plea deal. You eat up the hill, Teddy. Did you eat with him?' },
+        { who: 'teddy', face: 'smirk', text: 'Judge Pell. Terrible man. Wonderful cellar. I was at his retirement dinner; I was nineteen and seated next to the soup.' },
+        { who: 'teddy', text: 'He raised a glass to "the House, that keeps its books, and keeps its friends". Everybody drank. Nobody asked which house.' },
+        { who: 'teddy', text: 'I asked. I was nineteen. A man in a grey hat walked me to my car and explained that some questions are expensive.', choices: [
+          smart('"And you\'ve been asking expensive questions ever since."', [{ who: 'teddy', face: 'smirk', text: 'And paying for them. It\'s the only honest thing I do.' }]),
+          straight('"Why didn\'t you tell me this before?"', [{ who: 'teddy', text: 'You didn\'t ask. And I like to be asked. It\'s a weakness; I\'m told I have several.' }])] }],
+      () => { if (SC.bigCase) SC.bigCase.learn('dinner'); });
+      return;
+    }
     const first = !has('td_met');
     if (first) set('td_met');
     const n = night(), lines = first ? [

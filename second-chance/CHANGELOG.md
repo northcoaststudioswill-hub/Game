@@ -17,6 +17,9 @@ mean.
   hat; the visitors' book in the hall of the house on the Rise (CALLOWAY, J. SIGNED. CALLOWAY, D. SEE PAGE NINE); and
   Dad's glass on the Lethe's back shelf on Tuesday ("Paid. Both of them. Don't tell him. J."). Five more conclusions,
   ending at PAGE NINE and SHE PAID FOR BOTH OF US. The case's leads carry from Friday into the weekend.
+- **Teddy knew the judge.** Once Abernethy has named him, ask Teddy: he sat at Judge Pell's retirement dinner, where the
+  judge toasted "the House, that keeps its books, and keeps its friends"; Teddy asked which house, and a grey hat
+  walked him to his car. Conclusion: THE JUDGE WAS THE HOUSE'S FRIEND.
 - New test: `tests/leads.js` (Friday in full, and each later night's lead in its place).
 
 ## v0.48.0 (Nov 30 2026): SEVEN HOURS EARLIER, its own sound and movement, and two more cases

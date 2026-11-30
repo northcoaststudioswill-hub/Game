@@ -10286,6 +10286,17 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const say = (lines, done) => U.say(lines, () => { if (pending) { const q = pending; pending = null; callTeddy(q.who, q.then); } else if (done) done(); });
   function teddyTalk() {
     if (has('td_met') && has('cs_env_card') && !has('cs_env_teddy')) { envTeddy(); return; }
+    // the big case: once Abernethy has named the judge, Teddy was at the table the night he retired
+    if (has('td_met') && has('bc_abernethy') && !has('bc_dinner')) {
+      say([{ who: 'hero', text: 'Eleven years ago a judge retired to a house nobody could find. The same year somebody forged my name onto a plea deal. You eat up the hill, Teddy. Did you eat with him?' },
+        { who: 'teddy', face: 'smirk', text: 'Judge Pell. Terrible man. Wonderful cellar. I was at his retirement dinner; I was nineteen and seated next to the soup.' },
+        { who: 'teddy', text: 'He raised a glass to "the House, that keeps its books, and keeps its friends". Everybody drank. Nobody asked which house.' },
+        { who: 'teddy', text: 'I asked. I was nineteen. A man in a grey hat walked me to my car and explained that some questions are expensive.', choices: [
+          smart('"And you\'ve been asking expensive questions ever since."', [{ who: 'teddy', face: 'smirk', text: 'And paying for them. It\'s the only honest thing I do.' }]),
+          straight('"Why didn\'t you tell me this before?"', [{ who: 'teddy', text: 'You didn\'t ask. And I like to be asked. It\'s a weakness; I\'m told I have several.' }])] }],
+      () => { if (SC.bigCase) SC.bigCase.learn('dinner'); });
+      return;
+    }
     const first = !has('td_met');
     if (first) set('td_met');
     const n = night(), lines = first ? [
@@ -11045,6 +11056,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'file', night: 'sat', title: 'THE ALMONER\'S FILE', text: 'In the vestry, a file of names bought by the chapel. Every page has the same watermark: a house on a hill. "Acquired from the House: accounts past due."' },
     { id: 'abernethy', night: 'sun', title: 'MR. ABERNETHY, CLERK OF THE COURT', text: 'The plea deal with my name on it came by hand: a man in a grey hat. "Your signature, counsellor. Better than yours." The judge retired that year to a house nobody could find.' },
     { id: 'visitors', night: 'mon', title: 'THE VISITORS\' BOOK', text: 'In the hall of the house on the Rise: CALLOWAY, J. SIGNED. And under it, in the same hand that writes everything here: CALLOWAY, D. SEE PAGE NINE.' },
+    { id: 'dinner', night: 'sun', title: 'TEDDY: THE JUDGE\'S DINNER', text: 'Judge Pell retired the year I was ruined, and at his dinner he toasted "the House, that keeps its books, and keeps its friends". Teddy asked which house. A grey hat walked him to his car.' },
     { id: 'glass', night: 'tue', title: 'DAD\'S GLASS', text: 'On the Lethe\'s back shelf, the glass Otis kept. Folded inside it, eleven years old: "Paid. Both of them. Don\'t tell him. J."' }
   ];
   const DEDUCE = [
@@ -11056,6 +11068,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'buys', a: 'file', b: 'carbon', title: 'THE CHAPEL BUYS WHAT THE HOUSE SELLS', text: 'Names past due go from the House on the Rise to the Long Night. Mercy is a customer. Somebody else owns the shop.' },
     { id: 'framed', a: 'abernethy', b: 'clip', title: 'THE HOUSE FORGED MY NAME', text: 'The deal that ended me was carried by a man in a grey hat. The same hats that came for Josie\'s account.' },
     { id: 'nine', a: 'visitors', b: 'abernethy', title: 'PAGE NINE', text: 'My forged name wasn\'t only on a plea deal. It\'s in her book. There is always a page nine.' },
+    { id: 'judge', a: 'dinner', b: 'abernethy', title: 'THE JUDGE WAS THE HOUSE\'S FRIEND', text: 'The judge who threw out my case toasted the House the night he retired, and then went to live where nobody could find him.' },
     { id: 'both', a: 'glass', b: 'stool', title: 'SHE PAID FOR BOTH OF US', text: 'Dad\'s tab and my charges. Sixteen years old, and she paid for both, and told Otis never to tell me.' }
   ];
   SC.bigCase = function () {

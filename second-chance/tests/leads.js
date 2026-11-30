@@ -33,7 +33,7 @@ const path = require('path');
   await page.close();
   // the rest of the week: each night's place gives its lead
   const dir = process.argv[2] || null;
-  for (const [ch, area, at, spot, setFlags] of [[4, 'canal', 'cross', 'bc_log', {}], [5, 'chapel', 'vestry', 'bc_file', { opened: 1 }], [6, 'diner', 'door', 'bc_abernethy', {}], [10, 'house', 'hall', 'bc_visitors', {}], [11, 'block', 'ferry', 'bc_glass', {}]]) {
+  for (const [ch, area, at, spot, setFlags, want] of [[4, 'canal', 'cross', 'bc_log', {}], [5, 'chapel', 'vestry', 'bc_file', { opened: 1 }], [6, 'diner', 'door', 'bc_abernethy', {}], [10, 'house', 'hall', 'bc_visitors', {}], [11, 'block', 'ferry', 'bc_glass', {}], [6, 'canal', 'cross', 'teddy2', { td_met: 1, bc_abernethy: 1 }, 'bc_dinner']]) {
     const p2 = await browser.newPage({ viewport: { width: 1280, height: 640 } }); await p2.addInitScript(() => { window.SC_NOPROLOGUE = true; });
     p2.on('pageerror', e => errs.push(e.message));
     await p2.goto(idx, { timeout: 120000 }); await p2.waitForTimeout(700); await p2.evaluate(() => localStorage.clear()); await p2.goto(idx, { timeout: 120000 }); await p2.waitForTimeout(1300);
@@ -49,8 +49,8 @@ const path = require('path');
     }, [ch, area, at, spot, setFlags]);
     if (q.err) { check(false, q.err); await p2.close(); continue; }
     if (dir) { await p2.evaluate(() => { SC.manual = false; }); await p2.waitForTimeout(400); await p2.screenshot({ path: path.join(dir, 'lead-' + spot + '.jpg'), quality: 70 }); await p2.evaluate(() => { SC.manual = true; }); }
-    const got = await p2.evaluate(spot => { const U = SC.ui; window.__it.act(); let k = 0; while (k++ < 200 && U.blocking()) { if (U.dlg && U.dlg.choosing) U.pick(0); else U.tap(); for (let j = 0; j < 6; j++) SC.tick(1 / 30); } return !!SC.story.flags()[spot]; }, spot);
-    check(got, q.night + ' (' + q.area + '): ' + spot);
+    const got = await p2.evaluate(([spot, want]) => { spot = want || spot; const U = SC.ui; window.__it.act(); let k = 0; while (k++ < 200 && U.blocking()) { if (U.dlg && U.dlg.choosing) U.pick(0); else U.tap(); for (let j = 0; j < 6; j++) SC.tick(1 / 30); } return !!SC.story.flags()[spot]; }, [spot, want]);
+    check(got, q.night + ' (' + q.area + '): ' + (want || spot));
     await p2.close();
   }
   check(!errs.length, 'no page errors ' + errs.join(' | '));
