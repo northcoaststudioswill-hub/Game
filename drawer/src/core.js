@@ -220,7 +220,7 @@ function drawPause() {
     txt('How to play', W / 2, 140, 40, INK);
     const lines = [
       ['Board', 'Stick picks a move card (1 to 6, each once). A confirms. Land on spaces to earn coins, buy hangouts and fans.'],
-      ['Winning', 'Get enough fans and the Gate (right) or the Crack (left) opens the way out. Reach WAY OUT to win.'],
+      ['Winning', 'Get enough fans, then reach the Crack, the Gate or the Ash Chute (or pay 20 coins to Call the Hand) to get on the way out. Reach WAY OUT to win.'],
       ['Fights', 'A jump · X punch (in the air: dropkick) · B grab, B again to throw · Y dash · RB your special · D-pad emotes.'],
       ['Your toy', 'Speed, Power, Weight and Grip (1 to 5) change how it fights. Each toy also has a board perk, shown when you pick it.'],
       ['Edges', 'Fall off and you hang on: mash any button to climb back up.'],

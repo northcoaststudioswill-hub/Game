@@ -13329,7 +13329,7 @@ function drawPause() {
     txt('How to play', W / 2, 140, 40, INK);
     const lines = [
       ['Board', 'Stick picks a move card (1 to 6, each once). A confirms. Land on spaces to earn coins, buy hangouts and fans.'],
-      ['Winning', 'Get enough fans and the Gate (right) or the Crack (left) opens the way out. Reach WAY OUT to win.'],
+      ['Winning', 'Get enough fans, then reach the Crack, the Gate or the Ash Chute (or pay 20 coins to Call the Hand) to get on the way out. Reach WAY OUT to win.'],
       ['Fights', 'A jump · X punch (in the air: dropkick) · B grab, B again to throw · Y dash · RB your special · D-pad emotes.'],
       ['Your toy', 'Speed, Power, Weight and Grip (1 to 5) change how it fights. Each toy also has a board perk, shown when you pick it.'],
       ['Edges', 'Fall off and you hang on: mash any button to climb back up.'],
@@ -14149,17 +14149,17 @@ const SPECIALS = {
 };
 const PERKS = {
   battery: { name: 'Quick Charge', desc: '+1 step on any turn you pass payday' },
-  charger: { name: 'Fast Charge', desc: 'payday pays 2 more' },
-  remote: { name: 'Rewind', desc: 'once a lap, a 4, 5 or 6 card comes back' },
+  charger: { name: 'Fast Charge', desc: '+1 coin every round' },
+  remote: { name: 'Rewind', desc: 'each hand, your first 4, 5 or 6 card comes back' },
   earbud: { name: 'Eavesdrop', desc: '+2 coins whenever anyone duels' },
-  doodle: { name: 'Redraw', desc: '-3 spaces give you +1 instead' },
+  doodle: { name: 'Redraw', desc: '-3 spaces and hazards give you +1 instead' },
   crayon: { name: 'Pick a Color', desc: 'Junk Piles show 2, you pick one' },
   receipt: { name: 'Coupon', desc: 'tricks cost 2 less' },
   bug: { name: 'Hard Shell', desc: 'the Drawer Slam does nothing to you' },
-  moth: { name: 'Light Flier', desc: 'needs 2 fewer fans for the way out' },
+  moth: { name: 'Light Flier', desc: 'needs 1 fewer fan for the way out' },
   seed: { name: 'Grower', desc: '+1 free fan when you buy at a Fan Booth' },
   coin: { name: 'Interest', desc: '+3 spaces give you +4' },
-  clip: { name: 'Connector', desc: 'Lost & Found crew costs 6, not 10' },
+  clip: { name: 'Connector', desc: 'crew costs 5, not 10, and pays 1 more each round' },
 };
 const hasPerk = (p, id) => p && p.char === id;
 
@@ -16840,7 +16840,9 @@ function pickDuelGame() { return Math.random() < 0.7 ? bagPick('duel', DUEL_IDS)
 // the exit path. Reach the drawer's opening and you are carried out: you win.
 
 const LOOP = [], EXIT = [];
-const GATES = [4, 25], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 4 is a crack in the floor that tunnels to the exit.
+const GATES = [4, 25, 40], EXIT_LEN = 4;   // the Crack, the Gate, the Ash Chute (expert review: a third gate so fans matter more than where you stand)
+const GATE_NAME = { 4: 'the Crack', 25: 'the Gate', 40: 'the Ash Chute' };
+const CALL_HAND = 20;   // exit tiles 0..2, tile 3 is the opening. The Crack and the Ash Chute tunnel to the exit path.
 const isGate = i => GATES.includes(i);
 const HANG_POOL = [
   ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
@@ -16902,7 +16904,7 @@ function newGame(turns) {
 const pname = p => CASTI[p.char].name;
 const pcol = p => COLORS[p.seat];
 function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
-function goal(p) { return baseGoal() - (hasPerk(p, 'moth') ? 2 : 0); }        // fixed: nobody gets out without the fans (Lint Moth needs 2 fewer)
+function goal(p) { return baseGoal() - (hasPerk(p, 'moth') ? 1 : 0); }        // fixed: nobody gets out without the fans (Lint Moth needs 2 fewer)
 // hangouts level up with their owner's fans: every 10 fans adds a level (max 3); rent multiplies by the level
 function hangLevel(sp) { return sp.owner == null ? 1 : 1 + Math.min(2, Math.floor(G.players[sp.owner].fans / 10)); }
 function rentOf(sp) { return sp.rent * hangLevel(sp); }
@@ -16985,7 +16987,7 @@ function simMove(p, n, assumeExit = true) {
   return { lane, pos, path, escape: false, passStart, gateOffer, blocked, want };
 }
 async function hopTo(p, lane, pos, d = 0.22, arc = 1.1) {
-  const tunnel = p.lane === 'loop' && p.pos === GATES[0] && lane === 'exit';
+  const tunnel = p.lane === 'loop' && isGate(p.pos) && p.pos !== GATES[1] && lane === 'exit';
   const from = tunnel ? { x: EXIT[0].x, y: EXIT[0].y + 60 } : spacePos(p); p.lane = lane; p.pos = pos;
   p.anim = { fx: from.x, fy: from.y, fh: from.h || 0, t: 0, d: TEST ? 0.05 : d, arc }; sfx('hop');
   await wait(p.anim.d);
@@ -16994,10 +16996,26 @@ async function hopTo(p, lane, pos, d = 0.22, arc = 1.1) {
 async function arrive(p) {
   if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
   if (p.lane === 'loop' && p.pos === 0) await payday(p);
-  if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) {
-    const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === GATES[0] ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
-    if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
-  }
+  if (p.lane === 'loop' && p.pos === GATES[1]) await gatePayday(p);
+  await gateCheck(p);
+}
+// standing on any gate with the fans opens the way out, whether you arrived there or started your turn there
+async function gateCheck(p) {
+  if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) { p.wantExit = true; await say(`${pname(p)} has ${p.fans} fans: ${GATE_NAME[p.pos]} opens the way out!`, 1.3, '#ffe680'); }
+}
+// the second payday, at the Gate (smaller than the one at the start)
+async function gatePayday(p) {
+  const n = 3 + 2 * p.crew.length;
+  addCoins(p, n); await say(`Gate payday: ${pname(p)} collects ${n} coins.`, 0.8, '#ffe680');
+}
+// with the fans and 20 coins, The Hand lifts you onto the way-out path
+async function maybeCallHand(p) {
+  if (p.lane !== 'loop' || p.wantExit || p.fans < goal(p) || p.coins < CALL_HAND) return;
+  const yes = await yesNo(p, `You have the fans! Pay ${CALL_HAND} coins to Call the Hand? It lifts you straight onto the way-out path.`, `Call the Hand (${CALL_HAND})`, 'Walk to a gate', true);
+  if (!yes) return;
+  addCoins(p, -CALL_HAND); G.event = 'THE HAND'; sfx('event');
+  await say(`${pname(p)} calls the Hand!`, 1.0, '#ffcf9e');
+  p.gate = GATES[1]; p.wantExit = true; await handCarry(p, 'exit', 0); G.event = null;
 }
 function cpuTakesShortcut(p, sc) {
   if (p.coins < sc.cost + 2) return false;
@@ -17032,10 +17050,10 @@ async function moveSteps(p, n) {
   }
 }
 async function payday(p) {
-  const n = payAmount(p) + (hasPerk(p, 'charger') ? 2 : 0);
-  addCoins(p, n); p.rewound = false;
+  const n = payAmount(p);
+  addCoins(p, n);
   if (hasPerk(p, 'battery')) p.bonusStep = true;
-  await say(`Payday! ${pname(p)} gets ${n} coins.${hasPerk(p, 'charger') ? ' (Fast Charge +2)' : ''}`, 1.0, '#ffe680');
+  await say(`Payday! ${pname(p)} gets ${n} coins.`, 1.0, '#ffe680');
 }
 
 // ---- CPU brain ----
@@ -17046,7 +17064,7 @@ function spaceValue(p, sp) {
     case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -rentOf(sp);
     case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
     case 'shop': return p.coins >= 7 && p.tricks.length < 2 ? 2.5 : 0;
-    case 'crew': return p.coins >= (hasPerk(p, 'clip') ? 6 : 10) && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
+    case 'crew': return p.coins >= (hasPerk(p, 'clip') ? 5 : 10) && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
   }
   return 0;
 }
@@ -17058,7 +17076,8 @@ function cpuCardValue(p, v) {
   if (m.gateOffer || m.want) s += 40;
   if (m.passStart) s += payAmount(p) * 0.8;
   if (m.lane === 'loop') { const sp = LOOP[m.pos]; s += spaceValue(p, sp) + sp.pile * 0.8; }
-  return s - v * 0.35 + rand(0, 1.2);
+  if (m.lane === 'loop' && p.fans >= goal(p) - 4) { const dg = Math.min(...GATES.map(gi => (gi - m.pos + LOOP.length) % LOOP.length)); s += (14 - Math.min(14, dg)) * (p.fans >= goal(p) ? 4 : 1.5); }
+  return s + v * 0.15 + rand(0, 1.2);
 }
 
 // ---- a turn ----
@@ -17066,6 +17085,12 @@ async function takeTurn(p) {
   G.current = p.seat;
   if (p.toy) emote(p.toy, 'wave', 1.0);
   await say(`${pname(p)}'s turn`, 0.7, pcol(p));
+  if (G.round > G.turns && p.lane === 'loop' && p.fans >= goal(p)) {      // overtime: anyone with the fans starts on the way-out path
+    await say(`Overtime! ${pname(p)} has the fans, so the Hand puts them on the way out.`, 1.3, '#ffcf9e');
+    p.gate = GATES[1]; p.wantExit = true; await handCarry(p, 'exit', 0);
+  }
+  await gateCheck(p);
+  await maybeCallHand(p);
   let card = null;
   while (card == null) {
     const opts = [], vals = [];
@@ -17089,7 +17114,7 @@ async function takeTurn(p) {
   if (G.winner) return;
   if (p.bonusStep) { p.bonusStep = false; await say('Quick Charge! One more step.', 0.8, '#ffe680'); await moveSteps(p, 1); if (G.winner) return; }
   await landOn(p);
-  if (p.hand.every(h => !h)) { p.hand = [true, true, true, true, true, true]; await say(`${pname(p)} used every card. Fresh hand!`, 0.9); }
+  if (p.hand.every(h => !h)) { p.hand = [true, true, true, true, true, true]; p.rewound = false; await say(`${pname(p)} used every card. Fresh hand!`, 0.9); }
 }
 
 // ---- what each space does ----
@@ -17107,7 +17132,7 @@ async function landOn(p) {
     case 'fans': await fanBooth(p); break;
     case 'shop': await trickShop(p); break;
     case 'crew': await lostAndFound(p); break;
-    case 'hazard': await hazard(p, sp); break;
+    case 'hazard': if (hasPerk(p, 'doodle')) { addCoins(p, 1); await say('Redraw! Doodle erases the hazard and draws a coin instead.', 1.0, '#c9d9ff'); } else await hazard(p, sp); break;
   }
 }
 async function hazard(p, sp) {
@@ -17167,7 +17192,7 @@ async function trickShop(p) {
 }
 async function lostAndFound(p) {
   if (!G.crewPool.length || p.crew.length >= 2) { await say('Lost & Found: nobody is waiting here right now.', 1.0); return; }
-  const who = G.crewPool[0], cost = hasPerk(p, 'clip') ? 6 : 10;
+  const who = G.crewPool[0], cost = hasPerk(p, 'clip') ? 5 : 10;
   if (p.coins < cost) { await say(`${CASTI[who].name} wants to join, but it costs ${cost} coins.`, 1.1); return; }
   const yes = await yesNo(p, `${CASTI[who].name} is in the Lost & Found. Recruit them for ${cost}? Crew adds 2 to your payday.`, `Recruit (${cost})`, 'Pass', true);
   if (yes) { G.crewPool.shift(); addCoins(p, -cost); p.crew.push(who); await say(`${CASTI[who].name} joins ${pname(p)}'s crew!`, 1.1, pcol(p)); }
@@ -17190,9 +17215,20 @@ async function duelSpace(p) {
 }
 async function duel(a, b, label) {
   for (const e of G.players) if (hasPerk(e, 'earbud')) { addCoins(e, 2); await say(`Eavesdrop! ${pname(e)} hears the duel coming and pockets 2 coins.`, 0.9, '#e6d6ff'); }
+  // everyone watching can bet 2 coins on who wins; a right guess pays 4
+  const bets = [];
+  for (const w of G.players) {
+    if (w === a || w === b || w.coins < 2) continue;
+    const fav = a.fans + rand(-3, 3) >= b.fans ? 0 : 1;
+    const k = await choose(w, `Side bet: ${pname(a)} vs ${pname(b)}. Bet 2 coins? A right guess pays 4.`, [{ label: `Bet on ${pname(a)}` }, { label: `Bet on ${pname(b)}` }, { label: 'No bet' }], () => Math.random() < 0.8 ? fav : 2);
+    if (k < 2) { addCoins(w, -2); bets.push([w, k === 0 ? a : b]); }
+  }
   const ranks = await runMinigame(pickDuelGame(), [a.seat, b.seat], label);
-  if (ranks[a.seat] === ranks[b.seat]) return Math.random() < 0.5 ? a : b;
-  return ranks[a.seat] < ranks[b.seat] ? a : b;
+  const win = ranks[a.seat] === ranks[b.seat] ? (Math.random() < 0.5 ? a : b) : ranks[a.seat] < ranks[b.seat] ? a : b;
+  const right = bets.filter(([w, on]) => on === win).map(([w]) => w);
+  for (const w of right) addCoins(w, 4);
+  if (bets.length) await say(right.length ? `${right.map(pname).join(' and ')} called it: +4 coins!` : 'Nobody called it. The side bets are lost.', 1.1, '#ffe680');
+  return win;
 }
 
 // ---- trick cards ----
@@ -17208,11 +17244,11 @@ const TRICKS = {
     },
   },
   heist: {
-    name: 'Fan Heist', price: 7, short: 'steal 3 fans',
+    name: 'Fan Heist', price: 8, short: 'steal 2 fans',
     cpuWants: p => { const l = leader(); return l && l !== p && l.fans >= 2; },
     async use(p) {
-      const t = await pickTarget(p, 'Fan Heist: steal 3 fans from who?', o => o.fans * 2 + (onExitRun(o) ? 20 : 0));
-      const n = Math.min(3, t.fans); addFans(t, -n); addFans(p, n);
+      const t = await pickTarget(p, 'Fan Heist: steal 2 fans from who?', o => o.fans * 2 + (onExitRun(o) ? 20 : 0));
+      const n = Math.min(2, t.fans); addFans(t, -n); addFans(p, n);
       await say(`${pname(p)} steals ${n} fans from ${pname(t)}!`, 1.3, '#ff8fb3');
     },
   },
@@ -17351,7 +17387,7 @@ async function playGame(turns) {
   newGame(turns); PAUSE_OK = true;
   setWorld(buildBoardWorld());
   scene = BOARD; playMusic('board');
-  await say(`Collect ${goal()} fans, then head through the GATE or the CRACK to the way out. Fans also power you up in minigames and level up your hangouts.`, 3.2, '#ffe680');
+  await say(`Collect ${goal()} fans, then reach the CRACK, the GATE or the ASH CHUTE (or pay 20 coins to Call the Hand) to get on the way out. Fans also power you up in minigames and level up your hangouts.`, 3.6, '#ffe680');
   while (!G.winner) {
     G.current = -1;
     await say(G.round > G.turns ? `Overtime round ${G.round - G.turns}` : `Round ${G.round} of ${G.turns}`, 1.0, '#ffe680');
@@ -17360,6 +17396,7 @@ async function playGame(turns) {
     for (const p of G.players) { await takeTurn(p); if (G.winner) break; }
     if (G.winner) break;
     await roundMinigame();
+    for (const p of G.players) { const n = 2 * p.crew.length + (hasPerk(p, 'charger') ? 1 : 0) + (hasPerk(p, 'clip') ? p.crew.length : 0); if (n) addCoins(p, n); }
     if (G.round % 2 === 0) await rivalShowdown();
     if (G.round >= 60) {                          // safety net: a game can't run forever
       G.finalPick = true;
@@ -17471,6 +17508,8 @@ function buildBoardWorld() {
   mk(new THREE.TubeGeometry(ex, 60, 0.07, 8), mat('#e7b52a', { r: 0.6, em: '#c98a10', ei: 0.3 }), 0, 0, 0, sc, false);
   const tun = new THREE.CatmullRomCurve3([bw(LOOP[GATES[0]].x, LOOP[GATES[0]].y, 0.05 + LOOP[GATES[0]].h), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
   mk(new THREE.TubeGeometry(tun, 120, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false);
+  { const g3 = LOOP[GATES[2]], tc = new THREE.CatmullRomCurve3([bw(g3.x, g3.y, 0.35 + g3.h), bw(700, 470, 0.05), bw(EXIT[0].x - 40, EXIT[0].y + 50, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
+    mk(new THREE.TubeGeometry(tc, 100, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false); }
   const pool = new THREE.SpotLight('#ffe8c0', 220, 40, 0.75, 0.6, 1.4); pool.position.set(bw(495, 405).x, 18, bw(495, 405).z + 2); pool.target.position.copy(bw(495, 405)); sc.add(pool); sc.add(pool.target);
   // the path climbs: a book ramp up the left, a long row of books along the top, a ruler slide down the right, a pencil bridge at the bottom
   const slab = (x0, y0, h0, x1, y1, h1, w, m) => {
@@ -17721,7 +17760,7 @@ function boardOverlay() {
     const [x, y] = toScreen(bw(LOOP[i].x, LOOP[i].y, LOOP[i].h + 1.6 + Math.abs(Math.sin(T * 4)) * 0.4));
     ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(18, -26); ctx.lineTo(18, -6); ctx.lineTo(30, -6); ctx.lineTo(0, 22); ctx.lineTo(-30, -6); ctx.lineTo(-18, -6); ctx.closePath();
     ctx.fillStyle = pcol(cp); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
-    txt(i === GATES[0] ? 'CRACK: WAY OUT' : 'GATE: WAY OUT', x, y - 44, 16, '#ffe680', 'center', 5);
+    txt(i === GATES[0] ? 'CRACK: WAY OUT' : i === GATES[2] ? 'ASH CHUTE: WAY OUT' : 'GATE: WAY OUT', x, y - 44, 16, '#ffe680', 'center', 5);
   }
   for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
 }

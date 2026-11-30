@@ -418,3 +418,41 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 
 - No more than 3 hit words stack in one spot. The join screen shows each toy's X attack next to its RB special.
 - Tests: board-clip reports no clipping, landmarks and perks all pass, and the ragdoll worst joint gap is 0.001. A full all-CPU 10-turn game ran with no errors and went to overtime: Bug escaped in round 11, while Coin sat on 26 fans without heading out. That last part is worth the expert review looking at.
+
+## v1.9: the expert review's fixes (Nov 30)
+
+**Expert review** (`docs/review/EXPERT-REVIEW.md`; simulation in `docs/review/board-sim.js`, 10,000 four-player CPU games per setting). The main finding: where you stood decided the game more than fans did. The player with the most fans won only 43% of games, overtime came up in 53% of 10-turn games, coins piled up unused, and Lint Moth won 31% (25% is fair). It also found a rule gap: the exit was only offered when you arrived on a gate, so someone who started a turn on a gate with the fans walked past it.
+
+**Will's cards:** all the exit fixes, Call the Hand plus more paydays, the expert's perk tune-up, duel side bets and smarter CPUs.
+
+- **Exits:**
+  - There's a third gate, the Ash Chute (space 40), which tunnels to the exit path like the Crack.
+  - Being on any gate with the fans (arriving, passing, or starting your turn there) puts you on the way out. There's no "keep looping" choice any more, because looping could never win.
+  - In overtime, anyone with the fans starts their turn on the exit path.
+- **Coins:**
+  - Call the Hand: once you have the fans, pay 20 coins at turn start to be lifted onto the exit path.
+  - Gate payday: 3 coins plus 2 per crew member at space 25.
+  - Crew pay 2 coins every round.
+- **Perks:**
+  - Lint Moth needs 1 fewer fan (was 2).
+  - Fan Heist steals 2 for 8 coins (was 3 for 7).
+  - Rewind resets when your hand refills.
+  - Fast Charge is +1 coin every round.
+  - Redraw also turns hazards into +1.
+  - Paperclip's crew costs 5 and pays 1 more each round.
+- **Duels:** every player watching can bet 2 coins on who wins; a right guess pays 4.
+- **CPU:** once within 4 fans of the goal, CPUs weigh how close their move leaves them to the next gate, and they no longer prefer small cards.
+
+**Projected results** (the expert's simulation, run with the recommended package, which is nearly the same as what was built):
+
+| | Before | After |
+|---|---|---|
+| Overtime, 10-turn games | 53% | 6.5% |
+| Game length, 10-turn games | 9–13 rounds | 8–10 rounds |
+| Player with the most fans wins | 43% | 74% |
+| First to the goal wins | 47% | 69% |
+| Leader after round 3 wins | 31% | 36% |
+
+The leader after round 3 still wins only 36%, so there's no runaway leader. **Still open:** Lint Moth projects around 32% even at 1 fewer fan, so it may need a different perk after a real playtest.
+- **Tests:** `tests/exit-rules.js` checks starting on a gate, the Ash Chute tunnel, Call the Hand, the overtime lift, side bets and the Gate payday, and they all pass. The perks (14 checks) and landmarks also pass.
+- A full all-CPU 10-turn game ran with no errors: Coin escaped in round 9 with 22 fans, the most of anyone.

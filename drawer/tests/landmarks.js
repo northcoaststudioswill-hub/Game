@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path = require('path');
     out.spaces = LOOP.length;
     p.pos = 4; p.coins = 10; await moveSteps(p, 2); out.zipline = p.pos === 14 && p.coins === 8;
     await landOn(p); out.pageSlide = p.pos === BOOK_FOOT && p.coins === 6;
-    p.pos = 17; p.coins = 10; await moveSteps(p, 1); out.canTunnel = p.pos === 25 && p.coins === 7;
+    p.pos = 17; p.coins = 10; await moveSteps(p, 1); out.canTunnel = p.pos === 25 && p.coins === 10;   // -3 for the tunnel, +3 Gate payday
     p.pos = 32; p.coins = 10; await moveSteps(p, 1); out.ashHop = p.pos === 45 && p.coins === 8;
     p.pos = 20; p.coins = 10; await landOn(p); out.canRoll = p.coins === 7 && LOOP[22].pile === 3;
     p.pos = 39; p.coins = 10; p.fans = 2; await landOn(p); out.ashPit = p.coins === 6 && p.fans === 2;

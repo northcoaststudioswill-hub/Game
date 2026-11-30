@@ -30,17 +30,17 @@ const SPECIALS = {
 };
 const PERKS = {
   battery: { name: 'Quick Charge', desc: '+1 step on any turn you pass payday' },
-  charger: { name: 'Fast Charge', desc: 'payday pays 2 more' },
-  remote: { name: 'Rewind', desc: 'once a lap, a 4, 5 or 6 card comes back' },
+  charger: { name: 'Fast Charge', desc: '+1 coin every round' },
+  remote: { name: 'Rewind', desc: 'each hand, your first 4, 5 or 6 card comes back' },
   earbud: { name: 'Eavesdrop', desc: '+2 coins whenever anyone duels' },
-  doodle: { name: 'Redraw', desc: '-3 spaces give you +1 instead' },
+  doodle: { name: 'Redraw', desc: '-3 spaces and hazards give you +1 instead' },
   crayon: { name: 'Pick a Color', desc: 'Junk Piles show 2, you pick one' },
   receipt: { name: 'Coupon', desc: 'tricks cost 2 less' },
   bug: { name: 'Hard Shell', desc: 'the Drawer Slam does nothing to you' },
-  moth: { name: 'Light Flier', desc: 'needs 2 fewer fans for the way out' },
+  moth: { name: 'Light Flier', desc: 'needs 1 fewer fan for the way out' },
   seed: { name: 'Grower', desc: '+1 free fan when you buy at a Fan Booth' },
   coin: { name: 'Interest', desc: '+3 spaces give you +4' },
-  clip: { name: 'Connector', desc: 'Lost & Found crew costs 6, not 10' },
+  clip: { name: 'Connector', desc: 'crew costs 5, not 10, and pays 1 more each round' },
 };
 const hasPerk = (p, id) => p && p.char === id;
 
