@@ -1,0 +1,466 @@
+<title>Drawer Digest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo+Narrow:wght@500;700&family=Bitter:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: a 1990s game-magazine player's guide on newsprint. One page per section (cover, basics, board atlas,
+   money, events, minigames, roster, tale of the tape, pro tips, lore), switched from a sticky contents bar. */
+:root {
+  --paper: #efe4cc; --paper2: #e3d4b2; --ink: #1d1712; --ink2: #4a3d31; --red: #d23a2b; --blue: #1f6fb5; --yellow: #f2c12e; --green: #2f9a55; --pink: #ff6f9e; --purple: #8a62d6;
+  --display: "Alfa Slab One", "Rockwell", Georgia, serif; --label: "Archivo Narrow", "Arial Narrow", sans-serif; --body: "Bitter", Georgia, serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink); }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.02; text-wrap: balance; margin: 0; }
+p { margin: 0 0 .8em; } p:last-child { margin-bottom: 0; }
+.label, .kicker { font: 700 13px/1.2 var(--label); text-transform: uppercase; letter-spacing: .12em; }
+.halftone { background-image: radial-gradient(rgba(29,23,18,.16) 1.1px, transparent 1.3px); background-size: 7px 7px; }
+.tabular { font-variant-numeric: tabular-nums; }
+a { color: var(--blue); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* masthead + contents bar */
+.mast { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 18px 0 10px; border-bottom: 4px double var(--ink); }
+.mast .logo { font: 400 clamp(34px, 7vw, 64px)/0.9 var(--display); color: var(--red); letter-spacing: -.01em; text-shadow: 3px 3px 0 var(--ink); transform: skew(-6deg); }
+.mast .issue { font: 700 13px var(--label); text-transform: uppercase; letter-spacing: .14em; color: var(--ink2); }
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--ink); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
+.nav .in { max-width: 1120px; margin: 0 auto; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.nav button { flex: none; background: none; border: 0; color: var(--paper); font: 700 14px var(--label); text-transform: uppercase; letter-spacing: .1em; padding: 13px 12px; border-bottom: 4px solid transparent; }
+.nav button[aria-current="page"] { color: var(--yellow); border-bottom-color: var(--yellow); }
+.nav button .n { color: var(--red); margin-right: 6px; }
+
+section.page { padding: 28px 0 60px; }
+.pagehead { display: grid; gap: 6px; margin-bottom: 22px; }
+.pagehead .kicker { color: var(--red); }
+.pagehead h2 { font-size: clamp(34px, 6vw, 62px); }
+.pagehead .dek { font: italic 19px/1.45 var(--body); color: var(--ink2); max-width: 62ch; }
+.folio { margin-top: 36px; padding-top: 8px; border-top: 2px solid var(--ink); display: flex; justify-content: space-between; font: 700 12px var(--label); text-transform: uppercase; letter-spacing: .14em; color: var(--ink2); }
+
+.cols { columns: 2 300px; column-gap: 34px; }
+.cols > * { break-inside: avoid; }
+.drop::first-letter { float: left; font: 400 62px/0.8 var(--display); color: var(--red); margin: 6px 8px 0 0; }
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.grid > * { min-width: 0; }
+.box { border: 3px solid var(--ink); background: #f7efdc; padding: 16px 18px; box-shadow: 5px 5px 0 var(--ink); }
+.box h3 { font-size: 22px; margin-bottom: 8px; }
+.protip { border: 3px solid var(--ink); background: var(--yellow); padding: 14px 16px; box-shadow: 5px 5px 0 var(--ink); }
+.protip .label { display: inline-block; background: var(--ink); color: var(--yellow); padding: 3px 8px; margin-bottom: 8px; }
+.warn { background: #f7d2c8; }
+.pull { font: 400 26px/1.15 var(--display); color: var(--blue); border-top: 4px solid var(--ink); border-bottom: 4px solid var(--ink); padding: 12px 0; margin: 6px 0 16px; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; border: 3px solid var(--ink); }
+figcaption { font: italic 14px/1.4 var(--body); color: var(--ink2); margin-top: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(29,23,18,.25); vertical-align: top; }
+th { font: 700 13px var(--label); text-transform: uppercase; letter-spacing: .1em; border-bottom: 3px solid var(--ink); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+.chip { display: inline-block; font: 700 12px var(--label); text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border: 2px solid var(--ink); background: #f7efdc; }
+.btn { display: inline-block; border: 2px solid var(--ink); background: #f7efdc; padding: 4px 10px; font: 700 13px var(--label); text-transform: uppercase; letter-spacing: .08em; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
+.pad { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); font: 700 13px var(--label); color: #fff; vertical-align: middle; }
+.pA { background: #45a845; } .pB { background: #d9443b; } .pX { background: #3a78d6; } .pY { background: #e0b228; } .pS { background: #555c66; border-radius: 6px; width: auto; padding: 0 6px; }
+
+/* cover */
+.cover { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.cover .lines { display: grid; gap: 14px; }
+.cover .big { font: 400 clamp(40px, 8vw, 86px)/0.9 var(--display); text-transform: uppercase; }
+.cover .big em { font-style: normal; color: var(--red); }
+.burst { position: relative; display: inline-grid; place-items: center; width: 132px; height: 132px; background: var(--yellow); color: var(--ink); text-align: center; font: 400 17px/1 var(--display); clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 30%, 100% 36%, 86% 52%, 100% 68%, 79% 72%, 82% 94%, 61% 84%, 50% 100%, 39% 84%, 18% 94%, 20% 72%, 0 68%, 14% 52%, 0 36%, 20% 30%, 18% 8%, 39% 18%); transform: rotate(-8deg); }
+.coverline { border-left: 8px solid var(--red); padding: 2px 0 2px 12px; font: 400 21px/1.15 var(--display); }
+.coverline small { display: block; font: italic 15px/1.35 var(--body); color: var(--ink2); }
+.mug { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mug button { padding: 0; border: 3px solid var(--ink); background: var(--paper2); aspect-ratio: 1; overflow: hidden; }
+.mug img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mug button:hover img { transform: scale(1.06); }
+@media (max-width: 760px) { .cover { grid-template-columns: minmax(0, 1fr); } }
+
+/* board atlas */
+.atlas { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .atlas { grid-template-columns: minmax(0, 1fr); } }
+.mapbox { border: 3px solid var(--ink); background: #6b4426; box-shadow: 5px 5px 0 var(--ink); }
+.mapbox svg { display: block; width: 100%; height: auto; }
+.space { cursor: pointer; }
+.space:hover circle, .space:hover rect, .space.sel circle, .space.sel rect { stroke: var(--yellow); stroke-width: 5; }
+.space.dim { opacity: .28; }
+.info { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 60px); }
+.info .num { font: 400 46px/1 var(--display); color: var(--red); }
+.tour { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.legend .it { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: start; }
+.cap { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; font: 400 14px var(--display); color: var(--ink); }
+
+/* minigames */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.mini { border: 3px solid var(--ink); background: #f7efdc; box-shadow: 4px 4px 0 var(--ink); display: flex; flex-direction: column; }
+.mini img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 3px solid var(--ink); }
+.mini .tx { padding: 12px 14px 14px; display: grid; gap: 6px; }
+.mini h3 { font-size: 21px; }
+.mini .tag { color: var(--red); }
+.mini .ctl { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--ink2); }
+
+/* roster */
+.strip { display: grid; grid-template-columns: repeat(12, minmax(54px, 1fr)); gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.strip button { padding: 0; border: 3px solid var(--ink); background: var(--paper2); aspect-ratio: 1; }
+.strip button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.strip button[aria-pressed="true"] { outline: 4px solid var(--red); outline-offset: 1px; }
+@media (max-width: 700px) { .strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.profile { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; margin-top: 18px; }
+@media (max-width: 760px) { .profile { grid-template-columns: minmax(0, 1fr); } }
+.profile .pic { border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); background: var(--paper2); }
+.profile .pic img { width: 100%; display: block; }
+.profile h3.name { font-size: clamp(34px, 5vw, 52px); }
+.profile .nick { font: 400 22px var(--display); color: var(--red); }
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 74px minmax(0, 1fr) 26px; gap: 8px; align-items: center; font: 700 13px var(--label); text-transform: uppercase; letter-spacing: .06em; }
+.bar .pips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.bar .pips i { height: 12px; border: 2px solid var(--ink); background: transparent; }
+.bar .track { height: 12px; border: 2px solid var(--ink); position: relative; background: #f7efdc; }
+.bar .track b { position: absolute; inset: 0 auto 0 0; background: var(--blue); }
+.bar .track .mid { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: var(--ink); }
+.quote { font: 400 20px/1.2 var(--display); }
+.quote::before { content: "“"; color: var(--red); }
+.quote::after { content: "”"; color: var(--red); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; }
+.facts dt { font: 700 13px var(--label); text-transform: uppercase; letter-spacing: .08em; color: var(--red); padding-top: 2px; }
+.facts dd { margin: 0; }
+.stamp { display: inline-block; border: 3px solid var(--red); color: var(--red); font: 400 15px var(--display); padding: 2px 8px; transform: rotate(-3deg); }
+th button { background: none; border: 0; padding: 0; font: inherit; text-transform: inherit; letter-spacing: inherit; }
+th button::after { content: " ↕"; color: var(--ink2); }
+.lore h3 { font-size: 26px; margin: 18px 0 8px; }
+.lore ul { margin: 0 0 12px; padding-left: 20px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<header class="wrap mast">
+  <div class="logo">DRAWER DIGEST</div>
+  <div class="issue">The official Drawerbound player's guide · Vol. 1, No. 1 · Winter issue · Free with every junk drawer</div>
+</header>
+<nav class="nav" aria-label="Contents"><div class="in" id="nav"></div></nav>
+<main class="wrap" id="main"></main>
+
+<script>
+const D = /*@DATA*/null;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
+const NAME = Object.fromEntries(D.cast.map(c => [c.id, c.name]));
+const TOYCOL = { battery: '#f2c12e', charger: '#c9c7bf', remote: '#4a5260', earbud: '#e8e6e0', doodle: '#2a55d0', crayon: '#f07a20', receipt: '#f4efe0', bug: '#3aa64a', moth: '#c3bccf', seed: '#b07a42', coin: '#d98c43', clip: '#d3dae2' };
+
+/* ---- what every kind of space does (matches src/board.js) ---- */
+const SPACE = {
+  start: { col: '#ffd84d', lab: 'PAY', name: 'Payday', text: 'The start. Pass it or land on it and collect 4 coins, plus 1 + its level for every hangout you own (one more for your favourite), plus 2 per crew member.' },
+  plus: { col: '#4f9dff', lab: '+3', name: 'Coins', text: '+3 coins. The Coin toy gets +4 here.' },
+  minus: { col: '#ff5a4d', lab: '-3', name: 'Ouch', text: 'Lose 3 coins. Doodle redraws it into +1.' },
+  junk: { col: '#a87bff', lab: '?', name: 'Junk Pile', text: 'Draw a surprise card. Crayon Stub draws two and keeps the better one.' },
+  duel: { col: '#ff9a2e', lab: 'VS', name: 'Duel', text: 'Pick anyone. You both bet up to 5 coins and play a 1-on-1 minigame. Everyone watching can side-bet 2 coins.' },
+  hang: { col: '#efe2c8', lab: '⌂', name: 'Hangout', text: 'Buy it, and visitors pay you rent (or duel you for it). Your fans level it up.' },
+  fans: { col: '#ff7fab', lab: '♥', name: 'Fan Booth', text: 'Buy up to 3 fans at 4 coins each. Sprouted Seed gets one free on top.' },
+  shop: { col: '#45cf98', lab: 'TRICK', name: 'Trick Shop', text: 'Buy a trick card. You can hold two. Receipt pays 2 less.' },
+  crew: { col: '#3fc9d8', lab: 'CREW', name: 'Lost & Found', text: 'Recruit a toy nobody picked for 10 coins (Paperclip: 5). Crew add 2 to payday and pay 2 coins every round.' },
+  hazard: { col: '#4a3b33', lab: '!', name: 'Hazard', text: 'Something goes wrong. Doodle turns it into +1.' },
+};
+const HAZ = { book: ['Page Slide', 'The cover slips: you slide back down to the foot of the book (space 4) and drop 2 coins.'], can: ['Can Roll', 'The can rolls over you. You lose up to 3 coins, and they spill into a pile two spaces ahead. First to land there takes them.'], ash: ['Ash Pit', 'You fall into the ashtray. Choose: lose 4 coins, or lose 1 fan.'] };
+
+/* ---- pages ---- */
+const PAGES = [
+  ['cover', 'Cover'], ['basics', 'How to play'], ['board', 'Board atlas'], ['money', 'Coins & fans'], ['events', 'Events'],
+  ['minigames', 'Minigames'], ['roster', 'The roster'], ['tape', 'Tale of the tape'], ['tips', 'Pro tips'], ['lore', 'The world'],
+];
+const R = {};
+
+R.cover = () => `
+<section class="page"><div class="cover">
+  <div class="lines">
+    <div class="kicker" style="color:var(--red)">Special collector's issue</div>
+    <div class="big">Get loved.<br><em>Get out.</em></div>
+    <p style="font:italic 20px/1.45 var(--body);color:var(--ink2);max-width:46ch">The complete manual for Drawerbound, the couch party board game where twelve bits of junk race to become the most-loved thing in the drawer.</p>
+    <div class="coverline">The board, space by space<small>All 48 bottle caps, three shortcuts, three hazards and three ways out. Click any space on the atlas.</small></div>
+    <div class="coverline">Meet all twelve toys<small>Traits, signature attacks, specials, board perks, hidden stats, rivals and every catchphrase.</small></div>
+    <div class="coverline">21 minigames explained<small>17 for everyone, 4 duels, and what each one rewards.</small></div>
+    <div class="coverline">Pro tips from the bottom of the drawer<small>When to buy, when to bet, when to Call the Hand.</small></div>
+    <div><span class="burst">ALL 12<br>TOYS<br>INSIDE!</span></div>
+  </div>
+  <div class="grid" style="gap:14px">
+    <figure><img src="${D.img.board}" alt="The Drawerbound board: bottle-cap spaces climbing a red book, past a soup can, around a glass ashtray, with a golden exit path on the right."><figcaption>The drawer. Start bottom left, go clockwise, get out on the right.</figcaption></figure>
+    <div class="mug">${D.cast.map(c => `<button data-go="roster" data-toy="${c.id}" title="${esc(c.name)}"><img src="${D.img['p-' + c.id]}" alt="${esc(c.name)}"></button>`).join('')}</div>
+  </div>
+</div>
+<div class="folio"><span>Drawer Digest</span><span>Cover</span></div></section>`;
+
+R.basics = () => `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 1 · The basics</div><h2>From the box to the couch</h2><div class="dek">One to four players share one screen. Empty seats become CPU toys, so there's always a full drawer.</div></div>
+<div class="cols">
+  <p class="drop">Drawerbound is a race to be loved. Every toy starts with 10 coins and no fans. Coins buy things. Fans are your score, and they're the only thing that opens the way out. Collect enough fans (2 per turn you chose, so 20 in a 10-turn game), reach one of the three exits, and walk the golden path to the gap in the drawer. The first toy out wins.</p>
+  <h3 style="font-size:22px;margin:14px 0 6px">Setting up</h3>
+  <p>Click once (or press a key) so your browser allows sound. On the join screen, press <span class="pad pA">A</span> to take a seat. Left and right pick your toy, up and down pick a hat, <span class="pad pY">Y</span> changes colour. Each seat shows the toy's four traits, its attack, its special and its board perk. Press A to lock in, choose 10 to 25 turns, and press START.</p>
+  <h3 style="font-size:22px;margin:14px 0 6px">A round, step by step</h3>
+  <ol style="padding-left:20px;margin:0 0 12px">
+    <li><strong>Surprise event</strong> (from round 3, about a third of rounds): the Hand, the Drawer Slam or New Junk.</li>
+    <li><strong>Turns.</strong> Each toy plays one move card from its hand of 1 to 6, moves, and lands. Each card is used once; when all six are gone, your hand refills.</li>
+    <li><strong>The minigame.</strong> Everyone plays. Places pay ${D.placeFans.join(' / ')} fans and ${D.placeCoins.join(' / ')} coins.</li>
+    <li><strong>Crew pay</strong> 2 coins each, every round.</li>
+    <li><strong>Rival Showdown</strong> on even rounds: the two players closest in fans fight 1-on-1. The winner takes a fan and up to 3 coins.</li>
+  </ol>
+  <div class="protip"><span class="label">Pro tip</span><p>Highlight a card before you play it. Your path lights up on the board and a note tells you exactly where you'll land: "Battery Bar: buy it for 10", "Payday on the way", "The gate opens for you!".</p></div>
+</div>
+<h3 style="font-size:28px;margin:30px 0 12px">The controls</h3>
+<div class="grid g3">
+  <div class="box"><h3>On the board</h3><table><tr><td><span class="pad pS">Stick</span></td><td>Choose a card or an answer</td></tr><tr><td><span class="pad pA">A</span></td><td>Confirm; skip a message</td></tr><tr><td><span class="pad pS">START</span></td><td>Pause: resume, how to play, quit</td></tr></table></div>
+  <div class="box"><h3>In a fight</h3><table><tr><td><span class="pad pA">A</span></td><td>Jump</td></tr><tr><td><span class="pad pX">X</span></td><td>Your toy's attack (in the air: dropkick)</td></tr><tr><td><span class="pad pB">B</span></td><td>Grab; again to throw</td></tr><tr><td><span class="pad pY">Y</span></td><td>Dash</td></tr><tr><td><span class="pad pS">RB</span></td><td>Your special (ring under you fills, then says RB)</td></tr><tr><td><span class="pad pS">D-pad</span></td><td>Emotes: wave, taunt, sulk, dance</td></tr></table></div>
+  <div class="box"><h3>No controller?</h3><p><strong>Player 1:</strong> WASD move, Space jump/A, E attack, G grab, F dash, C special, 1–4 emotes, Enter start.</p><p><strong>Player 2:</strong> arrows, . jump/A, ' attack, , grab, ; dash, P special, 7–0 emotes, Backspace start.</p></div>
+</div>
+<div class="folio"><span>Drawer Digest</span><span>Section 1 · Basics</span></div></section>`;
+
+/* ---- the board atlas: an interactive map drawn from the game's own coordinates ---- */
+const TOUR = [
+  ['All 48', 0, 47, 'Click any space to read it. The yarn shows the route; dotted arcs are shortcuts.'],
+  ['Start & the climb', 0, 7, 'Payday sits bottom left. The left wall rises to the Crack (4), the first way out, and the Bookmark Zipline (5). A ruler leans up the book\'s spine.'],
+  ['The book', 8, 16, 'Nine spaces across the cover of "Tales from the Drawer": Bookworm Nook, a Trick Shop, the zipline\'s landing (13), then the Page Slide hazard (14) right at the edge before the pages fan down.'],
+  ['The top & the can', 17, 24, 'Battery Bar, then the Can Tunnel entrance (18): pay 3 to pop out at the Gate. Watch the Can Roll (20).'],
+  ['The Gate & the right side', 25, 31, 'The Gate (25) is the main way out and a second payday. Crew, a duel, two hangouts and a Trick Shop follow.'],
+  ['The ashtray', 32, 45, 'The Ashtray Hop (33) jumps straight across. The long way loops through the dish past Glass Dish Diner, the Ash Pit (39) and the Ash Chute (40), the third way out.'],
+  ['Home stretch', 46, 47, 'A Junk Pile and Sock Lounge, then payday again.'],
+];
+function boardSVG() {
+  const L = D.loop, B = D.book, C = D.can, A = D.ash;
+  const pts = L.map(s => `${s.x},${s.y}`).join(' ');
+  const sc = Object.values(L).filter(s => s.short).map(s => { const t = L[s.short.to]; const mx = (s.x + t.x) / 2, my = (s.y + t.y) / 2 - 90; return `<path d="M${s.x},${s.y} Q${mx},${my} ${t.x},${t.y}" fill="none" stroke="#f2c12e" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>`; }).join('');
+  const sp = L.map(s => {
+    const st = SPACE[s.type], gate = s.gate ? `<circle r="31" fill="none" stroke="#ffd84d" stroke-width="5"/>` : '';
+    const shape = s.type === 'hang' ? `<rect x="-22" y="-22" width="44" height="44" rx="6" fill="${st.col}" stroke="#1d1712" stroke-width="3"/>` : `<circle r="22" fill="${st.col}" stroke="#1d1712" stroke-width="3"/>`;
+    const lab = s.type === 'hang' ? '⌂' : st.lab;
+    return `<g class="space" data-i="${s.i}" transform="translate(${s.x},${s.y})" tabindex="0" role="button" aria-label="Space ${s.i}: ${esc(s.name || st.name)}">${gate}${shape}<text y="${lab.length > 3 ? 4 : 6}" text-anchor="middle" font-family="Alfa Slab One, Georgia" font-size="${lab.length > 3 ? 9 : 15}" fill="${s.type === 'hazard' ? '#fff' : '#1d1712'}">${esc(lab)}</text><text y="-27" text-anchor="middle" font-family="Archivo Narrow, sans-serif" font-weight="700" font-size="13" fill="#fff8e6" stroke="#1d1712" stroke-width="3" paint-order="stroke">${s.i}</text></g>`;
+  }).join('');
+  const ex = D.exit.map((e, k) => `<circle cx="${e.x}" cy="${e.y}" r="${k === D.exit.length - 1 ? 30 : 20}" fill="#ffd04a" stroke="#1d1712" stroke-width="3"/>`).join('') + `<text x="${D.exit[D.exit.length - 1].x}" y="${D.exit[D.exit.length - 1].y + 5}" text-anchor="middle" font-family="Alfa Slab One" font-size="12">OUT</text>`;
+  const tunnels = D.loop.filter(s => s.gate && s.gate !== 'the Gate').map(s => `<path d="M${s.x},${s.y} Q${(s.x + D.exit[0].x) / 2},${(s.y + D.exit[0].y) / 2 + 80} ${D.exit[0].x},${D.exit[0].y}" fill="none" stroke="#7a5a20" stroke-width="3" stroke-dasharray="8 8" opacity=".7"/>`).join('');
+  return `<svg viewBox="30 90 1210 640" role="img" aria-label="Map of the Drawerbound board">
+    <rect x="40" y="100" width="1150" height="612" fill="#f1e2c4" stroke="#1d1712" stroke-width="6"/>
+    <rect x="40" y="100" width="1150" height="612" fill="url(#ht)"/>
+    <defs><pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="rgba(29,23,18,.09)"/></pattern></defs>
+    <rect x="1186" y="318" width="40" height="174" fill="#fff3c8" stroke="#1d1712" stroke-width="3"/>
+    <rect x="${B[0]}" y="${B[1]}" width="${B[2] - B[0]}" height="${B[3] - B[1]}" fill="#c8423a" stroke="#1d1712" stroke-width="4"/>
+    <text x="${(B[0] + B[2]) / 2}" y="${B[1] + 40}" text-anchor="middle" font-family="Alfa Slab One" font-size="20" fill="#e2b54a">TALES FROM THE DRAWER</text>
+    <line x1="${C[0][0]}" y1="${C[0][1]}" x2="${C[1][0]}" y2="${C[1][1]}" stroke="#1d1712" stroke-width="90" stroke-linecap="round"/><line x1="${C[0][0]}" y1="${C[0][1]}" x2="${C[1][0]}" y2="${C[1][1]}" stroke="#d33a2c" stroke-width="80" stroke-linecap="round"/>
+    <text x="${(C[0][0] + C[1][0]) / 2}" y="${(C[0][1] + C[1][1]) / 2 + 8}" text-anchor="middle" font-family="Alfa Slab One" font-size="22" fill="#fff4e0" transform="rotate(42 ${(C[0][0] + C[1][0]) / 2} ${(C[0][1] + C[1][1]) / 2})">SOUP</text>
+    <circle cx="${A.x}" cy="${A.y}" r="${A.r}" fill="#cfe9ec" stroke="#1d1712" stroke-width="4" opacity=".9"/><circle cx="${A.x}" cy="${A.y + 18}" r="46" fill="#8d8a86"/>
+    ${tunnels}
+    <polygon points="${pts}" fill="none" stroke="#c8323a" stroke-width="5" stroke-linejoin="round"/>
+    <polyline points="${D.loop[25].x},${D.loop[25].y} ${D.exit.map(e => e.x + ',' + e.y).join(' ')}" fill="none" stroke="#e7b52a" stroke-width="6"/>
+    ${sc}${ex}${sp}
+  </svg>`;
+}
+function spaceInfo(i) {
+  const s = D.loop[i], st = SPACE[s.type];
+  let h = `<div class="label" style="color:var(--ink2)">Space</div><div class="num tabular">${i}</div><h3 style="font-size:26px;margin:4px 0 10px">${esc(s.name || (s.hazard ? HAZ[s.hazard][0] : st.name))}</h3>`;
+  if (s.type === 'hang') {
+    const fans = Object.entries(D.fav).filter(([, v]) => v === s.name).map(([k]) => NAME[k]);
+    h += `<p>${st.text}</p><table class="tabular"><tr><th>Price</th><th class="num">Rent L1</th><th class="num">L2</th><th class="num">L3</th></tr><tr><td>${s.price} coins</td><td class="num">${s.rent}</td><td class="num">${s.rent * 2}</td><td class="num">${s.rent * 3}</td></tr></table>`;
+    if (fans.length) h += `<p style="margin-top:10px"><span class="chip">Favourite of ${fans.join(' & ')}</span> Owning your favourite adds +1 rent and +1 payday.</p>`;
+  } else if (s.hazard) h += `<p>${HAZ[s.hazard][1]}</p>`;
+  else h += `<p>${st.text}</p>`;
+  if (s.short) h += `<div class="protip" style="margin-top:12px"><span class="label">Shortcut</span><p><strong>${esc(s.short.name)}.</strong> Pass or land here and you can pay ${s.short.cost} coins to jump to space ${s.short.to}. Any steps you have left carry on from there.</p></div>`;
+  if (s.gate) h += `<div class="box" style="margin-top:12px;background:#fff3c8"><h3>${esc(s.gate[0].toUpperCase() + s.gate.slice(1))}: a way out</h3><p>Stand on, pass or start your turn here with enough fans and you head straight onto the golden exit path.${s.i === 25 ? ' Passing the Gate also pays 3 coins plus 2 per crew member.' : ' It tunnels under the junk to the exit path.'}</p></div>`;
+  return h;
+}
+R.board = () => `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 2 · The board atlas</div><h2>Forty-eight bottle caps</h2><div class="dek">The route runs clockwise from Payday: up a ruler onto a giant book, across the top past a soup can, down to the Gate, then around the inside of a glass ashtray and home.</div></div>
+<div class="tour" id="tour">${TOUR.map((t, k) => `<button class="btn" data-tour="${k}" aria-pressed="${k === 0}">${esc(t[0])}</button>`).join('')}</div>
+<p id="tourtext" style="color:var(--ink2);font-style:italic">${TOUR[0][3]}</p>
+<div class="atlas">
+  <div class="mapbox">${boardSVG()}</div>
+  <div class="info box" id="info">${spaceInfo(0)}</div>
+</div>
+<h3 style="font-size:28px;margin:32px 0 12px">Every kind of space</h3>
+<div class="legend">${Object.entries(SPACE).map(([k, v]) => `<div class="it"><div class="cap" style="background:${v.col};color:${k === 'hazard' ? '#fff' : 'var(--ink)'};font-size:${v.lab.length > 3 ? 9 : 14}px">${esc(v.lab)}</div><div><strong>${esc(v.name)}</strong> <span class="chip tabular">${D.loop.filter(s => s.type === k).length}</span><br>${esc(v.text)}</div></div>`).join('')}</div>
+<div class="grid g3" style="margin-top:26px">
+  <div class="box"><h3>Three shortcuts</h3>${D.loop.filter(s => s.short).map(s => `<p><strong>${esc(s.short.name)}</strong> · ${s.i} → ${s.short.to} · ${s.short.cost} coins</p>`).join('')}<p style="color:var(--ink2)">Offered when you pass or land on the entrance.</p></div>
+  <div class="box warn"><h3>Three hazards</h3>${Object.entries(HAZ).map(([k, v]) => `<p><strong>${v[0]}</strong> (space ${D.loop.find(s => s.hazard === k).i}): ${v[1]}</p>`).join('')}</div>
+  <div class="box" style="background:#fff3c8"><h3>Three ways out</h3>${D.loop.filter(s => s.gate).map(s => `<p><strong>${esc(s.gate)}</strong>, space ${s.i}</p>`).join('')}<p>Or pay ${D.callHand} coins at the start of your turn to <strong>Call the Hand</strong> and be lifted onto the exit path. You need the fans at every step of it.</p></div>
+</div>
+<div class="folio"><span>Drawer Digest</span><span>Section 2 · Board atlas</span></div></section>`;
+
+R.money = () => {
+  const hangs = D.loop.filter(s => s.type === 'hang');
+  return `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 3 · Coins & fans</div><h2>Follow the money</h2><div class="dek">Coins are tools. Fans are the score. Every coin you spend should turn into fans, or into a faster way out.</div></div>
+<div class="grid g2">
+  <div class="box"><h3>Where coins come from</h3><table><tr><td>Start</td><td class="num">10</td></tr><tr><td>Minigame placing</td><td class="num tabular">${D.placeCoins.join(' / ')}</td></tr><tr><td>Payday (space 0)</td><td class="num">4 + hangouts + crew</td></tr><tr><td>Gate payday (space 25)</td><td class="num">3 + 2 per crew</td></tr><tr><td>+3 spaces</td><td class="num">3</td></tr><tr><td>Rent from visitors</td><td class="num">rent × level</td></tr><tr><td>Crew, every round</td><td class="num">2 each</td></tr><tr><td>Duel pots and side bets</td><td class="num">varies</td></tr></table></div>
+  <div class="box"><h3>Where fans come from</h3><table><tr><td>Minigame placing</td><td class="num tabular">${D.placeFans.join(' / ')}</td></tr><tr><td>Exit tax: beat the leader in a minigame</td><td class="num">up to +3</td></tr><tr><td>Fan Booth</td><td class="num">4 coins each, up to 3</td></tr><tr><td>Rival Showdown win</td><td class="num">+1</td></tr><tr><td>Fan Heist trick</td><td class="num">steal 2</td></tr><tr><td>Junk Pile</td><td class="num">sometimes</td></tr></table></div>
+</div>
+<h3 style="font-size:28px;margin:30px 0 12px">Hangouts</h3>
+<div class="scroll"><table class="tabular"><thead><tr><th>Hangout</th><th class="num">Space</th><th class="num">Price</th><th class="num">Rent L1 / L2 / L3</th><th>Favourite of</th></tr></thead><tbody>
+${hangs.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.i}</td><td class="num">${s.price}</td><td class="num">${s.rent} / ${s.rent * 2} / ${s.rent * 3}</td><td>${Object.entries(D.fav).filter(([, v]) => v === s.name).map(([k]) => esc(NAME[k])).join(', ') || '—'}</td></tr>`).join('')}
+${D.hangPool.map(h => `<tr><td>${esc(h[0])} <span class="chip">drops in</span></td><td class="num">—</td><td class="num">${h[1]}</td><td class="num">${h[2]} / ${h[2] * 2} / ${h[2] * 3}</td><td>${Object.entries(D.fav).filter(([, v]) => v === h[0]).map(([k]) => esc(NAME[k])).join(', ') || '—'}</td></tr>`).join('')}
+</tbody></table></div>
+<p style="margin-top:10px">Your fans level up every hangout you own: level 2 at 10 fans, level 3 at 20. Rent multiplies by the level, and stars appear by the name. Land on your own hangout for a 2-coin tip (3 at your favourite). A visitor can pay the rent or <strong>duel you for it</strong>: you both put in the rent and the winner takes it all.</p>
+<div class="grid g2" style="margin-top:24px">
+  <div class="box"><h3>The Trick Shop</h3>${Object.values(D.tricks).map(t => `<p><strong>${esc(t.name)}</strong> · ${t.price} coins: ${esc(t.short)}.</p>`).join('')}<p style="color:var(--ink2)">Hold up to two. Play one instead of a move card.</p></div>
+  <div class="box"><h3>The Junk Pile deck</h3><ul style="margin:0;padding-left:18px">${D.junk.map(j => `<li>${esc(j)}</li>`).join('')}</ul></div>
+</div>
+<div class="protip" style="margin-top:22px"><span class="label">Side bets</span><p>Whenever two toys duel, everyone watching can bet 2 coins on the winner. A right guess pays 4. It's the cheapest way to make money while it isn't your turn.</p></div>
+<div class="folio"><span>Drawer Digest</span><span>Section 3 · Coins & fans</span></div></section>`;
+};
+
+R.events = () => `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 4 · Events</div><h2>No warning. Ever.</h2><div class="dek">From round 3, about one round in three starts with a surprise. Every toy gasps.</div></div>
+<div class="grid g3">
+  <figure class="box"><img src="${D.img['m-hand']}" alt="The Hand reaching into the drawer."><h3 style="margin-top:10px">The Hand</h3><p>A giant hand plucks one toy, carries it across the drawer and drops it where another toy stood. The two swap places. Anyone without the fans who lands on the exit path is put back at their gate.</p></figure>
+  <figure class="box"><img src="${D.img['m-slam']}" alt="Toys knocked over by the Drawer Slam."><h3 style="margin-top:10px">The Drawer Slam</h3><p>The drawer slams shut. Everyone slides back 2 spaces (or one step down the exit path), falls over and drops 2 coins into a pile on a random space. First to land there takes it. The Bug's Hard Shell ignores it completely.</p></figure>
+  <div class="box"><h3>New Junk Drops In</h3><p>Something lands on a coin space. Usually a new hangout for sale (Rubber Duck Spa, then Bottle Cap Club, the favourites of Sprouted Seed and Coin). Otherwise a fresh Junk Pile.</p><div class="pull" style="margin-top:14px">Two of the hangouts in the game only exist if New Junk brings them.</div></div>
+</div>
+<h3 style="font-size:28px;margin:30px 0 12px">Overtime and the finish</h3>
+<div class="cols"><p>If the turns run out before anyone escapes, the game goes to <strong>overtime</strong>: at the start of their turn, anyone with the fans is lifted straight onto the exit path. Games almost never run long now. In 10-turn tests, about 7% go to overtime.</p><p>A safety net exists: if a game ever reaches round 60, the Hand picks the most-loved toy itself.</p></div>
+<div class="folio"><span>Drawer Digest</span><span>Section 4 · Events</span></div></section>`;
+
+let miniFilter = 'all';
+const MKIND = m => m.duel ? 'duel' : /BRAWL/.test(m.kind) ? 'brawl' : /RACE|SPEED/.test(m.kind) ? 'race' : /TEAM/.test(m.kind) ? 'team' : 'other';
+R.minigames = () => {
+  const list = Object.entries(D.minis).filter(([, m]) => miniFilter === 'all' || MKIND(m) === miniFilter);
+  const f = [['all', 'All 21'], ['brawl', 'Brawls'], ['race', 'Races'], ['team', 'Team'], ['other', 'Survival & skill'], ['duel', '1-on-1 duels']];
+  return `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 5 · The minigames</div><h2>Twenty-one ways to fall off something</h2><div class="dek">One plays at the end of every round, drawn from a shuffled pile so nothing repeats until most have been played. The four duels only come up 1-on-1.</div></div>
+<div class="filters">${f.map(([k, l]) => `<button class="btn" data-mf="${k}" aria-pressed="${miniFilter === k}">${l}</button>`).join('')}</div>
+<div class="grid g3">${list.map(([id, m]) => `<article class="mini">${D.img['m-' + id] ? `<img src="${D.img['m-' + id]}" alt="${esc(m.name)}" loading="lazy">` : ''}<div class="tx"><span class="label tag">${esc(m.kind)}</span><h3>${esc(m.name)}</h3><p style="font-size:15px">${esc(m.how)}</p><div class="ctl">${m.controls.map(([k, w]) => `<span><span class="pad ${k === 'stick' ? 'pS' : 'p' + k}" style="width:auto;min-width:26px;padding:0 4px">${k === 'stick' ? 'Stick' : k}</span> ${esc(w)}</span>`).join('')}</div><span class="label" style="color:var(--ink2)">Practice: ?mini=${id}</span></div></article>`).join('')}</div>
+<div class="folio"><span>Drawer Digest</span><span>Section 5 · Minigames</span></div></section>`;
+};
+
+/* ---- the roster ---- */
+let toy = 'battery';
+const TR = ['Speed', 'Power', 'Weight', 'Grip'];
+function pips(n, col) { return `<span class="pips">${[0, 1, 2, 3, 4].map(k => `<i style="${k < n ? 'background:' + col : ''}"></i>`).join('')}</span>`; }
+function hbar(lab, v) { const k = Math.max(0, Math.min(1, (v - 0.6) / 0.9)); return `<div class="bar"><span>${lab}</span><span class="track"><b style="width:${k * 100}%"></b><span class="mid" title="average"></span></span><span class="tabular">${v.toFixed(2)}</span></div>`; }
+R.roster = () => {
+  const id = toy, b = D.roster[id] || {}, t = D.traits[id], at = D.attacks[id], spc = D.specials[id], pk = D.perks[id], hd = D.hidden[id], ly = D.layer[id] || {}, bs = D.basis[id] || {};
+  const rivals = D.rivals.filter(r => r[0] === id || r[1] === id).map(r => { const me = r[0] === id, o = me ? r[1] : r[0]; return `<p><strong>vs ${esc(NAME[o])}:</strong> <span class="quote">${esc(me ? r[2] : r[3])}</span> / <em>${esc(me ? r[3] : r[2])}</em></p>`; }).join('');
+  const reach = 64 + at.reach, cone = Math.round(Math.acos(Math.max(-1, Math.min(1, at.cone))) * 2 * 180 / Math.PI);
+  return `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 6 · The roster</div><h2>Twelve things you forgot you owned</h2><div class="dek">Every toy's four traits add up to 12, so nobody is stronger overall, only different. Pick a toy.</div></div>
+<div class="strip" role="group" aria-label="Pick a toy">${D.cast.map(c => `<button data-toy="${c.id}" aria-pressed="${c.id === id}" title="${esc(c.name)}"><img src="${D.img['p-' + c.id]}" alt="${esc(c.name)}"></button>`).join('')}</div>
+<div class="profile">
+  <div class="grid" style="gap:14px;align-content:start">
+    <div class="pic" style="background:${TOYCOL[id]}"><img src="${D.img['p-' + id]}" alt="${esc(NAME[id])}"></div>
+    <div class="box"><h3>Traits</h3><div class="bars">${TR.map((n, k) => `<div class="bar"><span>${n}</span>${pips(t[k], ['#f2c12e', '#d23a2b', '#1f6fb5', '#2f9a55'][k])}<span class="tabular">${t[k]}</span></div>`).join('')}</div></div>
+    <div class="box"><h3>Hidden stats</h3><p style="font-size:13px;color:var(--ink2)">Not shown in the game. The line marks the cast average.</p><div class="bars">${hbar('Jump', hd.jump)}${hbar('Dash', hd.dash)}${hbar('Get up', hd.recover)}${hbar('Grab', hd.grab)}${hbar('Turn', hd.turn)}</div></div>
+  </div>
+  <div class="grid" style="gap:16px;align-content:start">
+    <div><h3 class="name">${esc(NAME[id])}</h3><div class="nick">"${esc(b.nick || '')}"</div><p style="margin-top:8px"><span class="stamp">${esc((bs.basis || '').replace(/\s*\(.*?\)/g, '').replace(/^the object: /, ''))}</span></p></div>
+    <p class="drop">${md((b.Personality || '').replace(/^./, c => c.toUpperCase()))}</p>
+    <dl class="facts">
+      <dt>Wants / fears</dt><dd>${md(b['Wants / fears'] || '')}</dd>
+      <dt>Moves like</dt><dd>${md(b.Movement || '')}</dd>
+      <dt>Idle routines</dt><dd>${esc(ly.idles || b['Idle quirk'] || '')}</dd>
+      <dt>Eyes</dt><dd>${esc(ly.eyes || '')}${ly.sparkle ? ' · ' + esc(ly.sparkle) : ''}${ly.naps && ly.naps !== 'no' ? ' · nods off (' + esc(ly.naps) + ')' : ''}</dd>
+      <dt>Gets hit</dt><dd>${md(b['Hit reaction'] || '')}</dd>
+      <dt>Win / lose</dt><dd>${md(b['Win / lose'] || '')}</dd>
+      <dt>Taunt</dt><dd>${md(b.Taunt || '')} <em>"${esc(D.taunt[id].text)}"</em></dd>
+      <dt>Favourite place</dt><dd>${esc(D.fav[id])} (owning it: +1 rent, +1 payday, a 3-coin tip)</dd>
+    </dl>
+    <div class="grid g2">
+      <div class="box"><span class="label" style="color:var(--red)">X attack</span><h3>${esc(at.name)}</h3><p>${esc(at.flavor)}.</p><table class="tabular"><tr><td>Reach</td><td class="num">${reach} (base 64)</td></tr><tr><td>Between swings</td><td class="num">${at.cd.toFixed(2)} s</td></tr><tr><td>Knockback</td><td class="num">×${at.pow.toFixed(2)}</td></tr><tr><td>Dizzy build-up</td><td class="num">${at.daze} per hit</td></tr><tr><td>Hit arc</td><td class="num">${cone}°</td></tr></table><p style="margin-top:8px">Hit words: <strong>${at.words.map(esc).join(' ')}</strong> · gets hit: <strong>${esc(D.hurt[id])}</strong></p></div>
+      <div class="grid" style="gap:16px"><div class="box"><span class="label" style="color:var(--red)">RB special</span><h3>${esc(spc.name)}</h3><p>${esc(spc.desc)}. Recharges in ${spc.cd} s.</p></div><div class="box"><span class="label" style="color:var(--red)">Board perk</span><h3>${esc(pk.name)}</h3><p>${esc(pk.desc)}.</p></div></div>
+    </div>
+    <div class="box" style="background:#fff3c8"><h3>Says things like</h3>${D.catchp[id].map(c => `<p class="quote">${esc(c)}</p>`).join('')}<p style="margin-top:8px"><strong>Wins:</strong> "${esc(D.win[id])}" · <strong>Loses:</strong> "${esc(D.lose[id])}"</p></div>
+    ${rivals ? `<div class="box"><h3>Rivals and friends</h3>${rivals}</div>` : ''}
+  </div>
+</div>
+<div class="folio"><span>Drawer Digest</span><span>Section 6 · ${esc(NAME[id])}</span></div></section>`;
+};
+
+let sortKey = 'name', sortDir = 1;
+R.tape = () => {
+  const rows = D.cast.map(c => { const t = D.traits[c.id], a = D.attacks[c.id], h = D.hidden[c.id]; return { id: c.id, name: c.name, spd: t[0], pow: t[1], wt: t[2], grip: t[3], reach: 64 + a.reach, cd: a.cd, kb: a.pow, jump: h.jump, dash: h.dash, rec: h.recover, grab: h.grab, special: D.specials[c.id].name, perk: D.perks[c.id].name }; });
+  rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
+  const cols = [['name', 'Toy'], ['spd', 'Spd'], ['pow', 'Pow'], ['wt', 'Wt'], ['grip', 'Grip'], ['reach', 'Reach'], ['cd', 'Swing s'], ['kb', 'Hit ×'], ['jump', 'Jump'], ['dash', 'Dash'], ['rec', 'Get up'], ['grab', 'Grab'], ['special', 'Special'], ['perk', 'Perk']];
+  return `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 7 · Tale of the tape</div><h2>Every toy, side by side</h2><div class="dek">Click a column to sort. Traits are 1–5. Hidden stats are multipliers where 1.00 is ordinary.</div></div>
+<div class="scroll box" style="padding:6px 10px"><table class="tabular"><thead><tr>${cols.map(([k, l]) => `<th class="${k === 'name' || k === 'special' || k === 'perk' ? '' : 'num'}"><button data-sort="${k}">${l}</button></th>`).join('')}</tr></thead><tbody>
+${rows.map(r => `<tr><td><button class="btn" data-toy="${r.id}" style="padding:2px 6px">${esc(r.name)}</button></td><td class="num">${r.spd}</td><td class="num">${r.pow}</td><td class="num">${r.wt}</td><td class="num">${r.grip}</td><td class="num">${r.reach}</td><td class="num">${r.cd.toFixed(2)}</td><td class="num">${r.kb.toFixed(2)}</td><td class="num">${r.jump.toFixed(2)}</td><td class="num">${r.dash.toFixed(2)}</td><td class="num">${r.rec.toFixed(2)}</td><td class="num">${r.grab.toFixed(2)}</td><td>${esc(r.special)}</td><td>${esc(r.perk)}</td></tr>`).join('')}
+</tbody></table></div>
+<div class="grid g3" style="margin-top:22px">
+  <div class="box"><h3>What each trait does</h3><p><strong>Speed</strong>: run speed, ±7% a point. <strong>Power</strong>: attacks, dash bumps, throws and specials, ±12% a point. <strong>Weight</strong>: how little you get shoved by hits, wind and tilts, ±11% a point. <strong>Grip</strong>: ledge-hang time ±22% a point, fewer mashes to climb, and grabs that are harder to escape.</p></div>
+  <div class="box"><h3>Best in a race</h3><p>Lone Earbud and Lint Moth (Speed 5) shine in Ruler Rush. Moth also jumps highest and floats.</p></div>
+  <div class="box"><h3>Hardest to move</h3><p>Bug (Weight 5) barely budges in Coaster Sumo, and Sprouted Seed can ROOT itself in place.</p></div>
+</div>
+<div class="folio"><span>Drawer Digest</span><span>Section 7 · Tale of the tape</span></div></section>`;
+};
+
+R.tips = () => `
+<section class="page">
+<div class="pagehead"><div class="kicker">Section 8 · Pro tips</div><h2>How to win friends and escape drawers</h2><div class="dek">Collected from the bottom of the drawer, where the winners never stay long.</div></div>
+<div class="grid g2">
+  <div class="protip"><span class="label">Tip 1</span><p><strong>Fans first, always.</strong> Minigames pay most of the fans in a game. Win them and the rest follows.</p></div>
+  <div class="protip"><span class="label">Tip 2</span><p><strong>Save 20 coins for the end.</strong> Once you have the fans, Calling the Hand skips the walk to a gate. It's often a whole lap faster.</p></div>
+  <div class="protip"><span class="label">Tip 3</span><p><strong>Plan your last steps to a gate.</strong> With three ways out (spaces 4, 25 and 40), check which one your cards can reach before you cross the fan line.</p></div>
+  <div class="protip"><span class="label">Tip 4</span><p><strong>The Can Tunnel is a gate express.</strong> For 3 coins it drops you on the Gate, which also pays a payday.</p></div>
+  <div class="protip"><span class="label">Tip 5</span><p><strong>Buy your favourite hangout.</strong> +1 rent and +1 payday add up, and it tips 3 coins when you land on it.</p></div>
+  <div class="protip"><span class="label">Tip 6</span><p><strong>Beat the leader.</strong> The exit tax pays up to 3 bonus fans for finishing above the leader in a minigame.</p></div>
+  <div class="protip"><span class="label">Tip 7</span><p><strong>Always side-bet.</strong> 2 coins to win 4, and you're watching anyway.</p></div>
+  <div class="protip"><span class="label">Tip 8</span><p><strong>Learn your hidden stats.</strong> Earbud and Paperclip jump highest, Charger grabs from furthest, Battery gets up fastest after a knockdown.</p></div>
+  <div class="protip"><span class="label">Tip 9</span><p><strong>Hang on.</strong> Going over an edge, you grab it. Mash any button to climb. Grip makes it easier, and anyone can punch you off ("BYE!").</p></div>
+  <div class="protip"><span class="label">Tip 10</span><p><strong>Three hits make dizzy.</strong> A dizzy toy staggers in circles and can't act. That's the moment to grab and throw.</p></div>
+</div>
+<div class="folio"><span>Drawer Digest</span><span>Section 8 · Pro tips</span></div></section>`;
+
+R.lore = () => {
+  const lines = D.lore.split('\n'); let h = '', inList = false;
+  for (const l of lines) {
+    if (/^# /.test(l)) continue;
+    if (/^## /.test(l)) { if (inList) { h += '</ul>'; inList = false; } h += `<h3>${md(l.slice(3))}</h3>`; continue; }
+    const li = l.match(/^\s*- (.*)/);
+    if (li) { if (!inList) { h += '<ul>'; inList = true; } h += `<li>${md(li[1])}</li>`; continue; }
+    if (inList) { h += '</ul>'; inList = false; }
+    if (l.trim()) h += `<p>${md(l)}</p>`;
+  }
+  if (inList) h += '</ul>';
+  return `<section class="page"><div class="pagehead"><div class="kicker">Section 9 · The world</div><h2>Inside the junk drawer</h2><div class="dek">The world of Drawerbound: the Drawer, the Lamp, the Hand, and the rules for writing it.</div></div><div class="cols lore">${h}</div><div class="folio"><span>Drawer Digest</span><span>Section 9 · The world</span></div></section>`;
+};
+
+/* ---- routing ---- */
+function show(id, scroll = true) {
+  if (!R[id]) id = 'cover';
+  $('#main').innerHTML = R[id]();
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.p === id ? 'page' : 'false'));
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  if (scroll) window.scrollTo({ top: 0 });
+  wire(id);
+}
+$('#nav').innerHTML = PAGES.map(([id, l], k) => `<button data-p="${id}"><span class="n">${k}</span>${esc(l)}</button>`).join('');
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.p); });
+function wire(id) {
+  const main = $('#main');
+  main.querySelectorAll('[data-toy]').forEach(b => b.addEventListener('click', () => { toy = b.dataset.toy; show('roster', id !== 'roster'); }));
+  main.querySelectorAll('[data-mf]').forEach(b => b.addEventListener('click', () => { miniFilter = b.dataset.mf; show('minigames', false); }));
+  main.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.sort; sortDir = sortKey === k ? -sortDir : (k === 'name' || k === 'special' || k === 'perk' ? 1 : -1); sortKey = k; show('tape', false); }));
+  main.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.toy) toy = b.dataset.toy; show(b.dataset.go); }));
+  if (id === 'board') {
+    const pickSpace = i => { $('#info').innerHTML = spaceInfo(i); main.querySelectorAll('.space').forEach(g => g.classList.toggle('sel', +g.dataset.i === i)); };
+    main.querySelectorAll('.space').forEach(g => { g.addEventListener('click', () => pickSpace(+g.dataset.i)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSpace(+g.dataset.i); } }); });
+    main.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', () => {
+      const t = TOUR[+b.dataset.tour];
+      main.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      $('#tourtext').textContent = t[3];
+      main.querySelectorAll('.space').forEach(g => g.classList.toggle('dim', +g.dataset.i < t[1] || +g.dataset.i > t[2]));
+      pickSpace(t[1]);
+    }));
+    pickSpace(0);
+  }
+}
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1) || 'cover', false);
+</script>

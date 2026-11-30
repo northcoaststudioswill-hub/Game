@@ -505,3 +505,21 @@ The leader after round 3 still wins only 36%, so there's no runaway leader. **St
 - Catchphrase speech bubbles with babble. On the board, waiting toys chat every 6–12 s, and rivals within 2 spaces jab at each other and answer. On the join screen, a toy says a line when you scroll to it and its win line when you lock in.
 - Specials are voiced in each toy's babble.
 - Tests: limbs (0 gap), perks, exit rules and ragdoll (0.001) all pass. A full CPU game ran with no errors: Remote escaped in round 7.
+
+## Drawer Digest guide book, and v2.2 published (Nov 30)
+- `drawer/GUIDEBOOK.html` is the interactive player's guide in the style of an old game magazine. It's built by `drawer/guidebook/build.py` from `guidebook/data.json` (pulled from the game by `guidebook/extract.js`), `CHARACTER-BIBLE.md`, `LORE-BIBLE.md` and the pictures in `guidebook/img/` (toy portraits come from `guidebook/portraits.js`). Sections:
+  - Cover
+  - How to play
+  - Board atlas: a clickable map drawn from the game's real coordinates, with a guided tour of the route
+  - Coins & fans
+  - Events
+  - Minigames, with a filter
+  - The roster: a full profile per toy
+  - Tale of the tape: a sortable comparison
+  - Pro tips
+  - The world
+- **To rebuild after a game change:** run `node guidebook/extract.js guidebook/data.json`, then `python3 guidebook/build.py`.
+- **Live links:**
+  - Guide book: https://claude.ai/artifact/6984fhZ1vRsdEebgwj6KAn
+  - Game (v2.2): https://claude.ai/artifact/Q6H3necSCWEKtAQQhmNdDb
+  - Arcade: Drawerbound v2.2, plus a new "Drawer Digest" entry at `games/drawerbound/docs/guidebook.html`
