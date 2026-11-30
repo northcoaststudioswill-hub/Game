@@ -73,6 +73,7 @@ Ready-made game systems; each is described at the top of its file in `src/kits/`
 | Checker (`checker.js`) | on | Finds what will go wrong before anyone plays: unfinishable quests, keys with no door, unknown things, things inside walls, missing designs. Menu > Check game (F10); `node tests/check_game.js <game>` |
 | Play data (`playdata.js`) | on | Records play on the device (trail, hurt, deaths, stuck spots, quest times, money) and shows a heatmap from above and the numbers, with an economy check (coins in the level against shop prices). Menu > Play data |
 | Report a problem (`reporter.js`) | on | Freezes the moment and saves a file with a picture, your note, where the hero is and the last 20 seconds of play, to hand to Claude (`tools/open_report.py`). Menu > Report a problem, or hold View |
+| Dialogue (`dialogue.js`) | on | Characters to talk to (`{ "type": "npc", "dialogue": "smith" }`) with branching choices, conditions (quests, flags, money, goods, what was said), actions (start quests, give, take money, open a shop, every trigger action) and memory kept in the save. A talk box with portrait and typing text; the camera frames both; tap, number keys or the controller. Menu > Dialogue edits them on the phone |
 | Level generator (`levelgen.js`) | on | Dungeons, towns, obstacle courses and arenas from a seed, made of ordinary things the editor can change (F9, `kit.generate`, `"generate"` in the game file) |
 
 ## Building in the game

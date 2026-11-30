@@ -412,6 +412,37 @@ then calm down and go back to their route.
 
 kit: `crewMembers`, `drones`, `jammed`, `securityTech`, `suspicious`
 
+## dialogue
+
+*kits · on · needs ui, input, character, hero, motion, interact, sound, camera · uses missions, quests, economy, items, cast, looks, health*
+
+```
+DIALOGUE: characters to talk to, with branching choices, conditions and memory.
+Game file:
+"dialogues": { "smith": { "start": "hello", "nodes": {
+"hello": { "who": "Smith", "text": "Need a blade?", "choices": [
+{ "text": "Show me your wares.", "do": [{ "openShop": "Forge" }] },
+{ "text": "Any work going?", "goto": "work", "if": { "quest": "rats", "state": "hidden" } },
+{ "text": "How are the rats?", "goto": "rats", "if": { "quest": "rats", "state": "active" } },
+{ "text": "Bye." } ] },
+"work": { "text": "Rats in my cellar. Clear them and the next blade is free.", "do": [{ "startQuest": "rats" }] },
+"rats": { "text": "Still squeaking down there." } } } }
+{ "type": "npc", "at": [x, y, z], "yaw": 0, "name": "Smith", "design": "smith" (a cast design) or "look": {...}, "dialogue": "smith",
+"brain": "idle" | "wander", "color": "#c97b3a" }
+A node has who (default the speaker's name), text, then choices (each with text, goto, if, do), or next (a node to go
+on to), or nothing (the talk ends). `if` (on a node's choices, or a node's "if" to skip it): { "quest", "state" },
+{ "flag" }, { "notFlag" }, { "money" } (at least), { "good": "herb", "n": 2 }, { "item" }, { "seen": "nodeId" },
+{ "notSeen" }. `do` takes any trigger action (toast, give, startMission, setSwitch ...) and also startQuest,
+completeQuest, questFlag, setFlag, clearFlag, giveGood ([name, n]), money (n; negative takes), openShop, heal, talk.
+Talking (E / X / USE near the speaker): the world holds still, the box shows the speaker's portrait, name and the line
+typing out; tap or press to go on; choices by tap, number keys or up/down and A. What was said and the flags are kept
+in the save. Menu > Dialogue (F11 on keyboards) edits dialogues on the phone and tests them.
+kit.talk(id, speaker), kit.dialogueFlag(name, on), kit.dialogueSeen(id, node), kit.npc(spec). Events: 'talkStart' (id),
+'talkLine' (id, node), 'talkEnd' (id).
+```
+
+kit: `dialogueFlag`, `dialogueSeen`, `endTalk`, `npc`, `npcs`, `talk`, `talkChoose`, `talking`, `talkNext`
+
 ## economy
 
 *kits · on · needs character, level, render, sound, ui, hero, interact · uses missions, items, health, hud*
