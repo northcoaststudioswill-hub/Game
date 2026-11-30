@@ -62,6 +62,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     if (mv2.speed) for (const k of ['walk', 'jog', 'sprint', 'sprintMax', 'crouchSpeed']) t[k] *= mv2.speed;
     if (mv2.jump) t.jumpV *= mv2.jump;
     if (mv2.climb) { t.climbUp = S.climbUp * mv2.climb; t.climbSide = S.climbSide * mv2.climb; }
+    if (c.creature) { t.radius = c.state.cfg.radius; t.standH = c.state.cfg.height; t.step = c.state.cfg.step; }
     if (c.tuneOverride) Object.assign(t, c.tuneOverride);
     return t;
   }

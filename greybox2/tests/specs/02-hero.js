@@ -3,9 +3,9 @@ const at = (t) => t.ev(() => { const p = greybox.kit.player; return { x: p.pos.x
 module.exports = { tests: [
   { name: 'she stands on the floor with her skeleton', run: async (t) => {
     await t.step(1);
-    const r = await t.ev(() => ({ joints: Object.keys(greybox.kit.hero.nodes).length, chars: greybox.kit.characters().length, y: greybox.kit.player.pos.y, g: greybox.kit.player.grounded }));
+    const r = await t.ev(() => ({ joints: Object.keys(greybox.kit.hero.nodes).length, chars: greybox.kit.characters().filter((c) => !c.creature).length, y: greybox.kit.player.pos.y, g: greybox.kit.player.grounded }));
     t.ok(r.joints >= 90, 'joints: ' + r.joints);
-    t.ok(r.chars === 1, 'one character: ' + r.chars);
+    t.ok(r.chars === 1, 'one person (the creatures aside): ' + r.chars);
     t.near(r.y, 0, 0.01, 'on the floor'); t.ok(r.g, 'grounded');
   } },
   { name: 'runs forward with W, faster sprinting', run: async (t) => {
@@ -70,7 +70,7 @@ module.exports = { tests: [
       window.__bob = k.makeCharacter({ name: 'bob', body: 'man', at: [5, 0, -2], brain: (c) => { const I = c.intent; I.world = true; I.wx = 1; I.wz = 0; } });
     });
     await t.step(1);
-    const r = await t.ev(() => ({ x: __bob.state.pos.x, n: greybox.kit.characters().length, h: __bob.spec.body.height, hx: greybox.kit.player.pos.x }));
+    const r = await t.ev(() => ({ x: __bob.state.pos.x, n: greybox.kit.characters().filter((c) => !c.creature).length, h: __bob.spec.body.height, hx: greybox.kit.player.pos.x }));
     t.ok(r.n === 2 && r.h === 1.8, 'a man: ' + JSON.stringify(r));
     t.ok(r.x > 7.5, 'walked east by itself: ' + r.x.toFixed(2));
     t.near(r.hx, 0, 0.01, 'the hero stayed put');

@@ -16,6 +16,7 @@ GB.module('interact', { needs: ['character', 'input', 'ui', 'motion'] }, (gb) =>
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
     let pick = null, score = -Infinity;
     for (const it of LIST) {
+      if (c.creature && !it.creatures) continue;   // most things are for hands: a creature only uses what says it can
       if (it.when && !it.when(c)) continue;
       const p = it.pos ? it.pos(c) : P.pos;
       if (!p) continue;

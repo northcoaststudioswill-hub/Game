@@ -39,11 +39,11 @@ anything that still points at code that is not there yet.
 | 24-stretch.js | 377 | kits/stretch | to do |
 | 27-pose-mode.js | 127 | kits/posemode | to do |
 | 30-play-as.js | 23 | kits/playas (any character, through the character type) | to do |
-| 33-two-player.js | 109 | kits/players (up to 4, each a character) | to do |
-| 33-items.js | 961 | kits/items | to do |
+| 33-two-player.js | 109 | kits/players (up to 4, each a character from the cast; join with Menu) | done |
+| 33-items.js | 961 | kits/items (every character carries its own; hit targets are a hook) | done |
 | 33-interiors.js | 259 | kits/interiors | to do |
 | 33-kit-blocks.js | 92 | kits/blocks (poles, bars, ladders, ziplines, trampolines, all placeable from the game file); its triggers, buildings, cars and walkers go with their kits | blocks done |
-| 33-level-kit.js | 198 | kits/levelkit (doors, keys, switches, lifts, breakables, boats) | to do |
+| 33-level-kit.js | 198 | kits/levelkit (doors, keys, switches, lifts, breakables, rivers, boats) | done |
 | 33-save-missions.js | 237 | kits/save + kits/missions | to do |
 | 28-goals.js | 143 | kits/goals | to do |
 | 25-crew.js | 215 | kits/crew | to do |
@@ -55,8 +55,8 @@ anything that still points at code that is not there yet.
 | 25-security.js | 245 | content/security (drones and Techs) | to do |
 | 16-mount.js | 488 | content/mount (the ocelot) | to do |
 | 17-dog.js | 464 | content/dog | to do |
-| 19-creatures.js | 520 | content/creatures | to do |
-| tests (95) | | tests/specs, rewritten against the new kit as each part lands; v22's parkour, climbing and swimming tests run unchanged | 43 so far, + build checks |
+| 19-creatures.js, creatures.js | 938 | body/creatures (the six species as characters; their AI as cast brains) | done |
+| tests (95) | | tests/specs, rewritten against the new kit as each part lands; v22's parkour, climbing and swimming tests run unchanged | 72 so far, + build checks |
 | new_game.py, import_game.js, templates | | the same tools, writing game files | new_game.py and the template done (`--from` starts from another game's file); import_game.js to do |
 
 ## New in greybox 2 (not in v22)
@@ -73,3 +73,8 @@ anything that still points at code that is not there yet.
 - **Sitting** (kits/seats): benches, chairs and stools, and the edge of any drop (legs over the side, swinging).
 - **Gripping big crates** to push and pull them with both hands (kits/props).
 - **Every character** can carry, throw, kick, be bumped, flung by the seesaw and hit by the wrecking ball.
+- **Moves per design**: speed, jump, climbing, strength and which moves a design has, set in the builder.
+- **Feet on the ground** (foot IK on steps and ledges), **look and reach**, **hands-first landings**, rolling
+  out of drops by steering, ragdoll arms that catch the fall.
+- **Climbing everywhere**: rough walls, climb-any-wall designs, round corners, up and over thin walls.
+- **Creatures in the builder**: any design can be a Shiba, rat, ocelot, spider, eagle or snake, at any size.

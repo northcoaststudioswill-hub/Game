@@ -1171,10 +1171,17 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   const blankIntent = () => ({ mx: 0, my: 0, wx: null, wz: null, sprint: false, up: false, down: false, jump: false, crouch: false, roll: false, kick: false,
     flop: false, walk: false, emote: false, emoteNext: false, reset: false, world: false, pressed: () => false, held: () => false });
   let ids = 0;
+  // Skeletons other than the humanoid (gb.creatures registers the Shiba, spider, eagle ...): body.species picks one.
+  const RIG_MAKERS = {};
+  function partsFor(cfg, colors) {
+    const mk = cfg.species && RIG_MAKERS[cfg.species];
+    if (mk) return mk(cfg, colors);
+    const spec = gb.rig.humanoid(cfg);
+    return { spec, parts: gb.rig.build(spec, colors) };
+  }
   function make(opts) {
     opts = opts || {};
-    const spec = gb.rig.humanoid(Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {}));
-    const parts = gb.rig.build(spec, opts.colors);
+    const { spec, parts } = partsFor(Object.assign({}, opts.body && typeof opts.body === 'object' ? opts.body : { body: opts.body }, opts.colors ? { colors: opts.colors } : {}), opts.colors);
     const c = Object.assign(parts, {
       id: ++ids, name: opts.name || 'character ' + ids, spec, K: spec.K, W: spec.W, scale: spec.scale,
       brain: opts.brain || null, intent: blankIntent(), k: { legs: 0, tail: 0, wings: 0, grip: 0 }, stride: 1, flags: {},
@@ -1192,8 +1199,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   // A new body for a character (the character builder): same place, same state, a fresh skeleton.
   function rebuild(c, bodyCfg, colors) {
     const cfg = Object.assign({}, bodyCfg && typeof bodyCfg === 'object' ? bodyCfg : { body: bodyCfg }, colors ? { colors } : {});
-    const spec = gb.rig.humanoid(cfg);
-    const parts = gb.rig.build(spec, colors || cfg.colors);
+    const { spec, parts } = partsFor(cfg, colors || cfg.colors);
     parts.rig.position.copy(c.rig.position); parts.rig.rotation.copy(c.rig.rotation); parts.rig.visible = c.rig.visible;
     gb.render.dispose(c.rig);
     Object.assign(c, parts, { spec, K: spec.K, W: spec.W, scale: spec.scale, weight: spec.K * spec.K * spec.K * spec.W * ((cfg.moves && cfg.moves.strength) || 1), bodyCfg: cfg, moves: cfg.moves || null });
@@ -1253,7 +1259,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
       b.label.el.style.transform += ' translate(-50%,-100%)';
     }
   });
-  return { ALL, make, rebuild, remove, playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
+  return { ALL, make, rebuild, remove, rigMaker: (species, fn) => { RIG_MAKERS[species] = fn; }, species: () => Object.keys(RIG_MAKERS), playerBrain, wish, blankIntent, EMOTES, EMOTE_LABEL, EMOTE_DUR, SAVED, say,
     kit: { characters: () => ALL.slice(), makeCharacter: (opts) => make(opts) } };
 });
 
@@ -1323,6 +1329,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     if (mv2.speed) for (const k of ['walk', 'jog', 'sprint', 'sprintMax', 'crouchSpeed']) t[k] *= mv2.speed;
     if (mv2.jump) t.jumpV *= mv2.jump;
     if (mv2.climb) { t.climbUp = S.climbUp * mv2.climb; t.climbSide = S.climbSide * mv2.climb; }
+    if (c.creature) { t.radius = c.state.cfg.radius; t.standH = c.state.cfg.height; t.step = c.state.cfg.step; }
     if (c.tuneOverride) Object.assign(t, c.tuneOverride);
     return t;
   }
@@ -1380,7 +1387,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
   }
 
   const lowAct = () => P.act && (P.act.type === 'roll' || P.act.type === 'slide' || P.act.type === 'bonk' || P.act.type === 'vault');
-  const bodyH = () => (P.swim ? 0.8 : P.act && (P.act.type === 'roll' || P.act.type === 'slide') ? 0.9 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
+  const bodyH = () => C.creature ? C.state.cfg.height : (P.swim ? 0.8 : P.act && (P.act.type === 'roll' || P.act.type === 'slide') ? 0.9 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
 
   function canStand() {
     for (const s of solids) {
@@ -3489,14 +3496,20 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     c.selfMoving = opts && opts.selfMoving !== undefined ? opts.selfMoving : true;   // false: someone else moves it (posed only)
     as(c, () => spawn());
   });
-  gb.on('rebuild', (c) => { c.rd = newRagdoll(c.spec); c.anim.pelvisH = 1.005; });   // a new body: its own bones to flop
+  gb.on('rebuild', (c) => {   // a new body: its own bones to flop; back from a creature to a person: a person's state again
+    c.rd = newRagdoll(c.spec); c.anim.pelvisH = 1.005;
+    if (!(c.bodyCfg && c.bodyCfg.species) && c.state && c.state.creature) {
+      const p = c.state.pos.clone(), y = c.state.yaw;
+      c.state = newPlayer(); c.state.pos.copy(p); c.state.yaw = y; c.state.visY = p.y; c.anim = newAnim(); c.selfMoving = true; c.creature = null;
+    }
+  });
   gb.on('characterGone', (c) => { if (c.rd) c.rd.on = false; });
   gb.phase('move', (dt) => {
     for (const c of gb.character.ALL) if (!c.off && c.selfMoving && c.state) as(c, () => { updatePlayer(dt); updateReactions(dt); });
   });
   gb.phase('pose', (dt, t) => {
     for (const c of gb.character.ALL) {
-      if (c.off || !c.state || c.posedBy) continue;   // posedBy: a kit draws it some other way (a beast form)
+      if (c.off || !c.state || c.posedBy || c.creature) continue;   // posedBy: a kit draws it some other way (a beast form)
       as(c, () => {
         pose(dt, t); poseFlinch(); shoulderRhythm(); plantOnGround(dt);
         for (const f of AFTER) f(c, dt, t);
@@ -3505,24 +3518,933 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
   });
 
   const handsOff = (c) => as(c, () => handsBusy());
+  // A creature knocked or hit: no human skeleton to fling, so it is shoved and tumbles (gb.creatures moves it).
+  const shove = (c, vx, vy, vz) => { const P = c.state; P.vel.set(vx, Math.max(vy, P.vel.y), vz); if (vy > 0.5) { P.grounded = false; if (P.state === 'wall') { P.state = 'land'; P.wall = null; } } };
   return {
     S, tuneFor, as, POLES, BARS, ZIPS,
     attach: (a) => { ATTACH.push(a); return a; },
     // Put a character into an attachment directly (sitting down, gripping a crate, catching a rope); release lets go.
     hold: (c, a) => { c.attached = a; c.state.act = null; c.state.vel.set(0, 0, 0); handsOff(c); }, release: (c) => { c.attached = null; }, hook, poseAct: (type, fn) => { POSE_ACTS[type] = fn; }, lookAt: (fn) => LOOKS.push(fn), afterPose: (fn) => AFTER.push(fn),
     // Things kits do to a character (each binds it first).
-    spawn: (c) => as(c, () => spawn()),
-    knock: (c, dx, dz, heavy) => as(c, () => knock(dx, dz, heavy)),
-    stumble: (c, kind, dx, dz, push) => as(c, () => stumble(kind, dx, dz, push)),
-    ragdoll: (c, vx, vy, vz, spin) => as(c, () => startRagdoll(vx, vy, vz, spin === undefined ? 2 : spin)),
-    hitRagdoll: (c, vx, vy, vz, spin) => as(c, () => hitRagdoll(vx, vy, vz, spin)),
+    spawn: (c) => c.creature ? shove(c, 0, 0, 0) : as(c, () => spawn()),
+    knock: (c, dx, dz, heavy) => c.creature ? shove(c, dx * (heavy ? 5 : 2.5), heavy ? 3 : 1.5, dz * (heavy ? 5 : 2.5)) : as(c, () => knock(dx, dz, heavy)),
+    stumble: (c, kind, dx, dz, push) => c.creature ? shove(c, dx * (push || 1), 0.5, dz * (push || 1)) : as(c, () => stumble(kind, dx, dz, push)),
+    ragdoll: (c, vx, vy, vz, spin) => c.creature ? shove(c, vx, vy, vz) : as(c, () => startRagdoll(vx, vy, vz, spin === undefined ? 2 : spin)),
+    hitRagdoll: (c, vx, vy, vz, spin) => c.creature ? shove(c, vx, vy, vz) : as(c, () => hitRagdoll(vx, vy, vz, spin)),
     endRagdoll: (c) => as(c, () => { if (c.rd.on) endRagdoll(true); }),
-    teleport: (c, x, y, z) => as(c, () => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } C.attached = null; P.climb = P.hang = P.mantle = P.zip = P.pole = P.bar = P.wallrun = P.vault = null; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }),
+    teleport: (c, x, y, z) => c.creature ? (c.state.pos.set(x, y, z), c.state.vel.set(0, 0, 0), c.state.visY = y, c.state.state = 'land', c.state.wall = null) : as(c, () => { if (RD.on) { RD.on = false; RD.from = null; P.act = null; } C.attached = null; P.climb = P.hang = P.mantle = P.zip = P.pole = P.bar = P.wallrun = P.vault = null; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }),
     groundBelow: (b, R, step) => groundBelow(b, R, step), collideWalls: (b, R, h, step) => collideWalls(b, R, h, step),
     reachHand: (c, S, target, w) => as(c, () => reachHand(S, target, w)), curlFingers: (c, S, s, curl) => as(c, () => curlFingers(S, s, curl)),
     tryGrab: (c, dx, dz) => as(c, () => tryGrab(dx, dz)), bodyH: (c) => as(c, () => bodyH()), headroom: (ledge, x, z) => headroom(ledge, x, z), canStand: (c) => as(c, () => canStand()),
     EMOTES, SWIM_FLOAT, MOVES
   };
+});
+
+// ===== body/creatures  (src/body/creatures)
+GB.layer = 'body';
+/* CREATURES: four-legged, bird and snake bodies as characters (from greybox v22's creatures.js and creatures module):
+   the Shiba, the rat, the giant flying ocelot, the giant spider, the eagle and the snake. Each is a character like the
+   hero (a brain drives it, players can be one, the builder makes them) with its own skeleton, its own movement
+   (walking, galloping, jumping, swimming, flying, walking up walls) and its own animation.
+
+     gb.character.make({ body: { species: 'shiba', size: 1, colors } })    or a cast design with species
+
+   Rigs: standing on all fours, facing +Z, Y up, +X the creature's left; J = a joint, E = an end point; offsets written
+   at house-pet size and multiplied by the rig's scale. */
+GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'render', 'camera', 'ui'] }, (gb) => {
+  const { SIDES } = gb.rig;
+  const L = gb.level, M = gb.motion, { scene } = gb.render, { sfx, footstep } = gb.sound;
+  function make(scale, fn) {
+    const defs = [];
+    const add = (end) => (group, name, parent, x, y, z, r, side) =>
+      defs.push({ group, name, parent, p: [x * scale, y * scale, z * scale], r: (r || 0) * scale, side: side || 0, end });
+    fn(add(false), add(true));
+    return defs;
+  }
+  const TOE_X = [-0.024, -0.008, 0.008, 0.024];
+
+  /* ------------------------------------------------------------ Shiba Inu: 72 joints, about 40 cm at the shoulder */
+  const shiba = make(1, (J, E) => {
+    const B = 'Back and pelvis', H = 'Head and neck', TL = 'Tail', F = 'Front leg', R = 'Hind leg';
+    J(B, 'pelvis', null, 0, 0.40, -0.17, 0.026);
+    J(B, 'spine1', 'pelvis', 0, 0.01, 0.085, 0.022);
+    J(B, 'spine2', 'spine1', 0, 0.005, 0.085, 0.022);
+    J(B, 'spine3', 'spine2', 0, 0, 0.085, 0.022);
+    J(B, 'spine4', 'spine3', 0, -0.005, 0.085, 0.024);
+
+    J(H, 'neck1', 'spine4', 0, 0.04, 0.06, 0.02);
+    J(H, 'neck2', 'neck1', 0, 0.07, 0.05, 0.019);
+    J(H, 'head', 'neck2', 0, 0.06, 0.04, 0.022);
+    E(H, 'nose', 'head', 0, -0.02, 0.10);
+    J(H, 'jaw', 'head', 0, -0.035, 0.02, 0.012);
+    E(H, 'chin', 'jaw', 0, -0.01, 0.07);
+
+    // The curled tail: five joints rolling up and forward over the back.
+    J(TL, 'tail1', 'pelvis', 0, 0.03, -0.05, 0.015);
+    J(TL, 'tail2', 'tail1', 0, 0.06, -0.03, 0.014);
+    J(TL, 'tail3', 'tail2', 0, 0.06, 0.01, 0.013);
+    J(TL, 'tail4', 'tail3', 0, 0.04, 0.045, 0.012);
+    J(TL, 'tail5', 'tail4', 0, 0, 0.05, 0.011);
+    E(TL, 'tailTip', 'tail5', 0, -0.03, 0.03);
+
+    for (const [S, s] of SIDES) {
+      J(H, 'ear1' + S, 'head', s * 0.04, 0.05, -0.01, 0.01, s);
+      J(H, 'ear2' + S, 'ear1' + S, s * 0.005, 0.035, 0.005, 0.008, s);
+      E(H, 'earTip' + S, 'ear2' + S, 0, 0.03, 0.005, 0, s);
+
+      J(F, 'scapula' + S, 'spine4', s * 0.05, 0.02, 0, 0.018, s);
+      J(F, 'shoulder' + S, 'scapula' + S, s * 0.01, -0.10, 0.05, 0.02, s);
+      J(F, 'elbow' + S, 'shoulder' + S, 0, -0.10, -0.06, 0.018, s);
+      J(F, 'wrist' + S, 'elbow' + S, 0, -0.14, 0.01, 0.015, s);
+      J(F, 'frontPaw' + S, 'wrist' + S, 0, -0.05, 0.015, 0.013, s);
+      J(F, 'dewclaw' + S, 'wrist' + S, -s * 0.014, -0.02, 0.004, 0.006, s);
+      E(F, 'dewclawTip' + S, 'dewclaw' + S, -s * 0.004, -0.014, 0.004, 0, s);
+      TOE_X.forEach((x, i) => {
+        const t = 'frontToe' + (i + 1);
+        J(F, t + 'a' + S, 'frontPaw' + S, s * x, -0.012, 0.02, 0.007, s);
+        J(F, t + 'b' + S, t + 'a' + S, 0, -0.008, 0.02, 0.006, s);
+        E(F, t + 'Tip' + S, t + 'b' + S, 0, -0.004, 0.012, 0, s);
+      });
+
+      J(R, 'pelvisSide' + S, 'pelvis', s * 0.04, -0.01, 0, 0.016, s);
+      J(R, 'hip' + S, 'pelvisSide' + S, s * 0.02, -0.04, -0.01, 0.022, s);
+      J(R, 'knee' + S, 'hip' + S, 0, -0.12, 0.07, 0.019, s);
+      J(R, 'hock' + S, 'knee' + S, 0, -0.11, -0.10, 0.015, s);
+      J(R, 'hindPaw' + S, 'hock' + S, 0, -0.09, 0.02, 0.013, s);
+      TOE_X.forEach((x, i) => {
+        const t = 'hindToe' + (i + 1);
+        J(R, t + 'a' + S, 'hindPaw' + S, s * x, -0.012, 0.02, 0.007, s);
+        J(R, t + 'b' + S, t + 'a' + S, 0, -0.008, 0.02, 0.006, s);
+        E(R, t + 'Tip' + S, t + 'b' + S, 0, -0.004, 0.012, 0, s);
+      });
+    }
+  });
+
+  /* ------------------------------------------------------------ Giant flying ocelot: 121 joints
+     A cat skeleton at 4.5x, plus a pair of bat-style wings rooted on the back above the shoulders.
+     Wings are spread in the rest pose. */
+  const ocelot = make(4.5, (J, E) => {
+    const B = 'Back and pelvis', H = 'Head and neck', TL = 'Tail', F = 'Front leg', R = 'Hind leg', W = 'Wing';
+    J(B, 'pelvis', null, 0, 0.44, -0.28, 0.027);
+    const up = [0.01, 0.01, 0, -0.005, -0.01];
+    for (let i = 1; i <= 5; i++) J(B, 'spine' + i, i === 1 ? 'pelvis' : 'spine' + (i - 1), 0, up[i - 1], 0.085, 0.023);
+
+    J(H, 'neck1', 'spine5', 0, 0.03, 0.06, 0.021);
+    J(H, 'neck2', 'neck1', 0, 0.045, 0.05, 0.02);
+    J(H, 'neck3', 'neck2', 0, 0.045, 0.04, 0.019);
+    J(H, 'head', 'neck3', 0, 0.04, 0.035, 0.023);
+    E(H, 'nose', 'head', 0, -0.015, 0.085);
+    J(H, 'jaw', 'head', 0, -0.035, 0.015, 0.012);
+    E(H, 'chin', 'jaw', 0, -0.008, 0.06);
+
+    // Long counterweight tail: eight joints, drooping then lifting at the tip.
+    const tail = [[0, -0.07], [-0.03, -0.07], [-0.04, -0.065], [-0.04, -0.06], [-0.02, -0.07], [0, -0.075], [0.025, -0.07], [0.04, -0.06]];
+    tail.forEach((o, i) => J(TL, 'tail' + (i + 1), i === 0 ? 'pelvis' : 'tail' + i, 0, o[0], o[1], 0.016 - i * 0.001));
+    E(TL, 'tailTip', 'tail8', 0, 0.04, -0.04);
+
+    for (const [S, s] of SIDES) {
+      J(H, 'ear1' + S, 'head', s * 0.04, 0.045, -0.015, 0.01, s);
+      J(H, 'ear2' + S, 'ear1' + S, s * 0.008, 0.03, 0, 0.008, s);
+      E(H, 'earTip' + S, 'ear2' + S, 0, 0.02, 0, 0, s);
+
+      J(F, 'scapula' + S, 'spine5', s * 0.055, 0.015, 0, 0.019, s);
+      J(F, 'shoulder' + S, 'scapula' + S, s * 0.01, -0.11, 0.05, 0.021, s);
+      J(F, 'elbow' + S, 'shoulder' + S, 0, -0.11, -0.065, 0.019, s);
+      J(F, 'wrist' + S, 'elbow' + S, 0, -0.15, 0.01, 0.016, s);
+      J(F, 'frontPaw' + S, 'wrist' + S, 0, -0.055, 0.02, 0.015, s);
+      J(F, 'dewclaw' + S, 'wrist' + S, -s * 0.016, -0.02, 0.006, 0.006, s);
+      E(F, 'dewclawTip' + S, 'dewclaw' + S, -s * 0.004, -0.014, 0.008, 0, s);
+      TOE_X.forEach((x, i) => {                      // third joint per toe is the retractable claw
+        const t = 'frontToe' + (i + 1);
+        J(F, t + 'a' + S, 'frontPaw' + S, s * x * 1.15, -0.013, 0.022, 0.008, s);
+        J(F, t + 'b' + S, t + 'a' + S, 0, -0.01, 0.02, 0.007, s);
+        J(F, t + 'claw' + S, t + 'b' + S, 0, -0.002, 0.014, 0.005, s);
+        E(F, t + 'Tip' + S, t + 'claw' + S, 0, -0.008, 0.012, 0, s);
+      });
+
+      J(R, 'pelvisSide' + S, 'pelvis', s * 0.045, -0.01, 0, 0.017, s);
+      J(R, 'hip' + S, 'pelvisSide' + S, s * 0.02, -0.04, -0.01, 0.023, s);
+      J(R, 'knee' + S, 'hip' + S, 0, -0.14, 0.085, 0.02, s);
+      J(R, 'hock' + S, 'knee' + S, 0, -0.13, -0.11, 0.016, s);
+      J(R, 'hindPaw' + S, 'hock' + S, 0, -0.085, 0.02, 0.015, s);
+      TOE_X.forEach((x, i) => {
+        const t = 'hindToe' + (i + 1);
+        J(R, t + 'a' + S, 'hindPaw' + S, s * x * 1.15, -0.013, 0.022, 0.008, s);
+        J(R, t + 'b' + S, t + 'a' + S, 0, -0.01, 0.02, 0.007, s);
+        J(R, t + 'claw' + S, t + 'b' + S, 0, -0.002, 0.014, 0.005, s);
+        E(R, t + 'Tip' + S, t + 'claw' + S, 0, -0.008, 0.012, 0, s);
+      });
+
+      // Wing: a second arm. Base, shoulder, elbow, wrist, a thumb claw and three long membrane fingers.
+      J(W, 'wingBase' + S, 'spine4', s * 0.05, 0.05, 0, 0.018, s);
+      J(W, 'wingShoulder' + S, 'wingBase' + S, s * 0.06, 0.04, -0.01, 0.02, s);
+      const k = 0.55;   // wing size relative to a bat-proportioned wing
+      J(W, 'wingElbow' + S, 'wingShoulder' + S, s * 0.30 * k, 0.10 * k, -0.06 * k, 0.017, s);
+      J(W, 'wingWrist' + S, 'wingElbow' + S, s * 0.32 * k, -0.04 * k, 0.10 * k, 0.015, s);
+      J(W, 'wingThumb' + S, 'wingWrist' + S, s * 0.03, 0, 0.06, 0.008, s);
+      E(W, 'wingThumbTip' + S, 'wingThumb' + S, s * 0.01, -0.01, 0.04, 0, s);
+      const fingers = [
+        [[0.30, 0, 0.02], [0.26, -0.02, -0.03], [0.20, -0.03, -0.05], [0.12, -0.02, -0.04]],
+        [[0.22, -0.01, -0.14], [0.20, -0.02, -0.14], [0.15, -0.02, -0.12], [0.08, -0.01, -0.08]],
+        [[0.08, -0.01, -0.22], [0.05, -0.02, -0.20], [0.03, -0.02, -0.15], [0.01, -0.01, -0.10]]
+      ];
+      fingers.forEach((f, i) => {
+        const n = 'wingF' + (i + 1);
+        J(W, n + 'a' + S, 'wingWrist' + S, s * f[0][0] * k, f[0][1] * k, f[0][2] * k, 0.011, s);
+        J(W, n + 'b' + S, n + 'a' + S, s * f[1][0] * k, f[1][1] * k, f[1][2] * k, 0.01, s);
+        J(W, n + 'c' + S, n + 'b' + S, s * f[2][0] * k, f[2][1] * k, f[2][2] * k, 0.009, s);
+        E(W, n + 'Tip' + S, n + 'c' + S, s * f[3][0] * k, f[3][1] * k, f[3][2] * k, 0, s);
+      });
+    }
+  });
+
+
+  /* ------------------------------------------------------------ Giant spider: 65 joints, about 1 m at the body, 4 m across the legs
+     Eight legs of six joints each (coxa, femur, patella, tibia, metatarsus, tarsus), two fangs, two four-joint palps. */
+  const SPIDER_ANG = [55, 22, -18, -50];   // leg 1 points forward and out, leg 4 back and out (degrees from the side)
+  const SPIDER_K = [1.15, 1.0, 1.0, 1.15];  // front and back legs are longer
+  const spider = make(1, (J, E) => {
+    const B = 'Body', F = 'Fangs and palps', G = 'Legs';
+    J(B, 'cephalothorax', null, 0, 0.9, 0.1, 0.13);
+    J(B, 'pedicel', 'cephalothorax', 0, 0, -0.3, 0.06);
+    J(B, 'abdomen1', 'pedicel', 0, 0.06, -0.22, 0.11);
+    J(B, 'abdomen2', 'abdomen1', 0, 0.04, -0.38, 0.13);
+    J(B, 'spinnerets', 'abdomen2', 0, -0.06, -0.34, 0.05);
+    E(B, 'abdomenTip', 'spinnerets', 0, -0.03, -0.08);
+    for (const [S, s] of SIDES) {
+      J(F, 'chelicera' + S, 'cephalothorax', s * 0.06, -0.05, 0.26, 0.045, s);
+      J(F, 'fang' + S, 'chelicera' + S, 0, -0.12, 0.05, 0.03, s);
+      E(F, 'fangTip' + S, 'fang' + S, -s * 0.01, -0.07, -0.03, s);
+      J(F, 'palp1' + S, 'cephalothorax', s * 0.11, -0.04, 0.22, 0.035, s);
+      J(F, 'palp2' + S, 'palp1' + S, s * 0.1, 0.08, 0.12, 0.03, s);
+      J(F, 'palp3' + S, 'palp2' + S, s * 0.04, -0.06, 0.12, 0.028, s);
+      J(F, 'palp4' + S, 'palp3' + S, 0, -0.12, 0.06, 0.025, s);
+      E(F, 'palpTip' + S, 'palp4' + S, 0, -0.08, 0.03, s);
+      for (let i = 1; i <= 4; i++) {
+        const a = SPIDER_ANG[i - 1] * Math.PI / 180, dx = s * Math.cos(a), dz = Math.sin(a), k = SPIDER_K[i - 1];
+        const L = (n) => 'leg' + i + n + S;
+        J(G, L('Coxa'), 'cephalothorax', s * 0.11, -0.03, 0.14 - (i - 1) * 0.1, 0.05, s);
+        J(G, L('Femur'), L('Coxa'), dx * 0.12, -0.02, dz * 0.12, 0.045, s);
+        J(G, L('Patella'), L('Femur'), dx * 0.55 * k, 0.45, dz * 0.55 * k, 0.04, s);
+        J(G, L('Tibia'), L('Patella'), dx * 0.18 * k, 0.02, dz * 0.18 * k, 0.035, s);
+        J(G, L('Metatarsus'), L('Tibia'), dx * 0.42 * k, -0.6, dz * 0.42 * k, 0.03, s);
+        J(G, L('Tarsus'), L('Metatarsus'), dx * 0.22 * k, -0.55, dz * 0.22 * k, 0.025, s);
+        E(G, L('Tip'), L('Tarsus'), dx * 0.14 * k, -0.2, dz * 0.14 * k, s);
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------ Eagle: 76 joints, built at 1.6x a golden eagle (about 3 m wingspan)
+     Five neck joints, a fanned tail, wings with an alula, five primary and four secondary feathers, and taloned feet. */
+  const eagle = make(1.6, (J, E) => {
+    const B = 'Body and tail', H = 'Neck and head', W = 'Wing', L = 'Leg and talons';
+    J(B, 'pelvis', null, 0, 0.42, -0.05, 0.03);
+    J(B, 'spine1', 'pelvis', 0, 0.03, 0.08, 0.028);
+    J(B, 'spine2', 'spine1', 0, 0.04, 0.08, 0.028);
+    J(B, 'spine3', 'spine2', 0, 0.05, 0.06, 0.03);
+    const neck = [[0.05, 0.03], [0.05, 0.02], [0.05, 0.01], [0.04, 0.02], [0.03, 0.03]];
+    neck.forEach((o, i) => J(H, 'neck' + (i + 1), i ? 'neck' + i : 'spine3', 0, o[0], o[1], 0.022 - i * 0.001));
+    J(H, 'head', 'neck5', 0, 0.02, 0.03, 0.026);
+    E(H, 'beakTip', 'head', 0, -0.03, 0.1);
+    J(H, 'beakLower', 'head', 0, -0.03, 0.03, 0.012);
+    E(H, 'beakLowerTip', 'beakLower', 0, -0.005, 0.06);
+    J(B, 'tail1', 'pelvis', 0, 0.01, -0.08, 0.022);
+    J(B, 'tail2', 'tail1', 0, -0.01, -0.06, 0.02);
+    for (let i = 1; i <= 5; i++) {
+      const x = (i - 3) * 0.035, sd = Math.sign(x);
+      J(B, 'tailFeather' + i, 'tail2', x * 0.4, 0, -0.02, 0.01, sd);
+      E(B, 'tailFeatherTip' + i, 'tailFeather' + i, x * 1.6, -0.01, -0.22, sd);
+    }
+    for (const [S, s] of SIDES) {
+      J(W, 'wingShoulder' + S, 'spine3', s * 0.07, 0.03, 0, 0.026, s);
+      J(W, 'wingElbow' + S, 'wingShoulder' + S, s * 0.26, 0, -0.04, 0.022, s);
+      J(W, 'wingWrist' + S, 'wingElbow' + S, s * 0.27, 0, 0.03, 0.018, s);
+      J(W, 'wingHand' + S, 'wingWrist' + S, s * 0.12, 0, 0, 0.015, s);
+      E(W, 'wingTip' + S, 'wingHand' + S, s * 0.14, 0, -0.02, s);
+      J(W, 'alula' + S, 'wingWrist' + S, s * 0.02, 0.01, 0.02, 0.008, s);
+      E(W, 'alulaTip' + S, 'alula' + S, s * 0.06, 0, 0.03, s);
+      for (let i = 1; i <= 5; i++) {
+        J(W, 'primary' + i + S, 'wingHand' + S, s * 0.02 * i, 0, -0.01, 0.009, s);
+        E(W, 'primaryTip' + i + S, 'primary' + i + S, s * (0.3 - i * 0.035), 0, -0.06 - i * 0.055, s);
+      }
+      for (let i = 1; i <= 4; i++) {
+        J(W, 'secondary' + i + S, 'wingElbow' + S, s * (0.05 + i * 0.05), 0, -0.01, 0.009, s);
+        E(W, 'secondaryTip' + i + S, 'secondary' + i + S, s * 0.01, 0, -0.24, s);
+      }
+      J(L, 'hip' + S, 'pelvis', s * 0.06, -0.02, 0.02, 0.025, s);
+      J(L, 'knee' + S, 'hip' + S, 0, -0.1, 0.06, 0.022, s);
+      J(L, 'ankle' + S, 'knee' + S, 0, -0.13, -0.05, 0.018, s);
+      J(L, 'foot' + S, 'ankle' + S, 0, -0.13, 0.03, 0.016, s);
+      [-0.45, 0, 0.45].forEach((a, i) => {
+        const dx = s * Math.sin(a), dz = Math.cos(a), n = 'toe' + (i + 1);
+        J(L, n + 'a' + S, 'foot' + S, dx * 0.02, -0.01, dz * 0.02, 0.01, s);
+        J(L, n + 'b' + S, n + 'a' + S, dx * 0.04, -0.005, dz * 0.04, 0.009, s);
+        J(L, n + 'c' + S, n + 'b' + S, dx * 0.03, -0.005, dz * 0.03, 0.008, s);
+        E(L, n + 'Talon' + S, n + 'c' + S, dx * 0.02, -0.02, dz * 0.02, s);
+      });
+      J(L, 'halluxA' + S, 'foot' + S, 0, -0.01, -0.02, 0.01, s);
+      J(L, 'halluxB' + S, 'halluxA' + S, 0, -0.005, -0.035, 0.009, s);
+      E(L, 'halluxTalon' + S, 'halluxB' + S, 0, -0.02, -0.02, s);
+    }
+  });
+
+  /* ------------------------------------------------------------ Snake: 34 joints, about 5.7 m long
+     Thirty body joints running back from the neck, plus neck, head, jaw and a forked tongue. */
+  const SNAKE_N = 30;
+  const snake = make(1, (J, E) => {
+    const B = 'Body', H = 'Head';
+    J(B, 'spine1', null, 0, 0.09, 0, 0.075);
+    for (let i = 2; i <= SNAKE_N; i++) J(B, 'spine' + i, 'spine' + (i - 1), 0, 0, -0.19, 0.075 * (1 - (i - 1) / SNAKE_N * 0.75));
+    E(B, 'tailTip', 'spine' + SNAKE_N, 0, 0, -0.16);
+    J(H, 'neck', 'spine1', 0, 0.005, 0.16, 0.065);
+    J(H, 'head', 'neck', 0, 0.01, 0.12, 0.06);
+    E(H, 'snout', 'head', 0, -0.01, 0.15);
+    J(H, 'jaw', 'head', 0, -0.035, 0.02, 0.025);
+    E(H, 'jawTip', 'jaw', 0, 0, 0.13);
+    J(H, 'tongue', 'head', 0, -0.025, 0.12, 0.01);
+    E(H, 'tongueTip', 'tongue', 0, 0, 0.1);
+  });
+
+
+  /* ------------------------------------------------------------ Rat: 81 joints, built at 2.5x life size (about 17 cm at the shoulder)
+     Same leg layout as the Shiba, plus a ten-joint tail and three whiskers a side. */
+  const RAT_TOE = [-0.009, -0.003, 0.003, 0.009];
+  const rat = make(2.5, (J, E) => {
+    const B = 'Back and pelvis', H = 'Head and whiskers', TL = 'Tail', F = 'Front leg', R = 'Hind leg';
+    J(B, 'pelvis', null, 0, 0.055, -0.07, 0.012);
+    J(B, 'spine1', 'pelvis', 0, 0.008, 0.04, 0.011);
+    J(B, 'spine2', 'spine1', 0, 0.006, 0.04, 0.011);
+    J(B, 'spine3', 'spine2', 0, 0.002, 0.04, 0.011);
+    J(B, 'spine4', 'spine3', 0, -0.004, 0.035, 0.011);
+    J(H, 'neck1', 'spine4', 0, 0.008, 0.025, 0.009);
+    J(H, 'neck2', 'neck1', 0, 0.008, 0.02, 0.009);
+    J(H, 'head', 'neck2', 0, 0.004, 0.015, 0.01);
+    E(H, 'nose', 'head', 0, -0.01, 0.045);
+    J(H, 'jaw', 'head', 0, -0.012, 0.008, 0.005);
+    E(H, 'chin', 'jaw', 0, -0.003, 0.03);
+    for (let i = 1; i <= 10; i++) J(TL, 'tail' + i, i === 1 ? 'pelvis' : 'tail' + (i - 1), 0, i === 1 ? -0.004 : -0.001, -0.022, 0.007 - i * 0.0005);
+    E(TL, 'tailTip', 'tail10', 0, 0, -0.022);
+    for (const [S, s] of SIDES) {
+      J(H, 'ear1' + S, 'head', s * 0.012, 0.012, -0.004, 0.004, s);
+      J(H, 'ear2' + S, 'ear1' + S, s * 0.004, 0.01, 0, 0.003, s);
+      E(H, 'earTip' + S, 'ear2' + S, s * 0.002, 0.008, 0, s);
+      [0.006, 0, -0.006].forEach((y, i) => {
+        J(H, 'whisker' + (i + 1) + S, 'head', s * 0.008, -0.006, 0.035, 0.002, s);
+        E(H, 'whiskerTip' + (i + 1) + S, 'whisker' + (i + 1) + S, s * 0.035, y, 0.004 - i * 0.004, s);
+      });
+      J(F, 'scapula' + S, 'spine4', s * 0.012, -0.004, 0, 0.006, s);
+      J(F, 'shoulder' + S, 'scapula' + S, s * 0.004, -0.018, 0.008, 0.006, s);
+      J(F, 'elbow' + S, 'shoulder' + S, 0, -0.016, -0.008, 0.005, s);
+      J(F, 'wrist' + S, 'elbow' + S, 0, -0.016, 0.004, 0.004, s);
+      J(F, 'frontPaw' + S, 'wrist' + S, 0, -0.006, 0.006, 0.004, s);
+      RAT_TOE.forEach((x, i) => {
+        const t = 'frontToe' + (i + 1);
+        J(F, t + 'a' + S, 'frontPaw' + S, s * x, -0.002, 0.006, 0.0025, s);
+        J(F, t + 'b' + S, t + 'a' + S, 0, -0.002, 0.005, 0.002, s);
+        E(F, t + 'Tip' + S, t + 'b' + S, 0, -0.001, 0.004, s);
+      });
+      J(R, 'pelvisSide' + S, 'pelvis', s * 0.012, -0.002, 0, 0.005, s);
+      J(R, 'hip' + S, 'pelvisSide' + S, s * 0.004, -0.008, 0, 0.007, s);
+      J(R, 'knee' + S, 'hip' + S, 0, -0.018, 0.014, 0.006, s);
+      J(R, 'hock' + S, 'knee' + S, 0, -0.016, -0.016, 0.005, s);
+      J(R, 'hindPaw' + S, 'hock' + S, 0, -0.01, 0.008, 0.004, s);
+      RAT_TOE.forEach((x, i) => {
+        const t = 'hindToe' + (i + 1);
+        J(R, t + 'a' + S, 'hindPaw' + S, s * x * 1.2, -0.002, 0.008, 0.0025, s);
+        J(R, t + 'b' + S, t + 'a' + S, 0, -0.002, 0.007, 0.002, s);
+        E(R, t + 'Tip' + S, t + 'b' + S, 0, -0.001, 0.005, s);
+      });
+    }
+  });
+
+  // Blocks that make a skeleton read at a glance: a skull (and snout) on the head, plus any extra body blocks.
+  function addCreatureShapes(c, N, mat) {
+    const k = c.scale || 1, out = [];
+    const head = N[c.headNode || 'head'], at = c.skullAt || [0, 0.012, 0.005];
+    const skull = new T.Mesh(new T.BoxGeometry(c.skull[0] * k, c.skull[1] * k, c.skull[2] * k), mat);
+    skull.position.set(at[0] * k, at[1] * k, at[2] * k);
+    head.add(skull); out.push(skull);
+    if (c.snout) {
+      const snout = new T.Mesh(new T.BoxGeometry(c.snout[0] * k, c.snout[1] * k, c.snout[2] * k), mat);
+      snout.position.set(0, -0.012 * k, (at[2] + c.skull[2] / 2 + c.snout[2] / 2) * k);
+      head.add(snout); out.push(snout);
+    }
+    for (const b of c.blobs || []) {
+      const m = new T.Mesh(new T.BoxGeometry(b.size[0] * k, b.size[1] * k, b.size[2] * k), mat);
+      m.position.set(b.at[0] * k, b.at[1] * k, b.at[2] * k);
+      N[b.node].add(m); out.push(m);
+    }
+    return out;
+  }
+  const RIGS = [
+    {
+      id: 'shiba', name: 'Shiba Inu', defs: shiba,
+      blurb: 'A small, square-built dog with a curled tail and pricked ears. Built at real size.',
+      ruler: 0.5, grid: 0.1, gridLabel: '10 cm',
+      skull: [0.085, 0.075, 0.09], snout: [0.045, 0.04, 0.075],
+      groups: ['Head and neck', 'Back and pelvis', 'Tail', 'Front leg', 'Hind leg'],
+      notes: {
+        'Head and neck': 'Two neck joints, a jaw, and two joints per ear so the ears can pin back.',
+        'Back and pelvis': 'Four back joints, matching the humanoid.',
+        'Tail': 'Five joints, curled over the back at rest. Unroll them for a relaxed or scared tail.',
+        'Front leg': 'Shoulder blade, shoulder, elbow, wrist, paw, a dewclaw and four two-joint toes.',
+        'Hind leg': 'Pelvis side, hip, knee, hock (the backward-pointing ankle), paw and four two-joint toes.'
+      }
+    },
+    {
+      id: 'ocelot', name: 'Giant flying ocelot', defs: ocelot,
+      blurb: 'A cat skeleton scaled 4.5 times, with a pair of bat-style wings rooted above the shoulders.',
+      ruler: 1.8, grid: 1, gridLabel: '1 m',
+      skull: [0.085, 0.07, 0.085], snout: [0.045, 0.035, 0.05], scale: 4.5, membrane: true,
+      groups: ['Head and neck', 'Back and pelvis', 'Tail', 'Front leg', 'Hind leg', 'Wing'],
+      notes: {
+        'Head and neck': 'Three neck joints for a longer reach, a jaw, and two joints per ear.',
+        'Back and pelvis': 'Five back joints: a cat\'s spine has to arch and stretch further than a dog\'s.',
+        'Tail': 'Eight joints. In flight it works as a rudder.',
+        'Front leg': 'As the Shiba, plus a third joint on every toe for the retractable claw.',
+        'Hind leg': 'Pelvis side, hip, knee, hock, paw and four three-joint toes.',
+        'Wing': 'A second arm: base, shoulder, elbow, wrist, a thumb claw and three three-joint fingers that spread the membrane.'
+      }
+    },
+    {
+      id: 'spider', name: 'Giant spider', defs: spider,
+      blurb: 'Eight six-jointed legs spanning about 4 m, with the body a metre off the ground. It can walk up walls.',
+      ruler: 1.8, grid: 1, gridLabel: '1 m',
+      headNode: 'cephalothorax', skull: [0.3, 0.16, 0.42], skullAt: [0, 0.02, 0.02],
+      blobs: [{ node: 'abdomen2', size: [0.5, 0.42, 0.62], at: [0, 0.03, -0.08] }],
+      minor: '(Femur|Tibia|Metatarsus|Tarsus|palp[2-4]|fang|chelicera)',
+      groups: ['Body', 'Fangs and palps', 'Legs'],
+      notes: {
+        'Body': 'Cephalothorax (head and chest in one), the narrow pedicel waist, a two-joint abdomen and the spinnerets.',
+        'Fangs and palps': 'Two chelicerae with fangs, and two four-joint pedipalps it feels around with.',
+        'Legs': 'Four legs a side: coxa, femur, patella (the knee, the highest point), tibia, metatarsus and tarsus.'
+      }
+    },
+    {
+      id: 'eagle', name: 'Eagle', defs: eagle,
+      blurb: 'A golden eagle at 1.6 times life size: about 1.3 m tall and 3 m across the wings.',
+      ruler: 1.8, grid: 0.5, gridLabel: '50 cm', scale: 1.6,
+      skull: [0.05, 0.05, 0.07], snout: [0.025, 0.03, 0.05],
+      minor: '(toe|hallux|primary[2-4]|secondary[2-3]|alula|tailFeather[2-4]|neck[2-4])',
+      groups: ['Neck and head', 'Body and tail', 'Wing', 'Leg and talons'],
+      notes: {
+        'Neck and head': 'Five neck joints so the head can stay level while the body tilts, a head and a lower beak.',
+        'Body and tail': 'Pelvis and three back joints, two tail joints and five tail feathers that fan out to steer.',
+        'Wing': 'Shoulder, elbow, wrist and hand, the alula (a thumb), five primary and four secondary feathers.',
+        'Leg and talons': 'Hip, knee, ankle and foot, three forward toes of three joints and a two-joint back toe, each with a talon.'
+      }
+    },
+    {
+      id: 'snake', name: 'Snake', defs: snake,
+      blurb: 'A 5.7 m snake: thirty body joints from the neck to the tip of the tail.',
+      ruler: 1.8, grid: 1, gridLabel: '1 m',
+      skull: [0.11, 0.07, 0.13], snout: [0.08, 0.05, 0.07],
+      minor: '(spine([2-9]|1[0-9]|2[0-9]|30)$|tongue)',
+      groups: ['Head', 'Body'],
+      notes: {
+        'Head': 'Neck, head, a hinged jaw and a tongue that flicks.',
+        'Body': 'Thirty joints. A sideways wave travelling down them is how it slithers and swims.'
+      }
+    },
+    {
+      id: 'rat', name: 'Rat', defs: rat,
+      blurb: 'A rat at 2.5 times life size: about 17 cm at the shoulder and 75 cm from nose to tail tip.',
+      ruler: 0.5, grid: 0.1, gridLabel: '10 cm', scale: 2.5,
+      skull: [0.025, 0.022, 0.03], snout: [0.016, 0.014, 0.028],
+      minor: '(Toe|whisker|ear2|tail([2-9]|10))',
+      groups: ['Head and whiskers', 'Back and pelvis', 'Tail', 'Front leg', 'Hind leg'],
+      notes: {
+        'Head and whiskers': 'Two neck joints, a head and jaw, two joints per ear and three whiskers a side.',
+        'Back and pelvis': 'Pelvis and four back joints, arched at rest.',
+        'Tail': 'Ten joints, almost as long as the body.',
+        'Front leg': 'Shoulder blade, shoulder, elbow, wrist, paw and four two-joint toes.',
+        'Hind leg': 'Pelvis side, hip, knee, hock, paw and four longer two-joint toes.'
+      }
+    }
+  ];
+
+  /* ---------------------------------------------------------------- SPECIES: how each one moves (from greybox v22) */
+  const quadPlant = (margin) => ({ plant: ['frontToe2TipL', 'frontToe2TipR', 'hindToe2TipL', 'hindToe2TipR', 'hockL', 'hockR', 'elbowL', 'elbowR', 'pelvis'], plantMargin: margin });
+  const SPECIES = {
+    shiba: { bone: 0xe7b47c, pose: 'quad', walk: 2.5, run: 8.5, jumpV: 5.6, radius: 0.28, height: 0.55, step: 0.3, pivot: 0.4, swim: 2.4, floatDepth: 0.3, mass: 0.4, turn: 9, camH: 0.6, camDist: 3, tailWag: 0.4, ...quadPlant(0.015) },
+    spider: { bone: 0x6b5a4c, pose: 'spider', walk: 2.2, run: 5.5, jumpV: 7.5, radius: 0.6, height: 1.1, step: 0.45, pivot: 0.9, climbAny: true, wallSpeed: 2.0, swim: 1.5, floatDepth: 0.6, mass: 3, turn: 7, camH: 1.0, camDist: 6,
+      plant: [1, 2, 3, 4].flatMap((i) => ['leg' + i + 'TipL', 'leg' + i + 'TipR']) },
+    rat: { bone: 0x9a8f86, pose: 'quad', walk: 2.0, run: 6.0, jumpV: 4.5, radius: 0.12, height: 0.2, step: 0.17, pivot: 0.14, swim: 1.5, floatDepth: 0.08, mass: 0.15, turn: 12, camH: 0.25, camDist: 2.2, stride: 1.8, tailWag: 0.1, ...quadPlant(0.006) },
+    snake: { bone: 0x8a9a5b, pose: 'snake', walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09, swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5 },
+    eagle: { bone: 0xd9c7a3, pose: 'eagle', walk: 1.0, run: 2.2, jumpV: 5, radius: 0.35, height: 1.3, step: 0.3, pivot: 0.672, flier: true, flySpeed: 11, flyFast: 20, lift: 6, dive: 10, swim: 1.2, floatDepth: 0.25, mass: 1, turn: 6,
+      camH: 1.0, camDist: 6.5, plant: ['toe2TalonL', 'toe2TalonR', 'halluxTalonL', 'halluxTalonR'], plantMargin: 0.01 },
+    ocelot: { bone: 0xe9dcc0, pose: 'quad', walk: 6, run: 14, jumpV: 10, radius: 1.1, height: 2.6, step: 0.6, pivot: 1.98, flier: true, flySpeed: 13, flyFast: 24, lift: 8, dive: 12, swim: 5, floatDepth: 1.75, mass: 8, turn: 5,
+      camH: 3.0, camDist: 10, stepSound: 'thud', tailWag: 0.1, ...quadPlant(0.05) }
+  };
+  // A species at another size: lengths scale with it, speeds a little, weight with its volume.
+  function sized(base, k) {
+    if (!k || k === 1) return Object.assign({}, base);
+    const c = Object.assign({}, base);
+    for (const f of ['radius', 'height', 'step', 'pivot', 'floatDepth', 'camH', 'camDist']) c[f] = base[f] * k;
+    for (const f of ['walk', 'run', 'flySpeed', 'flyFast', 'swim', 'wallSpeed']) if (c[f]) c[f] = base[f] * Math.sqrt(k);
+    if (c.jumpV) c.jumpV = base.jumpV * Math.sqrt(k);
+    c.mass = base.mass * k * k * k;
+    return c;
+  }
+
+  // One controller for all three: walking, swimming, flying (eagle) and walking up walls (spider).
+  function wallTouch(cr, R, dx, dz) {
+    for (const s of L.solids) {
+      if (s.ramp || s.edge) continue;
+      const nx0 = clamp(cr.pos.x, s.x0, s.x1), nz0 = clamp(cr.pos.z, s.z0, s.z1);
+      const ox = cr.pos.x - nx0, oz = cr.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.1 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (dx * nx + dz * nz > -0.5) continue;
+      if (s.y1 - cr.pos.y < cr.cfg.step + 0.3 || s.y0 > cr.pos.y + 0.3) continue;
+      return { s, nx, nz };
+    }
+    return null;
+  }
+  function stepWall(cr, it, dt) {
+    const w = cr.wall, s = w.s, R = cr.cfg.radius;
+    const fx = -w.nx, fz = -w.nz, rx = w.nz, rz = -w.nx;   // facing the wall; rx, rz = to the right along it
+    const up = it.wx * fx + it.wz * fz, side = it.wx * rx + it.wz * rz, sp = cr.cfg.wallSpeed * (it.run ? 1.6 : 1);
+    cr.pos.y += up * sp * dt;
+    cr.pos.x += rx * side * sp * dt; cr.pos.z += rz * side * sp * dt;
+    if (w.nx) { cr.pos.z = clamp(cr.pos.z, s.z0 + 0.1, s.z1 - 0.1); cr.pos.x = (w.nx > 0 ? s.x1 : s.x0) + w.nx * R; }
+    else { cr.pos.x = clamp(cr.pos.x, s.x0 + 0.1, s.x1 - 0.1); cr.pos.z = (w.nz > 0 ? s.z1 : s.z0) + w.nz * R; }
+    cr.vel.set(rx * side * sp, up * sp, rz * side * sp);
+    cr.climbSpeed = Math.hypot(up, side) * sp;
+    cr.yaw = Math.atan2(fx, fz); cr.grounded = true; cr.visY = cr.pos.y;
+    if (cr.pos.y >= s.y1 - 0.15) {   // over the top
+      cr.pos.set(cr.pos.x + fx * (R + 0.35), s.y1, cr.pos.z + fz * (R + 0.35));
+      cr.state = 'land'; cr.wall = null; cr.visY = cr.pos.y; cr.vel.set(0, 0, 0);
+      return;
+    }
+    const g = M.groundBelow(cr, R, cr.cfg.step);
+    if (cr.pos.y <= g) { cr.pos.y = g; if (up < -0.3) { cr.state = 'land'; cr.wall = null; } }
+    if (it.jump) { cr.state = 'land'; cr.wall = null; cr.vel.set(w.nx * 4, 5, w.nz * 4); cr.grounded = false; }
+  }
+  function stepCritter(cr, it, dt) {
+    const c = cr.cfg, floatY = L.WATER_Y - c.floatDepth;
+    if (cr.state === 'wall') return stepWall(cr, it, dt);
+    const prevYaw = cr.yaw;
+    if (it.mag > 0.05) {
+      const d = Math.atan2(Math.sin(Math.atan2(it.wx, it.wz) - cr.yaw), Math.cos(Math.atan2(it.wx, it.wz) - cr.yaw));
+      cr.yaw += d * (1 - Math.exp(-(cr.state === 'fly' ? 2.5 : c.turn) * dt));
+    }
+    cr.turn = damp(cr.turn, Math.atan2(Math.sin(cr.yaw - prevYaw), Math.cos(cr.yaw - prevYaw)) / Math.max(dt, 1e-4), 6, dt);
+    const hx = Math.sin(cr.yaw), hz = Math.cos(cr.yaw);
+    const ux = it.mag > 1e-3 ? it.wx / it.mag : 0, uz = it.mag > 1e-3 ? it.wz / it.mag : 0;
+    if (cr.override) {   // a power is steering (web zip, dive, pounce): keep its velocity, just fall
+      if (cr.state === 'land') cr.vel.y -= 18 * dt;
+    } else if (cr.state === 'land') {
+      const sp = (it.run ? c.run : c.walk) * it.mag * (cr.squeeze > 0 ? 1.5 : 1), rate = cr.grounded ? 8 : 1.5;
+      if (cr.swinging) { cr.vel.x += ux * sp * 0.9 * dt; cr.vel.z += uz * sp * 0.9 * dt; }   // on the tail rope: pump, don't steer
+      else { cr.vel.x = damp(cr.vel.x, ux * sp, rate, dt); cr.vel.z = damp(cr.vel.z, uz * sp, rate, dt); }
+      if (it.jump) {
+        if (cr.grounded && c.jumpV) { cr.vel.y = c.jumpV; cr.grounded = false; sfx('jump', 0.5, cr.pos); }
+        else if (!cr.grounded && c.flier) { cr.state = 'fly'; cr.vel.y = Math.max(cr.vel.y, 3); }
+      }
+      if (cr.state === 'land') cr.vel.y -= 18 * dt;
+    } else if (cr.state === 'fly') {
+      const sp = it.mag * (it.run ? c.flyFast : c.flySpeed);
+      cr.vel.x = damp(cr.vel.x, hx * sp, 1.8, dt); cr.vel.z = damp(cr.vel.z, hz * sp, 1.8, dt);
+      const vy = it.up ? c.lift : it.down ? -c.dive : it.vy !== undefined ? it.vy : it.mag > 0.1 ? -0.6 : 0;
+      cr.vel.y = damp(cr.vel.y, vy, 2.5, dt);
+    } else {   // swimming
+      const sp = c.swim * it.mag;
+      cr.vel.x = damp(cr.vel.x, ux * sp, 3, dt); cr.vel.z = damp(cr.vel.z, uz * sp, 3, dt);
+      const atTop = cr.pos.y > floatY - 0.3;
+      if (it.jump && atTop) {
+        if (c.flier) { cr.state = 'fly'; cr.vel.y = 6; } else { cr.state = 'land'; cr.vel.y = c.jumpV || 5; }
+        cr.grounded = false;
+      } else cr.vel.y = damp(cr.vel.y, clamp((floatY - cr.pos.y) * 3, -2, 2), 5, dt);
+      if (cr.stuckT > 0.4) { cr.vel.y = 6.5; cr.state = 'land'; cr.stuckT = 0; }   // scramble out at the edge
+    }
+    const R = c.radius, ox = cr.pos.x, oz = cr.pos.z;
+    const hs = Math.hypot(cr.vel.x, cr.vel.z), steps = Math.max(1, Math.ceil(hs * dt / (R * 0.5)));
+    L.flags.skipThin = cr.squeeze > 0;   // the squeezing rat slips through fences and rails
+    for (let i = 0; i < steps; i++) {
+      cr.pos.x += cr.vel.x * dt / steps; cr.pos.z += cr.vel.z * dt / steps;
+      M.collideWalls(cr, R, c.height, c.step);
+    }
+    L.flags.skipThin = false;
+    const lim = R;
+    cr.pos.x = L.inRoomX(cr.pos.x, lim); cr.pos.z = L.inRoomZ(cr.pos.z, lim);
+    cr.lastMoved = dt > 0 ? Math.hypot(cr.pos.x - ox, cr.pos.z - oz) / dt : 0;
+    cr.stuckT = it.mag > 0.3 && cr.lastMoved < 0.3 ? cr.stuckT + dt : 0;
+    if (c.climbAny && cr.state === 'land' && it.mag > 0.3) {
+      const w = wallTouch(cr, R, ux, uz);
+      if (w) { cr.state = 'wall'; cr.wall = w; cr.vel.set(0, 0, 0); return; }
+    }
+    const wasGrounded = cr.grounded;
+    cr.pos.y += cr.vel.y * dt;
+    if (cr.pos.y > 45) { cr.pos.y = 45; cr.vel.y = Math.min(cr.vel.y, 0); }
+    if (cr.vel.y > 0) for (const s of L.solids) {   // a ceiling stops it
+      if (Math.hypot(cr.pos.x - clamp(cr.pos.x, s.x0, s.x1), cr.pos.z - clamp(cr.pos.z, s.z0, s.z1)) >= R * 0.9) continue;
+      if (s.y0 > cr.pos.y + 0.5 && s.y0 < cr.pos.y + c.height) { cr.pos.y = s.y0 - c.height; cr.vel.y = 0; }
+    }
+    const g = M.groundBelow(cr, R, c.step);
+    const wet = L.inWater(cr.pos.x, cr.pos.z);
+    if (cr.state !== 'swim' && wet && cr.pos.y < floatY - 0.1 && cr.vel.y <= 0 && g < floatY - 0.1) {
+      cr.state = 'swim'; cr.vel.y *= 0.3; cr.grounded = false; sfx('splash', 0.5, cr.pos);
+    }
+    if (cr.state === 'swim') {
+      if (!wet || g > floatY + 0.05) cr.state = 'land';
+      else { if (cr.pos.y < g) cr.pos.y = g; cr.grounded = false; }
+    }
+    if (cr.state === 'fly') {
+      if (cr.pos.y <= g && cr.vel.y <= 0) { cr.state = 'land'; cr.pos.y = g; cr.vel.y = 0; cr.grounded = true; }
+      else cr.grounded = false;
+    } else if (cr.state === 'land') {
+      const snap = wasGrounded && cr.vel.y <= 0 && cr.pos.y - g <= c.step + 0.05;
+      if (cr.vel.y <= 0 && (cr.pos.y <= g || snap)) { cr.pos.y = g; cr.vel.y = 0; cr.grounded = true; }
+      else cr.grounded = false;
+    }
+    if (cr.pos.y < -20) { const h = cr.home || { x: 0, y: 0, z: 0 }; cr.pos.set(h.x, h.y + 0.5, h.z); cr.vel.set(0, 0, 0); cr.state = 'land'; }
+    cr.visY = cr.grounded ? damp(cr.visY, cr.pos.y, 14, dt) : cr.pos.y;
+    cr.pitch = damp(cr.pitch, cr.state === 'fly' ? -Math.atan2(cr.vel.y, hs + 4) * 0.8 : 0, 5, dt);
+    cr.roll = damp(cr.roll, cr.state === 'fly' ? clamp(-cr.turn * 0.35, -0.7, 0.7) : 0, 4, dt);
+  }
+
+  // A press of the special key (Q / RB / ROLL) while playing one of them.
+  function critterSpecial(cr) {
+    const kind = cr.c.id;
+    if (kind === 'spider' && cr.state === 'land') { cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; sfx('hiss', 1, cr.pos); }
+    if (kind === 'eagle') { cr.act = { name: 'screech', t: 0, dur: 0.8 }; sfx('screech', 1, cr.pos); }
+    if (kind === 'shiba') { cr.act = { name: 'bark', t: 0, dur: 0.6 }; sfx('bark', 1, cr.pos); gb.character.say(cr.char, 'Woof!'); }
+    if (kind === 'rat') { cr.act = { name: 'bark', t: 0, dur: 0.5 }; sfx('squeak', 1, cr.pos); gb.character.say(cr.char, 'Squeak!'); }
+    if (kind === 'ocelot') { cr.act = { name: 'roar', t: 0, dur: 1.4 }; sfx('roar', 1, cr.pos); }
+    if (kind === 'snake') {
+      cr.act = { name: 'strike', t: 0, dur: 0.5 };
+      cr.vel.x += Math.sin(cr.yaw) * 5; cr.vel.z += Math.cos(cr.yaw) * 5; sfx('hiss', 1, cr.pos);
+    }
+  }
+
+  /* ---------------------------------------------------------------- POSES (from greybox v22) */
+  function setupSpider(cr) {
+    cr.legAxis = {};
+    for (const [S] of SIDES) for (let i = 1; i <= 4; i++) {
+      const d = cr.c.defs.find((q) => q.name === 'leg' + i + 'Patella' + S).p;
+      cr.legAxis['leg' + i + S] = new T.Vector3(-d[2], 0, d[0]).normalize();
+    }
+  }
+  // Spider: alternating tetrapod gait (legs 1 and 3 on one side move with 2 and 4 on the other).
+  function spiderPose(cr, dt, t) {
+    const N = cr.N, A = cr.A, wall = cr.state === 'wall', R = cr.cfg.radius;
+    const hs = wall ? cr.climbSpeed : Math.hypot(cr.vel.x, cr.vel.z);
+    const onSomething = wall || cr.grounded || cr.state === 'swim';
+    A.gait = damp(A.gait, onSomething ? clamp(hs / 0.6, 0, 1) : 0, 8, dt);
+    A.air = damp(A.air, onSomething ? 0 : 1, 8, dt);
+    A.phase += dt * Math.PI * 2 * (1.3 + 0.55 * hs);
+    A.w = damp(A.w, cr.act && cr.act.name === 'rear' ? 1 : 0, 6, dt);
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    for (const [S, s] of SIDES) {
+      for (let i = 1; i <= 4; i++) {
+        const L = (n) => N['leg' + i + n + S], ax = cr.legAxis['leg' + i + S];
+        const q = A.phase + ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI;
+        const swing = Math.sin(q) * 0.38 * A.gait, lift = Math.max(0, Math.cos(q)) * 0.55 * A.gait;
+        const twitch = 0.04 * Math.sin(t * 1.7 + i * 2 + s) * (1 - A.gait);
+        L('Coxa').rotation.y = -s * (swing + twitch);
+        L('Femur').quaternion.setFromAxisAngle(ax, lift + 0.35 * A.air + (i === 1 ? 1.1 : i === 2 ? 0.45 : 0) * A.w);
+        L('Tibia').quaternion.setFromAxisAngle(ax, -0.5 * lift - (i <= 2 ? 0.4 : 0) * A.w);
+        L('Metatarsus').quaternion.setFromAxisAngle(ax, -0.2 * lift);
+      }
+      N['palp1' + S].rotation.y = 0.25 * Math.sin(A.phase + s) * (0.4 + A.gait);
+      N['palp2' + S].rotation.x = -0.7 * A.w;
+      N['fang' + S].rotation.set(-0.6 * A.w, 0, s * 0.3 * A.w);
+    }
+    N.abdomen1.rotation.x = 0.05 * Math.sin(A.phase * 2) * A.gait - 0.35 * A.w;
+    if (wall) {   // belly to the wall, head up
+      const w = cr.wall;
+      cr.root.position.set(cr.pos.x + w.nx * (0.85 - R), cr.pos.y + 0.6, cr.pos.z + w.nz * (0.85 - R));
+      cr.root.rotation.set(-Math.PI / 2, cr.yaw, 0);
+      cr.body.position.y = -cr.cfg.pivot;
+      A.lowH = 0;
+      return;
+    }
+    plantCritter(cr, dt, -0.35 * A.w);
+  }
+  function plantCritter(cr, dt, extraPitch) {
+    const A = cr.A, c = cr.cfg;
+    cr.root.position.set(cr.pos.x, cr.visY + c.pivot, cr.pos.z);
+    cr.root.rotation.set(cr.pitch + extraPitch, cr.yaw, cr.roll);
+    cr.body.position.y = -c.pivot;
+    if (cr.grounded && cr.plant.length) {
+      cr.root.updateMatrixWorld(true);
+      let low = Infinity;
+      for (const [p, m] of cr.plant) low = Math.min(low, p.matrixWorld.elements[13] - m);
+      A.lowH = damp(A.lowH, cr.visY - low, 20, dt);
+    } else A.lowH = damp(A.lowH, 0, 10, dt);
+    cr.body.position.y = -c.pivot + A.lowH;
+  }
+  // Eagle: flaps to climb, glides to cruise, folds its wings on the ground, tail fans in flight.
+  function eaglePose(cr, dt, t) {
+    const N = cr.N, A = cr.A, flying = cr.state === 'fly', hs = Math.hypot(cr.vel.x, cr.vel.z);
+    A.fly = damp(A.fly, flying ? 1 : 0, 5, dt);
+    A.gait = damp(A.gait, cr.state === 'land' && cr.grounded ? clamp(hs / 0.5, 0, 1) : 0, 8, dt);
+    A.air = damp(A.air, cr.state === 'land' && !cr.grounded ? 1 : 0, 8, dt);
+    const climbing = flying && (cr.vel.y > 1 || hs < 4);
+    A.flapAmp = damp(A.flapAmp, flying ? (climbing ? 0.9 : cr.vel.y < -3 ? 0.05 : 0.22) : A.air * 0.6, 3, dt);
+    A.flap += dt * Math.PI * 2 * (climbing ? 2.6 : 1.6);
+    const beat = Math.floor(A.flap / (Math.PI * 2));
+    if (beat !== A.beat && A.flapAmp > 0.4) sfx('flap', 0.5, cr.pos);
+    A.beat = beat;
+    A.phase += dt * Math.PI * 2 * (1.6 + 1.2 * hs);
+    const act = cr.act ? cr.act.name : '';
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    const open = clamp(A.fly + A.air * 0.7 + (act === 'screech' ? 0.5 : 0), 0, 1), fold = 1 - open;
+    const amp = A.flapAmp, wb = Math.sin(A.flap), bend = 0.5 + 0.5 * Math.cos(A.flap);
+    for (const [S, s] of SIDES) {
+      N['wingShoulder' + S].rotation.set(0, s * lerp(0.12 * amp * Math.cos(A.flap), 1.25, fold), s * lerp(0.12 + amp * wb, -0.2, fold));
+      N['wingElbow' + S].rotation.y = -s * lerp(0.4 * amp * bend, 2.5, fold);
+      N['wingWrist' + S].rotation.y = s * lerp(0.45 * amp * bend, 2.6, fold);
+      for (let i = 1; i <= 5; i++) N['primary' + i + S].rotation.y = s * lerp((i - 3) * 0.06 * (1 - bend * amp), 0.15, fold);
+      const q = A.phase + (s > 0 ? 0 : Math.PI), lift = Math.max(0, Math.cos(q)) * A.gait;
+      N['hip' + S].rotation.x = -0.35 * Math.sin(q) * A.gait - 0.2 * lift + A.fly * 1.3;
+      N['knee' + S].rotation.x = 0.4 * lift - A.fly * 0.3;
+      N['ankle' + S].rotation.x = -0.5 * lift + A.fly * 1.1;
+      for (let i = 1; i <= 3; i++) { N['toe' + i + 'a' + S].rotation.x = A.fly * 0.8; N['toe' + i + 'b' + S].rotation.x = A.fly * 0.6; }
+    }
+    for (let i = 1; i <= 5; i++) N['tailFeather' + i].rotation.y = (i - 3) * 0.2 * A.fly;
+    N.tail1.rotation.x = 0.3 * cr.pitch;
+    const look = cr.state === 'land' ? 0.6 * Math.sin(t * 0.5) * (1 - A.gait) : 0;
+    const bodyPitch = cr.pitch + 0.55 * A.fly;
+    N.neck1.rotation.x = 0.35 * A.fly; N.neck2.rotation.x = -0.15;
+    N.neck4.rotation.y = look * 0.5;
+    N.head.rotation.set(-bodyPitch * 0.8 - 0.1, look * 0.5, 0);
+    if (act === 'screech') { N.beakLower.rotation.x = 0.6; N.neck1.rotation.x -= 0.3; N.head.rotation.x -= 0.3; }
+    if (act === 'preen') {   // beak into the wing feathers
+      const k = Math.sin(Math.min(1, cr.act.t / cr.act.dur) * Math.PI);
+      N.neck1.rotation.x += 0.6 * k; N.neck2.rotation.y = 0.9 * k; N.neck3.rotation.y = 0.6 * k; N.head.rotation.x += 0.5 * k + 0.1 * Math.sin(t * 9) * k;
+    }
+    plantCritter(cr, dt, 0.55 * A.fly);
+  }
+  // Snake: a sideways wave runs down the body; coils up when resting; rears and opens its jaw when threatened.
+  function snakePose(cr, dt, t) {
+    const N = cr.N, A = cr.A, hs = Math.hypot(cr.vel.x, cr.vel.z), act = cr.act ? cr.act.name : '';
+    A.move = damp(A.move, clamp(hs / 0.8, 0, 1), 4, dt);
+    A.phase += dt * (hs * 3.3 + 0.6);
+    A.coil = damp(A.coil, act === 'coil' ? 1 : 0, 2.5, dt);
+    A.raise = damp(A.raise, act === 'threat' ? 1 : act === 'coil' ? 0.45 : act === 'strike' ? 0.8 : 0, 6, dt);
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    for (let i = 2; i <= 30; i++) {
+      const wave = Math.sin(A.phase - i * 0.55) * (0.26 * A.move + 0.04);
+      N['spine' + i].rotation.y = lerp(wave, 0.42 - i * 0.006, A.coil);
+    }
+    for (let i = 2; i <= 5; i++) N['spine' + i].rotation.x = -0.22 * A.raise;   // the raised front curves back down to the ground
+    N.neck.rotation.set(0.2 * A.raise, -0.15 * Math.sin(A.phase) * A.move, 0);
+    N.head.rotation.x = 0.1 * A.raise;
+    N.jaw.rotation.x = act === 'threat' ? 0.5 + 0.2 * Math.sin(t * 12) : act === 'strike' ? 0.9 : 0;
+    N.tongue.rotation.x = (t % 2.2) < 0.35 ? 0.15 * Math.sin(t * 40) : 0;
+    cr.root.position.set(cr.pos.x, cr.visY + cr.cfg.pivot + 0.55 * A.raise, cr.pos.z);
+    cr.root.rotation.set(0, cr.yaw, 0);
+    cr.body.position.y = -cr.cfg.pivot;
+  }
+  // Four-legged animal animation shared by the Shiba, rat and ocelot forms: walk and trot blending into a gallop,
+  // a swimming paddle, a jump pose, wings that fold or beat (ocelot), a wagging tail, twitching whiskers (rat).
+  const QUAD_TROT = { hindL: 0, frontR: 0, hindR: 0.5, frontL: 0.5 };
+  const QUAD_GALLOP = { hindL: 0, hindR: 0.1, frontL: 0.45, frontR: 0.55 };
+  // The gallop is driven by the spine (after a puppy run cycle): bunched up with all four feet under the body, then
+  // fully stretched out in the reach. Neck counters, the tail and ears lag behind.
+  function gallopFlex(N, ph, run, gait) {
+    const k = run * gait;
+    if (k < 0.01) return;
+    const g = Math.sin(ph);   // +1 gathered, -1 stretched
+    for (let i = 1; N['spine' + i]; i++) N['spine' + i].rotation.x += 0.1 * g * k;
+    if (N.neck1) N.neck1.rotation.x -= 0.16 * g * k;
+    for (let i = 1; N['tail' + i]; i++) N['tail' + i].rotation.x += 0.22 * Math.sin(ph - 0.8 - i * 0.3) * k;
+    for (const S of ['L', 'R']) if (N['ear1' + S]) N['ear1' + S].rotation.x += 0.35 * Math.sin(ph - 1.3) * k;
+  }
+  function quadPose(cr, dt, t) {
+    const N = cr.N, A = cr.A, c = cr.cfg, hs = Math.hypot(cr.vel.x, cr.vel.z);
+    const flying = cr.state === 'fly', swimming = cr.state === 'swim', onLand = cr.state === 'land';
+    A.fly = damp(A.fly, flying ? 1 : 0, 5, dt);
+    A.swim = damp(A.swim, swimming ? 1 : 0, 5, dt);
+    A.air = damp(A.air, onLand && !cr.grounded ? 1 : 0, 8, dt);
+    A.gait = damp(A.gait, onLand && cr.grounded ? clamp(hs / (0.4 * c.walk), 0, 1) : 0, 8, dt);
+    A.run = damp(A.run, clamp((hs - c.walk * 1.2) / Math.max(0.1, c.run - c.walk * 1.2), 0, 1), 5, dt);
+    A.phase += dt * Math.PI * 2 * (swimming ? 1.2 : (0.9 + 0.35 * hs / c.walk) * (c.stride || 1));
+    const step = Math.floor(A.phase / Math.PI);
+    if (step !== A.beat && A.gait > 0.5) footstep(cr.pos, cr.cfg.mass || 1, A.run, true);
+    A.beat = step;
+    const ea = cr.act, name = ea ? ea.name : '';
+    A.w = damp(A.w, ea ? 1 : 0, 7, dt);
+    A.wag = damp(A.wag, hs > 0.5 || name === 'bark' ? 1 : 0.4, 3, dt);
+    A.ePitch = damp(A.ePitch, name === 'sit' ? -0.45 : name === 'roar' ? -0.12 : 0, 5, dt);
+    const ph = A.phase;
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    for (let i = 1; N['spine' + i]; i++) {
+      N['spine' + i].rotation.set(0.07 * Math.sin(ph + i * 0.4) * A.run * A.gait, 0.04 * Math.sin(ph) * A.gait * (1 - A.run) + 0.05 * Math.sin(ph - i * 0.5) * A.swim, 0);
+    }
+    N.neck1.rotation.x = -0.4 * A.swim + 0.25 * A.fly - 0.1 * A.run * A.gait;
+    N.head.rotation.x = 0.35 * A.swim - 0.25 * A.fly - cr.pitch * 0.6;
+    let tn = 0;
+    while (N['tail' + (tn + 1)]) tn++;
+    for (let i = 1; i <= tn; i++) {
+      N['tail' + i].rotation.set(lerp(0, i <= tn / 2 ? -0.1 : 0.12, A.fly) + 0.05 * Math.sin(t * 1.2 - i * 0.5) * (1 - A.gait),
+        (c.tailWag || 0.15) * A.wag * Math.sin(t * (6 + 6 * A.wag) - i * 0.6) + 0.25 * Math.sin(t * 3.2 - i * 0.8) * A.swim + 0.15 * cr.roll * A.fly, 0);
+    }
+    for (const [S, s] of SIDES) {
+      if (N['ear1' + S]) N['ear1' + S].rotation.set(-0.5 * A.swim - 0.3 * A.run - 0.5 * A.fly, 0, s * 0.12 * Math.pow(Math.max(0, Math.sin(t * 0.9 + s * 2)), 8));
+      for (let i = 1; N['whisker' + i + S]; i++) N['whisker' + i + S].rotation.y = s * 0.15 * Math.sin(t * 14 + i * 1.7);
+      for (const end of ['front', 'hind']) {
+        const key = end + S, q = ph + Math.PI * 2 * lerp(QUAD_TROT[key], QUAD_GALLOP[key], A.run);
+        const amp = (0.45 + 0.42 * A.run) * A.gait, sq = Math.sin(q), lift = Math.max(0, Math.cos(q)) * A.gait * (0.8 + 0.4 * A.run);
+        const pq = ph + (s > 0 ? 0 : Math.PI) + (end === 'hind' ? Math.PI : 0), pd = A.swim;
+        if (end === 'front') {
+          N['shoulder' + S].rotation.x = -amp * sq - 0.6 * A.air + 1.0 * A.fly + (-0.5 - 0.6 * Math.sin(pq)) * pd;
+          N['elbow' + S].rotation.x = -0.15 * lift + 0.2 * A.air - 0.9 * A.fly;
+          N['wrist' + S].rotation.x = 1.2 * lift + 0.5 * A.air + 0.8 * A.fly + 0.8 * Math.max(0, Math.cos(pq)) * pd;
+        } else {
+          N['hip' + S].rotation.x = -amp * sq - 0.2 * lift + 0.6 * A.air + 1.0 * A.fly + (0.3 - 0.5 * Math.sin(pq)) * pd;
+          N['knee' + S].rotation.x = 0.6 * lift + 0.5 * A.air - 0.3 * A.fly + 0.4 * Math.max(0, Math.cos(pq)) * pd;
+          N['hock' + S].rotation.x = -0.9 * lift - 0.5 * A.air + 0.4 * A.fly;
+        }
+        for (let i = 1; i <= 4; i++) N[end + 'Toe' + i + 'a' + S].rotation.x = 0.4 * lift + 0.4 * (A.swim + A.fly);
+      }
+      if (N['wingShoulder' + S]) {   // the ocelot's wings: beating in the air, folded on the back otherwise
+        const fold = 1 - clamp(A.fly + 0.6 * A.air, 0, 1), amp = A.flapAmp, beat = Math.sin(A.flap), bend = 0.5 + 0.5 * Math.cos(A.flap);
+        N['wingBase' + S].rotation.z = s * lerp(0, -0.35, fold);
+        N['wingShoulder' + S].rotation.set(0, s * lerp(amp * 0.15 * Math.cos(A.flap), 1.3, fold), s * lerp(0.1 + amp * beat, -0.25, fold));
+        N['wingElbow' + S].rotation.y = -s * lerp(0.35 * amp * bend, 2.6, fold);
+        N['wingWrist' + S].rotation.y = s * lerp(0.4 * amp * bend, 2.5, fold);
+      }
+    }
+    if (N.wingShoulderL) {
+      const climbing = flying && (cr.vel.y > 1 || hs < 5);
+      A.flapAmp = damp(A.flapAmp, flying ? (cr.vel.y < -3 ? 0.12 : climbing ? 0.95 : 0.6) : 0, 4, dt);
+      const before = Math.floor(A.flap / (Math.PI * 2));
+      A.flap += dt * Math.PI * 2 * (climbing ? 2.4 : 1.7);
+      if (Math.floor(A.flap / (Math.PI * 2)) !== before && A.flapAmp > 0.3) sfx('flap', A.flapAmp, cr.pos);
+    }
+    // Emotes and specials, blended in.
+    if (A.w > 0.01 && name) {
+      const w = A.w;
+      const L2 = (node, x, y, z) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
+      if (name === 'sit') {
+        for (const [S, s] of SIDES) {
+          L2(N['hip' + S], -0.75, 0, s * 0.1); L2(N['knee' + S], 1.9, 0, 0); L2(N['hock' + S], -1.55, 0, 0);
+          L2(N['shoulder' + S], 0.45, 0, 0); L2(N['elbow' + S], 0, 0, 0); L2(N['wrist' + S], 0, 0, 0);
+        }
+        L2(N.neck1, 0.3, 0, 0); L2(N.head, 0.2, 0, 0);
+      }
+      if (name === 'bark' || name === 'roar') {
+        const o = Math.sin(Math.min(1, ea.t / ea.dur) * Math.PI);
+        L2(N.neck1, -0.4 * o, 0, 0); L2(N.head, -0.2 * o, 0, 0); L2(N.jaw, 0.7 * o, 0, 0);
+      }
+    }
+    gallopFlex(N, A.phase, A.run, A.gait);
+    plantCritter(cr, dt, A.ePitch);
+    if (cr.membrane) updateFormMembrane(cr);
+  }
+  // A wing membrane for a form with the ocelot's wings, rebuilt from its joints every frame.
+  function addFormMembrane(cr) {
+    cr.membraneTris = [];
+    for (const S of ['L', 'R']) {
+      const fan = ['wingF1Tip', 'wingF1c', 'wingF2Tip', 'wingF2c', 'wingF3Tip', 'wingF3c'].map((n) => n + S);
+      const W = 'wingWrist' + S, E = 'wingElbow' + S, SH = 'wingShoulder' + S, BK = 'spine1';
+      for (let i = 0; i < fan.length - 1; i++) cr.membraneTris.push([W, fan[i], fan[i + 1]]);
+      cr.membraneTris.push([W, fan[fan.length - 2], E], [E, fan[fan.length - 2], BK], [SH, E, BK]);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(cr.membraneTris.length * 9), 3));
+    cr.membrane = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0xd9c9a8, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }));
+    cr.membrane.frustumCulled = false;
+    cr.membrane.visible = false;
+    scene.add(cr.membrane);
+  }
+  function updateFormMembrane(cr) {
+    cr.root.updateMatrixWorld(true);
+    const arr = cr.membrane.geometry.attributes.position.array;
+    let k = 0;
+    for (const tri of cr.membraneTris) for (const n of tri) { const e = cr.N[n].matrixWorld.elements; arr[k++] = e[12]; arr[k++] = e[13]; arr[k++] = e[14]; }
+    cr.membrane.geometry.attributes.position.needsUpdate = true;
+    cr.membrane.geometry.computeVertexNormals();
+  }
+
+  /* ---------------------------------------------------------------- CREATURES AS CHARACTERS */
+  const RIG_BY_ID = Object.fromEntries(RIGS.map((r) => [r.id, r]));
+  const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t) };
+  const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
+  ball.userData.shared = boneGeo.userData.shared = true;
+  // The skeleton: joints in the side colours, bones in the species' (or the design's) bone colour, block skull shapes.
+  function buildRig(cfg, colors) {
+    const rig = RIG_BY_ID[cfg.species], sp = SPECIES[cfg.species], k = cfg.size || 1;
+    const col = Object.assign({}, gb.rig.COLORS, { bone: sp.bone }, cfg.colors || {}, colors || {});
+    const root = new T.Group(); root.rotation.order = 'YXZ';
+    const body = new T.Group(); root.add(body); scene.add(root);
+    if (k !== 1) body.scale.setScalar(k);
+    const boneMat = new T.MeshStandardMaterial({ color: col.bone, roughness: 0.6 });
+    const jm = { '0': new T.MeshStandardMaterial({ color: col.spine, roughness: 0.45 }), '1': new T.MeshStandardMaterial({ color: col.left, roughness: 0.45 }), '-1': new T.MeshStandardMaterial({ color: col.right, roughness: 0.45 }) };
+    const N = {}, joints = [], byName = {};
+    for (const d of rig.defs) {
+      byName[d.name] = d;
+      const g = new T.Group(); g.name = d.name; g.position.fromArray(d.p);
+      (d.parent ? N[d.parent] : body).add(g); N[d.name] = g;
+      if (!d.end) { const m = new T.Mesh(ball, jm[d.side]); m.scale.setScalar(d.r); m.castShadow = true; g.add(m); joints.push(g); }
+      if (d.parent) {
+        const v = new T.Vector3().fromArray(d.p), len = v.length(), pr = byName[d.parent].r * 0.72;
+        const b = new T.Mesh(boneGeo, boneMat); b.scale.set(pr, len, pr); b.position.copy(v).multiplyScalar(0.5);
+        b.quaternion.setFromUnitVectors(UP, v.normalize()); b.castShadow = true; N[d.parent].add(b);
+      }
+    }
+    for (const m of addCreatureShapes(rig, N, boneMat)) m.castShadow = true;
+    return { root, body, N, joints, rig, colors: col };
+  }
+  for (const id of Object.keys(SPECIES)) gb.character.rigMaker(id, (cfg, colors) => {
+    const b = buildRig(cfg, colors), c = sized(SPECIES[cfg.species], cfg.size || 1);
+    const spec = { body: { height: c.height, movement: 'normal', species: cfg.species, colors: b.colors }, defs: b.rig.defs, scale: 1, K: c.height / 1.68, W: 1, headK: 1 };
+    return { spec, parts: { rig: b.root, nodes: b.N, jointList: b.joints, solePoints: [], colors: b.colors, creatureParts: b } };
+  });
+  // The creature's own state (it stands in for a person's in c.state, so everything that reads pos, vel, yaw,
+  // grounded and visY works the same).
+  function becomeCreature(c) {
+    const cfgD = c.bodyCfg, b = c.creatureParts, old = c.state;
+    const cfg = sized(SPECIES[cfgD.species], cfgD.size || 1);
+    const cr = { creature: true, id: cfgD.species, c: b.rig, cfg, N: b.N, joints: b.joints, root: b.root, body: b.body, label: b.rig.name, char: c,
+      pos: old ? old.pos.clone() : new T.Vector3(), vel: new T.Vector3(), yaw: old ? old.yaw : 0, state: 'land', grounded: true, visY: old ? old.pos.y : 0,
+      pitch: 0, roll: 0, turn: 0, wall: null, act: null, lastMoved: 0, stuckT: 0, climbSpeed: 0, home: c.home,
+      A: { gait: 0, air: 0, phase: 0, lowH: 0, w: 0, fly: 0, flap: 0, flapAmp: 0, move: 0, coil: 0, raise: 0, beat: 0, run: 0, swim: 0, wag: 0, ePitch: 0 },
+      carry: null, crouch: false, swimming: false };
+    Object.defineProperty(cr, 'swim', { get: () => cr.state === 'swim' });
+    cr.plant = (cfg.plant || []).map((n) => [b.N[n], cfg.plantMargin || 0.02]).filter((q) => q[0]);
+    if (cfgD.species === 'spider') setupSpider(cr);
+    if (b.rig.membrane) { addFormMembrane(cr); cr.membrane.visible = true; }
+    c.state = cr; c.creature = cr; c.selfMoving = false;
+    c.K = cfg.height / 1.68; c.weight = cfg.mass;
+  }
+  gb.on('character', (c) => { if (c.bodyCfg && c.bodyCfg.species) becomeCreature(c); });
+  gb.on('rebuild', (c) => { if (c.bodyCfg && c.bodyCfg.species) { if (c.creature && c.creature.membrane) gb.render.dispose(c.creature.membrane); becomeCreature(c); } });
+  gb.on('characterGone', (c) => { if (c.creature && c.creature.membrane) gb.render.dispose(c.creature.membrane); });
+
+  // Each frame: the brain's intent moves it, its special (roll / Q / RB) does its thing, and it is posed.
+  gb.phase('move', (dt) => {
+    for (const ch of gb.character.ALL) {
+      const cr = ch.creature;
+      if (!cr || ch.off) continue;
+      const I = ch.intent, w = gb.character.wish(ch);
+      const it = { wx: w.wx, wz: w.wz, mag: w.mag, run: !!I.sprint, jump: !!I.jump, up: !!I.up, down: !!I.down };
+      if (I.vy !== undefined) it.vy = I.vy;
+      if (I.roll) critterSpecial(cr);
+      if (cr.id === 'snake' && I.crouch) cr.act = cr.act && cr.act.name === 'coil' ? null : { name: 'coil', t: 0, dur: Infinity, lock: true };
+      if (I.reset || cr.pos.y < -20) { const h = ch.home || { x: 0, y: 0, z: 0 }; cr.pos.set(h.x, h.y, h.z); cr.vel.set(0, 0, 0); cr.state = 'land'; cr.wall = null; }
+      if (cr.act) {
+        cr.act.t += dt;
+        if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && it.mag > 0.3 && ch.player >= 0)) cr.act = null;
+        else if (cr.act.lock) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
+      }
+      stepCritter(cr, it, dt);
+    }
+  });
+  gb.phase('pose', (dt, t) => { for (const ch of gb.character.ALL) if (ch.creature && !ch.off) POSES[ch.creature.cfg.pose](ch.creature, dt, t); });
+  // The camera keeps a creature player at its own height and distance.
+  gb.camera.focus('creatureHero', () => {
+    const h = gb.character.ALL.find((c) => c.player === 0);
+    if (!h || !h.creature) return null;
+    const cr = h.creature, flying = cr.state === 'fly';
+    return { x: cr.pos.x, y: cr.visY + cr.cfg.camH, z: cr.pos.z, dist: Math.max(gb.camera.cam.dist, cr.cfg.camDist), behind: flying && Math.hypot(cr.vel.x, cr.vel.z) > 4 ? cr.yaw : undefined, pitch: flying ? 0.22 - cr.pitch * 0.5 : undefined };
+  }, 5);
+
+  return { SPECIES, RIGS, RIG_BY_ID, sized, buildRig,
+    kit: { species: () => Object.keys(SPECIES) } };
 });
 
 // ===== body/hero  (src/body/hero.js)
@@ -3677,11 +4599,11 @@ GB.layer = 'kits';
      "cast": { "guard": { "name": "Guard", "body": "man", "height": 1.9, "build": 0.8, "colors": { ... }, "movement": "heavy" } }
      { "type": "character", "design": "guard", "at": [x, y, z], "yaw": 0, "brain": "patrol", "route": [[x, z], ...] }
 
-   Brains: 'idle' (stands, fidgets), 'wander' (strolls round its spot, or `area` [x0, z0, x1, z1]), 'patrol' (walks
+   Brains: 'idle' (stands, fidgets), 'skittish' / 'soar' / 'coil' (the spider, eagle and snake behaviours), 'wander' (strolls round its spot, or `area` [x0, z0, x1, z1]), 'patrol' (walks
    `route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
    kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
    placed thing (so a brain can read its own fields). */
-GB.module('cast', { needs: ['character', 'motion', 'hero'] }, (gb) => {
+GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
   const game = gb.game;
   game.cast = game.cast || {};
   const BRAINS = {};
@@ -3719,11 +4641,76 @@ GB.module('cast', { needs: ['character', 'motion', 'hero'] }, (gb) => {
     go(c, h.x, h.z, d > 5 || opts.run ? 1 : 0.5);
     I.jump = h.y > P.pos.y + 0.6 && P.grounded && Math.random() < 0.05;   // hop up after her
   };
+  // Creature behaviours (from greybox v22): the spider rears up and flees when someone comes close, the eagle soars
+  // in circles and drops onto perches, the snake coils up, hisses and slithers off.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const toward = (c, x, z, mag) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.world = true; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d; };
+  const still = (c) => { c.intent.world = true; c.intent.wx = c.intent.wz = 0; c.intent.jump = c.intent.sprint = false; c.intent.vy = undefined; };
+  const someoneNear = (c, r) => gb.character.ALL.some((o) => o !== c && !o.off && o.state && Math.hypot(o.state.pos.x - c.state.pos.x, o.state.pos.z - c.state.pos.z) < r && Math.abs(o.state.pos.y - c.state.pos.y) < 2.5 && !o.creature);
+  const nearest = (c) => { let b = null, bd = Infinity; for (const o of gb.character.ALL) { if (o === c || o.creature || !o.state) continue; const d = o.state.pos.distanceTo(c.state.pos); if (d < bd) { bd = d; b = o; } } return b; };
+  BRAINS.skittish = (opts) => {
+    const ai = { mode: 'wander', t: 0, target: null };
+    return (c, dt) => {
+      const cr = c.creature, h = c.home || { x: 0, z: 0 }, home = opts.area || [h.x - 8, h.z - 8, h.x + 8, h.z + 8];
+      still(c); ai.t += dt;
+      if (!cr) return;
+      if ((ai.mode === 'wander' || ai.mode === 'rest') && cr.state === 'land' && someoneNear(c, 4.5)) { ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; gb.sound.sfx('hiss', 1, cr.pos); }
+      if (ai.mode === 'wander') {
+        if (!ai.target || ai.t > 9 || cr.stuckT > 2) { ai.target = [rnd(home[0], home[2]), rnd(home[1], home[3])]; ai.t = 0; }
+        if (toward(c, ai.target[0], ai.target[1], 0.55) < 1) { ai.mode = 'rest'; ai.t = 0; ai.dur = rnd(2, 4); }
+      } else if (ai.mode === 'rest') { if (ai.t > ai.dur) { ai.mode = 'wander'; ai.target = null; } }
+      else if (ai.mode === 'threat') { const o = nearest(c); if (o) toward(c, o.state.pos.x, o.state.pos.z, 0.06); if (ai.t > 1.3) { ai.mode = 'flee'; ai.t = 0; } }
+      else if (ai.mode === 'flee') { const o = nearest(c); if (o) toward(c, cr.pos.x * 2 - o.state.pos.x, cr.pos.z * 2 - o.state.pos.z, 1); c.intent.sprint = true; if (ai.t > 3) { ai.mode = 'wander'; ai.target = null; } }
+    };
+  };
+  BRAINS.soar = (opts) => {
+    const ai = { mode: 'perched', t: 0, dur: rnd(4, 8), perch: 0 };
+    return (c, dt) => {
+      const cr = c.creature, I = c.intent;
+      still(c); ai.t += dt;
+      if (!cr) return;
+      const h = c.home || { x: 0, y: 0, z: 0 }, ci = opts.circle || { x: h.x, z: h.z, r: 18, y: h.y + 16 }, perches = opts.perches || [[h.x, h.y, h.z]];
+      if (ai.mode === 'soar') {
+        if (cr.state !== 'fly') I.jump = true;
+        const a = Math.atan2(cr.pos.z - ci.z, cr.pos.x - ci.x) + 0.55;
+        toward(c, ci.x + Math.cos(a) * ci.r, ci.z + Math.sin(a) * ci.r, 0.8);
+        I.vy = clamp((ci.y - cr.pos.y) * 0.6, -4, 5);
+        if (ai.t > ai.dur && perches.length) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % perches.length; ai.t = 0; }
+      } else if (ai.mode === 'approach') {
+        const p = perches[ai.perch];
+        if (cr.state !== 'fly') { ai.mode = 'perched'; ai.t = 0; ai.dur = rnd(10, 18); }
+        else {
+          const d = toward(c, p[0], p[2], 1);
+          if (d > 3) { const m = clamp(d / 15, 0.25, 1); I.wx *= m; I.wz *= m; I.vy = clamp((p[1] + 5 - cr.pos.y) * 0.8, -6, 6); } else { I.wx *= 0.15; I.wz *= 0.15; I.vy = -3.5; }
+          if (ai.t > 40) { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); }
+        }
+      } else if (ai.mode === 'perched') {
+        if (cr.state === 'land' && ai.t > 3 && !cr.act && Math.random() < dt * 0.15) { cr.act = { name: Math.random() < 0.5 ? 'preen' : 'screech', t: 0, dur: 1.5 }; if (cr.act.name === 'screech') gb.sound.sfx('screech', 1, cr.pos); }
+        if (ai.t > ai.dur || someoneNear(c, 5)) { ai.mode = 'takeoff'; ai.t = 0; cr.act = null; }
+      } else if (ai.mode === 'takeoff') { I.jump = true; if (cr.state === 'fly') { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); } }
+    };
+  };
+  BRAINS.coil = (opts) => {
+    const ai = { mode: 'start', t: 0, target: null };
+    return (c, dt) => {
+      const cr = c.creature, h = c.home || { x: 0, z: 0 }, home = opts.area || [h.x - 6, h.z - 6, h.x + 6, h.z + 6];
+      still(c); ai.t += dt;
+      if (!cr) return;
+      if (ai.mode === 'start') { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(4, 8); cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
+      if (ai.mode !== 'threat' && ai.mode !== 'flee' && someoneNear(c, 3.5)) { ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'threat', t: 0, dur: 1.6, lock: true }; gb.sound.sfx('hiss', 1, cr.pos); }
+      if (ai.mode === 'wander') {
+        if (!ai.target) ai.target = [rnd(home[0], home[2]), rnd(home[1], home[3])];
+        if (toward(c, ai.target[0], ai.target[1], 0.6) < 1.2 || ai.t > 25 || cr.stuckT > 3) { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(6, 10); ai.target = null; if (cr.state === 'land') cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
+      } else if (ai.mode === 'coil') { if (ai.t > ai.dur) { ai.mode = 'wander'; ai.t = 0; cr.act = null; } }
+      else if (ai.mode === 'threat') { if (ai.t > 1.6) { ai.mode = 'flee'; ai.t = 0; } }
+      else if (ai.mode === 'flee') { const o = nearest(c); if (o) toward(c, cr.pos.x * 2 - o.state.pos.x, cr.pos.z * 2 - o.state.pos.z, 1); c.intent.sprint = true; if (ai.t > 2.5) { ai.mode = 'wander'; ai.t = 0; ai.target = null; } }
+    };
+  };
   const brain = (name, opts) => { const B = BRAINS[name || 'idle'] || BRAINS.idle; return B(opts || {}); };
 
   // A design: its body, colours and movement, from the game file's cast (or given inline).
   const designOf = (spec) => Object.assign({}, typeof spec.design === 'string' ? game.cast[spec.design] || {} : spec.design || {},
-    ...['body', 'height', 'build', 'colors', 'movement', 'name'].filter((k) => spec[k] !== undefined).map((k) => ({ [k]: spec[k] })));
+    ...['body', 'species', 'size', 'height', 'build', 'colors', 'movement', 'name'].filter((k) => spec[k] !== undefined).map((k) => ({ [k]: spec[k] })));
   function spawn(spec) {
     const d = designOf(spec), at = spec.at || [0, 0, 0];
     const c = gb.character.make({ name: spec.name || d.name || spec.design || 'character', body: d, colors: d.colors, at, yaw: spec.yaw || 0,
@@ -3750,7 +4737,7 @@ GB.layer = 'kits';
    moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
    of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
    B opens it on the keyboard. */
-GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig', 'motion'] }, (gb) => {
+GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'input', 'rig', 'motion', 'creatures'] }, (gb) => {
   const game = gb.game, hero = gb.hero.hero;
   const FIELDS = [   // [key, label, min, max, step]
     ['height', 'Height', 1.0, 2.3, 0.01, ' m'], ['build', 'Build (slim .. heavy)', 0, 1, 0.01, ''],
@@ -3765,7 +4752,10 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
   const st = { who: 'hero', cfg: null, preview: null };
 
   // What is being edited: the hero's config, or a cast design (with a preview character standing in front of her).
-  const full = (cfg) => { const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors), moves: JSON.parse(JSON.stringify(cfg.moves || {})) }); };
+  const full = (cfg) => {
+    if (cfg.species) return { species: cfg.species, size: cfg.size || 1, name: cfg.name, colors: Object.assign({}, gb.rig.COLORS, { bone: gb.creatures.SPECIES[cfg.species].bone }, cfg.colors || {}), moves: JSON.parse(JSON.stringify(cfg.moves || {})) };
+    const b = gb.rig.body(cfg); return Object.assign(b, { colors: Object.assign({}, b.colors), moves: JSON.parse(JSON.stringify(cfg.moves || {})) });
+  };
   function load(who) {
     st.who = who;
     const src = who === 'hero' ? game.hero || {} : game.cast[who] || {};
@@ -3782,6 +4772,14 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
   const target = () => st.preview || hero;
   // The parts of the config worth keeping: only what differs from the body preset, plus colours and movement.
   function compact(cfg) {
+    if (cfg.species) {   // a creature: its species, size and colours
+      const o = { species: cfg.species }, base = Object.assign({}, gb.rig.COLORS, { bone: gb.creatures.SPECIES[cfg.species].bone }), colors = {};
+      if (cfg.size && Math.abs(cfg.size - 1) > 1e-3) o.size = +(+cfg.size).toFixed(2);
+      for (const [k] of COLOR_KEYS) if (cfg.colors[k] !== base[k]) colors[k] = cfg.colors[k];
+      if (Object.keys(colors).length) o.colors = colors;
+      if (cfg.name) o.name = cfg.name;
+      return o;
+    }
     const base = gb.rig.BODIES[cfg.body] || gb.rig.BODIES.woman, out = { body: cfg.body };
     for (const [k] of FIELDS) if (Math.abs((cfg[k] || 0) - (base[k] || 0)) > 1e-6) out[k] = +(+cfg[k]).toFixed(3);
     const colors = {};
@@ -3800,7 +4798,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
   function apply() {
     const c = target(), cfg = compact(st.cfg);
     gb.character.rebuild(c, cfg, st.cfg.colors);
-    c.spec.body.movement = st.cfg.movement;
+    if (!st.cfg.species) c.spec.body.movement = st.cfg.movement;
   }
   function save() {
     const cfg = compact(st.cfg);
@@ -3816,18 +4814,20 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     let h = '<div class="row"><select data-who>' + ['hero'].concat(ids).map((id) => '<option value="' + id + '"' + (id === st.who ? ' selected' : '') + '>' +
       (id === 'hero' ? 'Hero (player one)' : (game.cast[id].name || id)) + '</option>').join('') + '<option value="+">+ New design</option></select>';
     if (st.who !== 'hero') h += '<input type="text" data-name value="' + (cfg.name || st.who).replace(/"/g, '&quot;') + '" aria-label="Name" size="12">';
-    h += '</div><h2>Body</h2><div class="row">' + Object.keys(gb.rig.BODIES).map((b) => '<button type="button" data-body="' + b + '" class="' + (cfg.body === b ? 'on' : '') + '">' + b + '</button>').join('') + '</div>';
-    for (const [k, label, lo, hi, step, unit] of FIELDS) {
+    h += '</div><h2>Body</h2><div class="row">' + Object.keys(gb.rig.BODIES).map((b) => '<button type="button" data-body="' + b + '" class="' + (!cfg.species && cfg.body === b ? 'on' : '') + '">' + b + '</button>').join('') + '</div>';
+    h += '<div class="row">' + Object.keys(gb.creatures.SPECIES).map((sp) => '<button type="button" data-species="' + sp + '" class="' + (cfg.species === sp ? 'on' : '') + '">' + sp + '</button>').join('') + '</div>';
+    if (cfg.species) h += '<label class="tslider"><span>Size</span><input type="range" min="0.4" max="3" step="0.05" data-size value="' + (cfg.size || 1) + '"><output>×' + (+(cfg.size || 1)).toFixed(2) + '</output></label>';
+    for (const [k, label, lo, hi, step, unit] of cfg.species ? [] : FIELDS) {
       h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" data-k="' + k + '" value="' + cfg[k] + '"><output>' + (+cfg[k]).toFixed(step < 0.01 ? 3 : 2) + unit + '</output></label>';
     }
     h += '<h2>Moves</h2><div class="row">' + ['nimble', 'normal', 'heavy'].map((m) => '<button type="button" data-move="' + m + '" class="' + (cfg.movement === m ? 'on' : '') + '">' + m + '</button>').join('') + '</div>';
     const mv = cfg.moves || {};
-    for (const [k, label, lo, hi] of MOVE_FIELDS) {
+    for (const [k, label, lo, hi] of cfg.species ? [] : MOVE_FIELDS) {
       const v = mv[k] === undefined ? 1 : mv[k];
       h += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.05" data-mv="' + k + '" value="' + v + '"><output>×' + (+v).toFixed(2) + '</output></label>';
     }
-    h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button></div>';
-    h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
+    if (!cfg.species) h += '<div class="row"><button type="button" data-anywhere class="' + (mv.climbAnywhere ? 'on' : '') + '">climb any wall</button></div>';
+    if (!cfg.species) h += '<div class="row">' + gb.motion.MOVES.map((m) => '<button type="button" data-can="' + m + '" class="' + (mv.can && mv.can[m] === false ? '' : 'on') + '">' + MOVE_NAMES[m] + '</button>').join('') + '</div>';
     h += '<h2>Colours</h2><div class="swatch">' + COLOR_KEYS.map(([k, label]) => '<input type="color" data-c="' + k + '" value="' + hex(cfg.colors[k]) + '"><span>' + label + '</span>').join('') + '</div>';
     h += '<h2>Keep it</h2><div class="row"><button type="button" data-act="save">Save to game file</button>' + (st.who !== 'hero' ? '<button type="button" data-act="place">Place one here</button>' : '') +
       '<button type="button" data-act="file">Game file</button><button type="button" data-act="reset">Reset</button></div>';
@@ -3840,6 +4840,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     const el = e.target;
     if (el.dataset.k) { st.cfg[el.dataset.k] = +el.value; const f = FIELDS.find((q) => q[0] === el.dataset.k); el.nextElementSibling.textContent = (+el.value).toFixed(f[4] < 0.01 ? 3 : 2) + f[5]; rebuildSoon(); }
     if (el.dataset.c) { st.cfg.colors[el.dataset.c] = parseInt(el.value.slice(1), 16); rebuildSoon(); }
+    if (el.hasAttribute('data-size')) { st.cfg.size = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
     if (el.dataset.mv) { st.cfg.moves = st.cfg.moves || {}; st.cfg.moves[el.dataset.mv] = +el.value; el.nextElementSibling.textContent = '×' + (+el.value).toFixed(2); rebuildSoon(); }
     if (el.hasAttribute('data-name')) st.cfg.name = el.value;
   });
@@ -3854,6 +4855,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
   });
   panel.body.addEventListener('click', (e) => {
     const el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.species) { const keep = st.cfg.name; st.cfg = full({ species: el.dataset.species }); if (keep) st.cfg.name = keep; apply(); render(); }
     if (el.dataset.body) { const keep = { colors: st.cfg.colors, name: st.cfg.name }; st.cfg = Object.assign(full({ body: el.dataset.body }), { colors: keep.colors }); if (keep.name) st.cfg.name = keep.name; apply(); render(); }
     if (el.dataset.move) { st.cfg.movement = el.dataset.move; target().spec.body.movement = el.dataset.move; render(); }
     if (el.dataset.can) {
@@ -3863,7 +4865,7 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
     }
     if (el.hasAttribute('data-anywhere')) { const mv = st.cfg.moves = st.cfg.moves || {}; mv.climbAnywhere = !mv.climbAnywhere; el.classList.toggle('on', mv.climbAnywhere); apply(); }
     if (el.dataset.act === 'save') save();
-    if (el.dataset.act === 'reset') { st.cfg = full({ body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
+    if (el.dataset.act === 'reset') { st.cfg = full(st.cfg.species ? { species: st.cfg.species } : { body: st.cfg.body }); if (st.who !== 'hero') st.cfg.name = (game.cast[st.who] || {}).name; apply(); render(); }
     if (el.dataset.act === 'place') {
       save();
       const P = hero.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
@@ -3915,6 +4917,7 @@ GB.module('interact', { needs: ['character', 'input', 'ui', 'motion'] }, (gb) =>
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
     let pick = null, score = -Infinity;
     for (const it of LIST) {
+      if (c.creature && !it.creatures) continue;   // most things are for hands: a creature only uses what says it can
       if (it.when && !it.when(c)) continue;
       const p = it.pos ? it.pos(c) : P.pos;
       if (!p) continue;

@@ -6,7 +6,11 @@ v22 across ([PORTING.md](PORTING.md) tracks it). Greybox v22 stays in `../greybo
 **Status: movement and characters.** The hero runs, sprints, jumps, climbs, vaults, hangs, wall-runs, swims,
 rolls, kicks, emotes, staggers and goes limp, and uses ziplines, poles, bars, ladders and trampolines, all ported from
 v22, as a character type any number of bodies share. The character builder shapes the hero and a cast of designs and
-saves them in the game file. She (and any character) can use things in the world: pick up, carry, throw and kick
+saves them in the game file (people with their own moves, or creatures: Shiba, rat, ocelot, spider, eagle, snake).
+Up to four players on one screen (a controller joins with Menu). Feet stand on steps, hands reach for things, falls
+break with hands or a roll, and walls are climbed round corners and over the top. She (and any character) can use
+things in the world: items in hand (bat, bow, shield, rope and hook ...), doors, keys, levers, lifts, breakables,
+rivers and boats, and pick up, carry, throw and kick
 crates and balls, grip big crates to push and pull them, sit on benches and on the edge of a drop, swing on physics
 ropes, ride the seesaw and get hit by the wrecking ball. The other kits and content packs are still to port
 (PORTING.md). Open `index.html` from disk.
@@ -22,7 +26,9 @@ ropes, ride the seesaw and get hit by the wrecking ball. The other kits and cont
 | prop (crate, bigcrate, beachball, bowlingball) | E picks up small ones, T throws, F kicks; E grips a big crate to push / pull it |
 | pins, dominoes | knock them over |
 | seesaw, wreckingball | weight physics |
-| character | a cast design with a brain |
+| character | a cast design with a brain (idle, wander, patrol, follow, skittish, soar, coil) |
+| item | bat, baton, crowbar, pipe, bow, slingshot, taser, shield, rope, flashlight, phone, chain, nunchucks, whip |
+| door, key, switch, lift, breakable, river, boat | the level kit: keys open doors, levers raise gates and lifts |
 
 ## Start a new game on it
 

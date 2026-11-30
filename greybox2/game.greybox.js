@@ -564,6 +564,58 @@ window.GREYBOX_GAME = {
     4
    ],
    "rough": true
+  },
+  {
+   "type": "character",
+   "design": {
+    "species": "shiba",
+    "name": "Shiba"
+   },
+   "at": [
+    3,
+    0,
+    3
+   ],
+   "brain": "wander"
+  },
+  {
+   "type": "character",
+   "design": {
+    "species": "spider",
+    "name": "Spider"
+   },
+   "at": [
+    -30,
+    0,
+    30
+   ],
+   "brain": "skittish"
+  },
+  {
+   "type": "character",
+   "design": {
+    "species": "eagle",
+    "name": "Eagle"
+   },
+   "at": [
+    -34,
+    7,
+    -12
+   ],
+   "brain": "soar"
+  },
+  {
+   "type": "character",
+   "design": {
+    "species": "snake",
+    "name": "Snake"
+   },
+   "at": [
+    17,
+    0,
+    6
+   ],
+   "brain": "coil"
   }
  ],
  "missions": [],
