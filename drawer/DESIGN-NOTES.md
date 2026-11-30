@@ -324,3 +324,4 @@ Will's picks from the "absolutely needs tackling" cards: sound with only control
 ### Tests
 - `tests/perks.js` calls the board code directly and checks all 12 perks: all pass.
 - `tests/mini-stats.js` now also counts specials. Brawl, Fan, Soap, Dodgeball, Joust and Fidget ran with no errors and CPUs firing specials.
+- A full all-CPU 10-turn game ran with no errors: Doodle escaped in round 7 with 20 fans.
