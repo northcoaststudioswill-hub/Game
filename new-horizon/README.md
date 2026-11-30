@@ -35,7 +35,13 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - The sinking is an Ithari extremist bombing. Everyone aboard knows it. Rafael the cook is Ithari, aboard on forged credentials; found out later.
 - Ezra never dies. He always reaches the island. In the slice you can respawn at the last stair.
 
-### Character decisions (latest round)
+### Set pieces and failure (latest round)
+- **Capsized ballroom** (nights when she rolls): late in the sinking she goes over with you on the boat deck. You come to on the ballroom ceiling. The dome is a hole under your feet with the sea coming up through it, the tables hang overhead, and the doors are 4.6 m up the forward wall. Under the doors, hold E: you boost Noor (or any adult with you), the others are lifted up to her, then she pulls you up. Alone, you tread water until it lifts you to the sill, and treading costs breath. A table tears loose overhead on the way. Test hook: `__api.capsize()`.
+- **Co-op with Noor**: she boosts and pulls in the ballroom, forces jammed doors with you at full strength, and hauls you back over the rail when you're hanging off the steep boat deck (hold E).
+- **No checkpoints on a real night**: if the water takes you, the next attempt is a new night. It has a different sinking mode from the last one and a different starting place, and it's just as hard. The drill still respawns. Nights are counted in `nh.nights`; the last night is kept in `nh.lastNight` so it isn't repeated. The flooded-stairwell swim can now kill you.
+- **Slow-motion near misses**: a beat of slowed time, muffled sound, desaturation and a vignette when the collapse is right behind you, the door slams, the chandelier misses you, the dome comes down on you, or a ballroom table drops beside you. Cooldown 7 s.
+
+### Character decisions
 - Deaths are quiet: you only know about the ones you saw. Everyone else goes into "You don't know" on the end screen.
 - How Ezra treated people (shoved, calmed, led out, pointed the way, lost track of) is saved for the island, and counts double for Amos.
 - Rafael is never caught during the sinking. When the island finds out is left open, since focus stays pre-island for now.
