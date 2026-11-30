@@ -47,6 +47,7 @@
  "engine/40-camera.js",
  "systems/41-world-animation.js",
  "systems/42-the-world-lived-in.js",
+ "systems/42b-dressing.js",
  "levels/43-meridian-the-floor-meridian.js",
  "levels/44-meridian-more-of-it.js",
  "levels/45-the-spine.js",

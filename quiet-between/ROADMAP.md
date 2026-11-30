@@ -4,7 +4,7 @@ Picked by Will in four rounds of cards (story, gameplay, quality and platforms, 
 
 ## Story and content
 1. **Reported Killed** (done 30 Nov): the Exile's ending from the Lore Bible (a salvage fortune, she takes the tug, Yusuf's ships pull them off-world, she's reported killed in a storm). Closes Act Two.
-2. **A Loud Knock**: a polish pass on Chapter One, the first impression (Quill's death, the engine trick, Derya on the bridge, the hook).
+2. **A Loud Knock** (done 30 Nov): a polish pass on Chapter One, the first impression (Quill's death, the engine trick, Derya on the bridge, the hook).
 3. **Ink dialogue**: move scenes into Ink scripts so dialogue can be written and edited as text.
 4. **The Shift Assembly**: a Meridian hall where the Speakers argue in public; standing decides who cheers. Sets up the Return.
 
@@ -21,7 +21,7 @@ Picked by Will in four rounds of cards (story, gameplay, quality and platforms, 
 11. **Subtitles and reading** (done 30 Nov): caption speed, a background box, speaker colours, a dyslexia-friendly font option.
 
 ## Presentation
-12. **Environment detail**: more props and texture on the set pieces (the tug's mess, Lowmarket's stalls, Harbor's wrecks).
-13. **Music per place**: Meridian's bells, Harbor's drone, the tug's loose tune, a fight theme that builds.
+12. **Environment detail** (done 30 Nov): more props and texture on the set pieces (the tug's mess, Lowmarket's stalls, Harbor's wrecks).
+13. **Music per place** (done 30 Nov): Meridian's bells, Harbor's drone, the tug's loose tune, a fight theme that builds.
 - Sharing: Will says when to update the artifact.
 - Workflow: cards every round.
