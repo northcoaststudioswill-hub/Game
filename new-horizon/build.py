@@ -22,5 +22,8 @@ for src in sorted((ROOT / 'src').glob('*.src.html')):
     html = html.replace('HERO_B64', b64('hero.jpg'))
     html = re.sub(r'TH_([a-z]+)', lambda m: b64('thumb-%s.jpg' % m.group(1)), html)
     out = ROOT / src.name.replace('.src.html', '.html')
+    # every page stands on its own (the hosted build serves supporting pages as written): doctype, charset, viewport
+    if not html.lstrip().lower().startswith('<!doctype'):
+        html = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' + html
     out.write_text(html)
     print('built', out.name, len(html) // 1024, 'KB')
