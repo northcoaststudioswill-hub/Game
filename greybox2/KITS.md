@@ -347,6 +347,28 @@ placed thing (so a brain can read its own fields).
 
 kit: `brain`, `design`, `designs`, `spawnCharacter`
 
+## checker
+
+*kits · on · needs level, ui, input, hero, motion · uses economy, enemies, quests, missions, levelkit, items, cast, editor, health*
+
+```
+CHECKER: reads a game and says, in plain words, what will go wrong before anyone plays it.
+errors     things that break the game: a thing type nothing makes, a locked door with no key anywhere, a quest that
+cannot be finished (not enough enemies of that kind, not enough coins in the world, a recipe or a shop
+good that does not exist, a goal outside the level), a mission or quest that names one that is not there,
+a character design that is missing
+warnings   things that will probably go wrong: something placed inside a wall or below the floor, the hero starting
+inside something, defeat goals or enemies without the health kit (nothing can die), a shop selling what
+is not for sale anywhere
+tips       things worth a look: no checkpoint in a game that has health, a key with no door, flags only code can set,
+a very large number of pieces
+Menu > Check game (F10) lists them; tap one to go there (in the editor, it is picked). kit.checkGame() -> { errors,
+warnings, tips, items: [{ level, text, at, spec }] }. tests/check_game.js runs it on a game file from the command
+line and prints the report.
+```
+
+kit: `checkGame`
+
 ## combat
 
 *kits · on · needs character, motion, input, camera, render, sound, rig, hero, ui · uses items*

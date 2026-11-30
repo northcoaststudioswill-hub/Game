@@ -30,6 +30,7 @@ reading `greybox.js` (about 1 MB) or many source files.
   8 minutes. Never rebuild while it runs.
 - `python3 tests/build_checks.py` checks layers, names and the arcade packaging.
 - `node tests/bot.js [minutes] [seed]` plays and reports problems.
+- `node tests/check_game.js <game folder or file>` checks a game before anyone plays it (exit 1 on problems).
 - `python3 new_game.py my-game` starts a game in `../games/my-game/` with its own copy of the engine.
 - `python3 tools/make_maker.py [--artifact OUT]` makes maker.html (and the artifact page).
 
@@ -93,7 +94,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
    KITS.md says what each takes.
 3. Use what exists before writing code: the level generator (`generate`), enemy kinds, quests, shops and the menus.
    A character's look comes from a brief (`kit.readBrief`) or the Character Maker.
-4. Check the game file (the game file checker, once built), then play it with the bot.
+4. Check it: `node tests/check_game.js ../games/name` lists the problems in plain words (unfinishable quests, keys
+   with no door, things inside walls ...). In the game, Menu > Check game (F10). Then play it with the bot.
 5. Take screenshots with Playwright (`require('playwright')`, `chromium.launch()`), at iPhone size too, and look at
    them before saying something looks right.
 
