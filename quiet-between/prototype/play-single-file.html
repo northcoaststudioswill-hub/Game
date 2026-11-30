@@ -2396,7 +2396,7 @@ function hbFilter(dt) {
   if (S.filter < .25 && !S.beats.low) { S.beats.low = 1; say(L('NOOR~', 'Your filter\'s under a quarter. That\'s not a suggestion.')); }
 }
 function hbPayout(site) {
-  const S = HBS, tug = Math.round(S.hours * ((loyal('sealer') >= 1 ? .35 : .4) - .01 * (crewLvl('SEALER') - 1))), con = Math.round(S.hours * Math.max(.2, MKT.cut - .02 * stand('council'))), crewCut = HB && typeof crewOn === 'function' ? Math.round(S.hours * .06 * Math.max(0, crewOn().length - 1)) : 0, mine = S.hours - tug - con - crewCut;
+  const S = HBS, tug = Math.round(S.hours * ((loyal('sealer') >= 1 ? .25 : .3) - .01 * (crewLvl('SEALER') - 1))), con = Math.round(S.hours * Math.max(.2, MKT.cut - .02 * stand('council'))), crewCut = HB && typeof crewOn === 'function' ? Math.round(S.hours * .06 * Math.max(0, crewOn().length - 1)) : 0, mine = S.hours - tug - con - crewCut;
   SAVE.hours += mine; SAVE.drops[site] = (SAVE.drops[site] || 0) + 1; saveGame();
   return { tug, con, mine };
 }
@@ -2416,7 +2416,7 @@ if (HL) MH.update = dt => {
     const { tug, con, mine } = hbPayout('harbor');
     say(L('SEALER~', 'Captain Sealer welcomes his convict home, alive, which is cheaper.'),
       'The skiff lifts. Below me the coast goes back to being nobody\'s.',
-      `${S.hours} hours of salvage. The tug takes forty percent. The Lindqvist concession takes thirty-five. I keep ${mine}.`,
+      `${S.hours} hours of salvage. The tug takes ${tug}. The Lindqvist concession takes ${con}. I keep ${mine}.`,
       'Tobias Lindqvist earns money every time I bleed. I think about that a lot, down here.',
       { fn: () => after(() => endMission('Tobias Lindqvist earns money every time I bleed.', `Hauled: ${S.hours} h · Second Opinion's cut: ${tug} h · Lindqvist concession: ${con} h · Yours: ${mine} h · Items: ${S.got.map(i => i.name).join(', ') || 'none'} · Your hours on the tug: ${SAVE.hours} h`), 800) });
   }
@@ -2594,7 +2594,7 @@ const GEAR = [
 const CREW = {
   SEALER: { suit: 0x6a5838, trim: 0x2a2218, visor: 0xffd38a, scale: 1.08, at: [-2.6, -2.2], lines: [
     ['SEALER', 'Captain Desmond Sealer, of the Second Opinion. Named for the second opinion of the doctor who told me I\'d die in debt. He was also right.'],
-    ['SEALER', 'Forty percent for the tug, thirty-five for the concession. I don\'t make the rules. I just make sure they\'re followed by other people.'],
+    ['SEALER', 'Thirty percent for the tug, and the concession takes what the concession takes. I don\'t make the rules. I just make sure they\'re followed by other people.'],
     ['SEALER', 'Captain Sealer would like it noted that he is a coward with excellent instincts. They\'re the same thing, mostly.'] ] },
   NOOR: { suit: 0x2f6a6a, trim: 0x163232, visor: 0x9ff0e0, scale: .9, at: [2.8, -2.4], lines: [
     ['NOOR', 'Don\'t.'],
@@ -2654,7 +2654,7 @@ if (TG) {
 // ================================================================ THE CREW BETWEEN DROPS: who's talking in the mess, how they grow, how the tug looks
 // crew levels: every three drops they come down on, they get better at what they do (Sealer grows with the tug's runs)
 function crewLvl(n) { if (n === 'SEALER') return 1 + Math.min(3, Math.floor((SAVE.runs || 0) / 4)); const k = { NOOR: 'noor', RUSLAN: 'ruslan', MIRIAM: 'miriam' }[n]; return 1 + Math.min(3, Math.floor(((SAVE.crewDrops || {})[k] || 0) / 3)); }
-const LVL_TXT = { NOOR: ['marks salvage, swaps a filter', 'also marks lockers and caches', 'swaps your filter twice', 'sees the whole site'], RUSLAN: ['fights beside you', 'hits harder', 'takes more punishment', 'hits like a door'], MIRIAM: ['+20% salvage', '+25% and finds caches', '+30%', '+35%'], SEALER: ['tug takes 40%', 'tug takes 39%', 'tug takes 38%', 'tug takes 37%'] };
+const LVL_TXT = { NOOR: ['marks salvage, swaps a filter', 'also marks lockers and caches', 'swaps your filter twice', 'sees the whole site'], RUSLAN: ['fights beside you', 'hits harder', 'takes more punishment', 'hits like a door'], MIRIAM: ['+20% salvage', '+25% and finds caches', '+30%', '+35%'], SEALER: ['tug takes 30%', 'tug takes 29%', 'tug takes 28%', 'tug takes 27%'] };
 // conversations in the mess after a drop: two of them, you can listen or put a word in
 const SCENES = [
   { id: 'lost', who: ['SEALER', 'NOOR'], cond: d => d.lost, lines: [['SEALER', 'Four hundred kilos of voyage alloy, Noor. On a planet. In a storm.'], ['NOOR', 'And one convict, in the skiff, breathing. Do the sums again.'], ['SEALER', 'I did. The convict doesn\'t sell.']],
@@ -3174,7 +3174,7 @@ function market() {
   const wk = Math.floor(Date.now() / (7 * 864e5)), r = mulberry(wk * 7919 + 13), cls = ['plate', 'cable', 'pod', 'core', 'locker'], m = {};
   for (const c of cls) m[c] = Math.round((.75 + r() * .6) * 20) / 20;
   const hot = cls[(r() * cls.length) | 0]; m[hot] = 1.6; const ow = cls.filter(c => c !== hot)[(r() * 4) | 0];
-  return { wk, m, hot, ow, cut: Math.round((.3 + r() * .1) * 100) / 100,
+  return { wk, m, hot, ow, cut: Math.round((.25 + r() * .07) * 100) / 100,
     label: { plate: 'alloy plate', cable: 'cable and coils', pod: 'preservation chambers', core: 'data cores', locker: 'sealed lockers' } };
 }
 const MKT = market();
@@ -5708,8 +5708,34 @@ const AIRWAVES = {
 function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
+// ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
+// some stencilled with the year somebody fixed it. Merged into a few draws per mission.
+{ const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
+  if (!BH) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
+    for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
+      let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
+      if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear
+      const W_ = r.window; if (W_ && ({ z0: 0, z1: 1, x0: 2, x1: 3 })[W_.side] === side && (side < 2 ? x : z) > W_.a0 - pw / 2 && (side < 2 ? x : z) < W_.a1 + pw / 2 && y + ph / 2 > (W_.y0 || 0)) continue; // not over the glass
+      G_[k].push(bakeGeo(new THREE.BoxGeometry(pw, ph, .03), x, y, z, 0, ry, (rng() - .5) * .06));
+      for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) G_[k].push(bakeGeo(new THREE.BoxGeometry(.04, .04, .05), x + (ry ? 0 : ox * (pw / 2 - .06)), y + oy * (ph / 2 - .06), z + (ry ? ox * (pw / 2 - .06) : 0), 0, ry));
+      if (rng() < .22) dates.push([x, y - ph * .1, z, ry, side]); } }
+  G_.forEach((l, i) => { if (l.length) level.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshStandardMaterial({ color: tints[i], roughness: .55, metalness: .6, envMap: ENV.rt.texture, envMapIntensity: .4 }))); });
+  const yrs = ['WY 141', 'WY 188', 'WY 203', 'WY 236', 'WY 251', 'WY 270', 'WY 289', 'WY 301', 'WY 312', 'WY 317'];
+  const dt = canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); yrs.slice(0, 8).forEach((y, i) => { g.fillStyle = ['rgba(232,220,190,.75)', 'rgba(217,162,27,.8)', 'rgba(200,90,70,.7)'][i % 3]; g.font = `bold ${22 + (i % 3) * 3}px monospace`; g.fillText(`FIXED ${y}`, (i % 4) * 128 + 4, (i < 4 ? 50 : 112)); }); }, false);
+  for (const [x, y, z, ry, side] of dates.slice(0, 24)) { const q = ((rng() * 8) | 0), m = new THREE.Mesh(new THREE.PlaneGeometry(.55, .17), new THREE.MeshBasicMaterial({ map: dt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    const uv = m.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, ((q % 4) + uv.getX(j)) / 4, (q < 4 ? .5 : 0) + uv.getY(j) * .5); m.position.set(x + (ry ? (side === 2 ? .02 : -.02) : 0), y, z + (ry ? 0 : side ? -.02 : .02)); m.rotation.y = side === 0 ? 0 : side === 1 ? Math.PI : side === 2 ? Math.PI / 2 : -Math.PI / 2; level.add(m); } }
+// ---- Harbor's sky: yellow-grey and starless under cloud, and once in a while a break, and Meridian in it, a moving point of light
+const MLIGHT = { t: 0 };
+if (HB) { MLIGHT.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3.2, 3, 2.6), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false, transparent: true, opacity: 0 })); MLIGHT.s.scale.setScalar(5); scene.add(MLIGHT.s); MLIGHT.next = rnd(40, 90); }
+function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p = player; MLIGHT.next -= dt;
+  if (MLIGHT.next <= 0 && !MLIGHT.on && !(EVS.stormT > 0) && !(RN && RNS.c && (RNS.c.weather === 'storm' || RNS.c.night && false))) { MLIGHT.on = true; MLIGHT.t = 0; MLIGHT.a = rnd(0, 6.28); }
+  if (!MLIGHT.on) return; MLIGHT.t += dt; const u = MLIGHT.t / 40, a = MLIGHT.a + u * 1.4, el = .5 + Math.sin(u * Math.PI) * .35;
+  MLIGHT.s.position.set(p.x + Math.cos(a) * Math.cos(el) * 600, 40 + Math.sin(el) * 600, p.z + Math.sin(a) * Math.cos(el) * 600);
+  MLIGHT.s.material.opacity = Math.sin(Math.min(1, u) * Math.PI) * (.6 + .4 * Math.sin(G.t * 3.1) * Math.sin(G.t * 1.7));
+  if (u > .2 && !SAVE.sawMeridian && !captionsBusy()) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
+  if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
 // ---- the world tick
-function worldTick(dt) { airTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
+function worldTick(dt) { airTick(dt); mlightTick(dt); orbTick(dt); hbVisTick(dt); tramTick(dt); crowdTick(dt); faceTick(dt); netTick(dt); walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
 
 // ---------------------------------------------------------------- graphics tick: fixtures, room light, Harbor air, impacts
 let shadowSweep = 0;

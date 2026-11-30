@@ -58,7 +58,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 
 ### Crew loyalty and Anand's crate (on the tug)
 - Talk to a crew member twice and they ask one question, once. The answer is saved and moves their trust:
-  - Sealer: look the other way on the manifests (his cut drops to 35%) or refuse (he sells the Landing drop to the wardens: extra wardens).
+  - Sealer: look the other way on the manifests (the tug's cut drops from 30% to 25%) or refuse (he sells the Landing drop to the wardens: extra wardens).
   - Noor: why Tender counts the dead. Ask her cousin's name (Hala) and she leaves a spare filter at the pad on every drop.
   - Ruslan: why she didn't finish him in the lift. The kind answer and he comes down to the Landing with her and fights.
   - Miriam: read the pages or sell them. Read them and she shows a hatch at the Landing (one fewer warden in the forecourt).
