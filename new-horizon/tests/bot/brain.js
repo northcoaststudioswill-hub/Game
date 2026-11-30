@@ -3,11 +3,12 @@
   var B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
   var pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: [] };
   for (var i = 0; i < 17; i++) pad.buttons.push({ pressed: false, touched: false, value: 0 });
-  navigator.getGamepads = function () { return [pad]; };
+  var MODE = window.__botMode || 'pad'; window.__padState = pad; window.__taps = [];
+  navigator.getGamepads = function () { return MODE === 'pad' ? [pad] : []; };
   function set(b, on) { pad.buttons[b].pressed = on; pad.buttons[b].value = on ? 1 : 0; }
   function clear() { pad.axes = [0, 0, 0, 0]; for (var i = 0; i < 17; i++) set(i, false); }
   window.__botLog = []; function log(s) { (window.__botLog = window.__botLog || []).push([Math.round(performance.now() / 1000), s]); }
-  var pulseT = {}; function pulse(b, period) { var now = performance.now(); if (!pulseT[b] || now - pulseT[b] > (period || 500)) { pulseT[b] = now; set(b, true); setTimeout(function () { set(b, false); }, 120); } }
+  var pulseT = {}; function pulse(b, period) { var now = performance.now(); if (!pulseT[b] || now - pulseT[b] > (period || 500)) { pulseT[b] = now; window.__taps.push(b); set(b, true); setTimeout(function () { set(b, false); }, 120); } }
   var shown = function (id) { var e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== 'none'; };
   var page = /menu/.test(location.pathname) ? 'menu' : /opening/.test(location.pathname) ? 'opening' : /flood/.test(location.pathname) ? 'flood' : 'other';
   var M = window.__botMem = { stuckT: 0, lastPos: null, goal: '', lastGoal: '', stairBan: {}, nights: 0, deckLog: '', lastToast: '' };
@@ -15,7 +16,10 @@
   function tick() {
     try { (page === 'menu' ? menu : page === 'opening' ? opening : page === 'flood' ? flood : function () {})(); } catch (e) { log('BOT ERROR ' + e.message); }
   }
-  function menu() { pulse(B.A, 1500); }
+  var mT = 0;
+  function menu() { if (MODE !== 'pad') return; mT++; var f = document.querySelector('.pad-focus'); var href = f && f.getAttribute('href');
+    if (href === 'flood-test.html') { if (!M.saidMenu) { M.saidMenu = 1; log('menu: highlight on "The Sinking", pressing A'); } pulse(B.A, 1200); return; }
+    if (mT % 4 === 0) { pulse(mT % 40 < 30 ? B.DOWN : B.RIGHT, 300); if (mT % 20 === 0) log('menu: highlight on ' + (f ? (f.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : 'nothing')); } }
   var oT = 0;
   function opening() {
     oT += 0.12; var O = window.__O; clear();
@@ -29,11 +33,13 @@
     clear();
     // overlays: intro, result, pause
     var ui = ['pause', 'result', 'intro'].filter(shown)[0];
-    if (ui) { if (ui === 'result') { var h = document.querySelector('#resultSheet h1'); var ht = h ? h.textContent : ''; if (ht !== M.lastRes) { M.lastRes = ht; log('RESULT: ' + ht + ' (' + (document.querySelector('#resultSheet .eyebrow') || {}).textContent + ')'); if (/took you/.test(ht)) M.nights++; } if (!document.getElementById('newNight') && !document.getElementById('again')) { /* boat/ashore end: focus 'again' if exists */ } } pulse(B.A, 1200); return; }
+    if (ui) { if (ui === 'result') { var h = document.querySelector('#resultSheet h1'); var ht = h ? h.textContent : ''; if (ht !== M.lastRes) { M.lastRes = ht; log('RESULT: ' + ht + ' (' + (document.querySelector('#resultSheet .eyebrow') || {}).textContent + ') :: ' + ((document.querySelector('#resultSheet .lead') || {}).textContent || '').slice(0, 300)); if (/took you/.test(ht)) M.nights++; } if (!document.getElementById('newNight') && !document.getElementById('again')) { /* boat/ashore end: focus 'again' if exists */ } } pulse(B.A, 1200); return; }
     if (!G.running) return;
-    if (G.speed !== 2) { G.speed = 2; log('2x time on'); }
+    if (G.speed !== 6) { G.speed = 6; }
     var E = G.ezra, t = G.t;
     if (G.toast && G.toast.text !== M.lastToast) { M.lastToast = G.toast.text; log('say ' + G.toast.name + ': ' + G.toast.text.slice(0, 90)); }
+    if (G.thought && G.thought !== M.lastThought) { M.lastThought = G.thought; log('Ezra thinks: ' + G.thought); }
+    if (window.__api.RUN && M.nightSeen !== window.__api.RUN()) { var R0 = M.nightSeen = window.__api.RUN(); log('NIGHT: sinks by the ' + R0.sink + ', start in ' + R0.start[3] + ', set pieces ' + (R0.pieces || []).join('/') + ', Ila scare ' + R0.ilaScare); }
     if (E.deck !== M.deck) { M.deck = E.deck; log('deck ' + E.deck); M.stuckT = 0; }
     // the capsized ballroom
     if (G.cap) { var P = G.cap; if (M.goal !== 'cap') { M.goal = 'cap'; log('goal: capsized ballroom doors'); } var dx = 17.2 - E.cx, dz = 7 - E.cz; if (Math.hypot(dx, dz) > 0.6 && P.phase === 'free') { var dd2 = Math.hypot(dx, dz); var hx = E.cx - 9, hz = E.cz - 7; if (Math.hypot(hx, hz) < 4.2) { dx += hx; dz += hz; } steer(dx, dz, api.CAM.yaw, 1); } else set(B.A, true); return; }
