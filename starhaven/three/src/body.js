@@ -115,7 +115,7 @@
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(ix); geo.computeBoundingSphere();
     const mat = new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: S.gfx.gmapSkin }); S.gfx.rimify(mat, 0.4);
-    const mesh = new THREE.SkinnedMesh(geo, mat), skel = new THREE.Skeleton(bones); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true;
+    const mesh = new THREE.SkinnedMesh(geo, mat), skel = new THREE.Skeleton(bones); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.userData.dyn = true;   /* the body takes no cast shadows: skin and clothes keep their drawn two tones, never a grey shadow-map patch */
     root.add(mesh); mesh.bind(skel);
     if (S.gfx.q.ink) { const ink = new THREE.SkinnedMesh(geo, BD.inkMat(0.75)); ink.frustumCulled = false; ink.userData.isInk = true; root.add(ink); ink.bind(skel, mesh.bindMatrix); }
     return mesh;

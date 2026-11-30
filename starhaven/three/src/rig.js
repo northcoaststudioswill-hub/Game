@@ -737,7 +737,7 @@
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
       if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
-      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * 0.35), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.55) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap)); }   /* a cloak curls forward round the shoulders */
+      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.back ? 0.12 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap)); }   /* a cloak curls forward round the shoulders */
     }
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
@@ -758,6 +758,7 @@
     const B = J.back, H = B.H; _sp.copy(J.spine.matrixWorld); _spi.copy(_sp).invert();
     for (let i = from; i < pts.length; i++) {
       _l.copy(pts[i]).applyMatrix4(_spi); let z = _l.z; const x = _l.x, y = _l.y;
+      if (kind === 'cloth' && y < B.torsoLen * 0.7 && y > -B.legLen * 0.9 && Math.abs(x) > B.shW * 0.7 && z > -H * 0.035) { _l.z = -H * 0.035; pts[i].copy(_l.applyMatrix4(_sp)); continue; }   // the cloak's edges stay behind her: no lining showing at her waist from the front
       if (z > -H * 0.01 || Math.abs(x) > B.shW * 1.25 || y > B.torsoLen * 1.25 || y < -B.legLen * 0.9) continue;   // only what is behind her back
       if (kind === 'under') { if (B.cz != null && y > -B.H * 0.26) z = Math.max(z, y < 0 ? -H * 0.112 : -H * 0.092); }   // a train: under the cloak
       else if (kind === 'cloth') { z = Math.min(z, y < 0 ? -H * 0.126 : y < B.torsoLen * 0.35 ? -H * 0.105 : -H * 0.062); for (const sg of B.segs) if (segDist(x, y, sg) < sg.w + H * 0.03) z = Math.max(z, sg.z + H * 0.022); }   // outside her tunic, under the strap
