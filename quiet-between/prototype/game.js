@@ -15,6 +15,19 @@ const COARSE = matchMedia('(pointer: coarse)').matches;
 if (COARSE) document.documentElement.classList.add('coarse');
 if (COARSE) $('ctl').textContent = 'Left thumb moves · SPRINT toggles (run at low cover to vault) · drag right side to look · hold STRIKE for heavy · DODGE while moving rolls · II pauses';
 const QS = new URLSearchParams(location.search);
+// Crash guard. Phones (iPhone above all) kill a page that runs out of graphics memory and reload it. A flag is set as
+// each page starts and cleared once it has run 20 s; if a page starts and finds the flag still set, the last one died,
+// so this one comes up in safe mode: low graphics, no anime model. ?safe forces it.
+const QB_SAFE = (() => { let s = QS.has('safe'); try { if (sessionStorage.getItem('qb-boot') === '1') s = true; sessionStorage.setItem('qb-boot', '1'); } catch (e) { } return s; })();
+setTimeout(() => { try { sessionStorage.removeItem('qb-boot'); } catch (e) { } }, 20000);
+// Any script error shows on screen instead of a silent freeze, with a way back in safe mode.
+{ let shown = 0; const report = (msg) => { if (shown++ > 2) return; let b = $('qbErr'); if (!b) { b = document.createElement('div'); b.id = 'qbErr'; b.setAttribute('role', 'alert');
+    b.innerHTML = '<b>Something broke.</b><p></p><button type="button">Reload in safe mode</button>'; document.body.appendChild(b);
+    b.querySelector('button').onclick = () => { try { sessionStorage.setItem('qb-boot', '1'); } catch (e) { } location.reload(); }; }
+    b.querySelector('p').textContent = String(msg).slice(0, 300); };
+  addEventListener('error', e => report(e.message || 'error'));
+  addEventListener('unhandledrejection', e => report((e.reason && (e.reason.message || e.reason)) || 'error'));
+  if (QB_SAFE) addEventListener('load', () => setTimeout(() => { const n = document.createElement('div'); n.id = 'qbSafe'; n.textContent = 'Safe mode: low graphics, so the last crash doesn’t repeat. Settings can raise it.'; document.body.appendChild(n); setTimeout(() => n.remove(), 7000); }, 500)); }
 
 // ---------------------------------------------------------------- missions (chosen by #hash: #ox, #midwatch, #harbor)
 const MISSIONS = {
@@ -91,6 +104,7 @@ function rimLight(m) { if (!TOON.on || !m || m.userData.rim) return m; m.userDat
 let GFXQ = COARSE ? 'med' : 'high';
 try { const s = JSON.parse(localStorage.getItem('qb-settings') || '{}'); if (s.gfx) GFXQ = s.gfx; } catch (e) { }
 { const m = /[?&]gfx=(low|med|high)/.exec(location.search); if (m) GFXQ = m[1]; }
+if (QB_SAFE) GFXQ = 'low';
 renderer.shadowMap.enabled = GFXQ === 'high'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048); keyLight.shadow.bias = -.0005; keyLight.shadow.normalBias = .04;
 { const sc = keyLight.shadow.camera; sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 60; }
@@ -171,7 +185,9 @@ function postResize() {
 }
 addEventListener('resize', postResize);
 const _pf = new THREE.Vector3();
+let TITLE_VIEW = null; // set by game/systems/title-view.js: Meridian from space, drawn while the title is up
 function present() {
+  if (TITLE_VIEW && G.phase === 'title' && !$('title').hidden && TITLE_VIEW()) return;
   if (renderer.shadowMap.enabled) { keyFollow(); renderer.shadowMap.needsUpdate = true; }
   if (!POST.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
   if (!POST.rt) postInit();
@@ -1759,7 +1775,12 @@ $('start').disabled = false; $('start').textContent = MD.go;
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
-$('chapters').innerHTML = ['ox', 'berth', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'landing', 'outworks', 'run', 'daily'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
+// the chapter select is a tram map: three lines, each place a stop
+$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'ox berth medals midwatch struck'], ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'],
+  ['D', 'The Drop', 'Harbor and the tug', '#d9a441', 'tug orbit depot harbor terra landing outworks run daily']].map(([b, name, sub, c, ks]) =>
+  `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
+  ks.split(' ').map(k => { const m = MISSIONS[k], [top, nm] = m.label.includes(' · ') ? m.label.split(' · ') : ['', m.label];
+    return `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}"><b>${nm}</b><span>${/^(The Drop|Meridian)$/.test(top) ? '' : top}</span></a>`; }).join('') + '</div></div>').join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Eight keel fails, the yard floor tears open to space, Tender gets who she can
@@ -5191,6 +5212,7 @@ const QB_CTX = {
   get rnd() { return rnd; },
   get angDiff() { return angDiff; },
   get COARSE() { return COARSE; },
+  get QB_SAFE() { return QB_SAFE; },
   get TG() { return TG; },
   get SP() { return SP; },
   get OR() { return OR; },
@@ -5203,10 +5225,13 @@ const QB_CTX = {
   get SAVE() { return SAVE; },
   get loyal() { return loyal; },
   get saveGame() { return saveGame; },
+  get canvas() { return canvas; },
+  get renderer() { return renderer; },
   get scene() { return scene; },
   get camera() { return camera; },
   get hemi() { return hemi; },
   get keyLight() { return keyLight; },
+  get TITLE_VIEW() { return TITLE_VIEW; }, set TITLE_VIEW(v) { TITLE_VIEW = v; },
   get tone() { return tone; },
   get SFX() { return SFX; },
   get canvasTex() { return canvasTex; },
@@ -5230,6 +5255,7 @@ const QB_CTX = {
   get night() { return night; },
   get meridian() { return meridian; },
   get drum() { return drum; },
+  get dishes() { return dishes; },
   get ZERO() { return ZERO; },
   get strideRate() { return strideRate; },
   get ENV() { return ENV; },
@@ -5273,6 +5299,7 @@ const QB_CTX = {
   get mwLightLantern() { return mwLightLantern; },
   get mwSealDone() { return mwSealDone; },
   get HBS() { return HBS; },
+  get glow() { return glow; },
   get item() { return item; },
   get hbFilter() { return hbFilter; },
   get hbPayout() { return hbPayout; },
@@ -5324,6 +5351,7 @@ const QB_CTX = {
   get DPS() { return DPS; },
   get RECORD() { return RECORD; },
   get TICKS() { return TICKS; },
+  get last() { return last; }, set last(v) { last = v; },
   get frame() { return frame; },
   get openPanel() { return openPanel; },
   get wallet() { return wallet; },
@@ -5334,6 +5362,7 @@ const QB_CTX = {
 const QB_ASSETS = "assets/";
 // Systems that live in their own files (game/systems/): all of them load, after the game, each starting when it arrives.
 const QB_SYSTEMS = {
+  "title-view": () => import("qb-sys/title-view.js"),
   "vrm": () => import("qb-sys/vrm.js"),
 };
 for (const [k, f] of Object.entries(QB_SYSTEMS)) f().then(m => m.start(QB_CTX)).catch(e => console.error('system failed to load:', k, e));

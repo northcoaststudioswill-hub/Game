@@ -16,8 +16,11 @@ const OL = ZQ(-Math.PI / 2), OLi = OL.clone().invert(), OR = ZQ(Math.PI / 2), OR
 const _q = new THREE.Quaternion();
 
 export async function start(ctx) {
-  const { player, camera, TICKS, QB_ASSETS, OX, ST, HB, TG, OR: ORBIT, DP, DOCKED } = ctx, h = player.h;
-  if (!h || !h.anime || !h.setHelmet || new URLSearchParams(location.search).has('novrm')) return; // ?novrm: the procedural body only
+  const { player, camera, TICKS, QB_ASSETS, OX, ST, HB, TG, OR: ORBIT, DP, DOCKED, COARSE, QB_SAFE } = ctx, h = player.h;
+  const q = new URLSearchParams(location.search);
+  if (!h || !h.anime || !h.setHelmet || q.has('novrm')) return; // ?novrm: the procedural body only
+  // phones keep the procedural anime Tender: the model's textures are too much for an iPhone's graphics memory (?vrm forces it)
+  if ((COARSE || QB_SAFE) && !q.has('vrm')) return;
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
   const gltf = await loader.loadAsync(QB_ASSETS + MODEL), vrm = gltf.userData.vrm;
   VRMUtils.removeUnnecessaryVertices(gltf.scene); if (VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);

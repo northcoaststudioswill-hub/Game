@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Quiet Between</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
 :root{--ink:#eef0f2;--dim:#9aa3ab;--amber:#ffb347;--red:#ff5a4a;--cordon:#7fb4ff;--bg:#07090c}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#07090c}}
@@ -227,6 +228,77 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #obj[data-wx]::after{content:" · " attr(data-wx);color:#9fd2ff}
 @media (max-width:520px){.cards{grid-template-columns:1fr}.gc button,.pbtn{min-height:44px;min-width:64px}.gc h4{font-size:15px}.stat{font-size:13px}#chopts .opt{padding:14px 12px;font-size:15px}.pcard{max-height:92vh}}
 .coarse .gc{min-height:44px}
+
+/* ================================================================ Meridian old-voyage skin
+   Three generations of repairs: enamel plates riveted over older enamel, tram-map lines, lantern amber,
+   chalked notices. Plates are deep voyage teal with a cream inner rule; the Hero's line is oxblood. */
+:root{--enamel:#17302f;--enamel2:#0f2221;--cream:#e9dfc6;--cream2:#bfb398;--lantern:#f0a840;--oxblood:#b5483a;--teal:#3f8f8a;--soot:#0b0f0f;
+  --sign:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;--amber:#f0a840}
+#hp,#count,#tut,#tip,.pcard,#choice{background:linear-gradient(180deg,var(--enamel),var(--enamel2));border:1px solid #000;border-radius:4px;
+  box-shadow:inset 0 0 0 2px var(--enamel2),inset 0 0 0 3px #e9dfc655,0 6px 18px #000a}
+#hp::before,#count::before,.pcard::before,#choice::before{inset:4px;border-radius:2px;opacity:1;
+  background:radial-gradient(circle,#e9dfc6aa 0 1.6px,#0000 2.2px) top left/9px 9px,radial-gradient(circle,#e9dfc6aa 0 1.6px,#0000 2.2px) top right/9px 9px,
+    radial-gradient(circle,#e9dfc6aa 0 1.6px,#0000 2.2px) bottom left/9px 9px,radial-gradient(circle,#e9dfc6aa 0 1.6px,#0000 2.2px) bottom right/9px 9px;background-repeat:no-repeat}
+#hp .lbl,#count .lbl{font-family:var(--sign);font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--cream)}
+#hp .bar,#fuel .bar,#haul .bar{height:8px;border-radius:1px;background:#00000066;box-shadow:inset 0 0 0 1px #e9dfc633}
+#hp .bar i{background:linear-gradient(90deg,var(--oxblood),var(--lantern));box-shadow:0 0 8px #f0a84055}
+#count b{font-family:var(--sign);font-weight:700;font-size:34px;color:var(--cream);text-shadow:0 0 12px #f0a84033}
+#obj{font-family:var(--sign);font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);background:#0b0f0fe0;border:0;border-radius:2px;
+  box-shadow:inset 0 0 0 1px #e9dfc644,0 2px 0 var(--lantern);padding:4px 14px 3px}
+#obj::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lantern);box-shadow:0 0 6px var(--lantern);margin-right:9px;vertical-align:1px}
+#hint{background:#0b0f0fd8;border-color:#e9dfc633;color:var(--cream)}
+#snd,#pz{font-family:var(--sign);font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--cream);border-color:#e9dfc655;background:#00000055}
+#cap .who{font-family:var(--sign);font-size:13px;letter-spacing:.3em;color:var(--lantern)}
+/* overlays: a lantern-lit room, warm at the centre */
+.ov{background:radial-gradient(ellipse at 50% 30%,#2a1f10e6,#0d0b08f2 55%,#050404fb)}
+.ov h2{font-family:var(--sign);font-weight:600;letter-spacing:.3em;color:var(--cream2)}
+.ov .go{font-family:var(--sign);font-size:18px;font-weight:700;letter-spacing:.2em;color:var(--cream);border:0;border-radius:3px;padding:13px 30px;
+  background:linear-gradient(180deg,#c4533f,#8f3428);box-shadow:inset 0 0 0 2px #8f3428,inset 0 0 0 3px #e9dfc688,0 4px 0 #3c1510,0 8px 18px #000a}
+.ov .go:hover{background:linear-gradient(180deg,#d4614b,#9d3b2e);box-shadow:inset 0 0 0 2px #8f3428,inset 0 0 0 3px #e9dfc6,0 4px 0 #3c1510,0 0 24px #f0a84044}
+.ov .go:active{transform:translateY(2px)}
+.ov .go.ghost{background:linear-gradient(180deg,var(--enamel),var(--enamel2));box-shadow:inset 0 0 0 2px var(--enamel2),inset 0 0 0 3px #e9dfc666,0 4px 0 #050b0b,0 8px 18px #000a}
+.ov .go:disabled{filter:saturate(.3) brightness(.7)}
+/* the title: an enamel destination sign, then the tram map */
+#title{justify-content:flex-start;overflow-y:auto;padding-block:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-bottom))}
+#title>*:first-child{margin-top:auto}#title>*:last-child{margin-bottom:auto}
+#title #tkick{color:var(--lantern);font-size:13px}
+#title #tkick::before,#title #tkick::after{background:linear-gradient(90deg,transparent,#f0a84099)}
+#title h1{font-family:var(--sign);font-weight:700;letter-spacing:.16em;font-size:clamp(34px,7.4vw,76px);line-height:1;margin:14px 0 8px;padding:.22em .6em .16em;
+  color:var(--cream);background:linear-gradient(180deg,var(--enamel),var(--enamel2));-webkit-background-clip:border-box;background-clip:border-box;border-radius:6px;filter:none;
+  box-shadow:inset 0 0 0 4px var(--enamel2),inset 0 0 0 6px #e9dfc6aa,0 10px 30px #000c;text-shadow:0 2px 0 #050b0b}
+#title #tsub{color:var(--lantern);font-size:14px}
+#title #tblurb{color:#ddd3bc;font-size:16px}
+#chapters{display:grid;gap:16px;max-width:920px;width:100%;margin-top:22px;text-align:left}
+#chapters .tline{display:grid;grid-template-columns:150px 1fr;gap:10px 16px;align-items:start}
+#chapters .tname{font-family:var(--sign);font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--cream);display:flex;align-items:center;gap:8px;padding-top:2px}
+#chapters .tname i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--lc);box-shadow:inset 0 0 0 2px #00000055,0 0 0 2px #e9dfc6aa;font:700 12px/22px var(--sign);font-style:normal;text-align:center;color:#fff}
+#chapters .tname small{display:block;font-weight:500;font-size:11px;letter-spacing:.14em;color:var(--cream2)}
+#chapters .stops{display:flex;flex-wrap:wrap;row-gap:12px}
+#chapters a.ch{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:22px 14px 0 0;min-width:96px;max-width:150px;color:var(--cream2)}
+#chapters a.ch::before{content:"";position:absolute;left:0;right:0;top:7px;height:5px;background:var(--lc);opacity:.9}
+#chapters a.ch:last-child::before{right:auto;width:14px}
+#chapters a.ch::after{content:"";position:absolute;left:1px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px var(--lc)}
+#chapters a.ch b{font-family:var(--sign);font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.04em;color:var(--cream)}
+#chapters a.ch span{font-family:var(--sign);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#chapters a.ch:hover b,#chapters a.ch:focus-visible b{color:var(--lantern)}
+#chapters a.ch:focus-visible{outline:2px solid var(--lantern);outline-offset:3px}
+#chapters a.ch.on::after{width:13px;height:13px;left:-1px;top:1px;background:var(--lantern);box-shadow:0 0 0 2px var(--cream),0 0 12px var(--lantern)}
+#chapters a.ch.on b{color:var(--lantern)}
+#title #ctl{font-family:var(--sign);font-size:13px;letter-spacing:.06em;color:var(--cream2)}
+@media (max-width:620px){#chapters .tline{grid-template-columns:1fr}#chapters a.ch{min-width:84px}}
+.coarse #obj{font-size:12px;letter-spacing:.06em;padding:3px 9px;max-width:calc(100vw - 2 * max(150px, 30vw))}
+.coarse #obj::before{width:6px;height:6px;margin-right:6px}
+/* the title over Meridian from space: let her show; keep the words readable with a low vignette */
+.title-space #title{background:radial-gradient(ellipse 70% 55% at 50% 38%,#0000,#02030580 70%),linear-gradient(180deg,#02030566,#0000 30%,#0000 45%,#020305d9 78%)}
+.title-space #title::before{display:none}
+html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibility:hidden}
+.title-space #title #tkick,.title-space #title #tsub,.title-space #title #tblurb,.title-space #chapters,.title-space #title #ctl{text-shadow:0 1px 2px #000,0 0 10px #000,0 0 22px #000c}
+/* crash report and safe-mode notice */
+#qbErr{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 32px));padding:14px 16px;border-radius:4px;
+  background:linear-gradient(180deg,#3a1712,#22100c);color:var(--cream);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #e9dfc655,0 10px 30px #000c;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}
+#qbErr b{font-family:var(--sign);letter-spacing:.14em;text-transform:uppercase;color:var(--lantern)}#qbErr p{margin:6px 0 10px;word-break:break-word;color:#e7d9c2}
+#qbErr button{font:700 14px var(--sign);letter-spacing:.14em;text-transform:uppercase;color:var(--cream);background:var(--oxblood);border:0;border-radius:3px;padding:9px 14px;cursor:pointer}
+#qbSafe{position:fixed;left:50%;top:max(60px,env(safe-area-inset-top));transform:translateX(-50%);z-index:59;padding:7px 14px;border-radius:3px;background:#0b0f0fe8;color:var(--cream);font:600 13px var(--sign);letter-spacing:.08em;box-shadow:inset 0 0 0 1px #e9dfc655;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 </style>
 </head>
 <body>

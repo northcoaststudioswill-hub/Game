@@ -4,6 +4,7 @@
 let GFXQ = COARSE ? 'med' : 'high';
 try { const s = JSON.parse(localStorage.getItem('qb-settings') || '{}'); if (s.gfx) GFXQ = s.gfx; } catch (e) { }
 { const m = /[?&]gfx=(low|med|high)/.exec(location.search); if (m) GFXQ = m[1]; }
+if (QB_SAFE) GFXQ = 'low';
 renderer.shadowMap.enabled = GFXQ === 'high'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048); keyLight.shadow.bias = -.0005; keyLight.shadow.normalBias = .04;
 { const sc = keyLight.shadow.camera; sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 60; }
@@ -84,7 +85,9 @@ function postResize() {
 }
 addEventListener('resize', postResize);
 const _pf = new THREE.Vector3();
+let TITLE_VIEW = null; // set by game/systems/title-view.js: Meridian from space, drawn while the title is up
 function present() {
+  if (TITLE_VIEW && G.phase === 'title' && !$('title').hidden && TITLE_VIEW()) return;
   if (renderer.shadowMap.enabled) { keyFollow(); renderer.shadowMap.needsUpdate = true; }
   if (!POST.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
   if (!POST.rt) postInit();
