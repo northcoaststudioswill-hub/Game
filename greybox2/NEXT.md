@@ -230,3 +230,18 @@ muse not opened). Best next imports: the fighter pose library and frame-data mov
 overworld as a map, the critter table, the two chiptune songs, the hydrant and road paint.
 Found while testing, from levelgen itself (not the catalogue): an arena grunt can start inside cover, and on an explore
 map a gem can sit under the trader's stall (the stall is placed after the gems).
+
+## Whole-repo scan (2026-12-01)
+Six scans across every repo and branch (Game's 39 branches, itsforfun, oz, renderit, kira, and the North Coast Kit
+master library, which archives everything up to 26 Nov). muse was not opened. 913 things Greybox does not have yet,
+in catalogue/from-*.jsonl and CATALOG.md "To bring in", each marked ready / adapt / reference with where it lives.
+Rights flags: the realistic photo-likeness character, the parody racers and pilots, the parody fighter (and his
+cameos), the map traced from a real neighbourhood and the voxel house of a real home: reference only.
+Best next steps for the generator, from the scans:
+1. New map kinds: course from a move list (45 ready courses), island (seeded floating island), maze, track loop,
+   rooftops, tower climb, coast/region (needs a terrain heightfield collider in core/level first).
+2. Dungeon upgrade: lock-and-key generator with a solver, 18 ready ASCII rooms, run structure by depth and room type.
+3. Characters: the 3D witch .glb (11 clips), the 3D rogue and fairy rigs with poses, the brawler skeleton's body
+   variants, the shiba pose table onto our shiba, and new creatures (wolf, bear, bat, stag, serpent, bugs, drones).
+4. Props: the ~120-prop registry from the detective game, ~80 home furniture pieces with footprints, ~30 decor items.
+5. Rules: attack tokens (enemies take turns), wave tables, shrinking ring, crumbling arena.
