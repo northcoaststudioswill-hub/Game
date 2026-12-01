@@ -552,7 +552,7 @@ async function rivalShowdown() {
 // ---- the whole game ----
 async function playGame(turns) {
   newGame(turns); PAUSE_OK = true;
-  setWorld(buildBoardWorld());
+  setWorld(buildBoardWorld()); makeCameos();                  // toys who aren't playing wander the board (cameos.js)
   scene = BOARD; playMusic('board');
   await say(`Collect ${goal()} fans, then reach the CRACK, the GATE or the ASH CHUTE (or pay 20 coins to Call the Hand) to get on the way out. Fans also power you up in minigames and level up your hangouts.`, 3.6, '#ffe680');
   while (!G.winner) {
@@ -858,6 +858,7 @@ function boardTick(dt) {
       toyTick(c, dt, { moving: mv, speed: 1, face: mv ? Math.atan2(tg.x - c.root.position.x, tg.z - c.root.position.z) : 0 });
     });
   }
+  cameoTick(dt);
   // spaces
   for (const sp of LOOP) {
     if (sp.type === 'hang' && sp.builtAs !== sp.name) { if (sp.tok) { sp.grp.remove(sp.tok); sp.tok = null; } buildHangout(sp); }
@@ -962,53 +963,55 @@ const BOARD = {
   },
   draw() {
     boardOverlay();
+    cameoDraw();
     drawCenter();
     drawHUD();
     if (G.event) txt(G.event, W / 2, 128, 40, '#ffcf9e', 'center', 8);
   },
 };
 
+// the HUD is kept slim so the board stays in view: four short cards on top, one line of round info at the bottom left,
+// and the message bar only while there's something to say
 function drawHUD() {
   const l = leader();
   G.players.forEach((p, i) => {
-    const x = 8 + i * 318, y = 6, w = 308, h = 88, cur = G.current === p.seat;
-    panel(x, y, w, h, cur ? '#fff8ea' : '#efe2c8', cur ? pcol(p) : INK, 12, cur ? 6 : 3);
-    ctx.fillStyle = pcol(p); rr(x + 6, y + 6, 66, h - 12, 9); ctx.fill();
-    drawPortrait(p.char, x + 39, y + 46, 84, SEATS[p.seat].look);
-    if (p === l) crownIcon(x + 39, y + 10, 0.9);
-    txt(pname(p), x + 82, y + 18, 17, INK, 'left');
-    txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 10, y + 18, 13, COLD[p.seat], 'right');
-    heartIcon(x + 92, y + 45, 10); txt(String(p.fans), x + 106, y + 45, 20, INK, 'left');
-    coinIcon(x + 160, y + 45, 10); txt(String(p.coins), x + 174, y + 45, 20, INK, 'left');
-    if (p.crew.length) { txt('crew ' + p.crew.length, x + 225, y + 45, 13, INK, 'left'); }
-    if (p.moodState) txt(MOOD_NAME[p.moodState].toUpperCase(), x + w - 10, y + 36, 11, { cocky: '#c0392b', nervous: '#8a6a1a', sulky: '#5a5a7a', beaming: '#1f8a3a' }[p.moodState], 'right');
-    p.tricks.forEach((t, k) => { rr(x + 268, y + 24 + k * 20, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 33 + k * 20, 10, INK); });
+    const x = 8 + i * 318, y = 4, w = 308, h = 62, cur = G.current === p.seat;
+    panel(x, y, w, h, cur ? 'rgba(255,248,234,0.96)' : 'rgba(239,226,200,0.82)', cur ? pcol(p) : INK, 11, cur ? 5 : 2);
+    ctx.fillStyle = pcol(p); rr(x + 5, y + 5, 52, h - 10, 8); ctx.fill();
+    drawPortrait(p.char, x + 31, y + 33, 60, SEATS[p.seat].look);
+    if (p === l) crownIcon(x + 31, y + 7, 0.75);
+    txtFit(pname(p), x + 64, y + 14, 15, INK, 120, 'left');
+    txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 8, y + 14, 12, COLD[p.seat], 'right');
+    heartIcon(x + 178, y + 14, 8); txt(String(p.fans), x + 189, y + 14, 16, INK, 'left');
+    coinIcon(x + 222, y + 14, 8); txt(String(p.coins), x + 233, y + 14, 16, INK, 'left');
+    if (p.moodState) txt(MOOD_NAME[p.moodState].toUpperCase(), x + 64, y + 50, 10, { cocky: '#c0392b', nervous: '#8a6a1a', sulky: '#5a5a7a', beaming: '#1f8a3a' }[p.moodState], 'left');
+    p.tricks.forEach((t, k) => { rr(x + 64 + k * 30, y + 43, 26, 14, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); txt(t === 'drag' ? 'DRG' : 'HST', x + 77 + k * 30, y + 50, 9, INK); });
     // countdown hand: everyone can read what everyone has left
     for (let k = 0; k < 6; k++) {
-      const cx = x + 82 + k * 22, cy = y + 64, ok = p.hand[k];
-      rr(cx, cy, 18, 18, 4); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.12)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.25)'; ctx.stroke();
-      txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
+      const cx = x + 64 + k * 17, cy = y + 24, ok = p.hand[k];
+      rr(cx, cy, 14, 14, 3); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.1)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.2)'; ctx.stroke();
+      txt(String(k + 1), cx + 7, cy + 8, 10, ok ? INK : 'rgba(0,0,0,0.3)');
     }
-    if (onExitRun(p)) txtFit('ESCAPING!', x + 260, y + 73, 14, '#c0392b', 76);
-    else if (p.fans >= goal(p)) txtFit('GO TO A GATE!', x + 260, y + 73, 13, '#1f8a3a', 76);
-    else txtFit(`${goal(p) - p.fans} more fans`, x + 260, y + 73, 13, '#8a5a6a', 76);
+    if (p.crew.length) txt('crew ' + p.crew.length, x + 172, y + 31, 11, INK, 'left');
+    if (onExitRun(p)) txtFit('ESCAPING!', x + 262, y + 40, 13, '#c0392b', 80);
+    else if (p.fans >= goal(p)) txtFit('GO TO A GATE!', x + 262, y + 40, 12, '#1f8a3a', 80);
+    else txtFit(`${goal(p) - p.fans} more ♥`, x + 262, y + 40, 12, '#8a5a6a', 80);
   });
 }
 function drawCenter() {
   const cx = 495;
   const cur = G.current >= 0 ? G.players[G.current] : null;
-  panel(10, 612, 250, 100, 'rgba(255,244,224,0.95)', cur ? pcol(cur) : INK, 14, cur ? 5 : 3);
-  txt(G.round > G.turns ? `Overtime ${G.round - G.turns}` : `Round ${G.round} / ${G.turns}`, 135, 632, 18, G.round > G.turns ? '#b03a5b' : INK);
-  if (cur) txt(`${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} · ${pname(cur)}'s turn`, 135, 660, 18, COLD[cur.seat]);
-  else txt('Everyone', 135, 660, 18, INK);
-  txt(`Way out at ${goal()} fans`, 135, 690, 16, '#b03a5b');
+  const round = G.round > G.turns ? `OVERTIME ${G.round - G.turns}` : `Round ${G.round}/${G.turns}`;
+  const who = cur ? `${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} ${pname(cur)}'s turn` : 'Everyone';
+  panel(8, H - 36, 430, 30, 'rgba(255,244,224,0.9)', cur ? pcol(cur) : INK, 10, cur ? 3 : 2);
+  txtFit(`${round}  ·  ${who}  ·  WIN: ${goal()}♥ then a gate`, 223, H - 21, 15, G.round > G.turns ? '#b03a5b' : INK, 410);
   const tax = exitTax();
-  if (tax) { panel(10, 574, 250, 32, 'rgba(176,58,91,0.92)', INK, 10, 2); txt(`EXIT TAX +${tax} fans`, 135, 590, 15, '#fff'); }
+  if (tax) { panel(8, H - 64, 200, 24, 'rgba(176,58,91,0.92)', INK, 8, 2); txt(`EXIT TAX +${tax} fans`, 108, H - 52, 13, '#fff'); }
   if (G.msg) {
-    const lines = wrapText(G.msg.text, 820, 22);
-    const h = 20 + lines.length * 28, y = 712 - h;
-    panel(275, y, 990, h, 'rgba(32,20,12,0.92)', G.msg.col, 14, 3);
-    lines.forEach((l, i) => txt(l, 770, y + 24 + i * 28, 22, G.msg.col));
+    const lines = wrapText(G.msg.text, 760, 19);
+    const h = 14 + lines.length * 24, y = H - 8 - h;
+    panel(452, y, 820, h, 'rgba(32,20,12,0.88)', G.msg.col, 12, 3);
+    lines.forEach((l, i) => txt(l, 862, y + 19 + i * 24, 19, G.msg.col));
   }
   if (G.ui) drawMenu(G.ui, cx);
 }

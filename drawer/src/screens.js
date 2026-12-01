@@ -378,6 +378,7 @@ async function main() {
     } else {
       await titleScreen();
       turns = await joinScreen();
+      await howToPlay(turns);                      // the rules, every game: three pages, everyone confirms each one
     }
     await playGame(turns);
     if (TEST) await wait(1e9);
@@ -386,3 +387,59 @@ async function main() {
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 main();
 window.DRAWER = { get G() { return G; }, get scene() { return scene; }, SEATS: () => SEATS };
+
+// ---- how to play: shown before every game, three pages, and every person playing presses A on each page ----
+function howToPlay(turns) {
+  const goalN = Math.max(8, Math.round(turns * 2));
+  const people = SEATS.map((s, i) => i).filter(i => !SEATS[i].cpu);
+  const PAGES = [
+    { title: 'HOW TO WIN', sub: 'Be the first toy out of the drawer.', rows: [
+      ['1', '#ff7fab', `Collect ${goalN} FANS.`, 'Win minigames, land on ♥ spaces, own hangouts. (Lint Moth needs 1 fewer.)'],
+      ['2', '#ffd84d', 'Get on the WAY OUT path.', 'With the fans, step onto a gate: the CRACK, the GATE or the ASH CHUTE. Or pay 20 coins to CALL THE HAND.'],
+      ['3', '#7dff8a', 'Reach WAY OUT first.', 'Walk the way-out path to the opening. The first toy through it WINS THE GAME.'],
+      ['!', '#ff9a8a', `After ${turns} turns: OVERTIME.`, 'Nobody leaves without the fans. Anyone who has them is put straight on the way out.'],
+    ] },
+    { title: 'YOUR TURN', sub: 'Move, then see where you land.', rows: [
+      ['1-6', '#efe2c8', 'Pick a MOVE CARD.', 'Each number once, then your hand refills. Everyone can see what you have left.'],
+      ['+3', '#4f9dff', 'Coins and fans spaces.', '+3 / -3 coins, ♥ fans, ? junk surprises, PAY: payday at the start.'],
+      ['🏠', '#efe2c8', 'HANGOUTS.', 'Buy one with coins. Anyone who lands on it pays you rent. More fans = bigger hangout.'],
+      ['VS', '#ff9a2e', 'Duels, crew and tricks.', 'VS: a 1-on-1 duel. CREW: a toy joins you and pays you. TRICK: buy a one-use trick.'],
+    ] },
+    { title: 'EVERY ROUND', sub: 'After everyone moves, a minigame!', rows: [
+      ['★', '#ffe680', 'Minigames pay out.', 'Your place earns coins and fans. Fans also make you stronger in minigames.'],
+      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab / throw · Y dash · RB special.'],
+      ['↓', '#ff9a8a', 'Edges are danger.', 'Fall off a stage and you\'re out of that minigame. Grab the edge and mash to climb back.'],
+      ['👑', '#ffd84d', 'Remember the goal:', `${goalN} fans, then a gate, then WAY OUT. First one out wins.`],
+    ] },
+  ];
+  return new Promise(res => {
+    let page = 0, t = 0; const ok = {};
+    if (TEST) { res(); return; }
+    scene = {
+      update(dt) {
+        t += dt;
+        if (t > 0.9) for (const s of people) if (!ok[s] && sin(s).ap) { ok[s] = true; sfx('ok'); }
+        if (people.length === 0 || people.every(s => ok[s])) {
+          if (t > 0.9) { page++; t = 0; for (const k in ok) delete ok[k]; sfx('sel'); if (page >= PAGES.length) { res(); return; } }
+        }
+        useStage(SEATS.map((s, i) => ({ id: s.char, look: s.look, sx: W / 2 + (i - 1.5) * 150, sy: 712, scale: 0.6, cheer: !!ok[i], mood: ok[i] ? 'big' : 'happy', yaw: 0 })), { bg: '#2c1a0d' });
+      },
+      draw() {
+        const P = PAGES[page]; if (!P) return;
+        panel(110, 30, W - 220, 540, '#fff4e0', INK, 22, 5);
+        txt(`HOW TO PLAY  ·  ${page + 1} / ${PAGES.length}`, W / 2, 62, 18, '#8a6a4a');
+        txt(P.title, W / 2, 104, 50, '#b03a5b', 'center', 0); txt(P.sub, W / 2, 146, 21, INK);
+        P.rows.forEach(([ic, col, head, body], k) => {
+          const y = 200 + k * 92;
+          ctx.beginPath(); ctx.arc(196, y + 14, 30, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+          txtFit(ic, 196, y + 15, 24, INK, 50);
+          txt(head, 248, y, 25, INK, 'left'); wrapText(body, 880, 18).slice(0, 2).forEach((l, j) => txt(l, 248, y + 30 + j * 22, 18, '#5a4636', 'left'));
+        });
+        // everyone playing confirms each page
+        const w = 260, x0 = W / 2 - (people.length * w) / 2;
+        people.forEach((s, k) => { const x = x0 + k * w + w / 2, done = !!ok[s]; panel(x - 115, 586, 230, 44, done ? '#c9f7cf' : '#fff4e0', COLORS[s], 12, 4); txt(done ? `P${s + 1} ✓ GOT IT` : `P${s + 1}: press A`, x, 608, 20, done ? '#1f8a3a' : INK); });
+        if (t > 0.9 && (T * 2) % 2 < 1.4) txt(people.length > 1 ? 'Everyone presses A to go on' : 'Press A to go on', W / 2, 652, 18, '#ffe680', 'center', 4);
+      },
+    };
+  });
+}

@@ -880,3 +880,21 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
 - **Fight rate:** 0.29 landed hits per game-second, against 0.20 before.
 - **Tests:** physics now keeps up when tests run the game faster.
 - **Next:** roll the physics bodies out to the other fighting and ring-out games (each needs its stage as colliders), then unique movement and unique grab and throw per toy.
+
+## v4.1: how to play every game, a slimmer board HUD, cameo toys on the board
+- **How to play, every game (howToPlay in screens.js):**
+  - Before every game, after the join screen, three pages explain the game.
+  - Each page has to be confirmed by every person playing (A), so the rules are confirmed three times before the start.
+  - Each person's box turns green with "GOT IT", and nothing counts in the first second, so a held button can't skip it.
+  - Page 1, HOW TO WIN: collect N fans; get on the way-out path (a gate: the Crack, the Gate or the Ash Chute, or pay 20 coins to Call the Hand); reach WAY OUT first; overtime after the last turn.
+  - Page 2, YOUR TURN: move cards, coin and fan spaces, hangouts, duels, crew and tricks.
+  - Page 3, EVERY ROUND: minigame payouts, fight controls, edges, and the goal once more.
+- **Slimmer board HUD** (Will: the UI got in the way of the board):
+  - The player cards are shorter (62 tall, was 88) and see-through when it isn't that player's turn.
+  - The round, whose turn and the win goal are on one slim line at the bottom-left ("Round 3/10 · P1 Coin's turn · WIN: 20♥ then a gate").
+  - The message bar is slimmer and only shows when there's something to say.
+- **Cameos (cameos.js):**
+  - Three toys who aren't playing this game wander the drawer floor.
+  - They find clear spots by looking straight down, so they never walk into props, the path or the way out.
+  - They stop to idle, turn to watch whoever is moving, wave or cheer when a player lands near them ("GO COIN!"), and now and then say a catchphrase in a speech bubble.
+- **Tests:** perks, exit rules and board clipping all pass (no clipping).

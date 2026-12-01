@@ -19505,7 +19505,7 @@ async function rivalShowdown() {
 // ---- the whole game ----
 async function playGame(turns) {
   newGame(turns); PAUSE_OK = true;
-  setWorld(buildBoardWorld());
+  setWorld(buildBoardWorld()); makeCameos();                  // toys who aren't playing wander the board (cameos.js)
   scene = BOARD; playMusic('board');
   await say(`Collect ${goal()} fans, then reach the CRACK, the GATE or the ASH CHUTE (or pay 20 coins to Call the Hand) to get on the way out. Fans also power you up in minigames and level up your hangouts.`, 3.6, '#ffe680');
   while (!G.winner) {
@@ -19811,6 +19811,7 @@ function boardTick(dt) {
       toyTick(c, dt, { moving: mv, speed: 1, face: mv ? Math.atan2(tg.x - c.root.position.x, tg.z - c.root.position.z) : 0 });
     });
   }
+  cameoTick(dt);
   // spaces
   for (const sp of LOOP) {
     if (sp.type === 'hang' && sp.builtAs !== sp.name) { if (sp.tok) { sp.grp.remove(sp.tok); sp.tok = null; } buildHangout(sp); }
@@ -19915,53 +19916,55 @@ const BOARD = {
   },
   draw() {
     boardOverlay();
+    cameoDraw();
     drawCenter();
     drawHUD();
     if (G.event) txt(G.event, W / 2, 128, 40, '#ffcf9e', 'center', 8);
   },
 };
 
+// the HUD is kept slim so the board stays in view: four short cards on top, one line of round info at the bottom left,
+// and the message bar only while there's something to say
 function drawHUD() {
   const l = leader();
   G.players.forEach((p, i) => {
-    const x = 8 + i * 318, y = 6, w = 308, h = 88, cur = G.current === p.seat;
-    panel(x, y, w, h, cur ? '#fff8ea' : '#efe2c8', cur ? pcol(p) : INK, 12, cur ? 6 : 3);
-    ctx.fillStyle = pcol(p); rr(x + 6, y + 6, 66, h - 12, 9); ctx.fill();
-    drawPortrait(p.char, x + 39, y + 46, 84, SEATS[p.seat].look);
-    if (p === l) crownIcon(x + 39, y + 10, 0.9);
-    txt(pname(p), x + 82, y + 18, 17, INK, 'left');
-    txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 10, y + 18, 13, COLD[p.seat], 'right');
-    heartIcon(x + 92, y + 45, 10); txt(String(p.fans), x + 106, y + 45, 20, INK, 'left');
-    coinIcon(x + 160, y + 45, 10); txt(String(p.coins), x + 174, y + 45, 20, INK, 'left');
-    if (p.crew.length) { txt('crew ' + p.crew.length, x + 225, y + 45, 13, INK, 'left'); }
-    if (p.moodState) txt(MOOD_NAME[p.moodState].toUpperCase(), x + w - 10, y + 36, 11, { cocky: '#c0392b', nervous: '#8a6a1a', sulky: '#5a5a7a', beaming: '#1f8a3a' }[p.moodState], 'right');
-    p.tricks.forEach((t, k) => { rr(x + 268, y + 24 + k * 20, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 33 + k * 20, 10, INK); });
+    const x = 8 + i * 318, y = 4, w = 308, h = 62, cur = G.current === p.seat;
+    panel(x, y, w, h, cur ? 'rgba(255,248,234,0.96)' : 'rgba(239,226,200,0.82)', cur ? pcol(p) : INK, 11, cur ? 5 : 2);
+    ctx.fillStyle = pcol(p); rr(x + 5, y + 5, 52, h - 10, 8); ctx.fill();
+    drawPortrait(p.char, x + 31, y + 33, 60, SEATS[p.seat].look);
+    if (p === l) crownIcon(x + 31, y + 7, 0.75);
+    txtFit(pname(p), x + 64, y + 14, 15, INK, 120, 'left');
+    txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 8, y + 14, 12, COLD[p.seat], 'right');
+    heartIcon(x + 178, y + 14, 8); txt(String(p.fans), x + 189, y + 14, 16, INK, 'left');
+    coinIcon(x + 222, y + 14, 8); txt(String(p.coins), x + 233, y + 14, 16, INK, 'left');
+    if (p.moodState) txt(MOOD_NAME[p.moodState].toUpperCase(), x + 64, y + 50, 10, { cocky: '#c0392b', nervous: '#8a6a1a', sulky: '#5a5a7a', beaming: '#1f8a3a' }[p.moodState], 'left');
+    p.tricks.forEach((t, k) => { rr(x + 64 + k * 30, y + 43, 26, 14, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); txt(t === 'drag' ? 'DRG' : 'HST', x + 77 + k * 30, y + 50, 9, INK); });
     // countdown hand: everyone can read what everyone has left
     for (let k = 0; k < 6; k++) {
-      const cx = x + 82 + k * 22, cy = y + 64, ok = p.hand[k];
-      rr(cx, cy, 18, 18, 4); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.12)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.25)'; ctx.stroke();
-      txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
+      const cx = x + 64 + k * 17, cy = y + 24, ok = p.hand[k];
+      rr(cx, cy, 14, 14, 3); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.1)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.2)'; ctx.stroke();
+      txt(String(k + 1), cx + 7, cy + 8, 10, ok ? INK : 'rgba(0,0,0,0.3)');
     }
-    if (onExitRun(p)) txtFit('ESCAPING!', x + 260, y + 73, 14, '#c0392b', 76);
-    else if (p.fans >= goal(p)) txtFit('GO TO A GATE!', x + 260, y + 73, 13, '#1f8a3a', 76);
-    else txtFit(`${goal(p) - p.fans} more fans`, x + 260, y + 73, 13, '#8a5a6a', 76);
+    if (p.crew.length) txt('crew ' + p.crew.length, x + 172, y + 31, 11, INK, 'left');
+    if (onExitRun(p)) txtFit('ESCAPING!', x + 262, y + 40, 13, '#c0392b', 80);
+    else if (p.fans >= goal(p)) txtFit('GO TO A GATE!', x + 262, y + 40, 12, '#1f8a3a', 80);
+    else txtFit(`${goal(p) - p.fans} more ♥`, x + 262, y + 40, 12, '#8a5a6a', 80);
   });
 }
 function drawCenter() {
   const cx = 495;
   const cur = G.current >= 0 ? G.players[G.current] : null;
-  panel(10, 612, 250, 100, 'rgba(255,244,224,0.95)', cur ? pcol(cur) : INK, 14, cur ? 5 : 3);
-  txt(G.round > G.turns ? `Overtime ${G.round - G.turns}` : `Round ${G.round} / ${G.turns}`, 135, 632, 18, G.round > G.turns ? '#b03a5b' : INK);
-  if (cur) txt(`${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} · ${pname(cur)}'s turn`, 135, 660, 18, COLD[cur.seat]);
-  else txt('Everyone', 135, 660, 18, INK);
-  txt(`Way out at ${goal()} fans`, 135, 690, 16, '#b03a5b');
+  const round = G.round > G.turns ? `OVERTIME ${G.round - G.turns}` : `Round ${G.round}/${G.turns}`;
+  const who = cur ? `${SEATS[cur.seat].cpu ? 'CPU' : 'P' + (cur.seat + 1)} ${pname(cur)}'s turn` : 'Everyone';
+  panel(8, H - 36, 430, 30, 'rgba(255,244,224,0.9)', cur ? pcol(cur) : INK, 10, cur ? 3 : 2);
+  txtFit(`${round}  ·  ${who}  ·  WIN: ${goal()}♥ then a gate`, 223, H - 21, 15, G.round > G.turns ? '#b03a5b' : INK, 410);
   const tax = exitTax();
-  if (tax) { panel(10, 574, 250, 32, 'rgba(176,58,91,0.92)', INK, 10, 2); txt(`EXIT TAX +${tax} fans`, 135, 590, 15, '#fff'); }
+  if (tax) { panel(8, H - 64, 200, 24, 'rgba(176,58,91,0.92)', INK, 8, 2); txt(`EXIT TAX +${tax} fans`, 108, H - 52, 13, '#fff'); }
   if (G.msg) {
-    const lines = wrapText(G.msg.text, 820, 22);
-    const h = 20 + lines.length * 28, y = 712 - h;
-    panel(275, y, 990, h, 'rgba(32,20,12,0.92)', G.msg.col, 14, 3);
-    lines.forEach((l, i) => txt(l, 770, y + 24 + i * 28, 22, G.msg.col));
+    const lines = wrapText(G.msg.text, 760, 19);
+    const h = 14 + lines.length * 24, y = H - 8 - h;
+    panel(452, y, 820, h, 'rgba(32,20,12,0.88)', G.msg.col, 12, 3);
+    lines.forEach((l, i) => txt(l, 862, y + 19 + i * 24, 19, G.msg.col));
   }
   if (G.ui) drawMenu(G.ui, cx);
 }
@@ -20017,6 +20020,77 @@ function drawMenu(ui, cx) {
   const hy = ui.kind === 'hand' ? y + 148 : y + 84;
   if (!ui.cpu) { btnIcon(cx - 70, hy, 'A', BTN.A); txt('choose', cx - 52, hy, 15, '#fff', 'left', 3); txt('◀ ▶ pick', cx + 30, hy, 15, '#fff', 'left', 3); }
   else txt('CPU is thinking...', cx, hy, 15, '#fff', 'center', 3);
+}
+// ---- life on the board: toys who aren't playing this game wander the drawer floor as cameos ----
+// They stroll between clear spots (found by looking straight down, so never into a prop or onto the path),
+// stop to idle, turn to watch whoever is moving, wave when a player hops past, cheer when someone lands near them,
+// and now and then say one of their catchphrases.
+function makeCameos() {
+  if (!BW || !G) return;
+  const playing = new Set(SEATS.map(s => s.char));
+  const ids = shuffle(CAST.map(c => c.id).filter(id => !playing.has(id))).slice(0, 3);
+  const rc = new THREE.Raycaster(), solids = [];
+  BW.world.scene.updateMatrixWorld(true);
+  BW.world.scene.traverse(o => { if (o.isMesh && o.visible && !(o.material && o.material.transparent && o.material.opacity < 0.5)) solids.push(o); });
+  // a spot is clear when the first thing straight below it is the drawer floor
+  const clear = (x, y) => {
+    if (LOOP.some(s => Math.hypot(s.x - x, s.y - y) < 60) || EXIT.some(s => Math.hypot(s.x - x, s.y - y) < 60)) return false;
+    rc.set(bw(x, y, 6), new THREE.Vector3(0, -1, 0)); rc.far = 8;
+    const h = rc.intersectObjects(solids, false).find(h => !BW.cameoParts || !BW.cameoParts.has(h.object));
+    return !!h && h.point.y < 0.06;
+  };
+  const spots = [];
+  for (let x = 150; x <= 1170; x += 34) for (let y = 150; y <= 650; y += 34) if (clear(x, y)) spots.push([x, y]);
+  BW.cameoSpots = spots; BW.cameoClear = clear; BW.cameos = [];
+  if (!spots.length) return;
+  BW.cameoParts = new Set();
+  ids.forEach((id, k) => {
+    const t = makeToy(id); t.root.scale.setScalar(0.72); BW.world.scene.add(t.root); t.root.traverse(o => BW.cameoParts.add(o));
+    const s = spots[Math.floor((k + 0.5) / ids.length * spots.length)] || pick(spots);
+    t.root.position.copy(bw(s[0], s[1], 0)); t.yaw = rand(-1, 1);
+    BW.cameos.push({ id, t, x: s[0], y: s[1], tx: s[0], ty: s[1], wait: rand(1, 4), say: null, sayT: rand(6, 16), lastCheer: 0 });
+  });
+}
+function cameoTick(dt) {
+  if (!BW || !BW.cameos) return;
+  const mover = G && G.current >= 0 ? G.players[G.current] : null;
+  for (const c of BW.cameos) {
+    const t = c.t; let moving = false, face = t.yaw, look = null;
+    if (c.wait > 0) {
+      c.wait -= dt;
+      if (c.wait <= 0) {                                 // pick a new clear spot nearby, with a clear straight walk to it
+        const near = BW.cameoSpots.filter(s => { const d = Math.hypot(s[0] - c.x, s[1] - c.y); return d > 60 && d < 280; });
+        for (let k = 0; k < 8 && near.length; k++) {
+          const s = pick(near); let ok = true;
+          for (let j = 1; j < 6; j++) { const f = j / 6; if (!BW.cameoClear(lerp(c.x, s[0], f), lerp(c.y, s[1], f))) { ok = false; break; } }
+          if (ok) { c.tx = s[0]; c.ty = s[1]; break; }
+        }
+        if (c.tx === c.x && c.ty === c.y) c.wait = rand(2, 4);
+      }
+    } else {
+      const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), sp = 40 * dt;
+      if (d <= sp) { c.x = c.tx; c.y = c.ty; c.wait = rand(2.5, 7); }
+      else { c.x += dx / d * sp; c.y += dy / d * sp; moving = true; face = Math.atan2(dx, dy); }
+    }
+    t.root.position.copy(bw(c.x, c.y, 0));
+    // watching: turn toward whoever is moving (a little), and react to players nearby
+    if (!moving && mover && mover.toy) { const v = mover.toy.root.position.clone().sub(t.root.position), a = Math.atan2(v.x, v.z); face = a; look = [0, 0.15]; }
+    for (const p of G ? G.players : []) {
+      if (!p.toy) continue; const dist = p.toy.root.position.distanceTo(t.root.position);
+      if (p.lastHop && T - p.lastHop < 0.05 && dist < 6 && T - c.lastCheer > 4) { c.lastCheer = T; emote(t, Math.random() < 0.5 ? 'cheer' : 'wave', 1.1); if (Math.random() < 0.5) { c.say = { text: pick(['NICE ONE!', 'WOO!', 'GO ' + CASTI[p.char].name.split(' ').pop().toUpperCase() + '!', 'OOH!']), t: 0 }; babble(c.id, 2); } }
+    }
+    c.sayT -= dt;
+    if (c.sayT <= 0) { c.sayT = rand(12, 22); c.say = { text: pick(CATCH[c.id] || ['...']), t: 0 }; if (Math.random() < 0.6) emote(t, 'wave', 1); }
+    toyTick(t, dt, { board: true, ground: 0, moving, speed: 0.55, face, look });
+  }
+}
+function cameoDraw() {
+  if (!BW || !BW.cameos) return;
+  for (const c of BW.cameos) {
+    if (!c.say) continue; c.say.t += 1 / 60; if (c.say.t > 2.6) { c.say = null; continue; }
+    const q = c.t.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 1.3, q.z));
+    ctx.save(); ctx.globalAlpha = Math.min(1, (2.6 - c.say.t) * 3); bubbleDraw(sx, sy, c.say.text, '#8a6a4a'); ctx.restore();
+  }
 }
 // ---- screens: title, join, minigame intro/play/results, winner. 3D toys on a lit stage, text on top ----
 
@@ -20398,6 +20472,7 @@ async function main() {
     } else {
       await titleScreen();
       turns = await joinScreen();
+      await howToPlay(turns);                      // the rules, every game: three pages, everyone confirms each one
     }
     await playGame(turns);
     if (TEST) await wait(1e9);
@@ -20406,6 +20481,62 @@ async function main() {
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 main();
 window.DRAWER = { get G() { return G; }, get scene() { return scene; }, SEATS: () => SEATS };
+
+// ---- how to play: shown before every game, three pages, and every person playing presses A on each page ----
+function howToPlay(turns) {
+  const goalN = Math.max(8, Math.round(turns * 2));
+  const people = SEATS.map((s, i) => i).filter(i => !SEATS[i].cpu);
+  const PAGES = [
+    { title: 'HOW TO WIN', sub: 'Be the first toy out of the drawer.', rows: [
+      ['1', '#ff7fab', `Collect ${goalN} FANS.`, 'Win minigames, land on ♥ spaces, own hangouts. (Lint Moth needs 1 fewer.)'],
+      ['2', '#ffd84d', 'Get on the WAY OUT path.', 'With the fans, step onto a gate: the CRACK, the GATE or the ASH CHUTE. Or pay 20 coins to CALL THE HAND.'],
+      ['3', '#7dff8a', 'Reach WAY OUT first.', 'Walk the way-out path to the opening. The first toy through it WINS THE GAME.'],
+      ['!', '#ff9a8a', `After ${turns} turns: OVERTIME.`, 'Nobody leaves without the fans. Anyone who has them is put straight on the way out.'],
+    ] },
+    { title: 'YOUR TURN', sub: 'Move, then see where you land.', rows: [
+      ['1-6', '#efe2c8', 'Pick a MOVE CARD.', 'Each number once, then your hand refills. Everyone can see what you have left.'],
+      ['+3', '#4f9dff', 'Coins and fans spaces.', '+3 / -3 coins, ♥ fans, ? junk surprises, PAY: payday at the start.'],
+      ['🏠', '#efe2c8', 'HANGOUTS.', 'Buy one with coins. Anyone who lands on it pays you rent. More fans = bigger hangout.'],
+      ['VS', '#ff9a2e', 'Duels, crew and tricks.', 'VS: a 1-on-1 duel. CREW: a toy joins you and pays you. TRICK: buy a one-use trick.'],
+    ] },
+    { title: 'EVERY ROUND', sub: 'After everyone moves, a minigame!', rows: [
+      ['★', '#ffe680', 'Minigames pay out.', 'Your place earns coins and fans. Fans also make you stronger in minigames.'],
+      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab / throw · Y dash · RB special.'],
+      ['↓', '#ff9a8a', 'Edges are danger.', 'Fall off a stage and you\'re out of that minigame. Grab the edge and mash to climb back.'],
+      ['👑', '#ffd84d', 'Remember the goal:', `${goalN} fans, then a gate, then WAY OUT. First one out wins.`],
+    ] },
+  ];
+  return new Promise(res => {
+    let page = 0, t = 0; const ok = {};
+    if (TEST) { res(); return; }
+    scene = {
+      update(dt) {
+        t += dt;
+        if (t > 0.9) for (const s of people) if (!ok[s] && sin(s).ap) { ok[s] = true; sfx('ok'); }
+        if (people.length === 0 || people.every(s => ok[s])) {
+          if (t > 0.9) { page++; t = 0; for (const k in ok) delete ok[k]; sfx('sel'); if (page >= PAGES.length) { res(); return; } }
+        }
+        useStage(SEATS.map((s, i) => ({ id: s.char, look: s.look, sx: W / 2 + (i - 1.5) * 150, sy: 712, scale: 0.6, cheer: !!ok[i], mood: ok[i] ? 'big' : 'happy', yaw: 0 })), { bg: '#2c1a0d' });
+      },
+      draw() {
+        const P = PAGES[page]; if (!P) return;
+        panel(110, 30, W - 220, 540, '#fff4e0', INK, 22, 5);
+        txt(`HOW TO PLAY  ·  ${page + 1} / ${PAGES.length}`, W / 2, 62, 18, '#8a6a4a');
+        txt(P.title, W / 2, 104, 50, '#b03a5b', 'center', 0); txt(P.sub, W / 2, 146, 21, INK);
+        P.rows.forEach(([ic, col, head, body], k) => {
+          const y = 200 + k * 92;
+          ctx.beginPath(); ctx.arc(196, y + 14, 30, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+          txtFit(ic, 196, y + 15, 24, INK, 50);
+          txt(head, 248, y, 25, INK, 'left'); wrapText(body, 880, 18).slice(0, 2).forEach((l, j) => txt(l, 248, y + 30 + j * 22, 18, '#5a4636', 'left'));
+        });
+        // everyone playing confirms each page
+        const w = 260, x0 = W / 2 - (people.length * w) / 2;
+        people.forEach((s, k) => { const x = x0 + k * w + w / 2, done = !!ok[s]; panel(x - 115, 586, 230, 44, done ? '#c9f7cf' : '#fff4e0', COLORS[s], 12, 4); txt(done ? `P${s + 1} ✓ GOT IT` : `P${s + 1}: press A`, x, 608, 20, done ? '#1f8a3a' : INK); });
+        if (t > 0.9 && (T * 2) % 2 < 1.4) txt(people.length > 1 ? 'Everyone presses A to go on' : 'Press A to go on', W / 2, 652, 18, '#ffe680', 'center', 4);
+      },
+    };
+  });
+}
 </script>
 </body>
 </html>
