@@ -2987,9 +2987,9 @@ function c3TitleDraw(t){const q={key:'title',S:[C3TITLE],i:0,t,tt:t,cue:{},sched
  for(let i=0;i<T.length;i++){const k=Math.max(0,Math.min(1,(t-.5-i*.12)/.35)),b=k<1?0:Math.max(0,Math.sin((t-.85-i*.12)*9))*Math.max(0,1-(t-.85-i*.12)*1.6)*6,y=Math.round(-60+(14+60)*k-b);
   if(k>0){g.save();g.translate(cx,y);g.scale(sc,sc);text(T[i],1.5,1.5,5,'#281408',null);text(T[i],0,0,5,'#f8e060','#783010');g.restore()}cx+=tw(T[i],5)*sc}
  g.restore();
- if(t>1.9){g.globalAlpha=Math.min(1,(t-1.9)/.5);const s2='A POCKET LANTERN GAME',w2=tw(s2,2);text(s2,Math.round((TVW-w2)/2),70,2,'#fff8e0','#181020');g.globalAlpha=1}
+ if(t>1.9){g.globalAlpha=Math.min(1,(t-1.9)/.5);const s2='A NORTH COAST STUDIOS GAME',w2=tw(s2,2);text(s2,Math.round((TVW-w2)/2),70,2,'#fff8e0','#181020');g.globalAlpha=1}
  if(t>2.6&&((t*1.6)|0)%2){const s3=padSeen||POCKET?'PRESS START':'PRESS ENTER',w3=tw(s3,3);text(s3,Math.round((TVW-w3)/2),TVH-44,3,'#ffffff','#181020')}
- if(t>2.6){text('NORTH COAST STUDIOS',6,TVH-12,1,'#a098b0','#181020');if(!POCKET)rtext('F: FULL SCREEN',TVW-6,TVH-12,1,'#a098b0','#181020')}}
+ if(t>2.6){text('V'+VERSION,6,TVH-12,1,'#a098b0','#181020');if(!POCKET)rtext('F: FULL SCREEN',TVW-6,TVH-12,1,'#a098b0','#181020')}}
 
 
 /* ---------- 9. photo mode ----------

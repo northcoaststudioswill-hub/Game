@@ -46,8 +46,9 @@ Every player-facing line (974 of them) was run through a spellchecker and measur
 
 - Balance is unchanged. In the bot's runs Louie reaches his top level around day 8 and keeper rank 12 to 14 by the
   end. Whether that is too fast is Will's call after playing.
-- The title still reads "A POCKET LANTERN GAME" under SPROUTS. Pocket Lantern is the console; say if the standalone
-  should say something else.
+- The title now reads "A NORTH COAST STUDIOS GAME" under SPROUTS (Will, Dec 1: "Make her North Coast Studios"). It
+  used to say "A POCKET LANTERN GAME", the console it came from. The studio name that sat in the bottom corner, which
+  would now say the same thing twice, became the version number.
 
 ## The finale: the data center gets nuked (Dec 1 2026)
 
