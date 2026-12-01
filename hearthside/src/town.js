@@ -87,7 +87,7 @@ const ACH=[['FIRST DAB',()=>S.stats.seshes>=1,10],['CERTIFIED J','Get called a J
 let achT=0;
 function achTick(dt){achT-=dt;if(achT>0)return;achT=1;S.ach=S.ach||{};for(const [n,d,f,rw] of ACH)if(!S.ach[n]&&f()){S.ach[n]=1;S.shek+=rw;toast('ACHIEVEMENT: '+n+'  +₪'+rw);SFX.ok();later(()=>SFX.heart(),150);break}}
 function drawGoals(x,y,w,top){const done=Object.keys(S.ach||{}).length;text('GOALS '+done+' / '+ACH.length,x+10,top+2,1,'#f8e060',null);const sc=menu.scroll||0;
- ACH.slice(sc,sc+9).forEach(([n,d,f,rw],i)=>{const ok=S.ach&&S.ach[n],yy=top+16+i*15;r(ok?'#3aa858':'#2c2440',x+8,yy,8,8);text(n,x+20,yy-2,1,ok?'#fff8e0':'#a098b0',null);text(d,x+20,yy+6,1,'#6a6078',null);rtext('₪'+rw,x+w-8,yy,1,'#f8e060',null)})}
+ ACH.slice(sc,sc+goalRows()).forEach(([n,d,f,rw],i)=>{const ok=S.ach&&S.ach[n],yy=top+16+i*20;r(ok?'#3aa858':'#2c2440',x+8,yy,8,8);text(n,x+20,yy-2,1,ok?'#fff8e0':'#a098b0',null);text(d,x+20,yy+6,1,'#6a6078',null);rtext('₪'+rw,x+w-8,yy,1,'#f8e060',null)})}
 
 /* ---------- Louie's dreams ---------- */
 const DREAMS=[

@@ -62,16 +62,16 @@ function drawFT(){const f=ft,line=f.lines[f.i],mh=f.i===4,wh=f.i===5,hitK=t=>t>.
  r('#f8e060',px-2,py-2,pw+4,1);text('YOU',px+3,py+2,1,'#fff8e0');
  r('rgba(6,5,12,.6)',0,0,W,18);r('#3aa858',8,6,6,6);text('MARCUS',18,3,2,'#78c8f8');const s=f.tt|0;rtext('FACETIME  '+((s/60)|0)+':'+String(s%60).padStart(2,'0'),W-8,5,1,'#fff8e0');
  caption(line[0]||null,line[1],f.t,null);}
-function drawRing(){const t=ring.t,w=200,x=W/2-w/2,y=26+Math.round(Math.sin(time*14)*(t%1.3<.4?1.5:0));r('rgba(6,5,12,.9)',x,y,w,40);r('#3aa858',x,y,w,1);
+function drawRing(){const t=ring.t,w=200,x=W/2-w/2,y=H-58+Math.round(Math.sin(time*14)*(t%1.3<.4?1.5:0));r('rgba(6,5,12,.9)',x,y,w,40);r('#3aa858',x,y,w,1);
  r('#78c8f8',x+8,y+8,14,14);text('M',x+11,y+9,2,'#181020',null);text('MARCUS',x+28,y+5,2,'#fff8e0',null);text('FACETIME...',x+28,y+18,1,'#d8d4e8',null);
  const pp=[['a','ANSWER'],['b','DODGE']];prompt(pp,x+w-promptW(pp)-4,y+27);}
 
 /* ---------- the phone ---------- */
 const PTABS=['CHAT','J','\u20AA','GOALS','SESH'];
-function updatePhone(){const m=menu;if(pressed('left')){m.tab=(m.tab+4)%5;m.scroll=0;SFX.blip()}if(pressed('right')){m.tab=(m.tab+1)%5;m.scroll=0;SFX.blip()}if(m.tab===4){if(pressed('a')){menu=null;randomSesh();return}if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}if(m.tab===3){if(pressed('down'))m.scroll=Math.min(ACH.length-9,(m.scroll||0)+1);if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}
+function updatePhone(){const m=menu;if(pressed('left')){m.tab=(m.tab+4)%5;m.scroll=0;SFX.blip()}if(pressed('right')){m.tab=(m.tab+1)%5;m.scroll=0;SFX.blip()}if(m.tab===4){if(pressed('a')){menu=null;randomSesh();return}if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}if(m.tab===3){if(pressed('down'))m.scroll=Math.min(ACH.length-goalRows(),(m.scroll||0)+1);if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}
  if(pressed('up'))m.scroll=Math.min(Math.max(0,S.chat.length-1),(m.scroll||0)+1);if(pressed('down'))m.scroll=Math.max(0,(m.scroll||0)-1);
  if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}}
-function drawPhone(){const m=menu,w=190,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3,w+6,h+6);r('#0c0a14',x,y,w,h);r('#3a3050',x+w/2-16,y+3,32,3);
+function drawPhone(){const m=menu,w=224,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3,w+6,h+6);r('#0c0a14',x,y,w,h);r('#3a3050',x+w/2-16,y+3,32,3);
  let tx=x+6;PTABS.forEach((s,i)=>{const tw2=tw(s,1)+6;r(i===m.tab?'#f8e060':'#2c2440',tx,y+10,tw2,11);text(s,tx+3,y+10,1,i===m.tab?'#181020':'#d8d4e8',null);tx+=tw2+3});
  const top=y+26,bot=y+h-16;
  if(m.tab===0){/* newest at the bottom, like a real chat */let yy=bot;const msgs=S.chat.slice(0,S.chat.length-(m.scroll||0));
@@ -82,10 +82,10 @@ function drawPhone(){const m=menu,w=190,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3
   text('LATEST REASONS',x+10,top+56,1,'#d8d4e8',null);S.j.log.slice(0,5).forEach((s,i)=>wrapPx('- '+s,w-20,1).slice(0,1).forEach(l=>text(l,x+10,top+68+i*11,1,'#fff8e0',null)))}
  else if(m.tab===3)drawGoals(x,y,w,top);
  else if(m.tab===4){const got=S.seshSpots||{};text('SESH SPOTS '+Object.keys(got).length+' / '+SPOTKEYS.length,x+10,top+2,1,'#f8e060',null);
-  SPOTKEYS.forEach((k,i)=>{const yy=top+14+(i%6)*11,xx=x+10+((i/6)|0)*88;r(got[k]?'#3aa858':'#2c2440',xx,yy+1,6,6);text(SPOTS[k].n,xx+9,yy-1,1,got[k]?'#fff8e0':'#6a6078',null)});
+  SPOTKEYS.forEach((k,i)=>{const yy=top+14+(i%6)*11,xx=x+10+((i/6)|0)*104;r(got[k]?'#3aa858':'#2c2440',xx,yy+1,6,6);text(SPOTS[k].n,xx+9,yy-1,1,got[k]?'#fff8e0':'#6a6078',null)});
   r('#3aa858',x+10,top+84,w-20,14);text(gl('a')+': CALL A RANDOM SESH',x+16,top+85,1,'#ffffff',null)}
  else{text('SHEKELS',x+10,top+2,1,'#d8d4e8',null);text('₪ '+S.shek,x+10,top+12,5,'#f8e060',null);text('SELL FROM YOUR POCKET ('+gl('y')+')',x+10,top+42,1,'#fff8e0',null);
-  Object.keys(PRICE).slice(0,8).forEach((k,i)=>{text(ITEMS[k].n,x+10,top+56+i*10,1,'#d8d4e8',null);rtext('₪ '+PRICE[k],x+w-10,top+56+i*10,1,'#f8e060',null)})}
+  Object.keys(PRICE).slice(0,Math.max(3,Math.floor((H-110)/10))).forEach((k,i)=>{text(ITEMS[k].n,x+10,top+56+i*10,1,'#d8d4e8',null);rtext('₪ '+PRICE[k],x+w-10,top+56+i*10,1,'#f8e060',null)})}
  text('LEFT/RIGHT: APPS   '+gl('b')+': CLOSE',x+8,y+h-12,1,'#a098b0',null);}
 
 /* ---------- the cookout bake-out ---------- */
@@ -99,3 +99,5 @@ CUTS.bakeout=()=>{const gx=20.6,gz=-14.4,cam=t=>{const a=.35+t*.05;return[gx+Mat
  return[sh('',"COOKOUT BAKE-OUT. Marcus's yard, the grill going, six dogs on high alert."),sh('MARCUS',"Burgers in one hand, rig in the other. See one, send one. Then eat one."),
   sh('ERIN',"These are actually really good, Marcus."),sh('MARCUS',"I supervise the grill AND the vibes. ...Will, you took a small one. J."),
   sh('',"PRINCE takes a burger right off the plate. Nobody stops him. Nobody could."),sh('',"CHEECH has been lying under the table the whole time. He seems very relaxed.")];};
+
+const goalRows=()=>Math.max(3,Math.floor((H-64)/20)); /* the phone's goals list fits the screen it's on */

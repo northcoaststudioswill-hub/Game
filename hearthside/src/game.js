@@ -762,20 +762,21 @@ function drawOverlays(){/* bubbles, hearts and the prompt, placed over the 3D pi
  if(chill>0&&opts.haze){const a=Math.min(1,chill/30)*(.08+.035*Math.sin(time*1.3));r('rgba(190,120,255,'+a.toFixed(3)+')',0,0,W,H);for(let i=0;i<12;i++){const t=(time*.05+i*.083)%1;r('rgba(255,240,200,.6)',Math.round((i*61+Math.sin(time+i)*14)%W),Math.round(H-t*H),1,1)}}
  const near=talk||menu?null:nearest(),pr=nearLabel(near);
  if(pr&&!P.sit){let wp=near.npc?(near.n?[near.n.x,2.15,near.n.z]:[THORN[0],2.8,THORN[1]]):near.dog?[near.dog.x,1.1,near.dog.z]:near.bud?[near.bud.x,.95,near.bud.z]:[near.o.x,inside()?1.6:1.9,near.o.z];
-  const q=proj(...wp);const pw=promptW(pr)+4;let px=q?q[0]-pw/2:W/2-pw/2,py=q?q[1]-14:H-60;px=clamp(Math.round(px),2,W-pw-2);py=clamp(Math.round(py),30,H-58);r('rgba(24,16,32,.8)',px-2,py-2,pw,13);prompt(pr,px,py)}
+  const q=proj(...wp);const pw=promptW(pr)+4;let px=q?q[0]-pw/2:W/2-pw/2,py=q?q[1]-14:H-60;px=clamp(Math.round(px),2,W-pw-2);py=clamp(Math.round(py),toasts.length?TOASTY+toasts.length*13+3:30,H-58);r('rgba(24,16,32,.8)',px-2,py-2,pw,13);prompt(pr,px,py)}
  if(P.sit&&!talk){const pp=[['b','STAND UP']],pw=promptW(pp);r('rgba(24,16,32,.8)',W/2-pw/2-2,H-60,pw+4,13);prompt(pp,W/2-pw/2,H-58)}}
-function bubble(s,x,y){x=Math.round(x);y=Math.round(y);const w=tw(s,1)+8,bx=clamp(Math.round(x-w/2),2,W-w-2);r('#181020',bx-1,y-14,w+2,13);r('#ffffff',bx,y-13,w,11);r('#181020',x-1,y-2,3,2);r('#ffffff',x,y-3,1,2);text(s,bx+4,y-13,1,'#281c30',null);}
+function bubble(s,x,y){x=Math.round(x);y=Math.round(y);if(toasts.length&&y-14<TOASTY+toasts.length*13+2)return; /* never under the pop-ups */const w=tw(s,1)+8,bx=clamp(Math.round(x-w/2),2,W-w-2);r('#181020',bx-1,y-14,w+2,13);r('#ffffff',bx,y-13,w,11);r('#181020',x-1,y-2,3,2);r('#ffffff',x,y-3,1,2);text(s,bx+4,y-13,1,'#281c30',null);}
 function clockStr(){let m=Math.floor(S.min)%1440,h24=Math.floor(m/60),mm=m%60;mm=mm-mm%10;const ap=h24>=12&&h24<24?'PM':'AM',h12=(h24%12)||12;return h12+':'+String(mm).padStart(2,'0')+' '+ap;}
+const TOASTY=44; /* pop-ups sit under the clock card and the chat badge */
 function drawHUD(){const cs=clockStr(),ds='DAY '+S.day+'   \u20AA '+S.shek;r('rgba(6,5,12,.55)',3,3,Math.max(tw(cs,2),tw(ds,1))+12,24);text(cs,9,4,2,'#fff8e0');text(ds,9,15,1,'#f8e060');
  if(S.unread){const s='CHAT '+S.unread,w2=tw(s,1)+8;r('#2f7fd0',3,29,w2,11);text(s,7,29,1,'#ffffff',null)}
  if(placeT>0){g.globalAlpha=Math.min(1,placeT);rtext(placeName,W-6,5,2,'#fff8e0');g.globalAlpha=1}
  if(chill>0){const cw=56;r('#181020',W-cw-5,placeT>0?20:6,cw,9);r('#a070e8',W-cw-4,(placeT>0?20:6)+1,Math.round((cw-2)*Math.min(1,chill/240)),7);text('CHILL',W-cw-2,(placeT>0?20:6)-1,1,'#ffffff',null)}
- toasts.forEach((t,i)=>{const s=t.s,w2=tw(s,1)+10,y=32+i*13;r('#181020',W/2-w2/2,y,w2,12);r('#2c2440',W/2-w2/2+1,y+1,w2-2,10);text(s,W/2-w2/2+5,y,1,'#f8e060',null)});}
+ toasts.forEach((t,i)=>{const s=t.s,w0=tw(s,1)+10,k=Math.min(1,(W-8)/w0),w2=w0*k,y=TOASTY+i*13;r('#181020',W/2-w2/2,y,w2,12);r('#2c2440',W/2-w2/2+1,y+1,w2-2,10);g.save();g.translate(W/2-w2/2+5*k,y);g.scale(k,1);text(s,0,0,1,'#f8e060',null);g.restore()});}
 /* the caption strip, exactly as Sprouts TV draws it */
 const BOT=42;
-function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);const ls=wrapPx(s,W-40),n=Math.floor(t*TXTSPD[opts.txt]);let c=0,y=H-BOT+5;
+function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=wrapPx(s,W-40,2);if(ls.length>3){sc=1;lh=9.5;ls=wrapPx(s,W-40,1)} /* long lines drop to the small font so nothing is cut off */const n=Math.floor(t*TXTSPD[opts.txt]);let c=0,y=H-BOT+(sc===1?3:5);
  if(who){const w=tw(who)+10;r(WHO[who]||'#c8c0d8',20,H-BOT-9,w,13);text(who,25,H-BOT-9,2,'#181020',null)}
- ls.slice(0,3).forEach((l,k)=>{text(l.slice(0,Math.max(0,n-c)),20,y+k*13,2,who?'#fff8e0':'#d8d4e8',null);c+=l.length+1});
+ ls.slice(0,4).forEach((l,k)=>{text(l.slice(0,Math.max(0,n-c)),20,Math.round(y+k*lh),sc,who?'#fff8e0':'#d8d4e8',null);c+=l.length+1});
  if(counter)text(counter,4,1,1,'#d8d4e8','#181020');
  if(n>=s.length&&((time*3)|0)%2){r('#f8e060',W-14,H-9,5,3);r('#f8e060',W-13,H-6,3,1);r('#f8e060',W-12,H-5,1,1)}}
 function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:home':'out');const t=c.t;
@@ -856,7 +857,7 @@ function drawMenu(){const m=menu;r('rgba(6,5,12,.45)',0,0,W,H);
  if(m.k==='phone')return drawPhone();if(m.k==='choice')return drawChoice();if(m.k==='coin')return drawCoin();
  if(m.k==='friends'){const ids=['ERIN','MARCUS','DEREK','RANGER','SAV','MAMA','RUBY','THORNBACK'],w=280,h=Math.min(H-16,ids.length*13+40),x=W/2-w/2,y=10;panel(x,y,w,h,'FRIENDS');
   ids.forEach((id,i)=>{const yy=y+20+i*13;r(WHO[id],x+10,yy,8,8);text(id,x+24,yy-1,1,'#fff8e0',null);for(let k=0;k<10;k++)heartIcon(x+110+k*9,yy+1,k<S.hearts[id]?'#f85888':'#4a4058')});
-  const met=DOGS.slice(1).filter(d=>S.seen['dog_'+d.id]).length;text('DOGS MET '+met+'/6  GAME NIGHTS '+S.stats.games+'  SESHES '+S.stats.seshes+'  CALLED A J '+S.j.total,x+10,y+h-14,1,'#f8e060',null);return}
+  const met=DOGS.slice(1).filter(d=>S.seen['dog_'+d.id]).length;text('DOGS '+met+'/6  GAME NIGHTS '+S.stats.games+'  SESHES '+S.stats.seshes+'  J '+S.j.total,x+10,y+h-14,1,'#f8e060',null);return}
  if(m.k==='controls'){const tab=m.tab===undefined?(device==='pad'?1:device==='touch'?2:0):m.tab;m.tab=tab;const w=290,h=Math.min(H-16,152),x=W/2-w/2,y=8;panel(x,y,w,h,'CONTROLS');
   let tx=x+90;['KEYBOARD','XBOX','TOUCH'].forEach((s,i)=>{const tw2=tw(s,1)+8;r(i===tab?'#f8e060':'#3a3050',tx,y+5,tw2,11);text(s,tx+4,y+5,1,i===tab?'#181020':'#d8d4e8',null);tx+=tw2+4});
   const rows=[[['ARROWS / WASD','WALK'],['UP AT A DOOR','GO IN / OUT'],['Z / SPACE','TALK, USE, PET'],['HOLD X / SHIFT','RUN'],['C','POCKET, GIFTS, SELL'],['I / TAB','PHONE'],['V','CALL LOUIE'],['Q / E','TURN CAMERA'],['ESC','MENU']],
@@ -870,7 +871,7 @@ function drawMenu(){const m=menu;r('rgba(6,5,12,.45)',0,0,W,H);
 /* =====================================================================
    LOOP
    ===================================================================== */
-function fit(){const wrap=$('wrap'),ww=wrap.clientWidth,wh=wrap.clientHeight,land=innerWidth>innerHeight;document.body.classList.toggle('land',land);
+function fit(){const wrap=$('wrap'),land=innerWidth>innerHeight;document.body.classList.toggle('land',land);const side=document.body.classList.contains('touch')&&land?2*(Math.min(innerHeight*.32,150)+28):0; /* phone on its side: the picture sits between the stick and the buttons */const ww=wrap.clientWidth-side,wh=wrap.clientHeight;
  let nh=Math.round(W*wh/ww/2)*2;nh=clamp(nh||180,180,land?200:300);H=nh;cv.width=W*2;cv.height=H*2;const s=Math.min(ww/W,wh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';lastFrameOK=false;}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')save();try{ac&&ac.suspend()}catch(e){}}else{try{ac&&ac.resume()}catch(e){}}});
@@ -899,4 +900,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;lastDt=dt;
  try{update(dt);music();g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;draw();}catch(err){console.error(err)}
  requestAnimationFrame(frame);}
 fit();requestAnimationFrame(frame);
-window.__HS={get S(){return S},get P(){return P},get state(){return state},get cut(){return cut},get talk(){return talk},get menu(){return menu},setMin:m=>{S.min=m},dogs:()=>dogs,near:()=>nearest(),rq:()=>rq,ring:()=>{ring={t:12,beep:0}},get ft(){return ft},koG:()=>koGet()._.G,get coop(){return coop},menus:()=>PLAYERS?PLAYERS.map((p,i)=>{const c=i===act?{menu}:p.cam;return c.menu&&c.menu.k}):[menu&&menu.k],players:()=>PLAYERS?[P,...otherPlayers()].map(q=>[q.who,q.scene,+q.x.toFixed(1),+q.z.toFixed(1)]):null,setP2:(x,z)=>{const q=act===1?P:PLAYERS[1].P;q.scene='in:home';q.x=x;q.z=z},ppl:sc=>people(sc).map(n=>n.id),gen:(sp,c)=>genSesh(sp,c),rand:()=>randomSesh(),leash:id=>{const d=dogs.find(q=>q.id===id);d.leash=true;d.walkT=0},koExit:()=>koExit(),get ko(){return ko},get job(){return job},buds:()=>buds,go:(sc,x,z)=>{P.scene=sc;P.x=x;P.z=z;camPos=null;lastYard=null;dogs[0].scene=sc;dogs[0].x=x-1;dogs[0].z=z}};
+window.__HS={get S(){return S},get P(){return P},get state(){return state},get cut(){return cut},get talk(){return talk},get menu(){return menu},setMin:m=>{S.min=m},dogs:()=>dogs,near:()=>nearest(),rq:()=>rq,ring:()=>{ring={t:12,beep:0}},get ft(){return ft},koG:()=>koGet()._.G,get coop(){return coop},closeAll:()=>{menu=null;talk=null;cut=null;ft=null;job=null;ring=null;if(ko){ko=null}},toast:x=>toast(x),open:(k,t)=>{openMenu(k);if(t!==undefined)menu.tab=t},sayNow:(w,x)=>say(w,x),ringNow:()=>{ring={t:12,beep:0}},tv:()=>tvMenu(),coinOpen:()=>{S.coin={name:'$LOUIE',mascot:'LOUIE',held:1e6,p:14,hist:[10,12,9,14],day:1};menu={k:'coin',i:0}},town:()=>{menu={k:'shop',town:1,shop:4,i:0}},jobNow:()=>startJob(),ftNow:()=>answerCall(),koNow:()=>koStart('free'),menus:()=>PLAYERS?PLAYERS.map((p,i)=>{const c=i===act?{menu}:p.cam;return c.menu&&c.menu.k}):[menu&&menu.k],players:()=>PLAYERS?[P,...otherPlayers()].map(q=>[q.who,q.scene,+q.x.toFixed(1),+q.z.toFixed(1)]):null,setP2:(x,z)=>{const q=act===1?P:PLAYERS[1].P;q.scene='in:home';q.x=x;q.z=z},ppl:sc=>people(sc).map(n=>n.id),gen:(sp,c)=>genSesh(sp,c),rand:()=>randomSesh(),leash:id=>{const d=dogs.find(q=>q.id===id);d.leash=true;d.walkT=0},koExit:()=>koExit(),get ko(){return ko},get job(){return job},buds:()=>buds,go:(sc,x,z)=>{P.scene=sc;P.x=x;P.z=z;camPos=null;lastYard=null;dogs[0].scene=sc;dogs[0].x=x-1;dogs[0].z=z}};
