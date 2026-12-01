@@ -13,6 +13,8 @@ const p = D('props.json');
 if (p) L.props = { list: p.props.map((q) => ({ id: q.id, label: q.label, cat: q.cat, tags: q.tags, size: q.size, parts: q.parts })), sets: p.sets || [] };
 const ch = D('characters.json');
 if (ch) L.characters = { bodies: ch.bodies || [], poses: ch.poses || [], shibaPoses: ch.shibaPoses || [], creatures: ch.creatures || [] };
+const cs = D('cast.json');
+if (cs) L.cast = { list: cs.cast.map((q) => ({ id: q.id, label: q.label, kind: q.kind, group: q.group, brief: q.brief, species: q.species, size: q.size, colors: q.colors, poses: q.poses || [], extras: q.extras || null })) };
 for (const k of Object.keys(L)) for (const o of [].concat(L[k].list || [], L[k].rooms || [], L[k].bodies || [], L[k].poses || [], L[k].shibaPoses || [], L[k].creatures || [])) delete o.from;
 const js = '/* LIBRARY: made by tools/import_library.js from catalogue/data/*.json; do not edit by hand.\n' +
   '   Data brought in from the owner\'s other games, described without names or stories: ' + Object.keys(L).join(', ') + '.\n' +

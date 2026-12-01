@@ -14,7 +14,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const findIndex = await p.evaluate(() => (greybox.kit.findIndex ? { words: greybox.kit.findWords(), index: greybox.kit.findIndex() } : null));
   if (findIndex) fs.writeFileSync(path.join(root, 'catalogue', 'index.json'), JSON.stringify(findIndex));
   await b.close(); srv.close();
-  const CAT = { bodies: 'Bodies', creatures: 'Creatures', enemies: 'Enemies', people: 'People', rides: 'Rides and companions', floors: 'Floors and materials', ground: 'Ground pieces', play: 'Things to play on', puzzles: 'Locks, goals and hazards',
+  const CAT = { characters: 'Characters from your games', bodies: 'Bodies', creatures: 'Creatures', enemies: 'Enemies', people: 'People', rides: 'Rides and companions', floors: 'Floors and materials', ground: 'Ground pieces', play: 'Things to play on', puzzles: 'Locks, goals and hazards',
     props: 'Props', furniture: 'Furniture and decor', rooms: 'Furnished groups', street: 'Street and building details', buildings: 'Buildings', setpieces: 'Set pieces', nature: 'Nature', water: 'Water', lights: 'Lights and healing', items: 'Items (in the hand)', goods: 'Goods (in the pouch)', maps: 'Whole maps', weather: 'Weather and time', music: 'Music', ambience: 'Ambience' };
   const L = ['# Greybox catalogue', '', 'Made by `node tools/catalogue.js`. Do not edit by hand.', '',
     'Everything the generator can plug in, sorted and labelled. No names and no stories: each piece says what it is.',

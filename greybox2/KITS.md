@@ -601,6 +601,27 @@ and keeps its distance · charge: a running ram that flings · bite: a lunge. Hu
 
 kit: `enemies`, `enemy`, `enemyKind`, `noise`
 
+## extras
+
+*kits · on · needs character, render · uses hero*
+
+```
+EXTRAS: the bones a character design has beyond Greybox's own skeletons (from the owner's other games): wings, a
+tail, ears, long hair, a cape, horns, antennae. Each is built onto the nearest joint and moves on its own:
+wings fold at rest, spread and beat when the character is in the air; tails, hair and capes swing behind and trail
+with speed; ears and antennae bob.
+a design (cast, character, hero) may say:
+"extras": { "wings": { "kind": "feather" | "membrane" | "insect" | "fairy", "span": 1.6, "color": "#fff" },
+"tail": { "kind": "fluffy" | "thin" | "reptile" | "curled", "length": 0.8, "color": "#c84" },
+"ears": { "kind": "pointed" | "animal" | "long" | "round", "length": 0.12, "color": "#..." },
+"hair": { "kind": "ponytail" | "braids" | "long" | "dreads", "length": 0.5, "count": 1, "color": "#..." },
+"cape": { "length": 1, "width": 0.6, "color": "#..." },
+"horns": { "length": 0.2, "color": "#..." }, "antennae": { "length": 0.25, "color": "#..." } }
+Sizes are metres. People and creatures both take them. kit.extras(c) lists a character's, kit.setExtras(c, extras).
+```
+
+kit: `extras`, `setExtras`
+
 ## find
 
 *kits · on · uses catalogue, materials, levelgen*

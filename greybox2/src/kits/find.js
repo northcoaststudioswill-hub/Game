@@ -34,6 +34,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     quest: 'quests', mission: 'missions', menu: 'menus title', title: 'menus title', hud: 'hud', score: 'hud quests',
     phone: 'touch input', touch: 'touch input', controller: 'gamepad input', keyboard: 'input',
     publish: 'ship artifact', artifact: 'ship artifact', share: 'ship artifact', export: 'ship html', html: 'ship html', test: 'check bot', bug: 'check report', check: 'check',
+    wings: 'wings extras fly', wing: 'wings extras', tail: 'tail extras', cape: 'cape extras', horns: 'horns extras', ears: 'ears extras', antennae: 'antennae extras', ponytail: 'hair extras', dreads: 'hair extras', braids: 'hair extras', fairy: 'fairy wings characters',
+    imported: 'characters library', my_characters: 'characters library', roster: 'characters library',
     pose: 'pose emote', dance: 'emote pose', emote: 'emote pose', animation: 'pose emote', look_of: 'looks brief', clothes: 'looks brief', character: 'character body looks'
   };
   // game-file sections and engine tools that are not pieces
@@ -59,6 +61,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Dialogue', 'setting', 'People to talk to, with choices.', '{ "type": "npc", "dialogue": ... }', 'talk dialogue npc conversation'],
     ['Weather and time of day', 'setting', 'Rain, storm, fog, snow; any hour; day and night.', '"weather": { "kind": "rain", "hour": 22 }', 'weather rain night day time'],
     ['Music and ambience', 'setting', 'Music written as notes, area themes, fight music, wind and water sounds.', '"music": { "play": "town", "fight": "battle" }', 'music song sound ambience'],
+    ['Extra bones: wings, tails, ears, hair, capes, horns, antennae', 'setting', 'Bones Greybox skeletons do not have, from the owner\'s other games: wings beat in the air and fold at rest, tails and hair swing, capes trail.', '"extras": { "wings": { "kind": "feather", "span": 1.8 }, "tail": { "kind": "fluffy", "length": 0.7 } } in a design; kit.setExtras(c, extras)', 'wings tail cape horns ears hair antennae extras bones'],
+    ['Characters from your games', 'setting', 'Every character from the owner\'s library by look (no names or details): bodies, outfits, colours, extra bones and poses.', "kit.catalogue({ cat: 'characters' }), kit.catalogueSpec('char-...', x, z)", 'characters library imported roster cast'],
     ['Poses', 'code', '86 poses for people and 12 for the dog, held until moving.', 'kit.strikePose(id, character); kit.libraryPoses()', 'pose emote animation stance'],
     ['Character look from words', 'code', 'A body and outfit from a written brief.', 'kit.readBrief(text); the Character Maker', 'character look clothes brief outfit'],
     ['Catalogue', 'code', 'Every placeable piece, searchable; dress an area with matching pieces.', 'kit.catalogue({ text }), kit.catalogueSpec(id, x, z), kit.catalogueDress({ area, tags })', 'catalogue piece place dress']
