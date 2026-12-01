@@ -18,17 +18,16 @@ Hearthside Street runs east to west, with the houses on the north side. Each hou
 | House | Inside | Backyard |
 | --- | --- | --- |
 | Ranger's Cabin | wood stove, rocking chair, books, bed | tent, campfire (lit at sundown, with stories), woodpile, stumps |
-| Derek's Place | computer, TV, rig, beanbags, FLOW PROS poster, bed | old couch, grill, spare pipe |
 | Will & Erin | kitchen, fridge, TV, couch, rig, Louie's bed, bed | Erin's garden: six beds, plus the moonbloom bed that opens at dusk, a hammock and a bench |
 | Marcus's Place | plumbing tools, fridge, TV, couch, rig, six dog beds, bed | hot tub (heated by Embers in the evenings), doghouses, dog pool, fetch ball, grill, six bowls |
 
-Across the road are the Great Lantern and Thornback. Marcus's truck is in his driveway, and Derek's Flow Pros van is parked out front. The berry meadow, with sprouts hopping about, is at the east end, and the pond is across from it.
+Across the road are the Great Lantern and Thornback. Marcus's truck is in his driveway. Derek has no house: he only ever lives in the Flow Pros van, on his own lot with an old couch, a grill and spare pipe. The berry meadow, with sprouts hopping about, is at the east end, and the pond is across from it.
 
 Marcus has six dogs: Bear, Biscuit, Nova, Tank, Peanut and Diesel. They're in his yard by day and inside at night. Throw the ball and they all race for it. Louie follows you everywhere.
 
 ## A day
 
-Everyone keeps a schedule (`SCHED`). Marcus and Derek are out on a Flow Pros job during the day, so the truck and the van are gone then. In the evening Marcus is in his yard by the tub, and Derek sits in the van door. After dark the crew comes over for game night: to your place on odd days and to Marcus's on even days. Ranger lights the campfire at sundown. Erin waters the garden in the morning and watches the moonblooms at dusk.
+Everyone keeps a schedule (`SCHED`). Marcus is out on a Flow Pros job during the day, so the truck is gone then. In the evening he's in his yard by the tub. Derek is always in the van door, and asleep in the van after midnight. After dark the crew comes over for game night: to your place on odd days and to Marcus's on even days. Ranger lights the campfire at sundown. Erin waters the garden in the morning and watches the moonblooms at dusk.
 
 ## Things to do
 
