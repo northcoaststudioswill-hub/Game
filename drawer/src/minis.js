@@ -51,7 +51,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (u.hang > 0) {
       u.hang -= dt; if (!ledgeFight(g, u, c) && c.mash) u.climb++;
       u.x = u.hangPos[0]; u.y = u.hangPos[1]; u.mvx = u.mvy = u.kx = u.ky = 0;
-      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hangEdge && u.hangDir ? [u.hangEdge[0] - u.hangDir[0] * 40, u.hangEdge[1] - u.hangDir[1] * 40] : u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0; u.hangCd = 2.5; sfx('ok'); if (u.toy) { toySquash(u.toy, -1); toyAct(u.toy, 'getup'); } popText(g, u, PHEW[u.char] || 'CLIMB!', '#7dff8a'); babble(u.char, 3); window.__climbs = (window.__climbs || 0) + 1; }
+      if (u.climb >= Math.max(3, 6 - (u.hold || 0))) { const b = u.hangEdge && u.hangDir ? [u.hangEdge[0] - u.hangDir[0] * 40, u.hangEdge[1] - u.hangDir[1] * 40] : u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0; u.hangCd = 2.5; sfx('ok'); if (u.toy) { toySquash(u.toy, -1); toyAct(u.toy, 'getup'); } popText(g, u, PHEW[u.char] || 'CLIMB!', '#7dff8a'); recU(u, 'climbs'); babble(u.char, 3); window.__climbs = (window.__climbs || 0) + 1; }
       else if (u.hang <= 0) { u.hang = 0; knockOut(g, u); sfx('fall'); slowmo(0.4); }
       continue;
     }
@@ -129,7 +129,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
           if (v.daze >= 3) dazeHit(g, v);
           if (v.holding) releaseHeld(v, v.holding, 60);
-          hitAny = true;
+          hitAny = true; recU(u, 'hits');
           g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 9, col: AT.col, glow: AT.glow, size: 0.09, spread: 2.2, up: 1.6 });
         }
       }
@@ -153,7 +153,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
           if (d < bd && !(v.rootT > 0) && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
         }
         u.grabCd = 0.35;
-        if (best) { u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
+        if (best) { recU(u, 'grabs'); u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
       }
     }
     if (u.holding) u.holdT += dt;
@@ -311,7 +311,7 @@ function throwHeld(g, u) {
   releaseHeld(u, v, 0); v.wasThrown = 1.2;
   const tp = (u.pow || 1) / (2 - (v.kb || 1));   // strong throwers throw far, light toys fly far
   v.kx = u.face[0] * 560 * tp; v.ky = u.face[1] * 560 * tp; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw');
-  u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
+  recU(u, 'throws'); u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
   g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
 }
 // CPU grabbing: grab someone near the edge, carry them toward where it hurts, then throw
@@ -421,6 +421,7 @@ function knockOut(g, u) {
   crowd('cheer'); announce(u.fallEdge ? pick(['Ring out!', 'See ya!', 'Overboard!']) : pick(['Knockout!', 'Gone!', 'Out!']));
   // whoever knocked them out celebrates; everyone else gasps
   const h = u.lastHit && T - u.lastHit.t < 3 && u.lastHit.u !== u ? u.lastHit.u : null;
+  recU(u, 'falls'); if (h) recU(h, 'knockoffs');
   const rl = h ? rivalLine(h.char, u.char) : null;
   if (h && h.toy && h.out < 0 && h.alive) { popText(g, h, rl ? rl[0] : pick(['GOTCHA!', 'BYE BYE!', 'SEE YA!']), COLORS[h.seat]); babble(h.char, 4); }
   if (u.fallEdge && !g.teams) fallShowStart(g, u);

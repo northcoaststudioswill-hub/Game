@@ -103,7 +103,7 @@ function puOrb(K) {
   return m;
 }
 function puTake(g, u, it) {
-  const K = PU[it.kind]; window.__pickups = (window.__pickups || 0) + 1;
+  const K = PU[it.kind]; window.__pickups = (window.__pickups || 0) + 1; recU(u, 'pickups');
   popText(g, u, K.label, K.col, 0.9); tone(660, 0.06, 'square', 0.03); tone(990, 0.1, 'square', 0.03, 0, 0.05);
   if (K.type === 'weapon') {
     u.weapon = { kind: it.kind, reach: K.reach, pow: K.pow, daze: K.daze, wide: K.wide, uses: K.uses, mesh: it.mesh, snd: K.snd, words: K.words, pu: true };

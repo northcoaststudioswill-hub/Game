@@ -898,3 +898,22 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - They find clear spots by looking straight down, so they never walk into props, the path or the way out.
   - They stop to idle, turn to watch whoever is moving, wave or cheer when a player lands near them ("GO COIN!"), and now and then say a catchphrase in a speech bubble.
 - **Tests:** perks, exit rules and board clipping all pass (no clipping).
+
+## v4.2: accounts, records ("the Toy Box"), and what leftovers are for
+- **Leftovers:**
+  - At the end of a game, each person's leftover coins go into their account's bank, saved for the toy shop (outfits and cosmetics, coming later).
+  - Their fans become fame, plus 10 for the winner. Fame levels the account up (level = 1 + √(fame/12)).
+  - The win screen shows each account's "+coins banked · +fame" and LEVEL UP.
+  - The how-to-play guide explains it ("Leftovers are kept").
+- **Accounts (src/profiles.js):**
+  - Four couch accounts are saved in this browser.
+  - After pressing A to join, each player picks account 1-4 (one each), then their toy as before.
+  - Y renames the account with an on-screen keyboard: stick to move, A types, B deletes, START or OK to finish.
+  - The player slot shows the account name with the controller.
+- **Records, "the Toy Box"** (Y on the title screen; stick ◀ ▶ for pages, ▲ ▼ for player, Y renames, B goes back):
+  - OVERVIEW: level and fame bar, games, wins and win %, average place, placements, win streak and best streak, coins in the bank, favourite toy, most-played and best minigame, and a playstyle read ("PLAYS LIKE: THE BRAWLER / HEAVY HITTER / THROWER / BOUNCER / SURVIVOR / GAMBLER / LANDLORD").
+  - HISTORY: the last 15 games (date, toy, place, fans, coins, turns).
+  - MINIGAMES: every minigame played, won and average place.
+  - PLAYSTYLE: hits, haymakers, grabs, throws, knock-offs, falls, knock-outs given and taken, ledge climbs, ankle pulls, pickups (totals and per game).
+  - BOARD & BETS: side bets placed, won and lost, net coins from betting, duels won and lost, hangouts bought, rent earned and paid, Called the Hand, gates, coins and fans earned.
+- **Recording:** every count is made where it happens (board.js, minis.js, clobber.js, pickups.js), and only for seats with an account. Nothing is saved in tests.

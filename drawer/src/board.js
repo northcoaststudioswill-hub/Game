@@ -164,7 +164,7 @@ async function arrive(p) {
 }
 // standing on any gate with the fans opens the way out, whether you arrived there or started your turn there
 async function gateCheck(p) {
-  if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) { p.wantExit = true; await say(`${pname(p)} has ${p.fans} fans: ${GATE_NAME[p.pos]} opens the way out!`, 1.3, '#ffe680'); }
+  if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal(p)) { p.wantExit = true; rec(p.seat, 'board', 'gates'); await say(`${pname(p)} has ${p.fans} fans: ${GATE_NAME[p.pos]} opens the way out!`, 1.3, '#ffe680'); }
 }
 // the second payday, at the Gate (smaller than the one at the start)
 async function gatePayday(p) {
@@ -176,7 +176,7 @@ async function maybeCallHand(p) {
   if (p.lane !== 'loop' || p.wantExit || p.fans < goal(p) || p.coins < CALL_HAND) return;
   const yes = await yesNo(p, `You have the fans! Pay ${CALL_HAND} coins to Call the Hand? It lifts you straight onto the way-out path.`, `Call the Hand (${CALL_HAND})`, 'Walk to a gate', true);
   if (!yes) return;
-  addCoins(p, -CALL_HAND); G.event = 'THE HAND'; sfx('event');
+  addCoins(p, -CALL_HAND); rec(p.seat, 'board', 'callHand'); G.event = 'THE HAND'; sfx('event');
   await say(`${pname(p)} calls the Hand!`, 1.0, '#ffcf9e');
   p.gate = GATES[1]; p.wantExit = true; await handCarry(p, 'exit', 0); G.event = null;
 }
@@ -322,7 +322,7 @@ async function hangout(p, sp) {
   if (sp.owner == null) {
     if (p.coins < sp.price) { await say(`${sp.name} costs ${sp.price}. ${pname(p)} can't afford it.`, 1.1); return; }
     const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent} (more as your fans grow), and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
-    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; if (isFav(p, sp) && p.toy) emote(p.toy, 'cheer', 1.6); await say(isFav(p, sp) ? `${pname(p)} owns ${sp.name}, their favourite place! (+1 rent and payday)` : `${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
+    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; rec(p.seat, 'board', 'bought'); if (isFav(p, sp) && p.toy) emote(p.toy, 'cheer', 1.6); await say(isFav(p, sp) ? `${pname(p)} owns ${sp.name}, their favourite place! (+1 rent and payday)` : `${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
     return;
   }
   if (sp.owner === p.seat) { const fav = isFav(p, sp); addCoins(p, fav ? 3 : 2); if (fav && p.toy) emote(p.toy, 'cheer', 1.5); await say(fav ? `${sp.name} is ${pname(p)}'s favourite place! The regulars tip 3 coins.` : `Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
@@ -331,7 +331,7 @@ async function hangout(p, sp) {
   const k = await choose(p, `${sp.name} belongs to ${pname(o)}${lv > 1 ? ` (level ${lv}, thanks to their fans)` : ''}. Pay ${rent} coins, or duel them for it?`,
     [{ label: `Pay ${rent}` }, { label: 'Duel the owner', sub: `both put in ${rent}, winner takes it` }],
     () => (p.coins < rent || Math.random() < 0.35) ? 1 : 0);
-  if (k === 0) { const paid = -addCoins(p, -rent); o.coins += paid; await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
+  if (k === 0) { const paid = -addCoins(p, -rent); o.coins += paid; rec(p.seat, 'board', 'rentPaid', paid); rec(o.seat, 'board', 'rentEarned', paid); await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
   const a = Math.min(rent, p.coins), b = Math.min(rent, o.coins);
   p.coins -= a; o.coins -= b;
   const w = await duel(p, o, `Hangout duel at ${sp.name}`);
@@ -393,6 +393,8 @@ async function duel(a, b, label) {
   const win = ranks[a.seat] === ranks[b.seat] ? (Math.random() < 0.5 ? a : b) : ranks[a.seat] < ranks[b.seat] ? a : b;
   const right = bets.filter(([w, on]) => on === win).map(([w]) => w);
   for (const w of right) addCoins(w, 4);
+  for (const [w] of bets) { const ok = right.includes(w); rec(w.seat, 'board', 'bets'); rec(w.seat, 'board', ok ? 'betsWon' : 'betsLost'); rec(w.seat, 'board', 'betNet', ok ? 2 : -2); }   // records (profiles.js)
+  const los = win === a ? b : a; rec(win.seat, 'board', 'duelsWon'); rec(los.seat, 'board', 'duelsLost');
   if (bets.length) await say(right.length ? `${right.map(pname).join(' and ')} called it: +4 coins!` : 'Nobody called it. The side bets are lost.', 1.1, '#ffe680');
   return win;
 }
@@ -528,9 +530,10 @@ async function roundMinigame() {
     let fans = PLACE_FANS[place], coins = PLACE_COINS[place], bonus = 0;
     if (tax && l && p !== l && place < ranks[l.seat]) bonus = tax;
     p.fans += fans + bonus; p.coins += coins; if (place === 0) p.stats.won++;
+    rec(p.seat, 'board', 'coinsEarned', coins); rec(p.seat, 'board', 'fansEarned', fans + bonus);
     return { p, place, fans, coins, bonus };
   }).sort((a, b) => a.place - b.place);
-  moodAfterMinigame(ranks);
+  moodAfterMinigame(ranks); profMini(id, ranks);
   await showResults(MINIS[id].name, rows, tax);
 }
 

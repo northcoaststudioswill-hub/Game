@@ -34,7 +34,7 @@ function cpuMaybeCharge(u) { if (Math.random() < 0.3 * ((CPUSTYLE[u.char] || { a
 
 // a haymaker landed
 function hayHit(g, u, v, nx, ny) {
-  window.__hay = (window.__hay || 0) + 1;
+  window.__hay = (window.__hay || 0) + 1; recU(u, 'haymakers');
   const k = u.hayK || 0;
   if (kbOf(v) > 0) { v.z = Math.max(v.z, 4); v.vz = 260 + 380 * k; v.stun = Math.max(v.stun, 0.8 + 0.8 * k); v.knock = [nx, ny]; }
   SHAKE = Math.max(SHAKE, 10 + 14 * k); slowmo(0.15 + 0.35 * k); sfx('kick'); noise(0.12, 0.12, 250);
@@ -53,7 +53,7 @@ function dazeHit(g, v) {
 }
 function floppy(g, v) {
   if (v.ko > 0 || !v.alive || v.out >= 0) return;
-  window.__ko = (window.__ko || 0) + 1; v.ko = 3.2; v.stun = 3.2; v.dizzy = 0; v.lastDizzy = 0; if (v.holding) releaseHeld(v, v.holding, 80);
+  window.__ko = (window.__ko || 0) + 1; recU(v, 'kod'); if (v.lastHit && T - v.lastHit.t < 2) recU(v.lastHit.u, 'kos'); v.ko = 3.2; v.stun = 3.2; v.dizzy = 0; v.lastDizzy = 0; if (v.holding) releaseHeld(v, v.holding, 80);
   popText(g, v, 'KNOCKED OUT!', '#ff7ab0', 1.1); babble(v.char, 2); tone(500, 0.6, 'triangle', 0.05, -380);
   if (v.toy) setMood(v.toy, 'ko');
 }
@@ -136,7 +136,7 @@ function ledgeFight(g, u, c) {
   for (const v of g.us) {
     if (v === u || !v.alive || v.out >= 0 || v.heldBy || v.hang > 0 || v.z > 0 || (u.team != null && v.team === u.team)) continue;
     if (Math.hypot(v.x - u.hangEdge[0], v.y - u.hangEdge[1]) > 75) continue;
-    u.pulledSomeone = true; window.__ankles = (window.__ankles || 0) + 1;
+    u.pulledSomeone = true; recU(u, 'ankles'); window.__ankles = (window.__ankles || 0) + 1;
     popText(g, u, 'GOT YOUR ANKLE!', COLORS[u.seat], 0.8); popText(g, v, 'WHOA-OA!', '#ffb0a0', 0.8); sfx('whoosh'); babble(v.char, 3);
     v.x = u.hangEdge[0] + u.hangDir[0] * 14; v.y = u.hangEdge[1] + u.hangDir[1] * 14; v.stun = 0; v.lastHit = { u, t: T }; v.mvx = v.mvy = 0;
     u.climb = 99;                                                     // and you climb up over them

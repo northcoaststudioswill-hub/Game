@@ -155,6 +155,7 @@ function winnerScreen(p) {
   return new Promise(res => {
     let t = 0;
     const standings = G.players.slice().sort((a, b) => (b === p) - (a === p) || b.fans - a.fans || b.coins - a.coins);
+    const banked = profGameEnd(standings, G.turns);                 // leftovers into each account (profiles.js)
     // the victory party: everyone reacts in character. Rivals sulk, friends celebrate, the Remote rates it.
     const react = standings.map((q, i) => {
       if (i === 0) return { kind: 'win', line: WINLINE[q.char] };
@@ -178,6 +179,11 @@ function winnerScreen(p) {
       draw() {
         txt(`${pname(p)} escaped the drawer!`, W / 2, 70, 52, '#fff', 'center', 10);
         txt(G.finalPick ? 'Time ran out, and The Hand picked the most-loved thing in the drawer.' : 'They made it out the way out. Everyone else stays in the junk.', W / 2, 125, 22, INK);
+        // what each account takes home: leftover coins into the bank, fans into fame
+        banked.forEach((b, k) => { const x = W / 2 + (k - (banked.length - 1) / 2) * 300, q = profLoad()[b.prof];
+          panel(x - 140, 152, 280, 70, 'rgba(255,244,224,0.95)', COLORS[b.seat], 12, 4);
+          txtFit(q.name, x, 170, 17, INK, 260); txt(`+${b.banked} coins banked · +${b.fame} fame`, x, 192, 15, '#8a5a00');
+          txt(b.levelUp ? `LEVEL UP! Now level ${b.level}` : `Level ${b.level}`, x, 211, 13, b.levelUp ? '#1f8a3a' : '#5a4636'); });
         standings.forEach((q, i) => {
           const x = 220 + i * 280, y = 560;
           glass(x - 120, y - 50, 240, 160, COLORS[q.seat]);
@@ -241,10 +247,12 @@ function titleScreen() {
       update(dt) {
         t += dt;
         if (t > 0.3 && (anyDevPressed('ap') || anyDevPressed('sp'))) { sfx('ok'); res(); }
+        else if (t > 0.3 && anyDevPressed('yp')) { sfx('ok'); res('records'); }
       },
       draw() {
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
         if ((T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap A to start' : 'Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
+        panel(W - 250, 18, 232, 40, 'rgba(255,244,224,0.9)', INK, 12, 3); txt('Y: THE TOY BOX (records)', W - 134, 38, 15, INK);
         txt(TOUCHUI ? 'The ❚❚ button pauses during a game' : AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
@@ -269,6 +277,7 @@ function joinScreen() {
     const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0 }));
     let turnsI = 1, t = 0;
     const takenBy = (ci, except) => slots.some(s => s !== except && s.dev && s.ready && s.char === ci);
+    const acctTaken = (a, except) => slots.some(s => s !== except && s.dev && s.stage !== 'acct' && s.stage !== 'name' && s.acct === a);
     const sx = i => W / 2 + (i - 1.5) * 300;
     scene = {
       update(dt) {
@@ -276,16 +285,25 @@ function joinScreen() {
         for (const d of DEVICES) {
           const i = IN[d], slot = slots.find(s => s.dev === d);
           if (!slot) {
-            if (i.ap && t > 0.3) { const free = slots.find(s => !s.dev); if (free) { free.dev = d; free.char = slots.indexOf(free) * 3 % CAST.length; while (takenBy(free.char, free)) free.char = (free.char + 1) % CAST.length; sfx('ok'); } }
+            if (i.ap && t > 0.3) { const free = slots.find(s => !s.dev); if (free) { free.dev = d; free.char = slots.indexOf(free) * 3 % CAST.length; while (takenBy(free.char, free)) free.char = (free.char + 1) % CAST.length; free.stage = 'acct'; free.acct = [0, 1, 2, 3].find(a => !acctTaken(a, free)) ?? 0; sfx('ok'); } }
             continue;
           }
+          if (slot.stage === 'acct') {                       // pick account 1-4 (Y renames it)
+            const cyc = k => { let a = slot.acct; for (let n = 0; n < 4; n++) { a = (a + k + 4) % 4; if (!acctTaken(a, slot)) break; } slot.acct = a; sfx('sel'); };
+            if (i.u) cyc(-1); if (i.dn) cyc(1);
+            if (i.yp) { slot.stage = 'name'; slot.kb = { text: profLoad()[slot.acct].name, r: 0, c: 0 }; sfx('ok'); }
+            else if (i.ap && !acctTaken(slot.acct, slot)) { slot.stage = 'char'; sfx('ok'); }
+            else if (i.bp) { slot.dev = null; slot.stage = null; sfx('no'); }
+            continue;
+          }
+          if (slot.stage === 'name') { if (kbInput(slot.kb, i) === 'done') { profLoad()[slot.acct].name = slot.kb.text.trim() || profLoad()[slot.acct].name; profSave(); slot.stage = 'acct'; slot.kb = null; } continue; }
           if (!slot.ready) {
             const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); slot.say = { text: pick(CATCH[CAST[slot.char].id]), t: 0 }; babble(CAST[slot.char].id, 4); };
             if (i.l) step(-1); if (i.r) step(1);
             if (i.u) { slot.hat = (slot.hat + HATS.length - 1) % HATS.length; sfx('sel'); } if (i.dn) { slot.hat = (slot.hat + 1) % HATS.length; sfx('sel'); }
             if (i.yp || i.xp) { slot.tint = (slot.tint + 1) % TINTS.length; sfx('sel'); }
             if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); slot.say = { text: WINLINE[CAST[slot.char].id], t: 0 }; babble(CAST[slot.char].id, 6); }
-            if (i.bp) { slot.dev = null; sfx('no'); }
+            if (i.bp) { slot.stage = 'acct'; sfx('no'); }               // back to the account
           } else {
             if (i.bp) { slot.ready = false; sfx('no'); }
             if (i.u && turnsI < TURN_CHOICES.length - 1) { turnsI++; sfx('sel'); }
@@ -294,18 +312,27 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 440, scale: 1.25, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev && s.stage === 'char').map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 440, scale: 1.25, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
-        txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
+        txt('A to join, pick your account, then your toy (Left/Right), hat (Up/Down), colour (Y) and A to lock in. Empty seats become CPUs.', W / 2, 122, 18, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
           // a clear window in the middle so the toy is easy to see; the info sits on small dark backings above and below it
           panel(x - 135, y - 220, 270, 425, s.dev ? 'rgba(255,248,234,0.04)' : 'rgba(255,248,234,0.16)', COLORS[i], 16, s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
-          txtFit(DEVNAME[s.dev], x, y - 168, 12, '#e9dcc2', 240, 'center', 3);
+          if (s.stage === 'acct') {                           // the account list
+            txt('WHO ARE YOU?', x, y - 160, 18, '#ffe680', 'center', 4);
+            profLoad().forEach((q, a) => { const yy = y - 120 + a * 66, sel = a === s.acct, gone = acctTaken(a, s);
+              panel(x - 118, yy, 236, 56, gone ? 'rgba(90,80,70,0.6)' : sel ? '#fff4e0' : 'rgba(255,244,224,0.6)', sel ? COLORS[i] : INK, 10, sel ? 4 : 2);
+              txtFit(q.name, x, yy + 18, 17, gone ? '#5a4636' : INK, 210); txt(gone ? 'taken' : `Lv ${profLevel(q)} · ${q.games} games · ${q.wins} wins`, x, yy + 40, 12, '#5a4636'); });
+            txtFit('▲▼ pick · A choose · Y rename · B leave', x, y + 168, 13, '#e9dcc2', 250, 'center', 3);
+            return;
+          }
+          if (s.stage === 'name') { txt('RENAME ' + (s.acct + 1), x, y - 160, 18, '#ffe680', 'center', 4); kbDraw(s.kb, x, y - 120); return; }
+          txtFit(profLoad()[s.acct].name + ' · ' + DEVNAME[s.dev], x, y - 168, 12, '#e9dcc2', 240, 'center', 3);
           rr(x - 122, y - 158, 244, 44, 10); ctx.fillStyle = 'rgba(20,12,6,0.5)'; ctx.fill();
           traitBars(CAST[s.char].id, x, y - 145);
           rr(x - 128, y + 70, 256, 128, 12); ctx.fillStyle = 'rgba(20,12,6,0.55)'; ctx.fill();
@@ -327,7 +354,7 @@ function joinScreen() {
       sfx('ok');
       const used = slots.filter(s => s.dev).map(s => s.char);
       const free = shuffle(CAST.map((c, i) => i).filter(i => !used.includes(i)));
-      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, char: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint } } : { dev: null, cpu: true, char: CAST[free.shift()].id, look: randomLook() });
+      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, prof: s.acct, char: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint } } : { dev: null, cpu: true, char: CAST[free.shift()].id, look: randomLook() });
       res(TURN_CHOICES[turnsI]);
     }
   });
@@ -376,7 +403,7 @@ async function main() {
       SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook() }));
       turns = +(Q.get('turns') || 10);
     } else {
-      await titleScreen();
+      if ((await titleScreen()) === 'records') { await recordsScreen(); continue; }   // the records suite, then back to the title
       turns = await joinScreen();
       await howToPlay(turns);                      // the rules, every game: three pages, everyone confirms each one
     }
@@ -398,6 +425,7 @@ function howToPlay(turns) {
       ['2', '#ffd84d', 'Get on the WAY OUT path.', 'With the fans, step onto a gate: the CRACK, the GATE or the ASH CHUTE. Or pay 20 coins to CALL THE HAND.'],
       ['3', '#7dff8a', 'Reach WAY OUT first.', 'Walk the way-out path to the opening. The first toy through it WINS THE GAME.'],
       ['!', '#ff9a8a', `After ${turns} turns: OVERTIME.`, 'Nobody leaves without the fans. Anyone who has them is put straight on the way out.'],
+      ['💰', '#ffd24a', 'Leftovers are kept.', 'At the end, your leftover coins go into your account\'s bank (saved for the toy shop, coming soon) and your fans become fame that levels your account up.'],
     ] },
     { title: 'YOUR TURN', sub: 'Move, then see where you land.', rows: [
       ['1-6', '#efe2c8', 'Pick a MOVE CARD.', 'Each number once, then your hand refills. Everyone can see what you have left.'],
@@ -430,7 +458,7 @@ function howToPlay(turns) {
         txt(`HOW TO PLAY  ·  ${page + 1} / ${PAGES.length}`, W / 2, 62, 18, '#8a6a4a');
         txt(P.title, W / 2, 104, 50, '#b03a5b', 'center', 0); txt(P.sub, W / 2, 146, 21, INK);
         P.rows.forEach(([ic, col, head, body], k) => {
-          const y = 200 + k * 92;
+          const y = 190 + k * (P.rows.length > 4 ? 74 : 92);
           ctx.beginPath(); ctx.arc(196, y + 14, 30, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
           txtFit(ic, 196, y + 15, 24, INK, 50);
           txt(head, 248, y, 25, INK, 'left'); wrapText(body, 880, 18).slice(0, 2).forEach((l, j) => txt(l, 248, y + 30 + j * 22, 18, '#5a4636', 'left'));
