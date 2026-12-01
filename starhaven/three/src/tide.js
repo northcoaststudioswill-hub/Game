@@ -300,6 +300,18 @@
         for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, hgt = [3.6, 1.4, 3.6, 2.2, 3.6, 0.8, 2.8][k], co = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, hgt, 10), S.gfx.texMat('#f0e8d8', 'stone', 1, 2)); S.gfx.ink(co, 0.6); co.position.set(TX + x + Math.cos(a) * 4.2, y + 0.3 + hgt / 2, z + Math.sin(a) * 4.2); scene.add(co); S.world.circle(TX + x + Math.cos(a) * 4.2, z + Math.sin(a) * 4.2, 0.45, hgt); }
         const bowl = M(new THREE.CylinderGeometry(1.1, 0.7, 0.8, 16), '#d8ccb8', { inkW: 0.5 }); bowl.position.set(TX + x, y + 0.7, z); scene.add(bowl); S.world.circle(TX + x, z, 1.1, 1);
         const wtr = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), S.gfx.glow('#9fe8ff', 0.85)); wtr.rotation.x = -Math.PI / 2; wtr.position.set(TX + x, y + 1.12, z); scene.add(wtr); const gl = S.gfx.glowSprite('#9fe8ff', 3, 0.5); gl.position.set(TX + x, y + 1.6, z); scene.add(gl); Td.shrineGlow = gl; }
+      // the wreck's leavings on the bar: barrels, crates, planks, weed
+      for (let k = 0; k < 14; k++) { const a = k * 2.4, r = 5 + (k * 3.7) % 8, x = BAR.x + Math.cos(a) * r, z = BAR.z + Math.sin(a) * r, y = Td.height(TX + x, z); let o;
+        if (k % 4 === 0) { o = M(new THREE.CylinderGeometry(0.4, 0.4, 0.9, 10), '#7a5a3a', { inkW: 0.5 }); o.rotation.set(k % 8 ? Math.PI / 2 : 0, a, 0); }
+        else if (k % 4 === 1) { o = M(new THREE.BoxGeometry(0.8, 0.7, 0.8), '#9a7a50', { inkW: 0.5 }); o.rotation.set(0.2, a, 0.1); }
+        else if (k % 4 === 2) { o = M(new THREE.BoxGeometry(0.3, 0.08, 2.6), '#6a4a32', { ink: false }); o.rotation.y = a; }
+        else { o = M(new THREE.ConeGeometry(0.4, 0.5, 5), '#3a5a3a', { ink: false }); }
+        o.position.set(TX + x, y + 0.25, z); scene.add(o); }
+      // crabs on the wet sand, scuttling off sideways when she comes near
+      Td.crabs = []; for (let k = 0; k < 16; k++) { const a = -2.6 + k * 0.33 + Math.sin(k) * 0.1; if (Math.cos(a) < -0.6 && Math.sin(a) > -0.5) continue; const r = shoreR(a) + 1.4, x = Math.cos(a) * r, z = 10 + Math.sin(a) * r;
+        const g = new THREE.Group(), bd = M(new THREE.SphereGeometry(0.16, 8, 6), '#d8503a', { ink: false }); bd.scale.set(1.3, 0.55, 1); g.add(bd);
+        for (const sx of [-1, 1]) { const cl = M(new THREE.SphereGeometry(0.07, 6, 4), '#e86a4a', { ink: false }); cl.position.set(sx * 0.2, 0.02, 0.14); g.add(cl); }
+        g.position.set(TX + x, Td.height(TX + x, z) + 0.06, z); scene.add(g); Td.crabs.push({ g, x, z, a, t: k }); }
       // tide pools and driftwood in the cove, and an old anchor half in the sand
       for (const [x, z, r] of [[136, 22, 1.4], [134, 37, 1.1], [146, 40, 0.9]]) { const tp = new THREE.Mesh(new THREE.CircleGeometry(r, 16), S.gfx.glow('#6ac8e0', 0.7)); tp.rotation.x = -Math.PI / 2; tp.position.set(TX + x, Td.height(TX + x, z) + 0.03, z); scene.add(tp); }
       for (const [x, z, r] of [[130, 14, 0.6], [148, 20, 2.1], [128, 42, 1.3]]) { const dw = M(new THREE.CylinderGeometry(0.18, 0.24, 3.4, 6), '#a89880', { inkW: 0.4 }); dw.rotation.set(Math.PI / 2, r, 0); dw.position.set(TX + x, Td.height(TX + x, z) + 0.18, z); scene.add(dw); }
@@ -395,6 +407,9 @@
     if (Td.sea) Td.sea.position.y = WATER + Math.sin(t * 0.6) * 0.05;
     if (Td.birds) for (const b of Td.birds) { const a = t * b.sp + b.ph; b.g.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.7 + b.ph) * 1.2, b.cz + Math.sin(a) * b.r); b.g.rotation.y = -a; const f = Math.sin(t * 7 + b.ph) * 0.5; b.g.userData[-1].rotation.z = f; b.g.userData[1].rotation.z = -f; }
     if (Td.caveGlow) Td.caveGlow.material.opacity = 0.18 + 0.08 * Math.sin(t * 1.1);
+    if (Td.crabs) { const p = A().player; for (const c of Td.crabs) { c.t += dt; const dx = c.g.position.x - p.pos.x, dz = c.g.position.z - p.pos.z, d = Math.hypot(dx, dz);
+        let sp = Math.sin(c.t * 0.7) > 0.7 ? 0.6 : 0; if (d < 3.5) sp = 3; if (sp) { const ta = Math.atan2(dz, dx) + (d < 3.5 ? 0 : Math.sin(c.t)), side = Math.sign(Math.sin(c.t * 0.3)) || 1, nx = c.g.position.x + Math.cos(ta) * sp * dt * side, nz = c.g.position.z + Math.sin(ta) * sp * dt * side;
+          if (Math.abs(edgeOf(nx - TX, nz)) < 4) { c.g.position.x = nx; c.g.position.z = nz; c.g.position.y = Td.height(nx, nz) + 0.06; } } c.g.rotation.y = Math.sin(c.t * 3) * 0.2; } }
     if (Td.bobs) Td.bobs.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.1 + i) * 0.05; b.position.y = WATER - 0.48 + Math.sin(t * 1.3 + i * 2) * 0.05; });
     if (Td.foam) Td.foam.material.opacity = 0.32 + 0.2 * Math.sin(t * 0.9);
     if (Td.fire) { Td.fire.material.opacity = 0.55 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3); if (Math.random() < dt * 6) S.fx.mote(V(Td.fire.position.x, Td.fire.position.y + 0.3, Td.fire.position.z), '#ffb060', 0.12, 0.8); }

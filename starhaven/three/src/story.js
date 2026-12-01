@@ -1297,11 +1297,11 @@
     ['keeper', 'folk1', { top: '#3a7ab8', topD: '#24507a' }, -158, -7.5, Math.PI],
     ['baker', 'maid', { top: '#f0c878', topD: '#c89848' }, -137, 29.5, 0],
     ['coral', 'folk4', { top: '#6ab8e8', topD: '#3a7ab8', hair: '#3a2a20', hairD: '#1a120c', hairL: '#5a4030' }, -104, -76, 0.7],
-    ['brannoc', 'folk3', { top: '#4a6a8a', topD: '#2a4a6a' }, -9, -130, 0]];
+    ['brannoc', 'folk3', { top: '#4a6a8a', topD: '#2a4a6a' }, -9, -130, 0], ['hm1', 'folk1', { top: '#6a8a9a', topD: '#4a6a7a' }, -4, -136.2, Math.PI]];
   // Halcyon's people about their day: along the streets between the rows of houses, and up and down the quay
   const TWALK = [['tw1', 'folk2', { top: '#e8a050', shawl: '#6ab8e8' }, [[-180, -46], [-128, -46]]], ['tw2', 'folk1', { top: '#3a5a7a' }, [[-128, -28], [-178, -28]]], ['tw3', 'maid', { top: '#f0a0b8', topD: '#c87890' }, [[-180, 44], [-128, 44]]],
-    ['tw4', 'folk3', { top: '#8a6a4a' }, [[-117, -58], [-117, -36]]], ['tw5', 'lady', { top: '#a8d8c8', topD: '#78a898', hair: '#4a3020', hairD: '#2a1a10', hairL: '#6a4a30' }, [[-178, 59], [-128, 59]]]];
-  const TWSAY = { tw1: ['Fresh off the boats this morning! Well. Yesterday morning.', 'Did you see the Vault move? My whole stall shook.'], tw2: ['Mind the canal edge, my lady. Folk fall in every festival.', 'Three chains and it\'s always been three. Something\'s changing.'],
+    ['tw4', 'folk3', { top: '#8a6a4a' }, [[-117, -58], [-117, -36]]], ['hm2', 'folk4', { top: '#e8a050', hair: '#c86a30' }, [[-24, -138], [-2, -142], [16, -137], [-8, -147]]], ['tw5', 'lady', { top: '#a8d8c8', topD: '#78a898', hair: '#4a3020', hairD: '#2a1a10', hairL: '#6a4a30' }, [[-178, 59], [-128, 59]]]];
+  const TWSAY = { hm1: ['Mending, always mending. The sea takes a little of every net, every night. Fair\'s fair.', 'Something\'s loose out there. The water\'s sitting different.'], hm2: ['Are you the painter? Paint me a crab! A big one!', 'I saw it MOVE. The palace in the sky. It moved!'], tw1: ['Fresh off the boats this morning! Well. Yesterday morning.', 'Did you see the Vault move? My whole stall shook.'], tw2: ['Mind the canal edge, my lady. Folk fall in every festival.', 'Three chains and it\'s always been three. Something\'s changing.'],
     tw3: ['Flowers for the lady? No? For the gentleman, then.', 'They say the drowned men came up out of the cave this spring. I don\'t go east any more.'], tw4: ['Can\'t stop, my lady, the tide waits for no one. Ha. Tide.', 'Your ship\'s the violet one? Lovely lines. Terrible colour.'],
     tw5: ['Halcyon is lovelier at night. The canals light up.', 'My grandmother said the Vault would fall one day and everyone would be rich. She was not a reliable woman.'] };
   const TFIVE = { caelum: [-114, 5, Math.PI / 2], iris: [-118, -22, Math.PI / 2], vesper: [-120, 47, Math.PI / 2] };
