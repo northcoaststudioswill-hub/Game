@@ -45,9 +45,17 @@
   const setFlag = (k, id, v) => { const s = st(); s[k] = s[k] || {}; s[k][id] = v == null ? 1 : v; S.save.put('tide', s); };
   Td.state = st; Td.flag = flag; Td.setFlag = setFlag;
   const onBridge = (lx, z) => Td.BRIDGES.some(b => flag('bridged', b.id) && segDist(lx, z, b.a, b.b) < 1.35);
+  // after the Vault falls: its sunken half makes an island of rubble in the middle of the bay, and the sea it held runs
+  // in currents from the shores out to it; she can walk on a current, and it carries her the way she is going
+  const ISLE = { x: 0, z: 10, r: 13 };
+  Td.CURRENTS = [{ id: 'pier', a: [-78, 0], b: [-12.5, 7] }, { id: 'east', a: [12.5, 8], b: [126, 28] }, { id: 'bar', a: [6, -2], b: [26, -27] }, { id: 'north', a: [-1, 23], b: [-8, 119] }];
+  const onIsle = (lx, z) => Td.after && Math.hypot(lx - ISLE.x, z - ISLE.z) < ISLE.r;
+  const onCurrent = (lx, z) => Td.after && Td.CURRENTS.find(c => segDist(lx, z, c.a, c.b) < 1.4);
   Td.height = function (x, z) {
     const lx = x - TX; if (Math.abs(lx) > R || Math.abs(z) > R) return -2;
     if (inR(PIER, lx, z)) return 0.9;
+    if (onIsle(lx, z)) return 0.5 + (1 - Math.hypot(lx - ISLE.x, z - ISLE.z) / ISLE.r) * 0.8;
+    if (Td.after && seaAt(lx, z) && onCurrent(lx, z)) return 0.15;
     if (Td.CITY_BRIDGES.some(c => inR(c, lx, z))) return 0.75;
     if (seaAt(lx, z)) return onBridge(lx, z) ? 0.3 : -1.2;
     const db = Math.hypot(lx - BAR.x, z - BAR.z); if (db < BAR.r) return 0.25 + (1 - db / BAR.r) * 0.6;
@@ -63,8 +71,29 @@
   Td.blocked = function (x, z) {
     const lx = x - TX; if (Math.abs(lx) > R - 3 || Math.abs(z) > R - 3) return true;
     if (inR(PIER, lx, z) || Td.CITY_BRIDGES.some(c => inR(c, lx, z))) return false;
+    if (onIsle(lx, z) || (seaAt(lx, z) && onCurrent(lx, z))) return false;
     if (seaAt(lx, z)) return !onBridge(lx, z);
     return false;
+  };
+  Td.onCurrent = (x, z) => onCurrent(x - TX, z);
+  // the after: built the first time it is wanted
+  Td.buildAfter = function () {
+    if (Td.afterBuilt || !Td.built) return; Td.afterBuilt = true; const scene = Td.scene, put = (o, lx, z, y, r) => { o.position.set(TX + lx, y, z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    if (Td.vaultG) Td.vaultG.visible = false; for (const k in Td.chains || {}) Td.chains[k].visible = false;
+    // the island: rubble, a tilted hall half under the water, two towers leaning out of the sea
+    const isle = new THREE.Mesh(new THREE.CircleGeometry(ISLE.r, 28), new THREE.MeshToonMaterial({ color: '#8a90a8', gradientMap: S.gfx.gmap })); isle.rotation.x = -Math.PI / 2; put(isle, ISLE.x, ISLE.z, 0.45);
+    const hall = M(new THREE.BoxGeometry(16, 9, 12), '#8a98b8', { inkW: 1.2 }); hall.rotation.set(0.25, 0.6, -0.18); put(hall, ISLE.x + 4, ISLE.z + 7, 1.5);
+    for (const [dx, dz, rz] of [[-9, 4, 0.4], [7, -6, -0.5]]) { const t = M(new THREE.CylinderGeometry(2.2, 2.6, 16, 10), '#8a98b8', { inkW: 0.9 }); t.rotation.z = rz; put(t, ISLE.x + dx, ISLE.z + dz, 3.5); const c = M(new THREE.ConeGeometry(3, 5, 10), '#3a6aa8', { inkW: 0.8 }); c.rotation.z = rz; put(c, ISLE.x + dx - Math.sin(rz) * 8, ISLE.z + dz, 3.5 + Math.cos(rz) * 9.5); }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, rk = M(new THREE.DodecahedronGeometry(0.6 + (i % 3) * 0.4, 0), '#7a8098', { inkW: 0.5 }); put(rk, ISLE.x + Math.cos(a) * (ISLE.r - 1), ISLE.z + Math.sin(a) * (ISLE.r - 1), 0.6, i); }
+    S.world.box(TX + ISLE.x + 4, ISLE.z + 7, 7, 5, 0.6, 8);
+    // the currents: strips of moving sea-light with chevrons running along them
+    const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(120,210,255,0.35)'; g.fillRect(0, 0, 32, 64); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(4, 40); g.lineTo(16, 24); g.lineTo(28, 40); g.stroke();
+    const tex = new THREE.CanvasTexture(c); tex.wrapT = THREE.RepeatWrapping; Td.currentTex = [];
+    for (const cu of Td.CURRENTS) { const len = Math.hypot(cu.b[0] - cu.a[0], cu.b[1] - cu.a[1]), ang = Math.atan2(cu.b[0] - cu.a[0], cu.b[1] - cu.a[1]), t = tex.clone(); t.needsUpdate = true; t.repeat.set(1, len / 3); Td.currentTex.push(t);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, len), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, ang, 0); m.rotation.y = ang + Math.PI; put(m, (cu.a[0] + cu.b[0]) / 2, (cu.a[1] + cu.b[1]) / 2, -0.45); }
+    // the chests she missed, on the rubble
+    Td.leftM = {}; const left = S.vault.chestsLeft(); left.forEach((ch, i) => { const a = i / Math.max(1, left.length) * Math.PI * 2 + 0.3, x = ISLE.x + Math.cos(a) * 7.5, z = ISLE.z + Math.sin(a) * 7.5 - 2; const gg = new THREE.Group(); put(gg, x, z, Td.height(TX + x, z));
+      const box = M(new THREE.BoxGeometry(1.0, 0.6, 0.7), '#5a3a2a', { inkW: 0.7 }); box.position.y = 0.3; gg.add(box); const lid = M(new THREE.BoxGeometry(1.04, 0.22, 0.74), '#7a4a2a', { inkW: 0.7 }); lid.position.y = 0.7; gg.add(lid); gg.rotation.y = -a + Math.PI / 2; Td.leftM[ch.id] = { g: gg, lid, x, z, c: ch }; });
   };
   Td.clamp = (x, z) => [S.clamp(x, TX - R + 3, TX + R - 3), S.clamp(z, -R + 3, R - 3)];
   Td.camWall = (x, y, z) => y < Td.height(x, z) + 0.35;   // the cliffs and the headland stop the camera's ray
@@ -262,6 +291,9 @@
     if (Td.vaultG) { Td.vaultG.rotation.y = Math.sin(t * 0.05) * 0.06; const y = Td.vaultTarget; if (y != null && Math.abs(Td.vaultG.position.y - y) > 0.05) { Td.vaultG.position.y = S.damp(Td.vaultG.position.y, y, 0.6, dt); Td.relink = (Td.relink || 0) + dt; if (Td.relink > 0.15) { Td.relink = 0; Td.vaultLook(); } } }
     for (let i = 0; i < (Td.glassM || []).length; i++) { const g = Td.glassM[i]; g.visible = !flag('glass', i); if (g.visible) g.material.opacity = 0.5 + 0.4 * Math.max(0, Math.sin(t * 2.2 + i)); }
     if (Td.bellM) Td.bellM.visible = !flag('got', 'bell');
+    if (Td.after && Td.currentTex) { for (const tx of Td.currentTex) tx.offset.y -= dt * 1.6; const p = A().player, cu = !p.air && onCurrent(p.pos.x - TX, p.pos.z);
+      if (cu && p.control && seaAt(p.pos.x - TX, p.pos.z)) { const dx = cu.b[0] - cu.a[0], dz = cu.b[1] - cu.a[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, sgn = (Math.sin(p.yaw) * ux + Math.cos(p.yaw) * uz) >= 0 ? 1 : -1, nx = p.pos.x + ux * sgn * 9 * dt, nz = p.pos.z + uz * sgn * 9 * dt;
+        if (!Td.blocked(nx, nz)) { p.pos.x = nx; p.pos.z = nz; } if (Math.random() < dt * 20) S.fx.mote(V(p.pos.x, 0.3, p.pos.z), '#9fe8ff', 0.3, 0.6); } }
     fightTick();
   };
 })(window.SH);

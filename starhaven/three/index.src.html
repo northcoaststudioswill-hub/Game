@@ -98,6 +98,9 @@ body.touch #touch { display: block; }
 .btn[data-act="lock"] { right: calc(max(24px, env(safe-area-inset-right)) + 170px); bottom: 20px; width: 50px; height: 50px; font-size: 9px; }
 .btn[data-act="paint"] { right: calc(max(24px, env(safe-area-inset-right)) + 162px); bottom: 86px; width: 56px; height: 56px; display: none; }
 body.can-paint .btn[data-act="paint"] { display: grid; }
+.btn[data-act="swap"] { right: calc(max(24px, env(safe-area-inset-right)) + 176px); bottom: 150px; width: 34px; height: 34px; font-size: 16px; display: none; }
+body.can-paint.paint-many .btn[data-act="swap"] { display: grid; }
+body.paint-tide .btn[data-act="paint"] { background: radial-gradient(circle at 40% 35%, #6ab8e8, #24507a); }
 .btn[data-act="paint"] .ink { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; display: flex; gap: 3px; }
 .btn[data-act="paint"] .ink i { width: 9px; height: 9px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #2a2440; box-shadow: 0 0 0 1px var(--ink); overflow: hidden; position: relative; }
 .btn[data-act="paint"] .ink i b { position: absolute; inset: 0; background: linear-gradient(135deg, #fff0c0, #ffb84a); transform-origin: left bottom; }
@@ -195,6 +198,7 @@ body.talking #touch { display: none !important; }
   .btn[data-act="interact"] { right: 92px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); width: 52px; height: 52px; }
   .btn[data-act="lock"] { right: 160px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 40px); width: 44px; height: 44px; font-size: 8.5px; }
   .btn[data-act="paint"] { right: 156px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 96px); width: 50px; height: 50px; }
+  .btn[data-act="swap"] { right: 164px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 152px); }
   .btn[data-act="pause"] { top: max(10px, env(safe-area-inset-top)); right: 10px; }
   #dialog { width: 94vw; bottom: max(12px, env(safe-area-inset-bottom)); padding: 10px 12px 18px 10px; gap: 10px; max-height: 46vh; overflow-y: auto; }
   #d-face { width: 64px; height: 64px; } #d-text { font-size: 15.5px; } .choice { font-size: 14px; padding: 9px 10px; }
@@ -352,6 +356,7 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
   <div class="btn" data-act="interact">TALK</div>
   <div class="btn" data-act="lock">LOCK</div>
   <div class="btn" data-act="paint">PAINT</div>
+  <div class="btn" data-act="swap" aria-label="Switch paint">&#8644;</div>
 </div>
 <div class="btn" data-act="pause" id="menu-btn" style="position:fixed;z-index:4">MENU</div>
 <div id="menu"><div class="card"></div></div>

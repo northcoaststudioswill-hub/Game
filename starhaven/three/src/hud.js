@@ -54,8 +54,8 @@
     const open = things.filter(t => !t.done && !t.hidden && !/^n\d|^cat|^alt-/.test(t.id));
     if (St.step === 'home' || St.step == null) { const sn = open.filter(t => /^s\d/.test(t.id)); if (sn.length) return near(sn); }
     if (St.step === 'hub') return St.hubTarget && St.hubTarget();
-    if ((St.step === 'tide' || St.step === 'tideNight') && S.tide.built) { const Td = S.tide, TX = Td.TX; if (Td.fight) return null;
-      const t = things.find(q => /^t-(lamp|glass|chain|up)/.test(q.id)); if (t) return { x: t.x, z: t.z, y: S.world.height(t.x, t.z) + 2.2 };
+    if ((St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideAfter') && S.tide.built) { const Td = S.tide, TX = Td.TX; if (Td.fight) return null;
+      const ts = things.filter(q => /^t-(lamp|glass|chain|up|left)/.test(q.id)), t = ts.length ? near(ts) : things.find(q => q.id === 't-board'); if (t) return { x: t.x, z: t.z, y: S.world.height(t.x, t.z) + 2.2 };
       const left = Td.ORDER.filter(k => !Td.won(k)).map(k => { const s = Td.SITES[k]; if (k === 'wreck') { const b = things.find(q => /^t-b-/.test(q.id)); if (b) return { x: b.x, z: b.z, y: 1.8 }; } return { x: TX + s.at[0], z: s.at[1], y: S.world.height(TX + s.at[0], s.at[1]) + 3 }; });
       return left.length ? near(left) : null; }
     if (St.step === 'hum') return { x: 114, z: 0, y: 3 };

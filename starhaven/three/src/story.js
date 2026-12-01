@@ -46,7 +46,7 @@
   };
 
   // ---- what is close enough to talk to or look at
-  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub', 'tide', 'tideNight'].indexOf(St.step) >= 0 || St.step == null;
+  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub', 'tide', 'tideNight', 'tideAfter'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
@@ -205,8 +205,8 @@
     }
     if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
     if (name === 'down' && St.step === 'vault') { await run(vaultDown); return; }
-    if (name === 'down' && (St.step === 'tide' || St.step === 'tideNight')) { await run(tideDown); return; }
-    if (St.step === 'vault' || St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideFall' || St.step === 'tideEnd') return;
+    if (name === 'down' && (St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideAfter')) { await run(tideDown); return; }
+    if (St.step === 'vault' || St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideFall' || St.step === 'tideEnd' || St.step === 'tideAfter') return;
     if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'lib') { await libEvent(name, w); return; }
     if (St.step === 'tether') { await tetherEvent(name, w); return; }
@@ -235,7 +235,7 @@
     watchdog(dt);
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
-    S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'tide' ? (S.tide.fight ? 'tidefight' : St.step === 'tideNight' ? 'vault' : 'tide') : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
+    S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'tide' ? (S.tide.fight ? 'tidefight' : St.step === 'tideNight' || St.step === 'tideFall' || St.step === 'tideEnd' ? 'vault' : 'tide') : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
     puzTick(); S.audio.bedTick(ar.id === 'road' ? 'hollowmere' : ar.id, dt); if (!St.busy && S.side && ({ ring: S.ring.built, library: S.lib.built, roofs: S.roofs.built, wall: S.wall.built, house: S.house.built, starhaven: St.step === 'hub' })[ar.id]) S.side.offer(ar.id); { const near = A().wolves.some(w => !w.dead && !w.noTarget && w.state !== 'shattered' && w.state !== 'idle' && w.pos.distanceTo(p.pos) < 16); S.audio.combat = S.clamp(S.audio.combat + (near ? dt * 2 : -dt * 0.4), 0, 1); }
     S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' || ar.id === 'ashyard' || ar.id === 'ring' || ar.id === 'library' || ar.id === 'roofs' || ar.id === 'wall' || ar.id === 'house' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); S.cam.revealK = 1; }
@@ -1259,9 +1259,24 @@
     if (c === 0) await lines([['tidelord', 'Then the Tide is no friend of the Dusk. Not tonight, and not for a long time. Take your ship and go.', 'fierce'], ['caelum', 'It never was, my lord. But I\'m sorry for your grandfather.', 'sad'], ['nerys', 'Go. Quickly. I\'ll talk to him.']]);
     else if (c === 1) await lines([['narr', 'He looks at the case in her hand a long time. He does not take it.'], ['tidelord', 'No. I don\'t want anything he held on to like that. Read it, then. And tell me, one day, what was worth two hundred years.', 'sad'], ['nerys', 'Thank you.', 'smile']]);
     else await lines([['tidelord', 'A bargain. With the Dusk.', 'fierce'], ['nerys', 'Cousin.'], ['tidelord', '...When the war is done. Not before. And until then you will not set foot in Halcyon again. Any of you.'], ['wren', 'Done.', 'fierce']]);
+    // the morning after: the bay, the sunken half, the currents, until the ship sails
+    S.ui.cine(false); await S.ui.fade(true); Td.setFlag('after', c + 1); S.save.put('tide', Object.assign(S.save.get().tide || {}, { after: c + 1 }));
+    await S.ui.page('THE MORNING AFTER', null, 'The ship sails at noon. Until then the bay is hers: the Vault\'s sunken half lies in the middle of it, and the sea it held still runs in currents between the shores.');
+    S.go('jumpTide'); location.reload();
+  }
+  St.ch3Check = function () {
+    const Td = TT(); if ((S.save.get().sparks || {})['ch3:all']) return true;
+    const done = S.vault.chestsLeft().length === 0 && Td.flag('done', 'coral') && Td.flag('done', 'bell'); if (!done) return false;
+    St.spark('ch3:all'); S.ui.area('EVERYTHING IN THE TIDE', 'every chest of the Vault, every errand of the bay'); return true;
+  };
+  async function tideBoard() {
+    const a = A(), Td = TT(), TX = Td.TX, who = St.tideMate || 'caelum', left = S.vault.chestsLeft().length;
+    if (left) { await lines([[who, 'Ready? There\'s still ' + left + ' chest' + (left > 1 ? 's' : '') + ' out on the wreck. We can wait.']]); const c = await S.ui.choose(['Sail now', 'Not yet']); if (c === 1) return; }
+    if (St.ch3Check() && !Td.flag('said', 'all')) { Td.setFlag('said', 'all'); await lines([['nerys', 'You went through every room of it. Every one. My cousin will be furious. I am going to tell him at dinner.', 'smile']]); }
+    S.ui.cine(true); await S.ui.fade(true);
     // the hook: on the voyage home, Iris reads the threads
-    await S.ui.fade(true); S.cam.move(v3(TX - 70, 4, 16), v3(TX - 82, 2, -6), v3(TX - 72, 4.4, 14), v3(TX - 82, 2.4, -6), 8, 46); await S.ui.fade(false);
-    await lines([['narr', 'Later, at sea, with Halcyon a line of small lights behind them, Iris comes up on deck in a blanket and sits beside Wren without a word for a long time.'],
+    S.cam.move(v3(TX - 70, 4, 16), v3(TX - 82, 2, -6), v3(TX - 72, 4.4, 14), v3(TX - 82, 2.4, -6), 8, 46); await S.ui.fade(false);
+    await lines([['narr', 'Later, at sea, with Halcyon a thin white line behind them, Iris comes up on deck in a blanket and sits beside Wren without a word for a long time.'],
       ['iris', 'I looked at the threads again. The Iron King\'s glass. All year it\'s been going north, toward the Dawn.', 'worry'], ['wren', 'And now?', 'ask'],
       ['iris', 'Now it\'s turned. It knows what we took. It\'s coming for Starhaven.', 'worry'],
       [who === 'iris' ? 'caelum' : who, 'Then we\'d better get home first.', 'fierce']]);
@@ -1306,8 +1321,9 @@
     const who = St.closest(); St.tideMate = who;
     for (const id of new Set(['caelum', 'iris', 'vesper', who])) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, id, 0, 0, 0);
       Object.assign(n, { hidden: false, fixed: id !== who, pose: null, walkTo: null, follow: id === who, talk: tideTalk }); const at = TFIVE[id] || [-112, 4, 0]; n.pos.set(TX + at[0], Td.height(TX + at[0], at[1]), at[1]); n.yaw = at[2]; n.home = at[2]; n.talkR = id === who ? 1.3 : 2.6; }
-    const night = Td.freedCount() >= 3; if (night) { St.step = 'tideNight'; St.forceHour = 'starhaven'; }
-    S.gfx.setHour(night ? 'starhaven' : 'tide'); St.hourNow = night ? 'starhaven' : 'tide'; St.hourK = 1;
+    const after = !!sv.after, night = !after && Td.freedCount() >= 3; if (night) { St.step = 'tideNight'; St.forceHour = 'starhaven'; }
+    if (after) { St.step = 'tideAfter'; St.forceHour = 'morning'; Td.after = true; Td.buildAfter(); const lord = a.npcs.find(n => n.id === 'tidelord'); if (lord && sv.after !== 2) lord.hidden = true; }
+    const hr = after ? 'morning' : night ? 'starhaven' : 'tide'; S.gfx.setHour(hr); St.hourNow = hr; St.hourK = 1;
     if (first) {
       await S.ui.page('CHAPTER 3 · THE TIDE\'S BAY', null, 'Wren sent Rowan\'s herald home with her own name. Three days south by sea lies the Tide House: Halcyon, white stone on a warm bay. Thane has remembered, at last, where the other half of the oldest text went. The Tide took it, long ago, and hung it where no one can reach.');
       p.pos.set(TX - 84, Td.height(TX - 84, 0), 0); p.yaw = -Math.PI / 2;
@@ -1336,13 +1352,16 @@
       S.ui.cine(false); S.cam.endCine(0.8); Td.setFlag('met', 'arrival');
       S.ui.tip('The bay is open: go to the chains in any order. The marker points to the nearest; Halcyon\'s people have things to ask too.', 7000);
     } else {
-      const cp = sv.cp; const at = night ? [-84, 0] : cp ? [cp.x, cp.z] : [-104, 0]; p.pos.set(TX + at[0], Td.height(TX + at[0], at[1]), at[1]); p.yaw = night ? Math.PI / 2 : -Math.PI / 2;
+      const cp = sv.cp; const at = after ? [-100, 0] : night ? [-84, 0] : cp ? [cp.x, cp.z] : [-104, 0]; p.pos.set(TX + at[0], Td.height(TX + at[0], at[1]), at[1]); p.yaw = night || after ? Math.PI / 2 : -Math.PI / 2;
       S.ui.cine(false); S.cam.endCine(0.01); await S.ui.fade(false);
+      if (after && !sv.afterSaid) { Td.setFlag('afterSaid', 1); await lines([['narr', 'Morning. Where the Vault hung there is only sky, and in the middle of the bay its sunken half sits in the shallows like a broken crown, the sea it held still running out to it in long bright currents.'],
+        [who, { caelum: 'The ship sails at noon. Until then, the bay\'s yours. Walk on the currents; they\'ll carry you.', garrick: 'Noon, we sail. Go and poke at the wreck if you want. I\'ll be here, eating.', iris: 'Noon. The currents go right out to it. Can we look? Please?', thane: 'We sail at noon. The wreck will have kept things. The first Lord kept everything.', vesper: 'Noon. Don\'t be late.' }[who] || 'We sail at noon.']]);
+        S.ui.tip('The currents carry her the way she walks. Anything she missed in the Vault lies on its sunken half.', 6500); }
     }
     const mate = a.npcs.find(n => n.id === who); if (mate) mate.pos.set(p.pos.x - 1.2, Td.height(p.pos.x - 1.2, p.pos.z - 1.2), p.pos.z - 1.2);
     S.cam.snapBehind(); tideThings(); S.ui.goal(tideGoal());
   }
-  function tideGoal() { const Td = TT(), n = Td.freedCount(); if (n >= 3) return 'The end of the pier: paint the way up into the Vault'; return 'Free the Vault\'s three chains · ' + n + ' of 3'; }
+  function tideGoal() { const Td = TT(), n = Td.freedCount(); if (Td.after) { const l = S.vault.chestsLeft().length; return 'The ship sails at noon: board it at the end of the pier' + (l ? ' · ' + l + ' chest' + (l > 1 ? 's' : '') + ' on the sunken Vault' : ''); } if (n >= 3) return 'The end of the pier: paint the way up into the Vault'; return 'Free the Vault\'s three chains · ' + n + ' of 3'; }
   St.tideGoal = tideGoal;
   // the things she can use out on the bay: bridges, the chains, the lamp, the glass on the anchor, sea-glass, the bell
   function tideThings() {
@@ -1355,7 +1374,10 @@
       St.things.push({ id: 't-chain-' + k, x: TX + cx - (k === 'wreck' ? 0 : 2.4), z: cz - (k === 'wreck' ? 4 : 0), r: 2.6, label: 'LOOSE the chain', fn: () => tideFree(k) }); }
     Td.GLASS.forEach(([x, z], i) => { if (!Td.flag('glass', i)) St.things.push({ id: 't-g' + i, x: TX + x, z, r: 1.6, weak: true, label: 'PICK UP the sea-glass', fn: () => { Td.setFlag('glass', i); S.audio.harp(i, 0.8); const n = Td.GLASS.filter((q, j) => Td.flag('glass', j)).length; S.ui.toast('Sea-glass · ' + n + ' of ' + Td.GLASS.length); tideThings(); } }); });
     if (Td.won('wreck') && !Td.flag('got', 'bell')) St.things.push({ id: 't-bell', x: TX + Td.BELL[0], z: Td.BELL[1], r: 2.0, label: 'TAKE the ship\'s bell', fn: async () => { Td.setFlag('got', 'bell'); S.audio.sfx('chime'); await lines([['narr', 'A ship\'s bell, green with age, its clapper tied with a sailor\'s knot so it would not ring in the deep. A name worn on the lip: BRANNOC.']]); tideThings(); } });
-    if (Td.freedCount() >= 3) St.things.push({ id: 't-up', x: TX - 80, z: 0, r: 2.8, label: 'PAINT the way up into the Vault', fn: tideUp });
+    if (Td.after) { for (const k in Td.leftM || {}) { const L = Td.leftM[k]; if ((S.vault.state().opened || {})[k]) { L.lid.rotation.x = -1.6; continue; }
+        St.things.push({ id: 't-left-' + k, x: TX + L.x, z: L.z - 0.9, r: 2.0, label: 'OPEN the chest', fn: async () => { L.lid.rotation.x = -1.6; await S.vault.claim(L.c); tideThings(); } }); }
+      St.things.push({ id: 't-board', x: TX - 80, z: 0, r: 2.8, label: 'BOARD the ship', fn: tideBoard }); }
+    else if (Td.freedCount() >= 3) St.things.push({ id: 't-up', x: TX - 80, z: 0, r: 2.8, label: 'PAINT the way up into the Vault', fn: tideUp });
     S.ui.goal(tideGoal());
   }
   St.tideThings = tideThings;
@@ -1391,11 +1413,11 @@
     if (id === 'baker') { const p = A().player; p.hp = S.T.hearts; S.ui.wings(); await lines([['baker', 'You look like you\'ve been fighting, love. Here: honey bread, still warm. Eat it, don\'t argue.'], ['narr', 'It is very good bread. She feels better at once.']]); if (k < 3) await lines([['baker', 'My brother fished under the east cliffs till the drowned men came up out of the cave. Big one among them. Mind his shield.']]); return; }
     if (id === 'coral') {
       if (Td.flag('done', 'coral')) { await lines([['coral', 'I\'m making a window out of them. For my room. It\'ll be every colour of the sea.']]); return; }
-      if (glass >= Td.GLASS.length) { Td.setFlag('done', 'coral'); await lines([['coral', 'All of them! The green and the blue and the violet one! You found the violet one!', 'happy'], ['narr', 'Coral lays them out on the sand in a ring, and the late light comes through them in eight colours.']]); St.spark('tide:glass'); return; }
+      if (glass >= Td.GLASS.length) { Td.setFlag('done', 'coral'); await lines([['coral', 'All of them! The green and the blue and the violet one! You found the violet one!', 'happy'], ['narr', 'Coral lays them out on the sand in a ring, and the late light comes through them in eight colours.']]); St.spark('tide:glass'); St.ch3Check(); return; }
       await lines([['coral', 'I\'m collecting sea-glass. There\'s eight good pieces on this bay, I know there is, but I\'m not allowed past the dunes or up the cliffs or out on the bar.'], ['coral', 'If you find them, will you bring them? You\'ve got ' + glass + '. I can see them in your pocket. They glint.']]); return; }
     if (id === 'brannoc') {
       if (Td.flag('done', 'bell')) { await lines([['brannoc', 'Rings true still. Sounds like him.']]); return; }
-      if (Td.flag('got', 'bell')) { Td.setFlag('done', 'bell'); await lines([['narr', 'She puts the bell in the old man\'s hands. He holds it a long time without a word, then unties the knot, and rings it once, out over the water.'], ['brannoc', 'That was my father\'s ship. He went down on the bar when I was a boy. Thank you, my lady. Thank you.', 'sad']]); St.spark('tide:bell'); return; }
+      if (Td.flag('got', 'bell')) { Td.setFlag('done', 'bell'); await lines([['narr', 'She puts the bell in the old man\'s hands. He holds it a long time without a word, then unties the knot, and rings it once, out over the water.'], ['brannoc', 'That was my father\'s ship. He went down on the bar when I was a boy. Thank you, my lady. Thank you.', 'sad']]); St.spark('tide:bell'); St.ch3Check(); return; }
       await lines([['brannoc', 'See the wreck out on the bar? My father\'s. His bell\'s still out there, I\'d swear it; I hear it some nights. Can\'t get out to it, not over the deep water, not with those things on the sand.'], ['brannoc', 'You walk on light, they say. Maybe you could.']]); return; }
     if (TWSAY[id]) { await lines([[id, TWSAY[id][k ? 1 : 0]]]); return; }
     // the Five

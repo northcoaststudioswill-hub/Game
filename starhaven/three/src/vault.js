@@ -201,8 +201,18 @@
     else give(c.give);
     await S.ui.say('narr', c.give === 'lore' ? LORE[c.lore] : text);
     if (c.give === 'tide') { S.paint.learn('tide'); await S.ui.say('narr', 'The PAINT button paints the chosen paint. Switch between them with ' + S.ui.btn('swap') + '.'); }
-    S.gfx.scene.remove(item); p.pose = null; Vt.thingsFor(n); S.ui.goal(goalText());
+    S.gfx.scene.remove(item); p.pose = null; Vt.thingsFor(n); S.ui.goal(goalText()); S.story.ch3Check && S.story.ch3Check();
   }
+  // a chest she missed, found again in the Vault's sunken half (after it falls): what it held, without the room round it
+  Vt.chestsLeft = () => FLOORS.flatMap(f => f.chests).filter(c => !flag('opened', c.id));
+  Vt.chestCount = () => FLOORS.reduce((k, f) => k + f.chests.length, 0);
+  Vt.claim = async function (c) {
+    const p = A().player; setFlag('opened', c.id); S.audio.sfx('creak'); await new Promise(r => setTimeout(r, S.test && S.test.fast ? 60 : 400));
+    const item = S.gfx.glowSprite(c.give === 'spark' ? '#ffe8a8' : '#fff4dc', 1.4, 0.95); item.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z); S.gfx.scene.add(item); p.pose = 'hold-hand'; S.audio.sfx('word');
+    const [title, text] = GIFTS[c.give]; S.ui.area(title, 'from the Vault\'s sunken half');
+    if (c.give === 'spark') S.story.spark && S.story.spark('vault:' + c.id); else if (c.give === 'pearl') { give('pearl'); S.story.applyGifts && S.story.applyGifts(); p.ink = S.T.inkMax; S.ui.wings(); } else if (c.give !== 'key') give(c.give);
+    await S.ui.say('narr', c.give === 'lore' ? LORE[c.lore] : c.give === 'key' ? 'A shell key. No door left in the world for it to open. She keeps it anyway.' : text);
+    S.gfx.scene.remove(item); p.pose = null; S.story.ch3Check && S.story.ch3Check(); };
   async function takeStair(n, st) {
     if (st.to >= FLOORS.length) { await S.ui.say('narr', 'The stair goes on up, into the dark of the library. (The Vault\'s higher floors are still being built.)'); return; }
     await S.ui.fade(true); Vt.clearFoes(); Vt.enter(st.to, st.at ? [st.at[0], st.at[1], Math.PI] : null); await S.ui.fade(false); }
@@ -386,6 +396,6 @@
   P.learn = k => { if (!P.list.includes(k)) P.list.push(k); P.i = P.list.indexOf(k); P.show(); };
   P.current = () => P.list[P.i] || 'ward';
   P.cycle = d => { if (P.list.length < 2) return false; P.i = (P.i + d + P.list.length) % P.list.length; S.audio.sfx('ui'); P.show(); S.ui.toast((P.current() === 'tide' ? 'TIDE' : 'WARD') + ' paint'); return true; };
-  P.show = () => { const b = document.querySelector('#touch .btn[data-act="paint"] .bl'); if (b) b.textContent = P.current() === 'tide' ? 'TIDE' : 'PAINT'; document.body.classList.toggle('paint-tide', P.current() === 'tide'); };
+  P.show = () => { const b = document.querySelector('#touch .btn[data-act="paint"] .bl'); if (b) b.textContent = P.current() === 'tide' ? 'TIDE' : 'PAINT'; document.body.classList.toggle('paint-tide', P.current() === 'tide'); document.body.classList.toggle('paint-many', P.list.length > 1); };
   P.cast = p => { if (P.current() === 'tide') Vt.paintTide(p); else S.ash.paintWard(p); };
 })(window.SH);

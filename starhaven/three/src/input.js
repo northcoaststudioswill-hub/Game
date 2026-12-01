@@ -36,7 +36,7 @@
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; I.held = {}; });
     document.querySelectorAll('.btn').forEach(b => {
       const act = b.dataset.act;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.audio.unlock(); setTouch(); I.use('touch'); b.classList.add('dn'); I.held[act] = true; if (S.ui.key(act)) return; I.press(act); });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.audio.unlock(); setTouch(); I.use('touch'); b.classList.add('dn'); I.held[act] = true; if (S.ui.key(act)) return; if (act === 'swap') { if (S.paint) S.paint.cycle(1); return; } I.press(act); });
       const up = () => { b.classList.remove('dn'); I.held[act] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     });
     function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } I.use('touch'); }

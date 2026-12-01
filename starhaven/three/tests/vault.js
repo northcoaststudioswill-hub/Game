@@ -139,11 +139,26 @@ const { chromium } = require('playwright'); const path = require('path');
   const pier = await advance(() => SH.story.step === 'tideEnd' && !SH.flight.on, 60000); await page.waitForTimeout(600); await snap('found-out');
   check('...down to the pier, where the Lord of the Tide is waiting', pier && await ev(() => SH.world.inTide(SH.actors.player.pos.x) && SH.actors.npcs.some(n => n.id === 'tidelord' && !n.hidden)));
   await advance(() => reloaded, 120000);
-  check('A choice on the pier, kept; Iris\'s threads; the end of Chapter 3', reloaded && await ev(() => SH.save.get().vault.has.half === 1 && !!(SH.save.get().choices || {}).tideEnd));
-  // continue comes back to the Vault
+  check('A choice on the pier, kept; the morning after', reloaded && await ev(() => SH.save.get().vault.has.half === 1 && !!(SH.save.get().choices || {}).tideEnd));
+  // the morning after: CONTINUE comes back to the bay, the Vault's sunken half in the middle of it
   await page.goto(FILE); await page.waitForTimeout(1100); await ev(() => { SH.test.fast = true; SH.settings.textSpeed = 'instant'; }); await page.click('#continue').catch(() => {});
-  const back = await advance(() => SH.story.step === 'vault' && !SH.story.busy, 40000);
-  check('CONTINUE comes back into the Vault, what she found kept', back && await ev(() => SH.vault.has('tide') && SH.vault.has('chart') && SH.paint.list.includes('tide')));
+  const back = await advance(() => SH.story.step === 'tideAfter' && !SH.story.busy && SH.actors.player.control, 60000);
+  check('CONTINUE comes back to the bay the morning after, what she found kept', back && await ev(() => SH.vault.has('tide') && SH.vault.has('half') && SH.tide.after && !SH.tide.vaultG.visible));
+  await snap('morning');
+  const T = await ev(() => { const T = SH.tide, c = T.CURRENTS[0]; return { a: c.a, b: c.b, mid: SH.world.blocked(T.TX + (c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2) }; });
+  check('A current runs from the pier out over the water to the wreck', T.mid === false, T);
+  const rode2 = await ev(() => { const T = SH.tide, c = T.CURRENTS[0], p = SH.actors.player; p.pos.set(T.TX + c.a[0] + 4, 0.15, c.a[1] - 0.2); p.yaw = Math.atan2(c.b[0] - c.a[0], c.b[1] - c.a[1]); p.state = 'free'; p.control = true; const x0 = p.pos.x; SH.test.frozen = true; SH.test.step(60, 1 / 60); SH.test.frozen = false; return p.pos.x - x0; });
+  check('...and it carries her', rode2 > 4, { rode2: +rode2.toFixed(1) });
+  const leftN = await ev(() => SH.vault.chestsLeft().length);
+  for (const id of await ev(() => SH.story.things.filter(t => /^t-left-/.test(t.id)).map(t => t.id))) { await ev(id => { const t = SH.story.things.find(q => q.id === id), p = SH.actors.player; p.pos.set(t.x, SH.world.height(t.x, t.z), t.z); }, id); await page.waitForTimeout(150); await ev(() => SH.story.interact()); await free(); }
+  check('The chests she missed lie on the sunken half, and are hers', leftN > 0 && await ev(() => SH.vault.chestsLeft().length === 0), { leftN });
+  await snap('sunken');
+  reloaded = false; page.once('framenavigated', () => { reloaded = true; });
+  await free(); await ev(() => { const p = SH.actors.player; p.pos.set(SH.tide.TX - 80, 0.9, 0); }); await page.waitForTimeout(300);
+  console.log('   at the pier:', JSON.stringify(await ev(() => ({ near: (SH.story.nearest() || {}).label, busy: SH.story.busy, step: SH.story.step })))); await ev(() => SH.story.interact());
+  const endCard = await advance(() => document.getElementById('page').classList.contains('show') && /END OF CHAPTER 3/.test(document.querySelector('#page h3').textContent), 90000);
+  check('BOARD the ship: Iris\'s threads, and the end of Chapter 3', endCard);
+  await advance(() => reloaded, 30000);
   check('No script errors', errs.length === 0, errs.slice(0, 3));
   console.log(results.filter(Boolean).length + ' of ' + results.length + ' passed'); await b.close();
 })();
