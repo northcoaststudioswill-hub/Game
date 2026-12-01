@@ -99,6 +99,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   - quests: `questStart`, `questProgress`, `questDone`, `achievement`
   - missions: `missionStart`, `missionStep`, `missionDone`, `checkpoint`
   - other: `save`, `load`, `toast` (text), `menu`, `generated`
+- Textures: `"material": "brick"` on any box or ramp, `{ type: 'floor', area, material }` for ground, `"floor": "grass"` for
+  the whole room (core/materials; `kit.materials()` lists them).
 - Toasts are `gb.ui.toast(text)`. The side panel turns them into its notification feed.
 - Sheets (cards over the game) are `gb.ui.sheet(id, title, onOpen, { side | top })`. Menu buttons come from
   `gb.input.action(name, { touch: { label, menu: true } })`.

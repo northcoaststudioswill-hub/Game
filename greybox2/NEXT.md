@@ -256,3 +256,13 @@ Best next steps for the generator, from the scans:
 - Characters: 34 body presets, 22 creature stand-ins on our six species (with enemy versions), 86 people poses and 12
   dog poses (kit.strikePose). Not yet: the witch .glb model with 11 clips, real new creature rigs (wolf, bear, bat ...),
   dungeon runs by depth, the room 'barrier' toggle, sealed fight rooms.
+
+## Materials and changes (2026-12-01)
+- core/materials.js (spec 61): 19 code-drawn 16 px tiles at 1 m (Sprouts grass/dirt/soil/water/wood, plus stone,
+  cobble, brick, planks, tiles, carpet, asphalt, concrete, sand, snow, ice, metal, hedge, lava). "material" on any
+  box or ramp, { type: 'floor', area, material } patches, "floor": "grass" for the whole room; footstep sounds follow.
+  levelgen dresses each kind (STYLE in levelgen.js). Later: whole-level looks (halftone ink, N64 dither), ice/conveyor
+  behaviour, materials in the editor's palette.
+- kits/changes.js (spec 57): "if this then that" rules for changing a made game in plain words; Studio "Change it"
+  builds a new version from the same seed and says what changed and what it did not understand.
+- tools/ship.py: one-file artifact pages for any game, with a check of the game's code; gb.ui.saveFile everywhere.

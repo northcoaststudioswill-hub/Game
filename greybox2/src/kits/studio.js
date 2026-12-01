@@ -2,13 +2,15 @@
    (kits/pitch), each with a little map of its level; play one right here, or save it as one HTML file that opens
    anywhere. While you type, faded options finish the sentence with things Greybox can really build (a place, then
    foes, weather, time, difficulty); tap one, or press Tab or the right arrow, to take it. Enter creates. Games made
-   here are kept on this device, newest first.
+   here are kept on this device, newest first. "Change it" on a game takes plain words ("make it harder and add
+   spiders, at night"): the rules in kits/changes change its plan and it is built again from the same seed, as a new
+   version that says what changed (and what it did not understand).
 
    The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the games
    in "greybox2-studio-library". kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
    kit.studioCreate(text) -> two versions, kit.studioSuggest(text) -> the options for what is typed so far,
    kit.studioAccept(text, option) -> the text with it put in, kit.studioHtml(game) -> the game as one HTML page. */
-GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'], on: false }, (gb) => {
+GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checker', 'menus'], on: false }, (gb) => {
   const KEY = 'greybox2-studio-current', LIBKEY = 'greybox2-studio-library';
   const css = document.createElement('style');
   css.textContent = [
@@ -47,8 +49,17 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
     '#studio .game b { font: 800 17px var(--ui); } #studio .game small { font: 600 12px var(--mono); color: var(--dim); }',
     '#studio .row { display: flex; gap: 8px; flex-wrap: wrap; }',
     '#studio .game button { font: 700 13px var(--ui); color: var(--ink); background: var(--block-top); border: 0; border-radius: 3px; padding: 7px 12px; min-height: 38px; cursor: pointer; box-shadow: 0 3px 0 var(--edge); }',
+    '#studio .game .did { font: 600 12px var(--mono); color: var(--dim); } #studio .game .did i { font-style: normal; opacity: .7; }',
+    '#studio .change { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }',
+    '#studio .change .field input, #studio .change .field .ghost { width: 100%; font: 16px/1.4 var(--ui); padding: 10px 12px; margin: 0; border: 0; white-space: pre; overflow: hidden; }',
+    '#studio .change .field input { position: relative; background: transparent; color: var(--ink); outline: none; -webkit-user-select: text; user-select: text; -webkit-appearance: none; border-radius: 3px; }',
+    '#studio .change .field input:focus { box-shadow: 0 0 0 2px var(--spine); }',
+    '#studio .change .field input::placeholder { color: var(--ink); opacity: .35; }',
     '#studio .game button.play { background: var(--ink); color: #eef1f4; box-shadow: 0 3px 0 #000; }',
-    '#studio .game button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }'].join('\n');
+    '#studio .game button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }',
+    '#studio .game .opts button { background: transparent; box-shadow: none; border-radius: 0; opacity: .45; font: 400 16px var(--ui); padding: 9px 4px 9px 22px; text-align: left; min-height: 42px; }',
+    '#studio .game .create { background: var(--spine); box-shadow: 0 5px 0 #b97a06; font: 900 15px var(--ui); letter-spacing: .12em; min-height: 48px; margin-bottom: 5px; }',
+    '#studio .game .create:active { transform: translateY(3px); box-shadow: 0 2px 0 #b97a06; }'].join('\n');
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'studio'; el.hidden = true; document.body.appendChild(el);
   const esc = (v) => String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -110,20 +121,31 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
     if (/^(in|at) /.test(option) && /\b(in the|in a|in thick)\b[^,.]*$/i.test(base)) join = ' ';
     return base + join + option + ' ';
   }
-  const S = { text: '', made: [] };
+  const S = { text: '', made: [], editing: null, changeText: '' };
   // ---- making games
   let stamp = 0;
-  function make(text, seed) {
+  function make(text, seed, planIn) {
     if (!gb.pitch) throw new Error('studio: the pitch kit is off');
-    const plan = gb.pitch.planFromText(text), out = gb.pitch.build(plan, seed || undefined);
+    const plan = planIn || gb.pitch.planFromText(text), out = gb.pitch.build(plan, seed || undefined);
     out.game.pitch = text;
-    return { id: Date.now().toString(36) + (stamp++), title: out.game.title, text, seed: out.seed, log: out.log, game: out.game, when: Date.now(),
+    return { id: Date.now().toString(36) + (stamp++), title: out.game.title, text, seed: out.seed, log: out.log, game: out.game, plan, when: Date.now(),
       tags: [plan.foes.length ? plan.foes.map((f) => f.name + 's').join(' & ') : 'no foes', plan.weather !== 'clear' ? plan.weather : '', plan.difficulty !== 'normal' ? plan.difficulty : ''].filter(Boolean) };
+  }
+  // ---- if this, then that: a change in plain words, made by the rules in kits/changes, built again from the same seed
+  function changeGame(g, words) {
+    if (!gb.changes) throw new Error('studio: the changes kit is off');
+    const r = gb.changes.changePlan(g.plan || gb.pitch.planFromText(g.text), words);
+    if (!r.did.length) return { missed: r.missed, game: null };
+    const n = make(g.text, r.reseed ? g.seed + 7919 : g.seed, r.plan);
+    const root = g.root || g.id, takes = savedGames().filter((q) => (q.root || q.id) === root).map((q) => q.take || 1);
+    n.root = root; n.take = Math.max(g.take || 1, ...takes) + 1; n.did = r.did; n.missed = r.missed; n.text = g.text;
+    S.made.unshift(n); keepGame(n);
+    return { missed: r.missed, game: n };
   }
   function create(text) {   // two versions, like a pair of takes
     const base = gb.pitch.hashOf(text + Date.now());
     const two = [make(text, base), make(text, base + 101)];
-    two[0].take = 1; two[1].take = 2;
+    two[0].take = 1; two[1].take = 2; two[0].root = two[1].root = two[0].id;
     S.made = two.concat(S.made).slice(0, 4);
     for (const g of two.slice().reverse()) keepGame(g);
     return two;
@@ -188,11 +210,30 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
       '<div class="opts" role="listbox" aria-label="Ways to finish">' + optsHtml(s) + '</div>' +
       '<button type="button" class="create" data-a="create">Create</button></div>'];
     const card = (g) => '<div class="game block"><canvas data-map="' + esc(g.id) + '" aria-label="Map of ' + esc(g.title) + '"></canvas><div class="meta"><b>' + esc(g.title) + (g.take ? ' <small>v' + g.take + '</small>' : '') + '</b>' +
-      '<div class="row"><button type="button" class="play" data-play="' + esc(g.id) + '">Play</button><button type="button" data-html="' + esc(g.id) + '">Get the HTML</button><button type="button" data-del="' + esc(g.id) + '" aria-label="Delete ' + esc(g.title) + '">✕</button></div></div></div>';
+      (g.did ? '<div class="did">' + esc(g.did.join(' · ')) + (g.missed && g.missed.length ? '<i> · not understood: ' + esc(g.missed.join(', ')) + '</i>' : '') + '</div>' : '') +
+      '<div class="row"><button type="button" class="play" data-play="' + esc(g.id) + '">Play</button><button type="button" data-change="' + esc(g.id) + '">Change it</button><button type="button" data-html="' + esc(g.id) + '">HTML</button><button type="button" data-del="' + esc(g.id) + '" aria-label="Delete ' + esc(g.title) + '">✕</button></div></div>' +
+      (S.editing === g.id ? '<div class="change"><div class="field"><div class="ghost" aria-hidden="true">' + esc(S.changeText) + '<i>' + esc(changeGhost()) + '</i></div><input id="stChange" type="text" autocomplete="off" aria-label="What to change" placeholder="What should change?" value="' + esc(S.changeText) + '"></div>' +
+        '<div class="opts copts" role="listbox" aria-label="Changes it can make">' + changeOpts().map((o, i) => '<button type="button" role="option" data-copt="' + i + '">' + esc(o) + '</button>').join('') + '</div>' +
+        '<button type="button" class="create" data-apply="' + esc(g.id) + '">Change</button></div>' : '') + '</div>';
     if (L.length) h.push('<h2>Your games</h2>' + L.map(card).join(''));
     h.push('</div>');
     el.innerHTML = h.join('');
     for (const cv of el.querySelectorAll('canvas[data-map]')) { const g = findGame(cv.dataset.map); if (g) try { drawMap(cv, g.game); } catch (err) { /* a map that will not draw */ } }
+  }
+  const changeOpts = () => (gb.changes ? gb.changes.options(S.changeText) : []);
+  function changeGhost() { const o = changeOpts()[0]; if (!o) return ''; const clause = S.changeText.split(/,|\band\b|\./).pop().replace(/^\s+/, '').toLowerCase(); return clause && o.startsWith(clause) ? o.slice(clause.length) : ''; }
+  function refreshChange() {
+    const g = el.querySelector('.change .ghost'), o = el.querySelector('.copts'); if (!g || !o) return;
+    g.innerHTML = esc(S.changeText) + '<i>' + esc(changeGhost()) + '</i>';
+    o.innerHTML = changeOpts().map((q, i) => '<button type="button" role="option" data-copt="' + i + '">' + esc(q) + '</button>').join('');
+  }
+  function takeChange(i) {
+    const o = changeOpts()[i]; if (!o) return;
+    const t = S.changeText, cut = t.split(/,|\band\b|\./).pop(), lead = t.slice(0, t.length - cut.length);
+    S.changeText = (lead + (lead && !/\s$/.test(lead) ? ' ' : '') + o).replace(/\s+/g, ' ') + (/\.\.\.$|\s$/.test(o) ? '' : ' ');
+    S.changeText = S.changeText.replace('call it ... ', 'call it ');
+    const f = el.querySelector('#stChange'); if (f) { f.value = S.changeText; f.focus(); f.setSelectionRange(S.changeText.length, S.changeText.length); }
+    refreshChange();
   }
   function refreshOpts() {   // while typing only the ghost and the options change, so the box keeps its focus
     const s = suggest(S.text), g = el.querySelector('.ghost'), o = el.querySelector('.opts'); if (!g || !o) return;
@@ -231,9 +272,15 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
     try { text = await html(game); } catch (err) { gb.ui.toast('Could not gather the files here (open the studio from its link or a web server)'); return; }
     return gb.ui.saveFile((title || 'game').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.html', text, 'text/html');
   }
-  el.addEventListener('input', (e) => { if (e.target.id === 'stPitch') { S.text = e.target.value; refreshOpts(); } });
+  el.addEventListener('input', (e) => { if (e.target.id === 'stPitch') { S.text = e.target.value; refreshOpts(); } if (e.target.id === 'stChange') { S.changeText = e.target.value; refreshChange(); } });
   el.addEventListener('scroll', () => { const t = el.querySelector('#stPitch'), g = el.querySelector('.ghost'); if (t && g) g.scrollTop = t.scrollTop; }, true);
   el.addEventListener('keydown', (e) => {
+    if (e.target.id === 'stChange') {
+      const t = e.target, atEnd = t.selectionStart === t.value.length;
+      if ((e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd)) && changeOpts().length) { e.preventDefault(); takeChange(0); }
+      else if (e.key === 'Enter') { e.preventDefault(); const b = el.querySelector('[data-apply]'); if (b) b.click(); }
+      return;
+    }
     if (e.target.id !== 'stPitch') return;
     const t = e.target, atEnd = t.selectionStart === t.value.length;
     if ((e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd)) && suggest(S.text).options.length) { e.preventDefault(); takeOpt(0); }
@@ -243,6 +290,15 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.opt !== undefined) { takeOpt(+d.opt); return; }
+    if (d.copt !== undefined) { takeChange(+d.copt); return; }
+    if (d.change) { S.editing = S.editing === d.change ? null : d.change; S.changeText = ''; render(); const f = el.querySelector('#stChange'); if (f) f.focus(); return; }
+    if (d.apply) {
+      const g = findGame(d.apply), words = ((el.querySelector('#stChange') || {}).value || S.changeText).trim(); if (!g) return;
+      if (!words) { const f = el.querySelector('#stChange'); if (f) f.focus(); return; }
+      let r; try { r = changeGame(g, words); } catch (err) { gb.ui.toast('Could not change that: ' + err.message); return; }
+      if (!r.game) { gb.ui.toast(r.missed.length ? 'Greybox cannot do that yet: ' + r.missed.join(', ') : 'That is how it is already'); return; }
+      S.editing = null; S.changeText = ''; render(); const c = el.querySelector('.game'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
+    }
     if (d.a === 'create') {
       const t = ((el.querySelector('#stPitch') || {}).value || S.text).trim();
       if (!t) { const f = el.querySelector('#stPitch'); if (f) f.focus(); return; }
@@ -258,8 +314,8 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
   // at start: straight into the game after Play, otherwise the studio
   let playing = false; try { playing = sessionStorage.getItem('greybox2-studio-play') === '1'; sessionStorage.removeItem('greybox2-studio-play'); } catch (err) { /* blocked */ }
   gb.on('started', () => { if (!playing) showStudio(true); });
-  return { S, make, create, html, suggest, accept, drawMap, savedGames,
+  return { S, make, create, changeGame, html, suggest, accept, drawMap, savedGames,
     kit: { studioHome: (on) => showStudio(on !== false), studioBuild: (text, seed) => { const r = make(text, seed); keepGame(r); S.made.unshift(r); return { title: r.title, log: r.log }; },
       studioCreate: (text) => create(text).map((g) => ({ id: g.id, title: g.title, tags: g.tags })), studioSuggest: (text) => suggest(text).options,
-      studioAccept: (text, option) => accept(text, option), studioHtml: (game) => html(game) } };
+      studioAccept: (text, option) => accept(text, option), studioChange: (id, words) => { const g = findGame(id); if (!g) return null; const r = changeGame(g, words); return { did: r.game ? r.game.did : [], missed: r.missed, id: r.game && r.game.id, title: r.game && r.game.title }; }, studioHtml: (game) => html(game) } };
 });

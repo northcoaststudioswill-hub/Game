@@ -1,0 +1,90 @@
+/* CHANGES: "if this, then that" for a game the prompter made. Plain words ("make it harder and add spiders, at night")
+   are matched against a table of rules, each of which changes the plan the game was built from (kits/pitch); the game
+   is then built again from the same seed, so only what was asked for changes. No AI: only what Greybox's tools can do.
+
+     harder / easier                    the difficulty            more / fewer foes        how many
+     add spiders (goblins, archers, ogres, rats, bandits ...)    remove spiders / no enemies
+     bigger / smaller                   the size                  at night / sunset / dawn / day, day and night
+     rain / storm / fog / snow / clear  the weather               spookier / cozier / epic / brighter   the mood
+     turn it into a castle (maze, island, tower, rooftops, arena, town, dungeon, obstacle course, sky ...)
+     add a dungeon (town, arena, course) next to it               add a shop / remove the shop
+     add an elder (merchant, guard, friend, stranger)             call it <name>
+     another layout / new map           a new seed, same plan
+
+   kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
+   kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box). */
+GB.module('changes', { needs: ['pitch'] }, (gb) => {
+  const P0 = (t) => gb.pitch.planFromText(t);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const UP = { easy: 'normal', normal: 'hard', hard: 'hard' }, DOWN = { hard: 'normal', normal: 'easy', easy: 'easy' };
+  const BIG = { small: 'medium', medium: 'large', large: 'large' }, SMALL = { large: 'medium', medium: 'small', small: 'small' };
+  const musicFor = (P) => ({ dark: P.genre === 'dungeon' ? 'cave' : 'mystery', calm: 'calm', epic: 'battle', bright: P.genre === 'dungeon' ? 'cave' : P.genre === 'course' ? 'lantern' : 'town' })[P.mood];
+  const PLACE_WORDS = 'castle|keep|fortress|maze|labyrinth|island|tower|rooftops?|roofs|arena|town|village|city|dungeon|cave|crypt|obstacle course|race|sky|floating stones|climbing course|course|fields|open fields';
+  const ROLE_WORDS = 'elder|mayor|merchant|shopkeeper|trader|guard|captain|friend|buddy|companion|stranger|wizard|witch|hermit';
+  // each rule: a pattern, what it does to the plan (returns what to say, or false if it did nothing), and the option text
+  const RULES = [
+    [/\b(another|new|different) (layout|map|version|level)\b|\breroll\b|\bshuffle\b/, () => 'a new layout', 'another layout', true],
+    [/\b(call|name|title) it\s+["“']?([^"”',.]+)/, (P, m) => { P.title = m[2].trim().replace(/\b[a-z]/g, (c) => c.toUpperCase()).slice(0, 40); return 'called ' + P.title; }, 'call it ...'],
+    [/\b(much )?(harder|tougher|more difficult|more challenging)\b/, (P) => { const was = P.difficulty; P.difficulty = UP[P.difficulty]; return was !== P.difficulty && 'harder'; }, 'make it harder'],
+    [/\b(easier|simpler|less difficult|gentler)\b/, (P) => { const was = P.difficulty; P.difficulty = DOWN[P.difficulty]; return was !== P.difficulty && 'easier'; }, 'make it easier'],
+    [/\b(no|zero|without|remove (all )?(the )?)\s*(enemies|foes|monsters|fighting)\b|\bpeaceful\b/, (P) => { if (!P.foes.length) return false; P.foes = []; return 'no foes'; }, 'no enemies'],
+    [/\b(remove|without|no more|get rid of) (the )?(\w+)\b/, (P, m) => { if (/^(shop|store)$/.test(m[3])) return false; const k = P0('a dungeon with ' + m[3]).foes.map((f) => f.kind); const before = P.foes.length; P.foes = P.foes.filter((f) => !k.includes(f.kind)); return P.foes.length < before && 'no ' + m[3]; }, 'remove the spiders'],
+    [/\b(more|lots more|extra|double the) (enemies|foes|monsters)\b|\bhordes?\b/, (P) => { P.many = Math.min(2.5, (P.many || 1) * 1.5); return 'more foes'; }, 'more enemies'],
+    [/\b(fewer|less|not as many) (enemies|foes|monsters)\b/, (P) => { P.many = Math.max(0.4, (P.many || 1) * 0.6); return 'fewer foes'; }, 'fewer enemies'],
+    [/\b(add|with|and|more|plus)\s+(some |a few |lots of |many )?(spiders?|goblins?|archers?|ogres?|rats?|bandits?|orcs?|zombies?|skeletons?|guards?|bugs?|beetles?|bats?|trolls?|knights?|robots?|drones?|slimes?|thugs?|monsters?)\b/,
+      (P, m) => { const f = P0('a dungeon with ' + m[3]).foes[0]; if (!f) return false; if (P.foes.some((q) => q.kind === f.kind)) { P.many = Math.min(2.5, (P.many || 1) * 1.3); return 'more ' + m[3]; } P.foes.push(f); return 'added ' + m[3]; }, 'add spiders'],
+    [/\b(bigger|larger|huge|longer|more of it)\b/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
+    [/\b(smaller|shorter|tiny|quicker)\b/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
+    [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; return 'day and night'; }, 'day and night'],
+    [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
+    [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
+    [/\b(at )?(dawn|sunrise|morning)\b/, (P) => { P.hour = 7; return 'dawn'; }, 'at dawn'],
+    [/\b(in the )?(daytime|day time|noon|midday)\b|\bduring the day\b/, (P) => { P.hour = 12; return 'daytime'; }, 'in the daytime'],
+    [/\b(storm|stormy|thunder)\b/, (P) => { P.weather = 'storm'; return 'storm'; }, 'in a storm'],
+    [/\b(rain|rainy|raining|wet)\b/, (P) => { P.weather = 'rain'; return 'rain'; }, 'in the rain'],
+    [/\b(snow|snowy|winter|icy)\b/, (P) => { P.weather = 'snow'; return 'snow'; }, 'in the snow'],
+    [/\b(fog|foggy|mist|misty)\b/, (P) => { P.weather = 'fog'; return 'fog'; }, 'in fog'],
+    [/\b(clear|sunny|no rain|no weather|nice weather)\b/, (P) => { P.weather = 'clear'; return 'clear skies'; }, 'clear skies'],
+    [/\b(spooky|spookier|scary|scarier|creepy|creepier|dark|darker|haunted)\b/, (P) => { P.mood = 'dark'; P.music = musicFor(P); return 'spooky'; }, 'make it spooky'],
+    [/\b(cozy|cosy|cozier|calm|calmer|relaxing|chill)\b/, (P) => { P.mood = 'calm'; P.music = musicFor(P); return 'cozy'; }, 'make it cozy'],
+    [/\b(epic|more epic|intense|action)\b/, (P) => { P.mood = 'epic'; P.music = musicFor(P); return 'epic'; }, 'make it epic'],
+    [/\b(bright|brighter|cheerful|happy|happier)\b/, (P) => { P.mood = 'bright'; P.music = musicFor(P); return 'bright'; }, 'make it brighter'],
+    [new RegExp('\\b(turn it into|make it|change it to|change to|instead|switch to)\\s+(a |an |the )?(' + PLACE_WORDS + ')\\b'),
+      (P, m) => { const Q = P0('a ' + m[3]); if (!Q.genre || (Q.genre === P.genre && (Q.layout || null) === (P.layout || null))) return false; P.genre = Q.genre; P.layout = Q.layout || null; P.extra = P.extra.filter((g) => g !== P.genre);
+        if (P.genre === 'town') { P.shop = true; if (P.talkers.length < 2) P.talkers = [{ role: 'elder' }, { role: 'merchant' }]; } if ((P.genre === 'dungeon' || P.genre === 'arena') && !P.foes.length) P.foes = [{ kind: 'grunt', name: 'monster' }];
+        P.music = musicFor(P); return 'now ' + m[3]; }, 'turn it into a castle'],
+    [/\badd (a |an )?(dungeon|town|village|arena|course|climbing course)( next to it| nearby| beside it)?\b/, (P, m) => { const g = P0('a ' + m[2]).genre; if (!g || g === P.genre || P.extra.includes(g)) return false; P.extra = [g]; return 'a ' + m[2] + ' next to it'; }, 'add a dungeon next to it'],
+    [/\b(remove|no|without) (the )?(shop|store)\b/, (P) => { if (!P.shop) return false; P.shop = false; return 'no shop'; }, 'remove the shop'],
+    [/\b(add|with|put in|give it|open) (a |an )?(shop|store|merchant stall)\b/, (P) => { if (P.shop) return false; P.shop = true; return 'a shop'; }, 'add a shop'],
+    [new RegExp('\\badd (an |a |the )?(' + ROLE_WORDS + ')\\b'), (P, m) => { const role = Object.entries({ elder: 'elder|mayor', merchant: 'merchant|shopkeeper|trader', guard: 'guard|captain', friend: 'friend|buddy|companion', stranger: 'stranger|wizard|witch|hermit' }).find((q) => new RegExp('^(' + q[1] + ')$').test(m[2])); if (!role || P.talkers.some((t) => t.role === role[0])) return false; P.talkers.push({ role: role[0] }); return 'someone to talk to (' + m[2] + ')'; }, 'add a merchant']
+  ];
+  function changePlan(plan, text) {
+    const P = clone(plan), did = [], missed = [];
+    let reseed = false;
+    const lower = String(text || '').toLowerCase().trim();
+    // split into clauses on "and", commas and full stops, but keep "day and night" together
+    const parts = lower.replace(/day and night/g, 'day&night').split(/\s*(?:,|\.|;|\band then\b|\bthen\b|\band\b|\balso\b|\bplus\b)\s*/).map((q) => q.replace('day&night', 'day and night').trim()).filter(Boolean);
+    for (const part of parts) {   // every rule that matches the clause has its say ("spooky at night in the rain")
+      let hit = false;
+      for (const r of RULES) {
+        const m = part.match(r[0]); if (!m) continue;
+        hit = true;
+        const said = r[1](P, m);
+        if (said && !did.includes(said)) { did.push(said); if (r[3]) reseed = true; }
+      }
+      if (!hit) missed.push(part);
+    }
+    if (P.layout === undefined) P.layout = null;
+    return { plan: P, did, missed, reseed };
+  }
+  // faded options as you type: the rules' own words, finishing what has been typed (nothing for an empty box)
+  const OPTIONS = RULES.map((r) => r[2]).concat(['add goblins', 'add archers', 'add ogres', 'turn it into a maze', 'turn it into an island', 'turn it into a tower climb', 'turn it into rooftops', 'turn it into a town', 'turn it into an arena', 'add a town next to it', 'add an elder', 'in thick fog']).filter((q) => q !== 'call it ...').concat(['call it ']);
+  function options(text) {
+    text = String(text || ''); if (!text.trim()) return [];
+    const clause = text.split(/,|\band\b|\./).pop().replace(/^\s+/, '').toLowerCase();
+    if (!clause) return OPTIONS.filter((q) => !/^call/.test(q)).slice(0, 5);
+    return OPTIONS.filter((q) => q.startsWith(clause) || (clause.length >= 3 && q.split(' ').some((w) => w.startsWith(clause.split(' ').pop())) && q.includes(clause.split(' ')[0]))).slice(0, 5);
+  }
+  return { changePlan, options, RULES,
+    kit: { changePlan: (plan, text) => changePlan(plan, text), changeOptions: (text) => options(text) } };
+});

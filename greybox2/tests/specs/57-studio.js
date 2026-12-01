@@ -26,6 +26,22 @@ module.exports = { query: '?', config: { modules: { studio: true }, things: [], 
     t.ok(/castle/.test(r.opts[0]) && /tle with/.test(r.ghost) && r.op < 0.7 && /^A spooky castle with locked doors, keys and a boss $/.test(r.filled) && /goblins/.test(r.next[0]), JSON.stringify(r));
     t.ok(r.cards === 2 && r.lib === 2 && r.lit > 20 && r.ideas === 0, JSON.stringify(r));
   } },
+  { name: 'Change it: plain words change the plan by the rules, and a new version is built from the same seed', run: async (t) => {
+    const r = await t.ev(() => {
+      const k = greybox.kit, el = document.getElementById('studio'), made = k.studioCreate('A cozy village with a shop.');
+      const a = k.studioChange(made[0].id, 'make it harder and add spiders, at night'), bad = k.studioChange(made[0].id, 'make it fly to the moon');
+      const lib = JSON.parse(localStorage.getItem('greybox2-studio-library') || '[]'), n = lib.find((q) => q.id === a.id), o = lib.find((q) => q.id === made[0].id);
+      // and through the page: open the box, type, take a faded option, apply
+      greybox.kit.studioHome(true); el.querySelector('[data-change="' + made[1].id + '"]').click();
+      const box = el.querySelector('#stChange'); box.value = 'at n'; box.dispatchEvent(new Event('input', { bubbles: true }));
+      const opt = (el.querySelector('[data-copt]') || {}).textContent; el.querySelector('[data-copt]').click();
+      el.querySelector('[data-apply]').click();
+      const top = el.querySelector('.game'), did = (top.querySelector('.did') || {}).textContent;
+      return { did: a.did, missed: bad.missed, badId: bad.id, plan: n && { d: n.plan.difficulty, h: n.plan.hour, foes: n.plan.foes.map((f) => f.kind), seed: n.seed, take: n.take }, seed0: o.seed, opt, topDid: did };
+    });
+    t.ok(r.did.join() === 'harder,added spiders,night' && r.plan.d === 'hard' && r.plan.h === 22 && r.plan.foes.includes('biter') && r.plan.seed === r.seed0 && r.plan.take === 3, JSON.stringify(r));
+    t.ok(!r.badId && /fly to the moon/.test(r.missed.join()) && r.opt === 'at night' && /night/.test(r.topDid), JSON.stringify(r));
+  } },
   { name: 'Get the HTML makes one page with the engine, three.js and the game inside', run: async (t) => {
     const r = await t.ev(async () => {
       greybox.kit.studioBuild('An epic arena with hordes of orcs. Hard.', 7);

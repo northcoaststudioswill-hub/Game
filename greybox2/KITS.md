@@ -407,6 +407,28 @@ kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, av
 
 kit: `catalogue`, `catalogueCats`, `catalogueDress`, `catalogueGame`, `cataloguePlace`, `catalogueSpec`
 
+## changes
+
+*kits · on · needs pitch*
+
+```
+CHANGES: "if this, then that" for a game the prompter made. Plain words ("make it harder and add spiders, at night")
+are matched against a table of rules, each of which changes the plan the game was built from (kits/pitch); the game
+is then built again from the same seed, so only what was asked for changes. No AI: only what Greybox's tools can do.
+harder / easier                    the difficulty            more / fewer foes        how many
+add spiders (goblins, archers, ogres, rats, bandits ...)    remove spiders / no enemies
+bigger / smaller                   the size                  at night / sunset / dawn / day, day and night
+rain / storm / fog / snow / clear  the weather               spookier / cozier / epic / brighter   the mood
+turn it into a castle (maze, island, tower, rooftops, arena, town, dungeon, obstacle course, sky ...)
+add a dungeon (town, arena, course) next to it               add a shop / remove the shop
+add an elder (merchant, guard, friend, stranger)             call it <name>
+another layout / new map           a new seed, same plan
+kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
+kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box).
+```
+
+kit: `changeOptions`, `changePlan`
+
 ## checker
 
 *kits · on · needs level, ui, input, hero, motion · uses economy, enemies, quests, missions, levelkit, items, cast, editor, health*
@@ -1302,21 +1324,23 @@ kit: `stilts`, `stretch`
 
 ## studio
 
-*kits · off (switch on) · needs ui, input · uses pitch, checker, menus*
+*kits · off (switch on) · needs ui, input · uses pitch, changes, checker, menus*
 
 ```
 STUDIO: the Greybox main page. One box: describe a game and tap Create. Two versions are made with the kits
 (kits/pitch), each with a little map of its level; play one right here, or save it as one HTML file that opens
 anywhere. While you type, faded options finish the sentence with things Greybox can really build (a place, then
 foes, weather, time, difficulty); tap one, or press Tab or the right arrow, to take it. Enter creates. Games made
-here are kept on this device, newest first.
+here are kept on this device, newest first. "Change it" on a game takes plain words ("make it harder and add
+spiders, at night"): the rules in kits/changes change its plan and it is built again from the same seed, as a new
+version that says what changed (and what it did not understand).
 The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the games
 in "greybox2-studio-library". kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
 kit.studioCreate(text) -> two versions, kit.studioSuggest(text) -> the options for what is typed so far,
 kit.studioAccept(text, option) -> the text with it put in, kit.studioHtml(game) -> the game as one HTML page.
 ```
 
-kit: `studioAccept`, `studioBuild`, `studioCreate`, `studioHome`, `studioHtml`, `studioSuggest`
+kit: `studioAccept`, `studioBuild`, `studioChange`, `studioCreate`, `studioHome`, `studioHtml`, `studioSuggest`
 
 ## tail
 
