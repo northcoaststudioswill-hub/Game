@@ -228,6 +228,7 @@
       St.busy = false; p.control = true; p.auto = null; if (p.state === 'scripted') p.state = 'free'; S.ui.cine(false); S.cam.endCine && S.cam.endCine(0.5); document.getElementById('fade').classList.remove('on'); S.ui.syncTalk && S.ui.syncTalk(); }
   }
   St.tick = function (dt) {
+    if (S.flight && S.flight.on) return;   // the flight runs its own sky, music and goal
     watchdog(dt);
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
@@ -777,6 +778,9 @@
     const a = A(), p = a.player; await S.ui.fade(true);
     S.star.build(); const X = S.star.SX, H = S.star.height;
     await S.ui.page('THE FLIGHT', null, 'They fall upward, two comets, one gold-white and one violet, out of the Dawnhold\'s endless morning and through the top of the sky, where it turns, all at once, to night. Below them, a city with its lights out.');
+    // and the flight itself, played: steering through the sky, out of the morning and over the top of it, down to the city
+    { S.ui.cine(false); const f = document.getElementById('fade'); const go = S.flight.play(); S.ui.syncTalk(); setTimeout(() => f.classList.remove('on'), 300); const got = await go; await S.ui.fade(true); S.ui.syncTalk();
+      if (got >= 12) F.flightStars = 1; }
     // two comets come down the sky over Starhaven, and land on the Lamp Road
     S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
     p.pos.set(X, H(X, -38), -38); p.yaw = 0; p.hidden = true; p.fig.group.visible = false;

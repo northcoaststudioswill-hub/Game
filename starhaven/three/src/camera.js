@@ -36,6 +36,7 @@
   function clearance(pitch, yaw, want) { const cp = Math.cos(pitch); _d.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); return S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4; }
 
   cam.update = function (dt) {
+    if (cam.mode === 'flight') return;   // the flight sets its own camera
     const c = S.gfx.camera, p = S.actors.player, inp = S.input, T = S.T;
     if (S.input.take('lock')) cam.toggleLock();
     flickCool -= dt; flick = flick * Math.exp(-10 * dt) + inp.look.x;

@@ -68,7 +68,7 @@
   // the button for a prompt, on whatever she is being played with
   U.glyph = act => { const d = S.input.device; if (d === 'touch') return ''; const P = { interact: '<k class="pa">A</k>', attack: '<k class="px">X</k>', dodge: '<k class="pb">B</k>', bow: '<k class="py">Y</k>', paint: '<k>LB</k>', lock: '<k>RB</k>' }, K = { interact: '<k>E</k>', attack: '<k>J</k>', dodge: '<k>K</k>', bow: '<k>B</k>', paint: '<k>Q</k>', lock: '<k>Tab</k>' }; return (d === 'pad' ? P : K)[act] || ''; };
   // while anyone is talking (or the story has the camera), the action buttons step aside
-  U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy)));
+  U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy && !(S.flight && S.flight.on))));   /* in the flight the controls stay: she is steering */
   const PICK = { interact: 1, attack: 1, dodge: 1 }, MOVE = { up: -1, left: -1, down: 1, right: 1 };
   U.key = function (act) {
     if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }

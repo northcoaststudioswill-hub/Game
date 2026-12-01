@@ -28,6 +28,7 @@
 
   A.updatePlayer = function (dt) {
     const p = A.player, I = S.input, T = S.T; if (!p) return;
+    if (p.flying) { if (S.flight.tick) S.flight.tick(dt); return; }   // in the air between the Dawnhold and Starhaven: the flight moves her
     p.t += dt; if (p.inv > 0) p.inv -= dt; if (p.counter > 0) { p.counter -= dt; if (Math.random() < 0.5) S.fx.mote(v3(p.pos.x + (Math.random() - 0.5) * 0.5, p.pos.y + 0.3 + Math.random() * 1.2, p.pos.z + (Math.random() - 0.5) * 0.5), '#3ab8ff', 0.16, 0.35); }
     let mx = 0, mz = 0;
     if (p.control) { const b = A.cameraBasis(); mx = b.fx * I.move.y + b.rx * I.move.x; mz = b.fz * I.move.y + b.rz * I.move.x; }
