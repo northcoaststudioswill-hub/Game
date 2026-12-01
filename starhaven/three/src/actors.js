@@ -343,10 +343,20 @@
   };
   function wakeBoss(w) { w.aggro = true; w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.7); S.ui.boss(w); S.cam.lock = w; S.story.event('bossWake', w); }   // the camera turns to it
   A.wakeBoss = wakeBoss;
+  // every foe readable against the dark: a glow along its edges in its own colour (the ash ember-orange, the glass violet,
+  // the wolves a cold grey-blue), a soft ring of warning on the ground under it, and the smaller ones a little bigger
+  const FOE_COL = { wisp: '#ff9a40', brute: '#ff6a2a', warden: '#ff8a3a', glassling: '#b48aff', hound: '#c8a0ff', spar: null };
+  function readable(w) {
+    if (w.readable || !w.g) return; w.readable = true; const col = w.boss ? '#ff8a5a' : FOE_COL[w.kind] !== undefined ? FOE_COL[w.kind] : '#9ab4ff'; if (!col) return;
+    if (!w.kind) w.g.scale.multiplyScalar(1.12);   // (the wolves only: the others size and shape themselves as they fight, and are left alone)
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.scale.setScalar((w.size || 1) * (w.boss ? 1.6 : 1)); S.gfx.scene.add(ring); w.ring = ring;   // its own object in the scene, never one of the foe's parts
+    const glow = S.gfx.auraSprite ? S.gfx.auraSprite(col, 2.2 * (w.size || 1) * (w.boss ? 1.5 : 1), 0.18) : null; if (glow) { S.gfx.scene.add(glow); w.glow = glow; } }
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
-      if (w.gone) continue; if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }
+      if (w.gone) continue; if (!w.readable) readable(w); if (w.ring) { const on = !w.dead && !w.gone && (w.aggro || !!w.kind) && w.state !== 'shattered' && w.state !== 'climb'; w.ring.visible = on; if (w.glow) w.glow.visible = on; if (on) { w.ring.position.set(w.pos.x, (w.pos.y || 0) + 0.05, w.pos.z); if (w.glow) w.glow.position.set(w.pos.x, (w.pos.y || 0) + (w.aimY || 0.6), w.pos.z); w.ring.material.opacity = (w.state === 'crouch' || w.state === 'windup' || w.state === 'lunge' || w.state === 'charge' ? 0.7 : 0.28); } }   // brighter as it winds up: the tell
+      if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }   // the ash, the glass and the spar each move by their own rules if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }
       w.t += dt; const g = w.g, U = g.userData;
       const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz);
       let sp = 0;
@@ -374,8 +384,11 @@
         if (w.state === 'prowl') { const a = w.t * 0.3; const tx = w.home.x + Math.cos(a) * 4, tz = w.home.z + Math.sin(a) * 4; w.yaw = S.dampAng(w.yaw, Math.atan2(tx - w.pos.x, tz - w.pos.z), 3, dt); sp = 1.2; }
         else if (w.state === 'circle') {   // round her at a distance, waiting for an opening
           const want = 5, side = (parseInt(w.id.slice(1)) % 2 ? 1 : -1), tang = face + Math.PI / 2 * side; let mx = Math.sin(tang), mz = Math.cos(tang);
-          mx += dx / d * (d - want) * 0.4; mz += dz / d * (d - want) * 0.4; const m = Math.hypot(mx, mz); w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 6, dt); sp = 3.4;
-          if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { w.state = 'crouch'; w.st = w.t; S.audio.sfx('growl'); }
+          mx += dx / d * (d - want) * 0.4; mz += dz / d * (d - want) * 0.4;
+          for (const o of A.wolves) { if (o === w || o.dead || o.kind || !o.aggro) continue; const ox = w.pos.x - o.pos.x, oz = w.pos.z - o.pos.z, od = Math.hypot(ox, oz); if (od < 3.2 && od > 1e-3) { mx += ox / od * (3.2 - od) * 0.9; mz += oz / od * (3.2 - od) * 0.9; } }   // the pack spreads round her, flanking, not bunched
+          w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 6, dt); sp = 3.4;
+          const busy = A.wolves.some(o => o !== w && !o.dead && !o.kind && (o.state === 'crouch' || o.state === 'lunge'));   // they take turns: one comes in while the others wait for their opening
+          if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { if (busy) w.st = w.t - 0.9; else { w.state = 'crouch'; w.st = w.t; S.audio.sfx('growl'); } }
         } else if (w.state === 'crouch') { const wu = 0.55 * S.diff().windup; if (!w.warned) { w.warned = true; S.fx.warn(w, wu); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > wu) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
         else if (w.state === 'lunge') {
           w.pos.x += w.ldx * 11 * dt; w.pos.z += w.ldz * 11 * dt; w.yaw = Math.atan2(w.ldx, w.ldz);

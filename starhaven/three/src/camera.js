@@ -71,7 +71,6 @@
       cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
       cam.revealK = Math.max(0, (cam.revealK || 0) - dt * 0.35); want += S.smooth(Math.min(1, cam.revealK * 1.6)) * 7;   /* a new place: the camera pulls back for a wider look */
       if (S.world.inHouse && S.world.inHouse(p.pos.x)) want = Math.min(want, 2.6);   // indoors, the camera stays inside the room
-      if (!fight && !cam.lock && cam.sinceLook > 6 && p.speed < 0.1 && S.story && !S.story.busy) cam.yaw += dt * 0.05;   /* standing still, the view drifts slowly round */
       let lift = 0, best = -1;
       const indoor = S.world.inHouse(p.pos.x) || S.world.inLib(p.pos.x);   // under a ceiling, rising over a wall only looks down on her head
       for (let i = 0; i < (indoor ? 2 : 5); i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }

@@ -43,7 +43,7 @@ window.SH = window.SH || {};
     rollSpeed: 8.2, rollTime: 0.46, rollCool: 0.18,     // the dodge roll
     gravity: 22, stepUp: 0.55,                          // she walks up anything shorter than a step and slides off steeper
     hearts: 5,
-    camDist: 5.4, camDistCombat: 6.6, camPitch: 0.32, camFov: 56,
+    camDist: 4.8, camDistCombat: 6.2, camPitch: 0.28, camFov: 56,
     attackReach: 1.7, attackArc: 1.35,                  // a dagger cut: how far, how wide (radians)
     arrowSpeed: 38, bowDraw: 0.75, arrowGrav: 9.8, nock: 0.35, inkMax: 3, wardScale: 1, emberArrows: false,   // a real arrow: its speed at full draw, seconds to a full draw, its fall, and the moment to take the next from the quiver
   };
