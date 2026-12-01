@@ -16,6 +16,7 @@ A cozy street game in the Sprouts TV world, played in the same real-time 3D as t
 - `src/crew2.js`: Erin's garden 2.0, Ruby's sleepover and toy cars, studio sessions with Sav.
 - `src/sesh2.js`, `phone2.js`: rain, new sesh spots, game night; the phone's SHOP and THEME apps, more FaceTimes, meme coin 2.0.
 - `src/sound2.js`, `polish.js`: settings, ambient sound and new music; the tutorial and save safety.
+- `src/feel.js`, `studio.js`, `crew3.js`, `phone3.js`: round 3 (walking, faces and sitting; the game studio and sprout races; the crew; Louie's diary and memories).
 - Hook points: later files add features with `on('tick'|'day'|'load'|'use'|'objsOut'|'objsIn'|'drawOut'|'room'|'overlay'|'menu'|'drawMenu'|...)`, so the core in `game.js` stays small.
 - `build.py`: run `python3 build.py` after editing anything in `src/` to rebuild `index.html`. It also pulls in `../src/knockout.js`, so Knockout fixes reach Hearthside too.
 
@@ -151,3 +152,16 @@ On-screen prompts show the buttons for whatever you used last. Movement follows 
 - **Settings**: music, sound, ambience, text speed, day length, camera, chill haze, weather, tips, and RESTORE BACKUP.
 - **Sound**: birds by day, crickets at night, rain, the street, and a hum near the Lantern. New music: car radio, a night theme, a rainy-day theme, and four records to unlock.
 - **First day**: a short tutorial for whichever controls you're using. **Saves**: autosave every minute, the previous save is kept, a backup every morning, and a damaged save falls back automatically.
+
+## Round 3
+
+- **Walking and sitting**: walking is faster. The crew walks where they're going, through gates and doors, and waves and greets you by name. They stop to chat with each other, and sit on benches, stumps and the old couch. Sitting and standing animate. Louie hops up on the couch next to you.
+- **Faces**: red eyes after a sesh, sleepy eyes after midnight, Louie's side-eye, and emote bubbles (hearts, a J over Marcus, ZZZ, sweat, music notes).
+- **Louie follows better**: he steers around furniture and keeps up. Hold Y to make him stay; tap Y to call him.
+- **Will's game studio** (WILL-OS, MAKE A GAME, once a day): pick a genre and a theme (some combos are hits) and decide on a Louie cameo (he wants royalties). Launch bugs happen. Fake reviews are under YOUR GAMES. Sales come in over three mornings, Marcus takes 10% of hits, and every game gets a box on the shelf over the desk.
+- **Sprout races**: every 3 days, 3 to 7 PM at the meadow. Bet and watch. Marcus bets on the wrong sprout, and if you win he says you rig everything.
+- **Mama and Ruby**: park day at the meadow, Mama's coffee order (talk to her to hear it, make it at the counter, give it to her), and Ruby's drawings on the fridge. Mama rants about her roommate on visits, and sometimes FaceTimes you in the evening just to rant.
+- **Sav's open house** every 10 days, 1 to 4 PM: fake buyers, and Marcus pitching them a lazy river.
+- **Marcus**: J reasons based on what you actually did, an evening dog walk with all six dogs (Diesel way behind), plumbing emergencies about once a week (urgent FaceTime, siren noises; pay him or he does it free and calls you a J), and FLOW PROS merch at the thrift store.
+- **Erin**: sit on the couch with her in the evening for a couch talk (what-ifs or her day). Some mornings she puts on her playlist. New recipes: tacos, breakfast burritos, cookies, Mama's coffee. Louie sometimes steals the food.
+- **Phone**: LOUIE (his diary: grudge list and food reviews) and MEMORY (big moments saved with a picture and a caption). The app bar scrolls.
