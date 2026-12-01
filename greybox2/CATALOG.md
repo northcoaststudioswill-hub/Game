@@ -290,6 +290,8 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
 ## To bring in
 
+**101 things** found across the repositories that Greybox does not have yet (things it already has are left out).
+
 Found by scanning the repository. `../muse/` was not opened. Characters are described by shape only.
 
 ### From Pocket Lantern (the 2D console games in ../src)

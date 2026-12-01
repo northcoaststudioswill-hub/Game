@@ -30,19 +30,31 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     L.push('');
   }
   // to bring in
-  const FROM = { 'from-pocket-lantern.jsonl': 'Pocket Lantern (the 2D console games in ../src)', 'from-greybox-v22.jsonl': 'Greybox v22 (../greybox; ../greybox-classic is the same apart from docs)' };
+  const FROM = { 'from-nck-characters.jsonl': 'The character library (North Coast Kit: every character, creature and rig, described by shape)',
+    'from-nck-kit.jsonl': 'The North Coast Kit toolset and its standout modules',
+    'from-games-a.jsonl': 'Archived games: RPGs, brawlers, platformers, adventure and strategy (North Coast Kit archive)',
+    'from-games-b.jsonl': 'Archived games: sports, racing, sims, open world and the console cartridges (North Coast Kit archive)',
+    'from-game-branches.jsonl': 'Newer work in the Game repo (projects and updates after 26 Nov)',
+    'from-other-repos.jsonl': 'Newer work in the other repos (itsforfun, oz, renderit, kira)',
+    'from-pocket-lantern.jsonl': 'Pocket Lantern (the 2D console games in ../src)',
+    'from-greybox-v22.jsonl': 'Greybox v22 (../greybox; ../greybox-classic is the same apart from docs)' };
+  for (const f of fs.readdirSync(path.join(root, 'catalogue'))) if (f.endsWith('.jsonl') && !FROM[f]) FROM[f] = f.replace(/^from-|\.jsonl$/g, '');
   const FIT = { ready: 'Ready: data that converts almost directly', adapt: 'Adapt: a system worth rebuilding in 3D', reference: 'Reference: ideas, colours and layouts only' };
   L.push('## To bring in', '', 'Found by scanning the repository. `../muse/` was not opened. Characters are described by shape only.', '');
+  let total = 0;
   for (const f of Object.keys(FROM)) {
-    const rows = fs.readFileSync(path.join(root, 'catalogue', f), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    if (!fs.existsSync(path.join(root, 'catalogue', f))) continue;
+    const rows = fs.readFileSync(path.join(root, 'catalogue', f), 'utf8').split('\n').filter((l) => l.trim().startsWith('{')).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter((r) => r && r.inG2 !== 'yes');
+    total += rows.length;
     L.push('### From ' + FROM[f], '');
     for (const fit of Object.keys(FIT)) {
-      const rs = rows.filter((r) => r.fit === fit).sort((a, b) => a.category.localeCompare(b.category)); if (!rs.length) continue;
+      const rs = rows.filter((r) => r.fit === fit).sort((a, b) => String(a.category).localeCompare(String(b.category))); if (!rs.length) continue;
       L.push('**' + FIT[fit] + '** (' + rs.length + ')', '', '| Group | Piece | What it is | How it would plug in | Where |', '|---|---|---|---|---|');
-      for (const r of rs) L.push('| ' + r.category + ' | **' + r.label + '** | ' + r.what.replace(/\|/g, '/') + ' | ' + r.fitWhy.replace(/\|/g, '/') + ' | `' + r.source + '` |');
+      for (const r of rs) L.push('| ' + (r.category || '')  + ' | **' + r.label + '** | ' + r.what.replace(/\|/g, '/') + ' | ' + String(r.fitWhy || '').replace(/\|/g, '/') + ' | `' + r.source + '` |');
       L.push('');
     }
   }
+  const at = L.indexOf('## To bring in'); L.splice(at + 2, 0, '**' + total + ' things** found across the repositories that Greybox does not have yet (things it already has are left out).', '');
   fs.writeFileSync(path.join(root, 'CATALOG.md'), L.join('\n'));
   console.log('CATALOG.md:', all.length, 'pieces');
 });
