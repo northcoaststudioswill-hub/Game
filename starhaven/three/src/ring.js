@@ -156,7 +156,7 @@
       w.yaw = S.dampAng(w.yaw, face, 10, dt); an.mode = 'attack'; an.k = Math.min(0.2, el / wind * 0.2); an.combo = w.swing % 2;
       if (el > wind - 0.3 && !w.isFeint) w.parryWin = true;
       if (Math.random() < dt * 12 && w.fig.J.sword) S.fx.mote(V().setFromMatrixPosition(w.fig.J.sword.matrixWorld), w.isFeint ? '#a888ff' : '#ffffff', 0.04, 0.2);
-      if (w.isFeint && el > wind * 0.8) { w.state = 'feintback'; w.st = w.t; S.fx.unwarn(w); w.swing++; if (p.state === 'roll') { const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw); p.inv = 0; A().hurtPlayer(fx, fz); S.story.event('sparFeint'); } }
+      if (w.isFeint && el > wind * 0.8) { w.state = 'feintback'; w.st = w.t; S.fx.unwarn(w); w.swing++; R.feintCount = (R.feintCount || 0) + 1; if (p.state === 'roll') { const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw); p.inv = 0; A().hurtPlayer(fx, fz); S.story.event('sparFeint'); } }
       else if (el > wind) { w.state = 'strike'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); }
     } else if (w.state === 'strike') {   // the cut, lunging in
       an.mode = 'attack'; an.k = 0.2 + Math.min(0.8, el / 0.4 * 0.8); an.combo = w.swing % 2; if (el < 0.12) w.parryWin = true;

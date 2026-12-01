@@ -51,6 +51,7 @@ const { chromium } = require('playwright'); const path = require('path');
   check('He yields; Vesper drops off the wall for his turn', vIn && await ev(() => /VESPER/.test(document.getElementById('boss').textContent)));
   let feints = 0; for (let i = 0; i < 40 && await ev(() => SH.ring.foe && SH.ring.foe.who === 'vesper' && SH.ring.foe.state !== 'yield'); i++) { await close(); await ev(() => { SH.actors.player.hp = 5; }); if (await ev(() => SH.ring.foe && SH.ring.foe.isFeint)) feints++; await parryOnce(true); }
   await snap('vesper');
+  feints = Math.max(feints, await ev(() => SH.ring.feintCount || 0));
   check('His feints glint violet and pull back; the real cuts are parried and countered', feints >= 1, { feints });
   const yielded = await advance(() => SH.ring.pitOpen && !SH.story.busy, 40000);
   check('He yields too; the pit opens', yielded);
