@@ -8,7 +8,7 @@ A pocket console in one HTML file, with swappable game cartridges.
 | 2 | **North Coast Knockout** – 2D fighter | `src/knockout.js` |
 | 3 | empty | |
 
-**Hearthside** (`hearthside/index.html`) is a separate cozy street game with the Sprouts cast, drawn the way the Sprouts cutscenes are. See `hearthside/README.md`.
+**Hearthside** (`hearthside/index.html`) is a separate cozy street game in the Sprouts TV world, rendered in real-time 3D with the Sprouts TV cutscene engine. See `hearthside/README.md`.
 
 `index.html` is the playable build. After editing anything in `src/`, rebuild it:
 

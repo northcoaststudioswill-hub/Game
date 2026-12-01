@@ -1,56 +1,68 @@
 # Hearthside
 
-A cozy street game in the Sprouts universe. It's drawn with the Sprouts cutscene look: warm sky bands, round hills, the original pixel cast, and the cream dialogue box with the typewriter text.
+A cozy street game in the Sprouts TV world, played in the same real-time 3D as the Sprouts TV cutscenes. It uses the same software renderer, the same low-poly cast, and the same fog, lamps and dithering. The cutscenes are staged live on the street with the Sprouts TV caption strip.
 
-Open `hearthside/index.html` in a browser. It's one self-contained file, with no build step and no downloads.
+**Play:** open `hearthside/index.html` in a browser. It's one file with nothing to download, and it works on a phone, a computer or a TV.
+
+## Files
+
+- `src/engine3d.js`: the 3D renderer, the shapes and the cast and props, copied from Sprouts TV (`sprouts-tv/src/sprouts3d.js` on branch `claude/gifted-pascal-7d963q`). There are three small changes, each marked `HEARTHSIDE`: any dog's colours and size, and the van and hot tub can be placed anywhere.
+- `src/game.js`: the game: the street, the rooms, the people, the hangouts, the menus and the controls.
+- `src/shell.html`: the page and the touch controls.
+- `build.py`: run `python3 build.py` after editing anything in `src/` to rebuild `index.html`.
 
 ## The street
 
-Hearthside Street, from left to right:
+Hearthside Street runs east to west, with the houses on the north side. Each house has a fenced backyard behind it, with a gate on the east side.
 
-| House | Inside | Yard |
+| House | Inside | Backyard |
 | --- | --- | --- |
-| Ranger's Cabin | wood stove, rocking chair, books, bed | tent, campfire (stories after 5 PM), woodpile |
-| Scout's Place | computer, beanbag, telescope, bed | trampoline, telescope (stars at night), sprout nest |
-| Will & Erin | kitchen, fridge, TV and console, couch, rig, Louie's bed, bed | garden: six beds to plant, water and harvest, plus a hammock |
-| Marcus's Place | plumbing tools, fridge, big TV, couch, rig, six dog beds | doghouses, dog pool, fetch ball, grill, six bowls |
+| Ranger's Cabin | wood stove, rocking chair, books, bed | tent, campfire (lit at sundown, with stories), woodpile, stumps |
+| Derek's Place | computer, TV, rig, beanbags, FLOW PROS poster, bed | old couch, grill, spare pipe |
+| Will & Erin | kitchen, fridge, TV, couch, rig, Louie's bed, bed | Erin's garden: six beds, plus the moonbloom bed that opens at dusk, a hammock and a bench |
+| Marcus's Place | plumbing tools, fridge, TV, couch, rig, six dog beds, bed | hot tub (heated by Embers in the evenings), doghouses, dog pool, fetch ball, grill, six bowls |
 
-Between the houses are the Great Lantern and Thornback. Marcus's truck is parked out front, and the berry meadow and pond are at the end of the street.
+Across the road are the Great Lantern and Thornback. Marcus's truck is in his driveway, and Derek's Flow Pros van is parked out front. The berry meadow, with sprouts hopping about, is at the east end, and the pond is across from it.
 
-Marcus has six dogs: Bear, Biscuit, Nova, Tank, Peanut and Diesel. They're in his yard by day and inside at night. Throw the ball and they race for it. Louie follows you everywhere.
+Marcus has six dogs: Bear, Biscuit, Nova, Tank, Peanut and Diesel. They're in his yard by day and inside at night. Throw the ball and they all race for it. Louie follows you everywhere.
+
+## A day
+
+Everyone keeps a schedule (`SCHED`). Marcus and Derek are out on a Flow Pros job during the day, so the truck and the van are gone then. In the evening Marcus is in his yard by the tub, and Derek sits in the van door. After dark the crew comes over for game night: to your place on odd days and to Marcus's on even days. Ranger lights the campfire at sundown. Erin waters the garden in the morning and watches the moonblooms at dusk.
 
 ## Things to do
 
-- **Talk** to everyone once a day for a heart. Each person has lines for morning, day, evening and night.
-- **Gifts**: open your pocket next to someone and give them something. Each person loves certain items.
-- **Garden**: plant seeds, water the beds, and they grow overnight. Harvest daisies, tulips, sunflowers and moonblooms.
-- **Game night**: use the TV when friends are over. Marcus comes to your place on odd days and hosts at his on even days.
-- **Dab sesh**: use the rig at home, or at Marcus's when he's there. You get a "chill" haze for a while, and people say different things to you. The haze can be turned off in Options.
-- **Truck**: ride with Marcus and the dogs to the other end of the street.
-- **Dogs**: pet them, give them treats and throw the ball. The Friends page counts the dogs you've met.
-- **Sleep** after 8 PM. At 2 AM you pass out on your own. The game saves when you sleep, when you change rooms, and from the menu.
+- **Talk** to everyone once a day for a heart. **Gifts**: open your pocket next to someone. Everyone loves certain items.
+- **Garden**: plant, water, and harvest the next morning: daisies, tulips, sunflowers and moonblooms.
+- **Game night**: use the TV when the crew is over.
+- **Dab sesh**: use the rig. "See one, send one." Afterwards you get a chill haze for a while, and people say different things to you. The haze can be turned off in Options.
+- **Hang in the van** with Derek (and Marcus) in the evening.
+- **Hot tub** at Marcus's in the evening.
+- **Truck ride**: Marcus drives you and all six dogs down the street.
+- **Moonblooms**: watch them open with Erin at dusk.
+- **Dogs**: pet them, give them treats, throw the ball, fill the bowls.
+- **Sleep** after 8 PM. The game saves when you sleep, when you go through a door, and from the menu.
 
 ## Controls
 
 | | Keyboard | Xbox controller | Touch |
 | --- | --- | --- | --- |
-| Walk | Arrows / WASD | Left stick / D-pad | D-pad |
-| Go in / out | Up | Up | D-pad up |
+| Walk | Arrows / WASD | Left stick / D-pad | Stick |
+| Go in / out | Up at a door | Up at a door | Stick up at a door |
 | Talk, use, pet | Z / Space / Enter | A | A, or tap the screen |
 | Run (hold), back | X / Shift | B | B |
 | Pocket, gifts | C / I | X / View | X / Pocket |
 | Call Louie | V | Y | Y |
+| Turn the camera | Q / E | LB / RB | |
 | Menu | Esc | Menu | Menu |
 
-On-screen prompts show the buttons for whichever device you used last. The touch controls appear after the first touch, below the screen in portrait and over the sides in landscape.
+On-screen prompts show the buttons for whatever you used last. Movement follows the camera. When the camera swings round behind a house, the stick keeps its old direction until you let go.
 
 ## Adding things
 
-Everything is in data tables near the top of the script:
-
-- `HOUSES`: each house, its colours, `furn` (the furniture inside) and `yard` (the props outside). To add a piece, add a `[type, x]` pair. New types go in `drawFurn` / `drawProp` and `interact`.
+- `HOUSES`: each house's colours, its `furn` (the furniture inside, as `[type, x, z]` on an 11 by 7 floor) and its `yard` (the props out back). New furniture types go in `furn()`, and new yard props go in `yardProp()`. Both then get a line in `interact()`.
 - `SCHED`: where each person is at each hour.
 - `LINES`: what everyone says (`m` morning, `d` day, `e` evening, `n` night, `c` when you're chill, `g` at high hearts).
-- `DOGS`: Marcus's dogs. The names and colours are placeholders, so rename them here.
+- `DOGS`: Marcus's dogs. The names and colours are placeholders.
 - `ITEMS`: what you can carry, and who loves what.
-- `CUTS`: the cutscenes. Each line is `[text, art, speaker]`, and `drawCut` draws the art.
+- `CUTS`: the cutscenes. Each shot has a caption, a camera path and who stands where.

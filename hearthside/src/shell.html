@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#06050c">
+<title>Hearthside</title>
+<style>
+:root{ --btn:#3a3050; --btn-lo:#231c33; --berry:#e23b5e; --berry-lo:#9c1f3c; }
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#06050c;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;
+ font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#f8f0d8;
+ padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#wrap{position:relative;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas#screen{display:block;background:#06050c}
+#pad{display:none;flex:none;width:100%;max-width:560px;padding:10px 12px 18px;gap:6px;overflow:hidden;grid-template-columns:1fr auto 1fr;align-items:center;touch-action:none}
+body.touch #pad{display:grid}
+body.touch.land #pad{position:fixed;inset:auto 0 0 0;max-width:none;pointer-events:none;padding:0 18px 14px;grid-template-columns:1fr 1fr}
+body.touch.land #pad>*{pointer-events:auto}
+body.touch.land .dpad,body.touch.land .face{opacity:.6}
+.dpad{--s:min(33vw,160px);width:var(--s);height:var(--s);position:relative;border-radius:50%;background:rgba(255,255,255,.06);justify-self:start;touch-action:none}
+body.touch.land .dpad,body.touch.land .face{--s:min(32vh,150px)}
+.dpad b{position:absolute;width:40%;height:40%;border-radius:50%;background:var(--btn);box-shadow:0 4px 0 var(--btn-lo);left:30%;top:30%}
+.dpad i{position:absolute;inset:8%;border-radius:50%;border:3px solid rgba(255,255,255,.12)}
+.mid{display:flex;flex-direction:column;gap:12px;align-items:center}
+body.touch.land .mid{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);flex-direction:row;gap:8px;opacity:.7}
+.pill{border:0;background:var(--btn);color:#f6e9c9;border-radius:99px;padding:9px 12px;font:700 12px/1 inherit;font-family:inherit;box-shadow:0 3px 0 var(--btn-lo);touch-action:none;min-width:66px}
+body.touch.land .pill{padding:7px 10px;min-width:0}
+.pill.on{transform:translateY(2px);box-shadow:0 1px 0 var(--btn-lo)}
+.face{--s:min(33vw,160px);width:var(--s);height:var(--s);position:relative;justify-self:end}
+.rnd{position:absolute;width:38%;aspect-ratio:1;border-radius:50%;border:0;padding:0;font:700 20px/1 inherit;font-family:inherit;color:#fff;touch-action:none}
+.rnd span{display:block;font-size:9px;font-weight:500;margin-top:2px;opacity:.9}
+.rnd.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.5)!important}
+#bA{right:0;top:31%;background:#3aa858;box-shadow:0 5px 0 #1f6a35}
+#bB{left:31%;bottom:0;background:var(--berry);box-shadow:0 5px 0 var(--berry-lo)}
+#bX{left:0;top:31%;background:#2f7fd0;box-shadow:0 5px 0 #1b4f88}
+#bY{left:31%;top:0;background:#e8b820;color:#2a2238;box-shadow:0 5px 0 #a07c10}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="screen" width="640" height="360" aria-label="Hearthside game screen"></canvas></div>
+<div id="pad">
+  <div class="dpad" id="dpad" aria-label="Movement stick"><i></i><b></b></div>
+  <div class="mid"><button class="pill" id="bMenu">MENU</button><button class="pill" id="bPocket">POCKET</button></div>
+  <div class="face">
+    <button class="rnd" id="bY" aria-label="Y: call Louie">Y<span>call</span></button>
+    <button class="rnd" id="bX" aria-label="X: pocket">X<span>pocket</span></button>
+    <button class="rnd" id="bA" aria-label="A: talk, use">A<span>use</span></button>
+    <button class="rnd" id="bB" aria-label="B: back, hold to run">B<span>run</span></button>
+  </div>
+</div>
+<script>
+(()=>{
+'use strict';
+/*@include engine3d.js*/
+/*@include game.js*/
+})();
+</script>
+</body>
+</html>
