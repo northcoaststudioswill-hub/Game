@@ -13,7 +13,9 @@
   const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
   const A = () => S.actors;
   // the roofs: local x, z of the middle, half-width and half-depth, height of the top
-  Rf.ROOFS = [[0, 0, 4, 4, 6], [0.5, 9, 3, 2.4, 6.6], [3.5, 16.2, 2.5, 2.5, 7.4], [-1, 23.2, 3, 2, 6.8], [-1, 31, 2.2, 2.2, 8.2], [3, 38, 2.2, 3, 7.6], [0, 50, 7, 7, 8]];
+  Rf.ROOFS = [[0, 0, 4, 4, 6], [0.5, 9, 3, 2.4, 6.6], [3.5, 16.2, 2.5, 2.5, 7.4], [-1, 23.2, 3, 2, 6.8], [-1, 31, 2.2, 2.2, 8.2], [3, 38, 2.2, 3, 7.6], [0, 50, 7, 7, 8],
+    [4, 63, 2.4, 2.4, 8.6], [-1, 71, 2.2, 2.2, 7.8], [3, 79, 2.6, 2.2, 8.8], [0, 89, 4, 4, 8.2]];   // past the bell tower: the chase
+  Rf.LAST = 6;   // where Vesper leads her; the roofs after it are the chase's
   const onRoof = (r, lx, z) => Math.abs(lx - r[0]) < r[2] && Math.abs(z - r[1]) < r[3];
   Rf.roofAt = (x, z) => { const lx = x - OX; let best = null; for (const r of Rf.ROOFS) if (onRoof(r, lx, z) && (!best || r[4] > best[4])) best = r; return best; };
   Rf.height = function (x, z) { const r = Rf.roofAt(x, z); return r ? r[4] : -20; };
@@ -23,7 +25,7 @@
     for (const r of Rf.ROOFS) { if (pos.y > r[4] - 0.3) continue; const dx = lx - r[0], dz = pos.z - r[1], ox = r[2] + 0.3 - Math.abs(dx), oz = r[3] + 0.3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) pos.x += Math.sign(dx) * ox; else pos.z += Math.sign(dz) * oz; } }
   };
   Rf.onFall = function () { if (!Rf.falling) { Rf.falling = true; S.story.event('roofFall'); } };
-  Rf.clamp = function (x, z) { let lx = x - OX; if (Rf.fight) { const r = Rf.ROOFS[6]; lx = S.clamp(lx, r[0] - r[2] + 0.4, r[0] + r[2] - 0.4); z = S.clamp(z, r[1] - r[3] + 0.4, r[1] + r[3] - 0.4); } else { lx = S.clamp(lx, -9, 9); z = S.clamp(z, -4, 57); } return [OX + lx, z]; };
+  Rf.clamp = function (x, z) { let lx = x - OX; if (Rf.fight) { const r = Rf.ROOFS[6]; lx = S.clamp(lx, r[0] - r[2] + 0.4, r[0] + r[2] - 0.4); z = S.clamp(z, r[1] - r[3] + 0.4, r[1] + r[3] - 0.4); } else { lx = S.clamp(lx, -9, 9); z = S.clamp(z, -4, Rf.chase ? 95 : 57); } return [OX + lx, z]; };
   Rf.blocked = () => false;
 
   // ---------------------------------------------------------------- the place
@@ -54,7 +56,7 @@
       if (i < 6) { const cx = x - w * 0.65, cz = z - d * 0.55; for (let k = 0; k < 2; k++) { const bar = M(new THREE.CylinderGeometry(0.28, 0.3, 0.7, 10), k ? '#6a4a3a' : '#5a3e30', { inkW: 0.5 }); put(bar, cx + k * 0.62, cz, top + 0.35);
           const hoop = M(new THREE.TorusGeometry(0.29, 0.025, 4, 14), '#2a2030', { ink: false }); hoop.rotation.x = Math.PI / 2; put(hoop, cx + k * 0.62, cz, top + 0.5); } }
       if (i < 6 && i % 2 === 0) for (let k = 0; k < 2; k++) { const pot = M(new THREE.CylinderGeometry(0.1, 0.13, 0.4, 8), '#8a5a4a', { ink: false }); put(pot, x + w * 0.6 + (k - 0.5) * 0.24, z + d * 0.5, top + 1.6); }
-      if (i < 6) { const n = Rf.ROOFS[i + 1], ax = OX + x + w * 0.7, az = z + d, bx = OX + n[0] + n[2] * 0.7, bz = n[1] - n[3], y0 = top + 2.6, y1 = n[4] + 2.6;   // a washing line over the gap
+      if (i < 6 || (i > 6 && i < 10)) { const n = Rf.ROOFS[i + 1], ax = OX + x + w * 0.7, az = z + d, bx = OX + n[0] + n[2] * 0.7, bz = n[1] - n[3], y0 = top + 2.6, y1 = n[4] + 2.6;   // a washing line over the gap
         const pts = []; for (let k = 0; k <= 12; k++) { const u = k / 12; pts.push(V(ax + (bx - ax) * u, y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 0.5, az + (bz - az) * u)); }
         S.gfx.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#c8b8d8' })));
         for (let k = 0; k < 4; k++) { const u = 0.2 + k * 0.2, p = pts[Math.round(u * 12)], cl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.55), new THREE.MeshToonMaterial({ color: ['#e8dcc8', '#c86a8a', '#8aa8d8', '#f0d890'][(i + k) % 4], side: THREE.DoubleSide, gradientMap: S.gfx.gmap }));
@@ -84,7 +86,7 @@
     if (!Rf.active || Rf.fight || S.story.busy) return; Rf.since = (Rf.since || 0) + dt;
     // he goes on when she has caught him up
     const d = Math.hypot(p.pos.x - v.pos.x, p.pos.z - v.pos.z); v.yaw = Math.atan2(p.pos.x - v.pos.x, p.pos.z - v.pos.z);
-    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.ROOFS.length - 1 && !p.air && Rf.since > 1.2) {   /* (not the moment the talking stops) */ Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); S.story.event('vesperHop', Rf.vI); } }
+    if (!Rf.hop && d < 4.5 && Rf.vI < Rf.LAST && !p.air && Rf.since > 1.2) {   /* (not the moment the talking stops) */ Rf.wait = (Rf.wait || 0) + dt; if (Rf.wait > 0.6) { Rf.wait = 0; Rf.hop = { t: 0, from: v.pos.clone() }; Rf.vI++; S.audio.sfx('swing'); S.story.event('vesperHop', Rf.vI); } }
     if (d > 15 && !Rf.toldFar) { Rf.toldFar = true; S.story.event('roofFar'); }
     // where she last stood safely, for a fall
     const rr = Rf.roofAt(p.pos.x, p.pos.z); if (rr && !p.air && Math.abs(p.pos.y - rr[4]) < 0.1) Rf.lastRoof = rr;
@@ -160,5 +162,19 @@
     const b = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 20), new THREE.MeshBasicMaterial({ color: '#0e0818', transparent: true, opacity: 0.85 })); b.rotation.x = Math.PI / 2; b.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); S.gfx.scene.add(b); w.bind = b;
     S.fx.burst(b.position, ['#0e0818', '#4a3a7a'], 14, 2, 0.25, { life: 0.6 }); S.audio.sfx('thud'); S.story.event('vesperBind', w);
   };
-  Rf.tick = function (dt) { if (Rf.wash) { const t = S.now || 0; for (const w of Rf.wash) w.m.rotation.x = Math.sin(t * 2.3 + w.ph) * 0.28 * (0.6 + S.wind(t)); } for (const w of A().wolves) if (w.bind && !w.dead) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); };
+  // ---------------------------------------------------------------- the chase: one glassling with Vesper's report, roof to roof
+  Rf.startChase = function () {
+    const g = glassModel(); S.gfx.scene.add(g); const r = Rf.ROOFS[6]; Rf.chase = { i: 6, g, pos: V(OX + r[0], r[4], r[1] + r[3] - 1.5), hop: null, t: 0 };
+    const pk = M(new THREE.BoxGeometry(0.3, 0.2, 0.22), '#c8a060', { inkW: 0.4 }); pk.position.set(0.35, 1.1, 0.2); g.add(pk); g.position.copy(Rf.chase.pos);
+  };
+  Rf.chaseTick = function (dt) {
+    const c = Rf.chase; if (!c || c.done) return; const p = A().player; c.t += dt; const g = c.g, U = g.userData;
+    if (c.hop) { c.hop.t += dt; const k = Math.min(1, c.hop.t / 0.75), r = Rf.ROOFS[c.i], to = V(OX + r[0], r[4], r[1]); c.pos.lerpVectors(c.hop.from, to, k); c.pos.y += Math.sin(k * Math.PI) * 2.2; if (k >= 1) c.hop = null; }
+    else if (!S.story.busy) { const d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z), pr = Rf.roofAt(p.pos.x, p.pos.z), pi = pr ? Rf.ROOFS.indexOf(pr) : -1;
+      if (c.i < Rf.ROOFS.length - 1 && (d < 6 || pi >= c.i) && c.t > 0.6) { c.from = c.i; c.i++; c.hop = { t: 0, from: c.pos.clone() }; c.t = 0; S.audio.sfx('crack'); }
+      else if (c.i === Rf.ROOFS.length - 1 && pi === c.i && !p.air) { c.done = true; S.story.event('chaseCornered'); } }
+    g.position.copy(c.pos); g.rotation.y = Math.atan2(p.pos.x - c.pos.x, p.pos.z - c.pos.z) + (c.hop ? Math.PI : 0); U.legs.forEach((l, i) => { l.rotation.x = Math.PI + Math.sin(S.now * 14 + i * Math.PI) * 0.5; }); if (Math.random() < dt * 20) S.fx.mote(V(c.pos.x, c.pos.y + 1, c.pos.z), '#c8a8ff', 0.2, 0.4);
+  };
+  Rf.endChase = function () { if (Rf.chase && Rf.chase.g) S.gfx.scene.remove(Rf.chase.g); };
+  Rf.tick = function (dt) { if (Rf.wash) { const t = S.now || 0; for (const w of Rf.wash) w.m.rotation.x = Math.sin(t * 2.3 + w.ph) * 0.28 * (0.6 + S.wind(t)); } for (const w of A().wolves) if (w.bind && !w.dead) w.bind.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); if (!Rf.built) return; Rf.vesperTick(dt); Rf.fightTick(dt); Rf.chaseTick(dt); };
 })(window.SH);

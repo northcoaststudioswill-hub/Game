@@ -48,7 +48,15 @@ const { chromium } = require('playwright'); const path = require('path');
     await ev(i => { const w = SH.roofs.foes[i], p = SH.actors.player; if (w.dead) return; if (w.state === 'climb') { w.state = 'stalk'; } SH.actors.hurtWolf(w, 9, 0, 1, {}); p.pos.set(w.pos.x, p.pos.y, w.pos.z - 2.1); p.yaw = 0; p.state = 'free'; p.ink = 3; p.inv = 3; SH.input.press('paint'); }, i);
     await until(i => SH.roofs.foes[i].dead, 4000, i); if (!(await ev(() => SH.roofs.foes.every(w => w.dead)))) await advance(() => !SH.story.busy, 8000); }
   check('Shattered, and a ward painted over the shards: gone for good', await ev(() => SH.roofs.foes.every(w => w.dead)), await ev(() => SH.roofs.foes.map(w => w.state)));
+  // one more takes his report and runs: after it, roof to roof
+  const ran = await advance(() => !!SH.roofs.chase && !SH.story.busy && SH.actors.player.control, 40000);
+  check('A fifth takes Vesper\'s report and runs, roof to roof', ran && await ev(() => SH.actors.player.climb && /report/.test(document.getElementById('goal').textContent)));
+  for (let i = 7; i <= 10; i++) { await onRoof(i - 1); await until(i => SH.roofs.chase.i >= i && !SH.roofs.chase.hop, 6000, i); if (i === 8) await snap('chase'); }
+  await onRoof(10); await page.waitForTimeout(300); await advance(() => SH.roofs.chaseFight && !SH.story.busy, 20000);
+  check('Cornered on the last roof, it turns and fights', await ev(() => SH.roofs.chaseFight && SH.roofs.foes.length === 1));
+  for (let k = 0; k < 4 && !(await ev(() => SH.roofs.foes[0].dead)); k++) { await ev(() => { const w = SH.roofs.foes[0], p = SH.actors.player; if (w.dead) return; SH.actors.hurtWolf(w, 9, 0, 1, {}); p.pos.set(w.pos.x, p.pos.y, w.pos.z - 2.1); p.yaw = 0; p.state = 'free'; p.ink = 3; p.inv = 3; SH.input.press('paint'); }); await until(() => SH.roofs.foes[0].dead, 4000); }
   const end = await advance(() => document.getElementById('page').classList.contains('show') && /THE ROOFTOPS/.test(document.querySelector('#page h3').textContent), 60000);
+  check('The report back, scorched at one corner; a spark', await ev(() => (SH.save.get().sparks || {})['roofs:chase'] === 1));
   await snap('end');
   check('All four gone: Vesper\'s last word, the rooftops done', end, end ? null : await ev(() => ({ won: SH.flags.roofsWon, ended: SH.flags.roofsEnded, busy: SH.story.busy, step: SH.story.step, err: SH.errors.slice(-2), foes: SH.roofs.foes.map(w => w.state) })));
   check('No script errors', errs.length === 0, errs.slice(0, 3));

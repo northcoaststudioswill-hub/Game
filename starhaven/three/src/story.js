@@ -2084,6 +2084,8 @@
     if (name === 'glassShatter' && !F.toldShatter) { F.toldShatter = 1; S.ui.tip('It shattered, but the shards are crawling back. Light them with {paint} before they join!', 6000); return; }
     if (name === 'glassReform' && !F.toldReform) { F.toldReform = 1; await run(async () => { await lines([['vesper', 'They stand up again unless the light touches the pieces. Paint over them, painter.']]); }); return; }
     if (name === 'vesperBind' && !F.toldBind) { F.toldBind = 1; S.ui.toast('Vesper\'s shadows pin one where it stands'); return; }
+    if (name === 'chaseCornered') { await run(roofsCornered); return; }
+    if (name === 'glassDead' && Rf.chaseFight) { if (!Rf.foes.some(q => !q.dead)) await run(roofsChaseDone); return; }
     if (name === 'glassDead') { const left = Rf.foes.filter(q => !q.dead).length; S.ui.goal(left ? 'Glasslings left: ' + left : ''); if (!left) F.roofsWon = 1; return; }
     if (name === 'down') { await run(async () => { await S.ui.fade(true); const r = Rf.ROOFS[6]; p.hp = S.T.hearts; p.state = 'free'; S.ui.wings(); p.pos.set(OXp() + r[0], r[4], r[1] - 4); S.cam.snapBehind();
         for (const q of Rf.foes) if (!q.dead && q.state === 'shattered') { q.shards.forEach(s => S.gfx.scene.remove(s.m)); q.shards = null; q.state = 'stalk'; q.st = q.t; q.g.visible = true; q.noTarget = false; q.hp = 2; }
@@ -2103,10 +2105,31 @@
     S.ui.tip('Cut them down, then {paint} a ward over the shards before they crawl back together.', 6500);
   }
   async function roofsEnd() {
-    const Rf = S.roofs, p = A().player, v = A().npcs.find(n => n.id === 'vesper'), r = Rf.ROOFS[6], X = OXp(); await wait(1); Rf.fight = false;
+    const Rf = S.roofs, p = A().player, v = A().npcs.find(n => n.id === 'vesper'), r = Rf.ROOFS[6], X = OXp(); await wait(1); Rf.fight = false; Rf.foes = [];
     const mid = v3((p.pos.x + v.pos.x) / 2, r[4] + 1.5, (p.pos.z + v.pos.z) / 2); S.ui.cine(true); S.cam.move(v3(mid.x + 3, mid.y + 0.6, mid.z - 3), mid, v3(mid.x + 2.6, mid.y + 0.5, mid.z - 2.6), mid, 6, 40);
-    await lines([['vesper', 'Four. On the roof of the Five, in the middle of the city. He is testing the walls.', 'worry'], ['wren', 'Then the walls had better be ready.', 'fierce'],
-      ['vesper', 'The north wall first; it always is. I\'ll tell Caelum. You tell Garrick he owes me four silver.', 'smile']]);
+    await lines([['vesper', 'Four. On the roof of the Five, in the middle of the city. He is testing the walls.', 'worry'], ['wren', 'Then the walls had better be ready.', 'fierce']]);
+    // one more, off the bell tower's eave: it takes his report and runs
+    Rf.startChase(); S.audio.sfx('ashRise'); S.cam.move(v3(X + r[0] + 4, r[4] + 3, r[1] + 2), v3(X + r[0], r[4] + 1.5, r[1] + r[3]), v3(X + r[0] + 3, r[4] + 2.6, r[1] + 3), v3(X + r[0], r[4] + 1.2, r[1] + r[3] + 4), 3, 44);
+    await lines([['narr', 'A fifth comes down off the bell tower\'s eave, light as a cat, and takes the oilcloth packet from Vesper\'s belt as it goes past.'], ['vesper', 'My report. Everything I have on the north. After it!', 'fierce'],
+      ['narr', 'It goes over the edge of the roof and on, roof to roof, toward the dark end of the city.']]);
+    S.ui.cine(false); S.cam.endCine(0.6); cpPut('roofs', { fight: true, chase: true }); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
+    Rf.active = true; Rf.since = 0; p.climb = true; p.plat = Rf; setButtons(true); S.ui.goal('After it: the glassling has Vesper\'s report');
+    S.ui.tip('{jump}, {jump} again, {dash}. Corner it on the last roof.', 5000);
+  }
+  // cornered on the last roof: it turns and fights; cut it down and light the shards
+  async function roofsCornered() {
+    const Rf = S.roofs, r = Rf.ROOFS[Rf.ROOFS.length - 1], X = OXp(), c = Rf.chase; Rf.endChase(); const p = A().player; p.climb = false; p.plat = null; setButtons(false);
+    const arena = { y: () => r[4], clamp: (x, z) => [S.clamp(x, X + r[0] - r[2] + 0.4, X + r[0] + r[2] - 0.4), S.clamp(z, r[1] - r[3] + 0.4, r[1] + r[3] - 0.4)], foes: () => Rf.foes };
+    Rf.foes = []; Rf.chaseFight = true; const w = Rf.spawn(c.pos.x - X, c.pos.z, arena); w.state = 'stalk'; w.pos.y = r[4]; w.hp = 3; w.maxHp = 3;
+    await lines([['narr', 'Nowhere left to run. It turns, and the packet goes under its glass ribs, and it comes at her.']]); S.ui.goal('Cut it down, and light the shards');
+  }
+  async function roofsChaseDone() {
+    const Rf = S.roofs, p = A().player, v = A().npcs.find(n => n.id === 'vesper'), r = Rf.ROOFS[Rf.ROOFS.length - 1], X = OXp(); await wait(0.8); Rf.chaseFight = false; Rf.chase = null;
+    v.pos.set(X + r[0] + 1.4, r[4], r[1] - 1.6); v.yFix = r[4]; v.yaw = -0.6; v.hidden = false; p.pos.set(X + r[0] - 0.6, r[4], r[1] - 2.4); p.yaw = 0.4;
+    const mid = v3((p.pos.x + v.pos.x) / 2, r[4] + 1.5, (p.pos.z + v.pos.z) / 2); S.ui.cine(true); S.cam.move(v3(mid.x + 3, mid.y + 0.6, mid.z - 3), mid, v3(mid.x + 2.6, mid.y + 0.5, mid.z - 2.6), mid, 6, 40);
+    await lines([['narr', 'In the light of her ward the glass lets go, and the packet drops out of the shards onto the tiles, scorched at one corner and otherwise whole.'], ['narr', 'A shadow pours up over the edge of the roof and is Vesper, not even out of breath.'],
+      ['vesper', 'You caught it. I was three roofs behind you. Nobody is ever three roofs behind me.', 'surprise'], ['vesper', '...The north wall first; it always is. I\'ll tell Caelum. You tell Garrick he owes me four silver.', 'smile']]);
+    St.spark('roofs:chase');
     await partDone('THE ROOFTOPS'); S.ui.cine(false); await S.ui.fade(true); Rf.active = false; cpClear();
     toHub('jumpWall', 'roofs');
     await S.ui.page('THE ROOFTOPS', null, 'She can keep up with a shadow, and she knows what glass that walks is afraid of. The Iron King is testing the walls. Next: night on the north wall.');

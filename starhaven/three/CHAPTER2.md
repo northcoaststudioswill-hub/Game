@@ -47,6 +47,12 @@ King's plan.
 The Training Ring and glass pit; the Library (vertical, galleries and ladders); the rooftops by night; the north
 wall and its wall-walk; the Five's house in the city. All in Starhaven, now readying for a siege.
 
+## Deepened (later pass)
+- **The Ring**: after Garrick yields, Vesper drops off the wall for his turn. He is quicker, and half his wind-ups are feints: a violet glint, then he pulls back, and a roll into one is punished. The real cuts glint white.
+- **The Library**: Thane will not explain her paint until his three star-marked books are back, one lost on each gallery. Returned, they light a globe of the Dusk sky over his desk (a spark).
+- **The Tether**: a third round. Caelum's real thoughts come in gold, mixed with the Iron King's whispers in his voice (dark, with glass in them). She lets his through and shuts the glass out.
+- **The Rooftops**: after the fight, a fifth glassling takes Vesper's report and runs. She chases it over four more roofs, corners it on the last one and lights its shards (a spark).
+
 ## Decided
 - The spymaster is **Vesper**.
 - Built: the Training Ring (parry = roll into a swing; counters; the glass pit with a best time), the Library (her ward
