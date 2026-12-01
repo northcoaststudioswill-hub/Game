@@ -370,7 +370,7 @@ kit: `brain`, `design`, `designs`, `spawnCharacter`
 
 ## catalogue
 
-*kits · on · needs level · uses setpieces, creatures, enemies, props, items, economy, interiors, levelgen, weather, music*
+*kits · on · needs level · uses setpieces, library, pieces, creatures, enemies, props, items, economy, interiors, levelgen, weather, music*
 
 ```
 CATALOGUE: every piece the generator can plug in, labelled and sorted. Each entry says what it is, what it is for
@@ -744,7 +744,7 @@ kit: `boat`, `breakable`, `door`, `giveKey`, `key`, `lift`, `river`, `setSwitch`
 
 ```
 LIBRARY: made by tools/import_library.js from catalogue/data/*.json; do not edit by hand.
-Data brought in from the owner's other games, described without names or stories: courses, dungeon.
+Data brought in from the owner's other games, described without names or stories: courses, dungeon, props, characters.
 Other kits read it: gb.library.courses, .dungeon, .props, .characters.
 ```
 
@@ -810,6 +810,10 @@ skycourse  stepping stones in the sky that wander off and turn back: moving and 
 a checkpoint every seventh stone (from the open-world platformer's sky course)
 rooftops   a run across roofs of different heights: gaps to jump, planks over the wide ones, chimneys, tanks,
 ladders back up, a bell tower at the end (from the fantasy action game's rooftops)
+keep       a lock-and-key dungeon: a path of rooms from the entrance to the boss, two doors locked with keys found in
+side rooms, the boss door opened by the key the miniboss guards, treasure rooms off the path; every
+layout is proved finishable before it is used. Rooms come from 18 hand-made templates (pillars, statues,
+braziers, pits with bridges, barriers to break) (from the sailing adventure's dungeons)
 obstacle   one of 45 obstacle courses written as a list of moves (run, bridge, turn, rest, jump, seesaw, sweeper,
 spur, end ...), from the tilt-platformer's course kit at half scale for a runner. "course": "<id>" picks
 one (kit.obstacleCourses() lists them with their theme and difficulty), else the seed picks one.
@@ -914,6 +918,24 @@ Things: { type: 'seesaw', at: [x, y, z], length, width }        y = the pivot's 
 ```
 
 kit: `seesaw`, `wreckingBall`
+
+## pieces
+
+*kits · on · needs level, render, character · uses library, hero*
+
+```
+PIECES: the props, furniture and poses brought in from the owner's other games (kits/library), made usable.
+{ "type": "piece", "prop": "<id>", "at": [x, y, z], "turn": 0-3 }   a prop built from boxes and cylinders, turned in
+quarter turns; its solid parts are colliders, rugs and glows are walk-through. 212 props: furniture,
+kitchen, tech, gym, displays, lights, yard, street, signs, vehicles, architecture, nature, decor, clutter.
+{ "type": "pieceset", "set": "<id>", "at": [x, y, z], "turn": 0-3 }   a themed group of props (cafe terrace,
+living room, home gym, back alley, town park ...) laid out round a spot.
+Poses: 86 poses for people (sneaks, casts, bow shots, melee wind-ups and strikes, throws, catches, jump shots) and
+12 for the small dog. kit.strikePose(id, c) holds one on a character (the hero if c is left out) until it moves;
+kit.libraryPoses('humanoid' | 'shiba') lists them. kit.props(cat) lists the props, kit.propSets() the sets.
+```
+
+kit: `libraryPoses`, `props`, `propSets`, `strikePose`
 
 ## pitch
 

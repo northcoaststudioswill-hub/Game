@@ -646,7 +646,7 @@
         N.neck.rotation.set(0.2, -0.25, 0); N.head.rotation.x = 0.45;
         break;
       case 'mine':
-        for (const [n, r] of Object.entries(SAVED.human || {})) if (N[n]) N[n].rotation.set(r[0], r[1], r[2]);
+        for (const [n, r] of Object.entries((C && C.poseData) || SAVED.human || {})) if (N[n]) N[n].rotation.set(r[0], r[1], r[2]);   // a pose given to this character (kit.strikePose), else the one saved in pose mode
         break;
       case 'pet': {   // squat down and stroke the dog's head
         const stroke = Math.sin(tt * 6);

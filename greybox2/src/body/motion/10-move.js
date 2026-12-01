@@ -486,7 +486,7 @@
     // Emotes: a number key / d-pad picks one, the emote button steps through them.
     let ei = typeof input.emote === 'number' ? input.emote : -1;
     if (input.emoteNext) ei = (EMOTES.indexOf(P.act && P.act.name) + 1) % EMOTES.length;
-    if (EMOTES[ei] === 'mine' && !SAVED.human) {
+    if (EMOTES[ei] === 'mine' && !SAVED.human && !C.poseData) {
       if (input.emoteNext) ei = (ei + 1) % EMOTES.length;   // cycling: skip it
       else { ptoast('Save a pose in pose mode first (P)'); ei = -1; }
     }

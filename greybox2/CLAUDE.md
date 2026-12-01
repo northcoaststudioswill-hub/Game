@@ -41,8 +41,21 @@ reading `greybox.js` (about 1 MB) or many source files.
 - `python3 new_game.py my-game` starts a game in `../games/my-game/` with its own copy of the engine.
 - `python3 tools/make_maker.py [--artifact OUT]` makes maker.html (and the artifact page).
 - `node tools/catalogue.js` writes CATALOG.md from the catalogue kit and `catalogue/*.jsonl` (the repo scan).
+- `node tools/import_library.js` packs `catalogue/data/*.json` (courses, dungeon rooms, props, bodies, poses, creatures brought in from the other games) into `src/kits/library.js`; then build.
 - `node tools/city_pieces.js` turns the city's set pieces and building types into `src/kits/setpieces.js` (run after changing the city).
 - `python3 tools/make_studio.py [--artifact OUT]` makes studio.html: the prompt box (describe a game, Build, Preview, Get the HTML).
+
+## Updating the catalogue (rescan)
+
+When the owner says "rescan" (or new games have landed in any repo):
+1. `node tools/rescan.js` fetches every repo in `catalogue/sources.json` and writes `catalogue/RESCAN.md`: new and
+   changed branches since the last scan, catalogue entries whose source changed, and one scan job per changed project.
+2. Send each job to a helper with `catalogue/SCAN_BRIEF.md` (read-only, generic descriptions, no muse, rights flags).
+   Each writes its own `catalogue/from-<project>-<date>.jsonl`. Things worth bringing in go into
+   `catalogue/data/*.json` (props, courses, rooms, bodies, poses, creatures) or a new map kind in `src/kits/mapkinds.js`.
+3. `tools/update_catalogue.sh`: checks every line (`tools/catalogue_check.js`: JSON, fields, unique ids, no muse, no
+   names from `catalogue/name-guard.txt`), packs the data, builds, rewrites CATALOG.md and runs specs 58-60.
+4. Look at pictures of anything new, commit, then `node tools/rescan.js --mark` to record everything as scanned.
 
 ## How a module is written
 

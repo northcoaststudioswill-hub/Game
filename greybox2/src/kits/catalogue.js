@@ -13,7 +13,7 @@
    kit.catalogue(filter) -> entries ({ cat, tag, text, ready }), kit.catalogueSpec(id, x, z, opts) -> things,
    kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, avoid }) -> things placed at free spots
    (avoid: things already there), kit.catalogueGame(id) -> the game-file part. */
-GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
+GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'library', 'pieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
   const xyz = (x, z, y) => [x, y || 0, z];
   const one = (o) => (x, z, opt) => [Object.assign({}, o, { at: xyz(x, z, (opt && opt.y) || 0) }, (opt && opt.extra) || {})];
   const E = [];
@@ -181,8 +181,28 @@ GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'creatures', 'ene
   for (const k of Object.keys(SONG)) add('music', 'music-' + k, SONG[k][0], 'Music written as notes and played live (no audio files).', SONG[k][1], [0, 0], ['music'], null).game = () => ({ music: { play: k } });
   for (const a of ['wind', 'water', 'city', 'cave', 'birds', 'fire']) add('ambience', 'ambience-' + a, a[0].toUpperCase() + a.slice(1) + ' sound', 'A background sound for an area.', [a, 'ambience'], [0, 0], ['music'], null).game = (o) => ({ music: { ambience: [Object.assign({ kind: a, area: [-40, -40, 40, 40] }, o || {})] } });
 
+  // ---- brought in from the owner's other games (kits/library): props, furniture, sets, bodies, creatures
+  if (gb.library && gb.library.props && gb.pieces) {
+    const GROUP = { furniture: 'furniture', kitchen: 'furniture', tech: 'furniture', gym: 'furniture', display: 'furniture', decor: 'furniture',
+      street: 'street', sign: 'street', vehicle: 'street', architecture: 'street', lights: 'lights', nature: 'nature', yard: 'nature', clutter: 'props' };
+    for (const P of gb.library.props.list) add(GROUP[P.cat] || 'props', 'prop-' + P.id, P.label, P.cat[0].toUpperCase() + P.cat.slice(1) + ', ' + P.size[0] + ' x ' + P.size[2] + ' m, ' + P.size[1] + ' m tall.',
+      P.tags.concat([P.cat]), [P.size[0], P.size[2]], ['pieces'], (x, z, o) => [{ type: 'piece', prop: P.id, at: [x, (o && o.y) || 0, z], turn: (o && o.turn) || 0 }]);
+    for (const S of gb.library.props.sets) { const lay = gb.pieces.setLayout(S.id); add('rooms', 'set-' + S.id, S.label, 'A group of ' + S.items.length + ' props that go together' + (S.where ? ' (' + S.where + ')' : '') + '.', [S.where || 'home', 'set', 'dressing'], [lay.size[0] + 1, lay.size[1] + 1], ['pieces'], (x, z) => [{ type: 'pieceset', set: S.id, at: [x, 0, z] }]); }
+  }
+  if (gb.library && gb.library.characters) {
+    const CH = gb.library.characters;
+    for (const B of CH.bodies) add('bodies', 'body-' + B.id, B.label, 'A ' + B.params.height + ' m body (' + (B.movement || 'normal') + ' mover), from the library.', (B.tags || []).concat(['library']), [1, 1], ['cast'],
+      one({ type: 'character', design: Object.assign({ body: B.base }, B.params, B.movement ? { movement: B.movement } : {}, B.colors ? { colors: B.colors } : {}), brain: 'idle' }));
+    for (const K of CH.creatures) {
+      const design = { species: K.species, size: K.size || 1 }; if (K.colors) design.colors = K.colors;
+      add('creatures', 'creature-' + K.id, K.label, 'Built on the ' + K.species + ' body' + (K.fidelity === 'rough' ? ' (a rough stand-in)' : '') + '.', (K.tags || []).concat(['library']), [1.5 * (K.size || 1), 1.5 * (K.size || 1)], ['cast', 'creatures'],
+        one({ type: 'character', design, brain: K.brain || 'wander' }));
+      if (K.enemy) add('enemies', 'enemy-' + K.id, K.label + ' (enemy)', 'A ' + K.label.toLowerCase() + ' that ' + ({ bite: 'bites', charge: 'charges', ranged: 'shoots', melee: 'strikes' }[K.enemy.attack] || 'attacks') + '. ' + (K.enemy.health || '?') + ' health.', (K.tags || []).concat(['library', 'enemy']), [1.5, 1.5], ['enemies'],
+        one({ type: 'enemy', kind: 'biter', override: Object.assign({ species: K.species, size: K.size || 1 }, K.enemy) }));
+    }
+  }
   // ---- lookups and placing
-  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'ground', 'play', 'puzzles', 'props', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
+  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'ground', 'play', 'puzzles', 'props', 'furniture', 'rooms', 'street', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
   const ready = (e) => {   // every thing it places has its kit on (a game-file part: its kit is on)
     if (e.spec) { try { return e.spec(0, 0, {}).every((t) => !!gb.kit.thingDef(t.type)); } catch (err) { return false; } }
     return e.needs.every((m) => !!gb[m]);

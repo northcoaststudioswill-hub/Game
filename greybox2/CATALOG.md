@@ -8,24 +8,27 @@ things to put in a game file, `kit.cataloguePlace(id, x, z)` places them, `kit.c
 fills an area with matching pieces at free spots, and `kit.catalogueGame(id)` gives a game-file part (maps, weather, music).
 The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
-**160 pieces ready**, in 20 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
+**464 pieces ready**, in 23 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
 
 ## Contents
 
-- [Bodies](#bodies) (6)
-- [Creatures](#creatures) (6)
-- [Enemies](#enemies) (5)
+- [Bodies](#bodies) (40)
+- [Creatures](#creatures) (28)
+- [Enemies](#enemies) (21)
 - [People](#people) (6)
 - [Rides and companions](#rides-and-companions) (3)
 - [Ground pieces](#ground-pieces) (8)
 - [Things to play on](#things-to-play-on) (11)
 - [Locks, goals and hazards](#locks-goals-and-hazards) (10)
-- [Props](#props) (13)
+- [Props](#props) (29)
+- [Furniture and decor](#furniture-and-decor) (99)
+- [Furnished groups](#furnished-groups) (20)
+- [Street and building details](#street-and-building-details) (49)
 - [Buildings](#buildings) (18)
 - [Set pieces](#set-pieces) (15)
-- [Nature](#nature) (3)
+- [Nature](#nature) (31)
 - [Water](#water) (2)
-- [Lights and healing](#lights-and-healing) (3)
+- [Lights and healing](#lights-and-healing) (23)
 - [Items (in the hand)](#items-in-the-hand) (14)
 - [Goods (in the pouch)](#goods-in-the-pouch) (5)
 - [Whole maps](#whole-maps) (11)
@@ -44,6 +47,40 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Older body** | A 1.65 m skeleton with a stoop and a slower walk. | old, townsfolk, wise | 1 x 1 m | `body-elder` |
 | **Giant body** | The broad body at 2.4 m with a heavy build: a big, slow mover. | big, heavy, boss, monster | 1.5 x 1.5 m | `body-giant` |
 | **Small adult body** | The slim body at 1.4 m with a light build: quick and nimble. | small, nimble, sneaky | 1 x 1 m | `body-small` |
+| **Slender rogue** | A 1.8 m body (nimble mover), from the library. | humanoid, rogue, slim, toon, library | 1 x 1 m | `body-slender-rogue` |
+| **Small winged fairy** | A 1.35 m body (nimble mover), from the library. | humanoid, fairy, wings, small, toon, hover, library | 1 x 1 m | `body-winged-fairy` |
+| **Street brawler** | A 1.82 m body (normal mover), from the library. | humanoid, brawler, melee, hero-build, library | 1 x 1 m | `body-brawler` |
+| **Shambling thug** | A 1.78 m body (normal mover), from the library. | humanoid, brawler, melee, enemy, shambler, library | 1 x 1 m | `body-shambler` |
+| **Wiry knife thug** | A 1.73 m body (nimble mover), from the library. | humanoid, brawler, melee, enemy, knife, slim, library | 1 x 1 m | `body-knife-thug` |
+| **Stocky bruiser** | A 2.26 m body (heavy mover), from the library. | humanoid, brawler, melee, enemy, heavy, big, library | 1 x 1 m | `body-bruiser` |
+| **Tall gang boss** | A 2.07 m body (normal mover), from the library. | humanoid, brawler, melee, enemy, boss, library | 1 x 1 m | `body-gang-boss` |
+| **Lanky clerk** | A 1.93 m body (normal mover), from the library. | humanoid, brawler, melee, npc, slim, tall, library | 1 x 1 m | `body-lanky-clerk` |
+| **Lanky court guard** | A 1.81 m body (nimble mover), from the library. | humanoid, sports, lanky, baller, guard, library | 1 x 1 m | `body-lanky-guard` |
+| **Long-armed wing player** | A 1.89 m body (nimble mover), from the library. | humanoid, sports, lanky, baller, wing, library | 1 x 1 m | `body-lanky-wing` |
+| **Tall heavy-set big man** | A 1.99 m body (normal mover), from the library. | humanoid, sports, lanky, baller, big, tall, library | 1 x 1 m | `body-tall-big-man` |
+| **Lean field athlete** | A 1.79 m body (nimble mover), from the library. | humanoid, sports, lanky, football, athlete, library | 1 x 1 m | `body-field-athlete` |
+| **Big lineman** | A 1.88 m body (heavy mover), from the library. | humanoid, sports, lanky, football, lineman, heavy, library | 1 x 1 m | `body-lineman` |
+| **Thick-set coach** | A 1.77 m body (heavy mover), from the library. | humanoid, sports, lanky, football, npc, coach, library | 1 x 1 m | `body-sideline-coach` |
+| **Athletic action heroine** | A 1.79 m body (nimble mover), from the library. | humanoid, heroine, athletic, third-person, library | 1 x 1 m | `body-action-heroine` |
+| **Blocky robot performer** | A 1.5 m body (normal mover), from the library. | humanoid, robot, blocky, dancer, library | 1 x 1 m | `body-robot-performer` |
+| **Standard adult** | A 1.72 m body (normal mover), from the library. | humanoid, realistic, skeleton-standard, library | 1 x 1 m | `body-standard-adult` |
+| **Slim long-legged woman** | A 1.69 m body (nimble mover), from the library. | humanoid, realistic, skeleton-standard, library | 1 x 1 m | `body-slim-woman` |
+| **Tall broad-shouldered man** | A 1.83 m body (normal mover), from the library. | humanoid, realistic, skeleton-standard, library | 1 x 1 m | `body-tall-broad-man` |
+| **Storybook heroine** | A 1.6 m body (nimble mover), from the library. | humanoid, fantasy, look-schema, library | 1 x 1 m | `body-storybook-heroine` |
+| **Broad tall warrior** | A 1.84 m body (heavy mover), from the library. | humanoid, fantasy, look-schema, library | 1 x 1 m | `body-broad-warrior` |
+| **Tall slender man** | A 1.78 m body (normal mover), from the library. | humanoid, fantasy, look-schema, library | 1 x 1 m | `body-tall-slender-man` |
+| **Short slight man** | A 1.54 m body (normal mover), from the library. | humanoid, fantasy, look-schema, library | 1 x 1 m | `body-slight-scholar` |
+| **Stout older man** | A 1.66 m body (heavy mover), from the library. | humanoid, fantasy, look-schema, library | 1 x 1 m | `body-stout-elder` |
+| **Young girl** | A 1.28 m body (nimble mover), from the library. | humanoid, fantasy, look-schema, young, library | 1 x 1 m | `body-young-girl` |
+| **Towering regal woman** | A 2.01 m body (normal mover), from the library. | humanoid, fantasy, look-schema, library | 1 x 1 m | `body-towering-woman` |
+| **Slim adult** | A 1.75 m body (nimble mover), from the library. | humanoid, build, cast-variant, library | 1 x 1 m | `body-build-slim` |
+| **Broad adult** | A 1.75 m body (normal mover), from the library. | humanoid, build, cast-variant, library | 1 x 1 m | `body-build-broad` |
+| **Heavy-set adult** | A 1.75 m body (heavy mover), from the library. | humanoid, build, cast-variant, library | 1 x 1 m | `body-build-heavy` |
+| **Frail elder** | A 1.66 m body (heavy mover), from the library. | humanoid, build, cast-variant, library | 1 x 1 m | `body-build-elderly` |
+| **Painted-style adult** | A 1.78 m body (normal mover), from the library. | humanoid, proportion-style, library | 1 x 1 m | `body-style-painted` |
+| **Heroic-proportion adult** | A 1.78 m body (normal mover), from the library. | humanoid, proportion-style, library | 1 x 1 m | `body-style-heroic` |
+| **Storybook big-head adult** | A 1.78 m body (normal mover), from the library. | humanoid, proportion-style, library | 1 x 1 m | `body-style-storybook` |
+| **Armoured swordsman** | A 1.85 m body (heavy mover), from the library. | humanoid, armour, sword, knight, library | 1 x 1 m | `body-armoured-swordsman` |
 
 ## Creatures
 
@@ -55,6 +92,28 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Legless slitherer** | A long body that slithers and coils. | animal, creepy, swamp, jungle | 1.2 x 1.2 m | `creature-snake` |
 | **Big bird** | A flier with wings that soars, dives and grabs. | animal, flier, sky, mountain | 1.2 x 1.2 m | `creature-eagle` |
 | **Giant flying cat** | A huge cat body that runs, leaps and flies: a ride or a boss. | animal, big, flier, ride, boss | 3 x 3 m | `creature-ocelot` |
+| **Grey wolf** | Built on the shiba body. | quadruped, predator, pack, library | 2.8499999999999996 x 2.8499999999999996 m | `creature-wolf` |
+| **Cave bear** | Built on the shiba body (a rough stand-in). | quadruped, heavy, predator, library | 5.1 x 5.1 m | `creature-cave-bear` |
+| **Great cave bat** | Built on the ocelot body (a rough stand-in). | flier, cave, membrane-wings, library | 0.22499999999999998 x 0.22499999999999998 m | `creature-great-bat` |
+| **Small venomous pit spider** | Built on the spider body. | arachnid, venom, cave, library | 0.75 x 0.75 m | `creature-pit-spider` |
+| **White stag** | Built on the shiba body (a rough stand-in). | quadruped, prey, hunt-target, library | 4.5 x 4.5 m | `creature-white-stag` |
+| **Mountain wyrmling** | Built on the snake body (a rough stand-in). | reptile, charger, library | 1.0499999999999998 x 1.0499999999999998 m | `creature-wyrmling` |
+| **Old wyrm (boss)** | Built on the snake body (a rough stand-in). | reptile, boss, charger, breath, library | 3.3000000000000003 x 3.3000000000000003 m | `creature-old-wyrm` |
+| **Lake serpent** | Built on the snake body. | water, serpent, boss, ambient, library | 2.4000000000000004 x 2.4000000000000004 m | `creature-lake-serpent` |
+| **Thorned shell beast** | Built on the shiba body (a rough stand-in). | shell, boss, sleepy, slow, library | 3.5999999999999996 x 3.5999999999999996 m | `creature-shell-beast` |
+| **Charging root beetle** | Built on the spider body (a rough stand-in). | insect, beetle, charger, library | 0.6000000000000001 x 0.6000000000000001 m | `creature-root-beetle` |
+| **Bubble-shield crab** | Built on the spider body (a rough stand-in). | crustacean, crab, shield, water, library | 0.5249999999999999 x 0.5249999999999999 m | `creature-bubble-crab` |
+| **Grublet** | Built on the snake body (a rough stand-in). | grub, crawler, swarm-fodder, library | 0.15000000000000002 x 0.15000000000000002 m | `creature-grublet` |
+| **Grub mother (boss)** | Built on the snake body (a rough stand-in). | grub, boss, spawner, library | 1.0499999999999998 x 1.0499999999999998 m | `creature-grub-mother` |
+| **Drowned crab king (boss)** | Built on the spider body (a rough stand-in). | crustacean, boss, water, crowned, library | 2.25 x 2.25 m | `creature-drowned-king` |
+| **Mothshade** | Built on the eagle body (a rough stand-in). | moth, flier, blink, library | 0.5249999999999999 x 0.5249999999999999 m | `creature-mothshade` |
+| **Ember wisp** | Built on the eagle body (a rough stand-in). | wisp, fire, flier, orbit, library | 0.22499999999999998 x 0.22499999999999998 m | `creature-ember-wisp` |
+| **Hovering data drone** | Built on the eagle body (a rough stand-in). | robot, drone, flier, library | 0.44999999999999996 x 0.44999999999999996 m | `creature-data-drone` |
+| **Fast dart drone** | Built on the eagle body (a rough stand-in). | robot, drone, flier, fast, library | 0.30000000000000004 x 0.30000000000000004 m | `creature-dart-drone` |
+| **Bug swarm (spawn 12-20)** | Built on the eagle body (a rough stand-in). | bugs, ambient, catchable, swarm, library | 0.07500000000000001 x 0.07500000000000001 m | `creature-bug-swarm` |
+| **Ladybug / scarab** | Built on the spider body (a rough stand-in). | bugs, ambient, catchable, library | 0.09 x 0.09 m | `creature-ground-beetle` |
+| **Squirrel** | Built on the rat body. | critter, ambient, climber, library | 1.6500000000000001 x 1.6500000000000001 m | `creature-squirrel` |
+| **Frog** | Built on the rat body (a rough stand-in). | critter, ambient, catchable, water, library | 1.35 x 1.35 m | `creature-frog` |
 
 ## Enemies
 
@@ -65,6 +124,22 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Big charger** | A 2.1 m heavy that charges for big hits. 90 health. | big, heavy, charger, boss, arena | 1.2 x 1.2 m | `enemy-brute` |
 | **Biting critter** | A spider body that rushes in and bites, then backs off. | animal, creepy, cave, dungeon, pest | 1.2 x 1.2 m | `enemy-biter` |
 | **Pest swarm** | Five biting critters together (any species can be an enemy body). | pest, swarm, sewer, dungeon | 4 x 4 m | `enemy-rat-swarm` |
+| **Grey wolf (enemy)** | A grey wolf that bites. 35 health. | quadruped, predator, pack, library, enemy | 1.5 x 1.5 m | `enemy-wolf` |
+| **Cave bear (enemy)** | A cave bear that charges. 110 health. | quadruped, heavy, predator, library, enemy | 1.5 x 1.5 m | `enemy-cave-bear` |
+| **Great cave bat (enemy)** | A great cave bat that charges. 20 health. | flier, cave, membrane-wings, library, enemy | 1.5 x 1.5 m | `enemy-great-bat` |
+| **Small venomous pit spider (enemy)** | A small venomous pit spider that bites. 18 health. | arachnid, venom, cave, library, enemy | 1.5 x 1.5 m | `enemy-pit-spider` |
+| **Mountain wyrmling (enemy)** | A mountain wyrmling that charges. 60 health. | reptile, charger, library, enemy | 1.5 x 1.5 m | `enemy-wyrmling` |
+| **Old wyrm (boss) (enemy)** | A old wyrm (boss) that charges. 400 health. | reptile, boss, charger, breath, library, enemy | 1.5 x 1.5 m | `enemy-old-wyrm` |
+| **Thorned shell beast (enemy)** | A thorned shell beast that strikes. 200 health. | shell, boss, sleepy, slow, library, enemy | 1.5 x 1.5 m | `enemy-shell-beast` |
+| **Charging root beetle (enemy)** | A charging root beetle that charges. 58 health. | insect, beetle, charger, library, enemy | 1.5 x 1.5 m | `enemy-root-beetle` |
+| **Bubble-shield crab (enemy)** | A bubble-shield crab that strikes. 46 health. | crustacean, crab, shield, water, library, enemy | 1.5 x 1.5 m | `enemy-bubble-crab` |
+| **Grublet (enemy)** | A grublet that bites. 26 health. | grub, crawler, swarm-fodder, library, enemy | 1.5 x 1.5 m | `enemy-grublet` |
+| **Grub mother (boss) (enemy)** | A grub mother (boss) that bites. 430 health. | grub, boss, spawner, library, enemy | 1.5 x 1.5 m | `enemy-grub-mother` |
+| **Drowned crab king (boss) (enemy)** | A drowned crab king (boss) that strikes. 640 health. | crustacean, boss, water, crowned, library, enemy | 1.5 x 1.5 m | `enemy-drowned-king` |
+| **Mothshade (enemy)** | A mothshade that bites. 22 health. | moth, flier, blink, library, enemy | 1.5 x 1.5 m | `enemy-mothshade` |
+| **Ember wisp (enemy)** | A ember wisp that shoots. 18 health. | wisp, fire, flier, orbit, library, enemy | 1.5 x 1.5 m | `enemy-ember-wisp` |
+| **Hovering data drone (enemy)** | A hovering data drone that shoots. 25 health. | robot, drone, flier, library, enemy | 1.5 x 1.5 m | `enemy-data-drone` |
+| **Fast dart drone (enemy)** | A fast dart drone that charges. 12 health. | robot, drone, flier, fast, library, enemy | 1.5 x 1.5 m | `enemy-dart-drone` |
 
 ## People
 
@@ -146,6 +221,205 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Traffic light** | A pole with lights over the road. | city, street | 1 x 1 m | `traffic-light` |
 | **Shop stall** | A stall that sells goods and items. | town, shop, economy, market | 3 x 2 m | `shop` |
 | **Workbench** | A bench for crafting. | craft, economy, camp, base | 2 x 1 m | `workbench` |
+| **Wooden crate** | Clutter, 0.62 x 0.62 m, 0.45 m tall. | industrial, street, town, yard, clutter | 0.62 x 0.62 m | `prop-wooden-crate` |
+| **Stack of crates** | Clutter, 1.72 x 0.87 m, 1.1 m tall. | industrial, street, town, night, clutter | 1.72 x 0.87 m | `prop-crate-stack` |
+| **Wooden barrel** | Clutter, 0.64 x 0.64 m, 0.9 m tall. | industrial, street, town, yard, clutter | 0.64 x 0.64 m | `prop-wooden-barrel` |
+| **Puddle** | Clutter, 1.4 x 1.4 m, 0.01 m tall. | street, night, park, town, clutter | 1.4 x 1.4 m | `prop-puddle` |
+| **Pile of sacks** | Clutter, 1.1 x 0.75 m, 0.55 m tall. | industrial, yard, street, clutter | 1.1 x 0.75 m | `prop-sack-pile` |
+| **Wooden pallet** | Clutter, 1.2 x 1 m, 0.14 m tall. | industrial, street, yard, clutter | 1.2 x 1 m | `prop-pallet` |
+| **Waste basket** | Clutter, 0.32 x 0.32 m, 0.34 m tall. | office, home, indoor, clutter | 0.32 x 0.32 m | `prop-wicker-waste-basket` |
+| **Cash box** | Clutter, 0.35 x 0.25 m, 0.17 m tall. | office, shop, indoor, clutter | 0.35 x 0.25 m | `prop-cash-box` |
+| **Pile of luggage** | Clutter, 1.16 x 0.45 m, 0.7 m tall. | hotel, town, indoor, clutter | 1.16 x 0.45 m | `prop-luggage-pile` |
+| **Place setting** | Clutter, 0.38 x 0.345 m, 0.14 m tall. | home, hotel, town, indoor, clutter | 0.38 x 0.345 m | `prop-table-setting` |
+| **Open ledger book** | Clutter, 0.42 x 0.3 m, 0.035 m tall. | office, hotel, indoor, clutter | 0.42 x 0.3 m | `prop-open-ledger` |
+| **Card payment terminal** | Clutter, 0.1 x 0.18 m, 0.045 m tall. | shop, town, indoor, clutter | 0.1 x 0.18 m | `prop-card-terminal` |
+| **Desk monitor and phone** | Clutter, 0.765 x 0.34 m, 0.42 m tall. | office, hotel, indoor, clutter | 0.765 x 0.34 m | `prop-reception-tech` |
+| **Small trophy** | Clutter, 0.2 x 0.2 m, 0.32 m tall. | home, gym, school, shop, clutter | 0.2 x 0.2 m | `prop-small-trophy` |
+| **Snack bowl** | Clutter, 0.26 x 0.26 m, 0.1 m tall. | home, party, indoor, clutter | 0.26 x 0.26 m | `prop-snack-bowl` |
+| **Portable radio** | Clutter, 0.26 x 0.105 m, 0.36 m tall. | home, yard, industrial, clutter | 0.26 x 0.105 m | `prop-pocket-radio` |
+
+## Furniture and decor
+
+| Piece | What it is | Tags | Ground | id |
+|---|---|---|---|---|
+| **Stone urn** | Decor, 0.6 x 0.6 m, 0.85 m tall. | park, town, street, home, decor | 0.6 x 0.6 m | `prop-stone-urn` |
+| **Bistro table** | Furniture, 0.6 x 0.6 m, 0.76 m tall. | street, town, home, furniture | 0.6 x 0.6 m | `prop-bistro-table` |
+| **Bistro chair** | Furniture, 0.4 x 0.405 m, 0.88 m tall. | street, town, home, furniture | 0.4 x 0.405 m | `prop-bistro-chair` |
+| **Reception desk** | Furniture, 5.1 x 0.93 m, 1.1 m tall. | office, town, hotel, indoor, furniture | 5.1 x 0.93 m | `prop-reception-desk` |
+| **Key pigeonhole rack** | Furniture, 0.95 x 0.22 m, 1.8 m tall. | hotel, office, indoor, furniture | 0.95 x 0.22 m | `prop-key-pigeonholes` |
+| **Glass display case** | Display, 1.3 x 0.65 m, 1.43 m tall. | town, hotel, indoor, shop, display | 1.3 x 0.65 m | `prop-glass-display-case` |
+| **Buttoned leather sofa** | Furniture, 2.1 x 0.94 m, 0.9 m tall. | home, hotel, office, indoor, furniture | 2.1 x 0.94 m | `prop-leather-sofa` |
+| **Buttoned leather armchair** | Furniture, 1 x 0.94 m, 0.9 m tall. | home, hotel, office, indoor, furniture | 1 x 0.94 m | `prop-leather-armchair` |
+| **Coffee table** | Furniture, 1.1 x 0.6 m, 0.5 m tall. | home, hotel, indoor, furniture | 1.1 x 0.6 m | `prop-coffee-table` |
+| **Patterned rug** | Decor, 3 x 2 m, 0.014 m tall. | home, hotel, indoor, decor | 3 x 2 m | `prop-patterned-rug` |
+| **Pedestal desk** | Furniture, 1.76 x 0.89 m, 0.755 m tall. | office, home, indoor, furniture | 1.76 x 0.89 m | `prop-pedestal-desk` |
+| **Wooden chair** | Furniture, 0.42 x 0.42 m, 0.95 m tall. | home, office, indoor, town, furniture | 0.42 x 0.42 m | `prop-wooden-chair` |
+| **Swivel office chair** | Furniture, 0.6 x 0.6 m, 1.1 m tall. | office, indoor, home, furniture | 0.6 x 0.6 m | `prop-leather-office-chair` |
+| **Bar stool** | Furniture, 0.36 x 0.36 m, 0.78 m tall. | town, home, indoor, night, furniture | 0.36 x 0.36 m | `prop-bar-stool` |
+| **Floor safe** | Furniture, 0.74 x 0.75 m, 1.12 m tall. | office, hotel, indoor, furniture | 0.74 x 0.75 m | `prop-floor-safe` |
+| **Filing cabinet** | Furniture, 0.48 x 0.66 m, 1.33 m tall. | office, indoor, town, furniture | 0.48 x 0.66 m | `prop-filing-cabinet` |
+| **Cafe counter** | Kitchen, 6.6 x 0.8 m, 1.4 m tall. | town, shop, indoor, street, kitchen | 6.6 x 0.8 m | `prop-cafe-counter` |
+| **Espresso machine** | Kitchen, 0.7 x 0.56 m, 0.49 m tall. | town, shop, indoor, home, kitchen | 0.7 x 0.56 m | `prop-espresso-machine` |
+| **Pedal bin** | Kitchen, 0.4 x 0.43 m, 0.8 m tall. | town, home, indoor, office, kitchen | 0.4 x 0.43 m | `prop-pedal-bin` |
+| **Open shelving with jars** | Kitchen, 2 x 0.32 m, 2.2 m tall. | town, shop, home, indoor, kitchen | 2 x 0.32 m | `prop-pantry-shelves` |
+| **Bookcase** | Furniture, 1.6 x 0.35 m, 2.3 m tall. | home, office, indoor, hotel, furniture | 1.6 x 0.35 m | `prop-bookcase` |
+| **Cork pinboard** | Decor, 3.54 x 0.065 m, 2.67 m tall. | office, indoor, night, decor | 3.54 x 0.065 m | `prop-cork-case-board` |
+| **Coat stand with coat** | Furniture, 0.47 x 0.4 m, 1.84 m tall. | home, office, hotel, indoor, furniture | 0.47 x 0.4 m | `prop-coat-stand` |
+| **Framed wall map** | Decor, 1.8 x 0.045 m, 2.3 m tall. | office, indoor, town, decor | 1.8 x 0.045 m | `prop-framed-wall-map` |
+| **Rope barrier** | Display, 2.5 x 0.3 m, 0.95 m tall. | hotel, town, indoor, shop, display | 2.5 x 0.3 m | `prop-rope-barrier` |
+| **Framed picture** | Decor, 0.9 x 0.045 m, 2.05 m tall. | home, hotel, office, indoor, decor | 0.9 x 0.045 m | `prop-framed-picture` |
+| **Wall clock** | Decor, 0.36 x 0.073 m, 2.36 m tall. | office, home, indoor, town, decor | 0.36 x 0.073 m | `prop-wall-clock` |
+| **Radiator** | Furniture, 0.8 x 0.1 m, 0.72 m tall. | home, office, indoor, hotel, furniture | 0.8 x 0.1 m | `prop-radiator` |
+| **Marble fireplace** | Furniture, 1.9 x 0.565 m, 1.36 m tall. | home, hotel, indoor, furniture | 1.9 x 0.565 m | `prop-marble-fireplace` |
+| **Umbrella stand** | Furniture, 0.26 x 0.26 m, 0.9 m tall. | hotel, home, office, indoor, furniture | 0.26 x 0.26 m | `prop-umbrella-stand` |
+| **Dining table** | Furniture, 2 x 1 m, 0.75 m tall. | home, hotel, indoor, office, furniture | 2 x 1 m | `prop-dining-table` |
+| **Round pedestal table** | Furniture, 1 x 1 m, 0.78 m tall. | home, hotel, indoor, town, furniture | 1 x 1 m | `prop-round-pedestal-table` |
+| **Security camera dome** | Tech, 0.16 x 0.16 m, 3 m tall. | office, shop, night, indoor, tech | 0.16 x 0.16 m | `prop-security-camera-dome` |
+| **Air-conditioning unit** | Tech, 0.84 x 0.37 m, 0.64 m tall. | industrial, street, town, roof, tech | 0.84 x 0.37 m | `prop-ac-condenser` |
+| **Office workstation** | Furniture, 1.4 x 0.7 m, 1.12 m tall. | office, indoor, tech, furniture | 1.4 x 0.7 m | `prop-office-workstation` |
+| **Desktop computer tower** | Tech, 0.2 x 0.445 m, 0.42 m tall. | office, home, indoor, tech | 0.2 x 0.445 m | `prop-tower-pc` |
+| **Boxy computer monitor** | Tech, 0.42 x 0.39 m, 0.4 m tall. | office, home, indoor, tech | 0.42 x 0.39 m | `prop-crt-monitor` |
+| **Fax machine** | Tech, 0.35 x 0.3 m, 0.21 m tall. | office, indoor, town, tech | 0.35 x 0.3 m | `prop-fax-machine` |
+| **Office printer** | Tech, 0.45 x 0.46 m, 0.29 m tall. | office, indoor, town, tech | 0.45 x 0.46 m | `prop-office-printer` |
+| **Water cooler** | Kitchen, 0.44 x 0.35 m, 1.43 m tall. | office, indoor, town, kitchen | 0.44 x 0.35 m | `prop-water-cooler` |
+| **Whiteboard** | Decor, 1.9 x 0.085 m, 2.1 m tall. | office, indoor, school, decor | 1.9 x 0.085 m | `prop-whiteboard` |
+| **Window blinds** | Decor, 1.35 x 0.06 m, 2.3 m tall. | office, home, indoor, decor | 1.35 x 0.06 m | `prop-window-blinds` |
+| **Cash register** | Tech, 0.45 x 0.45 m, 0.4 m tall. | shop, town, indoor, tech | 0.45 x 0.45 m | `prop-cash-register` |
+| **Wall-mounted TV** | Tech, 1.2 x 0.092 m, 1.8 m tall. | home, office, town, indoor, tech | 1.2 x 0.092 m | `prop-wall-tv` |
+| **Bean bag** | Furniture, 0.9 x 0.9 m, 0.55 m tall. | home, indoor, yard, furniture | 0.9 x 0.9 m | `prop-bean-bag` |
+| **Sectional sofa** | Furniture, 2.64 x 0.925 m, 0.9 m tall. | home, indoor, yard, furniture | 2.64 x 0.925 m | `prop-sectional-sofa` |
+| **Gaming chair** | Tech, 0.68 x 0.62 m, 1.54 m tall. | home, indoor, tech, tech | 0.68 x 0.62 m | `prop-gaming-chair` |
+| **Barber chair** | Furniture, 0.68 x 0.825 m, 1.34 m tall. | shop, town, indoor, furniture | 0.68 x 0.825 m | `prop-barber-chair` |
+| **Cooler box** | Kitchen, 0.67 x 0.47 m, 0.53 m tall. | yard, park, home, kitchen | 0.67 x 0.47 m | `prop-cooler-box` |
+| **Kettle grill** | Kitchen, 0.76 x 0.76 m, 1.1 m tall. | yard, park, home, kitchen | 0.76 x 0.76 m | `prop-kettle-grill` |
+| **Drinks vending machine** | Kitchen, 0.95 x 0.775 m, 1.9 m tall. | street, town, office, night, kitchen | 0.95 x 0.775 m | `prop-vending-machine` |
+| **Outdoor fridge** | Kitchen, 0.75 x 0.685 m, 1.5 m tall. | yard, home, kitchen, kitchen | 0.75 x 0.685 m | `prop-outdoor-fridge` |
+| **Hot dog cart** | Kitchen, 1.8 x 1.8 m, 2.5 m tall. | street, park, town, kitchen | 1.8 x 1.8 m | `prop-hot-dog-cart` |
+| **Boombox** | Tech, 0.75 x 0.31 m, 0.47 m tall. | yard, street, home, court, tech | 0.75 x 0.31 m | `prop-boombox` |
+| **Pair of tower speakers** | Tech, 1.6 x 0.465 m, 1.4 m tall. | home, yard, night, party, tech | 1.6 x 0.465 m | `prop-tower-speakers` |
+| **Outdoor big screen** | Tech, 2.3 x 0.5 m, 2.23 m tall. | yard, park, night, party, tech | 2.3 x 0.5 m | `prop-outdoor-big-screen` |
+| **Arcade cabinet** | Tech, 0.75 x 0.895 m, 1.8 m tall. | home, town, night, indoor, tech | 0.75 x 0.895 m | `prop-arcade-cabinet` |
+| **DJ booth** | Tech, 1.9 x 0.82 m, 1.08 m tall. | night, party, yard, town, tech | 1.9 x 0.82 m | `prop-dj-booth` |
+| **Hologram projector** | Tech, 0.95 x 0.95 m, 1.28 m tall. | home, night, scifi, tech | 0.95 x 0.95 m | `prop-hologram-projector` |
+| **Satellite dish on a pole** | Tech, 1.1 x 0.95 m, 2 m tall. | yard, home, roof, tech | 1.1 x 0.95 m | `prop-satellite-dish-pole` |
+| **Ball rack** | Gym, 1.1 x 0.4 m, 0.82 m tall. | gym, court, yard, gym | 1.1 x 0.4 m | `prop-ball-rack` |
+| **Set of training cones** | Gym, 0.9 x 0.9 m, 0.28 m tall. | gym, court, yard, park, gym | 0.9 x 0.9 m | `prop-training-cones` |
+| **Stack of tyres** | Gym, 0.88 x 0.88 m, 0.72 m tall. | gym, yard, industrial, street, gym | 0.88 x 0.88 m | `prop-tyre-stack` |
+| **Weight rack** | Gym, 1.5 x 0.5 m, 1 m tall. | gym, yard, home, gym | 1.5 x 0.5 m | `prop-weight-rack` |
+| **Bench press** | Gym, 1.8 x 1.41 m, 1.28 m tall. | gym, yard, home, gym | 1.8 x 1.41 m | `prop-bench-press` |
+| **Heavy punch bag on a stand** | Gym, 1 x 0.6 m, 2.26 m tall. | gym, yard, home, gym | 1 x 0.6 m | `prop-heavy-bag-stand` |
+| **Mini basketball hoop** | Gym, 0.6 x 0.5 m, 1.86 m tall. | yard, court, home, gym, gym | 0.6 x 0.5 m | `prop-mini-hoop` |
+| **Shot clock on a pole** | Gym, 0.7 x 0.31 m, 3.05 m tall. | court, gym, park, gym | 0.7 x 0.31 m | `prop-shot-clock-pole` |
+| **Shoe display wall** | Display, 2.3 x 0.335 m, 1.9 m tall. | shop, home, indoor, display | 2.3 x 0.335 m | `prop-shoe-display-wall` |
+| **Glass trophy case** | Display, 1.3 x 0.55 m, 1.66 m tall. | home, gym, school, indoor, display | 1.3 x 0.55 m | `prop-trophy-case` |
+| **Framed shirt on a stand** | Display, 1 x 0.08 m, 1.7 m tall. | home, gym, shop, indoor, display | 1 x 0.08 m | `prop-framed-shirt-stand` |
+| **Full-length mirror** | Furniture, 0.8 x 0.3 m, 1.85 m tall. | home, shop, indoor, furniture | 0.8 x 0.3 m | `prop-full-mirror` |
+| **Giant gold chain sculpture** | Display, 1.4 x 0.5 m, 1.75 m tall. | home, shop, party, display | 1.4 x 0.5 m | `prop-giant-chain-sculpture` |
+| **Outdoor rug** | Decor, 2 x 3 m, 0.03 m tall. | yard, home, party, decor | 2 x 3 m | `prop-outdoor-rug` |
+| **Outdoor bar counter** | Kitchen, 2 x 0.7 m, 1.07 m tall. | yard, party, night, home, kitchen | 2 x 0.7 m | `prop-outdoor-bar` |
+| **Game console** | Tech, 0.36 x 0.265 m, 0.12 m tall. | home, indoor, tech, tech | 0.36 x 0.265 m | `prop-game-console` |
+| **Soft-serve ice cream machine** | Kitchen, 0.9 x 0.79 m, 1.4 m tall. | town, shop, party, yard, kitchen | 0.9 x 0.79 m | `prop-soft-serve-machine` |
+| **High-backed throne** | Furniture, 0.94 x 0.725 m, 2.2 m tall. | home, night, scifi, party, furniture | 0.94 x 0.725 m | `prop-high-back-throne` |
+| **Round drinks fountain** | Kitchen, 1 x 1 m, 1.27 m tall. | party, yard, town, kitchen | 1 x 1 m | `prop-drinks-fountain` |
+| **Aquarium on a cabinet** | Display, 1.6 x 0.6 m, 1.46 m tall. | home, office, indoor, display | 1.6 x 0.6 m | `prop-aquarium` |
+| **Double bed** | Furniture, 1.95 x 2.31 m, 1.1 m tall. | home, hotel, indoor, furniture | 1.95 x 2.31 m | `prop-double-bed` |
+| **Record shelf** | Furniture, 1.35 x 0.4 m, 1.12 m tall. | home, shop, indoor, furniture | 1.35 x 0.4 m | `prop-record-shelf` |
+| **Boxing ring bell** | Gym, 0.4 x 0.32 m, 0.9 m tall. | gym, party, indoor, gym | 0.4 x 0.32 m | `prop-ring-bell` |
+| **Single wooden bed** | Furniture, 0.96 x 1.94 m, 0.95 m tall. | fantasy, home, indoor, inn, furniture | 0.96 x 1.94 m | `prop-single-bed` |
+| **Trophy shelf** | Display, 1.8 x 0.44 m, 1.7 m tall. | fantasy, home, indoor, gym, display | 1.8 x 0.44 m | `prop-trophy-shelf` |
+| **Banner on a standard** | Decor, 1.05 x 0.5 m, 2.6 m tall. | fantasy, hall, yard, arena, decor | 1.05 x 0.5 m | `prop-banner-standard` |
+| **Crystal cluster in a stone bowl** | Decor, 0.92 x 0.92 m, 1.15 m tall. | fantasy, garden, cave, night, decor | 0.92 x 0.92 m | `prop-crystal-cluster-planter` |
+| **Iron cauldron** | Decor, 0.84 x 0.84 m, 0.66 m tall. | fantasy, kitchen, dungeon, night, decor | 0.84 x 0.84 m | `prop-cauldron` |
+| **Stone guardian statue** | Decor, 0.72 x 0.7 m, 1.86 m tall. | fantasy, hall, garden, park, decor | 0.72 x 0.7 m | `prop-guardian-statue` |
+| **Stone bench** | Furniture, 1.7 x 0.5 m, 0.57 m tall. | fantasy, garden, park, yard, furniture | 1.7 x 0.5 m | `prop-stone-bench` |
+| **Weapon rack** | Display, 1.8 x 0.3 m, 1.5 m tall. | fantasy, arena, gym, hall, display | 1.8 x 0.3 m | `prop-weapon-rack` |
+| **Training dummy** | Gym, 1.1 x 0.525 m, 1.92 m tall. | fantasy, gym, arena, yard, gym | 1.1 x 0.525 m | `prop-training-dummy` |
+| **Wardrobe** | Furniture, 1.9 x 0.815 m, 2.22 m tall. | fantasy, home, indoor, inn, furniture | 1.9 x 0.815 m | `prop-wardrobe` |
+| **Armour stand** | Display, 0.9 x 0.68 m, 1.7 m tall. | fantasy, home, hall, indoor, display | 0.9 x 0.68 m | `prop-armour-stand` |
+| **Iron-bound chest** | Furniture, 0.84 x 0.65 m, 0.74 m tall. | fantasy, home, dungeon, indoor, furniture | 0.84 x 0.65 m | `prop-iron-bound-chest` |
+| **Round card and dice table** | Furniture, 1.8 x 1.8 m, 0.93 m tall. | fantasy, inn, home, night, furniture | 1.8 x 1.8 m | `prop-round-games-table` |
+| **White stone statuette on a plinth** | Decor, 0.56 x 0.56 m, 1.46 m tall. | fantasy, hall, home, indoor, decor | 0.56 x 0.56 m | `prop-statuette-plinth` |
+| **Fur rug** | Decor, 2.1 x 1.675 m, 0.12 m tall. | fantasy, home, cave, indoor, decor | 2.1 x 1.675 m | `prop-fur-rug` |
+| **Copper washtub** | Decor, 0.92 x 0.92 m, 0.51 m tall. | fantasy, home, yard, kitchen, decor | 0.92 x 0.92 m | `prop-copper-washtub` |
+
+## Furnished groups
+
+| Piece | What it is | Tags | Ground | id |
+|---|---|---|---|---|
+| **Cookout** | A group of 4 props that go together (yard). | yard, set, dressing | 5.5 x 4.36 m | `set-cookout` |
+| **Arcade night** | A group of 4 props that go together (home). | home, set, dressing | 4.6 x 3.4 m | `set-arcade-night` |
+| **Shoe showroom** | A group of 4 props that go together (home). | home, set, dressing | 5.6 x 3.05 m | `set-shoe-showroom` |
+| **Home gym** | A group of 4 props that go together (yard). | yard, set, dressing | 5.3 x 4.29 m | `set-home-gym` |
+| **Barbershop corner** | A group of 4 props that go together (shop). | shop, set, dressing | 4.65 x 3.425 m | `set-barbershop` |
+| **Garden corner** | A group of 4 props that go together (yard). | yard, set, dressing | 6.3 x 4.1 m | `set-garden-corner` |
+| **Block party** | A group of 4 props that go together (yard). | yard, set, dressing | 6.12 x 4.02 m | `set-block-party` |
+| **Hoops corner** | A group of 4 props that go together (yard). | yard, set, dressing | 3.7 x 3.4 m | `set-hoops-corner` |
+| **Cafe terrace** | A group of 5 props that go together (street). | street, set, dressing | 7.6 x 4.105 m | `set-cafe-terrace` |
+| **Cafe interior** | A group of 7 props that go together (shop). | shop, set, dressing | 10.749999999999998 x 4.51 m | `set-cafe-interior` |
+| **Hotel lobby** | A group of 8 props that go together (hotel). | hotel, set, dressing | 11.149999999999999 x 7.34 m | `set-hotel-lobby` |
+| **Old office** | A group of 7 props that go together (office). | office, set, dressing | 7.31 x 4.335 m | `set-detective-office` |
+| **Modern office** | A group of 6 props that go together (office). | office, set, dressing | 6.68 x 3.36 m | `set-modern-office` |
+| **Living room** | A group of 7 props that go together (home). | home, set, dressing | 9.2 x 5.691999999999999 m | `set-living-room` |
+| **Street corner** | A group of 8 props that go together (street). | street, set, dressing | 6.08 x 4.61 m | `set-street-corner` |
+| **Back alley** | A group of 8 props that go together (street). | street, set, dressing | 7.279999999999999 x 6.460000000000001 m | `set-back-alley` |
+| **Town park** | A group of 6 props that go together (park). | park, set, dressing | 16.58 x 8.7 m | `set-town-park` |
+| **Hideout bedroom** | A group of 5 props that go together (home). | home, set, dressing | 6.699999999999999 x 5.615 m | `set-hideout-bedroom` |
+| **Cave garden** | A group of 5 props that go together (yard). | yard, set, dressing | 6.66 x 6.2 m | `set-cave-garden` |
+| **Training yard** | A group of 5 props that go together (yard). | yard, set, dressing | 6.800000000000001 x 3.2800000000000002 m | `set-training-yard` |
+
+## Street and building details
+
+| Piece | What it is | Tags | Ground | id |
+|---|---|---|---|---|
+| **Park bench** | Street, 1.9 x 0.6 m, 0.9 m tall. | park, street, town, yard, street | 1.9 x 0.6 m | `prop-park-bench` |
+| **Litter bin** | Street, 0.56 x 0.56 m, 1.29 m tall. | street, park, town, street | 0.56 x 0.56 m | `prop-litter-bin` |
+| **Storm drain inlet** | Street, 0.9 x 0.545 m, 0.15 m tall. | street, town, night, street | 0.9 x 0.545 m | `prop-storm-drain` |
+| **Manhole cover** | Street, 0.75 x 0.75 m, 0.02 m tall. | street, town, industrial, street | 0.75 x 0.75 m | `prop-manhole-cover` |
+| **Bollard** | Street, 0.22 x 0.22 m, 0.98 m tall. | street, town, park, street | 0.22 x 0.22 m | `prop-bollard` |
+| **Tree grate** | Street, 1.5 x 1.5 m, 0.025 m tall. | street, town, park, street | 1.5 x 1.5 m | `prop-tree-grate` |
+| **Town bicycle with basket** | Vehicle, 1.78 x 0.5 m, 1.02 m tall. | street, town, park, vehicle | 1.78 x 0.5 m | `prop-bicycle` |
+| **Bike rack** | Street, 0.81 x 1.25 m, 0.81 m tall. | street, town, park, street | 0.81 x 1.25 m | `prop-bike-rack` |
+| **Stone planter** | Street, 1.6 x 0.7 m, 1.02 m tall. | street, town, park, street | 1.6 x 0.7 m | `prop-stone-planter` |
+| **Tiered plaza fountain** | Street, 5.68 x 5.68 m, 3.08 m tall. | park, town, street, street | 5.68 x 5.68 m | `prop-plaza-fountain` |
+| **Newspaper kiosk** | Street, 2.3 x 1.84 m, 3 m tall. | street, town, park, street | 2.3 x 1.84 m | `prop-newspaper-kiosk` |
+| **Dumpster** | Street, 1.92 x 1.06 m, 1.18 m tall. | street, industrial, town, night, street | 1.92 x 1.06 m | `prop-dumpster` |
+| **Metal trash can** | Street, 0.56 x 0.56 m, 0.87 m tall. | street, town, yard, night, street | 0.56 x 0.56 m | `prop-metal-trash-can` |
+| **Old panel van** | Vehicle, 4.84 x 2.15 m, 2.3 m tall. | street, town, industrial, vehicle | 4.84 x 2.15 m | `prop-panel-van` |
+| **Roadworks barrier** | Street, 2.2 x 0.6 m, 1.1 m tall. | street, town, industrial, street | 2.2 x 0.6 m | `prop-roadworks-barrier` |
+| **Wall poster** | Sign, 0.6 x 0.01 m, 2.15 m tall. | street, town, night, sign | 0.6 x 0.01 m | `prop-wall-poster` |
+| **Pillar post box** | Street, 0.56 x 0.56 m, 1.6 m tall. | street, town, village, street | 0.56 x 0.56 m | `prop-pillar-postbox` |
+| **Sandwich board** | Sign, 0.6 x 0.28 m, 0.95 m tall. | street, town, shop, sign | 0.6 x 0.28 m | `prop-sandwich-board` |
+| **Iron garden gate** | Architecture, 1.54 x 0.12 m, 2.1 m tall. | yard, home, park, architecture | 1.54 x 0.12 m | `prop-iron-garden-gate` |
+| **Chalk menu board** | Sign, 2.2 x 0.05 m, 2.7 m tall. | town, shop, indoor, street, sign | 2.2 x 0.05 m | `prop-menu-board` |
+| **Hatchback car** | Vehicle, 3.87 x 1.72 m, 1.47 m tall. | street, town, night, parking, vehicle | 3.87 x 1.72 m | `prop-hatchback-car` |
+| **Saloon car** | Vehicle, 4.27 x 1.72 m, 1.47 m tall. | street, town, night, parking, vehicle | 4.27 x 1.72 m | `prop-saloon-car` |
+| **Payphone half-booth** | Street, 0.94 x 0.45 m, 2.36 m tall. | street, town, night, street | 0.94 x 0.45 m | `prop-payphone` |
+| **Bus shelter** | Street, 3.8 x 1.6 m, 2.42 m tall. | street, town, night, street | 3.8 x 1.6 m | `prop-bus-shelter` |
+| **Parking meter** | Street, 0.2 x 0.16 m, 1.41 m tall. | street, town, parking, street | 0.2 x 0.16 m | `prop-parking-meter` |
+| **Traffic light with crossing signal** | Street, 0.3 x 0.295 m, 3.2 m tall. | street, town, night, street | 0.3 x 0.295 m | `prop-traffic-light` |
+| **Street name sign** | Sign, 0.9 x 0.8 m, 3 m tall. | street, town, night, sign | 0.9 x 0.8 m | `prop-street-name-sign` |
+| **Newspaper vending box** | Street, 0.5 x 0.44 m, 1.1 m tall. | street, town, night, street | 0.5 x 0.44 m | `prop-newspaper-box` |
+| **Cash machine in a wall panel** | Street, 1.1 x 0.345 m, 2.4 m tall. | street, town, night, street | 1.1 x 0.345 m | `prop-cash-machine` |
+| **Alarm bell box** | Street, 0.3 x 0.1 m, 3.35 m tall. | street, town, shop, night, street | 0.3 x 0.1 m | `prop-alarm-bell-box` |
+| **Mountain bike** | Vehicle, 1.78 x 0.6 m, 1.02 m tall. | street, park, town, vehicle | 1.78 x 0.6 m | `prop-mountain-bike` |
+| **Neon OPEN sign** | Sign, 0.62 x 0.04 m, 1.63 m tall. | shop, town, night, street, sign | 0.62 x 0.04 m | `prop-neon-open-sign` |
+| **Sash window** | Architecture, 1.35 x 0.25 m, 2.8 m tall. | town, home, street, architecture | 1.35 x 0.25 m | `prop-sash-window` |
+| **Shop front window** | Architecture, 3.7 x 0.35 m, 2.48 m tall. | town, street, shop, architecture | 3.7 x 0.35 m | `prop-shop-front-window` |
+| **Panelled door with fanlight** | Architecture, 1.22 x 0.2 m, 2.72 m tall. | town, home, street, architecture | 1.22 x 0.2 m | `prop-panelled-door` |
+| **Stone front steps** | Architecture, 2.4 x 0.9 m, 0.45 m tall. | town, home, street, architecture | 2.4 x 0.9 m | `prop-stone-front-steps` |
+| **Striped shop awning** | Architecture, 4 x 1.505 m, 2.84 m tall. | town, street, shop, architecture | 4 x 1.505 m | `prop-striped-awning` |
+| **Hanging shop sign** | Sign, 0.06 x 1.04 m, 3.29 m tall. | town, street, shop, sign | 0.06 x 1.04 m | `prop-hanging-shop-sign` |
+| **Drainpipe with hopper** | Architecture, 0.3 x 0.275 m, 7.9 m tall. | town, street, industrial, architecture | 0.3 x 0.275 m | `prop-drainpipe` |
+| **Roof dormer** | Architecture, 1.4 x 1.55 m, 1.52 m tall. | town, home, roof, architecture | 1.4 x 1.55 m | `prop-roof-dormer` |
+| **Brick chimney stack** | Architecture, 1.3 x 0.7 m, 2.5 m tall. | town, home, roof, architecture | 1.3 x 0.7 m | `prop-brick-chimney` |
+| **Small iron balcony** | Architecture, 1.9 x 0.505 m, 1.1 m tall. | town, home, street, architecture | 1.9 x 0.505 m | `prop-juliet-balcony` |
+| **Iron railing** | Architecture, 2.05 x 0.05 m, 1.05 m tall. | town, street, park, home, architecture | 2.05 x 0.05 m | `prop-iron-railing` |
+| **Entrance canopy** | Architecture, 4.4 x 2.605 m, 3.5 m tall. | town, hotel, street, night, architecture | 4.4 x 2.605 m | `prop-entrance-canopy` |
+| **Carpeted stair flight** | Architecture, 2.4 x 3.36 m, 2.04 m tall. | hotel, home, indoor, architecture | 2.4 x 3.36 m | `prop-grand-stair-flight` |
+| **Wooden fence panel** | Architecture, 2 x 0.125 m, 1.45 m tall. | yard, home, street, architecture | 2 x 0.125 m | `prop-wooden-fence-panel` |
+| **Low brick wall** | Architecture, 2.06 x 0.4 m, 1.66 m tall. | yard, street, town, industrial, architecture | 2.06 x 0.4 m | `prop-brick-wall-section` |
+| **Painted mural wall** | Architecture, 3 x 0.315 m, 2.4 m tall. | yard, street, court, town, architecture | 3 x 0.315 m | `prop-painted-wall` |
+| **Gate arch** | Architecture, 3 x 0.42 m, 3.3 m tall. | yard, home, court, street, architecture | 3 x 0.42 m | `prop-gate-arch` |
 
 ## Buildings
 
@@ -197,6 +471,34 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Tree** | A leafy tree. | nature, park, town, forest, shade | 2 x 2 m | `tree` |
 | **Small grove** | Four trees in a loose cluster. | nature, forest, park | 7 x 7 m | `grove` |
 | **Boulder** | A grey rock to climb or hide behind. | nature, cover, mountain, cave | 1.6 x 1.6 m | `rock` |
+| **Mud patch** | Nature, 2.2 x 2.2 m, 0.02 m tall. | yard, park, street, nature | 2.2 x 2.2 m | `prop-mud-patch` |
+| **Plane tree** | Nature, 6 x 6 m, 8.8 m tall. | park, street, town, nature | 6 x 6 m | `prop-plane-tree` |
+| **Round shrub** | Nature, 1 x 1 m, 0.95 m tall. | park, yard, home, street, nature | 1 x 1 m | `prop-round-shrub` |
+| **Flowering shrub** | Nature, 1 x 1 m, 0.95 m tall. | park, yard, home, nature | 1 x 1 m | `prop-flowering-shrub` |
+| **Hedge** | Nature, 4 x 0.7 m, 1 m tall. | park, yard, home, street, nature | 4 x 0.7 m | `prop-hedge` |
+| **Topiary ball in pot** | Nature, 0.6 x 0.6 m, 1.45 m tall. | home, hotel, street, yard, nature | 0.6 x 0.6 m | `prop-topiary-ball` |
+| **Topiary cone in pot** | Nature, 0.5 x 0.5 m, 1.4 m tall. | home, hotel, street, yard, nature | 0.5 x 0.5 m | `prop-topiary-cone` |
+| **Potted palm** | Nature, 1.4 x 1.4 m, 1.85 m tall. | home, hotel, office, indoor, nature | 1.4 x 1.4 m | `prop-potted-palm` |
+| **Flower bed** | Nature, 1.4 x 0.5 m, 0.38 m tall. | park, yard, home, street, nature | 1.4 x 0.5 m | `prop-flower-bed` |
+| **Ivy on a wall** | Nature, 2.55 x 0.155 m, 4 m tall. | street, town, park, home, nature | 2.55 x 0.155 m | `prop-wall-ivy` |
+| **Milk crate** | Yard, 0.45 x 0.45 m, 0.4 m tall. | yard, street, home, court, yard | 0.45 x 0.45 m | `prop-milk-crate` |
+| **Folding lawn chair** | Yard, 0.6 x 0.575 m, 1.04 m tall. | yard, home, park, yard | 0.6 x 0.575 m | `prop-lawn-chair` |
+| **Hammock on posts** | Yard, 2.53 x 0.8 m, 1.6 m tall. | yard, park, home, yard | 2.53 x 0.8 m | `prop-hammock` |
+| **Picnic table with benches** | Yard, 1.9 x 1.6 m, 0.79 m tall. | yard, park, home, yard | 1.9 x 1.6 m | `prop-picnic-table` |
+| **Fire pit** | Yard, 1.2 x 1.2 m, 0.87 m tall. | yard, park, night, home, yard | 1.2 x 1.2 m | `prop-fire-pit` |
+| **Wooden planter box** | Yard, 1.1 x 0.45 m, 0.65 m tall. | yard, home, street, yard | 1.1 x 0.45 m | `prop-wooden-planter-box` |
+| **Garden gnome** | Yard, 0.3 x 0.3 m, 0.64 m tall. | yard, home, park, yard | 0.3 x 0.3 m | `prop-garden-gnome` |
+| **Plastic lawn flamingo** | Yard, 0.36 x 0.14 m, 0.94 m tall. | yard, home, party, yard | 0.36 x 0.14 m | `prop-lawn-flamingo` |
+| **Paddling pool** | Yard, 1.9 x 1.9 m, 0.3 m tall. | yard, home, park, yard | 1.9 x 1.9 m | `prop-paddling-pool` |
+| **Turf patch** | Yard, 2 x 2 m, 0.03 m tall. | yard, court, home, yard | 2 x 2 m | `prop-turf-patch` |
+| **Cable spool table** | Yard, 0.9 x 0.9 m, 0.78 m tall. | yard, industrial, home, yard | 0.9 x 0.9 m | `prop-cable-spool-table` |
+| **House plant** | Nature, 0.3 x 0.3 m, 0.48 m tall. | home, office, indoor, nature | 0.3 x 0.3 m | `prop-house-plant` |
+| **Raised planter bed** | Yard, 1.6 x 0.8 m, 0.62 m tall. | yard, home, park, yard | 1.6 x 0.8 m | `prop-raised-planter-bed` |
+| **Glowing mushroom patch** | Nature, 0.76 x 0.7 m, 0.57 m tall. | fantasy, cave, garden, night, nature | 0.76 x 0.7 m | `prop-glowing-mushrooms` |
+| **Small garden fountain** | Yard, 2 x 2 m, 1.31 m tall. | fantasy, garden, park, yard, yard | 2 x 2 m | `prop-garden-fountain` |
+| **Glowing crystal spire** | Nature, 0.7 x 0.7 m, 1.7 m tall. | fantasy, cave, garden, night, nature | 0.7 x 0.7 m | `prop-crystal-spire` |
+| **Potted fern** | Nature, 0.7 x 0.7 m, 0.9 m tall. | fantasy, home, cave, indoor, nature | 0.7 x 0.7 m | `prop-potted-fern` |
+| **Glowing willow tree** | Nature, 2.2 x 2.2 m, 3.3 m tall. | fantasy, garden, cave, night, nature | 2.2 x 2.2 m | `prop-glowing-willow` |
 
 ## Water
 
@@ -212,6 +514,26 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Street lamp** | A lamp post that lights up at night. | light, city, town, night | 1 x 1 m | `street-lamp` |
 | **Glow** | A warm light that glows at night (a window, a torch, a fire). | light, night, cosy, dungeon | 1 x 1 m | `night-light` |
 | **Health heart** | A heart that heals 25 when touched. | heal, pickup, arena, dungeon | 1 x 1 m | `heart` |
+| **Street lamp** | Lights, 0.62 x 0.43 m, 4.95 m tall. | street, town, park, night, lights | 0.62 x 0.43 m | `prop-street-lamp` |
+| **Street lamp, twin lanterns** | Lights, 1.53 x 0.43 m, 4.85 m tall. | street, town, park, night, lights | 1.53 x 0.43 m | `prop-street-lamp-double` |
+| **Chandelier** | Lights, 1.3 x 1.3 m, 3.2 m tall. | hotel, home, indoor, night, lights | 1.3 x 1.3 m | `prop-chandelier` |
+| **Floor lamp** | Lights, 0.6 x 0.6 m, 1.7 m tall. | home, hotel, office, indoor, lights | 0.6 x 0.6 m | `prop-floor-lamp` |
+| **Green-shaded desk lamp** | Lights, 0.3 x 0.15 m, 0.38 m tall. | office, home, indoor, lights | 0.3 x 0.15 m | `prop-bankers-desk-lamp` |
+| **Wall sconce** | Lights, 0.14 x 0.215 m, 2 m tall. | hotel, home, indoor, night, lights | 0.14 x 0.215 m | `prop-wall-sconce` |
+| **Pendant lamp** | Lights, 0.35 x 0.35 m, 3.2 m tall. | town, home, indoor, night, lights | 0.35 x 0.35 m | `prop-pendant-lamp` |
+| **Ceiling light panel** | Lights, 1.3 x 0.4 m, 3 m tall. | office, indoor, shop, lights | 1.3 x 0.4 m | `prop-ceiling-light-panel` |
+| **Wall lantern** | Lights, 0.22 x 0.365 m, 2.6 m tall. | town, street, night, home, lights | 0.22 x 0.365 m | `prop-wall-lantern` |
+| **Neon word sign on posts** | Lights, 1.8 x 0.09 m, 1.6 m tall. | yard, night, party, court, lights | 1.8 x 0.09 m | `prop-neon-word-sign` |
+| **Lava lamp** | Lights, 0.3 x 0.3 m, 0.73 m tall. | home, night, indoor, lights | 0.3 x 0.3 m | `prop-lava-lamp` |
+| **Floor spotlight** | Lights, 0.5 x 0.5 m, 0.72 m tall. | shop, night, party, yard, lights | 0.5 x 0.5 m | `prop-floor-spotlight` |
+| **String lights on posts** | Lights, 2.92 x 0.12 m, 2.6 m tall. | yard, park, night, party, lights | 2.92 x 0.12 m | `prop-string-light-posts` |
+| **Three candles** | Lights, 0.2 x 0.06 m, 0.22 m tall. | home, night, indoor, lights | 0.2 x 0.06 m | `prop-candle-trio` |
+| **Dragon lamp** | Lights, 0.72 x 0.65 m, 1.11 m tall. | home, night, party, indoor, lights | 0.72 x 0.65 m | `prop-dragon-lamp` |
+| **Golden hoop lamp** | Lights, 0.45 x 0.485 m, 1.44 m tall. | home, gym, indoor, lights | 0.45 x 0.485 m | `prop-hoop-lamp` |
+| **Arc floor lamp** | Lights, 1.12 x 0.48 m, 1.96 m tall. | home, indoor, office, lights | 1.12 x 0.48 m | `prop-arc-floor-lamp` |
+| **LED light strip** | Lights, 2 x 0.12 m, 0.1 m tall. | home, night, party, indoor, lights | 2 x 0.12 m | `prop-led-strip-bar` |
+| **Iron lantern on a short post** | Lights, 0.4 x 0.4 m, 1.94 m tall. | fantasy, yard, night, dungeon, lights | 0.4 x 0.4 m | `prop-iron-lantern-post` |
+| **Fire brazier** | Lights, 0.6 x 0.6 m, 1.4 m tall. | fantasy, arena, night, hall, lights | 0.6 x 0.6 m | `prop-fire-brazier` |
 
 ## Items (in the hand)
 

@@ -245,3 +245,14 @@ Best next steps for the generator, from the scans:
    variants, the shiba pose table onto our shiba, and new creatures (wolf, bear, bat, stag, serpent, bugs, drones).
 4. Props: the ~120-prop registry from the detective game, ~80 home furniture pieces with footprints, ~30 decor items.
 5. Rules: attack tokens (enemies take turns), wave tables, shrinking ring, crumbling arena.
+
+## Brought in (2026-12-01, second round)
+- Map kinds (kits/mapkinds.js, spec 59): maze, island, tower, skycourse, rooftops, obstacle (45 courses from the
+  course kit, catalogue/data/courses.json), keep (lock-and-key dungeon from 18 room templates with a solver,
+  catalogue/data/dungeons.json). The prompter picks them from words (maze, castle/keys/boss, island, tower, rooftops,
+  sky, obstacle/race). Bot results: obstacle course finished; tower and keep not finished (the bot cannot plan
+  platform jumps or use keys yet); maze got stuck on enemies.
+- Props (kits/pieces.js, spec 60): 212 box-built props and 20 sets as 'piece' and 'pieceset' things, in the catalogue.
+- Characters: 34 body presets, 22 creature stand-ins on our six species (with enemy versions), 86 people poses and 12
+  dog poses (kit.strikePose). Not yet: the witch .glb model with 11 clips, real new creature rigs (wolf, bear, bat ...),
+  dungeon runs by depth, the room 'barrier' toggle, sealed fight rooms.

@@ -256,7 +256,7 @@
         L2(N.neck1, 0.2, 0, 0); L2(N.head, 0.15, 0, 0); L2(N.jaw, 0.3, 0, 0);
         for (let i = 1; i <= Math.min(5, tails); i++) L2(N['tail' + i], 0.3, 0, 0);
       } else if (nm === 'mine') {   // a pose saved in pose mode for this species
-        for (const [n, r] of Object.entries((gb.character.SAVED && gb.character.SAVED[sp]) || {})) if (N[n]) L2(N[n], r[0], r[1], r[2]);
+        for (const [n, r] of Object.entries(cr.poseData || (gb.character.SAVED && gb.character.SAVED[sp]) || {})) if (N[n]) L2(N[n], r[0], r[1], r[2]);
       }
     }
     gallopFlex(N, A.phase, A.run, A.gait);

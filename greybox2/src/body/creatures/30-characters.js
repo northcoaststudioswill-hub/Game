@@ -72,7 +72,7 @@
       if (cr.cfg.pose === 'quad' && (typeof I.emote === 'number' || I.emoteNext)) {
         const list = CRITTER_EMOTES(cr), cur = cr.act ? list.indexOf(cr.act.name) : -1;
         let n = typeof I.emote === 'number' ? list[I.emote] : list[(cur + 1) % list.length];
-        if (n === 'mine' && !(gb.character.SAVED && gb.character.SAVED[cr.id])) { if (ch.player === 0 || ch.mount) gb.ui.toast('Save a ' + cr.id + ' pose in pose mode first (P)'); n = null; }
+        if (n === 'mine' && !cr.poseData && !(gb.character.SAVED && gb.character.SAVED[cr.id])) { if (ch.player === 0 || ch.mount) gb.ui.toast('Save a ' + cr.id + ' pose in pose mode first (P)'); n = null; }
         if (n && (n === 'roar' || n === 'bark' || (cr.state === 'land' && cr.grounded))) {
           cr.act = { name: n, t: 0, dur: EMOTE_DUR[n] || Infinity };
           if (n === 'roar' || n === 'bark') sfx(n, 1, cr.pos);

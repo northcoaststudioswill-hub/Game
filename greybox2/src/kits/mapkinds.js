@@ -12,6 +12,10 @@
      rooftops   a run across roofs of different heights: gaps to jump, planks over the wide ones, chimneys, tanks,
                 ladders back up, a bell tower at the end (from the fantasy action game's rooftops)
 
+     keep       a lock-and-key dungeon: a path of rooms from the entrance to the boss, two doors locked with keys found in
+                side rooms, the boss door opened by the key the miniboss guards, treasure rooms off the path; every
+                layout is proved finishable before it is used. Rooms come from 18 hand-made templates (pillars, statues,
+                braziers, pits with bridges, barriers to break) (from the sailing adventure's dungeons)
      obstacle   one of 45 obstacle courses written as a list of moves (run, bridge, turn, rest, jump, seesaw, sweeper,
                 spur, end ...), from the tilt-platformer's course kit at half scale for a runner. "course": "<id>" picks
                 one (kit.obstacleCourses() lists them with their theme and difficulty), else the seed picks one.
@@ -194,7 +198,7 @@ GB.module('mapkinds', { needs: ['levelgen'], uses: ['library'] }, (gb) => {
       if (R.chance(0.6)) tag({ type: 'box', at: [r1(x - w / 2 + 1.2), r1(h), z + 2], size: [0.8, 1.2, 0.8], color: '#9a6a5a' });   // chimney
       if (R.chance(0.4)) tag({ type: 'box', at: [r1(x + w / 2 - 1.6), r1(h), z - 2], size: [1.6, 1.4, 1.6], color: '#c7ab8a' });   // water tank
       if (k && gap > 2.2) tag({ type: 'box', at: [r1(x - w / 2 - gap / 2), r1(Math.min(h, last[1]) - 0.15), z], size: [r1(gap + 1), 0.15, 0.6], color: '#c7ab8a' });   // a plank
-      if (has('pickup') && R.chance(0.6)) tag({ type: 'pickup', what: 'coin', at: [r1(x), r1(h), z], n: 2 });
+      if (has('pickup') && k < n - 1 && R.chance(0.6)) tag({ type: 'pickup', what: 'coin', at: [r1(x), r1(h), z], n: 2 });
       if (k && k % 3 === 0 && has('checkpoint')) tag({ type: 'checkpoint', at: [r1(x), r1(h), z], id: 'gen-roof' + k });
       if (!first) first = [r1(x), r1(h), z];
       last = [r1(x), r1(h), z];
@@ -302,12 +306,132 @@ GB.module('mapkinds', { needs: ['levelgen'], uses: ['library'] }, (gb) => {
     return { specs, start: st, extent: [x0 - 8, z0 - 8, x1 + 8, z1 + 8], top: r1(lift), course: C.id, label: C.label };
   }
 
+
+  // ---- keep: a lock-and-key dungeon from room templates
+  function keep(R, o) {
+    const LIB = gb.library && gb.library.dungeon;
+    if (!LIB) throw new Error('mapkinds: the library has no dungeon rooms');
+    const GW = 5, GH = 4, TL = 1.6, RW = 11 * TL, RD = 9 * TL, GAP = 4, CW = RW + GAP, CD = RD + GAP, H = 3.2;
+    const D = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }, OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+    const dirOf = (a, b) => (b.x > a.x ? 'E' : b.x < a.x ? 'W' : b.y > a.y ? 'S' : 'N');
+    let rooms = null, links = null;
+    for (let att = 0; att < 300 && !rooms; att++) {
+      const rs = [{ id: 0, x: 2, y: GH - 1, type: 'entrance' }], ls = [];
+      const at = (x, y) => rs.find((q) => q.x === x && q.y === y);
+      const free = (q) => Object.values(D).map((d) => ({ x: q.x + d[0], y: q.y + d[1] })).filter((p) => p.x >= 0 && p.y >= 0 && p.x < GW && p.y < GH && !at(p.x, p.y));
+      let cur = rs[0], ok = true;
+      while (rs.length < 7) {
+        const opts = free(cur).map((p) => ({ p, k: (p.y - cur.y) * 0.7 + (R() - 0.5) * 1.8 })).sort((a, b) => a.k - b.k);
+        if (!opts.length) { ok = false; break; }
+        const i = rs.length, n = Object.assign(opts[0].p, { id: i, type: i === 6 ? 'boss' : i === 5 ? 'miniboss' : 'path' });
+        rs.push(n); ls.push({ a: cur.id, b: n.id, lock: i === 3 || i === 5 ? 'key' : i === 6 ? 'boss' : null }); cur = n;
+      }
+      if (!ok) continue;
+      const branch = (lo, hi, type) => {
+        const cand = []; for (const a of rs.slice(lo, hi + 1)) for (const p of free(a)) cand.push([a, p]);
+        if (!cand.length) return false;
+        const c = R.pick(cand), n = Object.assign(c[1], { id: rs.length, type });
+        rs.push(n); ls.push({ a: c[0].id, b: n.id, lock: null }); return true;
+      };
+      if (!branch(0, 2, 'key') || !branch(3, 4, 'key')) continue;
+      branch(0, 5, 'treasure'); if (R() < 0.5) branch(1, 4, 'treasure');
+      // a template for each room that has door mouths where its links are
+      let wi = R.int(0, 4), fail = false;
+      for (const q of rs) {
+        const dirs = ls.filter((l) => l.a === q.id || l.b === q.id).map((l) => dirOf(q, rs[l.a === q.id ? l.b : l.a]));
+        const fits = (t) => dirs.every((d) => t.doors.includes(d));
+        let fit = [];
+        if (q.type !== 'path') fit = LIB.rooms.filter((t) => t.type === q.type && fits(t));
+        else for (let k = 0; k < 5 && !fit.length; k++) { const cat = ['veil', 'pit', 'combat', 'hall', 'combat'][wi++ % 5]; fit = LIB.rooms.filter((t) => t.type === cat && fits(t)); }
+        if (!fit.length) { fail = true; break; }
+        q.tpl = R.pick(fit); q.dirs = dirs;
+      }
+      if (fail) continue;
+      // solvable: walk from the entrance, picking up keys, opening locks
+      const seen = new Set([0]); let keys = 0, big = false, changed = true;
+      const visited = new Set();
+      while (changed) {
+        changed = false;
+        for (const id of [...seen]) {
+          if (!visited.has(id)) { visited.add(id); if (rs[id].type === 'key') keys++; if (rs[id].type === 'miniboss') big = true; }
+          for (const l of ls) {
+            const other = l.a === id ? l.b : l.b === id ? l.a : -1; if (other < 0 || seen.has(other)) continue;
+            if (!l.lock || l.open) { seen.add(other); changed = true; }
+            else if (l.lock === 'key' && keys > 0) { keys--; l.open = true; seen.add(other); changed = true; }
+            else if (l.lock === 'boss' && big) { l.open = true; seen.add(other); changed = true; }
+          }
+        }
+      }
+      for (const l of ls) delete l.open;
+      if (seen.has(6)) { rooms = rs; links = ls; }
+    }
+    if (!rooms) throw new Error('mapkinds: no finishable keep for this seed');
+    const specs = [], tag = (q) => specs.push(q), ox = o.at[0] - GW * CW / 2, oz = o.at[1] - GH * CD / 2, wallC = R.pick(['#7d8a96', '#8d949c', '#9a8f84']);
+    const rx = (q) => ox + q.x * CW + GAP / 2, rz = (q) => oz + q.y * CD + GAP / 2;   // a room's north-west corner
+    const KEYS = ['blue', 'green'];
+    let keyNo = 0, start = null, boss = null;
+    for (const q of rooms) {
+      const x0 = rx(q), z0 = rz(q), rows = q.tpl.rows;
+      let keyHere = q.type === 'key' ? KEYS[keyNo++ % 2] : null;
+      // walls round the room, with a 3-tile mouth where it links
+      const mouth = 3 * TL, side = (len) => (len - mouth) / 2;
+      const wallsOf = { N: [x0, z0, true, RW], S: [x0, z0 + RD, true, RW], W: [x0, z0, false, RD], E: [x0 + RW, z0, false, RD] };
+      for (const d of ['N', 'S', 'E', 'W']) {
+        const w = wallsOf[d], len = w[3], open = q.dirs.includes(d);
+        const seg = (from, l) => tag({ type: 'box', at: w[2] ? [r1(w[0] + from + l / 2), 0, r1(w[1])] : [r1(w[0]), 0, r1(w[1] + from + l / 2)], size: w[2] ? [r1(l + 0.4), H, 0.4] : [0.4, H, r1(l + 0.4)], color: wallC });
+        if (!open) seg(0, len); else { seg(0, side(len)); seg(len - side(len), side(len)); }
+      }
+      // what the template puts on each tile
+      for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+        const ch = rows[j][i], x = r1(x0 + (i + 0.5) * TL), z = r1(z0 + (j + 0.5) * TL);
+        if (ch === '#') tag({ type: 'box', at: [x, 0, z], size: [TL * 0.8, H, TL * 0.8], color: '#9aa0a7' });
+        else if (ch === 'S') tag({ type: 'box', at: [x, 0, z], size: [TL * 0.7, 2.2, TL * 0.7], color: '#bcc1c7' });
+        else if (ch === 'T') { tag({ type: 'box', at: [x, 0, z], size: [0.5, 1.2, 0.5], color: '#7b8189' }); if (has('glow')) tag({ type: 'glow', at: [x, 1.5, z], color: '#ffb060', radius: 8 }); }
+        else if (ch === 'U') tag({ type: 'box', at: [x, 0, z], size: [0.6, 0.8, 0.6], color: '#9a6a5a' });
+        else if (ch === 'C') {
+          if (keyHere && has('key')) { tag({ type: 'key', name: keyHere, at: [x, 0.6, z] }); keyHere = null; }
+          else if (has('pickup')) tag({ type: 'pickup', what: q.id % 2 ? 'gem' : 'potion', at: [x, 0.4, z], n: q.id % 2 ? 3 : 1 });
+        }
+        else if (ch === 'x') start = [x, 0, r1(z - 2 * TL)];
+        else if ((ch === 'e' || ch === 'E' || ch === 'M' || ch === 'B') && has('enemy') && o.foes !== false) {
+          const area = [r1(x0 + 1), r1(z0 + 1), r1(x0 + RW - 1), r1(z0 + RD - 1)];
+          if (ch === 'e') tag({ type: 'enemy', kind: R.pick(['grunt', 'biter', 'archer', 'grunt']), at: [x, 0, z], area });
+          else if (ch === 'E') tag({ type: 'enemy', kind: 'brute', at: [x, 0, z], area });
+          else if (ch === 'M') { tag({ type: 'enemy', kind: 'brute', name: 'miniboss', at: [x, 0, z], area, override: { health: 140, height: 2.4, colors: { spine: 0x8a4a9a } } }); if (has('key')) tag({ type: 'key', name: 'red', at: [x + TL, 0.6, z] }); }
+          else { boss = [x, 0, z]; tag({ type: 'enemy', kind: 'brute', name: 'boss', at: [x, 0, z], area, override: { health: 240, height: 2.7, build: 1.8, damage: 30, colors: { spine: 0xc0503a } } }); }
+        }
+        else if (ch === 'M' && has('key')) tag({ type: 'key', name: 'red', at: [x, 0.6, z] });
+        else if (ch === 'P' && has('hazard')) tag({ type: 'hazard', kind: 'spikes', area: [r1(x - TL / 2), r1(z - TL / 2), r1(x + TL / 2), r1(z + TL / 2)] });
+        else if (ch === 'V' && has('breakable')) tag({ type: 'breakable', at: [x, 0, z], size: [TL, 2.6, TL], material: 'glass' });
+        else if (ch === 'A' && has('breakable')) tag({ type: 'breakable', at: [x, 0, z], size: [TL, 2.6, TL], material: 'wood' });
+      }
+      if (q.type === 'boss' && has('flag')) tag({ type: 'flag', at: [r1(x0 + RW / 2), 0, r1(z0 + RD / 2)] });
+    }
+    // corridors between linked rooms, with locked gates
+    let lockNo = 0;
+    for (const l of links) {
+      const a = rooms[l.a], b = rooms[l.b], d = dirOf(a, b), horiz = d === 'E' || d === 'W';
+      const ax0 = rx(a), az0 = rz(a), cx = horiz ? (d === 'E' ? ax0 + RW + GAP / 2 : ax0 - GAP / 2) : ax0 + RW / 2, cz = horiz ? az0 + RD / 2 : (d === 'S' ? az0 + RD + GAP / 2 : az0 - GAP / 2);
+      const mouth = 3 * TL;
+      for (const k of [-1, 1]) tag({ type: 'box', at: horiz ? [r1(cx), 0, r1(cz + k * (mouth / 2 + 0.2))] : [r1(cx + k * (mouth / 2 + 0.2)), 0, r1(cz)], size: horiz ? [GAP, H, 0.4] : [0.4, H, GAP], color: wallC });
+      if (l.lock && has('door')) {
+        const name = l.lock === 'boss' ? 'red' : KEYS[lockNo++ % 2];
+        tag({ type: 'door', at: [r1(cx), r1(cz)], w: r1(mouth), h: 2.8, alongX: !horiz, style: 'gate', lock: name });
+      }
+    }
+    const e0 = [ox - 2, oz - 2, ox + GW * CW + 2, oz + GH * CD + 2];
+    if (!start) { const q = rooms[0]; start = [r1(rx(q) + RW / 2), 0, r1(rz(q) + RD / 2)]; }
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-keep' });
+    return { specs, start, extent: e0, rooms: rooms.length, boss };
+  }
+
   LG.addKind('maze', maze, 50);
   LG.addKind('island', island, 56);
   LG.addKind('tower', tower, 30);
   LG.addKind('skycourse', skycourse, 40);
   LG.addKind('rooftops', rooftops, 60);
   LG.addKind('obstacle', obstacle, 60);
-  return { maze, island, tower, skycourse, rooftops, obstacle,
+  LG.addKind('keep', keep, 90);
+  return { maze, island, tower, skycourse, rooftops, obstacle, keep,
     kit: { obstacleCourses: () => (gb.library && gb.library.courses ? gb.library.courses.list.map((q) => ({ id: q.id, label: q.label, world: q.world, difficulty: q.difficulty })) : []) } };
 });

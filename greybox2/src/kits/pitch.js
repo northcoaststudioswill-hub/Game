@@ -20,7 +20,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 99991 + 1; };
   const cap = (s) => String(s || '').replace(/\b[a-z]/g, (c) => c.toUpperCase());
   const GENRES = {
-    dungeon: ['dungeon', 'dungeons', 'crawl', 'crawler', 'cave', 'caves', 'crypt', 'catacombs', 'tomb', 'roguelike', 'roguelite', 'underground', 'maze', 'labyrinth', 'mine', 'mines', 'sewer', 'sewers', 'ruins', 'deep'],
+    dungeon: ['dungeon', 'dungeons', 'crawl', 'crawler', 'cave', 'caves', 'crypt', 'catacombs', 'tomb', 'roguelike', 'roguelite', 'underground', 'maze', 'labyrinth', 'mine', 'mines', 'sewer', 'sewers', 'ruins', 'deep', 'castle', 'fortress', 'keep', 'temple', 'locked', 'keys'],
     town: ['town', 'village', 'city', 'shop', 'shops', 'merchant', 'villagers', 'townsfolk', 'market', 'rpg', 'cozy', 'farm', 'neighbours', 'neighbors', 'quest giver', 'quests'],
     course: ['platformer', 'platforming', 'parkour', 'obstacle', 'obstacles', 'climb', 'climbing', 'jump', 'jumping', 'course', 'tower', 'speedrun', 'climber'],
     arena: ['arena', 'waves', 'wave', 'survive', 'survival', 'brawler', 'brawl', 'horde', 'colosseum', 'last stand', 'gauntlet'],
@@ -47,6 +47,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const scores = Object.entries(GENRES).map((q) => [q[0], count(lower, q[1])]).sort((a, b) => b[1] - a[1]);
     if (scores[0][1] > 0) P.genre = scores[0][0];
     if (scores[1][1] > 0 && ['dungeon', 'town', 'arena', 'course'].includes(scores[1][0]) && scores[1][0] !== P.genre) P.extra = [scores[1][0]];
+    if (/\brooftops?\b|\btower\b|\bsky\b/.test(lower) && P.genre === 'town' && count(lower, GENRES.course) > 0) P.genre = 'course';
+    const lay = (LAYOUTS[P.genre] || []).map((q) => [q[0], count(lower, q[1])]).filter((q) => q[1] > 0).sort((a, b) => b[1] - a[1])[0];
+    P.layout = lay ? lay[0] : null;
     // the hero: "you play (as) a ...", "play as ...", "you are ..."
     m = t.match(/\b(?:you play(?: as)?|play as|playing as|you are|you're|as a|as an)\s+((?:a|an|the)\s+)?([^.;!?]{3,80})/i);
     if (m) P.hero = m[2].split(/,|\s+(?:who|that|and you|in a|in the|through|to|fighting|exploring|collecting|searching|looking|trying|on a|on the)\s+/i)[0].trim();
@@ -91,7 +94,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   // ---- building: the plan into a game file, with the tools
   const KIND = { dungeon: 'dungeon', town: 'town', course: 'course', arena: 'arena', explore: 'town' };
   const SIZE = { small: 0.7, medium: 1, large: 1.4 };
-  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30 };
+  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30, maze: 50, keep: 90, island: 56, tower: 30, skycourse: 40, rooftops: 60, obstacle: 60 };
+  // a layout within the genre, from the words (the map kinds in kits/mapkinds)
+  const LAYOUTS = { dungeon: [['maze', ['maze', 'labyrinth']], ['keep', ['keys', 'key', 'locked', 'boss', 'castle', 'keep', 'fortress', 'temple', 'zelda']]],
+    course: [['tower', ['tower', 'spiral', 'beanstalk']], ['rooftops', ['rooftop', 'rooftops', 'roofs', 'roof']], ['skycourse', ['sky', 'clouds', 'floating', 'heaven']], ['obstacle', ['obstacle', 'obstacles', 'race', 'racing', 'gauntlet', 'ninja']]],
+    explore: [['island', ['island', 'hills', 'hill', 'mountain', 'mountains', 'shore', 'beach']]] };
   function build(plan, seed) {
     const P = Object.assign(planFromText(''), plan || {});
     seed = seed || hashOf(JSON.stringify([P.text || '', P.title, P.genre]));
@@ -111,17 +118,18 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     // the place: the main area, and a second one beside it
     const areas = [];
     const mk = (genre, at) => {
-      const kind = KIND[genre], size = Math.round(BASE[kind] * SIZE[P.size] * (genre === 'explore' ? 0.8 : 1));
+      const kind = (genre === P.genre && P.layout && gb.kit.levelKinds && gb.kit.levelKinds().includes(P.layout)) ? P.layout : KIND[genre], size = Math.round(BASE[kind] * SIZE[P.size] * (genre === 'explore' && kind === 'town' ? 0.8 : 1));
       const out = LG.levelSpecs(kind, { seed, at, size });
       areas.push({ genre, out });
       things.push(...out.specs.map((s) => { const c = Object.assign({}, s); delete c.gen; return c; }));
-      add('Level generator', (genre === 'explore' ? 'An open area' : (kind === 'arena' ? 'An ' : 'A ') + kind) + ' (seed ' + seed + ')' + (out.rooms ? ', ' + out.rooms + ' rooms' : out.blocks ? ', ' + out.blocks + ' blocks' : ''));
+      const NICE = { keep: 'A lock-and-key dungeon', maze: 'A maze', island: 'A hilly island', tower: 'A spiral tower climb', skycourse: 'Stepping stones in the sky', rooftops: 'A rooftop run', obstacle: 'An obstacle course' + (out.label ? ' (' + out.label.toLowerCase() + ')' : '') };
+      add('Level generator', (NICE[kind] || (genre === 'explore' ? 'An open area' : (kind === 'arena' ? 'An ' : 'A ') + kind)) + ' (seed ' + seed + ')' + (out.rooms ? ', ' + out.rooms + ' rooms' : out.blocks ? ', ' + out.blocks + ' blocks' : ''));
       return out;
     };
     const main = mk(P.genre, [0, 0]);
     if (P.extra[0]) { const x = (main.extent[2] - main.extent[0]) / 2 + BASE[KIND[P.extra[0]]] * SIZE[P.size] / 2 + 16; mk(P.extra[0], [x, 0]); }
     // explore: treasure to find
-    if (P.genre === 'explore') {
+    if (P.genre === 'explore' && P.layout !== 'island') {
       for (let i = 0; i < 12; i++) { const a = rand() * 6.283, r = 6 + rand() * 22; things.push({ type: 'pickup', what: 'gem', at: spotNear(Math.cos(a) * r, Math.sin(a) * r, 2) }); }
       add('Pickups', '12 gems hidden around');
     }
@@ -147,7 +155,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (shop) { shop.sells = shop.sells || ['potion', 'bat', 'gem']; add('Economy', 'a shop (' + shop.sells.join(', ') + '), ' + P.currency.toLowerCase() + ' as money'); }
     // dressing from the catalogue: pieces that suit the place, at free spots, kept off the start
     const DRESS = { town: ['park', 'square', 'seat', 'street'], explore: ['nature', 'forest'], arena: ['cover'] }[P.genre];
-    if (DRESS && gb.catalogue) {
+    if (DRESS && gb.catalogue && !P.layout) {
       const ex = main.extent, st = main.start, inset = P.genre === 'arena' ? 6 : 3;
       const dressed = gb.catalogue.dress({ area: [ex[0] + inset, ex[1] + inset, ex[2] - inset, ex[3] - inset], tags: DRESS, n: P.genre === 'town' ? 8 : 6, seed,
         avoid: things.concat([{ area: [st[0] - 5, st[2] - 5, st[0] + 5, st[2] + 5] }]) });
