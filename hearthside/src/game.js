@@ -881,7 +881,7 @@ function fit(){const wrap=$('wrap'),land=innerWidth>innerHeight;document.body.cl
  let nh=Math.round(W*wh/ww/2)*2;nh=clamp(nh||180,180,land?200:300);H=nh;cv.width=W*2;cv.height=H*2;const s=Math.min(ww/W,wh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';lastFrameOK=false;}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')save();try{ac&&ac.suspend()}catch(e){}}else{try{ac&&ac.resume()}catch(e){}}});
-function update(dt){time+=dt;pollInput();toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3);parts.forEach(p=>{p.y+=p.vy*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
+function update(dt){time+=dt;pollInput();hook('frame',dt);toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3);parts.forEach(p=>{p.y+=p.vy*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
  if(fade>0)fade=Math.max(0,fade-dt*3);
  if(state==='title')return updateTitle(dt);
  if(state==='join')return updateJoin(dt);

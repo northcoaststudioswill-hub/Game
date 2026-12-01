@@ -5,7 +5,7 @@
    Erin and Marcus on the couch, Marcus trash-talks and loses.
    ===================================================================== */
 /* ---------- rain ---------- */
-const rainNow=()=>!!(S&&S.wx&&S.wx.day===S.day&&S.wx.k==='rain'&&hour()>=S.wx.a&&hour()<S.wx.b);
+const rainNow=()=>!!(opts.wx!==0&&S&&S.wx&&S.wx.day===S.day&&S.wx.k==='rain'&&hour()>=S.wx.a&&hour()<S.wx.b);
 on('day',()=>{const r2=S.day>2&&Math.random()<.22;S.wx=r2?{day:S.day,k:'rain',a:pick([7,9,12]),b:pick([18,21,26])}:{day:S.day,k:'clear'};if(r2)later(()=>chatPost('ERIN',pick(["rain today. perfect couch day","it's raining!! louie refuses to go out","rain. the garden's happy. louie isn't"])),1200)});
 on('tick',()=>{if(!rainNow())return;let any=0;S.plots.forEach(p=>{if(p.st>0&&p.st<3&&!p.wet){p.wet=true;any=1}});if(S.grow&&S.grow.st>0&&S.grow.st<4&&!S.grow.wet){S.grow.wet=true;any=1}
  if(any&&!S.talked.rainWater){S.talked.rainWater=1;toast("IT'S RAINING. THE GARDEN WATERS ITSELF.")}});
