@@ -105,7 +105,7 @@
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
-    config: game, game, modules: ON, on, off, emit, phase, thing, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
+    config: game, game, modules: ON, on, off, emit, phase, thing, things: (type) => THINGS[type] || null, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
     freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE

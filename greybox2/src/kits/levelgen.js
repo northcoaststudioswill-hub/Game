@@ -188,11 +188,33 @@ GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses:
   const KINDS = { dungeon, town, course, arena };
   const SIZES = { dungeon: 48, town: 72, course: 40, arena: 30 };
 
+  // ---- materials (core/materials): each kind's own floor and block textures; the coloured marks (start, finish,
+  // moving platforms) keep their colours so they still read at a glance
+  const STYLE = {
+    dungeon: { floor: 'cobble', box: 'stone' }, keep: { floor: 'stone', box: 'brick' }, maze: { floor: 'dirt', box: 'hedge' },
+    town: { floor: 'asphalt', box: 'concrete' }, arena: { floor: 'sand', box: 'stone', colors: { '#8b6f4e': 'planks', '#c4ccd4': 'stone' } },
+    island: { floor: 'water', box: 'grass', colors: { '#d9c48f': 'sand', '#9a9389': 'stone', '#8a8f96': 'stone' } },
+    course: { floor: 'grass', box: 'concrete' }, tower: { floor: 'grass', box: 'brick', colors: { '#c4ccd4': 'planks', '#c47a4a': 'planks' } },
+    skycourse: { floor: 'meadow', box: 'stone' }, obstacle: { floor: 'grass', box: 'tiles', colors: { '#c7ab8a': 'planks', '#bfe3f2': 'ice', '#5d636a': 'metal', '#7b8189': 'metal' } },
+    rooftops: { floor: 'asphalt', box: 'concrete', colors: { '#9a6a5a': 'brick', '#c7ab8a': 'planks', '#7b8189': 'brick', '#b9b1a3': 'brick' } }
+  };
+  const KEEP_COLOUR = ['#ffb020', '#5ad1ff', '#86a873', '#ffd166'];
+  function dress(kind, out) {
+    const st = STYLE[kind]; if (!st) return;
+    for (const q of out.specs) {
+      if ((q.type !== 'box' && q.type !== 'ramp') || q.material) continue;
+      const c = String(q.color || '').toLowerCase();
+      if (KEEP_COLOUR.includes(c) || q.climb) continue;
+      q.material = (st.colors && st.colors[c]) || st.box;
+    }
+    const e = out.extent; if (st.floor && e) out.specs.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: st.floor });
+  }
   function levelSpecs(kind, opts) {
     const make = KINDS[kind]; if (!make) throw new Error('levelgen: kind is one of ' + Object.keys(KINDS).join(', '));
     const o = Object.assign({ seed: 1, at: [0, 0], size: SIZES[kind] }, opts || {});
     if (o.at.length === 3) o.at = [o.at[0], o.at[2]];
     const out = make(rng(o.seed * 7919 + kind.length), o), id = kind + ':' + o.seed;
+    if (o.materials !== false && gb.things && gb.things('floor')) dress(kind, out);
     for (const s of out.specs) s.gen = id;
     return Object.assign(out, { id, kind, seed: o.seed });
   }

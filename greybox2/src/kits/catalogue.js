@@ -13,7 +13,7 @@
    kit.catalogue(filter) -> entries ({ cat, tag, text, ready }), kit.catalogueSpec(id, x, z, opts) -> things,
    kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, avoid }) -> things placed at free spots
    (avoid: things already there), kit.catalogueGame(id) -> the game-file part. */
-GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'library', 'pieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
+GB.module('catalogue', { needs: ['level'], uses: ['materials', 'setpieces', 'library', 'pieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
   const xyz = (x, z, y) => [x, y || 0, z];
   const one = (o) => (x, z, opt) => [Object.assign({}, o, { at: xyz(x, z, (opt && opt.y) || 0) }, (opt && opt.extra) || {})];
   const E = [];
@@ -201,8 +201,13 @@ GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'library', 'piece
         one({ type: 'enemy', kind: 'biter', override: Object.assign({ species: K.species, size: K.size || 1 }, K.enemy) }));
     }
   }
+  // ---- floors and materials (core/materials): a patch of ground, or any block in a material
+  if (gb.materials) for (const m of gb.materials.names()) {
+    add('floors', 'floor-' + m, m[0].toUpperCase() + m.slice(1) + ' floor', 'A 6 x 6 m patch of ' + m + ' on the ground (any block or ramp can be ' + m + ' too: "material": "' + m + '").', [m, 'floor', 'ground', gb.materials.SURFACE[m] || 'hard'], [6, 6], ['materials'],
+      (x, z, o) => [{ type: 'floor', area: [x - ((o && o.w) || 6) / 2, z - ((o && o.d) || 6) / 2, x + ((o && o.w) || 6) / 2, z + ((o && o.d) || 6) / 2], material: m }]);
+  }
   // ---- lookups and placing
-  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'ground', 'play', 'puzzles', 'props', 'furniture', 'rooms', 'street', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
+  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'floors', 'ground', 'play', 'puzzles', 'props', 'furniture', 'rooms', 'street', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
   const ready = (e) => {   // every thing it places has its kit on (a game-file part: its kit is on)
     if (e.spec) { try { return e.spec(0, 0, {}).every((t) => !!gb.kit.thingDef(t.type)); } catch (err) { return false; } }
     return e.needs.every((m) => !!gb[m]);

@@ -88,6 +88,24 @@ Things it can place (game file or kit.place):
 
 kit: `box`, `climbBox`, `mover`, `pool`, `ramp`, `room`, `solids`
 
+## materials
+
+*core · on · needs render, level*
+
+```
+MATERIALS: floors and textures drawn in code (no picture files, so they work everywhere, artifacts too). Each is a
+16 x 16 pixel tile shown at 1 m, crisp like the owner's pixel games. Grass (three ways and with a flower), dirt,
+tilled soil, water and wood are the Sprouts tiles; the rest are drawn the same way: stone, cobble, brick, planks,
+tiles, carpet, asphalt, concrete, sand, snow, metal, hedge, ice.
+A material also gives the sound underfoot (grass, gravel, wood, metal, water, concrete).
+{ "type": "box", "at": [...], "size": [...], "material": "brick" }     any block or ramp
+{ "type": "floor", "area": [x0, z0, x1, z1], "material": "grass" }     the ground in an area (a flat skin on the floor)
+"floor": "grass"                                                         in the game file: the whole floor
+kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material.
+```
+
+kit: `materials`, `paint`
+
 ## render
 
 *core · on*
@@ -370,7 +388,7 @@ kit: `brain`, `design`, `designs`, `spawnCharacter`
 
 ## catalogue
 
-*kits · on · needs level · uses setpieces, library, pieces, creatures, enemies, props, items, economy, interiors, levelgen, weather, music*
+*kits · on · needs level · uses materials, setpieces, library, pieces, creatures, enemies, props, items, economy, interiors, levelgen, weather, music*
 
 ```
 CATALOGUE: every piece the generator can plug in, labelled and sorted. Each entry says what it is, what it is for

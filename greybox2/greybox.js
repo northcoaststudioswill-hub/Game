@@ -941,6 +941,98 @@ GB.module('camera', { needs: ['render', 'level', 'input'] }, (gb, me) => {
     kit: { camera: cam, cameraFocus: (name, fn, priority) => focus(name, fn, priority) } };
 });
 
+// ===== core/materials  (src/core/materials.js)
+GB.layer = 'core';
+/* MATERIALS: floors and textures drawn in code (no picture files, so they work everywhere, artifacts too). Each is a
+   16 x 16 pixel tile shown at 1 m, crisp like the owner's pixel games. Grass (three ways and with a flower), dirt,
+   tilled soil, water and wood are the Sprouts tiles; the rest are drawn the same way: stone, cobble, brick, planks,
+   tiles, carpet, asphalt, concrete, sand, snow, metal, hedge, ice.
+
+   A material also gives the sound underfoot (grass, gravel, wood, metal, water, concrete).
+     { "type": "box", "at": [...], "size": [...], "material": "brick" }     any block or ramp
+     { "type": "floor", "area": [x0, z0, x1, z1], "material": "grass" }     the ground in an area (a flat skin on the floor)
+     "floor": "grass"                                                         in the game file: the whole floor
+   kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material. */
+GB.module('materials', { needs: ['render', 'level'] }, (gb) => {
+  const L = gb.level, T = THREE;
+  const tile = (fn) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); fn((col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }); return c; };
+  const speck = (p, cols, n, seed) => { let s = seed; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; const a = s % 16; s = (s * 1103515245 + 12345) & 0x7fffffff; p(cols[i % cols.length], a, s % 16, 1, 1); } };
+  const grassV = [[[2, 3], [9, 6], [13, 12], [5, 11]], [[4, 5], [11, 2], [8, 13], [14, 8]], [[1, 9], [6, 1], [12, 5], [10, 12]]];
+  const grass = (n) => tile((p) => {   // the Sprouts grass
+    p('#58b858', 0, 0, 16, 16);
+    grassV[n].forEach((q) => { p('#3c9848', q[0], q[1], 2, 1); p('#3c9848', q[0], q[1] - 1, 1, 1); });
+    grassV[n].forEach((q) => p('#84d870', (q[0] + 7) % 15, (q[1] + 6) % 15, 1, 1));
+    if (n === 2) { p('#ffffff', 7, 8, 3, 1); p('#ffffff', 8, 7, 1, 3); p('#f8d040', 8, 8, 1, 1); }
+  });
+  const DRAW = {
+    grass: () => grass(0), meadow: () => grass(1), flowers: () => grass(2),
+    dirt: () => tile((p) => { p('#d8b878', 0, 0, 16, 16); [[2, 2], [10, 4], [6, 9], [13, 12], [3, 13]].forEach((q) => p('#b89858', q[0], q[1], 2, 1)); [[7, 2], [12, 8], [2, 7]].forEach((q) => p('#f0d8a0', q[0], q[1], 1, 1)); }),
+    soil: () => tile((p) => { p('#8a5a3a', 0, 0, 16, 16); [3, 8, 13].forEach((y, i) => { p('#6e4428', i * 2, y, 9, 1); p('#6e4428', i * 2 + 11, y, 4, 1); }); [[5, 1], [12, 6], [3, 11]].forEach((q) => p('#a87850', q[0], q[1], 1, 1)); }),
+    water: () => tile((p) => { p('#3888e0', 0, 0, 16, 16); [[1, 3], [9, 7], [4, 12]].forEach((q) => { p('#78b8f8', q[0] % 13, q[1], 4, 1); p('#a8d8ff', (q[0] + 1) % 13, q[1], 1, 1); }); }),
+    wood: () => tile((p) => { p('#c89860', 0, 0, 16, 16); p('#a87848', 0, 7, 16, 1); p('#a87848', 0, 15, 16, 1); p('#a87848', 5, 0, 1, 7); p('#a87848', 12, 8, 1, 7); p('#e0b880', 1, 1, 3, 1); p('#e0b880', 7, 9, 3, 1); }),
+    planks: () => tile((p) => { p('#9a6a40', 0, 0, 16, 16); for (const y of [3, 7, 11, 15]) p('#6e4a2a', 0, y, 16, 1); [[4, 0], [11, 4], [2, 8], [9, 12]].forEach((q) => p('#6e4a2a', q[0], q[1], 1, 3)); speck(p, ['#b07a4c', '#86593a'], 8, 7); }),
+    stone: () => tile((p) => { p('#8f949a', 0, 0, 16, 16); p('#6c7177', 0, 7, 16, 1); p('#6c7177', 0, 15, 16, 1); p('#6c7177', 7, 0, 1, 7); p('#6c7177', 15, 8, 1, 7); p('#6c7177', 3, 8, 1, 7); p('#a9aeb4', 1, 1, 4, 1); p('#a9aeb4', 9, 9, 3, 1); speck(p, ['#7f848a', '#9ca1a7'], 10, 3); }),
+    cobble: () => tile((p) => { p('#5d6268', 0, 0, 16, 16); [[1, 1, 5, 4], [7, 1, 7, 4], [1, 6, 4, 4], [6, 6, 5, 4], [12, 6, 3, 4], [1, 11, 6, 4], [8, 11, 7, 4]].forEach((q) => { p('#8a8f96', q[0], q[1], q[2], q[3]); p('#a2a7ad', q[0], q[1], q[2] - 1, 1); }); }),
+    brick: () => tile((p) => { p('#a85a44', 0, 0, 16, 16); for (let r = 0; r < 4; r++) { p('#d8cfc4', 0, r * 4 + 3, 16, 1); const off = r % 2 ? 4 : 0; for (let c = 0; c < 3; c++) p('#d8cfc4', (off + c * 8) % 16, r * 4, 1, 3); } speck(p, ['#b8694f', '#94503c'], 10, 11); }),
+    tiles: () => tile((p) => { p('#e4e6e8', 0, 0, 16, 16); p('#c9ccd0', 0, 0, 8, 8); p('#c9ccd0', 8, 8, 8, 8); p('#b0b4b9', 0, 15, 16, 1); p('#b0b4b9', 15, 0, 1, 16); p('#b0b4b9', 0, 7, 16, 1); p('#b0b4b9', 7, 0, 1, 16); }),
+    carpet: () => tile((p) => { p('#7a3b4a', 0, 0, 16, 16); p('#9a5060', 0, 0, 16, 1); p('#9a5060', 0, 0, 1, 16); for (let i = 2; i < 16; i += 4) { p('#c9a050', i, i, 2, 2); p('#5e2c38', (i + 8) % 16, i, 2, 2); } }),
+    asphalt: () => tile((p) => { p('#43474d', 0, 0, 16, 16); speck(p, ['#565b62', '#373a3f', '#5f646a'], 22, 5); }),
+    concrete: () => tile((p) => { p('#b3b6ba', 0, 0, 16, 16); p('#9ea2a6', 0, 15, 16, 1); p('#9ea2a6', 15, 0, 1, 16); speck(p, ['#a5a9ad', '#c2c5c8'], 14, 9); }),
+    sand: () => tile((p) => { p('#e6cf94', 0, 0, 16, 16); speck(p, ['#d4bb7e', '#f2e0ae', '#cfb070'], 18, 13); }),
+    snow: () => tile((p) => { p('#eef3f8', 0, 0, 16, 16); speck(p, ['#dbe5ef', '#ffffff', '#cfdcea'], 14, 17); }),
+    ice: () => tile((p) => { p('#a9d8f0', 0, 0, 16, 16); p('#d8f0ff', 2, 3, 6, 1); p('#d8f0ff', 9, 10, 5, 1); p('#86c0e0', 4, 12, 3, 1); p('#86c0e0', 11, 4, 3, 1); }),
+    metal: () => tile((p) => { p('#8d959e', 0, 0, 16, 16); for (let y = 1; y < 16; y += 4) for (let x = (y % 8 === 1 ? 1 : 3); x < 16; x += 4) { p('#a7afb8', x, y, 2, 1); p('#727a83', x, y + 1, 2, 1); } p('#6b737b', 0, 15, 16, 1); }),
+    hedge: () => tile((p) => { p('#2c7848', 0, 0, 16, 16); p('#1c5038', 0, 12, 16, 4); speck(p, ['#3c9858', '#60c070', '#1c5038'], 24, 21); }),
+    lava: () => tile((p) => { p('#c8401c', 0, 0, 16, 16); speck(p, ['#f08030', '#f8d858', '#8a2810'], 20, 23); })
+  };
+  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
+    wood: 'wood', planks: 'wood', carpet: 'wood', metal: 'metal', water: 'water' };
+  const MATS = {};
+  function material(name) {
+    if (MATS[name]) return MATS[name];
+    if (!DRAW[name]) return null;
+    const t = new T.CanvasTexture(DRAW[name]());
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.colorSpace = T.SRGBColorSpace;
+    const m = new T.MeshStandardMaterial({ map: t, roughness: name === 'ice' || name === 'water' ? 0.25 : name === 'metal' ? 0.5 : 0.95, metalness: name === 'metal' ? 0.3 : 0 });
+    if (name === 'lava') { m.emissive = new T.Color(0x5a1400); m.emissiveMap = t; }
+    MATS[name] = m;
+    return m;
+  }
+  function paint(h, name) {   // a placed block or ramp ({ mesh, solid }): its look and the sound underfoot
+    const m = material(name); if (!m || !h || !h.mesh) return false;
+    h.mesh.material = m;
+    if (h.solid) h.solid.surface = SURFACE[name] || 'concrete';
+    gb.emit('levelMesh', h.mesh);
+    return true;
+  }
+  // blocks and ramps take "material"
+  for (const type of ['box', 'ramp']) {
+    const def = gb.things(type); if (!def) continue;
+    const place = def.place;
+    def.place = (s) => { const h = place(s); if (s.material) paint(h, s.material); return h; };
+    def.fields = Object.assign({}, def.fields, { material: Object.keys(DRAW) });
+  }
+  // a floor area: a flat skin just above the ground, and its sound underfoot
+  function floor(s) {
+    const [x0, z0, x1, z1] = s.area || [-5, -5, 5, 5], m = material(s.material || 'grass'), y = (s.y || 0) + 0.004 + (s.layer || 0) * 0.002;
+    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
+    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
+    const mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); mesh.receiveShadow = true;
+    gb.render.scene.add(mesh); L.levelMeshes.push(mesh);
+    if (gb.kit.surface) gb.kit.surface({ x0, z0, x1, z1 }, SURFACE[s.material] || 'concrete');
+    return { mesh };
+  }
+  gb.thing('floor', { label: 'Floor', fields: { material: Object.keys(DRAW) }, place: (s) => floor(s), remove: (h) => { const j = L.levelMeshes.indexOf(h.mesh); if (j >= 0) L.levelMeshes.splice(j, 1); gb.render.dispose(h.mesh); } });
+  // the whole floor, from the game file
+  gb.on('started', () => {
+    const f = gb.config.floor; if (!f) return;
+    const r = L.room;
+    gb.place({ type: 'floor', area: [r.x0, r.z0, r.x1, r.z1], material: typeof f === 'string' ? f : f.material, layer: -1 }, { record: false });
+  });
+  return { material, paint, SURFACE, names: () => Object.keys(DRAW),
+    kit: { materials: () => Object.keys(DRAW), paint: (h, name) => { const r = gb.placed().find((q) => q.spec === h || q.handle === h); if (r) r.spec.material = name; return paint(r ? r.handle : h, name); } } };
+});
+
 // ===== core/sound  (src/core/sound.js)
 GB.layer = 'core';
 /* SOUND: synthesised with Web Audio, so the engine ships no files; a game can swap any sound for its own recordings
@@ -10954,11 +11046,33 @@ GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses:
   const KINDS = { dungeon, town, course, arena };
   const SIZES = { dungeon: 48, town: 72, course: 40, arena: 30 };
 
+  // ---- materials (core/materials): each kind's own floor and block textures; the coloured marks (start, finish,
+  // moving platforms) keep their colours so they still read at a glance
+  const STYLE = {
+    dungeon: { floor: 'cobble', box: 'stone' }, keep: { floor: 'stone', box: 'brick' }, maze: { floor: 'dirt', box: 'hedge' },
+    town: { floor: 'asphalt', box: 'concrete' }, arena: { floor: 'sand', box: 'stone', colors: { '#8b6f4e': 'planks', '#c4ccd4': 'stone' } },
+    island: { floor: 'water', box: 'grass', colors: { '#d9c48f': 'sand', '#9a9389': 'stone', '#8a8f96': 'stone' } },
+    course: { floor: 'grass', box: 'concrete' }, tower: { floor: 'grass', box: 'brick', colors: { '#c4ccd4': 'planks', '#c47a4a': 'planks' } },
+    skycourse: { floor: 'meadow', box: 'stone' }, obstacle: { floor: 'grass', box: 'tiles', colors: { '#c7ab8a': 'planks', '#bfe3f2': 'ice', '#5d636a': 'metal', '#7b8189': 'metal' } },
+    rooftops: { floor: 'asphalt', box: 'concrete', colors: { '#9a6a5a': 'brick', '#c7ab8a': 'planks', '#7b8189': 'brick', '#b9b1a3': 'brick' } }
+  };
+  const KEEP_COLOUR = ['#ffb020', '#5ad1ff', '#86a873', '#ffd166'];
+  function dress(kind, out) {
+    const st = STYLE[kind]; if (!st) return;
+    for (const q of out.specs) {
+      if ((q.type !== 'box' && q.type !== 'ramp') || q.material) continue;
+      const c = String(q.color || '').toLowerCase();
+      if (KEEP_COLOUR.includes(c) || q.climb) continue;
+      q.material = (st.colors && st.colors[c]) || st.box;
+    }
+    const e = out.extent; if (st.floor && e) out.specs.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: st.floor });
+  }
   function levelSpecs(kind, opts) {
     const make = KINDS[kind]; if (!make) throw new Error('levelgen: kind is one of ' + Object.keys(KINDS).join(', '));
     const o = Object.assign({ seed: 1, at: [0, 0], size: SIZES[kind] }, opts || {});
     if (o.at.length === 3) o.at = [o.at[0], o.at[2]];
     const out = make(rng(o.seed * 7919 + kind.length), o), id = kind + ':' + o.seed;
+    if (o.materials !== false && gb.things && gb.things('floor')) dress(kind, out);
     for (const s of out.specs) s.gen = id;
     return Object.assign(out, { id, kind, seed: o.seed });
   }
@@ -11174,7 +11288,7 @@ GB.layer = 'kits';
    kit.catalogue(filter) -> entries ({ cat, tag, text, ready }), kit.catalogueSpec(id, x, z, opts) -> things,
    kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, avoid }) -> things placed at free spots
    (avoid: things already there), kit.catalogueGame(id) -> the game-file part. */
-GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'library', 'pieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
+GB.module('catalogue', { needs: ['level'], uses: ['materials', 'setpieces', 'library', 'pieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
   const xyz = (x, z, y) => [x, y || 0, z];
   const one = (o) => (x, z, opt) => [Object.assign({}, o, { at: xyz(x, z, (opt && opt.y) || 0) }, (opt && opt.extra) || {})];
   const E = [];
@@ -11362,8 +11476,13 @@ GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'library', 'piece
         one({ type: 'enemy', kind: 'biter', override: Object.assign({ species: K.species, size: K.size || 1 }, K.enemy) }));
     }
   }
+  // ---- floors and materials (core/materials): a patch of ground, or any block in a material
+  if (gb.materials) for (const m of gb.materials.names()) {
+    add('floors', 'floor-' + m, m[0].toUpperCase() + m.slice(1) + ' floor', 'A 6 x 6 m patch of ' + m + ' on the ground (any block or ramp can be ' + m + ' too: "material": "' + m + '").', [m, 'floor', 'ground', gb.materials.SURFACE[m] || 'hard'], [6, 6], ['materials'],
+      (x, z, o) => [{ type: 'floor', area: [x - ((o && o.w) || 6) / 2, z - ((o && o.d) || 6) / 2, x + ((o && o.w) || 6) / 2, z + ((o && o.d) || 6) / 2], material: m }]);
+  }
   // ---- lookups and placing
-  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'ground', 'play', 'puzzles', 'props', 'furniture', 'rooms', 'street', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
+  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'floors', 'ground', 'play', 'puzzles', 'props', 'furniture', 'rooms', 'street', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
   const ready = (e) => {   // every thing it places has its kit on (a game-file part: its kit is on)
     if (e.spec) { try { return e.spec(0, 0, {}).every((t) => !!gb.kit.thingDef(t.type)); } catch (err) { return false; } }
     return e.needs.every((m) => !!gb[m]);
@@ -18636,7 +18755,7 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
-    config: game, game, modules: ON, on, off, emit, phase, thing, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
+    config: game, game, modules: ON, on, off, emit, phase, thing, things: (type) => THINGS[type] || null, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
     freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE

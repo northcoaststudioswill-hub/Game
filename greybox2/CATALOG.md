@@ -8,7 +8,7 @@ things to put in a game file, `kit.cataloguePlace(id, x, z)` places them, `kit.c
 fills an area with matching pieces at free spots, and `kit.catalogueGame(id)` gives a game-file part (maps, weather, music).
 The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
-**464 pieces ready**, in 23 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
+**485 pieces ready**, in 24 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
 
 ## Contents
 
@@ -17,6 +17,7 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 - [Enemies](#enemies) (21)
 - [People](#people) (6)
 - [Rides and companions](#rides-and-companions) (3)
+- [Floors and materials](#floors-and-materials) (21)
 - [Ground pieces](#ground-pieces) (8)
 - [Things to play on](#things-to-play-on) (11)
 - [Locks, goals and hazards](#locks-goals-and-hazards) (10)
@@ -159,6 +160,32 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Rideable beast** | A big creature the hero climbs on and rides. | ride, travel, animal, open | 3 x 3 m | `ride-mount` |
 | **Dog companion** | A dog that follows, fetches and can be played as. | pet, companion, friendly, animal | 1 x 1 m | `ride-dog` |
 | **Raft** | A raft that floats and drifts with the current. | water, river, travel | 3 x 2 m | `boat` |
+
+## Floors and materials
+
+| Piece | What it is | Tags | Ground | id |
+|---|---|---|---|---|
+| **Grass floor** | A 6 x 6 m patch of grass on the ground (any block or ramp can be grass too: "material": "grass"). | grass, floor, ground, grass | 6 x 6 m | `floor-grass` |
+| **Meadow floor** | A 6 x 6 m patch of meadow on the ground (any block or ramp can be meadow too: "material": "meadow"). | meadow, floor, ground, grass | 6 x 6 m | `floor-meadow` |
+| **Flowers floor** | A 6 x 6 m patch of flowers on the ground (any block or ramp can be flowers too: "material": "flowers"). | flowers, floor, ground, grass | 6 x 6 m | `floor-flowers` |
+| **Dirt floor** | A 6 x 6 m patch of dirt on the ground (any block or ramp can be dirt too: "material": "dirt"). | dirt, floor, ground, gravel | 6 x 6 m | `floor-dirt` |
+| **Soil floor** | A 6 x 6 m patch of soil on the ground (any block or ramp can be soil too: "material": "soil"). | soil, floor, ground, gravel | 6 x 6 m | `floor-soil` |
+| **Water floor** | A 6 x 6 m patch of water on the ground (any block or ramp can be water too: "material": "water"). | water, floor, ground, water | 6 x 6 m | `floor-water` |
+| **Wood floor** | A 6 x 6 m patch of wood on the ground (any block or ramp can be wood too: "material": "wood"). | wood, floor, ground, wood | 6 x 6 m | `floor-wood` |
+| **Planks floor** | A 6 x 6 m patch of planks on the ground (any block or ramp can be planks too: "material": "planks"). | planks, floor, ground, wood | 6 x 6 m | `floor-planks` |
+| **Stone floor** | A 6 x 6 m patch of stone on the ground (any block or ramp can be stone too: "material": "stone"). | stone, floor, ground, hard | 6 x 6 m | `floor-stone` |
+| **Cobble floor** | A 6 x 6 m patch of cobble on the ground (any block or ramp can be cobble too: "material": "cobble"). | cobble, floor, ground, gravel | 6 x 6 m | `floor-cobble` |
+| **Brick floor** | A 6 x 6 m patch of brick on the ground (any block or ramp can be brick too: "material": "brick"). | brick, floor, ground, hard | 6 x 6 m | `floor-brick` |
+| **Tiles floor** | A 6 x 6 m patch of tiles on the ground (any block or ramp can be tiles too: "material": "tiles"). | tiles, floor, ground, hard | 6 x 6 m | `floor-tiles` |
+| **Carpet floor** | A 6 x 6 m patch of carpet on the ground (any block or ramp can be carpet too: "material": "carpet"). | carpet, floor, ground, wood | 6 x 6 m | `floor-carpet` |
+| **Asphalt floor** | A 6 x 6 m patch of asphalt on the ground (any block or ramp can be asphalt too: "material": "asphalt"). | asphalt, floor, ground, hard | 6 x 6 m | `floor-asphalt` |
+| **Concrete floor** | A 6 x 6 m patch of concrete on the ground (any block or ramp can be concrete too: "material": "concrete"). | concrete, floor, ground, hard | 6 x 6 m | `floor-concrete` |
+| **Sand floor** | A 6 x 6 m patch of sand on the ground (any block or ramp can be sand too: "material": "sand"). | sand, floor, ground, gravel | 6 x 6 m | `floor-sand` |
+| **Snow floor** | A 6 x 6 m patch of snow on the ground (any block or ramp can be snow too: "material": "snow"). | snow, floor, ground, gravel | 6 x 6 m | `floor-snow` |
+| **Ice floor** | A 6 x 6 m patch of ice on the ground (any block or ramp can be ice too: "material": "ice"). | ice, floor, ground, hard | 6 x 6 m | `floor-ice` |
+| **Metal floor** | A 6 x 6 m patch of metal on the ground (any block or ramp can be metal too: "material": "metal"). | metal, floor, ground, metal | 6 x 6 m | `floor-metal` |
+| **Hedge floor** | A 6 x 6 m patch of hedge on the ground (any block or ramp can be hedge too: "material": "hedge"). | hedge, floor, ground, grass | 6 x 6 m | `floor-hedge` |
+| **Lava floor** | A 6 x 6 m patch of lava on the ground (any block or ramp can be lava too: "material": "lava"). | lava, floor, ground, hard | 6 x 6 m | `floor-lava` |
 
 ## Ground pieces
 
