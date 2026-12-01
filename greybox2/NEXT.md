@@ -327,3 +327,7 @@ More decisions (same day):
   characters), test tools (bot playtest, game check, photo booth), and tap-a-character to edit looks and skills.
 - Shared games open in play mode only; dev mode is hidden for others.
 - Keep building = type what's next and it attaches a new area to the map.
+- Games live on a "Your games" shelf in the Studio: a grid of covers, tap to play or dev.
+- Covers: pick from 3-4 automatic shots taken when the game is built.
+- Music comes from the words (as now).
+- On iPhone, only the buttons for moves the game uses are shown.
