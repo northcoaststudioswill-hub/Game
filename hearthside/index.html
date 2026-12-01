@@ -694,7 +694,9 @@ function blocked(x,z){const rr=.32;
  if(x>CAR[0]-.95&&x<CAR[0]+.95&&z>CAR[1]-1.75&&z<CAR[1]+1.75)return true;
  if(vanHere()&&x>VAN[0]-2.4&&x<VAN[0]+2.4&&z>VAN[1]-1&&z<VAN[1]+1)return true;
  return false;}
-function tryMove(o,dx,dz){if(!blocked(o.x+dx,o.z))o.x+=dx;if(!blocked(o.x,o.z+dz))o.z+=dz;}
+function tryMove(o,dx,dz){if(blocked(o.x,o.z)){if(!o.owner&&!o.id){o.x+=dx;o.z+=dz}else{if(!blocked(o.x+dx,o.z))o.x+=dx;if(!blocked(o.x,o.z+dz))o.z+=dz}return} /* caught inside something: you can always walk out */if(!blocked(o.x+dx,o.z))o.x+=dx;if(!blocked(o.x,o.z+dz))o.z+=dz;}
+/* getting up off a seat puts you on the nearest free spot, in front of it first */
+function standUp(){P.sit=null;if(!blocked(P.x,P.z))return;for(const rr of[.9,1.2,1.6,2.1,2.7])for(let k=0;k<8;k++){const a=P.ang+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/4,x=P.x+Math.sin(a)*rr,z=P.z+Math.cos(a)*rr;if(!blocked(x,z)){P.x=x;P.z=z;return}}}
 let lastYard=false,moveYaw=0;
 function updatePlay(dt){
  S.min+=dt/DAYSECS[opts.day];if(S.min>=26*60){cut=mkCut(CUTS.passout(),()=>newDay());return}
@@ -712,7 +714,7 @@ function playerTick(dt){if(placeT>0)placeT-=dt;
  if(!inside()){if(pressed('lb'))camYaw-=Math.PI/4;if(pressed('rb'))camYaw+=Math.PI/4}
  if(placeTick())return true;
  const near=nearest(),mv=moveVec();
- if(P.sit){if(pressed('b')||pressed('a')||mv.l>.5){P.sit=null;SFX.back()}}
+ if(P.sit){if(pressed('b')||pressed('a')||mv.l>.5){standUp();SFX.back()}}
  else{
   if(mv.l<.1||inside())moveYaw=inside()?0:camYaw;const yaw=moveYaw; /* the stick keeps its meaning until you let go, even when the camera swings */const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?5.4:3.1)*(chill>0?.85:1)*(inside()?.75:1);
