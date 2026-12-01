@@ -49,6 +49,8 @@ These are the ideas Will picked from the idea cards. They're in the order picked
 30. **Bet on AI Knockout fights**: watch computer-controlled Knockout fights and bet shekels on them.
 31. **Dream sequences**: a goofy 3D dream now and then when you sleep (like Louie's squirrel dream in Sprouts TV).
 
+32. **Lawn chores** (built): Will mows the lawn and edges the driveway. Marcus does his own.
+
 ## Build order
 
 Will said "start" after round 7, so the list is closed for now.

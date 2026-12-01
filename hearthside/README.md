@@ -35,6 +35,10 @@ Marcus isn't around much in person. Mostly he FaceTimes. A call rings a few time
 
 The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (slow) are Will's. BISCUIT, NOVA and PEANUT are placeholder names.
 
+## Chores
+
+Will mows his own lawn, front and back, and edges his driveway. The push mower and the edger lean on the back of the house by the gate: pick one up with A, walk over the long grass (or along the driveway edges), and put it back with A. The grass grows every night and the edges every other night. Erin notices a mowed lawn, and mentions it when it gets shaggy. Marcus does his own: every third afternoon (4 to 5:30) he's out front mowing his lawn with his own mower, and he'll remind you that he edges his own edges.
+
 ## Things to do
 
 - **Talk** to everyone once a day for a heart. **Gifts**: open your pocket next to someone. Everyone loves certain items.

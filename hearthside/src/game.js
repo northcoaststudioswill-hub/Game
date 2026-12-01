@@ -93,7 +93,7 @@ const FLOWERS=['daisy','tulip','sunflower','moonbloom'],FCOL={daisy:['#ffffff','
    Inside a house the x and z are room tiles; outside they're street units. */
 const SCHED={
  ERIN:(h,d)=>h<9?['in:home',2.2,1.5]:h<13?['out',.6,-14.6]:h<17?['out',-.5,7.4]:(bakeDay(d)&&h>=18.5&&h<22)?['out',18.2,-12.4]:h<20?['out',3.6,-15.4]:h<24?['in:home',3.25,2.75]:['in:home',9.7,1.3],
- MARCUS:(h,d)=>h<8?['in:marcus',4.4,1.6]:(d%3===0&&h>=9&&h<12)?['in:home',2.7,1.35]:h<16?null:h<18.5?['out',14.6,-13.4]:(bakeDay(d)&&h<22)?['out',19.7,-13.2]:h<24?['in:marcus',3.25,2.75]:['in:marcus',9.7,1.3],
+ MARCUS:(h,d)=>h<8?['in:marcus',4.4,1.6]:(d%3===0&&h>=9&&h<12)?['in:home',2.7,1.35]:h<16?null:(d%3===1&&h<17.5)?['out',16,-4.4]:h<18.5?['out',14.6,-13.4]:(bakeDay(d)&&h<22)?['out',19.7,-13.2]:h<24?['in:marcus',3.25,2.75]:['in:marcus',9.7,1.3],
  DEREK:()=>['out',VAN[0]-.9,VAN[1]+1.75], /* Derek is only ever in the van */
  RANGER:h=>h<11?['out',-22,-2.4]:h<17?['out',31,-8]:h<22?['out',-20,-13.4]:['in:ranger',9.7,1.3]};
 const asleep=(id,h)=>h>=24;
@@ -274,6 +274,7 @@ function buildWorld(lit){COLL=[];const CH={},CS=12,pickM=x=>{const k=Math.floor(
  /* houses and yards */
  for(const h of HOUSES){pickM(h.x);houseMesh(h,lit);for(const [k,x,z] of h.yard){pickM(x);yardProp(k,x,z,h)}}
  /* street lamps */
+ pickM(6.3);c3Box(DRIVE[0],-.1,DRIVE[2],DRIVE[1],.045,DRIVE[3],'#888098','#a8a0b8');
  pickM(VAN[0]);c3Box(VAN[0]-4.6,-.1,-10.6,VAN[0]+4.6,.04,-3,'#888078','#a8a090');for(const [k,x,z] of LOT){pickM(x);yardProp(k,x,z,null)}
  for(const [x,z] of LAMPS){pickM(x);lampPost(x,z,lit);COLL.push({c:[x,z,.25]})}
  /* benches round the Lantern */
@@ -374,6 +375,7 @@ function objs(){const out=[];
  if(inside()){const h=curHouse();out.push({k:'exit',x:5.5,z:6.8,r:.9,label:'GO OUTSIDE',up:1,h});h.furn.forEach(([k,x,z],i)=>{const L=FLAB[k];if(L)out.push({k,x,z,r:FREACH[k]||1.1,label:L,h,i})});return out}
  for(const h of HOUSES){out.push({k:'door',x:h.x,z:HFRONT+.45,r:1,label:'GO INSIDE',up:1,h});out.push({k:'mail',x:h.x+2.4,z:-3.5,r:.7,label:'MAILBOX',h});
   let pi=0;for(const [k,x,z] of h.yard){const L=YLAB[k];if(L)out.push({k,x,z,r:YREACH[k]||1.1,label:L,h,pi:k==='plot'?pi:-1});if(k==='plot')pi++}}
+ choreObjs(out);
  for(const [k,x,z] of LOT)out.push({k,x,z,r:YREACH[k]||1.1,label:YLAB[k],h:null});
  out.push({k:'lantern',x:LANTERN[0],z:LANTERN[1],r:2.1,label:'GREAT LANTERN'});
  out.push({k:'bench',x:-2.6,z:8.8,r:1,label:'SIT'});out.push({k:'bench',x:6.6,z:6.6,r:1,label:'SIT'});
@@ -396,10 +398,10 @@ function addHeart(id,n){S.hearts[id]=clamp((S.hearts[id]||0)+n,0,10);}
 function give(item,n=1){S.inv[item]=(S.inv[item]||0)+n;}
 function take(item){if(!S.inv[item])return false;S.inv[item]--;if(!S.inv[item])delete S.inv[item];return true;}
 function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang};SFX.door();}
-function doGo(){const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;fadeTo=null;fade=1;camPos=null;
+function doGo(){const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
  const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();save();}
 function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
-function newDay(){S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
+function newDay(){growLawn();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
  S.plots.forEach(p=>{if(p.st>0&&p.st<3&&p.wet)p.st++;p.wet=false});chill=0;P.scene='in:home';P.x=8.2;P.z=2.8;P.ang=0;P.sit=null;camPos=null;dogs[0].scene='in:home';dogs[0].x=7.4;dogs[0].z=3.2;save();showPlace();}
 function blocked(x,z){const rr=.32;
  if(inside()){if(x<.35||x>10.65||z<.45)return true;if(z>6.75&&!(x>4.7&&x<6.3))return true;for(const b of roomMesh(curHouse(),isNight()).coll)if(x>b[0]-rr&&x<b[2]+rr&&z>b[1]-rr&&z<b[3]+rr)return true;return false}
@@ -431,9 +433,9 @@ function updatePlay(dt){
  }
  /* the camera swings round when you go behind a house */
  if(!inside()){const yard=P.z<YARD0+.6;if(yard!==lastYard){lastYard=yard;camYaw=yard?Math.PI:0;showPlace()}}
- updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
+ choreTick(dt);tickClips(dt);updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
 const onCouch=n=>{if(!inside())return false;const c=curHouse().furn.find(f=>f[0]==='couch');return c&&Math.abs(n.hx-c[1])<.6&&Math.abs(n.hz-c[2])<1.5};
-function updateNPCs(dt){for(const n of people(P.scene)){if(asleep(n.id,hour())||onCouch(n)){n.mv=0;continue}
+function updateNPCs(dt){for(const n of people(P.scene)){if(n.id==='MARCUS'&&P.scene==='out'&&marcusMowing()){const m=marcusMowPos();n.x=m.x;n.z=m.z;n.ang=m.ang;n.mv=1;n.walk+=dt;continue}if(asleep(n.id,hour())||onCouch(n)){n.mv=0;continue}
  const d=Math.hypot(P.x-n.x,P.z-n.z);if(d<2.2){n.mv=0;const ta=Math.atan2(P.x-n.x,P.z-n.z);n.ang+=(((ta-n.ang+9.42)%6.283)-3.14)*Math.min(1,dt*6);continue}
  n.t-=dt;if(n.t<0){n.t=R(2,5);n.tx=n.hx+R(-.8,.8);n.tz=n.hz+R(-.8,.8)}
  if(n.tx!==undefined){const dx=n.tx-n.x,dz=n.tz-n.z,l=Math.hypot(dx,dz);if(l>.1){const s=Math.min(l,1.1*dt);n.x+=dx/l*s;n.z+=dz/l*s;n.ang=Math.atan2(dx,dz);n.mv=1;n.walk+=dt}else n.mv=0}}}
@@ -534,6 +536,7 @@ function interact(n){
   case 'ball':throwBall();break;
   case 'bowls':if(!S.talked.bowls){S.talked.bowls=1;dogsHere().filter(d=>d.owner==='MARCUS').forEach(d=>{d.say={s:'!!',t:1.5};bumpDog(d,1)});SFX.ok();toast('YOU FILLED SIX BOWLS')}else say(null,'Already full. Six dogs are watching you anyway.');break;
   case 'tub':hotTub();break;
+  case 'mower':case 'edger':toolToggle(o.k);break;
  }}
 function talkTo(id){const h=hour(),L=LINES[id];
  if(id!=='THORNBACK'&&asleep(id,h)){say(id,'...zzz...');return}
@@ -542,6 +545,8 @@ function talkTo(id){const h=hour(),L=LINES[id];
  if(chill>0&&L.c&&Math.random()<.7)pool=L.c;else if(S.hearts[id]>=9&&L.g&&Math.random()<.3)pool=L.g;else pool=h<10?L.m:h<17?L.d:h<21?L.e:L.n;
  let line=pick(pool||L.d);
  if(id==='ERIN'&&!S.erinSeeds&&h<13){S.erinSeeds=true;give('seed',3);line+=' Here, three more seed packets.'}
+ if(id==='MARCUS'&&marcusMowing())line=pick(["Bro. I do my own lawn. You do yours. That's the rule.","Don't touch my edges. I edge my own edges.","Look at these lines, bro. Stripes. I supervise myself."]);
+ if(id==='ERIN'&&shaggy()&&Math.random()<.5)line=pick(["The lawn's getting shaggy, Will. Mower's out back by the gate.","Louie got lost in the grass again. Mow the lawn, babe."]);
  if(id==='MARCUS'&&P.scene==='in:home')line=pick(["Bro. Your pipes are a crime scene. I supervise.","Don't watch me work, it's weird. ...Okay you can watch.","Who did this plumbing? A J did this plumbing."]);
  if(id==='MARCUS'&&Math.random()<.3)later(()=>jCall(pick(J_REASONS)),50);
  if(id==='MARCUS'&&dogs[0].scene===P.scene&&Math.hypot(dogs[0].x-P.x,dogs[0].z-P.z)<4)dogs[0].say={s:pick(['-_-','...','HMPH']),t:2.2};
@@ -679,6 +684,7 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
  for(let i=0;i<4;i++){const bx=28+i*3.4,bz=-6.5-(i%2)*2.5;if(!near(bx,bz))continue;c3Push();c3T(bx,0,bz);c3Ball(.8,.6,.8,'#286828','#58a848',7,3,0,0,1);if(S&&S.berries[i])for(let k=0;k<6;k++){c3Push();c3T(Math.cos(k)*.6,.6+(k%3)*.25,Math.sin(k)*.6);c3Ball(.1,.1,.1,'#901838','#f06080',4,2);c3Pop()}c3Pop()}
  if(ball)c3Push(),c3T(ball.x,ball.y,ball.z),c3Ball(.12,.12,.12,'#a0c020','#e8f060',6,3),c3Pop(),c3Shadow(ball.x,0,ball.z,.12);
  else if(near(16.4,-12.8))c3Push(),c3T(16.4,.12,-12.8),c3Ball(.12,.12,.12,'#a0c020','#e8f060',6,3),c3Pop();
+ drawChores();if(marcusMowing()&&near(16,-4)){const m=marcusMowPos();mowerMesh(m.x+Math.sin(m.ang)*.75,m.z,m.ang,'#284878','#5080b8')}
  for(const b of buds)if(near(b.x,b.z,30))c3Sprout(b.x,b.z,b.type,{ang:b.ang,hop:b.mv?Math.abs(Math.sin(t*9+b.a))*.12:b.hop*.4});}
 function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
