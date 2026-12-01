@@ -35,7 +35,7 @@ function nwTick(dt){if(!RUN||RUN.inside||RUN.M!==CITY||!CITY.wilds)return;if(!ni
  if(!RUN.nw){RUN.nw={};for(const P of CITY.wilds){if(!NWILD[P.id])continue;const p=nwSpot(P),c={kind:NWILD[P.id].k,x:p[0],y:p[1],ry:0,id:'nw'+P.id,nw:P.id};RUN.cont.push(c);RUN.nw[P.id]=c}}
  const P=anyPlayerWild();if(P&&NWILD[P.id]){const S=SV.wildNight||(SV.wildNight={});if(!S[P.id]){S[P.id]=1;if(typeof cineWild==='function')cineWild(P,'AFTER DARK: '+NWILD[P.id].n,'SOMETHING HERE ONLY HAPPENS AT NIGHT.','night:'+P.id);const up=addXP(30);say('AFTER DARK: '+NWILD[P.id].n+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4,'#8a9ae8');snd(392,.12,0,'triangle');setTimeout(()=>snd(523,.16,0,'triangle'),140);svSave()}}
  /* the frogs */
- const pd=CITY.wilds.find(p=>p.id==='pond');if(pd&&!coop()&&Math.hypot(C.x-pd.x,C.y-pd.y)<pd.R+160){RUN.frogT=(RUN.frogT||0)-dt;if(RUN.frogT<=0){RUN.frogT=R(.3,1.1);const f=R(140,220);snd(f,.08,f*.7,'square',.012)}}}
+ const pd=CITY.wilds.find(p=>p.id==='pond');if(pd&&catDist(pd.x,pd.y)<pd.R+160){RUN.frogT=(RUN.frogT||0)-dt;if(RUN.frogT<=0){RUN.frogT=R(.3,1.1);const f=R(140,220);snd(f,.08,f*.7,'square',.012)}}}
 (()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);nwTick(dt)}})();
 /* what it looks like */
 (()=>{const dl=drawLoot;drawLoot=function(){dl();if(!RUN||!RUN.nw||RUN.inside||RUN.M!==CITY)return;

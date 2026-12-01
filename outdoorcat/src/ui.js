@@ -145,7 +145,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(RUN.inside?RUN.inside.n:areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();
  /* which way is home */
- {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y),homeX=!RUN.inside&&!coop()&&M===CITY&&Math.hypot(b.x-CITY.home.x,b.y-CITY.home.y)<120;if(!homeX)
+ {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y),homeX=!RUN.inside&&M===CITY&&(coop()&&C.homeX!==undefined?Math.hypot(b.x-C.homeX,b.y-C.homeY)<120:Math.hypot(b.x-CITY.home.x,b.y-CITY.home.y)<120);if(!homeX)
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}

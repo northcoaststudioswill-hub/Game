@@ -21,7 +21,11 @@
 let PARTY=[],CUR=null,LOBBY=[];
 const C0=C;   /* player one's cat: the same object single player uses */
 const coop=()=>PARTY.length>1&&!!RUN;
-const PSWAP=['pack','search','ext','extT','leftHome','trapN','nine','fullT','flow'];
+const PSWAP=['pack','search','ext','extT','leftHome','trapN','nine','fullT','flow','warn','stk','snackUsed','decoyUsed','lureUsed','colonyRest','napT','napping'];
+/* the extra lines on a cat's screen (car warning, the way home, what is new in your pack, smells, the lost-and-found notes, the camera): solo draws them once, together each view draws its own */
+const HUDX=[];
+/* run something for every cat standing on this street, each in turn as "the cat" (with its own controller); alone, just for the cat */
+function eachCat(fn){if(!coop())return fn();const was=CUR,keep=IN;for(const p of PARTY){if(p.out||p.c.down||spOf(p)!==SPC)continue;useP(p);IN=p.in;fn()}if(CUR!==was)useP(was);IN=keep}
 function saveP(p){for(const k of PSWAP)p.s[k]=RUN[k];p.cam.x=CAM.x;p.cam.z=CAM.z;p.cam.init=CAM.init;p.cam.punch=CAM.punch||0;p.prompt=PROMPT}
 function loadP(p){C=p.c;for(const k of PSWAP)RUN[k]=p.s[k];CAM.x=p.cam.x;CAM.z=p.cam.z;CAM.init=p.cam.init;CAM.punch=p.cam.punch;PROMPT=p.prompt}
 function useP(p){if(!p||CUR===p||!RUN)return;if(CUR)saveP(CUR);loadP(p);CUR=p}
@@ -102,7 +106,7 @@ function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of 
 function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
  PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);spaceUse(spOf(p));if(p.vp)RN.vp=p.vp;
   hx.save();hx.setTransform(hudS*k,0,0,hudS*k,px*hudS,py*hudS);VW=pw/k;VH=ph/k;hx.beginPath();hx.rect(0,0,VW,VH);hx.clip();
-  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud()}HUDDEV=null;partyTags(p);
+  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud();if(!p.c.down){const ki=IN;IN=p.in;for(const f of HUDX)f();IN=ki}}HUDDEV=null;partyTags(p);
   /* who this is */
   r(p.c.col,0,VH-14,tw(p.look.name,1)+12,14);text(p.look.name,6,VH-12,1,'#120a18',null);
   if(p.out){r('rgba(8,12,20,.7)',0,0,VW,VH);const T={home:['HOME SAFE','#a8f080'],ko:['OUT COLD','#ff8a7a'],vet:['AT THE VET','#ff6a5a'],caught:['AT THE SHELTER','#ff8a7a'],quit:['WENT HOME','#c8c8d0']}[p.out];

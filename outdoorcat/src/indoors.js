@@ -139,7 +139,7 @@ function goOutside(eject){const I=RUN.inside;if(!I)return;const d=I.door;C.space
 /* a staff grab happens at the cat's own next step (so a whole place is never swapped out from under the street) */
 function ejectNow(){const E=C.eject;C.eject=null;if(!E)return;if(E.final){caught();return}const it=(C.taken||[]).pop();if(it){const i=RUN.pack.lastIndexOf(it);if(i>=0)RUN.pack.splice(i,1)}goOutside(E.msg+(it?' AND KEPT THE '+ITEMS[it].n:''))}
 /* caught by animal control with a paw or two of heat: the vet, not the end */
-function vetCatch(){if(coop()||RUN.inside)return false;const d=(CITY.doors||[]).find(d=>d.id==='vet');if(!d)return false;const bag=RUN.pack.splice(0);goInside(d);
+function vetCatch(){if(RUN.inside)return false;const d=(CITY.doors||[]).find(d=>d.id==='vet');if(!d)return false;const bag=RUN.pack.splice(0);goInside(d);
  RUN.cont.push({kind:'mybag',x:RUN.M.bagAt[0],y:RUN.M.bagAt[1],ry:0,id:'bag'+Math.round(RUN.t*10),items:bag});C.hp=Math.max(C.hp,catStats().hp*.6);C.inv=1.5;
  say('ANIMAL CONTROL DROPPED YOU AT THE VET. YOUR THINGS ARE AT THE FRONT DESK. SNEAK OUT THE BACK.',5,'#ff8a7a');return true}
 /* the street side: a prompt at each door; inside: the way out, and the things you can look at */

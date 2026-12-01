@@ -15,21 +15,22 @@
    ===================================================================== */
 'use strict';
 /* ---------------- cars backing out of driveways ---------------- */
-function backerTick(dt){if(!RUN||RUN.M!==CITY||RUN.inside||coop())return;const B=RUN.backers||(RUN.backers=[]);
+function backerTick(dt){if(!RUN||RUN.M!==CITY||RUN.inside)return;const B=RUN.backers||(RUN.backers=[]);
  RUN.backT=(RUN.backT===undefined?R(6,14):RUN.backT)-dt;
  if(RUN.backT<=0&&B.length<2&&!RUN.noTraffic){RUN.backT=R(14,26);const used=RUN.drivUsed||(RUN.drivUsed=new Set());
-  const L=(CITY.drives||[]).filter(d=>!d.parked&&!used.has(d)&&Math.hypot(d.a[0]-C.x,d.a[1]-C.y)<420&&Math.hypot(d.a[0]-C.x,d.a[1]-C.y)>90);
+  const cc=typeof spawnCenter==='function'?spawnCenter():C,L=(CITY.drives||[]).filter(d=>!d.parked&&!used.has(d)&&Math.hypot(d.a[0]-cc.x,d.a[1]-cc.y)<420&&Math.hypot(d.a[0]-cc.x,d.a[1]-cc.y)>90);
   if(L.length){const d=L[(Math.random()*L.length)|0];used.add(d);const tx=d.dir[0],ty=d.dir[1],cols=['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'];
    B.push({kind:'car',x:d.a[0],y:d.a[1],tx,ty,face:[-tx,-ty],spd:0,vmax:30,len:42,wid:19,ph:'wait',t:R(.6,1.4),end:d.b,col:hex(cols[(Math.random()*cols.length)|0]),st:(Math.random()*4)|0,beepT:0})}}
  for(const v of B){v.t-=dt;
   if(v.ph==='wait'){v.spd=0;if(v.t<=0)v.ph='back'}
   else if(v.ph==='back'){v.spd=Math.min(16,v.spd+20*dt);v.x+=v.tx*v.spd*dt;v.y+=v.ty*v.spd*dt;v.beepT-=dt;
-   if(v.beepT<=0){v.beepT=.55;if(Math.hypot(v.x-C.x,v.y-C.y)<260)snd(1300,.08,0,'square',.02)}
+   if(v.beepT<=0){v.beepT=.55;if(typeof catDist==='function'?catDist(v.x,v.y)<260:Math.hypot(v.x-C.x,v.y-C.y)<260)snd(1300,.08,0,'square',.02)}
    if((v.end[0]-v.x)*v.tx+(v.end[1]-v.y)*v.ty<=0){v.ph='stop';v.t=.7;v.spd=0;const s=Math.random()<.5?1:-1;v.go=[-v.ty*s,v.tx*s]}}
   else if(v.ph==='stop'){if(v.t<=0){v.ph='drive';v.tx=v.go[0];v.ty=v.go[1];v.face=[v.tx,v.ty];v.t=7}}
   else if(v.ph==='drive'){v.spd=Math.min(70,v.spd+40*dt);v.x+=v.tx*v.spd*dt;v.y+=v.ty*v.spd*dt;if(v.t<=0)v.gone=1}
   /* the end it is moving toward is the end that hits */
-  if(v.spd>4&&!C.up&&!C.down&&C.inv<=0){const q=inRect(v,C.x,C.y,3);if(q){if(v.ph==='back'){q[0]=v.len/2;}vehicleHit(Object.assign({},v,{spd:v.ph==='back'?Math.max(v.spd,45):v.spd,vmax:v.ph==='back'?50:70}),q)}}}
+  /* every cat on the street can be backed into */
+  eachCat(()=>{if(v.spd>4&&!C.up&&!C.down&&C.inv<=0){const q=inRect(v,C.x,C.y,3);if(q){if(v.ph==='back'){q[0]=v.len/2;}vehicleHit(Object.assign({},v,{spd:v.ph==='back'?Math.max(v.spd,45):v.spd,vmax:v.ph==='back'?50:70}),q)}}})}
  RUN.backers=B.filter(v=>!v.gone)}
 (()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);backerTick(dt)}})();
 /* the warning knows about them too */

@@ -57,16 +57,16 @@ function hudW(s){hx.font=FONT(FSZ[1]);return hx.measureText(s).width}
 (()=>{const he=homeEnter;homeEnter=function(){SV.craftOn=null;return he.apply(this,arguments)}})();
 /* what they do */
 (()=>{const cs=catStats;catStats=function(){const s=cs();if(SV.craft&&SV.craft.own&&SV.craft.own.satchel)s.pack+=1;return s}})();
-function craftTick(dt){if(!RUN||coop()||C.down)return;const mx=catStats().hp;
+function craftTick(dt){if(!RUN||C.down)return;const mx=catStats().hp;
  if(crOn('cape'))C.wet=0;
  if(crOn('snack')&&!RUN.snackUsed&&C.hp<mx*.35){RUN.snackUsed=1;C.hp=Math.min(mx,C.hp+30);say('YOU EAT THE SNACK PACK. +30.',2.4,'#a8f080');snd(523,.08,0,'triangle');ftxt(C.x,C.y,'+30','#a8f080')}
  if(crOn('decoy')&&!RUN.decoyUsed&&C.hp<mx*.3){const F=RUN.foes.filter(e=>!e.dead&&e.al&&(e.mad>0||e.hunt)&&Math.hypot(e.x-C.x,e.y-C.y)<160);
   if(F.length){RUN.decoyUsed=1;RUN.decoy={x:C.x,y:C.y,t:7};for(const e of F){e.al=false;e.aw=0;e.mad=0;e.hunt=0;e.stun=Math.max(e.stun||0,3)}say('THE DECOY! THEY GO FOR THE CARDBOARD CAT. RUN.',3,'#c8a070');snd(300,.12,180,'square',.04)}}
  if(RUN.decoy){RUN.decoy.t-=dt;if(RUN.decoy.t<=0)RUN.decoy=null}}
-(()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);craftTick(dt)}})();
-(()=>{const su=stormUpdate;stormUpdate=function(dt){su(dt);if(RUN&&!coop()&&crOn('cape'))C.wet=0}})();
+(()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);eachCat(()=>craftTick(dt))}})();
+(()=>{const su=stormUpdate;stormUpdate=function(dt){su(dt);if(RUN&&crOn('cape'))eachCat(()=>{C.wet=0})}})();
 (()=>{const hu=heatUpdate;heatUpdate=function(dt){hu(dt);if(crOn('kazoo')&&RUN&&RUN.heat>0&&(RUN.heatUnseen||0)>0)RUN.heatUnseen+=dt}})();
-(()=>{const ca=caught;caught=function(){if(!C.down&&!coop()&&crOn('lure')&&RUN&&!RUN.lureUsed){RUN.lureUsed=1;RUN.heat=Math.min(RUN.heat||0,1.2);C.inv=2.5;C.daze=0;
+(()=>{const ca=caught;caught=function(){if(!C.down&&crOn('lure')&&RUN&&!RUN.lureUsed){RUN.lureUsed=1;RUN.heat=Math.min(RUN.heat||0,1.2);C.inv=2.5;C.daze=0;
   say('THE FOIL LURE! THEY CHASE THE SHINE. YOU SLIP AWAY.',3.2,'#e0e4ec');snd(1200,.1,600,'triangle',.04);RUN.lureAt={x:C.x,y:C.y,t:3};return}return ca.apply(this,arguments)}})();
 (()=>{const dl=drawLoot;drawLoot=function(){dl();if(!RUN)return;const D=RUN.decoy;if(D&&seen(D.x,D.y)){shadow(D.x,D.y,7);prop(MESH.decoy,D.x,0,D.y,Math.sin(time*2)*.1)}
  const L=RUN.lureAt;if(L){L.t-=1/60;if(L.t<=0)RUN.lureAt=null;else for(let k=0;k<4;k++)sprite(L.x+Math.cos(time*8+k*1.6)*8,6+Math.sin(time*5+k)*3,L.y+Math.sin(time*8+k*1.6)*8,3,hex('#f0f4ff'),.9,true)}}})();

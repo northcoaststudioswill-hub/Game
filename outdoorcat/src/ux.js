@@ -13,10 +13,10 @@
    ===================================================================== */
 'use strict';
 const JQ=[];
-function jit(id,who,msg){const J=SV.jit||(SV.jit={});if(J[id]||coop()||(typeof tutOn==='function'&&tutOn()))return;J[id]=1;svSave();JQ.push([who,msg])}
+function jit(id,who,msg){const J=SV.jit||(SV.jit={});if(J[id]||(typeof tutOn==='function'&&tutOn()))return;J[id]=1;svSave();JQ.push([who,msg])}
 function jitTick(){if(!JQ.length||banT>.4)return;const[who,msg]=JQ.shift();say(who+': '+msg,5,who==='ERIN'?'#c0a8f0':'#8ad0ff')}
 /* out on a trip */
-function jitRaid(){if(!RUN||coop())return;const s=catStats();
+function jitRaid(){if(!RUN)return;const s=catStats();
  if(RUN.pack.some(it=>fListed(it)&&!fHave(it)))jit('newfind','THE CROW','Never seen one of those. Get it home and it goes in your finds book. A dot on it means new.');
  if(RUN.pack.length>=s.pack)jit('packfull','ERIN','Your mouth and collar are full. Head home to keep it all.');
  if(SV.wild&&Object.keys(SV.wild).length)jit('wild','THE CROW','That place is on your map now. Every wild place has its own things to find.');
@@ -31,10 +31,11 @@ function jitHome(){if(state!=='home')return;const FD=SV.stats.found||{};
 (()=>{const hu=homeUpdate;homeUpdate=function(dt){const r0=hu.apply(this,arguments);jitHome();return r0}})();
 (()=>{const du=denInUpdate;denInUpdate=function(dt){jit('denin','ERIN','Each corner is a room. Walk up to one to build it. The workbench makes things, and the chest by the door is for decorating.');jitTick();return du.apply(this,arguments)}})();
 /* the pack: kind and new */
-(()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='raid'||!RUN||coop())return;hx.setTransform(hudS,0,0,hudS,0,0);const s=catStats();
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='raid'||!RUN||coop())return;hx.setTransform(hudS,0,0,hudS,0,0);hudPackKinds()}})();
+function hudPackKinds(){if(state!=='raid'||!RUN)return;const s=catStats();
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i];if(!it||!ITEMS[it])continue;const x=12+i*(s.pack>9?10.5:12.6),K=FKINDS.find(f=>f[0]===fCat(it));if(fListed(it))r(K?K[2]:'#888',x+1,34,8,2);
   if(fListed(it)&&!fHave(it)){r('#0c0814',x+6,22,5,5);r('#ffffff',x+7,23,3,3)}}
- if(PROMPT&&PROMPT.k==='cont'&&!C.down&&RUN.pack.length>=s.pack)ctext('YOUR PACK IS FULL: WHAT YOU FIND WILL LAND ON THE GROUND',VH-50,1,'#ff8a7a','#120a18')}})();
+ if(PROMPT&&PROMPT.k==='cont'&&!C.down&&RUN.pack.length>=s.pack)ctext('YOUR PACK IS FULL: WHAT YOU FIND WILL LAND ON THE GROUND',VH-50,1,'#ff8a7a','#120a18')}
 /* signs over the yard stations */
 const YSIGN={tree:'SKILLS',stash:'STASH',decor:'TOY BOX',market:'MARKET',den:'DEN',gate:'GATE',house:'HOUSE'};
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='home')return;hx.setTransform(hudS,0,0,hudS,0,0);

@@ -17,7 +17,7 @@
    ===================================================================== */
 'use strict';
 let CINE=null;
-const cineOK=()=>!SV.nocine&&(!navigator.webdriver||window.__cineTest)&&!coop()&&!(typeof tutOn==='function'&&tutOn());
+const cineOK=()=>!SV.nocine&&(!navigator.webdriver||window.__cineTest)&&!(typeof tutOn==='function'&&tutOn());
 const pickOne=L=>L[(Math.random()*L.length)|0];
 /* id: the kind (first time always plays); chance after that; beats: [{d, cam(u)->[eye,tgt,fov], cap, sub, on(u)}] */
 function cinePlay(id,beats,chance,always){if(CINE||!cineOK())return false;const S=SV.cineSeen||(SV.cineSeen={});
@@ -55,7 +55,7 @@ function cineMorning(){const H=CITY.home,start=[[H.x+120,260,H.y+260],[H.x,0,H.y
  return cinePlay('morning',[{d:3.2,cam:u=>blendTo(start,[[H.x+60,140,H.y+150],[C.x,0,C.y-60],.95],u),cap:D?D.n:'ANOTHER DAY IN FAIRLOOK GROVE.',sub:D&&D.d?D.d.toUpperCase():pickOne(['THE STREET IS WAKING UP.','EVERYBODY IS OUT. SO ARE YOU.','THE MAIL CARRIER IS LATE AGAIN.','SOMEBODY IS MOWING. SOMEBODY ALWAYS IS.'])},{d:1.5,cam:u=>blendTo([[H.x+60,140,H.y+150],[C.x,0,C.y-60],.95],catEye(),u)}],.25)}
 /* home with a haul: on the porch */
 let cineHaul=0;
-(()=>{const ex=extractNow;extractNow=function(){const n=RUN&&!coop()?RUN.pack.length:0;const r0=ex.apply(this,arguments);if(n>=5)cineHaul=n;return r0}})();
+(()=>{const ex=extractNow;extractNow=function(){const n=RUN?RUN.pack.length:0;const r0=ex.apply(this,arguments);if(n>=5)cineHaul=n;return r0}})();
 function cineHomeTick(){if(!cineHaul||state!=='home')return;const n=cineHaul;cineHaul=0;const eye0=[[160,90,250],[160,8,150],.9],porch=u=>[[120+u*40,26,150-u*10],[150,10,80],.7];
  cinePlay('haul',[{d:1,cam:u=>blendTo(eye0,porch(0),u)},{d:3.2,cam:porch,cap:'WHAT A HAUL.',sub:pickOne(['ERIN: WHERE DO YOU EVEN FIND THESE?','WILL: IS THAT... A SPOON? WHOSE SPOON?','ERIN: WE ARE GOING TO NEED A BIGGER STASH.','LOUIE: I COULD HAVE FOUND THAT. I DID NOT. BUT I COULD.','WILL: '+n+' THINGS. A NEW RECORD. PROBABLY.'])},{d:.9,cam:u=>blendTo(porch(1),[[C.x,140,C.y+130],[C.x,4,C.y],1],u)}],.5)}
 /* watching for the moments, out on a trip */

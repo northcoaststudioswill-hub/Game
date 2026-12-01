@@ -24,7 +24,7 @@ const {chromium}=require('playwright');const path=require('path');
  ok(go.rd.every(x=>x)&&go.state==='raid'&&go.n===2,'both ready, A: out the door, two cats');
  ok(Math.hypot(go.pos[0][0]-go.pos[1][0],go.pos[0][1]-go.pos[1][1])>100,'each cat starts at its own house ('+go.doors.join(' / ')+')');
  /* each controller moves its own cat */
- const mv=await ev(()=>{__oc.OCF.clear();const a=PARTY.map(p=>[p.c.x,p.c.y]);KB.KeyD=true;__oc.step(1/60,40);KB.KeyD=false;const b=PARTY.map(p=>[p.c.x,p.c.y]);KB.ArrowDown=true;__oc.step(1/60,40);KB.ArrowDown=false;const c=PARTY.map(p=>[p.c.x,p.c.y]);
+ const mv=await ev(()=>{__oc.OCF.clear();{/* cat 2 out on open ground first (a porch can face any way) */const c=PARTY[1].c,q=nbWalkable(CITY,CITY.home.x+260,CITY.home.y+40);c.x=q[0];c.y=q[1]}const a=PARTY.map(p=>[p.c.x,p.c.y]);KB.KeyD=true;__oc.step(1/60,40);KB.KeyD=false;const b=PARTY.map(p=>[p.c.x,p.c.y]);KB.ArrowDown=true;__oc.step(1/60,40);KB.ArrowDown=false;const c=PARTY.map(p=>[p.c.x,p.c.y]);
   return{p1x:Math.round(b[0][0]-a[0][0]),p2x:Math.round(b[1][0]-a[1][0]),p1y:Math.round(c[0][1]-b[0][1]),p2y:Math.round(c[1][1]-b[1][1])}});
  ok(mv.p1x>20&&Math.abs(mv.p2x)<3&&mv.p2y>20&&Math.abs(mv.p1y)<3,'keys 1 moves cat 1 only ('+mv.p1x+'), keys 2 moves cat 2 only ('+mv.p2y+')');
  await ev(()=>{for(const p of PARTY)p.cam.init=false;__oc.step(1/60,30)});await pg.waitForTimeout(250);await S('party-2p');
@@ -32,7 +32,7 @@ const {chromium}=require('playwright');const path=require('path');
  const rv=await ev(()=>{const[a,b]=PARTY;useP(b);C.inv=0;hurtCat(999);useP(a);const down=b.c.down;a.c.x=b.c.x+10;a.c.y=b.c.y;for(let i=0;i<60*3;i++){__oc.step(1/60,1);a.c.x=b.c.x+10;a.c.y=b.c.y}return{down,up:!b.c.down,out:b.out,hp:Math.round(b.c.hp)}});
  ok(rv.down&&rv.up&&!rv.out,'cat 2 knocked out, cat 1 stood by: helped up ('+rv.hp+' hp)');
  /* home on your own porch; the last one out ends the trip */
- const hm=await ev(()=>{const[a,b]=PARTY;useP(b);RUN.pack.push('tuna','cap');RUN.leftHome=true;const e=b.c.exts[0];let f=0;for(;f<60*6&&!b.out;f++){b.c.x=e.x;b.c.y=e.y;__oc.step(1/60,1)}const st=b.out;useP(a);C.inv=0;caught();__oc.step(1/60,2);return{st,secs:+(f/60).toFixed(1),aout:a.out,state,stash:SV.stash.tuna||0}});
+ const hm=await ev(()=>{const[a,b]=PARTY;useP(b);RUN.pack.push('tuna','cap');RUN.leftHome=true;const e=b.c.exts[0];let f=0;for(;f<60*6&&!b.out;f++){b.c.x=e.x;b.c.y=e.y;__oc.step(1/60,1)}const st=b.out;useP(a);C.inv=0;RUN.heat=99;caught();__oc.step(1/60,2);return{st,secs:+(f/60).toFixed(1),aout:a.out,state,stash:SV.stash.tuna||0}});
  ok(hm.st==='home'&&hm.stash>=1,'cat 2 went home on its own porch ('+hm.secs+'s), its loot banked');
  ok(hm.aout==='caught'&&hm.state==='pend','cat 1 caught by animal control: everyone is done, the trip ends');
  await pg.waitForTimeout(200);await S('party-end');

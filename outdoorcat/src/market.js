@@ -86,7 +86,7 @@ const MODES=[['outdoor','OUTDOOR'],['cozy','COZY'],['feral','FERAL']];
 /* cozy: a car knocks you down and sends you flying; it does not run you over */
 (()=>{const ro=runOver;runOver=function(v){if(SV.mode!=='cozy'||C.down)return ro(v);RUN.shake=14;noise(.3,.5,300,'lowpass');RUN.hitBy=v.kind;const l=Math.hypot(C.x-v.x,C.y-v.y)||1;C.kx=(C.x-v.x)/l*260;C.ky=(C.y-v.y)/l*260;C.daze=1;C.inv=0;hurtCat(30);C.inv=1.5;ftxt(C.x,C.y-8,'THUMP','#ffffff')}})();
 /* cozy: animal control only ever takes you to the vet */
-(()=>{const ca=caught;caught=function(){if(SV.mode==='cozy'&&!coop()&&!C.down&&!RUN.inside&&vetCatch())return;return ca()}})();
+(()=>{const ca=caught;caught=function(){if(SV.mode==='cozy'&&!C.down&&!RUN.inside&&vetCatch())return;return ca()}})();
 /* feral: everything you bring home is worth half again (in XP) */
 (()=>{const ex=extractNow;extractNow=function(){const v=SV.mode==='feral'&&RUN?RUN.pack.reduce((a,i)=>a+(ITEMS[i]?ITEMS[i].v:0),0):0;const r0=ex.apply(this,arguments);if(v)addXP(Math.round(v*.5));return r0}})();
 (()=>{const hd=hudDeploy;hudDeploy=function(){hd();if(SV.mode&&SV.mode!=='outdoor')text('DIFFICULTY: '+(SV.mode==='cozy'?'COZY':'FERAL'),PX+200,VH-122+0,1,SV.mode==='cozy'?'#a8f080':'#ff8a7a',null)}})();
