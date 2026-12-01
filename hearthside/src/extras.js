@@ -57,7 +57,7 @@ const DECOR={lavalamp:{n:'LAVA LAMP',p:15,c:'#f05888',sz:[.4,.4]},beanbag:{n:'BE
  kposter:{n:'KNOCKOUT POSTER',p:10,c:'#f8e060',wall:1},lights:{n:'STRING LIGHTS',p:18,c:'#fff0a0',wall:1}};
 for(const k in DECOR)ITEMS[k]={n:DECOR[k].n,c:DECOR[k].c,decor:1,desc:'Furniture. Use it at home to place it yourself.'};
 SHOPS.push({id:'furn',n:'FURNITURE',x:18,c:['#a86838','#e8b878'],items:Object.keys(DECOR).map(k=>({n:DECOR[k].n,p:DECOR[k].p,give:[k,1]}))});
-function decorMesh(k,x,z){c3Push();c3T(x,0,z);switch(k){
+function decorMesh(k,x,z,a){c3Push();c3T(x,0,z);if(a)c3RY(a);switch(k){
  case 'lavalamp':c3Cyl(6,.12,.16,0,.15,'#383048','#585068');c3Cyl(6,.1,.06,.15,.65,'#f05888','#f8a0c8',.8,0,0,2,.75);c3Push();c3T(0,.35+Math.sin(time)*.05,0);c3Ball(.05,.06,.05,'#f8e060','#fff8a0',4,2,1);c3Pop();c3Cyl(6,.06,.04,.65,.72,'#383048');break;
  case 'beanbag':c3Ball(.42,.32,.42,'#2850a0','#78a8f0',7,3,0,0,.75);break;
  case 'aquarium':c3Box(-.65,0,-.27,.65,.6,.27,'#5a3820','#8a5a34');c3Box(-.62,.6,-.25,.62,1.2,.25,'#4890e0','#a8d8ff',.3,2,.45);for(let i=0;i<3;i++){const fx=Math.sin(time*.7+i*2)*.45;c3Box(fx-.06,.75+i*.13,-.03,fx+.06,.8+i*.13,.03,['#f8a030','#f85888','#f8e060'][i],0,.9)}c3Box(-.62,.62,-.23,.62,.66,.23,'#d8c080');break;
@@ -65,6 +65,7 @@ function decorMesh(k,x,z){c3Push();c3T(x,0,z);switch(k){
  case 'arcade':c3Box(-.4,0,-.35,.4,1.7,.35,'#402080','#6030b0');c3Box(-.32,1.05,.3,.32,1.5,.37,'#101830','#3878d0',.8);c3Box(-.36,.85,.28,.36,.95,.5,'#282038','#383048');c3Box(-.2,.95,.38,-.15,1.02,.43,'#e23b5e','#e23b5e',.8);c3Box(.1,.95,.38,.16,1,.43,'#3aa858','#3aa858',.8);c3Box(-.42,1.6,.3,.42,1.75,.37,'#f8e060','#f8e060',.6);break;
  case 'recordp':c3Box(-.45,0,-.25,.45,.6,.25,'#5a3820','#8a5a34');c3Box(-.4,.6,-.22,.4,.7,.22,'#383048','#585068');c3Push();c3T(-.06,.7,0);c3RY(time*2);c3Cyl(10,.17,.17,0,.02,'#101010','#282028');c3Cyl(6,.05,.05,.02,.025,'#e23b5e');c3Pop();c3Box(.18,.7,-.12,.22,.76,.12,'#c8c0d0');break;
  case 'kposter':c3Box(-.5,1.3,0,.5,2.3,.05,'#f8e060','#fff0a0');c3Box(-.45,1.9,.04,.45,2.1,.07,'#c02848');c3Box(-.35,1.4,.04,.35,1.8,.07,'#3878d0');break;
+ default:decorMesh2(k);break;
  case 'lights':for(let i=0;i<9;i++){const lx=-1.6+i*.4,ly=2.7-Math.sin(i/8*Math.PI)*.25;c3Push();c3T(lx,ly,.08);c3Ball(.05,.06,.05,['#f8e060','#f85888','#60d8a8','#60b8f8'][i%4],'#ffffff',4,2,1);c3Pop()}c3Box(-1.6,2.68,.05,1.6,2.7,.07,'#383048');break;
  }c3Pop();}
 function decorInRoom(coll){for(const d of S.decor||[]){decorMesh(d.k,d.x,d.z);const D=DECOR[d.k];if(!D.wall)coll.push([d.x-D.sz[0]/2,d.z-D.sz[1]/2,d.x+D.sz[0]/2,d.z+D.sz[1]/2])}}
@@ -90,7 +91,7 @@ const TRACKS=[{n:'LANTERN LO-FI',ch:[[53,57,60,64],[52,55,59,62],[50,53,57,60],[
  {n:'COUCH NIGHT',ch:[[50,53,57,62],[47,50,55,59],[45,48,52,57],[43,47,50,55]],bpm:64,lead:'sine'},
  {n:'BAKE-OUT FUNK',ch:[[40,47,52,55],[43,50,55,58],[45,52,57,60],[38,45,50,53]],bpm:100,lead:'square'},
  {n:'VAN RADIO',ch:[[45,52,57,60],[48,55,60,64],[43,50,55,59],[41,48,53,57]],bpm:90,lead:'sawtooth'}];
-function curTrack(){if(P&&state==='play'){if(P.scene==='in:marcus')return TRACKS[2];if(P.scene==='out'&&Math.hypot(P.x-VAN[0],P.z-VAN[1])<6&&!asleep('DEREK',hour()))return TRACKS[3]}return TRACKS[(S&&S.track)||0];}
+function curTrack(){const cs=cut&&cut.shots[cut.i];if(cs&&cs.radio)return TRACKS.find(t=>t.n==='CAR RADIO')||TRACKS[3];if(musicOverride)return musicOverride;if(P&&state==='play'){if(P.scene==='in:marcus')return TRACKS[2];if(P.scene==='out'&&Math.hypot(P.x-VAN[0],P.z-VAN[1])<6&&!asleep('DEREK',hour()))return TRACKS[3]}return TRACKS[(S&&S.track)||0];}
 function recordMenu(){choose('THE RECORD PLAYER',TRACKS.slice(0,(S.savTape||[]).length?5:3).filter((t,i)=>i!==3).map((t,i0)=>{const i=TRACKS.indexOf(t);return t}).map((t)=>{const i=TRACKS.indexOf(t);return({l:t.n,r:(S.track||0)===i?'ON':'',f:()=>{S.track=i;toast('NOW PLAYING: '+t.n);if(dogs[0].scene===P.scene)dogs[0].say={s:i===1?'zzz':'♪',t:2}}})}).concat([{l:'TURN THE MUSIC DOWN',f:()=>{opts.music=Math.max(0,opts.music-3);setVol();saveOpts()}}]));}
 
 /* ---------- 4. Flow Pros jobs ---------- */
@@ -150,7 +151,7 @@ function louieTick(dt){const L=dogs[0],h=hour();if(L.trick){L.trick.t+=dt;if(L.t
  if(h>=15&&h<20&&!S.talked.walked&&P.scene==='in:home'&&!L.say&&Math.random()<dt*.05)L.say={s:'WALK?',t:2};
  if(P.scene==='in:home'&&L.scene==='in:home'&&h>=13&&h<15&&!P.mv&&!L.trick&&(L.hold||0)<=0&&Math.hypot(P.x-8.4,P.z-3.8)>1.5){L.x=8.4;L.z=3.8;L.hold=4;L.st='sit';if(!L.say)L.say={s:'zzz',t:3}}}
 function feedLouie(){const L=dogs[0];if(S.talked.pate){say(null,"Louie's bed. Louie's bowl. Both are judged daily.");return}if(hour()>=11){say(null,"Breakfast was hours ago. Louie has not forgotten.");return}
- S.talked.pate=1;bumpDog(L,1);L.x=1.25;L.z=5.4;L.hold=4;L.ang=0;L.say={s:'nom',t:2};SFX.heart();toast('LOUIE ATE HIS PATE. HE ALLOWS YOU TO LIVE HERE.');}
+ S.talked.pate=1;bumpDog(L,1);{const db=HB.home.furn.find(f=>f[0]==='dogbed');L.x=db?db[1]+.05:1.25;L.z=db?db[2]-.7:5.4}L.hold=4;L.ang=0;L.say={s:'nom',t:2};SFX.heart();toast('LOUIE ATE HIS PATE. HE ALLOWS YOU TO LIVE HERE.');}
 
 /* ---------- 7. sprouts that help ---------- */
 function sproutHelp(b){const once=(k,s)=>{if(!S.talked['sp'+k]){S.talked['sp'+k]=1;toast(s)}};const plots=HB.home.yard.filter(y=>y[0]==='plot');
