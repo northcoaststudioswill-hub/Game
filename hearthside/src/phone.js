@@ -20,7 +20,7 @@ const CHAT_DAY=[[9,'ERIN',["water the beds before noon pls","morning. coffee's o
  [15,'MARCUS',null],[18,'ERIN',["dinner? making the good pasta","bring louie in, it's getting cold","moonblooms are opening, come look"]],[18.4,'MARCUS',null],[21,'MARCUS',["u up","dab?","see one send one"]]];
 function chatTick(){const h=hour();CHAT_DAY.forEach(([at,who,pool],i)=>{const k='c'+i;if(h<at||S.chatDone[k])return;S.chatDone[k]=1;let t;
  if(pool)t=pick(pool);else if(at===12)t=bakeDay(S.day)?"BAKEOUT TONIGHT AT MINE. bring snacks. dont be a J":"on a job. this guy's pipes bro. crime scene";
- else if(at===15)t="new idea: "+pick(IDEAS_M).toLowerCase();else if(bakeDay(S.day))t="grill's on. get over here";else return;chatPost(who,t)});}
+ else if(at===15)t="new idea: "+pick(IDEAS_M).toLowerCase();else if(at===12.2){if(!visitDay(S.day))return;t=chatMama()}else if(bakeDay(S.day))t="grill's on. get over here";else return;chatPost(who,t)});}
 
 /* ---------- Marcus's FaceTime calls ---------- */
 let ring=null,ft=null,faceUp=0;

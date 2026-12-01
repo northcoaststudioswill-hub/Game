@@ -57,6 +57,20 @@ The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (
 - **Achievements**: 15 goals with shekel rewards, on the phone's GOALS tab.
 - **Dreams**: some nights Louie dreams (a giant pate can, Marcus as a cloud, running with the pack).
 
+## Split screen (Will and Erin)
+
+Pick TWO PLAYERS on the title screen, or PLAYER 2 in the pause menu. The join screen is Drawerbound's connector: each device is its own player (keyboard WASD half, keyboard arrows half, and up to four Xbox controllers), and you press A on a device to take a seat. Will is player 1 and Erin is player 2. Player 1 can press Menu to play solo.
+
+Each half of the screen is a whole screen for that player: their own camera, prompts, HUD, pocket, phone, shops and conversations, and their own door fades. When Erin is on her phone, Will keeps playing, and the world doesn't pause. Cutscenes, Knockout on the TV, Flow Pros jobs and Marcus's FaceTime take over both halves, and either controller drives them. Side by side on a wide screen, stacked on a tall one. The pocket, shekels and hearts are shared, and Erin is a player instead of an NPC while she's in.
+
+Keyboard 1: WASD to move, F/Space/Z = A, G/Shift = B, C/R = X, V/T = Y, Q/E camera, Tab phone, Esc menu. Keyboard 2: arrows to move, Enter/L = A, K/right Shift = B, J = X, U = Y, O phone, P menu.
+
+**Rule for every new feature:** player code reads `P` (and the camera, menu, talk and toasts globals). In split screen the game swaps each player into those globals (`swapTo` in `src/coop.js`), so anything written that way works for both players automatically. World code (the clock, dogs, NPCs, visits) runs once per frame.
+
+## Mama and Ruby
+
+Mama (from Knockout: RUNS ON NO SLEEP) and Ruby (curls, pigtails with green bows, pink hoodie) come to visit on day 2 and every fourth day after. Most visits, Mama backs the big white Yukon in at 1 PM, reverse beeper going ("I DID NOT SEE YOU!!"), parks out front, and they're at your house until 3 and in the backyard until 5. Other visits they meet you at the Lantern (Ruby wants to see the big red guy). Ruby runs around, throws a red toy car, and yells NO NAP! and MINE!. Louie hides. Nobody sessions with Ruby around. You can play Knockout against Mama on the TV while she's over. Mama loves snacks and pasta; Ruby loves pancakes, berries and daisies.
+
 ## Sav
 
 Sav (from Grok Fable Astra, and the sitcom) lives in the house at the west end: Sav's Place, with a SOLD sign out front, a staged patio and planters out back, and a recording studio inside. He sells houses and makes music on the side. He's a normal guy, and he doesn't smoke, so he's never in a sesh (give him bud and he'll tell you to hydrate). His day: home in the morning, out front for showings until noon, gone from 12 to 3 ("I got a showing at three"), by the Lantern in the afternoon, in his studio from 6 to 9 PM, then the couch. His lines are his own from Astra: "You good? For real?", "Hydrate.", "3 bed 2 bath, nice yard. No portals.", and what he thinks of Marcus, Derek, Will, Erin and Louie. Talk to him twice in the studio in the evening and he plays you a track from his tape (one a day, seven in all: Closing Costs, Open House, Escrow, 3 Bed 2 Bath, Comps, Curb Appeal, Final Walkthrough). The tape then shows up on your record player. He loves pasta, pancakes, sunflowers and daisies.

@@ -140,7 +140,7 @@ const C3K=[40,32,56];
 function c3Shadow(x,y,z,rad){c3Disc(x,y+.04,z,rad,[0,0,0],.3)}
 /* a person: big head, small body, the way the sprites are. o: cap, capL, coat, coatL, kind, walk, up, arm */
 function c3Person(x,z,ang,o){const y=o.y!==undefined?o.y:c3G(x,z),wk=o.walk?1:0,sw=Math.sin((o.walk||0)*9)*.6*wk,bob=Math.abs(Math.sin((o.walk||0)*9))*.05*wk,sk=c3C(o.skin||'#f8dcb0'),bt='#583828';
- if(!o.sit)c3Shadow(x,y,z,o.lie?.7:.44);c3Push();c3T(x,y+bob,z);c3RY(ang);if(o.lie){c3T(0,.3,0);c3RX(-1.5708)}
+ if(!o.sit)c3Shadow(x,y,z,o.lie?.7:.44);c3Push();c3T(x,y+bob,z);c3RY(ang);if(o.kid)c3S(o.kid,o.kid,o.kid); /* HEARTHSIDE: kids */if(o.lie){c3T(0,.3,0);c3RX(-1.5708)}
  for(const s of[-1,1]){c3Push();c3T(s*.13,.36,0);c3RX(o.sit?-1.25+s*.08:s*sw);c3Box(-.1,-.36,-.11,.1,0,.13,bt,o.legs||o.coat);c3Pop()}
  if(o.kind==='erin')c3Cyl(6,.36,.2,.24,.84,o.coat,o.coatL);else c3Cyl(6,.27,.21,.3,.84,o.coat,o.coatL);
  for(const s of[-1,1]){c3Push();c3T(s*.3,.78,0);c3RZ(s*.2);c3RX(-s*sw+(o.arm&&s>0?-o.arm:0)+(o.arms?-o.arms:0));c3Box(-.07,-.4,-.07,.07,0,.07,o.coat,o.coatL);c3Box(-.065,-.5,-.065,.065,-.4,.065,sk);c3Pop()}
@@ -148,6 +148,7 @@ function c3Person(x,z,ang,o){const y=o.y!==undefined?o.y:c3G(x,z),wk=o.walk?1:0,
  c3Box(-.17,-.04,.255,-.09,.07,.295,C3K);c3Box(.09,-.04,.255,.17,.07,.295,C3K);
  if(o.kind==='erin'){c3Ball(.33,.3,.32,o.cap,o.capL,8,3,0,.52,1);c3Push();c3T(0,-.04,-.14);c3Ball(.32,.34,.24,o.cap,o.capL,7,4);c3Pop();c3Box(-.33,-.2,-.1,-.25,.12,.14,o.cap);c3Box(.25,-.2,-.1,.33,.12,.14,o.cap)}
  else if(o.kind==='ranger'){c3Ball(.3,.3,.3,o.cap,o.capL,8,3,0,.55,1);c3Cyl(8,.52,.5,.06,.1,o.cap,o.capL);c3Cyl(8,.31,.3,.1,.17,'#c03030','#e05050');c3Box(-.3,-.12,-.26,.3,.04,-.1,'#583828')}
+ else if(o.kind==='ruby'){/* HEARTHSIDE: Ruby, curls and pigtails with green bows */c3Ball(.34,.32,.33,o.cap,o.capL,8,3,0,.5,1);for(const sx of[-1,1]){c3Push();c3T(sx*.36,.05,-.05);c3Ball(.13,.16,.13,o.cap,o.capL,6,3);c3T(0,.14,0);c3Box(-.09,-.03,-.04,.09,.03,.04,'#3aa848','#58d868');c3Pop()}}
  else if(o.kind==='sav'){/* HEARTHSIDE: Sav, short hair and a beard, earbuds in */c3Ball(.32,.29,.31,o.cap,o.capL,8,3,0,.56,1);c3Box(-.2,-.24,.16,.2,-.1,.3,'#1a1410');c3Box(-.26,-.22,-.05,-.19,-.02,.26,'#1a1410');c3Box(.19,-.22,-.05,.26,-.02,.26,'#1a1410');c3Box(.29,-.03,-.03,.34,.05,.03,'#ffffff');c3Box(-.34,-.03,-.03,-.29,.05,.03,'#ffffff')}
  else{c3Ball(.325,.3,.315,o.cap,o.capL,8,3,0,.5,1);c3Box(-.24,.02,.18,.24,.07,.5,o.cap,o.capL);if(o.kind==='marcus'){c3Box(-.2,-.24,.16,.2,-.1,.3,'#704828');c3Box(-.26,-.22,-.05,-.19,-.02,.26,'#704828');c3Box(.19,-.22,-.05,.26,-.02,.26,'#704828')}else c3Box(-.3,-.12,-.26,.3,.04,-.1,'#583828')}
  c3Pop()}

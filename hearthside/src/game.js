@@ -12,7 +12,7 @@
    ===================================================================== */
 const $=id=>document.getElementById(id);
 const cv=$('screen'),g=cv.getContext('2d');
-const W=320;let H=180;
+let W=320,H=180; /* W and H are swapped to a half's size while that half of the split screen is drawn */
 const r=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[(Math.random()*a.length)|0];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)};
@@ -140,12 +140,12 @@ try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)opts=Object.assi
 const saveOpts=()=>{try{localStorage.setItem(OKEY,JSON.stringify(opts))}catch(e){}};
 const DAYSECS=[1.25,.8,.5],DAYNAMES=['RELAXED','NORMAL','QUICK'],TXTNAMES=['SLOW','NORMAL','FAST'],TXTSPD=[24,36,110];
 function freshSave(){return{day:1,min:8*60,scene:'in:home',x:5.5,z:5,inv:{seed:6,treat:2,snack:1,kseed:1},
- hearts:{ERIN:6,MARCUS:5,DEREK:3,RANGER:2,SAV:2,THORNBACK:3},dogH:{},talked:{},gifted:{},
+ hearts:{ERIN:6,MARCUS:5,DEREK:3,RANGER:2,SAV:2,MAMA:3,RUBY:2,THORNBACK:3},dogH:{},talked:{},gifted:{},
  shek:40,chat:[],unread:0,chatDone:{},j:{today:0,total:0,log:[]},callAt:0,
  plots:Array(6).fill(0).map(()=>({st:0,wet:false,f:0})),berries:[1,1,1,1],fridge:true,erinSeeds:false,seen:{},stats:{games:0,seshes:0,pets:0,tubs:0}};}
 let S=null;
 const hasSave=()=>{try{return !!localStorage.getItem(KEY)}catch(e){return false}};
-function save(){if(!S||!P)return;S.scene=P.scene;S.x=+P.x.toFixed(2);S.z=+P.z.toFixed(2);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(!S||!P)return;saveP2();if(act!==0){const was=act;swapTo(0);S.scene=P.scene;S.x=+P.x.toFixed(2);S.z=+P.z.toFixed(2);swapTo(was);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}S.scene=P.scene;S.x=+P.x.toFixed(2);S.z=+P.z.toFixed(2);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S=Object.assign(freshSave(),s);return true}}catch(e){}return false;}
 const hour=()=>S?S.min/60:19;
 
@@ -181,10 +181,10 @@ function pollPad(){const p=src.pad;for(const k of ACT)p[k]=false;padStick.x=padS
   if(Math.hypot(ax,ay)>.22){padStick.x=ax;padStick.y=ay}
   const st={left:b(14)||ax<-.5,right:b(15)||ax>.5,up:b(12)||ay<-.5,down:b(13)||ay>.5,a:b(0),b:b(1),x:b(2),y:b(3),menu:b(9),pocket:b(8),lb:b(4),rb:b(5)};
   for(const k of ACT)if(st[k]){p[k]=true;if(device!=='pad')device='pad';audioOn()}}}
-function pollInput(){pollPad();for(const k of ACT){prev[k]=held[k];held[k]=!!(src.kb[k]||src.touch[k]||src.pad[k]||latch[k]);if(latch[k]&&prev[k]&&!src.kb[k]&&!src.touch[k]&&!src.pad[k])prev[k]=false;latch[k]=false}
+function pollInput(){if(coop){coopPoll();return}pollPad();for(const k of ACT){prev[k]=held[k];held[k]=!!(src.kb[k]||src.touch[k]||src.pad[k]||latch[k]);if(latch[k]&&prev[k]&&!src.kb[k]&&!src.touch[k]&&!src.pad[k])prev[k]=false;latch[k]=false}
  if(tapA){held.a=true;prev.a=false;tapA=false}}
 const pressed=a=>held[a]&&!prev[a];
-function moveVec(){let x=(src.kb.right?1:0)-(src.kb.left?1:0),y=(src.kb.down?1:0)-(src.kb.up?1:0);
+function moveVec(){if(coop&&moveOverride)return moveOverride;let x=(src.kb.right?1:0)-(src.kb.left?1:0),y=(src.kb.down?1:0)-(src.kb.up?1:0);
  if(padStick.x||padStick.y){x=padStick.x;y=padStick.y}else if(src.pad.left||src.pad.right||src.pad.up||src.pad.down){x=(src.pad.right?1:0)-(src.pad.left?1:0);y=(src.pad.down?1:0)-(src.pad.up?1:0)}
  if(stick.x||stick.y){x=stick.x;y=stick.y}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return{x,y,l:Math.min(1,l)};}
 const GLYPH={kb:{a:'Z',b:'X',x:'C',y:'V',menu:'ESC',pocket:'I',up:'UP',down:'DOWN'},pad:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'VIEW',up:'UP',down:'DOWN'},touch:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'PHONE',up:'UP',down:'DOWN'}};
@@ -371,7 +371,7 @@ function initWorld(){
  for(let i=0;i<6;i++){const a=i/6*6.283;buds.push({type:(i+2)%6,x:LANTERN[0]+Math.cos(a)*3.2,z:LANTERN[1]+Math.sin(a)*3.2,hx:LANTERN[0]+Math.cos(a)*3.2,hz:LANTERN[1]+Math.sin(a)*3.2,t:R(0,4),ang:a,hop:0,a:i+20,heart:0,follow:0,mv:0})}
  npc={};}
 /* where each person is right now, with a little wander round their spot */
-function people(sc){const out=[],h=hour();for(const id in SCHED){const p=SCHED[id](h,S.day);if(!p||p[0]!==sc)continue;let n=npc[id];if(!n||n.sc!==sc||n.hx!==p[1]||n.hz!==p[2])n=npc[id]={id,sc,x:p[1],z:p[2],hx:p[1],hz:p[2],t:R(1,4),ang:Math.PI,mv:0,walk:0};out.push(n)}return out;}
+function people(sc){const out=[],h=hour();for(const id in SCHED){if(coop&&id==='ERIN')continue;const p=SCHED[id](h,S.day);if(!p||p[0]!==sc)continue;let n=npc[id];if(!n||n.sc!==sc||n.hx!==p[1]||n.hz!==p[2])n=npc[id]={id,sc,x:p[1],z:p[2],hx:p[1],hz:p[2],t:R(1,4),ang:Math.PI,mv:0,walk:0};out.push(n)}if(coop&&PLAYERS)for(const Q of[P,...otherPlayers()])if(Q.who==='ERIN'&&Q.scene===sc)out.push({id:'ERIN',player:1,sc,x:Q.x,z:Q.z,hx:Q.x,hz:Q.z,ang:Q.ang,mv:0,walk:0});return out;}
 const truckHere=()=>SCHED.MARCUS(hour(),S.day)!==null,vanHere=()=>true;
 const tubOpen=()=>{const h=hour();return(h>=16&&h<24)||!!(S&&S.talked&&S.talked.emberTub)};
 
@@ -402,10 +402,10 @@ function heartFx(x,y,z,n=1){for(let i=0;i<n;i++)parts.push({x:x+R(-.3,.3),y:y+R(
 function addHeart(id,n){S.hearts[id]=clamp((S.hearts[id]||0)+n,0,10);}
 function give(item,n=1){S.inv[item]=(S.inv[item]||0)+n;}
 function take(item){if(!S.inv[item])return false;S.inv[item]--;if(!S.inv[item])delete S.inv[item];return true;}
-function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang};SFX.door();}
+function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang,pl:act};SFX.door();}
 let doorGrace=0;
-function doGo(){doorGrace=.8;const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});P.place=null;if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
- if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();louieEnter();save();}
+function doGo(){const wasAct=act;if(fadeTo.pl!==undefined)swapTo(fadeTo.pl);doorGrace=.8;const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});P.place=null;if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
+ if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();louieEnter();save();swapTo(wasAct);}
 function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
 function newDay(){growLawn();growDay();coinDay();louiePick();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
  S.plots.forEach(p=>{if(p.st>0&&p.st<3&&p.wet)p.st++;if(p.leaf&&p.st>0&&p.st<3)p.st++;p.leaf=0;p.wet=false});chill=0;P.scene='in:home';P.x=8.2;P.z=2.8;P.ang=0;P.sit=null;camPos=null;dogs[0].scene='in:home';dogs[0].x=7.4;dogs[0].z=3.2;save();showPlace();}
@@ -415,6 +415,7 @@ function blocked(x,z){const rr=.32;
  for(const c of COLL){if(c.b){const b=c.b;if(x>b[0]-rr&&x<b[2]+rr&&z>b[1]-rr&&z<b[3]+rr)return true}else if(Math.hypot(x-c.c[0],z-c.c[1])<c.c[2]+rr)return true}
  if(Math.hypot(x-LANTERN[0],z-LANTERN[1])<1.6||Math.hypot(x-THORN[0],z-THORN[1])<2.1)return true;
  if(truckHere()&&x>TRUCK[0]-1.1&&x<TRUCK[0]+1.1&&z>TRUCK[1]-2.6&&z<TRUCK[1]+2.6)return true;
+ if(yukonBlocks(x,z))return true;
  if(x>CAR[0]-.95&&x<CAR[0]+.95&&z>CAR[1]-1.75&&z<CAR[1]+1.75)return true;
  if(vanHere()&&x>VAN[0]-2.4&&x<VAN[0]+2.4&&z>VAN[1]-1&&z<VAN[1]+1)return true;
  return false;}
@@ -422,31 +423,37 @@ function tryMove(o,dx,dz){if(!blocked(o.x+dx,o.z))o.x+=dx;if(!blocked(o.x,o.z+dz
 let lastYard=false,moveYaw=0;
 function updatePlay(dt){
  S.min+=dt/DAYSECS[opts.day];if(S.min>=26*60){cut=mkCut(CUTS.passout(),()=>newDay());return}
- if(chill>0)chill=Math.max(0,chill-dt);if(placeT>0)placeT-=dt;
- if(pressed('menu')){openMenu('pause');return}
+ if(chill>0)chill=Math.max(0,chill-dt);
  chatTick();callTick();if(ring&&updateRing(dt))return;
- if(pressed('x')){openMenu('pocket');return}
- if(pressed('pocket')){openMenu('phone');return}
+ louieTick(dt);mamaTick(dt);
+ if(playerTick(dt))return;
+ if(coop&&PLAYERS&&!modalOn()){swapTo(1);useView(VIEWS.p2);const r2=playerTick(dt);swapTo(0);useView(modalOn()?VIEWS.all:VIEWS.p1);if(r2)return}
+ tickClips(dt);achTick(dt);zoomTick(dt);updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
+/* everything one player does in a frame. In split screen this runs once per player, with P swapped in. */
+function playerTick(dt){if(placeT>0)placeT-=dt;
+ if(pressed('menu')){openMenu('pause');return true}
+ if(pressed('x')){openMenu('pocket');return true}
+ if(pressed('pocket')){openMenu('phone');return true}
  if(!inside()){if(pressed('lb'))camYaw-=Math.PI/4;if(pressed('rb'))camYaw+=Math.PI/4}
- if(placeTick())return;louieTick(dt);
+ if(placeTick())return true;
  const near=nearest(),mv=moveVec();
  if(P.sit){if(pressed('b')||pressed('a')||mv.l>.5){P.sit=null;SFX.back()}}
  else{
   if(mv.l<.1||inside())moveYaw=inside()?0:camYaw;const yaw=moveYaw; /* the stick keeps its meaning until you let go, even when the camera swings */const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?5.4:3.1)*(chill>0?.85:1)*(inside()?.75:1);
   if(mv.l>.1){tryMove(P,mx*sp*dt,mz*sp*dt);const ta=Math.atan2(mx,mz);let d=ta-P.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.ang+=d*Math.min(1,dt*12);P.walk+=dt*(P.run?1.5:1)*mv.l;P.mv=1}else P.mv=0;
-  if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return}
+  if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return true}
   if(doorGrace>0)doorGrace-=dt;
-  if(near&&((near.o&&near.o.up&&doorGrace<=0&&pressed(near.o.dn?'down':'up'))||(pressed('a')&&!(near.o&&near.o.up&&doorGrace>0))))interact(near);
+  if(near&&((near.o&&near.o.up&&doorGrace<=0&&pressed(near.o.dn?'down':'up'))||(pressed('a')&&!(near.o&&near.o.up&&doorGrace>0)))){interact(near);if(modalOn())return true}
   if(pressed('y'))callLouie();
  }
  /* the camera swings round when you go behind a house */
  if(!inside()){const yard=P.z<YARD0+.6;if(yard!==lastYard){lastYard=yard;camYaw=yard?Math.PI:0;showPlace()}}
- choreTick(dt);tickClips(dt);achTick(dt);zoomTick(dt);updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
+ choreTick(dt);return false;}
 const onCouch=n=>{if(!inside())return false;const c=curHouse().furn.find(f=>f[0]==='couch');return c&&Math.abs(n.hx-c[1])<.6&&Math.abs(n.hz-c[2])<1.5};
-function updateNPCs(dt){for(const n of people(P.scene)){if(n.id==='MARCUS'&&P.scene==='out'&&marcusMowing()){const m=marcusMowPos();n.x=m.x;n.z=m.z;n.ang=m.ang;n.mv=1;n.walk+=dt;continue}if(asleep(n.id,hour())||onCouch(n)){n.mv=0;continue}
+function updateNPCs(dt){for(const n of people(P.scene)){if(n.player)continue;if(n.id==='MARCUS'&&P.scene==='out'&&marcusMowing()){const m=marcusMowPos();n.x=m.x;n.z=m.z;n.ang=m.ang;n.mv=1;n.walk+=dt;continue}if(asleep(n.id,hour())||onCouch(n)){n.mv=0;continue}
  const d=Math.hypot(P.x-n.x,P.z-n.z);if(d<2.2){n.mv=0;const ta=Math.atan2(P.x-n.x,P.z-n.z);n.ang+=(((ta-n.ang+9.42)%6.283)-3.14)*Math.min(1,dt*6);continue}
- n.t-=dt;if(n.t<0){n.t=R(2,5);n.tx=n.hx+R(-.8,.8);n.tz=n.hz+R(-.8,.8)}
+ n.t-=dt;if(n.t<0){const wr=n.id==='RUBY'?2.6:.8;n.t=R(n.id==='RUBY'?.8:2,n.id==='RUBY'?2.5:5);n.tx=n.hx+R(-wr,wr);n.tz=n.hz+R(-wr,wr)}
  if(n.tx!==undefined){const dx=n.tx-n.x,dz=n.tz-n.z,l=Math.hypot(dx,dz);if(l>.1){const s=Math.min(l,1.1*dt);n.x+=dx/l*s;n.z+=dz/l*s;n.ang=Math.atan2(dx,dz);n.mv=1;n.walk+=dt}else n.mv=0}}}
 function dogsHere(){return dogs.filter(d=>d.scene===P.scene);}
 function marcusDogScene(){const h=hour();return h>=21||h<7?'in:marcus':'out';}
@@ -483,7 +490,7 @@ function updateBall(dt){if(ball.by)return;ball.vy-=12*dt;ball.x+=ball.vx*dt;ball
 /* ---------- what's in reach ---------- */
 function nearest(){let best=null,bd=1e9;const fx=Math.sin(P.ang),fz=Math.cos(P.ang);
  const consider=(o,x,z,reach)=>{const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d>reach)return;const facing=d>.01?(dx*fx+dz*fz)/d:1,score=d-facing*.5;if(score<bd){bd=score;best=o}};
- for(const n of people(P.scene))consider({npc:n.id,n},n.x,n.z,1.6);
+ for(const n of people(P.scene))if(!n.player)consider({npc:n.id,n},n.x,n.z,1.6);
  if(!inside()&&Math.hypot(P.x-THORN[0],P.z-THORN[1])<3.3)consider({npc:'THORNBACK'},THORN[0],THORN[1],3.3);
  for(const d of dogsHere())if(d.owner!=='WILL')consider({dog:d},d.x,d.z,1.2);
  if(!inside())for(const b of buds)consider({bud:b},b.x,b.z,.9);
@@ -592,6 +599,7 @@ function giveDog(d,item){if(!ITEMS[item].dog&&item!=='snack')return say(null,"Do
 /* ---------- hangouts: each one is a live 3D cutscene ---------- */
 function gameNight(){const f=friendsHere();S.min+=60;S.stats.games++;f.forEach(id=>addHeart(id,1));cut=mkCut(f.length?CUTS.games(f):CUTS.solo());}
 function dabSesh(h){const f=friendsHere();
+ if(f.includes('RUBY')){say('MAMA',"Not with Ruby here. Absolutely not. Use your inside brain.");return}
  if(!h.home&&!f.includes(h.owner)){say(null,"Not your rig, Will. Wait for "+h.owner[0]+h.owner.slice(1).toLowerCase()+".");return}
  if(chill>150){say(null,"You're good. Real good. Maybe some water instead.");return}
  const spot=h.home?'WILL_COUCH':'MARCUS_COUCH';genSesh(spot,['WILL',...f.filter(id=>SPOTS[spot].allow.includes(id))]);}
@@ -693,7 +701,7 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
  c3Push();c3T(LANTERN[0],0,LANTERN[1]);c3Lantern(.6+nf*.6+Math.sin(t*9)*.03*nf,4);c3Pop();
  if(near(THORN[0],THORN[1]))c3Thorn(THORN[0],THORN[1],-1.9,{t,up:o.thornUp?1:(h>=17||h<9)?.6:0});
  for(const [x,z] of LAMPS)if(nf>.2&&near(x,z,40))c3Glow(x,2.7,z,.9,'#ffe890',.45*nf);
- if(!o.noCar&&near(CAR[0],CAR[1]))drawCar(CAR[0],CAR[1],0,{});
+ if(!o.noCar&&near(CAR[0],CAR[1]))drawCar(CAR[0],CAR[1],0,{});drawYukonNow(near);
  if(!o.noTruck&&truckHere()&&near(TRUCK[0],TRUCK[1]))drawTruck(TRUCK[0],TRUCK[1],0,false,0);
  if(vanHere()&&near(VAN[0],VAN[1])){const der=!asleep('DEREK',hour());c3Van(o.van||(der?2:0),o.rip||0,time,{pos:[VAN[0],VAN[1],0],hit:o.hit!==undefined?o.hit:o.van?Math.max(0,Math.sin(time*.8)):0})}
  if(near(C3TUB[0],C3TUB[1])){const full=o.tub||tubOpen();c3Tub(time,full);c3Disc(C3TUB[0],1.07,C3TUB[1],1.22,full?[90,170,235]:[60,90,120],.92,2)}
@@ -709,11 +717,11 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
  for(const b of buds)if(near(b.x,b.z,30))c3Sprout(b.x,b.z,b.type,{ang:b.ang,hop:b.mv?Math.abs(Math.sin(t*9+b.a))*.12:b.hop*.4});}
 function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
-  if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.12,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
+  if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.12,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
  for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:sc==='out'?undefined:0})}
  if(sc===P.scene){drawGhost();drawLeash()}
- if(P.sit&&P.scene===sc)c3Person(P.x,P.z,P.ang,Object.assign({},WILL_LOOK,{sit:1,y:inside()?.1:.3}));
- else if(P.scene===sc)c3Person(P.x,P.z,P.ang,Object.assign({},WILL_LOOK,{walk:P.mv?P.walk:0,y:inside()?0:undefined,up:faceUp}));}
+ for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
+  if(Q.sit)c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:1,y:ins?.1:.3}));else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
 function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);
@@ -747,7 +755,7 @@ function drawWorldFrame(dt){c3Size(H);const cam=playCam(dt);rq.fn++;
  if(!rq.half||rq.fn%2||!lastFrameOK){const t0=performance.now();render3D({sc:inside()?P.scene:'out',cam});lastFrameOK=true;const ms=performance.now()-t0;rq.ms=rq.ms*.9+ms*.1;if(rq.fn>20){if(rq.ms>26)rq.half=1;else if(rq.ms<11)rq.half=0}}
  blit3D();}
 function proj(x,y,z){const q=c3Proj(x,y,z);if(!q)return null;return[q[0]*W/c3W,q[1]*H/c3H];}
-function drawOverlays(){/* bubbles, hearts and the prompt, placed over the 3D picture */
+function drawOverlays(){/* bubbles, hearts and the prompt, placed over the 3D picture */mamaOverlay();
  for(const d of dogsHere())if(d.say&&d.say.t>0&&Math.hypot(d.x-P.x,d.z-P.z)<14){const q=proj(d.x,1.1*d.s+.3,d.z);if(q)bubble(d.say.s,q[0],q[1])}
  for(const b of buds)if(b.heart>0&&!inside()){const q=proj(b.x,1,b.z);if(q)heartIcon(q[0]-2,q[1]-(1.4-b.heart)*8)}
  for(const p of parts){const q=proj(p.x,p.y,p.z);if(q)heartIcon(q[0]-2,q[1])}
@@ -780,13 +788,13 @@ function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:ho
    TITLE + MENUS
    ===================================================================== */
 let titleT=0,titleSel=0,confirmNew=false,anyPressed=false;
-function titleItems(){return hasSave()?['CONTINUE','NEW GAME','CONTROLS','OPTIONS']:['NEW GAME','CONTROLS','OPTIONS'];}
+function titleItems(){return hasSave()?['CONTINUE','TWO PLAYERS','NEW GAME','CONTROLS','OPTIONS']:['NEW GAME','TWO PLAYERS','CONTROLS','OPTIONS'];}
 function nav(i,n){if(pressed('up')){SFX.blip();return(i+n-1)%n}if(pressed('down')){SFX.blip();return(i+1)%n}return i;}
 function updateTitle(dt){titleT+=dt;if(menu)return updateMenu(dt);
  if(!anyPressed){if(ACT.some(a=>pressed(a))){anyPressed=true;SFX.ok()}return}
  const it=titleItems();if(confirmNew){if(pressed('a')){confirmNew=false;startNew()}else if(pressed('b')){confirmNew=false;SFX.back()}return}
  titleSel=nav(titleSel,it.length);
- if(pressed('a')){const k=it[titleSel];SFX.ok();if(k==='CONTINUE'){load();startPlay()}else if(k==='NEW GAME'){if(hasSave())confirmNew=true;else startNew()}else if(k==='CONTROLS')openMenu('controls');else if(k==='OPTIONS')openMenu('options');}}
+ if(pressed('a')){const k=it[titleSel];SFX.ok();if(k==='CONTINUE'){load();startPlay()}else if(k==='TWO PLAYERS'){openJoin('title');return}else if(k==='NEW GAME'){if(hasSave())confirmNew=true;else startNew()}else if(k==='CONTROLS')openMenu('controls');else if(k==='OPTIONS')openMenu('options');}}
 function startNew(){S=freshSave();startPlay(true);cut=mkCut(CUTS.opening(),()=>{S.seen.opening=1;save();toast('TIP: TALK TO EVERYONE ONCE A DAY')});}
 function startPlay(fresh){setTimeout(applyLook,0);P={scene:S.scene||'in:home',x:S.x||5.5,z:S.z===undefined?5:S.z,ang:Math.PI,walk:0,mv:0,sit:null,run:false};initWorld();state='play';camYaw=0;lastYard=false;camPos=null;fade=1;showPlace();}
 const TITLE_CREW=t=>{const L=LANTERN;c3Person(L[0]-1.2,L[1]+2.6,2.9,Object.assign({},WILL_LOOK,{up:.15}));c3Person(L[0]+.3,L[1]+2.8,3.4,Object.assign({},C3ERIN,{up:.15}));c3Dog(L[0]-.4,L[1]+3.5,3.1,{sit:1,up:.2});
@@ -810,13 +818,13 @@ function drawTitle(){const t=titleT,hh=19.2+Math.sin(t*.05-1.2)*2.2,a=.9+t*.06;
  if(confirmNew){r('rgba(0,0,0,.6)',0,0,W,H);r('#06050c',50,H/2-30,220,56);r('#f8e060',50,H/2-30,220,1);ctext('START A NEW STREET?',H/2-24,2,'#fff8e0',null);ctext('YOUR OLD SAVE WILL BE REPLACED.',H/2-10,1,'#d8d4e8',null);const p2=[['a','YES'],['b','NO']];prompt(p2,Math.round(W/2-promptW(p2)/2),H/2+8)}}
 function openMenu(k){menu={k,i:0,tab:0};SFX.ok();if(k==='pocket')menu.i=clamp(pocketSel,0,99);if(k==='phone')S.unread=0;}
 function closeMenu(){menu=null;SFX.back();}
-const PAUSE=['RESUME','POCKET','PHONE','FRIENDS','CONTROLS','OPTIONS','SAVE & QUIT'];
+const PAUSE=['RESUME','POCKET','PHONE','FRIENDS','CONTROLS','OPTIONS','PLAYER 2','SAVE & QUIT'];
 function invList(){return Object.keys(S.inv).filter(k=>S.inv[k]>0);}
 function giftTarget(){const n=nearest();return n&&(n.npc||n.dog)?n:null;}
 function updateMenu(dt){const m=menu;
  if(m.k==='pause'){m.i=nav(m.i,PAUSE.length);if(pressed('b')||pressed('menu'))return closeMenu();
   if(pressed('a')){const k=PAUSE[m.i];SFX.ok();if(k==='RESUME')menu=null;else if(k==='POCKET')menu={k:'pocket',i:0,back:'pause'};else if(k==='PHONE'){menu={k:'phone',i:0,tab:0,back:'pause'};S.unread=0}else if(k==='FRIENDS')menu={k:'friends',i:0,back:'pause'};
-   else if(k==='CONTROLS')menu={k:'controls',i:0,back:'pause'};else if(k==='OPTIONS')menu={k:'options',i:0,back:'pause'};else if(k==='SAVE & QUIT'){save();menu=null;state='title';titleT=2.6;titleSel=0;anyPressed=true;S=null}}return}
+   else if(k==='CONTROLS')menu={k:'controls',i:0,back:'pause'};else if(k==='OPTIONS')menu={k:'options',i:0,back:'pause'};else if(k==='PLAYER 2'){if(coop){menu=null;endCoop()}else openJoin('pause')}else if(k==='SAVE & QUIT'){if(coop)endCoop();save();menu=null;state='title';titleT=2.6;titleSel=0;anyPressed=true;S=null}}return}
  if(m.k==='pocket'){const L=invList(),n=Math.max(1,L.length);
   if(pressed('left')){m.i=(m.i+n-1)%n;SFX.blip()}if(pressed('right')){m.i=(m.i+1)%n;SFX.blip()}if(pressed('up')){m.i=(m.i+n-3)%n;SFX.blip()}if(pressed('down')){m.i=(m.i+3)%n;SFX.blip()}
   pocketSel=m.i;if(pressed('y')&&L.length&&PRICE[L[m.i]]){const it=L[m.i];take(it);S.shek+=PRICE[it];SFX.ok();toast('SOLD '+ITEMS[it].n+'  +\u20AA'+PRICE[it]);return}
@@ -845,8 +853,8 @@ function drawMenu(){const m=menu;r('rgba(6,5,12,.45)',0,0,W,H);
   L.forEach((k,i)=>{const cx=x+10+(i%3)*82,cy=y+22+((i/3)|0)*24,sel=i===m.i,it=ITEMS[k];if(sel)r('rgba(248,224,96,.18)',cx-3,cy-3,80,22);r('#181020',cx,cy,16,16);r(it.c,cx+1,cy+1,14,14);r('rgba(255,255,255,.5)',cx+2,cy+2,4,3);text(it.n,cx+20,cy-1,1,'#fff8e0',null);text('x'+S.inv[k],cx+20,cy+8,1,'#f8e060',null)});
   const sel=L[m.i];if(sel){const t=giftTarget(),lab=t?(t.npc?'GIVE TO '+t.npc:'GIVE TO '+t.dog.name):sel==='snack'?'EAT':'USE';wrapPx(ITEMS[sel].desc,w-20,1).slice(0,2).forEach((l,i)=>text(l,x+10,y+h-34+i*10,1,'#d8d4e8',null));prompt(PRICE[sel]?[['a',lab],['y','SELL \u20AA'+PRICE[sel]],['b','BACK']]:[['a',lab],['b','BACK']],x+10,y+h-13)}return}
  if(m.k==='phone')return drawPhone();if(m.k==='choice')return drawChoice();if(m.k==='coin')return drawCoin();
- if(m.k==='friends'){const ids=['ERIN','MARCUS','DEREK','RANGER','SAV','THORNBACK'],w=280,h=Math.min(H-20,ids.length*17+44),x=W/2-w/2,y=10;panel(x,y,w,h,'FRIENDS');
-  ids.forEach((id,i)=>{const yy=y+22+i*17;r(WHO[id],x+10,yy,8,8);text(id,x+24,yy-1,1,'#fff8e0',null);for(let k=0;k<10;k++)heartIcon(x+110+k*9,yy+1,k<S.hearts[id]?'#f85888':'#4a4058')});
+ if(m.k==='friends'){const ids=['ERIN','MARCUS','DEREK','RANGER','SAV','MAMA','RUBY','THORNBACK'],w=280,h=Math.min(H-16,ids.length*13+40),x=W/2-w/2,y=10;panel(x,y,w,h,'FRIENDS');
+  ids.forEach((id,i)=>{const yy=y+20+i*13;r(WHO[id],x+10,yy,8,8);text(id,x+24,yy-1,1,'#fff8e0',null);for(let k=0;k<10;k++)heartIcon(x+110+k*9,yy+1,k<S.hearts[id]?'#f85888':'#4a4058')});
   const met=DOGS.slice(1).filter(d=>S.seen['dog_'+d.id]).length;text('DOGS MET '+met+'/6  GAME NIGHTS '+S.stats.games+'  SESHES '+S.stats.seshes+'  CALLED A J '+S.j.total,x+10,y+h-14,1,'#f8e060',null);return}
  if(m.k==='controls'){const tab=m.tab===undefined?(device==='pad'?1:device==='touch'?2:0):m.tab;m.tab=tab;const w=290,h=Math.min(H-16,152),x=W/2-w/2,y=8;panel(x,y,w,h,'CONTROLS');
   let tx=x+90;['KEYBOARD','XBOX','TOUCH'].forEach((s,i)=>{const tw2=tw(s,1)+8;r(i===tab?'#f8e060':'#3a3050',tx,y+5,tw2,11);text(s,tx+4,y+5,1,i===tab?'#181020':'#d8d4e8',null);tx+=tw2+4});
@@ -868,16 +876,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==
 function update(dt){time+=dt;pollInput();toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3);parts.forEach(p=>{p.y+=p.vy*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
  if(fade>0)fade=Math.max(0,fade-dt*3);
  if(state==='title')return updateTitle(dt);
+ if(state==='join')return updateJoin(dt);
+ if(coop&&PLAYERS&&state==='play')return coopUpdate(dt);
  if(fadeTo){fade+=dt*6;if(fade>=1)doGo();return}
  if(ko)return koUpdate(dt);if(job)return updateJob(dt);
  if(cut)return updateCut(dt);if(ft)return updateFT(dt);if(menu)return updateMenu(dt);if(talk)return updateTalk(dt);updatePlay(dt);}
 let lastDt=.016;
 function draw(){r('#06050c',0,0,W,H);
  if(state==='title')drawTitle();
+ else if(state==='join')drawJoin();
  else if(ko)koDraw();
  else if(job)drawJob();
  else if(cut)drawCutFrame();
  else if(ft)drawFT();
+ else if(coop&&PLAYERS){drawSplit(lastDt);return}
  else if(menu&&menu.town)drawTownFrame();
  else{drawWorldFrame(lastDt);drawOverlays();drawHUD();if(ring&&!menu&&!talk)drawRing();if(talk)caption(talk.who,talk.lines[talk.i]||'',talk.t);if(menu)drawMenu()}
  if(fade>0)r('rgba(6,5,12,'+Math.min(1,fade).toFixed(2)+')',0,0,W,H);}
@@ -886,4 +898,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;lastDt=dt;
  try{update(dt);music();g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;draw();}catch(err){console.error(err)}
  requestAnimationFrame(frame);}
 fit();requestAnimationFrame(frame);
-window.__HS={get S(){return S},get P(){return P},get state(){return state},get cut(){return cut},get talk(){return talk},get menu(){return menu},setMin:m=>{S.min=m},dogs:()=>dogs,near:()=>nearest(),rq:()=>rq,ring:()=>{ring={t:12,beep:0}},get ft(){return ft},koG:()=>koGet()._.G,gen:(sp,c)=>genSesh(sp,c),rand:()=>randomSesh(),leash:id=>{const d=dogs.find(q=>q.id===id);d.leash=true;d.walkT=0},koExit:()=>koExit(),get ko(){return ko},get job(){return job},buds:()=>buds,go:(sc,x,z)=>{P.scene=sc;P.x=x;P.z=z;camPos=null;lastYard=null;dogs[0].scene=sc;dogs[0].x=x-1;dogs[0].z=z}};
+window.__HS={get S(){return S},get P(){return P},get state(){return state},get cut(){return cut},get talk(){return talk},get menu(){return menu},setMin:m=>{S.min=m},dogs:()=>dogs,near:()=>nearest(),rq:()=>rq,ring:()=>{ring={t:12,beep:0}},get ft(){return ft},koG:()=>koGet()._.G,get coop(){return coop},menus:()=>PLAYERS?PLAYERS.map((p,i)=>{const c=i===act?{menu}:p.cam;return c.menu&&c.menu.k}):[menu&&menu.k],players:()=>PLAYERS?[P,...otherPlayers()].map(q=>[q.who,q.scene,+q.x.toFixed(1),+q.z.toFixed(1)]):null,setP2:(x,z)=>{const q=act===1?P:PLAYERS[1].P;q.scene='in:home';q.x=x;q.z=z},ppl:sc=>people(sc).map(n=>n.id),gen:(sp,c)=>genSesh(sp,c),rand:()=>randomSesh(),leash:id=>{const d=dogs.find(q=>q.id===id);d.leash=true;d.walkT=0},koExit:()=>koExit(),get ko(){return ko},get job(){return job},buds:()=>buds,go:(sc,x,z)=>{P.scene=sc;P.x=x;P.z=z;camPos=null;lastYard=null;dogs[0].scene=sc;dogs[0].x=x-1;dogs[0].z=z}};
