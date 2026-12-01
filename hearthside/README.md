@@ -9,7 +9,8 @@ A cozy street game in the Sprouts TV world, played in the same real-time 3D as t
 - `src/engine3d.js`: the 3D renderer, the shapes and the cast and props, copied from Sprouts TV (`sprouts-tv/src/sprouts3d.js` on branch `claude/gifted-pascal-7d963q`). There are three small changes, each marked `HEARTHSIDE`: any dog's colours and size, and the van and hot tub can be placed anywhere.
 - `src/game.js`: the game: the street, the rooms, the people, the hangouts, the menus and the controls.
 - `src/shell.html`: the page and the touch controls.
-- `build.py`: run `python3 build.py` after editing anything in `src/` to rebuild `index.html`.
+- `src/phone.js`, `chores.js`, `home.js`, `town.js`, `extras.js`: the phone and FaceTime, lawn chores, home life, errands and shops, and everything else (Knockout on the TV, furniture, music, jobs, dogs, Louie's day, sprouts that help).
+- `build.py`: run `python3 build.py` after editing anything in `src/` to rebuild `index.html`. It also pulls in `../src/knockout.js`, so Knockout fixes reach Hearthside too.
 
 ## The street
 
@@ -42,6 +43,19 @@ The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (
 - **Couch night**: the TV, when it's just you and Erin. Blanket, a show, Louie asleep across both of you.
 - **Grow tent** (in the backyard): plant strain seeds (Marcus sends them sometimes after a FaceTime), water it each day, and harvest after three nights. Smoke it from the pocket, or give it to Marcus.
 - **Louie, evolved Shiba**: some days you come home to find him at the open fridge (he ate your snack), at your computer (he bought more coin), or watching a nature doc (do not change the channel).
+
+## Out and about
+
+- **Errands with Erin**: Erin's car is in the driveway. Between 9 AM and 7 PM, drive into town with her (Louie's head out the window). Town has six shops: grocery, nursery, pet store (treats and collars for Louie), smoke shop (strain seeds and rigs: recycler, big beaker, e-rig), thrift (caps and coats for Will) and furniture.
+- **Fixing up the house**: furniture from town (lava lamp, beanbag, aquarium, monstera, arcade cabinet, record player, Knockout poster, string lights). Use it from the pocket at home, then walk the ghost to where you want it and press A to place it (or B to cancel). Use placed furniture to pick it back up. Erin has opinions.
+- **Music**: the record player plays Lantern Lo-Fi, Couch Night or Bake-Out Funk. Marcus's place only ever plays Bake-Out Funk, and the van plays Van Radio.
+- **Knockout on the TV**: the real North Coast Knockout cartridge (`src/knockout.js`) runs on any TV. Play it, play a match against Erin or Marcus when they're over (they react either way), or bet 10 or 25 shekels on a CPU fight (a win pays double). The arcade cabinet plays it too. SWAP CARTRIDGE takes you back to the couch.
+- **Flow Pros jobs**: at the van between 9 and 4, once a day. Three mini-games at a client's place (find the leak, unclog the pipe, send it), with Marcus supervising. About 12 shekels per round, and a bonus for a clean job.
+- **Dogs**: walk any of Marcus's dogs on a leash (one at a time). Take them to the meadow for dog-park zoomies. Teach Louie tricks with treats (SIT, SPIN, HIGH FIVE, PLAY DEAD and SEND ONE, which he declines). Some days the yard dogs get zoomies.
+- **Louie's day**: he wants pate before 11 (feed him at his bed, or he will remember it), a walk in the afternoon, a nap in his sunny spot around 1 to 3, and he barks at the mail personally.
+- **Sprouts that help** (lightly): pet a sprout and it follows you. A Dew waters beds and the grow tent, a Leaf makes beds grow faster, an Ember warms the hot tub, and a Zip picks berries.
+- **Achievements**: 15 goals with shekel rewards, on the phone's GOALS tab.
+- **Dreams**: some nights Louie dreams (a giant pate can, Marcus as a cloud, running with the pack).
 
 ## Chores
 

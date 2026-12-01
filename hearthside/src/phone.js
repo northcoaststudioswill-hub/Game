@@ -67,12 +67,12 @@ function drawRing(){const t=ring.t,w=200,x=W/2-w/2,y=26+Math.round(Math.sin(time
  const pp=[['a','ANSWER'],['b','DODGE']];prompt(pp,x+w-promptW(pp)-4,y+27);}
 
 /* ---------- the phone ---------- */
-const PTABS=['CHAT','J METER','WALLET'];
-function updatePhone(){const m=menu;if(pressed('left')){m.tab=(m.tab+2)%3;SFX.blip()}if(pressed('right')){m.tab=(m.tab+1)%3;SFX.blip()}
+const PTABS=['CHAT','J METER','WALLET','GOALS'];
+function updatePhone(){const m=menu;if(pressed('left')){m.tab=(m.tab+3)%4;m.scroll=0;SFX.blip()}if(pressed('right')){m.tab=(m.tab+1)%4;m.scroll=0;SFX.blip()}if(m.tab===3){if(pressed('down'))m.scroll=Math.min(ACH.length-9,(m.scroll||0)+1);if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}
  if(pressed('up'))m.scroll=Math.min(Math.max(0,S.chat.length-1),(m.scroll||0)+1);if(pressed('down'))m.scroll=Math.max(0,(m.scroll||0)-1);
  if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}}
 function drawPhone(){const m=menu,w=190,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3,w+6,h+6);r('#0c0a14',x,y,w,h);r('#3a3050',x+w/2-16,y+3,32,3);
- let tx=x+8;PTABS.forEach((s,i)=>{const tw2=tw(s,1)+8;r(i===m.tab?'#f8e060':'#2c2440',tx,y+10,tw2,11);text(s,tx+4,y+10,1,i===m.tab?'#181020':'#d8d4e8',null);tx+=tw2+4});
+ let tx=x+6;PTABS.forEach((s,i)=>{const tw2=tw(s,1)+6;r(i===m.tab?'#f8e060':'#2c2440',tx,y+10,tw2,11);text(s,tx+3,y+10,1,i===m.tab?'#181020':'#d8d4e8',null);tx+=tw2+3});
  const top=y+26,bot=y+h-16;
  if(m.tab===0){/* newest at the bottom, like a real chat */let yy=bot;const msgs=S.chat.slice(0,S.chat.length-(m.scroll||0));
   for(let i=msgs.length-1;i>=0&&yy>top+10;i--){const c=msgs[i],ls=wrapPx(c.text,w-50,1),bh=ls.length*10+13;yy-=bh+3;if(yy<top)break;const mine=c.who==='WILL',bx=mine?x+40:x+6;
@@ -80,8 +80,9 @@ function drawPhone(){const m=menu,w=190,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3
   if(!S.chat.length)text('NO MESSAGES YET',x+10,top+10,1,'#d8d4e8',null)}
  else if(m.tab===1){text('CALLED A J TODAY',x+10,top+2,1,'#d8d4e8',null);text(String(S.j.today),x+10,top+12,5,'#f8e060',null);text('ALL TIME: '+S.j.total,x+10,top+40,1,'#fff8e0',null);
   text('LATEST REASONS',x+10,top+56,1,'#d8d4e8',null);S.j.log.slice(0,5).forEach((s,i)=>wrapPx('- '+s,w-20,1).slice(0,1).forEach(l=>text(l,x+10,top+68+i*11,1,'#fff8e0',null)))}
+ else if(m.tab===3)drawGoals(x,y,w,top);
  else{text('SHEKELS',x+10,top+2,1,'#d8d4e8',null);text('₪ '+S.shek,x+10,top+12,5,'#f8e060',null);text('SELL FROM YOUR POCKET ('+gl('y')+')',x+10,top+42,1,'#fff8e0',null);
-  Object.keys(PRICE).forEach((k,i)=>{text(ITEMS[k].n,x+10,top+56+i*10,1,'#d8d4e8',null);rtext('₪ '+PRICE[k],x+w-10,top+56+i*10,1,'#f8e060',null)})}
+  Object.keys(PRICE).slice(0,8).forEach((k,i)=>{text(ITEMS[k].n,x+10,top+56+i*10,1,'#d8d4e8',null);rtext('₪ '+PRICE[k],x+w-10,top+56+i*10,1,'#f8e060',null)})}
  text('LEFT/RIGHT: APPS   '+gl('b')+': CLOSE',x+8,y+h-12,1,'#a098b0',null);}
 
 /* ---------- the cookout bake-out ---------- */

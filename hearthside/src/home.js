@@ -64,7 +64,7 @@ function cook(item,cost,n,line){for(const k in cost)for(let i=0;i<cost[k];i++)ta
 
 /* ---------- couch nights ---------- */
 const SHOWS=["a dating show set on a houseboat","a nature doc about sprouts","old Knockout tournament replays","a baking show where everything collapses","a true crime podcast with pictures","a cartoon Louie barks at"];
-function tvMenu(){const f=friendsHere();if(f.length===1&&f[0]==='ERIN')choose('THE TV',[{l:'COUCH NIGHT WITH ERIN',f:couchNight},{l:'GAME NIGHT',f:gameNight}]);else gameNight();}
+function tvMenuOld(){const f=friendsHere();if(f.length===1&&f[0]==='ERIN')choose('THE TV',[{l:'COUCH NIGHT WITH ERIN',f:couchNight},{l:'GAME NIGHT',f:gameNight}]);else gameNight();}
 function couchNight(){const show=pick(SHOWS);S.min+=90;S.stats.couch=(S.stats.couch||0)+1;if(!S.talked.couch){S.talked.couch=1;addHeart('ERIN',1)}
  const stage=t=>{c3Person(3.25,3.05,-1.5708,Object.assign({},WILL_LOOK,{y:.12,sit:1}));c3Person(3.25,4.1,-1.5708,Object.assign({},C3ERIN,{y:.12,sit:1,up:.05}));c3Dog(2.95,3.55,-1.4,{y:.42,s:.72,sit:1,up:t>6?-.2:.15});
   c3Push();c3T(3.05,.62,3.6);c3Box(-.35,0,-1,.35,.06,1,'#9070d0','#c0a8f0');c3Pop()},cam=t=>[1.2,1.6,5.8,3,.8,3.6,48];
@@ -75,7 +75,7 @@ function couchNight(){const show=pick(SHOWS);S.min+=90;S.stats.couch=(S.stats.co
 /* ---------- the grow tent ---------- */
 function growAct(){const G=S.grow||(S.grow={st:0,wet:false,strain:''});
  if(G.st===0){if(take('kseed')){G.st=1;G.wet=false;G.strain=pick(STRAINS);SFX.pluck();toast('PLANTED '+G.strain)}else say(null,"An empty grow tent. You need strain seeds. Marcus might know a guy. Marcus IS the guy.");return}
- if(G.st===4){give('bud',2);S.budStrain=G.strain;G.st=0;SFX.ok();toast('HARVESTED 2 '+G.strain);chatPost('WILL','harvest day \u{1F33F}');later(()=>chatPost('MARCUS','BRO. save me some. or dont. J'),1200);return}
+ if(G.st===4){give('bud',2);S.budStrain=G.strain;S.stats.harvests=(S.stats.harvests||0)+1;G.st=0;SFX.ok();toast('HARVESTED 2 '+G.strain);chatPost('WILL','harvest day \u{1F33F}');later(()=>chatPost('MARCUS','BRO. save me some. or dont. J'),1200);return}
  if(!G.wet){G.wet=true;SFX.water();toast('WATERED. '+(4-G.st)+' MORE NIGHTS.')}else say(null,G.strain+'. Already watered today. The light hums.');}
 function growDay(){const G=S.grow;if(G&&G.st>0&&G.st<4&&G.wet)G.st++;if(G)G.wet=false;}
 function drawGrow(){if(Math.hypot(GROW[0]-c3CE[0],GROW[1]-c3CE[2])>34)return;const [x,z]=GROW,G=S.grow||{st:0},K='#28242c';c3Push();c3T(x,0,z);
