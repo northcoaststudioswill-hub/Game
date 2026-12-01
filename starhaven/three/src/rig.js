@@ -1026,10 +1026,10 @@
       // draw hand from the quiver over her shoulder, to the string in front, back to an anchor at her jaw, elbow up and
       // behind; her head turned back to look down the arrow. (The angles were found by measuring where the hands land.)
       const L = (a0, a1) => a0 + (a1 - a0) * raise, nock = S.clamp(1 - reach, 0, 1) * (1 - pull);
-      set('shL', L(-0.7, -1.72 - p * 0.9) + tw, 0, L(0.15, 1.04)); set('elL', L(-0.5, -0.05)); set('wrL', 0, 0, L(0, 0.15));   // the bow arm straight down the arrow, at shoulder height
+      set('shL', L(-0.7, -1.12 - p * 0.9) + tw, L(0, -0.1), L(0.15, 1.44)); set('elL', L(-0.5, -0.04)); set('wrL', 0, 0, L(0, 0.15));   // the bow arm dead level, straight down the arrow (measured against reference photos)
       if (reach > 0) { set('shR', -2.85 * reach - 1.3 * (1 - reach), -0.4 * reach, -0.25 * reach); set('elR', -2.3 * reach - 0.5 * (1 - reach)); set('wrR', 0.5 * reach); }   // up and back over her shoulder to the quiver, fingers finding a fletching
-      else { set('shR', -1.3 * nock - 0.5 * pull - p * 0.6 + tw * 0.5, 0.4 * pull, 0.55 * nock - 1.5 * pull); set('elR', -0.5 * nock - 2.6 * pull); set('wrR', 0, 0, 0.15 * pull); }   // the string in front, then back to the anchor under her jaw, the elbow drawn back behind her shoulder and a little high, in line with the arrow (measured)
-      set('chest', -p * 0.2, 0, 0); set('spine', 0, -0.85 * raise, 0); set('hips', 0, -0.3 * raise, 0); set('neck', p * 0.4, 0.84 * raise, 0); set('head', p * 0.2, 0.2 * raise, -0.06 * raise);   // side-on, but opened a little toward the eye behind her, so the T of her arms reads
+      else { set('shR', -1.3 * nock - 0.6 * pull - p * 0.6 + tw * 0.5, 0.9 * pull, 0.55 * nock - 1.5 * pull); set('elR', -0.5 * nock - 2.7 * pull); set('wrR', 0, 0, 0.15 * pull); }   // the string in front, then back to the anchor under her jaw, the elbow drawn back behind her shoulder and a little high, in line with the arrow (measured)
+      set('chest', -p * 0.2, 0, 0); set('spine', 0, -1.2 * raise, 0); set('hips', 0, -0.3 * raise, 0); set('neck', p * 0.4, 1.35 * raise, 0); set('head', p * 0.2, 0, -0.08 * raise);   // in profile to the mark, as an archer stands; the head turned over the front shoulder to look down the arrow, tipped a touch to the string
       if (!moving) { set('hipR', -0.22); set('hipL', 0.28); set('kneeL', 0.12); set('kneeR', 0.05); set('ankR', 0.1); }   // feet apart; walking, her legs keep walking
       else { const fx = Math.sin(yaw), fz = Math.cos(yaw), lat = st.vel.x * fz - st.vel.z * fx, fwd = st.vel.x * fx + st.vel.z * fz;
         if (Math.abs(lat) > Math.abs(fwd) * 1.1) { const sw2 = Math.sin(ph), dir = Math.sign(lat);   // stepping sideways while she aims: one foot out, the other gathering to it
@@ -1051,9 +1051,9 @@
     for (const n of ['R', 'L']) { const t = T['sh' + n] || ZERO, up = S.clamp(-t[0] - 0.6, 0, 2) * 0.12 + Math.abs(t[2]) * 0.1 + (m === 'idle' || !m ? Math.max(0, Math.sin(st.t * 1.7)) * 0.02 : 0); T['clav' + n] = [0, n === 'R' ? 0.04 : -0.04, n === 'R' ? -up : up]; }
     // ---- the follow-through of a shot: the string hand flies back past her ear, the bow arm stays on the mark a moment
     if ((a.release || 0) > 0 && m !== 'bow') { const r = S.smooth(Math.min(1, a.release * 1.4)), p = a.lastPitch || 0;   // the loose: she holds the line, the bow still on the mark, the string hand springing back past her ear, open; then eases out of it
-      set('shL', (-1.72 - p * 0.9) * r - 0.1 * (1 - r), 0, 1.04 * r + 0.1 * (1 - r)); set('elL', -0.05 - 0.2 * (1 - r));
-      set('shR', (-0.45 - p * 0.6) * r - 0.1 * (1 - r), 0.55 * r, -1.75 * r - 0.15 * (1 - r)); set('elR', -1.7 * r - 0.2 * (1 - r)); set('wrR', 0, 0, -0.35 * r);   // the string hand springs back past her ear, open
-      set('spine', -0.04 * r, -0.85 * r, 0); set('hips', 0, -0.3 * r, 0); set('chest', -p * 0.2 * r, 0, 0); set('neck', p * 0.4 * r, 0.84 * r, 0); set('head', 0, 0.2 * r, 0); }
+      set('shL', (-1.32 - p * 0.9) * r - 0.1 * (1 - r), -0.1 * r, 1.44 * r + 0.1 * (1 - r)); set('elL', -0.04 - 0.2 * (1 - r));
+      set('shR', (-0.5 - p * 0.6) * r - 0.1 * (1 - r), 1.0 * r, -1.75 * r - 0.15 * (1 - r)); set('elR', -1.9 * r - 0.2 * (1 - r)); set('wrR', 0, 0, -0.35 * r);   // the string hand springs back past her ear, open
+      set('spine', -0.04 * r, -1.2 * r, 0); set('hips', 0, -0.3 * r, 0); set('chest', -p * 0.2 * r, 0, 0); set('neck', p * 0.4 * r, 1.35 * r, 0); set('head', 0, 0, 0); }
     // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
     if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
       const holdD = (m === 'attack' || m === 'parry' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.32;
