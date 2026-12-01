@@ -101,10 +101,15 @@ A material also gives the sound underfoot (grass, gravel, wood, metal, water, co
 { "type": "box", "at": [...], "size": [...], "material": "brick" }     any block or ramp
 { "type": "floor", "area": [x0, z0, x1, z1], "material": "grass" }     the ground in an area (a flat skin on the floor)
 "floor": "grass"                                                         in the game file: the whole floor
+"look": "textured"   in the game file: everything gets a material from its colour and shape (walls brick,
+pavements concrete, wood colour planks, green climbable hedge, dark metal ...), city
+buildings, interiors and set pieces too; bright marks (start, finish, movers, coins) keep
+their colours; the floor is grass unless "floor" says otherwise. "grey" (or no look) keeps the
+plain greybox grid. kit.setLook('textured' | 'grey') changes it while playing.
 kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material.
 ```
 
-kit: `materials`, `paint`
+kit: `gameLook`, `materials`, `paint`, `setLook`
 
 ## render
 
@@ -423,6 +428,8 @@ turn it into a castle (maze, island, tower, rooftops, arena, town, dungeon, obst
 add a dungeon (town, arena, course) next to it               add a shop / remove the shop
 add an elder (merchant, guard, friend, stranger)             call it <name>
 another layout / new map           a new seed, same plan
+add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
+stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
 kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
 kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box).
 ```
@@ -593,6 +600,21 @@ and keeps its distance · charge: a running ram that flings · bite: a lunge. Hu
 ```
 
 kit: `enemies`, `enemy`, `enemyKind`, `noise`
+
+## find
+
+*kits · on · uses catalogue, materials, levelgen*
+
+```
+FIND: search Greybox in everyday words, offline. "wooden floor", "chair", "slippery", "enemy that shoots",
+"moving platform", "save the game", "publish as an artifact" -> the pieces, materials, things, map kinds, game-file
+sections and kit calls that do it, each with how to use it. Words are widened with a table of everyday synonyms
+(WORDS below), so it understands what people mean while they are making a game, not only the engine's own names.
+kit.find(text, n) -> [{ name, kind, what, use, score }]. tools/catalogue.js writes the same index to
+catalogue/index.json, and `node tools/find.js "wooden floor"` searches it from the command line with no browser.
+```
+
+kit: `find`, `findIndex`, `findWords`
 
 ## forms
 

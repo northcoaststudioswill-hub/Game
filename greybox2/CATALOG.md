@@ -8,7 +8,7 @@ things to put in a game file, `kit.cataloguePlace(id, x, z)` places them, `kit.c
 fills an area with matching pieces at free spots, and `kit.catalogueGame(id)` gives a game-file part (maps, weather, music).
 The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
-**485 pieces ready**, in 24 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
+**486 pieces ready**, in 24 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
 
 ## Contents
 
@@ -32,7 +32,7 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 - [Lights and healing](#lights-and-healing) (23)
 - [Items (in the hand)](#items-in-the-hand) (14)
 - [Goods (in the pouch)](#goods-in-the-pouch) (5)
-- [Whole maps](#whole-maps) (11)
+- [Whole maps](#whole-maps) (12)
 - [Weather and time](#weather-and-time) (8)
 - [Music](#music) (7)
 - [Ambience](#ambience) (6)
@@ -599,6 +599,7 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Town** | Blocks of buildings on a street grid; trees, lamps and a shop on the square. | town, city, open, shop | 48 x 48 m | `map-town` |
 | **Climbing course** | Platforms climbing into the air: gaps, ramps, moving platforms, coins and checkpoints. | course, platformer, sky, challenge | 48 x 48 m | `map-course` |
 | **Arena** | A ring of walls with cover and pillars, hearts, and enemies round the edge. | arena, fight, waves, combat | 48 x 48 m | `map-arena` |
+| **Castle with keys and a boss** | A lock-and-key dungeon: rooms from 18 templates, two doors locked with keys from side rooms, a miniboss guarding the boss key, every layout proved finishable. | castle, keep, dungeon, keys, boss, locked, fortress | 48 x 48 m | `map-keep` |
 | **Maze** | A walled maze carved from the middle: entrance in the south, goal in the middle, coins in the dead ends. | maze, puzzle, explore, walls | 48 x 48 m | `map-maze` |
 | **Hilly island** | A flat green, slopes to a wobbly shore, one mountain, trees and rocks, gems to find. | island, nature, explore, open, hills | 48 x 48 m | `map-island` |
 | **Spiral tower climb** | Platforms spiralling up round a tall core: some moving, some narrow, checkpoints, a flag on top. | tower, climb, platformer, vertical | 48 x 48 m | `map-tower` |

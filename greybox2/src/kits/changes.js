@@ -10,6 +10,8 @@
      add a dungeon (town, arena, course) next to it               add a shop / remove the shop
      add an elder (merchant, guard, friend, stranger)             call it <name>
      another layout / new map           a new seed, same plan
+     add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
+     stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
 
    kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
    kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box). */
@@ -24,6 +26,11 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
   // each rule: a pattern, what it does to the plan (returns what to say, or false if it did nothing), and the option text
   const RULES = [
     [/\b(another|new|different) (layout|map|version|level)\b|\breroll\b|\bshuffle\b/, () => 'a new layout', 'another layout', true],
+    [/\b(add |with |give it |use )?(textures?|textured|materials|brick and grass|real look)\b/, (P, m) => { if (/\bno\b|\bwithout\b|\bremove\b/.test(m.input)) { if (P.look === 'grey') return false; P.look = 'grey'; return 'plain greybox look'; } if (P.look !== 'grey') return false; P.look = 'textured'; return 'textured'; }, 'add textures'],
+    [/\b(wooden|wood|stone|brick|cobble|cobblestone|metal|steel|tiled|marble|hedge|concrete|ice|icy|sand|sandy|grass|grassy|carpet|carpeted|dirt|muddy|lava|asphalt)\s+(walls?|floors?|ground|paths?|streets?|castle|tower|maze|buildings?)\b/,
+      (P, m) => { const M = { wooden: 'planks', wood: 'planks', stone: 'stone', brick: 'brick', cobble: 'cobble', cobblestone: 'cobble', metal: 'metal', steel: 'metal', tiled: 'tiles', marble: 'tiles', hedge: 'hedge', concrete: 'concrete', ice: 'ice', icy: 'ice', sand: 'sand', sandy: 'sand', grass: 'grass', grassy: 'grass', carpet: 'carpet', carpeted: 'carpet', dirt: 'dirt', muddy: 'dirt', lava: 'lava', asphalt: 'asphalt' }[m[1]];
+        P.look = 'textured'; if (/floor|ground|path|street/.test(m[2])) { if (P.floorMat === M) return false; P.floorMat = M; return M + ' floor'; } if (P.wallMat === M) return false; P.wallMat = M; return M + ' walls'; }, 'stone walls'],
+    [/\b(grey ?box (style|look)|plain grey|blockout|untextured|whitebox)\b/, (P) => { if (P.look === 'grey') return false; P.look = 'grey'; return 'plain greybox look'; }, 'make it greybox style'],
     [/\b(call|name|title) it\s+["“']?([^"”',.]+)/, (P, m) => { P.title = m[2].trim().replace(/\b[a-z]/g, (c) => c.toUpperCase()).slice(0, 40); return 'called ' + P.title; }, 'call it ...'],
     [/\b(much )?(harder|tougher|more difficult|more challenging)\b/, (P) => { const was = P.difficulty; P.difficulty = UP[P.difficulty]; return was !== P.difficulty && 'harder'; }, 'make it harder'],
     [/\b(easier|simpler|less difficult|gentler)\b/, (P) => { const was = P.difficulty; P.difficulty = DOWN[P.difficulty]; return was !== P.difficulty && 'easier'; }, 'make it easier'],
@@ -42,7 +49,7 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(in the )?(daytime|day time|noon|midday)\b|\bduring the day\b/, (P) => { P.hour = 12; return 'daytime'; }, 'in the daytime'],
     [/\b(storm|stormy|thunder)\b/, (P) => { P.weather = 'storm'; return 'storm'; }, 'in a storm'],
     [/\b(rain|rainy|raining|wet)\b/, (P) => { P.weather = 'rain'; return 'rain'; }, 'in the rain'],
-    [/\b(snow|snowy|winter|icy)\b/, (P) => { P.weather = 'snow'; return 'snow'; }, 'in the snow'],
+    [/\b(snow|snowy|winter)\b/, (P) => { P.weather = 'snow'; return 'snow'; }, 'in the snow'],
     [/\b(fog|foggy|mist|misty)\b/, (P) => { P.weather = 'fog'; return 'fog'; }, 'in fog'],
     [/\b(clear|sunny|no rain|no weather|nice weather)\b/, (P) => { P.weather = 'clear'; return 'clear skies'; }, 'clear skies'],
     [/\b(spooky|spookier|scary|scarier|creepy|creepier|dark|darker|haunted)\b/, (P) => { P.mood = 'dark'; P.music = musicFor(P); return 'spooky'; }, 'make it spooky'],

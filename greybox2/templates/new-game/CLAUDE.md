@@ -1,24 +1,57 @@
 # A Greybox 2 game: map for Claude
 
 This folder is one game built on Greybox 2, with its own copy of the engine (`greybox.js`, `vendor/`). The engine's
-source, tests and tools live in the Greybox 2 folder (`Game/greybox2/` in the owner's repo). Its CLAUDE.md explains
-how the engine is built.
+source, tests and tools live in the Greybox 2 folder (`Game/greybox2/` in the owner's repo); its CLAUDE.md explains
+how the engine is built. The owner plays on an iPhone: everything must work by touch, controller and keyboard.
 
-- **KITS.md** lists every engine module: what it does, what it reads from the game file, the things it adds, and
-  its `greybox.kit` calls. Read it instead of `greybox.js`.
-- **game.greybox.js** is the game: title, hero, cast, modules, settings, things, missions, triggers, quests,
-  economy, menus, side panel and looks. Change this first.
-- **game.js** is code for what data can't say. It runs after the game file is built, with `window.greybox.kit`.
-- Open `index.html` to play. To check it, load it in Playwright, step it with `greybox.test.step(n)`, and take
-  screenshots, at iPhone size too.
-- Engine changes belong in Greybox 2, so every game gets them. Copy a newer `greybox.js` in to upgrade this game.
+## Find before you build
 
-## Publishing as a Claude artifact
+Greybox already has most things. Look before writing code:
+- `node find.js "what you want"`: an offline search in everyday words ("wooden floor", "chair", "slippery",
+  "enemy that shoots", "moving platform", "save the game", "publish as an artifact"). It prints the piece, material,
+  thing, map kind, game-file section or kit call that does it, and how to use it. In the game: `greybox.kit.find(text)`.
+- **CATALOG.md**: every piece there is to place (about 480: bodies, creatures, enemies, people, floors, ground,
+  things to play on, locks and hazards, props, furniture, rooms, street details, buildings, set pieces, nature,
+  water, lights, items, goods, whole maps, weather, music, ambience), each with its id.
+  `greybox.kit.catalogueSpec(id, x, z)` gives the things for the game file; `kit.catalogueDress({ area, tags, n })`
+  fills an area with matching pieces at free spots.
+- **KITS.md**: every engine module, what it reads from the game file, the things it adds and its kit calls. Read it
+  instead of `greybox.js`.
 
-Do not hand-edit the page for an artifact. Run `python3 ship.py .` in the game folder: it writes `artifact.html`, one
-file with the engine, three.js, the game file, game.js and small sound/model files all inline, in the shape an
-artifact publishes as it is. It also checks game.js and the game file for what an artifact does not allow (alert,
-confirm, prompt, window.open, download links, scripts or files from other sites, unguarded localStorage ...) and says
-what to write instead; fix those in game.js, not in the artifact. Then publish `artifact.html` with the Artifact tool
-and `capabilities: {"downloads": true}` (Save file, Report a problem and Get the HTML use it). Saving files in game
-code: `greybox.kit` games call `greybox.gb.ui.saveFile(name, text, type)`, which works in an artifact and outside one.
+## The game
+
+- **game.greybox.js** is the game: title, look, floor, hero, cast, modules, settings, things, generate, missions,
+  triggers, quests, achievements, economy, health, enemies, hud, menus, side panel, weather, music, looks.
+  Change this first. **game.js** is code for what data can't say (it runs with `window.greybox.kit`).
+- **Look:** `"look": "textured"` gives every block a material from its colour and shape (walls brick or stone, wood
+  colour planks, green climbable hedge, pavements concrete, lawns grass), city buildings and interiors too; bright
+  marks (start, finish, movers, keys, coins) keep their colours. `"look": "grey"` is the plain greybox grid.
+  `"floor": "grass"` (sand, stone, cobble, planks, tiles, carpet, asphalt, snow, ice, dirt ...) is the ground.
+  Any block or ramp can say `"material": "brick"`; `{ "type": "floor", "area": [x0, z0, x1, z1], "material": "sand" }`
+  is a patch of ground. Materials also set the footstep sound. `kit.materials()` lists all 19.
+- **Whole levels:** `"generate": { "kind": "keep", "seed": 3 }`. Kinds: dungeon, keep (castle: keys, miniboss, boss,
+  always finishable), maze, town, island, arena, course, tower, rooftops, skycourse, obstacle (45 ready courses:
+  `kit.obstacleCourses()`). Each comes in its own materials.
+- **Brought in from the owner's other games** (described without names or stories): 212 props and 20 furnished
+  groups (`{ "type": "piece", "prop": id }`, `{ "type": "pieceset", "set": id }`), 34 body types and 22 creatures
+  (catalogue), 98 poses (`kit.strikePose(id, character)`), city building types and set pieces.
+- **From a sentence:** `kit.pitchToGame(text)` makes a whole game file; `kit.changePlan(plan, text)` changes it in
+  plain words ("harder, add spiders, at night, stone walls"). The Studio page (studio.html) does both for the owner.
+
+## Check it, then ship it
+
+- `node ../../greybox2/tests/check_game.js .` lists problems in plain words; in the game, Menu > Check game.
+- `node ../../greybox2/tests/play_game.js .` plays it by its quests; `tests/photo_booth.js .` takes pictures. Look at
+  them (at iPhone size too) before saying something looks right.
+- **Publishing as a Claude artifact:** do not hand-edit the page. `python3 ship.py .` writes `artifact.html`: one
+  file with the engine, three.js, the game file, game.js and small sound/model files inline, in the shape an artifact
+  publishes as it is. It also checks game.js and the game file for what an artifact does not allow (alert, confirm,
+  prompt, window.open, download links, scripts or files from other sites, unguarded localStorage ...) and says what
+  to write instead; fix those in game.js. Publish `artifact.html` with `capabilities: {"downloads": true}`.
+- Saving a file from game code: `greybox.gb.ui.saveFile(name, text, type)` (works in an artifact and outside one).
+
+## Keeping up with the engine
+
+Engine changes belong in Greybox 2, so every game gets them. To bring this game up to the newest engine without
+touching the game: `python3 ../../greybox2/tools/update_game.py .` (it copies greybox.js, vendor, KITS.md,
+CATALOG.md, ship.py, find.js and the search index, and says what new things the game could switch on).

@@ -163,6 +163,7 @@ GB.module('catalogue', { needs: ['level'], uses: ['materials', 'setpieces', 'lib
     town: ['Town', 'Blocks of buildings on a street grid; trees, lamps and a shop on the square.', ['town', 'city', 'open', 'shop']],
     course: ['Climbing course', 'Platforms climbing into the air: gaps, ramps, moving platforms, coins and checkpoints.', ['course', 'platformer', 'sky', 'challenge']],
     arena: ['Arena', 'A ring of walls with cover and pillars, hearts, and enemies round the edge.', ['arena', 'fight', 'waves', 'combat']],
+    keep: ['Castle with keys and a boss', 'A lock-and-key dungeon: rooms from 18 templates, two doors locked with keys from side rooms, a miniboss guarding the boss key, every layout proved finishable.', ['castle', 'keep', 'dungeon', 'keys', 'boss', 'locked', 'fortress']],
     maze: ['Maze', 'A walled maze carved from the middle: entrance in the south, goal in the middle, coins in the dead ends.', ['maze', 'puzzle', 'explore', 'walls']],
     island: ['Hilly island', 'A flat green, slopes to a wobbly shore, one mountain, trees and rocks, gems to find.', ['island', 'nature', 'explore', 'open', 'hills']],
     tower: ['Spiral tower climb', 'Platforms spiralling up round a tall core: some moving, some narrow, checkpoints, a flag on top.', ['tower', 'climb', 'platformer', 'vertical']],

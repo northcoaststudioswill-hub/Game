@@ -7,6 +7,11 @@
      { "type": "box", "at": [...], "size": [...], "material": "brick" }     any block or ramp
      { "type": "floor", "area": [x0, z0, x1, z1], "material": "grass" }     the ground in an area (a flat skin on the floor)
      "floor": "grass"                                                         in the game file: the whole floor
+     "look": "textured"   in the game file: everything gets a material from its colour and shape (walls brick,
+                          pavements concrete, wood colour planks, green climbable hedge, dark metal ...), city
+                          buildings, interiors and set pieces too; bright marks (start, finish, movers, coins) keep
+                          their colours; the floor is grass unless "floor" says otherwise. "grey" (or no look) keeps the
+                          plain greybox grid. kit.setLook('textured' | 'grey') changes it while playing.
    kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material. */
 GB.module('materials', { needs: ['render', 'level'] }, (gb) => {
   const L = gb.level, T = THREE;
@@ -78,12 +83,39 @@ GB.module('materials', { needs: ['render', 'level'] }, (gb) => {
     return { mesh };
   }
   gb.thing('floor', { label: 'Floor', fields: { material: Object.keys(DRAW) }, place: (s) => floor(s), remove: (h) => { const j = L.levelMeshes.indexOf(h.mesh); if (j >= 0) L.levelMeshes.splice(j, 1); gb.render.dispose(h.mesh); } });
+  // ---- the look: every level mesh in a material picked from its colour and shape
+  const BY_COLOR = { 0x9aa0a7: 'concrete', 0xbcc1c7: 'concrete', 0x7b8189: 'metal', 0xc7ab8a: 'planks', 0x8fa6ba: 'tiles', 0x86a873: 'hedge', 0x9c8466: 'cobble', 0x8c9299: 'cobble',
+    0xb0b5bb: 'concrete', 0xa7ad9b: 'grass', 0x9e978a: 'dirt', 0xb4baa8: 'meadow', 0x8f949a: 'metal', 0x9a9389: 'stone', 0x8a8f96: 'stone', 0x7fae5a: 'grass', 0xd9c48f: 'sand', 0xc4ccd4: 'concrete', 0x9fa8b3: 'concrete', 0x8d949c: 'stone', 0x7d8a96: 'stone', 0x9a8f84: 'stone', 0x8b6f4e: 'planks', 0xb9b1a3: 'brick', 0x9a6a5a: 'brick' };
+  const LOOK = { on: false, swapped: [] };
+  function pick(mesh) {
+    const m = mesh.material; if (!m || !m.color || Array.isArray(m)) return null;
+    const hex = m.color.getHex(), c = m.color, sat = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
+    if (L.mat(hex) !== m) return null;                       // already its own material (a texture, glass, water ...)
+    const p = mesh.geometry && mesh.geometry.parameters, tall = p && p.height >= 3 && Math.max(p.width, p.depth) >= 3, flat = p && p.height <= 0.35 && Math.max(p.width || 0, p.depth || 0) >= 2;
+    if (BY_COLOR[hex] && !(tall && BY_COLOR[hex] === 'concrete')) return BY_COLOR[hex];
+    if (sat > 0.22) return null;                             // a bright mark: start, finish, movers, keys
+    return tall ? 'brick' : flat ? 'concrete' : 'concrete';
+  }
+  function dressMesh(mesh) {
+    if (!LOOK.on || !mesh || mesh.userData.look) return;
+    const name = pick(mesh); if (!name) return;
+    mesh.userData.look = { was: mesh.material }; mesh.material = material(name); LOOK.swapped.push(mesh);
+  }
+  function setLook(look) {
+    LOOK.on = look === 'textured';
+    if (LOOK.on) for (const mesh of L.levelMeshes) dressMesh(mesh);
+    else { for (const mesh of LOOK.swapped) if (mesh.userData.look) { mesh.material = mesh.userData.look.was; delete mesh.userData.look; } LOOK.swapped.length = 0; }
+    return LOOK.on ? 'textured' : 'grey';
+  }
+  gb.on('levelMesh', (mesh) => { if (LOOK.on) dressMesh(mesh); });
+  if (gb.config.look === 'textured') LOOK.on = true;
   // the whole floor, from the game file
   gb.on('started', () => {
-    const f = gb.config.floor; if (!f) return;
+    for (const mesh of L.levelMeshes) dressMesh(mesh);   // what was built before the look was read
+    const f = gb.config.floor || (LOOK.on ? 'grass' : null); if (!f) return;
     const r = L.room;
     gb.place({ type: 'floor', area: [r.x0, r.z0, r.x1, r.z1], material: typeof f === 'string' ? f : f.material, layer: -1 }, { record: false });
   });
-  return { material, paint, SURFACE, names: () => Object.keys(DRAW),
-    kit: { materials: () => Object.keys(DRAW), paint: (h, name) => { const r = gb.placed().find((q) => q.spec === h || q.handle === h); if (r) r.spec.material = name; return paint(r ? r.handle : h, name); } } };
+  return { material, paint, setLook, SURFACE, names: () => Object.keys(DRAW),
+    kit: { materials: () => Object.keys(DRAW), setLook: (look) => setLook(look), gameLook: () => (LOOK.on ? 'textured' : 'grey'), paint: (h, name) => { const r = gb.placed().find((q) => q.spec === h || q.handle === h); if (r) r.spec.material = name; return paint(r ? r.handle : h, name); } } };
 });

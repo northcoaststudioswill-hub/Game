@@ -78,6 +78,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       : has(lower, ['fog', 'foggy', 'mist', 'misty']) ? 'fog' : has(lower, ['cloudy', 'overcast']) ? 'cloudy' : 'clear';
     P.hour = has(lower, ['midnight', 'night', 'nighttime', 'moonlit', 'moon']) ? 22 : has(lower, ['evening', 'sunset', 'dusk', 'twilight']) ? 19 : has(lower, ['dawn', 'sunrise', 'morning']) ? 7 : 12;
     P.dayCycle = /day\s*(and|\/|-|&)\s*night|time of day|day cycle/.test(lower);
+    const MAT = { wooden: 'planks', wood: 'planks', plank: 'planks', planks: 'planks', stone: 'stone', brick: 'brick', cobble: 'cobble', cobblestone: 'cobble', grass: 'grass', grassy: 'grass', sand: 'sand', sandy: 'sand',
+      snowy: 'snow', ice: 'ice', icy: 'ice', metal: 'metal', steel: 'metal', tiled: 'tiles', tile: 'tiles', carpet: 'carpet', carpeted: 'carpet', hedge: 'hedge', dirt: 'dirt', muddy: 'dirt', concrete: 'concrete', asphalt: 'asphalt', lava: 'lava', marble: 'tiles' };
+    const firstMat = (re) => { for (const m of lower.matchAll(re)) if (MAT[m[1]]) return MAT[m[1]]; return null; };
+    P.wallMat = firstMat(/\b([a-z]+)\s+(?:walls?|castle|tower|maze|buildings?|blocks?)\b/g); P.floorMat = firstMat(/\b([a-z]+)\s+(?:floors?|ground|paths?|streets?)\b/g);
+    P.look = /\b(grey ?box style|greybox look|plain grey|untextured|no textures|blockout|whitebox)\b/.test(lower) ? 'grey' : 'textured';
     P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
     if (!P.title) P.title = autoTitle(P, lower);
     P.subtitle = ((t.match(/^[^.!?]*[.!?]?/) || [''])[0] || '').trim().slice(0, 90);   // the first sentence
@@ -255,8 +260,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
+    // the materials the words asked for: walls and floors (on top of what the level generator chose)
+    if (P.look !== 'grey') {
+      if (P.wallMat) for (const q of things) if ((q.type === 'box' || q.type === 'ramp') && q.material) q.material = P.wallMat;
+      if (P.floorMat) { const fl = things.filter((q) => q.type === 'floor'); if (fl.length) fl.forEach((q) => { q.material = P.floorMat; }); else { const e = main.extent; things.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: P.floorMat }); } }
+      if (P.wallMat || P.floorMat) add('Materials', [P.wallMat && P.wallMat + ' walls', P.floorMat && P.floorMat + ' floor'].filter(Boolean).join(', '));
+    }
     const game = {
-      format: 1, title: P.title, pitch: P.text || undefined, spawn: main.start, room, hero, cast, modules,
+      format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
       economy, music, weather, daynight, tutorial: {}, quests, dialogues, things,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),

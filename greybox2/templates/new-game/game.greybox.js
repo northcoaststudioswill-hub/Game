@@ -1,6 +1,8 @@
 window.GREYBOX_GAME = {
  "format": 1,
  "title": "New Game",
+ "look": "textured",
+ "floor": "grass",
  "hero": {
   "body": "woman"
  },
