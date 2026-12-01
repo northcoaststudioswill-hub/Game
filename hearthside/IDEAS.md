@@ -53,7 +53,7 @@ These are the ideas Will picked from the idea cards. They're in the order picked
 
 Will said "start" after round 7, so the list is closed for now.
 
-- **Batch 1 (building now):** the phone (group chat, wallet, J meter), Marcus's FaceTime calls (answer or dodge, dabs over video), shekels with selling, Marcus's reduced presence (fixing the house, bake-outs), cookout bake-outs, Prince, Cheech and the slow dog, and Louie judging everyone.
+- **Batch 1 (built):** the phone (group chat, wallet, J meter), Marcus's FaceTime calls (answer or dodge, dabs over video), shekels with selling, Marcus's reduced presence (fixing the house, bake-outs), cookout bake-outs, Prince, Cheech and the slow dog, and Louie judging everyone.
 - **Later:** everything else on the list, in whatever order Will picks.
 
 ## Passed on

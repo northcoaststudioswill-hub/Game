@@ -29,6 +29,12 @@ Marcus has six dogs: Bear, Biscuit, Nova, Tank, Peanut and Diesel. They're in hi
 
 Everyone keeps a schedule (`SCHED`). Marcus is out on a Flow Pros job during the day, so the truck is gone then. In the evening he's in his yard by the tub. Derek is always in the van door, and asleep in the van after midnight. After dark the crew comes over for game night: to your place on odd days and to Marcus's on even days. Ranger lights the campfire at sundown. Erin waters the garden in the morning and watches the moonblooms at dusk.
 
+## The phone and Marcus
+
+Marcus isn't around much in person. Mostly he FaceTimes. A call rings a few times a day: answer it (A) and he pitches a business idea, calls you a J, and you both take a dab over video. Dodge it (B) and he spams the crew chat, and sometimes Louie answers instead. He comes over in person on some mornings to fix your plumbing (every third day). Every fourth day is a cookout bake-out at his place in the evening: use his grill. The phone has the crew chat, the J meter (times called a J, and why) and the wallet (shekels). Sell flowers, berries and snacks for shekels from the pocket with Y.
+
+The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (slow) are Will's. BISCUIT, NOVA and PEANUT are placeholder names.
+
 ## Things to do
 
 - **Talk** to everyone once a day for a heart. **Gifts**: open your pocket next to someone. Everyone loves certain items.
@@ -50,7 +56,8 @@ Everyone keeps a schedule (`SCHED`). Marcus is out on a Flow Pros job during the
 | Go in / out | Up at a door | Up at a door | Stick up at a door |
 | Talk, use, pet | Z / Space / Enter | A | A, or tap the screen |
 | Run (hold), back | X / Shift | B | B |
-| Pocket, gifts | C / I | X / View | X / Pocket |
+| Pocket, gifts, sell (Y in the pocket) | C | X | X |
+| Phone (chat, J meter, wallet) | I / Tab | View | Phone |
 | Call Louie | V | Y | Y |
 | Turn the camera | Q / E | LB / RB | |
 | Menu | Esc | Menu | Menu |
