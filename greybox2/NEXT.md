@@ -319,3 +319,7 @@ More decisions (same day):
   sidekick", "a dog that follows you"), goals ("save the princess", "escape the city", "win the race") and mixed places
   ("a snowy city", "a desert dungeon", "a jungle temple").
 - Trees, rocks and buildings from the owner's games dress every generated map once they're in (biome sets, always).
+- After finishing a generated game: you can keep building it (add to it, extend it), not a fixed ending.
+- Every generated game has a play mode and a dev mode (dev: the editor, change-it box, tools; play: just the game).
+- Difficulty comes from the words ("easy", "hard", "for kids").
+- Extras (collectibles, achievements, sidekick, photo mode) only when the prompt asks for them.
