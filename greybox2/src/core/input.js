@@ -50,6 +50,7 @@ GB.module('input', { needs: ['ui', 'render'] }, (gb, me) => {
   window.addEventListener('keydown', (e) => {
     if (CAPTURE.fn && !e.repeat) { const f = CAPTURE.fn; CAPTURE.fn = null; e.preventDefault(); e.stopPropagation(); f({ key: e.code }); return; }
     if (e.metaKey || e.altKey) return;
+    const tg = e.target; if (tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;   // typing in a box is not playing
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);

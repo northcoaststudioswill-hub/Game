@@ -1287,20 +1287,18 @@ kit: `stilts`, `stretch`
 *kits · off (switch on) · needs ui, input · uses pitch, checker, menus*
 
 ```
-STUDIO: the Greybox main page. Describe a game, tap Create, and two versions are made with the kits (kits/pitch),
-each with a little map of its level; play one right here, remix it, or save it as one HTML file that opens anywhere.
-Simple    a prompt box. Under it, what Greybox understood (place, foes, mood, weather, time, difficulty), and a
-note when the words ask for something it cannot build yet (it makes the nearest thing it can).
-Custom    chips for each of those, written into the prompt as you tap them.
-Ideas     "Inspire me" and the idea chips only put together things Greybox can really build.
-Library   every game made here, newest first: play, remix, save as HTML, delete (kept on this device).
-The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the library
+STUDIO: the Greybox main page. One box: describe a game and tap Create. Two versions are made with the kits
+(kits/pitch), each with a little map of its level; play one right here, or save it as one HTML file that opens
+anywhere. While you type, faded options finish the sentence with things Greybox can really build (a place, then
+foes, weather, time, difficulty); tap one, or press Tab or the right arrow, to take it. Enter creates. Games made
+here are kept on this device, newest first.
+The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the games
 in "greybox2-studio-library". kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
-kit.studioCreate(text) -> two versions, kit.studioIdeas(n, seed) -> ideas, kit.studioUnderstand(text),
-kit.studioHtml(game) -> the game as one HTML page.
+kit.studioCreate(text) -> two versions, kit.studioSuggest(text) -> the options for what is typed so far,
+kit.studioAccept(text, option) -> the text with it put in, kit.studioHtml(game) -> the game as one HTML page.
 ```
 
-kit: `studioBuild`, `studioCreate`, `studioHome`, `studioHtml`, `studioIdeas`, `studioUnderstand`
+kit: `studioAccept`, `studioBuild`, `studioCreate`, `studioHome`, `studioHtml`, `studioSuggest`
 
 ## tail
 
