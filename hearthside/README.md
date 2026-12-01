@@ -57,6 +57,10 @@ The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (
 - **Achievements**: 15 goals with shekel rewards, on the phone's GOALS tab.
 - **Dreams**: some nights Louie dreams (a giant pate can, Marcus as a cloud, running with the pack).
 
+## Sav
+
+Sav (from Grok Fable Astra, and the sitcom) lives in the house at the west end: Sav's Place, with a SOLD sign out front, a staged patio and planters out back, and a recording studio inside. He sells houses and makes music on the side. He's a normal guy, and he doesn't smoke, so he's never in a sesh (give him bud and he'll tell you to hydrate). His day: home in the morning, out front for showings until noon, gone from 12 to 3 ("I got a showing at three"), by the Lantern in the afternoon, in his studio from 6 to 9 PM, then the couch. His lines are his own from Astra: "You good? For real?", "Hydrate.", "3 bed 2 bath, nice yard. No portals.", and what he thinks of Marcus, Derek, Will, Erin and Louie. Talk to him twice in the studio in the evening and he plays you a track from his tape (one a day, seven in all: Closing Costs, Open House, Escrow, 3 Bed 2 Bath, Comps, Curb Appeal, Final Walkthrough). The tape then shows up on your record player. He loves pasta, pancakes, sunflowers and daisies.
+
 ## Seshes
 
 Every sesh is generated fresh, as a live 3D scene. There are 12 spots: your couch, Marcus's couch, the van, the hot tub, the grill, the old couch on Derek's lot, the bench by the Lantern (at night, with Thornback watching), the meadow at golden hour, Ranger's campfire, the pond at dusk, your backyard bench, and a hotbox in Erin's car. The crew is whoever makes sense for the spot. The lines are put together from each character's voice: the opener, who loads the rig, everyone's hit (with a close-up and the torch glow), a couple of high thoughts (Marcus's business ideas, Will's dev brain, Erin and the moonblooms, Ranger and the stars, Derek and the van), Marcus calling Will a J, Erin shutting Marcus down, and side comments from Louie, Thornback, the dogs or the sprouts. Then a closer.

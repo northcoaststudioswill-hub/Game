@@ -91,7 +91,7 @@ const TRACKS=[{n:'LANTERN LO-FI',ch:[[53,57,60,64],[52,55,59,62],[50,53,57,60],[
  {n:'BAKE-OUT FUNK',ch:[[40,47,52,55],[43,50,55,58],[45,52,57,60],[38,45,50,53]],bpm:100,lead:'square'},
  {n:'VAN RADIO',ch:[[45,52,57,60],[48,55,60,64],[43,50,55,59],[41,48,53,57]],bpm:90,lead:'sawtooth'}];
 function curTrack(){if(P&&state==='play'){if(P.scene==='in:marcus')return TRACKS[2];if(P.scene==='out'&&Math.hypot(P.x-VAN[0],P.z-VAN[1])<6&&!asleep('DEREK',hour()))return TRACKS[3]}return TRACKS[(S&&S.track)||0];}
-function recordMenu(){choose('THE RECORD PLAYER',TRACKS.slice(0,3).map((t,i)=>({l:t.n,r:(S.track||0)===i?'ON':'',f:()=>{S.track=i;toast('NOW PLAYING: '+t.n);if(dogs[0].scene===P.scene)dogs[0].say={s:i===1?'zzz':'♪',t:2}}})).concat([{l:'TURN THE MUSIC DOWN',f:()=>{opts.music=Math.max(0,opts.music-3);setVol();saveOpts()}}]));}
+function recordMenu(){choose('THE RECORD PLAYER',TRACKS.slice(0,(S.savTape||[]).length?5:3).filter((t,i)=>i!==3).map((t,i0)=>{const i=TRACKS.indexOf(t);return t}).map((t)=>{const i=TRACKS.indexOf(t);return({l:t.n,r:(S.track||0)===i?'ON':'',f:()=>{S.track=i;toast('NOW PLAYING: '+t.n);if(dogs[0].scene===P.scene)dogs[0].say={s:i===1?'zzz':'♪',t:2}}})}).concat([{l:'TURN THE MUSIC DOWN',f:()=>{opts.music=Math.max(0,opts.music-3);setVol();saveOpts()}}]));}
 
 /* ---------- 4. Flow Pros jobs ---------- */
 let job=null;
