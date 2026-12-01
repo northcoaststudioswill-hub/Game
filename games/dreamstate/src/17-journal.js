@@ -65,7 +65,7 @@
       });
     }
     function awake() { showTitle(false); }
-    const hideLetter = () => { letter.hidden = true; letterOpen = false; };
+    const hideLetter = () => { letter.hidden = true; letterOpen = false; cap.classList.remove('on'); cap.hidden = true; };
     return { title: showTitle, caption, letter: showLetter, hideLetter, bindTitle, titleScene, awake, placeCard: (P, m, known) => { if (ds.dev) ds.dev.refresh(); } };
   });
 

@@ -22,6 +22,8 @@
     input.action('dsWake', { keys: ['Escape', 'Backspace'], pad: 9, held: true, players: 'one', hint: 'hold to wake' });
     for (const n of ['kick', 'flop', 'reset', 'emote', 'emoteNext', 'walk', 'controls']) input.action(n, { when: () => false });
 
+    // Falls in a dream never hurt: landings are soaked up (arriving from the sky, stepping off stairs into it).
+    if (gb.motion.hook) gb.motion.hook('landSoft', (c) => c === hero ? 5 : 0);
     // Hide the hero's body (first person) every frame: other code may show it again.
     const hideBody = () => { hero.rig.visible = false; };
 

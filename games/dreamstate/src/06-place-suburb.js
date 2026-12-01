@@ -227,7 +227,7 @@
       const fr = w.box(-20.4, 0, z + 3, 0.8, 2.1, 2.4, w.mat('metal', { c: 0xe8f0f4 }), { dyn: true });
       if (fr) w.touch(fr, { key: 'suburb:cooler', verb: 'open', motifs: ['cold', 'light', 'shop'], use: () => ds.director.link({ kind: 'cold', motifs: ['cold'], key: 'suburb:cooler', label: 'opened the drinks cabinet' }) });
       // outside: the vending machine and the phone booth
-      const vm = ds.env.P.vending(w, -x0 + 1.2, z - 5.2, -Math.PI / 2, 0x2a6ad8, 'NIGHT\nSODA');
+      const vm = ds.env.P.vending(w, -x0 + 1.2, z - 5.2, Math.PI / 2, 0x2a6ad8, 'NIGHT\nSODA');
       w.touch(vm, { key: 'suburb:vending', verb: 'touch', motifs: ['machine', 'light', 'shop'], use: () => { ds.audio.play('thud', { at: vm.position }); ds.director.link({ kind: 'thing', motifs: ['machine', 'light', 'shop'], key: 'suburb:vending', delay: 1.2, label: 'bought something from a machine' }); } });
       ds.anomaly.phoneBooth(w, -6.6, z + 7.2, { key: 'suburb:phone' });
     }
