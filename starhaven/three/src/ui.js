@@ -157,7 +157,29 @@
     });
   };
   // a page of her journal: a drawing and a few words, for the moments that should be still
+  // a card's picture, when a scene has not drawn its own: the place it belongs to, painted (a skyline under stars, the
+  // wood, the wall, the Library's stacks, a dawn, the Umbra), with a gold rule and a little star, in the storybook's manner
+  function cardArt(title) {
+    const T = (title || '').toUpperCase(), kind = /RING|FIVE|TETHER|ROOF|STARHAVEN|CHAPTER 1|ASHES|EVENING/.test(T) ? 'city' : /WALL|HOUND/.test(T) ? 'wall' : /LIBRARY|WORD/.test(T) ? 'stacks' : /DAWN|FIRST LIGHT|HORIZON|AURELLE/.test(T) ? 'dawn' : /UMBRA|DARK|CLIMB|FLIGHT/.test(T) ? 'umbra' : /ASH YARD|INTERLUDE/.test(T) ? 'ash' : 'wood';
+    return (g, w, h) => {
+      const skies = { city: ['#141236', '#3a2c6a', '#8a5a8a'], wall: ['#0e1030', '#2a2a5a', '#5a4a7a'], stacks: ['#2a1a20', '#5a3a2a', '#8a6a3a'], dawn: ['#6a7ad8', '#f0b8c8', '#ffe0a8'], umbra: ['#05040c', '#1a1038', '#3a1a5a'], ash: ['#140a14', '#3a1a1a', '#7a3a2a'], wood: ['#1a2448', '#4a5a98', '#b8b8e0'] }[kind];
+      const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, skies[0]); sky.addColorStop(0.6, skies[1]); sky.addColorStop(1, skies[2]); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+      if (kind !== 'dawn' && kind !== 'stacks') for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,246,220,${0.3 + rnd() * 0.6})`; const s = rnd() < 0.1 ? 2 : 1; g.fillRect(rnd() * w, rnd() * h * 0.6, s, s); }
+      const sil = kind === 'dawn' ? '#c88a8a' : kind === 'stacks' ? '#2a1812' : kind === 'ash' ? '#1a0c0c' : '#0c0a1e';
+      g.fillStyle = sil;
+      if (kind === 'city' || kind === 'ash') { for (let x = 0; x < w; x += 22 + rnd() * 18) { const bh = h * (0.18 + rnd() * 0.28), bw = 18 + rnd() * 16; g.fillRect(x, h - bh, bw, bh); g.beginPath(); g.moveTo(x - 2, h - bh); g.lineTo(x + bw / 2, h - bh - 14); g.lineTo(x + bw + 2, h - bh); g.fill();
+          g.fillStyle = kind === 'ash' ? '#ff8a3a' : '#ffd27a'; for (let k = 0; k < 3; k++) if (rnd() < 0.6) g.fillRect(x + 4 + rnd() * (bw - 8), h - bh + 8 + rnd() * (bh - 16), 3, 4); g.fillStyle = sil; }
+        g.fillRect(w * 0.62, h * 0.22, 16, h * 0.5); g.beginPath(); g.moveTo(w * 0.62 - 6, h * 0.22); g.lineTo(w * 0.62 + 8, h * 0.08); g.lineTo(w * 0.62 + 22, h * 0.22); g.fill(); }
+      else if (kind === 'wall') { g.fillRect(0, h * 0.62, w, h * 0.38); for (let x = 0; x < w; x += 18) g.fillRect(x, h * 0.56, 10, h * 0.08); for (const x of [w * 0.1, w * 0.85]) g.fillRect(x, h * 0.3, 30, h * 0.4); g.fillStyle = '#ffb060'; for (let i = 0; i < 6; i++) g.fillRect(30 + i * w / 6, h * 0.58, 4, 4); }
+      else if (kind === 'stacks') { for (let row = 0; row < 3; row++) for (let x = 0; x < w; x += 6 + rnd() * 6) { g.fillStyle = ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#3a5a3a', '#4a2a5a'][Math.floor(rnd() * 5)]; g.fillRect(x, h * (0.18 + row * 0.27), 5 + rnd() * 3, h * 0.22); } g.fillStyle = 'rgba(255,220,160,0.25)'; g.beginPath(); g.moveTo(w * 0.45, 0); g.lineTo(w * 0.6, 0); g.lineTo(w * 0.7, h); g.lineTo(w * 0.35, h); g.fill(); }
+      else if (kind === 'dawn') { g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(w * 0.5, h * 0.78, 34, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e8b0b8'; g.fillRect(0, h * 0.78, w, h * 0.22); g.fillStyle = '#f4e8d8'; for (let i = 0; i < 8; i++) g.fillRect(w * 0.18 + i * w * 0.09, h * 0.5, 6, h * 0.3); }
+      else if (kind === 'umbra') { for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(160,120,255,0.5)'; const x = rnd() * w, y = h * 0.4 + rnd() * h * 0.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y - 30 - rnd() * 30); g.lineTo(x + 12, y); g.fill(); } }
+      else { for (let x = -10; x < w; x += 16 + rnd() * 14) { const th = h * (0.3 + rnd() * 0.35); g.beginPath(); g.moveTo(x, h); g.lineTo(x + 14, h - th); g.lineTo(x + 28, h); g.fill(); } g.fillStyle = '#e8ecff'; g.fillRect(0, h * 0.9, w, h * 0.1); }
+      g.strokeStyle = 'rgba(232,192,112,0.9)'; g.lineWidth = 2; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#e8c070'; g.font = '20px Georgia, serif'; g.textAlign = 'center'; g.fillText('\u2726', w / 2, 24);
+    }; }
   U.page = function (title, draw, text) {
+    if (!draw) draw = cardArt(title);   // every card gets its picture
     U.contRefresh();
     const pg = $('page'); pg.querySelector('h3').textContent = title; pg.querySelector('p').textContent = text || '';
     const c = pg.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (draw) draw(g, c.width, c.height); c.style.display = draw ? '' : 'none';
@@ -185,7 +207,7 @@
   U.tipRefresh = function () { if (!U.lastTip) return; $('toast').innerHTML = esc(U.lastTip).replace(/\{(\w+)\}/g, (m, k) => BTN[k] ? U.btn(k) : m); };
   U.tipAgain = function () { if (U.lastTip) U.tip(U.lastTip); const g = $('goal'); if (g) { g.classList.remove('pulse'); void g.offsetWidth; g.classList.add('pulse'); } };
   let areaT = 0; U.area = function (name, sub) { $('toast').classList.remove('show');   /* a new place clears any old hint */ const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
-  U.fade = function (on) { $('fade').classList.toggle('on', on); return new Promise(r => setTimeout(r, 650)); };
+  U.fade = function (on) { $('fade').classList.toggle('on', on); if (!on && $('loading')) $('loading').classList.remove('on'); return new Promise(r => setTimeout(r, 650)); };
   U.cine = function (on) { document.body.classList.toggle('cine', on); };
   U.wings = function () {
     const p = S.actors.player, box = $('wings'); if (!p) return; let h = '';

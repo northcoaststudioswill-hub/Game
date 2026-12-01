@@ -18,7 +18,8 @@
     let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
     { const sv = S.save.get(); if (!auto && sv.auto && Date.now() - (sv.autoAt || 0) < 120000) auto = sv.auto; if (sv.auto) S.save.put('auto', null); }   // the hand-off kept in the save too: a phone that will not keep session storage in a frame still goes straight on
     if (openCh) document.getElementById('chapters').hidden = false;
-    if (auto) { S.ui.title(false); document.getElementById('fade').classList.add('on'); setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300); }   // on from one part to the next: straight on, the title never shows
+    if (auto) { const L = document.getElementById('loading'); if (L) { const nm = auto === 'jumpHub' ? 'STARHAVEN' : ((CHAPTERS.find(c => c[0] === auto) || [])[1] || ''); L.querySelector('b').textContent = nm; L.classList.add('on'); }   /* where she is going, while it builds: never a blank, frozen screen */
+      S.ui.title(false); document.getElementById('fade').classList.add('on'); setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300); }   // on from one part to the next: straight on, the title never shows
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     if (new URLSearchParams(location.search).has('debug')) { const d = document.createElement('pre'); d.id = 'debug'; document.body.appendChild(d); S.debugEl = d; }
     requestAnimationFrame(loop);

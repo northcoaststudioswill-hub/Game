@@ -134,6 +134,7 @@ body.can-paint .btn[data-act="paint"] { display: grid; }
 #page canvas { display: block; margin: 8px auto; max-width: 100%; }
 #page p { margin: 8px 0 0; font: italic 17px/1.45 var(--body); }
 #page small { display: block; margin-top: 12px; font: 700 10px var(--display); letter-spacing: .14em; opacity: .6; }
+#page small k { color: var(--paper-ink); border: 1.5px solid var(--paper-ink); background: rgba(255,255,255,.35); border-radius: 4px; padding: 0 5px; margin-right: 3px; font: 800 10px var(--display); }   /* the key, readable on the paper */
 
 /* ---- title and the end of the slice */
 #title { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at 50% 30%, rgba(30,26,70,.35), rgba(5,4,12,.85)); pointer-events: auto; }
@@ -150,13 +151,16 @@ body.can-paint .btn[data-act="paint"] { display: grid; }
 #chapters button.reached::after { content: ' \2726'; color: var(--gold); }
 #title small { display: block; margin-top: 18px; font: 600 11px var(--display); letter-spacing: .12em; opacity: .7; }
 #fade { position: fixed; inset: 0; background: #05040c; opacity: 0; pointer-events: none; transition: opacity .6s; }
+#loading { position: absolute; left: 50%; bottom: 18%; translate: -50% 0; text-align: center; opacity: 0; transition: opacity .4s; } #loading.on { opacity: 1; }
+#loading b { display: block; font: 800 15px var(--display); letter-spacing: .3em; color: var(--cream); } #loading i { display: block; margin: 10px auto 0; width: 10px; height: 10px; background: var(--gold); rotate: 45deg; animation: loadpulse 1.1s ease-in-out infinite; }
+@keyframes loadpulse { 0%, 100% { opacity: .25; scale: .7; } 50% { opacity: 1; scale: 1.15; } }
 #fade.on { opacity: 1; }
 #bars::before, #bars::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #05040c; transition: height .5s; z-index: 1; }
 #bars::before { top: 0; } #bars::after { bottom: 0; }
 body.cine #bars::before, body.cine #bars::after { height: 9vh; }
 body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
 /* ---- layers: the story's boxes always above the cinema bars; menus above everything */
-#dialog { z-index: 5; } #page { z-index: 6; } #menu { z-index: 9; } #title { z-index: 7; } #fade { z-index: 8; } #hud { z-index: 3; } #touch { z-index: 4; }
+#dialog { z-index: 9; } #page { z-index: 10; } #menu { z-index: 12; } #title { z-index: 7; } #fade { z-index: 8; } #hud { z-index: 3; } #touch { z-index: 4; }   /* words and pages above the fade: a card or a line said over black shows on the black, never hidden behind it (it looked like a freeze) */
 /* while the title shows, nothing of the game's interface does */
 body.titling #touch, body.titling #hud, body.titling #menu-btn { display: none !important; }
 /* while people are talking, the buttons step aside: tap anywhere to go on */
@@ -297,7 +301,7 @@ k { display: inline-grid; place-items: center; min-width: 20px; height: 20px; pa
 k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #fff; } k.pa { background: #3a9a4a; } k.pb { background: #c8443a; } k.px { background: #3a6ad8; } k.py { background: #d8a82a; color: #1a1430; }
 #prompt k { margin-right: 6px; }
 /* how to play */
-#howto { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: rgba(6,4,20,.78); padding: 16px; }
+#howto { position: fixed; inset: 0; z-index: 11; display: none; place-items: center; background: rgba(6,4,20,.78); padding: 16px; }
 #howto.show { display: grid; }
 #howto .h-card { width: min(560px, 100%); max-height: 92vh; overflow: auto; background: var(--plate, #17142e); border-radius: 12px; box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--edge), 0 12px 40px rgba(0,0,0,.5); padding: 16px 18px; color: var(--cream); }
 #howto h3 { margin: 0 0 10px; font: 800 15px Cinzel, Georgia, serif; letter-spacing: .24em; color: var(--gold); text-align: center; }
@@ -356,7 +360,7 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
   <p id="title-pad"><k class="pa">A</k> choose &middot; stick or d-pad to move &middot; <k class="pb">B</k> back</p>
   <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
 <div id="howto"><div class="h-card"><h3>HOW TO PLAY</h3><div class="h-body"></div></div></div>
-<div id="fade"></div>
+<div id="fade"><div id="loading"><b></b><i></i></div></div>
 <script>/*THREE*/</script>
 <script>
 /*GAME*/
