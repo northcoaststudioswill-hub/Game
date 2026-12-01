@@ -1789,6 +1789,13 @@
       await lines([['garrick', 'Good! Feel that? I\'m wide open after. That\'s your moment, and it\'s short.', 'smile'],
         ['garrick', 'Parry, then cut me straight away. That\'s a counter. It\'s the only cut of yours that gets through my guard. Two of them.']]);
       S.ui.tip('Parry, then {attack} straight away: a counter', 5000); S.ui.goal('Parry, then counter · 0 of 2'); S.ring.spar(1);
+    } else if (n === 3.5) {   // Vesper, off the wall: quicker, and he feints
+      const v = vesperR(); Object.assign(v, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null }); v.pos.set(X + 3, 0, 4); v.yaw = Math.PI;
+      S.ui.cine(true); const mid = v3((v.pos.x + p.pos.x) / 2, 1.4, (v.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 3, 1.8, mid.z - 2.6), mid, v3(mid.x + 2.6, 1.7, mid.z - 2.2), mid, 4, 40);
+      await lines([['narr', 'Someone has been sitting on top of the wall the whole time. He drops into the sand without a sound.'], ['vesper', 'Vesper. My turn.'], ['garrick', 'Oh, no.', 'worry'],
+        ['vesper', 'Garrick tells you when he\'s coming. I won\'t. Half of what I show you is a lie. White is real. Violet is me lying.', 'smile']]);
+      S.ui.cine(false); S.cam.endCine(0.6); S.ui.tip('A white glint is a real cut: parry it. A violet glint is a feint: wait, and he comes again, quick.', 7000);
+      S.ui.goal('Spar with Vesper'); const w = S.ring.spar(2, 'vesper'); w.st = w.t - 1;
     } else if (n === 3) {
       await lines([['garrick', 'Now for real. I won\'t go easy and I won\'t go slow. Put me on my back.', 'fierce'], ['caelum', 'Don\'t break him, Wren. We need him for the war.', 'smile'], ['garrick', 'Oh, very funny.']]);
       S.ui.goal('Spar with Garrick'); const w = S.ring.spar(2); w.st = w.t - 1;
@@ -1804,16 +1811,23 @@
       if (R.phase === 2) { S.ui.goal('Parry, then counter · ' + Math.min(2, R.counters) + ' of 2'); if (R.counters >= 2 && !F2.ringC) { F2.ringC = 1; cpPut('ring', { phase: 3 }); R.hold = true; await run(async () => { await wait(0.8); R.endSpar(); R.hold = false; await ringLesson(3); }); } }
       return; }
     if (name === 'sparHit' && !F2.toldInto) { F2.toldInto = 1; S.ui.tip('Too early or too late: {dodge} toward him just as the blade comes'); return; }
+    if (name === 'sparFeint' && !F2.toldFeint) { F2.toldFeint = 1; S.ui.tip('Violet: a feint. He was never coming. Wait for the white.', 4500); return; }
     if (name === 'sparBlock' && !F2.toldBlock) { F2.toldBlock = 1; S.ui.tip('He blocks a plain cut. Parry first ({dodge} into his swing), then {attack} while he is open.'); return; }
     if (name === 'sparDone') { await run(ringSparDone); return; }
     if (name === 'pitFall') { await run(pitReset); return; }
     if (name === 'pitTime') { await run(async () => { await lines([['garrick', 'Time! Again. The glass doesn\'t care how hard you tried.']]); await pitReset(true); }); return; }
     if (name === 'pitDone') { await run(ringEnd); return; }
   }
+  const vesperR = () => { const a = A(); let v = a.npcs.find(n => n.id === 'vesper'); if (!v) v = a.addNpc('vesper', 'vesper', RXp() + 9, 9, -2.4); return v; };
   async function ringSparDone() {
-    const R = S.ring, g = garrick(), p = A().player; await wait(1.2); R.endSpar(); R.phase = 4; cpPut('ring', { phase: 4 });
-    S.ui.cine(true); const mid = v3((g.pos.x + p.pos.x) / 2, 1.4, (g.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 3.5, 1.8, mid.z - 2.5), mid, v3(mid.x + 3, 1.7, mid.z - 2), mid, 4, 40);
-    g.pose = 'cheer'; await lines([['garrick', 'Ha! HA! All right. All right, I yield. You\'re a menace. Caelum, she\'s a menace.', 'smile'], ['caelum', 'I did say.', 'smile'],
+    const R = S.ring, g = garrick(), p = A().player, wasV = R.foe && R.foe.who === 'vesper'; await wait(1.2); R.endSpar();
+    if (!wasV) { cpPut('ring', { phase: 3.5 }); S.ui.cine(true); const mid = v3((g.pos.x + p.pos.x) / 2, 1.4, (g.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 3.5, 1.8, mid.z - 2.5), mid, v3(mid.x + 3, 1.7, mid.z - 2), mid, 4, 40);
+      g.pose = 'cheer'; await lines([['garrick', 'Ha! HA! All right. All right, I yield. You\'re a menace. Caelum, she\'s a menace.', 'smile'], ['caelum', 'I did say.', 'smile']]); g.pose = null;
+      S.ui.cine(false); S.cam.endCine(0.8); await ringLesson(3.5); return; }
+    R.phase = 4; cpPut('ring', { phase: 4 }); const v = vesperR();
+    S.ui.cine(true); const mid = v3((v.pos.x + p.pos.x) / 2, 1.4, (v.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 3.5, 1.8, mid.z - 2.5), mid, v3(mid.x + 3, 1.7, mid.z - 2), mid, 4, 40);
+    await lines([['vesper', 'Hm. You watched the glint. Most people watch the blade.', 'smile'], ['vesper', 'Come up on the roofs some night. I\'ll show you what else watches.'], ['narr', 'And he is gone, up the wall and over it, the way he came.']]);
+    v.hidden = true; g.pose = 'cheer'; await lines([['garrick', 'He LIKES you. That\'s terrifying.', 'smile'],
       ['garrick', 'One more thing before breakfast. The glass pit. The Iron King\'s things move fast and they come from above. So: across the glass, ring the bell, before the sand runs out.'],
       ['garrick', 'Jump, jump again off nothing, dash. You know how. You did it falling out of the sky.']]); g.pose = null;
     S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Go down to the glass pit'); R.pitOpen = true;
@@ -1823,9 +1837,9 @@
     await S.ui.fade(false); if (!timeUp && !F.toldPit) { F.toldPit = 1; await lines([['garrick', 'Down you go! Up you get. From the start, the clock with it.']]); } R.startRun(); setButtons(true);
   }
   async function ringDown() {
-    await S.ui.fade(true); const p = A().player, R = S.ring, X = RXp(), lvl = R.foe ? R.foe.lvl : null; R.endSpar(); R.endRun(); setButtons(false);
+    await S.ui.fade(true); const p = A().player, R = S.ring, X = RXp(), lvl = R.foe ? R.foe.lvl : null, who = R.foe ? R.foe.who : 'garrick'; R.endSpar(); R.endRun(); setButtons(false);
     p.pos.set(X, 0, -8); p.yaw = 0; p.hp = S.T.hearts; p.ink = S.T.inkMax; p.state = 'free'; S.ui.wings(); S.cam.snapBehind(); if (S.cam.lock) S.cam.lock = null; await S.ui.fade(false);
-    await lines([['garrick', 'Up! You\'re not hurt, you\'re surprised. Again.', 'smile']]); if (lvl != null) R.spar(lvl);
+    await lines([[who === 'vesper' ? 'vesper' : 'garrick', who === 'vesper' ? 'Up. Again. I\'ll lie slower.' : 'Up! You\'re not hurt, you\'re surprised. Again.', 'smile']]); if (lvl != null) R.spar(lvl, who);
   }
   async function ringEnd() {
     const R = S.ring, p = A().player, X = RXp(); R.endRun(); setButtons(false); cpClear(); await wait(0.8);

@@ -47,8 +47,13 @@ const { chromium } = require('playwright'); const path = require('path');
   check('The spar for real: his name and bar', await ev(() => document.getElementById('boss').classList.contains('on')));
   await snap('spar');
   for (let i = 0; i < 12 && await ev(() => SH.ring.foe && SH.ring.foe.state !== 'yield'); i++) { await close(); await ev(() => { SH.actors.player.hp = 5; }); await parryOnce(true); }
+  const vIn = await advance(() => SH.ring.foe && SH.ring.foe.who === 'vesper' && !SH.story.busy, 40000);
+  check('He yields; Vesper drops off the wall for his turn', vIn && await ev(() => /VESPER/.test(document.getElementById('boss').textContent)));
+  let feints = 0; for (let i = 0; i < 40 && await ev(() => SH.ring.foe && SH.ring.foe.who === 'vesper' && SH.ring.foe.state !== 'yield'); i++) { await close(); await ev(() => { SH.actors.player.hp = 5; }); if (await ev(() => SH.ring.foe && SH.ring.foe.isFeint)) feints++; await parryOnce(true); }
+  await snap('vesper');
+  check('His feints glint violet and pull back; the real cuts are parried and countered', feints >= 1, { feints });
   const yielded = await advance(() => SH.ring.pitOpen && !SH.story.busy, 40000);
-  check('Countered down to nothing, he yields; the pit opens', yielded);
+  check('He yields too; the pit opens', yielded);
   // the glass pit
   await ev(() => { const p = SH.actors.player; p.pos.set(SH.ring.RX, 0, 16.4); p.yaw = 0; SH.cam.snapBehind(); });
   await until(() => !!SH.ring.run, 5000);

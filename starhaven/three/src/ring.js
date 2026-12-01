@@ -127,31 +127,37 @@
   // ---------------------------------------------------------------- Garrick, sparring
   // circle her; wind up (a glint on the blade); a lunging cut. The last moment of the wind-up and the first of the cut
   // are open to a parry. Parried, he staggers and is open; struck plain, he blocks, unless he is open or it is a counter.
-  R.spar = function (lvl) {
-    const a = A(), n = a.npcs.find(q => q.id === 'garrick'); const fig = S.rig.build('garrick'); fig.group.position.copy(n.pos); S.gfx.scene.add(fig.group);
+  // who: Garrick (the lessons and the spar), or Vesper after him: quicker, and half his wind-ups are feints (a violet
+  // glint, then he pulls back; roll into one and he taps you while you are still rolling); the real ones glint white
+  R.spar = function (lvl, who) {
+    who = who || 'garrick'; const a = A(), n = a.npcs.find(q => q.id === who); const fig = S.rig.build(who); fig.group.position.copy(n.pos); S.gfx.scene.add(fig.group);
     if (!fig.J.sword) { const sw = M(new THREE.BoxGeometry(0.06, 1.0, 0.025), '#c8a878', { inkW: 0.5 }); sw.position.y = -0.45; const hold = new THREE.Group(); hold.add(sw); (fig.J.gripR || fig.J.wrR).add(hold); hold.rotation.x = Math.PI / 2; fig.J.sword = hold; }
     n.hidden = true; if (n.fig) n.fig.group.visible = false;
-    const w = { id: 'w' + a.wolves.length, kind: 'spar', mod: R, fig, g: fig.group, pos: n.pos.clone(), yaw: n.yaw, hp: 10, maxHp: 10, state: 'circle', t: 0, st: 0, aggro: true, aimY: 1.4, h: 1.9, size: 1.1, boss: lvl >= 2, name: lvl >= 2 ? 'GARRICK' : null, lvl, swing: 0 };
+    const ves = who === 'vesper', w = { id: 'w' + a.wolves.length, kind: 'spar', mod: R, fig, g: fig.group, pos: n.pos.clone(), yaw: n.yaw, hp: ves ? 8 : 10, maxHp: ves ? 8 : 10, state: 'circle', t: 0, st: 0, aggro: true, aimY: 1.4, h: 1.9, size: 1.1, boss: lvl >= 2, name: lvl >= 2 ? who.toUpperCase() : null, lvl, swing: 0, who, quick: ves ? 0.72 : 1, feints: ves ? 0.5 : 0 };
     a.wolves.push(w); R.foe = w; if (w.boss) S.ui.boss(w); return w;
   };
   R.endSpar = function () {
     const w = R.foe; if (!w) return; w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); S.fx.unwarn(w); S.ui.boss(null);
-    const n = A().npcs.find(q => q.id === 'garrick'); n.hidden = false; if (n.fig) n.fig.group.visible = true; n.pos.copy(w.pos); n.yaw = w.yaw; R.foe = null; if (S.cam.lock === w) S.cam.lock = null;
+    const n = A().npcs.find(q => q.id === (w.who || 'garrick')); n.hidden = false; if (n.fig) n.fig.group.visible = true; n.pos.copy(w.pos); n.yaw = w.yaw; R.foe = null; if (S.cam.lock === w) S.cam.lock = null;
   };
   R.updateFoe = function (w, dt) {
     const p = A().player, an = w.fig.anim; w.t += dt; const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), el = w.t - w.st;
     const slow = w.lvl === 0 ? 1.7 : w.lvl === 1 ? 1.3 : 1;   // the first lessons, slow and plain; the spar, his real speed
-    const wind = 0.85 * slow * S.diff().windup; let sp = 0; w.parryWin = false; an.mode = 'idle'; an.armed = true;
+    const wind = 0.85 * slow * (w.quick || 1) * S.diff().windup; let sp = 0; w.parryWin = false; an.mode = 'idle'; an.armed = true;
     if (w.state === 'circle') {   // round her, a little in and out, then in to strike
       w.yaw = S.dampAng(w.yaw, face, 8, dt); const tang = face + Math.PI / 2 * (Math.sin(w.t * 0.7) > 0 ? 1 : -1);
       let mx = Math.sin(tang) * 0.6 + dx / d * (d - 3) * 0.5, mz = Math.cos(tang) * 0.6 + dz / d * (d - 3) * 0.5; const m = Math.hypot(mx, mz) || 1; sp = Math.min(2.6, m * 2.2);
       w.pos.x += mx / m * sp * dt; w.pos.z += mz / m * sp * dt;
-      if (el > (w.lvl === 2 ? 1.1 : 1.8) + Math.random() * 0.02 && d < 4.2 && !R.hold) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); }
+      if (el > (w.lvl >= 2 ? 1.1 * (w.quick || 1) : 1.8) + Math.random() * 0.02 && d < 4.2 && !R.hold) { w.state = 'windup'; w.st = w.t; w.isFeint = w.feints && !w.lastFeint && ((w.swing * 7 + 3) % 10) / 10 < w.feints; w.lastFeint = w.isFeint; S.fx.warn(w, wind); S.audio.sfx('draw'); }
+    } else if (w.state === 'feintback') {   // the feint: he was never coming; he skips back and comes again, quick
+      an.mode = 'idle'; if (el < 0.3) { w.pos.x -= Math.sin(w.yaw) * 4 * dt; w.pos.z -= Math.cos(w.yaw) * 4 * dt; }
+      if (el > 0.45) { w.state = 'windup'; w.st = w.t + wind * 0.45; w.isFeint = false; S.fx.warn(w, wind * 0.55); S.audio.sfx('draw'); }
     } else if (w.state === 'windup') {   // the blade comes back, a glint runs along it
       w.yaw = S.dampAng(w.yaw, face, 10, dt); an.mode = 'attack'; an.k = Math.min(0.2, el / wind * 0.2); an.combo = w.swing % 2;
-      if (el > wind - 0.3) w.parryWin = true;
-      if (Math.random() < dt * 12 && w.fig.J.sword) S.fx.mote(V().setFromMatrixPosition(w.fig.J.sword.matrixWorld), '#ffffff', 0.04, 0.2);
-      if (el > wind) { w.state = 'strike'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); }
+      if (el > wind - 0.3 && !w.isFeint) w.parryWin = true;
+      if (Math.random() < dt * 12 && w.fig.J.sword) S.fx.mote(V().setFromMatrixPosition(w.fig.J.sword.matrixWorld), w.isFeint ? '#a888ff' : '#ffffff', 0.04, 0.2);
+      if (w.isFeint && el > wind * 0.8) { w.state = 'feintback'; w.st = w.t; S.fx.unwarn(w); w.swing++; if (p.state === 'roll') { const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw); p.inv = 0; A().hurtPlayer(fx, fz); S.story.event('sparFeint'); } }
+      else if (el > wind) { w.state = 'strike'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); }
     } else if (w.state === 'strike') {   // the cut, lunging in
       an.mode = 'attack'; an.k = 0.2 + Math.min(0.8, el / 0.4 * 0.8); an.combo = w.swing % 2; if (el < 0.12) w.parryWin = true;
       if (el < 0.22) { w.pos.x += Math.sin(w.yaw) * 7 * dt; w.pos.z += Math.cos(w.yaw) * 7 * dt; }
