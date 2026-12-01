@@ -331,3 +331,7 @@ More decisions (same day):
 - Covers: pick from 3-4 automatic shots taken when the game is built.
 - Music comes from the words (as now).
 - On iPhone, only the buttons for moves the game uses are shown.
+- Talking: dialogue with reply choices that change what happens.
+- Enemy behaviour from the words ("sneaky", "dumb", "swarming").
+- "two players" makes couch co-op (player 2 on a controller).
+- Camera by game type (dungeons top-down, races behind, and so on).
