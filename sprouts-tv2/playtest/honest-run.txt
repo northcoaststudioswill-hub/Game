@@ -2,98 +2,91 @@ D1   0%  3D     <dawn>
 D1   0%  3D     <open>
 D1   0%  ASK    ERIN e1  PLUCK 6 SPROUTS  (crew )
 D1   0%  CARD   NEW SPROUT: EMBER
-D1   3%  DONE   ERIN e1  PLUCK 6 SPROUTS
-D1   3%  ASK    ERIN e2  BRING HOME 5 BERRIES  (crew 000000)
-D1  13%  DONE   ERIN e2  BRING HOME 5 BERRIES
-D1  13%  ASK    ERIN e3  PET LOUIE 3 TIMES  (crew 0000000)
+D1   4%  DONE   ERIN e1  PLUCK 6 SPROUTS
+D1   4%  ASK    ERIN e2  BRING HOME 5 BERRIES  (crew 000000)
+D1  17%  DONE   ERIN e2  BRING HOME 5 BERRIES
+D1  17%  ASK    ERIN e3  PET LOUIE 3 TIMES  (crew 000000)
 D1  17%  DONE   ERIN e3  PET LOUIE 3 TIMES
+D1  17%  CARD   SEA SHELL
 D1  19%  3D     <ranger>
-D1  22%  DONE   RANGER r1  BURN THE BRAMBLE
-D1  25%  3D     <scout>
-D1  27%  3D     <van>
-D1  27%  ASK    ERIN e4  PLUCK 3 BLOOMED  (crew 0000000)
-D1  29%  DONE   ERIN e4  PLUCK 3 BLOOMED
-D1  29%  ASK    ERIN e5  HARVEST 5 FLOWERS  (crew 0000000000)
-D1  29%  CARD   NEW PROJECT!
-D1  81%  DONE   ERIN e5  HARVEST 5 FLOWERS
-D1  81%  3D     <key>
-D1  81%  DONE   ERIN e6  STATION 5 GARDENERS
-D1  81%  ASK    ERIN e12  BRING HOME THE KEY  (crew 00000)
-D1  87%  CARD   FLOW PROS KEY
-D1  90%  DONE   ERIN e12  BRING HOME THE KEY
-D1  94%  DONE   MARCUS m0  FIND THE FLOW PROS KEY
-D1  94%  ASK    ERIN e11  SEND 5 SPROUTS HOME  (crew 00000)
-D1  99%  DONE   ERIN e11  SEND 5 SPROUTS HOME
-D1  99%  ASK    ERIN e7  HAVE 15 SPROUTS  (crew )
-D2   8%  CARD   MOON PEBBLE
-D2  24%  DONE   ERIN e7  HAVE 15 SPROUTS
-D2  24%  ASK    ERIN e8  BRING HOME 4 SHARDS  (crew 0000000000)
-D2  32%  3D     <marks>
-D2  42%  3D     <s2>
-D2  43%  CARD   NEW SPROUT: PEB
-D2  45%  DONE   RANGER r2  FIND A PEB
-D2  45%  CARD   NEW PROJECT!
-D2  66%  DONE   RANGER r3  SMASH THE WEST CRYSTAL
-D2  67%  3D     <road>
-D2  69%  CARD   NEW SPROUT: DEW
-D2  70%  DONE   MARCUS m1  FIND A DEW
-D3  13%  3D     <s3>
-D3  15%  DONE   MARCUS m2  BRING THE ISLAND SHARD
-D3  15%  DONE   MARCUS m3  CATCH A DRAGONFLY
-D3  42%  3D     <thorn>
-D3  42%  CARD   NEW PROJECT!
-D3  43%  3D     <blaze>
-D3  47%  DONE   ERIN e8  BRING HOME 4 SHARDS
-D3  47%  DONE   ERIN e9  HARVEST 30 FLOWERS
-D3  47%  DONE   ERIN e10  FILL 5 FLOWER ORDERS
-D3  47%  ASK    RANGER r5  BUILD THE ORCHARD BRIDGE  (crew 000000012222)
-D3  51%  CARD   NEW SPROUT: LUCKY
-D3  58%  DONE   RANGER r5  BUILD THE ORCHARD BRIDGE
-D3  58%  DONE   RANGER r4  WAKE OLD THORNBACK
-D3  58%  ASK    RANGER r6  WALK THE FOUR TRAIL POSTS  (crew 0000000122225)
-D3  63%  ASK    MARCUS m4  WIN THE BET: 8 BERRIES TODAY  (crew 0000000122225)
-D4  27%  DONE   MARCUS m4  WIN THE BET: 8 BERRIES TODAY
-D4  27%  ASK    RANGER r6  WALK THE FOUR TRAIL POSTS  (crew 000012)
-D4  27%  ASK    SCOUT s1  FIND A ZIP  (crew 000012)
-D4  27%  CARD   NEW PROJECT!
-D4  32%  CARD   NEW SPROUT: ZIP
-D4  34%  DONE   SCOUT s1  FIND A ZIP
-D4  34%  DONE   SCOUT s2  CATCH 3 BUGS
-D4  34%  ASK    SCOUT s3  BEAT 3 GRUBS  (crew 0000123)
-D4  42%  DONE   SCOUT s3  BEAT 3 GRUBS
-D4  42%  DONE   SCOUT s4  CATCH 4 KINDS OF BUGS
-D4  42%  ASK    SCOUT s7  SEE THE LANTERNWISP  (crew 0000123)
-D4  47%  3D     <arch>
-D4  64%  CARD   SEA SHELL
+D1  23%  DONE   RANGER r1  BURN THE BRAMBLE
+D1  26%  3D     <scout>
+D1  28%  3D     <van>
+D1  28%  ASK    ERIN e4  PLUCK 3 BLOOMED  (crew 000000)
+D1  30%  DONE   ERIN e4  PLUCK 3 BLOOMED
+D1  30%  ASK    ERIN e5  HARVEST 5 FLOWERS  (crew 000000000)
+D1  30%  CARD   NEW PROJECT!
+D1  82%  DONE   ERIN e5  HARVEST 5 FLOWERS
+D1  82%  3D     <key>
+D1  82%  DONE   ERIN e6  STATION 5 GARDENERS
+D1  82%  ASK    ERIN e12  BRING HOME THE KEY  (crew 0000)
+D1  89%  CARD   FLOW PROS KEY
+D1  92%  DONE   ERIN e12  BRING HOME THE KEY
+D1  97%  DONE   MARCUS m0  FIND THE FLOW PROS KEY
+D1  97%  ASK    ERIN e11  SEND 5 SPROUTS HOME  (crew 0000)
+D2   4%  DONE   ERIN e11  SEND 5 SPROUTS HOME
+D2   4%  ASK    ERIN e7  HAVE 15 SPROUTS  (crew 0)
+D2  42%  DONE   ERIN e7  HAVE 15 SPROUTS
+D2  42%  ASK    ERIN e8  BRING HOME 4 SHARDS  (crew 0000000000)
+D2  49%  3D     <marks>
+D2  59%  3D     <s2>
+D2  61%  CARD   NEW SPROUT: PEB
+D2  62%  DONE   RANGER r2  FIND A PEB
+D2  62%  CARD   NEW PROJECT!
+D2  83%  DONE   RANGER r3  SMASH THE WEST CRYSTAL
+D2  85%  3D     <road>
+D2  86%  CARD   NEW SPROUT: DEW
+D2  88%  DONE   MARCUS m1  FIND A DEW
+D3  12%  3D     <s3>
+D3  14%  DONE   MARCUS m2  BRING THE ISLAND SHARD
+D3  14%  DONE   MARCUS m3  CATCH A DRAGONFLY
+D3  41%  3D     <thorn>
+D3  41%  CARD   NEW PROJECT!
+D3  44%  3D     <blaze>
+D3  48%  DONE   ERIN e8  BRING HOME 4 SHARDS
+D3  48%  DONE   ERIN e9  HARVEST 30 FLOWERS
+D3  48%  ASK    ERIN e10  FILL 5 FLOWER ORDERS  (crew 0000000122222)
 D4  72%  3D     <watch>
-D4  73%  DONE   SCOUT s7  SEE THE LANTERNWISP
-D4  73%  DONE   SCOUT s5  FIND 10 GLIMMERS
-D4  73%  ASK    SCOUT s6  FIND 20 GLIMMERS  (crew 000000123)
 D4  78%  3D     <call>
-D4  80%  3D     <coast>
-D5   7%  3D     <leak>
-D5  28%  3D     <lens>
-D5  48%  DONE   SCOUT s6  FIND 20 GLIMMERS
-D5  48%  ASK    RANGER r6  WALK THE FOUR TRAIL POSTS  (crew 000000123)
-D5  48%  CARD   NEW PROJECT!
-D5  56%  DONE   RANGER r6  WALK THE FOUR TRAIL POSTS
-D5  78%  3D     <relight>
-D5  78%  3D     <home>
-D5  78%  CARD   NEW PROJECT!
-D5  94%  CARD   FOSSIL
-D6  10%  CARD   LOST SOCK
-D7   3%  CARD   OLD KEY
-D7  93%  3D     <bessie>
-D8  11%  CARD   BLUE FEATHER
-D8  12%  3D     <book>
-D8  12%  CARD   SAVE THE DATE
+D4  82%  3D     <coast>
+D5  76%  3D     <leak>
+D5  97%  3D     <relight>
+D5  97%  3D     <home>
+D5  97%  CARD   NEW PROJECT!
+D6  96%  DONE   ERIN e10  FILL 5 FLOWER ORDERS
+D6  96%  ASK    RANGER r5  BUILD THE ORCHARD BRIDGE  (crew 000000122)
+D6  99%  CARD   NEW SPROUT: LUCKY
+D7  11%  DONE   RANGER r5  BUILD THE ORCHARD BRIDGE
+D7  11%  DONE   RANGER r4  WAKE OLD THORNBACK
+D7  11%  ASK    RANGER r6  WALK THE FOUR TRAIL POSTS  (crew 00000012255)
+D7  32%  DONE   RANGER r6  WALK THE FOUR TRAIL POSTS
+D7  32%  ASK    MARCUS m4  WIN THE BET: 8 BERRIES TODAY  (crew 0000001225)
+D7  48%  DONE   MARCUS m4  WIN THE BET: 8 BERRIES TODAY
+D7  48%  ASK    SCOUT s1  FIND A ZIP  (crew 0000001225)
+D7  48%  CARD   NEW PROJECT!
+D7  52%  CARD   NEW SPROUT: ZIP
+D7  53%  DONE   SCOUT s1  FIND A ZIP
+D7  53%  DONE   SCOUT s2  CATCH 3 BUGS
+D7  53%  ASK    SCOUT s3  BEAT 3 GRUBS  (crew 0000012235)
+D7  56%  DONE   SCOUT s3  BEAT 3 GRUBS
+D7  56%  ASK    SCOUT s4  CATCH 4 KINDS OF BUGS  (crew 0000012235)
+D7  58%  DONE   SCOUT s4  CATCH 4 KINDS OF BUGS
+D7  58%  ASK    SCOUT s7  SEE THE LANTERNWISP  (crew 0000012235)
+D7  64%  DONE   SCOUT s7  SEE THE LANTERNWISP
+D7  64%  DONE   SCOUT s5  FIND 10 GLIMMERS
+D7  64%  ASK    SCOUT s6  FIND 20 GLIMMERS  (crew 0000012235)
+D7  83%  DONE   SCOUT s6  FIND 20 GLIMMERS
+D7  83%  CARD   NEW PROJECT!
+D7  87%  3D     <arch>
+D8   2%  CARD   LOST SOCK
+D8   9%  CARD   STAR CHIP
 D8  78%  3D     <rest>
-D9   4%  3D     <hum>
-D9  10%  3D     <dc>
-D9  10%  3D     <nuke>
+D9   3%  3D     <hum>
+D9   9%  3D     <dc>
+D9   9%  3D     <nuke>
 
-STATUS {"day":9,"pct":13,"state":"play","doing":"after: digging: walk","at":[29,14],"crew":"000012223335","follow":12,"soil":35,"shards":4,"asks":"Edone Rdone Sdone Mdone","stuck":113,"bad":[]}
-DONE   {"e1":1.03,"e2":1.13,"e3":1.17,"r1":1.22,"e4":1.29,"e5":1.81,"e6":1.81,"e12":1.9,"m0":1.94,"e11":1.99,"e7":2.24,"r2":2.45,"r3":2.66,"m1":2.7,"m2":3.15,"m3":3.15,"e8":3.47,"e9":3.47,"e10":3.47,"r5":3.58,"r4":3.58,"m4":4.27,"s1":4.34,"s2":4.34,"s3":4.42,"s4":4.42,"s7":4.73,"s5":4.73,"s6":5.48,"r6":5.56}
-STORY  {"stage":"end","shards":4,"won":true,"fin":true,"rest":true,"hum":true,"end":true,"wed":true,"book":"6/6","lou":6,"treasures":6,"petals":3143,"rank":12,"scenes":26,"gaveUp":{}}
-saved /tmp/claude-0/-home-user-Game/5c85ab43-388c-566b-83a1-7d92924ef921/scratchpad/full5.json
+STATUS {"day":9,"pct":10,"state":"play","doing":"after: digging: walk","at":[29,14],"crew":"000000000012","follow":12,"soil":37,"shards":4,"asks":"Edone Rdone Sdone Mdone","stuck":147,"bad":[]}
+DONE   {"e1":1.04,"e2":1.17,"e3":1.17,"r1":1.23,"e4":1.3,"e5":1.82,"e6":1.82,"e12":1.92,"m0":1.97,"e11":2.04,"e7":2.42,"r2":2.62,"r3":2.83,"m1":2.88,"m2":3.14,"m3":3.14,"e8":3.48,"e9":3.48,"e10":6.96,"r5":7.11,"r4":7.11,"r6":7.32,"m4":7.48,"s1":7.53,"s2":7.53,"s3":7.56,"s4":7.58,"s7":7.64,"s5":7.64,"s6":7.83}
+STORY  {"stage":"end","shards":4,"won":true,"fin":true,"rest":true,"hum":true,"end":true,"wed":false,"book":"5/6","lou":6,"treasures":3,"petals":3891,"rank":13,"scenes":23,"gaveUp":{}}
+saved /tmp/claude-0/-home-user-Game/5c85ab43-388c-566b-83a1-7d92924ef921/scratchpad/full6.json
 exit 0

@@ -1,5 +1,54 @@
 # Sprouts TV 2 changelog
 
+## Polish pass: version 1.0 (Dec 1 2026)
+
+Will: "Can we run a polish pass on the whole game and get it ready to be done."
+
+Everything a player can see was put on screen and looked at: all 29 menus and screens on the TV build and on the
+phone build (in a phone-shaped portrait window), all ten areas of the valley at day, dusk, night and in rain, one
+frame of every one of the 178 shots in the 37 scenes, and the TV build at seven window sizes from 800 x 600 to 4K.
+Every player-facing line (974 of them) was run through a spellchecker and measured against the space it is drawn in.
+**Still not played by a person, on a television or a phone, or listened to.**
+
+### Fixed
+
+| Found | Fix |
+|---|---|
+| **The MAP screen was blank.** So were the trail-post hop and the HOME desk menu. All three were lost in the Nov 19 rewrite of Settings, which replaced their drawing code along with the old settings. The game still worked underneath (the bot moved sprouts in blind), so no test noticed. | Put back from the copy before it. The map also shows the door in the North Meadow once it is open. A new check makes sure every screen the game can be on has drawing code, and that these three draw something. |
+| Long pop-ups ran off the screen (the North Light resting, Louie as player two, packed lunch, wild sprouts growing back). | A pop-up too long for the big letters uses the small ones. |
+| One evening report line ran past the edge on the phone. | Shortened ("SOIL KEPT SAFE FROM THE GRUBS"). |
+| An area's name sat on top of the garden's order strip and the arrow's box when walking into the garden. | The name is drawn lower. |
+| The Controls page's last line sat on the line above it on the phone. | Moved down a line. |
+| ERASE EVERYTHING still said "a brand-new cartridge". | "A brand-new game." |
+| Three British spellings in story lines (gray Pebs, neighbor, color). | American, like the rest. |
+
+### Added
+
+- **A version number**: V1.0 in the corner of Settings, and at the very end of the credits.
+
+### Checked and fine
+
+- Spelling: nothing wrong apart from the three above. Marcus's AYYY, BROOO and LET'S GOOO are on purpose.
+- Every hint fits in its strip, every floating label and evening report line fits the screen.
+- Window sizes: the picture is always a whole-number scale and centred, with no stretching, at 800 x 600, 1024 x 768,
+  1280 x 720, 1366 x 768, 1920 x 1080, 2560 x 1080 and 3840 x 2160.
+- Every scene's 178 shots, frame by frame, after the finale's tree clearing: nothing broken.
+- No leftover console words, placeholders or developer text in anything a player sees.
+
+### Tested
+
+- 463 checks pass: tv 34, tv2 65 (2 new: every screen has drawing code; the map, hop and desk draw), pocket 16,
+  scenes 48, music 20, coast 188, valley 50, story 17, saves 25.
+- The bot from a new game to THE END with buttons only: TV build day 9, phone build day 9 (wedding book full too).
+  Nothing set aside, nothing thrown. The soak: nothing broke.
+
+### Not done, on purpose
+
+- Balance is unchanged. In the bot's runs Louie reaches his top level around day 8 and keeper rank 12 to 14 by the
+  end. Whether that is too fast is Will's call after playing.
+- The title still reads "A POCKET LANTERN GAME" under SPROUTS. Pocket Lantern is the console; say if the standalone
+  should say something else.
+
 ## The finale: the data center gets nuked (Dec 1 2026)
 
 Will: "At the end can the data center get nuked, which will explain why they ended up in Grok Astra Fable (another

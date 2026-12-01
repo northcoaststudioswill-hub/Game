@@ -1,7 +1,11 @@
 # Sprouts TV 2
 
-Sprouts, finished: the standalone widescreen game, reworked from the review of Nov 18 ("Sprouts: State of the Game").
-Also builds as a phone version from the same source.
+Sprouts, version 1.0 (Dec 1 2026): the whole story, start to THE END. The standalone widescreen game, reworked from
+the review of Nov 18 ("Sprouts: State of the Game"), and a phone version built from the same source.
+
+About two hours to THE END for a new player (the North Light rests three in-game nights after the second light, and
+the finale waits for that), and about three hours for everything. Those are estimates
+from the bot's runs; nobody has timed a person.
 
 **Play on a television:** open `games/sprouts-tv2.html` in Chrome or Edge on the PC, press **F** for full screen.
 **Play on a phone:** open `games/sprouts-pocket.html`.
@@ -58,13 +62,13 @@ story is in [STORY-NOTES.md](STORY-NOTES.md), marked as Claude's.
 - `build.py` writes both builds. `src/game.js` is the game, `src/sprouts3d.js` the 3D scenes, house, title and photo
   mode, `src/buddies.js` the wild buddies' art. `src/shell.html` is the television page, `src/shell-pocket.html` the
   phone page. One line in `game.js` (`POCKET`) is the only difference between the builds.
-- `tests/tv2.js` (63 checks) covers what this copy adds. `tests/scenes.js` (48) the new cutscenes and the finale.
+- `tests/tv2.js` (65 checks) covers what this copy adds. `tests/scenes.js` (48) the new cutscenes and the finale.
   `tests/tv.js` (34) the television screen and controller. `tests/pocket.js` (16) the phone build.
   `tests/sprouts_coast.js` (188), `sprouts_valley.js` (50) and `sprouts_story.js` (17) the game itself. The stepped
   suites hold the game's own clock still (`HOLD`), so a run is the same every time. `tests/sprouts_playthrough.js` plays the whole story and prints it in order;
   the last run is `playtest/story-run.txt`.
 - `tests/music.js` (20 checks) covers the one song and the cutscene themes, and can write the themes out as sound.
-- `tests/honest.js` and `tests/honest_bot.js` are the honest run (below). `tests/saves.js` (27 checks) loads a save
+- `tests/honest.js` and `tests/honest_bot.js` are the honest run (below). `tests/saves.js` (25 checks) loads a save
   from every stage of the story, to after THE END, (`tests/saves/`, written by the honest run) through CONTINUE and plays on.
 
 ## The honest run

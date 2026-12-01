@@ -136,6 +136,13 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
   ok('rain is drawn over the whole screen', await E(`(()=>{const o=g.fillRect.bind(g);let n=0;g.fillRect=(x,y,w,h)=>{if(w===1&&h===5)n++;o(x,y,w,h)};g.setTransform(K,0,0,K,0,0);draw();tod.rain=0;let m=0;g.fillRect=(x,y,w,h)=>{if(w===1&&h===5)m++;o(x,y,w,h)};draw();g.fillRect=o;return n-m>=40})()`));
 
   /* ---- a second player is Louie ---- */
+  /* ---- every screen draws something (the map, the trail-post hop and the home desk drew nothing from Nov 19 to Dec 1) ---- */
+  const blank = JSON.parse(await E(`(()=>{const cases=[...update0.toString().matchAll(/case '(\\w+)'/g)].map(m=>m[1]),d=draw0.toString();return JSON.stringify(cases.filter(k=>!d.includes("state==='"+k+"'")&&!d.includes("'"+k+"'")))})()`));
+  ok('every screen the game can be on has drawing code', blank.length === 0, blank);
+  const shown = JSON.parse(await E(`(()=>{${fresh}const grab=()=>{g.setTransform(K,0,0,K,0,0);draw();const d=g.getImageData(0,0,cv.width,cv.height).data;let h=0;for(let i=0;i<d.length;i+=4*97)h=(h*31+d[i]+d[i+1]*7+d[i+2]*13)|0;return h};state='play';const base=grab(),out={};
+    state='map';out.map=grab()!==base;hop={fx:P.x,fy:P.y,z:PZ[1],t:.5};state='hop';out.hop=grab()!==base;enterHome();state='house';hi=0;out.desk=grab()!==base;exitHome();state='play';return JSON.stringify(out)})()`));
+  ok('the map, the trail-post hop and the home desk each draw a screen of their own', shown.map && shown.hop && shown.desk, shown);
+
   /* ---- no dead ends ---- */
   const open = `${fresh}gates.forEach(g=>{if(g.sub!==4&&g.id!=='northPier'&&g.alive)openGate(g,true)});`;
   const night = async () => { await E(`dayT=DAYLEN-.2;void 0`); await step(20); for (let k = 0; k < 40 && ((await E('state')) !== 'play' || (await E('dayT')) > 30); k++) { await tap('a'); await step(4); } };

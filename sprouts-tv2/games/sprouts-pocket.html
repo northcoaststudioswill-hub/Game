@@ -363,6 +363,7 @@ const louLv=()=>{let k=1;for(let i=1;i<LOU_AT.length;i++)if(meta.dog.xp>=LOU_AT[
 function louXP(n){const a=louLv();meta.dog.xp+=n;const b=louLv();if(b>a){news('LOUIE REACHED LEVEL '+b);spSay('NEW TRICK!',3);if(mornQ)mornQ.push('LOUIE LEARNED '+LOU_AB[b-1]);else say('LOUIE LEARNED '+LOU_AB[b-1],6);snd(784,.1);later(()=>snd(1175,.25),110);save()}}
 let state='tv0',mi=0,ri=0,si=0,pi=0,look=null,dlg=null,dlgPage=0,toasts=[],flash='',flashT=0,capS={ph:'idle',t:0,it:null},eraseArm=0,resetArm=0,seti=0,setFrom='menu';
 const say=(s,t=4)=>{msg=s;msgT=t};
+const VERSION='1.0'; /* shown in Settings and at the end of the credits */
 const SETROWS=['MUSIC','SOUND FX','VIEW','CONTROLS','CREDITS','IMPORT A SAVE','RESET PULLS','ERASE EVERYTHING'].filter(k=>!(POCKET&&k==='VIEW'));let impArm=0;
 /* CALM REWARDS. A toast is for a moment worth stopping for. Rank-ups, baskets, daily asks, rewards, orders and
    Louie's levels are kept as the day's news and read out in the evening report (a second page, ALSO TODAY).
@@ -427,7 +428,7 @@ function mkNPCs(){
   N('RANGER',29,14,'#f8a070',['#c03030','#f07060','#805838','#b08860'],
    "Ranger. I watch the paths. Two are blocked. Stay on the dirt and we'll get along.","Paths are clear. Stay on the dirt.",[
    {id:'r1',late:"Bramble blocked the north path. I see you burned it already. Saves me asking.",t:'BURN THE BRAMBLE',say:"Bramble blocks the north path. Only orange Embers can burn it. Throw them right at it.",get:()=>gates[0].alive?0:1,goal:1,rw:15},
-   {id:'r2',t:'FIND A PEB',say:"Grey Pebs sleep up north. They carry double, and grubs can't budge them.",get:()=>found[1]?1:0,goal:1,rw:10},
+   {id:'r2',t:'FIND A PEB',say:"Gray Pebs sleep up north. They carry double, and grubs can't budge them.",get:()=>found[1]?1:0,goal:1,rw:10},
    {id:'r3',late:"The west path was sealed with crystal. Was. Your Pebs got there before I did.",t:'SMASH THE WEST CRYSTAL',say:"The west path is sealed with crystal. Only Pebs can smash it.",get:()=>gates[1].alive?0:1,goal:1,rw:15},
    {id:'r5',late:"I was going to ask you to bridge the Crooked River, past Scout. You already have. Willow Falls is on the other side.",t:'BUILD THE ORCHARD BRIDGE',say:"One more path. A river cuts off the north end of the orchard, past Scout. That's the Crooked River. Throw a crowd of sprouts at the stakes and they'll build a bridge. Any kind will do. Willow Falls is on the other side.",get:()=>gates[5].alive?0:1,goal:1,rw:25},
    {id:'r4',t:'WAKE OLD THORNBACK',say:"Those marks lead south, to Old Thornback's hollow. The old folk called him the guardian of the light. He sleeps like a boulder. It takes a whole crowd of sprouts climbing on him to wake him.",late:"Those marks led south, to Old Thornback's hollow. And you had already been to see him. The old folk called him the guardian of the light. Looks like they were right.",get:()=>run.boss?1:0,goal:1,rw:50,tk:1},
@@ -924,7 +925,7 @@ function call(x,y,rad){for(const b of buds){if(b.st==='follow'||b.st==='fly')con
 let crT=0,crFrom='win',endT=0;
 const crLines=()=>{const L=[['SPROUTS',4,'#f8e060'],['',1],['A NORTH COAST STUDIOS GAME',2,'#ffffff'],['',1],['',1],['THE VALLEY',1,'#a8f080'],['WILL     ERIN     LOUIE',2,'#ffffff'],['MARCUS     DEREK',2,'#ffffff'],['RANGER     SCOUT',2,'#ffffff'],['OLD THORNBACK',2,'#ffffff'],['THE LANTERNWISP',2,'#ffffff'],['BESSIE',2,'#ffffff'],['',1],['',1],['MUSIC',1,'#a8f080']];
  TRACKS.filter(t=>t.use.includes('game')||t.use.includes('menu')).forEach(t=>{L.push([t.title.toUpperCase(),2,'#ffffff']);if(t.artist)L.push([t.artist.toUpperCase(),1,'#c8c0d8']);L.push(['',1])});
- L.push(['',1],['AND LIL BOTTIE',2,'#ffffff'],['AS HIMSELF',1,'#c8c0d8'],['',1],['',1],['AND EVERY SPROUT',2,'#ffffff'],['WHO CARRIED SOMETHING HOME',2,'#ffffff'],['',1],['',1],['',1],['THANK YOU FOR PLAYING',2,'#f8e060']);return L},
+ L.push(['',1],['AND LIL BOTTIE',2,'#ffffff'],['AS HIMSELF',1,'#c8c0d8'],['',1],['',1],['AND EVERY SPROUT',2,'#ffffff'],['WHO CARRIED SOMETHING HOME',2,'#ffffff'],['',1],['',1],['',1],['THANK YOU FOR PLAYING',2,'#f8e060'],['',1],['VERSION '+VERSION,1,'#585070']);return L},
  crH=q=>q[1]===4?30:q[1]===2?15:10,crEnd=()=>(H+crLines().reduce((a,q)=>a+crH(q),0)-H*.45)/14+3;
 function creditsOpen(from){crT=0;crFrom=from;state='credits'}
 function drawCredits(){r('#0c0a18',0,-10,W,H+20);for(let i=0;i<40;i++){const tw2=.5+.5*Math.sin(time*1.5+i*2.1);r('rgba(248,240,200,'+(.15+.35*tw2).toFixed(2)+')',(i*83)%W,(i*47+((i*i)%29))%H,1,1)}
@@ -1158,7 +1159,7 @@ function deliver(it){
 function updGate(ga,dt){const n=ga.on.length;if(!n)return;ga.hp-=n*dt;if(sndT<=0){snd(ga.sub===3?300+Math.random()*120:ga.sub?1200:160,.03);sndT=.12}
  ga.on.forEach(b=>{b.fx=ga.x>b.x?1:-1});
  if(ga.hp<=0){openGate(ga,true);snd(300,.3,900,'triangle',.08);if(ga.id==='northPier')respawn();say(ga.id==='northPier'?'THE PIER IS BUILT! THE NORTH LIGHT IS IN REACH':ga.sub===3?'THE BRIDGE IS BUILT! WILLOW FALLS IS OPEN':ga.sub?'THE CRYSTAL SHATTERS!':'THE BRAMBLE BURNS AWAY!',4);persist(true);}}
-function endDay(){raidSleep();foes.forEach(e=>{if(e.raid)e.alive=false});if(tod.raidN){if(tod.eaten)news('GRUBS GOT '+tod.eaten+(tod.eaten===1?' SEEDLING':' SEEDLINGS')+' IN THE NIGHT');else{earn(5);news('THE SOIL WAS KEPT SAFE FROM THE GRUBS  +5')}}
+function endDay(){raidSleep();foes.forEach(e=>{if(e.raid)e.alive=false});if(tod.raidN){if(tod.eaten)news('GRUBS GOT '+tod.eaten+(tod.eaten===1?' SEEDLING':' SEEDLINGS')+' IN THE NIGHT');else{earn(5);news('SOIL KEPT SAFE FROM THE GRUBS  +5')}}
  tod.strays=buds.filter(b=>!b.gard&&b.st!=='follow'&&b.st!=='park'&&d2(b,HX,HY)>150*150).length;if(tod.strays)louXP(Math.min(6,tod.strays));buds.forEach(b=>{if(!b.gard){b.tgt=null;b.z=0}});[...foes,...items,...gates,...bugs,DIG].forEach(o=>o.on.length=0);
  if(tod.berries>=6&&tod.berries>(meta.best||0)){meta.best=tod.berries;tod.best=1}
  const bonus=5+Math.min(15,tod.berries)+Math.min(15,tod.flowers*2)+(tod.best?5:0);tod.bonus=bonus;earn(bonus);{const N=[];if(tod.bask)N.push('GARDEN BASKETS  +'+tod.bask);if(tod.ord)N.push("ERIN'S ORDERS FILLED: "+tod.ord+'  +'+tod.ordp);if(tod.dq)N.push('DAILY ASKS DONE: '+tod.dq+'  +'+tod.dq*8);if(wxOf(day+1)==='rain')N.push('RANGER: RAIN TOMORROW. STAY ON THE DIRT');tod.news=N.concat(tod.news||[])}tod.pg=0;state='dayend';snd(330,.5,110,'triangle',.08);}
@@ -1780,7 +1781,7 @@ function drawHUD(){
   r(on?'#f8e060':'rgba(24,16,32,.82)',x,y,w+2,15);if(on)r('#281c30',x+1,y+1,w,13);
   r(T.d,x+3,y+4,7,7);r(T.c,x+4,y+5,5,5);r(T.l,x+4,y+5,2,1);r('#181020',x+5,y+7,1,2);r('#181020',x+7,y+7,1,2);
   text(n,x+13,y+1,2,on?'#ffffff':'#b0a8c0',null);x+=w+4;}HE();
- if(zoneT>0&&state==='play'&&!inHome){const a=Math.min(1,zoneT*2,(2.2-zoneT)*4);const zn=zName(zone),zw=tw(zn,3)+22,zy=Math.round(H*.25);g.globalAlpha=a;r('rgba(24,16,32,.82)',Math.round((W-zw)/2),zy-3,zw,21);r('#f8e060',Math.round((W-zw)/2),zy+16,zw,2);ctext(zn,zy,3,'#fff8c0','#403010');g.globalAlpha=1}
+ if(zoneT>0&&state==='play'&&!inHome){const a=Math.min(1,zoneT*2,(2.2-zoneT)*4);const zn=zName(zone),zw=tw(zn,3)+22,zy=Math.round(H*.33); /* below the arrow's box and the garden's strip, which it used to sit on */g.globalAlpha=a;r('rgba(24,16,32,.82)',Math.round((W-zw)/2),zy-3,zw,21);r('#f8e060',Math.round((W-zw)/2),zy+16,zw,2);ctext(zn,zy,3,'#fff8c0','#403010');g.globalAlpha=1}
  HR();const tot=buds.filter(b=>!b.gard).length+' / '+capNow(),tw2=tw(tot);box(W-tw2-8,y,tw2+6,15);text(tot,W-tw2-5,y+1,2,'#c8f0a0');HE();
  let my=20;
  if(LOUM){const M=LOUM,s2="LOUIE'S MORNING   "+Math.max(0,Math.ceil(M.t))+'   SNACKS '+M.got+' / 6',w=tw(s2)+12;box(Math.round((W-w)/2),my,w,15,'rgba(24,16,32,.88)');r('#f8a060',Math.round((W-w)/2),my,3,15);ctext(s2,my+1,2,'#ffffff');my+=17;HL();const zx=Math.round((P.x-ox)*Z),zy=Math.round((P.y-oy)*Z);text('z',zx+6,zy-24-((time*4)|0)%4,2,'#b0c8f8');text('Z',zx+12,zy-34-((time*4)|0)%4,2,'#b0c8f8');HE()}
@@ -1789,7 +1790,7 @@ function drawHUD(){
   if(state==='play'&&!inHome){HL();if(!on){const cx=TVW/2,cy=H/2,a=Math.atan2(ty-cy,tx-cx),k=Math.min((TVW/2-14)/Math.abs(Math.cos(a)||1e-6),(H/2-36)/Math.abs(Math.sin(a)||1e-6)),p=1+Math.sin(time*6)*2;
     g.save();g.translate(Math.round(cx+Math.cos(a)*(k+p)),Math.round(cy+6+Math.sin(a)*(k+p)));g.rotate(a);g.fillStyle='#181020';g.beginPath();g.moveTo(9,0);g.lineTo(-6,-8);g.lineTo(-6,8);g.fill();g.fillStyle=col;g.beginPath();g.moveTo(6,0);g.lineTo(-4,-5);g.lineTo(-4,5);g.fill();g.restore()}
    else if(d2(P,OBJ.x,OBJ.y)>34*34){const by=Math.round(ty-30+Math.sin(time*6)*2),bx=Math.round(tx);r('#181020',bx-4,by-1,9,5);r('#181020',bx-2,by+4,5,2);r('#181020',bx-1,by+6,3,1);r(col,bx-3,by,7,3);r(col,bx-1,by+3,3,2);r(col,bx,by+5,1,1)}HE()}}
- if(toasts.length){const s=toasts[0].s,w=tw(s)+20;r('#f8e060',Math.round((W-w)/2),my,w,17);r('#281c30',Math.round((W-w)/2)+1,my+1,w-2,15);petalIcon(Math.round((W-w)/2)+5,my+6);text(s,Math.round((W-w)/2)+14,my+2,2,'#f8e060')}
+ if(toasts.length){const s=toasts[0].s,sz=tw(s,2)+20<=TVW-8?2:1,w=tw(s,sz)+20; /* a long one drops to the small letters rather than run off the screen */r('#f8e060',Math.round((W-w)/2),my,w,17);r('#281c30',Math.round((W-w)/2)+1,my+1,w-2,15);petalIcon(Math.round((W-w)/2)+5,my+6);text(s,Math.round((W-w)/2)+14,my+(sz===2?2:5),sz,'#f8e060')}
  else if(msgT>0&&msg&&!inHome){const ls=wrapHint(msg),bh=4+ls.length*10,by=H-19-bh;g.save();g.translate(-UX,0);r('rgba(24,16,32,.86)',0,by,TVW,bh);r('#f8e060',0,by,TVW,1);ls.forEach((l,i)=>text(l,Math.round((TVW-tw(l,1))/2),by+3+i*10,1,'#ffffff'));g.restore()}
  else if(!inHome&&inGarden(P.x,P.y)){const o=gard.order,s=(o?'ERIN WANTS '+o.have+' / '+o.need+' '+FLOWERS[o.k].pl+'   ':'')+'GARDENERS '+gardeners();const w=tw(s)+8;box(Math.round((W-w)/2),my,w,15,'rgba(40,90,50,.85)');ctext(s,my+1,2,'#e0ffd0')}
 }
@@ -2076,7 +2077,27 @@ function draw0(){
    if(has){trArt(i,x+9,y+7);text(q[0],x+21,y+1,2,on?'#281c30':'#ffffff',null)}else text('? ? ?',x+21,y+1,2,on?'#5a4a28':'#607080',null)});
   {const i=csel,k=cpage?meta.trs.includes(i):meta.bugs[i]>0;mFoot(114);text(k?(cpage?TRS[i][0]:BUGS[i].n):cpage?'NOT FOUND YET':'NOT CAUGHT YET',6,116,2,'#f8e060',null);
    wrapPx(k?(cpage?TRL[i]:BUGL[i]):cpage?'A new sparkle hides each morning. Louie sniffs when one is close.':'Where: '+BUG_AT[i].toLowerCase()+'. Throw a sprout at one to catch it.',228,2).slice(0,3).forEach((l,j)=>text(l,6,129+j*12,2,'#e8e4f5',null))}}
- else if(state==='settings'){mHead('SETTINGS');const R=SETROWS,pc=pulledCount();
+ /* the map, the trail-post hop and the home desk: lost from this copy in the Nov 19 settings rewrite (they drew nothing
+    since); put back Dec 1 from the copy before it, with the door in the meadow on the map */
+ else if(state==='map'||state==='hop'){const hp=state==='hop',MS=2.5,mx=5,my=24,col=['#58b858','#d8b878','#8a5a3a','#3888e0','#1c5038','#58b858','#c04848'];
+  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const t=map[ty*MW+tx];if(t!==TR&&t!==7)r(col[t],mx+tx*MS,my+ty*MS,MS,MS)}
+  for(const ga of gates)if(ga.alive)ga.tiles.forEach(([tx,ty])=>r(['#f08030','#90f0f8','#c89050','#3888e0','#b0a8c0','#f89040'][ga.sub],mx+tx*MS,my+ty*MS,MS,MS));
+  const dot=(x,y,c,sz=4)=>{const X=Math.round(mx+x*MS/16-sz/2),Y=Math.round(my+y*MS/16-sz/2);r('#181020',X-1,Y-1,sz+2,sz+2);r(c,X,Y,sz,sz)};
+  for(const z of PZ){const p=postXY(z);dot(p.x,p.y,'#e8c888',2)}
+  if(run.spark&&((time*2)|0)%2)dot(run.spark.x,run.spark.y,'#f078c0',3);dot(HX,HY,'#f8e060',5);dot(DOOR.x,DOOR.y-20,'#c04848',5);for(const it of items)if(it.alive&&(it.sub==='shard'||it.sub==='lens'))dot(it.x,it.y,it.sub==='lens'?'#a8c8ff':'#f8d030',3);if(run.seen&&run.seen['NORTH COAST'])dot(NLIGHT.x,NLIGHT.y-10,run.lit?'#f8e060':'#8088a0',4);if(run.hum&&!run.end)dot(MTN.x,MTN.y,((time*3)|0)%2?'#60c8ff':'#d0f0ff',4);for(const n of npcs)dot(n.x,n.y,n.col);for(const p of PJ)if(pjOpen(p))dot(p.sx,p.sy,pjDone(p)?'#f8d030':'#3870c8',3);
+  if(!hp&&OBJ&&((time*3)|0)%2){const X=Math.round(mx+OBJ.x*MS/16),Y=Math.round(my+OBJ.y*MS/16);r('#f8e060',X-5,Y-5,10,1);r('#f8e060',X-5,Y+4,10,1);r('#f8e060',X-5,Y-5,1,10);r('#f8e060',X+4,Y-5,1,10)}
+  if(!hp){const wx=inHome?DOOR.x:P.x,wy=inHome?DOOR.y+10:P.y;if(!inHome)dot(LO.x,LO.y,'#e89040',3);dot(wx,wy,((time*4)|0)%2?'#ffffff':'#f85888',5)}
+  else{const a=postXY(hop.z),k=Math.min(1,hop.t/1.2),e2=k*k*(3-2*k),at=q=>[hop.fx+(a.x-hop.fx)*q,hop.fy+(a.y-hop.fy)*q-Math.sin(Math.PI*q)*90];for(let q=0;q<=14;q++)if(q/14<=e2){const p=at(q/14);dot(p[0],p[1],'#fff8e0',1)}const p=at(e2);dot(p[0],p[1],'#f85888',5);dot(a.x,a.y,((time*5)|0)%2?'#f8e060':'#ffffff',4)}
+  for(const z of ZONES)if(!run.seen||run.seen[z[0]]||z[0]==='LANTERN FIELD'){const n=zName(z[0]).replace('WILLOW ','').replace("THORNBACK'S ",'').replace("ERIN'S ",'').replace('SUNNY ','').replace('PEBBLE ','').replace(' FIELD','').replace('NORTH MEADOW','MEADOW').replace('NORTH COAST','COAST').replace('DEW ',''),w=tw(n,1);text(n,Math.max(2,Math.min(W-w-2,Math.round(mx+(z[1]+z[3]/2)*MS-w/2))),Math.round(my+(z[2]+z[4])*MS-1),1,'#fff8e0')}
+  if(hp){ctext('TO '+zName(hop.z[0]),1,3,'#f8e060')}else{text('MAP',5,1,3,'#f8e060');let lx=64;[['WILL','#ffffff'],['LOUIE','#e89040'],['SHARD','#f8d030'],['HOME','#c04848']].forEach(([n,c])=>{r('#181020',lx,5,6,6);r(c,lx+1,6,4,4);text(n,lx+9,3,1,'#c8c0d8');lx+=tw(n,1)+17});
+  box(170,146,70,14,'rgba(24,16,32,.9)');text('B: BACK',180,147,2,'#a098b0')}}
+ else if(state==='house'){mHead('HOME');walletBox(3);const sq=inHome?parked:buds.filter(b=>b.st==='follow'),ns=sq.filter(b=>b.star).length,J=home.jobs,rest=homeTotal()-J[0]-J[1]-J[2],uc=UPCOST[home.up];
+  const rows=[['MOVE IN STAR SPROUTS',ns+' HERE'],['MOVE IN 5 SPROUTS',sq.length-ns+' HERE'],['BERRY PICKERS',J[0]],['FLORISTS',J[1]],["LOUIE'S TRAINERS",J[2]],['BUILD A BIGGER HOUSE',uc?uc+' PETALS':'MAX'],['GO TO BED','']];
+  rows.forEach(([l,v],i)=>{const y=21+i*13,on=i===hi,job=i>=2&&i<=4;mTile(3,y-2,234,13,on);text(l,9,y-1,2,on?'#281c30':job?'#a8f080':'#e8e4f5',null);rtext(job?(on?'<  '+v+'  >':String(v)):v,231,y-1,2,on?'#a33b2e':'#8fa0b0',null)});
+  mFoot(112);ctext(flashT>0?flash:['WORKERS EARN GOLD STARS: +12 PETALS EACH','ANY SPROUTS WITH YOU: +2 PETALS EACH','EACH LEAVES 1 NEW SPROUT EVERY MORNING','EACH MAKES 2 PETALS EVERY MORNING','EACH GIVES LOUIE 2 XP EVERY MORNING',uc?'ROOM FOR '+HCAP[home.up+1]+' SPROUTS INSTEAD OF '+homeCap():'NO BIGGER HOUSE TO BUILD','SKIP TO THE EVENING REPORT'][hi],115,2,flashT>0?'#a8f080':'#fff8c0');
+  text('LIVING '+homeTotal()+' / '+homeCap(),8,130,2,'#ffffff');rtext('RESTING '+rest+(rest>1?'  (BLOOM '+(rest>>1)+')':''),232,130,2,rest?'#a8f080':'#a098b0');
+  text('HOME LV '+homeLv(),8,144,2,'#f8a060');ctext('LOUIE LV '+louLv(),144,2,'#e89040');rtext('CREW '+capNow(),232,144,2,'#c8f0a0');}
+ else if(state==='settings'){mHead('SETTINGS');rtext('V'+VERSION,W-6,6,1,'#8f86a8',null);const R=SETROWS,pc=pulledCount();
   const rh=R.length>7?12:13,ry=R.length>7?21:23; /* eight rows on the television: a pixel tighter so BACK clears the strip below */
   R.forEach((k,i)=>{const y=ry+i*rh,on=seti===i,vk=k==='MUSIC'?'mus':k==='SOUND FX'?'sfx':'';if(on)r('rgba(248,224,96,.2)',2,y-1,236,rh);
    const lab=k==='RESET PULLS'&&on&&resetArm?'A AGAIN = RESET':k==='IMPORT A SAVE'&&on&&impArm?'A AGAIN = REPLACE THIS GAME':k;text(lab,8,y,2,k==='ERASE EVERYTHING'?(on?'#f8a060':'#c88868'):on?'#ffffff':'#c8c0d8');
@@ -2094,8 +2115,8 @@ function draw0(){
   if(!POCKET){text('KEYBOARD',110,24,1,'#f8e060',null);text('CONTROLLER',180,24,1,'#f8e060',null)}
   R.forEach((q,i)=>{const y=(POCKET?26:35)+i*12;if(i%2===0)r('rgba(255,255,255,.05)',2,y-2,236,12);text(q[0],8,y,1,'#ffffff',null);if(POCKET)rtext(q[1],232,y,1,'#a8f080',null);else{text(q[1],110,y,1,'#a8f080',null);text(q[2],180,y,1,'#b0e0f8',null)}});
   const fy=POCKET?102:122,L=['THE AIM SNAPS TO WHAT IS IN FRONT OF','WILL AND PICKS THE RIGHT SPROUT FOR IT.'].concat(POCKET?[]:['PLAYER 2 IS LOUIE: A SECOND CONTROLLER,','OR NUMBER PAD 8 4 6 2, 0 BARKS, + DIGS.']);
-  mFoot(fy);L.forEach((l,i)=>text(l,6,fy+4+i*9,1,i<2?'#c8c0d8':'#a8f080',null));ctext('B: BACK',fy+3+L.length*9,1,'#a098b0',null)} /* it sat half off the bottom of the screen */
- else if(state==='wipe'){mHead('ERASE EVERYTHING',2);['THIS PUTS SPROUTS BACK TO A BRAND-NEW','CARTRIDGE. IT ERASES:','','  YOUR VALLEY AND THE STORY SO FAR','  PETALS, TICKETS AND KEEPER RANK','  EVERY STYLE AND CAPSULE PULL','  REWARDS, STREAK, THE COLLECTION','  THE SCENES FOUND, AND ALL STATS'].forEach((l,i)=>text(l,8,24+i*10,1,i<2?'#fff8c0':'#e8e4f5',null));
+  mFoot(fy);L.forEach((l,i)=>text(l,6,fy+4+i*9,1,i<2?'#c8c0d8':'#a8f080',null));ctext('B: BACK',fy+(POCKET?7:3)+L.length*9,1,'#a098b0',null)} /* it sat half off the bottom of the screen (TV), or on the last line (phone) */
+ else if(state==='wipe'){mHead('ERASE EVERYTHING',2);['THIS PUTS SPROUTS BACK TO A BRAND-NEW','GAME. IT ERASES:','','  YOUR VALLEY AND THE STORY SO FAR','  PETALS, TICKETS AND KEEPER RANK','  EVERY STYLE AND CAPSULE PULL','  REWARDS, STREAK, THE COLLECTION','  THE SCENES FOUND, AND ALL STATS'].forEach((l,i)=>text(l,8,24+i*10,1,i<2?'#fff8c0':'#e8e4f5',null));
   mTile(8,108,224,14,wipeI===0);text('NO, GO BACK',14,109,2,wipeI===0?'#281c30':'#ffffff',null);mTile(8,124,224,14,wipeI===1);text(wipeI===1&&wipeArm?['','PRESS A AGAIN','ONCE MORE TO ERASE'][wipeArm]:'YES, ERASE EVERYTHING',14,125,2,wipeI===1?'#a33b2e':'#f8a060',null);ctext('SOUND AND VIEW SETTINGS ARE KEPT',143,1,'#a098b0')}
  else if(state==='hsel'){const h=hsel;mHead(h.title);let y=24;h.sub.forEach(l=>{wrapPx(l,226,1).forEach(q=>{text(q,7,y,1,/^NEXT:/.test(l)?'#f8e060':/^\+ /.test(l)?'#a8f080':/^- /.test(l)?'#8f86a8':'#e8e4f5',null);y+=10});y+=2});y=Math.max(y+4,96-(h.opts.length-1)*16);
   h.opts.forEach((o,i)=>{mTile(8,y+i*16,224,14,i===h.i);text(o[0],14,y+i*16+1,2,i===h.i?'#281c30':'#ffffff',null)});mFoot(132);ctext(flashT>0?flash:h.opts[h.i][1],135,1,flashT>0?'#f8a060':'#fff8c0');ctext('A: CHOOSE      B: LEAVE',147,1,'#a098b0')}
@@ -2542,7 +2563,7 @@ const C3SCN={
  /* EASTER EGG: Erin, in her garden, at dusk */
  moon:[
   {d:6.5,cap:['ERIN',"Stay a minute, Will. They only do this at dusk."],f(t,u){c3Env('dusk');c3Cam(C3GA[0]+6.5-u,2.4,C3GA[1]+7,C3GA[0],.9,C3GA[1],52);c3Garden(t,0);c3Moonblooms(0,t);c3Person(C3GA[0]-.8,C3GA[1]+3.6,Math.PI,Object.assign({},C3ERIN,{arm:u<.5?2.2:0}));c3Person(C3GA[0]+.5,C3GA[1]+3.8,Math.PI,c3Look());c3Dog(C3GA[0]+1.6,C3GA[1]+4.2,Math.PI,{sit:1})}},
-  {d:9,k:6.5,cap:['',"One by one the moonblooms open, and the garden turns the colour of the Lantern on a good night."],f(t,u){const o=c3Sm(.6,6.4,t);c3Env('dusk','night',o);c3Cam(C3GA[0]+2.8-u*1.2,1.1+u*.5,C3GA[1]+4.6-u,C3GA[0]-.4,.7,C3GA[1],46);c3Lamp(C3GA[0],1.4,C3GA[1],'#a8c8ff',6,1.6*o);c3Garden(t,0);c3Moonblooms(o,t);c3Cue('mb',()=>{for(let k=0;k<10;k++)c3At(()=>snd(660+k*55,.5,880+k*55,'sine',.035),700+k*520)})}},
+  {d:9,k:6.5,cap:['',"One by one the moonblooms open, and the garden turns the color of the Lantern on a good night."],f(t,u){const o=c3Sm(.6,6.4,t);c3Env('dusk','night',o);c3Cam(C3GA[0]+2.8-u*1.2,1.1+u*.5,C3GA[1]+4.6-u,C3GA[0]-.4,.7,C3GA[1],46);c3Lamp(C3GA[0],1.4,C3GA[1],'#a8c8ff',6,1.6*o);c3Garden(t,0);c3Moonblooms(o,t);c3Cue('mb',()=>{for(let k=0;k<10;k++)c3At(()=>snd(660+k*55,.5,880+k*55,'sine',.035),700+k*520)})}},
   {d:7.5,cap:['ERIN',"Every evening. Whether anyone is watching or not. I like that about them."],f(t,u){c3Env('night');c3Moon(-.3,.6,-.7,13,'#e8ecff');c3Cam(C3GA[0]-5.5+u,3+u*.6,C3GA[1]+8.5,C3GA[0],.8,C3GA[1]+1,54);c3Lamp(C3GA[0],1.4,C3GA[1],'#a8c8ff',7,1.7);c3Garden(t,0);c3Moonblooms(1,t);
     c3Person(C3GA[0]-.8,C3GA[1]+3.6,Math.PI,Object.assign({},C3ERIN,{sit:1,y:c3G(C3GA[0],C3GA[1]+3.6)-.28}));c3Person(C3GA[0]+.5,C3GA[1]+3.8,Math.PI,Object.assign(c3Look(),{sit:1,y:c3G(C3GA[0],C3GA[1]+3.8)-.28}));c3Dog(C3GA[0]+1.6,C3GA[1]+4.2,Math.PI,{sit:1});for(let k=0;k<7;k++)c3Sprout(C3GA[0]-3+k*.9,C3GA[1]+4.9+(k%2)*.4,k,{ang:Math.PI,hop:0})}}],
  /* EASTER EGG: bothering Old Thornback five times */
@@ -2785,7 +2806,7 @@ C3SCN.book=[
 const c3Dyn=(k,fn)=>Object.defineProperty(C3SCN,k,{get:fn,enumerable:true,configurable:true});
 c3Dyn('s2',()=>{const met=npcBy('MARCUS').st!=='new',B=!!run.boss,who=met?'MARCUS':'RANGER',
  l1=met?"Bro. Found more of those marks by my pond. Something huge was dragging something warm. I could take it. Probably.":"More of those marks, out west by the pond. Something huge was dragging something warm.",
- l2=met?(B?"Trail went south, into the hollow. Which explains our big new neighbor. I would've handled it, bro.":"Trail heads south, into the hollow. Nobody goes in the hollow. ...You first though, bro."):(B?"The trail went south, into the hollow. Which explains our big new neighbour.":"The trail heads south, into the hollow. Nobody goes in the hollow."),
+ l2=met?(B?"Trail went south, into the hollow. Which explains our big new neighbor. I would've handled it, bro.":"Trail heads south, into the hollow. Nobody goes in the hollow. ...You first though, bro."):(B?"The trail went south, into the hollow. Which explains our big new neighbor.":"The trail heads south, into the hollow. Nobody goes in the hollow."),
  sp=(t,u,k)=>{if(met){c3Env('day');const m=c3VanAt(2.2,.2,0),e=c3VanAt(5.3-k*.8,-.5-k,1.2);c3Cam(e[0]+u*.3,e[1],e[2],m[0],1.05,m[2],50);c3Van(2,.4,t);c3Person(m[0],m[2],C3VAN[2]+.25,Object.assign({},C3MARC,{arm:k?1.4:2.3+Math.sin(t*5)*.25}))}
   else{c3Env('dusk');c3Lamp(0,3.1,0,'#ffd890',6.5,1.2);c3Cam(-6.2+u*.6+k,1.7,-4.6,-1.9,.5,-1.1,50);c3Lantern(.9,2);c3Marks(1);c3Person(-3.9,-1.3,1.5,Object.assign({},C3RANG,{arm:k?0:1.3,up:k?.2:-.2}))}};
  return[{d:6.5,cap:['',"Two shards home. The Lantern's light reaches the edge of the field now."],f(t,u){c3Env('dusk');c3Lamp(0,3.1,0,'#ffd890',7,1.5);c3Cam(6-u*1.2,2.2+u*.5,9,0,2.6,0,54);c3Lantern(1,2);c3House(6.2,-5.4,-.5,1);c3Soil();c3Ring(t,8)}},
