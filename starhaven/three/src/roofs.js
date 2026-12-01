@@ -14,7 +14,7 @@
   const A = () => S.actors;
   // the roofs: local x, z of the middle, half-width and half-depth, height of the top
   Rf.ROOFS = [[0, 0, 4, 4, 6], [0.5, 9, 3, 2.4, 6.6], [3.5, 16.2, 2.5, 2.5, 7.4], [-1, 23.2, 3, 2, 6.8], [-1, 31, 2.2, 2.2, 8.2], [3, 38, 2.2, 3, 7.6], [0, 50, 7, 7, 8],
-    [4, 63, 2.4, 2.4, 8.6], [-1, 71, 2.2, 2.2, 7.8], [3, 79, 2.6, 2.2, 8.8], [0, 89, 4, 4, 8.2]];   // past the bell tower: the chase
+    [4.5, 61.5, 2.6, 2.6, 8.4], [0.5, 69, 2.4, 2.4, 7.8], [3.5, 76.5, 2.6, 2.4, 8.6], [0.5, 85, 4, 4, 8.2]];   // past the bell tower: the chase
   Rf.LAST = 6;   // where Vesper leads her; the roofs after it are the chase's
   const onRoof = (r, lx, z) => Math.abs(lx - r[0]) < r[2] && Math.abs(z - r[1]) < r[3];
   Rf.roofAt = (x, z) => { const lx = x - OX; let best = null; for (const r of Rf.ROOFS) if (onRoof(r, lx, z) && (!best || r[4] > best[4])) best = r; return best; };
@@ -25,7 +25,7 @@
     for (const r of Rf.ROOFS) { if (pos.y > r[4] - 0.3) continue; const dx = lx - r[0], dz = pos.z - r[1], ox = r[2] + 0.3 - Math.abs(dx), oz = r[3] + 0.3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) pos.x += Math.sign(dx) * ox; else pos.z += Math.sign(dz) * oz; } }
   };
   Rf.onFall = function () { if (!Rf.falling) { Rf.falling = true; S.story.event('roofFall'); } };
-  Rf.clamp = function (x, z) { let lx = x - OX; if (Rf.fight) { const r = Rf.ROOFS[6]; lx = S.clamp(lx, r[0] - r[2] + 0.4, r[0] + r[2] - 0.4); z = S.clamp(z, r[1] - r[3] + 0.4, r[1] + r[3] - 0.4); } else { lx = S.clamp(lx, -9, 9); z = S.clamp(z, -4, Rf.chase ? 95 : 57); } return [OX + lx, z]; };
+  Rf.clamp = function (x, z) { let lx = x - OX; if (Rf.fight) { const r = Rf.ROOFS[6]; lx = S.clamp(lx, r[0] - r[2] + 0.4, r[0] + r[2] - 0.4); z = S.clamp(z, r[1] - r[3] + 0.4, r[1] + r[3] - 0.4); } else { lx = S.clamp(lx, -9, 9); z = S.clamp(z, -4, 90); } return [OX + lx, z]; };
   Rf.blocked = () => false;
 
   // ---------------------------------------------------------------- the place
