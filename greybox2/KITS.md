@@ -827,7 +827,7 @@ kit: `boat`, `breakable`, `door`, `giveKey`, `key`, `lift`, `river`, `setSwitch`
 
 ```
 LIBRARY: made by tools/import_library.js from catalogue/data/*.json; do not edit by hand.
-Data brought in from the owner's other games, described without names or stories: courses, dungeon, props, characters.
+Data brought in from the owner's other games, described without names or stories: courses, dungeon, props, characters, cast.
 Other kits read it: gb.library.courses, .dungeon, .props, .characters.
 ```
 

@@ -8,10 +8,11 @@ things to put in a game file, `kit.cataloguePlace(id, x, z)` places them, `kit.c
 fills an area with matching pieces at free spots, and `kit.catalogueGame(id)` gives a game-file part (maps, weather, music).
 The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
-**486 pieces ready**, in 24 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
+**915 pieces ready**, in 25 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
 
 ## Contents
 
+- [Characters from your games](#characters-from-your-games) (429)
 - [Bodies](#bodies) (40)
 - [Creatures](#creatures) (28)
 - [Enemies](#enemies) (21)
@@ -37,6 +38,440 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 - [Music](#music) (7)
 - [Ambience](#ambience) (6)
 - [To bring in](#to-bring-in)
+
+## Characters from your games
+
+| Piece | What it is | Tags | Ground | id |
+|---|---|---|---|---|
+| **small toon fairy in a pink dress with pale cyan wings** | A character from your games (fairies), with wings, ears, hair, 10 poses. | fairies, humanoid, library, wings, ears, hair | 1.2 x 1.2 m | `char-toon-fairy-heroine` |
+| **slim pale rogue with white hair, dark teal jerkin and half-cape** | A character from your games (heroes), with cape, ears, 21 poses. | heroes, humanoid, library, cape, ears | 1.2 x 1.2 m | `char-pale-rogue-half-cape` |
+| **athletic action heroine with silver-white hair and a cropped red leather jacket** | A character from your games (heroes), with hair. | heroes, humanoid, library, hair | 1.2 x 1.2 m | `char-action-heroine-red-jacket` |
+| **chrome robot with a blue LED face screen, long black braids and a silver puffer jacket** | A character from your games (robots), with hair. | robots, humanoid, library, hair | 1.2 x 1.2 m | `char-chrome-robot-silver-puffer` |
+| **red-orange and cream shiba dog with a collar and tags** | A creature from your games (creatures), 12 poses. | creatures, creature, library | 1.2 x 1.2 m | `char-shiba-dog-red-cream` |
+| **lanky low-poly witch with a bone-white face, red hair and a crooked tall hat** | A character from your games (monsters), with hair. | monsters, humanoid, library, hair | 1.2 x 1.2 m | `char-lanky-witch-crooked-hat` |
+| **realistic young woman with long brown hair, sage top and jeans** | A character from your games (townsfolk), with hair. | townsfolk, humanoid, library, hair | 1.2 x 1.2 m | `char-realistic-young-woman-sage-top` |
+| **courier in a long tan coat, tie and scarf with one glowing hand** | A character from your games (heroes), 20 poses. | heroes, humanoid, library | 1.2 x 1.2 m | `char-courier-tan-coat-scarf` |
+| **masked hooded shambler in a slate-blue hoodie** | A character from your games (monsters), 3 poses. | monsters, humanoid, library | 1.2 x 1.2 m | `char-masked-hooded-shambler` |
+| **wiry masked knife thug in a crimson hoodie** | A character from your games (monsters), 3 poses. | monsters, humanoid, library | 1.2 x 1.2 m | `char-wiry-masked-knife-thug` |
+| **huge bald masked bruiser in a work apron with a pipe** | A character from your games (monsters), 3 poses. | monsters, humanoid, library | 1.2 x 1.2 m | `char-huge-bald-masked-bruiser` |
+| **tall skull-faced gang boss in a cream coat, red tie and red gloves with a hook** | A character from your games (monsters), 4 poses. | monsters, humanoid, library | 1.2 x 1.2 m | `char-skull-faced-boss-white-coat` |
+| **lanky grey-skinned man in a bowler hat holding a ledger** | A character from your games (townsfolk), 1 poses. | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-lanky-grey-man-bowler` |
+| **young huntress with an orange braid, teal tunic, navy cloak and two daggers** | A character from your games (heroes), with cape, hair. | heroes, humanoid, library, cape, hair | 1.2 x 1.2 m | `char-huntress-teal-tunic-cloak` |
+| **village huntress with an orange braid in a teal coat** | A character from your games (townsfolk), with hair. | townsfolk, humanoid, library, hair | 1.2 x 1.2 m | `char-village-huntress-braid-coat` |
+| **small grey-haired woman with a bun and a basket** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-small-grey-haired-basket-woman` |
+| **towering winged man with swept black hair and a dark indigo coat** | A character from your games (fairies), with wings. | fairies, humanoid, library, wings | 1.2 x 1.2 m | `char-towering-winged-man-dark-coat` |
+| **burly shaven-headed smith with a red-brown beard and bare arms** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-burly-shaven-smith-beard` |
+| **white-haired weaver in a blue robe with a bun** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-white-haired-weaver-blue-robe` |
+| **shaven grey scholar in a wine robe with spectacles and a book** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-grey-scholar-spectacles-book` |
+| **dark-haired woodswoman in a grey robe with an axe** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-dark-haired-woodswoman-axe` |
+| **little girl with a honey-blonde braid, green dress and basket** | A character from your games (townsfolk), with hair. | townsfolk, humanoid, library, hair | 1.2 x 1.2 m | `char-girl-braid-green-dress-basket` |
+| **tall antlered man with swept golden hair in a moss-green coat** | A character from your games (fairies), with horns. | fairies, humanoid, library, horns | 1.2 x 1.2 m | `char-tall-antlered-man-green-coat` |
+| **towering crowned woman in a crimson-black gown** | A character from your games (villains). | villains, humanoid, library | 1.2 x 1.2 m | `char-towering-crowned-woman-crimson` |
+| **spiky green thorn sprite on four little legs** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-spiky-thorn-sprite` |
+| **burlap training dummy on a post with one swinging arm** | A character from your games (props). | props, humanoid, library | 1.2 x 1.2 m | `char-straw-training-dummy` |
+| **white stag** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-white-stag-forest` |
+| **slate-grey wolf with amber eyes** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-grey-wolf-amber-eyes` |
+| **mountain wyrmling with an armoured head** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-mountain-wyrmling` |
+| **old wyrm, big armoured serpent boss** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-old-wyrm-boss` |
+| **young worker with spiky dark-red hair, rust scarf and a knife** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-young-worker-spiky-red-hair` |
+| **undercity woman with long black hair, gold headband and a knife** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-undercity-woman-long-black-hair` |
+| **undercity kid with dark-red hair in a plum shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-undercity-kid-dark-red-hair` |
+| **stern grey-haired woman in a bun, red headband and apron** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-grey-bun-cook-apron` |
+| **spiky-blond tinkerer with goggles in an olive shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-spiky-blond-tinkerer-goggles` |
+| **bald old man with a white beard in a lavender shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-bald-old-man-white-beard` |
+| **dark-skinned woman with long black hair in a long coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-dark-skinned-woman-long-coat` |
+| **young man with brown hair and a hat in a slate shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-young-man-brown-hair-hat` |
+| **grey-haired man in a rust shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-grey-haired-man-rust-shirt` |
+| **dark-skinned kid with a bun in an orange shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-dark-skinned-kid-bun-orange` |
+| **cook in a red shirt and apron** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-cook-red-shirt-apron` |
+| **guard in grey with a hat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-grey-guard-hat` |
+| **stern man in a grey uniform and hat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-official-grey-uniform-hat` |
+| **man in a grey suit with a pin** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-grey-suit-badge-pin` |
+| **grey-bearded smith in a grey shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-grey-bearded-smith` |
+| **dark-haired woman with a gold scarf in a dark green shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-dark-haired-woman-gold-scarf` |
+| **welder in a brown shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-welder-brown-shirt` |
+| **woman with long brown hair in a slate shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-woman-long-brown-hair-slate` |
+| **bald old man in a teal-grey shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-bald-old-man-teal-shirt` |
+| **wiry runner with spiky black hair and goggles** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-runner-spiky-black-goggles` |
+| **kid with auburn hair in a cream shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-kid-auburn-cream-shirt` |
+| **dark-skinned kid with a bun in a cream shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-dark-skinned-kid-bun-cream` |
+| **blonde kid with long hair in a cream shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-blonde-kid-long-hair` |
+| **neighbour with black hair in a bun and a brown shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-neighbour-woman-bun-brown` |
+| **cadet in cream plate with gold pauldrons, violet sash and violet cape, spiky pale-gold hair** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-gilded-cadet-violet-sash` |
+| **cadet in cream plate with a violet sash and a white cloak** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-gilded-cadet-white-cloak` |
+| **man in a long cream coat with a grey sash and leather gloves** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-cream-coat-grey-sash-gloves` |
+| **fair cadet in pale plate with a violet sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-violet-sash-cadet-short` |
+| **fair cadet with long pale hair in pale plate and a violet sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-violet-sash-cadet-long-hair` |
+| **cadet in pale plate with a teal sash and a shield** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-teal-sash-cadet-shield` |
+| **helmeted cadet in grey-green plate with a teal sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-teal-sash-cadet-helm` |
+| **captain in grey plate with a teal sash and teal cape** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-teal-captain-cape` |
+| **helmeted guard in white plate with a gold sash and shield** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-white-plate-guard-shield` |
+| **helmeted guard in white plate with a gold sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-white-plate-guard` |
+| **marshal in dark plate with a circlet, gold sash and red cape** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-dark-marshal-red-cape` |
+| **dark-haired cadet in dark plate with a circlet, red sash and red cape** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-dark-cadet-red-sash-cape` |
+| **young noble in white plate and skirt with a crown, circlet and white cape** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-young-noble-white-plate-skirt` |
+| **cadet with copper hair in pale plate and a blue sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-cadet-copper-hair-blue-sash` |
+| **cadet with sandy hair in pale plate and a violet sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-cadet-sandy-hair-violet-sash` |
+| **official in white plate and skirt with a crown and white cape** | A character from your games (guards), with cape. | guards, humanoid, library, cape | 1.2 x 1.2 m | `char-white-official-crown-cape` |
+| **young heir with long pale hair in a high tail, white plate, blue sash and gold cape** | A character from your games (guards), with cape, hair. | guards, humanoid, library, cape, hair | 1.2 x 1.2 m | `char-young-heir-gold-cape` |
+| **high official in a white robe with gold trim, crown and gloves, hair in a bun** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-high-official-white-robe` |
+| **warden in a silver-grey robe with gold trim** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-silver-warden-robe` |
+| **grey-haired archivist in a dusky robe and dark sash** | A character from your games (guards). | guards, humanoid, library | 1.2 x 1.2 m | `char-grey-robed-archivist` |
+| **pit fighter in grey plate with a crimson tabard** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-pit-fighter-grey-armour` |
+| **pit rogue in dark purple-grey leathers** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-pit-rogue-dark-leathers` |
+| **pit sorcerer in red robes with gold trim** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-pit-sorcerer-red-robes` |
+| **pit cleric in cream robes over grey mail with gold trim** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-pit-cleric-cream-robes` |
+| **pit druid in moss-green robes** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-pit-druid-green-robes` |
+| **pit warlock in dark violet robes with glowing green trim** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-pit-warlock-violet-robes` |
+| **stocky dwarf pit fighter in grey plate** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-dwarf-pit-fighter` |
+| **slender elf pit fighter in grey plate** | A character from your games (fighters), with ears. | fighters, humanoid, library, ears | 1.2 x 1.2 m | `char-elf-pit-fighter` |
+| **green-skinned half-orc pit fighter in grey plate** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-half-orc-pit-fighter` |
+| **red-skinned horned pit fighter in grey plate** | A character from your games (fighters), with horns, tail. | fighters, humanoid, library, horns, tail | 1.2 x 1.2 m | `char-horned-red-pit-fighter` |
+| **ash-skinned white-haired elf pit fighter with red eyes** | A character from your games (fighters), with ears. | fighters, humanoid, library, ears | 1.2 x 1.2 m | `char-ash-skinned-elf-pit-fighter` |
+| **old robed figure in a wide hat and great cloak, dark violet with gold trim and a gold aura** | A character from your games (villains), with cape. | villains, humanoid, library, cape | 1.2 x 1.2 m | `char-old-robed-figure-wide-hat` |
+| **boxy chrome robot fighter with a visor, blue LED eyes, antenna and big box fists** | A character from your games (robots), with antennae. | robots, humanoid, library, antennae | 1.2 x 1.2 m | `char-boxy-chrome-robot-fighter` |
+| **big-headed bearded guy with glasses in a dark tee and red shorts holding a phone** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-bearded-glasses-guy-red-shorts` |
+| **big-headed gardener with long brown hair, straw sun hat, green top and cream apron** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-gardener-sun-hat-apron-towel` |
+| **orange shiba beast form with a cream muzzle and curled tail** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-shiba-beast-form` |
+| **big-headed white-haired older man in a navy suit with a red tie and gold crown** | A character from your games (villains). | villains, humanoid, library | 1.2 x 1.2 m | `char-crowned-older-man-navy-suit` |
+| **small green sprout person with a leaf sprouting from its big head** | A character from your games (plants), with antennae. | plants, humanoid, library, antennae | 1.2 x 1.2 m | `char-leafy-sprout-creature-small` |
+| **tall fighter in cream plate with flared gold pauldrons, violet sash and cape, spiky pale-gold hair** | A character from your games (fighters), with cape. | fighters, humanoid, library, cape | 1.2 x 1.2 m | `char-gilded-plate-violet-cape-spikes` |
+| **grey wolf** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pit-grey-wolf` |
+| **small venomous spider with red eyes** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-pit-red-eyed-spider` |
+| **great cave bat with gold eyes** | A creature from your games (monsters), with wings. | monsters, creature, library, wings | 1.2 x 1.2 m | `char-pit-great-bat` |
+| **brown cave bear** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pit-cave-bear` |
+| **fighter in a hot-pink suit with red boots and a swaying red cape** | A character from your games (fighters), with cape. | fighters, humanoid, library, cape | 1.2 x 1.2 m | `char-pink-suit-fighter-red-cape` |
+| **slim fighter with long brown hair, green top and blue trousers** | A character from your games (fighters), with hair. | fighters, humanoid, library, hair | 1.2 x 1.2 m | `char-slim-fighter-green-top-long-hair` |
+| **white-haired older man in a navy suit, white shirt and blue tie** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-white-haired-man-navy-suit` |
+| **chrome robot with a helmet head, blue LED visor, silver quilted puffer jacket and square mechanical fists** | A character from your games (robots), with hair. | robots, humanoid, library, hair | 1.2 x 1.2 m | `char-chrome-robot-puffer-fighter` |
+| **upright orange shiba fighter with cream front, paw fists, curled tail and a red collar** | A character from your games (fighters), with tail, ears. | fighters, humanoid, library, tail, ears | 1.2 x 1.2 m | `char-upright-shiba-fighter-collar` |
+| **mother with long dark hair in a maroon top and blue trousers, hand on hip** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-mother-maroon-top-long-hair` |
+| **bearded guy with glasses in a dark tee, red shorts and white socks** | A character from your games (fighters). | fighters, humanoid, library | 1.2 x 1.2 m | `char-bearded-glasses-dark-tee-red-shorts` |
+| **toddler in a pink hoodie, black leggings and white sneakers** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-toddler-pink-hoodie` |
+| **giant green-skinned toddler in a pink hoodie that stomps** | A character from your games (monsters). | monsters, humanoid, library | 1.2 x 1.2 m | `char-giant-green-toddler` |
+| **pixel head: brown-haired man with glasses and a beard** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-bearded-glasses` |
+| **pixel head: woman with long brown hair and rosy cheeks** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-long-brown-hair` |
+| **pixel head: older man with white hair and dark brows** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-white-haired-man` |
+| **pixel head: man with short black hair and pink puckered lips** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-puckered-lips` |
+| **pixel head: woman with dark hair and yellow-tinted glasses** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-dark-long-hair-woman` |
+| **pixel head: young man with pale-gold hair and amber eyes** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-pale-gold-hair-amber-eyes` |
+| **pixel head: green-skinned toddler with brown hair** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-green-toddler` |
+| **pixel head: bearded man in a black cap with pink headphones** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-cap-beard-headphones` |
+| **pixel head: man with black hair, a black beard and pink headphones** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-black-beard-headphones` |
+| **pixel head: bearded man with black hair, shades and a gold chain** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-shades-gold-chain` |
+| **pixel head: man with swept blond hair and dark lips** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-blond-man` |
+| **pixel head: teal-hooded figure with glowing cyan eyes** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-teal-hood-glowing-eyes` |
+| **pixel head: chrome robot helmet with a dark visor and blue light** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-pixel-head-chrome-robot-visor` |
+| **pixel head: orange and cream shiba** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pixel-head-shiba` |
+| **kart rider: pale-gold-haired cadet in cream with a violet sash and cape** | A character from your games (racers), with cape. | racers, humanoid, library, cape | 1.2 x 1.2 m | `char-kart-gilded-cadet-cape` |
+| **kart rider: brown-haired guy in a dark top** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-dark-hoodie-guy` |
+| **kart rider: woman with long brown hair in a green top** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-green-top-long-hair` |
+| **kart rider: woman with long dark hair in a maroon top** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-maroon-top-long-hair` |
+| **kart rider: white-haired older man in a navy suit** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-white-haired-navy-suit` |
+| **kart rider: man with black hair in a hot-pink suit** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-pink-suit` |
+| **kart rider: pale woman with long white hair, dark violet top and a gold crown** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-pale-queen-crown` |
+| **kart rider: bearded man in a black cap and pink headphones** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-cap-beard-headphones` |
+| **kart rider: very big blond man in a slate-blue top** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-big-blond-man` |
+| **kart rider: man with a black beard and pink headphones in black** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-black-beard-headphones` |
+| **kart rider: bearded man in a yellow top with shades and a gold chain** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-yellow-top-shades-chain` |
+| **kart rider: figure in a deep teal robe** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-teal-robed-figure` |
+| **kart rider: orange shiba with a cream belly and red bandana** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-kart-shiba-red-bandana` |
+| **kart rider: chrome robot with a dark visor and blue light** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-kart-chrome-robot` |
+| **kart rider: round cyan-bodied hero with a backwards pink cap, shades, phone and lime shoes** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-round-cyan-hero-cap` |
+| **kart rider: yellow sprout with a green leaf** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kart-yellow-sprout` |
+| **kart rider: one big floating eye** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-kart-floating-eye` |
+| **figure in a long brown trench coat, wide-brim hat and black shades** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-trench-coat-wide-hat` |
+| **man in a grey coat with a tall silver foil cone hat** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-kart-foil-cone-hat-grey-coat` |
+| **runner in a grey kit with a black headset and cyan visor** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-kart-grey-runner-headset` |
+| **pod pilot: orange and cream shiba with a coloured bandana** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pod-shiba-bandana` |
+| **pod pilots: a crew of six round sprouts (orange, grey, blue, yellow, green, pink)** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-pod-sprout-crew` |
+| **pod pilot: chrome robot in a silver puffer jacket with a blue light** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-pod-chrome-robot-silver-puffer` |
+| **pod pilot: guy in a green coat and gold cap with a laptop** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-green-coat-gold-cap-laptop` |
+| **pod pilot: woman with red-brown hair in a bun, lilac coat-dress and cream apron** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-lilac-coat-apron-bun` |
+| **pod pilot: mother with dark hair in a bun, maroon top, with a toddler on her lap** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-mother-maroon-toddler` |
+| **pod pilot: white-haired older man in a navy suit** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-white-haired-navy-suit` |
+| **pod pilot: man in a hot-pink suit with puckered lips** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-pink-suit-pucker` |
+| **pod pilot: heroine with swept silver-white hair in a red jacket** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-heroine-red-jacket` |
+| **pod pilot: courier with black hair in a dark coat and orange scarf, glowing orange eyes** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-courier-dark-coat-scarf` |
+| **pod pilot: dark-haired man in a grey coat with a violet cape and a wrench** | A character from your games (racers), with cape. | racers, humanoid, library, cape | 1.2 x 1.2 m | `char-pod-grey-coat-violet-cape` |
+| **pod pilot: woman with pale-gold hair in a bun, white and gold robe, white gloves** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-white-gold-auditor-bun` |
+| **pod pilot: bearded man in a wine coat and brown cap with a ledger** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-wine-coat-ledger` |
+| **pod pilot: round cyan-bodied hero with a backwards pink cap, shades and phone** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-round-cyan-hero` |
+| **pod pilot: huntress with long brown hair, brown coat and green cape** | A character from your games (racers), with cape. | racers, humanoid, library, cape | 1.2 x 1.2 m | `char-pod-huntress-green-cape` |
+| **pod pilot: ranger in an olive coat and wide brimmed hat with a red band** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-ranger-wide-hat` |
+| **pod pilot: bearded man in a black cap and pink headphones** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-cap-beard-headphones` |
+| **pod pilot: towering man in a black hoodie** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-giant-black-hoodie` |
+| **pod pilot: man with a black beard and pink headphones in black** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-black-beard-headphones` |
+| **pod pilot: figure in a deep teal robe with glowing cyan rings and a clock** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-teal-robe-clock-rings` |
+| **pod pilot: grey steel robot head with one blue eye** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-pod-grey-steel-one-eyed-robot` |
+| **pod pilot: bearded man in a khaki coat with a foil hat** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-foil-hat-khaki-coat` |
+| **pod pilot: man all in black with shades and a gold chain** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-all-black-shades-gold-chain` |
+| **pod pilot: woman with blonde hair in a bun, pink dress and foil hat** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-pink-dress-foil-hat` |
+| **pod pilot: bearded man in a yellow top with shades and gold chains** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-yellow-top-shades-chains` |
+| **pod pilot: news anchor in a navy suit, white shirt and gold tie** | A character from your games (racers). | racers, humanoid, library | 1.2 x 1.2 m | `char-pod-news-anchor-navy-suit` |
+| **pod pilot: dark-brown river pup with a flame-orange tail** | A creature from your games (creatures), with tail. | creatures, creature, library, tail | 1.2 x 1.2 m | `char-pod-river-pup-flame-tail` |
+| **pod pilot: teal lake serpent pup** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pod-teal-serpent-pup` |
+| **pod pilot: knee-high mossy creature with a tan face** | A character from your games (plants). | plants, humanoid, library | 1.2 x 1.2 m | `char-pod-little-moss-creature` |
+| **tiny hero in a cap and teal coat** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-cap-teal-coat` |
+| **tiny hero with red-orange hair in a lilac dress** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-red-hair-lilac-dress` |
+| **tiny hero with dark hair in a maroon top** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-maroon-top` |
+| **tiny hero in a hot-pink suit** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-pink-suit` |
+| **tiny scout in a green cap and tan coat** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-scout-green-cap` |
+| **tiny ranger in a wide tan hat with a red band and olive coat** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-ranger-wide-hat` |
+| **tiny white-haired hero in a navy suit** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-navy-suit-white-hair` |
+| **tiny chrome robot hero with a blue eye** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-swarm-hero-chrome-robot` |
+| **tiny customer in a cap and teal coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-stand-customer-cap-teal-coat` |
+| **tiny customer in a green cap and tan coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-stand-customer-scout` |
+| **tiny customer in a wide hat and olive coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-stand-customer-ranger` |
+| **tiny grey-bearded elder in a brown coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-stand-customer-elder-beard` |
+| **tiny villager in a yellow cap and orange top** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-stand-customer-yellow-cap` |
+| **tiny chrome robot customer** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-stand-customer-chrome-robot` |
+| **tiny shiba customer with a bandana** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-stand-customer-shiba` |
+| **farm-stand keeper with red-orange hair in a lilac dress and cream apron** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-farm-stand-woman-lilac-apron` |
+| **tiny round blue water sprout helper with a stem on its head** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kitchen-sprout-blue` |
+| **tiny round grey stone sprout helper with a stem on its head** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kitchen-sprout-grey` |
+| **tiny round orange fire sprout helper with a stem on its head** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kitchen-sprout-orange` |
+| **tiny round yellow spark sprout helper with a stem on its head** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kitchen-sprout-yellow` |
+| **tiny round green leaf sprout helper with a stem on its head** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kitchen-sprout-green` |
+| **tiny round pink clover sprout helper with a stem on its head** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-kitchen-sprout-pink` |
+| **giant lilac mother grub (boss)** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-giant-lilac-grub-boss` |
+| **crowned pale-blue crab king (boss)** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-crowned-crab-boss` |
+| **tall pale hollow-eyed giant (boss)** | A character from your games (monsters). | monsters, humanoid, library | 1.2 x 1.2 m | `char-pale-hollow-giant-boss` |
+| **small purple grub** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-burrow-small-purple-grub` |
+| **green spore-spitting plant creature** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-spore-spitter-plant` |
+| **charging brown root beetle** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-burrow-root-beetle` |
+| **violet shadow moth** | A creature from your games (monsters), with wings. | monsters, creature, library, wings | 1.2 x 1.2 m | `char-burrow-violet-shade-moth` |
+| **bubble-shield crab** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-burrow-bubble-crab` |
+| **orange ember wisp** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-burrow-ember-wisp` |
+| **tiny hero in a cap and coat (roguelite hero)** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-roguelite-hero-cap-coat` |
+| **tiny gardener with red-orange hair in a lilac dress (roguelite hero)** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-roguelite-gardener-lilac` |
+| **small orange shiba (roguelite hero)** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-roguelite-shiba` |
+| **tiny ranger in a wide hat and olive coat (hub)** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-roguelite-hub-ranger` |
+| **tiny scout in a green cap and tan coat (hub)** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-roguelite-hub-scout` |
+| **green sprout king with leaf arms, little legs and a gold crown with red gems** | A character from your games (plants), with antennae. | plants, humanoid, library, antennae | 1.2 x 1.2 m | `char-crowned-sprout-king` |
+| **tiny dark-brown river pup with a flame-orange tail (helper)** | A creature from your games (creatures), with tail. | creatures, creature, library, tail | 1.2 x 1.2 m | `char-helper-river-pup` |
+| **tiny teal serpent pup (helper)** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-helper-serpent-pup` |
+| **tiny mossy creature with a tan face (helper)** | A character from your games (plants). | plants, humanoid, library | 1.2 x 1.2 m | `char-helper-little-moss-creature` |
+| **big teal lake serpent drifting on a lake** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-big-lake-serpent` |
+| **red ladybug** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-red-ladybug` |
+| **garden snail** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-garden-snail` |
+| **butterfly** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-butterfly` |
+| **dragonfly** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-dragonfly` |
+| **glowing firefly** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-firefly` |
+| **scarab beetle** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-scarab` |
+| **bumble bee** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-bumble-bee` |
+| **little crab** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-little-crab` |
+| **night moth** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-night-moth` |
+| **green frog** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-green-frog` |
+| **purple grub** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-purple-grub` |
+| **big red thorn-backed grub, asleep** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-sleeping-red-thorned-grub` |
+| **pixel shiba with a coloured bandana** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pixel-shiba-bandana` |
+| **tiny gardener with red-orange hair in a lilac dress** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-pixel-gardener-lilac-dress` |
+| **tiny ranger with sandy hair in a wide hat with a red band and olive coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-pixel-ranger-wide-hat` |
+| **tiny scout in a green cap and tan coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-pixel-scout-green-cap` |
+| **tiny round orange fire sprout with a stem that grows a leaf, bud and flower** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-round-sprout-orange` |
+| **tiny round grey stone sprout with a stem that grows a leaf, bud and flower** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-round-sprout-grey` |
+| **tiny round blue water sprout with a stem that grows a leaf, bud and flower** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-round-sprout-blue` |
+| **tiny round yellow spark sprout with a stem that grows a leaf, bud and flower** | A creature from your games (plants), with antennae, wings. | plants, creature, library, antennae, wings | 1.2 x 1.2 m | `char-round-sprout-yellow` |
+| **tiny round green leaf sprout with a stem that grows a leaf, bud and flower** | A creature from your games (plants), with antennae, ears. | plants, creature, library, antennae, ears | 1.2 x 1.2 m | `char-round-sprout-green` |
+| **tiny round pink clover sprout with a stem that grows a leaf, bud and flower** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-round-sprout-pink` |
+| **tiny player in a cap and teal coat (cap and coat colours selectable)** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-pixel-player-cap-coat` |
+| **mushroom imp with a smouldering red cap** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-mushroom-imp-smoldering` |
+| **mossy warm boulder creature** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-mossy-warm-boulder` |
+| **grey pebble pup** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-pebble-pup` |
+| **hound made of hillside rock** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-boulder-hound` |
+| **happy blue rain droplet** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-rain-droplet-sprite` |
+| **blue bud with a leaf that lives underwater** | A creature from your games (creatures), with antennae. | creatures, creature, library, antennae | 1.2 x 1.2 m | `char-underwater-bud` |
+| **yellow static beetle** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-static-beetle` |
+| **yellow thunder hare** | A creature from your games (creatures), with ears. | creatures, creature, library, ears | 1.2 x 1.2 m | `char-thunder-hare` |
+| **green fern with fangs** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-fanged-fern` |
+| **brown boar wearing a flower bed** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-flower-bed-boar` |
+| **pink clover imp** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-clover-imp` |
+| **golden foal** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-golden-foal` |
+| **mushroom imp whose cap is a tiny volcano** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-volcano-cap-imp` |
+| **blue stag with coral antlers** | A creature from your games (creatures), with horns. | creatures, creature, library, horns | 1.2 x 1.2 m | `char-coral-antlered-stag` |
+| **green fern wolf** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-howling-fern-wolf` |
+| **shy melon-headed woods sprite** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-melon-headed-sprite` |
+| **giant green python with yellow markings** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-giant-green-python` |
+| **dark-brown river pup with a flame-orange tail** | A creature from your games (creatures), with tail. | creatures, creature, library, tail | 1.2 x 1.2 m | `char-river-pup-flame-tail` |
+| **grown dark river hound with a blazing tail** | A creature from your games (creatures), with tail. | creatures, creature, library, tail | 1.2 x 1.2 m | `char-grown-river-hound-flame` |
+| **teal lake serpent pup** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-lake-serpent-pup` |
+| **grown teal lake serpent** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-grown-lake-serpent` |
+| **pale ghostly lady in a long gown carrying a lantern** | A character from your games (spirits). | spirits, humanoid, library | 1.2 x 1.2 m | `char-ghostly-lantern-lady` |
+| **stone gatehouse that stood up and walks like a squire** | A character from your games (monsters). | monsters, humanoid, library | 1.2 x 1.2 m | `char-walking-stone-gatehouse` |
+| **knee-high mossy creature with a tan face** | A character from your games (plants). | plants, humanoid, library | 1.2 x 1.2 m | `char-little-moss-creature` |
+| **big shaggy moss man with a tan face** | A character from your games (plants). | plants, humanoid, library | 1.2 x 1.2 m | `char-big-moss-man` |
+| **valley ladybug** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-meadow-ladybug` |
+| **mayfly** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-meadow-mayfly` |
+| **cicada** | A creature from your games (critters), with wings. | critters, creature, library, wings | 1.2 x 1.2 m | `char-meadow-cicada` |
+| **hellgrammite larva** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-meadow-hellgrammite` |
+| **green mantis** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-meadow-mantis` |
+| **chibi guy with brown hair in a teal top** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-teal-top-brown-hair` |
+| **chibi woman with long ginger hair in a cream top** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-long-ginger-cream-top` |
+| **chibi ranger in a green cap and tan top** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-ranger-green-cap` |
+| **chibi scout with long purple hair, indigo top and red scarf** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-scout-purple-scarf` |
+| **small chibi kid in a yellow cap and orange top** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-kid-yellow-cap` |
+| **chibi elder with a grey beard in a brown top** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-elder-grey-beard` |
+| **chibi man with black hair, pale skin and black clothes with a star** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-pale-black-clothes-star` |
+| **big chibi woman in a pink top and shades** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-big-mother-pink-shades` |
+| **chibi guard in an olive helmet and uniform** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-olive-helmet-guard` |
+| **large chibi grey-haired man in a navy suit with a crown and blue tie** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-chibi-crowned-navy-suit` |
+| **small blocky grey robot (fallback letter-grid sprite)** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-chibi-grid-robot` |
+| **bark-brown grub** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-bark-grub` |
+| **moss-green camouflaged grub** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-moss-grub-camouflaged` |
+| **tiny tan mite grub** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-tiny-tan-mite-grub` |
+| **grub carrying a green bulb sac that splits** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-splitting-grub-bulb-sac` |
+| **fast green dart moth** | A creature from your games (monsters), with wings. | monsters, creature, library, wings | 1.2 x 1.2 m | `char-green-dart-moth` |
+| **bulky bark beetle** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-bulky-bark-beetle` |
+| **grey riveted iron crab** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-riveted-iron-crab` |
+| **regrowing spitter plant with a pink flower** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-regrowing-spitter-flower` |
+| **wide mauler beetle with red eyes** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-wide-mauler-beetle` |
+| **purple mother grub (boss)** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-purple-mother-grub-boss` |
+| **pale bubble crab** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-pale-bubble-crab` |
+| **horned digger grub** | A creature from your games (monsters), with horns. | monsters, creature, library, horns | 1.2 x 1.2 m | `char-horned-digger-grub` |
+| **moss-green maw mother with a red mouth (boss)** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-moss-maw-mother-boss` |
+| **purple thorn-backed mother grub (final boss)** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-purple-thorn-backed-mother-boss` |
+| **grey steel data drone with a blue eye** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-grey-data-drone` |
+| **fast dart drone with orange trim** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-orange-dart-drone` |
+| **armour-plated drone with gold plates** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-gold-plated-drone` |
+| **dark stealth drone** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-dark-stealth-drone` |
+| **pale hard-cased drone** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-pale-hard-cased-drone` |
+| **repair drone with green lights** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-green-repair-drone` |
+| **cargo drone that drops small bits** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-cargo-drone` |
+| **tiny bit drone** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-tiny-bit-drone` |
+| **shield drone with a cyan bubble** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-shield-drone` |
+| **drone with a yellow drill** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-yellow-drill-drone` |
+| **big loader mech with a red eye and yellow hazard paint** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-loader-mech-red-eye` |
+| **big boss mech with red and gold** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-red-gold-boss-mech` |
+| **boss mech with a black maw and green lights** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-black-maw-boss-mech` |
+| **final drone boss with a red eye and gold crown** | A creature from your games (robots). | robots, creature, library | 1.2 x 1.2 m | `char-crowned-red-eye-drone-boss` |
+| **tiny tower hero in a cap and teal coat** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-tower-hero-cap-coat` |
+| **tiny tower hero with red-orange hair in a lilac dress** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-tower-hero-lilac-dress` |
+| **tiny ranger hero in a wide hat and olive coat** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-tower-hero-ranger` |
+| **tiny scout hero in a green cap and tan coat** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-tower-hero-scout` |
+| **tiny mother hero with dark hair in a maroon top** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-tower-hero-mother-maroon` |
+| **dark silhouette of a broad hero in a suit (locked)** | A character from your games (heroes). | heroes, humanoid, library | 1.2 x 1.2 m | `char-locked-hero-silhouette-suit` |
+| **dark silhouette of a slim caped hero (locked)** | A character from your games (heroes), with cape. | heroes, humanoid, library, cape | 1.2 x 1.2 m | `char-locked-hero-silhouette-cape` |
+| **dark silhouette of a blocky robot hero (locked)** | A character from your games (robots). | robots, humanoid, library | 1.2 x 1.2 m | `char-locked-hero-silhouette-robot` |
+| **tower-sized orange fire sprout turret with a stem crown** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-tower-sprout-orange` |
+| **tower-sized grey stone sprout turret with a stem crown** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-tower-sprout-grey` |
+| **tower-sized blue water sprout turret with a stem crown** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-tower-sprout-blue` |
+| **tower-sized yellow spark sprout turret with a stem crown** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-tower-sprout-yellow` |
+| **tower-sized green leaf sprout turret with a stem crown** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-tower-sprout-green` |
+| **tower-sized pink clover sprout turret with a stem crown** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-tower-sprout-pink` |
+| **lake monster: three bobbing humps and a long neck with glowing eyes** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-lake-monster-humps` |
+| **round wild creature with cone ears in orange fire colours** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-creature-orange` |
+| **round wild creature with cone ears in grey stone colours** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-creature-grey` |
+| **round wild creature with cone ears in blue water colours** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-creature-blue` |
+| **round wild creature with cone ears in yellow spark colours** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-creature-yellow` |
+| **round wild creature with cone ears in green leaf colours** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-creature-green` |
+| **round wild creature with cone ears in pink clover colours** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-creature-pink` |
+| **ball-bodied squirrel with a five-ball tail** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-ball-squirrel` |
+| **glowing yellow wisp ball** | A creature from your games (spirits). | spirits, creature, library | 1.2 x 1.2 m | `char-glowing-wisp-ball` |
+| **three-segment bobbing purple grub** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-bobbing-segment-grub` |
+| **ball ladybug** | A creature from your games (critters). | critters, creature, library | 1.2 x 1.2 m | `char-ball-ladybug` |
+| **ball-bodied orange shiba with a box muzzle and red bandana** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-ball-shiba-bandana` |
+| **big-headed figure in a cap and teal coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-head-cap-teal-coat` |
+| **big-headed woman with red-brown hair and side locks in a lilac coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-head-red-hair-lilac-coat` |
+| **big-headed ranger in a wide hat with a red band and olive coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-head-ranger-wide-hat` |
+| **big-headed scout in a green cap and tan coat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-head-scout-green-cap` |
+| **3D ball orange fire sprout with box eyes and a stem** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-ball-sprout-orange` |
+| **3D ball grey stone sprout with box eyes and a stem** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-ball-sprout-grey` |
+| **3D ball blue water sprout with box eyes and a stem** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-ball-sprout-blue` |
+| **3D ball yellow spark sprout with box eyes and a stem** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-ball-sprout-yellow` |
+| **3D ball green leaf sprout with box eyes and a stem** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-ball-sprout-green` |
+| **3D ball pink clover sprout with box eyes and a stem** | A creature from your games (plants), with antennae. | plants, creature, library, antennae | 1.2 x 1.2 m | `char-ball-sprout-pink` |
+| **sleepy beast under a great red dome shell studded with yellow thorns** | A creature from your games (monsters). | monsters, creature, library | 1.2 x 1.2 m | `char-red-dome-thorn-shell` |
+| **little elder with white hair, pointed ears, a green cone robe and a staff** | A character from your games (townsfolk), with ears. | townsfolk, humanoid, library, ears | 1.2 x 1.2 m | `char-cone-elder-pointed-ears-staff` |
+| **stout villager in a rust cone robe with a white apron** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-cone-stout-rust-robe-apron` |
+| **villager with yellow hair in a blue cone robe and a pointed brown hat** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-cone-blue-robe-pointed-hat` |
+| **barrel-bodied robot with a box head, cyan eyes, a bulb antenna and a horn** | A character from your games (robots), with antennae. | robots, humanoid, library, antennae | 1.2 x 1.2 m | `char-barrel-robot-horn` |
+| **villager with grey hair in a slate cone robe, rain hat and lantern pole** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-cone-grey-hair-rain-hat-lantern` |
+| **old guard with a grey beard, dented helm and spear** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-old-guard-helm-spear` |
+| **small tinker with two wine-red buns, goggles pushed up and a wrench** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-tinker-goggles-two-buns` |
+| **tall lady in a plum cone gown, wide black hat, white gloves and a brooch** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-lady-wide-hat-white-gloves` |
+| **small figure with long dark hair in a slate-blue robe holding a notebook** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-small-long-dark-hair-notebook` |
+| **fae queen in a white cone gown with a gold crown, pointed ears and pale gold wings** | A character from your games (fairies), with wings, ears. | fairies, humanoid, library, wings, ears | 1.2 x 1.2 m | `char-fae-queen-gold-crown` |
+| **fae with blue hair in a mint cone robe with pointed ears and lilac wings** | A character from your games (fairies), with wings, ears. | fairies, humanoid, library, wings, ears | 1.2 x 1.2 m | `char-fae-blue-hair-mint-robe` |
+| **fae with violet hair in an orange cone robe with pointed ears and lilac wings** | A character from your games (fairies), with wings, ears. | fairies, humanoid, library, wings, ears | 1.2 x 1.2 m | `char-fae-violet-hair-orange-robe` |
+| **small cream dog with tan ears and muzzle** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-cream-dog-tan-ears` |
+| **small woman with a dark bun, glasses, pink apron and a cup** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-small-apron-glasses-cup` |
+| **man in a rust coat with a headband, backpack, gloves and a wrench** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-rust-coat-headband-wrench` |
+| **curly-haired bearded craftsman with goggles, a teal apron and a lantern** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-curly-goggles-lantern-teal-apron` |
+| **stout bearded worker in a teal tunic and cap with a wrench** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-stout-teal-tunic-cap-wrench` |
+| **small figure with a ponytail, glasses, ochre coat and wide hat with floating orbs** | A character from your games (townsfolk), with hair. | townsfolk, humanoid, library, hair | 1.2 x 1.2 m | `char-small-ponytail-glasses-wide-hat` |
+| **tall seer with long silver hair in a navy robe, circlet, cape, orb and glowing eyes** | A character from your games (townsfolk), with cape. | townsfolk, humanoid, library, cape | 1.2 x 1.2 m | `char-tall-seer-navy-robe-orb` |
+| **tall grey fisherman with a long beard, olive cloak, wide hat, scarf and fishing rod** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-tall-fisherman-cloak-long-beard` |
+| **small spiky-haired kid in a yellow tunic, cap, scarf and backpack** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-small-spiky-yellow-tunic-scarf` |
+| **archer with an auburn ponytail in an orange tunic with a quiver, headband and gloves** | A character from your games (townsfolk), with hair. | townsfolk, humanoid, library, hair | 1.2 x 1.2 m | `char-archer-ponytail-orange-tunic` |
+| **tall bearded traveller with a bun, glasses, slate coat, backpack and a bird on the shoulder** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-tall-traveller-bun-bird` |
+| **bearded villager in a slate robe and cap with a scroll** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-slate-robe-cap-scroll-beard` |
+| **small villager with ginger hair in an amber robe and headband with a lantern** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-amber-robe-headband-lantern` |
+| **silver-haired lady in a plum robe with a gold crown** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-plum-robe-silver-hair-crown` |
+| **small villager with dark hair in a teal robe and cap with a book** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-small-teal-robe-cap-book` |
+| **big bearded worker in a red robe and cap with a mug** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-red-robe-cap-mug-beard` |
+| **villager with orange hair in a yellow robe and wide hat with a basket** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-yellow-robe-wide-hat-basket` |
+| **grey-bearded villager in a dark green robe and cap with a scroll** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-dark-green-robe-grey-beard-scroll` |
+| **grey-haired villager in a brown robe and hood with a mug** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-brown-robe-hood-mug` |
+| **bearded sailor in a blue-grey robe and wide hat with a fishing rod** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-captain-wide-hat-fishing-beard` |
+| **villager with black hair in a rose robe and cyan goggles** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-rose-robe-goggles-black-hair` |
+| **small white-haired elder in a moss robe and hood with a book** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-moss-robe-hood-white-hair-book` |
+| **tall soldier in an olive robe and steel helm with a spear** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-olive-robe-helm-spear` |
+| **small sailor with sandy hair in a blue robe and headband** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-blue-robe-headband-sandy-hair` |
+| **small rope-walker in a green robe and headband with a wrench** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-green-robe-headband-wrench` |
+| **fae elder in a purple robe and hood with pointed ears, lilac wings and a book** | A character from your games (fairies), with wings, ears. | fairies, humanoid, library, wings, ears | 1.2 x 1.2 m | `char-fae-purple-robe-hood-book` |
+| **tall fae lady in a pale lilac robe with a gold crown, wings and a staff** | A character from your games (fairies), with wings, ears. | fairies, humanoid, library, wings, ears | 1.2 x 1.2 m | `char-fae-pale-robe-crown-staff` |
+| **big brute in a green robe and steel helm with a spear** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-green-robe-helm-spear` |
+| **big bearded monk in a black robe and hood with a staff** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-big-black-robe-hood-staff-beard` |
+| **red-haired guard in a charcoal robe and goggles with a spear** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-charcoal-robe-goggles-red-hair` |
+| **tiny villager in a lime robe with a basket** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-tiny-lime-robe-basket` |
+| **villager in a blue robe and wide hat with a scroll** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-blue-robe-wide-hat-scroll` |
+| **villager in a rust robe and headband with a lantern** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-rust-robe-headband-lantern` |
+| **football player in helmet, jersey and pants (team colours set per club)** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-football-player-standard-kit` |
+| **bulky football lineman in helmet and jersey** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-football-lineman-bulky` |
+| **slim tall football receiver with gloves and wrist tape** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-football-receiver-slim` |
+| **football referee in a white and black striped shirt, no helmet** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-football-referee-stripes` |
+| **crowd fan in a team jersey cheering** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-football-crowd-fan` |
+| **sideline coach with a cap and headset** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-football-sideline-coach` |
+| **cheerleader in a team-colour top and skirt with pom-poms** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-football-cheerleader` |
+| **team trainer in a polo shirt with a kit bag** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-football-team-trainer` |
+| **sideline camera operator with a shoulder camera** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-football-camera-operator` |
+| **pixel portrait: made-up football player with short hair over a jersey** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-football-portrait-player` |
+| **pixel portrait: made-up big lineman with a wide head, goatee and eye black** | A character from your games (portraits). | portraits, humanoid, library | 1.2 x 1.2 m | `char-football-portrait-lineman` |
+| **small island villager in a coral shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-island-villager-coral-shirt` |
+| **small island villager in a sunny yellow shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-island-villager-sunny-yellow-shirt` |
+| **small island villager in a sky-blue shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-island-villager-sky-blue-shirt` |
+| **small island villager in a lilac shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-island-villager-lilac-shirt` |
+| **small island villager in a pink shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-island-villager-pink-shirt` |
+| **small island villager in a mint shirt** | A character from your games (townsfolk). | townsfolk, humanoid, library | 1.2 x 1.2 m | `char-island-villager-mint-shirt` |
+| **lanky street baller in a tank top, shorts and high-tops** | A character from your games (athletes), 9 poses. | athletes, humanoid, library | 1.2 x 1.2 m | `char-baller-lanky-guard` |
+| **long-armed wing baller in a jersey, shorts and high-tops** | A character from your games (athletes), 9 poses. | athletes, humanoid, library | 1.2 x 1.2 m | `char-baller-long-wing` |
+| **tall heavy-set big man in a tee and shorts** | A character from your games (athletes), 9 poses. | athletes, humanoid, library | 1.2 x 1.2 m | `char-baller-tall-big-man` |
+| **baller in a black hoodie with cyan trim, cyan snapback and black runners** | A character from your games (athletes), 9 poses. | athletes, humanoid, library | 1.2 x 1.2 m | `char-baller-black-hoodie-cyan` |
+| **toon box-built orange shiba with a cream muzzle and curled tail** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-box-shiba-curled-tail` |
+| **lean field athlete in a jersey, helmet with visor and gloves** | A character from your games (athletes), 20 poses. | athletes, humanoid, library | 1.2 x 1.2 m | `char-field-athlete-jersey-helmet` |
+| **big lineman in shoulder pads and helmet with eye black** | A character from your games (athletes), 5 poses. | athletes, humanoid, library | 1.2 x 1.2 m | `char-field-lineman-pads` |
+| **thick-set sideline coach in a hoodie, cap and shades with a hand towel** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-field-sideline-coach-hoodie` |
+| **guy in a black hoodie with cyan trim and a cyan snapback, filming on a phone** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-corner-black-hoodie-cyan-cap` |
+| **corner guy in a tee and cap with arms crossed** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-corner-guy-tee-cap` |
+| **big silent standby in a cap and shades** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-corner-big-standby-shades` |
+| **chrome robot with blue-tipped black dreads, a glowing blue visor and an orange puffer with a gold chain** | A character from your games (robots), with hair. | robots, humanoid, library, hair | 1.2 x 1.2 m | `char-corner-chrome-robot-orange-puffer` |
+| **very tall rangy athlete in a plain tee** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-corner-very-tall-athlete-tee` |
+| **stocky bald head coach in a hoodie, cap and wristband with a towel** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-corner-head-coach-bald-cap` |
+| **lean park athlete in a jersey, skull cap and gloves** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-park-athlete-jersey-skully` |
+| **big park lineman in pads or a tank with tape and eye black** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-park-big-man-pads` |
+| **park regular in a hoodie, beanie and goggles** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-park-regular-hoodie-goggles` |
+| **park coach, bald, in a hoodie, cap and shades with a hand towel** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-park-coach-cap-shades` |
+| **dice player in a hoodie, cap and shades** | A character from your games (athletes). | athletes, humanoid, library | 1.2 x 1.2 m | `char-corner-dice-player-hoodie-shades` |
+| **low-poly box-built orange shiba that does zoomies** | A creature from your games (creatures). | creatures, creature, library | 1.2 x 1.2 m | `char-box-shiba-corner` |
+| **small crowd figure in a rust tunic with a gold hem and a head wrap** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-tunic-head-wrap` |
+| **small crowd figure in an olive tunic and cap** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-tunic-cap` |
+| **small crowd figure in a pale shirt, shorts and sun hat** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-light-shirt-shorts-sun-hat` |
+| **small crowd figure in a light patterned dress** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-mixed-dress` |
+| **small crowd kid** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-kid-small` |
+| **grey-haired crowd elder with a cane** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-grey-elder-cane` |
+| **small soldier in olive with a helmet** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-soldier-olive-helmet` |
+| **small fighter with a red scarf** | A character from your games (crowd). | crowd, humanoid, library | 1.2 x 1.2 m | `char-crowd-fighter-red-scarf` |
 
 ## Bodies
 

@@ -266,3 +266,9 @@ Best next steps for the generator, from the scans:
 - kits/changes.js (spec 57): "if this then that" rules for changing a made game in plain words; Studio "Change it"
   builds a new version from the same seed and says what changed and what it did not understand.
 - tools/ship.py: one-file artifact pages for any game, with a check of the game's code; gb.ui.saveFile everywhere.
+
+## Characters (2026-12-01)
+429 characters from the library by look (catalogue/data/cast.json; 290 people as briefs, 139 creatures as stand-ins),
+no names or details, nothing Flow Pros/Zaclon/brands. kits/extras.js: wings, tail, ears, hair, cape, horns, antennae.
+Not yet: fully custom skeletons (creatures that move their own way), hats/helmets/glasses/masks (the brief reader
+ignores gear), two-tone hair, beard colour, robot and non-human bodies beyond skin colour, the witch .glb clips.

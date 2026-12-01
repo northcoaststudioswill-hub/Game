@@ -32,6 +32,11 @@ Greybox already has most things. Look before writing code:
 - **Whole levels:** `"generate": { "kind": "keep", "seed": 3 }`. Kinds: dungeon, keep (castle: keys, miniboss, boss,
   always finishable), maze, town, island, arena, course, tower, rooftops, skycourse, obstacle (45 ready courses:
   `kit.obstacleCourses()`). Each comes in its own materials.
+- **Characters from the owner's games:** 429 (290 people, 139 creatures) by their looks, without names or details:
+  CATALOG.md "Characters from your games", `kit.catalogue({ cat: 'characters' })`. People are built from a written brief
+  onto Greybox's skeleton; creatures stand in on the nearest of the six animal skeletons.
+- **Extra bones:** `"extras": { "wings": {...}, "tail": {...}, "ears", "hair", "cape", "horns", "antennae" }` on any
+  design. Wings fold at rest and beat in the air; tails, hair and capes swing. `kit.setExtras(c, extras)`.
 - **Brought in from the owner's other games** (described without names or stories): 212 props and 20 furnished
   groups (`{ "type": "piece", "prop": id }`, `{ "type": "pieceset", "set": id }`), 34 body types and 22 creatures
   (catalogue), 98 poses (`kit.strikePose(id, character)`), city building types and set pieces.
