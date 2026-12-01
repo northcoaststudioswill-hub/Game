@@ -675,9 +675,11 @@ const CUTS={
  blooms:()=>[{cap:['ERIN',"Stay a minute, Will. They only do this at dusk."],env:'dusk',cam:t=>[C3GA[0]+.5,1.6,C3GA[1]+4.4,C3GA[0],.6,C3GA[1],46],blooms:t=>Math.min(1,t/4)},
   {cap:['',"One by one the moonblooms open, and the garden turns the colour of the Lantern on a good night."],env:'dusk',cam:t=>[C3GA[0]-2.4+t*.3,1.2,C3GA[1]+3,C3GA[0],.6,C3GA[1],42],blooms:t=>1},
   {cap:['ERIN',"Every evening. Whether anyone is watching or not. I like that about them."],env:'dusk',cam:t=>[C3GA[0]+3,1.5,C3GA[1]+2.6,C3GA[0]+1,.9,C3GA[1]+1.6,40],blooms:t=>1,stage:t=>{c3Person(C3GA[0]+1.4,C3GA[1]+1.8,3.4,Object.assign({},C3ERIN,{up:.15}));c3Person(C3GA[0]+.3,C3GA[1]+2,2.6,Object.assign({},WILL_LOOK,{up:.15}))}}],
- sleep:()=>[{cap:['',"You climb into bed. Louie hops up, uninvited, and takes your pillow."],sc:'in:home',room:1,night:1,cam:t=>[8,2.6,4.6,9.7,.5,1.3,46],stage:t=>{c3Person(9.7,1.4,0,Object.assign({},WILL_LOOK,{y:.22,lie:1}));c3Dog(9.9,2.1,3.14,{y:.5,sit:1})}},
+ sleep:()=>{const bed=t=>{c3Person(9.4,1.4,0,Object.assign({},WILL_LOOK,{y:.22,lie:1,eyes:'sleepy'}));c3Person(10,1.4,0,Object.assign({},C3ERIN,{y:.22,lie:1,eyes:'sleepy'}));c3Dog(10.2,2.25,-2.4,{y:.5,sit:1,up:-.6,eyes:'sleepy',band:DOGS[0].band,s:.9})};return[
+ {cap:['',"Will and Erin climb into bed. Louie hops up, uninvited, and lies down right between their feet."],sc:'in:home',room:1,night:1,cam:t=>[8,2.6,4.6,9.7,.5,1.3,46],stage:bed},
+ {cap:['ERIN',pick(["Night, babe. ...Louie, that's my side. That's MY side.","Good day. Good street. Good dog. Mostly good dog.","Lights. Will. Lights. ...Thank you. Love you.","Tomorrow we do nothing. On purpose. Okay? Okay."])],sc:'in:home',room:1,night:1,cam:t=>[8.3,1.4,2.4,9.7,.5,.9,40],stage:bed},
   {cap:['',"Across the road, Thornback keeps watch by the Lantern."],env:'night',cam:t=>{const a=2.2+t*.05;return[LANTERN[0]+Math.cos(a)*10,3.2,LANTERN[1]+Math.sin(a)*10,LANTERN[0]+2,1.6,LANTERN[1],50]},thornUp:1},
-  {cap:['',"A new day on Hearthside Street."],env:'dawn',cam:t=>[-20+t*2,6.5+t*.2,11,2,1,-6,52],title:1}],
+  {cap:['',"A new day on Hearthside Street."],env:'dawn',cam:t=>[-20+t*2,6.5+t*.2,11,2,1,-6,52],title:1}]},
  passout:()=>[{cap:['',"Two in the morning. You doze off mid-sentence."],env:'night',cam:t=>[P.x+2,2,P.z+3,P.x,.6,P.z,46],stage:t=>c3Person(P.x,P.z,0,Object.assign({},WILL_LOOK,{lie:1}))},
   {cap:['',"Erin finds you, tucks a blanket over you, and Louie guards the snacks."],env:'night',cam:t=>[P.x+2,2,P.z+3,P.x,.6,P.z,46],stage:t=>{c3Person(P.x,P.z,0,Object.assign({},WILL_LOOK,{lie:1}));c3Person(P.x+1,P.z+.8,-2,Object.assign({},C3ERIN))}},
   {cap:['',"A new day on Hearthside Street."],env:'dawn',cam:t=>[-20+t*2,6.5+t*.2,11,2,1,-6,52],title:1}]};

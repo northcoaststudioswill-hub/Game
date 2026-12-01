@@ -207,3 +207,11 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **Dialogue**: everyone has more to say, and nobody repeats a line until they've used the rest.
 - **FaceTime**: Marcus won't call you while he's standing right next to you.
 - Long choice menus scroll.
+
+## Karaoke, dog park, Ruby playdates, more Mama, bedtime
+
+- **Karaoke night** (every Thursday after 7, at the hangout; on the stage if you built one): Sav's banger, Marcus's Flow Pros jingle, Erin's power ballad, Derek's one note from the van door, then Will picks a song and the crew rates it.
+- **Dog park day** (Sundays, 2 to 5 PM, the meadow): Marcus texts DOG PARK; all seven dogs plus Ranger's Scout run around. Throw the ball; whoever gets it brings it back. Diesel almost never does. Louie and Scout are best friends.
+- **Ruby playdates** (talk to Ruby on visit days): hide and seek (she giggles when you're close) and "Louie is the bad guy."
+- **Mama**: more of the roommate and pitbull saga, a Ruby update on every call, Ruby grabbing the phone, and you can call Mama (or Marcus) from the phone's CHAT app.
+- **Bedtime**: Will and Erin go to bed together, with Louie at their feet.
