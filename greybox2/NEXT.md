@@ -293,3 +293,21 @@ for creatures (legs tucked), the line sticking to moving things.
 - Needed for it: new piece shapes (cone, sphere, lumpy rock), seeded variants so no two trees match, picking the best
   by looking at pictures, biome sets for the generator (forest, beach, snow, desert, city street), and .glb models
   through the assets kit.
+
+## To do: a prompt makes a full game, characters and all (brainstorm 2026-12-01, not started)
+
+Owner picked all of these:
+1. Any hero from words: "play as a dog / spider / bird" picks the creature body; "swings like spider man",
+   "glides", "climbs walls" add skills.
+2. Enemies that look like the words (zombies, robots, goblins, monsters) instead of four grey kinds.
+3. Cast from the library: townsfolk, shopkeepers, boss picked from the 429 characters by place and mood.
+4. A boss when the prompt says boss: own look, bigger, final quest.
+5. Auto-check: after building, the bot plays it and broken quests get fixed.
+6. Story in one line: "a dog looking for its owner" -> start scene, a clue, an ending (scenes kit).
+7. Game types with their own rules: race, stealth, tower defence, collect-them-all.
+8. Multi-level games: "three levels" -> areas that get harder, doors between.
+9. Remix ("like my last one but snowy") and look bundles ("spooky", "cute", "retro" set colour, music, light).
+
+Decisions: a vague prompt ("a fun game") -> surprise: random genre, hero and look, build right away.
+Characters are skinned by default (smooth bodies, clothes, hair), not bones. Game size comes from the words
+("quick", "short", "big", "epic").
