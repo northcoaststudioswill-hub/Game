@@ -20,6 +20,8 @@ function cpuStyle(g, u, c, o) {
   if (!near) return;
   // the careful ones back off when crowded (unless they're holding someone, and never toward an edge)
   if (!u.holding && nd < 110 && g.edgeDist && g.edgeDist(u) > 170 && Math.random() < S.evade * 0.35) { const dx = u.x - near.x, dy = u.y - near.y, d = nd || 1; c.x = dx / d; c.y = dy / d; }
+  // grab someone close now and then (to show off each toy's grab and throw)
+  if (o.grab && !u.holding && nd < 78 && !(near.ko > 0) && Math.random() < 0.008 * S.aggro) { const dx = near.x - u.x, dy = near.y - u.y; u.face = [dx / nd, dy / nd]; c.grab = true; }
   // the brawlers charge in
   if (o.grab && nd < 190 && nd > 70 && Math.random() < 0.012 * S.aggro) { const dx = near.x - u.x, dy = near.y - u.y; u.face = [dx / nd, dy / nd]; c.dash = true; }
   // movement tech, in character

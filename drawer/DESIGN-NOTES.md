@@ -917,3 +917,27 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - PLAYSTYLE: hits, haymakers, grabs, throws, knock-offs, falls, knock-outs given and taken, ledge climbs, ankle pulls, pickups (totals and per game).
   - BOARD & BETS: side bets placed, won and lost, net coins from betting, duels won and lost, hangouts bought, rent earned and paid, Called the Hand, gates, coins and fans earned.
 - **Recording:** every count is made where it happens (board.js, minis.js, clobber.js, pickups.js), and only for seats with an account. Nothing is saved in tests.
+
+## v4.3: physics in the other games, and every toy moves, grabs and hits its own way
+- **Physics bodies in 11 more games:** Spinning Fidget, Soap Bar Slide, Stapler Sumo, Glue Trap, King of the Mug, Desk Fan Gale, Coaster Sumo, Drawer Quake, Pencil Fencing, Vacuum Cleaner, Junk Avalanche.
+  - Each toy gets its own invisible floor plate. It sits under the toy at the game's own stage height (tilting soap, the mug step, the quake tray) while the toy is over the stage, and drops away past an edge, so it really falls.
+  - The plates are placed before the countdown so nobody falls through early.
+  - Not yet: Tape Roll Joust (ride-on rolls), Shelf Climb (stepped shelves), Ruler Rush, Rubber Band Slingshot, the dodgeball game and the reflex duels keep their own movement.
+- **Grab and throw per toy** (GRABSTYLE in styles.js; table in CHARACTER-BIBLE.md):
+  - Reach, where the victim is held, how long they can't wriggle, how hard they are to escape, throw distance and arc, and a throw effect.
+  - Examples: Charger lassos from twice as far and reels them in, Bug carries on its back and bucks them high, Paperclip clips on (hard to escape), Receipt wraps them up, Coin flips them sky-high.
+  - CPUs now grab nearby rivals now and then and throw toward the nearest edge.
+- **Jump attacks per toy:**
+  - dive: a flying kick (Crayon's Tip Spear is the strongest).
+  - pound: drives straight down, with a shockwave that knocks everyone within reach away (Coin, Bug, Earbud, Paperclip; Paperclip bounces back up).
+  - spin: spins in the air, hitting everyone around (Receipt, Doodle, Moth; Moth's dust makes people dizzy).
+- **Hit reactions per toy:** launch, spin, push, pull (Charger yanks you in), trip, jolt (Battery: sparks, no freeze), float, stagger.
+- **Movement:**
+  - Battery: Charge Sprint (hold dash to charge, let go to blast off).
+  - Coin: Edge Roll rams anyone it rolls into ("COIN RAM!").
+  - Bug: Scuttle (fast after a slow start, slips out of grabs half the time).
+  - Moth: Glide now works with physics bodies.
+- **Tests:**
+  - A forced test ran every toy's jump attack, grab and throw with no errors.
+  - All 11 games finish rounds (at 3× test speed: Fidget 17 s, Coaster Sumo 24 s, Stapler goes the full 45).
+  - Joints hold, limbs stay attached, perks pass.

@@ -4,6 +4,8 @@
 // The game rules still read and write u.x / u.y (pixels) like before: each frame the body's position is read into
 // them, and anything the rules move themselves (holds, ledges, respawns, walls) is written back into the body.
 const RUN_GROUP = 1024;
+// the games that use physics bodies (Drawer Brawl builds its own colliders; the rest get a floor plate under each toy)
+const PHYS_GAMES = new Set(['fidget', 'soap', 'stapler', 'glue', 'mug', 'fan', 'sumo', 'quake', 'fence', 'vacuum', 'avalanche']);
 const PRUN = { GZ: Math.sqrt(PH.GRAV / 34) };      // old jumps were in pixels with 1700 px/s² gravity: scale launches to match
 
 function physRunInit(g, o = {}) {
@@ -17,9 +19,12 @@ function physRunInit(g, o = {}) {
   g.pr.cyl = (x, z, r, h, y0 = top) => add(new CANNON.Cylinder(r, r, h, 16), x, y0 + h / 2, z);
   for (const c of o.colliders || []) g.pr.box(...c);
   for (const ob of g.obstacles || []) g.pr.cyl((ob.x - g.CX) * S3, (ob.y - g.CY) * S3, ob.r * S3 * 0.9, 1.4);
+  g.pr.generic = !!o.generic;
   for (const u of g.us) {
     const w = (TRAITS[u.char] || [3, 3, 3, 3])[2], mass = 0.6 + 0.25 * w;                // Weight 1..5: heavy toys win collisions
-    const b = new CANNON.Body({ mass, material: runMat, fixedRotation: true, linearDamping: 0.02, collisionFilterGroup: RUN_GROUP, collisionFilterMask: RUN_GROUP | ARENA_GROUP | PROP_GROUP });
+    const pb = 2048 << u.seat;                                                            // its own floor plate collides with it alone
+    const b = new CANNON.Body({ mass, material: runMat, fixedRotation: true, linearDamping: 0.02, collisionFilterGroup: RUN_GROUP | pb, collisionFilterMask: RUN_GROUP | ARENA_GROUP | PROP_GROUP | pb });
+    if (g.pr.generic) { const pl = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: arenaMat, collisionFilterGroup: pb, collisionFilterMask: pb }); pl.addShape(new CANNON.Box(new CANNON.Vec3(0.9, 0.5, 0.9))); pl.position.set((u.x - g.CX) * S3, top - 0.5, (u.y - g.CY) * S3); W.addBody(pl); u.plate = pl; }   // already under it during the countdown
     b.addShape(new CANNON.Sphere(R)); b.position.set((u.x - g.CX) * S3, top + R + 0.02, (u.y - g.CY) * S3); W.addBody(b);
     b.u = u; u.pb = b; u._px = u.x; u._py = u.y;
     b.addEventListener('collide', e => physRunBump(g, b, e));
@@ -28,15 +33,27 @@ function physRunInit(g, o = {}) {
 // start of each runner's turn: where its body really is
 function physRunRead(g, u) {
   const b = u.pb; if (!b || b.parked) return;
+  if (g.pr.generic && (!g.edgeDist || g.edgeDist(u) > 0) && b.position.y < physSurf(g, u) - 0.3) { b.position.y = physSurf(g, u) + g.pr.R; b.velocity.y = 0; }   // never stuck under its own floor
   u.x = g.CX + b.position.x / S3; u.y = g.CY + b.position.z / S3;
-  u.z = Math.max(0, (b.position.y - g.pr.R - g.pr.top) / S3);
+  u.z = Math.max(0, (b.position.y - g.pr.R - physSurf(g, u)) / S3);
   if (u.z < 3) u.z = 0;
   u._px = u.x; u._py = u.y;
 }
 // the movement step: steer toward the wanted speed (quick on the ground, little control in the air), launches from u.vz
+// the ground under a toy: the game's own stage height there (tilting, stepping up onto a mug...), or nothing past an edge
+function physSurf(g, u) { return g.pr.generic ? (u.lastY ?? g.pr.top) : g.pr.top; }
+function physPlate(g, u) {
+  const pl = u.plate, b = u.pb; if (!pl) return;
+  const over = !g.edgeDist || g.edgeDist(u) > -4;
+  pl.position.set(b.position.x, over ? physSurf(g, u) - 0.5 : -500, b.position.z); pl.velocity.set(0, 0, 0);
+}
 function physRunDrive(g, u, dt) {
   const b = u.pb, P = g.pr; if (!b || b.parked) return;
-  const ground = b.position.y - P.R - P.top < 0.06 && b.velocity.y < 1.5;
+  physPlate(g, u);
+  const ground = b.position.y - P.R - physSurf(g, u) < 0.06 && b.velocity.y < 1.5;
+  if (u.glide && !ground && b.velocity.y < -2.2) b.velocity.y = -2.2;       // Moth gliding down
+  if (u.slam && !ground) { b.velocity.y = Math.min(b.velocity.y, -17); b.velocity.x *= 0.8; b.velocity.z *= 0.8; }   // a ground pound drives straight down
+  if (u.floatT > 0) { u.floatT -= dt; if (!ground && b.velocity.y < 0) b.velocity.y *= 0.88; }
   if (u.vz > 0) { b.velocity.y = Math.max(b.velocity.y, u.vz * S3 * PRUN.GZ); u.vz = 0; u.wasAir = true; }    // jumps, throws, pops
   const wx = (u.mvx + u.kx) * S3, wz = (u.mvy + u.ky) * S3;
   const vx = b.velocity.x, vz = b.velocity.z, sp = Math.hypot(wx, wz), cur = Math.hypot(vx, vz);
@@ -46,7 +63,9 @@ function physRunDrive(g, u, dt) {
   if (ground && cur > 4 && sp < 1) u.skidT = 0.25;
   // landing (the same effects the old jump code had)
   if (u.wasAir && ground && b.velocity.y <= 0.5) {
-    u.wasAir = false; const imp = -(u.lastVy || 0) / S3 / PRUN.GZ;
+    u.wasAir = false;
+    if (u.pound) { poundLand(g, u); u.lastVy = 0; if (u.vz > 0) { u.wasAir = true; return; } }
+    const imp = -(u.lastVy || 0) / S3 / PRUN.GZ;
     if (u.springLand) { u.springLand = false; springLand(g, u); }
     if (u.toy) toySquash(u.toy, clamp(imp / 450, 0.6, 2));
     if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; }
@@ -66,16 +85,18 @@ function physRunPost(g) {
     if (park) {
       if (!b.parked) { b.parked = true; b.collisionResponse = false; b.type = CANNON.Body.KINEMATIC; b.updateMassProperties(); }
       b.velocity.set(0, 0, 0);
-      b.position.set((u.x - g.CX) * S3, g.pr.top + g.pr.R + (u.heldBy ? (u.ko > 0 ? 2 : 1.15) : u.hang > 0 ? -1.2 : 0), (u.y - g.CY) * S3);
+      b.position.set((u.x - g.CX) * S3, physSurf(g, u) + g.pr.R + (u.heldBy ? (u.ko > 0 ? 2 : GS(u.heldBy).lift) : u.hang > 0 ? -1.2 : 0), (u.y - g.CY) * S3);
+      if (u.plate) u.plate.position.y = -500;
       if (!u.alive || u.out >= 0) b.position.y = -60;
       continue;
     }
     if (b.parked) {                                   // back in play (released, climbed up, respawned)
       b.parked = false; b.collisionResponse = true; b.type = CANNON.Body.DYNAMIC; b.mass = 0.6 + 0.25 * (TRAITS[u.char] || [3, 3, 3])[2]; b.updateMassProperties();
-      b.position.set((u.x - g.CX) * S3, g.pr.top + g.pr.R + (u.vz > 0 ? 0.6 : 0.02), (u.y - g.CY) * S3); b.velocity.set(u.kx * S3, 0, u.ky * S3);
+      b.position.set((u.x - g.CX) * S3, physSurf(g, u) + g.pr.R + (u.vz > 0 ? 0.6 : 0.02), (u.y - g.CY) * S3); physPlate(g, u); b.velocity.set(u.kx * S3, 0, u.ky * S3);
       u._px = u.x; u._py = u.y; continue;
     }
     if (Math.abs(u.x - u._px) > 0.5 || Math.abs(u.y - u._py) > 0.5) { b.position.x = (u.x - g.CX) * S3; b.position.z = (u.y - g.CY) * S3; u._px = u.x; u._py = u.y; }
+    physPlate(g, u);
   }
 }
 // bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
@@ -85,12 +106,15 @@ function physRunBump(g, b, e) {
   if ((g.pr.bumpT.get(key) || 0) > g.t) return;
   const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (rel < 4) return;
   g.pr.bumpT.set(key, g.t + 0.35);
-  const lose = b.mass < o.mass ? u : o.mass < b.mass ? v : (Math.hypot(b.velocity.x, b.velocity.z) < Math.hypot(o.velocity.x, o.velocity.z) ? u : v), win = lose === u ? v : u;
+  let lose = b.mass < o.mass ? u : o.mass < b.mass ? v : (Math.hypot(b.velocity.x, b.velocity.z) < Math.hypot(o.velocity.x, o.velocity.z) ? u : v), win = lose === u ? v : u;
+  const ram = u.edgeT > 0.3 ? u : v.edgeT > 0.3 ? v : null;                  // Coin rolling on its edge is a battering ram
+  if (ram) { win = ram; lose = ram === u ? v : u; }
   const nx = lose.x - win.x, ny = lose.y - win.y, d = Math.hypot(nx, ny) || 1;
   sfx('bump'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); meatHit(rel / 6);
   for (const t of [u.toy, v.toy]) if (t) toySquash(t, 0.4 + rel * 0.05);
   g.world.puffs.add(new THREE.Vector3((u.x + v.x) / 2 * S3 - g.CX * S3, g.pr.top + 0.6, (u.y + v.y) / 2 * S3 - g.CY * S3), { n: 6 + rel, col: '#fff6e0', size: 0.11, spread: 2 + rel * 0.2, up: 1.6 });
-  if (rel > 7 && !(lose.ko > 0)) {
+  if ((rel > 7 || (ram && rel > 3)) && !(lose.ko > 0)) {
+    if (ram) { popText(g, ram, 'COIN RAM!', '#ffd24a', 0.8); lose.kx += (lose.x - win.x) / (Math.hypot(lose.x - win.x, lose.y - win.y) || 1) * 420; lose.ky += (lose.y - win.y) / (Math.hypot(lose.x - win.x, lose.y - win.y) || 1) * 420; }
     lose.stun = Math.max(lose.stun, 0.45 + rel * 0.03); lose.knock = [nx / d, ny / d]; lose.lastHit = { u: win, t: T }; lose.vz = Math.max(lose.vz || 0, 120 + rel * 18);
     popText(g, lose, pick(['BONK!', 'OOF!', 'WHUMP!']), '#fff2b0', 0.8); if (lose.holding) releaseHeld(lose, lose.holding, 80); crowd('ooh');
   }

@@ -14875,17 +14875,17 @@ function bubbleDraw(x, y, text, col) {
 // Sets: u.techSpd (speed multiplier), u.techGrip (steering multiplier), u.techKb (knockback multiplier),
 // u.techFlat (can't be hit), and may change dash/jump behaviour. c = this frame's input (dashHold, jumpHold added).
 const TECH = {
-  battery: { name: 'Overcharge', how: 'Dash again right after a dash for a second burst. Then it needs a longer rest.' },
+  battery: { name: 'Charge Sprint', how: 'Hold dash to charge up (it slows and sparks), let go to blast off. A full charge goes a long way.' },
   charger: { name: 'Plug Brake', how: 'Let go of the stick and it stops dead. It also gets going a little slower.' },
   remote: { name: 'Channel Flip', how: 'Push the stick the opposite way and it flips around instantly, losing a bit of speed.' },
   earbud: { name: 'On the Beat', how: 'Run in time with its beat for a speed boost. Off the beat it slows down a little.' },
   doodle: { name: 'Go Flat', how: 'Hold dash to go paper-flat: punches pass right over it, but it can\'t move.' },
   crayon: { name: 'Wax Skid', how: 'Dashes slide further, but it can\'t steer while sliding.' },
   receipt: { name: 'Curl Roll', how: 'Dashes become a rolling tube that goes further, then it wobbles for a moment.' },
-  bug: { name: 'Hunker Down', how: 'Standing still, it hunkers down and takes much less knockback. Starting to move is slower.' },
+  bug: { name: 'Scuttle', how: 'Slow to start, then it scuttles fast and low and often slips out of grabs. Standing still it hunkers down against knockback.' },
   moth: { name: 'Glide', how: 'Hold jump in the air to glide down slowly, but it drifts slower sideways.' },
   seed: { name: 'Plant Feet', how: 'Right after it stops, it\'s planted and hard to shove. It turns more slowly.' },
-  coin: { name: 'Edge Roll', how: 'Hold dash to roll on its edge, faster and faster, but it steers badly and wobbles when it stops.' },
+  coin: { name: 'Edge Roll', how: 'Hold dash to roll on its edge, faster and faster: anyone it rolls into gets rammed. It steers badly and wobbles when it stops.' },
   clip: { name: 'Pogo', how: 'Hold jump to keep bouncing higher and higher, but it can\'t attack while pogoing.' },
 };
 function techTick(g, u, c, dt) {
@@ -14893,9 +14893,15 @@ function techTick(g, u, c, dt) {
   const m = Math.hypot(c.x, c.y), moving = m > 0.15;
   u.stillT = moving ? 0 : (u.stillT || 0) + dt; u.moveT = moving ? (u.moveT || 0) + dt : 0;
   switch (u.char) {
-    case 'battery':
-      if (u.dashT > 0 && u.dashT < 0.2 && c.dash && !u.overUsed && !u.holding) { u.kx += u.face[0] * 300; u.ky += u.face[1] * 300; u.overUsed = true; u.dashCd = 1.6; sfx('dash'); popText(g, u, 'OVERCHARGE!', '#fff6a0', 0.7); c.dash = false; }
-      if (u.dashCd <= 0) u.overUsed = false;
+    case 'battery':                                         // Charge Sprint: hold dash to charge, let go to blast
+      if ((c.dashHold || (c.dash && !(u.bchg > 0))) && !u.holding && !(u.z > 0) && u.dashCd <= 0) {
+        const was = u.bchg || 0; u.bchg = Math.min(1, was + dt * 1.1); c.dash = false; u.techSpd = 0.45;
+        if (Math.random() < 0.35) fx3(g, u.x, u.y, 0.7, { n: 1, col: '#fff6a0', glow: '#ffe020', size: 0.05, spread: 1.5, up: 1.5, life: 0.4 });
+        if (was < 1 && u.bchg >= 1) { popText(g, u, 'FULL CHARGE!', '#ffe020', 0.7); tone(1400, 0.1, 'square', 0.03); }
+      } else if (u.bchg > 0) {
+        const k = u.bchg; u.bchg = 0; u.kx += u.face[0] * (380 + 720 * k); u.ky += u.face[1] * (380 + 720 * k); u.dashT = 0.3 + 0.3 * k; u.dashCd = 1.1; sfx('dash'); if (k > 0.6) { sfx('hit_zap'); popText(g, u, 'ZOOM!', '#ffe020', 0.7); }
+        fx3(g, u.x, u.y, 0.5, { n: 6 + 10 * k, col: '#fff6a0', glow: '#ffe020', size: 0.07, spread: 2.5, up: 1, life: 0.5 });
+      }
       break;
     case 'charger': if (!moving) { u.mvx *= 0.6; u.mvy *= 0.6; } else if (u.moveT < 0.4) u.techSpd = 0.85; break;
     case 'remote':
@@ -14908,8 +14914,8 @@ function techTick(g, u, c, dt) {
       if (u.dashT > 0) { u.techGrip = 0.3; u.rolledT = 0.6; }
       else if (u.rolledT > 0) { u.rolledT -= dt; if (u.rolledT < 0.35) u.techSpd = 0.55; }
       break;
-    case 'bug': if (u.stillT > 0.4) u.techKb = 0.6; if (moving && u.moveT < 0.35) u.techSpd = 0.75; break;
-    case 'moth': if (u.z > 0 && c.jumpHold && u.vz < 0) { u.vz = Math.max(u.vz, -160); u.techSpd = 0.7; } break;
+    case 'bug': if (u.stillT > 0.4) u.techKb = 0.6; if (moving && u.moveT < 0.35) u.techSpd = 0.75; else if (moving && u.moveT > 0.6) { u.techSpd = 1.18; if (u.toy) u.toy.wob.position.y -= 0.05; } break;   // slow start, then a fast low scuttle
+    case 'moth': u.glide = u.z > 0 && c.jumpHold; if (u.z > 0 && c.jumpHold && u.vz < 0) { u.vz = Math.max(u.vz, -160); u.techSpd = 0.7; } else if (u.glide) u.techSpd = 0.7; break;
     case 'seed': if (u.stillT > 0 && u.stillT < 0.8) u.techKb = 0.55; u.techGrip = 0.75; break;
     case 'coin':
       if (c.dashHold && moving && !u.holding) { u.edgeT = Math.min(1.2, (u.edgeT || 0) + dt); u.techSpd = 1 + u.edgeT * 0.35; u.techGrip = 0.35; c.dash = false; }
@@ -15053,6 +15059,8 @@ function cpuStyle(g, u, c, o) {
   if (!near) return;
   // the careful ones back off when crowded (unless they're holding someone, and never toward an edge)
   if (!u.holding && nd < 110 && g.edgeDist && g.edgeDist(u) > 170 && Math.random() < S.evade * 0.35) { const dx = u.x - near.x, dy = u.y - near.y, d = nd || 1; c.x = dx / d; c.y = dy / d; }
+  // grab someone close now and then (to show off each toy's grab and throw)
+  if (o.grab && !u.holding && nd < 78 && !(near.ko > 0) && Math.random() < 0.008 * S.aggro) { const dx = near.x - u.x, dy = near.y - u.y; u.face = [dx / nd, dy / nd]; c.grab = true; }
   // the brawlers charge in
   if (o.grab && nd < 190 && nd > 70 && Math.random() < 0.012 * S.aggro) { const dx = near.x - u.x, dy = near.y - u.y; u.face = [dx / nd, dy / nd]; c.dash = true; }
   // movement tech, in character
@@ -15554,7 +15562,8 @@ function koTick(g, u, dt) {
 // CPUs love a knocked-out toy: go pick it up, then throw it toward the nearest edge
 function cpuClobber(g, u, c) {
   if (u.holding) {
-    if (u.holding.ko > 0 && u.holdT > 0.7 && g.edgeDist) {
+    if (u.holdT > 1.4) c.grab = true;                                   // don't hold on forever: throw
+    if (u.holdT > 0.7 && g.edgeDist) {
       let best = null, bd = 1e9;
       for (let a = 0; a < 8; a++) { const dx = Math.cos(a * Math.PI / 4), dy = Math.sin(a * Math.PI / 4), e = g.edgeDist({ x: u.x + dx * 140, y: u.y + dy * 140 }); if (e < bd) { bd = e; best = [dx, dy]; } }
       if (best) { u.face = best; c.x = best[0]; c.y = best[1]; if (u.holdT > 1.1) c.grab = true; }
@@ -15643,6 +15652,107 @@ function stompHands(g, u, v) {
 }
 // teetering: right at the edge, pinwheeling arms
 function teeterTick(g, u) { u.teeter = !!(g.edgeDist && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && g.edgeDist(u) < 16 && g.edgeDist(u) > -6); }
+// ---- v4.3: every toy grabs, throws, attacks from the air and hits differently ----
+
+// --- grab and throw. range: how far it can grab (×80 px). off: how far in front it holds them (px). lift: how high (world).
+// esc: extra mashes needed to break free. lock: seconds they can't wriggle at all. pow/vz: throw distance and height.
+const GRABSTYLE = {
+  battery: { name: 'Zap Toss', grab: 'GOTCHA!', range: 1, off: 44, lift: 1.15, esc: 0, lock: 0, pow: 1.25, vz: 420, fx: 'spark', throw: 'ZAP TOSS!' },
+  charger: { name: 'Cord Lasso', grab: 'YOINK!', range: 2.1, off: 50, lift: 1.1, esc: 0, lock: 0, pow: 1.05, vz: 380, fx: 'spin', throw: 'YEET!' },
+  remote: { name: 'Pause & Toss', grab: 'PAUSED!', range: 1, off: 44, lift: 1.15, esc: 0, lock: 0.9, pow: 1.0, vz: 450, fx: null, throw: 'PLAY!' },
+  earbud: { name: 'Bass Launch', grab: 'GOT YOU!', range: 1, off: 40, lift: 1.1, esc: 0, lock: 0, pow: 1.4, vz: 520, fx: 'ring', throw: 'DROP THE BASS!' },
+  doodle: { name: 'Scribble Spin', grab: 'SKETCHED!', range: 1.1, off: 44, lift: 1.15, esc: 0, lock: 0, pow: 1.0, vz: 440, fx: 'dizzy', throw: 'SCRIBBLE!' },
+  crayon: { name: 'Pole Shove', grab: 'GOT A POINT!', range: 1.2, off: 64, lift: 0.8, esc: 0, lock: 0, pow: 1.35, vz: 220, fx: null, throw: 'SHOVE!' },
+  receipt: { name: 'Wrap Up', grab: 'WRAPPED!', range: 1, off: 40, lift: 1.1, esc: 2, lock: 1.1, pow: 1.15, vz: 200, fx: 'roll', throw: 'ROLL OUT!' },
+  bug: { name: 'Shell Ride', grab: 'HOP ON!', range: 1, off: -4, lift: 1.45, esc: 0, lock: 0, pow: 1.1, vz: 560, fx: null, throw: 'BUCKED!' },
+  moth: { name: 'Fluffy Hug', grab: 'HUG!', range: 1, off: 26, lift: 1.6, esc: -2, lock: 0, pow: 0.8, vz: 320, fx: 'dizzy', throw: 'BYE BYE!' },
+  seed: { name: 'Vine Sling', grab: 'VINED!', range: 1.6, off: 46, lift: 1.1, esc: 1, lock: 0, pow: 1.1, vz: 420, fx: null, throw: 'SLING!' },
+  coin: { name: 'Coin Flip Toss', grab: 'HEADS OR TAILS?', range: 1, off: 40, lift: 1.2, esc: 0, lock: 0, pow: 0.9, vz: 680, fx: 'spin', throw: 'FLIP!' },
+  clip: { name: 'Clip On', grab: 'CLIPPED!', range: 1.1, off: 30, lift: 1.0, esc: 4, lock: 0, pow: 1.3, vz: 300, fx: null, throw: 'TWANG!' },
+};
+const GS = u => GRABSTYLE[u.char] || GRABSTYLE.remote;
+
+// --- jump attacks (A then X in the air). dive: a flying kick forward. pound: straight down with a shockwave on landing.
+// spin: spins in the air hitting everyone around.
+const AIRATK = {
+  battery: { kind: 'dive', name: 'Zap Dive', pow: 1.05, words: ['ZZZAP!', 'BZZT!'] },
+  charger: { kind: 'dive', name: 'Plug Kick', pow: 1.0, words: ['PLUGGED!', 'KAPOW!'] },
+  remote: { kind: 'dive', name: 'Fast-Forward Kick', pow: 0.95, words: ['FAST FORWARD!', 'SKIP!'] },
+  earbud: { kind: 'pound', name: 'Bass Drop', pow: 1.15, words: ['BWOMMM!', 'DROP!'] },
+  doodle: { kind: 'spin', name: 'Scribble Storm', pow: 0.85, words: ['SCRIBBLE!', 'SCRITCH!'] },
+  crayon: { kind: 'dive', name: 'Tip Spear', pow: 1.3, words: ['SPEAR!', 'STAB!'] },
+  receipt: { kind: 'spin', name: 'Paper Tornado', pow: 0.8, words: ['FWIP FWIP!', 'PAPERCUTS!'] },
+  bug: { kind: 'pound', name: 'Shell Drop', pow: 1.25, words: ['CRUNCH!', 'SHELL SHOCK!'] },
+  moth: { kind: 'spin', name: 'Dust Bomb', pow: 0.6, words: ['POOF!', 'DUSTED!'], dust: true },
+  seed: { kind: 'dive', name: 'Seed Drop', pow: 1.0, words: ['PLANTED!', 'THWACK!'] },
+  coin: { kind: 'pound', name: 'Heads Down', pow: 1.35, words: ['KA-CHUNK!', 'CLANG!'] },
+  clip: { kind: 'pound', name: 'Spring Stomp', pow: 1.0, words: ['BOING!', 'SPROING!'], rebound: true },
+};
+const AIR = u => AIRATK[u.char] || AIRATK.remote;
+
+// --- what each toy's normal attack does to the toy it hits
+// launch: pops them up · spin: spins them round · push: flat and far · pull: yanks them toward you · trip: knocks them over
+// jolt: a shudder and sparks (no freeze) · float: floaty and slow for a moment · stagger: a short stumble
+const REACT = { battery: 'jolt', charger: 'pull', remote: 'stagger', earbud: 'launch', doodle: 'spin', crayon: 'push', receipt: 'spin', bug: 'launch', moth: 'float', seed: 'trip', coin: 'launch', clip: 'push' };
+function hitReact(g, u, v, nx, ny, pow) {
+  if (kbOf(v) === 0) return;
+  switch (REACT[u.char]) {
+    case 'launch': v.vz = Math.max(v.vz || 0, 230 + 140 * pow); v.stun = Math.max(v.stun, 0.35); break;
+    case 'spin': if (v.toy) { toyAct(v.toy, 'spin'); v.toy.spin = 0; } v.daze = (v.daze || 0) + 0.4; break;
+    case 'push': v.kx += nx * 160 * pow; v.ky += ny * 160 * pow; break;
+    case 'pull': v.kx -= nx * 380; v.ky -= ny * 380; popText(g, v, 'YANK!', '#f4f3ee', 0.6); break;
+    case 'trip': v.stun = Math.max(v.stun, 0.55); v.knock = [nx, ny]; break;
+    case 'jolt': if (v.toy) toyHit(v.toy, nx, ny, 2.2); fx3(g, v.x, v.y, 1.0, { n: 8, col: '#fff6a0', glow: '#ffe020', size: 0.06, spread: 3, up: 2 }); break;
+    case 'float': v.floatT = 0.8; v.vz = Math.max(v.vz || 0, 160); fx3(g, v.x, v.y, 0.8, { n: 8, col: '#e9e4f0', size: 0.16, spread: 1.5, up: 0.6, life: 1 }); break;
+    case 'stagger': v.stun = Math.max(v.stun, 0.28); break;
+  }
+}
+
+// --- air attacks: called when a jumping toy presses attack
+function airAttack(g, u) {
+  const A = AIR(u); u.airAtk = A.kind; toyAct(u.toy, ATTACKS[u.char].anim); sfx('whoosh');
+  if (A.kind === 'dive') { u.kicked = true; u.kickT = 0.45; u.kx += u.face[0] * 480 * (0.8 + 0.2 * A.pow); u.ky += u.face[1] * 480 * (0.8 + 0.2 * A.pow); u.vz = Math.max(u.vz, 160); }
+  else if (A.kind === 'pound') { u.pound = true; u.kx *= 0.2; u.ky *= 0.2; u.mvx *= 0.2; u.mvy *= 0.2; u.slam = true; popText(g, u, A.name.toUpperCase() + '!', COLORS[u.seat], 0.6); }
+  else if (A.kind === 'spin') { u.spinAtkT = 0.6; u.spinHit = new Set(); u.floatT = 0.6; }
+}
+// a ground-pound lands: a shockwave knocks everyone near away (a spring-stomp bounces you back up)
+function poundLand(g, u) {
+  const A = AIR(u); u.pound = false; u.slam = false;
+  SHAKE = Math.max(SHAKE, 12); sfx('kick'); noise(0.15, 0.12, 200); impactRing(g, u.x, u.y, '#fff2b0', 1.8);
+  g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, (u.lastY || 0) + 0.2, (u.y - g.CY) * S3), { n: 18, col: '#f3e6d0', size: 0.16, spread: 4.5, up: 1.2 });
+  let hit = 0;
+  for (const v of g.us) {
+    if (v === u || !v.alive || v.out >= 0 || v.heldBy || v.hang > 0 || v.z > 30 || !isFoe(u, v)) continue;
+    const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; if (d > 125) continue;
+    const k = (1 - d / 140) * A.pow; shove(v, dx / d * 560 * k, dy / d * 560 * k, u); v.vz = Math.max(v.vz || 0, 260 * k); v.stun = Math.max(v.stun, 0.5); v.knock = [dx / d, dy / d];
+    popText(g, v, pick(A.words), '#ffcf3a', 0.9); hurtSfx(v.char); hit++; recU(u, 'hits');
+  }
+  if (hit) { slowmo(0.2); crowd('ooh'); }
+  if (A.rebound) { u.vz = 520; u.jumping = true; }                       // Paperclip springs back up
+}
+// spin attacks: everyone you touch while spinning gets knocked aside (Moth's leaves a dizzying dust cloud)
+function spinTick(g, u, dt) {
+  if (!(u.spinAtkT > 0)) return;
+  u.spinAtkT -= dt; const A = AIR(u);
+  if (u.toy) u.toy.root.rotation.y += dt * 30;
+  if (A.dust && Math.random() < 0.5) fx3(g, u.x, u.y, 0.6, { n: 2, col: '#d8d2c8', size: 0.2, spread: 1.6, up: 0.2, life: 1.2 });
+  for (const v of g.us) {
+    if (v === u || u.spinHit.has(v) || !v.alive || v.out >= 0 || v.heldBy || v.hang > 0 || !isFoe(u, v)) continue;
+    const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1; if (d > 84) continue;
+    u.spinHit.add(v); shove(v, (dx / d * 0.6 - dy / d * 0.8) * 420 * A.pow, (dy / d * 0.6 + dx / d * 0.8) * 420 * A.pow, u); v.stun = Math.max(v.stun, 0.3);
+    if (A.dust) { v.dizzy = Math.max(v.dizzy || 0, 1.2); v.stun = Math.max(v.stun, 1.2); }
+    popText(g, v, pick(A.words), '#e9e4ff', 0.8); hurtSfx(v.char); recU(u, 'hits'); hitConfirm(g, v, A.pow);
+  }
+}
+// --- grab effects when thrown
+function throwFx(g, u, v) {
+  const S = GS(u); popText(g, u, S.throw, COLORS[u.seat], 0.8);
+  if (S.fx === 'spark') fx3(g, v.x, v.y, 1, { n: 12, col: '#fff6a0', glow: '#ffe020', size: 0.07, spread: 3, up: 2 });
+  if (S.fx === 'spin' && v.toy) toyAct(v.toy, 'spin');
+  if (S.fx === 'dizzy') { v.dizzy = Math.max(v.dizzy || 0, 1.0); }
+  if (S.fx === 'ring') impactRing(g, u.x, u.y, '#a77bff', 1.3);
+  if (S.fx === 'roll' && v.toy) toyAct(v.toy, 'roll');
+}
 // ---- v3.2: pickups and party gags in the minigames ----
 // Junk drops onto the stage every few seconds in the fighting and ring-out games:
 //   silly weapons (squeaky hammer, pool noodle, fly swatter) that replace your punch for a few swings,
@@ -16389,6 +16499,8 @@ function physDraw(rag) {
 // The game rules still read and write u.x / u.y (pixels) like before: each frame the body's position is read into
 // them, and anything the rules move themselves (holds, ledges, respawns, walls) is written back into the body.
 const RUN_GROUP = 1024;
+// the games that use physics bodies (Drawer Brawl builds its own colliders; the rest get a floor plate under each toy)
+const PHYS_GAMES = new Set(['fidget', 'soap', 'stapler', 'glue', 'mug', 'fan', 'sumo', 'quake', 'fence', 'vacuum', 'avalanche']);
 const PRUN = { GZ: Math.sqrt(PH.GRAV / 34) };      // old jumps were in pixels with 1700 px/s² gravity: scale launches to match
 
 function physRunInit(g, o = {}) {
@@ -16402,9 +16514,12 @@ function physRunInit(g, o = {}) {
   g.pr.cyl = (x, z, r, h, y0 = top) => add(new CANNON.Cylinder(r, r, h, 16), x, y0 + h / 2, z);
   for (const c of o.colliders || []) g.pr.box(...c);
   for (const ob of g.obstacles || []) g.pr.cyl((ob.x - g.CX) * S3, (ob.y - g.CY) * S3, ob.r * S3 * 0.9, 1.4);
+  g.pr.generic = !!o.generic;
   for (const u of g.us) {
     const w = (TRAITS[u.char] || [3, 3, 3, 3])[2], mass = 0.6 + 0.25 * w;                // Weight 1..5: heavy toys win collisions
-    const b = new CANNON.Body({ mass, material: runMat, fixedRotation: true, linearDamping: 0.02, collisionFilterGroup: RUN_GROUP, collisionFilterMask: RUN_GROUP | ARENA_GROUP | PROP_GROUP });
+    const pb = 2048 << u.seat;                                                            // its own floor plate collides with it alone
+    const b = new CANNON.Body({ mass, material: runMat, fixedRotation: true, linearDamping: 0.02, collisionFilterGroup: RUN_GROUP | pb, collisionFilterMask: RUN_GROUP | ARENA_GROUP | PROP_GROUP | pb });
+    if (g.pr.generic) { const pl = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: arenaMat, collisionFilterGroup: pb, collisionFilterMask: pb }); pl.addShape(new CANNON.Box(new CANNON.Vec3(0.9, 0.5, 0.9))); pl.position.set((u.x - g.CX) * S3, top - 0.5, (u.y - g.CY) * S3); W.addBody(pl); u.plate = pl; }   // already under it during the countdown
     b.addShape(new CANNON.Sphere(R)); b.position.set((u.x - g.CX) * S3, top + R + 0.02, (u.y - g.CY) * S3); W.addBody(b);
     b.u = u; u.pb = b; u._px = u.x; u._py = u.y;
     b.addEventListener('collide', e => physRunBump(g, b, e));
@@ -16413,15 +16528,27 @@ function physRunInit(g, o = {}) {
 // start of each runner's turn: where its body really is
 function physRunRead(g, u) {
   const b = u.pb; if (!b || b.parked) return;
+  if (g.pr.generic && (!g.edgeDist || g.edgeDist(u) > 0) && b.position.y < physSurf(g, u) - 0.3) { b.position.y = physSurf(g, u) + g.pr.R; b.velocity.y = 0; }   // never stuck under its own floor
   u.x = g.CX + b.position.x / S3; u.y = g.CY + b.position.z / S3;
-  u.z = Math.max(0, (b.position.y - g.pr.R - g.pr.top) / S3);
+  u.z = Math.max(0, (b.position.y - g.pr.R - physSurf(g, u)) / S3);
   if (u.z < 3) u.z = 0;
   u._px = u.x; u._py = u.y;
 }
 // the movement step: steer toward the wanted speed (quick on the ground, little control in the air), launches from u.vz
+// the ground under a toy: the game's own stage height there (tilting, stepping up onto a mug...), or nothing past an edge
+function physSurf(g, u) { return g.pr.generic ? (u.lastY ?? g.pr.top) : g.pr.top; }
+function physPlate(g, u) {
+  const pl = u.plate, b = u.pb; if (!pl) return;
+  const over = !g.edgeDist || g.edgeDist(u) > -4;
+  pl.position.set(b.position.x, over ? physSurf(g, u) - 0.5 : -500, b.position.z); pl.velocity.set(0, 0, 0);
+}
 function physRunDrive(g, u, dt) {
   const b = u.pb, P = g.pr; if (!b || b.parked) return;
-  const ground = b.position.y - P.R - P.top < 0.06 && b.velocity.y < 1.5;
+  physPlate(g, u);
+  const ground = b.position.y - P.R - physSurf(g, u) < 0.06 && b.velocity.y < 1.5;
+  if (u.glide && !ground && b.velocity.y < -2.2) b.velocity.y = -2.2;       // Moth gliding down
+  if (u.slam && !ground) { b.velocity.y = Math.min(b.velocity.y, -17); b.velocity.x *= 0.8; b.velocity.z *= 0.8; }   // a ground pound drives straight down
+  if (u.floatT > 0) { u.floatT -= dt; if (!ground && b.velocity.y < 0) b.velocity.y *= 0.88; }
   if (u.vz > 0) { b.velocity.y = Math.max(b.velocity.y, u.vz * S3 * PRUN.GZ); u.vz = 0; u.wasAir = true; }    // jumps, throws, pops
   const wx = (u.mvx + u.kx) * S3, wz = (u.mvy + u.ky) * S3;
   const vx = b.velocity.x, vz = b.velocity.z, sp = Math.hypot(wx, wz), cur = Math.hypot(vx, vz);
@@ -16431,7 +16558,9 @@ function physRunDrive(g, u, dt) {
   if (ground && cur > 4 && sp < 1) u.skidT = 0.25;
   // landing (the same effects the old jump code had)
   if (u.wasAir && ground && b.velocity.y <= 0.5) {
-    u.wasAir = false; const imp = -(u.lastVy || 0) / S3 / PRUN.GZ;
+    u.wasAir = false;
+    if (u.pound) { poundLand(g, u); u.lastVy = 0; if (u.vz > 0) { u.wasAir = true; return; } }
+    const imp = -(u.lastVy || 0) / S3 / PRUN.GZ;
     if (u.springLand) { u.springLand = false; springLand(g, u); }
     if (u.toy) toySquash(u.toy, clamp(imp / 450, 0.6, 2));
     if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; }
@@ -16451,16 +16580,18 @@ function physRunPost(g) {
     if (park) {
       if (!b.parked) { b.parked = true; b.collisionResponse = false; b.type = CANNON.Body.KINEMATIC; b.updateMassProperties(); }
       b.velocity.set(0, 0, 0);
-      b.position.set((u.x - g.CX) * S3, g.pr.top + g.pr.R + (u.heldBy ? (u.ko > 0 ? 2 : 1.15) : u.hang > 0 ? -1.2 : 0), (u.y - g.CY) * S3);
+      b.position.set((u.x - g.CX) * S3, physSurf(g, u) + g.pr.R + (u.heldBy ? (u.ko > 0 ? 2 : GS(u.heldBy).lift) : u.hang > 0 ? -1.2 : 0), (u.y - g.CY) * S3);
+      if (u.plate) u.plate.position.y = -500;
       if (!u.alive || u.out >= 0) b.position.y = -60;
       continue;
     }
     if (b.parked) {                                   // back in play (released, climbed up, respawned)
       b.parked = false; b.collisionResponse = true; b.type = CANNON.Body.DYNAMIC; b.mass = 0.6 + 0.25 * (TRAITS[u.char] || [3, 3, 3])[2]; b.updateMassProperties();
-      b.position.set((u.x - g.CX) * S3, g.pr.top + g.pr.R + (u.vz > 0 ? 0.6 : 0.02), (u.y - g.CY) * S3); b.velocity.set(u.kx * S3, 0, u.ky * S3);
+      b.position.set((u.x - g.CX) * S3, physSurf(g, u) + g.pr.R + (u.vz > 0 ? 0.6 : 0.02), (u.y - g.CY) * S3); physPlate(g, u); b.velocity.set(u.kx * S3, 0, u.ky * S3);
       u._px = u.x; u._py = u.y; continue;
     }
     if (Math.abs(u.x - u._px) > 0.5 || Math.abs(u.y - u._py) > 0.5) { b.position.x = (u.x - g.CX) * S3; b.position.z = (u.y - g.CY) * S3; u._px = u.x; u._py = u.y; }
+    physPlate(g, u);
   }
 }
 // bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
@@ -16470,12 +16601,15 @@ function physRunBump(g, b, e) {
   if ((g.pr.bumpT.get(key) || 0) > g.t) return;
   const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (rel < 4) return;
   g.pr.bumpT.set(key, g.t + 0.35);
-  const lose = b.mass < o.mass ? u : o.mass < b.mass ? v : (Math.hypot(b.velocity.x, b.velocity.z) < Math.hypot(o.velocity.x, o.velocity.z) ? u : v), win = lose === u ? v : u;
+  let lose = b.mass < o.mass ? u : o.mass < b.mass ? v : (Math.hypot(b.velocity.x, b.velocity.z) < Math.hypot(o.velocity.x, o.velocity.z) ? u : v), win = lose === u ? v : u;
+  const ram = u.edgeT > 0.3 ? u : v.edgeT > 0.3 ? v : null;                  // Coin rolling on its edge is a battering ram
+  if (ram) { win = ram; lose = ram === u ? v : u; }
   const nx = lose.x - win.x, ny = lose.y - win.y, d = Math.hypot(nx, ny) || 1;
   sfx('bump'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); meatHit(rel / 6);
   for (const t of [u.toy, v.toy]) if (t) toySquash(t, 0.4 + rel * 0.05);
   g.world.puffs.add(new THREE.Vector3((u.x + v.x) / 2 * S3 - g.CX * S3, g.pr.top + 0.6, (u.y + v.y) / 2 * S3 - g.CY * S3), { n: 6 + rel, col: '#fff6e0', size: 0.11, spread: 2 + rel * 0.2, up: 1.6 });
-  if (rel > 7 && !(lose.ko > 0)) {
+  if ((rel > 7 || (ram && rel > 3)) && !(lose.ko > 0)) {
+    if (ram) { popText(g, ram, 'COIN RAM!', '#ffd24a', 0.8); lose.kx += (lose.x - win.x) / (Math.hypot(lose.x - win.x, lose.y - win.y) || 1) * 420; lose.ky += (lose.y - win.y) / (Math.hypot(lose.x - win.x, lose.y - win.y) || 1) * 420; }
     lose.stun = Math.max(lose.stun, 0.45 + rel * 0.03); lose.knock = [nx / d, ny / d]; lose.lastHit = { u: win, t: T }; lose.vz = Math.max(lose.vz || 0, 120 + rel * 18);
     popText(g, lose, pick(['BONK!', 'OOF!', 'WHUMP!']), '#fff2b0', 0.8); if (lose.holding) releaseHeld(lose, lose.holding, 80); crowd('ooh');
   }
@@ -16632,9 +16766,10 @@ function stepRunners(g, dt, aiFn, o = {}) {
     // held: carried in front of the grabber; mash to break free
     if (u.heldBy) {
       const hb = u.heldBy; u.heldT += dt;
-      if (c.mash && !(u.ko > 0)) u.esc++;
-      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) || u.heldT > (u.ko > 0 ? 4 : 2.4)) { releaseHeld(hb, u, 160); continue; }
-      const off = u.ko > 0 ? 10 : 44; u.x = hb.x + hb.face[0] * off; u.y = hb.y + hb.face[1] * off; u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
+      if (c.mash && !(u.ko > 0) && !(u.heldT < GS(hb).lock)) u.esc++;          // Remote pauses you, Receipt wraps you: no wriggling at first
+      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) + GS(hb).esc || u.heldT > (u.ko > 0 ? 4 : 2.4 + GS(hb).lock)) { releaseHeld(hb, u, 160); continue; }
+      const off = u.ko > 0 ? 10 : GS(hb).off, tx = hb.x + hb.face[0] * off, ty = hb.y + hb.face[1] * off, kk = u.heldT < 0.3 ? Math.min(1, dt * 12) : 1;
+      u.x += (tx - u.x) * kk; u.y += (ty - u.y) * kk;                 // reeled in (a lasso pull from far away), then held u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
       continue;
     }
     if (u.frozen > 0) { u.frozen -= dt; u.mvx = u.mvy = u.kx = u.ky = 0; continue; }     // PAUSEd by a remote
@@ -16648,7 +16783,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
     }
     if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540 * (u.hid ? u.hid.jump : 1) * (u.pwJump || 1); u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
     if (u.jumping && u.z > 0 && SEATS[u.seat].cpu && !u.kicked && u.ai.kickAt && Math.hypot(u.ai.kickAt.x - u.x, u.ai.kickAt.y - u.y) < 110) c.punch = true;
-    if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; toyAct(u.toy, 'lunge'); u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
+    if (u.jumping && u.z > 0 && c.punch && !u.kicked && !u.pound && !(u.spinAtkT > 0)) { airAttack(g, u); c.punch = false; }   // each toy's own jump attack (styles.js)
+    spinTick(g, u, dt);
     u.kickT = (u.kickT || 0) - dt;
     if (u.kickT > 0) for (const v of us) {
       if (v === u || v.out >= 0 || !v.alive || v.falling || v.heldBy) continue;
@@ -16699,6 +16835,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
 
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
           if (hay) hayHit(g, u, v, dx / d, dy / d);
+          if (!u.weapon) hitReact(g, u, v, dx / d, dy / d, AT.pow * (u.hayPow || 1));   // what this toy's hit does to them (styles.js)
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
           if (v.daze >= 3) dazeHit(g, v);
@@ -16720,14 +16857,15 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
       else {
-        let best = null, bd = 80 * (u.hid ? u.hid.grab : 1);
+        let best = null, bd = 80 * (u.hid ? u.hid.grab : 1) * GS(u).range;       // Charger lassos from far away, Seed vines (styles.js)
         for (const v of us) {
           if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0 || v.hang > 0) continue;
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
           if (d < bd && !(v.rootT > 0) && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
         }
         u.grabCd = 0.35;
-        if (best) { recU(u, 'grabs'); u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
+        if (best && best.char === 'bug' && best.moveT > 0.6 && !(best.ko > 0) && Math.random() < 0.5) { popText(g, best, 'SLIPPED OUT!', '#b6f0a0', 0.7); best = null; }   // a scuttling Bug is slippery
+        if (best) { recU(u, 'grabs'); popText(g, u, GS(u).grab, COLORS[u.seat], 0.7); u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
       }
     }
     if (u.holding) u.holdT += dt;
@@ -16740,8 +16878,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     else {
       u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
       if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
-        u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
-        if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+        u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); if (u.slam) u.vz = Math.min(u.vz, -1100); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
+        if (u.z <= 0 && u.pound) { u.z = 0; u.vz = 0; poundLand(g, u); if (!(u.vz > 0)) { u.jumping = false; u.kicked = false; } }
+        else if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
       }
     }
   }
@@ -16884,7 +17023,7 @@ function throwHeld(g, u) {
   const v = u.holding; if (!v) return;
   releaseHeld(u, v, 0); v.wasThrown = 1.2;
   const tp = (u.pow || 1) / (2 - (v.kb || 1));   // strong throwers throw far, light toys fly far
-  v.kx = u.face[0] * 560 * tp; v.ky = u.face[1] * 560 * tp; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw');
+  const S = GS(u); v.kx = u.face[0] * 560 * tp * S.pow; v.ky = u.face[1] * 560 * tp * S.pow; v.z = 40; v.vz = S.vz; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw'); throwFx(g, u, v);
   recU(u, 'throws'); u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
   g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
 }
@@ -17028,7 +17167,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
-  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
+  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : GS(u.heldBy).lift) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
   introDrop(g, u, t);                         // dropping in during the countdown (show.js)
@@ -20358,7 +20497,8 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); g.mid = id; window.__g = g; pickMod(g); modStart(g); playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
+      const g = M.create(seats, teams); g.mid = id; window.__g = g; pickMod(g); modStart(g);
+      if (PHYS_GAMES.has(id) && !g.pr && window.CANNON) physRunInit(g, { generic: true });   // real physics bodies (physrun.js) playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       dressArena(g); { const wt = g.world.tick; g.world.tick = dt => { if (wt) wt(dt); moodTick(g); }; }   // junk around the arena, lamp and final-10 light (dress.js)
       setWorld(g.world);

@@ -58,9 +58,10 @@ function stepRunners(g, dt, aiFn, o = {}) {
     // held: carried in front of the grabber; mash to break free
     if (u.heldBy) {
       const hb = u.heldBy; u.heldT += dt;
-      if (c.mash && !(u.ko > 0)) u.esc++;
-      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) || u.heldT > (u.ko > 0 ? 4 : 2.4)) { releaseHeld(hb, u, 160); continue; }
-      const off = u.ko > 0 ? 10 : 44; u.x = hb.x + hb.face[0] * off; u.y = hb.y + hb.face[1] * off; u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
+      if (c.mash && !(u.ko > 0) && !(u.heldT < GS(hb).lock)) u.esc++;          // Remote pauses you, Receipt wraps you: no wriggling at first
+      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) + GS(hb).esc || u.heldT > (u.ko > 0 ? 4 : 2.4 + GS(hb).lock)) { releaseHeld(hb, u, 160); continue; }
+      const off = u.ko > 0 ? 10 : GS(hb).off, tx = hb.x + hb.face[0] * off, ty = hb.y + hb.face[1] * off, kk = u.heldT < 0.3 ? Math.min(1, dt * 12) : 1;
+      u.x += (tx - u.x) * kk; u.y += (ty - u.y) * kk;                 // reeled in (a lasso pull from far away), then held u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
       continue;
     }
     if (u.frozen > 0) { u.frozen -= dt; u.mvx = u.mvy = u.kx = u.ky = 0; continue; }     // PAUSEd by a remote
@@ -74,7 +75,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
     }
     if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540 * (u.hid ? u.hid.jump : 1) * (u.pwJump || 1); u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
     if (u.jumping && u.z > 0 && SEATS[u.seat].cpu && !u.kicked && u.ai.kickAt && Math.hypot(u.ai.kickAt.x - u.x, u.ai.kickAt.y - u.y) < 110) c.punch = true;
-    if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; toyAct(u.toy, 'lunge'); u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
+    if (u.jumping && u.z > 0 && c.punch && !u.kicked && !u.pound && !(u.spinAtkT > 0)) { airAttack(g, u); c.punch = false; }   // each toy's own jump attack (styles.js)
+    spinTick(g, u, dt);
     u.kickT = (u.kickT || 0) - dt;
     if (u.kickT > 0) for (const v of us) {
       if (v === u || v.out >= 0 || !v.alive || v.falling || v.heldBy) continue;
@@ -125,6 +127,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
 
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
           if (hay) hayHit(g, u, v, dx / d, dy / d);
+          if (!u.weapon) hitReact(g, u, v, dx / d, dy / d, AT.pow * (u.hayPow || 1));   // what this toy's hit does to them (styles.js)
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
           if (v.daze >= 3) dazeHit(g, v);
@@ -146,14 +149,15 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
       else {
-        let best = null, bd = 80 * (u.hid ? u.hid.grab : 1);
+        let best = null, bd = 80 * (u.hid ? u.hid.grab : 1) * GS(u).range;       // Charger lassos from far away, Seed vines (styles.js)
         for (const v of us) {
           if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0 || v.hang > 0) continue;
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
           if (d < bd && !(v.rootT > 0) && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
         }
         u.grabCd = 0.35;
-        if (best) { recU(u, 'grabs'); u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
+        if (best && best.char === 'bug' && best.moveT > 0.6 && !(best.ko > 0) && Math.random() < 0.5) { popText(g, best, 'SLIPPED OUT!', '#b6f0a0', 0.7); best = null; }   // a scuttling Bug is slippery
+        if (best) { recU(u, 'grabs'); popText(g, u, GS(u).grab, COLORS[u.seat], 0.7); u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
       }
     }
     if (u.holding) u.holdT += dt;
@@ -166,8 +170,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     else {
       u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
       if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
-        u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
-        if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+        u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); if (u.slam) u.vz = Math.min(u.vz, -1100); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
+        if (u.z <= 0 && u.pound) { u.z = 0; u.vz = 0; poundLand(g, u); if (!(u.vz > 0)) { u.jumping = false; u.kicked = false; } }
+        else if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
       }
     }
   }
@@ -310,7 +315,7 @@ function throwHeld(g, u) {
   const v = u.holding; if (!v) return;
   releaseHeld(u, v, 0); v.wasThrown = 1.2;
   const tp = (u.pow || 1) / (2 - (v.kb || 1));   // strong throwers throw far, light toys fly far
-  v.kx = u.face[0] * 560 * tp; v.ky = u.face[1] * 560 * tp; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw');
+  const S = GS(u); v.kx = u.face[0] * 560 * tp * S.pow; v.ky = u.face[1] * 560 * tp * S.pow; v.z = 40; v.vz = S.vz; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw'); throwFx(g, u, v);
   recU(u, 'throws'); u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
   g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
 }
@@ -454,7 +459,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
-  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : 1.15) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
+  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : GS(u.heldBy).lift) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
   introDrop(g, u, t);                         // dropping in during the countdown (show.js)

@@ -5,17 +5,17 @@
 // Sets: u.techSpd (speed multiplier), u.techGrip (steering multiplier), u.techKb (knockback multiplier),
 // u.techFlat (can't be hit), and may change dash/jump behaviour. c = this frame's input (dashHold, jumpHold added).
 const TECH = {
-  battery: { name: 'Overcharge', how: 'Dash again right after a dash for a second burst. Then it needs a longer rest.' },
+  battery: { name: 'Charge Sprint', how: 'Hold dash to charge up (it slows and sparks), let go to blast off. A full charge goes a long way.' },
   charger: { name: 'Plug Brake', how: 'Let go of the stick and it stops dead. It also gets going a little slower.' },
   remote: { name: 'Channel Flip', how: 'Push the stick the opposite way and it flips around instantly, losing a bit of speed.' },
   earbud: { name: 'On the Beat', how: 'Run in time with its beat for a speed boost. Off the beat it slows down a little.' },
   doodle: { name: 'Go Flat', how: 'Hold dash to go paper-flat: punches pass right over it, but it can\'t move.' },
   crayon: { name: 'Wax Skid', how: 'Dashes slide further, but it can\'t steer while sliding.' },
   receipt: { name: 'Curl Roll', how: 'Dashes become a rolling tube that goes further, then it wobbles for a moment.' },
-  bug: { name: 'Hunker Down', how: 'Standing still, it hunkers down and takes much less knockback. Starting to move is slower.' },
+  bug: { name: 'Scuttle', how: 'Slow to start, then it scuttles fast and low and often slips out of grabs. Standing still it hunkers down against knockback.' },
   moth: { name: 'Glide', how: 'Hold jump in the air to glide down slowly, but it drifts slower sideways.' },
   seed: { name: 'Plant Feet', how: 'Right after it stops, it\'s planted and hard to shove. It turns more slowly.' },
-  coin: { name: 'Edge Roll', how: 'Hold dash to roll on its edge, faster and faster, but it steers badly and wobbles when it stops.' },
+  coin: { name: 'Edge Roll', how: 'Hold dash to roll on its edge, faster and faster: anyone it rolls into gets rammed. It steers badly and wobbles when it stops.' },
   clip: { name: 'Pogo', how: 'Hold jump to keep bouncing higher and higher, but it can\'t attack while pogoing.' },
 };
 function techTick(g, u, c, dt) {
@@ -23,9 +23,15 @@ function techTick(g, u, c, dt) {
   const m = Math.hypot(c.x, c.y), moving = m > 0.15;
   u.stillT = moving ? 0 : (u.stillT || 0) + dt; u.moveT = moving ? (u.moveT || 0) + dt : 0;
   switch (u.char) {
-    case 'battery':
-      if (u.dashT > 0 && u.dashT < 0.2 && c.dash && !u.overUsed && !u.holding) { u.kx += u.face[0] * 300; u.ky += u.face[1] * 300; u.overUsed = true; u.dashCd = 1.6; sfx('dash'); popText(g, u, 'OVERCHARGE!', '#fff6a0', 0.7); c.dash = false; }
-      if (u.dashCd <= 0) u.overUsed = false;
+    case 'battery':                                         // Charge Sprint: hold dash to charge, let go to blast
+      if ((c.dashHold || (c.dash && !(u.bchg > 0))) && !u.holding && !(u.z > 0) && u.dashCd <= 0) {
+        const was = u.bchg || 0; u.bchg = Math.min(1, was + dt * 1.1); c.dash = false; u.techSpd = 0.45;
+        if (Math.random() < 0.35) fx3(g, u.x, u.y, 0.7, { n: 1, col: '#fff6a0', glow: '#ffe020', size: 0.05, spread: 1.5, up: 1.5, life: 0.4 });
+        if (was < 1 && u.bchg >= 1) { popText(g, u, 'FULL CHARGE!', '#ffe020', 0.7); tone(1400, 0.1, 'square', 0.03); }
+      } else if (u.bchg > 0) {
+        const k = u.bchg; u.bchg = 0; u.kx += u.face[0] * (380 + 720 * k); u.ky += u.face[1] * (380 + 720 * k); u.dashT = 0.3 + 0.3 * k; u.dashCd = 1.1; sfx('dash'); if (k > 0.6) { sfx('hit_zap'); popText(g, u, 'ZOOM!', '#ffe020', 0.7); }
+        fx3(g, u.x, u.y, 0.5, { n: 6 + 10 * k, col: '#fff6a0', glow: '#ffe020', size: 0.07, spread: 2.5, up: 1, life: 0.5 });
+      }
       break;
     case 'charger': if (!moving) { u.mvx *= 0.6; u.mvy *= 0.6; } else if (u.moveT < 0.4) u.techSpd = 0.85; break;
     case 'remote':
@@ -38,8 +44,8 @@ function techTick(g, u, c, dt) {
       if (u.dashT > 0) { u.techGrip = 0.3; u.rolledT = 0.6; }
       else if (u.rolledT > 0) { u.rolledT -= dt; if (u.rolledT < 0.35) u.techSpd = 0.55; }
       break;
-    case 'bug': if (u.stillT > 0.4) u.techKb = 0.6; if (moving && u.moveT < 0.35) u.techSpd = 0.75; break;
-    case 'moth': if (u.z > 0 && c.jumpHold && u.vz < 0) { u.vz = Math.max(u.vz, -160); u.techSpd = 0.7; } break;
+    case 'bug': if (u.stillT > 0.4) u.techKb = 0.6; if (moving && u.moveT < 0.35) u.techSpd = 0.75; else if (moving && u.moveT > 0.6) { u.techSpd = 1.18; if (u.toy) u.toy.wob.position.y -= 0.05; } break;   // slow start, then a fast low scuttle
+    case 'moth': u.glide = u.z > 0 && c.jumpHold; if (u.z > 0 && c.jumpHold && u.vz < 0) { u.vz = Math.max(u.vz, -160); u.techSpd = 0.7; } else if (u.glide) u.techSpd = 0.7; break;
     case 'seed': if (u.stillT > 0 && u.stillT < 0.8) u.techKb = 0.55; u.techGrip = 0.75; break;
     case 'coin':
       if (c.dashHold && moving && !u.holding) { u.edgeT = Math.min(1.2, (u.edgeT || 0) + dt); u.techSpd = 1 + u.edgeT * 0.35; u.techGrip = 0.35; c.dash = false; }

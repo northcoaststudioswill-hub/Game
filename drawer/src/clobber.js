@@ -66,7 +66,8 @@ function koTick(g, u, dt) {
 // CPUs love a knocked-out toy: go pick it up, then throw it toward the nearest edge
 function cpuClobber(g, u, c) {
   if (u.holding) {
-    if (u.holding.ko > 0 && u.holdT > 0.7 && g.edgeDist) {
+    if (u.holdT > 1.4) c.grab = true;                                   // don't hold on forever: throw
+    if (u.holdT > 0.7 && g.edgeDist) {
       let best = null, bd = 1e9;
       for (let a = 0; a < 8; a++) { const dx = Math.cos(a * Math.PI / 4), dy = Math.sin(a * Math.PI / 4), e = g.edgeDist({ x: u.x + dx * 140, y: u.y + dy * 140 }); if (e < bd) { bd = e; best = [dx, dy]; } }
       if (best) { u.face = best; c.x = best[0]; c.y = best[1]; if (u.holdT > 1.1) c.grab = true; }

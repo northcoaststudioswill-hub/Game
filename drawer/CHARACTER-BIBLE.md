@@ -325,6 +325,22 @@ Every X attack is the toy's whole body, not an arm punch, so it's easy to see wh
 | Coin | Coin Chop | flips itself up and over onto them |
 | Paperclip | Spring Jab | squashes, then springs out |
 
+## Grabs, jump attacks and hit reactions (v4.3) ✅
+| Toy | Grab & throw | Jump attack (A then X) | What its X hit does | Movement |
+|---|---|---|---|---|
+| AA Battery | Zap Toss: far throw with sparks | Zap Dive (flying kick) | jolt: a shudder and sparks, no freeze | Charge Sprint: hold Y to charge, let go to blast off |
+| Charger | Cord Lasso: grabs from twice as far and reels them in | Plug Kick (dive) | pull: yanks them toward you | Plug Brake: stops dead |
+| Remote | Pause & Toss: they can't wriggle for a moment | Fast-Forward Kick (dive) | stagger | Channel Flip: instant turn |
+| Earbud | Bass Launch: the strongest throw | Bass Drop (ground pound + shockwave) | launch: pops them up | On the Beat |
+| Doodle | Scribble Spin: thrown toys come out dizzy | Scribble Storm (spin) | spin | Go Flat |
+| Crayon | Pole Shove: holds them out front, low hard throw | Tip Spear (strongest dive) | push: flat and far | Wax Skid |
+| Receipt | Wrap Up: wrapped tight, then rolled out | Paper Tornado (spin) | spin | Curl Roll |
+| Bug | Shell Ride: carries them on its back, bucks them high | Shell Drop (ground pound) | launch | Scuttle: slow start, then fast and low; slips out of grabs |
+| Lint Moth | Fluffy Hug: carried up high, dropped dizzy | Dust Bomb (spin; the dust makes people dizzy) | float: floaty and slow | Glide: hold A in the air |
+| Sprouted Seed | Vine Sling: grabs from further away | Seed Drop (dive) | trip: knocks them over | Plant Feet |
+| Coin | Coin Flip Toss: a very high arc | Heads Down (heaviest ground pound) | launch | Edge Roll: rams anyone it rolls into |
+| Paperclip | Clip On: much harder to escape | Spring Stomp (ground pound, bounces back up) | push | Pogo |
+
 ## Rivalry map 🟡 (what the toys say and do near each other)
 - **Charger + Battery:** Charger keeps trying to charge Battery, and Battery adores it.
 - **Doodle + Crayon:** best friends. Crayon keeps trying to colour Doodle in.
