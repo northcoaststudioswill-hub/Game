@@ -1195,6 +1195,37 @@
     S.ui.goal(S.vault.goalText());
   }
 
+  // the end of the Tidecaller: the one beside her makes the opening, she makes the cut
+  St.vaultCallerEnd = function (w) {
+    run(async () => { const a = A(), p = a.player, who = (St.vaultMate && St.vaultMate.id) || 'caelum', c = St.vaultMate, X = w.pos.x;
+      S.ui.cine(true); S.cam.move(v3(X + 6, 3, w.pos.z - 7), v3(X, 2.4, w.pos.z), v3(X + 4, 2.4, w.pos.z - 6), v3(X, 2.6, w.pos.z), 4, 46);
+      if (c) { c.pos.set(X + 2.4, 0, w.pos.z - 4.5); c.yaw = Math.atan2(X - c.pos.x, w.pos.z - c.pos.z); }
+      p.pos.set(X - 2.2, 0, w.pos.z - 4.4); p.yaw = Math.atan2(X - p.pos.x, w.pos.z - p.pos.z);
+      await wait(0.8);
+      const MOVE = { caelum: [['caelum', 'Now. I have the sea. Go.', 'fierce'], ['narr', 'Caelum spreads his hands, and every drop of water in the Vault stops: in the walls, in the air, in the shell round the drowned Lord. Held. For one breath.']],
+        garrick: [['garrick', 'Shell or no shell.', 'fierce'], ['narr', 'Garrick puts his shoulder down and goes into the water like a door. The shell bursts.']],
+        iris: [['iris', 'Behind the crown, Wren! There\'s nothing there! He\'s empty!', 'fierce'], ['narr', 'Iris has seen the thread of him: there is no Lord in the armour any more, only the sea, and the sea has a seam.']],
+        thane: [['thane', 'Halloran. That was your name. Halloran the First. Put it down.', 'fierce'], ['narr', 'Thane says his name, his real one, and the drowned thing in the crown hears it, and stops.']],
+        vesper: [['vesper', 'Got him.', 'fierce'], ['narr', 'Vesper\'s shadow goes up his own and pins it to the floor, and the Tidecaller cannot move at all.']] };
+      S.fx.shockwave(v3(X, 0.2, w.pos.z), { caelum: '#a888ff', garrick: '#ffb060', iris: '#c8a8ff', thane: '#ffe8a8', vesper: '#3a2a5a' }[who] || '#ffffff', 8, 1);
+      await lines(MOVE[who] || MOVE.caelum);
+      p.fig.anim.mode = 'attack'; S.audio.sfx('swing'); await wait(0.25); S.vault.callerDie(w); S.fx.burst(v3(X, 2.4, w.pos.z), ['#ffffff', '#9fe8ff', '#ffe8a8'], 60, 6, 0.35, { life: 1.2 });
+      await wait(1.6);
+      await lines([['narr', 'The armour falls in. The sea that was in it goes out of the Vault through every crack at once, a long sigh of water, and then the throne room is only a room, high in the cold, with the night all round it.'],
+        [who, { caelum: 'Two hundred years, holding on to it. He must have been so tired.', garrick: 'That\'s the worst thing I\'ve ever hit. And I\'ve hit Caelum.', iris: 'He\'s gone. Really gone. It\'s quieter in my head.', thane: 'Rest, old man. You kept it long enough.', vesper: 'Done. Get the book. I don\'t like how quiet it is.' }[who] || '']]);
+      S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal(S.vault.goalText()); });
+  };
+  St.vaultHalf = async function () {
+    const p = A().player, B = S.vault.built[3]; const sv = S.save.get().vault || {}; sv.has = sv.has || {}; sv.has.half = 1; S.save.put('vault', sv); if (B && B.half) B.half.visible = false;
+    S.audio.sfx('word'); S.ui.area('THE HALF OF THE OLDEST TEXT', 'The Tide\'s half, two hundred years in the clouds');
+    await lines([['narr', 'It is smaller than she thought. A sheaf of pages in a case of black pearl, and the first one, when she opens it, is written in a hand that moves.'],
+      ['narr', 'Under her feet, very far down, something gives. The whole Vault drops a hand\'s breadth, and catches, and groans.'],
+      ['wren', 'It\'s falling. It\'s held itself up for him for two hundred years, and he\'s gone.', 'worry']]);
+    S.ui.cine(true); await S.ui.fade(true);
+    await S.ui.page('THE WAY DOWN', null, 'The Vault comes down into the bay with Wren inside it, and the Tide\'s Lord watching from his palace roof. What she does now, and what he does when he finds what she took, is the rest of Chapter 3: still being built. Thank you for playing this far.');
+    S.save.put('auto', null); location.reload();
+  };
+
   // ---------------------------------------------------------------- Chapter 3 · the Tide's Bay (the open country)
   // They sail south to Halcyon, the Tide House's city on its bay. Its Lord will not give the half of the oldest text
   // the Tide keeps: it hangs in the Vault over his harbour, on three chains. His cousin tells Wren where the chains

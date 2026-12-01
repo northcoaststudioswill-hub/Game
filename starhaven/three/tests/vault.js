@@ -106,6 +106,35 @@ const { chromium } = require('playwright'); const path = require('path');
   // falling in the Vault brings her back to her last spring, not anywhere else in the world
   await ev(() => { const p = SH.actors.player; p.hp = 1; p.inv = 0; SH.actors.hurtPlayer(0, 1); }); await page.waitForTimeout(400); await free();
   check('Falling in the Vault brings her back inside it, whole', await ev(() => SH.world.inVault(SH.actors.player.pos.x) && SH.actors.player.hp === SH.T.hearts && SH.story.step === 'vault'));
+  // the top: the Tidecaller
+  await ev(() => SH.vault.enter(2, [0, 53.6, 0])); await use(0, 54.6); await advance(() => SH.vault.floor === 3 && !SH.story.busy, 20000);
+  check('Up the stair: the throne in the clouds', await ev(() => SH.vault.floor === 3));
+  await tp(0, 14, 0);
+  const until = (f, ms) => page.waitForFunction(f, null, { timeout: ms || 20000, polling: 100 }).then(() => true).catch(() => false);
+  await until(() => { const w = SH.vault.foes.find(q => q.kind === 'tidecaller'); return w && w.state === 'stalk'; });
+  const boss = () => ev(() => { const w = SH.vault.foes.find(q => q.kind === 'tidecaller'); return w && { st: w.state, stage: w.stage, hp: w.hp, sh: w.shield, gems: w.gems, minions: SH.vault.foes.filter(q => q !== w && !q.dead).length }; });
+  let bs = await boss(); check('The Tidecaller rises, calls up two wardens, and hides in the sea', bs && bs.minions === 2 && bs.sh && await ev(() => document.getElementById('boss').classList.contains('on')), bs);
+  await snap('tidecaller');
+  const hitBoss = (o) => ev(o => { const w = SH.vault.foes.find(q => q.kind === 'tidecaller'), p = SH.actors.player; p.hp = 9; p.inv = 2; return SH.actors.hurtWolf(w, 3, 0, 1, o); }, o || {});
+  check('While they stand, cuts ring off his shell', (await hitBoss()) === false);
+  await ev(() => { for (const q of SH.vault.foes) if (q.kind !== 'tidecaller' && !q.dead) { q.state = 'stalk'; q.yaw = 0; SH.actors.hurtWolf(q, 9, 0, 1, { fin: true }); } });
+  await until(() => !SH.vault.foes.find(q => q.kind === 'tidecaller').shield);
+  for (let i = 0; i < 8 && ((await boss()).stage === 1); i++) { await hitBoss(); await page.waitForTimeout(150); }
+  await until(() => { const w = SH.vault.foes.find(q => q.kind === 'tidecaller'); return w.stage === 2 && w.state === 'stalk'; }); bs = await boss();
+  check('Stage two: the walls fall away, gulls come, the sea is thrown at her', bs.stage === 2 && await ev(() => SH.vault.foes.some(q => q.kind === 'glassling' && !q.dead) && (SH.vault.built[3].walls.throne || []).every(m => !m.visible)), bs);
+  const orbs = await until(() => SH.vault.foes.find(q => q.kind === 'tidecaller').orbs.length > 0, 15000) ? 1 : 0;
+  check('...a ring where it will land', orbs > 0, { orbs });
+  await snap('stage2');
+  for (let i = 0; i < 8 && ((await boss()).stage === 2); i++) { await hitBoss(); await page.waitForTimeout(150); }
+  await until(() => { const w = SH.vault.foes.find(q => q.kind === 'tidecaller'); return w.stage === 3 && w.state === 'kneel'; }); bs = await boss();
+  check('Stage three: he kneels in a shell no blade reaches', bs.stage === 3 && bs.st === 'kneel' && (await hitBoss()) === false, bs);
+  for (let i = 0; i < 3; i++) { await hitBoss({ arrow: true }); await page.waitForTimeout(200); }
+  await advance(() => !SH.story.busy && SH.vault.foes.every(q => q.dead) && !SH.vault.sealed, 40000);
+  check('Three arrows put out his crown; the one beside her makes the opening; he falls', await ev(() => SH.vault.foes.every(q => q.dead) && SH.story.things.some(t => t.id === 'v-half')));
+  await snap('throne');
+  let reloaded = false; page.once('framenavigated', () => { reloaded = true; });
+  await use(0, 30.2); await advance(() => reloaded, 30000);
+  check('The half of the oldest text, and the Vault begins to fall', reloaded && await ev(() => SH.vault.has('half')).catch(() => true));
   // continue comes back to the Vault
   await page.goto(FILE); await page.waitForTimeout(1100); await ev(() => { SH.test.fast = true; SH.settings.textSpeed = 'instant'; }); await page.click('#continue').catch(() => {});
   const back = await advance(() => SH.story.step === 'vault' && !SH.story.busy, 40000);
