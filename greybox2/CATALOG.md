@@ -8,7 +8,7 @@ things to put in a game file, `kit.cataloguePlace(id, x, z)` places them, `kit.c
 fills an area with matching pieces at free spots, and `kit.catalogueGame(id)` gives a game-file part (maps, weather, music).
 The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
-**154 pieces ready**, in 20 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
+**160 pieces ready**, in 20 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
 
 ## Contents
 
@@ -28,7 +28,7 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 - [Lights and healing](#lights-and-healing) (3)
 - [Items (in the hand)](#items-in-the-hand) (14)
 - [Goods (in the pouch)](#goods-in-the-pouch) (5)
-- [Whole maps](#whole-maps) (5)
+- [Whole maps](#whole-maps) (11)
 - [Weather and time](#weather-and-time) (8)
 - [Music](#music) (7)
 - [Ambience](#ambience) (6)
@@ -250,6 +250,12 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Town** | Blocks of buildings on a street grid; trees, lamps and a shop on the square. | town, city, open, shop | 48 x 48 m | `map-town` |
 | **Climbing course** | Platforms climbing into the air: gaps, ramps, moving platforms, coins and checkpoints. | course, platformer, sky, challenge | 48 x 48 m | `map-course` |
 | **Arena** | A ring of walls with cover and pillars, hearts, and enemies round the edge. | arena, fight, waves, combat | 48 x 48 m | `map-arena` |
+| **Maze** | A walled maze carved from the middle: entrance in the south, goal in the middle, coins in the dead ends. | maze, puzzle, explore, walls | 48 x 48 m | `map-maze` |
+| **Hilly island** | A flat green, slopes to a wobbly shore, one mountain, trees and rocks, gems to find. | island, nature, explore, open, hills | 48 x 48 m | `map-island` |
+| **Spiral tower climb** | Platforms spiralling up round a tall core: some moving, some narrow, checkpoints, a flag on top. | tower, climb, platformer, vertical | 48 x 48 m | `map-tower` |
+| **Sky stepping stones** | Stones in the sky that wander and turn back: moving and bouncing stones, false forks. | sky, platformer, course, challenge | 48 x 48 m | `map-skycourse` |
+| **Rooftop run** | Roofs of different heights to cross: gaps, planks, chimneys, tanks, ladders, a bell tower at the end. | rooftops, city, parkour, night | 48 x 48 m | `map-rooftops` |
+| **Obstacle course (45 to pick from)** | A course written as moves: runs, bridges, turns, jumps off kickers, seesaws, sweepers, side spurs, a finish. | course, platformer, obstacle, race | 48 x 48 m | `map-obstacle` |
 | **Map from a character grid** | Draw a map with letters (# wall, B building, ~ water, T tree, . floor ...) and it is built in 3D. | import, tilemap, 2d, any | 40 x 40 m | `map-ascii` |
 
 ## Weather and time

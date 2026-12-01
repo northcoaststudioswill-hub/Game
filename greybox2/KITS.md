@@ -738,6 +738,18 @@ Events (kit.on): 'unlock' (doorId, character), 'switch' (id, on, character), 'br
 
 kit: `boat`, `breakable`, `door`, `giveKey`, `key`, `lift`, `river`, `setSwitch`, `switch`
 
+## library
+
+*kits · on*
+
+```
+LIBRARY: made by tools/import_library.js from catalogue/data/*.json; do not edit by hand.
+Data brought in from the owner's other games, described without names or stories: courses, dungeon.
+Other kits read it: gb.library.courses, .dungeon, .props, .characters.
+```
+
+kit: `library`
+
 ## looks
 
 *kits · on · needs render, character, rig, hero, ui, input · uses cast*
@@ -780,6 +792,31 @@ estimate for 'brief' or 'check' as it stands.
 ```
 
 kit: `makerEstimate`, `makerLook`, `makerPose`, `makerSet`, `makerTab`
+
+## mapkinds
+
+*kits · on · needs levelgen · uses library*
+
+```
+MAPKINDS: more kinds of level for the generator (kits/levelgen), from the owner's other games, rebuilt from ordinary
+pieces so the editor can change any of them.
+maze       a walled maze carved from the middle, an entrance in the south, the goal flag in the middle, coins in
+the dead ends (from the open-world platformer's maze)
+island     a hilly island: a flat green in the middle, slopes down to a wobbly shore, one mountain, trees and
+rocks scattered where it is walkable, gems to find (from the god game's seeded island)
+tower      a spiral climb round a tall core: platforms rising round it, some moving, some narrow, checkpoints,
+a flag on top (from the open-world platformer's spiral mountain)
+skycourse  stepping stones in the sky that wander off and turn back: moving and bouncing stones, false forks,
+a checkpoint every seventh stone (from the open-world platformer's sky course)
+rooftops   a run across roofs of different heights: gaps to jump, planks over the wide ones, chimneys, tanks,
+ladders back up, a bell tower at the end (from the fantasy action game's rooftops)
+obstacle   one of 45 obstacle courses written as a list of moves (run, bridge, turn, rest, jump, seesaw, sweeper,
+spur, end ...), from the tilt-platformer's course kit at half scale for a runner. "course": "<id>" picks
+one (kit.obstacleCourses() lists them with their theme and difficulty), else the seed picks one.
+"generate": { "kind": "maze", "seed": 3, "size": 50 }, or the Generate sheet, or kit.generate('island', ...).
+```
+
+kit: `obstacleCourses`
 
 ## menus
 

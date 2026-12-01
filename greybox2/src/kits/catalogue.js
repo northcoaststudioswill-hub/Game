@@ -162,7 +162,13 @@ GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'creatures', 'ene
   const MAP = { dungeon: ['Dungeon', 'Rooms joined by corridors; enemies and loot; the last room locked with its key; a flag at the end.', ['dungeon', 'indoor', 'fight', 'explore']],
     town: ['Town', 'Blocks of buildings on a street grid; trees, lamps and a shop on the square.', ['town', 'city', 'open', 'shop']],
     course: ['Climbing course', 'Platforms climbing into the air: gaps, ramps, moving platforms, coins and checkpoints.', ['course', 'platformer', 'sky', 'challenge']],
-    arena: ['Arena', 'A ring of walls with cover and pillars, hearts, and enemies round the edge.', ['arena', 'fight', 'waves', 'combat']] };
+    arena: ['Arena', 'A ring of walls with cover and pillars, hearts, and enemies round the edge.', ['arena', 'fight', 'waves', 'combat']],
+    maze: ['Maze', 'A walled maze carved from the middle: entrance in the south, goal in the middle, coins in the dead ends.', ['maze', 'puzzle', 'explore', 'walls']],
+    island: ['Hilly island', 'A flat green, slopes to a wobbly shore, one mountain, trees and rocks, gems to find.', ['island', 'nature', 'explore', 'open', 'hills']],
+    tower: ['Spiral tower climb', 'Platforms spiralling up round a tall core: some moving, some narrow, checkpoints, a flag on top.', ['tower', 'climb', 'platformer', 'vertical']],
+    skycourse: ['Sky stepping stones', 'Stones in the sky that wander and turn back: moving and bouncing stones, false forks.', ['sky', 'platformer', 'course', 'challenge']],
+    rooftops: ['Rooftop run', 'Roofs of different heights to cross: gaps, planks, chimneys, tanks, ladders, a bell tower at the end.', ['rooftops', 'city', 'parkour', 'night']],
+    obstacle: ['Obstacle course (45 to pick from)', 'A course written as moves: runs, bridges, turns, jumps off kickers, seesaws, sweepers, side spurs, a finish.', ['course', 'platformer', 'obstacle', 'race']] };
   for (const k of Object.keys(MAP)) add('maps', 'map-' + k, MAP[k][0], MAP[k][1], MAP[k][2], [48, 48], ['levelgen'], null).game = (o) => ({ generate: Object.assign({ kind: k, seed: 1, at: [0, 0], size: 48 }, o || {}) });
   add('maps', 'map-ascii', 'Map from a character grid', 'Draw a map with letters (# wall, B building, ~ water, T tree, . floor ...) and it is built in 3D.', ['import', 'tilemap', '2d', 'any'], [40, 40], ['importer'], null).game = () => ({ note: 'kit.importMap(text) / the Import sheet' });
 

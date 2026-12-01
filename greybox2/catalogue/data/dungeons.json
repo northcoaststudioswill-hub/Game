@@ -1,0 +1,1258 @@
+{
+ "source": "Two prototype games in this repo family: a top-down/chase-camera sailing adventure (room templates + lock-and-key generator) and a cave-run arena brawler (strata, stages, arena layouts). Extracted generically.",
+ "legend": {
+  ".": "floor",
+  "#": "wall pillar (solid 1x1 column, full height)",
+  "S": "statue (solid 1x1 block; faces the room centre: left half faces +x, right half -x)",
+  "T": "brazier / torch stand (solid 1x1, light source)",
+  "U": "urn (solid 1x1, decorative)",
+  "C": "chest (solid 1x1). In a 'key' room it holds a small key; elsewhere alternates gold (odd room id) / heart (even room id)",
+  "x": "exit stairs / dungeon mouth; player spawns 2 tiles north of it (entrance only)",
+  "e": "light foe spawn (one of the dungeon's 4 light foe kinds, chosen by (col+row+roomId) mod 4)",
+  "E": "heavy foe spawn (the dungeon's heavy kind)",
+  "M": "miniboss spawn (heavy golem, 55 hp); defeating it raises a big chest with the boss key",
+  "B": "boss spawn; defeating it raises a big chest (heart container) and opens exit stairs",
+  "P": "pit (floor dropped to -1.6; falling returns you to last footing)",
+  "R": "rune bridge over a pit (only walkable while the world is in toggle state 1; a pit otherwise)",
+  "V": "veil barrier (blue): passable only in toggle state 1, solid in state 2",
+  "A": "arch barrier (red): passable only in toggle state 2, solid in state 1",
+  "N/E/S/W door mouth": "not a character: each template's mouths are the 3 middle cells of an edge (N: cols 4-6 of row 0, S: cols 4-6 of row 8, W: rows 3-5 of col 0, E: rows 3-5 of col 10)"
+ },
+ "tile": 1,
+ "tileNotes": "Recommend 1 m per template tile. Each room occupies an 18x14-tile cell (walls on the cell border, neighbours share the border), so the room pitch is 18 m x 14 m (even numbers, aligned to Greybox's 2 m grid). The 11x9 template sits inside the 17x13 interior at offset (+4,+3) from the cell corner (1 wall + 3 margin columns, 1 wall + 2 margin rows); margin cells are floor except that a template edge cell of P/V/A is extended outward to the wall. Doors are 3 tiles wide (3 m) cut in the shared wall at interior cells 8-10 along the edge (centred at 9.5 m along x, rows 6-8 centred at 7.5 m along z). Original wall height ~5.4 tiles (ceiling 5.4, vault +2.7). At tile=2 rooms become 36x28 m, too large for Greybox's 48 m default dungeon.",
+ "rooms": [
+  {
+   "id": "entrance",
+   "type": "entrance",
+   "label": "Entrance hall with four statues, four braziers and the exit stairs",
+   "rug": false,
+   "rows": [
+    "...........",
+    ".S.......S.",
+    "...........",
+    "..T.....T..",
+    "...........",
+    "..T.....T..",
+    "...........",
+    ".S.......S.",
+    ".....x....."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "combat-a",
+   "type": "combat",
+   "label": "Combat room, four pillars and a heavy foe in the middle",
+   "rug": false,
+   "rows": [
+    "...........",
+    "..e.....e..",
+    "...........",
+    "...#...#...",
+    ".....E.....",
+    "...#...#...",
+    "...........",
+    "..e.....e..",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "combat-b",
+   "type": "combat",
+   "label": "Combat room, pillar rows along the walls, eight light foes",
+   "rug": false,
+   "rows": [
+    "...........",
+    ".#..#.#..#.",
+    "....e.e....",
+    ".#.......#.",
+    "...e...e...",
+    ".#.......#.",
+    "....e.e....",
+    ".#..#.#..#.",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "hall",
+   "type": "hall",
+   "label": "Rug hall, four pillars, two light foes",
+   "rug": true,
+   "rows": [
+    "...........",
+    "...........",
+    "..#.....#..",
+    "....e......",
+    "...........",
+    "......e....",
+    "..#.....#..",
+    "...........",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "pit-ns",
+   "type": "pit",
+   "label": "Pit band across the room, one bridge north-south",
+   "rug": false,
+   "rows": [
+    "...........",
+    "...........",
+    "PPPPPRPPPPP",
+    "PPPPPRPPPPP",
+    "PPPPPRPPPPP",
+    "PPPPPRPPPPP",
+    "PPPPPRPPPPP",
+    "...........",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "S"
+   ],
+   "links": [
+    [
+     "N",
+     "S"
+    ]
+   ]
+  },
+  {
+   "id": "pit-ew",
+   "type": "pit",
+   "label": "Pit band down the room, one bridge east-west",
+   "rug": false,
+   "rows": [
+    "...PPPPP...",
+    "...PPPPP...",
+    "...PPPPP...",
+    "...PPPPP...",
+    "...RRRRR...",
+    "...PPPPP...",
+    "...PPPPP...",
+    "...PPPPP...",
+    "...PPPPP..."
+   ],
+   "doors": [
+    "E",
+    "W"
+   ],
+   "links": [
+    [
+     "E",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "pit-ring",
+   "type": "pit",
+   "label": "Island ringed by a moat, bridges W, E and S",
+   "rug": false,
+   "rows": [
+    "...........",
+    ".PPPPPPPPP.",
+    ".P.......P.",
+    ".P..e.e..P.",
+    ".R.......R.",
+    ".P.......P.",
+    ".PPPPRPPPP.",
+    "...........",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "veil",
+   "type": "veil",
+   "label": "Two barrier lines across the room: a veil row (north) and an arch row (south)",
+   "rug": false,
+   "rows": [
+    "...........",
+    "..#.....#..",
+    "VVVVVVVVVVV",
+    "...........",
+    "....e.e....",
+    "...........",
+    "AAAAAAAAAAA",
+    "..#.....#..",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ],
+   "linksIfBarriersSolid": [
+    [
+     "E",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "combat-c",
+   "type": "combat",
+   "label": "Combat room, pillar cross with a heavy foe between two pillars",
+   "rug": false,
+   "rows": [
+    "...........",
+    ".#.#...#.#.",
+    "...........",
+    "..e.....e..",
+    "....#E#....",
+    "..e.....e..",
+    "...........",
+    ".#.#...#.#.",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "hall-b",
+   "type": "hall",
+   "label": "Rug hall with corner urns and four statues",
+   "rug": true,
+   "rows": [
+    "U.........U",
+    "...........",
+    "...S...S...",
+    "...........",
+    "....e......",
+    "...........",
+    "...S...S...",
+    "...........",
+    "U.........U"
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "chasm",
+   "type": "pit",
+   "label": "Four corner pits, a plus-shaped floor",
+   "rug": false,
+   "rows": [
+    "PPPP...PPPP",
+    "PPPP...PPPP",
+    "PPPP...PPPP",
+    "...........",
+    "....e.e....",
+    "...........",
+    "PPPP...PPPP",
+    "PPPP...PPPP",
+    "PPPP...PPPP"
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "veil-b",
+   "type": "veil",
+   "label": "Two barrier columns down the room: veil (west) and arch (east)",
+   "rug": false,
+   "rows": [
+    "..V.....A..",
+    "..V..#..A..",
+    "..V.....A..",
+    "..V.....A..",
+    "..V.e.e.A..",
+    "..V.....A..",
+    "..V.....A..",
+    "..V..#..A..",
+    "..V.....A.."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ],
+   "linksIfBarriersSolid": [
+    [
+     "N",
+     "S"
+    ]
+   ]
+  },
+  {
+   "id": "key-b",
+   "type": "key",
+   "label": "Key room with urns and eight statues; chest in the middle",
+   "rug": false,
+   "rows": [
+    "U.........U",
+    ".S.S...S.S.",
+    "...........",
+    "..e.....e..",
+    ".....C.....",
+    "..e.....e..",
+    "...........",
+    ".S.S...S.S.",
+    "U.........U"
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "treasure-b",
+   "type": "treasure",
+   "label": "Rug treasure room, urns and statues around the chest",
+   "rug": true,
+   "rows": [
+    "...........",
+    "..U.....U..",
+    "...........",
+    "...S...S...",
+    ".....C.....",
+    "...S...S...",
+    "...........",
+    "..U.....U..",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "key",
+   "type": "key",
+   "label": "Key room, four pillars, chest in the middle, four light foes",
+   "rug": false,
+   "rows": [
+    "...........",
+    "..e.....e..",
+    "...........",
+    "..#.....#..",
+    ".....C.....",
+    "..#.....#..",
+    "...........",
+    "..e.....e..",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "treasure",
+   "type": "treasure",
+   "label": "Rug treasure room, statues and pillars around the chest",
+   "rug": true,
+   "rows": [
+    "...........",
+    "..S.....S..",
+    "...........",
+    "...#...#...",
+    ".....C.....",
+    "...#...#...",
+    "...........",
+    "..S.....S..",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "miniboss",
+   "type": "miniboss",
+   "label": "Miniboss arena, four statues and four pillars",
+   "rug": false,
+   "rows": [
+    "...........",
+    ".S.......S.",
+    "...........",
+    "...#...#...",
+    ".....M.....",
+    "...#...#...",
+    "...........",
+    ".S.......S.",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  },
+  {
+   "id": "boss",
+   "type": "boss",
+   "label": "Boss arena on a rug, braziers and statues",
+   "rug": true,
+   "rows": [
+    "...........",
+    ".T.......T.",
+    "...........",
+    "..S.....S..",
+    ".....B.....",
+    "..S.....S..",
+    "...........",
+    ".T.......T.",
+    "..........."
+   ],
+   "doors": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ],
+   "links": [
+    [
+     "N",
+     "E"
+    ],
+    [
+     "N",
+     "S"
+    ],
+    [
+     "N",
+     "W"
+    ],
+    [
+     "E",
+     "S"
+    ],
+    [
+     "E",
+     "W"
+    ],
+    [
+     "S",
+     "W"
+    ]
+   ]
+  }
+ ],
+ "roomNotes": "Flood fill rule (dgFits): cells blocked = # S P T C U; everything else (floor, spawns, x, R, V, A) is walkable. A door mouth is usable only when all 3 mouth cells are walkable and in the same component; two mouths 'link' when their components match. A room fits a slot when every door that slot needs is usable and all of them are in ONE component. With the original rule every template links all its usable mouths; pitNS only has N,S and pitEW only E,W. 'linksIfBarriersSolid' shows the links if V/A were solid (i.e. in one fixed toggle state): veil then only joins E-W and veilB only N-S, so a crossing needs the toggle.",
+ "generator": {
+  "steps": "Grid of 5 x 4 room cells (GW=5, GH=4). Up to 300 attempts with a seeded RNG. MAIN PATH: start room 0 = 'entrance' at cell (2, GH-1) (bottom row, middle). Grow a random walk until 7 rooms: from the current cell take the free in-bounds 4-neighbours, sort them by (dy*0.7 + (rand-0.5)*1.8) ascending (biased north/upward), take the first; if none, the attempt fails. Room i is type 'path' for i=1..4, 'miniboss' for i=5, 'boss' for i=6. Each new room links to the previous one; the link INTO room 3 and the link INTO room 5 are locked 'key' (small key), the link INTO room 6 (boss) is locked 'boss' (boss key). SIDE BRANCHES (each adds one room on a free neighbour of a random candidate parent, unlocked link): a 'key' room hanging off rooms 0..2 (required, else retry), a 'key' room off rooms 3..4 (required, else retry), a 'treasure' room off rooms 0..5 (if space), and with 50% chance a second 'treasure' off rooms 1..4. So 9-11 rooms. TEMPLATE PICK: for each room, its needed door set = the sides it links on. Non-path rooms take a random template of their own type that fits (entrance/key/treasure/miniboss/boss). Path rooms cycle through want=[veil, pit, combat, hall, combat] starting at a random index, trying up to 5 categories until one has a fitting template, then pick randomly among those; if any room finds nothing, retry. Finally run dgSolvable; if unsolvable, retry; else return {seed, rooms}. If 300 attempts fail, return null. SOLVER dgSolvable: start with room 0 seen, keys=0, bossKey=false; repeat until nothing changes: for each seen room not yet collected, collect it (key room: keys++, miniboss room: bossKey=true); for each link to an unseen room: pass if unlocked or already opened; else if lock='key' and keys>0 spend a key and open it; else if lock='boss' and bossKey, open it; on pass mark the room seen. Solvable iff the boss room is seen. Runtime: combat, key, miniboss and boss rooms seal their doors until all foes in them are dead; small keys are consumed per door; the miniboss drops the boss key.",
+  "pseudocode": "for att in 0..299:\n  rooms=[{id0,cell=(2,GH-1),type:entrance}]; cur=rooms[0]\n  while len(rooms)<7:\n    opts=free 4-neighbours of cur in 5x4 grid; if none: next att\n    sort opts by (o.y-cur.y)*0.7+(rand-0.5)*1.8; n=opts[0]\n    n.type = i==6?boss : i==5?miniboss : path   (i=len(rooms))\n    link(cur,n, lock = i==3||i==5 ? 'key' : i==6 ? 'boss' : none); cur=n\n  if !branch(0..2,key) or !branch(3..4,key): next att\n  branch(0..5,treasure); if rand<.5: branch(1..4,treasure)\n  wi=randint(5)\n  for rm in rooms:\n    dirs=sides rm links on\n    if rm.type!=path: fit=[t of type rm.type with dgFits(t,dirs)]\n    else repeat<=5 while !fit: cat=[veil,pit,combat,hall,combat][wi++%5]; fit=[t of cat fitting dirs]\n    if !fit: next att; rm.tpl=random(fit)\n  if dgSolvable(rooms): return rooms\nreturn null\n\nbranch(lo,hi,type): cand=[(a,q) for a in rooms[lo..hi] for q free neighbour]; if none return false; pick random; add room q of type, unlocked link\n\ndgSolvable: seen={0}; keys=0; bk=false; loop until no change: for each seen room first visit: key->keys++, miniboss->bk=true; for each link to unseen: if unlocked/opened -> go; elif lock=key and keys>0 -> keys--, open; elif lock=boss and bk -> open. return boss in seen"
+ },
+ "runs": {
+  "overview": "A run is a TRACK of 12 chambers: 3 depths x (3 stages + 1 guardian). Each depth uses one stratum (a base or its variant). Arena is one room W=280 x H=230 units (about 28 x 23 m at 10 units/m); players land at the bottom centre (W/2, H-26); reward doors sit at the top centre (y<50, |x-W/2|<46).",
+  "strata": [
+   {
+    "id": "burrows",
+    "label": "Earthen burrows (depth 1, base)",
+    "colors": {
+     "accent": "#a87fd0",
+     "obstacleRGB": [
+      0.5,
+      0.38,
+      0.5
+     ],
+     "lightDir": [
+      0.3,
+      0.9,
+      0.45
+     ],
+     "light": [
+      0.74,
+      0.6,
+      0.56
+     ],
+     "ambient": [
+      0.46,
+      0.4,
+      0.46
+     ],
+     "fog": "#0e080e"
+    },
+    "foes": [
+     "grub",
+     "grub",
+     "spitter",
+     "beetle"
+    ],
+    "notes": "debris rock/tuft/stalagmite, floating motes"
+   },
+   {
+    "id": "grotto",
+    "label": "Glowing-mushroom grotto (depth 1, variant)",
+    "colors": {
+     "accent": "#5ad0b0",
+     "obstacleRGB": [
+      0.24,
+      0.42,
+      0.4
+     ],
+     "lightDir": [
+      0.3,
+      0.9,
+      0.45
+     ],
+     "light": [
+      0.42,
+      0.72,
+      0.7
+     ],
+     "ambient": [
+      0.26,
+      0.4,
+      0.44
+     ],
+     "fog": "#03100e"
+    },
+    "foes": [
+     "grub",
+     "puffcap",
+     "puffcap",
+     "spitter",
+     "grub"
+    ],
+    "notes": "debris mushrooms/tufts, rising spores; guardian is the depth-1 boss overgrown and its adds are puffcaps"
+   },
+   {
+    "id": "vault",
+    "label": "Flooded vault (depth 2, base)",
+    "colors": {
+     "accent": "#60b8f8",
+     "obstacleRGB": [
+      0.3,
+      0.5,
+      0.66
+     ],
+     "lightDir": [
+      0.25,
+      0.9,
+      0.4
+     ],
+     "light": [
+      0.5,
+      0.68,
+      0.86
+     ],
+     "ambient": [
+      0.34,
+      0.44,
+      0.56
+     ],
+     "fog": "#060c14"
+    },
+    "foes": [
+     "crab",
+     "spitter",
+     "wisp",
+     "shade",
+     "grub"
+    ],
+    "notes": "debris rock/bone/shard, puddles"
+   },
+   {
+    "id": "glass",
+    "label": "Crystal / ice caverns (depth 2, variant)",
+    "colors": {
+     "accent": "#c8e8ff",
+     "obstacleRGB": [
+      0.62,
+      0.78,
+      0.95
+     ],
+     "lightDir": [
+      0.3,
+      0.9,
+      0.4
+     ],
+     "light": [
+      0.72,
+      0.82,
+      0.96
+     ],
+     "ambient": [
+      0.44,
+      0.52,
+      0.64
+     ],
+     "fog": "#0a1222"
+    },
+    "foes": [
+     "shardling",
+     "shardling",
+     "crab",
+     "shade",
+     "wisp"
+    ],
+    "notes": "debris shards, falling snow and frost patches; obstacles slightly glow; guardian is the depth-2 boss iced over (tint [.78,.95,1.25])"
+   },
+   {
+    "id": "core",
+    "label": "Ember core (depth 3, base)",
+    "colors": {
+     "accent": "#f07830",
+     "obstacleRGB": [
+      0.5,
+      0.26,
+      0.26
+     ],
+     "lightDir": [
+      0.3,
+      0.85,
+      0.45
+     ],
+     "light": [
+      0.95,
+      0.58,
+      0.4
+     ],
+     "ambient": [
+      0.5,
+      0.36,
+      0.34
+     ],
+     "fog": "#120606"
+    },
+    "foes": [
+     "wisp",
+     "shade",
+     "beetle",
+     "crab",
+     "spitter"
+    ],
+    "notes": "debris rock/ember/shard, embers"
+   },
+   {
+    "id": "ossuary",
+    "label": "Bone ossuary (depth 3, variant)",
+    "colors": {
+     "accent": "#d8ccb8",
+     "obstacleRGB": [
+      0.56,
+      0.5,
+      0.44
+     ],
+     "lightDir": [
+      0.3,
+      0.85,
+      0.45
+     ],
+     "light": [
+      0.8,
+      0.72,
+      0.62
+     ],
+     "ambient": [
+      0.44,
+      0.38,
+      0.36
+     ],
+     "fog": "#0c0806"
+    },
+    "foes": [
+     "bonehound",
+     "bonehound",
+     "shade",
+     "beetle",
+     "spitter"
+    ],
+    "notes": "debris bones, drifting dust; guardian of depth 3 among bones with bonehound adds"
+   }
+  ],
+  "foeKinds": {
+   "grub": {
+    "behaviour": "chase",
+    "hp": 26,
+    "speed": 40,
+    "dmg": 8,
+    "greybox": "grunt"
+   },
+   "spitter": {
+    "behaviour": "shoot from range",
+    "hp": 20,
+    "speed": 25,
+    "dmg": 7,
+    "greybox": "archer"
+   },
+   "beetle": {
+    "behaviour": "charge",
+    "hp": 58,
+    "speed": 31,
+    "dmg": 12,
+    "greybox": "brute"
+   },
+   "shade": {
+    "behaviour": "blink (teleports), flies",
+    "hp": 22,
+    "speed": 48,
+    "dmg": 10,
+    "greybox": "biter"
+   },
+   "crab": {
+    "behaviour": "shielded front",
+    "hp": 46,
+    "speed": 25,
+    "dmg": 9,
+    "greybox": "brute"
+   },
+   "wisp": {
+    "behaviour": "orbits target, flies",
+    "hp": 18,
+    "speed": 35,
+    "dmg": 8,
+    "greybox": "biter"
+   },
+   "puffcap": {
+    "behaviour": "walks up, at <26 units swells for 0.75 s then bursts (26-unit damage cloud); also bursts on death",
+    "hp": 30,
+    "speed": 24,
+    "dmg": 12,
+    "greybox": "biter"
+   },
+   "shardling": {
+    "behaviour": "chase; on death splits into 2 mites",
+    "hp": 44,
+    "speed": 30,
+    "dmg": 10,
+    "greybox": "grunt"
+   },
+   "mite": {
+    "behaviour": "fast chase",
+    "hp": 12,
+    "speed": 60,
+    "dmg": 6,
+    "greybox": "biter"
+   },
+   "bonehound": {
+    "behaviour": "chase; within 66 units winds up 0.38 s then lunges 0.24 s at 300 units/s, cooldown 1.1-1.8 s",
+    "hp": 34,
+    "speed": 46,
+    "dmg": 11,
+    "greybox": "biter"
+   }
+  },
+  "stages": [
+   {
+    "id": "fight",
+    "what": "Battle",
+    "rules": "Plain wave fight; layout from fight list."
+   },
+   {
+    "id": "pit",
+    "what": "The pit",
+    "rules": "Chasms in the floor. Players fall in unless dashing (or within 0.3 s of landing): 12% max hp and back to last safe spot (last spot at least 9 units from any pit). Non-flying non-boss foes knocked into a pit die (loot moved to nearest edge); elites climb out with 35% max hp lost and respawn elsewhere. Pathing foes are pushed off pit edges."
+   },
+   {
+    "id": "swarm",
+    "what": "The swarm",
+    "rules": "Hold out for 20+min(10,chamber) s; every 0.7-1.4 s (x0.8 in co-op) spawn a stratum foe at an edge spot while foes < 5 + 2*players + floor(chamber/3). When the timer ends all non-boss foes die and +20 currency."
+   },
+   {
+    "id": "trap",
+    "what": "The vents",
+    "rules": "Up to 7 floor vents (>=34 apart), each on a 3.4 s cycle with random phase: glow from 1.8 s, flame column at 2.6 s for 0.45 s hitting anything within 12 units (players 13 x damage scale once per burst, foes 22 + burn 1.5 s)."
+   },
+   {
+    "id": "cache",
+    "what": "Quiet cache",
+    "rules": "No fight: a loot pile near centre (18 currency drops, 3 dew, 30% honey). Chamber clears at once."
+   },
+   {
+    "id": "rest",
+    "what": "The well",
+    "rules": "No fight: a well at centre; revives downed players at 30% and heals everyone 30%. At most one per run."
+   },
+   {
+    "id": "boss",
+    "what": "Guardian",
+    "rules": "Depth boss, last chamber of each depth (4, 8, 12), scatter layout (no obstacles)."
+   }
+  ],
+  "trackRules": "For depth a=0..2: the candidates are the two strata of that depth (base, variant). Classic (first two runs on a save): always base. Otherwise pick the variant with p=0.7, or 0.5 if that variant has been seen before. For each of the 3 stages k (chamber ch=4a+k+1): classic -> 'fight'; else chamber 1 is always 'fight'; otherwise draw uniformly from pool [fight,fight,pit,pit,swarm,trap] + 'cache' if k<2 + 'rest' if (no rest yet, a>0, k<2); 'rest' then marks rest used. Quiet fix-ups: if stages 2 and 3 are both quiet (cache/rest) stage 2 becomes fight; then if stages 1 and 2 are both quiet stage 1 becomes fight. Elite: one stage per depth is elite \u2014 classic uses stage index [2,2,1][a]; else a random non-quiet stage (excluding stage 0 of depth 0). Layout per stage: classic 'scatter', else random from LAYS[type]: fight [scatter,pillars,walls,ring,diag,open,pillars,walls], pit [chasm,holes,chasm], swarm [open,pillars,ring], trap [vents], cache [open], rest [open]. Then add the guardian chamber (4a+4, type boss, scatter). Without a track the elite chambers are 3, 7, 10.",
+  "layouts": [
+   {
+    "id": "scatter",
+    "what": "loose blocks",
+    "rule": "2-4 blocks at x=22+rand*(W-80), y=38+rand*(H-90), w 14-36, h 10-20. Note: dunLayout only calls genLayout when the layout is not 'scatter' (and never for boss chambers), so in play scatter chambers keep whatever obstacles the base game sets up outside dungeon.js."
+   },
+   {
+    "id": "pillars",
+    "what": "pillar grid",
+    "rule": "cols 3-4, rows 2, square size s=10-14; pillar (c,r) at x=36+c*(W-72-s)/(cols-1)+-5, y=84+r*62+-6."
+   },
+   {
+    "id": "walls",
+    "what": "two split walls",
+    "rule": "at x=62+-6 and x=W-70+-6: 8 wide; gap centre g=70..140; segments y 48..g-17 and g+17..H (two blocks: (x,48,8,g-65) and (x,g+17,8,H-48-(g+17)))."
+   },
+   {
+    "id": "ring",
+    "what": "four blocks round the centre",
+    "rule": "angles 0, pi, 0.75, pi-0.75; centre (W/2+cos a*62, H/2+sin a*50); at 0/pi a 14x32 vertical block, else a 32x12 horizontal block."
+   },
+   {
+    "id": "diag",
+    "what": "diagonal line",
+    "rule": "5 blocks 18x14, i=0..4, t=i/4: x=W/2+f*(t-.5)*(W-90) (f=+-1), y=70+t*(H-140)."
+   },
+   {
+    "id": "open",
+    "what": "open floor",
+    "rule": "60%: two 12x12 blocks at (24, 90..130) and (W-36, 90..130)."
+   },
+   {
+    "id": "chasm",
+    "what": "crack across the room",
+    "rule": "band y=92..112, h=16..24 across x 14..W-14, cut by two 44- and 24-wide bridges: centre (W/2-22..W/2+22) and one side bridge at x in 30..80 or W-110..W-56 (width 24); pit pieces narrower than 6 dropped. 60%: two 12x12 blocks at (30, y+h+30) and (W-42, y+h+30)."
+   },
+   {
+    "id": "holes",
+    "what": "scattered pits",
+    "rule": "n=4-6 pits, w 22-42, h 14-26, x 20..W-40-w, y 44..H-100-h; must pass laneOk with pad 8 and keep 14 units from other pits; up to 3n tries."
+   },
+   {
+    "id": "vents",
+    "what": "flame vents",
+    "rule": "70%: two 14x14 blocks at (30,110) and (W-44,110). Up to 7 vents at x 28..W-28, y 50..H-60, each 16x16 footprint passing laneOk (pad 0), >=34 apart, random phase 0..3.4 s; 40 tries."
+   }
+  ],
+  "validation": "laneOk(x,y,w,h,pad) rejects a rect that overlaps: the reward-door lane (|x-W/2|<64+pad band and y<80+pad); the landing zone (y+h>H-46-pad and |x-W/2|<54+pad); a circle of radius 26+pad round the centre (W/2,H/2) (closest point of the rect); and requires 13<x, x+w<W-13, 32<y, y+h<H-11. Every obstacle uses pad 2. layoutOk: rasterise the room in 5-unit cells; a cell is blocked if its centre is outside 18..W-18 x 36..H-14, within 7 of an obstacle or within 5 of a pit. Flood fill from the landing cell (W/2, H-26) (fail if blocked); pass iff a reached cell centre is in the door zone (y<50, |x-W/2|<46) AND reached cells > 90% of all free cells. genLayout tries buildLayout up to 12 times, else returns an empty room."
+ }
+}

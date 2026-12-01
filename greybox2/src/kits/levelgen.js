@@ -244,7 +244,9 @@ GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses:
   });
   I.action('generate', { keys: ['F9'], hint: 'generate a level', players: 'one', touch: { label: 'Generate', menu: true } });
   gb.phase('input', () => { if (I.one.pressed('generate')) sheet.toggle(); });
-  return { KINDS, levelSpecs, generate, clearGenerated, rng,
+  // other kits add kinds: gb.levelgen.addKind(name, (R, o) => ({ specs, start, extent }), size)
+  const addKind = (name, make, size) => { KINDS[name] = make; SIZES[name] = size || 40; };
+  return { KINDS, levelSpecs, generate, clearGenerated, rng, addKind, has, r1,
     kit: {
       generate: (kind, opts) => generate(kind, opts), levelSpecs: (kind, opts) => levelSpecs(kind, opts).specs, clearGenerated: (id) => clearGenerated(id),
       levelKinds: () => Object.keys(KINDS), generated: () => BUILT.map((b) => ({ id: b.id, count: b.specs.length }))

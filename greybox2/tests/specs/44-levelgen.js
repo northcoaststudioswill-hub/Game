@@ -7,7 +7,7 @@ module.exports = { query: '?', config: CFG, tests: [
       const c = JSON.stringify(greybox.kit.levelSpecs('dungeon', { seed: 4, at: [120, 0] }));
       return { same: a === b, diff: a !== c, kinds: greybox.kit.levelKinds() };
     });
-    t.ok(r.same && r.diff && r.kinds.length === 4, JSON.stringify(r));
+    t.ok(r.same && r.diff && ['dungeon', 'town', 'course', 'arena'].every((k) => r.kinds.includes(k)), JSON.stringify(r));
   } },
   { name: 'a dungeon: walls, a start, enemies, a locked last room with its key, a flag; she stands in the first room', run: async (t) => {
     const g = await t.ev(() => greybox.kit.generate('dungeon', { seed: 5, at: [120, 0] }));
