@@ -53,7 +53,7 @@ function seatFor(n){if(n.sc!=='out'||travelling(n)||asleep(n.id,hour()))return n
 
 /* ---------- greetings, chatter, dogs saying hi ---------- */
 const GREET={ERIN:["Hey, babe!","Hi, you.","There he is."],MARCUS:["BRO. Will!","Yo! J! I mean Will.","Bro, perfect timing."],SAV:["Yo, Will. You good?","Will. Hydrate.","My guy."],RANGER:["Will.","Morning, Will.","Evening."],
- MAMA:["WILL!!","Oh good, it's you.","Will. Coffee. Please."],RUBY:["WILL! WILL! WILL!","HI!","...Hi."],DEREK:["...Hey.","Will."]};
+ MAMA:["WILL!!","Oh good, it's you.","Will. Coffee. Please."],RUBY:["WILL! WILL! WILL!","HI!","...Hi."],DEREK:["...Hey.","Will."],THORNBACK:["...mm? Oh. Hello, little keeper.","...zzz... Oh. It's you."]};
 const GREET_E={MARCUS:["Erin! Don't tell him I said that.","Erin. Erin. Big idea."],SAV:["Erin. Love the garden."],RANGER:["Erin."],MAMA:["ERIN!! Hi, sweetie."],RUBY:["ERIN!"],DEREK:["...Hi, Erin."]};
 const CHATTER={'ERIN|MARCUS':[["MARCUS","Erin. Erin. What if the garden was a business."],["ERIN","It's a garden, Marcus."]],'MARCUS|SAV':[["MARCUS","Sav. Bro. Lazy river. Hear me out."],["SAV","Hydrate, Marcus."]],
  'ERIN|SAV':[["SAV","Your garden's actually nice. Normal nice."],["ERIN","Thank you! You're the only one who says that."]],'MARCUS|RANGER':[["RANGER","Your dogs were in my woodpile."],["MARCUS","They were inspecting it, bro. Free of charge."]],
