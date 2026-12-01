@@ -10088,7 +10088,7 @@ GB.layer = 'kits';
 
    Poses: 86 poses for people (sneaks, casts, bow shots, melee wind-ups and strikes, throws, catches, jump shots) and
    12 for the small dog. kit.strikePose(id, c) holds one on a character (the hero if c is left out) until it moves;
-   kit.libraryPoses('humanoid' | 'shiba') lists them. kit.props(cat) lists the props, kit.propSets() the sets. */
+   kit.libraryPoses('humanoid' | 'shiba') lists them. kit.libraryProps(cat) lists the props, kit.propSets() the sets. */
 GB.module('pieces', { needs: ['level', 'render', 'character'], uses: ['library', 'hero'] }, (gb) => {
   const L = gb.level, T = THREE, LIB = gb.library || {}, PROPS = (LIB.props && LIB.props.list) || [], SETS = (LIB.props && LIB.props.sets) || [];
   const byId = {}; for (const q of PROPS) byId[q.id] = q;
@@ -10148,7 +10148,7 @@ GB.module('pieces', { needs: ['level', 'render', 'character'], uses: ['library',
   }
   return { byId, SETS, POSES, build, setLayout,
     kit: {
-      props: (cat) => PROPS.filter((q) => !cat || q.cat === cat).map((q) => ({ id: q.id, label: q.label, cat: q.cat, tags: q.tags, size: q.size })),
+      libraryProps: (cat) => PROPS.filter((q) => !cat || q.cat === cat).map((q) => ({ id: q.id, label: q.label, cat: q.cat, tags: q.tags, size: q.size })),
       propSets: () => SETS.map((q) => ({ id: q.id, label: q.label, items: q.items.slice() })),
       libraryPoses: (kind) => POSES.filter((q) => !kind || q.for === kind).map((q) => ({ id: q.id, label: q.label, for: q.for })),
       strikePose: (id, c) => strike(id, c)

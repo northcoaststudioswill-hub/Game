@@ -2,7 +2,7 @@
 module.exports = { query: '?', config: { things: [], missions: [], triggers: [] }, tests: [
   { name: 'a prop and a set place, collide and come out cleanly', run: async (t) => {
     const r = await t.ev(() => {
-      const k = greybox.kit, gb = greybox.gb, n0 = gb.level.solids.length, props = k.props(), sets = k.propSets();
+      const k = greybox.kit, gb = greybox.gb, n0 = gb.level.solids.length, props = k.libraryProps(), sets = k.propSets();
       const id = props.find((q) => q.cat === 'furniture').id;
       const a = k.place({ type: 'piece', prop: id, at: [5, 0, 5], turn: 1 }), n1 = gb.level.solids.length;
       gb.unplace(a); const n2 = gb.level.solids.length;

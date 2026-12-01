@@ -932,10 +932,10 @@ kitchen, tech, gym, displays, lights, yard, street, signs, vehicles, architectur
 living room, home gym, back alley, town park ...) laid out round a spot.
 Poses: 86 poses for people (sneaks, casts, bow shots, melee wind-ups and strikes, throws, catches, jump shots) and
 12 for the small dog. kit.strikePose(id, c) holds one on a character (the hero if c is left out) until it moves;
-kit.libraryPoses('humanoid' | 'shiba') lists them. kit.props(cat) lists the props, kit.propSets() the sets.
+kit.libraryPoses('humanoid' | 'shiba') lists them. kit.libraryProps(cat) lists the props, kit.propSets() the sets.
 ```
 
-kit: `libraryPoses`, `props`, `propSets`, `strikePose`
+kit: `libraryPoses`, `libraryProps`, `propSets`, `strikePose`
 
 ## pitch
 
