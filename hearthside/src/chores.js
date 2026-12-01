@@ -7,7 +7,7 @@ const TOOLSPOT={mower:[4.7,-10.6],edger:[3.7,-10.5]};
 let LAWN=null,EDGES=null;
 function lawnOk(x,z){const inB=(x0,x1,z0,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
  return!(inB(-1.2,5.2,-9.95,-5.15)||inB(1.3,2.7,-5.4,-2.9)||inB(DRIVE[0]-.1,DRIVE[1]+.1,DRIVE[2]-.2,DRIVE[3])||inB(-2.4,2,-14.4,-11.4)||inB(-3.1,3.9,-18.3,-15.3)||inB(4.3,7.5,-17.9,-16.9)
-  ||Math.hypot(x-5.6,z+13)<.8||Math.hypot(x-2.8,z+12.2)<.5||Math.hypot(x-4.7,z+10.6)<.6||Math.hypot(x-3.7,z+10.5)<.5);}
+  ||Math.hypot(x+2.5,z+10.75)<1.2||Math.hypot(x-5.6,z+13)<.8||Math.hypot(x-2.8,z+12.2)<.5||Math.hypot(x-4.7,z+10.6)<.6||Math.hypot(x-3.7,z+10.5)<.5);}
 function lawnInit(){if(LAWN)return;LAWN=[];for(const z of[-4.6,-3.7])for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  for(let z=-18.4;z<=-10.4;z+=.9)for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  EDGES=[];for(const x of[DRIVE[0],DRIVE[1]])for(let z=DRIVE[2]+.25;z<DRIVE[3];z+=.45)EDGES.push([x,z]);}

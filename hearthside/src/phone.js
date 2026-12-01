@@ -42,7 +42,7 @@ function answerCall(){S.callAt=S.min+R(150,260);const h=hour(),reason=pick(J_REA
  ft={lines,i:0,t:0,tt:0,atJob:h>=8&&h<16,reason,fr:0};if(!S.talked.ft){S.talked.ft=1;addHeart('MARCUS',1)}S.stats.calls=(S.stats.calls||0)+1;SFX.ok();}
 function updateFT(dt){const f=ft,s=f.lines[f.i][1];f.t+=dt;f.tt+=dt;const n=Math.floor(f.t*TXTSPD[opts.txt]);
  if(pressed('a')||pressed('b')){if(n<s.length)f.t=s.length/TXTSPD[opts.txt]+.01;else{f.i++;f.t=0;SFX.blip();if(f.i===3)jCall(f.reason);if(f.i===4||f.i===5)later(()=>SFX.hit(),400);
-  if(f.i>=f.lines.length){ft=null;chill=Math.min(240,chill+120);toast('MARCUS HUNG UP');snd(440,.12,330,'sine',.06)}}}}
+  if(f.i>=f.lines.length){ft=null;chill=Math.min(240,chill+120);if(Math.random()<.4){give('kseed');toast('MARCUS SENT YOU STRAIN SEEDS. DON\'T ASK.')}else toast('MARCUS HUNG UP');snd(440,.12,330,'sine',.06)}}}}
 const ftA=document.createElement('canvas'),ftB=document.createElement('canvas');
 function drawFT(){const f=ft,line=f.lines[f.i],mh=f.i===4,wh=f.i===5,hitK=t=>t>.4&&t<2.3?1:0;f.fr++;
  c3Size(H);for(const c of[ftA,ftB])if(c.width!==c3W||c.height!==c3H){c.width=c3W;c.height=c3H;f.fr=0}

@@ -35,6 +35,14 @@ Marcus isn't around much in person. Mostly he FaceTimes. A call rings a few time
 
 The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (slow) are Will's. BISCUIT, NOVA and PEANUT are placeholder names.
 
+## Home life
+
+- **Will's computer** (the desk at home, WILL-OS): launch a meme coin (20 shekels; pick a mascot: $LOUIE, $PEANUT, $PRINCE, $CHEECH or $THORN). Its price moves every night, Marcus buys in heavy and reports in the chat, and you can sell 25% or buy more. It's play money. You can also work on a project for an hour, for 12 to 30 shekels.
+- **Cooking with Erin** (the kitchen counter, when Erin's home): good pasta (once a day), berry pancakes, munchies nachos and dog treats. Louie supervises and gets the first bite.
+- **Couch night**: the TV, when it's just you and Erin. Blanket, a show, Louie asleep across both of you.
+- **Grow tent** (in the backyard): plant strain seeds (Marcus sends them sometimes after a FaceTime), water it each day, and harvest after three nights. Smoke it from the pocket, or give it to Marcus.
+- **Louie, evolved Shiba**: some days you come home to find him at the open fridge (he ate your snack), at your computer (he bought more coin), or watching a nature doc (do not change the channel).
+
 ## Chores
 
 Will mows his own lawn, front and back, and edges his driveway. The push mower and the edger lean on the back of the house by the gate: pick one up with A, walk over the long grass (or along the driveway edges), and put it back with A. The grass grows every night and the edges every other night. Erin notices a mowed lawn, and mentions it when it gets shaggy. Marcus does his own: every third afternoon (4 to 5:30) he's out front mowing his lawn with his own mower, and he'll remind you that he edges his own edges.

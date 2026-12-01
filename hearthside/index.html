@@ -338,8 +338,8 @@ const HOUSES=[
   yard:[['tent',-25.5,-16],['fire',-21,-14.5],['logs',-18,-17.6],['stump',-22.6,-13],['stump',-19.4,-13.2]]},
  {id:'home',name:'WILL & ERIN',owner:'WILL',x:2,wall:['#b89868','#e8d8b8'],roof:['#782828','#a03838'],door:'#583018',home:1,
   inWall:['#d8c8a0','#f0e4c4'],floor:['#8a5a34','#c08850'],
-  furn:[['fridge',1,.5],['counter',2.7,.45],['shelf',6.4,.35],['tv',.45,3.6],['rig',1.75,3.6],['couch',3.3,3.6],['rug',2.4,3.6],['dogbed',1.2,6.1],['bed',9.7,1.3],['plant',4.7,.45],['plant',10.4,6.2]],
-  yard:[['plot',-1.6,-12.2],['plot',-.2,-12.2],['plot',1.2,-12.2],['plot',-1.6,-13.6],['plot',-.2,-13.6],['plot',1.2,-13.6],['can',2.8,-12.2],['bench',5.6,-13],['hammock',5.9,-17.4],['blooms',.4,-16.8]]},
+  furn:[['fridge',1,.5],['counter',2.7,.45],['desk',6.4,.45],['tv',.45,3.6],['rig',1.75,3.6],['couch',3.3,3.6],['rug',2.4,3.6],['dogbed',1.2,6.1],['bed',9.7,1.3],['plant',4.7,.45],['plant',10.4,6.2]],
+  yard:[['plot',-1.6,-12.2],['plot',-.2,-12.2],['plot',1.2,-12.2],['plot',-1.6,-13.6],['plot',-.2,-13.6],['plot',1.2,-13.6],['can',2.8,-12.2],['bench',5.6,-13],['hammock',5.9,-17.4],['blooms',.4,-16.8],['grow',-2.5,-10.75]]},
  {id:'marcus',name:"MARCUS'S PLACE",owner:'MARCUS',x:16,wall:['#5c7498','#90a8c8'],roof:['#283850','#405878'],door:'#e88020',
   inWall:['#c8d0dc','#e4e8f0'],floor:['#605048','#887060'],
   furn:[['tools',1,.4],['fridge',2.6,.5],['tv',.45,3.6],['rig',1.75,3.6],['couch',3.3,3.6],['rug',2.4,3.6],['poster',5.4,.05],['dogbeds',7.4,5.1],['bed',9.7,1.3]],
@@ -411,7 +411,7 @@ let opts={music:5,sfx:7,txt:1,day:1,haze:1,cam:1};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)opts=Object.assign(opts,o)}catch(e){}
 const saveOpts=()=>{try{localStorage.setItem(OKEY,JSON.stringify(opts))}catch(e){}};
 const DAYSECS=[1.25,.8,.5],DAYNAMES=['RELAXED','NORMAL','QUICK'],TXTNAMES=['SLOW','NORMAL','FAST'],TXTSPD=[24,36,110];
-function freshSave(){return{day:1,min:8*60,scene:'in:home',x:5.5,z:5,inv:{seed:6,treat:2,snack:1},
+function freshSave(){return{day:1,min:8*60,scene:'in:home',x:5.5,z:5,inv:{seed:6,treat:2,snack:1,kseed:1},
  hearts:{ERIN:6,MARCUS:5,DEREK:3,RANGER:2,THORNBACK:3},dogH:{},talked:{},gifted:{},
  shek:40,chat:[],unread:0,chatDone:{},j:{today:0,total:0,log:[]},callAt:0,
  plots:Array(6).fill(0).map(()=>({st:0,wet:false,f:0})),berries:[1,1,1,1],fridge:true,erinSeeds:false,seen:{},stats:{games:0,seshes:0,pets:0,tubs:0}};}
@@ -581,6 +581,7 @@ function yardProp(k,x,z,h){switch(k){
  case 'pool':c3Push();c3T(x,0,z);c3Cyl(10,1.1,1.1,0,.3,'#e06898','#f8a0c8');c3Cyl(10,.95,.95,.3,.31,'#4890e0','#a8d8ff',.2,0,0,0,1);c3Pop();COLL.push({c:[x,z,1.1]});break;
  case 'bowls':for(let i=0;i<6;i++){c3Push();c3T(x-1.25+i*.5,0,z);c3Cyl(6,.16,.2,0,.1,DOGS[i+1].col,DOGS[i+1].col2);c3Pop()}break;
  case 'tub':COLL.push({c:[x,z,1.5]});break;
+ case 'grow':COLL.push({b:[x-.75,z-.75,x+.75,z+.75]});break;
  }}
 
 /* =====================================================================
@@ -658,8 +659,8 @@ function objs(){const out=[];
  return out;}
 const FLAB={fridge:'FRIDGE',counter:'KITCHEN',shelf:'READ',tv:'GAME',rig:'DAB SESH',couch:'SIT',dogbed:"LOUIE'S BED",dogbeds:'DOG BEDS',bed:'SLEEP',plant:'WATER PLANT',stove:'WARM UP',rocker:'SIT',table:'TABLE',desk:'COMPUTER',beanbag:'SIT',poster:'POSTER',tools:'TOOLS'};
 const FREACH={couch:1.4,bed:1.6,dogbeds:2.4,tv:1.3,rig:1.1};
-const YLAB={tent:'TENT',fire:'CAMPFIRE',logs:'WOODPILE',stump:'SIT',oldcouch:'SIT',grill:'GRILL',pipes:'PIPES',plot:'BED',can:'WATERING CAN',bench:'SIT',hammock:'NAP',blooms:'MOONBLOOMS',doghouse:'DOGHOUSE',pool:'DOG POOL',ball:'THROW BALL',bowls:'FILL BOWLS',tub:'HOT TUB'};
-const YREACH={grill:1.6,tub:2.7,blooms:2.9,hammock:1.6,oldcouch:1.6,tent:1.8,logs:1.4};
+const YLAB={grow:'GROW TENT',tent:'TENT',fire:'CAMPFIRE',logs:'WOODPILE',stump:'SIT',oldcouch:'SIT',grill:'GRILL',pipes:'PIPES',plot:'BED',can:'WATERING CAN',bench:'SIT',hammock:'NAP',blooms:'MOONBLOOMS',doghouse:'DOGHOUSE',pool:'DOG POOL',ball:'THROW BALL',bowls:'FILL BOWLS',tub:'HOT TUB'};
+const YREACH={grow:1.7,grill:1.6,tub:2.7,blooms:2.9,hammock:1.6,oldcouch:1.6,tent:1.8,logs:1.4};
 
 /* =====================================================================
    UPDATE
@@ -671,9 +672,9 @@ function give(item,n=1){S.inv[item]=(S.inv[item]||0)+n;}
 function take(item){if(!S.inv[item])return false;S.inv[item]--;if(!S.inv[item])delete S.inv[item];return true;}
 function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang};SFX.door();}
 function doGo(){const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
- const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();save();}
+ const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();louieEnter();save();}
 function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
-function newDay(){growLawn();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
+function newDay(){growLawn();growDay();coinDay();louiePick();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
  S.plots.forEach(p=>{if(p.st>0&&p.st<3&&p.wet)p.st++;p.wet=false});chill=0;P.scene='in:home';P.x=8.2;P.z=2.8;P.ang=0;P.sit=null;camPos=null;dogs[0].scene='in:home';dogs[0].x=7.4;dogs[0].z=3.2;save();showPlace();}
 function blocked(x,z){const rr=.32;
  if(inside()){if(x<.35||x>10.65||z<.45)return true;if(z>6.75&&!(x>4.7&&x<6.3))return true;for(const b of roomMesh(curHouse(),isNight()).coll)if(x>b[0]-rr&&x<b[2]+rr&&z>b[1]-rr&&z<b[3]+rr)return true;return false}
@@ -722,6 +723,7 @@ function updateDogs(dt){const ms=marcusDogScene();
    if(d.owner==='MARCUS'&&!inside()&&!inMarcusYard(d)){d.x=ox;d.z=oz}d.ang=Math.atan2(dx,dz);d.walk+=dt;return l};
   if(d.st==='fetch'&&ball){if(ball.land&&!ball.by){if(mvTo(ball.x,ball.z,4.6)<.5){ball.by=d;d.st='bring';dogs.forEach(o=>{if(o!==d&&o.st==='fetch'){o.st='wander';o.t=R(.5,2)}})}d.mv=1}else d.mv=0;continue}
   if(d.st==='bring'){const l=mvTo(P.x,P.z,3.6);d.mv=1;if(ball){ball.x=d.x+Math.sin(d.ang)*.5;ball.z=d.z+Math.cos(d.ang)*.5;ball.y=.45}if(l<1.1){d.st='sit';d.t=2;d.mv=0;ball=null;d.say={s:'!',t:1};SFX.heart();heartFx(d.x,1,d.z);bumpDog(d,1);toast(d.name+' BROUGHT THE BALL BACK!')}continue}
+  if(d.owner==='WILL'&&d.hold>0){d.hold-=dt;d.mv=0;d.st='sit';continue}
   if(d.owner==='WILL'){const side=P.ang+2.2,tx=P.x+Math.sin(side)*1.1,tz=P.z+Math.cos(side)*1.1,l=Math.hypot(tx-d.x,tz-d.z);
    if(l>.5){mvTo(tx,tz,Math.min(l*3,P.run?6:3.6));d.mv=1;d.st='follow';d.t=1.5}else{d.mv=0;if(!P.mv){d.t-=dt;if(d.t<0)d.st='sit';d.ang+=(((Math.atan2(P.x-d.x,P.z-d.z)-d.ang+9.42)%6.283)-3.14)*Math.min(1,dt*4)}}
    if(l>9&&!inside()){d.x=P.x-1;d.z=P.z+.5}if(Math.random()<dt*.025&&!d.say)d.say={s:pick(LINES.LOUIE),t:2};continue}
@@ -752,7 +754,7 @@ function nearLabel(n){if(!n)return null;if(n.npc)return [['a','TALK'],['x','GIFT
  const o=n.o;let l=o.label;
  if(o.k==='plot'){const p=S.plots[o.pi];l=p.st===0?(S.inv.seed?'PLANT':'NO SEEDS'):p.st===3?'HARVEST':p.wet?'WATERED':'WATER'}
  if(o.k==='bed'&&!o.h.home)l='BED';if(o.k==='bush'&&!S.berries[o.i])l='PICKED';
- if(o.k==='tv')l=friendsHere().length?'GAME NIGHT':'PLAY GAMES';if(o.k==='tub'&&!tubOpen())l='HOT TUB (EVENINGS)';
+ if(o.k==='tv')l=friendsHere().length?'GAME NIGHT':'PLAY GAMES';if(o.k==='counter'&&o.h.home)l='COOK WITH ERIN';if(o.k==='desk'&&o.h.home)l='WILL-OS';if(o.k==='grow'){const G=S.grow||{st:0};l=G.st===0?'GROW TENT':G.st===4?'HARVEST':G.wet?'GROWING':'WATER THE PLANT'}if(o.k==='tub'&&!tubOpen())l='HOT TUB (EVENINGS)';
  if(o.k==='van'&&!asleep('DEREK',hour()))l='HANG IN THE VAN';if(o.k==='grill'&&o.h&&o.h.id==='marcus'&&bakeNow())l='COOKOUT BAKE-OUT';
  return o.up?[['up',l]]:[['a',l]];}
 function friendsHere(){return people(P.scene).map(n=>n.id).filter(id=>!asleep(id,hour()));}
@@ -781,14 +783,15 @@ function interact(n){
   case 'stove':say(null,'The wood stove crackles. Ranger keeps it going all winter.');break;
   case 'shelf':say(null,pick(['"Squire\'s Woods: A Field Guide." Half the pages are dog-eared.','"Tracks and Claws." There\'s a pressed leaf inside.','A photo album. Every picture has Louie in it.']));break;
   case 'plant':say(null,'You water the plant. It perks up a little.');SFX.water();break;
-  case 'desk':say(null,['Derek\'s computer. Seventeen tabs, all of them van parts.']);break;
+  case 'desk':if(mine)openPC();else say(null,'Not your computer.');break;
   case 'poster':say(null,'FLOW PROS. WE SEND IT.');break;
   case 'table':say(null,'A mug of something that was hot this morning.');break;
   case 'fridge':if(h.id==='marcus'){if(!S.talked.mfridge){S.talked.mfridge=1;give('treat',2);say('MARCUS',"Bro, grab the dog treats. Top shelf. Not the bottom shelf, that's mine.")}else say(null,'Hot sauce, dog treats, and nineteen cans of something orange.');break}
    if(!mine){say(null,"Not your fridge, Will.");break}
    if(S.fridge){S.fridge=false;give('snack');give('treat');SFX.ok();toast('+1 SNACK  +1 DOG TREAT')}else say(null,'Empty till tomorrow. Someone ate the leftovers.');break;
-  case 'counter':say(null,"Erin's cuttings line the windowsill.");break;
-  case 'tv':gameNight();break;
+  case 'counter':if(mine)cookMenu();else say(null,'A clean counter. Suspiciously clean.');break;
+  case 'grow':growAct();break;
+  case 'tv':if(mine)tvMenu();else gameNight();break;
   case 'rig':dabSesh(h);break;
   case 'dogbed':say(null,"Louie's bed. It smells like Louie.");break;
   case 'dogbeds':say(null,"Six dog beds: PRINCE, BISCUIT, NOVA, CHEECH, PEANUT, DIESEL. PEANUT's is the size of a muffin.");break;
@@ -956,7 +959,7 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
  for(let i=0;i<4;i++){const bx=28+i*3.4,bz=-6.5-(i%2)*2.5;if(!near(bx,bz))continue;c3Push();c3T(bx,0,bz);c3Ball(.8,.6,.8,'#286828','#58a848',7,3,0,0,1);if(S&&S.berries[i])for(let k=0;k<6;k++){c3Push();c3T(Math.cos(k)*.6,.6+(k%3)*.25,Math.sin(k)*.6);c3Ball(.1,.1,.1,'#901838','#f06080',4,2);c3Pop()}c3Pop()}
  if(ball)c3Push(),c3T(ball.x,ball.y,ball.z),c3Ball(.12,.12,.12,'#a0c020','#e8f060',6,3),c3Pop(),c3Shadow(ball.x,0,ball.z,.12);
  else if(near(16.4,-12.8))c3Push(),c3T(16.4,.12,-12.8),c3Ball(.12,.12,.12,'#a0c020','#e8f060',6,3),c3Pop();
- drawChores();if(marcusMowing()&&near(16,-4)){const m=marcusMowPos();mowerMesh(m.x+Math.sin(m.ang)*.75,m.z,m.ang,'#284878','#5080b8')}
+ drawChores();drawGrow();if(marcusMowing()&&near(16,-4)){const m=marcusMowPos();mowerMesh(m.x+Math.sin(m.ang)*.75,m.z,m.ang,'#284878','#5080b8')}
  for(const b of buds)if(near(b.x,b.z,30))c3Sprout(b.x,b.z,b.type,{ang:b.ang,hop:b.mv?Math.abs(Math.sin(t*9+b.a))*.12:b.hop*.4});}
 function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
@@ -1075,12 +1078,14 @@ function updateMenu(dt){const m=menu;
    if(tg&&tg.npc)giveTo(tg.npc,it);else if(tg&&tg.dog)giveDog(tg.dog,it);
    else if(it==='snack'){take('snack');say(null,chill>0?'Best snack of your entire life.':'Crunchy. Good.');}
    else if(it==='treat'){const L0=dogs[0];if(L0.scene===P.scene)giveDog(L0,'treat');else say(null,'No dog nearby. Louie would want this.');}
-   else if(it==='seed')say(null,'Plant seeds in the garden beds behind the house.');else say(null,ITEMS[it].desc+' Stand next to someone to give it.');}return}
+   else if(it==='bud'){take('bud');chill=Math.min(240,chill+200);S.stats.seshes++;SFX.hit();say(null,'You smoke some '+(S.budStrain||'home grown')+'. Grown it yourself. Tastes like it.');}
+   else if(it==='pasta'||it==='pancakes'||it==='nachos'){take(it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
+   else if(it==='seed')say(null,'Plant seeds in the garden beds behind the house.');else if(it==='kseed')say(null,'Plant them in the grow tent out back.');else say(null,ITEMS[it].desc+' Stand next to someone to give it.');}return}
  if(m.k==='friends'||m.k==='controls'){if(m.k==='controls'&&(pressed('left')||pressed('right'))){m.tab=((m.tab||0)+(pressed('left')?2:1))%3;SFX.blip()}if(pressed('b')||pressed('a')||pressed('menu')){if(m.back)menu={k:m.back,i:m.k==='friends'?3:4};else closeMenu()}return}
  if(m.k==='options'){const N=7;m.i=nav(m.i,N);const d=(pressed('right')?1:0)-(pressed('left')?1:0)+(pressed('a')&&m.i<6?1:0);
   if(d){SFX.blip();if(m.i===0){opts.music=clamp(opts.music+d,0,10);setVol()}else if(m.i===1)opts.sfx=clamp(opts.sfx+d,0,10);else if(m.i===2)opts.txt=(opts.txt+d+3)%3;else if(m.i===3)opts.day=(opts.day+d+3)%3;else if(m.i===4)opts.haze=opts.haze?0:1;else if(m.i===5){opts.cam=opts.cam?0:1;camPos=null}saveOpts()}
   if((pressed('a')&&m.i===6)||pressed('b')||pressed('menu')){saveOpts();if(m.back)menu={k:m.back,i:5};else closeMenu()}}
- if(m.k==='phone')updatePhone();}
+ if(m.k==='phone')updatePhone();if(m.k==='choice')updateChoice();if(m.k==='coin')updateCoin();}
 function panel(x,y,w,h,title){r('rgba(6,5,12,.9)',x,y,w,h);r('#f8e060',x,y,w,1);if(title){text(title,x+8,y+4,2,'#f8e060',null)}}
 const bar=v=>'|'.repeat(v)+'.'.repeat(10-v);
 function drawMenu(){const m=menu;r('rgba(6,5,12,.45)',0,0,W,H);
@@ -1090,7 +1095,7 @@ function drawMenu(){const m=menu;r('rgba(6,5,12,.45)',0,0,W,H);
   if(!L.length)text('EMPTY. CHECK THE FRIDGE.',x+10,y+24,2,'#d8d4e8',null);
   L.forEach((k,i)=>{const cx=x+10+(i%3)*82,cy=y+22+((i/3)|0)*24,sel=i===m.i,it=ITEMS[k];if(sel)r('rgba(248,224,96,.18)',cx-3,cy-3,80,22);r('#181020',cx,cy,16,16);r(it.c,cx+1,cy+1,14,14);r('rgba(255,255,255,.5)',cx+2,cy+2,4,3);text(it.n,cx+20,cy-1,1,'#fff8e0',null);text('x'+S.inv[k],cx+20,cy+8,1,'#f8e060',null)});
   const sel=L[m.i];if(sel){const t=giftTarget(),lab=t?(t.npc?'GIVE TO '+t.npc:'GIVE TO '+t.dog.name):sel==='snack'?'EAT':'USE';wrapPx(ITEMS[sel].desc,w-20,1).slice(0,2).forEach((l,i)=>text(l,x+10,y+h-34+i*10,1,'#d8d4e8',null));prompt(PRICE[sel]?[['a',lab],['y','SELL \u20AA'+PRICE[sel]],['b','BACK']]:[['a',lab],['b','BACK']],x+10,y+h-13)}return}
- if(m.k==='phone')return drawPhone();
+ if(m.k==='phone')return drawPhone();if(m.k==='choice')return drawChoice();if(m.k==='coin')return drawCoin();
  if(m.k==='friends'){const ids=['ERIN','MARCUS','DEREK','RANGER','THORNBACK'],w=280,h=Math.min(H-20,ids.length*19+44),x=W/2-w/2,y=10;panel(x,y,w,h,'FRIENDS');
   ids.forEach((id,i)=>{const yy=y+22+i*19;r(WHO[id],x+10,yy,8,8);text(id,x+24,yy-1,1,'#fff8e0',null);for(let k=0;k<10;k++)heartIcon(x+110+k*9,yy+1,k<S.hearts[id]?'#f85888':'#4a4058')});
   const met=DOGS.slice(1).filter(d=>S.seen['dog_'+d.id]).length;text('DOGS MET '+met+'/6  GAME NIGHTS '+S.stats.games+'  SESHES '+S.stats.seshes+'  CALLED A J '+S.j.total,x+10,y+h-14,1,'#f8e060',null);return}
@@ -1173,7 +1178,7 @@ function answerCall(){S.callAt=S.min+R(150,260);const h=hour(),reason=pick(J_REA
  ft={lines,i:0,t:0,tt:0,atJob:h>=8&&h<16,reason,fr:0};if(!S.talked.ft){S.talked.ft=1;addHeart('MARCUS',1)}S.stats.calls=(S.stats.calls||0)+1;SFX.ok();}
 function updateFT(dt){const f=ft,s=f.lines[f.i][1];f.t+=dt;f.tt+=dt;const n=Math.floor(f.t*TXTSPD[opts.txt]);
  if(pressed('a')||pressed('b')){if(n<s.length)f.t=s.length/TXTSPD[opts.txt]+.01;else{f.i++;f.t=0;SFX.blip();if(f.i===3)jCall(f.reason);if(f.i===4||f.i===5)later(()=>SFX.hit(),400);
-  if(f.i>=f.lines.length){ft=null;chill=Math.min(240,chill+120);toast('MARCUS HUNG UP');snd(440,.12,330,'sine',.06)}}}}
+  if(f.i>=f.lines.length){ft=null;chill=Math.min(240,chill+120);if(Math.random()<.4){give('kseed');toast('MARCUS SENT YOU STRAIN SEEDS. DON\'T ASK.')}else toast('MARCUS HUNG UP');snd(440,.12,330,'sine',.06)}}}}
 const ftA=document.createElement('canvas'),ftB=document.createElement('canvas');
 function drawFT(){const f=ft,line=f.lines[f.i],mh=f.i===4,wh=f.i===5,hitK=t=>t>.4&&t<2.3?1:0;f.fr++;
  c3Size(H);for(const c of[ftA,ftB])if(c.width!==c3W||c.height!==c3H){c.width=c3W;c.height=c3H;f.fr=0}
@@ -1235,7 +1240,7 @@ const TOOLSPOT={mower:[4.7,-10.6],edger:[3.7,-10.5]};
 let LAWN=null,EDGES=null;
 function lawnOk(x,z){const inB=(x0,x1,z0,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
  return!(inB(-1.2,5.2,-9.95,-5.15)||inB(1.3,2.7,-5.4,-2.9)||inB(DRIVE[0]-.1,DRIVE[1]+.1,DRIVE[2]-.2,DRIVE[3])||inB(-2.4,2,-14.4,-11.4)||inB(-3.1,3.9,-18.3,-15.3)||inB(4.3,7.5,-17.9,-16.9)
-  ||Math.hypot(x-5.6,z+13)<.8||Math.hypot(x-2.8,z+12.2)<.5||Math.hypot(x-4.7,z+10.6)<.6||Math.hypot(x-3.7,z+10.5)<.5);}
+  ||Math.hypot(x+2.5,z+10.75)<1.2||Math.hypot(x-5.6,z+13)<.8||Math.hypot(x-2.8,z+12.2)<.5||Math.hypot(x-4.7,z+10.6)<.6||Math.hypot(x-3.7,z+10.5)<.5);}
 function lawnInit(){if(LAWN)return;LAWN=[];for(const z of[-4.6,-3.7])for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  for(let z=-18.4;z<=-10.4;z+=.9)for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  EDGES=[];for(const x of[DRIVE[0],DRIVE[1]])for(let z=DRIVE[2]+.25;z<DRIVE[3];z+=.45)EDGES.push([x,z]);}
@@ -1278,6 +1283,100 @@ function edgerMesh(x,z,a,lean){c3Push();c3T(x,0,z);c3RY(a);c3RX(-.95+lean);c3Box
 /* ---------- Marcus does his own ---------- */
 const marcusMowing=()=>S.day%3===1&&hour()>=16&&hour()<17.5;
 function marcusMowPos(){const t=time*.32,x=16+Math.sin(t)*3.1,z=-4.4+(Math.floor(t/Math.PI)%2)*.7;return{x,z,ang:Math.cos(t)>0?1.5708:-1.5708};}
+/* =====================================================================
+   BATCH 2: home life. Will's computer and his meme coin, cooking with
+   Erin (and Louie), couch nights, the grow tent out back, and Louie
+   being an evolved Shiba.
+   ===================================================================== */
+Object.assign(ITEMS,{
+ pasta:{n:'GOOD PASTA',c:'#f8d878',gift:3,love:['ERIN','MARCUS'],desc:"Erin's good pasta. Everybody's favourite."},
+ pancakes:{n:'PANCAKES',c:'#e8a860',gift:3,love:['ERIN','RANGER'],desc:'Berry pancakes. Louie wants one.'},
+ nachos:{n:'NACHOS',c:'#f0c040',gift:3,love:['MARCUS','DEREK'],desc:'Munchies nachos. Built for after a sesh.'},
+ kseed:{n:'STRAIN SEEDS',c:'#6a8a40',desc:'From Marcus. Plant them in the grow tent out back. Don\'t ask.'},
+ bud:{n:'BUD',c:'#78b850',gift:4,love:['MARCUS','DEREK'],desc:'Home grown. Smoke it, or give it to Marcus.'}});
+Object.assign(PRICE,{pasta:6,pancakes:6,nachos:5});
+const STRAINS=['LANTERN KUSH','MOONBLOOM OG','EMBER HAZE',"CHEECH'S CHOICE",'SEND ONE SATIVA','PRINCE PURPLE'];
+const GROW=[-2.5,-10.75];
+
+/* ---------- a little choice menu, used by the TV, the stove and the computer ---------- */
+function choose(title,opts){menu={k:'choice',title,opts,i:0};SFX.ok();}
+function updateChoice(){const m=menu;m.i=nav(m.i,m.opts.length);if(pressed('b')||pressed('menu')){closeMenu();return}
+ if(pressed('a')){const o=m.opts[m.i];if(o.off){SFX.back();toast(o.off);return}menu=null;SFX.ok();o.f()}}
+function drawChoice(){const m=menu,w=220,h=m.opts.length*15+26,x=W/2-w/2,y=Math.max(8,H/2-h/2-10);panel(x,y,w,h,m.title);
+ m.opts.forEach((o,i)=>{const yy=y+20+i*15,sel=i===m.i;if(sel)r('rgba(248,224,96,.18)',x+2,yy-1,w-4,14);text(o.l,x+12,yy,2,o.off?'#6a6078':sel?'#f8e060':'#d8d4e8',null);if(o.r)rtext(o.r,x+w-10,yy+2,1,'#f8e060',null)})}
+
+/* ---------- Will's computer: WILL-OS ---------- */
+const MASCOTS=[['LOUIE','$LOUIE'],['PEANUT','$PEANUT'],['PRINCE','$PRINCE'],['CHEECH','$CHEECH'],['THORNBACK','$THORN']];
+const coinVal=()=>S.coin?Math.round(S.coin.held/1e6*S.coin.p):0;
+function openPC(){if(!S.coin)choose('WILL-OS',[{l:'LAUNCH A MEME COIN',r:'₪20',f:launchMenu},{l:'WORK ON A PROJECT',r:'1 HR',f:workProject},{l:'LOG OFF',f:()=>{}}]);
+ else choose('WILL-OS',[{l:'CHECK '+S.coin.name,r:'₪'+coinVal(),f:()=>{menu={k:'coin',i:0}}},{l:'WORK ON A PROJECT',r:'1 HR',f:workProject},{l:'LOG OFF',f:()=>{}}]);}
+function launchMenu(){if(S.shek<20){say(null,"Launching a coin costs 20 shekels. You've got "+S.shek+".");return}
+ choose('PICK A MASCOT',MASCOTS.map(([m,tk])=>({l:tk,r:m,f:()=>{S.shek-=20;S.coin={name:tk,mascot:m,held:1e6,p:10,hist:[10],day:S.day};
+  cut=mkCut([{cap:['',"You write the contract, draw "+m+" in a tiny hat, and press DEPLOY."],sc:'in:home',cam:t=>[5.6,1.6,2.4,6.4,1.1,.4,46],stage:deskStage},
+   {cap:['WILL',"...Shipped it. "+tk+" is live."],sc:'in:home',cam:t=>[8,1.7,2.9,6.4,1.1,.6,44],stage:deskStage}],()=>{chatPost('WILL',tk+' is live. not financial advice');later(()=>{chatPost('MARCUS','BRO');chatPost('MARCUS','i bought like a LOT of '+tk);chatPost('MARCUS','we are so back')},1500);S.coin.p*=2.4;S.coin.hist.push(S.coin.p)})}})));}
+function workProject(){S.min+=60;const pay=RI(12,30);S.shek+=pay;S.stats.projects=(S.stats.projects||0)+1;const what=pick(['a pocket game','a little website','a bot that posts Louie pics','a tool nobody asked for','a feature, not a bug']);
+ cut=mkCut([{cap:['',"You put on headphones and build "+what+" for an hour."],sc:'in:home',cam:t=>[5.6,1.6,2.4,6.4,1.1,.4,46],stage:deskStage},{cap:['WILL',pick(["SHIPPED IT.","GG. Pushing to main.","That was a feature, not a bug."])+"  (+₪"+pay+")"],sc:'in:home',cam:t=>[8,1.7,2.9,6.4,1.1,.6,44],stage:deskStage}]);}
+function deskStage(t){c3Person(6.4,1.15,Math.PI,Object.assign({},WILL_LOOK,{y:.05,sit:1,arms:.8+Math.sin(t*12)*.06}));c3Push();c3T(6.4,0,1.25);c3Box(-.28,.4,-.28,.28,.46,.28,'#6a4428','#a87048');for(const s of[-1,1])c3Box(s*.24-.03,0,-.03,s*.24+.03,.4,.03,'#383048');c3Pop();
+ c3Dog(5.2,1.6,1.2,{y:0,sit:1,up:.2});}
+function coinDay(){if(!S.coin)return;const c=S.coin,ev=Math.random();let k=Math.exp((Math.random()+Math.random()-1)*.9+.03);if(ev<.07)k=4;else if(ev<.12)k=.2;
+ const was=c.p;c.p=Math.max(.02,c.p*k);c.hist.push(c.p);if(c.hist.length>14)c.hist.shift();const pc=Math.round((c.p/was-1)*100);
+ chatPost('MARCUS',k>=3?'BRO '+c.name+' UP '+pc+'%. WE ARE SO BACK':k<.4?'bro. '+c.name+'. bro. who sold':pc>=0?c.name+' up '+pc+'% bro':c.name+' down '+(-pc)+'%. HOLDING. diamond paws');}
+function updateCoin(){const c=S.coin;if(pressed('b')||pressed('menu')){closeMenu();return}menu.i=nav(menu.i,3);
+ if(pressed('a')){if(menu.i===0){const sell=c.held*.25,got=Math.max(0,Math.round(sell/1e6*c.p));c.held-=sell;S.shek+=got;SFX.ok();toast('SOLD 25%  +₪'+got);if(Math.random()<.5)later(()=>{chatPost('MARCUS','did u just sell?? J');jCall('sold the coin')},800)}
+  else if(menu.i===1){if(S.shek<10){SFX.back();toast('NOT ENOUGH SHEKELS');return}S.shek-=10;c.held+=10/c.p*1e6;SFX.ok();toast('BOUGHT ₪10 OF '+c.name)}else closeMenu()}}
+function drawCoin(){const c=S.coin,w=250,h=150,x=W/2-w/2,y=Math.max(6,H/2-h/2-14);r('#181420',x-3,y-3,w+6,h+6);r('#101830',x,y,w,h);text('WILL-OS',x+6,y+3,1,'#78e0c8',null);rtext(c.mascot+' COIN',x+w-6,y+3,1,'#d8d4e8',null);
+ text(c.name,x+8,y+16,3,'#f8e060',null);const pc=c.hist.length>1?Math.round((c.p/c.hist[c.hist.length-2]-1)*100):0;rtext((pc>=0?'+':'')+pc+'% TODAY',x+w-8,y+20,1,pc>=0?'#58d878':'#f05868',null);
+ const gx=x+8,gy=y+38,gw=w-16,gh=50,mx=Math.max(...c.hist),mn=Math.min(...c.hist);r('#0a1020',gx,gy,gw,gh);
+ c.hist.forEach((p,i)=>{if(!i)return;const x0=gx+(i-1)/(c.hist.length-1)*gw,x1=gx+i/(c.hist.length-1)*gw,y0=gy+gh-4-(c.hist[i-1]-mn)/(mx-mn||1)*(gh-8),y1=gy+gh-4-(p-mn)/(mx-mn||1)*(gh-8);
+  g.strokeStyle=p>=c.hist[i-1]?'#58d878':'#f05868';g.lineWidth=1.5;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()});
+ text('YOUR BAG: ₪'+coinVal(),x+8,gy+gh+4,1,'#fff8e0',null);rtext('WALLET: ₪'+S.shek,x+w-8,gy+gh+4,1,'#fff8e0',null);
+ ['SELL 25%','BUY ₪10','CLOSE'].forEach((s,i)=>{const bx=x+8+i*80,by=y+h-22,sel=menu.i===i;r(sel?'#f8e060':'#2c2440',bx,by,72,14);text(s,bx+6,by+1,1,sel?'#181020':'#d8d4e8',null)});
+ text('NOT FINANCIAL ADVICE. PLAY MONEY.',x+8,y+h-6,1,'#6a6078',null);}
+
+/* ---------- cooking with Erin and Louie ---------- */
+const erinHome=()=>people('in:home').some(n=>n.id==='ERIN'&&!asleep('ERIN',hour()));
+function cookMenu(){if(!erinHome()){say(null,"Cooking's better with Erin. She's out right now.");return}
+ const R0=[{l:'GOOD PASTA',r:S.talked.pasta?'DONE TODAY':'PANTRY',off:S.talked.pasta?'ONE POT OF THE GOOD PASTA A DAY':0,f:()=>cook('pasta',{},2,"Erin's good pasta. She won't say what's in it.")},
+  {l:'BERRY PANCAKES',r:'2 BERRIES',off:(S.inv.berry||0)<2?'NEED 2 BERRIES (MEADOW BUSHES)':0,f:()=>cook('pancakes',{berry:2},2,"Berry pancakes. The first one is always for Louie.")},
+  {l:'MUNCHIES NACHOS',r:'1 SNACK',off:!S.inv.snack?'NEED A SNACK (FRIDGE)':0,f:()=>cook('nachos',{snack:1},2,"Munchies nachos. Engineered, not cooked.")},
+  {l:'DOG TREATS',r:'1 BERRY',off:!S.inv.berry?'NEED A BERRY':0,f:()=>cook('treat',{berry:1},3,"Homemade dog treats. Louie supervises.")}];
+ choose("WHAT ARE WE MAKING?",R0);}
+function cook(item,cost,n,line){for(const k in cost)for(let i=0;i<cost[k];i++)take(k);if(item==='pasta')S.talked.pasta=1;S.min+=40;S.stats.cooks=(S.stats.cooks||0)+1;if(!S.talked.cookErin){S.talked.cookErin=1;addHeart('ERIN',1)}
+ const stage=t=>{c3Person(2.3,1.25,Math.PI,Object.assign({},WILL_LOOK,{arms:.7+Math.sin(t*6)*.15}));c3Person(3.2,1.3,Math.PI+.3,Object.assign({},C3ERIN,{arms:.6+Math.sin(t*5+1)*.15}));c3Dog(1.7,2.1,2.6,{y:0,sit:1,up:.45});
+  for(let i=0;i<4;i++){const q=((t*.3+i/4)%1);c3Puff(2.9+Math.sin(i*2)*.15,1.1+q*1.2,.45,.08+q*.25,.35*(1-q))}c3Glow(2.95,.98,.45,.25,'#ff9040',.5)},cam=t=>[4.9,1.6,2.5+Math.sin(t*.2)*.3,2.4,1,.9,46];
+ cut=mkCut([{cap:['',line],sc:'in:home',cam,stage},{cap:['ERIN',pick(["Hand me the big spoon. No, the other big spoon.","Taste this. Okay, now don't tell Marcus.","Louie, you've already had one. ...Fine."])],sc:'in:home',cam,stage},
+  {cap:['',pick(["Louie watches every move. Louie has notes.","Louie sits perfectly still, which is how you know he's planning something.","Louie gets the first bite. Louie always gets the first bite."])],sc:'in:home',cam:t=>[3.4,1.1,3.4,1.8,.5,2,46],stage}],()=>{give(item,n);toast('+'+n+' '+ITEMS[item].n)});}
+
+/* ---------- couch nights ---------- */
+const SHOWS=["a dating show set on a houseboat","a nature doc about sprouts","old Knockout tournament replays","a baking show where everything collapses","a true crime podcast with pictures","a cartoon Louie barks at"];
+function tvMenu(){const f=friendsHere();if(f.length===1&&f[0]==='ERIN')choose('THE TV',[{l:'COUCH NIGHT WITH ERIN',f:couchNight},{l:'GAME NIGHT',f:gameNight}]);else gameNight();}
+function couchNight(){const show=pick(SHOWS);S.min+=90;S.stats.couch=(S.stats.couch||0)+1;if(!S.talked.couch){S.talked.couch=1;addHeart('ERIN',1)}
+ const stage=t=>{c3Person(3.25,3.05,-1.5708,Object.assign({},WILL_LOOK,{y:.12,sit:1}));c3Person(3.25,4.1,-1.5708,Object.assign({},C3ERIN,{y:.12,sit:1,up:.05}));c3Dog(2.95,3.55,-1.4,{y:.42,s:.72,sit:1,up:t>6?-.2:.15});
+  c3Push();c3T(3.05,.62,3.6);c3Box(-.35,0,-1,.35,.06,1,'#9070d0','#c0a8f0');c3Pop()},cam=t=>[1.2,1.6,5.8,3,.8,3.6,48];
+ cut=mkCut([{cap:['',"Couch night. You and Erin put on "+show+"."],sc:'in:home',night:1,cam,stage,tv:1},
+  {cap:['ERIN',pick(["Okay, one episode. ...Okay, two.","Don't look at your phone. Marcus can wait.","I love this. I love that you hate this. I love this."])],sc:'in:home',night:1,cam,stage,tv:1},
+  {cap:['',"Louie falls asleep across both of you. Nobody moves for an hour."],sc:'in:home',night:1,cam:t=>[1.4,2.2,6,3.1,.7,3.6,44],stage,tv:1}]);}
+
+/* ---------- the grow tent ---------- */
+function growAct(){const G=S.grow||(S.grow={st:0,wet:false,strain:''});
+ if(G.st===0){if(take('kseed')){G.st=1;G.wet=false;G.strain=pick(STRAINS);SFX.pluck();toast('PLANTED '+G.strain)}else say(null,"An empty grow tent. You need strain seeds. Marcus might know a guy. Marcus IS the guy.");return}
+ if(G.st===4){give('bud',2);S.budStrain=G.strain;G.st=0;SFX.ok();toast('HARVESTED 2 '+G.strain);chatPost('WILL','harvest day \u{1F33F}');later(()=>chatPost('MARCUS','BRO. save me some. or dont. J'),1200);return}
+ if(!G.wet){G.wet=true;SFX.water();toast('WATERED. '+(4-G.st)+' MORE NIGHTS.')}else say(null,G.strain+'. Already watered today. The light hums.');}
+function growDay(){const G=S.grow;if(G&&G.st>0&&G.st<4&&G.wet)G.st++;if(G)G.wet=false;}
+function drawGrow(){if(Math.hypot(GROW[0]-c3CE[0],GROW[1]-c3CE[2])>34)return;const [x,z]=GROW,G=S.grow||{st:0},K='#28242c';c3Push();c3T(x,0,z);
+ c3Box(-.7,0,-.7,.7,1.9,-.64,K,'#403848');c3Box(-.7,0,-.7,-.64,1.9,.7,K,'#403848');c3Box(.64,0,-.7,.7,1.9,.7,K,'#403848');c3Box(-.7,1.9,-.7,.7,1.96,.7,K,'#403848');
+ c3Box(-.64,0,-.64,.64,.02,.64,'#e8e8f0');c3Box(-.4,1.78,-.4,.4,1.86,.4,'#c070f8','#f0c8ff',1);c3Box(-.7,1.2,.64,-.2,1.9,.7,K,'#403848');
+ if(G.st>0){const s=.25+G.st*.2;c3Cyl(6,.18,.22,0,.3,'#5a3820','#8a5a34',0,1);c3T(0,.3,0);c3Box(-.02,0,-.02,.02,s*1.2,.02,'#2c6030');
+  for(let k=0;k<3;k++){c3Push();c3T(0,s*(.4+k*.3),0);c3Cyl(7,s*(.6-k*.14),0,0,s*.5,'#2c7830','#68c048',G.st===4?.2:0,1,k);c3Pop()}
+  if(G.st===4)for(let k=0;k<4;k++){c3Push();c3T(Math.cos(k*1.6)*s*.3,s*1.1+k*.06,Math.sin(k*1.6)*s*.3);c3Ball(.07,.1,.07,'#88a848','#d8f0a0',4,2,.3);c3Pop()}}
+ c3Pop();c3Glow(x,1.6,z+.3,.9,'#d080ff',.35);}
+
+/* ---------- Louie, evolved Shiba ---------- */
+function louiePick(){S.louieEv=Math.random()<.6?pick(['fridge','desk','tv']):null;}
+function louieEnter(){if(!S.louieEv||P.scene!=='in:home')return;const L=dogs[0],ev=S.louieEv;S.louieEv=null;L.hold=7;L.st='sit';
+ if(ev==='fridge'){L.x=1;L.z=1.25;L.ang=Math.PI;if(take('snack'))toast('LOUIE OPENED THE FRIDGE. HE ATE YOUR SNACK.');else toast('LOUIE OPENED THE FRIDGE. THERE WAS NOTHING. HE IS DISAPPOINTED IN YOU.');L.say={s:'-_-',t:3}}
+ else if(ev==='desk'){L.x=6.4;L.z=1.2;L.ang=Math.PI;if(S.coin){S.coin.held*=1.1;toast('LOUIE IS AT YOUR COMPUTER. HE BOUGHT MORE '+S.coin.name+'.')}else toast('LOUIE IS AT YOUR COMPUTER. HE CLOSED ALL YOUR TABS.');L.say={s:'...',t:3}}
+ else{L.x=1.6;L.z=3.6;L.ang=-1.5708;toast('LOUIE IS WATCHING A NATURE DOC. DO NOT CHANGE THE CHANNEL.');L.say={s:'shh',t:3}}}
 })();
 </script>
 </body>
