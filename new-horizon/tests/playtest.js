@@ -261,6 +261,18 @@ const CHECKS = [
     const r = await p.evaluate(() => document.getElementById('result').innerText); if (!/still aboard/.test(r)) return 'no plunge ending';
     return p.errs.length ? p.errs[0] : true;
   }],
+  ['bombs: find one, shout people clear, the blast changes the ship', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '', 'nh.testBombs': '2' } }); await FLOOD.start(p);
+    const bs = await p.evaluate(() => window.__api.BOMBS().map((q) => [q.dk, q.x, q.z])); if (bs.length !== 2) return 'expected 2 devices, got ' + bs.length;
+    await FLOOD.tp(p, bs[0][1] - 1.2, bs[0][2], bs[0][0]); await p.waitForFunction(() => window.__api.BOMBS()[0].found, null, { timeout: 30000 }).catch(() => {});
+    if (!(await p.evaluate(() => window.__api.BOMBS()[0].found))) return 'device not found up close';
+    await p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, h = G.ents.find((e) => !e.family && !e.child && e.state === 'idle'); h.m.root.parent.remove(h.m.root); h.deck = dk; D[dk].group.add(h.m.root); h.x = x + 1.5; h.z = z; window.__h = h.id; }, [bs[0][1], bs[0][2], bs[0][0]]);
+    await p.keyboard.press('e'); await wait(p, 800); if ((await p.evaluate(() => window.__G().byId[window.__h].state)) !== 'flee') return 'shout did not clear the area';
+    const v0 = await p.evaluate(() => window.__G().vaults.length); await p.evaluate(() => window.__api.blow(0)); await wait(p, 800);
+    const after = await p.evaluate(() => ({ gone: window.__G().bombsGone, vaults: window.__G().vaults.length, breach: window.__api.WX().pools.some((q) => q.kind === 'breach') }));
+    if (after.gone !== 1 || after.vaults <= v0) return 'blast did not change the ship ' + JSON.stringify(after);
+    return p.errs.length ? p.errs[0] : true;
+  }],
   ['vault, clue journal, power failure and flashlight', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     const v = await p.evaluate(() => { const v = window.__G().vaults[0]; return [v.dk, v.x0, (v.z0 + v.z1) / 2]; });

@@ -4276,7 +4276,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.lurch = 0; G.lurchT = null; G.helpLog = [];
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
-    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); placeProps(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
+    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); placeProps(); placeBombs(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
     if (TUT) setupDrill();
     else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -4431,6 +4431,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.pick) return;
     if (G.hold && k === 'e') { throwHeld(); return; }
     if (G.hold && (k === 'q' || k === 'c')) { putDown(); if (k === 'q') return; }
+    var nbm = !TUT && nearBomb(); if (nbm && k === 'e') { shoutBomb(nbm); return; }
     var nc = nearClue(); if (nc && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); readClue(nc); return; }
     if (k === 'e' && p && p.state === 'pocket' && dist(p, G.ezra) < 1.5) { p.state = 'towed'; G.towing = p; G.pullT = 1.2; endPlea(p, 'saved'); say(p.name, 'Grabs your collar with both hands.'); return; }
     if (k === 'e' && G.lastChaos && p && giveSeat(p)) return;
@@ -5247,6 +5248,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // pools: bursts equalise, wave wash drains away
     WX.pools.slice().forEach(function (p) {
       if (p.kind === 'burst') { p.lvl += (p.target - p.lvl) * Math.min(1, dt * 1.3); p.target = Math.max(p.target, depthAt(p.dk, (p.x0 + p.x1) / 2, t)); if (Math.abs(p.target - p.lvl) < 0.05) dropPool(p); }
+      if (p.kind === 'breach') p.lvl = Math.min(p.target, p.lvl + dt * 0.09);
       if (p.kind === 'wash') { p.lvl -= dt * 0.035; if (p.lvl <= 0.02) dropPool(p); }
       if (p.kind === 'drain') { var base = depthAt(p.dk, (p.x0 + p.x1) / 2, t); p.lvl += (base - p.lvl) * Math.min(1, dt * 0.6); if (p.lvl - base < 0.06) dropPool(p); }
       if (p.mesh) { var D = DECKS[p.dk], y = p.lvl * VIS; p.mesh.visible = p.lvl > 0.04 && y < D.H + 0.2; p.mesh.position.y = Math.min(y, D.H - 0.02) - 0.3; p.mesh.rotation.x = -pivot.rotation.x; }
@@ -5259,7 +5261,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (outD > 1.9 && Math.random() < dt * 0.05) burstCabin(cd, false);
     });
     ORDER.forEach(function (k) { var U = DECKS[k].holdU; if (!U) return; for (var j = hi[k] || 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); });
-    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); directorTick(dt); jetsTick(dt); ceilingTick(dt);
+    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); bombsTick(dt); directorTick(dt); jetsTick(dt); ceilingTick(dt);
   }
   // ---- the rising room
   function rrTick(dt) {
@@ -5390,6 +5392,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // new states. Returns true when it moved the person itself.
   function brainState(e, dt, d, spdN) {
     var E = G.ezra, D = DECKS[e.deck];
+    if (e.state === 'flee') { if (!e.flee) { e.state = 'go'; return false; } fleeState(e, dt, spdN); return true; }
     if (e.state === 'frozen') { e.vx = e.vz = 0; e.frozeT = (e.frozeT || 6) - dt * (d > 0.7 ? 4 : 1); if (e.frozeT <= 0) { e.state = 'panic'; e.frozeT = 0; } if (Math.random() < dt * 0.3 && dist(e, E) < 10) bark(e, ['I can\'t- I can\'t move-', 'I can\'t. I CAN\'T.'][Math.floor(Math.random() * 2)], true); return true; }
     if (e.state === 'shadow') {
       if (e.deck !== E.deck || dist(e, E) > 13 || e.deck === 'A') { e.state = 'go'; return false; }
@@ -5757,6 +5760,119 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function stinger(v) { if (!AC || muted) return; var now = AC.currentTime; boom(); [0, 7, 12].forEach(function (s, i) { var o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 55 * Math.pow(2, s / 12); f.type = 'lowpass'; f.frequency.setValueAtTime(200, now); f.frequency.linearRampToValueAtTime(1400, now + 1.6); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.07 * v, now + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, now + 3.6); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 3.7); }); }
   function pop() { if (!AC || muted || !NOISE) return; var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), now = AC.currentTime; s.buffer = NOISE; s.playbackRate.value = 2.2; f.type = 'highpass'; f.frequency.value = 1800; g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12); s.connect(f); f.connect(g); g.connect(master); s.start(now); s.stop(now + 0.15); }
   function hiss() { if (!AC || muted || !NOISE) return; var now = AC.currentTime; for (var i = 0; i < 6; i++) { var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; s.playbackRate.value = 0.5; f.type = 'highpass'; f.frequency.value = 2500; g.gain.setValueAtTime(0.25, now + i * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.25 + 0.3); s.connect(f); f.connect(g); g.connect(master); s.start(now + i * 0.25); s.stop(now + i * 0.25 + 0.32); } }
+
+  // ================= THE OTHER BOMBS =================
+  // The man who sank her planted more than one. Each night a random number of devices sit in random places and go off
+  // at random times. You can hear one ticking if you're near it, you can get people away from it, and you can never
+  // disarm it. When one goes it changes the ship: a hole and the sea behind it, a jammed door, a stairwell gone,
+  // wreckage across the way.
+  var BOMBS = [], BOMB_M = null;
+  function bombSpots() {
+    var out = [];
+    ['B', 'C', 'D', 'E'].forEach(function (dk) {
+      var D = DECKS[dk];
+      D.rooms.forEach(function (r) { if ((D.sealed || []).indexOf(r[0]) >= 0) return; for (var i = 0; i < 2; i++) out.push({ dk: dk, x: r[2] + 0.6 + Math.random() * (r[4] - 1.2), z: r[3] + 0.6 + Math.random() * (r[5] - 1.2), where: r[1] }); });
+      D.cors.forEach(function (c) { out.push({ dk: dk, x: c[0] + 1 + Math.random() * (c[2] - 2), z: c[1] + 0.25 + Math.random() * 0.3, where: 'the corridor' }); });
+      STAIRWELLS.forEach(function (w) { if (w.decks.indexOf(dk) < 0) return; out.push({ dk: dk, x: w.xn - w.dir * 0.9, z: w.zc + (Math.random() - 0.5), where: 'the foot of the ' + (w.id === 'S-G' ? 'grand staircase' : 'stairs'), well: w }); });
+    });
+    return out.filter(function (s) { var p = { x: s.x, z: s.z, r: 0.2, deck: s.dk }; collide(p); s.x = p.x; s.z = p.z; return !STAIRWELLS.some(function (w) { return w.decks.indexOf(s.dk) >= 0 && s.x > w.x0 && s.x < w.x1 && s.z > w.z0 && s.z < w.z1; }); });
+  }
+  function bombMesh() {
+    var g = new THREE.Group(), body = new THREE.Mesh(BOX, mat(0x2A2620)); body.scale.set(0.34, 0.16, 0.22); body.position.y = 0.08; g.add(body);
+    [-0.1, 0, 0.1].forEach(function (x, i) { var c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), mat(0x6A5A3A)); c.rotation.x = Math.PI / 2; c.position.set(x, 0.2, 0); g.add(c); });
+    var wire = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.008, 4, 10, Math.PI), mat([0xA8322A, 0x2A5AA8][Math.floor(Math.random() * 2)])); wire.position.set(0.05, 0.24, 0); g.add(wire);
+    var led = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFF2A1A })); led.position.set(-0.13, 0.17, 0.11); g.add(led); g.userData.led = led;
+    return g;
+  }
+  function placeBombs() {
+    BOMBS.forEach(function (b) { if (b.g.parent) b.g.parent.remove(b.g); if (b.smoke && b.smoke.parent) b.smoke.parent.remove(b.smoke); }); BOMBS = [];
+    if (TUT) return; var forcedN = null; try { forcedN = localStorage.getItem('nh.testBombs'); } catch (e) {}
+    var n = forcedN != null ? +forcedN : (RUN.forced ? 0 : 1 + Math.floor(Math.random() * 4)); if (!n) return;
+    var spots = bombSpots().sort(function () { return Math.random() - 0.5; }), used = [];
+    for (var i = 0; i < spots.length && BOMBS.length < n; i++) {
+      var s = spots[i]; if (used.some(function (u) { return u.dk === s.dk && Math.abs(u.x - s.x) < 14; })) continue; used.push(s);
+      var g = bombMesh(); g.position.set(s.x, 0, s.z); g.rotation.y = Math.random() * 6.28; DECKS[s.dk].group.add(g);
+      BOMBS.push({ dk: s.dk, x: s.x, z: s.z, where: s.where, well: s.well, g: g, t: T_START + 25 + Math.random() * (BREAK + 50 - T_START - 25), found: false, gone: false, tickT: 0 });
+    }
+    BOMBS.sort(function (a, b) { return a.t - b.t; });
+  }
+  // the tick: a dry click you can hear through a wall or two, faster as it gets close to going
+  function tickSnd(v, hi) { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(), now = AC.currentTime; o.type = 'square'; o.frequency.value = hi ? 2400 : 1700; f.type = 'bandpass'; f.frequency.value = hi ? 2600 : 1800; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.09 * v, now + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 0.06); }
+  var DISTRUST = ['Someone carried this down here. Someone with a key to this deck.', 'Who had cabin access on this deck? Crew. Stewards. Anyone with a steward\'s smile.', 'Look at their hands. Everybody\'s hands. Who isn\'t shaking?', 'Somebody aboard knew this was coming. Somebody is still aboard.', 'Who isn\'t panicking? Find whoever isn\'t panicking.'];
+  function bombsTick(dt) {
+    if (!BOMBS.length || TUT) return; var E = G.ezra, t = G.t;
+    BOMBS.forEach(function (b) {
+      if (b.gone) { if (b.smokeT > 0) smokeTick(b, dt); return; }
+      var left = b.t - t, d = b.dk === E.deck ? Math.hypot(E.x - b.x, E.z - b.z) : 99;
+      b.g.userData.led.visible = (Math.floor(performance.now() / (left < 15 ? 160 : 600)) % 2) === 0;
+      // ticking: within earshot on this deck; quicker as it gets near
+      if (d < 11) { b.tickT -= dt; if (b.tickT <= 0) { b.tickT = left < 10 ? 0.22 : (left < 30 ? 0.45 : 0.9); tickSnd(Math.max(0.15, 1 - d / 11), left < 10); }
+        if (!b.heard && d < 9) { b.heard = 1; think(['Ticking. Under the water noise. Something is ticking.', 'What is that? That clicking. That\'s not the ship.'][Math.floor(Math.random() * 2)], true); } }
+      if (!b.found && d < 1.7) { b.found = true; G.bombsFound = (G.bombsFound || 0) + 1; G.shake = Math.max(G.shake, 0.3); say('A device', 'Wires taped to a tin box, a red light blinking. Not part of the ship. You can\'t stop it. Get people away from it.'); var dl = DISTRUST.filter(function (l) { return !BR.said[l]; })[0]; if (dl) { BR.said[dl] = 1; setTimeout(function () { if (G && G.running) think(dl, true); }, 3200); } }
+      if (left <= 0) blowBomb(b);
+    });
+  }
+  // shout: everyone near the device runs from it
+  function nearBomb() { var E = G.ezra, r = null; BOMBS.forEach(function (b) { if (!b.gone && b.found && b.dk === E.deck && Math.hypot(E.x - b.x, E.z - b.z) < 6) r = b; }); return r; }
+  function shoutBomb(b) {
+    var E = G.ezra, n = 0; say('Ezra', ['GET BACK! There\'s a bomb- get AWAY from here!', 'Everybody out! OUT! Move!'][Math.floor(Math.random() * 2)]); G.shake = Math.max(G.shake, 0.2);
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== b.dk || e.carried || G.followers.indexOf(e) >= 0 || e.family || e.state === 'pinned' || e.state === 'trapped' || e.state === 'pocket') return; if (Math.hypot(e.x - b.x, e.z - b.z) > 12) return;
+      e.flee = { x: b.x, z: b.z, t: 7 + Math.random() * 3 }; e.prevState = e.state === 'flee' ? e.prevState : e.state; e.state = 'flee'; n++; if (Math.random() < 0.4) bark(e, ['A bomb?! WHERE?', 'Run! RUN!', 'Oh god- oh god-'][Math.floor(Math.random() * 3)], true); });
+    G.warned = (G.warned || 0) + n; b.warned = true;
+  }
+  function fleeState(e, dt, spdN) {
+    var F = e.flee; F.t -= dt; var dx = e.x - F.x, dz = e.z - F.z, l = Math.hypot(dx, dz) || 1;
+    if (F.t <= 0 || l > 14) { e.state = e.prevState && e.prevState !== 'idle' ? e.prevState : 'go'; e.flee = null; return; }
+    moveToward(e, e.x + dx / l * 3, e.z + dz / l * 3, spdN * 1.2, dt);
+  }
+  // the blast
+  function blowBomb(b) {
+    b.gone = true; if (b.g.parent) b.g.parent.remove(b.g); var E = G.ezra, D = DECKS[b.dk], here = b.dk === E.deck, d = here ? Math.hypot(E.x - b.x, E.z - b.z) : 99, near = Math.max(0, 1 - d / 26);
+    G.bombsGone = (G.bombsGone || 0) + 1; G.bombLog = (G.bombLog || []).concat([b.where + ' on ' + D.name.split(' · ')[1]]);
+    // felt through the whole hull; seen and suffered on its deck
+    G.shake = Math.max(G.shake, here ? 0.6 + 1.6 * near : 0.5); boom(); setTimeout(creakBig, 300); buzz(here ? [400, 80, 300] : [200]);
+    if (here) { flash(0.25 + 0.5 * near); G.punch = 1; G.wideT = Math.max(G.wideT || 0, 2); for (var i = 0; i < 8; i++) sparks(b.dk, b.x + (Math.random() - 0.5) * 2, b.z + (Math.random() - 0.5) * 2, 30); for (var j = 0; j < 4; j++) splash(b.dk, b.x, b.z, 30, 2.2); smokeStart(b); crowdReact(true); }
+    else { say(D.name.split(' · ')[1], ['Another blast, somewhere ' + (ORDER.indexOf(b.dk) < ORDER.indexOf(E.deck) ? 'below' : 'above') + '. The whole hull rings with it.', 'A deep thud through the decks. Another one.'][Math.floor(Math.random() * 2)]); }
+    if (here && d < 7 && !E.m.rd) { knockDown(E, (E.x - b.x) / (d || 1) * 5, (E.z - b.z) / (d || 1) * 5, 3.5, 2.6); G.breath = Math.max(0.1, G.breath - 0.3); }
+    if (here) think(d < 7 ? ['...ringing. Everything is ringing.', 'Up. Get up. Get UP.'][Math.floor(Math.random() * 2)] : ['Another one. There are MORE of them.', 'How many did he plant? How many?'][Math.floor(Math.random() * 2)], true);
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== b.dk || e.carried) return; var de = Math.hypot(e.x - b.x, e.z - b.z);
+      if (de < 2.2 && !e.family) { e.state = 'lost'; e.seen = here && d < 14; e.lostFrom = 'blast'; mourn(e); if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); }
+      else if (de < 8) knockDown(e, (e.x - b.x) / (de || 1) * 4, (e.z - b.z) / (de || 1) * 4, 3, 2.4); });
+    // what it does to the ship: chosen by where it was
+    var fx = [];
+    if (b.well) fx.push('stair'); var hull = b.z < 4 || b.z > 16 || b.dk === 'E' || b.dk === 'D'; if (hull) fx.push('breach');
+    if (G.doors.some(function (dr) { return dr.dk === b.dk && Math.abs(dr.x - b.x) < 9; })) fx.push('door');
+    fx.push('wreck');
+    fx.forEach(function (k) {
+      if (k === 'stair') { var st = STAIRS.filter(function (s) { return s.id === b.well.id; })[0]; if (st) { st.jammedOn = st.jammedOn || {}; st.jammedOn[b.dk] = true; jamWellAt(b.well, b.dk); if (here) think('The stairs. It took the stairs.', true); } }
+      if (k === 'breach') { var lvl = 1.6 + Math.random() * 1.2; addPool({ dk: b.dk, x0: b.x - 4, z0: Math.max(0.6, b.z - 3.5), x1: b.x + 4, z1: Math.min(19.4, b.z + 3.5), mode: 'fill', lvl: 0.2, kind: 'breach', target: lvl }); WX.flows.push({ dk: b.dk, x: b.x, z: b.z, radial: 2.2, r: 4.5, life: 30 }); }
+      if (k === 'door') { G.doors.forEach(function (dr) { if (dr.dk === b.dk && Math.abs(dr.x - b.x) < 9 && !dr.stuck) { dr.stuck = true; dr.cowardT = 9999; blockRect(dr.dk, dr.x - 0.15, dr.z0, dr.x + 0.15, dr.z1, dr.tag); } }); }
+      if (k === 'wreck') { var vv = { dk: b.dk, x0: b.x + 1.2, x1: b.x + 2.1, z0: b.z - 1.0, z1: b.z + 1.0, vault: true }; var probe = { x: (vv.x0 + vv.x1) / 2, z: b.z, r: 0.5, deck: b.dk }; collide(probe); vv.x0 = probe.x - 0.45; vv.x1 = probe.x + 0.45; G.vaults.push(vv); G.extra[b.dk].push(vv);
+        var heap = new THREE.Group(); for (var h = 0; h < 6; h++) { var p2 = new THREE.Mesh(BOX, mat([0x3A3A3E, 0x5A4A3A, 0x2A2420][h % 3])); p2.scale.set(0.4 + Math.random() * 0.6, 0.06 + Math.random() * 0.12, 0.6 + Math.random() * 1.2); p2.position.set((Math.random() - 0.5) * 0.7, 0.05 + h * 0.06, (Math.random() - 0.5) * 1.4); p2.rotation.set(Math.random() * 0.4, Math.random() * 3, Math.random() * 0.5); heap.add(p2); } heap.position.set(probe.x, 0, b.z); D.group.add(heap); b.heap = heap; }
+    });
+    // lamps near the blast die
+    D.lamps.forEach(function (L) { if (!L.dead && Math.hypot(L.x - b.x, (L.z || 10) - b.z) < 7) killLamp(L); });
+    recomputeFlows(); if (typeof bigMoment === 'function') bigMoment(here ? 0.9 : 0.3);
+  }
+  // a stairwell choked with wreckage after a blast (same look as the night's jam)
+  function jamWellAt(w, k) {
+    var x0 = w.xn + w.dir * 0.05, x1 = w.xn + w.dir * 0.75, c = { x0: Math.min(x0, x1), z0: w.z0, x1: Math.max(x0, x1), z1: w.z1 }; DECKS[k].coll.push(c);
+    var g = new THREE.Group(), wood = mat(0x4A3424), steel = mat(0x5A5E62);
+    for (var i = 0; i < 9; i++) { var p = new THREE.Mesh(BOX, i % 3 ? wood : steel); p.scale.set(0.12 + Math.random() * 0.25, 0.06 + Math.random() * 0.12, 0.8 + Math.random() * 1.6); p.position.set((c.x0 + c.x1) / 2 + (Math.random() - 0.5) * 0.6, 0.1 + i * 0.13, w.z0 + Math.random() * w.W); p.rotation.set((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.7); g.add(p); }
+    DECKS[k].group.add(g); JAMS.push({ k: k, c: c, g: g });
+  }
+  // smoke from the blast, hanging under the ceiling
+  var SMOKE_M = null;
+  function smokeStart(b) {
+    if (!SMOKE_M) SMOKE_M = new THREE.PointsMaterial({ map: GLOWTEX, color: 0x2A2826, size: 2.4, transparent: true, opacity: 0.5, depthWrite: false });
+    var n = 40, pos = new Float32Array(n * 3), vel = []; for (var i = 0; i < n; i++) { pos.set([b.x, 0.6, b.z], i * 3); vel.push([(Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3]); }
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); var pts = new THREE.Points(geo, SMOKE_M.clone()); pts.frustumCulled = false; DECKS[b.dk].group.add(pts); b.smoke = pts; b.smokeV = vel; b.smokeT = 14;
+  }
+  function smokeTick(b, dt) {
+    b.smokeT -= dt; var P = b.smoke.geometry.attributes.position, H = DECKS[b.dk].H - 0.2;
+    for (var i = 0; i < P.count; i++) { var v = b.smokeV[i]; v[0] *= 1 - dt * 0.6; v[2] *= 1 - dt * 0.6; v[1] *= 1 - dt * 0.8; P.setXYZ(i, P.getX(i) + v[0] * dt, Math.min(H, P.getY(i) + v[1] * dt), P.getZ(i) + v[2] * dt); }
+    P.needsUpdate = true; b.smoke.material.opacity = 0.5 * Math.min(1, b.smokeT / 6); if (b.smokeT <= 0 && b.smoke.parent) b.smoke.parent.remove(b.smoke);
+  }
 
   // ================= CALLS FOR HELP: constant pressure =================
   // Every few seconds someone near Ezra needs him. He can't answer them all.
@@ -6897,6 +7013,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nbh2 = nearBattery(); if (nbh2 && !who) { who = 'Crew locker<span>A box of flashlight batteries on the shelf.</span>'; ks.push('<span class="k"><b>E</b>Take</span>'); }
     var ncl = nearClue(); if (ncl && !who) { who = 'Something on the floor<span>It glints in the light.</span>'; ks.push('<span class="k"><b>E</b>Look</span>'); }
     var sdr = nearStuckDoor(); if (sdr && !who) { who = 'Watertight door<span>Shut under pressure. Water is leaning on the other side.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
+    var nbh3 = !TUT && nearBomb(); if (nbh3 && !who && !G.hold) { who = 'A device<span>Ticking. You can\'t stop it. Get people away from it.</span>'; ks.push('<span class="k"><b>E</b>Shout a warning</span>'); }
     if (G.hold) { who = PROP_NAME[G.hold.kind] + '<span>' + (G.hold.kind === 'ring' ? 'Throw it to someone in the water.' : 'In your hands.') + '</span>'; ks = ['<span class="k"><b>E</b>Throw</span>', '<span class="k"><b>Q</b>Put down</span>']; }
     var nlh = !who && nearLight(); if (nlh) { who = PROP_NAME[nlh.kind] + '<span>' + (nlh.kind === 'ring' ? 'Red and white, on a bracket.' : 'You could pick it up.') + '</span>'; ks.push('<span class="k"><b>E</b>Pick up</span>'); }
     var nhv = !who && !G.drag && nearHeavy(); if (nhv) { who = PROP_NAME[nhv.kind] + '<span>Too heavy to lift. You could shift it.</span>'; ks.push('<span class="k"><b>E</b>Hold to push or drag</span>'); }
@@ -7102,6 +7219,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var who = []; (G.heroLog || []).forEach(function (hp) { who.push(G.byId[hp[0]].name + ' went into the water after ' + G.byId[hp[1]].name + '.'); });
     G.ents.forEach(function (e) { if (e.slammed) who.push(e.name + ' shut a watertight door on people still behind it.'); if (e.pushedKid) who.push(e.name + ' ' + (e.how || 'pushed a child aside for a boat seat') + '.'); if (e.gotBag) who.push(e.name + ' went back down for their luggage' + (e.state === 'lost' ? ', and did not come back up.' : ', and made it.')); if (e.persuaded) who.push('You talked ' + e.name + ' out of the cabin they thought was safe.'); if (e.shelter && e.state === 'lost') who.push(e.name + ' stayed in the dry cabin.'); });
     (G.ringSaved || []).forEach(function (id) { who.push('You threw ' + G.byId[id].name + ' a life ring.'); }); if (G.liftedWith) who.push(G.byId[G.liftedWith].name + ' took the other end of the beam.');
+    if (G.bombsGone) who.push((G.bombsGone > 1 ? G.bombsGone + ' more bombs went off' : 'Another bomb went off') + ' after the first: ' + G.bombLog.join('; ') + '.'); if (G.warned) who.push('You shouted ' + G.warned + (G.warned > 1 ? ' people' : ' person') + ' away from a device.');
     if (G.rrSaved) who.push('You went into the flooding cabin for ' + G.byId[G.rrSaved].name + '.');
     if (who.length) h += '<h3>Who they were tonight</h3><ul>' + who.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
     if (G.noorLog && G.noorLog.length) h += '<h3>Noor\'s night</h3><ul>' + G.noorLog.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
@@ -7288,7 +7406,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
   window.__G = function () { return G; }; window.__cam = camera; window.__R = renderer; window.__scene = scene; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, nav: function (tx, tz) { var E = G.ezra, D = DECKS[E.deck], dd = bfs(D, [cellOf(tx, tz)]), c = cellOf(E.x, E.z); if (dd[c] < 0) return null; var cur = c; for (var st = 0; st < 3; st++) { var best = cur, bv = dd[cur]; [cur + 1, cur - 1, cur + GW, cur - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && dd[n] >= 0 && dd[n] < bv && canStep(D, cur, n)) { bv = dd[n]; best = n; } }); if (best === cur) break; cur = best; } return [((cur % GW) + 0.5) * CS - E.x, (((cur / GW) | 0) + 0.5) * CS - E.z, dd[c] * CS]; },
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
-      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); }, PROPS: function () { return PROPS; }, DIR: function () { return DIR; }, spectacle: function (k) { if (k === 'lights') lightsCascade(G.ezra.deck, true); else if (k === 'pipe') pipeBurst(); else if (k === 'ceiling') ceilingFall(); else spectacle(2); } };
+      ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); }, PROPS: function () { return PROPS; }, BOMBS: function () { return BOMBS; }, blow: function (i) { blowBomb(BOMBS[i]); }, DIR: function () { return DIR; }, spectacle: function (k) { if (k === 'lights') lightsCascade(G.ezra.deck, true); else if (k === 'pipe') pipeBurst(); else if (k === 'ceiling') ceilingFall(); else spectacle(2); } };
 })();
 </script>
 
