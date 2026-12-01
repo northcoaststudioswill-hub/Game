@@ -48,7 +48,7 @@ function drawFT(){const f=ft,line=f.lines[f.i],mh=f.i===4,wh=f.i===5,hitK=t=>t>.
  c3Size(H);for(const c of[ftA,ftB])if(c.width!==c3W||c.height!==c3H){c.width=c3W;c.height=c3H;f.fr=0}
  if(f.fr%2===0||!f.a){/* Marcus's end: in the van on a job, or on his couch with the dogs */
   if(f.where==='truck')ftTruck(mh,mh&&hitK(f.t),f.t);else if(f.where==='dogs')ftDogs(mh,mh&&hitK(f.t),f.t);else if(f.atJob)render3D({sc:'out',cam:[VAN[0]+.2,1.2,VAN[1]+3.4,VAN[0]-.45,1.35,VAN[1]+.6,46],stage:()=>{},o:{van:1,hit:mh?hitK(f.t):0,rip:mh&&f.t>1.2?.8:.25}});
-  else render3D({sc:'in:marcus',night:hour()>=19,cam:[1.6,1.1,3,3.25,1.35,3,44],stage:()=>{c3Person(3.25,3,-1.5708,Object.assign({},C3MARC,{y:.12,sit:1,arms:mh&&hitK(f.t)?.9:0,up:.3}));
+  else render3D({sc:'in:marcus',night:hour()>=19,cam:[1.6,1.1,3,3.25,1.35,3,44],stage:()=>{c3Person(3.25,3,-1.5708,Object.assign({},C3MARC,{y:.22,sit:1,arms:mh&&hitK(f.t)?.9:0,up:.3}));
    if(mh&&hitK(f.t))c3Glow(2.85,1.05,3,.22,'#ff9040',.9);if(mh&&f.t>1.2)for(let i=0;i<6;i++){const q=((f.t*.3+i/6)%1);c3Puff(2.8+Math.sin(i*2)*.4,1.3+q*1.6,3+Math.cos(i*1.6)*.4,.15+q*.5,.4*(1-q))}
    DOGS.slice(1,4).forEach((d,i)=>c3Dog(3.1,4.3+i*.7,-1.5,{y:0,col:d.col,col2:d.col2,band:d.band,s:d.s,sit:1}))}});
   ftA.getContext('2d').drawImage(c3cv,0,0);f.a=1}

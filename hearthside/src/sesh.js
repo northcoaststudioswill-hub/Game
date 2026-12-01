@@ -41,9 +41,9 @@ function sfill(s){s=s.replace(/\{idea\}/g,()=>pick(IDEAS_M)).replace(/\{coin\}/g
    seats: [x, z, facing, y, sit]; cams: wide shots; sc: which scene; env: forced light (else the clock) */
 const ring3=(cx,cz,rr,y,sit,a0)=>[0,1,2,3].map(i=>{const a=(a0||0)+i/4*6.283;return[cx+Math.cos(a)*rr,cz+Math.sin(a)*rr,Math.atan2(-Math.cos(a),-Math.sin(a)),y,sit]});
 const SPOTS={
- WILL_COUCH:{n:"YOUR COUCH",sc:'in:home',allow:['ERIN','MARCUS'],seats:[[3.25,3.6,-1.5708,.12,1],[3.25,2.75,-1.5708,.12,1],[3.25,4.45,-1.5708,.12,1],[4.45,5.2,-1.9,.1,1]],center:[3,1.6,3.6],
+ WILL_COUCH:{n:"YOUR COUCH",sc:'in:home',allow:['ERIN','MARCUS'],seats:[[3.25,3.6,-1.5708,.22,1],[3.25,2.75,-1.5708,.22,1],[3.25,4.45,-1.5708,.22,1],[4.45,5.2,-1.9,.1,1]],center:[3,1.6,3.6],
   cams:[t=>[.75,1.5,5.4-t*.05,3,.8,3.4,50],t=>[1.5,2.1,6.6,2.6,.85,3.4,50]],set:["The couch. The good one. The rig's on the coffee table.","Your living room. The TV's paused on a loading screen."]},
- MARCUS_COUCH:{n:"MARCUS'S COUCH",sc:'in:marcus',host:'MARCUS',allow:['MARCUS','ERIN'],seats:[[3.25,3.6,-1.5708,.12,1],[3.25,2.75,-1.5708,.12,1],[3.25,4.45,-1.5708,.12,1],[4.45,5.2,-1.9,.1,1]],center:[3,1.6,3.6],
+ MARCUS_COUCH:{n:"MARCUS'S COUCH",sc:'in:marcus',host:'MARCUS',allow:['MARCUS','ERIN'],seats:[[3.25,3.6,-1.5708,.22,1],[3.25,2.75,-1.5708,.22,1],[3.25,4.45,-1.5708,.22,1],[4.45,5.2,-1.9,.1,1]],center:[3,1.6,3.6],
   cams:[t=>[.75,1.5,5.4-t*.05,3,.8,3.4,50],t=>[1.5,2.1,6.6,2.6,.85,3.4,50]],dogs:1,set:["Marcus's living room. Six dog beds, one couch, zero rules.","Marcus's couch. The speaker's playing Bake-Out Funk. It's always Bake-Out Funk."]},
  VAN:{n:"THE VAN",sc:'out',host:'DEREK',allow:['DEREK','MARCUS'],need:['DEREK'],seats:[[VAN[0]+.4,VAN[1]+1.9,Math.PI,undefined,0],[VAN[0]+1.2,VAN[1]+2,Math.PI+.4,undefined,0]],center:[VAN[0]-.4,1.6,VAN[1]+1],
   van:1,cams:[t=>[VAN[0]+3.2-t*.08,2,VAN[1]+6.6,VAN[0]-.6,1,VAN[1]+.8,40],t=>[VAN[0]+1.6,1.4,VAN[1]+4,VAN[0]-.4,1.2,VAN[1]+.8,44]],set:["Derek's van. FLOW PROS. The windows are fogged from the inside.","The van door's open. Something lo-fi is on the van radio."]},

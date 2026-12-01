@@ -51,7 +51,7 @@ on('tick',()=>{const h=hour();if(cut||modalOn())return;
 on('tick',dt=>{if(!(sleepDay(S.day)&&hour()>=17)&&!(pickupDay(S.day)&&hour()<9.4))return;const L=dogs[0];if(L.scene!=='in:home')return;L.x=10.55;L.z=2.75;L.ang=-2.4;L.hold=.5;L.nap=1;L.ny=0;if(!L.say&&Math.random()<dt*.2)L.say={s:pick(['eep','...','(hiding)']),t:2}});
 function fortStage(t,o){o=o||{};c3Push();c3T(4.4,0,5.2);c3Box(-1,0,-.8,1,.5,.8,'#a04838','#d87858');for(const s of[-1,1])c3Box(s*.95-.08,0,-.85,s*.95+.08,1.3,.85,'#a04838','#d87858');c3Box(-1.1,1.25,-.95,1.1,1.33,.95,'#9070d0','#c0a8f0',0,2,.85);c3Box(-1.1,.4,.9,-.1,1.3,.95,'#9070d0','#c0a8f0',0,2,.8);c3Pop();
  c3Glow(4.4,.7,5.2,.7,'#fff0a0',.4);c3Person(4.6,5.1,o.ang||Math.PI,Object.assign({},LOOK.RUBY,{y:.3,sit:!o.up,arm:Math.abs(Math.sin(t*6))*.9}));
- c3Person(3.25,3.6,-1.5708,Object.assign({},WILL_LOOK,{y:.12,sit:1,up:o.tired?-.35:.05}));c3Person(3.25,2.75,-1.5708,Object.assign({},C3ERIN,{y:.12,sit:1,up:o.tired?-.35:.05}));c3Dog(10.55,2.75,-2.4,{y:0,sit:1,up:-.6,band:DOGS[0].band});}
+ c3Person(3.25,3.6,-1.5708,Object.assign({},WILL_LOOK,{y:.22,sit:1,up:o.tired?-.35:.05}));c3Person(3.25,2.75,-1.5708,Object.assign({},C3ERIN,{y:.22,sit:1,up:o.tired?-.35:.05}));c3Dog(10.55,2.75,-2.4,{y:0,sit:1,up:-.6,band:DOGS[0].band});}
 const homeCam=t=>[1.2,2.3,7.2,4.6,.8,4.2,48];
 function fortCut(){const sh=(w,s,o,cam)=>({cap:[w,s],sc:'in:home',night:1,cam:cam||homeCam,stage:t=>fortStage(t,o)});
  cut=mkCut([sh('',"The sleepover. Ruby has built a fort out of every cushion in the house. Including the ones you were sitting on."),sh('RUBY',"MY FORT. MINE. NO BOYS. ...Louie can come.",{}),

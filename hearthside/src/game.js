@@ -37,7 +37,13 @@ const c3Look=()=>Object.assign({},WILL_LOOK);
 const nz=(x,z)=>Math.sin(x*.31+z*.17)*.5+Math.sin(x*.13-z*.29+1.7)*.5+Math.sin(x*.71+z*.53+.6)*.2;
 /* the street is flat; hills rise all round the edge */
 function groundH(x,z){const e=Math.max(0,-z-21,z-17,-x-40,x-44);if(e<=0)return 0;return smooth(0,9,e)*(4.5+nz(x,z)*2)+Math.min(e,4)*.05;}
-function c3G(x,z){return groundH(x,z)}
+/* what you stand on: the grass, plus the sidewalk, road, plaza and driveways on top of it */
+let surfTown=false;
+function surfH(x,z){if(surfTown)return z>1.6&&z<3.6?.1:Math.abs(z)<1.6?.03:0;
+ if(x>-44&&x<42){if(z>=-3&&z<=-1.6||z>=1.6&&z<=3)return .1;if(z>-1.6&&z<1.6)return .03}
+ const d=Math.hypot(x-LANTERN[0],z-LANTERN[1]);if(d<4)return .06;if(d<5.6)return .05;if(Math.abs(x-LANTERN[0])<1&&z>3&&z<4)return .05;
+ if((x>19.6&&x<22.8&&z>-9.6&&z<-3)||(x>VAN[0]-4.6&&x<VAN[0]+4.6&&z>-10.6&&z<-3))return .012;if(typeof DRIVE!=='undefined'&&x>DRIVE[0]&&x<DRIVE[1]&&z>DRIVE[2]&&z<DRIVE[3])return .012;return 0}
+function c3G(x,z){return groundH(x,z)+surfH(x,z)}
 let C3GA=[.4,-16.8]; /* Erin's moonbloom bed, out back */
 
 /* =====================================================================
@@ -446,7 +452,7 @@ function playerTick(dt){if(placeT>0)placeT-=dt;
  if(P.sit){if(pressed('b')||pressed('a')||mv.l>.5){standUp();SFX.back()}}
  else{
   if(mv.l<.1||inside())moveYaw=inside()?0:camYaw;const yaw=moveYaw; /* the stick keeps its meaning until you let go, even when the camera swings */const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?5.4:3.1)*(chill>0?.85:1)*(inside()?.75:1);
+  const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?6.6:4.2)*(chill>0?.88:1)*(inside()?.85:1);
   if(mv.l>.1){tryMove(P,mx*sp*dt,mz*sp*dt);const ta=Math.atan2(mx,mz);let d=ta-P.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.ang+=d*Math.min(1,dt*12);P.walk+=dt*(P.run?1.5:1)*mv.l;P.mv=1}else P.mv=0;
   if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return true}
   if(doorGrace>0)doorGrace-=dt;
@@ -620,7 +626,7 @@ function hotTub(){if(!tubOpen()){say(null,"Marcus's hot tub. It's cold till the 
    A shot: cap [who, text], cam(t) -> [ex,ey,ez,tx,ty,tz,fov], sc (scene), env (optional), stage(t) (who stands where).
    ===================================================================== */
 const SEAT=(h,i)=>[3.25,3.6-.85+i*.85]; /* couch cushions in a room */
-function couchStage(h,f,o){return t=>{const crew=['WILL',...f].slice(0,4);if(crew.length>3){c3Push();c3T(4.45,0,5.2);c3Ball(.42,.18,.42,'#3878c0','#78b8f0',7,3);c3Pop()}crew.forEach((id,i)=>{const s=i<3?SEAT(h,i):[4.45,5.2];c3Person(s[0],s[1],-1.5708,Object.assign({},LOOK[id],{y:.12,sit:1,arms:o&&o.pads?.7+Math.sin(t*(9+i))*.15:0,up:o&&o.up?o.up(t,i):.05}))});
+function couchStage(h,f,o){return t=>{const crew=['WILL',...f].slice(0,4);if(crew.length>3){c3Push();c3T(4.45,0,5.2);c3Ball(.42,.18,.42,'#3878c0','#78b8f0',7,3);c3Pop()}crew.forEach((id,i)=>{const s=i<3?SEAT(h,i):[4.45,5.2];c3Person(s[0],s[1],-1.5708,Object.assign({},LOOK[id],{y:.22,sit:1,arms:o&&o.pads?.7+Math.sin(t*(9+i))*.15:0,up:o&&o.up?o.up(t,i):.05}))});
  c3Dog(1.3,5.2,.6,{y:0,sit:1,up:.2});if(o&&o.extra)o.extra(t);}}
 const CUTS={
  opening:()=>[
@@ -723,11 +729,11 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
  for(const b of buds)if(near(b.x,b.z,30))c3Sprout(b.x,b.z,b.type,{ang:b.ang,hop:b.mv?Math.abs(Math.sin(t*9+b.a))*.12:b.hop*.4});}
 function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
-  if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.12,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
+  if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.22,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
  for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:d.ny!==undefined?d.ny:sc==='out'?undefined:0})}
  if(sc===P.scene){drawGhost();drawLeash()}hook('drawActors',sc);
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
-  if(Q.sit)c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:1,y:ins?.1:.3}));else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0}))}}
+  if(Q.sit)c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:1,y:ins?.24:.3}));else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
 function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);

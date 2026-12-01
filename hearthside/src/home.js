@@ -66,7 +66,7 @@ function cook(item,cost,n,line){for(const k in cost)for(let i=0;i<cost[k];i++)ta
 const SHOWS=["a dating show set on a houseboat","a nature doc about sprouts","old Knockout tournament replays","a baking show where everything collapses","a true crime podcast with pictures","a cartoon Louie barks at"];
 function tvMenuOld(){const f=friendsHere();if(f.length===1&&f[0]==='ERIN')choose('THE TV',[{l:'COUCH NIGHT WITH ERIN',f:couchNight},{l:'GAME NIGHT',f:gameNight}]);else gameNight();}
 function couchNight(){const show=pick(SHOWS);S.min+=90;S.stats.couch=(S.stats.couch||0)+1;if(!S.talked.couch){S.talked.couch=1;addHeart('ERIN',1)}
- const stage=t=>{c3Person(3.25,3.05,-1.5708,Object.assign({},WILL_LOOK,{y:.12,sit:1}));c3Person(3.25,4.1,-1.5708,Object.assign({},C3ERIN,{y:.12,sit:1,up:.05}));c3Dog(2.95,3.55,-1.4,{y:.42,s:.72,sit:1,up:t>6?-.2:.15});
+ const stage=t=>{c3Person(3.25,3.05,-1.5708,Object.assign({},WILL_LOOK,{y:.22,sit:1}));c3Person(3.25,4.1,-1.5708,Object.assign({},C3ERIN,{y:.22,sit:1,up:.05}));c3Dog(2.95,3.55,-1.4,{y:.42,s:.72,sit:1,up:t>6?-.2:.15});
   c3Push();c3T(3.05,.62,3.6);c3Box(-.35,0,-1,.35,.06,1,'#9070d0','#c0a8f0');c3Pop()},cam=t=>[1.2,1.6,5.8,3,.8,3.6,48];
  cut=mkCut([{cap:['',"Couch night. You and Erin put on "+show+"."],sc:'in:home',night:1,cam,stage,tv:1},
   {cap:['ERIN',pick(["Okay, one episode. ...Okay, two.","Don't look at your phone. Marcus can wait.","I love this. I love that you hate this. I love this."])],sc:'in:home',night:1,cam,stage,tv:1},

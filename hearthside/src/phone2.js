@@ -48,7 +48,7 @@ function ftTruck(mh,hit,t){const X=36,Z=-2.4,B='#284878',B2='#5080b8';render3D({
  c3Push();c3T(X,1.2,Z+.6);c3RX(1.1);c3Cyl(10,.22,.22,-.02,.02,'#202028','#383848');c3Pop();c3Box(X-.9,.85,Z+.8,X+.9,1.15,Z+1.2,B,B2);c3Box(X-.9,1.95,Z-.5,X+.9,2.02,Z+1.15,B,B2);
  for(const s2 of[-1,1])c3Box(X+s2*.86-.04,1.1,Z+1.05,X+s2*.86+.04,1.95,Z+1.13,B,B2);c3Box(X-.92,.5,Z-.5,X-.86,1.05,Z+1.1,B,B2);if(hit)c3Glow(X-.25,1.65,Z+.3,.2,'#ff9040',.9);
  DOGS.slice(1,3).forEach((d,i)=>c3Dog(X-.3+i*.6,Z-1.3,0,{y:.6,col:d.col,col2:d.col2,band:d.band,s:d.s*.8,sit:1,up:.3}))}});}
-function ftDogs(mh,hit,t){render3D({sc:'in:marcus',night:hour()>=19,cam:[1.4,1.25,3,3.25,1.25,3,46],stage:()=>{c3Person(3.25,3,-1.5708,Object.assign({},C3MARC,{y:.12,sit:1,arms:hit?.9:0,up:.3}));if(hit)c3Glow(2.85,1.05,3,.22,'#ff9040',.9);
+function ftDogs(mh,hit,t){render3D({sc:'in:marcus',night:hour()>=19,cam:[1.4,1.25,3,3.25,1.25,3,46],stage:()=>{c3Person(3.25,3,-1.5708,Object.assign({},C3MARC,{y:.22,sit:1,arms:hit?.9:0,up:.3}));if(hit)c3Glow(2.85,1.05,3,.22,'#ff9040',.9);
  DOGS.slice(1).forEach((d,i)=>{const sp=[[3.2,2.2,.5],[3.2,3.85,.5],[3.4,4.5,.5],[2.3,2.4,0],[2.2,3.7,0],[2.5,4.6,0]][i];c3Dog(sp[0],sp[1],-1.5708+(i%2?.4:-.4),{y:sp[2],col:d.col,col2:d.col2,band:d.band,s:d.s,sit:1,up:.25+Math.sin(time*2+i)*.05})})}});}
 
 /* ---------- meme coin 2.0 ---------- */

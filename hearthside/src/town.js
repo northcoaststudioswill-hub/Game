@@ -30,7 +30,8 @@ function townMesh(){if(TOWN)return TOWN;c3M=c3New();c3X=I3();c3XS=[];
  for(let k=0;k<12;k++)c3Tree(-34+k*6+c3Hs(k,1,5)*2,12+c3Hs(k,2,5)*4,3+c3Hs(k,3,5)*2,k);
  for(const x of[-15,-3,9,15])lampPost(x,3.3,false);
  TOWN=c3M;c3M=c3New();return TOWN;}
-function renderSpecial(view){c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;
+function renderSpecial(view){surfTown=view.sc==='town';try{renderSpecial0(view)}finally{surfTown=false}}
+function renderSpecial0(view){c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;
  if(view.sc==='town'){const T=townMesh(),nt=view.env==='night'||view.env==='dusk';c3Env(view.env||'day');if(nt){for(const x of[-15,-3,9,15,21,27])c3Lamp(x,2.6,3.3,'#ffe0a0',4.5,1.1);townNight()}c3Cam(...view.cam);if(view.stage)view.stage(view.t||0);c3Sky(time);c3Show([],[T,c3D])}
  else if(view.sc==='set'){const E=c3Env(view.night?'night':'day');E.sky=[[14,10,22],[14,10,22]];E.fog=[14,10,22];E.fn=60;E.ff=200;E.stars=0;E.amb=view.night?[.3,.28,.36]:[.6,.56,.52];E.sun=view.night?[.12,.12,.18]:[.45,.42,.38];if(view.lamps)view.lamps();c3Cam(...view.cam);if(view.stage)view.stage(view.t||0);c3Sky(time);c3Show([],[c3D])}
  else{/* a dream: pink and gold, no ground to speak of (after Sprouts TV's c3Dream) */c3Env('gold');c3EN.sky=[c3C('#f078c0'),c3C('#f8e098')];c3EN.fog=c3C('#f8c8a8');c3EN.fn=14;c3EN.ff=60;c3EN.amb=[.8,.7,.7];
