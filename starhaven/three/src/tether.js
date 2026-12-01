@@ -41,7 +41,12 @@
     T.ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.42, 48), new THREE.MeshBasicMaterial({ color: '#e8d8ff', transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide })); T.ring.rotation.x = -Math.PI / 2; S.gfx.scene.add(T.ring);
   };
   // the sparks: each comes in from a direction round her, slowly then quickly; she must raise the shield as it arrives
-  T.start = function (n, speed, gap) { T.on = true; T.queue = n; T.speed = speed; T.gap = gap; T.nextT = 0.8; T.blocked = 0; T.missed = 0; T.sparks = []; T.shieldT = 0; T.cool = 0; };
+  // mixed (the third round): some sparks are his real thoughts, gold, to let through; some are the Iron King's glass
+  // whispering in his voice, dark, to shut out
+  T.start = function (n, speed, gap, mixed) { T.on = true; T.queue = n; T.total = n; T.speed = speed; T.gap = gap; T.nextT = 0.8; T.blocked = 0; T.missed = 0; T.sparks = []; T.shieldT = 0; T.cool = 0; T.mixed = !!mixed; T.heard = 0; T.shut = 0; T.whisperIn = 0; };
+  T.PATTERN = [0, 1, 0, 0, 1, 0, 1, 0, 0, 1];   // 1: his, 0: the glass
+  T.TRUE = ['...you\'re doing so well. I mean it...', '...gold. You\'re gold, all the way through...', '...I\'m right here. I\'m always right here...', '...when this is over I\'m taking you to see the north lights...'];
+  T.FALSE = ['...let me in, Wren. It\'s only me...', '...you can stop holding the wall now. You\'re safe...', '...tell me where the half is kept. I\'ll keep it safe...', '...they don\'t need you. Come north...', '...it\'s me. Open the door...', '...you trust my voice. Trust it...'];
   T.stop = function () { T.on = false; for (const s of T.sparks) S.gfx.scene.remove(s.g); T.sparks = []; if (T.ring) T.ring.material.opacity = 0; };
   T.THOUGHTS = ['...is she going to drink that or just hold it...', '...the left boot, she always leads with the left...', '...don\'t think about the sketchbook. Don\'t think about...', '...Garrick owes me four silver...', '...she has paint on her nose. Do I tell her...', '...hold, hold, she\'s doing well...'];
   T.tick = function (dt) {
@@ -56,16 +61,21 @@
     if ((I.take('paint') || I.take('attack') || I.take('interact')) && T.cool <= 0) {
       T.shieldT = 0.25; T.cool = 0.35; S.audio.sfx('chime');
       const hit = T.sparks.filter(s => !s.done && s.d < 2.2 && s.d > 0.8);
-      if (hit.length) for (const s of hit) { s.done = true; T.blocked++; S.fx.burst(s.g.position, ['#ffffff', '#c8a8ff', '#ffe8a0'], 14, 3, 0.2, { life: 0.4 }); S.gfx.scene.remove(s.g); S.story.event('tetherBlock'); }
+      if (hit.length) for (const s of hit) { s.done = true; S.fx.burst(s.g.position, s.his ? ['#ffe8a8', '#ffffff'] : ['#ffffff', '#c8a8ff', '#ffe8a0'], 14, 3, 0.2, { life: 0.4 }); S.gfx.scene.remove(s.g);
+        if (s.his) { T.shut++; S.story.event('tetherShut', T.TRUE[(T.shut - 1) % T.TRUE.length]); } else { T.blocked++; S.story.event('tetherBlock'); } }
       else if (!T.sparks.some(s => !s.done && s.d < 3.4)) S.story.event('tetherEarly');
     }
     // new sparks
     T.nextT -= dt; if (T.queue > 0 && T.nextT <= 0) { T.queue--; T.nextT = T.gap * (0.8 + Math.random() * 0.4);
-      const a = Math.random() * Math.PI * 2, g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), S.gfx.glow('#e8d8ff')); g.add(core); if (S.gfx.glowSprite) g.add(S.gfx.glowSprite('#a888ff', 1.4, 0.8));
-      S.gfx.scene.add(g); T.sparks.push({ g, a, d: 9, y: 0.6 + Math.random() * 1.6, done: false }); S.audio.sfx('word'); }
+      const his = T.mixed && T.PATTERN[(T.total - T.queue - 1) % T.PATTERN.length] === 1;
+      const a = Math.random() * Math.PI * 2, g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), S.gfx.glow(his ? '#fff4dc' : T.mixed ? '#2a1a40' : '#e8d8ff')); g.add(core); if (S.gfx.glowSprite) g.add(S.gfx.glowSprite(his ? '#ffd27a' : T.mixed ? '#5a3a8a' : '#a888ff', 1.4, 0.8));
+      if (T.mixed && !his) for (let k = 0; k < 3; k++) { const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), S.gfx.glow('#1a1030')); sh.position.set(Math.sin(k * 2.1) * 0.22, Math.cos(k * 2.1) * 0.22, 0); g.add(sh); }
+      S.gfx.scene.add(g); T.sparks.push({ g, a, his, d: 9, y: 0.6 + Math.random() * 1.6, done: false }); S.audio.sfx(his ? 'chime' : 'word'); }
     // move them in
     for (const s of T.sparks) { if (s.done) continue; s.d -= dt * T.speed * (s.d < 3 ? 1.6 : 1); s.g.position.set(p.pos.x + Math.sin(s.a) * s.d, p.pos.y + 0.8 + s.y * (s.d / 9), p.pos.z + Math.cos(s.a) * s.d);
       if (Math.random() < dt * 20) S.fx.mote(s.g.position, '#a888ff', 0.1, 0.3);
+      if (s.d <= 0.5 && T.mixed) { s.done = true; S.gfx.scene.remove(s.g); if (s.his) { T.heard++; S.fx.burst(V(p.pos.x, p.pos.y + 1.5, p.pos.z), ['#ffe8a8', '#ffffff'], 12, 2, 0.2, { life: 0.5 }); S.story.event('tetherHeard', T.TRUE[(T.heard - 1) % T.TRUE.length]); }
+        else { T.whisperIn++; S.fx.burst(V(p.pos.x, p.pos.y + 1.5, p.pos.z), ['#2a1a40', '#5a3a8a'], 14, 2, 0.2, { life: 0.5 }); S.cam.shake(0.4); S.story.event('tetherWhisper', T.FALSE[(T.whisperIn - 1) % T.FALSE.length]); } continue; }
       if (s.d <= 0.5) { s.done = true; T.missed++; S.gfx.scene.remove(s.g); S.fx.burst(V(p.pos.x, p.pos.y + 1.5, p.pos.z), ['#a888ff', '#ffffff'], 10, 2, 0.2, { life: 0.4 }); S.cam.shake(0.25); S.story.event('tetherMiss', T.THOUGHTS[(T.missed - 1) % T.THOUGHTS.length]); } }
     T.sparks = T.sparks.filter(s => !s.done);
     if (T.queue === 0 && !T.sparks.length) { T.on = false; if (T.ring) T.ring.material.opacity = 0; S.story.event('tetherRound'); }

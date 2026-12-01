@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const path = require('path');
       if (s.ch) await page.click('#choices .choice:nth-child(1)').catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(120); } return false; };
   // play a round: shield each spark as it reaches the ring, except the ones we choose to let through
   // a steady hand inside the page: each frame, raise the wall when a spark is in the ring (skipping the first n)
-  const play = async (letThrough) => { await ev(n => { let skip = n; const seen = new Set(); const T = SH.tether, orig = T.tick; T.tick = function (dt) { for (const s of T.sparks) if (!s.done && s.d < 1.6 && s.d > 1.0 && !seen.has(s)) { seen.add(s); if (skip > 0) skip--; else SH.input.press('paint'); } return orig(dt); }; T.orig = orig; }, letThrough || 0);
+  const play = async (letThrough) => { await ev(n => { let skip = n; const seen = new Set(); const T = SH.tether, orig = T.tick; T.tick = function (dt) { for (const s of T.sparks) if (!s.done && s.d < 1.6 && s.d > 1.0 && !seen.has(s)) { seen.add(s); if (skip === 'mixed') { if (!s.his) SH.input.press('paint'); } else if (skip > 0) skip--; else SH.input.press('paint'); } return orig(dt); }; T.orig = orig; }, letThrough || 0);
     await page.waitForTimeout(1500); await snap('spark'); const t0 = Date.now(); while (Date.now() - t0 < 90000 && await ev(() => SH.tether.on)) await page.waitForTimeout(100);
     await ev(() => { SH.tether.tick = SH.tether.orig; }); };
 
@@ -30,6 +30,11 @@ const { chromium } = require('playwright'); const path = require('path');
   await play(0);
   const r2 = await ev(() => ({ b: SH.tether.blocked, m: SH.tether.missed }));
   check('Held the wall in the fast round', r2.b >= 6, r2);
+  await advance(() => SH.tether.on && SH.story.tRound === 3, 40000);
+  check('The third round: his gold among the glass\'s whispers, in his voice', await ev(() => SH.story.tRound === 3 && SH.tether.mixed));
+  await play('mixed');
+  const r3 = await ev(() => ({ heard: SH.tether.heard, shut: SH.tether.shut, blocked: SH.tether.blocked, whisper: SH.tether.whisperIn }));
+  check('She lets every real thought through and shuts every whisper out', r3.heard >= 3 && r3.shut === 0 && r3.whisper === 0 && r3.blocked >= 5, r3);
   const end = await advance(() => document.getElementById('page').classList.contains('show') && /THE TETHER/.test(document.querySelector('#page h3').textContent), 60000);
   await snap('end');
   check('She pushes back; the Tether is done', end);

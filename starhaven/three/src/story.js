@@ -1954,8 +1954,8 @@
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: T.Y });
-    { const cp = cpFor('tether'); if (cp && cp.round === 2) { p.pos.set(c.x - 1.6, T.Y, c.z - 1.6); p.yaw = Math.PI * 0.85; cl.pos.set(c.x + 1.6, T.Y, c.z - 1.8); cl.yaw = -Math.PI * 0.75; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1;
-        await S.ui.fade(false); await lines([['mind', 'Again, from where we were. I push; you hold.', 'smile']]); await tetherRound(2); return; } }
+    { const cp = cpFor('tether'); if (cp && cp.round >= 2) { p.pos.set(c.x - 1.6, T.Y, c.z - 1.6); p.yaw = Math.PI * 0.85; cl.pos.set(c.x + 1.6, T.Y, c.z - 1.8); cl.yaw = -Math.PI * 0.75; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1;
+        await S.ui.fade(false); await lines([['mind', 'Again, from where we were. I push; you hold.', 'smile']]); await tetherRound(cp.round); return; } }
     await S.ui.page('CHAPTER 2 · THE TETHER', null, 'That night, on the flat roof of the Five\'s house, with the city lit below and a bottle of the plum stuff between two chairs.');
     p.pos.set(c.x - 1.6, T.Y, c.z - 1.6); p.yaw = Math.PI * 0.85; cl.pos.set(c.x + 1.6, T.Y, c.z - 1.8); cl.yaw = -Math.PI * 0.75; S.cam.snapBehind();
     S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1;
@@ -1971,30 +1971,37 @@
   }
   async function tetherRound(n) {
     const T = S.tether, p = A().player; St.tRound = n; p.control = false; p.vx = p.vz = 0;
-    S.ui.goal(n === 1 ? 'Shield your mind: raise the wall as each spark reaches you' : 'Hold the wall: he isn\'t going easy');
-    S.ui.tip('{paint} (or {attack}) just as a spark reaches the ring round you', 5500);
-    if (n === 1) T.start(4, 2.4, 2.2); else T.start(8, 3.2, 1.1);
+    S.ui.goal(n === 1 ? 'Shield your mind: raise the wall as each spark reaches you' : n === 2 ? 'Hold the wall: he isn\'t going easy' : 'Let his gold through; shut the dark out');
+    S.ui.tip(n === 3 ? 'Gold is Caelum: let it reach you. Dark, with glass in it, is the whisper: {paint} as it reaches the ring.' : '{paint} (or {attack}) just as a spark reaches the ring round you', 6000);
+    if (n === 1) T.start(4, 2.4, 2.2); else if (n === 2) T.start(8, 3.2, 1.1); else T.start(10, 2.8, 1.5, true);
   }
   async function tetherEvent(name, w) {
     const T = S.tether, p = A().player;
     if (name === 'tetherBlock' && !F.tBlock) { F.tBlock = 1; S.ui.toast('Blocked!'); return; }
     if (name === 'tetherEarly' && !F.tEarly) { F.tEarly = 1; S.ui.toast('Too early: wait until it reaches the ring'); return; }
     if (name === 'tetherMiss') { S.ui.toast('"' + w + '"'); return; }
+    if (name === 'tetherHeard') { S.ui.toast('Caelum: "' + w + '"'); return; }
+    if (name === 'tetherShut') { S.ui.toast('You shut out his real thought: "' + w + '"'); return; }
+    if (name === 'tetherWhisper') { S.ui.toast('A whisper, in his voice: "' + w + '"'); return; }
     if (name === 'tetherRound') {
-      const r = St.tRound, ok = r === 1 ? T.blocked >= 3 : T.blocked >= 6;
+      const r = St.tRound, ok = r === 1 ? T.blocked >= 3 : r === 2 ? T.blocked >= 6 : (T.whisperIn <= 1 && T.shut <= 1);
       await run(async () => {
-        if (!ok) { await lines([['mind', r === 1 ? 'Nearly. The wall has to be there when the thought arrives, not before and not after. Again.' : 'Too many got through. Again: I\'ll keep the plum stuff hostage.', 'smile']]); return; }
+        if (!ok) { await lines([['mind', r === 1 ? 'Nearly. The wall has to be there when the thought arrives, not before and not after. Again.' : r === 2 ? 'Too many got through. Again: I\'ll keep the plum stuff hostage.' : T.whisperIn > 1 ? 'It got in. It sounds like me; that\'s the whole trick. Listen for the glass in it. Again.' : 'You shut me out with it. I know: better too careful than not. But you\'ll need to know me. Again.', 'smile']]); return; }
         if (r === 1) await lines([['caelum', 'There. Did you feel that? Like a door shutting very quietly.', 'smile'], ['wren', 'It felt like a door shutting on your fingers.', 'fierce'], ['caelum', 'Close enough. Now I push.']]);
+        if (r === 2) await lines([['caelum', 'Good. Now the hard one, and the one that matters.', 'worry'], ['narr', 'He opens his hand. In it is a shard of black glass, cold enough that she can feel it from her chair.'],
+          ['caelum', 'Thane lent me this. It\'s his: the Iron King\'s. It listens, and it talks back. I\'m going to let it whisper at you, in my voice. And I\'ll send you some real thoughts too.', 'worry'],
+          ['caelum', 'Let mine through. They\'re gold. Shut the other out. If you can\'t tell us apart, nothing else I\'ve taught you will matter.', 'worry']]);
       });
       if (!ok) { await tetherRound(r); return; }
       if (r === 1) { cpPut('tether', { round: 2 }); await tetherRound(2); return; }
+      if (r === 2) { cpPut('tether', { round: 3 }); await tetherRound(3); return; }
       await run(tetherEnd); return;
     }
   }
   async function tetherEnd() {
     const T = S.tether, p = A().player, cl = A().npcs.find(n => n.id === 'caelum'), c = T.at(); T.stop(); p.control = true; cpClear();
     const mid = v3(c.x, T.Y + 1.4, c.z - 1.7); S.ui.cine(true); S.cam.move(v3(c.x - 0.5, T.Y + 1.7, c.z + 2.4), mid, v3(c.x - 0.3, T.Y + 1.6, c.z + 2.0), mid, 6, 38);
-    await lines([['caelum', 'Nothing. Not a whisper. You\'re a wall, Wren.', 'smile'], ['narr', 'And then, because it is open in both directions, she sends him one back.'],
+    await lines([['caelum', 'Nothing. Not a whisper. And every one of mine got home.', 'smile'], ['narr', 'He drops the shard over the parapet. Neither of them hears it land.'], ['narr', 'And then, because it is open in both directions, she sends him one back.'],
       ['caelum', '...That was rude.', 'shy'], ['wren', 'You said push.', 'smile'],
       ['caelum', 'Keep the wall up when you sleep. I mean it. If the Iron King\'s glass ever finds the Tether, it will whisper down it in a voice you trust. Mine, probably.', 'worry'],
       ['wren', 'Then how will I know it\'s you?', 'worry'], ['caelum', 'I\'ll knock first.', 'smile']]);
