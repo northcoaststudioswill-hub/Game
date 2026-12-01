@@ -10,7 +10,7 @@ module.exports = { query: '?', config, tests: [
     await t.hold('KeyS', 3);   // walk away south
     const r = await t.ev(() => { const h = greybox.kit.hero.state.pos, d = greybox.kit.dogs()[0].creature.pos; return Math.hypot(h.x - d.x, h.z - d.z); });
     t.ok(r < 4.5, 'kept up: ' + r.toFixed(2));
-    await t.step(5);
+    await t.step(8);   // a random bark (every 8-20 s) can hold the sit back a moment
     t.ok(await t.ev(() => { const a = greybox.kit.dogs()[0].creature.act; return a && a.name === 'sit'; }), 'sitting while she stands still');
   } },
   { name: 'tricks on V: sit, down, paw, beg, roll over, play dead, spin, speak; each with its pose', run: async (t) => {
