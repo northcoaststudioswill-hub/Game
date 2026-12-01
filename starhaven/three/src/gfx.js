@@ -53,6 +53,10 @@
     const cv = document.getElementById('gl');
     G.detect(); G.pickTier();
     const R = G.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: G.T.aa, powerPreference: 'high-performance' });
+    // a phone short of memory can take the picture away (the GPU context is lost): rather than a frozen frame, say so and
+    // start the page again where she was (the part, from its last checkpoint)
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); S.logError && S.logError('the picture was lost (webgl context)'); const f = document.getElementById('fade'); f.classList.add('on');
+      S.ui && S.ui.toast && S.ui.toast('The picture was lost. Starting again where you were...'); setTimeout(() => { const last = S.save && S.save.get().last; if (S.go && last && S.playing) S.go(last, true); else location.reload(); }, 1500); }, false);
     R.outputColorSpace = THREE.SRGBColorSpace;
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     G.scene = new THREE.Scene();

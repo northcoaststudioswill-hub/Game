@@ -16,6 +16,7 @@
     document.getElementById('start').onclick = start; titleMenu();
     // the menu's Restart this chapter / Chapters / Start over come back through a reload
     let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
+    { const sv = S.save.get(); if (!auto && sv.auto && Date.now() - (sv.autoAt || 0) < 120000) auto = sv.auto; if (sv.auto) S.save.put('auto', null); }   // the hand-off kept in the save too: a phone that will not keep session storage in a frame still goes straight on
     if (openCh) document.getElementById('chapters').hidden = false;
     if (auto) { S.ui.title(false); document.getElementById('fade').classList.add('on'); setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300); }   // on from one part to the next: straight on, the title never shows
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
@@ -31,6 +32,8 @@
   }
   S.start = start;
   // start partway through: a chapter from the list, or where you left off
+  // on to the next part: where, kept in the session and in the save (and as where CONTINUE goes), then the page starts over
+  S.go = function (target, reload) { try { sessionStorage.setItem('starhaven3d.autostart', target); } catch (e) {} S.save.put('auto', target); S.save.put('autoAt', Date.now()); if (target !== 'begin') S.save.put('last', target); if (reload) location.reload(); };
   async function startAt(jump) {
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));

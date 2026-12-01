@@ -206,7 +206,19 @@
     }
   };
   // she comes into the glade
+  // ---- the watchdog: the story must never hold her still with nothing happening. If it has kept control from her for a
+  // long while and nothing is on screen to wait for (no words, no choice, no page, no fade, no menu, no painting), it was
+  // stuck: control comes back to her, the camera back behind her, and what happened goes in the log (MENU, GAME, feedback)
+  let stuckT = 0;
+  function watchdog(dt) {
+    const p = A().player; if (!p) return; const B = document.body.classList, on = id => { const e = document.getElementById(id); return e && (e.classList.contains('show') || e.classList.contains('on')); };
+    const waiting = on('dialog') || on('page') || on('howto') || on('fade') || document.querySelectorAll('#choices .choice').length || S.paused || B.contains('titling') || document.querySelector('body > div[style*="inset:0"]') || St.step === 'end' || (St.step === 'tether' && S.tether && (S.tether.on || S.tether.active));   // (the Tether's rounds hold her still on purpose)
+    const held = (St.busy || !p.control) && !waiting; stuckT = held ? stuckT + dt : 0;
+    if (stuckT > (B.contains('cine') ? 40 : 20)) { stuckT = 0; S.logError && S.logError('watchdog: control given back at ' + St.step + ' (busy ' + St.busy + ', goal "' + document.getElementById('goal').textContent + '")');
+      St.busy = false; p.control = true; p.auto = null; if (p.state === 'scripted') p.state = 'free'; S.ui.cine(false); S.cam.endCine && S.cam.endCine(0.5); document.getElementById('fade').classList.remove('on'); S.ui.syncTalk && S.ui.syncTalk(); }
+  }
   St.tick = function (dt) {
+    watchdog(dt);
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
     S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id === 'ashyard' && S.ash.warden && S.ash.warden.aggro && !S.ash.warden.dead ? 'warden' : ar.id); S.audio.musicTick();   // each place its own music
@@ -339,7 +351,7 @@
     const rw = a.addNpc('rowan', 'rowan', topX, 0, -Math.PI / 2, { fixed: true }); rw.walkTo = { x: footX, z: 0 }; rw.fig.st.ikK = 1;   // feet planted on the top step from the first frame
     S.cam.move(v3(-6, 2.4, -6), v3(26, 17, 0), v3(-5, 1.8, -4.5), v3(5, 2.6, 0), fast ? 1.5 : 13, 44);
     St.rowanDown = setInterval(() => { rw.walkSpeed = (rw.pos.x > 12 ? 3.4 : 1.35) * (fast ? 6 : 1); }, 50);
-    const down = new Promise(res => { const chk = setInterval(() => { if (!rw.walkTo) { clearInterval(chk); res(); } }, 50); });
+    const down = new Promise(res => { const t0 = performance.now(); const chk = setInterval(() => { if (!rw.walkTo || performance.now() - t0 > (fast ? 6000 : 30000)) { clearInterval(chk); rw.walkTo = null; res(); } }, 50); });   // never wait forever: if something stands in his way, he is simply there
     await lines([['narr', 'Someone is coming down it. A long way up at first, small against the light, and then not small at all.']]);
     await down; clearInterval(St.rowanDown); rw.pos.x = footX; rw.fixed = true; rw.yaw = -Math.PI / 2; rw.home = rw.yaw;   // he stands on the bottom step, a little above them all
     S.cam.cine(v3(-1.5, 1.9, 5.5), v3(3, 2.1, 0), 40);
@@ -376,7 +388,7 @@
         ['wren', 'You took the names of everyone I love to find me.'],
         ['rowan', '...Yes. I did. I would rather you hated me than the Accord kept them.']]);
       // round the well to the foot of the Stair, and up it, side by side: Rowan a step ahead, not offering his hand
-      const rw = A().npcs.find(n => n.id === 'rowan'), fast = S.test && S.test.fast, goTo = (x, z, sp) => new Promise(res => { p.auto = { x, z }; p.autoSpeed = sp; const c = setInterval(() => { if (!p.auto) { clearInterval(c); res(); } }, 40); });
+      const rw = A().npcs.find(n => n.id === 'rowan'), fast = S.test && S.test.fast, goTo = (x, z, sp) => new Promise(res => { p.auto = { x, z }; p.autoSpeed = sp; const t0 = performance.now(); const c = setInterval(() => { if (!p.auto || performance.now() - t0 > 5000) { clearInterval(c); if (p.auto) { p.pos.x = x; p.pos.z = z; p.auto = null; } res(); } }, 40); });   // a villager in the way cannot hold the scene: after a few seconds she is there
       const sd = p.pos.z >= 0 ? 1 : -1;   // she takes the side she came from; he takes the other
       if (rw) { rw.fixed = true; rw.walkTo = { x: 2.7, z: -sd * 0.62 }; rw.walkSpeed = 1.2; }
       S.ui.cine(false); S.ui.cine(true); S.cam.move(v3(-3.5, 2.2, -6.5), v3(2.5, 1.4, 0), v3(1, 3.6, -8.5), v3(8, 4.2, 0), fast ? 1 : 9, 44);
@@ -992,7 +1004,7 @@
       ['wren', 'He means me.', 'worry'], ['caelum', 'He means you. Finish your drink, Wren. It\'s going to be a long war.', 'sad']]);
     S.ui.cine(false); await S.ui.fade(true);
     await S.ui.page('END OF CHAPTER 1 · ASHES', null, 'Four lamps lit, four names given back, a constellation on the wall, and a thread of light from her heart to his. The Dawn marches on Dusk. Next: the Interlude, the Ash Yard.');
-    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpAsh'); } catch (e) {}
+    S.go('jumpAsh');
     location.reload();
   }
 
@@ -1231,7 +1243,7 @@
     { id: 'house', part: 'jumpEvening', name: 'THE FIVE\'S HOUSE', lx: -6.5, z: 44, face: Math.PI / 2, label: 'GO IN to the Five\'s house' },
     { id: 'ring', part: 'jumpRing', name: 'THE TRAINING RING', lx: 11.5, z: 44, face: -Math.PI / 2, label: 'GO THROUGH to the Training Ring', arch: true }];
   St.DOORS = DOORS;
-  function toHub(next, from) { S.save.put('hub', { next, from }); cpClear(); try { sessionStorage.setItem('starhaven3d.autostart', 'jumpHub'); } catch (e) {} }
+  function toHub(next, from) { S.save.put('hub', { next, from }); cpClear(); S.go('jumpHub'); }
   St.jumpHub = () => run(hubBegin);
   async function hubBegin() {
     const a = A(), p = a.player, X = S.star.SX, sv = S.save.get(), hb = sv.hub || { next: 'jumpRing', from: 'ash' }, H = HUB[hb.next] || HUB.jumpRing;
@@ -1260,7 +1272,7 @@
     if (!F.hubTold) { F.hubTold = 1; await wait(1.2); S.ui.tip('The city is hers to walk. The {interact} door that glints is where she is wanted; the others can wait. {menu} opens the map.', 7000); }
   }
   async function hubDoor(d, state) {
-    if (state === 'next') { await S.ui.fade(true); S.save.put('hub', null); try { sessionStorage.setItem('starhaven3d.autostart', d.part); } catch (e) {} location.reload(); return; }
+    if (state === 'next') { await S.ui.fade(true); S.save.put('hub', null); S.go(d.part); location.reload(); return; }
     const say = { later: { wall: 'The North Gate is barred. The guard shakes his head: not tonight.', ash: 'The burned quarter. She has done enough there for now.', roofs: 'A ladder up the side of the house. Vesper would not like her up there without him.', library: 'The Library\'s door is shut. A card on it, in a small square hand: CLOSED FOR READING.', terrace: 'The stair to the terrace. Caelum is busy up there; she can hear him being patient with someone.', house: 'The Five\'s house. She will be back there tonight.', ring: 'The Ring\'s gate. Garrick is shouting at someone else in there.' },
       done: { wall: 'The North Gate. The glass on the stones has been swept up and the guard waves to her.', ash: 'The burned quarter, quiet now. Somebody has planted something in the ash.', roofs: 'The ladder to the roofs. One of Vesper\'s pigeons looks down at her from the top.', library: 'The Library. Through the door, Thane is arguing with a book.', terrace: 'The terrace stair. The Tether hums, faintly, with nothing in it.', house: 'The Five\'s house.', ring: 'The Ring. She can hear Garrick timing someone in the glass pit, and laughing.' } };
     await lines([['narr', (say[state] || say.later)[d.id] || '']]);

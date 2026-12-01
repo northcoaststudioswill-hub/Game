@@ -145,7 +145,7 @@
   }
   let confirmT = 0;
   function act(a) {
-    const go = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} location.reload(); };
+    const go = (k, v) => { if (k === 'starhaven3d.autostart' && S.go) return S.go(v, true); try { sessionStorage.setItem(k, v); } catch (e) {} location.reload(); };
     if ((a === 'restart' || a === 'chapters' || a === 'over') && M.confirm !== a) {   // anything that loses where she is asks twice
       M.confirm = a; S.audio.sfx('talk'); M.render(); clearTimeout(confirmT); confirmT = setTimeout(() => { M.confirm = null; if ($('menu').classList.contains('show')) M.render(); }, 3500); return; }
     M.confirm = null;

@@ -135,7 +135,8 @@
   }
   A.musicTick = function () {
     if (!ac || !A.on || !cur || !musGain) return; const sc = SCORES[cur]; if (!sc) return;
-    while (nextT < ac.currentTime + 0.5) {
+    if (nextT < ac.currentTime - 0.1) { const behind = Math.ceil((ac.currentTime - nextT) / sc.beat); step += behind; nextT += behind * sc.beat; }   // back from a pause (a locked screen, another app): skip the notes it missed, never try to play them all at once
+    let guard = 0; while (nextT < ac.currentTime + 0.5 && guard++ < 16) {
       const bar = Math.floor(step / 8), ch = sc.chords[bar % sc.chords.length];
       if (step % 8 === 0) for (const s of ch) { note(N(s), sc.beat * 8.4, 'sine', sc.padV, nextT); note(N(s) * 1.003, sc.beat * 8.4, sc.wave, sc.padV * 0.6, nextT); }   // the pad, slightly detuned
       const pl = sc.pulse || (A.combat > 0.5 ? 0.02 : 0); if (pl && (sc.pulse || step % 2 === 0 || sc.beat < 0.7)) note(N(ch[0] - 12), Math.min(sc.beat, 0.6) * 0.85, 'triangle', step % 4 === 0 ? pl * 1.5 : pl, nextT);   // a driving low pulse, for a fight
