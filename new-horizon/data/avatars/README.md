@@ -11,3 +11,9 @@ How it was made (`tests/avatar-convert/`):
    `{ meta, data, morphs, tex }` here.
 3. `build.py` inlines every file in this folder as `window.NH_AVATARS`; `src/avatar.js` rebuilds the skinned mesh and
    drives it from the game's own rig (people.js / rig.js) every frame.
+
+`noor.json` is built from Rocketbox `Adults/Female_Adult_11` (facial), with her dress re-tinted deep red and her skin
+warmed. `ila.json` is built from Rocketbox `Children/Female_Child_01` (facial), with her top re-tinted yellow, her hair
+darkened and her skin warmed; the game scales her to seven. Same MIT licence, same converter
+(`tests/avatar-convert/export.js <fbx> <out> <texture prefix>`); the re-tinting was done on the textures with Pillow
+before conversion.

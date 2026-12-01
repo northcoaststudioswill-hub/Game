@@ -433,7 +433,7 @@
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
     var res = { fringe: fringe, grime0: o.grime0 || 0, cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6, build: bn, stoop: B.stoop };
     // a realistic body over the rig, where one exists for this character (NH_AVATAR, Rocketbox)
-    var AVS = root.NH_AVATARS, avId = o.avatar || o.id; if (AVS && root.NH_AVATAR && AVS[avId] && o.avatar !== false && !o.child) { try { root.NH_AVATAR.attach(res, AVS[avId]); } catch (e) { if (root.console) console.warn('avatar', e); } }
+    var AVS = root.NH_AVATARS, avId = o.avatar || o.id; if (AVS && root.NH_AVATAR && AVS[avId] && o.avatar !== false) { try { root.NH_AVATAR.attach(res, AVS[avId]); } catch (e) { if (root.console) console.warn('avatar', e); } }
     return res;
   }
 
