@@ -159,6 +159,20 @@
       // gulls over the bay (the real kind), wheeling
       Td.birds = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (const sd of [-1, 1]) { const wg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); wg.position.x = sd * 0.42; g.add(wg); g.userData[sd] = wg; }
         scene.add(g); Td.birds.push({ g, cx: TX - 100 + (i % 3) * 70, cz: -40 + Math.floor(i / 3) * 40, r: 10 + (i * 7) % 14, y: 12 + (i * 5) % 10, sp: 0.25 + (i % 4) * 0.07, ph: i * 1.7 }); } }
+    // grass in tufts over the dunes and the headland, rocks along the tideline (one instanced mesh each)
+    { const tuft = new THREE.ConeGeometry(0.22, 0.9, 4); tuft.translate(0, 0.45, 0); const im = new THREE.InstancedMesh(tuft, new THREE.MeshToonMaterial({ color: '#5e8a40', gradientMap: S.gfx.gmap }), 2600); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(); let n = 0;
+      let sd = 12345; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 9000 && n < 2600; i++) { const x = -R + 6 + rnd() * 388, z = -R + 6 + rnd() * 388, lx = x, h = Td.height(TX + lx, z); if (h < 1.1 || h > 6 || inR(CITY, lx, z, 3) || seaAt(lx, z)) continue;
+        for (let k = 0; k < 5 && n < 2600; k++) { const ox = lx + Math.sin(i + k * 2) * 0.6, oz = z + Math.cos(i * 3 + k) * 0.6; ps.set(TX + ox, Td.height(TX + ox, oz) - 0.05, oz); e.set(Math.sin(i + k) * 0.3, i + k, Math.cos(i - k) * 0.3); q.setFromEuler(e); const s0 = 0.7 + ((i + k) % 5) * 0.15; sc.set(s0, s0, s0); m4.compose(ps, q, sc); im.setMatrixAt(n++, m4); } }
+      im.count = n; scene.add(im);
+      const rg = new THREE.DodecahedronGeometry(0.7, 0), rm = new THREE.InstancedMesh(rg, new THREE.MeshToonMaterial({ color: '#9a8a7a', gradientMap: S.gfx.gmap }), 120); n = 0;
+      for (let i = 0; i < 400 && n < 120; i++) { const a = i * 0.37, lx = Math.cos(a) * (shoreR(Math.atan2(Math.sin(a), Math.cos(a))) + 2 + (i % 5)), z = 10 + Math.sin(a) * (shoreR(a) + 2 + (i % 5)); if (inR(CITY, lx, z, 6) || inR(PIER, lx, z, 6) || seaAt(lx, z) || Math.abs(lx) > R - 4 || Math.abs(z) > R - 4) continue;
+        if (Td.BRIDGES.some(b => Math.hypot(lx - b.a[0], z - b.a[1]) < 6)) continue; ps.set(TX + lx, Td.height(TX + lx, z) - 0.2, z); e.set(i, i * 2, i * 3); q.setFromEuler(e); const s0 = 0.6 + (i % 4) * 0.4; sc.set(s0, s0 * 0.7, s0); m4.compose(ps, q, sc); rm.setMatrixAt(n++, m4); }
+      rm.count = n; scene.add(rm); }
+    // the old footpath up the headland to the lighthouse, fenced on the seaward side
+    { const P = [[-52, 124], [-40, 132], [-30, 141], [-21, 150], [-16, 157]]; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], len = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
+        for (let k = 0; k < len; k += 1.6) { const u = k / len, x = ax + (bx - ax) * u, z = az + (bz - az) * u, st = M(new THREE.CylinderGeometry(0.5, 0.55, 0.12, 6), '#d8ccb8', { ink: false }); put(st, x + Math.sin(k) * 0.3, z, Td.height(TX + x, z) + 0.04); }
+        for (let k = 0; k <= len; k += 3) { const u = k / len, x = ax + (bx - ax) * u + Math.cos(ang) * 1.6, z = az + (bz - az) * u - Math.sin(ang) * 1.6, po = M(new THREE.CylinderGeometry(0.07, 0.08, 1.1, 5), '#7a5a3a', { ink: false }); put(po, x, z, Td.height(TX + x, z) + 0.5); }
+        const rail = M(new THREE.BoxGeometry(0.06, 0.06, len), '#7a5a3a', { ink: false }); rail.rotation.y = ang; const mx = (ax + bx) / 2 + Math.cos(ang) * 1.6, mz = (az + bz) / 2 - Math.sin(ang) * 1.6; put(rail, mx, mz, Td.height(TX + mx, mz) + 0.95); } }
     // palms along the dunes
     { for (let i = 0; i < 70; i++) { const a = i * 0.73 + 0.4, rr = 136 + (i * 13) % 50, lx = Math.cos(a) * rr, z = 10 + Math.sin(a) * rr; if (Math.abs(lx) > R - 6 || Math.abs(z) > R - 6 || inR(CITY, lx, z, 4) || seaAt(lx, z)) continue;
         if (Td.height(TX + lx, z) > 3) continue; const g = new THREE.Group(); put(g, lx, z, null, a * 3);
