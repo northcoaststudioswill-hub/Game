@@ -1,0 +1,261 @@
+'use strict';
+// Starhaven (3D): Chapter 3's dungeon, the Hanging Vault: a drowned palace hung in the clouds over the Tide's harbour.
+// Built from data, floor by floor, the way a Zelda dungeon is: rooms (walls drawn round each, open where rooms meet),
+// gaps of sea between them (bridged with paint where the painted lines are, or filled by the Tide paint where a
+// channel runs dry), shell-sealed doors and the keys that open them, chests (the chart, the gull's eye, keys, sparks,
+// the Tide paint), rooms that seal behind her until their wardens are down, springs that heal and keep her place,
+// and stairs between floors. Each floor is its own space, far out east (x from 2800), floor level everywhere.
+(function (S) {
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+  const A = () => S.actors;
+  const X0 = 2800, DX = 260;   // floor n lives at x = X0 + n * DX
+  const Vt = S.vault = { X0, DX, built: {}, foes: [], streams: [], floor: 0, active: false };
+  Vt.inside = x => x >= X0 - 100;
+
+  // ---------------------------------------------------------------- the floors (local x, z; the floor's x added)
+  const FLOORS = [
+    { name: 'THE FLOODED HALL', sub: 'The Hanging Vault, the first floor', col: '#4a5a78', water: '#1a3a5a',
+      rooms: [{ id: 'gate', x0: -5, x1: 5, z0: 0, z1: 9 }, { id: 'hall', x0: -3.5, x1: 3.5, z0: 9, z1: 31 }, { id: 'atrium', x0: -9, x1: 9, z0: 31, z1: 49 },
+        { id: 'cistern', x0: -21, x1: -9, z0: 35, z1: 45 }, { id: 'alcove', x0: -21, x1: -15, z0: 46.6, z1: 52 }, { id: 'shell', x0: 9, x1: 19, z0: 36, z1: 44 }],
+      gaps: [{ id: 'f1hall', x0: -3.5, x1: 3.5, z0: 18, z1: 21, bridge: [-1.3, 1.3], spot: [0, 16.6] }, { id: 'f1dry', x0: -21, x1: -15, z0: 45, z1: 46.6, tide: true }],
+      column: [0, 40, 2.6],
+      doors: [{ id: 'f1shell', x: 9, z: 40, axis: 'x', half: 4, lock: 'shell' }],
+      chests: [{ id: 'f1chart', x: -19.5, z: 43, give: 'chart' }, { id: 'f1key', x: -19.5, z: 36.6, give: 'key' }, { id: 'f1spark', x: -18, z: 50.6, give: 'spark' }, { id: 'f1lore', x: 7.6, z: 47.6, give: 'lore', lore: 'f1' }],
+      fights: [{ room: 'hall', after: z => z > 22, foes: [['warden', -1.8, 27], ['warden', 1.8, 28.5]] }, { room: 'cistern', foes: [['warden', -14, 37], ['warden', -15, 43], ['gull', -12, 40]] }],
+      springs: [[0, 2.6], [-1, 46.2]], start: [0, 1.6, 0], stairs: [{ x: 17.6, z: 40, to: 1, label: 'GO UP the stair' }] },
+    { name: 'THE DRIFTING GARDENS', sub: 'The Hanging Vault, the second floor', col: '#4a6a5a', water: '#163a40',
+      rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 8 }, { id: 'isleA', x0: -6, x1: 6, z0: 11, z1: 21 }, { id: 'orchard', x0: -7, x1: 7, z0: 24, z1: 36 },
+        { id: 'glass', x0: 10, x1: 20, z0: 26, z1: 34 }, { id: 'captain', x0: -8, x1: 8, z0: 39, z1: 55 }, { id: 'exit', x0: -4, x1: 4, z0: 58, z1: 65 }],
+      gaps: [{ id: 'f2a', x0: -4, x1: 4, z0: 8, z1: 11, bridge: [-1.3, 1.3], spot: [0, 7] }, { id: 'f2b', x0: -6, x1: 6, z0: 21, z1: 24, bridge: [-1.3, 1.3], spot: [0, 20] },
+        { id: 'f2c', x0: 7, x1: 10, z0: 26, z1: 34, bridge: [28.7, 31.3], axis: 'x', spot: [6, 30] }, { id: 'f2d', x0: -7, x1: 7, z0: 36, z1: 39, bridge: [-1.3, 1.3], spot: [0, 35] },
+        { id: 'f2dry', x0: -4, x1: 4, z0: 55, z1: 58, tide: true }],
+      doors: [], chests: [{ id: 'f2eye', x: 18.4, z: 32.4, give: 'compass' }, { id: 'f2tide', x: 0, z: 52.6, give: 'tide', hidden: true }, { id: 'f2spark', x: -5.6, z: 34.6, give: 'spark' }],
+      fights: [{ room: 'orchard', foes: [['gull', -3, 30], ['gull', 3, 31], ['gull', 0, 34]] }, { room: 'glass', foes: [['warden', 15, 30]] }, { room: 'captain', after: z => z > 42, boss: true, foes: [['captain', 0, 50]] }],
+      springs: [[0, 2.4], [0, 41]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 0, at: [16, 40], label: 'GO DOWN the stair' }, { x: 0, z: 63.6, to: 2, label: 'GO UP into the library' }] } ];
+  Vt.FLOORS = FLOORS;
+  const fx = n => X0 + n * DX;
+  const save = () => S.save.get().vault || {}; const put = (k, v) => { const s = save(); s[k] = v; S.save.put('vault', s); };
+  const has = k => !!(save().has || {})[k];
+  Vt.has = has; Vt.state = save;
+  const give = k => { const h = save().has || {}; h[k] = 1; put('has', h); };
+  const flag = (k, id) => !!((save()[k] || {})[id]); const setFlag = (k, id) => { const o = save()[k] || {}; o[id] = 1; put(k, o); };
+
+  // ---------------------------------------------------------------- where she can stand
+  const inRect = (r, x, z, m) => x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m;
+  function gapOpen(g) { return g.tide ? flag('filled', g.id) : flag('bridged', g.id); }
+  function onBridge(g, lx, z) { if (!g.bridge) return false; return g.axis === 'x' ? (z > g.bridge[0] && z < g.bridge[1]) : (lx > g.bridge[0] && lx < g.bridge[1]); }
+  Vt.blocked = function (x, z) {
+    const n = Math.round((x - X0) / DX), F = FLOORS[n]; if (!F) return true; const lx = x - fx(n);
+    let inside = false; for (const r of F.rooms) if (inRect(r, lx, z, 0.35)) { inside = true; break; }
+    if (!inside) { let k = 0; for (const r of F.rooms) if (inRect(r, lx, z, -0.36) && ++k > 1) { inside = true; break; } }   // where two rooms meet, the seam between them is floor, not wall
+    if (!inside) { for (const g of F.gaps) if (inRect(g, lx, z, -0.4)) { inside = true; break; } }
+    if (!inside) return true;
+    for (const g of F.gaps) if (inRect(g, lx, z, 0) && !(gapOpen(g) && (g.tide || onBridge(g, lx, z)))) return true;
+    if (F.column && Math.hypot(lx - F.column[0], z - F.column[1]) < F.column[2]) return true;
+    for (const d of F.doors) if (!flag('opened', d.id) && (d.axis === 'x' ? Math.abs(lx - d.x) < 0.5 && Math.abs(z - d.z) < d.half : Math.abs(z - d.z) < 0.5 && Math.abs(lx - d.x) < d.half)) return true;
+    if (Vt.sealed && Vt.sealed.n === n && !inRect(Vt.sealed.r, lx, z, 0.35)) return true;   // a fight: the room's ways out are shut until it is won
+    return false;
+  };
+  Vt.height = () => 0;
+  Vt.camWall = (x, y, z) => y < 4.6 && Vt.blocked(x, z) && !(() => { const n = Math.round((x - X0) / DX), F = FLOORS[n]; if (!F) return false; const lx = x - fx(n); return F.gaps.some(g => inRect(g, lx, z, 0)); })();
+  Vt.floorAt = x => Math.round((x - X0) / DX);
+
+  // ---------------------------------------------------------------- building a floor
+  Vt.build = function (n) {
+    if (Vt.built[n]) return; const F = FLOORS[n], OX = fx(n), scene = new THREE.Group(); S.gfx.scene.add(scene); Vt.built[n] = { scene, chests: {}, doors: {}, gaps: {} };
+    const B = Vt.built[n], stone = S.gfx.texMat(F.col, 'stone', 3, 2), floorM = S.gfx.texMat(S.shade(F.col, 1.25), 'paving', 3, 3);
+    const add = (o, x, y, z, r) => { o.position.set(OX + x, y, z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    // floors and walls: a wall along every edge of every room, open wherever another room or a gap meets it
+    for (const r of F.rooms) {
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0), floorM); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; add(fl, (r.x0 + r.x1) / 2, 0.01, (r.z0 + r.z1) / 2);
+      const others = F.rooms.filter(o => o !== r).concat(F.gaps);
+      const edges = [['z', r.z0, r.x0, r.x1], ['z', r.z1, r.x0, r.x1], ['x', r.x0, r.z0, r.z1], ['x', r.x1, r.z0, r.z1]];
+      for (const [ax, at, a0, a1] of edges) {
+        let segs = [[a0, a1]];
+        for (const o of others) { const t = ax === 'z' ? (o.z0 <= at + 0.05 && o.z1 >= at - 0.05) : (o.x0 <= at + 0.05 && o.x1 >= at - 0.05); if (!t) continue;
+          const c0 = ax === 'z' ? o.x0 : o.z0, c1 = ax === 'z' ? o.x1 : o.z1; segs = segs.flatMap(([s0, s1]) => { const out = []; if (c0 > s0) out.push([s0, Math.min(s1, c0)]); if (c1 < s1) out.push([Math.max(s0, c1), s1]); return out.filter(q => q[1] - q[0] > 0.2); }); }
+        for (const [s0, s1] of segs) { const len = s1 - s0, h = 3.6, m = new THREE.Mesh(new THREE.BoxGeometry(ax === 'z' ? len : 0.5, h, ax === 'z' ? 0.5 : len), stone); m.castShadow = true; S.gfx.ink(m, 0.8);
+          add(m, ax === 'z' ? (s0 + s1) / 2 : at, h / 2, ax === 'z' ? at : (s0 + s1) / 2);
+          const cap = M(new THREE.BoxGeometry(ax === 'z' ? len + 0.1 : 0.62, 0.14, ax === 'z' ? 0.62 : len + 0.1), '#c8c0d8', { ink: false }); add(cap, ax === 'z' ? (s0 + s1) / 2 : at, h + 0.07, ax === 'z' ? at : (s0 + s1) / 2); }
+      }
+    }
+    // gaps: the sea far below, glinting; painted lines where a bridge can be; dry channels with sunk stepping stones
+    for (const g of F.gaps) {
+      const w = g.x1 - g.x0, d = g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2;
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: F.water, fog: false })); sea.rotation.x = -Math.PI / 2; add(sea, cx, -2.4, cz);
+      for (const [ex, ez, ew, ed] of [[cx, g.z0, w, 0.25], [cx, g.z1, w, 0.25]]) { if (g.axis === 'x') continue; const lip = M(new THREE.BoxGeometry(ew, 0.3, ed), '#2a2a3a', { ink: false }); add(lip, ex, -0.15, ez); }
+      const G = B.gaps[g.id] = {};
+      if (g.bridge) { const bw = g.bridge[1] - g.bridge[0], m = new THREE.Mesh(new THREE.PlaneGeometry(g.axis === 'x' ? w : bw, g.axis === 'x' ? bw : d), new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+        m.rotation.x = -Math.PI / 2; add(m, g.axis === 'x' ? cx : (g.bridge[0] + g.bridge[1]) / 2, 0.02, g.axis === 'x' ? (g.bridge[0] + g.bridge[1]) / 2 : cz); G.lines = m;
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(g.axis === 'x' ? w : bw, 0.12, g.axis === 'x' ? bw : d), S.gfx.glow('#ffe8a8', 0.85)); add(plank, m.position.x - OX, -0.04, m.position.z); plank.visible = false; G.plank = plank; }
+      if (g.tide) { G.stones = []; for (let i = 0; i < 4; i++) { const s = M(new THREE.CylinderGeometry(0.9, 1.0, 0.4, 10), '#6a7a8a', { inkW: 0.6 }); add(s, g.x0 + (i + 0.5) * w / 4, -1.6, cz); G.stones.push(s); }
+        const ch = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: '#8a7a6a', fog: false })); ch.rotation.x = -Math.PI / 2; add(ch, cx, -1.0, cz); G.dry = ch; }
+      gapLook(n, g);
+    }
+    if (F.column) { const [x, z, r] = F.column; const col = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 24, 28, 1, true), new THREE.MeshBasicMaterial({ color: '#6ab8e8', transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, fog: false })); add(col, x, 8, z); B.column = col;
+      const rim = M(new THREE.TorusGeometry(r + 0.2, 0.18, 6, 32), '#c8c0d8', { inkW: 0.6 }); rim.rotation.x = Math.PI / 2; add(rim, x, 0.12, z); }
+    for (const d of F.doors) { const g = new THREE.Group(); add(g, d.x, 0, d.z); B.doors[d.id] = g; const shell = M(new THREE.BoxGeometry(d.axis === 'x' ? 0.4 : d.half * 2, 3.2, d.axis === 'x' ? d.half * 2 : 0.4), '#6a8aa8', { inkW: 0.8 }); shell.position.y = 1.6; g.add(shell);
+      const seal = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 6, 18), S.gfx.glow('#ffe8f0')); seal.position.set(d.axis === 'x' ? -0.25 : 0, 1.7, d.axis === 'x' ? 0 : -0.25); seal.rotation.y = d.axis === 'x' ? Math.PI / 2 : 0; g.add(seal); g.visible = !flag('opened', d.id); }
+    for (const c of F.chests) { const g = new THREE.Group(); add(g, c.x, 0, c.z); B.chests[c.id] = g; const box = M(new THREE.BoxGeometry(1.0, 0.6, 0.7), '#5a3a2a', { inkW: 0.7 }); box.position.y = 0.3; g.add(box);
+      const lid = M(new THREE.BoxGeometry(1.04, 0.22, 0.74), '#7a4a2a', { inkW: 0.7 }); lid.position.set(0, 0.7, 0); g.add(lid); g.userData.lid = lid;
+      const band = M(new THREE.BoxGeometry(1.06, 0.08, 0.08), '#e8c070', { ink: false }); band.position.set(0, 0.62, 0.36); g.add(band); g.visible = !c.hidden || flag('revealed', c.id); if (flag('opened', c.id)) lid.rotation.x = -1.6; }
+    for (const [x, z] of F.springs) { const s = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), S.gfx.glow('#9fe8ff', 0.6)); s.rotation.x = -Math.PI / 2; add(s, x, 0.03, z); const gl = S.gfx.glowSprite('#9fe8ff', 2.4, 0.4); add(gl, x, 0.6, z); }
+    for (const st of F.stairs) { for (let k = 0; k < 4; k++) { const s = M(new THREE.BoxGeometry(1.6, 0.2, 0.5), '#c8c0d8', { inkW: 0.5 }); add(s, st.x + (st.to > n ? 0 : 0), 0.1 + k * 0.2, st.z + (st.to > n ? -0.6 + k * 0.5 : 0.6 - k * 0.5)); } const gl = S.gfx.glowSprite(st.to > n ? '#ffe8a8' : '#9fb8ff', 2, 0.5); add(gl, st.x, 1.6, st.z); }
+    // the Vault's light: cold, high up, the sea far below
+    if (S.gfx.tier >= 2) { const l = new THREE.PointLight('#9fc8ff', 1.4, 60, 1.2); add(l, 0, 12, 30); }
+  };
+  function gapLook(n, g) { const G = Vt.built[n] && Vt.built[n].gaps[g.id]; if (!G) return; const open = gapOpen(g);
+    if (G.plank) { G.plank.visible = open; G.lines.visible = !open; }
+    if (G.stones) { G.stones.forEach(s => { s.position.y = open ? -0.18 : -1.6; }); G.dry.material.color.set(open ? '#4a9ac8' : '#8a7a6a'); G.dry.position.y = open ? -0.3 : -1.0; } }
+
+  // ---------------------------------------------------------------- entering a floor
+  Vt.enter = function (n, at) {
+    Vt.build(n); Vt.floor = n; Vt.active = true; put('floor', n); const F = FLOORS[n], p = A().player, s = at || F.start;
+    p.pos.set(fx(n) + s[0], 0, s[1]); p.yaw = s[2] || 0; p.vx = p.vz = 0; S.cam.snapBehind();
+    Vt.thingsFor(n); S.ui.area(F.name, F.sub); S.ui.goal(goalText());
+    Vt.cp(); };
+  Vt.cp = function () { const p = A().player; put('cp', { n: Vt.floor, x: p.pos.x - fx(Vt.floor), z: p.pos.z }); };
+  function goalText() { const n = Vt.floor;
+    if (n === 0) return has('key') || flag('opened', 'f1shell') ? 'Open the shell door off the atrium' : 'Find a shell key: the cistern, west of the atrium';
+    if (n === 1) return has('tide') ? 'Fill the dry channel with the Tide paint, and go up' : 'Cross the gardens to the hall at the far end';
+    return ''; }
+  Vt.goalText = goalText;
+  // the things she can use on this floor, in the story's list
+  Vt.thingsFor = function (n) {
+    const St = S.story, F = FLOORS[n], OX = fx(n); St.things = St.things.filter(t => !/^v-/.test(t.id || ''));
+    for (const g of F.gaps) if (g.bridge && !flag('bridged', g.id)) St.things.push({ id: 'v-b-' + g.id, x: OX + g.spot[0], z: g.spot[1], r: 2.2, label: 'PAINT a bridge', fn: () => paintBridge(n, g) });
+    for (const d of F.doors) if (!flag('opened', d.id)) St.things.push({ id: 'v-d-' + d.id, x: OX + d.x - (d.axis === 'x' ? 1.1 : 0), z: d.z, r: 2.4, label: 'OPEN the shell door', fn: () => openDoor(n, d) });
+    for (const c of F.chests) if (!flag('opened', c.id) && (!c.hidden || flag('revealed', c.id))) St.things.push({ id: 'v-c-' + c.id, x: OX + c.x, z: c.z - 0.9, r: 2.0, label: 'OPEN the chest', fn: () => openChest(n, c) });
+    for (const st of F.stairs) St.things.push({ id: 'v-s-' + st.to + '-' + st.z, x: OX + st.x, z: st.z, r: 2.0, label: st.label, fn: () => takeStair(n, st) });
+    for (const [x, z] of F.springs) St.things.push({ id: 'v-w-' + x + z, x: OX + x, z, r: 1.6, label: 'DRINK from the spring', fn: async () => { const p = A().player; p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings(); S.audio.sfx('chime'); Vt.cp(); S.ui.toast('The water is cold, and sweet. Her place is kept here.'); } });
+  };
+  async function paintBridge(n, g) {
+    if (!S.flags.canPaint) return; const B = Vt.built[n].gaps[g.id]; S.audio.sfx('ward'); setFlag('bridged', g.id); gapLook(n, g);
+    S.fx.burst(B.plank.position.clone().setY(0.3), ['#fff0c0', '#ffd27a', '#c8a8ff'], 24, 3, 0.25, { life: 0.8 }); Vt.thingsFor(n); }
+  async function openDoor(n, d) {
+    const keys = save().keys || 0; if (keys < 1) { await S.ui.say('narr', 'A door of pale shell, sealed with a ring of light. It wants a shell key.'); return; }
+    put('keys', keys - 1); setFlag('opened', d.id); const g = Vt.built[n].doors[d.id]; S.audio.sfx('chime'); S.fx.burst(g.position.clone().setY(1.6), ['#ffe8f0', '#ffffff'], 24, 3, 0.25, { life: 0.7 });
+    const t0 = performance.now(); const sink = () => { const k = Math.min(1, (performance.now() - t0) / 700); g.position.y = -k * 3.4; if (k < 1) requestAnimationFrame(sink); else g.visible = false; }; sink(); Vt.thingsFor(n); S.ui.goal(goalText()); }
+  const GIFTS = { chart: ['THE VAULT\'S CHART', 'Every room of the Vault, drawn by someone who drowned here. The MAP shows it now.'], compass: ['THE GULL\'S EYE', 'A glass eye that turns toward any chest still shut. The MAP marks them.'],
+    key: ['A SHELL KEY', 'It opens one shell door.'], spark: ['A SPARK', 'A spark of her borrowed light, kept here two hundred years.'], lore: ['A PAGE OF THE TIDE', ''], tide: ['THE TIDE\'S PAINT', 'Sea-light, moving. Paint it along the ground: she can ride it, it pushes what stands in it, and it fills what has run dry.'],
+    pearl: ['AN INK PEARL', 'One more stroke of paint, for good.'] };
+  const LORE = { f1: 'The first Lord of the Tide did not trust the sea. "Thieves swim," he wrote. So he lifted his house out of the water and hung it in the clouds, full of the sea, and he stayed with it.' };
+  async function openChest(n, c) {
+    setFlag('opened', c.id); const g = Vt.built[n].chests[c.id], p = A().player; S.audio.sfx('creak');
+    const t0 = performance.now(); const op = () => { const k = Math.min(1, (performance.now() - t0) / 500); g.userData.lid.rotation.x = -1.6 * k; if (k < 1) requestAnimationFrame(op); }; op();
+    await new Promise(r => setTimeout(r, S.test && S.test.fast ? 80 : 550));
+    // the held-up moment: what it is, over her head, a fanfare
+    const item = S.gfx.glowSprite(c.give === 'tide' ? '#6ab8e8' : c.give === 'spark' ? '#ffe8a8' : '#fff4dc', 1.4, 0.95); item.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z); S.gfx.scene.add(item);
+    p.pose = 'hold-hand'; S.audio.sfx('word'); setTimeout(() => S.audio.sfx('chime'), 500); S.fx.burst(item.position.clone(), ['#ffe8a8', '#ffffff', '#9fe8ff'], 26, 2.5, 0.2, { life: 0.9 });
+    const [title, text] = GIFTS[c.give]; S.ui.area(title, '');
+    if (c.give === 'key') put('keys', (save().keys || 0) + 1);
+    else if (c.give === 'spark') S.story.spark && S.story.spark('vault:' + c.id);
+    else if (c.give === 'pearl') { give('pearl'); }
+    else give(c.give);
+    await S.ui.say('narr', c.give === 'lore' ? LORE[c.lore] : text);
+    if (c.give === 'tide') { S.paint.learn('tide'); await S.ui.say('narr', 'The PAINT button paints the chosen paint. Switch between them with ' + S.ui.btn('swap') + '.'); }
+    S.gfx.scene.remove(item); p.pose = null; Vt.thingsFor(n); S.ui.goal(goalText());
+  }
+  async function takeStair(n, st) {
+    if (st.to >= FLOORS.length) { await S.ui.say('narr', 'The stair goes on up, into the dark of the library. (The Vault\'s higher floors are still being built.)'); return; }
+    await S.ui.fade(true); Vt.clearFoes(); Vt.enter(st.to, st.at ? [st.at[0], st.at[1], Math.PI] : null); await S.ui.fade(false); }
+  Vt.clearFoes = function () { for (const w of A().wolves) if (w.vault && !w.gone) { w.dead = true; w.gone = true; S.gfx.scene.remove(w.g); if (w.shards) w.shards.forEach(s => S.gfx.scene.remove(s.m)); } Vt.foes = []; Vt.sealed = null; };
+
+  // ---------------------------------------------------------------- fights: the room shuts until they are down
+  function roomOf(n, lx, z) { return FLOORS[n].rooms.find(r => inRect(r, lx, z, 0.4)); }
+  function fightTick() {
+    const p = A().player, n = Vt.floor, F = FLOORS[n], lx = p.pos.x - fx(n);
+    if (Vt.sealed) { const live = Vt.foes.filter(w => !w.dead); if (!live.length) { setFlag('won', Vt.sealed.id); Vt.sealed = null; S.audio.sfx('chime'); S.ui.toast('The water falls away from the doors.'); S.ui.boss(null); Vt.cp();
+        if (Vt.sealedRoom === 'captain') { setFlag('revealed', 'f2tide'); const c = Vt.built[1].chests.f2tide; if (c) { c.visible = true; S.fx.burst(c.position.clone().setY(1), ['#6ab8e8', '#ffffff'], 30, 3, 0.25, { life: 1 }); } Vt.thingsFor(n); S.ui.goal('A chest, where the Captain stood'); } } return; }
+    F.fights.forEach((f, i) => { const id = n + ':' + i; if (flag('won', id)) return; const r = F.rooms.find(q => q.id === f.room); if (!r || !inRect(r, lx, p.pos.z, 0.6) || (f.after && !f.after(p.pos.z))) return;
+      Vt.sealed = { n, r, id }; Vt.sealedRoom = f.room; Vt.foes = f.foes.map(([k, x, z]) => spawn(k, fx(n) + x, z)); S.audio.sfx('rumble'); S.ui.toast(f.boss ? 'The water rises across the doors. Something big turns to look at her.' : 'The water rises across the doors.'); });
+  }
+
+  // ---------------------------------------------------------------- the drowned wardens (and their captain): armour full of seawater
+  function wardenModel(big) {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const metal = '#4a6a7a', dark = '#24343e';
+    const torso = M(new THREE.CylinderGeometry(0.42, 0.36, 0.9, 10), metal, { inkW: 0.8 }); torso.position.y = 1.15; body.add(torso);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), S.gfx.glow('#4ab8d8', 0.55)); belly.position.set(0, 1.1, 0.22); belly.scale.set(1, 1, 0.5); body.add(belly);
+    const helm = M(new THREE.CylinderGeometry(0.24, 0.28, 0.42, 10), metal, { inkW: 0.8 }); helm.position.y = 1.85; body.add(helm);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.05), S.gfx.glow('#9fe8ff')); visor.position.set(0, 1.88, 0.27); body.add(visor);
+    const shield = M(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 14), '#6a8aa8', { inkW: 0.9 }); shield.rotation.x = Math.PI / 2; shield.position.set(-0.15, 1.15, 0.5); body.add(shield);
+    const arm = M(new THREE.BoxGeometry(0.16, 0.8, 0.16), dark, { inkW: 0.6 }); arm.position.set(0.5, 1.2, 0); body.add(arm);
+    const blade = M(new THREE.BoxGeometry(0.08, 1.0, 0.18), '#a8b8c8', { inkW: 0.5 }); blade.position.set(0, -0.6, 0.1); arm.add(blade);
+    const legs = [-1, 1].map(sd => { const l = M(new THREE.BoxGeometry(0.2, 0.7, 0.24), dark, { inkW: 0.6 }); l.position.set(sd * 0.18, 0.35, 0); body.add(l); return l; });
+    if (big) g.scale.setScalar(1.45); g.userData = { body, arm, shield, legs, visor, belly }; return g;
+  }
+  function spawn(kind, x, z) {
+    if (kind === 'gull') { const w = S.roofs.spawn(0, z, { y: () => 0, clamp: (xx, zz) => Vt.blocked(xx, zz) ? [x, z] : [xx, zz], foes: () => Vt.foes }, x); w.vault = true; return w; }
+    const big = kind === 'captain', g = wardenModel(big); S.gfx.scene.add(g);
+    const hp = big ? 14 : 5, w = { id: 'w' + A().wolves.length, kind: big ? 'captain' : 'drowned', mod: Vt, g, pos: V(x, 0, z), yaw: Math.PI, hp, maxHp: hp, state: 'rise', t: 0, st: 0, aggro: true, aimY: big ? 1.7 : 1.2, size: big ? 1.4 : 1, h: big ? 2.6 : 1.9, vault: true, guard: true, boss: big, name: big ? 'THE WARDEN CAPTAIN' : null };
+    S.fx.burst(V(x, 0.3, z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 24, 3, 0.3, { up: 2, life: 0.8, grav: 4 }); S.audio.sfx('ashRise'); if (big) S.ui.boss(w);
+    A().wolves.push(w); return w;
+  }
+  Vt.updateFoe = function (w, dt) {
+    const p = A().player, g = w.g, U = g.userData; w.t += dt; const el = w.t - w.st; w.parryWin = false;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), big = w.kind === 'captain', reach = big ? 2.6 : 1.9;
+    if (w.state === 'dead') { const k = Math.min(1, el / 0.8); g.scale.setScalar((big ? 1.45 : 1) * (1 - k * 0.8)); g.position.y = -k * 0.8; if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 0.5, w.pos.z), '#9fe8ff', 0.3, 0.6); if (el > 0.8 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
+    if (w.state === 'fall') { g.position.y -= dt * 9; g.rotation.x += dt * 2; if (el > 0.8) { w.dead = true; w.gone = true; S.gfx.scene.remove(g); S.audio.sfx('thud'); } return; }   // washed off into the sea
+    let sp = 0;
+    if (w.state === 'rise') { g.position.y = -1.6 + Math.min(1, el / 0.8) * 1.6; if (el > 0.8) { w.state = 'stalk'; w.st = w.t; } }
+    else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 4, dt); if (d > reach - 0.3) sp = big ? 2.0 : 2.3;
+      if (d < reach + 0.3 && el > 0.8 && !A().wolves.some(q => q !== w && q.vault && !q.dead && (q.state === 'windup' || q.state === 'swing'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, big ? 0.9 : 0.75); S.audio.sfx('growl'); } }
+    else if (w.state === 'windup') { const wu = (big ? 0.9 : 0.75) * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 8, dt); U.arm.rotation.x = -Math.min(1, el / wu) * 2.4; if (el > wu - 0.25) w.parryWin = true;
+      if (el > wu) { w.state = 'swing'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); } }
+    else if (w.state === 'swing') { if (el < 0.1) w.parryWin = true; U.arm.rotation.x = -2.4 + Math.min(1, el / 0.18) * 3.4; if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 5 * dt; w.pos.z += Math.cos(w.yaw) * 5 * dt; }
+      if (!w.hitDone && el > 0.12) { w.hitDone = true; if (d < reach && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.3 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
+      if (el > 0.6) { w.state = 'stalk'; w.st = w.t; U.arm.rotation.x = 0; } }
+    else if (w.state === 'stuck' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.88; w.kz = (w.kz || 0) * 0.88; U.body.rotation.z = Math.sin(w.t * 26) * (w.state === 'stuck' ? 0.12 : 0.06);
+      if (w.state === 'stuck' && Math.random() < 0.5) S.fx.mote(V(w.pos.x, 1.6 * w.size, w.pos.z), '#ffffff', 0.4, 0.8);   // steam: the ward has boiled it
+      if (el > (w.state === 'stuck' ? 1.6 : 0.3)) { w.state = 'stalk'; w.st = w.t; U.body.rotation.z = 0; } }
+    if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
+    // the tide carries it; past an edge, it is gone into the sea
+    for (const s of Vt.streams) if (onStream(s, w.pos.x, w.pos.z)) { w.pos.x += s.dx * 7 * dt; w.pos.z += s.dz * 7 * dt; if (w.state === 'stalk' || w.state === 'windup') { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } }
+    if (Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
+      const back = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; }
+    g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.x = sp ? Math.sin(w.t * 9 + i * Math.PI) * 0.5 : 0; });
+    U.visor.material.color.set(w.state === 'windup' ? '#ffffff' : '#9fe8ff');
+  };
+  Vt.onParry = function (w, p) { w.state = 'stuck'; w.st = w.t + 0.4; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; };
+  Vt.hurt = function (w, dmg, nx, nz, o) {
+    o = o || {}; if (w.dead || w.state === 'rise' || w.state === 'fall') return false;
+    const front = -(nx * Math.sin(w.yaw) + nz * Math.cos(w.yaw)) > 0.35;
+    if (front && w.state !== 'stuck' && w.state !== 'hurt' && !o.ward && !o.ctr && !o.fin) {   // the shield takes it, with a splash: get round it, or boil it with a ward
+      S.audio.sfx('clang'); S.fx.burst(V(w.pos.x + Math.sin(w.yaw) * 0.6, 1.2 * w.size, w.pos.z + Math.cos(w.yaw) * 0.6), ['#9fe8ff', '#ffffff'], 10, 3, 0.15, { life: 0.3 });
+      if (!Vt.toldShield) { Vt.toldShield = 1; S.ui.tip('Its shield takes cuts from the front. Get round it, or {paint} a ward in its way to boil it.', 5500); } return false; }
+    if (o.ward) { w.state = 'stuck'; w.st = w.t; dmg = Math.max(dmg, 2); }
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, 1.1 * w.size, w.pos.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 12, 3, 0.2, { life: 0.4 });
+    if (w.boss) S.ui.boss(w);
+    if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('crumble'); if (S.cam.lock === w) S.cam.lock = null; if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 0.8); S.cam.shake(1); } return true; }
+    if (w.state !== 'stuck') { w.state = 'hurt'; w.st = w.t; } w.kx = nx * 3; w.kz = nz * 3; return true;
+  };
+
+  // ---------------------------------------------------------------- the Tide paint: a moving stroke of sea-light along the ground
+  function onStream(s, x, z) { const rx = x - s.x, rz = z - s.z, a = rx * s.dx + rz * s.dz, b = rx * -s.dz + rz * s.dx; return a > 0 && a < s.len && Math.abs(b) < 0.9; }
+  Vt.paintTide = function (p) {
+    const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), len = 8, s = { x: p.pos.x - dx * 0.5, z: p.pos.z - dz * 0.5, dx, dz, len, t: 0, life: 5 };
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, len, 1, 16), new THREE.MeshBasicMaterial({ color: '#6ab8e8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, p.yaw, 0); m.position.set(s.x + dx * len / 2, (p.pos.y || 0) + 0.05, s.z + dz * len / 2); S.gfx.scene.add(m); s.m = m; Vt.streams.push(s);
+    S.audio.sfx('ward'); S.fx.burst(V(p.pos.x, p.pos.y + 0.3, p.pos.z), ['#6ab8e8', '#ffffff', '#9fe8ff'], 18, 3, 0.2, { life: 0.5 });
+    // a dry channel it runs through fills, and its stones come up
+    const n = Vt.floor, F = FLOORS[n]; if (F) for (const g of F.gaps) if (g.tide && !flag('filled', g.id)) { for (let k = 0; k <= 16; k++) { const x = s.x + dx * len * k / 16, z = s.z + dz * len * k / 16; if (inRect(g, x - fx(n), z, -0.3)) { setFlag('filled', g.id); gapLook(n, g); S.audio.sfx('rumble'); S.ui.toast('The channel fills; the stones rise.'); S.story.spark && S.story.spark('vault:fill:' + g.id); break; } } }
+  };
+  Vt.tick = function (dt) {
+    if (!Vt.active) return; const p = A().player;
+    for (const s of Vt.streams) { s.t += dt; const k = s.t < 0.3 ? s.t / 0.3 : s.t > s.life - 0.8 ? Math.max(0, (s.life - s.t) / 0.8) : 1; s.m.material.opacity = 0.55 * k; s.m.material.color.setHSL(0.55, 0.7, 0.55 + Math.sin(S.now * 6) * 0.06);
+      if (Math.random() < dt * 30) S.fx.mote(V(s.x + s.dx * Math.random() * s.len, 0.15, s.z + s.dz * Math.random() * s.len), '#9fe8ff', 0.15, 0.6);
+      if (p.control && !p.air && onStream(s, p.pos.x, p.pos.z)) { const nx = p.pos.x + s.dx * 7 * dt, nz = p.pos.z + s.dz * 7 * dt; if (!Vt.blocked(nx, nz)) { p.pos.x = nx; p.pos.z = nz; } } }   // she rides it
+    for (const s of Vt.streams.filter(q => q.t >= q.life)) S.gfx.scene.remove(s.m); Vt.streams = Vt.streams.filter(q => q.t < q.life);
+    fightTick();
+  };
+
+  // ---------------------------------------------------------------- the paint palette: Ward, and whatever she has found
+  const P = S.paint = { list: ['ward'], i: 0 };
+  P.load = () => { P.list = ['ward'].concat(has('tide') ? ['tide'] : []); P.i = Math.min(P.i, P.list.length - 1); P.show(); };
+  P.learn = k => { if (!P.list.includes(k)) P.list.push(k); P.i = P.list.indexOf(k); P.show(); };
+  P.current = () => P.list[P.i] || 'ward';
+  P.cycle = d => { if (P.list.length < 2) return false; P.i = (P.i + d + P.list.length) % P.list.length; S.audio.sfx('ui'); P.show(); S.ui.toast((P.current() === 'tide' ? 'TIDE' : 'WARD') + ' paint'); return true; };
+  P.show = () => { const b = document.querySelector('#touch .btn[data-act="paint"] .bl'); if (b) b.textContent = P.current() === 'tide' ? 'TIDE' : 'PAINT'; document.body.classList.toggle('paint-tide', P.current() === 'tide'); };
+  P.cast = p => { if (P.current() === 'tide') Vt.paintTide(p); else S.ash.paintWard(p); };
+})(window.SH);

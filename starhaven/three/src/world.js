@@ -23,7 +23,9 @@
   W.inLib = x => x >= 1400 && x < 1700;
   W.inRoofs = x => x >= 1700 && x < 2000;
   W.inWall = x => x >= 2000 && x < 2300;
-  W.inHouse = x => x >= 2300;   // the Five's house, the common room
+  W.inHouse = x => x >= 2300 && x < 2700;
+  W.inVault = x => x >= 2700;   // Chapter 3's Hanging Vault, its floors further east again
+  W.VAULT_AREA = { id: 'vault', name: 'THE HANGING VAULT', sub: 'A drowned palace in the clouds', hour: 'starhaven' };   // the Five's house, the common room
   W.HOUSE_AREA = { id: 'house', name: 'THE FIVE\'S HOUSE', sub: 'The common room, the hearth, the last night', hour: 'library' };   // the north wall, the siege
   W.WALL_AREA = { id: 'wall', name: 'THE NORTH WALL', sub: 'Night, and the glass coming up the north face', hour: 'night' };   // the rooftops of Starhaven by night
   W.ROOFS_AREA = { id: 'roofs', name: 'THE ROOFTOPS', sub: 'Starhaven by night, roof to roof behind the spymaster', hour: 'night' };     // the Library, further again
@@ -32,7 +34,7 @@
   W.ASH_AREA = { id: 'ashyard', name: 'THE ASH YARD', sub: 'The burned quarter, where the ash gets up and walks', hour: 'ash' };
   W.inUmbra = z => z < -150;  // and the Umbra the other way (it runs from about -460 to -230)
   W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
-  W.areaAt = (x, z) => W.inHouse(x) ? W.HOUSE_AREA : W.inWall(x) ? W.WALL_AREA : W.inRoofs(x) ? W.ROOFS_AREA : W.inLib(x) ? W.LIB_AREA : W.inRing(x) ? W.RING_AREA : W.inAsh(x) ? W.ASH_AREA : W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.areaAt = (x, z) => W.inVault(x) ? W.VAULT_AREA : W.inHouse(x) ? W.HOUSE_AREA : W.inWall(x) ? W.WALL_AREA : W.inRoofs(x) ? W.ROOFS_AREA : W.inLib(x) ? W.LIB_AREA : W.inRing(x) ? W.RING_AREA : W.inAsh(x) ? W.ASH_AREA : W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
@@ -46,6 +48,7 @@
     const r = S.clamp((f - 0.25) / 0.25, 0, 1); return top(k) + (k + 1 < s.n ? s.rise * r * r * (3 - 2 * r) : 0); };
   W.height = function (x, z) {
     if (W.stair && x < 700) { const h = W.stairAt(x, z); if (h != null) return h; }
+    if (x >= 2700) return S.vault.height(x, z);
     if (x >= 2300) return S.house.height(x, z);
     if (x >= 2000) return S.wall.height(x, z);
     if (x >= 1700) return S.roofs.height(x, z);
@@ -86,7 +89,8 @@
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
-    if (W.inHouse(x)) { const c = S.house.clamp(x, z); x = c[0]; z = c[1]; }
+    if (W.inVault(x)) { /* the Vault's rooms hold her (see W.blocked) */ }
+    else if (W.inHouse(x)) { const c = S.house.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inWall(x)) { const c = S.wall.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inRoofs(x)) { const c = S.roofs.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inLib(x)) { const c = S.lib.clamp(x, z); x = c[0]; z = c[1]; }
@@ -102,6 +106,7 @@
   // the walls the camera must stay inside that are not colliders: rooms, the Library's drum and its floors, the burned
   // quarter's ruins; a point in them stops the camera's ray, so it comes in close instead of going through
   W.camWall = function (x, y, z) {
+    if (W.inVault(x)) return S.vault.camWall(x, y, z);
     if (W.inHouse(x)) { const lx = x - S.house.HX; return Math.abs(lx) > 7.6 || Math.abs(z) > 5.6 || y > 4.7; }
     if (W.inLib(x)) { const L = S.lib, lx = x - L.LX, r = Math.hypot(lx, z); if (r > 10.2) return true; const above = L.LVY[L.lvl + 1]; return above != null && r > 7.1 && y > above - 0.35; }
     if (W.inAsh(x) && S.ash.blocked) return y < 5 && S.ash.blocked(x, z);
@@ -272,7 +277,7 @@
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
-  W.blocked = (x, z) => W.inHouse(x) || W.inWall(x) || W.inRoofs(x) ? false : W.inLib(x) ? S.lib.blocked(x, z) : W.inRing(x) ? false : W.inAsh(x) ? S.ash.blocked(x, z) : W.inStar(x) ? (S.star.roofOn && !S.star.onRoof(x, z)) : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
+  W.blocked = (x, z) => W.inVault(x) ? S.vault.blocked(x, z) : W.inHouse(x) || W.inWall(x) || W.inRoofs(x) ? false : W.inLib(x) ? S.lib.blocked(x, z) : W.inRing(x) ? false : W.inAsh(x) ? S.ash.blocked(x, z) : W.inStar(x) ? (S.star.roofOn && !S.star.onRoof(x, z)) : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));

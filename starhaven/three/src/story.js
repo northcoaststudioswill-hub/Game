@@ -1166,6 +1166,32 @@
   const cpClear = () => S.save.put('cp', null);
   St.cpClear = cpClear;
 
+  // ---------------------------------------------------------------- Chapter 3 · the Hanging Vault (being built)
+  // At night she paints her way up from the Tide's harbour into the Vault hung in the clouds, with the one of the Five
+  // she is closest to beside her. For now the chapter opens straight at the Vault's door.
+  const FIVE5 = ['caelum', 'garrick', 'iris', 'thane', 'vesper'];
+  St.closest = function () {   // who she has spent the most of herself on: the evening, their scene in the city, the letter home
+    const sv = S.save.get(), b = sv.bonds || {}, met = sv.hubMet || {}, score = {}; FIVE5.forEach(k => score[k] = (b[k] ? 3 : 0));
+    const streetOf = { jumpRing: 'iris', jumpLib: 'garrick', jumpTether: 'thane', jumpRoofs: 'iris', jumpWall: 'vesper', jumpEvening: 'caelum' }; for (const k in met) if (streetOf[k]) score[streetOf[k]] += 1;
+    const best = Math.max(...FIVE5.map(k => score[k])); const top = FIVE5.filter(k => score[k] === best); return top.includes('caelum') ? 'caelum' : top[0]; };
+  St.jumpVault = () => run(vaultBegin);
+  async function vaultBegin() {
+    const a = A(), p = a.player; S.save.reach('jumpVault'); St.step = 'vault'; St.forceHour = 'starhaven'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings(); S.paint.load();
+    S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.vault = 1;
+    const who = St.closest(); let c = a.npcs.find(n => n.id === who); if (!c) c = a.addNpc(who, who, 0, 0, 0); Object.assign(c, { hidden: false, fixed: false, pose: null, talk: null, walkTo: null, follow: true }); St.vaultMate = c;
+    const sv = S.save.get().vault || {}, cp = sv.cp;
+    if (!cp) await S.ui.page('CHAPTER 3 · THE HANGING VAULT', null, 'The Tide House will not give its half of the oldest text. So at night, from the harbour, she paints her way up into the clouds, to the drowned palace the first Lord of the Tide hung there two hundred years ago. ' + (S.ui.NAMES[who] || who) + ' comes with her.');
+    S.vault.enter(cp ? cp.n : 0, cp ? [cp.x, cp.z, 0] : null); c.pos.set(p.pos.x - 1.2, 0, p.pos.z - 1.2); S.ui.cine(false); S.cam.endCine(0.01); S.cam.snapBehind();
+    await S.ui.fade(false);
+    if (!cp) { await lines([[who, { caelum: 'Two hundred years, and no one has been up here. I can hear the sea in the walls.', garrick: 'Right. Rooms full of drowned men in armour. My favourite.', iris: 'It feels wrong in here. Old, and angry, and very, very wet.', thane: 'I came here once, before it went up. The Lord of the Tide was a frightened man. This is what frightened men build.', vesper: 'Quiet. Something in here is still on watch.' }[who], 'worry'],
+      ['narr', 'Somewhere above, very faintly, a great deal of water is turning in the dark.']]); S.ui.tip('Chests hold the Vault\'s secrets: its chart, shell keys for the shell doors, and more. {interact} opens; drink at the springs to heal and keep your place.', 7000); }
+    S.ui.goal(S.vault.goalText());
+  }
+
   // ---------------------------------------------------------------- painting puzzles: Eclipse glass over something
   // forgotten; her ward melts it; then she paints what it hid back into being. Each wakes a spark.
   const PUZ = {

@@ -1,0 +1,84 @@
+// Chapter 3, the Hanging Vault, played through as a player would: the bridge over the flooded hall; the hall's wardens
+// (a front cut turned on the shield, a ward boils them); the cistern (sealed until won), the chart and a shell key;
+// the shell door; up the stair; the gardens' bridges, the gulls, the glasshouse and the gull's eye; the Warden
+// Captain; the Tide paint from its chest; the paint switched on the D-pad; the dry channel filled and crossed; back
+// down for the alcove's chest past the first floor's dry channel. CONTINUE comes back to the Vault.
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const out = process.argv[2] || '.'; const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
+  const errs = []; page.on('pageerror', e => errs.push(String(e))); await page.route(/fonts\./, r => r.abort());
+  const FILE = 'file://' + path.resolve(__dirname, '..', 'starhaven3d.html'); await page.goto(FILE); await page.waitForTimeout(1200);
+  const ev = (f, a) => page.evaluate(f, a); const results = []; let shot = 0;
+  const check = (name, ok, extra) => { results.push(!!ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? ' ' + JSON.stringify(extra) : '')); };
+  const snap = async n => { await page.waitForTimeout(250); await page.screenshot({ path: `${out}/vault-${String(shot++).padStart(2, '0')}-${n}.png` }); };
+  const advance = async (cond, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 60000)) { if (await ev(cond).catch(() => false)) return true;
+      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') || document.getElementById('howto').classList.contains('show') })).catch(() => ({}));
+      if (s.ch) await page.click('#choices .choice:nth-child(1)').catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(110); } return false; };
+  const free = () => advance(() => !SH.story.busy && SH.actors.player.control && !document.getElementById('dialog').classList.contains('show'), 30000);
+  const tp = (x, z, yaw) => ev(([x, z, yaw]) => { const p = SH.actors.player, X = SH.vault.X0 + SH.vault.floor * SH.vault.DX; p.pos.set(X + x, 0, z); if (yaw != null) p.yaw = yaw; SH.cam.snapBehind(); }, [x, z, yaw]);
+  const use = async (x, z) => { await tp(x, z); await page.waitForTimeout(200); const lab = await ev(() => (SH.story.nearest() || {}).label || ''); await ev(() => SH.story.interact()); await page.waitForTimeout(200); await free(); return lab; };
+  const clear = async () => { for (let i = 0; i < 60 && await ev(() => !!SH.vault.sealed); i++) { await ev(() => { const p = SH.actors.player; p.hp = 9; p.inv = 2; for (const w of SH.vault.foes) if (!w.dead && w.state !== 'rise' && w.state !== 'climb') { w.yaw = Math.atan2(p.pos.x - w.pos.x, p.pos.z - w.pos.z) + Math.PI; SH.actors.hurtWolf(w, 9, 0, 1, { fin: true }); if (w.state === 'shattered') w.broken = true; } }); await page.waitForTimeout(250); } return ev(() => !SH.vault.sealed); };
+
+  await ev(() => { localStorage.removeItem('starhaven3d.save'); SH.test.fast = true; SH.settings.textSpeed = 'instant'; SH.startAt('jumpVault'); });
+  await advance(() => SH.story.step === 'vault' && !SH.story.busy && SH.actors.player.control, 60000);
+  check('Chapter 3 opens at the Vault, the one she is closest to beside her', await ev(() => SH.vault.floor === 0 && !!SH.story.vaultMate && !SH.story.vaultMate.hidden));
+  await snap('gate');
+  // the hall: a gap; paint the bridge; cross
+  check('The flooded hall: a gap of sea she cannot cross', await ev(() => SH.world.blocked(SH.vault.X0, 19.5)));
+  const bl = await use(0, 16.6); check('PAINT a bridge across it', /PAINT a bridge/.test(bl) && await ev(() => !SH.world.blocked(SH.vault.X0, 19.5)), { bl });
+  // the hall's wardens: a cut on the shield turns aside; a ward boils one
+  await tp(0, 23, 0); await page.waitForTimeout(600);
+  check('Past the bridge the room seals; two drowned wardens rise', await ev(() => !!SH.vault.sealed && SH.vault.foes.filter(w => w.kind === 'drowned').length === 2));
+  await page.waitForTimeout(900); await snap('wardens');
+  const front = await ev(() => { const w = SH.vault.foes.find(q => !q.dead), p = SH.actors.player; w.state = 'stalk'; w.yaw = Math.atan2(p.pos.x - w.pos.x, p.pos.z - w.pos.z); const hp = w.hp, dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz); const ok = SH.actors.hurtWolf(w, 1, dx / d, dz / d, {}); return { ok, hp, now: w.hp }; });
+  check('A cut from the front rings off its shield', front.ok === false && front.now === front.hp, front);
+  const boil = await ev(() => { const w = SH.vault.foes.find(q => !q.dead), p = SH.actors.player; p.state = 'free'; p.ink = 4; p.pos.set(w.pos.x, 0, w.pos.z - 2.4); p.yaw = 0; w.state = 'stalk'; const hp = w.hp; SH.paint.i = 0; SH.ash.paintWard(p); return hp; });
+  const boiled = await page.waitForFunction(h => SH.vault.foes.some(w => w.hp < h || w.state === 'stuck'), boil, { timeout: 6000, polling: 50 }).then(() => true).catch(() => false);
+  check('A ward in its way boils it', boiled);
+  check('Both down, the water falls from the doors', await clear());
+  // the cistern: sealed fight, then the chart and the key
+  await tp(-12, 40, -Math.PI / 2); await page.waitForTimeout(500);
+  check('The cistern seals: wardens and a glass gull', await ev(() => !!SH.vault.sealed && SH.vault.foes.length === 3));
+  check('...and is won', await clear());
+  const c1 = await use(-19.5, 42.1); check('The chart, held up', /OPEN the chest/.test(c1) && await ev(() => SH.vault.has('chart')), { c1 });
+  await use(-19.5, 35.7); check('A shell key', await ev(() => (SH.vault.state().keys || 0) === 1));
+  check('Across the dry channel, a chest she cannot reach yet', await ev(() => SH.world.blocked(SH.vault.X0 - 18, 45.8)));
+  // the shell door and the stair up
+  const dl = await use(7.9, 40); check('The shell key opens the shell door', /shell door/.test(dl) && await ev(() => !SH.world.blocked(SH.vault.X0 + 9, 40)), { dl });
+  await tp(16, 40); await page.waitForTimeout(200); await ev(() => { const t = SH.story.nearest(); if (t) SH.story.interact(); }); await advance(() => SH.vault.floor === 1 && !SH.story.busy, 20000);
+  check('Up the stair: the Drifting Gardens', await ev(() => SH.vault.floor === 1));
+  await snap('gardens');
+  // the gardens: bridges, gulls, the glasshouse and the gull's eye
+  await use(0, 7); await tp(0, 13); await use(0, 20); await tp(0, 26, 0); await page.waitForTimeout(400);
+  check('Two bridges painted; the orchard seals, glass gulls come up', await ev(() => !!SH.vault.sealed && SH.vault.foes.length === 3));
+  check('...and are shattered and burned', await clear());
+  await use(6, 30); await tp(12, 30, Math.PI / 2); await page.waitForTimeout(400); await clear();
+  await use(18.4, 31.5); check('The glasshouse: the gull\'s eye', await ev(() => SH.vault.has('compass')));
+  // the Warden Captain, then the Tide paint where he stood
+  await use(0, 35); await tp(0, 43, 0); await page.waitForTimeout(500);
+  check('The hall at the end: the Warden Captain, his name and bar', await ev(() => SH.vault.foes.some(w => w.kind === 'captain') && document.getElementById('boss').classList.contains('on')));
+  await page.waitForTimeout(700); await snap('captain');
+  check('...brought down', await clear());
+  const tl = await use(0, 51.7); check('The Tide\'s paint, from the chest where he stood', /OPEN the chest/.test(tl) && await ev(() => SH.vault.has('tide') && SH.paint.list.includes('tide')), { tl });
+  await snap('tide');
+  // switch with the D-pad (as a controller would) and fill the dry channel
+  await ev(() => { SH.paint.i = 0; SH.paint.cycle(1); });
+  check('The D-pad switches to the Tide paint', await ev(() => SH.paint.current() === 'tide'));
+  await tp(0, 53.6, 0); await ev(() => { const p = SH.actors.player; p.state = 'free'; p.ink = 4; SH.paint.cast(p); });
+  check('A Tide stroke across the dry channel fills it; the stones rise', await ev(() => !SH.world.blocked(SH.vault.X0 + SH.vault.DX, 56.5)));
+  // ride the tide
+  const ride = await ev(() => { const p = SH.actors.player; p.pos.set(SH.vault.X0 + SH.vault.DX, 0, 45); p.yaw = 0; p.state = 'free'; p.control = true; SH.paint.cast(p); const z0 = p.pos.z; SH.test.frozen = true; SH.test.step(30, 1 / 60); SH.test.frozen = false; return p.pos.z - z0; });
+  check('She rides her own Tide stroke', ride > 2, { ride: +ride.toFixed(2) });
+  // back down for the first floor's alcove
+  await tp(0, 1.5); await page.waitForTimeout(200); await ev(() => SH.story.interact()); await advance(() => SH.vault.floor === 0 && !SH.story.busy, 20000);
+  await tp(-18, 43.6, 0); await ev(() => { const p = SH.actors.player; p.state = 'free'; p.ink = 4; SH.paint.i = SH.paint.list.indexOf('tide'); SH.paint.cast(p); });
+  check('Back down: the first floor\'s dry channel fills too', await ev(() => !SH.world.blocked(SH.vault.X0 - 18, 45.8)));
+  await use(-18, 49.7); check('...and the alcove\'s chest is hers (a spark)', await ev(() => (SH.save.get().sparks || {})['vault:f1spark'] === 1));
+  // continue comes back to the Vault
+  await page.goto(FILE); await page.waitForTimeout(1100); await ev(() => { SH.test.fast = true; SH.settings.textSpeed = 'instant'; }); await page.click('#continue').catch(() => {});
+  const back = await advance(() => SH.story.step === 'vault' && !SH.story.busy, 40000);
+  check('CONTINUE comes back into the Vault, what she found kept', back && await ev(() => SH.vault.has('tide') && SH.vault.has('chart') && SH.paint.list.includes('tide')));
+  check('No script errors', errs.length === 0, errs.slice(0, 3));
+  console.log(results.filter(Boolean).length + ' of ' + results.length + ' passed'); await b.close();
+})();

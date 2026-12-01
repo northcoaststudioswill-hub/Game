@@ -200,7 +200,7 @@
     attack: ['<k class="px">X</k>', '<k>J</k>', 'STRIKE'], dodge: ['<k class="pb">B</k>', '<k>K</k>/<k>Space</k>', 'ROLL'], jump: ['<k class="pb">B</k>', '<k>K</k>/<k>Space</k>', 'JUMP'],
     dash: ['<k class="py">Y</k>', '<k>B</k>', 'DASH'], bow: ['hold <k class="py">Y</k> or <k>LT</k>', 'hold <k>B</k>', 'hold BOW'], paint: ['<k>LB</k>', '<k>Q</k>', 'PAINT'], lock: ['<k>RB</k>', '<k>Tab</k>', 'LOCK'],
     interact: ['<k class="pa">A</k>', '<k>E</k>', 'TALK'], move: ['the left stick', '<k>W</k><k>A</k><k>S</k><k>D</k>', 'your left thumb'], look: ['the right stick', 'the mouse (or the arrows)', 'a drag on the right'],
-    menu: ['<k>☰</k>', '<k>Esc</k>', 'MENU'], pick: ['<k class="pa">A</k>', 'a click (or <k>E</k>)', 'a tap'], aim: ['the d-pad (or the left stick)', '<k>A</k>/<k>D</k> (or the arrows)', 'a tap'] };
+    menu: ['<k>☰</k>', '<k>Esc</k>', 'MENU'], pick: ['<k class="pa">A</k>', 'a click (or <k>E</k>)', 'a tap'], swap: ['<k>&#9664;</k><k>&#9654;</k> on the d-pad', '<k>1</k> / <k>2</k>', 'the arrows on PAINT'], aim: ['the d-pad (or the left stick)', '<k>A</k>/<k>D</k> (or the arrows)', 'a tap'] };
   U.btn = act => { const d = S.input.device, b = BTN[act]; if (!b) return act; return d === 'pad' ? b[0] : d === 'touch' || S.input.touch ? b[2] : b[1]; };
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   U.tip = function (tpl, ms) { const t = $('toast'); U.lastTip = tpl; U.tipRefresh(); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 4200); };

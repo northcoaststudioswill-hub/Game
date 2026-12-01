@@ -76,7 +76,7 @@
       else if (!held) p.state = 'free';
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
     } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
-      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; S.ash.paintWard(p); }
+      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; S.paint ? S.paint.cast(p) : S.ash.paintWard(p); }
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
@@ -94,6 +94,7 @@
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn * (p.pivotT > 0 ? 2.2 : 1), dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
+    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && S.world.inVault(p.pos.x)) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls: she slides along them
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     if (p.climb) climbFall(p, dt);
@@ -275,6 +276,7 @@
       // a villager going about their work: back and forth along a little route, a pause at each end
       if (n.patrol && !n.walkTo && !n.talking && !S.story.busy && S.story.patrolOK && S.story.patrolOK()) { n.wait = (n.wait || 0) - dt; if (n.wait <= 0) { n.pi = ((n.pi || 0) + 1) % n.patrol.length; n.walkTo = { x: n.patrol[n.pi][0], z: n.patrol[n.pi][1] }; n.walkSpeed = 1.3; n.wait = 2.5 + Math.random() * 2; } }
       if (n.throwAt && !n.talking && !S.story.busy) { n.tt = (n.tt || 0) + dt; const k = (n.fig.st.t % 3.2) / 3.2; if (k > 0.88 && !n.thrown) { n.thrown = true; A.snowball(n); } if (k < 0.5) n.thrown = false; }
+      if (n.follow && p && !n.hidden) { const fd = Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z); if (fd > 30) { n.pos.set(p.pos.x - Math.sin(p.yaw) * 1.5, p.pos.y, p.pos.z - Math.cos(p.yaw) * 1.5); n.walkTo = null; } else if (fd > 2.8 && !n.walkTo) { n.walkTo = { x: p.pos.x - Math.sin(p.yaw) * 1.6, z: p.pos.z - Math.cos(p.yaw) * 1.6 }; n.walkSpeed = fd > 6 ? 5 : 3.2; } }   // a companion keeps close behind her
       if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const want = Math.atan2(dx, dz), turn = Math.abs(S.angDiff(n.yaw, want)); n.yaw = S.dampAng(n.yaw, want, 6, dt);
         const sp = (n.walkSpeed || 1.6) * Math.min(1, d / 0.9) * S.clamp(1.4 - turn, 0.15, 1); n.curSp = S.damp(n.curSp || 0, sp, 5, dt); n.pos.x += Math.sin(n.yaw) * n.curSp * dt; n.pos.z += Math.cos(n.yaw) * n.curSp * dt; n.moving = n.curSp; } }   /* ease in, turn first, slow on arrival: no sliding */
       else { n.curSp = S.damp(n.curSp || 0, 0, 8, dt); n.moving = n.curSp > 0.15 ? n.curSp : 0; }
