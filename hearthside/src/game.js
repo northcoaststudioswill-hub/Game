@@ -781,6 +781,7 @@ function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);const ls=wrapPx(s,W
 function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:home':'out');const t=c.t;
  const o={hit:s.vanHit,noCar:s.noCar,van:s.van,rip:s.rip,tub:s.tub,blooms:s.blooms?s.blooms(t):undefined,thornUp:s.thornUp,noTruck:s.noTruck};
  render3D({sc,cam:s.cam(c.t),env:s.env,stage:s.stage,t:c.t,o,tv:s.tv,night:s.night!==undefined?s.night:undefined});blit3D();
+ if(s.titleCard)introTitle(c.t);
  const fi=c.i===0?Math.max(0,1-c.tt/.6):0;if(fi>0)r('rgba(6,5,12,'+fi.toFixed(2)+')',0,0,W,H);
  caption(s.cap[0]||null,s.cap[1],t,(c.i+1)+' / '+c.shots.length);rtext(gl('menu')+': SKIP',W-4,1,1,'#d8d4e8','#181020');}
 
