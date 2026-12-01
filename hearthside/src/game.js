@@ -140,7 +140,7 @@ const LINES={
 /* =====================================================================
    STATE + SAVE
    ===================================================================== */
-const KEY='hearthside3d.save.v1',OKEY='hearthside3d.opts.v1';
+const KEY0='hearthside3d.save.v1',OKEY='hearthside3d.opts.v1';let KEY=KEY0;
 let opts={music:5,sfx:7,txt:1,day:1,haze:1,cam:1};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)opts=Object.assign(opts,o)}catch(e){}
 const saveOpts=()=>{try{localStorage.setItem(OKEY,JSON.stringify(opts))}catch(e){}};
@@ -787,7 +787,7 @@ function drawHUD(){const cs=clockStr(),ds='DAY '+S.day+'   \u20AA '+S.shek;r('rg
  toasts.forEach((t,i)=>{const s=t.s,w0=tw(s,1)+10,k=Math.min(1,(W-8)/w0),w2=w0*k,y=TOASTY+i*13;r('#181020',W/2-w2/2,y,w2,12);r('#2c2440',W/2-w2/2+1,y+1,w2-2,10);g.save();g.translate(W/2-w2/2+5*k,y);g.scale(k,1);text(s,0,0,1,'#f8e060',null);g.restore()});}
 /* the caption strip, exactly as Sprouts TV draws it */
 const BOT=42;
-function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=wrapPx(s,W-40,2);if(ls.length>3){sc=1;lh=9.5;ls=wrapPx(s,W-40,1)} /* long lines drop to the small font so nothing is cut off */const n=Math.floor(t*TXTSPD[opts.txt]);let c=0,y=H-BOT+(sc===1?3:5);
+function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=wrapPx(s,W-40,2);if(ls.length>3){sc=1;lh=9.5;ls=wrapPx(s,W-40,1)} /* long lines drop to the small font so nothing is cut off */const n=Math.floor(t*TXTSPD[opts.txt]);if(sc===2&&ls.length===3)lh=11.5;let c=0,y=H-BOT+(sc===1?3:ls.length===3?3:5);
  if(who){const w=tw(who)+10;r(WHO[who]||'#c8c0d8',20,H-BOT-9,w,13);text(who,25,H-BOT-9,2,'#181020',null)}
  ls.slice(0,4).forEach((l,k)=>{text(l.slice(0,Math.max(0,n-c)),20,Math.round(y+k*lh),sc,who?'#fff8e0':'#d8d4e8',null);c+=l.length+1});
  if(counter)text(counter,4,1,1,'#d8d4e8','#181020');
@@ -803,13 +803,13 @@ function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:ho
    TITLE + MENUS
    ===================================================================== */
 let titleT=0,titleSel=0,confirmNew=false,anyPressed=false;
-function titleItems(){return hasSave()?['CONTINUE','TWO PLAYERS','NEW GAME','CONTROLS','OPTIONS']:['NEW GAME','TWO PLAYERS','CONTROLS','OPTIONS'];}
+function titleItems(){return['PLAY','TWO PLAYERS','CONTROLS','OPTIONS'];}
 function nav(i,n){if(pressed('up')){SFX.blip();return(i+n-1)%n}if(pressed('down')){SFX.blip();return(i+1)%n}return i;}
 function updateTitle(dt){titleT+=dt;if(menu)return updateMenu(dt);
  if(!anyPressed){if(ACT.some(a=>pressed(a))){anyPressed=true;SFX.ok()}return}
  const it=titleItems();if(confirmNew){if(pressed('a')){confirmNew=false;startNew()}else if(pressed('b')){confirmNew=false;SFX.back()}return}
  titleSel=nav(titleSel,it.length);
- if(pressed('a')){const k=it[titleSel];SFX.ok();if(k==='CONTINUE'){load();startPlay()}else if(k==='TWO PLAYERS'){openJoin('title');return}else if(k==='NEW GAME'){if(hasSave())confirmNew=true;else startNew()}else if(k==='CONTROLS')openMenu('controls');else if(k==='OPTIONS')openMenu('options');}}
+ if(pressed('a')){const k=it[titleSel];SFX.ok();if(k==='PLAY'){openSlots('solo');return}else if(k==='TWO PLAYERS'){openSlots('coop');return}else if(k==='NEW GAME'){if(hasSave())confirmNew=true;else startNew()}else if(k==='CONTROLS')openMenu('controls');else if(k==='OPTIONS')openMenu('options');}}
 function startNew(){S=freshSave();startPlay(true);cut=mkCut(CUTS.opening(),()=>{S.seen.opening=1;save();toast('TIP: TALK TO EVERYONE ONCE A DAY')});}
 function startPlay(fresh){setTimeout(applyLook,0);P={scene:S.scene||'in:home',x:S.x||5.5,z:S.z===undefined?5:S.z,ang:Math.PI,walk:0,mv:0,sit:null,run:false};initWorld();hook('load');state='play';camYaw=0;lastYard=false;camPos=null;fade=1;showPlace();}
 const TITLE_CREW=t=>{const L=LANTERN;c3Person(L[0]-1.2,L[1]+2.6,2.9,Object.assign({},WILL_LOOK,{up:.15}));c3Person(L[0]+.3,L[1]+2.8,3.4,Object.assign({},C3ERIN,{up:.15}));c3Dog(L[0]-.4,L[1]+3.5,3.1,{sit:1,up:.2});

@@ -4,7 +4,7 @@
    day: a short tutorial that teaches the controls for whatever you're
    holding (keyboard, Xbox controller or touch).
    ===================================================================== */
-const BKEY='hearthside3d.save.backup',PKEY='hearthside3d.save.prev';
+let BKEY='hearthside3d.save.backup',PKEY='hearthside3d.save.prev';
 const hasBackup=()=>{try{return !!localStorage.getItem(BKEY)}catch(e){return false}};
 let wantBackup=false,autoT=0;
 const save0=save;save=function(){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(PKEY,cur)}catch(e){}save0();

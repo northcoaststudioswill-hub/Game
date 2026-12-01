@@ -418,7 +418,7 @@ const LINES={
 /* =====================================================================
    STATE + SAVE
    ===================================================================== */
-const KEY='hearthside3d.save.v1',OKEY='hearthside3d.opts.v1';
+const KEY0='hearthside3d.save.v1',OKEY='hearthside3d.opts.v1';let KEY=KEY0;
 let opts={music:5,sfx:7,txt:1,day:1,haze:1,cam:1};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)opts=Object.assign(opts,o)}catch(e){}
 const saveOpts=()=>{try{localStorage.setItem(OKEY,JSON.stringify(opts))}catch(e){}};
@@ -1065,7 +1065,7 @@ function drawHUD(){const cs=clockStr(),ds='DAY '+S.day+'   \u20AA '+S.shek;r('rg
  toasts.forEach((t,i)=>{const s=t.s,w0=tw(s,1)+10,k=Math.min(1,(W-8)/w0),w2=w0*k,y=TOASTY+i*13;r('#181020',W/2-w2/2,y,w2,12);r('#2c2440',W/2-w2/2+1,y+1,w2-2,10);g.save();g.translate(W/2-w2/2+5*k,y);g.scale(k,1);text(s,0,0,1,'#f8e060',null);g.restore()});}
 /* the caption strip, exactly as Sprouts TV draws it */
 const BOT=42;
-function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=wrapPx(s,W-40,2);if(ls.length>3){sc=1;lh=9.5;ls=wrapPx(s,W-40,1)} /* long lines drop to the small font so nothing is cut off */const n=Math.floor(t*TXTSPD[opts.txt]);let c=0,y=H-BOT+(sc===1?3:5);
+function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=wrapPx(s,W-40,2);if(ls.length>3){sc=1;lh=9.5;ls=wrapPx(s,W-40,1)} /* long lines drop to the small font so nothing is cut off */const n=Math.floor(t*TXTSPD[opts.txt]);if(sc===2&&ls.length===3)lh=11.5;let c=0,y=H-BOT+(sc===1?3:ls.length===3?3:5);
  if(who){const w=tw(who)+10;r(WHO[who]||'#c8c0d8',20,H-BOT-9,w,13);text(who,25,H-BOT-9,2,'#181020',null)}
  ls.slice(0,4).forEach((l,k)=>{text(l.slice(0,Math.max(0,n-c)),20,Math.round(y+k*lh),sc,who?'#fff8e0':'#d8d4e8',null);c+=l.length+1});
  if(counter)text(counter,4,1,1,'#d8d4e8','#181020');
@@ -1081,13 +1081,13 @@ function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:ho
    TITLE + MENUS
    ===================================================================== */
 let titleT=0,titleSel=0,confirmNew=false,anyPressed=false;
-function titleItems(){return hasSave()?['CONTINUE','TWO PLAYERS','NEW GAME','CONTROLS','OPTIONS']:['NEW GAME','TWO PLAYERS','CONTROLS','OPTIONS'];}
+function titleItems(){return['PLAY','TWO PLAYERS','CONTROLS','OPTIONS'];}
 function nav(i,n){if(pressed('up')){SFX.blip();return(i+n-1)%n}if(pressed('down')){SFX.blip();return(i+1)%n}return i;}
 function updateTitle(dt){titleT+=dt;if(menu)return updateMenu(dt);
  if(!anyPressed){if(ACT.some(a=>pressed(a))){anyPressed=true;SFX.ok()}return}
  const it=titleItems();if(confirmNew){if(pressed('a')){confirmNew=false;startNew()}else if(pressed('b')){confirmNew=false;SFX.back()}return}
  titleSel=nav(titleSel,it.length);
- if(pressed('a')){const k=it[titleSel];SFX.ok();if(k==='CONTINUE'){load();startPlay()}else if(k==='TWO PLAYERS'){openJoin('title');return}else if(k==='NEW GAME'){if(hasSave())confirmNew=true;else startNew()}else if(k==='CONTROLS')openMenu('controls');else if(k==='OPTIONS')openMenu('options');}}
+ if(pressed('a')){const k=it[titleSel];SFX.ok();if(k==='PLAY'){openSlots('solo');return}else if(k==='TWO PLAYERS'){openSlots('coop');return}else if(k==='NEW GAME'){if(hasSave())confirmNew=true;else startNew()}else if(k==='CONTROLS')openMenu('controls');else if(k==='OPTIONS')openMenu('options');}}
 function startNew(){S=freshSave();startPlay(true);cut=mkCut(CUTS.opening(),()=>{S.seen.opening=1;save();toast('TIP: TALK TO EVERYONE ONCE A DAY')});}
 function startPlay(fresh){setTimeout(applyLook,0);P={scene:S.scene||'in:home',x:S.x||5.5,z:S.z===undefined?5:S.z,ang:Math.PI,walk:0,mv:0,sit:null,run:false};initWorld();hook('load');state='play';camYaw=0;lastYard=false;camPos=null;fade=1;showPlace();}
 const TITLE_CREW=t=>{const L=LANTERN;c3Person(L[0]-1.2,L[1]+2.6,2.9,Object.assign({},WILL_LOOK,{up:.15}));c3Person(L[0]+.3,L[1]+2.8,3.4,Object.assign({},C3ERIN,{up:.15}));c3Dog(L[0]-.4,L[1]+3.5,3.1,{sit:1,up:.2});
@@ -4277,7 +4277,7 @@ on('drawMenu',m=>{if(m.k!=='settings')return false;r('rgba(6,5,12,.45)',0,0,W,H)
    day: a short tutorial that teaches the controls for whatever you're
    holding (keyboard, Xbox controller or touch).
    ===================================================================== */
-const BKEY='hearthside3d.save.backup',PKEY='hearthside3d.save.prev';
+let BKEY='hearthside3d.save.backup',PKEY='hearthside3d.save.prev';
 const hasBackup=()=>{try{return !!localStorage.getItem(BKEY)}catch(e){return false}};
 let wantBackup=false,autoT=0;
 const save0=save;save=function(){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(PKEY,cur)}catch(e){}save0();
@@ -4317,6 +4317,26 @@ on('overlay',()=>{const s=tutStep();if(!s||!opts.tips||coop||talk||menu||P.deco|
  r('rgba(6,5,12,.82)',x,y,w,13);r('#78e0c8',x,y,2,13);g.save();g.translate(x+8,y+1);g.scale(Math.min(1,k),1);text(msg,0,0,1,'#e8fff8',null);g.restore();
  if(S.tut<TUT.length-1){const d=(S.tut+1)+'/'+(TUT.length-1);text(d,x+w-tw(d,1)-4,y-11,1,'#78e0c8','#181020')}});
 /* a reminder for the near-door prompt: the prompt itself already shows the button */
+/* =====================================================================
+   THREE SAVE SLOTS. PLAY and TWO PLAYERS on the title screen both open the
+   slot picker. Each slot keeps its own save, previous save and morning
+   backup. Slot 1 is the old single save, so nothing is lost.
+   ===================================================================== */
+function setSlot(n){opts.slot=n;KEY=n===1?KEY0:KEY0+'.slot'+n;BKEY='hearthside3d.save.backup'+(n===1?'':'.slot'+n);PKEY='hearthside3d.save.prev'+(n===1?'':'.slot'+n);}
+setSlot(opts.slot||1);
+function slotInfo(n){try{const s=JSON.parse(localStorage.getItem(n===1?KEY0:KEY0+'.slot'+n)||'null');if(!s)return null;const m=Math.floor(s.min||480)%1440,h=Math.floor(m/60),ap=h>=12?'PM':'AM';
+ return{day:s.day||1,time:((h%12)||12)+':'+String(m%60-m%10).padStart(2,'0')+' '+ap,shek:s.shek||0,met:Object.keys(s.met||{}).length,mems:(s.mems||[]).length}}catch(e){return{broken:1}}}
+function openSlots(mode){menu={k:'slots',mode,i:(opts.slot||1)-1};SFX.ok();}
+on('menu',m=>{if(m.k!=='slots')return;if(m.del!==undefined){if(pressed('a')){const n=m.del+1;for(const k of[n===1?KEY0:KEY0+'.slot'+n,'hearthside3d.save.backup'+(n===1?'':'.slot'+n),'hearthside3d.save.prev'+(n===1?'':'.slot'+n)])try{localStorage.removeItem(k)}catch(e){}m.del=undefined;SFX.back();toast('SLOT '+n+' ERASED')}else if(pressed('b'))m.del=undefined;return}
+ m.i=nav(m.i,3);if(pressed('b')||pressed('menu')){menu=null;SFX.back();return}
+ if(pressed('x')&&slotInfo(m.i+1)){m.del=m.i;SFX.blip();return}
+ if(pressed('a')){const n=m.i+1;setSlot(n);saveOpts();menu=null;SFX.ok();if(m.mode==='coop'){openJoin('title');return}if(hasSave()&&load())startPlay();else startNew()}});
+on('drawMenu',m=>{if(m.k!=='slots')return false;r('rgba(6,5,12,.86)',0,0,W,H);const w=250,rh=30,h=3*rh+40,x=Math.round(W/2-w/2),y=Math.max(6,Math.round(H/2-h/2)+10);panel(x,y,w,h,m.mode==='coop'?'TWO PLAYERS: PICK A SAVE':'PICK A SAVE');
+ for(let i=0;i<3;i++){const inf=slotInfo(i+1),yy=y+20+i*rh,sel=i===m.i;r(sel?'rgba(248,224,96,.18)':'rgba(255,255,255,.04)',x+6,yy-2,w-12,rh-4);text('SLOT '+(i+1),x+12,yy,2,sel?'#f8e060':'#d8d4e8',null);
+  if(!inf)text('EMPTY: START A NEW GAME',x+12,yy+13,1,'#8a8098',null);else if(inf.broken)text('DAMAGED (WILL TRY THE BACKUP)',x+12,yy+13,1,'#f05868',null);
+  else{rtext('DAY '+inf.day+'  '+inf.time,x+w-12,yy+2,1,'#fff8e0',null);text('₪'+inf.shek+'   MET '+inf.met+'/8   MEMORIES '+inf.mems,x+12,yy+13,1,'#a8a0b8',null)}}
+ const pp=[['a','PLAY'],['x','ERASE'],['b','BACK']];prompt(pp,x+w-promptW(pp)-6,y+h-13);
+ if(m.del!==undefined){r('rgba(0,0,0,.6)',0,0,W,H);r('#06050c',W/2-110,H/2-26,220,52);r('#f05868',W/2-110,H/2-26,220,1);ctext('ERASE SLOT '+(m.del+1)+'?',H/2-20,2,'#fff8e0',null);ctext('THIS CANNOT BE UNDONE.',H/2-6,1,'#d8d4e8',null);const p2=[['a','ERASE'],['b','KEEP IT']];prompt(p2,Math.round(W/2-promptW(p2)/2),H/2+10)}return true});
 /* =====================================================================
    FEEL: people walk to where they're going (through the gates to the
    backyards, in and out of doors) instead of popping there; they wave and
@@ -5010,19 +5030,19 @@ CUTS.opening=()=>{const P0=[0,1.6,-3];
   slopShot('',"Somewhere that isn't anywhere: the slopverse. Nothing loads right. Everything melts. Everyone has six fingers.",t=>[Math.sin(t*.3)*3,2.4,6,0,1,-3,58],t=>crewS(t,0)),
   slopShot('WILL',"Erin. ERIN. The portal's open. We're going. We're going NOW.",t=>[2.4,1.6,4.4,0,1.4,-1.6,50],t=>crewS(t,0)),
   slopShot('ERIN',"Louie, run! ...Louie. Louie, it's a portal. It is not a nap spot.",t=>[0,1.4,5.4-t*.3,0,1.2,-2.6,52],t=>crewS(t,1)),
-  slopShot('MARCUS',"DEREK. FULL SPEED. SEE ONE, SEND ONE!",t=>{const x=lerp(-14,0,smooth(0,3.2,t));return[x+3.4,1.7,3.6,x+.6,1.1,-1.4,52]},t=>{slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);const x=lerp(-14,0,smooth(0,3.2,t)),sh=t>3?Math.max(.05,1-(t-3)*2):1;if(sh>.06){c3Push();c3T(x,0,-1.4);c3S(sh,sh,sh);c3Van(1,.3,time,{pos:[0,0,0]});c3Pop()}}),
-  slopShot('DEREK',"I drive the van. That's my whole part.",t=>[2,1.4,2.6,-1,1.2,-1.6,44],t=>{slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);c3Van(1,.3,time,{pos:[-2,-1.4,0]})}),
+  slopShot('DEREK',"I drive the van. That's my whole part.",t=>{const x=lerp(-14,-8,smooth(0,4,t));return[x+2.6,1.5,1.6,x-.4,1.2,-1.4,42]},t=>{slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);c3Van(1,.3,time,{pos:[lerp(-14,-8,smooth(0,4,t)),-1.4,0]})}),
+  slopShot('MARCUS',"DEREK. FULL SPEED. SEE ONE, SEND ONE!",t=>{const x=lerp(-8,0,smooth(0,2.4,t));return[x+3.4,1.7,3.6,x+.6,1.1,-1.4,52]},t=>{slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);const x=lerp(-8,0,smooth(0,2.4,t)),sh=t>2.2?Math.max(.05,1-(t-2.2)*2):1;if(sh>.06){c3Push();c3T(x,0,-1.4);c3S(sh,sh,sh);c3Van(1,.3,time,{pos:[0,0,0]});c3Pop()}}),
   {cap:['',"Then, quiet. A street nobody knows. Empty houses. A big old lantern. Morning."],env:'dawn',flash:1,noCar:1,noTruck:1,noVan:1,cam:t=>[-20+t*3,7,13,2,1,-4,54]},
   {cap:['',"Will, Erin and Louie come out of the sky in a heap. Louie lands on his feet. Nobody else does."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[6.4,2.2,9,2,2.4,2,50],stage:land},
-  {cap:['MARCUS',"BRO. We're OUT. WE'RE OUT. Derek. Derek, you can stop now. ...Derek, the brake."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[VAN[0]+6,2,3,VAN[0],1,VAN[1],50],stage:t=>{portal(SKYP[0]-6,4,0,1.8,t,1.57);const x=lerp(-34,VAN[0],smooth(0,3,t));c3Van(1,0,time,{pos:[x,lerp(-.8,VAN[1],smooth(2.2,3,t)),0]});
+  {cap:['MARCUS',"BRO. We're OUT. WE'RE OUT. Derek. Derek, you can stop now. ...Derek, the brake."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[-2,3,7,-4,1.6,-2,54],stage:t=>{portal(SKYP[0],SKYP[1],SKYP[2],1.6,t,0);const k=smooth(0,1,t),x=t<1?lerp(SKYP[0],SKYP[0]-2,k):lerp(SKYP[0]-2,VAN[0],smooth(1,3,t)),z=t<1?lerp(SKYP[2],-.8,k):lerp(-.8,VAN[1],smooth(2.3,3,t));c3Van(1,0,time,{pos:[x,z,0],yo:t<1?(1-k)*SKYP[1]:0});
    DOGS.slice(1).forEach((d,i)=>{if(t>3)c3Dog(VAN[0]+1.4+i*.5,VAN[1]+1.6+(i%2)*.5,Math.sin(t*3+i),{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:t})})}},
-  {cap:['SAV',"Yo. You good? For real? ...I took the beam. The beam was faster."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[-28,1.8,4,-31.5,2.2,-2.6,50],stage:t=>{const y=Math.max(0,8-t*3.2);for(let i=0;i<6;i++)c3Glow(-31.5,i*1.6,-2.6,1.1,'#fff8c0',.35);c3Box(-31.9,0,-3,-31.1,10,-2.2,'#fff8d0','#ffffff',1,2,.18);c3Person(-31.5,-2.6,0,Object.assign({},LOOK.SAV,{y,arm:y>0?.3:.6}))}},
-  {cap:['',"Then the sprouts, all of them, with Ranger hanging onto the last one. Then Thornback, who lands by the Lantern, curls up, and goes right to sleep."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[5.4,3.6,17,4,2,8,56],thornUp:1,
+  {cap:['SAV',"Yo. You good? For real? ...I took the beam. The beam was faster."],env:'dawn',noCar:1,noTruck:1,cam:t=>[-28,1.8,4,-31.5,2.2,-2.6,50],stage:t=>{const y=Math.max(0,8-t*3.2);for(let i=0;i<6;i++)c3Glow(-31.5,i*1.6,-2.6,1.1,'#fff8c0',.35);c3Box(-31.9,0,-3,-31.1,10,-2.2,'#fff8d0','#ffffff',1,2,.18);c3Person(-31.5,-2.6,0,Object.assign({},LOOK.SAV,{y,arm:y>0?.3:.6}))}},
+  {cap:['',"Then the sprouts, all of them, with Ranger hanging onto the last one. Then Thornback, who lands by the Lantern, curls up, and goes right to sleep."],env:'day',noCar:1,noTruck:1,cam:t=>[5.4,3.6,17,4,2,8,56],thornUp:1,
    stage:t=>{for(let k=0;k<14;k++){const tt=clamp((t-k*.18)/2.2,0,1),a=k*.45,x=lerp(SKYP[0],LANTERN[0]+Math.cos(a)*4.2,tt),z=lerp(SKYP[2],LANTERN[1]+Math.sin(a)*3.4,tt),y=Math.sin(tt*Math.PI)*4+(1-tt)*SKYP[1]*.6;c3Sprout(x,z,k,{y,ang:a,hop:0});if(k===13)c3Person(x,z+.1,a,Object.assign({},C3RANG,{y:Math.max(0,y-1.1),arm:2.8}))}portal(SKYP[0],SKYP[1],SKYP[2],1.6,t)}},
-  {cap:['',"Louie walks straight to the nicest house on the block. He lies down on the porch. It is decided."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[5.4,1.6,1.6,2,.6,-4.4,46],stage:t=>{const k=smooth(0,3,t);c3Dog(lerp(4,2,k),lerp(2,-4.6,k),k<1?Math.PI:0,{walk:k<1?t*1.5:0,sit:k>=1,up:k>=1?-.5:0,band:DOGS[0].band});c3Person(3.4,1.6,Math.PI,Object.assign({},WILL_LOOK));c3Person(4.4,1.8,Math.PI,Object.assign({},C3ERIN))}},
-  {cap:['ERIN',"...Okay. I guess that one's ours."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[3.9,1.7,6.4,3.9,1.2,1.6,44],stage:t=>{c3Person(3.4,1.6,Math.PI,Object.assign({},WILL_LOOK,{eyes:'happy'}));c3Person(4.4,1.8,Math.PI+.3,Object.assign({},C3ERIN,{arm:.5}))}},
-  {cap:['MARCUS',"I'm taking the one with the big yard. Six dogs, bro. They need acreage."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[20,1.8,1.6,16,1,-4.4,48],stage:t=>{c3Person(16.6,-3.6,.3,Object.assign({},C3MARC,{arm:.6+Math.sin(t*3)*.4}));DOGS.slice(1).forEach((d,i)=>{const k=smooth(i*.3,2+i*.3,t);c3Dog(lerp(17,13+i*1.2,k),lerp(-2,-8,k),Math.PI,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:k<1?t*1.6:0})})}},
-  {cap:['SAV',"I'll take this one. Three bed, two bath. No portals. I'd sell it. I'd sell it to me."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[-30,1.6,1.2,-33,1.1,-3,46],stage:t=>{c3Person(-32.6,-3,.4,Object.assign({},LOOK.SAV,{arm:.4}))}},
+  {cap:['',"Louie walks straight to the nicest house on the block. He lies down on the porch. It is decided."],env:'day',noCar:1,noTruck:1,cam:t=>[5.4,1.6,1.6,2,.6,-4.4,46],stage:t=>{const k=smooth(0,3,t);c3Dog(lerp(4,2,k),lerp(2,-4.6,k),k<1?Math.PI:0,{walk:k<1?t*1.5:0,sit:k>=1,up:k>=1?-.5:0,band:DOGS[0].band});c3Person(3.4,1.6,Math.PI,Object.assign({},WILL_LOOK));c3Person(4.4,1.8,Math.PI,Object.assign({},C3ERIN))}},
+  {cap:['ERIN',"...Okay. I guess that one's ours."],env:'day',noCar:1,noTruck:1,cam:t=>[3.9,1.7,6.4,3.9,1.2,1.6,44],stage:t=>{c3Person(3.4,1.6,Math.PI,Object.assign({},WILL_LOOK,{eyes:'happy'}));c3Person(4.4,1.8,Math.PI+.3,Object.assign({},C3ERIN,{arm:.5}))}},
+  {cap:['MARCUS',"I'm taking the one with the big yard. Six dogs, bro. They need acreage."],env:'day',noCar:1,noTruck:1,cam:t=>[20,1.8,1.6,16,1,-4.4,48],stage:t=>{c3Person(16.6,-3.6,.3,Object.assign({},C3MARC,{arm:.6+Math.sin(t*3)*.4}));DOGS.slice(1).forEach((d,i)=>{const k=smooth(i*.3,2+i*.3,t);c3Dog(lerp(17,13+i*1.2,k),lerp(-2,-8,k),Math.PI,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:k<1?t*1.6:0})})}},
+  {cap:['SAV',"I'll take this one. Three bed, two bath. No portals. I'd sell it. I'd sell it to me."],env:'day',noCar:1,noTruck:1,cam:t=>[-30,1.6,1.2,-33,1.1,-3,46],stage:t=>{c3Person(-32.6,-3,.4,Object.assign({},LOOK.SAV,{arm:.4}))}},
   {cap:['DEREK',"I'll park here. ...The van's my house. It was always my house."],env:'gold',cam:t=>[VAN[0]+2.6,1.6,VAN[1]+5.6,VAN[0]-.6,1,VAN[1]+.5,46],van:2},
   {cap:['MARCUS',"First night in a real place. Real couch. You know the rule."],sc:'in:home',night:1,cam:t=>[.75,1.5,5.4-t*.05,3,.8,3.4,50],stage:couchStage(HB.home,['ERIN','MARCUS'])},
   {cap:['',"Everybody sends one. A big one. Louie supervises from the floor."],sc:'in:home',night:1,cam:t=>[1.5,2.1,6.6,2.6,.85,3.4,50],stage:t=>{couchStage(HB.home,['ERIN','MARCUS'],{up:(t2,i)=>t2>.6&&t2<2.4?-.2:.05})(t);c3Glow(1.95,.62,3.6,.22,'#ff9040',t>.6&&t<2.4?.9:0);for(let i=0;i<10;i++){const q=((t*.25+i/10)%1);c3Puff(1.9+Math.sin(i*2.3)*.9,1+q*2.2,3.6+Math.cos(i*1.7)*.9,.25+q*.8,.45*(1-q))}}},
