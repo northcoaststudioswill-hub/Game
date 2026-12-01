@@ -831,13 +831,13 @@ function drawTitle(){const t=titleT,hh=19.2+Math.sin(t*.05-1.2)*2.2,a=.9+t*.06;
 function openMenu(k){menu={k,i:0,tab:0};SFX.ok();if(k==='pocket')menu.i=clamp(pocketSel,0,99);if(k==='phone')S.unread=0;}
 function closeMenu(){menu=null;SFX.back();}
 const PAUSE=['RESUME','POCKET','PHONE','FRIENDS','CONTROLS','OPTIONS','PLAYER 2','SAVE & QUIT'];
-function invList(){return Object.keys(S.inv).filter(k=>S.inv[k]>0);}
+function invList(){return Object.keys(S.inv).filter(k=>S.inv[k]>0&&ITEMS[k]);}
 function giftTarget(){const n=nearest();return n&&(n.npc||n.dog)?n:null;}
 function updateMenu(dt){const m=menu;
  if(m.k==='pause'){m.i=nav(m.i,PAUSE.length);if(pressed('b')||pressed('menu'))return closeMenu();
   if(pressed('a')){const k=PAUSE[m.i];SFX.ok();if(k==='RESUME')menu=null;else if(k==='POCKET')menu={k:'pocket',i:0,back:'pause'};else if(k==='PHONE'){menu={k:'phone',i:0,tab:0,back:'pause'};S.unread=0}else if(k==='FRIENDS')menu={k:'friends',i:0,back:'pause'};
    else if(k==='CONTROLS')menu={k:'controls',i:0,back:'pause'};else if(k==='OPTIONS')menu={k:'options',i:0,back:'pause'};else if(k==='DECORATE'){menu=null;startDeco()}else if(k==='PLAYER 2'){if(coop){menu=null;endCoop()}else openJoin('pause')}else if(k==='SAVE & QUIT'){if(coop)endCoop();save();menu=null;state='title';titleT=2.6;titleSel=0;anyPressed=true;S=null}}return}
- if(m.k==='pocket'){const L=invList(),n=Math.max(1,L.length);
+ if(m.k==='pocket'){const L=invList(),n=Math.max(1,L.length);m.i=clamp(m.i,0,n-1);
   if(pressed('left')){m.i=(m.i+n-1)%n;SFX.blip()}if(pressed('right')){m.i=(m.i+1)%n;SFX.blip()}if(pressed('up')){m.i=(m.i+n-3)%n;SFX.blip()}if(pressed('down')){m.i=(m.i+3)%n;SFX.blip()}
   pocketSel=m.i;if(pressed('y')&&L.length&&PRICE[L[m.i]]){const it=L[m.i];take(it);S.shek+=PRICE[it];SFX.ok();toast('SOLD '+ITEMS[it].n+'  +\u20AA'+PRICE[it]);return}
   if(pressed('b')||pressed('x')||pressed('pocket')){if(m.back)menu={k:m.back,i:1};else closeMenu();return}
