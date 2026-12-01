@@ -323,3 +323,7 @@ More decisions (same day):
 - Every generated game has a play mode and a dev mode (dev: the editor, change-it box, tools; play: just the game).
 - Difficulty comes from the words ("easy", "hard", "for kids").
 - Extras (collectibles, achievements, sidekick, photo mode) only when the prompt asks for them.
+- Play/dev switch is a pause-menu option. Dev mode has: the change-it box, placing pieces (props, trees, buildings,
+  characters), test tools (bot playtest, game check, photo booth), and tap-a-character to edit looks and skills.
+- Shared games open in play mode only; dev mode is hidden for others.
+- Keep building = type what's next and it attaches a new area to the map.
