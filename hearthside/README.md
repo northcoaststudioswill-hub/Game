@@ -188,3 +188,11 @@ On-screen prompts show the buttons for whatever you used last. Movement follows 
 - **Good Homes**: Erin's car in the daytime, GOOD HOMES WITH ERIN. A bookshelf (you can read at it), a floor lamp, candles, a mirror, and more.
 - **Erin's humor**: HR jokes, sassy but firm, a good roast.
 - **Two players**: every feature from rounds 2 to 4 now runs in split screen. Before this, the split-screen loop skipped the per-frame features: the walking crew, favors, builds, rain, pitch nights and more.
+
+## Mildly aware
+
+Everyone got out of the slopverse and is pretty sure this is real life. They have small doubts. Nobody says the word "game."
+- **Hints**: now and then a line is a little too aware ("The fridge restocks every night. I'm not asking questions.").
+- **A look at the camera**: sometimes someone nearby turns and looks right at you.
+- **The pause**: people sometimes notice you paused ("WEIRD. I LOST LIKE A SECOND.").
+- **One-time scenes** (`src/meta.js`, add more with `metaOnce(key, test, shots)`): the edge of the map with Ranger, Marcus repeating his catchphrase, Erin finding louie_final_FINAL_v2.js on Will's computer, Derek and the forty feet, Sav's third bedroom that is the second bedroom, Will and Erin noticing the split-screen line, Marcus after the Hasbara, and Thornback on who keeps the lights on.
