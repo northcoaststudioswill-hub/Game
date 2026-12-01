@@ -459,7 +459,7 @@ const pressed=a=>held[a]&&!prev[a];
 function moveVec(){let x=(src.kb.right?1:0)-(src.kb.left?1:0),y=(src.kb.down?1:0)-(src.kb.up?1:0);
  if(padStick.x||padStick.y){x=padStick.x;y=padStick.y}else if(src.pad.left||src.pad.right||src.pad.up||src.pad.down){x=(src.pad.right?1:0)-(src.pad.left?1:0);y=(src.pad.down?1:0)-(src.pad.up?1:0)}
  if(stick.x||stick.y){x=stick.x;y=stick.y}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return{x,y,l:Math.min(1,l)};}
-const GLYPH={kb:{a:'Z',b:'X',x:'C',y:'V',menu:'ESC',pocket:'I',up:'UP'},pad:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'VIEW',up:'UP'},touch:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'PHONE',up:'UP'}};
+const GLYPH={kb:{a:'Z',b:'X',x:'C',y:'V',menu:'ESC',pocket:'I',up:'UP',down:'DOWN'},pad:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'VIEW',up:'UP',down:'DOWN'},touch:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'PHONE',up:'UP',down:'DOWN'}};
 const BCOL={a:'#3aa858',b:'#e23b5e',x:'#2f7fd0',y:'#e8b820'};
 const gl=a=>GLYPH[device][a];
 function btnTag(a,x,y){const s=gl(a),w=Math.max(9,tw(s,1)+5);r('#181020',x-1,y-1,w+2,11);r(BCOL[a]||'#3a3050',x,y,w,9);text(s,x+3,y-1,1,a==='y'?'#2a2238':'#ffffff',null);return w+3;}
@@ -647,8 +647,8 @@ const tubOpen=()=>{const h=hour();return(h>=16&&h<24)||!!(S&&S.talked&&S.talked.
 
 /* ---------- things you can use, in the current scene ---------- */
 function objs(){const out=[];
- if(inside()){const h=curHouse();out.push({k:'exit',x:5.5,z:6.8,r:.9,label:'GO OUTSIDE',up:1,h});h.furn.forEach(([k,x,z],i)=>{const L=FLAB[k];if(L)out.push({k,x,z,r:FREACH[k]||1.1,label:L,h,i})});decorObjs(h,out);return out}
- for(const h of HOUSES){out.push({k:'door',x:h.x,z:HFRONT+.45,r:1,label:'GO INSIDE',up:1,h});out.push({k:'mail',x:h.x+2.4,z:-3.5,r:.7,label:'MAILBOX',h});
+ if(inside()){const h=curHouse();out.push({k:'exit',x:5.5,z:6.8,r:.9,label:'GO OUTSIDE',up:1,dn:1,h});h.furn.forEach(([k,x,z],i)=>{const L=FLAB[k];if(L)out.push({k,x,z,r:FREACH[k]||1.1,label:L,h,i})});decorObjs(h,out);return out}
+ for(const h of HOUSES){out.push({k:'door',x:h.x,z:HFRONT+.45,r:.8,label:'GO INSIDE',up:1,h});out.push({k:'mail',x:h.x+2.4,z:-3.5,r:.7,label:'MAILBOX',h});
   let pi=0;for(const [k,x,z] of h.yard){const L=YLAB[k];if(L)out.push({k,x,z,r:YREACH[k]||1.1,label:L,h,pi:k==='plot'?pi:-1});if(k==='plot')pi++}}
  choreObjs(out);out.push({k:'car',x:CAR[0]-1.3,z:CAR[1]+.2,r:1.4,label:'ERRANDS WITH ERIN'});
  for(const [k,x,z] of LOT)out.push({k,x,z,r:YREACH[k]||1.1,label:YLAB[k],h:null});
@@ -673,7 +673,8 @@ function addHeart(id,n){S.hearts[id]=clamp((S.hearts[id]||0)+n,0,10);}
 function give(item,n=1){S.inv[item]=(S.inv[item]||0)+n;}
 function take(item){if(!S.inv[item])return false;S.inv[item]--;if(!S.inv[item])delete S.inv[item];return true;}
 function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang};SFX.door();}
-function doGo(){const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});P.place=null;if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
+let doorGrace=0;
+function doGo(){doorGrace=.8;const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});P.place=null;if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
  const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();louieEnter();save();}
 function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
 function newDay(){growLawn();growDay();coinDay();louiePick();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
@@ -704,8 +705,9 @@ function updatePlay(dt){
   if(mv.l<.1||inside())moveYaw=inside()?0:camYaw;const yaw=moveYaw; /* the stick keeps its meaning until you let go, even when the camera swings */const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?5.4:3.1)*(chill>0?.85:1)*(inside()?.75:1);
   if(mv.l>.1){tryMove(P,mx*sp*dt,mz*sp*dt);const ta=Math.atan2(mx,mz);let d=ta-P.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.ang+=d*Math.min(1,dt*12);P.walk+=dt*(P.run?1.5:1)*mv.l;P.mv=1}else P.mv=0;
-  if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+.7,0);return}
-  if(near&&((near.o&&near.o.up&&pressed('up'))||pressed('a')))interact(near);
+  if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return}
+  if(doorGrace>0)doorGrace-=dt;
+  if(near&&((near.o&&near.o.up&&doorGrace<=0&&pressed(near.o.dn?'down':'up'))||(pressed('a')&&!(near.o&&near.o.up&&doorGrace>0))))interact(near);
   if(pressed('y'))callLouie();
  }
  /* the camera swings round when you go behind a house */
@@ -763,7 +765,7 @@ function nearLabel(n){if(!n)return null;if(n.npc)return [['a','TALK'],['x','GIFT
  if(o.k==='bed'&&!o.h.home)l='BED';if(o.k==='bush'&&!S.berries[o.i])l='PICKED';
  if(o.k==='tv')l=friendsHere().length?'GAME NIGHT':'PLAY GAMES';if(o.k==='counter'&&o.h.home)l='COOK WITH ERIN';if(o.k==='desk'&&o.h.home)l='WILL-OS';if(o.k==='grow'){const G=S.grow||{st:0};l=G.st===0?'GROW TENT':G.st===4?'HARVEST':G.wet?'GROWING':'WATER THE PLANT'}if(o.k==='tub'&&!tubOpen())l='HOT TUB (EVENINGS)';
  if(o.k==='van'&&!asleep('DEREK',hour()))l='HANG IN THE VAN';if(o.k==='grill'&&o.h&&o.h.id==='marcus'&&bakeNow())l='COOKOUT BAKE-OUT';
- return o.up?[['up',l]]:[['a',l]];}
+ return o.up?[[o.dn?'down':'up',l]]:[['a',l]];}
 function friendsHere(){return people(P.scene).map(n=>n.id).filter(id=>!asleep(id,hour()));}
 
 /* =====================================================================
@@ -781,8 +783,8 @@ function petDog(d){{d.st='sit';d.t=2.5;d.mv=0;d.pet=1.5;d.say={s:pick(['<3',d.ba
 function interact2(n){
  const o=n.o,h=o.h,mine=h&&h.home;
  switch(o.k){
-  case 'door':goScene('in:'+h.id,5.5,6.2,Math.PI);break;
-  case 'exit':goScene('out',h.x,HFRONT+.7,0);break;
+  case 'door':goScene('in:'+h.id,5.5,5.3,Math.PI);break;
+  case 'exit':goScene('out',h.x,HFRONT+1.3,0);break;
   case 'mail':if(h.home&&dogs[0].scene===P.scene){dogs[0].say={s:'WOOF!',t:1.5};SFX.bark(false);later(()=>toast('LOUIE BARKS AT THE MAIL. PERSONALLY.'),200)}if(!h.home){say(null,'Not your mail, Will.');break}if(S.day%3===0&&!S.talked.mail){S.talked.mail=1;give('seed',3);say(null,"A seed packet from Erin's mom! +3 SEEDS")}else say(null,'Junk mail. And a flyer: FLOW PROS. WE SEND IT.');break;
   case 'lantern':say(null,['The Great Lantern hums, warm and gold.','For as long as anyone can remember, it has kept this valley warm and bright.']);break;
   case 'bench':case 'stump':case 'rocker':case 'beanbag':case 'oldcouch':case 'couch':P.sit={x:o.x,z:o.z};P.x=o.x-(o.k==='couch'?.05:0);P.z=o.z;if(o.k==='couch')P.ang=-1.5708;if(o.k!=='couch')say(null,'You sit down. Nice.');break;
@@ -861,11 +863,10 @@ function gameNight(){const f=friendsHere();S.min+=60;S.stats.games++;f.forEach(i
 function dabSesh(h){const f=friendsHere();
  if(!h.home&&!f.includes(h.owner)){say(null,"Not your rig, Will. Wait for "+h.owner[0]+h.owner.slice(1).toLowerCase()+".");return}
  if(chill>150){say(null,"You're good. Real good. Maybe some water instead.");return}
- S.stats.seshes++;f.forEach(id=>addHeart(id,1));S.min+=20;cut=mkCut(CUTS.sesh(f),()=>{chill=Math.min(240,chill+(h.home?RIGS[S.rig||'bubbler'].chill:150));if(!S.talked.snackTip&&S.inv.snack){S.talked.snackTip=1;toast('TIP: SNACKS HIT DIFFERENT RIGHT NOW')}});}
+ const spot=h.home?'WILL_COUCH':'MARCUS_COUCH';genSesh(spot,['WILL',...f.filter(id=>SPOTS[spot].allow.includes(id))]);}
 function truckRide(){if(!truckHere()){say(null,"The truck's gone. Marcus is out on a job.");return}
  const east=P.x<26;cut=mkCut(CUTS.truck(east),()=>{P.x=east?34:LANTERN[0]+3.5;P.z=east?-3.6:3.8;P.ang=0;dogs[0].x=P.x-1;dogs[0].z=P.z;camPos=null;S.min+=20;if(!S.talked.truck){S.talked.truck=1;addHeart('MARCUS',1)}});}
-function vanHang(){if(asleep('DEREK',hour())){say(null,"Derek's asleep in the van. The windows are fogged from the inside.");return}
- S.min+=30;if(!S.talked.van){S.talked.van=1;addHeart('DEREK',1)}cut=mkCut(CUTS.van(),()=>{chill=Math.min(240,chill+90)});}
+function vanHang(){if(asleep('DEREK',hour())){say(null,"Derek's asleep in the van. The windows are fogged from the inside.");return}if(!S.talked.van){S.talked.van=1;addHeart('DEREK',1)}genSesh('VAN',['WILL','DEREK',...(people('out').some(p=>p.id==='MARCUS')?['MARCUS']:[])]);}
 function hotTub(){if(!tubOpen()){say(null,"Marcus's hot tub. It's cold till the evening. The Embers heat it at sundown.");return}
  const f=friendsHere();S.min+=40;S.stats.tubs++;f.forEach(id=>addHeart(id,1));cut=mkCut(CUTS.tub(f));}
 
@@ -1039,7 +1040,7 @@ function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);const ls=wrapPx(s,W
  if(counter)text(counter,4,1,1,'#d8d4e8','#181020');
  if(n>=s.length&&((time*3)|0)%2){r('#f8e060',W-14,H-9,5,3);r('#f8e060',W-13,H-6,3,1);r('#f8e060',W-12,H-5,1,1)}}
 function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:home':'out');const t=c.t;
- const o={noCar:s.noCar,van:s.van,rip:s.rip,tub:s.tub,blooms:s.blooms?s.blooms(t):undefined,thornUp:s.thornUp,noTruck:s.noTruck};
+ const o={hit:s.vanHit,noCar:s.noCar,van:s.van,rip:s.rip,tub:s.tub,blooms:s.blooms?s.blooms(t):undefined,thornUp:s.thornUp,noTruck:s.noTruck};
  render3D({sc,cam:s.cam(c.t),env:s.env,stage:s.stage,t:c.t,o,tv:s.tv,night:s.night!==undefined?s.night:undefined});blit3D();
  const fi=c.i===0?Math.max(0,1-c.tt/.6):0;if(fi>0)r('rgba(6,5,12,'+fi.toFixed(2)+')',0,0,W,H);
  caption(s.cap[0]||null,s.cap[1],t,(c.i+1)+' / '+c.shots.length);rtext(gl('menu')+': SKIP',W-4,1,1,'#d8d4e8','#181020');}
@@ -1154,7 +1155,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;lastDt=dt;
  try{update(dt);music();g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;draw();}catch(err){console.error(err)}
  requestAnimationFrame(frame);}
 fit();requestAnimationFrame(frame);
-window.__HS={get S(){return S},get P(){return P},get state(){return state},get cut(){return cut},get talk(){return talk},get menu(){return menu},setMin:m=>{S.min=m},dogs:()=>dogs,near:()=>nearest(),rq:()=>rq,ring:()=>{ring={t:12,beep:0}},get ft(){return ft},koG:()=>koGet()._.G,leash:id=>{const d=dogs.find(q=>q.id===id);d.leash=true;d.walkT=0},koExit:()=>koExit(),get ko(){return ko},get job(){return job},buds:()=>buds,go:(sc,x,z)=>{P.scene=sc;P.x=x;P.z=z;camPos=null;lastYard=null;dogs[0].scene=sc;dogs[0].x=x-1;dogs[0].z=z}};
+window.__HS={get S(){return S},get P(){return P},get state(){return state},get cut(){return cut},get talk(){return talk},get menu(){return menu},setMin:m=>{S.min=m},dogs:()=>dogs,near:()=>nearest(),rq:()=>rq,ring:()=>{ring={t:12,beep:0}},get ft(){return ft},koG:()=>koGet()._.G,gen:(sp,c)=>genSesh(sp,c),rand:()=>randomSesh(),leash:id=>{const d=dogs.find(q=>q.id===id);d.leash=true;d.walkT=0},koExit:()=>koExit(),get ko(){return ko},get job(){return job},buds:()=>buds,go:(sc,x,z)=>{P.scene=sc;P.x=x;P.z=z;camPos=null;lastYard=null;dogs[0].scene=sc;dogs[0].x=x-1;dogs[0].z=z}};
 /* =====================================================================
    BATCH 1: Will's phone (crew chat, J meter, wallet), Marcus's FaceTime
    calls, shekels, and the cookout bake-out at Marcus's.
@@ -1224,8 +1225,8 @@ function drawRing(){const t=ring.t,w=200,x=W/2-w/2,y=26+Math.round(Math.sin(time
  const pp=[['a','ANSWER'],['b','DODGE']];prompt(pp,x+w-promptW(pp)-4,y+27);}
 
 /* ---------- the phone ---------- */
-const PTABS=['CHAT','J METER','WALLET','GOALS'];
-function updatePhone(){const m=menu;if(pressed('left')){m.tab=(m.tab+3)%4;m.scroll=0;SFX.blip()}if(pressed('right')){m.tab=(m.tab+1)%4;m.scroll=0;SFX.blip()}if(m.tab===3){if(pressed('down'))m.scroll=Math.min(ACH.length-9,(m.scroll||0)+1);if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}
+const PTABS=['CHAT','J','\u20AA','GOALS','SESH'];
+function updatePhone(){const m=menu;if(pressed('left')){m.tab=(m.tab+4)%5;m.scroll=0;SFX.blip()}if(pressed('right')){m.tab=(m.tab+1)%5;m.scroll=0;SFX.blip()}if(m.tab===4){if(pressed('a')){menu=null;randomSesh();return}if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}if(m.tab===3){if(pressed('down'))m.scroll=Math.min(ACH.length-9,(m.scroll||0)+1);if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return}
  if(pressed('up'))m.scroll=Math.min(Math.max(0,S.chat.length-1),(m.scroll||0)+1);if(pressed('down'))m.scroll=Math.max(0,(m.scroll||0)-1);
  if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}}
 function drawPhone(){const m=menu,w=190,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3,w+6,h+6);r('#0c0a14',x,y,w,h);r('#3a3050',x+w/2-16,y+3,32,3);
@@ -1238,6 +1239,9 @@ function drawPhone(){const m=menu,w=190,h=H-12,x=W/2-w/2,y=6;r('#181420',x-3,y-3
  else if(m.tab===1){text('CALLED A J TODAY',x+10,top+2,1,'#d8d4e8',null);text(String(S.j.today),x+10,top+12,5,'#f8e060',null);text('ALL TIME: '+S.j.total,x+10,top+40,1,'#fff8e0',null);
   text('LATEST REASONS',x+10,top+56,1,'#d8d4e8',null);S.j.log.slice(0,5).forEach((s,i)=>wrapPx('- '+s,w-20,1).slice(0,1).forEach(l=>text(l,x+10,top+68+i*11,1,'#fff8e0',null)))}
  else if(m.tab===3)drawGoals(x,y,w,top);
+ else if(m.tab===4){const got=S.seshSpots||{};text('SESH SPOTS '+Object.keys(got).length+' / '+SPOTKEYS.length,x+10,top+2,1,'#f8e060',null);
+  SPOTKEYS.forEach((k,i)=>{const yy=top+14+(i%6)*11,xx=x+10+((i/6)|0)*88;r(got[k]?'#3aa858':'#2c2440',xx,yy+1,6,6);text(SPOTS[k].n,xx+9,yy-1,1,got[k]?'#fff8e0':'#6a6078',null)});
+  r('#3aa858',x+10,top+84,w-20,14);text(gl('a')+': CALL A RANDOM SESH',x+16,top+85,1,'#ffffff',null)}
  else{text('SHEKELS',x+10,top+2,1,'#d8d4e8',null);text('₪ '+S.shek,x+10,top+12,5,'#f8e060',null);text('SELL FROM YOUR POCKET ('+gl('y')+')',x+10,top+42,1,'#fff8e0',null);
   Object.keys(PRICE).slice(0,8).forEach((k,i)=>{text(ITEMS[k].n,x+10,top+56+i*10,1,'#d8d4e8',null);rtext('₪ '+PRICE[k],x+w-10,top+56+i*10,1,'#f8e060',null)})}
  text('LEFT/RIGHT: APPS   '+gl('b')+': CLOSE',x+8,y+h-12,1,'#a098b0',null);}
@@ -2385,6 +2389,123 @@ function sproutHelp(b){const once=(k,s)=>{if(!S.talked['sp'+k]){S.talked['sp'+k]
  else if(b.type===4){plots.forEach(([k,x,z],i)=>{const p=S.plots[i];if(p.st>0&&p.st<3&&Math.hypot(b.x-x,b.z-z)<1.3){p.leaf=1;once('leaf','A LEAF SPROUT IS HELPING THE BEDS GROW')}})}
  else if(b.type===0){if(Math.hypot(b.x-C3TUB[0],b.z-C3TUB[1])<2.6){S.talked.emberTub=1;once('ember','AN EMBER SPROUT WARMED UP THE HOT TUB')}}
  else if(b.type===3){for(let i=0;i<4;i++){const bx=28+i*3.4,bz=-6.5-(i%2)*2.5;if(S.berries[i]&&Math.hypot(b.x-bx,b.z-bz)<1.6){S.berries[i]=0;give('berry',2);once('zip','A ZIP SPROUT PICKED BERRIES FOR YOU (+2)')}}}}
+/* =====================================================================
+   SESH GENERATOR: 12 places to smoke on and around the street, and a
+   little grammar per character, so every sesh is a new live 3D scene:
+   who's there, who hits, what they think about, who calls who a J.
+   ===================================================================== */
+const SV={/* the voices */
+ WILL:{open:["Sesh? Sesh.","I just shipped something. That's a sesh.","Okay. One. Then I'm going back to work. ...I'm not going back to work."],
+  prep:["Low temp. I read about it.","Clean banger, fresh torch. This is my one skill.","I'll load it. I'm the developer."],
+  hit:["*kkhhh* ...","*kkhhhhhh* ...okay. Okay okay.","*cough* ...shipped it.","*kkhhh* ...that's a feature, not a bug."],
+  thought:["What if Louie is the developer and I'm the bug.","We should make a game about this. ...Wait.","I could build an app for {thing}. I won't. But I could.","{thing} is just {thing2} with better marketing.","If {coin} hits a dollar, I'm buying {thing}.","Every street needs a Lantern. That's the pitch. That's the whole pitch."],
+  close:["Snacks. Then I'm shipping something. Then snacks.","Same time tomorrow?"]},
+ MARCUS:{open:["Bro. Sesh. Now.","Long day, bro. You know the rule. See one, send one.","Pull up, bro. I supervise.","I got off a job, my hands smell like pipe. Hand me the rig."],
+  prep:["Low temp. Trust me. I'm a plumber.","Torch is hot, rig is clean, vibes are supervised.","Water level's perfect. I'd know. Plumber."],
+  hit:["See one... *kkhhh* ...send one.","*kkhhh* BRO.","*kkhhh* ...that's a plumbing-grade rip.","*kkhhh* ...all gas, bro."],
+  thought:["Business idea: {idea}","Bro. What if {place} had {thingA}. Patent pending.","You know what this street needs? {idea}","Bro. Hear me out. {idea}","Six dogs. One truck. Zero regrets. Write that down.","I'm putting everything into {coin}. Everything, bro."],
+  toWill:["Will. You took a small one. J.","You're J-lighting again, bro.","That's J behavior, Will. I respect it, but it's J behavior.","Will has the face. Look at his face. J."],
+  toErin:["Erin. Erin. Tell him.","Erin gets it. Erin always gets it.","Don't tell Erin about the idea. ...Erin's right here, isn't she."],
+  close:["Alright. Dogs need dinner. Six of 'em.","Same time tomorrow, bro. I'll FaceTime.","Bro. Best sesh. Every sesh is the best sesh."]},
+ ERIN:{open:["Okay, one. Then we're doing something productive.","I'll join. Small one.","Fine. But I'm picking the music."],
+  prep:["Small one, babe. We have plans tomorrow.","Let me load it. You both pack it like a crime."],
+  hit:["*kkh* ...okay that was not small.","*cough* ...Will. Why did you let me.","*kkhh* ...oh, that's nice. That's really nice."],
+  thought:["The moonblooms are probably listening to us right now.","I love this. I love this street. I love that dog.","What if plants get high off us. Like, from the air.","Show them the light. ...I don't know why I said that."],
+  toWill:["You're doing the face.","Drink some water. Both of you.","I love you. You're a J. Both things."],
+  toMarcus:["Marcus, no.","Marcus, that is not a business.","Marcus. That's just a hot tub with extra steps."],
+  close:["Snacks. Now. Then bed.","Okay. That was nice. Everybody drink water."]},
+ DEREK:{open:["...Van's open.","Sit. The seats are good.","*kkhhh* ...oh, you're here. Hi."],
+  prep:["Low temp. Slow pull. That's the whole trick."],
+  hit:["*kkhhh* ...Hoo. Okay. That's the one.","*kkhhh* ...yeah.","*kkhh* ...yep."],
+  thought:["I drive the van. ...What drives me?","The van has seen things.","...","I'm in. On whatever it is. I drive."],
+  toMarcus:["I'm in. I drive.","Sure, Marcus."],
+  close:["...I'm gonna sit here a while."]},
+ RANGER:{open:["Fire's good tonight.","Pull up a stump.","Don't tell the sprouts."],
+  prep:["Old way. Slow. Like a campfire."],
+  hit:["*kkh* ...hm. Strong.","*cough* ...that's the woods talking.","*kkhh* ...ah."],
+  thought:["Saw claw marks again. Big ones. ...Probably fine.","The stars move slower when you watch them.","Thornback snores like a landslide.","Every tree out there has a name. I just don't know them."],
+  close:["Put the fire out proper before you go."]}};
+const SFILL={thing:['the Lantern','a hot tub','the van','Louie','pate','a sprout','the moon','a pipe wrench','Thornback','the pond','a lazy river'],thingA:['a hot tub','a lazy river','a dab bar','a Louie statue','a second Lantern','a drive-thru','a waterslide','a food truck'],place:['the street','the pond','the meadow','the van','the Lantern','the hot tub']};
+function sfill(s){s=s.replace(/\{idea\}/g,()=>pick(IDEAS_M)).replace(/\{coin\}/g,()=>S.coin?S.coin.name:'the coin').replace(/\{thingA\}/g,()=>pick(SFILL.thingA)).replace(/\{thing2?\}/g,()=>pick(SFILL.thing)).replace(/\{place\}/g,()=>pick(SFILL.place));return s[0].toUpperCase()+s.slice(1);}
+
+/* ---------- the places ----------
+   seats: [x, z, facing, y, sit]; cams: wide shots; sc: which scene; env: forced light (else the clock) */
+const ring3=(cx,cz,rr,y,sit,a0)=>[0,1,2,3].map(i=>{const a=(a0||0)+i/4*6.283;return[cx+Math.cos(a)*rr,cz+Math.sin(a)*rr,Math.atan2(-Math.cos(a),-Math.sin(a)),y,sit]});
+const SPOTS={
+ WILL_COUCH:{n:"YOUR COUCH",sc:'in:home',allow:['ERIN','MARCUS'],seats:[[3.25,3.6,-1.5708,.12,1],[3.25,2.75,-1.5708,.12,1],[3.25,4.45,-1.5708,.12,1],[4.45,5.2,-1.9,.1,1]],center:[3,1.6,3.6],
+  cams:[t=>[.75,1.5,5.4-t*.05,3,.8,3.4,50],t=>[1.5,2.1,6.6,2.6,.85,3.4,50]],set:["The couch. The good one. The rig's on the coffee table.","Your living room. The TV's paused on a loading screen."]},
+ MARCUS_COUCH:{n:"MARCUS'S COUCH",sc:'in:marcus',host:'MARCUS',allow:['MARCUS','ERIN'],seats:[[3.25,3.6,-1.5708,.12,1],[3.25,2.75,-1.5708,.12,1],[3.25,4.45,-1.5708,.12,1],[4.45,5.2,-1.9,.1,1]],center:[3,1.6,3.6],
+  cams:[t=>[.75,1.5,5.4-t*.05,3,.8,3.4,50],t=>[1.5,2.1,6.6,2.6,.85,3.4,50]],dogs:1,set:["Marcus's living room. Six dog beds, one couch, zero rules.","Marcus's couch. The speaker's playing Bake-Out Funk. It's always Bake-Out Funk."]},
+ VAN:{n:"THE VAN",sc:'out',host:'DEREK',allow:['DEREK','MARCUS'],need:['DEREK'],seats:[[VAN[0]+.4,VAN[1]+1.9,Math.PI,undefined,0],[VAN[0]+1.2,VAN[1]+2,Math.PI+.4,undefined,0]],center:[VAN[0]-.4,1.6,VAN[1]+1],
+  van:1,cams:[t=>[VAN[0]+3.2-t*.08,2,VAN[1]+6.6,VAN[0]-.6,1,VAN[1]+.8,40],t=>[VAN[0]+1.6,1.4,VAN[1]+4,VAN[0]-.4,1.2,VAN[1]+.8,44]],set:["Derek's van. FLOW PROS. The windows are fogged from the inside.","The van door's open. Something lo-fi is on the van radio."]},
+ TUB:{n:"THE HOT TUB",sc:'out',host:'MARCUS',allow:['MARCUS','ERIN'],seats:ring3(C3TUB[0],C3TUB[1],.75,.15,1,.5),center:[C3TUB[0],1.6,C3TUB[1]],tub:1,
+  cams:[t=>{const a=.9+t*.05;return[C3TUB[0]+Math.cos(a)*5,2.6,C3TUB[1]+Math.sin(a)*5,C3TUB[0],1,C3TUB[1],46]}],dogs:1,set:["Marcus's hot tub. Five Embers keep it warm.","The hot tub. Steam, smoke, and three dogs watching from the edge."]},
+ GRILL:{n:"THE GRILL",sc:'out',host:'MARCUS',allow:['MARCUS','ERIN'],seats:[[19.9,-13.7,2.3,undefined,0],[19.1,-14.6,1.6,undefined,0],[19.5,-15.6,.9,undefined,0],[18.8,-13.6,2,undefined,0]],center:[20,1.6,-14.4],
+  cams:[t=>{const a=.35+t*.05;return[20.6+Math.cos(a)*5.4,2.4,-14.4+Math.sin(a)*5.4,19.8,1,-14.2,48]}],dogs:1,grill:1,set:["Marcus's grill. Burgers on, rig out.","The grill's smoking. So is everybody else."]},
+ LOT:{n:"THE OLD COUCH",sc:'out',allow:['MARCUS','ERIN'],seats:[[-13.4,-9.35,0,.12,1],[-14.1,-9.35,0,.12,1],[-12.7,-9.35,0,.12,1],[-12,-8.4,-.8,undefined,0]],center:[-13.4,1.6,-9],
+  cams:[t=>[-13.4+Math.sin(t*.1)*2,1.8,-5.4,-13.4,.9,-9.2,48]],set:["The old couch on Derek's lot. It has been rained on. It has been forgiven.","Derek's lot. The couch is outside. That's where it lives now."]},
+ LANTERN:{n:"THE LANTERN",sc:'out',env:'night',allow:['ERIN','MARCUS','RANGER'],seats:[[-2.6,8.4,1.5708,.2,1],[-2.6,9.2,1.5708,.2,1],[-1.6,10.3,2.2,undefined,0],[-1.4,7.2,.9,undefined,0]],center:[-2,1.8,8.8],
+  cams:[t=>{const a=2.6+t*.04;return[LANTERN[0]+Math.cos(a)*8,2.6,LANTERN[1]+Math.sin(a)*8,-1.4,1.4,8.8,50]}],thorn:1,set:["Night, by the Great Lantern. Thornback is awake and very interested.","The bench by the Lantern. The whole street is asleep except you."]},
+ MEADOW:{n:"THE MEADOW",sc:'out',env:'gold',allow:['ERIN','MARCUS','RANGER'],seats:ring3(34,-12.6,1.1,0,1,.3),center:[34,1.4,-12.6],
+  cams:[t=>{const a=1+t*.05;return[34+Math.cos(a)*5,1.8,-12.6+Math.sin(a)*5,34,.6,-12.6,48]}],sprouts:1,set:["The meadow at golden hour. The sprouts are hopping around you in circles.","Sitting in the meadow grass. Somewhere, a sprout sneezes."]},
+ CAMPFIRE:{n:"RANGER'S FIRE",sc:'out',env:'night',host:'RANGER',allow:['RANGER','MARCUS','ERIN'],seats:ring3(-21,-14.5,1.6,.3,1,.6),center:[-21,1.4,-14.5],fire:1,
+  cams:[t=>{const a=.4+t*.04;return[-21+Math.cos(a)*5.5,2.2,-14.5+Math.sin(a)*5.5,-21,.8,-14.5,48]}],set:["Ranger's campfire. The woods are loud and nobody minds.","Stumps round the fire. Ranger poked it once and called it a night's work."]},
+ POND:{n:"THE POND",sc:'out',env:'dusk',allow:['ERIN','RANGER','MARCUS'],seats:[[33,4.3,0,0,1],[31.8,4.5,.25,0,1],[34.2,4.5,-.25,0,1],[30.8,5,.5,0,1]],center:[33,1.4,5.2],
+  cams:[t=>[33+Math.sin(t*.1)*1.5,1.6,1.2,33,.8,5.6,46],t=>[36.5,1.4,4.4,33,.8,5,44]],set:["The edge of the pond at dusk. Little fish come up to look.","The pond. The lily pads are doing a lot right now."]},
+ BACKYARD:{n:"YOUR BACKYARD",sc:'out',allow:['ERIN','MARCUS'],seats:[[5.1,-12.95,0,.3,1],[6.1,-12.95,0,.3,1],[4.2,-12.1,1,undefined,0],[7,-12.2,-1,undefined,0]],center:[5.6,1.6,-12.8],
+  cams:[t=>[5.6+Math.sin(t*.1)*1.5,1.8,-9.9,5.6,.9,-13,48]],set:["The bench out back. The garden's right there, judging you.","Your backyard. The mower is watching. You have not mowed."]},
+ CAR:{n:"THE HOTBOX",sc:'out',host:'ERIN',allow:['ERIN'],need:['ERIN'],seats:[],center:[CAR[0],1.5,CAR[1]],car:1,
+  cams:[t=>[CAR[0]+3.4,1.6,CAR[1]+2.8,CAR[0],1.2,CAR[1]+.2,44],t=>[CAR[0]-2.6,1.5,CAR[1]+3,CAR[0],1.3,CAR[1],42]],set:["Erin's car, in the driveway, engine off, windows up. A hotbox.","The car. Going nowhere. Fogging up fast."]}};
+const SPOTKEYS=Object.keys(SPOTS);
+
+/* ---------- writing a sesh ---------- */
+function seshScript(spot,crew){const sp=SPOTS[spot],L=[],host=sp.host&&crew.includes(sp.host)?sp.host:crew.length>1?crew[1]:'WILL',has=id=>crew.includes(id);
+ const line=(who,text,o)=>L.push(Object.assign({who,text},o||{}));
+ line('',pick(sp.set));line(host,pick(SV[host].open));{const pw=host==='WILL'||Math.random()<.4?'WILL':host;line(pw,pick(SV[pw].prep))}
+ const order=crew.slice().sort(()=>Math.random()-.5).slice(0,3);for(const id of order)line(id,pick(SV[id].hit),{hit:crew.indexOf(id)});
+ if(order.length===1)line('',pick(["You sit in the quiet for a minute. Just you and the smoke.","The smoke hangs there. You let it."]));
+ const nT=RI(2,3),used=new Set();for(let i=0,tries=0;i<nT&&tries<20;tries++){const id=pick(crew),raw=pick(SV[id].thought);if(used.has(raw))continue;used.add(raw);line(id,sfill(raw));i++}
+ if(has('MARCUS')&&Math.random()<.75){line('MARCUS',pick(SV.MARCUS.toWill),{j:1})}
+ if(has('MARCUS')&&has('ERIN')){if(Math.random()<.5)line('ERIN',pick(SV.ERIN.toMarcus));else line('MARCUS',pick(SV.MARCUS.toErin))}
+ if(has('ERIN')&&Math.random()<.5)line('ERIN',pick(SV.ERIN.toWill));if(has('DEREK')&&has('MARCUS')&&Math.random()<.6)line('DEREK',pick(SV.DEREK.toMarcus));
+ const side=[];if(sp.sc==='in:home'||spot==='BACKYARD'||spot==='CAR'||Math.random()<.4)side.push(pick(["Louie stares at you. He knows.","Louie leaves the room. He'll be back for snacks.","Louie judges the last hit. Six out of ten.","Louie sneezes once, with intent."]));
+ if(sp.thorn)side.push(pick(["Thornback: \"...It smells like warm leaves. I like it.\"","Thornback: \"Little keeper. Your eyes are two small lanterns.\""]));
+ if(sp.dogs)side.push(pick(["PRINCE watches the cloud with royal disapproval.","CHEECH lies down right in the smoke. He seems very relaxed.","DIESEL arrives four minutes late to the smell.","PEANUT barks at the smoke. The smoke wins."]));
+ if(sp.sprouts)side.push("A LEAF sprout tries to catch the smoke. It is delighted.");if(sp.car)side.push("The windows are fully white now. Somebody outside knocks. Nobody answers.");
+ if(side.length)line('',pick(side));
+ const cl=crew.filter(id=>id!=='WILL'),cw=cl.length?pick(cl):'WILL';line(cw,pick(SV[cw].close));
+ return L;}
+function seatOf(spot,crew,i){const sp=SPOTS[spot];if(sp.van){if(crew[i]==='DEREK')return[VAN[0]-.88,VAN[1]+1.1,.15,1.3];if(crew[i]==='MARCUS'&&crew.includes('DEREK'))return[VAN[0]-.12,VAN[1]+1.1,0,1.3]}
+ if(sp.car){return[CAR[0]+(crew[i]==='ERIN'?.36:i===0?-.36:0),CAR[1]+(i<2?.4:-.6),0,1.35]}
+ const s=sp.seats[Math.min(i,sp.seats.length-1)],k=sp.sc==='out'&&s[3]===undefined?c3G(s[0],s[1]):0,y=(s[3]===undefined?k:s[3])+(s[4]?1.05:1.42);return[s[0],s[1],s[2],y];}
+function seshStage(spot,crew,shot){const sp=SPOTS[spot];return t=>{const hi=shot.hit;
+ crew.forEach((id,i)=>{if(sp.van&&(id==='DEREK'||(id==='MARCUS'&&crew.includes('DEREK'))))return;if(sp.car)return;const s=sp.seats[Math.min(i,sp.seats.length-1)];const hitting=hi===i&&t>.4&&t<2.3;
+  c3Person(s[0],s[1],s[2],Object.assign({},LOOK[id],{y:s[3],sit:s[4],arms:hitting?.9:0,up:hitting?-.15:.1}))});
+ if(sp.car)drawCar(CAR[0],CAR[1],0,{crew:1});if(sp.car&&crew.includes('MARCUS'))c3Person(CAR[0],CAR[1]-.6,0,Object.assign({},C3MARC,{y:.3,sit:1}));
+ if(sp.dogs)DOGS.slice(1,4).forEach((d,i)=>{const c=sp.center;c3Dog(c[0]+1.8+i*.6,c[2]+1.4-i*.4,-2.4,{col:d.col,col2:d.col2,band:d.band,s:d.s,sit:1,up:.2,y:sp.sc==='out'?undefined:0})});
+ if(sp.sprouts)for(let k=0;k<6;k++){const a=t*.6+k*1.05;c3Sprout(sp.center[0]+Math.cos(a)*2.4,sp.center[2]+Math.sin(a)*2.4,k,{ang:a+1.57,hop:Math.abs(Math.sin(t*6+k))*.15})}
+ if(sp.grill){c3Glow(20.6,1.05,-14.4,.45,'#ff9040',.5)}
+ if(sp.fire){const f=.75+.25*Math.sin(t*11);c3Push();c3T(-21,.1,-14.5);c3Cyl(5,.3,0,0,.7*f,'#f08030','#f8e060',1,1);c3Pop();c3Glow(-21,.5,-14.5,1+f*.4,'#ffb050',.5)}
+ if(sp.sc==='in:home'||spot==='BACKYARD')c3Dog(sp.center[0]-1.2,sp.center[2]+1.4,1.2,{sit:1,up:.3,band:DOGS[0].band,y:sp.sc==='out'?undefined:0});
+ if(hi!==undefined&&hi>=0&&t>.4&&t<2.3){const f=seatOf(spot,crew,hi),a=f[2];c3Glow(f[0]+Math.sin(a)*.32,f[3]-.15,f[1]+Math.cos(a)*.32,.2,hi===0&&S.rig==='erig'?'#40a0ff':'#ff9040',.9)}
+ const c=sp.center,k=Math.min(1,(shot.idx||0)/6);for(let i=0;i<5+((k*5)|0);i++){const q=((t*.22+i/9)%1);c3Puff(c[0]+Math.sin(i*2.3)*.9,c[1]+q*2.2,c[2]+Math.cos(i*1.7)*.9,(.25+q*.7)*(.4+k*.8),.35*(1-q)*(.4+k))}};}
+function seshCam(spot,crew,shot,i){const sp=SPOTS[spot],who=shot.who,ci=crew.indexOf(who);
+ if(who&&ci>=0&&i%2===1&&!sp.car){const f=seatOf(spot,crew,ci),a=f[2];return t=>[f[0]+Math.sin(a)*1.8+Math.cos(a)*.5,f[3]+.05,f[1]+Math.cos(a)*1.8-Math.sin(a)*.5,f[0],f[3]-.05,f[1],42]}
+ return sp.cams[i%sp.cams.length];}
+function genSesh(spot,crew,after){const sp=SPOTS[spot],L=seshScript(spot,crew);let jPending=0;
+ const shots=L.map((l,i)=>{const shot={cap:[l.who||'',l.text],sc:sp.sc,env:sp.env,hit:l.hit,idx:i,who:l.who,tub:sp.tub,van:sp.van?(crew.includes('MARCUS')?1:2):undefined,vanHit:sp.van&&crew[l.hit]==='DEREK'?.6:0,thornUp:sp.thorn,rip:sp.van?.4+i*.08:undefined,noCar:sp.car};
+  shot.cam=seshCam(spot,crew,shot,i);shot.stage=seshStage(spot,crew,shot);if(l.j)jPending++;return shot});
+ S.min+=35;S.stats.seshes++;(S.seshSpots||(S.seshSpots={}))[spot]=1;crew.forEach(id=>{if(id!=='WILL'&&!S.talked['sesh'+id]){S.talked['sesh'+id]=1;addHeart(id,1)}});
+ cut=mkCut(shots,()=>{for(let k=0;k<jPending;k++)jCall(pick(J_REASONS));chill=Math.min(240,chill+(S.rig&&sp.sc==='in:home'?RIGS[S.rig].chill:150));if(after)after();
+  if(Object.keys(S.seshSpots).length===SPOTKEYS.length&&!S.talked.allSpots){S.talked.allSpots=1;toast('SESH AT ALL 12 SPOTS. LEGEND.')}});}
+/* a random sesh from the phone: a place, a crew that makes sense there, and you end up there */
+function randomSesh(){const h=hour();let keys=SPOTKEYS.filter(k=>!(k==='VAN'&&asleep('DEREK',h)));const spot=pick(keys),sp=SPOTS[spot];
+ let crew=['WILL'];for(const id of sp.need||[])crew.push(id);if(sp.host&&!crew.includes(sp.host))crew.push(sp.host);
+ for(const id of sp.allow)if(!crew.includes(id)&&crew.length<4&&Math.random()<.55)crew.push(id);
+ const where=sp.sc,c=sp.center;genSesh(spot,crew,()=>{P.scene=where;if(where==='out'){P.x=c[0]+1.6;P.z=c[2]+1.6}else{P.x=5.5;P.z=5}P.ang=0;camPos=null;lastYard=null;dogs[0].scene=where;dogs[0].x=P.x-1;dogs[0].z=P.z;showPlace()});
+ chatPost(crew.includes('MARCUS')?'MARCUS':crew.includes('ERIN')?'ERIN':crew.includes('RANGER')?'RANGER':'DEREK',pick(['sesh at '+sp.n.toLowerCase()+'. now.','pull up. '+sp.n.toLowerCase()+'.','u coming? '+sp.n.toLowerCase()]));}
+
+ACH.push(['SESH TOURIST','Sesh at all 12 spots',()=>S.seshSpots&&Object.keys(S.seshSpots).length>=12,40]);
 })();
 </script>
 </body>

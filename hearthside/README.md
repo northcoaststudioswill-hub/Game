@@ -57,6 +57,12 @@ The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (
 - **Achievements**: 15 goals with shekel rewards, on the phone's GOALS tab.
 - **Dreams**: some nights Louie dreams (a giant pate can, Marcus as a cloud, running with the pack).
 
+## Seshes
+
+Every sesh is generated fresh, as a live 3D scene. There are 12 spots: your couch, Marcus's couch, the van, the hot tub, the grill, the old couch on Derek's lot, the bench by the Lantern (at night, with Thornback watching), the meadow at golden hour, Ranger's campfire, the pond at dusk, your backyard bench, and a hotbox in Erin's car. The crew is whoever makes sense for the spot. The lines are put together from each character's voice: the opener, who loads the rig, everyone's hit (with a close-up and the torch glow), a couple of high thoughts (Marcus's business ideas, Will's dev brain, Erin and the moonblooms, Ranger and the stars, Derek and the van), Marcus calling Will a J, Erin shutting Marcus down, and side comments from Louie, Thornback, the dogs or the sprouts. Then a closer.
+
+Seshes start from the rig at home or at Marcus's, from the van, or from the phone's SESH tab, which calls a random sesh at a random spot with a random crew (you end up there afterwards). The SESH tab tracks the spots you've been to, and there's an achievement for all 12.
+
 ## Chores
 
 Will mows his own lawn, front and back, and edges his driveway. The push mower and the edger lean on the back of the house by the gate: pick one up with A, walk over the long grass (or along the driveway edges), and put it back with A. The grass grows every night and the edges every other night. Erin notices a mowed lawn, and mentions it when it gets shaggy. Marcus does his own: every third afternoon (4 to 5:30) he's out front mowing his lawn with his own mower, and he'll remind you that he edges his own edges.
