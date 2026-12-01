@@ -220,3 +220,13 @@ studio.html (tools/make_studio.py, kits/studio.js, spec 57): describe a game, Bu
 the game, Get the HTML saves one self-contained file (checked: opens from file:// with no errors). The town coin fix
 works (bot finishes "Settling in"); the herb quest still needs the bot to talk to NPCs. Next: tool cards, kit
 toggles and My games on the studio page.
+
+## Catalogue (2026-12-01)
+kits/catalogue.js + CATALOG.md (node tools/catalogue.js) + spec 58: 154 pieces in 20 groups, each with a plain label,
+tags, ground size, needed kits, and spec(x, z). The city's 15 set pieces and 12 building types are placeable now
+(tools/city_pieces.js -> kits/setpieces.js). The prompter dresses towns, arenas and open areas with kit.catalogueDress.
+Repo scan results are in catalogue/*.jsonl (Pocket Lantern 2D games, greybox v22; greybox-classic adds nothing;
+muse not opened). Best next imports: the fighter pose library and frame-data moves (knockout.js), the Sprouts tile
+overworld as a map, the critter table, the two chiptune songs, the hydrant and road paint.
+Found while testing, from levelgen itself (not the catalogue): an arena grunt can start inside cover, and on an explore
+map a gem can sit under the trader's stall (the stall is placed after the gems).

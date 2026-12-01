@@ -14,7 +14,7 @@
    kit.pitchPlan(text) -> plan (read on the device, no AI), kit.pitchBuild(plan, seed) -> { game, log, warnings },
    kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
    building is the same. */
-GB.module('pitch', { needs: ['level'], uses: ['levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
+GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
   const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 99991 + 1; };
@@ -145,6 +145,18 @@ GB.module('pitch', { needs: ['level'], uses: ['levelgen', 'brief', 'looks', 'eco
     let shop = things.find((s) => s.type === 'shop');
     if (P.shop && !shop) { const st = main.start; shop = { type: 'shop', at: [st[0] + 6, st[1], st[2] + 2], yaw: -1.5708, name: 'Trader', sells: ['potion', 'bat'] }; things.push(shop); }
     if (shop) { shop.sells = shop.sells || ['potion', 'bat', 'gem']; add('Economy', 'a shop (' + shop.sells.join(', ') + '), ' + P.currency.toLowerCase() + ' as money'); }
+    // dressing from the catalogue: pieces that suit the place, at free spots, kept off the start
+    const DRESS = { town: ['park', 'square', 'seat', 'street'], explore: ['nature', 'forest'], arena: ['cover'] }[P.genre];
+    if (DRESS && gb.catalogue) {
+      const ex = main.extent, st = main.start, inset = P.genre === 'arena' ? 6 : 3;
+      const dressed = gb.catalogue.dress({ area: [ex[0] + inset, ex[1] + inset, ex[2] - inset, ex[3] - inset], tags: DRESS, n: P.genre === 'town' ? 8 : 6, seed,
+        avoid: things.concat([{ area: [st[0] - 5, st[2] - 5, st[0] + 5, st[2] + 5] }]) });
+      if (dressed.length) {
+        things.push(...dressed);
+        const names = [...new Set(dressed.map((s) => s.from_catalogue))].map((id) => gb.catalogue.byId(id).label.toLowerCase());
+        add('Catalogue', dressed.length + ' pieces: ' + names.slice(0, 5).join(', ') + (names.length > 5 ? ' ...' : ''));
+      }
+    }
     const coinsHere = () => things.filter((s) => s.type === 'pickup' && (s.what || 'coin') === 'coin').reduce((n, s) => n + (s.n || 1), 0);
     // quests that fit the place
     const quests = [], qn = P.quests || {};

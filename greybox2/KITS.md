@@ -368,6 +368,27 @@ placed thing (so a brain can read its own fields).
 
 kit: `brain`, `design`, `designs`, `spawnCharacter`
 
+## catalogue
+
+*kits · on · needs level · uses setpieces, creatures, enemies, props, items, economy, interiors, levelgen, weather, music*
+
+```
+CATALOGUE: every piece the generator can plug in, labelled and sorted. Each entry says what it is, what it is for
+(tags), how much ground it takes, which kits it needs, and how to place it: spec(x, z, opts) gives the things.
+categories   bodies, creatures, enemies, people, rides, ground, play, puzzles, props, buildings, setpieces, nature, water,
+lights, items, goods, maps, weather, music, ambience
+an entry     { id, cat, label, what, tags, size: [w, d], needs: [kits], spec(x, z, opts) -> [things] }
+"game" entries (maps, weather, music, ambience) give a part of the game file instead of things.
+No names and no stories: a piece is described by what it is ("broad adult body", "eight-legged climber").
+What other games in the repository have that is not in Greybox yet is in CATALOG.md (made by tools/catalogue.js),
+under "To bring in", with where it lives.
+kit.catalogue(filter) -> entries ({ cat, tag, text, ready }), kit.catalogueSpec(id, x, z, opts) -> things,
+kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, avoid }) -> things placed at free spots
+(avoid: things already there), kit.catalogueGame(id) -> the game-file part.
+```
+
+kit: `catalogue`, `catalogueCats`, `catalogueDress`, `catalogueGame`, `cataloguePlace`, `catalogueSpec`
+
 ## checker
 
 *kits · on · needs level, ui, input, hero, motion · uses economy, enemies, quests, missions, levelkit, items, cast, editor, health*
@@ -859,7 +880,7 @@ kit: `seesaw`, `wreckingBall`
 
 ## pitch
 
-*kits · on · needs level · uses levelgen, brief, looks, economy*
+*kits · on · needs level · uses catalogue, levelgen, brief, looks, economy*
 
 ```
 PITCH: a game from a few sentences. A pitch is read into a plan, and the plan is built with the kits, so every game
@@ -1085,6 +1106,16 @@ Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, w
 ```
 
 kit: `seat`, `sit`
+
+## setpieces
+
+*kits · on*
+
+```
+SETPIECES: made by tools/city_pieces.js from the city (src/content/city/10-build.js); do not edit by hand.
+The city's set pieces (playground, crane, skate plaza ...) as boxes and ramps about their own centre, and its building
+types (size, height, climbing pipes, balconies, roof props, fire escape). The catalogue makes them placeable.
+```
 
 ## shifts
 

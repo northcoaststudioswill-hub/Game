@@ -10055,6 +10055,1238 @@ GB.module('builder', { needs: ['cast', 'character', 'hero', 'camera', 'ui', 'inp
   return { open: () => { if (!panel.isOpen) toggle(); }, load, state: st, kit: { builder: (who) => { if (!panel.isOpen) toggle(); if (who) load(who); } } };
 });
 
+// ===== kits/setpieces  (src/kits/setpieces.js)
+GB.layer = 'kits';
+/* SETPIECES: made by tools/city_pieces.js from the city (src/content/city/10-build.js); do not edit by hand.
+   The city's set pieces (playground, crane, skate plaza ...) as boxes and ramps about their own centre, and its building
+   types (size, height, climbing pipes, balconies, roof props, fire escape). The catalogue makes them placeable. */
+GB.module('setpieces', { needs: [] }, (gb) => {
+  const SETS = [{"id":"bus-shelter","label":"Bus shelter","what":"Posts, a jumpable roof and a seat.","tags":["city","street","seat","climb"],"size":[4.4,1.8],"parts":[{"type":"box","at":[-2,0,0.2],"size":[0.12,2.5,0.12],"color":"#7b8189"},{"type":"box","at":[2,0,0.2],"size":[0.12,2.5,0.12],"color":"#7b8189"},{"type":"box","at":[0,2.5,0],"size":[4.4,0.15,1.8],"color":"#bcc1c7"},{"type":"box","at":[0,0,0.4],"size":[3,0.45,0.5],"color":"#c7ab8a"}]},{"id":"shop-awnings","label":"Row of shop awnings","what":"Four awning slabs at 3 m: a jumping route along a shop row.","tags":["city","shop","traversal","parkour"],"size":[28.5,1.5],"parts":[{"type":"box","at":[-11,2.85,0],"size":[6.5,0.15,1.5],"color":"#c7ab8a"},{"type":"box","at":[-2.75,2.85,0],"size":[8,0.15,1.5],"color":"#c7ab8a"},{"type":"box","at":[5.25,2.85,0],"size":[6,0.15,1.5],"color":"#c7ab8a"},{"type":"box","at":[11.75,2.85,0],"size":[5,0.15,1.5],"color":"#c7ab8a"}]},{"id":"plaza-statue","label":"Plaza with a statue","what":"A statue on a plinth between two planters.","tags":["city","town","square","landmark"],"size":[20.4,3],"parts":[{"type":"box","at":[0,0,0],"size":[3,1.6,3],"color":"#9aa0a7"},{"type":"box","at":[0,1.6,0],"size":[0.8,2.6,0.6],"color":"#bcc1c7"},{"type":"box","at":[-9,0,0],"size":[2.4,0.7,2.4],"color":"#9aa0a7"},{"type":"box","at":[9,0,0],"size":[2.4,0.7,2.4],"color":"#9aa0a7"}]},{"id":"station-entrance","label":"Station entrance","what":"Low walls and a canopy over stairs going down.","tags":["city","underground","transit"],"size":[4,3.8],"parts":[{"type":"box","at":[0,0,-1.7],"size":[3.6,1.1,0.2],"color":"#7b8189"},{"type":"box","at":[-1.7,0,0],"size":[0.2,1.1,3.4],"color":"#7b8189"},{"type":"box","at":[1.7,0,0],"size":[0.2,1.1,3.4],"color":"#7b8189"},{"type":"box","at":[0,2.45,0],"size":[4,0.15,3.8],"color":"#bcc1c7"}]},{"id":"loading-dock","label":"Loading dock","what":"A raised dock along a warehouse wall.","tags":["industrial","warehouse","dock"],"size":[10,1.6],"parts":[{"type":"box","at":[0,0,0],"size":[10,1.1,1.6],"color":"#9aa0a7"}]},{"id":"alley-clutter","label":"Back alley clutter","what":"Dumpsters, bins, wall units to climb on and a chain-link fence.","tags":["city","alley","parkour","clutter"],"size":[5,17.17],"parts":[{"type":"box","at":[-1.1,0,5.44],"size":[1.2,1.15,2],"color":"#6f8a78"},{"type":"box","at":[-1.1,1.15,5.44],"size":[1.25,0.1,2.05],"color":"#7b8189"},{"type":"box","at":[-1.1,0,-7.56],"size":[1.2,1.15,2],"color":"#6f8a78"},{"type":"box","at":[-1.1,1.15,-7.56],"size":[1.25,0.1,2.05],"color":"#7b8189"},{"type":"box","at":[-2,4.35,-1.56],"size":[0.9,0.7,1.1],"color":"#bcc1c7"},{"type":"box","at":[-2,8.85,-5.56],"size":[0.9,0.7,1.1],"color":"#bcc1c7"},{"type":"box","at":[0,0,8.54],"size":[5,2.6,0.08],"color":"#86a873","climb":true},{"type":"box","at":[-1.2,0,1.44],"size":[0.6,0.9,0.6],"color":"#7b8189"},{"type":"box","at":[-1.2,0,-3.56],"size":[0.6,0.9,0.6],"color":"#7b8189"}]},{"id":"fountain","label":"Fountain","what":"A low basin with a centre piece to climb.","tags":["park","town","square","water","landmark"],"size":[7,6.4],"parts":[{"type":"box","at":[0,0,-3],"size":[7,0.6,0.4],"color":"#9aa0a7"},{"type":"box","at":[0,0,3],"size":[7,0.6,0.4],"color":"#9aa0a7"},{"type":"box","at":[-3.3,0,0],"size":[0.4,0.6,5.6],"color":"#9aa0a7"},{"type":"box","at":[3.3,0,0],"size":[0.4,0.6,5.6],"color":"#9aa0a7"},{"type":"box","at":[0,0,0],"size":[0.9,2.2,0.9],"color":"#bcc1c7"},{"type":"box","at":[0,2.2,0],"size":[2.6,0.3,2.6],"color":"#bcc1c7"}]},{"id":"skate-plaza","label":"Skate plaza","what":"Steps, a rail, a quarter pipe, a fun box and a ledge.","tags":["park","parkour","ramps","fun"],"size":[16.75,9.8],"parts":[{"type":"box","at":[-7.12,0,1.9],"size":[2.5,0.3,6],"color":"#9aa0a7"},{"type":"box","at":[-4.62,0,1.9],"size":[2.5,0.6,6],"color":"#9aa0a7"},{"type":"box","at":[-2.12,0,1.9],"size":[2.5,0.9,6],"color":"#9aa0a7"},{"type":"box","at":[-3.37,0.9,-0.7],"size":[5,0.08,0.08],"color":"#7b8189"},{"type":"box","at":[-5.62,0,-0.7],"size":[0.08,0.9,0.08],"color":"#7b8189"},{"type":"box","at":[-1.12,0,-0.7],"size":[0.08,0.9,0.08],"color":"#7b8189"},{"type":"ramp","at":[1.38,0,2.9],"size":[4,1.4,2.4],"dir":"-z","color":"#bcc1c7"},{"type":"ramp","at":[1.88,0,-3.1],"size":[3,0.8,2],"dir":"+x","color":"#bcc1c7"},{"type":"box","at":[4.38,0,-3.1],"size":[3,0.8,3],"color":"#bcc1c7"},{"type":"ramp","at":[6.88,0,-3.1],"size":[3,0.8,2],"dir":"-x","color":"#bcc1c7"},{"type":"box","at":[-3.62,0,-4.6],"size":[4,0.5,0.6],"color":"#9aa0a7"}]},{"id":"playground","label":"Playground","what":"A climbing frame, a slide and a hanging bar.","tags":["park","climb","fun","kids"],"size":[6.6,6.57],"parts":[{"type":"box","at":[-1.1,0,1.78],"size":[3,2.5,3],"color":"#86a873","climb":true},{"type":"box","at":[2.9,0,2.78],"size":[0.8,2.4,0.8],"color":"#86a873","climb":true},{"type":"ramp","at":[2.9,0,0.18],"size":[0.8,2.4,3.6],"dir":"+z","color":"#bcc1c7"},{"type":"box","at":[-3.2,0,-3.22],"size":[0.14,2.45,0.14],"color":"#7b8189"},{"type":"box","at":[1,0,-3.22],"size":[0.14,2.45,0.14],"color":"#7b8189"},{"type":"box","at":[-1.1,2.45,-3.22],"size":[4.4,0.12,0.12],"color":"#7b8189"}]},{"id":"bandstand","label":"Bandstand","what":"A raised platform with posts and a roof to climb onto.","tags":["park","town","square","landmark"],"size":[8.6,8.6],"parts":[{"type":"box","at":[0,0,0],"size":[8,0.6,8],"color":"#9aa0a7"},{"type":"box","at":[-3.6,0.6,-3.6],"size":[0.3,3,0.3],"color":"#bcc1c7"},{"type":"box","at":[3.6,0.6,-3.6],"size":[0.3,3,0.3],"color":"#bcc1c7"},{"type":"box","at":[-3.6,0.6,3.6],"size":[0.3,3,0.3],"color":"#bcc1c7"},{"type":"box","at":[3.6,0.6,3.6],"size":[0.3,3,0.3],"color":"#bcc1c7"},{"type":"box","at":[0,3.6,0],"size":[8.6,0.3,8.6],"color":"#bcc1c7"}]},{"id":"site-fence","label":"Chain-link fence run","what":"Climbable fence lines with a gap for a gate.","tags":["construction","fence","climb","boundary"],"size":[32,32.14],"parts":[{"type":"box","at":[-9,0,16.03],"size":[14,2.6,0.08],"color":"#86a873","climb":true},{"type":"box","at":[10,0,16.03],"size":[12,2.6,0.08],"color":"#86a873","climb":true},{"type":"box","at":[-15.5,0,-0.07],"size":[0.08,2.6,32],"color":"#86a873","climb":true},{"type":"box","at":[15.5,0,-0.07],"size":[0.08,2.6,32],"color":"#86a873","climb":true}]},{"id":"unfinished-building","label":"Unfinished building","what":"Columns, three open floors with ladder holes and climbable scaffolding.","tags":["construction","vertical","climb","parkour"],"size":[16.5,13.9],"parts":[{"type":"box","at":[-8,0,-6.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[-8,0,-0.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[-8,0,5.35],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[-4,0,-6.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[-4,0,-0.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[-4,0,5.35],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[0,0,-6.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[0,0,-0.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[0,0,5.35],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[4,0,-6.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[4,0,-0.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[4,0,5.35],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[8,0,-6.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[8,0,-0.65],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[8,0,5.35],"size":[0.5,12.3,0.5],"color":"#9aa0a7"},{"type":"box","at":[1.5,4,-0.65],"size":[13,0.3,12.6],"color":"#bcc1c7"},{"type":"box","at":[-6.5,4,-2.85],"size":[3,0.3,8.2],"color":"#bcc1c7"},{"type":"box","at":[1.5,8,-0.65],"size":[13,0.3,12.6],"color":"#bcc1c7"},{"type":"box","at":[-6.5,8,-2.85],"size":[3,0.3,8.2],"color":"#bcc1c7"},{"type":"box","at":[1.5,12,-0.65],"size":[13,0.3,12.6],"color":"#bcc1c7"},{"type":"box","at":[-6.5,12,-2.85],"size":[3,0.3,8.2],"color":"#bcc1c7"},{"type":"box","at":[4,0,6.45],"size":[8,12.3,1],"color":"#86a873","climb":true}]},{"id":"tower-crane","label":"Tower crane","what":"A climbable mast, a jib 24 m up to walk along and a hook block to jump to.","tags":["construction","vertical","climb","landmark"],"size":[26,4.2],"parts":[{"type":"box","at":[5,0,1.1],"size":[1.6,24.9,1.6],"color":"#86a873","climb":true},{"type":"box","at":[0,24,1.1],"size":[26,0.9,1.1],"color":"#b49a62"},{"type":"box","at":[10.5,22.45,1.1],"size":[3,1.5,2],"color":"#7b8189"},{"type":"box","at":[5,24,-1],"size":[2.2,2.2,2.2],"color":"#b49a62"},{"type":"box","at":[-8,14.35,1.1],"size":[1.2,1,1.2],"color":"#7b8189"}]},{"id":"containers","label":"Shipping containers","what":"Three containers, one stacked on the others.","tags":["industrial","dock","cover","climb"],"size":[5.4,6.5],"parts":[{"type":"box","at":[-1.5,0,0.25],"size":[2.4,2.6,6],"color":"#9a7f6e"},{"type":"box","at":[1.5,0,0.25],"size":[2.4,2.6,6],"color":"#7f8f9a"},{"type":"box","at":[0,2.6,-0.25],"size":[2.4,2.6,6],"color":"#8f9a7f"}]},{"id":"site-materials","label":"Girders, sand heap and site toilet","what":"Building-site clutter: a girder pile, a sand heap with ramps and a portable toilet.","tags":["construction","clutter","cover"],"size":[22.1,4.1],"parts":[{"type":"box","at":[-5.45,0,-0.55],"size":[6,0.6,1.4],"color":"#8a8f96"},{"type":"box","at":[-5.45,0.6,-0.55],"size":[6,0.5,1],"color":"#8a8f96"},{"type":"ramp","at":[5.55,0,-0.55],"size":[3,1.6,2.5],"dir":"+x","color":"#9e978a"},{"type":"box","at":[7.55,0,-0.55],"size":[1.5,1.6,3],"color":"#9e978a"},{"type":"ramp","at":[9.55,0,-0.55],"size":[3,1.6,2.5],"dir":"-x","color":"#9e978a"},{"type":"box","at":[-10.45,0,1.45],"size":[1.2,2.3,1.2],"color":"#8fa6ba"}]}];
+  const TYPES = [{"id":"office-tower","label":"Office tower","what":"12 x 12 m, 30 m tall, a climbing pipe, roof ac, antenna, access, helipad.","tags":["city","tall","downtown","rooftop","helipad"],"size":[12,12],"height":30,"opts":{"color":"#bcc1c7","pipes":[["s",2.5]],"door":["s",6],"roof":[[3,4,"ac"],[9,4,"ac"],[6,9,"antenna"],[3,9,"access"],[8,8,"helipad"]]},"escapes":[]},{"id":"apartment-block","label":"Apartment block","what":"10 x 12 m, 18 m tall, a climbing pipe, balconies, roof tank, vent, a fire escape.","tags":["city","home","climb","balconies","tall"],"size":[10,12],"height":18,"opts":{"pipes":[["e",9]],"balconies":["w"],"door":["s",8.5],"roof":[[5,6,"tank"],[2,2,"vent"]]},"escapes":[{"at":[1,0],"face":"s","floors":6}]},{"id":"small-cafe","label":"Small cafe","what":"7.5 x 8 m, 6 m tall, a climbing pipe, roof ac.","tags":["city","town","shop","low"],"size":[7.5,8],"height":6,"opts":{"pipes":[["w",3]],"door":["s",3.5],"roof":[[5,4,"ac"]]},"escapes":[]},{"id":"shop-building","label":"Shop building","what":"9 x 8 m, 9 m tall, roof vent, ac.","tags":["city","town","shop"],"size":[9,8],"height":9,"opts":{"door":["s",4],"roof":[[3,4,"vent"],[6,5,"ac"]]},"escapes":[]},{"id":"corner-shop","label":"Corner shop","what":"7 x 8 m, 7.5 m tall, roof ac.","tags":["city","town","shop","low"],"size":[7,8],"height":7.5,"opts":{"door":["s",3.5],"roof":[[3.5,4,"ac"]]},"escapes":[]},{"id":"low-shop","label":"Low shop","what":"6 x 8 m, 4.5 m tall.","tags":["city","town","shop","low"],"size":[6,8],"height":4.5,"opts":{"door":["s",3],"parapet":0.3},"escapes":[]},{"id":"warehouse","label":"Warehouse","what":"10 x 16 m, 8 m tall, a climbing pipe, roof vent, ac.","tags":["industrial","warehouse","dock","climb"],"size":[10,16],"height":8,"opts":{"color":"#8f949a","pipes":[["e",10]],"door":["n",5],"roof":[[3,4,"vent"],[6,10,"vent"],[3,12,"ac"]]},"escapes":[]},{"id":"walkup-flats","label":"Walk-up flats","what":"14 x 16 m, 12 m tall, a climbing pipe, roof access, tank, a fire escape.","tags":["city","home","climb","rooftop"],"size":[14,16],"height":12,"opts":{"pipes":[["n",12]],"door":["n",6],"roof":[[4,4,"access"],[10,10,"tank"]]},"escapes":[{"at":[0,2],"face":"w","floors":4}]},{"id":"glass-tower","label":"Glass tower","what":"9 x 11 m, 36 m tall, roof antenna.","tags":["city","tall","skyline"],"size":[9,11],"height":36,"opts":{"color":"#8fa6ba","roof":[[4,5,"antenna"]]},"escapes":[]},{"id":"hotel","label":"Hotel","what":"9 x 12 m, 26 m tall, a climbing pipe, balconies, roof tank, ac.","tags":["city","tall","climb","balconies"],"size":[9,12],"height":26,"opts":{"pipes":[["w",6]],"balconies":["w"],"roof":[[4,6,"tank"],[2,2,"ac"]]},"escapes":[]},{"id":"tallest-tower","label":"Tallest tower","what":"9 x 12 m, 40 m tall, roof helipad, ac.","tags":["city","tall","skyline","helipad","heist"],"size":[9,12],"height":40,"opts":{"color":"#bcc1c7","roof":[[4.5,6,"helipad"],[2,2,"ac"]]},"escapes":[]},{"id":"parking-garage","label":"Parking garage","what":"9 x 13 m, 12 m tall, a climbing pipe, roof access.","tags":["city","climb","rooftop"],"size":[9,13],"height":12,"opts":{"pipes":[["w",3],["n",4]],"parapet":1,"roof":[[4,6,"access"]]},"escapes":[]}];
+  return { SETS, TYPES, kit: {} };
+});
+
+// ===== kits/seats  (src/kits/seats.js)
+GB.layer = 'kits';
+/* SEATS: sit on things. Benches, chairs and stools to sit on (interact: Sit), and any edge with a drop in front of it:
+   walk to the lip until she wobbles and interact sits her on it with her legs over the side, swinging. Move, jump or
+   interact again to get up. Any character can sit; an AI brain presses 'interact' like a player.
+
+   Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, width } */
+GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 'sound', 'render'] }, (gb) => {
+  const L = gb.level, M = gb.motion, { SIDES } = gb.rig;
+  const SEATS = [];
+  const WOOD = L.colors.WARM, METAL = 0x5d646c;
+  // x, y, z = the middle of the seat's footprint on the ground; the seat faces yaw (0 = +z).
+  function seatPiece(kind, x, y, z, yaw, width) {
+    const h = kind === 'stool' ? 0.62 : 0.46, w = width || (kind === 'bench' ? 1.8 : 0.5), d = kind === 'bench' ? 0.45 : 0.45;
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw || 0;
+    const part = (gw, gh, gd, px, py, pz, col) => { const m = new T.Mesh(new T.BoxGeometry(gw, gh, gd), L.mat(col)); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    part(w, 0.06, d, 0, h - 0.03, 0, WOOD);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(0.05, h - 0.06, 0.05, sx * (w / 2 - 0.05), (h - 0.06) / 2, sz * (d / 2 - 0.05), METAL);
+    if (kind !== 'stool') { part(w, 0.45, 0.05, 0, h + 0.25, -d / 2 + 0.02, WOOD); part(0.05, 0.45, 0.05, -(w / 2 - 0.05), h + 0.2, -d / 2 + 0.02, METAL); part(0.05, 0.45, 0.05, w / 2 - 0.05, h + 0.2, -d / 2 + 0.02, METAL); }
+    gb.render.scene.add(g);
+    // A solid seat to stand on (its footprint, turned to the nearest axis).
+    const along = Math.abs(Math.sin(yaw || 0)) > 0.7, sw = along ? d : w, sd = along ? w : d;
+    const solid = { x0: x - sw / 2, x1: x + sw / 2, z0: z - sd / 2, z1: z + sd / 2, y0: y, y1: y + h, ramp: null, surface: 'wood', seat: true };
+    L.solids.push(solid);
+    const S = { kind, x, y, z, yaw: yaw || 0, h, w, d, g, solid, takers: new Set() };
+    SEATS.push(S);
+    return S;
+  }
+  // Where on the seat a character sits: the free spot nearest to it along the seat.
+  function spotFor(S, c) {
+    const P = c.state, ax = Math.cos(S.yaw), az = -Math.sin(S.yaw);   // along the seat
+    const along = clamp((P.pos.x - S.x) * ax + (P.pos.z - S.z) * az, -S.w / 2 + 0.3, S.w / 2 - 0.3);
+    return { x: S.x + ax * along + Math.sin(S.yaw) * 0.12, z: S.z + az * along + Math.cos(S.yaw) * 0.12, top: S.y + S.h, yaw: S.yaw };
+  }
+  const nearSeat = (c) => {
+    const P = c.state; let best = null, bd = 1.3;
+    for (const S of SEATS) {
+      const sp = spotFor(S, c), d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
+      if (d < bd && Math.abs(P.pos.y - S.y) < 0.6) { bd = d; best = S; }
+    }
+    return best;
+  };
+
+  // Sitting is an attachment: it holds her in place and poses her until she gets up.
+  const SIT = {
+    name: 'sit',
+    update(c, dt) {
+      const P = c.state, o = c.sit;
+      o.t += dt;
+      P.pos.set(o.x, o.ground, o.z); P.visY = o.ground; P.yaw = o.yaw; P.vel.set(0, 0, 0); P.grounded = true; P.airJumps = 1;
+      const I = c.intent, moved = Math.hypot(I.world ? I.wx || 0 : I.mx, I.world ? I.wz || 0 : I.my) > 0.5;
+      if (o.t > 0.5 && (moved || I.jump || I.pressed('interact'))) standUp(c);
+      return true;
+    },
+    pose(c, dt, t) {
+      const o = c.sit, N = c.nodes, P = c.state;
+      for (const j of c.jointList) j.rotation.set(0, 0, 0);
+      const k = clamp(o.t / 0.45, 0, 1), e = k * k * (3 - 2 * k);   // easing down onto it
+      c.rig.position.set(P.pos.x, P.visY, P.pos.z); c.rig.rotation.set(0, P.yaw, 0);
+      const hipDrop = 0.08 * c.scale + 0.03;
+      N.pelvis.position.y = lerp(1.0, (o.top - o.ground + hipDrop) / c.scale, e);
+      N.pelvis.position.z = lerp(0, -0.06, e);
+      const swing = o.ledge ? 0.25 * Math.sin(t * 1.7) : 0;
+      N.pelvis.rotation.x = -0.12 * e;
+      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = (o.ledge ? 0.05 : 0.08) * e;
+      N.neck.rotation.set(0.05, 0.35 * Math.sin(t * 0.37) * e, 0);
+      N.head.rotation.set(o.ledge ? 0.25 : 0.05, 0.25 * Math.sin(t * 0.37 + 0.6) * e, 0);
+      for (const [S, s] of SIDES) {
+        N['hip' + S].rotation.set(-1.5 * e, 0, s * 0.06 * e);
+        const knee = o.ledge ? 1.35 + (s > 0 ? swing : -swing) : 1.55;
+        N['knee' + S].rotation.x = knee * e;
+        N['ankle' + S].rotation.x = (o.ledge ? 0.35 : -0.05) * e;
+        if (o.ledge) { N['shoulder' + S].rotation.set(0.35 * e, 0, s * 0.3 * e); N['elbow' + S].rotation.x = -0.1 * e; N['wrist' + S].rotation.x = -1.2 * e; }
+        else { N['shoulder' + S].rotation.set(-0.45 * e, 0, s * 0.12 * e); N['elbow' + S].rotation.x = -1.0 * e; N['wrist' + S].rotation.x = 0.2 * e; }
+        M.curlFingers(c, S, s, 0.25);
+      }
+      return true;
+    }
+  };
+  function sitOn(c, spot) {
+    const P = c.state;
+    c.sit = Object.assign({ t: 0, ground: P.pos.y }, spot);
+    M.hold(c, SIT);
+    gb.sound.sfx('thunk', 0.25, P.pos);
+  }
+  function standUp(c) {
+    const P = c.state, o = c.sit;
+    M.release(c);
+    if (o.seat) { o.seat.takers.delete(c); P.pos.set(o.x + Math.sin(o.yaw) * 0.45, o.ground, o.z + Math.cos(o.yaw) * 0.45); }
+    else P.pos.set(o.x - Math.sin(o.yaw) * 0.35, o.ground, o.z - Math.cos(o.yaw) * 0.35);   // back from the lip
+    P.visY = P.pos.y; c.sit = null;
+  }
+  gb.interact.add({ name: 'sit', radius: 99, facing: false, priority: 1,
+    pos: (c) => { const S = !c.attached && !c.state.carry && c.state.grounded && nearSeat(c); return S ? c.state.pos : null; },
+    prompt: (c) => { const S = nearSeat(c); return 'Sit on the ' + (S ? S.kind : 'seat'); },
+    use: (c) => { const S = nearSeat(c); if (!S) return; const sp = spotFor(S, c); S.takers.add(c); sitOn(c, Object.assign(sp, { seat: S, ground: S.y })); } });
+  // Any edge with a drop in front: she wobbles at the lip (teeter), so offer to sit there.
+  gb.interact.add({ name: 'sit on the edge', radius: 99, facing: false,
+    pos: (c) => c.state.teeter && !c.attached && !c.state.carry ? c.state.pos : null,
+    prompt: 'Sit on the edge',
+    use: (c) => { const P = c.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); sitOn(c, { x: P.pos.x + fx * 0.12, z: P.pos.z + fz * 0.12, top: P.pos.y, ground: P.pos.y, yaw: P.yaw, ledge: true }); } });
+  gb.thing('seat', { label: 'Seat', fields: { kind: ['bench', 'chair', 'stool'] }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return seatPiece(s.kind || 'bench', x, y, z, s.yaw, s.width); },
+    remove: (S) => { SEATS.splice(SEATS.indexOf(S), 1); L.solids.splice(L.solids.indexOf(S.solid), 1); gb.render.dispose(S.g); for (const c of S.takers) if (c.sit) standUp(c); } });
+  return { SEATS, sitOn, standUp, seat: seatPiece,
+    kit: { seat: (kind, x, y, z, yaw, width) => seatPiece(kind, x, y, z, yaw, width), sit: (c) => { const S = nearSeat(c || gb.character.ALL[0]); if (S) sitOn(c || gb.character.ALL[0], Object.assign(spotFor(S, c || gb.character.ALL[0]), { seat: S, ground: S.y })); } } };
+});
+
+// ===== kits/streets  (src/kits/streets.js)
+GB.layer = 'kits';
+/* STREETS: city pieces for any level (from greybox v22's city and its kit.building, kit.car ...). Grey blocks, one
+   grid tile = 1 m, green = climbable. Each piece is a group named "kind:name" (kit.cityPieces() lists them), so it can
+   be swapped for real art (kit.swapPiece) without touching its collision. The city content pack is built from these.
+
+     { "type": "building", "area": [x0, z0, x1, z1], "height": 12, "pipes": [["s", 2]], "balconies": ["w"],
+       "door": ["s", 3], "roof": [[3, 4, "ac"], [5, 6, "tank"]], "parapet": 0.5, "color": "#bcc1c7" }
+           pipes: a face ('n', 's', 'e', 'w') and where along it: a climbing drainpipe to the roof · balconies: a slab every
+           floor on those faces · roof: [x, z, kind] from the corner (ac, vent, access, antenna, tank, helipad)
+     { "type": "fireescape", "at": [x, z], "face": "s", "floors": 4 }   switchback stairs up a wall
+     { "type": "car", "at": [x, z], "alongX": false, "color": "#8a96a3", "truck": false }   parked; rats and snakes fit under
+     { "type": "tree", "at": [x, z] } · { "type": "lamp", "at": [x, z] } · { "type": "trafficlight", "at": [x, z], "arm": [1, 0] }
+   kit.building(x0, z0, x1, z1, height, opts), kit.fireEscape(x, z, face, floors), kit.car(x, z, alongX, color, truck),
+   kit.tree(x, z, y), kit.lamp(x, z), kit.bench(x, z, alongX) (a seat you can sit on) do the same from code. */
+GB.module('streets', { needs: ['level', 'render'], uses: ['seats'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render;
+  const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
+  const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);
+  const SURF_OF = {};   // colours that are a surface of their own (the park lawn, the site's dirt)
+  function box(x, y, z, w, h, d, col, climb) {
+    const b = L.box(x, y, z, w, h, d, col, climb);
+    if (SURF_OF[col] && !b.solid.surface) b.solid.surface = SURF_OF[col];
+    return b;
+  }
+  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
+  const PIECES = [];
+  const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
+  const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
+  const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (the city's life runs them)
+  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
+    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
+  function piece(kind, name, fn) {
+    const before = levelMeshes.length;
+    L.withSurface(PIECE_SURF[kind] || null, fn);
+    const g = new T.Group();
+    g.name = kind + ':' + name; g.userData = { kind, name };
+    scene.add(g);
+    for (const m of levelMeshes.slice(before)) g.attach(m);
+    PIECES.push(g);
+    return g;
+  }
+  // Paint and other flat or see-through details: a mesh with no collider.
+  function deco(x, y, z, w, h, d, color) {
+    const m = addMesh(new T.BoxGeometry(w, h, d), color);
+    m.position.set(x, y + h / 2, z); m.castShadow = false;
+    return m;
+  }
+  // Many identical paint marks in one draw call: [[x, z, w, d], ...] at road level.
+  function paint(name, marks, color) {
+    piece('paint', name, () => {
+      const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color, roughness: 0.9 }), marks.length);
+      const M4 = new T.Matrix4(), q = new T.Quaternion();
+      marks.forEach(([x, z, w, d], i) => im.setMatrixAt(i, M4.compose(new T.Vector3(x, 0.006, z), q, new T.Vector3(w, 0.012, d))));
+      im.receiveShadow = true;
+      scene.add(im); levelMeshes.push(im);
+    });
+  }
+  // A building on its block (base at pavement height). o.color, o.parapet, o.pipes: faces with a green climbing
+  // pipe ('n', 's', 'e', 'w' with an offset along the face), o.balconies: faces with a balcony every floor.
+  function building(name, x0, z0, x1, z1, h, o) {
+    o = o || {};
+    return piece('building', name, () => {
+      const y = 0.15, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = y + h, t = 0.3, ph = o.parapet === undefined ? 0.5 : o.parapet;
+      box(cx, y, cz, w, h, d, o.color || GREY);
+      if (ph > 0) {   // a low wall round the roof
+        box(cx, top, z0 + t / 2, w, ph, t, DARK); box(cx, top, z1 - t / 2, w, ph, t, DARK);
+        box(x0 + t / 2, top, cz, t, ph, d - 2 * t, DARK); box(x1 - t / 2, top, cz, t, ph, d - 2 * t, DARK);
+      }
+      for (const [f, at] of o.pipes || []) {   // drainpipes you can climb all the way to the roof
+        const hh = top + ph - y;
+        if (f === 's') box(x0 + at, y, z0 - 0.09, 0.9, hh, 0.18, CLIMB, true);
+        if (f === 'n') box(x0 + at, y, z1 + 0.09, 0.9, hh, 0.18, CLIMB, true);
+        if (f === 'w') box(x0 - 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
+        if (f === 'e') box(x1 + 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
+      }
+      for (const f of o.balconies || []) {   // a balcony slab every floor, to land on and rest
+        for (let fy = y + 3.5; fy < top - 1.5; fy += 3.5) {
+          if (f === 's') box(cx, fy, z0 - 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
+          if (f === 'n') box(cx, fy, z1 + 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
+          if (f === 'w') box(x0 - 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
+          if (f === 'e') box(x1 + 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
+        }
+      }
+      for (const [rx, rz, kind] of o.roof || []) roofProp(x0 + rx, top, z0 + rz, kind);
+      if (o.door) {   // a dark doorway on the street side (paint only: the buildings are solid)
+        const [f, at] = o.door;
+        if (f === 's') deco(x0 + at, y, z0 - 0.03, 1.6, 2.4, 0.06, 0x5d636a);
+        if (f === 'n') deco(x0 + at, y, z1 + 0.03, 1.6, 2.4, 0.06, 0x5d636a);
+        if (f === 'w') deco(x0 - 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
+        if (f === 'e') deco(x1 + 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
+      }
+    });
+  }
+  function roofProp(x, y, z, kind) {
+    if (kind === 'ac') box(x, y, z, 2, 1.2, 1.4, LIGHT);                       // air-conditioning unit
+    if (kind === 'vent') box(x, y, z, 0.8, 0.9, 0.8, DARK);
+    if (kind === 'access') { box(x, y, z, 2.6, 2.6, 2.6, GREY); deco(x, y, z + 1.33, 1, 2.1, 0.06, 0x5d636a); }   // stair hut
+    if (kind === 'antenna') { box(x, y, z, 0.25, 7, 0.25, DARK); deco(x, y + 5, z, 1.6, 0.08, 0.08, DARK); }
+    if (kind === 'tank') {   // water tower on legs: climb the legs or jump to the tank
+      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) box(x + lx, y, z + lz, 0.2, 2.4, 0.2, DARK);
+      box(x, y + 2.4, z, 2.6, 2.8, 2.6, WARM);
+      box(x, y + 5.2, z, 1.6, 0.6, 1.6, WARM);
+    }
+    if (kind === 'helipad') deco(x, y + 0.01, z, 6, 0.02, 6, ASPHALT_PAINT);
+  }
+  // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
+  function fireEscape(name, x, z, face, floors) {
+    piece('fire escape', name, () => {
+      const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
+      for (let i = 0; i < floors; i++) {
+        const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
+        if (face === 's' || face === 'n') {   // runs along x
+          const out = face === 's' ? -1 : 1, zl = z + out * (up ? lane * 1.5 : lane * 0.5);
+          ramp(x + lw + run / 2, yb, zl, lane, rise, run, up ? '+x' : '-x', LIGHT);
+          const lx = up ? x + lw + run + lw / 2 : x + lw / 2;
+          box(lx, yb + rise - 0.2, z + out * lane, lw, 0.2, lane * 2, CLIMB, true);
+        } else {   // runs along z
+          const out = face === 'w' ? -1 : 1, xl = x + out * (up ? lane * 1.5 : lane * 0.5);
+          ramp(xl, yb, z + lw + run / 2, lane, rise, run, up ? '+z' : '-z', LIGHT);
+          const lz = up ? z + lw + run + lw / 2 : z + lw / 2;
+          box(x + out * lane, yb + rise - 0.2, lz, lane * 2, 0.2, lw, CLIMB, true);
+        }
+      }
+    });
+  }
+  function car(name, x, z, alongX, color, big) {
+    piece(big ? 'truck' : 'car', name, () => {
+      const L = big ? 7 : 4.3, W = big ? 2.4 : 1.8, w = alongX ? L : W, d = alongX ? W : L;
+      box(x, 0.28, z, w, big ? 1.3 : 0.8, d, color);   // body (rats and snakes fit underneath)
+      if (big) box(x + (alongX ? L * 0.14 : 0), 1.58, z + (alongX ? 0 : L * 0.14), alongX ? L * 0.7 : W, 2, alongX ? W : L * 0.7, LIGHT);   // box body
+      else box(x, 1.08, z, alongX ? 2.2 : 1.6, 0.62, alongX ? 1.6 : 2.2, color);   // cabin
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        const px = alongX ? a * L * 0.32 : b * W * 0.45, pz = alongX ? b * W * 0.45 : a * L * 0.32;
+        deco(x + px, 0, z + pz, alongX ? 0.62 : 0.24, 0.6, alongX ? 0.24 : 0.62, 0x4a5057);
+      }
+    });
+  }
+
+  function lamp(x, z) {
+    piece('street lamp', 'lamp ' + x + ',' + z, () => {
+      box(x, 0.15, z, 0.16, 5.5, 0.16, DARK);
+      deco(x, 5.55, z, 1.2, 0.12, 0.3, DARK);
+    });
+  }
+  function trafficLight(x, z, armX, armZ) {
+    piece('traffic light', 'light ' + x + ',' + z, () => {
+      box(x, 0.15, z, 0.2, 4.6, 0.2, DARK);
+      deco(x + armX * 1.5, 4.5, z + armZ * 1.5, Math.abs(armX) * 3 + 0.12, 0.12, Math.abs(armZ) * 3 + 0.12, DARK);
+      deco(x + armX * 2.8, 3.5, z + armZ * 2.8, 0.35, 1, 0.35, 0x5d636a);
+      const lampM = new T.Mesh(new T.BoxGeometry(0.4, 0.3, 0.4), armX ? TL_MAT.ns : TL_MAT.ew);   // the arm reaches over the street it controls
+      lampM.position.set(x + armX * 2.8, 3.4, z + armZ * 2.8); scene.add(lampM); levelMeshes.push(lampM);
+    });
+  }
+  function tree(x, z, y) {
+    y = y || 0.15;
+    piece('tree', 'tree ' + x + ',' + z, () => {
+      box(x, y, z, 0.45, 3.2, 0.45, WARM);
+      box(x, y + 3.2, z, 3.2, 2.4, 3.2, CANOPY);
+    });
+  }
+  function bench(x, z, alongX) {
+    piece('bench', 'bench ' + x + ',' + z, () => box(x, 0.15, z, alongX ? 1.8 : 0.5, 0.45, alongX ? 0.5 : 1.8, WARM));
+  }
+
+  SURF_OF[PARK] = 'grass'; SURF_OF[DIRT] = 'gravel';
+  // A piece remembers what it added, so an editor can take it away again.
+  function tracked(fn) {
+    const s0 = L.solids.length, p0 = PIECES.length;
+    fn();
+    return { solids: L.solids.slice(s0), groups: PIECES.slice(p0) };
+  }
+  function untrack(h) {
+    for (const s of h.solids) { const i = L.solids.indexOf(s); if (i >= 0) L.solids.splice(i, 1); }
+    for (const g of h.groups) {
+      const i = PIECES.indexOf(g); if (i >= 0) PIECES.splice(i, 1);
+      g.traverse((m) => { const j = levelMeshes.indexOf(m); if (j >= 0) levelMeshes.splice(j, 1); });
+      gb.render.dispose(g);
+    }
+  }
+  const col = (c) => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c);
+  let n = 0;
+  const optsOf = (s) => Object.assign({}, s, { color: s.color !== undefined ? col(s.color) : undefined });
+  const xz = (a) => (a.length >= 3 ? [a[0], a[2], a[1]] : [a[0], a[1], undefined]);   // [x, z] or [x, y, z]
+  gb.thing('building', { label: 'Building', place: (s) => { const [x0, z0, x1, z1] = s.area || [0, 0, 8, 8]; return tracked(() => building(s.name || 'building ' + (++n), x0, z0, x1, z1, s.height || 9, optsOf(s))); }, remove: untrack });
+  gb.thing('fireescape', { label: 'Fire escape', fields: { face: ['s', 'w', 'n', 'e'] }, place: (s) => { const [x, z] = xz(s.at || [0, 0]); return tracked(() => fireEscape('fire escape ' + (++n), x, z, s.face || 's', s.floors || 3)); }, remove: untrack });
+  gb.thing('car', { label: 'Parked car', place: (s) => { const [x, z] = xz(s.at || [0, 0]); n++; return tracked(() => car((s.truck ? 'truck ' : 'car ') + n, x, z, !!s.alongX, s.color !== undefined ? col(s.color) : CAR_COLS[n % CAR_COLS.length], !!s.truck)); }, remove: untrack });
+  gb.thing('tree', { label: 'Tree', place: (s) => { const [x, z, y] = xz(s.at || [0, 0]); return tracked(() => tree(x, z, y || 0)); }, remove: untrack });
+  gb.thing('lamp', { label: 'Street lamp', place: (s) => { const [x, z] = xz(s.at || [0, 0]); return tracked(() => lamp(x, z)); }, remove: untrack });
+  gb.thing('trafficlight', { label: 'Traffic light', place: (s) => { const [x, z] = xz(s.at || [0, 0]), arm = s.arm || [1, 0]; return tracked(() => trafficLight(x, z, arm[0], arm[1])); }, remove: untrack });
+  return { PIECES, piece, deco, paint, building, roofProp, fireEscape, car, lamp, trafficLight, tree, bench, box, ramp, SURF_OF, TL_MAT, CAR_COLS, PAVE, ASPHALT_PAINT, PARK, DIRT, CANOPY,
+    kit: {
+      cityPieces: () => PIECES.slice(),
+      building: (x0, z0, x1, z1, h, opts) => gb.kit.place(Object.assign({ type: 'building', area: [x0, z0, x1, z1], height: h }, opts || {})),
+      fireEscape: (x, z, face, floors) => gb.kit.place({ type: 'fireescape', at: [x, z], face, floors }),
+      car: (x, z, alongX, color, truck) => gb.kit.place({ type: 'car', at: [x, z], alongX: !!alongX, color, truck: !!truck }),
+      tree: (x, z, y) => gb.kit.place({ type: 'tree', at: y ? [x, y, z] : [x, z] }), lamp: (x, z) => gb.kit.place({ type: 'lamp', at: [x, z] }),
+      bench: (x, z, alongX) => gb.kit.place({ type: 'seat', kind: 'bench', at: [x, 0, z], yaw: alongX ? 0 : Math.PI / 2 })
+    } };
+});
+
+// ===== kits/interiors  (src/kits/interiors.js)
+GB.layer = 'kits';
+/* INTERIORS: enterable buildings (from greybox v22's 33-interiors.js; the body is ported by tools/port_interiors.py).
+   An interior is a hollow building on a footprint, one or more storeys high: walls with door and window openings
+   (doors swing open as she comes near), a ledge under each window outside, floor slabs with a stairwell and
+   switchback stairs between storeys (and up onto the roof), partition walls with doorways, and greybox furniture.
+   Inside, walls between the camera and her fade and the storeys above her are hidden, so she is always in view.
+
+     { "type": "interior", "x0": 0, "z0": 0, "x1": 12, "z1": 9, "floors": 2, "doors": [["s", 1.6]], ... }   (fields below)
+     { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
+
+   kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
+GB.module('interiors', { needs: ['level', 'render', 'character', 'streets'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render;
+  const { GREY, LIGHT, DARK, WARM } = L.colors;
+  const levelMeshes = L.levelMeshes;
+  const box = (x, y, z, w, h, d, col, climb) => L.box(x, y, z, w, h, d, col, climb);
+  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
+  const climbBox = (x, y, z, w, h, d) => L.box(x, y, z, w, h, d, L.colors.CLIMB, true);
+  const CLIMB = L.colors.CLIMB;
+  const fireEscape = (name, x, z, face, floors) => gb.streets.fireEscape(name, x, z, face, floors);
+  const INTERIORS = [], DOORS = [];
+  let INSIDE = null;   // the interior the hero is in right now, if any
+  const FLOOR_H = 3.2, WALL_T = 0.25;
+  // Register a mesh with an interior so the cutaway can fade or hide it (it gets its own material for that).
+  function iAdd(I, made, kind, level) {
+    const m = made.mesh || made;
+    m.material = m.material.clone(); m.material.transparent = true;
+    const c = new T.Vector3(); new T.Box3().setFromObject(m).getCenter(c);
+    I.meshes.push({ m, kind, level, c });
+    return made;
+  }
+  // A wall along one side of a storey, with openings. along: 'x' or 'z'; fixed: its x (or z) centre line;
+  // a, b: where it starts and ends along the axis; gaps: [{ at, w, sill, h }] with at measured from a.
+  function iWall(I, along, fixed, a, b, y, h, gaps, level, color, ext) {
+    const L = b - a, seg = (s0, s1, y0, hh) => {
+      if (s1 - s0 < 0.02 || hh < 0.02) return;
+      const mid = a + (s0 + s1) / 2, len = s1 - s0;
+      const made = along === 'x' ? box(mid, y0, fixed, len, hh, WALL_T, color) : box(fixed, y0, mid, WALL_T, hh, len, color);
+      iAdd(I, made, ext ? 'ext' : 'wall', level);
+    };
+    let s = 0;
+    for (const g of [...gaps].sort((p, q) => p.at - q.at)) {
+      const g0 = clamp(g.at - g.w / 2, 0, L), g1 = clamp(g.at + g.w / 2, 0, L);
+      seg(s, g0, y, h);
+      if (g.sill > 0) seg(g0, g1, y, g.sill);                                    // below a window
+      if (g.sill + g.h < h) seg(g0, g1, y + g.sill + g.h, h - g.sill - g.h);      // the lintel above
+      s = g1;
+    }
+    seg(s, L, y, h);
+  }
+  // A swinging door in a gap: a panel hinged at one side, opening as she comes near. No collider.
+  function iDoor(I, along, fixed, a, at, w, y, level) {
+    const pivot = new T.Group(), panel = new T.Mesh(new T.BoxGeometry(w - 0.06, 2.12, 0.05), new T.MeshStandardMaterial({ color: WARM, roughness: 0.6, transparent: true }));
+    panel.position.set((w - 0.06) / 2, 1.06, 0); panel.castShadow = true;
+    pivot.add(panel);
+    if (along === 'x') pivot.position.set(a + at - w / 2, y, fixed); else { pivot.position.set(fixed, y, a + at - w / 2); pivot.rotation.y = -Math.PI / 2; }
+    pivot.userData.base = pivot.rotation.y;
+    scene.add(pivot);
+    const centre = along === 'x' ? new T.Vector3(a + at, y + 1, fixed) : new T.Vector3(fixed, y + 1, a + at);
+    DOORS.push({ pivot, centre, open: 0 });
+    I.meshes.push({ m: panel, kind: 'door', level, c: centre });
+  }
+  // Greybox furniture: [type, x, z, rot] with rot 0 or 90 (degrees). Every piece is solid.
+  const FURNITURE = {
+    table: [[0, 0.68, 0, 1.4, 0.06, 0.8], [-0.62, 0, -0.32, 0.06, 0.68, 0.06], [0.62, 0, -0.32, 0.06, 0.68, 0.06], [-0.62, 0, 0.32, 0.06, 0.68, 0.06], [0.62, 0, 0.32, 0.06, 0.68, 0.06]],
+    bed: [[0, 0, 0, 1.5, 0.45, 2.0], [0, 0, -0.95, 1.5, 0.9, 0.1]],
+    sofa: [[0, 0, 0, 2.0, 0.45, 0.85], [0, 0, -0.35, 2.0, 0.85, 0.2], [-0.92, 0, 0, 0.16, 0.65, 0.85], [0.92, 0, 0, 0.16, 0.65, 0.85]],
+    counter: [[0, 0, 0, 2.4, 0.9, 0.6]],
+    shelf: [[-0.88, 0, 0, 0.04, 2.0, 0.4], [0.88, 0, 0, 0.04, 2.0, 0.4], [0, 0.02, 0, 1.8, 0.04, 0.4], [0, 0.6, 0, 1.8, 0.04, 0.4], [0, 1.2, 0, 1.8, 0.04, 0.4], [0, 1.8, 0, 1.8, 0.04, 0.4]],
+    desk: [[0, 0.72, 0, 1.4, 0.05, 0.7], [-0.6, 0, 0, 0.12, 0.72, 0.6], [0.6, 0, 0, 0.12, 0.72, 0.6]],
+    chair: [[0, 0, 0, 0.45, 0.45, 0.45], [0, 0.45, -0.2, 0.45, 0.5, 0.06]],
+    fridge: [[0, 0, 0, 0.8, 1.8, 0.7]],
+    tub: [[0, 0, 0, 0.75, 0.55, 1.7]],
+    toilet: [[0, 0, 0, 0.42, 0.42, 0.6], [0, 0, -0.32, 0.42, 0.8, 0.18]],
+    crates: [[0, 0, 0, 0.9, 0.9, 0.9], [0.95, 0, 0.1, 0.9, 0.9, 0.9], [0.45, 0.9, 0.05, 0.9, 0.9, 0.9]],
+    bench: [[0, 0, 0, 1.8, 0.45, 0.5]],
+    pillar: [[0, 0, 0, 0.6, 5.5, 0.6]]
+  };
+  function iFurniture(I, type, x, y, z, rot, level) {
+    const parts = FURNITURE[type];
+    if (!parts) throw new Error('kit furniture: ' + Object.keys(FURNITURE).join(', '));
+    const turn = Math.abs(rot || 0) % 180 === 90, out = [];
+    for (const [px, py, pz, w, h, d] of parts) {
+      const made = turn ? box(x + pz, y + py, z + px, d, h, w, type === 'pillar' ? GREY : WARM) : box(x + px, y + py, z + pz, w, h, d, type === 'pillar' ? GREY : WARM);
+      if (I) iAdd(I, made, 'furn', level);
+      out.push(made.mesh);
+    }
+    return out;   // its meshes, e.g. for kit.swapPiece
+  }
+  // Switchback stairs in a rectangular stairwell [x0, z0, x1, z1] from storey 0 up through `flights` storeys.
+  // Its long side is the run; landings 1.2 m deep at both ends stay part of each floor. Flights arrive at alternate
+  // ends, so put doorways off the stairwell at both landings (or at the end each storey arrives at).
+  function iStairs(I, sw, base, flights, H) {
+    const alongX = sw[2] - sw[0] >= sw[3] - sw[1], LAND = 1.2;
+    const a0 = alongX ? sw[0] : sw[1], a1 = alongX ? sw[2] : sw[3], c0 = alongX ? sw[1] : sw[0], c1 = alongX ? sw[3] : sw[2];
+    const run = a1 - a0 - 2 * LAND, lane = (c1 - c0) / 2;
+    for (let i = 0; i < flights; i++) {
+      const up = i % 2 === 0, cl = up ? c0 + lane / 2 : c1 - lane / 2, mid = a0 + LAND + run / 2;
+      if (alongX) ramp(mid, base + i * H, cl, lane - 0.05, H, run, up ? '+x' : '-x', LIGHT);
+      else ramp(cl, base + i * H, mid, lane - 0.05, H, run, up ? '+z' : '-z', LIGHT);
+      I.meshes.push({ m: levelMeshes[levelMeshes.length - 1], kind: 'stair', level: i, c: new T.Vector3(alongX ? mid : cl, base + i * H + H / 2, alongX ? cl : mid) });
+      levelMeshes[levelMeshes.length - 1].material = levelMeshes[levelMeshes.length - 1].material.clone();
+      levelMeshes[levelMeshes.length - 1].material.transparent = true;
+    }
+    return { alongX, a0: a0 + LAND, a1: a1 - LAND, c0, c1 };   // the hole each upper floor leaves for the flights
+  }
+  // A floor slab over the footprint with an optional rectangular hole.
+  function iSlab(I, x0, z0, x1, z1, y, hole, level, kind) {
+    const add = (ax, az, bx, bz) => { if (bx - ax > 0.02 && bz - az > 0.02) iAdd(I, box((ax + bx) / 2, y - 0.2, (az + bz) / 2, bx - ax, 0.2, bz - az, LIGHT), kind || 'slab', level); };
+    if (!hole) return add(x0, z0, x1, z1);
+    const [hx0, hz0, hx1, hz1] = hole;
+    add(x0, z0, x1, hz0); add(x0, hz1, x1, z1); add(x0, hz0, hx0, hz1); add(hx1, hz0, x1, hz1);
+  }
+  /* kit.interior(spec): spec fields (positions in metres, world space; faces 'n' (+z), 's' (-z), 'e' (+x), 'w' (-x);
+     `at` is measured along the face from its west or south end):
+       x0, z0, x1, z1   the footprint;   y: base height (default 0);   floors: storeys (default 1);   floorH (default 3.2)
+       doors:     [[face, at, width?]]            ground-floor doorways to the outside
+       windows:   [[face, at, floor?, width?]]    window openings (floor index, or leave it out for every storey)
+       ledges:    true for a ledge under every window outside
+       stairs:    [x0, z0, x1, z1] a stairwell (at least 2.4 x 5 m) with switchback stairs up every storey and onto the roof
+       walls:     [[ax, az, bx, bz, floor, [doorAt, ...]]]  partition walls (axis-aligned) with doorways
+       furniture: [[type, x, z, floor?, rot?]]    table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar
+       openings:  [[face, at, width, sill, height, floor?]]  any other hole in an outside wall
+       roof:      false for no roof slab;   parapet: roof wall height (default 0.5);   swingDoors: false for open doorways
+       color:     wall colour */
+  function kitInterior(spec) {
+    const sp = Object.assign({ y: 0, floors: 1, floorH: FLOOR_H, doors: [], windows: [], ledges: false, walls: [], furniture: [], roof: true, parapet: 0.5, swingDoors: true, color: GREY }, spec);
+    const { x0, z0, x1, z1, y, floors, floorH: H } = sp;
+    const I = { x0, z0, x1, z1, y, floors, H, meshes: [], name: sp.name || 'interior' };
+    INTERIORS.push(I);
+    const stair = sp.stairs ? iStairs(I, sp.stairs, y, sp.roof ? floors : floors - 1, H) : null;
+    const hole = stair ? (stair.alongX ? [stair.a0, stair.c0, stair.a1, stair.c1] : [stair.c0, stair.a0, stair.c1, stair.a1]) : null;
+    const faces = { s: ['x', z0 + WALL_T / 2, x0, x1], n: ['x', z1 - WALL_T / 2, x0, x1], w: ['z', x0 + WALL_T / 2, z0, z1], e: ['z', x1 - WALL_T / 2, z0, z1] };
+    for (let f = 0; f < floors; f++) {
+      const fy = y + f * H, wh = H - (f < floors - 1 || sp.roof ? 0.2 : 0);
+      for (const [face, [along, fixed, a, b]] of Object.entries(faces)) {
+        const gaps = [];
+        if (f === 0) for (const [df, at, w] of sp.doors) if (df === face) gaps.push({ at, w: w || 1.1, sill: 0, h: 2.2, door: true });
+        for (const [wf, at, fl, w] of sp.windows) if (wf === face && (fl === undefined || fl === null || fl === f)) gaps.push({ at, w: w || 1.2, sill: 0.9, h: 1.2 });
+        for (const [of, at, w, sill, h, fl] of sp.openings || []) if (of === face && (fl || 0) === f) gaps.push({ at, w, sill: sill || 0, h, open: true });
+        iWall(I, along, fixed, a, b, fy, wh, gaps, f, sp.color, true);
+        for (const g of gaps) {
+          if (g.door && sp.swingDoors) iDoor(I, along, fixed + (face === 's' || face === 'w' ? 0 : 0), a, g.at, g.w, fy, f);
+          if (!g.door && !g.open && sp.ledges) {   // a ledge outside, under the window
+            const out = face === 's' || face === 'w' ? -1 : 1, lx = along === 'x' ? a + g.at : fixed + out * (WALL_T / 2 + 0.17), lz = along === 'x' ? fixed + out * (WALL_T / 2 + 0.17) : a + g.at;
+            iAdd(I, box(lx, fy + g.sill - 0.15, lz, along === 'x' ? g.w + 0.4 : 0.34, 0.15, along === 'x' ? 0.34 : g.w + 0.4, LIGHT), 'ext', f);
+          }
+        }
+      }
+      if (f > 0) iSlab(I, x0, z0, x1, z1, fy, hole, f);
+      for (const [ax, az, bx, bz, wf, doorsAt] of sp.walls) {
+        if ((wf || 0) !== f) continue;
+        const alongX = Math.abs(bx - ax) >= Math.abs(bz - az);
+        const gaps = (doorsAt || []).map((at) => ({ at, w: 1.0, sill: 0, h: 2.2, door: true }));
+        if (alongX) iWall(I, 'x', az, Math.min(ax, bx), Math.max(ax, bx), fy, wh, gaps, f, LIGHT, false);
+        else iWall(I, 'z', ax, Math.min(az, bz), Math.max(az, bz), fy, wh, gaps, f, LIGHT, false);
+        if (sp.swingDoors) for (const g of gaps) iDoor(I, alongX ? 'x' : 'z', alongX ? az : ax, alongX ? Math.min(ax, bx) : Math.min(az, bz), g.at, g.w, fy, f);
+      }
+    }
+    for (const [type, fx, fz, fl, rot] of sp.furniture) iFurniture(I, type, fx, y + (fl || 0) * H, fz, rot, fl || 0);
+    if (sp.roof) {
+      const top = y + floors * H;
+      iSlab(I, x0, z0, x1, z1, top, hole, floors, 'roof');
+      if (sp.parapet > 0) {
+        const t = 0.25, ph = sp.parapet;
+        for (const b of [box((x0 + x1) / 2, top, z0 + t / 2, x1 - x0, ph, t, DARK), box((x0 + x1) / 2, top, z1 - t / 2, x1 - x0, ph, t, DARK),
+                         box(x0 + t / 2, top, (z0 + z1) / 2, t, ph, z1 - z0 - 2 * t, DARK), box(x1 - t / 2, top, (z0 + z1) / 2, t, ph, z1 - z0 - 2 * t, DARK)]) iAdd(I, b, 'roof', floors);
+      }
+    }
+    return I;
+  }
+  // The cutaway and the doors, every frame.
+  function updateInteriors(dt) {
+    const hc = gb.character.ALL.find((c) => c.player === 0);
+    if (!hc || !hc.state) return;
+    const h = hc.riding ? hc.riding.creature.pos : hc.state.pos, camera = gb.render.camera;
+    INSIDE = INTERIORS.find((I) => h.x > I.x0 + 0.05 && h.x < I.x1 - 0.05 && h.z > I.z0 + 0.05 && h.z < I.z1 - 0.05 && h.y > I.y - 0.6 && h.y < I.y + I.floors * I.H - 0.3) || null;
+    const camPos = camera.position;
+    for (const I of INTERIORS) {
+      const inside = I === INSIDE;
+      if (I.model) I.model.visible = !inside;
+      const level = inside ? Math.floor((h.y - I.y + 0.6) / I.H) : 99;
+      const tx = camPos.x - h.x, tz = camPos.z - h.z, tl = Math.hypot(tx, tz) || 1;
+      for (const e of I.meshes) {
+        let hide = false, fade = false;
+        if (inside) {
+          if (e.level > level) hide = true;   // everything above her storey
+          else if (e.level === level && (e.kind === 'ext' || e.kind === 'wall' || e.kind === 'door' || e.kind === 'furn')) {
+            const dx = e.c.x - h.x, dz = e.c.z - h.z, along = (dx * tx + dz * tz) / tl, lat = Math.abs(dx * tz - dz * tx) / tl;
+            fade = along > 0.4 && lat < 3.5 + along * 0.5;   // between her and the camera
+          }
+        }
+        e.m.visible = !hide;
+        e.m.userData.cut = hide || fade;
+        if (e.m.userData.swapped) {   // replaced by a model (kit.swapPiece)
+          if (I.model) e.m.visible = inside && !hide;   // a whole-building model: the grey rooms show only from inside
+          else { e.m.visible = false; if (e.m.userData.swapModel) e.m.userData.swapModel.visible = !hide; }
+        }
+        const want = fade ? 0.12 : 1;
+        e.m.material.opacity = damp(e.m.material.opacity, want, 10, dt);
+        e.m.material.depthWrite = e.m.material.opacity > 0.9;
+      }
+    }
+    for (const d of DOORS) {   // swing open when she (or anyone she is playing) comes near
+      const near = Math.hypot(h.x - d.centre.x, h.z - d.centre.z) < 1.8 && Math.abs(h.y + 1 - d.centre.y) < 1.6;
+      d.open = damp(d.open, near ? 1 : 0, 6, dt);
+      d.pivot.rotation.y = d.pivot.userData.base + d.open * 1.45;
+    }
+  }
+  // Pits: holes in the city floor for anything below street level (the subway). The floor is rebuilt round them.
+  const addPit = (x0, z0, x1, z1) => L.pit(Math.floor(x0), Math.floor(z0), Math.ceil(x1), Math.ceil(z1));
+
+  // Ready-made interiors (x, z: the south-west corner of the footprint).
+  function presetApartment(x, z) {   // two storeys: a lobby with the stairs, and a flat upstairs (its door opens off the
+    // stair landing) with a window onto a fire escape
+    const I = kitInterior({ name: 'apartment', x0: x, z0: z, x1: x + 12, z1: z + 9, floors: 2, stairs: [x + 0.3, z + 0.3, x + 2.9, z + 8.7], ledges: true,
+      doors: [['s', 1.6]], windows: [['s', 6, 1], ['s', 9.5, 1], ['e', 4.5, 1], ['n', 10.8, 1], ['s', 7], ['e', 4.5, 0]],
+      walls: [[x + 3.1, z, x + 3.1, z + 9, 1, [8.1]], [x + 8.2, z + 4.6, x + 8.2, z + 9, 1, [2.2]], [x + 8.2, z + 4.6, x + 12, z + 4.6, 1, [1.9]], [x + 3.1, z + 4.6, x + 6, z + 4.6, 1, []]],
+      furniture: [['sofa', x + 5.6, z + 1.4, 1, 0], ['table', x + 6.4, z + 3.2, 1, 0], ['counter', x + 6.8, z + 8.4, 1, 0], ['fridge', x + 5.2, z + 8.35, 1, 0],
+                  ['bed', x + 10.4, z + 7.6, 1, 90], ['tub', x + 11.2, z + 2.6, 1, 0], ['toilet', x + 9.2, z + 0.7, 1, 0], ['bench', x + 7, z + 1, 0, 0]] });
+    fireEscape('apartment fire escape', x + 5, z + 9, 'n', 2);
+    return I;
+  }
+  function presetWalkUp(x, z, floors) {   // a walk-up: stairs at one end, a corridor, two rooms a storey, the roof on top
+    floors = floors || 4;
+    const walls = [], furniture = [];
+    for (let f = 0; f < floors; f++) {
+      walls.push([x + 10.7, z, x + 10.7, z + 10, f, [0.9, 9.1]], [x, z + 5, x + 10.7, z + 5, f, [8]]);   // doorways at both stair landings (flights arrive at alternate ends)
+      furniture.push(['desk', x + 3, z + 1.2, f, 0], ['bed', x + 2, z + 8, f, 90], ['shelf', x + 7, z + 9.5, f, 0]);
+    }
+    const windows = [];
+    for (const at of [2.5, 6.5]) windows.push(['s', at], ['n', at]);
+    return kitInterior({ name: 'walk-up', x0: x, z0: z, x1: x + 14, z1: z + 10, floors, stairs: [x + 11, z + 0.3, x + 13.7, z + 9.7], ledges: true,
+      doors: [['s', 12.3]], windows, walls, furniture });
+  }
+  function presetShop(x, z) {   // a corner shop: a glass front, a counter, aisles of shelves, a back room with a door to the alley
+    const furniture = [['counter', x + 9.6, z + 2, 0, 90]];
+    for (const ax of [2.5, 5, 7.5]) furniture.push(['shelf', x + ax, z + 3.5, 0, 90], ['shelf', x + ax, z + 5.4, 0, 90]);
+    furniture.push(['crates', x + 2, z + 8, 0, 0], ['crates', x + 9.5, z + 8.2, 0, 0]);
+    return kitInterior({ name: 'shop', x0: x, z0: z, x1: x + 12, z1: z + 10, floors: 1, doors: [['s', 6], ['n', 6]],
+      windows: [['s', 2.5, 0, 3], ['s', 9.5, 0, 3]], walls: [[x, z + 7, x + 12, z + 7, 0, [3]]], furniture, color: 0x8fa6ba });
+  }
+  function presetSubway(x, z, length) {   // stairs down from the street to a platform under it, with a track trench and pillars
+    const L = length || 30, D = 5.5, Wd = 9;
+    addPit(x, z, x + L, z + Wd);
+    const sz0 = z + 5.6, sz1 = z + 8.4;
+    const I = kitInterior({ name: 'subway', x0: x, z0: z, x1: x + L, z1: z + Wd, y: -D, floors: 1, floorH: D, roof: false, swingDoors: false, color: DARK,
+      openings: [['e', (sz0 + sz1) / 2 - z, sz1 - sz0, 0, D]] });   // where the stairs come down from the street
+    // the floor down there, lower along the tracks
+    iAdd(I, box(x + L / 2, -D - 0.3, z + (Wd + 3.2) / 2, L, 0.3, Wd - 3.2, LIGHT), 'slab', 0);
+    iAdd(I, box(x + L / 2, -D - 1.5, z + 1.6, L, 0.3, 3.2, GREY), 'slab', 0);
+    iAdd(I, box(x + L / 2, -D - 1.5, z + 3.2, L, 1.2, 0.15, DARK), 'wall', 0);   // the platform edge
+    for (const rz of [0.9, 2.3]) iAdd(I, box(x + L / 2, -D - 1.2, z + rz, L, 0.12, 0.1, 0x6d737a), 'furn', 0);   // rails
+    for (let px = x + 4; px < x + L - 2; px += 6) iFurniture(I, 'pillar', px, -D, z + 5.2, 0, 0);
+    for (let bx = x + 7; bx < x + L - 4; bx += 6) iFurniture(I, 'bench', bx, -D, z + 7.6, 0, 0);
+    // stairs from the street at the east end, and the street over the rest of it
+    const sx0 = x + L - 9;
+    ramp(x + L - 4.5, -D, (sz0 + sz1) / 2, sz1 - sz0, D, 9, '+x', LIGHT);   // up to street level at the east edge
+    I.meshes.push({ m: levelMeshes[levelMeshes.length - 1], kind: 'stair', level: 0, c: new T.Vector3(x + L - 4.5, -D / 2, (sz0 + sz1) / 2) });
+    const cover = (ax, az, bx, bz) => iAdd(I, box((ax + bx) / 2, -0.3, (az + bz) / 2, bx - ax, 0.3, bz - az, 0x8c9299), 'slab', 1);
+    cover(x, z, x + L, sz0); cover(x, sz1, x + L, z + Wd); cover(x, sz0, sx0, sz1);
+    // a low wall round the stairs up top, so nobody walks into the hole
+    for (const b of [box(sx0 + 4.5, 0, sz0 - 0.1, 9, 1, 0.2, DARK), box(sx0 + 4.5, 0, sz1 + 0.1, 9, 1, 0.2, DARK), box(sx0 - 0.1, 0, (sz0 + sz1) / 2, 0.2, 1, sz1 - sz0 + 0.4, DARK)]) iAdd(I, b, 'roof', 1);
+    // the entrance canopy at street level
+    for (const b of [box(x + L + 0.4, 0, sz0 - 0.1, 0.15, 2.6, 0.15, DARK), box(x + L + 0.4, 0, sz1 + 0.1, 0.15, 2.6, 0.15, DARK), box(x + L - 0.6, 2.6, (sz0 + sz1) / 2, 2.4, 0.15, sz1 - sz0 + 0.6, LIGHT)]) iAdd(I, b, 'roof', 1);
+    I.floors = 1; I.H = D;
+    return I;
+  }
+  const PRESETS = { apartment: (s) => presetApartment(s.at[0], s.at[1]), walkup: (s) => presetWalkUp(s.at[0], s.at[1], s.floors), 'walk-up': (s) => presetWalkUp(s.at[0], s.at[1], s.floors),
+    shop: (s) => presetShop(s.at[0], s.at[1]), subway: (s) => presetSubway(s.at[0], s.at[1], s.length) };
+  gb.thing('interior', { label: 'Building', fields: { preset: Object.keys(PRESETS) },
+    place: (s) => s.preset ? PRESETS[s.preset](Object.assign({ at: [0, 0] }, s)) : kitInterior(s) });
+  gb.phase('camera', (dt) => updateInteriors(dt));
+  return { INTERIORS, DOORS, kitInterior, FURNITURE,
+    kit: {
+      interior: (spec) => kitInterior(spec),
+      interiorPreset: (name, x, z, opts) => PRESETS[name](Object.assign({ at: [x, z] }, opts || {})),
+      furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y || 0, z, rot, 0),
+      furnitureTypes: () => Object.keys(FURNITURE),
+      inside: () => (INSIDE ? INSIDE.name : null)
+    } };
+});
+
+// ===== kits/levelgen  (src/kits/levelgen.js)
+GB.layer = 'kits';
+/* LEVELGEN: levels from a seed, made of ordinary things, so the editor can move, change or delete any piece after.
+   The same seed always gives the same level.
+
+     dungeon   rooms joined by corridors; a start, enemies and loot in the rooms, the last room locked with its key
+               somewhere before it, a flag to reach at the end
+     town      blocks of buildings on a street grid, trees and lamps on the pavements, a shop on the square
+     course    a run of platforms climbing into the air: gaps, ramps, moving platforms, coins, checkpoints, a flag on top
+     arena     a ring of walls with cover, pillars, hearts, and enemies round the edge
+
+   Game file (built at start, again each run: not written into the things list):
+     "generate": { "kind": "dungeon", "seed": 7, "at": [0, 0], "size": 48 }   (or a list of them)
+   The Generate sheet (F9, Menu > Generate) builds one where you stand, or at the editor's cursor, and those pieces go into
+   the game file like anything placed by hand. kit.generate(kind, { seed, at, size, record, start }) -> { id, count, start },
+   kit.levelSpecs(kind, opts) -> the things without placing them, kit.clearGenerated(id) (no id: all). Pieces of a level
+   carry "gen": "<kind>:<seed>". Pieces whose kit is off are left out (no enemy kit: no enemies). */
+GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['editor'] }, (gb) => {
+  const L = gb.level, I = gb.input;
+  const has = (t) => !!(gb.kit.thingDef && gb.kit.thingDef(t));
+  function rng(seed) {   // mulberry32
+    let a = (seed >>> 0) || 1;
+    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    r.int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+    r.pick = (list) => list[Math.floor(r() * list.length)];
+    r.chance = (p) => r() < p;
+    return r;
+  }
+  const r1 = (v) => Math.round(v * 100) / 100;
+  const WALLS = ['#8d949c', '#7d8a96', '#9a8f84'];
+
+  // ---- dungeon: rooms on a grid of 2 m cells, joined in a chain by L-shaped corridors
+  function dungeon(R, o) {
+    const S = 2, N = Math.max(10, Math.round(o.size / S)), ox = o.at[0] - N * S / 2, oz = o.at[1] - N * S / 2;
+    const grid = new Uint8Array(N * N), at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : grid[j * N + i]);
+    const rooms = [];
+    for (let k = 0; k < 120 && rooms.length < Math.max(4, Math.round(N / 3.2)); k++) {
+      const w = R.int(3, 6), d = R.int(3, 6), i = R.int(1, N - w - 2), j = R.int(1, N - d - 2);
+      if (rooms.some((q) => i < q.i + q.w + 2 && i + w + 2 > q.i && j < q.j + q.d + 2 && j + d + 2 > q.j)) continue;
+      rooms.push({ i, j, w, d, cx: i + (w >> 1), cz: j + (d >> 1) });
+    }
+    // a chain from the first room, nearest next each time: the last room is the far end
+    const chain = [rooms.shift()];
+    while (rooms.length) { const c = chain[chain.length - 1]; rooms.sort((a, b) => Math.hypot(a.cx - c.cx, a.cz - c.cz) - Math.hypot(b.cx - c.cx, b.cz - c.cz)); chain.push(rooms.shift()); }
+    const inRoom = (q, i, j) => i >= q.i && i < q.i + q.w && j >= q.j && j < q.j + q.d;
+    for (const q of chain) for (let j = q.j; j < q.j + q.d; j++) for (let i = q.i; i < q.i + q.w; i++) grid[j * N + i] = 1;
+    let door = null;
+    const carve = (a, b, last) => {
+      let i = a.cx, j = a.cz; const path = [];
+      const xFirst = R.chance(0.5);
+      const stepX = () => { while (i !== b.cx) { i += Math.sign(b.cx - i); path.push([i, j, 'x']); } };
+      const stepZ = () => { while (j !== b.cz) { j += Math.sign(b.cz - j); path.push([i, j, 'z']); } };
+      if (xFirst) { stepX(); stepZ(); } else { stepZ(); stepX(); }
+      for (const p of path) if (!grid[p[1] * N + p[0]]) grid[p[1] * N + p[0]] = 2;
+      if (last) {   // the door: the last corridor cell before the last room
+        for (let k = 0; k < path.length; k++) if (inRoom(b, path[k][0], path[k][1])) { const p = path[k - 1]; if (p && grid[p[1] * N + p[0]] === 2) door = p; break; }
+      }
+    };
+    for (let k = 1; k < chain.length; k++) carve(chain[k - 1], chain[k], k === chain.length - 1);
+    if (chain.length > 4) carve(chain[1], chain[chain.length - 3], false);   // one loop, away from the end
+    const specs = [], tag = (s) => specs.push(s);
+    const cx = (i) => r1(ox + i * S + S / 2), cz = (j) => r1(oz + j * S + S / 2);
+    // walls: every empty cell touching a floor, merged into long blocks
+    const wall = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (at(i, j)) continue;
+      for (let dj = -1; dj <= 1 && !wall[j * N + i]; dj++) for (let di = -1; di <= 1; di++) if (at(i + di, j + dj)) { wall[j * N + i] = 1; break; }
+    }
+    const H = 3, col = R.pick(WALLS);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (wall[j * N + i] !== 1) continue;
+      let w = 1; while (i + w < N && wall[j * N + i + w] === 1) w++;
+      let d = 1; while (j + d < N) { let ok = true; for (let k = 0; k < w; k++) if (wall[(j + d) * N + i + k] !== 1) { ok = false; break; } if (!ok) break; d++; }
+      for (let jj = j; jj < j + d; jj++) for (let ii = i; ii < i + w; ii++) wall[jj * N + ii] = 2;
+      tag({ type: 'box', at: [r1(ox + (i + w / 2) * S), 0, r1(oz + (j + d / 2) * S)], size: [w * S, H, d * S], color: col });
+    }
+    const first = chain[0], last = chain[chain.length - 1];
+    const start = [cx(first.cx), 0, cz(first.cz)];
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-start' });
+    const lockName = 'gen' + o.seed;
+    if (door && has('door') && has('key') && chain.length > 2) {
+      tag({ type: 'door', at: [cx(door[0]), cz(door[1])], w: S, h: H, alongX: door[2] === 'z', lock: lockName, id: 'gen-door' });
+      const kr = chain[R.int(1, chain.length - 2)];
+      tag({ type: 'key', name: lockName, at: [cx(kr.cx), 0.6, cz(kr.cz)] });
+    }
+    chain.forEach((q, k) => {
+      if (k === 0) return;
+      const spot = () => [cx(R.int(q.i, q.i + q.w - 1)), 0, cz(R.int(q.j, q.j + q.d - 1))];
+      if (has('enemy') && k < chain.length - 1) {
+        const n = R.int(1, Math.min(3, 1 + (k >> 1)));
+        for (let e = 0; e < n; e++) tag({ type: 'enemy', kind: k > chain.length / 2 && R.chance(0.3) ? 'brute' : R.pick(['grunt', 'grunt', 'archer']), at: spot(), yaw: r1(R() * 6.28), area: [cx(q.i), cz(q.j), cx(q.i + q.w - 1), cz(q.j + q.d - 1)] });
+      }
+      if (has('pickup')) for (let c = R.int(0, 2); c > 0; c--) tag({ type: 'pickup', what: R.chance(0.8) ? 'coin' : R.pick(['herb', 'gem', 'scrap']), at: spot(), n: R.int(1, 5) });
+      if (has('heart') && R.chance(0.3)) tag({ type: 'heart', at: spot(), amount: 25 });
+    });
+    if (has('flag')) tag({ type: 'flag', at: [cx(last.cx), 0, cz(last.cz)] });
+    return { specs, start, extent: [ox, oz, ox + N * S, oz + N * S], rooms: chain.length };
+  }
+
+  // ---- town: blocks on a street grid
+  function town(R, o) {
+    const B = 16, ROAD = 8, n = Math.max(1, Math.round(o.size / (B + ROAD))), span = n * (B + ROAD) - ROAD;
+    const ox = o.at[0] - span / 2, oz = o.at[1] - span / 2, specs = [], tag = (s) => specs.push(s);
+    const square = [n >> 1, n >> 1];
+    for (let bj = 0; bj < n; bj++) for (let bi = 0; bi < n; bi++) {
+      const x0 = ox + bi * (B + ROAD), z0 = oz + bj * (B + ROAD);
+      tag({ type: 'box', at: [r1(x0 + B / 2), 0, r1(z0 + B / 2)], size: [B, 0.15, B], color: '#b9bcbf', surface: 'concrete' });   // the pavement
+      if (bi === square[0] && bj === square[1]) {   // the square: a shop and trees
+        if (has('shop')) tag({ type: 'shop', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 - 2)], yaw: 0, name: 'Market' });
+        if (has('tree')) for (const q of [[2.5, 2.5], [B - 2.5, 2.5], [2.5, B - 2.5], [B - 2.5, B - 2.5]]) tag({ type: 'tree', at: [r1(x0 + q[0]), 0.15, r1(z0 + q[1])] });
+        if (has('checkpoint')) tag({ type: 'checkpoint', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 + 3)], id: 'gen-square' });
+        continue;
+      }
+      const split = R.chance(0.6), parts = split ? [[1, 1, B / 2 - 0.5, B - 1], [B / 2 + 0.5, 1, B - 1, B - 1]] : [[1.5, 1.5, B - 1.5, B - 1.5]];
+      for (const p of parts) {
+        const h = R.int(2, 7) * 3;
+        if (has('building')) tag({ type: 'building', area: [r1(x0 + p[0]), r1(z0 + p[1]), r1(x0 + p[2]), r1(z0 + p[3])], height: h });
+        else tag({ type: 'box', at: [r1(x0 + (p[0] + p[2]) / 2), 0.15, r1(z0 + (p[1] + p[3]) / 2)], size: [r1(p[2] - p[0]), h, r1(p[3] - p[1])], color: R.pick(WALLS), climb: true });
+      }
+      if (has('lamp') && R.chance(0.7)) tag({ type: 'lamp', at: [r1(x0 - 0.8), r1(z0 + B / 2)] });
+      if (has('tree') && R.chance(0.5)) tag({ type: 'tree', at: [r1(x0 + B / 2), 0, r1(z0 - 1.2)] });
+    }
+    const sq = [ox + square[0] * (B + ROAD) + B / 2, oz + square[1] * (B + ROAD) + B / 2 + 3];
+    return { specs, start: [r1(sq[0]), 0.15, r1(sq[1])], extent: [ox, oz, ox + span, oz + span], blocks: n * n };
+  }
+
+  // ---- course: platforms climbing away in a wandering line
+  function course(R, o) {
+    const steps = Math.max(8, Math.round(o.size / 3)), specs = [], tag = (s) => specs.push(s);
+    let x = o.at[0], z = o.at[1], y = 0, yaw = R() * 6.28;
+    const pad = (px, top, pz, w, d, col) => tag({ type: 'box', at: [r1(px), r1(top - 0.4), r1(pz)], size: [r1(w), 0.4, r1(d)], color: col || '#9fa8b3' });
+    pad(x, 0.4, z, 5, 5, '#ffb020'); y = 0.4;
+    const start = [r1(x), 0.4, r1(z)];
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-course0' });
+    let minX = x, maxX = x, minZ = z, maxZ = z;
+    for (let k = 1; k <= steps; k++) {
+      yaw += (R() - 0.5) * 1.2;
+      const kind = k === steps ? 'end' : R.pick(['pad', 'pad', 'pad', 'gap', 'ramp', 'mover', 'stairs']);
+      const gap = kind === 'gap' ? R.int(3, 4) : kind === 'mover' ? 7 : R.int(2, 3);
+      const dx = Math.sin(yaw), dz = Math.cos(yaw);
+      const rise = kind === 'ramp' ? 0 : R.int(-1, 3) * 0.4;
+      const nx = x + dx * (gap + 3), nz = z + dz * (gap + 3), ny = Math.max(0.4, y + rise);
+      if (kind === 'mover' && has('mover')) {
+        const mx = x + dx * 5, mz = z + dz * 5;
+        tag({ type: 'mover', size: [2.6, 0.3, 2.6], from: [r1(mx - dx * 1.5), r1(y - 0.3), r1(mz - dz * 1.5)], to: [r1(mx + dx * 1.5), r1(ny - 0.3), r1(mz + dz * 1.5)], period: 4, wait: 0.8, color: '#5ad1ff' });
+      }
+      if (kind === 'ramp') {   // a ramp up to a higher pad, laid along the nearest axis
+        const ax = Math.abs(dx) > Math.abs(dz), dir = ax ? (dx > 0 ? '+x' : '-x') : (dz > 0 ? '+z' : '-z');
+        const h = 1.6, mx = x + (ax ? Math.sign(dx) * 4.5 : 0), mz = z + (ax ? 0 : Math.sign(dz) * 4.5);
+        tag({ type: 'ramp', at: [r1(mx), r1(y), r1(mz)], size: [3, h, 4], dir });
+        x = mx + (ax ? Math.sign(dx) * 4 : 0); z = mz + (ax ? 0 : Math.sign(dz) * 4); y += h;
+        pad(x, y, z, 4, 4);
+      } else if (kind === 'stairs') {
+        for (let s = 1; s <= 3; s++) pad(x + dx * s * 1.6, y + s * 0.4, z + dz * s * 1.6, 1.8, 1.8, '#c4ccd4');
+        x += dx * 6.4; z += dz * 6.4; y += 1.6; pad(x, y, z, 3.5, 3.5);
+      } else {
+        x = nx; z = nz; y = ny;
+        pad(x, y, z, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? '#ffb020' : undefined);
+      }
+      if (has('pickup') && R.chance(0.5)) tag({ type: 'pickup', what: 'coin', at: [r1(x), r1(y), r1(z)], n: 1 });
+      if (has('checkpoint') && k % 6 === 0 && k < steps) tag({ type: 'checkpoint', at: [r1(x), r1(y), r1(z)], id: 'gen-course' + k });
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+    }
+    if (has('flag')) tag({ type: 'flag', at: [r1(x), r1(y), r1(z)] });
+    return { specs, start, extent: [minX - 6, minZ - 6, maxX + 6, maxZ + 6], top: r1(y) };
+  }
+
+  // ---- arena: a ring wall, cover, enemies round the edge
+  function arena(R, o) {
+    const rad = Math.max(10, o.size / 2), specs = [], tag = (s) => specs.push(s), [ax, az] = o.at;
+    const segs = Math.round(rad * 0.9), col = R.pick(WALLS);
+    for (let k = 0; k < segs; k++) {   // blocks round the ring (each turned square to the axes: their size covers the arc)
+      const a = (k + 0.5) / segs * Math.PI * 2, len = 2 * Math.PI * rad / segs + 0.6;
+      const w = Math.abs(Math.cos(a)) * len + Math.abs(Math.sin(a)) * 1, d = Math.abs(Math.sin(a)) * len + Math.abs(Math.cos(a)) * 1;
+      tag({ type: 'box', at: [r1(ax + Math.sin(a) * rad), 0, r1(az + Math.cos(a) * rad)], size: [r1(Math.max(1, w)), 2.5, r1(Math.max(1, d))], color: col });
+    }
+    for (let k = 0, n = R.int(5, 9); k < n; k++) {
+      const a = R() * 6.28, d = R() * (rad - 4) + 2.5, tall = R.chance(0.35);
+      tag({ type: 'box', at: [r1(ax + Math.sin(a) * d), 0, r1(az + Math.cos(a) * d)], size: tall ? [1.2, 4, 1.2] : [r1(R.int(2, 4)), 1.1, 1], color: tall ? '#c4ccd4' : '#8b6f4e', climb: tall });
+    }
+    if (has('heart')) for (let k = 0; k < 2; k++) { const a = R() * 6.28; tag({ type: 'heart', at: [r1(ax + Math.sin(a) * rad * 0.5), 0, r1(az + Math.cos(a) * rad * 0.5)], amount: 30, respawn: 20 }); }
+    if (has('enemy')) for (let k = 0, n = R.int(3, 5); k < n; k++) {
+      const a = k / n * Math.PI * 2 + R() * 0.5;
+      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [r1(ax + Math.sin(a) * (rad - 3)), 0, r1(az + Math.cos(a) * (rad - 3))], yaw: r1(a + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
+    }
+    const start = [ax, 0, az];
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-arena' });
+    return { specs, start, extent: [ax - rad - 2, az - rad - 2, ax + rad + 2, az + rad + 2] };
+  }
+  const KINDS = { dungeon, town, course, arena };
+  const SIZES = { dungeon: 48, town: 72, course: 40, arena: 30 };
+
+  function levelSpecs(kind, opts) {
+    const make = KINDS[kind]; if (!make) throw new Error('levelgen: kind is one of ' + Object.keys(KINDS).join(', '));
+    const o = Object.assign({ seed: 1, at: [0, 0], size: SIZES[kind] }, opts || {});
+    if (o.at.length === 3) o.at = [o.at[0], o.at[2]];
+    const out = make(rng(o.seed * 7919 + kind.length), o), id = kind + ':' + o.seed;
+    for (const s of out.specs) s.gen = id;
+    return Object.assign(out, { id, kind, seed: o.seed });
+  }
+  const BUILT = [];   // { id, specs }
+  function generate(kind, opts) {
+    opts = opts || {};
+    const out = levelSpecs(kind, opts), [x0, z0, x1, z1] = out.extent, rm = L.room;
+    if (x0 < rm.x0 || z0 < rm.z0 || x1 > rm.x1 || z1 > rm.z1) L.setRoom({ x0: Math.min(rm.x0, Math.floor(x0 - 4)), z0: Math.min(rm.z0, Math.floor(z0 - 4)), x1: Math.max(rm.x1, Math.ceil(x1 + 4)), z1: Math.max(rm.z1, Math.ceil(z1 + 4)) });
+    const record = opts.record !== false;
+    for (const s of out.specs) gb.place(s, { record });
+    BUILT.push({ id: out.id, specs: out.specs });
+    if (opts.start !== false) { const h = gb.hero.hero; if (h) gb.motion.teleport(h, out.start[0], out.start[1] + 0.1, out.start[2]); }
+    gb.emit('generated', out.id, out.specs.length);
+    return { id: out.id, count: out.specs.length, start: out.start, rooms: out.rooms, blocks: out.blocks, top: out.top };
+  }
+  function clearGenerated(id) {
+    let n = 0;
+    for (const r of gb.placed()) if (r.spec.gen && (!id || r.spec.gen === id)) { gb.unplace(r.spec); n++; }
+    for (let i = BUILT.length - 1; i >= 0; i--) if (!id || BUILT[i].id === id) BUILT.splice(i, 1);
+    return n;
+  }
+  // ---- from the game file: built fresh each run, not written into the things list
+  gb.on('started', () => { for (const g of [].concat(gb.config.generate || [])) generate(g.kind, Object.assign({ record: false, start: g.start !== undefined ? g.start : false }, g)); });
+
+  // ---- the Generate sheet
+  const sheet = gb.ui.sheet('gensheet', 'Generate a level', () => render(), { top: true });
+  const G = { kind: 'dungeon', seed: 1, size: 1 };
+  function render() {
+    const b = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
+    sheet.body.innerHTML =
+      '<div class="row">' + Object.keys(KINDS).map((k) => b('kind:' + k, k.charAt(0).toUpperCase() + k.slice(1), G.kind === k)).join('') + '</div>' +
+      '<div class="row">Seed ' + b('seed:-', '−') + ' <b>' + G.seed + '</b> ' + b('seed:+', '+') + b('seed:r', 'Random') + ' Size ' + ['Small', 'Medium', 'Large'].map((s, i) => b('size:' + i, s, G.size === i)).join('') + '</div>' +
+      '<div class="row">' + b('build', 'Build it here') + b('clear', 'Clear generated') + '</div>' +
+      '<p class="note">Builds round ' + (gb.kit.editing && gb.kit.editing() ? 'the cursor' : 'where you stand') + '. The pieces go into the game file: change them in the editor (F2), then Save file. ' + BUILT.length + ' built so far.</p>';
+  }
+  gb.ui.tap(sheet.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const [a, v] = el.dataset.a.split(':');
+    if (a === 'kind') G.kind = v;
+    if (a === 'seed') G.seed = v === 'r' ? 1 + Math.floor(Math.random() * 9999) : Math.max(1, G.seed + (v === '+' ? 1 : -1));
+    if (a === 'size') G.size = +v;
+    if (a === 'build') {
+      const p = gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos;
+      const r = generate(G.kind, { seed: G.seed, size: Math.round(SIZES[G.kind] * [0.7, 1, 1.4][G.size]), at: [Math.round(p.x), Math.round(p.z)], start: !(gb.kit.editing && gb.kit.editing()) });
+      gb.ui.toast('Built ' + G.kind + ' ' + G.seed + ': ' + r.count + ' pieces');
+    }
+    if (a === 'clear') gb.ui.toast('Removed ' + clearGenerated() + ' pieces');
+    render();
+  });
+  I.action('generate', { keys: ['F9'], hint: 'generate a level', players: 'one', touch: { label: 'Generate', menu: true } });
+  gb.phase('input', () => { if (I.one.pressed('generate')) sheet.toggle(); });
+  return { KINDS, levelSpecs, generate, clearGenerated, rng,
+    kit: {
+      generate: (kind, opts) => generate(kind, opts), levelSpecs: (kind, opts) => levelSpecs(kind, opts).specs, clearGenerated: (id) => clearGenerated(id),
+      levelKinds: () => Object.keys(KINDS), generated: () => BUILT.map((b) => ({ id: b.id, count: b.specs.length }))
+    } };
+});
+
+// ===== kits/music  (src/kits/music.js)
+GB.layer = 'kits';
+/* MUSIC: background music written as text and played by oscillators (no audio files), area ambience, and music that
+   changes in a fight. The music engine comes from the North Coast Kit's music.js (the Sprouts TV 2 cutscene composer).
+
+   A theme: { bpm, sw (swing, in 16ths), ch: [[rootMidi, minor?], ...] one per bar, lead: ['e5:4 g5:4 c6:6 -:2', ...] one
+   per bar ("note:length in 16ths", "-" rests), lv: lead wave (triangle | square | sine | sawtooth), and parts to switch
+   on: arp, pad, drone, bell, skank, reggae, bounce, march, tuba, stomp, drop, beat, stac }. One bar is 16 steps.
+   Built in: lantern, mystery, town, calm, cave, battle, victory.
+
+   Game file:
+     "music": { "play": "town", "fight": "battle", "volume": 0.5, "themes": { "mine": { ... } },
+                "areas": [ { "area": [x0, z0, x1, z1], "theme": "cave" } ],
+                "ambience": [ { "kind": "wind" | "city" | "cave" | "water" | "birds" | "fire", "area": [x0, z0, x1, z1], "volume": 1 } ] }
+   With no "music" section nothing plays. Areas change the theme when player one walks in; "fight" takes over while an
+   enemy is chasing or attacking and fades back after. Quiet with the sound off. A trigger can do { "music": "victory" }.
+   kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.musicState(). */
+GB.module('music', { needs: ['sound', 'hero'], uses: ['enemies', 'missions'] }, (gb, me) => {
+  const SFX = gb.sound.SFX, CFG = gb.config.music || null;
+  const S = me.settings({ musicVolume: { value: CFG && CFG.volume !== undefined ? CFG.volume : 0.5, min: 0, max: 1, step: 0.05, label: 'Music volume' },
+    ambienceVolume: { value: 0.6, min: 0, max: 1, step: 0.05, label: 'Ambience volume' } });
+  // ---- the engine (from the North Coast Kit)
+  const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  function noteToMidi(n) { const m = /^([a-g])(#?)(\d)$/.exec(n); return m ? [0, 2, 4, 5, 7, 9, 11]['cdefgab'.indexOf(m[1])] + (m[2] ? 1 : 0) + 12 * (+m[3] + 1) : -1; }
+  function parseLead(str) { const out = []; let at = 0; for (const tk of str.trim().split(/\s+/)) { const q = tk.split(':'); if (q[0] !== '-') out.push([at, noteToMidi(q[0]), +q[1]]); at += +q[1]; } return out; }
+  function tone(ctx, dest, type, f, t, d, vol, o) {
+    o = o || {};
+    const os = ctx.createOscillator(), ga = ctx.createGain(), a = o.a || 0.012, rl = o.r || 0.08;
+    os.type = type; os.frequency.setValueAtTime(f, t);
+    if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d);
+    if (o.vib) { const lf = ctx.createOscillator(), lg = ctx.createGain(); lf.frequency.value = o.vib; lg.gain.value = f * 0.006; lf.connect(lg); lg.connect(os.frequency); lf.start(t); lf.stop(t + d + rl + 0.02); }
+    ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(vol, t + a);
+    if (o.dec) ga.gain.exponentialRampToValueAtTime(Math.max(0.0006, vol * o.dec), t + d); else ga.gain.setValueAtTime(vol, t + Math.max(a, d - 0.01));
+    ga.gain.linearRampToValueAtTime(0, t + d + rl);
+    os.connect(ga); ga.connect(dest); os.start(t); os.stop(t + d + rl + 0.02);
+  }
+  function hit(ctx, dest, t, d, vol, type, fq) {
+    const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), ga = ctx.createGain();
+    q.buffer = SFX.noise; f.type = type; f.frequency.value = fq;
+    ga.gain.setValueAtTime(vol, t); ga.gain.exponentialRampToValueAtTime(0.0008, t + d);
+    q.connect(f); f.connect(ga); ga.connect(dest); q.start(t, (t * 7.13) % 0.2, d + 0.02);
+  }
+  function scheduleBar(ctx, dest, T, bar, t) {
+    const sd = 60 / T.bpm / 4, at = (s) => t + (s + (s % 2 ? T.sw || 0 : 0)) * sd, c = T.ch[bar % T.ch.length], R = c[0], third = c[1] ? 3 : 4, tri = [0, third, 7];
+    const H = midiToHz, P = (...a) => tone(ctx, dest, ...a);
+    if (T.lead) for (const q of parseLead(T.lead[bar % T.lead.length])) { const s = q[0], m = q[1], l = q[2], d = (T.stac ? Math.min(l, 1.4) : l - 0.25) * sd; P(T.lv || 'triangle', H(m), at(s), d, T.lv === 'square' || T.lv === 'sawtooth' ? 0.05 : T.lv === 'sine' ? 0.11 : 0.1, { vib: l >= 6 && !T.bell ? 5 : 0, dec: T.bell ? 0.12 : T.stac ? 0.4 : 0.7, r: T.bell ? 0.5 : 0.08 }); }
+    if (T.pad) for (const k of tri) P('sine', H(R + 12 + k), t, sd * 15.5, 0.028, { a: 0.25, r: 0.3 });
+    if (T.arp) for (let s = 0; s < 16; s += 2) P('triangle', H(R + 12 + [0, 7, 12 + third, 7, 12, 7, 12 + third, 7][s >> 1]), at(s), sd * 1.7, 0.04, { dec: 0.25 });
+    if (T.drone) { P('sine', H(R), t, sd * 16, 0.1, { a: 0.6, r: 0.5 }); P('sine', H(R + 7) * 1.003, t, sd * 16, 0.05, { a: 0.8, r: 0.5 }); }
+    if (T.bell) for (const s of [4, 12]) P('sine', H(R + 36 + tri[(bar + (s >> 3)) % 3]), at(s), sd * 3.5, 0.03, { dec: 0.05, r: 0.4 });
+    if (T.skank) for (const s of [2, 6, 10, 14]) for (const k of tri) P('square', H(R + 12 + k), at(s), sd * 0.8, 0.016, { dec: 0.3, r: 0.03 });
+    if (T.reggae) for (const q of [[0, 0, 3], [6, 0, 2], [8, -5, 3], [12, -2, 2], [14, 0, 1.6]]) P('triangle', H(R - 12 + q[1]), at(q[0]), sd * q[2], 0.2, { dec: 0.6 });
+    if (T.bounce) for (const q of [[0, 0], [4, -5], [8, 0], [12, -5]]) P('triangle', H(R - 12 + q[1]), at(q[0]), sd * 2.4, 0.17, { dec: 0.4 });
+    if (T.march) for (const q of [[0, 0, 6], [8, 0, 3], [12, -5, 3]]) P('triangle', H(R - 12 + q[1]), at(q[0]), sd * q[2], 0.17, { dec: 0.6 });
+    if (T.tuba) for (const q of [[0, 0, 4], [6, 0, 1.6], [8, 7, 4]]) P('square', H(R - 12 + q[1]), at(q[0]), sd * q[2], 0.05, { dec: 0.5, a: 0.03 });
+    if (T.stomp) for (const s of [0, 8]) P('sine', 95, at(s), 0.22, 0.3, { to: 38, dec: 0.05, a: 0.004 });
+    if (T.drop) { P('sine', 110, at(8), 0.16, 0.3, { to: 44, dec: 0.05, a: 0.004 }); hit(ctx, dest, at(8), 0.09, 0.06, 'bandpass', 1700); for (const s of [2, 6, 10, 14]) hit(ctx, dest, at(s), 0.035, 0.03, 'highpass', 7000); }
+    if (T.beat) { for (const s of [0, 8]) P('sine', 120, at(s), 0.14, 0.26, { to: 46, dec: 0.05, a: 0.004 }); for (const s of [4, 12]) hit(ctx, dest, at(s), 0.1, 0.07, 'bandpass', 1900); for (let s = 0; s < 16; s += 2) hit(ctx, dest, at(s), 0.03, 0.022, 'highpass', 7500); }
+    return t + 16 * sd;
+  }
+  const THEMES = {
+    lantern: { bpm: 80, sw: 0, ch: [[48, 0], [45, 1], [41, 0], [43, 0], [48, 0], [45, 1], [41, 0], [43, 0]], lead: ['e5:4 g5:4 c6:6 -:2', 'a5:4 e5:4 c5:6 -:2', 'f5:4 a5:4 c6:4 a5:4', 'g5:6 d5:2 g5:8', 'e5:4 g5:4 c6:4 e6:4', 'd6:2 c6:2 a5:4 e5:6 -:2', 'f5:4 a5:4 c6:4 a5:4', 'g5:4 b5:4 d6:6 -:2'], lv: 'triangle', arp: 1, pad: 1 },
+    mystery: { bpm: 60, sw: 0, ch: [[45, 1], [45, 1], [41, 0], [41, 0], [38, 1], [38, 1], [40, 0], [40, 0]], lead: ['a4:8 e5:8', 'c5:6 b4:2 a4:8', 'f4:8 c5:8', 'a4:6 g4:2 f4:8', 'd5:8 a4:8', 'f5:6 e5:2 d5:8', 'e5:8 b4:8', 'g#4:8 e4:8'], lv: 'sine', drone: 1, bell: 1 },
+    town: { bpm: 104, sw: 0.25, ch: [[48, 0], [43, 0], [45, 1], [41, 0]], lead: ['c5:2 e5:2 g5:4 e5:2 c5:2 d5:4', 'b4:2 d5:2 g5:4 f5:2 e5:2 d5:4', 'a4:2 c5:2 e5:4 c5:2 a4:2 b4:4', 'c5:4 a4:2 f4:2 g4:8'], lv: 'square', bounce: 1, stac: 1 },
+    calm: { bpm: 70, sw: 0, ch: [[48, 0], [53, 0], [45, 1], [43, 0]], lead: ['g5:8 e5:8', 'f5:8 a5:8', 'e5:8 c5:8', 'd5:12 -:4'], lv: 'sine', pad: 1, bell: 1 },
+    cave: { bpm: 54, sw: 0, ch: [[40, 1], [40, 1], [41, 0], [38, 1]], lead: ['-:8 e5:8', '-:4 g5:4 f#5:8', '-:8 c5:8', '-:4 d5:4 b4:8'], lv: 'sine', drone: 1, bell: 1 },
+    battle: { bpm: 144, sw: 0, ch: [[45, 1], [45, 1], [41, 0], [43, 0]], lead: ['a4:2 a4:2 c5:2 a4:2 e5:4 d5:4', 'c5:2 b4:2 a4:2 b4:2 c5:4 e5:4', 'f5:2 e5:2 d5:2 c5:2 a4:4 c5:4', 'b4:2 c5:2 d5:2 e5:2 g#4:8'], lv: 'sawtooth', beat: 1, stac: 1, tuba: 1 },
+    victory: { bpm: 120, sw: 0, ch: [[48, 0], [53, 0], [55, 0], [48, 0]], lead: ['c5:2 e5:2 g5:2 c6:6 -:4', 'a5:2 c6:2 a5:2 f5:6 -:4', 'b5:2 d6:2 b5:2 g5:6 -:4', 'c6:12 -:4'], lv: 'triangle', march: 1, pad: 1 }
+  };
+  Object.assign(THEMES, (CFG && CFG.themes) || {});
+  // ---- the player: one theme at a time, crossfading
+  const M = { name: null, theme: null, bar: 0, next: 0, g: null, want: null, fight: false, calmT: 0, area: null, amb: [] };
+  const ready = () => SFX.ctx && SFX.ctx.state === 'running' && SFX.on;
+  function start(name) {
+    M.want = name;
+    if (!ready() || M.name === name) return;
+    stop(true);
+    const T = typeof name === 'string' ? THEMES[name] : name; if (!T) return;
+    const ctx = SFX.ctx; M.g = ctx.createGain(); M.g.gain.setValueAtTime(0, ctx.currentTime); M.g.gain.linearRampToValueAtTime(S.musicVolume * 0.6, ctx.currentTime + 1.2); M.g.connect(SFX.master);
+    M.theme = T; M.name = typeof name === 'string' ? name : 'custom'; M.bar = 0; M.next = ctx.currentTime + 0.1;
+    gb.emit('music', M.name);
+  }
+  function stop(keepWant) {
+    if (M.g) { const g = M.g, ctx = SFX.ctx; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.35); setTimeout(() => { try { g.disconnect(); } catch (err) { /* gone */ } }, 3000); }
+    M.g = null; M.theme = null; M.name = null; if (!keepWant) M.want = null;
+  }
+  // ---- ambience: filtered noise beds and little events, louder inside their area
+  const AMB = { wind: { type: 'lowpass', fq: 420, vol: 0.06, wobble: 0.35 }, water: { type: 'lowpass', fq: 1300, vol: 0.05, wobble: 0.15 }, city: { type: 'bandpass', fq: 700, vol: 0.035, wobble: 0.1 },
+    cave: { type: 'lowpass', fq: 220, vol: 0.05, wobble: 0.05 }, fire: { type: 'bandpass', fq: 2400, vol: 0.025, wobble: 0.6 }, birds: { type: 'highpass', fq: 6000, vol: 0.004, wobble: 0.2 } };
+  function ambBed(spec) {
+    const A = AMB[spec.kind] || AMB.wind, ctx = SFX.ctx, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = SFX.noise; src.loop = true; f.type = A.type; f.frequency.value = A.fq; g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(SFX.master); src.start();
+    return { spec, A, f, g, src, level: 0, t: Math.random() * 10, nextEvent: 1 + Math.random() * 3 };
+  }
+  const inArea = (a, x, z) => !a || (x > a[0] && x < a[2] && z > a[1] && z < a[3]);
+  const edge = (a, x, z) => (!a ? 1 : Math.max(0, Math.min(1, 1 - Math.max(a[0] - x, x - a[2], a[1] - z, z - a[3], 0) / 8)));
+  gb.phase('ui', (dt) => {
+    if (!CFG && !M.want && !M.amb.length) return;
+    const h = gb.hero.hero; if (!h || !h.state) return;
+    const x = h.state.pos.x, z = h.state.pos.z;
+    // what should play: a fight, an area, the game's theme
+    const E = gb.enemies;
+    const hot = E && E.ENEMIES.some((c) => !c.off && c.enemy && !c.enemy.dead && /chase|attack|alert/.test(c.enemy.mode) && c.state.pos.distanceTo(h.state.pos) < 25);
+    if (hot) { M.fight = true; M.calmT = 0; } else if (M.fight && (M.calmT += dt) > 4) M.fight = false;
+    const area = CFG && (CFG.areas || []).find((q) => inArea(q.area, x, z));
+    M.area = area ? area.theme : null;
+    const want = M.forced || (M.fight && CFG && CFG.fight) || M.area || (CFG && CFG.play) || null;
+    if (want !== M.want || (want && !M.name && ready())) { if (want) start(want); else stop(); }
+    if (!SFX.on && M.g) stop(true);
+    if (M.g) M.g.gain.value = Math.min(M.g.gain.value, S.musicVolume * 0.6 + 0.001);
+    if (M.theme && ready()) { let n = 0; const ctx = SFX.ctx; while (M.next < ctx.currentTime + 0.4 && n++ < 3) { if (M.next < ctx.currentTime - 0.05) M.next = ctx.currentTime + 0.05; M.next = scheduleBar(ctx, M.g, M.theme, M.bar++, M.next); } }
+    // ambience
+    if (CFG && CFG.ambience && ready() && !M.amb.length) M.amb = CFG.ambience.map(ambBed);
+    for (const b of M.amb) {
+      b.t += dt;
+      const want2 = SFX.on ? edge(b.spec.area, x, z) * (b.spec.volume || 1) * S.ambienceVolume : 0;
+      b.level += (want2 - b.level) * Math.min(1, dt * 1.5);
+      b.g.gain.value = b.level * b.A.vol * (1 + b.A.wobble * Math.sin(b.t * 0.7) * Math.sin(b.t * 0.23));
+      if (b.level > 0.05 && (b.nextEvent -= dt) <= 0) {   // the little sounds: a bird, a drip, a horn, a crackle
+        const ctx = SFX.ctx, t = ctx.currentTime, k = b.spec.kind, v = b.level * S.ambienceVolume;
+        if (k === 'birds') { const f0 = 2600 + Math.random() * 1600; for (let i = 0; i < 2 + (Math.random() * 3 | 0); i++) tone(ctx, SFX.master, 'sine', f0, t + i * 0.12, 0.08, 0.03 * v, { to: f0 * 1.3 }); b.nextEvent = 1.5 + Math.random() * 4; }
+        else if (k === 'cave') { tone(ctx, SFX.master, 'sine', 900 + Math.random() * 700, t, 0.05, 0.04 * v, { to: 400, dec: 0.1, r: 0.6 }); b.nextEvent = 1 + Math.random() * 3; }
+        else if (k === 'city') { if (Math.random() < 0.4) tone(ctx, SFX.master, 'square', 330 + Math.random() * 80, t, 0.25, 0.012 * v, { dec: 0.6 }); b.nextEvent = 3 + Math.random() * 6; }
+        else if (k === 'fire') { hit(ctx, SFX.master, t, 0.04, 0.05 * v, 'highpass', 3000); b.nextEvent = 0.1 + Math.random() * 0.5; }
+        else b.nextEvent = 5;
+      }
+    }
+  });
+  if (gb.missions) gb.missions.action('music', (a) => { M.forced = a.music === 'stop' ? null : a.music; if (a.music === 'stop') stop(); });
+  return { THEMES, M, scheduleBar, parseLead,
+    kit: {
+      playMusic: (name) => { M.forced = name; start(name); return !!(typeof name === 'string' ? THEMES[name] : name); }, stopMusic: () => { M.forced = null; stop(); },
+      musicTheme: (name, theme) => { if (theme) THEMES[name] = theme; return THEMES[name]; }, musicThemes: () => Object.keys(THEMES),
+      musicState: () => ({ playing: M.name, want: typeof M.want === 'string' ? M.want : M.want ? 'custom' : null, fight: M.fight, area: M.area, ambience: M.amb.map((b) => ({ kind: b.spec.kind, level: Math.round(b.level * 100) / 100 })), audio: SFX.ctx ? SFX.ctx.state : 'none' })
+    } };
+});
+
+// ===== kits/catalogue  (src/kits/catalogue.js)
+GB.layer = 'kits';
+/* CATALOGUE: every piece the generator can plug in, labelled and sorted. Each entry says what it is, what it is for
+   (tags), how much ground it takes, which kits it needs, and how to place it: spec(x, z, opts) gives the things.
+
+     categories   bodies, creatures, enemies, people, rides, ground, play, puzzles, props, buildings, setpieces, nature, water,
+                  lights, items, goods, maps, weather, music, ambience
+     an entry     { id, cat, label, what, tags, size: [w, d], needs: [kits], spec(x, z, opts) -> [things] }
+                  "game" entries (maps, weather, music, ambience) give a part of the game file instead of things.
+
+   No names and no stories: a piece is described by what it is ("broad adult body", "eight-legged climber").
+   What other games in the repository have that is not in Greybox yet is in CATALOG.md (made by tools/catalogue.js),
+   under "To bring in", with where it lives.
+
+   kit.catalogue(filter) -> entries ({ cat, tag, text, ready }), kit.catalogueSpec(id, x, z, opts) -> things,
+   kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, avoid }) -> things placed at free spots
+   (avoid: things already there), kit.catalogueGame(id) -> the game-file part. */
+GB.module('catalogue', { needs: ['level'], uses: ['setpieces', 'creatures', 'enemies', 'props', 'items', 'economy', 'interiors', 'levelgen', 'weather', 'music'] }, (gb) => {
+  const xyz = (x, z, y) => [x, y || 0, z];
+  const one = (o) => (x, z, opt) => [Object.assign({}, o, { at: xyz(x, z, (opt && opt.y) || 0) }, (opt && opt.extra) || {})];
+  const E = [];
+  const add = (cat, id, label, what, tags, size, needs, spec) => { const e = { id, cat, label, what, tags, size, needs: needs || [], spec }; E.push(e); return e; };
+
+  // ---- bodies: the humanoid skeletons (any look goes over them: kit.readBrief, the Character Maker)
+  const BODY = {
+    woman: ['Slim adult body', 'A 1.68 m adult skeleton, narrow shoulders and wider hips.', ['adult', 'slim', 'hero', 'townsfolk']],
+    man: ['Broad adult body', 'A 1.8 m adult skeleton, broad shoulders, heavier joints.', ['adult', 'broad', 'hero', 'guard', 'townsfolk']],
+    child: ['Child body', 'A 1.2 m skeleton with a big head and short limbs.', ['small', 'young', 'townsfolk', 'cute']],
+    elder: ['Older body', 'A 1.65 m skeleton with a stoop and a slower walk.', ['old', 'townsfolk', 'wise']]
+  };
+  for (const b of Object.keys(BODY)) add('bodies', 'body-' + b, BODY[b][0], BODY[b][1], BODY[b][2], [1, 1], ['cast'], one({ type: 'character', design: { body: b }, brain: 'idle' }));
+  add('bodies', 'body-giant', 'Giant body', 'The broad body at 2.4 m with a heavy build: a big, slow mover.', ['big', 'heavy', 'boss', 'monster'], [1.5, 1.5], ['cast'], one({ type: 'character', design: { body: 'man', height: 2.4, build: 1.5, movement: 'heavy' }, brain: 'idle' }));
+  add('bodies', 'body-small', 'Small adult body', 'The slim body at 1.4 m with a light build: quick and nimble.', ['small', 'nimble', 'sneaky'], [1, 1], ['cast'], one({ type: 'character', design: { body: 'woman', height: 1.4, build: 0.3 }, brain: 'idle' }));
+
+  // ---- creatures: animal skeletons with their own way of moving
+  const SP = {
+    shiba: ['Four-legged small dog', 'A small quadruped that trots, runs and swims.', ['animal', 'pet', 'friendly', 'four-legged']],
+    spider: ['Eight-legged climber', 'A big spider body that walks on walls and ceilings.', ['animal', 'creepy', 'climber', 'cave', 'dungeon']],
+    rat: ['Tiny scurrier', 'A tiny quadruped that darts along the ground.', ['animal', 'pest', 'small', 'sewer', 'dungeon']],
+    snake: ['Legless slitherer', 'A long body that slithers and coils.', ['animal', 'creepy', 'swamp', 'jungle']],
+    eagle: ['Big bird', 'A flier with wings that soars, dives and grabs.', ['animal', 'flier', 'sky', 'mountain']],
+    ocelot: ['Giant flying cat', 'A huge cat body that runs, leaps and flies: a ride or a boss.', ['animal', 'big', 'flier', 'ride', 'boss']]
+  };
+  for (const s of Object.keys(SP)) add('creatures', 'creature-' + s, SP[s][0], SP[s][1], SP[s][2], s === 'ocelot' ? [3, 3] : [1.2, 1.2], ['cast', 'creatures'],
+    one({ type: 'character', design: { species: s }, brain: s === 'spider' ? 'skittish' : s === 'eagle' ? 'soar' : s === 'snake' ? 'coil' : 'wander' }));
+
+  // ---- enemies: bodies with senses and an attack
+  const EN = {
+    grunt: ['Melee fighter', 'Walks up and hits. Sees 18 m, 40 health.', ['fighter', 'melee', 'common', 'dungeon', 'arena', 'bandit']],
+    archer: ['Ranged shooter', 'Keeps away and shoots from 14 m. Backs off when hurt.', ['ranged', 'shooter', 'dungeon', 'arena']],
+    brute: ['Big charger', 'A 2.1 m heavy that charges for big hits. 90 health.', ['big', 'heavy', 'charger', 'boss', 'arena']],
+    biter: ['Biting critter', 'A spider body that rushes in and bites, then backs off.', ['animal', 'creepy', 'cave', 'dungeon', 'pest']]
+  };
+  for (const k of Object.keys(EN)) add('enemies', 'enemy-' + k, EN[k][0], EN[k][1], EN[k][2], [1.2, 1.2], ['enemies'], one({ type: 'enemy', kind: k }));
+  add('enemies', 'enemy-rat-swarm', 'Pest swarm', 'Five biting critters together (any species can be an enemy body).', ['pest', 'swarm', 'sewer', 'dungeon'], [4, 4], ['enemies'],
+    (x, z) => [0, 1, 2, 3, 4].map((i) => ({ type: 'enemy', kind: 'biter', at: [x + Math.cos(i * 1.26) * 1.5, 0, z + Math.sin(i * 1.26) * 1.5] })));
+
+  // ---- people: characters with a job
+  add('people', 'talker', 'Talker', 'Someone to talk to, with dialogue and choices.', ['town', 'friendly', 'quest-giver', 'story'], [1, 1], ['dialogue'], one({ type: 'npc', name: 'Someone', lines: ['Hello there.'] }));
+  add('people', 'walkers', 'Crowd on a route', 'A few people walking a loop: life for streets and squares.', ['town', 'city', 'crowd', 'busy'], [8, 8], ['walkers'],
+    (x, z) => [{ type: 'walkers', route: [[x - 4, z - 4], [x + 4, z - 4], [x + 4, z + 4], [x - 4, z + 4]], count: 4 }]);
+  add('people', 'wanderer', 'Wanderer', 'A person who strolls round their spot.', ['town', 'friendly', 'busy'], [6, 6], ['cast'], one({ type: 'character', design: { body: 'woman' }, brain: 'wander' }));
+  add('people', 'guard-patrol', 'Patrolling guard', 'A guard who walks a square route on a loop.', ['guard', 'security', 'stealth', 'city'], [8, 8], ['cast'],
+    (x, z) => [{ type: 'character', design: { body: 'man', height: 1.9, build: 0.8 }, at: [x - 4, 0, z - 4], brain: 'patrol', route: [[x - 4, z - 4], [x + 4, z - 4], [x + 4, z + 4], [x - 4, z + 4]] }]);
+  add('people', 'crew-guard', 'Security guard', 'A crew guard who watches, chases and calls for help.', ['guard', 'security', 'stealth', 'heist'], [1, 1], ['crew'], one({ type: 'crew', role: 'guard' }));
+  add('people', 'follower', 'Follower', 'Someone who keeps near the hero.', ['friendly', 'companion', 'escort'], [1, 1], ['cast'], one({ type: 'character', design: { body: 'child' }, brain: 'follow' }));
+
+  // ---- rides
+  add('rides', 'ride-mount', 'Rideable beast', 'A big creature the hero climbs on and rides.', ['ride', 'travel', 'animal', 'open'], [3, 3], ['mount'], one({ type: 'mount' }));
+  add('rides', 'ride-dog', 'Dog companion', 'A dog that follows, fetches and can be played as.', ['pet', 'companion', 'friendly', 'animal'], [1, 1], ['dog'], one({ type: 'dog' }));
+  add('rides', 'boat', 'Raft', 'A raft that floats and drifts with the current.', ['water', 'river', 'travel'], [3, 2], ['levelkit'], (x, z) => [{ type: 'boat', at: [x, z], size: [3, 2] }]);
+
+  // ---- ground: what levels are built from
+  add('ground', 'block', 'Block', 'A solid box to stand on, climb or hide behind.', ['wall', 'cover', 'platform', 'basic'], [2, 2], [], (x, z, o) => [{ type: 'box', at: [x, 0, z], size: (o && o.size) || [2, 1, 2] }]);
+  add('ground', 'wall', 'Wall piece', 'A 4 m long, 3 m high wall.', ['wall', 'dungeon', 'arena', 'cover'], [4, 0.4], [], (x, z) => [{ type: 'box', at: [x, 0, z], size: [4, 3, 0.4], color: '#8d949c' }]);
+  add('ground', 'pillar', 'Pillar', 'A thick column: cover in a fight.', ['cover', 'arena', 'dungeon', 'ruin'], [1, 1], [], (x, z) => [{ type: 'box', at: [x, 0, z], size: [1, 4, 1], color: '#9a8f84' }]);
+  add('ground', 'low-cover', 'Low cover', 'A waist-high wall to crouch behind.', ['cover', 'arena', 'stealth'], [3, 0.6], [], (x, z) => [{ type: 'box', at: [x, 0, z], size: [3, 1, 0.6] }]);
+  add('ground', 'ramp', 'Ramp', 'A slope up onto something.', ['platform', 'climb', 'basic'], [2, 4], [], (x, z) => [{ type: 'ramp', at: [x, 0, z], size: [2, 1.5, 4], dir: '+z' }]);
+  add('ground', 'stairs', 'Steps', 'Four steps up to a 2 m ledge.', ['platform', 'climb', 'town'], [2, 4], [], (x, z) => [0, 1, 2, 3].map((i) => ({ type: 'box', at: [x, 0, z + i], size: [2, 0.5 * (i + 1), 1] })));
+  add('ground', 'mover', 'Moving platform', 'A platform that goes and comes back.', ['platform', 'course', 'challenge'], [2, 6], [], (x, z) => [{ type: 'mover', size: [2, 0.3, 2], from: [x, 1, z - 3], to: [x, 1, z + 3], period: 4 }]);
+  add('ground', 'tower', 'Stepping tower', 'Three blocks rising in a spiral: something to climb.', ['platform', 'climb', 'course'], [4, 4], [],
+    (x, z) => [{ type: 'box', at: [x - 1.5, 0, z], size: [1.5, 1.2, 1.5] }, { type: 'box', at: [x, 0, z + 1.5], size: [1.5, 2.4, 1.5] }, { type: 'box', at: [x + 1.5, 0, z], size: [1.5, 3.6, 1.5] }]);
+
+  // ---- play: things to move with
+  add('play', 'zipline', 'Zipline', 'Jump up, grab it, and slide down.', ['traversal', 'course', 'fun'], [1, 12], ['blocks'], (x, z) => [{ type: 'zipline', from: [x, 5, z - 6], to: [x, 1.5, z + 6] }]);
+  add('play', 'pole', 'Climbing pole', 'Climb it and spin round it.', ['traversal', 'climb', 'course'], [1, 1], ['blocks'], (x, z) => [{ type: 'pole', at: [x, 0, z], height: 5 }]);
+  add('play', 'swing-bar', 'Swing bar', 'Swing on it and let go to fly.', ['traversal', 'course', 'gym'], [4, 1], ['blocks'], (x, z) => [{ type: 'bar', at: [x, 2.4, z], length: 3, alongX: true, posts: true }]);
+  add('play', 'ladder', 'Ladder', 'Climb straight up.', ['climb', 'traversal', 'town'], [1, 0.3], ['blocks'], (x, z) => [{ type: 'ladder', at: [x, 0, z], height: 4 }]);
+  add('play', 'trampoline', 'Trampoline', 'Land on it and it throws you up.', ['bounce', 'course', 'fun'], [2, 2], ['blocks'], (x, z) => [{ type: 'trampoline', at: [x, 0, z], size: [2, 0.4, 2] }]);
+  add('play', 'rope', 'Hanging rope', 'A rope to grab and swing on.', ['traversal', 'swing', 'jungle', 'cave'], [1, 1], ['ropes'], (x, z) => [{ type: 'rope', at: [x, 6, z], length: 4 }]);
+  add('play', 'seesaw', 'Seesaw', 'A plank that tips under weight.', ['physics', 'fun', 'park'], [5, 1], ['physics'], (x, z) => [{ type: 'seesaw', at: [x, 0.6, z], length: 5, width: 1 }]);
+  add('play', 'wrecking-ball', 'Wrecking ball', 'A heavy ball swinging on a chain: knocks people off.', ['hazard', 'physics', 'course', 'challenge'], [8, 2], ['physics'], (x, z) => [{ type: 'wreckingball', at: [x, 7, z], length: 5, swing: 1 }]);
+  add('play', 'ring', 'Fly-through ring', 'A ring to jump or fly through.', ['goal', 'collect', 'sky', 'course'], [3, 1], ['goals'], (x, z) => [{ type: 'ring', at: [x, 3, z], r: 2 }]);
+  add('play', 'bowling', 'Bowling pins', 'Ten pins in a triangle.', ['physics', 'fun', 'minigame'], [2, 2], ['props'], (x, z) => [{ type: 'pins', at: [x, z] }]);
+  add('play', 'dominoes', 'Domino run', 'A curving line of dominoes to knock over.', ['physics', 'fun', 'minigame'], [6, 6], ['props'], (x, z) => [{ type: 'dominoes', from: [x, z], count: 20, curve: 0.5 }]);
+
+  // ---- puzzles: locks, switches and goals
+  add('puzzles', 'door-key', 'Locked door and key', 'A gate that opens with the key placed 5 m away.', ['lock', 'key', 'dungeon', 'puzzle'], [3, 6], ['levelkit'],
+    (x, z) => [{ type: 'door', at: [x, z], w: 2, h: 2.6, alongX: true, style: 'gate', lock: 'red' }, { type: 'key', name: 'red', at: [x, 0.6, z - 5] }]);
+  add('puzzles', 'door-switch', 'Lever and door', 'A sliding door that opens while its lever is pulled.', ['switch', 'puzzle', 'base', 'dungeon'], [4, 4], ['levelkit'],
+    (x, z) => [{ type: 'door', at: [x, z], w: 2, h: 2.6, alongX: true, style: 'slide', lock: 'switch:lever-' + Math.round(x) + '-' + Math.round(z) }, { type: 'switch', at: [x + 3, 0, z - 1], id: 'lever-' + Math.round(x) + '-' + Math.round(z), toggle: true }]);
+  add('puzzles', 'lift', 'Lift', 'A platform that rises by itself to 4 m and comes back down.', ['platform', 'base', 'tower'], [2, 2], ['levelkit'], (x, z) => [{ type: 'lift', at: [x, z], size: [2, 2], from: 0, to: 4 }]);
+  add('puzzles', 'breakable-wood', 'Breakable wall', 'A wooden wall that breaks when hit hard.', ['breakable', 'secret', 'dungeon'], [3, 0.4], ['levelkit'], (x, z) => [{ type: 'breakable', at: [x, 0, z], size: [3, 2.5, 0.4], material: 'wood' }]);
+  add('puzzles', 'breakable-glass', 'Glass pane', 'A pane of glass that shatters.', ['breakable', 'city', 'heist'], [3, 0.2], ['levelkit'], (x, z) => [{ type: 'breakable', at: [x, 0, z], size: [3, 2.5, 0.1], material: 'glass' }]);
+  add('puzzles', 'checkpoint', 'Checkpoint', 'Where players come back to. Saves the game.', ['save', 'course', 'basic'], [1, 1], ['missions'], (x, z) => [{ type: 'checkpoint', at: [x, 0, z], id: 'cp-' + Math.round(x) + '-' + Math.round(z) }]);
+  add('puzzles', 'goal-flag', 'Goal flag', 'Reach it to finish.', ['goal', 'finish', 'course', 'basic'], [1, 1], ['goals'], one({ type: 'flag' }));
+  add('puzzles', 'fire', 'Fire', 'Burns whoever stands in it.', ['hazard', 'danger', 'dungeon', 'camp'], [1.5, 1.5], ['health'], one({ type: 'hazard', kind: 'fire' }));
+  add('puzzles', 'spikes', 'Spikes', 'A floor of spikes.', ['hazard', 'danger', 'dungeon', 'trap'], [2, 2], ['health'], one({ type: 'hazard', kind: 'spikes' }));
+  add('puzzles', 'acid', 'Acid pool', 'A green pool that hurts.', ['hazard', 'danger', 'sewer', 'lab'], [2, 2], ['health'], one({ type: 'hazard', kind: 'acid' }));
+
+  // ---- props
+  add('props', 'crate', 'Crate', 'A box to pick up, throw and stand on.', ['clutter', 'carry', 'warehouse', 'dungeon', 'town'], [1, 1], ['props'], one({ type: 'prop', kind: 'crate' }));
+  add('props', 'big-crate', 'Big crate', 'A heavy box to push.', ['clutter', 'push', 'warehouse', 'cover'], [1.6, 1.6], ['props'], one({ type: 'prop', kind: 'bigcrate' }));
+  add('props', 'crate-stack', 'Crate stack', 'Big crates with small ones on top.', ['clutter', 'warehouse', 'dock', 'cover'], [3.4, 1.6], ['props'],
+    (x, z) => [{ type: 'prop', kind: 'bigcrate', at: [x - 0.85, 0, z] }, { type: 'prop', kind: 'bigcrate', at: [x + 0.85, 0, z] }, { type: 'prop', kind: 'crate', at: [x, 1.6, z] }]);
+  add('props', 'beach-ball', 'Beach ball', 'A light ball to kick about.', ['fun', 'beach', 'park', 'physics'], [1, 1], ['props'], one({ type: 'prop', kind: 'beachball', y: 0.5 }));
+  add('props', 'bowling-ball', 'Heavy ball', 'A heavy ball to roll.', ['physics', 'minigame'], [0.5, 0.5], ['props'], one({ type: 'prop', kind: 'bowlingball', y: 0.2 }));
+  add('props', 'bench', 'Bench', 'A bench to sit on.', ['seat', 'town', 'park', 'city'], [2, 0.6], ['seats'], one({ type: 'seat', kind: 'bench' }));
+  add('props', 'chair', 'Chair', 'A chair to sit on.', ['seat', 'indoor', 'town'], [0.6, 0.6], ['seats'], one({ type: 'seat', kind: 'chair' }));
+  add('props', 'stool', 'Stool', 'A stool to sit on.', ['seat', 'indoor', 'bar'], [0.5, 0.5], ['seats'], one({ type: 'seat', kind: 'stool' }));
+  add('props', 'car', 'Parked car', 'A car at the kerb: cover and something to climb.', ['city', 'street', 'cover'], [2, 4.4], ['streets'], (x, z) => [{ type: 'car', at: [x, z] }]);
+  add('props', 'truck', 'Parked truck', 'A box truck at the kerb.', ['city', 'street', 'cover', 'dock'], [2.4, 6.5], ['streets'], (x, z) => [{ type: 'car', at: [x, z], truck: true }]);
+  add('props', 'traffic-light', 'Traffic light', 'A pole with lights over the road.', ['city', 'street'], [1, 1], ['streets'], (x, z) => [{ type: 'trafficlight', at: [x, z] }]);
+  add('props', 'shop', 'Shop stall', 'A stall that sells goods and items.', ['town', 'shop', 'economy', 'market'], [3, 2], ['economy'], one({ type: 'shop', name: 'Market', sells: ['potion', 'bat'] }));
+  add('props', 'workbench', 'Workbench', 'A bench for crafting.', ['craft', 'economy', 'camp', 'base'], [2, 1], ['economy'], one({ type: 'workbench' }));
+
+  // ---- buildings
+  add('buildings', 'building', 'Building block', 'A solid building of any size and height, with windows.', ['city', 'town', 'building'], [8, 8], ['streets'], (x, z, o) => [{ type: 'building', area: [x - 4, z - 4, x + 4, z + 4], height: (o && o.height) || 8 }]);
+  add('buildings', 'fire-escape', 'Fire escape', 'Stairs and landings up the side of a building.', ['city', 'climb', 'building'], [2, 4], ['streets'], (x, z) => [{ type: 'fireescape', at: [x, z], face: '+z', floors: 3 }]);
+  add('buildings', 'interior-apartment', 'Flat with rooms', 'A building you can walk into: rooms, doors and furniture.', ['indoor', 'city', 'home', 'heist'], [12, 10], ['interiors'], (x, z) => [{ type: 'interior', preset: 'apartment', at: [x, z] }]);
+  add('buildings', 'interior-walkup', 'Stairwell building', 'Several floors joined by stairs.', ['indoor', 'city', 'climb', 'tower'], [10, 10], ['interiors'], (x, z) => [{ type: 'interior', preset: 'walkup', at: [x, z], floors: 3 }]);
+  add('buildings', 'interior-shop', 'Shop inside', 'A shop floor with a counter and shelves.', ['indoor', 'town', 'shop', 'heist'], [10, 8], ['interiors'], (x, z) => [{ type: 'interior', preset: 'shop', at: [x, z] }]);
+  add('buildings', 'interior-subway', 'Underground platform', 'A tunnel platform with tracks.', ['indoor', 'city', 'underground', 'transit'], [30, 10], ['interiors'], (x, z) => [{ type: 'interior', preset: 'subway', at: [x, z], length: 30 }]);
+
+  // ---- building types and set pieces from the city (tools/city_pieces.js): placed anywhere, about their centre
+  if (gb.setpieces) {
+    for (const B of gb.setpieces.TYPES) add('buildings', 'type-' + B.id, B.label, B.what, B.tags.concat(['building']), [B.size[0] + 2, B.size[1] + 2], ['streets'], (x, z) => {
+      const x0 = Math.round((x - B.size[0] / 2) * 10) / 10, z0 = Math.round((z - B.size[1] / 2) * 10) / 10;
+      return [Object.assign({ type: 'building', area: [x0, z0, x0 + B.size[0], z0 + B.size[1]], height: B.height }, JSON.parse(JSON.stringify(B.opts)))]
+        .concat(B.escapes.map((e) => ({ type: 'fireescape', at: [x0 + e.at[0], z0 + e.at[1]], face: e.face, floors: e.floors })));
+    });
+    for (const P of gb.setpieces.SETS) add('setpieces', 'set-' + P.id, P.label, P.what, P.tags, P.size, [], (x, z) => P.parts.map((q) => Object.assign({}, q, { at: q.at.length === 2 ? [q.at[0] + x, q.at[1] + z] : [q.at[0] + x, q.at[1], q.at[2] + z] })));
+  }
+  // ---- nature, water, lights
+  add('nature', 'tree', 'Tree', 'A leafy tree.', ['nature', 'park', 'town', 'forest', 'shade'], [2, 2], ['streets'], (x, z) => [{ type: 'tree', at: [x, z] }]);
+  add('nature', 'grove', 'Small grove', 'Four trees in a loose cluster.', ['nature', 'forest', 'park'], [7, 7], ['streets'], (x, z) => [[-2, -1.5], [2, -2], [-1.5, 2], [2.5, 2]].map((q) => ({ type: 'tree', at: [x + q[0], z + q[1]] })));
+  add('nature', 'rock', 'Boulder', 'A grey rock to climb or hide behind.', ['nature', 'cover', 'mountain', 'cave'], [1.6, 1.6], [], (x, z) => [{ type: 'box', at: [x, 0, z], size: [1.6, 1, 1.4], color: '#8a8f96' }]);
+  add('water', 'pool', 'Pond', 'Water to swim in, with rims and a bed.', ['water', 'swim', 'park', 'nature'], [8, 6], [], (x, z) => [{ type: 'pool', area: [x - 4, z - 3, x + 4, z + 3], depth: 1.5 }]);
+  add('water', 'river', 'River', 'Flowing water whose current pushes swimmers and boats.', ['water', 'river', 'nature', 'travel'], [6, 30], ['levelkit'], (x, z) => [{ type: 'river', area: [x - 3, z - 15, x + 3, z + 15], depth: 1.6, current: [0, 1.2] }]);
+  add('lights', 'street-lamp', 'Street lamp', 'A lamp post that lights up at night.', ['light', 'city', 'town', 'night'], [1, 1], ['streets'], (x, z) => [{ type: 'lamp', at: [x, z] }]);
+  add('lights', 'night-light', 'Glow', 'A warm light that glows at night (a window, a torch, a fire).', ['light', 'night', 'cosy', 'dungeon'], [1, 1], ['weather'], one({ type: 'glow', y: 2 }));
+  add('lights', 'heart', 'Health heart', 'A heart that heals 25 when touched.', ['heal', 'pickup', 'arena', 'dungeon'], [1, 1], ['health'], one({ type: 'heart', extra: { amount: 25 } }));
+
+  // ---- items (in the hand) and goods (in the pouch)
+  const ITEM = { baton: ['Baton', ['melee', 'security']], crowbar: ['Crowbar', ['melee', 'tool', 'heist']], bat: ['Bat', ['melee', 'street']], pipe: ['Pipe', ['melee', 'heavy']],
+    bow: ['Bow', ['ranged', 'hunt']], slingshot: ['Slingshot', ['ranged', 'small']], taser: ['Stun gun', ['ranged', 'security']], shield: ['Riot shield', ['block', 'security']],
+    rope: ['Rope and hook', ['tool', 'climb', 'traversal']], flashlight: ['Flashlight', ['tool', 'light', 'dark']], phone: ['Phone', ['tool', 'city']], chain: ['Chain', ['melee', 'swing']],
+    nunchucks: ['Nunchucks', ['melee', 'fast']], whip: ['Cable whip', ['melee', 'reach']] };
+  for (const k of Object.keys(ITEM)) add('items', 'item-' + k, ITEM[k][0], 'Lies on the ground; pick it up to hold, swing or use it.', ITEM[k][1].concat(['item']), [1, 1], ['items'], one({ type: 'item', item: k, y: 0.3 }));
+  const GOOD = { coin: ['Coins', ['money', 'collect']], gem: ['Gem', ['treasure', 'collect', 'cave']], potion: ['Potion', ['heal', 'shop']], herb: ['Herb', ['craft', 'nature', 'gather']], scrap: ['Scrap', ['craft', 'junk', 'city']] };
+  for (const k of Object.keys(GOOD)) add('goods', 'good-' + k, GOOD[k][0], 'A pickup: walk over it to put it in the pouch.', GOOD[k][1].concat(['pickup']), [1, 1], ['economy'], one({ type: 'pickup', what: k, y: 0.4, extra: { n: k === 'coin' ? 3 : 1 } }));
+
+  // ---- maps: whole layouts from the level generator (a game-file "generate" part)
+  const MAP = { dungeon: ['Dungeon', 'Rooms joined by corridors; enemies and loot; the last room locked with its key; a flag at the end.', ['dungeon', 'indoor', 'fight', 'explore']],
+    town: ['Town', 'Blocks of buildings on a street grid; trees, lamps and a shop on the square.', ['town', 'city', 'open', 'shop']],
+    course: ['Climbing course', 'Platforms climbing into the air: gaps, ramps, moving platforms, coins and checkpoints.', ['course', 'platformer', 'sky', 'challenge']],
+    arena: ['Arena', 'A ring of walls with cover and pillars, hearts, and enemies round the edge.', ['arena', 'fight', 'waves', 'combat']] };
+  for (const k of Object.keys(MAP)) add('maps', 'map-' + k, MAP[k][0], MAP[k][1], MAP[k][2], [48, 48], ['levelgen'], null).game = (o) => ({ generate: Object.assign({ kind: k, seed: 1, at: [0, 0], size: 48 }, o || {}) });
+  add('maps', 'map-ascii', 'Map from a character grid', 'Draw a map with letters (# wall, B building, ~ water, T tree, . floor ...) and it is built in 3D.', ['import', 'tilemap', '2d', 'any'], [40, 40], ['importer'], null).game = () => ({ note: 'kit.importMap(text) / the Import sheet' });
+
+  // ---- weather, music, ambience (game-file parts)
+  for (const w of ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow']) add('weather', 'weather-' + w, w[0].toUpperCase() + w.slice(1), 'Sky, light and falling weather.', [w, 'mood', w === 'clear' ? 'cheerful' : 'gloomy'], [0, 0], ['weather'], null).game = () => ({ weather: { kind: w } });
+  add('weather', 'night', 'Night', 'Dark sky; lamps and glows light up.', ['night', 'dark', 'spooky', 'stealth'], [0, 0], ['weather'], null).game = () => ({ weather: { hour: 22 } });
+  add('weather', 'day-cycle', 'Day and night cycle', 'Time passes: morning, noon, dusk, night.', ['time', 'open', 'life'], [0, 0], ['weather'], null).game = () => ({ weather: { hour: 8, dayLength: 600 } });
+  const SONG = { lantern: ['Bright adventure tune', ['cheerful', 'start', 'adventure']], mystery: ['Mystery tune', ['spooky', 'mystery', 'night']], town: ['Town tune', ['town', 'cosy', 'cheerful']],
+    calm: ['Calm tune', ['calm', 'nature', 'cosy']], cave: ['Cave drone', ['cave', 'dungeon', 'dark']], battle: ['Battle tune', ['fight', 'arena', 'tense']], victory: ['Victory fanfare', ['win', 'finish']] };
+  for (const k of Object.keys(SONG)) add('music', 'music-' + k, SONG[k][0], 'Music written as notes and played live (no audio files).', SONG[k][1], [0, 0], ['music'], null).game = () => ({ music: { play: k } });
+  for (const a of ['wind', 'water', 'city', 'cave', 'birds', 'fire']) add('ambience', 'ambience-' + a, a[0].toUpperCase() + a.slice(1) + ' sound', 'A background sound for an area.', [a, 'ambience'], [0, 0], ['music'], null).game = (o) => ({ music: { ambience: [Object.assign({ kind: a, area: [-40, -40, 40, 40] }, o || {})] } });
+
+  // ---- lookups and placing
+  const CATS = ['bodies', 'creatures', 'enemies', 'people', 'rides', 'ground', 'play', 'puzzles', 'props', 'buildings', 'setpieces', 'nature', 'water', 'lights', 'items', 'goods', 'maps', 'weather', 'music', 'ambience'];
+  const ready = (e) => {   // every thing it places has its kit on (a game-file part: its kit is on)
+    if (e.spec) { try { return e.spec(0, 0, {}).every((t) => !!gb.kit.thingDef(t.type)); } catch (err) { return false; } }
+    return e.needs.every((m) => !!gb[m]);
+  };
+  const byId = (id) => E.find((e) => e.id === id) || null;
+  function info(e) { return { id: e.id, cat: e.cat, label: e.label, what: e.what, tags: e.tags.slice(), size: e.size.slice(), needs: e.needs.slice(), places: !!e.spec, game: !!e.game, ready: ready(e) }; }
+  function list(f) {
+    f = f || {};
+    const text = f.text ? String(f.text).toLowerCase() : null, tags = f.tags || (f.tag ? [f.tag] : null);
+    return E.filter((e) => (!f.cat || e.cat === f.cat) && (!tags || tags.some((t) => e.tags.includes(t))) && (!text || (e.label + ' ' + e.what + ' ' + e.tags.join(' ')).toLowerCase().includes(text)) && (!f.ready || ready(e)))
+      .sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat)).map(info);
+  }
+  function spec(id, x, z, o) {
+    const e = byId(id);
+    if (!e) throw new Error('catalogue: no piece "' + id + '"');
+    if (!e.spec) throw new Error('catalogue: "' + id + '" is a game-file part (kit.catalogueGame)');
+    return JSON.parse(JSON.stringify(e.spec(x || 0, z || 0, o || {})));
+  }
+  // dress an area: n pieces matching the tags, at free spots (not on anything in `avoid` or each other)
+  function dress(o) {
+    const a = o.area || [-20, -20, 20, 20], n = o.n || 8, avoid = (o.avoid || []).slice();
+    let s = (o.seed >>> 0) || 1;
+    const rand = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pool = E.filter((e) => e.spec && ready(e) && (!o.cats || o.cats.includes(e.cat)) && (!o.tags || o.tags.some((t) => e.tags.includes(t))) && (o.living ? ['bodies', 'enemies', 'people', 'rides', 'creatures'].includes(e.cat) : !['bodies', 'enemies', 'people', 'rides', 'creatures', 'items', 'goods'].includes(e.cat)));
+    if (!pool.length) return [];
+    const boxOf = (t) => {   // a thing's ground footprint, roughly
+      if (t.area && (!t.type || ['building', 'pool', 'river', 'interior'].includes(t.type))) return [t.area[0], t.area[1], t.area[2], t.area[3]];
+      const p = t.at || t.from; if (!p) return null;
+      const x = p[0], z = p.length === 2 ? p[1] : p[2], sz = t.size || [1.5, 1, 1.5], w = (sz[0] || 1.5) / 2 + 0.6, d = ((sz.length === 2 ? sz[1] : sz[2]) || 1.5) / 2 + 0.6;
+      return [x - w, z - d, x + w, z + d];
+    };
+    const hits = (b) => avoid.some((t) => { const q = boxOf(t); return q && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]; });
+    const out = [];
+    for (let k = 0; k < n * 12 && out.length < n; k++) {
+      const e = pool[Math.floor(rand() * pool.length)], w = e.size[0] / 2 + 0.5, d = e.size[1] / 2 + 0.5;
+      const x = Math.round((a[0] + w + rand() * Math.max(0, a[2] - a[0] - 2 * w)) * 10) / 10, z = Math.round((a[1] + d + rand() * Math.max(0, a[3] - a[1] - 2 * d)) * 10) / 10;
+      const b = [x - w, z - d, x + w, z + d];
+      if (hits(b)) continue;
+      const things = spec(e.id, x, z);
+      things.forEach((t) => { t.from_catalogue = e.id; });
+      avoid.push({ area: b }); out.push(...things);
+    }
+    return out;
+  }
+  return { E, CATS, list, spec, dress, byId,
+    kit: {
+      catalogue: (f) => list(f),
+      catalogueSpec: (id, x, z, o) => spec(id, x, z, o),
+      cataloguePlace: (id, x, z, o) => spec(id, x, z, o).map((t) => gb.kit.place(t, { record: true })),
+      catalogueDress: (o) => dress(o || {}),
+      catalogueGame: (id, o) => { const e = byId(id); return e && e.game ? e.game(o) : null; },
+      catalogueCats: () => CATS.slice()
+    } };
+});
+
 // ===== kits/checker  (src/kits/checker.js)
 GB.layer = 'kits';
 /* CHECKER: reads a game and says, in plain words, what will go wrong before anyone plays it.
@@ -11401,853 +12633,6 @@ GB.module('importer', { needs: ['level', 'ui', 'hero', 'motion'] }, (gb) => {
     } };
 });
 
-// ===== kits/seats  (src/kits/seats.js)
-GB.layer = 'kits';
-/* SEATS: sit on things. Benches, chairs and stools to sit on (interact: Sit), and any edge with a drop in front of it:
-   walk to the lip until she wobbles and interact sits her on it with her legs over the side, swinging. Move, jump or
-   interact again to get up. Any character can sit; an AI brain presses 'interact' like a player.
-
-   Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, width } */
-GB.module('seats', { needs: ['level', 'motion', 'character', 'interact', 'rig', 'sound', 'render'] }, (gb) => {
-  const L = gb.level, M = gb.motion, { SIDES } = gb.rig;
-  const SEATS = [];
-  const WOOD = L.colors.WARM, METAL = 0x5d646c;
-  // x, y, z = the middle of the seat's footprint on the ground; the seat faces yaw (0 = +z).
-  function seatPiece(kind, x, y, z, yaw, width) {
-    const h = kind === 'stool' ? 0.62 : 0.46, w = width || (kind === 'bench' ? 1.8 : 0.5), d = kind === 'bench' ? 0.45 : 0.45;
-    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw || 0;
-    const part = (gw, gh, gd, px, py, pz, col) => { const m = new T.Mesh(new T.BoxGeometry(gw, gh, gd), L.mat(col)); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-    part(w, 0.06, d, 0, h - 0.03, 0, WOOD);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(0.05, h - 0.06, 0.05, sx * (w / 2 - 0.05), (h - 0.06) / 2, sz * (d / 2 - 0.05), METAL);
-    if (kind !== 'stool') { part(w, 0.45, 0.05, 0, h + 0.25, -d / 2 + 0.02, WOOD); part(0.05, 0.45, 0.05, -(w / 2 - 0.05), h + 0.2, -d / 2 + 0.02, METAL); part(0.05, 0.45, 0.05, w / 2 - 0.05, h + 0.2, -d / 2 + 0.02, METAL); }
-    gb.render.scene.add(g);
-    // A solid seat to stand on (its footprint, turned to the nearest axis).
-    const along = Math.abs(Math.sin(yaw || 0)) > 0.7, sw = along ? d : w, sd = along ? w : d;
-    const solid = { x0: x - sw / 2, x1: x + sw / 2, z0: z - sd / 2, z1: z + sd / 2, y0: y, y1: y + h, ramp: null, surface: 'wood', seat: true };
-    L.solids.push(solid);
-    const S = { kind, x, y, z, yaw: yaw || 0, h, w, d, g, solid, takers: new Set() };
-    SEATS.push(S);
-    return S;
-  }
-  // Where on the seat a character sits: the free spot nearest to it along the seat.
-  function spotFor(S, c) {
-    const P = c.state, ax = Math.cos(S.yaw), az = -Math.sin(S.yaw);   // along the seat
-    const along = clamp((P.pos.x - S.x) * ax + (P.pos.z - S.z) * az, -S.w / 2 + 0.3, S.w / 2 - 0.3);
-    return { x: S.x + ax * along + Math.sin(S.yaw) * 0.12, z: S.z + az * along + Math.cos(S.yaw) * 0.12, top: S.y + S.h, yaw: S.yaw };
-  }
-  const nearSeat = (c) => {
-    const P = c.state; let best = null, bd = 1.3;
-    for (const S of SEATS) {
-      const sp = spotFor(S, c), d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
-      if (d < bd && Math.abs(P.pos.y - S.y) < 0.6) { bd = d; best = S; }
-    }
-    return best;
-  };
-
-  // Sitting is an attachment: it holds her in place and poses her until she gets up.
-  const SIT = {
-    name: 'sit',
-    update(c, dt) {
-      const P = c.state, o = c.sit;
-      o.t += dt;
-      P.pos.set(o.x, o.ground, o.z); P.visY = o.ground; P.yaw = o.yaw; P.vel.set(0, 0, 0); P.grounded = true; P.airJumps = 1;
-      const I = c.intent, moved = Math.hypot(I.world ? I.wx || 0 : I.mx, I.world ? I.wz || 0 : I.my) > 0.5;
-      if (o.t > 0.5 && (moved || I.jump || I.pressed('interact'))) standUp(c);
-      return true;
-    },
-    pose(c, dt, t) {
-      const o = c.sit, N = c.nodes, P = c.state;
-      for (const j of c.jointList) j.rotation.set(0, 0, 0);
-      const k = clamp(o.t / 0.45, 0, 1), e = k * k * (3 - 2 * k);   // easing down onto it
-      c.rig.position.set(P.pos.x, P.visY, P.pos.z); c.rig.rotation.set(0, P.yaw, 0);
-      const hipDrop = 0.08 * c.scale + 0.03;
-      N.pelvis.position.y = lerp(1.0, (o.top - o.ground + hipDrop) / c.scale, e);
-      N.pelvis.position.z = lerp(0, -0.06, e);
-      const swing = o.ledge ? 0.25 * Math.sin(t * 1.7) : 0;
-      N.pelvis.rotation.x = -0.12 * e;
-      for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = (o.ledge ? 0.05 : 0.08) * e;
-      N.neck.rotation.set(0.05, 0.35 * Math.sin(t * 0.37) * e, 0);
-      N.head.rotation.set(o.ledge ? 0.25 : 0.05, 0.25 * Math.sin(t * 0.37 + 0.6) * e, 0);
-      for (const [S, s] of SIDES) {
-        N['hip' + S].rotation.set(-1.5 * e, 0, s * 0.06 * e);
-        const knee = o.ledge ? 1.35 + (s > 0 ? swing : -swing) : 1.55;
-        N['knee' + S].rotation.x = knee * e;
-        N['ankle' + S].rotation.x = (o.ledge ? 0.35 : -0.05) * e;
-        if (o.ledge) { N['shoulder' + S].rotation.set(0.35 * e, 0, s * 0.3 * e); N['elbow' + S].rotation.x = -0.1 * e; N['wrist' + S].rotation.x = -1.2 * e; }
-        else { N['shoulder' + S].rotation.set(-0.45 * e, 0, s * 0.12 * e); N['elbow' + S].rotation.x = -1.0 * e; N['wrist' + S].rotation.x = 0.2 * e; }
-        M.curlFingers(c, S, s, 0.25);
-      }
-      return true;
-    }
-  };
-  function sitOn(c, spot) {
-    const P = c.state;
-    c.sit = Object.assign({ t: 0, ground: P.pos.y }, spot);
-    M.hold(c, SIT);
-    gb.sound.sfx('thunk', 0.25, P.pos);
-  }
-  function standUp(c) {
-    const P = c.state, o = c.sit;
-    M.release(c);
-    if (o.seat) { o.seat.takers.delete(c); P.pos.set(o.x + Math.sin(o.yaw) * 0.45, o.ground, o.z + Math.cos(o.yaw) * 0.45); }
-    else P.pos.set(o.x - Math.sin(o.yaw) * 0.35, o.ground, o.z - Math.cos(o.yaw) * 0.35);   // back from the lip
-    P.visY = P.pos.y; c.sit = null;
-  }
-  gb.interact.add({ name: 'sit', radius: 99, facing: false, priority: 1,
-    pos: (c) => { const S = !c.attached && !c.state.carry && c.state.grounded && nearSeat(c); return S ? c.state.pos : null; },
-    prompt: (c) => { const S = nearSeat(c); return 'Sit on the ' + (S ? S.kind : 'seat'); },
-    use: (c) => { const S = nearSeat(c); if (!S) return; const sp = spotFor(S, c); S.takers.add(c); sitOn(c, Object.assign(sp, { seat: S, ground: S.y })); } });
-  // Any edge with a drop in front: she wobbles at the lip (teeter), so offer to sit there.
-  gb.interact.add({ name: 'sit on the edge', radius: 99, facing: false,
-    pos: (c) => c.state.teeter && !c.attached && !c.state.carry ? c.state.pos : null,
-    prompt: 'Sit on the edge',
-    use: (c) => { const P = c.state, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); sitOn(c, { x: P.pos.x + fx * 0.12, z: P.pos.z + fz * 0.12, top: P.pos.y, ground: P.pos.y, yaw: P.yaw, ledge: true }); } });
-  gb.thing('seat', { label: 'Seat', fields: { kind: ['bench', 'chair', 'stool'] }, place: (s) => { const [x, y, z] = s.at || [0, 0, 0]; return seatPiece(s.kind || 'bench', x, y, z, s.yaw, s.width); },
-    remove: (S) => { SEATS.splice(SEATS.indexOf(S), 1); L.solids.splice(L.solids.indexOf(S.solid), 1); gb.render.dispose(S.g); for (const c of S.takers) if (c.sit) standUp(c); } });
-  return { SEATS, sitOn, standUp, seat: seatPiece,
-    kit: { seat: (kind, x, y, z, yaw, width) => seatPiece(kind, x, y, z, yaw, width), sit: (c) => { const S = nearSeat(c || gb.character.ALL[0]); if (S) sitOn(c || gb.character.ALL[0], Object.assign(spotFor(S, c || gb.character.ALL[0]), { seat: S, ground: S.y })); } } };
-});
-
-// ===== kits/streets  (src/kits/streets.js)
-GB.layer = 'kits';
-/* STREETS: city pieces for any level (from greybox v22's city and its kit.building, kit.car ...). Grey blocks, one
-   grid tile = 1 m, green = climbable. Each piece is a group named "kind:name" (kit.cityPieces() lists them), so it can
-   be swapped for real art (kit.swapPiece) without touching its collision. The city content pack is built from these.
-
-     { "type": "building", "area": [x0, z0, x1, z1], "height": 12, "pipes": [["s", 2]], "balconies": ["w"],
-       "door": ["s", 3], "roof": [[3, 4, "ac"], [5, 6, "tank"]], "parapet": 0.5, "color": "#bcc1c7" }
-           pipes: a face ('n', 's', 'e', 'w') and where along it: a climbing drainpipe to the roof · balconies: a slab every
-           floor on those faces · roof: [x, z, kind] from the corner (ac, vent, access, antenna, tank, helipad)
-     { "type": "fireescape", "at": [x, z], "face": "s", "floors": 4 }   switchback stairs up a wall
-     { "type": "car", "at": [x, z], "alongX": false, "color": "#8a96a3", "truck": false }   parked; rats and snakes fit under
-     { "type": "tree", "at": [x, z] } · { "type": "lamp", "at": [x, z] } · { "type": "trafficlight", "at": [x, z], "arm": [1, 0] }
-   kit.building(x0, z0, x1, z1, height, opts), kit.fireEscape(x, z, face, floors), kit.car(x, z, alongX, color, truck),
-   kit.tree(x, z, y), kit.lamp(x, z), kit.bench(x, z, alongX) (a seat you can sit on) do the same from code. */
-GB.module('streets', { needs: ['level', 'render'], uses: ['seats'] }, (gb) => {
-  const L = gb.level, { scene } = gb.render;
-  const { GREY, LIGHT, DARK, WARM, COOL, CLIMB } = L.colors;
-  const levelMeshes = L.levelMeshes, addMesh = (geo, col) => L.addMesh(geo, col);
-  const SURF_OF = {};   // colours that are a surface of their own (the park lawn, the site's dirt)
-  function box(x, y, z, w, h, d, col, climb) {
-    const b = L.box(x, y, z, w, h, d, col, climb);
-    if (SURF_OF[col] && !b.solid.surface) b.solid.surface = SURF_OF[col];
-    return b;
-  }
-  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
-  const PIECES = [];
-  const PAVE = 0xb0b5bb, ASPHALT_PAINT = 0xe6e2d3, PARK = 0xa7ad9b, DIRT = 0x9e978a, CANOPY = 0xb4baa8;
-  const CAR_COLS = [0x8a96a3, 0xa39a8a, 0x7d8790, 0xb0a79a, 0x96a39a];
-  const TL_MAT = { ns: new T.MeshBasicMaterial({ color: 0x3ccf6a }), ew: new T.MeshBasicMaterial({ color: 0xe24b3b }) };   // lamps for each direction (the city's life runs them)
-  const PIECE_SURF = { 'fire escape': 'metal', car: 'metal', truck: 'metal', containers: 'metal', crane: 'metal', 'traffic light': 'metal', 'street lamp': 'metal',
-    'bus stop': 'metal', hydrant: 'metal', fence: 'metal', materials: 'metal', bench: 'wood', plank: 'wood', bandstand: 'wood', playground: 'wood', tree: 'wood' };
-  function piece(kind, name, fn) {
-    const before = levelMeshes.length;
-    L.withSurface(PIECE_SURF[kind] || null, fn);
-    const g = new T.Group();
-    g.name = kind + ':' + name; g.userData = { kind, name };
-    scene.add(g);
-    for (const m of levelMeshes.slice(before)) g.attach(m);
-    PIECES.push(g);
-    return g;
-  }
-  // Paint and other flat or see-through details: a mesh with no collider.
-  function deco(x, y, z, w, h, d, color) {
-    const m = addMesh(new T.BoxGeometry(w, h, d), color);
-    m.position.set(x, y + h / 2, z); m.castShadow = false;
-    return m;
-  }
-  // Many identical paint marks in one draw call: [[x, z, w, d], ...] at road level.
-  function paint(name, marks, color) {
-    piece('paint', name, () => {
-      const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color, roughness: 0.9 }), marks.length);
-      const M4 = new T.Matrix4(), q = new T.Quaternion();
-      marks.forEach(([x, z, w, d], i) => im.setMatrixAt(i, M4.compose(new T.Vector3(x, 0.006, z), q, new T.Vector3(w, 0.012, d))));
-      im.receiveShadow = true;
-      scene.add(im); levelMeshes.push(im);
-    });
-  }
-  // A building on its block (base at pavement height). o.color, o.parapet, o.pipes: faces with a green climbing
-  // pipe ('n', 's', 'e', 'w' with an offset along the face), o.balconies: faces with a balcony every floor.
-  function building(name, x0, z0, x1, z1, h, o) {
-    o = o || {};
-    return piece('building', name, () => {
-      const y = 0.15, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = y + h, t = 0.3, ph = o.parapet === undefined ? 0.5 : o.parapet;
-      box(cx, y, cz, w, h, d, o.color || GREY);
-      if (ph > 0) {   // a low wall round the roof
-        box(cx, top, z0 + t / 2, w, ph, t, DARK); box(cx, top, z1 - t / 2, w, ph, t, DARK);
-        box(x0 + t / 2, top, cz, t, ph, d - 2 * t, DARK); box(x1 - t / 2, top, cz, t, ph, d - 2 * t, DARK);
-      }
-      for (const [f, at] of o.pipes || []) {   // drainpipes you can climb all the way to the roof
-        const hh = top + ph - y;
-        if (f === 's') box(x0 + at, y, z0 - 0.09, 0.9, hh, 0.18, CLIMB, true);
-        if (f === 'n') box(x0 + at, y, z1 + 0.09, 0.9, hh, 0.18, CLIMB, true);
-        if (f === 'w') box(x0 - 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
-        if (f === 'e') box(x1 + 0.09, y, z0 + at, 0.18, hh, 0.9, CLIMB, true);
-      }
-      for (const f of o.balconies || []) {   // a balcony slab every floor, to land on and rest
-        for (let fy = y + 3.5; fy < top - 1.5; fy += 3.5) {
-          if (f === 's') box(cx, fy, z0 - 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
-          if (f === 'n') box(cx, fy, z1 + 0.45, Math.min(4, w - 2), 0.2, 0.9, LIGHT);
-          if (f === 'w') box(x0 - 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
-          if (f === 'e') box(x1 + 0.45, fy, cz, 0.9, 0.2, Math.min(4, d - 2), LIGHT);
-        }
-      }
-      for (const [rx, rz, kind] of o.roof || []) roofProp(x0 + rx, top, z0 + rz, kind);
-      if (o.door) {   // a dark doorway on the street side (paint only: the buildings are solid)
-        const [f, at] = o.door;
-        if (f === 's') deco(x0 + at, y, z0 - 0.03, 1.6, 2.4, 0.06, 0x5d636a);
-        if (f === 'n') deco(x0 + at, y, z1 + 0.03, 1.6, 2.4, 0.06, 0x5d636a);
-        if (f === 'w') deco(x0 - 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
-        if (f === 'e') deco(x1 + 0.03, y, z0 + at, 0.06, 2.4, 1.6, 0x5d636a);
-      }
-    });
-  }
-  function roofProp(x, y, z, kind) {
-    if (kind === 'ac') box(x, y, z, 2, 1.2, 1.4, LIGHT);                       // air-conditioning unit
-    if (kind === 'vent') box(x, y, z, 0.8, 0.9, 0.8, DARK);
-    if (kind === 'access') { box(x, y, z, 2.6, 2.6, 2.6, GREY); deco(x, y, z + 1.33, 1, 2.1, 0.06, 0x5d636a); }   // stair hut
-    if (kind === 'antenna') { box(x, y, z, 0.25, 7, 0.25, DARK); deco(x, y + 5, z, 1.6, 0.08, 0.08, DARK); }
-    if (kind === 'tank') {   // water tower on legs: climb the legs or jump to the tank
-      for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) box(x + lx, y, z + lz, 0.2, 2.4, 0.2, DARK);
-      box(x, y + 2.4, z, 2.6, 2.8, 2.6, WARM);
-      box(x, y + 5.2, z, 1.6, 0.6, 1.6, WARM);
-    }
-    if (kind === 'helipad') deco(x, y + 0.01, z, 6, 0.02, 6, ASPHALT_PAINT);
-  }
-  // A fire escape: switchback stairs up a wall, landings at each end. face = which wall it hangs on.
-  function fireEscape(name, x, z, face, floors) {
-    piece('fire escape', name, () => {
-      const run = 4, lw = 1.2, lane = 1.1, rise = 3, y = 0.15;
-      for (let i = 0; i < floors; i++) {
-        const yb = y + i * rise, up = i % 2 === 0;   // even flights climb one way on the outer lane, odd ones back on the inner lane
-        if (face === 's' || face === 'n') {   // runs along x
-          const out = face === 's' ? -1 : 1, zl = z + out * (up ? lane * 1.5 : lane * 0.5);
-          ramp(x + lw + run / 2, yb, zl, lane, rise, run, up ? '+x' : '-x', LIGHT);
-          const lx = up ? x + lw + run + lw / 2 : x + lw / 2;
-          box(lx, yb + rise - 0.2, z + out * lane, lw, 0.2, lane * 2, CLIMB, true);
-        } else {   // runs along z
-          const out = face === 'w' ? -1 : 1, xl = x + out * (up ? lane * 1.5 : lane * 0.5);
-          ramp(xl, yb, z + lw + run / 2, lane, rise, run, up ? '+z' : '-z', LIGHT);
-          const lz = up ? z + lw + run + lw / 2 : z + lw / 2;
-          box(x + out * lane, yb + rise - 0.2, lz, lane * 2, 0.2, lw, CLIMB, true);
-        }
-      }
-    });
-  }
-  function car(name, x, z, alongX, color, big) {
-    piece(big ? 'truck' : 'car', name, () => {
-      const L = big ? 7 : 4.3, W = big ? 2.4 : 1.8, w = alongX ? L : W, d = alongX ? W : L;
-      box(x, 0.28, z, w, big ? 1.3 : 0.8, d, color);   // body (rats and snakes fit underneath)
-      if (big) box(x + (alongX ? L * 0.14 : 0), 1.58, z + (alongX ? 0 : L * 0.14), alongX ? L * 0.7 : W, 2, alongX ? W : L * 0.7, LIGHT);   // box body
-      else box(x, 1.08, z, alongX ? 2.2 : 1.6, 0.62, alongX ? 1.6 : 2.2, color);   // cabin
-      for (const a of [-1, 1]) for (const b of [-1, 1]) {
-        const px = alongX ? a * L * 0.32 : b * W * 0.45, pz = alongX ? b * W * 0.45 : a * L * 0.32;
-        deco(x + px, 0, z + pz, alongX ? 0.62 : 0.24, 0.6, alongX ? 0.24 : 0.62, 0x4a5057);
-      }
-    });
-  }
-
-  function lamp(x, z) {
-    piece('street lamp', 'lamp ' + x + ',' + z, () => {
-      box(x, 0.15, z, 0.16, 5.5, 0.16, DARK);
-      deco(x, 5.55, z, 1.2, 0.12, 0.3, DARK);
-    });
-  }
-  function trafficLight(x, z, armX, armZ) {
-    piece('traffic light', 'light ' + x + ',' + z, () => {
-      box(x, 0.15, z, 0.2, 4.6, 0.2, DARK);
-      deco(x + armX * 1.5, 4.5, z + armZ * 1.5, Math.abs(armX) * 3 + 0.12, 0.12, Math.abs(armZ) * 3 + 0.12, DARK);
-      deco(x + armX * 2.8, 3.5, z + armZ * 2.8, 0.35, 1, 0.35, 0x5d636a);
-      const lampM = new T.Mesh(new T.BoxGeometry(0.4, 0.3, 0.4), armX ? TL_MAT.ns : TL_MAT.ew);   // the arm reaches over the street it controls
-      lampM.position.set(x + armX * 2.8, 3.4, z + armZ * 2.8); scene.add(lampM); levelMeshes.push(lampM);
-    });
-  }
-  function tree(x, z, y) {
-    y = y || 0.15;
-    piece('tree', 'tree ' + x + ',' + z, () => {
-      box(x, y, z, 0.45, 3.2, 0.45, WARM);
-      box(x, y + 3.2, z, 3.2, 2.4, 3.2, CANOPY);
-    });
-  }
-  function bench(x, z, alongX) {
-    piece('bench', 'bench ' + x + ',' + z, () => box(x, 0.15, z, alongX ? 1.8 : 0.5, 0.45, alongX ? 0.5 : 1.8, WARM));
-  }
-
-  SURF_OF[PARK] = 'grass'; SURF_OF[DIRT] = 'gravel';
-  // A piece remembers what it added, so an editor can take it away again.
-  function tracked(fn) {
-    const s0 = L.solids.length, p0 = PIECES.length;
-    fn();
-    return { solids: L.solids.slice(s0), groups: PIECES.slice(p0) };
-  }
-  function untrack(h) {
-    for (const s of h.solids) { const i = L.solids.indexOf(s); if (i >= 0) L.solids.splice(i, 1); }
-    for (const g of h.groups) {
-      const i = PIECES.indexOf(g); if (i >= 0) PIECES.splice(i, 1);
-      g.traverse((m) => { const j = levelMeshes.indexOf(m); if (j >= 0) levelMeshes.splice(j, 1); });
-      gb.render.dispose(g);
-    }
-  }
-  const col = (c) => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c);
-  let n = 0;
-  const optsOf = (s) => Object.assign({}, s, { color: s.color !== undefined ? col(s.color) : undefined });
-  const xz = (a) => (a.length >= 3 ? [a[0], a[2], a[1]] : [a[0], a[1], undefined]);   // [x, z] or [x, y, z]
-  gb.thing('building', { label: 'Building', place: (s) => { const [x0, z0, x1, z1] = s.area || [0, 0, 8, 8]; return tracked(() => building(s.name || 'building ' + (++n), x0, z0, x1, z1, s.height || 9, optsOf(s))); }, remove: untrack });
-  gb.thing('fireescape', { label: 'Fire escape', fields: { face: ['s', 'w', 'n', 'e'] }, place: (s) => { const [x, z] = xz(s.at || [0, 0]); return tracked(() => fireEscape('fire escape ' + (++n), x, z, s.face || 's', s.floors || 3)); }, remove: untrack });
-  gb.thing('car', { label: 'Parked car', place: (s) => { const [x, z] = xz(s.at || [0, 0]); n++; return tracked(() => car((s.truck ? 'truck ' : 'car ') + n, x, z, !!s.alongX, s.color !== undefined ? col(s.color) : CAR_COLS[n % CAR_COLS.length], !!s.truck)); }, remove: untrack });
-  gb.thing('tree', { label: 'Tree', place: (s) => { const [x, z, y] = xz(s.at || [0, 0]); return tracked(() => tree(x, z, y || 0)); }, remove: untrack });
-  gb.thing('lamp', { label: 'Street lamp', place: (s) => { const [x, z] = xz(s.at || [0, 0]); return tracked(() => lamp(x, z)); }, remove: untrack });
-  gb.thing('trafficlight', { label: 'Traffic light', place: (s) => { const [x, z] = xz(s.at || [0, 0]), arm = s.arm || [1, 0]; return tracked(() => trafficLight(x, z, arm[0], arm[1])); }, remove: untrack });
-  return { PIECES, piece, deco, paint, building, roofProp, fireEscape, car, lamp, trafficLight, tree, bench, box, ramp, SURF_OF, TL_MAT, CAR_COLS, PAVE, ASPHALT_PAINT, PARK, DIRT, CANOPY,
-    kit: {
-      cityPieces: () => PIECES.slice(),
-      building: (x0, z0, x1, z1, h, opts) => gb.kit.place(Object.assign({ type: 'building', area: [x0, z0, x1, z1], height: h }, opts || {})),
-      fireEscape: (x, z, face, floors) => gb.kit.place({ type: 'fireescape', at: [x, z], face, floors }),
-      car: (x, z, alongX, color, truck) => gb.kit.place({ type: 'car', at: [x, z], alongX: !!alongX, color, truck: !!truck }),
-      tree: (x, z, y) => gb.kit.place({ type: 'tree', at: y ? [x, y, z] : [x, z] }), lamp: (x, z) => gb.kit.place({ type: 'lamp', at: [x, z] }),
-      bench: (x, z, alongX) => gb.kit.place({ type: 'seat', kind: 'bench', at: [x, 0, z], yaw: alongX ? 0 : Math.PI / 2 })
-    } };
-});
-
-// ===== kits/interiors  (src/kits/interiors.js)
-GB.layer = 'kits';
-/* INTERIORS: enterable buildings (from greybox v22's 33-interiors.js; the body is ported by tools/port_interiors.py).
-   An interior is a hollow building on a footprint, one or more storeys high: walls with door and window openings
-   (doors swing open as she comes near), a ledge under each window outside, floor slabs with a stairwell and
-   switchback stairs between storeys (and up onto the roof), partition walls with doorways, and greybox furniture.
-   Inside, walls between the camera and her fade and the storeys above her are hidden, so she is always in view.
-
-     { "type": "interior", "x0": 0, "z0": 0, "x1": 12, "z1": 9, "floors": 2, "doors": [["s", 1.6]], ... }   (fields below)
-     { "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
-
-   kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own. */
-GB.module('interiors', { needs: ['level', 'render', 'character', 'streets'] }, (gb) => {
-  const L = gb.level, { scene } = gb.render;
-  const { GREY, LIGHT, DARK, WARM } = L.colors;
-  const levelMeshes = L.levelMeshes;
-  const box = (x, y, z, w, h, d, col, climb) => L.box(x, y, z, w, h, d, col, climb);
-  const ramp = (x, y, z, w, h, run, dir, col) => L.ramp(x, y, z, w, h, run, dir, col);
-  const climbBox = (x, y, z, w, h, d) => L.box(x, y, z, w, h, d, L.colors.CLIMB, true);
-  const CLIMB = L.colors.CLIMB;
-  const fireEscape = (name, x, z, face, floors) => gb.streets.fireEscape(name, x, z, face, floors);
-  const INTERIORS = [], DOORS = [];
-  let INSIDE = null;   // the interior the hero is in right now, if any
-  const FLOOR_H = 3.2, WALL_T = 0.25;
-  // Register a mesh with an interior so the cutaway can fade or hide it (it gets its own material for that).
-  function iAdd(I, made, kind, level) {
-    const m = made.mesh || made;
-    m.material = m.material.clone(); m.material.transparent = true;
-    const c = new T.Vector3(); new T.Box3().setFromObject(m).getCenter(c);
-    I.meshes.push({ m, kind, level, c });
-    return made;
-  }
-  // A wall along one side of a storey, with openings. along: 'x' or 'z'; fixed: its x (or z) centre line;
-  // a, b: where it starts and ends along the axis; gaps: [{ at, w, sill, h }] with at measured from a.
-  function iWall(I, along, fixed, a, b, y, h, gaps, level, color, ext) {
-    const L = b - a, seg = (s0, s1, y0, hh) => {
-      if (s1 - s0 < 0.02 || hh < 0.02) return;
-      const mid = a + (s0 + s1) / 2, len = s1 - s0;
-      const made = along === 'x' ? box(mid, y0, fixed, len, hh, WALL_T, color) : box(fixed, y0, mid, WALL_T, hh, len, color);
-      iAdd(I, made, ext ? 'ext' : 'wall', level);
-    };
-    let s = 0;
-    for (const g of [...gaps].sort((p, q) => p.at - q.at)) {
-      const g0 = clamp(g.at - g.w / 2, 0, L), g1 = clamp(g.at + g.w / 2, 0, L);
-      seg(s, g0, y, h);
-      if (g.sill > 0) seg(g0, g1, y, g.sill);                                    // below a window
-      if (g.sill + g.h < h) seg(g0, g1, y + g.sill + g.h, h - g.sill - g.h);      // the lintel above
-      s = g1;
-    }
-    seg(s, L, y, h);
-  }
-  // A swinging door in a gap: a panel hinged at one side, opening as she comes near. No collider.
-  function iDoor(I, along, fixed, a, at, w, y, level) {
-    const pivot = new T.Group(), panel = new T.Mesh(new T.BoxGeometry(w - 0.06, 2.12, 0.05), new T.MeshStandardMaterial({ color: WARM, roughness: 0.6, transparent: true }));
-    panel.position.set((w - 0.06) / 2, 1.06, 0); panel.castShadow = true;
-    pivot.add(panel);
-    if (along === 'x') pivot.position.set(a + at - w / 2, y, fixed); else { pivot.position.set(fixed, y, a + at - w / 2); pivot.rotation.y = -Math.PI / 2; }
-    pivot.userData.base = pivot.rotation.y;
-    scene.add(pivot);
-    const centre = along === 'x' ? new T.Vector3(a + at, y + 1, fixed) : new T.Vector3(fixed, y + 1, a + at);
-    DOORS.push({ pivot, centre, open: 0 });
-    I.meshes.push({ m: panel, kind: 'door', level, c: centre });
-  }
-  // Greybox furniture: [type, x, z, rot] with rot 0 or 90 (degrees). Every piece is solid.
-  const FURNITURE = {
-    table: [[0, 0.68, 0, 1.4, 0.06, 0.8], [-0.62, 0, -0.32, 0.06, 0.68, 0.06], [0.62, 0, -0.32, 0.06, 0.68, 0.06], [-0.62, 0, 0.32, 0.06, 0.68, 0.06], [0.62, 0, 0.32, 0.06, 0.68, 0.06]],
-    bed: [[0, 0, 0, 1.5, 0.45, 2.0], [0, 0, -0.95, 1.5, 0.9, 0.1]],
-    sofa: [[0, 0, 0, 2.0, 0.45, 0.85], [0, 0, -0.35, 2.0, 0.85, 0.2], [-0.92, 0, 0, 0.16, 0.65, 0.85], [0.92, 0, 0, 0.16, 0.65, 0.85]],
-    counter: [[0, 0, 0, 2.4, 0.9, 0.6]],
-    shelf: [[-0.88, 0, 0, 0.04, 2.0, 0.4], [0.88, 0, 0, 0.04, 2.0, 0.4], [0, 0.02, 0, 1.8, 0.04, 0.4], [0, 0.6, 0, 1.8, 0.04, 0.4], [0, 1.2, 0, 1.8, 0.04, 0.4], [0, 1.8, 0, 1.8, 0.04, 0.4]],
-    desk: [[0, 0.72, 0, 1.4, 0.05, 0.7], [-0.6, 0, 0, 0.12, 0.72, 0.6], [0.6, 0, 0, 0.12, 0.72, 0.6]],
-    chair: [[0, 0, 0, 0.45, 0.45, 0.45], [0, 0.45, -0.2, 0.45, 0.5, 0.06]],
-    fridge: [[0, 0, 0, 0.8, 1.8, 0.7]],
-    tub: [[0, 0, 0, 0.75, 0.55, 1.7]],
-    toilet: [[0, 0, 0, 0.42, 0.42, 0.6], [0, 0, -0.32, 0.42, 0.8, 0.18]],
-    crates: [[0, 0, 0, 0.9, 0.9, 0.9], [0.95, 0, 0.1, 0.9, 0.9, 0.9], [0.45, 0.9, 0.05, 0.9, 0.9, 0.9]],
-    bench: [[0, 0, 0, 1.8, 0.45, 0.5]],
-    pillar: [[0, 0, 0, 0.6, 5.5, 0.6]]
-  };
-  function iFurniture(I, type, x, y, z, rot, level) {
-    const parts = FURNITURE[type];
-    if (!parts) throw new Error('kit furniture: ' + Object.keys(FURNITURE).join(', '));
-    const turn = Math.abs(rot || 0) % 180 === 90, out = [];
-    for (const [px, py, pz, w, h, d] of parts) {
-      const made = turn ? box(x + pz, y + py, z + px, d, h, w, type === 'pillar' ? GREY : WARM) : box(x + px, y + py, z + pz, w, h, d, type === 'pillar' ? GREY : WARM);
-      if (I) iAdd(I, made, 'furn', level);
-      out.push(made.mesh);
-    }
-    return out;   // its meshes, e.g. for kit.swapPiece
-  }
-  // Switchback stairs in a rectangular stairwell [x0, z0, x1, z1] from storey 0 up through `flights` storeys.
-  // Its long side is the run; landings 1.2 m deep at both ends stay part of each floor. Flights arrive at alternate
-  // ends, so put doorways off the stairwell at both landings (or at the end each storey arrives at).
-  function iStairs(I, sw, base, flights, H) {
-    const alongX = sw[2] - sw[0] >= sw[3] - sw[1], LAND = 1.2;
-    const a0 = alongX ? sw[0] : sw[1], a1 = alongX ? sw[2] : sw[3], c0 = alongX ? sw[1] : sw[0], c1 = alongX ? sw[3] : sw[2];
-    const run = a1 - a0 - 2 * LAND, lane = (c1 - c0) / 2;
-    for (let i = 0; i < flights; i++) {
-      const up = i % 2 === 0, cl = up ? c0 + lane / 2 : c1 - lane / 2, mid = a0 + LAND + run / 2;
-      if (alongX) ramp(mid, base + i * H, cl, lane - 0.05, H, run, up ? '+x' : '-x', LIGHT);
-      else ramp(cl, base + i * H, mid, lane - 0.05, H, run, up ? '+z' : '-z', LIGHT);
-      I.meshes.push({ m: levelMeshes[levelMeshes.length - 1], kind: 'stair', level: i, c: new T.Vector3(alongX ? mid : cl, base + i * H + H / 2, alongX ? cl : mid) });
-      levelMeshes[levelMeshes.length - 1].material = levelMeshes[levelMeshes.length - 1].material.clone();
-      levelMeshes[levelMeshes.length - 1].material.transparent = true;
-    }
-    return { alongX, a0: a0 + LAND, a1: a1 - LAND, c0, c1 };   // the hole each upper floor leaves for the flights
-  }
-  // A floor slab over the footprint with an optional rectangular hole.
-  function iSlab(I, x0, z0, x1, z1, y, hole, level, kind) {
-    const add = (ax, az, bx, bz) => { if (bx - ax > 0.02 && bz - az > 0.02) iAdd(I, box((ax + bx) / 2, y - 0.2, (az + bz) / 2, bx - ax, 0.2, bz - az, LIGHT), kind || 'slab', level); };
-    if (!hole) return add(x0, z0, x1, z1);
-    const [hx0, hz0, hx1, hz1] = hole;
-    add(x0, z0, x1, hz0); add(x0, hz1, x1, z1); add(x0, hz0, hx0, hz1); add(hx1, hz0, x1, hz1);
-  }
-  /* kit.interior(spec): spec fields (positions in metres, world space; faces 'n' (+z), 's' (-z), 'e' (+x), 'w' (-x);
-     `at` is measured along the face from its west or south end):
-       x0, z0, x1, z1   the footprint;   y: base height (default 0);   floors: storeys (default 1);   floorH (default 3.2)
-       doors:     [[face, at, width?]]            ground-floor doorways to the outside
-       windows:   [[face, at, floor?, width?]]    window openings (floor index, or leave it out for every storey)
-       ledges:    true for a ledge under every window outside
-       stairs:    [x0, z0, x1, z1] a stairwell (at least 2.4 x 5 m) with switchback stairs up every storey and onto the roof
-       walls:     [[ax, az, bx, bz, floor, [doorAt, ...]]]  partition walls (axis-aligned) with doorways
-       furniture: [[type, x, z, floor?, rot?]]    table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar
-       openings:  [[face, at, width, sill, height, floor?]]  any other hole in an outside wall
-       roof:      false for no roof slab;   parapet: roof wall height (default 0.5);   swingDoors: false for open doorways
-       color:     wall colour */
-  function kitInterior(spec) {
-    const sp = Object.assign({ y: 0, floors: 1, floorH: FLOOR_H, doors: [], windows: [], ledges: false, walls: [], furniture: [], roof: true, parapet: 0.5, swingDoors: true, color: GREY }, spec);
-    const { x0, z0, x1, z1, y, floors, floorH: H } = sp;
-    const I = { x0, z0, x1, z1, y, floors, H, meshes: [], name: sp.name || 'interior' };
-    INTERIORS.push(I);
-    const stair = sp.stairs ? iStairs(I, sp.stairs, y, sp.roof ? floors : floors - 1, H) : null;
-    const hole = stair ? (stair.alongX ? [stair.a0, stair.c0, stair.a1, stair.c1] : [stair.c0, stair.a0, stair.c1, stair.a1]) : null;
-    const faces = { s: ['x', z0 + WALL_T / 2, x0, x1], n: ['x', z1 - WALL_T / 2, x0, x1], w: ['z', x0 + WALL_T / 2, z0, z1], e: ['z', x1 - WALL_T / 2, z0, z1] };
-    for (let f = 0; f < floors; f++) {
-      const fy = y + f * H, wh = H - (f < floors - 1 || sp.roof ? 0.2 : 0);
-      for (const [face, [along, fixed, a, b]] of Object.entries(faces)) {
-        const gaps = [];
-        if (f === 0) for (const [df, at, w] of sp.doors) if (df === face) gaps.push({ at, w: w || 1.1, sill: 0, h: 2.2, door: true });
-        for (const [wf, at, fl, w] of sp.windows) if (wf === face && (fl === undefined || fl === null || fl === f)) gaps.push({ at, w: w || 1.2, sill: 0.9, h: 1.2 });
-        for (const [of, at, w, sill, h, fl] of sp.openings || []) if (of === face && (fl || 0) === f) gaps.push({ at, w, sill: sill || 0, h, open: true });
-        iWall(I, along, fixed, a, b, fy, wh, gaps, f, sp.color, true);
-        for (const g of gaps) {
-          if (g.door && sp.swingDoors) iDoor(I, along, fixed + (face === 's' || face === 'w' ? 0 : 0), a, g.at, g.w, fy, f);
-          if (!g.door && !g.open && sp.ledges) {   // a ledge outside, under the window
-            const out = face === 's' || face === 'w' ? -1 : 1, lx = along === 'x' ? a + g.at : fixed + out * (WALL_T / 2 + 0.17), lz = along === 'x' ? fixed + out * (WALL_T / 2 + 0.17) : a + g.at;
-            iAdd(I, box(lx, fy + g.sill - 0.15, lz, along === 'x' ? g.w + 0.4 : 0.34, 0.15, along === 'x' ? 0.34 : g.w + 0.4, LIGHT), 'ext', f);
-          }
-        }
-      }
-      if (f > 0) iSlab(I, x0, z0, x1, z1, fy, hole, f);
-      for (const [ax, az, bx, bz, wf, doorsAt] of sp.walls) {
-        if ((wf || 0) !== f) continue;
-        const alongX = Math.abs(bx - ax) >= Math.abs(bz - az);
-        const gaps = (doorsAt || []).map((at) => ({ at, w: 1.0, sill: 0, h: 2.2, door: true }));
-        if (alongX) iWall(I, 'x', az, Math.min(ax, bx), Math.max(ax, bx), fy, wh, gaps, f, LIGHT, false);
-        else iWall(I, 'z', ax, Math.min(az, bz), Math.max(az, bz), fy, wh, gaps, f, LIGHT, false);
-        if (sp.swingDoors) for (const g of gaps) iDoor(I, alongX ? 'x' : 'z', alongX ? az : ax, alongX ? Math.min(ax, bx) : Math.min(az, bz), g.at, g.w, fy, f);
-      }
-    }
-    for (const [type, fx, fz, fl, rot] of sp.furniture) iFurniture(I, type, fx, y + (fl || 0) * H, fz, rot, fl || 0);
-    if (sp.roof) {
-      const top = y + floors * H;
-      iSlab(I, x0, z0, x1, z1, top, hole, floors, 'roof');
-      if (sp.parapet > 0) {
-        const t = 0.25, ph = sp.parapet;
-        for (const b of [box((x0 + x1) / 2, top, z0 + t / 2, x1 - x0, ph, t, DARK), box((x0 + x1) / 2, top, z1 - t / 2, x1 - x0, ph, t, DARK),
-                         box(x0 + t / 2, top, (z0 + z1) / 2, t, ph, z1 - z0 - 2 * t, DARK), box(x1 - t / 2, top, (z0 + z1) / 2, t, ph, z1 - z0 - 2 * t, DARK)]) iAdd(I, b, 'roof', floors);
-      }
-    }
-    return I;
-  }
-  // The cutaway and the doors, every frame.
-  function updateInteriors(dt) {
-    const hc = gb.character.ALL.find((c) => c.player === 0);
-    if (!hc || !hc.state) return;
-    const h = hc.riding ? hc.riding.creature.pos : hc.state.pos, camera = gb.render.camera;
-    INSIDE = INTERIORS.find((I) => h.x > I.x0 + 0.05 && h.x < I.x1 - 0.05 && h.z > I.z0 + 0.05 && h.z < I.z1 - 0.05 && h.y > I.y - 0.6 && h.y < I.y + I.floors * I.H - 0.3) || null;
-    const camPos = camera.position;
-    for (const I of INTERIORS) {
-      const inside = I === INSIDE;
-      if (I.model) I.model.visible = !inside;
-      const level = inside ? Math.floor((h.y - I.y + 0.6) / I.H) : 99;
-      const tx = camPos.x - h.x, tz = camPos.z - h.z, tl = Math.hypot(tx, tz) || 1;
-      for (const e of I.meshes) {
-        let hide = false, fade = false;
-        if (inside) {
-          if (e.level > level) hide = true;   // everything above her storey
-          else if (e.level === level && (e.kind === 'ext' || e.kind === 'wall' || e.kind === 'door' || e.kind === 'furn')) {
-            const dx = e.c.x - h.x, dz = e.c.z - h.z, along = (dx * tx + dz * tz) / tl, lat = Math.abs(dx * tz - dz * tx) / tl;
-            fade = along > 0.4 && lat < 3.5 + along * 0.5;   // between her and the camera
-          }
-        }
-        e.m.visible = !hide;
-        e.m.userData.cut = hide || fade;
-        if (e.m.userData.swapped) {   // replaced by a model (kit.swapPiece)
-          if (I.model) e.m.visible = inside && !hide;   // a whole-building model: the grey rooms show only from inside
-          else { e.m.visible = false; if (e.m.userData.swapModel) e.m.userData.swapModel.visible = !hide; }
-        }
-        const want = fade ? 0.12 : 1;
-        e.m.material.opacity = damp(e.m.material.opacity, want, 10, dt);
-        e.m.material.depthWrite = e.m.material.opacity > 0.9;
-      }
-    }
-    for (const d of DOORS) {   // swing open when she (or anyone she is playing) comes near
-      const near = Math.hypot(h.x - d.centre.x, h.z - d.centre.z) < 1.8 && Math.abs(h.y + 1 - d.centre.y) < 1.6;
-      d.open = damp(d.open, near ? 1 : 0, 6, dt);
-      d.pivot.rotation.y = d.pivot.userData.base + d.open * 1.45;
-    }
-  }
-  // Pits: holes in the city floor for anything below street level (the subway). The floor is rebuilt round them.
-  const addPit = (x0, z0, x1, z1) => L.pit(Math.floor(x0), Math.floor(z0), Math.ceil(x1), Math.ceil(z1));
-
-  // Ready-made interiors (x, z: the south-west corner of the footprint).
-  function presetApartment(x, z) {   // two storeys: a lobby with the stairs, and a flat upstairs (its door opens off the
-    // stair landing) with a window onto a fire escape
-    const I = kitInterior({ name: 'apartment', x0: x, z0: z, x1: x + 12, z1: z + 9, floors: 2, stairs: [x + 0.3, z + 0.3, x + 2.9, z + 8.7], ledges: true,
-      doors: [['s', 1.6]], windows: [['s', 6, 1], ['s', 9.5, 1], ['e', 4.5, 1], ['n', 10.8, 1], ['s', 7], ['e', 4.5, 0]],
-      walls: [[x + 3.1, z, x + 3.1, z + 9, 1, [8.1]], [x + 8.2, z + 4.6, x + 8.2, z + 9, 1, [2.2]], [x + 8.2, z + 4.6, x + 12, z + 4.6, 1, [1.9]], [x + 3.1, z + 4.6, x + 6, z + 4.6, 1, []]],
-      furniture: [['sofa', x + 5.6, z + 1.4, 1, 0], ['table', x + 6.4, z + 3.2, 1, 0], ['counter', x + 6.8, z + 8.4, 1, 0], ['fridge', x + 5.2, z + 8.35, 1, 0],
-                  ['bed', x + 10.4, z + 7.6, 1, 90], ['tub', x + 11.2, z + 2.6, 1, 0], ['toilet', x + 9.2, z + 0.7, 1, 0], ['bench', x + 7, z + 1, 0, 0]] });
-    fireEscape('apartment fire escape', x + 5, z + 9, 'n', 2);
-    return I;
-  }
-  function presetWalkUp(x, z, floors) {   // a walk-up: stairs at one end, a corridor, two rooms a storey, the roof on top
-    floors = floors || 4;
-    const walls = [], furniture = [];
-    for (let f = 0; f < floors; f++) {
-      walls.push([x + 10.7, z, x + 10.7, z + 10, f, [0.9, 9.1]], [x, z + 5, x + 10.7, z + 5, f, [8]]);   // doorways at both stair landings (flights arrive at alternate ends)
-      furniture.push(['desk', x + 3, z + 1.2, f, 0], ['bed', x + 2, z + 8, f, 90], ['shelf', x + 7, z + 9.5, f, 0]);
-    }
-    const windows = [];
-    for (const at of [2.5, 6.5]) windows.push(['s', at], ['n', at]);
-    return kitInterior({ name: 'walk-up', x0: x, z0: z, x1: x + 14, z1: z + 10, floors, stairs: [x + 11, z + 0.3, x + 13.7, z + 9.7], ledges: true,
-      doors: [['s', 12.3]], windows, walls, furniture });
-  }
-  function presetShop(x, z) {   // a corner shop: a glass front, a counter, aisles of shelves, a back room with a door to the alley
-    const furniture = [['counter', x + 9.6, z + 2, 0, 90]];
-    for (const ax of [2.5, 5, 7.5]) furniture.push(['shelf', x + ax, z + 3.5, 0, 90], ['shelf', x + ax, z + 5.4, 0, 90]);
-    furniture.push(['crates', x + 2, z + 8, 0, 0], ['crates', x + 9.5, z + 8.2, 0, 0]);
-    return kitInterior({ name: 'shop', x0: x, z0: z, x1: x + 12, z1: z + 10, floors: 1, doors: [['s', 6], ['n', 6]],
-      windows: [['s', 2.5, 0, 3], ['s', 9.5, 0, 3]], walls: [[x, z + 7, x + 12, z + 7, 0, [3]]], furniture, color: 0x8fa6ba });
-  }
-  function presetSubway(x, z, length) {   // stairs down from the street to a platform under it, with a track trench and pillars
-    const L = length || 30, D = 5.5, Wd = 9;
-    addPit(x, z, x + L, z + Wd);
-    const sz0 = z + 5.6, sz1 = z + 8.4;
-    const I = kitInterior({ name: 'subway', x0: x, z0: z, x1: x + L, z1: z + Wd, y: -D, floors: 1, floorH: D, roof: false, swingDoors: false, color: DARK,
-      openings: [['e', (sz0 + sz1) / 2 - z, sz1 - sz0, 0, D]] });   // where the stairs come down from the street
-    // the floor down there, lower along the tracks
-    iAdd(I, box(x + L / 2, -D - 0.3, z + (Wd + 3.2) / 2, L, 0.3, Wd - 3.2, LIGHT), 'slab', 0);
-    iAdd(I, box(x + L / 2, -D - 1.5, z + 1.6, L, 0.3, 3.2, GREY), 'slab', 0);
-    iAdd(I, box(x + L / 2, -D - 1.5, z + 3.2, L, 1.2, 0.15, DARK), 'wall', 0);   // the platform edge
-    for (const rz of [0.9, 2.3]) iAdd(I, box(x + L / 2, -D - 1.2, z + rz, L, 0.12, 0.1, 0x6d737a), 'furn', 0);   // rails
-    for (let px = x + 4; px < x + L - 2; px += 6) iFurniture(I, 'pillar', px, -D, z + 5.2, 0, 0);
-    for (let bx = x + 7; bx < x + L - 4; bx += 6) iFurniture(I, 'bench', bx, -D, z + 7.6, 0, 0);
-    // stairs from the street at the east end, and the street over the rest of it
-    const sx0 = x + L - 9;
-    ramp(x + L - 4.5, -D, (sz0 + sz1) / 2, sz1 - sz0, D, 9, '+x', LIGHT);   // up to street level at the east edge
-    I.meshes.push({ m: levelMeshes[levelMeshes.length - 1], kind: 'stair', level: 0, c: new T.Vector3(x + L - 4.5, -D / 2, (sz0 + sz1) / 2) });
-    const cover = (ax, az, bx, bz) => iAdd(I, box((ax + bx) / 2, -0.3, (az + bz) / 2, bx - ax, 0.3, bz - az, 0x8c9299), 'slab', 1);
-    cover(x, z, x + L, sz0); cover(x, sz1, x + L, z + Wd); cover(x, sz0, sx0, sz1);
-    // a low wall round the stairs up top, so nobody walks into the hole
-    for (const b of [box(sx0 + 4.5, 0, sz0 - 0.1, 9, 1, 0.2, DARK), box(sx0 + 4.5, 0, sz1 + 0.1, 9, 1, 0.2, DARK), box(sx0 - 0.1, 0, (sz0 + sz1) / 2, 0.2, 1, sz1 - sz0 + 0.4, DARK)]) iAdd(I, b, 'roof', 1);
-    // the entrance canopy at street level
-    for (const b of [box(x + L + 0.4, 0, sz0 - 0.1, 0.15, 2.6, 0.15, DARK), box(x + L + 0.4, 0, sz1 + 0.1, 0.15, 2.6, 0.15, DARK), box(x + L - 0.6, 2.6, (sz0 + sz1) / 2, 2.4, 0.15, sz1 - sz0 + 0.6, LIGHT)]) iAdd(I, b, 'roof', 1);
-    I.floors = 1; I.H = D;
-    return I;
-  }
-  const PRESETS = { apartment: (s) => presetApartment(s.at[0], s.at[1]), walkup: (s) => presetWalkUp(s.at[0], s.at[1], s.floors), 'walk-up': (s) => presetWalkUp(s.at[0], s.at[1], s.floors),
-    shop: (s) => presetShop(s.at[0], s.at[1]), subway: (s) => presetSubway(s.at[0], s.at[1], s.length) };
-  gb.thing('interior', { label: 'Building', fields: { preset: Object.keys(PRESETS) },
-    place: (s) => s.preset ? PRESETS[s.preset](Object.assign({ at: [0, 0] }, s)) : kitInterior(s) });
-  gb.phase('camera', (dt) => updateInteriors(dt));
-  return { INTERIORS, DOORS, kitInterior, FURNITURE,
-    kit: {
-      interior: (spec) => kitInterior(spec),
-      interiorPreset: (name, x, z, opts) => PRESETS[name](Object.assign({ at: [x, z] }, opts || {})),
-      furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y || 0, z, rot, 0),
-      furnitureTypes: () => Object.keys(FURNITURE),
-      inside: () => (INSIDE ? INSIDE.name : null)
-    } };
-});
-
-// ===== kits/levelgen  (src/kits/levelgen.js)
-GB.layer = 'kits';
-/* LEVELGEN: levels from a seed, made of ordinary things, so the editor can move, change or delete any piece after.
-   The same seed always gives the same level.
-
-     dungeon   rooms joined by corridors; a start, enemies and loot in the rooms, the last room locked with its key
-               somewhere before it, a flag to reach at the end
-     town      blocks of buildings on a street grid, trees and lamps on the pavements, a shop on the square
-     course    a run of platforms climbing into the air: gaps, ramps, moving platforms, coins, checkpoints, a flag on top
-     arena     a ring of walls with cover, pillars, hearts, and enemies round the edge
-
-   Game file (built at start, again each run: not written into the things list):
-     "generate": { "kind": "dungeon", "seed": 7, "at": [0, 0], "size": 48 }   (or a list of them)
-   The Generate sheet (F9, Menu > Generate) builds one where you stand, or at the editor's cursor, and those pieces go into
-   the game file like anything placed by hand. kit.generate(kind, { seed, at, size, record, start }) -> { id, count, start },
-   kit.levelSpecs(kind, opts) -> the things without placing them, kit.clearGenerated(id) (no id: all). Pieces of a level
-   carry "gen": "<kind>:<seed>". Pieces whose kit is off are left out (no enemy kit: no enemies). */
-GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['editor'] }, (gb) => {
-  const L = gb.level, I = gb.input;
-  const has = (t) => !!(gb.kit.thingDef && gb.kit.thingDef(t));
-  function rng(seed) {   // mulberry32
-    let a = (seed >>> 0) || 1;
-    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    r.int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
-    r.pick = (list) => list[Math.floor(r() * list.length)];
-    r.chance = (p) => r() < p;
-    return r;
-  }
-  const r1 = (v) => Math.round(v * 100) / 100;
-  const WALLS = ['#8d949c', '#7d8a96', '#9a8f84'];
-
-  // ---- dungeon: rooms on a grid of 2 m cells, joined in a chain by L-shaped corridors
-  function dungeon(R, o) {
-    const S = 2, N = Math.max(10, Math.round(o.size / S)), ox = o.at[0] - N * S / 2, oz = o.at[1] - N * S / 2;
-    const grid = new Uint8Array(N * N), at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : grid[j * N + i]);
-    const rooms = [];
-    for (let k = 0; k < 120 && rooms.length < Math.max(4, Math.round(N / 3.2)); k++) {
-      const w = R.int(3, 6), d = R.int(3, 6), i = R.int(1, N - w - 2), j = R.int(1, N - d - 2);
-      if (rooms.some((q) => i < q.i + q.w + 2 && i + w + 2 > q.i && j < q.j + q.d + 2 && j + d + 2 > q.j)) continue;
-      rooms.push({ i, j, w, d, cx: i + (w >> 1), cz: j + (d >> 1) });
-    }
-    // a chain from the first room, nearest next each time: the last room is the far end
-    const chain = [rooms.shift()];
-    while (rooms.length) { const c = chain[chain.length - 1]; rooms.sort((a, b) => Math.hypot(a.cx - c.cx, a.cz - c.cz) - Math.hypot(b.cx - c.cx, b.cz - c.cz)); chain.push(rooms.shift()); }
-    const inRoom = (q, i, j) => i >= q.i && i < q.i + q.w && j >= q.j && j < q.j + q.d;
-    for (const q of chain) for (let j = q.j; j < q.j + q.d; j++) for (let i = q.i; i < q.i + q.w; i++) grid[j * N + i] = 1;
-    let door = null;
-    const carve = (a, b, last) => {
-      let i = a.cx, j = a.cz; const path = [];
-      const xFirst = R.chance(0.5);
-      const stepX = () => { while (i !== b.cx) { i += Math.sign(b.cx - i); path.push([i, j, 'x']); } };
-      const stepZ = () => { while (j !== b.cz) { j += Math.sign(b.cz - j); path.push([i, j, 'z']); } };
-      if (xFirst) { stepX(); stepZ(); } else { stepZ(); stepX(); }
-      for (const p of path) if (!grid[p[1] * N + p[0]]) grid[p[1] * N + p[0]] = 2;
-      if (last) {   // the door: the last corridor cell before the last room
-        for (let k = 0; k < path.length; k++) if (inRoom(b, path[k][0], path[k][1])) { const p = path[k - 1]; if (p && grid[p[1] * N + p[0]] === 2) door = p; break; }
-      }
-    };
-    for (let k = 1; k < chain.length; k++) carve(chain[k - 1], chain[k], k === chain.length - 1);
-    if (chain.length > 4) carve(chain[1], chain[chain.length - 3], false);   // one loop, away from the end
-    const specs = [], tag = (s) => specs.push(s);
-    const cx = (i) => r1(ox + i * S + S / 2), cz = (j) => r1(oz + j * S + S / 2);
-    // walls: every empty cell touching a floor, merged into long blocks
-    const wall = new Uint8Array(N * N);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (at(i, j)) continue;
-      for (let dj = -1; dj <= 1 && !wall[j * N + i]; dj++) for (let di = -1; di <= 1; di++) if (at(i + di, j + dj)) { wall[j * N + i] = 1; break; }
-    }
-    const H = 3, col = R.pick(WALLS);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (wall[j * N + i] !== 1) continue;
-      let w = 1; while (i + w < N && wall[j * N + i + w] === 1) w++;
-      let d = 1; while (j + d < N) { let ok = true; for (let k = 0; k < w; k++) if (wall[(j + d) * N + i + k] !== 1) { ok = false; break; } if (!ok) break; d++; }
-      for (let jj = j; jj < j + d; jj++) for (let ii = i; ii < i + w; ii++) wall[jj * N + ii] = 2;
-      tag({ type: 'box', at: [r1(ox + (i + w / 2) * S), 0, r1(oz + (j + d / 2) * S)], size: [w * S, H, d * S], color: col });
-    }
-    const first = chain[0], last = chain[chain.length - 1];
-    const start = [cx(first.cx), 0, cz(first.cz)];
-    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-start' });
-    const lockName = 'gen' + o.seed;
-    if (door && has('door') && has('key') && chain.length > 2) {
-      tag({ type: 'door', at: [cx(door[0]), cz(door[1])], w: S, h: H, alongX: door[2] === 'z', lock: lockName, id: 'gen-door' });
-      const kr = chain[R.int(1, chain.length - 2)];
-      tag({ type: 'key', name: lockName, at: [cx(kr.cx), 0.6, cz(kr.cz)] });
-    }
-    chain.forEach((q, k) => {
-      if (k === 0) return;
-      const spot = () => [cx(R.int(q.i, q.i + q.w - 1)), 0, cz(R.int(q.j, q.j + q.d - 1))];
-      if (has('enemy') && k < chain.length - 1) {
-        const n = R.int(1, Math.min(3, 1 + (k >> 1)));
-        for (let e = 0; e < n; e++) tag({ type: 'enemy', kind: k > chain.length / 2 && R.chance(0.3) ? 'brute' : R.pick(['grunt', 'grunt', 'archer']), at: spot(), yaw: r1(R() * 6.28), area: [cx(q.i), cz(q.j), cx(q.i + q.w - 1), cz(q.j + q.d - 1)] });
-      }
-      if (has('pickup')) for (let c = R.int(0, 2); c > 0; c--) tag({ type: 'pickup', what: R.chance(0.8) ? 'coin' : R.pick(['herb', 'gem', 'scrap']), at: spot(), n: R.int(1, 5) });
-      if (has('heart') && R.chance(0.3)) tag({ type: 'heart', at: spot(), amount: 25 });
-    });
-    if (has('flag')) tag({ type: 'flag', at: [cx(last.cx), 0, cz(last.cz)] });
-    return { specs, start, extent: [ox, oz, ox + N * S, oz + N * S], rooms: chain.length };
-  }
-
-  // ---- town: blocks on a street grid
-  function town(R, o) {
-    const B = 16, ROAD = 8, n = Math.max(1, Math.round(o.size / (B + ROAD))), span = n * (B + ROAD) - ROAD;
-    const ox = o.at[0] - span / 2, oz = o.at[1] - span / 2, specs = [], tag = (s) => specs.push(s);
-    const square = [n >> 1, n >> 1];
-    for (let bj = 0; bj < n; bj++) for (let bi = 0; bi < n; bi++) {
-      const x0 = ox + bi * (B + ROAD), z0 = oz + bj * (B + ROAD);
-      tag({ type: 'box', at: [r1(x0 + B / 2), 0, r1(z0 + B / 2)], size: [B, 0.15, B], color: '#b9bcbf', surface: 'concrete' });   // the pavement
-      if (bi === square[0] && bj === square[1]) {   // the square: a shop and trees
-        if (has('shop')) tag({ type: 'shop', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 - 2)], yaw: 0, name: 'Market' });
-        if (has('tree')) for (const q of [[2.5, 2.5], [B - 2.5, 2.5], [2.5, B - 2.5], [B - 2.5, B - 2.5]]) tag({ type: 'tree', at: [r1(x0 + q[0]), 0.15, r1(z0 + q[1])] });
-        if (has('checkpoint')) tag({ type: 'checkpoint', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 + 3)], id: 'gen-square' });
-        continue;
-      }
-      const split = R.chance(0.6), parts = split ? [[1, 1, B / 2 - 0.5, B - 1], [B / 2 + 0.5, 1, B - 1, B - 1]] : [[1.5, 1.5, B - 1.5, B - 1.5]];
-      for (const p of parts) {
-        const h = R.int(2, 7) * 3;
-        if (has('building')) tag({ type: 'building', area: [r1(x0 + p[0]), r1(z0 + p[1]), r1(x0 + p[2]), r1(z0 + p[3])], height: h });
-        else tag({ type: 'box', at: [r1(x0 + (p[0] + p[2]) / 2), 0.15, r1(z0 + (p[1] + p[3]) / 2)], size: [r1(p[2] - p[0]), h, r1(p[3] - p[1])], color: R.pick(WALLS), climb: true });
-      }
-      if (has('lamp') && R.chance(0.7)) tag({ type: 'lamp', at: [r1(x0 - 0.8), r1(z0 + B / 2)] });
-      if (has('tree') && R.chance(0.5)) tag({ type: 'tree', at: [r1(x0 + B / 2), 0, r1(z0 - 1.2)] });
-    }
-    const sq = [ox + square[0] * (B + ROAD) + B / 2, oz + square[1] * (B + ROAD) + B / 2 + 3];
-    return { specs, start: [r1(sq[0]), 0.15, r1(sq[1])], extent: [ox, oz, ox + span, oz + span], blocks: n * n };
-  }
-
-  // ---- course: platforms climbing away in a wandering line
-  function course(R, o) {
-    const steps = Math.max(8, Math.round(o.size / 3)), specs = [], tag = (s) => specs.push(s);
-    let x = o.at[0], z = o.at[1], y = 0, yaw = R() * 6.28;
-    const pad = (px, top, pz, w, d, col) => tag({ type: 'box', at: [r1(px), r1(top - 0.4), r1(pz)], size: [r1(w), 0.4, r1(d)], color: col || '#9fa8b3' });
-    pad(x, 0.4, z, 5, 5, '#ffb020'); y = 0.4;
-    const start = [r1(x), 0.4, r1(z)];
-    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-course0' });
-    let minX = x, maxX = x, minZ = z, maxZ = z;
-    for (let k = 1; k <= steps; k++) {
-      yaw += (R() - 0.5) * 1.2;
-      const kind = k === steps ? 'end' : R.pick(['pad', 'pad', 'pad', 'gap', 'ramp', 'mover', 'stairs']);
-      const gap = kind === 'gap' ? R.int(3, 4) : kind === 'mover' ? 7 : R.int(2, 3);
-      const dx = Math.sin(yaw), dz = Math.cos(yaw);
-      const rise = kind === 'ramp' ? 0 : R.int(-1, 3) * 0.4;
-      const nx = x + dx * (gap + 3), nz = z + dz * (gap + 3), ny = Math.max(0.4, y + rise);
-      if (kind === 'mover' && has('mover')) {
-        const mx = x + dx * 5, mz = z + dz * 5;
-        tag({ type: 'mover', size: [2.6, 0.3, 2.6], from: [r1(mx - dx * 1.5), r1(y - 0.3), r1(mz - dz * 1.5)], to: [r1(mx + dx * 1.5), r1(ny - 0.3), r1(mz + dz * 1.5)], period: 4, wait: 0.8, color: '#5ad1ff' });
-      }
-      if (kind === 'ramp') {   // a ramp up to a higher pad, laid along the nearest axis
-        const ax = Math.abs(dx) > Math.abs(dz), dir = ax ? (dx > 0 ? '+x' : '-x') : (dz > 0 ? '+z' : '-z');
-        const h = 1.6, mx = x + (ax ? Math.sign(dx) * 4.5 : 0), mz = z + (ax ? 0 : Math.sign(dz) * 4.5);
-        tag({ type: 'ramp', at: [r1(mx), r1(y), r1(mz)], size: [3, h, 4], dir });
-        x = mx + (ax ? Math.sign(dx) * 4 : 0); z = mz + (ax ? 0 : Math.sign(dz) * 4); y += h;
-        pad(x, y, z, 4, 4);
-      } else if (kind === 'stairs') {
-        for (let s = 1; s <= 3; s++) pad(x + dx * s * 1.6, y + s * 0.4, z + dz * s * 1.6, 1.8, 1.8, '#c4ccd4');
-        x += dx * 6.4; z += dz * 6.4; y += 1.6; pad(x, y, z, 3.5, 3.5);
-      } else {
-        x = nx; z = nz; y = ny;
-        pad(x, y, z, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? '#ffb020' : undefined);
-      }
-      if (has('pickup') && R.chance(0.5)) tag({ type: 'pickup', what: 'coin', at: [r1(x), r1(y), r1(z)], n: 1 });
-      if (has('checkpoint') && k % 6 === 0 && k < steps) tag({ type: 'checkpoint', at: [r1(x), r1(y), r1(z)], id: 'gen-course' + k });
-      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-    }
-    if (has('flag')) tag({ type: 'flag', at: [r1(x), r1(y), r1(z)] });
-    return { specs, start, extent: [minX - 6, minZ - 6, maxX + 6, maxZ + 6], top: r1(y) };
-  }
-
-  // ---- arena: a ring wall, cover, enemies round the edge
-  function arena(R, o) {
-    const rad = Math.max(10, o.size / 2), specs = [], tag = (s) => specs.push(s), [ax, az] = o.at;
-    const segs = Math.round(rad * 0.9), col = R.pick(WALLS);
-    for (let k = 0; k < segs; k++) {   // blocks round the ring (each turned square to the axes: their size covers the arc)
-      const a = (k + 0.5) / segs * Math.PI * 2, len = 2 * Math.PI * rad / segs + 0.6;
-      const w = Math.abs(Math.cos(a)) * len + Math.abs(Math.sin(a)) * 1, d = Math.abs(Math.sin(a)) * len + Math.abs(Math.cos(a)) * 1;
-      tag({ type: 'box', at: [r1(ax + Math.sin(a) * rad), 0, r1(az + Math.cos(a) * rad)], size: [r1(Math.max(1, w)), 2.5, r1(Math.max(1, d))], color: col });
-    }
-    for (let k = 0, n = R.int(5, 9); k < n; k++) {
-      const a = R() * 6.28, d = R() * (rad - 4) + 2.5, tall = R.chance(0.35);
-      tag({ type: 'box', at: [r1(ax + Math.sin(a) * d), 0, r1(az + Math.cos(a) * d)], size: tall ? [1.2, 4, 1.2] : [r1(R.int(2, 4)), 1.1, 1], color: tall ? '#c4ccd4' : '#8b6f4e', climb: tall });
-    }
-    if (has('heart')) for (let k = 0; k < 2; k++) { const a = R() * 6.28; tag({ type: 'heart', at: [r1(ax + Math.sin(a) * rad * 0.5), 0, r1(az + Math.cos(a) * rad * 0.5)], amount: 30, respawn: 20 }); }
-    if (has('enemy')) for (let k = 0, n = R.int(3, 5); k < n; k++) {
-      const a = k / n * Math.PI * 2 + R() * 0.5;
-      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [r1(ax + Math.sin(a) * (rad - 3)), 0, r1(az + Math.cos(a) * (rad - 3))], yaw: r1(a + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
-    }
-    const start = [ax, 0, az];
-    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-arena' });
-    return { specs, start, extent: [ax - rad - 2, az - rad - 2, ax + rad + 2, az + rad + 2] };
-  }
-  const KINDS = { dungeon, town, course, arena };
-  const SIZES = { dungeon: 48, town: 72, course: 40, arena: 30 };
-
-  function levelSpecs(kind, opts) {
-    const make = KINDS[kind]; if (!make) throw new Error('levelgen: kind is one of ' + Object.keys(KINDS).join(', '));
-    const o = Object.assign({ seed: 1, at: [0, 0], size: SIZES[kind] }, opts || {});
-    if (o.at.length === 3) o.at = [o.at[0], o.at[2]];
-    const out = make(rng(o.seed * 7919 + kind.length), o), id = kind + ':' + o.seed;
-    for (const s of out.specs) s.gen = id;
-    return Object.assign(out, { id, kind, seed: o.seed });
-  }
-  const BUILT = [];   // { id, specs }
-  function generate(kind, opts) {
-    opts = opts || {};
-    const out = levelSpecs(kind, opts), [x0, z0, x1, z1] = out.extent, rm = L.room;
-    if (x0 < rm.x0 || z0 < rm.z0 || x1 > rm.x1 || z1 > rm.z1) L.setRoom({ x0: Math.min(rm.x0, Math.floor(x0 - 4)), z0: Math.min(rm.z0, Math.floor(z0 - 4)), x1: Math.max(rm.x1, Math.ceil(x1 + 4)), z1: Math.max(rm.z1, Math.ceil(z1 + 4)) });
-    const record = opts.record !== false;
-    for (const s of out.specs) gb.place(s, { record });
-    BUILT.push({ id: out.id, specs: out.specs });
-    if (opts.start !== false) { const h = gb.hero.hero; if (h) gb.motion.teleport(h, out.start[0], out.start[1] + 0.1, out.start[2]); }
-    gb.emit('generated', out.id, out.specs.length);
-    return { id: out.id, count: out.specs.length, start: out.start, rooms: out.rooms, blocks: out.blocks, top: out.top };
-  }
-  function clearGenerated(id) {
-    let n = 0;
-    for (const r of gb.placed()) if (r.spec.gen && (!id || r.spec.gen === id)) { gb.unplace(r.spec); n++; }
-    for (let i = BUILT.length - 1; i >= 0; i--) if (!id || BUILT[i].id === id) BUILT.splice(i, 1);
-    return n;
-  }
-  // ---- from the game file: built fresh each run, not written into the things list
-  gb.on('started', () => { for (const g of [].concat(gb.config.generate || [])) generate(g.kind, Object.assign({ record: false, start: g.start !== undefined ? g.start : false }, g)); });
-
-  // ---- the Generate sheet
-  const sheet = gb.ui.sheet('gensheet', 'Generate a level', () => render(), { top: true });
-  const G = { kind: 'dungeon', seed: 1, size: 1 };
-  function render() {
-    const b = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
-    sheet.body.innerHTML =
-      '<div class="row">' + Object.keys(KINDS).map((k) => b('kind:' + k, k.charAt(0).toUpperCase() + k.slice(1), G.kind === k)).join('') + '</div>' +
-      '<div class="row">Seed ' + b('seed:-', '−') + ' <b>' + G.seed + '</b> ' + b('seed:+', '+') + b('seed:r', 'Random') + ' Size ' + ['Small', 'Medium', 'Large'].map((s, i) => b('size:' + i, s, G.size === i)).join('') + '</div>' +
-      '<div class="row">' + b('build', 'Build it here') + b('clear', 'Clear generated') + '</div>' +
-      '<p class="note">Builds round ' + (gb.kit.editing && gb.kit.editing() ? 'the cursor' : 'where you stand') + '. The pieces go into the game file: change them in the editor (F2), then Save file. ' + BUILT.length + ' built so far.</p>';
-  }
-  gb.ui.tap(sheet.body, (e) => {
-    const el = e.target.closest('[data-a]'); if (!el) return;
-    const [a, v] = el.dataset.a.split(':');
-    if (a === 'kind') G.kind = v;
-    if (a === 'seed') G.seed = v === 'r' ? 1 + Math.floor(Math.random() * 9999) : Math.max(1, G.seed + (v === '+' ? 1 : -1));
-    if (a === 'size') G.size = +v;
-    if (a === 'build') {
-      const p = gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos;
-      const r = generate(G.kind, { seed: G.seed, size: Math.round(SIZES[G.kind] * [0.7, 1, 1.4][G.size]), at: [Math.round(p.x), Math.round(p.z)], start: !(gb.kit.editing && gb.kit.editing()) });
-      gb.ui.toast('Built ' + G.kind + ' ' + G.seed + ': ' + r.count + ' pieces');
-    }
-    if (a === 'clear') gb.ui.toast('Removed ' + clearGenerated() + ' pieces');
-    render();
-  });
-  I.action('generate', { keys: ['F9'], hint: 'generate a level', players: 'one', touch: { label: 'Generate', menu: true } });
-  gb.phase('input', () => { if (I.one.pressed('generate')) sheet.toggle(); });
-  return { KINDS, levelSpecs, generate, clearGenerated, rng,
-    kit: {
-      generate: (kind, opts) => generate(kind, opts), levelSpecs: (kind, opts) => levelSpecs(kind, opts).specs, clearGenerated: (id) => clearGenerated(id),
-      levelKinds: () => Object.keys(KINDS), generated: () => BUILT.map((b) => ({ id: b.id, count: b.specs.length }))
-    } };
-});
-
 // ===== kits/maker  (src/kits/maker.js)
 GB.layer = 'kits';
 /* MAKER: the Character Maker. A page for making a character by brief, by sliders, or by asking Claude, then keeping it
@@ -12630,144 +13015,6 @@ GB.module('maker', { needs: ['looks', 'brief', 'render', 'character', 'hero', 'c
     } };
 });
 
-// ===== kits/music  (src/kits/music.js)
-GB.layer = 'kits';
-/* MUSIC: background music written as text and played by oscillators (no audio files), area ambience, and music that
-   changes in a fight. The music engine comes from the North Coast Kit's music.js (the Sprouts TV 2 cutscene composer).
-
-   A theme: { bpm, sw (swing, in 16ths), ch: [[rootMidi, minor?], ...] one per bar, lead: ['e5:4 g5:4 c6:6 -:2', ...] one
-   per bar ("note:length in 16ths", "-" rests), lv: lead wave (triangle | square | sine | sawtooth), and parts to switch
-   on: arp, pad, drone, bell, skank, reggae, bounce, march, tuba, stomp, drop, beat, stac }. One bar is 16 steps.
-   Built in: lantern, mystery, town, calm, cave, battle, victory.
-
-   Game file:
-     "music": { "play": "town", "fight": "battle", "volume": 0.5, "themes": { "mine": { ... } },
-                "areas": [ { "area": [x0, z0, x1, z1], "theme": "cave" } ],
-                "ambience": [ { "kind": "wind" | "city" | "cave" | "water" | "birds" | "fire", "area": [x0, z0, x1, z1], "volume": 1 } ] }
-   With no "music" section nothing plays. Areas change the theme when player one walks in; "fight" takes over while an
-   enemy is chasing or attacking and fades back after. Quiet with the sound off. A trigger can do { "music": "victory" }.
-   kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.musicState(). */
-GB.module('music', { needs: ['sound', 'hero'], uses: ['enemies', 'missions'] }, (gb, me) => {
-  const SFX = gb.sound.SFX, CFG = gb.config.music || null;
-  const S = me.settings({ musicVolume: { value: CFG && CFG.volume !== undefined ? CFG.volume : 0.5, min: 0, max: 1, step: 0.05, label: 'Music volume' },
-    ambienceVolume: { value: 0.6, min: 0, max: 1, step: 0.05, label: 'Ambience volume' } });
-  // ---- the engine (from the North Coast Kit)
-  const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  function noteToMidi(n) { const m = /^([a-g])(#?)(\d)$/.exec(n); return m ? [0, 2, 4, 5, 7, 9, 11]['cdefgab'.indexOf(m[1])] + (m[2] ? 1 : 0) + 12 * (+m[3] + 1) : -1; }
-  function parseLead(str) { const out = []; let at = 0; for (const tk of str.trim().split(/\s+/)) { const q = tk.split(':'); if (q[0] !== '-') out.push([at, noteToMidi(q[0]), +q[1]]); at += +q[1]; } return out; }
-  function tone(ctx, dest, type, f, t, d, vol, o) {
-    o = o || {};
-    const os = ctx.createOscillator(), ga = ctx.createGain(), a = o.a || 0.012, rl = o.r || 0.08;
-    os.type = type; os.frequency.setValueAtTime(f, t);
-    if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d);
-    if (o.vib) { const lf = ctx.createOscillator(), lg = ctx.createGain(); lf.frequency.value = o.vib; lg.gain.value = f * 0.006; lf.connect(lg); lg.connect(os.frequency); lf.start(t); lf.stop(t + d + rl + 0.02); }
-    ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(vol, t + a);
-    if (o.dec) ga.gain.exponentialRampToValueAtTime(Math.max(0.0006, vol * o.dec), t + d); else ga.gain.setValueAtTime(vol, t + Math.max(a, d - 0.01));
-    ga.gain.linearRampToValueAtTime(0, t + d + rl);
-    os.connect(ga); ga.connect(dest); os.start(t); os.stop(t + d + rl + 0.02);
-  }
-  function hit(ctx, dest, t, d, vol, type, fq) {
-    const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), ga = ctx.createGain();
-    q.buffer = SFX.noise; f.type = type; f.frequency.value = fq;
-    ga.gain.setValueAtTime(vol, t); ga.gain.exponentialRampToValueAtTime(0.0008, t + d);
-    q.connect(f); f.connect(ga); ga.connect(dest); q.start(t, (t * 7.13) % 0.2, d + 0.02);
-  }
-  function scheduleBar(ctx, dest, T, bar, t) {
-    const sd = 60 / T.bpm / 4, at = (s) => t + (s + (s % 2 ? T.sw || 0 : 0)) * sd, c = T.ch[bar % T.ch.length], R = c[0], third = c[1] ? 3 : 4, tri = [0, third, 7];
-    const H = midiToHz, P = (...a) => tone(ctx, dest, ...a);
-    if (T.lead) for (const q of parseLead(T.lead[bar % T.lead.length])) { const s = q[0], m = q[1], l = q[2], d = (T.stac ? Math.min(l, 1.4) : l - 0.25) * sd; P(T.lv || 'triangle', H(m), at(s), d, T.lv === 'square' || T.lv === 'sawtooth' ? 0.05 : T.lv === 'sine' ? 0.11 : 0.1, { vib: l >= 6 && !T.bell ? 5 : 0, dec: T.bell ? 0.12 : T.stac ? 0.4 : 0.7, r: T.bell ? 0.5 : 0.08 }); }
-    if (T.pad) for (const k of tri) P('sine', H(R + 12 + k), t, sd * 15.5, 0.028, { a: 0.25, r: 0.3 });
-    if (T.arp) for (let s = 0; s < 16; s += 2) P('triangle', H(R + 12 + [0, 7, 12 + third, 7, 12, 7, 12 + third, 7][s >> 1]), at(s), sd * 1.7, 0.04, { dec: 0.25 });
-    if (T.drone) { P('sine', H(R), t, sd * 16, 0.1, { a: 0.6, r: 0.5 }); P('sine', H(R + 7) * 1.003, t, sd * 16, 0.05, { a: 0.8, r: 0.5 }); }
-    if (T.bell) for (const s of [4, 12]) P('sine', H(R + 36 + tri[(bar + (s >> 3)) % 3]), at(s), sd * 3.5, 0.03, { dec: 0.05, r: 0.4 });
-    if (T.skank) for (const s of [2, 6, 10, 14]) for (const k of tri) P('square', H(R + 12 + k), at(s), sd * 0.8, 0.016, { dec: 0.3, r: 0.03 });
-    if (T.reggae) for (const q of [[0, 0, 3], [6, 0, 2], [8, -5, 3], [12, -2, 2], [14, 0, 1.6]]) P('triangle', H(R - 12 + q[1]), at(q[0]), sd * q[2], 0.2, { dec: 0.6 });
-    if (T.bounce) for (const q of [[0, 0], [4, -5], [8, 0], [12, -5]]) P('triangle', H(R - 12 + q[1]), at(q[0]), sd * 2.4, 0.17, { dec: 0.4 });
-    if (T.march) for (const q of [[0, 0, 6], [8, 0, 3], [12, -5, 3]]) P('triangle', H(R - 12 + q[1]), at(q[0]), sd * q[2], 0.17, { dec: 0.6 });
-    if (T.tuba) for (const q of [[0, 0, 4], [6, 0, 1.6], [8, 7, 4]]) P('square', H(R - 12 + q[1]), at(q[0]), sd * q[2], 0.05, { dec: 0.5, a: 0.03 });
-    if (T.stomp) for (const s of [0, 8]) P('sine', 95, at(s), 0.22, 0.3, { to: 38, dec: 0.05, a: 0.004 });
-    if (T.drop) { P('sine', 110, at(8), 0.16, 0.3, { to: 44, dec: 0.05, a: 0.004 }); hit(ctx, dest, at(8), 0.09, 0.06, 'bandpass', 1700); for (const s of [2, 6, 10, 14]) hit(ctx, dest, at(s), 0.035, 0.03, 'highpass', 7000); }
-    if (T.beat) { for (const s of [0, 8]) P('sine', 120, at(s), 0.14, 0.26, { to: 46, dec: 0.05, a: 0.004 }); for (const s of [4, 12]) hit(ctx, dest, at(s), 0.1, 0.07, 'bandpass', 1900); for (let s = 0; s < 16; s += 2) hit(ctx, dest, at(s), 0.03, 0.022, 'highpass', 7500); }
-    return t + 16 * sd;
-  }
-  const THEMES = {
-    lantern: { bpm: 80, sw: 0, ch: [[48, 0], [45, 1], [41, 0], [43, 0], [48, 0], [45, 1], [41, 0], [43, 0]], lead: ['e5:4 g5:4 c6:6 -:2', 'a5:4 e5:4 c5:6 -:2', 'f5:4 a5:4 c6:4 a5:4', 'g5:6 d5:2 g5:8', 'e5:4 g5:4 c6:4 e6:4', 'd6:2 c6:2 a5:4 e5:6 -:2', 'f5:4 a5:4 c6:4 a5:4', 'g5:4 b5:4 d6:6 -:2'], lv: 'triangle', arp: 1, pad: 1 },
-    mystery: { bpm: 60, sw: 0, ch: [[45, 1], [45, 1], [41, 0], [41, 0], [38, 1], [38, 1], [40, 0], [40, 0]], lead: ['a4:8 e5:8', 'c5:6 b4:2 a4:8', 'f4:8 c5:8', 'a4:6 g4:2 f4:8', 'd5:8 a4:8', 'f5:6 e5:2 d5:8', 'e5:8 b4:8', 'g#4:8 e4:8'], lv: 'sine', drone: 1, bell: 1 },
-    town: { bpm: 104, sw: 0.25, ch: [[48, 0], [43, 0], [45, 1], [41, 0]], lead: ['c5:2 e5:2 g5:4 e5:2 c5:2 d5:4', 'b4:2 d5:2 g5:4 f5:2 e5:2 d5:4', 'a4:2 c5:2 e5:4 c5:2 a4:2 b4:4', 'c5:4 a4:2 f4:2 g4:8'], lv: 'square', bounce: 1, stac: 1 },
-    calm: { bpm: 70, sw: 0, ch: [[48, 0], [53, 0], [45, 1], [43, 0]], lead: ['g5:8 e5:8', 'f5:8 a5:8', 'e5:8 c5:8', 'd5:12 -:4'], lv: 'sine', pad: 1, bell: 1 },
-    cave: { bpm: 54, sw: 0, ch: [[40, 1], [40, 1], [41, 0], [38, 1]], lead: ['-:8 e5:8', '-:4 g5:4 f#5:8', '-:8 c5:8', '-:4 d5:4 b4:8'], lv: 'sine', drone: 1, bell: 1 },
-    battle: { bpm: 144, sw: 0, ch: [[45, 1], [45, 1], [41, 0], [43, 0]], lead: ['a4:2 a4:2 c5:2 a4:2 e5:4 d5:4', 'c5:2 b4:2 a4:2 b4:2 c5:4 e5:4', 'f5:2 e5:2 d5:2 c5:2 a4:4 c5:4', 'b4:2 c5:2 d5:2 e5:2 g#4:8'], lv: 'sawtooth', beat: 1, stac: 1, tuba: 1 },
-    victory: { bpm: 120, sw: 0, ch: [[48, 0], [53, 0], [55, 0], [48, 0]], lead: ['c5:2 e5:2 g5:2 c6:6 -:4', 'a5:2 c6:2 a5:2 f5:6 -:4', 'b5:2 d6:2 b5:2 g5:6 -:4', 'c6:12 -:4'], lv: 'triangle', march: 1, pad: 1 }
-  };
-  Object.assign(THEMES, (CFG && CFG.themes) || {});
-  // ---- the player: one theme at a time, crossfading
-  const M = { name: null, theme: null, bar: 0, next: 0, g: null, want: null, fight: false, calmT: 0, area: null, amb: [] };
-  const ready = () => SFX.ctx && SFX.ctx.state === 'running' && SFX.on;
-  function start(name) {
-    M.want = name;
-    if (!ready() || M.name === name) return;
-    stop(true);
-    const T = typeof name === 'string' ? THEMES[name] : name; if (!T) return;
-    const ctx = SFX.ctx; M.g = ctx.createGain(); M.g.gain.setValueAtTime(0, ctx.currentTime); M.g.gain.linearRampToValueAtTime(S.musicVolume * 0.6, ctx.currentTime + 1.2); M.g.connect(SFX.master);
-    M.theme = T; M.name = typeof name === 'string' ? name : 'custom'; M.bar = 0; M.next = ctx.currentTime + 0.1;
-    gb.emit('music', M.name);
-  }
-  function stop(keepWant) {
-    if (M.g) { const g = M.g, ctx = SFX.ctx; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.35); setTimeout(() => { try { g.disconnect(); } catch (err) { /* gone */ } }, 3000); }
-    M.g = null; M.theme = null; M.name = null; if (!keepWant) M.want = null;
-  }
-  // ---- ambience: filtered noise beds and little events, louder inside their area
-  const AMB = { wind: { type: 'lowpass', fq: 420, vol: 0.06, wobble: 0.35 }, water: { type: 'lowpass', fq: 1300, vol: 0.05, wobble: 0.15 }, city: { type: 'bandpass', fq: 700, vol: 0.035, wobble: 0.1 },
-    cave: { type: 'lowpass', fq: 220, vol: 0.05, wobble: 0.05 }, fire: { type: 'bandpass', fq: 2400, vol: 0.025, wobble: 0.6 }, birds: { type: 'highpass', fq: 6000, vol: 0.004, wobble: 0.2 } };
-  function ambBed(spec) {
-    const A = AMB[spec.kind] || AMB.wind, ctx = SFX.ctx, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    src.buffer = SFX.noise; src.loop = true; f.type = A.type; f.frequency.value = A.fq; g.gain.value = 0;
-    src.connect(f); f.connect(g); g.connect(SFX.master); src.start();
-    return { spec, A, f, g, src, level: 0, t: Math.random() * 10, nextEvent: 1 + Math.random() * 3 };
-  }
-  const inArea = (a, x, z) => !a || (x > a[0] && x < a[2] && z > a[1] && z < a[3]);
-  const edge = (a, x, z) => (!a ? 1 : Math.max(0, Math.min(1, 1 - Math.max(a[0] - x, x - a[2], a[1] - z, z - a[3], 0) / 8)));
-  gb.phase('ui', (dt) => {
-    if (!CFG && !M.want && !M.amb.length) return;
-    const h = gb.hero.hero; if (!h || !h.state) return;
-    const x = h.state.pos.x, z = h.state.pos.z;
-    // what should play: a fight, an area, the game's theme
-    const E = gb.enemies;
-    const hot = E && E.ENEMIES.some((c) => !c.off && c.enemy && !c.enemy.dead && /chase|attack|alert/.test(c.enemy.mode) && c.state.pos.distanceTo(h.state.pos) < 25);
-    if (hot) { M.fight = true; M.calmT = 0; } else if (M.fight && (M.calmT += dt) > 4) M.fight = false;
-    const area = CFG && (CFG.areas || []).find((q) => inArea(q.area, x, z));
-    M.area = area ? area.theme : null;
-    const want = M.forced || (M.fight && CFG && CFG.fight) || M.area || (CFG && CFG.play) || null;
-    if (want !== M.want || (want && !M.name && ready())) { if (want) start(want); else stop(); }
-    if (!SFX.on && M.g) stop(true);
-    if (M.g) M.g.gain.value = Math.min(M.g.gain.value, S.musicVolume * 0.6 + 0.001);
-    if (M.theme && ready()) { let n = 0; const ctx = SFX.ctx; while (M.next < ctx.currentTime + 0.4 && n++ < 3) { if (M.next < ctx.currentTime - 0.05) M.next = ctx.currentTime + 0.05; M.next = scheduleBar(ctx, M.g, M.theme, M.bar++, M.next); } }
-    // ambience
-    if (CFG && CFG.ambience && ready() && !M.amb.length) M.amb = CFG.ambience.map(ambBed);
-    for (const b of M.amb) {
-      b.t += dt;
-      const want2 = SFX.on ? edge(b.spec.area, x, z) * (b.spec.volume || 1) * S.ambienceVolume : 0;
-      b.level += (want2 - b.level) * Math.min(1, dt * 1.5);
-      b.g.gain.value = b.level * b.A.vol * (1 + b.A.wobble * Math.sin(b.t * 0.7) * Math.sin(b.t * 0.23));
-      if (b.level > 0.05 && (b.nextEvent -= dt) <= 0) {   // the little sounds: a bird, a drip, a horn, a crackle
-        const ctx = SFX.ctx, t = ctx.currentTime, k = b.spec.kind, v = b.level * S.ambienceVolume;
-        if (k === 'birds') { const f0 = 2600 + Math.random() * 1600; for (let i = 0; i < 2 + (Math.random() * 3 | 0); i++) tone(ctx, SFX.master, 'sine', f0, t + i * 0.12, 0.08, 0.03 * v, { to: f0 * 1.3 }); b.nextEvent = 1.5 + Math.random() * 4; }
-        else if (k === 'cave') { tone(ctx, SFX.master, 'sine', 900 + Math.random() * 700, t, 0.05, 0.04 * v, { to: 400, dec: 0.1, r: 0.6 }); b.nextEvent = 1 + Math.random() * 3; }
-        else if (k === 'city') { if (Math.random() < 0.4) tone(ctx, SFX.master, 'square', 330 + Math.random() * 80, t, 0.25, 0.012 * v, { dec: 0.6 }); b.nextEvent = 3 + Math.random() * 6; }
-        else if (k === 'fire') { hit(ctx, SFX.master, t, 0.04, 0.05 * v, 'highpass', 3000); b.nextEvent = 0.1 + Math.random() * 0.5; }
-        else b.nextEvent = 5;
-      }
-    }
-  });
-  if (gb.missions) gb.missions.action('music', (a) => { M.forced = a.music === 'stop' ? null : a.music; if (a.music === 'stop') stop(); });
-  return { THEMES, M, scheduleBar, parseLead,
-    kit: {
-      playMusic: (name) => { M.forced = name; start(name); return !!(typeof name === 'string' ? THEMES[name] : name); }, stopMusic: () => { M.forced = null; stop(); },
-      musicTheme: (name, theme) => { if (theme) THEMES[name] = theme; return THEMES[name]; }, musicThemes: () => Object.keys(THEMES),
-      musicState: () => ({ playing: M.name, want: typeof M.want === 'string' ? M.want : M.want ? 'custom' : null, fight: M.fight, area: M.area, ambience: M.amb.map((b) => ({ kind: b.spec.kind, level: Math.round(b.level * 100) / 100 })), audio: SFX.ctx ? SFX.ctx.state : 'none' })
-    } };
-});
-
 // ===== kits/perf  (src/kits/perf.js)
 GB.layer = 'kits';
 /* PERF: the phone performance check. It measures the game as it is and estimates how it runs on a phone, then points
@@ -13083,7 +13330,7 @@ GB.layer = 'kits';
    kit.pitchPlan(text) -> plan (read on the device, no AI), kit.pitchBuild(plan, seed) -> { game, log, warnings },
    kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
    building is the same. */
-GB.module('pitch', { needs: ['level'], uses: ['levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
+GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
   const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 99991 + 1; };
@@ -13214,6 +13461,18 @@ GB.module('pitch', { needs: ['level'], uses: ['levelgen', 'brief', 'looks', 'eco
     let shop = things.find((s) => s.type === 'shop');
     if (P.shop && !shop) { const st = main.start; shop = { type: 'shop', at: [st[0] + 6, st[1], st[2] + 2], yaw: -1.5708, name: 'Trader', sells: ['potion', 'bat'] }; things.push(shop); }
     if (shop) { shop.sells = shop.sells || ['potion', 'bat', 'gem']; add('Economy', 'a shop (' + shop.sells.join(', ') + '), ' + P.currency.toLowerCase() + ' as money'); }
+    // dressing from the catalogue: pieces that suit the place, at free spots, kept off the start
+    const DRESS = { town: ['park', 'square', 'seat', 'street'], explore: ['nature', 'forest'], arena: ['cover'] }[P.genre];
+    if (DRESS && gb.catalogue) {
+      const ex = main.extent, st = main.start, inset = P.genre === 'arena' ? 6 : 3;
+      const dressed = gb.catalogue.dress({ area: [ex[0] + inset, ex[1] + inset, ex[2] - inset, ex[3] - inset], tags: DRESS, n: P.genre === 'town' ? 8 : 6, seed,
+        avoid: things.concat([{ area: [st[0] - 5, st[2] - 5, st[0] + 5, st[2] + 5] }]) });
+      if (dressed.length) {
+        things.push(...dressed);
+        const names = [...new Set(dressed.map((s) => s.from_catalogue))].map((id) => gb.catalogue.byId(id).label.toLowerCase());
+        add('Catalogue', dressed.length + ' pieces: ' + names.slice(0, 5).join(', ') + (names.length > 5 ? ' ...' : ''));
+      }
+    }
     const coinsHere = () => things.filter((s) => s.type === 'pickup' && (s.what || 'coin') === 'coin').reduce((n, s) => n + (s.n || 1), 0);
     // quests that fit the place
     const quests = [], qn = P.quests || {};
