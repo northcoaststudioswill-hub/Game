@@ -310,6 +310,9 @@
   // Chapter 2's city, lived in again: a notice board, a shrine of names in a house front
   St.hubDressing = function () {
     if (St.dressed) return; St.dressed = true; const scene = S.gfx.scene, H = St.height; St.shutters();
+    // the top of the square, where the city ends for her: the palace steps' iron railing, across, so she can see why
+    { const y = H(SX, B.z1); for (let i = -12; i <= 12; i++) { const bar = M(new THREE.BoxGeometry(0.07, 1.3, 0.07), '#2a2440', { ink: false }); bar.position.set(SX + i, y + 0.65, B.z1 + 0.05); scene.add(bar); }
+      for (const yy of [0.25, 1.25]) { const r = M(new THREE.BoxGeometry(25, 0.08, 0.08), '#2a2440', { inkW: 0.5 }); r.position.set(SX, y + yy, B.z1 + 0.05); scene.add(r); } }
     { const g = new THREE.Group(); g.position.set(SX - 5.1, H(SX - 5.1, 5.2), 5.2); g.rotation.y = Math.PI / 2; scene.add(g);
       const bd = M(new THREE.BoxGeometry(1.6, 1.1, 0.08), '#5a3a26', { inkW: 0.6 }); bd.position.y = 1.55; g.add(bd);
       for (let i = 0; i < 7; i++) { const n = M(new THREE.PlaneGeometry(0.32 + (i % 3) * 0.06, 0.38), ['#f4ecdc', '#e8dcc0', '#d8c8e8'][i % 3], { ink: false }); n.position.set(-0.6 + (i % 4) * 0.4, 1.75 - Math.floor(i / 4) * 0.45, 0.05); n.rotation.z = (i % 2 ? 0.08 : -0.06); g.add(n); } }

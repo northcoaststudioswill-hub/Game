@@ -16,7 +16,7 @@
   W.LADDERS = [-14, -5, 5, 14];   // where the glass climbs, in local x
   W.inside = (x, z) => Math.abs(x - WX) < HALF + 1 && Math.abs(z) < 3.2;
   W.height = (x, z) => W.inside(x, z) ? Y : -20;
-  W.clamp = (x, z) => [S.clamp(x, WX - HALF + 0.4, WX + HALF - 0.4), S.clamp(z, -2.4, 2.4)];
+  W.clamp = (x, z) => [S.clamp(x, WX - HALF - 0.6, WX + HALF + 0.6), S.clamp(z, -2.65, 2.55)];   // right up to the rail, the battlements and the towers' feet, not short of them
   W.ARENA = { y: () => Y, clamp: (x, z) => W.clamp(x, z), foes: () => W.foes };
 
   // ---------------------------------------------------------------- the place

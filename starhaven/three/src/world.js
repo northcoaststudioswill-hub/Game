@@ -165,7 +165,7 @@
     W.homes = [];
     for (const h of homes) {
       const g = S.props.cottage(h); put(g, h.x, h.z, h.rot); W.homes.push(g); if (h.id) W.things[h.id] = g;
-      W.box(h.x, h.z, h.w / 2 + 0.3, h.d / 2 + 0.3, -h.rot, 6);
+      W.box(h.x, h.z, h.w / 2 + 0.05, h.d / 2 + 0.05, -h.rot, 6);   // snug to the walls: she stops against a house, not a hand's width short of it
       // a woodpile or a crate by the wall
       const side = S.props[h.dark ? 'crate' : 'woodpile'](); const a = h.rot + Math.PI * 0.5, dx = Math.sin(h.rot) * (h.d / 2 + 0.9), dz = Math.cos(h.rot) * (h.d / 2 + 0.9);
       put(side, h.x + dx + Math.sin(a) * h.w * 0.35, h.z + dz + Math.cos(a) * h.w * 0.35, h.rot); W.circle(side.position.x, side.position.z, 0.7, 1.2);

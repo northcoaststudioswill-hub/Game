@@ -37,6 +37,7 @@
     if (S.tether && S.tether.active) return S.tether.clamp(x, z);
     let lx = x - RX; lx = S.clamp(lx, B.x0, B.x1); z = S.clamp(z, B.z0, B.z1);
     if (!R.pitOpen && z > 12.6) z = 12.6;   // the pit's gate stays shut until he opens it
+    if (R.gateM) R.gateM.visible = !R.pitOpen;
     if (z > 12 && z < R.PIT.z0 + 0.5 && Math.abs(lx) > 3.2) lx = Math.sign(lx) * 3.2;   // the stair down to the pit's ledge
     if (inPit(lx, z)) lx = S.clamp(lx, -5, 5);
     if (z > R.PIT.z1) lx = S.clamp(lx, -4, 4);
@@ -58,6 +59,14 @@
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.2, 6), wood); post.castShadow = true; S.gfx.ink(post, 0.7); put(post, Math.sin(a) * 12.2, Math.cos(a) * 12.2, 0, 0.6);
       const a2 = (i + 1) / 40 * Math.PI * 2; if (Math.abs(S.angDiff(a2, Math.PI)) < 0.25 || Math.abs(S.angDiff(a2, 0)) < 0.22) continue;
       for (const y of [0.55, 1.0]) { const len = 2 * 12.2 * Math.sin(Math.PI / 40), rl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, len), wood); rl.rotation.y = (a + a2) / 2 + Math.PI / 2; S.gfx.ink(rl, 0.6); put(rl, Math.sin((a + a2) / 2) * 12.2 * Math.cos(Math.PI / 40), Math.cos((a + a2) / 2) * 12.2 * Math.cos(Math.PI / 40), (a + a2) / 2 + Math.PI / 2, y); } }
+    // the yard's edge, where she stops: a low stone wall all round (her limit was an invisible box), and a gate across the
+    // way to the pit until Garrick opens it
+    { const sm = S.gfx.texMat('#6a6078', 'stone', 4, 1);
+      for (const [x, z, w, d] of [[0, B.z0 - 0.35, B.x1 - B.x0 + 1.4, 0.5], [B.x0 - 0.35, (B.z0 + 12.6) / 2, 0.5, 12.6 - B.z0 + 0.7], [B.x1 + 0.35, (B.z0 + 12.6) / 2, 0.5, 12.6 - B.z0 + 0.7], [-(3.2 + B.x1) / 2 - 1.6, 12.95, B.x1 - 3.2 + 0.7, 0.5], [(3.2 + B.x1) / 2 + 1.6, 12.95, B.x1 - 3.2 + 0.7, 0.5]]) {
+        const wl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), sm); wl.castShadow = true; wl.receiveShadow = true; S.gfx.ink(wl, 0.8); put(wl, x, z, 0, 0.45);
+        const cap = M(new THREE.BoxGeometry(w + 0.1, 0.1, d + 0.1), '#8a8098', { ink: false }); put(cap, x, z, 0, 0.95); }
+      R.gateM = new THREE.Group(); put(R.gateM, 0, 12.95, 0, 0); for (let i = -3; i <= 3; i++) { const bar = M(new THREE.BoxGeometry(0.08, 1.4, 0.08), '#5a4030', { ink: false }); bar.position.set(i * 0.5, 0.7, 0); R.gateM.add(bar); }
+      for (const y of [0.35, 1.15]) { const r = M(new THREE.BoxGeometry(3.4, 0.1, 0.1), '#5a4030', { inkW: 0.5 }); r.position.set(0, y, 0); R.gateM.add(r); } }
     // stands along the west side, three steps of benches
     for (let s = 0; s < 3; s++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5 + s * 0.5, 14), wood); st.castShadow = true; st.receiveShadow = true; S.gfx.ink(st, 0.8); put(st, -13.8 - s * 1.1, -1, 0, (0.5 + s * 0.5) / 2); }
     // straw men on posts, and a rack of practice blades

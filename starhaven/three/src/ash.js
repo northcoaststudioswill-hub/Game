@@ -35,6 +35,11 @@
   // ---------------------------------------------------------------- the place
   Ash.build = function () {
     if (Ash.built) return; Ash.built = true; const scene = new THREE.Group(); S.gfx.scene.add(scene); const put = (o, lx, z, r) => { o.position.set(AX + lx, 0, z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    // the yard's edges, where she stops: broken walls of burnt brick along both sides and across the back (her limit was invisible)
+    { const br = S.gfx.texMat('#3a2e34', 'stone', 6, 1);
+      for (const [x, z, w, d] of [[B.x0 - 0.4, (B.z0 + B.z1) / 2, 0.6, B.z1 - B.z0 + 1], [B.x1 + 0.4, (B.z0 + B.z1) / 2, 0.6, B.z1 - B.z0 + 1], [0, B.z0 - 0.4, B.x1 - B.x0 + 1.4, 0.6], [0, B.z1 + 0.4, B.x1 - B.x0 + 1.4, 0.6]]) {
+        const n = Math.max(1, Math.round(Math.max(w, d) / 3)); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n - 0.5, h = 1.1 + ((k * 37) % 7) * 0.22;
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(w > d ? w / n * 0.96 : w, h, w > d ? d : d / n * 0.96), br); seg.castShadow = true; S.gfx.ink(seg, 0.7); seg.position.set(AX + x + (w > d ? u * w : 0), h / 2, z + (w > d ? 0 : u * d)); scene.add(seg); } } }
     // the ground: old cobbles under grey ash, darker where the fires were
     { const geo = new THREE.PlaneGeometry(36, 112, 36, 112); geo.rotateX(-Math.PI / 2); geo.translate(AX, 0, 22);
       const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), a = new THREE.Color('#6a6470'), b = new THREE.Color('#3a3440'), sq = new THREE.Color('#5a5464');
@@ -414,7 +419,7 @@
     if (!Ash.built) return; const p = A().player; if (!p) return;
     // paint comes back slowly on its own (quickly while the Warden wears its ash: a ward is the only way through it,
     // so she must never be left without one)
-    if (S.flags.canPaint && S.world.inAsh(p.pos.x)) p.ink = Math.min(3, (p.ink || 0) + dt * (Ash.warden && Ash.warden.armour && !Ash.warden.dead ? 0.4 : 0.07));
+    if (S.flags.canPaint && S.world.inAsh(p.pos.x)) p.ink = Math.min(S.T.inkMax, (p.ink || 0) + dt * (Ash.warden && Ash.warden.armour && !Ash.warden.dead ? 0.4 : 0.07));
     const t = S.now || 0;
     // the drifting air
     { const e = Ash.embers.geometry.attributes.position.array; for (let i = 0; i < e.length; i += 3) { e[i + 1] += dt * (0.6 + (i % 7) * 0.1); e[i] += Math.sin(t + i) * dt * 0.2; if (e[i + 1] > 12) e[i + 1] = 0; } Ash.embers.geometry.attributes.position.needsUpdate = true;

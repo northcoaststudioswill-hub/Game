@@ -50,7 +50,7 @@
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
-    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0); if (d < t.r + (t.weak ? 0.6 : 0) && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
+    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0), R = Math.max(t.r, 2.0); if (d < R + (t.weak ? 0.6 : 0) && d < bd)   /* never fiddly: anything to use reaches at least two metres */ { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
   St.interact = function () { const n = St.nearest(); if (n) run(n.fn); };
