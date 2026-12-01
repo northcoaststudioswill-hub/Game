@@ -59,9 +59,10 @@ function runMinigame(id, seats, label) {
         ctx.fillStyle = 'rgba(20,12,6,0.55)'; rr(150, 20, W - 300, 380, 24); ctx.fill();
         txt(label, W / 2, 50, 22, '#ffcf9e');
         txt(M.kind, W / 2, 92, 26, '#ff9f3a', 'center', 5);
-        txt(M.name, W / 2, 145, 60, '#fff4e0', 'center', 10);
+        txtFit(M.name, W / 2, 145, 60, '#fff4e0', 600, 'center', 10);
+        goalPic(M, 168, 34, 150, 130);                                         // how you win, at a glance (pergame.js)
         wrapText(M.how, 820, 23).forEach((l, i) => txt(l, W / 2, 210 + i * 30, 23, '#fff4e0', 'center', 4));
-        const cw2 = M.controls.length > 3 ? 230 : 280; let cx = W / 2 - (M.controls.length - 1) * cw2 / 2 - 60;
+        const cw2 = M.controls.length > 4 ? 205 : M.controls.length > 3 ? 230 : 280; let cx = W / 2 - (M.controls.length - 1) * cw2 / 2 - 50;   // (five buttons fit inside the panel)
         M.controls.forEach(([k, what]) => {
           if (k === 'stick') { ctx.beginPath(); ctx.arc(cx, 350, 14, 0, 7); ctx.fillStyle = '#555'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
           else btnIcon(cx, 350, k, BTN[k]);

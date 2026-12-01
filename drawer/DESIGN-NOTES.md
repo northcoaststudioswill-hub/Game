@@ -964,3 +964,13 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - walking off a shelf drops down for real
   - the game's own blocking still stops you walking into a taller shelf without jumping
 - Still on their own movement: Tape Roll Joust (ride-on rolls), Ruler Rush (race), Rubber Band Slingshot (flinging), the dodgeball game, Cap Crusher and the reflex duels.
+
+## v4.7: a picture of how to win on every minigame intro
+- **The picture:** each minigame intro now has a small looping picture in its top-left corner showing the goal at a glance (goalPic in pergame.js):
+  - ring-outs, brawls, sumo and hang-on: someone gets shoved off the stage ("OUT!")
+  - survive: dodging falling junk
+  - races: running to a checkered flag
+  - swing: hit it farthest
+  - duels: 1 on 1, best of 3
+  - team sport: a ball thrown between two teams
+- **Fixes:** long minigame names shrink to fit beside the picture, and the five-button control rows now fit inside the panel (Move used to start off its left edge).

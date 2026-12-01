@@ -83,3 +83,41 @@ function reactFlags(g, u) {
   const f = { shiver: u.windy > 60 && !(u.stun > 0), struggle: u.stuck > 0 || (u.glueT > 0.3 && Math.hypot(u.mvx, u.mvy) < 60) };
   return window.__forceFlags ? Object.assign(f, window.__forceFlags) : f;     // the body stress test forces poses through here
 }
+
+// --- a little moving picture on each minigame's intro: how you win, at a glance
+function goalPic(M, x, y, w, h) {
+  const k = (M.kind || '').split(' ')[0], t = T, cx = x + w / 2, cy = y + h / 2 + 8;
+  ctx.save(); panel(x, y, w, h, 'rgba(255,244,224,0.95)', INK, 12, 3);
+  ctx.beginPath(); ctx.rect(x + 4, y + 4, w - 8, h - 8); ctx.clip();
+  const toy = (px, py, col, r = 9) => { ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); };
+  const arrow = (x1, y1, x2, y2, col = '#e8473f') => { ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.5) * 11, y2 - Math.sin(a - 0.5) * 11); ctx.lineTo(x2 - Math.cos(a + 0.5) * 11, y2 - Math.sin(a + 0.5) * 11); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+  const p = (t * 0.7) % 1;
+  if (k === 'RING-OUT' || k === 'BRAWL' || k === 'SUMO' || k === 'HANG') {
+    // a stage, you shove someone, they fly off the edge: OUT
+    ctx.beginPath(); ctx.ellipse(cx - 10, cy + 6, 44, 22, 0, 0, 7); ctx.fillStyle = '#e0b07a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffcf3a'; ctx.stroke();
+    toy(cx - 26, cy + 2, COLORS[0]);
+    const ox = cx + 4 + p * 52, oy = cy + 2 - Math.sin(p * Math.PI) * 26 + (p > 0.7 ? (p - 0.7) * 90 : 0);
+    toy(ox, oy, COLORS[1]); if (p > 0.55) txt('OUT!', cx + 42, y + 20, 15, '#e8473f', 'center', 3);
+    arrow(cx - 14, cy + 2, cx + 6, cy + 2);
+  } else if (k === 'SURVIVE') {
+    // junk falling, you dodge it
+    toy(cx + Math.sin(t * 2.4) * 34, cy + 22, COLORS[0]);
+    for (let i = 0; i < 3; i++) { const q = (t * 0.9 + i / 3) % 1; ctx.fillStyle = '#8a6a4a'; ctx.fillRect(cx - 40 + i * 36, y + 10 + q * (h - 30), 14, 14); }
+    txt('DODGE!', cx, y + 18, 14, '#e8473f', 'center', 3);
+  } else if (k === 'RACE') {
+    ctx.fillStyle = '#e8c070'; ctx.fillRect(x + 12, cy + 8, w - 24, 14);
+    toy(x + 22 + p * (w - 52), cy + 6 - Math.abs(Math.sin(t * 10)) * 4, COLORS[0]); toy(x + 22 + p * (w - 70), cy + 22, COLORS[1], 7);
+    ctx.fillStyle = INK; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) ctx.fillRect(x + w - 26 + j * 6, cy - 14 + i * 6, 6, 6);
+    txt('FIRST TO THE END!', cx, y + 18, 12, '#e8473f', 'center', 3);
+  } else if (k === 'SWING') {
+    toy(x + 26, cy + 10, COLORS[0]); const bx = x + 40 + p * (w - 50), by = cy + 4 - Math.sin(p * Math.PI) * 40;
+    ctx.beginPath(); ctx.arc(bx, by, 5, 0, 7); ctx.fillStyle = '#e8473f'; ctx.fill(); txt('FARTHEST WINS', cx, y + 18, 12, '#e8473f', 'center', 3);
+  } else if (k === 'DUEL') {
+    toy(cx - 30, cy + 6, COLORS[0], 11); toy(cx + 30, cy + 6, COLORS[1], 11); txt('VS', cx, cy + 6, 20, '#e8473f', 'center', 4); txt('1 ON 1 · BEST OF 3', cx, y + 18, 12, INK, 'center', 0);
+  } else if (k === 'TEAM') {
+    toy(x + 24, cy - 6, COLORS[0]); toy(x + 24, cy + 18, COLORS[1]); toy(x + w - 24, cy - 6, COLORS[2]); toy(x + w - 24, cy + 18, COLORS[3]);
+    ctx.beginPath(); ctx.arc(x + 34 + p * (w - 68), cy + 4 - Math.sin(p * Math.PI) * 30, 6, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = INK; ctx.stroke();
+    txt('TEAM vs TEAM', cx, y + 18, 12, '#e8473f', 'center', 3);
+  }
+  ctx.restore();
+}
