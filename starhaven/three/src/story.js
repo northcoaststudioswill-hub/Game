@@ -377,12 +377,16 @@
     else { F.rowanKnife = 1; await lines([['rowan', 'Put it down, huntress. Mortal steel won\'t touch me, and I didn\'t come down here to hurt anyone.']]); }
     await lines([['rowan', 'The Accord of the Horizon is old and simple. A name struck from the sky is paid for with a name. Yours.'], ['nessa', 'Then take mine.']]);
     if (F.nessaHard) await lines([['narr', 'Yesterday Wren told her she couldn\'t be carried forever. This is Nessa\'s answer.']]);
-    await lines([['wren', 'No. No.'],
-      ['rowan', 'There is another way. Give up your own name, come up the Stair, and serve the Dawn House under the name that star never got to use. Your sisters keep theirs. This village has its names back by morning.'],
-      ['narr', 'Nobody in the square says a word. Nobody in the square can.'],
-      ['lissa', 'Wren...'], ['wren', 'Look after each other.'],
-      ['narr', 'She tries to say their names, and nothing comes. She takes Lissa\'s face in her hands instead.'],
-      ['wren', 'Plant your seeds.'], ['narr', 'And then Nessa\'s cold hands.'], ['wren', 'Eat something.'], ['nessa', 'Come back.'], ['wren', 'I will.']]);
+    await lines([['wren', 'No. No.']]);
+    { const rw = A().npcs.find(n => n.id === 'rowan'); if (rw) S.cam.cine(v3(rw.pos.x - 3.2, rw.pos.y + 1.2, rw.pos.z + 1.4), v3(rw.pos.x, rw.pos.y + 1.7, rw.pos.z), 34); }   // up at him, on his step
+    await lines([['rowan', 'There is another way. Give up your own name, come up the Stair, and serve the Dawn House under the name that star never got to use. Your sisters keep theirs. This village has its names back by morning.'],
+      ['narr', 'Nobody in the square says a word. Nobody in the square can.']]);
+    // the goodbye, close: each sister in turn, Wren in front of her
+    const close = id => { const n = A().npcs.find(q => q.id === id), p = A().player; if (!n) return; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+      p.yaw = Math.atan2(dx, dz); n.yaw = p.yaw + Math.PI; S.cam.cine(v3(p.pos.x - dx / d * 0.9 + dz / d * 0.9, p.pos.y + 1.55, p.pos.z - dz / d * 0.9 - dx / d * 0.9), v3(n.pos.x, n.pos.y + 1.35, n.pos.z), 30); };
+    close('lissa'); await lines([['lissa', 'Wren...'], ['wren', 'Look after each other.'],
+      ['narr', 'She tries to say their names, and nothing comes. She takes Lissa\'s face in her hands instead.'], ['wren', 'Plant your seeds.']]);
+    close('nessa'); await lines([['narr', 'And then Nessa\'s cold hands.'], ['wren', 'Eat something.'], ['nessa', 'Come back.'], ['wren', 'I will.']]);
     S.cam.endCine(1.0); S.ui.cine(false); St.step = 'stair';
     S.ui.goal('Nobody makes her. Walk to the foot of the Stair');
   }
@@ -1567,6 +1571,16 @@
     if (to === 1 && !F.libUp1) { F.libUp1 = 1; await lines([['wren', 'More of the glass. It\'s grown right across the gallery.', 'worry']]); S.ui.goal('Clear a way round the gallery; find the ladder on the far side'); }
     if (to === 2 && !F.libUp2) { F.libUp2 = 1; await lines([['narr', 'Under the dome the glass is thicker, and at the far side of the gallery, a small blue lamp, and someone sitting very still beside it.']]); S.ui.goal('Reach Thane\'s desk under the dome'); }
   }
+  // the four Houses' lights, up out of her and turning round her (the Library, while Thane explains); sink() puts them back
+  function lightsOfHouses(p) {
+    const cols = ['#ffe8a8', '#8ac8ff', '#ff9a48', '#a88aff'], orbs = cols.map((c, i) => { const g = S.gfx.glowSprite(c, 0.9, 0); g.userData.c = c; S.gfx.scene.add(g); return g; });
+    let t = 0, sink = 0; const base = p.pos.clone();
+    const iv = setInterval(() => { t += 0.016; for (let i = 0; i < orbs.length; i++) { const o = orbs[i], on = S.clamp(t * 1.6 - i * 0.55, 0, 1) * (1 - sink), a = t * 0.9 + i * Math.PI / 2, r = 0.9 + 0.15 * Math.sin(t * 2 + i);
+        o.position.set(base.x + Math.sin(a) * r * (1 - sink * 0.9), base.y + 1.1 + 0.35 * Math.sin(t * 1.3 + i) + (1 - on) * -0.6, base.z + Math.cos(a) * r * (1 - sink * 0.9)); o.material.opacity = 0.85 * on; o.scale.setScalar(0.9 + 0.25 * Math.sin(t * 4 + i)); }
+      if (sink > 0) sink = Math.min(1, sink + 0.02); if (sink >= 1) { clearInterval(iv); for (const o of orbs) S.gfx.scene.remove(o); } }, 16);
+    for (let i = 0; i < 4; i++) setTimeout(() => { S.audio.harp(i * 2, 0.8); S.fx.burst(base.clone().setY(base.y + 1.1), [cols[i], '#ffffff'], 6, 1.2, 0.12, { life: 0.5 }); }, 300 + i * 550);
+    return { sink: () => { sink = 0.01; S.audio.sfx('chime'); } };
+  }
   async function libBook(t) {
     t.done = true; const p = A().player; p.pose = 'look';
     await lines([['narr', 'Left open, a long time ago, at a page about the Houses. Each House has its light, the book says, and its Lord holds it, the way you hold a candle in a draught.'],
@@ -1578,11 +1592,14 @@
     S.ui.cine(true); const mid = v3((th.pos.x + p.pos.x) / 2, S.lib.LVY[2] + 1.4, (th.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.4), mid, v3(mid.x + 2.2, mid.y + 0.3, mid.z - 2), mid, 6, 38);
     await lines([['thane', 'You cleared my stairs. Nobody has cleared my stairs in nine years. I had got used to the glass; now I shall have to dust.'],
       ['wren', 'You\'re Thane.'], ['thane', 'And you\'re the girl who died in the Umbra and got up again. Sit. No, not there, that\'s Iris\'s chair, she bites.', 'smile'],
-      ['thane', 'You want to know why your paint is real. Why you think of a bridge and the light obliges.'],
-      ['thane', 'When you died, every House\'s Lord in that hall gave you a little of their light, to start you up again. Dawn, Dusk, Ember, Tide, the lot of them, all at once, without asking each other.', 'smile'],
-      ['thane', 'So you have a little of everyone in you, and none of it knows whose it is. It listens to the only one in there with an opinion. You. It answers to what you imagine.'],
-      ['thane', 'And it is asleep, mostly. It wakes as you live. A kindness, a curious look, an hour with people you love: each wakes a spark. Wake enough, and a House\'s whole share of you opens its eyes.', 'smile'],
-      ['wren', 'And then?'], ['thane', 'And then you will find out what the Dawn gave you, or the Tide, or the Ember. And last, I suspect, the Dusk. He would.', 'smile'],
+      ['thane', 'You want to know why your paint is real. Watch.']]);
+    // shown, not told: the Houses' lights come up out of her and turn round her, one colour at a time, while he names them
+    const orbs = lightsOfHouses(p); await wait(1.2);
+    await lines([['thane', 'When you died, every House\'s Lord in that hall gave you a little of their light, to start you up again. Dawn. Tide. Ember. Dusk. All at once, without asking each other.', 'smile'],
+      ['thane', 'None of it knows whose it is. It listens to the only one in there with an opinion. You.'],
+      ['narr', 'The lights dim, and sink back into her, one by one, like coals banking for the night.']]);
+    orbs.sink(); await wait(1.0);
+    await lines([['thane', 'Asleep, mostly. They wake as you live: a kindness, a curious look, an hour with people you love. Wake enough, and a House\'s share of you opens its eyes.', 'smile'],
       ['wren', 'Then I can paint anything?', 'surprise'], ['thane', 'You can paint anything you can imagine clearly enough to bet your life on. Which is less than you think, and more than anyone else.'],
       ['thane', 'And that is why the Iron King wants you, though he doesn\'t know your name yet. His glass eats light. Yours is the strangest light in the world.', 'worry'],
       ['caelum', 'He\'s moving, Thane. Vesper says the glass in the north is waking.', 'worry'],
