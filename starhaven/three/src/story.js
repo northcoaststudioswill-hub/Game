@@ -1863,6 +1863,10 @@
       St.things.push({ id: 'libup' + i, x: X + x, z, r: 1.6, lvl: ld.from, label: 'CLIMB the ladder', fn: () => ladder(ld.from + 1, ld) });
       St.things.push({ id: 'libdn' + i, x: X + x, z, r: 1.6, lvl: ld.from + 1, label: 'CLIMB down', fn: () => ladder(ld.from, ld) }); });
     St.things.push({ id: 'libbook', x: S.lib.BOOK.x, z: S.lib.BOOK.z, r: 1.8, lvl: 1, label: 'READ the open book', fn: t => libBook(t) });
+    // Thane's three star-marked books, wandered off when the dark came: one on each gallery
+    St.libStars = St.libStars || [false, false, false]; if (!St.libStarM) St.libStarM = LIBSTARS.map(([lvl, ang, r], i) => { const [x, z] = polar(r, ang), g = new THREE.Group(); g.position.set(X + x, S.lib.LVY[lvl] + 0.12, z); g.rotation.y = ang + 0.6;
+      const bk = S.gfx.mesh(new THREE.BoxGeometry(0.5, 0.12, 0.36), ['#2e4a8a', '#8a2e4a', '#3a6a3a'][i], { inkW: 0.4 }); g.add(bk); const st = S.gfx.glowSprite('#ffe8a8', 0.9, 0.9); st.position.y = 0.3; g.add(st); S.gfx.scene.add(g); return g; });
+    LIBSTARS.forEach(([lvl, ang, r], i) => { const [x, z] = polar(r, ang); St.libStarM[i].visible = !St.libStars[i]; if (!St.libStars[i]) St.things.push({ id: 'libstar' + i, x: X + x, z, r: 1.8, lvl, label: 'TAKE the star-marked book', fn: t => libStar(t, i) }); });
     puzSetup('lib');   // and, on the top gallery, a door the Eclipse took
     { const cp = cpFor('lib'); if (cp) { await libResume(cp); return; } }
     await S.ui.page('CHAPTER 2 · THE LIBRARY', null, 'After breakfast (Garrick eats like a bear in a bad winter) Caelum takes her to the Library at the very top of the city. It has not been properly lit since the lights went out.');
@@ -1878,10 +1882,15 @@
     F.canPaint = 1; S.lib.armed = true; S.ui.goal('Paint a ward across the glass on the ladder');
     S.ui.tip('{paint} lays a ward of light in front of you. Black glass in its light softens and melts.', 5500);
   }
-  const libSave = () => cpPut('lib', { lvl: S.lib.lvl, melted: S.lib.GLASS.map((g, i) => g.melted ? i : -1).filter(i => i >= 0) });
+  const LIBSTARS = [[0, Math.PI, 8.2, 'The Lantern'], [1, -2.2, 9.3, 'The Crown'], [2, 2.4, 9.3, 'The Key']];
+  const libSave = () => cpPut('lib', { lvl: S.lib.lvl, melted: S.lib.GLASS.map((g, i) => g.melted ? i : -1).filter(i => i >= 0), stars: (St.libStars || []).slice(), asked: F.libAsked || 0 });
+  async function libStar(t, i) { t.done = true; St.libStars[i] = true; St.libStarM[i].visible = false; S.audio.harp(i * 2 + 1, 0.9); const n = St.libStars.filter(Boolean).length; libSave();
+    S.ui.toast(LIBSTARS[i][3] + ' · star-book ' + n + ' of 3'); if (!F.libAsked && n === 1) await lines([['narr', 'A book with a star stamped in gold on its spine, lying face down on the floor as if it had been dropped in a hurry.']]);
+    if (F.libAsked) S.ui.goal(n >= 3 ? 'Take the star-books back to Thane, under the dome' : 'Find Thane\'s star-marked books, one on each gallery · ' + n + ' of 3'); }
   async function libResume(cp) {
     const L2 = S.lib, X = LXp(), p = A().player; S.gfx.setHour('library'); St.hourNow = 'library'; St.hourK = 1; St.seen.library = 1;
     for (const i of cp.melted || []) { const g = L2.GLASS[i]; g.melted = true; g.melt = 1; if (g.g) g.g.visible = false; }
+    if (cp.stars) { St.libStars = cp.stars.slice(); cp.stars.forEach((on, i) => { if (on) { St.libStarM[i].visible = false; const t = St.things.find(q => q.id === 'libstar' + i); if (t) t.done = true; } }); } F.libAsked = cp.asked || 0;
     L2.setLvl(cp.lvl || 0); F.libGlass0 = L2.GLASS[0].melted ? 1 : 0; F.libUp1 = cp.lvl >= 1 ? 1 : 0; F.libUp2 = cp.lvl >= 2 ? 1 : 0; F.libWard = 1;
     const ld = L2.LADDERS[Math.max(0, (cp.lvl || 0) - 1)], [x, z] = cp.lvl ? polar(9.0, ld.ang) : [0, -9.4];
     p.pos.set(X + x, L2.LVY[cp.lvl || 0], z); p.yaw = cp.lvl ? ld.ang + Math.PI : 0; S.cam.snapBehind(); F.canPaint = 1; L2.armed = true;
@@ -1912,11 +1921,22 @@
   }
   async function talkThane() {
     if (F.libDone) { await lines([['thane', 'Go away. Come back tomorrow. Bring the plum stuff.']]); return; }
+    const have = (St.libStars || []).filter(Boolean).length;
+    if (have < 3) { if (!F.libAsked) { F.libAsked = 1; libSave();
+        await lines([['thane', 'You cleared my stairs. Nobody has cleared my stairs in nine years. I had got used to the glass; now I shall have to dust.'], ['wren', 'You\'re Thane. Caelum says you can tell me why my paint is real.'],
+          ['thane', 'I can show you. I need my globe for it, and my globe needs its books, and its books ran off when the dark came, the way books do.', 'worry'], ['thane', 'Three of them. Stars on the spines. One on each floor, I should think; they never went far. Bring them and I\'ll show you something.']]); }
+      else await lines([['thane', have ? have + ' of three. The others will be sulking somewhere on the galleries. Books sulk.' : 'Stars on the spines. One on each floor. They never go far.']]);
+      S.ui.goal('Find Thane\'s star-marked books, one on each gallery · ' + have + ' of 3'); return; }
     F.libDone = 1; const p = A().player, th = A().npcs.find(n => n.id === 'thane'), X = LXp();
     S.ui.cine(true); const mid = v3((th.pos.x + p.pos.x) / 2, S.lib.LVY[2] + 1.4, (th.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.4), mid, v3(mid.x + 2.2, mid.y + 0.3, mid.z - 2), mid, 6, 38);
-    await lines([['thane', 'You cleared my stairs. Nobody has cleared my stairs in nine years. I had got used to the glass; now I shall have to dust.'],
-      ['wren', 'You\'re Thane.'], ['thane', 'And you\'re the girl who died in the Umbra and got up again. Sit. No, not there, that\'s Iris\'s chair, she bites.', 'smile'],
+    // the globe: the three books back in its stand, and the Dusk sky as it was, turning over his desk
+    { const gp = v3(th.pos.x, S.lib.LVY[2] + 2.2, th.pos.z + 0.6), gl = new THREE.Group(); gl.position.copy(gp); S.gfx.scene.add(gl); for (let k = 0; k < 3; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.02, 6, 32), S.gfx.glow('#e8c070', 0.9)); ring.rotation.set(k * 1.05, k * 0.7, 0); gl.add(ring); }
+      for (let k = 0; k < 24; k++) { const st = S.gfx.glowSprite(['#ffe8a8', '#c8a8ff', '#ffffff'][k % 3], 0.22, 0.9); const a = k * 2.39, y = 1 - (k / 23) * 2, rr = Math.sqrt(1 - y * y) * 0.5; st.position.set(Math.cos(a) * rr, y * 0.5, Math.sin(a) * rr); gl.add(st); }
+      St.libGlobe = gl; const t0 = performance.now(); const spin = () => { if (!gl.parent) return; gl.rotation.y = (performance.now() - t0) / 2000; requestAnimationFrame(spin); }; spin(); S.audio.sfx('word'); S.fx.burst(gp, ['#ffe8a8', '#c8a8ff', '#ffffff'], 30, 2, 0.2, { life: 1 }); }
+    await lines([['thane', 'The Lantern, the Crown, the Key. There.', 'smile'], ['narr', 'Thane slots the three books into a brass stand on his desk, and above it, out of nothing, a globe of the Dusk sky opens, every star in it lit the way it was before the Eclipse.'],
+      ['wren', 'It\'s beautiful.', 'surprise'], ['thane', 'It\'s a map. Of what was taken. Sit. No, not there, that\'s Iris\'s chair, she bites.', 'smile'],
       ['thane', 'You want to know why your paint is real. Watch.']]);
+    St.spark('lib:globe');
     // shown, not told: the Houses' lights come up out of her and turn round her, one colour at a time, while he names them
     const orbs = lightsOfHouses(p); await wait(1.2);
     await lines([['thane', 'When you died, every House\'s Lord in that hall gave you a little of their light, to start you up again. Dawn. Tide. Ember. Dusk. All at once, without asking each other.', 'smile'],
@@ -1928,7 +1948,7 @@
       ['thane', 'And that is why the Iron King wants you, though he doesn\'t know your name yet. His glass eats light. Yours is the strangest light in the world.', 'worry'],
       ['caelum', 'He\'s moving, Thane. Vesper says the glass in the north is waking.', 'worry'],
       ['thane', 'Then he\'s looking for the two halves of the Accord stone\'s oldest text. The Dawn keeps them. The Dawn, God help us all, keeps them in a box under Rowan\'s bed.', 'fierce']]);
-    await partDone('THE LIBRARY'); S.ui.cine(false); await S.ui.fade(true); S.lib.armed = false; cpClear(); if ((puzQ().lib || 0) < 2) S.ui.toast('Somewhere on the top gallery, black glass still hides a door.');
+    await partDone('THE LIBRARY'); S.ui.cine(false); await S.ui.fade(true); S.lib.armed = false; if (St.libGlobe) S.gfx.scene.remove(St.libGlobe); cpClear(); if ((puzQ().lib || 0) < 2) S.ui.toast('Somewhere on the top gallery, black glass still hides a door.');
     toHub('jumpTether', 'library');
     await S.ui.page('THE LIBRARY', null, 'Black glass melts in her light. She knows what her paint is: a little of everyone\'s light, listening to her. And the Iron King is looking for the two halves of the oldest text. Next: the Tether, spoken.');
     location.reload();
