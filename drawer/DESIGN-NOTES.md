@@ -941,3 +941,10 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - A forced test ran every toy's jump attack, grab and throw with no errors.
   - All 11 games finish rounds (at 3× test speed: Fidget 17 s, Coaster Sumo 24 s, Stapler goes the full 45).
   - Joints hold, limbs stay attached, perks pass.
+
+## v4.4: glowing edges on every stage
+- Every fall-off stage now has a glowing yellow trim along its real edge: Spinning Fidget, Soap, Stapler Sumo, Glue Trap, King of the Mug (the saucer edge), Desk Fan Gale, Coaster Sumo, Drawer Quake, Pencil Fencing, Tape Roll Joust. Drawer Brawl already had its own trim and rails.
+- **How the edge is found:** from the middle, it steps out in 64 directions to where the game's edge distance reaches zero. Where a wall is in the way the line simply breaks.
+- **Height:** it sits on the stage's real surface, found by looking straight down.
+- **Moving stages:** the Fidget spins, Soap tilts and dissolves, Coaster Sumo shrinks and Drawer Quake tilts. These redraw the trim 4 times a second so it follows the edge.
+- **Pulse:** it pulses gently, and faster and brighter in the final ten seconds.

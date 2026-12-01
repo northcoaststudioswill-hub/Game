@@ -83,7 +83,7 @@ function runMinigame(id, seats, label) {
       const g = M.create(seats, teams); g.mid = id; window.__g = g; pickMod(g); modStart(g);
       if (PHYS_GAMES.has(id) && !g.pr && window.CANNON) physRunInit(g, { generic: true });   // real physics bodies (physrun.js) playMusic(miniSong(id)); IN_MINI = true; announce('Ready?', true);
       addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
-      dressArena(g); { const wt = g.world.tick; g.world.tick = dt => { if (wt) wt(dt); moodTick(g); }; }   // junk around the arena, lamp and final-10 light (dress.js)
+      dressArena(g); { const wt = g.world.tick; g.world.tick = dt => { if (wt) wt(dt); moodTick(g); edgeTick(g); }; }   // junk around the arena, lamp and final-10 light (dress.js)
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
