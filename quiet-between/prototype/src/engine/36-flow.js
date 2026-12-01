@@ -2,6 +2,7 @@
 function begin() {
   if (G.levelLoading) { G.beginQueued = true; return; } // a lifted level is still loading
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
+  SAVE.at = MISSION === 'run' || MISSION === 'daily' ? 'tug' : MISSION; saveGame(); // where Continue picks up
   if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox');

@@ -12,6 +12,19 @@ deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, s
 
 }
 $('start').disabled = false; $('start').textContent = MD.go;
+// ---- the main menu: Play or Continue, New game, Chapter select, Settings
+{ const hasSave = !!(SAVE.at || SAVE.coldOpen), T = $('title');
+  $('start').textContent = hasSave ? 'Continue' : 'Play'; $('tnew').hidden = !hasSave;
+  const focus = id => { if (window.QB_GP && QB_GP.GP.on) QB_GP.setFocus($(id) || null); };
+  $('tchap').onclick = () => { T.classList.add('chapters-open'); SFX.ui(); focus('tchapBack'); T.scrollTop = 0; };
+  $('tchapBack').onclick = () => { T.classList.remove('chapters-open'); SFX.ui(); focus('tchap'); };
+  $('tnew').onclick = () => { T.classList.add('confirming'); $('tconfirm').hidden = false; SFX.ui(); focus('tnewNo'); };
+  $('tnewNo').onclick = () => { T.classList.remove('confirming'); $('tconfirm').hidden = true; focus('tnew'); };
+  $('tnewYes').onclick = () => { try { localStorage.removeItem('qb-save'); localStorage.removeItem('qb-arrive'); sessionStorage.removeItem('qb-from-flash'); sessionStorage.setItem('qb-autostart', '1'); } catch (e) { }
+    if (location.hash && location.hash !== '#') location.hash = ''; else location.reload(); };
+  // after New game: straight into the opening, no second press
+  try { if (sessionStorage.getItem('qb-autostart')) { sessionStorage.removeItem('qb-autostart'); setTimeout(() => { if (G.phase === 'title') begin(); }, 300); } } catch (e) { }
+}
 // title: this mission's card, plus the chapter select
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;

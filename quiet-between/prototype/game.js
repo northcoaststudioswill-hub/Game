@@ -59,7 +59,7 @@ const MISSIONS = {
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Exile · First Salvage' },
 };
 // a new player starts with the cold open (Harbor, fifty days on), then the Ox; anyone who's seen it starts at the Ox
-const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() => { try { return JSON.parse(localStorage.getItem('qb-save') || '{}').coldOpen ? 'ox' : 'coldopen'; } catch (e) { return 'ox'; } })();
+const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() => { try { const s = JSON.parse(localStorage.getItem('qb-save') || '{}'); return MISSIONS[s.at] ? s.at : s.coldOpen ? 'ox' : 'coldopen'; } catch (e) { return 'ox'; } })(); // Continue goes to the last place she reached
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', FF = MISSION === 'coldopen' || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
@@ -1987,6 +1987,19 @@ deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, s
 
 }
 $('start').disabled = false; $('start').textContent = MD.go;
+// ---- the main menu: Play or Continue, New game, Chapter select, Settings
+{ const hasSave = !!(SAVE.at || SAVE.coldOpen), T = $('title');
+  $('start').textContent = hasSave ? 'Continue' : 'Play'; $('tnew').hidden = !hasSave;
+  const focus = id => { if (window.QB_GP && QB_GP.GP.on) QB_GP.setFocus($(id) || null); };
+  $('tchap').onclick = () => { T.classList.add('chapters-open'); SFX.ui(); focus('tchapBack'); T.scrollTop = 0; };
+  $('tchapBack').onclick = () => { T.classList.remove('chapters-open'); SFX.ui(); focus('tchap'); };
+  $('tnew').onclick = () => { T.classList.add('confirming'); $('tconfirm').hidden = false; SFX.ui(); focus('tnewNo'); };
+  $('tnewNo').onclick = () => { T.classList.remove('confirming'); $('tconfirm').hidden = true; focus('tnew'); };
+  $('tnewYes').onclick = () => { try { localStorage.removeItem('qb-save'); localStorage.removeItem('qb-arrive'); sessionStorage.removeItem('qb-from-flash'); sessionStorage.setItem('qb-autostart', '1'); } catch (e) { }
+    if (location.hash && location.hash !== '#') location.hash = ''; else location.reload(); };
+  // after New game: straight into the opening, no second press
+  try { if (sessionStorage.getItem('qb-autostart')) { sessionStorage.removeItem('qb-autostart'); setTimeout(() => { if (G.phase === 'title') begin(); }, 300); } } catch (e) { }
+}
 // title: this mission's card, plus the chapter select
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
@@ -3632,6 +3645,7 @@ if (TG) {
 function begin() {
   if (G.levelLoading) { G.beginQueued = true; return; } // a lifted level is still loading
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
+  SAVE.at = MISSION === 'run' || MISSION === 'daily' ? 'tug' : MISSION; saveGame(); // where Continue picks up
   if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox');
@@ -5890,7 +5904,8 @@ function activate(el) {
 function back(layer) {
   if (layer === $('panel')) { closePanel(); return; }
   if (layer === $('pause')) { setPaused(false); return; }
-  // choices, the title, the death and end screens: B does nothing there (there's no "back" from a choice that has to be made)
+  if (layer === $('title')) { if ($('title').classList.contains('chapters-open')) $('tchapBack').click(); else if ($('title').classList.contains('confirming')) $('tnewNo').click(); return; }
+  // choices, the death and end screens: B does nothing there (there's no "back" from a choice that has to be made)
 }
 
 // ---- every frame

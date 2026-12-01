@@ -105,7 +105,7 @@ export function build(ctx) {
   MWS.civs.filter(c => c.rescue).forEach((c, i) => USES.push({ id: 'civ' + i, get x() { return c.x; }, get z() { return c.z; }, r: 1.8,
     can: () => MWS.phase === 'rescue' || MWS.phase === 'seal' ? c.state === 'wait' && !mwPinned(c) && MWS.civs.filter(o => o.state === 'follow').length < 3 : false,
     use: () => { c.state = 'follow'; SFX.ui(); if (!MWS.beats.firstGrab) { MWS.beats.firstGrab = 1; say(L('TENDER', 'Hold my belt. Don\'t let go. Don\'t look at the hole.')); } say(L(c.name.toUpperCase(), c.grab)); } }));
-  $('start').textContent = MD.go;
+  // (the title's main button keeps the menu's Play / Continue label)
 
   }
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js

@@ -62,7 +62,8 @@ function activate(el) {
 function back(layer) {
   if (layer === $('panel')) { closePanel(); return; }
   if (layer === $('pause')) { setPaused(false); return; }
-  // choices, the title, the death and end screens: B does nothing there (there's no "back" from a choice that has to be made)
+  if (layer === $('title')) { if ($('title').classList.contains('chapters-open')) $('tchapBack').click(); else if ($('title').classList.contains('confirming')) $('tnewNo').click(); return; }
+  // choices, the death and end screens: B does nothing there (there's no "back" from a choice that has to be made)
 }
 
 // ---- every frame
