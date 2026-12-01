@@ -1,4 +1,4 @@
-# Hearthside
+# See One, Send One
 
 A cozy street game in the Sprouts TV world, played in the same real-time 3D as the Sprouts TV cutscenes. It uses the same software renderer, the same low-poly cast, and the same fog, lamps and dithering. The cutscenes are staged live on the street with the Sprouts TV caption strip.
 
@@ -172,3 +172,19 @@ On-screen prompts show the buttons for whatever you used last. Movement follows 
 - **Two players**: in split screen, the TV has KNOCKOUT: WILL VS ERIN. Each player fights on their own controller.
 - **The crew reacts** to supers from the couch; Marcus loses it at the HASBARA.
 - **Trash talk**: Marcus texts the chat after every match, win or lose.
+
+## Round 4: See One, Send One
+
+- **The name**: the game is now **SEE ONE, SEND ONE** (the folder and street are still called Hearthside).
+- **The opening**: a cold open in the slopverse. Will, Erin and Louie escape through a portal; Marcus and Derek drive the van through it at full speed; Sav beams down from the sky; the sprouts and Thornback fly in behind. They land on a street nobody knows. Louie claims a house, everybody picks one, and that night Marcus gives his speech on the couch. Then: back to normal.
+- **Meet the crew**: the first time you talk to someone, a short scene with a name card, their slopverse memory and what normal means to them now. Erin's plays the first morning (in two-player too).
+- **Direction**: what people want becomes a line at the bottom of the screen ("MARCUS WANTS: HELP ON A FLOW PROS JOB", with where). The phone's NORMAL app lists every want and checks them off. New features add a want with `addWant(id, text, doneTest, hint)` in `src/meet.js`. Turn the line off with Settings, TIPS.
+- **Louie's bowl** (at his bed): did he eat or not? He begs at a full bowl. Ask Erin, and she may or may not have fed him. Switch his food on food-switch days (three a week), or he won't touch it.
+- **Louie needs something**: Erin says so a couple of times a day. Check on him (talk to Louie); sometimes he really does.
+- **Reading**: use the couch after 6 PM: READ A BOOK, or READ WITH ERIN.
+- **Erin's flowers** grow out front, one more each day; every few days she finds a **baby sprout** to raise out back. When it's grown it joins the helpers.
+- **Marcus's gym** (inside his place): mash to lift, three sets of five. He talks the whole time. Five workouts and Will runs a little faster.
+- **Beats for Sav**: WILL-OS, MAKE A BEAT FOR SAV, then give the tape to Sav. Record him in his studio (press on the beat), and mix the files he sends every other day (WILL-OS, MIX SAV'S FILES).
+- **Good Homes**: Erin's car in the daytime, GOOD HOMES WITH ERIN. A bookshelf (you can read at it), a floor lamp, candles, a mirror, and more.
+- **Erin's humor**: HR jokes, sassy but firm, a good roast.
+- **Two players**: every feature from rounds 2 to 4 now runs in split screen. Before this, the split-screen loop skipped the per-frame features: the walking crew, favors, builds, rain, pitch nights and more.

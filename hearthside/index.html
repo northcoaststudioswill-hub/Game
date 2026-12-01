@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#06050c">
-<title>Hearthside</title>
+<title>See One, Send One</title>
 <style>
 :root{ --btn:#3a3050; --btn-lo:#231c33; --berry:#e23b5e; --berry-lo:#9c1f3c; }
 *,*::before,*::after{box-sizing:border-box}
@@ -730,7 +730,7 @@ function playerTick(dt){if(placeT>0)placeT-=dt;
  if(P.sit){if(pressed('b')||pressed('a')||mv.l>.5){standUp();SFX.back()}}
  else{
   if(mv.l<.1||inside())moveYaw=inside()?0:camYaw;const yaw=moveYaw; /* the stick keeps its meaning until you let go, even when the camera swings */const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?6.6:4.2)*(chill>0?.88:1)*(inside()?.85:1);
+  const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?6.6:4.2)*(chill>0?.88:1)*(inside()?.85:1)*(S.fit?1.06:1);
   if(mv.l>.1){tryMove(P,mx*sp*dt,mz*sp*dt);const ta=Math.atan2(mx,mz);let d=ta-P.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.ang+=d*Math.min(1,dt*12);P.walk+=dt*(P.run?1.5:1)*mv.l;P.mv=1}else P.mv=0;
   if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return true}
   if(doorGrace>0)doorGrace-=dt;
@@ -1014,7 +1014,7 @@ function drawActors(sc,o){/* people, dogs and Will */
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
   const sk=Q.sitK||0,ey=eyesOf(Q.who||'WILL');if(sk>.03){const gy=ins?0:c3G(Q.x,Q.z),sy=Q.sitY!==undefined?Q.sitY:(ins?.24:.14);c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:sk,y:lerp(gy,sy,sk),eyes:ey}))}else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0,eyes:ey}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
-function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'){renderSpecial(view);return}
+function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'||view.sc==='slop'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);
  if(sc==='out'){const want=nf>.5?1:0;if(!WORLD||worldNight!==want){buildWorld(want);worldNight=want}
   if(view.env)c3Env(view.env);else envAt(h);hook('env',view);const night=view.env?view.env==='night':nf>.5,nfx=view.env?(view.env==='night'?1:view.env==='dusk'?.5:0):nf;
@@ -1098,10 +1098,7 @@ function drawTitle(){const t=titleT,hh=19.2+Math.sin(t*.05-1.2)*2.2,a=.9+t*.06;
  if(!S){S=freshSave();S.min=hh*60;S._title=1}else if(S._title)S.min=hh*60;
  render3D({sc:'out',cam:[LANTERN[0]+Math.cos(a)*12.5,3.6+Math.sin(t*.23)*.5,LANTERN[1]+Math.sin(a)*12.5,LANTERN[0],2.4,LANTERN[1],56],hour:hh,stage:TITLE_CREW,t,o:{}});blit3D();
  if(t<.8)r('rgba(6,5,12,'+(1-t/.8).toFixed(2)+')',0,0,W,H);
- const T='HEARTHSIDE',sc=1.55,wT=tw(T,5)*sc;let cx=Math.round((W-wT)/2);
- for(let i=0;i<T.length;i++){const k=Math.max(0,Math.min(1,(t-.5-i*.1)/.35)),b=k<1?0:Math.max(0,Math.sin((t-.85-i*.1)*9))*Math.max(0,1-(t-.85-i*.1)*1.6)*6,y=Math.round(-60+(12+60)*k-b);
-  if(k>0){g.save();g.translate(cx,y);g.scale(sc,sc);text(T[i],1.5,1.5,5,'#281408',null);text(T[i],0,0,5,'#f8e060','#783010');g.restore()}cx+=tw(T[i],5)*sc}
- if(t>1.7){g.globalAlpha=Math.min(1,(t-1.7)/.5);ctext('A SPROUTS TV STORY',54,2,'#fff8e0','#181020');g.globalAlpha=1}
+ titleWords(t,6,1.2);
  if(menu)return drawMenu();
  if(!anyPressed){if(t>2.4&&((t*1.6)|0)%2)ctext(device==='pad'?'PRESS A':device==='touch'?'TAP TO START':'PRESS ANY KEY',H-44,3,'#ffffff','#181020');text('NORTH COAST STUDIOS',6,H-12,1,'#d8d4e8','#181020');return}
  const it=titleItems(),mw=120,mh=it.length*15+10,mx=Math.round(W/2-mw/2),my=Math.min(H-mh-22,74);
@@ -1480,6 +1477,7 @@ function renderSpecial(view){surfTown=view.sc==='town';try{renderSpecial0(view)}
 function renderSpecial0(view){c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;
  if(view.sc==='town'){const T=townMesh(),nt=view.env==='night'||view.env==='dusk';c3Env(view.env||'day');if(nt){for(const x of[-15,-3,9,15,21,27])c3Lamp(x,2.6,3.3,'#ffe0a0',4.5,1.1);townNight()}c3Cam(...view.cam);if(view.stage)view.stage(view.t||0);c3Sky(time);c3Show([],[T,c3D])}
  else if(view.sc==='set'){const E=c3Env(view.night?'night':'day');E.sky=[[14,10,22],[14,10,22]];E.fog=[14,10,22];E.fn=60;E.ff=200;E.stars=0;E.amb=view.night?[.3,.28,.36]:[.6,.56,.52];E.sun=view.night?[.12,.12,.18]:[.45,.42,.38];if(view.lamps)view.lamps();c3Cam(...view.cam);if(view.stage)view.stage(view.t||0);c3Sky(time);c3Show([],[c3D])}
+ else if(view.sc==='slop'){slopEnv();c3Cam(...view.cam);if(view.stage)view.stage(view.t||0);c3Sky(time);c3Show([],[c3D])}
  else{/* a dream: pink and gold, no ground to speak of (after Sprouts TV's c3Dream) */c3Env('gold');c3EN.sky=[c3C('#f078c0'),c3C('#f8e098')];c3EN.fog=c3C('#f8c8a8');c3EN.fn=14;c3EN.ff=60;c3EN.amb=[.8,.7,.7];
   c3Cam(...view.cam);for(let k=0;k<9;k++)c3Puff(-16+k*5+((time*.8)%5),-.6+(k%3)*1.1,-3+(k%4)*2.2,1.6+(k%3)*.5,.5);if(view.stage)view.stage(view.t||0);c3Sky(time);c3Show([],[c3D])}
  if(c3cx)c3cx.putImageData(c3im,0,0);}
@@ -3783,7 +3781,7 @@ function coopUpdate(dt){
   if(i){toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3)}
   if(fadeTo){fade+=dt*6;if(fade>=1)doGo()}else{if(fade>0)fade=Math.max(0,fade-dt*3);if(menu)updateMenu(dt);else if(talk)updateTalk(dt);else playerTick(dt)}
   if(!coop||!PLAYERS||state!=='play')return;if(ko||job||cut||ft)break}
- swapTo(0);useView(VIEWS.p1);tickClips(dt);achTick(dt);zoomTick(dt);updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
+ swapTo(0);useView(VIEWS.p1);tickClips(dt);achTick(dt);zoomTick(dt);hook('tick',dt);if(cut||ft||ko||job)return;updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
 
 /* ---------- drawing the split: each half is a whole small screen for that player ---------- */
 function drawSplit(dt){const BW=W,BH=H,vert=BH>=240;rq.half=0;
@@ -4715,34 +4713,270 @@ on('koTick',(m,G)=>{if(G.scr==='fight'){koResSeen=false;return}if(G.scr!=='res'|
 ACH.push(['HASBARA','Land the Hasbara',()=>!!(S.stats.hasbara),15]);
 on('koTick',()=>{if(koHas&&!S.stats.hasbara)S.stats.hasbara=1});
 /* =====================================================================
-   THE OPENING: a tour of the street as it is now, shot by shot, in the
-   same live 3D and captions as the Sprouts TV cutscenes.
+   MEET THE CREW and BACK TO NORMAL.
+   The first time you talk to each person after landing, a short scene: a
+   name card, their one line about the slopverse, and what "normal" means to
+   them now. Those wants become the game's direction: a line at the bottom
+   of the screen points at the next thing somebody wants, and the phone's
+   NORMAL app lists them all. New features hook in by adding a want:
+   addWant(id, text, doneTest, hint).
+   Erin's scene plays the first morning, so you always know where to start.
+   ===================================================================== */
+const WANTS={};
+function addWant(id,t,done,hint){(WANTS[id]||(WANTS[id]=[])).push({t,done,hint});}
+const MEET={
+ ERIN:{sub:"WILL'S PARTNER. GARDENER. READER. WILL ROAST YOU, LOVINGLY.",
+  mem:"The slopverse? My flowers grew teeth. Louie's bowl was always full and he still begged. So, honestly, same as here.",
+  want:["Normal, for me: a garden. Good Homes on the weekend. A book on the couch.","And Louie's bowl. Which is a daily battle. He says he didn't eat. He ate."],
+  end:"Go say hi to everybody. They're figuring it out too. ...And Will? Check Louie's bowl."},
+ MARCUS:{sub:'PLUMBER. BUSINESSMAN. SUPERVISOR. SIX DOGS.',mem:"Slopverse, bro? Pipes went everywhere and nowhere. I unclogged a cloud. It was a J of a cloud.",
+  want:["Normal: Flow Pros. Real jobs. My gym in the garage. Pitch nights on your porch.","And when I FaceTime, you pick up. Every time. That's the rule."],end:"I supervise. You know this."},
+ DEREK:{sub:'DRIVES THE VAN.',mem:"...The van was a different color every second. I didn't mind.",want:["Normal: the van. Parked. Hang out in it sometime."],end:"Seats are good."},
+ SAV:{sub:'REALTOR. MUSICIAN. A NORMAL GUY.',mem:"In the slopverse I sold a house that was also a horse. Never again.",
+  want:["Normal: showings in the morning, the studio at night. You make beats? Bring me beats. I pay. Real money.","And I need somebody to record me. And mix my files. You good? For real?"],end:"Hydrate."},
+ RANGER:{sub:'LIVES BY THE WOODS. WAS HERE FIRST.',mem:"I wasn't in any slopverse. You all fell out of the sky. Onto my street. At breakfast.",want:["Normal: quiet. The fire's lit after dark. Come sit.","Be kind to the sprouts. They followed you here."],end:"...Welcome, I guess."},
+ THORNBACK:{sub:'VERY OLD. VERY WARM. VERY ASLEEP.',mem:"...I flew through the light behind the little ones. It was bright. I would like to sleep now.",want:["Keep the Lantern warm, little keeper. Visit me at night."],end:"...zzz."},
+ MAMA:{sub:'UP SINCE FOUR.',mem:"The slopverse? I had a roommate there too. Somehow she was worse. No. Same. She's the same.",want:["Normal: coffee. MY order. Remember it. Make it right."],end:"I have been up since four."},
+ RUBY:{sub:'BOSS OF THE HOUSE.',mem:"I liked the slop. It was SOFT.",want:["FIND MY CARS. They're red. They're MINE."],end:"NO NAP!"}};
+/* what everyone wants (each points at something to do) */
+const st=k=>(S.stats[k]||0);
+addWant('ERIN','Plant and harvest something out back',()=>!!(S.garden&&S.garden.total),"THE GARDEN BEDS, BEHIND THE HOUSE");
+addWant('ERIN',"Check Louie's food bowl",()=>st('bowl')>=1,"LOUIE'S BED, BY THE DOOR");
+addWant('ERIN','Cook something together',()=>st('cooks')>=1,'THE KITCHEN COUNTER');
+addWant('ERIN','Read with her on the couch',()=>st('read')>=1,'THE COUCH, EVENINGS');
+addWant('ERIN','Go to Good Homes with her',()=>st('goodhomes')>=1,"ERIN'S CAR, DAYTIME");
+addWant('MARCUS','Help on a Flow Pros job',()=>st('jobs')>=1,"THE VAN, 9 AM TO 4 PM");
+addWant('MARCUS','Work out in his garage gym',()=>st('gym')>=1,"MARCUS'S PLACE");
+addWant('MARCUS','Answer his FaceTime',()=>st('calls')>=1,'WHEN IT RINGS, PRESS '+'A');
+addWant('MARCUS','Go to a pitch night',()=>st('pitches')>=1,'YOUR PORCH, 7 PM, EVERY 5 DAYS');
+addWant('DEREK','Hang out in the van',()=>!!(S.seshSpots&&(S.seshSpots.VAN||S.seshSpots.VANLATE)),"DEREK'S LOT, EVENINGS");
+addWant('SAV','Visit his place',()=>!!S.seen.savHouse,'THE WEST END OF THE STREET');
+addWant('SAV','Sell him a beat',()=>st('beatsSold')>=1,"MAKE ONE ON WILL'S COMPUTER");
+addWant('SAV','Record him in his studio',()=>st('recorded')>=1,"SAV'S STUDIO, EVENINGS");
+addWant('SAV','Mix his files',()=>st('mixed')>=1,"WILL'S COMPUTER, WHEN HE SENDS THEM");
+addWant('RANGER','Sit by his fire after dark',()=>st('fire')>=1,"RANGER'S YARD, AFTER 5 PM");
+addWant('RANGER','Pet a sprout',()=>st('sproutPets')>=1,'THE MEADOW, OR BY THE LANTERN');
+addWant('THORNBACK','Visit him at night',()=>st('thornNight')>=1,'THE LANTERN, AFTER 5 PM');
+addWant('MAMA','Make her coffee the right way',()=>st('coffeeRight')>=1,'ASK HER ORDER, THEN THE KITCHEN');
+addWant('RUBY',"Find one of her toy cars",()=>st('cars')>=1,'AROUND THE HOUSE AND YARD');
+function openWants(){const out=[];for(const id of Object.keys(MEET))if((S.met||{})[id])for(const w of WANTS[id]||[]){let ok=false;try{ok=w.done()}catch(e){}if(!ok)out.push({id,...w})}return out;}
+/* counters the wants need */
+const fire0=interact2;interact2=function(n){const o=n&&n.o;if(o&&o.k==='fire'&&hour()>=17)S.stats.fire=st('fire')+1;return fire0(n)};
+on('bud',()=>{S.stats.sproutPets=st('sproutPets')+1});
+on('talk',id=>{if(id==='THORNBACK'&&hour()>=17)S.stats.thornNight=st('thornNight')+1});
+on('give',(id,item)=>{if(id==='MAMA'&&item==='coffee'&&S.coffeeKind===mamaOrder())S.stats.coffeeRight=st('coffeeRight')+1;return false});
+/* ---------- the meet scenes ---------- */
+function meetScene(id,after){const M=MEET[id];(S.met||(S.met={}))[id]=1;const n=npc[id],sc=n?n.sc:P.scene,x=n?(n.seat?n.seat[0]:n.x):P.x,z=n?(n.seat?n.seat[1]:n.z):P.z,a=Math.atan2(P.x-x,P.z-z)||0;
+ const a2=a+1.05;if(n&&!n.seat){n.ang=a+.5;n.mv=0;n.route=[]}const thorn=id==='THORNBACK',tx=thorn?THORN[0]:x,tz=thorn?THORN[1]:z,d=thorn?6:2.5,y0=thorn?1.6:1.4,ex=tx+Math.sin(a2)*d,ez=tz+Math.cos(a2)*d;
+ const cam=k=>t=>[ex+Math.cos(a2)*(k?.5:-.3)+t*.05,y0+(k?.1:.3),ez-Math.sin(a2)*(k?.5:-.3),tx,thorn?1.4:1.15,tz,thorn?48:42];
+ const sh=(w,s,k,card)=>({cap:[w,s],sc:sc==='away'?'out':sc,cam:cam(k),nameCard:card?{n:id,sub:M.sub}:null,thornUp:thorn?1:undefined});
+ cut=mkCut([sh(id,pick(GREET[id]||['Hey.']),0,1),sh(id,M.mem,1),...M.want.map((s,i)=>sh(id,s,i%2)),...(id==='ERIN'?[sh('WILL',"And dabs.",1),sh('ERIN',"And dabs. Sure. ...That's going in your file, by the way. HR has been notified. HR is me.",0)]:[]),sh(id,M.end,1)],
+  ()=>{addHeart(id,1);toast(id+' WANTS: '+(WANTS[id]||[]).map(w=>w.t.toUpperCase()).slice(0,1).join(''));later(()=>toast('SEE EVERYTHING ON YOUR PHONE: NORMAL'),1500);if(after)after()});}
+on('cutFrame',s=>{if(!s.nameCard)return;const c=cut;if(c.t>3.2)return;const al=Math.min(1,c.t/.4,(3.2-c.t)/.5);g.globalAlpha=al;const nm=s.nameCard.n,w=Math.max(tw(nm,4)+20,tw(s.nameCard.sub,1)+20);
+ r('rgba(6,5,12,.82)',8,10,w,40);r(WHO[nm]||'#f8e060',8,10,4,40);text(nm,18,13,4,WHO[nm]||'#f8e060','#181020');text(s.nameCard.sub,18,36,1,'#fff8e0',null);g.globalAlpha=1;});
+const talkTo2=talkTo;talkTo=function(id){if(MEET[id]&&!(S.met||{})[id]&&S.seen.opening&&!asleep(id,hour())){hook('talk',id);if(!S.talked[id]){S.talked[id]=1}meetScene(id);return}talkTo2(id)};
+/* Erin's scene plays the first morning (in two-player mode too, where Erin is a player) */
+on('tick',()=>{if(S.seen.opening&&!(S.met||{}).ERIN&&!cut&&!modalOn()&&S.min>=8*60+6){if(coop||P.scene==='in:home')erinMorning()}});
+function erinMorning(){S.met=S.met||{};S.met.ERIN=1;const M=MEET.ERIN,st2=t=>{c3Person(2.3,1.3,.63,Object.assign({},C3ERIN,{arm:.4+Math.sin(t*2)*.2}));c3Person(3.9,1.1,-1.9,Object.assign({},WILL_LOOK,{eyes:'sleepy'}));c3Dog(1.3,5.4,.4,{sit:1,up:.4,band:DOGS[0].band})},
+  cam=t=>[4.6,1.9,4.6,2.8,1,1.6,46],close=t=>[3.4,1.3,2.9,2.3,1.25,1.3,42],sh=(w,s,c,card)=>({cap:[w,s],sc:'in:home',cam:c||cam,stage:st2,nameCard:card?{n:'ERIN',sub:M.sub}:null});
+ cut=mkCut([sh('',"The next morning. Same street. Same house. Somehow it already feels like theirs.",cam),sh('ERIN',"Morning. Coffee's on. We live here now, apparently.",close,1),sh('ERIN',M.mem,close),...M.want.map(s=>sh('ERIN',s,close)),sh('WILL',"And dabs."),sh('ERIN',"And dabs. Sure. ...That's going in your file, by the way. HR has been notified. HR is me.",close),
+  sh('ERIN',"Everybody on this street is figuring out normal. Go say hi. They'll tell you what they want."),sh('ERIN',M.end,close)],()=>{addHeart('ERIN',1);toast('TALK TO EVERYONE. THEY WILL TELL YOU WHAT NORMAL MEANS TO THEM.')});}
+/* ---------- the direction line, and the NORMAL app ---------- */
+function nextWant(){const L=openWants();if(!L.length){const unmet=Object.keys(MEET).filter(id=>!(S.met||{})[id]&&id!=='MAMA'&&id!=='RUBY'&&!(coop&&id==='ERIN'));if(unmet.length)return{id:null,t:'Meet '+unmet[0][0]+unmet[0].slice(1).toLowerCase(),hint:'SAY HI. THEY WILL TELL YOU WHAT THEY WANT.'};return null}return L[(S.day+((time/40)|0))%Math.min(3,L.length)];}
+on('overlay',()=>{if(!opts.tips||talk||menu||ring||P.deco||P.place||!S.seen.opening)return;if(!coop&&typeof tutStep==='function'&&tutStep())return;const w2=nextWant();if(!w2)return;
+ const msg=(w2.id?w2.id+' WANTS: ':'')+w2.t.toUpperCase(),hint=w2.hint||'',x0=coop?54:4,wMax=W-x0-4,w=Math.min(wMax,Math.max(tw(msg,1),tw(hint,1))+14),x=coop?x0:Math.round(W/2-w/2),y=H-27;
+ r('rgba(6,5,12,.78)',x,y,w,24);r(w2.id?WHO[w2.id]:'#78e0c8',x,y,2,24);const k=Math.min(1,(w-12)/tw(msg,1)),k2=Math.min(1,(w-12)/Math.max(1,tw(hint,1)));
+ g.save();g.translate(x+7,y+1);g.scale(k,1);text(msg,0,0,1,'#fff8e0',null);g.restore();g.save();g.translate(x+7,y+12);g.scale(k2,1);text(hint,0,0,1,'#a8a0b8',null);g.restore()});
+PTABS.push('NORMAL');
+on('phoneUpdate',m=>{if(PTABS[m.tab]!=='NORMAL')return false;if(pressed('down'))m.scroll=(m.scroll||0)+1;if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return true});
+on('phoneDraw',(m,x,y,w,h,top,bot)=>{if(PTABS[m.tab]!=='NORMAL')return false;const TH=phoneTheme(),rows=[['h','BACK TO NORMAL']];
+ for(const id of Object.keys(MEET)){if(!(S.met||{})[id]){rows.push(['u',id+': NOT MET YET']);continue}rows.push(['p',id]);for(const w2 of WANTS[id]||[]){let ok=false;try{ok=w2.done()}catch(e){}rows.push([ok?'d':'t',(ok?'[x] ':'[ ] ')+w2.t])}}
+ const n=Math.floor((bot-top-4)/10),sc=clamp(m.scroll||0,0,Math.max(0,rows.length-n));m.scroll=sc;rows.slice(sc,sc+n).forEach(([t,s],i)=>text(s,x+(t==='t'||t==='d'?14:10),top+2+i*10,1,t==='h'?TH.ac:t==='p'?(WHO[s]||'#fff'):t==='d'?'#58d878':t==='u'?'#6a6078':'#fff8e0',null));
+ if(rows.length>n)text(sc+n<rows.length?'v MORE':'^',x+w-40,bot-10,1,TH.ac,null);return true});
+/* Erin's humor: HR jokes, sassy but firm, a good roast */
+LINES.ERIN.d.push("Will. That's a write-up. I'm writing you up. HR is me.","Marcus, babe, I say this with love: no.","You look nice today. Suspicious. What did you do.","Louie needs something. I don't know what. Go find out.","I'm not mad. I'm just going to say it one more time, slower.");
+LINES.ERIN.e.push("Okay, I'm reading. If you talk to me I will put you in the book. As a villain.","That outfit's a choice. I support you. It's a choice.");
+LINES.ERIN.c.push("You're so red. You look like a tomato that got a promotion.","Babe. You sent too big of one. I'm filing a report.");
+ACH.push(['NEW NEIGHBORS','Meet the whole crew',()=>Object.keys(MEET).every(id=>(S.met||{})[id]),25],['BACK TO NORMAL',"Do everything everyone wants",()=>Object.keys(MEET).every(id=>(S.met||{})[id])&&!openWants().length,100]);
+/* =====================================================================
+   ROUND 4 ACTIVITIES
+   Louie's food bowl (did he eat or not? he begs at a full bowl; switch his
+   food three times a week), Erin telling Will that Louie needs something
+   (even when he doesn't), reading on the couch, Erin's flowers out front
+   and the baby sprouts she raises, Marcus's garage gym, Will making beats
+   to sell to Sav (plus recording Sav and mixing his files), and Good Homes,
+   Erin's favorite home store. All of it works for both players.
+   ===================================================================== */
+/* ---------- Louie's food bowl ---------- */
+const FOODS=['CHICKEN PATE','SALMON','TURKEY & PEAS'],switchDay=d=>[1,3,5].includes(d%7);
+on('day',()=>{const B=S.bowl||(S.bowl={food:0});B.level=Math.random()<.4?.3:0;B.fedBy=null;B.switched=false;B.checks=0;});
+on('load',()=>{if(!S.bowl)S.bowl={food:0,level:0,fedBy:null,switched:false,checks:0}});
+function dogbedPos(){const db=HB.home.furn.find(f=>f[0]==='dogbed');return db?[db[1]+.55,db[2]-.35]:[1.75,5.75];}
+on('drawActors',sc=>{if(sc!=='in:home'||!S.bowl)return;const [x,z]=dogbedPos();c3Push();c3T(x,0,z);c3Cyl(8,.17,.21,0,.1,'#e8e8f0','#ffffff');if(S.bowl.level>0)c3Cyl(8,.15,.15,.08,.08+.03*S.bowl.level,FOODS[S.bowl.food]==='SALMON'?'#e88868':FOODS[S.bowl.food]==='TURKEY & PEAS'?'#b88850':'#a86838','#c89060');c3Pop()});
+feedLouie=function(){const B=S.bowl,L=dogs[0],h=hour(),full=B.level>.6,stale=switchDay(S.day)&&!B.switched;B.checks++;S.stats.bowl=(S.stats.bowl||0)+1;
+ const look=full?"The bowl is full. Louie is staring at it like it's empty.":B.level>.2?"The bowl is... half? Did he eat? Did he eat half? Nobody knows.":"The bowl is empty. Licked clean. Or never filled. Unclear.";
+ const O=[{l:'FILL THE BOWL',r:FOODS[B.food],f:()=>fillBowl()},{l:'HE ATE. HE IS FINE.',f:()=>{L.say={s:'...',t:2};say(null,pick(["Louie lies down in front of the bowl. He will wait. He has time.","Louie looks at you. Then at the bowl. Then at you. Longer this time."]))}},
+  {l:'ASK ERIN IF SHE FED HIM',f:()=>say('ERIN',B.fedBy==='ERIN'?pick(["I fed him at eight. He's lying. He's a liar, Will.","Yes. YES. He had a full bowl. Look at him. He knows what he's doing."]):pick(["I thought YOU fed him.","...Did I? I think I did. I don't know. He looks hungry. He always looks hungry."]))}];
+ if(switchDay(S.day)&&!B.switched)O.splice(1,0,{l:'SWITCH HIS FOOD',r:FOODS[(B.food+1)%3],f:()=>{B.food=(B.food+1)%3;B.switched=true;B.level=1;SFX.ok();toast('SWITCHED TO '+FOODS[B.food]+'. LOUIE INSPECTS IT.');feedDone()}});
+ say(null,[look,stale?"It's a food-switch day. Louie can tell. He won't touch yesterday's flavor.":"Louie is sitting next to it. Begging. Professionally."]);talk.then=()=>choose("LOUIE'S BOWL",O);};
+function fillBowl(){const B=S.bowl,L=dogs[0];if(switchDay(S.day)&&!B.switched){say(null,"You fill it. Louie sniffs it. It's the old flavor. It's a switch day. He walks away, offended.");L.say={s:'-_-',t:2.4};return}
+ if(B.level>.6){say(null,"You top off a full bowl. Louie eats one bite, then begs for more. Erin sees this. Erin says nothing. Erin's face says everything.");B.level=1;L.say={s:'more.',t:2};return}
+ B.level=1;B.fedBy=P.who||'WILL';SFX.ok();feedDone();}
+function feedDone(){const L=dogs[0];if(!S.talked.pate&&hour()<11){S.talked.pate=1;bumpDog(L,1);toast('LOUIE ATE. HE ALLOWS YOU TO LIVE HERE.')}else toast('LOUIE ATE. THEN HE BEGGED. THEN HE ATE.');L.say={s:'nom',t:2};const [x,z]=dogbedPos();L.x=x-.3;L.z=z+.2;L.hold=3;later(()=>{if(S.bowl)S.bowl.level=Math.max(0,S.bowl.level-.6)},6000);}
+on('tick',dt=>{const L=dogs[0];if(P.scene!=='in:home'||L.scene!=='in:home'||!S.bowl||L.say||L.nap||L.couch)return;if(Math.random()<dt*.04)L.say={s:S.bowl.level>.6?'(begs at full bowl)':'*stares at bowl*',t:2.4}});
+/* ---------- "Louie needs something" ---------- */
+const NEEDS=['water','a walk','his blanket','to go out','a treat','his squeaky toy','to be told he is handsome'];
+on('tick',()=>{const h=hour();if(S.needT===undefined)S.needT=R(10,18);if(S.need||h<S.needT||!(S.met||{}).ERIN)return;if(S.talked.need>=2)return;S.talked.need=(S.talked.need||0)+1;S.needT=h+R(3,6);S.need={what:pick(NEEDS),real:Math.random()<.45};
+ if(erinHome()||people(P.scene).some(n=>n.id==='ERIN')||coop)toast('ERIN: "LOUIE NEEDS '+S.need.what.toUpperCase()+'."');else chatPost('ERIN','louie needs '+S.need.what+'. i can tell');});
+on('day',()=>{S.need=null;S.needT=R(10,18)});
+on('dog',d=>{if(d.id!=='louie'||!S.need)return false;const n=S.need;S.need=null;if(n.real){bumpDog(d,1);addHeart('ERIN',1);d.say={s:'<3',t:2};say(null,"He did need "+n.what+". Erin was right. Erin is always right. Erin will tell you this later.")}
+ else{d.say={s:'-_-',t:2.4};say(null,"He did not need "+n.what+". He needed nothing. He is fine. He looks at you like YOU need something.");later(()=>{if(erinHome()||coop)say('ERIN',"He needed you to check. That's what he needed. Write that down.")},400)}return true});
+/* ---------- reading on the couch ---------- */
+HOOKS.use.unshift(o=>{if(o.k!=='couch'||o.noRead||hour()<18||(o.h&&!o.h.home)||P.sit)return false;const e=npc.ERIN,with2=(e&&e.sc==='in:home'&&onCouch(e))||coop;
+ choose('THE COUCH',[{l:'SIT',f:()=>{hookAny('use',Object.assign({},o,{noRead:1}))}},{l:with2?'READ WITH ERIN':'READ A BOOK',f:()=>readNight(with2)}]);return true});
+function readNight(with2){S.stats.read=(S.stats.read||0)+1;S.min+=45;if(with2)addHeart('ERIN',1);const book=t=>{c3Push();c3T(2.8,.78,2.75);c3RZ(.3);c3Box(-.02,-.09,-.13,.02,.09,.13,'#c04848','#e07070');c3Pop();c3Push();c3T(2.8,.78,3.6);c3RZ(.3);c3Box(-.02,-.09,-.13,.02,.09,.13,'#3878d0','#78b0f0');c3Pop()};
+ const st=t=>{couchStage(HB.home,with2?['ERIN']:[],{up:()=>-.25})(t);book(t)},cam=t=>[1.2,1.6,4.8,3.2,.9,3.2,44],sh=(w,s)=>({cap:[w,s],sc:'in:home',night:1,cam,stage:st});
+ cut=mkCut(with2?[sh('',"Reading night. Erin's on her third book this week. Will is on page four. Of the same book. Since Tuesday."),sh('ERIN',pick(["If you keep looking at me instead of your book I'm putting you in this one. As the villain.","This main character is a lot like you. He's also a J.","Shh. It's the good part. ...Okay, you can talk now. No. Shh."])),sh('',"Louie falls asleep across both of your feet. Nobody turns a page for a while.")]
+  :[sh('',"You read for a while. Louie reads over your shoulder. He does not like the ending.")]);}
+/* ---------- Erin's flowers out front, and the baby sprouts she raises ---------- */
+on('day',()=>{if(!(S.met||{}).ERIN)return;S.erinFl=Math.min(10,(S.erinFl||0)+1);if(S.day%4===1&&(S.babies||[]).filter(b=>b.st<2).length<2){(S.babies||(S.babies=[])).push({ty:RI(0,5),born:S.day,st:0,x:R(-1.4,4),z:R(-17.2,-15.6)});later(()=>toast('ERIN FOUND A BABY SPROUT. SHE IS RAISING IT OUT BACK.'),2400)}
+ for(const b of S.babies||[])if(b.st<2&&S.day-b.born>=2*(b.st+1))b.st++;});
+on('drawOut',near=>{if(!S)return;const n=S.erinFl||0;for(let i=0;i<n;i++){const x=-.6+i*.62,z=-4.95;if(!near(x,z)||Math.abs(x-2)<.6)continue;c3Box(x-.04,0,z-.04,x+.04,.3,z+.04,'#2c8030');c3Push();c3T(x,.34,z);c3Ball(.09,.07,.09,['#f8a0c8','#f8e060','#ffffff','#a070e8','#f85888'][i%5],'#ffffff',5,2);c3Pop()}
+ for(const b of S.babies||[]){if(b.st>=3||!near(b.x,b.z))continue;c3Sprout(b.x+Math.sin(time*.7+b.born)*.3,b.z,b.ty,{stage:b.st,ang:time*.5+b.born,hop:Math.abs(Math.sin(time*3+b.born))*.06})}});
+on('objsOut',out=>{for(const [i,b] of (S.babies||[]).entries())if(b.st<3)out.push({k:'baby',x:b.x,z:b.z,r:.9,label:b.st>=2?'BABY SPROUT (GROWN!)':'BABY SPROUT',bi:i})});
+on('use',o=>{if(o.k!=='baby')return false;const b=S.babies[o.bi];if(b.st>=2){b.st=3;buds.push({type:b.ty,x:b.x,z:b.z,hx:b.x,hz:b.z,t:1,ang:0,hop:.5,a:buds.length,heart:1.4,follow:20,mv:0});S.stats.raised=(S.stats.raised||0)+1;addHeart('ERIN',1);toast('THE SPROUT IS ALL GROWN UP. IT JOINS THE HELPERS.');SFX.heart();return true}
+ SFX.pluck();heartFx(b.x,.6,b.z);say(erinHome()||coop?'ERIN':null,erinHome()||coop?pick(["Don't squeeze it. It's a baby. Gentle. GENTLE.","She's growing so fast. She's two days old. That's fast for a sprout, I looked it up.","That one's my favorite. Don't tell the others."]):'The baby sprout boops your finger.');return true});
+on('blocked',(x,z)=>false);
+/* ---------- Marcus's garage gym ---------- */
+const GYM=[7.2,2];
+on('room',(h,coll,night)=>{if(h.id!=='marcus')return;c3Box(GYM[0]-.9,.4,GYM[1]-.25,GYM[0]+.9,.5,GYM[1]+.25,'#383848','#585868');for(const s of[-1,1])c3Box(GYM[0]+s*.8-.05,0,GYM[1]-.2,GYM[0]+s*.8+.05,.4,GYM[1]+.2,'#202028');
+ for(const s of[-1,1])c3Box(GYM[0]-.75+s*0,0,GYM[1]-.55+(s>0?0:0),GYM[0]-.65,1.1,GYM[1]-.45,'#888898');c3Push();c3T(GYM[0],1.05,GYM[1]-.5);c3RZ(1.5708);c3Cyl(6,.03,.03,-1.1,1.1,'#c8c8d8','#ffffff');for(const s of[-1,1]){c3Push();c3T(0,s*.95,0);c3Cyl(8,.24,.24,-.06,.06,'#202028','#484858');c3Pop()}c3Pop();
+ coll.push([GYM[0]-.95,GYM[1]-.6,GYM[0]+.95,GYM[1]+.3]);});
+on('objsIn',(h,out)=>{if(h.id==='marcus')out.push({k:'gym',x:GYM[0],z:GYM[1]+.9,r:1.2,label:'WORK OUT',h})});
+let gym=null;
+on('use',o=>{if(o.k!=='gym')return false;if(S.talked.gym){say('MARCUS',"Rest day, bro. Muscles grow when you rest. I read that. On a can.");return true}gym={rep:0,set:0,p:0,t:0,line:"Alright. Bench. I spot. You lift. I talk. That's the arrangement."};menu={k:'gym'};SFX.ok();return true});
+const GYM_TALK=["You got this. You don't got this. You got this.","Breathe, bro. Not like that. Like a plumber.","This is light weight. This is like a pipe wrench.","See one, send one. Lift one, send one.","I'm touching the bar. I'm barely touching it. I'm doing most of it.","Bro, your form is a crime scene.","LIGHT WEIGHT, BABY. That's a Flow Pros saying now."];
+on('menu',m=>{if(m.k!=='gym')return;const G2=gym;G2.t+=1/60;G2.p=Math.max(0,G2.p-.006);if(pressed('a')){G2.p+=.085;snd(R(140,200),.04,90,'square',.02)}if(pressed('b')||pressed('menu')){menu=null;gym=null;say('MARCUS',"Quitting? Bro. ...Okay, water break. That's allowed.");return}
+ if(((G2.t*.35)|0)!==G2.lt){G2.lt=(G2.t*.35)|0;G2.line=pick(GYM_TALK)}
+ if(G2.p>=1){G2.p=0;G2.rep++;SFX.blip();if(G2.rep>=5){G2.rep=0;G2.set++;SFX.ok();G2.line=G2.set>=3?"THAT'S THREE SETS. That's a workout. I supervised all of it.":"Set "+G2.set+". Rest. Not too long. That's too long."}
+  if(G2.set>=3){menu=null;gym=null;S.talked.gym=1;S.stats.gym=(S.stats.gym||0)+1;S.min+=60;addHeart('MARCUS',1);if(S.stats.gym===5){S.fit=1;toast('5 WORKOUTS. WILL RUNS A LITTLE FASTER NOW. MARCUS TAKES CREDIT.')}else toast('WORKOUT DONE ('+S.stats.gym+'). MARCUS IS PROUD. HE WILL NOT SAY IT.');jCall('lifted like a J')}}});
+on('drawMenu',m=>{if(m.k!=='gym')return false;const G2=gym;render3D({sc:'in:marcus',cam:[GYM[0]+1.8,1.5,GYM[1]+2.2,GYM[0],.6,GYM[1],46],stage:t=>{c3Person(GYM[0],GYM[1],Math.PI/2,Object.assign({},WILL_LOOK,{y:.55,lie:1,arms:1.4+G2.p*.6}));c3Person(GYM[0]-1.25,GYM[1]+.2,Math.PI/2,Object.assign({},C3MARC,{arms:.7+Math.sin(time*6)*.1,arm:.6}));DOGS.slice(1,3).forEach((d,i)=>c3Dog(GYM[0]-2.2+i*.5,GYM[1]+1.4,2,{y:0,col:d.col,col2:d.col2,band:d.band,s:d.s,sit:1,up:.3}))}});blit3D();
+ const bx=W/2-60,by=H-BOT-24;r('rgba(6,5,12,.8)',bx-4,by-4,128,20);r('#383048',bx,by,120,10);r('#e88020',bx,by,120*Math.min(1,G2.p),10);text('MASH '+gl('a')+'  SET '+(G2.set+1)+'/3  REP '+(G2.rep+1)+'/5',bx,by+10,1,'#fff8e0',null);caption('MARCUS',G2.line,99);return true});
+/* ---------- Will's beats for Sav: make and sell, record him, mix his files ---------- */
+ITEMS.beattape={n:'BEAT TAPE',c:'#22344e',gift:0,desc:"A beat you made on Will's computer. Sell it to Sav."};
+const startBeat0=startBeat;startBeat=function(will){startBeat0();if(will){beat.will=1;beat.say="Your beat. Sav pays more for the real ones. Not the slop ones."}};
+const finishBeat0=finishBeat;finishBeat=function(){const b=beat;if(!b||!b.will)return finishBeat0();const g2=b.g,n=g2.flat().filter(Boolean).length,rows=g2.filter(r2=>r2.some(Boolean)).length;const score=clamp(3+rows+(g2[0][0]?1:0)+(g2[1][2]||g2[1][6]?1:0)+(n>=8&&n<=18?1:0)-(n>22?2:0),2,10);
+ menu=null;beat=null;give('beattape');(S.tapes||(S.tapes=[])).push(score);S.min+=40;toast('BEAT SAVED TO A TAPE ('+score+'/10). GIVE IT TO SAV.');};
+on('give',(id,item)=>{if(item!=='beattape')return false;if(id!=='SAV'){say(id,id==='MARCUS'?"Bro, I'm not a music guy. I'm a pipe guy. Give it to Sav.":"Give that to Sav. He's the music guy.");return true}
+ take('beattape');const sc=(S.tapes||[5]).shift()||5,pay=sc*4;S.shek+=pay;S.stats.beatsSold=(S.stats.beatsSold||0)+1;addHeart('SAV',1);
+ say('SAV',sc>=8?"Bro. This is real. This isn't slop. I'm buying it. "+pay+" shekels. Don't tell Marcus, he'll want a cut.":sc>=5?"It's solid. I'll take it. "+pay+" shekels. I'll put it under a listing video.":"It's a start. I'll take it. "+pay+" shekels. Everybody's first ones are like that. Hydrate.");return true});
+const openPC2=openPC;openPC=function(){openPC2();if(menu&&menu.k==='choice'){const O=menu.opts,last=O.length-1;O.splice(last,0,{l:'MAKE A BEAT FOR SAV',r:'BEAT TAPE',f:()=>startBeat(1)});
+ if(S.savFiles===S.day||S.savFiles===S.day-1)O.splice(last+1,0,{l:"MIX SAV'S FILES",r:'NEW!',off:S.talked.mixed?'ALREADY MIXED TODAY':0,f:startMix})}};
+on('tick',()=>{if(!(S.met||{}).SAV||S.day%2||S.talked.savFilesChat||hour()<11)return;S.talked.savFilesChat=1;S.savFiles=S.day;chatPost('SAV','sent u some stems. vocals, beat, bass. mix em? i pay');});
+let mix=null;
+function startMix(){mix={i:0,v:[RI(1,9),RI(1,9),RI(1,9)],tg:[RI(3,8),RI(3,7),RI(2,7)]};menu={k:'mix'};SFX.ok();}
+on('menu',m=>{if(m.k!=='mix')return;const M2=mix;M2.i=nav(M2.i,4);if(M2.i<3){if(pressed('left'))M2.v[M2.i]=Math.max(0,M2.v[M2.i]-1);if(pressed('right'))M2.v[M2.i]=Math.min(10,M2.v[M2.i]+1)}
+ if(pressed('b')||pressed('menu')){menu=null;mix=null;return}if(pressed('a')&&M2.i===3){const err=M2.v.reduce((s2,v,i)=>s2+Math.abs(v-M2.tg[i]),0),sc=clamp(10-err,1,10),pay=6+sc*3;menu=null;mix=null;S.talked.mixed=1;S.stats.mixed=(S.stats.mixed||0)+1;S.shek+=pay;S.min+=60;addHeart('SAV',1);
+  later(()=>{chatPost('SAV',sc>=8?'this mix is CLEAN. sent u '+pay+'. hydrate':sc>=5?'not bad. vocals a little '+(M2.v[0]>M2.tg[0]?'loud':'quiet')+'. sent u '+pay:'bro the bass is fighting me. still sent u '+pay+'. we good')},800);toast('MIX SENT TO SAV. +₪'+pay)}});
+on('drawMenu',m=>{if(m.k!=='mix')return false;const M2=mix,w=230,h=118,x=W/2-w/2,y=Math.max(6,H/2-h/2);r('rgba(6,5,12,.5)',0,0,W,H);panel(x,y,w,h,"MIX: SAV - ESCROW (REMIX)");
+ ['VOCALS','BEAT','BASS'].forEach((nm,i)=>{const yy=y+22+i*20,sel=i===M2.i;text(nm,x+10,yy,1,sel?'#f8e060':'#d8d4e8',null);r('#2c2440',x+70,yy+2,140,8);r(['#f4e4b0','#e23b5e','#3878d0'][i],x+70,yy+2,14*M2.v[i],8);
+  const lvl=1-Math.abs(M2.v[i]-M2.tg[i])/10;r(lvl>.8?'#58d878':lvl>.6?'#e8b820':'#e23b5e',x+214,yy+2,6,8)});
+ const sel=M2.i===3;r(sel?'#3aa858':'#2c2440',x+10,y+h-30,w-20,13);text('SEND THE MIX TO SAV',x+16,y+h-30,1,'#ffffff',null);text('LEFT/RIGHT: LEVEL   LIGHTS: HOW IT SOUNDS',x+10,y+h-13,1,'#8a8098',null);return true});
+/* record Sav in his studio */
+let rec=null;
+const studioMenu1=studioMenu;studioMenu=function(){studioMenu1();if(menu&&menu.k==='choice')menu.opts.splice(1,0,{l:'RECORD SAV (STUDIO TIME)',off:S.talked.recorded?'ONE SESSION A NIGHT':0,f:()=>{rec={n:0,hit:0,t:0};menu={k:'rec'};SFX.ok()}})};
+on('menu',m=>{if(m.k!=='rec')return;const Rc=rec;Rc.t+=1/60;const c=(Rc.t*1.1)%1;if(pressed('a')){const ok=Math.abs(c-.5)<.09;Rc.n++;if(ok){Rc.hit++;SFX.blip()}else SFX.back();Rc.last=ok}
+ if(pressed('b')){menu=null;rec=null;return}if(Rc.n>=8){const pay=6+Rc.hit*3;menu=null;rec=null;S.talked.recorded=1;S.stats.recorded=(S.stats.recorded||0)+1;S.shek+=pay;S.min+=60;addHeart('SAV',1);say('SAV',Rc.hit>=7?"One take. ONE take. You're hired. "+pay+" shekels.":Rc.hit>=4?"We got it. Took a few. That's normal. "+pay+" shekels.":"We got... something. I'll fix it in the mix. "+pay+" shekels. Hydrate.")}});
+on('drawMenu',m=>{if(m.k!=='rec')return false;const Rc=rec,c=(Rc.t*1.1)%1;render3D({sc:'in:sav',cam:[4.6,1.6,4,6.4,1.2,1.4,46],stage:t=>{c3Person(6.4,1.75,0,Object.assign({},LOOK.SAV,{arm:.9+Math.sin(time*5)*.3,up:.1}));c3Person(5,3.2,2.4,Object.assign({},WILL_LOOK,{sit:1,y:.05,arms:.8}))}});blit3D();
+ const bx=W/2-80,by=H-BOT-26;r('rgba(6,5,12,.85)',bx-4,by-4,168,24);r('#2c2440',bx,by,160,10);r('#3aa858',bx+80-14,by,28,10);r('#f8e060',bx+c*160-1,by-2,3,14);text('PRESS '+gl('a')+' ON THE BEAT  '+Rc.n+'/8',bx,by+11,1,'#fff8e0',null);
+ caption('SAV',Rc.last===undefined?"Okay. Light on. I'm going in. Punch me in on the one.":Rc.last?pick(['Clean.','That\'s the take.','Yeah. YEAH.']):pick(['Late. Again.','You punched me in on the three, bro.','Run it back.']),99);return true});
+/* ---------- Good Homes ---------- */
+Object.assign(DECOR,{bookshelf:{n:'BOOKSHELF',p:30,c:'#8a5a34',sz:[1.4,.5],use:'READ'},floorlamp:{n:'FLOOR LAMP',p:16,c:'#f8e8a0',sz:[.4,.4],use:'LOOK'},candles:{n:'CANDLES',p:8,c:'#f8d0a0',sz:[.4,.3],use:'LOOK'},mirror:{n:'MIRROR',p:20,c:'#c8e0f0',wall:1,use:'LOOK'}});
+for(const k of['bookshelf','floorlamp','candles','mirror'])ITEMS[k]={n:DECOR[k].n,c:DECOR[k].c,decor:1,desc:"From Good Homes. Erin picked it. Use it at home to place it."};
+SHOPS.push({id:'goodhomes',n:'GOOD HOMES',x:37,c:['#3c8878','#78c8b0'],items:[{n:'BOOKSHELF',p:30,give:['bookshelf',1]},{n:'FLOOR LAMP',p:16,give:['floorlamp',1]},{n:'CANDLES',p:8,give:['candles',1]},{n:'MIRROR',p:20,give:['mirror',1]},{n:'LAVENDER PAINT',p:10,give:['paint_lav',1]},{n:'CARPET FLOOR',p:15,give:['floor_carpet',1]}]});
+const dm3=decorMesh2;decorMesh2=function(k){switch(k){
+ case 'bookshelf':c3Box(-.7,0,-.25,.7,1.8,.25,'#6a4428','#a87048');for(let j=0;j<3;j++){c3Box(-.66,.1+j*.58,-.22,.66,.14+j*.58,.22,'#4a2c18');for(let i=0;i<8;i++)c3Box(-.62+i*.16,.14+j*.58,-.18,-.5+i*.16,.5+j*.58-(i%3)*.06,.2,['#c04848','#3878d0','#58c048','#f8d030','#a070e8','#e88020'][(i+j*2)%6])}return;
+ case 'floorlamp':c3Cyl(6,.16,.16,0,.05,'#383048');c3Box(-.02,0,-.02,.02,1.5,.02,'#383048');c3Push();c3T(0,1.5,0);c3Cyl(8,.22,.14,-.2,.1,'#f8e8a0','#fff8d0',nightF(hour())>.3?.9:.2);c3Pop();if(nightF(hour())>.3)c3Glow(0,1.4,0,1.2,'#ffe0a0',.35);return;
+ case 'candles':for(let i=0;i<3;i++){c3Push();c3T(-.1+i*.1,0,(i%2)*.06);c3Cyl(6,.04,.04,0,.14+i*.05,'#f8f0e0','#ffffff');c3Pop();c3Glow(-.1+i*.1,.2+i*.05,(i%2)*.06,.12,'#ffb050',.8)}return;
+ case 'mirror':c3Box(-.4,1.1,0,.4,2.3,.04,'#c8a060','#e8c880');c3Box(-.34,1.16,.03,.34,2.24,.06,'#a8c8e0','#e0f0ff',.4);return;}dm3(k);};
+const decorUse1=decorUse;decorUse=function(o){const d=S.decor[o.di];if(!['bookshelf','floorlamp','candles','mirror'].includes(d.k))return decorUse1(o);const D=DECOR[d.k];
+ const use={bookshelf:{l:'READ',f:()=>readNight(false)},floorlamp:{l:'LOOK',f:()=>say(null,'A floor lamp. Erin calls it "ambient." Louie calls it a nap light.')},candles:{l:'LOOK',f:()=>say(null,'Candles from Good Homes. They smell like "Linen Morning." Marcus says they smell like a sink.')},mirror:{l:'LOOK',f:()=>say(null,pick(['You look good. You look like a guy who ships games.','Louie walks behind you in the mirror. He is judging both of you.']))}}[d.k];
+ choose(D.n,[use,{l:'MOVE IT',f:()=>lift({t:'decor',i:o.di})},{l:'TURN IT',f:()=>turnIt({t:'decor',i:o.di})},{l:'PICK IT UP',f:()=>{S.decor.splice(o.di,1);S.decorV=(S.decorV||0)+1;give(d.k);toast(D.n+' IS IN YOUR POCKET')}},{l:'LEAVE IT',f:()=>{}}]);};
+const errands0=errands;errands=function(){const h=hour();if(h>=9&&h<18&&erinNear()){choose("ERIN'S CAR",[{l:'GOOD HOMES WITH ERIN',r:'HOME STORE',f:goodHomes},{l:'RUN ERRANDS',r:'TOWN',f:errandRun}]);return}errands0()};
+function goodHomes(){const set=t=>{c3Box(-6,-.1,-5,6,0,5,'#e8e0d8','#f8f4f0');c3Box(-6,0,-5.2,6,3.2,-5,'#d8e8e0','#f0f8f4');for(const ax of[-3,0,3]){c3Box(ax-.5,0,-3.6,ax+.5,1.6,1.4,'#3c8878','#78c8b0');for(let i=0;i<5;i++)c3Box(ax+.5,.3+(i%3)*.45,-3.4+i,ax+.62,.6+(i%3)*.45,-2.9+i,['#f8e060','#f8a0c8','#a8c8ff','#c8f0c0','#f8d0a0'][i])}
+  c3Person(-1.3+Math.sin(t*.5)*.6,-.5+t*.2,.2,Object.assign({},C3ERIN,{walk:t*.6,arm:.6}));c3Person(-1.9+Math.sin(t*.5)*.6,.6+t*.2,.2,Object.assign({},WILL_LOOK,{walk:t*.5,eyes:'sleepy'}))};
+ const sh=(w,s)=>({cap:[w,s],sc:'set',lamps:()=>c3Lamp(0,2.8,-1,'#fff8e8',8,1.5),cam:t=>[.4,2.2,3.8,-1.4,.9,-.2,50],stage:set});
+ cut=mkCut([{cap:['ERIN',"Good Homes. We're just looking. ...We are not just looking."],env:'day',cam:t=>[CAR[0]+3.2,1.8,CAR[1]+4,CAR[0],1,CAR[1],44],noCar:1,stage:t=>drawCar(CAR[0],CAR[1],0,{crew:1}),radio:1},
+  sh('',"Good Homes. Candles that smell like concepts. A whole aisle of throw pillows. Erin has a cart. Erin always has a cart."),sh('ERIN',pick(["Babe. BABE. Look at this lamp. Feel this lamp.","We need this. We don't need this. We need this.","Don't make that face. That face is going in your file."])),sh('WILL',"...We have a lamp."),sh('ERIN',"We have A lamp. This is THE lamp.")],
+  ()=>{S.stats.goodhomes=(S.stats.goodhomes||0)+1;if(!S.talked.goodhomes){S.talked.goodhomes=1;addHeart('ERIN',1)}S.min+=60;menu={k:'shop',town:1,shop:SHOPS.findIndex(s=>s.id==='goodhomes'),i:0,ghBack:1}});}
+/* the fitness bonus from the gym */
+on('playerTick',dt=>{if(S.fit&&P.mv&&!inside()){/* a hair faster, outside */}return false});
+ACH.push(['GYM RAT','Work out with Marcus 5 times',()=>(S.stats.gym||0)>=5,20],['PRODUCER','Sell Sav 3 beats',()=>(S.stats.beatsSold||0)>=3,20],['ENGINEER','Record Sav and mix his files',()=>(S.stats.recorded||0)>=1&&(S.stats.mixed||0)>=1,15],['THE BOWL',"Check Louie's bowl 10 times",()=>(S.stats.bowl||0)>=10,10],['SPROUT PARENT','Raise a baby sprout',()=>(S.stats.raised||0)>=1,20],['BOOK CLUB','Read with Erin 3 times',()=>(S.stats.read||0)>=3,15]);
+FLAB.dogbed="LOUIE'S BOWL";
+/* =====================================================================
+   SEE ONE, SEND ONE: THE OPENING.
+   A cold open in the slopverse: everything glitchy and melting. Will, Erin
+   and Louie escape through a portal; Marcus and Derek drive the van through
+   it at full speed; Sav beams down from the sky; the sprouts, Thornback and
+   everyone else fly in behind. They land on a quiet street nobody knows.
+   Louie claims a house. Everybody picks one. That night, the first sesh,
+   and Marcus's big speech. Then it's just life: getting back to normal.
    ===================================================================== */
 let introBeep=-1;
-const DOGROW=t=>DOGS.slice(1).forEach((d,i)=>{const x=16+i*.95,z=-2.6+(i%2)*.4,slow=d.id==='diesel',lazy=d.id==='cheech';
- c3Dog(slow?x-1.2+Math.min(1.2,t*.15):x,z,lazy?-.4:.2+Math.sin(t*2+i)*.4,{col:d.col,col2:d.col2,band:d.band,s:d.s,sit:lazy||d.id==='prince',up:d.id==='prince'?.45:lazy?-.3:.15,walk:slow?t*.35:0})});
-CUTS.opening=()=>[
- {cap:['',"Hearthside Street. One Lantern, one block, the whole crew."],env:'dawn',titleCard:1,cam:t=>[-36+t*4.6,8.5,13,-30+t*4.6,1,-6,52]},
- {cap:['ERIN',"Morning, Will. Coffee's on. Louie already had his."],env:'dawn',cam:t=>[3.4+Math.sin(t*.3)*.4,1.8,.4,2.3,1.05,-4.4,44],stage:t=>{c3Person(2,-4.5,0,Object.assign({},C3ERIN,{up:.1}));c3Dog(3,-4,-.4,{sit:1,up:.35,band:DOGS[0].band})}},
- {cap:['',"Louie has opinions about you. He'll be sharing them."],env:'dawn',cam:t=>[3.4-t*.04,1.05,-1.5,3.1,.72,-4,42],stage:t=>{c3Dog(3.1,-4,0,{sit:1,up:.35+Math.sin(t*.8)*.05,band:DOGS[0].band})}},
- {cap:['',"Will makes games. Lately, also a meme coin. It's going great. It's going fine."],sc:'in:home',cam:t=>[8+t*.05,1.7,2.9,6.4,1.1,.6,44],stage:deskStage},
- {cap:['MARCUS',"BRO. Six dogs, one truck. I supervise."],env:'day',noTruck:1,cam:t=>[20.6-t*.15,1.6,1.4,19.4,1,-4.2,50],stage:t=>{drawTruck(TRUCK[0],TRUCK[1],0,false,0);c3Person(18.6,-4.4,.3,Object.assign({},C3MARC,{arm:Math.sin(t*3)*.4+.6}));DOGROW(t)}},
- {cap:['',"PRINCE, who allows it. CHEECH, who is very relaxed. DIESEL, who is on his way."],env:'day',noTruck:1,cam:t=>[19+t*.25,.9,1.2,19.5,.5,-2.4,44],stage:t=>{drawTruck(TRUCK[0],TRUCK[1],0,false,0);c3Person(18.6,-4.4,.3,Object.assign({},C3MARC));DOGROW(t)}},
- {cap:['',"Marcus is a plumber with a lot of business ideas. Mostly he FaceTimes. You'll mostly listen."],env:'day',noTruck:1,cam:t=>[TRUCK[0]+3.2,1.6,-1.2,TRUCK[0]-.8,1.2,-4.6,44],stage:t=>{drawTruck(TRUCK[0],TRUCK[1],0,false,0);c3Person(TRUCK[0]-1.5,-3.9,.5,Object.assign({},C3MARC,{arm:1.2,up:.15}));c3Glow(TRUCK[0]-1.25,1.45,-3.55,.18,'#80c8ff',.8)}},
- {cap:['DEREK',"I drive the van. That's my whole part."],env:'day',cam:t=>[VAN[0]+2.6-t*.1,1.6,VAN[1]+5.6,VAN[0]-.6,1,VAN[1]+.5,46],van:2},
- {cap:['SAV',"Yo. You good? For real? ...I'm Sav. I sell houses. I make music on the side. That's the whole thing about me."],env:'day',cam:t=>[-28.6+t*.1,1.7,1.6,-30.6,1.05,-3,44],stage:t=>{c3Person(-30.4,-2.9,.2,Object.assign({},LOOK.SAV,{arm:.25,up:.08}))}},
- {cap:['',"Ranger lives by the woods. Thornback sleeps by the Lantern. Nobody remembers who asked him to."],env:'gold',cam:t=>[5.4-t*.2,3,16.4,5,1.3,10,52],stage:t=>{c3Person(LANTERN[0]+.2,11.4,2.6,Object.assign({},C3RANG,{up:.1}))}},
- {cap:['MAMA',"I DID NOT SEE YOU!!"],env:'day',cam:t=>[0,2.2,6.4,6,1.1,1,50],stage:t=>{const k=smooth(0,4,t);drawYukon(lerp(17,3.4,k),1,1.5708,k<1);const b=(t*1.8)|0;if(k<1&&b!==introBeep){introBeep=b;snd(1250,.2,0,'square',.03)}}},
- {cap:['',"Mama and Ruby come by sometimes. Mama has been up since four. Ruby says NO NAP. Louie hides."],env:'day',cam:t=>[.2,1.4,5.6,2.4,.8,2.6,46],stage:t=>{drawYukon(3.4,1,1.5708,false);c3Person(1.4,2.7,.3,Object.assign({},LOOK.MAMA,{up:.05}));
-  c3Person(2.5+Math.sin(t*2.4)*.5,3.3,Math.cos(t*2.4)>0?1.5708:-1.5708,Object.assign({},LOOK.RUBY,{walk:t,arm:Math.abs(Math.sin(t*5))}));c3Dog(4.6,3.9,-2.4,{sit:1,up:-.2,band:DOGS[0].band})}},
- {cap:['MARCUS',"And when it's late, bro... see one, send one."],env:'night',cam:t=>[VAN[0]+3.2-t*.08,2,VAN[1]+6.6,VAN[0]-.6,1,VAN[1]+.8,40],van:1,rip:.9,vanHit:.6},
- {cap:['ERIN',"Show them the light, Will. Welcome home."],env:'dusk',cam:t=>{const a=1.3+t*.06;return[LANTERN[0]+Math.cos(a)*9,3.4,LANTERN[1]+Math.sin(a)*9,LANTERN[0],2.2,LANTERN[1],52]},
-  stage:t=>{c3Person(LANTERN[0]-.9,LANTERN[1]+2.4,2.8,Object.assign({},WILL_LOOK,{up:.3}));c3Person(LANTERN[0]+.6,LANTERN[1]+2.5,3.5,Object.assign({},C3ERIN,{up:.3}));c3Dog(LANTERN[0]-.1,LANTERN[1]+3.2,3.14,{sit:1,up:.3,band:DOGS[0].band});
-   for(let k=0;k<8;k++){const a=k*.8+.4,rr=3.6+(k%3)*.5;c3Sprout(LANTERN[0]+Math.cos(a)*rr,LANTERN[1]+Math.sin(a)*rr*.7,k,{ang:Math.atan2(-Math.cos(a),-Math.sin(a)),hop:Math.abs(Math.sin(t*5+k*1.3))*.15})}}}];
-/* the name over the first shot, Sprouts TV style */
-function introTitle(t){if(t>4.5)return;const al=t<.6?t/.6:t>3.6?Math.max(0,(4.5-t)/.9):1;g.globalAlpha=al;const T='HEARTHSIDE',sc=1.4,wT=tw(T,5)*sc;let cx=Math.round((W-wT)/2);
- for(let i=0;i<T.length;i++){const k=Math.max(0,Math.min(1,(t-.2-i*.08)/.35)),y=Math.round(-40+(H*.16+40)*k);if(k>0){g.save();g.translate(cx,y);g.scale(sc,sc);text(T[i],1.5,1.5,5,'#281408',null);text(T[i],0,0,5,'#f8e060','#783010');g.restore()}cx+=tw(T[i],5)*sc}
- if(t>1.4)ctext('A SPROUTS TV STORY',Math.round(H*.16)+42,2,'#fff8e0','#181020');g.globalAlpha=1;}
+/* the title, in two lines */
+function titleWords(t,y0,sc){const L=['SEE ONE,','SEND ONE'];L.forEach((T,li)=>{const wT=tw(T,5)*sc;let cx=Math.round((W-wT)/2);
+ for(let i=0;i<T.length;i++){const d=li*.45+i*.07,k=Math.max(0,Math.min(1,(t-.4-d)/.35)),b=k<1?0:Math.max(0,Math.sin((t-.75-d)*9))*Math.max(0,1-(t-.75-d)*1.6)*5,y=Math.round(-60+(y0+li*27*sc+60)*k-b);
+  if(k>0){g.save();g.translate(cx,y);g.scale(sc,sc);text(T[i],1.5,1.5,5,'#281408',null);text(T[i],0,0,5,li?'#f8a030':'#f8e060','#783010');g.restore()}cx+=tw(T[i],5)*sc}});}
+function introTitle(t){if(t>5)return;const al=t<.6?t/.6:t>4?Math.max(0,(5-t)):1;g.globalAlpha=al;titleWords(t,Math.round(H*.14),1.3);g.globalAlpha=1;}
+
+/* ---------- the slopverse: a melting, glitching place ---------- */
+function slopEnv(){const E=c3Env('gold');E.sky=[c3C('#e040c0'),c3C('#40f0a0')];E.fog=c3C('#a050d0');E.fn=10;E.ff=46;E.amb=[.9,.7,.95];E.sun=[.5,.6,.3];E.stars=0;}
+function slopWorld(t){for(let i=-8;i<8;i++)for(let k=-8;k<4;k++){const w=Math.sin(t*2+i*.7+k*.9)*.25;c3Box(i*2,-.3+w,k*2,i*2+2,-.1+w,k*2+2,(i+k)%2?'#f048c8':'#40e8a8',(i+k)%2?'#f8a0e8':'#a0fff0')}
+ for(let n=0;n<14;n++){const x=-12+((n*37)%24),z=-12+((n*53)%12),m=1+Math.sin(t*1.7+n)*.6,h=1+((n*7)%4);c3Push();c3T(x,0,z);c3RY(t*.4+n);c3Box(-.6,0,-.6,.6,h*m,.6,['#f8e060','#60a0f8','#f86030','#a060f8'][n%4],'#ffffff');c3Pop();
+  c3Push();c3T(x,h*m,z);c3Ball(.7,.25+Math.abs(Math.sin(t*3+n))*.6,.7,'#f8f0f0','#ffffff',6,3);c3Pop()}
+ for(let n=0;n<6;n++){const a=t*.3+n;c3Push();c3T(Math.cos(a)*7,4+Math.sin(t+n)*1.5,-6+Math.sin(a)*3);c3RX(t+n);c3RY(t*1.3);c3Box(-.4,-.4,-.4,.4,.4,.4,'#40f8f8','#ffffff',.6);c3Pop()}}
+function portal(x,y,z,r,t,ang){c3Push();c3T(x,y,z);c3RY(ang||0);for(let i=0;i<16;i++){const a=i/16*6.283+t*2,c=i%2?'#a060ff':'#60f0ff';c3Push();c3T(Math.cos(a)*r,Math.sin(a)*r,0);c3RZ(a);c3Box(-.18,-.08,-.08,.18,.08,.08,c,'#ffffff',1);c3Pop()}c3Pop();
+ c3Glow(x,y,z,r*1.5,'#a060ff',.55);c3Glow(x,y,z,r*.9,'#e0f8ff',.7);}
+on('cutFrame',s=>{if(s.flash){const k=Math.max(0,1-cut.t/.7);if(k>0)r('rgba(255,255,255,'+k.toFixed(2)+')',0,0,W,H)}if(!s.slop)return;
+ g.save();g.setTransform(1,0,0,1,0,0);const n=6+((time*20)|0)%5;for(let i=0;i<n;i++){const y=((i*97+((time*60)|0)*31)%cv.height)|0,h=4+((i*13)%14),dx=((i*29+((time*30)|0))%40)-20;try{g.drawImage(cv,0,y,cv.width,h,dx,y,cv.width,h)}catch(e){}}g.restore();
+ for(let i=0;i<5;i++){const x=((i*71+((time*25)|0)*17)%W),y=((i*43+((time*25)|0)*11)%(H-BOT));r(['rgba(255,0,200,.35)','rgba(0,255,200,.35)','rgba(255,255,0,.3)'][i%3],x,y,8+i*4,3)}});
+const slopShot=(who,s,cam,st)=>({cap:[who,s],sc:'slop',slop:1,cam,stage:st});
+
+/* ---------- the opening ---------- */
+CUTS.opening=()=>{const P0=[0,1.6,-3];
+ const crewS=(t,run)=>{const k=run?smooth(0,4,t):0,zz=1.4-k*4.4,sh=run&&k>.7?Math.max(.05,1-(k-.7)*3):1;slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);
+  if(sh>.06){c3Push();c3T(0,0,zz);c3S(sh,sh,sh);c3Person(-.7,0,Math.PI,Object.assign({},WILL_LOOK,{y:0,walk:run?t*1.4:0}));c3Person(.7,0,Math.PI,Object.assign({},C3ERIN,{y:0,walk:run?t*1.4:0}));c3Dog(0,.6,Math.PI,{y:0,walk:run?t*1.6:0,band:DOGS[0].band});c3Pop()}};
+ const SKYP=[2,7,2],fall=(t,t0,x,z)=>Math.max(0,lerp(SKYP[1],0,smooth(t0,t0+1.4,t)));
+ const land=t=>{portal(SKYP[0],SKYP[1],SKYP[2],1.6,t,0);[[-.8,2.2],[.8,2.2]].forEach(([x,z],i)=>{const y=fall(t,.2+i*.15),k=smooth(.2,1.6,t);c3Person(lerp(SKYP[0],x+2,k),lerp(SKYP[2],z,k),0,Object.assign({},i?C3ERIN:WILL_LOOK,{y,up:y>.1?.4:.1}))});c3Dog(lerp(SKYP[0],2.2,smooth(.5,2,t)),lerp(SKYP[2],3,smooth(.5,2,t)),0,{y:fall(t,.5),band:DOGS[0].band})};
+ const L=[
+  slopShot('',"Somewhere that isn't anywhere: the slopverse. Nothing loads right. Everything melts. Everyone has six fingers.",t=>[Math.sin(t*.3)*3,2.4,6,0,1,-3,58],t=>crewS(t,0)),
+  slopShot('WILL',"Erin. ERIN. The portal's open. We're going. We're going NOW.",t=>[2.4,1.6,4.4,0,1.4,-1.6,50],t=>crewS(t,0)),
+  slopShot('ERIN',"Louie, run! ...Louie. Louie, it's a portal. It is not a nap spot.",t=>[0,1.4,5.4-t*.3,0,1.2,-2.6,52],t=>crewS(t,1)),
+  slopShot('MARCUS',"DEREK. FULL SPEED. SEE ONE, SEND ONE!",t=>{const x=lerp(-14,0,smooth(0,3.2,t));return[x+3.4,1.7,3.6,x+.6,1.1,-1.4,52]},t=>{slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);const x=lerp(-14,0,smooth(0,3.2,t)),sh=t>3?Math.max(.05,1-(t-3)*2):1;if(sh>.06){c3Push();c3T(x,0,-1.4);c3S(sh,sh,sh);c3Van(1,.3,time,{pos:[0,0,0]});c3Pop()}}),
+  slopShot('DEREK',"I drive the van. That's my whole part.",t=>[2,1.4,2.6,-1,1.2,-1.6,44],t=>{slopWorld(t);portal(P0[0],P0[1],P0[2],1.6,t);c3Van(1,.3,time,{pos:[-2,-1.4,0]})}),
+  {cap:['',"Then, quiet. A street nobody knows. Empty houses. A big old lantern. Morning."],env:'dawn',flash:1,noCar:1,noTruck:1,noVan:1,cam:t=>[-20+t*3,7,13,2,1,-4,54]},
+  {cap:['',"Will, Erin and Louie come out of the sky in a heap. Louie lands on his feet. Nobody else does."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[6.4,2.2,9,2,2.4,2,50],stage:land},
+  {cap:['MARCUS',"BRO. We're OUT. WE'RE OUT. Derek. Derek, you can stop now. ...Derek, the brake."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[VAN[0]+6,2,3,VAN[0],1,VAN[1],50],stage:t=>{portal(SKYP[0]-6,4,0,1.8,t,1.57);const x=lerp(-34,VAN[0],smooth(0,3,t));c3Van(1,0,time,{pos:[x,lerp(-.8,VAN[1],smooth(2.2,3,t)),0]});
+   DOGS.slice(1).forEach((d,i)=>{if(t>3)c3Dog(VAN[0]+1.4+i*.5,VAN[1]+1.6+(i%2)*.5,Math.sin(t*3+i),{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:t})})}},
+  {cap:['SAV',"Yo. You good? For real? ...I took the beam. The beam was faster."],env:'dawn',noCar:1,noTruck:1,noVan:1,cam:t=>[-28,1.8,4,-31.5,2.2,-2.6,50],stage:t=>{const y=Math.max(0,8-t*3.2);for(let i=0;i<6;i++)c3Glow(-31.5,i*1.6,-2.6,1.1,'#fff8c0',.35);c3Box(-31.9,0,-3,-31.1,10,-2.2,'#fff8d0','#ffffff',1,2,.18);c3Person(-31.5,-2.6,0,Object.assign({},LOOK.SAV,{y,arm:y>0?.3:.6}))}},
+  {cap:['',"Then the sprouts, all of them. Then Thornback, who lands by the Lantern, curls up, and goes right to sleep. Then everybody else."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[5.4,3.6,17,4,2,8,56],thornUp:1,
+   stage:t=>{for(let k=0;k<14;k++){const tt=clamp((t-k*.18)/2.2,0,1),a=k*.45,x=lerp(SKYP[0],LANTERN[0]+Math.cos(a)*4.2,tt),z=lerp(SKYP[2],LANTERN[1]+Math.sin(a)*3.4,tt),y=Math.sin(tt*Math.PI)*4+(1-tt)*SKYP[1]*.6;c3Sprout(x,z,k,{y,ang:a,hop:0})}portal(SKYP[0],SKYP[1],SKYP[2],1.6,t)}},
+  {cap:['',"Louie walks straight to the nicest house on the block. He lies down on the porch. It is decided."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[5.4,1.6,1.6,2,.6,-4.4,46],stage:t=>{const k=smooth(0,3,t);c3Dog(lerp(4,2,k),lerp(2,-4.6,k),k<1?Math.PI:0,{walk:k<1?t*1.5:0,sit:k>=1,up:k>=1?-.5:0,band:DOGS[0].band});c3Person(3.4,1.6,Math.PI,Object.assign({},WILL_LOOK));c3Person(4.4,1.8,Math.PI,Object.assign({},C3ERIN))}},
+  {cap:['ERIN',"...Okay. I guess that one's ours."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[3.9,1.7,6.4,3.9,1.2,1.6,44],stage:t=>{c3Person(3.4,1.6,Math.PI,Object.assign({},WILL_LOOK,{eyes:'happy'}));c3Person(4.4,1.8,Math.PI+.3,Object.assign({},C3ERIN,{arm:.5}))}},
+  {cap:['MARCUS',"I'm taking the one with the big yard. Six dogs, bro. They need acreage."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[20,1.8,1.6,16,1,-4.4,48],stage:t=>{c3Person(16.6,-3.6,.3,Object.assign({},C3MARC,{arm:.6+Math.sin(t*3)*.4}));DOGS.slice(1).forEach((d,i)=>{const k=smooth(i*.3,2+i*.3,t);c3Dog(lerp(17,13+i*1.2,k),lerp(-2,-8,k),Math.PI,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:k<1?t*1.6:0})})}},
+  {cap:['SAV',"I'll take this one. Three bed, two bath. No portals. I'd sell it. I'd sell it to me."],env:'day',noCar:1,noTruck:1,noVan:1,cam:t=>[-30,1.6,1.2,-33,1.1,-3,46],stage:t=>{c3Person(-32.6,-3,.4,Object.assign({},LOOK.SAV,{arm:.4}))}},
+  {cap:['DEREK',"I'll park here. ...The van's my house. It was always my house."],env:'gold',cam:t=>[VAN[0]+2.6,1.6,VAN[1]+5.6,VAN[0]-.6,1,VAN[1]+.5,46],van:2},
+  {cap:['MARCUS',"First night in a real place. Real couch. You know the rule."],sc:'in:home',night:1,cam:t=>[.75,1.5,5.4-t*.05,3,.8,3.4,50],stage:couchStage(HB.home,['ERIN','MARCUS'])},
+  {cap:['',"Everybody sends one. A big one. Louie supervises from the floor."],sc:'in:home',night:1,cam:t=>[1.5,2.1,6.6,2.6,.85,3.4,50],stage:t=>{couchStage(HB.home,['ERIN','MARCUS'],{up:(t2,i)=>t2>.6&&t2<2.4?-.2:.05})(t);c3Glow(1.95,.62,3.6,.22,'#ff9040',t>.6&&t<2.4?.9:0);for(let i=0;i<10;i++){const q=((t*.25+i/10)%1);c3Puff(1.9+Math.sin(i*2.3)*.9,1+q*2.2,3.6+Math.cos(i*1.7)*.9,.25+q*.8,.45*(1-q))}}},
+  ...["Bro. I'm glad we're back. Real ground. Real pipes. Real dogs.",
+   "But let's be honest. You did this, Will. Always messing with the code. Messing with the narratives. Pushing to main. That's how we ended up in the slop.",
+   "You're a J. A total J. You deserve whatever's coming to you.",
+   "...But I got an idea. A real one. One that makes money. And I'm gonna need you.",
+   "I appreciate you, bro. And I will always supervise any job."].map(s=>({cap:['MARCUS',s],sc:'in:home',night:1,cam:t=>[1.45,1.35,4.1,3.25,1.15,4.45,40],stage:t=>{couchStage(HB.home,['ERIN','MARCUS'],{up:(t2,i)=>i===2?.12:.02})(t)}})),
+  {cap:['ERIN',"That's the nicest thing he's ever said."],sc:'in:home',night:1,cam:t=>[1.4,1.3,3.3,3.25,1.15,3.6,40],stage:couchStage(HB.home,['ERIN','MARCUS'])},
+  {cap:['WILL',"...GG."],sc:'in:home',night:1,cam:t=>[1.4,1.3,2.45,3.25,1.15,2.75,38],stage:couchStage(HB.home,['ERIN','MARCUS'])},
+  {cap:['',"A new town. A real street. Time to get back to normal."],env:'dawn',titleCard:1,cam:t=>[-30+t*4.4,8.5,13,-24+t*4.4,1,-6,52]}];
+ return L;};
 })();
 </script>
 </body>

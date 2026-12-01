@@ -452,7 +452,7 @@ function playerTick(dt){if(placeT>0)placeT-=dt;
  if(P.sit){if(pressed('b')||pressed('a')||mv.l>.5){standUp();SFX.back()}}
  else{
   if(mv.l<.1||inside())moveYaw=inside()?0:camYaw;const yaw=moveYaw; /* the stick keeps its meaning until you let go, even when the camera swings */const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?6.6:4.2)*(chill>0?.88:1)*(inside()?.85:1);
+  const mx=rx*mv.x-fx*mv.y,mz=rz*mv.x-fz*mv.y;P.run=held.b;const sp=(P.run?6.6:4.2)*(chill>0?.88:1)*(inside()?.85:1)*(S.fit?1.06:1);
   if(mv.l>.1){tryMove(P,mx*sp*dt,mz*sp*dt);const ta=Math.atan2(mx,mz);let d=ta-P.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.ang+=d*Math.min(1,dt*12);P.walk+=dt*(P.run?1.5:1)*mv.l;P.mv=1}else P.mv=0;
   if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return true}
   if(doorGrace>0)doorGrace-=dt;
@@ -736,7 +736,7 @@ function drawActors(sc,o){/* people, dogs and Will */
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
   const sk=Q.sitK||0,ey=eyesOf(Q.who||'WILL');if(sk>.03){const gy=ins?0:c3G(Q.x,Q.z),sy=Q.sitY!==undefined?Q.sitY:(ins?.24:.14);c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:sk,y:lerp(gy,sy,sk),eyes:ey}))}else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0,eyes:ey}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
-function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'){renderSpecial(view);return}
+function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'||view.sc==='slop'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);
  if(sc==='out'){const want=nf>.5?1:0;if(!WORLD||worldNight!==want){buildWorld(want);worldNight=want}
   if(view.env)c3Env(view.env);else envAt(h);hook('env',view);const night=view.env?view.env==='night':nf>.5,nfx=view.env?(view.env==='night'?1:view.env==='dusk'?.5:0):nf;
@@ -820,10 +820,7 @@ function drawTitle(){const t=titleT,hh=19.2+Math.sin(t*.05-1.2)*2.2,a=.9+t*.06;
  if(!S){S=freshSave();S.min=hh*60;S._title=1}else if(S._title)S.min=hh*60;
  render3D({sc:'out',cam:[LANTERN[0]+Math.cos(a)*12.5,3.6+Math.sin(t*.23)*.5,LANTERN[1]+Math.sin(a)*12.5,LANTERN[0],2.4,LANTERN[1],56],hour:hh,stage:TITLE_CREW,t,o:{}});blit3D();
  if(t<.8)r('rgba(6,5,12,'+(1-t/.8).toFixed(2)+')',0,0,W,H);
- const T='HEARTHSIDE',sc=1.55,wT=tw(T,5)*sc;let cx=Math.round((W-wT)/2);
- for(let i=0;i<T.length;i++){const k=Math.max(0,Math.min(1,(t-.5-i*.1)/.35)),b=k<1?0:Math.max(0,Math.sin((t-.85-i*.1)*9))*Math.max(0,1-(t-.85-i*.1)*1.6)*6,y=Math.round(-60+(12+60)*k-b);
-  if(k>0){g.save();g.translate(cx,y);g.scale(sc,sc);text(T[i],1.5,1.5,5,'#281408',null);text(T[i],0,0,5,'#f8e060','#783010');g.restore()}cx+=tw(T[i],5)*sc}
- if(t>1.7){g.globalAlpha=Math.min(1,(t-1.7)/.5);ctext('A SPROUTS TV STORY',54,2,'#fff8e0','#181020');g.globalAlpha=1}
+ titleWords(t,6,1.2);
  if(menu)return drawMenu();
  if(!anyPressed){if(t>2.4&&((t*1.6)|0)%2)ctext(device==='pad'?'PRESS A':device==='touch'?'TAP TO START':'PRESS ANY KEY',H-44,3,'#ffffff','#181020');text('NORTH COAST STUDIOS',6,H-12,1,'#d8d4e8','#181020');return}
  const it=titleItems(),mw=120,mh=it.length*15+10,mx=Math.round(W/2-mw/2),my=Math.min(H-mh-22,74);
