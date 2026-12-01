@@ -13,8 +13,8 @@ const doorOut=hid=>[HB[hid].x,HFRONT+.9],DOORIN=[5.5,6.2];
 const inYardZ=z=>z<YARD0+.3,yardHouse=x=>HOUSES.find(h=>Math.abs(x-h.x)<5.6);
 function streetPath(x0,z0,x1,z1){const P2=[],h0=inYardZ(z0)?yardHouse(x0):null,h1=inYardZ(z1)?yardHouse(x1):null;
  if(h0&&h0===h1){P2.push([x1,z1]);return P2}
- if(h0)P2.push([h0.x+4.4,YARD0-1],[h0.x+4.4,YARD0+.6],[h0.x+3.4,-4.4]);
- if(h1)P2.push([h1.x+3.4,-4.4],[h1.x+4.4,YARD0+.6],[h1.x+4.4,YARD0-1]);
+ if(h0)P2.push([h0.x+4.4,YARD0-1],[h0.x+4.4,YARD0+.6],[h0.x+3.25,-4.4]);
+ if(h1)P2.push([h1.x+3.25,-4.4],[h1.x+4.4,YARD0+.6],[h1.x+4.4,YARD0-1]);
  {const L0=zoneAt(x0,z0)==='lot',L1=zoneAt(x1,z1)==='lot';if(L0&&!L1)P2.unshift([-22,6.4],[-22,4.2]);if(L1&&!L0)P2.push([-22,4.2],[-22,6.4])}
  P2.push([x1,z1]);
  /* step round the Lantern and Thornback */

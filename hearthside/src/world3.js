@@ -6,7 +6,7 @@
    and once a day each one helps with what it's good at.
    ===================================================================== */
 /* ---------- little robots ---------- */
-const BOTS=[['out',-15.6,-17.4,'behind the cabin woodpile'],['out',27.2,-18.6,"behind Marcus's fence"],['out',-14.6,-4.2,"in Derek's pipes"],['out',40.2,6,'by the pond'],['out',-30.4,14,'in the hangout corner'],
+const BOTS=[['out',-15.6,-17.4,'behind the cabin woodpile'],['out',27.2,-18.6,"behind Marcus's fence"],['out',-12.7,-4.4,"next to Derek's pipes"],['out',40.2,6,'by the pond'],['out',-30.4,14,'in the hangout corner'],
  ['out',12.6,15.2,'under the far trees'],['out',-38.6,-3,'past Sav\'s sign'],['in:home',10.5,6.4,'behind your plant'],['in:marcus',10.5,6.2,"in Marcus's corner"],['in:ranger',.6,6.3,"in Ranger's cabin"]];
 function botMesh(x,y,z,i){c3Push();c3T(x,y,z);c3RY(i*1.3+Math.sin(time+i)*.3);c3Box(-.1,0,-.08,.1,.18,.08,'#888898','#c8c8d8');c3Box(-.08,.18,-.07,.08,.3,.07,'#a8a8b8','#e0e0f0');c3Box(-.05,.22,.07,-.02,.25,.08,'#40d8f8','#40d8f8',1);c3Box(.02,.22,.07,.05,.25,.08,'#40d8f8','#40d8f8',1);
  c3Box(-.01,.3,-.01,.01,.42,.01,'#383848');c3Push();c3T(0,.43,0);c3Ball(.025,.025,.025,((time*2+i)|0)%2?'#f05050':'#601818','#f05050',4,2,((time*2+i)|0)%2?1:0);c3Pop();for(const s of[-1,1])c3Box(s*.1-.02,.04,-.02,s*.1+.02,.14,.02,'#686878');c3Pop();}
