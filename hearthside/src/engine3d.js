@@ -139,13 +139,16 @@ function c3Tree(x,z,h,k){const y=c3G(x,z),d=['#1c5038','#184838','#285020','#122
 const C3K=[40,32,56];
 function c3Shadow(x,y,z,rad){c3Disc(x,y+.055,z,rad,[0,0,0],.3)}
 /* a person: big head, small body, the way the sprites are. o: cap, capL, coat, coatL, kind, walk, up, arm */
-function c3Person(x,z,ang,o){const y=o.y!==undefined?o.y:c3G(x,z),wk=o.walk?1:0,sw=Math.sin((o.walk||0)*9)*.6*wk,bob=Math.abs(Math.sin((o.walk||0)*9))*.05*wk,sk=c3C(o.skin||'#f8dcb0'),bt='#583828';
+function c3Person(x,z,ang,o){const sk2=o.sit===true?1:+o.sit||0,y=o.y!==undefined?o.y:c3G(x,z),wk=o.walk?1:0,sw=Math.sin((o.walk||0)*9)*.6*wk,bob=Math.abs(Math.sin((o.walk||0)*9))*.05*wk,sk=c3C(o.skin||'#f8dcb0'),bt='#583828';
  if(!o.sit)c3Shadow(x,y,z,o.lie?.7:.44);c3Push();c3T(x,y+bob,z);c3RY(ang);if(o.kid)c3S(o.kid,o.kid,o.kid); /* HEARTHSIDE: kids */if(o.lie){c3T(0,.3,0);c3RX(-1.5708)}
- for(const s of[-1,1]){c3Push();c3T(s*.13,.36,0);c3RX(o.sit?-1.25+s*.08:s*sw);c3Box(-.1,-.36,-.11,.1,0,.13,bt,o.legs||o.coat);c3Pop()}
+ for(const s of[-1,1]){c3Push();c3T(s*.13,.36,0);c3RX(sk2?(-1.25+s*.08)*sk2+s*sw*(1-sk2):s*sw); /* HEARTHSIDE: sit can be part-way */c3Box(-.1,-.36,-.11,.1,0,.13,bt,o.legs||o.coat);c3Pop()}
  if(o.kind==='erin')c3Cyl(6,.36,.2,.24,.84,o.coat,o.coatL);else c3Cyl(6,.27,.21,.3,.84,o.coat,o.coatL);
  for(const s of[-1,1]){c3Push();c3T(s*.3,.78,0);c3RZ(s*.2);c3RX(-s*sw+(o.arm&&s>0?-o.arm:0)+(o.arms?-o.arms:0));c3Box(-.07,-.4,-.07,.07,0,.07,o.coat,o.coatL);c3Box(-.065,-.5,-.065,.065,-.4,.065,sk);c3Pop()}
  c3T(0,1.12,0);c3RX(-(o.up||0));c3Ball(.3,.28,.29,c3Mix(sk,'#d8a880',.5),sk,8,5);
- c3Box(-.17,-.04,.255,-.09,.07,.295,C3K);c3Box(.09,-.04,.255,.17,.07,.295,C3K);
+ if(o.eyes==='red'){c3Box(-.18,-.05,.25,-.08,.06,.285,'#d85858','#f08080');c3Box(.08,-.05,.25,.18,.06,.285,'#d85858','#f08080');c3Box(-.17,-.03,.255,-.09,.015,.295,C3K);c3Box(.09,-.03,.255,.17,.015,.295,C3K)}
+ else if(o.eyes==='sleepy'){c3Box(-.17,-.02,.255,-.09,.01,.295,C3K);c3Box(.09,-.02,.255,.17,.01,.295,C3K)}
+ else if(o.eyes==='happy'){c3Box(-.17,.03,.255,-.09,.06,.295,C3K);c3Box(.09,.03,.255,.17,.06,.295,C3K)}
+ else{c3Box(-.17,-.04,.255,-.09,.07,.295,C3K);c3Box(.09,-.04,.255,.17,.07,.295,C3K)} /* HEARTHSIDE: eyes */
  if(o.kind==='erin'){c3Ball(.33,.3,.32,o.cap,o.capL,8,3,0,.52,1);c3Push();c3T(0,-.04,-.14);c3Ball(.32,.34,.24,o.cap,o.capL,7,4);c3Pop();c3Box(-.33,-.2,-.1,-.25,.12,.14,o.cap);c3Box(.25,-.2,-.1,.33,.12,.14,o.cap)}
  else if(o.kind==='ranger'){c3Ball(.3,.3,.3,o.cap,o.capL,8,3,0,.55,1);c3Cyl(8,.52,.5,.06,.1,o.cap,o.capL);c3Cyl(8,.31,.3,.1,.17,'#c03030','#e05050');c3Box(-.3,-.12,-.26,.3,.04,-.1,'#583828')}
  else if(o.kind==='ruby'){/* HEARTHSIDE: Ruby, curls and pigtails with green bows */c3Ball(.34,.32,.33,o.cap,o.capL,8,3,0,.5,1);for(const sx of[-1,1]){c3Push();c3T(sx*.36,.05,-.05);c3Ball(.13,.16,.13,o.cap,o.capL,6,3);c3T(0,.14,0);c3Box(-.09,-.03,-.04,.09,.03,.04,'#3aa848','#58d868');c3Pop()}}
@@ -169,7 +172,7 @@ function c3Dog(x,z,ang,o){o=o||{};const y=o.y!==undefined?o.y:c3G(x,z),O=o.col||
  c3Push();c3T(0,.5,-.02);c3RX(-sit*.55);c3Ball(.22,.2,.42,Cm,O,7,4);c3Pop();
  c3Push();c3T(0,.6+sit*.2,-.44+sit*.1);c3Ball(.1,.14,.12,Cm,Cm,5,3);c3Pop();
  c3T(0,.74+sit*.2,.34+sit*-.08);c3RX(-(o.up||0));c3Cyl(6,.2,.19,-.2,-.1,o.band||'#e03040');c3Ball(.21,.2,.21,c3Mix(O,Cm,.4),O,7,4);c3Box(-.085,-.11,.14,.085,0,.34,Cm);c3Box(-.035,-.03,.33,.035,.03,.37,C3K);
- c3Box(-.14,.02,.17,-.08,.08,.2,C3K);c3Box(.08,.02,.17,.14,.08,.2,C3K);
+ if(o.eyes==='side'){c3Box(-.12,.025,.17,-.07,.055,.2,C3K);c3Box(.1,.025,.17,.15,.055,.2,C3K)}else if(o.eyes==='sleepy'){c3Box(-.14,.035,.17,-.08,.05,.2,C3K);c3Box(.08,.035,.17,.14,.05,.2,C3K)}else{c3Box(-.14,.02,.17,-.08,.08,.2,C3K);c3Box(.08,.02,.17,.14,.08,.2,C3K)} /* HEARTHSIDE: Louie's side-eye */
  for(const s of[-1,1]){c3Push();c3T(s*.13,.14,-.02);c3Cyl(3,.085,0,0,.17,O,Cm,0,1);c3Pop()}
  c3Pop()}
 /* Old Thornback: a great red dome with a sleepy head. up: 0 asleep to 1 looking up */

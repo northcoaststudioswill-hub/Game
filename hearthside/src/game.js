@@ -415,7 +415,7 @@ function take(item){if(!S.inv[item])return false;S.inv[item]--;if(!S.inv[item])d
 function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang,pl:act};SFX.door();}
 let doorGrace=0;
 function doGo(){const wasAct=act;if(fadeTo.pl!==undefined)swapTo(fadeTo.pl);doorGrace=.8;const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});if(P.place)dropBack();if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
- if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];L.scene=sc;L.x=x-.8;L.z=z+.4;showPlace();louieEnter();save();swapTo(wasAct);}
+ if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];if(!L.stay){L.scene=sc;L.x=x-.8;L.z=z+.4}showPlace();louieEnter();save();swapTo(wasAct);}
 function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
 function newDay(){growLawn();growDay();coinDay();louiePick();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
  S.plots.forEach(p=>{if(p.st>0&&p.st<3&&p.wet)p.st++;if(p.leaf&&p.st>0&&p.st<3)p.st++;p.leaf=0;p.wet=false});chill=0;P.scene='in:home';P.x=8.2;P.z=2.8;P.ang=0;P.sit=null;camPos=null;dogs[0].scene='in:home';dogs[0].x=7.4;dogs[0].z=3.2;hook('day');save();showPlace();}
@@ -457,13 +457,13 @@ function playerTick(dt){if(placeT>0)placeT-=dt;
   if(inside()&&P.z>6.7&&P.x>4.7&&P.x<6.3&&mv.y>.3){const h=curHouse();goScene('out',h.x,HFRONT+1.3,0);return true}
   if(doorGrace>0)doorGrace-=dt;
   if(near&&((near.o&&near.o.up&&doorGrace<=0&&pressed(near.o.dn?'down':'up'))||(pressed('a')&&!(near.o&&near.o.up&&doorGrace>0)))){interact(near);if(modalOn())return true}
-  if(pressed('y'))callLouie();
+  louieY(dt);
  }
  /* the camera swings round when you go behind a house */
  if(!inside()){const yard=P.z<YARD0+.6;if(yard!==lastYard){lastYard=yard;camYaw=yard?Math.PI:0;showPlace()}}
  choreTick(dt);return false;}
 const onCouch=n=>{if(!inside())return false;const c=curHouse().furn.find(f=>f[0]==='couch');return c&&Math.abs(n.hx-c[1])<.6&&Math.abs(n.hz-c[2])<1.5};
-function updateNPCs(dt){for(const n of people(P.scene)){if(n.player)continue;if(n.id==='MARCUS'&&P.scene==='out'&&marcusMowing()){const m=marcusMowPos();n.x=m.x;n.z=m.z;n.ang=m.ang;n.mv=1;n.walk+=dt;continue}if(asleep(n.id,hour())||onCouch(n)){n.mv=0;continue}
+function updateNPCs(dt){for(const n of people(P.scene)){if(n.player)continue;if(n.id==='MARCUS'&&P.scene==='out'&&marcusMowing()){const m=marcusMowPos();n.x=m.x;n.z=m.z;n.ang=m.ang;n.mv=1;n.walk+=dt;continue}if(travelling(n)||n.seat||n.chat>0){if(n.chat>0)n.chat-=dt;if(!travelling(n))n.mv=0;continue}if(asleep(n.id,hour())||onCouch(n)){n.mv=0;continue}
  const d=Math.hypot(P.x-n.x,P.z-n.z);if(d<2.2){n.mv=0;const ta=Math.atan2(P.x-n.x,P.z-n.z);n.ang+=(((ta-n.ang+9.42)%6.283)-3.14)*Math.min(1,dt*6);continue}
  n.t-=dt;if(n.t<0){const wr=n.id==='RUBY'?2.6:.8;n.t=R(n.id==='RUBY'?.8:2,n.id==='RUBY'?2.5:5);n.tx=n.hx+R(-wr,wr);n.tz=n.hz+R(-wr,wr)}
  if(n.tx!==undefined){const dx=n.tx-n.x,dz=n.tz-n.z,l=Math.hypot(dx,dz);if(l>.1){const s=Math.min(l,1.1*dt);n.x+=dx/l*s;n.z+=dz/l*s;n.ang=Math.atan2(dx,dz);n.mv=1;n.walk+=dt}else n.mv=0}}}
@@ -474,13 +474,14 @@ function updateDogs(dt){const ms=marcusDogScene();
  for(const d of dogs){if(d.say){d.say.t-=dt;if(d.say.t<=0)d.say=null}if(d.pet>0)d.pet-=dt;
   if(d.owner==='MARCUS'&&d.scene!==ms&&!d.lost){d.scene=ms;if(ms==='out'){d.x=R(12,20);d.z=R(-18,-11)}else{d.x=R(6,9);d.z=R(3.8,6)}}
   if(d.scene!==P.scene)continue;if(d.lost){d.mv=0;d.st='sit';continue}
-  const mvTo=(tx,tz,sp)=>{const dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l<.05)return 0;const s=Math.min(l,sp*(d.spd||1)*dt);const ox=d.x,oz=d.z;tryMove(d,dx/l*s,dz/l*s);
+  const mvTo=(tx,tz,sp)=>{const dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l<.05)return 0;const s=Math.min(l,sp*(d.spd||1)*dt);const ox=d.x,oz=d.z;if(d.owner==='WILL')steerMove(d,dx/l,dz/l,s);else tryMove(d,dx/l*s,dz/l*s);
    if(d.owner==='MARCUS'&&!d.leash&&!inside()&&!inMarcusYard(d)){d.x=ox;d.z=oz}d.ang=Math.atan2(dx,dz);d.walk+=dt;return l};
   if(d.st==='fetch'&&ball){if(ball.land&&!ball.by){if(mvTo(ball.x,ball.z,4.6)<.5){ball.by=d;d.st='bring';dogs.forEach(o=>{if(o!==d&&o.st==='fetch'){o.st='wander';o.t=R(.5,2)}})}d.mv=1}else d.mv=0;continue}
   if(d.st==='bring'){const l=mvTo(P.x,P.z,3.6);d.mv=1;if(ball){ball.x=d.x+Math.sin(d.ang)*.5;ball.z=d.z+Math.cos(d.ang)*.5;ball.y=.45}if(l<1.1){d.st='sit';d.t=2;d.mv=0;ball=null;d.say={s:'!',t:1};SFX.heart();heartFx(d.x,1,d.z);bumpDog(d,1);toast(d.name+' BROUGHT THE BALL BACK!')}continue}
+  if(d.owner==='WILL'&&d.stay){d.mv=0;d.st='sit';continue}
   if(d.owner==='WILL'&&d.hold>0){d.hold-=dt;d.mv=0;d.st='sit';continue}
   if(d.owner==='WILL'){const side=P.ang+2.2,tx=P.x+Math.sin(side)*1.1,tz=P.z+Math.cos(side)*1.1,l=Math.hypot(tx-d.x,tz-d.z);
-   if(l>.5){mvTo(tx,tz,Math.min(l*3,P.run?6:3.6));d.mv=1;d.st='follow';d.t=1.5}else{d.mv=0;if(!P.mv){d.t-=dt;if(d.t<0)d.st='sit';d.ang+=(((Math.atan2(P.x-d.x,P.z-d.z)-d.ang+9.42)%6.283)-3.14)*Math.min(1,dt*4)}}
+   if(l>.5){mvTo(tx,tz,Math.min(l*3,P.run?7.4:4.9));d.mv=1;d.st='follow';d.t=1.5}else{d.mv=0;if(!P.mv){d.t-=dt;if(d.t<0)d.st='sit';d.ang+=(((Math.atan2(P.x-d.x,P.z-d.z)-d.ang+9.42)%6.283)-3.14)*Math.min(1,dt*4)}}
    if(l>9&&!inside()){d.x=P.x-1;d.z=P.z+.5}if(Math.random()<dt*.025&&!d.say)d.say={s:pick(LINES.LOUIE),t:2};continue}
   if(d.zoom>0&&d.scene==='out'){const za=time*3+d.s*7;mvTo(P.x+Math.cos(za)*2.2,P.z+Math.sin(za)*2.2,6.5);d.mv=1;continue}
   if(d.leash){leashFollow(d,dt,mvTo);continue}
@@ -729,11 +730,11 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
  for(const b of buds)if(near(b.x,b.z,30))c3Sprout(b.x,b.z,b.type,{ang:b.ang,hop:b.mv?Math.abs(Math.sin(t*9+b.a))*.12:b.hop*.4});}
 function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
-  if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.22,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
- for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:d.ny!==undefined?d.ny:sc==='out'?undefined:0})}
+  if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */const ey=eyesOf(n.id);if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.22,sit:1,up:.05,eyes:ey}));continue}if(n.seat){const s=n.seat;c3Person(s[0],s[1],s[2],Object.assign({},LOOK[n.id],{sit:1,y:s[3],eyes:ey,arm:n.wave>0?2.3+Math.sin(time*16)*.35:0}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0,eyes:ey,arm:n.wave>0?2.3+Math.sin(time*16)*.35:0}))}
+ for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{eyes:d.id==='louie'?(d.say&&['-_-','...','HMPH','no.','...fine.'].includes(d.say.s)?'side':(d.nap||hour()>=24)?'sleepy':undefined):undefined,col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:d.ny!==undefined?d.ny:sc==='out'?undefined:0})}
  if(sc===P.scene){drawGhost();drawLeash()}hook('drawActors',sc);
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
-  if(Q.sit)c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:1,y:ins?.24:.3}));else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0}))}}
+  const sk=Q.sitK||0,ey=eyesOf(Q.who||'WILL');if(sk>.03){const gy=ins?0:c3G(Q.x,Q.z),sy=Q.sitY!==undefined?Q.sitY:(ins?.24:.14);c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:sk,y:lerp(gy,sy,sk),eyes:ey}))}else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0,eyes:ey}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
 function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);

@@ -89,7 +89,7 @@ function seatOf(spot,crew,i){const sp=SPOTS[spot];if(sp.van){if(crew[i]==='DEREK
  const s=sp.seats[Math.min(i,sp.seats.length-1)],k=sp.sc==='out'&&s[3]===undefined?c3G(s[0],s[1]):0,y=(s[3]===undefined?k:s[3])+(s[4]?1.05:1.42);return[s[0],s[1],s[2],y];}
 function seshStage(spot,crew,shot){const sp=SPOTS[spot];return t=>{const hi=shot.hit;
  crew.forEach((id,i)=>{if(sp.van&&(id==='DEREK'||(id==='MARCUS'&&crew.includes('DEREK'))))return;if(sp.car)return;const s=sp.seats[Math.min(i,sp.seats.length-1)];const hitting=hi===i&&t>.4&&t<2.3;
-  c3Person(s[0],s[1],s[2],Object.assign({},LOOK[id],{y:s[3],sit:s[4],arms:hitting?.9:0,up:hitting?-.15:.1}))});
+  c3Person(s[0],s[1],s[2],Object.assign({},LOOK[id],{y:s[3],sit:s[4],arms:hitting?.9:0,up:hitting?-.15:.1,eyes:(shot.idx||0)>3?'red':undefined}))});
  if(sp.car)drawCar(CAR[0],CAR[1],0,{crew:1});if(sp.car&&crew.includes('MARCUS'))c3Person(CAR[0],CAR[1]-.6,0,Object.assign({},C3MARC,{y:.3,sit:1}));
  if(sp.dogs)DOGS.slice(1,4).forEach((d,i)=>{const c=sp.center;c3Dog(c[0]+1.8+i*.6,c[2]+1.4-i*.4,-2.4,{col:d.col,col2:d.col2,band:d.band,s:d.s,sit:1,up:.2,y:sp.sc==='out'?undefined:0})});
  if(sp.sprouts)for(let k=0;k<6;k++){const a=t*.6+k*1.05;c3Sprout(sp.center[0]+Math.cos(a)*2.4,sp.center[2]+Math.sin(a)*2.4,k,{ang:a+1.57,hop:Math.abs(Math.sin(t*6+k))*.15})}
