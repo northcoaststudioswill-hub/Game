@@ -7,8 +7,18 @@
   const U = () => S.ui, A = () => S.actors, F = S.flags;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
-  async function lines(list) { for (const [who, text, ex] of list) await U().say(who, text, ex); }
-  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
+  // a conversation she walks up to is shot like one: the camera cuts over the listener's shoulder onto whoever is
+  // speaking (narration holds a two-shot of both), and hands back to the follow camera when the talk is over. Staged
+  // story scenes keep their own shots: this is only for talk the player starts, with the camera following her.
+  function convoShot(who) {
+    const c = St.convoWith, p = A().player; if (!c || !p || c.hidden) return;
+    if ((S.cam.shot && St.convoShot && S.cam.shot !== St.convoShot) || (S.cam.mode === 'cine' && !St.convoShot) || document.body.classList.contains('cine')) { St.convoWith = null; return; }   /* a staged scene has taken the camera: leave it its shots */ const sp = who === 'wren' ? p : who === 'narr' ? null : A().npcs.find(n => n.id === who) || (who === c.id ? c : null);
+    const a = sp || c, b = sp === p ? c : p, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 5) return;
+    const ux = dx / d, uz = dz / d, rx = uz, rz = -ux, hy = Math.max(a.pos.y, b.pos.y);
+    if (!sp) { const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2; S.cam.cine(v3(mx + rx * 3.2, hy + 1.6, mz + rz * 3.2), v3(mx, hy + 1.3, mz), 44); }
+    else S.cam.cine(v3(b.pos.x - ux * 1.55 + rx * 0.85, hy + 1.8, b.pos.z - uz * 1.55 + rz * 0.85), v3(a.pos.x, a.pos.y + 1.2, a.pos.z), 34); /* over the listener's shoulder, the speaker's face high in the frame, clear of the words */ St.convoCam = true; St.convoShot = S.cam.shot; }
+  async function lines(list) { for (const [who, text, ex] of list) { if (St.convoWith) convoShot(who); await U().say(who, text, ex); } }
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { if (St.convoCam) { St.convoCam = false; if (S.cam.shot === St.convoShot) S.cam.endCine(0.7); } St.convoWith = null; St.convoShot = null; p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -39,7 +49,7 @@
   St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
-    for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }
+    for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
     for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0); if (d < t.r + (t.weak ? 0.6 : 0) && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
