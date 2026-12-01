@@ -335,3 +335,36 @@ More decisions (same day):
 - Enemy behaviour from the words ("sneaky", "dumb", "swarming").
 - "two players" makes couch co-op (player 2 on a controller).
 - Camera by game type (dungeons top-down, races behind, and so on).
+
+## THE PLAN: prompt to full game (agreed 2026-12-01, build in this order, phone check after each slice)
+
+Slice 1: Characters (visible first)
+- Skinned characters by default for every generated person.
+- Hero from words: "a dog / spider / bird" picks the body; "swings", "glides", "climbs walls", "can fly" add skills.
+- Enemies look like the words (zombies, robots, goblins...), a boss when the prompt says boss.
+- Townsfolk and shopkeepers picked from the library by place and mood. Friends/sidekick when asked.
+- Enemy behaviour from the words (start with three: sneaky, dumb, swarming).
+
+Slice 2: Front door and modes
+- Cast card after building: hero, foes, boss, place, then Play.
+- Play mode and dev mode, switched from the pause menu. Dev: change-it box, place pieces, test tools, tap a character to edit.
+- Shared games open in play mode only.
+- Keep building: type what's next, a new area attaches to the map.
+- "Your games" shelf with covers (pick from 3-4 auto shots). Touch buttons only for moves the game uses.
+- Vague prompt ("a fun game") = surprise: random genre, hero, look, build now.
+- Auto-check: the bot plays it after building and fixes broken quests.
+
+Slice 3: The world (waits on the asset work)
+- Trees, rocks, buildings from the owner's games, biome sets (forest, beach, snow, desert, city street) dress every map.
+- Needs: new piece shapes (cone, sphere, lumpy rock), seeded variants, best-of by pictures, .glb through the assets kit.
+- Mixed places ("a snowy city", "a desert dungeon").
+
+Slice 4: Rules and story
+- Game types: race, stealth, tower defence, collect-them-all.
+- Multi-level ("three levels"), harder each, doors between.
+- Story in one line, goals ("save the princess", "escape the city").
+- Remix ("like my last one but snowy") and look bundles ("spooky", "cute", "retro").
+- Camera by game type, "two players" = couch co-op, dialogue with reply choices (last, heaviest).
+
+Rules for all slices: extras only when asked, difficulty and size from the words, music from the words, no names or
+details from the owner's characters, nothing Flow Pros/Zaclon/brands.
