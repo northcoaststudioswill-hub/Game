@@ -41,7 +41,7 @@ function koUpdate(dt){const K=koGet(),G=K._.G;for(const k of['up','down','left',
 function koDraw(){koGet();if(koCv.width!==480||koCv.height!==H*2){koCv.width=480;koCv.height=H*2}koG.setTransform(2,0,0,2,0,0);koG.imageSmoothingEnabled=false;koInst.draw();
  r('#1c1410',0,0,W,H);r('#2a2018',36,0,248,H);g.drawImage(koCv,0,0,480,H*2,40,0,240,H);r('#101010',36,0,4,H);r('#101010',280,0,4,H);
  text('TV',8,6,1,'#806040',null);rtext(ko.mode==='bet'?'BET ₪'+ko.stake:ko.mode==='night'?'VS '+ko.who:'',W-4,6,1,'#f8e060',null);
- if(ko.mode==='free')text('SWAP CARTRIDGE = BACK TO THE COUCH',44,H-9,1,'#806040',null);}
+}
 function betMenu(){const K=koGet(),CH=K._.CH,a=RI(0,CH.length-1);let b=RI(0,CH.length-2);if(b>=a)b++;const opt=(side,st)=>({l:'₪'+st+' ON '+CH[side].n,off:S.shek<st?'NOT ENOUGH SHEKELS':0,f:()=>{S.shek-=st;koStart('bet',{a,b,side,stake:st})}});
  choose(CH[a].n+'  VS  '+CH[b].n,[opt(a,10),opt(a,25),opt(b,10),opt(b,25),{l:'NOT TONIGHT',f:()=>{}}]);}
 function tvMenu(){const f=friendsHere(),O=[];
