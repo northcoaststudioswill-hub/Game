@@ -4,6 +4,7 @@
 // At the end of a game, leftover coins go into the account's bank (saved for the toy shop, coming later)
 // and leftover fans become fame, which levels the account up.
 const PROF_KEY = 'drawerbound.profiles.v1';
+const RECALL = Q.has('recall');          // tests only: CPU seats get accounts too, so recording can be checked
 function blankProfile(i) {
   return { name: 'PLAYER ' + (i + 1), created: Date.now(), bank: 0, fame: 0, games: 0, wins: 0, places: [0, 0, 0, 0], streak: 0, bestStreak: 0,
     history: [], chars: {}, minis: {},
@@ -23,14 +24,14 @@ function profLevel(q) { return 1 + Math.floor(Math.sqrt(q.fame / 12)); }
 function profNext(q) { const l = profLevel(q); return 12 * l * l; }               // fame needed for the next level
 // record something for whoever sits in a seat (only people with an account)
 function rec(seat, group, key, n = 1) {
-  const s = SEATS[seat]; if (!s || s.cpu || s.prof == null) return;
+  const s = SEATS[seat]; if (!s || (s.cpu && !RECALL) || s.prof == null) return;
   const q = profLoad()[s.prof]; if (group) q[group][key] = (q[group][key] || 0) + n; else q[key] = (q[key] || 0) + n;
 }
 function recU(u, key, n = 1) { if (u && u.seat != null) rec(u.seat, 'fight', key, n); }
 // a minigame's results (from the board)
 function profMini(id, ranks) {
   for (const seat in ranks) {
-    const s = SEATS[seat]; if (!s || s.cpu || s.prof == null) continue;
+    const s = SEATS[seat]; if (!s || (s.cpu && !RECALL) || s.prof == null) continue;
     const m = profLoad()[s.prof].minis; const r = m[id] || (m[id] = { played: 0, wins: 0, places: 0 });
     r.played++; if (ranks[seat] === 0) r.wins++; r.places += ranks[seat] + 1;
   }
@@ -40,7 +41,7 @@ function profMini(id, ranks) {
 function profGameEnd(standings, turns) {
   const out = [];
   standings.forEach((p, place) => {
-    const s = SEATS[p.seat]; if (!s || s.cpu || s.prof == null) return;
+    const s = SEATS[p.seat]; if (!s || (s.cpu && !RECALL) || s.prof == null) return;
     const q = profLoad()[s.prof], lv0 = profLevel(q);
     const fame = p.fans + (place === 0 ? 10 : 0);
     q.games++; q.places[place]++; if (place === 0) { q.wins++; q.streak++; q.bestStreak = Math.max(q.bestStreak, q.streak); } else q.streak = 0;

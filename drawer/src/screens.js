@@ -73,7 +73,8 @@ function runMinigame(id, seats, label) {
           glass(x - 105, 420, 210, 280, COLORS[s]);
           if (teams) txt(teams[0].includes(s) ? 'RED TEAM' : 'BLUE TEAM', x, 440, 15, teams[0].includes(s) ? '#ff7a70' : '#7fb0ff', 'center', 4);
           txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, 660, 20, COLORS[s], 'center', 5);
-          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); const tc = TECH[SEATS[s].char]; if (tc) txt('Tech: ' + tc.name, x, teams ? 504 : 488, 13, '#9fd8ff', 'center', 3); }
+          { const sp = SPECIALS[SEATS[s].char]; txt('RB  ' + sp.name, x, teams ? 464 : 446, 17, '#ffe680', 'center', 4); txt(sp.desc, x, teams ? 484 : 466, 12, '#fff4e0', 'center', 3); const tc = TECH[SEATS[s].char]; if (tc) txt('Tech: ' + tc.name, x, teams ? 504 : 488, 13, '#9fd8ff', 'center', 3);
+            if (M.controls.some(c => c[0] === 'B')) { const ch = SEATS[s].char; txtFit('A+X ' + AIRATK[ch].name + '  ·  B ' + GRABSTYLE[ch].name, x, teams ? 524 : 508, 12, '#ffcf9e', 200, 'center', 3); } }   // their own jump attack and grab (styles.js)
           const cb = crowdBoost(s); if (cb > 0.005) txt(`crowd boost +${Math.round(cb * 100)}%`, x, 712 - 16, 14, '#ffe680', 'center', 4);
           txt(ready[s] ? 'READY!' : 'press A', x, 686, 18, ready[s] ? '#7dff8a' : '#fff', 'center', 5);
         });
@@ -401,7 +402,7 @@ async function main() {
     let turns;
     if (TEST) {
       const ids = shuffle(CAST.map(c => c.id));
-      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook() }));
+      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook(), prof: RECALL ? i : null }));
       turns = +(Q.get('turns') || 10);
     } else {
       if ((await titleScreen()) === 'records') { await recordsScreen(); continue; }   // the records suite, then back to the title

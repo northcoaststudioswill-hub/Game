@@ -948,3 +948,12 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
 - **Height:** it sits on the stage's real surface, found by looking straight down.
 - **Moving stages:** the Fidget spins, Soap tilts and dissolves, Coaster Sumo shrinks and Drawer Quake tilts. These redraw the trim 4 times a second so it follows the edge.
 - **Pulse:** it pulses gently, and faster and brighter in the final ten seconds.
+
+## v4.5: records checked in a real game; moves on the minigame intro
+- **tests/records.js:** plays a short CPU board game where every seat has an account (?recall, tests only), then prints what was recorded. In a 3-turn game it recorded:
+  - placements and the win, coins banked and fame, level 2 for the winner
+  - 3 minigames each
+  - hits, grabs, throws, knock-offs, falls, ledge climbs and pickups
+  - hangouts bought, side bets with net coins, coins and fans earned
+  - the history entry (toy, place, fans, coins, turns)
+- **Minigame intro:** in grab games each player's card now also shows their jump attack and grab ("A+X Heads Down · B Coin Flip Toss"), under their special and movement trick.
