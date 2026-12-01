@@ -957,3 +957,10 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - hangouts bought, side bets with net coins, coins and fans earned
   - the history entry (toy, place, fans, coins, turns)
 - **Minigame intro:** in grab games each player's card now also shows their jump attack and grab ("A+X Heads Down · B Coin Flip Toss"), under their special and movement trick.
+
+## v4.6: Shelf Climb gets physics bodies
+- Shelf Climb joins the physics games (13 now). Each toy's floor plate follows its shelf height, so:
+  - jumping up lands on the higher shelf (tested: jumped 83 px and landed on the 62 shelf)
+  - walking off a shelf drops down for real
+  - the game's own blocking still stops you walking into a taller shelf without jumping
+- Still on their own movement: Tape Roll Joust (ride-on rolls), Ruler Rush (race), Rubber Band Slingshot (flinging), the dodgeball game, Cap Crusher and the reflex duels.

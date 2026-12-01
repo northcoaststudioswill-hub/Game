@@ -5,7 +5,7 @@
 // them, and anything the rules move themselves (holds, ledges, respawns, walls) is written back into the body.
 const RUN_GROUP = 1024;
 // the games that use physics bodies (Drawer Brawl builds its own colliders; the rest get a floor plate under each toy)
-const PHYS_GAMES = new Set(['fidget', 'soap', 'stapler', 'glue', 'mug', 'fan', 'sumo', 'quake', 'fence', 'vacuum', 'avalanche']);
+const PHYS_GAMES = new Set(['fidget', 'soap', 'stapler', 'glue', 'mug', 'fan', 'sumo', 'quake', 'fence', 'vacuum', 'avalanche', 'shelf']);
 const PRUN = { GZ: Math.sqrt(PH.GRAV / 34) };      // old jumps were in pixels with 1700 px/s² gravity: scale launches to match
 
 function physRunInit(g, o = {}) {
