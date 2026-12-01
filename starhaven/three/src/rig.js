@@ -1011,11 +1011,16 @@
       // impact pose held (drifting on a little into the follow-through) before she recovers
       const side = (a.combo || 0) % 2 ? -1 : 1, x1 = S.clamp(k / 0.2, 0, 1), x2 = S.clamp((k - 0.21) / 0.09, 0, 1), u = 1 - Math.pow(1 - x1, 3), v = 1 - Math.pow(1 - x2, 4) + 0.1 * S.smooth(S.clamp((k - 0.3) / 0.35, 0, 1)), n = side > 0 ? 'R' : 'L', oo = side > 0 ? 'L' : 'R';
       st.snap = k > 0.17 && k < 0.36;
-      set('sh' + n, -1.1 - u * 0.7 + v * 2.2, side * (0.5 - v * 1.6), side * -(0.35 + u * 0.5 - v * 0.8)); set('el' + n, -1.3 + v * 1.1); set('wr' + n, 0, 0, side * (0.6 - v * 1.2));
-      set('sh' + oo, 0.35, 0, side * 0.55); set('el' + oo, -1.5);
-      set('hips', 0, side * (0.25 * u - 0.45 * v), 0); set('spine', 0.1, side * (0.4 * u - 0.75 * v), 0); set('chest', 0.05, side * (0.2 * u - 0.4 * v), 0);
-      set('hipR', -0.45 - v * 0.2); set('kneeR', 0.55 + v * 0.25); set('hipL', 0.35 + v * 0.1); set('kneeL', 0.3); set('ankR', -0.1); set('ankL', -0.25); lean = 0.1 + v * 0.1; bob = (-0.01 - v * 0.03) * H;   // she drops into the cut
-      if (a.combo === 2) { set('shR', -2.8 + v * 2.6, 0, -0.25); set('shL', -2.8 + v * 2.6, 0, 0.25); set('elR', -0.3); set('elL', -0.3); set('spine', -0.25 + v * 0.7, 0, 0); set('hips', 0, 0, 0); bob = (-0.02 - v * 0.04) * H; }
+      // the blade arm wound right back across her body, then thrown through wide; the torso coiling against it and
+      // unwinding with the cut; the free arm flung the other way for balance
+      set('sh' + n, -1.2 - u * 0.9 + v * 2.7, side * (0.7 * u + 0.2 - v * 1.9), side * -(0.35 + u * 0.7 - v * 1.1)); set('el' + n, -1.5 * (1 - v) - 0.15 + v * 0.05); set('wr' + n, 0, 0, side * (0.7 - v * 1.4));
+      set('sh' + oo, 0.2 + v * 0.4, 0, side * (0.45 + v * 0.5)); set('el' + oo, -1.2 + v * 0.6);
+      set('hips', 0, side * (0.35 * u - 0.6 * v), 0); set('spine', 0.14, side * (0.55 * u - 1.0 * v), 0); set('chest', 0.06, side * (0.25 * u - 0.5 * v), 0); set('neck', -0.08, side * (-0.3 * u + 0.5 * v), 0);
+      // a fighter's stance, low and long, not a run: the lead knee deep, the back leg long behind, her weight dropping into the cut
+      set('hipR', -0.7 - v * 0.15); set('kneeR', 0.95 + v * 0.15); set('ankR', -0.3); set('hipL', 0.55 + v * 0.1); set('kneeL', 0.18); set('ankL', 0.1); lean = 0.12 + v * 0.14; bob = (-0.05 - v * 0.05) * H;
+      if (a.combo === 2) { const up = Math.sin(Math.min(1, k / 0.22) * Math.PI / 2) * (1 - v);   // the third: up on her toes with both blades over her head, then down with the whole body behind it
+        set('shR', -2.9 + v * 2.7, 0, -0.3); set('shL', -2.9 + v * 2.7, 0, 0.3); set('elR', -0.4 + v * 0.2); set('elL', -0.4 + v * 0.2); set('spine', -0.3 * up + v * 0.65, 0, 0); set('chest', v * 0.2, 0, 0); set('neck', 0.1 - v * 0.25, 0, 0); set('hips', 0, 0, 0);
+        set('hipR', -0.6 - v * 0.5); set('kneeR', 0.4 + v * 0.9); set('hipL', 0.3); set('kneeL', 0.2 + v * 0.5); bob = (0.04 * up - v * 0.11) * H; lean = 0.05 + v * 0.25; }
     } else if (m === 'air') {   // in the air: knees up, arms out for balance, the gown streaming
       set('hipR', -0.75); set('kneeR', 1.2); set('hipL', -0.2); set('kneeL', 0.55); set('ankR', 0.3); set('ankL', 0.2);
       set('shR', -0.3, 0, -0.75); set('shL', -0.5, 0, 0.75); set('elR', -0.5); set('elL', -0.6); set('spine', 0.08); set('neck', -0.1);
@@ -1042,7 +1047,11 @@
     } else if (m === 'parry') {   // the deflect: both blades up and crossed, her weight back, the shock of it in her arms
       const q = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2); set('shR', -1.25 * q, 0.5, -0.15); set('elR', -1.25); set('wrR', 0.2, 0, 0); set('shL', -1.15 * q, -0.5, 0.15); set('elL', -1.35); set('wrL', 0.2, 0, 0);   /* at chest height, the blades crossed out in front, clear of her face */
       set('spine', -0.12, 0.2, 0); set('hipR', -0.3); set('kneeR', 0.5); set('hipL', 0.25); set('kneeL', 0.45); lean = -0.12; bob = -0.04 * H;
-    } else if (m === 'hurt') { set('spine', -0.35); set('neck', -0.3); set('shR', -0.6, 0, -0.6); set('shL', -0.6, 0, 0.6); lean = -0.15; }
+    } else if (m === 'hurt') {   // the blow lands: the head snaps back, the body curls and twists away, the arms fly up, the knees buckle; then she gathers herself
+      st.hurtT = st.lastMode === 'hurt' ? (st.hurtT || 0) + dt : 0; const t = st.hurtT, hit = t < 0.07 ? t / 0.07 : Math.max(0, 1 - (t - 0.07) / 0.45), sd = (st.hurtSd = st.lastMode === 'hurt' ? st.hurtSd : (Math.random() < 0.5 ? 1 : -1));
+      set('spine', -0.45 * hit, 0.35 * sd * hit, 0.12 * sd * hit); set('chest', -0.25 * hit, 0.15 * sd * hit, 0); set('neck', -0.55 * hit, -0.2 * sd * hit, 0); set('head', -0.2 * hit, 0, 0.15 * sd * hit);
+      set('shR', -0.9 * hit, 0, -0.9 * hit); set('shL', -0.9 * hit, 0, 0.9 * hit); set('elR', -0.9 * hit); set('elL', -0.9 * hit);
+      set('hipR', -0.35 * hit); set('kneeR', 0.75 * hit); set('hipL', 0.15 * hit); set('kneeL', 0.55 * hit); lean = -0.22 * hit; bob = -0.08 * H * hit; }
     else if (m === 'kneel') { set('hipR', -1.4); set('kneeR', 1.5); set('hipL', -0.2); set('kneeL', 2.4); set('ankL', 0.9); set('spine', 0.25); set('neck', 0.3); bob = -H * 0.24; }
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
     else if (m === 'down') { set('hipR', -0.3); set('kneeR', 0.6); set('hipL', -0.1); set('kneeL', 0.3); set('shR', -0.4, 0, -0.9); set('shL', 0.2, 0, 0.5); set('elR', -0.6); set('neck', 0.2, 0.4); bob = -H * 0.47; }   // lying in the glass
@@ -1063,6 +1072,7 @@
       J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
       J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
     }
+    st.lastMode = m;
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
     const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {
