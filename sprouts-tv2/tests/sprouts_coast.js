@@ -34,8 +34,8 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
     const cnt = await E(`C3SCN.${k}.length`);
     for (let i = 0; i < cnt; i++) for (const f of [0.05, 0.5, 0.97]) {
       const q = JSON.parse(await E(`(()=>{c3Play('${k}');c3q.i=${i};c3q.t=C3SCN.${k}[${i}].d*${f};c3q.tt=${i}*7+c3q.t;const a=performance.now();g.setTransform(2,0,0,2,0,0);draw();const ms=performance.now()-a;
-        const s=new Set();for(let j=0;j<c3px.length;j+=97)s.add(c3px[j]);c3q=null;state='play';return JSON.stringify([ms,s.size,c3stat.tris])})()`));
-      if (n > 0) { worst = Math.max(worst, q[0]); sum += q[0]; } n++; if (q[1] < 12 || q[2] < 200) blank.push([k, i, f, q[1], q[2]]);
+        const s=new Set();for(let j=0;j<c3px.length;j+=97)s.add(c3px[j]);const inside=!!(c3EN&&c3EN.noVal);c3q=null;state='play';return JSON.stringify([ms,s.size,c3stat.tris,inside])})()`));
+      if (n > 0) { worst = Math.max(worst, q[0]); sum += q[0]; } n++; if (q[1] < (q[3] ? 24 : 12) || q[2] < (q[3] ? 40 : 200)) blank.push([k, i, f, q[1], q[2]]); /* indoors (the data center) and the last night sky have no valley: fewer triangles is right there */
       if (SHOTS && f === 0.5) { await E(`c3Play('${k}');c3q.i=${i};c3q.t=C3SCN.${k}[${i}].d*.6;c3q.tt=${i}*7+c3q.t;void 0`); await shot('3d-' + k + '-' + (i + 1)); await E(`c3q=null;state='play';void 0`); }
     }
   }
@@ -179,7 +179,6 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
   await skip3(); await step(6);
   ok('the ending follows the relight: everyone at the Lantern', await E(`run.lit===1&&state==='c3'&&c3q.key==='home'&&!run.fin`), await E('state')); await shot('ending');
   await skip3(); await step(6);
-  ok('the credits roll first', await E(`state==='credits'&&run.fin===1&&won`), await E('state')); await step(30 * 6); await shot('credits'); await tap('a'); await step(3);
   ok('then the win screen, once, after the second act', await E(`state==='win'&&run.fin===1&&won`), await E('state')); await shot('win'); await tap('a'); await step(6);
   ok('and the valley goes on', await E(`state==='play'||state==='card'`), await E('state'));
   for (let i = 0; i < 6 && (await E('state')) === 'card'; i++) await tap('a'); await step(12);

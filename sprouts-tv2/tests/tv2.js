@@ -88,9 +88,9 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
   ok('awake at dusk on the third night, the keeper watches it lower: the scene plays once', restScn.join() === '0,0,3:rest,1,1', restScn);
 
   /* ---- Scout's notebook ---- */
-  const nb = JSON.parse(await E(`(()=>{${fresh}const a=notesHave();run.boss=true;won=true;run.keep=1;run.call=1;run.leak=1;run.lit=1;run.fin=1;run.rest=1;run.wbSeen={LANTERNWISP:1};shards=4;npcs.forEach(n=>{n.st='active';n.mi=3});const b=notesHave();
+  const nb = JSON.parse(await E(`(()=>{${fresh}const a=notesHave();run.boss=true;won=true;run.keep=1;run.call=1;run.leak=1;run.lit=1;run.fin=1;run.rest=1;run.end=1;run.wbSeen={LANTERNWISP:1};shards=4;npcs.forEach(n=>{n.st='active';n.mi=3});const b=notesHave();
     state='bugs';colFrom='pause';cpage=3;csel=8;g.setTransform(K,0,0,K,0,0);draw();return JSON.stringify([NOTES.length,a,b,NOTES.every(q=>wrapPx(q[2],132+UX-4-18,1).length<=11),NOTES.every(q=>tw(q[0],1)<=88)])})()`)); await shot('tv2-notebook');
-  ok('Scout\'s notebook is the Collection\'s fourth page: sixteen entries that fill in as things are found out, each fitting its page', nb[0] === 16 && nb[1] === 2 && nb[2] === 16 && nb[3] && nb[4], nb);
+  ok('Scout\'s notebook is the Collection\'s fourth page: seventeen entries (the last after THE END) that fill in as things are found out, each fitting its page', nb[0] === 17 && nb[1] === 2 && nb[2] === 17 && nb[3] && nb[4], nb);
   await tap('right'); const pgA = await E('cpage'); await tap('left'); await tap('left'); const pgB = await E('cpage'); await E(`state='play';void 0`);
   ok('left and right still go round all four pages', pgA === 0 && pgB === 2, [pgA, pgB]);
 

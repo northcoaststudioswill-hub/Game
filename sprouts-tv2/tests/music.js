@@ -23,13 +23,13 @@ const OUT = process.argv[3] ? path.resolve(process.argv[3]) : null;
   /* ---- the themes as written ---- */
   const th = JSON.parse(await E(`JSON.stringify(Object.entries(SCM_T).map(([k,T])=>{const bars=T.lead.map((b,i)=>{const L=scmLead(b),len=b.split(' ').reduce((a,t)=>a+ +t.split(':')[1],0),c=T.ch[i%T.ch.length],tri=[0,c[1]?3:4,7].map(x=>(c[0]+x)%12);
     return {len,bad:L.filter(q=>q[1]<0||!T.scale.includes(q[1]%12)).length,strong:L.filter(q=>q[0]%8===0).length,onChord:L.filter(q=>q[0]%8===0&&tri.includes(q[1]%12)).length,lo:Math.min(...L.map(q=>q[1])),hi:Math.max(...L.map(q=>q[1]))}});return {k,bpm:T.bpm,nb:T.lead.length,nc:T.ch.length,bars}}))`));
-  ok('six themes', th.length === 6, th.map(t => t.k));
+  ok('seven themes', th.length === 7, th.map(t => t.k));
   for (const t of th) {
     const strong = t.bars.reduce((a, b) => a + b.strong, 0), on = t.bars.reduce((a, b) => a + b.onChord, 0);
     ok(`${t.k}: ${t.nb} bars of sixteen steps, every note in its scale, ${on} of ${strong} strong beats on the chord`, t.bars.every(b => b.len === 16 && b.bad === 0) && t.nb % t.nc === 0 && on / strong >= 0.7 && t.bars.every(b => b.lo >= 36 && b.hi <= 90), t.bars.filter(b => b.len !== 16 || b.bad));
   }
   const map = JSON.parse(await E(`JSON.stringify([Object.keys(C3SCN).filter(k=>!SCENE_MUS[k]),Object.values(SCENE_MUS).filter(v=>!SCM_T[v]),Object.keys(SCM_T).map(k=>Object.values(SCENE_MUS).filter(v=>v===k).length)])`));
-  ok('every one of the 34 scenes names a theme, and every theme is used', map[0].length === 0 && map[1].length === 0 && map[2].every(n => n > 0), map);
+  ok('every one of the 37 scenes names a theme, and every theme is used', map[0].length === 0 && map[1].length === 0 && map[2].every(n => n > 0), map);
 
   /* ---- the themes as sound ---- */
   if (OUT) fs.mkdirSync(OUT, { recursive: true });

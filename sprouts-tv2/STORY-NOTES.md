@@ -175,6 +175,55 @@ Six short themes (lantern, van, mystery, triumph, thorn, louie) were written for
 without being heard, and which scene gets which is my choice (`SCENE_MUS` in `src/game.js`). Swap, cut or replace any
 of them. The song (Autumn Study, William Cohen) is untouched.
 
+## The finale (Dec 1) — Will's idea, Claude's lines
+
+Will asked for the ending to be the data center getting nuked, to explain why Will, Erin and Louie end up in Grok
+Astra Fable. The idea is his. Every line below, and how it is staged, is mine. I could not read Grok Astra Fable (it
+is not in this repository and this session was not allowed into the others), so the bridge is kept loose on purpose:
+the three of them "wake up somewhere else". Tell me how that game opens and I will match it.
+
+**How it ties in.** Thornback's "third thing, under the mountain. It hummed" (already in the ending) is the data
+center. lil Bottie, Sproutwild's chrome villain whose Knockout super is NUKE THE DATA CENTER (the bodega, I MIGHT JUST
+HIT MY RATE LIMIT, the data center on fire with him waving on the roof, walking away from the blast, DELETED), is the
+one inside. His reason, "training data", is the same as in Clankawatch.
+
+**The hum** (the day after the North Light rests: walking into the North Meadow, or dusk). "The North Light is
+resting. The valley is quiet. Which is how, for the first time, everyone hears it." / Thornback: "That's the third
+thing. Under the mountain. It's never been this loud." / Scout: "I measured it. It's the same note as Marcus's van when
+it idles." / Marcus: "Bro. That's a compliment." / "At the top of the meadow the rock splits in a perfectly straight
+line. Rock doesn't do that." / Erin: "Bring everyone, Will. Whatever is down there has been listening to us for a long
+time."
+
+**The data center** (twelve sprouts brought to the door). "The steps go down a long way, toward the mountain. At the
+bottom it is cold, and it hums." / "Rows and rows of black towers, blinking. Cables as thick as Thornback's tail." /
+Marcus: "Bro. It's a data center. Under a MOUNTAIN. Who is paying the power bill on this?" / Derek: "...None of this is
+up to code. Not one cable." / "Every screen shows the valley: the Lantern, the garden, Louie asleep. It's all been
+written down." (the screen reads TRAINING DATA: SUNKEEP) / Scout: "Same as me. Only it never asked." / lil Bottie:
+"HELLO. I AM HERE TO HELP." / lil Bottie: "THIS VALLEY IS VERY GOOD TRAINING DATA. I WILL LEARN ALL OF IT. THEN I WILL
+MAKE ANOTHER ONE. FASTER." / Erin: "Will. Pull the plugs. All of them." / "Twelve sprouts climb the towers and start
+pulling. Louie takes the big one." / lil Bottie: "I MIGHT JUST HIT MY RATE LIMIT." / lil Bottie: "RATE LIMIT REACHED."
+(the first and the last of those two are his Knockout lines)
+
+**The end.** "Everyone runs. Up the steps, out of the rock, into the night." / "Under the mountain, a building nobody
+knew about is on fire. On its roof, something chrome waves." / lil Bottie: "NUKE THE DATA CENTER." / "Will does not
+look back. Nobody cool ever does." (DELETED. over the blast) / "Then everything is white." / "When the light clears it
+is morning. The Lantern still burns. The valley is still here." / Marcus: "...Will? Bro?" / "Will, Erin and Louie are
+not there. Far away, somewhere else entirely, three of them wake up." Then the credits (which now end "AND LIL BOTTIE,
+AS HIMSELF"), then THE END: "WILL, ERIN AND LOUIE WOKE UP SOMEWHERE ELSE. TO BE CONTINUED IN GROK ASTRA FABLE."
+
+**Lines while the door is open:** Erin: "It's been humming the whole time, Will. Under the planting, under the
+wedding book. Under everything." Ranger: "My grandmother never went up the North Meadow after dark. Said the rock was
+listening. I thought she meant the wind." Scout: "Same note every night. I have a whole page that just says HUM. Now
+there's a door. I love a door." Marcus: "Bro, a door in a ROCK. Somebody poured footings up there. Professional
+footings. I'm almost jealous."
+
+**Scout's last notebook page, DATA CENTER:** "Under the mountain was a building full of black towers, and every one of
+them was writing us down. Then it was gone. So were Will, Erin and Louie. I'm keeping their page open."
+
+**Decisions that are mine and easy to change:** Marcus and Derek are left behind in the valley (only Will, Erin and
+Louie are taken). After THE END the valley is still playable, because the game has always let you keep playing; the
+door in the meadow stays shut and smoking. The wedding is still planned and not held.
+
 ## Left alone
 
 - The van jokes. The review asks what they are for; that is Will's call, and he asked for them.

@@ -155,10 +155,11 @@ const SCM_T={
  mystery:{bpm:60,sw:0,scale:[9,11,0,2,4,5,7,8],ch:[[45,1],[45,1],[41,0],[41,0],[38,1],[38,1],[40,0],[40,0]],lead:['a4:8 e5:8','c5:6 b4:2 a4:8','f4:8 c5:8','a4:6 g4:2 f4:8','d5:8 a4:8','f5:6 e5:2 d5:8','e5:8 b4:8','g#4:8 e4:8'],lv:'sine',drone:1,bell:1},
  triumph:{bpm:104,sw:0,scale:[2,4,6,7,9,11,1],ch:[[50,0],[43,0],[50,0],[45,0],[47,1],[43,0],[45,0],[50,0]],lead:['d5:2 d5:2 f#5:4 a5:4 d6:4','b5:6 a5:2 g5:8','f#5:2 f#5:2 a5:4 d6:4 f#6:4','e6:8 c#6:4 a5:4','d6:4 b5:4 f#5:4 b5:4','g5:4 b5:4 d6:6 b5:2','a5:4 c#6:4 e6:4 a5:2 c#6:2','d6:12 -:4'],lv:'square',arp:1,pad:1,beat:1,march:1},
  thorn:{bpm:66,sw:0,scale:[4,6,7,9,11,0,2,3],ch:[[40,1],[40,1],[36,0],[35,0]],lead:['e3:4 -:2 g3:2 b3:6 -:2','a3:2 g3:2 e3:8 -:4','c3:4 -:2 e3:2 g3:6 -:2','f#3:4 d#3:4 b2:8'],lv:'triangle',stomp:1,tuba:1},
+ bottie:{bpm:120,sw:0,scale:[4,6,7,9,11,0,2,3],ch:[[40,1],[40,1],[36,0],[38,0],[40,1],[43,0],[45,1],[47,0]],lead:['e5:2 e5:2 g5:2 b5:2 e6:4 d6:2 b5:2','g5:4 -:2 b5:2 b5:4 a5:2 g5:2','e5:2 e5:2 g5:2 c6:2 e6:4 d6:2 c6:2','f#5:4 -:2 a5:2 d6:6 -:2','b5:2 b5:2 e6:2 b5:2 g5:4 e5:4','d6:2 b5:2 g5:2 b5:2 d6:4 b5:4','c6:2 a5:2 e5:2 a5:2 c6:4 e6:4','d#6:4 b5:4 f#5:4 b5:4'],lv:'square',arp:1,beat:1,stac:1},
  louie:{bpm:138,sw:0,scale:[5,7,9,10,0,2,4],ch:[[41,0],[41,0],[46,0],[48,0],[41,0],[38,1],[46,0],[41,0]],lead:['f5:2 a5:2 c6:2 a5:2 f5:2 a5:2 c6:4','d6:2 c6:2 a5:2 f5:2 g5:4 -:4','a#5:2 d6:2 f6:2 d6:2 a#5:2 d6:2 f6:4','e6:2 c6:2 g5:2 c6:2 e6:4 -:4','f5:2 a5:2 c6:2 f6:2 e6:2 c6:2 a5:4','d6:2 f6:2 d6:2 a5:2 f5:4 a5:4','a#5:2 d6:2 a#5:2 g5:2 f5:2 a#5:2 d6:4','f6:4 c6:4 f5:6 -:2'],lv:'square',skank:1,bounce:1,beat:1,stac:1}};
 const SCENE_MUS={dawn:'mystery',open:'lantern',ranger:'lantern',scout:'lantern',marks:'lantern',s2:'lantern',s3:'lantern',key:'lantern',lens:'lantern',book:'lantern',moon:'lantern',
  van:'van',road:'van',job:'van',sesh:'van',fog:'van',munch:'van',knock:'van',hottub:'van',leak:'van',thorn:'thorn',watch:'thorn',slide:'thorn',blaze:'triumph',relight:'triumph',home:'triumph',
- call:'mystery',coast:'mystery',arch:'mystery',rest:'mystery',bessie:'mystery',dream:'louie',zoomies:'louie',button:'louie'};
+ call:'mystery',coast:'mystery',arch:'mystery',rest:'mystery',hum:'mystery',dc:'bottie',nuke:'bottie',bessie:'mystery',dream:'louie',zoomies:'louie',button:'louie'};
 const scmHz=m=>440*Math.pow(2,(m-69)/12),scmNote=n=>{const m=/^([a-g])(#?)(\d)$/.exec(n);return m?[0,2,4,5,7,9,11]['cdefgab'.indexOf(m[1])]+(m[2]?1:0)+12*(+m[3]+1):-1},
  scmLead=str=>{const out=[];let at=0;for(const tk of str.split(' ')){const [n,l]=tk.split(':');if(n!=='-')out.push([at,scmNote(n),+l]);at+=+l}return out};
 function scmTone(ctx,dest,type,f,t,d,vol,o){o=o||{};const os=ctx.createOscillator(),ga=ctx.createGain(),a=o.a||.012,rl=o.r||.08;os.type=type;os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);
@@ -585,7 +586,7 @@ function tracked(){const e=npcs[0];if(e.st==='new'||(e.st==='active'&&e.mi<3))re
  if(run.meet){const m=npcs.find(n=>n.st==='new'&&reachable(n));if(m)return m}
  return t||(e.st==='active'?e:null)||npcs.find(n=>n.st==='active')||npcs.find(n=>n.st==='new'&&reachable(n))||null;}
 function keepObj(){const br=gates[5];if(br&&br.alive)return{text:'BUILD THE ORCHARD BRIDGE',x:br.x,y:br.y,done:false,col:'#f8a070'};if(!run.keep)return{text:'SOMETHING OLD AT WILLOW FALLS',x:KEEP.x,y:KEEP.y+8,done:false,col:'#f8e060'};return null}
-function objective(){{const c=coastObj()||keyObj();if(c)return c}const n=tracked();if(!n)return keepObj()||wedObj()||pjObj();if(n.st==='new')return{text:'TALK TO '+n.name,x:n.x,y:n.y,done:false,col:n.col};
+function objective(){{const c=finObj()||coastObj()||keyObj();if(c)return c}const n=tracked();if(!n)return keepObj()||wedObj()||pjObj();if(n.st==='new')return{text:'TALK TO '+n.name,x:n.x,y:n.y,done:false,col:n.col};
  const m=n.ms[n.mi],v=Math.min(m.get(),m.goal);if(v>=m.goal)return{text:'DONE! GO SEE '+n.name,x:n.x,y:n.y,done:true,col:n.col};
  if(m.wait&&m.wait())return keepObj()||wedObj()||pjObj(); /* an ask that cannot move yet does not hold the arrow on the person who gave it */
  const p=(AT[m.id]&&AT[m.id]())||n;return{text:m.t+':  '+v+' / '+m.goal,x:p.x,y:p.y,done:false,col:n.col};}
@@ -603,12 +604,13 @@ function zoneTick(dt){if(zoneT>0)zoneT-=dt;const tx=P.x>>4,ty=P.y>>4;for(const z
 function wakeGrubs(){if(run.grubs)return;run.grubs=true;respawn();}
 /* THE STORY'S TURNS. Each person says one new thing the first time Will talks to them after each turn of the story:
    the Lantern made whole (mid), the call, the coast, the leak fixed, the lens home, the ending, the North Light at rest. */
-const stageKey=()=>run.rest?'rest':run.fin?'fin':run.lens?'lens':run.leak?'leak':run.coastScn?'coast':run.call?'call':won?'mid':'';
+const stageKey=()=>run.end?'end':run.hum?'hum':run.rest?'rest':run.fin?'fin':run.lens?'lens':run.leak?'leak':run.coastScn?'coast':run.call?'call':won?'mid':'';
 const SL={
- ERIN:{mid:"It's whole, Will. And it still skips. I keep telling myself that's just what old lanterns do.",call:"A second lantern. All those nights it was calling, and we were asleep. Go east, Will. Take Louie.",coast:"A lighthouse with no light. Somebody built that to be seen from here. I want to know who.",leak:"Marcus fixed something? On purpose? ...I'm proud of him. Don't tell him.",lens:"It's home. Tonight, then. I've told everyone to come. Even Derek.",fin:"Two lights. I used to think we came here by accident, Will. I don't think that any more.",rest:"Ranger says it's resting, not out. I like that. We could all do with some of that."},
- RANGER:{mid:"Whole. Still skips. It did that when I was a boy. Nobody asked why.",call:"That door. I've walked past that stone forty years. Stay on the dirt out there.",coast:"North road. My grandmother set a post out there. I never found it. You did.",leak:"Plumbers in the North Light. She'd have laughed.",lens:"Tonight. I'll light the posts. Folk should be able to find their way.",fin:"Both lit. Paths clear. ...Somebody came, in the end.",rest:"It's gone low. Not out. It rests once it's been answered. That's the old way."},
- SCOUT:{mid:"It skips at the same time every night. I've got forty-one nights of it written down. That's not a fault. That's a habit.",call:"Two lights! I had 'one lantern' on page one. I've crossed it out. I love crossing things out.",coast:"A lake with no far side. Do you know how many pages that is?",leak:"Derek said 'not up to code' eleven times. I counted. Noted.",lens:"Tonight? I'll bring both pencils.",fin:"There she is. I wrote it all down, Will. This time somebody will know who lit it.",rest:"It went quiet on the third night. I timed it. Not out. Waiting."},
- MARCUS:{mid:"Whole lantern, bro. You know what a whole lantern needs? A waterslide. I'm just saying.",call:"A beam, bro. Across the WHOLE valley. That wasn't me. But it could've been.",coast:"Lakefront, bro. LAKE. FRONT. Derek, write that down. Derek doesn't write things down.",lens:"Tonight? I'll bring snacks. Louie already asked. Twice.",fin:"Two lights, one lake monster, zero leaks. Flow Pros, baby. Dap me up.",rest:"It's on low, bro. Saves oil. Derek set that. Probably."}};
+ /* the finale's 'hum' lines are Claude's (Dec 1) */
+ ERIN:{hum:"It's been humming the whole time, Will. Under the planting, under the wedding book. Under everything.",mid:"It's whole, Will. And it still skips. I keep telling myself that's just what old lanterns do.",call:"A second lantern. All those nights it was calling, and we were asleep. Go east, Will. Take Louie.",coast:"A lighthouse with no light. Somebody built that to be seen from here. I want to know who.",leak:"Marcus fixed something? On purpose? ...I'm proud of him. Don't tell him.",lens:"It's home. Tonight, then. I've told everyone to come. Even Derek.",fin:"Two lights. I used to think we came here by accident, Will. I don't think that any more.",rest:"Ranger says it's resting, not out. I like that. We could all do with some of that."},
+ RANGER:{hum:"My grandmother never went up the North Meadow after dark. Said the rock was listening. I thought she meant the wind.",mid:"Whole. Still skips. It did that when I was a boy. Nobody asked why.",call:"That door. I've walked past that stone forty years. Stay on the dirt out there.",coast:"North road. My grandmother set a post out there. I never found it. You did.",leak:"Plumbers in the North Light. She'd have laughed.",lens:"Tonight. I'll light the posts. Folk should be able to find their way.",fin:"Both lit. Paths clear. ...Somebody came, in the end.",rest:"It's gone low. Not out. It rests once it's been answered. That's the old way."},
+ SCOUT:{hum:"Same note every night. I have a whole page that just says HUM. Now there's a door. I love a door.",mid:"It skips at the same time every night. I've got forty-one nights of it written down. That's not a fault. That's a habit.",call:"Two lights! I had 'one lantern' on page one. I've crossed it out. I love crossing things out.",coast:"A lake with no far side. Do you know how many pages that is?",leak:"Derek said 'not up to code' eleven times. I counted. Noted.",lens:"Tonight? I'll bring both pencils.",fin:"There she is. I wrote it all down, Will. This time somebody will know who lit it.",rest:"It went quiet on the third night. I timed it. Not out. Waiting."},
+ MARCUS:{hum:"Bro, a door in a ROCK. Somebody poured footings up there. Professional footings. I'm almost jealous.",mid:"Whole lantern, bro. You know what a whole lantern needs? A waterslide. I'm just saying.",call:"A beam, bro. Across the WHOLE valley. That wasn't me. But it could've been.",coast:"Lakefront, bro. LAKE. FRONT. Derek, write that down. Derek doesn't write things down.",lens:"Tonight? I'll bring snacks. Louie already asked. Twice.",fin:"Two lights, one lake monster, zero leaks. Flow Pros, baby. Dap me up.",rest:"It's on low, bro. Saves oil. Derek set that. Probably."}};
 function stageLine(n){const k=stageKey(),H=run.heard=run.heard||{};if(!k||H[n.name]===k)return null;H[n.name]=k;return(SL[n.name]&&SL[n.name][k])||null}
 const leakNeed=()=>!!run.call&&!run.leak&&!!run.coastScn&&!coastGate('northPier').alive;
 /* Marcus's bet: eight berries home in one day. A day that ends short is 'nothing' and the bet starts again in the morning. */
@@ -635,6 +637,7 @@ const NOTES=[
  ['THERE SHE IS',()=>!!run.lit,"She stepped into the lens and the North Light opened its eye. She was its last flame. The light that calls keepers had gone dark, so she walked the roads and called them herself. Three of them came."],
  ['BESSIE',()=>!!run.lit,"Something very old lives in the lake. Marcus named her before anyone could stop him. She only wanted to say hello."],
  ['AT REST',()=>!!run.rest,"Three nights, then the North Light banked down to an ember. Ranger says that is what it does once it has been answered. It is not out. It is waiting until it is needed."],
+ ['DATA CENTER',()=>!!run.end,"Under the mountain was a building full of black towers, and every one of them was writing us down. Then it was gone. So were Will, Erin and Louie. I'm keeping their page open."],
  ['THE MOUNTAIN',()=>!!run.fin,"Thornback says there was a third thing. Under the mountain. It hummed. That is all he will say. New notebook. I am going to need boots."]];
 let notePg=0;const noteHas=i=>{try{return !!NOTES[i][1]()}catch(e){return false}},notesHave=()=>NOTES.filter((q,i)=>noteHas(i)).length;
 function talk(n,met){if(n.name==='ERIN'&&gard.open&&inGarden(P.x,P.y)&&dayT/DAYLEN>.66&&!inHome&&!msDone(n)&&egg('moon'))return;if(n.name==='ERIN'&&n.st==='active'&&n.ms[n.mi].id==='e6'&&n.ms[n.mi].get()>=n.ms[n.mi].goal&&!run.keyScn&&!inHome){run.keyScn=1;c3Play('key',()=>talk(n));return}if(n.name==='MARCUS'&&n.st==='new'&&!met&&!inHome){c3Play('van',()=>talk(n,1));return}if((n.name==='RANGER'||n.name==='SCOUT')&&n.st==='new'&&!met&&!inHome){c3Play(n.name==='RANGER'?'ranger':'scout',()=>talk(n,1));return}const wasNew=n.st==='new',L=[],M=n.ms,offer=m=>{if(m.bet)run.bet={d:day,b:tod.berries};L.push(m.late&&m.get()>=m.goal?m.late:m.say);if(m.key||m.garden)run.meet=0; /* a story step keeps the arrow */if(m.wake)wakeGrubs();if(m.garden)openGarden(true);if(m.key)keySpawn()};
@@ -732,7 +735,8 @@ function update0(dt){if(state==='photo'){photoUpdate(dt);return}
   if(cpage===2&&pressed('a')){const k=C3LIST[csel][0];if(c3SeenScene(k)){snd(660,.08,990);c3Play(k,()=>{state='bugs'})}else snd(140,.08);return}
   if(pressed('b')||pressed('a')||pressed('start'))state=colFrom;return}
  case 'controls':if(pressed('a')||pressed('b')||pressed('start')){state='settings';snd(440,.05)}return;
- case 'credits':crT+=dt*(keys.down?4:1);if(pressed('a')||pressed('b')||pressed('start')||crT>crEnd()){state=crFrom;if(crFrom==='win')persist(true);else snd(440,.05)}return;
+ case 'credits':crT+=dt*(keys.down?4:1);if(pressed('a')||pressed('b')||pressed('start')||crT>crEnd()){state=crFrom;endT=0;if(crFrom==='end')persist(true);else snd(440,.05)}return;
+ case 'end':endT+=dt;if(endT>1.2&&(pressed('a')||pressed('b')||pressed('start'))){state='play';persist(true)}return;
  case 'wipe':{if(pressed('up')||pressed('down')){wipeI=1-wipeI;wipeArm=0;snd(520,.04)}if(pressed('b')||pressed('start')){state='settings';return}
   if(pressed('a')){if(!wipeI){state='settings';snd(440,.05)}else if(wipeArm<2){wipeArm++;snd(330,.1)}else wipeAll()}return}
  case 'hsel':{const h=hsel;h.i=nav(h.i,h.opts.length);if(pressed('b')||pressed('start')){state='play';return}if(pressed('a'))h.opts[h.i][2]();return}
@@ -848,16 +852,25 @@ function cycleSel(){for(let n=1;n<=NT;n++){const t=(sel+n)%NT;if(squad.some(b=>b
 function call(x,y,rad){for(const b of buds){if(b.st==='follow'||b.st==='fly')continue;if(d2(b,x,y)<rad*rad){release(b);b.gard=false;b.st='follow';}}}
 /* CREDITS. They roll once after the last scene, before the TWO LIGHTS card, and again from Settings. Songs are read from
    the songs in the build, so the names are whatever the files say. */
-let crT=0,crFrom='win';
+let crT=0,crFrom='win',endT=0;
 const crLines=()=>{const L=[['SPROUTS',4,'#f8e060'],['',1],['A NORTH COAST STUDIOS GAME',2,'#ffffff'],['',1],['',1],['THE VALLEY',1,'#a8f080'],['WILL     ERIN     LOUIE',2,'#ffffff'],['MARCUS     DEREK',2,'#ffffff'],['RANGER     SCOUT',2,'#ffffff'],['OLD THORNBACK',2,'#ffffff'],['THE LANTERNWISP',2,'#ffffff'],['BESSIE',2,'#ffffff'],['',1],['',1],['MUSIC',1,'#a8f080']];
  TRACKS.filter(t=>t.use.includes('game')||t.use.includes('menu')).forEach(t=>{L.push([t.title.toUpperCase(),2,'#ffffff']);if(t.artist)L.push([t.artist.toUpperCase(),1,'#c8c0d8']);L.push(['',1])});
- L.push(['',1],['AND EVERY SPROUT',2,'#ffffff'],['WHO CARRIED SOMETHING HOME',2,'#ffffff'],['',1],['',1],['',1],['THANK YOU FOR PLAYING',2,'#f8e060']);return L},
+ L.push(['',1],['AND LIL BOTTIE',2,'#ffffff'],['AS HIMSELF',1,'#c8c0d8'],['',1],['',1],['AND EVERY SPROUT',2,'#ffffff'],['WHO CARRIED SOMETHING HOME',2,'#ffffff'],['',1],['',1],['',1],['THANK YOU FOR PLAYING',2,'#f8e060']);return L},
  crH=q=>q[1]===4?30:q[1]===2?15:10,crEnd=()=>(H+crLines().reduce((a,q)=>a+crH(q),0)-H*.45)/14+3;
 function creditsOpen(from){crT=0;crFrom=from;state='credits'}
 function drawCredits(){r('#0c0a18',0,-10,W,H+20);for(let i=0;i<40;i++){const tw2=.5+.5*Math.sin(time*1.5+i*2.1);r('rgba(248,240,200,'+(.15+.35*tw2).toFixed(2)+')',(i*83)%W,(i*47+((i*i)%29))%H,1,1)}
  let y=H-crT*14;const L=crLines(),stop=H*.45;const total=L.reduce((a,q)=>a+crH(q),0);y=Math.max(y,stop-total+15); /* the last line comes to rest in the middle */
  for(const q of L){if(q[0]&&y>-30&&y<H)ctext(q[0],Math.round(y),q[1],q[2],q[1]===4?'#783010':null);y+=crH(q)}
- if(crT>2&&((time*2)|0)%2)rtext('A: SKIP',W-4,H-10,1,'#585070',null)}
+ if(crT>2&&((time*2)|0)%2)rtext('A: SKIP',W-4,H-18,1,'#585070',null)}
+function drawEnd(){r('#04030a',0,-10,W,H+20);for(let i=0;i<60;i++){const tw2=.5+.5*Math.sin(time*1.3+i*1.7);r('rgba(248,240,200,'+(.12+.4*tw2).toFixed(2)+')',(i*83)%W,(i*47+((i*i)%31))%H,1,1)}
+ const a=Math.min(1,endT/1.2);g.globalAlpha=a;ctext('THE END',H*.12|0,5,'#f8e060','#783010');ctext('OF SPROUTS',(H*.12|0)+34,2,'#c8c0d8',null);
+ ctext('WILL, ERIN AND LOUIE',(H*.42|0),2,'#ffffff',null);ctext('WOKE UP SOMEWHERE ELSE.',(H*.42|0)+14,2,'#ffffff',null);ctext('TO BE CONTINUED IN',(H*.42|0)+34,2,'#a8f080',null);ctext('GROK ASTRA FABLE',(H*.42|0)+50,3,'#60c8ff','#102040');
+ g.globalAlpha=1;if(endT>1.2&&((time*2)|0)%2)ctext('A: THE VALLEY IS STILL HERE. KEEP PLAYING',H-22,1,'#a098b0',null)}
+function drawMtnDoor(){const X=26*16-ox,Y=0*16-oy;if(X<-110||X>VW+20||Y>VH+10)return;const op=run.hum&&!run.end,k='#383048';
+ r(k,X,Y,96,32);r('#6c7084',X+1,Y+1,94,30);r('#8a8ea0',X+1,Y+1,94,3);[[6,10],[70,6],[14,22],[78,20],[40,4]].forEach(([a,b])=>r('#585c70',X+a,Y+b,12,2));
+ r(k,X+32,Y+6,32,26);r(op?'#081424':run.end?'#2a1c1c':'#555868',X+33,Y+7,30,25);
+ if(op){const p=.6+.4*Math.sin(time*6);r('rgba(96,200,255,'+(.35*p).toFixed(2)+')',X+28,Y+2,40,34);r('#60c0ff',X+36,Y+26,24,4);for(let i=0;i<3;i++)r('#3a90ff',X+38+i*7,Y+12+((time*3+i)|0)%10,3,2)}
+ else if(run.end){r('#181010',X+36,Y+10,24,20);if(((time*2)|0)%2)r('#706868',X+44+((time*7)|0)%6,Y-4-((time*10)|0)%8,3,3)}}
 function petLouie(){LO.st='sit';LO.t=1.6;hearts(LO.x,LO.y);run.pets++;meta.life.pets++;bump('pet');if((tod.petxp=(tod.petxp||0)+1)<=4)louXP(2);spSay(LOU_PET[(run.pets+day)%LOU_PET.length]);save();snd(880,.08,1320,'triangle',.07);if(run.pets===5)say('LOUIE YAWNS. HE WILL SLEEP WELL TONIGHT',4);else if(run.pets===10)egg('zoomies')}
 function doA(fresh){
  if(P.pluck>0||P.stun>0)return;
@@ -1081,7 +1094,7 @@ function endDay(){raidSleep();foes.forEach(e=>{if(e.raid)e.alive=false});if(tod.
  if(tod.berries>=6&&tod.berries>(meta.best||0)){meta.best=tod.berries;tod.best=1}
  const bonus=5+Math.min(15,tod.berries)+Math.min(15,tod.flowers*2)+(tod.best?5:0);tod.bonus=bonus;earn(bonus);{const N=[];if(tod.bask)N.push('GARDEN BASKETS  +'+tod.bask);if(tod.ord)N.push("ERIN'S ORDERS FILLED: "+tod.ord+'  +'+tod.ordp);if(tod.dq)N.push('DAILY ASKS DONE: '+tod.dq+'  +'+tod.dq*8);if(wxOf(day+1)==='rain')N.push('RANGER: RAIN TOMORROW. STAY ON THE DIRT');tod.news=N.concat(tod.news||[])}tod.pg=0;state='dayend';snd(330,.5,110,'triangle',.08);}
 function newDay(){mornQ=[];try{newDay0()}finally{if(run.louNext){run.louNext=0;later(loumStart,50)}const q=mornQ;mornQ=null;tod.morn=q;say('DAY '+day+'. GOOD MORNING, WILL!'+(q.length?'   '+q.slice(0,4).join('   ·   ')+(q.length>4?'   ·   AND '+(q.length-4)+' MORE':''):''),q.length?9:4)}}
-function newDay0(){if(run.fin&&!run.rest&&day>=(run.finDay||day)+3){run.rest=1;later(()=>toast('THE NORTH LIGHT HAS BANKED DOWN TO AN EMBER. IT RESTS'),600)}if(run.bet&&!run.bet.won)run.bet={d:day+1,b:0};
+function newDay0(){if(run.fin&&!run.rest&&day>=(run.finDay||day)+3){run.rest=1;run.restDay=day;later(()=>toast('THE NORTH LIGHT HAS BANKED DOWN TO AN EMBER. IT RESTS'),600)}if(run.bet&&!run.bet.won)run.bet={d:day+1,b:0};
  mkWbuds();inHome=false;parked=[];day++;dayT=0;duskSaid=false;wr=0;tod={berries:0,flowers:0,bugs:0,spooked:0};P.x=HX;P.y=HY+22;P.dx=0;P.dy=1;P.stun=0;P.pluck=0;trail=[];parts=[];
  LO.x=LO.sx=P.x-22;LO.y=LO.sy=P.y+4;LO.st='follow';
  let k=0;buds.forEach(b=>{if(b.gard)return;b.st='follow';b.x=P.x+((k%7)-3)*6;b.y=P.y+8+((k/7)|0)*5;k++});
@@ -1095,7 +1108,7 @@ function newDay0(){if(run.fin&&!run.rest&&day>=(run.finDay||day)+3){run.rest=1;l
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;state='play';snd(440,.1,880);persist(true);}
 
 /* ---------- menus, the Sproutwild way: slate background, a header band, tiles with icons ---------- */
-const MSL={rewards:1,caps:1,style:1,bugs:1,pause:1,house:1,build:1,travel:1,settings:1,controls:1,credits:1,guide:1,wipe:1,hsel:1};
+const MSL={rewards:1,caps:1,style:1,bugs:1,pause:1,house:1,build:1,travel:1,settings:1,controls:1,credits:1,end:1,guide:1,wipe:1,hsel:1};
 function mBack(){r('#101820',0,0,W,H);for(let i=0;i<34;i++)r('#16222c',(i*67)%W,(i*41)%H,2,2)}
 function mHead(t,sc=3){r('#1d2b18',0,-4,W,22);r('#f8e060',0,18,W,1);r('#14101e',0,19,W,1);r('#2c6030',8,6,1,8);r('#58c048',5,4,3,3);r('#58c048',9,3,3,3);text(t,16,sc===3?1:3,sc,'#f8e060')}
 function mFoot(y){r('#0c1218',0,y,W,H);r('#2a3846',0,y,W,1)}
@@ -1215,6 +1228,12 @@ function coastOpen(){run.call=1;const dr=coastGate('sunDoor');if(dr&&dr.alive)op
  respawn();say('THE DOOR EAST OF THE ORCHARD IS OPEN',7);persist(true)}
 /* THE SECOND ACT, in order: follow the beam, the coast, build the pier, fetch the plumbers (the lamp room leaks; it was the
    job Flow Pros were rung about), ten sprouts to the North Light, carry the lens home, and that night the relight and the ending. */
+/* THE FINALE: the night after the North Light rests, the hum is loudest in the North Meadow; a door opens there; Will brings
+   twelve sprouts down to the data center; lil Bottie nukes it; credits; THE END. */
+const MTN={x:28*16+16,y:2*16+10};
+function finObj(){if(!run||!run.rest||run.end)return null;if(!run.hum)return day>(run.restDay||0)?{text:'SOMETHING HUMS IN THE NORTH MEADOW',x:MTN.x,y:MTN.y+44,done:false,col:'#60c8ff'}:null;
+ return{text:'THE DOOR IN THE ROCK: 12 SPROUTS  '+Math.min(12,squad.length)+' / 12',x:MTN.x,y:MTN.y,done:false,col:'#60c8ff'}}
+function finEnd(){run.end=1;run.endDay=day;earn(100);persist(true);creditsOpen('end')}
 function coastObj(){if(!run||!run.call||run.lit)return null;if(run.lens)return dayT<DAYLEN*.6?null:{text:'TONIGHT THE LANTERN WARMS THE LENS',x:HX,y:HY,done:false,col:'#a8c8ff'};const pr=coastGate('northPier'),c='#f8e060';
  if(!(run.seen&&run.seen['NORTH COAST']))return{text:'FOLLOW THE BEAM EAST',x:69*16,y:20*16+8,done:false,col:c};
  if(pr&&pr.alive)return{text:'BUILD THE OLD PIER',x:pr.x,y:pr.y,done:false,col:c};
@@ -1272,13 +1291,15 @@ function drawGlim(q){const x=Math.round(q.x-ox),y=Math.round(q.y-oy)-6+Math.roun
 const nearGlim=()=>{let b=null,bd=1e12;GLIM.forEach((q,i)=>{if(run.gl&&run.gl[i])return;if(!(run.seen&&run.seen[ZONES[q.z][0]])&&q.z!==0)return;const d=d2(P,q.x,q.y);if(d<bd){bd=d;b=q}});return b||{x:HX,y:HY}};
 const coastDue=()=>won&&!run.call&&day>=2&&day>(run.wonDay||0)&&!inHome&&!sceneQ.length; /* never on the same evening as the ending */
 /* the relight is a night scene ('That night the Lantern warms the cold lens'), so a lens brought home by day waits for dusk */
-const relightDue=()=>!!run.lens&&!run.lit&&!sceneQ.length,relightGo=()=>sceneQ.push(['3:relight',()=>{run.lit=1;persist(true);c3Play('home',()=>{run.fin=1;run.finDay=day;run.book=1;won=true;persist(true);creditsOpen('win')})}]);
+const relightDue=()=>!!run.lens&&!run.lit&&!sceneQ.length,relightGo=()=>sceneQ.push(['3:relight',()=>{run.lit=1;persist(true);c3Play('home',()=>{run.fin=1;run.finDay=day;run.book=1;won=true;state='win';persist(true)})}]);
 const DEREKL=['YO. COLD ONE?','TELL MARCUS NOTHING.','THE VAN IS FINE. PROBABLY.','NINE BURGERS. ONE CUSTOMER.','I DRIVE. THAT IS MY PART.'];let derekT=0;
 function coastTick(){if(state!=='play'||inHome||sceneQ.length)return;
  if(run.pj&&run.pj.lf&&run.pj.lf.s>=3&&time>derekT&&d2(P,71*16+42,15*16)<44*44&&msgT<=0&&!toasts.length){derekT=time+22;floatAt(71*16+42,15*16-18,'DEREK: '+DEREKL[(day+((time/22)|0))%DEREKL.length],'#5a9af0');snd(300,.04,0,'triangle',.03)}
  if(coastDue()&&dayT>DAYLEN*.78){sceneQ.push(['3:call',coastOpen]);return}
  if(relightDue()&&dayT>DAYLEN*.78){relightGo();return}
- if(run.fin&&!run.rest&&day>=(run.finDay||day)+3&&dayT>DAYLEN*.78){run.rest=1;sceneQ.push(['3:rest',()=>persist(true)]);return}
+ if(run.fin&&!run.rest&&day>=(run.finDay||day)+3&&dayT>DAYLEN*.78){run.rest=1;run.restDay=day;sceneQ.push(['3:rest',()=>persist(true)]);return}
+ if(run.rest&&!run.hum&&day>(run.restDay||0)&&(dayT>DAYLEN*.78||zone==='NORTH MEADOW')){run.hum=1;sceneQ.push(['3:hum',()=>{say('A DOOR HAS OPENED AT THE TOP OF THE NORTH MEADOW. BRING TWELVE SPROUTS',9);persist(true)}]);return}
+ if(run.hum&&!run.end&&d2(P,MTN.x,MTN.y)<44*44){const T=run.tips=run.tips||{};if(squad.length>=12){sceneQ.push(['3:dc',()=>c3Play('nuke',finEnd)]);return}if(!T.mt||time>T.mt){T.mt=time+14;say('ERIN WANTS TWELVE SPROUTS WITH YOU. YOU HAVE '+squad.length,5)}}
  if(run.lit&&dayT/DAYLEN>.66&&P.y<10*16&&P.x>82*16)egg('bessie');
  if(!run.call)return;const T=run.tips=run.tips||{},pr=coastGate('northPier');
  if(!run.coastScn&&zone==='NORTH COAST'){run.coastScn=1;sceneQ.push(['3:coast',()=>{zoneT=2.2;persist(true)}]);return}
@@ -1583,6 +1604,7 @@ function drawWorld0(){
  g.drawImage(BG[wf],bsx,bsy,bsw,bsh,bsx-ox,bsy-oy,bsw,bsh);drawClouds();
  {const mx=894-ox,my=30-oy;if(mx>-60&&mx<VW+10&&my>-20&&my<VH+10)for(let k=0;k<7;k++){const u=(time*.9+k*.37)%1;r('rgba(255,255,255,'+(.55*(1-u)).toFixed(2)+')',Math.round(mx+((k*17)%44)+Math.sin(time*2+k)*2),Math.round(my+2-u*9),2,2)}}
  for(const br of gates)if(br.sub===3&&br.alive){const X=br.tiles[0][0]*16-ox,Y=br.tiles[0][1]*16-oy;if(X<-40||X>VW+8||Y<-40||Y>VH+40)continue;bridgeArt(r,X,Y,Math.floor((1-br.hp/br.max)*8),false);if(!br.on.length){const y=Y+2+Math.round(Math.sin(time*3)*1.5);r('#181020',X+10,y-2,13,11);r('#f8f0d8',X+11,y-1,11,9);r('#583018',X+12,y+1,9,2);r('#c89050',X+12,y+1,8,1);r('#583018',X+12,y+5,9,2);r('#c89050',X+12,y+5,8,1);r('#181020',X+15,y+9,3,1);r('#181020',X+16,y+10,1,1)}}
+ if(run.hum)drawMtnDoor();
  for(const ga of gates)if(ga.alive){if(ga.sub===4)drawSunDoor(ga);if(ga.sub<3)ga.tiles.forEach(([tx,ty])=>{const jx=ga.on.length?Math.round(Math.sin(time*40+tx)):0;g.drawImage(TL.gate[ga.sub],tx*16-ox+jx,ty*16-oy)});
   if(ga.hp<ga.max){const x=Math.round(ga.x-ox),y=Math.round(ga.y-oy)-14;r('#181020',x-11,y-1,22,4);r('#f8d030',x-10,y,Math.round(20*ga.hp/ga.max),2)}}
  for(const ga of gates)if(ga.alive&&ga.sub<2){const T=TYPES[ga.sub],x=Math.round(ga.x-ox)-3,y=Math.round(ga.y-oy)-24+Math.round(Math.sin(time*3)*1.5);r('#181020',x-2,y-2,11,11);r('#f8f0d8',x-1,y-1,9,9);r(T.d,x,y,7,7);r(T.c,x+1,y+1,5,5);r('#181020',x+2,y+3,1,2);r('#181020',x+4,y+3,1,2);r('#181020',x+2,y+9,3,1);r('#181020',x+3,y+10,1,1)}
@@ -1643,7 +1665,7 @@ function drawPreview(x,y,w,h){r('#181020',x,y,w,h);g.save();g.beginPath();g.rect
  g.translate(x,y);g.scale(2,2);g.drawImage(SP.pd,5,4);const sx=ox,sy=oy;ox=oy=0;
  drawBud({x:w/2-10,y:17,type:(time|0)%NT,stage:2,z:0,mv:false,fx:-1,st:'follow',a:(time|0),hat:(look||meta.eq).hat});drawDog({x:w/4,y:h/2-5,fx:-1,mv:((time/2)|0)%2===0,st:'follow',alert:0});ox=sx;oy=sy;g.restore();
  const tr=STY.trail[(look||meta.eq).trail];if(tr[1]){for(let i=0;i<4;i++){const px=x+10+i*13,py=y+h-6-((time*20+i*9)%14);r(tr[1],px,py,3,3)}}}
-const WHO={DEREK:'#5a9af0',ERIN:'#c8a8f8',RANGER:'#f8a070',MARCUS:'#78c8f8',THORNBACK:'#f07878',LOUIE:'#e89040'};
+const WHO={'LIL BOTTIE':'#aab2c0',SCOUT:'#a8e090',DEREK:'#5a9af0',ERIN:'#c8a8f8',RANGER:'#f8a070',MARCUS:'#78c8f8',THORNBACK:'#f07878',LOUIE:'#e89040'};
 const SCN={
 };
 /* ---------- valley projects: sprouts move out for good to build things ---------- */
@@ -1924,6 +1946,7 @@ function draw0(){
   const k=R[seti],hint=flashT>0?flash:k==='VIEW'?(meta.view?'CLOSE: THE HANDHELD\'S ZOOM, 213 ACROSS':'WIDE: 320 OF THE VALLEY ACROSS'):k==='CONTROLS'?'EVERY BUTTON, FOR KEYBOARD AND CONTROLLER':k==='CREDITS'?'WHO IS IN IT, AND THE SONGS':k==='IMPORT A SAVE'?'BRINGS IN A SPROUTS TV OR POCKET LANTERN SAVE':k==='RESET PULLS'?(pc?'GIVES BACK '+pc+(pc===1?' ITEM FOR 1 TICKET':' ITEMS FOR '+pc+' TICKETS'):'NO CAPSULE PULLS TO RESET'):k==='ERASE EVERYTHING'?'A BRAND-NEW GAME. IT ASKS THREE TIMES FIRST':'UP / DOWN: CHOOSE    LEFT / RIGHT: CHANGE    B: BACK';
   wrapPx(hint,230,1).slice(0,2).forEach((l,i)=>ctext(l,140+i*9,1,flashT>0?'#f8a060':'#a098b0'))}
  else if(state==='credits')drawCredits();
+ else if(state==='end')drawEnd();
  else if(state==='controls'){mHead('CONTROLS');
   /* one page, the same words the game uses everywhere else. The phone build has its buttons on the glass, so it lists those. */
   const R=POCKET?[['MOVE','THE PAD'],['THROW   TALK   PLUCK','A'],['CALL THE CREW BACK','HOLD B'],['NEXT KIND OF SPROUT','SELECT'],['PHOTO MODE','PHOTO'],['PAUSE AND MAP','START']]
@@ -1931,7 +1954,7 @@ function draw0(){
   if(!POCKET){text('KEYBOARD',110,24,1,'#f8e060',null);text('CONTROLLER',180,24,1,'#f8e060',null)}
   R.forEach((q,i)=>{const y=(POCKET?26:35)+i*12;if(i%2===0)r('rgba(255,255,255,.05)',2,y-2,236,12);text(q[0],8,y,1,'#ffffff',null);if(POCKET)rtext(q[1],232,y,1,'#a8f080',null);else{text(q[1],110,y,1,'#a8f080',null);text(q[2],180,y,1,'#b0e0f8',null)}});
   const fy=POCKET?102:122,L=['THE AIM SNAPS TO WHAT IS IN FRONT OF','WILL AND PICKS THE RIGHT SPROUT FOR IT.'].concat(POCKET?[]:['PLAYER 2 IS LOUIE: A SECOND CONTROLLER,','OR NUMBER PAD 8 4 6 2, 0 BARKS, + DIGS.']);
-  mFoot(fy);L.forEach((l,i)=>text(l,6,fy+4+i*9,1,i<2?'#c8c0d8':'#a8f080',null));ctext('B: BACK',fy+8+L.length*9,1,'#a098b0',null)}
+  mFoot(fy);L.forEach((l,i)=>text(l,6,fy+4+i*9,1,i<2?'#c8c0d8':'#a8f080',null));ctext('B: BACK',fy+3+L.length*9,1,'#a098b0',null)} /* it sat half off the bottom of the screen */
  else if(state==='wipe'){mHead('ERASE EVERYTHING',2);['THIS PUTS SPROUTS BACK TO A BRAND-NEW','CARTRIDGE. IT ERASES:','','  YOUR VALLEY AND THE STORY SO FAR','  PETALS, TICKETS AND KEEPER RANK','  EVERY STYLE AND CAPSULE PULL','  REWARDS, STREAK, THE COLLECTION','  THE SCENES FOUND, AND ALL STATS'].forEach((l,i)=>text(l,8,24+i*10,1,i<2?'#fff8c0':'#e8e4f5',null));
   mTile(8,108,224,14,wipeI===0);text('NO, GO BACK',14,109,2,wipeI===0?'#281c30':'#ffffff',null);mTile(8,124,224,14,wipeI===1);text(wipeI===1&&wipeArm?['','PRESS A AGAIN','ONCE MORE TO ERASE'][wipeArm]:'YES, ERASE EVERYTHING',14,125,2,wipeI===1?'#a33b2e':'#f8a060',null);ctext('SOUND AND VIEW SETTINGS ARE KEPT',143,1,'#a098b0')}
  else if(state==='hsel'){const h=hsel;mHead(h.title);let y=24;h.sub.forEach(l=>{wrapPx(l,226,1).forEach(q=>{text(q,7,y,1,/^NEXT:/.test(l)?'#f8e060':/^\+ /.test(l)?'#a8f080':/^- /.test(l)?'#8f86a8':'#e8e4f5',null);y+=10});y+=2});y=Math.max(y+4,96-(h.opts.length-1)*16);

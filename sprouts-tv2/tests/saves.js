@@ -10,7 +10,7 @@ const DIR = path.join(__dirname, 'saves'), BOT = fs.readFileSync(path.join(__dir
 (async () => {
   let fail = 0; const ok = (name, cond, info) => { if (!cond) fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? '  [' + JSON.stringify(info) + ']' : '')); };
   const browser = await chromium.launch();
-  const files = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort(); ok('there is a save for every stage: before the Lantern is whole, the midpoint, the coast, the ending, at rest, the wedding date', files.length >= 10, files.length);
+  const files = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort(); ok('there is a save for every stage: before the Lantern is whole, the midpoint, the call, the coast, the ending, at rest, the hum, and after THE END', files.length >= 12 && files.some(f => /-hum_/.test(f)) && files.some(f => /-end_/.test(f)), files.length);
   for (const f of files) {
     const raw = fs.readFileSync(path.join(DIR, f), 'utf8'), sv = JSON.parse(raw), want = { day: sv.run.day, shards: sv.run.shards, won: !!sv.run.won, petals: sv.meta.petals };
     const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));

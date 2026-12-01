@@ -36,6 +36,7 @@ at phone size. Will's rule stands: a change is not done until it has been played
 - OPEN: Louie reaches his top level (6) by about day 8 and keeper rank 14 by day 11 in the bot's run. Too fast after the "calmer" pass? Will to say.
 - OPEN: credits name no person except the songs' artist (from the files). Add names?
 - Fourth round (Nov 19): the build loops one song. OPEN: I read "the August one" as Autumn Study; if Will meant Beautiful Sprouts it is one word in `sprouts-tv2/build.py`. OPEN: the six cutscene themes are Claude's and have not been heard by anyone.
+- Finale (Dec 1): the data center under the mountain is nuked by lil Bottie and Will, Erin and Louie "wake up somewhere else": TO BE CONTINUED IN GROK ASTRA FABLE. OPEN: Claude could not read Grok Astra Fable (not in this repo; access to the other repos was refused this session), so the hand-off is kept loose. Will to say how that game opens. OPEN: Marcus and Derek are left in the valley; the wedding stays unheld; the valley stays playable after THE END. All three are Claude's calls.
 - There are now three copies of Sprouts: `alt/` (handheld, in the console), `sprouts-tv/` and `sprouts-tv2/` (which builds a TV and a phone version from one source). OPEN: retire the older two?
 - `sprouts_story.js` there fails about one run in ten (autopilot).
 

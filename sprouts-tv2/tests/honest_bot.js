@@ -167,13 +167,15 @@
     if (/TELL MARCUS/.test(t)) { const m = npc('MARCUS'); if (reach(m)) talkTo(m); return true }
     if (/FLOW PROS JOB/.test(t)) { if (grow(10)) return true; if (followers().length < 10 && idlers().length) { whistle(nearestOf(idlers())); return true } if (reach(c)) walk(c.x, c.y, 10); return true }
     if (/CARRY THE LENS/.test(t)) { const it = items.find(i => i.alive && i.sub === 'lens'); if (it) haul(it); return true }
+    if (/SOMETHING HUMS/.test(t)) { if (reach(c)) walk(c.x, c.y, 8); return true }
+    if (/THE DOOR IN THE ROCK/.test(t)) { if (grow(12)) return true; if (followers().length < 12 && idlers().length) { whistle(nearestOf(idlers())); return true } if (reach(c)) walk(c.x, c.y + 6, 4); return true }
     if (/TONIGHT/.test(t)) { B.note = 'waiting for dark at the Lantern'; walk(HX, HY + 44, 20); return true }
     return false
   }
   function think() {
     const o = objective(); B.note = '';
     const fin = npcs.find(msDone); if (fin && canReach(fin)) { talkTo(fin); return 'hand in to ' + fin.name }
-    { const c = coastObj() || keyObj(); if (c && story(c)) return 'story: ' + c.text + (B.note ? ' ' + B.note : '') }
+    { const c = finObj() || coastObj() || keyObj(); if (c && story(c)) return 'story: ' + c.text + (B.note ? ' ' + B.note : '') }
     /* the bot works for one person at a time, on the ask they last gave it; Erin's first three come first, as the game insists */
     const e = npcs[0]; if (e.st === 'active' && e.mi >= 3) { const q = npcs.find(q => q.st === 'new' && canReach(q)); if (q) { talkTo(q); return 'meet ' + q.name } }
     let n = B.who ? npc(B.who) : null; if (e.st === 'new' || (e.st === 'active' && e.mi < 3 && !(B.defer[e.ms[e.mi].id] > B.f))) n = e;
@@ -196,7 +198,7 @@
       if (state === 'play') {
         if (inHome) { if (B.home === 1 && homeTotal() < 5 && parked.filter(b => !b.star).length >= 5) { const q = homeAt(); if (q && q.id === 'desk') { if (every(12)) press('a') } else press('up') } else if (B.home === 2 && !run.wed) { const q = homeAt(), F = HST.find(h => h.id === 'fire'); if (q && q.id === 'fire') { if (every(12)) press('a') } else { if (P.x > F.x + 4) press('left'); if (P.y > F.y + 4) press('up'); else if (P.y < F.y - 4) press('down') } } else { B.home = 0; press('down') } }
         else { B.last = think(); if (every(30)) { if (B.walking > B.f - 30 && Math.hypot(P.x - B.lx, P.y - B.ly) < 2) { B.stuck++; B.side = 14; B.sd++ } B.lx = P.x; B.ly = P.y } }
-      } else if (['cine', 'talk', 'card', 'dayend', 'win', 'hop', 'c3', 'pan'].includes(state)) { if (every(8)) press('a') }
+      } else if (['cine', 'talk', 'card', 'dayend', 'win', 'hop', 'c3', 'pan', 'end'].includes(state)) { if (every(8)) press('a') }
       else if (state === 'house' && B.home) { if (hi !== 1) { if (every(8)) press('down') } else if (every(8)) { press('a'); B.home = 0 } }
       else if (state === 'hsel' && B.home === 2) { const o = hsel.opts[hsel.i]; if (/WEDDING BOOK|SET THE DATE/.test(o[0])) { if (every(10)) press('a') } else if (hsel.opts.some(q => /WEDDING BOOK|SET THE DATE/.test(q[0]))) { if (every(10)) press('down') } else { B.home = 0; if (every(8)) press('b') } }
       else if (every(8)) press('b');

@@ -1,5 +1,99 @@
 # Sprouts TV 2 changelog
 
+## The finale: the data center gets nuked (Dec 1 2026)
+
+Will: "At the end can the data center get nuked, which will explain why they ended up in Grok Astra Fable (another
+game we made), and then after you make the end of the game have a bot play through and bug test and we will make this
+a finished product."
+
+**The idea is Will's; every line and how it is staged is mine. I could not read Grok Astra Fable**: it is not in this
+repository, and this session was refused access to the other repositories. So the hand-off is kept loose: Will, Erin
+and Louie "wake up somewhere else". Nothing here has been played by a person, watched at full speed, or heard.
+
+![The finale](playtest/finale.png)
+
+### What happens
+
+1. **The hum.** The day after the North Light rests, the arrow says SOMETHING HUMS IN THE NORTH MEADOW. Walking in
+   (or dusk, for anyone who never goes) plays a scene: everyone hears it, and a door opens in the rock at the top of the
+   meadow. It is drawn in the valley from then on.
+2. **The door.** THE DOOR IN THE ROCK: 12 SPROUTS, counted on the arrow. With twelve following, Will goes down.
+3. **The data center** (12 shots, indoors: racks, blinking lights, a screen that reads TRAINING DATA: SUNKEEP).
+   lil Bottie drops in, says the valley is very good training data, the sprouts pull the plugs, and he hits his rate
+   limit.
+4. **The nuke** (8 shots). Everyone runs. The building at the foot of the mountain is on fire with him waving on the
+   roof (his Knockout super, staged the same way). NUKE THE DATA CENTER. Will walks away from the blast. White. Morning:
+   the valley is still there; Will, Erin and Louie are not. Marcus: "...Will? Bro?"
+5. **Credits**, now ending "AND LIL BOTTIE, AS HIMSELF", then **THE END**: "WILL, ERIN AND LOUIE WOKE UP SOMEWHERE
+   ELSE. TO BE CONTINUED IN GROK ASTRA FABLE." A goes back to the valley; the door stays shut and smoking.
+
+The relight still ends on the TWO LIGHTS card. The credits moved from there to THE END.
+
+Also: a seventh cutscene theme, for lil Bottie (fast, minor, robotic: `playtest/music/cutscene-bottie.mp3`); a last
+notebook page (DATA CENTER); a line from each of Erin, Ranger, Scout and Marcus while the door is open; the three
+scenes in the Collection after AT REST. 37 scenes, 178 shots.
+
+### The bot played it to THE END
+
+`tests/honest.js`, a new game, the controller's buttons only, on the final build:
+
+| What happened | When |
+|---|---|
+| First sprouts plucked (Erin, first ask) | D1  3% |
+| Louie petted three times | D1 17% |
+| Ranger met (scene) | D1 19% |
+| Scout met (scene) | D1 25% |
+| Marcus met at the van (scene) | D1 27% |
+| North bramble burned | D1 22% |
+| Garden: five flowers, five gardeners | D1 81% |
+| The key dug up (scene) | D1 81% |
+| Key carried home | D1 90% |
+| Five sprouts moved into the house | D1 99% |
+| First shard home (scene) | D2 32% |
+| West crystal smashed | D2 66% |
+| Pond road unlocked (scene) | D2 67% |
+| Island shard swum home by Dews | D3 15% |
+| Thornback woken (scene) | D3 42% |
+| Fourth shard: the Lantern is whole (scene) | D3 43% |
+| The Lantern calls, at night (scene) | D4 78% |
+| Through the sun door (scene) | D4 80% |
+| Ten sprouts fix the lamp room (scene) | D5  7% |
+| The lens carried home (scene) | D5 28% |
+| The relight and the ending (scenes) | D5 78% |
+| Last of the thirty asks handed in | D5 56% |
+| The North Light rests (scene) | D8 78% |
+| Wedding book full: save the date (scene) | D8 12% |
+| The hum: the door in the North Meadow opens (scene) | D9  4% |
+| Twelve sprouts down: the data center, the nuke (scenes), credits, THE END | D9 10% |
+
+All thirty asks, the wedding book and THE END, nothing set aside, nothing thrown. Before this one, a run on the TV
+build reached THE END on day 10 and one on the phone build on day 9. The log is `playtest/honest-run.txt`.
+
+### Found while testing (fixed)
+
+- The meadow's 3D close-ups put the camera after the things that glow, so a shot could depend on the one before
+  it (the coast suite's "same picture twice" check caught it). The camera goes first now.
+- Trees stood between the camera and the door; the ground in front of the door is kept clear now.
+- The CONTROLS page's "B: BACK" sat half off the bottom of the screen. Moved up; the credits' "A: SKIP" too.
+- The story suite could press START a frame before the blaze began and land in the pause menu instead. The test
+  now waits a frame (the game was right).
+
+### Tested
+
+- 457 checks pass: tv 34, tv2 63, pocket 16, scenes 48 (12 new for the finale), music 20, coast 188, valley 50,
+  story 17, saves 27 (thirteen saves now, including the hum and after THE END). The story suite passed three runs in a
+  row after the fix.
+- The soak: Erin's day, two chaos seeds for two days, one late-game seed. Nothing broke.
+- Three runs to THE END by the bot (two on the TV build, one on the phone build).
+- Every finale shot was rendered at three points and looked at.
+
+### Not tested, not done
+
+- Not played by a person, on a television or a phone. Not heard: the hum, the alarm, the blast and Bottie's theme are
+  unheard.
+- Grok Astra Fable's opening. When I know it, the last shot and THE END card can match it.
+- Choices that are mine: Marcus and Derek stay behind; the wedding stays unheld; the valley is playable after THE END.
+
 ## One song, and music for the cutscenes (Nov 19 2026, fourth round)
 
 Will: "we could just loop like the August one, the music from the original game, instead of having both songs. And

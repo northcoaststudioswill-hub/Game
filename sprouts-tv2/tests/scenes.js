@@ -19,17 +19,17 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
   const tap = async k => { await E(`keys.${k}=1;void 0`); await step(1); await E(`keys.${k}=0;void 0`); await step(2); };
   const shot = async n => { if (!SHOTS) return; await E('g.setTransform(2,0,0,2,0,0);draw();void 0'); await page.locator('#screen').screenshot({ path: path.join(SHOTS, n + '.png') }); };
   const fresh = `init();live=true;state='play';c3q=null;run.egg={};ZONES.forEach(z=>run.seen[z[0]]=1);`;
-  const NEW = ['ranger', 'scout', 'road', 'lens', 'watch', 'rest', 'fog', 'munch', 'knock'];
+  const NEW = ['ranger', 'scout', 'road', 'lens', 'watch', 'rest', 'fog', 'munch', 'knock', 'hum', 'dc', 'nuke'];
 
   /* ---- the list ---- */
   const cnt = JSON.parse(await E(`JSON.stringify([Object.keys(C3SCN).length,Object.values(C3SCN).reduce((a,S)=>a+S.length,0),C3LIST.length,C3LIST.length-C3HID,C3LIST.every(q=>!!C3SCN[q[0]]),Object.keys(C3SCN).filter(k=>!C3LIST.some(q=>q[0]===k))])`));
-  ok('34 scenes and 152 shots; every one is in the Collection, 12 of them hidden', cnt[0] === 34 && cnt[1] === 152 && cnt[2] === 34 && cnt[3] === 12 && cnt[4] && cnt[5].length === 0, cnt);
+  ok('37 scenes and 178 shots; every one is in the Collection, 12 of them hidden', cnt[0] === 37 && cnt[1] === 178 && cnt[2] === 37 && cnt[3] === 12 && cnt[4] && cnt[5].length === 0, cnt);
   ok('the nine new scenes are there: six in the story, three hidden', await E(`${JSON.stringify(NEW)}.every(k=>!!C3SCN[k])&&['ranger','scout','road','lens','watch','rest'].every(k=>C3LIST.findIndex(q=>q[0]===k)<C3HID)&&['fog','munch','knock'].every(k=>C3LIST.findIndex(q=>q[0]===k)>=C3HID)`));
   const long = JSON.parse(await E(`JSON.stringify(Object.entries(C3SCN).flatMap(([k,S])=>S.map((s,i)=>[k,i+1,wrapPx(s.cap[1],228).length])).filter(q=>q[2]>3))`));
   ok('every caption in the game fits its three lines', long.length === 0, long);
   const order = JSON.parse(await E(`JSON.stringify(C3LIST.slice(0,C3HID).map(q=>q[0]))`));
   const before = (a, b) => order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b);
-  ok('the Collection keeps story order: Ranger and Scout before the marks, the road before the van, the lens before the relight, rest after the ending', before('ranger', 'marks') && before('scout', 'marks') && before('road', 'van') && before('lens', 'relight') && before('home', 'rest') && before('watch', 'rest'), order);
+  ok('the Collection keeps story order: Ranger and Scout before the marks, the road before the van, the lens before the relight, rest after the ending', before('ranger', 'marks') && before('scout', 'marks') && before('road', 'van') && before('lens', 'relight') && before('home', 'rest') && before('watch', 'rest') && before('rest', 'hum') && before('hum', 'dc') && before('dc', 'nuke'), order);
 
   /* ---- the van drives nose first ---- */
   const van = JSON.parse(await E(`(()=>{const o=c3Van,rec=[];c3Van=function(w,r,t,q){rec.push(q&&q.pos?[q.pos[0],q.pos[1],q.pos[2],q.drive|0]:null);return o.apply(this,arguments)};
@@ -84,6 +84,23 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
   ok('in the rain the van is the driest place in the valley, once', eggs[6] === 'fog' && eggs[7] !== 'fog', eggs.slice(6));
   ok('"who is it" waits for a night after the session: Will has to have been in the van first', await E(`(()=>{${fresh}npcs[3].st='active';day=3;tod.rain=0;tod.berries=0;dayT=DAYLEN*.7;run.egg.sesh=1;run.seshDay=3;vanUse();const a=sceneQ.length;day=4;vanUse();return a===0&&sceneQ.length===1&&sceneQ[0][0]==='3:knock'})()`));
   ok('none of it before Will has met Marcus: the first A at the van is the meeting', await E(`(()=>{${fresh}dayT=DAYLEN*.7;tod.rain=1;vanUse();return state==='c3'&&c3q.key==='van'})()`));
+
+  /* ---- the finale ---- */
+  const fin = `${fresh}run.pjSeen={};PJ.forEach(p=>run.pjSeen[p.id]=1);gates.forEach(g=>{if(g.sub!==4&&g.id!=='northPier'&&g.alive)openGate(g,true)});won=true;shards=4;run.boss=true;run.call=1;run.coastScn=1;run.leak=1;run.lens=1;run.lit=1;run.fin=1;run.finDay=day;`;
+  const f1 = JSON.parse(await E(`(()=>{${fin}const out=[];out.push(!!finObj());run.rest=1;run.restDay=day;dayT=DAYLEN*.5;out.push(!!finObj());coastTick();out.push(sceneQ.length);day+=1;out.push(finObj()&&finObj().text);
+    P.x=MTN.x;P.y=MTN.y+60;zone='NORTH MEADOW';coastTick();out.push(sceneQ.length&&sceneQ[0][0],run.hum);return JSON.stringify(out)})()`));
+  ok('the finale waits for the North Light to rest; the next day the arrow points at the hum, and walking into the North Meadow plays it', f1.join() === 'false,false,0,SOMETHING HUMS IN THE NORTH MEADOW,3:hum,1', f1);
+  ok('...or, if Will never goes up there, it plays at dusk', await E(`(()=>{${fin}run.rest=1;run.restDay=day-1;P.x=HX;P.y=HY+40;zone='LANTERN FIELD';dayT=DAYLEN*.5;coastTick();const a=sceneQ.length;dayT=DAYLEN*.8;coastTick();return a===0&&sceneQ[0][0]==='3:hum'})()`));
+  await E(`${fin}run.rest=1;run.restDay=day-1;run.hum=1;sceneQ.length=0;P.x=MTN.x;P.y=MTN.y+8;for(let i=0;i<6;i++){const b=mkBud(0,2,P.x,P.y+4);b.st='follow'}void 0`); await step(4);
+  ok('at the door with six sprouts: nothing yet, and the arrow counts them', await E(`state==='play'&&!sceneQ.length&&objective().text.includes('12 SPROUTS  6 / 12')`), await E('objective().text'));
+  await E(`for(let i=0;i<6;i++){const b=mkBud(1,2,P.x,P.y+4);b.st='follow'}void 0`); for (let k = 0; k < 40 && (await E('state')) !== 'c3'; k++) await step(10);
+  ok('with twelve: down into the data center', await E(`state==='c3'&&c3q.key==='dc'`), await E('state'));
+  for (let k = 0; k < 40 && (await E('state')) === 'c3'; k++) { if ((await E('c3q.key')) === 'nuke' && !(await E('window.__sawNuke'))) await E('window.__sawNuke=1;void 0'); await tap('start'); await step(3); }
+  ok('then the nuke, straight after, and the credits roll', await E(`window.__sawNuke===1&&state==='credits'&&run.end===1`), await E('state'));
+  await tap('a'); await step(3); ok('then THE END: to be continued in Grok Astra Fable', await E(`state==='end'`), await E('state')); await E('g.setTransform(K,0,0,K,0,0);draw();void 0'); await shot('the-end');
+  await step(45); await tap('a'); await step(3); ok('A goes back to the valley; the door is shut and smoking, the story is over', await E(`state==='play'&&run.end&&!finObj()&&stageKey()==='end'&&noteHas(NOTES.findIndex(q=>q[0]==='DATA CENTER'))`), await E('state'));
+  ok('the end is in the save', await E(`(()=>{const o=JSON.parse(JSON.stringify(snap()));restore(o);return run.end===1&&run.hum===1&&!finObj()})()`));
+  ok('a save from before this update that has already rested gets the finale the next time the North Meadow is walked into', await E(`(()=>{${fin}run.rest=1;delete run.restDay;P.x=MTN.x;P.y=MTN.y+60;zone='NORTH MEADOW';coastTick();return sceneQ.length===1&&sceneQ[0][0]==='3:hum'})()`));
 
   /* ---- a new game starts clean ---- */
   ok('a scene queued in one game does not follow Will into the next', await E(`(()=>{${fresh}egg('fog');const a=sceneQ.length;init();return a===1&&sceneQ.length===0})()`));

@@ -30,11 +30,11 @@ const DAYS = +arg('days', 3), FROM = arg('from', ''), SAVE = arg('save', ''), ST
     st = JSON.parse(await E('__hb.run(20)'));
     const log = JSON.parse(await E('JSON.stringify(__hb.log)')); if (!QUIET) for (; shown < log.length; shown++)console.log(log[shown]); else shown = log.length;
     if (STAGES && st.state === 'play') { const k = await E('stageKey()+"|"+shards+"|"+(run.key?1:0)'); if (k !== stage) { stage = k; fs.writeFileSync(path.join(STAGES, 'day' + String(st.day).padStart(2, '0') + '-' + k.replace(/\|/g, '_') + '.json'), await dump()) } }
-    if (st.day >= day0 + DAYS) break; if (STOP === 'end' ? await E('!!run.rest&&!!run.wed') : STOP && await E(`!!__hb.done[${JSON.stringify(STOP)}]`)) break; if (st.bad.length > 5) break;
+    if (st.day >= day0 + DAYS) break; if (STOP === 'end' ? await E('!!run.end&&state==="play"') : STOP && await E(`!!__hb.done[${JSON.stringify(STOP)}]`)) break; if (st.bad.length > 5) break;
   }
   console.log('\nSTATUS ' + JSON.stringify(st));
   console.log('DONE   ' + await E('JSON.stringify(__hb.done)'));
-  console.log('STORY  ' + await E(`JSON.stringify({stage:stageKey(),shards,won,fin:!!run.fin,rest:!!run.rest,wed:!!run.wed,book:wedN()+'/'+WED.length,lou:louLv(),treasures:meta.trs.length,petals:meta.petals,rank:rankOf(meta.xp)[0],scenes:Object.keys(meta.scn||{}).length,gaveUp:__hb.gave})`));
+  console.log('STORY  ' + await E(`JSON.stringify({stage:stageKey(),shards,won,fin:!!run.fin,rest:!!run.rest,hum:!!run.hum,end:!!run.end,wed:!!run.wed,book:wedN()+'/'+WED.length,lou:louLv(),treasures:meta.trs.length,petals:meta.petals,rank:rankOf(meta.xp)[0],scenes:Object.keys(meta.scn||{}).length,gaveUp:__hb.gave})`));
   if (SAVE) { fs.writeFileSync(SAVE, await dump()); console.log('saved ' + SAVE) }
   if (errs.length) console.log('PAGE ERRORS', errs.slice(0, 5));
   await browser.close(); process.exit(errs.length || st.bad.length ? 1 : 0);
