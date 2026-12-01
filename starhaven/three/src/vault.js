@@ -192,13 +192,14 @@
     S.fx.burst(V(x, 0.3, z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 24, 3, 0.3, { up: 2, life: 0.8, grav: 4 }); S.audio.sfx('ashRise'); if (big) S.ui.boss(w);
     A().wolves.push(w); return w;
   }
+  Vt.spawn = spawn;
   Vt.updateFoe = function (w, dt) {
     const p = A().player, g = w.g, U = g.userData; w.t += dt; const el = w.t - w.st; w.parryWin = false;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), big = w.kind === 'captain', reach = big ? 2.6 : 1.9;
-    if (w.state === 'dead') { const k = Math.min(1, el / 0.8); g.scale.setScalar((big ? 1.45 : 1) * (1 - k * 0.8)); g.position.y = -k * 0.8; if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 0.5, w.pos.z), '#9fe8ff', 0.3, 0.6); if (el > 0.8 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
+    if (w.state === 'dead') { const k = Math.min(1, el / 0.8); g.scale.setScalar((big ? 1.45 : 1) * (1 - k * 0.8)); g.position.y = (w.tide ? S.tide.height(w.pos.x, w.pos.z) : 0) - k * 0.8; if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 0.5, w.pos.z), '#9fe8ff', 0.3, 0.6); if (el > 0.8 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
     if (w.state === 'fall') { g.position.y -= dt * 9; g.rotation.x += dt * 2; if (el > 0.8) { w.dead = true; w.gone = true; S.gfx.scene.remove(g); S.audio.sfx('thud'); } return; }   // washed off into the sea
     let sp = 0;
-    if (w.state === 'rise') { g.position.y = -1.6 + Math.min(1, el / 0.8) * 1.6; if (el > 0.8) { w.state = 'stalk'; w.st = w.t; } }
+    if (w.state === 'rise') { g.position.y = (w.tide ? S.tide.height(w.pos.x, w.pos.z) : 0) - 1.6 + Math.min(1, el / 0.8) * 1.6; if (el > 0.8) { w.state = 'stalk'; w.st = w.t; } }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 4, dt); if (d > reach - 0.3) sp = big ? 2.0 : 2.3;
       if (d < reach + 0.3 && el > 0.8 && !A().wolves.some(q => q !== w && q.vault && !q.dead && (q.state === 'windup' || q.state === 'swing'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, big ? 0.9 : 0.75); S.audio.sfx('growl'); } }
     else if (w.state === 'windup') { const wu = (big ? 0.9 : 0.75) * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 8, dt); U.arm.rotation.x = -Math.min(1, el / wu) * 2.4; if (el > wu - 0.25) w.parryWin = true;
@@ -212,9 +213,11 @@
     if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
     // the tide carries it; past an edge, it is gone into the sea
     for (const s of Vt.streams) if (onStream(s, w.pos.x, w.pos.z)) { w.pos.x += s.dx * 7 * dt; w.pos.z += s.dz * 7 * dt; if (w.state === 'stalk' || w.state === 'windup') { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } }
-    if (Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
+    if (w.tide) { if (S.tide.blocked(w.pos.x, w.pos.z)) { if (S.tide.seaAt(w.pos.x, w.pos.z) && S.tide.seaAt(w.pos.x + Math.sign(w.kx || 0) * 0.6, w.pos.z + Math.sign(w.kz || 0) * 0.6) && (w.state === 'hurt' || w.state === 'stuck')) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
+        const back = S.world.resolve(w.pos.x - (w.kx || 0) * dt * 2, w.pos.z - (w.kz || 0) * dt * 2, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; if (S.tide.blocked(w.pos.x, w.pos.z)) { w.pos.x -= Math.sin(w.yaw) * sp * dt * 2; w.pos.z -= Math.cos(w.yaw) * sp * dt * 2; } } }   /* the bay: knocked into the sea, it is gone; otherwise the shore holds it */
+    else if (Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
       const back = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; }
-    g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.x = sp ? Math.sin(w.t * 9 + i * Math.PI) * 0.5 : 0; });
+    if (w.tide && w.state !== 'rise') g.position.y = S.tide.height(w.pos.x, w.pos.z); g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.x = sp ? Math.sin(w.t * 9 + i * Math.PI) * 0.5 : 0; });
     U.visor.material.color.set(w.state === 'windup' ? '#ffffff' : '#9fe8ff');
   };
   Vt.onParry = function (w, p) { w.state = 'stuck'; w.st = w.t + 0.4; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; };

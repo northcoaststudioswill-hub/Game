@@ -7,7 +7,7 @@
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
   U.NAMES = { iris: 'Iris', vesper: 'Vesper', mind: 'Caelum, in her head', garrick: 'Garrick', thane: 'Thane', wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist',
-    hf1: 'Nell, with the bread', hf2: 'Odile', hf3: 'Bryn the cooper', hf4: 'A lamplighter', hf5: 'Old Fen', hf6: 'Sabine, at her door', herald: 'A Dawn herald' };   // Starhaven's people, Chapter 2
+    hf1: 'Nell, with the bread', hf2: 'Odile', hf3: 'Bryn the cooper', hf4: 'A lamplighter', hf5: 'Old Fen', hf6: 'Sabine, at her door', herald: 'A Dawn herald', tidelord: 'Lord Halloran of the Tide', nerys: 'Lady Nerys', keeper: 'A canal-keeper', baker: 'Ottilie, the baker', coral: 'Coral', brannoc: 'Old Brannoc' };   // Starhaven's people, Chapter 2
   const FACE = { mind: 'caelum', garrick: 'bram', wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null, howDone = null;
 
@@ -160,12 +160,12 @@
   // a card's picture, when a scene has not drawn its own: the place it belongs to, painted (a skyline under stars, the
   // wood, the wall, the Library's stacks, a dawn, the Umbra), with a gold rule and a little star, in the storybook's manner
   function cardArt(title) {
-    const T = (title || '').toUpperCase(), kind = /RING|FIVE|TETHER|ROOF|STARHAVEN|CHAPTER 1|ASHES|EVENING/.test(T) ? 'city' : /WALL|HOUND/.test(T) ? 'wall' : /LIBRARY|WORD/.test(T) ? 'stacks' : /DAWN|FIRST LIGHT|HORIZON|AURELLE/.test(T) ? 'dawn' : /UMBRA|DARK|CLIMB|FLIGHT/.test(T) ? 'umbra' : /ASH YARD|INTERLUDE/.test(T) ? 'ash' : 'wood';
+    const T = (title || '').toUpperCase(), kind = /TIDE|VAULT|THEFT|HALCYON/.test(T) ? 'sea' : /RING|FIVE|TETHER|ROOF|STARHAVEN|CHAPTER 1|ASHES|EVENING/.test(T) ? 'city' : /WALL|HOUND/.test(T) ? 'wall' : /LIBRARY|WORD/.test(T) ? 'stacks' : /DAWN|FIRST LIGHT|HORIZON|AURELLE/.test(T) ? 'dawn' : /UMBRA|DARK|CLIMB|FLIGHT/.test(T) ? 'umbra' : /ASH YARD|INTERLUDE/.test(T) ? 'ash' : 'wood';
     return (g, w, h) => {
-      const skies = { city: ['#141236', '#3a2c6a', '#8a5a8a'], wall: ['#0e1030', '#2a2a5a', '#5a4a7a'], stacks: ['#2a1a20', '#5a3a2a', '#8a6a3a'], dawn: ['#6a7ad8', '#f0b8c8', '#ffe0a8'], umbra: ['#05040c', '#1a1038', '#3a1a5a'], ash: ['#140a14', '#3a1a1a', '#7a3a2a'], wood: ['#1a2448', '#4a5a98', '#b8b8e0'] }[kind];
+      const skies = { sea: ['#3a5aa8', '#e8a8a0', '#ffd8a0'], city: ['#141236', '#3a2c6a', '#8a5a8a'], wall: ['#0e1030', '#2a2a5a', '#5a4a7a'], stacks: ['#2a1a20', '#5a3a2a', '#8a6a3a'], dawn: ['#6a7ad8', '#f0b8c8', '#ffe0a8'], umbra: ['#05040c', '#1a1038', '#3a1a5a'], ash: ['#140a14', '#3a1a1a', '#7a3a2a'], wood: ['#1a2448', '#4a5a98', '#b8b8e0'] }[kind];
       const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, skies[0]); sky.addColorStop(0.6, skies[1]); sky.addColorStop(1, skies[2]); g.fillStyle = sky; g.fillRect(0, 0, w, h);
       let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
-      if (kind !== 'dawn' && kind !== 'stacks') for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,246,220,${0.3 + rnd() * 0.6})`; const s = rnd() < 0.1 ? 2 : 1; g.fillRect(rnd() * w, rnd() * h * 0.6, s, s); }
+      if (kind !== 'dawn' && kind !== 'stacks' && kind !== 'sea') for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,246,220,${0.3 + rnd() * 0.6})`; const s = rnd() < 0.1 ? 2 : 1; g.fillRect(rnd() * w, rnd() * h * 0.6, s, s); }
       const sil = kind === 'dawn' ? '#c88a8a' : kind === 'stacks' ? '#2a1812' : kind === 'ash' ? '#1a0c0c' : '#0c0a1e';
       g.fillStyle = sil;
       if (kind === 'city' || kind === 'ash') { for (let x = 0; x < w; x += 22 + rnd() * 18) { const bh = h * (0.18 + rnd() * 0.28), bw = 18 + rnd() * 16; g.fillRect(x, h - bh, bw, bh); g.beginPath(); g.moveTo(x - 2, h - bh); g.lineTo(x + bw / 2, h - bh - 14); g.lineTo(x + bw + 2, h - bh); g.fill();
@@ -174,6 +174,12 @@
       else if (kind === 'wall') { g.fillRect(0, h * 0.62, w, h * 0.38); for (let x = 0; x < w; x += 18) g.fillRect(x, h * 0.56, 10, h * 0.08); for (const x of [w * 0.1, w * 0.85]) g.fillRect(x, h * 0.3, 30, h * 0.4); g.fillStyle = '#ffb060'; for (let i = 0; i < 6; i++) g.fillRect(30 + i * w / 6, h * 0.58, 4, 4); }
       else if (kind === 'stacks') { for (let row = 0; row < 3; row++) for (let x = 0; x < w; x += 6 + rnd() * 6) { g.fillStyle = ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#3a5a3a', '#4a2a5a'][Math.floor(rnd() * 5)]; g.fillRect(x, h * (0.18 + row * 0.27), 5 + rnd() * 3, h * 0.22); } g.fillStyle = 'rgba(255,220,160,0.25)'; g.beginPath(); g.moveTo(w * 0.45, 0); g.lineTo(w * 0.6, 0); g.lineTo(w * 0.7, h); g.lineTo(w * 0.35, h); g.fill(); }
       else if (kind === 'dawn') { g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(w * 0.5, h * 0.78, 34, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e8b0b8'; g.fillRect(0, h * 0.78, w, h * 0.22); g.fillStyle = '#f4e8d8'; for (let i = 0; i < 8; i++) g.fillRect(w * 0.18 + i * w * 0.09, h * 0.5, 6, h * 0.3); }
+      else if (kind === 'sea') { const sea = g.createLinearGradient(0, h * 0.62, 0, h); sea.addColorStop(0, '#5ab8d0'); sea.addColorStop(1, '#2a6a98'); g.fillStyle = sea; g.fillRect(0, h * 0.62, w, h * 0.38);
+          g.fillStyle = 'rgba(255,240,200,0.7)'; for (let i = 0; i < 16; i++) g.fillRect(rnd() * w, h * 0.66 + rnd() * h * 0.3, 8 + rnd() * 14, 1.5);
+          for (let i = 0; i < 9; i++) { const x = i * 16, bh = h * (0.08 + rnd() * 0.12); g.fillStyle = '#f4ece0'; g.fillRect(x, h * 0.62 - bh, 14, bh); g.fillStyle = '#3a7ab8'; g.beginPath(); g.moveTo(x - 1, h * 0.62 - bh); g.lineTo(x + 7, h * 0.62 - bh - 7); g.lineTo(x + 15, h * 0.62 - bh); g.fill(); }
+          const vx = w * 0.6, vy = h * 0.22; g.strokeStyle = '#2a2a3a'; g.lineWidth = 2; for (const [ex, ey] of [[w * 0.32, h * 0.62], [w * 0.95, h * 0.6], [w * 0.7, h * 0.64]]) { g.beginPath(); g.moveTo(vx, vy + 10); g.quadraticCurveTo((vx + ex) / 2, (vy + ey) / 2 + 22, ex, ey); g.stroke(); }
+          g.fillStyle = '#6a7a98'; g.beginPath(); g.moveTo(vx - 26, vy); g.lineTo(vx + 26, vy); g.lineTo(vx + 8, vy + 22); g.lineTo(vx - 8, vy + 22); g.fill(); g.fillRect(vx - 18, vy - 16, 36, 16); g.fillStyle = '#3a6aa8'; for (const dx of [-16, 16]) { g.beginPath(); g.moveTo(vx + dx - 5, vy - 16); g.lineTo(vx + dx, vy - 28); g.lineTo(vx + dx + 5, vy - 16); g.fill(); }
+          g.fillStyle = 'rgba(160,224,255,0.45)'; g.fillRect(vx - 3, vy + 22, 6, h * 0.3); }
       else if (kind === 'umbra') { for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(160,120,255,0.5)'; const x = rnd() * w, y = h * 0.4 + rnd() * h * 0.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y - 30 - rnd() * 30); g.lineTo(x + 12, y); g.fill(); } }
       else { for (let x = -10; x < w; x += 16 + rnd() * 14) { const th = h * (0.3 + rnd() * 0.35); g.beginPath(); g.moveTo(x, h); g.lineTo(x + 14, h - th); g.lineTo(x + 28, h); g.fill(); } g.fillStyle = '#e8ecff'; g.fillRect(0, h * 0.9, w, h * 0.1); }
       g.strokeStyle = 'rgba(232,192,112,0.9)'; g.lineWidth = 2; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#e8c070'; g.font = '20px Georgia, serif'; g.textAlign = 'center'; g.fillText('\u2726', w / 2, 24);

@@ -75,6 +75,9 @@ const { chromium } = require('playwright'); const path = require('path');
   await tp(-18, 43.6, 0); await ev(() => { const p = SH.actors.player; p.state = 'free'; p.ink = 4; SH.paint.i = SH.paint.list.indexOf('tide'); SH.paint.cast(p); });
   check('Back down: the first floor\'s dry channel fills too', await ev(() => !SH.world.blocked(SH.vault.X0 - 18, 45.8)));
   await use(-18, 49.7); check('...and the alcove\'s chest is hers (a spark)', await ev(() => (SH.save.get().sparks || {})['vault:f1spark'] === 1));
+  // falling in the Vault brings her back to her last spring, not anywhere else in the world
+  await ev(() => { const p = SH.actors.player; p.hp = 1; p.inv = 0; SH.actors.hurtPlayer(0, 1); }); await page.waitForTimeout(400); await free();
+  check('Falling in the Vault brings her back inside it, whole', await ev(() => SH.world.inVault(SH.actors.player.pos.x) && SH.actors.player.hp === SH.T.hearts && SH.story.step === 'vault'));
   // continue comes back to the Vault
   await page.goto(FILE); await page.waitForTimeout(1100); await ev(() => { SH.test.fast = true; SH.settings.textSpeed = 'instant'; }); await page.click('#continue').catch(() => {});
   const back = await advance(() => SH.story.step === 'vault' && !SH.story.busy, 40000);

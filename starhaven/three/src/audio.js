@@ -107,6 +107,8 @@
     ashyard:    { chords: [[-21, -17, -14], [-22, -18, -14], [-24, -21, -17], [-19, -16, -12]], mel: [3, null, 2, null, -2, null, 0, null], beat: 1.0, padV: 0.017, melV: 0.009, wave: 'sine' },
     warden:     { chords: [[-21, -17, -14], [-23, -19, -16], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 3, 7, 5, 3, 2, -2], beat: 0.36, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
     vault:      { chords: [[-17, -13, -10], [-15, -12, -8], [-19, -15, -12], [-14, -10, -7]], mel: [5, null, 3, 7, null, 5, 2, null], beat: 1.05, padV: 0.016, melV: 0.012, wave: 'sine' },
+    tide:       { chords: [[-5, -1, 2], [-10, -6, -3], [-8, -5, -1], [-3, 1, 4]], mel: [7, 9, 7, 4, null, 2, 4, 7, 9, null], beat: 0.62, padV: 0.014, melV: 0.016, wave: 'triangle' },
+    tidefight:  { chords: [[-17, -13, -10], [-15, -12, -8], [-19, -15, -12], [-14, -10, -7]], mel: [5, 3, 5, 7, 8, 7, 5, 3], beat: 0.4, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },
     house:      { chords: [[-9, -5, -2], [-14, -10, -7], [-12, -8, -5], [-10, -7, -3]], mel: [0, 4, 7, 4, 5, 4, 2, null], beat: 0.9, padV: 0.014, melV: 0.013, wave: 'triangle' },
     library:    { chords: [[-14, -10, -7], [-12, -9, -5], [-17, -14, -10], [-15, -12, -8]], mel: [7, null, 5, 3, null, 2, 3, null], beat: 1.1, padV: 0.015, melV: 0.011, wave: 'sine' },
     wall:       { chords: [[-21, -17, -14], [-19, -15, -12], [-24, -21, -17], [-22, -18, -15]], mel: [3, 2, 0, 3, 7, 5, 3, 2], beat: 0.38, padV: 0.015, melV: 0.014, wave: 'sawtooth', pulse: 0.03 },

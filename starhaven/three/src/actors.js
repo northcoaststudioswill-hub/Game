@@ -87,16 +87,16 @@
     if (p.dashT > 0) { p.dashT -= dt; p.pos.x += p.dashV.x * dt; p.pos.z += p.dashV.z * dt; if (Math.random() < 0.8) S.fx.mote(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), '#a888ff', 0.22, 0.3); }
     else if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
-    if (p.speed > 3 && !p.air && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && Math.random() < dt * 16)   // snow kicked up behind her running feet
+    if (p.speed > 3 && !p.air && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && Math.random() < dt * 16)   // snow kicked up behind her running feet
       S.fx.burst(v3(p.pos.x - Math.sin(p.yaw) * 0.2, p.pos.y + 0.08, p.pos.z - Math.cos(p.yaw) * 0.2), ['#ffffff', '#e8ecff'], 1, 1.2, 0.16, { up: 1.2, life: 0.45, grav: 4, drag: 2 });
     if (p.state === 'free' && p.control && mag > 0.5 && p.speed > 3.4 && !p.air && !(p.pivotT > 0)) { const want = Math.atan2(mx, mz), d = S.angDiff(Math.atan2(p.vx, p.vz), want); if (Math.abs(d) > 2.1) { p.pivotT = 0.2; p.pivotDir = Math.sign(d); p.vx *= 0.35; p.vz *= 0.35; S.audio.sfx('step'); } }   // a hard reversal at speed: plant and pivot, losing most of the speed
     if (p.pivotT > 0) { p.pivotT -= dt; p.vx *= Math.exp(-6 * dt); p.vz *= Math.exp(-6 * dt); }
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn * (p.pivotT > 0 ? 2.2 : 1), dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && S.world.inVault(p.pos.x)) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls: she slides along them
+    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && (S.world.inVault(p.pos.x) || S.world.inTide(p.pos.x))) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls: she slides along them
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
-      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
+      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     if (p.climb) climbFall(p, dt);
     else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
@@ -276,7 +276,7 @@
       // a villager going about their work: back and forth along a little route, a pause at each end
       if (n.patrol && !n.walkTo && !n.talking && !S.story.busy && S.story.patrolOK && S.story.patrolOK()) { n.wait = (n.wait || 0) - dt; if (n.wait <= 0) { n.pi = ((n.pi || 0) + 1) % n.patrol.length; n.walkTo = { x: n.patrol[n.pi][0], z: n.patrol[n.pi][1] }; n.walkSpeed = 1.3; n.wait = 2.5 + Math.random() * 2; } }
       if (n.throwAt && !n.talking && !S.story.busy) { n.tt = (n.tt || 0) + dt; const k = (n.fig.st.t % 3.2) / 3.2; if (k > 0.88 && !n.thrown) { n.thrown = true; A.snowball(n); } if (k < 0.5) n.thrown = false; }
-      if (n.follow && p && !n.hidden) { const fd = Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z); if (fd > 30) { n.pos.set(p.pos.x - Math.sin(p.yaw) * 1.5, p.pos.y, p.pos.z - Math.cos(p.yaw) * 1.5); n.walkTo = null; } else if (fd > 2.8 && !n.walkTo) { n.walkTo = { x: p.pos.x - Math.sin(p.yaw) * 1.6, z: p.pos.z - Math.cos(p.yaw) * 1.6 }; n.walkSpeed = fd > 6 ? 5 : 3.2; } }   // a companion keeps close behind her
+      if (n.follow && p && !n.hidden) { const fd = Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z); if (fd > 30) { const sx = p.pos.x + Math.cos(p.yaw) * 1.6 - Math.sin(p.yaw) * 0.6, sz = p.pos.z - Math.sin(p.yaw) * 1.6 - Math.cos(p.yaw) * 0.6; n.pos.set(sx, S.world.height(sx, sz), sz); n.walkTo = null; }   /* to her side, never between her and the camera */ else if (fd > 2.8 && !n.walkTo) { n.walkTo = { x: p.pos.x - Math.sin(p.yaw) * 1.6, z: p.pos.z - Math.cos(p.yaw) * 1.6 }; n.walkSpeed = fd > 6 ? 5 : 3.2; } }   // a companion keeps close behind her
       if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const want = Math.atan2(dx, dz), turn = Math.abs(S.angDiff(n.yaw, want)); n.yaw = S.dampAng(n.yaw, want, 6, dt);
         const sp = (n.walkSpeed || 1.6) * Math.min(1, d / 0.9) * S.clamp(1.4 - turn, 0.15, 1); n.curSp = S.damp(n.curSp || 0, sp, 5, dt); n.pos.x += Math.sin(n.yaw) * n.curSp * dt; n.pos.z += Math.cos(n.yaw) * n.curSp * dt; n.moving = n.curSp; } }   /* ease in, turn first, slow on arrival: no sliding */
       else { n.curSp = S.damp(n.curSp || 0, 0, 8, dt); n.moving = n.curSp > 0.15 ? n.curSp : 0; }

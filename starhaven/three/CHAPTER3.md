@@ -27,6 +27,32 @@ dungeon. Nobody has gone up in two hundred years. The way up is painted.
 8. **The hook.** On the voyage home, Iris reads the threads again: the Iron King's glass is not going north any more.
    It is coming for Starhaven. (Leads into Chapter 4, the siege.)
 
+## The Tide's Bay (built: the open country before the Vault)
+The chapter opens up here: one big connected place (about 400 m across) instead of a short corridor, with three
+goals done in any order and things to find between them. It sits between the arrival and the theft (beats 2 to 4).
+```
+                 N   THE LIGHTHOUSE (headland: glass gulls in two waves; light the lamp; loose the chain)
+                              |
+   HALCYON  ====  pier  ~~~~~~~ THE BAY ~~~~~~~  (the Vault hangs over the middle on three chains)
+   canals, palace,       ~~~~~~~~~~~~~~~~~~~~~~~        THE SEA-CAVE (east cliffs: wardens, three waves,
+   Lord, Nerys,           ~~~ THE WRECK on the bar ~~~      the big one last; burn the black glass; loose the chain)
+   the Five, folk          ~~~ shallows ~~~
+                    south beach: paint five bridges, shallow to shallow, out to the bar
+```
+- **Arrival**: the Lord of the Tide (Lord Halloran) welcomes them and refuses; his cousin Lady Nerys tells Wren
+  where the three chains come down. The one of the Five she is closest to walks with her; the others wait in the city.
+- **Each chain**: a fight to win (it comes up out of the water as she arrives; leave, and it goes back under to try
+  again), then one more thing (light the lighthouse's lamp; burn the Eclipse's black glass off the cave's anchor),
+  then LOOSE the chain. The Vault comes down 26 m with each, its chains redrawn as it goes.
+- **Errands**: eight pieces of sea-glass round the whole bay for Coral on the beach (a spark); Brannoc's father's ship's
+  bell from the wreck (a spark); the baker's honey bread heals; the canal-keeper and the baker point at the lighthouse
+  and the cave.
+- **Night**: the third chain lets go, the light goes, the city's lamps come on, and from the end of the pier she
+  paints a stair up into the Vault (the Hanging Vault part below).
+- Falling in a fight brings her back where she last loosed a chain. CONTINUE comes back to the bay with it all kept.
+- Still to add here: the Tide currents across the bay once the Vault has fallen (the source's after-theft escape),
+  more of Halcyon's people, the feast scene with the Lord.
+
 ## The Hanging Vault (the sky dungeon, planned Zelda-style)
 A drowned palace floating in the clouds over the Tide's harbour. Four floors stacked round one great **atrium**: a
 round hall open from bottom to top with a slow column of seawater turning in the middle. Every floor's rooms open

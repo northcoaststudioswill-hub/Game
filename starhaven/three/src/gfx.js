@@ -214,6 +214,7 @@
   }
   // an hour: the sky's three colours, the fog, the key light and the sky light, all set together
   G.HOURS = {
+    tide: { top: '#4a8ad0', mid: '#f0c8b0', low: '#ffd8a0', fog: '#f8dcc0', near: 60, far: 420, key: '#ffd8a8', ki: 1.75, kp: [-50, 26, 20], hemiTop: '#dcecff', hemiLow: '#c8a888', hi: 1.3, stars: 0.0, rim: '#ffd0a0' },
     dusk: { top: '#4a5ac0', mid: '#e0a8c8', low: '#ffc890', fog: '#f0c8b8', near: 30, far: 150, key: '#ffd0a0', ki: 1.65, kp: [-40, 18, 30], hemiTop: '#e4dcff', hemiLow: '#b08898', hi: 1.28, stars: 0.25, rim: '#ffc8a0' },
     night: { top: '#1c2460', mid: '#4a5aa8', low: '#9a8ac8', fog: '#5a5a98', near: 22, far: 120, key: '#d0dcff', ki: 1.1, kp: [30, 50, -20], hemiTop: '#a8b8f0', hemiLow: '#4a4878', hi: 1.1, stars: 1, rim: '#b8c8ff' },
     dawnless: { top: '#2a3070', mid: '#7a78b8', low: '#f0c0c0', fog: '#9a90c0', near: 24, far: 130, key: '#fff0d8', ki: 1.35, kp: [60, 30, 0], hemiTop: '#c8d0ff', hemiLow: '#7a6a98', hi: 1.15, stars: 0.7, rim: '#ffe8d0' },

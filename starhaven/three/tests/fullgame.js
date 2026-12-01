@@ -1,7 +1,7 @@
 // Starhaven 3D: the WHOLE game in one run, the way a player gets through it. No jumps: BEGIN on the title; the prologue
 // and Chapter 1 (as tests/playthrough.js plays them); Chapter 1's last page reloads into the Ash Yard; its last page out
 // into Starhaven; the marked door into the Training Ring; out into the city; the Library; the terrace (the Tether); the
-// rooftops; the north wall; the Five's house (the evening); the end of Chapter 2. Each part is played by its own test's
+// rooftops; the north wall; the Five's house (the evening); the end of Chapter 2; Chapter 3's open bay; up into the Vault. Each part is played by its own test's
 // steps (tests/<part>.js, minus the jump straight into it). Between parts it walks to the door the city marks.
 // It watches for what breaks a run: a page error, an error the game caught and logged, a part that never ends, a
 // moment with no control, no dialogue, no page and nothing happening (a freeze). On any of those it says where.
@@ -17,7 +17,8 @@ function steps(file, from, to, strip) {
 function partSteps(name) {
   const src = fs.readFileSync(path.join(__dirname, name + '.js'), 'utf8').split('\n');
   const go = src.findIndex(l => /await page\.goto\(/.test(l)) + 2, end = src.findIndex(l => /check\('No script errors'/.test(l)) + 1;
-  return steps(name + '.js', go, end, [[/SH\.startAt\('[a-zA-Z]+'\);?/g, ''], ["localStorage.removeItem('starhaven3d.save');", '']]);
+  const f = steps(name + '.js', go, end, [[/SH\.startAt\('[a-zA-Z]+'\);?/g, ''], ["localStorage.removeItem('starhaven3d.save');", ''], ].concat(src.slice(go - 1, end - 1).some(l => /const FILE\b/.test(l)) ? [] : [[/^/, "const FILE = 'file://' + path.resolve(__dirname, '..', 'starhaven3d.html');\n"]]));
+  return f;
 }
 (async () => {
   const out = process.argv[2] || '/tmp/fullgame'; fs.mkdirSync(out, { recursive: true });
@@ -67,9 +68,10 @@ function partSteps(name) {
     await part(name, () => partSteps(name)(page, (fs.mkdirSync(path.join(out, name), { recursive: true }), path.join(out, name)), errs, b, path, fs, __dirname), 1500000);
     fs.mkdirSync(path.join(out, name), { recursive: true });
   }
-  // ---- 3. the end of Chapter 2, and back to the title
-  const back = await tapToReload(90000);
-  await part('the end of Chapter 2 returns to the title, CONTINUE and the chapters there', async () => [back, await ev(() => !document.getElementById('title').hidden || document.body.classList.contains('titling'))], 120000);
+  // ---- 3. the end of Chapter 2 sails on into Chapter 3: the Tide's Bay, then up from its pier into the Hanging Vault
+  const toTide = await tapToReload(90000);
+  await part('the end of Chapter 2 sails on to the Tide\'s Bay', async () => [toTide, await ev(() => SH.world.inTide(SH.actors.player.pos.x) || SH.story.busy)], 120000);
+  for (const name of ['tide', 'vault']) { await part(name, () => partSteps(name)(page, (fs.mkdirSync(path.join(out, name), { recursive: true }), path.join(out, name)), errs, b, path, fs, __dirname), 1500000); fs.mkdirSync(path.join(out, name), { recursive: true }); }
   fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(sum, null, 1));
   const bad = sum.filter(s => !s.ok); say(`\n${sum.length - bad.length} of ${sum.length} stretches played through clean.` + (bad.length ? ' Broke at: ' + bad.map(s => s.name).join('; ') : ''));
   await b.close();
