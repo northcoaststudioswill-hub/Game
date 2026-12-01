@@ -1287,14 +1287,20 @@ kit: `stilts`, `stretch`
 *kits · off (switch on) · needs ui, input · uses pitch, checker, menus*
 
 ```
-STUDIO: the Greybox main page, first version. A prompt box: describe a game, Build makes it with the kits
-(kits/pitch), Preview plays it right here, and "Get the HTML" saves it as one file that opens anywhere (the engine,
-three.js and the game inside). The Home button (Menu) comes back here. studio.html switches it on.
-The game being made is kept on this device (localStorage "greybox2-studio-current"); studio.html loads it at start.
-kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log }, kit.studioHtml() -> the game as one HTML page.
+STUDIO: the Greybox main page. Describe a game, tap Create, and two versions are made with the kits (kits/pitch),
+each with a little map of its level; play one right here, remix it, or save it as one HTML file that opens anywhere.
+Simple    a prompt box. Under it, what Greybox understood (place, foes, mood, weather, time, difficulty), and a
+note when the words ask for something it cannot build yet (it makes the nearest thing it can).
+Custom    chips for each of those, written into the prompt as you tap them.
+Ideas     "Inspire me" and the idea chips only put together things Greybox can really build.
+Library   every game made here, newest first: play, remix, save as HTML, delete (kept on this device).
+The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the library
+in "greybox2-studio-library". kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
+kit.studioCreate(text) -> two versions, kit.studioIdeas(n, seed) -> ideas, kit.studioUnderstand(text),
+kit.studioHtml(game) -> the game as one HTML page.
 ```
 
-kit: `studioBuild`, `studioHome`, `studioHtml`
+kit: `studioBuild`, `studioCreate`, `studioHome`, `studioHtml`, `studioIdeas`, `studioUnderstand`
 
 ## tail
 

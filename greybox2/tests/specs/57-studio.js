@@ -1,18 +1,30 @@
-// The studio: describe a game, Build makes it with the kits, Preview plays it, Get the HTML makes one file.
+// The studio: Simple and Custom, ideas it can really build, what it understood, two versions with maps, the library.
 module.exports = { query: '?', config: { modules: { studio: true }, things: [], missions: [], triggers: [] }, tests: [
-  { name: 'the studio opens at start; Build makes a game from words and keeps it on the device', run: async (t) => {
+  { name: 'every place in Custom writes words that the prompter reads back as that place', run: async (t) => {
     const r = await t.ev(() => {
-      const el = document.getElementById('studio'); const shown = !el.hidden;
-      el.querySelector('#stPitch').value = 'A cozy village called Mossbrook where you help the elder, collect coins and fight rats at night.';
-      el.querySelector('[data-a=build]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      el.querySelector('[data-a=build]').click();
-      const kept = JSON.parse(localStorage.getItem('greybox2-studio-current') || 'null');
-      return { shown, title: el.querySelector('.card b') && el.querySelector('.card b').textContent, preview: !!el.querySelector('[data-a=preview]'), html: !!el.querySelector('[data-a=html]'),
-        kept: kept && kept.title, pitch: kept && kept.pitch, things: kept && kept.things.length };
+      const st = greybox.gb.studio, bad = [], places = ['dungeon', 'keep', 'maze', 'town', 'island', 'fields', 'arena', 'course', 'tower', 'rooftops', 'sky', 'obstacle'];
+      for (const p of places) { st.S.custom.place = p; const u = greybox.kit.studioUnderstand(greybox.gb.studio.S.mode === 'x' ? '' : (function () { const el = document.getElementById('studio'); el.querySelector('[data-mode=custom]').click(); el.querySelector('[data-set="place:' + p + '"]').click(); return el.querySelector('#stPitch').value; })()); if (!u || u.place !== p) bad.push(p + ' -> ' + (u && u.place)); }
+      const ideas = greybox.kit.studioIdeas(40, 7), unread = ideas.filter((q) => { const u = greybox.kit.studioUnderstand(q); return !u || !u.place || u.nope.length; });
+      return { bad, unread, sample: ideas.slice(0, 3) };
     });
-    t.ok(r.shown, 'open at start');
-    t.ok(/Mossbrook/.test(r.title) && r.preview && r.html, JSON.stringify(r));
-    t.ok(r.kept === r.title && /Mossbrook/.test(r.pitch) && r.things > 5, 'kept: ' + JSON.stringify(r));
+    t.ok(!r.bad.length, 'places: ' + r.bad.join(', '));
+    t.ok(!r.unread.length, 'ideas not read back: ' + r.unread.slice(0, 3).join(' | ') + ' ' + JSON.stringify(r.sample));
+  } },
+  { name: 'Simple: it shows what it understood and what it cannot build yet; Create makes two versions with maps, kept in the library', run: async (t) => {
+    const r = await t.ev(() => new Promise((done) => {
+      const el = document.getElementById('studio'), ta = el.querySelector('#stPitch');
+      ta.value = 'A spooky castle with locked doors and a boss, full of goblins, at night. Also cars.'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+      setTimeout(() => {
+        const got = [...el.querySelectorAll('.got')].map((q) => q.textContent), nope = (el.querySelector('.nope') || {}).textContent || '';
+        el.querySelector('[data-a=create]').click();
+        const cards = el.querySelectorAll('.song'), cv = el.querySelector('.song canvas');
+        const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let lit = 0; for (let i = 0; i < px.length; i += 16) if (px[i] + px[i + 1] + px[i + 2] > 120) lit++;
+        const lib = JSON.parse(localStorage.getItem('greybox2-studio-library') || '[]');
+        done({ got, nope, cards: cards.length, lit, lib: lib.length, titles: [...el.querySelectorAll('.song b')].map((q) => q.textContent), tags: (el.querySelector('.song .tags') || {}).textContent });
+      }, 700);
+    }));
+    t.ok(r.got.some((q) => /Castle with keys/.test(q)) && r.got.some((q) => /goblin/.test(q)) && /driving/.test(r.nope), 'understood: ' + JSON.stringify(r));
+    t.ok(r.cards === 2 && r.lib === 2 && r.lit > 20 && /Castle with keys/.test(r.tags), 'made: ' + JSON.stringify(r));
   } },
   { name: 'Get the HTML makes one page with the engine, three.js and the game inside', run: async (t) => {
     const r = await t.ev(async () => {
@@ -20,19 +32,16 @@ module.exports = { query: '?', config: { modules: { studio: true }, things: [], 
       const h = await greybox.kit.studioHtml();
       const g = JSON.parse(h.match(/window\.GREYBOX_GAME = (.*?);<\/script>/)[1]);
       return { len: h.length, doctype: h.startsWith('<!doctype html>'), three: /REVISION/.test(h), engine: /GB\.module\('studio'/.test(h), title: g.title, studio: g.modules.studio,
-        scripts: (h.match(/<script>/g) || []).length, closes: (h.match(/<\/script>/g) || []).length };
+        closes: (h.match(/<\/script>/g) || []).length };
     });
-    t.ok(r.doctype && r.three && r.engine && r.len > 500000, JSON.stringify(r));
-    t.ok(r.studio === false && r.closes === 4, JSON.stringify(r));
+    t.ok(r.doctype && r.three && r.engine && r.len > 500000 && r.studio === false && r.closes === 4, JSON.stringify(r));
   } },
-  { name: 'after Preview the page starts straight in the game; Studio in the menu comes back', run: async (t) => {
-    await t.ev(() => { sessionStorage.setItem('greybox2-studio-play', '1'); location.reload(); });
+  { name: 'Play starts straight in the game; Studio in the menu comes back', run: async (t) => {
+    await t.ev(() => { const el = document.getElementById('studio'); greybox.kit.studioCreate('A cozy village with a shop.'); greybox.kit.studioHome(true); el.querySelector('[data-play]').click(); });
     await t.page.waitForFunction(() => window.greybox && window.greybox.test && greybox.gb, null, { timeout: 30000 });
     await t.ev(() => greybox.test.hold(true));
     await t.ev(() => greybox.test.step(5));
-    const hidden = await t.ev(() => document.getElementById('studio').hidden);
-    t.ok(hidden, 'in the game');
-    const back = await t.ev(() => { greybox.kit.studioHome(true); return !document.getElementById('studio').hidden && greybox.gb.frozen; });
-    t.ok(back, 'studio again, world paused');
+    t.ok(await t.ev(() => document.getElementById('studio').hidden), 'in the game');
+    t.ok(await t.ev(() => { greybox.kit.studioHome(true); return !document.getElementById('studio').hidden && greybox.gb.frozen; }), 'studio again, world paused');
   } },
 ] };
