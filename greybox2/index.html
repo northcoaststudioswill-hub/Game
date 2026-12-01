@@ -16,6 +16,7 @@
 html, body { height: 100%; margin: 0; }
 body { background: var(--sky); color: var(--text); font: 13px/1.4 var(--ui); overflow: hidden; overscroll-behavior: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }   /* iPhone: no typing in a box that cannot be selected */
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #labels span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 10px/1 var(--mono); color: var(--text);

@@ -12,33 +12,43 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
   const KEY = 'greybox2-studio-current', LIBKEY = 'greybox2-studio-library';
   const css = document.createElement('style');
   css.textContent = [
-    '#studio { --sky: #aab1b8; --ink: #14181d; --card: #c9ced4; --line: #8d949c; --dim: #4f5660; --accent: #ffb020;',
-    '  position: fixed; inset: 0; z-index: 40; overflow: auto; color: var(--ink); font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, sans-serif;',
-    '  background-color: var(--sky); background-image: linear-gradient(rgba(20,24,29,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(20,24,29,.07) 1px, transparent 1px); background-size: 32px 32px;',
+    '#studio { --sky: #aab1b8; --ink: #14181d; --block: #c4c9cf; --block-top: #d9dde1; --edge: #7b8189; --dim: #4f5660; --spine: #ffb020; --left: #3d95ff; --right: #ff5a52;',
+    '  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;',
+    '  position: fixed; inset: 0; z-index: 40; overflow: auto; -webkit-overflow-scrolling: touch; color: var(--ink); font: 16px/1.45 var(--ui);',
+    '  background-color: var(--sky); background-image: linear-gradient(rgba(20,24,29,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(20,24,29,.09) 1px, transparent 1px); background-size: 28px 28px;',
     '  padding: calc(18px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }',
     '#studio * { box-sizing: border-box; }',
-    '#studio .wrap { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }',
-    '#studio h1 { font: 800 22px ui-sans-serif, system-ui, sans-serif; margin: 0; letter-spacing: -.01em; }',
-    '#studio h2 { font: 700 12px ui-sans-serif, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); margin: 10px 0 0; }',
-    '#studio .box { background: #e6e9ec; border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }',
-    '#studio .field { position: relative; }',
-    '#studio .field textarea, #studio .field .ghost { width: 100%; min-height: 88px; font: 17px/1.45 ui-sans-serif, system-ui, sans-serif; padding: 4px; margin: 0; border: 0; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: normal; }',
-    '#studio .field textarea { position: relative; background: transparent; color: var(--ink); outline: none; resize: none; display: block; }',
+    '#studio .wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }',
+    '#studio .brand { display: flex; align-items: center; gap: 10px; padding: 4px 2px 2px; }',
+    '#studio .brand svg { width: 38px; height: 38px; flex: none; }',
+    '#studio .brand b { font: 900 25px/1 var(--ui); letter-spacing: .06em; }',
+    '#studio .brand span { display: block; font: 600 11px/1.2 var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }',
+    '#studio .brand .dots { display: inline-flex; gap: 4px; margin: 0 0 0 8px; vertical-align: middle; } #studio .brand .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }',
+    '#studio .block { background: var(--block); border-radius: 4px; box-shadow: 0 5px 0 var(--edge), inset 0 1px 0 rgba(255,255,255,.45); }',
+    '#studio .box { padding: 12px; display: flex; flex-direction: column; gap: 10px; }',
+    '#studio .field { position: relative; background: #eef0f2; border-radius: 3px; box-shadow: inset 0 2px 0 rgba(20,24,29,.12); }',
+    '#studio .field textarea, #studio .field .ghost { width: 100%; min-height: 96px; font: 17px/1.45 var(--ui); padding: 10px 12px; margin: 0; border: 0; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: normal; }',
+    '#studio .field textarea { position: relative; background: transparent; color: var(--ink); outline: none; resize: none; display: block; -webkit-user-select: text; user-select: text; -webkit-appearance: none; border-radius: 3px; }',
+    '#studio .field textarea:focus { box-shadow: 0 0 0 2px var(--spine); }',
+    '#studio .field textarea::placeholder { color: var(--ink); opacity: .35; }',
     '#studio .field .ghost { position: absolute; inset: 0; color: transparent; pointer-events: none; overflow: hidden; }',
-    '#studio .field .ghost i { font-style: normal; color: var(--ink); opacity: .32; }',
-    '#studio .field textarea::placeholder { color: var(--ink); opacity: .32; }',
+    '#studio .field .ghost i { font-style: normal; color: var(--ink); opacity: .3; }',
     '#studio .opts { display: flex; flex-direction: column; }',
-    '#studio .opts button { text-align: left; background: transparent; border: 0; border-top: 1px solid rgba(20,24,29,.08); color: var(--ink); opacity: .45; font: 16px ui-sans-serif, system-ui, sans-serif; padding: 9px 4px; min-height: 42px; cursor: pointer; }',
+    '#studio .opts button { text-align: left; background: transparent; border: 0; color: var(--ink); opacity: .45; font: 16px var(--ui); padding: 9px 4px 9px 22px; min-height: 42px; cursor: pointer; position: relative; }',
+    '#studio .opts button::before { content: "+"; position: absolute; left: 4px; font-family: var(--mono); }',
     '#studio .opts button:hover, #studio .opts button:focus-visible { opacity: .85; outline: none; }',
-    '#studio .create { font: 800 17px ui-sans-serif, system-ui, sans-serif; color: var(--ink); background: var(--accent); border: 0; border-radius: 6px; min-height: 50px; cursor: pointer; }',
-    '#studio .create:focus-visible, #studio .game button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }',
-    '#studio .game { display: grid; grid-template-columns: 96px 1fr; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; align-items: center; }',
-    '#studio .game canvas { width: 96px; height: 96px; border-radius: 4px; background: #14181d; display: block; }',
-    '#studio .game .meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }',
-    '#studio .game b { font-size: 17px; } #studio .game small { color: var(--dim); font-weight: 600; }',
+    '#studio .create { font: 900 16px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--spine); border: 0; border-radius: 4px; min-height: 52px; cursor: pointer; box-shadow: 0 5px 0 #b97a06; margin-bottom: 5px; }',
+    '#studio .create:active { transform: translateY(3px); box-shadow: 0 2px 0 #b97a06; }',
+    '#studio .create:focus-visible, #studio .game button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }',
+    '#studio h2 { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin: 8px 0 -4px; }',
+    '#studio .game { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px; align-items: center; }',
+    '#studio .game canvas { width: 92px; height: 92px; border-radius: 3px; background: #14181d; display: block; }',
+    '#studio .game .meta { display: flex; flex-direction: column; gap: 8px; min-width: 0; }',
+    '#studio .game b { font: 800 17px var(--ui); } #studio .game small { font: 600 12px var(--mono); color: var(--dim); }',
     '#studio .row { display: flex; gap: 8px; flex-wrap: wrap; }',
-    '#studio .game button { font: 700 14px ui-sans-serif, system-ui, sans-serif; color: var(--ink); background: #e6e9ec; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; min-height: 38px; cursor: pointer; }',
-    '#studio .game button.play { background: var(--ink); color: #eef1f4; border-color: var(--ink); }'].join('\n');
+    '#studio .game button { font: 700 13px var(--ui); color: var(--ink); background: var(--block-top); border: 0; border-radius: 3px; padding: 7px 12px; min-height: 38px; cursor: pointer; box-shadow: 0 3px 0 var(--edge); }',
+    '#studio .game button.play { background: var(--ink); color: #eef1f4; box-shadow: 0 3px 0 #000; }',
+    '#studio .game button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }'].join('\n');
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'studio'; el.hidden = true; document.body.appendChild(el);
   const esc = (v) => String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -168,15 +178,16 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
 
 
   // ---- the page
+  const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 11.5 20 20 4 11.5Z" fill="#d9dde1"/><path d="M4 11.5 20 20v17L4 28.5Z" fill="#9aa0a7"/><path d="M36 11.5 20 20v17l16-8.5Z" fill="#7b8189"/><g stroke-linecap="round" stroke-width="1.6"><path d="M20 8.6v5.2" stroke="#ffb020"/><path d="M20 10.4l-3 1.8" stroke="#3d95ff"/><path d="M20 10.4l3 1.8" stroke="#ff5a52"/><path d="M20 13.8l-2 3" stroke="#3d95ff"/><path d="M20 13.8l2 3" stroke="#ff5a52"/></g><circle cx="20" cy="7.2" r="1.5" fill="#f2f3f5"/></svg>';
   const ghostOf = (s) => { const f = s.options[0]; if (!f) return ''; return s.partial && f.toLowerCase().startsWith(s.partial) ? f.slice(s.cut) : (S.text && !/\s$/.test(S.text) ? ' ' : '') + f; };
   const optsHtml = (s) => s.options.map((o, i) => '<button type="button" role="option" data-opt="' + i + '">' + esc(o) + '</button>').join('');
   function render() {
     const L = savedGames(), s = suggest(S.text);
-    const h = ['<div class="wrap"><h1>Greybox</h1><div class="box"><div class="field"><div class="ghost" aria-hidden="true">' + esc(S.text) + '<i>' + esc(ghostOf(s)) + '</i></div>' +
+    const h = ['<div class="wrap"><div class="brand">' + LOGO + '<div><b>GREYBOX</b><span class="dots" aria-hidden="true"><i style="background:var(--spine)"></i><i style="background:var(--left)"></i><i style="background:var(--right)"></i></span><span>Describe it. Play it.</span></div></div><div class="box block"><div class="field"><div class="ghost" aria-hidden="true">' + esc(S.text) + '<i>' + esc(ghostOf(s)) + '</i></div>' +
       '<textarea id="stPitch" aria-label="Describe your game" autocomplete="off" placeholder="Describe your game">' + esc(S.text) + '</textarea></div>' +
       '<div class="opts" role="listbox" aria-label="Ways to finish">' + optsHtml(s) + '</div>' +
       '<button type="button" class="create" data-a="create">Create</button></div>'];
-    const card = (g) => '<div class="game"><canvas data-map="' + esc(g.id) + '" aria-label="Map of ' + esc(g.title) + '"></canvas><div class="meta"><b>' + esc(g.title) + (g.take ? ' <small>v' + g.take + '</small>' : '') + '</b>' +
+    const card = (g) => '<div class="game block"><canvas data-map="' + esc(g.id) + '" aria-label="Map of ' + esc(g.title) + '"></canvas><div class="meta"><b>' + esc(g.title) + (g.take ? ' <small>v' + g.take + '</small>' : '') + '</b>' +
       '<div class="row"><button type="button" class="play" data-play="' + esc(g.id) + '">Play</button><button type="button" data-html="' + esc(g.id) + '">Get the HTML</button><button type="button" data-del="' + esc(g.id) + '" aria-label="Delete ' + esc(g.title) + '">✕</button></div></div></div>';
     if (L.length) h.push('<h2>Your games</h2>' + L.map(card).join(''));
     h.push('</div>');
