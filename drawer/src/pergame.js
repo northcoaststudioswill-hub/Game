@@ -121,3 +121,64 @@ function goalPic(M, x, y, w, h) {
   }
   ctx.restore();
 }
+
+// --- signature hazards for arenas that had none
+// King of the Mug: STEAM. The mug top flashes and hisses, then a burst of steam blasts whoever is king up and off.
+// Shelf Climb: a PENCIL rolls across one shelf, bowling anyone on it toward the drop.
+function hazardTick(g, dt) {
+  const H = g.hz; if (!H || g.done || !g.world) return;
+  H.next = (H.next ?? rand(7, 10)) - dt;
+  if (H.kind === 'steam') {
+    if (H.next <= 0 && !H.warn) { H.warn = 1.3; sfx('suck'); popText(g, { x: H.cx, y: H.cy - 60 }, 'STEAM!', '#ff9a8a', 1.1); }
+    if (H.warn > 0) {
+      H.warn -= dt;
+      if (Math.random() < 0.3) g.world.puffs.add(new THREE.Vector3(rand(-1, 1) * H.r * S3 * 0.6, H.h + 0.1, rand(-1, 1) * H.r * S3 * 0.6), { n: 1, col: '#ffffff', size: 0.12, spread: 0.3, up: 1.2, life: 0.6 });
+      if (H.warn <= 0) {
+        H.warn = 0; H.next = rand(7, 11); noise(0.6, 0.12, 2500); SHAKE = Math.max(SHAKE, 6);
+        g.world.puffs.add(new THREE.Vector3(0, H.h + 0.2, 0), { n: 24, col: '#ffffff', size: 0.3, spread: 3, up: 5, life: 1.2 });
+        for (const u of g.us) {
+          if (!u.alive || u.out >= 0 || u.heldBy || u.hang > 0) continue;
+          const dx = u.x - H.cx, dy = u.y - H.cy, d = Math.hypot(dx, dy) || 1; if (d > H.r + 10) continue;
+          shove(u, dx / d * 560, dy / d * 560); u.vz = Math.max(u.vz || 0, 640); u.stun = Math.max(u.stun, 0.5); popText(g, u, pick(['TOO HOT!', 'OW OW!', 'STEAMED!']), '#ff9a8a', 0.8); hurtSfx(u.char);
+        }
+      }
+    }
+  }
+  if (H.kind === 'pencil') {
+    if (H.next <= 0 && !H.roll) {
+      const sh = pick(H.sh.filter(s => s.h > 0).concat(H.sh)), dir = Math.random() < 0.5 ? 1 : -1;
+      const m = new THREE.Group(); const body = mk(new THREE.CylinderGeometry(0.22, 0.22, (sh.y1 - sh.y0) * S3 * 0.9, 6), mat('#f2c230', { cc: 0.6 }), 0, 0, 0, m); body.rotation.x = Math.PI / 2;
+      const tip = mk(new THREE.ConeGeometry(0.22, 0.5, 6), mat('#e9c9a0'), 0, 0, (sh.y1 - sh.y0) * S3 * 0.45 + 0.25, m); tip.rotation.x = Math.PI / 2;
+      m.visible = false; g.world.scene.add(m);
+      H.roll = { sh, dir, x: dir > 0 ? sh.x0 - 40 : sh.x1 + 40, warn: 1.1, m, hit: new Set() };
+      popText(g, { x: (sh.x0 + sh.x1) / 2, y: sh.y0 }, 'PENCIL!', '#f2c230', 1.0); sfx('event');
+    }
+    const R = H.roll;
+    if (R) {
+      if (R.warn > 0) { R.warn -= dt; return; }
+      R.m.visible = true; R.x += R.dir * 520 * dt; const cy = (R.sh.y0 + R.sh.y1) / 2;
+      R.m.position.set((R.x - g.CX) * S3, R.sh.h * S3 + 0.22, (cy - g.CY) * S3); R.m.rotation.z -= R.dir * dt * 520 * S3 / 0.22;
+      for (const u of g.us) {
+        if (!u.alive || u.out >= 0 || u.heldBy || u.hang > 0 || u.z > 40 || R.hit.has(u) || u.gh !== R.sh.h) continue;
+        if (u.y < R.sh.y0 - 10 || u.y > R.sh.y1 + 10 || Math.abs(u.x - R.x) > 34) continue;
+        R.hit.add(u); shove(u, R.dir * 260, 520); u.vz = Math.max(u.vz || 0, 300); u.stun = Math.max(u.stun, 0.6); u.knock = [R.dir * 0.4, 1];
+        popText(g, u, pick(['BOWLED!', 'STRIKE!', 'ROLLED!']), '#f2c230', 0.8); sfx('bump'); SHAKE = Math.max(SHAKE, 5);
+      }
+      if ((R.dir > 0 && R.x > R.sh.x1 + 60) || (R.dir < 0 && R.x < R.sh.x0 - 60)) { g.world.scene.remove(R.m); H.roll = null; H.next = rand(8, 12); }
+    }
+  }
+}
+function hazardDraw(g) {
+  const H = g.hz; if (!H) return;
+  if (H.kind === 'steam' && H.warn > 0) {
+    const [sx, sy] = toScreen(new THREE.Vector3(0, H.h + 0.05, 0)), [, sy2] = toScreen(new THREE.Vector3(0, H.h + 0.05, H.r * S3));
+    ctx.save(); ctx.globalAlpha = 0.45 + 0.45 * Math.sin(T * 20); ctx.lineWidth = 7; ctx.strokeStyle = '#ff3b2f';
+    ctx.beginPath(); ctx.ellipse(sx, sy, Math.abs(sy2 - sy) * 2.1, Math.abs(sy2 - sy), 0, 0, 7); ctx.stroke(); ctx.restore();
+  }
+  if (H.kind === 'pencil' && H.roll && H.roll.warn > 0) {
+    const R = H.roll, cy = (R.sh.y0 + R.sh.y1) / 2, sx0 = R.dir > 0 ? R.sh.x0 : R.sh.x1;
+    const [ax, ay] = toScreen(new THREE.Vector3((sx0 - g.CX) * S3, R.sh.h * S3 + 0.3, (cy - g.CY) * S3)), [bx, by] = toScreen(new THREE.Vector3((sx0 + R.dir * 220 - g.CX) * S3, R.sh.h * S3 + 0.3, (cy - g.CY) * S3));
+    ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(T * 18); ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    const an = Math.atan2(by - ay, bx - ax); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(an - 0.5) * 20, by - Math.sin(an - 0.5) * 20); ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(an + 0.5) * 20, by - Math.sin(an + 0.5) * 20); ctx.stroke(); ctx.restore();
+  }
+}

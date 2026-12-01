@@ -33,7 +33,7 @@ function runnerInput(u, dt, aiFn, o) {
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
-  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt); sweepTick(g, dt);
+  scribTick(g, dt); propBonks(g); commentary(g); pickupTick(g, dt); fxTick(g, dt); sweepTick(g, dt); hazardTick(g, dt);
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
@@ -506,7 +506,7 @@ function drawLabels(g) {
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   introDraw(g); if (g.done) { loserGag(g); loserTick(g); }
-  flashDraw(g); sweepDraw(g); fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
+  flashDraw(g); sweepDraw(g); hazardDraw(g); fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
@@ -1549,6 +1549,7 @@ MINIS.mug = {
     addToys(g);
     g.edgeDist = u => R - Math.hypot(u.x - CX, u.y - CY);
     const onHill = u => Math.hypot(u.x - CX, u.y - CY) < HILL - 6;
+    g.hz = { kind: 'steam', cx: CX, cy: CY, r: HILL, h: mugH };            // the mug's signature hazard (pergame.js)
     const ai = u => {
       const outward = (x, y) => { const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
       if (aiGrabLogic(g, u, outward, v => onHill(v) || Math.hypot(v.x - CX, v.y - CY) > R - 110 || v.dizzy > 0)) return;
@@ -1767,6 +1768,7 @@ MINIS.shelf = {
       { x0: 320, x1: 960, y0: 265, y1: 445, h: 62, col: '#a86c35' },
       { x0: 470, x1: 810, y0: 140, y1: 285, h: 124, col: '#9a612f' },
     ].map(sh => ({ ...sh, x0: CX + (sh.x0 - CX) * 1.45, x1: CX + (sh.x1 - CX) * 1.45, y0: CY + (sh.y0 - CY) * 1.45, y1: CY + (sh.y1 - CY) * 1.45 }));
+    g.hz = { kind: 'pencil', sh: SH };                                       // a pencil rolls across a shelf (pergame.js)
     const shelfAt = (x, y) => { let best = null; for (const sh of SH) if (x >= sh.x0 && x <= sh.x1 && y >= sh.y0 && y <= sh.y1 && (!best || sh.h > best.h)) best = sh; return best; };
     const n = seats.length;
     seats.forEach((s, i) => { const u = makeRunner(s, CX + (i - 1.5) * 300, CY + 200); u.gh = 0; g.us.push(u); });

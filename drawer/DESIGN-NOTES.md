@@ -983,3 +983,12 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - Every toy grabs its own way.
   - Two new paragraphs: Accounts (pick 1-4, Y renames, the Toy Box) and Leftovers (bank and fame).
 - **Rebuilt:** GUIDEBOOK.html (940 KB). It isn't in the arcade until the next push.
+
+## v4.9: signature hazards for King of the Mug and Shelf Climb
+- **King of the Mug, STEAM** (every 7 to 11 s): the mug top flashes red and hisses with wisps of steam for 1.3 s. Then a burst blasts whoever is on top up and outward ("TOO HOT!"), so being king is never safe for long.
+- **Shelf Climb, PENCIL** (every 8 to 12 s):
+  - "PENCIL!" and a flashing arrow show which shelf and which way.
+  - A big yellow pencil then rolls across that shelf.
+  - Anyone on that shelf in its path is bowled toward the front, the drop side ("BOWLED!", "STRIKE!").
+- **Shared code:** both are switched on with g.hz in each game's setup (hazardTick and hazardDraw in pergame.js).
+- **Arenas without a signature hazard:** none left among the fighting games. Drawer Brawl, Tape Roll Joust, Coaster Sumo and Pencil Fencing have the ruler sweep; the rest had their own already.
