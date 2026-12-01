@@ -992,3 +992,12 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - Anyone on that shelf in its path is bowled toward the front, the drop side ("BOWLED!", "STRIKE!").
 - **Shared code:** both are switched on with g.hz in each game's setup (hazardTick and hazardDraw in pergame.js).
 - **Arenas without a signature hazard:** none left among the fighting games. Drawer Brawl, Tape Roll Joust, Coaster Sumo and Pencil Fencing have the ruler sweep; the rest had their own already.
+
+## v4.10: physics bodies in Ruler Rush, Dodgeball and Hot Battery
+- Ruler Rush, Dust Bunny Dodgeball and Hot Battery now use physics bodies too: momentum, real bumps, arcs. 16 minigames in all.
+- **Round lengths:** they still finish normally (at 3× test speed: Rush 25 s, Hot Battery 20 s). Dodgeball varied between 7 and 25 s in both the old and new builds.
+- **Kept on their own movement on purpose:**
+  - Tape Roll Joust: you ride a rolling tape roll; the roll's own speed and crash rules are the game.
+  - Rubber Band Slingshot: you fling yourself between islands.
+  - Cap Crusher: batting, no running.
+  - Quick Draw and Hair Tie Tug: reflex and mashing duels, no running.
