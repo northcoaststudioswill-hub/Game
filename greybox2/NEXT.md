@@ -272,3 +272,24 @@ Best next steps for the generator, from the scans:
 no names or details, nothing Flow Pros/Zaclon/brands. kits/extras.js: wings, tail, ears, hair, cape, horns, antennae.
 Not yet: fully custom skeletons (creatures that move their own way), hats/helmets/glasses/masks (the brief reader
 ignores gear), two-tone hair, beard colour, robot and non-human bodies beyond skin colour, the witch .glb clips.
+
+## Skills: moves for any body (2026-12-01)
+
+`kits/skills.js`: `"skills": [...]` on any design (person, dog, spider, any creature). swing (a line to the nearest
+wall or roof edge up and ahead, pendulum, stick pumps, hold jump to climb the line, press again to let go with the
+speed), wallcrawl (creatures climb anything, people get grip), glide (hold jump while falling), doublejump,
+superjump, dash. Button "Swing" (; key, a new touch slot above jump) shows only when the played character has it.
+Spec 64. The dog swinging on a building was the owner's example, not a thing to build. Not checked on a real phone.
+Ideas next: brains that swing (an enemy that swings at you), a skills picker in the Character Maker, a swing pose
+for creatures (legs tucked), the line sticking to moving things.
+
+## To do: trees, rocks, buildings from the owner's games (talked through 2026-12-01, not started)
+
+- Trees and rocks: Rootdeep 64 valley, Sprouts valley props, godmode island scatter, Starhaven winter wood and snow
+  village, guttercrown cave garden.
+- Buildings: night-shift facade composer, outdoorcat suburban houses and shops, guttercrown market plaza, kira
+  rooftops and skyline.
+- Bigger pieces: quiet-between rooms, second-chance warehouse and canal, sootborn sky-dock and stair-tower.
+- Needed for it: new piece shapes (cone, sphere, lumpy rock), seeded variants so no two trees match, picking the best
+  by looking at pictures, biome sets for the generator (forest, beach, snow, desert, city street), and .glb models
+  through the assets kit.

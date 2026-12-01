@@ -37,6 +37,9 @@ Greybox already has most things. Look before writing code:
   onto Greybox's skeleton; creatures stand in on the nearest of the six animal skeletons.
 - **Extra bones:** `"extras": { "wings": {...}, "tail": {...}, "ears", "hair", "cape", "horns", "antennae" }` on any
   design. Wings fold at rest and beat in the air; tails, hair and capes swing. `kit.setExtras(c, extras)`.
+- **Moves for any character:** `"skills": ["swing", "wallcrawl", "glide", "doublejump", "superjump", "dash"]` on any
+  design, a person or a creature (a dog that swings from buildings on a line and runs up their walls is two words).
+  Button Swing (; key). `kit.giveSkill(c, name)`, `kit.takeSkill(c, name)`.
 - **Brought in from the owner's other games** (described without names or stories): 212 props and 20 furnished
   groups (`{ "type": "piece", "prop": id }`, `{ "type": "pieceset", "set": id }`), 34 body types and 22 creatures
   (catalogue), 98 poses (`kit.strikePose(id, character)`), city building types and set pieces.

@@ -118,6 +118,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Characters from the owner's games: 429 in the catalogue (`cat: 'characters'`, from `catalogue/data/cast.json`, briefs
   and extras). Extra bones on any design: `"extras": { wings, tail, ears, hair, cape, horns, antennae }` (kits/extras).
   Left out on the owner's word: anything Flow Pros/Flow Bros or Zaclon (CAC), and brands.
+- Moves for any body: `"skills": ["swing", "wallcrawl", "glide", "doublejump", "superjump", "dash"]` on a design
+  (kits/skills; works the same on people and creatures). `kit.giveSkill(c, name)`, `kit.swing(c)`. Use these before
+  writing movement code for one character.
 - Toasts are `gb.ui.toast(text)`. The side panel turns them into its notification feed.
 - Sheets (cards over the game) are `gb.ui.sheet(id, title, onOpen, { side | top })`. Menu buttons come from
   `gb.input.action(name, { touch: { label, menu: true } })`.

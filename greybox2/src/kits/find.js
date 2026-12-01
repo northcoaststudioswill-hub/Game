@@ -35,11 +35,13 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     phone: 'touch input', touch: 'touch input', controller: 'gamepad input', keyboard: 'input',
     publish: 'ship artifact', artifact: 'ship artifact', share: 'ship artifact', export: 'ship html', html: 'ship html', test: 'check bot', bug: 'check report', check: 'check',
     wings: 'wings extras fly', wing: 'wings extras', tail: 'tail extras', cape: 'cape extras', horns: 'horns extras', ears: 'ears extras', antennae: 'antennae extras', ponytail: 'hair extras', dreads: 'hair extras', braids: 'hair extras', fairy: 'fairy wings characters',
+    swing: 'swing skills', web: 'swing skills', grapple: 'swing skills', grappling: 'swing skills', rope: 'swing skills rope', spider: 'swing wallcrawl skills spider', spiderman: 'swing wallcrawl skills', crawl: 'wallcrawl skills', 'wall crawl': 'wallcrawl skills', glide: 'glide skills', gliding: 'glide skills', 'double jump': 'doublejump skills', 'super jump': 'superjump skills', dash: 'dash skills', moves: 'skills', abilities: 'skills powers', skill: 'skills',
     imported: 'characters library', my_characters: 'characters library', roster: 'characters library',
     pose: 'pose emote', dance: 'emote pose', emote: 'emote pose', animation: 'pose emote', look_of: 'looks brief', clothes: 'looks brief', character: 'character body looks'
   };
   // game-file sections and engine tools that are not pieces
   const EXTRA = [
+    ['Skills: moves for any character', 'design', 'Give any body (person, dog, spider, bird, any creature) moves: swing on a line from buildings, crawl up walls, glide, double jump, super jump, dash. They mix freely. Button: Swing (; on a keyboard).', '"skills": ["swing", "wallcrawl", "glide"] on a design; kit.giveSkill(c, "swing"), kit.takeSkill(c, name), kit.swing(c)', 'skills swing web grapple rope wallcrawl crawl glide doublejump superjump dash moves abilities spider'],
     ['Look of the whole game', 'setting', 'Every block in a material from its colour and shape (walls brick, wood planks, green hedge), or the plain grey grid.', '"look": "textured" (or "grey") in the game file; kit.setLook()', 'look textures material textured grey style'],
     ['Floor of the whole room', 'setting', 'The ground under everything in one material.', '"floor": "grass" in the game file', 'floor ground grass material'],
     ['Floor patch', 'thing', 'A patch of ground in a material.', '{ "type": "floor", "area": [x0, z0, x1, z1], "material": "sand" }', 'floor ground patch material'],

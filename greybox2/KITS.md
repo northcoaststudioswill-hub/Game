@@ -1303,6 +1303,28 @@ game's own: "sidepanel": { "style": { "size": 14, "accent": "#5ad1ff", "opacity"
 
 kit: `notify`, `sideButtons`, `sideFeed`, `sideLabel`, `sidePanel`, `sideStyle`, `sideStyleSheet`
 
+## skills
+
+*kits · on · needs character, input, render, level, sound, camera, ui · uses hero, shifts, creatures*
+
+```
+SKILLS: moves any character can be given, whatever its body: a person, the dog, a spider, a bird, a giant cat, an
+imported character. They mix freely, so one design can swing from buildings on a line, crawl up walls and glide.
+swing       shoot a line up and ahead to the nearest wall, roof edge or beam and swing from it like a pendulum:
+the stick pumps, hold jump to climb the line, press Swing again (or jump) to let go and fly on with
+the speed. Shot from the ground it pulls you up into the air first. Range 26 m.
+wallcrawl   walk up and along any wall (creatures crawl like the spider; people get grip on every surface)
+glide       hold jump while falling to glide down slowly and travel forward (wings, if it has them, spread)
+doublejump  one more jump in the air (people already have one: they get two)
+superjump   jumps nearly twice as high
+dash        a burst of speed along the ground or through the air (Swing button while it has no swing skill)
+A design says "skills": ["swing", "wallcrawl", "glide"]. kit.giveSkill(c, name), kit.takeSkill(c, name),
+kit.skills(c), kit.swing(c) (shoot or let go, for brains and tests). Button: Swing (; on a keyboard). Events:
+'swingStart' (c, anchor), 'swingEnd' (c).
+```
+
+kit: `giveSkill`, `skillList`, `skills`, `swing`, `swinging`, `takeSkill`
+
 ## story
 
 *kits · on · needs ui, input, hero, missions · uses editor*

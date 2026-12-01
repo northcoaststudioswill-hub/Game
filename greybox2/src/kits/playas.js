@@ -18,7 +18,7 @@ GB.module('playas', { needs: ['character', 'input', 'ui', 'camera', 'hero', 'sou
     c.ownBrain = c.brain; c.brain = gb.character.playerBrain(0); c.player = 0;
     if (c.dog) c.dog.mode = 'follow';
     gb.camera.cam.dist = c.creature ? Math.max(gb.camera.cam.dist, c.creature.cfg.camDist * 0.8) : gb.camera.cam.dist;
-    gb.ui.toast('Playing as ' + (c === gb.hero.hero ? 'yourself' : c.name || 'them'));
+    gb.ui.toast('Playing as ' + (c === gb.hero.hero ? 'yourself' : (typeof c.name === 'string' && !/^character \d/.test(c.name) ? c.name : (c.creature ? 'the ' + c.creature.id : 'them'))));
     gb.sound.sfx('click');
     gb.emit('playAs', c, was);
     return true;
