@@ -49,6 +49,6 @@ window.SH = window.SH || {};
   };
   // the story's memory: what has happened. The choices she makes are kept in the save too, so a later part (after the
   // page has started again) can remember what she said in the square, what she gave the Umbra, how she took the Tether
-  const CHOICE = new Set(['nessaEat', 'nessaHard', 'paintPromise', 'rowanHonest', 'rowanKnife', 'painted', 'gave', 'muralName', 'tether']);
+  const CHOICE = new Set(['nessaEat', 'nessaHard', 'paintPromise', 'rowanHonest', 'rowanKnife', 'painted', 'gave', 'muralName', 'tether', 'tideEnd']);
   S.flags = new Proxy({}, { set(o, k, v) { o[k] = v; if (CHOICE.has(k) && S.save) { const c = S.save.get().choices || {}; c[k] = v; S.save.put('choices', c); } return true; } });
 })(window.SH);

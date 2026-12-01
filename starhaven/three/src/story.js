@@ -206,7 +206,7 @@
     if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
     if (name === 'down' && St.step === 'vault') { await run(vaultDown); return; }
     if (name === 'down' && (St.step === 'tide' || St.step === 'tideNight')) { await run(tideDown); return; }
-    if (St.step === 'vault' || St.step === 'tide' || St.step === 'tideNight') return;
+    if (St.step === 'vault' || St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideFall' || St.step === 'tideEnd') return;
     if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'lib') { await libEvent(name, w); return; }
     if (St.step === 'tether') { await tetherEvent(name, w); return; }
@@ -1216,15 +1216,59 @@
       S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal(S.vault.goalText()); });
   };
   St.vaultHalf = async function () {
-    const p = A().player, B = S.vault.built[3]; const sv = S.save.get().vault || {}; sv.has = sv.has || {}; sv.has.half = 1; S.save.put('vault', sv); if (B && B.half) B.half.visible = false;
+    const a = A(), p = a.player, B = S.vault.built[3], sv = S.save.get().vault || {}; sv.has = sv.has || {}; sv.has.half = 1; S.save.put('vault', sv); if (B && B.half) B.half.visible = false;
     S.audio.sfx('word'); S.ui.area('THE HALF OF THE OLDEST TEXT', 'The Tide\'s half, two hundred years in the clouds');
+    const who = (St.vaultMate && St.vaultMate.id) || St.closest();
     await lines([['narr', 'It is smaller than she thought. A sheaf of pages in a case of black pearl, and the first one, when she opens it, is written in a hand that moves.'],
       ['narr', 'Under her feet, very far down, something gives. The whole Vault drops a hand\'s breadth, and catches, and groans.'],
-      ['wren', 'It\'s falling. It\'s held itself up for him for two hundred years, and he\'s gone.', 'worry']]);
-    S.ui.cine(true); await S.ui.fade(true);
-    await S.ui.page('THE WAY DOWN', null, 'The Vault comes down into the bay with Wren inside it, and the Tide\'s Lord watching from his palace roof. What she does now, and what he does when he finds what she took, is the rest of Chapter 3: still being built. Thank you for playing this far.');
-    S.save.put('auto', null); location.reload();
+      ['wren', 'It\'s falling. It held itself up for him for two hundred years, and he\'s gone.', 'worry'],
+      [who, { caelum: 'Then we go down with it, and faster. Paint me a road, Wren. I\'ll be right beside you.', garrick: 'Out. Out, out, out. Paint us something. Anything.', iris: 'The sea it held is going home. Ride it down! Paint it, and ride it!', thane: 'The water knows the way down. Give it a road and follow it.', vesper: 'Out the side. Paint. Now.' }[who] || 'Paint us a way down.']]);
+    await tideFall(who);
   };
+  // the way down: riding her own Tide stroke round and round the outside of the falling Vault, to the sea
+  async function tideFall(who) {
+    const a = A(), p = a.player, Td = S.tide, TX = Td.TX; Td.build(); Td.active = true; S.vault.active = false; S.vault.clearFoes();
+    for (const n of a.npcs) n.hidden = true; St.step = 'tideFall'; St.forceHour = 'starhaven';
+    const spiral = u => { const ang = u * Math.PI * 2.6 - 0.6, r = 26 + 12 * u; return new THREE.Vector3(TX + Math.cos(ang) * r, 82 - 76 * u, 10 + Math.sin(ang) * r); };
+    const end = new THREE.Vector3(TX - 76, 1.4, 0), path = u => u < 0.78 ? spiral(u) : spiral(0.78).lerp(end, S.smooth((u - 0.78) / 0.22));
+    const y0 = Td.vaultY(); S.ui.cine(false); await S.ui.fade(false);
+    const rings = await S.flight.play({ len: 900, speed: 22, path, rings: 14, clouds: 18, rockCol: '#5a6478', ringCol: '#9fe8ff', ringName: 'Sea-light', mateCol: { caelum: '#a888ff', garrick: '#ffb060', iris: '#c8a8ff', thane: '#ffe8a8', vesper: '#6a5a8a' }[who] || '#a888ff', music: 'tidefight', noSheet: true,
+      tip: 'Ride the sea down! Steer with {move}; through the rings of sea-light, round the falling stone. {dodge} for speed.',
+      hours: u => { if (Td.vaultG) { Td.vaultG.position.y = y0 - u * (y0 + 30); Td.vaultG.rotation.z = u * 0.4; } return 'starhaven'; },
+      says: [['f1', (S.ui.NAMES[who] || who) + ': Don\'t look at it. Look at the water. Follow the water!', 0.12], ['f2', 'The Vault comes apart above her, slowly, the way a cloud does, and the sea it held pours past her in long glittering ropes.', 0.4], ['f3', (S.ui.NAMES[who] || who) + ': The pier! Aim for the lamps!', 0.8]] });
+    if (Td.vaultG) Td.vaultG.visible = false; for (const k in Td.chains || {}) Td.chains[k].visible = false; S.fx.shockwave(new THREE.Vector3(TX, 0, 10), '#9fe8ff', 60, 2.5, true); S.audio.sfx('rumble'); S.cam.shake(1);
+    if (rings >= 10) F.fallStars = 1;
+    await tideFound(who);
+  }
+  // found out: the Lord of the Tide on his pier, at night, with the sea still settling
+  async function tideFound(who) {
+    const a = A(), p = a.player, Td = S.tide, TX = Td.TX; St.step = 'tideEnd';
+    const put = (id, look, over, x, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, TX + x, z, yaw, { over }); Object.assign(n, { hidden: false, fixed: true, follow: false, walkTo: null, talk: null }); n.pos.set(TX + x, Td.height(TX + x, z), z); n.yaw = yaw; return n; };
+    const L = TPEOPLE.find(q => q[0] === 'tidelord'), N = TPEOPLE.find(q => q[0] === 'nerys');
+    put('tidelord', L[1], L[2], -92, 0.4, Math.PI / 2); put('nerys', N[1], N[2], -94, -1.6, Math.PI / 2);
+    for (const [id, x, z] of [['caelum', -85.5, 1.4], ['iris', -86.5, -1.5], ['vesper', -87, 1.8], [who, -84.6, -1.2]]) put(id, id, null, x, z, -Math.PI / 2);
+    p.pos.set(TX - 83, 0.9, 0); p.yaw = -Math.PI / 2; p.vx = p.vz = 0; p.control = true;
+    S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1;
+    S.ui.cine(true); S.cam.move(v3(TX - 80, 2.6, 4.5), v3(TX - 90, 1.7, 0), v3(TX - 81, 2.4, 3.5), v3(TX - 90, 1.7, 0), 8, 44);
+    await lines([['narr', 'Behind her, the Hanging Vault goes into the bay. It takes a long time, and it is very quiet, and when it is done the sea closes over it as if it had never been away.'],
+      ['narr', 'At the landward end of the pier, the Lord of the Tide has been waiting. He has not brought guards. He has brought his cousin, and a lamp.'],
+      ['tidelord', 'Lady Wren. You have something of mine.'], ['wren', 'I have something of your grandfather\'s. He was still up there. He called himself the Tidecaller.', 'sad'],
+      ['tidelord', '...My grandfather\'s grandfather. We were told he walked into the sea.', 'sad']]);
+    const c = await S.ui.choose(['Keep the half: "The Accord needs it read, not hidden."', 'Offer it back: "It\'s yours. But someone has to read it."', 'Offer a bargain: "Read it with us, when the war is done."']);
+    S.flags.tideEnd = c + 1;
+    if (c === 0) await lines([['tidelord', 'Then the Tide is no friend of the Dusk. Not tonight, and not for a long time. Take your ship and go.', 'fierce'], ['caelum', 'It never was, my lord. But I\'m sorry for your grandfather.', 'sad'], ['nerys', 'Go. Quickly. I\'ll talk to him.']]);
+    else if (c === 1) await lines([['narr', 'He looks at the case in her hand a long time. He does not take it.'], ['tidelord', 'No. I don\'t want anything he held on to like that. Read it, then. And tell me, one day, what was worth two hundred years.', 'sad'], ['nerys', 'Thank you.', 'smile']]);
+    else await lines([['tidelord', 'A bargain. With the Dusk.', 'fierce'], ['nerys', 'Cousin.'], ['tidelord', '...When the war is done. Not before. And until then you will not set foot in Halcyon again. Any of you.'], ['wren', 'Done.', 'fierce']]);
+    // the hook: on the voyage home, Iris reads the threads
+    await S.ui.fade(true); S.cam.move(v3(TX - 70, 4, 16), v3(TX - 82, 2, -6), v3(TX - 72, 4.4, 14), v3(TX - 82, 2.4, -6), 8, 46); await S.ui.fade(false);
+    await lines([['narr', 'Later, at sea, with Halcyon a line of small lights behind them, Iris comes up on deck in a blanket and sits beside Wren without a word for a long time.'],
+      ['iris', 'I looked at the threads again. The Iron King\'s glass. All year it\'s been going north, toward the Dawn.', 'worry'], ['wren', 'And now?', 'ask'],
+      ['iris', 'Now it\'s turned. It knows what we took. It\'s coming for Starhaven.', 'worry'],
+      [who === 'iris' ? 'caelum' : who, 'Then we\'d better get home first.', 'fierce']]);
+    S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('END OF CHAPTER 3 · THE TIDE', null, 'Three chains loosed, a drowned Lord laid to rest, and half of the oldest text in a case of black pearl. The Tide remembers what she chose on its pier. And the Iron King\'s glass has turned toward Starhaven. Chapter 4, the siege, is coming. Thank you for playing.');
+    S.save.put('auto', null); location.reload();
+  }
 
   // ---------------------------------------------------------------- Chapter 3 · the Tide's Bay (the open country)
   // They sail south to Halcyon, the Tide House's city on its bay. Its Lord will not give the half of the oldest text

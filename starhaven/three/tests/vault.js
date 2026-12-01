@@ -133,8 +133,13 @@ const { chromium } = require('playwright'); const path = require('path');
   check('Three arrows put out his crown; the one beside her makes the opening; he falls', await ev(() => SH.vault.foes.every(q => q.dead) && SH.story.things.some(t => t.id === 'v-half')));
   await snap('throne');
   let reloaded = false; page.once('framenavigated', () => { reloaded = true; });
-  await use(0, 30.2); await advance(() => reloaded, 30000);
-  check('The half of the oldest text, and the Vault begins to fall', reloaded && await ev(() => SH.vault.has('half')).catch(() => true));
+  await tp(0, 30.2); await page.waitForTimeout(200); await ev(() => SH.story.interact());
+  const rode = await advance(() => SH.flight.on, 30000); check('The half of the oldest text; the Vault falls; she rides the sea down round it', rode);
+  await page.waitForTimeout(1500); await snap('falling');
+  const pier = await advance(() => SH.story.step === 'tideEnd' && !SH.flight.on, 60000); await page.waitForTimeout(600); await snap('found-out');
+  check('...down to the pier, where the Lord of the Tide is waiting', pier && await ev(() => SH.world.inTide(SH.actors.player.pos.x) && SH.actors.npcs.some(n => n.id === 'tidelord' && !n.hidden)));
+  await advance(() => reloaded, 120000);
+  check('A choice on the pier, kept; Iris\'s threads; the end of Chapter 3', reloaded && await ev(() => SH.save.get().vault.has.half === 1 && !!(SH.save.get().choices || {}).tideEnd));
   // continue comes back to the Vault
   await page.goto(FILE); await page.waitForTimeout(1100); await ev(() => { SH.test.fast = true; SH.settings.textSpeed = 'instant'; }); await page.click('#continue').catch(() => {});
   const back = await advance(() => SH.story.step === 'vault' && !SH.story.busy, 40000);

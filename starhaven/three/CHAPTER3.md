@@ -129,6 +129,27 @@ Fun, not hard: generous checkpoints, springs that heal, and the companion offers
   chests in its wreck).
 - Finishing everything (all chests, all shortcuts, her companion's room) wakes a spark and a line from the Tide's Lord.
 
+## Built so far in the Vault
+- Floors 1 and 2 as planned above.
+- **Floor 3, the Sunken Library**:
+  - The landing bridge.
+  - The stacks: a walkway between two drops. Three wardens come along it, and a Tide stroke painted across it washes them off.
+  - The reading room, behind a water-wheel door only a Tide stroke turns: the ink pearl (+1 stroke for good) and a lore page naming the Tidecaller.
+  - The map room: a fight, then a shell key.
+  - The seal vault, behind a shell door: fill its dry channel to reach the Drowned Lord's seal.
+  - The great door north of the atrium, opened by the seal.
+- **Floor 4, the Throne in the Clouds**: the Tidecaller, in three stages.
+  1. He hides in a shell of sea while two wardens stand.
+  2. The walls fall away to open cloud; three glass gulls; he throws the sea, with a ring where it will land.
+  3. He kneels at the throne in a shell no blade reaches; three lights in his crown for the bow; the companion's move opens him and Wren ends it.
+- **After the fight**: the half of the oldest text is on the throne. The Vault begins to fall, then a page: "the rest of Chapter 3 is still being built".
+- **Chests**: 12 in all (floor 1: 4, floor 2: 3, floor 3: 5).
+- **Still to build**:
+  - The run down as it falls.
+  - Being found out; the hook to the siege.
+  - The Vault's chart on the MAP tab; the companion rooms.
+  - The Tide currents across the bay after it falls.
+
 ## Who climbs with her: the one she is closest to
 Whoever of the Five she has spent the most of herself on goes up with her, fighting beside her with their one move
 from the wall (Garrick's bash, Iris calling where the next comes from, Thane's word breaking glass, Vesper pinning
