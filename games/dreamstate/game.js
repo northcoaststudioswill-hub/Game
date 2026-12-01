@@ -250,7 +250,7 @@
       'const float DS_BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);\n';
     const WARP = `#include <begin_vertex>
       if (dsWarp > 0.0) { vec4 dsW = modelMatrix * vec4(transformed, 1.0);
-        transformed += vec3(sin(dsTime * 1.3 + dsW.z * 0.31 + dsW.y * 0.2), sin(dsTime * 0.8 + dsW.x * 0.23) * 0.6, cos(dsTime * 1.1 + dsW.x * 0.27 + dsW.y * 0.15)) * dsWarp * (0.25 + 0.04 * length(dsW.xz - cameraPosition.xz)); }`;
+        transformed += vec3(sin(dsTime * 1.3 + dsW.z * 0.31 + dsW.y * 0.2), 0.0, cos(dsTime * 1.1 + dsW.x * 0.27 + dsW.y * 0.15)) * dsWarp * (0.25 + 0.04 * length(dsW.xz - cameraPosition.xz)); }`;
     const SNAP = `#include <project_vertex>
       gl_Position.xy = floor(gl_Position.xy / gl_Position.w * dsSnap + 0.5) / dsSnap * gl_Position.w;`;
     const GRADE = `#include <dithering_fragment>

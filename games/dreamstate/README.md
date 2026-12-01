@@ -105,6 +105,13 @@ is this game's code: `src/` holds one file per system, joined by `python3 build.
   list and its build; give it a phrase in `NAMES` for the journal.
 - **A link rule**: a kind in `resolve()` (`src/12-links.js`), with an entrance list in `ENTRY` and a transition in `STYLE`.
 
+## The published page
+
+`artifact.html` (made by `python3 make_artifact.py` after `build.py`) is the same game for publishing as one web
+page: it loads three.js from jsDelivr and `dreamcore.js`, a small stand-in for the parts of Greybox 2 the dream uses
+(the loop, colliders, input, the first-person walker), instead of the engine copy. `index.html` still runs on
+`greybox.js`.
+
 ## Tests
 
     node tests/smoke.js
