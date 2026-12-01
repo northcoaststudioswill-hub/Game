@@ -724,7 +724,7 @@ function drawOutdoorActors(o){const h=hour(),t=time,nf=nightF(h),near=(x,z,R)=>M
 function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
   if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.12,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
- for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:sc==='out'?undefined:0})}
+ for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:d.ny!==undefined?d.ny:sc==='out'?undefined:0})}
  if(sc===P.scene){drawGhost();drawLeash()}
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
   if(Q.sit)c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:1,y:ins?.1:.3}));else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0}))}}
@@ -840,11 +840,11 @@ function updateMenu(dt){const m=menu;
   if(pressed('a')&&L.length){const it=L[m.i],tg=giftTarget();menu=null;
    if(ITEMS[it].use)ITEMS[it].use(it);else if(ITEMS[it].decor)startPlace(it);
    else if(tg&&tg.npc)giveTo(tg.npc,it);else if(tg&&tg.dog)giveDog(tg.dog,it);
-   else if(it==='snack'){take('snack');say(null,chill>0?'Best snack of your entire life.':'Crunchy. Good.');}
+   else if(it==='snack'){take('snack');hook('eat',it);say(null,chill>0?'Best snack of your entire life.':'Crunchy. Good.');}
    else if(it==='treat'){const L0=dogs[0];if(L0.scene===P.scene)giveDog(L0,'treat');else say(null,'No dog nearby. Louie would want this.');}
    else if(ITEMS[it].decor)startPlace(it);
    else if(it==='bud'){take('bud');chill=Math.min(240,chill+200);S.stats.seshes++;SFX.hit();say(null,'You smoke some '+(S.budStrain||'home grown')+'. Grown it yourself. Tastes like it.');}
-   else if(it==='pasta'||it==='pancakes'||it==='nachos'){take(it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
+   else if(['pasta','pancakes','nachos','pie','popcorn','soda'].includes(it)){take(it);hook('eat',it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
    else if(it==='seed')say(null,'Plant seeds in the garden beds behind the house.');else if(it==='kseed')say(null,'Plant them in the grow tent out back.');else say(null,ITEMS[it].desc+' Stand next to someone to give it.');}return}
  if(m.k==='friends'||m.k==='controls'){if(m.k==='controls'&&(pressed('left')||pressed('right'))){m.tab=((m.tab||0)+(pressed('left')?2:1))%3;SFX.blip()}if(pressed('b')||pressed('a')||pressed('menu')){if(m.back)menu={k:m.back,i:m.k==='friends'?3:4};else closeMenu()}return}
  if(m.k==='options'){const N=7;m.i=nav(m.i,N);const d=(pressed('right')?1:0)-(pressed('left')?1:0)+(pressed('a')&&m.i<6?1:0);

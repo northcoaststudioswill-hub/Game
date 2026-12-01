@@ -149,7 +149,7 @@ function louieTick(dt){const L=dogs[0],h=hour();if(L.trick){L.trick.t+=dt;if(L.t
  if(h>=11&&!S.talked.pate&&!S.talked.pateMiss){S.talked.pateMiss=1;S.dogH.louie=Math.max(0,(S.dogH.louie||0)-1);toast('LOUIE MISSED BREAKFAST. HE WILL REMEMBER THIS.')}
  if(L.scene==='out'&&P.scene==='out'&&P.mv&&h>=12&&h<21){S.talked.walkT=(S.talked.walkT||0)+dt;if(S.talked.walkT>45&&!S.talked.walked){S.talked.walked=1;bumpDog(L,1);toast('LOUIE GOT HIS WALK. HE APPROVES OF THE ROUTE.')}}
  if(h>=15&&h<20&&!S.talked.walked&&P.scene==='in:home'&&!L.say&&Math.random()<dt*.05)L.say={s:'WALK?',t:2};
- if(P.scene==='in:home'&&L.scene==='in:home'&&h>=13&&h<15&&!P.mv&&!L.trick&&(L.hold||0)<=0&&Math.hypot(P.x-8.4,P.z-3.8)>1.5){L.x=8.4;L.z=3.8;L.hold=4;L.st='sit';if(!L.say)L.say={s:'zzz',t:3}}}
+ if(false&&P.scene==='in:home'&&L.scene==='in:home'&&h>=13&&h<15&&!P.mv&&!L.trick&&(L.hold||0)<=0&&Math.hypot(P.x-8.4,P.z-3.8)>1.5){L.x=8.4;L.z=3.8;L.hold=4;L.st='sit';if(!L.say)L.say={s:'zzz',t:3}}}
 function feedLouie(){const L=dogs[0];if(S.talked.pate){say(null,"Louie's bed. Louie's bowl. Both are judged daily.");return}if(hour()>=11){say(null,"Breakfast was hours ago. Louie has not forgotten.");return}
  S.talked.pate=1;bumpDog(L,1);{const db=HB.home.furn.find(f=>f[0]==='dogbed');L.x=db?db[1]+.05:1.25;L.z=db?db[2]-.7:5.4}L.hold=4;L.ang=0;L.say={s:'nom',t:2};SFX.heart();toast('LOUIE ATE HIS PATE. HE ALLOWS YOU TO LIVE HERE.');}
 
