@@ -105,7 +105,7 @@
       return `<div class="m-map"><svg viewBox="0 0 330 200" role="img" aria-label="Chart of the Tide's Bay"><rect x="0" y="0" width="330" height="200" rx="10" fill="#c8b48a"/><path d="${shore}Z" fill="#3a8ab0"/>
         <rect x="${X(C.x0)}" y="${Y(C.z1)}" width="${(C.x1 - C.x0) * 0.42}" height="${(C.z1 - C.z0) * 0.42}" fill="#f0e8d8" opacity=".8"/><text x="${X(-150)}" y="${Y(0)}" class="hz2">HALCYON</text>
         <circle cx="${X(30)}" cy="${Y(-40)}" r="${15 * 0.42}" fill="#c8b48a"/><rect x="${X(P.x0)}" y="${Y(P.z1)}" width="${(P.x1 - P.x0) * 0.42}" height="2" fill="#8a6a4a"/>${br}${sites}${me}</svg>` + foot('THE TIDE\'S BAY', 'chains loosed ' + T.freedCount() + ' of 3 · sea-glass ' + glass + ' of ' + T.GLASS.length); }
-    if (W.inVault(p.pos.x)) { const V = S.vault, F = V.FLOORS[V.floor], vs = V.state(), op = vs.opened || {}, chests = V.FLOORS.reduce((n, f) => n + f.chests.length, 0), got = V.FLOORS.reduce((n, f) => n + f.chests.filter(c => op[c.id]).length, 0);
+    if (W.inVault(p.pos.x)) { const V = S.vault, F = V.FLOORS[V.floor], vs = V.state(), op = vs.opened || {}, chests = V.chestCount(), got = chests - V.chestsLeft().length;
       if (!V.has('chart')) return `<div class="m-map"><p class="m-here">The Vault's rooms are a maze in the dark. Somewhere on the first floor, someone who drowned here drew a chart.</p>` + foot(F.name, 'chests ' + got + ' of ' + chests);
       const xs = F.rooms.flatMap(r => [r.x0, r.x1]), zs = F.rooms.flatMap(r => [r.z0, r.z1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), k = Math.min(300 / (x1 - x0), 180 / (z1 - z0));
       const X = v => (165 + (v - (x0 + x1) / 2) * k).toFixed(1), Y = v => (100 + ((z0 + z1) / 2 - v) * k).toFixed(1), OX = V.X0 + V.floor * V.DX;

@@ -17,20 +17,20 @@
   const FLOORS = [
     { name: 'THE FLOODED HALL', sub: 'The Hanging Vault, the first floor', col: '#4a5a78', water: '#1a3a5a',
       rooms: [{ id: 'gate', x0: -5, x1: 5, z0: 0, z1: 9 }, { id: 'hall', x0: -3.5, x1: 3.5, z0: 9, z1: 31 }, { id: 'atrium', x0: -9, x1: 9, z0: 31, z1: 49 },
-        { id: 'cistern', x0: -21, x1: -9, z0: 35, z1: 45 }, { id: 'alcove', x0: -21, x1: -15, z0: 46.6, z1: 52 }, { id: 'shell', x0: 9, x1: 19, z0: 36, z1: 44 }],
+        { id: 'cistern', x0: -21, x1: -9, z0: 35, z1: 45 }, { id: 'alcove', x0: -21, x1: -15, z0: 46.6, z1: 52 }, { id: 'shell', x0: 9, x1: 19, z0: 36, z1: 44 }, { id: 'mGarrick', x0: 3.5, x1: 9, z0: 22, z1: 28 }],
       gaps: [{ id: 'f1hall', x0: -3.5, x1: 3.5, z0: 18, z1: 21, bridge: [-1.3, 1.3], spot: [0, 16.6] }, { id: 'f1dry', x0: -21, x1: -15, z0: 45, z1: 46.6, tide: true }],
       column: [0, 40, 2.6],
-      doors: [{ id: 'f1shell', x: 9, z: 40, axis: 'x', half: 4, lock: 'shell' }],
-      chests: [{ id: 'f1chart', x: -19.5, z: 43, give: 'chart' }, { id: 'f1key', x: -19.5, z: 36.6, give: 'key' }, { id: 'f1spark', x: -18, z: 50.6, give: 'spark' }, { id: 'f1lore', x: 7.6, z: 47.6, give: 'lore', lore: 'f1' }],
+      doors: [{ id: 'f1shell', x: 9, z: 40, axis: 'x', half: 4, lock: 'shell' }, { id: 'mGarrick', x: 3.5, z: 25, axis: 'x', half: 3, lock: 'garrick' }],
+      chests: [{ id: 'f1chart', x: -19.5, z: 43, give: 'chart' }, { id: 'f1key', x: -19.5, z: 36.6, give: 'key' }, { id: 'f1spark', x: -18, z: 50.6, give: 'spark' }, { id: 'f1lore', x: 7.6, z: 47.6, give: 'lore', lore: 'f1' }, { id: 'mGarrickC', x: 7.4, z: 25, give: 'mate', mate: 'garrick' }],
       fights: [{ room: 'hall', after: z => z > 22, foes: [['warden', -1.8, 27], ['warden', 1.8, 28.5]] }, { room: 'cistern', foes: [['warden', -14, 37], ['warden', -15, 43], ['gull', -12, 40]] }],
       springs: [[0, 2.6], [-1, 46.2]], start: [0, 1.6, 0], stairs: [{ x: 17.6, z: 40, to: 1, label: 'GO UP the stair' }] },
     { name: 'THE DRIFTING GARDENS', sub: 'The Hanging Vault, the second floor', col: '#4a6a5a', water: '#163a40',
       rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 8 }, { id: 'isleA', x0: -6, x1: 6, z0: 11, z1: 21 }, { id: 'orchard', x0: -7, x1: 7, z0: 24, z1: 36 },
-        { id: 'glass', x0: 10, x1: 20, z0: 26, z1: 34 }, { id: 'captain', x0: -8, x1: 8, z0: 39, z1: 55 }, { id: 'exit', x0: -4, x1: 4, z0: 58, z1: 65 }],
+        { id: 'glass', x0: 10, x1: 20, z0: 26, z1: 34 }, { id: 'captain', x0: -8, x1: 8, z0: 39, z1: 55 }, { id: 'exit', x0: -4, x1: 4, z0: 58, z1: 65 }, { id: 'mIris', x0: -13, x1: -7, z0: 27, z1: 33 }, { id: 'mVesper', x0: 4, x1: 10, z0: 1, z1: 7 }],
       gaps: [{ id: 'f2a', x0: -4, x1: 4, z0: 8, z1: 11, bridge: [-1.3, 1.3], spot: [0, 7] }, { id: 'f2b', x0: -6, x1: 6, z0: 21, z1: 24, bridge: [-1.3, 1.3], spot: [0, 20] },
         { id: 'f2c', x0: 7, x1: 10, z0: 26, z1: 34, bridge: [28.7, 31.3], axis: 'x', spot: [6, 30] }, { id: 'f2d', x0: -7, x1: 7, z0: 36, z1: 39, bridge: [-1.3, 1.3], spot: [0, 35] },
         { id: 'f2dry', x0: -4, x1: 4, z0: 55, z1: 58, tide: true }],
-      doors: [], chests: [{ id: 'f2eye', x: 18.4, z: 32.4, give: 'compass' }, { id: 'f2tide', x: 0, z: 52.6, give: 'tide', hidden: true }, { id: 'f2spark', x: -5.6, z: 34.6, give: 'spark' }],
+      doors: [{ id: 'mIris', x: -7, z: 30, axis: 'x', half: 3, lock: 'iris' }, { id: 'mVesper', x: 4, z: 4, axis: 'x', half: 3, lock: 'vesper' }], chests: [{ id: 'mIrisC', x: -11.4, z: 30, give: 'mate', mate: 'iris' }, { id: 'mVesperC', x: 8.4, z: 4, give: 'mate', mate: 'vesper' }, { id: 'f2eye', x: 18.4, z: 32.4, give: 'compass' }, { id: 'f2tide', x: 0, z: 52.6, give: 'tide', hidden: true }, { id: 'f2spark', x: -5.6, z: 34.6, give: 'spark' }],
       fights: [{ room: 'orchard', foes: [['gull', -3, 30], ['gull', 3, 31], ['gull', 0, 34]] }, { room: 'glass', foes: [['warden', 15, 30]] }, { room: 'captain', after: z => z > 42, boss: true, foes: [['captain', 0, 50]] }],
       springs: [[0, 2.4], [0, 41]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 0, at: [16, 40], label: 'GO DOWN the stair' }, { x: 0, z: 63.6, to: 2, label: 'GO UP into the library' }] },
     // the third floor: shelves under water-light. A walkway over two drops (wash the wardens off it with the Tide); a
@@ -38,19 +38,19 @@
     // shell door, its dry channel to fill; and north of the atrium, the great door the Drowned Lord's seal opens.
     { name: 'THE SUNKEN LIBRARY', sub: 'The Hanging Vault, the third floor', col: '#3a4a6a', water: '#10283a', library: true,
       rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 7 }, { id: 'stacks', x0: -10, x1: 10, z0: 10, z1: 30 }, { id: 'atrium', x0: -9, x1: 9, z0: 30, z1: 48 },
-        { id: 'reading', x0: -21, x1: -9, z0: 33, z1: 45 }, { id: 'maptable', x0: 9, x1: 19, z0: 34, z1: 44 }, { id: 'sealvault', x0: 19, x1: 29, z0: 35, z1: 43 }, { id: 'stair', x0: -3, x1: 3, z0: 48, z1: 57 }],
+        { id: 'reading', x0: -21, x1: -9, z0: 33, z1: 45 }, { id: 'maptable', x0: 9, x1: 19, z0: 34, z1: 44 }, { id: 'sealvault', x0: 19, x1: 29, z0: 35, z1: 43 }, { id: 'stair', x0: -3, x1: 3, z0: 48, z1: 57 }, { id: 'mThane', x0: 9, x1: 15, z0: 45, z1: 51 }],
       gaps: [{ id: 'f3a', x0: -4, x1: 4, z0: 7, z1: 10, bridge: [-1.3, 1.3], spot: [0, 6] }, { id: 'f3pitL', x0: -9.6, x1: -2, z0: 13, z1: 27, pit: true }, { id: 'f3pitR', x0: 2, x1: 9.6, z0: 13, z1: 27, pit: true },
         { id: 'f3dry', x0: 22, x1: 24.5, z0: 35, z1: 43, tide: true }],
       column: [0, 39, 2.6],
-      doors: [{ id: 'f3wheel', x: -9, z: 39, axis: 'x', half: 6, lock: 'tide', spot: [-8.2, 39] }, { id: 'f3shell', x: 19, z: 39, axis: 'x', half: 4, lock: 'shell' }, { id: 'f3great', x: 0, z: 48, axis: 'z', half: 3, lock: 'seal' }],
-      chests: [{ id: 'f3pearl', x: -19.5, z: 43.4, give: 'pearl' }, { id: 'f3lore', x: -19.5, z: 34.6, give: 'lore', lore: 'f3' }, { id: 'f3key', x: 17.4, z: 42.4, give: 'key' }, { id: 'f3seal', x: 27.4, z: 39, give: 'seal' }, { id: 'f3spark', x: -8, z: 28.4, give: 'spark' }],
+      doors: [{ id: 'f3wheel', x: -9, z: 39, axis: 'x', half: 6, lock: 'tide', spot: [-8.2, 39] }, { id: 'f3shell', x: 19, z: 39, axis: 'x', half: 4, lock: 'shell' }, { id: 'f3great', x: 0, z: 48, axis: 'z', half: 3, lock: 'seal' }, { id: 'mThane', x: 9, z: 46.5, axis: 'x', half: 1.5, lock: 'thane' }],
+      chests: [{ id: 'f3pearl', x: -19.5, z: 43.4, give: 'pearl' }, { id: 'f3lore', x: -19.5, z: 34.6, give: 'lore', lore: 'f3' }, { id: 'f3key', x: 17.4, z: 42.4, give: 'key' }, { id: 'f3seal', x: 27.4, z: 39, give: 'seal' }, { id: 'f3spark', x: -8, z: 28.4, give: 'spark' }, { id: 'mThaneC', x: 13.4, z: 49.4, give: 'mate', mate: 'thane' }],
       fights: [{ room: 'stacks', after: z => z > 13, foes: [['warden', 0, 19], ['warden', 0, 23], ['warden', 0, 27]], tip: 'They come along the walkway in a line. Turn side-on and {paint} a Tide stroke across it: the water carries them off into the drop.' },
         { room: 'maptable', foes: [['gull', 12, 37], ['gull', 16, 41], ['warden', 14, 39]] }],
       springs: [[0, 2.4], [-5, 45]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 1, at: [0, 61.6], label: 'GO DOWN the stair' }, { x: 0, z: 55.4, to: 3, label: 'GO UP to the throne' }] },
     // the top: the throne in the clouds, and the one who sits in it
     { name: 'THE THRONE IN THE CLOUDS', sub: 'The Hanging Vault, the top', col: '#4a4a6a', water: '#0c1c30', throne: true,
-      rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 8 }, { id: 'throne', x0: -13, x1: 13, z0: 8, z1: 34 }],
-      gaps: [], doors: [], chests: [],
+      rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 8 }, { id: 'throne', x0: -13, x1: 13, z0: 8, z1: 34 }, { id: 'mCaelum', x0: -12, x1: -4, z0: 1, z1: 7 }],
+      gaps: [], doors: [{ id: 'mCaelum', x: -4, z: 4, axis: 'x', half: 3, lock: 'caelum' }], chests: [{ id: 'mCaelumC', x: -10.4, z: 4, give: 'mate', mate: 'caelum' }],
       fights: [{ room: 'throne', after: z => z > 11, boss: true, foes: [['tidecaller', 0, 27]] }],
       springs: [[2.6, 3.4]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 2, at: [0, 53.6], label: 'GO DOWN the stair' }] } ];
   Vt.FLOORS = FLOORS;
@@ -117,10 +117,10 @@
     }
     if (F.column) { const [x, z, r] = F.column; const col = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 24, 28, 1, true), new THREE.MeshBasicMaterial({ color: '#6ab8e8', transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, fog: false })); add(col, x, 8, z); B.column = col;
       const rim = M(new THREE.TorusGeometry(r + 0.2, 0.18, 6, 32), '#c8c0d8', { inkW: 0.6 }); rim.rotation.x = Math.PI / 2; add(rim, x, 0.12, z); }
-    for (const d of F.doors) { const g = new THREE.Group(); add(g, d.x, 0, d.z); B.doors[d.id] = g; const shell = M(new THREE.BoxGeometry(d.axis === 'x' ? 0.4 : d.half * 2, 3.2, d.axis === 'x' ? d.half * 2 : 0.4), d.lock === 'seal' ? '#1a1a2a' : d.lock === 'tide' ? '#3a2a24' : '#6a8aa8', { inkW: 0.8 }); shell.position.y = 1.6; g.add(shell);
+    for (const d of F.doors) { const g = new THREE.Group(); add(g, d.x, 0, d.z); B.doors[d.id] = g; const shell = M(new THREE.BoxGeometry(d.axis === 'x' ? 0.4 : d.half * 2, 3.2, d.axis === 'x' ? d.half * 2 : 0.4), d.lock === 'seal' ? '#1a1a2a' : d.lock === 'tide' ? '#3a2a24' : MATE_DOOR[d.lock] ? MATE_DOOR[d.lock][0] : '#6a8aa8', { inkW: 0.8 }); shell.position.y = 1.6; g.add(shell);
       if (d.lock === 'tide') { const wh = new THREE.Group(); wh.position.set(d.axis === 'x' ? 0.4 : 0, 1.6, 0); wh.rotation.y = d.axis === 'x' ? Math.PI / 2 : 0; g.add(wh); const rim = M(new THREE.TorusGeometry(1.3, 0.12, 6, 20), '#8a6a4a', { inkW: 0.5 }); wh.add(rim);
         for (let k = 0; k < 8; k++) { const pd = M(new THREE.BoxGeometry(0.16, 1.3, 0.5), '#6a4a32', { inkW: 0.4 }); pd.position.set(Math.sin(k / 8 * Math.PI * 2) * 0.65, Math.cos(k / 8 * Math.PI * 2) * 0.65, 0); pd.rotation.z = -k / 8 * Math.PI * 2; wh.add(pd); } g.userData.wheel = wh; }
-      const seal = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 6, 18), S.gfx.glow('#ffe8f0')); seal.position.set(d.axis === 'x' ? -0.25 : 0, 1.7, d.axis === 'x' ? 0 : -0.25); seal.rotation.y = d.axis === 'x' ? Math.PI / 2 : 0; g.add(seal); g.visible = !flag('opened', d.id); }
+      const seal = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 6, 18), S.gfx.glow(MATE_DOOR[d.lock] ? MATE_DOOR[d.lock][1] : '#ffe8f0')); seal.position.set(d.axis === 'x' ? -0.25 : 0, 1.7, d.axis === 'x' ? 0 : -0.25); seal.rotation.y = d.axis === 'x' ? Math.PI / 2 : 0; g.add(seal); g.visible = !flag('opened', d.id); }
     for (const c of F.chests) { const g = new THREE.Group(); add(g, c.x, 0, c.z); B.chests[c.id] = g; const box = M(new THREE.BoxGeometry(1.0, 0.6, 0.7), '#5a3a2a', { inkW: 0.7 }); box.position.y = 0.3; g.add(box);
       const lid = M(new THREE.BoxGeometry(1.04, 0.22, 0.74), '#7a4a2a', { inkW: 0.7 }); lid.position.set(0, 0.7, 0); g.add(lid); g.userData.lid = lid;
       const band = M(new THREE.BoxGeometry(1.06, 0.08, 0.08), '#e8c070', { ink: false }); band.position.set(0, 0.62, 0.36); g.add(band); g.visible = !c.hidden || flag('revealed', c.id); if (flag('opened', c.id)) lid.rotation.x = -1.6; }
@@ -165,7 +165,7 @@
   Vt.thingsFor = function (n) {
     const St = S.story, F = FLOORS[n], OX = fx(n); St.things = St.things.filter(t => !/^v-/.test(t.id || ''));
     for (const g of F.gaps) if (g.bridge && !flag('bridged', g.id)) St.things.push({ id: 'v-b-' + g.id, x: OX + g.spot[0], z: g.spot[1], r: 2.2, label: 'PAINT a bridge', fn: () => paintBridge(n, g) });
-    for (const d of F.doors) if (!flag('opened', d.id)) St.things.push({ id: 'v-d-' + d.id, x: OX + d.x + (d.axis === 'x' ? (d.x < 0 ? 1.1 : -1.1) : 0), z: d.z - (d.axis === 'z' ? 1.1 : 0), r: 2.4, label: d.lock === 'seal' ? 'OPEN the great door' : d.lock === 'tide' ? 'LOOK at the water-wheel' : 'OPEN the shell door', fn: () => openDoor(n, d) });
+    for (const d of F.doors) if (!flag('opened', d.id)) St.things.push({ id: 'v-d-' + d.id, x: OX + d.x + (d.axis === 'x' ? (d.x < 0 ? 1.1 : -1.1) : 0), z: d.z - (d.axis === 'z' ? 1.1 : 0), r: 2.4, label: d.lock === 'seal' ? 'OPEN the great door' : d.lock === 'tide' ? 'LOOK at the water-wheel' : MATE_DOOR[d.lock] ? MATE_DOOR[d.lock][2] : 'OPEN the shell door', fn: () => openDoor(n, d) });
     for (const c of F.chests) if (!flag('opened', c.id) && (!c.hidden || flag('revealed', c.id))) St.things.push({ id: 'v-c-' + c.id, x: OX + c.x, z: c.z - 0.9, r: 2.0, label: 'OPEN the chest', fn: () => openChest(n, c) });
     for (const st of F.stairs) St.things.push({ id: 'v-s-' + st.to + '-' + st.z, x: OX + st.x, z: st.z, r: 2.0, label: st.label, fn: () => takeStair(n, st) });
     if (F.throne && flag('won', '3:0') && !has('half')) { if (Vt.built[n] && Vt.built[n].half) Vt.built[n].half.visible = true; St.things.push({ id: 'v-half', x: OX, z: 30.2, r: 2.4, label: 'TAKE the half of the oldest text', fn: () => S.story.vaultHalf() }); }
@@ -174,7 +174,18 @@
   async function paintBridge(n, g) {
     if (!S.flags.canPaint) return; const B = Vt.built[n].gaps[g.id]; S.audio.sfx('ward'); setFlag('bridged', g.id); gapLook(n, g);
     S.fx.burst(B.plank.position.clone().setY(0.3), ['#fff0c0', '#ffd27a', '#c8a8ff'], 24, 3, 0.25, { life: 0.8 }); Vt.thingsFor(n); }
+  // the companion rooms: each opened only by one of the Five's own move, so each climb finds a different secret
+  const MATE_DOOR = { garrick: ['#5a5a6a', '#ffb060', 'LOOK at the cracked wall'], iris: ['#4a4a68', '#c8a8ff', 'LOOK at the wall'], thane: ['#1a1030', '#ffe8a8', 'LOOK at the black glass'], vesper: ['#14101e', '#6a5a8a', 'LOOK up at the ledge'], caelum: ['#2a2a3a', '#a888ff', 'LOOK at the broken floor'] };
+  const MATE_SAY = { garrick: [['narr', 'A wall cracked right through, as if something on the other side leaned on it for a hundred years.'], ['garrick', 'Stand back.', 'fierce'], ['narr', 'Garrick puts his shoulder to it once. It goes.']],
+    iris: [['narr', 'A plain wall.'], ['iris', 'No, it isn\'t. There\'s a door in it. The thread goes straight through. Here. Push here.', 'fierce'], ['narr', 'Where Iris points, a door that was never there swings inward.']],
+    thane: [['narr', 'An arch stopped with black glass, the kind that eats light.'], ['thane', 'I know the word for this. I wrote it down once, a very long time ago.', 'fierce'], ['narr', 'Thane says one word, and the glass forgets it was ever whole.']],
+    vesper: [['narr', 'A ledge, high up in the dark, with a door at the top that nothing can reach.'], ['vesper', 'Nothing can. I\'m not nothing.', 'smile'], ['narr', 'Vesper\'s shadow goes up the wall ahead of her, and then she is up, and then a rope comes down.']],
+    caelum: [['narr', 'Beyond the landing the floor has fallen in, a long drop into cloud, and there is a door on the far side.'], ['caelum', 'Go on. I have it.', 'smile'], ['narr', 'Caelum holds his hand out flat, and the broken floor comes up out of the cloud and holds, for as long as she needs it to.']] };
+  const MATE_NO = { garrick: 'Someone very strong could break it. Not her.', iris: 'Something about it feels like a door. She cannot find the edge of it.', thane: 'Her ward slides off it. It needs a word, not a light.', vesper: 'Far too high. Someone who could climb a shadow, maybe.', caelum: 'Too far to jump, and nothing to paint a bridge from. Someone would have to hold it up.' };
   async function openDoor(n, d) {
+    if (MATE_DOOR[d.lock]) { const mate = S.story.vaultMate && S.story.vaultMate.id;
+      if (mate !== d.lock) { await S.ui.say('narr', MATE_NO[d.lock]); return; }
+      for (const [w, t, e] of MATE_SAY[d.lock]) await S.ui.say(w, t, e); openAnim(n, d); return; }
     if (d.lock === 'tide') { await S.ui.say('narr', 'A door of black wood with a great water-wheel set in it, its paddles dry and still. Water would turn it. Moving water.'); if (!has('tide')) return; S.ui.tip('Stand back and {paint} a Tide stroke into the wheel.', 4500); return; }
     if (d.lock === 'seal') { if (!has('seal')) { await S.ui.say('narr', 'A great door of black pearl, with the shape of a ring pressed into it, as wide as her palm. Nothing else will open it.'); return; } }
     else { const keys = save().keys || 0; if (keys < 1) { await S.ui.say('narr', 'A door of pale shell, sealed with a ring of light. It wants a shell key.'); return; } put('keys', keys - 1); }
@@ -184,7 +195,12 @@
     const t0 = performance.now(); const sink = () => { const k = Math.min(1, (performance.now() - t0) / 700); g.position.y = -k * 3.4; if (k < 1) requestAnimationFrame(sink); else g.visible = false; }; sink(); Vt.thingsFor(n); S.ui.goal(goalText()); }
   const GIFTS = { chart: ['THE VAULT\'S CHART', 'Every room of the Vault, drawn by someone who drowned here. The MAP shows it now.'], compass: ['THE GULL\'S EYE', 'A glass eye that turns toward any chest still shut. The MAP marks them.'],
     key: ['A SHELL KEY', 'It opens one shell door.'], spark: ['A SPARK', 'A spark of her borrowed light, kept here two hundred years.'], lore: ['A PAGE OF THE TIDE', ''], tide: ['THE TIDE\'S PAINT', 'Sea-light, moving. Paint it along the ground: she can ride it, it pushes what stands in it, and it fills what has run dry.'],
-    pearl: ['AN INK PEARL', 'Black, and warm, and heavy as a heart. One more stroke of paint, for good.'], seal: ['THE DROWNED LORD\'S SEAL', 'A ring of black pearl as wide as her palm, cold as the deep. It opens the great door north of the atrium.'] };
+    pearl: ['AN INK PEARL', 'Black, and warm, and heavy as a heart. One more stroke of paint, for good.'], mate: ['A KEEPSAKE', ''], seal: ['THE DROWNED LORD\'S SEAL', 'A ring of black pearl as wide as her palm, cold as the deep. It opens the great door north of the atrium.'] };
+  const MATE_GIFT = { garrick: [['narr', 'A drowned warden\'s helm, very old, with a name scratched inside it: the name of the first man Garrick ever trained, who went to sea and did not come back.'], ['garrick', '...Huh. So that\'s where you went.', 'sad'], ['narr', 'He keeps it. He doesn\'t say anything else for a while, and she doesn\'t ask him to.']],
+    iris: [['narr', 'A loom no bigger than a book, still strung with silver thread.'], ['iris', 'Someone up here could see the threads too. All alone, for two hundred years.', 'sad'], ['iris', 'I\'ll finish it. Whatever she was weaving. Someone should.']],
+    thane: [['narr', 'A page in Thane\'s own hand, two hundred years old, a letter to the first Lord of the Tide. It begins: Old friend, come down.'], ['thane', 'He never answered. I wondered if he ever read it.', 'sad'], ['thane', 'He kept it. That will have to do.']],
+    vesper: [['narr', 'A knife, black-bladed, the kind only shadow-walkers carry, left on the sill of the highest window as if someone meant to come back for it.'], ['vesper', 'One of us was here.', 'surprise'], ['vesper', 'I\'ll find out who. Later. Don\'t tell the others.']],
+    caelum: [['narr', 'A star-chart of the Dusk sky, drawn before the Eclipse, with every light still in it.'], ['caelum', 'Look. That\'s what it looked like. All of it, lit.', 'shy'], ['caelum', 'We\'ll put it back, Wren. Every one.']] };
   const LORE = { f1: 'The first Lord of the Tide did not trust the sea. "Thieves swim," he wrote. So he lifted his house out of the water and hung it in the clouds, full of the sea, and he stayed with it.',
     f3: 'In the margin of a book of tides, in a frightened hand: "The sea answers him now. He calls it up the walls and it comes. He says the Vault will never come down while he is in it. He has stopped saying he is the Lord. He says he is the Tidecaller."' };
   async function openChest(n, c) {
@@ -198,14 +214,15 @@
     if (c.give === 'key') put('keys', (save().keys || 0) + 1);
     else if (c.give === 'spark') S.story.spark && S.story.spark('vault:' + c.id);
     else if (c.give === 'pearl') { give('pearl'); S.story.applyGifts && S.story.applyGifts(); p.ink = S.T.inkMax; S.ui.wings(); }
-    else give(c.give);
-    await S.ui.say('narr', c.give === 'lore' ? LORE[c.lore] : text);
+    else if (c.give !== 'mate') give(c.give);
+    if (c.give === 'mate') { S.story.spark && S.story.spark('vault:' + c.id); for (const [w, t, e] of MATE_GIFT[c.mate]) await S.ui.say(w, t, e); }
+    else await S.ui.say('narr', c.give === 'lore' ? LORE[c.lore] : text);
     if (c.give === 'tide') { S.paint.learn('tide'); await S.ui.say('narr', 'The PAINT button paints the chosen paint. Switch between them with ' + S.ui.btn('swap') + '.'); }
     S.gfx.scene.remove(item); p.pose = null; Vt.thingsFor(n); S.ui.goal(goalText()); S.story.ch3Check && S.story.ch3Check();
   }
   // a chest she missed, found again in the Vault's sunken half (after it falls): what it held, without the room round it
-  Vt.chestsLeft = () => FLOORS.flatMap(f => f.chests).filter(c => !flag('opened', c.id));
-  Vt.chestCount = () => FLOORS.reduce((k, f) => k + f.chests.length, 0);
+  Vt.chestsLeft = () => FLOORS.flatMap(f => f.chests).filter(c => !c.mate && !flag('opened', c.id));
+  Vt.chestCount = () => FLOORS.reduce((k, f) => k + f.chests.filter(c => !c.mate).length, 0);
   Vt.claim = async function (c) {
     const p = A().player; setFlag('opened', c.id); S.audio.sfx('creak'); await new Promise(r => setTimeout(r, S.test && S.test.fast ? 60 : 400));
     const item = S.gfx.glowSprite(c.give === 'spark' ? '#ffe8a8' : '#fff4dc', 1.4, 0.95); item.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z); S.gfx.scene.add(item); p.pose = 'hold-hand'; S.audio.sfx('word');

@@ -106,9 +106,14 @@ const { chromium } = require('playwright'); const path = require('path');
   // falling in the Vault brings her back to her last spring, not anywhere else in the world
   await ev(() => { const p = SH.actors.player; p.hp = 1; p.inv = 0; SH.actors.hurtPlayer(0, 1); }); await page.waitForTimeout(400); await free();
   check('Falling in the Vault brings her back inside it, whole', await ev(() => SH.world.inVault(SH.actors.player.pos.x) && SH.actors.player.hp === SH.T.hearts && SH.story.step === 'vault'));
+  // the one beside her opens a room no one else could (by default, Caelum, on the top floor); another's stays shut
+  const shut = await ev(() => { const X = SH.vault.X0; return SH.world.blocked(X + 3.5, 25); });
   // the top: the Tidecaller
   await ev(() => SH.vault.enter(2, [0, 53.6, 0])); await use(0, 54.6); await advance(() => SH.vault.floor === 3 && !SH.story.busy, 20000);
   check('Up the stair: the throne in the clouds', await ev(() => SH.vault.floor === 3));
+  const mdl = await use(-2.9, 4); check('Caelum holds the broken floor: his room, and a keepsake', /broken floor/.test(mdl) && await ev(() => !SH.world.blocked(SH.vault.X0 + 3 * SH.vault.DX - 4, 4)), { mdl });
+  await use(-10.4, 3.1); check('...a spark, and a star-chart with every light still in it', await ev(() => (SH.save.get().sparks || {})['vault:mCaelumC'] === 1));
+  check('Garrick\'s cracked wall stays shut without him', shut);
   await tp(0, 14, 0);
   const until = (f, ms) => page.waitForFunction(f, null, { timeout: ms || 20000, polling: 100 }).then(() => true).catch(() => false);
   await until(() => { const w = SH.vault.foes.find(q => q.kind === 'tidecaller'); return w && w.state === 'stalk'; });
