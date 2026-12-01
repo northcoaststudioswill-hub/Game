@@ -27,27 +27,81 @@ dungeon. Nobody has gone up in two hundred years. The way up is painted.
 8. **The hook.** On the voyage home, Iris reads the threads again: the Iron King's glass is not going north any more.
    It is coming for Starhaven. (Leads into Chapter 4, the siege.)
 
-## The Hanging Vault: painting as combat
-**No new strokes.** The dungeon is designed around the paint she already has (bridges and wards, and the House gifts
-she has woken), so nothing new has to be explained. The depth is in the rooms, not in new buttons:
-- **Bridges under pressure:** gaps that open while she fights; bridges painted mid-fight to escape a ring of enemies,
-  or to reach the one archer on a far ledge; bridges that a warden can walk too.
-- **Wards as terrain:** wards painted to herd enemies into the sea-gaps, to hold a doorway while a room floods, to
-  burn the glass that has grown over the Vault's doors (as in the Library).
-- **The bow and the knives** where paint cannot reach: switches across gaps shot down, gulls picked out of the air.
-- **The gifts pay off:** the Dawn's wider ward holds a wider door, the Ember's burning arrows light the dark floors,
-  the Dusk's fourth stroke lets her paint one more bridge before the paint runs dry.
+## The Hanging Vault (the sky dungeon, planned Zelda-style)
+A drowned palace floating in the clouds over the Tide's harbour. Four floors stacked round one great **atrium**: a
+round hall open from bottom to top with a slow column of seawater turning in the middle. Every floor's rooms open
+off the atrium, so she is always coming back through it, seeing the floors above and below change as she opens them.
+Fun, not hard: generous checkpoints, springs that heal, and the companion offers a hint if she is stuck a minute.
 
-**Enemies, new to the Vault:**
-- **Drowned wardens**: armour full of seawater, walking. A cut splashes off; a ward boils them; a missing bridge drops
-  them back into the sea.
-- **Gulls of glass**: the Iron King got here first. Small, fast, in flocks; they dive; arrows and wards.
-- **The Tidecaller**: the boss, a drowned Lord at the top pulling the sea up out of the rooms to drown her. Three
-  stages, each turning the room: the floor floods (paint bridges over it), the walls fall away (wards to hold the
-  edges), the last of it in the sky (bow and bridges).
+### Her paint, and the D-pad
+- **The paint palette**, switched on the **D-pad left/right** (keyboard 1 / 2 / 3; on touch, swipe the PAINT
+  button). The PAINT button shows the chosen paint's icon. Bridges stay automatic (PAINT by the painted lines).
+  - **Ward** (she has it): a wall of light that burns and blocks.
+  - **Tide** (the Vault's treasure, found on floor 2): a stroke of moving seawater-light she paints along the
+    ground. She rides it; it carries crates, pushes enemies off ledges, and fills the Vault's dry channels, which
+    lifts their floating stones (that is the backtracking: every floor below has dry channels she could not use).
+  - (Room for later chapters' paints: each dungeon gives one, Zelda's way.)
+- Switching lock-on targets moves to the right stick flick only (it already works that way), freeing the D-pad.
+- The Tide paint is taught the Zelda way: the chest, a held-up moment ("THE TIDE'S PAINT"), one line on what it
+  does, then the very next room cannot be left without it.
 
-**Four floors**, each a room-type with a fight at its end and a checkpoint: the flooded hall, the drifting gardens,
-the broken library of the sea, the throne in the clouds. Then the run down as the Vault falls.
+### Things to find (Vault versions of a dungeon's usual)
+- **Shell keys** (small keys): open shell-sealed doors. 3 in the Vault.
+- **The Drowned Lord's seal** (the big key): opens the throne room. Floor 3.
+- **The Vault's chart** (the map): shows every room on the MAP tab. Floor 1.
+- **The gull's eye** (the compass): marks the chests still shut on the chart. Floor 2.
+- **Chests**: 12 in all. Sparks (her borrowed light, toward the next House gift), lore pages of the Tide's history,
+  an ink pearl (+1 paint stroke for good, one only), and the half of the oldest text at the very top.
+- **Companion rooms**: one sealed room per member of the Five, opened only by their move (Garrick's bash breaks a
+  cracked wall; Iris calls where a hidden door is; Thane's word breaks a glass seal; Vesper's shadow reaches a ledge;
+  Caelum holds a falling floor long enough to cross). So each companion finds a different secret.
+
+### The floors
+```
+          FLOOR 4  THE THRONE IN THE CLOUDS
+               [Throne: the Tidecaller]  <- seal door
+                         |
+          FLOOR 3  THE SUNKEN LIBRARY OF THE SEA
+   [Reading room]--[Stacks]==(atrium)==[Map table]--[Seal vault: BIG KEY]
+        chest        Tide-ride up          chest           shell door
+                         |
+          FLOOR 2  THE DRIFTING GARDENS
+   [Pond isles]--[Orchard]==(atrium)==[Glasshouse]--[Warden captain] -> TIDE PAINT
+     gull's eye     gulls        chest (needs Tide)      mini-boss
+                         |
+          FLOOR 1  THE FLOODED HALL  (entry from the harbour, painted up from the sea)
+   [Gatehouse]--[Long hall]==(atrium)==[Cistern]--[Shell door] -> up
+     checkpoint   wardens      chart, shell key   dry channel (needs Tide: chest + shortcut)
+```
+1. **The Flooded Hall** (entry). Fights: drowned wardens, two at a time. Teaches bridges in a fight (a channel
+   opens mid-fight). Finds: the chart, a shell key. Sees: a chest on a stone above a dry channel (later).
+2. **The Drifting Gardens.** Islands of garden adrift; bridges between them while glass gulls dive. Mini-boss: the
+   **Warden Captain** (a big warden with a shell shield, broken by her ward). Treasure: **the Tide paint**. The very
+   next room: ride a Tide stroke up a channel to leave. Finds: the gull's eye. Now the dry channels on floor 1 work:
+   go back down for the chest and a shortcut stair (backtracking, optional but rewarded).
+3. **The Sunken Library of the Sea.** Shelves under water-light; ride Tide streams between levels of the stacks,
+   wash wardens off the walkways, burn glass grown over the doors. Puzzle-light: route a Tide stroke through
+   channels to lift the seal vault's stones. Finds: **the Drowned Lord's seal**, lore of the first Lord.
+4. **The Throne in the Clouds.** The boss, **the Tidecaller**, a drowned Lord pulling the sea up out of the Vault:
+   - Stage 1: the floor floods; paint bridges, cut him when he rises to the throne.
+   - Stage 2: the walls fall away; wards hold the edges as gulls come in; Tide strokes wash his wardens off.
+   - Stage 3: open sky; ride Tide streams round him, bow to the lights in his crown, the companion's move ends it.
+   Then the half of the text, and the run down: the Vault falls; the shortcuts she opened are the way out
+   (generous time, never a fail-state: a fall puts her back at the last stone).
+
+### Enemies
+- **Drowned wardens**: armour full of seawater. A cut splashes off the front; from the side or behind it bites; a
+  ward boils them; a Tide stroke washes them off ledges.
+- **Glass gulls**: the Iron King's, in flocks; they circle then dive in a line (a tell, then a parry or a ward).
+- **Barnacle spouts**: fixed in walls, spit water balls; cut one back (like the Ash Yard's embers) to break them.
+- **Warden Captain** (mini-boss, floor 2) and **the Tidecaller** (boss, floor 4).
+
+### Completion
+- The MAP tab gets the Vault's chart: rooms found, chests opened (x of 12), companion room, shortcuts opened.
+- The journal: "The Hanging Vault: 9 of 12 chests, 2 of 3 shortcuts", and the Vault can be revisited from the Tide's
+  harbour after the chapter (the Vault is gone, but its fallen half lies in the harbour shallows: the remaining
+  chests in its wreck).
+- Finishing everything (all chests, all shortcuts, her companion's room) wakes a spark and a line from the Tide's Lord.
 
 ## Who climbs with her: the one she is closest to
 Whoever of the Five she has spent the most of herself on goes up with her, fighting beside her with their one move
@@ -62,11 +116,12 @@ one in shadow; Caelum's is new: he holds the falling floor for a breath).
 
 ## What this needs built
 - A new place (the Tide House: water, canals, boats) and a new dungeon (the Vault: floating, flooded rooms).
-- No new strokes: rooms designed around bridges, wards, the bow and the gifts.
+- One new paint (the Tide), switched on the D-pad; rooms designed round it, wards, bridges, the bow and the gifts.
 - Two new enemy types and a three-stage boss.
 - A closeness count per member of the Five (Chapter 2 starts filling it), and five versions of the climb's scenes.
 - A hub on the water like Starhaven's, with its own errands and the Five.
 - Chapter 3's opening and closing cards, checkpoints, a whole-game bot run through it.
 
 ## Open questions (cards)
-- Decided: the theft; no new strokes; the one she is closest to climbs with her; four floors.
+- Decided: the theft; the one she is closest to climbs with her; four floors; Zelda-style (keys, chart, compass,
+  chests, backtracking, a dungeon paint switched on the D-pad); fun, not hard.
