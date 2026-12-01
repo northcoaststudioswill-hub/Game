@@ -1405,7 +1405,7 @@
   St.sparkCount = () => Object.keys(sparks()).length;
   St.gifts = () => GIFTS.filter(g => St.sparkCount() >= g[0]).map(g => g[1]);
   St.applyGifts = function () { const g = St.gifts();
-    S.T.wardScale = g.includes('dawn') ? 1.3 : 1; S.T.hearts = g.includes('tide') ? 6 : 5; S.T.bowDraw = g.includes('ember') ? 0.55 : 0.75; S.T.emberArrows = g.includes('ember'); S.T.inkMax = g.includes('dusk') ? 4 : 3; };
+    S.T.wardScale = g.includes('dawn') ? 1.3 : 1; S.T.hearts = g.includes('tide') ? 6 : 5; S.T.bowDraw = g.includes('ember') ? 0.55 : 0.75; S.T.emberArrows = g.includes('ember'); S.T.inkMax = (g.includes('dusk') ? 4 : 3) + (((S.save.get().vault || {}).has || {}).pearl ? 1 : 0); };   /* the Vault's ink pearl: one more stroke, for good */
   St.spark = function (id) {
     const sp = sparks(); if (sp[id]) return; const before = St.gifts().length; sp[id] = 1; S.save.put('sparks', sp); const n = St.sparkCount(); St.applyGifts();
     const p = A().player; if (p) S.fx.burst(v3(p.pos.x, p.pos.y + 1.3, p.pos.z), ['#ffe8a8', '#c8a8ff', '#ffffff'], 14, 1.6, 0.14, { up: 1.5, life: 0.9 });
