@@ -48,7 +48,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await page.waitForTimeout(500); await free();
   check('Falling in a fight brings her back where she last freed a chain, whole', await ev(() => { const p = SH.actors.player, cp = SH.tide.state().cp; return p.hp === SH.T.hearts && Math.hypot(p.pos.x - SH.tide.TX - cp.x, p.pos.z - cp.z) < 1 && SH.story.step === 'tide'; }));
   // the shallows to the bar
-  check('The bar: deep water she cannot cross', await ev(() => SH.world.blocked(SH.tide.TX + SH.tide.BRIDGES[0].b[0], SH.tide.BRIDGES[0].b[1] - 5)));
+  check('The bar: deep water she cannot cross (only the edges can be waded)', await ev(() => { const B = SH.tide.BRIDGES[1], T = SH.tide; return SH.world.blocked(T.TX + (B.a[0] + B.b[0]) / 2, (B.a[1] + B.b[1]) / 2) && !SH.world.blocked(T.TX + B.a[0] + 3.4 + 1.0, B.a[1]); }));
   for (let i = 0; i < 5; i++) await useId('t-b-b' + i);
   check('Five bridges painted, shallow to shallow', await ev(() => SH.tide.BRIDGES.every(b => SH.tide.flag('bridged', b.id))));
   const walk = await ev(() => { const T = SH.tide, X = T.TX; for (const b of T.BRIDGES) for (let k = 0; k <= 10; k++) { const x = X + b.a[0] + (b.b[0] - b.a[0]) * k / 10, z = b.a[1] + (b.b[1] - b.a[1]) * k / 10; if (SH.world.blocked(x, z)) return [x - X, z]; } return true; });

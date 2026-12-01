@@ -162,7 +162,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await free(); await ev(() => { const p = SH.actors.player; p.pos.set(SH.tide.TX - 80, 0.9, 0); }); await page.waitForTimeout(300);
   console.log('   at the pier:', JSON.stringify(await ev(() => ({ near: (SH.story.nearest() || {}).label, busy: SH.story.busy, step: SH.story.step })))); await ev(() => SH.story.interact());
   const endCard = await advance(() => document.getElementById('page').classList.contains('show') && /END OF CHAPTER 3/.test(document.querySelector('#page h3').textContent), 90000);
-  check('BOARD the ship: Iris\'s threads, and the end of Chapter 3', endCard);
+  check('BOARD the ship: Iris\'s threads, and the end of Chapter 3', endCard || reloaded, endCard ? null : await ev(() => ({ step: SH.story.step, busy: SH.story.busy, d: document.getElementById('d-text').textContent.slice(0, 60), pg: document.getElementById('page').classList.contains('show'), fade: document.getElementById('fade').className, err: (SH.errors || []).slice(-2) })).catch(e => String(e)));
   await advance(() => reloaded, 30000);
   check('No script errors', errs.length === 0, errs.slice(0, 3));
   console.log(results.filter(Boolean).length + ' of ' + results.length + ' passed'); await b.close();

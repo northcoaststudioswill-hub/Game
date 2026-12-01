@@ -51,30 +51,62 @@
   Td.CURRENTS = [{ id: 'pier', a: [-78, 0], b: [-12.5, 7] }, { id: 'east', a: [12.5, 8], b: [126, 28] }, { id: 'bar', a: [6, -2], b: [26, -27] }, { id: 'north', a: [-1, 23], b: [-8, 119] }];
   const onIsle = (lx, z) => Td.after && Math.hypot(lx - ISLE.x, z - ISLE.z) < ISLE.r;
   const onCurrent = (lx, z) => Td.after && Td.CURRENTS.find(c => segDist(lx, z, c.a, c.b) < 1.4);
+  // ---- the shape of the land: a band of dunes and meadow round the bay, then hills and cliffs that rise up thick with
+  // trees and rock (the edge you can see); the headland's footpath up to the lighthouse, the cove under the east
+  // cliffs, and Halcyon behind its wall. The sea is wadeable for a couple of strides; past that it drops away.
+  const WATER = -0.25;   // the sea's surface
+  Td.WATER = WATER;
+  const angOf = (lx, z) => Math.atan2(z - 10, lx);
+  const edgeOf = (lx, z) => Math.hypot(lx, z - 10) - shoreR(angOf(lx, z));
+  const back = a => 30 + Math.sin(a * 3 + 0.5) * 6 + Math.sin(a * 7) * 3 - 12 * Math.pow(Math.max(0, Math.cos(a)), 2);   // how far the land runs before the hills (narrow under the east cliffs)
+  const shoreline = (a0, a1, off, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n, r = shoreR(a) + off; return [+(Math.cos(a) * r).toFixed(1), +(10 + Math.sin(a) * r).toFixed(1)]; });
+  Td.PATHS = {   // worn paths a few strides in from the water: out of the city's gates, round the bay to each mooring
+    south: [[-126, -64], [-120, -78]].concat(shoreline(-2.42, -1.62, 7, 9)),
+    east: shoreline(-1.62, 0.1, 7, 16).concat([[139, 24]]),
+    north: [[-122, 64], [-118, 78]].concat(shoreline(2.5, 1.76, 7, 8)).concat([[-19, 140], [-17, 150], [-16, 157]]) };
+  const pathDist = (lx, z) => { let d = 1e9; for (const k in Td.PATHS) { const P = Td.PATHS[k]; for (let i = 0; i + 1 < P.length; i++) d = Math.min(d, segDist(lx, z, P[i], P[i + 1])); } return d; };
+  Td.pathDist = (x, z) => pathDist(x - TX, z);
+  const HEAD = { x: -14, z: 160, r: 22 }, COVE = { x: 142, z: 30, r: 15 };
+  const SKIRT = { x0: -190, x1: -100, z0: -96, z1: 96 };   // the land round the city's walls
+  const inZone = (lx, z) => inR(CITY, lx, z, 1) || inR(SKIRT, lx, z) || Math.hypot(lx - HEAD.x, z - HEAD.z) < HEAD.r || Math.hypot(lx - COVE.x, z - COVE.z) < COVE.r || (z > 110 && pathDist(lx, z) < 4.5);
+  const headK = (lx, z) => Math.hypot(lx - HEAD.x, z - HEAD.z) < HEAD.r + 4 || (z > 110 && pathDist(lx, z) < 6) ? S.clamp((z - 118) / 40, 0, 1) : 0;   // the headland: the path climbs it
+  function seaDepth(lx, z) {   // how far in from the nearest shore a point of the sea is
+    if (CANALS.some(c => inR(c, lx, z))) return 99;
+    let d = shoreR(angOf(lx, z)) - Math.hypot(lx, z - 10);
+    d = Math.min(d, Math.hypot(lx - BAR.x, z - BAR.z) - BAR.r); for (const s of SHOALS) d = Math.min(d, Math.hypot(lx - s[0], z - s[1]) - 3.4);
+    return d;
+  }
+  Td.seaDepth = (x, z) => seaDepth(x - TX, z);
+  const WADE = 2.2;
+  const noise = (x, z) => Math.sin(x * 0.06) * Math.cos(z * 0.05) + 0.5 * Math.sin(x * 0.13 + 1.3) * Math.sin(z * 0.11 + 0.7);
   Td.height = function (x, z) {
-    const lx = x - TX; if (Math.abs(lx) > R || Math.abs(z) > R) return -2;
+    const lx = x - TX; if (Math.abs(lx) > R || Math.abs(z) > R) return 18;
     if (inR(PIER, lx, z)) return 0.9;
     if (onIsle(lx, z)) return 0.5 + (1 - Math.hypot(lx - ISLE.x, z - ISLE.z) / ISLE.r) * 0.8;
     if (Td.after && seaAt(lx, z) && onCurrent(lx, z)) return 0.15;
     if (Td.CITY_BRIDGES.some(c => inR(c, lx, z))) return 0.75;
-    if (seaAt(lx, z)) return onBridge(lx, z) ? 0.3 : -1.2;
+    if (seaAt(lx, z)) { if (onBridge(lx, z)) return 0.3; const dp = seaDepth(lx, z); return dp < WADE ? 0.12 - dp * 0.34 : -2.4; }
     const db = Math.hypot(lx - BAR.x, z - BAR.z); if (db < BAR.r) return 0.25 + (1 - db / BAR.r) * 0.6;
     for (const s of SHOALS) if (Math.hypot(lx - s[0], z - s[1]) < 3.4) return 0.2;
     if (inR(CITY, lx, z)) return 0.6;
-    const dz = z - 10, d = Math.hypot(lx, dz), edge = d - shoreR(Math.atan2(dz, lx));
-    let h = 0.2 + S.clamp(edge * 0.1, 0, 0.9) + Math.max(0, Math.sin(lx * 0.06) * Math.cos(z * 0.05)) * 0.7 * S.clamp(edge / 12, 0, 1);
-    const east = S.clamp((lx - 80) / 40, 0, 1), north = S.clamp((z - 100) / 40, 0, 1) * S.clamp(1 - Math.abs(lx + 10) / 90, 0, 1);
-    h += east * S.clamp((edge - 6) * 0.45, 0, 10) + north * S.clamp((edge - 4) * 0.22, 0, 7);
-    const dc = Math.hypot(lx - 142, z - 30); if (dc < 16) { const k = S.clamp((dc - 10) / 6, 0, 1); h = 2.0 * (1 - k) + h * k; }   // the cove before the sea-cave: a flat shelf under the cliff
+    const a = angOf(lx, z), edge = edgeOf(lx, z), bk = back(a), pd = pathDist(lx, z);
+    let h = 0.18 + S.clamp(edge * 0.08, 0, 0.8) + Math.max(0, noise(lx, z)) * 0.6 * S.clamp(edge / 10, 0, 1) * S.clamp((pd - 2) / 4, 0.3, 1);
+    const hk = headK(lx, z); if (hk > 0) h = Math.max(h, 0.6 + hk * 6.4);
+    const zone = inZone(lx, z) && !inR(CITY, lx, z, 1);
+    if (!zone) { const dsk = Math.hypot(Math.max(SKIRT.x0 - lx, 0, lx - SKIRT.x1), Math.max(SKIRT.z0 - z, 0, z - SKIRT.z1)), k = S.clamp((edge - bk) / 14, 0, 1) * (dsk < 18 ? S.clamp(dsk / 18, 0, 1) : 1); h += k * k * (3 - 2 * k) * (13 + noise(lx * 1.7, z * 1.7) * 5 + (Math.cos(a) > 0.3 ? 6 : 0)); }   // the hills, and the east cliffs higher
+    const dc = Math.hypot(lx - COVE.x, z - COVE.z); if (dc < COVE.r) { const k = S.clamp((dc - 10) / 5, 0, 1); h = 2.0 * (1 - k) + h * k; }   // the cove before the sea-cave: a flat shelf under the cliff
     return h;
   };
   Td.blocked = function (x, z) {
     const lx = x - TX; if (Math.abs(lx) > R - 3 || Math.abs(z) > R - 3) return true;
     if (inR(PIER, lx, z) || Td.CITY_BRIDGES.some(c => inR(c, lx, z))) return false;
     if (onIsle(lx, z) || (seaAt(lx, z) && onCurrent(lx, z))) return false;
-    if (seaAt(lx, z)) return !onBridge(lx, z);
-    return false;
+    if (seaAt(lx, z)) return !onBridge(lx, z) && seaDepth(lx, z) > WADE;
+    if (inR(CITY, lx, z, 0.5)) return false;
+    if (inZone(lx, z)) return false;
+    return edgeOf(lx, z) > back(angOf(lx, z)) + 2;   // up the hillside only a little: then it is too steep
   };
+  Td.inBand = (x, z) => !Td.blocked(x, z);
   Td.onCurrent = (x, z) => onCurrent(x - TX, z);
   // the after: built the first time it is wanted
   Td.buildAfter = function () {
@@ -90,7 +122,7 @@
     const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(120,210,255,0.35)'; g.fillRect(0, 0, 32, 64); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(4, 40); g.lineTo(16, 24); g.lineTo(28, 40); g.stroke();
     const tex = new THREE.CanvasTexture(c); tex.wrapT = THREE.RepeatWrapping; Td.currentTex = [];
     for (const cu of Td.CURRENTS) { const len = Math.hypot(cu.b[0] - cu.a[0], cu.b[1] - cu.a[1]), ang = Math.atan2(cu.b[0] - cu.a[0], cu.b[1] - cu.a[1]), t = tex.clone(); t.needsUpdate = true; t.repeat.set(1, len / 3); Td.currentTex.push(t);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, len), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, ang, 0); m.rotation.y = ang + Math.PI; put(m, (cu.a[0] + cu.b[0]) / 2, (cu.a[1] + cu.b[1]) / 2, -0.45); }
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, len), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, ang, 0); m.rotation.y = ang + Math.PI; put(m, (cu.a[0] + cu.b[0]) / 2, (cu.a[1] + cu.b[1]) / 2, WATER + 0.08); }
     // the chests she missed, on the rubble
     Td.leftM = {}; const left = S.vault.chestsLeft(); left.forEach((ch, i) => { const a = i / Math.max(1, left.length) * Math.PI * 2 + 0.3, x = ISLE.x + Math.cos(a) * 7.5, z = ISLE.z + Math.sin(a) * 7.5 - 2; const gg = new THREE.Group(); put(gg, x, z, Td.height(TX + x, z));
       const box = M(new THREE.BoxGeometry(1.0, 0.6, 0.7), '#5a3a2a', { inkW: 0.7 }); box.position.y = 0.3; gg.add(box); const lid = M(new THREE.BoxGeometry(1.04, 0.22, 0.74), '#7a4a2a', { inkW: 0.7 }); lid.position.y = 0.7; gg.add(lid); gg.rotation.y = -a + Math.PI / 2; Td.leftM[ch.id] = { g: gg, lid, x, z, c: ch }; });
@@ -114,22 +146,44 @@
   Td.GLASS = [[-108, -76], [-60, -96], [40, -112], [96, -80], [112, 70], [60, 128], [-56, 136], [BAR.x - 9, BAR.z + 6]];
   Td.BELL = [BAR.x + 2, BAR.z - 8];
 
+  Td.boat = (col) => { const g = new THREE.Group(), hull = M(new THREE.CylinderGeometry(0.75, 0.75, 4.2, 12, 1, true, -Math.PI / 2, Math.PI), col, { inkW: 0.6, side: THREE.DoubleSide }); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, 0.8); hull.position.y = 0.78; g.add(hull);   /* a little boat: a curved hull, a gunwale, two thwarts, oars */
+        for (const sx of [-0.74, 0.74]) { const gw = M(new THREE.BoxGeometry(0.08, 0.08, 4.2), '#e8e0d0', { ink: false }); gw.position.set(sx, 0.8, 0); g.add(gw); }
+        for (const zz of [-0.7, 0.8]) { const th = M(new THREE.BoxGeometry(1.4, 0.06, 0.3), '#8a6a4a', { ink: false }); th.position.set(0, 0.62, zz); g.add(th); }
+        const oar = M(new THREE.BoxGeometry(0.06, 0.04, 2.8), '#a8865a', { ink: false }); oar.position.set(0.3, 0.7, 0); oar.rotation.y = 0.2; g.add(oar); return g; };
   // ---------------------------------------------------------------- building it
   Td.build = function () {
     if (Td.built) return; Td.built = true; const scene = Td.scene = new THREE.Group(); S.gfx.scene.add(scene);
     const put = (o, lx, z, y, r) => { o.position.set(TX + lx, y == null ? Td.height(TX + lx, z) : y, z); if (r) o.rotation.y = r; scene.add(o); return o; };
-    // the ground: wet sand at the water, dry sand, grass on the dunes, rock on the cliffs, paving in the city
-    { const N = 170, geo = new THREE.PlaneGeometry(R * 2, R * 2, N, N); geo.rotateX(-Math.PI / 2); geo.translate(TX, 0, 0);
-      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), sand = new THREE.Color('#f2dcae'), grass = new THREE.Color('#94bc6c'), rock = new THREE.Color('#b0a090'), pave = new THREE.Color('#ece4d4'), wet = new THREE.Color('#c8ae86');
-      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), lx = x - TX, sea = seaAt(lx, z) && !inR(PIER, lx, z), h = sea ? -2.4 : Td.height(x, z); pos.setY(i, h);
-        if (inR(CITY, lx, z)) c.copy(pave); else if (h > 3.2) c.copy(rock); else if (h > 1.05) c.copy(grass).lerp(sand, 0.15 + 0.1 * Math.sin(lx * 0.3)); else if (h > 0.45) c.copy(sand); else c.copy(wet);
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    // the ground: the sea floor (pale sand in the shallows, deep blue past the drop), wet sand, dry sand, dune grass, the
+    // worn paths, meadow, the hills darker and rockier as they climb, paving in the city; a fine grain over all of it
+    { const N = 230, geo = new THREE.PlaneGeometry(R * 2, R * 2, N, N); geo.rotateX(-Math.PI / 2); geo.translate(TX, 0, 0);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), C = k => new THREE.Color(k);
+      const K = { deep: C('#1e5a78'), shoal: C('#cfc49a'), wet: C('#c4a678'), sand: C('#f0d9a8'), dune: C('#d8cc90'), grass: C('#8cb866'), meadow: C('#9ac470'), hill: C('#6e9a52'), hill2: C('#5a8448'), rock: C('#9a8c7e'), cliff: C('#b4a08a'), path: C('#b08a5e'), pave: C('#ece4d4') };
+      const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), lx = x - TX;
+        let h; if (seaAt(lx, z) && !inR(PIER, lx, z)) { const dp = seaDepth(lx, z); h = dp < WADE ? 0.12 - dp * 0.34 : -2.4 - Math.min(2, (dp - WADE) * 0.2); } else h = Td.height(x, z);
+        pos.setY(i, h);
+        const e = edgeOf(lx, z), bk = back(angOf(lx, z)), pd = pathDist(lx, z), j = hash(lx, z);
+        if (inR(CITY, lx, z)) c.copy(K.pave);
+        else if (h < -1) c.copy(K.deep);
+        else if (h < WATER) c.copy(K.shoal).lerp(K.wet, S.clamp(h + 0.6, 0, 1));
+        else if (pd < 1.7 && h < 8) c.copy(K.path).lerp(K.sand, pd < 1.0 ? 0 : 0.4);
+        else if (h > 4 && (Math.cos(angOf(lx, z)) > 0.3 || h > 11)) c.copy(K.cliff).lerp(K.rock, j * 0.6);
+        else if (h > 2.2) c.copy(K.hill).lerp(K.hill2, S.clamp((e - bk) / 14, 0, 1)).lerp(K.rock, j > 0.86 ? 0.5 : 0);
+        else if (e < 2) c.copy(K.wet).lerp(K.sand, S.clamp(e / 2, 0, 1));
+        else if (e < 8) c.copy(K.sand).lerp(K.dune, S.clamp((e - 4) / 4, 0, 1));
+        else c.copy(K.grass).lerp(K.meadow, (Math.sin(lx * 0.09) * Math.cos(z * 0.08) + 1) * 0.4).lerp(K.dune, S.clamp((12 - e) / 6, 0, 1) * 0.6);
+        c.offsetHSL(0, 0, (j - 0.5) * 0.045); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: S.gfx.gmap })); m.receiveShadow = true; scene.add(m); }
+      const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gg = gc.getContext('2d'); gg.fillStyle = '#ffffff'; gg.fillRect(0, 0, 128, 128); let sd = 77; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      for (let k = 0; k < 900; k++) { const v = 205 + Math.floor(rnd() * 50); gg.fillStyle = `rgb(${v},${v},${v})`; gg.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 2, 1); }
+      for (let k = 0; k < 160; k++) { gg.strokeStyle = `rgba(150,150,140,${0.12 + rnd() * 0.12})`; const x0 = rnd() * 128, y0 = rnd() * 128; gg.beginPath(); gg.moveTo(x0, y0); gg.lineTo(x0 + (rnd() - 0.5) * 3, y0 - 2 - rnd() * 4); gg.stroke(); }
+      const gt = new THREE.CanvasTexture(gc); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(90, 90); gt.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, map: gt, gradientMap: S.gfx.gmap })); m.receiveShadow = true; scene.add(m); Td.ground = m; }
     // the sea: a turquoise sheet out to the horizon, with glints that come and go
-    { const g = new THREE.PlaneGeometry(1400, 1400); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ color: '#3aa8c8', transparent: true, opacity: 0.88, gradientMap: S.gfx.gmap }));
-      m.position.set(TX, -0.75, 0); scene.add(m); Td.sea = m;
-      Td.glints = []; for (let i = 0; i < 46; i++) { const s = S.gfx.glowSprite('#fff4dc', 1.3, 0.3); const a = i * 2.4, r = 14 + (i * 37) % 100; s.position.set(TX + Math.cos(a) * r, -0.55, 10 + Math.sin(a) * r); scene.add(s); Td.glints.push(s); } }
+    { const g = new THREE.PlaneGeometry(1400, 1400); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ color: '#3aa8c8', transparent: true, opacity: 0.7, gradientMap: S.gfx.gmap }));
+      m.position.set(TX, WATER, 0); scene.add(m); Td.sea = m;
+      Td.glints = []; for (let i = 0; i < 46; i++) { const s = S.gfx.glowSprite('#fff4dc', 1.3, 0.3); const a = i * 2.4, r = 14 + (i * 37) % 100; s.position.set(TX + Math.cos(a) * r, WATER + 0.15, 10 + Math.sin(a) * r); scene.add(s); Td.glints.push(s); } }
     // Halcyon: white houses with blue roofs along the canals; the palace on the water; its pier
     { const wall = S.gfx.texMat('#f4ece0', 'plaster', 2, 2), roofs = ['#3a7ab8', '#2a6aa8', '#4a8ac8', '#e0a050'];
       Td.houses = [];
@@ -162,11 +216,11 @@
       const pier = M(new THREE.BoxGeometry(PIER.x1 - PIER.x0, 0.4, PIER.z1 - PIER.z0), '#b8946a', { inkW: 0.6 }); put(pier, (PIER.x0 + PIER.x1) / 2, 0, 0.7);
       for (let x = PIER.x0 + 3; x < PIER.x1; x += 5) for (const z of [PIER.z0, PIER.z1]) { const post = M(new THREE.CylinderGeometry(0.16, 0.18, 2.4, 6), '#7a5a3a', { inkW: 0.5 }); put(post, x, z, 0.1); }
       // their ship at the end of the pier, the Dusk's violet on its sail
-      const ship = new THREE.Group(); put(ship, -82, -6, -0.4, Math.PI / 2);
+      const ship = new THREE.Group(); put(ship, -82, -6, WATER - 0.1, Math.PI / 2);
       const hull = M(new THREE.BoxGeometry(3.4, 1.6, 12), '#5a3e2a', { inkW: 0.8 }); hull.position.y = 0.5; ship.add(hull);
       const mast = M(new THREE.CylinderGeometry(0.14, 0.18, 9, 8), '#4a3020', { inkW: 0.5 }); mast.position.y = 5; ship.add(mast);
       const sail = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5), new THREE.MeshToonMaterial({ color: '#6a4ab0', side: THREE.DoubleSide, gradientMap: S.gfx.gmap })); sail.position.y = 5.6; ship.add(sail);
-      for (let i = 0; i < 7; i++) { const lx = -100 + i * 9 - (i % 2) * 3, z = (i % 2 ? 8 : -9) + Math.sin(i) * 3; if (!seaAt(lx, z)) continue; const bt = M(new THREE.BoxGeometry(1.4, 0.5, 4), ['#e8e0d0', '#3a7ab8', '#e8a050'][i % 3], { inkW: 0.5 }); put(bt, lx, z, -0.55, i); }
+      for (let i = 0; i < 7; i++) { const lx = -100 + i * 9 - (i % 2) * 3, z = (i % 2 ? 8 : -9) + Math.sin(i) * 3; if (!seaAt(lx, z)) continue; const bt = Td.boat(['#e8e0d0', '#3a7ab8', '#e8a050'][i % 3]); put(bt, lx, z, WATER - 0.45, i); Td.bobs = (Td.bobs || []).concat(bt); }
       // lamps along the waterfront
       Td.lamps = []; for (let z = -56; z <= 56; z += 14) { if (Math.abs(z) < 4) continue; const post = M(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), '#4a4a5a', { inkW: 0.4 }); put(post, -113.5, z, 2.2); const l = S.gfx.glowSprite('#ffd890', 1.4, 0.5); put(l, -113.5, z, 3.9); Td.lamps.push(l); } }
     // the waterfront market: striped awnings over crates of fish and fruit
@@ -184,33 +238,84 @@
           const a = [TX - 113.5, sag(u0), z + 14 * u0], b = [TX - 113.5, sag(u1), z + 14 * u1], c = [TX - 113.5, (sag(u0) + sag(u1)) / 2 - 0.5, z + 14 * (u0 + u1) / 2]; pos.push(...a, ...b, ...c); cc.set(cols[(k + z) % 5 < 0 ? 0 : (k + z) % 5]); for (let q = 0; q < 3; q++) col.push(cc.r, cc.g, cc.b); } }
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); scene.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
       // little boats in the canals, each with its pole
-      for (const [x, z, r] of [[-140, -13.5, Math.PI / 2], [-168, 24.5, Math.PI / 2], [-150.5, -30, 0], [-150.5, 30, 0], [-118, 24.5, Math.PI / 2]]) { const g = new THREE.Group(); put(g, x, z, -0.85, r); const hb = M(new THREE.BoxGeometry(1.2, 0.4, 4.2), ['#3a7ab8', '#e8e0d0', '#c8603a'][Math.abs(Math.round(x + z)) % 3], { inkW: 0.5 }); g.add(hb); const pl = M(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 5), '#6a4a32', { ink: false }); pl.position.set(0.3, 1.2, 1.2); pl.rotation.x = 0.4; g.add(pl); }
+      for (const [x, z, r] of [[-140, -13.5, Math.PI / 2], [-168, 24.5, Math.PI / 2], [-150.5, -30, 0], [-150.5, 30, 0], [-118, 24.5, Math.PI / 2]]) { const g = Td.boat(['#3a7ab8', '#e8e0d0', '#c8603a'][Math.abs(Math.round(x + z)) % 3]); put(g, x, z, WATER - 0.5, r); Td.bobs = (Td.bobs || []).concat(g); const pl = M(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 5), '#6a4a32', { ink: false }); pl.position.set(0.3, 1.2, 1.2); pl.rotation.x = 0.4; g.add(pl); }
       // the old sea-gate at the canal's mouth, grown over with black glass until she burns it off
       { const gate = M(new THREE.BoxGeometry(0.4, 2.2, 5), '#5a4a3a', { inkW: 0.6 }); put(gate, -116, -13.5, 0.4); const gl = M(new THREE.BoxGeometry(0.6, 2.4, 5.2), '#14101e', { inkW: 0.4 }); put(gl, -116, -13.5, 0.5); Td.sluiceGlass = gl; Td.sluiceGate = gate;
         Td.sluiceLook = () => { const on = flag('burned', 'sluice'); gl.visible = !on; gate.rotation.y = on ? 1.2 : 0; }; Td.sluiceLook(); }
       // gulls over the bay (the real kind), wheeling
       Td.birds = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (const sd of [-1, 1]) { const wg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); wg.position.x = sd * 0.42; g.add(wg); g.userData[sd] = wg; }
         scene.add(g); Td.birds.push({ g, cx: TX - 100 + (i % 3) * 70, cz: -40 + Math.floor(i / 3) * 40, r: 10 + (i * 7) % 14, y: 12 + (i * 5) % 10, sp: 0.25 + (i % 4) * 0.07, ph: i * 1.7 }); } }
-    // grass in tufts over the dunes and the headland, rocks along the tideline (one instanced mesh each)
-    { const tuft = new THREE.ConeGeometry(0.22, 0.9, 4); tuft.translate(0, 0.45, 0); const im = new THREE.InstancedMesh(tuft, new THREE.MeshToonMaterial({ color: '#5e8a40', gradientMap: S.gfx.gmap }), 2600); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(); let n = 0;
-      let sd = 12345; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 9000 && n < 2600; i++) { const x = -R + 6 + rnd() * 388, z = -R + 6 + rnd() * 388, lx = x, h = Td.height(TX + lx, z); if (h < 1.1 || h > 6 || inR(CITY, lx, z, 3) || seaAt(lx, z)) continue;
-        for (let k = 0; k < 5 && n < 2600; k++) { const ox = lx + Math.sin(i + k * 2) * 0.6, oz = z + Math.cos(i * 3 + k) * 0.6; ps.set(TX + ox, Td.height(TX + ox, oz) - 0.05, oz); e.set(Math.sin(i + k) * 0.3, i + k, Math.cos(i - k) * 0.3); q.setFromEuler(e); const s0 = 0.7 + ((i + k) % 5) * 0.15; sc.set(s0, s0, s0); m4.compose(ps, q, sc); im.setMatrixAt(n++, m4); } }
-      im.count = n; scene.add(im);
-      const rg = new THREE.DodecahedronGeometry(0.7, 0), rm = new THREE.InstancedMesh(rg, new THREE.MeshToonMaterial({ color: '#9a8a7a', gradientMap: S.gfx.gmap }), 120); n = 0;
-      for (let i = 0; i < 400 && n < 120; i++) { const a = i * 0.37, lx = Math.cos(a) * (shoreR(Math.atan2(Math.sin(a), Math.cos(a))) + 2 + (i % 5)), z = 10 + Math.sin(a) * (shoreR(a) + 2 + (i % 5)); if (inR(CITY, lx, z, 6) || inR(PIER, lx, z, 6) || seaAt(lx, z) || Math.abs(lx) > R - 4 || Math.abs(z) > R - 4) continue;
-        if (Td.BRIDGES.some(b => Math.hypot(lx - b.a[0], z - b.a[1]) < 6)) continue; ps.set(TX + lx, Td.height(TX + lx, z) - 0.2, z); e.set(i, i * 2, i * 3); q.setFromEuler(e); const s0 = 0.6 + (i % 4) * 0.4; sc.set(s0, s0 * 0.7, s0); m4.compose(ps, q, sc); rm.setMatrixAt(n++, m4); }
-      rm.count = n; scene.add(rm); }
-    // the old footpath up the headland to the lighthouse, fenced on the seaward side
-    { const P = [[-52, 124], [-40, 132], [-30, 141], [-21, 150], [-16, 157]]; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], len = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
-        for (let k = 0; k < len; k += 1.6) { const u = k / len, x = ax + (bx - ax) * u, z = az + (bz - az) * u, st = M(new THREE.CylinderGeometry(0.5, 0.55, 0.12, 6), '#d8ccb8', { ink: false }); put(st, x + Math.sin(k) * 0.3, z, Td.height(TX + x, z) + 0.04); }
-        for (let k = 0; k <= len; k += 3) { const u = k / len, x = ax + (bx - ax) * u + Math.cos(ang) * 1.6, z = az + (bz - az) * u - Math.sin(ang) * 1.6, po = M(new THREE.CylinderGeometry(0.07, 0.08, 1.1, 5), '#7a5a3a', { ink: false }); put(po, x, z, Td.height(TX + x, z) + 0.5); }
-        const rail = M(new THREE.BoxGeometry(0.06, 0.06, len), '#7a5a3a', { ink: false }); rail.rotation.y = ang; const mx = (ax + bx) / 2 + Math.cos(ang) * 1.6, mz = (az + bz) / 2 - Math.sin(ang) * 1.6; put(rail, mx, mz, Td.height(TX + mx, mz) + 0.95); } }
-    // palms along the dunes
-    { for (let i = 0; i < 70; i++) { const a = i * 0.73 + 0.4, rr = 136 + (i * 13) % 50, lx = Math.cos(a) * rr, z = 10 + Math.sin(a) * rr; if (Math.abs(lx) > R - 6 || Math.abs(z) > R - 6 || inR(CITY, lx, z, 4) || seaAt(lx, z)) continue;
-        if (Td.height(TX + lx, z) > 3) continue; const g = new THREE.Group(); put(g, lx, z, null, a * 3);
+    // ---- the land dressed: pines thick up every hill (the edge she can see), palms along the dunes, rock on the hills
+    // and the east cliffs, tufts and flowers in the meadows; stones along the paths and signposts at the forks; a fishing
+    // hamlet where the bridges start; an old shrine of the Tide on the north shore; tide pools in the cove; fields and
+    // orchards outside Halcyon's walls; surf along every shore
+    { let sd = 911; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      const pines = [], rocks = [], tufts = [], flowers = [], palms = [];
+      for (let i = 0; i < 30000; i++) { const lx = -R + 4 + rnd() * (R * 2 - 8), z = -R + 4 + rnd() * (R * 2 - 8); if (inR(CITY, lx, z, 4) || seaAt(lx, z) || inR(PIER, lx, z, 3)) continue;
+        const h = Td.height(TX + lx, z), e = edgeOf(lx, z), over = e - back(angOf(lx, z)), pd = pathDist(lx, z), zone = inZone(lx, z), hd = Math.hypot(lx - HEAD.x, z - HEAD.z);
+        if (pd < 3 || hd < 9 || Math.hypot(lx - COVE.x, z - COVE.z) < COVE.r + 1) continue;
+        if (!zone && over > 0.5) { if (h > 4 && Math.cos(angOf(lx, z)) > 0.35 && rnd() < 0.6) { if (rocks.length < 340) rocks.push([lx, z, h, 1 + rnd() * 2.4]); } else if (pines.length < 1100) pines.push([lx, z, h, 0.75 + rnd() * 0.8]); }
+        else if (e > 3 && e < 13 && rnd() < 0.03 && palms.length < 70) palms.push([lx, z, h]);
+        else if (e > 5) { if (tufts.length < 2600 && rnd() < 0.5) tufts.push([lx, z, h, 0.6 + rnd() * 0.7]); if (flowers.length < 1500 && e > 8 && rnd() < 0.25) flowers.push([lx, z, h]); if (rocks.length < 340 && rnd() < 0.012) rocks.push([lx, z, h - 0.2, 0.5 + rnd() * 0.7]); } }
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+      const inst = (geo, mat, list, fn) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((it, i) => { fn(it, i); m4.compose(ps, q, sc); im.setMatrixAt(i, m4); }); im.castShadow = false; im.receiveShadow = true; scene.add(im); return im; };
+      const toon = col => new THREE.MeshToonMaterial({ color: col, gradientMap: S.gfx.gmap });
+      // pines: a trunk and two tiers, each its own instanced mesh with the same placement
+      const pineGeo = [new THREE.CylinderGeometry(0.22, 0.3, 2.4, 6).translate(0, 1.2, 0), new THREE.ConeGeometry(1.9, 4.2, 7).translate(0, 3.6, 0), new THREE.ConeGeometry(1.35, 3.2, 7).translate(0, 5.6, 0)];
+      const pineMat = [toon('#6a4a32'), toon('#3e6a44'), toon('#4f7f50')];
+      pineGeo.forEach((g, k) => inst(g, pineMat[k], pines, ([x, z, h, s0], i) => { ps.set(TX + x, h - 0.2, z); e3.set(0, i * 2.3, 0); q.setFromEuler(e3); sc.set(s0, s0 * (0.9 + (i % 5) * 0.06), s0); }));
+      inst(new THREE.DodecahedronGeometry(1, 0), toon('#948678'), rocks, ([x, z, h, s0], i) => { ps.set(TX + x, h - s0 * 0.3, z); e3.set(i, i * 2, i * 3); q.setFromEuler(e3); sc.set(s0, s0 * 0.7, s0 * 1.1); });
+      inst(new THREE.ConeGeometry(0.2, 0.85, 4).translate(0, 0.42, 0), toon('#6a9a48'), tufts, ([x, z, h, s0], i) => { ps.set(TX + x, h - 0.05, z); e3.set(Math.sin(i) * 0.3, i, Math.cos(i) * 0.3); q.setFromEuler(e3); sc.set(s0, s0, s0); });
+      const fl = inst(new THREE.SphereGeometry(0.11, 5, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' }), flowers, ([x, z, h], i) => { ps.set(TX + x, h + 0.18, z); q.identity(); sc.set(1, 1, 1); });
+      const fc = ['#f8e070', '#f07aa0', '#ffffff', '#b8a0f0', '#f0a050'].map(k => new THREE.Color(k)); flowers.forEach((f, i) => fl.setColorAt(i, fc[(i * 7) % 5])); fl.instanceColor.needsUpdate = true;
+      for (const [x, z, h] of palms) { const g = new THREE.Group(); g.position.set(TX + x, h, z); g.rotation.y = x * 3; scene.add(g);
         const tr = M(new THREE.CylinderGeometry(0.16, 0.24, 5, 6), '#8a6a4a', { inkW: 0.5 }); tr.position.set(0.3, 2.5, 0); tr.rotation.z = -0.12; g.add(tr);
         for (let k = 0; k < 6; k++) { const lf = M(new THREE.ConeGeometry(0.45, 2.6, 4), '#5a9a4a', { inkW: 0.4 }); lf.position.set(0.6 + Math.cos(k) * 0.9, 4.9, Math.sin(k) * 0.9); lf.rotation.set(Math.sin(k) * 1.6, 0, -Math.cos(k) * 1.6); g.add(lf); }
-        S.world.circle(TX + lx + 0.3, z, 0.35, 5); } }
+        S.world.circle(TX + x + 0.3, z, 0.35, 5); }
+      // stones along both sides of the paths, and signposts where they part
+      const edge = []; for (const k in Td.PATHS) { const P = Td.PATHS[k]; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+          for (let t = 0; t < len; t += 2.4) for (const sd2 of [-1, 1]) { const x = ax + ux * t - uz * 1.9 * sd2, z = az + uz * t + ux * 1.9 * sd2; if (inR(CITY, x, z, 1) || seaAt(x, z)) continue; edge.push([x, z, Td.height(TX + x, z)]); } } }
+      inst(new THREE.DodecahedronGeometry(0.28, 0), toon('#d8cdb8'), edge, ([x, z, h], i) => { ps.set(TX + x, h + 0.02, z); e3.set(0, i, 0); q.setFromEuler(e3); sc.set(1, 0.45, 1.2); });
+      const sign = (x, z, entries) => { const g = new THREE.Group(), y = Td.height(TX + x, z); g.position.set(TX + x, y, z); scene.add(g); const post = M(new THREE.CylinderGeometry(0.07, 0.09, 2.6, 6), '#6a4a32', { inkW: 0.4 }); post.position.y = 1.3; g.add(post);
+        entries.forEach(([label, tx, tz], k) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const cg = c.getContext('2d'); cg.fillStyle = '#c8a878'; cg.fillRect(0, 0, 256, 64); cg.strokeStyle = '#6a4a32'; cg.lineWidth = 6; cg.strokeRect(3, 3, 250, 58); cg.fillStyle = '#3a2418'; cg.font = 'bold 30px Georgia, serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText(label, 128, 34);
+          const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const bd = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.38, 0.06), [toon('#8a6a4a'), toon('#8a6a4a'), toon('#8a6a4a'), toon('#8a6a4a'), new THREE.MeshToonMaterial({ map: tex, gradientMap: S.gfx.gmap }), new THREE.MeshToonMaterial({ map: tex, gradientMap: S.gfx.gmap })]);
+          const ang = Math.atan2(tx - x, tz - z); bd.position.set(Math.sin(ang) * 0.6, 2.2 - k * 0.45, Math.cos(ang) * 0.6); bd.rotation.y = ang - Math.PI / 2; g.add(bd); }); S.world.circle(TX + x, z, 0.2, 3); };
+      sign(-120, -70, [['THE BEACH', -6, -128], ['HALCYON', -130, -40]]); sign(-118, 72, [['LIGHTHOUSE', -16, 157], ['HALCYON', -130, 40]]);
+      sign(-12, -133, [['THE WRECK', -2, -110], ['SEA-CAVE', 60, -110], ['HALCYON', -60, -118]]); sign(-24, 131, [['LIGHTHOUSE', -16, 157], ['HALCYON', -80, 110]]); sign(124, 2, [['SEA-CAVE', 140, 26], ['THE BEACH', 90, -70]]);
+      // the fishing hamlet on the south beach: huts, boats drawn up, nets drying, a fire
+      const hut = (x, z, r) => { const g = new THREE.Group(), y = Td.height(TX + x, z); g.position.set(TX + x, y, z); g.rotation.y = r; scene.add(g); const w = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.4, 3), S.gfx.texMat('#c8a880', 'plaster', 1, 1)); w.position.y = 1.2; S.gfx.ink(w, 0.6); g.add(w);
+        const th = M(new THREE.ConeGeometry(3, 2, 4), '#c8a860', { inkW: 0.6 }); th.rotation.y = Math.PI / 4; th.scale.set(1, 1, 0.85); th.position.y = 3.4; g.add(th); const dr = M(new THREE.BoxGeometry(0.9, 1.6, 0.08), '#5a3a2a', { ink: false }); dr.position.set(0, 0.8, 1.54); g.add(dr);
+        S.world.box(TX + x, z, 1.9, 1.6, r, 3); };
+      hut(-26, -142, 0.2); hut(-12, -148, -0.1); hut(6, -146, 0.15); hut(20, -140, -0.3);
+
+      for (const [x, z, r, col] of [[-18, -126, 1.2, '#3a7ab8'], [8, -124, 1.9, '#c8603a'], [-30, -128, 0.9, '#e8e0d0']]) { const bt = Td.boat(col); bt.position.set(TX + x, Td.height(TX + x, z) - 0.25, z); bt.rotation.set(0, r, 0.16); scene.add(bt); S.world.circle(TX + x, z, 1.4, 1); }
+      { const nc = document.createElement('canvas'); nc.width = nc.height = 64; const ng = nc.getContext('2d'); ng.strokeStyle = '#4a5a6a'; ng.lineWidth = 2; for (let k = 0; k <= 64; k += 8) { ng.beginPath(); ng.moveTo(k, 0); ng.lineTo(k, 64); ng.stroke(); ng.beginPath(); ng.moveTo(0, k); ng.lineTo(64, k); ng.stroke(); }
+        const nt = new THREE.CanvasTexture(nc); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(3, 2); const nm = new THREE.MeshBasicMaterial({ map: nt, transparent: true, side: THREE.DoubleSide, alphaTest: 0.1 });
+        for (const [x, z] of [[-4, -138], [12, -134]]) { const y = Td.height(TX + x, z); for (const dx of [-1.6, 1.6]) { const po = M(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 5), '#6a4a32', { ink: false }); po.position.set(TX + x + dx, y + 1.1, z); scene.add(po); }
+          const net = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), nm); net.position.set(TX + x, y + 1.2, z); scene.add(net); Td.nets = (Td.nets || []).concat(net); } }
+      { const y = Td.height(TX - 4, -144), fire = S.gfx.glowSprite('#ffa050', 2.4, 0.7); fire.position.set(TX - 4, y + 0.5, -144); scene.add(fire); Td.fire = fire; for (let k = 0; k < 6; k++) { const st = M(new THREE.DodecahedronGeometry(0.25, 0), '#7a7068', { ink: false }); st.position.set(TX - 4 + Math.cos(k) * 0.8, y + 0.1, -144 + Math.sin(k) * 0.8); scene.add(st); } }
+      // the old shrine of the Tide on the north shore: a ring of broken columns round a bowl of sea-light
+      { const sa = 2.12, sr = shoreR(sa) + 15, x = Math.cos(sa) * sr, z = 10 + Math.sin(sa) * sr, y = Td.height(TX + x, z); Td.SHRINE = [x, z];
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.4, 24), S.gfx.texMat('#e8e0d0', 'paving', 2, 2)); base.position.set(TX + x, y + 0.1, z); scene.add(base);
+        for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, hgt = [3.6, 1.4, 3.6, 2.2, 3.6, 0.8, 2.8][k], co = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, hgt, 10), S.gfx.texMat('#f0e8d8', 'stone', 1, 2)); S.gfx.ink(co, 0.6); co.position.set(TX + x + Math.cos(a) * 4.2, y + 0.3 + hgt / 2, z + Math.sin(a) * 4.2); scene.add(co); S.world.circle(TX + x + Math.cos(a) * 4.2, z + Math.sin(a) * 4.2, 0.45, hgt); }
+        const bowl = M(new THREE.CylinderGeometry(1.1, 0.7, 0.8, 16), '#d8ccb8', { inkW: 0.5 }); bowl.position.set(TX + x, y + 0.7, z); scene.add(bowl); S.world.circle(TX + x, z, 1.1, 1);
+        const wtr = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), S.gfx.glow('#9fe8ff', 0.85)); wtr.rotation.x = -Math.PI / 2; wtr.position.set(TX + x, y + 1.12, z); scene.add(wtr); const gl = S.gfx.glowSprite('#9fe8ff', 3, 0.5); gl.position.set(TX + x, y + 1.6, z); scene.add(gl); Td.shrineGlow = gl; }
+      // tide pools and driftwood in the cove, and an old anchor half in the sand
+      for (const [x, z, r] of [[136, 22, 1.4], [134, 37, 1.1], [146, 40, 0.9]]) { const tp = new THREE.Mesh(new THREE.CircleGeometry(r, 16), S.gfx.glow('#6ac8e0', 0.7)); tp.rotation.x = -Math.PI / 2; tp.position.set(TX + x, Td.height(TX + x, z) + 0.03, z); scene.add(tp); }
+      for (const [x, z, r] of [[130, 14, 0.6], [148, 20, 2.1], [128, 42, 1.3]]) { const dw = M(new THREE.CylinderGeometry(0.18, 0.24, 3.4, 6), '#a89880', { inkW: 0.4 }); dw.rotation.set(Math.PI / 2, r, 0); dw.position.set(TX + x, Td.height(TX + x, z) + 0.18, z); scene.add(dw); }
+      // Halcyon's landward wall, and its fields and orchards outside it
+      { const wm = S.gfx.texMat('#f0e8d8', 'stone', 6, 1); for (const [z0, z1] of [[-96, -30], [-30, 30], [30, 96]]) { const len = z1 - z0, w = new THREE.Mesh(new THREE.BoxGeometry(1.6, 7, len), wm); S.gfx.ink(w, 1); w.position.set(TX - 191, 3.5, (z0 + z1) / 2); scene.add(w); }
+        for (const z of [-96, -30, 30, 96]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 10, 12), wm); S.gfx.ink(t, 1); t.position.set(TX - 191, 5, z); scene.add(t); const cp = M(new THREE.ConeGeometry(2.9, 3.4, 12), '#3a7ab8', { inkW: 0.8 }); cp.position.set(TX - 191, 11.7, z); scene.add(cp); }
+        S.world.box(TX - 191.5, 0, 1.2, 98, 0, 7);
+        const rows = []; for (let x = -186; x < -132; x += 2.4) rows.push([x, -82]); inst(new THREE.BoxGeometry(0.9, 0.5, 18), toon('#7aa848'), rows, ([x, z], i) => { ps.set(TX + x, 0.75, z); q.identity(); sc.set(1, 1 + (i % 3) * 0.15, 1); });
+        const orch = []; for (let x = -184; x < -132; x += 6) for (const z of [72, 80, 88]) orch.push([x + (z % 3), z]); inst(new THREE.SphereGeometry(1.5, 8, 6), toon('#5e9a4a'), orch, ([x, z], i) => { ps.set(TX + x, 2.6, z); q.identity(); sc.set(1, 0.85, 1); });
+        inst(new THREE.CylinderGeometry(0.16, 0.2, 1.6, 6), toon('#6a4a32'), orch, ([x, z]) => { ps.set(TX + x, 1.3, z); q.identity(); sc.set(1, 1, 1); });
+        const fru = inst(new THREE.SphereGeometry(0.13, 5, 4), new THREE.MeshBasicMaterial({ color: '#f0a040' }), orch.flatMap(([x, z]) => [[x + 0.9, z + 0.4], [x - 0.7, z - 0.6], [x + 0.2, z + 1.0]]), ([x, z]) => { ps.set(TX + x, 2.5, z); q.identity(); sc.set(1, 1, 1); }); }
+      // surf: a band of foam along every shore, the bar and the shallows, breathing in and out
+      { const pos = [], idx = []; const ring = (cx, cz, rf, n) => { const b0 = pos.length / 3; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, r = rf(a); for (const dr of [-0.2, -1.3]) pos.push(TX + cx + Math.cos(a) * (r + dr), WATER + 0.03, cz + Math.sin(a) * (r + dr)); if (i) { const k = b0 + i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } } };
+        ring(0, 10, a => shoreR(a), 480); ring(BAR.x, BAR.z, () => BAR.r + 0.2, 60); for (const s2 of SHOALS) ring(s2[0], s2[1], () => 3.6, 24);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const fm = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); scene.add(fm); Td.foam = fm; }
+    }
     // the lighthouse on the north headland, its lamp dark until she lights it
     { const [x, z] = Td.SITES.lighthouse.at, y = Td.height(TX + x, z), tw = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 20, 16), S.gfx.texMat('#f4ece0', 'plaster', 2, 4)); S.gfx.ink(tw, 1); put(tw, x, z + 8, y + 10);
       for (let k = 0; k < 3; k++) { const band = M(new THREE.CylinderGeometry(3.0 - k * 0.3, 3.1 - k * 0.3, 1.4, 16, 1, true), '#c84a4a', { ink: false }); put(band, x, z + 8, y + 3 + k * 6); }
@@ -234,7 +339,7 @@
     // the shallows and the bridge lines over them (painted, they become planks of light)
     for (const s of SHOALS) { const m = new THREE.Mesh(new THREE.CircleGeometry(3.4, 20), new THREE.MeshToonMaterial({ color: '#e8d0a0', gradientMap: S.gfx.gmap })); m.rotation.x = -Math.PI / 2; put(m, s[0], s[1], 0.15); }
     Td.bridgeMesh = {}; for (const b of Td.BRIDGES) { const len = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]), a = Math.atan2(b.b[0] - b.a[0], b.b[1] - b.a[1]), mx = (b.a[0] + b.b[0]) / 2, mz = (b.a[1] + b.b[1]) / 2;
-      const lines = new THREE.Mesh(new THREE.PlaneGeometry(2.4, len), new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0.3, depthWrite: false, fog: false })); lines.rotation.order = 'YXZ'; lines.rotation.set(-Math.PI / 2, a, 0); lines.position.set(TX + mx, -0.6, mz); scene.add(lines);
+      const lines = new THREE.Mesh(new THREE.PlaneGeometry(2.4, len), new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0.3, depthWrite: false, fog: false })); lines.rotation.order = 'YXZ'; lines.rotation.set(-Math.PI / 2, a, 0); lines.position.set(TX + mx, WATER + 0.06, mz); scene.add(lines);
       const plank = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, len), S.gfx.glow('#ffe8a8', 0.85)); plank.rotation.y = a; plank.position.set(TX + mx, 0.22, mz); scene.add(plank); Td.bridgeMesh[b.id] = { lines, plank }; }
     // sea-glass and the bell, glinting where they lie
     Td.glassM = Td.GLASS.map(([x, z], i) => { const g = S.gfx.glowSprite(['#8af0d8', '#6ab8e8', '#c8a8ff'][i % 3], 1.0, 0.8); put(g, x, z, Td.height(TX + x, z) + 0.3); return g; });
@@ -287,9 +392,14 @@
   Td.tick = function (dt) {
     if (!Td.built || !Td.active) return; const t = S.now || 0;
     if (Td.glints) Td.glints.forEach((g, i) => { g.material.opacity = 0.15 + 0.3 * Math.max(0, Math.sin(t * 1.3 + i * 1.7)); });
-    if (Td.sea) Td.sea.position.y = -0.75 + Math.sin(t * 0.6) * 0.06;
+    if (Td.sea) Td.sea.position.y = WATER + Math.sin(t * 0.6) * 0.05;
     if (Td.birds) for (const b of Td.birds) { const a = t * b.sp + b.ph; b.g.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.7 + b.ph) * 1.2, b.cz + Math.sin(a) * b.r); b.g.rotation.y = -a; const f = Math.sin(t * 7 + b.ph) * 0.5; b.g.userData[-1].rotation.z = f; b.g.userData[1].rotation.z = -f; }
     if (Td.caveGlow) Td.caveGlow.material.opacity = 0.18 + 0.08 * Math.sin(t * 1.1);
+    if (Td.bobs) Td.bobs.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.1 + i) * 0.05; b.position.y = WATER - 0.48 + Math.sin(t * 1.3 + i * 2) * 0.05; });
+    if (Td.foam) Td.foam.material.opacity = 0.32 + 0.2 * Math.sin(t * 0.9);
+    if (Td.fire) { Td.fire.material.opacity = 0.55 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3); if (Math.random() < dt * 6) S.fx.mote(V(Td.fire.position.x, Td.fire.position.y + 0.3, Td.fire.position.z), '#ffb060', 0.12, 0.8); }
+    if (Td.shrineGlow) Td.shrineGlow.material.opacity = 0.4 + 0.15 * Math.sin(t * 1.3);
+    { const p = A().player; if (p && Math.abs(p.pos.x - TX) < R && p.pos.y < WATER + 0.12 && p.speed > 1 && Math.random() < dt * 22) S.fx.burst(V(p.pos.x, WATER + 0.05, p.pos.z), ['#ffffff', '#cfefff'], 2, 1.4, 0.12, { up: 1.6, life: 0.4, grav: 6 }); }   // wading: splashes
     if (Td.lampGlow) { const lit = flag('lit', 'lamp'); Td.lampGlow.material.opacity = lit ? 0.45 + 0.15 * Math.sin(t * 1.5) : 0; Td.lamp.material.color.set(lit ? '#ffe8a8' : '#4a4a5a'); }
     if (Td.vaultG) { Td.vaultG.rotation.y = Math.sin(t * 0.05) * 0.06; const y = Td.vaultTarget; if (y != null && Math.abs(Td.vaultG.position.y - y) > 0.05) { Td.vaultG.position.y = S.damp(Td.vaultG.position.y, y, 0.6, dt); Td.relink = (Td.relink || 0) + dt; if (Td.relink > 0.15) { Td.relink = 0; Td.vaultLook(); } } }
     for (let i = 0; i < (Td.glassM || []).length; i++) { const g = Td.glassM[i]; g.visible = !flag('glass', i); if (g.visible) g.material.opacity = 0.5 + 0.4 * Math.max(0, Math.sin(t * 2.2 + i)); }

@@ -23,7 +23,7 @@
       doors: [{ id: 'f1shell', x: 9, z: 40, axis: 'x', half: 4, lock: 'shell' }, { id: 'mGarrick', x: 3.5, z: 25, axis: 'x', half: 3, lock: 'garrick' }],
       chests: [{ id: 'f1chart', x: -19.5, z: 43, give: 'chart' }, { id: 'f1key', x: -19.5, z: 36.6, give: 'key' }, { id: 'f1spark', x: -18, z: 50.6, give: 'spark' }, { id: 'f1lore', x: 7.6, z: 47.6, give: 'lore', lore: 'f1' }, { id: 'mGarrickC', x: 7.4, z: 25, give: 'mate', mate: 'garrick' }],
       fights: [{ room: 'hall', after: z => z > 22, foes: [['warden', -1.8, 27], ['warden', 1.8, 28.5]] }, { room: 'cistern', foes: [['warden', -14, 37], ['warden', -15, 43], ['gull', -12, 40]] }],
-      springs: [[0, 2.6], [-1, 46.2]], start: [0, 1.6, 0], stairs: [{ x: 17.6, z: 40, to: 1, label: 'GO UP the stair' }] },
+      springs: [[0, 2.6], [-1, 46.2]], start: [0, 4.2, 0], stairs: [{ x: 17.6, z: 40, to: 1, label: 'GO UP the stair' }] },
     { name: 'THE DRIFTING GARDENS', sub: 'The Hanging Vault, the second floor', col: '#4a6a5a', water: '#163a40',
       rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 8 }, { id: 'isleA', x0: -6, x1: 6, z0: 11, z1: 21 }, { id: 'orchard', x0: -7, x1: 7, z0: 24, z1: 36 },
         { id: 'glass', x0: 10, x1: 20, z0: 26, z1: 34 }, { id: 'captain', x0: -8, x1: 8, z0: 39, z1: 55 }, { id: 'exit', x0: -4, x1: 4, z0: 58, z1: 65 }, { id: 'mIris', x0: -13, x1: -7, z0: 27, z1: 33 }, { id: 'mVesper', x0: 4, x1: 10, z0: 1, z1: 7 }],
@@ -32,7 +32,7 @@
         { id: 'f2dry', x0: -4, x1: 4, z0: 55, z1: 58, tide: true }],
       doors: [{ id: 'mIris', x: -7, z: 30, axis: 'x', half: 3, lock: 'iris' }, { id: 'mVesper', x: 4, z: 4, axis: 'x', half: 3, lock: 'vesper' }], chests: [{ id: 'mIrisC', x: -11.4, z: 30, give: 'mate', mate: 'iris' }, { id: 'mVesperC', x: 8.4, z: 4, give: 'mate', mate: 'vesper' }, { id: 'f2eye', x: 18.4, z: 32.4, give: 'compass' }, { id: 'f2tide', x: 0, z: 52.6, give: 'tide', hidden: true }, { id: 'f2spark', x: -5.6, z: 34.6, give: 'spark' }],
       fights: [{ room: 'orchard', foes: [['gull', -3, 30], ['gull', 3, 31], ['gull', 0, 34]] }, { room: 'glass', foes: [['warden', 15, 30]] }, { room: 'captain', after: z => z > 42, boss: true, foes: [['captain', 0, 50]] }],
-      springs: [[0, 2.4], [0, 41]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 0, at: [16, 40], label: 'GO DOWN the stair' }, { x: 0, z: 63.6, to: 2, label: 'GO UP into the library' }] },
+      springs: [[0, 2.4], [0, 41]], start: [0, 4.2, 0], stairs: [{ x: 0, z: 0.8, to: 0, at: [16, 40], label: 'GO DOWN the stair' }, { x: 0, z: 63.6, to: 2, label: 'GO UP into the library' }] },
     // the third floor: shelves under water-light. A walkway over two drops (wash the wardens off it with the Tide); a
     // reading room behind a water-wheel only a Tide stroke turns; the map room and its key; the seal vault behind a
     // shell door, its dry channel to fill; and north of the atrium, the great door the Drowned Lord's seal opens.
@@ -46,13 +46,13 @@
       chests: [{ id: 'f3pearl', x: -19.5, z: 43.4, give: 'pearl' }, { id: 'f3lore', x: -19.5, z: 34.6, give: 'lore', lore: 'f3' }, { id: 'f3key', x: 17.4, z: 42.4, give: 'key' }, { id: 'f3seal', x: 27.4, z: 39, give: 'seal' }, { id: 'f3spark', x: -8, z: 28.4, give: 'spark' }, { id: 'mThaneC', x: 13.4, z: 49.4, give: 'mate', mate: 'thane' }],
       fights: [{ room: 'stacks', after: z => z > 13, foes: [['warden', 0, 19], ['warden', 0, 23], ['warden', 0, 27]], tip: 'They come along the walkway in a line. Turn side-on and {paint} a Tide stroke across it: the water carries them off into the drop.' },
         { room: 'maptable', foes: [['gull', 12, 37], ['gull', 16, 41], ['warden', 14, 39]] }],
-      springs: [[0, 2.4], [-5, 45]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 1, at: [0, 61.6], label: 'GO DOWN the stair' }, { x: 0, z: 55.4, to: 3, label: 'GO UP to the throne' }] },
+      springs: [[0, 2.4], [-5, 45]], start: [0, 4.2, 0], stairs: [{ x: 0, z: 0.8, to: 1, at: [0, 61.6], label: 'GO DOWN the stair' }, { x: 0, z: 55.4, to: 3, label: 'GO UP to the throne' }] },
     // the top: the throne in the clouds, and the one who sits in it
     { name: 'THE THRONE IN THE CLOUDS', sub: 'The Hanging Vault, the top', col: '#4a4a6a', water: '#0c1c30', throne: true,
       rooms: [{ id: 'landing', x0: -4, x1: 4, z0: 0, z1: 8 }, { id: 'throne', x0: -13, x1: 13, z0: 8, z1: 34 }, { id: 'mCaelum', x0: -12, x1: -4, z0: 1, z1: 7 }],
       gaps: [], doors: [{ id: 'mCaelum', x: -4, z: 4, axis: 'x', half: 3, lock: 'caelum' }], chests: [{ id: 'mCaelumC', x: -10.4, z: 4, give: 'mate', mate: 'caelum' }],
       fights: [{ room: 'throne', after: z => z > 11, boss: true, foes: [['tidecaller', 0, 27]] }],
-      springs: [[2.6, 3.4]], start: [0, 1.6, 0], stairs: [{ x: 0, z: 0.8, to: 2, at: [0, 53.6], label: 'GO DOWN the stair' }] } ];
+      springs: [[2.6, 3.4]], start: [0, 4.2, 0], stairs: [{ x: 0, z: 0.8, to: 2, at: [0, 53.6], label: 'GO DOWN the stair' }] } ];
   Vt.FLOORS = FLOORS;
   const fx = n => X0 + n * DX;
   const save = () => S.save.get().vault || {}; const put = (k, v) => { const s = save(); s[k] = v; S.save.put('vault', s); };
@@ -106,6 +106,18 @@
     for (const g of F.gaps) {
       const w = g.x1 - g.x0, d = g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2;
       const sea = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: F.water, fog: false })); sea.rotation.x = -Math.PI / 2; add(sea, cx, -2.4, cz);
+      // a low stone balustrade along every edge she cannot cross, open only where a bridge can be painted (dry channels get a kerb)
+      { const rail = (x0, z0, x1, z1, gap) => { const len = Math.hypot(x1 - x0, z1 - z0); if (len < 0.3) return; const ux = (x1 - x0) / len, uz = (z1 - z0) / len;
+          const segs = gap ? [[0, gap[0]], [gap[1], len]] : [[0, len]];
+          for (const [a0, a1] of segs) { const L = a1 - a0; if (L < 0.25) continue; const mx = x0 + ux * (a0 + L / 2), mz = z0 + uz * (a0 + L / 2);
+            if (g.tide) { const kb = M(new THREE.BoxGeometry(Math.abs(ux) > 0.5 ? L : 0.3, 0.16, Math.abs(ux) > 0.5 ? 0.3 : L), '#8a8098', { inkW: 0.4 }); add(kb, mx, 0.08, mz); continue; }
+            const top = M(new THREE.BoxGeometry(Math.abs(ux) > 0.5 ? L : 0.22, 0.12, Math.abs(ux) > 0.5 ? 0.22 : L), '#d8d0e0', { inkW: 0.5 }); add(top, mx, 0.62, mz);
+            const base = M(new THREE.BoxGeometry(Math.abs(ux) > 0.5 ? L : 0.3, 0.14, Math.abs(ux) > 0.5 ? 0.3 : L), '#a8a0b8', { ink: false }); add(base, mx, 0.07, mz);
+            for (let t = a0 + 0.3; t < a1 - 0.1; t += 0.55) { const po = M(new THREE.CylinderGeometry(0.06, 0.08, 0.5, 6), '#c8c0d8', { ink: false }); add(po, x0 + ux * t, 0.32, z0 + uz * t); } } };
+        const br = g.bridge, open = (lo, hi) => br ? [br[0] - lo - 0.05, br[1] - lo + 0.05] : null;
+        if (g.pit) { rail(g.x0, g.z0, g.x1, g.z0); rail(g.x0, g.z1, g.x1, g.z1); rail(g.x0, g.z0, g.x0, g.z1); rail(g.x1, g.z0, g.x1, g.z1); }
+        else if (g.axis === 'x') { rail(g.x0, g.z0, g.x0, g.z1, open(g.z0)); rail(g.x1, g.z0, g.x1, g.z1, open(g.z0)); }
+        else { rail(g.x0, g.z0, g.x1, g.z0, open(g.x0)); rail(g.x0, g.z1, g.x1, g.z1, open(g.x0)); } }
       for (const [ex, ez, ew, ed] of [[cx, g.z0, w, 0.25], [cx, g.z1, w, 0.25]]) { if (g.axis === 'x') continue; const lip = M(new THREE.BoxGeometry(ew, 0.3, ed), '#2a2a3a', { ink: false }); add(lip, ex, -0.15, ez); }
       const G = B.gaps[g.id] = {};
       if (g.bridge) { const bw = g.bridge[1] - g.bridge[0], m = new THREE.Mesh(new THREE.PlaneGeometry(g.axis === 'x' ? w : bw, g.axis === 'x' ? bw : d), new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -233,17 +245,28 @@
   async function takeStair(n, st) {
     if (st.to >= FLOORS.length) { await S.ui.say('narr', 'The stair goes on up, into the dark of the library. (The Vault\'s higher floors are still being built.)'); return; }
     await S.ui.fade(true); Vt.clearFoes(); Vt.enter(st.to, st.at ? [st.at[0], st.at[1], Math.PI] : null); await S.ui.fade(false); }
-  Vt.clearFoes = function () { for (const w of A().wolves) if (w.vault && !w.gone) { w.dead = true; w.gone = true; S.gfx.scene.remove(w.g); if (w.shards) w.shards.forEach(s => S.gfx.scene.remove(s.m)); } Vt.foes = []; Vt.sealed = null; };
+  Vt.clearFoes = function () { for (const w of A().wolves) if (w.vault && !w.gone) { w.dead = true; w.gone = true; S.gfx.scene.remove(w.g); if (w.shards) w.shards.forEach(s => S.gfx.scene.remove(s.m)); } Vt.foes = []; Vt.sealed = null; sealLook(0, null); };
 
   // ---------------------------------------------------------------- fights: the room shuts until they are down
   function roomOf(n, lx, z) { return FLOORS[n].rooms.find(r => inRect(r, lx, z, 0.4)); }
+  // a sealed room's ways out: curtains of seawater rising across each opening (so the wall she meets is one she can see)
+  function sealLook(n, r) {
+    for (const m of Vt.curtains || []) S.gfx.scene.remove(m); Vt.curtains = []; if (!r) return; const F = FLOORS[n], OX = fx(n);
+    const mat = new THREE.MeshBasicMaterial({ color: '#6ab8e8', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    for (const o of F.rooms.concat(F.gaps)) { if (o === r) continue;
+      for (const [ax, at] of [['z', r.z0], ['z', r.z1], ['x', r.x0], ['x', r.x1]]) {
+        const touch = ax === 'z' ? (o.z0 <= at + 0.05 && o.z1 >= at - 0.05) : (o.x0 <= at + 0.05 && o.x1 >= at - 0.05); if (!touch) continue;
+        const lo = Math.max(ax === 'z' ? r.x0 : r.z0, ax === 'z' ? o.x0 : o.z0), hi = Math.min(ax === 'z' ? r.x1 : r.z1, ax === 'z' ? o.x1 : o.z1); if (hi - lo < 0.4) continue;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(hi - lo, 3.4, 1, 6), mat); m.position.set(OX + (ax === 'z' ? (lo + hi) / 2 : at), 1.7, ax === 'z' ? at : (lo + hi) / 2); if (ax === 'x') m.rotation.y = Math.PI / 2; S.gfx.scene.add(m); Vt.curtains.push(m); } }
+    S.fx.burst(V(OX + (r.x0 + r.x1) / 2, 0.5, (r.z0 + r.z1) / 2), ['#6ab8e8', '#ffffff'], 30, 4, 0.3, { up: 3, life: 0.8, grav: 5 });
+  }
   function fightTick() {
     const p = A().player, n = Vt.floor, F = FLOORS[n], lx = p.pos.x - fx(n);
-    if (Vt.sealed) { const live = Vt.foes.filter(w => !w.dead); if (!live.length) { setFlag('won', Vt.sealed.id); Vt.sealed = null; S.audio.sfx('chime'); S.ui.toast('The water falls away from the doors.'); S.ui.boss(null); Vt.cp();
+    if (Vt.sealed) { const live = Vt.foes.filter(w => !w.dead); if (!live.length) { setFlag('won', Vt.sealed.id); Vt.sealed = null; sealLook(n, null); S.audio.sfx('chime'); S.ui.toast('The water falls away from the doors.'); S.ui.boss(null); Vt.cp();
         if (Vt.sealedRoom === 'throne') { Vt.thingsFor(n); S.ui.goal(goalText()); }
         if (Vt.sealedRoom === 'captain') { setFlag('revealed', 'f2tide'); const c = Vt.built[1].chests.f2tide; if (c) { c.visible = true; S.fx.burst(c.position.clone().setY(1), ['#6ab8e8', '#ffffff'], 30, 3, 0.25, { life: 1 }); } Vt.thingsFor(n); S.ui.goal('A chest, where the Captain stood'); } } return; }
     F.fights.forEach((f, i) => { const id = n + ':' + i; if (flag('won', id)) return; const r = F.rooms.find(q => q.id === f.room); if (!r || !inRect(r, lx, p.pos.z, 0.6) || (f.after && !f.after(p.pos.z))) return;
-      Vt.sealed = { n, r, id }; Vt.sealedRoom = f.room; if (f.tip) S.ui.tip(f.tip, 6500); Vt.foes = f.foes.map(([k, x, z]) => spawn(k, fx(n) + x, z)); S.audio.sfx('rumble'); S.ui.toast(f.boss ? 'The water rises across the doors. Something big turns to look at her.' : 'The water rises across the doors.'); });
+      Vt.sealed = { n, r, id }; Vt.sealedRoom = f.room; sealLook(n, r); if (f.tip) S.ui.tip(f.tip, 6500); Vt.foes = f.foes.map(([k, x, z]) => spawn(k, fx(n) + x, z)); S.audio.sfx('rumble'); S.ui.toast(f.boss ? 'The water rises across the doors. Something big turns to look at her.' : 'The water rises across the doors.'); });
   }
 
   // ---------------------------------------------------------------- the drowned wardens (and their captain): armour full of seawater
@@ -404,6 +427,7 @@
       if (Math.random() < dt * 30) S.fx.mote(V(s.x + s.dx * Math.random() * s.len, 0.15, s.z + s.dz * Math.random() * s.len), '#9fe8ff', 0.15, 0.6);
       if (p.control && !p.air && onStream(s, p.pos.x, p.pos.z)) { const nx = p.pos.x + s.dx * 7 * dt, nz = p.pos.z + s.dz * 7 * dt; if (!Vt.blocked(nx, nz)) { p.pos.x = nx; p.pos.z = nz; } } }   // she rides it
     for (const s of Vt.streams.filter(q => q.t >= q.life)) S.gfx.scene.remove(s.m); Vt.streams = Vt.streams.filter(q => q.t < q.life);
+    for (const m of Vt.curtains || []) { m.material.opacity = 0.42 + 0.12 * Math.sin(S.now * 3); if (Math.random() < dt * 8) S.fx.mote(V(m.position.x + (Math.random() - 0.5) * 2, 3.2, m.position.z), '#9fe8ff', 0.3, 0.7); }
     fightTick();
   };
 
