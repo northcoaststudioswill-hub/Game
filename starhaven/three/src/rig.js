@@ -645,23 +645,25 @@
           for (let i = 1; i < n; i++) for (const v of [this.p[i], this.q[i]]) { const x = v.x - rx, z = v.z - rz; v.x = rx + x * cs + z * sn; v.z = rz - x * sn + z * cs; } } }
       this.yw = yw; }
     this.p[0].copy(root); this.q[0].copy(root);
+    if (this.behind == null) this.behind = this.rest[n - 1].z < -0.02 && this.rest[n - 1].y < 0;
+    const BK = this.behind;   // a braid or tail down her back: stiffer, calmer, kept to its own space (the compromise: no snagging, a little clip where it cannot be seen)
     for (let i = 1; i < n; i++) {
-      const p = this.p[i], q = this.q[i]; _v.subVectors(p, q).multiplyScalar(damp); q.copy(p); p.add(_v); p.y += g;
+      const p = this.p[i], q = this.q[i]; _v.subVectors(p, q).multiplyScalar(BK ? Math.min(damp, 0.86) : damp); q.copy(p); p.add(_v); p.y += g;
       { const wd = (o.wind || 0) + 0.25 * (i / this.n); p.x += Math.sin(S.now * 1.3 + i + this.ph) * wd * dt * 0.02; p.z += Math.cos(S.now * 0.9 + i * 0.7 + this.ph) * wd * dt * 0.02; }   /* a light breeze, always, more toward the tips */
-      const st = (o.stiff == null ? 0.35 : o.stiff) * Math.pow(1 - i / n, o.stiffFall || 1.2) + (o.hold || 0.02);   // keep the style, stiffer near the root
+      const st = (o.stiff == null ? 0.35 : o.stiff) * Math.pow(1 - i / n, o.stiffFall || 1.2) + (o.hold || 0.02) + (BK ? 0.06 : 0);   // keep the style, stiffer near the root
       _t.copy(this.rest[i]).applyMatrix4(M4); p.lerp(_t, Math.min(1, st + ac * 0.28));
     }
     for (let it = 0; it < 2; it++) for (let i = 1; i < n; i++) {   // lengths, and the skull
       const a = this.p[i - 1], b = this.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, this.seg / d);
       _v.subVectors(b, hcW); const dd = _v.length(); if (dd < hr) b.copy(hcW).addScaledVector(_v, hr / (dd || 1));
     }
-    if (body) for (let i = 2; i < n; i++) { const b = this.p[i]; for (const C of body) { _v.subVectors(b, C.c); const dd = _v.length(); if (dd < C.r) b.copy(C.c).addScaledVector(_v, C.r / (dd || 1)); } }   // over her shoulders, collar, scarf and chest, never through them
+    if (body) for (let i = 2; i < n; i++) { const b = this.p[i]; for (const C of body) { _v.subVectors(b, C.c); const dd = _v.length(); if (dd < C.r) { const k = BK ? 0.45 : 1; b.addScaledVector(_v, (C.r / (dd || 1) - 1) * k); } } }   /* a back braid is only nudged off her shoulders, never shoved (shoves from several sides were what trapped it) */   // over her shoulders, collar, scarf and chest, never through them
     // a braid or tail that hangs down her back stays at her back: it may swing out to the side and lift as she runs, but never
     // round past her shoulders to her front, where the collar and the shoulders would catch it and hold it there
-    if (this.behind == null) this.behind = this.rest[n - 1].z < -0.02 && this.rest[n - 1].y < 0;
     if (this.behind) { const sp = this.J.spine.matrixWorld.elements; _s.set(sp[8], sp[9], sp[10]).normalize(); _u.setFromMatrixPosition(this.J.neck.matrixWorld);
-      for (let i = 2; i < n; i++) { const b = this.p[i]; if (b.y > _u.y + 0.02) continue; const d = _t.subVectors(b, _u).dot(_s), lim = -0.05 - 0.02 * (i / n); if (d > lim) { b.addScaledVector(_s, lim - d); this.q[i].addScaledVector(_s, (lim - d) * 0.6); } } }
-    if (this.J.back && n > 3 && Math.abs(this.J.spine.rotation.y) < 0.45) backLayer(this.J, this.p, 2, 'hair');   // her back, under her hair; not when she is twisted side-on under her head (the bow): then it lies beside her head and flings the braids round
+      for (let i = 2; i < n; i++) { const b = this.p[i]; if (b.y > _u.y + 0.02) continue; const d = _t.subVectors(b, _u).dot(_s), lim = -0.1 - 0.02 * (i / n); if (d > lim) { b.addScaledVector(_s, lim - d); this.q[i].addScaledVector(_s, (lim - d) * 0.6); } }   // one smooth surface: her back, from the neck down
+      for (let i = 2; i < n; i++) { const b = this.p[i]; _t.copy(this.rest[i]).applyMatrix4(M4); _v.subVectors(b, _t); const lim = this.seg * i * 0.65, dd = _v.length(); if (dd > lim) b.copy(_t).addScaledVector(_v, lim / dd); } }   // and a cone round where it hangs: it swings, it cannot wrap or spin
+    if (this.J.back && n > 3 && !this.behind && Math.abs(this.J.spine.rotation.y) < 0.45) backLayer(this.J, this.p, 2, 'hair');   // her back, under her hair; not when she is twisted side-on under her head (the bow): then it lies beside her head and flings the braids round
     // the tube, written in the head's own space
     _mi.copy(M4).invert(); const pos = this.geo.attributes.position, rad = o.radial || 6, w0 = o.w0, w1 = o.w1 == null ? o.w0 * 0.15 : o.w1, flat = o.flat || 0.45;
     for (let i = 0; i < n; i++) {
@@ -963,10 +965,10 @@
     // ---- her body's own moments: a ready crouch with the daggers out, a push-off, braking steps, a landing, a recovery
     if (fig.isPlayer) {
       const dv = sp - (st.spPrev || 0); st.spPrev = sp;
-      if (dv / Math.max(dt, 1e-3) < -14 && (st.spPeak || 0) > 4) { if (!(st.brake > 0)) { const f = fig.group.position, yw = fig.group.rotation.y; S.fx.burst(new THREE.Vector3(f.x + Math.sin(yw) * 0.3, f.y + 0.06, f.z + Math.cos(yw) * 0.3), ['#ffffff', '#e8ecff'], 10, 2.2, 0.14, { up: 1.2, life: 0.5, grav: 4, dir: new THREE.Vector3(Math.sin(yw), 0, Math.cos(yw)) }); S.audio.sfx('roll'); } st.brake = 0.32; }   /* the skid throws up a puff */ if (sp > 4) st.spPeak = sp; else if (!moving) st.spPeak = 0;
+      if (dv / Math.max(dt, 1e-3) < -14 && (st.spPeak || 0) > 4 && sp < 2.4) {   /* stopping, not a turn (a hard turn dips her speed too; that was rocking her back and forth like a drunk) */ if (!(st.brake > 0)) { const f = fig.group.position, yw = fig.group.rotation.y; S.fx.burst(new THREE.Vector3(f.x + Math.sin(yw) * 0.3, f.y + 0.06, f.z + Math.cos(yw) * 0.3), ['#ffffff', '#e8ecff'], 10, 2.2, 0.14, { up: 1.2, life: 0.5, grav: 4, dir: new THREE.Vector3(Math.sin(yw), 0, Math.cos(yw)) }); S.audio.sfx('roll'); } st.brake = 0.32; }   /* the skid throws up a puff */ if (sp > 4) st.spPeak = sp; else if (!moving) st.spPeak = 0;
       if (moving && (st.wasStill || 0) > 0.25 && sp < 2) st.push = 0.22; st.wasStill = moving ? 0 : (st.wasStill || 0) + dt;
-      if (st.brake > 0) { st.brake -= dt; const k = st.brake / 0.32; set('hipR', -0.55 * k); set('kneeR', 0.25 * k); set('hipL', 0.35 * k); set('kneeL', 0.7 * k); set('spine', -0.2 * k); set('shR', -0.6 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.6 * k); lean -= 0.18 * k; bob -= 0.04 * H * k; }   // she digs in and stops
-      if (st.push > 0) { st.push -= dt; lean += 0.08 * (st.push / 0.22); }   // and pushes off
+      if (st.brake > 0) { st.brake -= dt; const k = Math.sin(S.clamp(st.brake / 0.32, 0, 1) * Math.PI);   /* eased in and out: she settles, she does not rock */ set('hipR', -0.35 * k); set('kneeR', 0.2 * k); set('hipL', 0.2 * k); set('kneeL', 0.4 * k); set('spine', -0.08 * k); set('shR', -0.3 * k, 0, -0.3 * k); set('shL', -0.2 * k, 0, 0.35 * k); lean -= 0.07 * k; bob -= 0.025 * H * k; }   // she digs in and stops
+      if (st.push > 0) { st.push -= dt; lean += 0.05 * Math.sin((st.push / 0.22) * Math.PI); }   // and pushes off
       { const tk = !moving && (a.mode === 'idle' || !a.mode) && Math.abs(yr) > 1.2 ? 1 : 0; st.turnK = S.damp(st.turnK || 0, tk, tk ? 14 : 6, dt); if (tk) st.turnS = Math.sign(yr);   // turning on the spot: the head and eyes lead, the chest follows, the hips last, a little dip as her weight goes over
         const q = st.turnK, sd = st.turnS || 1; if (q > 0.02) { set('neck', 0, sd * 0.45 * q, 0); set('spine', 0.04 * q, sd * 0.22 * q, 0); set('chest', 0, sd * 0.12 * q, 0); set('hips', 0, -sd * 0.08 * q, 0); set('kneeR', 0.2 * q); set('kneeL', 0.2 * q); bob -= 0.015 * H * q; st.look = [sd * 0.6 * q, 0]; } }
       if (a.pivot > 0) { const k = a.pivot; set('hipL', -0.4 * k); set('kneeL', 0.6 * k); set('hipR', 0.3 * k); set('kneeR', 0.35 * k); set('spine', 0, 0.45 * k * (a.pivotDir || 1), 0); set('shR', -0.3 * k, 0, -0.6 * k); set('shL', 0.2 * k, 0, 0.5 * k); lean -= 0.1 * k; bob -= 0.035 * H * k; }   // a sharp reversal: a planted foot, the body turning over it
