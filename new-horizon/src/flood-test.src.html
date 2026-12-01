@@ -682,7 +682,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var traits = r.traits.slice();
       if (r.panicChance && Math.random() < r.panicChance) traits = traits.filter(function (t) { return t !== 'calm'; }).concat(['panic']);
       var need = (RUN.cast || {})[r.id]; if (need === 'hurt' && traits.indexOf('injured') < 0) traits = traits.concat(['injured']); if (need === 'panic') traits = traits.filter(function (t) { return t !== 'calm'; }).concat(['panic']);
-      out.push(Object.assign(NH_PEOPLE.fromRoster(r), { id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped' && RUN.ayaTrapped, startGo: r.start === 'go', story: r.story, secret: r.secret, group: r.group, vary: { spd: 0.86 + Math.random() * 0.28, rate: 0.9 + Math.random() * 0.2, lean: (Math.random() - 0.5) * 0.08, react: Math.random() * 0.35 }, director: ['otto', 'ruth', 'neve', 'kit'].indexOf(r.id) >= 0 }));
+      out.push(Object.assign(NH_PEOPLE.fromRoster(r), { avatar: window.NH_CROWD_DATA ? CROWD_MAP[r.id] : undefined, id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped' && RUN.ayaTrapped, startGo: r.start === 'go', story: r.story, secret: r.secret, group: r.group, vary: { spd: 0.86 + Math.random() * 0.28, rate: 0.9 + Math.random() * 0.2, lean: (Math.random() - 0.5) * 0.08, react: Math.random() * 0.35 }, director: ['otto', 'ruth', 'neve', 'kit'].indexOf(r.id) >= 0 }));
     });
     // the lost child of the night has been separated from their family, somewhere else on the ship
     out.forEach(function (o) { if ((RUN.cast || {})[o.id] !== 'lost') return; var dks = ['B', 'C', 'D'].filter(function (k) { return k !== o.deck; }), dk = dks[Math.floor(Math.random() * dks.length)], cs = DECKS[dk].cors, c = cs[Math.floor(Math.random() * cs.length)]; o.deck = dk; o.x = c[0] + 1 + Math.random() * Math.max(0.5, c[2] - 2); o.z = c[1] + c[3] / 2; o.lostFrom = o.leader; o.leader = null; BARKS[o.id] = 'I can\'t find my ' + (o.lostFrom ? 'family' : 'mama') + '! Where are they?'; o.traits = o.traits.concat(['panic']); });
@@ -1657,7 +1657,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.lurch = 0; G.lurchT = null; G.helpLog = [];
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
-    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); placeProps(); placeBombs(); nightSetup(); placeAirs(); applyDiff(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
+    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); placeProps(); placeBombs(); nightSetup(); placeAirs(); applyDiff(); crowdAttach(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
     if (TUT) setupDrill();
     else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -2645,7 +2645,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (outD > 1.9 && Math.random() < dt * 0.05) burstCabin(cd, false);
     });
     ORDER.forEach(function (k) { var U = DECKS[k].holdU; if (!U) return; for (var j = hi[k] || 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); });
-    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); bombsTick(dt); nightTick(dt); inflowTick(dt); airsTick(dt); directorTick(dt); jetsTick(dt); ceilingTick(dt);
+    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); bombsTick(dt); nightTick(dt); inflowTick(dt); airsTick(dt); if ((G.lodT = (G.lodT || 0) - dt) <= 0) { G.lodT = 0.4; crowdLod(); } directorTick(dt); jetsTick(dt); ceilingTick(dt);
   }
   // ---- the rising room
   function rrTick(dt) {
@@ -3345,6 +3345,28 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var E = G.ezra; AIRS.forEach(function (a) { if (a.dk !== E.deck) return; var d = depthAt(a.dk, a.x, G.t, a.z), under = d > 1.5; a.ring.material.opacity = under ? 0.35 + Math.sin(G.t * 4 + a.x) * 0.1 : 0;
       if (under && Math.random() < dt * 6) splash(a.dk, a.x + (Math.random() - 0.5), a.z + (Math.random() - 0.5), 2, 0.2);
       if (under && Math.hypot(E.x - a.x, E.z - a.z) < a.r) { if (!a.used) { a.used = true; G.checkpoint = { deck: a.dk, x: a.x, z: a.z, label: 'an air pocket' }; think(['Air. A pocket of air. Breathe. BREATHE.', 'Face against the ceiling. There\'s air up here.'][Math.floor(Math.random() * 2)], true); gasp(); } } });
+  }
+
+
+  // ================= THE CROWD'S REALISTIC BODIES =================
+  // Fifteen base bodies (Rocketbox, MIT) shared across the 60 aboard, loaded in the background so the night starts at
+  // once. Close to the camera a person is their realistic body; further off they drop back to the light procedural one.
+  var CROWD_MAP = { merriam: 'f_gown', liora: 'f_gown', augustin: 'm_elder', juniper: 'c_girl1', silas: 'm_suit', isolde: 'f_gown', paolo: 'm_suit', viktor: 'm_suit',
+    tomas: 'm_settler', ines: 'f_jacket', hadley: 'm_elder', benedikt: 'm_settler', edda: 'f_cargo', aya: 'c_girl2', delia: 'f_cardigan', asher: 'm_denim', tova: 'f_cardigan', rosa: 'f_jacket', ruby: 'c_girl1', ansel: 'm_flannel', leah: 'f_cardigan', eli: 'm_denim',
+    wen: 'f_cargo', pell: 'm_denim', amos: 'm_work', marisol: 'f_nurse', kofi: 'm_dark', nia: 'f_cargo', ivo: 'm_flannel', talia: 'f_jacket', samir: 'm_work', greta: 'f_cardigan', luca: 'm_denim', amani: 'f_jacket', hugo: 'm_settler', priya: 'f_cargo', jonah: 'm_flannel', esi: 'f_nurse', tomasz: 'm_work', rhea: 'f_jacket',
+    idris: 'm_dark', samira: 'f_cardigan', nadia: 'c_girl2', mei: 'f_jacket', kai: 'c_boy1', teodor: 'm_elder', bao: 'm_elder', zuri: 'f_cargo', aleks: 'm_denim', mira: 'f_cargo',
+    ruth: 'f_cardigan', amara: 'f_nurse', otto: 'm_suit', rafael: 'm_work', abel: 'm_elder', renaud: 'm_suit', sunniva: 'f_jacket', kit: 'm_settler', halvard: 'm_work', neve: 'f_cargo' };
+  function crowdAttach() {
+    if (!window.NH_CROWD_DATA || !G || !window.NH_AVATAR) return; window.NH_AVATARS = window.NH_AVATARS || {};
+    Object.keys(NH_CROWD_DATA).forEach(function (k) { if (!NH_AVATARS[k]) NH_AVATARS[k] = NH_CROWD_DATA[k]; });
+    var i = 0; G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; i++; setTimeout(function () { if (!e.m.avatar) try { NH_AVATAR.attach(e.m, NH_AVATARS[b]); NH_AVATAR.setOn(e.m, false); } catch (err) {} }, i * 30); });
+  }
+  window.NH_CROWD_READY = function () { crowdAttach(); };
+  // near: realistic; far: light. Fewer of them on the lower graphics tiers.
+  function crowdLod() {
+    if (!G || !window.NH_AVATAR) return; var E = G.ezra, R = [7, 11, 16, 24][NH_GFX.tier] || 11, n = 0, cap = [6, 10, 16, 30][NH_GFX.tier] || 10;
+    G.ents.map(function (e) { return [e, e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 99]; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (pr) {
+      var e = pr[0]; if (!e.m.avatar || e.family) return; var want = pr[1] < (e.m.avatar.on ? R + 2 : R) && n < cap && alive(e); if (want) n++; NH_AVATAR.setOn(e.m, want); });
   }
 
   // ================= CALLS FOR HELP: constant pressure =================
@@ -4344,7 +4366,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!swimming && !e.carried && !e.m.rd && d > 0.3 && !(isE && (G.hold || G.drag || G.lift || E.shoulder))) wadePose(m, e, sp, d, t);
       if (isE) depthHud(Math.max(0, d), swimming);
       NH_PEOPLE.tired(m, e.tired || 0, t); NH_PEOPLE.wear(m, e.soot || 0, e.oil || 0);
-      if (m.avatar) m.loco = { t: performance.now() / 1000, ok: !swimming && !m.rd && !e.gettingUp && !e.act && !e.carried && !(isE && (G.vault || E.shoulder || E.carrying || G.towing || E.hang || E.onHold || (G.holdK || 0) > 0.1 || E.swingT > 0 || G.hold || G.drag || G.lift || G.pick)) && !(d > 0.3), speed: sp, limp: !!m.limpOn || has(e, 'injured'), crouch: isE && !!G.crouch, scared: e.exKind === 'fear', tired: (e.tired || 0) > 0.5 };
+      if (m.avatar) m.loco = { t: performance.now() / 1000, ok: !swimming && !m.rd && !e.gettingUp && !e.act && !e.carried && !(isE && (G.vault || E.shoulder || E.carrying || G.towing || E.hang || E.onHold || (G.holdK || 0) > 0.1 || E.swingT > 0 || G.hold || G.drag || G.lift || G.pick)) && !(d > 0.3), speed: sp, limp: !!m.limpOn || has(e, 'injured'), crouch: isE && !!G.crouch, scared: e.exKind === 'fear', tired: (e.tired || 0) > 0.5, cough: (e.coughT || 0) > 0.3, stagger: isE && (G.waking || (G.earT || 0) > 3) };
       NH_PEOPLE.smooth(m, dt, sp > 1.5 ? 22 : 12); NH_ANIM.end(m);
       if (m.wetK > 0.4 && !swimming && d < 0.4 && dist(e, E) < 8 && Math.random() < dt * 9 * m.wetK) dripFrom(e);
       if (dist(e, E) < 7 && !swimming) { if (isE) { if (focus) NH_PEOPLE.look(m, focus.x, focus.z, 0.8); } else if (e.state !== 'panic') NH_PEOPLE.look(m, E.x, E.z, e.state === 'follow' || e === focus ? 1 : 0.5); }
@@ -4841,6 +4863,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.earT = secs;
   }
   $('startBtn').addEventListener('click', start);
+  setTimeout(function () { var tc = null; try { tc = localStorage.getItem('nh.testCrowd'); if (localStorage.getItem('nh.testSink') && !tc) return; } catch (e) {} if (TUT) return; var sc = document.createElement('script'); sc.src = 'crowd-avatars.js'; sc.async = true; document.body.appendChild(sc); }, 1500);
   var prev = performance.now();
   // ---- adaptive resolution: hold ~50+ fps on slower machines
   // graphics tier: guessed from the device, then tuned live by frame rate (NH_GFX in post.js); Options can pin it

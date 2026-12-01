@@ -11,6 +11,8 @@
   var T = root.THREE;
   function dec(b64, Type) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Type(u.buffer); }
   var TEXC = {};
+  // 16-bit quantised attributes (the crowd's slimmed models): q / 65535 between the stored min and max per component
+  function deq(b64, r, n) { var q = dec(b64, Uint16Array), out = new Float32Array(q.length); for (var i = 0; i < q.length; i++) { var c = i % n; out[i] = r[c] + q[i] / 65535 * (r[n + c] - r[c]); } return out; }
   function tex(url, srgb) { if (!url) return null; if (TEXC[url]) return TEXC[url]; var img = new Image(), t = new T.Texture(img); img.onload = function () { t.needsUpdate = true; }; img.src = url; if (srgb && T.sRGBEncoding) t.encoding = T.sRGBEncoding; t.flipY = true; return TEXC[url] = t; }
 
   // driver joint (rig.js names) for each avatar bone, and the child each one points at (for the rest-pose match)
@@ -41,18 +43,20 @@
   var ALIAS = { AK_09_EyeBlinkLeft: 'BlinkL', AK_10_EyeBlinkRight: 'BlinkR', AK_03_BrowInnerUp: 'BrowInnerUp', AK_01_BrowDownLeft: 'BrowDownL', AK_02_BrowDownRight: 'BrowDownR', AK_04_BrowOuterUpLeft: 'BrowOuterUpL', AK_05_BrowOuterUpRight: 'BrowOuterUpR', AK_21_EyeWideLeft: 'EyeWideL', AK_22_EyeWideRight: 'EyeWideR', AK_19_EyeSquintLeft: 'EyeSquintL', AK_20_EyeSquintRight: 'EyeSquintR', AK_25_JawOpen: 'JawOpen', AK_44_MouthSmileLeft: 'MouthSmileL', AK_45_MouthSmileRight: 'MouthSmileR', AK_30_MouthFrownLeft: 'MouthFrownL', AK_31_MouthFrownRight: 'MouthFrownR', AK_46_MouthStretchLeft: 'MouthStretchL', AK_47_MouthStretchRight: 'MouthStretchR', AK_07_CheekSquintLeft: 'CheekSquintL', AK_08_CheekSquintRight: 'CheekSquintR', AA_VI_10_aa: 'VisAA', AA_VI_13_O: 'VisO', AA_VI_01_PP: 'VisPP' };
 
   function build(A) {
-    var M = A.meta, D = A.data, nv = M.nv;
-    var g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(dec(D.pos, Float32Array), 3));
+    var M = A.meta, D = A.data, nv = M.nv, C = A._shared;
+    var g = C ? C.g : new T.BufferGeometry(), dict = C ? C.dict : {};
+    if (!C) {
+    g.setAttribute('position', new T.BufferAttribute(D.posQ ? deq(D.posQ, D.pq, 3) : dec(D.pos, Float32Array), 3));
     var n8 = dec(D.n8, Int8Array), nf = new Float32Array(n8.length); for (var i = 0; i < n8.length; i++) nf[i] = n8[i] / 127; g.setAttribute('normal', new T.BufferAttribute(nf, 3));
-    g.setAttribute('uv', new T.BufferAttribute(dec(D.uv, Float32Array), 2));
+    g.setAttribute('uv', new T.BufferAttribute(D.uvQ ? deq(D.uvQ, D.uq, 2) : dec(D.uv, Float32Array), 2));
     var si = dec(D.si, Uint8Array), sw = dec(D.sw, Uint8Array), swf = new Float32Array(sw.length); for (i = 0; i < sw.length; i++) swf[i] = sw[i] / 255;
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(swf, 4));
     g.setIndex(new T.BufferAttribute(D.ix32 ? dec(D.ix, Uint32Array) : dec(D.ix, Uint16Array), 1));
     M.groups.forEach(function (gr) { g.addGroup(gr[0], gr[1], gr[2]); });
-    var dict = {}; g.morphAttributes.position = A.morphs.map(function (mo, k) { var arr = new Float32Array(nv * 3), ids = dec(mo.ids, Uint32Array), d = dec(mo.d, Float32Array); for (var j = 0; j < ids.length; j++) { arr[ids[j] * 3] = d[j * 3]; arr[ids[j] * 3 + 1] = d[j * 3 + 1]; arr[ids[j] * 3 + 2] = d[j * 3 + 2]; } dict[ALIAS[mo.name] || mo.name] = k; return new T.BufferAttribute(arr, 3); });
+    g.morphAttributes.position = A.morphs.map(function (mo, k) { var arr = new Float32Array(nv * 3), ids = dec(mo.ids, Uint32Array), d = dec(mo.d, Float32Array); for (var j = 0; j < ids.length; j++) { arr[ids[j] * 3] = d[j * 3]; arr[ids[j] * 3 + 1] = d[j * 3 + 1]; arr[ids[j] * 3 + 2] = d[j * 3 + 2]; } dict[ALIAS[mo.name] || mo.name] = k; return new T.BufferAttribute(arr, 3); });
     g.morphTargetsRelative = true;
     g.computeBoundingSphere(); g.boundingSphere.radius *= 2;
+    }
     // skeleton: the FBX's Bip01 frame, then the bones in their bind pose
     var holder = new T.Group(), bip = new T.Object3D(); bip.matrixAutoUpdate = true;
     if (M.rootParentWorld) new T.Matrix4().fromArray(M.rootParentWorld).decompose(bip.position, bip.quaternion, bip.scale);
@@ -60,11 +64,12 @@
     var bones = M.bones.map(function (b) { var o = new T.Bone(); o.name = b.name; o.position.fromArray(b.p); o.quaternion.fromArray(b.q); o.scale.fromArray(b.s); return o; });
     M.bones.forEach(function (b, k) { (b.parent >= 0 ? bones[b.parent] : bip).add(bones[k]); });
     var inv = M.inv.map(function (a) { return new T.Matrix4().fromArray(a); });
-    var mats = M.mats.map(function (nm) {
+    var mats = C ? C.mats : M.mats.map(function (nm) {
       if (/opacity/.test(nm)) return new T.MeshStandardMaterial({ map: tex(A.tex.opacity, true), transparent: true, alphaTest: 0.35, side: T.DoubleSide, roughness: 0.8, depthWrite: true });
       var head = /head/.test(nm);
       return new T.MeshStandardMaterial({ map: tex(head ? A.tex.head_color : A.tex.body_color, true), normalMap: tex(head ? A.tex.head_normal : A.tex.body_normal, false), roughness: head ? 0.62 : 0.82, metalness: 0 });
     });
+    if (!C) A._shared = { g: g, dict: dict, mats: mats };
     var mesh = new T.SkinnedMesh(g, mats); mesh.morphTargetDictionary = dict; mesh.morphTargetInfluences = new Array(g.morphAttributes.position.length).fill(0);
     new T.Matrix4().fromArray(M.meshWorld).decompose(mesh.position, mesh.quaternion, mesh.scale);
     holder.add(mesh); holder.updateMatrixWorld(true);
@@ -115,9 +120,9 @@
     var pelvisOff = wp(B.Pelvis, new T.Vector3()).sub(wp(N.pelvis, new T.Vector3())); var pelvisRest = B.Pelvis.position.clone();
     // hide the procedural body (it keeps driving), keep its ring
     fig.traverse(function (o) { if (o.isMesh && o !== av.mesh && !isIn(o, cont)) { o.visible = false; o.userData.nhHidden = true; } });
-    var st = { pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
+    var st = { sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
     var base = T.Object3D.prototype.updateMatrixWorld;
-    cont.updateMatrixWorld = function (force) { drive(st); return base.call(this, force); };
+    st.on = true; cont.updateMatrixWorld = function (force) { if (st.on) drive(st); return base.call(this, force); };
     m.avatar = st;
     return st;
   }
@@ -140,7 +145,8 @@
   // ---- locomotion from motion capture (Rocketbox clips on the same skeleton). The page sets m.loco = { ok, speed, limp,
   // crouch, scared } each frame; while ok, the body plays real walks/runs/idles blended by speed, timed to the ground
   // speed so the feet don't slide. Anything special (climbing, carrying, ragdoll...) falls back to the rig over 0.25 s.
-  var CLIPS = null, CSPEED = { m_walk_neutral_01: 0.98, m_walk_fast_01: 1.39, m_run_neutral_01: 2.75, m_run_fast_01: 5.4, m_walk_bruised: 0.71, m_run_injured: 3.1 };
+  var CLIPS = null, CSPEED = { m_walk_neutral_01: 0.98, m_walk_fast_01: 1.39, m_run_neutral_01: 2.75, m_run_fast_01: 5.4, m_walk_bruised: 0.71, m_run_injured: 3.1, m_walk_drunk: 0.79,
+    f_walk_neutral_01: 1.16, f_walk_fast_01: 1.48, f_run_neutral_01: 2.5, f_run_fast_01: 4.99, f_walk_bruised: 1.27, f_run_injured: 2.43, f_walk_drunk: 0.87 };
   function clips() {
     if (CLIPS || !root.NH_AVATARS || !root.NH_AVATARS.anims) return CLIPS; CLIPS = {};
     var A = root.NH_AVATARS.anims; Object.keys(A).forEach(function (k) { var c = A[k]; if (c.err) return; var q = {}; Object.keys(c.q).forEach(function (b) { q[b] = new Float32Array(c.q[b]); }); CLIPS[k] = { n: c.n, fps: c.fps, dur: c.dur, q: q, pel: new Float32Array(c.pel), speed: CSPEED[k] || 0 }; });
@@ -149,12 +155,14 @@
   var tmpA = [0, 0, 0, 0], tmpB = [0, 0, 0, 0], qa = new T.Quaternion(), qb = new T.Quaternion();
   function sample(c, ph, bone, out) { var arr = c.q[bone]; if (!arr) return false; var f = ph * c.n, i0 = Math.floor(f) % c.n, i1 = (i0 + 1) % c.n, a = f - Math.floor(f); T.Quaternion.slerpFlat(out, 0, arr, i0 * 4, arr, i1 * 4, a); return true; }
   function sampleY(c, ph) { var f = ph * c.n, i0 = Math.floor(f) % c.n, i1 = (i0 + 1) % c.n, a = f - Math.floor(f); return c.pel[i0 * 3 + 1] * (1 - a) + c.pel[i1 * 3 + 1] * a; }
-  function pickClips(L) {
-    var sp = L.speed || 0;
-    if (L.crouch && sp < 0.3) return [['m_crouch_idle', 1]];
-    if (sp < 0.15) return [[L.scared ? 'm_idle_nervous_01' : (L.tired ? 'm_idle_breathe_01' : 'm_idle_neutral_01'), 1]];
-    if (L.limp) return sp < 1.6 ? [['m_walk_bruised', 1]] : [['m_run_injured', 1]];
-    var steps = [['m_walk_neutral_01', 0.98], ['m_walk_fast_01', 1.39], ['m_run_neutral_01', 2.75], ['m_run_fast_01', 5.4]];
+  // women and girls move with the female captures; coughing after the water; a stagger when dazed
+  function pickClips(L, sx) {
+    var sp = L.speed || 0, x = sx === 'f' ? 'f_' : 'm_';
+    if (L.crouch && sp < 0.3) return [[x + 'crouch_idle', 1]];
+    if (sp < 0.15) return [[L.cough ? x + 'idle_cough_01' : L.scared ? x + 'idle_nervous_01' : (L.tired ? x + 'idle_breathe_01' : x + 'idle_neutral_01'), 1]];
+    if (L.stagger) return [[x + 'walk_drunk', 1]];
+    if (L.limp) return sp < 1.6 ? [[x + 'walk_bruised', 1]] : [[x + 'run_injured', 1]];
+    var steps = [[x + 'walk_neutral_01', CSPEED[x + 'walk_neutral_01']], [x + 'walk_fast_01', CSPEED[x + 'walk_fast_01']], [x + 'run_neutral_01', CSPEED[x + 'run_neutral_01']], [x + 'run_fast_01', CSPEED[x + 'run_fast_01']]];
     if (sp <= steps[0][1]) return [[steps[0][0], 1]];
     for (var i = 0; i < steps.length - 1; i++) if (sp <= steps[i + 1][1]) { var k = (sp - steps[i][1]) / (steps[i + 1][1] - steps[i][1]); return [[steps[i][0], 1 - k], [steps[i + 1][0], k]]; }
     return [[steps[3][0], 1]];
@@ -164,7 +172,7 @@
     var now = performance.now() / 1000, dt = Math.min(0.05, Math.max(0, now - (st.lt || now))); st.lt = now;
     var ok = L.ok && L.t && now - L.t < 0.75; // a page that stops saying 'plain movement' hands the body back to the rig
     st.w = (st.w || 0) + ((ok ? 1 : 0) - (st.w || 0)) * Math.min(1, dt * 8); if (st.w < 0.01) return;
-    var picks = pickClips(L).filter(function (pk) { return C[pk[0]]; }); if (!picks.length) return;
+    var picks = pickClips(L, st.sex).filter(function (pk) { return C[pk[0]]; }); if (!picks.length) return;
     // one shared phase: moving clips advance by ground speed / stride, idles by their own clock
     var lead = C[picks[0][0]], moving = lead.speed > 0;
     if (moving) { var cyc = picks.reduce(function (a, pk) { var c = C[pk[0]]; return a + pk[1] * c.dur * Math.max(0.6, Math.min(1.6, (L.speed || c.speed) / c.speed)); }, 0); st.ph = ((st.ph || 0) + dt / Math.max(0.2, picks.reduce(function (a, pk) { var c = C[pk[0]]; return a + pk[1] * c.dur; }, 0)) * Math.max(0.6, Math.min(1.6, (L.speed || lead.speed) / (picks.reduce(function (a, pk) { return a + pk[1] * C[pk[0]].speed; }, 0) || 1)))) % 1; }
@@ -195,5 +203,7 @@
     var B = st.av.bones, ey = (m._eyeY || 0) + (m._sac ? m._sac.x : 0), ex = m._sac ? m._sac.y : 0;
     [B.LEye, B.REye].forEach(function (e) { if (!e) return; if (!e.userData.q0) e.userData.q0 = e.quaternion.clone(); e.quaternion.copy(e.userData.q0); e.rotateY(ey * 0.8); e.rotateX(ex * 0.6); });
   }
-  root.NH_AVATAR = { attach: attach, build: build };
+  // swap between the realistic body and the light procedural one (for people far from the camera)
+  function setOn(m, on) { var st = m.avatar; if (!st || st.on === on) return; st.on = on; st.cont.visible = on; m.fig.traverse(function (o) { if (o.userData.nhHidden) o.visible = !on; }); }
+  root.NH_AVATAR = { attach: attach, build: build, setOn: setOn };
 })(typeof window !== 'undefined' ? window : this);

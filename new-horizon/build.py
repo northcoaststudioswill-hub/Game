@@ -22,6 +22,11 @@ _avs = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / 'data' / 'avat
 AVATAR_PAGES = {'opening', 'flood-test', 'gallery'}
 AVATARS = ('\n<script>window.NH_AVATARS = ' + json.dumps(_avs, separators=(',', ':')) + ';</script>') if _avs else ''
 
+# the crowd's realistic bodies: one file loaded in the background by the sinking (data/crowd/<base>.json)
+_crowd = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / 'data' / 'crowd').glob('*.json'))} if (ROOT / 'data' / 'crowd').exists() else {}
+if _crowd:
+    (ROOT / 'crowd-avatars.js').write_text('window.NH_CROWD_DATA = ' + json.dumps(_crowd, separators=(',', ':')) + ';\nif (window.NH_CROWD_READY) window.NH_CROWD_READY();\n')
+    print('built crowd-avatars.js', (ROOT / 'crowd-avatars.js').stat().st_size // 1024, 'KB')
 for src in sorted((ROOT / 'src').glob('*.src.html')):
     html = src.read_text()
     html = html.replace('<!--ROSTER-->', '<script>\n' + roster + '\n</script>')
