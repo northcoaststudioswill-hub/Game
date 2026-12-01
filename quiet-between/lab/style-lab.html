@@ -41,7 +41,7 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 
 <div id="stage">
   <div class="top">
-    <div><h1>Tender <span>Style Lab</span></h1><p>Ten ways to build her in code. Drag to turn, scroll or pinch to zoom. Pick a style below or tap a figure.</p></div>
+    <div><h1>Tender <span>Style Lab</span></h1><p>Round two: the soft and hard families, and where they meet. Drag to turn, scroll or pinch to zoom. Pick a style below or tap a figure.</p></div>
     <button id="allBtn" type="button">Show all ten</button>
   </div>
   <div class="info" id="info" aria-live="polite"></div>
@@ -71,27 +71,29 @@ const OUTFITS = {
 // ---------------------------------------------------------------- the ten styles
 // mode = how a body part becomes geometry; P = skeleton proportions (metres); look = materials and lines
 const REAL = { ankle: .07, shin: .42, thigh: .43, torso: .52, neck: .08, headR: .105, shW: .17, hipW: .09, upper: .28, fore: .25, hand: .15, limb: 1, torsoW: 1 };
+const SOFT = { ankle: .06, shin: .26, thigh: .27, torso: .42, neck: 0, headR: .165, shW: .155, hipW: .085, upper: .21, fore: .19, hand: .095, limb: 1.6, torsoW: 1.12 };
+const HARD = { ...REAL, shW: .2, limb: 1.2, torsoW: 1.12 };
 const STYLES = [
-  { id: 'faceted', name: 'Faceted', tag: 'Low-poly, flat shaded', mode: 'lathe', sides: 6, rows: 3, P: REAL, mat: 'flat', line: 'hull', lineW: .006, face: 'lines',
-    how: 'Every part is a six-sided lathe with flat-shaded facets, like late-90s 3D. A few hundred triangles each.', feel: 'Hard, graphic, readable from far away. Ages well because it never pretends to be smooth.', also: 'Crowds on the Floor, rival crews.' },
-  { id: 'chibi', name: 'Chibi', tag: 'Super-deformed, 3 heads tall', mode: 'lathe', sides: 20, rows: 6, P: { ankle: .05, shin: .17, thigh: .17, torso: .27, neck: .025, headR: .2, shW: .11, hipW: .06, upper: .14, fore: .12, hand: .075, limb: 1.25, torsoW: .85 }, mat: 'toon', line: 'hull', lineW: .009, face: 'anime',
-    how: 'A huge painted head on a stubby body. Smooth lathes, thick ink lines, toon bands.', feel: 'Warm and expressive; turns heavy moments into contrast. Faces carry everything.', also: 'Lowmarket kids, merchants, the tug crew.' },
-  { id: 'paper', name: 'Papercraft', tag: 'Cut-out card, 2.5D', mode: 'extrude', sides: 8, rows: 6, P: REAL, mat: 'paper', line: 'paperEdge', lineW: .006, face: 'anime',
-    how: 'Each part is a flat card silhouette, extruded a few millimetres, with a white cut edge. Joints are paper-doll pins.', feel: 'Handmade, storybook. Reads best side-on, like a puppet theatre.', also: 'Flashbacks, the Roll, memories of the voyage.' },
-  { id: 'soft', name: 'Soft Toy', tag: 'Rounded, no neck, mittens', mode: 'lathe', sides: 22, rows: 7, P: { ankle: .05, shin: .24, thigh: .25, torso: .4, neck: 0, headR: .15, shW: .15, hipW: .08, upper: .2, fore: .18, hand: .09, limb: 1.55, torsoW: 1.1 }, mat: 'toon', line: 'hull', lineW: .006, face: 'dots',
-    how: 'Fat capsules, no neck, mitten hands, dot eyes. Two-band toon light.', feel: 'Friendly and cheap to animate; falls and ragdolls look funny, not grim.', also: 'Children, background workers, the Meridian Floor.' },
-  { id: 'silhouette', name: 'Silhouette', tag: 'Near-black, rim-lit, accents glow', mode: 'lathe', sides: 18, rows: 7, P: { ankle: .08, shin: .5, thigh: .5, torso: .55, neck: .1, headR: .095, shW: .165, hipW: .085, upper: .31, fore: .28, hand: .16, limb: .85, torsoW: .92 }, mat: 'shadow', line: 'none', lineW: 0, face: 'glow',
-    how: 'Long, dark figures lit only from behind. The only colour is what glows: stripes, trim, eyes, the watch.', feel: 'Atmospheric and cinematic, especially in Harbor haze. Detail lives in the silhouette.', also: 'Wardens, rival crews in the storm, the Drowning flashback.' },
-  { id: 'hard', name: 'Hard Surface', tag: 'Armour plates, technical lines', mode: 'box', sides: 4, rows: 4, P: { ...REAL, shW: .19, limb: 1.15, torsoW: 1.1 }, mat: 'flat', line: 'edges', lineW: 0, face: 'lines',
-    how: 'Tapered square prisms with every hard edge drawn as a line, like a mecha model kit. Plates on shoulders and knees.', feel: 'Industrial and precise; fits the salvage suit and machines best.', also: 'Wardens, the Landing\'s machines, Cordon troopers.' },
-  { id: 'voxel', name: 'Voxel', tag: 'Built from 3 cm cubes', mode: 'voxel', sides: 0, rows: 4, P: { ...REAL, limb: 1.2 }, mat: 'flat', line: 'none', lineW: 0, face: 'pixel',
-    how: 'Every part is filled with 3 cm cubes. Pixel-art face painted on the front cubes.', feel: 'Crafty and toy-like; one consistent rule for people, props and wrecks.', also: 'Salvage items, the Litter, scrap robots.' },
-  { id: 'lathe', name: 'Long Line', tag: 'Elongated, smooth, elegant', mode: 'lathe', sides: 24, rows: 9, P: { ankle: .08, shin: .5, thigh: .5, torso: .56, neck: .11, headR: .093, shW: .165, hipW: .08, upper: .32, fore: .29, hand: .17, limb: .82, torsoW: .9 }, mat: 'toon', line: 'hull', lineW: .004, face: 'anime',
-    how: 'Nine heads tall, every limb a curved lathe profile with a calf and a forearm. Fine ink line, three toon bands.', feel: 'Fashion-illustration elegance; the closest to the turnarounds\' anime feel.', also: 'The Council, the Floor\'s rich, Derya.' },
-  { id: 'mannequin', name: 'Mannequin', tag: 'Wooden figure, ball joints', mode: 'lathe', sides: 16, rows: 6, P: REAL, mat: 'wood', line: 'hull', lineW: .004, face: 'none', balls: true,
-    how: 'An artist\'s wooden figure: ovoid segments, visible ball joints, no face. Clothes are painted bands on the wood.', feel: 'Uncanny and deliberate; it makes the animation the performance.', also: 'Training dummies, the Cordon academy, crowds in the distance.' },
-  { id: 'clay', name: 'Claymation', tag: 'Lumpy clay, 12 fps', mode: 'clay', sides: 18, rows: 7, P: { ankle: .06, shin: .3, thigh: .31, torso: .44, neck: .04, headR: .14, shW: .16, hipW: .09, upper: .23, fore: .2, hand: .11, limb: 1.45, torsoW: 1.1 }, mat: 'clay', line: 'none', lineW: 0, face: 'dots', stepped: 12,
-    how: 'Thick shapes with thumbprint lumps in the surface, matte clay light, and animation stepped at 12 frames a second.', feel: 'Stop-motion charm; every move looks handmade.', also: 'A whole other game. Or Miriam\'s stories.' },
+  { id: 'soft', faceScale: 1.3, name: 'Soft Toy', tag: 'v1 · rounded, mittens', fam: 'Soft', mode: 'lathe', sides: 22, rows: 7, P: { ankle: .05, shin: .24, thigh: .25, torso: .4, neck: 0, headR: .15, shW: .15, hipW: .08, upper: .2, fore: .18, hand: .09, limb: 1.55, torsoW: 1.1 }, mat: 'toon', line: 'hull', lineW: .006, face: 'dots',
+    how: 'The first pass, kept for comparison: fat capsules, no neck, mitten hands, dot eyes.', feel: 'Friendly; falls and ragdolls look funny, not grim.', also: 'Children, background workers.' },
+  { id: 'plush', faceScale: 1.3, name: 'Plush', tag: 'Felt, stitched seams, button eyes', fam: 'Soft', mode: 'lathe', sides: 24, rows: 8, P: SOFT, mat: 'felt', line: 'hull', lineW: .005, face: 'button',
+    how: 'Felt fabric with a fuzzy texture and stitched seams down every part. Button eyes with a glint, a stitched mouth.', feel: 'A toy someone made by hand. Warm in the tug, heartbreaking on Harbor.', also: 'The whole cast, if the game leans into the toy-box feel.' },
+  { id: 'knit', faceScale: 1.3, name: 'Knit', tag: 'Knitted stitches, embroidered face', fam: 'Soft', mode: 'lathe', sides: 20, rows: 8, P: { ...SOFT, headR: .18, limb: 1.7 }, mat: 'knit', line: 'none', lineW: 0, face: 'stitch',
+    how: 'Every surface is rows of knitted stitches. The face is embroidered thread; no outline, the knit carries the edge.', feel: 'Cosy and tactile; the most handmade of the soft family.', also: 'Lowmarket, families, memories.' },
+  { id: 'vinyl', faceScale: 1.3, name: 'Vinyl', tag: 'Glossy designer-toy figure', fam: 'Soft', mode: 'lathe', sides: 32, rows: 10, P: { ankle: .06, shin: .2, thigh: .21, torso: .34, neck: .02, headR: .2, shW: .13, hipW: .075, upper: .17, fore: .15, hand: .08, limb: 1.45, torsoW: 1 }, mat: 'vinyl', line: 'none', lineW: 0, face: 'vinyl',
+    how: 'Smooth, glossy plastic with a clearcoat shine, four heads tall, big simple eyes. No outlines: the highlights draw the form.', feel: 'Collectible and polished; reads as premium at small sizes.', also: 'Merchandise, the title screen, a photo mode.' },
+  { id: 'puffer', name: 'Puffer', tag: 'Quilted padded segments', fam: 'Soft', mode: 'quilt', sides: 24, rows: 8, P: { ...REAL, limb: 1.45, torsoW: 1.18, headR: .12 }, mat: 'toon', line: 'hull', lineW: .005, face: 'dots',
+    how: 'Every part is a stack of padded pillows, like a quilted jacket. Adult proportions, soft surfaces.', feel: 'Built for cold and hard work; the salvage suit looks right in it.', also: 'Every suited worker on Harbor, rival crews.' },
+  { id: 'hard', name: 'Hard Surface', tag: 'v1 · square plates', fam: 'Hard', mode: 'box', sides: 4, rows: 4, P: { ...REAL, shW: .19, limb: 1.15, torsoW: 1.1 }, mat: 'flat', line: 'edges', lineW: 0, face: 'lines',
+    how: 'The first pass, kept for comparison: tapered square prisms with every edge drawn.', feel: 'Industrial and precise.', also: 'Machines, troopers.' },
+  { id: 'plated', name: 'Plated', tag: 'Chamfered, panel lines, armour', fam: 'Hard', mode: 'chamfer', sides: 8, rows: 5, P: HARD, mat: 'plated', line: 'edges', lineW: 0, face: 'lines', extra: 'plates',
+    how: 'Eight-sided chamfered parts with panel lines and rivets painted on, then armour plates layered at the shoulders, chest, forearms and shins.', feel: 'Engineered, like a scale model of a real suit.', also: 'Wardens, Cordon troopers, the Landing\'s machines.' },
+  { id: 'bevel', faceScale: 1.3, name: 'Chunky Bevel', tag: 'Soft-cornered blocks', fam: 'Hard', mode: 'rbox', sides: 0, rows: 4, P: { ...HARD, headR: .13, limb: 1.3 }, mat: 'toon', line: 'hull', lineW: .004, face: 'vinyl',
+    how: 'Every part a block with big rounded corners: hard-surface shapes with soft-toy friendliness.', feel: 'Chunky and readable; halfway between the two favourites.', also: 'Crowds, crew, robots that should feel friendly.' },
+  { id: 'exo', name: 'Exo', tag: 'Hinges, pistons, frame', fam: 'Hard', mode: 'box', sides: 4, rows: 4, P: { ...REAL, limb: 1.05 }, mat: 'exo', line: 'edges', lineW: 0, face: 'lines', extra: 'exo',
+    how: 'Rigid limb segments joined by visible hinge drums, with pistons along the arms and legs and a frame down the back.', feel: 'Mechanical and heavy; every move shows how it works.', also: 'Loader rigs, salvage exosuits, the Landing\'s automation.' },
+  { id: 'hybrid', faceScale: 1.3, name: 'Soft-Hard', tag: 'Plush body, armour plates', fam: 'Both', mode: 'lathe', sides: 22, rows: 8, P: { ...SOFT, shin: .3, thigh: .31, upper: .23, fore: .21, headR: .155 }, mat: 'felt', line: 'hull', lineW: .005, face: 'button', extra: 'plates', plateMat: 'plated',
+    how: 'A felt plush body wearing hard chamfered plates on top: shoulders, chest, forearms, shins.', feel: 'A soft person inside hard gear: Tender, in one image.', also: 'The salvage suit especially; Cordon armour.' },
 ];
 
 // ---------------------------------------------------------------- materials
@@ -101,6 +103,14 @@ function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.w
 const PAPER = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 1, 1); } for (let i = 0; i < 30; i++) { g.strokeStyle = 'rgba(0,0,0,.03)'; g.beginPath(); g.moveTo(Math.random() * w, 0); g.lineTo(Math.random() * w, h); g.stroke(); } });
 const WOOD = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(90,50,20,${.05 + .07 * Math.abs(Math.sin(x * .21 + Math.sin(x * .05) * 3))})`; g.fillRect(x, 0, 2, h); } });
 WOOD.wrapS = WOOD.wrapT = THREE.RepeatWrapping;
+const FELT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const a = Math.random() * 6.28, l = 2 + Math.random() * 5, x = Math.random() * w, y = Math.random() * h; g.strokeStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${.05 + Math.random() * .06})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  g.strokeStyle = 'rgba(30,20,20,.55)'; g.lineWidth = 3; g.setLineDash([9, 7]); for (const x of [w / 4, w * 3 / 4]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.setLineDash([]);
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 6; for (const x of [w / 4, w * 3 / 4]) { g.beginPath(); g.moveTo(x + 5, 0); g.lineTo(x + 5, h); g.stroke(); } });
+FELT.wrapS = FELT.wrapT = THREE.RepeatWrapping; FELT.repeat.set(1, 2);
+const KNIT = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, w, h); const cw = 16, ch = 14; for (let y = 0; y < h; y += ch) for (let x = 0; x < w; x += cw) { for (const s of [-1, 1]) { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x + cw / 2 + s * 3.6, y + ch / 2, 3.8, 7, s * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1.2; g.stroke(); } } });
+KNIT.wrapS = KNIT.wrapT = THREE.RepeatWrapping; KNIT.repeat.set(5, 7);
+const PANEL = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; for (const y of [40, 128, 210]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (const x of [64, 192]) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, 128); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.4)'; for (const [x, y] of [[20, 52], [236, 52], [20, 196], [236, 196], [100, 140], [156, 140]]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); } g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 44, w, 3); });
 const MATS = new Map();
 function mat(kind, color, glow = false) {
   const key = kind + color + glow; if (MATS.has(key)) return MATS.get(key); let m;
@@ -109,6 +119,11 @@ function mat(kind, color, glow = false) {
   else if (kind === 'toon') m = new THREE.MeshToonMaterial({ color, gradientMap: G3 });
   else if (kind === 'paper') m = new THREE.MeshToonMaterial({ color, gradientMap: G2, map: PAPER });
   else if (kind === 'wood') m = new THREE.MeshStandardMaterial({ color: color === SKIN ? 0xd6b07e : color, map: color === SKIN ? WOOD : null, roughness: .55, metalness: 0 });
+  else if (kind === 'felt') m = new THREE.MeshToonMaterial({ color, gradientMap: G3, map: FELT });
+  else if (kind === 'knit') m = new THREE.MeshToonMaterial({ color, gradientMap: G3, map: KNIT });
+  else if (kind === 'vinyl') m = new THREE.MeshPhysicalMaterial({ color, roughness: .32, metalness: 0, clearcoat: 1, clearcoatRoughness: .12 });
+  else if (kind === 'plated') m = new THREE.MeshToonMaterial({ color, gradientMap: G3, map: PANEL, flatShading: true });
+  else if (kind === 'exo') m = new THREE.MeshStandardMaterial({ color, roughness: .45, metalness: .35, flatShading: true });
   else if (kind === 'clay') m = new THREE.MeshStandardMaterial({ color, roughness: .9, metalness: 0 });
   else if (kind === 'shadow') m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0x07080a), .82), roughness: .45, metalness: .1 });
   MATS.set(key, m); return m;
@@ -126,13 +141,25 @@ function capsule(len, r0, r1, rows = 6, bulge = 0) {
   const p = [[0, r0 * .55], [r0 * .75, r0 * .38]];
   for (let i = 0; i <= rows; i++) { const t = i / rows; p.push([r0 + (r1 - r0) * t + Math.sin(t * Math.PI) * bulge, -len * t]); }
   p.push([r1 * .75, -len - r1 * .38], [0, -len - r1 * .55]); return p; }
-function sphereP(r, rows = 8, cut = 0) { const p = []; for (let i = 0; i <= rows; i++) { const a = Math.PI * i / rows; if (Math.PI - a < cut) break; p.push([Math.sin(a) * r, Math.cos(a) * r]); } return p; }
+function sphereP(r, rows = 8, cut = 0) { const p = []; for (let i = 0; i <= rows; i++) { const a = Math.PI * i / rows; if (Math.PI - a < cut) break; p.push([Math.sin(a) * r, Math.cos(a) * r]); } p.round = true; return p; }
 const rAt = (prof, y) => { for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1]; if ((y <= y0 && y >= y1) || (y >= y0 && y <= y1)) { const t = y1 === y0 ? 0 : (y - y0) / (y1 - y0); return r0 + (r1 - r0) * t; } } return 0; };
 function noise3(x, y, z) { return Math.sin(x * 41.3 + y * 23.1) * Math.sin(y * 37.7 + z * 17.9) * Math.sin(z * 29.2 + x * 13.4); }
+function rbox(w, h, d, r, seg = 3) { r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4); const g = new THREE.BoxGeometry(w, h, d, seg * 2, seg * 2, seg * 2), P = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), hw = w / 2 - r, hh = h / 2 - r, hd = d / 2 - r, cl = (a, m) => Math.max(-m, Math.min(m, a));
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); c.set(cl(v.x, hw), cl(v.y, hh), cl(v.z, hd)); const n = v.clone().sub(c); if (n.lengthSq() > 1e-12) n.normalize().multiplyScalar(r); P.setXYZ(i, c.x + n.x, c.y + n.y, c.z + n.z); } g.computeVertexNormals(); return g; }
 function solid(S, prof, depth = 1) {
-  if (prof[0][1] < prof[prof.length - 1][1]) prof = prof.slice().reverse(); // always top to bottom
+  const round = prof.round; if (prof[0][1] < prof[prof.length - 1][1]) prof = prof.slice().reverse(); // always top to bottom
   let g;
-  if (S.mode === 'lathe' || S.mode === 'clay') {
+  if (S.mode === 'quilt') { // resample, then puff the surface between seams every 6 cm
+    const ys = prof.map(p => p[1]), top = Math.max(...ys), bot = Math.min(...ys), q = [], seam = .06, capT = prof[1][1], capB = prof[prof.length - 2][1];
+    for (let y = top; y >= bot - 1e-6; y -= .006) { const r = rAt(prof, y); const inside = y < capT && y > capB; q.push([inside ? r * (.9 + .14 * Math.abs(Math.sin((capT - y) / seam * Math.PI))) : r, y]); }
+    q.push([0, bot]); prof = q; }
+  if (S.mode === 'chamfer') { const g8 = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)).reverse(), 8); g8.rotateY(Math.PI / 8); g8.scale(1, 1, depth); g8.computeVertexNormals(); return g8; }
+  if (S.mode === 'rbox' && round) { const r = Math.max(...prof.map(p => p[0])), ys = prof.map(p => p[1]), h = Math.max(...ys) - Math.min(...ys); const b = rbox(2 * r, h, 2 * r * depth, r * .55, 3); b.translate(0, (Math.max(...ys) + Math.min(...ys)) / 2, 0); return b; }
+  if (S.mode === 'rbox') { const parts = []; for (let i = 1; i < prof.length - 2; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], h = Math.abs(y0 - y1); if (h < .01) continue; const w = 2 * Math.max(r0, r1);
+      const b = rbox(w, h + .012, w * depth, Math.min(w, h) * .38, 2); b.translate(0, (y0 + y1) / 2, 0); parts.push(b.toNonIndexed()); }
+    if (!parts.length) { const r = Math.max(...prof.map(p => p[0])), ys = prof.map(p => p[1]), h = Math.max(...ys) - Math.min(...ys); const b = rbox(2 * r, h, 2 * r * depth, r * .7, 3); b.translate(0, (Math.max(...ys) + Math.min(...ys)) / 2, 0); return b; }
+    return mergeGeometries(parts); }
+  if (S.mode === 'lathe' || S.mode === 'clay' || S.mode === 'quilt') {
     g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)).reverse(), S.sides);
     g.scale(1, 1, depth);
     if (S.mode === 'clay') { const P = g.attributes.position; g.computeVertexNormals(); const N = g.attributes.normal;
@@ -181,6 +208,16 @@ function faceTex(kind) {
         g.lineWidth = 5; g.strokeStyle = '#33201a'; g.beginPath(); g.moveTo(x - 22, ey - 40); g.quadraticCurveTo(x, ey - 48, x + 24, ey - 40); g.stroke(); }
       g.fillStyle = 'rgba(150,82,52,.6)'; for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1; g.beginPath(); g.arc(cx + s * (40 + Math.random() * 30), ey + 30 + Math.random() * 14, 1.6, 0, 7); g.fill(); }
       g.strokeStyle = '#8a3a32'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 12, ey + 62); g.quadraticCurveTo(cx, ey + 64, cx + 14, ey + 60); g.stroke(); }
+    else if (kind === 'button') { for (const s of [-1, 1]) { const x = cx + s * 40; g.fillStyle = '#121010'; g.beginPath(); g.arc(x, ey, 15, 0, 7); g.fill(); g.strokeStyle = '#2a2424'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#4a4444'; for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { g.beginPath(); g.arc(x + a, ey + b, 2, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 6, ey - 7, 3.2, 0, 7); g.fill(); }
+      g.strokeStyle = '#3a1a16'; g.lineWidth = 3; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(cx - 16, ey + 36); g.quadraticCurveTo(cx, ey + 42, cx + 16, ey + 34); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(150,82,52,.55)'; for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1; g.beginPath(); g.arc(cx + s * (52 + Math.random() * 22), ey + 22 + Math.random() * 10, 1.6, 0, 7); g.fill(); } }
+    else if (kind === 'stitch') { g.strokeStyle = '#1c1210'; g.lineCap = 'round'; for (const s of [-1, 1]) { const x = cx + s * 42; g.lineWidth = 7; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(x + k * 6 - 2, ey - 6); g.lineTo(x + k * 6 + 2, ey + 6); g.stroke(); }
+        g.lineWidth = 5; g.strokeStyle = '#3a2418'; g.beginPath(); g.moveTo(x - 18, ey - 28 - s * 2); g.lineTo(x + 18, ey - 28 + s * 2); g.stroke(); g.strokeStyle = '#1c1210'; }
+      g.lineWidth = 4; g.strokeStyle = '#7a2a22'; g.beginPath(); g.moveTo(cx - 10, ey + 34); g.lineTo(cx, ey + 40); g.lineTo(cx + 10, ey + 34); g.stroke(); }
+    else if (kind === 'vinyl') { for (const s of [-1, 1]) { const x = cx + s * 38; g.fillStyle = '#17100c'; g.beginPath(); g.ellipse(x, ey, 13, 18, 0, 0, 7); g.fill(); g.fillStyle = '#5a3420'; g.beginPath(); g.ellipse(x, ey + 5, 8, 9, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 4, ey - 7, 5, 6, 0, 0, 7); g.fill();
+        g.strokeStyle = '#2a1a14'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 14, ey - 30); g.lineTo(x + 14, ey - 28 - s * 3); g.stroke(); }
+      g.fillStyle = '#7a3a30'; g.beginPath(); g.ellipse(cx, ey + 36, 5, 3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(150,82,52,.5)'; for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1; g.beginPath(); g.arc(cx + s * (48 + Math.random() * 18), ey + 20 + Math.random() * 8, 1.5, 0, 7); g.fill(); } }
     else if (kind === 'dots') { g.fillStyle = '#1a120e'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 40, ey, 9, 13, 0, 0, 7); g.fill(); } g.fillStyle = 'rgba(220,110,100,.45)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 62, ey + 26, 14, 8, 0, 0, 7); g.fill(); }
       g.strokeStyle = '#1a120e'; g.lineWidth = 4; g.beginPath(); g.arc(cx, ey + 30, 10, .3, Math.PI - .3); g.stroke(); }
     else if (kind === 'lines') { g.strokeStyle = '#161010'; g.lineWidth = 8; g.lineCap = 'square'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 22, ey); g.lineTo(cx + s * 62, ey - 6); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(cx + s * 20, ey - 30); g.lineTo(cx + s * 64, ey - 36); g.stroke(); g.lineWidth = 8; }
@@ -224,6 +261,19 @@ function build(S, O) {
     if (O.cargo) put(new THREE.BoxGeometry(.03, .12 * L, .1 * L), M(O.pants), R['hp' + k], (k === 'L' ? 1 : -1) * .075 * L * bg, -P.thigh * .5, 0);
     if (O.knee) put(new THREE.BoxGeometry(.09 * L, .1 * L, .03), M(O.knee), R['kn' + k], 0, -.02, .06 * L * bg);
   }
+  // ---- armour plates (Plated, Soft-Hard) and the exo frame (Exo)
+  if (S.extra === 'plates') { const PM = c => mat(S.plateMat || S.mat, c), pc = new THREE.Color(O.plate || O.top).lerp(new THREE.Color(0x9a9a92), .28).getHex(), pS = { ...S, mode: 'chamfer' };
+    const plate = (w, h, d, parent, x, y, z, rot) => put(rbox(w, h, d, Math.min(w, h, d) * .3, 1), PM(pc), parent, x, y, z, { rot, line: S.line === 'edges' ? true : false });
+    for (const k of ['L', 'R']) { const s = k === 'L' ? 1 : -1;
+      plate(.13 * L, .05 * L, .14 * L, R['sh' + k], s * .02, .03, 0, [0, 0, s * -.35]); plate(.07 * L, P.fore * .55, .085 * L, R['el' + k], 0, -P.fore * .45, .01);
+      plate(.1 * L, P.shin * .42, .05 * L, R['kn' + k], 0, -P.shin * .38, .055 * L * O.baggy); plate(.1 * L, .09 * L, .04, R['kn' + k], 0, -.01, .07 * L * O.baggy); }
+    plate(.26 * W, P.torso * .3, .06, R.spine, 0, P.torso * .7, .12 * W); }
+  if (S.extra === 'exo') { const metal = mat('exo', 0x6c7078), acc2 = mat('exo', O.stripe || O.trim || 0xb8862e);
+    for (const k of ['L', 'R']) { for (const j of ['el', 'kn']) put(new THREE.CylinderGeometry(.042 * L, .042 * L, .13 * L, 10).rotateZ(Math.PI / 2), metal, R[j + k], 0, 0, 0);
+      put(new THREE.CylinderGeometry(.012, .012, P.upper * .8, 6), acc2, R['sh' + k], (k === 'L' ? 1 : -1) * .05 * L, -P.upper * .5, -.02);
+      put(new THREE.CylinderGeometry(.012, .012, P.thigh * .8, 6), acc2, R['hp' + k], (k === 'L' ? 1 : -1) * .085 * L, -P.thigh * .5, 0);
+      put(new THREE.CylinderGeometry(.03, .03, .06, 10).rotateZ(Math.PI / 2), metal, R['sh' + k], 0, 0, 0); }
+    put(new THREE.BoxGeometry(.07, P.torso * .95, .05), metal, R.spine, 0, P.torso * .5, -.14 * W * .72 - .03); put(new THREE.BoxGeometry(.32 * W, .05, .06), metal, R.spine, 0, P.torso * .82, -.14 * W * .72 - .03); }
   if (O.watch) put(new THREE.TorusGeometry(.037 * L, .008, 6, 16).rotateX(Math.PI / 2), acc(0x101010), R.elL, 0, -P.fore * .9, 0, { line: false });
   if (O.belt) { ring(.15 * W, .014, O.belt, R.spine, .19 * P.torso / .52, .72); put(new THREE.BoxGeometry(.05, .035, .01), acc(O.buckle), R.spine, 0, .19 * P.torso / .52, .15 * W * .72 + .012, { line: false }); }
   if (O.trim) { ring(.13 * W, .006, O.trim, R.spine, .2 * P.torso / .52, .72); put(new THREE.BoxGeometry(.008, P.torso * .62, .006), acc(O.trim), R.spine, 0, P.torso * .52, .165 * W * .72); }
@@ -232,21 +282,21 @@ function build(S, O) {
   if (O.pack) put(new THREE.BoxGeometry(.24 * W, P.torso * .5, .1), M(O.pack), R.spine, 0, P.torso * .62, -.17 * W * .72 - .04);
   // neck and head
   if (P.neck > .01) put(solid(S, capsule(P.neck + .02, .04 * L * .9, .042 * L * .9, 2), 1), M(SKIN), R.head, 0, .01, 0);
-  const hr = P.headR, headG = solid(S, sphereP(hr, Math.max(4, S.rows + 2)).map(([r, y]) => [r * (y < -hr * .1 ? .86 : 1), y * 1.08]), .96);
+  const hr = P.headR, headG = solid(S, Object.assign(sphereP(hr, Math.max(4, S.rows + 2)).map(([r, y]) => [r * (y < -hr * .1 ? .86 : 1), y * 1.08]), { round: true }), .96);
   const headY = hr * 1.05, head = put(headG, M(SKIN), R.head, 0, headY);
   const HG = new THREE.Group(); HG.position.y = headY; R.head.add(HG); R.HG = HG; R.hair = []; R.helm = [];
   if (S.face !== 'none') { const ft = faceTex(S.face), fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, toneMapped: false });
-    const flat = S.mode === 'box' || S.mode === 'voxel' || S.mode === 'extrude';
-    const fg = flat ? new THREE.PlaneGeometry(hr * 1.4, hr * 1.05) : new THREE.SphereGeometry(hr * 1.012, 24, 12, Math.PI / 2 - .72, 1.44, 1.05, 1.15);
-    const face = new THREE.Mesh(fg, fm); if (flat) face.position.set(0, -hr * .12, S.mode === 'extrude' ? (.018 + hr * .25) / 2 + .005 : hr * (S.mode === 'voxel' ? 1.02 : .78)); else { face.scale.set(.9, 1.08, .96); face.position.y = -hr * .1; }
+    const flat = S.mode === 'box' || S.mode === 'voxel' || S.mode === 'extrude' || S.mode === 'rbox';
+    const fg = flat ? new THREE.PlaneGeometry(hr * 1.4 * (S.faceScale || 1), hr * 1.05 * (S.faceScale || 1)) : new THREE.SphereGeometry(hr * 1.012, 24, 12, Math.PI / 2 - .72 * (S.faceScale || 1), 1.44 * (S.faceScale || 1), Math.PI / 2 - .55 * (S.faceScale || 1), 1.1 * (S.faceScale || 1));
+    const face = new THREE.Mesh(fg, fm); if (flat) face.position.set(0, -hr * .12, S.mode === 'extrude' ? (.018 + hr * .25) / 2 + .005 : hr * (S.mode === 'voxel' ? 1.02 : S.mode === 'rbox' ? .97 : .78)); else { face.scale.set(.9, 1.08, .96); face.position.y = -hr * .1; }
     if (!flat) face.rotation.y = -Math.PI / 2 + Math.PI / 2; HG.add(face); R.hair.push(face); }
   // hair: a cap, a messy bun, bangs and two framing locks, all in the style's own technique
   const hairM = M(HAIR), cap = solid(S, sphereP(hr * 1.07, Math.max(4, S.rows + 2), Math.PI * .45), .98);
   R.hair.push(put(cap, hairM, HG, 0, hr * .02, -hr * .04, { rot: [-.35, 0, 0] }));
-  R.hair.push(put(solid(S, sphereP(hr * .5, Math.max(4, S.rows)), 1), hairM, HG, 0, hr * .85, -hr * .75));
+  R.hair.push(put(solid(S, sphereP(hr * .58, Math.max(4, S.rows)), 1), hairM, HG, 0, hr * .88, -hr * .72));
   R.hair.push(put(solid(S, sphereP(hr * .32, Math.max(3, S.rows - 1)), 1), hairM, HG, hr * .28, hr * .95, -hr * .6));
-  for (const [x, ry] of [[-.45, .4], [0, 0], [.45, -.4]]) R.hair.push(put(solid(S, capsule(hr * .55, hr * .2, hr * .06, 2), .6), hairM, HG, x * hr, hr * .7, hr * .72, { rot: [-.55, ry * .3, ry * .5] }));
-  for (const s of [-1, 1]) R.hair.push(put(solid(S, capsule(hr * 1.4, hr * .14, hr * .05, 3), .6), hairM, HG, s * hr * .84, hr * .25, hr * .25, { rot: [.05, 0, s * .1] }));
+  for (const [x, y, sc, rz] of [[-.5, .5, .42, .5], [-.12, .58, .5, .15], [.3, .55, .46, -.25], [.66, .36, .34, -.6]]) R.hair.push(put(solid(S, sphereP(hr * sc, Math.max(4, S.rows)), .42), hairM, HG, x * hr, y * hr, hr * .78, { rot: [-.25, 0, rz], scale: [1.25, .85, 1] }));
+  for (const s of [-1, 1]) R.hair.push(put(solid(S, capsule(hr * 1.25, hr * .2, hr * .07, 3), .55), hairM, HG, s * hr * .86, hr * .35, hr * .3, { rot: [.08, 0, s * .08] }));
   // the convict helmet: a dome a third bigger than the head, a narrow visor slit, an orange band, a ribbed neck seal
   const hm = solid(S, sphereP(hr * 1.42, Math.max(4, S.rows + 2)), 1); R.helm.push(put(hm, M(0x5f6142), HG, 0, hr * .05, 0));
   R.helm.push(put(new THREE.BoxGeometry(hr * 1.4, hr * .22, hr * .3), glowAcc ? mat('', 0x9fd8ff, true) : mat('toon', 0x101214), HG, 0, hr * .05, hr * 1.3, { line: false }));
@@ -286,9 +336,9 @@ scene.add(hemi, key, rim);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: .9 })); floor.receiveShadow = true; scene.add(floor);
 const setDeco = new THREE.Group(); scene.add(setDeco);
 const SETS = {
-  tug: { name: 'Tug', bg: 0x0c0d10, fog: [0x0c0d10, 8, 26], floor: 0x2a2724, hemi: [0xffd9a8, 0x1a1512, .9], key: [0xffc98a, 2.1], rim: [0x8fb8ff, 1.7], deco: 'tug' },
+  tug: { name: 'Tug', bg: 0x0c0d10, fog: [0x0c0d10, 8, 26], floor: 0x2a2724, hemi: [0xffd9a8, 0x2a2420, 1.3], key: [0xffc98a, 2.6], rim: [0x8fb8ff, 1.9], deco: 'tug' },
   harbor: { name: 'Harbor', bg: 0xc9bf9c, fog: [0xc9bf9c, 6, 32], floor: 0x8e8461, hemi: [0xf2ead0, 0x6b6248, 1.3], key: [0xfff1c8, 1.7], rim: [0xfff6dc, 2.2], deco: 'harbor' },
-  studio: { name: 'Studio', bg: 0x30333a, fog: [0x30333a, 14, 40], floor: 0x3c3f46, hemi: [0xffffff, 0x444444, 1.1], key: [0xffffff, 2], rim: [0xffffff, 1.4], deco: '' },
+  studio: { name: 'Studio', bg: 0x8e9299, fog: [0x8e9299, 16, 44], floor: 0x7d8189, hemi: [0xffffff, 0x6a6a6a, 1.6], key: [0xfff6ea, 2.6], rim: [0xdfe8ff, 1.8], deco: '' },
 };
 function applySet(k) { const s = SETS[k]; scene.background = new THREE.Color(s.bg); scene.fog = new THREE.Fog(...s.fog); floor.material.color.set(s.floor); hemi.color.set(s.hemi[0]); hemi.groundColor.set(s.hemi[1]); hemi.intensity = s.hemi[2];
   key.color.set(s.key[0]); key.intensity = s.key[1]; rim.color.set(s.rim[0]); rim.intensity = s.rim[1]; setDeco.clear();
@@ -301,9 +351,9 @@ function applySet(k) { const s = SETS[k]; scene.background = new THREE.Color(s.b
 }
 
 // ---------------------------------------------------------------- state, building, camera
-const state = { style: 'all', outfit: 'civilian', motion: 'idle', set: 'tug' };
-try { Object.assign(state, JSON.parse(localStorage.getItem('qb-style-lab') || '{}')); } catch (e) { }
-const save = () => { try { localStorage.setItem('qb-style-lab', JSON.stringify(state)); } catch (e) { } };
+const state = { style: 'all', outfit: 'civilian', motion: 'idle', set: 'studio' };
+try { Object.assign(state, JSON.parse(localStorage.getItem('qb-style-lab-2') || '{}')); } catch (e) { }
+const save = () => { try { localStorage.setItem('qb-style-lab-2', JSON.stringify(state)); } catch (e) { } };
 let figs = []; const SPACING = 1.35;
 function rebuild() { for (const f of figs) scene.remove(f.fig); figs = STYLES.map((S, i) => { const f = build(S, OUTFITS[state.outfit]); f.S = S; f.x = (i - (STYLES.length - 1) / 2) * SPACING; f.fig.position.x = f.x; f.fig.rotation.y = 0; scene.add(f.fig); f.fig.traverse(o => { o.userData.styleId = S.id; }); return f; }); }
 const view = { yaw: .18, pitch: .12, dist: 3.4, tx: 0, ty: .9, want: null };
