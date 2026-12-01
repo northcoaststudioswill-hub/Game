@@ -1,0 +1,1396 @@
+# Greybox 2 kit reference
+
+Made by `tools/kit_reference.py` from the modules themselves (each file's top comment, its needs and its kit calls). Do not edit by hand: change the module's comment and run `python3 build.py`.
+
+Every module: name, layer, on by default or switched on with `"modules": { "<name>": true }`, what it needs, and the `kit` calls it adds (`window.greybox.kit.<call>`). Game-file sections and things are in the description.
+
+## runtime (always there)
+
+*the boot: things, events, settings, the game file*
+
+kit: `config`, `exportGame`, `gameFile`, `modules`, `off`, `on`, `onUpdate`, `place`, `placed`, `replace`, `set`, `settings`, `thingDef`, `thingTypes`, `unplace`
+
+## batch
+
+*core · on · needs render, ui*
+
+```
+BATCH: the same picture in far fewer draw calls, and the quality setting (from greybox v22's 33-batch.js).
+Just before each draw:
+- meshes that share a geometry and a material (every joint ball and bone of every skeleton, lamp posts, car
+wheels) are drawn as one instanced batch per pair;
+- meshes that have not moved for a second, near the top of the scene (level blocks, buildings, street pieces) are
+merged into one mesh per material per 48 m cell. One that later moves, changes material or hides leaves its
+cell for good and the cell is rebuilt.
+The original meshes stay where they were, on a layer the camera does not draw, so game code, raycasts, picking,
+swapping and hiding all keep working on them. Transparent, skinned and multi-material meshes are drawn as usual.
+A mesh can opt out with userData.noBatch, or count as moving with userData.dynamic. "batching": false in the game
+file turns it off. Quality (the Quality button, or "quality" in the game file): auto, high, medium, low. Only
+shadows change: their map size, softness and reach. Auto picks from the device and steps down if the frame rate
+stays under 50.
+```
+
+kit: `batching`, `batchStats`, `quality`, `setQuality`
+
+## camera
+
+*core · on · needs render, level, input*
+
+```
+CAMERA: a third-person orbit camera. It follows a focus and pulls in when level pieces are in the way.
+What it looks at comes from focus providers, so the camera never names a character, a mount or a pose:
+gb.camera.focus('hero', () => ({ x, y, z, dist?, follow?, behind? }), priority)
+The provider with the highest priority that returns something wins this frame. `behind` (a yaw) swings the
+camera round behind something flying when the player is not steering the camera. Player one's look input steers it.
+```
+
+kit: `camera`, `cameraFocus`
+
+## input
+
+*core · on · needs ui, render*
+
+```
+INPUT: keyboard + mouse, controllers (up to 4 players) and touch, feeding named actions.
+A module binds its own controls; nothing here knows what a dog or a jump is:
+gb.input.action('jump', { keys: ['Space'], pad: 0, touch: { label: 'JUMP', slot: 'jump' }, hint: 'jump', held: true })
+gb.input.action('transform', { keys: ['KeyN'], padHold: 4, hint: 'transform', when: () => canTransform() })
+keys     keyboard codes             pad      controller button (fires on press; on release if the same button
+priority on a button several actions share, the most important live one wins (padWhen: live on the controller only when)
+padHold  button held ~0.5 s                  also has a padHold action)
+touch    { label, slot }: a round button on the touch pad (slot jump | sprint | crouch | roll | extra | extra2),
+or { label, menu: true, pin } a button in the menu; { toggle: true } latches (sprint)
+when     () => bool: the binding only counts while true (one button can mean different things)
+mouse    a mouse button (0 left, 2 right); with mouseLocked: true only while the pointer is locked (so a drag to look
+is not a click)
+held     also report whether it is held (climbing while jump is down)
+players  'all' (default) or 'one' (only player one: menus, pose mode ...)
+Each frame (phase 'input') every player's state is read: gb.input.player(i) ->
+{ mx, my, lookX, lookY, dYaw, dPitch, zoom, pressed(name), held(name), device }
+Player one is the keyboard, mouse, touch and the first free controller; players two to four are controllers.
+```
+
+kit: `actionHeld`, `bind`, `pressed`
+
+## level
+
+*core · on · needs render*
+
+```
+LEVEL: the world everything stands on. Everything is a box or a ramp; one grid tile is 1 metre.
+Each piece registers a collider in `solids`. Water and pits cut holes in the floor. No gameplay.
+Things it can place (game file or kit.place):
+{ type: 'box',   at: [x, y, z], size: [w, h, d], color, climb, surface }   x, z = centre, y = underside
+{ type: 'ramp',  at: [x, y, z], size: [w, h, run], dir: '+x' | '-x' | '+z' | '-z', color }
+{ type: 'pool',  area: [x0, z0, x1, z1], depth }                             water with rims and a bed
+{ type: 'mover', size: [w, h, d], from: [x, y, z], to: [x, y, z], period, wait, color }   a platform that goes and comes back
+```
+
+kit: `box`, `climbBox`, `mover`, `pool`, `ramp`, `room`, `solids`
+
+## render
+
+*core · on*
+
+```
+RENDER: the WebGL renderer, the scene, the camera object, the sky, the sun and the hemisphere light.
+No gameplay. Other modules add to gb.render.scene and draw in the 'render' phase through this module.
+```
+
+kit: `camera3d`, `renderStats`, `scene`, `THREE`
+
+## sound
+
+*core · on · needs render, level, ui, input*
+
+```
+SOUND: synthesised with Web Audio, so the engine ships no files; a game can swap any sound for its own recordings
+(kit.sound, or `sounds` in the game file). Sounds with a position come from where they happen: louder near, panned,
+muffled behind walls and between indoors and out (gb.sound.SFX.inside is the room the camera is in, set by the
+interiors kit). Footsteps, landings and impacts change with the surface and with the weight of whatever makes them.
+It starts after the first key, click, tap or controller button. M mutes.
+```
+
+kit: `footstep`, `impact`, `sfx`, `sound`, `surface`, `surfaceAt`, `volume`
+
+## tune
+
+*core · on · needs ui, input*
+
+```
+TUNE: the live settings panel, built from what every running module describes (me.settings). Changes are kept on
+this device for this game, and go into the game file when it is saved (kit.exportGame). The frame-rate line too.
+```
+
+## ui
+
+*core · on*
+
+```
+UI: the corner panel (title, stats, status, hints), toasts, the prompt line, menu buttons, touch pad buttons and
+sheets (full-screen cards such as Controls and Tune). Modules add their own buttons; nothing here names them.
+```
+
+kit: `button`, `toast`
+
+## character
+
+*body · on · needs rig, render, input, camera, ui*
+
+```
+CHARACTER: the one character type. The hero, players two to four, and (as they are ported) the crew, the walkers
+and the creatures are all characters:
+Character = skeleton (gb.rig) + state (what the body is doing, gb.motion) + animation (gb.motion)
++ brain (who drives it: a player's controls, an AI, a replay)
+gb.character.make({ name, body, colors, brain, at: [x, y, z], yaw }) builds one; every running body module gives it
+its parts (gb.on('character', c => ...)). A brain is a function (c, dt) that fills c.intent each frame:
+{ mx, my (stick, camera-relative) | wx, wz (a world direction), sprint, up, down, jump, crouch, roll, kick, flop,
+walk, emote (0-8 or false), emoteNext, reset, pressed(action) }
+Traits kits change: c.k (legs, tail, wings, grip: 0..1 partial shifts), c.stride (stilts), c.weight (1 = an adult).
+```
+
+kit: `characters`, `makeCharacter`
+
+## creatures
+
+*body · on · needs character, motion, rig, level, sound, render, camera, ui*
+
+```
+CREATURES: four-legged, bird and snake bodies as characters (from greybox v22's creatures.js and creatures module):
+the Shiba, the rat, the giant flying ocelot, the giant spider, the eagle and the snake. Each is a character like the
+hero (a brain drives it, players can be one, the builder makes them) with its own skeleton, its own movement
+(walking, galloping, jumping, swimming, flying, walking up walls) and its own animation.
+gb.character.make({ body: { species: 'shiba', size: 1, colors } })    or a cast design with species
+Rigs: standing on all fours, facing +Z, Y up, +X the creature's left; J = a joint, E = an end point; offsets written
+at house-pet size and multiplied by the rig's scale.
+```
+
+kit: `species`
+
+## hero
+
+*body · on · needs character, motion, input, camera, ui*
+
+```
+HERO: player one's character, made from the game file's `hero` ({ body, height, build, colors, movement }), with
+the controls every humanoid player has and the camera following her. Players two to four are the same kind of
+character on other controllers (kits/players).
+```
+
+kit: `hero`, `heroPosition`, `nodes`, `respawn`, `say`, `teleport`
+
+## motion
+
+*body · on · needs character, rig, render, level, sound, camera, ui*
+
+```
+MOTION: how every humanoid character moves and is posed: running, jumping, climbing, vaulting, hanging, wall-runs,
+swimming, rolls, kicks, emotes, knock-backs, stumbles and the ragdoll. One module in parts (move, pose, ragdoll,
+reactions), because they share each character's state on every line.
+Each frame every character runs through the same code: the module binds the character it is working on
+(P = its state, anim, nodes, rig, input = its intent, TUNE = its own numbers) for the call, then lets go.
+Kits and content join in through hooks, so this module never names them:
+gb.motion.attach({ name, try(c, ctx) -> bool, update(c, dt) -> bool, pose(c, dt, t) -> bool })
+something that takes over a character's movement while it holds on (ziplines, poles, bars, a tail hang, riding)
+gb.motion.hook(name, fn)   'speed' (c, top) -> top · 'jump' (c, v) -> v · 'landSoft' (c) -> extra softness ·
+'grabAny' (c) -> bool (any wall climbs: gecko grip) · 'crawl' (c) -> bool (stretch: jump at a wall to crawl it) ·
+'knockGuard' (c, dx, dz, heavy) -> true to stop a knock · 'land' (c, speed) -> true to fall through (breakables) ·
+'kick' (c, x, z, fx, fz) -> true if it hit something · 'hazard' (c) -> { vx, vz, heavy } something about to hit it ·
+'glide' (c, wx, wz, mag, dt) · 'narrow' (c) -> extra beam width · 'handsBusy' (c) -> drop what it carries ·
+'act' (c, act, dt) an act's own per-frame code (netted ...) · 'reset' (c)
+gb.motion.poseAct(type, fn(c, dt, t))   the pose for an act type ('netted' ...)
+gb.motion.lookAt(fn(c, consider))       things worth looking at (consider(x, y, z, range))
+gb.motion.afterPose(fn(c, dt, t))       layers over the finished pose (items in hand ...)
+```
+
+## rig
+
+*body · on · needs render*
+
+```
+RIG: skeletons. A humanoid rig for any body type (woman, man, child, elder, or your own numbers), built as joints
+and bones any number of times: each character gets its own. Rest pose: standing, arms at the sides, facing +Z;
++X is the character's left. J = a joint you can rotate, E = an end point (bone tip). Offsets in metres from the parent.
+gb.rig.humanoid(body)          -> { defs, scale, K, W, R, body }   the joint list for a body (see BODIES)
+gb.rig.build(spec, colors)     -> { rig, nodes, jointList, solePoints }   a skeleton in the scene
+```
+
+## abilities
+
+*kits · on · needs character, ui*
+
+```
+ABILITIES: what a player can do, locked and unlocked as the game goes (from greybox v22's kit.unlock / kit.lock):
+rewards, story beats, a training level that teaches one thing at a time.
+kit.unlock('shift', 'wings') · kit.lock('power', 'vine') · kit.abilities() -> ['shift:legs', 'form:shiba', ...]
+Kinds and names: shift (legs, wings, grip, tail), form (shiba, spider, rat, snake, eagle, ocelot) and power (snare,
+launch, wall, vine, form: a beast form's own command). The game file says what players start with; anything it
+leaves out starts locked, and a kind it does not mention is all unlocked:
+"abilities": { "shifts": ["legs"], "forms": ["shiba", "eagle"], "powers": ["snare"] }
+A locked shift, form or power says "not unlocked yet" when tried. kit.unlock(kind, name, c) and kit.lock(...) take a
+character (default: every player).
+```
+
+kit: `abilities`, `lock`, `unlock`
+
+## access
+
+*kits · on · needs ui, input, camera, hero · uses health, weather, menus*
+
+```
+ACCESS: accessibility options, for every greybox game, kept on the device for all of them.
+Text size        everything on screen (HUD, side panel, talk box, tips, menus) from 80% to 180%
+Colours          colour-blind assistance (red-green weak or blind, blue-yellow) by shifting colours so they stay
+apart, or high contrast (solid dark panels, white text, a crisper picture)
+Captions         sounds written on screen with where they come from: "[thud] ←", "[thunder]"
+Easy mode        half the harm, longer safe moments after a hit
+Tap to hold      sprint, crouch and aim stay on with one tap and off with the next; a longer hold time on
+buttons that are held
+Less motion      no camera shake, no flashes, calmer menus and notes
+Buttons          change any key or controller button: tap Change, then press the new one
+Menu > Accessibility (and Settings in the pause menu). A game can set its own starting values:
+"access": { "textScale": 1.2, "captions": true }. kit.access() -> the options, kit.setAccess(name, value).
+```
+
+kit: `access`, `accessSheet`, `resetAccess`, `setAccess`
+
+## assets
+
+*kits · on · needs render, character, hero, ui, input · uses cast*
+
+```
+ASSETS: the path from greybox to real art (from greybox v22's 33-assets.js), for any character. Needs
+vendor/GLTFLoader.js (the page loads it).
+kit.attachModel(target, src, { boneMap, scale, rotate, offset, form }): a rigged glTF / GLB model driven by a
+greybox skeleton, so every move, emote, ragdoll and transformation still works. target: 'hero', a character,
+a character's name, 'design:<cast id>' (every character of that design), 'dog' or 'mount' (the first of
+each). form: the body the model is for (default: the body it has now); a character that changes form shows
+the model made for the form it is in. boneMap: { modelBoneName: 'greyboxJoint', ... } or 'mixamo';
+unmapped model bones keep their bind pose.
+kit.swapPiece(target, src, { fit, stretch, rotate, scale }): a model in place of a grey piece, keeping its
+collision. target: a city piece name like 'building:Office tower', a placed thing's spec, a prop, an
+interior, a box (what kit.box returns), a mesh or a list of meshes.
+kit.loadModel(src): the raw glTF (src: a URL, a File / Blob or an ArrayBuffer).
+0 or the View button: model / skeleton / both, to check a match.
+The game file's "assets" load at start: { "hero": { "url", "boneMap" }, "forms": { "shiba": { "url" } },
+"designs": { "guard": { "url", "boneMap" } }, "dog": {...}, "mount": {...}, "pieces": [{ "target", "url" }] }.
+A .glb dropped onto the page goes on player one (Mixamo names unless the game file says otherwise), or to
+kit.onModelDrop if the game set one. A page opened from disk cannot load files by URL: serve the folder or drop it in.
+```
+
+kit: `attachModel`, `boneMaps`, `detachModel`, `loadModel`, `models`, `modelView`, `onModelDrop`, `swapPiece`
+
+## blocks
+
+*kits · on · needs level, motion, character, sound, render*
+
+```
+BLOCKS: movement pieces for any level. The moves themselves live in body/motion (every character can use them);
+this kit builds the pieces and tells the motion code where they are.
+Things (game file or kit.place):
+{ type: 'zipline',    from: [x, y, z], to: [x, y, z] }              jump up and grab it; it carries you down
+{ type: 'pole',       at: [x, y0, z], height }                       climb it and spin round it
+{ type: 'bar',        at: [x, y, z], length, alongX, posts }         swing on it, let go to fly
+{ type: 'ladder',     at: [x, y0, z], height, alongX }               climb it
+{ type: 'trampoline', at: [x, y, z], size: [w, h, d], bounce }       land on it and it throws you up
+```
+
+kit: `bar`, `ladder`, `pole`, `trampoline`, `zipline`
+
+## brains
+
+*kits · on · needs render, editor, cast, level*
+
+```
+BRAINS: give characters their behaviour in the level editor (the "Brain and path editor" card). Pick a character
+(or a crew member, a dog) in Edit and the panel shows:
+Brain: idle, wander, patrol, follow, skittish, soar, coil, or a game's own (kit.brain) - tap to change it
+Route: Add point puts the next patrol point at the cursor; Clear route starts again (patrol brains and crew walk it)
+Area: Area here makes its wander area round the cursor (8 x 8 m; Bigger / Smaller)
+Speed: Slower / Faster; Pause: how long it waits at each route point
+In Edit, every character's route is drawn on the ground (orange line, a ball at each point) and wander areas as
+boxes, so you can see who goes where. Play to watch them do it.
+```
+
+kit: `brainNames`, `routeLines`
+
+## brief
+
+*kits · on · needs looks, ui*
+
+```
+BRIEF: a character written the way a character artist works, in layers, read into a look (kits/looks), and a look
+written back out as a brief. No AI is needed: it reads the terms and numbers artists use.
+proportions  "man, 1.85 m, 7 heads, shoulders 3 head-widths, short legs, long arms"
+silhouette   "square, top-heavy"  (round · square · triangle; top-heavy, pear, lanky, stocky)
+masses       "barrel chest, thick neck, big hands, thin forearms, muscular, a bit of a gut"
+face         "wide jaw, small deep-set eyes, heavy brow, broken nose, thin lips, angry, green eyes"
+hair         "short black hair, full beard"
+clothing     "navy work jacket open over a white undershirt, sleeves rolled, jeans, boots"
+colours      "skin deep brown; rust, navy, off-white"
+motion       "heavy, slow to start"
+Any number can also be given exactly as "<name> x<number>" (shoulders x1.12, jaw x1.3, fat x0.4), which is how a
+look is written back. kit.readBrief(brief) -> look, kit.writeBrief(look) -> brief, kit.briefLayers().
+The library keeps looks on this device and in files: kit.saveLook(look, name), kit.savedLooks(), kit.loadLook(name),
+kit.deleteLook(name), kit.lookFile(look) -> file text, kit.readLookFile(text) -> look, kit.castLook(id, look).
+```
+
+kit: `briefLayers`, `castLook`, `deleteLook`, `loadLook`, `lookFile`, `readBrief`, `readLookFile`, `savedLooks`, `saveLook`, `writeBrief`
+
+## builder
+
+*kits · on · needs cast, character, hero, camera, ui, input, rig, motion, creatures*
+
+```
+BUILDER: the character builder. Menu > Character opens a panel down the side: pick the hero or a cast design,
+shape the body (preset, height, build, shoulders, hips, head, arms, spine, posture, joints), its colours and how it
+moves, and watch it change live. Save writes it into the game file (`hero`, or `cast`); Place one puts a character
+of that design in the world (recorded in the game file); Game file shows the whole file to copy into a new game.
+B opens it on the keyboard.
+```
+
+kit: `builder`
+
+## cast
+
+*kits · on · needs character, motion, hero, sound*
+
+```
+CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
+hand), and characters are things placed from them, each with a simple brain:
+"cast": { "guard": { "name": "Guard", "body": "man", "height": 1.9, "build": 0.8, "colors": { ... }, "movement": "heavy" } }
+{ "type": "character", "design": "guard", "at": [x, y, z], "yaw": 0, "brain": "patrol", "route": [[x, z], ...] }
+Brains: 'idle' (stands, fidgets), 'skittish' / 'soar' / 'coil' (the spider, eagle and snake behaviours), 'wander' (strolls round its spot, or `area` [x0, z0, x1, z1]), 'patrol' (walks
+`route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
+kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
+placed thing (so a brain can read its own fields).
+```
+
+kit: `brain`, `design`, `designs`, `spawnCharacter`
+
+## catalogue
+
+*kits · on · needs level · uses setpieces, creatures, enemies, props, items, economy, interiors, levelgen, weather, music*
+
+```
+CATALOGUE: every piece the generator can plug in, labelled and sorted. Each entry says what it is, what it is for
+(tags), how much ground it takes, which kits it needs, and how to place it: spec(x, z, opts) gives the things.
+categories   bodies, creatures, enemies, people, rides, ground, play, puzzles, props, buildings, setpieces, nature, water,
+lights, items, goods, maps, weather, music, ambience
+an entry     { id, cat, label, what, tags, size: [w, d], needs: [kits], spec(x, z, opts) -> [things] }
+"game" entries (maps, weather, music, ambience) give a part of the game file instead of things.
+No names and no stories: a piece is described by what it is ("broad adult body", "eight-legged climber").
+What other games in the repository have that is not in Greybox yet is in CATALOG.md (made by tools/catalogue.js),
+under "To bring in", with where it lives.
+kit.catalogue(filter) -> entries ({ cat, tag, text, ready }), kit.catalogueSpec(id, x, z, opts) -> things,
+kit.cataloguePlace(id, x, z, opts), kit.catalogueDress({ area, tags, n, seed, avoid }) -> things placed at free spots
+(avoid: things already there), kit.catalogueGame(id) -> the game-file part.
+```
+
+kit: `catalogue`, `catalogueCats`, `catalogueDress`, `catalogueGame`, `cataloguePlace`, `catalogueSpec`
+
+## checker
+
+*kits · on · needs level, ui, input, hero, motion · uses economy, enemies, quests, missions, levelkit, items, cast, editor, health*
+
+```
+CHECKER: reads a game and says, in plain words, what will go wrong before anyone plays it.
+errors     things that break the game: a thing type nothing makes, a locked door with no key anywhere, a quest that
+cannot be finished (not enough enemies of that kind, not enough coins in the world, a recipe or a shop
+good that does not exist, a goal outside the level), a mission or quest that names one that is not there,
+a character design that is missing
+warnings   things that will probably go wrong: something placed inside a wall or below the floor, the hero starting
+inside something, defeat goals or enemies without the health kit (nothing can die), a shop selling what
+is not for sale anywhere
+tips       things worth a look: no checkpoint in a game that has health, a key with no door, flags only code can set,
+a very large number of pieces
+Menu > Check game (F10) lists them; tap one to go there (in the editor, it is picked). kit.checkGame() -> { errors,
+warnings, tips, items: [{ level, text, at, spec }] }. tests/check_game.js runs it on a game file from the command
+line and prints the report.
+```
+
+kit: `checkGame`
+
+## combat
+
+*kits · on · needs character, motion, input, camera, render, sound, rig, hero, ui · uses items*
+
+```
+COMBAT: lock-on fighting movement (from greybox v22's 24-combat.js), for every player.
+Lock on (Caps Lock, D-pad up, LOCK): face the nearest person or creature ahead, strafe round them with the stick,
+and the camera keeps you both in view. Press again (or let them get away) to let go; press with another in view
+to switch.
+While locked:  roll (Q, RB, ROLL) dodges: a quick sidestep in the stick's direction, untouchable for a moment;
+kick (F) from 2 to 5 m lunges in and strikes (a kick, or a swing of what she holds).
+Knocked back:  roll or jump during the stagger breakfalls into a roll and she is straight back up.
+Targets are every other character and whatever kits register with gb.items.target (the city's people ...). A brain
+can fight too: c.intent.lock = true locks on, like a player pressing LOCK.
+```
+
+kit: `lockOn`, `lockTarget`
+
+## crew
+
+*kits · on · needs character, motion, level, sound, render, ui, camera, rig, hero · uses items, cast, levelkit*
+
+```
+CREW: a security firm's field crew that hunts shapeshifters (from greybox v22's 25-crew.js and 25-security.js).
+Crew members are full characters (they run, climb, get knocked down and go limp like anyone), placed as things:
+{ "type": "crew", "role": "scout" | "tech", "at": [x, y, z], "route": [[x, z], ...], "item": "baton", "hp": 3, "keys": ["red"] }
+Seeing her: a crew member who sees something no person should do (a beast form, a transformation, a partial shift,
+a glide, a tail hang, a power used) within 25 m with a clear line of sight, or who is hit by her, goes on alert
+("!") and radios everyone within 35 m.
+Scout: runs her down, flanks, strikes with a readable wind-up (dodge it, block it, or take the knock), throws stones
+from range, knocks a melee item out of a guard, hops over low cover, goes through doors (locked ones with a key
+in its keys) and pulls the lever of a gate in its way. One crew member attacks at a time.
+Tech: keeps 11-19 m away with a tablet and sends a camera drone. If the drone tracks her for 4 s on the ground in
+human form, away from bystanders, it drops a capture net (mash jump, roll or kick to rip free, or tear it with a
+power). A Tech throws a jammer that blocks powers, shifts and transformations within 6 m for 5 s, and once she
+fights back, fires a telegraphed taser.
+Hits on them: a Scout takes 3, a Tech 2 (a heavy hit counts twice); before that, a hit staggers them. Down for good,
+they stay down. Losing them: out of sight for 4 s (6 for a Tech), they search where she was last seen ("?"),
+then calm down and go back to their route.
+```
+
+kit: `crewMembers`, `drones`, `jammed`, `securityTech`, `suspicious`
+
+## dialogue
+
+*kits · on · needs ui, input, character, hero, motion, interact, sound, camera · uses missions, quests, economy, items, cast, looks, health*
+
+```
+DIALOGUE: characters to talk to, with branching choices, conditions and memory.
+Game file:
+"dialogues": { "smith": { "start": "hello", "nodes": {
+"hello": { "who": "Smith", "text": "Need a blade?", "choices": [
+{ "text": "Show me your wares.", "do": [{ "openShop": "Forge" }] },
+{ "text": "Any work going?", "goto": "work", "if": { "quest": "rats", "state": "hidden" } },
+{ "text": "How are the rats?", "goto": "rats", "if": { "quest": "rats", "state": "active" } },
+{ "text": "Bye." } ] },
+"work": { "text": "Rats in my cellar. Clear them and the next blade is free.", "do": [{ "startQuest": "rats" }] },
+"rats": { "text": "Still squeaking down there." } } } }
+{ "type": "npc", "at": [x, y, z], "yaw": 0, "name": "Smith", "design": "smith" (a cast design) or "look": {...}, "dialogue": "smith",
+"brain": "idle" | "wander", "color": "#c97b3a" }
+A node has who (default the speaker's name), text, then choices (each with text, goto, if, do), or next (a node to go
+on to), or nothing (the talk ends). `if` (on a node's choices, or a node's "if" to skip it): { "quest", "state" },
+{ "flag" }, { "notFlag" }, { "money" } (at least), { "good": "herb", "n": 2 }, { "item" }, { "seen": "nodeId" },
+{ "notSeen" }. `do` takes any trigger action (toast, give, startMission, setSwitch ...) and also startQuest,
+completeQuest, questFlag, setFlag, clearFlag, giveGood ([name, n]), money (n; negative takes), openShop, heal, talk.
+Talking (E / X / USE near the speaker): the world holds still, the box shows the speaker's portrait, name and the line
+typing out; tap or press to go on; choices by tap, number keys or up/down and A. What was said and the flags are kept
+in the save. Menu > Dialogue (F11 on keyboards) edits dialogues on the phone and tests them.
+kit.talk(id, speaker), kit.dialogueFlag(name, on), kit.dialogueSeen(id, node), kit.npc(spec). Events: 'talkStart' (id),
+'talkLine' (id, node), 'talkEnd' (id).
+```
+
+kit: `dialogueFlag`, `dialogueSeen`, `endTalk`, `npc`, `npcs`, `talk`, `talkChoose`, `talking`, `talkNext`
+
+## economy
+
+*kits · on · needs character, level, render, sound, ui, hero, interact · uses missions, items, health, hud*
+
+```
+ECONOMY: money, a pouch of goods, pickups, shops, crafting and loot. On by default; a game tunes it in the game file:
+"economy": {
+"currency": "Coins", "start": 0, "magnet": 2.5,
+"goods":   { "potion": { "label": "Potion", "price": 10, "heal": 40, "color": "#ff5a7a" }, "herb": { "price": 2 } },
+"recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],
+"loot":    { "grunt": [ { "what": "coin", "n": [2, 5] }, { "what": "potion", "chance": 0.2 } ] }
+}
+Goods are stackable things in the pouch (materials, potions, gems); items (bat, bow...) are the items kit's weapons
+and tools, and a shop or a pickup can hand those out too. A good with "heal" can be used (kit.useGood) to heal.
+Things:
+{ "type": "pickup", "what": "coin" | a good | an item, "at": [x, y, z], "n": 1, "respawn": 0 }   walk over it
+{ "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true }
+{ "type": "workbench", "at": [x, y, z], "yaw": 0 }                                                crafting
+Enemies drop their kind's loot when they die (loot[kind], or the enemy kind's own "loot").
+kit.money(c), kit.earn(n, c), kit.spend(n, c) -> bool, kit.giveGood(name, n, c), kit.goods(c), kit.hasGood(name, n, c),
+kit.takeGood(name, n, c), kit.useGood(name, c), kit.buy(name, c), kit.sell(name, c), kit.craft(name, c),
+kit.canCraft(name, c), kit.recipes(), kit.defineGood(name, def), kit.dropLoot(table | [entries], pos), kit.pickup(what, x, y, z, n),
+kit.openShop(name), kit.openCrafting(). Events: 'money' (c, total, change), 'goods' (c, name, count), 'bought' (c, name),
+'sold' (c, name), 'crafted' (c, name), 'picked' (c, what, n). Money and goods of the players go into the save.
+```
+
+kit: `addRecipe`, `buy`, `canCraft`, `closeShop`, `craft`, `defineGood`, `dropLoot`, `earn`, `giveGood`, `goods`, `hasGood`, `lootTable`, `money`, `openCrafting`, `openShop`, `pickup`, `pickups`, `recipes`, `sell`, `spend`, `takeGood`, `useGood`
+
+## editor
+
+*kits · on · needs render, ui, input, camera, level, character, hero*
+
+```
+EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
+card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
+move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
+tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
+changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
+Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
+Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
+the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
+or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
+so they can be edited too.
+```
+
+kit: `edit`, `editAdd`, `editCursor`, `editDelete`, `editDuplicate`, `editing`, `editKeep`, `editMove`, `editPick`, `editPickAt`, `editSelected`, `editSize`, `editTurn`, `editUndo`
+
+## enemies
+
+*kits · on · needs character, motion, level, sound, render, ui, hero · uses health, items, cast*
+
+```
+ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enemies are things:
+"enemies": { "grunt": { "body": "man", "colors": { "spine": "#c0503a" }, "sight": 18, "fov": 120, "hearing": 12,
+"attack": "melee" | "ranged" | "charge" | "bite", "damage": 12, "reach": 1.6, "windup": 0.45,
+"speed": 1, "health": 40, "flee": 0.25, "group": "camp", "item": "baton" } }
+{ "type": "enemy", "kind": "grunt", "at": [x, y, z], "route": [[x, z], ...], "area": [x0, z0, x1, z1], "post": true }
+route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
+A kind can be a creature: "species": "spider" (its bite lunges and knocks).
+Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
+being hit. Seen: it goes on alert (a "!") and raises the alarm in its group within 30 m. Lost: it searches where
+you were last seen ("?"), then goes back. Fighting: at most two attack at once (per group); the rest circle at a
+distance and wait their turn. melee: a telegraphed swing (wind-up, then the hit) · ranged: lobs a stone from range
+and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
+(with kits/health), it runs, then comes back. Events: 'enemyAlert' (c), 'enemyAttack' (c, kind), 'enemyLost' (c).
+```
+
+kit: `enemies`, `enemy`, `enemyKind`, `noise`
+
+## forms
+
+*kits · on · needs character, creatures, motion, sound, render, ui, input, camera · uses props*
+
+```
+FORMS: shapeshifting (from greybox v22). A person turns into a creature (the Shiba, spider, rat, snake, eagle or
+giant flying ocelot) and back. The skeleton reshapes in place: every joint of the old skeleton slides to a matching
+joint of the new one (heads to heads, arms to front legs or wings, legs to legs, spines and tails to spines and tails,
+left to left), the new bones stretching as they go, while she keeps moving. What she carries drops in a pile; back
+as herself nearby, she picks it up again.
+N / hold LB / Transform: the next form · U: back to herself
+A design's moves.forms lists the forms it may take (all of them if it doesn't say); the game file's forms limits
+the whole game.
+```
+
+kit: `form`, `transform`
+
+## goals
+
+*kits · on · needs render, character, sound, ui*
+
+```
+GOALS: rings to pass through (in the sky for a flyer or a mount, in the water for a swimmer) and flags on high
+tops (from greybox v22's 28-goals.js). Anyone a player controls collects them, riding or in any form.
+{ "type": "ring", "at": [x, y, z], "r": 3, "toward": [x, y, z] }   the hole faces `toward` (the next ring)
+{ "type": "flag", "at": [x, y, z] }                                  y = the top it stands on
+Found ones are remembered in this browser (per game title) and count in kit.goals(); missions can wait for them
+(gb.on('goal', (kind, n, total) => ...)). The Tune panel's "Clear rings and flags" starts again.
+```
+
+kit: `clearGoals`, `flag`, `goals`, `ring`
+
+## health
+
+*kits · off (switch on) · needs character, motion, level, render, sound, ui, camera, hero*
+
+```
+HEALTH: hit points, damage, death and coming back, for every character. A game switches it on with
+"modules": { "health": true } and can tune it in the game file:
+"health": { "players": 100, "others": 50, "falls": true, "respawn": 2.5, "invincible": 1, "drop": "heart" }
+What hurts: anything that knocks, staggers or flings a character (a hit, a kick, a thrown crate, a car, the wrecking
+ball, a crew strike: lighter knocks hurt less), hard landings (a roll out of it halves it), hazard areas, and falling
+out of the world. After a hit there is a moment of invincibility (the body flickers). At 0 a character dies: it goes
+limp; a player comes back at the last checkpoint after a moment with full health (and a game can say otherwise); others
+stay down (and may drop a heart, with the inventory kit). A design can set its own "health" (cast or builder).
+{ "type": "hazard", "area": [x0, z0, x1, z1], "y": 0, "dps": 25, "kind": "fire" | "spikes" | "acid" }   hurts while inside
+{ "type": "heart", "at": [x, y, z], "amount": 25 }                                                    walk over it to heal
+kit.damage(c, amount, from), kit.heal(c, amount), kit.health(c) -> { hp, max, dead }, kit.setMaxHealth(c, max),
+kit.kill(c), kit.revive(c). Events: 'hurt' (c, amount, from), 'healed' (c, amount), 'died' (c, from), 'revived' (c).
+```
+
+kit: `damage`, `heal`, `health`, `kill`, `revive`, `setMaxHealth`
+
+## hud
+
+*kits · on · needs ui, render, character, level, camera, hero · uses health, missions*
+
+```
+HUD: what a game shows on screen, styled once and reused. Each part appears only when the game uses it:
+health bars        each player's, under the corner panel (with kits/health on); a small bar over anyone hurt lately
+damage numbers     float up from whoever was hurt ("-8"), and heals in green
+minimap            a radar of the level round player one, turning with the camera: walls, players, others, the
+objective ("hud": { "minimap": true } in the game file, or kit.hudMinimap(true))
+objective arrow    points at a place on the screen edge when it is off screen, with the distance (kit.hudObjective)
+counters           a labelled number in the corner panel: coins, keys, score (kit.hudCounter('coins', 'Coins', 12))
+"hud": { "health": true, "minimap": false, "damageNumbers": true, "enemyBars": true, "accent": "#ffb020" } turns parts
+off or on and sets the accent colour. Missions' waypoints are drawn by kits/missions; the minimap shows them too.
+```
+
+kit: `hudCounter`, `hudMinimap`, `hudNumber`, `hudObjective`
+
+## importer
+
+*kits · on · needs level, ui, hero, motion*
+
+```
+IMPORTER: bring a world made in another game into greybox, as a thing in the game file.
+{ "type": "world", "grid": ["....##..", ...], "legend": { "#": "wall", "~": "water" }, "colors": { "#": "#7b8189" },
+"cell": 1, "spawn": [col, row], "climbable": false }
+Tile kinds: floor, grass, path, sand, wall, building, water, tree, bush, rock, object, void (a space is void).
+A world is a thing like any other: the game file places it, and removing it takes every piece away again.
+kit.worldFromGrid(world)       place a tile world (recorded in the game file; it replaces the last one)
+kit.worldFromImage(src, opts)  read a picture of a world (URL, File, Blob or canvas) by colour into tiles, then place it:
+blue water, greens grass and trees, browns paths, greys walls
+kit.gridFromImage(src, opts)   just the tiles, to look at or edit first
+kit.bootImport(world)          open it as a NEW game in a window over this one (this one pauses; Close comes back)
+kit.bootImportImage(src)       the same from a picture. Dropping a picture on the page does this, and so does
+the Import button (a file picker, so it works on a phone)
+node import_game.js other-game.html plays another HTML game, takes its world and writes a greybox game with it.
+```
+
+kit: `bootImport`, `bootImportImage`, `classifyColor`, `closeImport`, `gridFromImage`, `gridFromPixels`, `importedWorld`, `worldFromGrid`, `worldFromImage`
+
+## interact
+
+*kits · on · needs character, input, ui, motion*
+
+```
+INTERACT: anything in the world can offer an action to whoever is near it. The nearest one in front of a player's
+character shows a prompt ("E  Pick up crate") and the interact button (E, controller X, the USE button) does it.
+gb.interact.add({ name, pos: () => ({ x, y, z }), radius, prompt: (c) => 'Sit', use: (c) => ..., when: (c) => bool, priority })
+`when` decides if it is on offer to that character right now; `priority` breaks ties (higher wins, e.g. dropping
+what you carry beats picking up something else). Every character can interact: AI brains press 'interact' too.
+```
+
+kit: `interactable`, `removeInteractable`
+
+## interiors
+
+*kits · on · needs level, render, character, streets*
+
+```
+INTERIORS: enterable buildings (from greybox v22's 33-interiors.js; the body is ported by tools/port_interiors.py).
+An interior is a hollow building on a footprint, one or more storeys high: walls with door and window openings
+(doors swing open as she comes near), a ledge under each window outside, floor slabs with a stairwell and
+switchback stairs between storeys (and up onto the roof), partition walls with doorways, and greybox furniture.
+Inside, walls between the camera and her fade and the storeys above her are hidden, so she is always in view.
+{ "type": "interior", "x0": 0, "z0": 0, "x1": 12, "z1": 9, "floors": 2, "doors": [["s", 1.6]], ... }   (fields below)
+{ "type": "interior", "preset": "apartment" | "walkup" | "shop" | "subway", "at": [x, z], "floors": 4, "length": 30 }
+kit.interior(spec) builds one from code; kit.furniture(type, x, y, z, rot) places a piece on its own.
+```
+
+kit: `furniture`, `furnitureTypes`, `inside`, `interior`, `interiorPreset`
+
+## items
+
+*kits · on · needs level, motion, character, sound, render, ui, input, interact, camera, rig, hero*
+
+```
+ITEMS: weapons and tools as small skeletons, drawn like everything else: joints and bones (from greybox v22). Each
+item has grips (where hands lock on), sockets (tip, muzzle, nock) and, where it bends, moving joints: the baton
+telescopes, the bow's limbs flex as the string draws, chains and nunchucks swing on physics. Any character can carry
+them: one in hand, the rest in holsters on the back and hips or in a pocket.
+Pick up: interact (E / X / USE).  Use: F / click (pointer locked) / X with nothing to pick up / ITEM USE.
+Aim or guard (hold): right mouse / LT / AIM.  Throw it: T / RB while aiming.  Next item: Tab / d-pad right / ITEM.
+Things: { type: 'item', item: 'bat', at: [x, y, z], yaw }.  The game file's items.start (and a design's items) are
+carried from the start. Other kits add targets with gb.items.target((c) => [{ kind, o, pos, r, h, hit(dir, force, opts, by) }]).
+```
+
+kit: `defineItem`, `draw`, `give`, `held`, `inventory`, `item`, `itemTypes`, `onItemUse`, `take`, `useItem`, `worldItems`
+
+## levelgen
+
+*kits · on · needs level, ui, input, hero, motion · uses editor*
+
+```
+LEVELGEN: levels from a seed, made of ordinary things, so the editor can move, change or delete any piece after.
+The same seed always gives the same level.
+dungeon   rooms joined by corridors; a start, enemies and loot in the rooms, the last room locked with its key
+somewhere before it, a flag to reach at the end
+town      blocks of buildings on a street grid, trees and lamps on the pavements, a shop on the square
+course    a run of platforms climbing into the air: gaps, ramps, moving platforms, coins, checkpoints, a flag on top
+arena     a ring of walls with cover, pillars, hearts, and enemies round the edge
+Game file (built at start, again each run: not written into the things list):
+"generate": { "kind": "dungeon", "seed": 7, "at": [0, 0], "size": 48 }   (or a list of them)
+The Generate sheet (F9, Menu > Generate) builds one where you stand, or at the editor's cursor, and those pieces go into
+the game file like anything placed by hand. kit.generate(kind, { seed, at, size, record, start }) -> { id, count, start },
+kit.levelSpecs(kind, opts) -> the things without placing them, kit.clearGenerated(id) (no id: all). Pieces of a level
+carry "gen": "<kind>:<seed>". Pieces whose kit is off are left out (no enemy kit: no enemies).
+```
+
+kit: `clearGenerated`, `generate`, `generated`, `levelKinds`, `levelSpecs`
+
+## levelkit
+
+*kits · on · needs level, motion, character, sound, render, ui, interact, camera · uses props, items*
+
+```
+LEVEL KIT: doors, keys, switches, lifts, breakables, rivers and boats (from greybox v22), for every character.
+Things (game file or kit.place):
+{ type: 'door', at: [x, z], y0, w, h, alongX, style: 'slide' | 'gate', lock: 'red' | 'switch:<id>', auto, id }
+opens when someone comes near, unless locked: a key's name (anyone carrying that key unlocks it), or a switch
+{ type: 'key', name: 'red', at: [x, y, z] }                    walk over it to pick it up
+{ type: 'switch', at: [x, y, z], yaw, id, toggle, on }         a lever: E (interact) or a kick pulls it
+{ type: 'lift', at: [x, z], size: [w, d], from: y0, to: y1, switch: '<id>', speed }   rises while its switch is on (or by itself)
+{ type: 'breakable', at: [x, y, z], size: [w, h, d], material: 'wood' | 'glass' | 'concrete', strength, id }
+breaks from kicks, hard landings, sprinting into glass, thrown props
+{ type: 'river', area: [x0, z0, x1, z1], depth, current: [vx, vz] }   water whose current pushes swimmers and boats
+{ type: 'boat', at: [x, z], size: [w, d] }                     a raft that floats and drifts with the current
+Events (kit.on): 'unlock' (doorId, character), 'switch' (id, on, character), 'break' (id, material), 'key' (name, character)
+```
+
+kit: `boat`, `breakable`, `door`, `giveKey`, `key`, `lift`, `river`, `setSwitch`, `switch`
+
+## looks
+
+*kits · on · needs render, character, rig, hero, ui, input · uses cast*
+
+```
+LOOKS: a smooth body made from a few numbers, worn over a greybox skeleton. Every joint still drives it, so all the
+moves, emotes, ragdolls and stretches work as before. A look is plain data, so it lives in the game file and travels
+between games:
+"hero": { "body": "man", ..., "look": { ... } }   ·   "cast": { "docker": { ..., "look": { ... } } }
+A look has layers, as a character artist works: the skeleton's proportions (body, height, headsTall, legs, arms,
+shoulders, hips), the masses (build, muscle, fat, shape: round | square | triangle, and parts: neck, chest, belly,
+waist, thighs, calves, upperArms, forearms, hands, feet), the face (jaw, chin, cheeks, brow, eyes, eyeSpacing, nose,
+noseWidth, mouth, lips, ears, eyeColor, expression), hair (style, color, beard), clothes (top, bottom, shoes, sleeves),
+colours (skin, top, under, bottom, shoes) and style (shading: toon | smooth, outline). Missing values take defaults.
+kit.applyLook(c, look) puts one on (and reshapes the skeleton to match), kit.look(c), kit.defaultLook(),
+kit.lookDesign(look) -> a cast design, kit.skinView('skin' | 'skeleton' | 'both') (also the minus key). The brief reader and the
+library are below the body.
+```
+
+kit: `applyLook`, `defaultLook`, `look`, `lookDesign`, `removeLook`, `skinStats`, `skinView`
+
+## maker
+
+*kits · off (switch on) · needs looks, brief, render, character, hero, camera, ui, input*
+
+```
+MAKER: the Character Maker. A page for making a character by brief, by sliders, or by asking Claude, then keeping it
+for any greybox game. A game (or maker.html) switches it on with "modules": { "maker": true }.
+Brief     the layers a character artist works in (kits/brief); Build reads them, no AI needed
+Adjust    every number, choice and colour of the look as sliders, live
+Claude    describe it in your own words, add a reference picture, and Claude writes the brief and the settings;
+"Check against my picture" sends turnaround shots and the picture and applies Claude's corrections.
+Before anything is sent, an estimate shows the tokens, the model and roughly what it would cost at API
+prices (on a Claude plan it counts toward plan usage instead); a repeat within 5 minutes is free.
+Claude is only there when the page is opened from its Claude link (a published artifact).
+Library   save on this device, save or open a look file, copy it as a cast design for a game file
+The stage: the world is hidden, the character stands on a turntable; turn it, walk it, run it, wave, jump.
+kit.makerLook() -> the look on the stage, kit.makerSet(look), kit.makerTab(name), kit.makerEstimate(kind) -> the
+estimate for 'brief' or 'check' as it stands.
+```
+
+kit: `makerEstimate`, `makerLook`, `makerPose`, `makerSet`, `makerTab`
+
+## menus
+
+*kits · off (switch on) · needs ui, input, sound, camera, hero, motion · uses missions, quests, batch, health*
+
+```
+MENUS: a title screen, a pause menu, settings, save slots and credits. A game switches them on with
+"modules": { "menus": true } and can say more in the game file:
+"menus": { "title": true, "subtitle": "A short game", "slots": 3, "pause": true, "credits": ["Made by ...", "Music: ..."] }
+Title: Continue (the newest save), New game, Load, Settings, Credits. The world holds still behind it.
+Pause (Escape / P, controller Start, the Pause button): Resume, Save, Load, Journal (with the quest kit), Back to the
+checkpoint, Settings, Quit to title. Settings: sound, volume, look speed, camera distance, picture quality; kept on the
+device. kit.openMenu('title' | 'pause' | 'settings' | 'save' | 'load' | 'credits'), kit.closeMenu(), kit.menu() -> the
+screen showing or null, kit.menuSettings(). Events: 'menu' (screen | null), 'newGame'.
+```
+
+kit: `closeMenu`, `menu`, `menuSettings`, `openMenu`
+
+## missions
+
+*kits · on · needs character, motion, hero, ui, sound, render, camera, input · uses items, levelkit, cast*
+
+```
+MISSIONS: saving, checkpoints, missions, dialogue and triggers (from greybox v22's save and missions, plus triggers
+as data so a game file can say what happens without code).
+Save (kit.save / kit.load / Menu > Save, Load): where the hero is, her body and what she carries, her keys, the
+level kit's state, the last checkpoint, mission progress and the game's own kit.data. Kept on the device by slot.
+Things:     { type: 'checkpoint', at: [x, y, z], name, id, yaw }    touch it: it's where players come back to; autosaves
+Game file:  "missions": [{ id, title, giver: [x, y, z], steps: [{ text, goal, time, lines, items }] }]
+goals: { reach: [x, y, z], radius } · { pickup: 'bat' } · { key: 'red' } · { switch: 'id' } (on) ·
+{ break: 'id' } · { knock: 3 } (people knocked down) · { wait: 5 } · { talk: true } (its lines end)
+lines: [{ who: 'Radio', text: '...' }] (who 'me' speaks over the hero's head) · items: [['bat', x, y, z]]
+"triggers": [{ when: { ... }, do: [ ... ], once: true }]
+when: { switch: 'id', on: true } · { enter: [x0, z0, x1, z1] } · { missionDone: 'id' } · { missionStart: 'id' } ·
+{ break: 'id' } · { key: 'red' } · { checkpoint: 'id' } · { start: true }
+do:   { toast } · { say } · { dialogue: [...] } · { startMission } · { setSwitch: ['id', true] } · { give: 'bat' } ·
+{ teleport: [x, y, z] } · { place: { type, ... } } · { sound: 'ring' } · { unlock: 'doorId' } · { emit: 'name' }
+Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger
+```
+
+kit: `activeMission`, `checkpoint`, `clearSave`, `dialogue`, `failMission`, `hasSave`, `load`, `mission`, `missionState`, `reloadStory`, `save`, `startMission`
+
+## music
+
+*kits · on · needs sound, hero · uses enemies, missions*
+
+```
+MUSIC: background music written as text and played by oscillators (no audio files), area ambience, and music that
+changes in a fight. The music engine comes from the North Coast Kit's music.js (the Sprouts TV 2 cutscene composer).
+A theme: { bpm, sw (swing, in 16ths), ch: [[rootMidi, minor?], ...] one per bar, lead: ['e5:4 g5:4 c6:6 -:2', ...] one
+per bar ("note:length in 16ths", "-" rests), lv: lead wave (triangle | square | sine | sawtooth), and parts to switch
+on: arp, pad, drone, bell, skank, reggae, bounce, march, tuba, stomp, drop, beat, stac }. One bar is 16 steps.
+Built in: lantern, mystery, town, calm, cave, battle, victory.
+Game file:
+"music": { "play": "town", "fight": "battle", "volume": 0.5, "themes": { "mine": { ... } },
+"areas": [ { "area": [x0, z0, x1, z1], "theme": "cave" } ],
+"ambience": [ { "kind": "wind" | "city" | "cave" | "water" | "birds" | "fire", "area": [x0, z0, x1, z1], "volume": 1 } ] }
+With no "music" section nothing plays. Areas change the theme when player one walks in; "fight" takes over while an
+enemy is chasing or attacking and fades back after. Quiet with the sound off. A trigger can do { "music": "victory" }.
+kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.musicState().
+```
+
+kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
+
+## perf
+
+*kits · on · needs render, character, ui, input, level, camera, hero · uses batch, looks, weather, enemies*
+
+```
+PERF: the phone performance check. It measures the game as it is and estimates how it runs on a phone, then points
+at what is slow, each with a fix you can apply with one tap.
+measured   time spent in each part of a frame (thinking, moving, physics, posing, drawing ...), draw calls,
+triangles, lights, shadow casters, characters, smooth-skinned characters, pieces, particles
+estimate   a rough phone frame rate: the work measured here, scaled for a phone's slower processor and graphics
+findings   too many draw calls (fix: batch the level), heavy shadows (fix: lower picture quality), many night
+lights (fix: only the 4 nearest light up), many skinned characters (fix: outlines only near the
+camera), a sharp screen on a phone (fix: render at 1.5x), many thinking characters far away
+(fix: far characters think less often)
+Menu > Performance shows it with a live frame rate; tests/perf_check.js <game> runs it on a phone-sized screen and
+prints the report. kit.perfCheck() -> { phoneFps, frameMs, parts, counts, findings }, kit.perfFix(id).
+```
+
+kit: `perfCheck`, `perfFix`, `perfFixes`
+
+## physics
+
+*kits · on · needs level, motion, character, sound, render, camera · uses props*
+
+```
+PHYSICS: bodies bump into each other by weight (from greybox v22): characters shove each other aside, someone much
+heavier knocks you down, and other kits register their bodies (the mount, the dog, creatures) to join in. A seesaw
+tips by the weight on each end and flings whoever is on the high end; a wrecking ball swings forever.
+Things: { type: 'seesaw', at: [x, y, z], length, width }        y = the pivot's height
+{ type: 'wreckingball', at: [x, y, z], length, swing }  x, y, z = where the chain hangs from; it swings along x
+```
+
+kit: `seesaw`, `wreckingBall`
+
+## pitch
+
+*kits · on · needs level · uses catalogue, levelgen, brief, looks, economy*
+
+```
+PITCH: a game from a few sentences. A pitch is read into a plan, and the plan is built with the kits, so every game
+it makes is ordinary greybox data that the editors can change afterwards.
+plan    { title, subtitle, genre: dungeon | town | course | arena | explore, extra: [a second area], hero (words about
+the hero), foes: [{ kind: grunt | archer | brute | biter, name }], many: 0.5-2, difficulty: easy | normal | hard,
+currency, shop, talkers: [{ name, role: elder | merchant | guard | friend | stranger, lines: [...] }],
+quests: { main, second } (names), music, mood, weather, hour, dayCycle, size: small | medium | large }
+build   the level generator lays out the area(s), the enemy kit fills them, the economy adds a shop and loot,
+quests are made to fit the place (defeat, collect, buy, reach), talkers get dialogue that starts or helps
+with them, the hero gets a look from the words about them, music, ambience, weather and the hour come
+from the mood, and the menus, side panel and tips are switched on. The same pitch makes the same game
+(a seed from the words); another seed makes another take on it.
+kit.pitchPlan(text) -> plan (read on the device, no AI), kit.pitchBuild(plan, seed) -> { game, log, warnings },
+kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
+building is the same.
+```
+
+kit: `pitchBuild`, `pitchPlan`, `pitchToGame`
+
+## playas
+
+*kits · on · needs character, input, ui, camera, hero, sound*
+
+```
+PLAY AS: player one takes over any character in the world (from greybox v22's 30-play-as.js, now any character
+through the character type): ] (or Play as) switches to the nearest one she is not playing, in turn; the one she
+left goes back to its own brain (the hero stands and waits). A creature plays with its own body: the spider walks
+up walls, the eagle flies. kit.playAs(c) takes over a given one; kit.playAs() goes back to the hero.
+```
+
+kit: `playAs`, `playing`, `playNext`
+
+## playdata
+
+*kits · on · needs character, hero, ui, input, level · uses economy, quests, health*
+
+```
+PLAYDATA: what happens when people play, kept on the device, for heatmaps and balance.
+Recorded for player one, quietly: where they went (a trail), where they were hurt and by what, where they died,
+where they got stuck (pushing to move but going nowhere for 3 s), how long each quest took, money earned and spent,
+what they bought. Each play is a session; the last 20 are kept on the device for this game.
+Menu > Play data shows the level from above with the trail (blue), hurt (orange), deaths (red crosses) and stuck
+spots (purple), and the numbers: sessions, play time, deaths and what caused them, quest times, money in and out,
+and the economy check (coins in the level and its loot against the shop's prices).
+kit.playData() -> { sessions, summary, balance }, kit.heatmap() -> a picture (data URL), kit.clearPlayData(),
+kit.playEvent(kind, data) records a game's own event at player one's position. Off with "playdata": { "record": false }.
+```
+
+kit: `clearPlayData`, `heatmap`, `playData`, `playEvent`, `savePlayData`
+
+## players
+
+*kits · on · needs character, input, camera, ui, hero, motion, render · uses cast*
+
+```
+PLAYERS: up to four on one screen. Player one is the keyboard, mouse, touch and the first controller. Any other
+controller joins by pressing Menu (or the Players button adds one); each new player is a full character with the
+hero's moves, made from the game file's cast (or the hero's body in their own colours). On their controller: View
+changes their character, holding Menu leaves. The camera frames everyone and pulls back as they spread out;
+someone too far away is brought back beside player one.
+```
+
+kit: `addPlayer`, `playerChar`, `players`, `removePlayer`
+
+## posemode
+
+*kits · on · needs character, input, ui, camera, render*
+
+```
+POSE MODE (from greybox v22): P (or hold View) freezes the world. Pick any joint of any character, people and
+creatures alike (tap or click it, or step through), and turn it on X, Y and Z. Save keeps it: a person's pose plays
+as emote 9 ("My pose") and goes into the game file's poses; Copy gives the JSON. J shows the hero's joint names.
+Keys: [ ] joint · Tab next character · WASD turn X / Y · Q E turn Z (Shift: fine) · Backspace reset joint · P / Esc done
+Controller: d-pad left / right joint · d-pad up next character · stick turns X / Y · LB RB turn Z · A reset · B done
+```
+
+kit: `poseMode`, `posing`
+
+## powers
+
+*kits · on · needs character, motion, input, camera, render, sound, level, ui, rig, hero · uses items, creatures, props*
+
+```
+POWERS: the druid's powers and each beast form's command (from greybox v22's 24-powers.js), for every player.
+Command (G, D-pad down, POWER) does what fits the moment, with her calling gesture:
+in the air                  -> Vine: something to grab ahead is yanked to her; otherwise it hooks the wall or
+ledge ahead and reels her to it
+sprinting                   -> Root wall: a climbable thicket across her path for 7 s (cars stop for it)
+crouching                   -> Root launch: a thick root punches up under her and throws her about 5 m up
+aiming at something (14 m)  -> Root snare: roots wrap it and hold it where it is for 4 s
+In a beast's form, Command uses its body:
+spider: web (wrap what is in front for 5 s, or zip to the wall ahead)   snake: constrict (hold what is in reach)
+ocelot: pounce (a huge leap that bowls over everything where it lands)   rat: squeeze (flat and fast for 3 s)
+eagle: dive and grab (carry a crate, ball, small creature or person; Command again drops it)
+Roots and silk are drawn like everything else: chains of joints and bones. A design turns powers off with
+moves.powers = false (the builder's "druid powers" switch). Targets come from gb.items.target, so content (the city's
+people and cars) can be snared: a target may give snare(seconds) to be held its own way.
+```
+
+kit: `power`, `powerState`, `rootWalls`, `snared`
+
+## props
+
+*kits · on · needs level, motion, character, hero, sound, render, ui, interact, input, rig · uses items*
+
+```
+PROPS: things to push, kick, stack, carry and throw (from greybox v22). Crates are boxes everyone collides with and
+can stand on; balls roll and bounce; pins and dominoes stand until something knocks them, then tip into the next.
+Any character can pick up a small crate or a ball (interact), carry it, throw it (T, controller LT, THROW) and
+kick things. Big crates are pushed by walking into them, or gripped (interact) to push and pull.
+Things: { type: 'prop', kind: 'crate' | 'bigcrate' | 'beachball' | 'bowlingball', at: [x, y, z] }
+{ type: 'pins', at: [x, z] }   ten-pin triangle, pointing +x        { type: 'dominoes', from: [x, z], count, curve }
+```
+
+kit: `addProp`, `drop`, `pickUp`, `props`
+
+## quests
+
+*kits · on · needs character, ui, hero, input, sound · uses missions, economy, hud, abilities, items*
+
+```
+QUESTS: a quest log, on-screen objectives, achievements and progress that lasts across saves.
+Game file:
+"quests": [ { "id": "pests", "title": "Pest control", "text": "Clear the yard.", "after": "otherQuest" (starts when it ends;
+with no "after" it starts at once unless "auto": false), "goals": [ ... ], "reward": { ... } } ]
+goals:  { "defeat": "grunt" | "any", "n": 3 } · { "collect": "coin" | a good | an item, "n": 10 } · { "reach": [x, y, z], "radius": 3 }
+{ "craft": "potion" } · { "buy": "bat" } · { "mission": "id" } (that mission done) · { "event": "name", "n": 1 }
+{ "flag": "name" } (kit.questFlag) — each can carry its own "text"
+reward: { "money": 20, "goods": { "potion": 1 }, "items": ["bat"], "unlock": ["shift:wings"], "toast": "..." }
+"achievements": [ { "id": "first", "title": "First blood", "text": "...", "when": { "stat": "defeated", "n": 1 } | { "quest": "id" } |
+{ "event": "name" }, "unlock": ["form:eagle"] } ]
+Quests, their counts and quest rewards' unlocks belong to the save. Achievements, lifetime stats (defeated, collected,
+crafted, bought, deaths, quests) and forever-unlocks are kept on the device apart from any save, so they last.
+One quest is tracked: its goals sit on screen under the corner panel and a place to reach gets the HUD's arrow.
+The journal (J, Menu > Journal) lists quests, missions, achievements and stats; tap a quest to track it.
+kit.quest(spec), kit.startQuest(id), kit.quests() -> [{ id, title, state, goals: [{ text, have, n, done }] }],
+kit.trackQuest(id), kit.questFlag(name), kit.completeQuest(id), kit.achieve(id), kit.achievements(), kit.stat(name),
+kit.addStat(name, n), kit.unlockForever(kind, name), kit.resetProgress(), kit.journal(open).
+Events: 'questStart' (id), 'questProgress' (id, goal), 'questDone' (id), 'achievement' (id).
+```
+
+kit: `achieve`, `achievements`, `addAchievement`, `addStat`, `completeQuest`, `forever`, `journal`, `quest`, `questFlag`, `quests`, `resetProgress`, `startQuest`, `stat`, `trackedQuest`, `trackQuest`, `unlockForever`
+
+## replay
+
+*kits · on · needs render, ui, input, camera, character, hero*
+
+```
+REPLAY: record a run and play it back as a ghost (the "Replay and playtest" card).
+Record (the menu, or F6) starts and stops recording player one: where the body is and how every joint is turned,
+30 times a second (up to 3 minutes). A recording stops by itself if her body changes (a transformation).
+Ghost (F7) plays the last recording as a see-through copy running beside you: race yourself, or compare two
+ways up a wall. It loops until you press Ghost again.
+Watch (F8) is for playtesting: the world holds still and the camera follows the recording from the start, so you
+can see what a player did; the stick scrubs back and forth; Watch again (or Escape) stops.
+Recordings are kept on this device by name (kit.saveRecording / kit.loadRecording); a game can ship one in its game
+file's "ghosts" (kit.recordingData() gives it as data) and play it with kit.ghost(name).
+```
+
+kit: `ghost`, `ghostAt`, `ghostOn`, `loadRecording`, `record`, `recorded`, `recording`, `recordingData`, `saveRecording`, `watch`, `watching`
+
+## reporter
+
+*kits · on · needs ui, input, hero, render, character · uses quests, missions, health, economy*
+
+```
+REPORTER: the report-a-problem button. When something is wrong while playing, Menu > Report a problem (or hold the
+controller's View button) freezes the moment and saves a report file to hand to Claude:
+a picture of the screen, a note in your own words, where the hero is and what it is doing, the last 20 seconds of
+where it went and what happened (events, toasts, errors on the page), quest, mission, health and money, the device,
+the frame rate and the game's title
+The file is <game>-report-<time>.json. tools/open_report.py turns it back into a picture and a summary. The last
+reports are also kept on the device (without pictures). kit.report(note) -> the report; kit.reports().
+```
+
+kit: `openReport`, `report`, `reports`, `saveReport`
+
+## ropes
+
+*kits · on · needs level, motion, character, sound, render, rig, camera*
+
+```
+ROPES: hanging ropes with real physics (a chain of points that sways and settles). Jump at one to catch it, and the
+rope becomes a pendulum with her as the weight: push the stick to pump the swing in any direction, hold sprint and
+push up or down to climb, hold crouch to slide down, jump to let go and fly off with the swing's speed. The part of
+the rope below her hands hangs free and trails behind. Any character can swing.
+Things: { type: 'rope', at: [x, y, z], length }   at = where it hangs from
+```
+
+kit: `rope`
+
+## scenes
+
+*kits · on · needs render, ui, input, camera, character, hero · uses missions, editor*
+
+```
+SCENES: camera shots and character moves played as short cutscenes, for intros and story beats (the "Camera and
+cutscenes" card). A scene is data in the game file:
+"scenes": { "intro": { "shots": [
+{ "cam": [x, y, z], "look": [x, y, z], "time": 3, "lines": [{ "who": "Radio", "text": "..." }],
+"moves": [{ "who": "Guard", "to": [x, z], "run": false }], "emote": { "who": "me", "name": "wave" } } ] } }
+Each shot holds its camera for `time` seconds, easing from the last one; its lines play as dialogue, its moves send
+characters (by name, or "me") walking, and its emote plays. While a scene plays, players' controls wait and black
+bars frame the picture; Skip (or Escape) ends it. kit.playScene('intro'); a trigger can do { "scene": "intro" } and
+wait for { "sceneDone": "intro" }.
+Making one: Scenes (the menu button, or F4) opens the scene sheet: New scene, then for each shot stand the camera
+where you want it (in Edit it orbits the cursor) and press Add shot here; add lines, and Move: pick who and
+it walks to the cursor. Play tries it from the start.
+```
+
+kit: `playScene`, `scenePlaying`, `scenes`, `sceneShot`, `stopScene`
+
+## seats
+
+*kits · on · needs level, motion, character, interact, rig, sound, render*
+
+```
+SEATS: sit on things. Benches, chairs and stools to sit on (interact: Sit), and any edge with a drop in front of it:
+walk to the lip until she wobbles and interact sits her on it with her legs over the side, swinging. Move, jump or
+interact again to get up. Any character can sit; an AI brain presses 'interact' like a player.
+Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, width }
+```
+
+kit: `seat`, `sit`
+
+## setpieces
+
+*kits · on*
+
+```
+SETPIECES: made by tools/city_pieces.js from the city (src/content/city/10-build.js); do not edit by hand.
+The city's set pieces (playground, crane, skate plaza ...) as boxes and ramps about their own centre, and its building
+types (size, height, climbing pipes, balconies, roof props, fire escape). The catalogue makes them placeable.
+```
+
+## shifts
+
+*kits · on · needs character, motion, rig, level, sound, camera, ui, input*
+
+```
+SHIFTS: partial shifts (from greybox v22). Part of a body changes without a full transformation, and it looks
+physical: bones lengthen and grow out. They combine, and every person can have them.
+Cat legs (L):     the feet lengthen and she runs on her toes. Higher jumps, faster sprint, soft landings.
+Glide wings (O):  long finger bones grow from her hands, bat-style. Hold jump while falling to glide.
+Gecko grip (I):   fingertip and toe pads. Any wall can be climbed.
+Balance tail (Y): nine vertebrae from the base of her spine. Rails and ledges without falling off, a pivot at a
+sprint instead of a skid, and in the air crouch hooks it over a bar or an edge to hang upside down
+and swing (stick pumps, jump lets go with a flip, crouch drops).
+Controller: hold Y to step through them. Touch: the Shift button. A design's moves.shifts lists which it may use
+(all, if it doesn't say).
+```
+
+kit: `shift`, `shifts`
+
+## sidepanel
+
+*kits · off (switch on) · needs ui, input, character, hero · uses quests, missions, interact, hud*
+
+```
+SIDE PANEL: the left side of the screen as a game's information column, the way many games lay it out:
+quest      the quest being followed (kits/quests) or the mission step (kits/missions): goals ticked off, counts
+with a bar; tap it to open the journal
+feed       notifications that slide in and fade: pickups (coins add up: "+12 Coins"), new quests, goals done,
+achievements, checkpoints, saves; and every toast, so messages stop covering the middle of the screen
+buttons    what can be pressed right now, with the button drawn for the device in use: a key cap on a keyboard,
+A / B / X / Y in their colours on a controller, the touch button's label on a phone. What you can
+interact with comes first ("E  Open shop"); then the game's list
+A game switches it on with "modules": { "sidepanel": true } (new games start with it on) and can say more:
+"sidepanel": { "quest": true, "feed": true, "buttons": ["jump", "sprint", "crouch", "roll"], "toasts": true, "labels": { "roll": "dodge" } }
+kit.notify(text, { icon, kind: 'good' | 'warn' | 'gold' | 'info', time }), kit.sideButtons([actions]), kit.sideLabel(action, label),
+kit.sidePanel(false | true).
+Its look: Menu > Panel style (or kit.sideStyleSheet()) has sliders and pickers for text size, opacity, shadow and font,
+panel opacity, width, roundness, spacing, stripe and size on phones, the colours (accent, text, panel, good, warning,
+info) and how long notifications stay and how many show. Kept on the device; "Copy for the game file" makes it the
+game's own: "sidepanel": { "style": { "size": 14, "accent": "#5ad1ff", "opacity": 0.5, ... } }. kit.sideStyle({ ... }).
+```
+
+kit: `notify`, `sideButtons`, `sideFeed`, `sideLabel`, `sidePanel`, `sideStyle`, `sideStyleSheet`
+
+## story
+
+*kits · on · needs ui, input, hero, missions · uses editor*
+
+```
+STORY: make missions, dialogue and triggers from menus in the game (the "Mission and trigger editor" card), instead
+of typing them into the game file. Story (the menu button, or F3) opens it:
+Missions: a title, where its giver stands (Here = where you are), and steps: what the step says, its goal (reach a
+place, pick up an item, get a key, pull a switch, break something, knock people down, wait, or talk), a time
+limit, and lines of dialogue ("Radio: Get to the roof", one a line; "me:" is said over your head). Test starts it.
+Triggers: when something happens (you enter an area, a switch is pulled, a mission starts or ends, something
+breaks, a key is picked up, a checkpoint is reached, or the game starts), do things: a message, a line over your
+head, dialogue, start a mission, set a switch, give an item, teleport, a sound, unlock a door.
+Everything is the game file's `missions` and `triggers`, so the editor's Save file (or Copy) keeps it.
+```
+
+kit: `story`, `storyHere`
+
+## streets
+
+*kits · on · needs level, render · uses seats*
+
+```
+STREETS: city pieces for any level (from greybox v22's city and its kit.building, kit.car ...). Grey blocks, one
+grid tile = 1 m, green = climbable. Each piece is a group named "kind:name" (kit.cityPieces() lists them), so it can
+be swapped for real art (kit.swapPiece) without touching its collision. The city content pack is built from these.
+{ "type": "building", "area": [x0, z0, x1, z1], "height": 12, "pipes": [["s", 2]], "balconies": ["w"],
+"door": ["s", 3], "roof": [[3, 4, "ac"], [5, 6, "tank"]], "parapet": 0.5, "color": "#bcc1c7" }
+pipes: a face ('n', 's', 'e', 'w') and where along it: a climbing drainpipe to the roof · balconies: a slab every
+floor on those faces · roof: [x, z, kind] from the corner (ac, vent, access, antenna, tank, helipad)
+{ "type": "fireescape", "at": [x, z], "face": "s", "floors": 4 }   switchback stairs up a wall
+{ "type": "car", "at": [x, z], "alongX": false, "color": "#8a96a3", "truck": false }   parked; rats and snakes fit under
+{ "type": "tree", "at": [x, z] } · { "type": "lamp", "at": [x, z] } · { "type": "trafficlight", "at": [x, z], "arm": [1, 0] }
+kit.building(x0, z0, x1, z1, height, opts), kit.fireEscape(x, z, face, floors), kit.car(x, z, alongX, color, truck),
+kit.tree(x, z, y), kit.lamp(x, z), kit.bench(x, z, alongX) (a seat you can sit on) do the same from code.
+```
+
+kit: `bench`, `building`, `car`, `cityPieces`, `fireEscape`, `lamp`, `tree`
+
+## stretch
+
+*kits · on · needs character, motion, items, rig, sound, camera, ui, input, render · uses interact*
+
+```
+STRETCH: stretchy limbs (from greybox v22). Arms and legs stretch like a rubber hero's: each joint's offset and
+bone grow, and a long reach threads extra joints along the limb. A design has it with moves.stretch: true (the
+builder's "stretchy limbs"). With empty hands:
+F / click / X with nothing to use / USE in the air   shoot an arm to a high point and swing; F again or jump lets go
+aim (right mouse / LT / AIM) + F    grab what the crosshair is on and yank it in (still aiming when it arrives:
+fling it where she aims); aimed at a wall: swing from it
+F on the ground                     a stretch punch at whoever or whatever is 2.5-16 m ahead (an item: snatched)
+keep F held as a punch lands        wrap and bind: the arm coils round them and holds them (F again yanks them in)
+crouch + F                          slingshot: both hands plant ahead, she pulls back, then launches
+crouch, then jump                   spring legs: a much higher jump
+jump at any wall                    wall-crawl: stretching hands reach for holds
+` / right stick click / Stilts      stilts: long legs, a long stride, stepping up onto cars and walls
+falling hard                        her legs reach for the ground and soak up the landing
+kit.stretch('armL' | 'armR' | 'legL' | 'legR', k) sets a stretch by hand.
+```
+
+kit: `stilts`, `stretch`
+
+## studio
+
+*kits · off (switch on) · needs ui, input · uses pitch, checker, menus*
+
+```
+STUDIO: the Greybox main page, first version. A prompt box: describe a game, Build makes it with the kits
+(kits/pitch), Preview plays it right here, and "Get the HTML" saves it as one file that opens anywhere (the engine,
+three.js and the game inside). The Home button (Menu) comes back here. studio.html switches it on.
+The game being made is kept on this device (localStorage "greybox2-studio-current"); studio.html loads it at start.
+kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log }, kit.studioHtml() -> the game as one HTML page.
+```
+
+kit: `studioBuild`, `studioHome`, `studioHtml`
+
+## tail
+
+*kits · on · needs character, creatures, motion, input, camera, render, sound, level, ui, hero · uses props*
+
+```
+TAIL: the Shiba's stretchy tail (from greybox v22's 21-shiba-tail.js), for any player who is a Shiba (in form or
+by design). T (LT) shoots it at what you face: a crate, a ball or a small creature is grabbed and reeled in over
+your back (T again throws it); in the air, or with nothing to grab, a wall, tower or beam is hooked and you swing
+(hold jump to reel yourself up, T to let go and fly). Crouch squeezes what you hold: crates and beach balls pop
+(they come back after a while), creatures squirm and wriggle free. K grows it huge: a huge tail lifts anything,
+whips round in a full circle (roll) or slams the ground (crouch), sending everything near flying. Heavy things slow
+you down while you hold them. Drawn as skeleton: joints and bones from the base of the tail to its tip.
+```
+
+kit: `bigTail`, `tail`, `tailState`
+
+## trail
+
+*kits · on · needs render, character, input, ui*
+
+```
+TRAIL: a motion trail, a multiple exposure like the chronophotographs of Marey (from greybox v22's 13-motion-trail.js).
+Backslash, or the Trail button, leaves fading copies of whoever player one plays every 0.09 s (her, a creature,
+the mount she rides), so a jump, a run cycle or a dance reads as one picture. Skeleton only.
+```
+
+kit: `trail`, `trailCopies`, `trailOn`
+
+## tutorial
+
+*kits · on · needs ui, input, hero, camera · uses interact, health, quests, items, economy, hud*
+
+```
+TUTORIAL: teaches the controls the first time they matter, and can run a guided first level.
+Tips (on by default when the game file has "tutorial"): a card at the top of the screen with the button drawn for the
+device in use ("Space  Jump", "A  Jump", "JUMP  Jump"). Each shows once per device and goes away as soon as the player
+does it (or after a while):
+move (at the start, if they have not moved) · look (if the camera has not been turned) · jump · sprint (after a walk)
+· interact (the first time something can be used) · roll (the first time they are hurt) · journal (the first quest)
+· use item (the first item picked up) · heal (health low, with a potion in the pouch)
+A game adds its own: "tutorial": { "tips": [{ "id": "climb", "text": "Jump at a wall to climb", "button": "jump",
+"when": { "near": [x, y, z, radius] } | { "event": "name" } | { "start": true }, "until": "jump" | { "event": "name" } }] }
+Guided steps ("tutorial": { "steps": [...] }): one lesson at a time, each waiting for what it teaches:
+{ "text": "Walk to the flag", "until": { "reach": [x, y, z], "radius": 2 } }   (the HUD arrow points there)
+{ "text": "Jump onto the box", "button": "jump", "until": "jump" } · { "until": { "event": "picked" } } · { "until": { "wait": 3 } }
+kit.tip(text, button, seconds), kit.tutorialStep() -> the step showing, kit.resetTips(), kit.tips(false) to stop
+them. Events: 'tipShown' (id), 'tutorialStep' (i), 'tutorialDone'.
+```
+
+kit: `resetTips`, `tip`, `tips`, `tipShowing`, `tutorialStep`
+
+## walkers
+
+*kits · on · needs level, render, character, motion, sound · uses items, props, physics*
+
+```
+WALKERS: people on a light 21-joint skeleton, all drawn in two draw calls, walking routes on any level (from greybox
+v22's pedestrians; the city's crowd is these). They walk round their route, cross to another route where a crossing
+joins them (waiting for the walk signal if the level has one), run from beasts, stop and point at a spectacle (a
+morph, a glide, a tail hang), and get knocked flat by cars, by anyone at a sprint, by thrown things and by the
+wrecking ball, then get up. Items, lock-on and powers can hit and snare them.
+{ "type": "walkers", "route": [[x, z], ...], "count": 6 }      people walking a route (a loop) on any level
+kit.pedestrians(route, count) adds them from code; kit.pedestrians() lists who is out walking;
+kit.addPedestrian(x, z) one on the nearest route; kit.knockPedestrian(p, vx, vy, vz).
+Content packs add routes, crossings and a walk signal (gb.walkers.addLoop, crossing, setSignal). Tune: how many of
+the crowd are out (people a game adds are always out) and how fast a body has to be going to knock one over.
+```
+
+kit: `addPedestrian`, `knockPedestrian`, `pedestrians`
+
+## weather
+
+*kits · on · needs render, camera, sound · uses missions, enemies*
+
+```
+WEATHER: a sky that moves through the day, and rain, storms, fog and snow.
+Game file (either part on its own):
+"daynight": { "hour": 9, "dayMinutes": 12, "run": true }   the clock starts at 9:00 and a whole day takes 12 minutes
+"weather":  { "now": "clear", "change": true, "kinds": ["clear", "cloudy", "rain", "fog"], "every": [120, 300] }
+Day and night: the sky's colour, the sun's height, colour and strength, the soft light and the fog follow the hour;
+at night glows switch on ({ "type": "glow", "at": [x, y, z], "color": "#ffcf8a", "radius": 10 }, lamps, windows).
+Shops with "hours": [8, 20] close outside them; enemies with "time": "night" (or "day") only come out then.
+Weather: clear, cloudy (dimmer, greyer), rain (falling drops around the camera and its sound), storm (rain, dark,
+lightning and thunder), fog (the far fades out), snow (slow flakes). With "change" it moves between the kinds every
+few minutes, easing from one to the next. A trigger can do { "weather": "storm" } or { "hour": 21 }.
+kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind), kit.weather(). Events: 'night', 'day', 'weather' (kind).
+```
+
+kit: `hour`, `isNight`, `setHour`, `setWeather`, `timeSpeed`, `weather`
+
+## city
+
+*content · off (content pack: switch on) · needs level, render, character, motion, sound, ui, camera, walkers, streets · uses props, physics, items, powers*
+
+```
+CITY: the greybox modern city from greybox v22, east of the training yard (x 40 to 140), as a content pack. A game
+turns it on with "modules": { "city": true }; the room grows east to fit it. Grey blocks, one grid tile = 1 m,
+green = climbable. With the yard on too, it is v22's whole world.
+Streets: an avenue at x 40-49, Middle Street at x 81-89, East Street at x 121-129, Cross Street at z -6 to 2.
+Blocks: Downtown (north-west), Back alley and parking (south-west), Park (north-east),
+Construction site (south-east), Skyline row (the east edge).
+Life: traffic lights on a 22 s cycle, cars and a bus that queue, stop at red and brake (late) for people in the
+road, and pedestrians who walk the blocks, cross on the walk signal, run from beasts, stop and point at a
+spectacle, and get knocked flat (then get up). Tune sets how many cars and people.
+Every piece is a group named "kind:name" in kit.cityPieces(), so a block can be swapped for real art later without
+touching its collision. kit.district() names where player one is.
+```
+
+kit: `cars`, `district`, `trafficLights`
+
+## dog
+
+*content · off (content pack: switch on) · needs level, character, creatures, motion, interact, input, sound, ui · uses props, mount*
+
+```
+DOG: a companion (from greybox v22: the Shiba Inu). It follows its owner (and runs beside the mount when she
+rides), swims, sits when she stops, barks now and then, fetches a ball she throws, does tricks on command
+(V, or Dog trick: sit, down, paw, beg, roll over, play dead, spin, speak) and can be petted (interact next to it).
+{ "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
+owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies).
+```
+
+kit: `dogMode`, `dogs`, `dogTrick`
+
+## mount
+
+*content · off (content pack: switch on) · needs character, creatures, motion, interact, camera, sound, rig, hero, ui, input · uses cast*
+
+```
+MOUNT: ride a creature (from greybox v22: the giant flying ocelot). Walk up to it and press interact (E, X, USE).
+It then takes the rider's controls: walk, gallop, jump, jump again in the air to fly, hold jump to climb, hold
+crouch to dive; in water it swims. Interact again to get off. Any player can ride; a game places mounts:
+{ "type": "mount", "species": "ocelot", "at": [x, y, z], "yaw": 0, "name": "Ocelot", "size": 1, "brain": "idle" }
+Any species can be a mount (a shiba at size 4 makes a pony). The rider sits on its back and moves with it.
+```
+
+kit: `callMount`, `dismount`, `mounts`, `ride`, `riding`
+
+## yard
+
+*content · off (content pack: switch on) · needs level · uses blocks, props, physics*
+
+```
+YARD: the training yard from greybox v22, as a content pack. A game turns it on with "modules": { "yard": true }
+(best with an empty "things" list: the yard fills the whole 80 m room). Everything in it is an ordinary thing, so
+kit.yardThings() gives the list, and an app can copy it into a game file to edit piece by piece.
+What is where (x east, z north, metres; she starts at 0, 0 facing north):
+scale cubes and a vault lane beside the start; stairs up to two decks, and the long way round (north-east)
+jump course of rising blocks (north-west); crouch gate (south); balance beam, curbs, a wall, a row of pillars
+a hill (west); the lake with a beach, an underwater arch, a diving tower and a raft (north-east)
+the swim channel with a wall to dive under (west); towers and a ledge in the sky to fly to
+the climbing gym, a pole and swing bars (south-west); the post course and stepping stones (south)
+the mount course of giant steps and a gallop run (east); a trampoline and the platform only it reaches
+the bowling lane, a domino run, crates, beach balls and a seesaw; an elevator up to a deck and two ziplines
+```
+
+kit: `yardThings`
