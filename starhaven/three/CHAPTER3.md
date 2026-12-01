@@ -144,11 +144,16 @@ Fun, not hard: generous checkpoints, springs that heal, and the companion offers
   3. He kneels at the throne in a shell no blade reaches; three lights in his crown for the bow; the companion's move opens him and Wren ends it.
 - **After the fight**: the half of the oldest text is on the throne. The Vault begins to fall, then a page: "the rest of Chapter 3 is still being built".
 - **Chests**: 12 in all (floor 1: 4, floor 2: 3, floor 3: 5).
-- **Still to build**:
-  - The run down as it falls.
-  - Being found out; the hook to the siege.
-  - The Vault's chart on the MAP tab; the companion rooms.
-  - The Tide currents across the bay after it falls.
+- **Also built**:
+  - The ride down round the falling Vault.
+  - Found out on the pier, with a choice that is kept.
+  - The morning after: the sunken half as an island, the Tide currents, the chests she missed, then BOARD the ship for Iris's hook and the end card.
+  - The companion rooms, one per member of the Five, opened only by their own move, each with a keepsake.
+  - The feast at the Lord's table, with a toast that is kept.
+  - The canal-keeper's sea-gate errand.
+  - Everything in the chapter found (12 chests, three errands) wakes a spark.
+  - The MAP charts.
+  - A touch button to switch paints.
 
 ## Who climbs with her: the one she is closest to
 Whoever of the Five she has spent the most of herself on goes up with her, fighting beside her with their one move

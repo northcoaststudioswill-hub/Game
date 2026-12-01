@@ -185,6 +185,9 @@
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); scene.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
       // little boats in the canals, each with its pole
       for (const [x, z, r] of [[-140, -13.5, Math.PI / 2], [-168, 24.5, Math.PI / 2], [-150.5, -30, 0], [-150.5, 30, 0], [-118, 24.5, Math.PI / 2]]) { const g = new THREE.Group(); put(g, x, z, -0.85, r); const hb = M(new THREE.BoxGeometry(1.2, 0.4, 4.2), ['#3a7ab8', '#e8e0d0', '#c8603a'][Math.abs(Math.round(x + z)) % 3], { inkW: 0.5 }); g.add(hb); const pl = M(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 5), '#6a4a32', { ink: false }); pl.position.set(0.3, 1.2, 1.2); pl.rotation.x = 0.4; g.add(pl); }
+      // the old sea-gate at the canal's mouth, grown over with black glass until she burns it off
+      { const gate = M(new THREE.BoxGeometry(0.4, 2.2, 5), '#5a4a3a', { inkW: 0.6 }); put(gate, -116, -13.5, 0.4); const gl = M(new THREE.BoxGeometry(0.6, 2.4, 5.2), '#14101e', { inkW: 0.4 }); put(gl, -116, -13.5, 0.5); Td.sluiceGlass = gl; Td.sluiceGate = gate;
+        Td.sluiceLook = () => { const on = flag('burned', 'sluice'); gl.visible = !on; gate.rotation.y = on ? 1.2 : 0; }; Td.sluiceLook(); }
       // gulls over the bay (the real kind), wheeling
       Td.birds = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (const sd of [-1, 1]) { const wg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); wg.position.x = sd * 0.42; g.add(wg); g.userData[sd] = wg; }
         scene.add(g); Td.birds.push({ g, cx: TX - 100 + (i % 3) * 70, cz: -40 + Math.floor(i / 3) * 40, r: 10 + (i * 7) % 14, y: 12 + (i * 5) % 10, sp: 0.25 + (i % 4) * 0.07, ph: i * 1.7 }); } }

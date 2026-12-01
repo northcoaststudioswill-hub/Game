@@ -62,8 +62,12 @@ const { chromium } = require('playwright'); const path = require('path');
   const talk = async id => { await ev(id => { const n = SH.actors.npcs.find(q => q.id === id), p = SH.actors.player; p.pos.set(n.pos.x - 1.4, n.pos.y, n.pos.z); }, id); await page.waitForTimeout(200); const l = await ev(() => (SH.story.nearest() || {}).label || ''); await ev(() => SH.story.interact()); await free(); return l; };
   await talk('coral'); await talk('brannoc');
   check('Coral\'s sea-glass and Brannoc\'s bell each wake a spark', await ev(() => { const sp = SH.save.get().sparks || {}; return sp['tide:glass'] === 1 && sp['tide:bell'] === 1; }));
+  // the canal-keeper's sea-gate
+  await talk('keeper'); const sl = await useId('t-sluice'); await talk('keeper');
+  check('The keeper\'s sea-gate: burned clear of glass, and a spark', /sea-gate/.test(sl) && await ev(() => (SH.save.get().sparks || {})['tide:sluice'] === 1), { sl });
   // the third chain, night, and the way up
   await useId('t-chain-wreck');
+  check('The feast: a toast at the Lord\'s table, kept', await ev(() => !!(SH.save.get().choices || {}).tideToast));
   check('The third chain: night falls; the goal is the pier', await ev(() => SH.tide.freedCount() === 3 && SH.story.step === 'tideNight' && /pier/.test(document.getElementById('goal').textContent)));
   await page.waitForTimeout(1500); await snap('night');
   // continue comes back to the bay at night
