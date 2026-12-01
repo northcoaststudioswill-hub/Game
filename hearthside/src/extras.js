@@ -19,19 +19,22 @@ const koKeys={up:0,down:0,left:0,right:0,a:0,b:0,x:0,y:0,sel:0,start:0},KOMAP={s
 const koPressed=k=>pressed(KOMAP[k]||k);
 let ko=null,koInst=null,koCv=null,koG=null;
 function koGet(){if(koInst)return koInst;koCv=document.createElement('canvas');koG=koCv.getContext('2d');
- koInst=window.KO_CART({g:koG,H:()=>H,snd,noise,keys:koKeys,pressed:koPressed,mk,flip,ac:()=>ac,meta:()=>({mus:opts.music,sfx:opts.sfx}),eject:()=>koExit(),hasTracks:()=>false});return koInst;}
+ koInst=window.KO_CART({g:koG,H:()=>H,snd,noise,keys:koKeys,pressed:koPressed,mk,flip,ac:()=>ac,meta:()=>({mus:opts.music,sfx:opts.sfx}),eject:()=>koExit(),hasTracks:()=>false,fkeys:i=>koFkeys(i),fpressed:(i,k)=>koFpressed(i,k)});return koInst;}
 const koIdx=id=>koGet()._.CH.findIndex(c=>c.id===id);
 const FIGHTER={ERIN:'erin',MARCUS:'marcus',WILL:'will'};
 function koStart(mode,o){const K=koGet(),G=K._.G;ko=Object.assign({mode,t:0,done:0},o||{});SFX.ok();
  if(mode==='free'){K.start();return}
+ if(mode==='vs2'){G.mode='vs';G.stage=RI(0,K._.ST.length-1);G.p1=koIdx('will');G.p2=koIdx('erin');K._.startMatch();G.f[1].cpu=false;return}
  G.mode='vs';G.stage=RI(0,K._.ST.length-1);
  if(mode==='night'){G.p1=koIdx('will');G.p2=koIdx(FIGHTER[o.who]);K._.startMatch()}
  else{G.p1=o.a;G.p2=o.b;K._.startMatch();G.f[0].cpu=true;G.f[1].cpu=true}}
 function koExit(){const m=ko;ko=null;camPos=null;if(!m)return;SFX.back();}
 function koUpdate(dt){const K=koGet(),G=K._.G;for(const k of['up','down','left','right','a','b','x','y'])koKeys[k]=held[k]?1:0;koKeys.sel=held.pocket?1:0;koKeys.start=held.menu?1:0;
- K.update(dt);ko.t+=dt;if(ko.mode==='free')return;
+ K.update(dt);ko.t+=dt;hook('koTick',ko,G,dt);if(ko.mode==='free')return;
  if(G.scr==='title'||G.scr==='sel'){/* backed out of the fight */if(ko.mode==='bet'){S.shek+=ko.stake;toast('BET CANCELLED. REFUNDED.')}koExit();return}
  if(G.scr==='res'){ko.done+=dt;if(ko.done<2.2)return;const m=ko;ko=null;camPos=null;const win=G.win?G.win.ci:-1;
+  hook('koEnd',m,G);
+  if(m.mode==='vs2'){const w=win===0?'WILL':win===1?'ERIN':null;S.stats.games++;addHeart('ERIN',1);say(w==='ERIN'?'ERIN':w==='WILL'?'WILL':null,w==='ERIN'?pick(["ERIN IS NOT HAVING IT. Again. Run it back.","Babe. Babe. You can't block every time."]):w==='WILL'?pick(["GG. Pushing to main.","...That was the Hasbara. You saw it."]):'A draw. Nobody admits it.');return}
   if(m.mode==='night'){const who=m.who,name=who[0]+who.slice(1).toLowerCase(),won=!!G.won;S.stats.games++;
    if(won){say(who,who==='MARCUS'?"...Rematch. Tomorrow. You're a J for that last move.":"ERIN IS NOT HAVING IT. Rematch.");if(who==='MARCUS')jCall('won the rematch');}
    else{say(who,who==='MARCUS'?"BRO. Too easy. I supervise the controller.":"Good game, babe. A slow game is still a good game.");addHeart(who,1)}}
@@ -40,7 +43,7 @@ function koUpdate(dt){const K=koGet(),G=K._.G;for(const k of['up','down','left',
    else{say(null,names[win].n+' wins. Your ₪'+m.stake+' is gone.');chatPost('MARCUS','should have asked me. J');jCall('bet on the wrong fighter')}}}}
 function koDraw(){koGet();if(koCv.width!==480||koCv.height!==H*2){koCv.width=480;koCv.height=H*2}koG.setTransform(2,0,0,2,0,0);koG.imageSmoothingEnabled=false;koInst.draw();
  r('#1c1410',0,0,W,H);r('#2a2018',36,0,248,H);g.drawImage(koCv,0,0,480,H*2,40,0,240,H);r('#101010',36,0,4,H);r('#101010',280,0,4,H);
- text('TV',8,6,1,'#806040',null);rtext(ko.mode==='bet'?'BET ₪'+ko.stake:ko.mode==='night'?'VS '+ko.who:'',W-4,6,1,'#f8e060',null);
+ text('TV',8,6,1,'#806040',null);rtext(ko.mode==='bet'?'BET ₪'+ko.stake:ko.mode==='night'?'VS '+ko.who:ko.mode==='vs2'?'2P':'',W-4,6,1,'#f8e060',null);hook('koDraw');
 }
 function betMenu(){const K=koGet(),CH=K._.CH,a=RI(0,CH.length-1);let b=RI(0,CH.length-2);if(b>=a)b++;const opt=(side,st)=>({l:'₪'+st+' ON '+CH[side].n,off:S.shek<st?'NOT ENOUGH SHEKELS':0,f:()=>{S.shek-=st;koStart('bet',{a,b,side,stake:st})}});
  choose(CH[a].n+'  VS  '+CH[b].n,[opt(a,10),opt(a,25),opt(b,10),opt(b,25),{l:'NOT TONIGHT',f:()=>{}}]);}

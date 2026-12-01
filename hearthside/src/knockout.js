@@ -793,7 +793,7 @@ function ctl(f,dt){const I=f.I,o=f.o,c=f.c;f.t+=dt;if(f.hide&&f.st!=='cast'&&f.s
  case'thrown':if(o.st!=='throw'){f.y=0;set(f,'idle')}break;
  case'dizzy':case'win':case'ko':case'fin':f.vx=0;break;}
 }
-function readKeys(f){const I=f.I;I.l=keys.left;I.r=keys.right;I.u=keys.up;I.d=keys.down;I.pa=pressed('a');I.pb=pressed('b');I.px=pressed('x');I.py=pressed('y');I.ps=pressed('sel');}
+function readKeys(f){const I=f.I,fi=G.f.indexOf(f),kk=A.fkeys?A.fkeys(fi)||keys:keys,pp=A.fpressed&&A.fkeys&&A.fkeys(fi)?(k=>A.fpressed(fi,k)):pressed; /* HEARTHSIDE: two human players */I.l=kk.left;I.r=kk.right;I.u=kk.up;I.d=kk.down;I.pa=pp('a');I.pb=pp('b');I.px=pp('x');I.py=pp('y');I.ps=pp('sel');}
 function zero(f){const I=f.I;for(const k in I)I[k]=0;}
 /* ---------- cpu ---------- */
 function ai(f,dt){const I=f.I,o=f.o,lv=aiLv(),d=Math.abs(o.x-f.x),fw=f.face>0?'r':'l',bk=f.face>0?'l':'r';

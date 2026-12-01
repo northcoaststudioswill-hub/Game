@@ -165,3 +165,10 @@ On-screen prompts show the buttons for whatever you used last. Movement follows 
 - **Marcus**: J reasons based on what you actually did, an evening dog walk with all six dogs (Diesel way behind), plumbing emergencies about once a week (urgent FaceTime, siren noises; pay him or he does it free and calls you a J), and FLOW PROS merch at the thrift store.
 - **Erin**: sit on the couch with her in the evening for a couch talk (what-ifs or her day). Some mornings she puts on her playlist. New recipes: tacos, breakfast burritos, cookies, Mama's coffee. Louie sometimes steals the food.
 - **Phone**: LOUIE (his diary: grudge list and food reviews) and MEMORY (big moments saved with a picture and a caption). The app bar scrolls.
+
+## Knockout (the full arcade version)
+
+- Every TV and the arcade cabinet run the reworked Knockout from the alt line (`claude/adoring-shannon-825i25`, `alt/src/knockout.js`): two-stage supers and full-meter cinematics (Will's HASBARA, Ruby Temper Tantrum, Louie Airlines, Nuke the Data Center), King Bibi, Arcade with the tower, Survival, Trials, Training, rules and difficulty. Hearthside keeps its own copy in `src/knockout.js`.
+- **Two players**: in split screen, the TV has KNOCKOUT: WILL VS ERIN. Each player fights on their own controller.
+- **The crew reacts** to supers from the couch; Marcus loses it at the HASBARA.
+- **Trash talk**: Marcus texts the chat after every match, win or lose.
