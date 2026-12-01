@@ -137,7 +137,7 @@ function c3Tree(x,z,h,k){const y=c3G(x,z),d=['#1c5038','#184838','#285020','#122
  if(k%3===0){c3Cyl(6,h*.34,0,h*.3,h*.72,d,l);c3Cyl(6,h*.25,0,h*.58,h*1.05,d,l)}else{c3T(0,h*.68,0);c3Ball(h*.34,h*.36,h*.34,d,l,6,4)}c3Pop()}
 /* ---------- 4. the cast and the props ---------- */
 const C3K=[40,32,56];
-function c3Shadow(x,y,z,rad){c3Disc(x,y+.04,z,rad,[0,0,0],.3)}
+function c3Shadow(x,y,z,rad){c3Disc(x,y+.055,z,rad,[0,0,0],.3)}
 /* a person: big head, small body, the way the sprites are. o: cap, capL, coat, coatL, kind, walk, up, arm */
 function c3Person(x,z,ang,o){const y=o.y!==undefined?o.y:c3G(x,z),wk=o.walk?1:0,sw=Math.sin((o.walk||0)*9)*.6*wk,bob=Math.abs(Math.sin((o.walk||0)*9))*.05*wk,sk=c3C(o.skin||'#f8dcb0'),bt='#583828';
  if(!o.sit)c3Shadow(x,y,z,o.lie?.7:.44);c3Push();c3T(x,y+bob,z);c3RY(ang);if(o.kid)c3S(o.kid,o.kid,o.kid); /* HEARTHSIDE: kids */if(o.lie){c3T(0,.3,0);c3RX(-1.5708)}

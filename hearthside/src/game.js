@@ -270,12 +270,12 @@ function buildWorld(lit){COLL=[];const CH={},CS=12,pickM=x=>{const k=Math.floor(
   for(let d=x+.6;d<x1;d+=3)c3Box(d,.03,-.07,d+1.4,.04,.07,'#f8d860','#f8d860',.3)}
  pickM(LANTERN[0]);c3Push();c3T(LANTERN[0],0,LANTERN[1]);c3Cyl(12,5.6,5.6,-.1,.05,'#a09888','#c8c0b0');c3Cyl(12,4,4,.05,.06,'#b8b0a0','#d8d0c0',0,0,0,0,1);c3Pop();
  c3Box(LANTERN[0]-1,-.1,3,LANTERN[0]+1,.05,4,'#a09888','#c8c0b0');
- pickM(21);c3Box(19.6,-.1,-9.6,22.8,.04,-3,'#787088','#988fa8');
+ pickM(21);c3Box(19.6,-.1,-9.6,22.8,.012,-3,'#787088','#988fa8');
  /* houses and yards */
  for(const h of HOUSES){pickM(h.x);houseMesh(h,lit);for(const [k,x,z] of h.yard){pickM(x);yardProp(k,x,z,h)}}
  /* street lamps */
- pickM(6.3);c3Box(DRIVE[0],-.1,DRIVE[2],DRIVE[1],.045,DRIVE[3],'#888098','#a8a0b8');
- pickM(VAN[0]);c3Box(VAN[0]-4.6,-.1,-10.6,VAN[0]+4.6,.04,-3,'#888078','#a8a090');for(const [k,x,z] of LOT){pickM(x);yardProp(k,x,z,null)}
+ pickM(6.3);c3Box(DRIVE[0],-.1,DRIVE[2],DRIVE[1],.012,DRIVE[3],'#888098','#a8a0b8');
+ pickM(VAN[0]);c3Box(VAN[0]-4.6,-.1,-10.6,VAN[0]+4.6,.012,-3,'#888078','#a8a090');for(const [k,x,z] of LOT){pickM(x);yardProp(k,x,z,null)}
  for(const [x,z] of LAMPS){pickM(x);lampPost(x,z,lit);COLL.push({c:[x,z,.25]})}
  /* benches round the Lantern */
  for(const [bx,bz,a] of [[-2.6,8.8,1.5708],[6.6,6.6,-.9]]){pickM(bx);bench(bx,bz,a)}
