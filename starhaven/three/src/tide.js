@@ -111,6 +111,10 @@
         const h = 4 + ((row * 7 + i * 3) % 4) * 1.4, w = 6, d = 6; const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall); b.castShadow = true; S.gfx.ink(b, 0.8); put(b, lx, z, 0.6 + h / 2);
         const rf = M(new THREE.ConeGeometry(w * 0.74, 2.4, 4), roofs[(row + i) % 4], { inkW: 0.7 }); rf.rotation.y = Math.PI / 4; put(rf, lx, z, 0.6 + h + 1.2);
         for (let k = 0; k < 2; k++) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.1), S.gfx.glow('#ffd890', 0.55)); put(wn, lx - 1.5 + k * 3, z + d / 2 + 0.02, 0.6 + h * 0.55); Td.houses.push(wn); }
+        { const dr = M(new THREE.BoxGeometry(1.3, 2.2, 0.12), '#6a4a32', { inkW: 0.4 }); put(dr, lx + 1.2, z + d / 2 + 0.03, 1.7); const ar = M(new THREE.BoxGeometry(1.6, 0.18, 0.2), '#e8e0d0', { ink: false }); put(ar, lx + 1.2, z + d / 2 + 0.08, 2.9);
+          for (let k = 0; k < 2; k++) { const wx = lx - 1.5 + k * 3, wy = 0.6 + h * 0.55; if (k === 1 && wy < 3.4) continue; for (const sd of [-1, 1]) { const sh = M(new THREE.BoxGeometry(0.4, 1.15, 0.06), roofs[(row + i + 1) % 3], { ink: false }); put(sh, wx + sd * 0.62, z + d / 2 + 0.05, wy); }
+            if ((row * 3 + i + k) % 2 === 0) { const fb = M(new THREE.BoxGeometry(1.0, 0.22, 0.3), '#8a5a3a', { ink: false }); put(fb, wx, z + d / 2 + 0.16, wy - 0.68); for (let f = 0; f < 4; f++) { const fl = M(new THREE.SphereGeometry(0.12, 6, 4), ['#f06a8a', '#ffd050', '#ffffff', '#c86ae8'][(f + row + i) % 4], { ink: false }); put(fl, wx - 0.36 + f * 0.24, z + d / 2 + 0.18, wy - 0.5); } } }
+          if ((row + i) % 4 === 1) { const ch = M(new THREE.BoxGeometry(0.6, 1.4, 0.6), '#d8d0c4', { inkW: 0.4 }); put(ch, lx + 1.6, z - 1.4, 0.6 + h + 1.4); } }
         if ((row + i) % 3 === 0) { const aw = M(new THREE.BoxGeometry(3, 0.12, 1.4), ['#e86a6a', '#f0c050', '#6ab8e8'][(row + i) % 3], { inkW: 0.5 }); aw.rotation.x = 0.3; put(aw, lx, z + d / 2 + 0.6, 2.8); }
         S.world.box(TX + lx, z, w / 2, d / 2, 0, h + 1); }
       // the canals' stone lips and the city's bridges (with rails)
@@ -136,6 +140,25 @@
       for (let i = 0; i < 7; i++) { const lx = -100 + i * 9 - (i % 2) * 3, z = (i % 2 ? 8 : -9) + Math.sin(i) * 3; if (!seaAt(lx, z)) continue; const bt = M(new THREE.BoxGeometry(1.4, 0.5, 4), ['#e8e0d0', '#3a7ab8', '#e8a050'][i % 3], { inkW: 0.5 }); put(bt, lx, z, -0.55, i); }
       // lamps along the waterfront
       Td.lamps = []; for (let z = -56; z <= 56; z += 14) { if (Math.abs(z) < 4) continue; const post = M(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), '#4a4a5a', { inkW: 0.4 }); put(post, -113.5, z, 2.2); const l = S.gfx.glowSprite('#ffd890', 1.4, 0.5); put(l, -113.5, z, 3.9); Td.lamps.push(l); } }
+    // the waterfront market: striped awnings over crates of fish and fruit
+    { const stripes = (a, b) => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * 8, 0, 8, 8); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return new THREE.MeshToonMaterial({ map: t, gradientMap: S.gfx.gmap, side: THREE.DoubleSide }); };
+      const mats = [stripes('#e86a6a', '#fff4e0'), stripes('#3a7ab8', '#fff4e0'), stripes('#f0b040', '#fff4e0')];
+      for (const [i, z] of [[0, -30], [1, -44], [2, 18], [0, 54], [1, -56]]) { const g = new THREE.Group(); put(g, -120.5, z, 0.6);
+        for (const [px, pz] of [[-1.2, -1.4], [1.2, -1.4], [-1.2, 1.4], [1.2, 1.4]]) { const po = M(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), '#6a4a32', { ink: false }); po.position.set(px, 1.2, pz); g.add(po); }
+        const aw = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.4), mats[i]); aw.rotation.set(-Math.PI / 2 + 0.25, 0, Math.PI / 2); aw.position.y = 2.5; g.add(aw);
+        const tb = M(new THREE.BoxGeometry(1.8, 0.8, 2.6), '#8a6a4a', { inkW: 0.4 }); tb.position.set(0.3, 0.4, 0); g.add(tb);
+        for (let k = 0; k < 6; k++) { const fr = M(new THREE.SphereGeometry(0.16, 6, 4), ['#ffb040', '#e84a3a', '#a8d050', '#6ab8e8'][(k + i) % 4], { ink: false }); fr.position.set(0 + (k % 2) * 0.4, 0.92, -0.9 + Math.floor(k / 2) * 0.8); g.add(fr); }
+        S.world.box(TX - 120.5, z, 1.4, 1.6, 0, 2.6); }
+      // bunting along the waterfront, lamp to lamp
+      const pos = [], col = [], cc = new THREE.Color(), cols = ['#e86a6a', '#ffd050', '#6ab8e8', '#ffffff', '#c86ae8'];
+      for (let z = -56; z < 56; z += 14) { if (Math.abs(z) < 4 || Math.abs(z + 14) < 4) continue; const z1 = z + 14; for (let k = 0; k < 10; k++) { const u0 = k / 10, u1 = (k + 0.6) / 10, sag = u => 3.8 - Math.sin(u * Math.PI) * 0.8;
+          const a = [TX - 113.5, sag(u0), z + 14 * u0], b = [TX - 113.5, sag(u1), z + 14 * u1], c = [TX - 113.5, (sag(u0) + sag(u1)) / 2 - 0.5, z + 14 * (u0 + u1) / 2]; pos.push(...a, ...b, ...c); cc.set(cols[(k + z) % 5 < 0 ? 0 : (k + z) % 5]); for (let q = 0; q < 3; q++) col.push(cc.r, cc.g, cc.b); } }
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); scene.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+      // little boats in the canals, each with its pole
+      for (const [x, z, r] of [[-140, -13.5, Math.PI / 2], [-168, 24.5, Math.PI / 2], [-150.5, -30, 0], [-150.5, 30, 0], [-118, 24.5, Math.PI / 2]]) { const g = new THREE.Group(); put(g, x, z, -0.85, r); const hb = M(new THREE.BoxGeometry(1.2, 0.4, 4.2), ['#3a7ab8', '#e8e0d0', '#c8603a'][Math.abs(Math.round(x + z)) % 3], { inkW: 0.5 }); g.add(hb); const pl = M(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 5), '#6a4a32', { ink: false }); pl.position.set(0.3, 1.2, 1.2); pl.rotation.x = 0.4; g.add(pl); }
+      // gulls over the bay (the real kind), wheeling
+      Td.birds = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (const sd of [-1, 1]) { const wg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); wg.position.x = sd * 0.42; g.add(wg); g.userData[sd] = wg; }
+        scene.add(g); Td.birds.push({ g, cx: TX - 100 + (i % 3) * 70, cz: -40 + Math.floor(i / 3) * 40, r: 10 + (i * 7) % 14, y: 12 + (i * 5) % 10, sp: 0.25 + (i % 4) * 0.07, ph: i * 1.7 }); } }
     // palms along the dunes
     { for (let i = 0; i < 70; i++) { const a = i * 0.73 + 0.4, rr = 136 + (i * 13) % 50, lx = Math.cos(a) * rr, z = 10 + Math.sin(a) * rr; if (Math.abs(lx) > R - 6 || Math.abs(z) > R - 6 || inR(CITY, lx, z, 4) || seaAt(lx, z)) continue;
         if (Td.height(TX + lx, z) > 3) continue; const g = new THREE.Group(); put(g, lx, z, null, a * 3);
@@ -150,7 +173,10 @@
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 8), S.gfx.glow('#ffe8a8', 0.9)); put(lamp, x, z + 8, y + 21.3); Td.lamp = lamp; Td.lampGlow = S.gfx.glowSprite('#ffe8a8', 26, 0); put(Td.lampGlow, x, z + 8, y + 21.3);
       const dr = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), new THREE.MeshBasicMaterial({ color: '#2a2030' })); put(dr, x, z + 8 - 2.95, y + 1.3, Math.PI); S.world.circle(TX + x, z + 8, 3.3, 22); }
     // the sea-cave: a black mouth in the east cliff, a rock arch round it, rocks either side
-    { const [x, z] = Td.SITES.cave.at, y = Td.height(TX + x + 8, z), arch = M(new THREE.TorusGeometry(6, 2.2, 8, 18, Math.PI), '#8a7a6a', { inkW: 1 }); arch.rotation.y = Math.PI / 2; put(arch, x + 12, z, y - 0.5);
+    { const [x, z] = Td.SITES.cave.at, y = Td.height(TX + x + 8, z), rockM = (r, k) => M(new THREE.DodecahedronGeometry(r, 0), ['#8a7a6a', '#7a6a5e', '#9a8a7a'][k % 3], { inkW: 0.8 });
+      for (let k = 0; k < 13; k++) { const a = k / 12 * Math.PI, rr = 6.4 + (k % 2) * 0.6, rk = rockM(1.6 + (k % 3) * 0.5, k); rk.rotation.set(k, k * 2, 0); put(rk, x + 12.6, z + Math.cos(a) * rr, y - 0.6 + Math.sin(a) * rr); }
+      for (let k = 0; k < 6; k++) { const rk = rockM(2.4 + (k % 2), k + 1); put(rk, x + 14 + (k % 2) * 1.5, z + (k < 3 ? -10 - k * 2.2 : 10 + (k - 3) * 2.2), y + 1 + (k % 3)); }
+      const drip = S.gfx.glowSprite('#6ab8e8', 7, 0.25); put(drip, x + 12, z, y + 2); Td.caveGlow = drip;
       const mouth = new THREE.Mesh(new THREE.CircleGeometry(5.6, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#08060c', side: THREE.DoubleSide })); mouth.rotation.y = -Math.PI / 2; put(mouth, x + 12.2, z, y - 0.5);
       for (let i = 0; i < 10; i++) { const rk = M(new THREE.DodecahedronGeometry(1 + (i % 3) * 0.6, 0), '#9a8a7a', { inkW: 0.6 }); const rx = x - 4 + (i % 5) * 4, rz = z + (i < 5 ? -13 : 13) + Math.sin(i) * 2; put(rk, rx, rz, Td.height(TX + rx, rz) + 0.3, i); S.world.circle(TX + rx, rz, 1 + (i % 3) * 0.5, 3); } }
     // the wreck on the bar: a hull on its side, ribs, a broken mast
@@ -216,6 +242,8 @@
     if (!Td.built || !Td.active) return; const t = S.now || 0;
     if (Td.glints) Td.glints.forEach((g, i) => { g.material.opacity = 0.15 + 0.3 * Math.max(0, Math.sin(t * 1.3 + i * 1.7)); });
     if (Td.sea) Td.sea.position.y = -0.75 + Math.sin(t * 0.6) * 0.06;
+    if (Td.birds) for (const b of Td.birds) { const a = t * b.sp + b.ph; b.g.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.7 + b.ph) * 1.2, b.cz + Math.sin(a) * b.r); b.g.rotation.y = -a; const f = Math.sin(t * 7 + b.ph) * 0.5; b.g.userData[-1].rotation.z = f; b.g.userData[1].rotation.z = -f; }
+    if (Td.caveGlow) Td.caveGlow.material.opacity = 0.18 + 0.08 * Math.sin(t * 1.1);
     if (Td.lampGlow) { const lit = flag('lit', 'lamp'); Td.lampGlow.material.opacity = lit ? 0.45 + 0.15 * Math.sin(t * 1.5) : 0; Td.lamp.material.color.set(lit ? '#ffe8a8' : '#4a4a5a'); }
     if (Td.vaultG) { Td.vaultG.rotation.y = Math.sin(t * 0.05) * 0.06; const y = Td.vaultTarget; if (y != null && Math.abs(Td.vaultG.position.y - y) > 0.05) { Td.vaultG.position.y = S.damp(Td.vaultG.position.y, y, 0.6, dt); Td.relink = (Td.relink || 0) + dt; if (Td.relink > 0.15) { Td.relink = 0; Td.vaultLook(); } } }
     for (let i = 0; i < (Td.glassM || []).length; i++) { const g = Td.glassM[i]; g.visible = !flag('glass', i); if (g.visible) g.material.opacity = 0.5 + 0.4 * Math.max(0, Math.sin(t * 2.2 + i)); }

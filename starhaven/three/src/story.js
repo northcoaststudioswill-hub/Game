@@ -46,7 +46,7 @@
   };
 
   // ---- what is close enough to talk to or look at
-  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub'].indexOf(St.step) >= 0 || St.step == null;
+  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub', 'tide', 'tideNight'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
@@ -1283,6 +1283,12 @@
     ['baker', 'maid', { top: '#f0c878', topD: '#c89848' }, -137, 29.5, 0],
     ['coral', 'folk4', { top: '#6ab8e8', topD: '#3a7ab8', hair: '#3a2a20', hairD: '#1a120c', hairL: '#5a4030' }, -104, -76, 0.7],
     ['brannoc', 'folk3', { top: '#4a6a8a', topD: '#2a4a6a' }, -9, -130, 0]];
+  // Halcyon's people about their day: along the streets between the rows of houses, and up and down the quay
+  const TWALK = [['tw1', 'folk2', { top: '#e8a050', shawl: '#6ab8e8' }, [[-180, -46], [-128, -46]]], ['tw2', 'folk1', { top: '#3a5a7a' }, [[-128, -28], [-178, -28]]], ['tw3', 'maid', { top: '#f0a0b8', topD: '#c87890' }, [[-180, 44], [-128, 44]]],
+    ['tw4', 'folk3', { top: '#8a6a4a' }, [[-117, -58], [-117, -36]]], ['tw5', 'lady', { top: '#a8d8c8', topD: '#78a898', hair: '#4a3020', hairD: '#2a1a10', hairL: '#6a4a30' }, [[-178, 59], [-128, 59]]]];
+  const TWSAY = { tw1: ['Fresh off the boats this morning! Well. Yesterday morning.', 'Did you see the Vault move? My whole stall shook.'], tw2: ['Mind the canal edge, my lady. Folk fall in every festival.', 'Three chains and it\'s always been three. Something\'s changing.'],
+    tw3: ['Flowers for the lady? No? For the gentleman, then.', 'They say the drowned men came up out of the cave this spring. I don\'t go east any more.'], tw4: ['Can\'t stop, my lady, the tide waits for no one. Ha. Tide.', 'Your ship\'s the violet one? Lovely lines. Terrible colour.'],
+    tw5: ['Halcyon is lovelier at night. The canals light up.', 'My grandmother said the Vault would fall one day and everyone would be rich. She was not a reliable woman.'] };
   const TFIVE = { caelum: [-114, 5, Math.PI / 2], iris: [-118, -22, Math.PI / 2], vesper: [-120, 47, Math.PI / 2] };
   const TT = () => S.tide;
   St.jumpTide = () => run(tideBegin);
@@ -1296,6 +1302,7 @@
     const sv = Td.state(), first = !sv.met;
     // her people, and the Five: the one she is closest to walks with her; the others wait in the city
     for (const [id, look, over, lx, z, yaw] of TPEOPLE) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, TX + lx, z, yaw, { over }); Object.assign(n, { hidden: false, fixed: true, talk: tideTalk, home: yaw }); n.pos.set(TX + lx, Td.height(TX + lx, z), z); n.yaw = yaw; n.talkR = 2.6; }
+    for (const [id, look, over, route] of TWALK) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, TX + route[0][0], route[0][1], 0, { over }); Object.assign(n, { hidden: false, fixed: false, talk: tideTalk, patrol: route.map(([x, z]) => [TX + x, z]), walkTo: null }); n.pos.set(TX + route[0][0], 0.6, route[0][1]); n.talkR = 2.2; }
     const who = St.closest(); St.tideMate = who;
     for (const id of new Set(['caelum', 'iris', 'vesper', who])) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, id, 0, 0, 0);
       Object.assign(n, { hidden: false, fixed: id !== who, pose: null, walkTo: null, follow: id === who, talk: tideTalk }); const at = TFIVE[id] || [-112, 4, 0]; n.pos.set(TX + at[0], Td.height(TX + at[0], at[1]), at[1]); n.yaw = at[2]; n.home = at[2]; n.talkR = id === who ? 1.3 : 2.6; }
@@ -1390,6 +1397,7 @@
       if (Td.flag('done', 'bell')) { await lines([['brannoc', 'Rings true still. Sounds like him.']]); return; }
       if (Td.flag('got', 'bell')) { Td.setFlag('done', 'bell'); await lines([['narr', 'She puts the bell in the old man\'s hands. He holds it a long time without a word, then unties the knot, and rings it once, out over the water.'], ['brannoc', 'That was my father\'s ship. He went down on the bar when I was a boy. Thank you, my lady. Thank you.', 'sad']]); St.spark('tide:bell'); return; }
       await lines([['brannoc', 'See the wreck out on the bar? My father\'s. His bell\'s still out there, I\'d swear it; I hear it some nights. Can\'t get out to it, not over the deep water, not with those things on the sand.'], ['brannoc', 'You walk on light, they say. Maybe you could.']]); return; }
+    if (TWSAY[id]) { await lines([[id, TWSAY[id][k ? 1 : 0]]]); return; }
     // the Five
     const say = { caelum: k >= 3 ? 'Up we go. Mind the first step; it\'s the hardest. They usually are.' : k ? 'You\'re good at this. Letting things go. I mean the chains.' : 'Halcyon. I used to come here as a boy. Tarry, salt, too much sun. I loved it.',
       iris: k >= 3 ? 'I\'ll keep watch from the palace roof. If the Lord comes looking, I\'ll be very charming.' : 'The threads round that Vault are tangled with glass. Something of the Iron King\'s has been up there. Be careful.',
