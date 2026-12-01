@@ -203,6 +203,8 @@ R.basics = () => `
   <p class="drop">Drawerbound is a race to be loved. Every toy starts with 10 coins and no fans. Coins buy things. Fans are your score, and they're the only thing that opens the way out. Collect enough fans (2 per turn you chose, so 20 in a 10-turn game), reach one of the three exits, and walk the golden path to the gap in the drawer. The first toy out wins.</p>
   <h3 style="font-size:22px;margin:14px 0 6px">Setting up</h3>
   <p>Click once (or press a key) so your browser allows sound. On the join screen, press <span class="pad pA">A</span> to take a seat. Left and right pick your toy, up and down pick a hat, <span class="pad pY">Y</span> changes colour. Each seat shows the toy's four traits, its attack, its special and its board perk. Press A to lock in, choose 10 to 25 turns, and press START.</p>
+  <p><strong>Accounts.</strong> Right after joining you pick account 1 to 4 (<span class="pad pY">Y</span> renames it). It keeps your games, wins, placings, minigame records, fight and betting stats. Press <span class="pad pY">Y</span> on the title screen to open <strong>the Toy Box</strong> and see them. Before every game a three-page guide explains how to win; everyone presses A on each page.</p>
+  <p><strong>Leftovers.</strong> When the game ends, your leftover coins go into your account's bank (saved for the toy shop, coming later) and your fans become fame that levels your account up.</p>
   <h3 style="font-size:22px;margin:14px 0 6px">A round, step by step</h3>
   <ol style="padding-left:20px;margin:0 0 12px">
     <li><strong>Surprise event</strong> (from round 3, about a third of rounds): the Hand, the Drawer Slam or New Junk.</li>
@@ -216,7 +218,7 @@ R.basics = () => `
 <h3 style="font-size:28px;margin:30px 0 12px">The controls</h3>
 <div class="grid g3">
   <div class="box"><h3>On the board</h3><table><tr><td><span class="pad pS">Stick</span></td><td>Choose a card or an answer</td></tr><tr><td><span class="pad pA">A</span></td><td>Confirm; skip a message</td></tr><tr><td><span class="pad pS">START</span></td><td>Pause: resume, how to play, quit</td></tr></table></div>
-  <div class="box"><h3>In a fight</h3><table><tr><td><span class="pad pA">A</span></td><td>Jump</td></tr><tr><td><span class="pad pX">X</span></td><td>Your toy's attack (in the air: dropkick)</td></tr><tr><td><span class="pad pB">B</span></td><td>Grab; again to throw</td></tr><tr><td><span class="pad pY">Y</span></td><td>Dash</td></tr><tr><td><span class="pad pS">RB</span></td><td>Your special (ring under you fills, then says RB)</td></tr><tr><td><span class="pad pS">D-pad</span></td><td>Emotes: wave, taunt, sulk, dance</td></tr></table></div>
+  <div class="box"><h3>In a fight</h3><table><tr><td><span class="pad pA">A</span></td><td>Jump</td></tr><tr><td><span class="pad pX">X</span></td><td>Your toy's attack. Hold it for a haymaker. In the air: your toy's own jump attack</td></tr><tr><td><span class="pad pB">B</span></td><td>Grab (every toy grabs its own way); again to throw</td></tr><tr><td><span class="pad pY">Y</span></td><td>Dash</td></tr><tr><td><span class="pad pS">RB</span></td><td>Your special (ring under you fills, then says RB)</td></tr><tr><td><span class="pad pS">D-pad</span></td><td>Emotes: wave, taunt, sulk, dance</td></tr></table></div>
   <div class="box"><h3>No controller?</h3><p><strong>Player 1:</strong> WASD move, Space jump/A, E attack, G grab, F dash, C special, 1–4 emotes, Enter start.</p><p><strong>Player 2:</strong> arrows, . jump/A, ' attack, , grab, ; dash, P special, 7–0 emotes, Backspace start.</p></div>
 </div>
 <div class="folio"><span>Drawer Digest</span><span>Section 1 · Basics</span></div></section>`;
@@ -369,6 +371,9 @@ R.roster = () => {
       <dt>Win / lose</dt><dd>${md(b['Win / lose'] || '')}</dd>
       <dt>Taunt</dt><dd>${md(b.Taunt || '')} <em>"${esc(D.taunt[id].text)}"</em></dd>
       <dt>Movement tech</dt><dd>${D.tech ? `<strong>${esc(D.tech[id].name)}</strong>: ${esc(D.tech[id].how)}` : ''}</dd>
+      ${D.grabstyle ? `<dt>Grab &amp; throw</dt><dd><strong>${esc(D.grabstyle[id].name)}</strong>: reach ×${D.grabstyle[id].range}, throw ×${D.grabstyle[id].pow}${D.grabstyle[id].lock ? `, no wriggling for ${D.grabstyle[id].lock}s` : ''}${D.grabstyle[id].esc > 0 ? `, +${D.grabstyle[id].esc} mashes to escape` : ''}</dd>` : ''}
+      ${D.airatk ? `<dt>Jump attack</dt><dd><strong>${esc(D.airatk[id].name)}</strong> (${{ dive: 'a flying kick forward', pound: 'drives straight down with a shockwave', spin: 'spins in the air hitting everyone around' }[D.airatk[id].kind]})</dd>` : ''}
+      ${D.react ? `<dt>Its hit does</dt><dd>${{ launch: 'pops them up', spin: 'spins them round', push: 'knocks them flat and far', pull: 'yanks them toward it', trip: 'knocks them over', jolt: 'a shudder and sparks', float: 'makes them floaty and slow', stagger: 'a short stumble' }[D.react[id]]}</dd>` : ''}
       <dt>Fight stance</dt><dd>${D.stance ? esc(D.stance[id]) : ''}${D.getup ? ` · gets up saying <em>"${esc(D.getup[id])}"</em>` : ''}</dd>
       <dt>Friends</dt><dd>${D.friends ? D.friends.filter(f => f[0] === id || f[1] === id).map(f => esc(NAME[f[0] === id ? f[1] : f[0]])).join(', ') || 'nobody yet' : ''}</dd>
       <dt>Favourite place</dt><dd>${esc(D.fav[id])} (owning it: +1 rent, +1 payday, a 3-coin tip)</dd>

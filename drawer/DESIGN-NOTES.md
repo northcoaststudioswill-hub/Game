@@ -974,3 +974,12 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
   - duels: 1 on 1, best of 3
   - team sport: a ball thrown between two teams
 - **Fixes:** long minigame names shrink to fit beside the picture, and the five-button control rows now fit inside the panel (Move used to start off its left edge).
+
+## v4.8: the Drawer Digest guidebook brought up to date
+- **Data:** guidebook/extract.js now also pulls GRABSTYLE, AIRATK and REACT from the game, and data.json was refreshed from the current build (21 minigames, 48 spaces).
+- **Toy pages:** each toy's page now lists Grab & throw (name, reach, throw power, lock and escape), Jump attack (name and kind) and what its hit does.
+- **How to play:**
+  - The controls say X can be held for a haymaker and that A then X is the toy's own jump attack.
+  - Every toy grabs its own way.
+  - Two new paragraphs: Accounts (pick 1-4, Y renames, the Toy Box) and Leftovers (bank and fame).
+- **Rebuilt:** GUIDEBOOK.html (940 KB). It isn't in the arcade until the next push.
