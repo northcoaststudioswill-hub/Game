@@ -295,12 +295,12 @@ function buildWorld(lit){COLL=[];const CH={},CS=12,pickM=x=>{const k=Math.floor(
  pickM(POND[0]);c3Push();c3T(POND[0],0,POND[1]);c3Cyl(12,3.6,3.6,-.1,.02,'#6a5030','#8a6840');c3Cyl(12,3.3,3.3,.02,.05,'#2860b0','#4890e0',.15);for(let k=0;k<5;k++){c3Push();c3T(Math.cos(k*1.3)*2.2,.06,Math.sin(k*1.3)*1.9);c3Cyl(6,.35,.35,0,.02,'#2c8030','#58c048',0,0,0,0,1);c3Pop()}c3Pop();COLL.push({c:[POND[0],POND[1],3.4]});
  /* trees round the edge */
  const T=[];for(let k=0;k<14;k++)T.push([-42-c3Hs(k,1,3)*8,-24+k*3.4]);for(let k=0;k<16;k++)T.push([-30+k*4.6+c3Hs(k,2,3)*2,-23-c3Hs(k,5,3)*4]);for(let k=0;k<14;k++)T.push([-30+k*5.2+c3Hs(k,6,3)*2,18+c3Hs(k,7,3)*4]);
- for(let k=0;k<8;k++)T.push([43+c3Hs(k,8,3)*6,-20+k*5]);T.push([-15,9],[-24,7],[24,10],[38,-2],[-6,12]);
+ for(let k=0;k<8;k++)T.push([43+c3Hs(k,8,3)*6,-20+k*5]);T.push([24,10],[38,-2],[-6,12]);
  T.forEach(([x,z],k)=>{pickM(x);c3Tree(x,z,3+c3Hs(k,9,3)*2.4,k);COLL.push({c:[x,z,.5]})});
  for(let i=0;i<4;i++){const bx=28+i*3.4,bz=-6.5-(i%2)*2.5;COLL.push({c:[bx,bz,.7]})}
  /* backdrop: low hills far out */
  c3M=c3New();for(let k=0;k<9;k++){const a=k/9*6.283,x=Math.cos(a)*90,z=Math.sin(a)*80;c3Push();c3T(x,0,z);c3Cyl(7,26,6,0,14+(k%3)*6,'#2c5c3c','#58985c',0,1);c3Pop()}const back=c3M;
- WORLD={chunks:Object.values(CH).filter(m=>m.t.length).map(seal),back};c3M=c3New();}
+ hook('world',pickM);WORLD={chunks:Object.values(CH).filter(m=>m.t.length).map(seal),back};c3M=c3New();}
 function bench(x,z,a){c3Push();c3T(x,0,z);c3RY(a);c3Box(-.8,.42,-.25,.8,.5,.25,'#8a5a34','#c89050');c3Box(-.8,.5,-.3,.8,.9,-.22,'#8a5a34','#c89050');for(const s of[-1,1])c3Box(s*.7-.05,0,-.25,s*.7+.05,.42,.25,'#383048');c3Pop();COLL.push({c:[x,z,.6]})}
 function yardProp(k,x,z,h){switch(k){
  case 'tent':c3Push();c3T(x,0,z);c3Cyl(4,1.4,0,0,1.7,'#a85828','#e89048',0,1,.785);c3Box(-.25,0,1.0,.25,.9,1.02,'#3c2414');c3Pop();COLL.push({c:[x,z,1.2]});break;
@@ -583,7 +583,7 @@ function talkTo(id){const h=hour(),L=LINES[id];hook('talk',id);
  if(id==='THORNBACK'&&h>=9&&h<17){say(id,'...zzz... (He\'s curled up by the Lantern, warm as toast.)');return}
  const first=!S.talked[id];let pool;
  if(chill>0&&L.c&&Math.random()<.7)pool=L.c;else if(S.hearts[id]>=9&&L.g&&Math.random()<.3)pool=L.g;else pool=h<10?L.m:h<17?L.d:h<21?L.e:L.n;
- let line=pick(pool||L.d);
+ let line=bagPick(id,pool||L.d);
  if(id==='ERIN'&&!S.erinSeeds&&h<13){S.erinSeeds=true;give('seed',3);line+=' Here, three more seed packets.'}
  if(id==='SAV'&&P.scene==='in:sav'&&h>=18&&h<21&&!S.talked.savTape&&!first&&savTape())return;
  if(id==='MARCUS'&&marcusMowing())line=pick(["Bro. I do my own lawn. You do yours. That's the rule.","Don't touch my edges. I edge my own edges.","Look at these lines, bro. Stripes. I supervise myself."]);
@@ -848,7 +848,7 @@ function updateMenu(dt){const m=menu;
    else if(it==='treat'){const L0=dogs[0];if(L0.scene===P.scene)giveDog(L0,'treat');else say(null,'No dog nearby. Louie would want this.');}
    else if(ITEMS[it].decor)startPlace(it);
    else if(it==='bud'){take('bud');chill=Math.min(240,chill+200);S.stats.seshes++;SFX.hit();say(null,'You smoke some '+(S.budStrain||'home grown')+'. Grown it yourself. Tastes like it.');}
-   else if(['pasta','pancakes','nachos','pie','popcorn','soda'].includes(it)){take(it);hook('eat',it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
+   else if(['pasta','pancakes','nachos','pie','popcorn','soda','burger','tacos','burrito','cookies','salsa'].includes(it)){take(it);hook('eat',it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
    else if(it==='seed')say(null,'Plant seeds in the garden beds behind the house.');else if(it==='kseed')say(null,'Plant them in the grow tent out back.');else say(null,ITEMS[it].desc+' Stand next to someone to give it.');}return}
  if(m.k==='friends'||m.k==='controls'){if(m.k==='controls'&&(pressed('left')||pressed('right'))){m.tab=((m.tab||0)+(pressed('left')?2:1))%3;SFX.blip()}if(pressed('b')||pressed('a')||pressed('menu')){if(m.back)menu={k:m.back,i:m.k==='friends'?3:4};else closeMenu()}return}
  if(m.k==='options'){const N=7;m.i=nav(m.i,N);const d=(pressed('right')?1:0)-(pressed('left')?1:0)+(pressed('a')&&m.i<6?1:0);

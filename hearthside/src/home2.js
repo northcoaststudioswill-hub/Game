@@ -8,7 +8,9 @@
 const Q90=Math.PI/2,rot90=a=>((Math.round((a||0)/Q90)+1)%4)*Q90;
 const fpOf=(sz,a)=>Math.round((a||0)/Q90)%2?[sz[1],sz[0]]:sz;
 const YARDB=[-3.2,-18.6,7.2,-10.4]; /* Will and Erin's backyard, for yard things */
-const inYard=(x,z)=>x>YARDB[0]-.3&&x<YARDB[2]+.3&&z>YARDB[1]-.3&&z<YARDB[3]+.6;
+const ZB={yard:YARDB,lot:[-31,5.7,-13,14.3]}; /* and the hangout lot across the street */
+const zoneAt=(x,z)=>{for(const k in ZB){const B=ZB[k];if(x>B[0]-.3&&x<B[2]+.3&&z>B[1]-.3&&z<B[3]+(k==='yard'?.6:.3))return k}return null};
+const inYard=(x,z)=>!!zoneAt(x,z);
 
 /* ---------- more furniture: indoor and yard ---------- */
 Object.assign(DECOR,{rigshelf:{n:'RIG SHELF',p:25,c:'#8a5a34',sz:[1.2,.5],use:'LOOK AT THE RIGS'},
@@ -34,17 +36,18 @@ function liftable(){/* the things in reach you can move or turn */const out=[];
  let best=null,bd=1.7;const fx=Math.sin(P.ang),fz=Math.cos(P.ang);for(const o of out){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz),s=d-(d>.01?(dx*fx+dz*fz)/d:1)*.4;if(d<1.9&&s<bd){bd=s;best=o}}return best;}
 const FMOVE={plant:'PLANT',dogbed:"LOUIE'S BED",rug:'RUG'},FMSZ={plant:[.5,.5],dogbed:[1,1],rug:[3.6,2.4]};
 function placeYard(){return !!(P.place&&P.place.yard);}
-startPlace=function(k){const D=DECOR[k];if(D.yard){if(P.scene!=='out'||!inYard(P.x,P.z)){say(null,'Yard stuff goes in your backyard. Take it out back.');return}P.place={k,a:0,yard:1,pocket:1};toast('PLACING: '+D.n);return}
+startPlace=function(k){const D=DECOR[k];if(D.yard){const zn=P.scene==='out'?zoneAt(P.x,P.z):null;if(D.lot&&zn!=='lot'){say(null,'That goes in the hangout, across the street. Inside the fence.');return}if(!zn){say(null,'Outdoor stuff goes in your backyard, or the hangout lot across the street.');return}P.place={k,a:0,yard:1,zone:zn,pocket:1};toast('PLACING: '+D.n);return}
  if(P.scene!=='in:home'){say(null,'Furniture goes in your house. Take it home first.');return}P.place={k,a:0,pocket:1};toast('PLACING: '+D.n);};
-placeSpot=function(){const pl=P.place,D=pl.furn!==undefined?null:DECOR[pl.k];if(D&&D.wall)return{x:clamp(Math.round(P.x*4)/4,1,10),z:.06};const a=P.ang,rr=pl.yard?1.3:1.1;return{x:Math.round((P.x+Math.sin(a)*rr)*4)/4,z:Math.round((P.z+Math.cos(a)*rr)*4)/4};};
+placeSpot=function(){const pl=P.place,D=pl.furn!==undefined?null:DECOR[pl.k];if(D&&D.wall)return{x:clamp(Math.round(P.x*4)/4,1,10),z:.06};const a=P.ang,rr=pl.yard?1.3:1.1,x=Math.round((P.x+Math.sin(a)*rr)*4)/4,z=Math.round((P.z+Math.cos(a)*rr)*4)/4;const su=!pl.yard&&D&&D.top?surfaceAt(x,z):null;return{x,z,y:su?su[4]:0,su};};
 function placeSz(){const pl=P.place;return fpOf(pl.furn!==undefined?FMSZ[pl.k]:DECOR[pl.k].sz,pl.a);}
 placeOk=function(){const pl=P.place,p=placeSpot();
  if(pl.furn===undefined&&DECOR[pl.k].wall)return!(S.decor||[]).some(d=>!d.yard&&DECOR[d.k].wall&&Math.abs(d.x-p.x)<1.4);
  const [sw,sd]=placeSz(),w=sw/2,d2=sd/2;
- if(pl.yard){if(p.x-w<YARDB[0]||p.x+w>YARDB[2]||p.z-d2<YARDB[1]||p.z+d2>YARDB[3])return false;if(p.x+w>-2.3&&p.x-w<1.9&&p.z+d2>-14.3&&p.z-d2<-11.5)return false; /* the garden beds */
+ if(pl.yard){const B=ZB[pl.zone||'yard'];if(p.x-w<B[0]||p.x+w>B[2]||p.z-d2<B[1]||p.z+d2>B[3])return false;if((pl.zone||'yard')==='yard'&&p.x+w>-2.3&&p.x-w<1.9&&p.z+d2>-14.3&&p.z-d2<-11.5)return false; /* the garden beds */
   for(const [cx,cz] of[[p.x-w,p.z-d2],[p.x+w,p.z-d2],[p.x-w,p.z+d2],[p.x+w,p.z+d2],[p.x,p.z]])if(blocked(cx,cz))return false;return Math.hypot(p.x-P.x,p.z-P.z)>.5}
  if(p.x-w<.3||p.x+w>10.7||p.z-d2<.4||p.z+d2>6.6||(p.x>4.3&&p.x<6.7&&p.z+d2>5.6))return false;
  if(pl.k==='rug'||pl.k==='dogbed')return Math.hypot(p.x-P.x,p.z-P.z)>.3; /* you can walk on those */
+ if(p.su)return !(S.decor||[]).some(d=>d.y&&Math.hypot(d.x-p.x,d.z-p.z)<.35); /* small things sit on tables and shelves */
  const RM=roomMesh(curHouse(),isNight());for(const b of RM.coll)if(p.x+w>b[0]&&p.x-w<b[2]&&p.z+d2>b[1]&&p.z-d2<b[3])return false;return Math.hypot(p.x-P.x,p.z-P.z)>.5;};
 function dropBack(){/* put a lifted thing back where it was */const pl=P.place;if(!pl)return;if(pl.furn!==undefined){const f=HB.home.furn[pl.furn];delete f.lift}else if(pl.from)(S.decor||(S.decor=[])).push(pl.from);S.decorV=(S.decorV||0)+1;P.place=null;}
 placeTick=function(){if(!P.place)return false;const pl=P.place;
@@ -53,11 +56,11 @@ placeTick=function(){if(!P.place)return false;const pl=P.place;
  if(pressed('y')||pressed('lb')||pressed('rb')){pl.a=rot90(pl.a);SFX.blip();return true}
  if(pressed('a')){if(!placeOk()){SFX.back();toast("IT DOESN'T FIT THERE");return true}const p=placeSpot();
   if(pl.furn!==undefined){const f=HB.home.furn[pl.furn];f[1]=p.x;f[2]=p.z;f[3]=pl.a;delete f.lift;(S.fmove||(S.fmove={}))[pl.furn]=[p.x,p.z,pl.a]}
-  else{if(pl.pocket)take(pl.k);(S.decor||(S.decor=[])).push({k:pl.k,x:p.x,z:p.z,a:pl.a,yard:pl.yard?1:undefined})}
+  else{if(pl.pocket)take(pl.k);(S.decor||(S.decor=[])).push({k:pl.k,x:p.x,z:p.z,a:pl.a,y:p.y||undefined,yard:pl.yard?1:undefined,zone:pl.yard?pl.zone:undefined})}
   S.decorV=(S.decorV||0)+1;SFX.ok();toast((pl.pocket?'PLACED ':'MOVED ')+(pl.furn!==undefined?FMOVE[pl.k]:DECOR[pl.k].n));
   if(pl.pocket&&erinHome()&&!pl.yard&&Math.random()<.6)later(()=>say('ERIN',pick(["Oh, I like that there.","Hm. Okay. It's growing on me.","That's a Marcus couch, Will. ...Fine, it stays."])),300);P.place=null;return true}return false;};
 drawGhost=function(){if(!P.place)return;const pl=P.place,p=placeSpot(),ok=placeOk();if(pl.yard)return; /* the yard ghost is drawn with the street */
- if(pl.furn!==undefined)furn(pl.k,p.x,p.z,pl.a,HB.home,isNight());else decorMesh(pl.k,p.x,p.z,pl.a);c3Disc(p.x,.04,p.z,.55,ok?[80,220,120]:[240,80,90],.5,2);};
+ if(pl.furn!==undefined)furn(pl.k,p.x,p.z,pl.a,HB.home,isNight());else decorMesh(pl.k,p.x,p.z,pl.a,p.y);c3Disc(p.x,(p.y||0)+.04,p.z,p.su?.3:.55,ok?[80,220,120]:[240,80,90],.5,2);};
 function lift(o){if(o.t==='furn'){const f=HB.home.furn[o.i];f.lift=1;P.place={k:f[0],a:f[3]||0,furn:o.i}}else{const d=S.decor.splice(o.i,1)[0];P.place={k:d.k,a:d.a||0,yard:d.yard,from:d}}S.decorV=(S.decorV||0)+1;SFX.pluck();}
 function turnIt(o){if(o.t==='furn'){const f=HB.home.furn[o.i],a=rot90(f[3]);f[3]=a;(S.fmove||(S.fmove={}))[o.i]=[f[1],f[2],a]}else{const d=S.decor[o.i];d.a=rot90(d.a)}S.decorV=(S.decorV||0)+1;SFX.blip();}
 /* decorate mode, from the pause menu: walk up to anything and move it or turn it */
@@ -65,15 +68,15 @@ on('playerTick',dt=>{if(!P.deco||P.place)return false;const here=P.scene==='in:h
  if(!here){P.deco=null;toast('DECORATE MODE OFF');return false}
  if(pressed('b')){P.deco=null;SFX.back();toast('DECORATE MODE OFF');return true}const o=liftable();
  if(o&&pressed('a')){lift(o);return true}if(o&&pressed('y')){turnIt(o);return true}if(pressed('a')||pressed('y'))return true;return false;});
-function startDeco(){if(!(P.scene==='in:home'||(P.scene==='out'&&inYard(P.x,P.z)))){say(null,'Decorate mode works at home and in your backyard.');return}P.deco={};toast('DECORATE MODE: WALK UP TO SOMETHING');}
+function startDeco(){if(!(P.scene==='in:home'||(P.scene==='out'&&inYard(P.x,P.z)))){say(null,'Decorate mode works at home, in your backyard, and in the hangout lot.');return}P.deco={};toast('DECORATE MODE: WALK UP TO SOMETHING');}
 PAUSE.splice(PAUSE.indexOf('SAVE & QUIT'),0,'DECORATE');
 const barY=()=>ring&&!menu&&!talk?H-74:H-60;
 on('overlay',()=>{const bar=(parts)=>{const pw=promptW(parts),y=barY();r('rgba(24,16,32,.85)',W/2-pw/2-3,y,pw+6,13);prompt(parts,W/2-pw/2,y+2)};
  if(P.place){bar([['a',placeOk()?'PLACE':'NO ROOM'],['y','TURN'],['b',P.place.pocket?'CANCEL':'PUT BACK']]);return}
  if(P.deco){const o=liftable();if(o){const q=proj(o.x,P.scene==='out'?1.3:1.2,o.z);if(q){const s=o.n,w=tw(s,1)+8;r('rgba(24,16,32,.85)',clamp(q[0]-w/2,2,W-w-2),q[1]-12,w,11);text(s,clamp(q[0]-w/2,2,W-w-2)+4,q[1]-13,1,'#f8e060',null)}bar([['a','MOVE'],['y','TURN'],['b','DONE']])}else bar([['b','DONE DECORATING']])}});
 /* decor: drawn turned, collisions turned */
-decorInRoom=function(coll){for(const d of S.decor||[]){if(d.yard)continue;decorMesh(d.k,d.x,d.z,d.a);const D=DECOR[d.k];if(!D.wall){const [sw,sd]=fpOf(D.sz,d.a);coll.push([d.x-sw/2,d.z-sd/2,d.x+sw/2,d.z+sd/2])}}};
-decorObjs=function(h,out){if(!h.home)return;(S.decor||[]).forEach((d,i)=>{if(d.yard)return;const D=DECOR[d.k];out.push({k:'decor',x:d.x,z:D.wall?.6:d.z,r:D.wall?1.2:1.1,label:D.use||D.n,h,di:i})})};
+decorInRoom=function(coll){for(const d of S.decor||[]){if(d.yard)continue;decorMesh(d.k,d.x,d.z,d.a,d.y);const D=DECOR[d.k];if(!D.wall&&!d.y){const [sw,sd]=fpOf(D.sz,d.a);coll.push([d.x-sw/2,d.z-sd/2,d.x+sw/2,d.z+sd/2])}}};
+decorObjs=function(h,out){if(!h.home)return;(S.decor||[]).forEach((d,i)=>{if(d.yard)return;const D=DECOR[d.k];out.push({k:'decor',x:d.x,z:D.wall?.6:d.z,r:D.wall?1.2:d.y?1.3:1.1,label:D.use||D.n,h,di:i})})};
 on('objsOut',out=>{(S.decor||[]).forEach((d,i)=>{if(!d.yard)return;const D=DECOR[d.k];out.push({k:'decor',x:d.x,z:d.z,r:Math.max(1,D.sz[0]*.6+.6),label:D.use||D.n,h:HB.home,di:i})})});
 on('blocked',(x,z)=>{if(!S||!S.decor)return false;for(const d of S.decor){if(!d.yard)continue;const [sw,sd]=fpOf(DECOR[d.k].sz,d.a),rr=.3;if(x>d.x-sw/2-rr&&x<d.x+sw/2+rr&&z>d.z-sd/2-rr&&z<d.z+sd/2+rr)return true}return false});
 on('drawOut',(near)=>{if(!S)return;for(const d of S.decor||[])if(d.yard&&near(d.x,d.z))decorMesh(d.k,d.x,d.z,d.a);

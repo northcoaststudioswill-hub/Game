@@ -17,8 +17,8 @@ const GROW=[-2.5,-10.75];
 function choose(title,opts){menu={k:'choice',title,opts,i:0};SFX.ok();}
 function updateChoice(){const m=menu;m.i=nav(m.i,m.opts.length);if(pressed('b')||pressed('menu')){closeMenu();return}
  if(pressed('a')){const o=m.opts[m.i];if(o.off){SFX.back();toast(o.off);return}menu=null;SFX.ok();o.f()}}
-function drawChoice(){const m=menu,w=220,h=m.opts.length*15+26,x=W/2-w/2,y=Math.max(8,H/2-h/2-10);panel(x,y,w,h,m.title);
- m.opts.forEach((o,i)=>{const yy=y+20+i*15,sel=i===m.i;if(sel)r('rgba(248,224,96,.18)',x+2,yy-1,w-4,14);text(o.l,x+12,yy,2,o.off?'#6a6078':sel?'#f8e060':'#d8d4e8',null);if(o.r)rtext(o.r,x+w-10,yy+2,1,'#f8e060',null)})}
+function drawChoice(){const m=menu,rows=Math.min(m.opts.length,Math.floor((H-40)/15)),top=clamp(m.i-rows+1,0,m.opts.length-rows),w=220,h=rows*15+26,x=W/2-w/2,y=Math.max(8,H/2-h/2-10);panel(x,y,w,h,m.title);if(top>0)text('^',x+w-12,y+5,1,'#f8e060',null);if(top+rows<m.opts.length)text('v',x+w-12,y+h-10,1,'#f8e060',null);
+ m.opts.slice(top,top+rows).forEach((o,k)=>{const i=k+top,yy=y+20+k*15,sel=i===m.i;if(sel)r('rgba(248,224,96,.18)',x+2,yy-1,w-4,14);text(o.l,x+12,yy,2,o.off?'#6a6078':sel?'#f8e060':'#d8d4e8',null);if(o.r)rtext(o.r,x+w-10,yy+2,1,'#f8e060',null)})}
 
 /* ---------- Will's computer: WILL-OS ---------- */
 const MASCOTS=[['LOUIE','$LOUIE'],['PEANUT','$PEANUT'],['PRINCE','$PRINCE'],['CHEECH','$CHEECH'],['THORNBACK','$THORN']];

@@ -60,7 +60,7 @@ const DECOR={lavalamp:{n:'LAVA LAMP',p:15,c:'#f05888',sz:[.4,.4]},beanbag:{n:'BE
  kposter:{n:'KNOCKOUT POSTER',p:10,c:'#f8e060',wall:1},lights:{n:'STRING LIGHTS',p:18,c:'#fff0a0',wall:1}};
 for(const k in DECOR)ITEMS[k]={n:DECOR[k].n,c:DECOR[k].c,decor:1,desc:'Furniture. Use it at home to place it yourself.'};
 SHOPS.push({id:'furn',n:'FURNITURE',x:18,c:['#a86838','#e8b878'],items:Object.keys(DECOR).map(k=>({n:DECOR[k].n,p:DECOR[k].p,give:[k,1]}))});
-function decorMesh(k,x,z,a){c3Push();c3T(x,0,z);if(a)c3RY(a);switch(k){
+function decorMesh(k,x,z,a,y){c3Push();c3T(x,y||0,z);if(a)c3RY(a);switch(k){
  case 'lavalamp':c3Cyl(6,.12,.16,0,.15,'#383048','#585068');c3Cyl(6,.1,.06,.15,.65,'#f05888','#f8a0c8',.8,0,0,2,.75);c3Push();c3T(0,.35+Math.sin(time)*.05,0);c3Ball(.05,.06,.05,'#f8e060','#fff8a0',4,2,1);c3Pop();c3Cyl(6,.06,.04,.65,.72,'#383048');break;
  case 'beanbag':c3Ball(.42,.32,.42,'#2850a0','#78a8f0',7,3,0,0,.75);break;
  case 'aquarium':c3Box(-.65,0,-.27,.65,.6,.27,'#5a3820','#8a5a34');c3Box(-.62,.6,-.25,.62,1.2,.25,'#4890e0','#a8d8ff',.3,2,.45);for(let i=0;i<3;i++){const fx=Math.sin(time*.7+i*2)*.45;c3Box(fx-.06,.75+i*.13,-.03,fx+.06,.8+i*.13,.03,['#f8a030','#f85888','#f8e060'][i],0,.9)}c3Box(-.62,.62,-.23,.62,.66,.23,'#d8c080');break;

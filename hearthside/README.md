@@ -196,3 +196,14 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **A look at the camera**: sometimes someone nearby turns and looks right at you.
 - **The pause**: people sometimes notice you paused ("WEIRD. I LOST LIKE A SECOND.").
 - **One-time scenes** (`src/meta.js`, add more with `metaOnce(key, test, shots)`): the edge of the map with Ranger, Marcus repeating his catchphrase, Erin finding louie_final_FINAL_v2.js on Will's computer, Derek and the forty feet, Sav's third bedroom that is the second bedroom, Will and Erin noticing the split-screen line, Marcus after the Hasbara, and Thornback on who keeps the lights on.
+
+## The hangout, robots, garden sprouts, Ranger
+
+- **The hangout**: the empty lot across from Ranger's cabin is fenced off for the crew. Buy pieces at THE HANGOUT sign by the gate (they unlock as you play), place them inside the fence (decorate mode works there too, for both players): picnic table (lunch with whoever's there), cornhole, lounge chair, fire ring (a sesh spot at night), grill (snack in, burger out), a tree with a swing, basketball hoop, outdoor movie screen (after 7), the dab hut, and a little stage for Sav's show. With three pieces built, the crew throws an opening night, and after that Sav and Marcus hang out there in the evenings.
+- **Things sit on things**: lava lamps, candles and the new table lamp go on top of the coffee table, desk, counter, shelves and the new coffee and side tables (Good Homes).
+- **Little robots**: ten are hidden around the street and in three houses. Find them all.
+- **The sprout patch**, out past the meadow: take one sprout of each kind home (one a day). They live in a row by the garden; once a day each helps: DEW waters every bed, LEAF grows them, ZIP picks the meadow berries, EMBER lights the hangout fire and warms the hot tub, PEB digs something up, LUCKY brings luck.
+- **Ranger**: a normal guy with a job (8 to 5 on weekdays, home by five, a fire after dark), and his dog Scout, who came through the portal with him. Talk to him and he drops advice in little scenes; they happen to cover how things work (the NORMAL app, Louie's bowl, decorating, favors, the hangout, the sprout patch, money, sleep, rain, the robots).
+- **Dialogue**: everyone has more to say, and nobody repeats a line until they've used the rest.
+- **FaceTime**: Marcus won't call you while he's standing right next to you.
+- Long choice menus scroll.

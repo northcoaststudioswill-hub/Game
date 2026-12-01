@@ -15,6 +15,7 @@ function streetPath(x0,z0,x1,z1){const P2=[],h0=inYardZ(z0)?yardHouse(x0):null,h
  if(h0&&h0===h1){P2.push([x1,z1]);return P2}
  if(h0)P2.push([h0.x+4.4,YARD0-1],[h0.x+4.4,YARD0+.6],[h0.x+3.4,-4.4]);
  if(h1)P2.push([h1.x+3.4,-4.4],[h1.x+4.4,YARD0+.6],[h1.x+4.4,YARD0-1]);
+ {const L0=zoneAt(x0,z0)==='lot',L1=zoneAt(x1,z1)==='lot';if(L0&&!L1)P2.unshift([-22,6.4],[-22,4.2]);if(L1&&!L0)P2.push([-22,4.2],[-22,6.4])}
  P2.push([x1,z1]);
  /* step round the Lantern and Thornback */
  const out=[];let px=x0,pz=z0;for(const q of P2){for(const [cx,cz,rr] of[[LANTERN[0],LANTERN[1],2.2],[THORN[0],THORN[1],2.8]]){const dx=q[0]-px,dz=q[1]-pz,L=Math.hypot(dx,dz)||1,t=clamp(((cx-px)*dx+(cz-pz)*dz)/(L*L),0,1),ex=px+dx*t-cx,ez=pz+dz*t-cz,d=Math.hypot(ex,ez);
