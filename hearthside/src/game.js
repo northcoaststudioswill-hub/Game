@@ -215,7 +215,7 @@ const SFX={blip:()=>snd(660,.04),ok:()=>{snd(784,.06);later(()=>snd(1046,.08),60
 const CHORDS=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
 const mf=n=>440*Math.pow(2,(n-69)/12);
 function tone(f,t,d,type,v){const o=ac.createOscillator(),ga=ac.createGain();o.type=type;o.frequency.value=f;ga.gain.setValueAtTime(0,t);ga.gain.linearRampToValueAtTime(v,t+.02);ga.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(ga);ga.connect(mGain);o.start(t);o.stop(t+d+.05);}
-function music(){if(!ac||!opts.music||ac.state!=='running'||ko)return;const TR=curTrack(),spb=60/TR.bpm/2;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
+function music(){if(!ac||!opts.music||ac.state!=='running'||ko||(menu&&menu.k==='beat'))return;const TR=curTrack(),spb=60/TR.bpm/2;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
  while(nextNote<ac.currentTime+.3){const bar=(step>>3)%4,c=TR.ch[bar],i=step%8,night=hour()>=20;
   if(i===0){tone(mf(c[0]-12),nextNote,spb*7,'triangle',.11);c.forEach(n=>tone(mf(n),nextNote,spb*6,'sine',.025))}
   const arp=[0,2,1,3,2,1,3,2][i];if(i%2===0||!night)tone(mf(c[arp]+12),nextNote,spb*1.6,TR.lead,TR.lead==='square'||TR.lead==='sawtooth'?.018:.035);
@@ -725,7 +725,7 @@ function drawActors(sc,o){/* people, dogs and Will */
  for(const n of people(sc)){if(sc!=='out'&&asleep(n.id,hour())){c3Person(n.hx,n.hz+.1,0,Object.assign({},LOOK[n.id],{y:.22,lie:1}));continue}
   if(n.player)continue;if(n.id==='DEREK'&&sc==='out')continue; /* he's sitting in the van door */if(sc!=='out'&&onCouch(n)){c3Person(n.hx,n.hz,-1.5708,Object.assign({},LOOK[n.id],{y:.12,sit:1,up:.05}));continue}c3Person(n.x,n.z,n.ang,Object.assign({},LOOK[n.id],{walk:n.mv?n.walk:0,y:sc==='out'?undefined:0}))}
  for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:d.ny!==undefined?d.ny:sc==='out'?undefined:0})}
- if(sc===P.scene){drawGhost();drawLeash()}
+ if(sc===P.scene){drawGhost();drawLeash()}hook('drawActors',sc);
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
   if(Q.sit)c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:1,y:ins?.1:.3}));else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
@@ -850,10 +850,10 @@ function updateMenu(dt){const m=menu;
  if(m.k==='options'){const N=7;m.i=nav(m.i,N);const d=(pressed('right')?1:0)-(pressed('left')?1:0)+(pressed('a')&&m.i<6?1:0);
   if(d){SFX.blip();if(m.i===0){opts.music=clamp(opts.music+d,0,10);setVol()}else if(m.i===1)opts.sfx=clamp(opts.sfx+d,0,10);else if(m.i===2)opts.txt=(opts.txt+d+3)%3;else if(m.i===3)opts.day=(opts.day+d+3)%3;else if(m.i===4)opts.haze=opts.haze?0:1;else if(m.i===5){opts.cam=opts.cam?0:1;camPos=null}saveOpts()}
   if((pressed('a')&&m.i===6)||pressed('b')||pressed('menu')){saveOpts();if(m.back)menu={k:m.back,i:5};else closeMenu()}}
- if(m.k==='phone')updatePhone();if(m.k==='town'||m.k==='shop')updateTown();if(m.k==='choice')updateChoice();if(m.k==='coin')updateCoin();}
+ hook('menu',m);if(m.k==='phone')updatePhone();if(m.k==='town'||m.k==='shop')updateTown();if(m.k==='choice')updateChoice();if(m.k==='coin')updateCoin();}
 function panel(x,y,w,h,title){r('rgba(6,5,12,.9)',x,y,w,h);r('#f8e060',x,y,w,1);if(title){text(title,x+8,y+4,2,'#f8e060',null)}}
 const bar=v=>'|'.repeat(v)+'.'.repeat(10-v);
-function drawMenu(){const m=menu;r('rgba(6,5,12,.45)',0,0,W,H);
+function drawMenu(){const m=menu;if(hookAny('drawMenu',m))return;r('rgba(6,5,12,.45)',0,0,W,H);
  if(m.k==='pause'){const w=140,h=PAUSE.length*15+26,x=W/2-w/2,y=Math.max(10,H/2-h/2);panel(x,y,w,h,'PAUSED');
   PAUSE.forEach((s,i)=>{const yy=y+20+i*15,sel=i===m.i;if(sel)r('rgba(248,224,96,.18)',x+2,yy-1,w-4,14);text(s,x+14,yy,2,sel?'#f8e060':'#d8d4e8',null)});text('DAY '+S.day+'  '+clockStr(),6,H-12,1,'#d8d4e8','#181020');return}
  if(m.k==='pocket'){const L=invList(),w=260,h=Math.min(H-24,132),x=W/2-w/2,y=12;panel(x,y,w,h,'POCKET');rtext('\u20AA '+S.shek,x+w-8,y+4,2,'#f8e060',null);

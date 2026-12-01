@@ -55,7 +55,7 @@ function cookMenu(){if(!erinHome()){say(null,"Cooking's better with Erin. She's 
   {l:'BERRY PANCAKES',r:'2 BERRIES',off:(S.inv.berry||0)<2?'NEED 2 BERRIES (MEADOW BUSHES)':0,f:()=>cook('pancakes',{berry:2},2,"Berry pancakes. The first one is always for Louie.")},
   {l:'MUNCHIES NACHOS',r:'1 SNACK',off:!S.inv.snack?'NEED A SNACK (FRIDGE)':0,f:()=>cook('nachos',{snack:1},2,"Munchies nachos. Engineered, not cooked.")},
   {l:'DOG TREATS',r:'1 BERRY',off:!S.inv.berry?'NEED A BERRY':0,f:()=>cook('treat',{berry:1},3,"Homemade dog treats. Louie supervises.")}];
- choose("WHAT ARE WE MAKING?",R0);}
+ if(typeof cookExtra==='function')R0.push(...cookExtra());choose("WHAT ARE WE MAKING?",R0);}
 function cook(item,cost,n,line){for(const k in cost)for(let i=0;i<cost[k];i++)take(k);if(item==='pasta')S.talked.pasta=1;S.min+=40;S.stats.cooks=(S.stats.cooks||0)+1;if(!S.talked.cookErin){S.talked.cookErin=1;addHeart('ERIN',1)}
  const stage=t=>{c3Person(2.3,1.25,Math.PI,Object.assign({},WILL_LOOK,{arms:.7+Math.sin(t*6)*.15}));c3Person(3.2,1.3,Math.PI+.3,Object.assign({},C3ERIN,{arms:.6+Math.sin(t*5+1)*.15}));c3Dog(1.7,2.1,2.6,{y:0,sit:1,up:.45});
   for(let i=0;i<4;i++){const q=((t*.3+i/4)%1);c3Puff(2.9+Math.sin(i*2)*.15,1.1+q*1.2,.45,.08+q*.25,.35*(1-q))}c3Glow(2.95,.98,.45,.25,'#ff9040',.5)},cam=t=>[4.9,1.6,2.5+Math.sin(t*.2)*.3,2.4,1,.9,46];

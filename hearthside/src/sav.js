@@ -61,7 +61,7 @@ function savYard(k,x,z){switch(k){
  case 'planter':c3Box(x-.6,0,z-.25,x+.6,.4,z+.25,'#e8e8f0','#ffffff');for(let i=0;i<5;i++){c3Push();c3T(x-.48+i*.24,.48,z);c3Ball(.1,.08,.1,['#f8e060','#f85888','#ffffff','#a070e8','#f8a030'][i],'#ffffff',5,2);c3Pop()}COLL.push({b:[x-.6,z-.25,x+.6,z+.25]});break;
  case 'realtor':c3Box(x-.04,0,z-.04,x+.04,1.4,z+.04,'#f4f4f8');c3Box(x-.04,1.25,z-.04,x+.7,1.31,z+.04,'#f4f4f8');c3Box(x+.05,.65,z-.02,x+.65,1.2,z+.02,'#ffffff','#ffffff');c3Box(x+.05,1,z-.03,x+.65,1.12,z+.03,'#22344e','#3a5478');c3Box(x+.1,.7,z-.03,x+.6,.82,z+.03,'#c02838','#e04050');break;}}
 function savInteract(o){switch(o.k){
- case 'studio':if(people('in:sav').some(n=>n.id==='SAV'&&!asleep('SAV',hour()))&&!S.talked.savTape&&savTape())return true;say(null,"Sav's studio. A mic, a keyboard, two speakers, and a sticky note: \"HYDRATE.\"");return true;
+ case 'studio':if(people('in:sav').some(n=>n.id==='SAV'&&!asleep('SAV',hour()))){studioMenu();return true}say(null,"Sav's studio. A mic, a keyboard, two speakers, and a sticky note: \"HYDRATE.\"");return true;
  case 'patio':say(null,"A patio set. Staged. It's always staged. Sav says it helps the listing even when there's no listing.");return true;
  case 'planter':say(null,'Curb appeal.');return true;
  case 'realtor':say(null,"SAV REALTY. 3 BED 2 BATH. SOLD. Someone drew tiny headphones on the logo.");return true;}return false;}
