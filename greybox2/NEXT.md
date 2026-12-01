@@ -311,3 +311,11 @@ Owner picked all of these:
 Decisions: a vague prompt ("a fun game") -> surprise: random genre, hero and look, build right away.
 Characters are skinned by default (smooth bodies, clothes, hair), not bones. Game size comes from the words
 ("quick", "short", "big", "epic").
+
+More decisions (same day):
+- Build order starts with: skinned characters by default.
+- Before playing: a cast card (hero, foes, boss, the place) with a Play button.
+- The Studio box should also understand: abilities ("can fly", "shoots fire", "turns invisible"), friends ("with a
+  sidekick", "a dog that follows you"), goals ("save the princess", "escape the city", "win the race") and mixed places
+  ("a snowy city", "a desert dungeon", "a jungle temple").
+- Trees, rocks and buildings from the owner's games dress every generated map once they're in (biome sets, always).
