@@ -1,0 +1,354 @@
+<title>Tender Style Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a full-bleed 3D stage, a bottom sheet with the style cards and the three control rows. One committed dark look: the tug at night. */
+:root{
+  --bg:#0d0f12; --panel:#15181d; --line:#2a2f37; --fg:#ece6da; --dim:#9aa1aa; --lamp:#f0a63c; --stripe:#f07a1e;
+  --display:'Chakra Petch',ui-sans-serif,system-ui,sans-serif; --body:'Inter',ui-sans-serif,system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);margin:0;overflow:hidden;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+.top{position:absolute;left:0;right:0;top:0;padding-top:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.top h1{font:700 clamp(18px,2.6vw,26px)/1 var(--display);letter-spacing:.06em;text-transform:uppercase;margin:0;text-wrap:balance}
+.top h1 span{color:var(--lamp)}
+.top p{margin:6px 0 0;color:var(--dim);font-size:13px;max-width:46ch}
+.top button{pointer-events:auto}
+.info{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:14px;max-width:min(440px,calc(100% - 32px));background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:12px 14px;backdrop-filter:blur(6px)}
+.info h2{font:700 20px/1.1 var(--display);letter-spacing:.04em;margin:0 0 6px;text-transform:uppercase}
+.info dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;line-height:1.4}
+.info dt{color:var(--lamp);font:600 11px/1.7 var(--display);letter-spacing:.1em;text-transform:uppercase}
+.info dd{margin:0;color:var(--fg)}
+.sheet{background:var(--panel);border-top:1px solid var(--line);padding-block:10px 12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+.cards{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;min-width:0}
+.card{scroll-snap-align:start;flex:0 0 auto;min-width:118px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--fg);padding:8px 10px;cursor:pointer;font:inherit}
+.card b{display:block;font:600 14px/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.card small{display:block;color:var(--dim);font-size:11.5px;margin-top:3px}
+.card[aria-pressed="true"]{border-color:var(--lamp);box-shadow:inset 0 -3px 0 var(--lamp)}
+.rows{display:flex;flex-wrap:wrap;gap:10px 22px}
+.seg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg>span{font:600 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-right:2px}
+.seg button,.top button{background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:4px;padding:6px 10px;font:500 13px var(--body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--lamp);border-color:var(--lamp);color:#17120a;font-weight:600}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+@media (max-width:620px){.info{bottom:10px;padding:10px 12px}.info h2{font-size:17px}.info dl{font-size:12px}.top p{display:none}}
+</style>
+
+<div id="stage">
+  <div class="top">
+    <div><h1>Tender <span>Style Lab</span></h1><p>Ten ways to build her in code. Drag to turn, scroll or pinch to zoom. Pick a style below or tap a figure.</p></div>
+    <button id="allBtn" type="button">Show all ten</button>
+  </div>
+  <div class="info" id="info" aria-live="polite"></div>
+</div>
+<div class="sheet">
+  <div class="cards" id="cards" role="group" aria-label="Styles"></div>
+  <div class="rows">
+    <div class="seg" id="outfitSeg"><span>Outfit</span></div>
+    <div class="seg" id="motionSeg"><span>Motion</span></div>
+    <div class="seg" id="setSeg"><span>Set</span></div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ---------------------------------------------------------------- palette: from the reference pack
+const SKIN = 0xe8b48e, HAIR = 0x3d2820;
+const OUTFITS = {
+  civilian: { name: 'Civilian', top: 0x3b3236, pants: 0x5e5946, boots: 0x221f20, hands: SKIN, belt: 0x161415, buckle: 0xa8a6ad, watch: true, cargo: true, baggy: 1.16 },
+  cordon:   { name: 'Cordon', top: 0x1e2846, pants: 0x1e2846, boots: 0x221f20, hands: SKIN, trim: 0xd9a646, collar: true, baggy: 1 },
+  salvage:  { name: 'Salvage', top: 0x56593a, pants: 0x56593a, boots: 0x221f20, hands: 0x1c1c1c, stripe: 0xf07a1e, harness: 0x1a1a1a, pack: 0x38393a, knee: 0x262626, cargo: true, helmet: true, baggy: 1.2 },
+};
+
+// ---------------------------------------------------------------- the ten styles
+// mode = how a body part becomes geometry; P = skeleton proportions (metres); look = materials and lines
+const REAL = { ankle: .07, shin: .42, thigh: .43, torso: .52, neck: .08, headR: .105, shW: .17, hipW: .09, upper: .28, fore: .25, hand: .15, limb: 1, torsoW: 1 };
+const STYLES = [
+  { id: 'faceted', name: 'Faceted', tag: 'Low-poly, flat shaded', mode: 'lathe', sides: 6, rows: 3, P: REAL, mat: 'flat', line: 'hull', lineW: .006, face: 'lines',
+    how: 'Every part is a six-sided lathe with flat-shaded facets, like late-90s 3D. A few hundred triangles each.', feel: 'Hard, graphic, readable from far away. Ages well because it never pretends to be smooth.', also: 'Crowds on the Floor, rival crews.' },
+  { id: 'chibi', name: 'Chibi', tag: 'Super-deformed, 3 heads tall', mode: 'lathe', sides: 20, rows: 6, P: { ankle: .05, shin: .17, thigh: .17, torso: .27, neck: .025, headR: .2, shW: .11, hipW: .06, upper: .14, fore: .12, hand: .075, limb: 1.25, torsoW: .85 }, mat: 'toon', line: 'hull', lineW: .009, face: 'anime',
+    how: 'A huge painted head on a stubby body. Smooth lathes, thick ink lines, toon bands.', feel: 'Warm and expressive; turns heavy moments into contrast. Faces carry everything.', also: 'Lowmarket kids, merchants, the tug crew.' },
+  { id: 'paper', name: 'Papercraft', tag: 'Cut-out card, 2.5D', mode: 'extrude', sides: 8, rows: 6, P: REAL, mat: 'paper', line: 'paperEdge', lineW: .006, face: 'anime',
+    how: 'Each part is a flat card silhouette, extruded a few millimetres, with a white cut edge. Joints are paper-doll pins.', feel: 'Handmade, storybook. Reads best side-on, like a puppet theatre.', also: 'Flashbacks, the Roll, memories of the voyage.' },
+  { id: 'soft', name: 'Soft Toy', tag: 'Rounded, no neck, mittens', mode: 'lathe', sides: 22, rows: 7, P: { ankle: .05, shin: .24, thigh: .25, torso: .4, neck: 0, headR: .15, shW: .15, hipW: .08, upper: .2, fore: .18, hand: .09, limb: 1.55, torsoW: 1.1 }, mat: 'toon', line: 'hull', lineW: .006, face: 'dots',
+    how: 'Fat capsules, no neck, mitten hands, dot eyes. Two-band toon light.', feel: 'Friendly and cheap to animate; falls and ragdolls look funny, not grim.', also: 'Children, background workers, the Meridian Floor.' },
+  { id: 'silhouette', name: 'Silhouette', tag: 'Near-black, rim-lit, accents glow', mode: 'lathe', sides: 18, rows: 7, P: { ankle: .08, shin: .5, thigh: .5, torso: .55, neck: .1, headR: .095, shW: .165, hipW: .085, upper: .31, fore: .28, hand: .16, limb: .85, torsoW: .92 }, mat: 'shadow', line: 'none', lineW: 0, face: 'glow',
+    how: 'Long, dark figures lit only from behind. The only colour is what glows: stripes, trim, eyes, the watch.', feel: 'Atmospheric and cinematic, especially in Harbor haze. Detail lives in the silhouette.', also: 'Wardens, rival crews in the storm, the Drowning flashback.' },
+  { id: 'hard', name: 'Hard Surface', tag: 'Armour plates, technical lines', mode: 'box', sides: 4, rows: 4, P: { ...REAL, shW: .19, limb: 1.15, torsoW: 1.1 }, mat: 'flat', line: 'edges', lineW: 0, face: 'lines',
+    how: 'Tapered square prisms with every hard edge drawn as a line, like a mecha model kit. Plates on shoulders and knees.', feel: 'Industrial and precise; fits the salvage suit and machines best.', also: 'Wardens, the Landing\'s machines, Cordon troopers.' },
+  { id: 'voxel', name: 'Voxel', tag: 'Built from 3 cm cubes', mode: 'voxel', sides: 0, rows: 4, P: { ...REAL, limb: 1.2 }, mat: 'flat', line: 'none', lineW: 0, face: 'pixel',
+    how: 'Every part is filled with 3 cm cubes. Pixel-art face painted on the front cubes.', feel: 'Crafty and toy-like; one consistent rule for people, props and wrecks.', also: 'Salvage items, the Litter, scrap robots.' },
+  { id: 'lathe', name: 'Long Line', tag: 'Elongated, smooth, elegant', mode: 'lathe', sides: 24, rows: 9, P: { ankle: .08, shin: .5, thigh: .5, torso: .56, neck: .11, headR: .093, shW: .165, hipW: .08, upper: .32, fore: .29, hand: .17, limb: .82, torsoW: .9 }, mat: 'toon', line: 'hull', lineW: .004, face: 'anime',
+    how: 'Nine heads tall, every limb a curved lathe profile with a calf and a forearm. Fine ink line, three toon bands.', feel: 'Fashion-illustration elegance; the closest to the turnarounds\' anime feel.', also: 'The Council, the Floor\'s rich, Derya.' },
+  { id: 'mannequin', name: 'Mannequin', tag: 'Wooden figure, ball joints', mode: 'lathe', sides: 16, rows: 6, P: REAL, mat: 'wood', line: 'hull', lineW: .004, face: 'none', balls: true,
+    how: 'An artist\'s wooden figure: ovoid segments, visible ball joints, no face. Clothes are painted bands on the wood.', feel: 'Uncanny and deliberate; it makes the animation the performance.', also: 'Training dummies, the Cordon academy, crowds in the distance.' },
+  { id: 'clay', name: 'Claymation', tag: 'Lumpy clay, 12 fps', mode: 'clay', sides: 18, rows: 7, P: { ankle: .06, shin: .3, thigh: .31, torso: .44, neck: .04, headR: .14, shW: .16, hipW: .09, upper: .23, fore: .2, hand: .11, limb: 1.45, torsoW: 1.1 }, mat: 'clay', line: 'none', lineW: 0, face: 'dots', stepped: 12,
+    how: 'Thick shapes with thumbprint lumps in the surface, matte clay light, and animation stepped at 12 frames a second.', feel: 'Stop-motion charm; every move looks handmade.', also: 'A whole other game. Or Miriam\'s stories.' },
+];
+
+// ---------------------------------------------------------------- materials
+function bands(n) { const d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = Math.round(70 + 185 * i / (n - 1)); d.set([v, v, v, 255], i * 4); } const t = new THREE.DataTexture(d, n, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; }
+const G2 = bands(2), G3 = bands(3);
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const PAPER = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 1, 1); } for (let i = 0; i < 30; i++) { g.strokeStyle = 'rgba(0,0,0,.03)'; g.beginPath(); g.moveTo(Math.random() * w, 0); g.lineTo(Math.random() * w, h); g.stroke(); } });
+const WOOD = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(90,50,20,${.05 + .07 * Math.abs(Math.sin(x * .21 + Math.sin(x * .05) * 3))})`; g.fillRect(x, 0, 2, h); } });
+WOOD.wrapS = WOOD.wrapT = THREE.RepeatWrapping;
+const MATS = new Map();
+function mat(kind, color, glow = false) {
+  const key = kind + color + glow; if (MATS.has(key)) return MATS.get(key); let m;
+  if (glow) m = new THREE.MeshBasicMaterial({ color });
+  else if (kind === 'flat') m = new THREE.MeshToonMaterial({ color, gradientMap: G3, flatShading: true });
+  else if (kind === 'toon') m = new THREE.MeshToonMaterial({ color, gradientMap: G3 });
+  else if (kind === 'paper') m = new THREE.MeshToonMaterial({ color, gradientMap: G2, map: PAPER });
+  else if (kind === 'wood') m = new THREE.MeshStandardMaterial({ color: color === SKIN ? 0xd6b07e : color, map: color === SKIN ? WOOD : null, roughness: .55, metalness: 0 });
+  else if (kind === 'clay') m = new THREE.MeshStandardMaterial({ color, roughness: .9, metalness: 0 });
+  else if (kind === 'shadow') m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0x07080a), .82), roughness: .45, metalness: .1 });
+  MATS.set(key, m); return m;
+}
+const INK = new Map();
+function inkMat(w, color = 0x15100f) { const k = w + ':' + color; if (INK.has(k)) return INK.get(k);
+  const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normalize(normal) * ${w.toFixed(4)};`); };
+  m.customProgramCacheKey = () => 'ink' + k; INK.set(k, m); return m; }
+const EDGE = new THREE.LineBasicMaterial({ color: 0x0e0c0c });
+
+// ---------------------------------------------------------------- profiles and the five ways to make a solid
+// a profile is [[radius, y], ...] from the top (y = 0 at the joint) going down
+function capsule(len, r0, r1, rows = 6, bulge = 0) {
+  const p = [[0, r0 * .55], [r0 * .75, r0 * .38]];
+  for (let i = 0; i <= rows; i++) { const t = i / rows; p.push([r0 + (r1 - r0) * t + Math.sin(t * Math.PI) * bulge, -len * t]); }
+  p.push([r1 * .75, -len - r1 * .38], [0, -len - r1 * .55]); return p; }
+function sphereP(r, rows = 8, cut = 0) { const p = []; for (let i = 0; i <= rows; i++) { const a = Math.PI * i / rows; if (Math.PI - a < cut) break; p.push([Math.sin(a) * r, Math.cos(a) * r]); } return p; }
+const rAt = (prof, y) => { for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1]; if ((y <= y0 && y >= y1) || (y >= y0 && y <= y1)) { const t = y1 === y0 ? 0 : (y - y0) / (y1 - y0); return r0 + (r1 - r0) * t; } } return 0; };
+function noise3(x, y, z) { return Math.sin(x * 41.3 + y * 23.1) * Math.sin(y * 37.7 + z * 17.9) * Math.sin(z * 29.2 + x * 13.4); }
+function solid(S, prof, depth = 1) {
+  if (prof[0][1] < prof[prof.length - 1][1]) prof = prof.slice().reverse(); // always top to bottom
+  let g;
+  if (S.mode === 'lathe' || S.mode === 'clay') {
+    g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)).reverse(), S.sides);
+    g.scale(1, 1, depth);
+    if (S.mode === 'clay') { const P = g.attributes.position; g.computeVertexNormals(); const N = g.attributes.normal;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = .0055 * (noise3(x * 9, y * 9, z * 9) + .6 * noise3(x * 23, y * 23, z * 23));
+        P.setXYZ(i, x + N.getX(i) * k, y + N.getY(i) * k, z + N.getZ(i) * k); } }
+  } else if (S.mode === 'box') {
+    const parts = []; for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1]; if (r0 < 1e-3 && r1 < 1e-3) continue; const h = Math.abs(y0 - y1); if (h < 1e-4) continue;
+      const c = new THREE.CylinderGeometry(Math.max(r0, .004) * 1.12, Math.max(r1, .004) * 1.12, h, 4, 1); c.rotateY(Math.PI / 4); c.translate(0, (y0 + y1) / 2, 0); parts.push(c.toNonIndexed()); }
+    g = mergeGeometries(parts); g.scale(1, 1, depth);
+  } else if (S.mode === 'voxel') {
+    const v = .03, ys = prof.map(p => p[1]), top = Math.max(...ys), bot = Math.min(...ys), parts = [], box = new THREE.BoxGeometry(v, v, v).toNonIndexed();
+    for (let y = top - v / 2; y > bot; y -= v) { const r = rAt(prof, y); if (r < v * .35) continue; const n = Math.ceil(r / v);
+      for (let ix = -n; ix <= n; ix++) for (let iz = -n; iz <= n; iz++) { const x = ix * v, z = iz * v, inside = (q, w) => (q * q) / (r * r) + (w * w) / (r * r * depth * depth) <= 1;
+        if (!inside(x, z)) continue; if (inside(x + v, z) && inside(x - v, z) && inside(x, z + v) && inside(x, z - v) && rAt(prof, y + v) > r * .9 && rAt(prof, y - v) > r * .9 && y < top - v && y > bot + v) continue;
+        const b = box.clone(); b.translate(x, Math.round(y / v) * v, z); parts.push(b); } }
+    g = parts.length ? mergeGeometries(parts) : new THREE.BoxGeometry(v, v, v);
+  } else { // extrude: the front silhouette, cut from card
+    const sh = new THREE.Shape(); prof.forEach(([r, y], i) => i ? sh.lineTo(r, y) : sh.moveTo(r, y)); for (let i = prof.length - 1; i >= 0; i--) sh.lineTo(-prof[i][0], prof[i][1]);
+    const maxR = Math.max(...prof.map(p => p[0])), th = .018 + maxR * .25 * depth;
+    g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 1, curveSegments: 4 }); g.translate(0, 0, -th / 2);
+  }
+  g.computeVertexNormals(); return g;
+}
+
+// ---------------------------------------------------------------- the skeleton: one rig per style, from its proportions
+function makeRig(P) {
+  const G = () => new THREE.Group(), R = { P };
+  R.root = G(); R.hips = G(); R.hips.position.y = P.ankle + P.shin + P.thigh; R.root.add(R.hips);
+  R.spine = G(); R.hips.add(R.spine); R.chest = G(); R.chest.position.y = P.torso * .5; R.spine.add(R.chest);
+  R.neck = G(); R.neck.position.y = P.torso * .5; R.chest.add(R.neck); R.head = G(); R.head.position.y = P.neck; R.neck.add(R.head);
+  for (const [s, k] of [[1, 'L'], [-1, 'R']]) {
+    const sh = G(); sh.position.set(s * P.shW, P.torso * .42, 0); R.chest.add(sh); const el = G(); el.position.y = -P.upper; sh.add(el); const wr = G(); wr.position.y = -P.fore; el.add(wr);
+    const hp = G(); hp.position.set(s * P.hipW, 0, 0); R.hips.add(hp); const kn = G(); kn.position.y = -P.thigh; hp.add(kn); const an = G(); an.position.y = -P.shin; kn.add(an);
+    Object.assign(R, { ['sh' + k]: sh, ['el' + k]: el, ['wr' + k]: wr, ['hp' + k]: hp, ['kn' + k]: kn, ['an' + k]: an }); }
+  R.baseY = R.hips.position.y; return R;
+}
+
+// ---------------------------------------------------------------- the face: painted, in one of six ways
+function faceTex(kind) {
+  return canvasTex(256, 192, (g, w, h) => { g.clearRect(0, 0, w, h); const cx = w / 2, ey = h * .5;
+    if (kind === 'anime') { for (const s of [-1, 1]) { const x = cx + s * 46;
+        g.fillStyle = '#f7f0e6'; g.beginPath(); g.moveTo(x - 24, ey + 2); g.quadraticCurveTo(x - 4, ey - 26, x + 26, ey - 8); g.quadraticCurveTo(x + 8, ey + 22, x - 24, ey + 2); g.fill();
+        g.fillStyle = '#6b4226'; g.beginPath(); g.ellipse(x + s * 1, ey - 2, 13, 17, 0, 0, 7); g.fill(); g.fillStyle = '#1b100a'; g.beginPath(); g.ellipse(x + s, ey - 2, 6, 9, 0, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 5, ey - 9, 4, 0, 7); g.fill();
+        g.strokeStyle = '#140b07'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 25, ey); g.quadraticCurveTo(x - 4, ey - 28, x + 27, ey - 10); g.lineTo(x + s * 0 + 34, ey - 16); g.stroke();
+        g.lineWidth = 5; g.strokeStyle = '#33201a'; g.beginPath(); g.moveTo(x - 22, ey - 40); g.quadraticCurveTo(x, ey - 48, x + 24, ey - 40); g.stroke(); }
+      g.fillStyle = 'rgba(150,82,52,.6)'; for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1; g.beginPath(); g.arc(cx + s * (40 + Math.random() * 30), ey + 30 + Math.random() * 14, 1.6, 0, 7); g.fill(); }
+      g.strokeStyle = '#8a3a32'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 12, ey + 62); g.quadraticCurveTo(cx, ey + 64, cx + 14, ey + 60); g.stroke(); }
+    else if (kind === 'dots') { g.fillStyle = '#1a120e'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 40, ey, 9, 13, 0, 0, 7); g.fill(); } g.fillStyle = 'rgba(220,110,100,.45)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 62, ey + 26, 14, 8, 0, 0, 7); g.fill(); }
+      g.strokeStyle = '#1a120e'; g.lineWidth = 4; g.beginPath(); g.arc(cx, ey + 30, 10, .3, Math.PI - .3); g.stroke(); }
+    else if (kind === 'lines') { g.strokeStyle = '#161010'; g.lineWidth = 8; g.lineCap = 'square'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 22, ey); g.lineTo(cx + s * 62, ey - 6); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(cx + s * 20, ey - 30); g.lineTo(cx + s * 64, ey - 36); g.stroke(); g.lineWidth = 8; }
+      g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 14, ey + 54); g.lineTo(cx + 14, ey + 54); g.stroke(); }
+    else if (kind === 'glow') { g.fillStyle = '#ffd9a0'; g.shadowColor = '#ffb050'; g.shadowBlur = 18; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 40, ey, 16, 4, s * -.12, 0, 7); g.fill(); } }
+    else if (kind === 'pixel') { const px = 16; const P = (x, y, c) => { g.fillStyle = c; g.fillRect(cx + x * px - px / 2, ey + y * px - px / 2, px, px); };
+      for (const s of [-1, 1]) { P(s * 2, 0, '#1a120e'); P(s * 3, 0, '#1a120e'); P(s * 2, -1, '#f7f0e6'); P(s * 3, -1, '#6b4226'); P(s * 2, -2, '#33201a'); P(s * 3, -2, '#33201a'); } P(0, 3, '#8a3a32'); P(-1, 3, '#8a3a32'); P(-3, 2, '#b06a4a'); P(3, 2, '#b06a4a'); }
+  }); }
+
+// ---------------------------------------------------------------- dressing a rig: body, clothes, head, hair, kit
+function build(S, O) {
+  const R = makeRig(S.P), P = S.P, L = P.limb, W = P.torsoW, fig = new THREE.Group(); fig.add(R.root);
+  const M = c => mat(S.mat, c), glowAcc = S.mat === 'shadow';
+  const put = (geo, m, parent, x = 0, y = 0, z = 0, opts = {}) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); if (opts.rot) me.rotation.set(...opts.rot); if (opts.scale) me.scale.set(...opts.scale); me.castShadow = true; parent.add(me);
+    if (opts.line !== false) { if (S.line === 'hull') me.add(new THREE.Mesh(geo, inkMat(S.lineW))); else if (S.line === 'paperEdge') me.add(new THREE.Mesh(geo, inkMat(S.lineW, 0xf4efe4))); else if (S.line === 'edges') me.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), EDGE)); }
+    return me; };
+  const acc = c => glowAcc ? mat('', c, true) : M(c); // accents glow in the silhouette style
+  const ring = (r, t, c, parent, y, sz = 1) => put(new THREE.TorusGeometry(r, t, 6, S.mode === 'box' || S.mode === 'voxel' ? 4 : 20).rotateX(Math.PI / 2).rotateY(S.mode === 'box' ? Math.PI / 4 : 0).scale(1, 1, sz), acc(c), parent, 0, y, 0, { line: false });
+  // torso: hips to shoulders, one profile
+  const tp = [[0, -.06], [.13 * W, -.05], [.15 * W, .02], [.13 * W, .17], [.15 * W, .3], [.165 * W, .4], [.17 * W, .47], [.14 * W, .52], [.07 * W, .55], [0, .56]].map(([r, y]) => [r, y * P.torso / .52]);
+  const torsoTop = tp.filter(([, y]) => y >= .16 * P.torso / .52), torsoLow = tp.filter(([, y]) => y <= .2 * P.torso / .52);
+  put(solid(S, torsoTop.slice().reverse().map(([r, y]) => [r, y]).reverse(), .72), M(O.top), R.spine);
+  put(solid(S, torsoLow, .72), M(O.pants), R.spine, 0, 0, 0);
+  // arms: sleeve, forearm, hand
+  for (const k of ['L', 'R']) {
+    put(solid(S, capsule(P.upper, .05 * L, .043 * L, S.rows, .004 * L), 1), M(O.top), R['sh' + k]);
+    put(solid(S, capsule(P.fore, .043 * L, .034 * L, S.rows, .005 * L), 1), M(O.top), R['el' + k]);
+    put(solid(S, capsule(P.hand * .8, .032 * L, .026 * L, Math.max(2, S.rows >> 1)), .55), M(O.hands), R['wr' + k], 0, -.01);
+    if (S.balls) for (const j of ['sh', 'el', 'wr']) put(new THREE.SphereGeometry(.036 * L, 12, 8), mat('wood', SKIN), R[j + k], 0, 0, 0, { line: false });
+    // legs: thigh, shin, boot
+    const bg = O.baggy;
+    put(solid(S, capsule(P.thigh, .078 * L * bg, .06 * L * bg, S.rows, .006), 1), M(O.pants), R['hp' + k]);
+    put(solid(S, capsule(P.shin * .72, .06 * L * bg, .052 * L * bg * (bg > 1.05 ? 1.12 : 1), S.rows, .006), 1), M(O.pants), R['kn' + k]);
+    put(solid(S, capsule(P.shin * .34, .05 * L, .05 * L, Math.max(2, S.rows >> 1)), 1), M(O.boots), R['kn' + k], 0, -P.shin * .66);
+    const foot = solid(S, capsule(.2 * Math.min(1.1, P.shin / .42 + .25), .045 * L, .042 * L, Math.max(2, S.rows >> 1)), .8); foot.rotateX(-Math.PI / 2);
+    put(foot, M(O.boots), R['an' + k], 0, -.035 * L, -.035, { scale: [1, .75, 1] });
+    if (S.balls) for (const j of ['hp', 'kn', 'an']) put(new THREE.SphereGeometry(.045 * L, 12, 8), mat('wood', SKIN), R[j + k], 0, 0, 0, { line: false });
+    // kit on the limbs
+    if (O.stripe) { ring(.052 * L, .012, O.stripe, R['sh' + k], -P.upper * .3); ring(.047 * L, .012, O.stripe, R['sh' + k], -P.upper * .48); ring(.066 * L * bg, .012, O.stripe, R['kn' + k], -P.shin * .5); ring(.066 * L * bg, .012, O.stripe, R['kn' + k], -P.shin * .58); }
+    if (O.trim) ring(.037 * L, .006, O.trim, R['el' + k], -P.fore * .86);
+    if (O.cargo) put(new THREE.BoxGeometry(.03, .12 * L, .1 * L), M(O.pants), R['hp' + k], (k === 'L' ? 1 : -1) * .075 * L * bg, -P.thigh * .5, 0);
+    if (O.knee) put(new THREE.BoxGeometry(.09 * L, .1 * L, .03), M(O.knee), R['kn' + k], 0, -.02, .06 * L * bg);
+  }
+  if (O.watch) put(new THREE.TorusGeometry(.037 * L, .008, 6, 16).rotateX(Math.PI / 2), acc(0x101010), R.elL, 0, -P.fore * .9, 0, { line: false });
+  if (O.belt) { ring(.15 * W, .014, O.belt, R.spine, .19 * P.torso / .52, .72); put(new THREE.BoxGeometry(.05, .035, .01), acc(O.buckle), R.spine, 0, .19 * P.torso / .52, .15 * W * .72 + .012, { line: false }); }
+  if (O.trim) { ring(.13 * W, .006, O.trim, R.spine, .2 * P.torso / .52, .72); put(new THREE.BoxGeometry(.008, P.torso * .62, .006), acc(O.trim), R.spine, 0, P.torso * .52, .165 * W * .72); }
+  if (O.collar) put(new THREE.CylinderGeometry(.06, .065, .06, S.mode === 'box' ? 4 : 16), M(O.top), R.neck, 0, .01);
+  if (O.harness) { for (const s of [-1, 1]) put(new THREE.BoxGeometry(.035, P.torso * .55, .02), M(O.harness), R.spine, s * .07, P.torso * .62, .16 * W * .72 + .01, { line: false }); put(new THREE.BoxGeometry(.3 * W, .04, .25 * W), M(O.harness), R.spine, 0, .2 * P.torso / .52, 0, { line: false }); }
+  if (O.pack) put(new THREE.BoxGeometry(.24 * W, P.torso * .5, .1), M(O.pack), R.spine, 0, P.torso * .62, -.17 * W * .72 - .04);
+  // neck and head
+  if (P.neck > .01) put(solid(S, capsule(P.neck + .02, .04 * L * .9, .042 * L * .9, 2), 1), M(SKIN), R.head, 0, .01, 0);
+  const hr = P.headR, headG = solid(S, sphereP(hr, Math.max(4, S.rows + 2)).map(([r, y]) => [r * (y < -hr * .1 ? .86 : 1), y * 1.08]), .96);
+  const headY = hr * 1.05, head = put(headG, M(SKIN), R.head, 0, headY);
+  const HG = new THREE.Group(); HG.position.y = headY; R.head.add(HG); R.HG = HG; R.hair = []; R.helm = [];
+  if (S.face !== 'none') { const ft = faceTex(S.face), fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, toneMapped: false });
+    const flat = S.mode === 'box' || S.mode === 'voxel' || S.mode === 'extrude';
+    const fg = flat ? new THREE.PlaneGeometry(hr * 1.4, hr * 1.05) : new THREE.SphereGeometry(hr * 1.012, 24, 12, Math.PI / 2 - .72, 1.44, 1.05, 1.15);
+    const face = new THREE.Mesh(fg, fm); if (flat) face.position.set(0, -hr * .12, S.mode === 'extrude' ? (.018 + hr * .25) / 2 + .005 : hr * (S.mode === 'voxel' ? 1.02 : .78)); else { face.scale.set(.9, 1.08, .96); face.position.y = -hr * .1; }
+    if (!flat) face.rotation.y = -Math.PI / 2 + Math.PI / 2; HG.add(face); R.hair.push(face); }
+  // hair: a cap, a messy bun, bangs and two framing locks, all in the style's own technique
+  const hairM = M(HAIR), cap = solid(S, sphereP(hr * 1.07, Math.max(4, S.rows + 2), Math.PI * .45), .98);
+  R.hair.push(put(cap, hairM, HG, 0, hr * .02, -hr * .04, { rot: [-.35, 0, 0] }));
+  R.hair.push(put(solid(S, sphereP(hr * .5, Math.max(4, S.rows)), 1), hairM, HG, 0, hr * .85, -hr * .75));
+  R.hair.push(put(solid(S, sphereP(hr * .32, Math.max(3, S.rows - 1)), 1), hairM, HG, hr * .28, hr * .95, -hr * .6));
+  for (const [x, ry] of [[-.45, .4], [0, 0], [.45, -.4]]) R.hair.push(put(solid(S, capsule(hr * .55, hr * .2, hr * .06, 2), .6), hairM, HG, x * hr, hr * .7, hr * .72, { rot: [-.55, ry * .3, ry * .5] }));
+  for (const s of [-1, 1]) R.hair.push(put(solid(S, capsule(hr * 1.4, hr * .14, hr * .05, 3), .6), hairM, HG, s * hr * .84, hr * .25, hr * .25, { rot: [.05, 0, s * .1] }));
+  // the convict helmet: a dome a third bigger than the head, a narrow visor slit, an orange band, a ribbed neck seal
+  const hm = solid(S, sphereP(hr * 1.42, Math.max(4, S.rows + 2)), 1); R.helm.push(put(hm, M(0x5f6142), HG, 0, hr * .05, 0));
+  R.helm.push(put(new THREE.BoxGeometry(hr * 1.4, hr * .22, hr * .3), glowAcc ? mat('', 0x9fd8ff, true) : mat('toon', 0x101214), HG, 0, hr * .05, hr * 1.3, { line: false }));
+  R.helm.push(ring(hr * 1.43, hr * .1, 0xf07a1e, HG, hr * .5)); R.helm.push(ring(hr * .75, hr * .14, 0x1d1d1d, R.head, .02)); R.helm.forEach(m => m.visible = false);
+  R.setHelmet = on => { R.helm.forEach(m => m.visible = on); R.hair.forEach(m => m.visible = !on); head.visible = !on; };
+  R.setHelmet(!!O.helmet);
+  return { fig, R };
+}
+
+// ---------------------------------------------------------------- motion: idle, walk, fight (the same for every rig)
+function pose(R, t, mode, stepped) {
+  if (stepped) t = Math.floor(t * stepped) / stepped;
+  const j = ['spine', 'chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR', 'hpL', 'knL', 'anL', 'hpR', 'knR', 'anR']; for (const k of j) R[k].rotation.set(0, 0, 0);
+  R.hips.position.y = R.baseY; R.root.position.set(0, 0, 0); R.root.rotation.set(0, 0, 0);
+  if (mode === 'idle') { const b = Math.sin(t * 2.1); R.chest.rotation.x = b * .025; R.head.rotation.x = -b * .02; R.head.rotation.y = Math.sin(t * .6) * .25;
+    R.shL.rotation.z = .1 + b * .01; R.shR.rotation.z = -.1 - b * .01; R.elL.rotation.x = R.elR.rotation.x = -.12; R.hpL.rotation.z = .03; R.hpR.rotation.z = -.03; R.spine.rotation.y = Math.sin(t * .6) * .05; }
+  else if (mode === 'walk') { const p = t * 5.2, s = Math.sin(p), c = Math.cos(p);
+    R.hpL.rotation.x = -s * .5; R.hpR.rotation.x = s * .5; R.knL.rotation.x = Math.max(0, Math.sin(p - 1.3)) * 1; R.knR.rotation.x = Math.max(0, Math.sin(p + Math.PI - 1.3)) * 1;
+    R.anL.rotation.x = -R.hpL.rotation.x * .4; R.anR.rotation.x = -R.hpR.rotation.x * .4;
+    R.shL.rotation.x = s * .42; R.shR.rotation.x = -s * .42; R.elL.rotation.x = -.35 - Math.max(0, -s) * .3; R.elR.rotation.x = -.35 - Math.max(0, s) * .3; R.shL.rotation.z = .08; R.shR.rotation.z = -.08;
+    R.hips.position.y = R.baseY - .03 + Math.abs(c) * .03; R.spine.rotation.y = s * .1; R.chest.rotation.y = -s * .14; R.chest.rotation.x = .05; R.root.rotation.y = 0; }
+  else { // fight: guard, then a jab and a cross, on a loop
+    const cyc = t % 1.6, jab = Math.max(0, Math.sin(Math.min(1, Math.max(0, (cyc - .2) / .3)) * Math.PI)), cross = Math.max(0, Math.sin(Math.min(1, Math.max(0, (cyc - .75) / .35)) * Math.PI));
+    R.hips.position.y = R.baseY - .06; R.hpL.rotation.x = -.35; R.knL.rotation.x = .45; R.hpR.rotation.x = .25; R.knR.rotation.x = .35; R.anL.rotation.x = -.1; R.spine.rotation.y = .35 - cross * .6; R.chest.rotation.y = .1 - cross * .3; R.head.rotation.y = -.35 + cross * .4;
+    R.shL.rotation.x = -1.05 - jab * .5; R.elL.rotation.x = -1.7 + jab * 1.6; R.shL.rotation.z = .25 - jab * .2;
+    R.shR.rotation.x = -.95 - cross * .6; R.elR.rotation.x = -1.9 + cross * 1.8; R.shR.rotation.z = -.3 + cross * .25; R.root.rotation.y = -.3; }
+}
+
+// ---------------------------------------------------------------- the stage
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .05, 200);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x333333, 1), key = new THREE.DirectionalLight(0xffffff, 2.2), rim = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(3, 6, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 6, bottom: -2, far: 30 }); key.shadow.bias = -.0004; rim.position.set(-3, 4, -6);
+scene.add(hemi, key, rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: .9 })); floor.receiveShadow = true; scene.add(floor);
+const setDeco = new THREE.Group(); scene.add(setDeco);
+const SETS = {
+  tug: { name: 'Tug', bg: 0x0c0d10, fog: [0x0c0d10, 8, 26], floor: 0x2a2724, hemi: [0xffd9a8, 0x1a1512, .9], key: [0xffc98a, 2.1], rim: [0x8fb8ff, 1.7], deco: 'tug' },
+  harbor: { name: 'Harbor', bg: 0xc9bf9c, fog: [0xc9bf9c, 6, 32], floor: 0x8e8461, hemi: [0xf2ead0, 0x6b6248, 1.3], key: [0xfff1c8, 1.7], rim: [0xfff6dc, 2.2], deco: 'harbor' },
+  studio: { name: 'Studio', bg: 0x30333a, fog: [0x30333a, 14, 40], floor: 0x3c3f46, hemi: [0xffffff, 0x444444, 1.1], key: [0xffffff, 2], rim: [0xffffff, 1.4], deco: '' },
+};
+function applySet(k) { const s = SETS[k]; scene.background = new THREE.Color(s.bg); scene.fog = new THREE.Fog(...s.fog); floor.material.color.set(s.floor); hemi.color.set(s.hemi[0]); hemi.groundColor.set(s.hemi[1]); hemi.intensity = s.hemi[2];
+  key.color.set(s.key[0]); key.intensity = s.key[1]; rim.color.set(s.rim[0]); rim.intensity = s.rim[1]; setDeco.clear();
+  if (s.deco === 'tug') { const strip = new THREE.MeshBasicMaterial({ color: 0xf0a63c }), wall = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: .8 });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), wall); back.position.set(0, 4, -4); setDeco.add(back);
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(40, .05, .05), strip); l.position.set(0, 1.2 + i * 1.6, -3.95); setDeco.add(l); }
+    for (let x = -16; x <= 16; x += 3.2) { const r = new THREE.Mesh(new THREE.BoxGeometry(.18, 8, .3), wall); r.position.set(x, 4, -3.8); setDeco.add(r); } }
+  if (s.deco === 'harbor') { const rock = new THREE.MeshStandardMaterial({ color: 0x7a7055, roughness: 1, flatShading: true });
+    for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.5 + Math.random() * 1.6, 0), rock); m.position.set(-18 + i * 2.8 + Math.random(), .2, -6 - Math.random() * 10); m.scale.y = .5 + Math.random() * .6; setDeco.add(m); } }
+}
+
+// ---------------------------------------------------------------- state, building, camera
+const state = { style: 'all', outfit: 'civilian', motion: 'idle', set: 'tug' };
+try { Object.assign(state, JSON.parse(localStorage.getItem('qb-style-lab') || '{}')); } catch (e) { }
+const save = () => { try { localStorage.setItem('qb-style-lab', JSON.stringify(state)); } catch (e) { } };
+let figs = []; const SPACING = 1.35;
+function rebuild() { for (const f of figs) scene.remove(f.fig); figs = STYLES.map((S, i) => { const f = build(S, OUTFITS[state.outfit]); f.S = S; f.x = (i - (STYLES.length - 1) / 2) * SPACING; f.fig.position.x = f.x; f.fig.rotation.y = 0; scene.add(f.fig); f.fig.traverse(o => { o.userData.styleId = S.id; }); return f; }); }
+const view = { yaw: .18, pitch: .12, dist: 3.4, tx: 0, ty: .9, want: null };
+const tallOf = f => f.R.baseY + f.S.P.torso + f.S.P.neck + f.S.P.headR * 2.3;
+function fitDist(w, h) { const v = THREE.MathUtils.degToRad(cam.fov) / 2, hz = Math.atan(Math.tan(v) * cam.aspect); return Math.max((h / 2) / Math.tan(v), (w / 2) / Math.tan(hz)) * 1.12; }
+function frame() { if (!figs.length) return; if (state.style === 'all') { const span = (STYLES.length - 1) * SPACING + 1.2; Object.assign(view, { tx: 0, ty: .85, dist: fitDist(span, 2.1) }); }
+  else { const f = figs.find(f => f.S.id === state.style), H = tallOf(f); Object.assign(view, { tx: f.x, ty: H * .52, dist: fitDist(H * .7, H * 1.15) }); } }
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame(); }
+addEventListener('resize', resize);
+// drag to turn, wheel or pinch to zoom, tap a figure to pick it
+const el = renderer.domElement, ptrs = new Map(); let pinch0 = 0, dist0 = 0, moved = 0;
+el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); dist0 = view.dist; } });
+el.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) view.dist = Math.min(30, Math.max(1.2, dist0 * pinch0 / d)); moved += 10; return; }
+  const dx = e.clientX - px, dy = e.clientY - py; moved += Math.abs(dx) + Math.abs(dy); view.yaw -= dx * .008; view.pitch = Math.min(1.1, Math.max(-.2, view.pitch + dy * .005)); });
+const up = e => { if (ptrs.size === 1 && moved < 6) pick(e); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
+el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
+el.addEventListener('wheel', e => { e.preventDefault(); view.dist = Math.min(30, Math.max(1.2, view.dist * (1 + Math.sign(e.deltaY) * .1))); }, { passive: false });
+const ray = new THREE.Raycaster();
+function pick(e) { const r = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
+  const hit = ray.intersectObjects(figs.map(f => f.fig), true).find(h => h.object.userData.styleId); if (hit) choose('style', hit.object.userData.styleId); }
+
+// ---------------------------------------------------------------- the controls
+const cards = document.getElementById('cards'), info = document.getElementById('info');
+for (const S of STYLES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'card'; b.id = 'card-' + S.id; b.innerHTML = `<b>${S.name}</b><small>${S.tag}</small>`; b.onclick = () => choose('style', S.id); cards.appendChild(b); }
+function seg(id, key, opts) { const box = document.getElementById(id); for (const [v, label] of opts) { const b = document.createElement('button'); b.type = 'button'; b.id = id + '-' + v; b.textContent = label; b.onclick = () => choose(key, v); box.appendChild(b); } }
+seg('outfitSeg', 'outfit', Object.entries(OUTFITS).map(([k, o]) => [k, o.name])); seg('motionSeg', 'motion', [['idle', 'Idle'], ['walk', 'Walk'], ['fight', 'Fight']]); seg('setSeg', 'set', Object.entries(SETS).map(([k, s]) => [k, s.name]));
+document.getElementById('allBtn').onclick = () => choose('style', 'all');
+function choose(k, v) { const was = state[k]; state[k] = v; save(); if (k === 'outfit' && v !== was) rebuild(); if (k === 'set') applySet(v); if (k === 'style') { frame(); const c = document.getElementById('card-' + v); c && c.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } sync(); }
+function sync() {
+  for (const S of STYLES) document.getElementById('card-' + S.id).setAttribute('aria-pressed', state.style === S.id);
+  for (const [id, key] of [['outfitSeg', 'outfit'], ['motionSeg', 'motion'], ['setSeg', 'set']]) for (const b of document.getElementById(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.id === id + '-' + state[key]);
+  const S = STYLES.find(s => s.id === state.style);
+  info.innerHTML = S ? `<h2>${S.name}</h2><dl><dt>Built</dt><dd>${S.how}</dd><dt>Feel</dt><dd>${S.feel}</dd><dt>Also for</dt><dd>${S.also}</dd></dl>`
+    : `<h2>All ten</h2><dl><dt>Same</dt><dd>One palette, three outfits, one set of moves.</dd><dt>Different</dt><dd>The skeleton's proportions, how each part is made, how it's lit and lined.</dd><dt>Try</dt><dd>Tap a figure, then switch outfit, motion and set.</dd></dl>`;
+}
+document.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const i = STYLES.findIndex(s => s.id === state.style), n = e.key === 'ArrowRight' ? (i + 1) % STYLES.length : (i <= 0 ? STYLES.length - 1 : i - 1); choose('style', STYLES[n].id); });
+
+// ---------------------------------------------------------------- go
+applySet(state.set); rebuild(); sync(); resize();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const clock = new THREE.Clock(); const cur = { tx: view.tx, ty: view.ty, dist: view.dist };
+renderer.setAnimationLoop(() => { const t = clock.getElapsedTime(), dt = Math.min(.05, clock.getDelta() || .016);
+  for (const f of figs) pose(f.R, reduce ? 0 : t + f.x * .37, state.motion, f.S.stepped);
+  const now = performance.now(), k = 1 - Math.exp(-7 * Math.min(.1, (now - (window.__lt || now)) / 1000)); window.__lt = now; cur.tx += (view.tx - cur.tx) * k; cur.ty += (view.ty - cur.ty) * k; cur.dist += (view.dist - cur.dist) * k;
+  cam.position.set(cur.tx + Math.sin(view.yaw) * Math.cos(view.pitch) * cur.dist, cur.ty + Math.sin(view.pitch) * cur.dist, Math.cos(view.yaw) * Math.cos(view.pitch) * cur.dist); cam.lookAt(cur.tx, cur.ty, 0);
+  renderer.render(scene, cam); });
+window.QB_LAB = { STYLES, state, choose, figs: () => figs };
+</script>
