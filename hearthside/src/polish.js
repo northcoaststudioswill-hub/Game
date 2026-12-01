@@ -34,7 +34,7 @@ function tutNext(){S.tut++;SFX.ok();tutMv=0;tutRun=0;while(tutStep()&&tutStep().
 const callLouie0=callLouie;callLouie=function(){callLouie0();const s=tutStep();if(s&&s.id==='louie')tutNext()};
 const openMenu0=openMenu;openMenu=function(k){openMenu0(k);const s=tutStep();if(s&&((s.id==='pocket'&&k==='pocket')||(s.id==='phone'&&k==='phone')))tutNext()};
 on('tick',dt=>{const s=tutStep();if(!s||coop)return;
- if(s.id==='move'){if(P.mv)tutMv+=dt;if(tutMv>1.2)tutNext()}
+ if(s.id==='move'){if(P.mv)tutMv+=dt;if(tutMv>.6)tutNext()}
  else if(s.id==='erin'){if(S.talked.ERIN)tutNext()}
  else if(s.id==='out'){if(P.scene==='out')tutNext()}
  else if(s.id==='cam'){if(camYaw!==tutYaw&&P.scene==='out'&&camYaw!==(lastYard?Math.PI:0))tutNext();tutYaw=camYaw}

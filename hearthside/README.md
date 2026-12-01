@@ -10,6 +10,13 @@ A cozy street game in the Sprouts TV world, played in the same real-time 3D as t
 - `src/game.js`: the game: the street, the rooms, the people, the hangouts, the menus and the controls.
 - `src/shell.html`: the page and the touch controls.
 - `src/phone.js`, `chores.js`, `home.js`, `town.js`, `extras.js`: the phone and FaceTime, lawn chores, home life, errands and shops, and everything else (Knockout on the TV, furniture, music, jobs, dogs, Louie's day, sprouts that help).
+- `src/town2.js`: the bigger town (diner, gas station, theater, hardware store), date nights and the munchies run.
+- `src/home2.js`: decorate mode, paint and floors, Marcus's room upgrades, Derek's deliveries, the favors board, the sprout house.
+- `src/louie2.js`, `scenes2.js`: Louie 2.0, and the new cutscenes (pitch nights, Louie's big days, milestones).
+- `src/crew2.js`: Erin's garden 2.0, Ruby's sleepover and toy cars, studio sessions with Sav.
+- `src/sesh2.js`, `phone2.js`: rain, new sesh spots, game night; the phone's SHOP and THEME apps, more FaceTimes, meme coin 2.0.
+- `src/sound2.js`, `polish.js`: settings, ambient sound and new music; the tutorial and save safety.
+- Hook points: later files add features with `on('tick'|'day'|'load'|'use'|'objsOut'|'objsIn'|'drawOut'|'room'|'overlay'|'menu'|'drawMenu'|...)`, so the core in `game.js` stays small.
 - `build.py`: run `python3 build.py` after editing anything in `src/` to rebuild `index.html`. It also pulls in `../src/knockout.js`, so Knockout fixes reach Hearthside too.
 
 ## The street
@@ -51,7 +58,7 @@ The dogs: PRINCE (who allows it), CHEECH (lying down, very relaxed) and DIESEL (
 - **Music**: the record player plays Lantern Lo-Fi, Couch Night or Bake-Out Funk. Marcus's place only ever plays Bake-Out Funk, and the van plays Van Radio.
 - **Knockout on the TV**: the real North Coast Knockout cartridge (`src/knockout.js`) runs on any TV. Play it, play a match against Erin or Marcus when they're over (they react either way), or bet 10 or 25 shekels on a CPU fight (a win pays double). The arcade cabinet plays it too. SWAP CARTRIDGE takes you back to the couch.
 - **Flow Pros jobs**: at the van between 9 and 4, once a day. Three mini-games at a client's place (find the leak, unclog the pipe, send it), with Marcus supervising. About 12 shekels per round, and a bonus for a clean job.
-- **Dogs**: walk any of Marcus's dogs on a leash (one at a time). Take them to the meadow for dog-park zoomies. Teach Louie tricks with treats (SIT, SPIN, HIGH FIVE, PLAY DEAD and SEND ONE, which he declines). Some days the yard dogs get zoomies.
+- **Dogs**: walk any of Marcus's dogs on a leash (one at a time). Take them to the meadow for dog-park zoomies. Teach Louie tricks with treats (SIT, PAW, SPIN, PLAY DEAD and SEND ONE, which he declines). He only does them when he feels like it. Some days the yard dogs get zoomies.
 - **Louie's day**: he wants pate before 11 (feed him at his bed, or he will remember it), a walk in the afternoon, a nap in his sunny spot around 1 to 3, and he barks at the mail personally.
 - **Sprouts that help** (lightly): pet a sprout and it follows you. A Dew waters beds and the grow tent, a Leaf makes beds grow faster, an Ember warms the hot tub, and a Zip picks berries.
 - **Achievements**: 15 goals with shekel rewards, on the phone's GOALS tab.
@@ -122,3 +129,25 @@ On-screen prompts show the buttons for whatever you used last. Movement follows 
 - `DOGS`: Marcus's dogs. The names and colours are placeholders.
 - `ITEMS`: what you can carry, and who loves what.
 - `CUTS`: the cutscenes. Each shot has a caption, a camera path and who stands where.
+
+## Round 2 (the dev list)
+
+- **Bigger town**: Erin's car offers RUN ERRANDS (9 AM to 7 PM), DATE NIGHT (6 PM to midnight: the diner, a movie where Will falls asleep, or a night drive with the car radio) and, after 9 PM, a MUNCHIES RUN to the gas station. Town now has a diner (crew breakfast, pie), a gas station (snacks, soda, scratch tickets), a theater (popcorn, a matinee with Erin) and a hardware store.
+- **Decorate mode**: pause menu, DECORATE (at home or in your backyard). Walk up to furniture: A moves it, Y turns it, B finishes. Yard furniture (bird bath, flamingo, gnome, patio chair, fire pit, yard lights) goes out back. Louie's bed, the rug and the plants move too; the couch, TV, rig, bed, desk and kitchen stay put because the cutscenes use them.
+- **Paint and floors**: buy them at the hardware store, use them from the pocket at home, pick a room (living room, office, bedroom).
+- **Room upgrades**: hardware store kits. Marcus builds them the next morning between 9 and noon: a game room (second TV, beanbags, arcade), a dab nook (rig shelf, lava lamp, lights; its own sesh spot) and a garden shed.
+- **Furniture on the phone**: the SHOP app. Derek brings it in the van about an hour and a half later (forty feet).
+- **Neighbor favors**: a board by the Lantern with three small jobs a day. Finish all three for a bonus.
+- **Sprout house**: from the nursery. Sprouts sleep by the door at night and sometimes leave a gift.
+- **Louie 2.0**: a new nap spot every day between 1 and 3:30 PM (the couch, a sunbeam, Will's chair, Erin's garden), and he rates your outfits, food, visitors and dabs out of 10.
+- **Cutscenes**: Marcus's pitch nights on your porch (every 5 days at 7 PM; back the idea for 20 shekels and see how it goes two days later; the plumbing app and the detail shop get their own scenes); Louie's vet trip, bath day, and meeting Thornback; milestones at 10, 30 and 100 days around the Lantern.
+- **Erin's garden 2.0**: roses, lavender, tomatoes and peppers from the nursery, garden salsa to cook, and Erin's garden book (by the beds) with seven goals and rewards.
+- **Ruby**: some visit days Mama asks if Ruby can sleep over (the fort, 3 AM, the pickup). Ruby leaves red toy cars around the house and yard; find them and give them back.
+- **Sav's studio**: make a beat together on a step sequencer in the evening. Sav names it and rates it.
+- **Rain**: about one day in five. The garden waters itself, and the back porch becomes a sesh spot.
+- **More sesh spots**: the truck bed (tailgate, evenings), the van after midnight, the back porch in the rain, the dab nook.
+- **Game night**: every 6 days Marcus comes over at 8 PM. He trash-talks. He loses.
+- **Phone**: SHOP and THEME apps (seven themes to unlock), FaceTimes from the truck, a job, or the couch with all six dogs, and up to three meme coins with pumps and crashes.
+- **Settings**: music, sound, ambience, text speed, day length, camera, chill haze, weather, tips, and RESTORE BACKUP.
+- **Sound**: birds by day, crickets at night, rain, the street, and a hum near the Lantern. New music: car radio, a night theme, a rainy-day theme, and four records to unlock.
+- **First day**: a short tutorial for whichever controls you're using. **Saves**: autosave every minute, the previous save is kept, a backup every morning, and a damaged save falls back automatically.

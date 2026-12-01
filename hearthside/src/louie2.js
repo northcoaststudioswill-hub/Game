@@ -7,7 +7,7 @@
 TRICKS.splice(0,TRICKS.length,'SIT','PAW','SPIN','PLAY DEAD','SEND ONE');
 on('load',()=>{if(S.tricks)S.tricks=S.tricks.map(k=>k==='HIGH FIVE'?'PAW':k)});
 /* his mood: how he's been treated today */
-function louieMood(){const h=S.dogH.louie||0;let m=.5+h*.04;if(S.talked.pate)m+=.15;else if(hour()>=11)m-=.25;if(S.talked.walked)m+=.1;if(S.inv.treat)m+=.15;if(chill>120)m-=.1;return clamp(m,.15,.92);}
+function louieMood(){const h=S.dogH.louie||0;let m=.62+h*.03;if(S.talked.pate)m+=.1;else if(hour()>=11)m-=.15;if(S.talked.walked)m+=.08;if(S.inv.treat)m+=.12;if(chill>120)m-=.08;return clamp(m,.35,.94);}
 const doTrick0=doTrick;doTrick=function(d,k){if(d.id!=='louie')return doTrick0(d,k);
  if(k!=='SEND ONE'&&Math.random()>louieMood()){d.trick=null;d.hold=1.6;d.say={s:pick(['-_-','no.','...','*yawn*']),t:2};SFX.back();
   toast(pick(['LOUIE DOES NOT FEEL LIKE IT.','LOUIE HEARD YOU. LOUIE IS CHOOSING NOT TO.','LOUIE LOOKS AT THE TREAT POCKET. THEN AT YOU.','NOT TODAY. MAYBE AFTER PATE.']));S.stats.refused=(S.stats.refused||0)+1;return}
