@@ -449,3 +449,6 @@ Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`)
 - The Berth Hall's window is now warm glass in a ring of mullions, with a few people at it, instead of a flat glowing disc. Harbor throws a soft blue light up onto Meridian's underside, and the cap plates read in shadow.
 - **Fix: black figures on Harbor.** The reflection capture (a half-float cube map) could pick up an invalid value from the scene, and every suit, visor and puddle that reflects it rendered solid black: Tender looked like a silhouette and puddles like holes. The capture is now 8-bit, which can't store one (and is lighter on phones).
 - **Cold open:** the First Steps checklist waits until she's off the skiff, and the general tips wait until the checklist is done, so the first minute isn't stacked with boxes.
+
+### Stand-in models removed (1 Dec)
+- The borrowed VRM stand-ins (Seed-san as Tender, pixiv's sample as Noor) and their loader (`game/systems/vrm.js`) are gone. Everyone uses the game's built-in figures until Tender's own model arrives; the spec for it is in the "Tender Character Model Handoff" doc (VRM 1.0 or .glb, humanoid bones, four face expressions, three outfits). The VRM loader is in git history (commit b5b28b4e) to bring back when her file lands.

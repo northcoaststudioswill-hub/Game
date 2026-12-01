@@ -5959,10 +5959,6 @@ const QB_CTX = {
   get QB_SAFE() { return QB_SAFE; },
   get TG() { return TG; },
   get SP() { return SP; },
-  get OR() { return OR; },
-  get DP() { return DP; },
-  get HB() { return HB; },
-  get ST() { return ST; },
   get MD() { return MD; },
   get SPINC() { return SPINC; },
   get DOCKED() { return DOCKED; },
@@ -6027,7 +6023,6 @@ const QB_CTX = {
   get bigCount() { return bigCount; },
   get choose() { return choose; },
   get KEY() { return KEY; },
-  get keys() { return keys; },
   get pressed() { return pressed; },
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
@@ -6060,7 +6055,6 @@ const QB_CTX = {
   get stBell() { return stBell; },
   get stDescent() { return stDescent; },
   get GEAR() { return GEAR; },
-  get CREW() { return CREW; },
   get paintHex() { return paintHex; },
   get TFS() { return TFS; },
   get tfPower() { return tfPower; },
@@ -6115,7 +6109,6 @@ const QB_CTX = {
   get wallet() { return wallet; },
   get buyCard() { return buyCard; },
   get back() { return back; },
-  get QB_ASSETS() { return QB_ASSETS; },
 };
 // Where assets live: the prototype serves them from assets/, the Vite build from its root (publicDir).
 const QB_ASSETS = "assets/";
@@ -6125,7 +6118,6 @@ const QB_SYSTEMS = {
   "spinward": () => import("qb-sys/spinward.js"),
   "title-view": () => import("qb-sys/title-view.js"),
   "tug-window": () => import("qb-sys/tug-window.js"),
-  "vrm": () => import("qb-sys/vrm.js"),
 };
 for (const [k, f] of Object.entries(QB_SYSTEMS)) f().then(m => m.start(QB_CTX)).catch(e => console.error('system failed to load:', k, e));
 // Levels that live in their own files (game/levels/). Only the one the URL names is loaded; the start waits for it.
