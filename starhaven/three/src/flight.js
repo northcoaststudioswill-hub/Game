@@ -37,7 +37,7 @@
       const mine = S.gfx.glowSprite('#fff4dc', 3.2, 0.7), his = S.gfx.glowSprite(O.mateCol || '#a888ff', 3.2, 0.9); scene.add(mine); scene.add(his); objs.push(mine, his); Fl.his = his;
       const h0 = O.hours ? O.hours(0) : 'morning'; S.gfx.setHour(h0); S.story.hourNow = h0; S.story.hourK = 1; S.audio.setMusic(O.music || 'dawnhold');
       S.ui.tip(O.tip || 'Steer with {move}, up and down too. Fly through the rings of starlight; {dodge} for a burst of speed.', 6500);
-      if (O.ringName) S.ui.goal(O.ringName + ': 0 of ' + Fl.rings.length);
+      S.ui.goal((O.ringName || 'Starlight') + ': 0 of ' + Fl.rings.length);
       const say = (k, t, at) => { if (!st.said[k] && st.s > at) { st.said[k] = 1; S.ui.tip(t, 3800); } };
       Fl.tick = function (dt) {
         const I = S.input; dt = Math.min(dt, 0.05);

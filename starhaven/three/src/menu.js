@@ -94,7 +94,29 @@
     { id: 'roofs', part: 'jumpRoofs', name: 'The Rooftops', sub: 'Behind the spymaster, by night', x: 292, y: 86 }, { id: 'wall', part: 'jumpWall', name: 'The North Wall', sub: 'Where the glass came up', x: 262, y: 22 },
     { id: 'house', part: 'jumpEvening', name: 'The Five\'s House', sub: 'The hearth, the last night', x: 196, y: 128 }];
   const AREA2PLACE = { home: 'hollowmere', road: 'hollowmere', hollowmere: 'hollowmere', wood: 'wood', dawnhold: 'dawnhold', umbra: 'umbra', starhaven: 'starhaven', ashyard: 'ashyard', ring: 'ring', library: 'library', roofs: 'roofs', wall: 'wall', house: 'house' };
+  // a chart of where she is now, for the big places: the Tide's Bay, and the Vault (once she has its chart)
+  function localMap(p) {
+    const W = S.world, goal = ($('goal').textContent || '').replace(/^✦/, ''), foot = (a, b) => `<p class="m-here"><b>${a}</b>${b ? ' · ' + b : ''}${goal ? `<br><span>&#10022; ${goal}</span>` : ''}</p></div>`;
+    if (W.inTide(p.pos.x) && S.tide.built) { const T = S.tide, X = v => (165 + v * 0.42).toFixed(1), Y = v => (100 - v * 0.42).toFixed(1); let shore = '';
+      for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; let r = 190; while (r > 0 && !T.seaAt(T.TX + Math.cos(a) * r, 10 + Math.sin(a) * r)) r -= 2; shore += (i ? 'L' : 'M') + X(Math.cos(a) * r) + ' ' + Y(10 + Math.sin(a) * r); }
+      const C = T.CITY, P = T.PIER, sites = T.ORDER.map(k => { const s = T.SITES[k], st = T.freed(k) ? 'done' : T.won(k) ? 'won' : ''; return `<g class="mp ${st}"><circle cx="${X(s.at[0])}" cy="${Y(s.at[1])}" r="5"/><text x="${X(s.at[0])}" y="${Y(s.at[1]) - 8}">${s.name.replace('THE ', '')}${st === 'done' ? ' ✓' : ''}</text></g>`; }).join('');
+      const glass = T.GLASS.filter((q, i) => T.flag('glass', i)).length, br = T.BRIDGES.filter(b => T.flag('bridged', b.id)).map(b => `<line x1="${X(b.a[0])}" y1="${Y(b.a[1])}" x2="${X(b.b[0])}" y2="${Y(b.b[1])}" class="bridge"/>`).join('');
+      const me = `<g class="mp here"><circle cx="${X(p.pos.x - T.TX)}" cy="${Y(p.pos.z)}" r="4"/><circle class="ring" cx="${X(p.pos.x - T.TX)}" cy="${Y(p.pos.z)}" r="8"/></g>`;
+      return `<div class="m-map"><svg viewBox="0 0 330 200" role="img" aria-label="Chart of the Tide's Bay"><rect x="0" y="0" width="330" height="200" rx="10" fill="#c8b48a"/><path d="${shore}Z" fill="#3a8ab0"/>
+        <rect x="${X(C.x0)}" y="${Y(C.z1)}" width="${(C.x1 - C.x0) * 0.42}" height="${(C.z1 - C.z0) * 0.42}" fill="#f0e8d8" opacity=".8"/><text x="${X(-150)}" y="${Y(0)}" class="hz2">HALCYON</text>
+        <circle cx="${X(30)}" cy="${Y(-40)}" r="${15 * 0.42}" fill="#c8b48a"/><rect x="${X(P.x0)}" y="${Y(P.z1)}" width="${(P.x1 - P.x0) * 0.42}" height="2" fill="#8a6a4a"/>${br}${sites}${me}</svg>` + foot('THE TIDE\'S BAY', 'chains loosed ' + T.freedCount() + ' of 3 · sea-glass ' + glass + ' of ' + T.GLASS.length); }
+    if (W.inVault(p.pos.x)) { const V = S.vault, F = V.FLOORS[V.floor], vs = V.state(), op = vs.opened || {}, chests = V.FLOORS.reduce((n, f) => n + f.chests.length, 0), got = V.FLOORS.reduce((n, f) => n + f.chests.filter(c => op[c.id]).length, 0);
+      if (!V.has('chart')) return `<div class="m-map"><p class="m-here">The Vault's rooms are a maze in the dark. Somewhere on the first floor, someone who drowned here drew a chart.</p>` + foot(F.name, 'chests ' + got + ' of ' + chests);
+      const xs = F.rooms.flatMap(r => [r.x0, r.x1]), zs = F.rooms.flatMap(r => [r.z0, r.z1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), k = Math.min(300 / (x1 - x0), 180 / (z1 - z0));
+      const X = v => (165 + (v - (x0 + x1) / 2) * k).toFixed(1), Y = v => (100 + ((z0 + z1) / 2 - v) * k).toFixed(1), OX = V.X0 + V.floor * V.DX;
+      const rooms = F.rooms.map(r => `<rect x="${X(r.x0)}" y="${Y(r.z1)}" width="${((r.x1 - r.x0) * k).toFixed(1)}" height="${((r.z1 - r.z0) * k).toFixed(1)}" class="room"/>`).join('') + F.gaps.map(g => `<rect x="${X(g.x0)}" y="${Y(g.z1)}" width="${((g.x1 - g.x0) * k).toFixed(1)}" height="${((g.z1 - g.z0) * k).toFixed(1)}" class="gap"/>`).join('');
+      const marks = (V.has('compass') ? F.chests.filter(c => !op[c.id]).map(c => `<rect x="${X(c.x) - 3}" y="${Y(c.z) - 3}" width="6" height="6" class="chest"/>`).join('') : '') + F.doors.filter(d => !op[d.id]).map(d => `<circle cx="${X(d.x)}" cy="${Y(d.z)}" r="3" class="door"/>`).join('');
+      const me = `<g class="mp here"><circle cx="${X(p.pos.x - OX)}" cy="${Y(p.pos.z)}" r="4"/></g>`;
+      return `<div class="m-map"><svg viewBox="0 0 330 200" role="img" aria-label="The Vault's chart"><rect x="0" y="0" width="330" height="200" rx="10" fill="#141030"/>${rooms}${marks}${me}</svg>` + foot(F.name, 'chests ' + got + ' of ' + chests + (V.has('compass') ? ' · the gull\'s eye marks the shut ones' : '')); }
+    return null;
+  }
   M.mapHTML = function () {
+    { const p0 = S.actors.player, lm = p0 && localMap(p0); if (lm) return lm; }
     const sv = S.save.get(), reached = sv.reached || {}, p = S.actors.player, ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, here0 = ar ? AREA2PLACE[ar.id] || ar.id : null, lastQ = PLACES.slice().reverse().find(q => q.part === sv.last);
     // a part still setting up leaves her at the world's start for a moment: trust the part she is in then
     const here = here0 === 'hollowmere' && lastQ && sv.last !== 'begin' ? lastQ.id : here0;
