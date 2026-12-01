@@ -144,7 +144,24 @@ GB.module('ui', { needs: [] }, (gb) => {
       if (on) el.style.transform = 'translate(' + ((tmp.x + 1) / 2 * innerWidth).toFixed(0) + 'px,' + ((1 - tmp.y) / 2 * innerHeight).toFixed(0) + 'px)';
     }, hide() { el.style.display = 'none'; }, remove() { el.remove(); } };
   }
-  return { toast, tap, button, show, lit, sheet, label, stats: line('stats'), status: line('status'), hints: line('hints'),
+  // saveFile(name, text, type): offer a file to save. In a Claude artifact it asks the artifact (its downloads
+  // capability; a plain download link does nothing there); elsewhere a download link; if neither can work, the text is
+  // copied. Resolves 'saved' | 'cancelled' | 'downloaded' | 'copied' | 'failed'.
+  async function saveFile(name, text, type) {
+    const C = window.claude;
+    if (C && C.use) {
+      let d = null; try { d = await C.use('downloads'); } catch (err) { d = null; }
+      if (d) { try { await d.save({ filename: name, data: text }); return 'saved'; } catch (err) { if (err && err.code === 'cancelled') return 'cancelled'; } }
+      try { await navigator.clipboard.writeText(text); toast('Copied ' + name + ' (this page cannot save files)'); return 'copied'; } catch (err) { toast('This page cannot save files'); return 'failed'; }
+    }
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'downloaded';
+    } catch (err) {
+      try { await navigator.clipboard.writeText(text); toast('Copied ' + name); return 'copied'; } catch (e2) { toast('Could not save ' + name); return 'failed'; }
+    }
+  }
+  return { saveFile, toast, tap, button, show, lit, sheet, label, stats: line('stats'), status: line('status'), hints: line('hints'),
     prompt: (text) => { const el = $('prompt'); el.hidden = !text; if (text && el.textContent !== text) el.textContent = text; },
     kit: { toast, button: (id, label, fn, opts) => button(id, label, fn, opts) } };
 });
@@ -9059,10 +9076,7 @@ GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'chara
   // ---- saving
   function fileText() { return gb.kit.gameFile(); }
   function download() {
-    const blob = new Blob([fileText()], { type: 'text/javascript' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'game.greybox.js'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    gb.ui.toast('Saved game.greybox.js');
+    gb.ui.saveFile('game.greybox.js', fileText(), 'text/javascript').then((r) => { if (r === 'saved' || r === 'downloaded') gb.ui.toast('Saved game.greybox.js'); });
   }
   function copy() {
     const text = fileText();
@@ -13084,9 +13098,7 @@ GB.module('maker', { needs: ['looks', 'brief', 'render', 'character', 'hero', 'c
   }
   async function saveFile() {
     const text = gb.kit.lookFile(M.look), name = (M.look.name || 'character').replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() + '.greybox-look.json';
-    if (M.downloads) { try { await M.downloads.save({ filename: name, data: text }); return; } catch (err) { if (err && err.code === 'cancelled') return; } }
-    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-    catch (err) { gb.ui.toast('Could not save a file here: use Copy'); }
+    return gb.ui.saveFile(name, text, 'application/json');
   }
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); gb.ui.toast('Copied'); }
@@ -15147,13 +15159,11 @@ GB.module('reporter', { needs: ['ui', 'input', 'hero', 'render', 'character'], u
   }
   async function saveFile(R) {
     const name = (R.game || 'game').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-report-' + R.time.replace(/[:.]/g, '-').slice(0, 19) + '.json', text = JSON.stringify(R);
-    const C = window.claude;
-    if (C && C.use) { try { const d = await C.use('downloads'); if (d) { await d.save({ filename: name, data: text }); return 'saved'; } } catch (err) { if (err && err.code === 'cancelled') return 'cancelled'; } }
+    if (window.claude && window.claude.use) return gb.ui.saveFile(name, text, 'application/json');
     try {
       if (navigator.canShare && navigator.share && navigator.canShare({ files: [new File([text], name, { type: 'application/json' })] })) { await navigator.share({ files: [new File([text], name, { type: 'application/json' })], title: name }); return 'shared'; }
     } catch (err) { /* share refused: fall back to a download */ }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return 'downloaded';
+    return gb.ui.saveFile(name, text, 'application/json');
   }
   // ---- the sheet: freeze, look, write a note, save
   const sheet = gb.ui.sheet('reportSheet', 'Report a problem', () => render());
@@ -16802,11 +16812,12 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
   // the game as one HTML page: this page's look and layout, three.js, the engine and the game, all inline
   async function html(game) {
     game = game || (S.made[0] && S.made[0].game) || gb.game;
-    const fetchText = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.text(); };
-    const [three, gltf, engine] = await Promise.all([fetchText('vendor/three.min.js'), fetchText('vendor/GLTFLoader.js'), fetchText('greybox.js')]);
+    const inPage = (tag) => { const q = document.querySelector('script[data-gb="' + tag + '"]'); return q ? q.textContent : null; };   // a shipped page (tools/ship.py) carries them
+    const fetchText = async (u, tag) => { const t = inPage(tag); if (t) return t; const r = await fetch(u); if (!r.ok) throw new Error(u); return r.text(); };
+    const [three, gltf, engine] = await Promise.all([fetchText('vendor/three.min.js', 'three'), fetchText('vendor/GLTFLoader.js', 'gltf'), fetchText('greybox.js', 'engine')]);
     const style = [...document.querySelectorAll('style')].find((q) => /#info/.test(q.textContent));
     const g = Object.assign({}, game, { modules: Object.assign({}, game.modules, { studio: false }) });
-    const safe = (t) => t.replace(/<\/script/gi, '<\\/script');
+    const safe = (t) => t.replace(/<\/script/gi, '<\\/script').replace(/<script/gi, '\\x3Cscript').replace(/<!--/g, '\\x3C!--');
     return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">' +
       '<title>' + esc(g.title || 'Greybox game') + '</title><style>' + (style ? style.textContent : '') + '</style></head><body>' +
       '<canvas id="view" tabindex="0" aria-label="Greybox 3D view"></canvas><div id="labels" aria-hidden="true"></div><div id="info"><h1 id="title">Greybox</h1><p id="stats"></p><p id="status"></p><p id="hints"></p></div>' +
@@ -16816,11 +16827,7 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'checker', 'menus'
   async function saveHtml(game, title) {
     let text;
     try { text = await html(game); } catch (err) { gb.ui.toast('Could not gather the files here (open the studio from its link or a web server)'); return; }
-    const name = (title || 'game').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.html';
-    const C = window.claude;
-    if (C && C.use) { try { const d = await C.use('downloads'); if (d) { await d.save({ filename: name, data: text }); return; } } catch (err) { if (err && err.code === 'cancelled') return; } }
-    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/html' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    catch (err) { gb.ui.toast('Could not save the file here'); }
+    return gb.ui.saveFile((title || 'game').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.html', text, 'text/html');
   }
   el.addEventListener('input', (e) => { if (e.target.id === 'stPitch') { S.text = e.target.value; refreshOpts(); } });
   el.addEventListener('scroll', () => { const t = el.querySelector('#stPitch'), g = el.querySelector('.ghost'); if (t && g) g.scrollTop = t.scrollTop; }, true);

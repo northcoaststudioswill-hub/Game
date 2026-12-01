@@ -12,3 +12,13 @@ how the engine is built.
 - Open `index.html` to play. To check it, load it in Playwright, step it with `greybox.test.step(n)`, and take
   screenshots, at iPhone size too.
 - Engine changes belong in Greybox 2, so every game gets them. Copy a newer `greybox.js` in to upgrade this game.
+
+## Publishing as a Claude artifact
+
+Do not hand-edit the page for an artifact. Run `python3 ship.py .` in the game folder: it writes `artifact.html`, one
+file with the engine, three.js, the game file, game.js and small sound/model files all inline, in the shape an
+artifact publishes as it is. It also checks game.js and the game file for what an artifact does not allow (alert,
+confirm, prompt, window.open, download links, scripts or files from other sites, unguarded localStorage ...) and says
+what to write instead; fix those in game.js, not in the artifact. Then publish `artifact.html` with the Artifact tool
+and `capabilities: {"downloads": true}` (Save file, Report a problem and Get the HTML use it). Saving files in game
+code: `greybox.kit` games call `greybox.gb.ui.saveFile(name, text, type)`, which works in an artifact and outside one.

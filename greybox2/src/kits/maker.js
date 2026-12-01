@@ -329,9 +329,7 @@ GB.module('maker', { needs: ['looks', 'brief', 'render', 'character', 'hero', 'c
   }
   async function saveFile() {
     const text = gb.kit.lookFile(M.look), name = (M.look.name || 'character').replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() + '.greybox-look.json';
-    if (M.downloads) { try { await M.downloads.save({ filename: name, data: text }); return; } catch (err) { if (err && err.code === 'cancelled') return; } }
-    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-    catch (err) { gb.ui.toast('Could not save a file here: use Copy'); }
+    return gb.ui.saveFile(name, text, 'application/json');
   }
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); gb.ui.toast('Copied'); }

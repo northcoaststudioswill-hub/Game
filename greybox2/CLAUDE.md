@@ -43,6 +43,10 @@ reading `greybox.js` (about 1 MB) or many source files.
 - `node tools/catalogue.js` writes CATALOG.md from the catalogue kit and `catalogue/*.jsonl` (the repo scan).
 - `node tools/import_library.js` packs `catalogue/data/*.json` (courses, dungeon rooms, props, bodies, poses, creatures brought in from the other games) into `src/kits/library.js`; then build.
 - `node tools/city_pieces.js` turns the city's set pieces and building types into `src/kits/setpieces.js` (run after changing the city).
+- `python3 tools/ship.py <game folder> [--out FILE]` makes a game artifact-ready with nothing to change by hand: one file
+  (no html/head/body, everything inline, small asset files as data: URLs) plus a check of the game's own code for what an
+  artifact blocks. Publish the file with `capabilities: {"downloads": true}`. New games get a copy (`python3 ship.py .`).
+  Saving a file anywhere in the engine goes through `gb.ui.saveFile(name, text, type)` (the artifact's downloads, else a link).
 - `python3 tools/make_studio.py [--artifact OUT]` makes studio.html: the prompt box (describe a game, Build, Preview, Get the HTML).
 
 ## Updating the catalogue (rescan)

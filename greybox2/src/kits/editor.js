@@ -160,10 +160,7 @@ GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'chara
   // ---- saving
   function fileText() { return gb.kit.gameFile(); }
   function download() {
-    const blob = new Blob([fileText()], { type: 'text/javascript' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'game.greybox.js'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    gb.ui.toast('Saved game.greybox.js');
+    gb.ui.saveFile('game.greybox.js', fileText(), 'text/javascript').then((r) => { if (r === 'saved' || r === 'downloaded') gb.ui.toast('Saved game.greybox.js'); });
   }
   function copy() {
     const text = fileText();

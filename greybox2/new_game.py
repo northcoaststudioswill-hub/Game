@@ -29,6 +29,7 @@ for d in ['models', 'sounds']:
 for f in ['game.js', 'README.md', 'CLAUDE.md']:
     shutil.copy2(kit / 'templates' / 'new-game' / f, out / f)
 shutil.copy2(kit / 'KITS.md', out / 'KITS.md')   # the engine's kit reference, for whoever works on the game
+shutil.copy2(kit / 'tools' / 'ship.py', out / 'ship.py')   # python3 ship.py . -> artifact.html, ready to publish as a Claude artifact
 page = (kit / 'index.html').read_text(encoding='utf8')
 page = re.sub(r'<title>.*?</title>', f'<title>{title}</title>', page)
 (out / 'index.html').write_text(page, encoding='utf8')

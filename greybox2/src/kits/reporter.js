@@ -47,13 +47,11 @@ GB.module('reporter', { needs: ['ui', 'input', 'hero', 'render', 'character'], u
   }
   async function saveFile(R) {
     const name = (R.game || 'game').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-report-' + R.time.replace(/[:.]/g, '-').slice(0, 19) + '.json', text = JSON.stringify(R);
-    const C = window.claude;
-    if (C && C.use) { try { const d = await C.use('downloads'); if (d) { await d.save({ filename: name, data: text }); return 'saved'; } } catch (err) { if (err && err.code === 'cancelled') return 'cancelled'; } }
+    if (window.claude && window.claude.use) return gb.ui.saveFile(name, text, 'application/json');
     try {
       if (navigator.canShare && navigator.share && navigator.canShare({ files: [new File([text], name, { type: 'application/json' })] })) { await navigator.share({ files: [new File([text], name, { type: 'application/json' })], title: name }); return 'shared'; }
     } catch (err) { /* share refused: fall back to a download */ }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return 'downloaded';
+    return gb.ui.saveFile(name, text, 'application/json');
   }
   // ---- the sheet: freeze, look, write a note, save
   const sheet = gb.ui.sheet('reportSheet', 'Report a problem', () => render());

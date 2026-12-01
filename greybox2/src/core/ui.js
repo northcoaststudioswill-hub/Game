@@ -62,7 +62,24 @@ GB.module('ui', { needs: [] }, (gb) => {
       if (on) el.style.transform = 'translate(' + ((tmp.x + 1) / 2 * innerWidth).toFixed(0) + 'px,' + ((1 - tmp.y) / 2 * innerHeight).toFixed(0) + 'px)';
     }, hide() { el.style.display = 'none'; }, remove() { el.remove(); } };
   }
-  return { toast, tap, button, show, lit, sheet, label, stats: line('stats'), status: line('status'), hints: line('hints'),
+  // saveFile(name, text, type): offer a file to save. In a Claude artifact it asks the artifact (its downloads
+  // capability; a plain download link does nothing there); elsewhere a download link; if neither can work, the text is
+  // copied. Resolves 'saved' | 'cancelled' | 'downloaded' | 'copied' | 'failed'.
+  async function saveFile(name, text, type) {
+    const C = window.claude;
+    if (C && C.use) {
+      let d = null; try { d = await C.use('downloads'); } catch (err) { d = null; }
+      if (d) { try { await d.save({ filename: name, data: text }); return 'saved'; } catch (err) { if (err && err.code === 'cancelled') return 'cancelled'; } }
+      try { await navigator.clipboard.writeText(text); toast('Copied ' + name + ' (this page cannot save files)'); return 'copied'; } catch (err) { toast('This page cannot save files'); return 'failed'; }
+    }
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'downloaded';
+    } catch (err) {
+      try { await navigator.clipboard.writeText(text); toast('Copied ' + name); return 'copied'; } catch (e2) { toast('Could not save ' + name); return 'failed'; }
+    }
+  }
+  return { saveFile, toast, tap, button, show, lit, sheet, label, stats: line('stats'), status: line('status'), hints: line('hints'),
     prompt: (text) => { const el = $('prompt'); el.hidden = !text; if (text && el.textContent !== text) el.textContent = text; },
     kit: { toast, button: (id, label, fn, opts) => button(id, label, fn, opts) } };
 });
