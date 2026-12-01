@@ -53,7 +53,8 @@
         if (!p.slashed && p.k > 0.24) { p.slashed = true; slashFx(p); }
         if (p.k > 0.3 && p.k < 0.62) hitFront(p);
         if (p.k < 0.45) { p.pos.x += Math.sin(p.yaw) * dt * 2.4; p.pos.z += Math.cos(p.yaw) * dt * 2.4; }
-        if (p.k >= 1) { if (p.queued && p.combo < 2) { p.combo++; startAttack(p, true); } else { p.state = 'free'; p.combo = 0; } }
+        if (p.queued && p.combo < 2 && p.k >= 0.66) { p.combo++; startAttack(p, true); }   // the next cut flows straight out of this one once it has landed: no waiting out the recovery
+        else if (p.k >= 1) { p.state = 'free'; p.combo = 0; }
       }
     } else if (p.state === 'parry') {
       p.k = (p.t - p.st) / 0.34; if (I.take('attack')) { startAttack(p); } else if (p.k >= 1) p.state = 'free';
@@ -132,6 +133,13 @@
     if (p.plat && p.plat.onFall) { if (p.pos.y < p.plat.fallY) p.plat.onFall(p); }
     else if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
   }
+  // the cut itself, where it lands: a bright streak across the point of contact, along the cut, gone in a blink
+  const _slashTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 6, 128, 4); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(16, 4, 96, 8); return (t = new THREE.CanvasTexture(c)); }; })();
+  function impact(at, dir, big, ctr) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.0 : 1.3, big ? 0.22 : 0.14), new THREE.MeshBasicMaterial({ map: _slashTex(), color: ctr ? '#9fe8ff' : big ? '#fff0c0' : '#ffffff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    m.position.copy(at); m.lookAt(at.x + dir.x, at.y, at.z + dir.z); m.rotateY(Math.PI / 2); m.rotateX((Math.random() - 0.5) * 1.2); S.gfx.scene.add(m);
+    let t = 0; const iv = setInterval(() => { t += 0.016; const k = t / 0.16; m.material.opacity = Math.max(0, 1 - k); m.scale.set(1 + k * 0.6, 1 - k * 0.5, 1); if (k >= 1) { clearInterval(iv); S.gfx.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }, 16); }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
     // straight out of a dodge, a strike of its own: out of a roll a rising cut, out of a cartwheel a wheel kick that
@@ -197,7 +205,9 @@
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
       S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
       S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
-      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); S.cam.punch = 1; S.input.rumble(0.6, 110); } else { S.cam.shake(0.35); A.hitstop = 0.06; S.cam.punch = 0.5; S.input.rumble(0.25, 60); }
+      impact(at, dir, fin || ctr, ctr);
+      if (fin || ctr) { S.cam.shake(1.05); A.hitstop = 0.14; S.fx.slow(0.28, 0.26); S.cam.punch = 1.2; S.input.rumble(0.7, 130); S.fx.shockwave(v3(w.pos.x, w.pos.y + 0.08, w.pos.z), ctr ? '#9fe8ff' : '#ffe8c0', 2.6, 0.45); }   // a finisher or a counter lands like one: a longer stop, a ring of dust at its feet
+      else { S.cam.shake(0.45); A.hitstop = 0.085; S.cam.punch = 0.65; S.input.rumble(0.3, 70); }
     }
   }
   // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep
