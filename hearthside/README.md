@@ -215,3 +215,10 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **Ruby playdates** (talk to Ruby on visit days): hide and seek (she giggles when you're close) and "Louie is the bad guy."
 - **Mama**: more of the roommate and pitbull saga, a Ruby update on every call, Ruby grabbing the phone, and you can call Mama (or Marcus) from the phone's CHAT app.
 - **Bedtime**: Will and Erin go to bed together, with Louie at their feet.
+
+## More to buy, fight night, the weekly mow
+
+- **House** (Good Homes): painting, wall clock, neon sign (wall); photo frame, fishbowl, desk plant (these go on tables); armchair, floor cushions, Louie's toy basket, big rug.
+- **The hangout** (the sign by the gate): umbrella table, hammock, cooler (a soda a day), tiki torches, foosball table, ping pong table, a sandbox for Ruby, a dog ramp.
+- **Fight night at Marcus's**: use his TV when he's home, BET ON THE FIGHT WITH MARCUS. He tells you who he's got before you pick. Then you watch him, not the TV, and work out who won from how he reacts. Bet with him or against him.
+- **The lawn grows about once a week** now, and Ranger will tell you about it: once a week, that's the rule.
