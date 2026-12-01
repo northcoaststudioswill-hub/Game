@@ -112,7 +112,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
       // every toy swings its own way (see ATTACKS in traits.js); a picked-up weapon adds to it
       const AT = ATTACKS[u.char] || ATTACKS.remote;
-      u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim); attackLurch(g, u, u.hayPow > 1 ? 1.6 : 1);
+      u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim); u.strikeT = 0.22; u.strikeAt = aimTarget(us, u, (o.reach || 64) + AT.reach + 60, 0.2); if (u.toy) u.toy.punchSide = -(u.toy.punchSide || 1); attackLurch(g, u, u.hayPow > 1 ? 1.6 : 1);
       const hay = u.hayPow > 1, reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0) + (hay ? 26 : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1) * 1.2 * (u.hayPow || 1);   // a bit heavier than before; haymakers much heavier
       const cone = hay ? 0.15 : u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone;
       if (AT.recoil) { u.kx -= u.face[0] * AT.recoil; u.ky -= u.face[1] * AT.recoil; }
@@ -125,7 +125,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
           popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07 + 0.07 * AT.pow); hitConfirm(g, v, AT.pow * (u.hayPow || 1)); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
 
-          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
+          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250); hitBurst(g, (u.x + v.x) / 2, (u.y + v.y) / 2, AT.col, 0.8 + 0.5 * AT.pow * (u.hayPow || 1));
           if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (!u.weapon) hitReact(g, u, v, dx / d, dy / d, AT.pow * (u.hayPow || 1));   // what this toy's hit does to them (styles.js)
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
@@ -155,7 +155,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
           if (d < bd && !(v.rootT > 0) && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
         }
-        u.grabCd = 0.35;
+        u.grabCd = 0.35; u.grabReachT = 0.28;
         if (best && best.char === 'bug' && best.moveT > 0.6 && !(best.ko > 0) && Math.random() < 0.5) { popText(g, best, 'SLIPPED OUT!', '#b6f0a0', 0.7); best = null; }   // a scuttling Bug is slippery
         if (best) { recU(u, 'grabs'); popText(g, u, GS(u).grab, COLORS[u.seat], 0.7); u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
       }
@@ -481,6 +481,12 @@ function syncToy(g, u, dt, y = 0, o = {}) {
     friendGetup(g, u);
   }
   u.wasDown = downNow;
+  // where this toy's hands should be: on the toy it holds, on the toy it's hitting, or lunging out for a grab
+  const loc = p => t.root.worldToLocal(p.clone());
+  t.holdTo = u.holding && u.holding.toy && !t.rag?.limp ? loc(u.holding.toy.root.position.clone().setY(u.holding.toy.root.position.y + (u.holding.ko > 0 || GS(u).lift > 1.4 ? 0.12 : 0.55))) : null;   // overhead: hands under them
+  u.strikeT = (u.strikeT || 0) - dt; u.grabReachT = (u.grabReachT || 0) - dt;
+  t.strikeTo = u.strikeT > 0 && u.strikeAt ? loc(u.strikeAt.toy && u.strikeAt.toy.root.visible ? u.strikeAt.toy.root.position.clone().setY(u.strikeAt.toy.root.position.y + 0.6) : new THREE.Vector3((u.x + u.face[0] * 70 - g.CX) * S3, (u.lastY || 0) + 0.7, (u.y + u.face[1] * 70 - g.CY) * S3)) : null;
+  t.strikeSide = t.punchSide || 1; t.grabFwd = u.grabReachT > 0 && !u.holding;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && !(u.heldBy.char === 'receipt' && u.heldT < 1.1) && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22) || !!(u.holding && (u.holding.ko > 0 || GS(u).lift > 1.4)),   // arms up when carrying someone overhead; a wrapped-up toy can't flail carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,
     punch: u.punchT > 0 && !!u.weapon, dash: u.dashT > 0 && !u.rollT, air: u.z > 0 && !u.heldBy, hang: u.hang > 0, brace: !!o.brace || (u.windy > 40 && u.windy <= 150 && !limp) || (g.quake > 0 && !limp), look: lookAtRival(g, u), dance: endDance ? DANCE[u.char] : null, lose: endLose, fight: !!g.grabGame, ...reactFlags(g, u) });

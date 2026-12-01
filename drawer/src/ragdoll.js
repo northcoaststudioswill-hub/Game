@@ -208,11 +208,13 @@ function reposeLimb(t, S, sc) {
   }
 }
 // put a limb segment between a and b (root space), stretched or squashed along its length to fit
+// keep a reaching arm rubbery but in one piece: never more than k from its joint
+function capSeg(a, b, k) { const d = a.distanceTo(b); if (d > k) b.sub(a).multiplyScalar(k / d).add(a); }
 function stretchSeg(grp, a, b, len) {
   _sd.subVectors(b, a); const d = _sd.length() || 1e-4;
   grp.position.copy(a).add(b).multiplyScalar(0.5);
   grp.quaternion.setFromUnitVectors(_up0, _sd.multiplyScalar(-1 / d));
-  grp.scale.set(1, clamp(d / len, 0.5, 3), 1);
+  grp.scale.set(1, clamp(d / len, 0.3, 8), 1);
 }
 const _rootInv = new THREE.Matrix4(), _rq = new THREE.Quaternion(), _bq = new THREE.Quaternion();
 function physDraw(rag) {
@@ -236,8 +238,10 @@ function physDraw(rag) {
     _sh.copy(L.A).applyMatrix4(t.wob.matrix);                                        // the shoulder/hip, on the body as drawn
     const el = S.b1.pointToWorldFrame(new CANNON.Vec3(0, -L.l1 * sc / 2, 0)); _el.set(el.x, el.y, el.z).applyMatrix4(_rootInv);
     const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0)); _hd.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
+    if (L.tgt) { _el.copy(L.p1); _hd.copy(L.p2); L.wasTgt = true; capSeg(_sh, _el, L.l1 * 3.2); capSeg(_el, _hd, L.l2 * 3.2); }      // a hand on a target: drawn from the aimed pose, stretched to reach
+    else if (L.wasTgt) { L.wasTgt = false; reposeLimb(t, S, sc); }        // back to physics from where the arm is
     // a standing toy whose limb got dragged too far (a flip, a spin, a size change): snap the limb back to its animated pose
-    if (!rag.limp && !(rag.blend > 0) && (_el.distanceTo(_sh) > L.l1 * 1.45 || _hd.distanceTo(_el) > L.l2 * 1.45)) { reposeLimb(t, S, sc); _el.copy(L.p1); _hd.copy(L.p2); }
+    if (!L.tgt && !rag.limp && !(rag.blend > 0) && (_el.distanceTo(_sh) > L.l1 * 1.45 || _hd.distanceTo(_el) > L.l2 * 1.45)) { reposeLimb(t, S, sc); _el.copy(L.p1); _hd.copy(L.p2); }
     stretchSeg(L.s1.g, _sh, _el, L.l1); stretchSeg(L.s2.g, _el, _hd, L.l2);
     L.end.position.copy(_hd); L.stretch = Math.max(_el.distanceTo(_sh) / L.l1, _hd.distanceTo(_el) / L.l2);
     if (L.kind === 'leg') L.end.quaternion.identity(); else L.end.quaternion.copy(S.L.s2.g.quaternion);   // hands turn with the forearm

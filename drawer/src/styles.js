@@ -1,20 +1,20 @@
 // ---- v4.3: every toy grabs, throws, attacks from the air and hits differently ----
 
-// --- grab and throw. range: how far it can grab (×80 px). off: how far in front it holds them (px). lift: how high (world).
+// --- grab and throw. range: how far it can grab (×80 px). off: how far in front it holds them (px; close, chest to chest, so the hands are on them). lift: how high (world).
 // esc: extra mashes needed to break free. lock: seconds they can't wriggle at all. pow/vz: throw distance and height.
 const GRABSTYLE = {
-  battery: { name: 'Zap Toss', grab: 'GOTCHA!', range: 1, off: 44, lift: 1.15, esc: 0, lock: 0, pow: 1.25, vz: 420, fx: 'spark', throw: 'ZAP TOSS!' },
-  charger: { name: 'Cord Lasso', grab: 'YOINK!', range: 2.1, off: 50, lift: 1.1, esc: 0, lock: 0, pow: 1.05, vz: 380, fx: 'spin', throw: 'YEET!' },
-  remote: { name: 'Pause & Toss', grab: 'PAUSED!', range: 1, off: 44, lift: 1.15, esc: 0, lock: 0.9, pow: 1.0, vz: 450, fx: null, throw: 'PLAY!' },
-  earbud: { name: 'Bass Launch', grab: 'GOT YOU!', range: 1, off: 40, lift: 1.1, esc: 0, lock: 0, pow: 1.4, vz: 520, fx: 'ring', throw: 'DROP THE BASS!' },
-  doodle: { name: 'Scribble Spin', grab: 'SKETCHED!', range: 1.1, off: 44, lift: 1.15, esc: 0, lock: 0, pow: 1.0, vz: 440, fx: 'dizzy', throw: 'SCRIBBLE!' },
+  battery: { name: 'Zap Toss', grab: 'GOTCHA!', range: 1, off: 30, lift: 0.85, esc: 0, lock: 0, pow: 1.25, vz: 420, fx: 'spark', throw: 'ZAP TOSS!' },
+  charger: { name: 'Cord Lasso', grab: 'YOINK!', range: 2.1, off: 34, lift: 0.85, esc: 0, lock: 0, pow: 1.05, vz: 380, fx: 'spin', throw: 'YEET!' },
+  remote: { name: 'Pause & Toss', grab: 'PAUSED!', range: 1, off: 30, lift: 0.85, esc: 0, lock: 0.9, pow: 1.0, vz: 450, fx: null, throw: 'PLAY!' },
+  earbud: { name: 'Bass Launch', grab: 'GOT YOU!', range: 1, off: 28, lift: 0.8, esc: 0, lock: 0, pow: 1.4, vz: 520, fx: 'ring', throw: 'DROP THE BASS!' },
+  doodle: { name: 'Scribble Spin', grab: 'SKETCHED!', range: 1.1, off: 30, lift: 0.85, esc: 0, lock: 0, pow: 1.0, vz: 440, fx: 'dizzy', throw: 'SCRIBBLE!' },
   crayon: { name: 'Pole Shove', grab: 'GOT A POINT!', range: 1.2, off: 64, lift: 0.8, esc: 0, lock: 0, pow: 1.35, vz: 220, fx: null, throw: 'SHOVE!' },
-  receipt: { name: 'Wrap Up', grab: 'WRAPPED!', range: 1, off: 40, lift: 1.1, esc: 2, lock: 1.1, pow: 1.15, vz: 200, fx: 'roll', throw: 'ROLL OUT!' },
+  receipt: { name: 'Wrap Up', grab: 'WRAPPED!', range: 1, off: 28, lift: 0.8, esc: 2, lock: 1.1, pow: 1.15, vz: 200, fx: 'roll', throw: 'ROLL OUT!' },
   bug: { name: 'Shell Ride', grab: 'HOP ON!', range: 1, off: -4, lift: 1.45, esc: 0, lock: 0, pow: 1.1, vz: 560, fx: null, throw: 'BUCKED!' },
   moth: { name: 'Fluffy Hug', grab: 'HUG!', range: 1, off: 26, lift: 1.6, esc: -2, lock: 0, pow: 0.8, vz: 320, fx: 'dizzy', throw: 'BYE BYE!' },
-  seed: { name: 'Vine Sling', grab: 'VINED!', range: 1.6, off: 46, lift: 1.1, esc: 1, lock: 0, pow: 1.1, vz: 420, fx: null, throw: 'SLING!' },
-  coin: { name: 'Coin Flip Toss', grab: 'HEADS OR TAILS?', range: 1, off: 40, lift: 1.2, esc: 0, lock: 0, pow: 0.9, vz: 680, fx: 'spin', throw: 'FLIP!' },
-  clip: { name: 'Clip On', grab: 'CLIPPED!', range: 1.1, off: 30, lift: 1.0, esc: 4, lock: 0, pow: 1.3, vz: 300, fx: null, throw: 'TWANG!' },
+  seed: { name: 'Vine Sling', grab: 'VINED!', range: 1.6, off: 32, lift: 0.85, esc: 1, lock: 0, pow: 1.1, vz: 420, fx: null, throw: 'SLING!' },
+  coin: { name: 'Coin Flip Toss', grab: 'HEADS OR TAILS?', range: 1, off: 30, lift: 0.95, esc: 0, lock: 0, pow: 0.9, vz: 680, fx: 'spin', throw: 'FLIP!' },
+  clip: { name: 'Clip On', grab: 'CLIPPED!', range: 1.1, off: 24, lift: 0.8, esc: 4, lock: 0, pow: 1.3, vz: 300, fx: null, throw: 'TWANG!' },
 };
 const GS = u => GRABSTYLE[u.char] || GRABSTYLE.remote;
 

@@ -83,6 +83,19 @@ function cpuClobber(g, u, c) {
 
 // --- the look: wind-up ring, knocked-out stars and Zs, impact rings on the floor, the camera punch-in
 function impactRing(g, x, y, col, size = 1) { (g.rings = g.rings || []).push({ x, y, col, size, t: 0 }); }
+// a comic-book impact star where a hit lands: white core, coloured spikes, a few speed lines
+function hitBurst(g, x, y, col, size = 1) { (g.bursts = g.bursts || []).push({ x, y, col, size, t: 0, rot: rand(0, 6) }); }
+function burstDraw(g) {
+  g.bursts = (g.bursts || []).filter(b => (b.t += 1 / 60) < 0.16);
+  for (const b of g.bursts) {
+    const [sx, sy] = toScreen(new THREE.Vector3((b.x - g.CX) * S3, 1.0, (b.y - g.CY) * S3)), k = b.t / 0.16, R = (34 + 30 * k) * b.size;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(b.rot); ctx.globalAlpha = 1 - k * 0.7;
+    const star = (r1, r2, n, fill) => { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? r2 : r1; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+    star(R, R * 0.45, 9, b.col); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); star(R * 0.62, R * 0.3, 9, '#ffffff');
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 1.1, Math.sin(a) * R * 1.1); ctx.lineTo(Math.cos(a) * R * 1.5, Math.sin(a) * R * 1.5); ctx.stroke(); }
+    ctx.restore();
+  }
+}
 function clobberDraw(g) {
   for (const u of g.us) {
     if (!u.toy || !u.alive || u.out >= 0) continue;
@@ -100,6 +113,7 @@ function clobberDraw(g) {
       if (!u.heldBy) { rr(sx - 30, sy + 14, 60, 8, 4); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); rr(sx - 30, sy + 14, 60 * u.ko / 3.2, 8, 4); ctx.fillStyle = '#ff7ab0'; ctx.fill(); }
     }
   }
+  burstDraw(g);
   g.rings = (g.rings || []).filter(r => (r.t += 1 / 60) < 0.4);
   for (const r of g.rings) {
     const [sx, sy] = toScreen(new THREE.Vector3((r.x - g.CX) * S3, 0.05, (r.y - g.CY) * S3)), k = r.t / 0.4, R = (20 + 90 * k) * r.size;

@@ -993,6 +993,16 @@ Card answers: real physics bodies; tall platforms, bright edge trim, rails in sp
 - **Shared code:** both are switched on with g.hz in each game's setup (hazardTick and hazardDraw in pergame.js).
 - **Arenas without a signature hazard:** none left among the fighting games. Drawer Brawl, Tape Roll Joust, Coaster Sumo and Pencil Fencing have the ruler sweep; the rest had their own already.
 
+## v4.11: arms that visibly grab, hits that land
+
+Will: "The arms really need to visibly grab and hits need to look good like party animals."
+
+- **Hands go to the target.** While a toy holds someone, both hands reach onto the victim's body. On a punch, the striking hand (left and right alternate) reaches the victim. On a grab press, both arms shoot forward. The arm is drawn from the aimed pose and stretched like rubber to reach. When the grab or hit ends, it hands back to physics from wherever the arm is.
+- **Held close.** Grab hold distances were cut roughly in half, so victims are held chest to chest instead of floating out front. Overhead carries (a knocked-out toy, Moth's hug) put the hands under the victim.
+- **Comic impact stars.** Every hit pops a star burst in the attacker's colour, sized by the hit's power.
+- **Safety.** A reaching arm stretches at most 3.2× and never comes apart. The stress test now shows no breaks for all 12 toys, max stretch 3.2× (it was 8× with a Moth break). limbs.js and ragdoll.js pass.
+- **Measured.** Hands land about 0.5 units from the held body. Strikes land within 0.3–0.8 when the target is in range.
+
 ## v4.10: physics bodies in Ruler Rush, Dodgeball and Hot Battery
 - Ruler Rush, Dust Bunny Dodgeball and Hot Battery now use physics bodies too: momentum, real bumps, arcs. 16 minigames in all.
 - **Round lengths:** they still finish normally (at 3× test speed: Rush 25 s, Hot Battery 20 s). Dodgeball varied between 7 and 25 s in both the old and new builds.

@@ -328,7 +328,7 @@ function toySquash(t, a = 1) { t.sqv -= 4 * a; }
 function knockDown(t, dx, dz, secs = 0.9) { t.down = Math.max(t.down, secs); toyHit(t, dx || rand(-1, 1), dz || rand(-1, 1), 1.4); }
 
 // s: {moving, speed (0..1), look [x,y], cheer, flail, carry, face (yaw), limp (0..1)}
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _tg1 = new THREE.Vector3(), _tg2 = new THREE.Vector3();
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _tg1 = new THREE.Vector3(), _tg2 = new THREE.Vector3(), _tgS = new THREE.Vector3();
 function toyTick(t, dt, s = {}) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
@@ -395,7 +395,14 @@ function toyTick(t, dt, s = {}) {
     L.Aw.copy(L.A).applyMatrix4(t.wob.matrix);
     const A = L.Aw, sd = L.side, ph = t.phase + (sd > 0 ? Math.PI : 0), sw = Math.sin(ph) * sp * (s.moving ? 1 : 0);
     const arm = L.kind !== 'leg';
-    if (!arm && s.air && !limp) {                       // in the air: knees tucked up
+    L.tgt = arm && !limp && !!(t.holdTo || (t.strikeTo && sd === (t.strikeSide || 1)) || t.grabFwd);
+    if (L.tgt) {
+      // hands on a real target: both hands hold the toy being carried, the striking arm reaches the toy it hits,
+      // and a grab at nothing still lunges both arms out (targets are in the root's space; limbs are rubbery, so a bit of stretch is fine)
+      const P = t.holdTo ? _tg2.copy(t.holdTo).add(_tgS.set(sd * 0.36, 0, -0.1)) : t.strikeTo && sd === (t.strikeSide || 1) ? _tg2.copy(t.strikeTo) : _tg2.set(A.x - sd * 0.06, A.y + 0.05, A.z + (L.l1 + L.l2) * 1.25);
+      _tgS.subVectors(P, A); const reach = (L.l1 + L.l2) * 2.4, d = _tgS.length();   // noodle arms: they stretch to reach if (d > reach) P.copy(A).addScaledVector(_tgS, reach / d);
+      _tg1.copy(A).lerp(P, 0.5); _tg1.y += 0.06; _tg1.x += sd * 0.06;
+    } else if (!arm && s.air && !limp) {                       // in the air: knees tucked up
       _tg1.set(A.x + sd * 0.05, A.y - L.l1 * 0.55, A.z + L.l1 * 0.7); _tg2.set(A.x + sd * 0.05, A.y - L.l1 * 0.6 - L.l2 * 0.55, A.z + 0.08);
     } else if (!arm && s.hang) {                         // hanging off a ledge: legs kick
       const kk = Math.sin(T * 14 + sd * 2) * 0.12;
@@ -444,6 +451,7 @@ function toyTick(t, dt, s = {}) {
       const floor = (s.ground != null ? s.ground : -(t.root.position.y / sc)) + L.r * 0.8;   // s.ground: where the toy stands (the tile top on the board)
       if (L.p2.y < floor) L.p2.y = floor; if (L.p1.y < floor) L.p1.y = floor;
     }
+    if (L.tgt) { L.p1.lerp(_tg1, 0.6); L.p2.lerp(_tg2, 0.6); }          // aimed at something: the hand goes there (the arm stretches)
     // place the meshes
     const seg = (S, a, b) => { _d.subVectors(b, a); S.g.position.copy(a).add(b).multiplyScalar(0.5); _q.setFromUnitVectors(_up, _d.normalize()); S.g.quaternion.copy(_q); S.g.scale.y = 1; };
     seg(L.s1, A, L.p1); seg(L.s2, L.p1, L.p2);
