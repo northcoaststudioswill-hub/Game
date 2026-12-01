@@ -106,7 +106,7 @@ function genSesh(spot,crew,after){const sp=SPOTS[spot],L=seshScript(spot,crew);l
   shot.cam=seshCam(spot,crew,shot,i);shot.stage=seshStage(spot,crew,shot);if(l.j)jPending++;return shot});
  S.min+=35;S.stats.seshes++;(S.seshSpots||(S.seshSpots={}))[spot]=1;crew.forEach(id=>{if(id!=='WILL'&&!S.talked['sesh'+id]){S.talked['sesh'+id]=1;addHeart(id,1)}});
  cut=mkCut(shots,()=>{for(let k=0;k<jPending;k++)jCall(pick(J_REASONS));chill=Math.min(240,chill+(S.rig&&sp.sc==='in:home'?RIGS[S.rig].chill:150));if(after)after();
-  if(Object.keys(S.seshSpots).length===SPOTKEYS.length&&!S.talked.allSpots){S.talked.allSpots=1;toast('SESH AT ALL 12 SPOTS. LEGEND.')}});}
+  if(Object.keys(S.seshSpots).length===SPOTKEYS.length&&!S.talked.allSpots){S.talked.allSpots=1;toast('SESH AT EVERY SPOT. LEGEND.')}});}
 /* a random sesh from the phone: a place, a crew that makes sense there, and you end up there */
 function randomSesh(){const h=hour();let keys=SPOTKEYS.filter(k=>!(k==='VAN'&&asleep('DEREK',h)));const spot=pick(keys),sp=SPOTS[spot];
  let crew=['WILL'];for(const id of sp.need||[])crew.push(id);if(sp.host&&!crew.includes(sp.host))crew.push(sp.host);

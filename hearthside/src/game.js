@@ -732,7 +732,7 @@ let rq={ms:16,fn:0,half:0},lastFrameOK=false;
 function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);
  if(sc==='out'){const want=nf>.5?1:0;if(!WORLD||worldNight!==want){buildWorld(want);worldNight=want}
-  if(view.env)c3Env(view.env);else envAt(h);const night=view.env?view.env==='night':nf>.5,nfx=view.env?(view.env==='night'?1:view.env==='dusk'?.5:0):nf;
+  if(view.env)c3Env(view.env);else envAt(h);hook('env',view);const night=view.env?view.env==='night':nf>.5,nfx=view.env?(view.env==='night'?1:view.env==='dusk'?.5:0):nf;
   c3Lamp(LANTERN[0],3.1,LANTERN[1],'#ffd890',7.5+nfx*3,.8+1.6*nfx);
   c3Cam(...view.cam);
   if(nfx>.2){const L=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c3CE[0],a[1]-c3CE[2])-Math.hypot(b[0]-c3CE[0],b[1]-c3CE[2])).slice(0,4);for(const [x,z] of L)c3Lamp(x,2.6,z,'#ffe0a0',4,.9*nfx)}
@@ -787,8 +787,8 @@ function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=w
  if(n>=s.length&&((time*3)|0)%2){r('#f8e060',W-14,H-9,5,3);r('#f8e060',W-13,H-6,3,1);r('#f8e060',W-12,H-5,1,1)}}
 function drawCutFrame(){const c=cut,s=c.shots[c.i];const sc=s.sc||(s.room?'in:home':'out');const t=c.t;
  const o={noVan:s.noVan,hit:s.vanHit,noCar:s.noCar,van:s.van,rip:s.rip,tub:s.tub,blooms:s.blooms?s.blooms(t):undefined,thornUp:s.thornUp,noTruck:s.noTruck};
- render3D({sc,cam:s.cam(c.t),env:s.env,stage:s.stage,t:c.t,o,tv:s.tv,lamps:s.lamps,night:s.night!==undefined?s.night:undefined});blit3D();
- if(s.titleCard)introTitle(c.t);
+ render3D({sc,cam:s.cam(c.t),env:s.env,stage:s.stage,t:c.t,o,tv:s.tv,lamps:s.lamps,rain:s.rain,night:s.night!==undefined?s.night:undefined});blit3D();
+ hook('cutFrame',s);if(s.titleCard)introTitle(c.t);
  const fi=c.i===0?Math.max(0,1-c.tt/.6):0;if(fi>0)r('rgba(6,5,12,'+fi.toFixed(2)+')',0,0,W,H);
  caption(s.cap[0]||null,s.cap[1],t,(c.i+1)+' / '+c.shots.length);rtext(gl('menu')+': SKIP',W-4,1,1,'#d8d4e8','#181020');}
 

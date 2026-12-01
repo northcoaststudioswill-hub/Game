@@ -26,7 +26,7 @@ const coinVal=()=>S.coin?Math.round(S.coin.held/1e6*S.coin.p):0;
 function openPC(){if(!S.coin)choose('WILL-OS',[{l:'LAUNCH A MEME COIN',r:'₪20',f:launchMenu},{l:'WORK ON A PROJECT',r:'1 HR',f:workProject},{l:'LOG OFF',f:()=>{}}]);
  else choose('WILL-OS',[{l:'CHECK '+S.coin.name,r:'₪'+coinVal(),f:()=>{menu={k:'coin',i:0}}},{l:'WORK ON A PROJECT',r:'1 HR',f:workProject},{l:'LOG OFF',f:()=>{}}]);}
 function launchMenu(){if(S.shek<20){say(null,"Launching a coin costs 20 shekels. You've got "+S.shek+".");return}
- choose('PICK A MASCOT',MASCOTS.map(([m,tk])=>({l:tk,r:m,f:()=>{S.shek-=20;S.coin={name:tk,mascot:m,held:1e6,p:10,hist:[10],day:S.day};
+ choose('PICK A MASCOT',MASCOTS.map(([m,tk])=>({l:tk,r:m,f:()=>{S.shek-=20;S.coin={name:tk,mascot:m,held:1e6,p:10,hist:[10],day:S.day};(S.coins||(S.coins=[])).push(S.coin);S.coinI=S.coins.length-1;
   cut=mkCut([{cap:['',"You write the contract, draw "+m+" in a tiny hat, and press DEPLOY."],sc:'in:home',cam:t=>[5.6,1.6,2.4,6.4,1.1,.4,46],stage:deskStage},
    {cap:['WILL',"...Shipped it. "+tk+" is live."],sc:'in:home',cam:t=>[8,1.7,2.9,6.4,1.1,.6,44],stage:deskStage}],()=>{chatPost('WILL',tk+' is live. not financial advice');later(()=>{chatPost('MARCUS','BRO');chatPost('MARCUS','i bought like a LOT of '+tk);chatPost('MARCUS','we are so back')},1500);S.coin.p*=2.4;S.coin.hist.push(S.coin.p)})}})));}
 function workProject(){S.min+=60;const pay=RI(12,30);S.shek+=pay;S.stats.projects=(S.stats.projects||0)+1;const what=pick(['a pocket game','a little website','a bot that posts Louie pics','a tool nobody asked for','a feature, not a bug']);
