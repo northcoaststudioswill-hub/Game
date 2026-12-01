@@ -278,7 +278,7 @@ function frame(now) {
     dt3 += dt;
   }
   try { musicTick(); } catch (e) { }
-  try { render3d(Math.min(0.1, dt3)); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
+  try { render3d(Math.min(SPEED > 1 ? 0.06 * SPEED : 0.1, dt3)); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   const sx = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0;
   ctx.setTransform(SC, 0, 0, SC, OX + sx * SC, OY + sy * SC);

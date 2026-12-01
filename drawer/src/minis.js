@@ -37,6 +37,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
   const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
+    if (g.pr) physRunRead(g, u);
     const c = runnerInput(u, dt, aiFn, o);
     if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
     dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
@@ -109,7 +110,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
       // every toy swings its own way (see ATTACKS in traits.js); a picked-up weapon adds to it
       const AT = ATTACKS[u.char] || ATTACKS.remote;
-      u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim);
+      u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim); attackLurch(g, u, u.hayPow > 1 ? 1.6 : 1);
       const hay = u.hayPow > 1, reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0) + (hay ? 26 : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1) * 1.2 * (u.hayPow || 1);   // a bit heavier than before; haymakers much heavier
       const cone = hay ? 0.15 : u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone;
       if (AT.recoil) { u.kx -= u.face[0] * AT.recoil; u.ky -= u.face[1] * AT.recoil; }
@@ -120,7 +121,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
-          popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.04 + 0.05 * AT.pow); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
+          popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07 + 0.07 * AT.pow); hitConfirm(g, v, AT.pow * (u.hayPow || 1)); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
 
           shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250);
           if (hay) hayHit(g, u, v, dx / d, dy / d);
@@ -161,10 +162,13 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (u.rollT > 0) { u.rollT -= dt; u.mvx = u.face[0] * 540 * (u.spd || 1); u.mvy = u.face[1] * 540 * (u.spd || 1); u.dashT = Math.max(u.dashT, 0.06); if (u.rollT <= 0 && u.toy) u.toy.act = null; }
     if (u.scribT > 0) { u.scribT -= dt; u.scribNext = (u.scribNext || 0) - dt; if (u.scribNext <= 0) { u.scribNext = 0.045; addScribble(g, u); } }
     const kd = Math.exp(-(u.z > 0 ? 0.3 : kdec) * dt); u.kx *= kd; u.ky *= kd;
-    u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
-    if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
-      u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
-      if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+    if (g.pr) physRunDrive(g, u, dt);                                          // real physics bodies (physrun.js)
+    else {
+      u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
+      if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
+        u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
+        if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+      }
     }
   }
   pushOutOfCover(g);
@@ -176,7 +180,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d < 0.001) continue;
     const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
-    a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+    if (!g.pr) { a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov; }   // (with physics bodies the collision itself pushes them apart)
     const pa = (120 + (a.dashT > 0 ? 470 : 0)) * (a.dashT > 0 ? a.pow || 1 : 1) * kbOf(b), pb = (120 + (b.dashT > 0 ? 470 : 0)) * (b.dashT > 0 ? b.pow || 1 : 1) * kbOf(a);
     b.kx += nx * pa; b.ky += ny * pa; a.kx -= nx * pb; a.ky -= ny * pb;
     if (a.dashT > 0) b.lastHit = { u: a, t: T }; if (b.dashT > 0) a.lastHit = { u: b, t: T };
@@ -375,7 +379,7 @@ function addCover(g, list, y = 0) {
   }
 }
 function pushOutOfCover(g) {
-  if (!g.obstacles) return;
+  if (!g.obstacles || g.pr) return;
   for (const u of g.us) {
     if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.z > 50) continue;
     for (const o of g.obstacles) {
@@ -496,7 +500,7 @@ function drawLabels(g) {
     ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   introDraw(g); if (g.done) { loserGag(g); loserTick(g); }
-  sweepDraw(g); fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
+  flashDraw(g); sweepDraw(g); fxDraw(g); pickupDraw(g); clobberDraw(g); fallDraw(g); fallShowDraw(g); if (!PAUSE) ghostTick(g, 1 / 60); ghostDraw(g); replayDraw(g);
   g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
   for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc * (p.size || 1), p.col, 'center', 7); }
   for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / Math.max(3, 6 - (u.hold || 0))), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
@@ -1434,22 +1438,31 @@ MINIS.brawl = {
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch / swing (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const FW = 1260, FH = 690, CX = 640, CY = 385, FX = CX - FW / 2, FY = CY - FH / 2;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 21, sunPos: [5, 16, 9] });
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 15.5, 16.5], look: [0, -1.2, 3.4], shadowBox: 24, sunPos: [5, 16, 9] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], items: [], nextItem: 6, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 230 + (i % 2) * 80)));
     g.us.forEach(u => u.dashCd = 1.5);
     const fl = floorPlane(FW * S3, FH * S3, linerTexA()); world.scene.add(fl);
-    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
+    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -12));       // the floor is far below now: a real drop
     const wood = mat('#6a3f22', { r: 0.5, cc: 0.35, map: woodTex('#6a3f22', 'rgba(35,18,6,0.45)', [4, 1]) });
     mk(roundedBox(FW * S3 + 1.2, 2, 0.6, 0.15), wood, 0, 0.75, -FH * S3 / 2 - 0.3, world.scene);
     for (const sx of [-1, 1]) mk(roundedBox(0.6, 2, FH * S3 + 0.6, 0.15), wood, sx * (FW * S3 / 2 + 0.3), 0.75, 0, world.scene);
     mk(roundedBox(FW * S3 + 1.2, 0.35, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -0.2, FH * S3 / 2 + 0.25, world.scene);
     mk(roundedBox(FW * S3 + 1.2, 4, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -2.4, FH * S3 / 2 + 0.25, world.scene);
+    // the drawer sits high up in a tall cabinet
+    mk(roundedBox(FW * S3 + 1.6, 7.6, FH * S3 + 1.4, 0.2), wood, 0, -8.2, -0.1, world.scene);
+    // a bright trim along the open front edge, and two rails with open gaps between them
+    const trim = mat('#ffcf3a', { r: 0.3, cc: 1, em: '#ffb000', ei: 0.35 });
+    mk(roundedBox(FW * S3 + 1.0, 0.16, 0.3, 0.06), trim, 0, 0.04, FH * S3 / 2 + 0.1, world.scene);
+    const RAILS = [[-8.6, 3.2], [8.6, 3.2]];                      // [centre x, length] in world units
+    for (const [rx, rl] of RAILS) { mk(roundedBox(rl, 0.7, 0.32, 0.12), mat('#e8473f', { r: 0.35, cc: 0.9 }), rx, 0.35, FH * S3 / 2 + 0.05, world.scene); for (const px of [-rl / 2 + 0.2, rl / 2 - 0.2]) mk(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 10), mat('#ffcf3a', { m: 0.5, r: 0.3 }), rx + px, 0.35, FH * S3 / 2 + 0.05, world.scene); }
     addToys(g);
     g.edgeDist = u => FY + FH - u.y;
     addCover(g, [['spool', CX - 330, CY - 120, 55], ['box', CX + 320, CY + 60, 60], ['eraser', CX - 80, CY + 170, 55], ['cap', CX + 140, CY - 190, 50]]);
     addPhysProps(g, { kinds: ['dice', 'marble', 'button', 'crumb'], n: 10, y: 0, ...rectProps(CX, CY, FW / 2, FH / 2) });
+    { const hw = FW * S3 / 2, hd = FH * S3 / 2;                     // real physics: the drawer floor, its three walls and the two front rails
+      physRunInit(g, { colliders: [[0, -4, 0, hw, 4, hd], [0, 1, -hd - 0.3, hw + 0.6, 1.5, 0.3], [-hw - 0.3, 1, 0, 0.3, 1.5, hd + 0.6], [hw + 0.3, 1, 0, 0.3, 1.5, hd + 0.6], [-8.6, 0.35, hd + 0.05, 1.6, 0.35, 0.16], [8.6, 0.35, hd + 0.05, 1.6, 0.35, 0.16]] }); }
     const KINDS = {
       pen: { reach: 40, pow: 120, daze: 1.5, uses: 7, build: () => { const m = new THREE.Group(); mk(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 10), mat('#2a55d0', { cc: 1 }), 0, 0, 0, m); mk(new THREE.ConeGeometry(0.06, 0.2, 10), mat('#c9ccd1', { m: 1 }), 0, 0.75, 0, m); return m; } },
       ruler: { reach: 34, pow: 70, daze: 1, wide: true, uses: 7, build: () => { const m = new THREE.Group(); mk(roundedBox(0.22, 1.7, 0.04, 0.02), mat('#f2d34b', { cc: 0.6 }), 0, 0, 0, m); return m; } },

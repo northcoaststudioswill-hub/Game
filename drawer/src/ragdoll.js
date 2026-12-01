@@ -146,7 +146,7 @@ function physStep(world, dt) {
       if (ky) tb.force.y += (ky * (_tgt.y - tb.position.y) - c * tb.velocity.y + PH.GRAV * 0.6) * m;
     }
     // muscles: pull each segment's far end toward the animated pose; weak when floppy
-    const mus = rag.limp ? 14 : 90, damp = rag.limp ? 2.2 : 7;
+    const mus = rag.limp ? 14 : 60, damp = rag.limp ? 2.2 : 5;   // a bit looser when standing too: arms and legs swing and flop
     for (const S of rag.segs) {
       const L = S.L;
       for (const [b, len, target] of [[S.b1, L.l1, L.p1], [S.b2, L.l2, L.p2]]) {
@@ -163,7 +163,7 @@ function physStep(world, dt) {
     const t = rag.t, sc = rag.sc, ws = (rag.limp || rag.blend > 0) ? null : t.wob.scale;
     for (const S of rag.segs) { const A = S.L.A; S.c1.pivotA.set(A.x * (ws ? ws.x : 1) * sc, (A.y - rag.torsoY) * (ws ? ws.y : 1) * sc, A.z * (ws ? ws.z : 1) * sc); }
   }
-  let left = Math.min(dt, 1 / 20);
+  let left = Math.min(dt, SPEED > 1 ? 0.06 * SPEED : 1 / 20);     // (tests run the game faster: let the physics keep up)
   while (left > 1e-4) { const h = Math.min(PH.STEP, left); W.step(h); left -= h; for (const rag of world.physToys) { if (rag.pin) { rag.torso.position.set(rag.pin.x, rag.pin.y, rag.pin.z); rag.torso.quaternion.set(...rag.pin.q); } holdJoints(rag); } }
   for (const rag of world.physToys) physDraw(rag);
   propsStep(world, dt);

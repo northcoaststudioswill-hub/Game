@@ -852,3 +852,31 @@ Will: "Make sure their bodies can handle the unique animations and don't get dis
   - Arms only go into a punch pose when swinging a picked-up weapon.
 - **Battery's zap no longer freezes anyone.** It hits like a normal punch.
 - **Tests:** the limb test covers the 12 new attacks (all attached). The body stress test is clean (worst 0.019). The ragdoll test reads 0 in Brawl, Coaster Sumo and Fencing.
+
+## v4.0: real physics bodies (Drawer Brawl first)
+Will's playtest: edges unclear; toys felt like they did nothing and didn't respond to presses; stiff, not floppy; hits made toys teleport; collisions weren't fun.
+Card answers: real physics bodies; tall platforms, bright edge trim, rails in spots; instant attacker motion, big hit confirm, momentum movement, bump fights; unique movement and unique grab and throw per toy (next).
+- **Physics bodies (src/physrun.js):**
+  - In Drawer Brawl every toy is now a real physics body: a ball weighted by its Weight stat (heavy toys win collisions).
+  - You steer it with forces: it speeds up over a moment, skids to a stop, drifts in turns, and has almost no control in the air.
+  - Hits, throws, jumps and bumps launch it on real arcs, and it bounces off the walls, the props and other toys.
+  - The game rules still use u.x / u.y. Each frame the body's position is read in. Anything the rules move by hand (holds, ledges, respawns) is written back into the body.
+  - Held, hanging and out toys are parked.
+- **No more teleporting:** in a 2-minute test the fastest any toy moved fell from 75 to 17 units/s. The old 75 came from position jumps; now even the hardest hits travel on a believable path.
+- **Bump fights:**
+  - Running into each other is a real bouncy collision.
+  - A hard one (over 7 units/s) knocks the lighter toy over ("BONK!") and makes it drop whatever it's holding.
+- **You always see your press:** the attacker lurches forward the moment you press X, with a dust kick, hit or miss. Haymakers lurch further.
+- **Hit confirm:**
+  - The hit-stop is about twice as long.
+  - A white flash bursts on the toy that got hit, and it folds floppy for a moment (a short hit-stun).
+- **Momentum lean:** every toy's body tips with how it's speeding up, braking and turning.
+- **Looser limbs:** standing muscles are softer (60, was 90), so arms and legs swing and flop more.
+- **Drawer Brawl arena:**
+  - The drawer now sits high in a tall cabinet with the floor far below.
+  - A bright glowing trim runs along the open front edge.
+  - Two red rails guard parts of the front, leaving open gaps in the middle and at the ends.
+  - The camera is pulled back so the front edge is always in view.
+- **Fight rate:** 0.29 landed hits per game-second, against 0.20 before.
+- **Tests:** physics now keeps up when tests run the game faster.
+- **Next:** roll the physics bodies out to the other fighting and ring-out games (each needs its stage as colliders), then unique movement and unique grab and throw per toy.

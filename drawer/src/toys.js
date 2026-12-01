@@ -370,6 +370,8 @@ function toyTick(t, dt, s = {}) {
   // every body move happens HERE, before the arms and legs are attached, so they can never lag behind the body
   moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp); moodPose(t, s, dt, limp); stanceTick(t, s, dt, limp);
   if (t.rolling) s.air = true;
+  // momentum: the body tips with how it's speeding up, braking and turning (smoothed), so starts and stops have weight
+  if (!limp && t.acc) { t.accS = t.accS || new THREE.Vector3(); t.accS.lerp(t.acc, 0.15); const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa; t.wob.rotation.x += clamp(-fw * 0.01, -0.28, 0.28); t.wob.rotation.z += clamp(sd * 0.01, -0.22, 0.22); }
   actTick(t, dt); hitFxTick(t, dt); coinRollFinal(t);
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);

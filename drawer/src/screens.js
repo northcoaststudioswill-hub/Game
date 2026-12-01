@@ -89,7 +89,7 @@ function runMinigame(id, seats, label) {
         update(dt) {
           if (cd > 0) { cd -= dt; if (!TEST) g.introT = 3 - cd; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) { sfx('go'); g.introT = 99; announce('Go!', true); } return; }
           if (!g.done) {
-            g.update(dt);
+            g.update(dt); physRunPost(g);                                   // physics bodies follow anything the rules moved
             if (!g.final10 && g.limit > 15 && g.limit - g.t <= 10 && !g.done) { g.final10 = 1.6; MUS.rate = 1.2; announce('Final ten!', true); sfx('event'); }   // the last ten seconds
             if (g.done) announce('Finish!', true);
             return;

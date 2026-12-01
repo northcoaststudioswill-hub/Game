@@ -1,0 +1,115 @@
+// ---- v4.0: real physics bodies for the fighters (Drawer Brawl first) ----
+// Every toy is a real physics body: a heavy ball the player steers with forces. It speeds up and skids to a stop,
+// gets launched on arcs by hits and throws, bounces off walls, props and other toys, and falls off real edges.
+// The game rules still read and write u.x / u.y (pixels) like before: each frame the body's position is read into
+// them, and anything the rules move themselves (holds, ledges, respawns, walls) is written back into the body.
+const RUN_GROUP = 1024;
+const PRUN = { GZ: Math.sqrt(PH.GRAV / 34) };      // old jumps were in pixels with 1700 px/s² gravity: scale launches to match
+
+function physRunInit(g, o = {}) {
+  const W = physWorld(g.world), R = 0.48, top = o.top ?? 0;
+  const runMat = new CANNON.Material('runner'), arenaMat = new CANNON.Material('arena');
+  W.addContactMaterial(new CANNON.ContactMaterial(runMat, arenaMat, { friction: 0, restitution: 0.12 }));
+  W.addContactMaterial(new CANNON.ContactMaterial(runMat, runMat, { friction: 0, restitution: 0.55 }));    // toys bounce off each other
+  g.pr = { W, R, top, runMat, arenaMat, bumpT: new Map() };
+  const add = (shape, x, y, z, rot) => { const b = new CANNON.Body({ mass: 0, material: arenaMat, collisionFilterGroup: ARENA_GROUP, collisionFilterMask: RUN_GROUP | PROP_GROUP }); b.addShape(shape); b.position.set(x, y, z); if (rot) b.quaternion.setFromEuler(...rot); W.addBody(b); return b; };
+  g.pr.box = (cx, cy, cz, hx, hy, hz) => add(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), cx, cy, cz);
+  g.pr.cyl = (x, z, r, h, y0 = top) => add(new CANNON.Cylinder(r, r, h, 16), x, y0 + h / 2, z);
+  for (const c of o.colliders || []) g.pr.box(...c);
+  for (const ob of g.obstacles || []) g.pr.cyl((ob.x - g.CX) * S3, (ob.y - g.CY) * S3, ob.r * S3 * 0.9, 1.4);
+  for (const u of g.us) {
+    const w = (TRAITS[u.char] || [3, 3, 3, 3])[2], mass = 0.6 + 0.25 * w;                // Weight 1..5: heavy toys win collisions
+    const b = new CANNON.Body({ mass, material: runMat, fixedRotation: true, linearDamping: 0.02, collisionFilterGroup: RUN_GROUP, collisionFilterMask: RUN_GROUP | ARENA_GROUP | PROP_GROUP });
+    b.addShape(new CANNON.Sphere(R)); b.position.set((u.x - g.CX) * S3, top + R + 0.02, (u.y - g.CY) * S3); W.addBody(b);
+    b.u = u; u.pb = b; u._px = u.x; u._py = u.y;
+    b.addEventListener('collide', e => physRunBump(g, b, e));
+  }
+}
+// start of each runner's turn: where its body really is
+function physRunRead(g, u) {
+  const b = u.pb; if (!b || b.parked) return;
+  u.x = g.CX + b.position.x / S3; u.y = g.CY + b.position.z / S3;
+  u.z = Math.max(0, (b.position.y - g.pr.R - g.pr.top) / S3);
+  if (u.z < 3) u.z = 0;
+  u._px = u.x; u._py = u.y;
+}
+// the movement step: steer toward the wanted speed (quick on the ground, little control in the air), launches from u.vz
+function physRunDrive(g, u, dt) {
+  const b = u.pb, P = g.pr; if (!b || b.parked) return;
+  const ground = b.position.y - P.R - P.top < 0.06 && b.velocity.y < 1.5;
+  if (u.vz > 0) { b.velocity.y = Math.max(b.velocity.y, u.vz * S3 * PRUN.GZ); u.vz = 0; u.wasAir = true; }    // jumps, throws, pops
+  const wx = (u.mvx + u.kx) * S3, wz = (u.mvy + u.ky) * S3;
+  const vx = b.velocity.x, vz = b.velocity.z, sp = Math.hypot(wx, wz), cur = Math.hypot(vx, vz);
+  // momentum: speed up over a moment, skid to a stop, turn with a little drift; in the air, barely any control
+  const acc = ground ? (sp < cur * 0.6 ? 7 : 11) : 1.4;
+  b.velocity.x += (wx - vx) * Math.min(1, acc * dt); b.velocity.z += (wz - vz) * Math.min(1, acc * dt);
+  if (ground && cur > 4 && sp < 1) u.skidT = 0.25;
+  // landing (the same effects the old jump code had)
+  if (u.wasAir && ground && b.velocity.y <= 0.5) {
+    u.wasAir = false; const imp = -(u.lastVy || 0) / S3 / PRUN.GZ;
+    if (u.springLand) { u.springLand = false; springLand(g, u); }
+    if (u.toy) toySquash(u.toy, clamp(imp / 450, 0.6, 2));
+    if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; }
+    u.jumping = false; u.kicked = false;
+    if (imp > 420) { u.stun = Math.max(u.stun, 0.5); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3(b.position.x, P.top + 0.2, b.position.z), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); }
+    u.kx *= 0.4; u.ky *= 0.4;
+  }
+  if (!ground) u.wasAir = true;
+  u.lastVy = b.velocity.y;
+}
+// after the rules ran: anything they moved by hand goes into the body; held, hanging, out and frozen toys are parked
+function physRunPost(g) {
+  if (!g.pr) return;
+  for (const u of g.us) {
+    const b = u.pb; if (!b) continue;
+    const park = !u.alive || u.out >= 0 || u.falling || u.heldBy || u.hang > 0;
+    if (park) {
+      if (!b.parked) { b.parked = true; b.collisionResponse = false; b.type = CANNON.Body.KINEMATIC; b.updateMassProperties(); }
+      b.velocity.set(0, 0, 0);
+      b.position.set((u.x - g.CX) * S3, g.pr.top + g.pr.R + (u.heldBy ? (u.ko > 0 ? 2 : 1.15) : u.hang > 0 ? -1.2 : 0), (u.y - g.CY) * S3);
+      if (!u.alive || u.out >= 0) b.position.y = -60;
+      continue;
+    }
+    if (b.parked) {                                   // back in play (released, climbed up, respawned)
+      b.parked = false; b.collisionResponse = true; b.type = CANNON.Body.DYNAMIC; b.mass = 0.6 + 0.25 * (TRAITS[u.char] || [3, 3, 3])[2]; b.updateMassProperties();
+      b.position.set((u.x - g.CX) * S3, g.pr.top + g.pr.R + (u.vz > 0 ? 0.6 : 0.02), (u.y - g.CY) * S3); b.velocity.set(u.kx * S3, 0, u.ky * S3);
+      u._px = u.x; u._py = u.y; continue;
+    }
+    if (Math.abs(u.x - u._px) > 0.5 || Math.abs(u.y - u._py) > 0.5) { b.position.x = (u.x - g.CX) * S3; b.position.z = (u.y - g.CY) * S3; u._px = u.x; u._py = u.y; }
+  }
+}
+// bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
+function physRunBump(g, b, e) {
+  const o = e.body; if (!o.u || !b.u || g.done) return;
+  const u = b.u, v = o.u, key = u.seat < v.seat ? u.seat + '-' + v.seat : v.seat + '-' + u.seat;
+  if ((g.pr.bumpT.get(key) || 0) > g.t) return;
+  const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (rel < 4) return;
+  g.pr.bumpT.set(key, g.t + 0.35);
+  const lose = b.mass < o.mass ? u : o.mass < b.mass ? v : (Math.hypot(b.velocity.x, b.velocity.z) < Math.hypot(o.velocity.x, o.velocity.z) ? u : v), win = lose === u ? v : u;
+  const nx = lose.x - win.x, ny = lose.y - win.y, d = Math.hypot(nx, ny) || 1;
+  sfx('bump'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); meatHit(rel / 6);
+  for (const t of [u.toy, v.toy]) if (t) toySquash(t, 0.4 + rel * 0.05);
+  g.world.puffs.add(new THREE.Vector3((u.x + v.x) / 2 * S3 - g.CX * S3, g.pr.top + 0.6, (u.y + v.y) / 2 * S3 - g.CY * S3), { n: 6 + rel, col: '#fff6e0', size: 0.11, spread: 2 + rel * 0.2, up: 1.6 });
+  if (rel > 7 && !(lose.ko > 0)) {
+    lose.stun = Math.max(lose.stun, 0.45 + rel * 0.03); lose.knock = [nx / d, ny / d]; lose.lastHit = { u: win, t: T }; lose.vz = Math.max(lose.vz || 0, 120 + rel * 18);
+    popText(g, lose, pick(['BONK!', 'OOF!', 'WHUMP!']), '#fff2b0', 0.8); if (lose.holding) releaseHeld(lose, lose.holding, 80); crowd('ooh');
+  }
+}
+// what you see when you press: the attacker lurches forward right away, with a whoosh and a dust kick, hit or miss
+function attackLurch(g, u, k = 1) {
+  u.kx += u.face[0] * 230 * k; u.ky += u.face[1] * 230 * k;
+  fx3(g, u.x - u.face[0] * 20, u.y - u.face[1] * 20, 0.15, { n: 4, col: '#efe2c8', size: 0.09, spread: 1, up: 0.4, life: 0.4 });
+}
+// hit confirm: a white flash on the toy that got hit, and it folds for a moment (its ragdoll goes floppy)
+function hitConfirm(g, v, pow) {
+  window.__hits = (window.__hits || 0) + 1;
+  v.flashT = 0.12; v.stun = Math.max(v.stun, 0.18 + 0.1 * pow);
+}
+function flashDraw(g) {
+  for (const u of g.us) {
+    if (!(u.flashT > 0) || !u.toy) continue; u.flashT -= 1 / 60;
+    const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 0.8, q.z)), r = 70 * (u.r / 24);
+    ctx.save(); const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.5, 'rgba(255,255,240,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = Math.min(1, u.flashT / 0.06); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
