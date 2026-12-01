@@ -120,11 +120,42 @@
     var pelvisOff = wp(B.Pelvis, new T.Vector3()).sub(wp(N.pelvis, new T.Vector3())); var pelvisRest = B.Pelvis.position.clone();
     // hide the procedural body (it keeps driving), keep its ring
     fig.traverse(function (o) { if (o.isMesh && o !== av.mesh && !isIn(o, cont)) { o.visible = false; o.userData.nhHidden = true; } });
-    var st = { sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
+    // the night on this body: its own materials (sharing the textures) carry soot, oil and wet, and the passenger's
+    // own skin tone (the base body's measured skin colour taken to theirs)
+    var U = { uWear: { value: new T.Vector4(0, 0, 0, 0) }, uTone: { value: new T.Vector3(1, 1, 1) }, uSkinLo: { value: 0.02 } };
+    if (m._skin != null && M_SKIN(A)) { var tc = new T.Color(m._skin), bs = A.meta.skin; U.uSkinLo.value = 0.5 * Math.pow(Math.max(bs[0], bs[1], bs[2]), 2.2); ['r', 'g', 'b'].forEach(function (c, i) { U.uTone.value.setComponent(i, Math.max(0.25, Math.min(1.8, tc[c] / Math.max(0.004, Math.pow(bs[i], 2.2))))); }); }
+    av.mesh.material = [].concat(av.mesh.material).map(function (mt) { var c = mt.clone(); c.onBeforeCompile = function (sh) { sh.uniforms.uWear = U.uWear; sh.uniforms.uTone = U.uTone; sh.uniforms.uSkinLo = U.uSkinLo;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uWear; uniform vec3 uTone; uniform float uSkinLo;').replace('#include <map_fragment>', '#include <map_fragment>\n' + WEAR_GLSL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.55 * uWear.y;'); };
+      c.customProgramCacheKey = function () { return 'nhav' + (c.transparent ? 't' : ''); }; return c; });
+    var st = { U: U, sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
     var base = T.Object3D.prototype.updateMatrixWorld;
     st.on = true; cont.updateMatrixWorld = function (force) { if (st.on) drive(st); return base.call(this, force); };
     m.avatar = st;
     return st;
+  }
+  function M_SKIN(A) { return A.meta && A.meta.skin; }
+  var WEAR_GLSL = [
+    '#ifdef USE_MAP',
+    'vec3 wc = diffuseColor.rgb; float wmx = max(wc.r, max(wc.g, wc.b)), wmn = min(wc.r, min(wc.g, wc.b)), wsat = (wmx - wmn) / max(wmx, 1e-3);',
+    'float wskin = step(wc.b, wc.g) * step(wc.g, wc.r) * smoothstep(0.12, 0.25, wsat) * (1.0 - smoothstep(0.66, 0.8, wsat)) * smoothstep(uSkinLo, uSkinLo * 1.5, wmx);',
+    'diffuseColor.rgb = mix(wc, wc * uTone, wskin);',
+    'float wn = fract(sin(dot(floor(vUv * 52.0), vec2(12.9898, 78.233))) * 43758.5453), wn2 = fract(sin(dot(floor(vUv * 11.0), vec2(39.3, 11.1))) * 1531.7);',
+    'float wsm = smoothstep(0.3, 0.95, wn2 * 0.75 + wn * 0.25);',
+    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008, 0.006, 0.005), clamp((uWear.x * 0.85 + uWear.z * 0.6) * wsm, 0.0, 0.85));',
+    'diffuseColor.rgb *= 1.0 - 0.38 * uWear.y;',
+    '#endif'].join('\n');
+  // soot, wet, oil from the page (0..1 each)
+  function wear(m, soot, wet, oil) { var st = m.avatar; if (!st) return; st.U.uWear.value.set(soot || 0, wet || 0, oil || 0, 0); }
+  // a cut on the face: a decal on the head bone, over the brow or the cheek, facing out of the face
+  function cut(m, where, tex) {
+    var st = m.avatar; if (!st || !tex) return null; var B = st.av.bones, H = B.Head, LE = B.LEye || B.Head, RE = B.REye || B.Head; if (!H) return null;
+    H.updateWorldMatrix(true, false); var eyeL = LE.getWorldPosition(new T.Vector3()), eyeR = RE.getWorldPosition(new T.Vector3()), mid = eyeL.clone().add(eyeR).multiplyScalar(0.5), hp = H.getWorldPosition(new T.Vector3());
+    var fwd = mid.clone().sub(hp); fwd.y = 0; fwd.normalize(); var eyeD = eyeL.distanceTo(eyeR);
+    var at = (where === 'cheek' ? eyeR.clone().add(new T.Vector3(0, -eyeD * 0.9, 0)) : eyeL.clone().add(new T.Vector3(0, eyeD * 0.75, 0))).add(fwd.clone().multiplyScalar(eyeD * 0.6));
+    var mt = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), d = new T.Mesh(new T.PlaneGeometry(eyeD * 1.1, eyeD * 0.9), mt);
+    H.add(d); var inv = new T.Matrix4().copy(H.matrixWorld).invert(); d.position.copy(at.applyMatrix4(inv)); var look = at.clone().add(fwd).applyMatrix4(new T.Matrix4().copy(H.matrixWorld)); d.lookAt(look);
+    var wq0 = new T.Quaternion(); d.getWorldQuaternion(wq0); var target = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), fwd); d.quaternion.premultiply(wq0.invert()).premultiply(target); d.quaternion.copy(new T.Quaternion().copy(H.getWorldQuaternion(new T.Quaternion())).invert().multiply(target));
+    return d;
   }
   function isIn(o, p) { for (var x = o; x; x = x.parent) if (x === p) return true; return false; }
   var wpPel = new T.Vector3(), wpPel2 = new T.Vector3(), invM = new T.Matrix4();
@@ -205,5 +236,5 @@
   }
   // swap between the realistic body and the light procedural one (for people far from the camera)
   function setOn(m, on) { var st = m.avatar; if (!st || st.on === on) return; st.on = on; st.cont.visible = on; m.fig.traverse(function (o) { if (o.userData.nhHidden) o.visible = !on; }); }
-  root.NH_AVATAR = { attach: attach, build: build, setOn: setOn };
+  root.NH_AVATAR = { attach: attach, build: build, setOn: setOn, wear: wear, cut: cut };
 })(typeof window !== 'undefined' ? window : this);

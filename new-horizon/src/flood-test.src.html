@@ -810,7 +810,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var WH = D.wallH || D.H; m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, WH / 2, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0], WH, b[3] - b[1])); inst.setMatrixAt(i, m4);
       m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, 0.06, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0] + 0.02, 0.12, b[3] - b[1] + 0.02)); trim.setMatrixAt(i, m4);
     });
-    inst.castShadow = true; inst.receiveShadow = true; g.add(inst); g.add(trim);
+    inst.castShadow = true; inst.receiveShadow = true; g.add(inst); g.add(trim); D.WIM = { layers: [[inst, 0], [trim, 0]], stileOf: {} };
     if (!D.open) {
       var lux = k === 'B' || k === 'C', WH2 = D.wallH || D.H, wy = lux ? 0.85 : 0.7;
       var wain = new THREE.InstancedMesh(BOX, mat(k === 'E' ? 0x4A4E54 : (lux ? 0x4A2C1C : 0x6A5E4E)), D.walls.length), rail = new THREE.InstancedMesh(BOX, mat(k === 'E' ? 0x8A8E94 : 0xB08A3A), D.walls.length * (lux ? 2 : 1));
@@ -820,12 +820,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m4.compose(new THREE.Vector3(cx, wy + 0.025, cz), q, new THREE.Vector3(sx + 0.03, 0.05, sz + 0.03)); rail.setMatrixAt(i, m4);
         if (lux) { m4.compose(new THREE.Vector3(cx, WH2 - 0.05, cz), q, new THREE.Vector3(sx + 0.04, 0.1, sz + 0.04)); rail.setMatrixAt(D.walls.length + i, m4); }
       });
-      wain.receiveShadow = true; g.add(wain); g.add(rail);
+      wain.receiveShadow = true; g.add(wain); g.add(rail); D.WIM.layers.push([wain, 0], [rail, 0]); if (lux) D.WIM.layers.push([rail, D.walls.length]);
       // raised panelling: stiles every 0.95 m between the dado rail and the cornice
-      var stl = []; D.walls.forEach(function (b) { var lx = b[2] - b[0], lz = b[3] - b[1], ax = lx > lz, L = Math.max(lx, lz); for (var u = 0.45; u < L - 0.2; u += 0.95) stl.push([ax ? b[0] + u : (b[0] + b[2]) / 2, ax ? (b[1] + b[3]) / 2 : b[1] + u, ax, ax ? lz : lx]); });
+      var stl = []; D.walls.forEach(function (b, wi) { var lx = b[2] - b[0], lz = b[3] - b[1], ax = lx > lz, L = Math.max(lx, lz); for (var u = 0.45; u < L - 0.2; u += 0.95) { (D.WIM.stileOf[wi] = D.WIM.stileOf[wi] || []).push(stl.length); stl.push([ax ? b[0] + u : (b[0] + b[2]) / 2, ax ? (b[1] + b[3]) / 2 : b[1] + u, ax, ax ? lz : lx]); } });
       var stH = WH2 - wy - 0.18, stiles = new THREE.InstancedMesh(BOX, mat(k === 'E' ? 0x5A5E64 : (lux ? 0xC2B08E : 0x9A8E78)), Math.max(1, stl.length));
-      stl.forEach(function (st, i) { m4.compose(new THREE.Vector3(st[0], wy + 0.06 + stH / 2, st[1]), q, new THREE.Vector3(st[2] ? 0.06 : st[3] + 0.03, stH, st[2] ? st[3] + 0.03 : 0.06)); stiles.setMatrixAt(i, m4); }); stiles.count = stl.length; g.add(stiles);
-      if (lux) { var mid = new THREE.InstancedMesh(BOX, mat(0xC2B08E), D.walls.length); D.walls.forEach(function (b, i) { m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, WH2 - 0.32, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0] + 0.03, 0.035, b[3] - b[1] + 0.03)); mid.setMatrixAt(i, m4); }); g.add(mid); }
+      stl.forEach(function (st, i) { m4.compose(new THREE.Vector3(st[0], wy + 0.06 + stH / 2, st[1]), q, new THREE.Vector3(st[2] ? 0.06 : st[3] + 0.03, stH, st[2] ? st[3] + 0.03 : 0.06)); stiles.setMatrixAt(i, m4); }); stiles.count = stl.length; g.add(stiles); D.WIM.stiles = stiles;
+      if (lux) { var mid = new THREE.InstancedMesh(BOX, mat(0xC2B08E), D.walls.length); D.walls.forEach(function (b, i) { m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, WH2 - 0.32, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0] + 0.03, 0.035, b[3] - b[1] + 0.03)); mid.setMatrixAt(i, m4); }); g.add(mid); D.WIM.layers.push([mid, 0]); }
     }
     D.glass.forEach(function (b) {
       if (D.open) { box(g, b[0], b[1], b[2], b[3], 0, 0.1, 0xC79A3E, false); box(g, b[0], b[1], b[2], b[3], 0.95, 0.08, 0xE8E0CC, false); box(g, b[0] + 0.02, b[1] + 0.02, b[2] - 0.02, b[3] - 0.02, 0, 1.0, 0xC79A3E, false, { transparent: true, opacity: 0.25 }); return; }
@@ -1657,7 +1657,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.lurch = 0; G.lurchT = null; G.helpLog = [];
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
-    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); placeProps(); placeBombs(); nightSetup(); placeAirs(); applyDiff(); crowdAttach(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
+    placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); blastReset(); placeProps(); placeBombs(); nightSetup(); placeAirs(); applyDiff(); crowdAttach(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
     if (TUT) setupDrill();
     else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -2645,7 +2645,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (outD > 1.9 && Math.random() < dt * 0.05) burstCabin(cd, false);
     });
     ORDER.forEach(function (k) { var U = DECKS[k].holdU; if (!U) return; for (var j = hi[k] || 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); });
-    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); bombsTick(dt); nightTick(dt); inflowTick(dt); airsTick(dt); if ((G.lodT = (G.lodT || 0) - dt) <= 0) { G.lodT = 0.4; crowdLod(); } directorTick(dt); jetsTick(dt); ceilingTick(dt);
+    rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); bombsTick(dt); blastFireTick(dt); nightTick(dt); inflowTick(dt); airsTick(dt); if ((G.lodT = (G.lodT || 0) - dt) <= 0) { G.lodT = 0.4; crowdLod(); } directorTick(dt); jetsTick(dt); ceilingTick(dt);
   }
   // ---- the rising room
   function rrTick(dt) {
@@ -3226,10 +3226,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var fx = [];
     if (b.well) fx.push('stair'); var hull = b.z < 4 || b.z > 16 || b.dk === 'E' || b.dk === 'D'; if (hull) fx.push('breach');
     if (G.doors.some(function (dr) { return dr.dk === b.dk && Math.abs(dr.x - b.x) < 9; })) fx.push('door');
+    if (Math.random() < 0.45) fx.push('fire'); if (Math.random() < 0.5) fx.push('wall');
     fx.push('wreck');
     fx.forEach(function (k) {
       if (k === 'stair') { var st = STAIRS.filter(function (s) { return s.id === b.well.id; })[0]; if (st) { st.jammedOn = st.jammedOn || {}; st.jammedOn[b.dk] = true; jamWellAt(b.well, b.dk); if (here) think('The stairs. It took the stairs.', true); } }
       if (k === 'breach') { var lvl = 1.6 + Math.random() * 1.2; addPool({ dk: b.dk, x0: b.x - 4, z0: Math.max(0.6, b.z - 3.5), x1: b.x + 4, z1: Math.min(19.4, b.z + 3.5), mode: 'fill', lvl: 0.2, kind: 'breach', target: lvl }); WX.flows.push({ dk: b.dk, x: b.x, z: b.z, radial: 2.2, r: 4.5, life: 30 }); }
+      if (k === 'fire') blastFire(b.dk, b.x + (Math.random() - 0.5), b.z + (Math.random() - 0.5));
+      if (k === 'wall' && blowWall(b.dk, b.x, b.z) && here && d < 12) think('It blew the wall out. There\'s a way through now.', true);
       if (k === 'door') { G.doors.forEach(function (dr) { if (dr.dk === b.dk && Math.abs(dr.x - b.x) < 9 && !dr.stuck) { dr.stuck = true; dr.cowardT = 9999; blockRect(dr.dk, dr.x - 0.15, dr.z0, dr.x + 0.15, dr.z1, dr.tag); } }); }
       if (k === 'wreck') { var vv = { dk: b.dk, x0: b.x + 1.2, x1: b.x + 2.1, z0: b.z - 1.0, z1: b.z + 1.0, vault: true }; var probe = { x: (vv.x0 + vv.x1) / 2, z: b.z, r: 0.5, deck: b.dk }; collide(probe); vv.x0 = probe.x - 0.45; vv.x1 = probe.x + 0.45; G.vaults.push(vv); G.extra[b.dk].push(vv);
         var heap = new THREE.Group(); for (var h = 0; h < 6; h++) { var p2 = new THREE.Mesh(BOX, mat([0x3A3A3E, 0x5A4A3A, 0x2A2420][h % 3])); p2.scale.set(0.4 + Math.random() * 0.6, 0.06 + Math.random() * 0.12, 0.6 + Math.random() * 1.2); p2.position.set((Math.random() - 0.5) * 0.7, 0.05 + h * 0.06, (Math.random() - 0.5) * 1.4); p2.rotation.set(Math.random() * 0.4, Math.random() * 3, Math.random() * 0.5); heap.add(p2); } heap.position.set(probe.x, 0, b.z); D.group.add(heap); b.heap = heap; }
@@ -3359,7 +3362,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function crowdAttach() {
     if (!window.NH_CROWD_DATA || !G || !window.NH_AVATAR) return; window.NH_AVATARS = window.NH_AVATARS || {};
     Object.keys(NH_CROWD_DATA).forEach(function (k) { if (!NH_AVATARS[k]) NH_AVATARS[k] = NH_CROWD_DATA[k]; });
-    var i = 0; G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; i++; setTimeout(function () { if (!e.m.avatar) try { NH_AVATAR.attach(e.m, NH_AVATARS[b]); NH_AVATAR.setOn(e.m, false); } catch (err) {} }, i * 30); });
+    var i = 0; G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; i++; setTimeout(function () { if (!e.m.avatar) try { e.m._skin = e.skin; NH_AVATAR.attach(e.m, NH_AVATARS[b]); NH_AVATAR.setOn(e.m, false); } catch (err) {} }, i * 30); });
   }
   window.NH_CROWD_READY = function () { crowdAttach(); };
   // near: realistic; far: light. Fewer of them on the lower graphics tiers.
@@ -3367,6 +3370,47 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!G || !window.NH_AVATAR) return; var E = G.ezra, R = [7, 11, 16, 24][NH_GFX.tier] || 11, n = 0, cap = [6, 10, 16, 30][NH_GFX.tier] || 10;
     G.ents.map(function (e) { return [e, e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 99]; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (pr) {
       var e = pr[0]; if (!e.m.avatar || e.family) return; var want = pr[1] < (e.m.avatar.on ? R + 2 : R) && n < cap && alive(e); if (want) n++; NH_AVATAR.setOn(e.m, want); });
+  }
+
+
+  // ---- what else a blast can do: start a fire, or blow a hole through a wall into the next room
+  var BLAST_FIRES = [], WALL_HOLES = [];
+  function blastFire(dk, x, z) {
+    var D = DECKS[dk], g = new THREE.Group(), fl = []; for (var i = 0; i < 7; i++) { var c = new THREE.Mesh(new THREE.ConeGeometry(0.18 + Math.random() * 0.18, 0.7 + Math.random() * 0.7, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xFF8A2A : 0xFFC04A, transparent: true, opacity: 0.85, depthWrite: false })); c.position.set((Math.random() - 0.5) * 1.6, 0.4, (Math.random() - 0.5) * 1.6); g.add(c); fl.push(c); }
+    var light = new THREE.PointLight(0xFF7A2A, 2.2, 7, 2); light.position.y = 0.9; g.add(light);
+    g.position.set(x, 0, z); D.group.add(g); var tag = 95 + BLAST_FIRES.length, c0 = blockRect(dk, x - 0.9, z - 0.9, x + 0.9, z + 0.9, tag);
+    BLAST_FIRES.push({ dk: dk, x: x, z: z, g: g, fl: fl, light: light, t: 0, life: 70 + Math.random() * 40, tag: tag }); recomputeFlows();
+  }
+  function blastFireTick(dt) {
+    var E = G.ezra; for (var i = BLAST_FIRES.length - 1; i >= 0; i--) { var F = BLAST_FIRES[i], d = depthAt(F.dk, F.x, G.t, F.z); F.t += dt * (d > 0.4 ? 8 : 1);
+      var k = Math.max(0, 1 - Math.max(0, F.t - F.life + 8) / 8); F.fl.forEach(function (c, j) { c.scale.set(k, k * (0.8 + Math.sin(G.t * 40 + j * 2) * 0.3), k); }); F.light.intensity = 2.2 * k * (0.8 + Math.random() * 0.4);
+      if (F.dk === E.deck && Math.random() < dt * 4) sparks(F.dk, F.x + (Math.random() - 0.5), F.z + (Math.random() - 0.5), 3);
+      if (F.dk === E.deck && Math.hypot(E.x - F.x, E.z - F.z) < 1.25 && !E.m.rd && k > 0.3) { E.soot = Math.min(1, (E.soot || 0) + dt * 0.4); if ((G.burnT = (G.burnT || 0) - dt) <= 0) { G.burnT = 1.5; E.x += (E.x - F.x) * 0.8; E.z += (E.z - F.z) * 0.8; collide(E); G.shake = Math.max(G.shake, 0.4); G.breath = Math.max(0.2, G.breath - 0.1); think(['Hot- HOT. Back. Get back.', 'The fire. Go round it.'][Math.floor(Math.random() * 2)], true); } }
+      if (k <= 0) { if (F.g.parent) F.g.parent.remove(F.g); unblock(F.dk, F.tag); recomputeFlows(); BLAST_FIRES.splice(i, 1); } }
+  }
+  function blowWall(dk, x, z) {
+    var D = DECKS[dk], best = -1, bd = 3.2; D.walls.forEach(function (b, i) { var lx = b[2] - b[0], lz = b[3] - b[1]; if (Math.max(lx, lz) < 1.8) return; var cz = (b[1] + b[3]) / 2, cx = (b[0] + b[2]) / 2; if (lx > lz && (cz < 3.3 || cz > 16.7)) return; if (lx <= lz && (cx < 4.6 || cx > 87.4)) return;
+      var px = Math.max(b[0], Math.min(x, b[2])), pz = Math.max(b[1], Math.min(z, b[3])), d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = i; } });
+    if (best < 0 || !D.WIM) return false; var b = D.walls[best], ax = b[2] - b[0] > b[3] - b[1], a0 = ax ? b[0] : b[1], a1 = ax ? b[2] : b[3], c = Math.max(a0 + 0.8, Math.min(a1 - 0.8, ax ? x : z)), g0 = c - 0.75, g1 = c + 0.75;
+    // hide the whole run in every layer, then rebuild what's left either side of the hole
+    var zero = new THREE.Matrix4().makeScale(0, 0, 0), saved = [];
+    D.WIM.layers.forEach(function (L) { var mm = new THREE.Matrix4(); L[0].getMatrixAt(L[1] + best, mm); saved.push([L[0], L[1] + best, mm]); L[0].setMatrixAt(L[1] + best, zero); L[0].instanceMatrix.needsUpdate = true; });
+    (D.WIM.stileOf[best] || []).forEach(function (si) { if (!D.WIM.stiles) return; var mm = new THREE.Matrix4(); D.WIM.stiles.getMatrixAt(si, mm); saved.push([D.WIM.stiles, si, mm]); D.WIM.stiles.setMatrixAt(si, zero); D.WIM.stiles.instanceMatrix.needsUpdate = true; });
+    var col = D.wallC || (dk === 'D' ? 0xB8AE98 : 0xD9CCB0), H = D.wallH || D.H, parts = [];
+    if (g0 - a0 > 0.05) parts.push(ax ? [a0, b[1], g0, b[3]] : [b[0], a0, b[2], g0]); if (a1 - g1 > 0.05) parts.push(ax ? [g1, b[1], a1, b[3]] : [b[0], g1, b[2], a1]);
+    var hold = new THREE.Group(); D.group.add(hold); parts.forEach(function (q) { box(hold, q[0], q[1], q[2], q[3], 0, H, col, true); });
+    // a jagged lip around the hole
+    for (var i = 0; i < 6; i++) { var sh = new THREE.Mesh(BOX, mat(col)); sh.scale.set(ax ? 0.2 + Math.random() * 0.3 : 0.12, 0.15 + Math.random() * 0.4, ax ? 0.12 : 0.2 + Math.random() * 0.3); var at = g0 + Math.random() * (g1 - g0); sh.position.set(ax ? at : (b[0] + b[2]) / 2, Math.random() < 0.5 ? 0.1 + Math.random() * 0.3 : H - 0.2 - Math.random() * 0.4, ax ? (b[1] + b[3]) / 2 : at); sh.rotation.set(Math.random(), Math.random(), Math.random()); hold.add(sh); }
+    // colliders and the walking grid follow
+    var ci = D.coll.findIndex(function (cc) { return Math.abs(cc.x0 - b[0]) < 1e-6 && Math.abs(cc.z0 - b[1]) < 1e-6 && Math.abs(cc.x1 - b[2]) < 1e-6 && Math.abs(cc.z1 - b[3]) < 1e-6; }); if (ci >= 0) D.coll.splice(ci, 1); parts.forEach(function (q) { D.coll.push({ x0: q[0], z0: q[1], x1: q[2], z1: q[3] }); });
+    var cells = []; for (var u = g0; u < g1; u += CS) { if (ax) { var j = Math.round((b[1] + b[3]) / 2 / CS) - 1, ii = Math.floor(u / CS); if (j >= 0 && j < GH - 1) { cells.push(['h', ii + j * GW, D.hW[ii + j * GW]]); D.hW[ii + j * GW] = 0; } } else { var li = Math.round((b[0] + b[2]) / 2 / CS) - 1, p2 = Math.floor(u / CS); if (li >= 0 && li < GW - 1) { cells.push(['v', li + p2 * (GW - 1), D.vW[li + p2 * (GW - 1)]]); D.vW[li + p2 * (GW - 1)] = 0; } } }
+    WALL_HOLES.push({ dk: dk, best: best, b: b.slice(), hold: hold, parts: parts, saved: saved, cells: cells }); recomputeFlows(); return true;
+  }
+  // a new night puts every wall back
+  function blastReset() {
+    BLAST_FIRES.forEach(function (F) { if (F.g.parent) F.g.parent.remove(F.g); }); BLAST_FIRES = [];
+    WALL_HOLES.forEach(function (W) { var D = DECKS[W.dk], b = W.b; if (W.hold.parent) W.hold.parent.remove(W.hold); W.parts.forEach(function (q) { var i = D.coll.findIndex(function (cc) { return cc.x0 === q[0] && cc.z0 === q[1] && cc.x1 === q[2] && cc.z1 === q[3]; }); if (i >= 0) D.coll.splice(i, 1); }); D.coll.push({ x0: b[0], z0: b[1], x1: b[2], z1: b[3] });
+      W.saved.forEach(function (sv) { sv[0].setMatrixAt(sv[1], sv[2]); sv[0].instanceMatrix.needsUpdate = true; }); W.cells.forEach(function (c) { (c[0] === 'h' ? D.hW : D.vW)[c[1]] = c[2]; }); }); WALL_HOLES = [];
   }
 
   // ================= CALLS FOR HELP: constant pressure =================

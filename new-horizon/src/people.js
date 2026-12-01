@@ -433,6 +433,7 @@
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
     var res = { fringe: fringe, grime0: o.grime0 || 0, cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6, build: bn, stoop: B.stoop };
     // a realistic body over the rig, where one exists for this character (NH_AVATAR, Rocketbox)
+    res._skin = o.avatar && o.skin != null && AVS_TONE(o) ? o.skin : null;
     var AVS = root.NH_AVATARS, avId = o.avatar || o.id; if (AVS && root.NH_AVATAR && AVS[avId] && o.avatar !== false) { try { root.NH_AVATAR.attach(res, AVS[avId]); } catch (e) { if (root.console) console.warn('avatar', e); } }
     return res;
   }
@@ -663,9 +664,10 @@
     JOINTS.forEach(function (j) { var o = m[j], r = s[j]; if (!o || !r) return; if (!r[3]) { r[3] = true; return; } o.rotation.x = r[0] + (o.rotation.x - r[0]) * k; o.rotation.y = r[1] + (o.rotation.y - r[1]) * k; o.rotation.z = r[2] + (o.rotation.z - r[2]) * k; });
   }
   function turn(m, target, dt) { var cur = m.fig.rotation.y, d = Math.atan2(Math.sin(target - cur), Math.cos(target - cur)); m.fig.rotation.y = cur + d * Math.min(1, dt * 10); }
+  function AVS_TONE(o) { return !(o.id === 'ezra' || o.id === 'noor' || o.id === 'ila'); }
   function wet(m, level, dt) {
     m.wetK = Math.max(level > (m.wetK || 0) ? level : 0, (m.wetK || 0) - dt * 0.004);
-    var k = m.wetK; if (k < 0.02 && !m._wetMats) return;
+    var k = m.wetK; if (m.avatar && root.NH_AVATAR) root.NH_AVATAR.wear(m, m.soot || 0, k, m.oil || 0); if (k < 0.02 && !m._wetMats) return;
     var key = Math.round(k * 25); if (key !== m._wetKey) { m._wetKey = key; tint(m); }
     m.cloths && m.cloths.forEach(function (c) { if (c.p && c.p.rotation) c.p.rotation.x *= 1 - 0.5 * k; });
     if (m.fringe) m.fringe.scale.y = 1 - 0.35 * k;
@@ -695,7 +697,8 @@
   function wear(m, soot, oil) {
     soot = Math.max(0, Math.min(1, soot)); oil = Math.max(0, Math.min(1, oil + (m.grime0 || 0)));
     var key = Math.round(soot * 20) + '/' + Math.round(oil * 20); if (key === m._wearKey) return; m._wearKey = key; m.soot = soot; m.oil = oil;
-    if ((soot > 0.05 || oil > 0.1) && !m._smudge && m.head) m._smudge = [decal(m.head, 'smudge', 0.01, 0.055, 0.097, 0.09, 0.05), decal(m.head, 'smudge', -0.05, -0.035, 0.084, 0.06, 0.05, -0.5), decal(m.head, 'smudge', 0.052, -0.03, 0.083, 0.05, 0.045, 0.5), decal(m.chest || m.torso, 'smudge', 0.03, 0.02, 0.118, 0.15, 0.17)];
+    if (m.avatar && root.NH_AVATAR) root.NH_AVATAR.wear(m, soot, m.wetK || 0, oil);
+    if ((soot > 0.05 || oil > 0.1) && !m._smudge && m.head && !m.avatar) m._smudge = [decal(m.head, 'smudge', 0.01, 0.055, 0.097, 0.09, 0.05), decal(m.head, 'smudge', -0.05, -0.035, 0.084, 0.06, 0.05, -0.5), decal(m.head, 'smudge', 0.052, -0.03, 0.083, 0.05, 0.045, 0.5), decal(m.chest || m.torso, 'smudge', 0.03, 0.02, 0.118, 0.15, 0.17)];
     if (m._smudge) m._smudge.forEach(function (d, i) { d.material.opacity = Math.min(0.85, (i < 3 ? soot + oil * 0.4 : Math.max(soot, oil)) * 0.9); });
     tint(m);
   }
@@ -704,7 +707,9 @@
   function cut(m, where) {
     m.cuts = m.cuts || []; if (m.cuts.length >= 4) return;
     var spec = where ? CUTS.filter(function (c) { return c[0] === where; })[0] : CUTS[m.cuts.length % CUTS.length]; if (!spec) return;
+    if (spec[0] === 'shirt' && m.avatar) { m.grime0 = Math.min(0.6, (m.grime0 || 0) + 0.25); return; }
     if (spec[0] === 'shirt') { var st = decal(m.chest || m.torso, 'stain', spec[1], spec[2], spec[3], spec[4], spec[5]); st.material.opacity = 0.85; m.cuts.push(st); return; }
+    if (m.avatar && root.NH_AVATAR) { var ad = root.NH_AVATAR.cut(m, spec[0], wearTex('cut')); if (ad) m.cuts.push(ad); return; }
     if (!m.head) return; var d = decal(m.head, 'cut', spec[1], spec[2], spec[3], spec[4], spec[5], spec[6], spec[7]); d.material.opacity = 0.95; m.cuts.push(d);
   }
   // exhaustion 0..1: shoulders and head drop, the back rounds, breathing gets heavy and fast
