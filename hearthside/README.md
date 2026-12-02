@@ -222,3 +222,13 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **The hangout** (the sign by the gate): umbrella table, hammock, cooler (a soda a day), tiki torches, foosball table, ping pong table, a sandbox for Ruby, a dog ramp.
 - **Fight night at Marcus's**: use his TV when he's home, BET ON THE FIGHT WITH MARCUS. He tells you who he's got before you pick. Then you watch him, not the TV, and work out who won from how he reacts. Bet with him or against him.
 - **The lawn grows about once a week** now, and Ranger will tell you about it: once a week, that's the rule.
+
+## Erin's angle
+
+- **Play as Erin** in single player: pick her when you start a new save, or use the pause menu's SWITCH CHARACTER any time. In two-player, player 2 is Erin.
+- **When you play Erin by yourself, Will is a neighbor**: his own day (the desk in the morning, the yard, the couch at night, bed after midnight), his own lines, and his own meet card and wants.
+- **Her first morning** is hers: she's up first, Will isn't, Louie very much is.
+- **The crew talks to her differently**, and she roasts them back (HR is her).
+- **FaceTimes ring for whoever they're for**: Marcus calls Erin sometimes ("I need a real opinion. From an adult."), Mama's rants usually go to Erin, and in split screen the call shows on her half for her to answer.
+- **Louie follows whoever fed him or called him last.**
+- **Her own scenes**: the HR meeting about the tulips, talking to her flowers, catching Louie begging at a full bowl, coffee with Mama and a plan for the roommate, playtesting Will's game, and a book about a guy who doesn't know he's in one.

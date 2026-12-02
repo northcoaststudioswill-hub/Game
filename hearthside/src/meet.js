@@ -9,6 +9,7 @@
    Erin's scene plays the first morning, so you always know where to start.
    ===================================================================== */
 const WANTS={};
+const meetIds=()=>Object.keys(MEET).filter(id=>id!=='WILL'||(typeof heroErin==='function'&&heroErin()));
 function addWant(id,t,done,hint){(WANTS[id]||(WANTS[id]=[])).push({t,done,hint});}
 const MEET={
  ERIN:{sub:"WILL'S PARTNER. GARDENER. READER. WILL ROAST YOU, LOVINGLY.",
@@ -45,7 +46,7 @@ addWant('RANGER','Pet a sprout',()=>st('sproutPets')>=1,'THE MEADOW, OR BY THE L
 addWant('THORNBACK','Visit him at night',()=>st('thornNight')>=1,'THE LANTERN, AFTER 5 PM');
 addWant('MAMA','Make her coffee the right way',()=>st('coffeeRight')>=1,'ASK HER ORDER, THEN THE KITCHEN');
 addWant('RUBY',"Find one of her toy cars",()=>st('cars')>=1,'AROUND THE HOUSE AND YARD');
-function openWants(){const out=[];for(const id of Object.keys(MEET))if((S.met||{})[id])for(const w of WANTS[id]||[]){let ok=false;try{ok=w.done()}catch(e){}if(!ok)out.push({id,...w})}return out;}
+function openWants(){const out=[];for(const id of meetIds())if((S.met||{})[id])for(const w of WANTS[id]||[]){let ok=false;try{ok=w.done()}catch(e){}if(!ok)out.push({id,...w})}return out;}
 /* counters the wants need */
 const fire0=interact2;interact2=function(n){const o=n&&n.o;if(o&&o.k==='fire'&&hour()>=17)S.stats.fire=st('fire')+1;return fire0(n)};
 on('bud',()=>{S.stats.sproutPets=st('sproutPets')+1});
@@ -63,25 +64,25 @@ on('cutFrame',s=>{if(!s.nameCard)return;const c=cut;if(c.t>3.2)return;const al=M
  r('rgba(6,5,12,.82)',8,10,w,40);r(WHO[nm]||'#f8e060',8,10,4,40);text(nm,18,13,4,WHO[nm]||'#f8e060','#181020');text(s.nameCard.sub,18,36,1,'#fff8e0',null);g.globalAlpha=1;});
 const talkTo2=talkTo;talkTo=function(id){if(MEET[id]&&!(S.met||{})[id]&&S.seen.opening&&!asleep(id,hour())){hook('talk',id);if(!S.talked[id]){S.talked[id]=1}meetScene(id);return}talkTo2(id)};
 /* Erin's scene plays the first morning (in two-player mode too, where Erin is a player) */
-on('tick',()=>{if(S.seen.opening&&!(S.met||{}).ERIN&&!cut&&!modalOn()&&S.min>=8*60+6){if(coop||P.scene==='in:home')erinMorning()}});
+on('tick',()=>{if(S.seen.opening&&!(S.met||{}).ERIN&&!cut&&!modalOn()&&S.min>=8*60+6){if(!(typeof heroErin==='function'&&heroErin())&&(coop||P.scene==='in:home'))erinMorning()}});
 function erinMorning(){S.met=S.met||{};S.met.ERIN=1;const M=MEET.ERIN,st2=t=>{c3Person(2.3,1.3,.63,Object.assign({},C3ERIN,{arm:.4+Math.sin(t*2)*.2}));c3Person(3.9,1.1,-1.9,Object.assign({},WILL_LOOK,{eyes:'sleepy'}));c3Dog(1.3,5.4,.4,{sit:1,up:.4,band:DOGS[0].band})},
   cam=t=>[4.6,1.9,4.6,2.8,1,1.6,46],close=t=>[3.4,1.3,2.9,2.3,1.25,1.3,42],sh=(w,s,c,card)=>({cap:[w,s],sc:'in:home',cam:c||cam,stage:st2,nameCard:card?{n:'ERIN',sub:M.sub}:null});
  cut=mkCut([sh('',"A few weeks in. Boxes unpacked. Coffee maker found. It already feels like theirs.",cam),sh('ERIN',"Morning. Coffee's on. Three weeks and I still can't believe we live here.",close,1),sh('ERIN',M.mem,close),...M.want.map(s=>sh('ERIN',s,close)),sh('WILL',"And dabs."),sh('ERIN',"And dabs. Sure. ...That's going in your file, by the way. HR has been notified. HR is me.",close),
   sh('ERIN',"Everybody's moved in. Everybody's still figuring out normal. Go check in on them. They'll tell you what they want."),sh('ERIN',M.end,close)],()=>{addHeart('ERIN',1);toast('TALK TO EVERYONE. THEY WILL TELL YOU WHAT NORMAL MEANS TO THEM.')});}
 /* ---------- the direction line, and the NORMAL app ---------- */
-function nextWant(){const L=openWants();if(!L.length){const unmet=Object.keys(MEET).filter(id=>!(S.met||{})[id]&&id!=='MAMA'&&id!=='RUBY'&&!(coop&&id==='ERIN'));if(unmet.length)return{id:null,t:'Meet '+unmet[0][0]+unmet[0].slice(1).toLowerCase(),hint:'SAY HI. THEY WILL TELL YOU WHAT THEY WANT.'};return null}return L[(S.day+((time/40)|0))%Math.min(3,L.length)];}
+function nextWant(){const L=openWants();if(!L.length){const unmet=meetIds().filter(id=>!(S.met||{})[id]&&id!=='MAMA'&&id!=='RUBY'&&!(coop&&id==='ERIN'));if(unmet.length)return{id:null,t:'Meet '+unmet[0][0]+unmet[0].slice(1).toLowerCase(),hint:'SAY HI. THEY WILL TELL YOU WHAT THEY WANT.'};return null}return L[(S.day+((time/40)|0))%Math.min(3,L.length)];}
 on('overlay',()=>{if(!opts.tips||talk||menu||ring||P.deco||P.place||!S.seen.opening)return;if(!coop&&typeof tutStep==='function'&&tutStep())return;const w2=nextWant();if(!w2)return;
- const msg=(w2.id?w2.id+' WANTS: ':'')+w2.t.toUpperCase(),hint=w2.hint||'',x0=coop?54:4,wMax=W-x0-4,w=Math.min(wMax,Math.max(tw(msg,1),tw(hint,1))+14),x=coop?x0:Math.round(W/2-w/2),y=H-27;
+ const msg=(w2.id?(w2.id===P.who?'TO DO: ':w2.id+' WANTS: '):'')+w2.t.toUpperCase(),hint=w2.hint||'',x0=coop?54:4,wMax=W-x0-4,w=Math.min(wMax,Math.max(tw(msg,1),tw(hint,1))+14),x=coop?x0:Math.round(W/2-w/2),y=H-27;
  r('rgba(6,5,12,.78)',x,y,w,24);r(w2.id?WHO[w2.id]:'#78e0c8',x,y,2,24);const k=Math.min(1,(w-12)/tw(msg,1)),k2=Math.min(1,(w-12)/Math.max(1,tw(hint,1)));
  g.save();g.translate(x+7,y+1);g.scale(k,1);text(msg,0,0,1,'#fff8e0',null);g.restore();g.save();g.translate(x+7,y+12);g.scale(k2,1);text(hint,0,0,1,'#a8a0b8',null);g.restore()});
 PTABS.push('NORMAL');
 on('phoneUpdate',m=>{if(PTABS[m.tab]!=='NORMAL')return false;if(pressed('down'))m.scroll=(m.scroll||0)+1;if(pressed('up'))m.scroll=Math.max(0,(m.scroll||0)-1);if(pressed('b')||pressed('pocket')||pressed('menu')){if(m.back)menu={k:m.back,i:2};else closeMenu()}return true});
 on('phoneDraw',(m,x,y,w,h,top,bot)=>{if(PTABS[m.tab]!=='NORMAL')return false;const TH=phoneTheme(),rows=[['h','BACK TO NORMAL']];
- for(const id of Object.keys(MEET)){if(!(S.met||{})[id]){rows.push(['u',id+': NOT MET YET']);continue}rows.push(['p',id]);for(const w2 of WANTS[id]||[]){let ok=false;try{ok=w2.done()}catch(e){}rows.push([ok?'d':'t',(ok?'[x] ':'[ ] ')+w2.t])}}
+ for(const id of meetIds()){if(!(S.met||{})[id]){rows.push(['u',id+': NOT MET YET']);continue}rows.push(['p',id]);for(const w2 of WANTS[id]||[]){let ok=false;try{ok=w2.done()}catch(e){}rows.push([ok?'d':'t',(ok?'[x] ':'[ ] ')+w2.t])}}
  const n=Math.floor((bot-top-4)/10),sc=clamp(m.scroll||0,0,Math.max(0,rows.length-n));m.scroll=sc;rows.slice(sc,sc+n).forEach(([t,s],i)=>text(s,x+(t==='t'||t==='d'?14:10),top+2+i*10,1,t==='h'?TH.ac:t==='p'?(WHO[s]||'#fff'):t==='d'?'#58d878':t==='u'?'#6a6078':'#fff8e0',null));
  if(rows.length>n)text(sc+n<rows.length?'v MORE':'^',x+w-40,bot-10,1,TH.ac,null);return true});
 /* Erin's humor: HR jokes, sassy but firm, a good roast */
 LINES.ERIN.d.push("Will. That's a write-up. I'm writing you up. HR is me.","Marcus, babe, I say this with love: no.","You look nice today. Suspicious. What did you do.","Louie needs something. I don't know what. Go find out.","I'm not mad. I'm just going to say it one more time, slower.");
 LINES.ERIN.e.push("Okay, I'm reading. If you talk to me I will put you in the book. As a villain.","That outfit's a choice. I support you. It's a choice.");
 LINES.ERIN.c.push("You're so red. You look like a tomato that got a promotion.","Babe. You sent too big of one. I'm filing a report.");
-ACH.push(['NEW NEIGHBORS','Meet the whole crew',()=>Object.keys(MEET).every(id=>(S.met||{})[id]),25],['BACK TO NORMAL',"Do everything everyone wants",()=>Object.keys(MEET).every(id=>(S.met||{})[id])&&!openWants().length,100]);
+ACH.push(['NEW NEIGHBORS','Meet the whole crew',()=>meetIds().every(id=>(S.met||{})[id]),25],['BACK TO NORMAL',"Do everything everyone wants",()=>meetIds().every(id=>(S.met||{})[id])&&!openWants().length,100]);

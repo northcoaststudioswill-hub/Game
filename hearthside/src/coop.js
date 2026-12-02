@@ -74,12 +74,12 @@ function coopUpdate(dt){
  if(ko||job||cut||ft){swapTo(0);useView(VIEWS.all);if(ko)return koUpdate(dt);if(job)return updateJob(dt);if(cut)return updateCut(dt);return updateFT(dt)}
  swapTo(0);useView(VIEWS.p1);
  S.min+=dt/DAYSECS[opts.day];if(S.min>=26*60){cut=mkCut(CUTS.passout(),()=>newDay());return}
- if(chill>0)chill=Math.max(0,chill-dt);chatTick();callTick();if(ring&&!menu&&!talk&&updateRing(dt))return;louieTick(dt);mamaTick(dt);
+ if(chill>0)chill=Math.max(0,chill-dt);chatTick();callTick();if(ring){const ri=ringIdx();if(ri){swapTo(1);useView(VIEWS.p2)}const ok=!menu&&!talk&&updateRing(dt);if(ri){swapTo(0);useView(VIEWS.p1)}if(ok)return}louieTick(dt);mamaTick(dt);
  for(let i=0;i<2;i++){if(!coop||!PLAYERS)return;swapTo(i);useView(i?VIEWS.p2:VIEWS.p1);
   if(i){toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3)}
   if(fadeTo){fade+=dt*6;if(fade>=1)doGo()}else{if(fade>0)fade=Math.max(0,fade-dt*3);if(menu)updateMenu(dt);else if(talk)updateTalk(dt);else playerTick(dt)}
   if(!coop||!PLAYERS||state!=='play')return;if(ko||job||cut||ft)break}
- swapTo(0);useView(VIEWS.p1);tickClips(dt);achTick(dt);zoomTick(dt);hook('tick',dt);if(cut||ft||ko||job)return;updateDogs(dt);updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
+ swapTo(0);useView(VIEWS.p1);tickClips(dt);achTick(dt);zoomTick(dt);hook('tick',dt);if(cut||ft||ko||job)return;louieAway=louieLeadWho()==='ERIN';if(!louieAway){const L=dogs[0];if(L.scene!==P.scene&&!L.stay){L.scene=P.scene;L.x=P.x-1;L.z=P.z+.6}}updateDogs(dt);if(louieAway){louieAway=false;swapTo(1);useView(VIEWS.p2);{const L=dogs[0];if(L.scene!==P.scene&&!L.stay){L.scene=P.scene;L.x=P.x-1;L.z=P.z+.6}}updateDogs(dt,dogs[0]);swapTo(0);useView(VIEWS.p1)}updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
 
 /* ---------- drawing the split: each half is a whole small screen for that player ---------- */
 function drawSplit(dt){const BW=W,BH=H,vert=BH>=240;rq.half=0;
@@ -87,7 +87,7 @@ function drawSplit(dt){const BW=W,BH=H,vert=BH>=240;rq.half=0;
   r('#06050c',vert?0:i*BW/2,vert?i*BH/2:0,vert?BW:BW/2,vert?BH/2:BH);
   if(vert){const hh=BH/2;if(hh<180){const k=hh/180;g.translate((BW-320*k)/2,i*hh);g.scale(k,k);W=320;H=180}else{g.translate(0,i*hh);W=BW;H=Math.round(hh)}}else{g.translate(i*BW/2,0);g.scale(.5,.5);W=BW;H=BH*2}
   r('#06050c',0,0,W,H);
-  if(menu&&menu.town)drawTownFrame();else{drawWorldFrame(dt);drawOverlays();drawHUD();if(i===0&&ring&&!menu&&!talk)drawRing();if(talk)caption(talk.who,talk.lines[talk.i]||'',talk.t);if(menu)drawMenu()}
+  if(menu&&menu.town)drawTownFrame();else{drawWorldFrame(dt);drawOverlays();drawHUD();if(i===ringIdx()&&ring&&!menu&&!talk)drawRing();if(talk)caption(talk.who,talk.lines[talk.i]||'',talk.t);if(menu)drawMenu()}
   if(!talk&&!menu){const lw=tw(P.who,2)+10;r(WHO[P.who],0,H-16,lw,16);text(P.who,5,H-15,2,'#181020',null)}
   if(fade>0)r('rgba(6,5,12,'+Math.min(1,fade).toFixed(2)+')',0,0,W,H);
   g.restore();W=BW;H=BH}

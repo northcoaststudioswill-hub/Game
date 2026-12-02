@@ -41,7 +41,7 @@ function answerCall(){S.callAt=S.min+R(150,260);const h=hour(),reason=pick(J_REA
   ['MARCUS',pick(["That's what I'm talking about. Later, J.","Okay we're so back. I gotta go, the dogs found something.","Bet. Tell Erin I said hi. Don't tell her about the idea."])]];
  ft={lines,i:0,t:0,tt:0,atJob:h>=8&&h<16,reason,fr:0};if(!S.talked.ft){S.talked.ft=1;addHeart('MARCUS',1)}S.stats.calls=(S.stats.calls||0)+1;SFX.ok();}
 function updateFT(dt){const f=ft,s=f.lines[f.i][1];f.t+=dt;f.tt+=dt;const n=Math.floor(f.t*TXTSPD[opts.txt]);
- if(pressed('a')||pressed('b')){if(n<s.length)f.t=s.length/TXTSPD[opts.txt]+.01;else{f.i++;f.t=0;SFX.blip();if(!f.mama&&f.i===3)jCall(f.reason);if(!f.mama&&(f.i===4||f.i===5))later(()=>SFX.hit(),400);if(f.mama&&Math.random()<.4)later(()=>SFX.bark(false),300);
+ if(pressed('a')||pressed('b')){if(n<s.length)f.t=s.length/TXTSPD[opts.txt]+.01;else{f.i++;f.t=0;SFX.blip();if(!f.mama&&!f.erin&&f.i===3)jCall(f.reason);if(!f.mama&&(f.i===4||f.i===5))later(()=>SFX.hit(),400);if(f.mama&&Math.random()<.4)later(()=>SFX.bark(false),300);
   if(f.i>=f.lines.length&&f.mama){ft=null;S.stats.mamaCalls=(S.stats.mamaCalls||0)+1;toast('MAMA HUNG UP. SHE FEELS BETTER. YOU FEEL TIRED.');snd(440,.12,330,'sine',.06);return}
   if(f.i>=f.lines.length){ft=null;chill=Math.min(240,chill+120);if(Math.random()<.4){give('kseed');toast('MARCUS SENT YOU STRAIN SEEDS. DON\'T ASK.')}else toast('MARCUS HUNG UP');snd(440,.12,330,'sine',.06)}}}}
 const ftA=document.createElement('canvas'),ftB=document.createElement('canvas');

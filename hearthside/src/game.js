@@ -372,7 +372,7 @@ function c3Proj(x,y,z){const dx=x-c3CE[0],dy=y-c3CE[1],dz=z-c3CE[2],zc=dx*c3CF[0
    WORLD STATE
    ===================================================================== */
 let state='title',time=0,P=null,camYaw=0,camPos=null,fade=0,fadeTo=null,toasts=[],parts=[],chill=0,talk=null,cut=null,menu=null,ball=null,pocketSel=0,placeT=0,placeName='';
-let dogs=[],buds=[],npc={};
+let dogs=[],buds=[],npc={},louieAway=false;
 const inside=()=>P.scene.startsWith('in:'),curHouse=()=>HB[P.scene.slice(3)];
 function initWorld(){
  dogs=DOGS.map((d,i)=>({...d,x:P.x-1,z:P.z+.6,ang:0,st:'wander',t:R(0,3),say:null,pet:0,scene:d.owner==='WILL'?P.scene:'out',mv:0,walk:0,tx:0,tz:0}));
@@ -415,7 +415,7 @@ function take(item){if(!S.inv[item])return false;S.inv[item]--;if(!S.inv[item])d
 function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang,pl:act};SFX.door();}
 let doorGrace=0;
 function doGo(){const wasAct=act;if(fadeTo.pl!==undefined)swapTo(fadeTo.pl);doorGrace=.8;const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});if(P.place)dropBack();if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
- if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];if(!L.stay){L.scene=sc;L.x=x-.8;L.z=z+.4}showPlace();louieEnter();save();swapTo(wasAct);}
+ if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];if(!L.stay&&(!coop||(P.who||'WILL')===louieLeadWho())){L.scene=sc;L.x=x-.8;L.z=z+.4}showPlace();louieEnter();save();swapTo(wasAct);}
 function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
 function newDay(){growLawn();growDay();coinDay();louiePick();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
  S.plots.forEach(p=>{if(p.st>0&&p.st<3&&p.wet)p.st++;if(p.leaf&&p.st>0&&p.st<3)p.st++;p.leaf=0;p.wet=false});chill=0;P.scene='in:home';P.x=8.2;P.z=2.8;P.ang=0;P.sit=null;camPos=null;dogs[0].scene='in:home';dogs[0].x=7.4;dogs[0].z=3.2;hook('day');save();showPlace();}
@@ -470,8 +470,8 @@ function updateNPCs(dt){for(const n of people(P.scene)){if(n.player)continue;if(
 function dogsHere(){return dogs.filter(d=>d.scene===P.scene);}
 function marcusDogScene(){const h=hour();return h>=21||h<7?'in:marcus':'out';}
 const inMarcusYard=d=>d.x>10.9&&d.x<21.1&&d.z<YARD0-.4&&d.z>YARD1+.4;
-function updateDogs(dt){const ms=marcusDogScene();
- for(const d of dogs){if(d.say){d.say.t-=dt;if(d.say.t<=0)d.say=null}if(d.pet>0)d.pet-=dt;
+function updateDogs(dt,only){const ms=marcusDogScene();
+ for(const d of dogs){if(only?d!==only:(d===dogs[0]&&louieAway))continue;if(d.say){d.say.t-=dt;if(d.say.t<=0)d.say=null}if(d.pet>0)d.pet-=dt;
   if(d.owner==='MARCUS'&&d.scene!==ms&&!d.lost){d.scene=ms;if(ms==='out'){d.x=R(12,20);d.z=R(-18,-11)}else{d.x=R(6,9);d.z=R(3.8,6)}}
   if(d.scene!==P.scene)continue;if(d.lost){d.mv=0;d.st='sit';continue}
   const mvTo=(tx,tz,sp)=>{const dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l<.05)return 0;const s=Math.min(l,sp*(d.spd||1)*dt);const ox=d.x,oz=d.z;if(d.owner==='WILL')steerMove(d,dx/l,dz/l,s);else tryMove(d,dx/l*s,dz/l*s);
@@ -516,7 +516,7 @@ function nearLabel(n){if(!n)return null;if(n.npc)return [['a','TALK'],['x','GIFT
  if(o.k==='tv')l=friendsHere().length?'GAME NIGHT':'PLAY GAMES';if(o.k==='counter'&&o.h.home)l='COOK WITH ERIN';if(o.k==='desk'&&o.h.home)l='WILL-OS';if(o.k==='grow'){const G=S.grow||{st:0};l=G.st===0?'GROW TENT':G.st===4?'HARVEST':G.wet?'GROWING':'WATER THE PLANT'}if(o.k==='tub'&&!tubOpen())l='HOT TUB (EVENINGS)';
  if(o.k==='van'&&!asleep('DEREK',hour()))l='HANG IN THE VAN';if(o.k==='grill'&&o.h&&o.h.id==='marcus'&&bakeNow())l='COOKOUT BAKE-OUT';
  return o.up?[[o.dn?'down':'up',l]]:[['a',l]];}
-function friendsHere(){return people(P.scene).map(n=>n.id).filter(id=>!asleep(id,hour()));}
+function friendsHere(){return people(P.scene).map(n=>n.id).filter(id=>id!=='WILL'&&!asleep(id,hour()));}
 
 /* =====================================================================
    INTERACTIONS
@@ -838,7 +838,7 @@ function giftTarget(){const n=nearest();return n&&(n.npc||n.dog)?n:null;}
 function updateMenu(dt){const m=menu;
  if(m.k==='pause'){m.i=nav(m.i,PAUSE.length);if(pressed('b')||pressed('menu'))return closeMenu();
   if(pressed('a')){const k=PAUSE[m.i];SFX.ok();if(k==='RESUME')menu=null;else if(k==='POCKET')menu={k:'pocket',i:0,back:'pause'};else if(k==='PHONE'){menu={k:'phone',i:0,tab:0,back:'pause'};S.unread=0}else if(k==='FRIENDS')menu={k:'friends',i:0,back:'pause'};
-   else if(k==='CONTROLS')menu={k:'controls',i:0,back:'pause'};else if(k==='OPTIONS')menu={k:'options',i:0,back:'pause'};else if(k==='DECORATE'){menu=null;startDeco()}else if(k==='PLAYER 2'){if(coop){menu=null;endCoop()}else openJoin('pause')}else if(k==='SAVE & QUIT'){if(coop)endCoop();save();menu=null;state='title';titleT=2.6;titleSel=0;anyPressed=true;S=null}}return}
+   else if(k==='CONTROLS')menu={k:'controls',i:0,back:'pause'};else if(k==='OPTIONS')menu={k:'options',i:0,back:'pause'};else if(k==='DECORATE'){menu=null;startDeco()}else if(k==='SWITCH CHARACTER'){if(coop){menu=null;toast('IN TWO PLAYERS, PLAYER 2 IS ERIN.')}else{S.hero=P.who==='ERIN'?'WILL':'ERIN';P.who=S.hero;for(const k2 in npc)delete npc[k2];if(S.hero==='ERIN'){(S.met||(S.met={})).ERIN=1}menu=null;camPos=null;toast('YOU ARE NOW '+S.hero+'.');save()}}else if(k==='PLAYER 2'){if(coop){menu=null;endCoop()}else openJoin('pause')}else if(k==='SAVE & QUIT'){if(coop)endCoop();save();menu=null;state='title';titleT=2.6;titleSel=0;anyPressed=true;S=null}}return}
  if(m.k==='pocket'){const L=invList(),n=Math.max(1,L.length);m.i=clamp(m.i,0,n-1);
   if(pressed('left')){m.i=(m.i+n-1)%n;SFX.blip()}if(pressed('right')){m.i=(m.i+1)%n;SFX.blip()}if(pressed('up')){m.i=(m.i+n-3)%n;SFX.blip()}if(pressed('down')){m.i=(m.i+3)%n;SFX.blip()}
   pocketSel=m.i;if(pressed('y')&&L.length&&PRICE[L[m.i]]){const it=L[m.i];take(it);S.shek+=PRICE[it];SFX.ok();toast('SOLD '+ITEMS[it].n+'  +\u20AA'+PRICE[it]);return}

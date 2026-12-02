@@ -11,7 +11,8 @@ function openSlots(mode){menu={k:'slots',mode,i:(opts.slot||1)-1};SFX.ok();}
 on('menu',m=>{if(m.k!=='slots')return;if(m.del!==undefined){if(pressed('a')){const n=m.del+1;for(const k of[n===1?KEY0:KEY0+'.slot'+n,'hearthside3d.save.backup'+(n===1?'':'.slot'+n),'hearthside3d.save.prev'+(n===1?'':'.slot'+n)])try{localStorage.removeItem(k)}catch(e){}m.del=undefined;SFX.back();toast('SLOT '+n+' ERASED')}else if(pressed('b'))m.del=undefined;return}
  m.i=nav(m.i,3);if(pressed('b')||pressed('menu')){menu=null;SFX.back();return}
  if(pressed('x')&&slotInfo(m.i+1)){m.del=m.i;SFX.blip();return}
- if(pressed('a')){const n=m.i+1;setSlot(n);saveOpts();menu=null;SFX.ok();if(m.mode==='coop'){openJoin('title');return}if(hasSave()&&load())startPlay();else startNew()}});
+ if(pressed('a')){const n=m.i+1;setSlot(n);saveOpts();menu=null;SFX.ok();if(m.mode==='coop'){openJoin('title');return}if(hasSave()&&load())startPlay();else{menu={k:'choice',title:'WHO ARE YOU PLAYING?',opts:[{l:'WILL',r:'MAKES GAMES',f:()=>{heroPick='WILL';startNew()}},{l:'ERIN',r:'GARDENS, ROASTS',f:()=>{heroPick='ERIN';startNew()}}],i:0}}}});
+let heroPick='WILL';const startNew0=startNew;startNew=function(){startNew0();if(S){S.hero=heroPick;if(P&&!coop)P.who=heroPick}heroPick='WILL'};
 on('drawMenu',m=>{if(m.k!=='slots')return false;r('rgba(6,5,12,.86)',0,0,W,H);const w=250,rh=30,h=3*rh+40,x=Math.round(W/2-w/2),y=Math.max(6,Math.round(H/2-h/2)+10);panel(x,y,w,h,m.mode==='coop'?'TWO PLAYERS: PICK A SAVE':'PICK A SAVE');
  for(let i=0;i<3;i++){const inf=slotInfo(i+1),yy=y+20+i*rh,sel=i===m.i;r(sel?'rgba(248,224,96,.18)':'rgba(255,255,255,.04)',x+6,yy-2,w-12,rh-4);text('SLOT '+(i+1),x+12,yy,2,sel?'#f8e060':'#d8d4e8',null);
   if(!inf)text('EMPTY: START A NEW GAME',x+12,yy+13,1,'#8a8098',null);else if(inf.broken)text('DAMAGED (WILL TRY THE BACKUP)',x+12,yy+13,1,'#f05868',null);

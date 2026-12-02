@@ -33,11 +33,11 @@ function planRoute(n,p){const tsc=p?p[0]:'away',tx=p?p[1]:0,tz=p?p[2]:0,R2=[];
  else{leave();R2.push(...streetPath(x,z,tx,tz))}
  if(pathLen(n.x,n.z,R2)>48)return tele();
  n.route=R2;n.hx=p?tx:n.hx;n.hz=p?tz:n.hz;n.seat=null;}
-people=function(sc){const out=[];for(const id in SCHED){if(coop&&id==='ERIN')continue;let n=npc[id];
+people=function(sc){const out=[],eh=typeof heroErin==='function'&&heroErin();for(const id in SCHED){if((coop||eh)&&id==='ERIN')continue;if(id==='WILL'&&!eh)continue;let n=npc[id];
   if(!n){const p=SCHED[id](hour(),S.day);n=npc[id]={id,sc:p?p[0]:'away',x:p?p[1]:0,z:p?p[2]:0,hx:p?p[1]:0,hz:p?p[2]:0,t:R(1,4),ang:Math.PI,mv:0,walk:0,route:[],key:p?p.join(','):'away'}}
   if(n.sc===sc)out.push(n)}
- if(coop&&PLAYERS)for(const Q of[P,...otherPlayers()])if(Q.who==='ERIN'&&Q.scene===sc)out.push({id:'ERIN',player:1,sc,x:Q.x,z:Q.z,hx:Q.x,hz:Q.z,ang:Q.ang,mv:0,walk:0});return out;};
-function routeTick(dt){const h=hour(),d=S.day;for(const id in SCHED){if(coop&&id==='ERIN')continue;const n=npc[id];if(!n)continue;const p=SCHED[id](h,d),key=p?p.join(','):'away';
+ for(const Q of coop&&PLAYERS?[P,...otherPlayers()]:eh?[P]:[])if(Q.who==='ERIN'&&Q.scene===sc)out.push({id:'ERIN',player:1,sc,x:Q.x,z:Q.z,hx:Q.x,hz:Q.z,ang:Q.ang,mv:0,walk:0});return out;};
+function routeTick(dt){const h=hour(),d=S.day,eh=typeof heroErin==='function'&&heroErin();for(const id in SCHED){if((coop||eh)&&id==='ERIN')continue;if(id==='WILL'&&!eh)continue;const n=npc[id];if(!n)continue;const p=SCHED[id](h,d),key=p?p.join(','):'away';
  if(n.key!==key){n.key=key;planRoute(n,p)}
  if(n.say){n.say.t-=dt;if(n.say.t<=0)n.say=null}if(n.wave>0)n.wave-=dt;if(n.emo){n.emo.t-=dt;if(n.emo.t<=0)n.emo=null}
  if(!n.route||!n.route.length)continue;const st=n.route[0];
