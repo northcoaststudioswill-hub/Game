@@ -238,7 +238,7 @@ function physDraw(rag) {
     _sh.copy(L.A).applyMatrix4(t.wob.matrix);                                        // the shoulder/hip, on the body as drawn
     const el = S.b1.pointToWorldFrame(new CANNON.Vec3(0, -L.l1 * sc / 2, 0)); _el.set(el.x, el.y, el.z).applyMatrix4(_rootInv);
     const end = S.b2.pointToWorldFrame(new CANNON.Vec3(0, -L.l2 * sc / 2, 0)); _hd.set(end.x, end.y, end.z).applyMatrix4(_rootInv);
-    if (L.tgt) { _el.copy(L.p1); _hd.copy(L.p2); L.wasTgt = true; capSeg(_sh, _el, L.l1 * 3.2); capSeg(_el, _hd, L.l2 * 3.2); }      // a hand on a target: drawn from the aimed pose, stretched to reach
+    if (L.tgt) { _el.copy(L.p1); _hd.copy(L.p2); L.wasTgt = true; capSeg(_sh, _el, L.l1 * (L.cap || 3.2)); capSeg(_el, _hd, L.l2 * (L.cap || 3.2)); }      // a hand on a target: drawn from the aimed pose, stretched to reach
     else if (L.wasTgt) { L.wasTgt = false; reposeLimb(t, S, sc); }        // back to physics from where the arm is
     // a standing toy whose limb got dragged too far (a flip, a spin, a size change): snap the limb back to its animated pose
     if (!L.tgt && !rag.limp && !(rag.blend > 0) && (_el.distanceTo(_sh) > L.l1 * 1.45 || _hd.distanceTo(_el) > L.l2 * 1.45)) { reposeLimb(t, S, sc); _el.copy(L.p1); _hd.copy(L.p2); }

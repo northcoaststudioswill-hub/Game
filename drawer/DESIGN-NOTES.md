@@ -1002,6 +1002,12 @@ Will: "The arms really need to visibly grab and hits need to look good like part
 - **Comic impact stars.** Every hit pops a star burst in the attacker's colour, sized by the hit's power.
 - **Safety.** A reaching arm stretches at most 3.2× and never comes apart. The stress test now shows no breaks for all 12 toys, max stretch 3.2× (it was 8× with a Moth break). limbs.js and ragdoll.js pass.
 - **Measured.** Hands land about 0.5 units from the held body. Strikes land within 0.3–0.8 when the target is in range.
+- **Follow-up fixes.**
+  - Punches aim at the middle of the target's body, worked out from its height.
+  - A punching arm can reach 3.6× its length, and only for that moment.
+  - If the target is just out of reach, the attacker takes a small step in so the fist lands. A bigger step tore the Stapler ragdoll's joints apart in the ragdoll test, so it was kept small.
+  - A toy carrying someone gets up off the floor right away.
+  - A carried toy never bump-fights its own carrier.
 
 ## v4.10: physics bodies in Ruler Rush, Dodgeball and Hot Battery
 - Ruler Rush, Dust Bunny Dodgeball and Hot Battery now use physics bodies too: momentum, real bumps, arcs. 16 minigames in all.

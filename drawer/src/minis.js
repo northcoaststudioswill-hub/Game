@@ -114,6 +114,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
       const AT = ATTACKS[u.char] || ATTACKS.remote;
       u.punchCd = AT.cd; u.punchT = 0.16; toyAct(u.toy, u.weapon ? 'punch' : AT.anim); u.strikeT = 0.22; u.strikeAt = aimTarget(us, u, (o.reach || 64) + AT.reach + 60, 0.2); if (u.toy) u.toy.punchSide = -(u.toy.punchSide || 1); attackLurch(g, u, u.hayPow > 1 ? 1.6 : 1);
       const hay = u.hayPow > 1, reach = (o.reach || 64) + AT.reach + (u.weapon ? u.weapon.reach : 0) + (hay ? 26 : 0), pow = ((o.punchPow || 210) * AT.pow + (u.weapon ? u.weapon.pow : 0)) * (u.pow || 1) * 1.2 * (u.hayPow || 1);   // a bit heavier than before; haymakers much heavier
+      if (u.strikeAt) { const sx = u.strikeAt.x - u.x, sy = u.strikeAt.y - u.y, sd = Math.hypot(sx, sy) || 1, far = clamp((sd - reach) / reach, 0, 1);   // out of reach: step in so the fist lands
+        if (far > 0) { u.kx += sx / sd * 150 * far; u.ky += sy / sd * 150 * far; } }
       const cone = hay ? 0.15 : u.weapon ? (u.weapon.wide ? 0 : 0.45) : AT.cone;
       if (AT.recoil) { u.kx -= u.face[0] * AT.recoil; u.ky -= u.face[1] * AT.recoil; }
       if (AT.dust) fx3(g, u.x + u.face[0] * 50, u.y + u.face[1] * 50, 0.8, { n: 8, col: AT.col, size: 0.16, spread: 2, up: 0.6, life: 0.9 });
@@ -483,9 +485,11 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   u.wasDown = downNow;
   // where this toy's hands should be: on the toy it holds, on the toy it's hitting, or lunging out for a grab
   const loc = p => t.root.worldToLocal(p.clone());
-  t.holdTo = u.holding && u.holding.toy && !t.rag?.limp ? loc(u.holding.toy.root.position.clone().setY(u.holding.toy.root.position.y + (u.holding.ko > 0 || GS(u).lift > 1.4 ? 0.12 : 0.55))) : null;   // overhead: hands under them
+  const mid = (v, k) => v.toy.root.position.clone().setY(v.toy.root.position.y + (HEADTOP[v.toy.id] || 1.3) * k * v.toy.root.scale.y);   // a point on their body by height
+  if (u.holding && t.down > 0) t.down = 0;   // a toy carrying someone is on its feet, hands on them
+  t.holdTo = u.holding && u.holding.toy && !t.rag?.limp ? loc(mid(u.holding, u.holding.ko > 0 || GS(u).lift > 1.4 ? 0.1 : 0.42)) : null;   // overhead: hands under them   // overhead: hands under them
   u.strikeT = (u.strikeT || 0) - dt; u.grabReachT = (u.grabReachT || 0) - dt;
-  t.strikeTo = u.strikeT > 0 && u.strikeAt ? loc(u.strikeAt.toy && u.strikeAt.toy.root.visible ? u.strikeAt.toy.root.position.clone().setY(u.strikeAt.toy.root.position.y + 0.6) : new THREE.Vector3((u.x + u.face[0] * 70 - g.CX) * S3, (u.lastY || 0) + 0.7, (u.y + u.face[1] * 70 - g.CY) * S3)) : null;
+  t.strikeTo = u.strikeT > 0 && u.strikeAt ? loc(u.strikeAt.toy && u.strikeAt.toy.root.visible ? mid(u.strikeAt, 0.45) : new THREE.Vector3((u.x + u.face[0] * 70 - g.CX) * S3, (u.lastY || 0) + 0.7, (u.y + u.face[1] * 70 - g.CY) * S3)) : null;
   t.strikeSide = t.punchSide || 1; t.grabFwd = u.grabReachT > 0 && !u.holding;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.dizzy > 0 ? 'sad' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
   toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: (!!u.falling && !(fsOn && u.fs.phase === 0)) || o.flail || !!u.teeter || (u.heldBy && !(u.heldBy.char === 'receipt' && u.heldT < 1.1) && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0 || (fsOn && u.fs.phase === 0 && u.fs.t > 0.22) || !!(u.holding && (u.holding.ko > 0 || GS(u).lift > 1.4)),   // arms up when carrying someone overhead; a wrapped-up toy can't flail carry: !!u.holding || u.kickT > 0, limp, dizzy: u.dizzy > 0,

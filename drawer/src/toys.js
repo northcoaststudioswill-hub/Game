@@ -400,7 +400,8 @@ function toyTick(t, dt, s = {}) {
       // hands on a real target: both hands hold the toy being carried, the striking arm reaches the toy it hits,
       // and a grab at nothing still lunges both arms out (targets are in the root's space; limbs are rubbery, so a bit of stretch is fine)
       const P = t.holdTo ? _tg2.copy(t.holdTo).add(_tgS.set(sd * 0.36, 0, -0.1)) : t.strikeTo && sd === (t.strikeSide || 1) ? _tg2.copy(t.strikeTo) : _tg2.set(A.x - sd * 0.06, A.y + 0.05, A.z + (L.l1 + L.l2) * 1.25);
-      _tgS.subVectors(P, A); const reach = (L.l1 + L.l2) * 2.4, d = _tgS.length();   // noodle arms: they stretch to reach if (d > reach) P.copy(A).addScaledVector(_tgS, reach / d);
+      const hit = !t.holdTo && !!t.strikeTo; L.cap = hit ? 4.6 : 3.2;   // noodle arms: they stretch to reach (a punch snaps out further)
+      _tgS.subVectors(P, A); const reach = (L.l1 + L.l2) * (hit ? 3.6 : 2.4), d = _tgS.length(); if (d > reach) P.copy(A).addScaledVector(_tgS, reach / d);
       _tg1.copy(A).lerp(P, 0.5); _tg1.y += 0.06; _tg1.x += sd * 0.06;
     } else if (!arm && s.air && !limp) {                       // in the air: knees tucked up
       _tg1.set(A.x + sd * 0.05, A.y - L.l1 * 0.55, A.z + L.l1 * 0.7); _tg2.set(A.x + sd * 0.05, A.y - L.l1 * 0.6 - L.l2 * 0.55, A.z + 0.08);

@@ -102,6 +102,7 @@ function physRunPost(g) {
 // bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
 function physRunBump(g, b, e) {
   const o = e.body; if (!o.u || !b.u || g.done) return;
+  if (b.u.heldBy || o.u.heldBy || b.u.holding === o.u || o.u.holding === b.u) return;   // a carried toy never bumps its carrier
   const u = b.u, v = o.u, key = u.seat < v.seat ? u.seat + '-' + v.seat : v.seat + '-' + u.seat;
   if ((g.pr.bumpT.get(key) || 0) > g.t) return;
   const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (rel < 4) return;
