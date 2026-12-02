@@ -36,4 +36,21 @@ module.exports = { query: '?', config: { things: [], missions: [], triggers: [] 
     const r = await t.ev(() => ({ n: greybox.gb.placed().filter((x) => x.spec.gen === 'area:9').length, room: greybox.gb.level.room, y: greybox.kit.hero.state.pos.y }));
     t.ok(r.n > 30 && r.room.x1 >= 40 && r.y > -1, JSON.stringify(r));
   } },
+  { name: 'the prompter builds towns with it, words set the sliders, and Change it moves them', run: async (t) => {
+    const r = await t.ev(() => {
+      const k = greybox.kit, p = k.pitchPlan('a dense city with winding roads, skyscrapers and parks');
+      const out = k.pitchBuild(p, 11), th = out.game.things, area = out.log.find((l) => l.tool === 'Area generator');
+      const forest = k.pitchPlan('explore a forest with dirt paths');
+      const ch = k.changePlan(p, 'more trees, fewer roads, wider roads');
+      const big = k.changePlan(p, 'bigger roads');
+      const quest = out.game.quests.find((q) => q.id === 'main'), coins = th.filter((s) => s.type === 'pickup' && s.what === 'coin').reduce((n, s) => n + (s.n || 1), 0);
+      return { area: p.area, log: area && area.did, buildings: th.filter((s) => s.type === 'building').length, forest: forest.area, did: ch.did, after: ch.plan.area, bigSize: big.plan.size, bigWidth: big.plan.area.width, goal: quest && quest.goals[0], coins };
+    });
+    t.ok(r.area.density === 0.95 && r.area.wiggle === 0.9 && r.area.floors === 10 && r.area.open === 4 && r.area.pathMat === 'asphalt', 'words to sliders ' + JSON.stringify(r));
+    t.ok(r.log && r.buildings > 5, 'built by the area generator ' + JSON.stringify(r));
+    t.ok(r.forest.trees === 1 && r.forest.pathMat === 'dirt', 'forest ' + JSON.stringify(r.forest));
+    t.ok(r.did.length === 3 && r.after.paths === 1 && r.after.width === 9 && r.after.trees > 0.15, 'change it ' + JSON.stringify(r));
+    t.ok(r.bigSize === 'medium' && r.bigWidth === 9, 'bigger roads is not a bigger map ' + JSON.stringify(r));
+    t.ok(r.goal && r.goal.collect === 'coin' && r.coins >= r.goal.n, 'the town quest can be finished ' + JSON.stringify(r));
+  } },
 ] };

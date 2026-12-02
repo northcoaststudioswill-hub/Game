@@ -40,8 +40,8 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(fewer|less|not as many) (enemies|foes|monsters)\b/, (P) => { P.many = Math.max(0.4, (P.many || 1) * 0.6); return 'fewer foes'; }, 'fewer enemies'],
     [/\b(add|with|and|more|plus)\s+(some |a few |lots of |many )?(spiders?|goblins?|archers?|ogres?|rats?|bandits?|orcs?|zombies?|skeletons?|guards?|bugs?|beetles?|bats?|trolls?|knights?|robots?|drones?|slimes?|thugs?|monsters?)\b/,
       (P, m) => { const f = P0('a dungeon with ' + m[3]).foes[0]; if (!f) return false; if (P.foes.some((q) => q.kind === f.kind)) { P.many = Math.min(2.5, (P.many || 1) * 1.3); return 'more ' + m[3]; } P.foes.push(f); return 'added ' + m[3]; }, 'add spiders'],
-    [/\b(bigger|larger|huge|longer|more of it)\b/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
-    [/\b(smaller|shorter|tiny|quicker)\b/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
+    [/\b(bigger|larger|huge|longer|more of it)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
+    [/\b(smaller|shorter|tiny|quicker)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
     [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; return 'day and night'; }, 'day and night'],
     [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
     [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
@@ -63,8 +63,33 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\badd (a |an )?(dungeon|town|village|arena|course|climbing course)( next to it| nearby| beside it)?\b/, (P, m) => { const g = P0('a ' + m[2]).genre; if (!g || g === P.genre || P.extra.includes(g)) return false; P.extra = [g]; return 'a ' + m[2] + ' next to it'; }, 'add a dungeon next to it'],
     [/\b(remove|no|without) (the )?(shop|store)\b/, (P) => { if (!P.shop) return false; P.shop = false; return 'no shop'; }, 'remove the shop'],
     [/\b(add|with|put in|give it|open) (a |an )?(shop|store|merchant stall)\b/, (P) => { if (P.shop) return false; P.shop = true; return 'a shop'; }, 'add a shop'],
-    [new RegExp('\\badd (an |a |the )?(' + ROLE_WORDS + ')\\b'), (P, m) => { const role = Object.entries({ elder: 'elder|mayor', merchant: 'merchant|shopkeeper|trader', guard: 'guard|captain', friend: 'friend|buddy|companion', stranger: 'stranger|wizard|witch|hermit' }).find((q) => new RegExp('^(' + q[1] + ')$').test(m[2])); if (!role || P.talkers.some((t) => t.role === role[0])) return false; P.talkers.push({ role: role[0] }); return 'someone to talk to (' + m[2] + ')'; }, 'add a merchant']
+    [new RegExp('\\badd (an |a |the )?(' + ROLE_WORDS + ')\\b'), (P, m) => { const role = Object.entries({ elder: 'elder|mayor', merchant: 'merchant|shopkeeper|trader', guard: 'guard|captain', friend: 'friend|buddy|companion', stranger: 'stranger|wizard|witch|hermit' }).find((q) => new RegExp('^(' + q[1] + ')$').test(m[2])); if (!role || P.talkers.some((t) => t.role === role[0])) return false; P.talkers.push({ role: role[0] }); return 'someone to talk to (' + m[2] + ')'; }, 'add a merchant'],
+    // the area generator's sliders (towns and open places)
+    [/\b(more|lots of|lots more|extra) (buildings|houses|shops)\b|\b(denser|busier|more crowded|packed)\b/, (P) => area(P, 'density', 0.25, 'more buildings'), 'more buildings'],
+    [/\b(fewer|less) (buildings|houses)\b|\b(emptier|sparser|less crowded|more open)\b/, (P) => area(P, 'density', -0.25, 'fewer buildings'), 'fewer buildings'],
+    [/\b(more|lots of|lots more|extra) (trees|forest|greenery|nature)\b|\bgreener\b/, (P) => area(P, 'trees', 0.3, 'more trees'), 'more trees'],
+    [/\b(fewer|less|no) trees\b/, (P, m) => area(P, 'trees', m[1] === 'no' ? -1 : -0.3, m[1] === 'no' ? 'no trees' : 'fewer trees'), 'fewer trees'],
+    [/\b(more|lots of|extra) (roads|paths|streets)\b/, (P) => area(P, 'paths', 2, 'more roads'), 'more roads'],
+    [/\b(fewer|less) (roads|paths|streets)\b|\b(one|a single) (road|path|street)\b/, (P, m) => area(P, 'paths', m[3] ? -8 : -2, m[3] ? 'one road' : 'fewer roads'), 'fewer roads'],
+    [/\b(wider|bigger|broader) (roads|paths|streets)\b/, (P) => area(P, 'width', 2, 'wider roads'), 'wider roads'],
+    [/\b(narrower|thinner|smaller) (roads|paths|streets)\b/, (P) => area(P, 'width', -1.5, 'narrower roads'), 'narrower roads'],
+    [/\b(windier|curvier|twistier|more winding|winding|curvy|twisty)\b/, (P) => area(P, 'wiggle', 0.4, 'winding roads'), 'winding roads'],
+    [/\b(straighter|straight) (roads|paths|streets)\b/, (P) => area(P, 'wiggle', -1, 'straight roads'), 'straight roads'],
+    [/\b(taller|higher|bigger) (buildings|houses)\b|\bskyscrapers?\b/, (P) => area(P, 'floors', 3, 'taller buildings'), 'taller buildings'],
+    [/\b(shorter|lower|smaller) (buildings|houses)\b/, (P) => area(P, 'floors', -2, 'lower buildings'), 'lower buildings'],
+    [/\b(more|add|with|add a|add some) (parks?|plazas?|squares?|open areas?|gardens?)\b/, (P) => area(P, 'open', 2, 'more parks'), 'more parks'],
   ];
+  // one slider of the area generator, nudged and kept in its range (only where the place is built by it)
+  const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5] };
+  const AREA_BASE = { density: 0.6, trees: 0.4, paths: 3, width: 4, wiggle: 0.4, floors: 4, open: 2 };
+  function area(P, k, by, said) {
+    if (!['town', 'explore'].includes(P.genre) || (P.layout && P.layout !== 'area')) return false;
+    P.area = Object.assign({}, P.area);
+    const was = P.area[k] !== undefined ? P.area[k] : (P.genre === 'explore' && { density: 0.2, trees: 0.7, open: 3 }[k] !== undefined ? { density: 0.2, trees: 0.7, open: 3 }[k] : AREA_BASE[k]);
+    const v = Math.round(Math.max(RANGE[k][0], Math.min(RANGE[k][1], was + by)) * 100) / 100;
+    if (v === was) return false;
+    P.area[k] = v; return said;
+  }
   function changePlan(plan, text) {
     const P = clone(plan), did = [], missed = [];
     let reseed = false;

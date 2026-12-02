@@ -11923,10 +11923,34 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const firstMat = (re) => { for (const m of lower.matchAll(re)) if (MAT[m[1]]) return MAT[m[1]]; return null; };
     P.wallMat = firstMat(/\b([a-z]+)\s+(?:walls?|castle|tower|maze|buildings?|blocks?)\b/g); P.floorMat = firstMat(/\b([a-z]+)\s+(?:floors?|ground|paths?|streets?)\b/g);
     P.look = /\b(grey ?box style|greybox look|plain grey|untextured|no textures|blockout|whitebox)\b/.test(lower) ? 'grey' : 'textured';
+    P.area = areaWords(lower, P.genre);
     P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
     if (!P.title) P.title = autoTitle(P, lower);
     P.subtitle = ((t.match(/^[^.!?]*[.!?]?/) || [''])[0] || '').trim().slice(0, 90);   // the first sentence
     return P;
+  }
+  // the area generator's sliders from the words (towns and open places are built by kits/areagen)
+  function areaWords(lower, genre) {
+    const A = genre === 'explore' ? { density: 0.2, trees: 0.7, pathMat: 'dirt', open: 3 } : {};
+    const w = (re) => re.test(lower);
+    if (w(/\b(city|downtown|urban|metropolis|cityscape)\b/)) Object.assign(A, { floors: 8, density: 0.85, pathMat: 'asphalt', width: 7, trees: 0.15 });
+    if (w(/\b(suburbs?|suburban|neighbou?rhood|cul-de-sac)\b/)) Object.assign(A, { floors: 2, density: 0.7, pathMat: 'asphalt', trees: 0.45 });
+    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.35, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
+    if (w(/\b(forest|woods|woodland|jungle|grove)\b/)) Object.assign(A, { trees: 1, density: 0.15, pathMat: 'dirt', open: 2 });
+    if (w(/\b(beach|desert|dunes|seaside)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.1 });
+    if (w(/\b(dense|crowded|busy|packed|bustling)\b/)) A.density = 0.95;
+    if (w(/\b(sparse|empty|abandoned|deserted|spread out)\b/)) A.density = 0.3;
+    if (w(/\b(winding|twisty|twisting|curvy|curving|meandering)\b/)) A.wiggle = 0.9;
+    if (w(/\b(straight|grid)\s+(roads?|streets?|paths?)\b|\bgrid\b/)) A.wiggle = 0.05;
+    if (w(/\b(many|lots of|maze of|network of)\s+(roads|streets|paths|alleys)\b/)) A.paths = 6;
+    if (w(/\b(one|a single|single)\s+(road|street|path)\b/)) A.paths = 1;
+    if (w(/\b(wide|broad)\s+(roads|streets|paths)\b|\bavenues?\b|\bboulevards?\b/)) A.width = 8;
+    if (w(/\b(narrow)\s+(roads|streets|paths)\b|\balleys?\b|\blanes?\b/)) A.width = 2.5;
+    if (w(/\b(skyscrapers?|high-?rises?|tall buildings|tower blocks)\b/)) A.floors = 10;
+    if (w(/\b(parks?|plazas?|squares?|gardens?|courtyards?)\b/)) A.open = 4;
+    const pm = lower.match(/\b(cobble|cobbled|cobblestone|dirt|muddy|asphalt|tarmac|wooden|plank|sand|sandy|stone)\s+(roads?|streets?|paths?|lanes?|trails?)\b/);
+    if (pm) A.pathMat = { cobbled: 'cobble', cobblestone: 'cobble', muddy: 'dirt', tarmac: 'asphalt', wooden: 'planks', plank: 'planks', sandy: 'sand' }[pm[1]] || pm[1];
+    return A;
   }
   function autoTitle(P, lower) {
     const place = { dungeon: ['Depths', 'Deep', 'Catacombs', 'Hollow', 'Burrows'], town: ['Hollow', 'Crossing', 'Market', 'Vale', 'Harbour'], course: ['Climb', 'Ascent', 'Spire', 'Leap'],
@@ -11937,9 +11961,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     return (h % 3 === 0 && foe ? foe : adj[h % adj.length] + ' ') + place[(h >> 3) % place.length];
   }
   // ---- building: the plan into a game file, with the tools
-  const KIND = { dungeon: 'dungeon', town: 'town', course: 'course', arena: 'arena', explore: 'town' };
+  const KIND = { dungeon: 'dungeon', town: 'area', course: 'course', arena: 'arena', explore: 'area' };
   const SIZE = { small: 0.7, medium: 1, large: 1.4 };
-  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30, maze: 50, keep: 90, island: 56, tower: 30, skycourse: 40, rooftops: 60, obstacle: 60 };
+  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30, maze: 50, keep: 90, island: 56, tower: 30, skycourse: 40, rooftops: 60, obstacle: 60, area: 80 };
   // a layout within the genre, from the words (the map kinds in kits/mapkinds)
   const LAYOUTS = { dungeon: [['maze', ['maze', 'labyrinth']], ['keep', ['keys', 'key', 'locked', 'boss', 'castle', 'keep', 'fortress', 'temple', 'zelda']]],
     course: [['tower', ['tower', 'spiral', 'beanstalk']], ['rooftops', ['rooftop', 'rooftops', 'roofs', 'roof']], ['skycourse', ['sky', 'clouds', 'floating', 'heaven']], ['obstacle', ['obstacle', 'obstacles', 'race', 'racing', 'gauntlet', 'ninja']]],
@@ -11964,10 +11988,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const areas = [];
     const mk = (genre, at) => {
       const kind = (genre === P.genre && P.layout && gb.kit.levelKinds && gb.kit.levelKinds().includes(P.layout)) ? P.layout : KIND[genre], size = Math.round(BASE[kind] * SIZE[P.size] * (genre === 'explore' && kind === 'town' ? 0.8 : 1));
-      const out = LG.levelSpecs(kind, { seed, at, size });
+      const out = LG.levelSpecs(kind, Object.assign(kind === 'area' ? Object.assign({}, genre === 'explore' && genre !== P.genre ? areaWords('', 'explore') : P.area || {}) : {}, { seed, at, size }));
       areas.push({ genre, out });
       things.push(...out.specs.map((s) => { const c = Object.assign({}, s); delete c.gen; return c; }));
       const NICE = { keep: 'A lock-and-key dungeon', maze: 'A maze', island: 'A hilly island', tower: 'A spiral tower climb', skycourse: 'Stepping stones in the sky', rooftops: 'A rooftop run', obstacle: 'An obstacle course' + (out.label ? ' (' + out.label.toLowerCase() + ')' : '') };
+      if (kind === 'area' && out.stats) { const st = out.stats; add('Area generator', (genre === 'explore' ? 'Open country' : 'A town') + ' of ' + st.paths + ' paths, ' + st.buildings + ' buildings, ' + st.open + ' open areas, ' + st.trees + ' trees (seed ' + seed + ')'); return out; }
       add('Level generator', (NICE[kind] || (genre === 'explore' ? 'An open area' : (kind === 'arena' ? 'An ' : 'A ') + kind)) + ' (seed ' + seed + ')' + (out.rooms ? ', ' + out.rooms + ' rooms' : out.blocks ? ', ' + out.blocks + ' blocks' : ''));
       return out;
     };
@@ -12103,7 +12128,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
       if (P.wallMat) for (const q of things) if ((q.type === 'box' || q.type === 'ramp') && q.material) q.material = P.wallMat;
-      if (P.floorMat) { const fl = things.filter((q) => q.type === 'floor'); if (fl.length) fl.forEach((q) => { q.material = P.floorMat; }); else { const e = main.extent; things.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: P.floorMat }); } }
+      if (P.floorMat) { const fl = things.filter((q) => q.type === 'floor' && (!areas.some((a) => a.out.kind === 'area') || q.layer === 1)); if (fl.length) fl.forEach((q) => { q.material = P.floorMat; }); else { const e = main.extent; things.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: P.floorMat }); } }
       if (P.wallMat || P.floorMat) add('Materials', [P.wallMat && P.wallMat + ' walls', P.floorMat && P.floorMat + ' floor'].filter(Boolean).join(', '));
     }
     const game = {
@@ -12167,8 +12192,8 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(fewer|less|not as many) (enemies|foes|monsters)\b/, (P) => { P.many = Math.max(0.4, (P.many || 1) * 0.6); return 'fewer foes'; }, 'fewer enemies'],
     [/\b(add|with|and|more|plus)\s+(some |a few |lots of |many )?(spiders?|goblins?|archers?|ogres?|rats?|bandits?|orcs?|zombies?|skeletons?|guards?|bugs?|beetles?|bats?|trolls?|knights?|robots?|drones?|slimes?|thugs?|monsters?)\b/,
       (P, m) => { const f = P0('a dungeon with ' + m[3]).foes[0]; if (!f) return false; if (P.foes.some((q) => q.kind === f.kind)) { P.many = Math.min(2.5, (P.many || 1) * 1.3); return 'more ' + m[3]; } P.foes.push(f); return 'added ' + m[3]; }, 'add spiders'],
-    [/\b(bigger|larger|huge|longer|more of it)\b/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
-    [/\b(smaller|shorter|tiny|quicker)\b/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
+    [/\b(bigger|larger|huge|longer|more of it)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
+    [/\b(smaller|shorter|tiny|quicker)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
     [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; return 'day and night'; }, 'day and night'],
     [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
     [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
@@ -12190,8 +12215,33 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\badd (a |an )?(dungeon|town|village|arena|course|climbing course)( next to it| nearby| beside it)?\b/, (P, m) => { const g = P0('a ' + m[2]).genre; if (!g || g === P.genre || P.extra.includes(g)) return false; P.extra = [g]; return 'a ' + m[2] + ' next to it'; }, 'add a dungeon next to it'],
     [/\b(remove|no|without) (the )?(shop|store)\b/, (P) => { if (!P.shop) return false; P.shop = false; return 'no shop'; }, 'remove the shop'],
     [/\b(add|with|put in|give it|open) (a |an )?(shop|store|merchant stall)\b/, (P) => { if (P.shop) return false; P.shop = true; return 'a shop'; }, 'add a shop'],
-    [new RegExp('\\badd (an |a |the )?(' + ROLE_WORDS + ')\\b'), (P, m) => { const role = Object.entries({ elder: 'elder|mayor', merchant: 'merchant|shopkeeper|trader', guard: 'guard|captain', friend: 'friend|buddy|companion', stranger: 'stranger|wizard|witch|hermit' }).find((q) => new RegExp('^(' + q[1] + ')$').test(m[2])); if (!role || P.talkers.some((t) => t.role === role[0])) return false; P.talkers.push({ role: role[0] }); return 'someone to talk to (' + m[2] + ')'; }, 'add a merchant']
+    [new RegExp('\\badd (an |a |the )?(' + ROLE_WORDS + ')\\b'), (P, m) => { const role = Object.entries({ elder: 'elder|mayor', merchant: 'merchant|shopkeeper|trader', guard: 'guard|captain', friend: 'friend|buddy|companion', stranger: 'stranger|wizard|witch|hermit' }).find((q) => new RegExp('^(' + q[1] + ')$').test(m[2])); if (!role || P.talkers.some((t) => t.role === role[0])) return false; P.talkers.push({ role: role[0] }); return 'someone to talk to (' + m[2] + ')'; }, 'add a merchant'],
+    // the area generator's sliders (towns and open places)
+    [/\b(more|lots of|lots more|extra) (buildings|houses|shops)\b|\b(denser|busier|more crowded|packed)\b/, (P) => area(P, 'density', 0.25, 'more buildings'), 'more buildings'],
+    [/\b(fewer|less) (buildings|houses)\b|\b(emptier|sparser|less crowded|more open)\b/, (P) => area(P, 'density', -0.25, 'fewer buildings'), 'fewer buildings'],
+    [/\b(more|lots of|lots more|extra) (trees|forest|greenery|nature)\b|\bgreener\b/, (P) => area(P, 'trees', 0.3, 'more trees'), 'more trees'],
+    [/\b(fewer|less|no) trees\b/, (P, m) => area(P, 'trees', m[1] === 'no' ? -1 : -0.3, m[1] === 'no' ? 'no trees' : 'fewer trees'), 'fewer trees'],
+    [/\b(more|lots of|extra) (roads|paths|streets)\b/, (P) => area(P, 'paths', 2, 'more roads'), 'more roads'],
+    [/\b(fewer|less) (roads|paths|streets)\b|\b(one|a single) (road|path|street)\b/, (P, m) => area(P, 'paths', m[3] ? -8 : -2, m[3] ? 'one road' : 'fewer roads'), 'fewer roads'],
+    [/\b(wider|bigger|broader) (roads|paths|streets)\b/, (P) => area(P, 'width', 2, 'wider roads'), 'wider roads'],
+    [/\b(narrower|thinner|smaller) (roads|paths|streets)\b/, (P) => area(P, 'width', -1.5, 'narrower roads'), 'narrower roads'],
+    [/\b(windier|curvier|twistier|more winding|winding|curvy|twisty)\b/, (P) => area(P, 'wiggle', 0.4, 'winding roads'), 'winding roads'],
+    [/\b(straighter|straight) (roads|paths|streets)\b/, (P) => area(P, 'wiggle', -1, 'straight roads'), 'straight roads'],
+    [/\b(taller|higher|bigger) (buildings|houses)\b|\bskyscrapers?\b/, (P) => area(P, 'floors', 3, 'taller buildings'), 'taller buildings'],
+    [/\b(shorter|lower|smaller) (buildings|houses)\b/, (P) => area(P, 'floors', -2, 'lower buildings'), 'lower buildings'],
+    [/\b(more|add|with|add a|add some) (parks?|plazas?|squares?|open areas?|gardens?)\b/, (P) => area(P, 'open', 2, 'more parks'), 'more parks'],
   ];
+  // one slider of the area generator, nudged and kept in its range (only where the place is built by it)
+  const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5] };
+  const AREA_BASE = { density: 0.6, trees: 0.4, paths: 3, width: 4, wiggle: 0.4, floors: 4, open: 2 };
+  function area(P, k, by, said) {
+    if (!['town', 'explore'].includes(P.genre) || (P.layout && P.layout !== 'area')) return false;
+    P.area = Object.assign({}, P.area);
+    const was = P.area[k] !== undefined ? P.area[k] : (P.genre === 'explore' && { density: 0.2, trees: 0.7, open: 3 }[k] !== undefined ? { density: 0.2, trees: 0.7, open: 3 }[k] : AREA_BASE[k]);
+    const v = Math.round(Math.max(RANGE[k][0], Math.min(RANGE[k][1], was + by)) * 100) / 100;
+    if (v === was) return false;
+    P.area[k] = v; return said;
+  }
   function changePlan(plan, text) {
     const P = clone(plan), did = [], missed = [];
     let reseed = false;

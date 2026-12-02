@@ -341,6 +341,10 @@ More decisions (same day):
 Part A: area generator (flat ground, built on levelgen) -- BUILT 2026-12-02: kits/areagen.js, spec 65. Seen at
 800x450 and iPhone portrait and landscape sizes in the test browser; not on a real phone yet (slider dragging by touch
 is the thing to check). Next for it: snap the start to a free spot, paths that join (loops), road-side props.
+The Studio uses it (2026-12-02): town and explore prompts build with the area generator; words set the sliders
+(city, suburb, village, forest, beach, dense, sparse, winding, grid, many/one road, wide/narrow, skyscrapers, parks,
+'cobble streets'); Change it nudges them (more/fewer buildings, trees, roads; wider/narrower; winding/straight;
+taller/lower; more parks). Studio has no sliders on its page yet: they live in the game's Area sheet.
 - A dev-mode sheet with sliders: seed (+ dice), map size, path count, path width, path wiggle, building density,
   plot size, tree/prop density, open areas (plazas, parks).
 - Paths join the start to the areas; buildings fill plots beside the paths (city building types, set pieces,
