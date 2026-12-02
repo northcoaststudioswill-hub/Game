@@ -336,6 +336,24 @@ More decisions (same day):
 - "two players" makes couch co-op (player 2 on a controller).
 - Camera by game type (dungeons top-down, races behind, and so on).
 
+## FIRST: area generator with sliders, then terrain (agreed 2026-12-02, before slice 1 below)
+
+Part A: area generator (flat ground, built on levelgen)
+- A dev-mode sheet with sliders: seed (+ dice), map size, path count, path width, path wiggle, building density,
+  plot size, tree/prop density, open areas (plazas, parks).
+- Paths join the start to the areas; buildings fill plots beside the paths (city building types, set pieces,
+  catalogue dressing); trees and props by density.
+- Live: the grey box rebuilds as a slider moves (debounced), top-down or 3D view.
+- Keep: writes the result into the game file as ordinary pieces, editable by hand. Same seed + sliders = same level.
+- The prompt can set the same sliders from words later ("dense city", "few winding roads").
+- Spec + phone check (sliders must work by touch).
+
+Part B: terrain (bigger: an engine change)
+- Height ground: hill height, roughness, water level, flat spots for towns, cliffs.
+- Paths follow the land, buildings only on flat ground.
+- Needs: groundAt on slopes, feet, creatures, path-finding, bots, materials on slopes.
+- Slots in under Part A's sliders without changing them.
+
 ## THE PLAN: prompt to full game (agreed 2026-12-01, build in this order, phone check after each slice)
 
 Slice 1: Characters (visible first)
