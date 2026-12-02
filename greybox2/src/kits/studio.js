@@ -7,7 +7,8 @@
    version that says what changed (and what it did not understand).
 
    The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the games
-   in "greybox2-studio-library". kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
+   in "greybox2-studio-library". Your own edits made while playing (the editor, the Area sheet, the character) are kept
+   with the game as a layer and put back each time Change it builds it again (kit.studioEdits(id)). kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
    kit.studioCreate(text) -> two versions, kit.studioSuggest(text) -> the options for what is typed so far,
    kit.studioAccept(text, option) -> the text with it put in, kit.studioHtml(game) -> the game as one HTML page. */
 GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checker', 'menus'], on: false }, (gb) => {
@@ -125,10 +126,55 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
   const S = { text: '', made: [], editing: null, changeText: '' };
   // ---- making games
   let stamp = 0;
+  // ---- your own edits, kept as a layer over what the words built. Each built thing gets a key ("sid") from its kind
+  // and place; while a Studio game is played, the editor's changes are compared with what was built and kept as
+  // { removed: [sid], changed: { sid: spec }, added: [spec], hero }. Change it builds again from the words, then puts
+  // the edits back: removed stay removed, moved stay moved, added stay; an edit whose piece the new build no longer
+  // has is dropped and counted.
+  function stamp2(things) {
+    const seen = {};
+    for (const q of things) {
+      const p = q.at || q.area || [], k = q.type + '@' + [].concat(p).map((v) => Math.round(+v || 0)).join(',') + (q.kind ? ':' + q.kind : q.prop ? ':' + q.prop : q.what ? ':' + q.what : '');
+      seen[k] = (seen[k] || 0) + 1; q.sid = seen[k] > 1 ? k + '#' + seen[k] : k;
+    }
+    return things;
+  }
+  const bare = (q) => { const c = Object.assign({}, q); delete c.sid; return JSON.stringify(c); };
+  function diffEdits(baseGame, nowGame) {
+    const base = {}; for (const q of baseGame.things || []) if (q.sid) base[q.sid] = q;
+    const E = { removed: [], changed: {}, added: [] }, there = {};
+    for (const q of nowGame.things || []) {
+      if (q.sid && base[q.sid]) { there[q.sid] = true; if (bare(q) !== bare(base[q.sid])) E.changed[q.sid] = q; }
+      else E.added.push(q);
+    }
+    for (const sid of Object.keys(base)) if (!there[sid]) E.removed.push(sid);
+    if (nowGame.hero && JSON.stringify(nowGame.hero) !== JSON.stringify(baseGame.hero)) E.hero = nowGame.hero;
+    return E;
+  }
+  const editCount = (E) => (E ? E.removed.length + Object.keys(E.changed).length + E.added.length + (E.hero ? 1 : 0) : 0);
+  function applyEdits(game, E) {
+    const g = JSON.parse(JSON.stringify(game)); if (!editCount(E)) return { game: g, kept: 0, lost: 0 };
+    let kept = 0, lost = 0;
+    const bySid = {}; g.things.forEach((q, i) => { if (q.sid) bySid[q.sid] = i; });
+    const gone = new Set();
+    for (const sid of E.removed) { if (sid in bySid) { gone.add(bySid[sid]); kept++; } else lost++; }
+    for (const sid of Object.keys(E.changed)) { if (sid in bySid) { g.things[bySid[sid]] = E.changed[sid]; kept++; } else lost++; }
+    g.things = g.things.filter((q, i) => !gone.has(i)).concat(E.added.map((q) => Object.assign({}, q)));
+    kept += E.added.length;
+    if (E.hero) { g.hero = E.hero; kept++; }
+    return { game: g, kept, lost };
+  }
+  function carryEdits(E, game) {   // only the edits that still fit this build go on with it
+    if (!editCount(E)) return null;
+    const has = new Set(game.things.map((q) => q.sid).filter(Boolean)), C = { removed: E.removed.filter((s) => has.has(s)), changed: {}, added: E.added.slice() };
+    for (const k of Object.keys(E.changed)) if (has.has(k)) C.changed[k] = E.changed[k];
+    if (E.hero) C.hero = E.hero;
+    return editCount(C) ? C : null;
+  }
   function make(text, seed, planIn) {
     if (!gb.pitch) throw new Error('studio: the pitch kit is off');
     const plan = planIn || gb.pitch.planFromText(text), out = gb.pitch.build(plan, seed || undefined);
-    out.game.pitch = text;
+    out.game.pitch = text; stamp2(out.game.things || (out.game.things = []));
     return { id: Date.now().toString(36) + (stamp++), title: out.game.title, text, seed: out.seed, log: out.log, game: out.game, plan, when: Date.now(),
       tags: [plan.foes.length ? plan.foes.map((f) => f.name + 's').join(' & ') : 'no foes', plan.weather !== 'clear' ? plan.weather : '', plan.difficulty !== 'normal' ? plan.difficulty : ''].filter(Boolean) };
   }
@@ -140,6 +186,12 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     const n = make(g.text, r.reseed ? g.seed + 7919 : g.seed, r.plan);
     const root = g.root || g.id, takes = savedGames().filter((q) => (q.root || q.id) === root).map((q) => q.take || 1);
     n.root = root; n.take = Math.max(g.take || 1, ...takes) + 1; n.did = r.did; n.missed = r.missed; n.text = g.text;
+    if (editCount(g.edits)) {
+      const a = applyEdits(n.game, g.edits);
+      n.edits = carryEdits(g.edits, n.game);
+      n.did = n.did.concat(['kept ' + a.kept + ' of your edits']);
+      if (a.lost) n.lostEdits = a.lost;
+    }
     S.made.unshift(n); keepGame(n);
     return { missed: r.missed, game: n };
   }
@@ -161,7 +213,7 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
   function forget(id) { const L = savedGames().filter((q) => q.id !== id); try { localStorage.setItem(LIBKEY, JSON.stringify(L)); } catch (err) { /* blocked */ } S.made = S.made.filter((q) => q.id !== id); }
   const findGame = (id) => S.made.find((q) => q.id === id) || savedGames().find((q) => q.id === id);
   function playGame(g) {
-    try { localStorage.setItem(KEY, JSON.stringify(g.game)); sessionStorage.setItem('greybox2-studio-play', '1'); } catch (err) { gb.ui.toast('Could not keep the game on this device'); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(applyEdits(g.game, g.edits).game)); localStorage.setItem(KEY + '-id', g.id); sessionStorage.setItem('greybox2-studio-play', '1'); } catch (err) { gb.ui.toast('Could not keep the game on this device'); return; }
     location.reload();
   }
 
@@ -212,6 +264,7 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
       '<button type="button" class="create" data-a="create">Create</button></div>'];
     const card = (g) => '<div class="game block"><canvas data-map="' + esc(g.id) + '" aria-label="Map of ' + esc(g.title) + '"></canvas><div class="meta"><b>' + esc(g.title) + (g.take ? ' <small>v' + g.take + '</small>' : '') + '</b>' +
       (g.did ? '<div class="did">' + esc(g.did.join(' · ')) + (g.missed && g.missed.length ? '<i> · not understood: ' + esc(g.missed.join(', ')) + '</i>' : '') + '</div>' : '') +
+      (editCount(g.edits) ? '<div class="did">✎ ' + editCount(g.edits) + ' of your own edits, kept when you change it' + (g.lostEdits ? '<i> · ' + g.lostEdits + ' no longer fit</i>' : '') + '</div>' : '') +
       '<div class="row"><button type="button" class="play" data-play="' + esc(g.id) + '">Play</button><button type="button" data-change="' + esc(g.id) + '">Change it</button><button type="button" data-html="' + esc(g.id) + '">HTML</button><button type="button" data-del="' + esc(g.id) + '" aria-label="Delete ' + esc(g.title) + '">✕</button></div></div>' +
       (S.editing === g.id ? '<div class="change"><div class="field"><div class="ghost" aria-hidden="true">' + esc(S.changeText) + '<i>' + esc(changeGhost()) + '</i></div><input id="stChange" type="text" autocomplete="off" aria-label="What to change" placeholder="What should change?" value="' + esc(S.changeText) + '"></div>' +
         '<div class="opts copts" role="listbox" aria-label="Changes it can make">' + changeOpts().map((o, i) => '<button type="button" role="option" data-copt="' + i + '">' + esc(o) + '</button>').join('') + '</div>' +
@@ -219,7 +272,7 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     if (L.length) h.push('<h2>Your games</h2>' + L.map(card).join(''));
     h.push('</div>');
     el.innerHTML = h.join('');
-    for (const cv of el.querySelectorAll('canvas[data-map]')) { const g = findGame(cv.dataset.map); if (g) try { drawMap(cv, g.game); } catch (err) { /* a map that will not draw */ } }
+    for (const cv of el.querySelectorAll('canvas[data-map]')) { const g = findGame(cv.dataset.map); if (g) try { drawMap(cv, applyEdits(g.game, g.edits).game); } catch (err) { /* a map that will not draw */ } }
   }
   const changeOpts = () => (gb.changes ? gb.changes.options(S.changeText) : []);
   function changeGhost() { const o = changeOpts()[0]; if (!o) return ''; const clause = S.changeText.split(/,|\band\b|\./).pop().replace(/^\s+/, '').toLowerCase(); return clause && o.startsWith(clause) ? o.slice(clause.length) : ''; }
@@ -307,7 +360,7 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
       render(); const g = el.querySelector('.game'); if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
     }
     if (d.play) { const g = findGame(d.play); if (g) playGame(g); return; }
-    if (d.html) { const g = findGame(d.html); if (g) saveHtml(g.game, g.title); return; }
+    if (d.html) { const g = findGame(d.html); if (g) saveHtml(applyEdits(g.game, g.edits).game, g.title); return; }
     if (d.del) { forget(d.del); render(); }
   });
   gb.input.action('studioHome', { keys: [], hint: '', players: 'one', touch: { label: 'Studio', menu: true, pin: true } });
@@ -315,8 +368,27 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
   // at start: straight into the game after Play, otherwise the studio
   let playing = false; try { playing = sessionStorage.getItem('greybox2-studio-play') === '1'; sessionStorage.removeItem('greybox2-studio-play'); } catch (err) { /* blocked */ }
   gb.on('started', () => { if (!playing) showStudio(true); });
-  return { S, make, create, changeGame, html, suggest, accept, drawMap, savedGames,
+  // while a Studio game is played: the editor's changes are compared with what was built, and kept with the game
+  let playId = null; try { playId = playing ? localStorage.getItem(KEY + '-id') : null; } catch (err) { /* blocked */ }
+  let dirty = 0;
+  const touched = () => { if (playId) dirty = gb.time.real || 1; };
+  gb.on('place', touched); gb.on('replace', touched); gb.on('unplace', touched);
+  gb.on('editing', (on) => { if (!on) saveEdits(); });
+  function saveEdits() {
+    if (!playId) return 0;
+    dirty = 0;
+    const L = savedGames(), g = L.find((q) => q.id === playId); if (!g) return 0;
+    g.edits = diffEdits(g.game, gb.config);
+    keepGame(g);
+    const m = S.made.find((q) => q.id === playId); if (m) m.edits = g.edits;
+    try { localStorage.setItem(KEY, JSON.stringify(applyEdits(g.game, g.edits).game)); } catch (err) { /* full */ }
+    return editCount(g.edits);
+  }
+  let since = 0;
+  gb.phase('ui', (dt) => { if (!dirty) return; since += dt; if (since > 1.5) { since = 0; saveEdits(); } });
+  return { S, make, create, changeGame, html, suggest, accept, drawMap, savedGames, diffEdits, applyEdits, keepGame, findGame, saveEdits, setPlayId: (id) => { playId = id; },
     kit: { studioHome: (on) => showStudio(on !== false), studioBuild: (text, seed) => { const r = make(text, seed); keepGame(r); S.made.unshift(r); return { title: r.title, log: r.log }; },
       studioCreate: (text) => create(text).map((g) => ({ id: g.id, title: g.title, tags: g.tags })), studioSuggest: (text) => suggest(text).options,
-      studioAccept: (text, option) => accept(text, option), studioChange: (id, words) => { const g = findGame(id); if (!g) return null; const r = changeGame(g, words); return { did: r.game ? r.game.did : [], missed: r.missed, id: r.game && r.game.id, title: r.game && r.game.title }; }, studioHtml: (game) => html(game) } };
+      studioAccept: (text, option) => accept(text, option), studioChange: (id, words) => { const g = findGame(id); if (!g) return null; const r = changeGame(g, words); return { did: r.game ? r.game.did : [], missed: r.missed, id: r.game && r.game.id, title: r.game && r.game.title }; }, studioHtml: (game) => html(game),
+      studioEdits: (id) => { const g = findGame(id); return g ? g.edits || null : null; }, studioSaveEdits: () => saveEdits() } };
 });

@@ -392,3 +392,9 @@ Slice 4: Rules and story
 
 Rules for all slices: extras only when asked, difficulty and size from the words, music from the words, no names or
 details from the owner's characters, nothing Flow Pros/Zaclon/brands.
+
+## Hand edits survive Change it (2026-12-02, in progress)
+kits/studio.js: built things get a key (sid); while a Studio game is played, editor changes are diffed against the
+build and kept with the game as { removed, changed, added, hero }; Change it rebuilds and puts them back, counting edits
+whose piece no longer exists. Spec 66. Not yet checked: a real reload of studio.html (play, edit, back to the Studio)
+to be sure starting a game does not count edits nobody made; the full suite after this change.

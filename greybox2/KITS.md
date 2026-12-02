@@ -1420,12 +1420,13 @@ here are kept on this device, newest first. "Change it" on a game takes plain wo
 spiders, at night"): the rules in kits/changes change its plan and it is built again from the same seed, as a new
 version that says what changed (and what it did not understand).
 The game being played is kept in localStorage "greybox2-studio-current" (studio.html loads it at start); the games
-in "greybox2-studio-library". kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
+in "greybox2-studio-library". Your own edits made while playing (the editor, the Area sheet, the character) are kept
+with the game as a layer and put back each time Change it builds it again (kit.studioEdits(id)). kit.studioHome(open), kit.studioBuild(text, seed) -> { title, log },
 kit.studioCreate(text) -> two versions, kit.studioSuggest(text) -> the options for what is typed so far,
 kit.studioAccept(text, option) -> the text with it put in, kit.studioHtml(game) -> the game as one HTML page.
 ```
 
-kit: `studioAccept`, `studioBuild`, `studioChange`, `studioCreate`, `studioHome`, `studioHtml`, `studioSuggest`
+kit: `studioAccept`, `studioBuild`, `studioChange`, `studioCreate`, `studioEdits`, `studioHome`, `studioHtml`, `studioSaveEdits`, `studioSuggest`
 
 ## tail
 
