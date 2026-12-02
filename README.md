@@ -1,3 +1,6 @@
+
+this is not the default branch. I cannot figure out how to change it. If I’m asking you a question about my repo do not take this page as Gospel do not make decisions based on this page.
+
 # Pocket Lantern
 
 A pocket console in one HTML file, with swappable game cartridges.
