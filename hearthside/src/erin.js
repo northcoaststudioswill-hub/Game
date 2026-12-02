@@ -4,8 +4,8 @@
    Erin on your own, Will is a person on the street with his own day.
    - Her own first morning (Will asleep, Louie not), and Will's meet card.
    - The crew talks to her differently, and she roasts them back.
-   - FaceTimes ring for whoever they're for: Marcus calls Erin sometimes
-     (he needs "a real opinion"), and calls show up on her half.
+   - FaceTimes: Marcus and Mama only call Will (see erin2.js: only KP,
+     Erin's mom, calls Erin). Calls for Erin show up on her half.
    - Louie follows whoever fed him last (or called him).
    - Her own scenes: the HR meeting about the tulips, talking to her
      flowers, catching Louie at the full bowl, coffee with Mama, playtesting
@@ -48,7 +48,7 @@ const feedDone0=feedDone;feedDone=function(){S.louieLead=P.who||'WILL';feedDone0
 const callLouie2=callLouie;callLouie=function(){const was=S.louieLead;S.louieLead=P.who||'WILL';callLouie2();if(coop&&was!==S.louieLead)toast('LOUIE IS FOLLOWING '+S.louieLead+' NOW. HE HAS DECIDED.')};
 /* ---------- FaceTimes for Erin ---------- */
 const ringIdx=()=>ring&&ring.to==='ERIN'&&coop&&PLAYERS?1:0;
-on('frame',()=>{if(ring&&!ring.to){ring.to=coop?(ring.from==='MAMA'||Math.random()<.4?'ERIN':'WILL'):(P?P.who||'WILL':'WILL')}});
+/* who a ring is for is decided in erin2.js: nobody calls Erin, except her mom */
 const answerCall4=answerCall;answerCall=function(fr){const to=ring&&ring.to?ring.to:coop?(lastRingTo||'WILL'):(P.who||'WILL');answerCall4(fr);if(!ft)return;ft.qi=coop&&to==='ERIN'?1:0;
  if(to==='ERIN'&&!ft.mama){ft.erin=1;ft.lines=[['MARCUS',pick(["Erin. ERIN. Is Will there? Don't put him on.","Erin! Quick one. Is he listening? Good."])],['MARCUS',"I need a real opinion. From an adult. Business idea. "+pick(IDEAS_M)],['ERIN',pick(["Marcus. Babe. No.","That's a lawsuit, Marcus. That's just a lawsuit with a logo."])],
   ['MARCUS',"...You didn't even let me finish. ...Okay, that's fair. You're not a J. You're the opposite of a J. You're like a... K."],['MARCUS',"Alright. See one, send one."],['ERIN',"*kkhhh* ...Small one. We have plans."],['MARCUS',pick(["Tell Will he's a J. From me. Love you guys.","You're the only one who picks up on the first ring. Respect. Bye."])]]}};
