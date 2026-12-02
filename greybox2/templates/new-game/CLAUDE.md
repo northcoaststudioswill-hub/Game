@@ -32,6 +32,8 @@ Greybox already has most things. Look before writing code:
 - **Whole levels:** `"generate": { "kind": "keep", "seed": 3 }`. Kinds: dungeon, keep (castle: keys, miniboss, boss,
   always finishable), maze, town, island, arena, course, tower, rooftops, skycourse, obstacle (45 ready courses:
   `kit.obstacleCourses()`). Each comes in its own materials.
+- **Quick levels from sliders:** Menu > Area (= key): seed, size, paths, width, wiggle, buildings, plot size, floors,
+  trees, open areas. It rebuilds as you drag; Keep puts it in the game file. Or `"generate": { "kind": "area", "seed": 4 }`.
 - **Characters from the owner's games:** 429 (290 people, 139 creatures) by their looks, without names or details:
   CATALOG.md "Characters from your games", `kit.catalogue({ cat: 'characters' })`. People are built from a written brief
   onto Greybox's skeleton; creatures stand in on the nearest of the six animal skeletons.

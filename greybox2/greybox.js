@@ -941,130 +941,6 @@ GB.module('camera', { needs: ['render', 'level', 'input'] }, (gb, me) => {
     kit: { camera: cam, cameraFocus: (name, fn, priority) => focus(name, fn, priority) } };
 });
 
-// ===== core/materials  (src/core/materials.js)
-GB.layer = 'core';
-/* MATERIALS: floors and textures drawn in code (no picture files, so they work everywhere, artifacts too). Each is a
-   16 x 16 pixel tile shown at 1 m, crisp like the owner's pixel games. Grass (three ways and with a flower), dirt,
-   tilled soil, water and wood are the Sprouts tiles; the rest are drawn the same way: stone, cobble, brick, planks,
-   tiles, carpet, asphalt, concrete, sand, snow, metal, hedge, ice.
-
-   A material also gives the sound underfoot (grass, gravel, wood, metal, water, concrete).
-     { "type": "box", "at": [...], "size": [...], "material": "brick" }     any block or ramp
-     { "type": "floor", "area": [x0, z0, x1, z1], "material": "grass" }     the ground in an area (a flat skin on the floor)
-     "floor": "grass"                                                         in the game file: the whole floor
-     "look": "textured"   in the game file: everything gets a material from its colour and shape (walls brick,
-                          pavements concrete, wood colour planks, green climbable hedge, dark metal ...), city
-                          buildings, interiors and set pieces too; bright marks (start, finish, movers, coins) keep
-                          their colours; the floor is grass unless "floor" says otherwise. "grey" (or no look) keeps the
-                          plain greybox grid. kit.setLook('textured' | 'grey') changes it while playing.
-   kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material. */
-GB.module('materials', { needs: ['render', 'level'] }, (gb) => {
-  const L = gb.level, T = THREE;
-  const tile = (fn) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); fn((col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }); return c; };
-  const speck = (p, cols, n, seed) => { let s = seed; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; const a = s % 16; s = (s * 1103515245 + 12345) & 0x7fffffff; p(cols[i % cols.length], a, s % 16, 1, 1); } };
-  const grassV = [[[2, 3], [9, 6], [13, 12], [5, 11]], [[4, 5], [11, 2], [8, 13], [14, 8]], [[1, 9], [6, 1], [12, 5], [10, 12]]];
-  const grass = (n) => tile((p) => {   // the Sprouts grass
-    p('#58b858', 0, 0, 16, 16);
-    grassV[n].forEach((q) => { p('#3c9848', q[0], q[1], 2, 1); p('#3c9848', q[0], q[1] - 1, 1, 1); });
-    grassV[n].forEach((q) => p('#84d870', (q[0] + 7) % 15, (q[1] + 6) % 15, 1, 1));
-    if (n === 2) { p('#ffffff', 7, 8, 3, 1); p('#ffffff', 8, 7, 1, 3); p('#f8d040', 8, 8, 1, 1); }
-  });
-  const DRAW = {
-    grass: () => grass(0), meadow: () => grass(1), flowers: () => grass(2),
-    dirt: () => tile((p) => { p('#d8b878', 0, 0, 16, 16); [[2, 2], [10, 4], [6, 9], [13, 12], [3, 13]].forEach((q) => p('#b89858', q[0], q[1], 2, 1)); [[7, 2], [12, 8], [2, 7]].forEach((q) => p('#f0d8a0', q[0], q[1], 1, 1)); }),
-    soil: () => tile((p) => { p('#8a5a3a', 0, 0, 16, 16); [3, 8, 13].forEach((y, i) => { p('#6e4428', i * 2, y, 9, 1); p('#6e4428', i * 2 + 11, y, 4, 1); }); [[5, 1], [12, 6], [3, 11]].forEach((q) => p('#a87850', q[0], q[1], 1, 1)); }),
-    water: () => tile((p) => { p('#3888e0', 0, 0, 16, 16); [[1, 3], [9, 7], [4, 12]].forEach((q) => { p('#78b8f8', q[0] % 13, q[1], 4, 1); p('#a8d8ff', (q[0] + 1) % 13, q[1], 1, 1); }); }),
-    wood: () => tile((p) => { p('#c89860', 0, 0, 16, 16); p('#a87848', 0, 7, 16, 1); p('#a87848', 0, 15, 16, 1); p('#a87848', 5, 0, 1, 7); p('#a87848', 12, 8, 1, 7); p('#e0b880', 1, 1, 3, 1); p('#e0b880', 7, 9, 3, 1); }),
-    planks: () => tile((p) => { p('#9a6a40', 0, 0, 16, 16); for (const y of [3, 7, 11, 15]) p('#6e4a2a', 0, y, 16, 1); [[4, 0], [11, 4], [2, 8], [9, 12]].forEach((q) => p('#6e4a2a', q[0], q[1], 1, 3)); speck(p, ['#b07a4c', '#86593a'], 8, 7); }),
-    stone: () => tile((p) => { p('#8f949a', 0, 0, 16, 16); p('#6c7177', 0, 7, 16, 1); p('#6c7177', 0, 15, 16, 1); p('#6c7177', 7, 0, 1, 7); p('#6c7177', 15, 8, 1, 7); p('#6c7177', 3, 8, 1, 7); p('#a9aeb4', 1, 1, 4, 1); p('#a9aeb4', 9, 9, 3, 1); speck(p, ['#7f848a', '#9ca1a7'], 10, 3); }),
-    cobble: () => tile((p) => { p('#5d6268', 0, 0, 16, 16); [[1, 1, 5, 4], [7, 1, 7, 4], [1, 6, 4, 4], [6, 6, 5, 4], [12, 6, 3, 4], [1, 11, 6, 4], [8, 11, 7, 4]].forEach((q) => { p('#8a8f96', q[0], q[1], q[2], q[3]); p('#a2a7ad', q[0], q[1], q[2] - 1, 1); }); }),
-    brick: () => tile((p) => { p('#a85a44', 0, 0, 16, 16); for (let r = 0; r < 4; r++) { p('#d8cfc4', 0, r * 4 + 3, 16, 1); const off = r % 2 ? 4 : 0; for (let c = 0; c < 3; c++) p('#d8cfc4', (off + c * 8) % 16, r * 4, 1, 3); } speck(p, ['#b8694f', '#94503c'], 10, 11); }),
-    tiles: () => tile((p) => { p('#e4e6e8', 0, 0, 16, 16); p('#c9ccd0', 0, 0, 8, 8); p('#c9ccd0', 8, 8, 8, 8); p('#b0b4b9', 0, 15, 16, 1); p('#b0b4b9', 15, 0, 1, 16); p('#b0b4b9', 0, 7, 16, 1); p('#b0b4b9', 7, 0, 1, 16); }),
-    carpet: () => tile((p) => { p('#7a3b4a', 0, 0, 16, 16); p('#9a5060', 0, 0, 16, 1); p('#9a5060', 0, 0, 1, 16); for (let i = 2; i < 16; i += 4) { p('#c9a050', i, i, 2, 2); p('#5e2c38', (i + 8) % 16, i, 2, 2); } }),
-    asphalt: () => tile((p) => { p('#43474d', 0, 0, 16, 16); speck(p, ['#565b62', '#373a3f', '#5f646a'], 22, 5); }),
-    concrete: () => tile((p) => { p('#b3b6ba', 0, 0, 16, 16); p('#9ea2a6', 0, 15, 16, 1); p('#9ea2a6', 15, 0, 1, 16); speck(p, ['#a5a9ad', '#c2c5c8'], 14, 9); }),
-    sand: () => tile((p) => { p('#e6cf94', 0, 0, 16, 16); speck(p, ['#d4bb7e', '#f2e0ae', '#cfb070'], 18, 13); }),
-    snow: () => tile((p) => { p('#eef3f8', 0, 0, 16, 16); speck(p, ['#dbe5ef', '#ffffff', '#cfdcea'], 14, 17); }),
-    ice: () => tile((p) => { p('#a9d8f0', 0, 0, 16, 16); p('#d8f0ff', 2, 3, 6, 1); p('#d8f0ff', 9, 10, 5, 1); p('#86c0e0', 4, 12, 3, 1); p('#86c0e0', 11, 4, 3, 1); }),
-    metal: () => tile((p) => { p('#8d959e', 0, 0, 16, 16); for (let y = 1; y < 16; y += 4) for (let x = (y % 8 === 1 ? 1 : 3); x < 16; x += 4) { p('#a7afb8', x, y, 2, 1); p('#727a83', x, y + 1, 2, 1); } p('#6b737b', 0, 15, 16, 1); }),
-    hedge: () => tile((p) => { p('#2c7848', 0, 0, 16, 16); p('#1c5038', 0, 12, 16, 4); speck(p, ['#3c9858', '#60c070', '#1c5038'], 24, 21); }),
-    lava: () => tile((p) => { p('#c8401c', 0, 0, 16, 16); speck(p, ['#f08030', '#f8d858', '#8a2810'], 20, 23); })
-  };
-  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
-    wood: 'wood', planks: 'wood', carpet: 'wood', metal: 'metal', water: 'water' };
-  const MATS = {};
-  function material(name) {
-    if (MATS[name]) return MATS[name];
-    if (!DRAW[name]) return null;
-    const t = new T.CanvasTexture(DRAW[name]());
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.colorSpace = T.SRGBColorSpace;
-    const m = new T.MeshStandardMaterial({ map: t, roughness: name === 'ice' || name === 'water' ? 0.25 : name === 'metal' ? 0.5 : 0.95, metalness: name === 'metal' ? 0.3 : 0 });
-    if (name === 'lava') { m.emissive = new T.Color(0x5a1400); m.emissiveMap = t; }
-    MATS[name] = m;
-    return m;
-  }
-  function paint(h, name) {   // a placed block or ramp ({ mesh, solid }): its look and the sound underfoot
-    const m = material(name); if (!m || !h || !h.mesh) return false;
-    h.mesh.material = m;
-    if (h.solid) h.solid.surface = SURFACE[name] || 'concrete';
-    gb.emit('levelMesh', h.mesh);
-    return true;
-  }
-  // blocks and ramps take "material"
-  for (const type of ['box', 'ramp']) {
-    const def = gb.things(type); if (!def) continue;
-    const place = def.place;
-    def.place = (s) => { const h = place(s); if (s.material) paint(h, s.material); return h; };
-    def.fields = Object.assign({}, def.fields, { material: Object.keys(DRAW) });
-  }
-  // a floor area: a flat skin just above the ground, and its sound underfoot
-  function floor(s) {
-    const [x0, z0, x1, z1] = s.area || [-5, -5, 5, 5], m = material(s.material || 'grass'), y = (s.y || 0) + 0.004 + (s.layer || 0) * 0.002;
-    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
-    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
-    const mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); mesh.receiveShadow = true;
-    gb.render.scene.add(mesh); L.levelMeshes.push(mesh);
-    if (gb.kit.surface) gb.kit.surface({ x0, z0, x1, z1 }, SURFACE[s.material] || 'concrete');
-    return { mesh };
-  }
-  gb.thing('floor', { label: 'Floor', fields: { material: Object.keys(DRAW) }, place: (s) => floor(s), remove: (h) => { const j = L.levelMeshes.indexOf(h.mesh); if (j >= 0) L.levelMeshes.splice(j, 1); gb.render.dispose(h.mesh); } });
-  // ---- the look: every level mesh in a material picked from its colour and shape
-  const BY_COLOR = { 0x9aa0a7: 'concrete', 0xbcc1c7: 'concrete', 0x7b8189: 'metal', 0xc7ab8a: 'planks', 0x8fa6ba: 'tiles', 0x86a873: 'hedge', 0x9c8466: 'cobble', 0x8c9299: 'cobble',
-    0xb0b5bb: 'concrete', 0xa7ad9b: 'grass', 0x9e978a: 'dirt', 0xb4baa8: 'meadow', 0x8f949a: 'metal', 0x9a9389: 'stone', 0x8a8f96: 'stone', 0x7fae5a: 'grass', 0xd9c48f: 'sand', 0xc4ccd4: 'concrete', 0x9fa8b3: 'concrete', 0x8d949c: 'stone', 0x7d8a96: 'stone', 0x9a8f84: 'stone', 0x8b6f4e: 'planks', 0xb9b1a3: 'brick', 0x9a6a5a: 'brick' };
-  const LOOK = { on: false, swapped: [] };
-  function pick(mesh) {
-    const m = mesh.material; if (!m || !m.color || Array.isArray(m)) return null;
-    const hex = m.color.getHex(), c = m.color, sat = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
-    if (L.mat(hex) !== m) return null;                       // already its own material (a texture, glass, water ...)
-    const p = mesh.geometry && mesh.geometry.parameters, tall = p && p.height >= 3 && Math.max(p.width, p.depth) >= 3, flat = p && p.height <= 0.35 && Math.max(p.width || 0, p.depth || 0) >= 2;
-    if (BY_COLOR[hex] && !(tall && BY_COLOR[hex] === 'concrete')) return BY_COLOR[hex];
-    if (sat > 0.22) return null;                             // a bright mark: start, finish, movers, keys
-    return tall ? 'brick' : flat ? 'concrete' : 'concrete';
-  }
-  function dressMesh(mesh) {
-    if (!LOOK.on || !mesh || mesh.userData.look) return;
-    const name = pick(mesh); if (!name) return;
-    mesh.userData.look = { was: mesh.material }; mesh.material = material(name); LOOK.swapped.push(mesh);
-  }
-  function setLook(look) {
-    LOOK.on = look === 'textured';
-    if (LOOK.on) for (const mesh of L.levelMeshes) dressMesh(mesh);
-    else { for (const mesh of LOOK.swapped) if (mesh.userData.look) { mesh.material = mesh.userData.look.was; delete mesh.userData.look; } LOOK.swapped.length = 0; }
-    return LOOK.on ? 'textured' : 'grey';
-  }
-  gb.on('levelMesh', (mesh) => { if (LOOK.on) dressMesh(mesh); });
-  if (gb.config.look === 'textured') LOOK.on = true;
-  // the whole floor, from the game file
-  gb.on('started', () => {
-    for (const mesh of L.levelMeshes) dressMesh(mesh);   // what was built before the look was read
-    const f = gb.config.floor || (LOOK.on ? 'grass' : null); if (!f) return;
-    const r = L.room;
-    gb.place({ type: 'floor', area: [r.x0, r.z0, r.x1, r.z1], material: typeof f === 'string' ? f : f.material, layer: -1 }, { record: false });
-  });
-  return { material, paint, setLook, SURFACE, names: () => Object.keys(DRAW),
-    kit: { materials: () => Object.keys(DRAW), setLook: (look) => setLook(look), gameLook: () => (LOOK.on ? 'textured' : 'grey'), paint: (h, name) => { const r = gb.placed().find((q) => q.spec === h || q.handle === h); if (r) r.spec.material = name; return paint(r ? r.handle : h, name); } } };
-});
-
 // ===== core/sound  (src/core/sound.js)
 GB.layer = 'core';
 /* SOUND: synthesised with Web Audio, so the engine ships no files; a game can swap any sound for its own recordings
@@ -1325,6 +1201,131 @@ GB.module('sound', { needs: ['render', 'level', 'ui', 'input'] }, (gb) => {
         return kind;
       },
       volume: (v) => { if (v !== undefined) { SFX.volume = v; if (SFX.master) SFX.master.gain.value = v; } return SFX.volume; } } };
+});
+
+// ===== core/materials  (src/core/materials.js)
+GB.layer = 'core';
+/* MATERIALS: floors and textures drawn in code (no picture files, so they work everywhere, artifacts too). Each is a
+   16 x 16 pixel tile shown at 1 m, crisp like the owner's pixel games. Grass (three ways and with a flower), dirt,
+   tilled soil, water and wood are the Sprouts tiles; the rest are drawn the same way: stone, cobble, brick, planks,
+   tiles, carpet, asphalt, concrete, sand, snow, metal, hedge, ice.
+
+   A material also gives the sound underfoot (grass, gravel, wood, metal, water, concrete).
+     { "type": "box", "at": [...], "size": [...], "material": "brick" }     any block or ramp
+     { "type": "floor", "area": [x0, z0, x1, z1], "material": "grass" }     the ground in an area (a flat skin on the floor)
+     "floor": "grass"                                                         in the game file: the whole floor
+     "look": "textured"   in the game file: everything gets a material from its colour and shape (walls brick,
+                          pavements concrete, wood colour planks, green climbable hedge, dark metal ...), city
+                          buildings, interiors and set pieces too; bright marks (start, finish, movers, coins) keep
+                          their colours; the floor is grass unless "floor" says otherwise. "grey" (or no look) keeps the
+                          plain greybox grid. kit.setLook('textured' | 'grey') changes it while playing.
+   kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material. */
+GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => {
+  const L = gb.level, T = THREE;
+  const tile = (fn) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); fn((col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }); return c; };
+  const speck = (p, cols, n, seed) => { let s = seed; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; const a = s % 16; s = (s * 1103515245 + 12345) & 0x7fffffff; p(cols[i % cols.length], a, s % 16, 1, 1); } };
+  const grassV = [[[2, 3], [9, 6], [13, 12], [5, 11]], [[4, 5], [11, 2], [8, 13], [14, 8]], [[1, 9], [6, 1], [12, 5], [10, 12]]];
+  const grass = (n) => tile((p) => {   // the Sprouts grass
+    p('#58b858', 0, 0, 16, 16);
+    grassV[n].forEach((q) => { p('#3c9848', q[0], q[1], 2, 1); p('#3c9848', q[0], q[1] - 1, 1, 1); });
+    grassV[n].forEach((q) => p('#84d870', (q[0] + 7) % 15, (q[1] + 6) % 15, 1, 1));
+    if (n === 2) { p('#ffffff', 7, 8, 3, 1); p('#ffffff', 8, 7, 1, 3); p('#f8d040', 8, 8, 1, 1); }
+  });
+  const DRAW = {
+    grass: () => grass(0), meadow: () => grass(1), flowers: () => grass(2),
+    dirt: () => tile((p) => { p('#d8b878', 0, 0, 16, 16); [[2, 2], [10, 4], [6, 9], [13, 12], [3, 13]].forEach((q) => p('#b89858', q[0], q[1], 2, 1)); [[7, 2], [12, 8], [2, 7]].forEach((q) => p('#f0d8a0', q[0], q[1], 1, 1)); }),
+    soil: () => tile((p) => { p('#8a5a3a', 0, 0, 16, 16); [3, 8, 13].forEach((y, i) => { p('#6e4428', i * 2, y, 9, 1); p('#6e4428', i * 2 + 11, y, 4, 1); }); [[5, 1], [12, 6], [3, 11]].forEach((q) => p('#a87850', q[0], q[1], 1, 1)); }),
+    water: () => tile((p) => { p('#3888e0', 0, 0, 16, 16); [[1, 3], [9, 7], [4, 12]].forEach((q) => { p('#78b8f8', q[0] % 13, q[1], 4, 1); p('#a8d8ff', (q[0] + 1) % 13, q[1], 1, 1); }); }),
+    wood: () => tile((p) => { p('#c89860', 0, 0, 16, 16); p('#a87848', 0, 7, 16, 1); p('#a87848', 0, 15, 16, 1); p('#a87848', 5, 0, 1, 7); p('#a87848', 12, 8, 1, 7); p('#e0b880', 1, 1, 3, 1); p('#e0b880', 7, 9, 3, 1); }),
+    planks: () => tile((p) => { p('#9a6a40', 0, 0, 16, 16); for (const y of [3, 7, 11, 15]) p('#6e4a2a', 0, y, 16, 1); [[4, 0], [11, 4], [2, 8], [9, 12]].forEach((q) => p('#6e4a2a', q[0], q[1], 1, 3)); speck(p, ['#b07a4c', '#86593a'], 8, 7); }),
+    stone: () => tile((p) => { p('#8f949a', 0, 0, 16, 16); p('#6c7177', 0, 7, 16, 1); p('#6c7177', 0, 15, 16, 1); p('#6c7177', 7, 0, 1, 7); p('#6c7177', 15, 8, 1, 7); p('#6c7177', 3, 8, 1, 7); p('#a9aeb4', 1, 1, 4, 1); p('#a9aeb4', 9, 9, 3, 1); speck(p, ['#7f848a', '#9ca1a7'], 10, 3); }),
+    cobble: () => tile((p) => { p('#5d6268', 0, 0, 16, 16); [[1, 1, 5, 4], [7, 1, 7, 4], [1, 6, 4, 4], [6, 6, 5, 4], [12, 6, 3, 4], [1, 11, 6, 4], [8, 11, 7, 4]].forEach((q) => { p('#8a8f96', q[0], q[1], q[2], q[3]); p('#a2a7ad', q[0], q[1], q[2] - 1, 1); }); }),
+    brick: () => tile((p) => { p('#a85a44', 0, 0, 16, 16); for (let r = 0; r < 4; r++) { p('#d8cfc4', 0, r * 4 + 3, 16, 1); const off = r % 2 ? 4 : 0; for (let c = 0; c < 3; c++) p('#d8cfc4', (off + c * 8) % 16, r * 4, 1, 3); } speck(p, ['#b8694f', '#94503c'], 10, 11); }),
+    tiles: () => tile((p) => { p('#e4e6e8', 0, 0, 16, 16); p('#c9ccd0', 0, 0, 8, 8); p('#c9ccd0', 8, 8, 8, 8); p('#b0b4b9', 0, 15, 16, 1); p('#b0b4b9', 15, 0, 1, 16); p('#b0b4b9', 0, 7, 16, 1); p('#b0b4b9', 7, 0, 1, 16); }),
+    carpet: () => tile((p) => { p('#7a3b4a', 0, 0, 16, 16); p('#9a5060', 0, 0, 16, 1); p('#9a5060', 0, 0, 1, 16); for (let i = 2; i < 16; i += 4) { p('#c9a050', i, i, 2, 2); p('#5e2c38', (i + 8) % 16, i, 2, 2); } }),
+    asphalt: () => tile((p) => { p('#43474d', 0, 0, 16, 16); speck(p, ['#565b62', '#373a3f', '#5f646a'], 22, 5); }),
+    concrete: () => tile((p) => { p('#b3b6ba', 0, 0, 16, 16); p('#9ea2a6', 0, 15, 16, 1); p('#9ea2a6', 15, 0, 1, 16); speck(p, ['#a5a9ad', '#c2c5c8'], 14, 9); }),
+    sand: () => tile((p) => { p('#e6cf94', 0, 0, 16, 16); speck(p, ['#d4bb7e', '#f2e0ae', '#cfb070'], 18, 13); }),
+    snow: () => tile((p) => { p('#eef3f8', 0, 0, 16, 16); speck(p, ['#dbe5ef', '#ffffff', '#cfdcea'], 14, 17); }),
+    ice: () => tile((p) => { p('#a9d8f0', 0, 0, 16, 16); p('#d8f0ff', 2, 3, 6, 1); p('#d8f0ff', 9, 10, 5, 1); p('#86c0e0', 4, 12, 3, 1); p('#86c0e0', 11, 4, 3, 1); }),
+    metal: () => tile((p) => { p('#8d959e', 0, 0, 16, 16); for (let y = 1; y < 16; y += 4) for (let x = (y % 8 === 1 ? 1 : 3); x < 16; x += 4) { p('#a7afb8', x, y, 2, 1); p('#727a83', x, y + 1, 2, 1); } p('#6b737b', 0, 15, 16, 1); }),
+    hedge: () => tile((p) => { p('#2c7848', 0, 0, 16, 16); p('#1c5038', 0, 12, 16, 4); speck(p, ['#3c9858', '#60c070', '#1c5038'], 24, 21); }),
+    lava: () => tile((p) => { p('#c8401c', 0, 0, 16, 16); speck(p, ['#f08030', '#f8d858', '#8a2810'], 20, 23); })
+  };
+  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
+    wood: 'wood', planks: 'wood', carpet: 'wood', metal: 'metal', water: 'water' };
+  const MATS = {};
+  function material(name) {
+    if (MATS[name]) return MATS[name];
+    if (!DRAW[name]) return null;
+    const t = new T.CanvasTexture(DRAW[name]());
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.colorSpace = T.SRGBColorSpace;
+    const m = new T.MeshStandardMaterial({ map: t, roughness: name === 'ice' || name === 'water' ? 0.25 : name === 'metal' ? 0.5 : 0.95, metalness: name === 'metal' ? 0.3 : 0 });
+    if (name === 'lava') { m.emissive = new T.Color(0x5a1400); m.emissiveMap = t; }
+    MATS[name] = m;
+    return m;
+  }
+  function paint(h, name) {   // a placed block or ramp ({ mesh, solid }): its look and the sound underfoot
+    const m = material(name); if (!m || !h || !h.mesh) return false;
+    h.mesh.material = m;
+    if (h.solid) h.solid.surface = SURFACE[name] || 'concrete';
+    gb.emit('levelMesh', h.mesh);
+    return true;
+  }
+  // blocks and ramps take "material"
+  for (const type of ['box', 'ramp']) {
+    const def = gb.things(type); if (!def) continue;
+    const place = def.place;
+    def.place = (s) => { const h = place(s); if (s.material) paint(h, s.material); return h; };
+    def.fields = Object.assign({}, def.fields, { material: Object.keys(DRAW) });
+  }
+  // a floor area: a flat skin just above the ground, and its sound underfoot
+  function floor(s) {
+    const [x0, z0, x1, z1] = s.area || [-5, -5, 5, 5], m = material(s.material || 'grass'), y = (s.y || 0) + 0.004 + (s.layer || 0) * 0.002;
+    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
+    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
+    const mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); mesh.receiveShadow = true;
+    gb.render.scene.add(mesh); L.levelMeshes.push(mesh);
+    let region = null;
+    if (gb.sound && gb.sound.SURF_REGIONS) { region = { x0, z0, x1, z1, surface: SURFACE[s.material] || 'concrete' }; gb.sound.SURF_REGIONS.push(region); }
+    return { mesh, region };
+  }
+  gb.thing('floor', { label: 'Floor', fields: { material: Object.keys(DRAW) }, place: (s) => floor(s), remove: (h) => { if (h.region && gb.sound) { const q = gb.sound.SURF_REGIONS.indexOf(h.region); if (q >= 0) gb.sound.SURF_REGIONS.splice(q, 1); } const j = L.levelMeshes.indexOf(h.mesh); if (j >= 0) L.levelMeshes.splice(j, 1); gb.render.dispose(h.mesh); } });
+  // ---- the look: every level mesh in a material picked from its colour and shape
+  const BY_COLOR = { 0x9aa0a7: 'concrete', 0xbcc1c7: 'concrete', 0x7b8189: 'metal', 0xc7ab8a: 'planks', 0x8fa6ba: 'tiles', 0x86a873: 'hedge', 0x9c8466: 'cobble', 0x8c9299: 'cobble',
+    0xb0b5bb: 'concrete', 0xa7ad9b: 'grass', 0x9e978a: 'dirt', 0xb4baa8: 'meadow', 0x8f949a: 'metal', 0x9a9389: 'stone', 0x8a8f96: 'stone', 0x7fae5a: 'grass', 0xd9c48f: 'sand', 0xc4ccd4: 'concrete', 0x9fa8b3: 'concrete', 0x8d949c: 'stone', 0x7d8a96: 'stone', 0x9a8f84: 'stone', 0x8b6f4e: 'planks', 0xb9b1a3: 'brick', 0x9a6a5a: 'brick' };
+  const LOOK = { on: false, swapped: [] };
+  function pick(mesh) {
+    const m = mesh.material; if (!m || !m.color || Array.isArray(m)) return null;
+    const hex = m.color.getHex(), c = m.color, sat = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
+    if (L.mat(hex) !== m) return null;                       // already its own material (a texture, glass, water ...)
+    const p = mesh.geometry && mesh.geometry.parameters, tall = p && p.height >= 3 && Math.max(p.width, p.depth) >= 3, flat = p && p.height <= 0.35 && Math.max(p.width || 0, p.depth || 0) >= 2;
+    if (BY_COLOR[hex] && !(tall && BY_COLOR[hex] === 'concrete')) return BY_COLOR[hex];
+    if (sat > 0.22) return null;                             // a bright mark: start, finish, movers, keys
+    return tall ? 'brick' : flat ? 'concrete' : 'concrete';
+  }
+  function dressMesh(mesh) {
+    if (!LOOK.on || !mesh || mesh.userData.look) return;
+    const name = pick(mesh); if (!name) return;
+    mesh.userData.look = { was: mesh.material }; mesh.material = material(name); LOOK.swapped.push(mesh);
+  }
+  function setLook(look) {
+    LOOK.on = look === 'textured';
+    if (LOOK.on) for (const mesh of L.levelMeshes) dressMesh(mesh);
+    else { for (const mesh of LOOK.swapped) if (mesh.userData.look) { mesh.material = mesh.userData.look.was; delete mesh.userData.look; } LOOK.swapped.length = 0; }
+    return LOOK.on ? 'textured' : 'grey';
+  }
+  gb.on('levelMesh', (mesh) => { if (LOOK.on) dressMesh(mesh); });
+  if (gb.config.look === 'textured') LOOK.on = true;
+  // the whole floor, from the game file
+  gb.on('started', () => {
+    for (const mesh of L.levelMeshes) dressMesh(mesh);   // what was built before the look was read
+    const f = gb.config.floor || (LOOK.on ? 'grass' : null); if (!f) return;
+    const r = L.room;
+    gb.place({ type: 'floor', area: [r.x0, r.z0, r.x1, r.z1], material: typeof f === 'string' ? f : f.material, layer: -1 }, { record: false });
+  });
+  return { material, paint, setLook, SURFACE, names: () => Object.keys(DRAW),
+    kit: { materials: () => Object.keys(DRAW), setLook: (look) => setLook(look), gameLook: () => (LOOK.on ? 'textured' : 'grey'), paint: (h, name) => { const r = gb.placed().find((q) => q.spec === h || q.handle === h); if (r) r.spec.material = name; return paint(r ? r.handle : h, name); } } };
 });
 
 // ===== core/tune  (src/core/tune.js)
@@ -8681,6 +8682,833 @@ GB.module('access', { needs: ['ui', 'input', 'camera', 'hero'], uses: ['health',
     } };
 });
 
+// ===== kits/editor  (src/kits/editor.js)
+GB.layer = 'kits';
+/* EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
+   card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
+     move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
+     tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
+     changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
+     Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
+   Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
+   the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
+   or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
+   so they can be edited too. */
+GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render, I = gb.input;
+  const EXTRAS = [];   // other kits add rows to the panel for what is picked: { html(spec, rec), act(action, spec, rec, ED) -> new spec }
+  const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
+  // ---- the cursor and the selection box
+  const cursor = new T.Group();
+  const ring = new T.Mesh(new T.RingGeometry(0.32, 0.4, 32), new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, depthTest: false, transparent: true }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10;
+  const stem = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1, 6), new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }));
+  stem.position.y = 0.5; stem.renderOrder = 10;
+  cursor.add(ring, stem); cursor.visible = false;
+  cursor.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
+  scene.add(cursor);
+  const selBox = new T.Box3Helper(new T.Box3(), 0xffb020); selBox.visible = false; selBox.userData.noBatch = true; selBox.userData.editorUI = true; scene.add(selBox);
+  // ---- what a placed thing is made of (whatever its module returned for it)
+  function objectsOf(h) {
+    const out = [];
+    const add = (v) => { if (v && v.isObject3D && !out.includes(v)) out.push(v); };
+    if (!h) return out;
+    add(h);
+    for (const v of Object.values(h)) {
+      add(v);
+      if (Array.isArray(v)) for (const e of v) { add(e); if (e && typeof e === 'object') { add(e.mesh); add(e.m); add(e.g); add(e.root); } }
+    }
+    return out;
+  }
+  function boxOf(h) {
+    const b = new T.Box3();
+    for (const o of objectsOf(h)) if (o.parent) b.expandByObject(o);
+    if (b.isEmpty() && h && h.state && h.state.pos) b.setFromCenterAndSize(h.state.pos.clone().setY(h.state.pos.y + 0.8), new T.Vector3(0.6, 1.7, 0.6));
+    if (b.isEmpty() && h && h.pos && h.pos.isVector3) b.setFromCenterAndSize(h.pos.clone(), new T.Vector3(0.5, 0.5, 0.5));
+    return b;
+  }
+  const records = () => gb.kit.placed();
+  function pickAt(x, y) {
+    const ray = new T.Raycaster(), ndc = new T.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, gb.render.camera);
+    const owner = new Map();
+    for (const r of records()) for (const o of objectsOf(r.handle)) owner.set(o, r);
+    const hits = ray.intersectObjects(scene.children, true);
+    for (const hit of hits) {
+      if (hit.object.userData.editorUI || !hit.object.visible) continue;
+      for (let o = hit.object; o; o = o.parent) if (owner.has(o)) return owner.get(o);
+    }
+    return null;
+  }
+  // ---- changing a spec
+  const snap = (v) => Math.round(v / ED.grid) * ED.grid;
+  function moveSpec(s, dx, dy, dz) {
+    const n = JSON.parse(JSON.stringify(s));
+    const shift = (a) => { if (!Array.isArray(a) || typeof a[0] !== 'number') return; if (a.length >= 3) { a[0] += dx; a[1] += dy; a[2] += dz; } else if (a.length === 2) { a[0] += dx; a[1] += dz; } };
+    for (const k of ['at', 'from', 'to']) shift(n[k]);
+    if (Array.isArray(n.area)) { n.area[0] += dx; n.area[2] += dx; n.area[1] += dz; n.area[3] += dz; }
+    if (Array.isArray(n.route)) n.route.forEach((p) => { p[0] += dx; p[1] += dz; });
+    if (typeof n.x0 === 'number') { n.x0 += dx; n.x1 += dx; n.z0 += dz; n.z1 += dz; if (typeof n.y === 'number') n.y += dy; }
+    if (Array.isArray(n.stairs)) { n.stairs[0] += dx; n.stairs[2] += dx; n.stairs[1] += dz; n.stairs[3] += dz; }
+    if (Array.isArray(n.walls)) n.walls.forEach((w) => { w[0] += dx; w[2] += dx; w[1] += dz; w[3] += dz; });
+    if (Array.isArray(n.furniture)) n.furniture.forEach((f) => { f[1] += dx; f[2] += dz; });
+    return n;
+  }
+  const DIRS = ['+z', '+x', '-z', '-x'];
+  function turnSpec(s) {
+    const n = JSON.parse(JSON.stringify(s));
+    if (n.dir) n.dir = DIRS[(DIRS.indexOf(n.dir) + 1) % 4];
+    else if ('alongX' in n || ['bar', 'ladder', 'door', 'zipline'].includes(n.type)) n.alongX = !n.alongX;
+    else n.yaw = Math.round((((n.yaw || 0) + Math.PI / 4) % (Math.PI * 2)) * 1e4) / 1e4;
+    if (Array.isArray(n.size) && !n.dir && n.type !== 'mover' && n.size.length === 3 && n.type === 'box') { const w = n.size[0]; n.size[0] = n.size[2]; n.size[2] = w; delete n.yaw; }   // a box turns by swapping its sides
+    return n;
+  }
+  function sizeSpec(s, axis, d) {
+    const n = JSON.parse(JSON.stringify(s));
+    const i = { w: 0, h: 1, d: 2 }[axis];
+    if (Array.isArray(n.size)) n.size[i] = Math.max(0.1, Math.round((n.size[i] + d) * 100) / 100);
+    else if (axis === 'h' && typeof n.height === 'number') n.height = Math.max(0.5, n.height + d);
+    else if (axis === 'h' && typeof n.length === 'number') n.length = Math.max(0.5, n.length + d);
+    else if (typeof n.r === 'number') n.r = Math.max(0.3, n.r + d * 0.5);
+    else if (Array.isArray(n.area)) { if (axis === 'w') n.area[2] += d; if (axis === 'd') n.area[3] += d; if (axis === 'h') n.depth = Math.max(1, (n.depth || 3) + d); }
+    else if (typeof n.size === 'number' || n.type === 'character' || n.type === 'dog' || n.type === 'mount') n.size = Math.max(0.3, Math.round(((n.size || 1) + d * 0.2) * 100) / 100);
+    else return null;
+    return n;
+  }
+  function apply(oldSpec, newSpec, note) {
+    if (!newSpec) { gb.ui.toast('That does not change'); return; }
+    const h = gb.kit.replace(oldSpec, newSpec);
+    ED.undo.push({ kind: 'replace', from: oldSpec, to: newSpec });
+    select(records().find((r) => r.spec === newSpec) || null);
+    if (note) gb.ui.toast(note);
+    return h;
+  }
+  function select(r) {
+    ED.sel = r;
+    selBox.visible = !!r;
+    if (r) { selBox.box.copy(boxOf(r.handle)); const c = selBox.box.getCenter(new T.Vector3()); ED.cursor.set(c.x, selBox.box.min.y, c.z); }
+    render();
+  }
+  // ---- adding: a sensible first spec for each type, at the cursor
+  function defaultSpec(type, at) {
+    const [x, y, z] = [snap(at.x), Math.max(0, Math.round(at.y * 2) / 2), snap(at.z)];
+    const D = {
+      box: { at: [x, y, z], size: [2, 1, 2] }, ramp: { at: [x, y, z], size: [2, 1, 3], dir: '+z' }, pool: { area: [x - 3, z - 3, x + 3, z + 3], depth: 3 },
+      mover: { size: [3, 0.3, 3], from: [x, y, z], to: [x, y + 4, z], period: 8, wait: 1 }, zipline: { from: [x, y + 5, z], to: [x + 10, y + 2, z] },
+      pole: { at: [x, y, z], height: 4 }, bar: { at: [x, y + 2.4, z], length: 3, alongX: true }, ladder: { at: [x, y, z], height: 4, alongX: true },
+      trampoline: { at: [x, y, z], size: [3, 0.4, 3] }, rope: { at: [x, y + 6, z], length: 5 }, seat: { kind: 'bench', at: [x, y, z], yaw: 0 },
+      prop: { kind: 'crate', at: [x, y, z] }, pins: { at: [x, z] }, dominoes: { from: [x, z], count: 16 }, seesaw: { at: [x, y + 1, z] }, wreckingball: { at: [x, y + 9, z] },
+      character: { design: { name: 'Person', body: 'woman' }, at: [x, y, z], brain: 'wander' }, item: { item: 'bat', at: [x, y, z] },
+      door: { at: [x, z], alongX: true }, key: { name: 'red', at: [x, y, z] }, switch: { at: [x, y, z], id: 'switch' + Math.floor(Math.random() * 1000) },
+      lift: { at: [x, z], size: [3, 3], from: 0, to: 4 }, breakable: { at: [x, y, z], size: [2, 2, 0.2], material: 'glass' }, checkpoint: { at: [x, y, z], name: 'Checkpoint' },
+      crew: { role: 'scout', at: [x, y, z], route: [[x, z], [x + 6, z]] }, interior: { preset: 'shop', at: [x, z] }, ring: { at: [x, y + 3, z], r: 2 }, flag: { at: [x, y, z] },
+      dog: { at: [x, y, z] }, mount: { species: 'ocelot', at: [x, y, z] }
+    };
+    return Object.assign({ type }, D[type] || { at: [x, y, z] });
+  }
+  function add(type) {
+    const s = defaultSpec(type, ED.cursor);
+    const h = gb.kit.place(s);
+    if (!h) { gb.ui.toast('Could not place a ' + type); return; }
+    ED.undo.push({ kind: 'add', spec: s });
+    select(records().find((r) => r.spec === s) || null);
+    gb.ui.toast('Added ' + ((gb.kit.thingDef(type) || {}).label || type));
+  }
+  function remove() {
+    const r = ED.sel; if (!r) return;
+    const i = gb.game.things.indexOf(r.spec);
+    gb.kit.unplace(r.spec);
+    ED.undo.push({ kind: 'remove', spec: r.spec, index: i });
+    select(null); gb.ui.toast('Deleted');
+  }
+  function duplicate() {
+    const r = ED.sel; if (!r) return;
+    const s = moveSpec(r.spec, 1, 0, 1);
+    gb.kit.place(s); ED.undo.push({ kind: 'add', spec: s });
+    select(records().find((q) => q.spec === s) || null); gb.ui.toast('Copied');
+  }
+  function undo() {
+    const u = ED.undo.pop();
+    if (!u) { gb.ui.toast('Nothing to undo'); return; }
+    if (u.kind === 'add') gb.kit.unplace(u.spec);
+    if (u.kind === 'remove') { gb.kit.place(u.spec); const g = gb.game.things, j = g.indexOf(u.spec); if (j >= 0 && u.index >= 0) { g.splice(j, 1); g.splice(u.index, 0, u.spec); } }
+    if (u.kind === 'replace') gb.kit.replace(u.to, u.from);
+    select(null); gb.ui.toast('Undone');
+  }
+  function cycleField(field) {
+    const r = ED.sel; if (!r) return;
+    const def = gb.kit.thingDef(r.spec.type), opts = def && def.fields && def.fields[field];
+    if (!opts) return;
+    const n = JSON.parse(JSON.stringify(r.spec));
+    n[field] = opts[(opts.indexOf(n[field]) + 1) % opts.length];
+    apply(r.spec, n, field + ': ' + n[field]);
+  }
+  // ---- saving
+  function fileText() { return gb.kit.gameFile(); }
+  function download() {
+    gb.ui.saveFile('game.greybox.js', fileText(), 'text/javascript').then((r) => { if (r === 'saved' || r === 'downloaded') gb.ui.toast('Saved game.greybox.js'); });
+  }
+  function copy() {
+    const text = fileText();
+    try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Game file copied'), () => gb.ui.toast('Could not copy')); } catch (err) { gb.ui.toast('Could not copy'); }
+  }
+  function keep() {
+    try { localStorage.setItem('greybox-draft', JSON.stringify(gb.kit.exportGame())); gb.ui.toast('Kept on this device (open with ?boot=draft)'); } catch (err) { gb.ui.toast('Could not keep it'); }
+  }
+  function copyPacks() {   // content packs' things into the game file, and the packs switched off, so they can be edited
+    let n = 0;
+    for (const r of records()) if (!r.saved) { gb.game.things.push(r.spec); n++; }
+    for (const name of Object.keys(gb.modules)) if (gb.layer(name) === 'content' && gb.modules[name] && name !== 'dog' && name !== 'mount' && gb[name] && gb[name].THINGS) gb.game.modules[name] = false;
+    gb.ui.toast(n + ' things now in the game file');
+  }
+  // ---- the panel
+  const panel = gb.ui.sheet('editor', 'Edit level', null, { top: true });
+  panel.el.querySelector('header button').textContent = 'Play';
+  function render() {
+    const r = ED.sel, b = [];
+    const btn = (a, label, extra) => '<button type="button" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
+    if (r) {
+      const def = gb.kit.thingDef(r.spec.type) || {};
+      b.push('<p><b>' + (def.label || r.spec.type) + '</b>' + (r.saved ? '' : ' (from a pack or code: not in the game file)') + '</p>');
+      b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
+      b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
+      if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
+      for (const x of EXTRAS) { const html = x.html(r.spec, r); if (html) b.push(html); }
+      b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
+      b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
+    } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
+    b.push('<h2>Add at the cursor</h2><div class="row">' + gb.kit.thingTypes().filter((t) => t !== 'world').map((t) => btn('add:' + t, ((gb.kit.thingDef(t) || {}).label || t))).join('') + '</div>');
+    b.push('<h2>File</h2><div class="row">' + btn('undo', 'Undo') + btn('save', 'Save file') + btn('copy', 'Copy') + btn('keep', 'Keep on device') + btn('packs', 'Copy pack into file') + '</div>');
+    panel.body.innerHTML = b.join('');
+  }
+  gb.ui.tap(panel.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, r = ED.sel;
+    if (a.startsWith('x:')) {   // a panel extra (kits/brains ...): it gives back the changed spec
+      for (const x of EXTRAS) { const n = r && x.act(a.slice(2), r.spec, r, ED); if (n) return apply(r.spec, n); }
+      return;
+    }
+    if (a.startsWith('add:')) return add(a.slice(4));
+    if (a.startsWith('field:')) return cycleField(a.slice(6));
+    if (a === 'undo') return undo();
+    if (a === 'save') return download();
+    if (a === 'copy') return copy();
+    if (a === 'keep') return keep();
+    if (a === 'packs') return copyPacks();
+    if (a === 'cup') { ED.cursor.y += ED.grid; return; }
+    if (a === 'cdown') { ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid); return; }
+    if (!r) return;
+    if (a === 'up') return apply(r.spec, moveSpec(r.spec, 0, ED.grid, 0));
+    if (a === 'down') return apply(r.spec, moveSpec(r.spec, 0, -ED.grid, 0));
+    if (a === 'turn') return apply(r.spec, turnSpec(r.spec));
+    if (/^[whd][+-]$/.test(a)) return apply(r.spec, sizeSpec(r.spec, a[0], a[1] === '+' ? ED.grid : -ED.grid));
+    if (a === 'dup') return duplicate();
+    if (a === 'del') return remove();
+    if (a === 'none') return select(null);
+  });
+  // ---- on and off
+  function toggle(on) {
+    on = on === undefined ? !ED.on : !!on;
+    if (on === ED.on) return ED.on;
+    ED.on = on;
+    gb.freeze('edit', on);
+    cursor.visible = on;
+    if (on) {
+      const h = gb.hero.hero.state.pos; ED.cursor.set(snap(h.x), Math.max(0, Math.round(h.y * 2) / 2), snap(h.z + 2));
+      ED.view = { dist: gb.camera.cam.dist, pitch: gb.camera.cam.pitch };
+      gb.camera.cam.dist = Math.max(gb.camera.cam.dist, 9); gb.camera.cam.pitch = 0.6;
+      select(null); panel.open();
+    } else { select(null); panel.close(); if (ED.view) { gb.camera.cam.dist = ED.view.dist; gb.camera.cam.pitch = ED.view.pitch; } }
+    document.body.classList.toggle('editing', on);
+    gb.emit('editing', on);
+    return ED.on;
+  }
+  gb.on('sheet', (id, open) => { if (id === 'editor' && !open && ED.on) toggle(false); });
+  I.action('edit', { keys: ['F2'], hint: 'edit the level', players: 'one', touch: { label: 'Edit', menu: true } });
+  I.action('editUp', { keys: ['Space'], players: 'one', when: () => ED.on });
+  I.action('editDown', { keys: ['KeyC'], players: 'one', when: () => ED.on });
+  I.action('editDelete', { keys: ['Delete', 'Backspace'], players: 'one', when: () => ED.on });
+  I.action('editUndo', { keys: ['KeyZ'], players: 'one', when: () => ED.on });
+  let down = null;
+  gb.on('pointerdown', (e) => { if (ED.on) down = { x: e.clientX, y: e.clientY }; });
+  gb.on('pointerup', (e) => {
+    if (!ED.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
+    down = null;
+    select(pickAt(e.clientX, e.clientY));
+  });
+  gb.phase('ui', (dt) => {
+    const p = I.one;
+    if (p.pressed('edit')) toggle();
+    if (!ED.on) return;
+    if (p.pressed('editDelete')) remove();
+    if (p.pressed('editUndo')) undo();
+    // the stick moves the cursor, or what is picked (in grid steps)
+    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
+    const mx = p.mx, my = -p.my, sp = 6 * dt;
+    const dx = (fx * my + rx * mx) * sp, dz = (fz * my + rz * mx) * sp;
+    if (ED.sel) {
+      ED.acc.x += dx; ED.acc.z += dz;
+      if (p.pressed('editUp')) ED.acc.y += ED.grid;
+      if (p.pressed('editDown')) ED.acc.y -= ED.grid;
+      const sx = Math.trunc(ED.acc.x / ED.grid) * ED.grid, sy = Math.trunc(ED.acc.y / ED.grid) * ED.grid, sz = Math.trunc(ED.acc.z / ED.grid) * ED.grid;
+      ED.moveT -= dt;
+      if ((sx || sy || sz) && ED.moveT <= 0) {
+        ED.acc.x -= sx; ED.acc.y -= sy; ED.acc.z -= sz; ED.moveT = 0.08;
+        const r = ED.sel, n = moveSpec(r.spec, sx, sy, sz), prev = ED.undo[ED.undo.length - 1];
+        gb.kit.replace(r.spec, n);
+        if (prev && prev.kind === 'replace' && prev.to === r.spec && prev.moving) prev.to = n; else ED.undo.push({ kind: 'replace', from: r.spec, to: n, moving: true });
+        select(records().find((q) => q.spec === n) || null);
+      }
+    } else {
+      ED.cursor.x += dx; ED.cursor.z += dz;
+      if (p.pressed('editUp')) ED.cursor.y += ED.grid;
+      if (p.pressed('editDown')) ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid);
+      ED.cursor.x = L.inRoomX(ED.cursor.x, 0.2); ED.cursor.z = L.inRoomZ(ED.cursor.z, 0.2);
+    }
+    cursor.position.set(snap(ED.cursor.x), ED.cursor.y + 0.02, snap(ED.cursor.z));
+    if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
+  });
+  gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
+  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec, extra: (x) => { EXTRAS.push(x); return x; }, refresh: () => render(),
+    kit: {
+      edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
+      editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
+      editMove: (dx, dy, dz) => ED.sel && apply(ED.sel.spec, moveSpec(ED.sel.spec, dx, dy, dz)), editTurn: () => ED.sel && apply(ED.sel.spec, turnSpec(ED.sel.spec)),
+      editSize: (axis, d) => ED.sel && apply(ED.sel.spec, sizeSpec(ED.sel.spec, axis, d)), editDelete: () => remove(), editUndo: () => undo(), editDuplicate: () => duplicate(),
+      editKeep: () => keep()
+    } };
+});
+
+// ===== kits/levelgen  (src/kits/levelgen.js)
+GB.layer = 'kits';
+/* LEVELGEN: levels from a seed, made of ordinary things, so the editor can move, change or delete any piece after.
+   The same seed always gives the same level.
+
+     dungeon   rooms joined by corridors; a start, enemies and loot in the rooms, the last room locked with its key
+               somewhere before it, a flag to reach at the end
+     town      blocks of buildings on a street grid, trees and lamps on the pavements, a shop on the square
+     course    a run of platforms climbing into the air: gaps, ramps, moving platforms, coins, checkpoints, a flag on top
+     arena     a ring of walls with cover, pillars, hearts, and enemies round the edge
+
+   Game file (built at start, again each run: not written into the things list):
+     "generate": { "kind": "dungeon", "seed": 7, "at": [0, 0], "size": 48 }   (or a list of them)
+   The Generate sheet (F9, Menu > Generate) builds one where you stand, or at the editor's cursor, and those pieces go into
+   the game file like anything placed by hand. kit.generate(kind, { seed, at, size, record, start }) -> { id, count, start },
+   kit.levelSpecs(kind, opts) -> the things without placing them, kit.clearGenerated(id) (no id: all). Pieces of a level
+   carry "gen": "<kind>:<seed>". Pieces whose kit is off are left out (no enemy kit: no enemies). */
+GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['editor'] }, (gb) => {
+  const L = gb.level, I = gb.input;
+  const has = (t) => !!(gb.kit.thingDef && gb.kit.thingDef(t));
+  function rng(seed) {   // mulberry32
+    let a = (seed >>> 0) || 1;
+    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    r.int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+    r.pick = (list) => list[Math.floor(r() * list.length)];
+    r.chance = (p) => r() < p;
+    return r;
+  }
+  const r1 = (v) => Math.round(v * 100) / 100;
+  const WALLS = ['#8d949c', '#7d8a96', '#9a8f84'];
+
+  // ---- dungeon: rooms on a grid of 2 m cells, joined in a chain by L-shaped corridors
+  function dungeon(R, o) {
+    const S = 2, N = Math.max(10, Math.round(o.size / S)), ox = o.at[0] - N * S / 2, oz = o.at[1] - N * S / 2;
+    const grid = new Uint8Array(N * N), at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : grid[j * N + i]);
+    const rooms = [];
+    for (let k = 0; k < 120 && rooms.length < Math.max(4, Math.round(N / 3.2)); k++) {
+      const w = R.int(3, 6), d = R.int(3, 6), i = R.int(1, N - w - 2), j = R.int(1, N - d - 2);
+      if (rooms.some((q) => i < q.i + q.w + 2 && i + w + 2 > q.i && j < q.j + q.d + 2 && j + d + 2 > q.j)) continue;
+      rooms.push({ i, j, w, d, cx: i + (w >> 1), cz: j + (d >> 1) });
+    }
+    // a chain from the first room, nearest next each time: the last room is the far end
+    const chain = [rooms.shift()];
+    while (rooms.length) { const c = chain[chain.length - 1]; rooms.sort((a, b) => Math.hypot(a.cx - c.cx, a.cz - c.cz) - Math.hypot(b.cx - c.cx, b.cz - c.cz)); chain.push(rooms.shift()); }
+    const inRoom = (q, i, j) => i >= q.i && i < q.i + q.w && j >= q.j && j < q.j + q.d;
+    for (const q of chain) for (let j = q.j; j < q.j + q.d; j++) for (let i = q.i; i < q.i + q.w; i++) grid[j * N + i] = 1;
+    let door = null;
+    const carve = (a, b, last) => {
+      let i = a.cx, j = a.cz; const path = [];
+      const xFirst = R.chance(0.5);
+      const stepX = () => { while (i !== b.cx) { i += Math.sign(b.cx - i); path.push([i, j, 'x']); } };
+      const stepZ = () => { while (j !== b.cz) { j += Math.sign(b.cz - j); path.push([i, j, 'z']); } };
+      if (xFirst) { stepX(); stepZ(); } else { stepZ(); stepX(); }
+      for (const p of path) if (!grid[p[1] * N + p[0]]) grid[p[1] * N + p[0]] = 2;
+      if (last) {   // the door: the last corridor cell before the last room
+        for (let k = 0; k < path.length; k++) if (inRoom(b, path[k][0], path[k][1])) { const p = path[k - 1]; if (p && grid[p[1] * N + p[0]] === 2) door = p; break; }
+      }
+    };
+    for (let k = 1; k < chain.length; k++) carve(chain[k - 1], chain[k], k === chain.length - 1);
+    if (chain.length > 4) carve(chain[1], chain[chain.length - 3], false);   // one loop, away from the end
+    const specs = [], tag = (s) => specs.push(s);
+    const cx = (i) => r1(ox + i * S + S / 2), cz = (j) => r1(oz + j * S + S / 2);
+    // walls: every empty cell touching a floor, merged into long blocks
+    const wall = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (at(i, j)) continue;
+      for (let dj = -1; dj <= 1 && !wall[j * N + i]; dj++) for (let di = -1; di <= 1; di++) if (at(i + di, j + dj)) { wall[j * N + i] = 1; break; }
+    }
+    const H = 3, col = R.pick(WALLS);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (wall[j * N + i] !== 1) continue;
+      let w = 1; while (i + w < N && wall[j * N + i + w] === 1) w++;
+      let d = 1; while (j + d < N) { let ok = true; for (let k = 0; k < w; k++) if (wall[(j + d) * N + i + k] !== 1) { ok = false; break; } if (!ok) break; d++; }
+      for (let jj = j; jj < j + d; jj++) for (let ii = i; ii < i + w; ii++) wall[jj * N + ii] = 2;
+      tag({ type: 'box', at: [r1(ox + (i + w / 2) * S), 0, r1(oz + (j + d / 2) * S)], size: [w * S, H, d * S], color: col });
+    }
+    const first = chain[0], last = chain[chain.length - 1];
+    const start = [cx(first.cx), 0, cz(first.cz)];
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-start' });
+    const lockName = 'gen' + o.seed;
+    if (door && has('door') && has('key') && chain.length > 2) {
+      tag({ type: 'door', at: [cx(door[0]), cz(door[1])], w: S, h: H, alongX: door[2] === 'z', lock: lockName, id: 'gen-door' });
+      const kr = chain[R.int(1, chain.length - 2)];
+      tag({ type: 'key', name: lockName, at: [cx(kr.cx), 0.6, cz(kr.cz)] });
+    }
+    chain.forEach((q, k) => {
+      if (k === 0) return;
+      const spot = () => [cx(R.int(q.i, q.i + q.w - 1)), 0, cz(R.int(q.j, q.j + q.d - 1))];
+      if (has('enemy') && k < chain.length - 1) {
+        const n = R.int(1, Math.min(3, 1 + (k >> 1)));
+        for (let e = 0; e < n; e++) tag({ type: 'enemy', kind: k > chain.length / 2 && R.chance(0.3) ? 'brute' : R.pick(['grunt', 'grunt', 'archer']), at: spot(), yaw: r1(R() * 6.28), area: [cx(q.i), cz(q.j), cx(q.i + q.w - 1), cz(q.j + q.d - 1)] });
+      }
+      if (has('pickup')) for (let c = R.int(0, 2); c > 0; c--) tag({ type: 'pickup', what: R.chance(0.8) ? 'coin' : R.pick(['herb', 'gem', 'scrap']), at: spot(), n: R.int(1, 5) });
+      if (has('heart') && R.chance(0.3)) tag({ type: 'heart', at: spot(), amount: 25 });
+    });
+    if (has('flag')) tag({ type: 'flag', at: [cx(last.cx), 0, cz(last.cz)] });
+    return { specs, start, extent: [ox, oz, ox + N * S, oz + N * S], rooms: chain.length };
+  }
+
+  // ---- town: blocks on a street grid
+  function town(R, o) {
+    const B = 16, ROAD = 8, n = Math.max(1, Math.round(o.size / (B + ROAD))), span = n * (B + ROAD) - ROAD;
+    const ox = o.at[0] - span / 2, oz = o.at[1] - span / 2, specs = [], tag = (s) => specs.push(s);
+    const square = [n >> 1, n >> 1];
+    for (let bj = 0; bj < n; bj++) for (let bi = 0; bi < n; bi++) {
+      const x0 = ox + bi * (B + ROAD), z0 = oz + bj * (B + ROAD);
+      tag({ type: 'box', at: [r1(x0 + B / 2), 0, r1(z0 + B / 2)], size: [B, 0.15, B], color: '#b9bcbf', surface: 'concrete' });   // the pavement
+      if (bi === square[0] && bj === square[1]) {   // the square: a shop and trees
+        if (has('shop')) tag({ type: 'shop', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 - 2)], yaw: 0, name: 'Market' });
+        if (has('tree')) for (const q of [[2.5, 2.5], [B - 2.5, 2.5], [2.5, B - 2.5], [B - 2.5, B - 2.5]]) tag({ type: 'tree', at: [r1(x0 + q[0]), 0.15, r1(z0 + q[1])] });
+        if (has('checkpoint')) tag({ type: 'checkpoint', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 + 3)], id: 'gen-square' });
+        continue;
+      }
+      const split = R.chance(0.6), parts = split ? [[1, 1, B / 2 - 0.5, B - 1], [B / 2 + 0.5, 1, B - 1, B - 1]] : [[1.5, 1.5, B - 1.5, B - 1.5]];
+      for (const p of parts) {
+        const h = R.int(2, 7) * 3;
+        if (has('building')) tag({ type: 'building', area: [r1(x0 + p[0]), r1(z0 + p[1]), r1(x0 + p[2]), r1(z0 + p[3])], height: h });
+        else tag({ type: 'box', at: [r1(x0 + (p[0] + p[2]) / 2), 0.15, r1(z0 + (p[1] + p[3]) / 2)], size: [r1(p[2] - p[0]), h, r1(p[3] - p[1])], color: R.pick(WALLS), climb: true });
+      }
+      if (has('lamp') && R.chance(0.7)) tag({ type: 'lamp', at: [r1(x0 - 0.8), r1(z0 + B / 2)] });
+      if (has('tree') && R.chance(0.5)) tag({ type: 'tree', at: [r1(x0 + B / 2), 0, r1(z0 - 1.2)] });
+    }
+    const sq = [ox + square[0] * (B + ROAD) + B / 2, oz + square[1] * (B + ROAD) + B / 2 + 3];
+    return { specs, start: [r1(sq[0]), 0.15, r1(sq[1])], extent: [ox, oz, ox + span, oz + span], blocks: n * n };
+  }
+
+  // ---- course: platforms climbing away in a wandering line
+  function course(R, o) {
+    const steps = Math.max(8, Math.round(o.size / 3)), specs = [], tag = (s) => specs.push(s);
+    let x = o.at[0], z = o.at[1], y = 0, yaw = R() * 6.28;
+    const pad = (px, top, pz, w, d, col) => tag({ type: 'box', at: [r1(px), r1(top - 0.4), r1(pz)], size: [r1(w), 0.4, r1(d)], color: col || '#9fa8b3' });
+    pad(x, 0.4, z, 5, 5, '#ffb020'); y = 0.4;
+    const start = [r1(x), 0.4, r1(z)];
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-course0' });
+    let minX = x, maxX = x, minZ = z, maxZ = z;
+    for (let k = 1; k <= steps; k++) {
+      yaw += (R() - 0.5) * 1.2;
+      const kind = k === steps ? 'end' : R.pick(['pad', 'pad', 'pad', 'gap', 'ramp', 'mover', 'stairs']);
+      const gap = kind === 'gap' ? R.int(3, 4) : kind === 'mover' ? 7 : R.int(2, 3);
+      const dx = Math.sin(yaw), dz = Math.cos(yaw);
+      const rise = kind === 'ramp' ? 0 : R.int(-1, 3) * 0.4;
+      const nx = x + dx * (gap + 3), nz = z + dz * (gap + 3), ny = Math.max(0.4, y + rise);
+      if (kind === 'mover' && has('mover')) {
+        const mx = x + dx * 5, mz = z + dz * 5;
+        tag({ type: 'mover', size: [2.6, 0.3, 2.6], from: [r1(mx - dx * 1.5), r1(y - 0.3), r1(mz - dz * 1.5)], to: [r1(mx + dx * 1.5), r1(ny - 0.3), r1(mz + dz * 1.5)], period: 4, wait: 0.8, color: '#5ad1ff' });
+      }
+      if (kind === 'ramp') {   // a ramp up to a higher pad, laid along the nearest axis
+        const ax = Math.abs(dx) > Math.abs(dz), dir = ax ? (dx > 0 ? '+x' : '-x') : (dz > 0 ? '+z' : '-z');
+        const h = 1.6, mx = x + (ax ? Math.sign(dx) * 4.5 : 0), mz = z + (ax ? 0 : Math.sign(dz) * 4.5);
+        tag({ type: 'ramp', at: [r1(mx), r1(y), r1(mz)], size: [3, h, 4], dir });
+        x = mx + (ax ? Math.sign(dx) * 4 : 0); z = mz + (ax ? 0 : Math.sign(dz) * 4); y += h;
+        pad(x, y, z, 4, 4);
+      } else if (kind === 'stairs') {
+        for (let s = 1; s <= 3; s++) pad(x + dx * s * 1.6, y + s * 0.4, z + dz * s * 1.6, 1.8, 1.8, '#c4ccd4');
+        x += dx * 6.4; z += dz * 6.4; y += 1.6; pad(x, y, z, 3.5, 3.5);
+      } else {
+        x = nx; z = nz; y = ny;
+        pad(x, y, z, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? '#ffb020' : undefined);
+      }
+      if (has('pickup') && R.chance(0.5)) tag({ type: 'pickup', what: 'coin', at: [r1(x), r1(y), r1(z)], n: 1 });
+      if (has('checkpoint') && k % 6 === 0 && k < steps) tag({ type: 'checkpoint', at: [r1(x), r1(y), r1(z)], id: 'gen-course' + k });
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+    }
+    if (has('flag')) tag({ type: 'flag', at: [r1(x), r1(y), r1(z)] });
+    return { specs, start, extent: [minX - 6, minZ - 6, maxX + 6, maxZ + 6], top: r1(y) };
+  }
+
+  // ---- arena: a ring wall, cover, enemies round the edge
+  function arena(R, o) {
+    const rad = Math.max(10, o.size / 2), specs = [], tag = (s) => specs.push(s), [ax, az] = o.at;
+    const segs = Math.round(rad * 0.9), col = R.pick(WALLS);
+    for (let k = 0; k < segs; k++) {   // blocks round the ring (each turned square to the axes: their size covers the arc)
+      const a = (k + 0.5) / segs * Math.PI * 2, len = 2 * Math.PI * rad / segs + 0.6;
+      const w = Math.abs(Math.cos(a)) * len + Math.abs(Math.sin(a)) * 1, d = Math.abs(Math.sin(a)) * len + Math.abs(Math.cos(a)) * 1;
+      tag({ type: 'box', at: [r1(ax + Math.sin(a) * rad), 0, r1(az + Math.cos(a) * rad)], size: [r1(Math.max(1, w)), 2.5, r1(Math.max(1, d))], color: col });
+    }
+    for (let k = 0, n = R.int(5, 9); k < n; k++) {
+      const a = R() * 6.28, d = R() * (rad - 4) + 2.5, tall = R.chance(0.35);
+      tag({ type: 'box', at: [r1(ax + Math.sin(a) * d), 0, r1(az + Math.cos(a) * d)], size: tall ? [1.2, 4, 1.2] : [r1(R.int(2, 4)), 1.1, 1], color: tall ? '#c4ccd4' : '#8b6f4e', climb: tall });
+    }
+    if (has('heart')) for (let k = 0; k < 2; k++) { const a = R() * 6.28; tag({ type: 'heart', at: [r1(ax + Math.sin(a) * rad * 0.5), 0, r1(az + Math.cos(a) * rad * 0.5)], amount: 30, respawn: 20 }); }
+    if (has('enemy')) for (let k = 0, n = R.int(3, 5); k < n; k++) {
+      const a = k / n * Math.PI * 2 + R() * 0.5;
+      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [r1(ax + Math.sin(a) * (rad - 3)), 0, r1(az + Math.cos(a) * (rad - 3))], yaw: r1(a + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
+    }
+    const start = [ax, 0, az];
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-arena' });
+    return { specs, start, extent: [ax - rad - 2, az - rad - 2, ax + rad + 2, az + rad + 2] };
+  }
+  const KINDS = { dungeon, town, course, arena };
+  const SIZES = { dungeon: 48, town: 72, course: 40, arena: 30 };
+
+  // ---- materials (core/materials): each kind's own floor and block textures; the coloured marks (start, finish,
+  // moving platforms) keep their colours so they still read at a glance
+  const STYLE = {
+    dungeon: { floor: 'cobble', box: 'stone' }, keep: { floor: 'stone', box: 'brick' }, maze: { floor: 'dirt', box: 'hedge' },
+    town: { floor: 'asphalt', box: 'concrete' }, arena: { floor: 'sand', box: 'stone', colors: { '#8b6f4e': 'planks', '#c4ccd4': 'stone' } },
+    island: { floor: 'water', box: 'grass', colors: { '#d9c48f': 'sand', '#9a9389': 'stone', '#8a8f96': 'stone' } },
+    course: { floor: 'grass', box: 'concrete' }, tower: { floor: 'grass', box: 'brick', colors: { '#c4ccd4': 'planks', '#c47a4a': 'planks' } },
+    skycourse: { floor: 'meadow', box: 'stone' }, obstacle: { floor: 'grass', box: 'tiles', colors: { '#c7ab8a': 'planks', '#bfe3f2': 'ice', '#5d636a': 'metal', '#7b8189': 'metal' } },
+    rooftops: { floor: 'asphalt', box: 'concrete', colors: { '#9a6a5a': 'brick', '#c7ab8a': 'planks', '#7b8189': 'brick', '#b9b1a3': 'brick' } }
+  };
+  const KEEP_COLOUR = ['#ffb020', '#5ad1ff', '#86a873', '#ffd166'];
+  function dress(kind, out) {
+    const st = STYLE[kind]; if (!st) return;
+    for (const q of out.specs) {
+      if ((q.type !== 'box' && q.type !== 'ramp') || q.material) continue;
+      const c = String(q.color || '').toLowerCase();
+      if (KEEP_COLOUR.includes(c) || q.climb) continue;
+      q.material = (st.colors && st.colors[c]) || st.box;
+    }
+    const e = out.extent; if (st.floor && e) out.specs.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: st.floor });
+  }
+  function levelSpecs(kind, opts) {
+    const make = KINDS[kind]; if (!make) throw new Error('levelgen: kind is one of ' + Object.keys(KINDS).join(', '));
+    const o = Object.assign({ seed: 1, at: [0, 0], size: SIZES[kind] }, opts || {});
+    if (o.at.length === 3) o.at = [o.at[0], o.at[2]];
+    const out = make(rng(o.seed * 7919 + kind.length), o), id = kind + ':' + o.seed;
+    if (o.materials !== false && gb.things && gb.things('floor')) dress(kind, out);
+    for (const s of out.specs) s.gen = id;
+    return Object.assign(out, { id, kind, seed: o.seed });
+  }
+  const BUILT = [];   // { id, specs }
+  function generate(kind, opts) {
+    opts = opts || {};
+    const out = levelSpecs(kind, opts), [x0, z0, x1, z1] = out.extent, rm = L.room;
+    if (x0 < rm.x0 || z0 < rm.z0 || x1 > rm.x1 || z1 > rm.z1) L.setRoom({ x0: Math.min(rm.x0, Math.floor(x0 - 4)), z0: Math.min(rm.z0, Math.floor(z0 - 4)), x1: Math.max(rm.x1, Math.ceil(x1 + 4)), z1: Math.max(rm.z1, Math.ceil(z1 + 4)) });
+    const record = opts.record !== false;
+    for (const s of out.specs) gb.place(s, { record });
+    BUILT.push({ id: out.id, specs: out.specs });
+    if (opts.start !== false) { const h = gb.hero.hero; if (h) gb.motion.teleport(h, out.start[0], out.start[1] + 0.1, out.start[2]); }
+    gb.emit('generated', out.id, out.specs.length);
+    return { id: out.id, count: out.specs.length, start: out.start, rooms: out.rooms, blocks: out.blocks, top: out.top };
+  }
+  function clearGenerated(id) {
+    let n = 0;
+    for (const r of gb.placed()) if (r.spec.gen && (!id || r.spec.gen === id)) { gb.unplace(r.spec); n++; }
+    for (let i = BUILT.length - 1; i >= 0; i--) if (!id || BUILT[i].id === id) BUILT.splice(i, 1);
+    return n;
+  }
+  // ---- from the game file: built fresh each run, not written into the things list
+  gb.on('started', () => { for (const g of [].concat(gb.config.generate || [])) generate(g.kind, Object.assign({ record: false, start: g.start !== undefined ? g.start : false }, g)); });
+
+  // ---- the Generate sheet
+  const sheet = gb.ui.sheet('gensheet', 'Generate a level', () => render(), { top: true });
+  const G = { kind: 'dungeon', seed: 1, size: 1 };
+  function render() {
+    const b = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
+    sheet.body.innerHTML =
+      '<div class="row">' + Object.keys(KINDS).map((k) => b('kind:' + k, k.charAt(0).toUpperCase() + k.slice(1), G.kind === k)).join('') + '</div>' +
+      '<div class="row">Seed ' + b('seed:-', '−') + ' <b>' + G.seed + '</b> ' + b('seed:+', '+') + b('seed:r', 'Random') + ' Size ' + ['Small', 'Medium', 'Large'].map((s, i) => b('size:' + i, s, G.size === i)).join('') + '</div>' +
+      '<div class="row">' + b('build', 'Build it here') + b('clear', 'Clear generated') + '</div>' +
+      '<p class="note">Builds round ' + (gb.kit.editing && gb.kit.editing() ? 'the cursor' : 'where you stand') + '. The pieces go into the game file: change them in the editor (F2), then Save file. ' + BUILT.length + ' built so far.</p>';
+  }
+  gb.ui.tap(sheet.body, (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const [a, v] = el.dataset.a.split(':');
+    if (a === 'kind') G.kind = v;
+    if (a === 'seed') G.seed = v === 'r' ? 1 + Math.floor(Math.random() * 9999) : Math.max(1, G.seed + (v === '+' ? 1 : -1));
+    if (a === 'size') G.size = +v;
+    if (a === 'build') {
+      const p = gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos;
+      const r = generate(G.kind, { seed: G.seed, size: Math.round(SIZES[G.kind] * [0.7, 1, 1.4][G.size]), at: [Math.round(p.x), Math.round(p.z)], start: !(gb.kit.editing && gb.kit.editing()) });
+      gb.ui.toast('Built ' + G.kind + ' ' + G.seed + ': ' + r.count + ' pieces');
+    }
+    if (a === 'clear') gb.ui.toast('Removed ' + clearGenerated() + ' pieces');
+    render();
+  });
+  I.action('generate', { keys: ['F9'], hint: 'generate a level', players: 'one', touch: { label: 'Generate', menu: true } });
+  gb.phase('input', () => { if (I.one.pressed('generate')) sheet.toggle(); });
+  // other kits add kinds: gb.levelgen.addKind(name, (R, o) => ({ specs, start, extent }), size)
+  const addKind = (name, make, size) => { KINDS[name] = make; SIZES[name] = size || 40; };
+  return { KINDS, levelSpecs, generate, clearGenerated, rng, addKind, has, r1,
+    kit: {
+      generate: (kind, opts) => generate(kind, opts), levelSpecs: (kind, opts) => levelSpecs(kind, opts).specs, clearGenerated: (id) => clearGenerated(id),
+      levelKinds: () => Object.keys(KINDS), generated: () => BUILT.map((b) => ({ id: b.id, count: b.specs.length }))
+    } };
+});
+
+// ===== kits/areagen  (src/kits/areagen.js)
+GB.layer = 'kits';
+/* AREAGEN: quick levels from sliders, watched as they change. Paths wind out from a start, open areas (plazas and
+   parks) sit along them, building plots fill the ground beside the paths, trees and lamps fill the rest. The same seed
+   and sliders always give the same area.
+
+     sliders   seed (and a dice), size (m), paths, path width, wiggle, building density, plot size, floors (tallest
+               building), trees, open areas, path material
+   The Area sheet (Menu > Area, = key) rebuilds the grey box live as a slider moves, seen from above or round the hero.
+   Keep puts the pieces into the game file like anything placed by hand (change them in the editor after). Close
+   without Keep and the preview goes away.
+   Game file: "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7, ... } (any slider by its name).
+   kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
+   Plans for later: hills under it all (terrain), the owner's trees and buildings in biome sets. */
+GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'camera', 'motion', 'render'], uses: ['editor'] }, (gb) => {
+  const LG = gb.levelgen, L = gb.level, r1 = LG.r1;
+  const SLIDERS = [
+    ['seed', 'Seed', 1, 9999, 1, 1], ['size', 'Size', 40, 160, 4, 80], ['paths', 'Paths', 1, 8, 1, 3], ['width', 'Path width', 2, 10, 0.5, 4],
+    ['wiggle', 'Wiggle', 0, 1, 0.05, 0.4], ['density', 'Buildings', 0, 1, 0.05, 0.6], ['plot', 'Plot size', 6, 22, 1, 10], ['floors', 'Floors', 1, 10, 1, 4],
+    ['trees', 'Trees', 0, 1, 0.05, 0.4], ['open', 'Open areas', 0, 5, 1, 2]
+  ];
+  const PATH_MATS = ['cobble', 'dirt', 'asphalt', 'planks', 'sand', 'stone'];
+  const DEF = { pathMat: 'cobble', ground: 'grass' };
+  for (const s of SLIDERS) DEF[s[0]] = s[5];
+  const WALL = ['#9a8f84', '#b9b1a3', '#8d949c', '#9a6a5a', '#7d8a96'];
+
+  // ---- the area itself: a grid of 1 m cells (0 empty, 1 path, 2 open area, 3 plot, 4 tree)
+  function area(R, o0) {
+    const o = Object.assign({}, DEF, o0), C = 1, N = Math.max(12, Math.round(o.size / C)), half = N * C / 2;
+    const ox = o.at[0] - half, oz = o.at[1] - half, G = new Uint8Array(N * N);
+    const at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 255 : G[j * N + i]), set = (i, j, v) => { if (i >= 0 && j >= 0 && i < N && j < N) G[j * N + i] = v; };
+    const X = (i) => ox + i * C, Z = (j) => oz + j * C;
+    const clampC = (v) => Math.max(3, Math.min(N - 4, Math.round(v)));
+    const start = [N >> 1, N >> 1], ends = [], lines = [];
+    // path ends round the start, spread out, the first ones far
+    for (let k = 0; k < o.paths; k++) {
+      const a = (k / o.paths) * Math.PI * 2 + (R() - 0.5) * (Math.PI / o.paths), rad = N * (0.3 + R() * 0.17);
+      ends.push([clampC(start[0] + Math.cos(a) * rad), clampC(start[1] + Math.sin(a) * rad)]);
+    }
+    const w = o.width / C / 2;   // half width in cells
+    function stamp(x, y, v, r) { for (let j = Math.floor(y - r); j <= Math.ceil(y + r); j++) for (let i = Math.floor(x - r); i <= Math.ceil(x + r); i++) if ((i - x) * (i - x) + (j - y) * (j - y) <= r * r + 0.25) set(i, j, v); }
+    function line(a, b) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(len / 8)), px = -(b[1] - a[1]) / (len || 1), pz = (b[0] - a[0]) / (len || 1);
+      const off = [0]; for (let k = 1; k < n; k++) off.push((R() * 2 - 1) * o.wiggle * len * 0.22);
+      off.push(0);
+      const sm = off.map((v, k) => (k === 0 || k === n ? 0 : (off[k - 1] + v * 2 + off[k + 1]) / 4));
+      const pts = sm.map((v, k) => [a[0] + (b[0] - a[0]) * k / n + px * v, a[1] + (b[1] - a[1]) * k / n + pz * v]);
+      for (let k = 0; k < pts.length - 1; k++) {
+        const p = pts[k], q = pts[k + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]), steps = Math.max(1, Math.ceil(d * 2));
+        for (let s = 0; s <= steps; s++) stamp(p[0] + (q[0] - p[0]) * s / steps, p[1] + (q[1] - p[1]) * s / steps, 1, w);
+      }
+      lines.push(pts);
+      return pts;
+    }
+    ends.forEach((e, k) => {   // most paths leave the start; some branch off an earlier path
+      let from = start;
+      if (k > 0 && lines.length && R() < 0.35) { const pl = lines[Math.floor(R() * lines.length)]; from = pl[Math.floor(pl.length / 2)].map(Math.round); }
+      line(from, e);
+    });
+    // open areas: at the path ends first, then by the paths
+    const opens = [];
+    for (let k = 0; k < o.open; k++) {
+      let c = ends[k];
+      if (!c) { const pl = lines[Math.floor(R() * lines.length)]; c = pl[1 + Math.floor(R() * (pl.length - 2))].map(Math.round); }
+      const hw = R.int(4, 8), hd = R.int(4, 8), kind = k % 2 === 0 ? 'plaza' : 'park';
+      const r = [clampC(c[0] - hw), clampC(c[1] - hd), clampC(c[0] + hw), clampC(c[1] + hd)];
+      for (let j = r[1]; j <= r[3]; j++) for (let i = r[0]; i <= r[2]; i++) set(i, j, 2);
+      opens.push({ r, kind });
+    }
+    // the start: a small square where the paths meet
+    for (let j = start[1] - 2; j <= start[1] + 2; j++) for (let i = start[0] - 2; i <= start[0] + 2; i++) if (at(i, j) === 0) set(i, j, 1);
+    // building plots beside the paths
+    const plots = [], pc = Math.max(3, Math.round(o.plot / C));
+    const nearPath = (i0, j0, i1, j1) => { for (let j = j0 - 2; j <= j1 + 2; j++) for (let i = i0 - 2; i <= i1 + 2; i++) { if (i >= i0 && i <= i1 && j >= j0 && j <= j1) continue; const v = at(i, j); if (v === 1 || v === 2) return true; } return false; };
+    const free = (i0, j0, i1, j1) => { for (let j = j0 - 2; j <= j1 + 2; j++) for (let i = i0 - 2; i <= i1 + 2; i++) { const v = at(i, j); if (i >= i0 && i <= i1 && j >= j0 && j <= j1 ? v !== 0 : v === 3 || ((v === 1 || v === 2) && i >= i0 - 1 && i <= i1 + 1 && j >= j0 - 1 && j <= j1 + 1)) return false; } return true; };
+    const order = []; for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) order.push(j * N + i);
+    for (let k = order.length - 1; k > 0; k--) { const m = Math.floor(R() * (k + 1)), t = order[k]; order[k] = order[m]; order[m] = t; }
+    for (const id of order) {
+      if (G[id]) continue;
+      const i0 = id % N, j0 = (id / N) | 0, pw = pc + R.int(-1, 1), pd = pc + R.int(-1, 1), i1 = i0 + pw - 1, j1 = j0 + pd - 1;
+      if (i1 >= N - 1 || j1 >= N - 1 || !free(i0, j0, i1, j1) || !nearPath(i0, j0, i1, j1)) continue;
+      const keep = R() < o.density;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) set(i, j, keep ? 3 : 5);   // 5: a skipped plot stays open ground
+      if (keep) plots.push([i0, j0, i1, j1]);
+    }
+    for (let q = 0; q < G.length; q++) if (G[q] === 5) G[q] = 0;
+    // ---- the pieces
+    const specs = [], tag = (s) => specs.push(s), has = LG.has;
+    const ext = [r1(ox), r1(oz), r1(ox + N * C), r1(oz + N * C)];
+    tag({ type: 'floor', area: ext, material: o.ground });
+    // paths and open areas as floor patches, merged into rectangles
+    function merge(v, fn) {
+      const done = new Uint8Array(N * N);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        if (G[j * N + i] !== v || done[j * N + i]) continue;
+        let ww = 1; while (i + ww < N && G[j * N + i + ww] === v && !done[j * N + i + ww]) ww++;
+        let dd = 1; while (j + dd < N) { let ok = true; for (let k = 0; k < ww; k++) if (G[(j + dd) * N + i + k] !== v || done[(j + dd) * N + i + k]) { ok = false; break; } if (!ok) break; dd++; }
+        for (let jj = j; jj < j + dd; jj++) for (let ii = i; ii < i + ww; ii++) done[jj * N + ii] = 1;
+        fn([r1(X(i)), r1(Z(j)), r1(X(i + ww)), r1(Z(j + dd))]);
+      }
+    }
+    merge(1, (a) => tag({ type: 'floor', area: a, material: o.pathMat, layer: 1 }));
+    for (const op of opens) {
+      const a = [r1(X(op.r[0])), r1(Z(op.r[1])), r1(X(op.r[2] + 1)), r1(Z(op.r[3] + 1))], cx = r1((a[0] + a[2]) / 2), cz = r1((a[1] + a[3]) / 2);
+      tag({ type: 'floor', area: a, material: op.kind === 'plaza' ? 'stone' : 'meadow', layer: 2 });
+      if (op.kind === 'park' && has('tree')) for (let k = 0; k < 2 + Math.round(o.trees * 4); k++) tag({ type: 'tree', at: [r1(a[0] + 1 + R() * (a[2] - a[0] - 2)), 0, r1(a[1] + 1 + R() * (a[3] - a[1] - 2))] });
+      if (op.kind === 'plaza' && has('lamp')) { tag({ type: 'lamp', at: [r1(a[0] + 0.8), r1(a[1] + 0.8)] }); tag({ type: 'lamp', at: [r1(a[2] - 0.8), r1(a[3] - 0.8)] }); }
+      if (op.kind === 'plaza') tag({ type: 'box', at: [cx, 0, cz], size: [1.6, 0.6, 1.6], color: '#9a9389', material: 'stone' });   // a plinth to meet at
+    }
+    for (const p of plots) {
+      const x0 = r1(X(p[0]) + 0.2), z0 = r1(Z(p[1]) + 0.2), x1 = r1(X(p[2] + 1) - 0.2), z1 = r1(Z(p[3] + 1) - 0.2), h = R.int(1, Math.max(1, o.floors)) * 3;
+      if (has('building')) tag({ type: 'building', area: [x0, z0, x1, z1], height: h });
+      else tag({ type: 'box', at: [r1((x0 + x1) / 2), 0, r1((z0 + z1) / 2)], size: [r1(x1 - x0), h, r1(z1 - z0)], color: R.pick(WALL), material: 'brick' });
+    }
+    // trees on the open ground, kept off the paths' edges; lamps along the paths
+    if (has('tree')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+      if (G[j * N + i] !== 0 || R() > o.trees * 0.022) continue;
+      let ok = true; for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2; di++) if (at(i + di, j + dj) !== 0) { ok = false; break; }
+      if (ok) { set(i, j, 4); tag({ type: 'tree', at: [r1(X(i) + 0.5 + R()), 0, r1(Z(j) + 0.5 + R())] }); }
+    }
+    if (has('lamp')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+      if (G[j * N + i] !== 0 || at(i + 1, j) !== 1 && at(i - 1, j) !== 1 && at(i, j + 1) !== 1 && at(i, j - 1) !== 1) continue;
+      if (R() < 0.012) tag({ type: 'lamp', at: [r1(X(i) + 0.5), r1(Z(j) + 0.5)] });
+    }
+    const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
+    if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });
+    return { specs, start: [sx, 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree').length } };
+  }
+  LG.addKind('area', area, 80);
+
+  // ---- preview and keep
+  const P = { o: Object.assign({}, DEF), on: false, view: 'top', at: [0, 0], kept: 0, last: null, timer: 0 };
+  const optsFor = (o) => { const q = {}; for (const k of Object.keys(DEF)) q[k] = o[k] !== undefined ? o[k] : DEF[k]; return q; };
+  const specsFor = (o) => LG.levelSpecs('area', Object.assign(optsFor(o), { at: o.at || P.at, materials: false }));
+  function grow(e) {
+    const rm = L.room;
+    if (e[0] < rm.x0 || e[1] < rm.z0 || e[2] > rm.x1 || e[3] > rm.z1) L.setRoom({ x0: Math.min(rm.x0, Math.floor(e[0] - 4)), z0: Math.min(rm.z0, Math.floor(e[1] - 4)), x1: Math.max(rm.x1, Math.ceil(e[2] + 4)), z1: Math.max(rm.z1, Math.ceil(e[3] + 4)) });
+  }
+  function clearPreview() { let n = 0; for (const r of gb.placed()) if (r.spec.gen === 'area:preview') { gb.unplace(r.spec); n++; } P.last = null; return n; }
+  function preview(o) {
+    if (o) Object.assign(P.o, o);
+    clearPreview();
+    const out = specsFor(P.o);
+    grow(out.extent);
+    for (const s of out.specs) { s.gen = 'area:preview'; gb.place(s, { record: false }); }
+    P.last = out;
+    return out.stats;
+  }
+  function keep() {
+    if (!P.last) preview();
+    const out = P.last, id = 'area:' + P.o.seed + ':' + (++P.kept);
+    clearPreview();
+    for (const s of out.specs) { s.gen = id; gb.place(s, { record: true }); }
+    const h = gb.hero.hero; if (h) gb.motion.teleport(h, out.start[0], out.start[1] + 0.2, out.start[2]);
+    gb.emit('generated', id, out.specs.length);
+    return out.specs.length;
+  }
+
+  // ---- the sheet: sliders, a dice, the view, Keep
+  const css = document.createElement('style');
+  css.textContent = '#areaSheet { inset: auto 0 0 0; align-items: flex-end; }' +
+    '#areaSheet .card { max-height: 46vh; overflow: auto; width: 100%; max-width: 760px; }' +
+    '@media (orientation: landscape) and (max-height: 560px) { #areaSheet { inset: 0 0 0 auto; width: min(340px, 46%); align-items: stretch; } #areaSheet .card { max-height: 100vh; } }' +
+    '#areaSheet .ag { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }' +
+    '#areaSheet label { display: flex; flex-direction: column; font-size: 12px; color: #c9d1d9; }' +
+    '#areaSheet label b { float: right; color: #fff; font-weight: 600; }' +
+    '#areaSheet input[type=range] { width: 100%; height: 28px; touch-action: pan-y; accent-color: #ffb020; }' +
+    '#areaSheet .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }' +
+    '#areaSheet .row button { min-height: 36px; padding: 0 12px; }' +
+    '#areaSheet .row button.on { background: #ffb020; color: #111; }' +
+    '#areaSheet .stats { font-size: 12px; color: #9aa4ae; }';
+  document.head.appendChild(css);
+  const sheet = gb.ui.sheet('areaSheet', 'Area', () => openSheet(), { top: true });
+  const fmt = (k, v) => (k === 'size' || k === 'width' || k === 'plot' ? v + ' m' : k === 'wiggle' || k === 'density' || k === 'trees' ? Math.round(v * 100) + '%' : String(v));
+  function render(stats) {
+    const o = P.o, btn = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
+    sheet.body.innerHTML = '<div class="row">' + btn('dice', 'Dice') + btn('view', P.view === 'top' ? 'View: above' : 'View: around') + btn('keep', 'Keep') + btn('cancel', 'Cancel') + '</div>' +
+      '<div class="ag">' + SLIDERS.map((s) => '<label>' + s[1] + ' <span><b data-v="' + s[0] + '">' + fmt(s[0], o[s[0]]) + '</b></span><input type="range" data-k="' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + o[s[0]] + '"></label>').join('') + '</div>' +
+      '<div class="row">' + PATH_MATS.map((m) => btn('mat:' + m, m.charAt(0).toUpperCase() + m.slice(1), o.pathMat === m)).join('') + '</div>' +
+      '<p class="stats">' + (stats ? stats.paths + ' paths · ' + stats.buildings + ' buildings · ' + stats.open + ' open areas · ' + stats.trees + ' trees' : '') + '</p>';
+  }
+  function openSheet() {
+    if (!P.on) {
+      P.on = true;
+      const p = gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos;
+      P.at = [Math.round(p.x), Math.round(p.z)];
+      gb.freeze('areagen');
+      P.pitch = gb.camera.cam.pitch;
+      render(preview());
+    } else render(P.last && P.last.stats);
+  }
+  function closeSheet(kept) {
+    if (!P.on) return;
+    P.on = false; clearTimeout(P.timer);
+    if (!kept) clearPreview();
+    gb.freeze('areagen', false); restoreAir();
+    gb.camera.cam.pitch = P.pitch;
+  }
+  gb.on('sheet', (id, open) => { if (id === 'areaSheet' && !open) closeSheet(false); });
+  sheet.body.addEventListener('input', (e) => {
+    const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+    P.o[k] = +e.target.value;
+    const v = sheet.body.querySelector('[data-v="' + k + '"]'); if (v) v.textContent = fmt(k, P.o[k]);
+    clearTimeout(P.timer);
+    P.timer = setTimeout(() => { const st = preview(); const el = sheet.body.querySelector('.stats'); if (el) el.textContent = st.paths + ' paths · ' + st.buildings + ' buildings · ' + st.open + ' open areas · ' + st.trees + ' trees'; }, 160);
+  });
+  sheet.body.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a;
+    if (a === 'dice') { P.o.seed = 1 + Math.floor(Math.random() * 9999); render(preview()); }
+    else if (a === 'view') { P.view = P.view === 'top' ? 'round' : 'top'; render(P.last && P.last.stats); }
+    else if (a.startsWith('mat:')) { P.o.pathMat = a.slice(4); render(preview()); }
+    else if (a === 'keep') { const n = keep(); P.on && closeSheet(true); sheet.close(); gb.ui.toast('Kept the area: ' + n + ' pieces (change them in the editor)'); }
+    else if (a === 'cancel') sheet.close();
+  });
+  // the camera while the sheet is open: high over the middle, or round it
+  // the camera while the sheet is open: high over the middle (or round it), fitted into the part of the screen the
+  // sheet leaves free
+  const card = () => sheet.el.querySelector('.card');
+  // the haze pushed back while looking from high up, and the far edge of the view with it
+  const fog = gb.render.sky.fog, cam3 = gb.render.camera;
+  function clearAir(d) {
+    if (!P.air) P.air = { near: fog.near, far: fog.far, cfar: cam3.far };
+    fog.near = Math.max(P.air.near, d * 1.2); fog.far = Math.max(P.air.far, d * 2.5);
+    if (cam3.far < d * 2.6) { cam3.far = d * 2.6; cam3.updateProjectionMatrix(); }
+  }
+  function restoreAir() { if (!P.air) return; fog.near = P.air.near; fog.far = P.air.far; if (cam3.far !== P.air.cfar) { cam3.far = P.air.cfar; cam3.updateProjectionMatrix(); } P.air = null; }
+  gb.camera.focus('areagen', () => {
+    if (!P.on || !P.last) return null;
+    const e = P.last.extent, size = Math.max(e[2] - e[0], e[3] - e[1]), cam = gb.camera.cam, cx = (e[0] + e[2]) / 2, cz = (e[1] + e[3]) / 2;
+    const iw = innerWidth, ih = innerHeight, r = card().getBoundingClientRect(), side = r.left > iw * 0.3 && r.height > ih * 0.6;
+    const W = side ? r.left : iw, H = side ? ih : Math.max(ih * 0.4, r.top);
+    if (P.view === 'top') {
+      cam.yaw = Math.PI; cam.pitch = 1.4;
+      const d = size * 1.3 * ih / (1.04 * Math.min(W, H)), ppm = ih / (1.04 * d);
+      clearAir(d);
+      return { x: cx + (W / 2 - iw / 2) / ppm, y: 1, z: cz - (ih / 2 - H / 2) / ppm, dist: d, follow: 30, followY: 30 };
+    }
+    cam.pitch = 0.5; cam.yaw += 0.003; clearAir(size * 0.8 * ih / Math.min(W, H));
+    return { x: cx, y: 2, z: cz, dist: size * 0.8 * ih / Math.min(W, H), follow: 30, followY: 30 };
+  }, 100);
+  gb.input.action('areagen', { keys: ['Equal'], hint: 'area generator', players: 'one', touch: { label: 'Area', menu: true } });
+  gb.phase('input', () => { if (gb.input.one.pressed('areagen')) sheet.toggle(); });
+  return { area, preview, keep, clearPreview, SLIDERS,
+    kit: {
+      areaSpecs: (o) => specsFor(o || {}).specs, areaPreview: (o) => { if (!P.on) { P.at = (o && o.at) || P.at; } return preview(o); },
+      areaKeep: () => keep(), areaClear: () => clearPreview(), areaOpen: () => sheet.open(),
+      areaOptions: () => SLIDERS.map((s) => ({ name: s[0], label: s[1], min: s[2], max: s[3], step: s[4], value: s[5] })).concat([{ name: 'pathMat', label: 'Path', choices: PATH_MATS.slice() }])
+    } };
+});
+
 // ===== kits/assets  (src/kits/assets.js)
 GB.layer = 'kits';
 /* ASSETS: the path from greybox to real art (from greybox v22's 33-assets.js), for any character. Needs
@@ -9034,303 +9862,6 @@ GB.module('blocks', { needs: ['level', 'motion', 'character', 'sound', 'render']
   return { zipline, pole, bar, ladder, trampoline, BOUNCERS,
     kit: { zipline: (a, b) => zipline(a, b), pole: (x, z, height, y0) => pole(x, z, height, y0), bar: (x, y, z, length, alongX, posts) => bar(x, y, z, length, alongX, posts),
       ladder: (x, z, height, alongX, y0) => ladder(x, z, height, alongX, y0), trampoline: (x, y, z, w, h, d, bounce) => trampoline(x, y, z, w, h, d, bounce) } };
-});
-
-// ===== kits/editor  (src/kits/editor.js)
-GB.layer = 'kits';
-/* EDITOR: build and change the level in the running game, made for a phone first (from the "Level editor on phone"
-   card). Edit (the menu button, or F2) freezes the world and puts a cursor on the ground:
-     move the cursor (or what is picked) with the stick / WASD; drag the right side (or the mouse) to look round;
-     tap a thing to pick it (it gets a box round it); the panel then moves it up and down, turns it, sizes it,
-     changes its kind (a crate to a ball, a bench to a chair), copies or deletes it;
-     Add places any thing type at the cursor; Undo steps back; Play goes back to the game with the changes in it.
-   Everything edited is the game file's `things`, so Save file downloads the new game.greybox.js (or Copy puts it on
-   the clipboard), and Keep stores it on this device: index.html?boot=draft opens the kept one. Things a content pack
-   or the game's code places are not in the game file; Copy pack into file (on the panel) adds the pack's things to it
-   so they can be edited too. */
-GB.module('editor', { needs: ['render', 'ui', 'input', 'camera', 'level', 'character', 'hero'] }, (gb) => {
-  const L = gb.level, { scene } = gb.render, I = gb.input;
-  const EXTRAS = [];   // other kits add rows to the panel for what is picked: { html(spec, rec), act(action, spec, rec, ED) -> new spec }
-  const ED = { on: false, cursor: new T.Vector3(0, 0, 0), sel: null, undo: [], acc: new T.Vector3(), moveT: 0, grid: 0.5 };
-  // ---- the cursor and the selection box
-  const cursor = new T.Group();
-  const ring = new T.Mesh(new T.RingGeometry(0.32, 0.4, 32), new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, depthTest: false, transparent: true }));
-  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10;
-  const stem = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1, 6), new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true }));
-  stem.position.y = 0.5; stem.renderOrder = 10;
-  cursor.add(ring, stem); cursor.visible = false;
-  cursor.traverse((o) => { o.userData.noBatch = true; o.userData.editorUI = true; });
-  scene.add(cursor);
-  const selBox = new T.Box3Helper(new T.Box3(), 0xffb020); selBox.visible = false; selBox.userData.noBatch = true; selBox.userData.editorUI = true; scene.add(selBox);
-  // ---- what a placed thing is made of (whatever its module returned for it)
-  function objectsOf(h) {
-    const out = [];
-    const add = (v) => { if (v && v.isObject3D && !out.includes(v)) out.push(v); };
-    if (!h) return out;
-    add(h);
-    for (const v of Object.values(h)) {
-      add(v);
-      if (Array.isArray(v)) for (const e of v) { add(e); if (e && typeof e === 'object') { add(e.mesh); add(e.m); add(e.g); add(e.root); } }
-    }
-    return out;
-  }
-  function boxOf(h) {
-    const b = new T.Box3();
-    for (const o of objectsOf(h)) if (o.parent) b.expandByObject(o);
-    if (b.isEmpty() && h && h.state && h.state.pos) b.setFromCenterAndSize(h.state.pos.clone().setY(h.state.pos.y + 0.8), new T.Vector3(0.6, 1.7, 0.6));
-    if (b.isEmpty() && h && h.pos && h.pos.isVector3) b.setFromCenterAndSize(h.pos.clone(), new T.Vector3(0.5, 0.5, 0.5));
-    return b;
-  }
-  const records = () => gb.kit.placed();
-  function pickAt(x, y) {
-    const ray = new T.Raycaster(), ndc = new T.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-    ray.setFromCamera(ndc, gb.render.camera);
-    const owner = new Map();
-    for (const r of records()) for (const o of objectsOf(r.handle)) owner.set(o, r);
-    const hits = ray.intersectObjects(scene.children, true);
-    for (const hit of hits) {
-      if (hit.object.userData.editorUI || !hit.object.visible) continue;
-      for (let o = hit.object; o; o = o.parent) if (owner.has(o)) return owner.get(o);
-    }
-    return null;
-  }
-  // ---- changing a spec
-  const snap = (v) => Math.round(v / ED.grid) * ED.grid;
-  function moveSpec(s, dx, dy, dz) {
-    const n = JSON.parse(JSON.stringify(s));
-    const shift = (a) => { if (!Array.isArray(a) || typeof a[0] !== 'number') return; if (a.length >= 3) { a[0] += dx; a[1] += dy; a[2] += dz; } else if (a.length === 2) { a[0] += dx; a[1] += dz; } };
-    for (const k of ['at', 'from', 'to']) shift(n[k]);
-    if (Array.isArray(n.area)) { n.area[0] += dx; n.area[2] += dx; n.area[1] += dz; n.area[3] += dz; }
-    if (Array.isArray(n.route)) n.route.forEach((p) => { p[0] += dx; p[1] += dz; });
-    if (typeof n.x0 === 'number') { n.x0 += dx; n.x1 += dx; n.z0 += dz; n.z1 += dz; if (typeof n.y === 'number') n.y += dy; }
-    if (Array.isArray(n.stairs)) { n.stairs[0] += dx; n.stairs[2] += dx; n.stairs[1] += dz; n.stairs[3] += dz; }
-    if (Array.isArray(n.walls)) n.walls.forEach((w) => { w[0] += dx; w[2] += dx; w[1] += dz; w[3] += dz; });
-    if (Array.isArray(n.furniture)) n.furniture.forEach((f) => { f[1] += dx; f[2] += dz; });
-    return n;
-  }
-  const DIRS = ['+z', '+x', '-z', '-x'];
-  function turnSpec(s) {
-    const n = JSON.parse(JSON.stringify(s));
-    if (n.dir) n.dir = DIRS[(DIRS.indexOf(n.dir) + 1) % 4];
-    else if ('alongX' in n || ['bar', 'ladder', 'door', 'zipline'].includes(n.type)) n.alongX = !n.alongX;
-    else n.yaw = Math.round((((n.yaw || 0) + Math.PI / 4) % (Math.PI * 2)) * 1e4) / 1e4;
-    if (Array.isArray(n.size) && !n.dir && n.type !== 'mover' && n.size.length === 3 && n.type === 'box') { const w = n.size[0]; n.size[0] = n.size[2]; n.size[2] = w; delete n.yaw; }   // a box turns by swapping its sides
-    return n;
-  }
-  function sizeSpec(s, axis, d) {
-    const n = JSON.parse(JSON.stringify(s));
-    const i = { w: 0, h: 1, d: 2 }[axis];
-    if (Array.isArray(n.size)) n.size[i] = Math.max(0.1, Math.round((n.size[i] + d) * 100) / 100);
-    else if (axis === 'h' && typeof n.height === 'number') n.height = Math.max(0.5, n.height + d);
-    else if (axis === 'h' && typeof n.length === 'number') n.length = Math.max(0.5, n.length + d);
-    else if (typeof n.r === 'number') n.r = Math.max(0.3, n.r + d * 0.5);
-    else if (Array.isArray(n.area)) { if (axis === 'w') n.area[2] += d; if (axis === 'd') n.area[3] += d; if (axis === 'h') n.depth = Math.max(1, (n.depth || 3) + d); }
-    else if (typeof n.size === 'number' || n.type === 'character' || n.type === 'dog' || n.type === 'mount') n.size = Math.max(0.3, Math.round(((n.size || 1) + d * 0.2) * 100) / 100);
-    else return null;
-    return n;
-  }
-  function apply(oldSpec, newSpec, note) {
-    if (!newSpec) { gb.ui.toast('That does not change'); return; }
-    const h = gb.kit.replace(oldSpec, newSpec);
-    ED.undo.push({ kind: 'replace', from: oldSpec, to: newSpec });
-    select(records().find((r) => r.spec === newSpec) || null);
-    if (note) gb.ui.toast(note);
-    return h;
-  }
-  function select(r) {
-    ED.sel = r;
-    selBox.visible = !!r;
-    if (r) { selBox.box.copy(boxOf(r.handle)); const c = selBox.box.getCenter(new T.Vector3()); ED.cursor.set(c.x, selBox.box.min.y, c.z); }
-    render();
-  }
-  // ---- adding: a sensible first spec for each type, at the cursor
-  function defaultSpec(type, at) {
-    const [x, y, z] = [snap(at.x), Math.max(0, Math.round(at.y * 2) / 2), snap(at.z)];
-    const D = {
-      box: { at: [x, y, z], size: [2, 1, 2] }, ramp: { at: [x, y, z], size: [2, 1, 3], dir: '+z' }, pool: { area: [x - 3, z - 3, x + 3, z + 3], depth: 3 },
-      mover: { size: [3, 0.3, 3], from: [x, y, z], to: [x, y + 4, z], period: 8, wait: 1 }, zipline: { from: [x, y + 5, z], to: [x + 10, y + 2, z] },
-      pole: { at: [x, y, z], height: 4 }, bar: { at: [x, y + 2.4, z], length: 3, alongX: true }, ladder: { at: [x, y, z], height: 4, alongX: true },
-      trampoline: { at: [x, y, z], size: [3, 0.4, 3] }, rope: { at: [x, y + 6, z], length: 5 }, seat: { kind: 'bench', at: [x, y, z], yaw: 0 },
-      prop: { kind: 'crate', at: [x, y, z] }, pins: { at: [x, z] }, dominoes: { from: [x, z], count: 16 }, seesaw: { at: [x, y + 1, z] }, wreckingball: { at: [x, y + 9, z] },
-      character: { design: { name: 'Person', body: 'woman' }, at: [x, y, z], brain: 'wander' }, item: { item: 'bat', at: [x, y, z] },
-      door: { at: [x, z], alongX: true }, key: { name: 'red', at: [x, y, z] }, switch: { at: [x, y, z], id: 'switch' + Math.floor(Math.random() * 1000) },
-      lift: { at: [x, z], size: [3, 3], from: 0, to: 4 }, breakable: { at: [x, y, z], size: [2, 2, 0.2], material: 'glass' }, checkpoint: { at: [x, y, z], name: 'Checkpoint' },
-      crew: { role: 'scout', at: [x, y, z], route: [[x, z], [x + 6, z]] }, interior: { preset: 'shop', at: [x, z] }, ring: { at: [x, y + 3, z], r: 2 }, flag: { at: [x, y, z] },
-      dog: { at: [x, y, z] }, mount: { species: 'ocelot', at: [x, y, z] }
-    };
-    return Object.assign({ type }, D[type] || { at: [x, y, z] });
-  }
-  function add(type) {
-    const s = defaultSpec(type, ED.cursor);
-    const h = gb.kit.place(s);
-    if (!h) { gb.ui.toast('Could not place a ' + type); return; }
-    ED.undo.push({ kind: 'add', spec: s });
-    select(records().find((r) => r.spec === s) || null);
-    gb.ui.toast('Added ' + ((gb.kit.thingDef(type) || {}).label || type));
-  }
-  function remove() {
-    const r = ED.sel; if (!r) return;
-    const i = gb.game.things.indexOf(r.spec);
-    gb.kit.unplace(r.spec);
-    ED.undo.push({ kind: 'remove', spec: r.spec, index: i });
-    select(null); gb.ui.toast('Deleted');
-  }
-  function duplicate() {
-    const r = ED.sel; if (!r) return;
-    const s = moveSpec(r.spec, 1, 0, 1);
-    gb.kit.place(s); ED.undo.push({ kind: 'add', spec: s });
-    select(records().find((q) => q.spec === s) || null); gb.ui.toast('Copied');
-  }
-  function undo() {
-    const u = ED.undo.pop();
-    if (!u) { gb.ui.toast('Nothing to undo'); return; }
-    if (u.kind === 'add') gb.kit.unplace(u.spec);
-    if (u.kind === 'remove') { gb.kit.place(u.spec); const g = gb.game.things, j = g.indexOf(u.spec); if (j >= 0 && u.index >= 0) { g.splice(j, 1); g.splice(u.index, 0, u.spec); } }
-    if (u.kind === 'replace') gb.kit.replace(u.to, u.from);
-    select(null); gb.ui.toast('Undone');
-  }
-  function cycleField(field) {
-    const r = ED.sel; if (!r) return;
-    const def = gb.kit.thingDef(r.spec.type), opts = def && def.fields && def.fields[field];
-    if (!opts) return;
-    const n = JSON.parse(JSON.stringify(r.spec));
-    n[field] = opts[(opts.indexOf(n[field]) + 1) % opts.length];
-    apply(r.spec, n, field + ': ' + n[field]);
-  }
-  // ---- saving
-  function fileText() { return gb.kit.gameFile(); }
-  function download() {
-    gb.ui.saveFile('game.greybox.js', fileText(), 'text/javascript').then((r) => { if (r === 'saved' || r === 'downloaded') gb.ui.toast('Saved game.greybox.js'); });
-  }
-  function copy() {
-    const text = fileText();
-    try { navigator.clipboard.writeText(text).then(() => gb.ui.toast('Game file copied'), () => gb.ui.toast('Could not copy')); } catch (err) { gb.ui.toast('Could not copy'); }
-  }
-  function keep() {
-    try { localStorage.setItem('greybox-draft', JSON.stringify(gb.kit.exportGame())); gb.ui.toast('Kept on this device (open with ?boot=draft)'); } catch (err) { gb.ui.toast('Could not keep it'); }
-  }
-  function copyPacks() {   // content packs' things into the game file, and the packs switched off, so they can be edited
-    let n = 0;
-    for (const r of records()) if (!r.saved) { gb.game.things.push(r.spec); n++; }
-    for (const name of Object.keys(gb.modules)) if (gb.layer(name) === 'content' && gb.modules[name] && name !== 'dog' && name !== 'mount' && gb[name] && gb[name].THINGS) gb.game.modules[name] = false;
-    gb.ui.toast(n + ' things now in the game file');
-  }
-  // ---- the panel
-  const panel = gb.ui.sheet('editor', 'Edit level', null, { top: true });
-  panel.el.querySelector('header button').textContent = 'Play';
-  function render() {
-    const r = ED.sel, b = [];
-    const btn = (a, label, extra) => '<button type="button" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
-    if (r) {
-      const def = gb.kit.thingDef(r.spec.type) || {};
-      b.push('<p><b>' + (def.label || r.spec.type) + '</b>' + (r.saved ? '' : ' (from a pack or code: not in the game file)') + '</p>');
-      b.push('<div class="row">' + btn('up', 'Up') + btn('down', 'Down') + btn('turn', 'Turn') + '</div>');
-      b.push('<div class="row">' + btn('w+', 'Wider') + btn('w-', 'Narrower') + btn('h+', 'Taller') + btn('h-', 'Shorter') + btn('d+', 'Deeper') + btn('d-', 'Shallower') + '</div>');
-      if (def.fields) b.push('<div class="row">' + Object.keys(def.fields).map((f) => btn('field:' + f, f + ': ' + (r.spec[f] || def.fields[f][0]))).join('') + '</div>');
-      for (const x of EXTRAS) { const html = x.html(r.spec, r); if (html) b.push(html); }
-      b.push('<div class="row">' + btn('dup', 'Copy') + btn('del', 'Delete') + btn('none', 'Done') + '</div>');
-      b.push('<p class="hint">The stick (or WASD) moves it. Tap another thing to pick it.</p>');
-    } else b.push('<p class="hint">Tap a thing to pick it. The stick (or WASD) moves the cursor; Up / Down raise it.</p><div class="row">' + btn('cup', 'Cursor up') + btn('cdown', 'Cursor down') + '</div>');
-    b.push('<h2>Add at the cursor</h2><div class="row">' + gb.kit.thingTypes().filter((t) => t !== 'world').map((t) => btn('add:' + t, ((gb.kit.thingDef(t) || {}).label || t))).join('') + '</div>');
-    b.push('<h2>File</h2><div class="row">' + btn('undo', 'Undo') + btn('save', 'Save file') + btn('copy', 'Copy') + btn('keep', 'Keep on device') + btn('packs', 'Copy pack into file') + '</div>');
-    panel.body.innerHTML = b.join('');
-  }
-  gb.ui.tap(panel.body, (e) => {
-    const el = e.target.closest('[data-a]'); if (!el) return;
-    const a = el.dataset.a, r = ED.sel;
-    if (a.startsWith('x:')) {   // a panel extra (kits/brains ...): it gives back the changed spec
-      for (const x of EXTRAS) { const n = r && x.act(a.slice(2), r.spec, r, ED); if (n) return apply(r.spec, n); }
-      return;
-    }
-    if (a.startsWith('add:')) return add(a.slice(4));
-    if (a.startsWith('field:')) return cycleField(a.slice(6));
-    if (a === 'undo') return undo();
-    if (a === 'save') return download();
-    if (a === 'copy') return copy();
-    if (a === 'keep') return keep();
-    if (a === 'packs') return copyPacks();
-    if (a === 'cup') { ED.cursor.y += ED.grid; return; }
-    if (a === 'cdown') { ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid); return; }
-    if (!r) return;
-    if (a === 'up') return apply(r.spec, moveSpec(r.spec, 0, ED.grid, 0));
-    if (a === 'down') return apply(r.spec, moveSpec(r.spec, 0, -ED.grid, 0));
-    if (a === 'turn') return apply(r.spec, turnSpec(r.spec));
-    if (/^[whd][+-]$/.test(a)) return apply(r.spec, sizeSpec(r.spec, a[0], a[1] === '+' ? ED.grid : -ED.grid));
-    if (a === 'dup') return duplicate();
-    if (a === 'del') return remove();
-    if (a === 'none') return select(null);
-  });
-  // ---- on and off
-  function toggle(on) {
-    on = on === undefined ? !ED.on : !!on;
-    if (on === ED.on) return ED.on;
-    ED.on = on;
-    gb.freeze('edit', on);
-    cursor.visible = on;
-    if (on) {
-      const h = gb.hero.hero.state.pos; ED.cursor.set(snap(h.x), Math.max(0, Math.round(h.y * 2) / 2), snap(h.z + 2));
-      ED.view = { dist: gb.camera.cam.dist, pitch: gb.camera.cam.pitch };
-      gb.camera.cam.dist = Math.max(gb.camera.cam.dist, 9); gb.camera.cam.pitch = 0.6;
-      select(null); panel.open();
-    } else { select(null); panel.close(); if (ED.view) { gb.camera.cam.dist = ED.view.dist; gb.camera.cam.pitch = ED.view.pitch; } }
-    document.body.classList.toggle('editing', on);
-    gb.emit('editing', on);
-    return ED.on;
-  }
-  gb.on('sheet', (id, open) => { if (id === 'editor' && !open && ED.on) toggle(false); });
-  I.action('edit', { keys: ['F2'], hint: 'edit the level', players: 'one', touch: { label: 'Edit', menu: true } });
-  I.action('editUp', { keys: ['Space'], players: 'one', when: () => ED.on });
-  I.action('editDown', { keys: ['KeyC'], players: 'one', when: () => ED.on });
-  I.action('editDelete', { keys: ['Delete', 'Backspace'], players: 'one', when: () => ED.on });
-  I.action('editUndo', { keys: ['KeyZ'], players: 'one', when: () => ED.on });
-  let down = null;
-  gb.on('pointerdown', (e) => { if (ED.on) down = { x: e.clientX, y: e.clientY }; });
-  gb.on('pointerup', (e) => {
-    if (!ED.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
-    down = null;
-    select(pickAt(e.clientX, e.clientY));
-  });
-  gb.phase('ui', (dt) => {
-    const p = I.one;
-    if (p.pressed('edit')) toggle();
-    if (!ED.on) return;
-    if (p.pressed('editDelete')) remove();
-    if (p.pressed('editUndo')) undo();
-    // the stick moves the cursor, or what is picked (in grid steps)
-    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
-    const mx = p.mx, my = -p.my, sp = 6 * dt;
-    const dx = (fx * my + rx * mx) * sp, dz = (fz * my + rz * mx) * sp;
-    if (ED.sel) {
-      ED.acc.x += dx; ED.acc.z += dz;
-      if (p.pressed('editUp')) ED.acc.y += ED.grid;
-      if (p.pressed('editDown')) ED.acc.y -= ED.grid;
-      const sx = Math.trunc(ED.acc.x / ED.grid) * ED.grid, sy = Math.trunc(ED.acc.y / ED.grid) * ED.grid, sz = Math.trunc(ED.acc.z / ED.grid) * ED.grid;
-      ED.moveT -= dt;
-      if ((sx || sy || sz) && ED.moveT <= 0) {
-        ED.acc.x -= sx; ED.acc.y -= sy; ED.acc.z -= sz; ED.moveT = 0.08;
-        const r = ED.sel, n = moveSpec(r.spec, sx, sy, sz), prev = ED.undo[ED.undo.length - 1];
-        gb.kit.replace(r.spec, n);
-        if (prev && prev.kind === 'replace' && prev.to === r.spec && prev.moving) prev.to = n; else ED.undo.push({ kind: 'replace', from: r.spec, to: n, moving: true });
-        select(records().find((q) => q.spec === n) || null);
-      }
-    } else {
-      ED.cursor.x += dx; ED.cursor.z += dz;
-      if (p.pressed('editUp')) ED.cursor.y += ED.grid;
-      if (p.pressed('editDown')) ED.cursor.y = Math.max(-10, ED.cursor.y - ED.grid);
-      ED.cursor.x = L.inRoomX(ED.cursor.x, 0.2); ED.cursor.z = L.inRoomZ(ED.cursor.z, 0.2);
-    }
-    cursor.position.set(snap(ED.cursor.x), ED.cursor.y + 0.02, snap(ED.cursor.z));
-    if (ED.sel) { selBox.box.copy(boxOf(ED.sel.handle)); }
-  });
-  gb.camera.focus('editor', () => ED.on ? { x: cursor.position.x, y: cursor.position.y + 0.5, z: cursor.position.z, follow: 12, followY: 12 } : null, 85);
-  return { ED, toggle, objectsOf, moveSpec, turnSpec, sizeSpec, extra: (x) => { EXTRAS.push(x); return x; }, refresh: () => render(),
-    kit: {
-      edit: (on) => toggle(on), editing: () => ED.on, editAdd: (type) => add(type), editPick: (spec) => select(records().find((r) => r.spec === spec) || null),
-      editPickAt: (x, y) => select(pickAt(x, y)), editSelected: () => (ED.sel ? ED.sel.spec : null), editCursor: (x, y, z) => { if (x !== undefined) ED.cursor.set(x, y, z); return ED.cursor.clone(); },
-      editMove: (dx, dy, dz) => ED.sel && apply(ED.sel.spec, moveSpec(ED.sel.spec, dx, dy, dz)), editTurn: () => ED.sel && apply(ED.sel.spec, turnSpec(ED.sel.spec)),
-      editSize: (axis, d) => ED.sel && apply(ED.sel.spec, sizeSpec(ED.sel.spec, axis, d)), editDelete: () => remove(), editUndo: () => undo(), editDuplicate: () => duplicate(),
-      editKeep: () => keep()
-    } };
 });
 
 // ===== kits/brains  (src/kits/brains.js)
@@ -10883,285 +11414,6 @@ GB.module('interiors', { needs: ['level', 'render', 'character', 'streets'] }, (
       furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y || 0, z, rot, 0),
       furnitureTypes: () => Object.keys(FURNITURE),
       inside: () => (INSIDE ? INSIDE.name : null)
-    } };
-});
-
-// ===== kits/levelgen  (src/kits/levelgen.js)
-GB.layer = 'kits';
-/* LEVELGEN: levels from a seed, made of ordinary things, so the editor can move, change or delete any piece after.
-   The same seed always gives the same level.
-
-     dungeon   rooms joined by corridors; a start, enemies and loot in the rooms, the last room locked with its key
-               somewhere before it, a flag to reach at the end
-     town      blocks of buildings on a street grid, trees and lamps on the pavements, a shop on the square
-     course    a run of platforms climbing into the air: gaps, ramps, moving platforms, coins, checkpoints, a flag on top
-     arena     a ring of walls with cover, pillars, hearts, and enemies round the edge
-
-   Game file (built at start, again each run: not written into the things list):
-     "generate": { "kind": "dungeon", "seed": 7, "at": [0, 0], "size": 48 }   (or a list of them)
-   The Generate sheet (F9, Menu > Generate) builds one where you stand, or at the editor's cursor, and those pieces go into
-   the game file like anything placed by hand. kit.generate(kind, { seed, at, size, record, start }) -> { id, count, start },
-   kit.levelSpecs(kind, opts) -> the things without placing them, kit.clearGenerated(id) (no id: all). Pieces of a level
-   carry "gen": "<kind>:<seed>". Pieces whose kit is off are left out (no enemy kit: no enemies). */
-GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['editor'] }, (gb) => {
-  const L = gb.level, I = gb.input;
-  const has = (t) => !!(gb.kit.thingDef && gb.kit.thingDef(t));
-  function rng(seed) {   // mulberry32
-    let a = (seed >>> 0) || 1;
-    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    r.int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
-    r.pick = (list) => list[Math.floor(r() * list.length)];
-    r.chance = (p) => r() < p;
-    return r;
-  }
-  const r1 = (v) => Math.round(v * 100) / 100;
-  const WALLS = ['#8d949c', '#7d8a96', '#9a8f84'];
-
-  // ---- dungeon: rooms on a grid of 2 m cells, joined in a chain by L-shaped corridors
-  function dungeon(R, o) {
-    const S = 2, N = Math.max(10, Math.round(o.size / S)), ox = o.at[0] - N * S / 2, oz = o.at[1] - N * S / 2;
-    const grid = new Uint8Array(N * N), at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : grid[j * N + i]);
-    const rooms = [];
-    for (let k = 0; k < 120 && rooms.length < Math.max(4, Math.round(N / 3.2)); k++) {
-      const w = R.int(3, 6), d = R.int(3, 6), i = R.int(1, N - w - 2), j = R.int(1, N - d - 2);
-      if (rooms.some((q) => i < q.i + q.w + 2 && i + w + 2 > q.i && j < q.j + q.d + 2 && j + d + 2 > q.j)) continue;
-      rooms.push({ i, j, w, d, cx: i + (w >> 1), cz: j + (d >> 1) });
-    }
-    // a chain from the first room, nearest next each time: the last room is the far end
-    const chain = [rooms.shift()];
-    while (rooms.length) { const c = chain[chain.length - 1]; rooms.sort((a, b) => Math.hypot(a.cx - c.cx, a.cz - c.cz) - Math.hypot(b.cx - c.cx, b.cz - c.cz)); chain.push(rooms.shift()); }
-    const inRoom = (q, i, j) => i >= q.i && i < q.i + q.w && j >= q.j && j < q.j + q.d;
-    for (const q of chain) for (let j = q.j; j < q.j + q.d; j++) for (let i = q.i; i < q.i + q.w; i++) grid[j * N + i] = 1;
-    let door = null;
-    const carve = (a, b, last) => {
-      let i = a.cx, j = a.cz; const path = [];
-      const xFirst = R.chance(0.5);
-      const stepX = () => { while (i !== b.cx) { i += Math.sign(b.cx - i); path.push([i, j, 'x']); } };
-      const stepZ = () => { while (j !== b.cz) { j += Math.sign(b.cz - j); path.push([i, j, 'z']); } };
-      if (xFirst) { stepX(); stepZ(); } else { stepZ(); stepX(); }
-      for (const p of path) if (!grid[p[1] * N + p[0]]) grid[p[1] * N + p[0]] = 2;
-      if (last) {   // the door: the last corridor cell before the last room
-        for (let k = 0; k < path.length; k++) if (inRoom(b, path[k][0], path[k][1])) { const p = path[k - 1]; if (p && grid[p[1] * N + p[0]] === 2) door = p; break; }
-      }
-    };
-    for (let k = 1; k < chain.length; k++) carve(chain[k - 1], chain[k], k === chain.length - 1);
-    if (chain.length > 4) carve(chain[1], chain[chain.length - 3], false);   // one loop, away from the end
-    const specs = [], tag = (s) => specs.push(s);
-    const cx = (i) => r1(ox + i * S + S / 2), cz = (j) => r1(oz + j * S + S / 2);
-    // walls: every empty cell touching a floor, merged into long blocks
-    const wall = new Uint8Array(N * N);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (at(i, j)) continue;
-      for (let dj = -1; dj <= 1 && !wall[j * N + i]; dj++) for (let di = -1; di <= 1; di++) if (at(i + di, j + dj)) { wall[j * N + i] = 1; break; }
-    }
-    const H = 3, col = R.pick(WALLS);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (wall[j * N + i] !== 1) continue;
-      let w = 1; while (i + w < N && wall[j * N + i + w] === 1) w++;
-      let d = 1; while (j + d < N) { let ok = true; for (let k = 0; k < w; k++) if (wall[(j + d) * N + i + k] !== 1) { ok = false; break; } if (!ok) break; d++; }
-      for (let jj = j; jj < j + d; jj++) for (let ii = i; ii < i + w; ii++) wall[jj * N + ii] = 2;
-      tag({ type: 'box', at: [r1(ox + (i + w / 2) * S), 0, r1(oz + (j + d / 2) * S)], size: [w * S, H, d * S], color: col });
-    }
-    const first = chain[0], last = chain[chain.length - 1];
-    const start = [cx(first.cx), 0, cz(first.cz)];
-    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-start' });
-    const lockName = 'gen' + o.seed;
-    if (door && has('door') && has('key') && chain.length > 2) {
-      tag({ type: 'door', at: [cx(door[0]), cz(door[1])], w: S, h: H, alongX: door[2] === 'z', lock: lockName, id: 'gen-door' });
-      const kr = chain[R.int(1, chain.length - 2)];
-      tag({ type: 'key', name: lockName, at: [cx(kr.cx), 0.6, cz(kr.cz)] });
-    }
-    chain.forEach((q, k) => {
-      if (k === 0) return;
-      const spot = () => [cx(R.int(q.i, q.i + q.w - 1)), 0, cz(R.int(q.j, q.j + q.d - 1))];
-      if (has('enemy') && k < chain.length - 1) {
-        const n = R.int(1, Math.min(3, 1 + (k >> 1)));
-        for (let e = 0; e < n; e++) tag({ type: 'enemy', kind: k > chain.length / 2 && R.chance(0.3) ? 'brute' : R.pick(['grunt', 'grunt', 'archer']), at: spot(), yaw: r1(R() * 6.28), area: [cx(q.i), cz(q.j), cx(q.i + q.w - 1), cz(q.j + q.d - 1)] });
-      }
-      if (has('pickup')) for (let c = R.int(0, 2); c > 0; c--) tag({ type: 'pickup', what: R.chance(0.8) ? 'coin' : R.pick(['herb', 'gem', 'scrap']), at: spot(), n: R.int(1, 5) });
-      if (has('heart') && R.chance(0.3)) tag({ type: 'heart', at: spot(), amount: 25 });
-    });
-    if (has('flag')) tag({ type: 'flag', at: [cx(last.cx), 0, cz(last.cz)] });
-    return { specs, start, extent: [ox, oz, ox + N * S, oz + N * S], rooms: chain.length };
-  }
-
-  // ---- town: blocks on a street grid
-  function town(R, o) {
-    const B = 16, ROAD = 8, n = Math.max(1, Math.round(o.size / (B + ROAD))), span = n * (B + ROAD) - ROAD;
-    const ox = o.at[0] - span / 2, oz = o.at[1] - span / 2, specs = [], tag = (s) => specs.push(s);
-    const square = [n >> 1, n >> 1];
-    for (let bj = 0; bj < n; bj++) for (let bi = 0; bi < n; bi++) {
-      const x0 = ox + bi * (B + ROAD), z0 = oz + bj * (B + ROAD);
-      tag({ type: 'box', at: [r1(x0 + B / 2), 0, r1(z0 + B / 2)], size: [B, 0.15, B], color: '#b9bcbf', surface: 'concrete' });   // the pavement
-      if (bi === square[0] && bj === square[1]) {   // the square: a shop and trees
-        if (has('shop')) tag({ type: 'shop', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 - 2)], yaw: 0, name: 'Market' });
-        if (has('tree')) for (const q of [[2.5, 2.5], [B - 2.5, 2.5], [2.5, B - 2.5], [B - 2.5, B - 2.5]]) tag({ type: 'tree', at: [r1(x0 + q[0]), 0.15, r1(z0 + q[1])] });
-        if (has('checkpoint')) tag({ type: 'checkpoint', at: [r1(x0 + B / 2), 0.15, r1(z0 + B / 2 + 3)], id: 'gen-square' });
-        continue;
-      }
-      const split = R.chance(0.6), parts = split ? [[1, 1, B / 2 - 0.5, B - 1], [B / 2 + 0.5, 1, B - 1, B - 1]] : [[1.5, 1.5, B - 1.5, B - 1.5]];
-      for (const p of parts) {
-        const h = R.int(2, 7) * 3;
-        if (has('building')) tag({ type: 'building', area: [r1(x0 + p[0]), r1(z0 + p[1]), r1(x0 + p[2]), r1(z0 + p[3])], height: h });
-        else tag({ type: 'box', at: [r1(x0 + (p[0] + p[2]) / 2), 0.15, r1(z0 + (p[1] + p[3]) / 2)], size: [r1(p[2] - p[0]), h, r1(p[3] - p[1])], color: R.pick(WALLS), climb: true });
-      }
-      if (has('lamp') && R.chance(0.7)) tag({ type: 'lamp', at: [r1(x0 - 0.8), r1(z0 + B / 2)] });
-      if (has('tree') && R.chance(0.5)) tag({ type: 'tree', at: [r1(x0 + B / 2), 0, r1(z0 - 1.2)] });
-    }
-    const sq = [ox + square[0] * (B + ROAD) + B / 2, oz + square[1] * (B + ROAD) + B / 2 + 3];
-    return { specs, start: [r1(sq[0]), 0.15, r1(sq[1])], extent: [ox, oz, ox + span, oz + span], blocks: n * n };
-  }
-
-  // ---- course: platforms climbing away in a wandering line
-  function course(R, o) {
-    const steps = Math.max(8, Math.round(o.size / 3)), specs = [], tag = (s) => specs.push(s);
-    let x = o.at[0], z = o.at[1], y = 0, yaw = R() * 6.28;
-    const pad = (px, top, pz, w, d, col) => tag({ type: 'box', at: [r1(px), r1(top - 0.4), r1(pz)], size: [r1(w), 0.4, r1(d)], color: col || '#9fa8b3' });
-    pad(x, 0.4, z, 5, 5, '#ffb020'); y = 0.4;
-    const start = [r1(x), 0.4, r1(z)];
-    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-course0' });
-    let minX = x, maxX = x, minZ = z, maxZ = z;
-    for (let k = 1; k <= steps; k++) {
-      yaw += (R() - 0.5) * 1.2;
-      const kind = k === steps ? 'end' : R.pick(['pad', 'pad', 'pad', 'gap', 'ramp', 'mover', 'stairs']);
-      const gap = kind === 'gap' ? R.int(3, 4) : kind === 'mover' ? 7 : R.int(2, 3);
-      const dx = Math.sin(yaw), dz = Math.cos(yaw);
-      const rise = kind === 'ramp' ? 0 : R.int(-1, 3) * 0.4;
-      const nx = x + dx * (gap + 3), nz = z + dz * (gap + 3), ny = Math.max(0.4, y + rise);
-      if (kind === 'mover' && has('mover')) {
-        const mx = x + dx * 5, mz = z + dz * 5;
-        tag({ type: 'mover', size: [2.6, 0.3, 2.6], from: [r1(mx - dx * 1.5), r1(y - 0.3), r1(mz - dz * 1.5)], to: [r1(mx + dx * 1.5), r1(ny - 0.3), r1(mz + dz * 1.5)], period: 4, wait: 0.8, color: '#5ad1ff' });
-      }
-      if (kind === 'ramp') {   // a ramp up to a higher pad, laid along the nearest axis
-        const ax = Math.abs(dx) > Math.abs(dz), dir = ax ? (dx > 0 ? '+x' : '-x') : (dz > 0 ? '+z' : '-z');
-        const h = 1.6, mx = x + (ax ? Math.sign(dx) * 4.5 : 0), mz = z + (ax ? 0 : Math.sign(dz) * 4.5);
-        tag({ type: 'ramp', at: [r1(mx), r1(y), r1(mz)], size: [3, h, 4], dir });
-        x = mx + (ax ? Math.sign(dx) * 4 : 0); z = mz + (ax ? 0 : Math.sign(dz) * 4); y += h;
-        pad(x, y, z, 4, 4);
-      } else if (kind === 'stairs') {
-        for (let s = 1; s <= 3; s++) pad(x + dx * s * 1.6, y + s * 0.4, z + dz * s * 1.6, 1.8, 1.8, '#c4ccd4');
-        x += dx * 6.4; z += dz * 6.4; y += 1.6; pad(x, y, z, 3.5, 3.5);
-      } else {
-        x = nx; z = nz; y = ny;
-        pad(x, y, z, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? 5 : R.int(2, 4) + 0.5, kind === 'end' ? '#ffb020' : undefined);
-      }
-      if (has('pickup') && R.chance(0.5)) tag({ type: 'pickup', what: 'coin', at: [r1(x), r1(y), r1(z)], n: 1 });
-      if (has('checkpoint') && k % 6 === 0 && k < steps) tag({ type: 'checkpoint', at: [r1(x), r1(y), r1(z)], id: 'gen-course' + k });
-      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-    }
-    if (has('flag')) tag({ type: 'flag', at: [r1(x), r1(y), r1(z)] });
-    return { specs, start, extent: [minX - 6, minZ - 6, maxX + 6, maxZ + 6], top: r1(y) };
-  }
-
-  // ---- arena: a ring wall, cover, enemies round the edge
-  function arena(R, o) {
-    const rad = Math.max(10, o.size / 2), specs = [], tag = (s) => specs.push(s), [ax, az] = o.at;
-    const segs = Math.round(rad * 0.9), col = R.pick(WALLS);
-    for (let k = 0; k < segs; k++) {   // blocks round the ring (each turned square to the axes: their size covers the arc)
-      const a = (k + 0.5) / segs * Math.PI * 2, len = 2 * Math.PI * rad / segs + 0.6;
-      const w = Math.abs(Math.cos(a)) * len + Math.abs(Math.sin(a)) * 1, d = Math.abs(Math.sin(a)) * len + Math.abs(Math.cos(a)) * 1;
-      tag({ type: 'box', at: [r1(ax + Math.sin(a) * rad), 0, r1(az + Math.cos(a) * rad)], size: [r1(Math.max(1, w)), 2.5, r1(Math.max(1, d))], color: col });
-    }
-    for (let k = 0, n = R.int(5, 9); k < n; k++) {
-      const a = R() * 6.28, d = R() * (rad - 4) + 2.5, tall = R.chance(0.35);
-      tag({ type: 'box', at: [r1(ax + Math.sin(a) * d), 0, r1(az + Math.cos(a) * d)], size: tall ? [1.2, 4, 1.2] : [r1(R.int(2, 4)), 1.1, 1], color: tall ? '#c4ccd4' : '#8b6f4e', climb: tall });
-    }
-    if (has('heart')) for (let k = 0; k < 2; k++) { const a = R() * 6.28; tag({ type: 'heart', at: [r1(ax + Math.sin(a) * rad * 0.5), 0, r1(az + Math.cos(a) * rad * 0.5)], amount: 30, respawn: 20 }); }
-    if (has('enemy')) for (let k = 0, n = R.int(3, 5); k < n; k++) {
-      const a = k / n * Math.PI * 2 + R() * 0.5;
-      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [r1(ax + Math.sin(a) * (rad - 3)), 0, r1(az + Math.cos(a) * (rad - 3))], yaw: r1(a + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
-    }
-    const start = [ax, 0, az];
-    if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-arena' });
-    return { specs, start, extent: [ax - rad - 2, az - rad - 2, ax + rad + 2, az + rad + 2] };
-  }
-  const KINDS = { dungeon, town, course, arena };
-  const SIZES = { dungeon: 48, town: 72, course: 40, arena: 30 };
-
-  // ---- materials (core/materials): each kind's own floor and block textures; the coloured marks (start, finish,
-  // moving platforms) keep their colours so they still read at a glance
-  const STYLE = {
-    dungeon: { floor: 'cobble', box: 'stone' }, keep: { floor: 'stone', box: 'brick' }, maze: { floor: 'dirt', box: 'hedge' },
-    town: { floor: 'asphalt', box: 'concrete' }, arena: { floor: 'sand', box: 'stone', colors: { '#8b6f4e': 'planks', '#c4ccd4': 'stone' } },
-    island: { floor: 'water', box: 'grass', colors: { '#d9c48f': 'sand', '#9a9389': 'stone', '#8a8f96': 'stone' } },
-    course: { floor: 'grass', box: 'concrete' }, tower: { floor: 'grass', box: 'brick', colors: { '#c4ccd4': 'planks', '#c47a4a': 'planks' } },
-    skycourse: { floor: 'meadow', box: 'stone' }, obstacle: { floor: 'grass', box: 'tiles', colors: { '#c7ab8a': 'planks', '#bfe3f2': 'ice', '#5d636a': 'metal', '#7b8189': 'metal' } },
-    rooftops: { floor: 'asphalt', box: 'concrete', colors: { '#9a6a5a': 'brick', '#c7ab8a': 'planks', '#7b8189': 'brick', '#b9b1a3': 'brick' } }
-  };
-  const KEEP_COLOUR = ['#ffb020', '#5ad1ff', '#86a873', '#ffd166'];
-  function dress(kind, out) {
-    const st = STYLE[kind]; if (!st) return;
-    for (const q of out.specs) {
-      if ((q.type !== 'box' && q.type !== 'ramp') || q.material) continue;
-      const c = String(q.color || '').toLowerCase();
-      if (KEEP_COLOUR.includes(c) || q.climb) continue;
-      q.material = (st.colors && st.colors[c]) || st.box;
-    }
-    const e = out.extent; if (st.floor && e) out.specs.unshift({ type: 'floor', area: [e[0], e[1], e[2], e[3]], material: st.floor });
-  }
-  function levelSpecs(kind, opts) {
-    const make = KINDS[kind]; if (!make) throw new Error('levelgen: kind is one of ' + Object.keys(KINDS).join(', '));
-    const o = Object.assign({ seed: 1, at: [0, 0], size: SIZES[kind] }, opts || {});
-    if (o.at.length === 3) o.at = [o.at[0], o.at[2]];
-    const out = make(rng(o.seed * 7919 + kind.length), o), id = kind + ':' + o.seed;
-    if (o.materials !== false && gb.things && gb.things('floor')) dress(kind, out);
-    for (const s of out.specs) s.gen = id;
-    return Object.assign(out, { id, kind, seed: o.seed });
-  }
-  const BUILT = [];   // { id, specs }
-  function generate(kind, opts) {
-    opts = opts || {};
-    const out = levelSpecs(kind, opts), [x0, z0, x1, z1] = out.extent, rm = L.room;
-    if (x0 < rm.x0 || z0 < rm.z0 || x1 > rm.x1 || z1 > rm.z1) L.setRoom({ x0: Math.min(rm.x0, Math.floor(x0 - 4)), z0: Math.min(rm.z0, Math.floor(z0 - 4)), x1: Math.max(rm.x1, Math.ceil(x1 + 4)), z1: Math.max(rm.z1, Math.ceil(z1 + 4)) });
-    const record = opts.record !== false;
-    for (const s of out.specs) gb.place(s, { record });
-    BUILT.push({ id: out.id, specs: out.specs });
-    if (opts.start !== false) { const h = gb.hero.hero; if (h) gb.motion.teleport(h, out.start[0], out.start[1] + 0.1, out.start[2]); }
-    gb.emit('generated', out.id, out.specs.length);
-    return { id: out.id, count: out.specs.length, start: out.start, rooms: out.rooms, blocks: out.blocks, top: out.top };
-  }
-  function clearGenerated(id) {
-    let n = 0;
-    for (const r of gb.placed()) if (r.spec.gen && (!id || r.spec.gen === id)) { gb.unplace(r.spec); n++; }
-    for (let i = BUILT.length - 1; i >= 0; i--) if (!id || BUILT[i].id === id) BUILT.splice(i, 1);
-    return n;
-  }
-  // ---- from the game file: built fresh each run, not written into the things list
-  gb.on('started', () => { for (const g of [].concat(gb.config.generate || [])) generate(g.kind, Object.assign({ record: false, start: g.start !== undefined ? g.start : false }, g)); });
-
-  // ---- the Generate sheet
-  const sheet = gb.ui.sheet('gensheet', 'Generate a level', () => render(), { top: true });
-  const G = { kind: 'dungeon', seed: 1, size: 1 };
-  function render() {
-    const b = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
-    sheet.body.innerHTML =
-      '<div class="row">' + Object.keys(KINDS).map((k) => b('kind:' + k, k.charAt(0).toUpperCase() + k.slice(1), G.kind === k)).join('') + '</div>' +
-      '<div class="row">Seed ' + b('seed:-', '−') + ' <b>' + G.seed + '</b> ' + b('seed:+', '+') + b('seed:r', 'Random') + ' Size ' + ['Small', 'Medium', 'Large'].map((s, i) => b('size:' + i, s, G.size === i)).join('') + '</div>' +
-      '<div class="row">' + b('build', 'Build it here') + b('clear', 'Clear generated') + '</div>' +
-      '<p class="note">Builds round ' + (gb.kit.editing && gb.kit.editing() ? 'the cursor' : 'where you stand') + '. The pieces go into the game file: change them in the editor (F2), then Save file. ' + BUILT.length + ' built so far.</p>';
-  }
-  gb.ui.tap(sheet.body, (e) => {
-    const el = e.target.closest('[data-a]'); if (!el) return;
-    const [a, v] = el.dataset.a.split(':');
-    if (a === 'kind') G.kind = v;
-    if (a === 'seed') G.seed = v === 'r' ? 1 + Math.floor(Math.random() * 9999) : Math.max(1, G.seed + (v === '+' ? 1 : -1));
-    if (a === 'size') G.size = +v;
-    if (a === 'build') {
-      const p = gb.kit.editing && gb.kit.editing() ? gb.kit.editCursor() : gb.hero.hero.state.pos;
-      const r = generate(G.kind, { seed: G.seed, size: Math.round(SIZES[G.kind] * [0.7, 1, 1.4][G.size]), at: [Math.round(p.x), Math.round(p.z)], start: !(gb.kit.editing && gb.kit.editing()) });
-      gb.ui.toast('Built ' + G.kind + ' ' + G.seed + ': ' + r.count + ' pieces');
-    }
-    if (a === 'clear') gb.ui.toast('Removed ' + clearGenerated() + ' pieces');
-    render();
-  });
-  I.action('generate', { keys: ['F9'], hint: 'generate a level', players: 'one', touch: { label: 'Generate', menu: true } });
-  gb.phase('input', () => { if (I.one.pressed('generate')) sheet.toggle(); });
-  // other kits add kinds: gb.levelgen.addKind(name, (R, o) => ({ specs, start, extent }), size)
-  const addKind = (name, make, size) => { KINDS[name] = make; SIZES[name] = size || 40; };
-  return { KINDS, levelSpecs, generate, clearGenerated, rng, addKind, has, r1,
-    kit: {
-      generate: (kind, opts) => generate(kind, opts), levelSpecs: (kind, opts) => levelSpecs(kind, opts).specs, clearGenerated: (id) => clearGenerated(id),
-      levelKinds: () => Object.keys(KINDS), generated: () => BUILT.map((b) => ({ id: b.id, count: b.specs.length }))
     } };
 });
 
@@ -12990,12 +13242,14 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     phone: 'touch input', touch: 'touch input', controller: 'gamepad input', keyboard: 'input',
     publish: 'ship artifact', artifact: 'ship artifact', share: 'ship artifact', export: 'ship html', html: 'ship html', test: 'check bot', bug: 'check report', check: 'check',
     wings: 'wings extras fly', wing: 'wings extras', tail: 'tail extras', cape: 'cape extras', horns: 'horns extras', ears: 'ears extras', antennae: 'antennae extras', ponytail: 'hair extras', dreads: 'hair extras', braids: 'hair extras', fairy: 'fairy wings characters',
+    sliders: 'area generator', slider: 'area generator', 'quick level': 'area generator', paths: 'area generator paths', roads: 'area generator paths', plots: 'area generator buildings', density: 'area generator', 'area generator': 'area generator', neighbourhood: 'area generator town', suburb: 'area generator town',
     swing: 'swing skills', web: 'swing skills', grapple: 'swing skills', grappling: 'swing skills', rope: 'swing skills rope', spider: 'swing wallcrawl skills spider', spiderman: 'swing wallcrawl skills', crawl: 'wallcrawl skills', 'wall crawl': 'wallcrawl skills', glide: 'glide skills', gliding: 'glide skills', 'double jump': 'doublejump skills', 'super jump': 'superjump skills', dash: 'dash skills', moves: 'skills', abilities: 'skills powers', skill: 'skills',
     imported: 'characters library', my_characters: 'characters library', roster: 'characters library',
     pose: 'pose emote', dance: 'emote pose', emote: 'emote pose', animation: 'pose emote', look_of: 'looks brief', clothes: 'looks brief', character: 'character body looks'
   };
   // game-file sections and engine tools that are not pieces
   const EXTRA = [
+    ['Area generator (sliders)', 'tool', 'Quick levels from sliders you watch change: seed and dice, size, paths, path width and wiggle, building density, plot size, floors, trees, open areas (plazas, parks), path material. Keep puts the pieces in the game file.', 'Menu > Area (= key); "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7 }; kit.areaSpecs(opts), kit.areaPreview(opts), kit.areaKeep()', 'area generator sliders paths roads plots buildings density trees parks plaza seed quick level layout map'],
     ['Skills: moves for any character', 'design', 'Give any body (person, dog, spider, bird, any creature) moves: swing on a line from buildings, crawl up walls, glide, double jump, super jump, dash. They mix freely. Button: Swing (; on a keyboard).', '"skills": ["swing", "wallcrawl", "glide"] on a design; kit.giveSkill(c, "swing"), kit.takeSkill(c, name), kit.swing(c)', 'skills swing web grapple rope wallcrawl crawl glide doublejump superjump dash moves abilities spider'],
     ['Look of the whole game', 'setting', 'Every block in a material from its colour and shape (walls brick, wood planks, green hedge), or the plain grey grid.', '"look": "textured" (or "grey") in the game file; kit.setLook()', 'look textures material textured grey style'],
     ['Floor of the whole room', 'setting', 'The ground under everything in one material.', '"floor": "grass" in the game file', 'floor ground grass material'],

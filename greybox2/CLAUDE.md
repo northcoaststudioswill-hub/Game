@@ -21,7 +21,7 @@ source files:
 | `src/runtime/` | `prelude.js` (globals, `GB.module`), `boot.js` (things, events, settings, the loop, `window.greybox`) |
 | `src/core/` | render, input, level, materials (floors, textures, the look), camera, ui, sound, tune, batch |
 | `src/body/` | character, rig (humanoid skeletons), hero, motion/ (movement, ragdoll), creatures/ |
-| `src/kits/` | game systems, one file each: health, hud, enemies, economy, quests, menus, levelgen, mapkinds (maze, keep, island, tower, rooftops, skycourse, obstacle), looks, brief, maker, sidepanel, missions, items, levelkit, combat, powers, crew, editor, story, scenes, replay, catalogue, find, pieces (props, poses), library (data from other games), setpieces, pitch (the prompter), changes (plain-word edits), studio ... |
+| `src/kits/` | game systems, one file each: health, hud, enemies, economy, quests, menus, levelgen, mapkinds (maze, keep, island, tower, rooftops, skycourse, obstacle), areagen (the slider area generator), skills, looks, brief, maker, sidepanel, missions, items, levelkit, combat, powers, crew, editor, story, scenes, replay, catalogue, find, pieces (props, poses), library (data from other games), setpieces, pitch (the prompter), changes (plain-word edits), studio ... |
 | `src/content/` | packs switched on per game: yard, city/, dog, mount |
 | `tests/specs/NN-name.js` | Playwright specs; `tests/run.js` runs them; `tests/bot.js` plays the game for minutes |
 | `examples/` | game files to start from or test with (training yard, v22 world) |
@@ -118,6 +118,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Characters from the owner's games: 429 in the catalogue (`cat: 'characters'`, from `catalogue/data/cast.json`, briefs
   and extras). Extra bones on any design: `"extras": { wings, tail, ears, hair, cape, horns, antennae }` (kits/extras).
   Left out on the owner's word: anything Flow Pros/Flow Bros or Zaclon (CAC), and brands.
+- Quick levels from sliders: the Area sheet (Menu > Area, = key; kits/areagen) builds paths, building plots, trees and
+  plazas live as sliders move; Keep writes them into the game file. In a game file: `"generate": { "kind": "area", ... }`.
 - Moves for any body: `"skills": ["swing", "wallcrawl", "glide", "doublejump", "superjump", "dash"]` on a design
   (kits/skills; works the same on people and creatures). `kit.giveSkill(c, name)`, `kit.swing(c)`. Use these before
   writing movement code for one character.

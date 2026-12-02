@@ -13,7 +13,7 @@
                           their colours; the floor is grass unless "floor" says otherwise. "grey" (or no look) keeps the
                           plain greybox grid. kit.setLook('textured' | 'grey') changes it while playing.
    kit.materials() lists them, kit.paint(handleOrSpec, name) changes a placed block's material. */
-GB.module('materials', { needs: ['render', 'level'] }, (gb) => {
+GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => {
   const L = gb.level, T = THREE;
   const tile = (fn) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); fn((col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }); return c; };
   const speck = (p, cols, n, seed) => { let s = seed; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; const a = s % 16; s = (s * 1103515245 + 12345) & 0x7fffffff; p(cols[i % cols.length], a, s % 16, 1, 1); } };
@@ -79,10 +79,11 @@ GB.module('materials', { needs: ['render', 'level'] }, (gb) => {
     const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
     const mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); mesh.receiveShadow = true;
     gb.render.scene.add(mesh); L.levelMeshes.push(mesh);
-    if (gb.kit.surface) gb.kit.surface({ x0, z0, x1, z1 }, SURFACE[s.material] || 'concrete');
-    return { mesh };
+    let region = null;
+    if (gb.sound && gb.sound.SURF_REGIONS) { region = { x0, z0, x1, z1, surface: SURFACE[s.material] || 'concrete' }; gb.sound.SURF_REGIONS.push(region); }
+    return { mesh, region };
   }
-  gb.thing('floor', { label: 'Floor', fields: { material: Object.keys(DRAW) }, place: (s) => floor(s), remove: (h) => { const j = L.levelMeshes.indexOf(h.mesh); if (j >= 0) L.levelMeshes.splice(j, 1); gb.render.dispose(h.mesh); } });
+  gb.thing('floor', { label: 'Floor', fields: { material: Object.keys(DRAW) }, place: (s) => floor(s), remove: (h) => { if (h.region && gb.sound) { const q = gb.sound.SURF_REGIONS.indexOf(h.region); if (q >= 0) gb.sound.SURF_REGIONS.splice(q, 1); } const j = L.levelMeshes.indexOf(h.mesh); if (j >= 0) L.levelMeshes.splice(j, 1); gb.render.dispose(h.mesh); } });
   // ---- the look: every level mesh in a material picked from its colour and shape
   const BY_COLOR = { 0x9aa0a7: 'concrete', 0xbcc1c7: 'concrete', 0x7b8189: 'metal', 0xc7ab8a: 'planks', 0x8fa6ba: 'tiles', 0x86a873: 'hedge', 0x9c8466: 'cobble', 0x8c9299: 'cobble',
     0xb0b5bb: 'concrete', 0xa7ad9b: 'grass', 0x9e978a: 'dirt', 0xb4baa8: 'meadow', 0x8f949a: 'metal', 0x9a9389: 'stone', 0x8a8f96: 'stone', 0x7fae5a: 'grass', 0xd9c48f: 'sand', 0xc4ccd4: 'concrete', 0x9fa8b3: 'concrete', 0x8d949c: 'stone', 0x7d8a96: 'stone', 0x9a8f84: 'stone', 0x8b6f4e: 'planks', 0xb9b1a3: 'brick', 0x9a6a5a: 'brick' };

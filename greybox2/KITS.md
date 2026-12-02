@@ -90,7 +90,7 @@ kit: `box`, `climbBox`, `mover`, `pool`, `ramp`, `room`, `solids`
 
 ## materials
 
-*core · on · needs render, level*
+*core · on · needs render, level · uses sound*
 
 ```
 MATERIALS: floors and textures drawn in code (no picture files, so they work everywhere, artifacts too). Each is a
@@ -276,6 +276,26 @@ Menu > Accessibility (and Settings in the pause menu). A game can set its own st
 ```
 
 kit: `access`, `accessSheet`, `resetAccess`, `setAccess`
+
+## areagen
+
+*kits · on · needs levelgen, level, ui, input, hero, camera, motion, render · uses editor*
+
+```
+AREAGEN: quick levels from sliders, watched as they change. Paths wind out from a start, open areas (plazas and
+parks) sit along them, building plots fill the ground beside the paths, trees and lamps fill the rest. The same seed
+and sliders always give the same area.
+sliders   seed (and a dice), size (m), paths, path width, wiggle, building density, plot size, floors (tallest
+building), trees, open areas, path material
+The Area sheet (Menu > Area, = key) rebuilds the grey box live as a slider moves, seen from above or round the hero.
+Keep puts the pieces into the game file like anything placed by hand (change them in the editor after). Close
+without Keep and the preview goes away.
+Game file: "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7, ... } (any slider by its name).
+kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
+Plans for later: hills under it all (terrain), the owner's trees and buildings in biome sets.
+```
+
+kit: `areaClear`, `areaKeep`, `areaOpen`, `areaOptions`, `areaPreview`, `areaSpecs`
 
 ## assets
 
