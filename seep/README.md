@@ -93,7 +93,6 @@ seep/
     57_knacks.js  tricks (feats), know-how (tagged lines and fight edges), sparks, breathers, NUDGE / LEG IT
     58_bg.js      SNAP BACK reactions, SNEAK and ambush, THE SLIVER (tempting powers)
     59_patch.js   level-ups as Will's patches: HEARTHSIDE v1.x.y patch notes, major versions
-    60_mistake.js MISTAKE BAY: William, Aaron, Lewis and Marcus K versus the four originals
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -276,15 +275,6 @@ A level-up is Will pushing a build. After any fight that levels someone, a PATCH
 one real line per person patched (health, light, sprouts, new moves, a trick to learn) and two from a pool of jokes
 (WONTFIX: Marcus). The first one is Will finding `street.cfg`. Every third build is a major version: everyone +3 max
 health for good (`G.major`). David objects at builds 3 and 6 and at the throne. The win screen says PATCHED: NAME v<level>.0.
-
-### Mistake Bay (`60_mistake.js`)
-
-The cove at the east end of the North Coast (act 4), where the drafts wash up: a five-legged bench, a HEARTHSDIE sign,
-a Lantern that lights downwards. Four doubles wait there: WILLIAM (never shipped), AARON (what the phone heard when
-somebody said Erin), LEWIS (Louie, but a cat) and MARCUS K (licensed, says "sir"). The fight forces the party to Will,
-Erin, Louie and Marcus and puts it back afterwards. Rounds 2 and 4 are AUTOCORRECT (the doubles swap places and heal a
-little). Nobody wilts: the doubles move to Hearthside. Reward: THE TYPO keepsake, a Spark, four lines on Day 102.
-Mistake Bay was not in any of the studio repos; the place and the four doubles are new and Will's to keep or strike.
 
 ### Cutscenes, camp, places
 
