@@ -2364,7 +2364,7 @@ enc.hullfight = E({ id: 'hullfight', trigger: () => G.onHull && player.z < -37, 
     say(L('DERYA~', 'You went outside my ship. Of course you did.'), L('HIJACKER!', 'She\'s on the spine! Mags on!'));
     hint(`Out here a ${KEY.sh} near the edge sends them a long way`, 6); },
   clear() { say(countLine(this.c0, G.count), 'The aft lock. Forty metres of hull behind me and none of it in a hurry.'); objective('The aft lock'); } });
-enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44.5 },
+enc.engine = E({ id: 'engine', trigger: () => player.z < -47 && G.evaDone && !G.onHull, cp: { x: 0, z: -44.5 },
   spawn() { spawnEnemy('heavy', 0, -57.5); spawnEnemy('bruiser', -5, -55); spawnEnemy('bruiser', 5, -55.5); spawnEnemy('bruiser', -4, -50.5); spawnEnemy('gunner', 4.5, -57.8); spawnEnemy('bruiser', 3.5, -49.5); },
   start() {
     objective('Engine hall · use the burn console');
