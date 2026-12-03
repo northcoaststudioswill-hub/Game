@@ -35,7 +35,7 @@ function jitHome(){if(state!=='home')return;const FD=SV.stats.found||{};
 function hudPackKinds(){if(state!=='raid'||!RUN)return;const s=catStats();
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i];if(!it||!ITEMS[it])continue;const x=12+i*(s.pack>9?10.5:12.6),K=FKINDS.find(f=>f[0]===fCat(it));if(fListed(it))r(K?K[2]:'#888',x+1,34,8,2);
   if(fListed(it)&&!fHave(it)){r('#0c0814',x+6,22,5,5);r('#ffffff',x+7,23,3,3)}}
- if(PROMPT&&PROMPT.k==='cont'&&!C.down&&RUN.pack.length>=s.pack)ctext('YOUR PACK IS FULL: WHAT YOU FIND WILL LAND ON THE GROUND',VH-50,1,'#ff8a7a','#120a18')}
+ if(PROMPT&&PROMPT.k==='cont'&&!C.down&&RUN.pack.length>=s.pack)ctext('YOUR PACK IS FULL: WHAT YOU FIND WILL LAND ON THE GROUND',VH-52,1,'#ff8a7a','#120a18')}
 /* signs over the yard stations */
 const YSIGN={tree:'SKILLS',stash:'STASH',decor:'TOY BOX',market:'MARKET',den:'DEN',gate:'GATE',house:'HOUSE'};
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='home')return;hx.setTransform(hudS,0,0,hudS,0,0);

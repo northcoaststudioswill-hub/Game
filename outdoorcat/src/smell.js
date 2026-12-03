@@ -36,7 +36,7 @@ function drawSmell(){if(!RUN||!anyCatSniff()||RUN.inside)return;const t=RUN.t,lv
  const L=RUN.lou;if(L&&L.st!=='home'&&L.st!=='gone'){for(const p of L.prints)if(p.t>0&&lv(p.x,p.y))scentPuff(p.x,p.y,SMELL.louie[0],.45*Math.min(1,p.t/20),9,3);if(lv(L.x,L.y))scentPuff(L.x,L.y,SMELL.louie[0],.6,16,8)}}
 const anyCatSniff=()=>coop()?PARTY.some(p=>!p.out&&p.c.sniff):!!C.sniff;
 /* the world goes dim around the scents */
-function hudSmell(){if(!RUN||!C.sniff||state!=='raid')return;text('SNIFFING',VW/2,VH-(touchSeen?150:80),1,'#c8a8f8','#120a18','center')}
+function hudSmell(){if(!RUN||!C.sniff||state!=='raid'||!touchSeen)return;text('SNIFFING',VW/2,VH-(touchSeen?150:80),1,'#c8a8f8','#120a18','center')}
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state==='raid'&&!coop()){hx.setTransform(hudS,0,0,hudS,0,0);hudSmell()}}})();
 /* the world goes dim and violet around the scents (the scents glow, so they stay bright) */
 (()=>{const sk=skyNow;skyNow=function(){const S=sk();if(!RUN||!anyCatSniff()||RUN.inside)return S;return[S[0],hex(S[1]).map(v=>v*.4),hex(S[2]).map((v,i)=>v*.5+(i===2?.08:0)),mix3(S[3],'#1a0e2a',.6)]}})();

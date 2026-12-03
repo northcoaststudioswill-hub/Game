@@ -378,7 +378,7 @@ function nbHud(){if(!RUN.npcs)return;
  for(const n of RUN.npcs){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d>140)continue;const p=project(n.x,(n.B.bot?30:n.B.kid?26:n.B.turtle?18:34),n.y);if(!p)continue;const s=nbS(n.id);
   ctext(s.met?n.B.n:'???',p.y-10,1,n.B.c,'#120a18',p.x);if(s.met){const rel=s.rel,sh=n.id==='GASGUY'?starShape:heartShape;for(let i=0;i<5;i++){const x=p.x-24+i*12,f=clamp(rel-i,0,1);sh(x,p.y,9,'#120a18');sh(x,p.y+.6,7,f>=1?n.B.c:f>.3?'rgba(255,255,255,.55)':'rgba(60,64,80,.85)')}}
   const q=nbQ(n.id);if(s.met&&q&&!s.given)ctext('!',p.y-24,2,'#ffd94d','#120a18',p.x);else if(q&&s.given&&nbReady(n.id))ctext('?',p.y-24,2,'#a8f080','#120a18',p.x)}
- const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-96;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);
+ const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-62;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);
   r(B.c,x+8,y-9,tw(B.n,1)+14,13);text(B.n,x+15,y-7,1,'#120a18',null);wrapPx(T.lines[T.ix],W0-24,1).slice(0,3).forEach((l,i)=>text(l,x+12,y+10+i*12,1,'#f0f0f8',null));
   if(((time*3)|0)%2)rtext(touchSeen?'TAP A >':bn('a')+' >',x+W0-10,y+44,1,'#ffd94d',null)}}
 /* on the minimap: their houses once you have met them, and them when they are near */

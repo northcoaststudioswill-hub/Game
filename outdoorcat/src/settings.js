@@ -14,7 +14,8 @@
 'use strict';
 const TSIZE=[['NORMAL',1],['LARGE',1.15],['LARGEST',1.3]],CAMD=[['NORMAL',1],['FAR',1.25],['CLOSE',.85]];
 /* the HUD's height in its own units: smaller is bigger on screen (the engine's layout asks) */
-function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];return 300/(s?s[1]:1)}
+/* on a desktop screen the HUD keeps to about two pixels a unit, so a big window gives the world more room instead of a bigger HUD */
+function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];let v=300;if(!touchSeen&&!portrait){const h=window.innerHeight;v=Math.max(300,h/(1.6+h/1800))}return v/(s?s[1]:1)}
 /* colorblind markers: the colors that carry a meaning, swapped for ones that cannot be confused */
 const CBMAP={'#a8f080':'#56b4e9','#58d078':'#56b4e9','#ff6a5a':'#e69f00','#ff5a4a':'#e69f00','#ff8a7a':'#f0c060','#ff3030':'#e69f00','#ff3040':'#e69f00','#ffb0a0':'#f8d890'};
 const cbc=c=>SV&&SV.cb&&typeof c==='string'?(CBMAP[c.toLowerCase()]||c):c;
@@ -41,11 +42,11 @@ window.addEventListener('keydown',e=>{if(!remapAct)return;e.preventDefault();e.s
 function keysUpdate(){if(remapAct)return;const n=KACT.length+2;keySel=nav(keySel,n);
  if(pressed('b')){state='settings';return}if(pressed('a')){if(keySel<KACT.length){remapAct=KACT[keySel][0];snd(660,.05,0,'triangle',.03)}else if(keySel===KACT.length){SV.kmap={};svSave();snd(520,.05)}else state='settings'}}
 function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK']];L.forEach((row,i)=>row.forEach((c,j)=>text(c,PX+14+[0,120,190,246][j],40+i*15,1,i===0?'#ffd94d':j===0?'#c8d0e0':'#ffffff',null)));
- const K2={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',sel:'-'},PD={a:'A',b:'B',sp:'X',sup:'Y',dash:'L / R',start:'START',sel:'BACK'};
+ const K2={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',sel:'-'},PD={a:'X  RT',b:'B',sp:'Y',sup:'LT  L3',dash:'A  LB RB',start:'MENU',sel:'D-UP'};
  KACT.forEach(([id,n],i)=>{const y=72+i*16,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(n,PX+14,y,1,'#c8d0e0',null);
   text(remapAct===id?'PRESS A KEY...':kmapName(id),PX+134,y,1,remapAct===id?'#ffd94d':(SV.kmap&&SV.kmap[id])?'#a8f080':'#ffffff',null);text(K2[id],PX+204,y,1,'#ffffff',null);text(PD[id],PX+260,y,1,'#ffffff',null)});
  [['RESET KEYS 1','#ff8a7a'],['BACK','#ffffff']].forEach(([s,c],j)=>{const i=KACT.length+j,y=72+i*16+4,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(s,PX+14,y,1,c,null)});
- text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
+ text('PAD: RIGHT STICK LOOKS AHEAD · R3 CAMERA · VIEW OR D-DOWN TOWN MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;

@@ -17,11 +17,19 @@ After editing anything in `src/`, rebuild with `python3 build.py`.
 | Touch | left thumb | CLAW | POUNCE | HISS | TRAP | SNEAK (hold) | START |
 | Keyboard | WASD / arrows | Z / J / Space | Shift / L | X / K (hold: YOWL) | C / I | V / O (hold) | Enter |
 | Keyboard 2 (Play Together) | arrows | , | / | . | M | N (hold) | Backspace |
-| Controller | stick / d-pad | A | any shoulder | B | X | Y (hold) | Start |
+| Controller (out walking) | left stick | X / RT | A / LB / RB | B (hold: YOWL) | Y (hold: SNIFF) | LT (hold), L3 (toggle) | Menu |
+| Controller (menus) | stick / d-pad | A = OK | | B = BACK | | | Menu |
 
 The CLAW button is also "do the thing here": talk, open, **hold** to search a bin, eat from a bowl.
 On touch the buttons rename themselves to what they will do, and HISS / TRAP only appear once learned.
-Nothing lives on Select.
+The controller has two layouts (src/pad.js). In every menu it is the usual one: A OK, B BACK, stick or d-pad to move.
+Out walking (the trip, the yard, the house, the den, a dream) it takes an action game's layout: **A jumps** (pounce,
+jump up, climb), **X claws** (and uses, and is held to search; RT does it too), B hisses, Y sets a snare or is held to
+sniff, LT is held to sneak (or click L3 to sneak until you click it again). The **right stick looks ahead** (the view
+slides that way and comes back when you let go), R3 cycles the camera distance, **d-pad up** is the collar cam,
+**d-pad down or VIEW opens the town map** (B closes it straight back to the trip), Menu pauses. While a neighbour is
+talking or the collar cam is up, A does what the box says (next line, take the photo). The on-screen prompts name the
+button for whatever you are holding. Keyboard: Q / Esc is the collar cam.
 
 ## The front of the box
 
@@ -543,6 +551,12 @@ out, he is out with you instead.
   Louie (a dog) does none of it. Two yards side by side share one fence. For new content, everything goes through
   `TRAV` (src/move.js): `TRAV.perches` (places to jump up to, with a line or a rectangle to walk on), `TRAV.vault` (what
   gets hopped; or mark a solid `.vault` / `.noVault`), and `TRAV.onVault` / `TRAV.onPerch` hooks.
+- **The desktop HUD keeps to the edges.** On a desktop screen the HUD holds to about two pixels a unit, so a bigger
+  window shows more of the world rather than a bigger HUD (touch screens keep theirs sized for a thumb). Health, the
+  pack and the three cooldowns (POUNCE, YOWL, HISS) share one panel top left, with what is going on with you (carrying,
+  sneaking, wet, stinky...) in a short column under it; the map and the clock top right; heat, the place name and
+  messages across the top; prompts, search and going-home bars along the bottom edge. Low health reddens the edges of
+  the screen, not the middle. Nothing the HUD draws sits on the ground round the cat.
 - **Junctions, designed.** Streets are joined through their bends into whole runs (src/junctions.js), so lines, curbs
   and sidewalks run unbroken, and each run takes the width of its kind. Every junction is designed from the streets
   coming in: between each pair, a curb rounding the corner (or carrying straight on, on the far side of a T), the
@@ -657,6 +671,7 @@ src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
 src/yardlife.js  life in the yards: things to do and find, dogs on chains, yard work, deliveries, someone kind, catnappers
+src/pad.js       the controller out walking: the action layout, look-ahead, camera and map shortcuts
 src/junctions.js streets joined into runs, every junction designed, the ground fitted to the streets
 src/lots.js      parking lots: cleaned, laid out in stalls with islands, lights and cars; the bins behind the stores
 src/stores.js    the main road's stores: shapes, bays, awnings, signs, fronts, walks, the STORES records and their perches
@@ -791,6 +806,7 @@ node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the s
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
 node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blower/leaf pile, a delivery, someone kind, a catnapper
+node test/pad.js       the pad out walking (A jumps, X claws, LT sneaks, right stick looks, d-pad map), menus still A/B, the desktop HUD clear of the cat
 node test/mainroad.js  junctions designed, no lumps, a crossing each way in, curbs round corners, lots, driveways, store backs
 node test/stores.js    every store designed: named bays with awnings or roll-up doors, a way out on foot, up an awning, up to the roof
 node test/move.js      the run-up and slide, hopping a fence, Louie staying put, walking a fence top and round its corner, a car roof, TRAV

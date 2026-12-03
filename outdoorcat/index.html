@@ -3679,7 +3679,7 @@ function nbHud(){if(!RUN.npcs)return;
  for(const n of RUN.npcs){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d>140)continue;const p=project(n.x,(n.B.bot?30:n.B.kid?26:n.B.turtle?18:34),n.y);if(!p)continue;const s=nbS(n.id);
   ctext(s.met?n.B.n:'???',p.y-10,1,n.B.c,'#120a18',p.x);if(s.met){const rel=s.rel,sh=n.id==='GASGUY'?starShape:heartShape;for(let i=0;i<5;i++){const x=p.x-24+i*12,f=clamp(rel-i,0,1);sh(x,p.y,9,'#120a18');sh(x,p.y+.6,7,f>=1?n.B.c:f>.3?'rgba(255,255,255,.55)':'rgba(60,64,80,.85)')}}
   const q=nbQ(n.id);if(s.met&&q&&!s.given)ctext('!',p.y-24,2,'#ffd94d','#120a18',p.x);else if(q&&s.given&&nbReady(n.id))ctext('?',p.y-24,2,'#a8f080','#120a18',p.x)}
- const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-96;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);
+ const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-62;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);
   r(B.c,x+8,y-9,tw(B.n,1)+14,13);text(B.n,x+15,y-7,1,'#120a18',null);wrapPx(T.lines[T.ix],W0-24,1).slice(0,3).forEach((l,i)=>text(l,x+12,y+10+i*12,1,'#f0f0f8',null));
   if(((time*3)|0)%2)rtext(touchSeen?'TAP A >':bn('a')+' >',x+W0-10,y+44,1,'#ffd94d',null)}}
 /* on the minimap: their houses once you have met them, and them when they are near */
@@ -5020,7 +5020,7 @@ function photoSubjects(){const L=[];for(const[id,n,f]of MOMENTS){let ok=false;tr
 function bestSubject(L){return L.find(s=>s.nw)||L[0]||null}
 /* the viewfinder: a frame on the HUD, a swing of the view, A to snap */
 function photoTick(dt){if(!SV.cam||state!=='raid')return;
- if(IN.psel){C.camOn=!C.camOn;snd(C.camOn?880:440,.05,0,'square',.03);if(C.camOn&&!SV.camTold){SV.camTold=1;say('LOOKING THROUGH THE COLLAR CAM. A SNAPS. B PUTS IT AWAY.',3,'#40a0ff')}IN.psel=false}
+ if(IN.psel){C.camOn=!C.camOn;snd(C.camOn?880:440,.05,0,'square',.03);if(C.camOn&&!SV.camTold){SV.camTold=1;say('LOOKING THROUGH THE COLLAR CAM. '+bn('a')+' SNAPS. '+bn('b')+' PUTS IT AWAY.',3,'#40a0ff')}IN.psel=false}
  if(!C.camOn)return;if(C.down){C.camOn=false;return}
  if(IN.pb){C.camOn=false;IN.pb=false;IN.b=false;return}IN.b=false;
  if(IN.pa){IN.pa=false;IN.a=false;photoSnap()}IN.a=false}
@@ -5338,10 +5338,10 @@ function tutTarget(){if(!tutOn()||!RUN)return null;const T=TUT[SV.tut.i];if(!T)r
  if(T.id==='home'){const x=M.ext.find(e=>e.n==='HOME')||M.ext[0];if(x)b=[x.x,x.y,26]}return b}
 function drawTut(){const t=tutTarget();if(!t||!seen(t[0],t[1]))return;ringAt(t[0],t[1],t[2],'#c0a8f0',.5+.3*Math.sin(time*5),true);sprite(t[0],t[2]+10+Math.sin(time*4)*3,t[1],6,hex('#c0a8f0'),.95,true)}
 /* the tip box */
-function hudTut(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T)return;const s=T.hint(),w=Math.max(tw(s,2),tw('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,1))+24,x=VW/2-w/2,y=VH-(touchSeen?118:58);
+function hudTut(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T)return;const s=T.hint(),w=Math.max(tw(s,2),tw('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,1))+24,x=VW/2-w/2,y=VH-(touchSeen?118:92);
  r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,2,'#ffffff',null);}
 /* in the yard, before the first trip: the gate */
-function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())return;const s='ERIN: THE GATE IS DOWN AT THE BOTTOM OF THE YARD. GO ON, HAVE A LOOK OUTSIDE.',w=Math.min(VW-20,tw(s,1)+24),x=VW/2-w/2,y=VH-(touchSeen?118:44);
+function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())return;const s='ERIN: THE GATE IS DOWN AT THE BOTTOM OF THE YARD. GO ON, HAVE A LOOK OUTSIDE.',w=Math.min(VW-20,tw(s,1)+24),x=VW/2-w/2,y=VH-(touchSeen?118:66);
  r('rgba(20,14,30,.86)',x,y,w,18);r('#c0a8f0',x,y,3,18);text(s,x+12,y+5,1,'#ffffff',null)}
 /* hooks */
 (()=>{const pi=pauseItems;pauseItems=function(){const L=pi();if(pauseFrom==='raid'&&tutOn()&&!L.includes('tut'))L.splice(L.length-1,0,'tut');return L}})();
@@ -5363,7 +5363,8 @@ function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())re
    ===================================================================== */
 const TSIZE=[['NORMAL',1],['LARGE',1.15],['LARGEST',1.3]],CAMD=[['NORMAL',1],['FAR',1.25],['CLOSE',.85]];
 /* the HUD's height in its own units: smaller is bigger on screen (the engine's layout asks) */
-function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];return 300/(s?s[1]:1)}
+/* on a desktop screen the HUD keeps to about two pixels a unit, so a big window gives the world more room instead of a bigger HUD */
+function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];let v=300;if(!touchSeen&&!portrait){const h=window.innerHeight;v=Math.max(300,h/(1.6+h/1800))}return v/(s?s[1]:1)}
 /* colorblind markers: the colors that carry a meaning, swapped for ones that cannot be confused */
 const CBMAP={'#a8f080':'#56b4e9','#58d078':'#56b4e9','#ff6a5a':'#e69f00','#ff5a4a':'#e69f00','#ff8a7a':'#f0c060','#ff3030':'#e69f00','#ff3040':'#e69f00','#ffb0a0':'#f8d890'};
 const cbc=c=>SV&&SV.cb&&typeof c==='string'?(CBMAP[c.toLowerCase()]||c):c;
@@ -5390,11 +5391,11 @@ window.addEventListener('keydown',e=>{if(!remapAct)return;e.preventDefault();e.s
 function keysUpdate(){if(remapAct)return;const n=KACT.length+2;keySel=nav(keySel,n);
  if(pressed('b')){state='settings';return}if(pressed('a')){if(keySel<KACT.length){remapAct=KACT[keySel][0];snd(660,.05,0,'triangle',.03)}else if(keySel===KACT.length){SV.kmap={};svSave();snd(520,.05)}else state='settings'}}
 function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK']];L.forEach((row,i)=>row.forEach((c,j)=>text(c,PX+14+[0,120,190,246][j],40+i*15,1,i===0?'#ffd94d':j===0?'#c8d0e0':'#ffffff',null)));
- const K2={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',sel:'-'},PD={a:'A',b:'B',sp:'X',sup:'Y',dash:'L / R',start:'START',sel:'BACK'};
+ const K2={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',sel:'-'},PD={a:'X  RT',b:'B',sp:'Y',sup:'LT  L3',dash:'A  LB RB',start:'MENU',sel:'D-UP'};
  KACT.forEach(([id,n],i)=>{const y=72+i*16,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(n,PX+14,y,1,'#c8d0e0',null);
   text(remapAct===id?'PRESS A KEY...':kmapName(id),PX+134,y,1,remapAct===id?'#ffd94d':(SV.kmap&&SV.kmap[id])?'#a8f080':'#ffffff',null);text(K2[id],PX+204,y,1,'#ffffff',null);text(PD[id],PX+260,y,1,'#ffffff',null)});
  [['RESET KEYS 1','#ff8a7a'],['BACK','#ffffff']].forEach(([s,c],j)=>{const i=KACT.length+j,y=72+i*16+4,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(s,PX+14,y,1,c,null)});
- text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
+ text('PAD: RIGHT STICK LOOKS AHEAD · R3 CAMERA · VIEW OR D-DOWN TOWN MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;
@@ -5647,7 +5648,7 @@ function drawSmell(){if(!RUN||!anyCatSniff()||RUN.inside)return;const t=RUN.t,lv
  const L=RUN.lou;if(L&&L.st!=='home'&&L.st!=='gone'){for(const p of L.prints)if(p.t>0&&lv(p.x,p.y))scentPuff(p.x,p.y,SMELL.louie[0],.45*Math.min(1,p.t/20),9,3);if(lv(L.x,L.y))scentPuff(L.x,L.y,SMELL.louie[0],.6,16,8)}}
 const anyCatSniff=()=>coop()?PARTY.some(p=>!p.out&&p.c.sniff):!!C.sniff;
 /* the world goes dim around the scents */
-function hudSmell(){if(!RUN||!C.sniff||state!=='raid')return;text('SNIFFING',VW/2,VH-(touchSeen?150:80),1,'#c8a8f8','#120a18','center')}
+function hudSmell(){if(!RUN||!C.sniff||state!=='raid'||!touchSeen)return;text('SNIFFING',VW/2,VH-(touchSeen?150:80),1,'#c8a8f8','#120a18','center')}
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state==='raid'&&!coop()){hx.setTransform(hudS,0,0,hudS,0,0);hudSmell()}}})();
 /* the world goes dim and violet around the scents (the scents glow, so they stay bright) */
 (()=>{const sk=skyNow;skyNow=function(){const S=sk();if(!RUN||!anyCatSniff()||RUN.inside)return S;return[S[0],hex(S[1]).map(v=>v*.4),hex(S[2]).map((v,i)=>v*.5+(i===2?.08:0)),mix3(S[3],'#1a0e2a',.6)]}})();
@@ -6930,7 +6931,7 @@ function jitHome(){if(state!=='home')return;const FD=SV.stats.found||{};
 function hudPackKinds(){if(state!=='raid'||!RUN)return;const s=catStats();
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i];if(!it||!ITEMS[it])continue;const x=12+i*(s.pack>9?10.5:12.6),K=FKINDS.find(f=>f[0]===fCat(it));if(fListed(it))r(K?K[2]:'#888',x+1,34,8,2);
   if(fListed(it)&&!fHave(it)){r('#0c0814',x+6,22,5,5);r('#ffffff',x+7,23,3,3)}}
- if(PROMPT&&PROMPT.k==='cont'&&!C.down&&RUN.pack.length>=s.pack)ctext('YOUR PACK IS FULL: WHAT YOU FIND WILL LAND ON THE GROUND',VH-50,1,'#ff8a7a','#120a18')}
+ if(PROMPT&&PROMPT.k==='cont'&&!C.down&&RUN.pack.length>=s.pack)ctext('YOUR PACK IS FULL: WHAT YOU FIND WILL LAND ON THE GROUND',VH-52,1,'#ff8a7a','#120a18')}
 /* signs over the yard stations */
 const YSIGN={tree:'SKILLS',stash:'STASH',decor:'TOY BOX',market:'MARKET',den:'DEN',gate:'GATE',house:'HOUSE'};
 (()=>{const dh=drawHud;drawHud=function(){dh();if(state!=='home')return;hx.setTransform(hudS,0,0,hudS,0,0);
@@ -7518,7 +7519,7 @@ function setItems(){return[['mus','MUSIC',SV.mus===0?'OFF':'ON'],['shake','SCREE
 function settingsUpdate(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
  if(pressed('b'))state='menu';else if(pressed('a')||pressed('left')||pressed('right')){if(id==='mus'){SV.mus=SV.mus===0?1:0;if(SV.mus)musStart()}else if(id==='shake')SV.noshake=!SV.noshake;else if(id==='keys'&&pressed('a'))state='keys';else if(id==='back'&&pressed('a'))state='menu';svSave();snd(520,.05)}}
 function hudSettings(){shell('SETTINGS',GAMEVER);const SL=setItems(),st=Math.min(26,(VH-72)/SL.length),rh=Math.min(22,st-3);SL.forEach(([id,n,v],i)=>{const y=46+i*st,on=i===setSel;hitbox(PX+20,y-4,260,rh,on,()=>{setSel=i});r(on?'#ffd94d':'#0c0814',PX+19,y-5,262,rh+2);r(on?'#2a3242':'#1a2230',PX+20,y-4,260,rh);text(n,PX+30,y+1,1,'#ffffff',null);if(v)rtext(v,PX+270,y+1,1,'#a8f080',null)})}
-function hudKeys(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK'],['CLAW / USE','Z  SPACE',',','A'],['HISS','X','.','B'],['SNARE','C','M','X'],['SNEAK','V','N','Y'],['POUNCE / CLIMB','SHIFT','/','SHOULDER'],['PAUSE','ENTER','BACKSPACE','START']];
+function hudKeys(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK'],['CLAW / USE','Z  SPACE',',','X  RT'],['HISS','X','.','B'],['SNARE','C','M','Y'],['SNEAK','V','N','LT  L3'],['POUNCE / CLIMB','SHIFT','/','A  LB  RB'],['PAUSE','ENTER','BACKSPACE','MENU']];
  L.forEach((row,i)=>row.forEach((c,j)=>text(c,PX+14+[0,104,166,226][j],44+i*17,1,i===0?'#ffd94d':j===0?'#c8d0e0':'#ffffff',null)));
  text('PLAY TOGETHER: every keyboard half and every pad is its own',PX+14,44+8*17+6,1,'#a8f080',null);text('player. Press its A to take a seat. Touch counts as one.',PX+14,44+9*17+2,1,'#a8f080',null)}
 /* ---------------- credits ---------------- */
@@ -7692,24 +7693,23 @@ function hudRaid(){const s=catStats(),M=RUN.M;
  /* floating numbers and marks, pinned to the world */
  for(const e of RUN.foes){if(e.dead||!seen(e.x,e.y))continue;const F=FOES[e.kind],p=project(e.x,(e.z||0)+13*F.sc+6,e.y);if(!p)continue;
   if(e.hp<e.max&&!F.boss){bar(p.x-13,p.y,26,3,e.hp/e.max,'#f85858')}
-  if(F.boss&&e.al){bar(VW/2-80,VH-24,160,6,e.hp/e.max,'#f85858');ctext(F.n,VH-38,1,'#ffd94d','#120a18')}
+  if(F.boss&&e.al){bar(VW/2-80,VH-10,160,6,e.hp/e.max,'#f85858');rtext(F.n,VW/2-88,VH-12,1,'#ffd94d','#120a18')}
   if(e.al&&!(e.hp<e.max))ctext('!',p.y-14,3,'#ff6a5a','#120a18',p.x);else if(!e.al&&e.aw>.15)ctext('?',p.y-14,3,'#ffd94d','#120a18',p.x)}
  for(const q of RUN.txt){const p=project(q.x,q.z,q.y);if(p)ctext(q.s,p.y,isNaN(+q.s)&&q.s[0]!=='-'&&q.s[0]!=='+'?1:2,q.c,'#120a18',p.x)}
  for(const x of(C.exts||M.ext)){if(Math.hypot(x.x-C.x,x.y-C.y)>300)continue;const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
- /* health, what you carry */
- panel(6,6,128,40,'rgba(10,14,22,.78)');bar(12,11,116,8,C.hp/s.hp,C.hp<s.hp*.3?'#f85858':'#58d078');text(Math.max(0,Math.ceil(C.hp))+'',14,9,1,'#ffffff','#120a18');
+ /* health, what you carry, and the three moves' cooldowns: one panel, top left */
+ panel(6,6,128,52,'rgba(10,14,22,.78)');bar(12,11,116,8,C.hp/s.hp,C.hp<s.hp*.3?'#f85858':'#58d078');text(Math.max(0,Math.ceil(C.hp))+'',14,9,1,'#ffffff','#120a18');
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i],x=12+i*(s.pack>9?10.5:12.6);r('#0c0814',x,24,10,10);r(it?ITEMS[it].c:'#2a3242',x+1,25,8,8)}
  text(RUN.pack.length>=s.pack?'FULL':RUN.pack.length+'/'+s.pack,12,36,1,RUN.pack.length>=s.pack?'#ff8a7a':'#8d94a8','#120a18');
- /* abilities */
- {let x=12,y=52;const chip=(lbl,f,c)=>{if(touchSeen&&f>=1&&!/ x\d/.test(lbl))return;const w=tw(lbl,1)+10;if(x+w>VW-128&&x>12){x=12;y+=16}r('#0c0814',x-1,y-1,w+2,14);r('#1a2230',x,y,w,12);r(c,x,y,w*clamp(f,0,1),12);text(lbl,x+5,y+1,1,'#ffffff','#120a18');x+=w+5};
-  chip('POUNCE'+(s.charges>1?' x'+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a');
-  chip('YOWL',C.yowlCd>0?1-C.yowlCd/20:C.bHold>0?C.bHold/.7:1,C.yowlCd>0?'#5a3a2a':'#c86a30');if(C.mouth)chip('IN YOUR MOUTH: '+ITEMS[C.mouth].n,1,'#8a6a30');if(C.up&&C.up.perch)chip('ON THE '+(C.up.perch==='dump'?'DUMPSTER':C.up.perch.toUpperCase()),1,'#3a7a3a');
-  if(has('hiss'))chip('HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50');
-  if(has('trap'))chip('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),1,'#8a6a30');
-  if(C.sneak)chip(hideSpot(M,C.x,C.y)&&!(C.stink>0)?(underCar(M,C.x,C.y)?'UNDER A CAR':'HIDDEN'):'SNEAKING',1,'#5a4a8a');
-  if(C.wet>0)chip('WET',C.wet/12,'#3a7aa8');
-  if(C.stink>0)chip('STINKY',C.stink/RAID.stink,'#6a8a30');
-  if(C.up)chip('UP A TREE',1,'#3a7a3a')}
+ if(has('trap'))rtext('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),128,36,1,'#e0c080','#120a18');
+ {const cd=[['POUNCE'+(s.charges>1?' '+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a'],['YOWL',C.yowlCd>0?1-C.yowlCd/20:C.bHold>0?C.bHold/.7:1,C.yowlCd>0?'#5a3a2a':'#c86a30']];
+  if(has('hiss'))cd.push(['HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50']);
+  const w=(116-(cd.length-1)*3)/cd.length;cd.forEach(([l,f,c],i)=>{const x=12+i*(w+3);r('#0c0814',x-1,45,w+2,10);r('#1a2230',x,46,w,8);r(c,x,46,w*clamp(f,0,1),8);ctext(l,46,1,'#ffffff','#120a18',x+w/2)})}
+ /* what is going on with you: a short column under it, down the left edge */
+ {let y=64;const chip=lbl=>c=>{const w=tw(lbl,1)+10;r('#0c0814',6,y-1,w+2,14);r(c,7,y,w,12);text(lbl,12,y+1,1,'#ffffff','#120a18');y+=16},st=[];
+  if(C.mouth)st.push(['CARRYING '+ITEMS[C.mouth].n,'#8a6a30']);if(C.up&&C.up.perch)st.push(['ON THE '+(C.up.perch==='dump'?'DUMPSTER':C.up.perch.toUpperCase()),'#3a7a3a']);else if(C.up)st.push(['UP A TREE','#3a7a3a']);
+  if(C.sneak)st.push([hideSpot(M,C.x,C.y)&&!(C.stink>0)?(underCar(M,C.x,C.y)?'UNDER A CAR':'HIDDEN'):'SNEAKING','#5a4a8a']);if(C.sniff)st.push(['SNIFFING','#6a4a9a']);
+  if(C.wet>0)st.push(['WET','#3a7aa8']);if(C.stink>0)st.push(['STINKY','#6a8a30']);for(const[l,c]of st)chip(l)(c)}
  /* the map, the sky */
  let mx,my=8,mw,mh;if(RUN.inside){mw=110;mh=22;mx=VW-mw-8;panel(mx,my,mw,mh,'#16202c','#ffe9c8');ctext('INSIDE',my+7,1,'#ffe9c8',null,mx+mw/2)}else{if(!MINI)miniBuild();mw=mh=touchSeen?66:110;mx=VW-mw-8;miniWin(mx,my,mw)}
  {const t=RUN.t,y=my+mh+5,ph=t<RAID.dusk?0:t<RAID.night?1:2;bar(mx,y,mw,5,t/RAID.night,['#ffd94d','#ff9a50','#6a7ae0'][ph],'#1a1e30');r('#ff9a50',mx+mw*RAID.dusk/RAID.night-1,y-1,2,7);
@@ -7721,10 +7721,10 @@ function hudRaid(){const s=catStats(),M=RUN.M;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}
  /* what the A button does here */
- if(RUN.search){const K=CONT[RUN.search.c.kind];bar(VW/2-50,VH-58,100,7,RUN.search.t/(K.t*s.search),'#ffd94d');ctext('SEARCHING '+K.n,VH-74,1,'#ffffff')}
- else if(RUN.ext&&RUN.leftHome&&!C.down){bar(VW/2-60,VH-58,120,8,RUN.extT/RAID.extractT,'#a8f080');ctext(RUN.extT>0?'GOING HOME...':'HOLD STILL TO GO HOME',VH-74,1,'#a8f080')}
- else if(PROMPT&&!C.down&&!RUN.nbTalk)banner(PROMPT.k==='npc'||PROMPT.k==='door'||PROMPT.k==='board'||PROMPT.k==='valve'?(touchSeen?'TAP A - ':bn('a')+'  ')+PROMPT.n:touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-64,PROMPT.k==='npc'?PROMPT.nb.B.c:PROMPT.k==='door'?(PROMPT.shut?'#ff8a7a':'#ffe9c8'):'#ffffff');
- if(C.hp<s.hp*.3&&!C.down){hx.fillStyle='rgba(200,30,30,'+(.1+.06*Math.sin(time*6))+')';hx.fillRect(0,0,VW,VH)}}
+ if(RUN.search){const K=CONT[RUN.search.c.kind];bar(VW/2-50,VH-24,100,7,RUN.search.t/(K.t*s.search),'#ffd94d');ctext('SEARCHING '+K.n,VH-40,1,'#ffffff','#120a18')}
+ else if(RUN.ext&&RUN.leftHome&&!C.down){bar(VW/2-60,VH-24,120,8,RUN.extT/RAID.extractT,'#a8f080');ctext(RUN.extT>0?'GOING HOME...':'HOLD STILL TO GO HOME',VH-40,1,'#a8f080','#120a18')}
+ else if(PROMPT&&!C.down&&!RUN.nbTalk)banner(PROMPT.k==='npc'||PROMPT.k==='door'||PROMPT.k==='board'||PROMPT.k==='valve'?(touchSeen?'TAP A - ':bn('a')+'  ')+PROMPT.n:touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-34,PROMPT.k==='npc'?PROMPT.nb.B.c:PROMPT.k==='door'?(PROMPT.shut?'#ff8a7a':'#ffe9c8'):'#ffffff');
+ if(C.hp<s.hp*.3&&!C.down){const g=hx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.36,VW/2,VH/2,Math.hypot(VW,VH)*.55),al=.32+.14*Math.sin(time*6);g.addColorStop(0,'rgba(200,30,30,0)');g.addColorStop(1,'rgba(200,30,30,'+al+')');hx.fillStyle=g;hx.fillRect(0,0,VW,VH)}}
 /* the heat: five paws, top middle. Solid while someone sees you, blinking while they search */
 function paw(x,y,s,c){hx.fillStyle=c;hx.beginPath();hx.ellipse(x,y+s*.25,s*.42,s*.34,0,0,6.283);hx.fill();for(const [a,b] of[[-.42,-.2],[-.15,-.42],[.15,-.42],[.42,-.2]]){hx.beginPath();hx.arc(x+a*s,y+b*s,s*.16,0,6.283);hx.fill()}}
 function heatHud(){const lv=heatLv();if(!lv&&!(RUN.heat>.05))return;const s=10,x0=VW/2-2*(s+5),y=24,hunt=RUN.heatUnseen>.5,blink=hunt&&((time*3)|0)%2;
@@ -7784,7 +7784,7 @@ function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='
  else if(state==='raid'){if(coop())partyHud();else hudRaid()}
  else if(state==='pause'){if(pauseFrom==='raid'){if(coop())partyHud();else hudRaid()}hudPause()}
  else if(state==='over')hudEnd(false);else if(state==='win')hudEnd(true);
- if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?84:46,banCol)}
+ if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?(heatLv()?48:36):46,banCol)}
 /* =====================================================================
    OUTDOOR CAT — TOGETHER, THE SAME GAME
    Playing together is the whole game for every player, not a cut-down one:
@@ -7844,6 +7844,65 @@ function bark(big){const n=big?3:1;for(let k=0;k<n;k++)setTimeout(()=>snd(big?24
 (()=>{const ls=louStart;louStart=function(){if(state==='lobby'&&LOBBY.some(s=>s.look&&s.look.louie)){RUN.lou=null;return}return ls.apply(this,arguments)}})();
 /* a cutscene together: one picture across the whole screen, not one in each player's view */
 (()=>{const ps=partyScene;partyScene=function(dt){if(typeof CINE!=='undefined'&&CINE){RN.view=null;sceneRaid(dt);return}return ps.apply(this,arguments)}})();
+/* =====================================================================
+   OUTDOOR CAT — THE CONTROLLER, OUT IN THE WORLD
+   Menus keep the pad as every menu has it: A OK, B BACK, d-pad or stick to
+   move. Out walking (the trip, the yard, the house, the den, a dream) an
+   Xbox-style pad takes the layout an action game has, so your thumb never
+   leaves the face buttons for the thing you do most:
+     left stick   walk                 L3  sneak on / off
+     right stick  look ahead           R3  camera distance
+     A            pounce, jump up, climb (the jump button)
+     X  / RT      claw, use; hold to search
+     B            hiss; hold to yowl
+     Y            snare; hold to sniff
+     LT (hold)    sneak                LB / RB  pounce too
+     d-pad up     collar cam           d-pad down / VIEW  town map
+     MENU         pause
+   While a neighbour is talking or the collar cam is up, A does what the box
+   says (next line, take the photo) instead of jumping.
+   The engine still reads the pad; this rewrites the pad's buttons after it
+   does, so every reader (one cat, a couch of them, the menus) sees the same.
+   ===================================================================== */
+const PLAYST=new Set(['raid','home','house','denin','dream']);
+/* the label a pad button wears out in the world */
+const PADPLAY={a:'X',b:'B',sp:'Y',sup:'LT',dash:'A',start:'MENU',sel:'D-PAD UP'};
+const PEEK={x:0,y:0};
+function padPlay(){return PLAYST.has(state)}
+/* a button the A button answers instead of jumping */
+function padAsks(){return state==='raid'&&!!(C&&C.camOn||RUN&&RUN.nbTalk)}
+(()=>{const pi=pollInput;pollInput=function(dt){pi(dt);
+ const pads=navigator.getGamepads?navigator.getGamepads():[],play=padPlay();let lx=0,ly=0;
+ for(let i=0;i<pads.length&&i<8;i++){const p=pads[i],dv=DEV['gp'+i];if(!p||!p.connected||!dv||!dv.live)continue;
+  const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5)),raw={};for(let n=0;n<16;n++)raw[n]=B(n);
+  const was=dv.padRaw||{},hit=n=>raw[n]&&!was[n];dv.padRaw=raw;
+  /* switching between menu and world: no button counts as freshly pressed on the frame it changes meaning */
+  const mode=play?'play':'menu',flip=dv.padMode&&dv.padMode!==mode;dv.padMode=mode;
+  if(!play){dv.padCur=null;if(state!=='pause'&&state!=='map')dv.sneakL=false;if(flip)for(const b of BTN){dv.pr[b]=false;dv.prev[b]=dv.cur[b]}continue}
+  if(hit(10))dv.sneakL=!dv.sneakL;
+  const asks=padAsks(),cur={a:raw[2]||raw[7]||(asks&&raw[0]),b:raw[1],sp:raw[3],sup:raw[6]||!!dv.sneakL,dash:!asks&&(raw[0]||raw[4]||raw[5]),start:raw[9],sel:raw[12],
+   left:false,right:false,up:false,down:false};
+  /* the stick alone walks; the d-pad is for shortcuts now */
+  const mx=axis(p.axes[0]||0),my=axis(p.axes[1]||0);dv.mx=mx;dv.my=my;dv.dpad=false;cur.left=mx<-.5;cur.right=mx>.5;cur.up=my<-.5;cur.down=my>.5;
+  const was2=dv.padCur||{};for(const b of BTN){dv.pr[b]=flip?false:cur[b]&&!was2[b];dv.prev[b]=cur[b]}dv.cur=cur;dv.padCur=cur;
+  if(flip)continue;
+  /* the right stick: look ahead */
+  const rx=axis(p.axes[2]||0),ry=axis(p.axes[3]||0);if(Math.hypot(rx,ry)>Math.hypot(lx,ly)){lx=rx;ly=ry}
+  if(hit(11)&&typeof CAMD!=='undefined'){SV.camd=((SV.camd||0)+1)%CAMD.length;svSave();say('CAMERA: '+CAMD[SV.camd][0],1.4,'#c8d0e0');snd(660,.04,0,'triangle',.03)}
+  if((hit(13)||hit(8))&&state==='raid'&&!coop()&&!C.down&&!RUN.nbTalk&&typeof mapOpen==='function'){MAPBACK='raid';mapOpen();holdRepeat()}}
+ const k=clamp(dt*6,0,1),on=play&&!coop();PEEK.x=lerp(PEEK.x,on?lx*70:0,k);PEEK.y=lerp(PEEK.y,on?ly*56:0,k)}})();
+/* looking ahead moves the camera, not the cat */
+(()=>{const cs=camSet;camSet=function(tx,tz,dt,D,pitch,snap){return cs(tx+PEEK.x,tz+PEEK.y,dt,D,pitch,snap)}})();
+/* the town map, opened from the walk, closes back to the walk */
+let MAPBACK=null;
+(()=>{const mu=mapUpdate;mapUpdate=function(dt){mu(dt);if(state==='pause'&&MAPBACK){state=MAPBACK;MAPBACK=null;holdRepeat()}}})();
+(()=>{const po=pauseUpdate;pauseUpdate=function(){MAPBACK=null;return po.apply(this,arguments)}})();
+/* what to call a button: out in the world, the play layout */
+(()=>{const b0=bn;bn=function(b){if(!padPlay())return b0(b);let pad=false;
+ if(HUDDEV)pad=HUDDEV.id.startsWith('gp');else if(!touchSeen)for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;
+ if(!pad)return b0(b);if(b==='a'&&padAsks())return 'A';return PADPLAY[b]||b0(b)}})();
+/* a touch screen, once touched, goes back to the HUD sized for a thumb */
+(()=>{let ts=touchSeen;const dh=drawHud;drawHud=function(){if(ts!==touchSeen){ts=touchSeen;layout()}return dh.apply(this,arguments)}})();
 /* =====================================================================
    OUTDOOR CAT — boot, loop, test hooks
    ===================================================================== */

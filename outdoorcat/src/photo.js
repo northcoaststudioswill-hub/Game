@@ -45,7 +45,7 @@ function photoSubjects(){const L=[];for(const[id,n,f]of MOMENTS){let ok=false;tr
 function bestSubject(L){return L.find(s=>s.nw)||L[0]||null}
 /* the viewfinder: a frame on the HUD, a swing of the view, A to snap */
 function photoTick(dt){if(!SV.cam||state!=='raid')return;
- if(IN.psel){C.camOn=!C.camOn;snd(C.camOn?880:440,.05,0,'square',.03);if(C.camOn&&!SV.camTold){SV.camTold=1;say('LOOKING THROUGH THE COLLAR CAM. A SNAPS. B PUTS IT AWAY.',3,'#40a0ff')}IN.psel=false}
+ if(IN.psel){C.camOn=!C.camOn;snd(C.camOn?880:440,.05,0,'square',.03);if(C.camOn&&!SV.camTold){SV.camTold=1;say('LOOKING THROUGH THE COLLAR CAM. '+bn('a')+' SNAPS. '+bn('b')+' PUTS IT AWAY.',3,'#40a0ff')}IN.psel=false}
  if(!C.camOn)return;if(C.down){C.camOn=false;return}
  if(IN.pb){C.camOn=false;IN.pb=false;IN.b=false;return}IN.b=false;
  if(IN.pa){IN.pa=false;IN.a=false;photoSnap()}IN.a=false}
