@@ -2837,7 +2837,7 @@ function hbTake(it) {
   if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + (skillHas('air') ? .6 : .45)); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
-  hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : HL ? `Haul: ${HBS.hours} h · find the lander's data core` : FF ? (G.enc && !G.enc.done ? 'A rival crew · get to the skiff' : 'Bank it at the skiff') : `Haul: ${HBS.hours} h`); // each drop names its own goal
+  hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : HL ? `Haul: ${HBS.hours} h · find the lander's data core` : FF ? (G.enc && !G.enc.done ? (G.enc.id === 'flash-captain' ? 'Fletcher · between you and the skiff' : 'A rival crew · get to the skiff') : 'Bank it at the skiff') : `Haul: ${HBS.hours} h`); // each drop names its own goal
   if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', L('MIRIAM~', 'Gently with that one. They used to sing to them.')); }
   if (it.kind === 'core' && HL) {
     say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),
@@ -5844,13 +5844,15 @@ function familyMove(e, d, toP) {
   const T = e.T;
   if (e.family === 'thief') {
     if (e.cd > 0) e.grabRoll = undefined; // a fresh coin after every swing: grab, or just hit her
+    if (e.loot && FF && G.t - (e.lootAt || G.t) > 4.5) { // in a flash-forward the story needs that salvage: he doesn't get away with it. He trips on the grit.
+      familyHit(e, 0, 'trip'); e.state = 'stagger'; e.st = -1.2; SFX.clang(); hint('He\'s gone down · your salvage is on the ground', 3.5); return { sp: 0, a: toP }; }
     if (e.loot) { // running for the edge with her salvage
       if (Math.hypot(e.x, e.z + 18) > 30) { const it = e.loot; e.loot = null; e.fled = true; e.alive = false; e.h.root.visible = false; if (e.bar) e.bar.g.visible = false;
         say(`Gone. ${it.name}, and the convict carrying it, into the haze.`, L('NOOR~', 'That was yours. Was.')); return { sp: 0, a: toP }; }
       return { sp: T.speed * 1.2, a: toP + Math.PI + Math.sin(G.t + e.x) * .4 }; }
     if (HBS.carried.length && d < 1.6 && e.cd <= 0 && e.state === 'idle' && attackers() < 2 && !(G.t < (e.grabCd || 0)) && !(G.t < (G.thiefCd || 0)) && (e.grabRoll = e.grabRoll ?? Math.random()) < .5) { // the grab (not again straight after one: a thief who just dropped it, or any thief for a few seconds)
       const it = HBS.carried.reduce((a, b) => (b.hours > a.hours ? b : a)); HBS.carried.splice(HBS.carried.indexOf(it), 1); HBS.load -= it.w || 0; HBS.hours -= it.hours; const gi = HBS.got.indexOf(it); if (gi >= 0) HBS.got.splice(gi, 1);
-      G.thiefCd = G.t + 6; e.loot = it; e.lootM = box(.6, .5, .4, M.crate, 0, 1.25, -.3, e.h.root); SFX.swing(); shake(.15); hint(`He's got your ${it.name.toLowerCase()} · hit him before he's gone`, 3.5);
+      G.thiefCd = G.t + 6; e.lootAt = G.t; e.loot = it; e.lootM = box(.6, .5, .4, M.crate, 0, 1.25, -.3, e.h.root); SFX.swing(); shake(.15); hint(`He's got your ${it.name.toLowerCase()} · hit him before he's gone`, 3.5);
       if (!G.thiefQuip) { G.thiefQuip = true; say(L('CREW!', 'Thanks, Commander!'), 'He took it off my back. Off my back. Twenty-one years in the Cordon and I\'ve just been pickpocketed by a man in a borrowed suit.'); }
       return { sp: T.speed * 1.2, a: toP + Math.PI }; }
   }
