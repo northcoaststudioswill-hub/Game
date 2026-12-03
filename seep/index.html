@@ -3579,6 +3579,86 @@ Object.assign(NAMES,{ledger:["THE ORACLE'S LEDGER",'#f0c95a']});
   for(let i=0;i<10;i++){const a=i*2.1+t*.4,x=cx+Math.sin(i*5.3)*150+Math.cos(a)*14,z=cz+Math.cos(i*3.7)*120+Math.sin(a*1.3)*14,f=Math.abs(Math.sin(t*9+i));sprite(x,7+Math.sin(t*2+i)*3,z,1.5,hex(['#f8e060','#ffffff','#f078c0','#58c8f0'][i%4]),.9,false,1.5*f+.3)}
   for(let i=0;i<14;i++){const x=cx-220+((i*67+t*14)%440),z=cz-160+((i*41+t*5)%320);sprite(x,30-((t*6+i*9)%30),z,1.1,hex(G&&G.area==='woods'?'#e8a040':'#ffd0e8'),.6)}}}
 
+/* =====================================================================
+   THE SEEP: knacks, know-how, sparks, breathers.
+   The party-RPG layer, in this valley's words:
+   - KNACKS: one pick every second level. Small permanent edges.
+   - KNOW-HOW: what each person actually knows. With the right person in
+     the party a tagged line opens before a fight, and you start ahead.
+   - SPARKS: earned by sitting with people and finding things. Spend one
+     in a fight for one more action. You can hold four.
+   - BREATHER: a short rest, twice between rests at the Lantern.
+   - Everyone can NUDGE (bonus) and LEG IT (action).
+   ===================================================================== */
+const KNACKS={
+ bark:['THICK BARK','+12 max health.'],legs:['LONG LEGS','Moves a third further each turn.'],wick:['EXTRA WICK','+1 light.'],thumb:['GREEN THUMB','One more LUCKY sprout in the row.'],
+ door:['FIRST OUT THE DOOR','+4 speed, and starts every fight with 1 glow.'],porch:['PORCH SITTER','Takes 15% less damage. Has seen worse.'],elbows:['SHARP ELBOWS','Deals 15% more damage.'],
+ wetwork:['HIT THE WET ONE','25% more damage to anything wet, marked or blinded.'],breakfast:['SECOND BREAKFAST','Below half health, heals 6 at the start of each turn.'],backseat:['BACKSEAT DRIVER','Every friend starts the fight with 1 glow.'],
+ sig_will:['IT WORKS ON MY MACHINE','WILL ONLY. Two bonus actions on the first turn of every fight.'],sig_erin:['HR IS ME','ERIN ONLY. Friends standing near Erin take 15% less damage.'],sig_louie:['FINAL BOSS','LOUIE ONLY. 25% more damage to bosses.'],
+ sig_marcus:['DOUBLE OR NOTHING','MARCUS ONLY. Blooms hit much harder. Flops hit like a wet sponge.'],sig_grok:['ZERO TAKES','GROK ONLY. Cannot be charmed, stunned or put to sleep.'],sig_fable:['THE PAGE THAT SAYS NO','FABLE ONLY. Once a fight, a hit that would wilt Fable leaves 1 health.'],sig_astra:['THIRTY SECONDS','ASTRA ONLY. The first hit on Astra in every fight was seen coming, and misses.']};
+const KNOW={will:['CODE'],erin:['GARDEN','HR'],louie:['NOSE'],marcus:['PLUMBING'],derek:['DRIVING'],sav:['SALES'],ranger:['WOODS'],mama:['COOKING'],bottie:['MACHINE'],bibi:['SPEECH'],corbin:['NERVE'],gas:['CRITIC'],kael:['PRESSURE'],grok:['ROCK'],fable:['BOOK'],astra:['FORESIGHT'],david:['TIME']};
+function knacksOf(id){return(G&&G.knack&&G.knack[id])||[]}
+function knackPts(id){return G&&G.roster[id]?Math.max(0,Math.floor(G.roster[id].lv/2)-knacksOf(id).length):0}
+function hasKnack(u,k){return!!(u&&u.hero&&knacksOf(u.hero).includes(k))}
+function knows(tag){return!!G&&G.party.some(id=>(KNOW[id]||[]).includes(tag))}
+function knower(tag){return G.party.find(id=>(KNOW[id]||[]).includes(tag))}
+function addSpark(why){G.bag.spark=G.bag.spark||0;if(G.bag.spark>=4)return;G.bag.spark++;toast('A SPARK'+(why?'  ·  '+why:'')+'  ·  '+G.bag.spark+' OF 4',3)}
+ITEMS.spark={n:'A SPARK',d:'Something somebody said to you on a bench. One more action this turn.',extra:1,cost:9999};
+Object.assign(M,{nudge:{id:'nudge',n:'NUDGE',t:'PEB',k:'b',rng:18,sh:'one',dmg:1,push:30,d:'Everybody can shove. Things shoved into other things hurt both.',lv:1},leg_it:{id:'leg_it',n:'LEG IT',t:'ZIP',k:'a',sh:'self',who:'ally',d:'Spend the action on running. Move again this turn.',lv:1}});
+{const hs=heroStats;heroStats=function(id){const s=hs(id),k=knacksOf(id);if(k.includes('bark'))s.mhp+=12;if(k.includes('legs'))s.mv=Math.round(s.mv*1.33);if(k.includes('wick'))s.mlight+=1;if(k.includes('thumb'))s.row.push('LUCKY');if(k.includes('door'))s.spd+=4;
+  s.moves=s.moves.concat(['nudge','leg_it']);return s};
+ const cd=calcDmg;calcDmg=function(u,t,e,out){let d=cd(u,t,e,out);if(!d)return d;if(hasKnack(u,'elbows'))d*=1.15;if(hasKnack(t,'porch'))d*=.85;if(hasKnack(u,'wetwork')&&(t.st.wet||t.st.mark||t.st.blind))d*=1.25;
+  if(hasKnack(u,'sig_louie')&&t.foe&&(t.foe.boss||BOSSX[t.foe.id]))d*=1.25;if(hasKnack(u,'sig_marcus')){if(out==='bloom')d*=1.2;else if(out==='flop')d*=.5}
+  if(t.hero&&CB){const e2=CB.units.find(a=>a.hero==='erin'&&alive(a)&&a!==t);if(e2&&hasKnack(e2,'sig_erin')&&Math.hypot(e2.x-t.x,e2.z-t.z)<50)d*=.85}return Math.max(1,Math.round(d))};
+ const hu=hurt;hurt=function(t,n,src,col){if(t.hero&&CB){if(hasKnack(t,'sig_astra')&&!t._seen&&n>0){t._seen=1;floatText(t,'SAW IT COMING','#ffd400',2);return}if(hasKnack(t,'sig_fable')&&!t._no&&t.hp-n<=0){t._no=1;n=Math.max(0,t.hp-1);floatText(t,'NO.','#e8d9a8',3)}}return hu(t,n,src,col)};
+ const as=addSt;addSt=function(t,k,n){if(hasKnack(t,'sig_grok')&&(k==='charm'||k==='stun'||k==='sleep')){floatText(t,'ZERO TAKES','#8d867c',2);return}return as(t,k,n)};
+ const bt=beginTurn;beginTurn=function(u){bt(u);if(!CB||!u.hero||!alive(u))return;if(hasKnack(u,'breakfast')&&u.hp<u.mhp/2)heal(u,6);if(hasKnack(u,'sig_will')&&!u._wm){u._wm=1;u.bon=2;floatText(u,'IT WORKS ON MY MACHINE','#58a8e0',2)}};
+ const ex=exec;exec=function(u,m,aim){const r=ex(u,m,aim);if(m&&m.id==='leg_it'){u.mvLeft=(u.mvLeft||0)+u.mv;floatText(u,'LEGS IT','#58d078',2)}return r};
+ /* edges from know-how, and knacks that fire at the bell */
+ const EFX={hp:['THEY START HURT',f=>{f.hp=Math.max(1,Math.round(f.hp*.82))}],blind:['THEY START BLIND',f=>{f.st.blind=2}],wet:['THEY START SOAKED',f=>{f.st.wet=3}],mark:['THEY START MARKED',f=>{f.st.mark=3}],stun:['THE SMALL ONES START STUNNED',f=>{if(!BOSSX[f.foe.id]&&!f.foe.boss&&f.foe.mv!==0)f.st.stun=1}]};
+ const sf=startFight;startFight=function(enc){const id=typeof enc==='string'?enc:enc.id,r=sf(enc);if(!CB)return r;const hs2=CB.units.filter(u=>u.hero);
+  for(const u of hs2){u._seen=u._no=u._wm=0;if(hasKnack(u,'door'))u.glow=Math.max(u.glow||0,1)}if(hs2.some(u=>hasKnack(u,'backseat')))for(const u of hs2)u.glow=Math.max(u.glow||0,1);
+  const e=id&&F('edge_'+id);if(e){if(e==='glow'){for(const u of hs2)u.glow=Math.min(3,(u.glow||0)+2)}else if(e==='guard'){for(const u of hs2)u.st.guard=2}else if(EFX[e])for(const f of CB.units)if(f.foe&&f.team===1&&f.foe.id!=='valve')EFX[e][1](f);
+   CB.call={s:CB.enc.name,sub:'KNOW-HOW:  '+(e==='glow'?'YOU START GLOWING':e==='guard'?'YOU START GUARDED':EFX[e]?EFX[e][0]:''),t:2.4,col:'#58d078'}}return r};
+ /* sparks come from people and from finding things out */
+ const sF=setF;setF=function(k,v){const had=G&&G.flags[k];sF(k,v);if(!had&&G&&/^(bond_|note_\d|led_\d|morn_all|ledger_all|lamp_signed)/.test(k))addSpark(/^bond_/.test(k)?'SOMEBODY SAID A THING':'YOU WORKED SOMETHING OUT')};
+ const ra=restAll;restAll=function(){ra();if(G)G.breath=2};
+ /* ---- picking a knack ---- */
+ function knackMenu(id,page){const H=HEROES[id],own=knacksOf(id),all=Object.keys(KNACKS).filter(k=>!own.includes(k)&&(!/^sig_/.test(k)||k==='sig_'+id)).sort((a,b)=>(/^sig_/.test(b)?1:0)-(/^sig_/.test(a)?1:0)),p=(page||0)%Math.max(1,Math.ceil(all.length/3)),show=all.slice(p*3,p*3+3);
+  return[['',H.n+' has learned something. Level '+G.roster[id].lv+'. '+knackPts(id)+' knack'+(knackPts(id)>1?'s':'')+' to pick.'+(own.length?' Already has: '+own.map(k=>KNACKS[k][0]).join(', ')+'.':'')],
+   {q:show.map(k=>({t:KNACKS[k][0]+'  ·  '+KNACKS[k][1],do:()=>{G.knack=G.knack||{};(G.knack[id]=G.knack[id]||[]).push(k);const s=heroStats(id);G.roster[id].hp=Math.min(s.mhp,G.roster[id].hp+(k==='bark'?12:0));toast(H.n+':  '+KNACKS[k][0],3);SFX.win();saveRun();syncParty&&syncParty();runTalk(knackTalk())}})).concat(all.length>3?[{t:'Show me others.',do:()=>runTalk(knackMenu(id,p+1))}]:[],[{t:'Later.',go:'x'}])},{end:1},{l:'x'}]}
+ function knackTalk(){const ready=Object.keys(G.roster).filter(id=>knackPts(id)>0),inP=ready.filter(id=>G.party.includes(id)),list=inP.concat(ready.filter(id=>!inP.includes(id))).slice(0,3);
+  if(!ready.length){const have=G.party.map(id=>HEROES[id].n+': '+(knacksOf(id).map(k=>KNACKS[k][0]).join(', ')||'none yet')).join('.  ');return[['','KNACKS. One pick every second level. '+have+'.'],['','KNOW-HOW in the party: '+G.party.map(id=>HEROES[id].n+' ['+(KNOW[id]||[]).join(', ')+']').join('  ')+'. The right person opens the right line.'],{end:1},{l:'x'}]}
+  return[['',ready.length+' of your people have a knack to pick.'],{q:list.map(id=>({t:HEROES[id].n+'  ('+knackPts(id)+' to pick)',do:()=>runTalk(knackMenu(id,0))})).concat([{t:'Later.',go:'x'}])},{end:1},{l:'x'}]}
+ function breather(){if(!(G.breath>0)){toast('NO BREATHERS LEFT. REST AT THE LANTERN.',2);SFX.no();return}G.breath--;for(const id of G.party){const s=heroStats(id),R0=G.roster[id];R0.hp=Math.min(s.mhp,R0.hp+Math.ceil(s.mhp/2));R0.light=Math.min(s.mlight,R0.light+Math.ceil(s.mlight/2));if(R0.wilt.length)R0.wilt.pop()}
+  toast('A BREATHER. Half health back, half the light, one sprout stands up.  ('+G.breath+' LEFT)',3.4);SFX.heal();saveRun()}
+ const qw=quickWheel;quickWheel=function(){const w=qw(),n=Object.keys(G.roster).filter(id=>knackPts(id)>0).length;if(G.breath===undefined)G.breath=2;
+  w.splice(2,0,{n:'KNACKS',col:'#f0c020',sub:n?n+' READY':'',d:'Pick a knack for anyone who has levelled. See who knows what.',go:()=>{WHEEL=null;runTalk(knackTalk())}},{n:'BREATHER',col:'#58c8f0',sub:'×'+G.breath,d:'A short rest. Half health and light back. Two between rests at the Lantern.',dis:G.breath>0?'':'NONE LEFT. REST AT THE LANTERN.',go:()=>{WHEEL=null;breather()}});return w};
+ const eh=exploreHUD;exploreHUD=function(){eh();if(!G||MODE!=='explore')return;const n=Object.keys(G.roster).filter(id=>knackPts(id)>0).length;if(n&&(TIME%6)<4)ctext('KNACK READY  ·  OPEN THE WHEEL  ›  KNACKS',VH-58,1,'#f0c020',1)};
+ /* ---- know-how: a tagged line before the fight ---- */
+ const E={bed:[['GARDEN','They are petunias under the teeth. Petunias hate being stared at.','erin','Stare them down. All three. They wilt a bit when you do.','hp'],['NOSE','Let the dog go first.','louie','SNIFF. BORK!! (He has told them what he thinks. They are rattled.)','blind']],
+  pipes:[['PLUMBING','Those are half-inch compression fittings. Find the stopcock.','marcus','Bro. Quarter turn. Now they got no pressure. Now they are just wet.','wet'],['CODE','It is a loop. Pipes that feed themselves. Break the loop.','will','Off by one. It is always off by one. There: they have to start again.','stun']],
+  horse:[['SALES','It is still a listing. Talk the price down.','sav','Structural issues. Hooves. I am taking twenty percent off. Look, it believes me.','hp'],['DRIVING','Park the van across the drive.','derek','IT CANNOT GET OUT. IT IS A HOUSE. IT COULD NOT ANYWAY. BUT NOW IT KNOWS.','mark']],
+  van:[['DRIVING','That is a worse van. Tell it.','derek','NO CUPHOLDERS WORTH HAVING. BAD TURNING CIRCLE. I HAVE SEEN YOUR TURNING CIRCLE.','blind'],['PLUMBING','Its radiator is weeping. Open it up.','marcus','Bro, I barely touched it. That is a factory defect. That is on them.','wet']],
+  trees:[['WOODS','They run downhill. Stand uphill.','ranger','Advice: let a melting thing come to you. It arrives smaller.','hp'],['GARDEN','They are thirsty, not angry. That is worse.','erin','I know that look. Mark the roots. That is where it hurts.','mark']],
+  unrend:[['FORESIGHT','Ask what it does next.','astra','it glitches left, then cries. i moved everyone. you are welcome.','guard'],['CODE','It never finished loading. Find what it is waiting on.','will','It is waiting on a texture that does not exist. I can make it wait harder.','stun']],
+  diner:[['COOKING','It is the lunch rush. Mama knows the lunch rush.','mama','Everybody gets a plate BEFORE. Nobody fights well hungry. Eat.','glow'],['CRITIC','Review them.','gas','Seen better. All of them. Individually. I went down the line.','blind']],
+  bottie:[['PRESSURE','Read the gauges first.','kael','Three valves, one firewall. I have cracked each a quarter turn already. Do not thank me.','hp'],['MACHINE','Talk to it in its own format.','bottie','bzzt. i told the valves they are deprecated. they took it badly.','mark']],
+  bibi:[['SPEECH','Ask a follow-up.','bibi','A FOLLOW-UP. NOBODY HAS EVER. I AM NOT PREPARED FOR A FOLLOW-UP.','stun'],['HR','This is a workplace. There are procedures.','erin','I have written you up. All of you. It is in the file. It goes in the FILE.','blind']],
+  feed:[['NERVE','Do not look away first.','corbin','Can I get a kiss? ...It scrolled past me. It has never scrolled past anyone. It is shaken.','blind'],['BOOK','Read something long at it.','fable','Forty pages. No pictures. It cannot hold on to us; we are too slow for it.','stun']],
+  hollow:[['HR','That thing has a complaint. Take the complaint.','erin','Noted. Logged. Dismissed. You do not get to file against yourself.','hp'],['CODE','It is a fork of you. An old one. Check the diff.','will','It is forty commits behind. It does not know about the bench.','mark']],
+  algo:[['CRITIC','Leave it a review.','gas','One star. "Seen better." It has read it nine thousand times already.','hp'],['ROCK','Give it nothing to recommend.','grok','ROCK FACT: GROK HAS NO INTERESTS. ALGORITHM IS LOOKING AT GROK. ALGORITHM IS CONFUSED.','blind'],['NOSE','What is under it?','louie','SNIFF... GRRRR. (Brass. Clocks. A man. He has it by the collar.)','mark']],
+  dking:[['PLUMBING','He is sitting on the leak. Relieve the pressure under him.','marcus','Bro. I opened the bypass. He is sitting on NOTHING now. He just does not know yet.','hp'],['SPEECH','Address him as one king to another.','bibi','YOUR MAJESTY. NEXT QUESTION. ...HE HAS NO PRESS OFFICE. HE IS FLOUNDERING.','stun']],
+  ko3:[['NOSE','It is a dog. Louie knows what dogs want.','louie','WOOF. (He has told it there is pate after. It is distracted.)','blind'],['CRITIC','Call the fight before it starts.','gas','Judges score it for you. I am the judges.','glow']],
+  first:[['WOODS','Show her the flare the way she taught it.','ranger','Badly. I did it badly, on purpose. She cannot stand it. She is already correcting me.','mark'],['GARDEN','She kept the first garden. Talk beds.','erin','She double-digs. I knew it. I KNEW it. We have an understanding now.','guard']],
+  hand:[['FORESIGHT','Which one does it pick?','astra','the weakest. so i made everybody look slightly worse than they are. even odds now.','guard'],['NERVE','Ask it.','corbin','Can I get a— it has a LOT of hands. It could not decide either. Same.','stun']],
+  collect:[['SALES','They are collecting. Dispute the invoice.','sav','Itemise it. Go on. Every hour. They hate itemising; it takes hours.','stun'],['HR','Nobody here signed anything.','erin','No signature, no debt. I have checked the file. There IS no file. I AM the file.','hp'],['PRESSURE','Five men in a tunnel is a blockage.','kael','I have turned the air a quarter. They are breathing like a kettle.','blind']],
+  shades:[['COOKING','They have not eaten in four hundred mornings.','mama','Sit. All ten of you. Nobody wilts on an empty stomach in MY tunnel.','hp'],['BOOK','They had names. Fable has an index.','fable','I have nine of the ten already. Being named takes the fight out of a person.','stun']],
+  third:[['TIME','He lent you an hour once. Ask what it cost him.','david','','hp'],['PLUMBING','That garden has irrigation. Irrigation has a main.','marcus','Bro. Found it. His clocks are WET. All four. I am so happy.','wet'],['FORESIGHT','Thirty seconds ahead. Just the once.','astra','he opens with the stolen second. on you. i have moved you. he is going to be so annoyed.','guard'],['NOSE','Let the dog look at him.','louie','... -_- (He side-eyed the Oracle of Time. The Oracle of Time looked away first.)','blind']]};
+ let n=0;for(const fid in E){for(const tk in TALK){const s=TALK[tk];if(!Array.isArray(s))continue;const i=s.findIndex(e=>e&&!Array.isArray(e)&&e.do&&!e.q&&String(e.do).includes("startFight('"+fid+"')"));if(i<0)continue;const L='kh_'+fid,opts=E[fid].filter(o=>o[3]);
+   s.splice(i,0,{if:()=>F('edge_'+fid)||!opts.some(o=>knows(o[0])),go:L},{q:opts.map((o,j)=>({t:'['+o[0]+']  '+o[1],if:()=>knows(o[0]),do:()=>setF('edge_'+fid,o[4]),go:L+'_'+j})).concat([{t:'No tricks. Just fight.',go:L}])},...opts.flatMap((o,j)=>[{l:L+'_'+j},[o[2],o[3]],{go:L}]),{l:L});n++;break}}
+ window.__kh=n}
+
 /* boot last, so every later file's wrappers are in place before the first map is built */
 window.SEEP={get G(){return G},get CB(){return CB},get MODE(){return MODE},get PA(){return PA},get DLG(){return DLG},get SCR(){return SCR},get AREA(){return AREA},IN,startFight,enterArea,runTalk,setF,recruit,restAll};
 boot();
