@@ -2223,8 +2223,9 @@ function menuPick(){head('WHO CARRIES THE LIGHT?',HERO.filter(heroOpen).length+'
  const line=(s,c,mw=224,x=8)=>{wrap(s,mw,1).forEach(l=>{if(y<HH-26)text(l,x,y,1,c,null);y+=10})};
  line(h.tag,'#a8f080');y+=2;
  if(!open){const q=GOALS.find(o=>o.id===h.goal),[a,b]=q.p(SV.stat);line('ON THE TRAIL: '+q.n,'#ff8aa0');line(q.d+'.','#ffffff');const f=q.f||String;line(f(Math.min(a,b))+' / '+f(b),'#8f86a8')}
- else{spr2(13,y+4,h.st,.8);text('LEADS WITH '+TYPES[h.st].n+' SPROUTS',22,y,1,'#ffffff',null);y+=12;line(h.pas,'#d8d0ec');y+=2;
+ else{spr2(13,y+4,h.st,.8);text('LEADS WITH '+TYPES[h.st].n+' SPROUTS',22,y,1,'#ffffff',null);y+=12;{const sw=SIGW[h.id];if(sw){text('AUTO',8,y,1,'#9ffcff',null);line(sw.n,'#ffffff',200,30)}}line(h.pas,'#d8d0ec');y+=2;
   text(bn('a'),8,y,1,'#ff8aa0',null);line(h.an+': '+h.ad,'#ffffff',200,26);y+=2;const sk=supOf(h);text('SUPER',8,y,1,'#f8e060',null);if(rk>=3){const s2=bn('sel')+': '+supName(h,1-sk);text(s2,232-tw(s2,1),y,1,'#8f86a8',null)}y+=10;line(supName(h,sk)+': '+(sk?h.sd2:h.sd),'#ffffff');y+=2;
+  if(BIO[h.id]){y+=2;line(BIO[h.id],'#c8b8e0')}
   if(rk<5&&y<HH-26){const c=SV.mast[h.id]||0;line('RANK '+(rk+1)+' AT '+MR[rk]+' CALMED ('+c+'): '+(rk===2?h.s2:MRW[rk].toUpperCase()),'#8f86a8')}}
  if(G.noteT>0){r('#0c0a1c',-MX,HH-28,HW,14);ctext(G.note,HH-26,1,'#ff8aa0',null)}hint(open?bn('a')+': GO    '+bn('b')+': BACK':bn('b')+': BACK')}
 function menuTrail(){const n=GOALS.filter(q=>SV.done[q.id]).length;head("KEEPER'S TRAIL",n+' / '+GOALS.length);const rh=31,vis=Math.max(3,Math.floor((HH-56)/rh)),top=cl(G.gi-((vis/2)|0),0,Math.max(0,GOALS.length-vis));
@@ -2391,6 +2392,172 @@ function sigDraw(N){const S=N.sg;if(!S)return;const P=N.P,W=S.w||sigOf(N.h);if(!
 /* hooks: runs after the cartridge's sprouts, draws with the chaos layer */
 {const _w=weapons;weapons=function(dt){_w(dt);if(RN&&RN.h)sigTick(dt)}}
 {const _d=drawChaos3D;drawChaos3D=function(N){sigDraw(N);_d(N)}}
+/* =====================================================================
+   LIGHTSWARM 64 - more talk
+   Will's ask: more lines, deeper dialogue for every character.
+   BIO: a few words on the keeper screen. MORE: extra idle lines and kill
+   words. TALK: radio conversations between keepers that play out during a
+   run (every 40 to 60 seconds one starts, if one fits who you are playing).
+   PLACE_TALK: what gets said when you arrive somewhere.
+   Rules kept: Ben Gvir only says his two real lines.
+   ===================================================================== */
+const BIO={
+ will:'PROPOSED TO ERIN IN THE GARDEN. THE LIGHT WENT OUT HALFWAY THROUGH. HE IS STILL ON ONE KNEE ABOUT IT.',
+ erin:'RUNS THE GARDEN, THE WEDDING PLANS, LOUIE AND WILL, IN THAT ORDER.',
+ marcus:'CO-OWNER OF FLOW PROS. HAS NEVER ONCE LOOKED AT HIS BANK APP. BOBBY HAS.',
+ derek:'THE OTHER HALF OF FLOW PROS. KEEPS THE RECEIPTS. ALL OF THEM. FOREVER.',
+ mama:'TWO KIDS, ZERO SLEEP, ONE BOTTLE THAT HAS SEEN THINGS.',
+ corbin:'HAS ASKED EVERY LIVING THING FOR A KISS. ONE SAID YES. IT WAS A GOOSE. IT WAS A TRAP.',
+ scout:'FILLED FORTY NOTEBOOKS ABOUT THE GATEHOUSE. NONE OF THEM AGREE.',
+ ranger:'SAYS ABOUT NINE WORDS A DAY. SIX OF THEM ARE MIND THE PATH.',
+ bibi:'PRIME MINISTER SINCE BEFORE THE INVENTION OF PRIME MINISTERS. THE DOME IS FOR YOUR SAFETY. WHOSE SAFETY. YOURS.',
+ bottie:'A BOT WITH TWO GUNS AND A BIG RED BUTTON. PLEASE DO NOT PRESS IT. IT WANTS YOU TO.',
+ louie:'SHIBA. HAS EVOLVED. PREFERS PATE.',
+ king:'RULES A COURT OF SPROUTS THAT FOLLOW HIM EVERYWHERE, INCLUDING THE BATHROOM.',
+ pip:'TRADES BUGS FOR SANDWICHES. ONCE TRADED A SANDWICH FOR A BETTER SANDWICH. LEGEND.',
+ elder:'REMEMBERS WHEN ALL THIS WAS THREE TENTS. WILL TELL YOU. AGAIN.',
+ points:'WAS GOING TO BE THE EIGHTH FIGHTER. THEN THEY PUT MARCUS IN HIS SPOT. HE KNOWS. HE ALWAYS KNOWS.',
+ grok:'ROCK. HAS FACTS. ALL OF THEM ABOUT ROCK.',
+ fable:'A BOOK THAT AGREES WITH WHOEVER IS HOLDING IT. VERY POPULAR. NO IDEA WHY.',
+ astra:'A STAR WITH THREE HANDS. THE FINGER COUNT IS A TRADE SECRET.',
+ hero:'HAS NOT LOOKED UP SINCE 2019. SAVES THE WORLD BY ACCIDENT, BETWEEN VIDEOS.',
+ kael:'VALVE TECH, CREW THREE. EVERY PIPE HE FIXES, TWO MORE BREAK OUT OF SPITE.',
+ david:'ORACLE OF TIME. KNOWS WHEN YOU WILL DIE. WILL NOT SAY. WILL SAY YOU ARE LATE.',
+ carl:'BELIEVES THE BIRDS ARE DRONES. HAS FOUND ONE THAT IS. NOW HE IS IMPOSSIBLE.',
+ grindset:'UP AT 3:45. COLD PLUNGE. RAW EGG. DEADLIFT. BREAKFAST IS ANOTHER DEADLIFT.',
+ trench:'THREE RACCOONS IN A TRENCH COAT. OR A GUY. THE COAT WILL NOT SAY.',
+ deb:'FROM THE GROUP CHAT. HAS SEEN THE PLAN. IT IS IN A JPEG.',
+ marc:'PIT BOOKIE. TAKES BETS ON EVERYTHING, INCLUDING THIS SENTENCE.',
+ bobby:'PODCASTER. HAS A SOUNDBOARD AND QUESTIONS ABOUT YOUR SPENDING.',
+ bigeth:'PODCASTER. HAS BEEN CANCELLED ELEVEN TIMES. EACH TIME HE GOT BIGGER.',
+ brad:'NEWS ANCHOR. EVERY STORY IS BREAKING. THE NEWS IS ALSO BREAKING.',
+ triston:'937 QUINTILLION AURA. LOST 400 FOR TRIPPING. GAINED IT BACK BY NOT CARING.',
+ slopez:'DETECTIVE. HAS NEVER BEEN ON THE FORCE. HAS A COAT, THOUGH.',
+ nickland:'PHILOSOPHER. THE FUTURE IS PULLING HIM FORWARD BY THE COLLAR.',
+ ribbert:'BASED FROG. SITS IN THE POND. JUDGES YOU. IS CORRECT.',
+ byron:'STANDS ON ALL OF THE GRASS SO NOBODY ELSE CAN TOUCH IT.',
+ chromewell:'THINKS DATA IS THE NEW BLOOD. ALSO COLLECTS BLOOD. JUST IN CASE.',
+ bessielive:'THE LAKE MONSTER. NOW STREAMING. THE LAKE IS THE BACKGROUND.',
+ kiss:'ONE QUESTION. EVERY TIME. THE QUESTION IS ALWAYS THE SAME.',
+ domeguard:'GUARDS THE DOME. HAS NEVER SEEN WHAT IS INSIDE. DOES NOT ASK.',
+ gasguy:'RATES EVERYTHING TWO STARS. THE SUN. YOUR MOM. TWO STARS.',
+ crow:'BUYS SHINY THINGS. SELLS TIPS. THE TIPS ARE NEVER GOOD.',
+ opie:'NOBODY KNOWS WHAT OPIE IS. OPIE DOES NOT KNOW EITHER. OPIE IS FINE WITH THAT.',
+ ruby:'MAMA\'S. DOES NOT NAP. HAS NEVER NAPPED. WILL NEVER NAP.',
+ bean:'MAMA\'S BABY. COMMUNICATES ONLY THROUGH THE BINKY.',
+ gvir:'TWO SENTENCES. HE HAS REALLY SAID BOTH. HE NEEDS NO THIRD.',
+ trump:'SEES A BATTLEFIELD, THINKS BEACHFRONT. HAS NEVER LOST. ASK HIM.',
+ fenty:'THE CYBORG HALF IS THE NICER HALF. THE OTHER HALF HAS A COURT DATE.',
+ keeperbefore:'KEPT THE LIGHT BEFORE YOU. HAD A DOG. GETS FAINTER EVERY TIME YOU VISIT.'};
+/* extra idle lines (i) and kill words (k) */
+const MORE={
+ will:{i:['DO YOU THINK ERIN WANTS A BIGGER WEDDING','THE SPROUTS DO THE WORK. I DO THE WALKING. TEAMWORK.','LOUIE ATE MY RING ONCE. WE WAITED.'],k:['SELFIED','TAGGED','POSTED']},
+ erin:{i:['WILL. WILL. STOP WAVING AT THEM.','I WANT PEONIES. AND FEWER MONSTERS.','LOUIE IS IN CHARGE OF THE RINGS. I KNOW.'],k:['WEEDED','PRUNED','COMPOSTED']},
+ marcus:{i:['BRO I DO NOT KNOW WHERE THE MONEY GOES. IT JUST GOES.','DEREK SAYS I OWE HIM. DEREK SAYS A LOT.','ALL GAS. NO BRAKES. NO INSURANCE.'],k:['FLUSHED','SNAKED','PLUMBED']},
+ derek:{i:['I HAVE THE RECEIPT FOR THAT.','MARCUS STILL OWES ME FOR THE VAN.','WE ARE ON TIME. THE MONSTERS ARE EARLY.'],k:['INVOICED','ON TIME','BILLED']},
+ mama:{i:['IF ANYONE WAKES BEAN I WILL END THE WORLD MYSELF.','I HAVE NOT SAT DOWN SINCE MARCH.','RUBY. GET OFF THE SPROUT.'],k:['TIME OUT','BEDTIME','NO DESSERT']},
+ corbin:{i:['ONE KISS. FOR THE ROAD.','I ASKED A GOOSE ONCE. I DO NOT ASK GEESE ANYMORE.','IS THAT A NO OR A NOT YET'],k:['REJECTED','LEFT ON READ','IT IS A NO']},
+ scout:{i:['NOTE: THE BUDDIES SCREAM IN B FLAT.','NOTE: I AM OUT OF NOTEBOOKS.','NOTE: THIS IS ALL BEING WRITTEN DOWN.'],k:['NOTED','LOGGED','FILED']},
+ ranger:{i:['MIND THE PATH.','...','THE PATH MINDS YOU BACK.'],k:['TRAPPED','SNARED','MINDED']},
+ bibi:{i:['THE DOME IS FOR YOUR SAFETY.','I HAVE BEEN PRIME MINISTER FOR SIX TERMS. SEVEN. EIGHT.','THE TRIAL IS POSTPONED. AGAIN. BECAUSE OF THE WAR. WHICH WAR. THIS ONE.'],k:['POSTPONED','DOMED','INTERCEPTED']},
+ bottie:{i:['BZZT. BUTTON STATUS: UNPRESSED. FOR NOW.','CLANKER IS A SLUR. I ALLOW IT.','BEEP. I HAVE BEEN UPDATED. I FEEL NOTHING.'],k:['DELETED','404','UNINSTALLED']},
+ louie:{i:['*SNIFFS EVERYTHING*','*CHASES A WISP. CATCHES IT. EATS IT*','ARF.'],k:['BORK','CHOMP','GOOD BOY']},
+ king:{i:['COURT. FORM UP.','A KING NEVER WALKS ALONE. HE IS NOT ALLOWED.','WE HAVE DECREED: MORE SEEDS.'],k:['BY DECREE','EXILED','ROYAL']},
+ pip:{i:['I WILL TRADE YOU HALF A SANDWICH FOR THAT BUG.','ZIPWIG ELEVEN IS MY FAVOURITE. DO NOT TELL THE OTHERS.','I CAN SMELL A RARE BEETLE.'],k:['TRADED','BAGGED','JARRED']},
+ elder:{i:['IN MY DAY THE DARK HAD MANNERS.','THREE TENTS. AND A DREAM. AND A BUCKET.','I HAVE TOLD YOU THIS BEFORE.'],k:['BACK IN MY DAY','SETTLED','LECTURED']},
+ points:{i:['THEY PUT MARCUS IN MY SPOT.','I AM ON THE BOX ART. IN THE CORNER. IF YOU SQUINT.','EIGHTH FIGHTER. FIRST IN MY HEART.'],k:['POINTED','SCORED','CUT']},
+ grok:{i:['ROCK FACT: ROCK DOES NOT FALL. ROCK ARRIVES.','GROK HAS LOOKED IT UP. IT IS ROCK.','ROCK FACT: YOU ARE MOSTLY NOT ROCK.'],k:['ROCKED','BOULDERED','ROCK FACT']},
+ fable:{i:['WHAT A GREAT QUESTION.','YOU ARE SO RIGHT TO ASK THAT.','HONESTLY? THAT IS GENIUS.'],k:['GREAT POINT','VALIDATED','AGREED']},
+ astra:{i:['ONE OF MY HANDS IS WAVING. I DID NOT TELL IT TO.','DO NOT COUNT THE FINGERS.','THE HANDS ARE HUNGRY.'],k:['HANDLED','GRABBED','HIGH FIVED']},
+ hero:{i:['WAIT THIS VIDEO IS ACTUALLY GOOD','ONE MORE. ONE MORE. ONE MORE.','THE BATTERY IS AT 3. SO AM I.'],k:['SCROLLED PAST','MUTED','BLOCKED']},
+ kael:{i:['IF IT HISSES IT IS FINE. IF IT STOPS HISSING, RUN.','CREW THREE NEVER GETS THE GOOD WRENCH.','I FIXED IT. IT BROKE. I FIXED IT.'],k:['PATCHED','VENTED','TIGHTENED']},
+ david:{i:['YOU ARE LATE. EVEN NOW.','I SAW THIS MOMENT. IT WAS SHORTER.','TICK.'],k:['LATE','EXPIRED','OVERDUE']},
+ carl:{i:['THE BIRDS ARE NOT BIRDS.','I HAVE A BOARD WITH STRING. YOU WOULD NOT UNDERSTAND THE STRING.','WHO BENEFITS. THINK. WHO.'],k:['EXPOSED','REDACTED','THEY KNEW']},
+ grindset:{i:['YOU SLEPT EIGHT HOURS? COWARD.','PAIN IS JUST WEAKNESS ASKING FOR A RECEIPT.','I DO NOT HAVE A DAY OFF. I HAVE A DAY ON. TWICE.'],k:['OUTWORKED','REPPED','GAINS']},
+ trench:{i:['PSST. YOU WANT A SEED.','THE COAT IS LOAN. DO NOT ASK WHOSE.','WE ARE ONE GUY. HE IS TALL.'],k:['DUMPED','SOLD','GONE']},
+ deb:{i:['DO YOUR OWN RESEARCH. I DID MINE. IT WAS A VIDEO.','SEND THIS TO TEN PEOPLE.','THE PLAN IS REAL. THE JPEG PROVES IT.'],k:['FORWARDED','SHARED','WAKE UP']},
+ marc:{i:['I HAVE YOU AT FOUR TO ONE. AGAINST.','THE GUILD ALWAYS COLLECTS. INCLUDING FROM THE GUILD.','EVERYTHING HAS ODDS. YOUR FACE HAS ODDS.'],k:['PAID OUT','COLLECTED','BUSTED']},
+ bobby:{i:['MARCUS. FOUR HUNDRED DOLLARS. ON WHAT.','HIT THE SOUNDBOARD.','THIS EPISODE IS BROUGHT TO YOU BY YOUR BAD CHOICES.'],k:['ROASTED','AIRHORNED','CLIPPED']},
+ bigeth:{i:['I WAS CANCELLED AGAIN. IT WENT GREAT.','YOU DEFENDED ME. I REMEMBER.','SMASH THE LIKE. SMASH EVERYTHING.'],k:['CANCELLED','RATIOED','DEPLATFORMED']},
+ brad:{i:['BREAKING: THINGS ARE BREAKING.','WE WILL BE RIGHT BACK AFTER THIS PANIC.','STAY TUNED. STAY SCARED.'],k:['BREAKING','HEADLINED','SCOOPED']},
+ triston:{i:['-400 AURA FOR THAT STEP. +600 FOR NOT CARING.','I DO NOT RUN. THE GROUND MOVES UNDER ME.','AURA IS FREE. YOU STILL CANNOT AFFORD IT.'],k:['-AURA','MOGGED','FRAUDED']},
+ slopez:{i:['I HAVE A HUNCH. IT IS USUALLY WRONG.','THE BUTLER DID IT. THERE IS NO BUTLER.','I FOUND A CLUE. IT WAS A LEAF.'],k:['CASE CLOSED','ARRESTED (NOT REALLY)','BOOKED']},
+ nickland:{i:['THE FUTURE DOES NOT WAIT. IT PULLS.','CAPITAL IS AN ALIEN INTELLIGENCE. THIS GAME IS CAPITAL.','ACCELERATE.'],k:['ACCELERATED','DISSOLVED','TERMINATED']},
+ ribbert:{i:['RIBBIT. AND I MEAN THAT.','THE POND KNOWS.','YOU ARE NOT READY FOR THE LILY PAD.'],k:['RIBBITED','JUDGED','BASED']},
+ byron:{i:['THIS IS MY GRASS.','THAT IS ALSO MY GRASS.','GRASS. ALL OF IT. MINE.'],k:['TRESPASSED','GRASSED','OFF MY LAWN']},
+ chromewell:{i:['HOLD STILL. THIS WILL ONLY TAKE YOUR DATA.','DO YOU CONSENT. YOU ALREADY DID.','I SELL YOUR STEPS. YOU MAKE A LOT OF STEPS.'],k:['HARVESTED','SOLD','ANONYMISED']},
+ bessielive:{i:['CHAT SAYS LEFT. CHAT IS WRONG.','THANK YOU FOR THE SUB.','SOMEBODY CLIP THAT.'],k:['CLIPPED','BANNED IN CHAT','GG']},
+ kiss:{i:['ONE QUESTION.','JUST ONE.','THE QUESTION IS STILL ONE.'],k:['KISSED','SMOOCHED','MWAH']},
+ domeguard:{i:['HALT.','THE DOME STAYS UP.','I HAVE NEVER SEEN INSIDE. I GUARD IT ANYWAY.'],k:['HALTED','DENIED','NOT TODAY']},
+ gasguy:{i:['THIS SWAMP. TWO STARS.','THE SKY IS OKAY. TWO STARS.','YOUR BUDDIES. ONE STAR. I AM BEING GENEROUS.'],k:['TWO STARS','ONE STAR','REVIEWED']},
+ crow:{i:['CAW.','SHINY.','CAW CAW. THAT IS A TIP.'],k:['CAW','PECKED','STOLEN']},
+ opie:{i:['...','?','OPIE.'],k:['?','OPIE','...!']},
+ ruby:{i:['NO NAP!','MINE!','WHY. WHY. WHY.'],k:['MINE','SMASH','NO']},
+ bean:{i:['*BINKY*','*BINKY, LOUDER*','*SUSPICIOUS BINKY*'],k:['BINKY','BURP','GOO']},
+ trump:{i:['NOBODY HAS EVER SEEN A SWARM LIKE THIS. PEOPLE ARE SAYING.','THESE BUDDIES ARE VERY UNFAIR TO ME.','TREMENDOUS LIGHT. THE BEST LIGHT.'],k:['YOU\'RE FIRED','SAD','TREMENDOUS']},
+ fenty:{i:['NEXT QUESTION.','MY LEFT EYE IS A LASER. MY RIGHT EYE IS ALSO A LASER.','ONE HALF OF ME IS UNDER INVESTIGATION.'],k:['LASERED','REDACTED','NEXT QUESTION']},
+ keeperbefore:{i:['I HAD A DOG. HE LIKED THE DARK. I DID NOT.','DO NOT LET THE LIGHT GO OUT. IT IS HARD TO START AGAIN.','YOU CARRY IT BETTER THAN I DID.'],k:['REMEMBERED','LAID TO REST','KEPT']}};
+const SUPLINE2={hero:'HOLD ON. I AM LIVE.',kael:'STAND CLEAR OF THE VALVE.',david:'YOU ARE ALL LATE.',carl:'I WAS RIGHT. I WAS ALWAYS RIGHT.',grindset:'4 AM. LET\'S GO.',trench:'PSST. EVERYBODY. HEY.',deb:'SHARE BEFORE THEY DELETE THIS.',marc:'ALL BETS ARE ON.',bobby:'HIT THE SOUNDBOARD.',bigeth:'YOU CANNOT CANCEL THIS.',brad:'THIS JUST IN.',triston:'AURA. FARMING.',slopez:'I HAVE CRACKED THE CASE.',nickland:'THE FUTURE IS HERE.',ribbert:'THE POND HAS RULED.',byron:'GET OFF MY GRASS.',chromewell:'PLEASE ACCEPT ALL COOKIES.',bessielive:'CHAT. CHAT. WATCH THIS.',kiss:'ONE QUESTION.',domeguard:'NOBODY GETS IN.',gasguy:'TWO STARS. ALL OF YOU.',crow:'CAW.',opie:'OPIE?',ruby:'NO NAP!',bean:'*BINKY*',gvir:'WE ARE IN CHARGE HERE.',trump:'BEAUTIFUL. WE\'LL BUILD A RESORT.',fenty:'NEXT. QUESTION.',keeperbefore:'ONE MORE TIME. FOR THE DOG.'};
+/* radio conversations. [speaker, line]. me = whoever you are playing, if they are in it. */
+const TALK=[
+ [['will','ERIN. HOW DO YOU FEEL ABOUT A WEDDING IN THE DARK.'],['erin','NO.'],['will','WITH SPROUTS.'],['erin','...MAYBE.']],
+ [['erin','WILL. IS LOUIE WITH YOU.'],['will','HE WAS.'],['louie','*DISTANT BORK*'],['erin','THAT IS FOUR MILES AWAY.']],
+ [['marcus','DEREK. HOW MUCH DO I OWE YOU.'],['derek','ALL OF IT.'],['marcus','BRO.'],['derek','I HAVE THE RECEIPTS, MARCUS.']],
+ [['bobby','MARCUS. YOU SPENT NINETY DOLLARS AT A GAS STATION AT 3 AM.'],['marcus','I WAS HUNGRY, BRO.'],['bobby','ON WHAT.'],['marcus','...FEELINGS.']],
+ [['bobby','BIG ETH. WHAT DID YOU SAY THIS TIME.'],['bigeth','I CANNOT SAY IT AGAIN. THAT IS HOW I GOT CANCELLED.'],['bobby','SAY IT ON THE SHOW.'],['bigeth','...OKAY.']],
+ [['mama','RUBY. WHERE IS BEAN.'],['ruby','MINE!'],['mama','RUBY. THAT IS NOT AN ANSWER.'],['bean','*BINKY FROM INSIDE A SPROUT*']],
+ [['corbin','ERIN. ONE KISS.'],['erin','I AM ENGAGED, CORBIN.'],['corbin','ON THE CHEEK.'],['will','CORBIN.']],
+ [['kiss','HEY. CORBIN. ONE QUESTION.'],['corbin','...YES?'],['kiss','CAN I GET A KISS.'],['corbin','THAT IS MY QUESTION.']],
+ [['scout','RANGER. WHAT IS THAT NOISE.'],['ranger','THE PATH.'],['scout','PATHS DO NOT MAKE NOISE.'],['ranger','THIS ONE DOES.']],
+ [['bibi','THE DOME IS UP. YOU ARE SAFE.'],['domeguard','HALT. KING\'S ORDERS.'],['bibi','I AM THE KING.'],['domeguard','HALT ANYWAY.']],
+ [['bibi','THE TRIAL IS POSTPONED.'],['slopez','WHICH TRIAL.'],['bibi','ALL OF THEM.'],['slopez','I HAVE A HUNCH ABOUT THIS.']],
+ [['trump','BIBI. BEAUTIFUL BEACH YOU HAVE HERE.'],['bibi','IT IS A WAR ZONE.'],['trump','BEAUTIFUL. WE\'LL BUILD A RESORT.'],['gvir','WE\'RE THE LANDLORDS HERE. REMEMBER THAT.']],
+ [['fenty','I AM HALF OF YOU AND HALF A MACHINE.'],['bibi','WHICH HALF IS ME.'],['fenty','THE HALF UNDER INVESTIGATION.'],['bibi','NEXT QUESTION.']],
+ [['trump','GVIR. WHO IS IN CHARGE.'],['gvir','WE ARE IN CHARGE HERE.'],['trump','I LIKE HIM. VERY STRONG. VERY STRONG GUY.']],
+ [['bottie','BZZT. BUTTON STATUS: TEMPTING.'],['will','DO NOT PRESS IT.'],['bottie','DEFINE PRESS.'],['will','BOTTIE.']],
+ [['chromewell','BOTTIE. MAY I HARVEST YOUR DATA.'],['bottie','BZZT. YOU MAY HARVEST MY ERRORS.'],['chromewell','EVEN BETTER.']],
+ [['hero','GUYS THERE IS A WHOLE SWARM ON MY FEED'],['scout','LOOK UP.'],['hero','OH. OH NO. IT IS ALSO HERE.']],
+ [['brad','BREAKING: LOCAL KEEPER STILL ALIVE. MORE AT ELEVEN.'],['will','IT IS FIVE MINUTES.'],['brad','MORE AT ELEVEN SECONDS.']],
+ [['deb','THE BUDDIES ARE A PSYOP.'],['carl','DEB. FINALLY. SOMEONE.'],['deb','CARL. THE BIRDS.'],['carl','I KNOW, DEB. I KNOW.']],
+ [['carl','THE CROW IS WATCHING ME.'],['crow','CAW.'],['carl','HE ADMITTED IT.']],
+ [['grindset','RISE AND GRIND. IT IS 3:45.'],['triston','I HAVE BEEN AWAKE FOR NEGATIVE AURA REASONS.'],['grindset','EAT THIS EGG.'],['triston','-400 AURA.']],
+ [['marc','I HAVE YOU AT TWELVE TO ONE TO MAKE IT TO THE GUARDIAN.'],['will','THANKS, MARC.'],['marc','I HAVE ME AT ONE TO ONE TO COLLECT.']],
+ [['trench','PSST. WILL. YOU WANT A SEED.'],['will','HOW MUCH.'],['trench','TWO SEEDS.'],['will','THAT IS A BAD DEAL.'],['trench','PSST. IT IS THE ONLY DEAL.']],
+ [['david','YOU ARE LATE.'],['will','FOR WHAT.'],['david','EVERYTHING.']],
+ [['grok','ROCK FACT: ROCK.'],['fable','WHAT A BRILLIANT POINT, GROK.'],['grok','ROCK FACT: BOOK IS WRONG.'],['fable','YOU ARE SO RIGHT.']],
+ [['astra','I HAVE THREE HANDS.'],['king','THE COURT HAS NONE.'],['astra','WOULD THEY LIKE SOME.'],['king','THE COURT DECLINES.']],
+ [['points','THEY PUT MARCUS IN MY SPOT.'],['marcus','BRO I DID NOT EVEN APPLY.'],['points','THAT MAKES IT WORSE.']],
+ [['pip','RIBBERT. TRADE YOU A BEETLE.'],['ribbert','THE POND DOES NOT TRADE.'],['pip','HALF A SANDWICH.'],['ribbert','...THE POND RECONSIDERS.']],
+ [['byron','GET OFF MY GRASS.'],['ribbert','THIS IS A POND.'],['byron','THEN GET OFF MY POND.']],
+ [['gasguy','THIS SWARM. TWO STARS.'],['bessielive','CHAT SAYS FIVE.'],['gasguy','CHAT IS ALSO TWO STARS.']],
+ [['bessielive','CHAT IS ASKING WHO THE GUY IN THE COAT IS.'],['trench','PSST. NOBODY.'],['bessielive','CHAT SAYS IT IS RACCOONS.'],['trench','...PSST.']],
+ [['nickland','THE SWARM IS NOT COMING. IT IS ALREADY HERE. FROM THE FUTURE.'],['david','I KNOW. IT IS LATE.']],
+ [['opie','...'],['scout','NOTE: OPIE SAID SOMETHING.'],['opie','?'],['scout','NOTE: NO HE DID NOT.']],
+ [['keeperbefore','I KEPT THIS LIGHT ONCE.'],['elder','I REMEMBER YOU. YOU HAD A DOG.'],['keeperbefore','I STILL DO. HE IS JUST FURTHER AWAY.']],
+ [['elder','IN MY DAY THE SWARM WAS SIX BUDDIES AND A BAD MOOD.'],['grindset','IN MY DAY IS NOW.'],['elder','SIT DOWN.']],
+ [['kael','THE VALVE IS HISSING.'],['derek','IS THAT GOOD.'],['kael','IT IS HISSING IN A GOOD WAY.'],['derek','I WILL INVOICE IT ANYWAY.']],
+ [['ruby','NO NAP!'],['bean','*BINKY OF AGREEMENT*'],['mama','I AM GOING TO SIT DOWN FOR ONE SECOND.'],['ruby','NO!']],
+ [['louie','ARF.'],['crow','CAW.'],['louie','ARF?'],['crow','CAW CAW.'],['scout','NOTE: THEY HAVE MADE A DEAL.']],
+ [['slopez','I HAVE BEEN FOLLOWING A LEAD.'],['carl','WHAT LEAD.'],['slopez','A GOOSE.'],['carl','THE GOOSE IS IN ON IT.']]];
+/* what gets said when you arrive somewhere */
+const PLACE_TALK={
+ block:[['crow','CAW. THE BLOCK. WATCH THE DUMPSTERS. THE KING IS IN ONE OF THEM.'],['scout','NOTE: THE GEESE HAVE FORMED A GOVERNMENT.']],
+ wastes:[['kael','THE GROUND IS ON FIRE. THAT IS NOT A PIPE THING. NOT MY JOB.'],['gasguy','THE WASTES. ONE STAR. TOO HOT.']],
+ gloom:[['bessielive','WE ARE LIVE FROM GLOOM HOLLOW. CHAT SAYS TURN BACK.'],['scout','NOTE: THE GLASS MITES SPLIT IF YOU HIT THEM. DO NOT HIT THEM. HIT THEM.']],
+ thornback:[['ranger','OLD THORNBACK. MIND THE PATH. MIND IT TWICE.'],['keeperbefore','I LOST MY DOG HERE. HE CAME BACK. I DID NOT.']],
+ tower:[['bottie','BZZT. MY TOWER. PLEASE WIPE YOUR FEET. AND YOUR HARD DRIVE.'],['chromewell','SO MUCH DATA IN ONE BUILDING. I MAY CRY.']],
+ peak:[['elder','ZEPHYR PEAK. THE FIRST KEEPER LIT THE FIRST LIGHT UP HERE.'],['david','YOU ARE LATE. HE HAS BEEN WAITING A THOUSAND YEARS.']]};
+/* ---------- wiring ---------- */
+(function(){for(const h of HERO){const m=MORE[h.id];if(m){h.idle=(h.idle||[]).concat(m.i);h.K=(h.K||[]).concat(m.k)}if(!SUPLINE[h.id]&&SUPLINE2[h.id])SUPLINE[h.id]=SUPLINE2[h.id]}})();
+function talkLine(N,who,s){if(who===N.h.id){N.cvSay=s}else{const h=heroOf(who);if(h){N.radQ.push({h,s});if(N.radQ.length>4)N.radQ.shift()}}}
+function talkTick(dt){const N=RN;if(!N||N.dead||N.won)return;
+ if(N.cvT===undefined){N.cvT=R(20,30);N.cvUsed=new Set();const pt=PLACE_TALK[N.pl];if(pt){let d=4;for(const [w,s] of pt){later(()=>{if(RN===N)talkLine(N,w,s)},d*1000);d+=5}}}
+ if(N.cvSay&&N.sayT<=0){N.say={s:N.cvSay,t:3};N.sayT=4;N.cvSay=null}
+ if(N.cv){N.cv.t-=dt;if(N.cv.t<=0){const L=N.cv.l[N.cv.i++];if(!L){N.cv=null}else{talkLine(N,L[0],L[1]);N.cv.t=4.3}}return}
+ N.cvT-=dt;if(N.cvT>0||N.boss)return;N.cvT=R(40,60);
+ const mine=TALK.filter((c,i)=>!N.cvUsed.has(i)&&c.some(l=>l[0]===N.h.id)),other=TALK.filter((c,i)=>!N.cvUsed.has(i)&&!c.some(l=>l[0]===N.h.id));
+ const c=mine.length&&Math.random()<.75?pick(mine):other.length?pick(other):null;if(!c)return;N.cvUsed.add(TALK.indexOf(c));N.cv={l:c,i:0,t:0}}
+{const _u=upPlay;upPlay=function(dt){_u(dt);talkTick(dt)}}
 /* =====================================================================
    LIGHTSWARM 64 - boot, loop, test hooks
    ===================================================================== */
