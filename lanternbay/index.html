@@ -3633,7 +3633,7 @@ function drawHud(){hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);co
   MENU.forEach((m,i)=>{const on=i===G.sel,y=42+i*19.5;if(on){panel(cx-120,y-1,240,18,'#3a2a68','#ffd94d')}ctext(m[0],y,3,on?'#ffffff':'#a8a0c0')});ctext(MENU[G.sel][1],262,2,'#ffd94d');ctext(gp('{a} CHOOSE · {b} PLAYERS AND PROFILES'),282,1,'#a8a0c0');for(let i=0;i<2;i++){const s=G.seat[i];if(s.dev)text((i?'P2  ':'P1  ')+pfName(s.pf)+'  ·  '+s.dev.label,i?VW-6:6,4,1,PCOL[i],undefined,i?'right':'left')}}
  else if(S==='who')drawWho();
  else if(S==='how')drawHow();
- else if(S==='opt'){r('rgba(8,4,16,.6)',0,0,VW,VH);ctext('OPTIONS',20,5,'#ffd94d');OPTS.forEach((o,i)=>{const on=i===G.sel,y=46+i*17.6,v=SET[o[1]];if(on)panel(cx-170,y-2,340,16,'#3a2a68','#ffd94d');text(o[0],cx-160,y,2,on?'#fff':'#a8a0c0');
+ else if(S==='opt'){r('rgba(8,4,16,.6)',0,0,VW,VH);ctext('OPTIONS',10,5,'#ffd94d');OPTS.forEach((o,i)=>{const on=i===G.sel,y=46+i*17.6,v=SET[o[1]];if(on)panel(cx-170,y-2,340,16,'#3a2a68','#ffd94d');text(o[0],cx-160,y,2,on?'#fff':'#a8a0c0');
    const s=o[1]==='cpu'?v+'  '+CPUN[v]:o[1]==='timer'?(v?v+' SECONDS':'OFF'):o[1]==='hc1'||o[1]==='hc2'?v+'%':o[1]==='prompts'?(v?'MATCH THE DEVICE':'XBOX'):o[3]===1?(v?'ON':'OFF'):o[3]===10?(v?'|'.repeat(v):'OFF'):String(v);rtext(s,cx+160,y,2,on?'#ffd94d':'#e8e4f5')});ctext(gp('LEFT / RIGHT CHANGE · {b} BACK'),284,1,'#a8a0c0')}
  else if(S==='rec')drawRec();
  else if(S==='select')drawSelect();
