@@ -343,6 +343,18 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 #title:not(.chapters-open) #chapters,#title:not(.chapters-open) #tchapBack{display:none}
 #title.chapters-open #tmenu,#title.chapters-open #tblurb,#title.chapters-open #tconfirm{display:none}
 #title.confirming #tmenu{display:none}
+/* atmosphere: place cards, the letterbox, and the quiet */
+#roomCard{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:22vh;z-index:24;pointer-events:none;opacity:0;padding-left:14px;border-left:2px solid var(--lantern,#f0a63c)}
+#roomCard b{display:block;font:700 clamp(18px,2.6vw,28px)/1.1 var(--sign,sans-serif);letter-spacing:.22em;text-transform:uppercase;color:var(--cream,#eee);text-shadow:0 2px 10px #000}
+#roomCard span{display:block;margin-top:5px;font:500 clamp(10px,1.2vw,12px) var(--mono,monospace);letter-spacing:.2em;text-transform:uppercase;color:#b9c0c6;text-shadow:0 1px 6px #000}
+#roomCard.on{animation:roomCard 5s ease both}
+@keyframes roomCard{0%{opacity:0;transform:translateX(-14px)}12%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:23;pointer-events:none;transition:height .7s ease}
+body::before{top:0}body::after{bottom:0}
+body.cutting::before,body.cutting::after{height:8.5vh}
+#hp,#count,#obj,#haul,#fuel{transition:opacity 1.6s ease}
+body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #fuel{opacity:.12}
+@media (prefers-reduced-motion:reduce){#roomCard.on{animation-duration:.01s;opacity:1}}
 /* onboarding: the first-run controls card, and the controller prompt on the title */
 #onboard{z-index:40}
 #onboard .obgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;max-width:640px;width:100%;margin-top:18px;text-align:left}
@@ -661,7 +673,7 @@ function postInit() {
       gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
   // composite: bloom, location grade, hurt warp and fringing, acid at the edges, low-health drain, vignette, grain
   POST.comp = postMat(`#include <packing>
-    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform vec2 opx; uniform float ink; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
+    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform vec2 opx; uniform float ink; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn, tone; uniform vec3 grade; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv, cc = uv - .5; float r2 = dot(cc, cc);
@@ -682,6 +694,7 @@ function postInit() {
         col = mix(col, vec3(.05, .04, .045), smoothstep(.02, .055, e) * ink * .9 * (1. - smoothstep(60., 180., z))); }
       col += texture2D(bl, uv).rgb * str * bloomOn;
       col *= grade;
+      { float l0 = dot(col, vec3(.2126, .7152, .0722)); col *= mix(vec3(1.), mix(vec3(.86, .97, 1.12), vec3(1.09, 1.0, .86), smoothstep(.06, .55, l0)), tone); } // the signature split: cool shadows, warm lights
       float l = dot(col, vec3(.2126, .7152, .0722));
       col = mix(vec3(l), col, sat * (1. - low * .7));
       col = mix(col, col * vec3(1.15, 1.3, .35) + vec3(.02, .03, 0.), acid * smoothstep(.04, .32, r2));
@@ -691,7 +704,7 @@ function postInit() {
       gl_FragColor = vec4(max(col, 0.), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { t: { value: null }, bl: { value: null }, opx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, ink: { value: TOON.on ? 1 : 0 }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
+    }`, { t: { value: null }, bl: { value: null }, opx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, ink: { value: TOON.on ? 1 : 0 }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, tone: { value: .75 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
   POST.comp.toneMapped = true;
   postResize();
 }
@@ -2170,6 +2183,28 @@ function voiceTick() { const p = player; if (G.phase !== 'play') return;
   else if (VOICE.wasLow && p.hp > 62) { VOICE.wasLow = false; bark('recover'); }
   if (typeof MANNER !== 'undefined' && MANNER.still > 40 && !VOICE.idleSaid && !TG && (!G.enc || G.enc.done)) { VOICE.idleSaid = bark(HB && Math.random() < .5 ? 'harbor' : 'idle'); }
 }
+// ---------------------------------------------------------------- the look and feel that is The Quiet Between's own
+// Amber lamps in cold steel: the grade splits every frame into cool shadows and warm lights (the post chain's `tone`).
+// Places announce themselves once, quietly, in the corner: a rule, a name, and where it is.
+// Story moments close the frame to a letterbox.
+// And the quiet itself: stand still for a while, out of a fight, and the instruments fade until there's only her and the room.
+const ATMO_WHERE = () => OX ? 'The Patient Ox · ore hauler' : TG ? 'The Second Opinion · salvage tug' : HB ? 'Harbor · the surface' : MW ? 'Lowmarket · Meridian' : BH ? 'The forward cap · Meridian' : ST ? 'Meridian' : MF ? 'The Floor · Meridian' : '';
+const ATMO_UI = { seen: {}, last: '', t: 0, quiet: 0 };
+function feelTick(dt) {
+  if (G.phase !== 'play') { document.body.classList.remove('cutting', 'quiet'); return; }
+  // letterbox for story moments
+  document.body.classList.toggle('cutting', !!G.cut);
+  // a place card, the first time she walks into a named room
+  const key = roomKey(player.x, player.z), r = ROOMS[key];
+  if (r && r.name && key !== ATMO_UI.last && !ATMO_UI.seen[key] && !G.cut) { ATMO_UI.seen[key] = 1;
+    let el = $('roomCard'); if (!el) { el = document.createElement('div'); el.id = 'roomCard'; document.body.appendChild(el); }
+    el.innerHTML = `<b></b><span></span>`; el.firstChild.textContent = r.name; el.lastChild.textContent = ATMO_WHERE(); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+  if (key) ATMO_UI.last = key;
+  // the quiet: still, safe, nobody speaking for six seconds
+  const still = typeof MANNER !== 'undefined' && MANNER.still > 6 && (!G.enc || G.enc.done) && !queue.length && !capCur && !G.paused && !G.panelOpen;
+  document.body.classList.toggle('quiet', !!still);
+}
+setTimeout(() => TICKS.push(feelTick), 0);
 // ---------------------------------------------------------------- input
 const keys = {}; const pressed = new Set();
 addEventListener('keydown', e => {
@@ -4628,7 +4663,8 @@ function updatePlayer(dt) {
 // A layer over the pose the game has already chosen (idle, walk, fight), blended on top just before it's applied.
 // Nothing here changes what she can do; it's who she is while she does it.
 //   standing still   fidgets, one at a time: her father's check (hand to the clip at her hip), a rolled shoulder, arms
-//                    folded with her weight on one hip, a slow look round the room, knuckles rubbed after a fight
+//                    folded with her weight on one hip, a slow look round the room, knuckles rubbed after a fight,
+//                    hands on her hips, the filter gauge on her wrist, a hand to her neck, weight onto the other leg
 //   someone speaks   she turns her head to them and listens, weight shifted, chin a little down
 //   a radio voice    two fingers to her ear, head tipped, eyes off to one side
 //   she speaks       her hands talk: small, clipped gestures, a nod on the stress. She's from the Vaults; she talks with her hands
@@ -4647,8 +4683,13 @@ const FIDGETS = {
   fold(t, k) { return { lArm: [-.3, -1.2, .05], rArm: [-.3, 1.2, -.05], lFore: [-1.6, 0, 0], rFore: [-1.7, 0, 0], spine: [-.03, 0, .06], head: [.04, Math.sin(t * .5) * .12, -.05], lLeg: [0, 0, .09], rLeg: [.05, 0, -.02], rKnee: [.16, 0, 0], crouch: .012, lGrip: [.4, .1, .4], rGrip: [.4, .1, .4] }; },
   look(t, k) { const a = Math.sin(k * Math.PI * 2) * .75; return { head: [-.06, a, 0], spine: [0, a * .22, 0], chest: [0, a * .15, 0] }; },
   knuckles(t, k) { const r = Math.sin(t * 7) * .08; return { lArm: [-.42, 0, -.3], rArm: [-.4, 0, .32], lFore: [-1.45, 0, 0], rFore: [-1.5 + r, 0, 0], rWrist: [.1, r * 3, .2], head: [.28, .05, 0], spine: [.08, 0, 0], lGrip: [.9, .1, .9], rGrip: [.3, .3, .3] }; },
+  hips(t, k) { const sw = Math.sin(t * .6) * .03; return { lArm: [.3, 0, .7], rArm: [.3, 0, -.7], lFore: [-1.3, 0, -1.2], rFore: [-1.3, 0, 1.2], spine: [-.05, 0, sw], chest: [-.04, 0, 0], head: [-.05, Math.sin(k * Math.PI * 2) * .3, 0], lLeg: [0, 0, .06], rLeg: [0, 0, -.06] }; }, /* hands on her hips, taking the room in */
+  gauge(t, k) { const tap = Math.max(0, Math.sin(k * Math.PI * 8)) * (k > .3 && k < .7 ? .12 : 0); /* the filter gauge on her left wrist: look, tap it twice, believe it */
+    return { lArm: [-.5, 0, -.25], lFore: [-1.7, 0, 0], lWrist: [0, .6, 0], head: [.35, .2, 0], spine: [.05, 0, 0], rArm: [-.45, 0, .35], rFore: [-1.6 - tap, 0, 0], rGrip: [.2, .6, .7] }; },
+  neck(t, k) { const r = Math.sin(t * 3.2) * .07; return { lArm: [-.35, 0, .3], lFore: [-2.6 + r, 0, 0], lWrist: [.2, 0, r * 2], head: [.26, .1 + r * .6, -.12], spine: [.04, 0, -.03], lGrip: [.5, .2, .5] }; }, /* a hand to the back of her neck, head rolled into it */
+  settle(t, k) { const s = Math.sin(k * Math.PI); return { spine: [0, 0, .07 * s], chest: [0, 0, -.03 * s], lLeg: [0, 0, .1 * s], rLeg: [.06 * s, 0, 0], rKnee: [.2 * s, 0, 0], head: [0, 0, -.05 * s], crouch: .015 * s }; }, /* weight onto the other leg */
 };
-const FID_LEN = { line: 2.6, shoulder: 2.2, fold: 6.5, look: 3.2, knuckles: 2.8 };
+const FID_LEN = { line: 2.6, shoulder: 2.2, fold: 6.5, look: 3.2, knuckles: 2.8, hips: 5.5, gauge: 3.4, neck: 3, settle: 4 };
 function mannerSpeaker() { // who's talking, and where they are, if they're in the room
   if (typeof capCur === 'undefined' || !capCur) return null; const who = capCur.who || '';
   if (!who) return { inner: true }; const radio = /~$/.test(who), name = who.replace(/[~!]$/, '');
@@ -4664,7 +4705,7 @@ function tenderManner(tgt, p, dt, s) { // s: { free, inCombat, moving, m }
   const want = { self: sp && sp.self && calm ? 1 : 0, listen: sp && sp.other && calm ? 1 : 0, radio: sp && sp.radio && calm && still ? 1 : 0, inner: sp && sp.inner && calm && still ? 1 : 0, hurt: p.hp < 34 && p.state !== 'down' ? 1 : 0, fid: 0 };
   // ---- fidgets: only when she's been standing a while and nobody's talking
   if (still && !sp && M_.still > 2.5) { M_.next -= dt;
-    if (!M_.fid && M_.next <= 0) { const pool = ['line', 'shoulder', 'look', 'fold', 'look', 'line']; if (G.t - M_.lineT < 20) pool.push('knuckles', 'knuckles');
+    if (!M_.fid && M_.next <= 0) { const pool = ['line', 'shoulder', 'look', 'fold', 'settle', 'hips', 'neck', 'settle', 'look']; pool.push('gauge'); if (HB) pool.push('gauge', 'gauge'); /* on the surface the filter is the clock */ if (M_.still > 40) pool.push('fold', 'hips', 'neck'); /* a long wait wears on her */ if (G.t - M_.lineT < 20) pool.push('knuckles', 'knuckles');
       let k = pool[(Math.random() * pool.length) | 0]; if (M_.forceLine) { k = 'line'; M_.forceLine = false; } else if (k === M_.lastFid) k = pool[(pool.indexOf(k) + 1) % pool.length]; M_.fid = { k, t: 0 }; M_.lastFid = k; } }
   if (M_.fid && (!still || sp)) M_.fid.t = Math.max(M_.fid.t, FID_LEN[M_.fid.k] - .35); // cut it short, gracefully
   if (M_.fid) { M_.fid.t += dt; const L = FID_LEN[M_.fid.k], k = M_.fid.t / L; if (k >= 1) { M_.fid = null; M_.next = 3.5 + Math.random() * 5; } else want.fid = Math.min(1, k * 5) * Math.min(1, (1 - k) * 5); }
@@ -6355,9 +6396,37 @@ const LOOKS_AT = {
   depot: [[-8.4, -6, 'The League mark', 'A ring with a line through it, painted by hand. It means "we hold the line": the Outworks line, out past the hull, where nobody votes and everybody works.', 'outworks'],
     [7.6, -10, 'A notice board', 'Shift rotas, a list of the dead from the last mine collapse, a recipe for something called rock soup. The list of the dead is longer than the recipe.', 'classes']],
 };
+// the things themselves: each lore point on the Ox is an object somebody left, not only a glow in the air
+const lorePlane = (w, h, tex, x, y, z, ry, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .9, metalness: 0, transparent: true })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); level.add(m); return m; };
+const LORE_PROPS = {
+  'The boarding seal': () => { const r = new THREE.Mesh(new THREE.TorusGeometry(.55, .05, 6, 8), M.stripCold); r.position.set(2.17, 1.4, -1.6); r.rotation.y = Math.PI / 2; level.add(r); box(.04, .9, .9, M.dark, 2.18, 1.4, -1.6, level); },
+  'The Ox\'s shift board': () => lorePlane(.9, .7, canvasTex(256, 200, (g, w, h) => { g.fillStyle = '#1c2422'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6a5a40'; g.lineWidth = 8; g.strokeRect(0, 0, w, h);
+    g.fillStyle = '#d8d4c4'; g.font = 'bold 16px monospace'; g.fillText('WATCH      OWED  PAID', 14, 30); g.font = '15px monospace';
+    [['HALE', '212', '140'], ['ODUYA', '198', '151'], ['PRICE', '240', '160'], ['SORENSEN', '175', '120'], ['COOK', '260', '144']].forEach(([n, o, pd], i) => { g.fillText(n.padEnd(10) + o.padEnd(6) + pd, 14, 62 + i * 26); });
+    g.strokeStyle = 'rgba(216,212,196,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(10, 38); g.lineTo(w - 10, 38); g.stroke(); }, false), -1.27, 1.55, -6.2, Math.PI / 2),
+  'An ore tally plate': () => lorePlane(1.1, .55, canvasTex(320, 160, (g, w, h) => { g.fillStyle = '#6f7378'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2c2e'; for (const [x, y] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+    g.font = 'bold 22px monospace'; g.fillText('9 000 TONNES', 26, 50); g.font = '15px monospace'; g.fillText('OUTWORKS No.3 PIT', 26, 84); g.fillText('CONSIGNED: MERIDIAN', 26, 108); g.fillText('FOUNDRIES', 26, 130); }, false), 3, 1.5, -12.04, Math.PI),
+  'Scratches on the bulkhead': () => lorePlane(.9, .8, canvasTex(256, 228, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(225,225,215,.85)'; g.lineWidth = 3; g.lineCap = 'round';
+    g.font = 'bold 44px sans-serif'; g.strokeText('NO VOTE', 22, 52);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 16 + c * 38, y = 80 + r * 36; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x + i * 6, y); g.lineTo(x + i * 6 + 1, y + 24); g.stroke(); } if (r < 3 || c < 3) { g.beginPath(); g.moveTo(x - 4, y + 20); g.lineTo(x + 24, y + 4); g.stroke(); } } }, false), -1.27, 1.4, -28.6, Math.PI / 2),
+  'A rigger\'s bedroll': () => { box(1.7, .1, .65, mat(null, 0x4a4a3a, .95, 0), -5.6, .05, -31.4, level); const roll = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .6, 10), mat(null, 0x5a5444, .95, 0)); roll.rotation.x = Math.PI / 2; roll.position.set(-6.25, .14, -31.4); level.add(roll);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .2, 8), mat(null, 0x8a8d92, .4, .8)); fl.position.set(-5, .1, -30.9); level.add(fl);
+    lorePlane(.42, .34, canvasTex(160, 128, (g, w, h) => { g.fillStyle = '#e8e2d0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a4a6a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 96); g.lineTo(w, 96); g.stroke();
+      for (const x of [26, 70, 118]) { g.strokeStyle = '#5a4a3a'; g.beginPath(); g.moveTo(x, 96); g.lineTo(x, 40); g.stroke(); g.fillStyle = '#e8a030'; g.beginPath(); g.arc(x, 34, 9, 0, 7); g.fill(); }
+      g.fillStyle = '#b03a2a'; g.font = 'bold 44px sans-serif'; g.fillText('8', 124, 86); g.strokeStyle = '#2a2a2a'; g.lineWidth = 2; g.beginPath(); g.arc(44, 84, 7, 0, 7); g.moveTo(44, 91); g.lineTo(44, 96); g.stroke(); }, false), -6.46, 1.05, -31.6, Math.PI / 2); },
+  'The galley table': () => { box(1.8, .06, .8, mat(null, 0x6a5a48, .8, .1), -10, .74, -17.4, level); for (const [x, z] of [[-.8, -.3], [.8, -.3], [-.8, .3], [.8, .3]]) box(.06, .74, .06, M.beam, -10 + x, .37, -17.4 + z, level);
+    blockers.push({ x0: -10.9, x1: -9.1, z0: -17.8, z1: -17 }); for (const [x, z] of [[-.6, -.2], [-.2, .15], [.25, -.18], [.6, .2], [0, -.25]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .035, .08, 8), mat(null, 0xd8d2c4, .6, 0)); c.position.set(-10 + x, .81, -17.4 + z); level.add(c); } },
+  'The cook\'s watch log': () => { box(.9, .04, .26, mat(null, 0x6a5a48, .8, .1), -9.6, 1.2, -12.76, level); box(.2, .05, .28, mat(null, 0x5a2a22, .8, 0), -9.6, 1.25, -12.78, level).rotation.y = .25; box(.16, .2, .14, mat(null, 0x8a8d92, .4, .7), -9.2, 1.32, -12.76, level); },
+  'The governor housing': () => { box(.3, .5, .6, M.dark, -7.33, 1.2, -48, level); box(.06, .3, .36, mat(null, 0xd0d4d8, .2, .95), -7.16, 1.2, -48, level); for (const dz of [-.22, .22]) box(.05, .05, .05, mat(null, 0xd0d4d8, .2, .95), -7.14, 1.4, -48 + dz, level);
+    const cb = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .5, 5), SEAM_MAT); cb.position.set(-7.2, .78, -47.8); cb.rotation.z = .25; level.add(cb); },
+  'A note by the bridge door': () => lorePlane(.2, .26, canvasTex(100, 130, (g, w, h) => { g.fillStyle = '#e6dfc8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4a4a4a'; g.lineWidth = 1.5; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(12, 24 + i * 16); g.lineTo(w - 12 - (i === 5 ? 40 : (i * 7) % 20), 24 + i * 16); g.stroke(); }
+    g.fillStyle = '#8a8a7a'; g.fillRect(36, 0, 28, 10); }, false), 1.27, 1.55, -62, -Math.PI / 2),
+  'Her name on the hull': () => lorePlane(7, 1.5, canvasTex(512, 110, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(120,112,96,.22)'; g.font = 'bold 60px sans-serif'; g.fillText('ST  DF  T', 70, 80); g.fillStyle = 'rgba(232,226,208,.92)'; g.font = 'bold 74px sans-serif'; g.fillText('PATIENT OX', 20, 84); }, false), 44, .012, -33.5, 0, -Math.PI / 2),
+};
 function lorePoints() {
   const pts = LOOKS_AT[MISSION] || []; for (const [x, z, title, text, rec] of pts) { const id = 'lore-' + title.replace(/\W/g, '').toLowerCase();
     const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(1.6, 1.4, 1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .25 })); g.position.set(x, 1.3, z); g.scale.setScalar(.35); scene.add(g);
+    if (LORE_PROPS[title]) try { LORE_PROPS[title](); } catch (e) { console.warn('lore prop', title, e); }
     USES.push({ id, x, z, r: 1.6, label: () => `${KEY.use}: look · ${title}`, can: () => true, use: () => { flushStale(0); say(text); g.material.opacity = .08; if (rec) learn(rec); } }); }
 }
 // voices in the air: notices on Meridian, other tugs on the Harbor band, the tug's radio between drops

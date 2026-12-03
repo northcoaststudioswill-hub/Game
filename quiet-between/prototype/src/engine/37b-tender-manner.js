@@ -2,7 +2,8 @@
 // A layer over the pose the game has already chosen (idle, walk, fight), blended on top just before it's applied.
 // Nothing here changes what she can do; it's who she is while she does it.
 //   standing still   fidgets, one at a time: her father's check (hand to the clip at her hip), a rolled shoulder, arms
-//                    folded with her weight on one hip, a slow look round the room, knuckles rubbed after a fight
+//                    folded with her weight on one hip, a slow look round the room, knuckles rubbed after a fight,
+//                    hands on her hips, the filter gauge on her wrist, a hand to her neck, weight onto the other leg
 //   someone speaks   she turns her head to them and listens, weight shifted, chin a little down
 //   a radio voice    two fingers to her ear, head tipped, eyes off to one side
 //   she speaks       her hands talk: small, clipped gestures, a nod on the stress. She's from the Vaults; she talks with her hands
@@ -21,8 +22,13 @@ const FIDGETS = {
   fold(t, k) { return { lArm: [-.3, -1.2, .05], rArm: [-.3, 1.2, -.05], lFore: [-1.6, 0, 0], rFore: [-1.7, 0, 0], spine: [-.03, 0, .06], head: [.04, Math.sin(t * .5) * .12, -.05], lLeg: [0, 0, .09], rLeg: [.05, 0, -.02], rKnee: [.16, 0, 0], crouch: .012, lGrip: [.4, .1, .4], rGrip: [.4, .1, .4] }; },
   look(t, k) { const a = Math.sin(k * Math.PI * 2) * .75; return { head: [-.06, a, 0], spine: [0, a * .22, 0], chest: [0, a * .15, 0] }; },
   knuckles(t, k) { const r = Math.sin(t * 7) * .08; return { lArm: [-.42, 0, -.3], rArm: [-.4, 0, .32], lFore: [-1.45, 0, 0], rFore: [-1.5 + r, 0, 0], rWrist: [.1, r * 3, .2], head: [.28, .05, 0], spine: [.08, 0, 0], lGrip: [.9, .1, .9], rGrip: [.3, .3, .3] }; },
+  hips(t, k) { const sw = Math.sin(t * .6) * .03; return { lArm: [.3, 0, .7], rArm: [.3, 0, -.7], lFore: [-1.3, 0, -1.2], rFore: [-1.3, 0, 1.2], spine: [-.05, 0, sw], chest: [-.04, 0, 0], head: [-.05, Math.sin(k * Math.PI * 2) * .3, 0], lLeg: [0, 0, .06], rLeg: [0, 0, -.06] }; }, /* hands on her hips, taking the room in */
+  gauge(t, k) { const tap = Math.max(0, Math.sin(k * Math.PI * 8)) * (k > .3 && k < .7 ? .12 : 0); /* the filter gauge on her left wrist: look, tap it twice, believe it */
+    return { lArm: [-.5, 0, -.25], lFore: [-1.7, 0, 0], lWrist: [0, .6, 0], head: [.35, .2, 0], spine: [.05, 0, 0], rArm: [-.45, 0, .35], rFore: [-1.6 - tap, 0, 0], rGrip: [.2, .6, .7] }; },
+  neck(t, k) { const r = Math.sin(t * 3.2) * .07; return { lArm: [-.35, 0, .3], lFore: [-2.6 + r, 0, 0], lWrist: [.2, 0, r * 2], head: [.26, .1 + r * .6, -.12], spine: [.04, 0, -.03], lGrip: [.5, .2, .5] }; }, /* a hand to the back of her neck, head rolled into it */
+  settle(t, k) { const s = Math.sin(k * Math.PI); return { spine: [0, 0, .07 * s], chest: [0, 0, -.03 * s], lLeg: [0, 0, .1 * s], rLeg: [.06 * s, 0, 0], rKnee: [.2 * s, 0, 0], head: [0, 0, -.05 * s], crouch: .015 * s }; }, /* weight onto the other leg */
 };
-const FID_LEN = { line: 2.6, shoulder: 2.2, fold: 6.5, look: 3.2, knuckles: 2.8 };
+const FID_LEN = { line: 2.6, shoulder: 2.2, fold: 6.5, look: 3.2, knuckles: 2.8, hips: 5.5, gauge: 3.4, neck: 3, settle: 4 };
 function mannerSpeaker() { // who's talking, and where they are, if they're in the room
   if (typeof capCur === 'undefined' || !capCur) return null; const who = capCur.who || '';
   if (!who) return { inner: true }; const radio = /~$/.test(who), name = who.replace(/[~!]$/, '');
@@ -38,7 +44,7 @@ function tenderManner(tgt, p, dt, s) { // s: { free, inCombat, moving, m }
   const want = { self: sp && sp.self && calm ? 1 : 0, listen: sp && sp.other && calm ? 1 : 0, radio: sp && sp.radio && calm && still ? 1 : 0, inner: sp && sp.inner && calm && still ? 1 : 0, hurt: p.hp < 34 && p.state !== 'down' ? 1 : 0, fid: 0 };
   // ---- fidgets: only when she's been standing a while and nobody's talking
   if (still && !sp && M_.still > 2.5) { M_.next -= dt;
-    if (!M_.fid && M_.next <= 0) { const pool = ['line', 'shoulder', 'look', 'fold', 'look', 'line']; if (G.t - M_.lineT < 20) pool.push('knuckles', 'knuckles');
+    if (!M_.fid && M_.next <= 0) { const pool = ['line', 'shoulder', 'look', 'fold', 'settle', 'hips', 'neck', 'settle', 'look']; pool.push('gauge'); if (HB) pool.push('gauge', 'gauge'); /* on the surface the filter is the clock */ if (M_.still > 40) pool.push('fold', 'hips', 'neck'); /* a long wait wears on her */ if (G.t - M_.lineT < 20) pool.push('knuckles', 'knuckles');
       let k = pool[(Math.random() * pool.length) | 0]; if (M_.forceLine) { k = 'line'; M_.forceLine = false; } else if (k === M_.lastFid) k = pool[(pool.indexOf(k) + 1) % pool.length]; M_.fid = { k, t: 0 }; M_.lastFid = k; } }
   if (M_.fid && (!still || sp)) M_.fid.t = Math.max(M_.fid.t, FID_LEN[M_.fid.k] - .35); // cut it short, gracefully
   if (M_.fid) { M_.fid.t += dt; const L = FID_LEN[M_.fid.k], k = M_.fid.t / L; if (k >= 1) { M_.fid = null; M_.next = 3.5 + Math.random() * 5; } else want.fid = Math.min(1, k * 5) * Math.min(1, (1 - k) * 5); }

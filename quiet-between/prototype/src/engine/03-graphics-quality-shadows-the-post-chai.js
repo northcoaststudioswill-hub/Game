@@ -45,7 +45,7 @@ function postInit() {
       gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
   // composite: bloom, location grade, hurt warp and fringing, acid at the edges, low-health drain, vignette, grain
   POST.comp = postMat(`#include <packing>
-    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform vec2 opx; uniform float ink; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
+    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform vec2 opx; uniform float ink; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn, tone; uniform vec3 grade; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv, cc = uv - .5; float r2 = dot(cc, cc);
@@ -66,6 +66,7 @@ function postInit() {
         col = mix(col, vec3(.05, .04, .045), smoothstep(.02, .055, e) * ink * .9 * (1. - smoothstep(60., 180., z))); }
       col += texture2D(bl, uv).rgb * str * bloomOn;
       col *= grade;
+      { float l0 = dot(col, vec3(.2126, .7152, .0722)); col *= mix(vec3(1.), mix(vec3(.86, .97, 1.12), vec3(1.09, 1.0, .86), smoothstep(.06, .55, l0)), tone); } // the signature split: cool shadows, warm lights
       float l = dot(col, vec3(.2126, .7152, .0722));
       col = mix(vec3(l), col, sat * (1. - low * .7));
       col = mix(col, col * vec3(1.15, 1.3, .35) + vec3(.02, .03, 0.), acid * smoothstep(.04, .32, r2));
@@ -75,7 +76,7 @@ function postInit() {
       gl_FragColor = vec4(max(col, 0.), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { t: { value: null }, bl: { value: null }, opx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, ink: { value: TOON.on ? 1 : 0 }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
+    }`, { t: { value: null }, bl: { value: null }, opx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, ink: { value: TOON.on ? 1 : 0 }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, tone: { value: .75 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
   POST.comp.toneMapped = true;
   postResize();
 }

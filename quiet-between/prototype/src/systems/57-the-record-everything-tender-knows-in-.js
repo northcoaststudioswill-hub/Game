@@ -83,9 +83,37 @@ const LOOKS_AT = {
   depot: [[-8.4, -6, 'The League mark', 'A ring with a line through it, painted by hand. It means "we hold the line": the Outworks line, out past the hull, where nobody votes and everybody works.', 'outworks'],
     [7.6, -10, 'A notice board', 'Shift rotas, a list of the dead from the last mine collapse, a recipe for something called rock soup. The list of the dead is longer than the recipe.', 'classes']],
 };
+// the things themselves: each lore point on the Ox is an object somebody left, not only a glow in the air
+const lorePlane = (w, h, tex, x, y, z, ry, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .9, metalness: 0, transparent: true })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); level.add(m); return m; };
+const LORE_PROPS = {
+  'The boarding seal': () => { const r = new THREE.Mesh(new THREE.TorusGeometry(.55, .05, 6, 8), M.stripCold); r.position.set(2.17, 1.4, -1.6); r.rotation.y = Math.PI / 2; level.add(r); box(.04, .9, .9, M.dark, 2.18, 1.4, -1.6, level); },
+  'The Ox\'s shift board': () => lorePlane(.9, .7, canvasTex(256, 200, (g, w, h) => { g.fillStyle = '#1c2422'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6a5a40'; g.lineWidth = 8; g.strokeRect(0, 0, w, h);
+    g.fillStyle = '#d8d4c4'; g.font = 'bold 16px monospace'; g.fillText('WATCH      OWED  PAID', 14, 30); g.font = '15px monospace';
+    [['HALE', '212', '140'], ['ODUYA', '198', '151'], ['PRICE', '240', '160'], ['SORENSEN', '175', '120'], ['COOK', '260', '144']].forEach(([n, o, pd], i) => { g.fillText(n.padEnd(10) + o.padEnd(6) + pd, 14, 62 + i * 26); });
+    g.strokeStyle = 'rgba(216,212,196,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(10, 38); g.lineTo(w - 10, 38); g.stroke(); }, false), -1.27, 1.55, -6.2, Math.PI / 2),
+  'An ore tally plate': () => lorePlane(1.1, .55, canvasTex(320, 160, (g, w, h) => { g.fillStyle = '#6f7378'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2c2e'; for (const [x, y] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+    g.font = 'bold 22px monospace'; g.fillText('9 000 TONNES', 26, 50); g.font = '15px monospace'; g.fillText('OUTWORKS No.3 PIT', 26, 84); g.fillText('CONSIGNED: MERIDIAN', 26, 108); g.fillText('FOUNDRIES', 26, 130); }, false), 3, 1.5, -12.04, Math.PI),
+  'Scratches on the bulkhead': () => lorePlane(.9, .8, canvasTex(256, 228, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(225,225,215,.85)'; g.lineWidth = 3; g.lineCap = 'round';
+    g.font = 'bold 44px sans-serif'; g.strokeText('NO VOTE', 22, 52);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 16 + c * 38, y = 80 + r * 36; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x + i * 6, y); g.lineTo(x + i * 6 + 1, y + 24); g.stroke(); } if (r < 3 || c < 3) { g.beginPath(); g.moveTo(x - 4, y + 20); g.lineTo(x + 24, y + 4); g.stroke(); } } }, false), -1.27, 1.4, -28.6, Math.PI / 2),
+  'A rigger\'s bedroll': () => { box(1.7, .1, .65, mat(null, 0x4a4a3a, .95, 0), -5.6, .05, -31.4, level); const roll = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .6, 10), mat(null, 0x5a5444, .95, 0)); roll.rotation.x = Math.PI / 2; roll.position.set(-6.25, .14, -31.4); level.add(roll);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .2, 8), mat(null, 0x8a8d92, .4, .8)); fl.position.set(-5, .1, -30.9); level.add(fl);
+    lorePlane(.42, .34, canvasTex(160, 128, (g, w, h) => { g.fillStyle = '#e8e2d0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a4a6a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 96); g.lineTo(w, 96); g.stroke();
+      for (const x of [26, 70, 118]) { g.strokeStyle = '#5a4a3a'; g.beginPath(); g.moveTo(x, 96); g.lineTo(x, 40); g.stroke(); g.fillStyle = '#e8a030'; g.beginPath(); g.arc(x, 34, 9, 0, 7); g.fill(); }
+      g.fillStyle = '#b03a2a'; g.font = 'bold 44px sans-serif'; g.fillText('8', 124, 86); g.strokeStyle = '#2a2a2a'; g.lineWidth = 2; g.beginPath(); g.arc(44, 84, 7, 0, 7); g.moveTo(44, 91); g.lineTo(44, 96); g.stroke(); }, false), -6.46, 1.05, -31.6, Math.PI / 2); },
+  'The galley table': () => { box(1.8, .06, .8, mat(null, 0x6a5a48, .8, .1), -10, .74, -17.4, level); for (const [x, z] of [[-.8, -.3], [.8, -.3], [-.8, .3], [.8, .3]]) box(.06, .74, .06, M.beam, -10 + x, .37, -17.4 + z, level);
+    blockers.push({ x0: -10.9, x1: -9.1, z0: -17.8, z1: -17 }); for (const [x, z] of [[-.6, -.2], [-.2, .15], [.25, -.18], [.6, .2], [0, -.25]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .035, .08, 8), mat(null, 0xd8d2c4, .6, 0)); c.position.set(-10 + x, .81, -17.4 + z); level.add(c); } },
+  'The cook\'s watch log': () => { box(.9, .04, .26, mat(null, 0x6a5a48, .8, .1), -9.6, 1.2, -12.76, level); box(.2, .05, .28, mat(null, 0x5a2a22, .8, 0), -9.6, 1.25, -12.78, level).rotation.y = .25; box(.16, .2, .14, mat(null, 0x8a8d92, .4, .7), -9.2, 1.32, -12.76, level); },
+  'The governor housing': () => { box(.3, .5, .6, M.dark, -7.33, 1.2, -48, level); box(.06, .3, .36, mat(null, 0xd0d4d8, .2, .95), -7.16, 1.2, -48, level); for (const dz of [-.22, .22]) box(.05, .05, .05, mat(null, 0xd0d4d8, .2, .95), -7.14, 1.4, -48 + dz, level);
+    const cb = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .5, 5), SEAM_MAT); cb.position.set(-7.2, .78, -47.8); cb.rotation.z = .25; level.add(cb); },
+  'A note by the bridge door': () => lorePlane(.2, .26, canvasTex(100, 130, (g, w, h) => { g.fillStyle = '#e6dfc8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4a4a4a'; g.lineWidth = 1.5; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(12, 24 + i * 16); g.lineTo(w - 12 - (i === 5 ? 40 : (i * 7) % 20), 24 + i * 16); g.stroke(); }
+    g.fillStyle = '#8a8a7a'; g.fillRect(36, 0, 28, 10); }, false), 1.27, 1.55, -62, -Math.PI / 2),
+  'Her name on the hull': () => lorePlane(7, 1.5, canvasTex(512, 110, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(120,112,96,.22)'; g.font = 'bold 60px sans-serif'; g.fillText('ST  DF  T', 70, 80); g.fillStyle = 'rgba(232,226,208,.92)'; g.font = 'bold 74px sans-serif'; g.fillText('PATIENT OX', 20, 84); }, false), 44, .012, -33.5, 0, -Math.PI / 2),
+};
 function lorePoints() {
   const pts = LOOKS_AT[MISSION] || []; for (const [x, z, title, text, rec] of pts) { const id = 'lore-' + title.replace(/\W/g, '').toLowerCase();
     const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(1.6, 1.4, 1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .25 })); g.position.set(x, 1.3, z); g.scale.setScalar(.35); scene.add(g);
+    if (LORE_PROPS[title]) try { LORE_PROPS[title](); } catch (e) { console.warn('lore prop', title, e); }
     USES.push({ id, x, z, r: 1.6, label: () => `${KEY.use}: look · ${title}`, can: () => true, use: () => { flushStale(0); say(text); g.material.opacity = .08; if (rec) learn(rec); } }); }
 }
 // voices in the air: notices on Meridian, other tugs on the Harbor band, the tug's radio between drops

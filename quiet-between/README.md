@@ -452,3 +452,9 @@ Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`)
 
 ### Stand-in models removed (1 Dec)
 - The borrowed VRM stand-ins (Seed-san as Tender, pixiv's sample as Noor) and their loader (`game/systems/vrm.js`) are gone. Everyone uses the game's built-in figures until Tender's own model arrives; the spec for it is in the "Tender Character Model Handoff" doc (VRM 1.0 or .glb, humanoid bones, four face expressions, three outfits). The VRM loader is in git history (commit b5b28b4e) to bring back when her file lands.
+
+## Atmosphere, idles and lore objects (3 Dec)
+
+- **The look** (`systems/12c-atmosphere.js`, post shader `tone`): cool shadows and warm lights in every frame; a place card the first time Tender enters a named room; a letterbox during story moments; and "the quiet": stand still out of a fight and the HUD fades until there is only her and the room.
+- **Idles** (`engine/37b-tender-manner.js`): four more fidgets — hands on hips, the filter gauge on her wrist (more often on the surface), a hand to her neck, weight onto the other leg. Long waits bring out the tired ones.
+- **Lore objects** (`LORE_PROPS` in `systems/57`): every lore point on the Ox is now a built thing — the shift board with owed and paid hours, the ore tally plate, NO VOTE scratched over tally marks, a rigger's bedroll with a child's drawing, the galley table set for five, the cook's log, the governor housing, the note by the bridge door, and PATIENT OX painted over an older name on the hull.
