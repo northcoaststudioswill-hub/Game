@@ -543,6 +543,20 @@ out, he is out with you instead.
   Louie (a dog) does none of it. Two yards side by side share one fence. For new content, everything goes through
   `TRAV` (src/move.js): `TRAV.perches` (places to jump up to, with a line or a rectangle to walk on), `TRAV.vault` (what
   gets hopped; or mark a solid `.vault` / `.noVault`), and `TRAV.onVault` / `TRAV.onPerch` hooks.
+- **Junctions, designed.** Streets are joined through their bends into whole runs (src/junctions.js), so lines, curbs
+  and sidewalks run unbroken, and each run takes the width of its kind. Every junction is designed from the streets
+  coming in: between each pair, a curb rounding the corner (or carrying straight on, on the far side of a T), the
+  sidewalk filling the corner, one piece of asphalt across the middle, a zebra crossing on each way in just back from
+  the corners and a stop bar where a smaller street meets a bigger one. A street the trace stopped just short of a
+  junction, or against the side of another, is joined in as a proper T instead of getting a turnaround. The ground
+  grid under every street is redrawn to match: asphalt out to the curb, and the trace's lumps given back to the ground.
+- **Parking lots, laid out.** Each lot is cleaned into one patch and laid out on its own (src/lots.js): double rows of
+  stalls with an aisle between, in whichever direction fits best, clear of the shop doors and of the driveways in
+  from the road; a wheel stop in every stall, a planted island at each end of a row with a lot light on every other
+  one, and parked cars spread across all the lots. Each lot is then trimmed to what it is for (its rows and aisles, an
+  apron along the walls of its buildings, where it meets the street); the trace's ragged edges go back to lawn. Where a lot meets the main road or an avenue, the curb drops for
+  a driveway. Round the back of each store: a dumpster pad behind a wooden screen, a stack of pallets to hop on, and a
+  drum. `M.lots`, `M.lotDrives` and `M.storeBacks` hold them all.
 - **The main road's stores.** Every traced shop building is rebuilt as a designed store (src/stores.js): its outline
   fitted with clean rectangles, a front facing its street or lot, a plinth, a parapet and a roof deck with AC units, a
   hatch and a vent. Its front is split into bays, one per business: glass, a door with lights either side, an OPEN
@@ -643,6 +657,8 @@ src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
 src/yardlife.js  life in the yards: things to do and find, dogs on chains, yard work, deliveries, someone kind, catnappers
+src/junctions.js streets joined into runs, every junction designed, the ground fitted to the streets
+src/lots.js      parking lots: cleaned, laid out in stalls with islands, lights and cars; the bins behind the stores
 src/stores.js    the main road's stores: shapes, bays, awnings, signs, fronts, walks, the STORES records and their perches
 src/move.js      how a cat gets about: the run-up and slide, hopping over, walking along a fence top or a roof; TRAV for new things
 src/backyards.js the back yards: fences, gates, patios and decks, and what people keep out back
@@ -775,6 +791,7 @@ node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the s
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
 node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blower/leaf pile, a delivery, someone kind, a catnapper
+node test/mainroad.js  junctions designed, no lumps, a crossing each way in, curbs round corners, lots, driveways, store backs
 node test/stores.js    every store designed: named bays with awnings or roll-up doors, a way out on foot, up an awning, up to the roof
 node test/move.js      the run-up and slide, hopping a fence, Louie staying put, walking a fence top and round its corner, a car roof, TRAV
 node test/backyards.js every back yard checked: no overlaps, fences on open lawn and meeting the house, no crossings, every fenced yard reachable, things inside and apart

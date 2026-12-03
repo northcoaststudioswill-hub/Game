@@ -36,7 +36,7 @@ function storeShape(M,o){const S=MCELL,x0=o.x,y0=o.y,cw=Math.round((o.X-o.x)/S),
  /* the traced strips give way to the store's own walls */
  const strips=new Set(o.S);M.solids=M.solids.filter(s=>!strips.has(s.strip));
  const gb={x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y},mods=[];
- rects.forEach((R,i)=>{const x=x0+R[1]*S,y=y0+R[2]*S,w=(R[3]-R[1])*S,h=(R[4]-R[2])*S;solid(M,x,y,w,h);
+ rects.forEach((R,i)=>{const x=x0+R[1]*S,y=y0+R[2]*S,w=(R[3]-R[1])*S,h=(R[4]-R[2])*S;solid(M,x,y,w,h);M.solids[M.solids.length-1].store=1;
   const m={x,y,w,h,ht:Math.max(24,Math.min(44,ht+(i?-4:0))),wall:wallCol||STOREWALL[(hh(x,y,61)*STOREWALL.length)|0],roofCol:roofCol,main:i===0,group:gb,bays:[],sibs:mods,id:STORES.length};
   mods.push(m);STORES.push(m)});
  for(const m of mods){m.face=storeFace(M,m);bld(M,m.x,m.y,m.w,m.h,m.ht+14,b=>storeMesh(b,m))}

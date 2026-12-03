@@ -282,6 +282,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  M.rk=new Uint8Array(cols*rows);if(typeof STREETMAP!=='undefined')for(const k in STREETMAP.kind){const L=STREETMAP.kind[k];for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)for(let c=L[i];c<L[i]+L[i+2];c++){const j=r*cols+c;if(cg[j]===1)M.rk[j]=+k}}
  /* where the town ends, north of the shops on the north side of the main road: woods */
  if(NY){const L=MAPNORTH.wood;for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)for(let c=L[i];c<L[i]+L[i+2];c++){const k=r*cols+c;if(cg[k]===0)cg[k]=9}}
+ /* streets joined through their bends into whole runs, and every junction designed (src/junctions.js) */
+ juncBuild(M,D);
  const cell=M.cell=(x,y)=>x<0||y<0||x>=M.w||y>=M.h?1:cg[(y/MCELL|0)*cols+(x/MCELL|0)];
  const free=(x,y,r)=>!mapBlocked(M,x,y,r),ground=(x,y)=>{const c=cell(x,y);return c!==1};
  /* nearest open ground to where something is meant to go */
@@ -312,8 +314,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   for(let i=0;i<BL.length;i++)for(let j=i+1;j<BL.length;j++){const a=BL[i],b=BL[j];if(a.gone||b.gone)continue;if(a.x<=b.x+b.w+3&&b.x<=a.x+a.w+3&&a.y<=b.y+b.h+3&&b.y<=a.y+a.h+3)par[f(i)]=f(j)}
   const g=new Map();BL.forEach((b,i)=>{if(b.gone)return;const r=f(i),o=g.get(r);if(!o)g.set(r,{x:b.x,y:b.y,X:b.x+b.w,Y:b.y+b.h,S:[b]});else{o.x=Math.min(o.x,b.x);o.y=Math.min(o.y,b.y);o.X=Math.max(o.X,b.x+b.w);o.Y=Math.max(o.Y,b.y+b.h);o.S.push(b)}});
   for(const o of g.values()){BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y});const nb=M.blds.length;storeShape(M,o);if(M.blds.length===nb)(M.shapeMiss||(M.shapeMiss=[])).push([o.x,o.y,o.X-o.x,o.Y-o.y,o.S.length])}}
- /* the parking lots: pave the little lawns the trace left walled in by lot */
- storeLots(M);
+ /* the parking lots: one clean patch each, and the little lawns the trace left walled in by lot paved (src/lots.js) */
+ lotClean(M);storeLots(M);
  townShops(M,H,BL,BG,rnd);for(let i=H.length-1;i>=0;i--)if(H[i].kind==='gone')H.splice(i,1);
  /* places kept clear of trees, cars and junk, so nothing grows over an exit or a mission item */
  const KEEP=[];const kept=(x,y,r)=>KEEP.some(k=>Math.hypot(k[0]-x,k[1]-y)<k[2]+r);
@@ -389,17 +391,11 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   for(let i=0,n=0;i<20000&&n<Math.min(450,area*MU*MU/2200);i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(cell(x,y)!==9||!free(x,y,13)||kept(x,y,10))continue;tree(M,x,y,.8+rnd()*.5,rnd()<.25);n++}}
  for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16)||kept(x,y,8))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
  for(let i=0,n=0;i<TN*4&&n<Math.round(TN*.46);i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
- {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
+ {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||cell(x,y)===1||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
  /* --- painted streets, by kind (src/townlook.js) --- */
  streetPaint(M,D,cell);
- /* --- parking lots: rows of painted stalls on one grid across town (two facing rows, then a driving aisle),
-    wherever the whole stall is lot; cars nosed into some of them --- */
- {const cols6=['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30','#6a3a8a'];let parked=0,stalls=0;const lotAt=(x,y)=>cell(x,y)===4;
-  for(let y0=0;y0<M.h-50;y0+=150)for(const y of[y0+6,y0+56])for(let x=6;x<M.w-30;x+=27){
-   if(!lotAt(x,y)||!lotAt(x+26,y)||!lotAt(x,y+46)||!lotAt(x+26,y+46)||!lotAt(x+13,y+23)||mapBlocked(M,x+13,y+23,14))continue;stalls++;
-   opAt(M,x,y,b=>{b.box(x,.14,y+23,1.2,.2,44,'#e8e8e0');b.box(x+27,.14,y+23,1.2,.2,44,'#e8e8e0')});
-   if(parked<140&&rnd()<.42&&free(x+13,y+23,24)&&!kept(x+13,y+23,30)){car(M,x+3,y+1,cols6[parked%8],false);parked++}}
-  M.lotDbg={stalls,parked}}
+ /* --- parking lots: each laid out on its own, stalls, islands, lights and parked cars; bins round the back of the stores (src/lots.js) --- */
+ lotLayout(M,{rnd,kept});lotBacks(M,{dumpAt});
  /* --- the parks: tables, baskets, feeders, and who lives there --- */
  for(let i=0,n=0;i<300&&n<10;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,26)||kept(x,y,14))continue;table(M,x,y);if(n%3!==2)cont(M,'basket',x,y-12);else{const c=cont(M,'basket',x+20,y+14);c.ev='picnic'}n++}
  for(let i=0,n=0;i<300&&n<6;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,10))continue;if(n<3)cont(M,'feeder',x,y);else if(n<5)cont(M,'can',x,y);else cont(M,'basket',x,y).ev='picnic';n++}
@@ -425,8 +421,9 @@ function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new U
  const go=j=>{if(!ok[j]&&!bl[j]){ok[j]=1;q.push(j)}};
  while(q.length){const i=q.pop(),cx=i%cw,cy=(i/cw)|0;if(cx+1<cw)go(i+1);if(cx>0)go(i-1);if(cy+1<ch)go(i+cw);if(cy>0)go(i-cw)}
  const near=(x,y,r)=>{const c0=Math.max(0,((x-r)/G)|0),c1=Math.min(cw-1,((x+r)/G)|0),r0=Math.max(0,((y-r)/G)|0),r1=Math.min(ch-1,((y+r)/G)|0);for(let yy=r0;yy<=r1;yy++)for(let xx=c0;xx<=c1;xx++)if(ok[yy*cw+xx]&&Math.hypot(xx*G+G/2-x,yy*G+G/2-y)<=r)return true;return false};
- const move=o=>{for(let r=G;r<400;r+=G)for(let a=0;a<16;a++){const x=o.x+Math.cos(a/16*6.283)*r,y=o.y+Math.sin(a/16*6.283)*r,cx=(x/G)|0,cy=(y/G)|0;if(cx>=0&&cy>=0&&cx<cw&&cy<ch&&ok[cy*cw+cx]){o.x=cx*G+G/2;o.y=cy*G+G/2;return}}};
- let moved=0;for(const s of M.spawns)if(!near(s.x,s.y,10)){move(s);moved++}
+ const move=o=>{for(let r=G;r<400;r+=G)for(let a=0;a<16;a++){const x=o.x+Math.cos(a/16*6.283)*r,y=o.y+Math.sin(a/16*6.283)*r,cx=(x/G)|0,cy=(y/G)|0;if(cx>=0&&cy>=0&&cx<cw&&cy<ch&&ok[cy*cw+cx]&&(!o.kind||!M.solids.some(q=>cx*G+G/2>q.x-5&&cx*G+G/2<q.x+q.w+5&&cy*G+G/2>q.y-5&&cy*G+G/2<q.y+q.h+5))){o.x=cx*G+G/2;o.y=cy*G+G/2;return}}};
+ const inSolid=(x,y)=>M.solids.some(q=>x>q.x-5&&x<q.x+q.w+5&&y>q.y-5&&y<q.y+q.h+5);
+ let moved=0;for(const s of M.spawns)if(!near(s.x,s.y,10)||inSolid(s.x,s.y)){move(s);moved++}
  for(const k in M.quest)if(!near(M.quest[k].x,M.quest[k].y,8)){move(M.quest[k]);moved++}
  for(const e of M.ext)if(!near(e.x,e.y,12)){move(e);moved++}
  M.night=M.night.map(p=>{const o={x:p[0],y:p[1]};if(!near(o.x,o.y,10))move(o);return[o.x,o.y]});
