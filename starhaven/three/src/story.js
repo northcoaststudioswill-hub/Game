@@ -231,6 +231,8 @@
     if (name === 'down' && (St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideAfter')) { await run(tideDown); return; }
     if (name === 'down' && St.step === 'siege') { await run(siegeDown); return; }
     if (St.step === 'siege') { await siegeEvent(name, w); return; }
+    if (name === 'down' && St.step === 'lamps') { await run(lampsDown); return; }
+    if (St.step === 'lamps') { await lampsEvent(name, w); return; }
     if (St.step === 'vault' || St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideFall' || St.step === 'tideEnd' || St.step === 'tideAfter') return;
     if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'lib') { await libEvent(name, w); return; }
@@ -277,6 +279,10 @@
     if (St.step === 'siege' && !St.busy && S.siege.active) {   // the road cleared: the gate; the Herald broken: the end
       if (F.siegeWon && !F.siegeEnded) { F.siegeEnded = 1; run(siegeEnd); }
       else if (!F.heraldCome) { const L = S.siege.left(); if (L.fires + L.cocoons === 0 && !S.siege.foes.some(w => !w.dead && w.kind === 'glassling')) { F.heraldCome = 1; run(() => heraldComes(false)); } } }
+    if (St.step === 'lamps' && !St.busy && S.lampl.active) {   // the fourth lamp lit: the wall; the wall broken: the end
+      lampsHour(); if (F.wallBroken && !F.lampsEnded) { F.lampsEnded = 1; run(lampsEnd); }
+      else if (F.wallCome && !F.kingMet && p.pos.z > 43.4) run(kingScene); }
+    if (St.step === 'lamps') S.audio.setMusic(F.kingMet && !F.wallBroken ? 'warden' : lampsLit() >= 2 ? 'starhaven' : 'umbra');
     if (St.step === 'siege') S.audio.setMusic(S.siege.herald && !S.siege.herald.dead ? 'warden' : 'wall');   // the fight won: the ending, as soon as nothing else is being said
     if (St.step === 'ring' && !St.busy && S.ring.built) {   // into the sand: the first lesson; onto the pit's ledge: the run
       const lx = p.pos.x - RXp();
@@ -2496,7 +2502,144 @@
       ['thane', 'It asked for the half. In those words. He knows exactly what we brought home from the Tide.', 'worry'],
       ['caelum', 'Then he\'ll come for it himself. And next time he won\'t knock.', 'fierce'], ['wren', 'Let him.', 'fierce']]);
     await partDone('THE NIGHT OF GLASS'); S.ui.cine(false); await S.ui.fade(true);
-    await S.ui.page('THE NIGHT OF GLASS', null, 'Three fires out, four people out of the glass, and the Herald in pieces under the North Gate. Starhaven stands. But the Iron King knows what they brought home from the Tide, and he wants it back. Chapter 4 goes on: the rest of the siege is still to come.');
+    await S.ui.page('THE NIGHT OF GLASS', null, 'Three fires out, four people out of the glass, and the Herald in pieces under the North Gate. Starhaven stands. But the Iron King knows what they brought home from the Tide, and he wants it back. And down the whole length of the road, not one lamp is lit.');
+    S.go('jumpLamps'); location.reload();
+  }
+  // ---- Chapter 4, part 2: The Lamplighter. The Herald is glass on the stones, and every lamp on the Lamp Road went
+  // out with it. What is left of its glass has grown up the posts and shut over the lamps. Nobody will come out into a
+  // dark street, so she relights them herself, by hand, the way she painted lamps on the kitchen wall at home. In any
+  // order. When the fourth is lit, something that is not a lamp starts to shine in the square.
+  St.jumpLamps = () => run(lampsBegin);
+  const lampsLit = () => S.star.lamps.filter(l => l.lit).length;
+  function lampsGoal() { const n = lampsLit(); if (F.wallBroken) S.ui.goal(''); else if (F.kingMet) S.ui.goal('Break the glass'); else if (F.wallCome) S.ui.goal('The Lamp Square: the wall'); else S.ui.goal('Relight the Lamp Road (' + n + ' of 4)'); }
+  function lampsHour(now) { const n = lampsLit(), h = n >= 4 ? 'starhaven' : n >= 2 ? 'halflit' : 'blackout'; St.forceHour = h; if (now) { S.gfx.setHour(h); St.hourNow = h; St.hourK = 1; } }
+  function lampThing(w) { const sd = -Math.sign(w.lamp.lx); St.things = St.things.filter(t => t.id !== 'lp-' + w.li); St.things.push({ id: 'lp-' + w.li, x: w.lamp.x + sd * 1.3, z: w.lamp.z, r: 2.8, label: 'PAINT the flame back', fn: () => paintLamp(w.li) }); }
+  async function lampsBegin() {
+    const a = A(), p = a.player, Sg = S.siege, Lp = S.lampl, X = S.star.SX; S.save.reach('jumpLamps'); S.star.build(); Sg.build();
+    St.step = 'lamps'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; F.wallCome = 0; F.kingMet = 0; F.wallBroken = 0; F.lampsEnded = 0; F.toldLampPack = 0; F.toldBare = 0; F.toldHeart = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Sg.foes = []; Sg.herald = null; Sg.active = false; Sg.cocoons = []; Sg.clearRain(); Sg.breakGate(true);
+    for (const f of Sg.fires) { f.out = true; f.k = 0; } if (S.star.ash) S.star.ash.visible = false;
+    const cp = cpFor('lamps') || {}, lit = cp.lit || [];
+    S.star.lamps.forEach((l, i) => { if (lit.includes(i)) { S.star.unlight(l); S.star.light(l); } else S.star.unlight(l); });
+    Lp.clearWall(); Lp.build(lit); for (const i of lit) Lp.wake(i, true);
+    St.things = St.things.filter(t => !/^(door-|sg-|lp-)/.test(t.id || ''));
+    const place = (id, look, lx, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, patrol: null, talk: null, lvl: null, yFix: null, follow: false }); n.pos.set(X + lx, S.world.height(X + lx, z), z); n.yaw = yaw; n.home = yaw; return n; };
+    place('mirelle', 'mirelle', -2.6, 41.4, 0.5).talk = lampsTalk; S.ui.NAMES.mirelle = 'Mirelle';
+    if (cp.king == null) { place('caelum', 'caelum', 1.8, 44.4, Math.PI).talk = lampsTalk; place('thane', 'thane', 3.4, 45.6, Math.PI).talk = lampsTalk; }
+    lampsHour(true); St.seen.starhaven = 1; S.audio.sfx('chime');
+    p.pos.set(X, 0, 43.2); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; S.cam.snapBehind();
+    const fresh = !lit.length && !cp.wall;
+    if (fresh) {
+      await S.ui.page('CHAPTER 4 · THE LAMPLIGHTER', null, 'The Herald came apart under the North Gate, and every lamp on the Lamp Road went out with it. What was left of its glass crawled up the posts and shut over them like a fist. The city is whole. The street is dark. Nobody will come out into it.');
+      S.ui.cine(true); S.cam.move(v3(X - 4, 9, 24), v3(X, 3, -6), v3(X - 2.6, 3.2, 46.6), v3(X - 0.6, 1.5, 42), 7, 44); await S.ui.fade(false);
+      await lines([['narr', 'The glass has stopped falling. The road runs away north with not one light on it, and at every lamp post something dark has grown where the lamp should be.'],
+        ['mirelle', 'Nine years I walked this road with a pole and nothing to light. Then you gave them back, all four. And I had them one season.', 'sad'],
+        ['mirelle', 'My pole won\'t go through that. I tried. It grew over the pole.', 'worry'],
+        ['thane', 'Half the road is in the Library cellars and will not come out into the dark. I can\'t fault them. What\'s left of the glass hunts in it.', 'worry'],
+        ['wren', 'The winter the oil ran out, at home, I painted lamps on the kitchen wall. A yellow tear and a bit of white. So Lissa would stop looking at the corners.', 'sad'],
+        ['caelum', 'Did it work?', 'ask'], ['wren', 'She was six. It worked until she was seven.', 'smile'],
+        ['wren', 'These ones were real once. Paint only has to remind them.', 'fierce'],
+        ['caelum', 'Garrick wants me on the wall. Something is still moving out there. Wren, if anything on that road looks at you,', 'worry'], ['wren', 'I\'ll paint over it. Go.', 'smile']]);
+      S.ui.cine(false); S.cam.endCine(0.8);
+    } else { S.ui.cine(false); S.cam.endCine(0.01); await S.ui.fade(false); }
+    S.ui.area('THE LAMP ROAD', lit.length >= 4 ? 'Every lamp lit' : 'After the glass, and every lamp out'); Lp.active = true;
+    if (cp.wall) { F.wallCome = 1; Lp.growWall(true); if (cp.king != null) { F.king = cp.king; F.kingMet = 1; Lp.showKing(true); Lp.openWall(); } }
+    for (const w of Lp.shells) if (w.dead) lampThing(w);
+    lampsGoal();
+    if (fresh) { await wait(1.4); S.ui.tip('Four lamps, in any order. Cut the glass off each one, then {interact} beside it to paint its flame back.', 7000); }
+  }
+  async function lampsTalk(n) {
+    const k = lampsLit();
+    if (n.id === 'mirelle') await lines([['mirelle', F.wallCome ? 'Painter. The wall. Don\'t look at it too long.' : k === 0 ? 'The nearest one\'s just up the road, on the right. Start there. I always did.' : k < 3 ? 'That\'s ' + k + '. I can see doors opening from here. Keep on.' : 'One more. The one by the gate was always the hard one. It leans.', F.wallCome ? 'worry' : 'smile']]);
+    else if (n.id === 'thane') await lines([['thane', k === 0 ? 'A lit lamp is a ward that doesn\'t fade. Shards lying in its light will stay shards.' : 'It\'s working. They can see it from the cellar door. Keep going.', 'worry']]);
+    else await lines([['caelum', 'I\'m going. I am. Be careful with my road.', 'smile']]);
+  }
+  const LAMPLINES = [
+    [['narr', 'She paints it the way she painted them on the kitchen wall: a yellow tear, a breath of white at its heart. That one never gave any light. This one remembers how.']],
+    [['wren', 'Lissa used to hold her hands up to the painted ones. To be polite, she said. In case they were trying.', 'smile']],
+    [['narr', 'Doors open behind her as she goes. Nobody cheers. They stand on their steps with their faces turned up, the way people look at rain after a dry year.'], ['wren', 'She asked me to paint the wall again, before I left. I said maybe in spring.', 'sad']]];
+  async function paintLamp(i) {
+    const Lp = S.lampl, p = A().player, lamp = S.star.lamps[i], X = S.star.SX; if (lamp.lit) return;
+    if (Lp.glassNear(p.pos, 9)) { S.ui.toast('Not with glass at her back. Deal with it first.'); return; }
+    const t = St.things.find(q => q.id === 'lp-' + i); if (t) t.done = true; St.things = St.things.filter(q => q.id !== 'lp-' + i);
+    const sd = -Math.sign(lamp.lx), gy = lamp.g.position.y, head = v3(lamp.x, gy + 3.95, lamp.z);
+    p.yaw = Math.atan2(lamp.x - p.pos.x, lamp.z - p.pos.z); S.ui.cine(true); S.siege.clearRain();
+    p.pos.set(lamp.x + sd * 1.5, S.world.height(lamp.x + sd * 1.5, lamp.z + 0.5), lamp.z + 0.5); p.yaw = Math.atan2(lamp.x - p.pos.x, lamp.z - p.pos.z);
+    S.cam.move(v3(lamp.x + sd * 4.4, gy + 1.0, lamp.z + 6.2), v3(lamp.x + sd * 0.5, gy + 2.5, lamp.z), v3(lamp.x + sd * 3.8, gy + 1.2, lamp.z + 5.2), v3(lamp.x + sd * 0.4, gy + 2.7, lamp.z), 3.2, 52);
+    p.fig.anim.storyExpr = 'focus'; p.fig.anim.idleAct = 'frame';
+    for (let k = 0; k < 16; k++) { const f = k / 15, from = v3(p.pos.x, p.pos.y + 1.5, p.pos.z), at = from.clone().lerp(head, f); at.x += Math.sin(f * 9) * 0.25 * (1 - f); at.y += Math.sin(f * Math.PI) * 0.5; S.fx.mote(at, k % 3 ? '#ffd890' : '#ffffff', 0.09, 0.7); if (k % 4 === 0) S.audio.sfx('word'); await wait(0.07); }
+    p.ink = Math.max(0, (p.ink || 0) - 1); S.ui.wings(); S.star.light(lamp); Lp.wake(i); p.fig.anim.idleAct = null; p.fig.anim.storyExpr = null;
+    const cp = cpFor('lamps') || {}; cpPut('lamps', Object.assign(cp, { lit: (cp.lit || []).concat([i]) })); St.spark('lamps:' + i); lampsHour(); await wait(1.3);
+    const n = lampsLit();
+    if (n < 4) { await lines(LAMPLINES[n - 1]); S.ui.cine(false); S.cam.endCine(0.6); lampsGoal(); if (n === 1) S.ui.toast('Lamplight keeps the shards down, like a ward that never fades'); return; }
+    // the fourth: the whole road, and then the wall
+    S.cam.move(v3(X + 2.4, 7.5, -30), v3(X, 3, 10), v3(X + 1.4, 9, -20), v3(X, 3, 30), 5, 46);
+    await lines([['narr', 'Four lamps, and the whole road is gold from the gate to the square. Windows come up after them, one house and then the next. For the space of a breath it is only a street at night, with its lamps lit.']]);
+    await S.ui.fade(true); S.cam.move(v3(X + 3, 3.4, 37), v3(X, 3.4, 50), v3(X + 1.2, 3.2, 41.5), v3(X, 3.3, 50), 7, 44); for (const id of ['caelum', 'thane']) { const q = A().npcs.find(m => m.id === id); if (q) q.hidden = true; }
+    await S.ui.fade(false); Lp.growWall(false); S.audio.sfx('ashRise'); await wait(1.2);
+    await lines([['narr', 'Then, at the far end, in the Lamp Square, something that is not a lamp begins to shine. Black glass, coming up over the wall where she painted the sky. It does not hurry.'],
+      ['mind', 'Wren. Something just woke in the square. I\'m on the north wall, I can\'t get to you. Wait for me.', 'worry'], ['wren', 'No.', 'fierce']]);
+    F.wallCome = 1; cpPut('lamps', Object.assign(cpFor('lamps') || {}, { wall: true })); S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE LAMP ROAD', 'Every lamp lit'); lampsGoal();
+  }
+  async function kingScene() {
+    const Lp = S.lampl, p = A().player, X = S.star.SX, Wz = S.star.WALL.z, gy = S.world.height(X, 46); F.kingMet = 1;
+    p.pos.set(X, gy, 45.6); p.yaw = 0; S.ui.goal(''); S.ui.cine(true); S.cam.move(v3(X + 2.8, gy + 2.3, 40.2), v3(X, gy + 2.6, Wz), v3(X + 1.5, gy + 2.0, 42.2), v3(X, gy + 3.0, Wz), 9, 40);
+    await lines([['narr', 'The glass over her painted sky is as black as tarn ice, and as still. Her own reflection stands in it, sword in hand.']]);
+    Lp.showKing(true); S.audio.sfx('howl'); await wait(1.6);
+    await lines([['narr', 'So does someone else: behind her reflection, a head taller, where in the square there is no one standing at all.'],
+      ['king', 'So you are the painter. The Herald only told me about the sword.'], ['wren', 'You\'re him.', 'fierce'],
+      ['king', 'I am what is left when a thing loses its name and goes on regardless. Your friends call that a king. It will do.'],
+      ['king', 'You relit my road very prettily. I watched. A yellow tear, a little white. You paint them the way a child does. Someone small taught you that. Or you taught someone small.'],
+      ['wren', 'Get out of my wall.', 'fierce'],
+      ['king', 'Presently. I have one trade, and I make it once. There is a village Below, at the foot of the Stair. A frozen tarn. A girl who keeps her chin up, and a girl who sorts seeds.'],
+      ['narr', 'The sword is very heavy, suddenly.'],
+      ['king', 'My glass is three days from their door. Bring me the half you took out of the Tide, and it turns round and walks home. I am told you understand a bargain made for sisters.']]);
+    const c = await S.ui.choose(['"Touch them and I will paint you out of the world."', '"And if I brought it? What do you want it for?"', 'Say nothing. Set your feet.']);
+    F.king = ['defy', 'ask', 'silent'][c];
+    if (c === 0) await lines([['wren', 'Touch them and I will paint you out of the world. Every pane of you. I\'ll start with the face.', 'fierce'], ['king', 'There. That is taller.']]);
+    else if (c === 1) await lines([['wren', 'And if I brought it? What does a thing with no name want with the oldest text?', 'ask'], ['king', 'What anyone wants with it. To read my own page.'], ['narr', 'For a moment the voice is not polite at all. Then it is again.'], ['king', 'You would be surprised how few people ask.']]);
+    else await lines([['narr', 'She says nothing. She has stood like this in front of a wolf: feet set, breath slow, the whole world narrowed to what it does next.'], ['king', 'No? The pawnbroker said you could haggle.']]);
+    await lines([['king', 'Three days, painter. Do bring a coat. It is winter where they are.'], ['narr', 'The figure in the glass does not go. It waits, politely, to see what she will do.']]);
+    cpPut('lamps', Object.assign(cpFor('lamps') || {}, { king: F.king })); Lp.openWall(); S.ui.cine(false); S.cam.endCine(0.7); lampsGoal(); S.ui.tip('It is only glass. {attack}', 5000);
+  }
+  async function lampsEvent(name, w) {
+    if (name === 'lampNear') { if (w.def.pack && !F.toldLampPack) { F.toldLampPack = 1; S.ui.tip('What\'s left of the glass sleeps round the lamps. Cut it down, then {paint} a ward over the shards, or fight it in a lit lamp\'s light.', 6500); } return; }
+    if (name === 'shellDown') { lampThing(w); if (!F.toldBare) { F.toldBare = 1; S.ui.tip('The lamp is bare. {interact} beside it to paint the flame back.', 5500); } else S.ui.toast('The lamp is bare'); return; }
+    if (name === 'shellHard') { if (!F.toldHeart) { F.toldHeart = 1; S.ui.tip('It closes as fast as she cuts. A thread of glass runs up to something bright over the door. {lock}, then {bow} to shoot it.', 7500); } return; }
+    if (name === 'heartHigh') { S.ui.toast('Too high for a sword. An arrow would reach it.'); return; }
+    if (name === 'heartDown') { S.ui.toast('The thread goes slack. Now the glass on the lamp will cut.'); St.spark('lamps:heart'); return; }
+    if (name === 'lampRain' && !F.toldLampRain) { F.toldLampRain = 1; S.ui.toast('Under the broken gate the sky isn\'t finished. Watch for the rings.'); return; }
+    if (name === 'wallHit') { const k = w.maxHp - w.hp; if (k >= 2 && !F.kingSaid1) { F.kingSaid1 = 1; S.ui.toast('"You do know it is only a window."'); } else if (k >= 5 && !F.kingSaid2) { F.kingSaid2 = 1; S.ui.toast('"Three days, painter."'); } return; }
+    if (name === 'wallDown') { F.wallBroken = 1; lampsGoal(); return; }
+  }
+  async function lampsDown() {
+    const p = A().player, X = S.star.SX, Lp = S.lampl; await S.ui.fade(true); S.siege.clearRain(); p.hp = S.T.hearts; p.state = 'free'; p.ink = Math.max(p.ink || 0, 2); S.ui.wings();
+    const lit = S.star.lamps.filter(l => l.lit).sort((a, b) => Math.abs(a.z - p.pos.z) - Math.abs(b.z - p.pos.z))[0], z = F.wallCome ? 42 : lit ? lit.z + 1.5 : 42;
+    for (const q of S.siege.foes) if (!q.dead && q.kind === 'glassling') { q.broken = true; if (q.state !== 'shattered' && q.state !== 'climb') S.roofs.hurt(q, 99, 0, 1, {}); }
+    for (const s of Lp.shells) if (!s.dead) s.packed = false;
+    p.pos.set(X, 0, z); p.pos.y = S.world.height(X, z); p.yaw = Math.PI; S.cam.snapBehind(); await S.ui.fade(false);
+    S.ui.toast(lit && !F.wallCome ? 'She comes to under a lit lamp. The glass did not follow her into the light.' : 'Mirelle hauls her up. "Not yet, painter."');
+  }
+  async function lampsEnd() {
+    const p = A().player, X = S.star.SX, Lp = S.lampl, gy = S.world.height(X, 45); await wait(1.5); Lp.active = false; cpClear(); St.spark('lamps:wall');
+    const place = (id, lx, z) => { const n = A().npcs.find(q => q.id === id); if (!n) return null; Object.assign(n, { hidden: false, fixed: true, walkTo: null, talk: null }); n.pos.set(X + lx, S.world.height(X + lx, z), z); n.yaw = n.home = Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z); return n; };
+    p.pos.set(X, gy, 45.4); p.yaw = Math.PI; await S.ui.fade(true); place('caelum', 1.9, 43.4); place('thane', -2.0, 43.0); place('mirelle', -3.4, 45.2);
+    const mid = v3(X, gy + 1.5, 44.4); S.ui.cine(true); S.cam.move(v3(X + 4.2, gy + 2.2, 40.6), mid, v3(X + 3.4, gy + 1.9, 41.6), mid, 8, 42); await S.ui.fade(false);
+    await lines([['narr', 'The glass comes off the wall in one long sheet and is gravel before it lands. Under it her painted sky is still there. He had not touched a star of it.'],
+      ['caelum', 'Wren! I felt that from the wall. What was it? What did it say to you?', 'worry'],
+      ['wren', 'He knows where they are. Nessa and Lissa. He described them to me, Caelum. He knew about the seeds.', 'sad'],
+      ['thane', 'Then the trade is real. Three days is about right, for glass on foot, from the Stair down to a village Below.', 'worry'],
+      ['wren', F.king === 'ask' ? 'He wants the text to read his own page. That\'s what he said. His own page.' : F.king === 'defy' ? 'I told him what I\'d do. I meant it. I don\'t know how to do it.' : 'I didn\'t give him a word. He already had everything he wanted from me.', F.king === 'defy' ? 'fierce' : 'sad'],
+      ['caelum', 'The half stays here. Iris and Garrick can hold a city that has its lamps back. And we go Below. Tonight.', 'fierce'],
+      ['wren', 'We?', 'ask'], ['caelum', 'You have paid my debt on this road twice, lamp by lamp, in front of everyone I answer to. Did you think I would let you walk home alone?', 'smile'],
+      ['mirelle', 'Go on, painter. I\'ll keep them lit. Every one, every night, till you\'re back to see it.', 'smile'],
+      ['wren', 'I told Lissa maybe in spring. I\'m going to be early.', 'fierce']]);
+    await partDone('THE LAMPLIGHTER'); S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('THE LAMPLIGHTER', null, 'Four lamps relit by hand, and the Lamp Road gold from the gate to the square. The Iron King has looked at her out of her own wall and named his price: the half, for Hollowmere. Three days. Chapter 4 is done. Next: the Stair again, going down, and the glass ahead of them on the mountain.');
     S.save.put('auto', null); location.reload();
   }
+
 })(window.SH);

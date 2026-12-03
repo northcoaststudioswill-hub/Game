@@ -36,6 +36,7 @@ ORDER = [
     'wall.js',
     'wren.js',       # Wren herself: her thoughts, her idle moments, her sketchbook
     'siege.js',      # Chapter 4: the Night of Glass on the Lamp Road: fires, people in the glass, the Glass Herald
+    'lamps.js',      # Chapter 4: the Lamplighter: glass over the lamps, the flames painted back, the wall in the square
     'house.js',
     'lowtown.js',    # Chapter 2's city opened up: the Night Market, the Star-Watch, the Lantern Quay, the Wishing Tree
     'side.js',

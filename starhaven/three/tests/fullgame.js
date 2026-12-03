@@ -78,6 +78,11 @@ function partSteps(name) {
   { const src = fs.readFileSync(path.join(__dirname, 'siege.js'), 'utf8').split('\n'), go = src.findIndex(l => /const URL = /.test(l)) + 1, end = src.findIndex(l => /check\('No script errors'/.test(l)) + 1;
     const f = steps('siege.js', go, end, [[/^  await page\.goto\(URL\); await ev\(\(\) => \{ localStorage\.clear\(\);.*$/m, '']]);   // (its helpers, then its steps; not the wipe of the save)
     await part('siege', () => f(page, (fs.mkdirSync(path.join(out, 'siege'), { recursive: true }), path.join(out, 'siege')), errs, b, path, fs, __dirname), 1500000); }
+  // ---- 5. the Night of Glass goes straight on into the Lamplighter
+  await part('the Night of Glass goes on into the Lamplighter', async () => { const t0 = Date.now(); let ok = false; while (Date.now() - t0 < 90000 && !ok) { ok = await page.evaluate(() => typeof SH !== 'undefined' && SH.story && SH.story.step === 'lamps').catch(() => false); if (!ok && await page.evaluate(() => typeof SH !== 'undefined' && SH.ui && SH.ui.blocking()).catch(() => false)) await page.mouse.click(422, 330); await page.waitForTimeout(200); } return [ok]; }, 120000);
+  { const src = fs.readFileSync(path.join(__dirname, 'lamps.js'), 'utf8').split('\n'), go = src.findIndex(l => /const URL = /.test(l)) + 1, end = src.findIndex(l => /check\('No script errors'/.test(l)) + 1;
+    const f = steps('lamps.js', go, end, [[/^  await page\.goto\(URL\); await ev\(\(\) => \{ localStorage\.clear\(\);.*$/m, '']]);
+    await part('lamps', () => f(page, (fs.mkdirSync(path.join(out, 'lamps'), { recursive: true }), path.join(out, 'lamps')), errs, b, path, fs, __dirname), 1500000); }
   fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(sum, null, 1));
   const bad = sum.filter(s => !s.ok); say(`\n${sum.length - bad.length} of ${sum.length} stretches played through clean.` + (bad.length ? ' Broke at: ' + bad.map(s => s.name).join('; ') : ''));
   await b.close();

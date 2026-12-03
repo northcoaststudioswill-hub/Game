@@ -275,6 +275,11 @@
     S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
     S.fx.shockwave(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), '#ffd890', 3, 0.7, true); S.fx.shockwave(V(lamp.x, lamp.g.position.y + 0.1, lamp.z), '#ffcf8a', 9, 1.4);   // light rolling out down the street
   };
+  // a lamp put out again (the Night of Glass): its glass dull, the windows round it dark
+  St.unlight = function (lamp) {
+    lamp.lit = false; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.mat('#23233c', { flat: true });
+    lamp.glass.material = S.gfx.mat('#2c2a44', { flat: true }); lamp.glow.material.opacity = 0;
+  };
   // a cat: a round body, a head with two ears, a tail that never stops
   function cat(col) {
     const g = new THREE.Group(), dark = S.shade(col, 0.7);

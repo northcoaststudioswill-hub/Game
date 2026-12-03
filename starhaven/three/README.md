@@ -162,6 +162,15 @@ inside it) and works offline.
   down where pink rings open on the road, and calls glasslings up at half and a quarter. Progress is kept: a restart
   keeps the fires out and the people in the square, and once the Herald has come it starts at the gate. Chapter 3's
   ending now goes straight on to it.
+- **Chapter 4 · The Lamplighter (the second part):** when the Herald broke, every lamp on the Lamp Road went out,
+  and what was left of its glass grew up the posts and shut over them. She relights all four by hand, in any order:
+  cut the glass off, then paint the flame back (the way she painted lamps on the kitchen wall at home). One lamp is
+  only glass; one has a pack sleeping round it; one is fed by a heart of glass high over a door, which only an arrow
+  reaches; one stands under the broken gate, where glass is still falling. A lit lamp does a ward's work: shards in
+  its light stay shards. Each lamp brings its stretch of street back (windows, people on their steps), and the night
+  itself lightens as they go. With four lit, black glass comes up over her mural in the square, and the Iron King
+  speaks out of it: the half of the oldest text, for Hollowmere and her sisters, three days. She answers one of three
+  ways (kept, like her other choices), breaks the glass, and the Five decide to go Below. Kept across a restart.
 
 ## Wren herself
 
@@ -293,6 +302,7 @@ node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, sta
 node starhaven/three/tests/playthrough.js OUT_DIR  # the whole game through the real interface; writes report.html
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/siege.js OUT_DIR      # Chapter 4: packs, a cocoon cut open, rain on a fire, progress kept, the Herald from gate to end
+node starhaven/three/tests/lamps.js OUT_DIR      # Chapter 4: the Lamplighter: four lamps, the heart, the wall, the Iron King's offer, the end
 node starhaven/three/tests/wren.js OUT_DIR       # Wren: a thought on arriving, SKETCH offered, the page drawn and kept, the journal's book, idle moments
 node starhaven/three/tests/walk.js OUT_DIR [part ...]   # walk audit: a bot wanders each map; odd stops, falls, bare colliders, a top-down map per part (SEG=n walks)
 node starhaven/three/tests/views.js OUT_DIR [part ...]  # four eye-level views and one from above per map, for judging detail

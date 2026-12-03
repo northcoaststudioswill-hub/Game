@@ -152,10 +152,10 @@
     A().wolves.push(w); Sg.foes.push(w); Sg.herald = w; g.position.copy(w.pos); return w;
   };
   // the gate goes in: its leaf and bars burst, and nothing holds the way any more
-  Sg.breakGate = function () {
+  Sg.breakGate = function (quiet) {
     const g = Sg.gateG, X = SX(); if (!g || Sg.gateBroken) return; Sg.gateBroken = true;
     for (const c of g.children.slice()) { const p = c.geometry && c.geometry.parameters; if (p && ((p.width > 4 && p.width < 4.5 && p.height > 3) || (p.width < 0.1 && p.height > 3))) c.visible = false; }
-    const cl = S.world.colliders.find(c => c.box && Math.abs(c.x - X) < 0.6 && Math.abs(c.z - Sg.GATE.z) < 0.8 && c.hw > 2); if (cl) cl.off = true;
+    const cl = S.world.colliders.find(c => c.box && Math.abs(c.x - X) < 0.6 && Math.abs(c.z - Sg.GATE.z) < 0.8 && c.hw > 2); if (cl) cl.off = true; if (quiet) return;
     const at = V(X, H(X, Sg.GATE.z) + 1.8, Sg.GATE.z); S.fx.burst(at, ['#4a3020', '#e8c070', '#c8a8ff', '#ffffff'], 70, 8, 0.3, { life: 1.2, grav: 8 }); S.cam.shake(1.2); S.audio.sfx('slam'); S.audio.sfx('crumble');
   };
   Sg.updateFoe = function (w, dt) {
