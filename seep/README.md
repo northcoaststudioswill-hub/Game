@@ -99,6 +99,7 @@ seep/
     64_cine2.js   the cinematic camera (shots, close-ups on the speaker, timed beats, slop pools), the new first morning
     65_converge.js  channel bleeds, playable Mistake Bay regulars, the bracket tease
     66_fates.js   three Mistake Bay outcomes, a loose end and a choice for each of the ten, ending lines
+    67_chance.js  twelve one-time cutscenes drawn by chance while exploring
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -418,3 +419,11 @@ New lore here, all Will's to keep or strike: that the sitcom's Lantern crack and
   - Astra: come back to now, or stay ahead and leave notes.
 
 All of these resolutions are new lore: Will's to keep or strike.
+
+## Things that only happen once (67_chance.js)
+
+A deck of twelve short cutscenes that play by chance while you walk the valley outdoors. The game checks every 30 seconds with a 12% roll, so about one every four minutes. Each plays once per run and never again; most players will not see all of them. The ending counts how many you caught.
+
+The cards, and what each needs: `bee` (Louie in the party), `pipe` (Marcus), `listing` (Sav), `onepct` (Bottie), `backbird` (act two), `duck` (Astra met), `kiss` (Corbin met; turns one sprout without a fight), `booth` (after the second bleed), `wrong` (after Mistake Bay: David and Mort on a crossed line), `slow` (act three), `twosuns` (after the first bleed), `sprout` (three things shown the light; a small choice, and an ending line if you let it come).
+
+To add one, add an entry to `DECK` with an `if` and a script. For testing, `__chance('name')` in the console plays a card. New lore, Will's to keep or strike: Mort and David speaking to each other, and the lamp lighting itself for Bottie.
