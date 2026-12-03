@@ -35,7 +35,7 @@ function catPose(S,P,o,dt){const t=S.t;
  if(S.stU!==undefined){S.stU+=dt/1.5;const a=S.stU,W=ss(0,.2,a)*(1-ss(.75,1,a));if(still<1&&o.stretch<0&&a<.2)S.stU=undefined;else{
    ov(P,W,{rp:.5,ry:-1.3,fl:1.2,fr:1.2,bl:-.3,br:-.3,hx:-.4+Math.sin(a*9)*.05,tx:-1.15,tz:Math.sin(t*3)*.25,sq:-.14});if(a>=1)S.stU=undefined}}
  /* the flick goes on top of whatever else the cat is doing */
- P.tz+=fk*S.fD*(o.hunt?.5:S.lw>.5?.6:1);P.tx-=fk*.3;if(o.hunt)P.tz+=Math.sin(t*21)*.1;
+ P.tz+=fk*(S.fD||0)*(o.hunt?.5:S.lw>.5?.6:1);P.tx-=fk*.3;if(o.hunt)P.tz+=Math.sin(t*21)*.1;
  /* the jump: reach up, tuck, land on the front paws */
  if(o.jump>=0){const u=o.jump,dn=ss(.35,.8,u);ov(P,1,{fl:lerp(1.3,.5,dn),fr:lerp(1.2,.45,dn),bl:lerp(-1.2,.6,dn),br:lerp(-1.1,.55,dn),rp:lerp(-.4,.3,dn),ry:lerp(.6,-.3,dn),tx:-1,tz:0,hx:lerp(-.3,.2,dn),sq:lerp(.12,-.1,dn)})}}
 /* where the cat is drawn mid-jump: an arc from where it took off */
