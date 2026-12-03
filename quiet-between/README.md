@@ -501,11 +501,12 @@ The HUD, captions and menus were drawn in fixed pixels for a window about 800 px
 
 ## One cast, one figure (3 Dec)
 
-Everyone now stands on the figure Tender was built on. The old rounded body is only left under the Berth Hall's long coats and the bronze commander on the Floor.
+Everyone now stands on the figure Tender was built on. The old rounded body is only left on the bronze commander on the Floor.
 
 - **Enemies and work crews** wear the salvage issue in their own colours, cut for a heavier frame (`FIG_BUILD` in `09e-figure-rig.js`: slim, mid, broad, heavy; bosses and foremen are heavy). Work crews get their own helmet, the rigger's lid (`figHelmet('work')`): a wide window, a hard brow with a lamp, filter cans on the jaw. Convict crews keep the slit helmet from the sheet.
 - **Cordon troopers** (Ledger, Quill, Idris) wear the Cordon uniform and helmet with pale piping. Gold stays the Commander's.
-- **Civilians and crowds** wear a plain cut of the same uniform pattern (`figCordon(true)`): jacket with a placket, belt, pocket flaps, trousers in their second colour. They have real heads with a skin tone, hair and a face (`civLook`). Children get a larger head for their size.
+- **Civilians and crowds** wear a plain cut of the same uniform pattern (`figCordon(true)`): jacket with a placket, belt, pocket flaps, trousers in their second colour. They have real heads with a skin tone, hair and a face (`civLook`); a named person's face is drawn from their name, so it is the same every time. Children get a larger head for their size.
+- **The Berth Hall** is dressed for the Hall, not for vacuum: the Berthed in long coats with gold at the hem and collar, the Rowed with silver on a neat jacket (`figCoat`), servers in white jackets, all bare-headed. Ledger and Idris attend in uniform.
 - **Weapons** are rebuilt in hand (pry bar, bolt thrower, maul) in a lighter steel with a dark grip and a band of the wearer's tape. The wind-up glow still lights the whole weapon.
 - **Hands** are shaped (`figHands`): a palm that tapers to the wrist, four fingers of their own lengths with rounded tips, a knuckle guard on gloves, and thumbs on the body's side of the hand (they were on the wrong side before).
 - **Knocked down, a body is still the same person.** The ragdoll used to swap the figure for capsules and a ball. It now hangs the figure's own suit, helmet, pack and weapon on the ragdoll's points (`figRd`).

@@ -22,7 +22,7 @@ export function build(ctx) {
   const rollP = [['RUTH', { suit: 0x3a3a40, trim: 0x1a1a20, visor: 0xd8d0c0, stripe: 0xc8c2b0, scale: .9, cls: 'shift' }, 60.9, -12.6, Math.PI],
     ['QUILL\'S MOTHER', { suit: 0x5a4a3a, trim: 0x2a2018, visor: 0xd8c8b0, scale: .9, cls: 'shift' }, 58.4, -10.4, Math.PI * .85],
     ['QUILL\'S FATHER', { suit: 0x3a4a5a, trim: 0x1a2028, visor: 0xd8c8b0, scale: .97, cls: 'shift' }, 57.5, -9.8, Math.PI * .8],
-    ['LEDGER', { suit: 0x2e4a6a, trim: 0x18263a, visor: 0x7fb4ff, stripe: 0xd8e4f0 }, 63.2, -9.6, -Math.PI * .8]];
+    ['LEDGER', { kind: 'cordon', suit: 0x2e4a6a, trim: 0x18263a, visor: 0x7fb4ff, stripe: 0xd8e4f0 }, 63.2, -9.6, -Math.PI * .8]];
   const RL = { RUTH: { hair: 0x8a867e, hairStyle: 'bun', look: { skin: '#ecccb4', iris: ['#2c3f36', '#6f9a82'], brow: '#7a746a', age: 66 } },
     'QUILL\'S MOTHER': { hair: 0x3a2a1e, hairStyle: 'bun', look: { skin: '#d8b090', iris: ['#2a1a10', '#6a4a2a'], brow: '#3a2a1e', age: 45 } },
     'QUILL\'S FATHER': { hair: 0x2a2420, hairStyle: 'short', look: { skin: '#d0a482', iris: ['#2a1a10', '#6a4a2a'], brow: '#2a2420', male: true, age: 48, stubble: true } },
@@ -49,7 +49,7 @@ export function build(ctx) {
   guest('TOBIAS', { suit: 0x2c2c34, trim: 0x141418, visor: 0xffe0a0, stripe: 0xc9a24f, scale: 1 }, 1.4, -21, Math.PI);
   guest('STEWARD', { suit: 0x1e3a6a, trim: 0x101c34, visor: 0xbfd8ff, stripe: 0xe8e4d8, scale: .96 }, -1.8, -20.6, Math.PI);
   guest('GAUGE', { suit: 0x5a4a38, trim: 0x2a2018, visor: 0xffd38a, scale: .95 }, 6.4, -4.2, -Math.PI / 2);
-  guest('IDRIS', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0 }, -6.4, -3.4, Math.PI / 2);
+  guest('IDRIS', { kind: 'cordon', suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0 }, -6.4, -3.4, Math.PI / 2);
   // the Berthed, who see a mascot; and the two who serve, who see one of their own in a borrowed uniform
   const BARK = [['A BERTHED GUEST', 'Is that her? She\'s shorter than the statue.'], ['A BERTHED GUEST', 'Apparently she boarded a hauler. With her hands. Do they let them drink?'],
     ['A BERTHED GUEST', 'My grandson wants your autograph, Commander. For his tutor. The tutor\'s Shift, you see, it would mean a great deal to him.'],

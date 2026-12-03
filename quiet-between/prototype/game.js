@@ -1266,7 +1266,8 @@ function crewHead(o, neck, animeParts, skinT) {
 }
 function humanoid(o) {
   const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
-  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && !(kind === 'civ' && o.helmet) && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
+  const kind = o.kind || (o.commander ? 'cordon' : o.cls === 'berthed' || o.cls === 'rowed' || o.cls === 'shift' ? 'civ' : 'work'); // dressed for the Hall, not for vacuum
+  if (FIG_KIND[kind] && !(kind === 'civ' && o.helmet) && (ANIME || !o.commander)) return figHumanoid(o, kind); // everyone: the sheet-built figure (09d, 09e). Only the bronze commander on the Floor keeps the old one.
   const ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
@@ -2053,8 +2054,10 @@ function figGeo(kind) { if (FIG_GEO[kind]) return FIG_GEO[kind]; const lite = ki
 const FIG_KIND = { convict: 'salvage', cordon: 'cordon', work: 'work', civ: 'civ' };
 // someone off the street: a skin, a head of hair and a face, when nobody wrote them one
 const CIV_HAIR = ['crop', 'long', 'bun', 'short'], CIV_BROW = '#241812';
-function civLook(o) { const sk = o.skin ?? SKIN[(Math.random() * SKIN.length) | 0], male = o.male ?? Math.random() < .5, hs = o.hairStyle ?? (male ? [0, 3, 0, 1][(Math.random() * 4) | 0] : [1, 2, 0, 1][(Math.random() * 4) | 0]);
-  return { ...o, hair: o.hair ?? HAIR[(Math.random() * HAIR.length) | 0], hairStyle: typeof hs === 'number' ? CIV_HAIR[hs] || 'crop' : hs, look: { skin: '#' + new THREE.Color(sk).lerp(new THREE.Color(0xffffff), .12).getHexString(), iris: ['#22160e', '#5a3e28'], brow: CIV_BROW, ...(male ? { male: true } : {}) } }; }
+// (a named person gets the same face every time: the dice are thrown from their name)
+function civLook(o) { let sd = 7; for (const ch of o.name || '') sd = (sd * 31 + ch.charCodeAt(0)) >>> 0; const rn = o.name ? () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296 : Math.random;
+  const sk = o.skin ?? SKIN[(rn() * SKIN.length) | 0], male = o.male ?? rn() < .5, hs = o.hairStyle ?? (male ? [0, 3, 0, 1][(rn() * 4) | 0] : [1, 2, 0, 1][(rn() * 4) | 0]);
+  return { ...o, hair: o.hair ?? HAIR[(rn() * HAIR.length) | 0], hairStyle: typeof hs === 'number' ? CIV_HAIR[hs] || 'crop' : hs, look: { skin: '#' + new THREE.Color(sk).lerp(new THREE.Color(0xffffff), .12).getHexString(), iris: ['#22160e', '#5a3e28'], brow: CIV_BROW, ...(male ? { male: true } : {}) } }; }
 // builds: the same suit cut for a different frame. Shoulders out, chest and hips through, limbs thicker. Tender is the slim one.
 const FIG_BUILD = { slim: { sh: 1, cw: 1, cd: 1, hw: 1, arm: 1, leg: 1, lx: 1 }, mid: { sh: 1.07, cw: 1.07, cd: 1.05, hw: 1.04, arm: 1.08, leg: 1.05, lx: 1.03 },
   broad: { sh: 1.15, cw: 1.15, cd: 1.1, hw: 1.08, arm: 1.16, leg: 1.1, lx: 1.07 }, heavy: { sh: 1.27, cw: 1.27, cd: 1.2, hw: 1.17, arm: 1.3, leg: 1.2, lx: 1.15 } };
@@ -2105,6 +2108,15 @@ function figHands(lWrist, rWrist, mat, FULL, gloved) {
     const t2 = new THREE.Group(); t2.position.y = -.031; tb.add(t2); if (FULL) { tb.add(new THREE.Mesh(seg(.023, .031, .022, false), mat)); t2.add(new THREE.Mesh(seg(.0205, .027, .019, true), mat)); } else tb.add(new THREE.Mesh(seg(.023, .056, .021, true), mat)); thumb[key] = [tb, t2]; }
   return { fing, thumb };
 }
+// class you can see, on the plain cut: the Berthed in a long coat with gold at the hem and collar, the Rowed with silver on a neat jacket
+const FIG_COAT = {}, COAT_TRIM = { berthed: new THREE.MeshStandardMaterial({ color: 0xc9a24f, roughness: .35, metalness: .8 }), rowed: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: .35, metalness: .8 }) };
+function figCoat(cls) { if (FIG_COAT[cls]) return FIG_COAT[cls]; const n = 2.5, L = [], C = [], COL = [[.288, .066, .064, 0, -.007], [.345, .061, .059, 0, -.008]];
+  if (cls === 'berthed') { const CT = [[.2, .123, .087], [.1, .152, .104, 0, -.002], [-.1, .168, .118, 0, -.004], [-.32, .182, .132, 0, -.006], [-.52, .194, .144, 0, -.008]];
+    L.push([fLoft(CT, { seg: 18, sub: 2, n }), 0], [fLoft([[-.52, .194, .144, 0, -.008], [-.515, .184, .135, 0, -.008], [-.3, .17, .122, 0, -.006]], { seg: 18, n, inv: true }), 0], [fBand(CT, -.52, -.49, .003, { seg: 18, n, steps: 1 }), 1]);
+    const fr = [.2, .05, -.15, -.35, -.52].map(y => fSurf(CT, n, y, 0, 1)); L.push([fTint(fRibbon(fr.map(e => e.p), fr.map(e => e.n), .034, .004, .0005), .84), 0]); }
+  else L.push([fBand([[.03, .163, .107, 0, -.002], [.085, .15, .1, 0, -.002]], .03, .042, .003, { seg: 18, n, steps: 1 }), 1]);
+  C.push([fBand(COL, .33, .3465, .0025, { seg: 16, n: 2.1, steps: 1 }), 1]);
+  return FIG_COAT[cls] = { spine: figMerge(L), chest: figMerge(C) }; }
 function figHumanoid(o, kind) {
   if (kind === 'civ' && !o.look) o = civLook(o);
   // AN: someone with a face of their own (Tender, the crews). Everyone else is sealed in, never seen bare, and cut lighter when they have no name.
@@ -2132,6 +2144,7 @@ function figHumanoid(o, kind) {
   const hang = (set, k, sc) => { const m = new THREE.Mesh(set[k], mats); m.castShadow = true; if (sc) m.scale.setScalar(sc); J[k].add(m); M[k] = m; return m; };
   for (const k in G) { const m = hang(G, k); if (k.endsWith('Kit')) kit.push(m);
     if (B !== FIG_BUILD.slim) { if (k === 'chest' || k === 'pack') m.scale.set(B.cw, 1, B.cd); else if (k === 'spine') m.scale.set(B.hw, 1, B.cd); else if (/Arm|Fore|Wrist/.test(k)) m.scale.set(B.arm, 1, B.arm); else m.scale.set(B.leg, 1, B.leg); } }
+  if (CIV && COAT_TRIM[o.cls]) { const CG = figCoat(o.cls), cm = [suit, COAT_TRIM[o.cls]]; for (const [k, j] of [['spine', spine], ['chest', chestJ]]) { const m = new THREE.Mesh(CG[k], cm); m.castShadow = true; m.scale.set(k === 'spine' ? B.hw : B.cw, 1, B.cd); j.add(m); } }
   const helm = hang(HG, 'helm', FIG.helm), seal = hang(HG, 'seal', FIG.helm); helm.position.z = FIG.headZ * .5;
   const pack = M.pack;
   // hands: gloved in the salvage issue, bare in the uniform (gloved again when the helmet goes on)

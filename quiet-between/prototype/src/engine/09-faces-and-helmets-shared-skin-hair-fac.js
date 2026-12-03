@@ -106,7 +106,8 @@ function crewHead(o, neck, animeParts, skinT) {
 }
 function humanoid(o) {
   const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
-  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && !(kind === 'civ' && o.helmet) && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
+  const kind = o.kind || (o.commander ? 'cordon' : o.cls === 'berthed' || o.cls === 'rowed' || o.cls === 'shift' ? 'civ' : 'work'); // dressed for the Hall, not for vacuum
+  if (FIG_KIND[kind] && !(kind === 'civ' && o.helmet) && (ANIME || !o.commander)) return figHumanoid(o, kind); // everyone: the sheet-built figure (09d, 09e). Only the bronze commander on the Floor keeps the old one.
   const ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
