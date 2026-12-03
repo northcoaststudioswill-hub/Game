@@ -6,8 +6,8 @@ function spawnAlly(name, o, x, z) {
 }
 var deryaA;
 if (OX) {
-spawnAlly('LEDGER', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, weapon: 'gun', follow: [1.1, 1.6] }, 1, .8 - 1.5);
-spawnAlly('QUILL', { suit: 0x3f5064, trim: 0x232b36, visor: 0x7fb4ff, stripe: 0xd8e4f0, weapon: 'bar', follow: [-1.1, 1.5] }, -1, .8 - 1.5);
+spawnAlly('LEDGER', { kind: 'cordon', suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, weapon: 'gun', follow: [1.1, 1.6] }, 1, .8 - 1.5);
+spawnAlly('QUILL', { kind: 'cordon', suit: 0x3f5064, trim: 0x232b36, visor: 0x7fb4ff, stripe: 0xd8e4f0, weapon: 'bar', follow: [-1.1, 1.5] }, -1, .8 - 1.5);
 deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, stripe: 0xff6a3a }, 0, -69.5); deryaA.yaw = 0; deryaA.static = true;
 
 }

@@ -34,8 +34,11 @@ function fSurf(keys, n, y, x, front = 1, grow = 0) { const [, rx, rz, cx, cz] = 
 function fDome(k, h, flat = 1) { const K = fK(k); return [[.42, .9], [.75, .66], [.93, .36], [1, .002]].map(([t, r]) => [K[0] + h * t, K[1] * r * flat + K[1] * (1 - flat) * r, K[2] * r, K[3], K[4]]); }
 // the loft. keys: [y, rx, rz, cx, cz] in order along the limb. o: seg, sub, n (2 round .. 4 square), mod(a, y) a radius
 // multiplier (gathers), a0/a1 for a partial sweep, grow, flat, inv
+// a lighter cut of the same figure, for the people who come in numbers: fewer facets round each loft, fewer rings along it
+let FQ = 1;
+const fq = (n, lo = 6) => FQ === 1 ? n : Math.max(lo, Math.round(n * FQ));
 function fLoft(keys, o = {}) {
-  const K = keys.map(fK), seg = o.seg || 14, sub = o.sub || 1, n = o.n || 2, full = o.a0 === undefined, a0 = full ? 0 : o.a0, a1 = full ? Math.PI * 2 : o.a1, gr = o.grow || 0, rings = [];
+  const K = keys.map(fK), seg = fq(o.seg || 14, 8), sub = fq(o.sub || 1, 1), n = o.n || 2, full = o.a0 === undefined, a0 = full ? 0 : o.a0, a1 = full ? Math.PI * 2 : o.a1, gr = o.grow || 0, rings = [];
   for (let i = 0; i < K.length - 1; i++) for (let s = 0; s < sub; s++) rings.push(K[i].map((v, k) => v + (K[i + 1][k] - v) * s / sub)); rings.push(K[K.length - 1]);
   const R = rings.length, W = seg + 1, pos = new Float32Array(R * W * 3), uv = new Float32Array(R * W * 2), col = new Float32Array(R * W * 3), idx = [], e = 2 / n;
   let flip = rings[R - 1][0] < rings[0][0]; if (o.inv) flip = !flip;
@@ -50,7 +53,7 @@ function fLoft(keys, o = {}) {
 }
 // a patch standing off a loft's skin (a wrapped pocket, a plate): angle a0 to a1, height y0 up to y1, raised by grow, edges turned in
 function fShell(keys, n, a0, a1, y0, y1, grow, o = {}) {
-  const na = o.na || 6, ny = o.ny || 2, e = 2 / n, cols = [[a0, -.005]], rows = [[y1, -.005]], pos = [], idx = [];
+  const na = fq(o.na || 6, 2), ny = o.ny || 2, e = 2 / n, cols = [[a0, -.005]], rows = [[y1, -.005]], pos = [], idx = [];
   for (let i = 0; i <= na; i++) cols.push([a0 + (a1 - a0) * i / na, grow]); cols.push([a1, -.005]); for (let i = 0; i <= ny; i++) rows.push([y1 + (y0 - y1) * i / ny, grow]); rows.push([y0, -.005]);
   const W = cols.length;
   for (const [y, gy] of rows) { const K = fAt(keys, y); for (const [a, ga] of cols) { const g = Math.min(gy, ga), c = Math.cos(a), sn = Math.sin(a); pos.push(K[3] + (K[1] + g) * Math.sign(c) * Math.pow(Math.abs(c), e), y, K[4] + (K[2] + g) * Math.sign(sn) * Math.pow(Math.abs(sn), e)); } }
@@ -251,6 +254,21 @@ function figHelmet(style) {
     put('helm', S, fRibbon(cr.map(q => q.p), nr, .026, .022, -.004)); put('helm', FM.acc, fRibbon(cr.map(q => q.p), nr, .008, .005, .018)); // the low crest, piped in gold
     put('helm', FM.acc, fBand(DM, .05, .058, .009, { seg: 24, n, steps: 1 }));
     for (const s of [-1, 1]) put('helm', S, fShell(DM, n, s > 0 ? -.75 : Math.PI - .35, s > 0 ? .35 : Math.PI + .75, .07, .17, .012, { na: 3, ny: 1, flat: true })); // flat cheek plates
+  } else if (style === 'work') { // the rigger's lid, for people who are paid to be out there: a wide window, a hard brow with a lamp on it, a filter can on each cheek
+    put('helm', FM.glass, fShell(DM, n, H - 1.16, H + 1.16, .112, .198, .007, { na: 10, ny: 2 })); // the window, wrapped well round
+    put('helm', S, fShell(DM, n, H - 1.3, H + 1.3, .198, .226, .021, { na: 8, ny: 1, flat: true })); // the brow over it
+    put('helm', S, fShell(DM, n, H - 1.3, H + 1.3, .084, .112, .017, { na: 8, ny: 1, flat: true })); // the sill under it
+    for (const s of [-1, 1]) put('helm', S, fShell(DM, n, H + s * 1.23 - .07, H + s * 1.23 + .07, .112, .198, .017, { na: 1, ny: 1, flat: true })); // the frame's sides
+    for (const [y, a] of [[.212, H - 1.1], [.212, H + 1.1], [.098, H - 1.1], [.098, H + 1.1], [.212, H - .4], [.212, H + .4]]) bolt(fRingAt(DM, n, y, a, .022));
+    put('helm', FM.acc, fBand(DM, .24, .262, .003, { seg: 24, n })); // a band you can see across a yard
+    const lq = F(.262, 0), ln = FV(0, .22, 1).normalize(); // the lamp: a block on the brow, its lens the colour of the window
+    put('helm', S, fOn(fBox(.074, .044, .05, 0, 0, .012), lq.p, ln)); put('helm', FM.glass, fOn(fBox(.054, .026, .006, 0, 0, .039), lq.p, ln)); put('helm', D, fOn(fBox(.082, .008, .058, 0, .026, .014), lq.p, ln));
+    put('helm', S, fPrism([FV(-.098, .086, .166), FV(.098, .086, .166), FV(.122, .086, .075), FV(-.122, .086, .075)], [FV(-.066, .006, .186), FV(.066, .006, .186), FV(.09, .006, .06), FV(-.09, .006, .06)])); // the jaw guard
+    for (let i = 0; i < 3; i++) put('helm', D, fBox(.05, .005, .004, 0, .03 + i * .017, .182 - i * .0045)); // three slots to breathe through
+    for (const s of [-1, 1]) { const ax = FV(s * Math.sin(.55), 0, Math.cos(.55)); // filter cans, turned out from the jaw
+      put('helm', S, fCyl(.031, .034, .046, 10, s * .088, .05, .146, H, 0, -s * .55)); put('helm', D, fCyl(.023, .023, .006, 10, s * .088 + ax.x * .025, .05, .146 + ax.z * .025, H, 0, -s * .55));
+      put('helm', S, fCyl(.047, .05, .022, 12, s * .136, .13, -.024, 0, 0, H)); put('helm', D, fCyl(.03, .03, .006, 12, s * .149, .13, -.024, 0, 0, H)); } // ear cups
+    put('helm', S, fShell(DM, n, -H - .7, -H + .7, .03, .13, .012, { na: 4, ny: 1, flat: true })); // the neck guard
   } else {
     put('helm', FM.acc, fBand(DM, .2, .232, .003, { seg: 24, n })); // the orange band
     put('helm', S, fShell(DM, n, H - .72, H + .72, .243, .314, .011, { na: 4, ny: 2, flat: true })); // the bolted brow plate
@@ -278,4 +296,7 @@ function figHelmet(style) {
   return K.done();
 }
 const FIG_GEO = {};
-function figGeo(kind) { return FIG_GEO[kind] || (FIG_GEO[kind] = kind === 'cordon' ? figCordon() : kind === 'salvage' ? figSalvage() : figHelmet(kind === 'helmC' ? 'cordon' : 'convict')); }
+// 'salvage' | 'cordon' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
+function figGeo(kind) { if (FIG_GEO[kind]) return FIG_GEO[kind]; const lite = kind.endsWith('~'), k = lite ? kind.slice(0, -1) : kind; FQ = lite ? .6 : 1;
+  let g; try { g = k === 'cordon' ? figCordon() : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
+  return FIG_GEO[kind] = g; }

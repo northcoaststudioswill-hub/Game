@@ -16,6 +16,7 @@ function rdStart(h, vx, vy, vz, spin = 2) {
   for (const [n, p] of Object.entries(pts)) { const ex = upper.includes(n) ? vx / l * spin : 0, ez = upper.includes(n) ? vz / l * spin : 0;
     R[n] = { p, o: p.clone().sub(_rv.set(vx + ex, vy, vz + ez).multiplyScalar(H)), r: (n === 'head' ? .15 : n === 'pel' || n === 'chest' ? .17 : .07) * h.scale }; }
   const cons = [...RD_BONES.map(c => [c[0], c[1], 1]), ...RD_BRACES.map(c => [c[0], c[1], .5])].map(([a, b, k]) => ({ a: R[a], b: R[b], k, L: R[a].p.distanceTo(R[b].p) }));
+  if (!h.rdMesh && h.figRd) { const g = h.figRd(); scene.add(g); h.rdMesh = caster(g); }
   if (!h.rdMesh) { // the body as capsules, in its own suit
     const g = new THREE.Group(); g.segs = [];
     for (const [a, b, r] of RD_SEGS) { const L = R[a].p.distanceTo(R[b].p); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r * h.scale, Math.max(.01, L - r * h.scale), 4, 8), h.suitMat); g.add(m); g.segs.push({ m, a, b }); }
@@ -47,6 +48,7 @@ function rdStep(h, dt) {
   rd.still = fastest < .4 ? rd.still + dt : 0;
   if (rd.still > 1.5 && rd.t > 2 && G.gravity > 0) rd.sleep = true;
   // draw it
+  if (h.rdMesh.fig) { h.rdMesh.fig(rd.R); return; }
   for (const s of h.rdMesh.segs) { const a = rd.R[s.a].p, b = rd.R[s.b].p; s.m.position.addVectors(a, b).multiplyScalar(.5); _rv.subVectors(b, a).normalize(); s.m.quaternion.setFromUnitVectors(RD_UP, _rv); }
   const hd = rd.R.head.p, ch = rd.R.chest.p; h.rdMesh.helm.position.copy(hd); h.rdMesh.vis.position.copy(hd);
   _rv.subVectors(hd, ch).normalize(); h.rdMesh.helm.quaternion.setFromUnitVectors(RD_UP, _rv); h.rdMesh.vis.quaternion.copy(h.rdMesh.helm.quaternion);

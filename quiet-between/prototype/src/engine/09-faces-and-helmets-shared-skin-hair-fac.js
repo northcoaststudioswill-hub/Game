@@ -68,7 +68,7 @@ function humanHands(lWrist, rWrist, mat, FULL) {
       segs.forEach((L, i) => { const j = new THREE.Group(); j.position.set(i ? 0 : x * side, i ? -segs[i - 1] : -.088, i ? 0 : .003); par.add(j);
         j.add(new THREE.Mesh(fgeo(FULL ? .016 : .072, L, FULL ? .019 : .044), mat)); chain.push(j); par = j; });
       fing[key].push(chain); }
-    const tb = new THREE.Group(); tb.position.set(side * .036, -.035, .02); tb.rotation.set(.3, side * .5, side * .7); wrist.add(tb);
+    const tb = new THREE.Group(); tb.position.set(-side * .036, -.035, .012); tb.rotation.set(.3, -side * .5, -side * .6); wrist.add(tb);
     const t2 = new THREE.Group(); t2.position.y = -.03; tb.add(t2); tb.add(new THREE.Mesh(fgeo(.02, .03, .02), mat)); t2.add(new THREE.Mesh(fgeo(.018, .025, .018), mat)); thumb[key] = [tb, t2]; }
   return { fing, thumb };
 }
@@ -106,7 +106,7 @@ function crewHead(o, neck, animeParts, skinT) {
 }
 function humanoid(o) {
   const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
-  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (ANIME && FIG_KIND[kind]) return figHumanoid(o, kind); // Tender and the crews: the sheet-built figure (09d, 09e)
+  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
   const ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
