@@ -12,7 +12,7 @@ const K='#282038',SKIN='#f8dcb0',BOOT='#583828';
 /* sprout types - Sprouts' own TYPES table */
 const TYPES=[{n:'EMBER',c:'#f07830',d:'#983818',l:'#f8c070'},{n:'PEB',c:'#98a0b0',d:'#4c5466',l:'#dce2ea'},{n:'DEW',c:'#48a0f0',d:'#2050a8',l:'#b0e0f8'},
  {n:'ZIP',c:'#f0d020',d:'#806008',l:'#fff8a0'},{n:'LEAF',c:'#58c048',d:'#286028',l:'#b0f090'},{n:'LUCKY',c:'#f078c0',d:'#902868',l:'#ffc8e8'}];
-const KIND={will:'WILL',erin:'ERIN',marcus:'MARCUS',derek:'DEREK',mama:'MAMA',corbin:'CORBIN',scout:'SCOUT',ranger:'RANGER',bibi:'BIBI',bottie:'BOTTIE'};
+const KIND={will:'WILL',erin:'ERIN',marcus:'MARCUS',derek:'DEREK',mama:'MAMA',corbin:'CORBIN',scout:'SCOUT',ranger:'RANGER',bibi:'BIBI',bottie:'BOTTIE',louie:'LOUIE',king:'KING',pip:'PIP',elder:'ELDER',points:'POINTS',grok:'GROK',fable:'FABLE',astra:'ASTRA'};
 function buildMeshes(){let b;
  b=new MB();b.quad([-.5,-.5,0],[.5,-.5,0],[.5,.5,0],[-.5,.5,0],'#ffffff',0,0,0,[0,0,1,0,1,1,0,1]);MESH.quad=b.done();
  {const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);TEXGLOW=mkTex(c,true)}
@@ -32,7 +32,7 @@ function buildMeshes(){let b;
   for(let i=0;i<10;i++){x.fillStyle=i%2?'#5c8c50':'#6a9a58';x.fillRect((rnd()*64)|0,(rnd()*64)|0,1,1)}
   TEXGRASS=mkTex(c,false)}
  b=new MB();b.quad([0,0,64],[64,0,64],[64,0,0],[0,0,0],'#ffffff',0,0,0,[0,1,1,1,1,0,0,0]);MESH.tile=b.done();
- buildCast();buildBuds();buildBuddies();buildProps()}
+ buildCast();buildBuds();buildBuddies();buildProps();buildRoster()}
 
 /* ---------- the cast ---------- */
 const CAST={};

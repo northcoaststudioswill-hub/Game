@@ -3,7 +3,7 @@
 Lightswarm (cartridge 6 of Pocket Lantern) as its own game, rebuilt in 3D on the **Rootdeep 64 engine**.
 
 You walk. The sprouts do the throwing. Carry the light through Crooked Hollow for five minutes, calm the dim buddies,
-pick upgrades as you level, and at 5:00 light Pythorn, the Guardian.
+pick upgrades as you level, and at 5:00 light the place's Guardian. Four places, eighteen keepers.
 
 `index.html` is the whole game in one file. Build it from `src/` with `python3 build.py`.
 
@@ -32,6 +32,21 @@ does not carry over by itself.
 
 ## What is new
 
+### Places (pick one after the keeper, once a second one is open)
+
+| Place | Opens when | Buddies | Elites | Guardian |
+|---|---|---|---|---|
+| Crooked Hollow | always | the cartridge's own | the cartridge's own | Pythorn |
+| Squire's Woods | first Guardian lit | Volthare, Magmoss, Tidebud, Grublet, Root Beetle, Mothshade | the Grub Mother, the Drowned King | Stonesquire |
+| The Clanker Yard | Squire's Woods won | Bits, Drones, Darts, Clanker v0.67, Plated, Carriers (split into Bits), Loaders | Unit 404, the Harvester | Bottie Prime |
+| The Ohio Badlands | the Yard won | the hallucinations (Sharkini Croissantello and friends) with emoji over their heads | Clank Clank 3000, Final Brain Rot | the Algorithm |
+
+### New keepers (each opens from the Keeper's Trail)
+
+Louie, the Sprout King, Pip, the Elder, Points, Grok, Fable and Astra, each with a move, a passive and two supers.
+
+### Also
+
 - 3D field: moonlit meadow, fog, the keeper's light as a warm pool that shrinks as your light runs down, buddies dim
   until lit with glowing eyes, props from the cartridge's own placement hash.
 - Models: Will, Erin, Marcus, Ranger, Scout, Louie, the six sprouts and Will's bike are Rootdeep 64's. Derek, Mama,
@@ -49,23 +64,31 @@ does not carry over by itself.
 - `src/fx.js`: the weapon-trail part of Rootdeep 64's fx.js (anim.js calls it).
 - `src/sim.js`: the cartridge's rules. `src/audio.js`, `src/input.js`, `src/models.js`, `src/draw.js`,
   `src/main.js`, `src/shell.html`: new for this game.
-- `test/smoke.js` (keyboard run: title, story, pick, play, cards, super, Guardian; `node smoke.js port` or
+- `src/places.js` (the new places, their buddies and Guardians, the new keepers and trail goals) and
+  `src/models2.js` (their models, ground and props): new.
+- `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
+- `test/roster.js` (every place and new keeper, both supers), `test/smoke.js` (keyboard run: title, story, pick, play, cards, super, Guardian; `node smoke.js port` or
   `node smoke.js land`) and `test/touch.js` (phone profile: menus by tap, A button). Both take screenshots.
 
 ## Status
 
-Playable, first 3D pass. Progress guess: about 40%.
+Playable, first 3D pass. Progress guess: about 50%.
 
 Checked (headless Chromium with software WebGL, short runs only): the title, story, keeper screen, play, level-up
 cards, a super and the Guardian waking all draw with no script errors, in a 430x932 portrait window, a 932x430
 landscape window and an iPhone 13 touch profile. Menus work by tap; the A button fires the keeper's move.
 
-Not checked yet: a full five-minute expedition start to finish, winning against Pythorn, every keeper's move and both
+Roster pass (same setup, `test/roster.js`): with everything unlocked, the keeper and place screens, all four places,
+the eight new keepers' moves and both supers each, and the four Guardians waking all ran with no script errors.
+Stonesquire and Bottie Prime were beaten by setting their health to 1; the Algorithm and Pythorn were not.
+
+Not checked yet: whether the new keepers and places are fair or fun (numbers are first guesses), a full five-minute expedition start to finish, winning against Pythorn, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in
 software).
 
 Known rough edges:
-- On a narrow window without touch, the space below the picture (kept for the phone controls) is empty.
 - The keeper is small on the field on a phone; the camera may want to come in closer.
 - Some buddies (Clover Imps especially) read as dark shapes; they may need more colour.
+- The emoji over the hallucinations use the device's emoji font, so they look different on each phone.
+- The Clanker Yard ground is bright; the keeper's light pool is hard to see there.
 - Zipwig's paper wings are single-sided and vanish from some angles.

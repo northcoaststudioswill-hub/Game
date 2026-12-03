@@ -21,10 +21,10 @@ const RI=n=>(Math.random()*n)|0,pick=a=>a[RI(a.length)],cl=(v,a,b)=>v<a?a:v>b?b:
 const mmss=t=>{t=Math.max(0,t|0);return((t/60)|0)+':'+('0'+(t%60)).slice(-2)};
 /* ---------- save ---------- */
 const KEY='lightswarm-v1';
-const ST0=()=>({calm:0,runs:0,bigs:0,wisps:0,supers:0,wins:0,wake:0,maxT:0,maxLv:0,maxW:0,falls:0,winsBy:{}});
+const ST0=()=>({calm:0,runs:0,bigs:0,wisps:0,supers:0,wins:0,wake:0,maxT:0,maxLv:0,maxW:0,falls:0,winsBy:{},winsAt:{},hallu:0});
 const DEF=()=>({seeds:0,up:{glass:0,boots:0,pockets:0,head:0,reroll:0},best:{t:0,calm:0,lv:0},wins:0,runs:0,seen:0,hero:'will',done:{},mast:{},sup:{},stat:ST0()});
 let SV=DEF();
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){SV=Object.assign(DEF(),o);SV.up=Object.assign(DEF().up,o.up||{});SV.best=Object.assign(DEF().best,o.best||{});SV.stat=Object.assign(ST0(),o.stat||{});SV.stat.winsBy=Object.assign({},(o.stat||{}).winsBy||{});SV.done=Object.assign({},o.done||{});SV.mast=Object.assign({},o.mast||{});SV.sup=Object.assign({},o.sup||{});
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){SV=Object.assign(DEF(),o);SV.up=Object.assign(DEF().up,o.up||{});SV.best=Object.assign(DEF().best,o.best||{});SV.stat=Object.assign(ST0(),o.stat||{});SV.stat.winsBy=Object.assign({},(o.stat||{}).winsBy||{});SV.stat.winsAt=Object.assign({},(o.stat||{}).winsAt||{});SV.done=Object.assign({},o.done||{});SV.mast=Object.assign({},o.mast||{});SV.sup=Object.assign({},o.sup||{});
   if(!o.stat){SV.stat.runs=o.runs||0;SV.stat.wins=o.wins||0;SV.stat.maxT=SV.best.t;SV.stat.maxLv=SV.best.lv;SV.stat.calm=SV.best.calm}}}catch(e){} /* v0.1 saves carry over what they can */
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 
@@ -152,30 +152,32 @@ const EN={
  BLOOMBOAR:{hp:700,spd:33,dmg:17,r:15,sz:44,xp:0,elite:1},
  LANTERNWISP:{hp:40,spd:60,dmg:0,r:8,sz:20,xp:0,ai:'flee',wisp:1},
  PYTHORN:{hp:4200,spd:27,dmg:18,r:22,sz:64,xp:0,boss:1,ai:'boss'}};
-const BOSS_AT=300,PLACE='CROOKED HOLLOW';
+const BOSS_AT=300;
+/* the place of the current expedition (places.js) */
+const PL=()=>placeOf(RN&&RN.pl);
 const hsh=(a,b)=>{let h=(a*73856093)^(b*19349663);h=(h^(h>>>13))*1274126177;return(h^(h>>>16))>>>0};
 
 /* ---------- state ---------- */
 const G={s:'title',mi:0,t:0,si:0,ui:0,ci:0,pi:0,lock:0,cards:[],gift:0,note:'',noteT:0,rep:null,ip:0};
 let RN=null,sT={};
 const say=(k,gap,f)=>{const n=G.t;if((sT[k]||0)>n)return;sT[k]=n+gap;f()};
-function newRun(hid){const h=heroOf(hid),rk=rankOf(h.id),st=h.st,hp=h.hp+15*SV.up.glass+(rk>=2?10:0)+(h.id==='ranger'?0:0);
- RN={t:0,h,P:{x:0,y:0,fx:0,fy:1,mv:0,inv:0},hp,max:hp,xp:0,need:6,lv:1,calm:0,elites:0,seeds:0,
+function newRun(hid,pid){const h=heroOf(hid),rk=rankOf(h.id),st=h.st,hp=h.hp+15*SV.up.glass+(rk>=2?10:0)+(h.id==='ranger'?0:0);
+ RN={t:0,pl:pid||'hollow',h,P:{x:0,y:0,fx:0,fy:1,mv:0,inv:0},hp,max:hp,xp:0,need:6,lv:1,calm:0,elites:0,seeds:0,
   w:[0,0,0,0,0,0],wt:[0,0,0,0,0,0],p:{louie:0,oil:0,boots:0,bell:0,wrench:0,tea:0,moon:0,nectar:0,acorn:0},
   en:[],pr:[],ep:[],mo:[],fx:[],pa:[],it:[],sw:[],fr:[],zl:[],pt:[],lob:[],st:[],su:[],
   spT:1,ev:{},aCd:0,bCd:0,ch:null,wh:0,ring:null,shake:0,freeze:0,queue:SV.up.head+(rk>=4?1:0),rr:SV.up.reroll,boss:null,won:0,dead:0,lou:null,cam:{x:-W/2,y:-H/2},ban:null,tip:0,start:h.id,hurtT:0,dmgTaken:0,
   sm:0,smNeed:160,sk:supOf(h),r:{},rq:0,rad:null,radQ:[],pop:null,cheer:0,idleT:22,stamp:0,spy:0,wl:0,bigDome:0,lampUsed:0,rdyPop:0,say:null,sayT:0,dome:0,domeCd:0,gT:0,bigs:0,wisps:0,supers:0,woke:0,notes:0};
- RN.w[st]=rk>=5?2:1;syncSwarm();SV.runs++;SV.hero=h.id;store();banner('EXPEDITION: '+PLACE,'CARRY THE LIGHT. THE SPROUTS DO THE THROWING.',4);quip('go',1)}
+ RN.w[st]=rk>=5?2:1;syncSwarm();SV.runs++;SV.hero=h.id;store();banner('EXPEDITION: '+PL().n,'CARRY THE LIGHT. THE SPROUTS DO THE THROWING.',4);quip('go',1)}
 /* the radio from Sunkeep: somebody back home (never the keeper you are playing), a face and a line */
 function radio(who,alt,s){const N=RN;if(!N)return;const id=N.h.id===who?alt:who;if(!id||id===N.h.id)return;N.radQ.push({h:heroOf(id),s});if(N.radQ.length>3)N.radQ.shift()}
 const RADIO=[[18,'erin','marcus','SUNKEEP HERE. WE CAN SEE YOUR LIGHT FROM THE GATE.'],[75,'marcus','derek','FLOW PROS NEVER HAD A JOB LIKE THIS, BRO.'],[105,'scout','erin','THEY ARE NOT ANGRY. THEY JUST CANNOT SEE.'],
- [150,'bibi','erin','CITIZENS. THE DOME STAYS UP. TEMPORARILY.'],[195,'ranger','erin','EVERY PLACE HAS A GUARDIAN. THIS ONE SLEEPS ON A TRUNK.'],[225,'bottie','marcus','BZZT. NICE LIGHT. IT WOULD LOOK GOOD ON MY FEED.'],
- [262,'erin','will','IT SLIPPED OFF A CIRCUS TRAIN IN 1944. IT NEVER STOPPED GROWING.'],[284,'marcus','derek','FOUR GUARDIANS, FOUR SIGILS. THIS IS ONE OF THEM, BRO.']];
+ [150,'bibi','erin','CITIZENS. THE DOME STAYS UP. TEMPORARILY.'],[195,'ranger','erin','EVERY PLACE HAS A GUARDIAN. THIS ONE SLEEPS ON A TRUNK.','hollow'],[225,'bottie','marcus','BZZT. NICE LIGHT. IT WOULD LOOK GOOD ON MY FEED.'],
+ [262,'erin','will','IT SLIPPED OFF A CIRCUS TRAIN IN 1944. IT NEVER STOPPED GROWING.','hollow'],[284,'marcus','derek','FOUR GUARDIANS, FOUR SIGILS. THIS IS ONE OF THEM, BRO.']];
 /* one voice at a time, never over a banner */
 function quip(k,force){const N=RN;if(!N||!N.h.q[k])return;if(!force&&(N.sayT>0||Math.random()<.35))return;N.say={s:pick(N.h.q[k]),t:2.6};N.sayT=force?4:9}
 const banner=(a,b,t=3)=>{RN.ban={a,b,t,T:t}};
-const mul=()=>{const i=RN.h.id,q=RN.r;return{dmg:(1+.12*RN.p.wrench)*(i==='marcus'?1.15:1)*(q.moonb&&RN.hp<RN.max*.34?1.4:1)*(RN.spy>0?2:1),cd:Math.pow(.92,RN.p.moon)*(i==='mama'?.85:1),wcd:i==='will'?.9:1,spd:60*(1+.05*SV.up.boots)*(1+.08*RN.p.boots)*(i==='derek'?1.15:i==='mama'?1.08:i==='ranger'?.92:1)*(q.feather?1.12:1),reach:26*(1+.2*SV.up.pockets)*(1+.3*RN.p.bell)*(i==='scout'?1.4:1),mote:(1+(RN.w[5]>=4?.3:RN.w[5]>=2?.15:0))*(i==='scout'?1.12:1)*(1+.08*RN.p.nectar)*(q.coin?1.1:1)}};
-function syncSwarm(){const N=RN,want=[];for(let t=0;t<6;t++)for(let i=0;i<(N.w[t]?N.w[t]+1:0);i++)want.push(t);
+const mul=()=>{const i=RN.h.id,q=RN.r;return{dmg:(1+.12*RN.p.wrench)*(i==='marcus'?1.15:1)*(q.moonb&&RN.hp<RN.max*.34?1.4:1)*(RN.spy>0?2:1),cd:Math.pow(.92,RN.p.moon)*(i==='mama'?.85:1),wcd:i==='will'?.9:1,spd:60*(1+.05*SV.up.boots)*(1+.08*RN.p.boots)*(i==='derek'?1.15:i==='mama'?1.08:i==='ranger'?.92:i==='louie'?1.12:i==='elder'?.9:i==='grok'?.86:1)*(q.feather?1.12:1),reach:26*(1+.2*SV.up.pockets)*(1+.3*RN.p.bell)*(i==='scout'?1.4:i==='astra'?2:i==='louie'?1.25:1),mote:(1+(RN.w[5]>=4?.3:RN.w[5]>=2?.15:0))*(i==='scout'?1.12:1)*(1+.08*RN.p.nectar)*(q.coin?1.1:1)*(i==='pip'?1.2:1)}};
+function syncSwarm(){const N=RN,want=[];for(let t=0;t<6;t++)for(let i=0;i<(N.w[t]?N.w[t]+1+(N.h.id==='king'?1:0):0);i++)want.push(t);
  while(N.sw.length<want.length){const t=want[N.sw.length];N.sw.push({t,x:N.P.x+R(-8,8),y:N.P.y+R(-8,8),a:R(0,TAU),i:N.sw.length})}
  N.sw.forEach((s,i)=>{s.t=want[i];s.i=i})}
 
@@ -190,43 +192,43 @@ const EVENTS=[[45,'wisp'],[60,'pack'],[120,'elite1'],[150,'pack'],[180,'ringD'],
 function director(dt){const N=RN,t=N.t;
  for(const [at,k] of EVENTS)if(t>=at&&!N.ev[at]){N.ev[at]=1;
   if(k==='wisp'){spawn('LANTERNWISP');banner('A LANTERNWISP!','CATCH HER LIGHT FOR A GIFT',2.5);snd(1319,.12,1760,'sine',.05)}
-  else if(k==='pack'){const a=R(0,TAU);for(let i=0;i<10;i++)spawn('CLOVERIMP',N.P.x+Math.cos(a)*170+R(-24,24),N.P.y+Math.sin(a)*170+R(-24,24))}
-  else if(k==='pack2'){for(let q=0;q<3;q++){const a=R(0,TAU);for(let i=0;i<8;i++)spawn('ZIPWIG',N.P.x+Math.cos(a)*175+R(-24,24),N.P.y+Math.sin(a)*175+R(-24,24))}}
-  else if(k==='ringD'){ring('DRIZZLET',18,160);banner('THEY ARE ALL AROUND YOU','B: WHISTLE SHOVES THEM BACK',2.5);snd(196,.3,98,'sawtooth',.05)}
-  else if(k==='elite1'||k==='elite2'){spawn(k==='elite1'?'BOULDERHOUND':'BLOOMBOAR');banner('A BIG ONE',(k==='elite1'?'BOULDERHOUND':'BLOOMBOAR')+' HAS FORGOTTEN THE MOST',2.5);snd(147,.35,73,'sawtooth',.06)}
-  else if(k==='boss'){N.boss=spawn('PYTHORN');N.boss.cd=2.5;banner('A DIM GUARDIAN STIRS','PYTHORN, GUARDIAN OF '+PLACE,3.5);N.woke=1;N.sayT=0;later(()=>{if(RN===N)quip('boss',1)},3600);N.shake=.5;snd(98,.6,49,'sawtooth',.08);later(()=>snd(73,.7,37,'sawtooth',.08),300)}}
+  else if(k==='pack'){const a=R(0,TAU);const L=PL();for(let i=0;i<10;i++)spawn(L.pack,N.P.x+Math.cos(a)*170+R(-24,24),N.P.y+Math.sin(a)*170+R(-24,24))}
+  else if(k==='pack2'){for(let q=0;q<3;q++){const a=R(0,TAU);for(let i=0;i<8;i++)spawn(PL().pack2,N.P.x+Math.cos(a)*175+R(-24,24),N.P.y+Math.sin(a)*175+R(-24,24))}}
+  else if(k==='ringD'){ring(PL().ringD,18,160);banner('THEY ARE ALL AROUND YOU','B: WHISTLE SHOVES THEM BACK',2.5);snd(196,.3,98,'sawtooth',.05)}
+  else if(k==='elite1'||k==='elite2'){const L=PL(),id=k==='elite1'?L.e1:L.e2;spawn(id);banner('A BIG ONE',(EN[id].n||id)+' HAS FORGOTTEN THE MOST',2.5);snd(147,.35,73,'sawtooth',.06)}
+  else if(k==='boss'){const L=PL();N.boss=spawn(L.g);N.boss.cd=2.5;banner('A DIM GUARDIAN STIRS',(EN[L.g].n||L.g)+', GUARDIAN OF '+L.n,3.5);N.woke=1;N.sayT=0;later(()=>{if(RN===N){if(N.pl==='hollow')quip('boss',1);else{N.say={s:L.bossQ,t:3};N.sayT=5}}},3600);N.shake=.5;snd(98,.6,49,'sawtooth',.08);later(()=>snd(73,.7,37,'sawtooth',.08),300)}}
  if(N.won)return;const rate=(1+t/27)*(N.boss?.5:1),cap=N.boss?90:140;
- N.spT-=dt;while(N.spT<=0){N.spT+=1/rate;if(N.en.length<cap)spawn(pickType(t))}}
+ N.spT-=dt;while(N.spT<=0){N.spT+=1/rate;if(N.en.length<cap)spawn(PL().pick(t))}}
 
 /* ---------- light on a buddy ---------- */
 function hit(e,dmg,kx=0,ky=0,quiet){const N=RN;if(e.gone)return;e.hp-=dmg*mul().dmg*(N.r.sigil&&(e.D.elite||e.D.boss)?1.3:1);if(!quiet)e.fl=.07;const kb=e.D.boss?0:e.D.elite?.25:1;e.kx+=kx*kb;e.ky+=ky*kb;
  if(e.hp<=0)calm(e);else say('hit',.05,()=>snd(R(420,520),.03,0,'square',.02))}
-function calm(e){const N=RN;if(e.gone)return;e.gone=1;N.calm++;const D=e.D;N.sm=Math.min(N.smNeed,N.sm+(D.elite?12:1)*(N.r.chip?1.3:1));if(N.calm%100===0){N.pop={s:N.calm+' HOME',t:0};snd(1047,.08);later(()=>snd(1319,.15),80)}if(N.notes>0&&D.xp)mote(e.x+R(-5,5),e.y+R(-5,5),1);if(N.h.id==='corbin'&&!D.boss&&Math.random()<.06)N.it.push({k:'heart',x:e.x,y:e.y,t:0});
+function calm(e){const N=RN;if(e.gone)return;e.gone=1;N.calm++;const D=e.D;if(D.hallu){SV.stat.hallu=(SV.stat.hallu||0)+1;if(Math.random()<.12)N.fx.push({k:'txt',s:pick(OHIO),x:e.x,y:e.y-D.sz,t:0,c:'#ff2e88'})}if(D.split&&!N.won)for(let k=0;k<3;k++)spawn(D.split,e.x+R(-8,8),e.y+R(-8,8));N.sm=Math.min(N.smNeed,N.sm+(D.elite?12:1)*(N.r.chip?1.3:1));if(N.calm%100===0){N.pop={s:N.calm+' HOME',t:0};snd(1047,.08);later(()=>snd(1319,.15),80)}if(N.notes>0&&D.xp)mote(e.x+R(-5,5),e.y+R(-5,5),1);if(N.h.id==='corbin'&&!D.boss&&Math.random()<.06)N.it.push({k:'heart',x:e.x,y:e.y,t:0});
  N.fx.push({k:'calm',id:e.id,sz:D.sz,x:e.x,y:e.y,t:0,ax:e.x-N.P.x,ay:e.y-N.P.y,big:D.elite||D.boss});
  for(let i=0;i<(D.elite?12:5);i++)N.pa.push({x:e.x,y:e.y-6,vx:R(-50,50),vy:R(-70,-10),l:R(.3,.6),c:pick(['#fff8a0','#f8e060','#ffffff'])});
  if(D.boss){win();return}
  if(D.xp)mote(e.x,e.y,D.xp);if(D.xp&&N.w[5]&&Math.random()<.12)mote(e.x+R(-6,6),e.y+R(-6,6),1);
  if(D.elite){N.elites++;N.bigs++;quip('big',1);if(N.bigs===1)radio('ranger','erin','BIG ONE OFF THE PATH. IT HAD FORGOTTEN THE MOST.');N.it.push({k:'chest',x:e.x,y:e.y,t:0});for(let i=0;i<8;i++)mote(e.x+R(-16,16),e.y+R(-16,16),2);if(N.fr.filter(f=>!f.sm&&!f.star).length<2)N.fr.push({id:e.id,x:e.x,y:e.y,cd:1,tg:null,fx:-1});N.freeze=.08;N.shake=.3;
-  banner(e.id+' REMEMBERS','IT WALKS WITH YOU NOW',2.5);snd(523,.1);later(()=>snd(784,.1),90);later(()=>snd(1047,.22),180)}
+  banner((D.n||e.id)+' REMEMBERS','IT WALKS WITH YOU NOW',2.5);snd(523,.1);later(()=>snd(784,.1),90);later(()=>snd(1047,.22),180)}
  else if(D.wisp){N.wisps++;radio('scout','erin','YOU CAUGHT HER LIGHT. I HAVE NEVER MANAGED THAT.');N.it.push({k:'chest',x:e.x,y:e.y,t:0});snd(1319,.1,1976,'sine',.05)}
  else{if(Math.random()<(N.h.id==='erin'?.036:.012))N.it.push({k:'berry',x:e.x,y:e.y,t:0});say('calm',.045,()=>snd(R(700,980),.05,R(1100,1400),'sine',.03))}}
 function mote(x,y,v){const N=RN;if(N.mo.length>240){const o=N.mo[RI(60)];o.v+=v;return}N.mo.push({x,y,v,pull:0,a:R(0,TAU)})}
-function hurt(d){const N=RN;if(N.P.inv>0||N.won||N.dead)return;if(N.h.id==='bibi'&&N.domeCd<=0){N.domeCd=14;N.P.inv=.8;N.dome=.5;snd(880,.12,440,'triangle',.05);N.fx.push({k:'txt',s:'DOME',x:N.P.x,y:N.P.y-18,t:0,c:'#a8c8ff'});return}const lo0=N.hp<N.max*.3;d*=1-.08*N.p.acorn;N.hp-=d;N.dmgTaken+=d;N.P.inv=.7;N.shake=.25;N.hurtT=.3;noise(.09,.4,500,'lowpass');snd(180,.12,90,'square',.05);
+function hurt(d){const N=RN;if(N.P.inv>0||N.won||N.dead)return;if(N.h.id==='bibi'&&N.domeCd<=0){N.domeCd=14;N.P.inv=.8;N.dome=.5;snd(880,.12,440,'triangle',.05);N.fx.push({k:'txt',s:'DOME',x:N.P.x,y:N.P.y-18,t:0,c:'#a8c8ff'});return}const lo0=N.hp<N.max*.3;d*=1-.08*N.p.acorn;if(N.h.id==='grok')d*=.8;N.hp-=d;N.dmgTaken+=d;N.P.inv=.7;N.shake=.25;N.hurtT=.3;noise(.09,.4,500,'lowpass');snd(180,.12,90,'square',.05);
  if(N.hp<=0&&N.r.lamp&&!N.lampUsed){N.lampUsed=1;N.hp=N.max*.5;N.P.inv=2.5;N.fx.push({k:'flash',x:N.P.x,y:N.P.y,t:0});N.wh=.5;for(const e of N.en){const dx=e.x-N.P.x,dy=e.y-N.P.y,q=Math.hypot(dx,dy)||1;if(q<110){e.kx+=dx/q*260;e.ky+=dy/q*260;e.stun=1.5}}banner('THE SOUL LAMP','IT KEPT A LITTLE LIGHT FOR YOU',3);radio('erin','marcus','THE LAMP GAVE IT BACK. DO NOT WASTE IT.');snd(523,.15);later(()=>snd(784,.3),140)}
  else if(N.hp<=0){N.hp=0;N.dead=.001;snd(220,.5,55,'sine',.08)}else if(!lo0&&N.hp<N.max*.3)quip('low',1)}
 function gain(v){const N=RN;N.xp+=v*mul().mote;say('mote',.035,()=>snd(1320+Math.min(600,N.xp/N.need*600),.03,0,'sine',.025));
  while(N.xp>=N.need){N.xp-=N.need;N.lv++;N.need=Math.round(5+N.lv*5+N.lv*N.lv*.2);N.queue++;if(N.lv%5===0)N.rq++;quip('lv');N.cheer=.9;N.fx.push({k:'lvl',x:N.P.x,y:N.P.y,t:0});N.fx.push({k:'txt',s:'LEVEL '+N.lv,x:N.P.x,y:N.P.y-22,t:0,c:'#a8f080'})}}
 function win(){const N=RN;N.won=.001;N.boss=null;N.freeze=.25;N.shake=.6;N.ep.length=0;for(const e of N.en)if(!e.gone)later(()=>{if(RN===N)calm(e)},R(100,900));
- snd(523,.12);later(()=>snd(659,.12),120);later(()=>snd(784,.12),240);later(()=>snd(1047,.5),360);banner('PYTHORN REMEMBERS','ITS SIGIL STONE GOES HOME TO THE LANTERN',5);later(()=>{if(RN===N)quip('win',1)},1500)}
+ snd(523,.12);later(()=>snd(659,.12),120);later(()=>snd(784,.12),240);later(()=>snd(1047,.5),360);banner((EN[PL().g].n||PL().g)+' REMEMBERS','THE '+PL().sig+' GOES HOME TO THE LANTERN',5);later(()=>{if(RN===N)quip('win',1)},1500)}
 
 /* ---------- the cards ---------- */
-function options(){const N=RN,o=[];for(let t=0;t<6;t++)if(N.w[t]<5&&(N.w[t]>0||has(KIND_GOAL[t])))o.push({k:'w',t,lv:N.w[t]});for(const p of PS)if(N.p[p.id]<p.max&&has(ITEM_GOAL[p.id]))o.push({k:'p',p,lv:N.p[p.id]});return o}
+function options(){const N=RN,o=[];for(let t=0;t<6;t++)if(N.w[t]<5&&(N.w[t]>0||has(KIND_GOAL[t])))o.push({k:'w',t,lv:N.w[t]});for(const p of PS)if(!(p.id==='louie'&&N.h.id==='louie')&&N.p[p.id]<p.max&&has(ITEM_GOAL[p.id]))o.push({k:'p',p,lv:N.p[p.id]});return o}
 function deal(){const N=RN;G.ct=0;
  if(N.rq>0){const o=RL.filter(q=>has(q.goal)&&!N.r[q.id]),c=[];while(c.length<3&&o.length){const q=pick(o);o.splice(o.indexOf(q),1);c.push({k:'r',r:q})}if(c.length){G.cards=c;G.ci=0;G.lock=.5;G.s='cards';G.find=1;snd(523,.1);later(()=>snd(784,.1),90);later(()=>snd(1047,.1),180);later(()=>snd(1568,.3),270);return}N.rq=0;if(N.queue<=0){G.s='play';return}}
  G.find=0;const o=options(),own=o.filter(q=>q.lv>0),c=[];
  /* at most four sprout kinds in a swarm, so a build takes shape */
  const kinds=N.w.filter(v=>v>0).length,ok=o.filter(q=>q.k!=='w'||q.lv>0||kinds<4);
- while(c.length<(N.r.datac?4:3)&&ok.length){const src=own.length&&Math.random()<.45?own.filter(q=>ok.includes(q)):ok;if(!src.length){own.length=0;continue}const q=pick(src);ok.splice(ok.indexOf(q),1);const j=own.indexOf(q);if(j>=0)own.splice(j,1);c.push(q)}
+ while(c.length<(N.r.datac||N.h.id==='fable'?4:3)&&ok.length){const src=own.length&&Math.random()<.45?own.filter(q=>ok.includes(q)):ok;if(!src.length){own.length=0;continue}const q=pick(src);ok.splice(ok.indexOf(q),1);const j=own.indexOf(q);if(j>=0)own.splice(j,1);c.push(q)}
  if(!c.length)c.push({k:'b'});G.cards=c;G.ci=0;G.lock=.45;G.s='cards';snd(784,.08);later(()=>snd(988,.08),70);later(()=>snd(1319,.2),140)}
 function take(c){const N=RN;if(c.k==='r'){const id=c.r.id;N.r[id]=1;N.rq--;if(c.r.bud)N.fr.push({id:c.r.bud,x:N.P.x,y:N.P.y+10,cd:.5,tg:null,fx:-1,star:1});N.fx.push({k:'lvl',x:N.P.x,y:N.P.y,t:0});snd(660,.06,990);if(N.rq>0||N.queue>0)deal();else{G.s='play';G.gift=0;N.P.inv=Math.max(N.P.inv,.6)}return}
  if(c.k==='w'){N.w[c.t]++;syncSwarm()}else if(c.k==='p'){N.p[c.p.id]++;if(c.p.id==='oil'){N.max+=20;N.hp=Math.min(N.max,N.hp+20)}if(c.p.id==='louie'&&!N.lou)N.lou={x:N.P.x-20,y:N.P.y,st:0,tg:null,n:0,v:0,fx:1}}else N.hp=Math.min(N.max,N.hp+30);
@@ -284,8 +286,8 @@ function bossAI(e,dt,ux,uy,d,sp){const N=RN;
  if(e.ph===0){sp*=1+Math.max(0,N.t-BOSS_AT)/120; /* it gets angrier the longer you run from it */e.cd-=dt;if(e.cd<=0){const k=(e.n=(e.n||0)+1)%3;if(k===1){e.ph=1;e.pt=.85;e.cx=ux;e.cy=uy;snd(147,.3,220,'sawtooth',.05)}else if(k===2){e.ph=3;e.pt=.6}else{e.ph=4;e.pt=.5}}return sp}
  if(e.ph===1){e.pt-=dt;if(e.pt>.25){e.cx=ux;e.cy=uy}if(e.pt<=0){e.ph=2;e.pt=.75;noise(.2,.4,400,'lowpass')}return 0}
  if(e.ph===2){e.pt-=dt;if(e.pt<=0){e.ph=0;e.cd=e.hp<e.max*.5?1.5:2.3}return 215}
- if(e.ph===3){e.pt-=dt;if(e.pt<=0){const n=e.hp<e.max*.5?14:10,o=R(0,TAU);for(let i=0;i<n;i++){const a=o+i/n*TAU;N.ep.push({x:e.x,y:e.y-10,vx:Math.cos(a)*62,vy:Math.sin(a)*62,l:4})}snd(330,.15,165,'square',.04);e.ph=0;e.cd=2}return sp*.3}
- e.pt-=dt;if(e.pt<=0){ring('MELONKIN',6,120);snd(196,.2,131,'sawtooth',.04);e.ph=0;e.cd=2.4}return sp*.3}
+ if(e.ph===3){e.pt-=dt;if(e.pt<=0){const n=e.hp<e.max*.5?14:10,o=R(0,TAU);for(let i=0;i<n;i++){const a=o+i/n*TAU;N.ep.push({x:e.x,y:e.y-10,vx:Math.cos(a)*62,vy:Math.sin(a)*62,l:4,c:e.D.shot})}snd(330,.15,165,'square',.04);e.ph=0;e.cd=2}return sp*.3}
+ e.pt-=dt;if(e.pt<=0){ring(e.D.summon||'MELONKIN',6,120);snd(196,.2,131,'sawtooth',.04);e.ph=0;e.cd=2.4}return sp*.3}
 function others(dt){const N=RN,P=N.P,M=mul();
  /* motes */
  for(const m of N.mo){m.a+=dt*4;const dx=P.x-m.x,dy=P.y-6-m.y,d=Math.hypot(dx,dy)||1;if(!m.pull&&!m.held&&d<M.reach)m.pull=1;if(m.pull){m.pull+=dt*5;const s=Math.min(d,(90+m.pull*60)*dt);m.x+=dx/d*s;m.y+=dy/d*s;if(d<7){m.done=1;gain(m.v)}}}
@@ -334,6 +336,14 @@ function doSuper(){const N=RN,P=N.P,id=N.h.id,vis=N.en.filter(e=>!e.gone&&onScr(
   else if(id==='scout'){N.wl=8;N.su.push({k:'wisp',t:0,dur:8})}
   else if(id==='ranger')N.pt.push({x:P.x,y:P.y,rad:70,t:0,dur:10,dps:26,tk:0,post:1});
   else if(id==='bibi'){N.bigDome=6;N.dome=6;P.inv=6}
+  else if(id==='louie')N.su.push({k:'plane',t:0,dur:4.2,zoom:1});
+  else if(id==='king'){for(const e of vis)if(!e.D.boss){e.stun=5;N.fx.push({k:'txt',s:'KNEELS',x:e.x,y:e.y-e.D.sz,t:0,c:'#f8d030'})}for(const m of N.mo)m.pull=1}
+  else if(id==='pip'){const tg=vis.slice().sort((a,b)=>b.hp-a.hp);for(let i=0;i<10;i++){const e=tg.length?tg[i%tg.length]:null;N.st.push({x:e?e.x:P.x+R(-90,90),y:e?e.y:P.y+R(-90,90),t:.3+i*.12,rad:22,dmg:60})}}
+  else if(id==='elder'){for(let i=0;i<3;i++){const a=i/3*TAU;N.pt.push({x:P.x+Math.cos(a)*60,y:P.y+Math.sin(a)*60,rad:52,t:0,dur:10,dps:22,tk:0,post:1})}}
+  else if(id==='points')N.su.push({k:'wave',t:0,dur:1.2,hs:new Set()});
+  else if(id==='grok'){for(const e of vis){if(big(e))hit(e,200);else calm(e)}}
+  else if(id==='fable'){const ids=PLACES.find(p=>p.id==='badlands').hallu;N.fr=N.fr.filter(f=>!f.sm);for(let i=0;i<6;i++){const a=i/6*TAU;N.fr.push({id:ids[i%ids.length],x:P.x+Math.cos(a)*30,y:P.y+Math.sin(a)*30,cd:.15*i,tg:null,fx:-1,life:12,sm:1})}}
+  else if(id==='astra'){const tg=vis.slice().sort((a,b)=>b.hp-a.hp);for(let i=0;i<12;i++){const e=tg.length?tg[i%tg.length]:null;N.st.push({x:e?e.x:P.x+R(-90,90),y:e?e.y:P.y+R(-90,90),t:.3+i*.1,rad:26,dmg:70})}}
   else{const tg=vis.slice().sort((a,b)=>b.hp-a.hp);for(let i=0;i<10;i++){const e=tg.length?tg[i%tg.length]:null;N.lob.push({t:1,sx:P.x+R(-60,60),sy:P.y-H/2-30,tx:e?e.x:P.x+R(-90,90),ty:e?e.y:P.y+R(-90,90),u:-i*.16,rad:36,dmg:110,rock:2})}}
   return}
  quip('su',1);if(id==='will')radio('marcus','erin',"BRO. YOU'RE J-LIGHTING AGAIN.");
@@ -346,6 +356,14 @@ function doSuper(){const N=RN,P=N.P,id=N.h.id,vis=N.en.filter(e=>!e.gone&&onScr(
  else if(id==='scout'){N.notes=10;for(const m of N.mo)m.pull=1;for(const e of vis){hit(e,30);if(!e.gone&&!e.D.boss)e.stun=2.5}}
  else if(id==='ranger'){for(let i=0;i<14;i++){const e=vis.length?pick(vis):null;N.lob.push({t:1,sx:P.x+R(-90,90),sy:P.y-H/2-30,tx:e?e.x:P.x+R(-100,100),ty:e?e.y:P.y+R(-100,100),u:-i*.24,rad:42,dmg:75,rock:1})}}
  else if(id==='bibi'){const ids=['CINDERCAP','PEBBLIT','DRIZZLET','ZIPWIG','FERNFANG','CLOVERIMP'];N.fr=N.fr.filter(f=>!f.sm);for(let i=0;i<6;i++){const a=i/6*TAU;N.fr.push({id:ids[i],x:P.x+Math.cos(a)*30,y:P.y+Math.sin(a)*30,cd:.15*i,tg:null,fx:-1,life:14,sm:1})}}
+ else if(id==='louie'){for(const e of vis){hit(e,big(e)?250:60);if(!e.gone){if(!e.D.boss)e.stun=4;N.fx.push({k:'txt',s:'...',x:e.x,y:e.y-e.D.sz,t:0,c:'#fff0d8'})}}}
+ else if(id==='king'){N.stamp=6;N.cheer=6;N.hp=Math.min(N.max,N.hp+30)}
+ else if(id==='pip'){N.fr=N.fr.filter(f=>!f.sm);for(let i=0;i<8;i++){const a=i/8*TAU;N.fr.push({id:'ZIPWIG',x:P.x+Math.cos(a)*30,y:P.y+Math.sin(a)*30,cd:.1*i,tg:null,fx:-1,life:10,sm:1})}}
+ else if(id==='elder'){N.pt.push({x:P.x,y:P.y,rad:80,t:0,dur:10,dps:26,tk:0,post:1});N.hp=Math.min(N.max,N.hp+20)}
+ else if(id==='points'){N.su.push({k:'dab',t:0,dur:6});radio('marcus','derek','THAT IS MY SPOT NOW, BRO. I AM IN IT.')}
+ else if(id==='grok'){for(let i=0;i<14;i++){const e=vis.length?pick(vis):null;N.lob.push({t:1,sx:P.x+R(-90,90),sy:P.y-H/2-30,tx:e?e.x:P.x+R(-100,100),ty:e?e.y:P.y+R(-100,100),u:-i*.2,rad:40,dmg:85,rock:3})}}
+ else if(id==='fable'){for(const e of vis){if(big(e))hit(e,200);else calm(e)}}
+ else if(id==='astra')N.su.push({k:'tantrum',t:0,dur:2.6,n:0,hands:1});
  else{for(const e of vis){if(big(e))hit(e,350);else calm(e)}N.hp=Math.max(1,N.hp-15);N.fx.push({k:'flash',x:P.x,y:P.y,t:0})}}
 function supers(dt){const N=RN,P=N.P;if(N.notes>0)N.notes-=dt;
  for(const q of N.su){q.t+=dt;
@@ -367,8 +385,8 @@ function upPlay(dt){const N=RN,P=N.P;
  if(N.ban){N.ban.t-=dt;if(N.ban.t<=0)N.ban=null}
  const M=mul();let mx=MOVE.x,my=MOVE.y;P.mv=mx||my?1:0; /* the stick (or the d-pad, or the keys) */
  if(P.mv){const d=Math.hypot(mx,my);mx/=d;my/=d;P.fx=mx;P.fy=my;P.x+=mx*M.spd*dt;P.y+=my*M.spd*dt}
- if(P.inv>0)P.inv-=dt;if(N.hurtT>0)N.hurtT-=dt;if(N.shake>0)N.shake-=dt;if(N.p.tea)N.hp=Math.min(N.max,N.hp+.35*N.p.tea*dt);if(N.r.shard)N.hp=Math.min(N.max,N.hp+.5*dt);if(N.h.id==='erin')N.hp=Math.min(N.max,N.hp+.5*dt);
- for(const q of RADIO)if(N.t>=q[0]&&!N.ev['r'+q[0]]){N.ev['r'+q[0]]=1;radio(q[1],q[2],q[3])}
+ if(P.inv>0)P.inv-=dt;if(N.hurtT>0)N.hurtT-=dt;if(N.shake>0)N.shake-=dt;if(N.p.tea)N.hp=Math.min(N.max,N.hp+.35*N.p.tea*dt);if(N.r.shard)N.hp=Math.min(N.max,N.hp+.5*dt);if(N.h.id==='erin')N.hp=Math.min(N.max,N.hp+.5*dt);if(N.h.id==='elder')N.hp=Math.min(N.max,N.hp+.6*dt);
+ for(const q of RADIO.concat(PL().radio||[]))if(N.t>=q[0]&&!N.ev['r'+q[0]]&&(!q[4]||q[4]===N.pl)){N.ev['r'+q[0]]=1;radio(q[1],q[2],q[3])}
  if(N.rad){N.rad.t+=dt;if(N.rad.t>4.2)N.rad=null}else if(N.radQ.length&&!N.ban){N.rad={h:N.radQ[0].h,s:N.radQ[0].s,t:0};N.radQ.shift();snd(880,.04,0,'square',.03);later(()=>snd(660,.04,0,'square',.03),70)}
  if(N.pop){N.pop.t+=dt;if(N.pop.t>1.6)N.pop=null}N.idleT-=dt;if(N.idleT<=0&&N.sayT<=0&&!N.boss){N.idleT=R(28,40);if(N.h.idle){N.say={s:pick(N.h.idle),t:3};N.sayT=8}}
  if(N.stamp>0)N.stamp-=dt;if(N.spy>0){N.spy-=dt;P.inv=Math.max(P.inv,.1)}if(N.wl>0){N.wl-=dt;for(const e of N.en)if(!e.gone&&onScr(e))hit(e,14*dt,0,0,1)}
@@ -378,7 +396,7 @@ function upPlay(dt){const N=RN,P=N.P;
  if(N.sayT>0)N.sayT-=dt;if(N.say){N.say.t-=dt;if(N.say.t<=0)N.say=null}if(N.domeCd>0)N.domeCd-=dt;if(N.dome>0)N.dome-=dt;if(N.ring){N.ring.t+=dt;if(N.ring.t>.35)N.ring=null}
  if(pressed('a')&&N.aCd<=0&&!N.won)doA();
  if(pressed('sel')&&N.sm>=N.smNeed&&!N.won){startSuper();return}
- if(pressed('b')&&N.bCd<=0&&!N.won){N.bCd=12*M.cd*(N.r.scale?.5:1);N.wh=.5;for(const m of N.mo)if(!m.held)m.pull=1;for(const e of N.en){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1;if(d<86){hit(e,N.r.scale?18:6,dx/d*170,dy/d*170);if(!e.D.boss)e.stun=.9}}snd(1568,.3,2093,'sine',.05);later(()=>snd(2093,.2,1568,'sine',.04),120)}
+ if(pressed('b')&&N.bCd<=0&&!N.won){N.bCd=12*M.cd*(N.r.scale?.5:1)*(N.h.id==='points'?.5:1);N.wh=.5;for(const m of N.mo)if(!m.held)m.pull=1;for(const e of N.en){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1;if(d<86){hit(e,N.r.scale?18:6,dx/d*170,dy/d*170);if(!e.D.boss)e.stun=.9}}snd(1568,.3,2093,'sine',.05);later(()=>snd(2093,.2,1568,'sine',.04),120)}
  if(N.ch){const c=N.ch;c.t+=dt;const f=Math.min(1,c.t/.4),hx=P.x+c.dx*(18+f*62),hy=P.y+c.dy*(18+f*62);for(const e of N.en)if(!e.gone&&!c.hs.has(e)&&Math.hypot(e.x-hx,e.y-hy)<30+e.D.r){c.hs.add(e);hit(e,22+N.lv*2.5,c.dx*190,c.dy*190)}if(c.t>.5)N.ch=null}
  if(!N.tip&&N.t>7&&SV.runs<=3&&!N.ban){N.tip=1;banner(bn('a')+': '+N.h.an+'    '+bn('b')+': WHISTLE',bn('sel')+': YOUR SUPER, WHEN ITS BAR IS FULL',4.5)}
  director(dt);weapons(dt*(N.stamp>0?2.3:1));enemies(dt);others(dt);supers(dt);
@@ -386,10 +404,10 @@ function upPlay(dt){const N=RN,P=N.P;
  if((N.queue>0||N.rq>0)&&!N.dead&&!N.won&&G.s==='play')deal()}
 function finish(won){const N=RN,S=SV.stat,id=N.h.id,k0=krOf(S.calm)[0];let seeds=Math.round((Math.floor(N.calm/40)+Math.floor(N.t/30)+N.elites*3+(won?30:0)+N.seeds)*(N.r.coin?1.5:1));
  const rec=[];if(N.t>SV.best.t+.5){SV.best.t=Math.floor(N.t);if(!won)rec.push('LONGEST')}if(N.calm>SV.best.calm){SV.best.calm=N.calm;rec.push('MOST CALMED')}if(N.lv>SV.best.lv)SV.best.lv=N.lv;
- S.calm+=N.calm;S.runs++;S.bigs+=N.bigs;S.wisps+=N.wisps;S.supers+=N.supers;S.wake+=N.woke;S.maxT=Math.max(S.maxT,Math.floor(N.t));S.maxLv=Math.max(S.maxLv,N.lv);S.maxW=Math.max(S.maxW,...N.w);if(won){S.wins++;S.winsBy[id]=1}else S.falls++;const kr=krOf(S.calm);let kpay=0;for(let k=k0+1;k<=kr[0];k++)kpay+=krPay(k);seeds+=kpay;
+ S.calm+=N.calm;S.runs++;S.bigs+=N.bigs;S.wisps+=N.wisps;S.supers+=N.supers;S.wake+=N.woke;S.maxT=Math.max(S.maxT,Math.floor(N.t));S.maxLv=Math.max(S.maxLv,N.lv);S.maxW=Math.max(S.maxW,...N.w);const fa=won&&!S.winsAt[N.pl];if(won){S.wins++;S.winsBy[id]=1;S.winsAt[N.pl]=1}else S.falls++;const kr=krOf(S.calm);let kpay=0;for(let k=k0+1;k<=kr[0];k++)kpay+=krPay(k);seeds+=kpay;
  const r0=rankOf(id);SV.mast[id]=(SV.mast[id]||0)+N.calm;const r1=rankOf(id);
  if(won)SV.wins++;SV.seeds+=seeds;const un=checkGoals();store();setReady(false);
- G.rep={won,t:N.t,calm:N.calm,lv:N.lv,seeds,rec,first:won&&SV.wins===1,w:N.w.slice(),fr:N.fr.map(f=>f.id),un,hero:N.h,rank:r1>r0?r1:0,kr,kup:kr[0]>k0?kr[0]:0,kpay,finds:Object.keys(N.r)};G.s='report';G.t=0;G.lock=.9}
+ G.rep={won,pl:N.pl,t:N.t,calm:N.calm,lv:N.lv,seeds,rec,first:fa,w:N.w.slice(),fr:N.fr.map(f=>f.id),un,hero:N.h,rank:r1>r0?r1:0,kr,kup:kr[0]>k0?kr[0]:0,kpay,finds:Object.keys(N.r)};G.s='report';G.t=0;G.lock=.9}
 
 /* ---------- update: menus ---------- */
 const TMENU=()=>['START EXPEDITION',"KEEPER'S TRAIL",'SUNKEEP','HOW IT WORKS'];
@@ -399,8 +417,9 @@ function update(dt){G.t+=dt;if(G.lock>0)G.lock-=dt;if(G.noteT>0)G.noteT-=dt;setR
  case 'title':{const M=TMENU();G.mi=nav(G.mi,M.length);if(pressed('a')||pressed('start')){snd(660,.06,880);const k=M[G.mi];if(k==='START EXPEDITION'){if(!SV.seen){G.s='story';G.ip=0}else{G.s='pick';G.si=Math.max(0,HERO.findIndex(h=>h.id===SV.hero))}}else if(k==="KEEPER'S TRAIL"){G.s='trail';G.gi=Math.max(0,GOALS.findIndex(q=>!SV.done[q.id]));G.hold=0}else if(k==='SUNKEEP'){G.s='shop';G.ui=0}else if(k==='HOW IT WORKS'){G.s='how'}}break}
  case 'story':if(pressed('a')||pressed('start')){snd(440,.04);if(++G.ip>=STORY.length){SV.seen=1;store();G.s='pick';G.si=0}}else if(pressed('b')){SV.seen=1;store();G.s='pick';G.si=0}break;
  case 'how':if(pressed('a')||pressed('b')||pressed('start'))G.s='title';break;
- case 'pick':{const n=HERO.length;if(pressed('right')){G.si=(G.si+1)%n;snd(520,.04)}if(pressed('left')){G.si=(G.si+n-1)%n;snd(520,.04)}if(pressed('down')||pressed('up')){G.si=(G.si+5)%n;snd(520,.04)}if(pressed('b'))G.s='title';if(pressed('sel')){const h=HERO[G.si];if(heroOpen(h)&&rankOf(h.id)>=3){SV.sup[h.id]=SV.sup[h.id]?0:1;store();snd(660,.05,880)}else{snd(140,.1);note('A SECOND SUPER COMES AT RANK 3')}}
-  if(pressed('a')||pressed('start')){const h=HERO[G.si];if(heroOpen(h)){snd(784,.08,1175);newRun(h.id);G.s='play'}else{snd(140,.1);const q=GOALS.find(o=>o.id===h.goal);note('ON THE TRAIL: '+q.d.toUpperCase())}}break}
+ case 'pick':{const n=HERO.length;if(pressed('right')){G.si=(G.si+1)%n;snd(520,.04)}if(pressed('left')){G.si=(G.si+n-1)%n;snd(520,.04)}if(pressed('down')){G.si=(G.si+5)%n;snd(520,.04)}if(pressed('up')){G.si=(G.si+n-5)%n;snd(520,.04)}if(pressed('b'))G.s='title';if(pressed('sel')){const h=HERO[G.si];if(heroOpen(h)&&rankOf(h.id)>=3){SV.sup[h.id]=SV.sup[h.id]?0:1;store();snd(660,.05,880)}else{snd(140,.1);note('A SECOND SUPER COMES AT RANK 3')}}
+  if(pressed('a')||pressed('start')){const h=HERO[G.si];if(heroOpen(h)){snd(784,.08,1175);G.hid=h.id;const op=PLACES.filter(placeOpen);if(op.length>1){G.s='place';G.li=Math.max(0,op.findIndex(p=>p.id===SV.place))}else{newRun(h.id,'hollow');G.s='play'}}else{snd(140,.1);const q=GOALS.find(o=>o.id===h.goal);note('ON THE TRAIL: '+q.d.toUpperCase())}}break}
+ case 'place':{const op=PLACES.filter(placeOpen);G.li=nav(G.li||0,op.length);if(pressed('b'))G.s='pick';else if(pressed('a')||pressed('start')){const p=op[G.li];SV.place=p.id;store();snd(784,.08,1175);newRun(G.hid,p.id);G.s='play'}break}
  case 'trail':G.gi=nav(G.gi,GOALS.length);if(pressed('b')||pressed('a')||pressed('start'))G.s='title';
   /* for testing: hold SELECT here for two seconds and the whole trail opens */
   if(keys.sel){G.hold+=dt;if(G.hold>2&&(GOALS.some(q=>!SV.done[q.id])||HERO.some(h=>rankOf(h.id)<3))){for(const q of GOALS)SV.done[q.id]=1;for(const h of HERO)SV.mast[h.id]=Math.max(SV.mast[h.id]||0,MR[2]);store();snd(784,.1);later(()=>snd(1175,.25),110);note('WHOLE TRAIL OPENED (TESTING)')}}else G.hold=0;break;
@@ -409,8 +428,8 @@ function update(dt){G.t+=dt;if(G.lock>0)G.lock-=dt;if(G.noteT>0)G.noteT-=dt;setR
   if(pressed('a')){const u=UPS[G.ui],lv=SV.up[u.id];if(lv>=3){snd(140,.1);note('ALREADY AS GOOD AS IT GETS')}else if(SV.seeds<u.c[lv]){snd(140,.1);note('NEEDS '+u.c[lv]+' SEEDS')}else{SV.seeds-=u.c[lv];SV.up[u.id]++;store();snd(784,.1);later(()=>snd(1175,.2),100);note(u.n+' LV '+SV.up[u.id])}}break;
  case 'play':upPlay(dt);break;
  case 'cards':{const n=G.cards.length;G.ct=(G.ct||0)+dt;G.ci=nav(G.ci,n);if(G.lock<=0){if(pressed('a'))take(G.cards[G.ci]);else if(pressed('sel')&&RN.rr>0&&G.cards[0].k!=='b'&&G.cards[0].k!=='r'){RN.rr--;deal();G.lock=.25}}break}
- case 'pause':G.pi=nav(G.pi,3);if(pressed('start')||pressed('b'))G.s='play';else if(pressed('a')){snd(660,.06,880);if(G.pi===0)G.s='play';else if(G.pi===1){const s=RN.start;newRun(s);G.s='play'}else finish(false)}break;
- case 'report':if(G.lock<=0){if(pressed('a')||pressed('start')){snd(784,.08,1175);newRun(RN?RN.start:'will');G.s='play'}else if(pressed('b')){G.s='shop';G.ui=0;G.from='report'}else if(pressed('sel')){G.s='title';G.from=''}}break}}
+ case 'pause':G.pi=nav(G.pi,3);if(pressed('start')||pressed('b'))G.s='play';else if(pressed('a')){snd(660,.06,880);if(G.pi===0)G.s='play';else if(G.pi===1){const s=RN.start;newRun(s,RN.pl);G.s='play'}else finish(false)}break;
+ case 'report':if(G.lock<=0){if(pressed('a')||pressed('start')){snd(784,.08,1175);newRun(RN?RN.start:'will',RN?RN.pl:'hollow');G.s='play'}else if(pressed('b')){G.s='shop';G.ui=0;G.from='report'}else if(pressed('sel')){G.s='title';G.from=''}}break}}
 const note=s=>{G.note=s;G.noteT=2.4};
 const STORY=[
  ['The Great Lantern is dark, and in the dark the valley\'s buddies forgot the promise.',''],
