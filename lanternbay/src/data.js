@@ -22,7 +22,7 @@ const WPN={stick:['long','SELFIE STICK'],keyboard:['sword','MECHANICAL KEYBOARD'
  fangs:['fist','TEETH'],mic:['short','GOLD MIC'],micstand:['long','MIC STAND'],scepter:['sword','SCEPTER'],scissors:['heavy','RIBBON SCISSORS'],bag:['heavy','DIAPER BAG'],carseat:['heavy','CAR SEAT'],
  rose:['short','A ROSE'],fork:['short','A FORK'],tireiron:['sword','TIRE IRON'],cooler:['heavy','THE COOLER'],nozzle:['long','PUMP NOZZLE'],squeegee:['long','SQUEEGEE'],tripod:['long','TRIPOD'],ringlight:['heavy','RING LIGHT'],
  axe:['heavy','TRAIL AXE'],stopsign:['heavy','STOP SIGN'],spyglass:['short','SPYGLASS'],net:['long','BUG NET'],claws:['fist','CLAWS'],trident:['long','TRIDENT'],noodle:['long','POOL NOODLE'],
- halberd:['long','HALBERD'],baton:['sword','FLASHLIGHT'],club:['sword','BATON'],sock:['short','SECOND FAVORITE SOCK'],ram:['heavy','VALVE RAM'],screwdriver:['long','A SCREWDRIVER'],boom:['long','BOOM ARM MIC'],toycar:['short','TOY CAR'],bell:['heavy','NOTIFICATION BELL'],stamp:['heavy','THE STAMP'],ratchet:['sword','A RATCHET'],table:['heavy','THE TABLE'],visor:['short',"BRICK'S VISOR"],thumb:['sword','A GIANT THUMB'],cane:['sword','CANE'],walker:['heavy','WALKER'],fins:['fist','FLIPPERS'],purse:['heavy','HANDBAG'],hourglass:['long','HOURGLASS STAFF'],watch:['heavy','POCKET WATCH']};
+ halberd:['long','HALBERD'],baton:['sword','FLASHLIGHT'],club:['sword','BATON'],sock:['short','SECOND FAVORITE SOCK'],ram:['heavy','VALVE RAM'],screwdriver:['long','A SCREWDRIVER'],boom:['sword','BOOM ARM MIC'],toycar:['short','TOY CAR'],bell:['heavy','NOTIFICATION BELL'],stamp:['heavy','THE STAMP'],ratchet:['sword','A RATCHET'],table:['heavy','THE TABLE'],visor:['short',"BRICK'S VISOR"],thumb:['sword','A GIANT THUMB'],cane:['sword','CANE'],walker:['heavy','WALKER'],fins:['fist','FLIPPERS'],purse:['heavy','HANDBAG'],hourglass:['long','HOURGLASS STAFF'],watch:['heavy','POCKET WATCH']};
 
 /* ---- the roster ----
    side: PL (Pocket Lantern) or MB (Mistake Bay); opp: their opposite.
@@ -103,8 +103,8 @@ const CH=[
  sp:[{n:'READ ME YOUR TRANSACTIONS.',k:'shot3',fx:'page',d:5,n3:3},{n:'SPREADSHEET. NOW.',k:'burst',fx:'flash'}],su:{n:'THE SCREWDRIVER PODCAST'},
  q:['YOU ARE SCREWED. NEXT.','WELCOME BACK TO THE SCREWDRIVER PODCAST.','THAT IS A WANT, NOT A NEED.','RULE ONE: IF YOU CANNOT BUY IT TWICE, YOU CANNOT AFFORD IT.','EVERYONE IN THIS WORLD IS BROKE. THE ROCK IS THE RICHEST ONE HERE. THE ROCK.','BROTHER.'],
  hurt:['WHY. WHY.','WHO APPROVED THIS?']},
-{id:'byron',n:'BYRON PAINS',side:'PL',opp:'kyron',tag:'40 FEET TALL. THINKS YOU ARE AN IDIOT.',col:'#ffd400',wpn:'boom',pow:1,spd:.94,hp:102,home:'debate',
- look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#16161c',top2:'#2a2a34',bot:'#2a3a5a',boot:'#f4f4f4',hood:'#16161c',acc:['cookie','stache'],s:1.14,w:1.06},
+{id:'byron',n:'BYRON PAINS',side:'PL',opp:'kyron',tag:'40 FEET TALL. THINKS YOU ARE AN IDIOT.',col:'#ffd400',wpn:'boom',pow:.96,spd:.94,hp:100,home:'debate',
+ look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#16161c',top2:'#2a2a34',bot:'#2a3a5a',boot:'#f4f4f4',hood:'#16161c',acc:['cookie','stache'],s:1.06,w:1.04},
  sp:[{n:'IDIOTS.',k:'burst',fx:'voice'},{n:'RATIO? IDIOT.',k:'shot',fx:'voice',v:150,d:11,r:6}],su:{n:"I'M FORTY FEET TALL."},
  q:["EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT.",'NOBODY AGREES. I WIN.','I HAVE BEEN RATIOED ELEVEN THOUSAND TIMES. I WON ALL OF THEM.',"I WON EVERY DEBATE I'VE EVER HAD. NOBODY AGREED WITH ME ONCE. THAT IS HOW YOU KNOW YOU WON.",'I STEP ON A LOT OF THINGS. IDIOTS, MOSTLY.'],
  hurt:['...OKAY. OKAY. MAYBE ONE OF US IS AN IDIOT.',"WHY HAVE I SHRUNK. IDIOTS, WHAT DID YOU DO."]},

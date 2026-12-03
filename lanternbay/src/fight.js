@@ -45,6 +45,8 @@ function comboOf(I,b){const x=b==='x'||I.hx||I.x,y=b==='y'||I.hy||I.y,k=b==='b'|
 function startTaunt(f,o){f.st='taunt';f.t=0;f.guard=false;f.vx=f.vz=0;const c=f.ch,L=c.burn&&Math.random()<.6?pick(c.burn).replace('{T}',o.ch.n):pick(c.q);callout(f,jLine(f,o)||L);say(L);f.meter=Math.min(100,f.meter+10);sfx('sp')}
 /* The J. Brick calls you one (his lines from the show, word for word); so does Marcus (his two source lines). */
 function jLine(f,o){const id=f.ch.id;if(id==='brick'&&Math.random()<.7)return pick(JL.burn).replace('{T}',o.ch.n).toUpperCase();if(id==='marcus'&&Math.random()<.7)return(o.ch.id==='will'&&Math.random()<.4?JL.marcus[2]:pick(JL.marcus.slice(0,2))).toUpperCase();return null}
+const isMis=(f,o)=>(f.ch.id==='byron'||f.ch.id==='kyron')&&FEM[o.ch.id];
+function misCall(att,vic,force){if(!isMis(att,vic)||(!force&&(att.jT||0)>FT.clk))return;att.jT=FT.clk+6;callout(att,pick(MIS.ask));later(1.6,()=>{if(FT.phase==='fight')callout(vic,pick(MIS.back[vic.ch.id]).toUpperCase())})}
 function jCall(att,vic){if((att.jT||0)>FT.clk)return;const l=jLine(att,vic);if(!l)return;att.jT=FT.clk+5;callout(att,l);const B=att.ch.id==='brick'&&JL.back[vic.ch.id];if(B)later(1.5,()=>{if(FT.phase==='fight')callout(vic,pick(B).toUpperCase())})}
 
 /* ---------- starting things ---------- */
@@ -87,6 +89,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  sfx(big?'big':'hit');FT.hstop=big?.13:.075;FT.shake=Math.max(FT.shake,big?4:1.6);rumble(vic.ctl.dev,big?1:.5,big?220:110);rumble(att.ctl.dev,.3,80);
  if(vic.combo===3&&vic.ch.hurt&&Math.random()<.5)callout(vic,pick(vic.ch.hurt));
  if(big&&(att.ch.id==='brick'||att.ch.id==='marcus'))jCall(att,vic);
+ if(big)misCall(att,vic);else if(isMis(vic,att)&&Math.random()<.25)misCall(vic,att);
  return 'hit'}
 const pick=a=>a[(Math.random()*a.length)|0];
 function checkHit(f,o){if(f.st!=='atk'||f.hitDone)return;const m=f.mv,T=f.t;if(T<f.su||T>f.su+f.ac)return;if(!vuln(o))return;
@@ -227,7 +230,7 @@ function endRound(win,text){if(FT.phase!=='fight')return;FT.phase='ko';FT.pt=0;F
 function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cfg.mode==='train';FT.t+=dt;FT.pt+=dt;
  if(FT.ann){FT.ann.t-=dt;if(FT.ann.t<=0)FT.ann=null}for(let i=0;i<2;i++)if(FT.call[i]){FT.call[i].t-=dt;if(FT.call[i].t<=0)FT.call[i]=null}
  if(FT.shake>0)FT.shake=Math.max(0,FT.shake-dt*14);
- if(FT.phase==='intro'){if(FT.pt>1.25&&!FT.said){FT.said=1;announce('FIGHT!',.8);sfx('bell')}if(FT.pt>1.75){FT.phase='fight';FT.said=0;a.st=b.st='idle';a.t=b.t=0}}
+ if(FT.phase==='intro'){if(FT.pt>1.25&&!FT.said){FT.said=1;announce('FIGHT!',.8);sfx('bell')}if(FT.pt>1.75){FT.phase='fight';FT.said=0;a.st=b.st='idle';a.t=b.t=0;misCall(a,b,1);misCall(b,a,1)}}
  if(FT.cine){const C=FT.cine;C.t+=dt;if(C.tick)C.tick(C,dt);if(C.t>=C.T){FT.cine=null;if(C.done)C.done()}return}
  if(FT.freeze>0){FT.freeze-=dt;if(FT.frz)FT.frz.t+=dt;if(FT.freeze<=0)FT.frz=null;return}
  if(FT.hstop>0){FT.hstop-=dt;return}
@@ -247,7 +250,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
   else if(da||db)endRound(da&&db?-1:da?1:0,da&&db?'DOUBLE K.O.':(da?b:a).hp>=(da?b:a).max?'PERFECT':'K.O.')}
  else if(FT.phase==='ko'){if(FT.pt>2.3){FT.phase='win';FT.pt=0;const w=FT.winner;if(w>=0){const W=FT.f[w],L=FT.f[1-w];W.wins++;if(W.st==='idle'||W.st==='block'||W.st==='hit'){W.st='win';W.t=0}if(L.st==='idle'||L.st==='block'){L.st='lose';L.t=0}
      let line=L.ch.side==='MB'||!W.ch.burn?pick(W.ch.q.slice(1)):Math.random()<.5?pick(W.ch.q.slice(1)):pick(W.ch.burn).replace('{T}',L.ch.n);
-     if(W.ch.id==='brick'&&Math.random()<.2)line=pick(JL.means).toUpperCase();else line=jLine(W,L)||line;FT.quote={ix:w,txt:line};announce(W.ch.n+' WINS',2)}
+     if(W.ch.id==='brick'&&Math.random()<.2)line=pick(JL.means).toUpperCase();else line=jLine(W,L)||line;if(isMis(W,L))line=pick(MIS.win);else if(isMis(L,W)){line=pick(MIS.back[W.ch.id]).toUpperCase();later(1.2,()=>callout(L,pick(MIS.lose)))}FT.quote={ix:w,txt:line};announce(W.ch.n+' WINS',2)}
     else{FT.quote=null;announce('DRAW',2)}}}
  else if(FT.phase==='win'){if(FT.pt>(FT.quote?3.2:1.8)){const need=FT.cfg.rounds,w=FT.f.findIndex(f=>f.wins>=need);if(w>=0){FT.phase='done';FT.matchWin=w;G.matchEnd(w)}else{FT.round++;roundReset()}}}}
 function fightCam(dt){const[a,b]=FT.f;let mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,my=9+Math.max(0,(a.y+b.y)*.3),dx=b.x-a.x,dz=b.z-a.z,sep=Math.hypot(dx,dz);

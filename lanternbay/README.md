@@ -77,7 +77,7 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | THE ORACLE | HOURGLASS STAFF | FORESIGHT, ON TIME / **YOUR HOUR IS UP** | MORT THE ORACLE | POCKET WATCH | I KNEW YOU'D SAY THAT, EIGHT SECONDS AGO / **NEVER ONCE LATE** |
 | KAEL BRENNICK | VALVE RAM | HOOK LINE, SHAFT DROP / **ELEVEN** | EDRIC SORREL | THE STAMP | I'M EARLY. YOU'RE HIGH., NEXT. / **THE STAMP COMES DOWN** |
 | BOBBY SCREWDRIVER | A SCREWDRIVER | READ ME YOUR TRANSACTIONS., SPREADSHEET. NOW. / **THE SCREWDRIVER PODCAST** | BOBBY RATCHET | A RATCHET | SIT. OTHER CHAIR., NEXT CALLER. / **THE RATCHET REPORT** |
-| BYRON PAINS | BOOM ARM MIC | IDIOTS., RATIO? IDIOT. / **I'M FORTY FEET TALL.** | KYRON STRAINS | THE TABLE | IDIOT. NEXT., LOW VALUE. / **STALE & UNFIT** |
+| BYRON PAINS | BOOM ARM MIC (short now) | IDIOTS., RATIO? IDIOT. / **I'M FORTY FEET TALL.** | KYRON STRAINS | THE TABLE | IDIOT. NEXT., LOW VALUE. / **STALE & UNFIT** |
 | RUBY | TOY CAR | MINE!, NO NAP! / **WAAAAAAH!** | SAPHHY | BRICK'S VISOR | HI., GRAMMA. YUKON. GO. / **RAGE MODE** |
 | THE ALGORITHM | NOTIFICATION BELL | RINGS OF CONTENT, RECOMMENDED FOR YOU / **THERE IS ALWAYS ONE MORE** | THE FEED | A GIANT THUMB | RECOMMENDED FOR YOU: SHUTTING UP., I AM ALWAYS IN YOUR POCKET. / **A TWIST AND AN AD** |
 
@@ -124,6 +124,7 @@ Twenty: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, S
   - Their weapons and move names are new, taken from their lines.
 - **The J** is Brick's from the show: his twelve J lines, the fourteen things J stands for, and the comebacks from Zeke, Mort and the Mayor, word for word. Marcus has the two source lines the show bible quotes. In the show Brick only calls those three a J; here he and Marcus call everyone one.
 - **Stages.** The eight new places are named in the sources: the Slop Verse's landmarks, the Idiot Debate and Stale & Unfit are Grok Fable Astra's; Cinderwell is Sootborn's; the podcast studio, Mort's cellar (and the pit under it), the dog park and the H.O.A. tribunal are sets from the show. Sign text is copied from those sources. Made up for this game: how each place is laid out as an arena, the ring out captions for the new stages, and a handful of signs with no source (ERIN'S BEDS, HOME, ICE, OPEN, REGULAR 9.99, YARD TIME IS OVER, BLOCK A/B/C, EXHIBIT A, TIER SIX). Gvir's Prison has no source at all beyond the man and his two lines from Knockout: no prison appears in any of the games. The yard, the riot, the inmates and the guard are ours, and so is the LOCKDOWN sign.
+- **Byron Pains and Kyron Strains against the women (Erin, Mama, June, Trish).** They open the fight with a question, ask again on big hits and when they get hit, and she answers every time. "What's your body count?", "Would you say you're high value?", "What do you bring to the table?", the bill line and "She is not loyal. We met today." are the sources' own. Eight more asks and their win and lose lines were written for this game in the same voice. June's and Trish's answers are the show's, word for word; Mama's first is the show's and Erin's first is Grok Fable Astra's; their second ones are new. Ruby and Saphhy are small children and are left out of it.
 - **Cut in the last update:** Scout, Piper, Bessie, Linda, the Drowned King and King Soggy. Their stages stayed.
 - The heads and the engine are Rootdeep 64's, unchanged.
 
@@ -145,7 +146,8 @@ First playable. Rig-verified, awaiting a human verdict.
 - Two humans. Balance is a first pass: nobody has tried to break it. The 42 move sets are built from 51 shared attack types, so two fighters can share an individual attack. Most attack poses, the five taunt poses and the four win poses were not looked at one by one.
 - Pressing two buttons together on a real pad or on touch. The game gives you a short window for the second button; whether it is long enough is a feel question.
 - The ten new fighters against a human. Ruby and Saphhy are small; their reach and hit areas use the same rules as everyone else and were not tuned.
-- Byron Pains after his cut: he is now 1.14 times normal height (was 1.36), hits at normal power (was 1.14) and his super does about 25 (was 33). Kyron Strains got the same cut. Whether that is enough is yours to say.
+- Byron Pains after two cuts. The second one took away his reach: the boom arm is now an ordinary-length weapon instead of a long one, and he is 1.06 times normal height (was 1.36 at first), so he reaches about 1.06 where he used to reach about 1.74. He hits slightly under normal power and has normal health. Whether that is enough is yours to say.
+- Byron's and Kyron's lines to the women were seen firing against June and Trish; Mama's and Erin's answers were run with no errors but not read on screen.
 - Frame rate on a real machine with the busier stages. Each stage now draws up to five watching characters and a few dozen lights and signs; the test browser renders in software and cannot tell us.
 - The new stages' scenery from every camera angle in a real fight. Tall things between the camera and the fighters are dropped, but something could still get in the way.
 - Touch controls, sound and the announcer voice on a real device (the test browser has no speakers).
