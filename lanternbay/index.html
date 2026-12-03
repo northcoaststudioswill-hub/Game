@@ -3618,7 +3618,7 @@ function uiScene(dt){const S=G.scr,t=G.t;ADT=dt;
  if(S==='vs'||S==='pwheel'){stageLight(G.stage);const u=ss(0,.6,t),a=.5-t*.08;setCam([Math.sin(a)*74,15,Math.cos(a)*74],[0,11,0],.62);frameBegin();drawStage(G.stage,a);
   for(let i=0;i<2;i++)drawFighter({id:'V'+i,ch:G.p[i].ch,x:(i?1:-1)*lerp(60,17,u),y:0,z:0,yaw:i?-1.5708:1.5708,st:'intro',t:Math.max(0,t-1.2)},{});frameEnd();return}
  if(S==='lineup'){const U=G.lu,n=U.ids.length;stageLight(U.st);setCam(U.eye||[0,24,34+n*9],U.tgt||[0,9,0],.62);frameBegin();drawStage(U.st);
-  U.ids.forEach((id,i)=>{const m=U.mv?CHX[id].MV[U.mv]:null;drawFighter(Object.assign({id:'L'+i,_spin:m&&m.spin?-U.t*4*m.spin:0,ch:CHX[id],x:(i-(n-1)/2)*15,y:0,z:0,yaw:U.yaw||0,st:U.s||'idle',t:U.t||0},m?{mv:m,su:m.su,ac:m.ac,rc:m.rc}:{},U.f||{}),{})});frameEnd();return}
+  U.ids.forEach((id,i)=>{const m=U.mv?CHX[id].MV[U.mv]:null;drawFighter(Object.assign({id:'L'+i,_spin:m&&m.spin?-U.t*4*m.spin:0,ch:CHX[id],x:(i-(n-1)/2)*15,y:0,z:0,yaw:U.yaw||0,st:U.s||'idle',t:U.t!==undefined?U.t:m?m.su+m.ac*.6:0},m?{mv:m,su:m.su,ac:m.ac,rc:m.rc}:{},U.f||{}),{})});frameEnd();return}
  /* title, menu, options, how to play, ending */
  const B=G.bg||(menuBg(),G.bg),end=S==='ending',st=end?CHX[G.p[0].ch.opp||'kael'].home:B.stage;stageLight(st);const a=t*.16+.6,D=end?52:96;setCam([Math.sin(a)*D,end?17:26,Math.cos(a)*D],[0,end?12:10,0],.66);frameBegin();drawStage(st,a);
  if(end){drawFighter({id:'BG0',ch:G.p[0].ch,x:-6,y:0,z:0,yaw:a,st:'win',t},{});drawFighter({id:'BG1',ch:CHX[G.p[0].ch.opp||'kael'],x:14,y:0,z:6,yaw:a+2,st:'ko',t:1.5},{})}
