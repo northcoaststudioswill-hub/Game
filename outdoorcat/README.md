@@ -525,6 +525,11 @@ out, he is out with you instead.
   limit: a backyard fence (the cat cannot get by) with a thick line of trees behind it; the side streets that go on
   north in real life (the avenue past the plaza among them) stop there. On the town map, past the limit is blank
   parchment behind a dashed TOWN LIMIT line.
+- **Smooth streets.** On top of the ground's 6-unit grid, each street is laid down along its own smoothed centre line:
+  a raised curb and a sidewalk each side (the grid's own sidewalk only shows at street corners), a strip of asphalt
+  along the curb so the edge never steps, and painted lines as continuous strips that stop short of every junction.
+  Dead ends with a turnaround get a filled, round one with its curb and sidewalk all round, centred on the street's
+  end. A street that reaches the side of the map runs on past it, out of sight, instead of stopping dead at the edge.
 - **Back yards.** About two thirds of the houses have a back yard of their own, out to the property line (halfway to
   the house behind, or to the street, lot or park): often a fence (wood privacy, white picket or chain link) with a side
   gate, a patio or deck off the back with a table and umbrella or a grill and chairs, and one or two of: a shed, a swing

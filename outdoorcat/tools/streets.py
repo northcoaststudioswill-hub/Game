@@ -161,7 +161,8 @@ for e in info:
         x0, y0 = int(x), int(y); win = dt0[max(0, y0 - 8):y0 + 9, max(0, x0 - 8):x0 + 9]
         r = float(win.max()) if win.size else 0
         if r > e['hw'] + 1.5:
-            yy, xx = np.unravel_index(np.argmax(win), win.shape); cx, cy = max(0, x0 - 8) + xx + .5, max(0, y0 - 8) + yy + .5
+            # a round turnaround centred on the end of the street (not on the trace's lumpy middle), as wide as there is room for
+            cx, cy = x, y; r = min(r, e['hw'] * 2.1, max(e['hw'] + 1.5, float(clear[int(min(H - 1, cy)), int(min(W - 1, cx))]) - 3))
             di.ellipse([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS], fill=255); dk.ellipse([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS], fill=e['k'])
 road = np.array(img.resize((W, H), Image.BOX)) >= 128
 kind = np.array(kimg.resize((W, H), Image.NEAREST))

@@ -35,5 +35,12 @@ const {chromium}=require('playwright');const path=require('path');
  ok(n&&n.roadPast===0,'the town ends north of the shops on the main road: no street goes on past the town limit');
  ok(n&&n.fenced>.95,'a fence runs all along the town limit ('+Math.round(n.fenced*100)+'% of it stops the cat)');
  ok(n&&n.mainEast>0&&n.shops>=3,'the main road runs right across to the east edge, with '+n.shops+' shops on the new north side');
+ const rp=await ev(()=>{const M=CITY,U=MU;let walks=0,curbs=0,yel=0,off=0,yelIn=0;const deg={};for(const e of MAPDATA.edges){deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1}
+  const J=[];for(const n in deg)if(deg[n]>=3){const N=MAPDATA.nodes[n];J.push([N[0]*U,N[1]*U])}
+  for(const L of M.ribs.values())for(const q of L){const x=(q[0][0]+q[2][0])/2,z=(q[0][1]+q[2][1])/2;if(q[4]==='#c8c4ba')curbs++;else if(q[5]===.05)walks++;else if(q[4]==='#e8c040'){yel++;if(J.some(j=>Math.hypot(j[0]-x,j[1]-z)<14))yelIn++}if(x<0||z<0||x>M.w||z>M.h)off++}
+  return{walks,curbs,yel,yelIn,off}});
+ ok(rp.walks>2000&&rp.curbs>2000,'smooth sidewalks and a curb along the streets ('+rp.walks+' pieces of sidewalk, '+rp.curbs+' of curb)');
+ ok(rp.yel>500&&rp.yelIn===0,'the yellow lines run unbroken and stop short of every junction ('+rp.yel+' pieces, '+rp.yelIn+' inside a junction)');
+ ok(rp.off>100,'a street that reaches the side of the map runs on past it, out of sight ('+rp.off+' pieces beyond the edge)');
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
  console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

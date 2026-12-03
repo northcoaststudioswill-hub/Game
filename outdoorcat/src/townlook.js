@@ -105,17 +105,67 @@ function townShops(M,H,BL,BG,rnd){if(typeof STREETMAP==='undefined')return;M.sho
   for(const s of fronts.length?fronts:[strips[0]]){const[kind,name]=GENERIC[(gi++)%GENERIC.length];s.shop=kind;shopDress(M,s,kind,face,(s.ht||30)+4,[s]);
    PLACES.unshift([name,s.x/U-4,s.y/U-4,(s.x+s.w)/U+4,(s.y+s.h)/U+4,0]);M.shops.push({name,kind,x:s.x+s.w/2,y:s.y+s.h/2})}}
  M.shopN=M.shops.length}
-/* the painted lines, by kind of street */
-function streetPaint(M,D,cell){const U=MU,deg={},big={};for(const e of D.edges){deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1;if((e[5]||1)>=2){big[e[0]]=1;big[e[1]]=1}}
- for(const e of D.edges){const k=e[5]||(e[2]>=6?3:1),hw=e[2]*U;if(k===4)continue;const p=[];for(let j=0;j<e[3].length;j+=2)p.push([e[3][j]*U,e[3][j+1]*U]);if(p.length<2)continue;
-  const cum=[0];for(let j=1;j<p.length;j++)cum.push(cum[j-1]+Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]));const L=cum[cum.length-1];
-  const at=s=>{let j=1;while(j<p.length-1&&cum[j]<s)j++;const a=p[j-1],b=p[j],l=(cum[j]-cum[j-1])||1,u=clamp((s-cum[j-1])/l,0,1);return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,Math.atan2(b[0]-a[0],b[1]-a[1])]};
-  const s0=(deg[e[0]]||0)>=2?hw+6:4,s1=L-((deg[e[1]]||0)>=2?hw+6:4);
-  /* a line along the street, offset sideways, solid (in pieces) or dashed */
-  const line=(off,col,wd,dash)=>{const step=dash?24:20;for(let s=s0;s<s1-(dash?10:2);s+=step){const len=dash?10:Math.min(step,s1-s)+.6,q=at(s+len/2),ox=Math.cos(q[2])*off,oz=-Math.sin(q[2])*off,X=q[0]+ox,Z=q[1]+oz;if(cell(X,Z)!==1)continue;
-   opAt(M,X,Z,b=>{b.xf(X,0,Z,0,q[2],0).box(0,.14,0,wd,.2,len,col).rst()})}};
-  if(k>=2){line(1.3,'#e8c040',1,false);line(-1.3,'#e8c040',1,false)}
-  if(k===3){line(hw*.5,'#ecece4',1.1,true);line(-hw*.5,'#ecece4',1.1,true);line(hw-3.5,'#ecece4',1,false);line(-hw+3.5,'#ecece4',1,false)}
-  for(const[end,sA]of[[e[0],Math.min(L/2,hw+10)],[e[1],Math.max(L/2,L-hw-10)]]){const d=deg[end]||0;if(d<3&&!(d>=2&&k>=2)||L<hw*3)continue;const q=at(sA);if(cell(q[0],q[1])!==1)continue;
-   if(k>=2)opAt(M,q[0],q[1],b=>{b.xf(q[0],0,q[1],0,q[2],0);for(let x=-hw+4;x<=hw-4;x+=7)b.box(x,.15,0,3.4,.2,11,'#e8e8e0');b.rst()});
-   else if(big[end])opAt(M,q[0],q[1],b=>{b.xf(q[0],0,q[1],0,q[2],0).box(0,.15,0,hw*2-6,.2,2.4,'#e8e8e0').rst()})}}}
+/* ---------------- the streets, drawn smooth ----------------
+   The ground is a grid of 6-unit cells, so on its own a street's edge steps. Each street is also laid down as smooth
+   ribbons along its own (smoothed) centre line: the asphalt, a raised curb, and the sidewalk each side; the painted
+   lines run as continuous strips and stop short of every junction; a street that runs off the side of the map runs on
+   out of sight instead of stopping dead at the edge. */
+function streetPaint(M,D,cell){const U=MU,deg={},hwAt={};
+ for(const e of D.edges){for(const n of[e[0],e[1]]){deg[n]=(deg[n]||0)+1;hwAt[n]=Math.max(hwAt[n]||0,e[2]*U)}}
+ const RIB=M.ribs=new Map(),tk=(x,z)=>Math.floor(x/700)+','+Math.floor(z/700)/* the tiles are 700 across (MAPCH, set later) */,ribAdd=(x,z,q)=>{const k=tk(x,z);let L=RIB.get(k);if(!L)RIB.set(k,L=[]);L.push(q);if(x<0||z<0||x>M.w||z>M.h)opAt(M,x,z,()=>{})};
+ const SIDE=shade(WALK,1.06),CURB='#c8c4ba',YEL='#e8c040',WHT='#ecece4',RY={1:.02,2:.026,3:.032};
+ /* a strip from offset a to offset b off a polyline (with mitred corners), as quads cut every <=48 units */
+ const strip=(P,a,b,fn)=>{for(let i=0;i+1<P.length;i++){const[p,q]=[P[i],P[i+1]];fn(p,q,i)}};
+ /* each dead end's turnaround: how far the street reaches round its end (the ground decides), for a curb and sidewalk all round */
+ const BULB=[];for(const e of D.edges){if((e[5]||1)===4)continue;for(const[n,j]of[[e[0],0],[e[1],e[3].length-2]]){if(deg[n]!==1)continue;const x=e[3][j]*U,z=e[3][j+1]*U;if(x<40||z<40||x>M.w-40||z>M.h-40)continue;
+  const Ds=[];for(let a=0;a<16;a++){let d=4;while(d<160&&cell(x+Math.cos(a*.3927)*d,z+Math.sin(a*.3927)*d)===1)d+=3;Ds.push(d)}Ds.sort((p,q)=>p-q);
+  /* the middle measure (the way the street comes in reads long), no wider than a turnaround is */
+  const r=Math.min(Ds[8],e[2]*U*2.3);if(r>e[2]*U*1.25)BULB.push([x,z,r,e[5]||1])}}
+ for(const[x,z,r,k]of BULB){const n=Math.max(16,Math.round(r/5));for(let i=0;i<n;i++){const a0=i/n*6.283,a1=(i+1)/n*6.283,P=(a,rr)=>[x+Math.cos(a)*rr,z+Math.sin(a)*rr],mx=x+Math.cos((a0+a1)/2)*(r+7),mz=z+Math.sin((a0+a1)/2)*(r+7);
+  ribAdd(mx,mz,[P(a0,r-1),P(a1,r-1),[x,z],[x,z],RKCOL[k]||ROAD,.02]);/* the turnaround, filled */
+  if(cell(mx,mz)===1)continue;/* where the street comes in: no curb or sidewalk across it */ribAdd(mx,mz,[P(a0,r-1),P(a1,r-1),P(a1,r+1.2),P(a0,r+1.2),CURB,.08]);ribAdd(mx,mz,[P(a0,r+1.2),P(a1,r+1.2),P(a1,r+14),P(a0,r+14),SIDE,.05])}}
+ for(const e of D.edges){const k=e[5]||1;if(k===4)continue;const hw=e[2]*U;
+  /* the centre line, smoothed (two rounds of corner cutting) and cut into short pieces */
+  let P=[];for(let j=0;j<e[3].length;j+=2)P.push([e[3][j]*U,e[3][j+1]*U]);if(P.length<2)continue;
+  /* straighten first: the trace's centre line wobbles a cell or so; a painted line should not */
+  const rdp=(Q,eps)=>{if(Q.length<3)return Q;const a=Q[0],b=Q[Q.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;let md=0,mi=0;for(let i=1;i<Q.length-1;i++){const d=Math.abs((Q[i][0]-a[0])*dy-(Q[i][1]-a[1])*dx)/l;if(d>md){md=d;mi=i}}
+   return md>eps?rdp(Q.slice(0,mi+1),eps).slice(0,-1).concat(rdp(Q.slice(mi),eps)):[a,b]};P=rdp(P,Math.min(10,hw*.35));
+  for(let it=0;it<2;it++){if(P.length<3)break;const Q=[P[0]];for(let j=0;j+1<P.length;j++){const a=P[j],b=P[j+1];if(j>0)Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25]);if(j+2<P.length)Q.push([a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}Q.push(P[P.length-1]);P=Q}
+  /* off the side of the map: on out of sight */
+  for(const end of[0,1]){const A=end?P[P.length-1]:P[0],B=end?P[P.length-2]:P[1],n=end?e[1]:e[0];if(deg[n]!==1)continue;
+   const out=A[0]<40||A[1]<40||A[0]>M.w-40||A[1]>M.h-40;if(!out||(typeof MAPNORTH!=='undefined'&&M.limY&&A[1]<M.limY(A[0])+60))continue;
+   const dx=A[0]-B[0],dy=A[1]-B[1],l=Math.hypot(dx,dy)||1,far=[A[0]+dx/l*700,A[1]+dy/l*700];if(end)P.push(far);else P.unshift(far)}
+  const R=[];for(let j=0;j+1<P.length;j++){const a=P[j],b=P[j+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(l/48));for(let t=0;t<n;t++)R.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n])}R.push(P[P.length-1]);
+  /* the normal at each point, mitred */
+  const N=R.map((p,j)=>{const a=R[Math.max(0,j-1)],b=R[Math.min(R.length-1,j+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l]});
+  const cum=[0];for(let j=1;j<R.length;j++)cum.push(cum[j-1]+Math.hypot(R[j][0]-R[j-1][0],R[j][1]-R[j-1][1]));const L=cum[cum.length-1];
+  const off=(j,o)=>[R[j][0]+N[j][0]*o,R[j][1]+N[j][1]*o];
+  const onMap=(x,z)=>x>=0&&z>=0&&x<M.w&&z<M.h;
+  for(let j=0;j+1<R.length;j++){const mx=(R[j][0]+R[j+1][0])/2,mz=(R[j][1]+R[j+1][1])/2,inside=onMap(mx,mz);
+   /* the asphalt (off the map only: on it, the ground already is the street, and the curb and sidewalk tidy its edge) */
+   const nearEdge=!onMap(R[j][0],R[j][1])||!onMap(R[j+1][0],R[j+1][1])||mx<30||mz<30||mx>M.w-30||mz>M.h-30;
+   if(nearEdge)ribAdd(mx,mz,[off(j,-hw),off(j+1,-hw),off(j+1,hw),off(j,hw),RKCOL[k]||ROAD,RY[k]||.02]);
+   for(const sd of[-1,1]){const cm=off(j,sd*(hw+7)),cm2=off(j+1,sd*(hw+7)),ox=(cm[0]+cm2[0])/2,oz=(cm[1]+cm2[1])/2,c=onMap(ox,oz)?cell(ox,oz):2;
+    /* no sidewalk across another street, a parking lot or the creek */
+    const ci=onMap(ox,oz)?((oz/MCELL)|0)*M.cols+((ox/MCELL)|0):-1;if(c===8||ci>=0&&(M.rk[ci]===4)||ci>=0&&c===1&&M.rk[ci]>0&&M.rk[ci]!==k&&ci>=0&&M.wj&&M.wj[ci])continue;
+    if(BULB.some(b=>Math.hypot(ox-b[0],oz-b[1])<b[2]+6))continue;
+    ribAdd(ox,oz,[off(j,sd*(hw-6)),off(j+1,sd*(hw-6)),off(j+1,sd*(hw-1)),off(j,sd*(hw-1)),RKCOL[k]||ROAD,RY[k]||.02]);
+    ribAdd(ox,oz,[off(j,sd*(hw-1)),off(j+1,sd*(hw-1)),off(j+1,sd*(hw+1.2)),off(j,sd*(hw+1.2)),CURB,.08]);
+    ribAdd(ox,oz,[off(j,sd*(hw+1.2)),off(j+1,sd*(hw+1.2)),off(j+1,sd*(hw+14)),off(j,sd*(hw+14)),SIDE,.05])}}
+  /* the painted lines: continuous, stopping short of each junction (and of a dead end's turnaround) */
+  const s0=deg[e[0]]>=2?Math.max(hw,(hwAt[e[0]]||hw))+10:(deg[e[0]]===1?hw+4:0),s1=L-(deg[e[1]]>=2?Math.max(hw,(hwAt[e[1]]||hw))+10:(deg[e[1]]===1?hw+4:0));
+  const at=s=>{let j=1;while(j<R.length-1&&cum[j]<s)j++;const u=clamp((s-cum[j-1])/((cum[j]-cum[j-1])||1),0,1);return[R[j-1][0]+(R[j][0]-R[j-1][0])*u,R[j-1][1]+(R[j][1]-R[j-1][1])*u,N[j-1][0]+(N[j][0]-N[j-1][0])*u,N[j-1][1]+(N[j][1]-N[j-1][1])*u]};
+  const line=(o,w,col,dash)=>{const step=dash?24:16;for(let s=s0;s<s1-1;s+=step){const e2=Math.min(s1,s+(dash?10:step)),a=at(s),b=at(e2),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
+    const P4=[[a[0]+a[2]*(o-w/2),a[1]+a[3]*(o-w/2)],[b[0]+b[2]*(o-w/2),b[1]+b[3]*(o-w/2)],[b[0]+b[2]*(o+w/2),b[1]+b[3]*(o+w/2)],[a[0]+a[2]*(o+w/2),a[1]+a[3]*(o+w/2)]];ribAdd(mx,mz,P4.concat([col,.1]))}};
+  if(k>=2){line(1.4,1.2,YEL);line(-1.4,1.2,YEL)}
+  if(k===3){line(hw*.5,1,WHT,true);line(-hw*.5,1,WHT,true);line(hw-3.5,.9,WHT);line(-hw+3.5,.9,WHT)}
+  /* zebra crossings where avenues and the main road meet another street; a stop bar where a side street meets a bigger one */
+  for(const[end,sA]of[[e[0],s0-4],[e[1],s1+4]]){if((deg[end]||0)<2||L<hw*3)continue;const q=at(clamp(sA,0,L)),dir=[q[3],-q[2]];
+   if(k>=2){for(let x=-hw+4;x<=hw-4;x+=7){const c=[q[0]+q[2]*x,q[1]+q[3]*x];ribAdd(c[0],c[1],[[c[0]-q[2]*1.7-dir[0]*5.5,c[1]-q[3]*1.7-dir[1]*5.5],[c[0]+q[2]*1.7-dir[0]*5.5,c[1]+q[3]*1.7-dir[1]*5.5],[c[0]+q[2]*1.7+dir[0]*5.5,c[1]+q[3]*1.7+dir[1]*5.5],[c[0]-q[2]*1.7+dir[0]*5.5,c[1]-q[3]*1.7+dir[1]*5.5],WHT,.11])}}
+   else if(D.edges.some(o=>o!==e&&(o[5]||1)>=2&&(o[0]===end||o[1]===end))){const w=hw-3;ribAdd(q[0],q[1],[[q[0]-q[2]*w-dir[0]*1.2,q[1]-q[3]*w-dir[1]*1.2],[q[0]+q[2]*w-dir[0]*1.2,q[1]+q[3]*w-dir[1]*1.2],[q[0]+q[2]*w+dir[0]*1.2,q[1]+q[3]*w+dir[1]*1.2],[q[0]-q[2]*w+dir[0]*1.2,q[1]-q[3]*w+dir[1]*1.2],WHT,.11])}}}
+ /* the ribbons go into the ground of their piece of town (textured like the ground), one face up */
+ {const J=[];for(const e of D.edges)for(const n of[e[0],e[1]])if(deg[n]>=2){const N0=D.nodes[n];J.push([N0[0]*U,N0[1]*U,(hwAt[n]||30)+26])}
+  const cols=M.cols,rows=M.rows,wj=M.wj=new Uint8Array(cols*rows),S=MCELL;for(const[x,z,r]of J)for(let rr=Math.max(0,Math.floor((z-r)/S));rr<=Math.min(rows-1,Math.floor((z+r)/S));rr++)for(let cc=Math.max(0,Math.floor((x-r)/S));cc<=Math.min(cols-1,Math.floor((x+r)/S));cc++)if(Math.hypot(cc*S+S/2-x,rr*S+S/2-z)<r)wj[rr*cols+cc]=1}
+ M.ribbonTile=(t,g)=>{const L=RIB.get(t.kx+','+t.ky);if(!L)return;for(const q of L){let p=[q[0],q[1],q[2],q[3]].map(v=>[v[0],q[5],v[1]]);
+  if((p[1][0]-p[0][0])*(p[2][2]-p[0][2])-(p[1][2]-p[0][2])*(p[2][0]-p[0][0])>0)p=[p[0],p[3],p[2],p[1]];const c=q[4];
+  g.quad(p[0],p[1],p[2],p[3],c,c,c,c,[p[0][0]/40,p[0][2]/40,p[1][0]/40,p[1][2]/40,p[2][0]/40,p[2][2]/40,p[3][0]/40,p[3][2]/40])}}}
