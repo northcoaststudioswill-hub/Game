@@ -263,3 +263,10 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **Mower and edger** now sit properly in the player's hands (arms raised to the handles).
 - **Community garden** moved to the open lawn across the street so it is inside the map and clear of the hangout lot.
 - **Beauty pass**: sidewalk planters, crosswalk at the plaza, bunting, hedges, birds on lamps, butterflies, window glow at night, puddles in the rain.
+
+## Round 9: Flow Pros, Inc., and the second beauty pass
+- **FLOW PROS stand** (`flowpros.js`): Marcus runs a stand between the houses, open Fri/Sat/Sun afternoons (baby dab ₪8, dab ₪15, Flow Pros tee). Closed if Ruby is nearby. First visit is a grand-opening scene (Sav, Bibi's permit clipboard).
+- **Job board**: three or four jobs offered a day, two per day: flyer run, van load with Derek, six-dog walk, sponsor shoot, merch box, the books (a sum), and a shift at the stand (read three customers). Titles: Fresh Hire, Intern (3 jobs), Crew (8), Supervisor of Nothing (15), each +₪1 per job. Working the stand pays a share next morning.
+- **Beauty round 2** (`beauty2.js`): ducks, reeds and dragonflies at the pond, mailboxes with flags, street signs, benches and bins at the lamps, a wandering sidewalk cat (pettable), drifting petals.
+- **Polish**: cutscene cameras are kept at least 2.7 units from their subject outdoors; toasts cap at four.
+- **Economy pass**: an instrumented 30-day max-grind run found Flow Pros jobs and agility paying about ₪71/day combined. Cut to about ₪44/day (agility pays on the first two runs only, jobs ₪6-15 plus ₪1 per title).

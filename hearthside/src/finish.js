@@ -13,7 +13,7 @@ const AGX=26.5,AGZ=[7.2,8.8,10.4,12,13.6],AGS=[AGX,5.4];
 const AGN=['HOOP','JUMP','TUNNEL','WEAVE POLES','PAUSE TABLE'];
 const AGLINE=[["Louie sails through the hoop. The hoop is impressed."],["A clean jump. His ears go last."],["Into the tunnel. Out of the tunnel. A different, calmer dog."],["Weave, weave, weave. Weave. He has never done this before and does it perfectly."],["He hops on the table, sits, and looks at the crowd. He knows."]];
 const agI=()=>S.agi||(S.agi={runs:0,best:0,gold:0,silver:0,bronze:0,part:0,day:-1,today:0});
-const agRank=t=>t<=14?'GOLD':t<=20?'SILVER':t<=30?'BRONZE':'PARTICIPATION';
+const agRank=t=>t<=13?'GOLD':t<=19?'SILVER':t<=30?'BRONZE':'PARTICIPATION';
 on('drawOut',near=>{if(!near(AGX,10))return;const nx=S.agr?S.agr.i:-1;
  c3Box(AGX-.9,0,AGS[1]-.05,AGX-.8,1.4,AGS[1]+.05,'#8a5a38');c3Box(AGX-.95,1.1,AGS[1]-.06,AGX+.95,1.5,AGS[1]+.06,'#3a78c8','#78b0f0');c3Box(AGX-.7,1.2,AGS[1]-.08,AGX+.7,1.25,AGS[1]-.06,'#fff8d8');c3Box(AGX+.8,0,AGS[1]-.05,AGX+.9,1.4,AGS[1]+.05,'#8a5a38');
  const hl=i=>i===nx?'#ffd040':null,z0=AGZ[0],z1=AGZ[1],z2=AGZ[2],z3=AGZ[3],z4=AGZ[4];
@@ -28,7 +28,7 @@ function agStart(){const A=agI();if(A.day!==S.day){A.day=S.day;A.today=0}if(A.to
  A.today++;S.agr={on:1,i:0,t0:time};const d=dogs[0];if(d){d.scene='out';d.x=AGS[0]-.9;d.z=AGS[1]+1.4;d.st='stay'}toast('GO! TOUCH EACH OBSTACLE IN ORDER, FAST. LOUIE DOES THE RUNNING.')}
 function agDone(){const a=S.agr,A=agI(),sec=Math.round((time-a.t0)*10)/10,rk=agRank(sec);S.agr=null;A.runs++;S.min+=25;S.stats.agiRuns=(S.stats.agiRuns||0)+1;
  if(!A.best||sec<A.best)A.best=sec;const first=rk==='GOLD'&&!A.gold;if(rk==='GOLD')A.gold++;else if(rk==='SILVER')A.silver++;else if(rk==='BRONZE')A.bronze++;else A.part++;
- const pay=Math.round({GOLD:15,SILVER:10,BRONZE:6,PARTICIPATION:2}[rk]*(A.today>=3?.5:1));S.shek+=pay;bumpDog(dogs[0],1);S.stats.agiGold=A.gold;
+ const pay=(A.today>=3?0:{GOLD:10,SILVER:7,BRONZE:4,PARTICIPATION:1}[rk]);S.shek+=pay;bumpDog(dogs[0],1);S.stats.agiGold=A.gold;
  const end=()=>{SFX.ok();toast(rk+'! '+sec+' SECONDS. +₪'+pay+(A.best===sec?'  (A NEW BEST)':'')+'  BEST: '+A.best)};
  if(first)podium(end);else end()}
 function podium(done){const [px,pz]=[29.8,13.2];const stage=t=>{c3Box(px-.6,0,pz-.6,px+.6,.7,pz+.6,'#c89050');c3Box(px-1.9,0,pz-.6,px-.7,.45,pz+.6,'#b8b8c0');c3Box(px+.7,0,pz-.6,px+1.9,.3,pz+.6,'#a87048');
@@ -37,11 +37,11 @@ function podium(done){const [px,pz]=[29.8,13.2];const stage=t=>{c3Box(px-.6,0,pz
   cam=t=>[px+4,1.5,pz-.5+Math.sin(t*.5),px,.9,pz,48],sh=(w,s)=>({cap:[w,s],sc:'out',env:'gold',cam,stage});
  cut=mkCut([sh('',"First place goes to... LOUIE. Time: a very good number. Second: PRINCE, who was distracted by a leaf. Third: SCOUT, who took the course very seriously and was not fast."),sh('MARCUS',"BRO. LOUIE. You're a LEGEND. A tiny orange legend. I'm going to cry. In a manly way. Into my hat."),sh('RANGER',"Scout, you did fine. Don't look at Louie's ribbon. It's just a ribbon. ...It's a very good ribbon."),sh(heroErin()?'ERIN':'WILL',heroErin()?"I didn't think I'd ever be a dog-sport person. Now I'm a dog-sport person with a stopwatch.":"That's my dog. That's MY dog. On a podium. I'm so proud I could do a lap."),sh('LOUIE',"WOOF. (Thank you. I would like to thank the hoop.)")],()=>{addHeart('MARCUS',1);addHeart('RANGER',1);give('pack');done()})}
 on('use',o=>{if(o.k==='agsign'){const A=agI(),O=[];if(S.agr&&S.agr.on)O.push({l:'CANCEL THE RUN',f:()=>{S.agr=null;toast('RUN CANCELED.')}});else O.push({l:'RUN THE COURSE',r:(3-(A.day===S.day?A.today:0))+' RUNS LEFT TODAY',f:agStart});
-  O.push({l:'RIBBONS & BEST TIME',f:()=>say(null,['BEST TIME: '+(A.best?A.best+' SECONDS':'NONE YET')+'. RUNS: '+A.runs,'GOLD '+A.gold+'  SILVER '+A.silver+'  BRONZE '+A.bronze+'  PARTICIPATION '+A.part,'GOLD: 14 SECONDS OR LESS. SILVER: 20. BRONZE: 30. (THE THIRD RUN OF THE DAY PAYS HALF.)']),off:0});
+  O.push({l:'RIBBONS & BEST TIME',f:()=>say(null,['BEST TIME: '+(A.best?A.best+' SECONDS':'NONE YET')+'. RUNS: '+A.runs,'GOLD '+A.gold+'  SILVER '+A.silver+'  BRONZE '+A.bronze+'  PARTICIPATION '+A.part,'GOLD: 13 SECONDS OR LESS. SILVER: 19. BRONZE: 30. (ONLY THE FIRST TWO RUNS OF THE DAY PAY. THE THIRD IS FOR GLORY.)']),off:0});
   O.push({l:'HOW IT WORKS',f:()=>say(null,['Press the glowing obstacle in order: HOOP, JUMP, TUNNEL, WEAVE POLES, PAUSE TABLE. The clock starts when you say go.','Louie does the actual running. You do the pointing. It is a partnership.'])});choose("LOUIE'S AGILITY COURSE",O);return true}
  if(o.k==='agob'){const a=S.agr;if(!a||!a.on||a.i!==o.i)return true;SFX.pluck();const d=dogs[0];if(d){d.x=AGX;d.z=AGZ[a.i];d.hop=.5}const [x,z]=[AGX,AGZ[a.i]];heartFx(x,.8,z,1);say(null,AGLINE[a.i][0]);if(a.i>=4)agDone();else a.i++;return true}return false});
 on('tick',()=>{const a=S&&S.agr;if(a&&a.on&&time-a.t0>45){S.agr=null;toast('TIME. LOUIE GOT DISTRACTED BY A LEAF. TRY AGAIN.')}});
-on('overlay',()=>{const a=S&&S.agr;if(!a||!a.on||P.scene!=='out')return;const t=Math.max(0,time-a.t0);r('rgba(24,16,32,.85)',W/2-50,6,100,14);text('RUN '+t.toFixed(1)+'S  '+(a.i+1)+'/5',W/2-44,9,1,t>20?'#ff8080':t>14?'#f8d060':'#78e0c8',null)});
+on('overlay',()=>{const a=S&&S.agr;if(!a||!a.on||P.scene!=='out')return;const t=Math.max(0,time-a.t0);r('rgba(24,16,32,.85)',W/2-50,6,100,14);text('RUN '+t.toFixed(1)+'S  '+(a.i+1)+'/5',W/2-44,9,1,t>19?'#ff8080':t>13?'#f8d060':'#78e0c8',null)});
 /* ---- gallery tab ---- */
 PTABS.push('GALLERY');
 on('phoneUpdate',m=>{if(PTABS[m.tab]!=='GALLERY')return false;return scrollTab(m)});
@@ -73,3 +73,6 @@ on('drawOut',near=>{if(!S)return;const nf=typeof nightF==='function'?nightF(hour
  /* puddles in the rain */
  if(typeof rainNow==='function'&&rainNow()&&P&&P.scene==='out')for(let i=0;i<5;i++){const x=Math.round(P.x/3)*3+((i*7)%9)-4,z=((i*5)%7)-3.5;c3Box(x-.7,.02,z-.4,x+.7,.03,z+.4,'#6a8aa8','#a8c8e0',.5)}});
 Object.assign(NEWS_T,{agiRuns:["AGILITY COURSE OPENS TO THE PUBLIC","A hoop, a jump and a tunnel have appeared on the south lawn. One dog has been seen using all three. He was timed. He was displeased with the time."],agiGold:["LOCAL DOG WINS GOLD","Ribbon-winner declined an interview, citing 'a nap.' His owners are proud and insufferable."],galleryOpen:["THE STREET KEEPS A SCRAPBOOK","Residents may now review the postcards, scenes and ribbons that make up the neighborhood's story."]});
+/* ---- feel: toasts cap at 4 (oldest fall off faster), cutscene cameras never sit on top of the subject ---- */
+const toast0=toast;toast=function(s){toast0(s);while(toasts.length>4)toasts.shift();for(let i=0;i<toasts.length-3;i++)if(toasts[i].t>1.2)toasts[i].t=1.2};
+const mkCut0=mkCut;mkCut=function(shots,done){for(const s of shots){if(!s||typeof s.cam!=='function'||(s.sc&&s.sc!=='out'))continue;if(s._cm)continue;s._cm=1;const c0=s.cam;s.cam=t=>{const c=c0(t);if(!c||c.length<6)return c;const dx=c[0]-c[3],dz=c[2]-c[5],d=Math.hypot(dx,dz);if(d>.05&&d<2.7){const k=2.7/d;return[c[3]+dx*k,Math.max(c[1],1.1),c[5]+dz*k,c[3],c[4],c[5],c[6]]}return c}}return mkCut0(shots,done)};
