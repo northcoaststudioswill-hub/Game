@@ -182,6 +182,12 @@ Auto weapon, map and worlds pass (same setup): all 47 auto weapons at level 1 an
 the eight newest places with every big one spawned and the Guardian waking, and close-up screenshots of every new foe and
 Guardian, with no script errors. The older tests still pass.
 
+UI pass (`test/ui.js`, same setup): title, keeper screen, map, play, level-up cards, the super cut-in and field,
+pause and the report, at 1440x900 and 1920x1080 desktop windows, a 430x932 phone and a 932x430 landscape window, with
+no script errors. Fixed from it: the keeper bio was cut off mid-sentence on short screens (now shown only when it fits),
+the map's region names overlapped place names, the map was squeezed in landscape, and OVERKILL piled up on the field
+(now at most one every 0.6 seconds).
+
 Not checked yet: whether the new keepers and places are fair or fun (numbers are first guesses), a full five-minute expedition start to finish, winning against Pythorn, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in
 software). With up to 240 buddies, flying chunks and splats on screen, frame rate on a phone is the biggest

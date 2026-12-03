@@ -31,7 +31,7 @@ if(N.supQ>0){N.supD=(N.supD||0)+got;if(crit&&got>40)dnum(N,e.x,e.D.sz,e.y,fmtN(g
  if(quiet){e.qd=(e.qd||0)+got;if(e.qd>6||e.gone){dnum(N,e.x,e.D.sz,e.y,fmtN(e.qd*10),'#c8f0a0',0);e.qd=0}}
  else dnum(N,e.x,e.D.sz,e.y,fmtN(got*10)+(crit?'!':''),crit?'#ff3060':e.D.boss?'#ffd400':e.D.elite?'#ff9a3a':'#ffffff',crit||got>60);
  if(crit&&!quiet)say('crit',.07,()=>snd(R(900,1100),.05,R(300,400),'square',.03));
- if(e.gone&&-e.hp>e.max*1.2&&!e.D.boss&&!(N.supQ>0))dnum(N,e.x,e.D.sz+10,e.y,'OVERKILL','#ff3060',1)};
+ if(e.gone&&-e.hp>e.max*1.2&&!e.D.boss&&!(N.supQ>0)&&N.t-(N.okT||-9)>.6&&(N.okT=N.t,1))dnum(N,e.x,e.D.sz+10,e.y,'OVERKILL','#ff3060',1)};
 /* ---------- nobody goes home quietly ---------- */
 const _calm=calm;
 calm=function(e){const N=RN;if(!N||e.gone)return _calm(e);chaosInit(N);const D=e.D,big=D.elite||D.boss;

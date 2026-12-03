@@ -259,7 +259,7 @@ function menuPick(){head('WHO CARRIES THE LIGHT?',HERO.filter(heroOpen).length+'
  if(!open){const q=GOALS.find(o=>o.id===h.goal),[a,b]=q.p(SV.stat);line('ON THE TRAIL: '+q.n,'#ff8aa0');line(q.d+'.','#ffffff');const f=q.f||String;line(f(Math.min(a,b))+' / '+f(b),'#8f86a8')}
  else{spr2(13,y+4,h.st,.8);text('LEADS WITH '+TYPES[h.st].n+' SPROUTS',22,y,1,'#ffffff',null);y+=12;{const sw=SIGW[h.id];if(sw){text('AUTO',8,y,1,'#9ffcff',null);line(sw.n,'#ffffff',200,30)}}line(h.pas,'#d8d0ec');y+=2;
   text(bn('a'),8,y,1,'#ff8aa0',null);line(h.an+': '+h.ad,'#ffffff',200,26);y+=2;const sk=supOf(h);text('SUPER',8,y,1,'#f8e060',null);if(rk>=3){const s2=bn('sel')+': '+supName(h,1-sk);text(s2,232-tw(s2,1),y,1,'#8f86a8',null)}y+=10;line(supName(h,sk)+': '+(sk?h.sd2:h.sd),'#ffffff');y+=2;
-  if(BIO[h.id]){y+=2;line(BIO[h.id],'#c8b8e0')}
+  if(BIO[h.id]){const L=wrap(BIO[h.id],224,1);if(y+2+L.length*10<=HH-26){y+=2;line(BIO[h.id],'#c8b8e0')}}
   if(rk<5&&y<HH-26){const c=SV.mast[h.id]||0;line('RANK '+(rk+1)+' AT '+MR[rk]+' CALMED ('+c+'): '+(rk===2?h.s2:MRW[rk].toUpperCase()),'#8f86a8')}}
  if(G.noteT>0){r('#0c0a1c',-MX,HH-28,HW,14);ctext(G.note,HH-26,1,'#ff8aa0',null)}hint(open?bn('a')+': GO    '+bn('b')+': BACK':bn('b')+': BACK')}
 function menuTrail(){const n=GOALS.filter(q=>SV.done[q.id]).length;head("KEEPER'S TRAIL",n+' / '+GOALS.length);const rh=31,vis=Math.max(3,Math.floor((HH-56)/rh)),top=cl(G.gi-((vis/2)|0),0,Math.max(0,GOALS.length-vis));
