@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id);
 const cv=$('screen'),g=cv.getContext('2d');
 let W=320,H=180; /* W and H are swapped to a half's size while that half of the split screen is drawn */
 const r=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[(Math.random()*a.length)|0];
+const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),PBAG={},pick=a=>{const n=a.length;if(n<2||typeof a[0]==="object"&&!Array.isArray(a[0]))return a[(Math.random()*n)|0];const k=n+"|"+String(a[0]).slice(0,40)+"|"+String(a[n-1]).slice(0,40);let b=PBAG[k];if(!b||!b.length){b=PBAG[k]=a.map((_,i)=>i).sort(()=>Math.random()-.5);if(b[n-1]===PBAG[k+"L"])b.unshift(b.pop())}const i=b.pop();PBAG[k+"L"]=i;return a[i]};/* pick() never repeats a line until the whole list has been used */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)};
 
 /* ---------- text: drawn at 2x so it stays sharp (Sprouts TV's recipe) ---------- */
