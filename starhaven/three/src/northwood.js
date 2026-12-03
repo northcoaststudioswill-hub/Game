@@ -9,7 +9,7 @@
   const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
   N.SPOTS = { door: [72, 76.3], block: [76.6, 71.6], hole: [93, 99], boat: [88.5, 88], cairn: [105, 91], fall: [101, 110.2], ridge: [126, 115] };
   N.build = function () {
-    if (N.built) return; N.built = true; const W = S.world, scene = S.gfx.scene, D = S.decor, T = W.TARN, hAt = (x, z) => W.height(x, z);
+    if (N.built) return; N.built = true; const W = S.world, scene = S.gfx.scene, D = S.decor, T = W.TARN, hAt = (x, z) => W.height(x, z); const n0 = scene.children.length;
     const put = (o, x, z, ry, y) => { o.position.set(x, y == null ? hAt(x, z) : y, z); if (ry) o.rotation.y = ry; scene.add(o); return o; };
     // ---- Father's hut: logs, a snow-loaded roof, a cold chimney, the door facing the tarn
     { const g = new THREE.Group(); put(g, W.HUT.x, W.HUT.z, 0, 0.15);
@@ -75,9 +75,12 @@
       const legs = []; for (const [lx, lz] of [[-0.16, 0.42], [0.16, 0.42], [-0.16, -0.42], [0.16, -0.42]]) { const hip = new THREE.Group(); hip.position.set(lx, 0.82, lz); g.add(hip); const l = M(new THREE.CylinderGeometry(0.045, 0.035, 0.82, 5), S.shade(col, 0.8), { ink: false }); l.position.y = -0.41; hip.add(l); legs.push(hip); }
       g.scale.setScalar(s); g.position.set(x, hAt(x, z), z); g.rotation.y = S.rnd(x) * 6; scene.add(g);
       N.deer.push({ g, neck, legs, hx: x, hz: z, x, z, yaw: g.rotation.y, state: 'graze', t: S.rnd(z) * 5, ph: x }); }
+    // everything above goes in one group, so the whole north wood can be left undrawn when she is nowhere near it
+    N.root = new THREE.Group(); for (const o of scene.children.slice(n0)) N.root.add(o); if (W.pinesN) N.root.add(W.pinesN); scene.add(N.root);
   };
   N.tick = function (dt, t) {
-    if (!N.built) return; const p = S.actors.player; if (!p || p.pos.x > 300 || p.pos.z < 30 || p.pos.z > 200) return; const W = S.world;
+    if (!N.built) return; const p = S.actors.player; if (!p) return; const near = p.pos.x < 300 && p.pos.z < 200 && Math.hypot(Math.max(0, 52 - p.pos.x), Math.max(0, 50 - p.pos.z)) < 105;
+    if (N.root.visible !== near) N.root.visible = near; if (!near || p.pos.z < 30) return; const W = S.world;
     for (const d of N.deer) { d.t += dt; const dx = d.x - p.pos.x, dz = d.z - p.pos.z, dist = Math.hypot(dx, dz);
       if (d.state === 'graze') { const look = dist < 24; d.neck.rotation.x = S.damp(d.neck.rotation.x, look ? -0.1 : 1.15 + Math.sin(t * 1.3 + d.ph) * 0.08, 4, dt); if (look) d.yaw = S.dampAng(d.yaw, Math.atan2(-dx, -dz), 2, dt);
         for (const l of d.legs) l.rotation.x = S.damp(l.rotation.x, 0, 6, dt);

@@ -224,11 +224,11 @@
       if (!(inWood || inVillageEdge) || clear(x, z)) continue;
       if (inWood && S.rnd(i * 1.3) < 0.18) continue;
       const h = 1.6 + S.rnd(i * 5.3) * 1.6 + (x > 60 ? 0.6 : 0);
-      pines.push({ x, y: W.height(x, z), z, h, w: 0.85 + S.rnd(i * 9.1) * 0.35, rot: S.rnd(i) * 6 });
+      pines.push({ x, y: W.height(x, z), z, h, w: 0.85 + S.rnd(i * 9.1) * 0.35, rot: S.rnd(i) * 6, north });
       const pc = W.circle(x, z, 0.32, 6 * h); pc.camR = 1.55 * h * (0.85 + S.rnd(i * 9.1) * 0.35) + 0.2; pc.camY = W.height(x, z) + 0.4 * h;   // the boughs' real spread: the lowest tier starts at 0.45 h and reaches 1.5 h wide
       pc.y0 = W.height(x, z);   // she walks round the trunk; the camera keeps clear of the boughs
     }
-    W.pines = S.props.pines(pines); scene.add(W.pines); W.pineList = pines;
+    W.pines = S.props.pines(pines.filter(p => !p.north)); scene.add(W.pines); W.pinesN = S.props.pines(pines.filter(p => p.north)); scene.add(W.pinesN); W.pineList = pines;   /* the north wood's pines are their own batch: not drawn when she is far from them */
     // rocks, scattered
     for (let i = 0; i < 40; i++) { const x = S.lerp(30, 140, S.rnd(i * 13.3)), z = S.lerp(-42, 42, S.rnd(i * 17.1)); if (clear(x, z) && !W.isCreek(x, z)) continue; if (Math.abs(z - W.roadZ(x)) < 3) continue; const s = 0.5 + S.rnd(i) * 0.9; put(S.props.rock(s), x, z, S.rnd(i * 3) * 6); W.circle(x, z, s * 0.9, 1); }
     // the frozen creek: an ice sheet, and a fallen log across it where the road crosses
