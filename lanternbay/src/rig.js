@@ -19,7 +19,7 @@ function buildBase(){let b;
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
  b=new MB();b.cyl(0,0,0,1,0,1,6,'#ffffff');MESH.cone=b.done();
- buildWeapons();buildObjs();for(const c of CH)FM[c.id]=buildFighter(c);for(const k in XCH){XCH[k].id=k;XCH[k].W=WCLS.fist;FM[k]=buildFighter(XCH[k])}}
+ buildWeapons();buildObjs();for(const c of CH.concat(BOSS))FM[c.id]=buildFighter(c);for(const k in XCH){XCH[k].id=k;XCH[k].W=WCLS.fist;FM[k]=buildFighter(XCH[k])}}
 /* extras: in a super's scene, never on the roster. Trump is as drawn in Knockout's WAR CRIMINAL scene. */
 const XCH={
  inmate1:{n:'INMATE',col:'#f86a10',look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#f86a10',top2:'#ff8a30',bot:'#f86a10',boot:'#f4f4f4'}},

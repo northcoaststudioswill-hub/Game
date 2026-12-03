@@ -19,7 +19,7 @@ function startFight(cfg){FT.cfg=cfg;FT.on=true;FT.f=[mkFighter(0,cfg.ch[0],cfg.c
  CAMF.init=false;CAMF.a=0;music(FT.stage.side);roundReset()}
 function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';
  for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,prog:0,selfT:0,jT:0,mvBtn:null});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
- announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset()}
+ announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset();if(FT.cfg.gc)gcReset()}
 function announce(txt,t,sub){FT.ann={txt,t:t||1.2,t0:t||1.2,sub:sub||''};say(txt)}
 function callout(f,txt,big){FT.call[f.ix]={txt,t:big?2.2:1.4,big:!!big}}
 function pop(txt,x,y,z,c,t){if(txt)FT.pop.push({txt,x,y,z,t:t||.8,t0:t||.8,c:c||'#ffd94d'})}

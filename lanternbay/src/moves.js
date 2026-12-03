@@ -111,6 +111,7 @@ const MSET={
  elder:['sl bh sc pk sw rh ch hm pk lu oh kn sk sv sm hp','CANE TAP|TUT|WHEN I WAS YOUR SIZE|LISTEN|HOOK THE ANKLE|ALL DARK|RAP THE KNUCKLES|SIT DOWN|POINT|UP YOU GET|THE LIGHT REMEMBERS|BAD KNEE|GOOD KNEE|RESPECT|MIND YOUR FEET|STILL GOT IT'],
  pappy:['sl bc sh sv sd wd hm hm hb la bf kn hi bt sm dk','SHUFFLE|SCOOTCH|COMING THROUGH|OUT OF MY WAY|TENNIS BALLS|THREE TENTS|EH?|WHAT?|IN MY DAY|GET UP, SONNY|NAP|HIP|OTHER HIP|WHIPPERSNAPPER|BUNION|STILL KICKING'],
  oracle:['pk bc ds lc sw wd ch hm st la gp kn sk sv sn fk','TICK|TOCK|REVOLUTION|PREMATURE|SANDS|HOW TEDIOUS|SECOND HAND|MINUTE HAND|ON FILE|IN TRIPLICATE|YOUR SIGNATURE|A MOMENT|ANOTHER|TEDIOUS|USELESS STREAK|TURN THE GLASS'],
+ vexa:['sl bc sc lc sw wd ch hm st la oh hk kn sv sn hp','A WAVE|ANOTHER|DISMISSED|NEXT|SWEEP THE SAND|TIDY|THE SCEPTER|AS I SAID|A POKE|RISE, THEN|KNEEL|NO|STILL NO|LEAVE|LOWER|OUT OF MY SIGHT'],
  mort:['bh sl wd sh ls rh hm uc hb lu oh hk hi dk sm hp',"EARLY|EARLIER|ALREADY HAPPENED|SAW THAT COMING|YESTERDAY|TOLD YOU|WIND UP|ALARM|NOT ONCE|AHEAD OF SCHEDULE|ON THE DOT|A SECOND|EIGHT SECONDS|YOU'LL DUCK|YOU WON'T|DEJA VU"]};
 
 /* four more each: [run attack, X+Y, Y+B, X+B] */
@@ -131,14 +132,14 @@ const MX={
  thorn:['cg el tn gs','SLOW STAMPEDE|ELDER BARK|SPIN OF AGES|WHO ASKED ME'],merv:['dv dp tn gs','BELLY SLIDE|WARM HUG|SLOW SPIN|JUST WANTS TO BE WARM'],
  gvir:['cg dp tr ax','CHARGE. HERE.|WE ARE HERE|REMEMBER WE ARE|THAT. HERE.'],todd:['cg dp tr sy','FOOT PURSUIT|STAND BACK. PLEASE.|PERIMETER|I THINK'],
  elder:['dz el tr sy','BRISK WALK|ELBOW ROOM|ROUND AND ROUND|RESPECT YOUR ELDERS'],pappy:['cg el tn gs','DOWNHILL|SHARP ELBOWS|DIZZY SPELL|SAT DOWN HARD'],
- oracle:['dz sy tr ax','FAST FORWARD|TIME FLIES|FULL ROTATION|DEADLINE'],mort:['sj dp tn ax','FORESAW IT|WENT ANYWAY|FOUR THOUSAND YEARS|THE THURSDAY'],
+ oracle:['dz sy tr ax','FAST FORWARD|TIME FLIES|FULL ROTATION|DEADLINE'],vexa:['cg sy tr ax','MAKE WAY|UP YOU GO|A TURN ABOUT THE PIT|GATE NINE'],mort:['sj dp tn ax','FORESAW IT|WENT ANYWAY|FOUR THOUSAND YEARS|THE THURSDAY'],
  /* Kael's four are his finishers from Sootborn, by name */
  kael:['cg sy tn gs','THE CROSSING|IRON SKY|THE RECKONING|BANKED'],edric:['cg el tr gs','THE EXITS. TWO.|LISTEN.|NARRATING|CLERICAL ERROR'],
  bobbys:['dz el tr gs','PHILLIPS HEAD|WHY. WHY.|SPREADSHEET|SCREWED LEVEL: TEN'],ratchet:['dz dp tr gs',"NINE MORE TODAY|DON'T TOUCH THE SCREEN|FULL AUDIT|THE DOME BILLED ME"],
  byron:['cg dp tn gs','FORTY FEET|NOBODY AGREES|ROUND 4,000|I STEP ON A LOT OF THINGS'],kyron:['cg dp tn gs','JUST ASKING QUESTIONS|SPLIT THE BILL|UNDEFEATED|DOCTORS'],
  ruby:['cg el tn gs','RUN RUN RUN|NO NAP|ROUND AND ROUND|TEMPER TANTRUM'],saphhy:['cg el tn gs','TOO QUIET|HATES YOUR FACE|THE DREIDEL|ELEVEN SECONDS'],
  algo:['dz dp tr ax','SKIP AD|THE FILTER|ENGAGEMENT|RETENTION'],feed:['dz dp tr ax','IN YOUR POCKET|LOOK AWAY|PRESSURE WASH|LOSING VIEWERS']};
-for(const c of CH){const S=MSET[c.id],codes=S[0].split(' '),names=S[1].split('|');c.MV={};c.msig=S[0];
+for(const c of CH.concat(BOSS)){const S=MSET[c.id],codes=S[0].split(' '),names=S[1].split('|');c.MV={};c.msig=S[0];
  SLOTS.forEach((sl,i)=>{const a=AR[codes[i]];if(!a||!names[i])throw new Error('bad move set: '+c.id+' '+sl);c.MV[sl]=Object.assign({},a,{nm:names[i],btn:sl[sl.length-1]==='1'||sl[1]>='1'&&sl[1]<='3'?sl[0]:sl[1],nx:NXT[sl],kick:a.body})});
  const X=MX[c.id],xc=X[0].split(' '),xn=X[1].split('|');c.msig+=' '+X[0];
  XSL.forEach((sl,i)=>{const a=AR[xc[i]];if(!a||!xn[i])throw new Error('bad extra move: '+c.id+' '+sl);c.MV[sl]=Object.assign({},a,{nm:xn[i],btn:null,kick:a.body})})}

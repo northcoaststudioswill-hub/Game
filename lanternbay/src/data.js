@@ -183,6 +183,17 @@ const CH=[
 ];
 const CHX={};CH.forEach((c,i)=>{c.ix=i;CHX[c.id]=c;c.cls=WPN[c.wpn][0];c.W=WCLS[c.cls];
  if(c.side==='MB'){const L=MBL[c.id];c.q=[L.hi[0]].concat(L.win,L.dirty).map(s=>s.toUpperCase());c.hurt=L.hurt.concat(L.heck).map(s=>s.toUpperCase());c.burn=L.burn.map(s=>s.toUpperCase())}});
+/* ---- bosses: not on the grid, not anybody's opposite. They stand at the end of a mode. ----
+   Vexa, the Pale Queen, is Guttercrown's ("undefeated, bored"). Her name and her title are the game's;
+   her look, her moves and every line below are written for this game. */
+const BOSS=[
+{id:'vexa',n:'VEXA, THE PALE QUEEN',side:'GC',opp:null,tag:'GATE NINE. UNDEFEATED. BORED.',col:'#e8e0f8',wpn:'scepter',pow:1.12,spd:1.05,hp:128,home:'pit',
+ look:{skin:'#f4f0ee',hair:'long',hc:'#f0ecf8',hat:'crown',hatc:'#c8962a',dress:1,top:'#2a2038',top2:'#e8e0f8',trim:'#c8962a',cord:'#c8962a',bot:'#2a2038',boot:'#181018',acc:['lash','rings','lapel'],brow:'up',mouth:'flat',s:1.12},
+ sp:[{n:'A YAWN',k:'burst',fx:'voice'},{n:'NEXT',k:'blink'}],su:{n:'UNDEFEATED'},
+ q:['NEXT.','UNDEFEATED. IT IS VERY DULL.','I HAVE HELD GATE NINE SINCE BEFORE THE SAND WAS SAND.','WAKE ME IF ONE OF THEM IS ANY GOOD.','THE CROWN IS BRASS. I KEEP IT ANYWAY.'],
+ burn:['{T}. I HAVE ALREADY FORGOTTEN YOU.','DO TRY, {T}. I AM SO BORED.'],
+ hurt:['OH. THAT ONE I FELT. HOW NOVEL.','AGAIN. PLEASE. SOMETHING, FINALLY.']}];
+BOSS.forEach(c=>{CHX[c.id]=c;c.cls=WPN[c.wpn][0];c.W=WCLS[c.cls]});
 const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
 /* what opposites say to each other on the VS screen: [Pocket Lantern side, Mistake Bay side].
    Lines marked * are canon; the rest are new and written in each one's kept voice. */
@@ -244,5 +255,6 @@ const STG=[
  {id:'studio',t:'STUDIO',n:'THE PODCAST STUDIO',side:'MB',sub:'Three hours. No edits. No bathroom.',hx:70,hz:48,edge:[1,1,1,1],out:'RING OUT'},
  {id:'cellar',t:'CELLAR',n:"MORT'S CELLAR OF GOLD",side:'MB',sub:'The fighting pit under the cellar. By appointment.',r:56,edge:[0,0,0,0],out:'THE HOUSE WINS'},
  {id:'dogpark',t:'DOG PARK',n:'THE DOG PARK',side:'MB',sub:'No Mayors. Beef runs it.',hx:80,hz:56,edge:[1,1,1,1],out:'RING OUT'},
- {id:'tribunal',t:'TRIBUNAL',n:'THE H.O.A. TRIBUNAL',side:'MB',sub:'The people versus the Mayor. Postponed.',hx:72,hz:46,edge:[1,0,1,1],out:'HELD IN CONTEMPT'}];
+ {id:'tribunal',t:'TRIBUNAL',n:'THE H.O.A. TRIBUNAL',side:'MB',sub:'The people versus the Mayor. Postponed.',hx:72,hz:46,edge:[1,0,1,1],out:'HELD IN CONTEMPT'},
+ {id:'pit',t:'THE PIT',n:'THE PIT, GUTTERCROWN',side:'MB',sub:'Nine gates round the sand. The crown at the top is brass.',r:58,edge:[1,1,1,1],out:'RING OUT'}];
 const STX={};STG.forEach((s,i)=>{s.ix=i;STX[s.id]=s});

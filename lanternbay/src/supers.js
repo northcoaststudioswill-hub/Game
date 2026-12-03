@@ -131,6 +131,8 @@ const SUPERS={
  /* NEVER ONCE LATE: there is no wind-up. It already happened. */
  mort(f,o){f.suEnd=1.5;pop('ALREADY HAPPENED.',o.x,30*o.sc,o.z,'#38e8d8',1.2);for(let i=0;i<5;i++)sHit(f,o,.02+i*.075,i*1.3,{lock:0,m:i===4?{d:9,push:120,eff:'launch'}:{d:6.4,eff:null,stun:.3,push:10}})},
  /* THE STAMP COMES DOWN: three forms, then the stamp */
+ /* invented: five brass crowns come down. The last one is the one that counts. */
+ vexa(f,o){f.suEnd=2.6;callout(f,'NEXT.');for(let i=0;i<5;i++)sDrop(f,o.x,o.z,.3+i*.28,{track:1,ox:R(-7,7),oz:R(-7,7),lock:.12,r:10,fall:{fx:'crown',sc:.8,t:.2},rest:{t:.5},boom:'soft',m:{d:6.5,eff:i===4?'launch':'stag',stun:.7,push:0}})},
  edric(f,o){f.suEnd=2.8;callout(f,'NEXT. ...THE FORM.');for(let i=0;i<3;i++)sDrop(f,o.x,o.z,.35+i*.3,{track:1,ox:R(-6,6),oz:R(-6,6),lock:.12,r:10,fall:{fx:'page',sc:2,t:.2},rest:{t:.5},boom:'soft',pop:['NINE.','TEN.','ELEVEN.'][i],m:{d:4,eff:'stag',stun:.9,push:0}});
   sDrop(f,o.x,o.z,1.7,{track:1,lock:.35,r:24,fall:{fx:'stampo',sc:3,t:.4,spd:420},rest:{t:1.3},boom:'nuke',mc:[.9,.15,.15],pop:'DENIED.',m:{d:19,push:120}})},
  /* THE RATCHET REPORT: dragged to the other chair, then he reads it */

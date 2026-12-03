@@ -1,6 +1,6 @@
 # Pocket Lantern vs Mistake Bay
 
-A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters, 20 stages, two players on one screen.
+A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters and one boss, 21 stages, two players on one screen.
 
 Open `index.html`. It is one file with no downloads and no server.
 
@@ -71,6 +71,14 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | OPPOSITE DAY | You get a fighter and their opposite, and every seven seconds the two of you swap bodies. The point goes to whoever is driving the winner at the end. | anywhere |
 
 - **Arcade**: six fights. The last one is your opposite, on their home stage.
+- **Guttercrown**: one fighter, nine gates, one arena. The Guild lends you a door and a debt and writes both in the Blood Ledger.
+  - Every gate is one round against whoever is behind it, on a clock (36 seconds at gate one, 84 at gate nine). Gate eight is Kael Brennick. Gate nine is Vexa, the Pale Queen.
+  - The health you have left comes through the gate with you, plus a fifth of your bar. The fighters behind the gates get tougher as you climb, and the CPU steps up a level every three gates.
+  - Before each gate Marc takes a bet on you: nothing, ten, half, or all of it. Win and he pays double. Lose, or draw, and he keeps it.
+  - Each gate pays 40 coin times its number. You start with 100 coin and owe the Guild 900.
+  - Die and the Oracle of Time drags you back to the same gate at full health and adds his charge (30 times the gate) to what you owe. Die three times at the same gate and that is a contract: the run is over and he owns you.
+  - Clear gate nine and the brass crown is yours. It is brass. The ledger then says whether you are PAID IN FULL or the Guild still collects.
+  - A second player can press A on the gate screen to fight for the Guild: they play whoever is behind each gate.
 - **Training**: no clock, the meter refills, and the dummy can stand, guard, crouch guard or fight back (Start).
 - **Options**: sound, music, announcer voice, rumble, screen shake, rounds to win, round timer, CPU level.
 - **Music** is Knockout's: its menu song on the menus and its fight song in every fight, copied note for note and played through the same kind of sequencer. Knockout has no recorded songs in the repo, only this chiptune, so that is all of it.
@@ -105,7 +113,7 @@ Pick two opposites and the VS screen says so, and they have something to say to 
 
 ## Stages
 
-Twenty: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, Sootborn and Knockout) and ten from Mistake Bay. Every stage has signs with its world's own words on them, things that move, and people watching who are not in the fight.
+Twenty-one: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, Sootborn and Knockout), ten from Mistake Bay, and the pit from Guttercrown. Every stage has signs with its world's own words on them, things that move, and people watching who are not in the fight.
 
 | Stage | From | Edges | What is there |
 |---|---|---|---|
@@ -129,6 +137,7 @@ Twenty: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, S
 | MORT'S CELLAR OF GOLD | Mistake Bay | No walls: "THE HOUSE WINS" | The fighting pit under the cellar: coins to the ceiling, shelves of jars, WHEEL OF FORTUNE* (*his), Mort at his desk |
 | THE DOG PARK | Mistake Bay | Walled all round, no ring outs | DOG PARK, no Mayors. Dogs sitting in a row, the kid side, agility hoops, a ball nobody is fetching |
 | THE H.O.A. TRIBUNAL | Mistake Bay | Part walled: "HELD IN CONTEMPT" | The bench, THE PEOPLE and THE MAYOR (absent), HEARING POSTPONED, Exhibit A: cigars and champagne |
+| THE PIT, GUTTERCROWN | Guttercrown | Walled all round, no ring outs | Nine barred gates along the back, numbered (in the Guttercrown mode the ones you have cleared turn gold and yours glows red). Three tiers of crowd that will not sit down during a fight and shout LOAF, BLEED FOR COIN, TEN ON THE NPC. The brass crown turning on its pedestal ("it is brass"). Marc of the Long Odds under the red awning, the Blood Ledger on its stand, the Lamp Market stalls, torches, and the pillars and pipes of the sewers overhead. |
 
 ## How hard it hits
 
@@ -142,6 +151,9 @@ The fight was sped up and made nastier in the last pass:
 ## What is canon and what is new
 
 - **Kept exactly as written:** every Knockout move name (SELFIE FLASH, MAZEL TOV LASER, HASBARA, TOWEL WHIP, HIDE AND SEEK, SPROUT STAMPEDE, ZOOM ZOOM ZOOM, TURBO ZOOM, JUDGEMENT, CLANKER GUNS, CHAIN STUN, NUKE THE DATA CENTER, RED LINE, IRON DOME, WAR CRIMINAL, CAN I GET A KISS, SNEAKY KISS, 007, DAB CLOUD, THE FINAL BET, DEREK PULLS UP, BOTTLE TOSS, MOM VOICE, RUBY TEMPER TANTRUM), HYDRO JET from Rootdeep, King Bibi's "PRIME MINISTER. AGAIN.", every Mistake Bay line (`src/lines.js`, copied from the show's cast files), and Ben Gvir: his look and his two lines are the ones from Knockout's WAR CRIMINAL scene, and he says nothing else.
+- **Guttercrown.** The Guttercrown repo was not available to this session, so the mode is built from what the other games quote of it (Grok Fable Astra's Lamp Market pit and codex, the show bible, and the lines the show lifted from it).
+  - *Guttercrown's own:* the Deep Guild, the Blood Ledger, the nine gates, the brass crown and "it is brass", Marc the bookie and every line he says, the bookie's "bro" lines, the crowd's chants, the gate cards ("the Guild always collects", "bleed for coin", "the sand remembers", "Marc has ten on you"), the Oracle of Time dragging the dead back, "three times by the same hand is a contract", every line the Oracle says, Kael having come through the pit, and Vexa's name, title and "undefeated, bored".
+  - *Written for this game:* all the numbers (coin, prizes, charges, the bet odds, the carried health), the layout of the arena, "PAID IN FULL", and everything about Vexa beyond her name: her look, her scepter, her moves, her super (five brass crowns come down) and all nine of her lines. The bookie in the stands is Marcus's model in brass light. If the real game has her lines or his look, they should replace these.
 - **The pairings** come from the show bible (`sitcom/docs/BIBLE.md`).
 - **New for this game:** the weapons, each fighter's 20 normal moves and their names, the staging of every super that Knockout never showed (see below), move names for fighters who never had a move list (most of Mistake Bay, and the Rootdeep bosses), some of the banter between opposites, and the stage layouts. New move names are taken from each character's own lines where possible.
 - **Supers staged from Knockout:** HASBARA (the command desk and its three screens, the mind flip, the self own; the words on the screens are Knockout's), THE FINAL BET (twelve legs, coins, then the cash-out; against Will he says "TIME TO REMOVE THE J."), NUKE THE DATA CENTER, WAR CRIMINAL (the giant, Ben Gvir and the other one walk on and say their lines, then the eye beam), and Ruby's WAAAAAAH!, which is Mama's RUBY TEMPER TANTRUM done by Ruby: NO NAP!, MINE!, the toy car, WAAAAAAH!, then she giggles. SPROUT STAMPEDE, JUDGEMENT, 007 and DEREK PULLS UP keep their names and idea. The rest were made up for this game from each character's lines and job; tell me which ones are wrong for the character.
@@ -168,8 +180,10 @@ First playable. Rig-verified, awaiting a human verdict.
 **Tested (headless browser, driven by scripts in `test/`):**
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
 - Party: the menu entry, the lobby, the wheel and the score screen were looked at, and all fourteen games were run CPU against CPU to a finish with no errors (`test/party.js`). Each ended the way its rule says it should.
+- Guttercrown: reached from the menu through character select; the gate, bet, VS, result and both ending screens were looked at. Two whole runs were played by script with no errors (`test/gc.js`): one where the player stands still and dies three times at gate one (the contract ending), and one where a strong CPU plays Old Thornback through all nine gates to the crown, dying twice to Kael on the way. The ledger added up in both.
 - Balance data: 1,260 CPU against CPU matches, 60 for every fighter, written up in `BALANCE.md` (`test/balance.js`). Nothing was changed from it.
 - All 42 fighter models were looked at close up after the face and clothing pass (`test/model.js`).
+- The pit was looked at in the picker, on the gate screen and in fights; it is not yet in `test/stages.js`'s three-view pass with the other twenty.
 - All 20 stages were rendered and looked at three ways each: the picker's view from two sides, and a fight on it (`test/stages.js`).
 - 63 full CPU-vs-CPU matches across every fighter and every stage ran to the end with no errors: knockouts, perfects and every stage's ring out all happen.
 - All 42 supers were fired at an open and at a guarding opponent (`test/supers.js`): none errors, each does about 20 to 45 damage open and about a third of that guarded, except five by design (HASBARA cannot be blocked; AIR IS FREE and LAZY RIVER do little damage and push you off the stage; THE GOOSE PROBLEM and DON'T MAKE ME TURN THIS AROUND hit from behind, so a standing guard does not stop them). One screenshot of each was looked at mid-super.
@@ -187,6 +201,7 @@ First playable. Rig-verified, awaiting a human verdict.
 - Byron's and Kyron's lines to the women were seen firing against June and Trish; Mama's and Erin's answers were run with no errors but not read on screen.
 - The third arena pass in motion. Each arena was looked at as still pictures; the moving things (birds, fish, carts, the blimp) were not watched over time, and things high in the sky (the Dome's ribs, the blimp, the moon) are out of the usual fight camera's view.
 - David's time rings and the new faces during attacks and supers. They were looked at standing still.
+- Guttercrown with a person. Whether nine gates is too long, whether the debt of 900 is fair, and whether carrying health makes the late gates too hard or too easy are all unknown: the only full climb was a CPU on the easiest setting. Vexa was beaten once by that CPU and has never fought a person. The second player fighting for the Guild was not tried with a real second controller. Vexa is not in the balance table.
 - Party with two people. The games were only played by the CPU. Whether any of them is fun, fair or too short is unknown; OPPOSITE DAY's swap was never tried with two real controllers, and the CPU plays HOLD THE LANTERN, the gold and the bomb only roughly.
 - The CPU after the 35% cut, against a person. The cut is in its numbers; nobody has played it to say whether FAIR now feels fair.
 - The new speed and impact against a person. Combos were tuned by the old timings; faster recovery may have opened links or loops nobody has found. CPU matches still finish and both sides still win.
