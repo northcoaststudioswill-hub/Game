@@ -76,6 +76,21 @@ function poseBase(s) {
 
 // ---- procedural suited humanoid (hijackers, Cordon troopers, Derya)
 const capsule = (r, l, m) => new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 16), m);
+// hard-surface shapes for suits: flat-faceted solids turned from a profile (bottom to top), so every edge is a real edge
+const HARD_GEO = {};
+function facet(key, pts, sides, turn = 0) { if (HARD_GEO[key]) return HARD_GEO[key];
+  let g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), sides); if (turn) g.rotateY(turn);
+  g = g.toNonIndexed(); g.computeVertexNormals(); return HARD_GEO[key] = g; }
+// a limb segment: an eight-sided tapered barrel with chamfered ends, the same overall size as the capsule it replaces
+const hardSeg = (r, l, m, taper = .84) => { const h = l / 2 + r * .82;
+  return new THREE.Mesh(facet(`seg${r},${l},${taper}`, [[r * .5 * taper, -h], [r * taper, -h + r * .3], [r * 1.04, h - r * .55], [r * .92, h - r * .2], [r * .5, h]], 8, Math.PI / 8), m); };
+// the torso: wide and flat across the shoulders, cut in hard to the waist
+const hardChest = (r, l, m) => { const h = l / 2 + r * .9;
+  return new THREE.Mesh(facet(`chest${r},${l}`, [[r * .5, -h], [r * .8, -h + r * .25], [r * .86, -h * .25], [r * 1.12, h * .45], [r * 1.08, h - r * .3], [r * .62, h]], 8, Math.PI / 8), m); };
+// the helmet: a panelled dome, flat on top, raked at the back
+const hardHelm = m => new THREE.Mesh(facet('helm', [[.001, -.15], [.105, -.142], [.158, -.085], [.176, -.005], [.172, .07], [.138, .135], [.07, .172], [.001, .176]], 10, Math.PI / 10), m);
+// a joint: a drum across the hinge
+const hardJoint = (r, w, m) => { const g = HARD_GEO[`j${r},${w}`] || (HARD_GEO[`j${r},${w}`] = (() => { let c = new THREE.CylinderGeometry(r, r, w, 10).rotateZ(Math.PI / 2).toNonIndexed(); c.computeVertexNormals(); return c; })()); return new THREE.Mesh(g, m); };
 
 // ---- suit surfaces: one set of canvas maps per kind of suit, shared by everyone who wears it
 // cordon: clean plate with piping (Tender before the fall). convict: patched grey issue with a stencilled number.

@@ -67,12 +67,13 @@ function humanoid(o) {
   const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
   const hips = new THREE.Group(); hips.position.y = HIPY; tilt.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
-  const chest = capsule(ANIME ? .17 : .21, .3, suit); chest.position.y = .32; if (ANIME) chest.scale.set(1.02, 1, .78); else chest.scale.set(1.1, 1, .8); spine.add(chest);
-  const hipsM = capsule(ANIME ? .14 : .17, .06, suit); hipsM.rotation.z = Math.PI / 2; hipsM.scale.set(1, 1.15, .85); hipsM.position.y = .04; spine.add(hipsM);
-  const pack = new THREE.Mesh(boxGeo(.36, .42, .16, 1, .06), trim); pack.position.set(0, .38, -.2); spine.add(pack);
+  const HARD = kind !== 'civ', seg = HARD ? hardSeg : capsule; // suits are built from hard shapes; clothes stay soft
+  const chest = (HARD ? hardChest : capsule)(ANIME ? .17 : .21, .3, suit); chest.position.y = .32; if (ANIME) chest.scale.set(1.02, 1, .78); else chest.scale.set(1.1, 1, .8); spine.add(chest);
+  const hipsM = HARD ? new THREE.Mesh(boxGeo((ANIME ? .14 : .17) * 2.25, .15, (ANIME ? .14 : .17) * 1.5, 1, .02), suit) : capsule(ANIME ? .14 : .17, .06, suit); if (!HARD) { hipsM.rotation.z = Math.PI / 2; hipsM.scale.set(1, 1.15, .85); } hipsM.position.y = .04; spine.add(hipsM);
+  const pack = new THREE.Mesh(boxGeo(.36, .42, .16, 1, HARD ? .012 : .06), trim); pack.position.set(0, .38, -.2); spine.add(pack);
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(.2, .21, .08, 18), trim); belt.scale.z = .75; belt.position.y = .04; spine.add(belt);
   const neck = new THREE.Group(); neck.position.y = .66; spine.add(neck);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(.17, 24, 18), trim); helm.position.y = .12; neck.add(helm);
+  const helm = HARD ? hardHelm(trim) : new THREE.Mesh(new THREE.SphereGeometry(.17, 24, 18), trim); helm.position.y = .12; neck.add(helm);
   // visor by faction: the Cordon's wide plate, the convict issue's slit, a work rig's squared port, a civilian's small round faceplate
   const VP = { cordon: [-1.2, 2.4, .85, 1.1], convict: [-1.0, 2.0, 1.22, .42], work: [-.8, 1.6, 1.0, .78], civ: [-.65, 1.3, 1.05, .8] }[kind] || [-1.1, 2.2, .95, .95];
   const visGeo = () => new THREE.SphereGeometry(.155, 24, 10, VP[0], VP[1], VP[2], VP[3]).rotateY(Math.PI / 2);
@@ -100,16 +101,16 @@ function humanoid(o) {
   }
   const limb = (x, y, parent, r1, l1, r2, l2, m) => {
     const up = new THREE.Group(); up.position.set(x, y, 0); parent.add(up);
-    const a = capsule(r1, l1, m); a.position.y = -l1 / 2 - r1 * .6; up.add(a);
+    const a = seg(r1, l1, m); a.position.y = -l1 / 2 - r1 * .6; up.add(a);
     const lo = new THREE.Group(); lo.position.y = -l1 - r1 * 1.4; up.add(lo);
-    const b = capsule(r2, l2, m); b.position.y = -l2 / 2 - r2 * .6; lo.add(b);
+    const b = seg(r2, l2, m); b.position.y = -l2 / 2 - r2 * .6; lo.add(b);
     return [up, lo];
   };
   const [lArm, lFore] = limb(ANIME ? .23 : .27, .55, spine, ANIME ? .06 : .075, .23, ANIME ? .052 : .065, .22, suit);
   const [rArm, rFore] = limb(ANIME ? -.23 : -.27, .55, spine, ANIME ? .06 : .075, .23, ANIME ? .052 : .065, .22, suit);
   const [lLeg, lKnee] = limb(ANIME ? .1 : .11, 0, hips, ANIME ? .088 : .095, ANIME ? .34 : .3, ANIME ? .072 : .08, ANIME ? .36 : .32, suit);
   const [rLeg, rKnee] = limb(ANIME ? -.1 : -.11, 0, hips, ANIME ? .088 : .095, ANIME ? .34 : .3, ANIME ? .072 : .08, ANIME ? .36 : .32, suit);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
+  const collar = new THREE.Mesh(HARD ? facet('collar', [[.1, -.03], [.15, -.022], [.142, .03], [.1, .034]], 8, Math.PI / 8).clone().rotateX(-Math.PI / 2) : new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
   const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, VP[1]).rotateZ(Math.PI / 2 - VP[1] / 2), trim); brow.rotation.x = -Math.PI / 2 + (Math.PI / 2 - VP[2]) + .05; brow.position.set(0, .12, .0); if (!bare) neck.add(brow);
   for (const k of [lKnee, rKnee]) { const kp = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), trim); kp.scale.set(1, 1.2, .7); kp.position.set(0, .02, .07); k.add(kp); }
   for (const f of [lFore, rFore]) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .07, 10), trim); cuff.position.y = -.27; f.add(cuff); }
@@ -121,8 +122,8 @@ function humanoid(o) {
   const rWrist = new THREE.Group(); rWrist.position.y = -.31; rFore.add(rWrist);
   const hand = new THREE.Group(); hand.position.y = -.02; rWrist.add(hand);
   // joints: a soft elbow so arms don't read as two sticks
-  for (const f of [lFore, rFore]) { const el = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), suit); f.add(el); }
-  for (const k of [lKnee, rKnee]) { const kn = new THREE.Mesh(new THREE.SphereGeometry(.082, 12, 10), suit); k.add(kn); }
+  for (const f of [lFore, rFore]) { const el = HARD ? hardJoint(.058, ANIME ? .135 : .165, trim) : new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), suit); f.add(el); }
+  for (const k of [lKnee, rKnee]) { const kn = HARD ? hardJoint(.07, ANIME ? .18 : .2, trim) : new THREE.Mesh(new THREE.SphereGeometry(.082, 12, 10), suit); k.add(kn); }
   // hands: a palm, fingers in joints, a thumb that opposes. Tender and the people with names get three joints a finger;
   // a crowd gets two, and a single block for the four fingers, so a street of them stays cheap
   const FULL = !!(o.player || o.name || o.commander), fing = { l: [], r: [] }, thumb = {};
@@ -157,7 +158,7 @@ function humanoid(o) {
   if (o.weapon === 'bar') { const w = new THREE.Mesh(boxGeo(.04, .04, .75, 1), wm); w.position.z = .25; w.rotation.x = .3; hand.add(w); }
   if (o.weapon === 'gun') { const w = new THREE.Mesh(boxGeo(.08, .12, .42, 1), wm); w.position.set(0, -.02, .16); hand.add(w); const tip = box(.05, .05, .05, M.stripRed, 0, 0, .38, w); tip.scale.set(1, 1, 1); }
   if (o.weapon === 'maul') { const w = new THREE.Mesh(boxGeo(.06, .06, .9, 1), wm); w.position.z = .3; hand.add(w); box(.22, .22, .3, wm, 0, 0, .45, w); }
-  if (o.stripe) { const s = new THREE.Mesh(new THREE.TorusGeometry(.2, .022, 6, 24), new THREE.MeshBasicMaterial({ color: o.stripe })); s.rotation.x = Math.PI / 2; s.scale.set(1.1, .8, 1); s.position.y = .44; spine.add(s); }
+  if (o.stripe) { const s = new THREE.Mesh(HARD ? facet('cstripe', [[.2, -.02], [.224, -.02], [.224, .02], [.2, .02]], 8, Math.PI / 8).clone().rotateX(-Math.PI / 2) : new THREE.TorusGeometry(.2, .022, 6, 24), new THREE.MeshBasicMaterial({ color: o.stripe })); s.rotation.x = Math.PI / 2; s.scale.set(1.1, .8, 1); s.position.y = .44; spine.add(s); }
   if (o.commander) {
     // Cordon Commander: gold-edged pauldrons, rank bars on the chest, a crest down the helmet, a lean boarder's build
     const gold = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .35, metalness: .8 });

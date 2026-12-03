@@ -1011,6 +1011,21 @@ function poseBase(s) {
 
 // ---- procedural suited humanoid (hijackers, Cordon troopers, Derya)
 const capsule = (r, l, m) => new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 16), m);
+// hard-surface shapes for suits: flat-faceted solids turned from a profile (bottom to top), so every edge is a real edge
+const HARD_GEO = {};
+function facet(key, pts, sides, turn = 0) { if (HARD_GEO[key]) return HARD_GEO[key];
+  let g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), sides); if (turn) g.rotateY(turn);
+  g = g.toNonIndexed(); g.computeVertexNormals(); return HARD_GEO[key] = g; }
+// a limb segment: an eight-sided tapered barrel with chamfered ends, the same overall size as the capsule it replaces
+const hardSeg = (r, l, m, taper = .84) => { const h = l / 2 + r * .82;
+  return new THREE.Mesh(facet(`seg${r},${l},${taper}`, [[r * .5 * taper, -h], [r * taper, -h + r * .3], [r * 1.04, h - r * .55], [r * .92, h - r * .2], [r * .5, h]], 8, Math.PI / 8), m); };
+// the torso: wide and flat across the shoulders, cut in hard to the waist
+const hardChest = (r, l, m) => { const h = l / 2 + r * .9;
+  return new THREE.Mesh(facet(`chest${r},${l}`, [[r * .5, -h], [r * .8, -h + r * .25], [r * .86, -h * .25], [r * 1.12, h * .45], [r * 1.08, h - r * .3], [r * .62, h]], 8, Math.PI / 8), m); };
+// the helmet: a panelled dome, flat on top, raked at the back
+const hardHelm = m => new THREE.Mesh(facet('helm', [[.001, -.15], [.105, -.142], [.158, -.085], [.176, -.005], [.172, .07], [.138, .135], [.07, .172], [.001, .176]], 10, Math.PI / 10), m);
+// a joint: a drum across the hinge
+const hardJoint = (r, w, m) => { const g = HARD_GEO[`j${r},${w}`] || (HARD_GEO[`j${r},${w}`] = (() => { let c = new THREE.CylinderGeometry(r, r, w, 10).rotateZ(Math.PI / 2).toNonIndexed(); c.computeVertexNormals(); return c; })()); return new THREE.Mesh(g, m); };
 
 // ---- suit surfaces: one set of canvas maps per kind of suit, shared by everyone who wears it
 // cordon: clean plate with piping (Tender before the fall). convict: patched grey issue with a stencilled number.
@@ -1207,12 +1222,13 @@ function humanoid(o) {
   const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
   const hips = new THREE.Group(); hips.position.y = HIPY; tilt.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
-  const chest = capsule(ANIME ? .17 : .21, .3, suit); chest.position.y = .32; if (ANIME) chest.scale.set(1.02, 1, .78); else chest.scale.set(1.1, 1, .8); spine.add(chest);
-  const hipsM = capsule(ANIME ? .14 : .17, .06, suit); hipsM.rotation.z = Math.PI / 2; hipsM.scale.set(1, 1.15, .85); hipsM.position.y = .04; spine.add(hipsM);
-  const pack = new THREE.Mesh(boxGeo(.36, .42, .16, 1, .06), trim); pack.position.set(0, .38, -.2); spine.add(pack);
+  const HARD = kind !== 'civ', seg = HARD ? hardSeg : capsule; // suits are built from hard shapes; clothes stay soft
+  const chest = (HARD ? hardChest : capsule)(ANIME ? .17 : .21, .3, suit); chest.position.y = .32; if (ANIME) chest.scale.set(1.02, 1, .78); else chest.scale.set(1.1, 1, .8); spine.add(chest);
+  const hipsM = HARD ? new THREE.Mesh(boxGeo((ANIME ? .14 : .17) * 2.25, .15, (ANIME ? .14 : .17) * 1.5, 1, .02), suit) : capsule(ANIME ? .14 : .17, .06, suit); if (!HARD) { hipsM.rotation.z = Math.PI / 2; hipsM.scale.set(1, 1.15, .85); } hipsM.position.y = .04; spine.add(hipsM);
+  const pack = new THREE.Mesh(boxGeo(.36, .42, .16, 1, HARD ? .012 : .06), trim); pack.position.set(0, .38, -.2); spine.add(pack);
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(.2, .21, .08, 18), trim); belt.scale.z = .75; belt.position.y = .04; spine.add(belt);
   const neck = new THREE.Group(); neck.position.y = .66; spine.add(neck);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(.17, 24, 18), trim); helm.position.y = .12; neck.add(helm);
+  const helm = HARD ? hardHelm(trim) : new THREE.Mesh(new THREE.SphereGeometry(.17, 24, 18), trim); helm.position.y = .12; neck.add(helm);
   // visor by faction: the Cordon's wide plate, the convict issue's slit, a work rig's squared port, a civilian's small round faceplate
   const VP = { cordon: [-1.2, 2.4, .85, 1.1], convict: [-1.0, 2.0, 1.22, .42], work: [-.8, 1.6, 1.0, .78], civ: [-.65, 1.3, 1.05, .8] }[kind] || [-1.1, 2.2, .95, .95];
   const visGeo = () => new THREE.SphereGeometry(.155, 24, 10, VP[0], VP[1], VP[2], VP[3]).rotateY(Math.PI / 2);
@@ -1240,16 +1256,16 @@ function humanoid(o) {
   }
   const limb = (x, y, parent, r1, l1, r2, l2, m) => {
     const up = new THREE.Group(); up.position.set(x, y, 0); parent.add(up);
-    const a = capsule(r1, l1, m); a.position.y = -l1 / 2 - r1 * .6; up.add(a);
+    const a = seg(r1, l1, m); a.position.y = -l1 / 2 - r1 * .6; up.add(a);
     const lo = new THREE.Group(); lo.position.y = -l1 - r1 * 1.4; up.add(lo);
-    const b = capsule(r2, l2, m); b.position.y = -l2 / 2 - r2 * .6; lo.add(b);
+    const b = seg(r2, l2, m); b.position.y = -l2 / 2 - r2 * .6; lo.add(b);
     return [up, lo];
   };
   const [lArm, lFore] = limb(ANIME ? .23 : .27, .55, spine, ANIME ? .06 : .075, .23, ANIME ? .052 : .065, .22, suit);
   const [rArm, rFore] = limb(ANIME ? -.23 : -.27, .55, spine, ANIME ? .06 : .075, .23, ANIME ? .052 : .065, .22, suit);
   const [lLeg, lKnee] = limb(ANIME ? .1 : .11, 0, hips, ANIME ? .088 : .095, ANIME ? .34 : .3, ANIME ? .072 : .08, ANIME ? .36 : .32, suit);
   const [rLeg, rKnee] = limb(ANIME ? -.1 : -.11, 0, hips, ANIME ? .088 : .095, ANIME ? .34 : .3, ANIME ? .072 : .08, ANIME ? .36 : .32, suit);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
+  const collar = new THREE.Mesh(HARD ? facet('collar', [[.1, -.03], [.15, -.022], [.142, .03], [.1, .034]], 8, Math.PI / 8).clone().rotateX(-Math.PI / 2) : new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
   const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, VP[1]).rotateZ(Math.PI / 2 - VP[1] / 2), trim); brow.rotation.x = -Math.PI / 2 + (Math.PI / 2 - VP[2]) + .05; brow.position.set(0, .12, .0); if (!bare) neck.add(brow);
   for (const k of [lKnee, rKnee]) { const kp = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), trim); kp.scale.set(1, 1.2, .7); kp.position.set(0, .02, .07); k.add(kp); }
   for (const f of [lFore, rFore]) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .07, 10), trim); cuff.position.y = -.27; f.add(cuff); }
@@ -1261,8 +1277,8 @@ function humanoid(o) {
   const rWrist = new THREE.Group(); rWrist.position.y = -.31; rFore.add(rWrist);
   const hand = new THREE.Group(); hand.position.y = -.02; rWrist.add(hand);
   // joints: a soft elbow so arms don't read as two sticks
-  for (const f of [lFore, rFore]) { const el = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), suit); f.add(el); }
-  for (const k of [lKnee, rKnee]) { const kn = new THREE.Mesh(new THREE.SphereGeometry(.082, 12, 10), suit); k.add(kn); }
+  for (const f of [lFore, rFore]) { const el = HARD ? hardJoint(.058, ANIME ? .135 : .165, trim) : new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), suit); f.add(el); }
+  for (const k of [lKnee, rKnee]) { const kn = HARD ? hardJoint(.07, ANIME ? .18 : .2, trim) : new THREE.Mesh(new THREE.SphereGeometry(.082, 12, 10), suit); k.add(kn); }
   // hands: a palm, fingers in joints, a thumb that opposes. Tender and the people with names get three joints a finger;
   // a crowd gets two, and a single block for the four fingers, so a street of them stays cheap
   const FULL = !!(o.player || o.name || o.commander), fing = { l: [], r: [] }, thumb = {};
@@ -1297,7 +1313,7 @@ function humanoid(o) {
   if (o.weapon === 'bar') { const w = new THREE.Mesh(boxGeo(.04, .04, .75, 1), wm); w.position.z = .25; w.rotation.x = .3; hand.add(w); }
   if (o.weapon === 'gun') { const w = new THREE.Mesh(boxGeo(.08, .12, .42, 1), wm); w.position.set(0, -.02, .16); hand.add(w); const tip = box(.05, .05, .05, M.stripRed, 0, 0, .38, w); tip.scale.set(1, 1, 1); }
   if (o.weapon === 'maul') { const w = new THREE.Mesh(boxGeo(.06, .06, .9, 1), wm); w.position.z = .3; hand.add(w); box(.22, .22, .3, wm, 0, 0, .45, w); }
-  if (o.stripe) { const s = new THREE.Mesh(new THREE.TorusGeometry(.2, .022, 6, 24), new THREE.MeshBasicMaterial({ color: o.stripe })); s.rotation.x = Math.PI / 2; s.scale.set(1.1, .8, 1); s.position.y = .44; spine.add(s); }
+  if (o.stripe) { const s = new THREE.Mesh(HARD ? facet('cstripe', [[.2, -.02], [.224, -.02], [.224, .02], [.2, .02]], 8, Math.PI / 8).clone().rotateX(-Math.PI / 2) : new THREE.TorusGeometry(.2, .022, 6, 24), new THREE.MeshBasicMaterial({ color: o.stripe })); s.rotation.x = Math.PI / 2; s.scale.set(1.1, .8, 1); s.position.y = .44; spine.add(s); }
   if (o.commander) {
     // Cordon Commander: gold-edged pauldrons, rank bars on the chest, a crest down the helmet, a lean boarder's build
     const gold = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .35, metalness: .8 });
@@ -1418,15 +1434,17 @@ function suitDesign(S) {
   const accC = o.stripe || { convict: 0xe07a2a, cordon: 0xd9a441, work: 0xd8b020 }[kind] || 0xd8b020, acc = suitAccent(accC);
   const shell = S.shell = suit; // the helmet is the suit's colour; the dark is in the seal and the faceplate
   const add = (geo, m, parent, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.castShadow = true; parent.add(me); return me; };
-  const bx = (w, h, d, r) => sgeo(`b${w},${h},${d},${r}`, () => boxGeo(w, h, d, 1, r));
-  const ring = (r, t, seg = 20) => sgeo(`r${r},${t},${seg}`, () => new THREE.TorusGeometry(r, t, 6, seg).rotateX(Math.PI / 2));
-  const cyl = (r0, r1, h, seg = 12) => sgeo(`c${r0},${r1},${h},${seg}`, () => new THREE.CylinderGeometry(r0, r1, h, seg));
-  const capG = (r) => sgeo(`cap${r}`, () => new THREE.SphereGeometry(r, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2));
+  const bx = (w, h, d, r) => sgeo(`b${w},${h},${d},${r}`, () => boxGeo(w, h, d, 1, Math.min(r || 0, .004))); // crisp corners
+  // a band: a flat eight-sided strap round a limb or a dome, not a rubber ring
+  const ring = (r, t, seg = 8) => sgeo(`r${r},${t},${seg}`, () => { let c = new THREE.CylinderGeometry(r + t * .45, r + t * .45, t * 2.2, seg > 12 ? 10 : 8, 1).rotateY(Math.PI / (seg > 12 ? 10 : 8)).toNonIndexed(); c.computeVertexNormals(); return c; });
+  const cyl = (r0, r1, h, seg = 12) => sgeo(`c${r0},${r1},${h},${seg}`, () => { let c = new THREE.CylinderGeometry(r0, r1, h, Math.min(seg, 8)).toNonIndexed(); c.computeVertexNormals(); return c; });
+  // a plate: a low four-sided pyramid frustum, like pressed armour
+  const capG = (r) => sgeo(`cap${r}`, () => { let c = new THREE.CylinderGeometry(r * .62, r, r * .55, 4, 1).rotateY(Math.PI / 4).translate(0, r * .27, 0).toNonIndexed(); c.computeVertexNormals(); return c; });
 
   // ---------------- helmet (neck space; the dome is r .17 at y .12)
   helm.material = shell;
   // the neck seal: three ribs of black rubber (they stay when the helmet's off: the suit's collar ring)
-  add(ring(.1, .017), SUIT_RUBBER, neck, 0, -.012, 0); add(ring(.106, .016), SUIT_RUBBER, neck, 0, .012, 0); add(ring(.098, .015), SUIT_RUBBER, neck, 0, .036, 0);
+  add(ring(.108, .012, 16), SUIT_RUBBER, neck, 0, -.014, 0); add(ring(.096, .008, 16), SUIT_METAL, neck, 0, .008, 0); add(ring(.104, .011, 16), SUIT_RUBBER, neck, 0, .03, 0); // a stepped locking collar
   if (kind === 'convict') {
     add(bx(.2, .1, .1, .025), trim, neck, 0, .062, .118, .22);                       // the faceplate: an angular muzzle under the slit
     add(bx(.215, .03, .05, .01), shell, neck, 0, .158, .142, -.1);                    // the slit's upper lip
@@ -1434,15 +1452,15 @@ function suitDesign(S) {
     for (let i = 0; i < 5; i++) add(bx(.012, .05, .012, .003), SUIT_RUBBER, neck, -.04 + i * .02, .045, .172, .22); // chin grille
     add(bx(.15, .05, .06, .015), shell, neck, 0, .255, .085, -.55);                   // the bolted brow plate
     for (const s of [-1, 1]) { add(cyl(.008, .008, .012, 6), SUIT_METAL, neck, s * .055, .262, .112, 1.0); add(cyl(.007, .007, .01, 6), SUIT_METAL, neck, s * .085, .075, .168, 1.5); }
-    add(ring(.1715, .014, 28), acc, neck, 0, .19, 0);                                 // the orange band round the dome
-    for (const s of [-1, 1]) { const e = add(cyl(.05, .055, .035, 14), shell, neck, s * .165, .1, -.005, 0, 0, Math.PI / 2); // ear units, slatted
+    add(sgeo('domeband', () => { let c = new THREE.CylinderGeometry(.146, .176, .034, 10, 1, true).rotateY(Math.PI / 10).toNonIndexed(); c.computeVertexNormals(); return c; }), acc, neck, 0, .2, 0); // the orange band, following the dome's panels
+    for (const s of [-1, 1]) { const e = add(cyl(.05, .058, .04, 8), shell, neck, s * .168, .1, -.005, 0, 0, Math.PI / 2); // ear units, slatted
       for (let i = 0; i < 3; i++) add(bx(.008, .01, .06, .002), SUIT_RUBBER, neck, s * .185, .085 + i * .018, -.005); }
   } else if (kind === 'cordon') {
     add(bx(.23, .035, .09, .012), shell, neck, 0, .212, .118, -.42);                  // a raked brow over the wide plate
     add(bx(.19, .05, .07, .02), trim, neck, 0, .046, .125, .35);                       // a clean chin guard
     add(bx(.022, .035, .24, .01), shell, neck, 0, .288, -.03, -.12);                  // the low crest
     add(bx(.008, .012, .2, .003), acc, neck, 0, .307, -.03, -.12);                    // piped in gold
-    add(ring(.1715, .007, 28), acc, neck, 0, .04, 0);                                 // a gold line at the collar
+    add(ring(.168, .006, 16), acc, neck, 0, .045, 0);                                 // a gold line at the collar
     for (const s of [-1, 1]) add(bx(.02, .09, .1, .008), shell, neck, s * .168, .1, -.01); // flat cheek plates
   } else { // work rig
     for (const s of [-1, 0, 1]) add(bx(.014, .14, .014, .004), SUIT_METAL, neck, s * .075, .125, .178 - Math.abs(s) * .018, .08); // a cage of bars over the port
@@ -1457,10 +1475,10 @@ function suitDesign(S) {
   for (const s of [-1, 1]) add(cyl(.018, .018, .12, 8), SUIT_RUBBER, neck, s * .075, .055, -.145, .5, 0, s * -.25); // air hoses down into the collar
 
   // ---------------- shoulders: a sloped yoke, and plates layered over each shoulder (x near the arm, so they ride the collarbone)
-  add(sgeo('yoke' + W, () => new THREE.SphereGeometry(1, 16, 10).scale(.215 * W, .05, .125)), trim, spine, 0, .612, -.005);
+  add(sgeo('yoke' + W, () => { let c = new THREE.CylinderGeometry(.13, .235 * W, .07, 8, 1).rotateY(Math.PI / 8).scale(1, 1, .62).toNonIndexed(); c.computeVertexNormals(); return c; }), trim, spine, 0, .612, -.005);
   for (const s of [-1, 1]) {
-    const lo = add(capG(.105), trim, spine, s * sx, .565, 0, 0, 0, s * -.5); lo.scale.set(1.15 * W + .1, .62, 1.2 * W + .1);
-    const hi = add(capG(.085), suit, spine, s * sx, .59, 0, 0, 0, s * -.42); hi.scale.set(1.1 * W + .1, .6, 1.12 * W + .1);
+    const lo = add(capG(.105), trim, spine, s * sx, .56, 0, 0, 0, s * -.5); lo.scale.set(1.2 * W + .1, .7, 1.25 * W + .1);
+    const hi = add(capG(.085), suit, spine, s * sx, .59, 0, 0, 0, s * -.42); hi.scale.set(1.15 * W + .1, .7, 1.15 * W + .1);
     if (kind === 'cordon') add(bx(.012, .012, .2 * W, .003), acc, spine, s * (sx + .035), .628, 0, 0, 0, s * -.42);
     if (kind === 'work' && s > 0) { add(bx(.1, .014, .1, .003), SUIT_METAL, spine, s * sx, .642, 0, 0, 0, s * -.42); } // one shoulder re-plated in bare steel
     if (kind === 'convict') add(bx(.07 * W, .008, .16 * W, .002), acc, spine, s * (sx + .01), .633, 0, 0, 0, s * -.42);
@@ -1472,7 +1490,7 @@ function suitDesign(S) {
     add(bx(.25 * W, .03, .016, .004), SUIT_RUBBER, spine, 0, .5, cz - .004, -.1); add(bx(.05, .042, .022, .006), SUIT_METAL, spine, 0, .5, cz + .006, -.1);
     add(bx(.012, .3, .01, .002), SUIT_METAL, spine, 0, .36, cz - .006, -.08); // the zip
   } else if (kind === 'cordon') { // a smooth breastplate, a gold line across it, a rank bar
-    add(sgeo('bp' + W, () => new THREE.SphereGeometry(1, 16, 10).scale(.165 * W, .13, .07)), suit, spine, 0, .43, cz - .045);
+    add(bx(.3 * W, .12, .03, .004), suit, spine, 0, .47, cz - .004, -.16); add(bx(.24 * W, .1, .03, .004), suit, spine, 0, .37, cz - .012, .12); // a two-piece breastplate, creased across the middle
     add(bx(.26 * W, .01, .012, .003), acc, spine, 0, .5, cz + .012); add(bx(.05, .016, .01, .003), acc, spine, -.07 * W, .455, cz + .018);
   } else { // a tool vest: loops, a welded plate, a chevron
     add(bx(.24 * W, .2, .03, .01), trim, spine, 0, .4, cz - .012, -.06);
@@ -1494,18 +1512,18 @@ function suitDesign(S) {
   const two = kind === 'convict';
   for (const [up, lo] of [[lArm, lFore], [rArm, rFore]]) {
     add(ring(ar + .008, .013, 16), acc, up, 0, -.115, 0); if (two) add(ring(ar + .008, .013, 16), acc, up, 0, -.16, 0);
-    const el = add(capG(.062), trim, lo, 0, 0, -.02, -Math.PI / 2); el.scale.set(1, .5, 1.05);              // an elbow cap
-    add(sgeo('gaunt' + fr, () => new THREE.CylinderGeometry(fr + .016, fr + .01, .1, 12, 1, true)), trim, lo, 0, -.21, 0); // a gauntlet cuff
+    const el = add(bx(.07, .09, .02, .003), SUIT_METAL, lo, 0, -.01, -.062, .1);              // an elbow cap
+    add(sgeo('gaunt' + fr, () => { let c = new THREE.CylinderGeometry(fr + .02, fr + .008, .11, 8, 1).rotateY(Math.PI / 8).toNonIndexed(); c.computeVertexNormals(); return c; }), trim, lo, 0, -.21, 0); // a gauntlet cuff
     if (kind === 'cordon') add(ring(fr + .018, .006, 16), acc, lo, 0, -.165, 0);
   }
   for (const [th, sh] of [[lLeg, lKnee], [rLeg, rKnee]]) {
     const side = th === lLeg ? 1 : -1;
     if (kind !== 'cordon') { add(bx(.035, .13, .11, .012), suit, th, side * (tr + .012), -.22, .005); add(bx(.04, .03, .115, .006), trim, th, side * (tr + .014), -.165, .005); } // a cargo pocket and its flap
     else add(bx(.012, .22, .012, .003), acc, th, side * (tr + .004), -.2, 0);                               // a gold seam down the thigh
-    const kp = add(sgeo('kp', () => boxGeo(.105, .13, .04, 1, .018)), kind === 'work' ? SUIT_METAL : SUIT_RUBBER, sh, 0, -.005, sr + .012, .12); // a shaped knee guard
+    const kp = add(sgeo('kp', () => { let c = new THREE.CylinderGeometry(.045, .075, .14, 4, 1).rotateY(Math.PI / 4).scale(1, 1, .45).toNonIndexed(); c.computeVertexNormals(); return c; }), kind === 'work' ? SUIT_METAL : SUIT_RUBBER, sh, 0, -.005, sr + .012, .12); // a shaped knee guard
     add(bx(.085, .012, .012, .003), kind === 'work' ? SUIT_RUBBER : trim, sh, 0, .03, sr + .034, .12);
     const sy = ANIME ? -.3 : -.27; add(ring(sr + .012, .013, 16), acc, sh, 0, sy, 0); if (two) add(ring(sr + .012, .013, 16), acc, sh, 0, sy + .045, 0);
-    add(sgeo('shin' + sr, () => new THREE.CylinderGeometry(sr + .014, sr + .02, .1, 12, 1, true)), trim, sh, 0, ANIME ? -.39 : -.35, 0); // the boot's collar
+    add(sgeo('shin' + sr, () => { let c = new THREE.CylinderGeometry(sr + .012, sr + .026, .11, 8, 1).rotateY(Math.PI / 8).toNonIndexed(); c.computeVertexNormals(); return c; }), trim, sh, 0, ANIME ? -.39 : -.35, 0); // the boot's collar
   }
 }
 // ---------------------------------------------------------------- ragdolls (ported from Greybox)
