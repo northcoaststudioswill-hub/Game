@@ -2307,10 +2307,10 @@ enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2,
   clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.'),
       L('DERYA~', 'Three good riggers under a pressure door. You fight like your posters, Commander.')); objective('Push aft');
     setDoor('press', false); // shut while they talk; it opens on the last word
-    let opened = false; const open = () => { if (opened) return; opened = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
+    let opened = false; const open = () => { if (opened) return; opened = true; G.quillTalked = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
     after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.'),
       L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
-enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done, cp: { x: 0, z: -28.5 },
+enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done && G.quillTalked, // Quill gets his last talk before hold two, wherever she finished the door fight cp: { x: 0, z: -28.5 },
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
     objective('Clear ore hold two');
