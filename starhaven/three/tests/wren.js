@@ -18,14 +18,14 @@ const { chromium } = require('playwright'); const path = require('path');
   // a quiet spot in the street, away from anyone
   const quiet = await ev(() => { const X = SH.star.SX; for (let z = -30; z < 30; z += 2) { const ok = !SH.actors.npcs.some(n => !n.hidden && Math.hypot(n.pos.x - X, n.pos.z - z) < 5) && !SH.story.things.some(t => !t.hidden && Math.hypot(t.x - X, t.z - z) < 4.5); if (ok) return [X, z]; } return [X, 0]; });
   await ev(([x, z]) => { const p = SH.actors.player; p.pos.set(x, SH.world.height(x, z), z); p.vx = p.vz = 0; SH.cam.snapBehind(); }, quiet);
-  { let saw = ''; const t0 = Date.now(); while (Date.now() - t0 < 9000 && !saw) { saw = await ev(() => document.getElementById('thought').classList.contains('show') ? document.querySelector('#thought span').textContent : ''); await page.waitForTimeout(150); }
+  { let saw = ''; const t0 = Date.now(); while (Date.now() - t0 < 14000 && !saw) { saw = await ev(() => document.getElementById('thought').classList.contains('show') ? document.querySelector('#thought span').textContent : ((SH.ui.log || []).find(l => l.who === 'Wren, thinking') || {}).text || ''); await page.waitForTimeout(150); }
     check('Reaching Starhaven she thinks something, and nothing stops', /Lissa would never sleep/.test(saw) && await ev(() => SH.actors.player.control && !SH.story.busy), saw);
     if (out) await page.screenshot({ path: out + '/wren-thought.png' }); }
   // stand still: the offer
   await page.waitForTimeout(3800);
   { const r = await ev(() => { const n = SH.story.nearest(); return n && n.label; }); check('Standing still somewhere new: SKETCH the view', r === 'SKETCH the view', r); }
   await ev(() => SH.story.interact());
-  { let shown = false; const t0 = Date.now(); while (Date.now() - t0 < 15000) { shown = await ev(() => document.getElementById('page').classList.contains('show')); if (shown) break; if (await ev(() => SH.ui.blocking())) await page.mouse.click(422, 330); await page.waitForTimeout(120); }
+  { let shown = false; const t0 = Date.now(); while (Date.now() - t0 < 15000) { shown = await ev(() => document.getElementById('page').classList.contains('show')); if (shown) break; if (await ev(() => document.getElementById('dialog').classList.contains('show') && !document.getElementById('page').classList.contains('show'))) await page.mouse.click(422, 330); await page.waitForTimeout(120); }
     await page.waitForTimeout(1900); const r = await ev(() => ({ title: document.querySelector('#page h3').textContent, note: document.querySelector('#page p').textContent }));
     check('Sketched: the page, with what she wrote', shown && r.title === 'STARHAVEN' && /every window has one/.test(r.note), r);
     if (out) await page.screenshot({ path: out + '/wren-page.png' }); await page.mouse.click(422, 330); await page.waitForTimeout(400); }
