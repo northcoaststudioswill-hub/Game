@@ -16,14 +16,16 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  if(m<.3){R.nz+=dt;R.armed=true;if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}}else R.nz=0;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.sp=true}return}
  if(G.phase==='faceoff'){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
- if(has){
+ if(!has)moveGestureReset();
+ if(has&&!R.w&&moveGesture(p,I,dt,rx,ry)){R.armed=m<.3}
+ else if(has){
   if(down){R.w=1;R.armed=false;I.bHeld=true}
   else if(R.w){if(up){R.w=0;R.armed=false;I.bHeld=false;I.slap=true}else I.bHeld=true}
   else if(R.armed&&m>.6){R.armed=false;if(up)I.wrist=true;else if(side){I.sp=true;I.dkDir=side<0?1:-1}}}
  else{R.w=0;const ours=pk.own?pk.own.team===p.team:!!(pk.to&&pk.to.team===p.team);
   if(ours){if(up)I.bHeld=true}
   else if(R.armed&&m>.7){R.armed=false;const w=camDir(rx,ry),l=hyp(w[0],w[1])||1;I.sp=true;I.ckx=w[0]/l;I.ckz=w[1]/l}}}
-function localInput(p){const I=p.in,w=stickWorld();I.mx=w[0];I.mz=w[1];I.turbo=IN.cur.dash;I.a=I.a||IN.pr.a;I.sp=I.sp||IN.pr.sp;I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
+function localInput(p){const I=p.in,w=stickWorld();I.mx=w[0];I.mz=w[1];I.turbo=IN.cur.dash;I.a=I.a||IN.pr.a;passInput(p,I);I.sp=I.sp||IN.pr.sp;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
  playInput();if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
  if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup)I.bDown=true;stickGesture(p,I,DT)}}
 /* the draw: pull back just as it drops and it goes to your line */
@@ -36,5 +38,5 @@ function faceoffDraw(){const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===
  if(m){const dx=m.x-pk.x,dz=m.z-pk.z,l=hyp(dx,dz)||1;pk.vx=dx/l*105;pk.vz=dz/l*105;pk.to=m;pk.toT=G.t+1.3}else{pk.vx=-tdir(w)*70;pk.vz=rnd(-20,20)}fxs('pass')}
 /* what the right stick does right now, for the label under your thumb */
 function stickHint(){const G=GM,y=G&&G.P[G.you];if(!y||SCR==='hub')return'';const F=G.fight;if(F&&(y.i===F.a||y.i===F.b))return'▲ BIG ONE  ▼ JAB  ◀▶ DUCK';
- if(G.phase==='faceoff')return'▼ AS IT DROPS';const pk=G.puck;if(pk.own===y)return'▲ SHOOT  ▼▲ SLAPPER  ◀▶ DEKE';
+ if(G.phase==='faceoff')return'▼ AS IT DROPS';const pk=G.puck;if(pk.own===y)return y.lax>0?'▲ THROW IT IN':'▲ SHOT  ▼▲ SLAP  ◀▶ DEKE  ◀▼ DRAG';
  if(pk.own&&pk.own.team===y.team)return'HOLD ▲ ONE-TIMER';return'FLICK AT THEM: CHECK'}

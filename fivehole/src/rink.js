@@ -48,7 +48,8 @@ const ACH=[
  {id:'a16',n:'TOP RUNG',d:'Beat the whole Ladder.',k:'ladderWins',t:6,hc:1000},{id:'a17',n:'SIN BIN REGULAR',d:'Sit 5 penalties.',k:'pens',t:5,hc:50},{id:'a18',n:'THE HOUSE LOSES',d:'Win 5 bets.',k:'betsWon',t:5,hc:300},
  {id:'a19',n:'ON THE LINK',d:'Finish an online game.',k:'online',t:1,hc:150},{id:'a20',n:'RUCKUS',d:'Win 5 RUCKUS games.',k:'ruckWins',t:5,hc:250},
  {id:'a21',n:'GLOVES OFF',d:'Win a scrap.',k:'scraps',t:1,hc:150},{id:'a22',n:'ENFORCER',d:'Win 10 scraps.',k:'scraps',t:10,hc:400},{id:'a23',n:'NORTH COAST CUP',d:'Win the Cup.',k:'cups',t:1,hc:1000},{id:'a24',n:'DYNASTY',d:'Win the Cup three times.',k:'cups',t:3,hc:2500},
- {id:'a25',n:'RINK RAT',d:'Run 10 drills.',k:'drills',t:10,hc:150},{id:'a26',n:'PODIUM',d:'Six medals worth at Merv\'s (bronze 1, silver 2, gold 3).',k:'drillMedals',t:6,hc:300},{id:'a27',n:'ALL GOLD',d:'Gold in every drill.',k:'drillMedals',t:12,hc:1000},{id:'a28',n:'DAY ONES',d:'Two homies on your line.',k:'homies',t:2,hc:300}];
+ {id:'a25',n:'RINK RAT',d:'Run 10 drills.',k:'drills',t:10,hc:150},{id:'a26',n:'PODIUM',d:'Six medals worth at Merv\'s (bronze 1, silver 2, gold 3).',k:'drillMedals',t:6,hc:300},{id:'a27',n:'ALL GOLD',d:'Gold in every drill.',k:'drillMedals',t:12,hc:1000},{id:'a28',n:'DAY ONES',d:'Two homies on your line.',k:'homies',t:2,hc:300},
+ {id:'a29',n:'THE MICHIGAN',d:'Score lacrosse style: side, over the top, other side, then flick it in.',k:'laxG',t:1,hc:400},{id:'a30',n:'OFF THE DEKE',d:'Score 5 goals within a breath of a move.',k:'mvG',t:5,hc:250},{id:'a31',n:'DANGLER',d:'Pull off 100 moves.',k:'moves',t:100,hc:200}];
 const CONTRACTS=[['Score 3 goals','goals',3,120],['Score 6 goals','goals',6,220],['Win 2 games','wins',2,180],['Land 6 checks','hits',6,140],['5 takeaways','stl',5,140],['4 assists','ast',4,160],
  ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180],['Win a scrap','scraps',1,170]];
 /* the booth. Hal calls it straight; Nigel has never seen hockey before and has opinions on all of it. */
@@ -108,6 +109,13 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   case'poke':{const k=Math.sin(clamp(T/.24,0,1)*3.14);ov(P,k,{rsx:1.55,re:.05,wx:.95,rp:.5,lsx:.1,le:.4,rhx:.95,rk:.4,lhx:-.3,cy:-.3});break}
   case'check':ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});break;
   case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:.42*d,tw:.5*d,cy:-.5*d,rsx:1.2,lhz:.5,rhz:.5});break}
+  /* the moves (moves.js): toe drag pulls the blade back across, between the legs bends to reach under, lacrosse lifts it */
+  case'toe':{const d=f.dk||1,k=Math.sin(clamp(T/.42,0,1)*3.14);ov(P,k,{rr:-.38*d,tw:-.7*d,cy:.6*d,rsx:.5,re:1.1,wx:1.1,rp:.32,lhx:.7,rhx:.7,lk:1.3,rk:1.3,lhz:.45*(d>0?1:0),rhz:.45*(d<0?1:0)});break}
+  case'btl':{const d=f.dk||1,k=Math.sin(clamp(T/.38,0,1)*3.14);ov(P,k,{rp:.62,rsx:-.4,re:.2,wx:1.3,lsx:-.2,le:.3,lhx:.9,rhx:.9,lk:1.6,rk:1.6,lhz:.5,rhz:.5,hx:.3,cy:.3*d});break}
+  case'spin':{const k=Math.sin(clamp(T/.56,0,1)*3.14);ov(P,k,{rp:.35,lhx:.8,rhx:.8,lk:1.4,rk:1.4,lsx:1.2,rsx:1.1,le:.5,re:.5,lsz:.5,rsz:.5,hx:.2});break}
+  case'laxup':{const k=eOut(clamp(T/.3,0,1)),d=f.dk||1;ov(P,k,{rsx:2.1,re:.5,rsy:-.7,rsz:.3*d,wx:.25,lsx:1.7,le:.6,cy:.35*d,tw:.25*d,rp:.1});break}
+  case'laxhold':{const d=f.dk||1;ov(P,1,{rsx:2.1,re:.5,rsy:-.7,rsz:.3*d,wx:.25+Math.sin(t*9)*.08,lsx:1.7,le:.6,cy:.35*d,tw:.25*d,rp:.1});break}
+  case'reach':{const d=f.dk||1;ov(P,1,{rsx:1.5,re:.05,wx:.9,rsz:.9*d,lsx:.4,le:.9,rr:.18*d,cy:-.4*d,rp:.25});break}
   case'down':{const k=ss(0,.18,T),up=ss(f.dur-.3,f.dur,T);ov(P,k*(1-up),{rp:1.5,lsx:2.6,rsx:2.4,lsz:.5,rsz:.5,le:.3,re:.3,lhx:.1,rhx:-.1,lk:.3,rk:.1,hx:-.5,lhz:.3,rhz:.25,wx:1.2});break}
   case'celeb':{const c=f.celly||0,b=Math.abs(Math.sin(T*9));
    if(c===1)ov(P,1,{lsx:2.3,lsz:1,le:.1,rsx:2.1,re:2.3,rsy:-.9,hx:.55,hy:-.5,cy:-.3,rp:.05,wx:1.4});

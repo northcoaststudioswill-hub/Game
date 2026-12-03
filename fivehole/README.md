@@ -6,6 +6,40 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.8.0 — the moves
+
+Modelled on the skill-stick moves in EA's NHL games (EA's NHL 21–25 control lists: toe drag, between the legs,
+lacrosse deke, spin, one-handed dekes, saucer and drop passes, puck protection, stick lift). Everything is on the
+right stick as a short motion, starting with a side flick:
+
+| Move | Right stick | What it does |
+|---|---|---|
+| Deke | side | quick stickhandle that way (as before) |
+| Toe drag | side, then pull back | puck dragged back across you; can't be poked; shot right after it is OFF THE DEKE |
+| Between the legs | side, then the other side | through your skates; can't be poked; checks miss 70 % |
+| Spin-o-rama | side, round the bottom to the other side | full turn with the puck; can't be poked; checks miss 85 % |
+| Lacrosse | side, over the top to the other side | puck up on the blade for 1.6 s, can't be poked; flick up to throw it in. From beside the net (the Michigan) the goalie saves less than half as often |
+| One-handed reach | hold a side | puck out wide; pokes from the other side work a third as often |
+| Shot off a deke | side, then up | deke and shoot in one motion |
+
+- **OFF THE DEKE**: a shot within 0.7 s of a toe drag, between the legs or spin goes higher and the goalie saves 12
+  points less often.
+- **Saucer pass**: hold PASS and let go. It flies over sticks; only the man it is for can take it in the air.
+- **Drop pass**: PASS while pulling the left stick back against your skating. Left for whoever is behind you.
+- **Stick lift**: a poke from behind works better (about 70 % against 55 % from the front). A slow carrier half
+  turned away from you is protecting it (worse odds).
+- **Buttons scheme**: DEKE twice fast = between the legs, DEKE pulling back = toe drag, DEKE with TURBO held =
+  spin, hold DEKE = lacrosse (SHOOT throws it).
+- The computer's carriers use them too (about 2.5 moves a minute in a 3 on 3, and the odd lacrosse try behind the net).
+- The move's name pops up over your skater as you do it. MENU > THE MOVES and DRILLS > THE MOVES list them all.
+- Online: the guest's moves go over the Link; the lacrosse and reach show on both screens.
+- Trophies: THE MICHIGAN, OFF THE DEKE, DANGLER.
+
+Rig: each gesture driven frame by frame and checked (deke, toe drag, between the legs, spin, lacrosse and the throw,
+reach, shot off a deke, and the old wrist / slap / fake); pokes against each move (0 % steals during a move, 55 %
+from the front, 70 % from behind); saucer, tap pass and drop pass; the four button-scheme moves; a guest's moves
+reaching the host; AI soak of 8 games (save percentage about 60 %, one lacrosse goal).
+
 ## v0.7.0 — drills, homies, play calls
 
 - **Merv's drills** (GOT NEXT's drills board). Merv's door is now DRILLS: the Shootout plus four more, each with
@@ -148,7 +182,7 @@ Options → CAMERA has the old side-on and high cameras.
 Pocket Lantern vs Mistake Bay (the fighter) so the look is identical; the hockey
 stick replaces each fighter's weapon. Everything else is new:
 `core.js` (save, sound, input), `rink.js` (data, custom player, skating poses, rinks),
-`sim.js` (the game, AI, camera), `stick.js` (two-stick gestures), `ui.js` (screens), `scrap.js` (scraps, the Cup),
+`sim.js` (the game, AI, camera), `stick.js` (two-stick gestures), `moves.js` (dekes and skill moves), `ui.js` (screens), `scrap.js` (scraps, the Cup),
 `loop.js` (setup, draft, results), `drills.js` (drills, homies, play calls), `net.js` (the Link), `main.js`.
 
 ## Roster notes
