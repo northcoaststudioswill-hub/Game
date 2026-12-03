@@ -92,7 +92,7 @@ function backyards(M){const S=MCELL,G=6,gw=Math.ceil(M.w/G),gh=Math.ceil(M.h/G),
     else{const a=P(U0,D),b=P(U1,D);fence(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),st)}
     Y.fenced=true;Y.hu=[P(-hw/2,0),P(hw/2,0)];add('fence')}}
   /* the patio or deck off the back of the house */
-  if(r2<.65){const pw=Math.min(hw*.7,64),pd=20,deck=r3<.45,p=P(0,pd/2+1),cl=['#e84a4a','#3a8ae8','#f8c830','#58b848'][(r*4)|0];Y.things.push([p[0],p[1],pd/2+2,'patio']);
+  if(r2<.65){const pw=Math.min(hw*.7,64),pd=20,deck=r3<.45,p=P(0,pd/2+1),cl=['#e84a4a','#3a8ae8','#f8c830','#58b848'][(r*4)|0];Y.things.push([p[0],p[1],pd/2+2,'patio']);Y.patio={x:p[0],y:p[1],grill:!(r>.4),pw,deck,f};
    opAt(M,p[0],p[1],q=>{q.xf(p[0],0,p[1],0,f<2?0:Math.PI/2,0);q.box(0,deck?2:.25,0,pw,deck?4:.5,pd,deck?'#7a5638':'#b8b4aa',deck?'#a07a50':'#ccc8be');
     if(deck)for(let x=-pw/2+4;x<pw/2;x+=8)q.box(x,4.05,0,.4,.1,pd,'#8a6440');
     if(r>.4){q.cyl(-pw*.2,0,0,3.6,3.6,7,8,'#e8e8e8','#f4f4f4');q.cyl(-pw*.2,7,0,.6,.6,10,4,'#c8c8c8');q.cyl(-pw*.2,15,0,11,0,4,8,cl,shade(cl,1.1))}

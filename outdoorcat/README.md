@@ -525,6 +525,16 @@ out, he is out with you instead.
   limit: a backyard fence (the cat cannot get by) with a thick line of trees behind it; the side streets that go on
   north in real life (the avenue past the plaza among them) stop there. On the town map, past the limit is blank
   parchment behind a dashed TOWN LIMIT line.
+- **Life in the yards.** Back yards have things to do and find (hold CLAW): a sunny spot on the deck (a nap puts
+  health back), catnip in the garden bed (roll in it: the zoomies), a mouse hole in the vegetable patch, a patio table to
+  knock things off (loud), scraps under the grill, toys in the grass, a long drink at the bird bath or kiddie pool.
+  Some front yards have a dog on a chain (it comes as far as its chain); some back yards with a doghouse have a dog
+  loose behind the fence. People do yard work: mowing (the mower hurts), raking (the leaf pile hides you, with things in
+  it), watering (they hose you out of the tulips), leaf-blowing (it blows you off your feet). Delivery trucks pull up and
+  leave packages on porches. Someone kind (a green mark over them) comes up slowly and waits: sit by them and they read
+  your tag and carry you home, everything you carry included. Rarely, mostly at dusk, someone in a dark hoodie with a pet
+  carrier puts down a treat: eat it, or turn your back on them close up, and they grab you; mash CLAW, POUNCE or HISS to
+  wriggle free before they reach their car, or the trip is over and what you carried is gone.
 - **Getting about.** The cat speeds up and settles quickly (a short run-up, a short slide, quick pivots; an analog stick
   pushed a little walks slow). Walk into a fence, or anything small and low, and the cat hops straight over if there
   is room to land; sneak into a fence and it squeezes under, quietly. POUNCE at a fence to get up on it: the stick walks
@@ -622,6 +632,7 @@ src/ground.js    the ground closer up: lawn patches, sidewalk joints and curbs, 
 src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
+src/yardlife.js  life in the yards: things to do and find, dogs on chains, yard work, deliveries, someone kind, catnappers
 src/move.js      how a cat gets about: the run-up and slide, hopping over, walking along a fence top or a roof; TRAV for new things
 src/backyards.js the back yards: fences, gates, patios and decks, and what people keep out back
 src/highway.js   the highway in its cut: walls, guard rails, the bridges that carry the streets over it
@@ -752,6 +763,7 @@ node test/cines.js    each little cutscene (wild place, treasure, night, the van
 node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the save, the legend
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
+node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blower/leaf pile, a delivery, someone kind, a catnapper
 node test/move.js      the run-up and slide, hopping a fence, Louie staying put, walking a fence top and round its corner, a car roof, TRAV
 node test/backyards.js every back yard checked: no overlaps, fences on open lawn and meeting the house, no crossings, every fenced yard reachable, things inside and apart
 node test/together.js  together is the same game: the second cat's warning, knock-down, screen extras, wild places, the vet; living together; Louie
