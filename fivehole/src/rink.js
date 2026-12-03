@@ -17,6 +17,7 @@ const MODES={
  r3:{n:'RUCKUS 3 ON 3',size:3,to:7,ruckus:1,sub:'No whistle. Power-ups on the ice. First to 7.',pay:.75},
  l1:{n:'THE LADDER',size:1,to:3,ruckus:0,sub:'One on one, and the goalies. Six rungs.'},
  so:{n:'SHOOTOUT',size:1,to:99,ruckus:0,sub:'Five breakaways. 20 HC a goal.'},
+ dr:{n:"MERV'S DRILLS",size:1,to:99,ruckus:0,sub:''},
  fs:{n:'FREE SKATE',size:1,to:99,ruckus:0,sub:'An empty sheet and a bucket of pucks.'},
  hub:{n:'THE POND',size:1,to:99,ruckus:0,sub:''}};
 const LADDER={PL:['desmond','vern','hank','trish','brick','glenn'],MB:['corbin','gasguy','ranger','mama','marcus','bottie']};
@@ -46,7 +47,8 @@ const ACH=[
  {id:'a13',n:'ONE-TIMER',d:'Score 5 one-timers.',k:'onet',t:5,hc:200},{id:'a14',n:'BAR DOWN',d:'Ring one in off the iron.',k:'posts',t:1,hc:100},{id:'a15',n:'FIVE FOR FIVE',d:'Go 5 for 5 in the Shootout.',k:'soBest',t:5,hc:400},
  {id:'a16',n:'TOP RUNG',d:'Beat the whole Ladder.',k:'ladderWins',t:6,hc:1000},{id:'a17',n:'SIN BIN REGULAR',d:'Sit 5 penalties.',k:'pens',t:5,hc:50},{id:'a18',n:'THE HOUSE LOSES',d:'Win 5 bets.',k:'betsWon',t:5,hc:300},
  {id:'a19',n:'ON THE LINK',d:'Finish an online game.',k:'online',t:1,hc:150},{id:'a20',n:'RUCKUS',d:'Win 5 RUCKUS games.',k:'ruckWins',t:5,hc:250},
- {id:'a21',n:'GLOVES OFF',d:'Win a scrap.',k:'scraps',t:1,hc:150},{id:'a22',n:'ENFORCER',d:'Win 10 scraps.',k:'scraps',t:10,hc:400},{id:'a23',n:'NORTH COAST CUP',d:'Win the Cup.',k:'cups',t:1,hc:1000},{id:'a24',n:'DYNASTY',d:'Win the Cup three times.',k:'cups',t:3,hc:2500}];
+ {id:'a21',n:'GLOVES OFF',d:'Win a scrap.',k:'scraps',t:1,hc:150},{id:'a22',n:'ENFORCER',d:'Win 10 scraps.',k:'scraps',t:10,hc:400},{id:'a23',n:'NORTH COAST CUP',d:'Win the Cup.',k:'cups',t:1,hc:1000},{id:'a24',n:'DYNASTY',d:'Win the Cup three times.',k:'cups',t:3,hc:2500},
+ {id:'a25',n:'RINK RAT',d:'Run 10 drills.',k:'drills',t:10,hc:150},{id:'a26',n:'PODIUM',d:'Six medals worth at Merv\'s (bronze 1, silver 2, gold 3).',k:'drillMedals',t:6,hc:300},{id:'a27',n:'ALL GOLD',d:'Gold in every drill.',k:'drillMedals',t:12,hc:1000},{id:'a28',n:'DAY ONES',d:'Two homies on your line.',k:'homies',t:2,hc:300}];
 const CONTRACTS=[['Score 3 goals','goals',3,120],['Score 6 goals','goals',6,220],['Win 2 games','wins',2,180],['Land 6 checks','hits',6,140],['5 takeaways','stl',5,140],['4 assists','ast',4,160],
  ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180],['Win a scrap','scraps',1,170]];
 /* the booth. Hal calls it straight; Nigel has never seen hockey before and has opinions on all of it. */

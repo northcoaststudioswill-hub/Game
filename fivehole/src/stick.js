@@ -24,7 +24,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
   if(ours){if(up)I.bHeld=true}
   else if(R.armed&&m>.7){R.armed=false;const w=camDir(rx,ry),l=hyp(w[0],w[1])||1;I.sp=true;I.ckx=w[0]/l;I.ckz=w[1]/l}}}
 function localInput(p){const I=p.in,w=stickWorld();I.mx=w[0];I.mz=w[1];I.turbo=IN.cur.dash;I.a=I.a||IN.pr.a;I.sp=I.sp||IN.pr.sp;I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
- if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
+ playInput();if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
  if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup)I.bDown=true;stickGesture(p,I,DT)}}
 /* the draw: pull back just as it drops and it goes to your line */
 function faceoffDraw(){const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===t&&p.slot===0&&p.box<=0)),q=[0,0];

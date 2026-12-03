@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.6.0';
+const VERSION='0.7.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -15,7 +15,7 @@ const SAVEKEY='fivehole_v1';
 const ATTR=['spd','sht','hnd','pas','chk','sta'],ATTRN={spd:'SPEED',sht:'SHOT',hnd:'HANDS',pas:'PASSING',chk:'CHECKING',sta:'STAMINA'};
 function newSave(){return{v:1,created:Date.now(),name:'',side:'PL',ch:'',look:null,style:0,up:{spd:0,sht:0,hnd:0,pas:0,chk:0,sta:0},hc:600,rep:0,
  owned:['st0','ce0'],stick:'st0',celly:'ce0',boost:'',life:{},ach:{},ladder:0,soBest:0,daily:null,tier:0,seenRank:0,homies:[],
- set:{sfx:8,music:6,cam:0,shake:1,voice:0,ctl:0},ts:0,camv:0}}
+ set:{sfx:8,music:6,cam:0,shake:1,voice:0,ctl:0},ts:0,camv:0,dr:{},hm:{}}}
 let S=newSave();
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s&&s.v===1){const d=newSave();S=Object.assign(d,s);S.up=Object.assign(newSave().up,s.up||{});S.set=Object.assign(newSave().set,s.set||{});S.life=s.life||{};if(!s.camv)S.set.cam=0;S.camv=5}}catch(e){}}
 let saveT=0;

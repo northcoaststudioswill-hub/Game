@@ -5,7 +5,7 @@ const FST={fidle:1,fjab:1,fhay:1,fduck:1,fhurt:1};
 /* ---- the scrap: flatten the same skater twice and they come looking for you ---- */
 function beefUp(p,t){const G=GM;if(G.so||G.cfg.mode==='hub'||G.cfg.mode==='fs'||(G.fights|0)>=2||G.fq||G.net==='guest')return;const B=G.beef||(G.beef={}),k=p.i+'>'+t.i;B[k]=(B[k]||0)+1;
  if(B[k]>=2){B[k]=0;if((G.fights|0)>=(G.ruckus?2:1)||Math.random()<(dayEv().scrap?.05:.35))return;G.fq={a:t.i,b:p.i,t:G.t+(t.dur||1)+.15}}}
-function startFight(){const G=GM,q=G.fq;G.fq=null;const a=G.P[q.a],b=G.P[q.b];if(!a||!b||a.box>0||b.box>0||G.phase!=='live')return;
+function startFight(){const G=GM,q=G.fq;G.fq=null;if(G.dr)return;const a=G.P[q.a],b=G.P[q.b];if(!a||!b||a.box>0||b.box>0||G.phase!=='live')return;
  G.fights=(G.fights|0)+1;G.phase='fight';G.pt=0;const pk=G.puck;pk.own=null;pk.gown=null;pk.vx=pk.vz=0;pk.hot=false;pk.sup=false;pk.to=null;
  const mx=clamp((a.x+b.x)/2,-RX+46,RX-46),mz=clamp((a.z+b.z)/2,-RZ+24,RZ-24),da=tdir(a.team);
  for(const p of G.P){p.vx=p.vz=0;p.chg=0;if(p.box>0||p===a||p===b)continue;p.st='skate';p.t=0;const dx=p.x-mx,dz=p.z-mz,l=hyp(dx,dz)||1;if(l<26){p.x=mx+dx/l*26;p.z=mz+dz/l*26;rinkClamp(p,5)}p.yaw=Math.atan2(mx-p.x,mz-p.z)}

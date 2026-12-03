@@ -6,6 +6,27 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.7.0 — drills, homies, play calls
+
+- **Merv's drills** (GOT NEXT's drills board). Merv's door is now DRILLS: the Shootout plus four more, each with
+  bronze / silver / gold. The work pays every time (base + per point); a medal pays once, the first time you reach it.
+  - TOP SHELF: pucks dropped round the zone, 45 s, skate to one and shoot at the empty net. Lit side of the net 2,
+    the rest 1, nothing from inside the hash marks. Medals 10 / 16 / 22.
+  - ONE-TIMERS: June feeds from the corner, a minute against a goalie. Medals 3 / 6 / 9 goals.
+  - THE WEAVE: six gates with the puck, then score. Fastest time. Medals 11.5 / 9 / 7.6 s.
+  - KEEP-AWAY: two checkers, 45 s, a point for every second it is on your stick. Medals 12 / 20 / 30.
+- **Homies** (GOT NEXT). Every game with a linemate counts: 3 games LINEMATE (+2 to all their attributes on your
+  line), 8 HOMIE (+4), 20 DAY ONE (+6). A win with them pays CHEMISTRY (12 HC per level on the line). MENU >
+  YOUR LINE lists them. Not counted online.
+- **Play calls** (GOT NEXT's 1 / 2 / 3, ON TWO's huddle). Tap the PLAY chip under MENU, or keys 1 / 2 / 3:
+  SPREAD (normal), CRASH (both linemates go to the net when your side has it), HOME (they stay back).
+  Only in 3 on 3, and only your AI linemates listen. No pad binding yet.
+- Four trophies: RINK RAT, PODIUM, ALL GOLD, DAY ONES. No scraps during drills.
+
+Rig: each drill run start to results by scripted input (a near-perfect script gets 25–28 in TOP SHELF, 6.0 s in
+THE WEAVE, 4 in ONE-TIMERS; a deliberately bad one gets 3–8 s in KEEP-AWAY), so the medal lines are estimates
+until a person has played them.
+
 ## v0.6.0 — a bigger barn
 
 - **Bigger ice**: skaters, sticks and the puck carry are drawn at 0.8 on the sheet (goalies a little bigger), bodies
@@ -127,7 +148,8 @@ Options → CAMERA has the old side-on and high cameras.
 Pocket Lantern vs Mistake Bay (the fighter) so the look is identical; the hockey
 stick replaces each fighter's weapon. Everything else is new:
 `core.js` (save, sound, input), `rink.js` (data, custom player, skating poses, rinks),
-`sim.js` (the game and AI), `ui.js` (screens), `net.js` (the Link), `main.js`.
+`sim.js` (the game, AI, camera), `stick.js` (two-stick gestures), `ui.js` (screens), `scrap.js` (scraps, the Cup),
+`loop.js` (setup, draft, results), `drills.js` (drills, homies, play calls), `net.js` (the Link), `main.js`.
 
 ## Roster notes
 
