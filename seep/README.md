@@ -83,6 +83,8 @@ seep/
     40_story.js   acts 1-3: quests, areas, fights, conversations
     45_story2.js  act 4: the other cartridges, their bosses, capsule machine, map
     49_more.js    border dressing, region light, fades, the opening, arrival scenes, fight beats
+    50_pretty.js  the dressing pass: decor kit, per-map props, cartridge shells, slop stains
+    51_glitch.js  the slip: screen tears, Grok/Fable/Astra slip-ins, set pieces, ELEVEN WORDS
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
     46_oracle.js  the villain: hatches, the Oracle's tunnels, cellar, Hour Garden, throne fight, endings
@@ -161,6 +163,33 @@ the leader is standing in. The coast and Sunkeep stay shut until act 4; everythi
 - **Beats**: fights have lines on a strip under the turn order, by round (`BEATS[fightId]`). The first fight uses
   them to teach the controls.
 
+### Dressing (`50_pretty.js`)
+
+Every map is dressed with a small decor kit (`D.*`) scattered by seeded `strew()` that keeps off roads and solids.
+Each map carries what says where it is from: bunting and hopping sprouts on Hearthside, festival tents and THE STAPLE
+in the meadow, shells, reeds and boats on the coast, mushrooms/crystal/ember biomes in the Rootdeep, P1/P2 marks and
+spotlights on the Knockout roof, flags and full water bowls at Sunkeep, paperclips and a bus-length pencil in the
+drawer, brass pipes, clocks and the hourglass seal in David's tunnels and garden. Worlds that fell in have a
+half-buried cartridge labelled FELL OUT OF: <game>. Slop stains (`seep()`) grow with `G.flags.seep`.
+
+### The slip (`51_glitch.js`)
+
+- `glitch(level,seconds,message)` tears the screen (bands, render cubes in the world, the wrong light, a typed
+  message). Talk steps: `C.glitch(level,msg)`, `C.slip(id,model,x,z)`, `C.unslip(id)`. The Screen Shake option
+  switches the canvas tear and tint off.
+- **Early slips**: Astra, Grok and Fable each fall through after a fight in act 1, before you have met them, and
+  leave. Later fights end with a set piece (the woods fail to load, the dome buffers, the Page scrolls you past
+  drafts of your street, a third health bar on the Knockout roof, Astra holding a second still in the tunnels).
+- **Slip-ins**: in most fights one of the three drops in for a single move on a set round (`IN[fightId]`): Grok
+  lands on the biggest foe, Fable guards everyone, Astra renders the worst-hurt keeper again.
+- **Cartridges**: the first time into the Rootdeep, the roof, the drawer and the Page there is an INSERT CARTRIDGE
+  scene. The Long Stair loops once (STEP 451) before it lets you down.
+- **ELEVEN WORDS**: round 5 at the throne. Grok said early on that somebody typed eleven words and three answers
+  came out at once. The words appear, and the three answer: a hit, a guard, and everyone healed with one stopped
+  clock set ticking. Each time David turns the day back the whole screen rewinds with him.
+- **Ambient**: once the seep has started the valley slips on its own every minute or so, more often as it worsens,
+  sometimes with one of the three standing there for three seconds in the wrong tab.
+
 ### Cutscenes, camp, places
 
 - **Cutscenes** (`47_cine.js`): letterbox, camera cuts, title cards, actors who walk on and vanish. Steps live in the
@@ -184,6 +213,8 @@ Fight hooks added for this: `enc.waves`, `enc.waveSay`, `enc.allies`, `enc.lose(
 
 ## Known gaps
 
+- The glitch effect has only been seen in a headless browser. If it is too loud, lower the levels in `51_glitch.js` or turn Screen Shake off.
+- New in `51_glitch.js` and Will's to keep or strike: who said the eleven words, and that the three are its answers.
 - Not yet played by a human with a real controller.
 - Balance on KEEPER is still gentle: a random auto-player wins most fights first try. THORNY is there for that.
 - Couch co-op only. No online play.
