@@ -54,6 +54,7 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 - **Arcade**: six fights. The last one is your opposite, on their home stage.
 - **Training**: no clock, the meter refills, and the dummy can stand, guard, crouch guard or fight back (Start).
 - **Options**: sound, music, announcer voice, rumble, screen shake, rounds to win, round timer, CPU level.
+- **Music** is Knockout's: its menu song on the menus and its fight song in every fight, copied note for note and played through the same kind of sequencer. Knockout has no recorded songs in the repo, only this chiptune, so that is all of it.
 
 ## Roster
 
@@ -139,6 +140,7 @@ First playable. Rig-verified, awaiting a human verdict.
 - All 42 supers were fired at an open and at a guarding opponent (`test/supers.js`): none errors, each does about 20 to 45 damage open and about a third of that guarded, except five by design (HASBARA cannot be blocked; AIR IS FREE and LAZY RIVER do little damage and push you off the stage; THE GOOSE PROBLEM and DON'T MAKE ME TURN THIS AROUND hit from behind, so a standing guard does not stop them). One screenshot of each was looked at mid-super.
 - All 42 move sets were checked by script: 20 moves each, no repeated names, no two fighters with the same set, no two with the same weapon. Every fighter's four new moves and taunt were run in the simulation with no errors.
 - HASBARA's desk screen, mind screen, the self own and the PROGRAMMED talking points were looked at. So were the select screen with 42, the 20-move list, a taunt and a two-button move.
+- Every screen was walked at three window shapes (16:9, 4:3 and a phone on its side) by `test/ui.js` and looked at: title, menu, how to play, options, character select, stage select, VS, round intro, the fight HUD with callouts, pause, move list, training pause, result, arcade result and the ending. That pass found and fixed: move names running into the next column, the stage picker's names overlapping at 4:3 (it is now four rows of five there), the select screen's fighter standing on top of their own description at 4:3, and How To Play not mentioning two-button moves, the run attack or the taunt.
 - Keyboard play: strings, specials, throws, the two-keyboard Versus join, and the Arcade ladder start.
 
 **Not tested:**
@@ -150,6 +152,7 @@ First playable. Rig-verified, awaiting a human verdict.
 - Byron's and Kyron's lines to the women were seen firing against June and Trish; Mama's and Erin's answers were run with no errors but not read on screen.
 - Frame rate on a real machine with the busier stages. Each stage now draws up to five watching characters and a few dozen lights and signs; the test browser renders in software and cannot tell us.
 - The new stages' scenery from every camera angle in a real fight. Tall things between the camera and the fighters are dropped, but something could still get in the way.
+- The music by ear. The test browser has no speakers; the sequencer was checked to be running and on the right song for menus and fights, and the notes are a straight copy of Knockout's.
 - Touch controls, sound and the announcer voice on a real device (the test browser has no speakers).
 - How it feels. That is the verdict that matters.
 

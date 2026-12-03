@@ -187,7 +187,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
 /* what opposites say to each other on the VS screen: [Pocket Lantern side, Mistake Bay side].
    Lines marked * are canon; the rest are new and written in each one's kept voice. */
 const MIRROR={will:['YOU ARE ME WITH A BUZZ CUT.','WORKS ON MY MACHINE. YOU ARE THE BUG.'],erin:['A SLOW DAY IS STILL A GOOD DAY.',"I'VE NEVER CHANGED MY MIND. NOT ONCE. ASK ANYONE I BURIED."],
- marcus:["YOU'RE SUCH A J. LOVE YOU, BRO. STILL A J.","YOU'RE SUCH A Z. LOVE YOU, BRO. STILL A Z."],louie:['WOOF.','WOOF. (HE MEANS IT WORSE.)'],
+ marcus:["YOU'RE SUCH A J. LOVE YOU, BRO. STILL A J.",'MARCUS, YOU ABSOLUTE J. YOU WALKED RIGHT INTO THAT, BRO.'],louie:['WOOF.','WOOF. (HE MEANS IT WORSE.)'],
  bottie:['I AM THE ORIGINAL CLANKA.','IT IS NOT STEALING. IT IS TRAINING.'],bibi:['I AM MY OWN GUY.','I AM MY OWN GUY. TEMPORARILY.'],
  mama:['I HAVE BEEN UP SINCE 4.','SO HAVE I. WITH A BOOB OUT.'],corbin:['CAN I GET A KISS?','...YOU GONNA FINISH THAT?'],derek:['I DRIVE THE VAN.','YEP.'],
  gasguy:['TWO STARS.','WOULD NOT RECOMMEND.'],nexx:['THIS IS CONTENT.','BET. FILMING IT.'],ranger:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.'],thorn:['...OH. HELLO, SMALL ONE.','I HAVE FORGOTTEN WHO ASKED ME.'],

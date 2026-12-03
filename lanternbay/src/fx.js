@@ -23,15 +23,25 @@ const SFX={
 function sfx(n){const f=SFX[n];if(f)f()}
 /* the announcer: the device's own voice, if it has one */
 function say(txt){if(!SET.voice||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(txt.toLowerCase());u.rate=1.05;u.pitch=.6;u.volume=Math.min(1,SET.sfx/8);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-/* ---- music: a three-voice step sequencer. One theme per universe, one for the menus. ---- */
-const N=n=>n<0?0:55*Math.pow(2,n/12);
+/* ---- music: Knockout's chiptune, note for note. Its menu song plays on the menus and its fight song in every fight,
+   through Knockout's own little sequencer (triangle bass, square lead, kick, snare and hat). ---- */
+const N=n=>440*Math.pow(2,(n-69)/12);
 const SONGS={
- menu:{bpm:104,bass:[0,-1,0,-1,3,-1,3,-1,5,-1,5,-1,7,-1,5,3],lead:[12,-1,15,17,-1,15,12,-1,10,-1,12,15,-1,12,10,7,12,-1,15,17,-1,19,17,-1,15,-1,12,10,-1,7,10,-1]},
- PL:{bpm:150,bass:[0,0,12,0,0,12,0,10,-2,-2,10,-2,3,3,15,5],lead:[12,-1,15,12,19,-1,17,15,-1,12,15,17,-1,15,12,10,12,-1,15,12,22,-1,19,17,-1,15,17,19,-1,24,22,19]},
- MB:{bpm:164,bass:[2,14,2,14,5,17,5,17,-3,9,-3,9,0,12,0,7],lead:[14,17,-1,14,21,-1,17,14,16,-1,12,16,19,-1,16,12,14,17,-1,21,26,-1,24,21,19,-1,16,19,24,21,19,16]}};
-let musT=null,musKey='',musI=0;
-function music(key){if(key===musKey)return;musKey=key;musI=0;if(musT){clearInterval(musT);musT=null}const S=SONGS[key];if(!S)return;
- const step=60/S.bpm/2;musT=setInterval(()=>{if(!ac||!SET.music||document.hidden)return;const v=Math.pow(SET.music/10,1.5)*.5,i=musI++,t=ac.currentTime;
-  const tone=(f,d,type,vol)=>{if(!f)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol*v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}};
-  tone(N(S.bass[i%S.bass.length]),step*.9,'triangle',.16);const l=S.lead[i%S.lead.length];if(l>=0)tone(N(l+12),step*1.4,'square',.045);
-  if(i%2===0&&key!=='menu')try{const n=Math.ceil(ac.sampleRate*.03),b=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);for(let j=0;j<n;j++)ch[j]=(Math.random()*2-1)*(1-j/n);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=(i%4===2?.09:.035)*v;s.connect(g);g.connect(ac.destination);s.start()}catch(e){}},step*1000)}
+ fight:{bpm:148,bass:[45,45,57,45,45,57,45,55,41,41,53,41,41,53,41,52,43,43,55,43,43,55,43,50,40,40,52,40,40,52,44,47],
+  lead:[76,0,76,74,76,0,81,0,79,0,76,0,74,76,0,0,77,0,77,76,77,0,81,0,84,0,81,0,77,0,0,0,79,0,79,77,79,0,83,0,86,0,83,0,79,0,0,0,76,0,80,0,83,0,88,0,86,0,83,0,80,0,76,0],drum:'k.h.s.h.k.k.s.hh'},
+ menu:{bpm:104,bass:[45,0,52,0,45,0,52,0,41,0,48,0,41,0,48,0,36,0,43,0,36,0,43,0,43,0,50,0,43,0,47,0],
+  lead:[69,72,76,81,76,72,69,72,76,81,84,81,76,72,76,0,65,69,72,77,72,69,65,69,72,77,81,77,72,69,72,0,64,67,72,76,72,67,64,67,72,76,79,76,72,67,72,0,67,71,74,79,74,71,67,71,74,79,83,79,74,71,74,0],drum:'k...h...k.h.h...'}};
+const MU={next:0,step:0,song:'',mg:null,nb:null};let musT=null,musKey='';
+function mnote(type,f,t,d,v,f2){const o=ac.createOscillator(),ga=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);ga.gain.setValueAtTime(v,t);ga.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(ga);ga.connect(MU.mg);o.start(t);o.stop(t+d+.02)}
+function mnoise(t,d,v,hp){if(!MU.nb){const n=ac.sampleRate*.2|0;MU.nb=ac.createBuffer(1,n,ac.sampleRate);const ch=MU.nb.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1}
+ const q=ac.createBufferSource(),f=ac.createBiquadFilter(),ga=ac.createGain();q.buffer=MU.nb;f.type='highpass';f.frequency.value=hp;ga.gain.setValueAtTime(v,t);ga.gain.exponentialRampToValueAtTime(.001,t+d);q.connect(f);f.connect(ga);ga.connect(MU.mg);q.start(t);q.stop(t+d+.02)}
+function musTick(){try{if(!ac||ac.state!=='running'||document.hidden)return;const vol=SET.music;
+ if(!MU.mg){MU.mg=ac.createGain();MU.mg.connect(ac.destination)}MU.mg.gain.value=Math.pow(vol/10,2)*.5*(typeof G!=='undefined'&&G.pause?.4:1);if(!vol)return;
+ const nm=musKey==='menu'?'menu':'fight';if(nm!==MU.song){MU.song=nm;MU.step=0;MU.next=ac.currentTime+.08}if(MU.next<ac.currentTime-.2)MU.next=ac.currentTime+.05;
+ const S=SONGS[nm],sd=60/S.bpm/4;
+ while(MU.next<ac.currentTime+.14){const i=MU.step,t=MU.next,b=(i&1)?0:S.bass[(i>>1)%S.bass.length],l=S.lead[i%S.lead.length],dr=S.drum[i%S.drum.length];
+  if(b)mnote('triangle',N(b),t,sd*1.8,.22);if(l)mnote('square',N(l),t,sd*(nm==='menu'?1.6:1.1),.05);
+  if(dr==='k')mnote('sine',130,t,.11,.3,40);else if(dr==='s')mnoise(t,.09,.12,1500);else if(dr==='h')mnoise(t,.03,.05,6000);
+  MU.next+=sd;MU.step++}}catch(e){}}
+/* key is 'menu', or a stage's side for a fight; every fight gets Knockout's fight song */
+function music(key){if(!key)return;musKey=key;if(!musT)musT=setInterval(musTick,25)}
