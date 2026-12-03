@@ -12,6 +12,7 @@
  "levels/07-backdrop-space-harbor-meridian.js",
  "engine/08-characters.js",
  "engine/09-faces-and-helmets-shared-skin-hair-fac.js",
+ "engine/09b-suit-design.js",
  "engine/10-ragdolls-ported-from-greybox.js",
  "engine/11-game-state.js",
  "systems/12-hud-script.js",

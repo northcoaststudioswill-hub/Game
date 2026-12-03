@@ -116,7 +116,7 @@ function humanoid(o) {
   const ankles = [], toes = [];
   for (const k of [lKnee, rKnee]) { const an = new THREE.Group(); an.position.y = ANIME ? -.45 : -.41; k.add(an); const boot = new THREE.Mesh(boxGeo(.15, .12, .2, 1, .05), trim); boot.position.set(0, -.03, .02); an.add(boot);
     const toe = new THREE.Group(); toe.position.set(0, -.07, .115); an.add(toe); const tc = new THREE.Mesh(boxGeo(.145, .085, .085, 1, .035), trim); tc.position.set(0, .03, .035); toe.add(tc); ankles.push(an); toes.push(toe); }
-  for (const s of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(ANIME ? .075 : .11, 10, 8), trim); pad.position.set(s * (ANIME ? .23 : .27), .58, 0); pad.scale.set(1.2, .7, 1.1); spine.add(pad); }
+  if (kind === 'civ') for (const s of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(ANIME ? .075 : .11, 10, 8), trim); pad.position.set(s * (ANIME ? .23 : .27), .58, 0); pad.scale.set(1.2, .7, 1.1); spine.add(pad); }
   const lWrist = new THREE.Group(); lWrist.position.y = -.31; lFore.add(lWrist);
   const rWrist = new THREE.Group(); rWrist.position.y = -.31; rFore.add(rWrist);
   const hand = new THREE.Group(); hand.position.y = -.02; rWrist.add(hand);
@@ -186,6 +186,7 @@ function humanoid(o) {
   scene.add(root);
   caster(root); sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
+  if (kind !== 'civ' && !bare) suitDesign({ o, kind, ANIME, FULL, suit, trim, spine, neck, pack, helm, lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee });
   // ---- anime: Tender's own head and hair, for wherever the helmet comes off. Big eyes that blink and look and talk,
   // a tapered jaw, sculpted dark auburn hair cropped short on one side with a long fringe. The helmet parts and these
   // swap with setHelmet(on).
