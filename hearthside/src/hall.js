@@ -85,7 +85,7 @@ function startHall(){const n=S.hallN||0,i=n%ISSUES.length,I=ISSUES[i];S.hallOpen
  cut=mkCut(hShots(L,first),()=>voteMenu(i))}
 function voteMenu(i){const I=ISSUES[i];choose('TOWN HALL: '+I.t,I.opts.map(o=>({l:o.l,r:o.r,f:()=>resolveHall(I,o)})))}
 function resolveHall(I,o){cut=mkCut(hShots([['',"The council votes. "+o.l+"."],...o.res,['BIBI',pick(CLOSERS)]],false,{cheer:1}),()=>{S.hallDone=S.day;S.hallOpen=0;S.hallN=(S.hallN||0)+1;(S.rules||(S.rules={}))[I.k]=o.l;try{o.fx&&o.fx();o.ap&&o.ap()}catch(e){}
-  S.hallNews=o.news;S.hallNewsDay=S.day;S.stats.halls=(S.stats.halls||0)+1;addHeart('BIBI',1);S.shek+=10;SFX.ok();toast('THE COUNCIL PASSED: '+o.l+'. +₪10 FOR VOTING.')})}
+  S.hallNews=o.news;S.hallNewsDay=S.day;S.stats.halls=(S.stats.halls||0)+1;addHeart('BIBI',1);S.shek+=10;SFX.ok();if(ITEMS.pack)give('pack');toast('THE COUNCIL PASSED: '+o.l+'. +₪10 AND A CARD PACK FOR VOTING.')})}
 const talkTo10=talkTo;talkTo=function(id){if(id!=='BIBI')return talkTo10(id);
  if(hallOpen()){if(S.hallOpen===S.day){hook('talk',id);say('BIBI',"Back to the vote. The people are waiting. The people are, specifically, you.");talk.then=()=>voteMenu(S.hallIssue);return}startHall();return}
  if(S.hallDone===S.day){hook('talk',id);say('BIBI',pick(["Meeting adjourned. I'm available for photos. Not for questions.","The people have spoken. Thank you, people. Go home.","I'd like it noted that I did that. All of it."]));return}

@@ -102,7 +102,8 @@ const SCHED={
  MARCUS:(h,d)=>h<8?['in:marcus',4.4,1.6]:(d%3===0&&h>=9&&h<12)?['in:home',2.7,1.35]:h<16?null:(d%3===1&&h<17.5)?['out',16,-4.4]:h<18.5?['out',14.6,-13.4]:(bakeDay(d)&&h<22)?['out',19.7,-13.2]:h<24?['in:marcus',3.25,2.75]:['in:marcus',9.7,1.3],
  DEREK:()=>['out',VAN[0]-.9,VAN[1]+1.75], /* Derek is only ever in the van */
  RANGER:h=>h<11?['out',-22,-2.4]:h<17?['out',31,-8]:h<22?['out',-20,-13.4]:['in:ranger',9.7,1.3]};
-const asleep=(id,h)=>h>=24;
+const NIGHT={}; /* night-shift neighbors: NIGHT[id]=h=>awake */
+const asleep=(id,h)=>h>=24&&!(NIGHT[id]&&NIGHT[id](h));
 const atHome=id=>{const p=SCHED[id](hour(),S.day);return p};
 
 const LINES={
