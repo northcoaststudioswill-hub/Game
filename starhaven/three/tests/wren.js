@@ -36,7 +36,7 @@ const { chromium } = require('playwright'); const path = require('path');
   // the journal
   await ev(() => { SH.ui.menu(true); SH.menu.tab = 'journal'; SH.menu.render(); }); await page.waitForTimeout(300);
   { const r = await ev(() => ({ figs: document.querySelectorAll('.m-sketch figure img').length, head: [...document.querySelectorAll('#menu h4')].map(h => h.textContent).find(t => /SKETCHBOOK/.test(t)) }));
-    check('The journal shows her sketchbook', r.figs === 1 && /1 of 15/.test(r.head || ''), r); }
+    check('The journal shows her sketchbook', r.figs === 1 && /1 of 16/.test(r.head || ''), r); }
   await ev(() => document.querySelector('.m-sketch figure').click()); await page.waitForTimeout(300); if (out) await page.screenshot({ path: out + '/wren-journal.png' });
   check('A page opens up big, with her note', await ev(() => { const f = document.querySelector('.m-sketch figure.big'); return f && getComputedStyle(f.querySelector('p')).display !== 'none'; }));
   await ev(() => SH.ui.menu(false)); await page.waitForTimeout(300);

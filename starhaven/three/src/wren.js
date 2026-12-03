@@ -23,6 +23,7 @@
     ashyard: 'Somebody lived here. There\'s a cup still on the sill. I\'m not going to think about whose.',
     starhaven: 'A whole city that stays up all night on purpose. Lissa would never sleep again.',
     'starhaven:siege': 'The lamps are out. Starhaven never puts its lamps out.',
+    'starhaven:lamps': 'So quiet I can hear the glass ticking as it cools. I liked it better when it was screaming.',
     ring: 'Sand, posts, and a man who likes hitting things. I can work with that.',
     library: 'More books than Hollowmere has bricks. Father couldn\'t read. He\'d have stood here anyway, just to smell it.',
     roofs: 'Vesper moves like the shadows owe him money. Don\'t look down. Do not look down.',
@@ -52,7 +53,8 @@
   const ECHO = (F) => [].concat(
     F.painted === 'wood' ? ['I painted the winter wood for him. The cold never came out right. It never does.'] : F.painted === 'sisters' ? ['I gave him Nessa and Lissa, in paint. I hope he looks at them.'] : F.painted === 'dawn' ? ['I painted his home empty. I wanted him to see what I saw.'] : [],
     F.gave === 'father' ? ['There\'s a gap where Father\'s voice used to be. I keep reaching for it.'] : F.gave === 'paint' ? ['There was a fox on our wall. I know there was. I can\'t see it any more.'] : F.gave === 'nessa' ? ['Nessa laughing. I gave it away, and I can\'t even miss it properly.'] : [],
-    F.tether === 'hand' ? ['I took his hand, on the roof. I\'m still deciding what that meant.'] : F.tether === 'angry' ? ['I was angry on the roof. I\'m still angry. It\'s just quieter now.'] : F.tether === 'undo' ? ['I asked if it could be undone. I\'m not sure what I wanted him to say.'] : []);
+    F.tether === 'hand' ? ['I took his hand, on the roof. I\'m still deciding what that meant.'] : F.tether === 'angry' ? ['I was angry on the roof. I\'m still angry. It\'s just quieter now.'] : F.tether === 'undo' ? ['I asked if it could be undone. I\'m not sure what I wanted him to say.'] : [],
+    F.king === 'defy' ? ['I told a king I\'d paint him out of the world. I\'d better learn how.'] : F.king === 'ask' ? ['His own page. He wants to read his own page. Why does that frighten me more than the glass?'] : F.king === 'silent' ? ['I didn\'t give him one word. He knew about the seeds anyway.'] : []);
   const COLD = { hollowmere: 1, road: 1, wood: 1, umbra: 1, wall: 1 };
 
   // ---------------------------------------------------------------- what she wrote under each drawing
@@ -65,6 +67,7 @@
     ashyard: ['THE ASH YARD', 'A yard full of ash and a sky full of glass. Someone hung washing out here once. I drew the line where it was.'],
     starhaven: ['STARHAVEN', 'The city at night, which is always. I gave every window a light, because every window has one. At home I\'d have had to choose.'],
     'starhaven:siege': ['THE NIGHT OF GLASS', 'I drew it burning so I\'d remember I was here when it did. And who put it out.'],
+    'starhaven:lamps': ['THE DARK ROAD', 'Every lamp out, and glass where the lamps should be. I drew them lit anyway. It\'s a bad habit, and I\'m keeping it.'],
     ring: ['THE TRAINING RING', 'Garrick asked what I was drawing. I said: you, losing. He laughed so hard he had to sit down on the fence.'],
     library: ['THE LIBRARY', 'Three floors of books. I drew the spines with no titles; I can\'t read most of them yet. I will.'],
     roofs: ['THE ROOFTOPS', 'Drawn sitting on a chimney pot with Vesper pretending not to watch. The pigeons are his. He says they aren\'t.'],
@@ -79,6 +82,7 @@
   // the place she is in, as the pages and thoughts know it
   Wr.placeKey = function () {
     const p = A().player; if (!p) return null; const ar = S.world.areaAt(p.pos.x, p.pos.z); if (!ar) return null;
+    if (ar.id === 'starhaven' && S.story && S.story.step === 'lamps' && S.star.lamps.some(l => !l.lit)) return 'starhaven:lamps';
     return ar.id === 'starhaven' && S.siege && S.siege.active ? 'starhaven:siege' : ar.id;
   };
 

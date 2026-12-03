@@ -1026,14 +1026,22 @@
     t.done = true; const X = S.star.SX, H = S.star.height, W = S.star.WALL;
     S.ui.cine(true); S.cam.move(v3(X + 2, H(X, 44) + 2.2, 43), v3(X, H(X, 50) + 3.2, W.z), v3(X + 1, H(X, 44) + 2.4, 44.5), v3(X, H(X, 50) + 3.2, W.z), 3, 50);
     await lines([['narr', 'In the plaster, if you look closely enough, there are marks where the old stars were. Mirelle brings a pot of the Dusk House\'s blue. Somebody brings a ladder.']]);
-    const order = await muralInWorld(); F.mural = order.join('');
+    const order = await muralInWorld(); F.mural = order.join(''); drawMural(order);
+    if (S.star.ash) S.star.ash.visible = false; S.audio.sfx('stair');
+    return paintWallAfter();
+  }
+  // the wall with her sky on it (in the order she set the stars; in any later part, as it was left)
+  function drawMural(order) {
+    if (!order || !order.length) order = (F.mural ? String(F.mural).split('').map(Number) : CONST.map((_, i) => i)).filter(i => CONST[i]);
     const m = S.star.mural, g = m.ctx, Wd = m.canvas.width, Ht = m.canvas.height;   // the wall takes the painting
     const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, '#141a4a'); gr.addColorStop(1, '#3a2a6a'); g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
     g.fillStyle = 'rgba(255,255,255,0.75)'; for (let k = 0; k < 90; k++) { g.beginPath(); g.arc((k * 131) % Wd, (k * 71) % Ht, (k % 3) * 0.5 + 0.4, 0, 6.3); g.fill(); }
     g.strokeStyle = 'rgba(255,240,200,0.8)'; g.lineWidth = 2.5; g.beginPath(); order.forEach((i, k) => { const [x, y] = CONST[i]; k ? g.lineTo(x * Wd, y * Ht) : g.moveTo(x * Wd, y * Ht); }); g.stroke();
     g.save(); g.shadowColor = '#ffe8a0'; g.shadowBlur = 18; g.fillStyle = '#fff8d8'; CONST.forEach(([x, y]) => { g.beginPath(); g.arc(x * Wd, y * Ht, 6, 0, 6.3); g.fill(); }); g.restore();
-    m.tex.needsUpdate = true; S.star.wallGlow();
-    if (S.star.ash) S.star.ash.visible = false; S.audio.sfx('stair');
+    m.tex.needsUpdate = true; if (!St.wallGlowOn) { St.wallGlowOn = 1; S.star.wallGlow(); }
+  }
+  async function paintWallAfter() {
+    const X = S.star.SX, H = S.star.height, W = S.star.WALL;
     // the people of the road come up to the square to see it
     [['dusk1', -3.2, 41.5], ['dusk2', -1.2, 40.6], ['dusk3', 1.4, 40.8], ['dusk4', 3.0, 42.2], ['mirelle', 4.4, 43.6]].forEach(([id, dx, z]) => { const n = A().npcs.find(q => q.id === id); if (n) { n.pos.set(X + dx, 0, z); n.yaw = 0; n.fixed = true; n.fig.anim.storyExpr = 'joy'; } });
     await lines([['narr', 'When the last star goes on, the ash stops falling. Not slowly. All at once, as if someone had remembered to close a door.'],
@@ -1647,7 +1655,7 @@
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
     // the city lit: every lamp, every window, the ash gone out of the air
-    for (const l of S.star.lamps) S.star.light(l); if (S.star.ash) S.star.ash.visible = false; S.star.hubDressing && S.star.hubDressing();
+    for (const l of S.star.lamps) S.star.light(l); if (S.star.ash) S.star.ash.visible = false; S.star.hubDressing && S.star.hubDressing(); drawMural();
     St.forceHour = H.hour; S.gfx.setHour(H.hour); St.hourNow = H.hour; St.hourK = 1; St.seen.starhaven = 1;
     // the doors, each with its name over it; the one she is wanted at, marked
     const idx = ORDER2.indexOf(hb.next);
@@ -2425,7 +2433,7 @@
     const cp = cpFor('siege') || {};
     for (const f of Sg.fires) { if ((cp.fires || []).includes(f.id)) { f.out = true; f.k = 0; } else St.things.push({ id: 'sg-' + f.id, x: f.spot.x, z: f.spot.z, r: 2.6, label: 'PAINT rain over the fire', fn: () => douseFire(f) }); }
     Sg.cocoons = []; Sg.COCOONS.forEach((c, i) => { if ((cp.folk || []).includes(c.id)) { const n = place(c.id, c.look, SQUARE[i][0], SQUARE[i][1], Math.PI); n.over = c.over; n.fixed = false; n.talk = siegeFolkTalk; n.talkR = 2.2; } else Sg.addCocoon(c); });
-    S.gfx.setHour('siege'); St.hourNow = 'siege'; St.hourK = 1; St.seen.starhaven = 1;
+    drawMural(); S.gfx.setHour('siege'); St.hourNow = 'siege'; St.hourK = 1; St.seen.starhaven = 1;
     if (cp.herald) { p.pos.set(X, 0, -22); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.01); await S.ui.fade(false); S.ui.area('THE NORTH GATE', 'Back where you left off'); F.heraldCome = 1; Sg.active = true; await heraldComes(true); return; }
     if (!cp.fires && !cp.folk) await S.ui.page('CHAPTER 4 · THE NIGHT OF GLASS', null, 'They came home a day ahead of the glass, and it was not enough. It came down on Starhaven out of a clear sky, an hour after dark, the way hail comes. The Five are on the walls. The Lamp Road is hers.');
     p.pos.set(X, 0, 43.2); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; S.cam.snapBehind();
@@ -2524,7 +2532,7 @@
     for (const f of Sg.fires) { f.out = true; f.k = 0; } if (S.star.ash) S.star.ash.visible = false;
     const cp = cpFor('lamps') || {}, lit = cp.lit || [];
     S.star.lamps.forEach((l, i) => { if (lit.includes(i)) { S.star.unlight(l); S.star.light(l); } else S.star.unlight(l); });
-    Lp.clearWall(); Lp.build(lit); for (const i of lit) Lp.wake(i, true);
+    drawMural(); Lp.clearWall(); Lp.build(lit); for (const i of lit) Lp.wake(i, true);
     St.things = St.things.filter(t => !/^(door-|sg-|lp-)/.test(t.id || ''));
     const place = (id, look, lx, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, patrol: null, talk: null, lvl: null, yFix: null, follow: false }); n.pos.set(X + lx, S.world.height(X + lx, z), z); n.yaw = yaw; n.home = yaw; return n; };
     place('mirelle', 'mirelle', -2.6, 41.4, 0.5).talk = lampsTalk; S.ui.NAMES.mirelle = 'Mirelle';
@@ -2568,7 +2576,7 @@
     const sd = -Math.sign(lamp.lx), gy = lamp.g.position.y, head = v3(lamp.x, gy + 3.95, lamp.z);
     p.yaw = Math.atan2(lamp.x - p.pos.x, lamp.z - p.pos.z); S.ui.cine(true); S.siege.clearRain();
     p.pos.set(lamp.x + sd * 1.5, S.world.height(lamp.x + sd * 1.5, lamp.z + 0.5), lamp.z + 0.5); p.yaw = Math.atan2(lamp.x - p.pos.x, lamp.z - p.pos.z);
-    S.cam.move(v3(lamp.x + sd * 4.4, gy + 1.0, lamp.z + 6.2), v3(lamp.x + sd * 0.5, gy + 2.5, lamp.z), v3(lamp.x + sd * 3.8, gy + 1.2, lamp.z + 5.2), v3(lamp.x + sd * 0.4, gy + 2.7, lamp.z), 3.2, 52);
+    S.cam.move(v3(lamp.x + sd * 3.6, gy + 1.3, lamp.z + 4.4), v3(lamp.x + sd * 0.6, gy + 2.3, lamp.z), v3(lamp.x + sd * 3.0, gy + 1.5, lamp.z + 3.6), v3(lamp.x + sd * 0.5, gy + 2.6, lamp.z), 3.2, 54);
     p.fig.anim.storyExpr = 'focus'; p.fig.anim.idleAct = 'frame';
     for (let k = 0; k < 16; k++) { const f = k / 15, from = v3(p.pos.x, p.pos.y + 1.5, p.pos.z), at = from.clone().lerp(head, f); at.x += Math.sin(f * 9) * 0.25 * (1 - f); at.y += Math.sin(f * Math.PI) * 0.5; S.fx.mote(at, k % 3 ? '#ffd890' : '#ffffff', 0.09, 0.7); if (k % 4 === 0) S.audio.sfx('word'); await wait(0.07); }
     p.ink = Math.max(0, (p.ink || 0) - 1); S.ui.wings(); S.star.light(lamp); Lp.wake(i); p.fig.anim.idleAct = null; p.fig.anim.storyExpr = null;
@@ -2635,7 +2643,7 @@
       ['wren', F.king === 'ask' ? 'He wants the text to read his own page. That\'s what he said. His own page.' : F.king === 'defy' ? 'I told him what I\'d do. I meant it. I don\'t know how to do it.' : 'I didn\'t give him a word. He already had everything he wanted from me.', F.king === 'defy' ? 'fierce' : 'sad'],
       ['caelum', 'The half stays here. Iris and Garrick can hold a city that has its lamps back. And we go Below. Tonight.', 'fierce'],
       ['wren', 'We?', 'ask'], ['caelum', 'You have paid my debt on this road twice, lamp by lamp, in front of everyone I answer to. Did you think I would let you walk home alone?', 'smile'],
-      ['mirelle', 'Go on, painter. I\'ll keep them lit. Every one, every night, till you\'re back to see it.', 'smile'],
+      ['mirelle', F.muralName === 'Lamplighter' ? 'You named those stars the Lamplighter, once, to be kind to me. It was you all along. Go on. I\'ll keep them lit till you\'re back.' : 'Go on, painter. I\'ll keep them lit. Every one, every night, till you\'re back to see it.', 'smile'],
       ['wren', 'I told Lissa maybe in spring. I\'m going to be early.', 'fierce']]);
     await partDone('THE LAMPLIGHTER'); S.ui.cine(false); await S.ui.fade(true);
     await S.ui.page('THE LAMPLIGHTER', null, 'Four lamps relit by hand, and the Lamp Road gold from the gate to the square. The Iron King has looked at her out of her own wall and named his price: the half, for Hollowmere. Three days. Chapter 4 is done. Next: the Stair again, going down, and the glass ahead of them on the mountain.');

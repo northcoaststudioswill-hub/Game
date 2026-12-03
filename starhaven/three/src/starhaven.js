@@ -270,15 +270,23 @@
     for (let k = 0; k < 2; k++) { const [look, over] = folk[(li + k) % 3], sd = k ? 1 : -1, hz = L[1] + (k ? 4 : -3), door = SX + sd * 5.2;
       const n = S.actors.addNpc('woke' + li + k, look, SX + sd * 5.2, hz, sd > 0 ? -Math.PI / 2 : Math.PI / 2, { over, talk: null }); n.walkTo = { x: SX + sd * (2.2 + k * 0.6), z: hz + 0.5 }; n.walkSpeed = 1.1; n.fig.anim.storyExpr = 'joy'; }
   };
+  // the pool of light a lit lamp lays on the cobbles (tilted to the road, which climbs)
+  let poolTex = null;
+  function pool(lamp) {
+    if (lamp.pool) return lamp.pool;
+    if (!poolTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, 'rgba(255,214,140,0.85)'); g.addColorStop(0.35, 'rgba(255,196,120,0.38)'); g.addColorStop(1, 'rgba(255,180,100,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); poolTex = new THREE.CanvasTexture(c); poolTex.colorSpace = THREE.SRGBColorSpace; }
+    const px = lamp.x - Math.sign(lamp.lx) * 1.1, m = new THREE.Mesh(new THREE.CircleGeometry(4.4, 28), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.rotation.x = -Math.PI / 2 - Math.atan((St.height(px, lamp.z + 1.5) - St.height(px, lamp.z - 1.5)) / 3); m.position.set(px, St.height(px, lamp.z) + 0.07, lamp.z); m.renderOrder = 2; S.gfx.scene.add(m); lamp.pool = m; return m;
+  }
   St.light = function (lamp) {
-    if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   /* the houses near it wake */ lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
+    if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   /* the houses near it wake */ lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0; pool(lamp).visible = true;
     S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
     S.fx.shockwave(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), '#ffd890', 3, 0.7, true); S.fx.shockwave(V(lamp.x, lamp.g.position.y + 0.1, lamp.z), '#ffcf8a', 9, 1.4);   // light rolling out down the street
   };
   // a lamp put out again (the Night of Glass): its glass dull, the windows round it dark
   St.unlight = function (lamp) {
     lamp.lit = false; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.mat('#23233c', { flat: true });
-    lamp.glass.material = S.gfx.mat('#2c2a44', { flat: true }); lamp.glow.material.opacity = 0;
+    lamp.glass.material = S.gfx.mat('#2c2a44', { flat: true }); lamp.glow.material.opacity = 0; if (lamp.pool) lamp.pool.visible = false;
   };
   // a cat: a round body, a head with two ears, a tail that never stops
   function cat(col) {

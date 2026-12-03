@@ -184,7 +184,7 @@ inside it) and works offline.
 - **Her sketchbook.** The back half of Nessa's debt ledger, torn off along the spine. Stand still somewhere she has
   not drawn and SKETCH the view is offered (never over anything else there is to do): she takes out the book and
   draws what is in front of her, which comes out as a page of pencil and pale wash with what she wrote under it.
-  Fifteen places, one page each (the Night of Glass is a page of its own); every third page wakes a spark. The
+  Sixteen places, one page each (the Night of Glass and the dark road after it are pages of their own); every third page wakes a spark. The
   journal keeps the book; tap a page to see it large with her note.
 
 ## The interface
