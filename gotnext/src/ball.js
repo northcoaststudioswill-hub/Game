@@ -230,6 +230,7 @@ function startShot(p, src, floater, opt) {
   if (MT.needClear && MT.off === p.team) { fb(p, 'TAKE IT BACK past the arc!', '#ff8a1f'); if (p.user) firstTip('back', 'TAKE IT BACK', 'Street rule: after a miss, a block or a steal, the new team has to take the ball out past the three-point arc before it can score. Dribble or pass it out, then attack.'); return false; }
   opt = opt || {}; const d = dHoop(p), sp0 = Math.hypot(p.vx, p.vz);
   if (!floater && !opt.fade && p.user && ((p.lastMv && /stepback|moonwalk|snatch/.test(p.lastMv.id) && MT.time - p.lastMv.at < 0.45) || (p.mv && /stepback|moonwalk|snatch/.test(p.mv.mv.id) && MT.time - (p.comboT || -9) < 0.9))) { opt = Object.assign({}, opt, { fade: true, jumper: true }); p.stepJ = true; } else p.stepJ = false;      /* off a step-back: the step-back jumper (leaning away from the room you made) */
+  if (!floater && !opt.hopped && !opt.fade && !opt.side && !opt.jumper && !MT.arcade && finishRunner(p, d, sp0, src)) { floater = true; floatTxt(p, 'RUNNER', '#7de3ff'); }      /* (0.46) driving at a big who is waiting at the rim: float it from here */
   if (!floater && !opt.hopped && !opt.fade && !opt.side && !opt.jumper && (d < 2.0 || (d < finishRange(p) && sp0 > 2.2 && (p.vx * -p.x + p.vz * -p.z) > 0 && src !== 'ai'))) return startFinish(p, p.user ? euroOf(p) : 0);
   // the move stick picks the jumper: away from the rim fades, sideways from a stand side-steps, let go on a drive hops
   let fade = opt.fade ? 1 : 0, side = opt.side || 0;
@@ -340,7 +341,7 @@ function startFake(p) {
     }
     p.live = 'dead'; floatTxt(p, 'PICKED UP', '#f2c14e');
   }
-  p.st = 'fake'; p.t = 0; p.y = 0; sfxM('whoosh');
+  p.st = 'fake'; p.t = 0; p.y = 0; p.fakeAt = MT.time; sfxM('whoosh');
   let o = null, od = 2.4; for (const q of MT.P) { if (q.team === p.team || q.st !== 'free') continue; const d = dist(q, p); if (d < od) { od = d; o = q; } }
   if (o && !o.user && Math.random() < clamp(0.3 + (1 - o.aiLvl) * 0.3 - nAtt(o, 'perd') * 0.22 + nAtt(p, 'iq') * 0.15, 0.08, 0.7) * (o.ai.bitAt && MT.time - o.ai.bitAt < 6 ? 0.3 : 1)) { o.ai.bitAt = MT.time; startJump(o); o.ai.react = 0.9; floatTxt(o, 'BIT ON IT', '#f2c14e'); addBrav(p, 0.06); }
 }
@@ -449,8 +450,8 @@ function startFinish(p, euro, forceDunk, y0, opt) {
   if (type === 'layup' && !read && !opt.kind && !opt.hopped && !euro && !rev && (kind === 'lay' || kind === 'scoop' || kind === 'power' || kind === 'quick' || (!cont && kind === 'finger'))) { const r = Math.random();
     if (p.user) {      // your own finishes come out of a pool, never the same one twice running
       const LP = pk(p, 'laypk'), L = cont ? LP.cont.filter(k => sp > 3 || (k !== 'spin' && k !== 'quick')) : LP.open;
-      kind = L[poolNext(p, (cont ? 'layC' : 'layO') + L.length, L.length)]; }
-    else if (r < (cont ? 0.6 : 0.3)) { const LP = pk(p, 'laypk'), L = cont ? LP.cont.filter(k => sp > 3 || (k !== 'spin' && k !== 'quick')) : LP.open; kind = L[poolNext(p, (cont ? 'layC' : 'layO') + L.length, L.length)]; } }
+      kind = L[poolNext(p, (cont ? 'layC' : 'layO') + L.length, L.length)]; const rd = finishRead(p, thr, sp, d); if (rd) { kind = rd; read = 'read'; } }
+    else { const rd = finishRead(p, thr, sp, d); if (rd) { kind = rd; read = 'read'; } else if (r < (cont ? 0.6 : 0.3)) { const LP = pk(p, 'laypk'), L = cont ? LP.cont.filter(k => sp > 3 || (k !== 'spin' && k !== 'quick')) : LP.open; kind = L[poolNext(p, (cont ? 'layC' : 'layO') + L.length, L.length)]; } } }
   let style = type !== 'dunk' ? p.b.moves.dunk : opt.style || style0 || (rev ? 'reverse' : p.b.moves.dunk);
   // the basic package is not one dunk: off the run it is one hand, cocked back if he can get up; standing or in traffic, two hands
   if (type === 'dunk' && !opt.style && !style0 && !rev) {      // the dunk comes out of the package he wears, by the situation; his signature dunk (if he equipped one) joins the rotation off a clear run
@@ -466,6 +467,7 @@ function startFinish(p, euro, forceDunk, y0, opt) {
   if (euro && thr && thr.s > 0.25) { f.euroBad = euro !== (thr.lat > 0 ? -1 : 1); if (p.user && f.euroBad) floatTxt(p, 'EURO · INTO HIM', '#ff8a1f'); }      /* the step has to go away from the shot-blocker */
   if (kind === 'quick') f.dur = Math.max(0.4, f.dur - 0.1); if (kind === 'spin') { f.dur += 0.1; f.spin = 1; } if (kind === 'under') f.dur += 0.12; if (kind === 'over') f.dur += 0.04;
   if (p.user && !read && (kind === 'under' || kind === 'over' || kind === 'spin' || kind === 'quick')) floatTxt(p, { under: 'UP AND UNDER', over: 'OVER THE TOP', spin: '360 LAYUP', quick: 'WRONG FOOT' }[kind], '#7de3ff');
+  if (read === 'read') { f.read = kind; if (p.user || Math.random() < 0.35) floatTxt(p, FIN_READ[kind] || 'READ IT', '#7de3ff'); if (kind === 'under' && p.fakeAt !== undefined && MT.time - p.fakeAt < 1.2) f.uu = true; }      /* (0.46) he read it */
   // the off hand: on the left side of the rim (as you face it) a one-hander goes up with the left, away from the help
   if (type === 'layup' && (kind === 'lay' || kind === 'finger' || kind === 'scoop' || kind === 'quick' || kind === 'over') && !euro) {      // which hand: the left on the left side; down the middle, the one away from the nearest man
     const nd = near[0] && near[1] < 1.8 ? near[0] : null; if (p.x < -0.5 || (Math.abs(p.x) <= 0.5 && nd && nd.x > p.x + 0.15)) { f.lh = true; f.bh = 'L'; } }
@@ -483,7 +485,7 @@ function startFinish(p, euro, forceDunk, y0, opt) {
 }
 function resolveFinish(p) {
   const f = p.finish, B = MT.B; f.done = true; if (B.holder !== p) return; (p.tend || (p.tend = { three: 0, mid: 0, close: 0, drive: 0 })).drive++;
-  let c = 0; const soft = (f.euro ? (f.euroBad ? 1.05 : 0.6) : 1) * (f.kind === 'quick' ? 0.78 : f.kind === 'spin' ? 0.66 : f.kind === 'under' ? 0.64 : f.kind === 'over' ? 0.72 : 1) * (f.oop ? 0.6 : 1) * (f.hopped ? 0.78 : 1) * (f.kind === 'scoop' ? 0.8 : f.kind === 'hang' ? 0.6 : f.kind === 'switch' ? 0.7 : f.kind === 'reverse' || f.style === 'reverse' && f.type === 'dunk' ? 0.75 : 1) * (f.style === 'contact' && f.type === 'dunk' ? 0.45 : 1);
+  let c = 0; const soft = (f.euro ? (f.euroBad ? 1.05 : 0.6) : 1) * (f.uu ? 0.55 : 1) * (f.kind === 'quick' ? 0.78 : f.kind === 'spin' ? 0.66 : f.kind === 'under' ? 0.64 : f.kind === 'over' ? 0.72 : 1) * (f.oop ? 0.6 : 1) * (f.hopped ? 0.78 : 1) * (f.kind === 'scoop' ? 0.8 : f.kind === 'hang' ? 0.6 : f.kind === 'switch' ? 0.7 : f.kind === 'reverse' || f.style === 'reverse' && f.type === 'dunk' ? 0.75 : 1) * (f.style === 'contact' && f.type === 'dunk' ? 0.45 : 1);
   if (f.contact) c = Math.max(c, f.contact * 0.55);           /* got hit in the air and lost the line */
   for (const o of MT.P) { if (o.team === p.team || o.st === 'stagger') continue; const d = dist(o, p); if (d > 1.9) continue; c = Math.max(c, (1 - d / 1.9) * (0.5 + 0.5 * nAtt(o, 'intd')) * (o.st === 'jump' ? 1 : 0.55)); }
   const fs = clamp((att(p, f.type === 'dunk' ? 'dunk' : 'layup') - 70) / 29, 0, 1);       /* finishing skill above 70 */
@@ -515,9 +517,10 @@ function resolveFinish(p) {
   }
   const kAdj = { under: -0.04, over: -0.03, quick: -0.03, spin: -0.05, finger: -0.03, scoop: -0.03, reverse: -0.02, power: -0.04 + nAtt(p, 'str') * 0.1, euro: 0, lay: 0.02, hang: -0.02, switch: -0.01 }[f.kind] || 0;
   const prob = 0.46 + nAtt(p, 'layup') * 0.44 + 0.03 * bt(p, 'softmoney') + put + kAdj + px(p, 'fin') + px(p, 'close') + (f.postFin || 0) - c * (f.kind === 'power' ? 0.45 : 0.6) + (p.fire ? 0.3 : 0);
-  const lk = Math.random() < prob; if (typeof vipFin === 'function') vipFin(p, f.kind || 'lay', lk, c);
+  const glass = finishGlass(p, f);      /* (0.46) from the angles it kisses off the glass, a touch more reliable */
+  const lk = Math.random() < prob + (glass ? 0.025 : 0); if (typeof vipFin === 'function') vipFin(p, f.kind || 'lay', lk, c);
   handPos(p.rig, f.bh || 'R', B.pos); launch(p, lk, pts, false, 1, 'close'); B.cx = c; if (f.foulBy) B.foulBy = f.foulBy; B.T = 0.32; B.vel.set(-B.pos.x / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, -B.pos.z / B.T);
-  if (!B.make) { B.vel.x += rnd(-0.6, 0.6); B.vel.z += rnd(0.2, 0.8); }
+  if (glass) bankPath(); else if (!B.make) { B.vel.x += rnd(-0.6, 0.6); B.vel.z += rnd(0.2, 0.8); }
 }
 function startMove(p, slot, dx, dz) {
   if (p.moveCool > 0 || p.stam < 6) return;
@@ -1821,4 +1824,35 @@ function carryBall(P, S, L, ub, w, c) {
   if (c.twist) { P.chest[1] -= (S.chest[1] - L.chest[1]) * ub * c.twist; P.spine[1] -= (S.spine[1] - L.spine[1]) * ub * c.twist; }
   if (c.rock) { P.spine[2] -= (S.spine[2] - L.spine[2]) * ub * c.rock; P.chest[2] -= (S.chest[2] - L.chest[2]) * ub * c.rock; }
   if (c.bob && S.y !== undefined && L.y !== undefined) P.y -= (S.y - L.y) * w * c.bob;
+}
+
+// ---------- (0.46) the finish read: what the defense gives you ----------
+// a good finisher picks the finish from what is in front of him; a weak one mostly throws up his usual
+const FIN_READ = { under: 'UP AND UNDER', over: 'OVER THE TOP', hang: 'HUNG AND WAITED', switch: 'SWITCHED HANDS', quick: 'GOT IT UP EARLY', finger: 'FINGER ROLL', scoop: 'SCOOP' };
+function finishRead(p, thr, sp, d) {
+  const M_ = MT, fq = att(p, 'layup'); if (M_.arcade || Math.random() > 0.3 + nAtt(p, 'layup') * 0.55 + nAtt(p, 'iq') * 0.1) return null;
+  let air = null, chase = null; const hv = Math.hypot(p.vx || 0, p.vz || 0);
+  for (const o of M_.P) { if (o.team === p.team || o.st === 'stagger') continue; const dd = dist(o, p); if (dd > 2.0) continue;
+    if (o.st === 'jump' && o.y > 0.12) air = o;
+    if (hv > 2.5 && dd < 1.7 && ((o.x - p.x) * p.vx + (o.z - p.z) * p.vz) / hv < -0.3 && Math.hypot(o.vx || 0, o.vz || 0) > 2.5) chase = o; }
+  const bit = M_.P.some(o => o.team !== p.team && o.ai && o.ai.bitAt !== undefined && M_.time - o.ai.bitAt < 1.2 && dist(o, p) < 2.2);
+  if (air || (bit && p.fakeAt !== undefined && M_.time - p.fakeAt < 1.2)) return 'under';      // he left his feet: go under him
+  if (chase && !(thr && thr.s > 0.45)) return sp > 3 ? 'quick' : 'finger';      // someone on your hip: get it up before he gets there
+  if (thr && thr.s > 0.3) {
+    if (Math.abs(thr.lat) < 0.6) return d > 1.6 && fq >= 60 ? 'over' : fq >= 70 ? 'hang' : 'scoop';      // a man waiting at the rim: over the top from out, wait him out up close
+    return fq >= 65 ? 'switch' : 'scoop';      // help from the side: switch hands away from it
+  }
+  { const l = dHoop(p) || 1, ux = -p.x / l, uz = -p.z / l; for (const o of M_.P) { if (o.team === p.team || o.st === 'stagger') continue; const rx = o.x - p.x, rz = o.z - p.z, al = rx * ux + rz * uz, lt = rx * -uz + rz * ux; if (al > 0 && al < l + 0.5 && Math.abs(lt) > 0.5 && Math.abs(lt) < 1.5 && Math.hypot(rx, rz) < 1.8) return fq >= 65 ? 'switch' : 'scoop'; } }      /* help coming from the side, not waiting at the rim */
+  return null;
+}
+// off the glass from the angles (about 30 to 70 degrees off the middle, close in)
+function finishGlass(p, f) {
+  if (f.type !== 'layup' || f.oop || MT.arcade) return false; const k = f.kind || 'lay'; if (!/^(lay|finger|quick|scoop|hang|power|under|switch|euro)$/.test(k)) return false;
+  const d = dHoop(p), ang = Math.atan2(Math.abs(p.x), Math.max(p.z, 0.01)); return d > 0.8 && d < 2.6 && ang > 0.5 && ang < 1.22 && Math.random() < 0.6;
+}
+// a runner: on the move at mid range with a big at the rim, a decent touch takes the floater instead of going into him
+function finishRunner(p, d, sp, src) {
+  if (d < 2.1 || d > 4.3 || sp < 2.4 || (p.vx * -p.x + p.vz * -p.z) <= 0 || att(p, 'close') < 55 || p.live === 'dead') return false;
+  const thr = rimThreat(p); if (!thr || thr.s < (p.user ? 0.45 : 0.35) || thr.along < 1.0) return false;
+  return p.user ? true : Math.random() < 0.55;
 }
