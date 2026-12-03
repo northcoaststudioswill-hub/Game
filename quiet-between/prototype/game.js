@@ -606,7 +606,11 @@ function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new T
 const ROOMS = OX ? {
   airlock: { x0: -2.2, x1: 2.2, z0: -4, z1: 0, h: 3.0, strip: 'cold', name: 'Dorsal airlock' },
   c1: { x0: -1.3, x1: 1.3, z0: -12, z1: -4, h: 2.8, corr: true },
-  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 } },
+  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 }, holes: { x0: [{ a0: -18.3, a1: -16.7 }] } },
+  // the galley, off hold one: where the hijackers are keeping the Ox's crew
+  galley: { x0: -13, x1: -7, z0: -20.5, z1: -14.5, h: 3, strip: 'amber', name: 'Galley', holes: { x1: [{ a0: -18.3, a1: -16.7 }] } },
+  // the Ox's back, outside: the long way round when the way aft is welded shut (not joined to the inside: she goes out by the EVA lock)
+  hull: { x0: 40, x1: 48, z0: -62, z1: -22, h: 40, open: true, floor: 'wall' },
   c2: { x0: -1.3, x1: 1.3, z0: -30, z1: -24, h: 2.8, corr: true },
   hold2: { x0: -6.5, x1: 6.5, z0: -42, z1: -30, h: 5.2, strip: 'amber', name: 'Ore hold two' },
   c3: { x0: -1.3, x1: 1.3, z0: -46, z1: -42, h: 2.8, corr: true },
@@ -703,6 +707,7 @@ const ROOMS = OX ? {
 };
 const WALK = Object.values(ROOMS).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
 if (TG) WALK.push({ x0: -6.6, x1: -4.4, z0: -11.8, z1: -10.2, h: 2.4 }); // the hold's side door
+if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -18.3, z1: -16.7, h: 2.6 }); // hold one to the galley
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
 function inWalk(x, z, r) {
   let ok = false;
@@ -837,6 +842,18 @@ function makeDoor(id, z, open = false, mesh = M.dark) {
 }
 if (OX) { makeDoor('lock', -4.15); /* the airlock's inner hatch: it cycles open when the briefing ends */ makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
 function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
+// the galley's door: a slab in hold one's side wall that rises when the hijackers inside come out
+const galleyDoor = OX ? (() => { const g = new THREE.Group(); g.position.set(-7, 0, -17.5); level.add(g); const slab = box(.25, 2.6, 1.6, M.dark, 0, 1.3, 0, g); box(.27, .25, 1.6, M.hazard, 0, .4, 0, g, .5);
+  const b = { x0: -7.3, x1: -6.7, z0: -18.3, z1: -16.7, on: true }; blockers.push(b); return { open: false, slab, b, set(o) { this.open = o; b.on = !o; this.ty = o ? 2.5 : 0; SFX.door(); }, ty: 0 }; })() : null;
+// the hull: plating, ribs, masts, running lights, a long handrail to the aft lock
+if (OX) { const hullM = mat(TEX.hull || TEX.wall, 0x8b8f93, .7, .5);
+  for (let z = -24; z > -61; z -= 3.2) { box(9.2, .22, .4, M.beam, 44, .11, z, level); }
+  for (const x of [39.6, 48.4]) { for (let z = -23; z > -62; z -= 2.4) box(.08, 1, .08, M.beam, x, .5, z, level); box(.06, .06, 40, M.stripAmber, x, 1, -42, level); }
+  for (const [x, z, h] of [[41, -30, 5], [47, -44, 7], [40.6, -55, 4]]) { box(.25, h, .25, M.beam, x, h / 2, z, level); box(1.4, .08, .08, M.beam, x, h - .3, z, level); }
+  for (const z of [-26, -38, -50]) { const l = box(.25, .25, .25, M.stripRed, 44, .3, z, level); l.userData.blink = true; }
+  box(2.4, 2.4, .5, M.dark, 44, 1.2, -23, level); box(1.4, 2, .1, M.stripCold, 44, 1, -22.7, level); // the lock she comes out of
+  box(2.4, 2.4, .5, M.dark, 44, 1.2, -61.2, level); box(1.4, 2, .1, M.stripCold, 44, 1, -61.5, level); // the aft lock
+  blockers.push({ x0: 42.8, x1: 45.2, z0: -23.3, z1: -22.6 }, { x0: 42.8, x1: 45.2, z0: -61.5, z1: -60.9 }); }
 // pressure-door panel
 if (OX) { box(.25, .5, .35, M.dark, 1.15, 1.3, -25.6, level); box(.05, .3, .22, M.screen, 1.02, 1.32, -25.6, level); }
 
@@ -1852,7 +1869,15 @@ enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, 
     hint(`${KEY.atk} strikes · tap it again to chain`, 6);
     after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 9000); },
   clear() { say(countLine(this.c0, G.count), 'Hands. Clip. Breath. My father checked his line every morning for thirty years. The one morning it mattered, it had been signed off by somebody else.', L('LEDGER', 'Hatch is welded.'), L('QUILL', 'I\'ve got the cutter. Let me, Ledger.'), L('LEDGER', '...Let the boy.'));
-    after(() => { setDoor('hatch1', true); objective('Push aft'); say(L('QUILL', 'Through. First weld I\'ve cut that wasn\'t a test piece.')); }, 5000); } });
+    after(weldStart, 9000); } });
+// Quill cuts the welded hatch; the hijackers in the galley come out to stop him
+enc.weld = E({ id: 'weld', trigger: () => G.weld && G.weld.p > .16, cp: { x: 0, z: -20 },
+  spawn() { spawnEnemy('bruiser', -10.5, -16.2).wake = .2; spawnEnemy('bruiser', -11.2, -18.6).wake = .7; spawnEnemy('bruiser', -9.4, -19.2).wake = 1.3; },
+  start() { galleyDoor.set(true); objective('Cover Quill while he cuts');
+    say(L('HIJACKER!', 'The kid\'s cutting the hatch! Stop him!'), L('QUILL', 'Commander!'), L('TENDER', 'Keep cutting. I\'ve got your back.'));
+    hint(`They're going for Quill · put yourself between them`, 5); },
+  clear() { say(countLine(this.c0, G.count), 'The galley door is open. Somebody in there is crying. Not a rigger.', L('QUILL', 'Still cutting, Commander. Go.'));
+    objective('The galley · the Ox\'s crew'); } });
 enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2, cp: { x: 0, z: -23 },
   spawn() { spawnEnemy('bruiser', 0, -32).wake = 0; spawnEnemy('bruiser', -.6, -34.5).wake = .5; spawnEnemy('bruiser', .6, -36).wake = 1.2; },
   start() { objective('Hold the pressure door');
@@ -1865,7 +1890,7 @@ enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2,
     let opened = false; const open = () => { if (opened) return; opened = true; G.quillTalked = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
     after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.'),
       L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
-enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done && G.quillTalked, // Quill gets his last talk before hold two, wherever she finished the door fight cp: { x: 0, z: -28.5 },
+enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done && G.quillTalked, cp: { x: 0, z: -28.5 }, // Quill gets his last talk before hold two, wherever she finished the door fight,
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
     objective('Clear ore hold two');
@@ -1875,7 +1900,15 @@ enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done &&
   },
   clear() { say(countLine(this.c0, G.count), 'Quill is on the floor by the hatch. I don\'t say his name yet. I\'ll say it at the Roll, where it goes.',
       L('LEDGER', 'I\'ll stay with him, Commander.'), L('TENDER', 'Stay with him.'));
-    after(() => { setDoor('hatch2', true); objective('Take the engine hall'); }, 2500); } });
+    after(() => { say(L('IDRIS~', 'Tender. The hatch aft is welded from the far side. Real weld. Not a kid with a cutter.'), L('SANTOS~', 'There\'s an EVA lock on hold two\'s starboard side. The long way round, over her back.'),
+      L('TENDER', 'Outside it is.')); objective('The EVA lock · starboard side of hold two'); G.evaReady = true; }, 2500); } });
+// out on the hull: riggers holding the aft lock
+enc.hullfight = E({ id: 'hullfight', trigger: () => G.onHull && player.z < -37, cp: { x: 44, z: -33 },
+  spawn() { spawnEnemy('bruiser', 44, -46.5).wake = .3; spawnEnemy('bruiser', 46, -48.5).wake = .8; spawnEnemy('gunner', 42.2, -52).wake = 1.2; },
+  start() { objective('Riggers on the hull');
+    say(L('DERYA~', 'You went outside my ship. Of course you did.'), L('HIJACKER!', 'She\'s on the spine! Mags on!'));
+    hint(`Out here a ${KEY.sh} near the edge sends them a long way`, 6); },
+  clear() { say(countLine(this.c0, G.count), 'The aft lock. Forty metres of hull behind me and none of it in a hurry.'); objective('The aft lock'); } });
 enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44.5 },
   spawn() { spawnEnemy('heavy', 0, -57.5); spawnEnemy('bruiser', -5, -55); spawnEnemy('bruiser', 5, -55.5); spawnEnemy('bruiser', -4, -50.5); spawnEnemy('gunner', 4.5, -57.8); spawnEnemy('bruiser', 3.5, -49.5); },
   start() {
@@ -1890,7 +1923,12 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
   },
   clear() { say(countLine(this.c0, G.count), L('IDRIS~', 'Bridge is forward. She\'s alone up there.'));
     after(() => { setDoor('hatch3', true); objective('The bridge'); }, 2000); } });
-enc.bridge = E({ id: 'bridge', trigger: () => player.z < -66, cp: { x: 0, z: -63 }, spawn() { }, start() { bridgeScene(); }, clear() { } });
+enc.guard = E({ id: 'guard', trigger: () => enc.engine.done && player.z < -60.3, cp: { x: 0, z: -59.6 },
+  spawn() { const b = spawnEnemy('heavy', 0, -66.8); b.wake = .4; b.name = 'BRANNAN'; spawnEnemy('bruiser', -2.2, -67.4).wake = 1; },
+  start() { objective('Brannan · get to the bridge');
+    say(L('BRANNAN!', 'She said nobody gets past. I\'m nobody.'), L('DERYA~', 'Brannan, let her through. ...Brannan!'), L('BRANNAN!', 'No.'), 'Her own people don\'t listen to her either. I know how that goes.'); },
+  clear() { say(countLine(this.c0, G.count), L('DERYA~', '...Come up, then, Commander. I\'ve put the kettle on.'), L('DERYA~', 'That\'s a joke. There\'s no kettle.')); objective('The bridge'); } });
+enc.bridge = E({ id: 'bridge', trigger: () => enc.guard.done && player.z < -66, cp: { x: 0, z: -63 }, spawn() { }, start() { bridgeScene(); }, clear() { } });
 }
 
 // the Ox's cook, hiding in the first corridor: the crew are safe in the galley, and the first time anyone says her name
@@ -1899,6 +1937,53 @@ if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, tr
   setTimeout(() => TICKS.push(() => { if (met || !doors.lock || !doors.lock.open || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true; G.cookTalking = true; after(() => { G.cookTalking = false; }, 20000);
     say(L('OX COOK', 'Cordon? Oh, thank the... don\'t hit me, I\'m the cook.'), L('OX COOK', 'They\'ve got the crew in the galley. Nobody\'s hurt. She said nobody gets hurt.'),
       L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.'), { fn: () => { G.cookTalking = false; } }); }), 0); }
+// ---- Quill's weld: he cuts, she covers him; the galley's crew; the long way round over the hull
+function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
+  objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.')); }
+if (OX) {
+  const host = [[-11.9, -15.6], [-12.2, -19.6], [-8.4, -19.9], [-8.8, -15.3]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -17.5 - z); return h; });
+  const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -17.6); eng.root.rotation.y = Math.PI / 2;
+  blockers.push({ x0: -11.9, x1: -11.3, z0: -17.9, z1: -17.3 });
+  USES.push({ id: 'engineer', x: -11.6, z: -17.6, r: 1.9, label: () => `${KEY.use}: the Ox's engineer`, can: () => enc.weld && enc.weld.done && !G.crewFreed, use: () => { G.crewFreed = true; flushStale(0);
+    say(L('OX ENGINEER', 'You\'re the Commander. From the posters. You\'re shorter.'), L('TENDER', 'Anyone hurt?'), L('OX ENGINEER', 'Bruised. Insulted. Did the cook get out?'), L('TENDER', 'The cook\'s fine. Go forward to the airlock. My cutter\'s waiting.'),
+      L('OX ENGINEER', 'Commander. Listen. They pulled the governor off the main burn. Whatever lights her now lights all of her.'), L('TENDER', 'Understood.'),
+      'I file it where I file everything I mean to think about later.', 'The Ox\'s crew file past me, heads down, toward the airlock. One of them touches my sleeve on the way.',
+      { fn: () => { for (const h of host) h.root.visible = false; eng.root.visible = false; } });
+    objective(G.weld && G.weld.p >= 1 ? 'Back to Quill\'s hatch' : `Quill's weld · ${Math.floor((G.weld ? G.weld.p : 0) * 100)}%`); } });
+  setTimeout(() => TICKS.push(dt => {
+    // the weld: slower while anyone's close enough to hit him
+    const W = G.weld; if (W && W.on && G.phase === 'play') { const q = allies.find(a => a.name === 'QUILL'), threat = q && enemies.some(e => e.alive && Math.hypot(e.x - q.x, e.z - q.z) < 3);
+      if (!threat) W.p = Math.min(1, W.p + dt / 38); W.spark -= dt; if (W.spark <= 0 && W.p < 1) { W.spark = .12; spark(rnd(-.4, .4), rnd(.8, 1.9), -23.7, 0xffc46a, 3, 2.5); }
+      const pc = Math.floor(W.p * 10) * 10; if (pc !== W.last && (!G.enc || G.enc.done || G.enc.id !== 'weld')) { W.last = pc; if (G.crewFreed || !enc.weld.done) objective(W.p >= 1 ? (G.crewFreed ? 'Push aft' : 'The galley · the Ox\'s crew') : `Quill's weld · ${pc}%`); }
+      if (W.p >= 1 && G.crewFreed && (!G.enc || G.enc.done)) { W.on = false; setDoor('hatch1', true); if (q) q.script = false; objective('Push aft'); say(L('QUILL', 'Through. First weld I\'ve cut that wasn\'t a test piece.'), L('LEDGER', 'Don\'t frame it.')); } }
+    // out on the hull: debris you can see coming, and the edge
+    if (G.onHull && G.phase === 'play' && !G.paused) { HULL.t -= dt;
+      if (HULL.t <= 0) { HULL.t = rnd(2.2, 3.6); const z = player.z - rnd(3, 8), dir = Math.random() < .5 ? 1 : -1;
+        const warn = new THREE.Mesh(new THREE.PlaneGeometry(9, .12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: .7 })); warn.position.set(44, .03, z); scene.add(warn);
+        HULL.bits.push({ m: null, warn, x: 44 - dir * 7, z, vx: dir * rnd(6, 8), t: -1.1 }); }
+      for (let i = HULL.bits.length - 1; i >= 0; i--) { const b = HULL.bits[i]; b.t += dt;
+        if (b.t >= 0 && !b.m) { b.m = box(rnd(.3, .6), rnd(.3, .5), rnd(.3, .6), M.beam, b.x, 1, b.z, scene); scene.remove(b.warn); }
+        if (b.m) { b.x += b.vx * dt; b.m.position.x = b.x; b.m.rotation.x += dt * 3; b.m.rotation.z += dt * 2;
+          if (!b.hit && Math.abs(b.x - player.x) < .6 && Math.abs(b.z - player.z) < .6 && player.state !== 'dodge') { b.hit = true; hurtPlayer(9, b.vx * .4, 0);
+            if (!G.litterQuip) { G.litterQuip = true; say('The Litter. Three hundred years of lost bolts, all going somewhere slightly slower than me.'); } }
+          if (Math.abs(b.x - 44) > 9) { scene.remove(b.m); HULL.bits.splice(i, 1); } } }
+      for (const e of enemies) if (e.alive && Math.abs(e.x - 44) > 3.3 && (e.state === 'stagger' || e.y > .15 || e.state === 'thrown')) { damageEnemy(e, 999, Math.sign(e.x - 44) * 9, 0, 3);
+        if (!G.edgeQuip) { G.edgeQuip = true; say('He goes off the edge of the hull, slowly, the way everything goes out here. His tether catches. He\'ll live. He\'ll be very cold.'); } }
+      for (const m of HULL.blink) m.visible = (G.t % 1.4) < .2; }
+  }), 0);
+  // the EVA lock out of hold two, and the aft lock back in
+  USES.push({ id: 'evalock', x: 6, z: -35.5, r: 1.6, label: () => `${KEY.use}: the EVA lock · go outside`, can: () => G.evaReady && !G.onHull && !G.evaDone, use: () => hullGo(true) });
+  USES.push({ id: 'aftlock', x: 44, z: -60.3, r: 1.8, label: () => `${KEY.use}: the aft lock · back inside`, can: () => G.onHull && enc.hullfight.done, use: () => hullGo(false) });
+  box(.15, 2, 1.2, M.dark, 6.4, 1, -35.5, level); box(.06, .3, .5, M.stripCold, 6.32, 1.4, -35.5, level);
+}
+const HULL = { t: 2, bits: [], blink: [] };
+function hullGo(out) { G.input = false; $('fade').classList.add('on'); SFX.door();
+  setTimeout(() => { if (out) { player.x = 44; player.z = -25; G.onHull = true; G.slow = .74; player.h.setHelmet && player.h.setHelmet(true); level.traverse(o => { if (o.userData && o.userData.blink) HULL.blink.push(o); });
+      say('Outside. No sound but my own breathing and the suit fan, a little off its bearing.', 'Meridian, close enough to read the hull numbers. Harbor underneath us, blue and white and lying about it.',
+        L('IDRIS~', 'Tender. About Quill.'), L('TENDER', 'Later, Idris.'), L('IDRIS~', '...Later.')); objective('Over her back · the aft lock'); hint(`Mag boots: slower out here · ${KEY.dg} out of the way of anything drifting`, 6); }
+    else { player.x = 0; player.z = -44.6; G.onHull = false; G.evaDone = true; G.slow = 1; player.h.setHelmet && player.h.setHelmet(false); for (const b of HULL.bits) { b.m && scene.remove(b.m); b.warn && scene.remove(b.warn); } HULL.bits.length = 0;
+      say('Back inside. The air tastes of hot metal and somebody\'s cigarettes.'); objective('The engine hall'); }
+    player.vx = player.vz = 0; player.yaw = Math.PI; camYaw = 0; camPitch = .2; $('fade').classList.remove('on'); G.input = true; }, 1100); }
 // the clock to Meridian: the Ox is burning for the drum's traffic lane; it never fails her, it just closes. After the burn, it can't stop.
 const OXC = { T: 15 * 60, t: 15 * 60, said: {} };
 if (OX) setTimeout(() => TICKS.push(dt => { const o = $('obj'); if (!o) return;
@@ -4139,6 +4224,7 @@ function applyShake(dt) { if (G.shake > 0) { camera.position.x += rnd(-1, 1) * G
 // ---------------------------------------------------------------- world animation
 function updateWorld(dt) {
   for (const k in doors) { const d = doors[k]; d.y = damp(d.y, d.t, 14, dt); d.slab.position.y = DOOR_H / 2 + d.y; }
+  if (galleyDoor) galleyDoor.slab.position.y = damp(galleyDoor.slab.position.y, 1.3 + galleyDoor.ty, 10, dt);
   if (!OX) { MH.world && MH.world(dt); return; }
   drum.rotation.y += dt * (Math.PI * 2 / 116); // once every 116 seconds
   harborBall.rotation.y += dt * .002;

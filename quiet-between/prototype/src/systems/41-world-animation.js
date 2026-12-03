@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------- world animation
 function updateWorld(dt) {
   for (const k in doors) { const d = doors[k]; d.y = damp(d.y, d.t, 14, dt); d.slab.position.y = DOOR_H / 2 + d.y; }
+  if (galleyDoor) galleyDoor.slab.position.y = damp(galleyDoor.slab.position.y, 1.3 + galleyDoor.ty, 10, dt);
   if (!OX) { MH.world && MH.world(dt); return; }
   drum.rotation.y += dt * (Math.PI * 2 / 116); // once every 116 seconds
   harborBall.rotation.y += dt * .002;
