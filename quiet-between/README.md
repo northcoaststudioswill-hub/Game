@@ -483,8 +483,18 @@ Her whole body is now built from the turnarounds in `docs/reference/tender`, the
 - **Who wears it:** Tender everywhere, the crew aboard the tug, and whoever comes down with her on a drop (same suit in their own colours, helmets sealed). In Struck she wears the grey issue without the pack. Everyone else still uses the older plated figure.
 - The rim light skips hard edges on the figure, so pockets and buckles don't pick up white hairlines.
 
+`docs/reference/tender/In-game-figure-compare.jpg` puts each sheet above the game's version of it.
+
 Known gaps: the old figures (enemies, Cordon troopers, crowds) are bulkier than she is and are next in line; hands are still the jointed block hands; the Cordon helmet wants its own sheet.
 
 ## Desktop interface size (3 Dec)
 
 The HUD, captions and menus were drawn in fixed pixels for a window about 800 px tall, so on a 1080p or 1440p monitor they sat small in the corners. With a mouse, the interface now scales with the window (about 1.35x at 1080p, 1.8x at 1440p, capped at 3x); phones and tablets are unchanged. `--vw` and `--vh` stand in for viewport units in the stylesheet so they stay true under the zoom. Checked at 1280x720, 1366x768, 1600x900, 1920x1080 and 2560x1440: title, chapter select, settings, HUD, pause and the Record all stay on screen.
+
+## Playtest pass (3 Dec)
+
+- All 23 missions and areas load and reach play with no script errors (checked at 1366x768 and 1600x900), and the combat checks pass (lunge, target choice, input buffer, running knee, counter bonus).
+- **Fix: boxed in by crates.** Two kicked crates could come to rest in an L against the hold wall and pen her in on the way to the galley. A crate she leans on for half a second now gets shouldered aside.
+- **Fix: the death screen** always showed a line about losing count. It now rotates four lines in her own voice, her father's first (hands, clip, breath).
+- Panels on the tug (gear bench, Sealer's books, galley, the tug's look, logs, the Record), choices, the death and end screens all stay on screen at 1366x768 and 1920x1080.
+- Phone layout is unchanged by the desktop scaling (checked in both orientations).
