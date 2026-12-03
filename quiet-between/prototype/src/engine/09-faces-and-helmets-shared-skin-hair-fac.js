@@ -75,12 +75,12 @@ function humanHands(lWrist, rWrist, mat, FULL) {
 // the shared anime head (the crews): a tapered sphere, ears, a sculpted cap of hair in one of a few styles
 function crewHead(o, neck, animeParts, skinT) {
     const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
-    const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
+    const LQ = o.lite ? .6 : 1, hg = new THREE.SphereGeometry(.112, Math.round(28 * LQ), Math.round(20 * LQ)), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
     for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
     const head = new THREE.Mesh(faceUV(hg, .2, true), skinM); head.position.set(0, .115, .008); head.scale.set(.94, 1.02, .98); neck.add(head); animeParts.push(head);
-    for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
+    if (!o.lite) for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
     const hairM = rimLight(new THREE.MeshStandardMaterial({ color: o.hair ?? 0x5a2a1e, roughness: .55, metalness: .05 }));
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, 24, 14, 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, Math.round(24 * LQ), Math.round(14 * LQ), 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
     const lock = (x, y, z, r, h, rx, rz, sz = .45) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hairM); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.z = sz; neck.add(m); animeParts.push(m); return m; };
     const HS = o.hairStyle || 'tender', ball = (x, y, z, r, sy = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), hairM); m.position.set(x, y, z); m.scale.y = sy; neck.add(m); animeParts.push(m); return m; };
     if (HS === 'tender') {
@@ -106,7 +106,7 @@ function crewHead(o, neck, animeParts, skinT) {
 }
 function humanoid(o) {
   const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
-  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
+  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && !(kind === 'civ' && o.helmet) && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
   const ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });

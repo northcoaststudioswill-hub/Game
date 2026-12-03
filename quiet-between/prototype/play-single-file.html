@@ -1693,12 +1693,12 @@ function humanHands(lWrist, rWrist, mat, FULL) {
 // the shared anime head (the crews): a tapered sphere, ears, a sculpted cap of hair in one of a few styles
 function crewHead(o, neck, animeParts, skinT) {
     const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
-    const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
+    const LQ = o.lite ? .6 : 1, hg = new THREE.SphereGeometry(.112, Math.round(28 * LQ), Math.round(20 * LQ)), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
     for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
     const head = new THREE.Mesh(faceUV(hg, .2, true), skinM); head.position.set(0, .115, .008); head.scale.set(.94, 1.02, .98); neck.add(head); animeParts.push(head);
-    for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
+    if (!o.lite) for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
     const hairM = rimLight(new THREE.MeshStandardMaterial({ color: o.hair ?? 0x5a2a1e, roughness: .55, metalness: .05 }));
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, 24, 14, 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, Math.round(24 * LQ), Math.round(14 * LQ), 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
     const lock = (x, y, z, r, h, rx, rz, sz = .45) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hairM); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.z = sz; neck.add(m); animeParts.push(m); return m; };
     const HS = o.hairStyle || 'tender', ball = (x, y, z, r, sy = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), hairM); m.position.set(x, y, z); m.scale.y = sy; neck.add(m); animeParts.push(m); return m; };
     if (HS === 'tender') {
@@ -1724,7 +1724,7 @@ function crewHead(o, neck, animeParts, skinT) {
 }
 function humanoid(o) {
   const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
-  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
+  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (FIG_KIND[kind] && !(kind === 'civ' && o.helmet) && (ANIME || (!o.commander && o.cls !== 'berthed' && o.cls !== 'rowed'))) return figHumanoid(o, kind); // everyone in a suit: the sheet-built figure (09d, 09e). The coats of the Berth and the bronze commander keep the old one.
   const ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
@@ -2401,8 +2401,10 @@ function figSalvage() {
 }
 
 // ---- the Cordon uniform (Cordon turnaround): a fitted navy tunic piped in gold, slim trousers, the same boots
-function figCordon() {
-  const K = figKit(), put = K.put, C = FM.cloth, A = FM.acc, n = 2.5;
+// plain: the same cut with the rank taken off it, for people who are not in anything: a jacket with a placket, a belt and two
+// pocket flaps, trousers in their second colour
+function figCordon(plain) {
+  const K = figKit(), put0 = K.put, C = FM.cloth, A = FM.acc, n = 2.5, LG = plain ? FM.dark : C, put = (j, mi, g) => plain && mi === A ? g : put0(j, mi, g);
   const PEL = [[-.095, .045, .055], [-.06, .128, .094], [0, .152, .104, 0, -.003], [.08, .14, .096], [.15, .124, .088]];
   const SK = [[.03, .163, .107, 0, -.002], [.085, .15, .1, 0, -.002], [.15, .127, .089], [.21, .12, .084]]; // the tunic's skirt, flaring over the hips
   const CH = [[-.055, .119, .083], [0, .121, .085], [.08, .132, .094, 0, .005], [.16, .137, .101, 0, .009], [.212, .137, .095, 0, .004], [.246, .131, .086, 0, -.001], [.274, .102, .073, 0, -.005], [.296, .07, .065, 0, -.007]];
@@ -2410,6 +2412,10 @@ function figCordon() {
   put('spine', A, fBand(SK, .03, .04, .0025, { seg: 18, n, steps: 1 })); // gold at the hem
   put('chest', C, fLoft([...CH, ...fDome(CH[CH.length - 1], .012)], { seg: 18, sub: 2, n }));
   const COL = [[.288, .066, .064, 0, -.007], [.345, .061, .059, 0, -.008]];
+  if (plain) { const fr = [-.05, 0, .06, .12, .18, .24, .28].map(y => fSurf(CH, n, y, 0, 1)), sk = [.21, .15, .09, .032].map(y => fSurf(SK, n, y, 0, 1));
+    put('chest', C, fTint(fRibbon(fr.map(e => e.p), fr.map(e => e.n), .03, .004, .0005), .84)); put('spine', C, fTint(fRibbon(sk.map(e => e.p), sk.map(e => e.n), .03, .004, .0005), .84));
+    put('spine', FM.dark, fBand(SK, .172, .2, .004, { seg: 18, n, steps: 1 })); const bq = fSurf(SK, n, .186, 0, 1, .004); put('spine', FM.grey, fOn(fBox(.034, .026, .008, 0, 0, .004), bq.p, bq.n));
+    for (const s of [-1, 1]) { const c = Math.PI / 2 - s * .85; put('spine', C, fShell(SK, n, c - .3, c + .3, .08, .13, .005, { na: 3, ny: 1, tint: .84 })); } }
   put('chest', C, fLoft(COL, { seg: 16, n: 2.1 })); put('chest', C, fLoft([[.345, .061, .059, 0, -.008], [.348, .056, .054, 0, -.008], [.3, .054, .052, 0, -.008]], { seg: 16, n: 2.1, inv: true })); put('chest', C, fLoft([[.345, .061, .059, 0, -.008], [.348, .056, .054, 0, -.008]], { seg: 16, n: 2.1 }));
   put('chest', A, fBand(COL, .335, .3455, .002, { seg: 16, n: 2.1, steps: 1 }));
   // piping: down the front, the princess seams front and back, along each shoulder
@@ -2421,17 +2427,17 @@ function figCordon() {
   for (const s of [-1, 1]) { const L = s > 0 ? 'l' : 'r';
     put('chest', A, fRibbon([FV(s * .066, .3, -.006), FV(s * .1, .285, -.006), FV(s * .14, .268, -.006), FV(s * .165, .252, -.006)], [FV(s * .3, 1, 0), FV(s * .45, 1, 0), FV(s * .5, 1, 0), FV(s * .7, 1, 0)], .008, .004, .001));
     const UP = [[0, .051, .053], [-.1, .05, .052], [-.235, .044, .046]], FO = [[0, .045, .046], [-.1, .041, .043], [-.17, .038, .04], [-.21, .039, .041]];
-    put(L + 'Arm', C, fLoft([...fDome(UP[0], .04).reverse(), ...UP, ...fDome(UP[2], -.045)], { seg: 12, n: 2.1 }));
+    put(L + 'Arm', C, fLoft([...fDome(UP[0], plain ? .026 : .04).reverse(), ...UP, ...fDome(UP[2], -.045)], { seg: 12, n: 2.1 }));
     for (const z of [-.016, 0, .016]) put(L + 'Arm', A, fBox(.005, .034, .0065, s * .0515, -.016, z)); // three bars high on the sleeve
     put(L + 'Fore', C, fLoft([...fDome(FO[0], .045).reverse(), ...FO, [-.213, .028]], { seg: 12, n: 2.1 })); put(L + 'Fore', A, fBand(FO, -.164, -.17, .0022, { seg: 12, n: 2.1, steps: 1 })); put(L + 'Fore', A, fBand(FO, -.178, -.184, .0022, { seg: 12, n: 2.1, steps: 1 }));
     const TH = [[.01, .078, .09], [-.06, .08, .09], [-.2, .072, .078], [-.37, .063, .066]], SHN = [[0, .063, .067], [-.12, .061, .066], [-.25, .057, .062], [-.3, .056, .061]];
-    put(L + 'Leg', C, fLoft([[.07, .02, .03], [.055, .055, .07], [.035, .072, .084], ...TH, ...fDome(TH[3], -.055)], { seg: 14, n: 2.3 }));
-    put(L + 'Knee', C, fLoft([...fDome(SHN[0], .055).reverse(), ...SHN, [-.304, .04]], { seg: 14, n: 2.3 }));
+    put(L + 'Leg', LG, fLoft([[.07, .02, .03], [.055, .055, .07], [.035, .072, .084], ...TH, ...fDome(TH[3], -.055)], { seg: 14, n: 2.3 }));
+    put(L + 'Knee', LG, fLoft([...fDome(SHN[0], .055).reverse(), ...SHN, [-.304, .04]], { seg: 14, n: 2.3 }));
     figBoots(put, s);
     put(L + 'Wrist', FM.skin, fLoft([[.02, .03, .026], [-.01, .031, .024]], { seg: 10, n: 2.2 }));
     // boarding kit, worn with the helmet: a shoulder plate
-    put(L + 'ArmKit', FM.shell, fLoft([[.058, .02, .02], [.04, .058, .058], [-.03, .066, .066], [-.07, .064, .064]], { seg: 8, n: 2.2, flat: true, grow: .004, a0: s > 0 ? -1.75 : Math.PI - 1.75, a1: s > 0 ? 1.75 : Math.PI + 1.75 })); }
-  figHarness(put, CH, n, true);
+    if (!plain) put(L + 'ArmKit', FM.shell, fLoft([[.058, .02, .02], [.04, .058, .058], [-.03, .066, .066], [-.07, .064, .064]], { seg: 8, n: 2.2, flat: true, grow: .004, a0: s > 0 ? -1.75 : Math.PI - 1.75, a1: s > 0 ? 1.75 : Math.PI + 1.75 })); }
+  if (!plain) figHarness(put, CH, n, true);
   return K.done();
 }
 
@@ -2495,14 +2501,18 @@ function figHelmet(style) {
   return K.done();
 }
 const FIG_GEO = {};
-// 'salvage' | 'cordon' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
+// 'salvage' | 'cordon' | 'civ' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
 function figGeo(kind) { if (FIG_GEO[kind]) return FIG_GEO[kind]; const lite = kind.endsWith('~'), k = lite ? kind.slice(0, -1) : kind; FQ = lite ? .6 : 1;
-  let g; try { g = k === 'cordon' ? figCordon() : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
+  let g; try { g = k === 'cordon' ? figCordon() : k === 'civ' ? figCordon(true) : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
   return FIG_GEO[kind] = g; }
 // ---------------------------------------------------------------- the figure in the world: joints, materials, hands, head, helmet
 // Hangs the sheet-built outfit (09d) on the same skeleton every humanoid has, so the pose language, the fidgets, the
 // ragdolls and everything else that reaches into a figure's joints keep working. Returns what humanoid() returns.
-const FIG_KIND = { convict: 'salvage', cordon: 'cordon', work: 'work' };
+const FIG_KIND = { convict: 'salvage', cordon: 'cordon', work: 'work', civ: 'civ' };
+// someone off the street: a skin, a head of hair and a face, when nobody wrote them one
+const CIV_HAIR = ['crop', 'long', 'bun', 'short'], CIV_BROW = '#241812';
+function civLook(o) { const sk = o.skin ?? SKIN[(Math.random() * SKIN.length) | 0], male = o.male ?? Math.random() < .5, hs = o.hairStyle ?? (male ? [0, 3, 0, 1][(Math.random() * 4) | 0] : [1, 2, 0, 1][(Math.random() * 4) | 0]);
+  return { ...o, hair: o.hair ?? HAIR[(Math.random() * HAIR.length) | 0], hairStyle: typeof hs === 'number' ? CIV_HAIR[hs] || 'crop' : hs, look: { skin: '#' + new THREE.Color(sk).lerp(new THREE.Color(0xffffff), .12).getHexString(), iris: ['#22160e', '#5a3e28'], brow: CIV_BROW, ...(male ? { male: true } : {}) } }; }
 // builds: the same suit cut for a different frame. Shoulders out, chest and hips through, limbs thicker. Tender is the slim one.
 const FIG_BUILD = { slim: { sh: 1, cw: 1, cd: 1, hw: 1, arm: 1, leg: 1, lx: 1 }, mid: { sh: 1.07, cw: 1.07, cd: 1.05, hw: 1.04, arm: 1.08, leg: 1.05, lx: 1.03 },
   broad: { sh: 1.15, cw: 1.15, cd: 1.1, hw: 1.08, arm: 1.16, leg: 1.1, lx: 1.07 }, heavy: { sh: 1.27, cw: 1.27, cd: 1.2, hw: 1.17, arm: 1.3, leg: 1.2, lx: 1.15 } };
@@ -2550,20 +2560,21 @@ function figHands(lWrist, rWrist, mat, FULL, gloved) {
       fing[key].push(chain); }
     // the thumb sits on the body's side of the hand (arms down, the backs of the hands face forward) and folds across the palm
     const tb = new THREE.Group(); tb.position.set(-side * .034, -.03, .003); tb.rotation.set(.3, -side * .5, -side * .52); wrist.add(tb);
-    const t2 = new THREE.Group(); t2.position.y = -.031; tb.add(t2); tb.add(new THREE.Mesh(seg(.023, .031, .022, false), mat)); t2.add(new THREE.Mesh(seg(.0205, .027, .019, true), mat)); thumb[key] = [tb, t2]; }
+    const t2 = new THREE.Group(); t2.position.y = -.031; tb.add(t2); if (FULL) { tb.add(new THREE.Mesh(seg(.023, .031, .022, false), mat)); t2.add(new THREE.Mesh(seg(.0205, .027, .019, true), mat)); } else tb.add(new THREE.Mesh(seg(.023, .056, .021, true), mat)); thumb[key] = [tb, t2]; }
   return { fing, thumb };
 }
 function figHumanoid(o, kind) {
+  if (kind === 'civ' && !o.look) o = civLook(o);
   // AN: someone with a face of their own (Tender, the crews). Everyone else is sealed in, never seen bare, and cut lighter when they have no name.
-  const style = FIG_KIND[kind], AN = !!(o.anime || o.player), lite = !AN && !o.name ? '~' : '', G = figGeo((style === 'cordon' ? 'cordon' : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
-  const B = FIG_BUILD[o.build || (AN ? (o.look && o.look.male ? 'broad' : 'slim') : (o.scale || 1) >= 1.2 ? 'heavy' : o.name ? 'mid' : Math.random() < .4 ? 'mid' : 'broad')];
+  const style = FIG_KIND[kind], CIV = style === 'civ', AN = !!(o.anime || o.player || CIV), lite = !o.player && !o.name && (CIV || !AN) ? '~' : '', KID = (o.scale || 1) < .75, G = figGeo((CIV ? 'civ' : style === 'cordon' ? 'cordon' : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
+  const B = FIG_BUILD[o.build || (KID ? 'slim' : CIV ? (o.look.male ? ['mid', 'broad', 'broad'] : ['slim', 'slim', 'mid'])[(Math.random() * 3) | 0] : AN ? (o.look && o.look.male ? 'broad' : 'slim') : (o.scale || 1) >= 1.2 ? 'heavy' : o.name ? 'mid' : Math.random() < .4 ? 'mid' : 'broad')];
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: CT.map, roughnessMap: CT.rough, bumpMap: CT.bump, bumpScale: .5, roughness: .95, metalness: 0, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .1 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, roughness: .8, metalness: .1, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .3 });
   const glove = new THREE.MeshStandardMaterial({ color: o.trim, roughness: .8, metalness: .1 });
   const shell = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.suit).multiplyScalar(style === 'cordon' ? 1 : 1.12), roughness: .55, metalness: .3, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .5 });
   // the visor is dark glass with her lamp behind it
   const visor = new THREE.MeshStandardMaterial({ color: 0x0c0e10, emissive: o.visor, emissiveIntensity: o.commander || o.glow ? .4 : style === 'work' ? .15 : .22, roughness: .08, metalness: .9, envMap: ENV.rt.texture, envMapIntensity: 1.4 });
-  const accC = o.stripe || { cordon: 0xd9a441, work: 0xd8b020 }[style] || 0xe07a2a, acc = FIG_ACC[accC] || (FIG_ACC[accC] = new THREE.MeshStandardMaterial({ color: accC, emissive: accC, emissiveIntensity: .2, roughness: .75, metalness: 0 })); // tape that holds its colour in the dark without blooming
+  const accC = o.stripe || { cordon: 0xd9a441, work: 0xd8b020, civ: o.trim }[style] || 0xe07a2a, acc = FIG_ACC[accC] || (FIG_ACC[accC] = new THREE.MeshStandardMaterial({ color: accC, emissive: accC, emissiveIntensity: .2, roughness: .75, metalness: 0 })); // tape that holds its colour in the dark without blooming
   const skinCss = o.look && o.look.skin || (o.look ? '#f1cfb6' : TENDER_LOOK.skin), skinM = new THREE.MeshStandardMaterial({ color: new THREE.Color(skinCss).multiplyScalar(.635), roughness: .78, metalness: 0, emissive: skinCss, emissiveIntensity: .4 });
   const mats = [suit, trim, acc, SUIT_METAL, FIG_GREY, skinM, visor, shell];
   const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
@@ -2583,7 +2594,7 @@ function figHumanoid(o, kind) {
   const pack = M.pack;
   // hands: gloved in the salvage issue, bare in the uniform (gloved again when the helmet goes on)
   const hl = grp(P.lWrist), hr = grp(P.rWrist), hs = .9 * (1 + (B.arm - 1) * .6); hl.scale.setScalar(hs); hr.scale.setScalar(hs);
-  const FULL = !!(o.player || o.name || o.commander), bareHands = style === 'cordon', { fing, thumb } = figHands(hl, hr, bareHands ? skinM : glove, FULL, !bareHands), handMeshes = [];
+  const FULL = !!(o.player || o.name || o.commander), bareHands = style === 'cordon' || CIV, { fing, thumb } = figHands(hl, hr, bareHands ? skinM : glove, FULL, !bareHands), handMeshes = [];
   for (const h of [hl, hr]) h.traverse(m => { if (m.isMesh) { m.castShadow = true; handMeshes.push(m); } });
   const hand = grp(hr, 0, -.02);
   // faces: one behind the visor (kept so the talk and blink machinery has something to drive), one of her own
@@ -2595,7 +2606,7 @@ function figHumanoid(o, kind) {
   let skinT, af = null;
   if (!AN) { /* nobody under there you will ever see */ }
   else if (TND) { TND.head.scale.setScalar(FIG.head); TND.head.position.set(0, FIG.headUp - FIG.headY, FIG.headZ); headJ.add(TND.head); TND.neck.scale.setScalar(FIG.head); TND.neck.position.set(0, .022, FIG.headZ); neck.add(TND.neck); animeParts.push(TND.head, TND.neck); skinT = TND.tex; }
-  else { skinT = animeFaceTex(o.look).clone(); const hold = grp(headJ, 0, .026, FIG.headZ * .5); hold.scale.setScalar(.87); crewHead(o, hold, animeParts, skinT);
+  else { skinT = animeFaceTex(o.look).clone(); const hold = grp(headJ, 0, .026, FIG.headZ * .5); hold.scale.setScalar(KID ? 1.16 : CIV ? .93 : .87); crewHead(lite ? { ...o, lite: true } : o, hold, animeParts, skinT); // a child's head is big for the body under it
     const nk = new THREE.Mesh(new THREE.CylinderGeometry(.04, .044, .11, 14, 1, true), skinM); nk.position.set(0, .03, -.01); neck.add(nk); animeParts.push(nk); }
   if (AN) { skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
     af = { h: null, tex: skinT, name: nm, nextBlink: Math.random() * 4, fr: 0 }; FACES.push(af); }
@@ -2608,7 +2619,8 @@ function figHumanoid(o, kind) {
   warn.rotation.x = -Math.PI / 2; warn.position.y = .03; warn.visible = false; warn.scale.setScalar(1 / FIG.scale); root.add(warn);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(.42, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = .015; sh.scale.setScalar(1 / FIG.scale); root.add(sh);
-  root.scale.setScalar(SC); scene.add(root); caster(root); sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
+  root.scale.setScalar(SC); scene.add(root); caster(root);
+  if (lite) { for (const m of handMeshes) m.castShadow = false; for (const c of animeParts) c.traverse(m => { if (m.isMesh && (m.geometry.type === 'ConeGeometry' || m.userData.small)) m.castShadow = false; }); } // a crowd's fingers and loose locks don't need shadows of their own sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
   const parts = { ...P, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] }, cur = ZERO();
   const H_ = {
@@ -2637,7 +2649,7 @@ function figHumanoid(o, kind) {
       Y.subVectors(R.head.p, R.chest.p).normalize().lerp(TY, .35).normalize(); aim(U.head, R.pel.p, F); U.head.position.addScaledVector(TY, (FIG.chestY + FIG.neckY) * SC);
       for (const [k, a, b] of [['lArm', 'lSh', 'lEl'], ['lFore', 'lEl', 'lHa'], ['rArm', 'rSh', 'rEl'], ['rFore', 'rEl', 'rHa'], ['lLeg', 'lHip', 'lKn'], ['lKnee', 'lKn', 'lFt'], ['rLeg', 'rHip', 'rKn'], ['rKnee', 'rKn', 'rFt']]) { Y.subVectors(R[a].p, R[b].p).normalize(); aim(U[k], R[a].p, F); } };
     return g; };
-  visorFace.h = H_; if (af) af.h = H_; H_.setHelm(!AN || !!o.sealed); if (AN) H_.setHelmet = H_.setHelm; // only someone with a face can take the helmet off
+  visorFace.h = H_; if (af) af.h = H_; H_.setHelm(!AN || !!o.sealed); if (AN && !CIV) H_.setHelmet = H_.setHelm; // only someone with a face can take the helmet off
   for (const m of [suit, trim, shell, glove]) figRim(m);
   return H_;
 }

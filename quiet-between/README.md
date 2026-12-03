@@ -498,3 +498,15 @@ The HUD, captions and menus were drawn in fixed pixels for a window about 800 px
 - **Fix: the death screen** always showed a line about losing count. It now rotates four lines in her own voice, her father's first (hands, clip, breath).
 - Panels on the tug (gear bench, Sealer's books, galley, the tug's look, logs, the Record), choices, the death and end screens all stay on screen at 1366x768 and 1920x1080.
 - Phone layout is unchanged by the desktop scaling (checked in both orientations).
+
+## One cast, one figure (3 Dec)
+
+Everyone now stands on the figure Tender was built on. The old rounded body is only left under the Berth Hall's long coats and the bronze commander on the Floor.
+
+- **Enemies and work crews** wear the salvage issue in their own colours, cut for a heavier frame (`FIG_BUILD` in `09e-figure-rig.js`: slim, mid, broad, heavy; bosses and foremen are heavy). Work crews get their own helmet, the rigger's lid (`figHelmet('work')`): a wide window, a hard brow with a lamp, filter cans on the jaw. Convict crews keep the slit helmet from the sheet.
+- **Cordon troopers** (Ledger, Quill, Idris) wear the Cordon uniform and helmet with pale piping. Gold stays the Commander's.
+- **Civilians and crowds** wear a plain cut of the same uniform pattern (`figCordon(true)`): jacket with a placket, belt, pocket flaps, trousers in their second colour. They have real heads with a skin tone, hair and a face (`civLook`). Children get a larger head for their size.
+- **Weapons** are rebuilt in hand (pry bar, bolt thrower, maul) in a lighter steel with a dark grip and a band of the wearer's tape. The wind-up glow still lights the whole weapon.
+- **Hands** are shaped (`figHands`): a palm that tapers to the wrist, four fingers of their own lengths with rounded tips, a knuckle guard on gloves, and thumbs on the body's side of the hand (they were on the wrong side before).
+- **Knocked down, a body is still the same person.** The ragdoll used to swap the figure for capsules and a ball. It now hangs the figure's own suit, helmet, pack and weapon on the ragdoll's points (`figRd`).
+- **Cost.** Unnamed figures use a lighter cut of the geometry (`figGeo('salvage~')`, about 60% of the facets). Measured in the software renderer, 14 enemies on screen went from about 3,700 draw calls to 1,900. Crowd scenes hold the same draw calls with about a quarter fewer triangles (Lowmarket 1.15M to 0.85M, Medals 1.45M to 1.09M).

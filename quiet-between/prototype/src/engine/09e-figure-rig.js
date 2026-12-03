@@ -1,7 +1,11 @@
 // ---------------------------------------------------------------- the figure in the world: joints, materials, hands, head, helmet
 // Hangs the sheet-built outfit (09d) on the same skeleton every humanoid has, so the pose language, the fidgets, the
 // ragdolls and everything else that reaches into a figure's joints keep working. Returns what humanoid() returns.
-const FIG_KIND = { convict: 'salvage', cordon: 'cordon', work: 'work' };
+const FIG_KIND = { convict: 'salvage', cordon: 'cordon', work: 'work', civ: 'civ' };
+// someone off the street: a skin, a head of hair and a face, when nobody wrote them one
+const CIV_HAIR = ['crop', 'long', 'bun', 'short'], CIV_BROW = '#241812';
+function civLook(o) { const sk = o.skin ?? SKIN[(Math.random() * SKIN.length) | 0], male = o.male ?? Math.random() < .5, hs = o.hairStyle ?? (male ? [0, 3, 0, 1][(Math.random() * 4) | 0] : [1, 2, 0, 1][(Math.random() * 4) | 0]);
+  return { ...o, hair: o.hair ?? HAIR[(Math.random() * HAIR.length) | 0], hairStyle: typeof hs === 'number' ? CIV_HAIR[hs] || 'crop' : hs, look: { skin: '#' + new THREE.Color(sk).lerp(new THREE.Color(0xffffff), .12).getHexString(), iris: ['#22160e', '#5a3e28'], brow: CIV_BROW, ...(male ? { male: true } : {}) } }; }
 // builds: the same suit cut for a different frame. Shoulders out, chest and hips through, limbs thicker. Tender is the slim one.
 const FIG_BUILD = { slim: { sh: 1, cw: 1, cd: 1, hw: 1, arm: 1, leg: 1, lx: 1 }, mid: { sh: 1.07, cw: 1.07, cd: 1.05, hw: 1.04, arm: 1.08, leg: 1.05, lx: 1.03 },
   broad: { sh: 1.15, cw: 1.15, cd: 1.1, hw: 1.08, arm: 1.16, leg: 1.1, lx: 1.07 }, heavy: { sh: 1.27, cw: 1.27, cd: 1.2, hw: 1.17, arm: 1.3, leg: 1.2, lx: 1.15 } };
@@ -49,20 +53,21 @@ function figHands(lWrist, rWrist, mat, FULL, gloved) {
       fing[key].push(chain); }
     // the thumb sits on the body's side of the hand (arms down, the backs of the hands face forward) and folds across the palm
     const tb = new THREE.Group(); tb.position.set(-side * .034, -.03, .003); tb.rotation.set(.3, -side * .5, -side * .52); wrist.add(tb);
-    const t2 = new THREE.Group(); t2.position.y = -.031; tb.add(t2); tb.add(new THREE.Mesh(seg(.023, .031, .022, false), mat)); t2.add(new THREE.Mesh(seg(.0205, .027, .019, true), mat)); thumb[key] = [tb, t2]; }
+    const t2 = new THREE.Group(); t2.position.y = -.031; tb.add(t2); if (FULL) { tb.add(new THREE.Mesh(seg(.023, .031, .022, false), mat)); t2.add(new THREE.Mesh(seg(.0205, .027, .019, true), mat)); } else tb.add(new THREE.Mesh(seg(.023, .056, .021, true), mat)); thumb[key] = [tb, t2]; }
   return { fing, thumb };
 }
 function figHumanoid(o, kind) {
+  if (kind === 'civ' && !o.look) o = civLook(o);
   // AN: someone with a face of their own (Tender, the crews). Everyone else is sealed in, never seen bare, and cut lighter when they have no name.
-  const style = FIG_KIND[kind], AN = !!(o.anime || o.player), lite = !AN && !o.name ? '~' : '', G = figGeo((style === 'cordon' ? 'cordon' : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
-  const B = FIG_BUILD[o.build || (AN ? (o.look && o.look.male ? 'broad' : 'slim') : (o.scale || 1) >= 1.2 ? 'heavy' : o.name ? 'mid' : Math.random() < .4 ? 'mid' : 'broad')];
+  const style = FIG_KIND[kind], CIV = style === 'civ', AN = !!(o.anime || o.player || CIV), lite = !o.player && !o.name && (CIV || !AN) ? '~' : '', KID = (o.scale || 1) < .75, G = figGeo((CIV ? 'civ' : style === 'cordon' ? 'cordon' : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
+  const B = FIG_BUILD[o.build || (KID ? 'slim' : CIV ? (o.look.male ? ['mid', 'broad', 'broad'] : ['slim', 'slim', 'mid'])[(Math.random() * 3) | 0] : AN ? (o.look && o.look.male ? 'broad' : 'slim') : (o.scale || 1) >= 1.2 ? 'heavy' : o.name ? 'mid' : Math.random() < .4 ? 'mid' : 'broad')];
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: CT.map, roughnessMap: CT.rough, bumpMap: CT.bump, bumpScale: .5, roughness: .95, metalness: 0, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .1 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, roughness: .8, metalness: .1, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .3 });
   const glove = new THREE.MeshStandardMaterial({ color: o.trim, roughness: .8, metalness: .1 });
   const shell = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.suit).multiplyScalar(style === 'cordon' ? 1 : 1.12), roughness: .55, metalness: .3, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .5 });
   // the visor is dark glass with her lamp behind it
   const visor = new THREE.MeshStandardMaterial({ color: 0x0c0e10, emissive: o.visor, emissiveIntensity: o.commander || o.glow ? .4 : style === 'work' ? .15 : .22, roughness: .08, metalness: .9, envMap: ENV.rt.texture, envMapIntensity: 1.4 });
-  const accC = o.stripe || { cordon: 0xd9a441, work: 0xd8b020 }[style] || 0xe07a2a, acc = FIG_ACC[accC] || (FIG_ACC[accC] = new THREE.MeshStandardMaterial({ color: accC, emissive: accC, emissiveIntensity: .2, roughness: .75, metalness: 0 })); // tape that holds its colour in the dark without blooming
+  const accC = o.stripe || { cordon: 0xd9a441, work: 0xd8b020, civ: o.trim }[style] || 0xe07a2a, acc = FIG_ACC[accC] || (FIG_ACC[accC] = new THREE.MeshStandardMaterial({ color: accC, emissive: accC, emissiveIntensity: .2, roughness: .75, metalness: 0 })); // tape that holds its colour in the dark without blooming
   const skinCss = o.look && o.look.skin || (o.look ? '#f1cfb6' : TENDER_LOOK.skin), skinM = new THREE.MeshStandardMaterial({ color: new THREE.Color(skinCss).multiplyScalar(.635), roughness: .78, metalness: 0, emissive: skinCss, emissiveIntensity: .4 });
   const mats = [suit, trim, acc, SUIT_METAL, FIG_GREY, skinM, visor, shell];
   const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
@@ -82,7 +87,7 @@ function figHumanoid(o, kind) {
   const pack = M.pack;
   // hands: gloved in the salvage issue, bare in the uniform (gloved again when the helmet goes on)
   const hl = grp(P.lWrist), hr = grp(P.rWrist), hs = .9 * (1 + (B.arm - 1) * .6); hl.scale.setScalar(hs); hr.scale.setScalar(hs);
-  const FULL = !!(o.player || o.name || o.commander), bareHands = style === 'cordon', { fing, thumb } = figHands(hl, hr, bareHands ? skinM : glove, FULL, !bareHands), handMeshes = [];
+  const FULL = !!(o.player || o.name || o.commander), bareHands = style === 'cordon' || CIV, { fing, thumb } = figHands(hl, hr, bareHands ? skinM : glove, FULL, !bareHands), handMeshes = [];
   for (const h of [hl, hr]) h.traverse(m => { if (m.isMesh) { m.castShadow = true; handMeshes.push(m); } });
   const hand = grp(hr, 0, -.02);
   // faces: one behind the visor (kept so the talk and blink machinery has something to drive), one of her own
@@ -94,7 +99,7 @@ function figHumanoid(o, kind) {
   let skinT, af = null;
   if (!AN) { /* nobody under there you will ever see */ }
   else if (TND) { TND.head.scale.setScalar(FIG.head); TND.head.position.set(0, FIG.headUp - FIG.headY, FIG.headZ); headJ.add(TND.head); TND.neck.scale.setScalar(FIG.head); TND.neck.position.set(0, .022, FIG.headZ); neck.add(TND.neck); animeParts.push(TND.head, TND.neck); skinT = TND.tex; }
-  else { skinT = animeFaceTex(o.look).clone(); const hold = grp(headJ, 0, .026, FIG.headZ * .5); hold.scale.setScalar(.87); crewHead(o, hold, animeParts, skinT);
+  else { skinT = animeFaceTex(o.look).clone(); const hold = grp(headJ, 0, .026, FIG.headZ * .5); hold.scale.setScalar(KID ? 1.16 : CIV ? .93 : .87); crewHead(lite ? { ...o, lite: true } : o, hold, animeParts, skinT); // a child's head is big for the body under it
     const nk = new THREE.Mesh(new THREE.CylinderGeometry(.04, .044, .11, 14, 1, true), skinM); nk.position.set(0, .03, -.01); neck.add(nk); animeParts.push(nk); }
   if (AN) { skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
     af = { h: null, tex: skinT, name: nm, nextBlink: Math.random() * 4, fr: 0 }; FACES.push(af); }
@@ -107,7 +112,8 @@ function figHumanoid(o, kind) {
   warn.rotation.x = -Math.PI / 2; warn.position.y = .03; warn.visible = false; warn.scale.setScalar(1 / FIG.scale); root.add(warn);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(.42, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = .015; sh.scale.setScalar(1 / FIG.scale); root.add(sh);
-  root.scale.setScalar(SC); scene.add(root); caster(root); sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
+  root.scale.setScalar(SC); scene.add(root); caster(root);
+  if (lite) { for (const m of handMeshes) m.castShadow = false; for (const c of animeParts) c.traverse(m => { if (m.isMesh && (m.geometry.type === 'ConeGeometry' || m.userData.small)) m.castShadow = false; }); } // a crowd's fingers and loose locks don't need shadows of their own sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
   const parts = { ...P, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] }, cur = ZERO();
   const H_ = {
@@ -136,7 +142,7 @@ function figHumanoid(o, kind) {
       Y.subVectors(R.head.p, R.chest.p).normalize().lerp(TY, .35).normalize(); aim(U.head, R.pel.p, F); U.head.position.addScaledVector(TY, (FIG.chestY + FIG.neckY) * SC);
       for (const [k, a, b] of [['lArm', 'lSh', 'lEl'], ['lFore', 'lEl', 'lHa'], ['rArm', 'rSh', 'rEl'], ['rFore', 'rEl', 'rHa'], ['lLeg', 'lHip', 'lKn'], ['lKnee', 'lKn', 'lFt'], ['rLeg', 'rHip', 'rKn'], ['rKnee', 'rKn', 'rFt']]) { Y.subVectors(R[a].p, R[b].p).normalize(); aim(U[k], R[a].p, F); } };
     return g; };
-  visorFace.h = H_; if (af) af.h = H_; H_.setHelm(!AN || !!o.sealed); if (AN) H_.setHelmet = H_.setHelm; // only someone with a face can take the helmet off
+  visorFace.h = H_; if (af) af.h = H_; H_.setHelm(!AN || !!o.sealed); if (AN && !CIV) H_.setHelmet = H_.setHelm; // only someone with a face can take the helmet off
   for (const m of [suit, trim, shell, glove]) figRim(m);
   return H_;
 }

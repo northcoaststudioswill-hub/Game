@@ -202,8 +202,10 @@ function figSalvage() {
 }
 
 // ---- the Cordon uniform (Cordon turnaround): a fitted navy tunic piped in gold, slim trousers, the same boots
-function figCordon() {
-  const K = figKit(), put = K.put, C = FM.cloth, A = FM.acc, n = 2.5;
+// plain: the same cut with the rank taken off it, for people who are not in anything: a jacket with a placket, a belt and two
+// pocket flaps, trousers in their second colour
+function figCordon(plain) {
+  const K = figKit(), put0 = K.put, C = FM.cloth, A = FM.acc, n = 2.5, LG = plain ? FM.dark : C, put = (j, mi, g) => plain && mi === A ? g : put0(j, mi, g);
   const PEL = [[-.095, .045, .055], [-.06, .128, .094], [0, .152, .104, 0, -.003], [.08, .14, .096], [.15, .124, .088]];
   const SK = [[.03, .163, .107, 0, -.002], [.085, .15, .1, 0, -.002], [.15, .127, .089], [.21, .12, .084]]; // the tunic's skirt, flaring over the hips
   const CH = [[-.055, .119, .083], [0, .121, .085], [.08, .132, .094, 0, .005], [.16, .137, .101, 0, .009], [.212, .137, .095, 0, .004], [.246, .131, .086, 0, -.001], [.274, .102, .073, 0, -.005], [.296, .07, .065, 0, -.007]];
@@ -211,6 +213,10 @@ function figCordon() {
   put('spine', A, fBand(SK, .03, .04, .0025, { seg: 18, n, steps: 1 })); // gold at the hem
   put('chest', C, fLoft([...CH, ...fDome(CH[CH.length - 1], .012)], { seg: 18, sub: 2, n }));
   const COL = [[.288, .066, .064, 0, -.007], [.345, .061, .059, 0, -.008]];
+  if (plain) { const fr = [-.05, 0, .06, .12, .18, .24, .28].map(y => fSurf(CH, n, y, 0, 1)), sk = [.21, .15, .09, .032].map(y => fSurf(SK, n, y, 0, 1));
+    put('chest', C, fTint(fRibbon(fr.map(e => e.p), fr.map(e => e.n), .03, .004, .0005), .84)); put('spine', C, fTint(fRibbon(sk.map(e => e.p), sk.map(e => e.n), .03, .004, .0005), .84));
+    put('spine', FM.dark, fBand(SK, .172, .2, .004, { seg: 18, n, steps: 1 })); const bq = fSurf(SK, n, .186, 0, 1, .004); put('spine', FM.grey, fOn(fBox(.034, .026, .008, 0, 0, .004), bq.p, bq.n));
+    for (const s of [-1, 1]) { const c = Math.PI / 2 - s * .85; put('spine', C, fShell(SK, n, c - .3, c + .3, .08, .13, .005, { na: 3, ny: 1, tint: .84 })); } }
   put('chest', C, fLoft(COL, { seg: 16, n: 2.1 })); put('chest', C, fLoft([[.345, .061, .059, 0, -.008], [.348, .056, .054, 0, -.008], [.3, .054, .052, 0, -.008]], { seg: 16, n: 2.1, inv: true })); put('chest', C, fLoft([[.345, .061, .059, 0, -.008], [.348, .056, .054, 0, -.008]], { seg: 16, n: 2.1 }));
   put('chest', A, fBand(COL, .335, .3455, .002, { seg: 16, n: 2.1, steps: 1 }));
   // piping: down the front, the princess seams front and back, along each shoulder
@@ -222,17 +228,17 @@ function figCordon() {
   for (const s of [-1, 1]) { const L = s > 0 ? 'l' : 'r';
     put('chest', A, fRibbon([FV(s * .066, .3, -.006), FV(s * .1, .285, -.006), FV(s * .14, .268, -.006), FV(s * .165, .252, -.006)], [FV(s * .3, 1, 0), FV(s * .45, 1, 0), FV(s * .5, 1, 0), FV(s * .7, 1, 0)], .008, .004, .001));
     const UP = [[0, .051, .053], [-.1, .05, .052], [-.235, .044, .046]], FO = [[0, .045, .046], [-.1, .041, .043], [-.17, .038, .04], [-.21, .039, .041]];
-    put(L + 'Arm', C, fLoft([...fDome(UP[0], .04).reverse(), ...UP, ...fDome(UP[2], -.045)], { seg: 12, n: 2.1 }));
+    put(L + 'Arm', C, fLoft([...fDome(UP[0], plain ? .026 : .04).reverse(), ...UP, ...fDome(UP[2], -.045)], { seg: 12, n: 2.1 }));
     for (const z of [-.016, 0, .016]) put(L + 'Arm', A, fBox(.005, .034, .0065, s * .0515, -.016, z)); // three bars high on the sleeve
     put(L + 'Fore', C, fLoft([...fDome(FO[0], .045).reverse(), ...FO, [-.213, .028]], { seg: 12, n: 2.1 })); put(L + 'Fore', A, fBand(FO, -.164, -.17, .0022, { seg: 12, n: 2.1, steps: 1 })); put(L + 'Fore', A, fBand(FO, -.178, -.184, .0022, { seg: 12, n: 2.1, steps: 1 }));
     const TH = [[.01, .078, .09], [-.06, .08, .09], [-.2, .072, .078], [-.37, .063, .066]], SHN = [[0, .063, .067], [-.12, .061, .066], [-.25, .057, .062], [-.3, .056, .061]];
-    put(L + 'Leg', C, fLoft([[.07, .02, .03], [.055, .055, .07], [.035, .072, .084], ...TH, ...fDome(TH[3], -.055)], { seg: 14, n: 2.3 }));
-    put(L + 'Knee', C, fLoft([...fDome(SHN[0], .055).reverse(), ...SHN, [-.304, .04]], { seg: 14, n: 2.3 }));
+    put(L + 'Leg', LG, fLoft([[.07, .02, .03], [.055, .055, .07], [.035, .072, .084], ...TH, ...fDome(TH[3], -.055)], { seg: 14, n: 2.3 }));
+    put(L + 'Knee', LG, fLoft([...fDome(SHN[0], .055).reverse(), ...SHN, [-.304, .04]], { seg: 14, n: 2.3 }));
     figBoots(put, s);
     put(L + 'Wrist', FM.skin, fLoft([[.02, .03, .026], [-.01, .031, .024]], { seg: 10, n: 2.2 }));
     // boarding kit, worn with the helmet: a shoulder plate
-    put(L + 'ArmKit', FM.shell, fLoft([[.058, .02, .02], [.04, .058, .058], [-.03, .066, .066], [-.07, .064, .064]], { seg: 8, n: 2.2, flat: true, grow: .004, a0: s > 0 ? -1.75 : Math.PI - 1.75, a1: s > 0 ? 1.75 : Math.PI + 1.75 })); }
-  figHarness(put, CH, n, true);
+    if (!plain) put(L + 'ArmKit', FM.shell, fLoft([[.058, .02, .02], [.04, .058, .058], [-.03, .066, .066], [-.07, .064, .064]], { seg: 8, n: 2.2, flat: true, grow: .004, a0: s > 0 ? -1.75 : Math.PI - 1.75, a1: s > 0 ? 1.75 : Math.PI + 1.75 })); }
+  if (!plain) figHarness(put, CH, n, true);
   return K.done();
 }
 
@@ -296,7 +302,7 @@ function figHelmet(style) {
   return K.done();
 }
 const FIG_GEO = {};
-// 'salvage' | 'cordon' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
+// 'salvage' | 'cordon' | 'civ' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
 function figGeo(kind) { if (FIG_GEO[kind]) return FIG_GEO[kind]; const lite = kind.endsWith('~'), k = lite ? kind.slice(0, -1) : kind; FQ = lite ? .6 : 1;
-  let g; try { g = k === 'cordon' ? figCordon() : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
+  let g; try { g = k === 'cordon' ? figCordon() : k === 'civ' ? figCordon(true) : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
   return FIG_GEO[kind] = g; }
